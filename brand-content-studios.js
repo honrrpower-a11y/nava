@@ -232,6 +232,13 @@
     if (page.id === "bizPage" && !form.matches(".biz-advisor-form")) return;
     const config = assistedStudios[page.id];
     if (!config) return;
+    // A page may contain forms owned by a dedicated studio module (SEO audit,
+    // for example). Only route a form through this generic brief handler when
+    // every configured brief field actually belongs to that form.
+    if (!config.ids.every(id => {
+      const field = $(id);
+      return field && form.contains(field);
+    })) return;
 
     event.preventDefault();
     event.stopImmediatePropagation();
