@@ -1,0 +1,40 @@
+name: SEO audit engine tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "modules/seo.js"
+      - "seo-studio.js"
+      - "seo-studio.css"
+      - "tests/seo-audit-engine.test.mjs"
+      - "tests/seo-studio.test.mjs"
+      - ".github/workflows/seo-audit-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "modules/seo.js"
+      - "seo-studio.js"
+      - "seo-studio.css"
+      - "tests/seo-audit-engine.test.mjs"
+      - "tests/seo-studio.test.mjs"
+      - ".github/workflows/seo-audit-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seo-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check SEO source syntax
+        run: |
+          node --check seo-studio.js
+          node --experimental-default-type=module --check modules/seo.js
+      - name: Run SEO audit regression tests
+        run: node --experimental-default-type=module --test tests/seo-audit-engine.test.mjs tests/seo-studio.test.mjs
