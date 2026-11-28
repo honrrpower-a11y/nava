@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../seo-studio.js", import.meta.url), "utf8");
+const brandStudios = readFileSync(new URL("../brand-content-studios.js", import.meta.url), "utf8");
 
 test("SEO audit accepts a bare domain before native form validation", () => {
   const input = html.match(/<input[^>]*id="seoAuditUrl"[^>]*>/)?.[0] || "";
@@ -41,4 +42,19 @@ test("SEO form remains an independent URL-only form", () => {
   assert.doesNotMatch(seoForm, /id="(?:studioBrief|userRequest|naviInput)"/i);
   assert.doesNotMatch(seoForm, /<textarea\b/i);
   assert.match(studio, /fetch\(config\.apiBase \+ "\/seo-audit"/);
+});
+
+
+test("SEO audit form bypasses the generic brief submit handler", () => {
+  const guard = brandStudios.indexOf("if (!config.ids.every(id => {");
+  const prevent = brandStudios.indexOf("event.preventDefault();", guard);
+  assert.notEqual(guard, -1, "generic handler must verify that configured brief fields belong to the submitted form");
+  assert.notEqual(prevent, -1, "valid studio brief forms must still be intercepted");
+  assert.ok(guard < prevent, "form ownership guard must run before preventing the submit event");
+  assert.match(brandStudios.slice(guard, prevent), /form\.contains\(field\)/);
+  const seoStart = html.indexOf('<form id="seoAuditForm"');
+  const seoEnd = html.indexOf("</form>", seoStart);
+  const seoForm = seoStart >= 0 && seoEnd >= 0 ? html.slice(seoStart, seoEnd + 7) : "";
+  assert.ok(seoForm, "SEO audit form must remain present for seo-studio.js");
+  assert.doesNotMatch(seoForm, /id="studioBrief-seo"/);
 });
