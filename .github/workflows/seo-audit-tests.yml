@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "modules/seo.js"
+      - "index.html"
       - "seo-studio.js"
       - "seo-studio.css"
       - "tests/seo-audit-engine.test.mjs"
