@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { auditHtml } from "../modules/seo.js";
+
+const baseUrl = "https://example.com/article";
+const completeHtml = `
+<!doctype html>
+<html lang="fa">
+<head>
+  <title>راهنمای جامع انتخاب محصول مناسب برای خرید</title>
+  <meta name="description" content="راهنمای کامل انتخاب محصول مناسب با بررسی ویژگی‌ها، مقایسه گزینه‌ها و نکات مهم خرید برای تصمیم بهتر.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta property="og:title" content="راهنمای انتخاب محصول">
+  <meta property="og:description" content="نکات مهم انتخاب">
+  <meta property="og:image" content="https://example.com/cover.jpg">
+  <link rel="canonical" href="https://example.com/article">
+  <script type="application/ld+json">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>
+</head>
+<body><h1>راهنمای انتخاب محصول</h1><h2>معیارهای مهم</h2><p>محتوای کامل صفحه</p><img src="/photo.jpg" alt="نمای محصول"><a href="/about">درباره ما</a></body>
+</html>`;
+
+test("SEO audit returns the core facts and no false warnings for a complete page", () => {
+  const report = auditHtml(completeHtml, baseUrl, baseUrl, 200, "text/html");
+  assert.equal(report.titleTagCount, 1);
+  assert.equal(report.lang, "fa");
+  assert.equal(report.viewport, true);
+  assert.equal(report.canonical, baseUrl);
+  assert.equal(report.imagesMissingAlt, 0);
+  assert.equal(report.structuredDataCount, 1);
+  assert.equal(report.headingJumps, false);
+  assert.equal(report.findings.some(item => item.code === "missing-title"), false);
+  assert.equal(report.findings.some(item => item.code === "social-preview"), false);
+});
+
+test("SEO audit explains critical indexing and structural issues with prioritized actions", () => {
+  const html = `
+    <html><head>
+      <title>صفحه نمونه</title>
+      <meta name="robots" content="noindex,nofollow">
+      <meta name="description" content="توضیح کوتاه">
+    </head><body>
+      <h1>عنوان</h1><h3>پرش هدینگ</h3>
+      <img src="/a.jpg"><a href="/next"><img src="/icon.svg"></a>
+    </body></html>`;
+  const report = auditHtml(html, "http://example.com", "http://example.com", 200, "text/html");
+  const byCode = Object.fromEntries(report.findings.map(item => [item.code, item]));
+  assert.equal(byCode.noindex.priority, "فوری");
+  assert.match(byCode.noindex.action, /noindex/);
+  assert.equal(byCode["heading-hierarchy"].priority, "مهم");
+  assert.ok(byCode["heading-hierarchy"].action.length > 20);
+  assert.ok(byCode["image-alt"].action.includes("alt"));
+  assert.ok(byCode["social-preview"].action.includes("og:title"));
+  assert.ok(byCode["structured-data"].action.includes("JSON-LD") || byCode["structured-data"].detail.includes("application/ld+json"));
+  assert.ok(byCode["not-https"]);
+  assert.ok(report.counts.critical >= 1);
+});
+
+test("SEO audit does not claim that missing canonical or low word count is a definite indexing failure", () => {
+  const report = auditHtml("<html><head><title>صفحه کوتاه</title></head><body><h1>موضوع</h1></body></html>", baseUrl, baseUrl, 200, "text/html");
+  const canonical = report.findings.find(item => item.code === "missing-canonical");
+  const content = report.findings.find(item => item.code === "low-content");
+  assert.match(canonical.detail, /به‌تنهایی اثبات‌کننده/);
+  assert.match(content.detail, /معیار قطعی کیفیت نیست/);
+});
