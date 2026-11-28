@@ -90,3 +90,6 @@
 /* Keep the NAVI brief/output workspace separate from the technical audit grid. */
 .seo-navi-workspace{margin-top:20px}
 @media(max-width:760px){.seo-navi-workspace{grid-template-columns:minmax(0,1fr);gap:14px}}
+
+
+.seo-finding-action{margin-top:10px!important;padding-top:9px;border-top:1px solid var(--border);color:var(--text)!important;font-weight:650}
