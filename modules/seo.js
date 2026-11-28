@@ -107,7 +107,7 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   }));
   const linkTags = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
   const links = linkTags.map(match => match[1].match(/\bhref\s*=\s*["']([^"'#]+)["']/i)?.[1]).filter(Boolean);
-  const emptyLinks = linkTags.filter(match => !cleanMarkup(match[2]) && !/\b(?:aria-label|title)\s*=\s*["'][^"']+["']/i.test(match[1])).length;
+  const emptyLinks = linkTags.filter(match => !cleanMarkup(match[2]) && !/<img\b[^>]*\balt\s*=\s*["'][^"']+["']/i.test(match[2]) && !/<svg\b[\s\S]*?<title\b[^>]*>[\s\S]*?<\/title>/i.test(match[2]) && !/\b(?:aria-label|title)\s*=\s*["'][^"']+["']/i.test(match[1])).length;
   const wordCount = cleanMarkup(html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ")).split(/\s+/).filter(Boolean).length;
   const findings = [];
   const add = (severity, code, titleText, detail, action) => findings.push({
