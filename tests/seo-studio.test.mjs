@@ -35,13 +35,26 @@ test("SEO audit does not launch the generic NAVI composer when the session is mi
   assert.match(guard, /return;/);
 });
 
-test("SEO form remains an independent URL-only form", () => {
-  const seoForm = html.match(/<form id="seoAuditForm"[\s\S]*?<\/form>/)?.[0] || "";
-  assert.ok(seoForm, "SEO audit form must exist");
-  assert.match(seoForm, /id="seoAuditUrl"/);
-  assert.doesNotMatch(seoForm, /id="(?:studioBrief|userRequest|naviInput)"/i);
-  assert.doesNotMatch(seoForm, /<textarea\b/i);
-  assert.match(studio, /fetch\(config\.apiBase \+ "\/seo-audit"/);
+test("SEO audit and NAVI brief use separate forms and output", () => {
+  const auditStart = html.indexOf('<form id="seoAuditForm"');
+  const auditEnd = html.indexOf("</form>", auditStart);
+  const auditForm = auditStart >= 0 && auditEnd >= 0 ? html.slice(auditStart, auditEnd + 7) : "";
+  assert.ok(auditForm, "SEO audit form must exist");
+  assert.ok(auditForm.includes('id="seoAuditUrl"'));
+  assert.ok(!auditForm.includes('id="studioBrief-seo"'));
+  assert.ok(!auditForm.includes("<textarea"));
+  assert.ok(studio.includes('fetch(config.apiBase + "/seo-audit"'));
+
+  const briefStart = html.indexOf('<form class="studio-brief-card" id="seoNaviBriefForm"');
+  const briefEnd = html.indexOf("</form>", briefStart);
+  const briefForm = briefStart >= 0 && briefEnd >= 0 ? html.slice(briefStart, briefEnd + 7) : "";
+  assert.ok(briefForm, "SEO NAVI brief form must exist");
+  for (const id of ["studioTask-seo", "studioAudience-seo", "studioBrief-seo"]) {
+    assert.ok(briefForm.includes('id="' + id + '"'), id + " must belong to the brief form");
+  }
+  assert.ok(briefForm.includes("ادامه کار با NAVI"));
+  assert.ok(html.includes('id="seoNaviOutputCard" data-studio-output-card'));
+  assert.ok(brandStudios.includes('page.querySelector("[data-studio-output-card]")'));
 });
 
 

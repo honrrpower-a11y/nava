@@ -84,7 +84,7 @@
   }
 
   function studioOutput(page, service) {
-    const aside = page.querySelector(".studio-output-card");
+    const aside = page.querySelector("[data-studio-output-card]") || page.querySelector(".studio-output-card");
     if (!aside) return null;
     let output = aside.querySelector("[data-studio-live-output]");
     if (!output) {
