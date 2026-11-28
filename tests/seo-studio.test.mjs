@@ -52,7 +52,9 @@ test("SEO audit form bypasses the generic brief submit handler", () => {
   assert.notEqual(prevent, -1, "valid studio brief forms must still be intercepted");
   assert.ok(guard < prevent, "form ownership guard must run before preventing the submit event");
   assert.match(brandStudios.slice(guard, prevent), /form\.contains\(field\)/);
-  const seoForm = html.match(/<form id="seoAuditForm"[\\s\\S]*?<\\/form>/)?.[0] || "";
+  const seoStart = html.indexOf('<form id="seoAuditForm"');
+  const seoEnd = html.indexOf("</form>", seoStart);
+  const seoForm = seoStart >= 0 && seoEnd >= 0 ? html.slice(seoStart, seoEnd + 7) : "";
   assert.ok(seoForm, "SEO audit form must remain present for seo-studio.js");
   assert.doesNotMatch(seoForm, /id="studioBrief-seo"/);
 });
