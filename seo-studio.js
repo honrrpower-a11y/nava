@@ -21,7 +21,9 @@
       (report.h2Count ?? 0) + " تیتر H2",
       (report.imageCount ?? 0) + " تصویر",
       (report.internalLinks ?? 0) + " لینک داخلی",
-      (report.externalLinks ?? 0) + " لینک خارجی"
+      (report.externalLinks ?? 0) + " لینک خارجی",
+      "Open Graph: " + (report.ogTitle && report.ogDescription && report.ogImage ? "کامل" : "ناقص"),
+      "JSON-LD: " + (report.structuredDataCount ?? 0)
     ].join(" · "));
     const counts = report.counts || {};
     setText(byId("seoCounts"), "موارد مهم: " + (counts.critical ?? 0) + "  |  نیازمند بازبینی: " +
@@ -37,6 +39,12 @@
       const detail = document.createElement("p");
       detail.textContent = item.detail || "";
       row.append(heading, detail);
+      if (item.action) {
+        const action = document.createElement("p");
+        action.className = "seo-finding-action";
+        action.textContent = (item.priority ? "اقدام پیشنهادی · " + item.priority + " : " : "اقدام پیشنهادی: ") + item.action;
+        row.append(action);
+      }
       list.append(row);
     });
     byId("seoDownloadReport").onclick = () => downloadReport(report, findings);
@@ -48,8 +56,10 @@
       "عنوان: " + (report.title || "ثبت نشده"), "توضیحات: " + (report.description || "ثبت نشده"),
       "H1: " + (safeArray(report.h1).join(" | ") || "ثبت نشده"),
       "واژه‌ها: " + report.wordCount, "تصاویر: " + report.imageCount,
-      "تصاویر بدون alt: " + report.imagesMissingAlt, "",
-      ...findings.map(item => "[" + item.severity + "] " + item.title + "\n" + item.detail)
+      "تصاویر بدون alt: " + report.imagesMissingAlt,
+      "Open Graph: " + [report.ogTitle, report.ogDescription, report.ogImage].filter(Boolean).join(" | "),
+      "داده ساختاریافته JSON-LD: " + (report.structuredDataCount ?? 0), "",
+      ...findings.map(item => "[" + (item.priority || item.severity) + "] " + item.title + "\n" + item.detail + (item.action ? "\nاقدام پیشنهادی: " + item.action : ""))
     ];
     const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -60,7 +70,7 @@
 
   function buildNaviRequest(report) {
     const findings = safeArray(report.findings);
-    const summary = findings.map(item => "- " + item.title + ": " + item.detail).join("\n");
+    const summary = findings.map(item => "- [" + (item.priority || item.severity) + "] " + item.title + ": " + item.detail + (item.action ? " | اقدام: " + item.action : "")).join("\n");
     const message = [
       "این گزارش واقعی بررسی صفحه من است. بر اساس همین داده‌ها ایرادها را اولویت‌بندی کن و برنامه اصلاح عملی و مرحله‌ای بده.",
       "برای هر اقدام دلیل، اولویت و روش اجرای روشن بنویس. چیزی را که از گزارش قابل تشخیص نیست قطعی اعلام نکن.",
@@ -74,7 +84,12 @@
       "تصاویر بدون متن جایگزین: " + report.imagesMissingAlt,
       "لینک‌های داخلی: " + report.internalLinks,
       "لینک‌های خارجی: " + report.externalLinks,
-      "", "یافته‌های تحلیل:", summary || "یافته جزئی دیگری ثبت نشده است."
+      "دستور robots: " + (report.robots || "ثبت نشده"),
+      "canonical: " + (report.canonical || "ثبت نشده"),
+      "زبان سند: " + (report.lang || "ثبت نشده"),
+      "پیش‌نمایش شبکه اجتماعی: " + [report.ogTitle, report.ogDescription, report.ogImage].filter(Boolean).join(" | "),
+      "تعداد بلوک‌های JSON-LD: " + (report.structuredDataCount ?? 0),
+      "", "یافته‌ها همراه با اقدام پیشنهادی:", summary || "یافته جزئی دیگری ثبت نشده است."
     ].join("\n");
     return {
       message,
