@@ -36,22 +36,25 @@ test("SEO audit does not launch the generic NAVI composer when the session is mi
 });
 
 test("SEO audit and NAVI brief use separate forms and output", () => {
-  const auditForm = html.match(/<form id="seoAuditForm"[\\s\\S]*?<\\/form>/)?.[0] || "";
+  const auditStart = html.indexOf('<form id="seoAuditForm"');
+  const auditEnd = html.indexOf("</form>", auditStart);
+  const auditForm = auditStart >= 0 && auditEnd >= 0 ? html.slice(auditStart, auditEnd + 7) : "";
   assert.ok(auditForm, "SEO audit form must exist");
-  assert.match(auditForm, /id="seoAuditUrl"/);
-  assert.doesNotMatch(auditForm, /id="studioBrief-seo"/);
-  assert.doesNotMatch(auditForm, /<textarea\\b/i);
-  assert.match(studio, /fetch\\(config\\.apiBase \\+ "\\/seo-audit"/);
+  assert.ok(auditForm.includes('id="seoAuditUrl"'));
+  assert.ok(!auditForm.includes('id="studioBrief-seo"'));
+  assert.ok(!auditForm.includes("<textarea"));
+  assert.ok(studio.includes('fetch(config.apiBase + "/seo-audit"'));
 
-  const briefForm = html.match(/<form class="studio-brief-card" id="seoNaviBriefForm"[\\s\\S]*?<\\/form>/)?.[0] || "";
+  const briefStart = html.indexOf('<form class="studio-brief-card" id="seoNaviBriefForm"');
+  const briefEnd = html.indexOf("</form>", briefStart);
+  const briefForm = briefStart >= 0 && briefEnd >= 0 ? html.slice(briefStart, briefEnd + 7) : "";
   assert.ok(briefForm, "SEO NAVI brief form must exist");
   for (const id of ["studioTask-seo", "studioAudience-seo", "studioBrief-seo"]) {
     assert.ok(briefForm.includes('id="' + id + '"'), id + " must belong to the brief form");
   }
-  assert.match(briefForm, /ادامه کار با NAVI/);
-  assert.match(html, /id="seoNaviOutputCard" data-studio-output-card/);
-  assert.match(brandStudios, /data-studio-output-card/);
-  assert.match(brandStudios, /page\.querySelector\("\[data-studio-output-card\]"\)/);
+  assert.ok(briefForm.includes("ادامه کار با NAVI"));
+  assert.ok(html.includes('id="seoNaviOutputCard" data-studio-output-card'));
+  assert.ok(brandStudios.includes('page.querySelector("[data-studio-output-card]")'));
 });
 
 
