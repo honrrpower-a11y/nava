@@ -8,8 +8,8 @@
 
   function parseSeoCsv(text) {
     const source = String(text || "").replace(/^\uFEFF/, "");
-    const firstLine = source.split(/\r?\n/, 1)[0] || "";
-    const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
+    const sample = source.split(/\r?\n/).slice(0, 8).join("\n");
+    const delimiter = (sample.match(/;/g) || []).length > (sample.match(/,/g) || []).length ? ";" : ",";
     const rows = [];
     let row = [], cell = "", quoted = false;
     for (let index = 0; index < source.length; index += 1) {
