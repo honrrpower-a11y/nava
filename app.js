@@ -4322,7 +4322,7 @@ async function sendMessageToNavi(options = {}) {
   if (naviSaveComposerMessage) naviSaveComposerMessage.checked = false;
   // Home chat owns a separate persistent thread. It must never reuse the
   // dashboard/Office thread selected in the shared NAVI workspace state.
-  let requestThreadId = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction || seoAction ? "" : naviActiveThreadId;
+  let requestThreadId = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction ? "" : naviActiveThreadId;
 
   const contextLines = requestContext
     ? Object.entries(requestContext.context || {}).map(([key, value]) => key + ": " + value)
@@ -4416,7 +4416,7 @@ async function sendMessageToNavi(options = {}) {
         seoAction: options.seoAction === true,
         seoStrategyMode: options.seoStrategyMode === "user-controlled" ? "user-controlled" : "autonomous",
         saveToMemory: saveThisMessageToMemory,
-        history: isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction || seoAction ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
+        history: isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
         image: visionImage,
         images: options.videoPlan === true ? visionImages : undefined,
         storyImages: storyPlan ? visionImages : undefined,
@@ -4508,7 +4508,7 @@ async function sendMessageToNavi(options = {}) {
     }
 
     // Render the answer immediately. Secondary synchronization must not block chat.
-    const threadBeforeNaming = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction || seoAction ? null : naviThreads.find(item => item.thread_id === naviActiveThreadId);
+    const threadBeforeNaming = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction ? null : naviThreads.find(item => item.thread_id === naviActiveThreadId);
     const shouldNameThread = !isHomePage && threadBeforeNaming && Number(threadBeforeNaming.message_count || 0) === 0;
     if (storyPlan) {
       window.dispatchEvent(new CustomEvent("nava:navi-reply", { detail: { service: selectedService, reply: data.storyPlan && typeof data.storyPlan === "object" ? data.storyPlan : reply, storyPlan: true, status: "" } }));
@@ -4669,7 +4669,7 @@ window.navaSeoNaviRequest = function({ message, context, strategy = false, seoSt
     messageOverride: cleanMessage,
     serviceOverride: service,
     contextOverride: seoContext,
-    seoReport: strategy !== true && seoStrategy !== true,
+    seoReport: strategy !== true && seoStrategy !== true && seoAction !== true,
     seoStrategy: strategy === true || seoStrategy === true,
     seoAction: seoAction === true,
     seoStrategyMode: seoStrategyMode === "user-controlled" ? "user-controlled" : "autonomous"
