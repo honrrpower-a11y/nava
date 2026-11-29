@@ -145,7 +145,7 @@ test("Story Studio enforces phone-readable type sizes and WCAG contrast for gene
   assert.match(app, /const textColor=design\.headlineColor,bodyColor=design\.bodyColor/);
   assert.match(app, /const bodySize=busy>\.55\?62:68/);
   assert.match(app, /slide\.typeTreatment==="oversized"\?/);
-  assert.match(html, /story-photo-contrast-and-independent-images-20261127-1/);
+  assert.match(html, /style\.css\?v=story-photo-upload-control-20261127-2/);
 });
 
 
