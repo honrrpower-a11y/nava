@@ -592,6 +592,9 @@
         setText(byId("seoActionStatus"), "پیش‌نویس اجرایی آماده شد؛ اعمال آن روی سایت هنوز انجام نشده است.");
         setText(byId("seoActionReply"), reply);
         writeSeoActionStatus(activeSeoActionId, "prepared");
+        const actionCard = document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action");
+        const actionDetail = actionCard?.querySelector("p:last-of-type");
+        if (actionDetail) actionDetail.textContent = actionDetail.textContent.replace(/پیگیری: [^|]*/, "پیگیری: پیش‌نویس آماده شده");
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
@@ -886,6 +889,9 @@
         button.textContent = "در حال تدوین استراتژی…";
         setText(status, isManualMode ? "در حال ارسال دستور و توضیحات تو به NAVI…" : "در حال ارسال مستقیم شواهد سایت به NAVI برای تدوین استراتژی مستقل…");
         renderStrategyReply("");
+        activeSeoActionId = "";
+        if (byId("seoActionWorkspace")) byId("seoActionWorkspace").hidden = true;
+        setText(byId("seoActionReply"), "");
         const dashboard = byId("seoStrategyDashboard");
         if (dashboard) dashboard.hidden = true;
         window.NAVA_SEO_REQUEST_MODE = "strategy";
