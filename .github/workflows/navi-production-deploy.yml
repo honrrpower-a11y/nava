@@ -108,7 +108,8 @@ jobs:
             'modules/business-inventory.js',
             'modules/business-crm.js',
             'modules/business-payments.js',
-            'modules/business-ledger.js'
+            'modules/business-ledger.js',
+            'modules/google-search-console.js'
           ];
           for (const file of requiredFiles) {
             if (!fs.existsSync(file)) {
