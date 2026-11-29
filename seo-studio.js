@@ -217,8 +217,7 @@
       message,
       context: {
         task: "اولویت‌بندی گزارش واقعی و تدوین برنامه اصلاح سئو",
-        brief: "گزارش صفحه: " + report.finalUrl + "\n" + summary
-      }
+        brief: "گزارش صفحه: " + report.finalUrl + "\n" + summary      }
     };
   }
 
@@ -438,7 +437,6 @@
     try { host = new URL(byId("seoStrategySite")?.value || "https://default.invalid").hostname; } catch {}
     return "nava-seo-action-status:" + host;
   }
-
   function readSeoActionStatuses() {
     try {
       const parsed = JSON.parse(localStorage.getItem(seoActionStorageKey()) || "{}");
@@ -452,6 +450,56 @@
       values[id] = status;
       localStorage.setItem(seoActionStorageKey(), JSON.stringify(values));
     } catch {}
+  }
+
+  const SEO_ACTION_STATUS_LABELS = {
+    planned: "در انتظار اجرا",
+    in_progress: "در حال اجرا",
+    prepared: "پیش‌نویس آماده",
+    completed: "انجام‌شده توسط کاربر"
+  };
+
+  function updateSeoActionCardStatus(card, status) {
+    if (!card) return;
+    const select = card.querySelector("[data-seo-action-status]");
+    if (select) select.value = SEO_ACTION_STATUS_LABELS[status] ? status : "planned";
+    const detail = card.querySelector(".seo-roadmap-action-detail");
+    if (detail) {
+      const label = SEO_ACTION_STATUS_LABELS[status] || SEO_ACTION_STATUS_LABELS.planned;
+      const previous = detail.textContent || "";
+      detail.textContent = /پیگیری: [^|]*/.test(previous)
+        ? previous.replace(/پیگیری: [^|]*/, "پیگیری: " + label)
+        : previous + " | پیگیری: " + label;
+    }
+  }
+
+  function downloadSeoActionPlanCsv() {
+    const actions = [...seoActionsById.values()];
+    if (!actions.length) return;
+    const statuses = readSeoActionStatuses();
+    const columns = [
+      ["شناسه", "id"], ["اقدام", "title"], ["بازه اجرا", "period"],
+      ["اولویت", "priority"], ["صفحه هدف", "target"], ["مسئول", "owner"],
+      ["پیش‌نیاز", "prerequisite"], ["خروجی", "deliverable"],
+      ["معیار پذیرش", "acceptance"], ["شاخص سنجش", "kpi"],
+      ["وضعیت پیگیری", "status"], ["شرح کامل", "body"]
+    ];
+    const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const rows = [
+      columns.map(([label]) => quote(label)).join(","),
+      ...actions.map(action => columns.map(([, key]) => quote(
+        key === "status" ? (SEO_ACTION_STATUS_LABELS[statuses[action.id] || "planned"] || SEO_ACTION_STATUS_LABELS.planned) : action[key]
+      )).join(","))
+    ];
+    const blob = new Blob(["\\uFEFF" + rows.join("\\r\\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "NAVA-SEO-Action-Plan.csv";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1200);
   }
 
   async function runSeoAction(action) {
@@ -585,6 +633,19 @@
     }
     seoActionsById = new Map(actions.map(action => [action.id, action]));
     const storedStatuses = readSeoActionStatuses();
+    let tools = byId("seoRoadmapTools");
+    if (!tools) {
+      tools = document.createElement("div");
+      tools.id = "seoRoadmapTools";
+      tools.className = "seo-roadmap-tools";
+      const exportButton = document.createElement("button");
+      exportButton.type = "button";
+      exportButton.className = "btn-secondary";
+      exportButton.textContent = "خروجی اکسل‌خوان CSV از برنامه";
+      exportButton.addEventListener("click", downloadSeoActionPlanCsv);
+      tools.append(exportButton);
+      host.prepend(tools);
+    }
     const phases = [
       { label: "۳۰ روز اول", test: /روزهای?\s*(?:۱|1)\s*تا\s*(?:۳۰|30)/ },
       { label: "روزهای ۳۱ تا ۶۰", test: /روزهای?\s*(?:۳۱|31)\s*تا\s*(?:۶۰|60)/ },
@@ -624,18 +685,23 @@
       const meta = document.createElement("p");
       meta.textContent = [action.period, action.owner ? "مسئول: " + action.owner : ""].filter(Boolean).join(" · ");
       const detail = document.createElement("p");
-      const savedStatus = storedStatuses[action.id] || "planned";
-      detail.textContent = [action.target ? "صفحه هدف: " + action.target : "", action.prerequisite ? "پیش‌نیاز: " + action.prerequisite : "", action.deliverable ? "خروجی: " + action.deliverable : "", action.acceptance ? "معیار پذیرش: " + action.acceptance : "", action.kpi ? "KPI: " + action.kpi : "", action.status ? "وضعیت پیشنهادی: " + action.status : "", "پیگیری: " + (savedStatus === "completed" ? "انجام‌شده توسط کاربر" : savedStatus === "prepared" ? "پیش‌نویس آماده شده" : "در انتظار اجرا")].filter(Boolean).join(" | ") || action.body.slice(0, 360);
+      detail.className = "seo-roadmap-action-detail";
+      const savedStatus = SEO_ACTION_STATUS_LABELS[storedStatuses[action.id]] ? storedStatuses[action.id] : "planned";
+      detail.textContent = [action.target ? "صفحه هدف: " + action.target : "", action.prerequisite ? "پیش‌نیاز: " + action.prerequisite : "", action.deliverable ? "خروجی: " + action.deliverable : "", action.acceptance ? "معیار پذیرش: " + action.acceptance : "", action.kpi ? "KPI: " + action.kpi : "", action.status ? "وضعیت پیشنهادی: " + action.status : "", "پیگیری: " + SEO_ACTION_STATUS_LABELS[savedStatus]].filter(Boolean).join(" | ") || action.body.slice(0, 360);
       const actions = document.createElement("div");
       actions.className = "seo-roadmap-action-buttons";
       const prepare = document.createElement("button");
       prepare.type = "button"; prepare.className = "btn-primary"; prepare.dataset.seoAction = action.id;
       prepare.textContent = "آماده‌سازی اصلاح با NAVI";
-      const done = document.createElement("button");
-      done.type = "button"; done.className = "btn-secondary"; done.dataset.seoActionDone = action.id;
-      done.textContent = savedStatus === "completed" ? "انجام شد ✓" : "ثبت انجام‌شدن";
-      done.disabled = savedStatus === "completed";
-      actions.append(prepare, done);
+      const statusLabel = document.createElement("label");
+      statusLabel.className = "seo-roadmap-status-control";
+      statusLabel.textContent = "وضعیت پیگیری";
+      const statusSelect = document.createElement("select");
+      statusSelect.dataset.seoActionStatus = action.id;
+      Object.entries(SEO_ACTION_STATUS_LABELS).forEach(([value, label]) => statusSelect.add(new Option(label, value)));
+      statusSelect.value = savedStatus;
+      statusLabel.append(statusSelect);
+      actions.append(prepare, statusLabel);
       card.append(head, title, meta, detail, actions);
       list.append(card);
     });
@@ -657,8 +723,7 @@
       copyButton.hidden = !hasReply;
       copyButton.textContent = window.NAVA_SEO_LAST_MODE === "user-controlled" ? "کپی متن کامل" : "کپی متن کامل استراتژی";
     }
-    const summaryCopyButton = byId("seoStrategySummaryCopy");
-    if (summaryCopyButton) summaryCopyButton.hidden = !hasReply;
+    const summaryCopyButton = byId("seoStrategySummaryCopy");    if (summaryCopyButton) summaryCopyButton.hidden = !hasReply;
     const exportActions = byId("seoManualExportActions");
     if (exportActions) exportActions.hidden = !hasReply;
     byId("seoStrategyPlaceholder")?.toggleAttribute("hidden", hasReply);
@@ -877,8 +942,7 @@
       setText(byId("seoSearchConsoleConnectionStatus"), error.message);
     } finally {
       button.disabled = false;
-    }
-  }
+    }  }
 
   function init() {
     loadGscConnection();
@@ -944,9 +1008,10 @@
         setText(byId("seoActionStatus"), "پیش‌نویس اجرایی آماده شد؛ اعمال آن روی سایت هنوز انجام نشده است.");
         setText(byId("seoActionReply"), reply);
         writeSeoActionStatus(activeSeoActionId, "prepared");
-        const actionCard = document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action");
-        const actionDetail = actionCard?.querySelector("p:last-of-type");
-        if (actionDetail) actionDetail.textContent = actionDetail.textContent.replace(/پیگیری: [^|]*/, "پیگیری: پیش‌نویس آماده شده");
+        updateSeoActionCardStatus(
+          document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action"),
+          "prepared"
+        );
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
@@ -985,20 +1050,18 @@
     const actionList = byId("seoRoadmapActionList");
     if (actionList && actionList.dataset.actionHandlers !== "true") {
       actionList.dataset.actionHandlers = "true";
+      actionList.addEventListener("change", event => {
+        const select = event.target.closest("[data-seo-action-status]");
+        if (!select) return;
+        const statusValue = SEO_ACTION_STATUS_LABELS[select.value] ? select.value : "planned";
+        writeSeoActionStatus(select.dataset.seoActionStatus, statusValue);
+        updateSeoActionCardStatus(select.closest(".seo-roadmap-action"), statusValue);
+      });
       actionList.addEventListener("click", event => {
         const prepare = event.target.closest("[data-seo-action]");
-        const done = event.target.closest("[data-seo-action-done]");
         if (prepare) {
           const action = seoActionsById.get(prepare.dataset.seoAction);
           if (action) runSeoAction(action);
-        }
-        if (done) {
-          writeSeoActionStatus(done.dataset.seoActionDone, "completed");
-          done.textContent = "انجام شد ✓";
-          done.disabled = true;
-          const card = done.closest(".seo-roadmap-action");
-          const detail = card?.querySelector("p:last-of-type");
-          if (detail) detail.textContent = detail.textContent.replace(/پیگیری: [^|]*/, "پیگیری: انجام‌شده توسط کاربر");
         }
       });
     }
@@ -1097,8 +1160,7 @@
         const config = window.NAVA_SEO_CONFIG;
         if ((site || pageLines.length) && !token) {
           setText(status, "برای کشف و بررسی صفحات ابتدا وارد حساب نوا شو.");
-          return;
-        }
+          return;        }
         if (site || pageLines.length) {
           let startUrl;
           let baseHost = "";
@@ -1317,8 +1379,7 @@
             cache: "no-store"
           });
         } catch (networkError) {
-          throw new Error("ارتباط با سرویس تحلیل سئو برقرار نشد. اتصال اینترنت یا دسترسی سرویس را بررسی کن.");
-        }
+          throw new Error("ارتباط با سرویس تحلیل سئو برقرار نشد. اتصال اینترنت یا دسترسی سرویس را بررسی کن.");        }
         let data;
         try {
           data = await response.json();
