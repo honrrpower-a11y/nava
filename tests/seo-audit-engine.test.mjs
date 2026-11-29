@@ -64,6 +64,24 @@ test("SEO audit does not claim that missing canonical or low word count is a def
 });
 
 
+
+test("SEO audit extracts real in-app SPA views without mislabeling them as indexable URLs", () => {
+  const html = [
+    "<html><body>",
+    "<button onclick=\"showPage('logoPage')\">طراحی لوگو</button>",
+    "<button onclick=\"showPage('bizPage')\">کسب‌وکار</button>",
+    "<section class=\"page\" id=\"logoPage\"><h1>طراحی لوگو</h1></section>",
+    "<section class=\"page\" id=\"bizPage\"><h1>کسب‌وکار</h1></section>",
+    "<button onclick=\"showPage('missingPage')\">بخش آزمایشی</button>",
+    "</body></html>"
+  ].join("");
+  const report = auditHtml(html, baseUrl, baseUrl, 200, "text/html");
+  assert.deepEqual(report.applicationViews.map(view => view.pageId), ["logoPage", "bizPage", "missingPage"]);
+  assert.equal(report.applicationViews[0].sectionExists, true);
+  assert.equal(report.applicationViews[2].sectionExists, false);
+  assert.equal(report.applicationViews.every(view => view.indexableUrl === false), true);
+});
+
 test("SEO sitemap parser separates sitemap indexes and keeps only same-host public URLs", () => {
   const index = parseSitemapLocations(
     "<sitemapindex><sitemap><loc>https://example.com/sitemap-pages.xml</loc></sitemap><sitemap><loc>https://evil.example/sitemap.xml</loc></sitemap></sitemapindex>",
