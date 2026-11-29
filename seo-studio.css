@@ -308,3 +308,15 @@
  #seoPage .seo-dashboard-charts{grid-template-columns:minmax(0,1fr)}
  #seoPage .seo-dashboard-kpi strong{font-size:1.25rem}
 }
+\n
+/* SEO strategy modes: autonomous NAVI vs explicit owner-controlled scope. */
+#seoPage .seo-mode-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#seoPage .seo-mode-option{display:grid;gap:6px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--panel2);color:var(--text);text-align:right;cursor:pointer;transition:border-color .18s,background .18s}
+#seoPage .seo-mode-option strong{font-size:.92rem;font-weight:850}
+#seoPage .seo-mode-option span{font-size:.76rem;line-height:1.7;color:var(--muted)}
+#seoPage .seo-mode-option.is-active{border-color:var(--gold);background:rgba(181,139,67,.12);box-shadow:inset 0 0 0 1px var(--gold)}
+#seoPage .seo-mode-description{padding:11px 13px;border-radius:11px;background:var(--panel2);color:var(--muted);font-size:.82rem;line-height:1.9}
+#seoPage .seo-manual-fields{display:grid;gap:2px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+#seoPage .seo-manual-fields[hidden],#seoPage #seoSmartNote[hidden]{display:none}
+#seoPage .seo-manual-fields textarea{resize:vertical;min-height:76px}
+@media(max-width:520px){#seoPage .seo-mode-switch{grid-template-columns:1fr}#seoPage .seo-mode-option{padding:12px}}
