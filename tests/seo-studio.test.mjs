@@ -154,8 +154,7 @@ test("SEO strategy report provides visual evidence, Word, and PDF export in both
   assert.match(studio, /window\.NAVA_SEO_LAST_CRAWL/);
   assert.match(studio, /chartRows\.map/);
   assert.match(studio, /کپی متن کامل/);
-});
-
   assert.match(html, /id="seoRoadmapVisual"/);
-  assert.match(studio, /function renderStrategyVisuals\\(reply\\)/);
+  assert.match(studio, /function renderStrategyVisuals\(reply\)/);
   assert.match(studio, /seoRoadmapPhaseSummary/);
+});
