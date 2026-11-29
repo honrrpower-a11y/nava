@@ -264,3 +264,12 @@ test("Search Console CSV parser detects semicolon-delimited Pages exports", () =
   assert.equal(result.impressions, 500);
   assert.equal(result.records.length, 2);
 });
+
+
+test("SEO strategy requires evidence-based competitor intelligence without fabricated live SERP claims", () => {
+  const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
+  assert.match(backend, /تحلیل رقبا و شکاف بازار/);
+  assert.match(backend, /competitor entries C-01 and C-02/);
+  assert.match(backend, /evidence-based competitor intelligence/);
+  assert.match(backend, /never present hypotheses as completed live research/);
+});
