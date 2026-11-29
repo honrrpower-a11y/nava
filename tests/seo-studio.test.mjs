@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../seo-studio.js", import.meta.url), "utf8");
@@ -208,4 +209,43 @@ test("SEO Search Console CSV import is parsed, displayed, and included in report
   assert.match(html, /گزارش Queries یا Pages/);
   assert.match(styles, /seo-gsc-import/);
   assert.match(styles, /seo-gsc-preview/);
+});
+
+
+test("Search Console CSV parser handles export title rows, quoted commas, and metrics", () => {
+  const start = studio.indexOf("function parseSeoCsv(text) {");
+  const end = studio.indexOf("function renderSearchConsolePreview", start);
+  assert.ok(start >= 0 && end > start, "CSV parser function must be extractable for unit tests");
+  const parser = vm.runInNewContext("(" + studio.slice(start, end).trim() + ")");
+  const csv = [
+    "Top queries",
+    '"Query","Clicks","Impressions","CTR","Position"',
+    '"best, seo","12","1200","1%","5.5"',
+    '"nava","50","500","10%","1.2"'
+  ].join("\\n");
+  const result = parser(csv);
+  assert.equal(result.kind, "queries");
+  assert.equal(result.rowCount, 2);
+  assert.equal(result.clicks, 62);
+  assert.equal(result.impressions, 1700);
+  assert.equal(result.records[0].term, "best, seo");
+  assert.equal(result.opportunities[0].term, "best, seo");
+  assert.ok(result.avgPosition > 1 && result.avgPosition < 6);
+});
+
+test("Search Console CSV parser detects semicolon-delimited Pages exports", () => {
+  const start = studio.indexOf("function parseSeoCsv(text) {");
+  const end = studio.indexOf("function renderSearchConsolePreview", start);
+  const parser = vm.runInNewContext("(" + studio.slice(start, end).trim() + ")");
+  const csv = [
+    "Top pages",
+    "Page;Clicks;Impressions;CTR;Position",
+    "https://example.com/a;8;400;2%;7.2",
+    "https://example.com/b;20;100;20%;1.1"
+  ].join("\\n");
+  const result = parser(csv);
+  assert.equal(result.kind, "pages");
+  assert.equal(result.clicks, 28);
+  assert.equal(result.impressions, 500);
+  assert.equal(result.records.length, 2);
 });
