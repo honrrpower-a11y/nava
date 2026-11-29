@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { auditHtml } from "../modules/seo.js";
+import { auditHtml, parseSitemapLocations } from "../modules/seo.js";
 
 const baseUrl = "https://example.com/article";
 const completeHtml = `
@@ -61,4 +61,20 @@ test("SEO audit does not claim that missing canonical or low word count is a def
   const content = report.findings.find(item => item.code === "low-content");
   assert.match(canonical.detail, /به‌تنهایی اثبات‌کننده/);
   assert.match(content.detail, /معیار قطعی کیفیت نیست/);
+});
+
+
+test("SEO sitemap parser separates sitemap indexes and keeps only same-host public URLs", () => {
+  const index = parseSitemapLocations(
+    "<sitemapindex><sitemap><loc>https://example.com/sitemap-pages.xml</loc></sitemap><sitemap><loc>https://evil.example/sitemap.xml</loc></sitemap></sitemapindex>",
+    "https://example.com/"
+  );
+  assert.equal(index.type, "index");
+  assert.deepEqual(index.locations, ["https://example.com/sitemap-pages.xml"]);
+  const pages = parseSitemapLocations(
+    "<urlset><url><loc>https://example.com/</loc></url><url><loc>https://example.com/services</loc></url><url><loc>https://evil.example/phish</loc></url></urlset>",
+    "https://example.com/"
+  );
+  assert.equal(pages.type, "urlset");
+  assert.deepEqual(pages.locations, ["https://example.com/", "https://example.com/services"]);
 });

@@ -4,8 +4,14 @@ import { ALLOWED_ORIGIN } from "./config.js";
 import { authorizeNaviRequest } from "./navi-auth.js";
 
 const MAX_HTML_BYTES = 900_000;
+const MAX_SITEMAP_BYTES = 500_000;
 const FETCH_TIMEOUT_MS = 9000;
+const DISCOVERY_TIMEOUT_MS = 3500;
 const MAX_REDIRECTS = 3;
+const MAX_SITEMAP_FILES = 4;
+const MAX_DISCOVERED_URLS = 500;
+const MAX_AUDIT_PAGES = 18;
+const CRAWL_CONCURRENCY = 6;
 
 function fail(message, status, corsOrigin) {
   return json({ success: false, error: message }, status, corsOrigin);
@@ -38,9 +44,9 @@ function normalizePublicUrl(input) {
   return url;
 }
 
-async function readBounded(response) {
+async function readBounded(response, maxBytes = MAX_HTML_BYTES) {
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > MAX_HTML_BYTES) throw new Error("PAGE_TOO_LARGE");
+  if (declared > maxBytes) throw new Error("PAGE_TOO_LARGE");
   if (!response.body) return "";
   const reader = response.body.getReader();
   const chunks = [];
@@ -49,7 +55,7 @@ async function readBounded(response) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > MAX_HTML_BYTES) {
+    if (size > maxBytes) {
       await reader.cancel();
       throw new Error("PAGE_TOO_LARGE");
     }
@@ -72,6 +78,10 @@ function decodeEntities(value) {
 
 function cleanMarkup(value) {
   return decodeEntities(String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+}
+
+function isLikelyPageUrl(url) {
+  return !url.search && !/\.(?:avif|bmp|css|csv|docx?|eot|gif|ico|jpe?g|js|json|map|mp[34]|pdf|png|pptx?|rar|svg|txt|webp|woff2?|xlsx?|xml|zip)$/i.test(url.pathname);
 }
 
 function metaContent(html, name) {
@@ -108,7 +118,16 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   const linkTags = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
   const links = linkTags.map(match => match[1].match(/\bhref\s*=\s*["']([^"'#]+)["']/i)?.[1]).filter(Boolean);
   const emptyLinks = linkTags.filter(match => !cleanMarkup(match[2]) && !/<img\b[^>]*\balt\s*=\s*["'][^"']+["']/i.test(match[2]) && !/<svg\b[\s\S]*?<title\b[^>]*>[\s\S]*?<\/title>/i.test(match[2]) && !/\b(?:aria-label|title)\s*=\s*["'][^"']+["']/i.test(match[1])).length;
-  const wordCount = cleanMarkup(html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ")).split(/\s+/).filter(Boolean).length;
+  const contentText = cleanMarkup(html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " "));
+  const wordCount = contentText.split(/\s+/).filter(Boolean).length;
+  const internalUrls = [...new Set(links.map(href => {
+    try {
+      const target = new URL(href, finalUrl);
+      if (target.hostname !== new URL(finalUrl).hostname || !["http:", "https:"].includes(target.protocol)) return "";
+      target.hash = "";
+      return isLikelyPageUrl(target) ? target.href : "";
+    } catch { return ""; }
+  }).filter(Boolean))].slice(0, 100);
   const findings = [];
   const add = (severity, code, titleText, detail, action) => findings.push({
     severity,
@@ -149,7 +168,8 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   for (const item of findings) counts[item.severity] += 1;
   return {
     requestedUrl, finalUrl, status, contentType, title, description, canonical,
-    lang, viewport, robots: robots || "تنظیم نشده", h1, h2Count: h2.length,
+    lang, viewport, robots: robots || "تنظیم نشده", h1, h2, h2Count: h2.length,
+    contentExcerpt: contentText.slice(0, 1800), internalUrls,
     headingLevels, headingJumps, imageCount: images.length, imagesMissingAlt: missingAlt,
     internalLinks: links.filter(href => { try { return new URL(href, finalUrl).hostname === new URL(finalUrl).hostname; } catch { return false; } }).length,
     externalLinks: links.filter(href => { try { return new URL(href, finalUrl).hostname !== new URL(finalUrl).hostname; } catch { return false; } }).length,
@@ -159,37 +179,266 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   };
 }
 
-async function fetchPage(startUrl) {
+async function fetchPage(startUrl, options = {}) {
   let current = startUrl;
+  const allowedHost = String(options.allowedHost || "").toLowerCase();
+  const timeoutMs = Number(options.timeoutMs) || FETCH_TIMEOUT_MS;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const url = normalizePublicUrl(current);
     if (!url) throw new Error("URL_BLOCKED");
+    if (allowedHost && url.hostname.toLowerCase() !== allowedHost) throw new Error("CROSS_HOST_REDIRECT");
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    let response;
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      response = await fetch(url.href, {
+      const response = await fetch(url.href, {
         method: "GET", redirect: "manual", signal: controller.signal,
         headers: { "User-Agent": "NAVA-SEO-Audit/1.0 (+https://honrrpower-a11y.github.io/nava/)", "Accept": "text/html,application/xhtml+xml;q=0.9" }
       });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        if (hop === MAX_REDIRECTS) throw new Error("TOO_MANY_REDIRECTS");
+        const location = response.headers.get("location");
+        if (!location) throw new Error("REDIRECT_INVALID");
+        current = new URL(location, url).href;
+        continue;
+      }
+      if (!response.ok) throw new Error("HTTP_" + response.status);
+      const type = response.headers.get("content-type") || "";
+      if (!/text\/html|application\/xhtml\+xml/i.test(type)) throw new Error("NOT_HTML");
+      return { html: await readBounded(response), finalUrl: url.href, status: response.status, contentType: type };
     } finally { clearTimeout(timeout); }
-    if ([301, 302, 303, 307, 308].includes(response.status)) {
-      if (hop === MAX_REDIRECTS) throw new Error("TOO_MANY_REDIRECTS");
-      const location = response.headers.get("location");
-      if (!location) throw new Error("REDIRECT_INVALID");
-      current = new URL(location, url).href;
-      continue;
-    }
-    if (!response.ok) throw new Error("HTTP_" + response.status);
-    const type = response.headers.get("content-type") || "";
-    if (!/text\/html|application\/xhtml\+xml/i.test(type)) throw new Error("NOT_HTML");
-    return { html: await readBounded(response), finalUrl: url.href, status: response.status, contentType: type };
   }
   throw new Error("TOO_MANY_REDIRECTS");
 }
 
+export function parseSitemapLocations(xml, baseUrl) {
+  const type = /<sitemapindex\b/i.test(String(xml || "")) ? "index" : "urlset";
+  const base = new URL(baseUrl);
+  const locations = [...String(xml || "").matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc>/gi)]
+    .map(match => cleanMarkup(String(match[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "")))
+    .map(value => {
+      try {
+        const url = new URL(value, base);
+        if (!["http:", "https:"].includes(url.protocol) || url.hostname.toLowerCase() !== base.hostname.toLowerCase() ||
+            url.username || url.password || (url.port && !["80", "443"].includes(url.port))) return "";
+        url.hash = "";
+        return url.href;
+      } catch { return ""; }
+    }).filter(Boolean);
+  return { type, locations: [...new Set(locations)] };
+}
+
+async function fetchBoundedText(startUrl, allowedHost, maxBytes = MAX_SITEMAP_BYTES) {
+  let current = startUrl;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const url = normalizePublicUrl(current);
+    if (!url || url.hostname.toLowerCase() !== allowedHost.toLowerCase()) throw new Error("URL_BLOCKED");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), DISCOVERY_TIMEOUT_MS);
+    try {
+      const response = await fetch(url.href, {
+        method: "GET", redirect: "manual", signal: controller.signal,
+        headers: { "User-Agent": "NAVA-SEO-Audit/1.0 (+https://honrrpower-a11y.github.io/nava/)", "Accept": "text/plain,application/xml,text/xml;q=0.9,*/*;q=0.1" }
+      });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        if (hop === MAX_REDIRECTS) throw new Error("TOO_MANY_REDIRECTS");
+        const location = response.headers.get("location");
+        if (!location) throw new Error("REDIRECT_INVALID");
+        current = new URL(location, url).href;
+        continue;
+      }
+      if (!response.ok) throw new Error("HTTP_" + response.status);
+      return { text: await readBounded(response, maxBytes), finalUrl: url.href };
+    } finally { clearTimeout(timeout); }
+  }
+  throw new Error("TOO_MANY_REDIRECTS");
+}
+
+function parseRobotsRules(text) {
+  const rules = [];
+  let agents = [];
+  let groupRules = [];
+  const flush = () => {
+    if (agents.some(agent => agent === "*" || agent.includes("nava-seo-audit"))) rules.push(...groupRules);
+    agents = [];
+    groupRules = [];
+  };
+  for (const rawLine of String(text || "").split(/\r?\n/)) {
+    const line = rawLine.split("#", 1)[0].trim();
+    if (!line) continue;
+    const agent = line.match(/^user-agent\s*:\s*(.+)$/i);
+    if (agent) {
+      if (agents.length && groupRules.length) flush();
+      agents.push(agent[1].trim().toLowerCase());
+      continue;
+    }
+    const rule = line.match(/^(allow|disallow)\s*:\s*(.*)$/i);
+    if (rule && agents.length && rule[2].trim()) groupRules.push({ type: rule[1].toLowerCase(), path: rule[2].trim() });
+  }
+  if (agents.length) flush();
+  return rules;
+}
+
+function isRobotsAllowed(urlValue, rules) {
+  const url = new URL(urlValue);
+  const target = url.pathname + url.search;
+  let bestLength = -1;
+  let allowed = true;
+  for (const rule of rules) {
+    const pattern = rule.path.replace(/\*$/, "");
+    if (!pattern || !target.startsWith(pattern)) continue;
+    if (pattern.length > bestLength || (pattern.length === bestLength && rule.type === "allow")) {
+      bestLength = pattern.length;
+      allowed = rule.type === "allow";
+    }
+  }
+  return allowed;
+}
+
+function rankDiscoveredUrl(value) {
+  try {
+    const url = new URL(value);
+    const depth = url.pathname.split("/").filter(Boolean).length;
+    let score = 100 - depth * 12;
+    if (/product|service|category|course|pricing|contact|about|blog|article|shop/i.test(url.pathname)) score += 12;
+    if (url.pathname === "/" || url.pathname === "") score += 100;
+    return score;
+  } catch { return 0; }
+}
+
+async function discoverSite(input) {
+  const rawUrl = safeNaviText(input?.url, 2048);
+  const normalized = normalizePublicUrl(rawUrl);
+  if (!normalized) throw new Error("URL_BLOCKED");
+  const initialHost = normalized.hostname.toLowerCase();
+  let robotsText = "";
+  let robotsFetched = false;
+  try {
+    const robots = await fetchBoundedText(new URL("/robots.txt", normalized.origin).href, initialHost, 120_000);
+    robotsText = robots.text;
+    robotsFetched = true;
+  } catch { /* robots.txt is optional; the default sitemap path is still tried. */ }
+  const initialRules = parseRobotsRules(robotsText);
+  if (!isRobotsAllowed(normalized.href, initialRules)) throw new Error("ROBOTS_DISALLOW");
+
+  const home = await fetchPage(normalized.href, { timeoutMs: DISCOVERY_TIMEOUT_MS });
+  const root = new URL(home.finalUrl);
+  const rootHost = root.hostname.toLowerCase();
+  if (rootHost !== initialHost) {
+    robotsText = "";
+    robotsFetched = false;
+    try {
+      const robots = await fetchBoundedText(new URL("/robots.txt", root.origin).href, rootHost, 120_000);
+      robotsText = robots.text;
+      robotsFetched = true;
+    } catch { /* robots.txt is optional on the canonical host too. */ }
+  }
+  const robotsRules = parseRobotsRules(robotsText);
+  if (!isRobotsAllowed(home.finalUrl, robotsRules)) throw new Error("ROBOTS_DISALLOW");
+  const homeReport = auditHtml(home.html, normalized.href, home.finalUrl, home.status, home.contentType);
+  const sitemapSeeds = [...robotsText.matchAll(/^\s*sitemap\s*:\s*(\S+)\s*$/gim)].map(match => match[1]);
+  if (!sitemapSeeds.length) sitemapSeeds.push(new URL("sitemap.xml", root.href).href);
+
+  const sitemapQueue = [...new Set(sitemapSeeds)].slice(0, MAX_SITEMAP_FILES);
+  const sitemapFiles = [];
+  const sitemapErrors = [];
+  const sitemapUrls = new Set();
+  for (let index = 0; index < sitemapQueue.length && sitemapFiles.length < MAX_SITEMAP_FILES; index += 1) {
+    const sitemapUrl = sitemapQueue[index];
+    try {
+      const fetched = await fetchBoundedText(sitemapUrl, rootHost, MAX_SITEMAP_BYTES);
+      const parsed = parseSitemapLocations(fetched.text, fetched.finalUrl);
+      sitemapFiles.push(fetched.finalUrl);
+      if (parsed.type === "index") {
+        for (const child of parsed.locations) {
+          if (sitemapQueue.length >= MAX_SITEMAP_FILES) break;
+          if (!sitemapQueue.includes(child)) sitemapQueue.push(child);
+        }
+      } else {
+        for (const pageUrl of parsed.locations) {
+          if (isLikelyPageUrl(new URL(pageUrl)) && isRobotsAllowed(pageUrl, robotsRules)) sitemapUrls.add(pageUrl);
+          if (sitemapUrls.size >= MAX_DISCOVERED_URLS) break;
+        }
+      }
+    } catch (error) {
+      sitemapErrors.push({ url: sitemapUrl, error: String(error?.message || "SITEMAP_FETCH_FAILED").slice(0, 100) });
+    }
+  }
+
+  const manualUrlErrors = [];
+  const manualUrls = [];
+  const supplied = Array.isArray(input?.urls) ? input.urls.slice(0, 10) : [];
+  for (const value of supplied) {
+    const candidate = normalizePublicUrl(String(value || ""));
+    if (!candidate || candidate.hostname.toLowerCase() !== rootHost || !isLikelyPageUrl(candidate) || !isRobotsAllowed(candidate.href, robotsRules)) {
+      manualUrlErrors.push(String(value || "").slice(0, 300));
+      continue;
+    }
+    manualUrls.push(candidate.href);
+  }
+
+  const discovered = new Set([home.finalUrl, ...sitemapUrls, ...homeReport.internalUrls, ...manualUrls]);
+  const discoveredCandidates = [...new Set([...sitemapUrls, ...homeReport.internalUrls])]
+    .filter(value => {
+      try {
+        const url = new URL(value);
+        return url.hostname.toLowerCase() === rootHost && isLikelyPageUrl(url) && isRobotsAllowed(url.href, robotsRules);
+      } catch { return false; }
+    })
+    .sort((a, b) => rankDiscoveredUrl(b) - rankDiscoveredUrl(a));
+  const candidates = [...new Set([...manualUrls, ...discoveredCandidates])];
+  const queue = candidates.filter(value => value !== home.finalUrl).slice(0, MAX_AUDIT_PAGES - 1);
+  const reports = [homeReport];
+  const failures = [];
+  let cursor = 0;
+  while (cursor < queue.length && reports.length < MAX_AUDIT_PAGES) {
+    const batch = queue.slice(cursor, cursor + CRAWL_CONCURRENCY);
+    cursor += batch.length;
+    const results = await Promise.all(batch.map(async url => {
+      try {
+        const page = await fetchPage(url, { timeoutMs: DISCOVERY_TIMEOUT_MS, allowedHost: rootHost });
+        return { url, report: auditHtml(page.html, url, page.finalUrl, page.status, page.contentType) };
+      } catch (error) {
+        return { url, error: String(error?.message || "PAGE_FETCH_FAILED").slice(0, 120) };
+      }
+    }));
+    for (const result of results) {
+      if (result.report) {
+        reports.push(result.report);
+        for (const linked of result.report.internalUrls || []) {
+          if (!discovered.has(linked)) {
+            discovered.add(linked);
+            if (reports.length + queue.length - cursor < MAX_AUDIT_PAGES && isRobotsAllowed(linked, robotsRules)) queue.push(linked);
+          }
+        }
+      } else failures.push({ url: result.url, error: result.error });
+      if (reports.length >= MAX_AUDIT_PAGES) break;
+    }
+  }
+
+  const allUrls = [...new Set([...discovered, ...sitemapUrls])].slice(0, MAX_DISCOVERED_URLS);
+  return {
+    site: { requestedUrl: normalized.href, finalUrl: home.finalUrl, host: rootHost },
+    discovery: {
+      robotsUrl: new URL("/robots.txt", root.origin).href,
+      robotsFetched,
+      sitemapFiles,
+      sitemapErrors,
+      discoveredUrlCount: allUrls.length,
+      discoveredUrls: allUrls,
+      auditedCount: reports.length,
+      auditLimit: MAX_AUDIT_PAGES,
+      truncated: allUrls.length > reports.length || sitemapUrls.size >= MAX_DISCOVERED_URLS,
+      pages: reports,
+      failures,
+      manualUrlErrors
+    },
+    checkedAt: new Date().toISOString()
+  };
+}
+
 export async function handleSeoRoute({ request, env, origin, corsOrigin }) {
-  if (new URL(request.url).pathname !== "/seo-audit") return null;
+  const pathname = new URL(request.url).pathname;
+  if (pathname !== "/seo-audit" && pathname !== "/seo-discover") return null;
   if (request.method !== "POST") return fail("روش درخواست پشتیبانی نمی‌شود.", 405, corsOrigin);
   if (origin !== ALLOWED_ORIGIN) return fail("مبدأ درخواست مجاز نیست.", 403, corsOrigin);
   const auth = await authorizeNaviRequest(request, env);
@@ -199,6 +448,20 @@ export async function handleSeoRoute({ request, env, origin, corsOrigin }) {
   const rawUrl = safeNaviText(input?.url, 2048);
   const normalized = normalizePublicUrl(rawUrl);
   if (!normalized) return fail("فقط نشانی عمومی HTTP یا HTTPS معتبر پذیرفته می‌شود؛ نشانی‌های محلی و شبکه خصوصی مجاز نیستند.", 400, corsOrigin);
+  if (pathname === "/seo-discover") {
+    try {
+      const result = await discoverSite({ ...input, url: normalized.href });
+      return json({ success: true, ...result }, 200, corsOrigin);
+    } catch (error) {
+      const message = error?.message || "";
+      const userMessage = message === "ROBOTS_DISALLOW" ? "طبق robots.txt اجازه بررسی صفحه اصلی وجود ندارد."
+        : message === "URL_BLOCKED" ? "نشانی سایت یا مسیر انتقال آن عمومی و مجاز نیست."
+        : message === "PAGE_TOO_LARGE" ? "حجم صفحه یا نقشه سایت از حد مجاز بیشتر است."
+        : message.startsWith("HTTP_") ? "سایت پاسخ خطای HTTP " + message.slice(5) + " برگرداند."
+        : "کشف صفحات سایت انجام نشد؛ دسترسی عمومی به صفحه اصلی را بررسی کن.";
+      return fail(userMessage, 422, corsOrigin);
+    }
+  }
   try {
     const page = await fetchPage(normalized.href);
     const report = auditHtml(page.html, normalized.href, page.finalUrl, page.status, page.contentType);
