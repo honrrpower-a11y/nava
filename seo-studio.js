@@ -548,7 +548,7 @@
       if (option) select.value = option.value;
     };
     setChoice("contentPlatform", "وب‌سایت");
-    setChoice("contentFormat", "مقاله وبلاگ");
+    setChoice("contentFormat", "تشخیص هوشمند NAVI");
     setChoice("contentObjective", "جذب مخاطب جدید");
     setChoice("contentTone", "حرفه‌ای و دقیق");
     if (byId("contentTopic")) byId("contentTopic").value = topic.slice(0, 800);
