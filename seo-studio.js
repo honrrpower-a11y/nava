@@ -484,7 +484,7 @@
       meta.textContent = [action.period, action.owner ? "مسئول: " + action.owner : ""].filter(Boolean).join(" · ");
       const detail = document.createElement("p");
       const savedStatus = storedStatuses[action.id] || "planned";
-      detail.textContent = [action.deliverable ? "خروجی: " + action.deliverable : "", action.kpi ? "KPI: " + action.kpi : "", action.status ? "وضعیت پیشنهادی: " + action.status : "", "پیگیری: " + (savedStatus === "completed" ? "انجام‌شده توسط کاربر" : savedStatus === "prepared" ? "پیش‌نویس آماده شده" : "در انتظار اجرا")].filter(Boolean).join(" | ") || action.body.slice(0, 360);
+      detail.textContent = [action.target ? "صفحه هدف: " + action.target : "", action.prerequisite ? "پیش‌نیاز: " + action.prerequisite : "", action.deliverable ? "خروجی: " + action.deliverable : "", action.acceptance ? "معیار پذیرش: " + action.acceptance : "", action.kpi ? "KPI: " + action.kpi : "", action.status ? "وضعیت پیشنهادی: " + action.status : "", "پیگیری: " + (savedStatus === "completed" ? "انجام‌شده توسط کاربر" : savedStatus === "prepared" ? "پیش‌نویس آماده شده" : "در انتظار اجرا")].filter(Boolean).join(" | ") || action.body.slice(0, 360);
       const actions = document.createElement("div");
       actions.className = "seo-roadmap-action-buttons";
       const prepare = document.createElement("button");
@@ -763,7 +763,7 @@
             const response = await fetch(config.apiBase + "/seo-discover", {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-              body: JSON.stringify({ url: startUrl.href, urls: pageLines.slice(0, 10), maxPages: 18 }),
+              body: JSON.stringify({ url: startUrl.href, urls: pageLines.slice(0, 10), maxPages: 40 }),
               cache: "no-store"
             });
             const data = await response.json().catch(() => null);
@@ -783,7 +783,7 @@
               summaryHost.append(heading);
               const detail = document.createElement("p");
               detail.textContent = "Sitemap: " + ((data.discovery.sitemapFiles || []).length ? data.discovery.sitemapFiles.join("، ") : "پیدا نشد؛ پیوندهای داخلی صفحه اصلی بررسی شدند") +
-                (data.discovery.truncated ? " — ممیزی نمونه‌ای و محدود به ۱۸ صفحه است." : "");
+                (data.discovery.truncated ? " — ممیزی نمونه‌ای و محدود به ۴۰ صفحه است." : "");
               summaryHost.append(detail);
               (data.discovery.applicationViews || []).forEach(view => {
                 const line = document.createElement("p");
@@ -840,7 +840,7 @@
             ].join("\n")
           : auditedPages.length
             ? "گزارش صفحات دستی: " + auditedPages.map(item => item.url + (item.error ? " — " + item.error : " — " + item.title)).join("\n")
-            : "").slice(0, 7200);
+            : "").slice(0, 14500);
         const message = [
           isManualMode
             ? "نقش تو: متخصص ارشد SEO و مجری دقیق درخواست مالک سایت. حالت «کنترل توسط من» فعال است؛ دستور، صفحات هدف، هدف تجاری و محدودیت‌های کاربر مرجع اصلی تصمیم‌گیری هستند. ابتدا درخواست را به محدوده اجرایی روشن تبدیل کن و سپس فقط همان کار را انجام بده. اگر پیشنهاد تکمیلی داری آن را جداگانه با برچسب پیشنهاد ارائه کن؛ درخواست کاربر را بی‌اجازه با استراتژی دیگری جایگزین نکن. هیچ تغییر مستقیمی در سایت یا کد را بدون ابزار و تأیید صریح مالک انجام‌شده اعلام نکن."
