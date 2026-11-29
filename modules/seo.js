@@ -93,18 +93,46 @@ function metaContent(html, name) {
   return "";
 }
 
+function extractApplicationSection(html, pageId) {
+  const source = String(html || "");
+  const opening = new RegExp("<(?:section|div)\\b[^>]*\\bid=[\\\"']" + pageId + "[\\\"'][^>]*>", "i").exec(source);
+  if (!opening) return "";
+  const contentStart = opening.index + opening[0].length;
+  const nextPage = /<(?:section|div)\b[^>]*class=["'][^"']*\bpage\b[^"']*["'][^>]*>/gi;
+  nextPage.lastIndex = contentStart;
+  const next = nextPage.exec(source);
+  const mainEnd = source.indexOf("</main>", contentStart);
+  const contentEnd = next ? next.index : mainEnd >= 0 ? mainEnd : source.length;
+  return source.slice(contentStart, contentEnd);
+}
+
 export function extractApplicationViews(html) {
+  const source = String(html || "");
   const views = new Map();
-  const controls = [...String(html || "").matchAll(/<(?:button|a)\b([^>]*)>([\s\S]*?)<\/(?:button|a)>/gi)];
+  const controls = [...source.matchAll(/<(?:button|a)\b([^>]*)>([\s\S]*?)<\/(?:button|a)>/gi)];
   for (const match of controls) {
     const route = match[1].match(/showPage\s*\(\s*['"]([^'"]+)['"]\s*\)/i);
     if (!route) continue;
     const pageId = route[1].trim();
     if (!/^[A-Za-z][A-Za-z0-9_-]{1,79}$/.test(pageId) || views.has(pageId)) continue;
     const label = cleanMarkup(match[2]).slice(0, 120);
-    const sectionExists = String(html || "").includes('id="' + pageId + '"') ||
-      String(html || "").includes("id='" + pageId + "'");
-    views.set(pageId, { pageId, label: label || pageId, sectionExists, indexableUrl: false });
+    const sectionHtml = extractApplicationSection(source, pageId);
+    const sectionExists = Boolean(sectionHtml);
+    const titleMatch = sectionHtml.match(/<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/i);
+    const subheadings = [...sectionHtml.matchAll(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/gi)]
+      .map(item => cleanMarkup(item[1])).filter(Boolean).slice(0, 5);
+    const contentExcerpt = cleanMarkup(sectionHtml
+      .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style\b[\s\S]*?<\/style>/gi, " ")).slice(0, 360);
+    views.set(pageId, {
+      pageId,
+      label: label || pageId,
+      sectionExists,
+      heading: cleanMarkup(titleMatch?.[1] || ""),
+      subheadings,
+      contentExcerpt,
+      indexableUrl: false
+    });
   }
   return [...views.values()];
 }
