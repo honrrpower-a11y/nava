@@ -106,7 +106,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-gsc-oauth-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-content-handoff-20261130-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -117,7 +117,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-gsc-oauth-20261129-1/);
+  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-content-handoff-20261130-1/);
 });
 
 
@@ -139,7 +139,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-gsc-oauth-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-content-handoff-20261130-1/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -198,6 +198,21 @@ test("SEO roadmap actions can be prepared with NAVI and tracked by the user", ()
   assert.match(styles, /seo-action-workspace/);
 });
 
+
+test("SEO roadmap content actions hand off a page-specific brief to the existing content studio", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(studio, /function isSeoContentAction\(action\)/);
+  assert.match(studio, /function createSeoContentFromAction\(action\)/);
+  assert.match(studio, /data-seo-content-action/);
+  assert.match(studio, /window\.showPage\("contentPage"\)/);
+  assert.match(studio, /form\.requestSubmit\(\)/);
+  assert.match(studio, /NAVA_SEO_CONTENT_HANDOFF/);
+  assert.match(studio, /URL هدف:/);
+  assert.match(html, /id="contentStudioForm"/);
+  assert.match(html, /id="contentTopic"/);
+  assert.match(html, /id="contentKeyPoints"/);
+  assert.match(app, /CONTENT STUDIO — SUBMIT A REAL, PLATFORM-AWARE CREATION REQUEST/);
+});
 
 test("SEO Search Console CSV import is parsed, displayed, and included in reports", () => {
   assert.ok(studio.includes("function parseSeoCsv(text)"));
