@@ -300,7 +300,7 @@
           "داده‌ها و شواهد موجود: " + (evidence || "ارائه نشده"),
           siteEvidence,
           "درخواست تکمیلی: " + (extra || "ندارد")
-        ].join("\\n");
+        ].join("\n");
         const request = {
           message,
           context: {
