@@ -96,13 +96,13 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(app, /else if \(seoReport \|\| seoStrategy\)/);
   assert.match(backend, /const isSeoStrategyRequest = input\.seoStrategy === true/);
   assert.match(backend, /حالت اجرا: " \+ \(input\.seoStrategyMode === "user-controlled"/);
-  assert.match(backend, /درخواست حاضر تدوین استراتژی رشد ارگانیک کل سایت است/);
+  assert.match(backend, /درخواست حاضر تدوین استراتژی است/);
   assert.match(backend, /MANDATORY SEO STRATEGY OUTPUT CONTRACT/);
   assert.match(backend, /at least 4 distinct keyword clusters/);
   assert.match(backend, /at least 8 concrete actions/);
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /if \(input\?\.seoReport === true \|\| input\?\.seoStrategy === true\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
-  assert.match(backend, /const seoStrategyOutputContract =\\s*String\\(pageContext \\|\\| ""\\)\\.includes/);
+  assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-smart-direct-handoff-20261129-1/);
   assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
   assert.match(html, /id="seoStrategyCopy"/);
