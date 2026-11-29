@@ -727,7 +727,11 @@
       cache: "no-store"
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.success) throw new Error(data.error || "ارتباط با Google Search Console ناموفق بود.");
+    if (!response.ok || !data.success) {
+      const error = new Error(data.error || "ارتباط با Google Search Console ناموفق بود.");
+      error.code = data.code || "";
+      throw error;
+    }
     return data;
   }
 
@@ -806,7 +810,12 @@
       }
     } catch (error) {
       setText(status, error.message);
-      connect.disabled = true;
+      if (error.code === "GSC_REAUTH_REQUIRED") {
+        connect.hidden = false;
+        connect.disabled = false;
+        connect.textContent = "اتصال مجدد حساب گوگل";
+        byId("seoSearchConsoleDisconnect").hidden = false;
+      } else connect.disabled = true;
     }
   }
 
