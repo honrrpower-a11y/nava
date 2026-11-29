@@ -7,17 +7,21 @@ on:
       - "modules/seo.js"
       - "modules/google-search-console.js"
       - "index.js"
-      - "tests/google-search-console.test.mjs"
       - "index.html"
       - "seo-studio.js"
       - "seo-studio.css"
       - "tests/seo-audit-engine.test.mjs"
       - "tests/seo-studio.test.mjs"
+      - "tests/google-search-console.test.mjs"
       - ".github/workflows/seo-audit-tests.yml"
   push:
     branches: [main]
     paths:
       - "modules/seo.js"
+      - "modules/google-search-console.js"
+      - "index.js"
+      - "tests/google-search-console.test.mjs"
+      - "index.html"
       - "seo-studio.js"
       - "seo-studio.css"
       - "tests/seo-audit-engine.test.mjs"
