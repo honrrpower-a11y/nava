@@ -186,8 +186,11 @@
     if (fullPanel) fullPanel.hidden = !hasReply;
     const copyButton = byId("seoStrategyCopy");
     if (copyButton) copyButton.hidden = !hasReply;
+    const summaryCopyButton = byId("seoStrategySummaryCopy");
+    if (summaryCopyButton) summaryCopyButton.hidden = !hasReply;
     byId("seoStrategyPlaceholder")?.toggleAttribute("hidden", hasReply);
   }
+  const copyStrategySummary = () => copyTextFrom("seoStrategySummary", "seoStrategySummaryCopy");
   const copyStrategyReply = () => copyTextFrom("seoStrategyReply", "seoStrategyCopy");
   const copyAuditReply = () => copyTextFrom("seoNaviReply", "seoNaviReplyCopy");
 
@@ -224,6 +227,11 @@
       if (auditCopyButton) auditCopyButton.hidden = !message.trim();
       byId("seoNaviReplyWrap").hidden = false;
     });
+    const strategySummaryCopy = byId("seoStrategySummaryCopy");
+    if (strategySummaryCopy && strategySummaryCopy.dataset.initialized !== "true") {
+      strategySummaryCopy.dataset.initialized = "true";
+      strategySummaryCopy.addEventListener("click", copyStrategySummary);
+    }
     const strategyCopy = byId("seoStrategyCopy");
     if (strategyCopy && strategyCopy.dataset.initialized !== "true") {
       strategyCopy.dataset.initialized = "true";
