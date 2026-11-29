@@ -136,9 +136,9 @@ test("owner-controlled SEO report provides copy, Word, PDF, and evidence-backed 
   assert.match(html, /id="seoManualWordExport"/);
   assert.match(html, /id="seoManualPdfExport"/);
   assert.match(studio, /function buildSeoReportHtml\(\)/);
-  assert.match(studio, /NAVA-SEO-Report\\.doc/);
-  assert.match(studio, /window\\.open\("", "_blank"\)/);
-  assert.match(studio, /window\\.NAVA_SEO_LAST_CRAWL/);
+  assert.match(studio, /NAVA-SEO-Report\.doc/);
+  assert.match(studio, /window\.open\("", "_blank"\)/);
+  assert.match(studio, /window\.NAVA_SEO_LAST_CRAWL/);
   assert.match(studio, /chartRows\.map/);
   assert.match(studio, /کپی متن کامل/);
 });
