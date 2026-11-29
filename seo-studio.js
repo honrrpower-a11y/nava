@@ -175,6 +175,117 @@
     const paragraphs = text.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
     return paragraphs.slice(0, 2).join("\n\n").slice(0, 1200) || text.slice(0, 1200);
   }
+
+  function escapeReportHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
+  function buildSeoReportHtml() {
+    const full = byId("seoStrategyReply")?.innerText?.trim() || "";
+    if (!full) throw new Error("ابتدا باید پاسخ NAVI دریافت شود.");
+    const summary = byId("seoStrategySummary")?.innerText?.trim() || extractStrategySummary(full);
+    const crawl = window.NAVA_SEO_LAST_CRAWL;
+    const discovery = crawl?.discovery;
+    const pages = safeArray(discovery?.pages);
+    const failures = safeArray(discovery?.failures);
+    const findings = { critical: 0, warning: 0, good: 0 };
+    pages.forEach(page => safeArray(page.findings).forEach(item => {
+      if (Object.prototype.hasOwnProperty.call(findings, item.severity)) findings[item.severity] += 1;
+    }));
+    const discovered = Number(discovery?.discoveredUrlCount) || safeArray(discovery?.discoveredUrls).length || pages.length;
+    const audited = pages.length;
+    const chartRows = discovery ? [
+      ["نشانی‌های کشف‌شده", discovered, Math.max(discovered, audited, failures.length, 1)],
+      ["صفحات ممیزی‌شده", audited, Math.max(discovered, audited, failures.length, 1)],
+      ["صفحات ناموفق", failures.length, Math.max(discovered, audited, failures.length, 1)],
+      ["ایرادهای بحرانی", findings.critical, Math.max(findings.critical, findings.warning, findings.good, 1)],
+      ["هشدارها", findings.warning, Math.max(findings.critical, findings.warning, findings.good, 1)],
+      ["موارد مناسب", findings.good, Math.max(findings.critical, findings.warning, findings.good, 1)]
+    ] : [];
+    const metrics = discovery ? `
+      <section class="metrics">
+        <h2>خلاصه داده‌های بررسی</h2>
+        <div class="kpis">
+          <div><span>URL کشف‌شده</span><b>${discovered.toLocaleString("fa-IR")}</b></div>
+          <div><span>صفحه ممیزی‌شده</span><b>${audited.toLocaleString("fa-IR")}</b></div>
+          <div><span>ایراد بحرانی</span><b>${findings.critical.toLocaleString("fa-IR")}</b></div>
+          <div><span>نیازمند بررسی</span><b>${findings.warning.toLocaleString("fa-IR")}</b></div>
+        </div>
+        <h3>نمودار پوشش و یافته‌ها</h3>
+        <div class="chart">${chartRows.map(([label,value,max]) => `<div class="bar-row"><span>${escapeReportHtml(label)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,(value/max)*100))}%"></i></div><b>${Number(value).toLocaleString("fa-IR")}</b></div>`).join("")}</div>
+        <p class="note">${discovery.truncated ? "این ممیزی نمونه‌ای و محدود بوده و همه صفحات سایت را پوشش نمی‌دهد. " : "آمار مربوط به URLهای کشف‌شده در همین اجراست. "}رتبه، کلیک و نمایش گوگل بدون اتصال Search Console در دسترس نیست.</p>
+        <h3>صفحات ممیزی‌شده</h3>
+        <table><thead><tr><th>نشانی</th><th>عنوان</th><th>تعداد واژه</th><th>یافته‌ها</th></tr></thead><tbody>
+          ${pages.map(page => `<tr><td dir="ltr">${escapeReportHtml(page.finalUrl || page.url || "")}</td><td>${escapeReportHtml(page.title || "بدون عنوان")}</td><td>${Number(page.wordCount || 0).toLocaleString("fa-IR")}</td><td>${safeArray(page.findings).length.toLocaleString("fa-IR")}</td></tr>`).join("")}
+        </tbody></table>
+        ${failures.length ? `<h3>صفحات ناموفق</h3><ul>${failures.map(item => `<li><b dir="ltr">${escapeReportHtml(item.url || "")}</b> — ${escapeReportHtml(item.error || "خطای نامشخص")}</li>`).join("")}</ul>` : ""}
+      </section>` : `<p class="note">برای این درخواست داده خزنده یا ممیزی صفحه در دسترس نبود؛ بنابراین نمودار عددی ساخته نشده تا هیچ داده‌ای حدس زده نشود.</p>`;
+    const stamp = new Date().toLocaleString("fa-IR");
+    const site = byId("seoStrategySite")?.value?.trim() || "درخواست سفارشی";
+    const styles = `
+      *{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#20242c;line-height:2;margin:0;background:#f4f5f7}
+      .report{max-width:920px;margin:32px auto;background:#fff;padding:42px 48px;border-radius:16px}
+      header{border-bottom:3px solid #b58b43;padding-bottom:22px;margin-bottom:28px}header .brand{color:#9a7437;font-weight:bold;letter-spacing:2px}
+      h1{font-size:26px;margin:10px 0 4px}h2{font-size:19px;color:#8b682f;margin:26px 0 12px}h3{font-size:15px;margin:22px 0 10px}
+      .meta,.note{color:#687080;font-size:12px}.summary{background:#f7f4ed;border-right:4px solid #b58b43;padding:18px 20px;border-radius:8px;white-space:pre-wrap}
+      .body-copy{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.metrics{page-break-before:always}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+      .kpis>div{background:#f7f4ed;border:1px solid #e6dfd1;padding:13px;border-radius:9px;display:grid}.kpis span{font-size:11px;color:#687080}.kpis b{font-size:23px}
+      .chart{display:grid;gap:12px;padding:14px;border:1px solid #e6e8ed;border-radius:10px}.bar-row{display:grid;grid-template-columns:140px 1fr 44px;gap:12px;align-items:center;font-size:12px}
+      .track{height:12px;background:#eceef1;border-radius:20px;overflow:hidden}.track i{display:block;height:100%;background:#b58b43;border-radius:20px}
+      table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #dfe2e7;padding:8px;text-align:right;overflow-wrap:anywhere}th{background:#f1eee7}
+      @page{size:A4;margin:16mm}@media print{body{background:#fff}.report{margin:0;max-width:none;padding:0;border-radius:0}.metrics{page-break-before:always}}
+      @media(max-width:640px){.report{margin:0;padding:20px}.kpis{grid-template-columns:repeat(2,1fr)}.bar-row{grid-template-columns:105px 1fr 35px}}
+    `;
+    return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش سئو NAVA</title><style>${styles}</style></head><body><main class="report">
+      <header><div class="brand">NAVA / SEO WORKSPACE</div><h1>گزارش تخصصی سئو</h1><div>${escapeReportHtml(site)}</div><p class="meta">حالت: کنترل توسط من · تاریخ تهیه: ${escapeReportHtml(stamp)}</p></header>
+      <section><h2>خلاصه اجرایی</h2><div class="summary">${escapeReportHtml(summary)}</div></section>
+      ${metrics}
+      <section><h2>گزارش کامل و خروجی NAVI</h2><div class="body-copy">${escapeReportHtml(full)}</div></section>
+      <footer class="note">تهیه‌شده در NAVA · داده‌های گزارش محدود به شواهد ارائه‌شده در همین نشست است.</footer>
+    </main></body></html>`;
+  }
+
+  function downloadSeoWordReport() {
+    try {
+      const html = buildSeoReportHtml();
+      const blob = new Blob(["\\ufeff", html], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "NAVA-SEO-Report.doc";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (error) {
+      setText(byId("seoStrategyStatus"), error?.message || "ساخت فایل Word ناموفق بود.");
+    }
+  }
+
+  function printSeoPdfReport() {
+    let printWindow;
+    try {
+      const html = buildSeoReportHtml();
+      printWindow = window.open("", "_blank");
+      if (!printWindow) {
+        setText(byId("seoStrategyStatus"), "پنجره چاپ مسدود شد؛ اجازه بازشدن پنجره برای دریافت PDF را فعال کن.");
+        return;
+      }
+      printWindow.document.open();
+      printWindow.document.write(html);
+      printWindow.document.close();
+      printWindow.onload = () => {
+        printWindow.focus();
+        printWindow.print();
+      };
+    } catch (error) {
+      printWindow?.close();
+      setText(byId("seoStrategyStatus"), error?.message || "آماده‌سازی PDF ناموفق بود.");
+    }
+  }
+
   function renderStrategyReply(reply) {
     const full = String(reply || "").trim();
     setText(byId("seoStrategyReply"), full);
@@ -185,9 +296,14 @@
     if (summaryPanel) summaryPanel.hidden = !hasReply;
     if (fullPanel) fullPanel.hidden = !hasReply;
     const copyButton = byId("seoStrategyCopy");
-    if (copyButton) copyButton.hidden = !hasReply;
+    if (copyButton) {
+      copyButton.hidden = !hasReply;
+      copyButton.textContent = window.NAVA_SEO_LAST_MODE === "user-controlled" ? "کپی متن کامل" : "کپی متن کامل استراتژی";
+    }
     const summaryCopyButton = byId("seoStrategySummaryCopy");
     if (summaryCopyButton) summaryCopyButton.hidden = !hasReply;
+    const exportActions = byId("seoManualExportActions");
+    if (exportActions) exportActions.hidden = !(hasReply && window.NAVA_SEO_LAST_MODE === "user-controlled");
     byId("seoStrategyPlaceholder")?.toggleAttribute("hidden", hasReply);
   }
   const copyStrategySummary = () => copyTextFrom("seoStrategySummary", "seoStrategySummaryCopy");
@@ -314,6 +430,8 @@
       };
       byId("seoModeSmart")?.addEventListener("click", () => setStrategyMode("smart"));
       byId("seoModeManual")?.addEventListener("click", () => setStrategyMode("manual"));
+      byId("seoManualWordExport")?.addEventListener("click", downloadSeoWordReport);
+      byId("seoManualPdfExport")?.addEventListener("click", printSeoPdfReport);
       strategyForm.addEventListener("reset", () => window.setTimeout(() => setStrategyMode("smart"), 0));
       strategyForm.addEventListener("submit", async event => {
         event.preventDefault();
@@ -326,6 +444,8 @@
           return;
         }
         const site = byId("seoStrategySite")?.value.trim() || "";
+        window.NAVA_SEO_LAST_MODE = isManualMode ? "user-controlled" : "autonomous";
+        window.NAVA_SEO_LAST_CRAWL = null;
         const isManualMode = strategyMode === "manual";
         const selectedTask = isManualMode ? (byId("seoStrategyTask")?.selectedOptions?.[0]?.textContent?.trim() || "درخواست سفارشی") : "انتخاب مستقل NAVI";
         const manualPages = isManualMode ? (byId("seoStrategyPages")?.value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
@@ -500,7 +620,6 @@
         renderStrategyReply("");
         const dashboard = byId("seoStrategyDashboard");
         if (dashboard) dashboard.hidden = true;
-        window.NAVA_SEO_LAST_CRAWL = null;
         window.NAVA_SEO_REQUEST_MODE = "strategy";
         try {
           const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true });
@@ -511,7 +630,7 @@
           renderStrategyReply(error?.message || "خطا در تدوین استراتژی");
         } finally {
           button.disabled = false;
-          button.textContent = "تدوین استراتژی با NAVI";
+          button.textContent = isManualMode ? "اجرای درخواست من با NAVI" : "کشف سایت و تدوین استراتژی با NAVI";
         }
       });
     }
