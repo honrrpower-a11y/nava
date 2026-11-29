@@ -133,6 +133,20 @@ async function queryDimension(siteUrl, accessToken, startDate, endDate, dimensio
   });
   return mapRows(data.rows, dimension);
 }
+async function queryTotals(siteUrl, accessToken, startDate, endDate) {
+  const endpoint = GOOGLE_API + "/sites/" + encodeURIComponent(siteUrl) + "/searchAnalytics/query";
+  const data = await googleJson(endpoint, accessToken, {
+    method: "POST",
+    body: JSON.stringify({ startDate, endDate, rowLimit: 1, dataState: "final" })
+  });
+  const row = Array.isArray(data.rows) ? data.rows[0] || {} : {};
+  return {
+    clicks: Number(row.clicks || 0),
+    impressions: Number(row.impressions || 0),
+    ctr: Number(row.ctr || 0),
+    position: Number.isFinite(Number(row.position)) ? Number(row.position) : null
+  };
+}
 
 export async function handleGscRoute({ request, env, origin, corsOrigin }) {
   const url = new URL(request.url);
@@ -253,7 +267,8 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
     if (!row?.property_url) return fail("ابتدا سایت موردنظر را از فهرست سرچ کنسول انتخاب کن.", 409, corsOrigin);
     try {
       const token = await accessTokenFor(row, env);
-      const [queries, pages, devices] = await Promise.all([
+      const [totals, queries, pages, devices] = await Promise.all([
+        queryTotals(row.property_url, token, startDate, endDate),
         queryDimension(row.property_url, token, startDate, endDate, "query"),
         queryDimension(row.property_url, token, startDate, endDate, "page"),
         queryDimension(row.property_url, token, startDate, endDate, "device")
@@ -261,7 +276,7 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
       const syncedAt = new Date().toISOString();
       await db.prepare("UPDATE gsc_connections SET last_synced_at = ?, updated_at = ? WHERE owner_id = ?")
         .bind(syncedAt, syncedAt, ownerId).run();
-      return json({ success: true, propertyUrl: row.property_url, startDate, endDate, syncedAt, queries, pages, devices }, 200, corsOrigin);
+      return json({ success: true, propertyUrl: row.property_url, startDate, endDate, syncedAt, totals, queries, pages, devices }, 200, corsOrigin);
     } catch (error) {
       const message = error.message === "GSC_REAUTH_REQUIRED" ? "دسترسی گوگل منقضی شده است؛ حساب را دوباره متصل کن."
         : error.message === "GSC_GOOGLE_ACCESS_DENIED" ? "حساب گوگل به این سایت دسترسی لازم را ندارد."
