@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="office-workspace.css?v=office-back-to-top-20261118-1">
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
   <script src="app.js?v=seo-action-execution-20261129-1" defer></script>
-  <script src="seo-studio.js?v=seo-gsc-csv-import-20261129-1" defer></script>
+  <script src="seo-studio.js?v=seo-gsc-beginner-guide-20261129-1" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="video-editor.css?v=video-editor-text-overlay-20261125-1">
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
-  <link rel="stylesheet" href="seo-studio.css?v=seo-gsc-csv-import-20261129-1">
+  <link rel="stylesheet" href="seo-studio.css?v=seo-gsc-beginner-guide-20261129-1">
 </head>
 <body>
 
@@ -849,9 +849,24 @@
           <input id="seoStrategySite" class="studio-control" type="text" inputmode="url" autocomplete="url" maxlength="500" placeholder="https://example.com" required>
           <div class="seo-gsc-import">
             <label for="seoSearchConsoleCsv">داده واقعی سرچ کنسول (اختیاری)</label>
-            <div class="seo-gsc-file-row"><input id="seoSearchConsoleCsv" type="file" accept=".csv,text/csv" class="studio-control"><button class="btn-secondary" id="seoSearchConsoleClear" type="button" hidden>حذف فایل</button></div>
-            <p class="seo-gsc-help">از Google Search Console بخش Performance، گزارش Queries یا Pages را به‌صورت CSV خروجی بگیر و اینجا وارد کن. فایل در مرورگر خوانده می‌شود و خلاصه و ردیف‌های مرتبط برای تحلیل NAVI ارسال می‌شود؛ بدون این فایل، آمار کلیک و رتبه نمایش داده نمی‌شود.</p>
-            <p class="seo-gsc-status" id="seoSearchConsoleStatus" role="status" aria-live="polite">هنوز داده سرچ کنسول وارد نشده است.</p>\n            <div class="seo-gsc-preview" id="seoSearchConsolePreview" hidden aria-live="polite"></div>
+            <div class="seo-gsc-file-row"><label class="seo-gsc-file-picker" for="seoSearchConsoleCsv">انتخاب فایل CSV از گوشی یا رایانه</label><input id="seoSearchConsoleCsv" type="file" accept=".csv,text/csv" class="seo-gsc-native-input" aria-label="انتخاب فایل CSV سرچ کنسول"><button class="btn-secondary" id="seoSearchConsoleClear" type="button" hidden>حذف فایل</button></div>
+            <p class="seo-gsc-help">این فایل فقط برای افزودن آمار واقعی گوگل است؛ اگر آن را نداری، NAVI همچنان می‌تواند سایت را از نظر فنی و محتوایی بررسی کند.</p>
+            <div class="seo-gsc-guide-actions">
+              <button class="btn-secondary" id="seoSearchConsoleGuideToggle" type="button" aria-expanded="false" aria-controls="seoSearchConsoleGuide">راهنمای قدم‌به‌قدم دریافت فایل</button>
+              <a class="seo-gsc-open-link" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">ورود به پنل گوگل سرچ کنسول ↗</a>
+            </div>
+            <section class="seo-gsc-guide" id="seoSearchConsoleGuide" hidden aria-label="راهنمای دریافت گزارش سرچ کنسول">
+              <div class="seo-gsc-guide-intro"><strong>از کجا شروع کنم؟</strong><p>Google Search Console ابزار رایگان گوگل برای دیدن عملکرد سایت در نتایج جست‌وجو است. این مراحل را به‌ترتیب انجام بده:</p></div>
+              <ol class="seo-gsc-steps">
+                <li><span class="seo-gsc-step-number">۱</span><div><strong>وارد حساب گوگلت شو</strong><p>روی «ورود به پنل گوگل سرچ کنسول» بزن. با همان حساب گوگلی وارد شو که مالک سایت است. اگر قبلاً سایت را اضافه نکرده‌ای، گزینه <b>Add property</b> را بزن، آدرس دامنه را وارد کن و مالکیت سایت را طبق راهنمای گوگل تأیید کن.</p></div></li>
+                <li><span class="seo-gsc-step-number">۲</span><div><strong>سایتت را انتخاب کن</strong><p>از فهرست سایت‌ها، همان آدرسی را انتخاب کن که در کادر آدرس سایت NAVA نوشته‌ای.</p></div></li>
+                <li><span class="seo-gsc-step-number">۳</span><div><strong>گزارش عملکرد را باز کن</strong><p>از منوی سمت چپ وارد <b>Performance</b> و سپس <b>Search results</b> شو. بازه زمانی دلخواه، مثلاً <b>Last 3 months</b>، را انتخاب کن. برای عبارت‌هایی که مردم جست‌وجو کرده‌اند، تب <b>Queries</b> را انتخاب کن؛ سپس بالای جدول روی <b>Export</b> و بعد <b>CSV</b> بزن. اگر آمار صفحات سایت را هم می‌خواهی، همین کار را یک‌بار دیگر با تب <b>Pages</b> انجام بده.</p></div></li>
+                <li><span class="seo-gsc-step-number">۴</span><div><strong>فایل را به NAVA برگردان</strong><p>به همین صفحه برگرد، روی «انتخاب فایل CSV از گوشی یا رایانه» بزن و فایل دانلودشده را انتخاب کن. در موبایل معمولاً باید پوشه <b>Downloads / دانلودها</b> را باز کنی. بعد از نمایش خلاصه آمار، دکمه «کشف سایت و تدوین استراتژی با NAVI» را بزن.</p></div></li>
+              </ol>
+              <p class="seo-gsc-guide-tip"><strong>لازم نیست هر دو فایل را داشته باشی.</strong> فایل Queries برای شناخت عبارت‌های جست‌وجو کافی است؛ فایل Pages اطلاعات عملکرد صفحات را هم اضافه می‌کند. هر دو اختیاری‌اند.</p>
+            </section>
+            <p class="seo-gsc-status" id="seoSearchConsoleStatus" role="status" aria-live="polite">هنوز داده سرچ کنسول وارد نشده است.</p>
+            <div class="seo-gsc-preview" id="seoSearchConsolePreview" hidden aria-live="polite"></div>
           </div>
           <div class="seo-manual-fields" id="seoManualFields" hidden>
             <label for="seoStrategyTask">چه کاری انجام بدهم؟</label>

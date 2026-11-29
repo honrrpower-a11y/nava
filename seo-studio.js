@@ -713,6 +713,16 @@
   }
 
   function init() {
+    const gscGuideToggle = byId("seoSearchConsoleGuideToggle");
+    const gscGuide = byId("seoSearchConsoleGuide");
+    gscGuideToggle?.addEventListener("click", () => {
+      if (!gscGuide) return;
+      const willOpen = gscGuide.hidden;
+      gscGuide.hidden = !willOpen;
+      gscGuideToggle.setAttribute("aria-expanded", String(willOpen));
+      gscGuideToggle.textContent = willOpen ? "بستن راهنمای دریافت فایل" : "راهنمای قدم‌به‌قدم دریافت فایل";
+      if (willOpen) gscGuide.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    });
     const gscInput = byId("seoSearchConsoleCsv");
     const gscClear = byId("seoSearchConsoleClear");
     gscInput?.addEventListener("change", async () => {

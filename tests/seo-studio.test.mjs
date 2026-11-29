@@ -106,7 +106,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-gsc-csv-import-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-gsc-beginner-guide-20261129-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -118,7 +118,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
   assert.match(html, /هوشمند با NAVI/);
-  assert.match(html, /seo-studio\.js\?v=seo-gsc-csv-import-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-gsc-beginner-guide-20261129-1/);
 });
 
 
@@ -140,7 +140,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-gsc-csv-import-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-gsc-beginner-guide-20261129-1/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -207,11 +207,25 @@ test("SEO Search Console CSV import is parsed, displayed, and included in report
   assert.match(studio, /gscReport/);
   assert.match(html, /id="seoSearchConsoleCsv"/);
   assert.match(html, /id="seoSearchConsolePreview"/);
-  assert.match(html, /گزارش Queries یا Pages/);
+  assert.match(html, /گزارش عملکرد را باز کن/);
+  assert.match(html, /انتخاب فایل CSV از گوشی یا رایانه/);
   assert.match(styles, /seo-gsc-import/);
   assert.match(styles, /seo-gsc-preview/);
 });
 
+
+test("Search Console import provides a beginner-friendly Persian walkthrough and direct console link", () => {
+  assert.match(html, /id="seoSearchConsoleGuideToggle"/);
+  assert.match(html, /id="seoSearchConsoleGuide" hidden/);
+  assert.match(html, /https:\/\/search\.google\.com\/search-console/);
+  for (const label of ["Add property", "Performance", "Search results", "Queries", "Pages", "Export", "Downloads"]) {
+    assert.ok(html.includes(label), "guide must explain " + label);
+  }
+  assert.match(studio, /seoSearchConsoleGuideToggle/);
+  assert.match(studio, /aria-expanded/);
+  assert.match(styles, /seo-gsc-steps/);
+  assert.match(styles, /seo-gsc-guide\[hidden\]/);
+});
 
 test("Search Console CSV parser handles export title rows, quoted commas, and metrics", () => {
   const start = studio.indexOf("function parseSeoCsv(text) {");
