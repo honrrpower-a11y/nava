@@ -3,6 +3,121 @@
   const byId = id => document.getElementById(id);
   const setText = (node, value) => { if (node) node.textContent = String(value ?? ""); };
   const safeArray = value => Array.isArray(value) ? value : [];
+
+  let seoSearchConsoleImport = null;
+
+  function parseSeoCsv(text) {
+    const source = String(text || "").replace(/^\uFEFF/, "");
+    const sample = source.split(/\r?\n/).slice(0, 8).join("\n");
+    const delimiter = (sample.match(/;/g) || []).length > (sample.match(/,/g) || []).length ? ";" : ",";
+    const rows = [];
+    let row = [], cell = "", quoted = false;
+    for (let index = 0; index < source.length; index += 1) {
+      const char = source[index];
+      if (char === '"' && quoted && source[index + 1] === '"') { cell += '"'; index += 1; }
+      else if (char === '"') quoted = !quoted;
+      else if (char === delimiter && !quoted) { row.push(cell); cell = ""; }
+      else if ((char === "\n" || char === "\r") && !quoted) {
+        if (char === "\r" && source[index + 1] === "\n") index += 1;
+        row.push(cell); if (row.some(value => value.trim())) rows.push(row);
+        row = []; cell = "";
+      } else cell += char;
+    }
+    row.push(cell); if (row.some(value => value.trim())) rows.push(row);
+    const normalize = value => String(value || "").trim().toLowerCase().replace(/[\s_]+/g, " ");
+    let headerIndex = -1, columns = {};
+    for (let index = 0; index < Math.min(rows.length, 12); index += 1) {
+      const headers = rows[index].map(normalize);
+      const find = names => headers.findIndex(value => names.includes(value));
+      const clicks = find(["clicks", "click", "کلیک", "کلیک‌ها"]);
+      const impressions = find(["impressions", "نمایش", "نمایش‌ها"]);
+      const dimension = find(["query", "queries", "top queries", "page", "pages", "top pages", "عبارت جستجو", "عبارت جست‌وجو", "صفحه"]);
+      if (clicks >= 0 && impressions >= 0 && dimension >= 0) {
+        headerIndex = index;
+        columns = { clicks, impressions, dimension, ctr: find(["ctr", "click through rate", "نرخ کلیک"]), position: find(["position", "average position", "میانگین رتبه", "رتبه"]) };
+        break;
+      }
+    }
+    if (headerIndex < 0) throw new Error("ساختار CSV شناخته نشد. فایل باید خروجی Queries یا Pages سرچ کنسول با ستون‌های Clicks و Impressions باشد.");
+    const parseNumber = value => {
+      const cleaned = String(value || "").trim().replace(/%/g, "").replace(/,(?=\d{3}(?:\D|$))/g, "").replace(/\s/g, "");
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+    const records = rows.slice(headerIndex + 1).map(values => ({
+      term: String(values[columns.dimension] || "").trim(),
+      clicks: Math.max(0, parseNumber(values[columns.clicks])),
+      impressions: Math.max(0, parseNumber(values[columns.impressions])),
+      ctr: columns.ctr >= 0 ? parseNumber(values[columns.ctr]) / (String(values[columns.ctr] || "").includes("%") ? 100 : 1) : null,
+      position: columns.position >= 0 ? parseNumber(values[columns.position]) : null
+    })).filter(item => item.term && (item.clicks > 0 || item.impressions > 0));
+    if (!records.length) throw new Error("در فایل CSV ردیف داده قابل استفاده پیدا نشد.");
+    const clicks = records.reduce((sum, item) => sum + item.clicks, 0);
+    const impressions = records.reduce((sum, item) => sum + item.impressions, 0);
+    const weightedPositionRows = records.filter(item => item.position !== null && item.impressions > 0);
+    const positionWeight = weightedPositionRows.reduce((sum, item) => sum + item.impressions, 0);
+    const avgPosition = positionWeight ? weightedPositionRows.reduce((sum, item) => sum + item.position * item.impressions, 0) / positionWeight : null;
+    const ctr = impressions ? clicks / impressions : 0;
+    const opportunities = records.filter(item => item.impressions >= 10 &&
+      ((item.position !== null && item.position >= 4 && item.position <= 20) || (item.ctr !== null && item.ctr < ctr * 0.65)))
+      .sort((a, b) => b.impressions - a.impressions).slice(0, 30);
+    const dimensionName = normalize(rows[headerIndex][columns.dimension]);
+    return { kind: /page|صفحه/.test(dimensionName) ? "pages" : "queries", fileName: "", importedAt: new Date().toISOString(), rowCount: records.length, clicks, impressions, ctr, avgPosition, records: records.slice(0, 2000), opportunities };
+  }
+
+  function renderSearchConsolePreview(data) {
+    const host = byId("seoSearchConsolePreview");
+    if (!host) return;
+    host.replaceChildren();
+    if (!data) { host.hidden = true; return; }
+    const title = document.createElement("strong");
+    title.textContent = "خلاصه عملکرد جست‌وجو · " + (data.kind === "pages" ? "گزارش صفحات" : "گزارش عبارت‌ها");
+    host.append(title);
+    const stats = document.createElement("p");
+    stats.textContent = "کلیک: " + data.clicks.toLocaleString("fa-IR") + " · نمایش: " + data.impressions.toLocaleString("fa-IR") +
+      " · CTR: " + (data.ctr * 100).toFixed(2) + "٪ · میانگین رتبه: " + (data.avgPosition === null ? "ثبت نشده" : data.avgPosition.toFixed(1));
+    host.append(stats);
+    const heading = document.createElement("h4");
+    heading.textContent = "فرصت‌های پیشنهادی بر اساس همین داده";
+    host.append(heading);
+    if (!data.opportunities.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "در این فایل فرصتی با معیارهای اولیه NAVA پیدا نشد؛ NAVI همچنان می‌تواند کل ردیف‌ها را تحلیل کند.";
+      host.append(empty);
+    } else {
+      const list = document.createElement("ul");
+      data.opportunities.slice(0, 10).forEach(item => {
+        const line = document.createElement("li");
+        line.textContent = item.term + " — " + item.impressions.toLocaleString("fa-IR") + " نمایش، " +
+          item.clicks.toLocaleString("fa-IR") + " کلیک، رتبه " + (item.position === null ? "—" : item.position.toFixed(1));
+        list.append(line);
+      });
+      host.append(list);
+    }
+    host.hidden = false;
+  }
+
+  function formatSeoSearchConsoleEvidence(data) {
+    if (!data) return "";
+    const number = value => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    const rowText = item => item.term + " | کلیک " + number(item.clicks) + " | نمایش " + number(item.impressions) +
+      " | CTR " + (item.ctr === null ? "ثبت نشده" : (item.ctr * 100).toFixed(2) + "%") +
+      " | رتبه " + (item.position === null ? "ثبت نشده" : number(item.position));
+    return [
+      "داده واقعی Google Search Console واردشده توسط مالک (CSV):",
+      "نوع گزارش: " + (data.kind === "pages" ? "صفحات" : "عبارت‌های جست‌وجو"),
+      "نام فایل: " + (data.fileName || "CSV"),
+      "تعداد ردیف‌های واردشده: " + data.rowCount,
+      "مجموع کلیک در ردیف‌های فایل: " + number(data.clicks),
+      "مجموع نمایش در ردیف‌های فایل: " + number(data.impressions),
+      "CTR محاسبه‌شده از مجموع کلیک/نمایش: " + (data.ctr * 100).toFixed(2) + "%",
+      "میانگین رتبه وزنی: " + (data.avgPosition === null ? "در فایل موجود نیست" : number(data.avgPosition)),
+      "فرصت‌های استخراج‌شده از همین داده:",
+      ...data.opportunities.map(rowText),
+      "نمونه ردیف‌های واقعی:",
+      ...data.records.slice(0, 80).map(rowText)
+    ].join("\n");
+  }
   let auditBusy = false;
   let seoActionsById = new Map();
   let activeSeoActionId = "";
@@ -210,6 +325,21 @@
       <section><h2>یافته‌های بین‌صفحه‌ای</h2>
       ${safeArray(discovery.siteFindings).length ? safeArray(discovery.siteFindings).map(item => `<div class="summary"><b>${escapeReportHtml(item.title || item.code)}</b><p>${escapeReportHtml(safeArray(item.urls).join(" | ") || safeArray(item.groups).map(group => group.urls.join(" ↔ ")).join(" | ") || item.confidence || "")}</p></div>`).join("") : "<p>در نمونه ممیزی‌شده یافته بین‌صفحه‌ای ثبت نشد.</p>"}
       <p class="note">گراف لینک داخلی: ${safeArray(discovery.internalLinkGraph).length} صفحه مبدأ؛ ${safeArray(discovery.orphanCandidates).length} نامزد بدون لینک ورودی در نمونه ممیزی‌شده.</p></section>` : "";
+    const gsc = seoSearchConsoleImport;
+    const gscReport = gsc ? `
+      <section><h2>عملکرد جست‌وجوی واقعی — Google Search Console</h2>
+        <p class="note">منبع: فایل CSV واردشده توسط مالک · ${escapeReportHtml(gsc.fileName || "CSV")} · ${Number(gsc.rowCount).toLocaleString("fa-IR")} ردیف</p>
+        <div class="kpis">
+          <div><span>کلیک</span><b>${Number(gsc.clicks).toLocaleString("fa-IR")}</b></div>
+          <div><span>نمایش</span><b>${Number(gsc.impressions).toLocaleString("fa-IR")}</b></div>
+          <div><span>CTR وزنی</span><b>${(gsc.ctr * 100).toFixed(2)}٪</b></div>
+          <div><span>میانگین رتبه وزنی</span><b>${gsc.avgPosition === null ? "—" : Number(gsc.avgPosition).toFixed(1)}</b></div>
+        </div>
+        <h3>فرصت‌های قابل بررسی از داده واقعی</h3>
+        <table><thead><tr><th>${gsc.kind === "pages" ? "صفحه" : "عبارت جست‌وجو"}</th><th>کلیک</th><th>نمایش</th><th>CTR</th><th>رتبه</th></tr></thead><tbody>
+          ${gsc.opportunities.slice(0, 20).map(item => `<tr><td>${escapeReportHtml(item.term)}</td><td>${Number(item.clicks).toLocaleString("fa-IR")}</td><td>${Number(item.impressions).toLocaleString("fa-IR")}</td><td>${item.ctr === null ? "—" : (item.ctr * 100).toFixed(2) + "٪"}</td><td>${item.position === null ? "—" : Number(item.position).toFixed(1)}</td></tr>`).join("")}
+        </tbody></table>
+      </section>` : "";
     const metrics = discovery ? `
       <section class="metrics">
         <h2>خلاصه داده‌های بررسی</h2>
@@ -221,7 +351,7 @@
         </div>
         <h3>نمودار پوشش و یافته‌ها</h3>
         <div class="chart">${chartRows.map(([label,value,max]) => `<div class="bar-row"><span>${escapeReportHtml(label)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,(value/max)*100))}%"></i></div><b>${Number(value).toLocaleString("fa-IR")}</b></div>`).join("")}</div>
-        <p class="note">${discovery.truncated ? "این ممیزی نمونه‌ای و محدود بوده و همه صفحات سایت را پوشش نمی‌دهد. " : "آمار مربوط به URLهای کشف‌شده در همین اجراست. "}رتبه، کلیک و نمایش گوگل بدون اتصال Search Console در دسترس نیست.</p>
+        <p class="note">${discovery.truncated ? "این ممیزی نمونه‌ای و محدود بوده و همه صفحات سایت را پوشش نمی‌دهد. " : "آمار مربوط به URLهای کشف‌شده در همین اجراست. "}رتبه، کلیک و نمایش گوگل فقط در صورت ورود داده واقعی Search Console در گزارش عملکرد درج می‌شود.</p>
         <h3>صفحات ممیزی‌شده</h3>
         <table><thead><tr><th>نشانی</th><th>عنوان</th><th>تعداد واژه</th><th>یافته‌ها</th></tr></thead><tbody>
           ${pages.map(page => `<tr><td dir="ltr">${escapeReportHtml(page.finalUrl || page.url || "")}</td><td>${escapeReportHtml(page.title || "بدون عنوان")}</td><td>${Number(page.wordCount || 0).toLocaleString("fa-IR")}</td><td>${safeArray(page.findings).length.toLocaleString("fa-IR")}</td></tr>`).join("")}
@@ -249,6 +379,7 @@
       <header><div class="brand">NAVA / SEO WORKSPACE</div><h1>گزارش تخصصی سئو</h1><div>${escapeReportHtml(site)}</div><p class="meta">حالت: ${window.NAVA_SEO_LAST_MODE === "user-controlled" ? "کنترل توسط من" : "هوشمند با NAVI"} · تاریخ تهیه: ${escapeReportHtml(stamp)}</p></header>
       <section><h2>خلاصه اجرایی</h2><div class="summary">${escapeReportHtml(summary)}</div></section>
       ${metrics}
+      ${gscReport}
       ${siteDiagnostics}
       <section><h2>گزارش کامل و خروجی NAVI</h2><div class="body-copy">${escapeReportHtml(full)}</div></section>
       ${actionDraft ? `<section><h2>پیش‌نویس اصلاح اجرایی ${escapeReportHtml(activeSeoActionId)}</h2><div class="body-copy">${escapeReportHtml(actionDraft)}</div></section>` : ""}
@@ -582,6 +713,40 @@
   }
 
   function init() {
+    const gscInput = byId("seoSearchConsoleCsv");
+    const gscClear = byId("seoSearchConsoleClear");
+    gscInput?.addEventListener("change", async () => {
+      const file = gscInput.files?.[0];
+      if (!file) return;
+      const status = byId("seoSearchConsoleStatus");
+      if (file.size > 5 * 1024 * 1024) {
+        setText(status, "حجم فایل باید کمتر از ۵ مگابایت باشد.");
+        gscInput.value = "";
+        return;
+      }
+      try {
+        const parsed = parseSeoCsv(await file.text());
+        parsed.fileName = file.name;
+        seoSearchConsoleImport = parsed;
+        setText(status, parsed.rowCount.toLocaleString("fa-IR") + " ردیف از گزارش " +
+          (parsed.kind === "pages" ? "Pages" : "Queries") + " آماده شد · " +
+          parsed.clicks.toLocaleString("fa-IR") + " کلیک · " +
+          parsed.impressions.toLocaleString("fa-IR") + " نمایش · " +
+          parsed.opportunities.length.toLocaleString("fa-IR") + " فرصت قابل بررسی");
+        if (gscClear) gscClear.hidden = false;
+        renderSearchConsolePreview(parsed);
+      } catch (error) {
+        seoSearchConsoleImport = null;
+        setText(status, error?.message || "خواندن CSV ناموفق بود.");
+        if (gscClear) gscClear.hidden = true;
+      }
+    });
+    gscClear?.addEventListener("click", () => {
+      seoSearchConsoleImport = null;
+      if (gscInput) gscInput.value = "";
+      setText(byId("seoSearchConsoleStatus"), "داده سرچ کنسول حذف شد؛ تحلیل بعدی بدون آمار عملکرد انجام می‌شود.");
+      gscClear.hidden = true;
+    });
     const form = byId("seoAuditForm");
     if (!form || form.dataset.initialized === "true") return;
     form.dataset.initialized = "true";
@@ -845,7 +1010,7 @@
               "نمونه متن واقعی ۶ صفحه اول:",
               ...auditedPages.slice(0, 6).map(report => report.finalUrl + " — " + (report.contentExcerpt || "").slice(0, 140)),
               "صفحات ناموفق: " + (crawlData.discovery.failures || []).map(item => item.url + " — " + item.error).join(" | "),
-              "محدودیت پوشش: فهرست URLها از sitemap/پیوندهای داخلی کشف شده؛ ممیزی فنی عمیق در این اجرا حداکثر ۱۸ صفحه است."
+              "محدودیت پوشش: فهرست URLها از sitemap/پیوندهای داخلی کشف شده؛ ممیزی فنی عمیق در این اجرا حداکثر ۴۰ صفحه است."
             ].join("\n")
           : auditedPages.length
             ? "گزارش صفحات دستی: " + auditedPages.map(item => item.url + (item.error ? " — " + item.error : " — " + item.title)).join("\n")
@@ -863,13 +1028,14 @@
           isManualMode
             ? "ساختار پاسخ در حالت کنترل توسط من: ۱) تأیید برداشت از درخواست و محدوده؛ ۲) یافته‌های واقعی از URLها و شواهد بررسی‌شده؛ ۳) اجرای دقیق نوع عملیات انتخاب‌شده («" + selectedTask + "»)؛ ۴) خروجی‌های عملی، اولویت‌ها و معیار پذیرش؛ ۵) مواردی که برای ادامه نیازمند انتخاب یا تأیید من هستند. فقط در صورت ارتباط با درخواست، برنامه ۳۰/۶۰/۹۰ روزه اضافه کن."
             : "ساختار پاسخ الزامی: ۱) خلاصه مدیریتی و تشخیص اختصاصی؛ ۲) دامنه کشف، URLهای پیدا شده و URLهای ممیزی‌شده/ناموفق؛ ۳) واقعیت‌ها، فرضیه‌ها و داده‌های مفقود؛ ۴) حداقل ۴ خوشه کلیدواژه مستخرج از محتوای سایت؛ ۵) نقشه صفحات موجود و صفحات پیشنهادی؛ ۶) حداقل ۳ مسیر لینک‌سازی داخلی؛ ۷) برنامه اجرایی ۳۰/۶۰/۹۰ روزه با حداقل ۸ اقدام شناسه‌دار و فیلدهای مسئول، پیش‌نیاز، خروجی قابل تحویل، معیار پذیرش، KPI و وضعیت اجرا؛ ۸) پنج اقدام اول؛ ۹) محدودیت‌ها و داده‌های لازم برای اعتبارسنجی.",
-          "قانون شواهد: URLهای موفق و ناموفق را دقیقاً از گزارش بگیر. اگر sitemap پیدا نشد، بگو کشف از پیوندهای داخلی انجام شده. اگر ممیزی به سقف ۱۸ صفحه رسید، آن را نمونه محدود بنام؛ ادعای ممیزی کامل سایت نکن. برای رقبا یا آمار جست‌وجو منبع نساز.",
+          "قانون شواهد: URLهای موفق و ناموفق را دقیقاً از گزارش بگیر. اگر sitemap پیدا نشد، بگو کشف از پیوندهای داخلی انجام شده. اگر ممیزی به سقف ۴۰ صفحه رسید، آن را نمونه محدود بنام؛ ادعای ممیزی کامل سایت نکن. برای رقبا یا آمار جست‌وجو منبع نساز.",
           "",
           "آدرس سایت: " + (site || pageLines[0] || "ارائه نشده"),
           "حوزه فعالیت و محصولات/خدمات: " + (business || "از محتوای واقعی سایت استنباط کن؛ فرضیه‌ها را مشخص کن"),
           "مخاطب و بازار: " + (audience || "از زبان، محتوا و خدمات سایت استنباط کن؛ فرضیه‌ها را مشخص کن"),
           "هدف: " + (goal || "استراتژی رشد ارگانیک کل سایت"),
           "داده‌ها و شواهد موجود: " + (evidence || "از crawl سایت استخراج کن"),
+          formatSeoSearchConsoleEvidence(seoSearchConsoleImport) || "فایل Search Console وارد نشده است؛ هیچ آمار کلیک، نمایش، CTR یا رتبه‌ای را حدس نزن.",
           siteEvidence,
           "حالت اجرا: " + (isManualMode ? "کنترل توسط من؛ اولویت با دستور صریح مالک" : "هوشمند با NAVI"),
           "نوع عملیات انتخاب‌شده: " + (isManualMode ? selectedTask : "انتخاب مستقل توسط NAVI"),

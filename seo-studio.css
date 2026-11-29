@@ -376,3 +376,19 @@
 #seoPage .seo-action-reply:empty{display:none}
 #seoPage .seo-action-workspace .seo-strategy-reply-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 @media(max-width:600px){#seoPage .seo-site-findings-heading,#seoPage .seo-action-workspace-heading{flex-direction:column}#seoPage .seo-roadmap-action-buttons{display:grid;grid-template-columns:1fr}#seoPage .seo-roadmap-action-buttons button{width:100%}}
+
+/* Google Search Console CSV import — real performance evidence for strategy. */
+#seoPage .seo-gsc-import{display:grid;gap:7px;margin:12px 0;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--panel2)}
+#seoPage .seo-gsc-import>label{margin:0;color:var(--text);font-size:.86rem;font-weight:800}
+#seoPage .seo-gsc-file-row{display:flex;align-items:center;gap:8px;min-width:0}
+#seoPage .seo-gsc-file-row input{min-width:0;flex:1;font-size:.8rem}
+#seoPage .seo-gsc-help,#seoPage .seo-gsc-status{margin:0;color:var(--muted);font-size:.76rem;line-height:1.85}
+#seoPage .seo-gsc-status{color:var(--gold);font-weight:700}
+@media(max-width:560px){#seoPage .seo-gsc-file-row{align-items:stretch;flex-direction:column}#seoPage .seo-gsc-file-row button{width:100%}}
+
+#seoPage .seo-gsc-preview{display:grid;gap:8px;margin-top:4px;padding:12px;border-radius:10px;background:var(--panel);border:1px solid var(--border);color:var(--text)}
+#seoPage .seo-gsc-preview[hidden]{display:none}
+#seoPage .seo-gsc-preview>strong{font-size:.85rem}
+#seoPage .seo-gsc-preview p,#seoPage .seo-gsc-preview li{margin:0;color:var(--muted);font-size:.78rem;line-height:1.8;overflow-wrap:anywhere}
+#seoPage .seo-gsc-preview h4{margin:4px 0 0;font-size:.8rem}
+#seoPage .seo-gsc-preview ul{margin:0;padding-right:20px;display:grid;gap:4px}

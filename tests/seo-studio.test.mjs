@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../seo-studio.js", import.meta.url), "utf8");
 const brandStudios = readFileSync(new URL("../brand-content-studios.js", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../seo-studio.css", import.meta.url), "utf8");
 
 test("SEO audit accepts a bare domain before native form validation", () => {
   const input = html.match(/<input[^>]*id="seoAuditUrl"[^>]*>/)?.[0] || "";
@@ -104,7 +106,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-gsc-csv-import-20261129-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -116,7 +118,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
   assert.match(html, /هوشمند با NAVI/);
-  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-gsc-csv-import-20261129-1/);
 });
 
 
@@ -138,7 +140,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-gsc-csv-import-20261129-1/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -192,4 +194,59 @@ test("SEO roadmap actions can be prepared with NAVI and tracked by the user", ()
   assert.match(backend, /NAVI در این درخواست به سایت مشتری دسترسی نوشتن یا انتشار ندارد/);
   assert.match(styles, /seo-roadmap-action-buttons/);
   assert.match(styles, /seo-action-workspace/);
+});
+
+
+test("SEO Search Console CSV import is parsed, displayed, and included in reports", () => {
+  assert.ok(studio.includes("function parseSeoCsv(text)"));
+  assert.ok(studio.includes("function formatSeoSearchConsoleEvidence(data)"));
+  assert.ok(studio.includes("function renderSearchConsolePreview(data)"));
+  assert.ok(studio.includes("formatSeoSearchConsoleEvidence(seoSearchConsoleImport)"));
+  assert.ok(studio.includes("renderSearchConsolePreview(parsed)"));
+  assert.match(studio, /seoSearchConsoleImport = parsed/);
+  assert.match(studio, /gscReport/);
+  assert.match(html, /id="seoSearchConsoleCsv"/);
+  assert.match(html, /id="seoSearchConsolePreview"/);
+  assert.match(html, /گزارش Queries یا Pages/);
+  assert.match(styles, /seo-gsc-import/);
+  assert.match(styles, /seo-gsc-preview/);
+});
+
+
+test("Search Console CSV parser handles export title rows, quoted commas, and metrics", () => {
+  const start = studio.indexOf("function parseSeoCsv(text) {");
+  const end = studio.indexOf("function renderSearchConsolePreview", start);
+  assert.ok(start >= 0 && end > start, "CSV parser function must be extractable for unit tests");
+  const parser = vm.runInNewContext("(" + studio.slice(start, end).trim() + ")");
+  const csv = [
+    "Top queries",
+    '"Query","Clicks","Impressions","CTR","Position"',
+    '"best, seo","12","1200","1%","5.5"',
+    '"nava","50","500","10%","1.2"'
+  ].join("\n");
+  const result = parser(csv);
+  assert.equal(result.kind, "queries");
+  assert.equal(result.rowCount, 2);
+  assert.equal(result.clicks, 62);
+  assert.equal(result.impressions, 1700);
+  assert.equal(result.records[0].term, "best, seo");
+  assert.equal(result.opportunities[0].term, "best, seo");
+  assert.ok(result.avgPosition > 1 && result.avgPosition < 6);
+});
+
+test("Search Console CSV parser detects semicolon-delimited Pages exports", () => {
+  const start = studio.indexOf("function parseSeoCsv(text) {");
+  const end = studio.indexOf("function renderSearchConsolePreview", start);
+  const parser = vm.runInNewContext("(" + studio.slice(start, end).trim() + ")");
+  const csv = [
+    "Top pages",
+    "Page;Clicks;Impressions;CTR;Position",
+    "https://example.com/a;8;400;2%;7.2",
+    "https://example.com/b;20;100;20%;1.1"
+  ].join("\n");
+  const result = parser(csv);
+  assert.equal(result.kind, "pages");
+  assert.equal(result.clicks, 28);
+  assert.equal(result.impressions, 500);
+  assert.equal(result.records.length, 2);
 });
