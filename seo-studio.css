@@ -101,3 +101,7 @@
 #seoNaviBriefForm label{display:block;margin:10px 0 2px;color:var(--gold);font-size:.84rem;font-weight:700}
 #seoNaviBriefForm .studio-brief-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 #seoStrategySubmit:disabled{opacity:.6;cursor:wait}
+
+.seo-strategy-crawl-summary{margin:12px 0;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);color:var(--text);line-height:1.8;overflow-wrap:anywhere}
+.seo-strategy-crawl-summary[hidden]{display:none}
+.seo-strategy-crawl-summary p{margin:7px 0 0;padding-top:7px;border-top:1px solid var(--border);font-size:.82rem;color:var(--muted)}
