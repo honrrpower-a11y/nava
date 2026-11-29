@@ -157,8 +157,10 @@ test("SEO strategy completeness validator rejects generic answers and accepts fu
 
   const rows = Array.from({ length: 8 }, (_, index) => {
     const period = index < 3 ? "روزهای ۱ تا ۳۰" : index < 6 ? "روزهای ۳۱ تا ۶۰" : "روزهای ۶۱ تا ۹۰";
-    return \`A-\${String(index + 1).padStart(2, "0")}\\nبازه اجرا: \${period}\\nمسئول: متخصص سئو\\nپیش‌نیاز: دسترسی سایت\\nخروجی قابل تحویل: سند اجرایی\\nمعیار پذیرش: تأیید مالک\\nKPI: شاخص ثبت‌شده\\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\`;
-  }).join("\\n");
+    return "A-" + String(index + 1).padStart(2, "0") +
+      "\nبازه اجرا: " + period +
+      "\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده";
+  }).join("\n");
   const valid = [
     "K-01 K-02 K-03 K-04",
     "P-01 P-02 P-03 P-04 P-05",
