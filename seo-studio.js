@@ -129,9 +129,9 @@
     }
   }
 
-  async function copyStrategyReply() {
-    const reply = byId("seoStrategyReply");
-    const button = byId("seoStrategyCopy");
+  async function copyTextFrom(targetId, buttonId) {
+    const reply = byId(targetId);
+    const button = byId(buttonId);
     const text = reply?.innerText?.trim() || "";
     if (!text || !button) return;
     const original = button.textContent;
@@ -158,6 +158,9 @@
     }
   }
 
+  const copyStrategyReply = () => copyTextFrom("seoStrategyReply", "seoStrategyCopy");
+  const copyAuditReply = () => copyTextFrom("seoNaviReply", "seoNaviReplyCopy");
+
   function init() {
     const form = byId("seoAuditForm");
     if (!form || form.dataset.initialized === "true") return;
@@ -176,6 +179,8 @@
       }
       setText(byId("seoNaviHandoffState"), "پاسخ NAVI دریافت شد");
       setText(byId("seoNaviReply"), reply);
+      const auditCopyButton = byId("seoNaviReplyCopy");
+      if (auditCopyButton) auditCopyButton.hidden = !reply.trim();
       byId("seoNaviReplyWrap").hidden = false;
     });
     window.addEventListener("nava:seo-error", event => {
@@ -190,12 +195,19 @@
       }
       setText(byId("seoNaviHandoffState"), "ارسال ناموفق");
       setText(byId("seoNaviReply"), message);
+      const auditCopyButton = byId("seoNaviReplyCopy");
+      if (auditCopyButton) auditCopyButton.hidden = !message.trim();
       byId("seoNaviReplyWrap").hidden = false;
     });
     const strategyCopy = byId("seoStrategyCopy");
     if (strategyCopy && strategyCopy.dataset.initialized !== "true") {
       strategyCopy.dataset.initialized = "true";
       strategyCopy.addEventListener("click", copyStrategyReply);
+    }
+    const auditCopy = byId("seoNaviReplyCopy");
+    if (auditCopy && auditCopy.dataset.initialized !== "true") {
+      auditCopy.dataset.initialized = "true";
+      auditCopy.addEventListener("click", copyAuditReply);
     }
     const strategyForm = byId("seoNaviBriefForm");
     if (strategyForm && strategyForm.dataset.initialized !== "true") {
