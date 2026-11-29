@@ -320,7 +320,7 @@
               "تعداد صفحات واقعاً ممیزی‌شده: " + crawlData.discovery.auditedCount + " از سقف " + crawlData.discovery.auditLimit,
               "تعداد نماهای داخلی برنامه (بدون URL مستقل): " + (crawlData.discovery.applicationViewCount || 0),
               "نماهای داخلی استخراج‌شده از کنترل‌های واقعی سایت:",
-              ...(crawlData.discovery.applicationViews || []).map(view => view.pageId + " — " + view.label + " — بخش متناظر در HTML: " + (view.sectionExists ? "پیدا شد" : "پیدا نشد") + " — تیتر: " + (view.heading || "ثبت نشده") + " — زیرتیترها: " + (view.subheadings || []).join("، ") + " — نمونه محتوای واقعی: " + (view.contentExcerpt || "قابل استخراج نبود") + " — URL مستقل و قابل ایندکس: خیر"),
+              ...(crawlData.discovery.applicationViews || []).map(view => view.pageId + " — " + view.label + " — بخش متناظر در HTML: " + (view.sectionExists ? "پیدا شد" : "پیدا نشد") + " — تیتر: " + (view.heading || "ثبت نشده") + " — زیرتیترها: " + (view.subheadings || []).slice(0, 3).join("، ") + " — نمونه محتوای واقعی: " + (view.contentExcerpt || "قابل استخراج نبود").slice(0, 160) + " — URL مستقل و قابل ایندکس: خیر"),
               "URLهای کشف‌شده (نمونه تا ۳۰ مورد):",
               (crawlData.discovery.discoveredUrls || []).slice(0, 30).join("\n"),
               "خلاصه صفحات ممیزی‌شده:",

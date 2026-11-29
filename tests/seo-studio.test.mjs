@@ -90,7 +90,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /input\?\.seoStrategy === true && page === "seoPage"/);
   assert.match(html, /app\.js\?v=seo-strategy-server-mode-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-2/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -102,7 +102,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
   assert.match(html, /NAVI خودش سایت را بررسی می‌کند/);
-  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-2/);
 });
 
 
@@ -111,6 +111,7 @@ test("SEO strategy passes SPA application-view evidence to NAVI without treating
   assert.match(studio, /applicationViews/);
   assert.match(studio, /URL مستقل و قابل ایندکس: خیر/);
   assert.match(studio, /شکاف میان نماهای داخلی و صفحات عمومی قابل‌خزش/);
+  assert.match(studio, /contentExcerpt \|\| "قابل استخراج نبود"\)\.slice\(0, 160\)/);
 });
 
 test("SEO strategy UI asks only for the site URL and lets NAVI derive the rest", () => {
@@ -121,5 +122,5 @@ test("SEO strategy UI asks only for the site URL and lets NAVI derive the rest",
   assert.match(form, /NAVI خودش سایت را بررسی می‌کند/);
   assert.match(form, /کشف سایت و تدوین استراتژی با NAVI/);
   assert.doesNotMatch(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
-  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-2/);
 });
