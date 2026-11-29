@@ -258,3 +258,10 @@
     white-space: normal;
   }
 }
+
+
+/* Copy action for the technical page-audit NAVI response. */
+#seoPage .seo-navi-reply-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#seoPage .seo-navi-reply-heading h3{margin:0}
+#seoPage .seo-reply-copy{min-height:38px;padding:7px 13px;white-space:nowrap}
+#seoPage .seo-reply-copy[hidden]{display:none}
