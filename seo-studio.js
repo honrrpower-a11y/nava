@@ -234,7 +234,6 @@
         let auditedPages = [];
         let crawlData = null;
         const config = window.NAVA_SEO_CONFIG;
-        const token = config?.getToken?.();
         if ((site || pageLines.length) && !token) {
           setText(status, "برای کشف و بررسی صفحات ابتدا وارد حساب نوا شو.");
           return;
