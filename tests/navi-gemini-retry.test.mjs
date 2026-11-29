@@ -6,7 +6,8 @@ import {
   requestGemini,
   shouldRetryNaviGeminiError,
   shouldUseNaviVideoPlanContext,
-  shouldUseNaviGeminiFallback
+  shouldUseNaviGeminiFallback,
+  getSeoStrategyOutputIssues
 } from "../modules/navi.js";
 
 test("Gemini retries transient HTTP failures only", () => {
@@ -147,4 +148,41 @@ test("video scene-plan context is isolated only for explicit avPage requests", (
   assert.equal(shouldUseNaviVideoPlanContext({ videoPlan: true }, "homePage"), false);
   assert.equal(shouldUseNaviVideoPlanContext({ videoPlan: false }, "avPage"), false);
   assert.equal(shouldUseNaviVideoPlanContext({}, "avPage"), false);
+});
+
+test("SEO strategy completeness validator rejects generic answers and accepts fully itemized plans", () => {
+  const generic = "۱. معماری اطلاعات\\n۲. نیت جست‌وجو\\n۳. خوشه موضوعی";
+  const issues = getSeoStrategyOutputIssues(generic);
+  assert.ok(issues.length >= 10, "a generic overview must fail every structural requirement");
+
+  const rows = Array.from({ length: 8 }, (_, index) =>
+    `A-${String(index + 1).padStart(2, "0")}\\nمسئول: متخصص سئو\\nپیش‌نیاز: دسترسی سایت\\nخروجی قابل تحویل: سند اجرایی\\nمعیار پذیرش: تأیید مالک\\nKPI: شاخص ثبت‌شده\\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده`
+  ).join("\\n");
+  const valid = [
+    "K-01 K-02 K-03 K-04",
+    "P-01 P-02 P-03 P-04 P-05",
+    rows,
+    "صفحه اصلی → صفحه ابزارها\\nصفحه مقاله → صفحه خدمات\\nصفحه راهنما → صفحه ثبت‌نام"
+  ].join("\\n");
+  assert.deepEqual(getSeoStrategyOutputIssues(valid), []);
+});
+
+test("SEO strategy requests receive the larger output token budget", async () => {
+  let payload;
+  const fetchImpl = async (_url, init) => {
+    payload = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      candidates: [{
+        content: { parts: [{ text: JSON.stringify({ reply: "ok" }) }] }
+      }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  await requestGemini({
+    apiKey: "test-key",
+    systemInstruction: "Return JSON.",
+    contents: [{ role: "user", parts: [{ text: "SEO strategy" }] }],
+    seoStrategy: true,
+    fetchImpl
+  });
+  assert.equal(payload.generationConfig.maxOutputTokens, 8192);
 });
