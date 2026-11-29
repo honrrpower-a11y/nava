@@ -336,7 +336,7 @@ async function discoverSite(input) {
   if (!isRobotsAllowed(home.finalUrl, robotsRules)) throw new Error("ROBOTS_DISALLOW");
   const homeReport = auditHtml(home.html, normalized.href, home.finalUrl, home.status, home.contentType);
   const sitemapSeeds = [...robotsText.matchAll(/^\s*sitemap\s*:\s*(\S+)\s*$/gim)].map(match => match[1]);
-  if (!sitemapSeeds.length) sitemapSeeds.push(new URL("/sitemap.xml", root.origin).href);
+  if (!sitemapSeeds.length) sitemapSeeds.push(new URL("sitemap.xml", root.href).href);
 
   const sitemapQueue = [...new Set(sitemapSeeds)].slice(0, MAX_SITEMAP_FILES);
   const sitemapFiles = [];
@@ -377,7 +377,7 @@ async function discoverSite(input) {
   }
 
   const discovered = new Set([home.finalUrl, ...sitemapUrls, ...homeReport.internalUrls, ...manualUrls]);
-  const candidates = [...new Set([...manualUrls, ...sitemapUrls, ...homeReport.internalUrls])]
+  const discoveredCandidates = [...new Set([...sitemapUrls, ...homeReport.internalUrls])]
     .filter(value => {
       try {
         const url = new URL(value);
@@ -385,6 +385,7 @@ async function discoverSite(input) {
       } catch { return false; }
     })
     .sort((a, b) => rankDiscoveredUrl(b) - rankDiscoveredUrl(a));
+  const candidates = [...new Set([...manualUrls, ...discoveredCandidates])];
   const queue = candidates.filter(value => value !== home.finalUrl).slice(0, MAX_AUDIT_PAGES - 1);
   const reports = [homeReport];
   const failures = [];
@@ -406,7 +407,7 @@ async function discoverSite(input) {
         for (const linked of result.report.internalUrls || []) {
           if (!discovered.has(linked)) {
             discovered.add(linked);
-            if (queue.length + cursor < MAX_AUDIT_PAGES - 1 && isRobotsAllowed(linked, robotsRules)) queue.push(linked);
+            if (reports.length + queue.length - cursor < MAX_AUDIT_PAGES && isRobotsAllowed(linked, robotsRules)) queue.push(linked);
           }
         }
       } else failures.push({ url: result.url, error: result.error });
