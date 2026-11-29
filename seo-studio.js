@@ -4,6 +4,8 @@
   const setText = (node, value) => { if (node) node.textContent = String(value ?? ""); };
   const safeArray = value => Array.isArray(value) ? value : [];
   let auditBusy = false;
+  let seoActionsById = new Map();
+  let activeSeoActionId = "";
 
   function renderReport(report) {
     const panel = byId("seoAuditResults");
@@ -224,6 +226,7 @@
       </section>` : `<p class="note">برای این درخواست داده خزنده یا ممیزی صفحه در دسترس نبود؛ بنابراین نمودار عددی ساخته نشده تا هیچ داده‌ای حدس زده نشود.</p>`;
     const stamp = new Date().toLocaleString("fa-IR");
     const site = byId("seoStrategySite")?.value?.trim() || "درخواست سفارشی";
+    const actionDraft = byId("seoActionReply")?.innerText?.trim() || "";
     const styles = `
       *{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#20242c;line-height:2;margin:0;background:#f4f5f7}
       .report{max-width:920px;margin:32px auto;background:#fff;padding:42px 48px;border-radius:16px}
@@ -243,6 +246,7 @@
       <section><h2>خلاصه اجرایی</h2><div class="summary">${escapeReportHtml(summary)}</div></section>
       ${metrics}
       <section><h2>گزارش کامل و خروجی NAVI</h2><div class="body-copy">${escapeReportHtml(full)}</div></section>
+      ${actionDraft ? `<section><h2>پیش‌نویس اصلاح اجرایی ${escapeReportHtml(activeSeoActionId)}</h2><div class="body-copy">${escapeReportHtml(actionDraft)}</div></section>` : ""}
       <footer class="note">تهیه‌شده در NAVA · داده‌های گزارش محدود به شواهد ارائه‌شده در همین نشست است.</footer>
     </main></body></html>`;
   }
@@ -288,6 +292,117 @@
     }
   }
 
+  function seoActionStorageKey() {
+    let host = "default";
+    try { host = new URL(byId("seoStrategySite")?.value || "https://default.invalid").hostname; } catch {}
+    return "nava-seo-action-status:" + host;
+  }
+
+  function readSeoActionStatuses() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(seoActionStorageKey()) || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch { return {}; }
+  }
+
+  function writeSeoActionStatus(id, status) {
+    try {
+      const values = readSeoActionStatuses();
+      values[id] = status;
+      localStorage.setItem(seoActionStorageKey(), JSON.stringify(values));
+    } catch {}
+  }
+
+  async function runSeoAction(action) {
+    const status = byId("seoActionStatus");
+    const panel = byId("seoActionWorkspace");
+    const reply = byId("seoActionReply");
+    const title = byId("seoActionTitle");
+    if (!action || typeof window.navaSeoNaviRequest !== "function") {
+      setText(status, "اتصال اجرای اقدام NAVI در دسترس نیست.");
+      return;
+    }
+    activeSeoActionId = action.id;
+    window.NAVA_SEO_REQUEST_MODE = "action";
+    setText(title, action.id + " · " + action.title);
+    setText(status, "NAVI در حال آماده‌سازی خروجی اجرایی است…");
+    setText(reply, "");
+    if (panel) panel.hidden = false;
+    const crawl = window.NAVA_SEO_LAST_CRAWL;
+    const pages = safeArray(crawl?.discovery?.pages);
+    const evidence = pages.map(page => [
+      "URL: " + page.finalUrl,
+      "Title: " + (page.title || "ثبت نشده"),
+      "Description: " + (page.description || "ثبت نشده"),
+      "H1: " + safeArray(page.h1).join(" | "),
+      "H2: " + safeArray(page.h2).slice(0, 8).join(" | "),
+      "Content: " + (page.contentExcerpt || "").slice(0, 900),
+      "Findings: " + safeArray(page.findings).map(item => item.code + " — " + item.title + " — " + item.detail).join(" | ")
+    ].join("\n")).join("\n\n");
+    const message = [
+      "اقدام انتخاب‌شده از نقشه راه سئو را به یک بسته اصلاح قابل اعمال تبدیل کن.",
+      "شناسه و شرح کامل اقدام:",
+      action.body,
+      "دامنه سایت: " + (crawl?.site?.finalUrl || byId("seoStrategySite")?.value || "ثبت نشده"),
+      "شواهد واقعی صفحات ممیزی‌شده:",
+      evidence || "گزارش crawl در دسترس نیست؛ فقط از اطلاعات خود اقدام استفاده کن و موارد نامعلوم را حدس نزن.",
+      "برنامه استراتژی قبلی:",
+      byId("seoStrategyReply")?.innerText?.slice(0, 10000) || "در دسترس نیست.",
+      "فقط همین اقدام را آماده کن. هر خروجی را دقیقاً برای URL/صفحه هدف بنویس. اگر به داده یا دسترسی بیرونی نیاز دارد، آن را صریحاً مشخص کن. هیچ تغییری را انجام‌شده یا منتشرشده اعلام نکن."
+    ].join("\n\n");
+    try {
+      const sent = await window.navaSeoNaviRequest({
+        message,
+        seoAction: true,
+        context: { task: "آماده‌سازی اجرایی اقدام سئو " + action.id, actionId: action.id, action: action.body }
+      });
+      if (sent === false) return;
+    } catch (error) {
+      window.NAVA_SEO_REQUEST_MODE = "";
+      setText(status, "آماده‌سازی ناموفق");
+      setText(reply, error?.message || "اجرای اقدام با NAVI ناموفق بود.");
+    }
+  }
+
+  function renderSiteFindings(crawlData) {
+    const host = byId("seoSiteFindings");
+    const linksHost = byId("seoLinkGraphSummary");
+    const discovery = crawlData?.discovery;
+    if (!host || !discovery) {
+      if (host) host.hidden = true;
+      if (linksHost) linksHost.hidden = true;
+      return;
+    }
+    host.replaceChildren();
+    const findings = safeArray(discovery.siteFindings);
+    if (!findings.length) {
+      const note = document.createElement("p");
+      note.textContent = "در محدوده صفحات ممیزی‌شده، یافته بین‌صفحه‌ای مهمی از نوع تکرار عنوان/توضیحات یا noindex ثبت نشد.";
+      host.append(note);
+    }
+    findings.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "seo-site-finding seo-site-finding--" + (item.severity === "critical" ? "critical" : "warning");
+      const heading = document.createElement("strong");
+      heading.textContent = item.title + " · " + Number(item.count || 0).toLocaleString("fa-IR");
+      const detail = document.createElement("p");
+      const urls = safeArray(item.urls).slice(0, 8);
+      const groups = safeArray(item.groups).slice(0, 5).map(group => group.urls.join(" ↔ ")).join(" | ");
+      detail.textContent = groups || urls.join(" · ") || item.confidence || "نیازمند بازبینی";
+      card.append(heading, detail);
+      host.append(card);
+    });
+    host.hidden = false;
+    if (linksHost) {
+      const graph = safeArray(discovery.internalLinkGraph);
+      const edges = graph.reduce((sum, item) => sum + safeArray(item.targets).length, 0);
+      setText(linksHost, "گراف لینک داخلی در نمونه ممیزی‌شده: " + graph.length.toLocaleString("fa-IR") +
+        " صفحه مبدأ و " + edges.toLocaleString("fa-IR") + " ارتباط بین صفحات ممیزی‌شده. نامزدهای بدون لینک ورودی: " +
+        safeArray(discovery.orphanCandidates).length.toLocaleString("fa-IR") + " (نیازمند بررسی کامل‌تر، نه یتیم قطعی).");
+      linksHost.hidden = false;
+    }
+  }
+
   function renderStrategyVisuals(reply) {
     const host = byId("seoRoadmapVisual");
     const list = byId("seoRoadmapActionList");
@@ -313,13 +428,19 @@
         deliverable: field("خروجی قابل تحویل"),
         kpi: field("KPI"),
         status: field("وضعیت اجرا"),
+        prerequisite: field("پیش‌نیاز"),
+        acceptance: field("معیار پذیرش"),
+        target: field("صفحه هدف"),
         body: block
       };
     }).filter(action => action.body);
     if (!actions.length) {
+      seoActionsById = new Map();
       host.hidden = true;
       return;
     }
+    seoActionsById = new Map(actions.map(action => [action.id, action]));
+    const storedStatuses = readSeoActionStatuses();
     const phases = [
       { label: "۳۰ روز اول", test: /روزهای?\s*(?:۱|1)\s*تا\s*(?:۳۰|30)/ },
       { label: "روزهای ۳۱ تا ۶۰", test: /روزهای?\s*(?:۳۱|31)\s*تا\s*(?:۶۰|60)/ },
@@ -359,8 +480,19 @@
       const meta = document.createElement("p");
       meta.textContent = [action.period, action.owner ? "مسئول: " + action.owner : ""].filter(Boolean).join(" · ");
       const detail = document.createElement("p");
-      detail.textContent = [action.deliverable ? "خروجی: " + action.deliverable : "", action.kpi ? "KPI: " + action.kpi : "", action.status ? "وضعیت: " + action.status : ""].filter(Boolean).join(" | ") || action.body.slice(0, 360);
-      card.append(head, title, meta, detail);
+      const savedStatus = storedStatuses[action.id] || "planned";
+      detail.textContent = [action.deliverable ? "خروجی: " + action.deliverable : "", action.kpi ? "KPI: " + action.kpi : "", action.status ? "وضعیت پیشنهادی: " + action.status : "", "پیگیری: " + (savedStatus === "completed" ? "انجام‌شده توسط کاربر" : savedStatus === "prepared" ? "پیش‌نویس آماده شده" : "در انتظار اجرا")].filter(Boolean).join(" | ") || action.body.slice(0, 360);
+      const actions = document.createElement("div");
+      actions.className = "seo-roadmap-action-buttons";
+      const prepare = document.createElement("button");
+      prepare.type = "button"; prepare.className = "btn-primary"; prepare.dataset.seoAction = action.id;
+      prepare.textContent = "آماده‌سازی اصلاح با NAVI";
+      const done = document.createElement("button");
+      done.type = "button"; done.className = "btn-secondary"; done.dataset.seoActionDone = action.id;
+      done.textContent = savedStatus === "completed" ? "انجام شد ✓" : "ثبت انجام‌شدن";
+      done.disabled = savedStatus === "completed";
+      actions.append(prepare, done);
+      card.append(head, title, meta, detail, actions);
       list.append(card);
     });
     host.hidden = false;
@@ -401,6 +533,7 @@
     }
     const pages = safeArray(discovery.pages);
     const failures = safeArray(discovery.failures);
+    renderSiteFindings(crawlData);
     const discovered = Number(discovery.discoveredUrlCount) || safeArray(discovery.discoveredUrls).length || pages.length;
     const audited = pages.length;
     const counts = { critical: 0, warning: 0, good: 0 };
@@ -447,6 +580,19 @@
     window.addEventListener("nava:seo-status", event => setText(byId("seoNaviHandoffState"), event.detail?.status || ""));
     window.addEventListener("nava:seo-reply", event => {
       const reply = event.detail?.reply || "";
+      if (window.NAVA_SEO_REQUEST_MODE === "action") {
+        setText(byId("seoActionStatus"), "پیش‌نویس اجرایی آماده شد؛ اعمال آن روی سایت هنوز انجام نشده است.");
+        setText(byId("seoActionReply"), reply);
+        writeSeoActionStatus(activeSeoActionId, "prepared");
+        window.NAVA_SEO_REQUEST_MODE = "";
+        return;
+      }
+      if (window.NAVA_SEO_REQUEST_MODE === "action") {
+        setText(byId("seoActionStatus"), "آماده‌سازی اقدام ناموفق بود.");
+        setText(byId("seoActionReply"), message);
+        window.NAVA_SEO_REQUEST_MODE = "";
+        return;
+      }
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
         setText(byId("seoStrategyStatus"), "استراتژی دریافت شد");
         renderStrategyReply(reply);
@@ -472,6 +618,36 @@
       const auditCopyButton = byId("seoNaviReplyCopy");
       if (auditCopyButton) auditCopyButton.hidden = !message.trim();
       byId("seoNaviReplyWrap").hidden = false;
+    });
+    const actionList = byId("seoRoadmapActionList");
+    if (actionList && actionList.dataset.actionHandlers !== "true") {
+      actionList.dataset.actionHandlers = "true";
+      actionList.addEventListener("click", event => {
+        const prepare = event.target.closest("[data-seo-action]");
+        const done = event.target.closest("[data-seo-action-done]");
+        if (prepare) {
+          const action = seoActionsById.get(prepare.dataset.seoAction);
+          if (action) runSeoAction(action);
+        }
+        if (done) {
+          writeSeoActionStatus(done.dataset.seoActionDone, "completed");
+          done.textContent = "انجام شد ✓";
+          done.disabled = true;
+          const card = done.closest(".seo-roadmap-action");
+          const detail = card?.querySelector("p:last-of-type");
+          if (detail) detail.textContent = detail.textContent.replace(/پیگیری: [^|]*/, "پیگیری: انجام‌شده توسط کاربر");
+        }
+      });
+    }
+    byId("seoActionCopy")?.addEventListener("click", () => copyTextFrom("seoActionReply", "seoActionCopy"));
+    byId("seoActionDownload")?.addEventListener("click", () => {
+      const text = byId("seoActionReply")?.innerText?.trim() || "";
+      if (!text) return;
+      const blob = new Blob(["\\uFEFF" + text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "NAVA-SEO-" + (activeSeoActionId || "action") + ".txt";
+      link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1200);
     });
     const strategySummaryCopy = byId("seoStrategySummaryCopy");
     if (strategySummaryCopy && strategySummaryCopy.dataset.initialized !== "true") {
