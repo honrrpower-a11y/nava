@@ -293,6 +293,21 @@
       <section><h2>یافته‌های بین‌صفحه‌ای</h2>
       ${safeArray(discovery.siteFindings).length ? safeArray(discovery.siteFindings).map(item => `<div class="summary"><b>${escapeReportHtml(item.title || item.code)}</b><p>${escapeReportHtml(safeArray(item.urls).join(" | ") || safeArray(item.groups).map(group => group.urls.join(" ↔ ")).join(" | ") || item.confidence || "")}</p></div>`).join("") : "<p>در نمونه ممیزی‌شده یافته بین‌صفحه‌ای ثبت نشد.</p>"}
       <p class="note">گراف لینک داخلی: ${safeArray(discovery.internalLinkGraph).length} صفحه مبدأ؛ ${safeArray(discovery.orphanCandidates).length} نامزد بدون لینک ورودی در نمونه ممیزی‌شده.</p></section>` : "";
+    const gsc = seoSearchConsoleImport;
+    const gscReport = gsc ? `
+      <section><h2>عملکرد جست‌وجوی واقعی — Google Search Console</h2>
+        <p class="note">منبع: فایل CSV واردشده توسط مالک · ${escapeReportHtml(gsc.fileName || "CSV")} · ${Number(gsc.rowCount).toLocaleString("fa-IR")} ردیف</p>
+        <div class="kpis">
+          <div><span>کلیک</span><b>${Number(gsc.clicks).toLocaleString("fa-IR")}</b></div>
+          <div><span>نمایش</span><b>${Number(gsc.impressions).toLocaleString("fa-IR")}</b></div>
+          <div><span>CTR وزنی</span><b>${(gsc.ctr * 100).toFixed(2)}٪</b></div>
+          <div><span>میانگین رتبه وزنی</span><b>${gsc.avgPosition === null ? "—" : Number(gsc.avgPosition).toFixed(1)}</b></div>
+        </div>
+        <h3>فرصت‌های قابل بررسی از داده واقعی</h3>
+        <table><thead><tr><th>${gsc.kind === "pages" ? "صفحه" : "عبارت جست‌وجو"}</th><th>کلیک</th><th>نمایش</th><th>CTR</th><th>رتبه</th></tr></thead><tbody>
+          ${gsc.opportunities.slice(0, 20).map(item => `<tr><td>${escapeReportHtml(item.term)}</td><td>${Number(item.clicks).toLocaleString("fa-IR")}</td><td>${Number(item.impressions).toLocaleString("fa-IR")}</td><td>${item.ctr === null ? "—" : (item.ctr * 100).toFixed(2) + "٪"}</td><td>${item.position === null ? "—" : Number(item.position).toFixed(1)}</td></tr>`).join("")}
+        </tbody></table>
+      </section>` : "";
     const metrics = discovery ? `
       <section class="metrics">
         <h2>خلاصه داده‌های بررسی</h2>
@@ -304,7 +319,7 @@
         </div>
         <h3>نمودار پوشش و یافته‌ها</h3>
         <div class="chart">${chartRows.map(([label,value,max]) => `<div class="bar-row"><span>${escapeReportHtml(label)}</span><div class="track"><i style="width:${Math.max(0,Math.min(100,(value/max)*100))}%"></i></div><b>${Number(value).toLocaleString("fa-IR")}</b></div>`).join("")}</div>
-        <p class="note">${discovery.truncated ? "این ممیزی نمونه‌ای و محدود بوده و همه صفحات سایت را پوشش نمی‌دهد. " : "آمار مربوط به URLهای کشف‌شده در همین اجراست. "}رتبه، کلیک و نمایش گوگل بدون اتصال Search Console در دسترس نیست.</p>
+        <p class="note">${discovery.truncated ? "این ممیزی نمونه‌ای و محدود بوده و همه صفحات سایت را پوشش نمی‌دهد. " : "آمار مربوط به URLهای کشف‌شده در همین اجراست. "}رتبه، کلیک و نمایش گوگل فقط در صورت ورود داده واقعی Search Console در گزارش عملکرد درج می‌شود.</p>
         <h3>صفحات ممیزی‌شده</h3>
         <table><thead><tr><th>نشانی</th><th>عنوان</th><th>تعداد واژه</th><th>یافته‌ها</th></tr></thead><tbody>
           ${pages.map(page => `<tr><td dir="ltr">${escapeReportHtml(page.finalUrl || page.url || "")}</td><td>${escapeReportHtml(page.title || "بدون عنوان")}</td><td>${Number(page.wordCount || 0).toLocaleString("fa-IR")}</td><td>${safeArray(page.findings).length.toLocaleString("fa-IR")}</td></tr>`).join("")}
@@ -332,6 +347,7 @@
       <header><div class="brand">NAVA / SEO WORKSPACE</div><h1>گزارش تخصصی سئو</h1><div>${escapeReportHtml(site)}</div><p class="meta">حالت: ${window.NAVA_SEO_LAST_MODE === "user-controlled" ? "کنترل توسط من" : "هوشمند با NAVI"} · تاریخ تهیه: ${escapeReportHtml(stamp)}</p></header>
       <section><h2>خلاصه اجرایی</h2><div class="summary">${escapeReportHtml(summary)}</div></section>
       ${metrics}
+      ${gscReport}
       ${siteDiagnostics}
       <section><h2>گزارش کامل و خروجی NAVI</h2><div class="body-copy">${escapeReportHtml(full)}</div></section>
       ${actionDraft ? `<section><h2>پیش‌نویس اصلاح اجرایی ${escapeReportHtml(activeSeoActionId)}</h2><div class="body-copy">${escapeReportHtml(actionDraft)}</div></section>` : ""}
