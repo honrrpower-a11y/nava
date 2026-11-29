@@ -104,7 +104,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
-  assert.match(html, /app\.js\?v=seo-gsc-csv-import-20261129-1/);
+  assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
   assert.match(html, /seo-studio\.js\?v=seo-gsc-csv-import-20261129-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
@@ -197,11 +197,11 @@ test("SEO roadmap actions can be prepared with NAVI and tracked by the user", ()
 
 
 test("SEO Search Console CSV import is parsed, displayed, and included in reports", () => {
-  assert.match(studio, /function parseSeoCsv\\(text\\)/);
-  assert.match(studio, /function formatSeoSearchConsoleEvidence\\(data\\)/);
-  assert.match(studio, /function renderSearchConsolePreview\\(data\\)/);
-  assert.match(studio, /formatSeoSearchConsoleEvidence\\(seoSearchConsoleImport\\)/);
-  assert.match(studio, /renderSearchConsolePreview\\(parsed\\)/);
+  assert.ok(studio.includes("function parseSeoCsv(text)"));
+  assert.ok(studio.includes("function formatSeoSearchConsoleEvidence(data)"));
+  assert.ok(studio.includes("function renderSearchConsolePreview(data)"));
+  assert.ok(studio.includes("formatSeoSearchConsoleEvidence(seoSearchConsoleImport)"));
+  assert.ok(studio.includes("renderSearchConsolePreview(parsed)"));
   assert.match(studio, /seoSearchConsoleImport = parsed/);
   assert.match(studio, /gscReport/);
   assert.match(html, /id="seoSearchConsoleCsv"/);
@@ -222,7 +222,7 @@ test("Search Console CSV parser handles export title rows, quoted commas, and me
     '"Query","Clicks","Impressions","CTR","Position"',
     '"best, seo","12","1200","1%","5.5"',
     '"nava","50","500","10%","1.2"'
-  ].join("\\n");
+  ].join("\n");
   const result = parser(csv);
   assert.equal(result.kind, "queries");
   assert.equal(result.rowCount, 2);
