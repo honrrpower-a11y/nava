@@ -3306,14 +3306,14 @@ async function handleChat({
               "حداقل ۴ خوشه با شناسه K-01 تا K-04، حداقل ۵ صفحه با شناسه P-01 تا P-05، حداقل ۸ اقدام با شناسه A-01 تا A-08 و حداقل ۳ مسیر صریح «مبدأ → مقصد» ارائه کن.",
               "برای هر یک از ۸ اقدام، فیلدهای مستقل «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:» و «وضعیت اجرا:» را بنویس.",
               "پاسخ قبلی فقط پیش‌نویس مردود است و نباید آن را خلاصه یا تأیید کنی."
-            ].join("\\n")
+            ].join("\n")
           }]
         }
       ];
       try {
         const revised = await requestGemini({
           apiKey: env.GEMINI_API_KEY,
-          systemInstruction: systemInstruction + "\\n\\nFINAL QUALITY GATE: Return a complete, detailed Persian SEO strategy. Never return a generic six-point SEO checklist. Explicit IDs and all per-action fields are mandatory.",
+          systemInstruction: systemInstruction + "\n\nFINAL QUALITY GATE: Return a complete, detailed Persian SEO strategy. Never return a generic six-point SEO checklist. Explicit IDs and all per-action fields are mandatory.",
           contents: repairContents,
           seoStrategy: true
         });
