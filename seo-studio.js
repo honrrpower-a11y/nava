@@ -733,7 +733,8 @@
           parsed.clicks.toLocaleString("fa-IR") + " کلیک · " +
           parsed.impressions.toLocaleString("fa-IR") + " نمایش · " +
           parsed.opportunities.length.toLocaleString("fa-IR") + " فرصت قابل بررسی");
-        if (gscClear) gscClear.hidden = false;\n        renderSearchConsolePreview(parsed);
+        if (gscClear) gscClear.hidden = false;
+        renderSearchConsolePreview(parsed);
       } catch (error) {
         seoSearchConsoleImport = null;
         setText(status, error?.message || "خواندن CSV ناموفق بود.");
