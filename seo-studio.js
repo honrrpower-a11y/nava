@@ -502,7 +502,7 @@
 
   function isSeoContentAction(action) {
     const source = [action?.title, action?.body, action?.deliverable].join(" ");
-    return /محتوا|مقاله|متن|عنوان|توضیحات متا|صفحه فرود|خوشه|کلمه.?کلیدی|پرسش.?متداول|FAQ|راهنما|توضیح محصول/i.test(source);
+    return /محتوا|مقاله|متن|عنوان|توضیحات|صفحه فرود|خوشه|کلمه.?کلیدی|پرسش.?متداول|FAQ|راهنما|محصول|خدمت|دسته.?بندی/i.test(source);
   }
 
   function createSeoContentFromAction(action) {
@@ -526,7 +526,10 @@
     const actionContext = [
       "اقدام سئویی: " + action.id + " — " + (action.title || ""),
       "صفحه هدف: " + (target || "در اقدام مشخص نشده"),
-      "شرح و الزامات اقدام: " + String(action.body || "").slice(0, 560),
+      "شرح و الزامات اقدام: " + String(action.body || "").slice(0, 430),
+      "خروجی مورد انتظار: " + String(action.deliverable || "در اقدام مشخص نشده"),
+      "معیار پذیرش: " + String(action.acceptance || "در اقدام مشخص نشده"),
+      "شاخص سنجش: " + String(action.kpi || "در اقدام مشخص نشده"),
       pageFacts,
       "خوشه‌ها و استراتژی سئو: " + String(byId("seoStrategyReply")?.innerText || "").slice(0, 220)
     ].join("\n");
