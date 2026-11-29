@@ -105,3 +105,111 @@
 .seo-strategy-crawl-summary{margin:12px 0;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);color:var(--text);line-height:1.8;overflow-wrap:anywhere}
 .seo-strategy-crawl-summary[hidden]{display:none}
 .seo-strategy-crawl-summary p{margin:7px 0 0;padding-top:7px;border-top:1px solid var(--border);font-size:.82rem;color:var(--muted)}
+
+
+/* SEO typography pass: consistent Persian text rhythm across every panel and result. */
+#seoPage .seo-shell,
+#seoPage .seo-shell * {
+  font-family: inherit;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+#seoPage .studio-workspace-head h1 {
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+#seoPage .studio-workspace-head p,
+#seoPage .seo-shell p {
+  line-height: 1.95;
+  letter-spacing: 0;
+}
+#seoPage .seo-panel-heading h2,
+#seoPage .seo-scope-panel h2,
+#seoPage .seo-results-heading h2,
+#seoPage .seo-navi-reply-wrap h3,
+#seoPage .seo-navi-workspace h2 {
+  line-height: 1.7;
+  letter-spacing: 0;
+  font-weight: 800;
+}
+#seoPage .seo-audit-form label,
+#seoPage #seoNaviBriefForm label {
+  font-size: .88rem;
+  line-height: 1.85;
+  font-weight: 750;
+}
+#seoPage .seo-shell .studio-control {
+  font-size: .92rem;
+  line-height: 1.9;
+}
+#seoPage .seo-fact span,
+#seoPage .seo-findings-heading span,
+#seoPage .seo-assurance-row,
+#seoPage .seo-limit-note,
+#seoPage .seo-intro-note,
+#seoPage .seo-navi-note p,
+#seoPage .seo-strategy-crawl-summary p {
+  line-height: 1.9;
+}
+#seoPage .seo-fact strong,
+#seoPage .seo-finding strong,
+#seoPage .seo-report-counts,
+#seoPage .seo-scope-grid span {
+  font-size: .91rem;
+  line-height: 2;
+  font-weight: 700;
+}
+#seoPage .seo-finding {
+  padding: 17px 18px;
+}
+#seoPage .seo-finding p {
+  font-size: .9rem;
+  line-height: 2.05;
+  overflow-wrap: anywhere;
+}
+#seoPage .seo-finding .seo-finding-action {
+  font-size: .88rem;
+  line-height: 2;
+}
+#seoPage .seo-navi-reply,
+#seoPage .seo-strategy-reply {
+  direction: rtl;
+  text-align: right;
+  font-size: .94rem;
+  line-height: 2.15;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  unicode-bidi: plaintext;
+}
+#seoPage .seo-strategy-status,
+#seoPage .seo-audit-status {
+  font-size: .88rem;
+  line-height: 2;
+}
+#seoPage .seo-strategy-crawl-summary {
+  font-size: .88rem;
+  line-height: 2;
+}
+#seoPage .seo-url-row input {
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: .9rem;
+}
+@media (max-width: 760px) {
+  #seoPage .seo-shell p,
+  #seoPage .seo-finding p,
+  #seoPage .seo-navi-reply,
+  #seoPage .seo-strategy-reply {
+    font-size: .9rem;
+    line-height: 2.1;
+  }
+  #seoPage .seo-panel-heading h2,
+  #seoPage .seo-scope-panel h2,
+  #seoPage .seo-results-heading h2,
+  #seoPage .seo-navi-workspace h2 {
+    font-size: 1.08rem;
+  }
+  #seoPage .seo-finding {
+    padding: 14px;
+  }
+}
