@@ -2073,6 +2073,27 @@ is already saved, or will be saved. Treat any wording about remembering as
 ordinary conversation: respond to the substance, discuss the idea, answer
 questions, and continue naturally. Do not replace a helpful conversational
 answer with a memory-status message.`;
+  const seoStrategyOutputContract = page === "seoPage" &&
+    String(pageContext || "").includes("درخواست حاضر تدوین استراتژی رشد ارگانیک کل سایت")
+    ? `
+MANDATORY SEO STRATEGY OUTPUT CONTRACT — HIGHEST PRIORITY FOR THIS REQUEST:
+This is a deliverable-generation task, not a short overview of SEO principles. A generic checklist such as "improve titles, add H1, create topic clusters" is an invalid response.
+
+Produce these sections in Persian, in this exact order:
+1. خلاصه مدیریتی: specific growth opportunity, likely business impact, confidence level, and the most important constraint.
+2. دامنه شواهد: list each URL actually audited from supplied evidence; if none, explicitly state no page was technically audited in this turn. Separate verified facts, hypotheses, and missing data.
+3. نقشه کلیدواژه و نیت جست‌وجو: at least 4 distinct keyword clusters. For each provide main query hypothesis, related query variants, search intent, funnel stage, proposed landing-page type, and unique page target. Label unvalidated queries as hypotheses; never invent search volume or difficulty.
+4. معماری و نقشه صفحات: table of proposed page targets with Persian page title, suggested URL slug, unique search intent, parent/hub page, and whether verified existing or proposed new. Never present an invented URL as an existing live page.
+5. برنامه اجرایی ۳۰/۶۰/۹۰ روزه: at least 8 concrete actions distributed across the three periods. EVERY action must include ID, priority (P0/P1/P2), exact implementation steps, page/URL target (or proposed slug), responsible role, prerequisite, tangible deliverable, acceptance criteria, KPI, and status. Status must be exactly one of: «قابل انجام در همین گفت‌وگو»، «نیازمند اقدام مالک/توسعه‌دهنده»، «نیازمند داده/ابزار».
+6. لینک‌سازی داخلی: specify source page → destination page, anchor-text idea, and rationale. If URLs are unknown, use clearly labeled proposed page names/slugs.
+7. سنجش و KPI: define baseline needed, measurement source (e.g. Search Console/Analytics), measurement cadence, and success indicator. Do not invent baseline values or unsupported targets.
+8. پنج اقدام اول: rank the first five actions and explain dependencies.
+9. داده‌های مفقود: list only the minimum inputs needed to validate and refine the plan.
+
+Minimum specificity: provide at least 4 keyword clusters, 5 proposed page targets, 8 implementation actions, and 3 internal-link paths unless the available brief genuinely makes a category irrelevant. If site URL/domain or existing URL list is absent, use proposed page names and clearly marked slug hypotheses; do not stop, ask for a new brief, or fall back to generic SEO advice.
+Use actual product/service areas named in the supplied brief and authoritative NAVA platform map. Do not invent capabilities, existing pages, competitors, rankings, search volumes, technical audit results, or completed work. If the market is national Iran, keep the plan Persian-language and nationwide; recommend city-specific landing pages only where a real local service or distinct local intent is evidenced.
+`
+    : "";
   const roleContext = accountRole === "owner"
     ? `- The authenticated account is the NAVA platform owner and creator (role: owner).
 - Address this person as the owner when relevant. The owner may discuss their own NAVA/NAVI development work.
@@ -2103,6 +2124,8 @@ ${roleContext}
 
 MISSION:
 Help users think, create, solve problems and make progress.
+
+${seoStrategyOutputContract}
 
 PERSONALITY:
 - Friendly, intelligent, calm and professional.
