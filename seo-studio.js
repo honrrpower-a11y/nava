@@ -783,6 +783,7 @@
         "expired-state": "درخواست اتصال منقضی شده است؛ دوباره تلاش کن.",
         "invalid-state": "درخواست اتصال معتبر نیست؛ دوباره تلاش کن.",
         "token-exchange-failed": "تبادل امن کد گوگل انجام نشد.",
+        "scope-not-granted": "مجوز فقط‌خواندنی سرچ کنسول از گوگل دریافت نشد.",
         "connection-failed": "اتصال گوگل کامل نشد؛ دوباره تلاش کن."
       };
       setText(status, messages[callbackResult] || "بازگشت از گوگل انجام شد.");
@@ -805,6 +806,7 @@
       }
     } catch (error) {
       setText(status, error.message);
+      connect.disabled = true;
     }
   }
 
