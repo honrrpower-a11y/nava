@@ -85,7 +85,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(studio, /navaSeoNaviRequest\?\.\(\{ \.\.\.request, strategy: true, seoStrategy: true, seoStrategyMode: isManualMode \? "user-controlled" : "autonomous" \}\)/);
   assert.match(studio, /const isManualMode = strategyForm\.dataset\.mode === "manual"/);
   assert.match(studio, /\.\.\.\(isManualMode \? \{ brief:/);
-  assert.match(studio, /\{ siteEvidence \}/);
+  assert.match(studio, /"گزارش کشف خودکار سایت \(شواهد واقعی Worker\):"/);
   assert.match(app, /seoStrategy \? \(options\.seoStrategyMode === "user-controlled"/);
   assert.match(app, /وظیفه قطعی تو تدوین مستقل استراتژی اختصاصی سئوی کل سایت است/);
   assert.match(app, /seoStrategy: strategy === true \|\| seoStrategy === true/);
