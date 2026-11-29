@@ -433,6 +433,7 @@
       };
       byId("seoModeSmart")?.addEventListener("click", () => setStrategyMode("smart"));
       byId("seoModeManual")?.addEventListener("click", () => setStrategyMode("manual"));
+      setStrategyMode("smart");
       byId("seoManualWordExport")?.addEventListener("click", downloadSeoWordReport);
       byId("seoManualPdfExport")?.addEventListener("click", printSeoPdfReport);
       strategyForm.addEventListener("reset", () => window.setTimeout(() => setStrategyMode("smart"), 0));
@@ -620,7 +621,7 @@
         };
         button.disabled = true;
         button.textContent = "در حال تدوین استراتژی…";
-        setText(status, "در حال ارسال بریف و تدوین نقشه رشد توسط NAVI…");
+        setText(status, isManualMode ? "در حال ارسال دستور و توضیحات تو به NAVI…" : "در حال ارسال مستقیم شواهد سایت به NAVI برای تدوین استراتژی مستقل…");
         renderStrategyReply("");
         const dashboard = byId("seoStrategyDashboard");
         if (dashboard) dashboard.hidden = true;
