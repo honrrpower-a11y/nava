@@ -141,8 +141,11 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
 });
 
-test("owner-controlled SEO report provides copy, Word, PDF, and evidence-backed visual export", () => {
+test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
   assert.match(html, /id="seoManualExportActions" hidden/);
+  assert.match(studio, /exportActions\.hidden = !hasReply/);
+  assert.doesNotMatch(studio, /exportActions\.hidden = !\(hasReply && window\.NAVA_SEO_LAST_MODE/);
+  assert.match(studio, /window\.NAVA_SEO_LAST_MODE === "user-controlled" \? "کنترل توسط من" : "هوشمند با NAVI"/);
   assert.match(html, /id="seoManualWordExport"/);
   assert.match(html, /id="seoManualPdfExport"/);
   assert.match(studio, /function buildSeoReportHtml\(\)/);
