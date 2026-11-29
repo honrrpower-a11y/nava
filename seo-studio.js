@@ -500,6 +500,64 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 1200);
   }
 
+  function isSeoContentAction(action) {
+    const source = [action?.title, action?.body, action?.deliverable].join(" ");
+    return /محتوا|مقاله|متن|عنوان|توضیحات متا|صفحه فرود|خوشه|کلمه.?کلیدی|پرسش.?متداول|FAQ|راهنما|توضیح محصول/i.test(source);
+  }
+
+  function createSeoContentFromAction(action) {
+    const form = byId("contentStudioForm");
+    if (!action || !form || typeof window.showPage !== "function") {
+      setText(byId("seoActionStatus"), "اتصال استودیوی تولید محتوا در دسترس نیست.");
+      return;
+    }
+    const crawl = window.NAVA_SEO_LAST_CRAWL;
+    const pages = safeArray(crawl?.discovery?.pages);
+    const target = String(action.target || "").trim();
+    const page = pages.find(item => target && String(item.finalUrl || "").includes(target))
+      || pages.find(item => target && target.includes(String(item.finalUrl || "")))
+      || pages[0];
+    const pageFacts = page ? [
+      "عنوان فعلی صفحه: " + (page.title || "ثبت نشده"),
+      "توضیحات فعلی: " + (page.description || "ثبت نشده"),
+      "هدینگ‌های موجود: " + safeArray(page.h1).concat(safeArray(page.h2).slice(0, 4)).join(" | "),
+      "بخشی از محتوای فعلی: " + String(page.contentExcerpt || "").slice(0, 220)
+    ].join("\n") : "داده محتوای صفحه در crawl موجود نیست؛ ساختار فعلی صفحه را حدس نزن.";
+    const actionContext = [
+      "اقدام سئویی: " + action.id + " — " + (action.title || ""),
+      "صفحه هدف: " + (target || "در اقدام مشخص نشده"),
+      "شرح و الزامات اقدام: " + String(action.body || "").slice(0, 560),
+      pageFacts,
+      "خوشه‌ها و استراتژی سئو: " + String(byId("seoStrategyReply")?.innerText || "").slice(0, 220)
+    ].join("\n");
+    const topic = [
+      "برای اجرای اقدام سئویی " + action.id + "، محتوای کامل و آماده انتشار برای صفحه هدف تولید کن.",
+      "عنوان اقدام: " + (action.title || ""),
+      "URL هدف: " + (target || "در اقدام مشخص نشده"),
+      "نوع خروجی را با توجه به اقدام انتخاب کن؛ اگر صفحه به مقاله نیاز دارد، مقاله کامل و اگر صفحه محصول/خدمت یا لندینگ است، متن کامل همان صفحه را بنویس.",
+      "صرفاً ایده یا طرح کلی نده؛ خروجی نهایی، ساختار هدینگ‌ها، متن، عنوان SEO، متای توضیحات، پیشنهاد لینک‌سازی داخلی با مقصدهای معتبرِ شناخته‌شده در همین اطلاعات و FAQ متناسب را آماده کن.",
+      "اگر داده‌ای برای ادعای واقعی یا لینک مقصد کافی نیست، آن را جعل نکن و شفاف مشخص کن."
+    ].join("\n");
+    const setChoice = (id, value) => {
+      const select = byId(id);
+      if (!select) return;
+      const option = [...select.options].find(item => item.textContent.trim() === value || item.value === value);
+      if (option) select.value = option.value;
+    };
+    setChoice("contentPlatform", "وب‌سایت");
+    setChoice("contentFormat", "مقاله وبلاگ");
+    setChoice("contentObjective", "جذب مخاطب جدید");
+    setChoice("contentTone", "حرفه‌ای و دقیق");
+    if (byId("contentTopic")) byId("contentTopic").value = topic.slice(0, 800);
+    if (byId("contentAudience")) byId("contentAudience").value = "";
+    if (byId("contentKeyPoints")) byId("contentKeyPoints").value = actionContext.slice(0, 1000);
+    if (byId("contentCTA")) byId("contentCTA").value = "";
+    if (byId("contentKeywords")) byId("contentKeywords").value = "";
+    window.NAVA_SEO_CONTENT_HANDOFF = { actionId: action.id, target, source: "seo-roadmap" };
+    window.showPage("contentPage");
+    form.requestSubmit();
+  }
+
   async function runSeoAction(action) {
     const status = byId("seoActionStatus");
     const panel = byId("seoActionWorkspace");
@@ -690,6 +748,14 @@
       const prepare = document.createElement("button");
       prepare.type = "button"; prepare.className = "btn-primary"; prepare.dataset.seoAction = action.id;
       prepare.textContent = "آماده‌سازی اصلاح با NAVI";
+      if (isSeoContentAction(action)) {
+        const createContent = document.createElement("button");
+        createContent.type = "button";
+        createContent.className = "btn-secondary";
+        createContent.dataset.seoContentAction = action.id;
+        createContent.textContent = "تولید محتوای سئوشده با NAVI";
+        actions.append(createContent);
+      }
       const statusLabel = document.createElement("label");
       statusLabel.className = "seo-roadmap-status-control";
       statusLabel.textContent = "وضعیت پیگیری";
@@ -1054,6 +1120,12 @@
         updateSeoActionCardStatus(select.closest(".seo-roadmap-action"), statusValue);
       });
       actionList.addEventListener("click", event => {
+        const contentButton = event.target.closest("[data-seo-content-action]");
+        if (contentButton) {
+          const action = seoActionsById.get(contentButton.dataset.seoContentAction);
+          if (action) createSeoContentFromAction(action);
+          return;
+        }
         const prepare = event.target.closest("[data-seo-action]");
         if (prepare) {
           const action = seoActionsById.get(prepare.dataset.seoAction);
