@@ -78,7 +78,7 @@ test("backend uses a dedicated structured visual brief and excludes prior chat h
   const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(backend, /const isStoryPlanRequest = shouldUseNaviStoryPlanContext\(input, page\)/);
   assert.match(backend, /این درخواست یک کار طراحی گرافیکی است/);
-  assert.match(backend, /if \(!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest\)/);
+  assert.match(backend, /if \(!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest\)/);
   assert.match(backend, /storyPlan: isStoryPlanRequest/);
 });
 
