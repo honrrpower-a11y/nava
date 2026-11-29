@@ -8,7 +8,7 @@ const SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
 const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
 const GOOGLE_API = "https://www.googleapis.com/webmasters/v3";
-const MAX_ROWS = 25000;
+const MAX_ROWS = 5000;
 
 const fail = (message, status, corsOrigin, code) =>
   json({ success: false, error: message, ...(code ? { code } : {}) }, status, corsOrigin);
@@ -30,8 +30,9 @@ function randomState() {
   return b64url(crypto.getRandomValues(new Uint8Array(32)));
 }
 function validDate(value) {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 function redirectResult(result, env) {
   const appUrl = env.NAVA_APP_URL || (ALLOWED_ORIGIN + "/nava/");
@@ -164,6 +165,7 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
       });
       const tokenData = await tokenResponse.json().catch(() => ({}));
       if (!tokenResponse.ok || !tokenData.refresh_token) return redirectResult("token-exchange-failed", env);
+      if (typeof tokenData.scope === "string" && !tokenData.scope.split(/\s+/).includes(SCOPE)) return redirectResult("scope-not-granted", env);
       const encrypted = await encryptToken(tokenData.refresh_token, env);
       const now = new Date().toISOString();
       await env.NAVA_DB.prepare(
@@ -243,7 +245,10 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
     try { input = await request.json(); } catch { return fail("بازه گزارش معتبر نیست.", 400, corsOrigin); }
     const startDate = String(input?.startDate || "");
     const endDate = String(input?.endDate || "");
-    if (!validDate(startDate) || !validDate(endDate) || startDate > endDate) return fail("بازه زمانی گزارش معتبر نیست.", 400, corsOrigin);
+    if (!validDate(startDate) || !validDate(endDate) || startDate > endDate || endDate > new Date().toISOString().slice(0, 10)) return fail("بازه زمانی گزارش معتبر نیست.", 400, corsOrigin);
+    const earliestAllowed = new Date(endDate + "T00:00:00Z");
+    earliestAllowed.setUTCMonth(earliestAllowed.getUTCMonth() - 16);
+    if (startDate < earliestAllowed.toISOString().slice(0, 10)) return fail("بازه گزارش نمی‌تواند بیش از ۱۶ ماه باشد.", 400, corsOrigin);
     const row = await getConnection(db, ownerId);
     if (!row?.property_url) return fail("ابتدا سایت موردنظر را از فهرست سرچ کنسول انتخاب کن.", 409, corsOrigin);
     try {
