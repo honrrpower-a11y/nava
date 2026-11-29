@@ -158,6 +158,36 @@
     }
   }
 
+  function extractStrategySummary(reply) {
+    const text = String(reply || "").trim();
+    if (!text) return "";
+    const heading = /(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:[۰-۹0-9]+[.)،-]\\s*)?(?:\\*\\*)?خلاصه\\s+مدیریتی[^\\n]*/i;
+    const match = heading.exec(text);
+    if (match) {
+      const start = match.index + (match[0].startsWith("\\n") ? 1 : 0);
+      const afterHeading = start + match[0].trimStart().length;
+      const rest = text.slice(afterHeading);
+      const nextSection = /\\n\\s*(?:#{1,4}\\s*)?(?:[۰-۹0-9]+[.)،-]\\s*)/;
+      const end = nextSection.exec(rest);
+      const section = rest.slice(0, end ? end.index : Math.min(rest.length, 1800)).trim();
+      if (section) return section;
+    }
+    const paragraphs = text.split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean);
+    return paragraphs.slice(0, 2).join("\\n\\n").slice(0, 1200) || text.slice(0, 1200);
+  }
+  function renderStrategyReply(reply) {
+    const full = String(reply || "").trim();
+    setText(byId("seoStrategyReply"), full);
+    setText(byId("seoStrategySummary"), extractStrategySummary(full));
+    const hasReply = Boolean(full);
+    const summaryPanel = byId("seoStrategySummaryPanel");
+    const fullPanel = byId("seoStrategyFullPanel");
+    if (summaryPanel) summaryPanel.hidden = !hasReply;
+    if (fullPanel) fullPanel.hidden = !hasReply;
+    const copyButton = byId("seoStrategyCopy");
+    if (copyButton) copyButton.hidden = !hasReply;
+    byId("seoStrategyPlaceholder")?.toggleAttribute("hidden", hasReply);
+  }
   const copyStrategyReply = () => copyTextFrom("seoStrategyReply", "seoStrategyCopy");
   const copyAuditReply = () => copyTextFrom("seoNaviReply", "seoNaviReplyCopy");
 
@@ -170,10 +200,7 @@
       const reply = event.detail?.reply || "";
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
         setText(byId("seoStrategyStatus"), "استراتژی دریافت شد");
-        setText(byId("seoStrategyReply"), reply);
-        const copyButton = byId("seoStrategyCopy");
-        if (copyButton) copyButton.hidden = !reply.trim();
-        byId("seoStrategyPlaceholder")?.setAttribute("hidden", "");
+        renderStrategyReply(reply);
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
@@ -187,9 +214,7 @@
       const message = event.detail?.message || "خطا در ارتباط با NAVI";
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
         setText(byId("seoStrategyStatus"), "ارسال ناموفق");
-        setText(byId("seoStrategyReply"), message);
-        const copyButton = byId("seoStrategyCopy");
-        if (copyButton) copyButton.hidden = !message.trim();
+        renderStrategyReply(message);
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
@@ -378,9 +403,7 @@
         button.disabled = true;
         button.textContent = "در حال تدوین استراتژی…";
         setText(status, "در حال ارسال بریف و تدوین نقشه رشد توسط NAVI…");
-        setText(byId("seoStrategyReply"), "");
-        if (byId("seoStrategyCopy")) byId("seoStrategyCopy").hidden = true;
-        byId("seoStrategyPlaceholder")?.removeAttribute("hidden");
+        renderStrategyReply("");
         window.NAVA_SEO_REQUEST_MODE = "strategy";
         try {
           const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true });
@@ -388,7 +411,7 @@
         } catch (error) {
           window.NAVA_SEO_REQUEST_MODE = "";
           setText(status, "تدوین ناموفق");
-          setText(byId("seoStrategyReply"), error?.message || "خطا در تدوین استراتژی");
+          renderStrategyReply(error?.message || "خطا در تدوین استراتژی");
         } finally {
           button.disabled = false;
           button.textContent = "تدوین استراتژی با NAVI";
