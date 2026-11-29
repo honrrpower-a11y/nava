@@ -49,10 +49,12 @@ test("SEO audit and NAVI brief use separate forms and output", () => {
   const briefEnd = html.indexOf("</form>", briefStart);
   const briefForm = briefStart >= 0 && briefEnd >= 0 ? html.slice(briefStart, briefEnd + 7) : "";
   assert.ok(briefForm, "SEO NAVI brief form must exist");
-  for (const id of ["studioTask-seo", "studioAudience-seo", "studioBrief-seo"]) {
-    assert.ok(briefForm.includes('id="' + id + '"'), id + " must belong to the brief form");
+  assert.ok(briefForm.includes('id="seoStrategySite"'));
+  assert.ok(briefForm.includes('id="seoStrategySite" class="studio-control" type="text" inputmode="url" autocomplete="url" maxlength="500" placeholder="https://example.com" required'));
+  for (const id of ["studioTask-seo", "studioAudience-seo", "studioBrief-seo", "seoStrategyBusiness", "seoStrategyEvidence", "seoStrategyPages"]) {
+    assert.ok(!briefForm.includes('id="' + id + '"'), id + " must not be required in the autonomous domain-only flow");
   }
-  assert.ok(briefForm.includes("ادامه کار با NAVI"));
+  assert.ok(briefForm.includes("کشف سایت و تدوین استراتژی با NAVI"));
   assert.ok(html.includes('id="seoNaviOutputCard" data-studio-output-card'));
   assert.ok(brandStudios.includes('page.querySelector("[data-studio-output-card]")'));
 });
