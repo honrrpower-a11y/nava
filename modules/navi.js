@@ -2090,7 +2090,7 @@ Produce these sections in Persian, in this exact order:
 8. پنج اقدام اول: rank the first five actions and explain dependencies.
 9. داده‌های مفقود: list only the minimum inputs needed to validate and refine the plan.
 
-Minimum specificity: provide at least 4 keyword clusters, 5 proposed page targets, 8 implementation actions, and 3 internal-link paths unless the available brief genuinely makes a category irrelevant. If site URL/domain or existing URL list is absent, use proposed page names and clearly marked slug hypotheses; do not stop, ask for a new brief, or fall back to generic SEO advice.
+Minimum specificity: provide at least 4 keyword clusters, 5 proposed page targets, 8 implementation actions, and 3 internal-link paths unless the available brief genuinely makes a category irrelevant. Use these exact visible identifiers so completeness can be verified: keyword clusters K-01, K-02, K-03, K-04; page targets P-01 through P-05; implementation actions A-01 through A-08. For EACH of the 8 actions, print separate labeled fields exactly as «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، and «وضعیت اجرا:». For internal links, print at least 3 explicit source → destination paths. Do not compress these into generic paragraphs. If site URL/domain or existing URL list is absent, use proposed page names and clearly marked slug hypotheses; do not stop, ask for a new brief, or fall back to generic SEO advice.
 Use actual product/service areas named in the supplied brief and authoritative NAVA platform map. Do not invent capabilities, existing pages, competitors, rankings, search volumes, technical audit results, or completed work. If the market is national Iran, keep the plan Persian-language and nationwide; recommend city-specific landing pages only where a real local service or distinct local intent is evidenced.
 `
     : "";
@@ -2603,6 +2603,7 @@ async function requestGeminiModel({
   contents,
   videoPlan = false,
   storyPlan = false,
+  seoStrategy = false,
   maxAttempts = NAVI_GEMINI_MAX_ATTEMPTS,
   fetchImpl = fetch
 }) {
@@ -2632,7 +2633,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan || storyPlan ? 8192 : 4096,
+              maxOutputTokens: videoPlan || storyPlan || seoStrategy ? 8192 : 4096,
               responseMimeType: "application/json"
             }
           }),
@@ -2707,6 +2708,7 @@ export async function requestGemini({
   contents,
   videoPlan = false,
   storyPlan = false,
+  seoStrategy = false,
   fetchImpl = fetch
 }) {
   try {
@@ -2717,6 +2719,7 @@ export async function requestGemini({
       contents,
       videoPlan,
       storyPlan,
+      seoStrategy,
       fetchImpl
     });
   } catch (primaryError) {
@@ -2739,6 +2742,7 @@ export async function requestGemini({
           contents,
           videoPlan,
           storyPlan,
+          seoStrategy,
           maxAttempts: 1,
           fetchImpl
         });
@@ -2764,6 +2768,24 @@ export async function requestGemini({
     finalError.fallbackModel = NAVI_GEMINI_FALLBACK_MODELS[NAVI_GEMINI_FALLBACK_MODELS.length - 1];
     throw finalError;
   }
+}
+
+export function getSeoStrategyOutputIssues(reply) {
+  const value = String(reply || "");
+  const count = pattern => [...value.matchAll(pattern)].length;
+  const checks = [
+    ["حداقل ۴ خوشه کلیدواژه با شناسه K-01 تا K-04", count(/K-\d{2}/g) >= 4],
+    ["حداقل ۵ صفحه پیشنهادی با شناسه P-01 تا P-05", count(/P-\d{2}/g) >= 5],
+    ["حداقل ۸ اقدام اجرایی با شناسه A-01 تا A-08", count(/A-\d{2}/g) >= 8],
+    ["حداقل ۳ مسیر لینک‌سازی داخلی مبدأ ← مقصد", count(/(?:→|←)/g) >= 3],
+    ["معیار پذیرش برای هر ۸ اقدام", count(/معیار پذیرش\s*[:：]/g) >= 8],
+    ["KPI برای هر ۸ اقدام", count(/KPI\s*[:：]/g) >= 8],
+    ["مسئول برای هر ۸ اقدام", count(/مسئول\s*[:：]/g) >= 8],
+    ["پیش‌نیاز برای هر ۸ اقدام", count(/پیش‌نیاز\s*[:：]/g) >= 8],
+    ["خروجی قابل تحویل برای هر ۸ اقدام", count(/خروجی قابل تحویل\s*[:：]/g) >= 8],
+    ["وضعیت اجرا برای هر ۸ اقدام", count(/وضعیت اجرا\s*[:：]/g) >= 8]
+  ];
+  return checks.filter(([, passed]) => !passed).map(([label]) => label);
 }
 
 // Short confirmations may affect only one uniquely pending memory proposal.
@@ -3228,7 +3250,8 @@ async function handleChat({
       systemInstruction,
       contents,
       videoPlan: isVideoPlanRequest,
-      storyPlan: isStoryPlanRequest
+      storyPlan: isStoryPlanRequest,
+      seoStrategy: isSeoStrategyRequest
     });
 
   } catch (error) {
@@ -3259,6 +3282,68 @@ async function handleChat({
         requestId
       }
     );
+  }
+
+  if (isSeoStrategyRequest) {
+    const initialIssues = getSeoStrategyOutputIssues(parsed.reply);
+    if (initialIssues.length) {
+      console.warn("[NAVI] SEO strategy output failed completeness validation", {
+        page,
+        strategyFlag: isSeoStrategyRequest,
+        issueCount: initialIssues.length,
+        missing: initialIssues
+      });
+      const repairContents = [
+        ...contents,
+        {
+          role: "user",
+          parts: [{
+            text: [
+              "بازبینی اجباری خروجی استراتژی سئو:",
+              "پاسخ قبلی ناقص است و نباید همان ساختار عمومی را تکرار کنی.",
+              "مواردی که حتماً باید تکمیل شوند: " + initialIssues.join("؛ "),
+              "همان بریف و شواهد پیام قبلی معتبر است. پاسخ را از ابتدا به‌صورت یک خروجی کامل و اختصاصی بازنویسی کن.",
+              "حداقل ۴ خوشه با شناسه K-01 تا K-04، حداقل ۵ صفحه با شناسه P-01 تا P-05، حداقل ۸ اقدام با شناسه A-01 تا A-08 و حداقل ۳ مسیر صریح «مبدأ → مقصد» ارائه کن.",
+              "برای هر یک از ۸ اقدام، فیلدهای مستقل «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:» و «وضعیت اجرا:» را بنویس.",
+              "پاسخ قبلی فقط پیش‌نویس مردود است و نباید آن را خلاصه یا تأیید کنی."
+            ].join("\n")
+          }]
+        }
+      ];
+      try {
+        const revised = await requestGemini({
+          apiKey: env.GEMINI_API_KEY,
+          systemInstruction: systemInstruction + "\n\nFINAL QUALITY GATE: Return a complete, detailed Persian SEO strategy. Never return a generic six-point SEO checklist. Explicit IDs and all per-action fields are mandatory.",
+          contents: repairContents,
+          seoStrategy: true
+        });
+        const remainingIssues = getSeoStrategyOutputIssues(revised.reply);
+        if (!remainingIssues.length) {
+          parsed = revised;
+          console.info("[NAVI] SEO strategy output passed completeness retry", { page });
+        } else {
+          console.error("[NAVI] SEO strategy retry remained incomplete", {
+            page,
+            issueCount: remainingIssues.length,
+            missing: remainingIssues
+          });
+          return errorResponse(
+            "NAVI نتوانست خروجی استراتژی را با جزئیات اجرایی کامل کند. لطفاً یک‌بار دیگر تدوین استراتژی را اجرا کن.",
+            502,
+            corsOrigin,
+            { code: "SEO_STRATEGY_OUTPUT_INCOMPLETE" }
+          );
+        }
+      } catch (repairError) {
+        logError("SEO strategy completeness retry failed", repairError);
+        return errorResponse(
+          "تکمیل ساختار اجرایی استراتژی سئو ناموفق بود. لطفاً دوباره تلاش کن.",
+          502,
+          corsOrigin,
+          { code: "SEO_STRATEGY_RETRY_FAILED" }
+        );
+      }
+    }
   }
 
   // message is the authenticated current user's raw request. Add the delimiter
