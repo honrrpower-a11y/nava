@@ -239,7 +239,7 @@
       @media(max-width:640px){.report{margin:0;padding:20px}.kpis{grid-template-columns:repeat(2,1fr)}.bar-row{grid-template-columns:105px 1fr 35px}}
     `;
     return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش سئو NAVA</title><style>${styles}</style></head><body><main class="report">
-      <header><div class="brand">NAVA / SEO WORKSPACE</div><h1>گزارش تخصصی سئو</h1><div>${escapeReportHtml(site)}</div><p class="meta">حالت: کنترل توسط من · تاریخ تهیه: ${escapeReportHtml(stamp)}</p></header>
+      <header><div class="brand">NAVA / SEO WORKSPACE</div><h1>گزارش تخصصی سئو</h1><div>${escapeReportHtml(site)}</div><p class="meta">حالت: ${window.NAVA_SEO_LAST_MODE === "user-controlled" ? "کنترل توسط من" : "هوشمند با NAVI"} · تاریخ تهیه: ${escapeReportHtml(stamp)}</p></header>
       <section><h2>خلاصه اجرایی</h2><div class="summary">${escapeReportHtml(summary)}</div></section>
       ${metrics}
       <section><h2>گزارش کامل و خروجی NAVI</h2><div class="body-copy">${escapeReportHtml(full)}</div></section>
@@ -305,7 +305,7 @@
     const summaryCopyButton = byId("seoStrategySummaryCopy");
     if (summaryCopyButton) summaryCopyButton.hidden = !hasReply;
     const exportActions = byId("seoManualExportActions");
-    if (exportActions) exportActions.hidden = !(hasReply && window.NAVA_SEO_LAST_MODE === "user-controlled");
+    if (exportActions) exportActions.hidden = !hasReply;
     byId("seoStrategyPlaceholder")?.toggleAttribute("hidden", hasReply);
   }
   const copyStrategySummary = () => copyTextFrom("seoStrategySummary", "seoStrategySummaryCopy");
