@@ -175,7 +175,7 @@
         const site = byId("seoStrategySite")?.value.trim() || "";
         const business = byId("seoStrategyBusiness")?.value.trim() || "";
         const audience = byId("studioAudience-seo")?.value.trim() || "";
-        const goal = byId("seoStrategyGoal")?.selectedOptions?.[0]?.textContent?.trim() || "";
+        const goal = byId("studioTask-seo")?.selectedOptions?.[0]?.textContent?.trim() || "";
         const evidence = byId("seoStrategyEvidence")?.value.trim() || "";
         const extra = byId("studioBrief-seo")?.value.trim() || "";
         if (!site && !business && !evidence && !extra) {
