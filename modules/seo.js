@@ -93,6 +93,63 @@ function metaContent(html, name) {
   return "";
 }
 
+function removeHtmlElements(source, shouldRemove) {
+  const input = String(source || "");
+  const openingTags = /<([a-z][a-z0-9:-]*)\b([^>]*)>/gi;
+  const voidTags = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+  let output = "";
+  let cursor = 0;
+  let match;
+  while ((match = openingTags.exec(input))) {
+    const tagName = match[1].toLowerCase();
+    const attributes = match[2] || "";
+    if (!shouldRemove(tagName, attributes)) continue;
+    if (voidTags.has(tagName) || /\/\s*$/.test(attributes)) {
+      output += input.slice(cursor, match.index) + " ";
+      cursor = openingTags.lastIndex;
+      openingTags.lastIndex = cursor;
+      continue;
+    }
+    const tokenPattern = new RegExp("<\\/?"+tagName+"\\b[^>]*>", "gi");
+    tokenPattern.lastIndex = openingTags.lastIndex;
+    let depth = 1;
+    let token;
+    let end = -1;
+    while ((token = tokenPattern.exec(input))) {
+      if (/^<\//.test(token[0])) depth -= 1;
+      else if (!/\/\s*>$/.test(token[0])) depth += 1;
+      if (depth === 0) {
+        end = tokenPattern.lastIndex;
+        break;
+      }
+    }
+    if (end < 0) continue;
+    output += input.slice(cursor, match.index) + " ";
+    cursor = end;
+    openingTags.lastIndex = end;
+  }
+  return output + input.slice(cursor);
+}
+
+function extractVisibleContentMarkup(html) {
+  let visible = removeHtmlElements(html, (tagName, attributes) =>
+    ["script", "style", "template", "noscript", "svg"].includes(tagName)
+  );
+  visible = removeHtmlElements(visible, (tagName, attributes) => {
+    const classValue = attributes.match(/\\bclass\\s*=\\s*["']([^"']*)["']/i)?.[1] || "";
+    const styleValue = attributes.match(/\\bstyle\\s*=\\s*["']([^"']*)["']/i)?.[1] || "";
+    const isInactiveAppPage = ["section", "div"].includes(tagName) &&
+      classValue.split(/\\s+/).includes("page") &&
+      !classValue.split(/\\s+/).includes("active");
+    const isHidden = /(?:^|\\s)hidden(?:\\s|=|$)/i.test(attributes) ||
+      /\\baria-hidden\\s*=\\s*["']true["']/i.test(attributes) ||
+      /\\binert(?:\\s|=|$)/i.test(attributes) ||
+      /(?:^|;)\\s*(?:display\\s*:\\s*none|visibility\\s*:\\s*hidden)\\s*(?:;|$)/i.test(styleValue);
+    return isInactiveAppPage || isHidden;
+  });
+  return visible;
+}
+
 function extractApplicationSection(html, pageId) {
   const source = String(html || "");
   const opening = new RegExp("<(?:section|div)\\b[^>]*\\bid=[\\\"']" + pageId + "[\\\"'][^>]*>", "i").exec(source);
@@ -159,17 +216,18 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   const lang = html.match(/<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/i)?.[1] || "";
   const viewport = /<meta\b[^>]*name\s*=\s*["']viewport["']/i.test(html);
   const robots = metaContent(html, "robots").toLowerCase();
-  const h1 = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => cleanMarkup(m[1])).filter(Boolean);
-  const h2 = [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)].map(m => cleanMarkup(m[1])).filter(Boolean);
-  const headingLevels = [...html.matchAll(/<h([1-6])\b[^>]*>/gi)].map(match => Number(match[1]));
+  const visibleHtml = extractVisibleContentMarkup(html);
+  const h1 = [...visibleHtml.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => cleanMarkup(m[1])).filter(Boolean);
+  const h2 = [...visibleHtml.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)].map(m => cleanMarkup(m[1])).filter(Boolean);
+  const headingLevels = [...visibleHtml.matchAll(/<h([1-6])\b[^>]*>/gi)].map(match => Number(match[1]));
   const headingJumps = headingLevels.some((level, index) => index > 0 && level > headingLevels[index - 1] + 1);
-  const images = [...html.matchAll(/<img\b[^>]*>/gi)].map(m => ({
+  const images = [...visibleHtml.matchAll(/<img\b[^>]*>/gi)].map(m => ({
     alt: m[0].match(/\balt\s*=\s*["']([^"']*)["']/i)?.[1] ?? null
   }));
-  const linkTags = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
+  const linkTags = [...visibleHtml.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
   const links = linkTags.map(match => match[1].match(/\bhref\s*=\s*["']([^"'#]+)["']/i)?.[1]).filter(Boolean);
   const emptyLinks = linkTags.filter(match => !cleanMarkup(match[2]) && !/<img\b[^>]*\balt\s*=\s*["'][^"']+["']/i.test(match[2]) && !/<svg\b[\s\S]*?<title\b[^>]*>[\s\S]*?<\/title>/i.test(match[2]) && !/\b(?:aria-label|title)\s*=\s*["'][^"']+["']/i.test(match[1])).length;
-  const contentText = cleanMarkup(html.replace(/<script\b[\s\S]*?<\/script>/gi, " ").replace(/<style\b[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " "));
+  const contentText = cleanMarkup(visibleHtml.replace(/<[^>]*>/g, " "));
   const wordCount = contentText.split(/\s+/).filter(Boolean).length;
   const internalUrls = [...new Set(links.map(href => {
     try {
