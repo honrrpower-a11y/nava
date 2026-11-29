@@ -7,8 +7,8 @@
   let seoSearchConsoleImport = null;
 
   function parseSeoCsv(text) {
-    const source = String(text || "").replace(/^\\uFEFF/, "");
-    const firstLine = source.split(/\\r?\\n/, 1)[0] || "";
+    const source = String(text || "").replace(/^\uFEFF/, "");
+    const firstLine = source.split(/\r?\n/, 1)[0] || "";
     const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
     const rows = [];
     let row = [], cell = "", quoted = false;
@@ -17,14 +17,14 @@
       if (char === '"' && quoted && source[index + 1] === '"') { cell += '"'; index += 1; }
       else if (char === '"') quoted = !quoted;
       else if (char === delimiter && !quoted) { row.push(cell); cell = ""; }
-      else if ((char === "\\n" || char === "\\r") && !quoted) {
-        if (char === "\\r" && source[index + 1] === "\\n") index += 1;
+      else if ((char === "\n" || char === "\r") && !quoted) {
+        if (char === "\r" && source[index + 1] === "\n") index += 1;
         row.push(cell); if (row.some(value => value.trim())) rows.push(row);
         row = []; cell = "";
       } else cell += char;
     }
     row.push(cell); if (row.some(value => value.trim())) rows.push(row);
-    const normalize = value => String(value || "").trim().toLowerCase().replace(/[\\s_]+/g, " ");
+    const normalize = value => String(value || "").trim().toLowerCase().replace(/[\s_]+/g, " ");
     let headerIndex = -1, columns = {};
     for (let index = 0; index < Math.min(rows.length, 12); index += 1) {
       const headers = rows[index].map(normalize);
@@ -40,7 +40,7 @@
     }
     if (headerIndex < 0) throw new Error("ساختار CSV شناخته نشد. فایل باید خروجی Queries یا Pages سرچ کنسول با ستون‌های Clicks و Impressions باشد.");
     const parseNumber = value => {
-      const cleaned = String(value || "").trim().replace(/%/g, "").replace(/,(?=\\d{3}(?:\\D|$))/g, "").replace(/\\s/g, "");
+      const cleaned = String(value || "").trim().replace(/%/g, "").replace(/,(?=\d{3}(?:\D|$))/g, "").replace(/\s/g, "");
       const parsed = Number(cleaned);
       return Number.isFinite(parsed) ? parsed : 0;
     };
@@ -116,7 +116,7 @@
       ...data.opportunities.map(rowText),
       "نمونه ردیف‌های واقعی:",
       ...data.records.slice(0, 80).map(rowText)
-    ].join("\\n");
+    ].join("\n");
   }
   let auditBusy = false;
   let seoActionsById = new Map();
