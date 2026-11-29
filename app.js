@@ -4243,7 +4243,7 @@ async function sendMessageToNavi(options = {}) {
   if (!token) {
     clearNaviSession();
     const message = "نشست ورود ناوی معتبر نیست؛ دوباره وارد شو.";
-    if (options.seoReport === true) {
+    if (options.seoReport === true || options.seoStrategy === true) {
       window.dispatchEvent(new CustomEvent("nava:seo-error", { detail: { message } }));
       return false;
     }
@@ -4257,6 +4257,7 @@ async function sendMessageToNavi(options = {}) {
 
   const storyPlan = options.storyPlan === true;
   const seoReport = options.seoReport === true;
+  const seoStrategy = options.seoStrategy === true;
   const selectedImage = options.videoPlan === true || storyPlan ? null : (naviImageInput?.files?.[0] || null);
   const visionImages = (options.videoPlan === true || storyPlan) && Array.isArray(options.images) ? options.images.slice(0, 6) : [];
   if ((options.videoPlan === true || storyPlan) && Array.isArray(options.images) && options.images.length > 6) { const message="تعداد تصاویر بیش از حد مجاز است؛ حداکثر ۶ عکس انتخاب کن."; if(storyPlan){const status=document.getElementById("storyMessage");if(status){status.textContent=message;status.classList.add("show");}}else window.dispatchEvent(new CustomEvent("nava:navi-error",{detail:{message}})); return; }
@@ -4314,13 +4315,13 @@ async function sendMessageToNavi(options = {}) {
   const selectedService = options.serviceOverride ||
     (isHomePage ? "انتخاب نشده" : serviceSelect.value);
   const contentHandoff = options.contentHandoff || (window.navaPendingContentHandoff && message.startsWith("در استودیوی تولید محتوای NAVA،") ? window.navaPendingContentHandoff : null);
-  const saveThisMessageToMemory = options.videoPlan === true || storyPlan || seoReport
+  const saveThisMessageToMemory = options.videoPlan === true || storyPlan || seoReport || seoStrategy
     ? false
     : Boolean(naviSaveComposerMessage?.checked);
   if (naviSaveComposerMessage) naviSaveComposerMessage.checked = false;
   // Home chat owns a separate persistent thread. It must never reuse the
   // dashboard/Office thread selected in the shared NAVI workspace state.
-  let requestThreadId = isHomePage || options.videoPlan === true || storyPlan || seoReport ? "" : naviActiveThreadId;
+  let requestThreadId = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? "" : naviActiveThreadId;
 
   const contextLines = requestContext
     ? Object.entries(requestContext.context || {}).map(([key, value]) => key + ": " + value)
@@ -4378,7 +4379,7 @@ async function sendMessageToNavi(options = {}) {
   ].filter(Boolean).join("\n\n");
 
 
-  if (options.videoPlan !== true && !storyPlan && !seoReport) {
+  if (options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) {
     sendRequest.disabled = true;
     sendRequest.textContent = "ناوی در حال پاسخ‌گویی...";
     setNaviStatus("پیامت ارسال شد؛ ناوی در حال بررسی آن است...");
@@ -4386,8 +4387,8 @@ async function sendMessageToNavi(options = {}) {
   } else if (storyPlan) {
     const status = document.getElementById("storyMessage");
     if (status) { status.textContent = "NAVI در حال طراحی اسلایدهاست…"; status.classList.add("show"); }
-  } else if (seoReport) {
-    window.dispatchEvent(new CustomEvent("nava:seo-status", { detail: { status: "در حال تحلیل گزارش با NAVI…" } }));
+  } else if (seoReport || seoStrategy) {
+    window.dispatchEvent(new CustomEvent("nava:seo-status", { detail: { status: seoStrategy ? "در حال تدوین استراتژی با NAVI…" : "در حال تحلیل گزارش با NAVI…" } }));
   }
 
   try {
@@ -4408,10 +4409,11 @@ async function sendMessageToNavi(options = {}) {
         pageTab: document.querySelector("#bizPage .biz-tab.is-active")?.dataset.bizTab || "",
         businessId: document.querySelector("#bizProfileSelect")?.value || "",
         threadId: requestThreadId,
-        isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.seoReport === true,
+        isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.seoReport === true || options.seoStrategy === true,
         seoReport: options.seoReport === true,
+        seoStrategy: options.seoStrategy === true,
         saveToMemory: saveThisMessageToMemory,
-        history: isHomePage || options.videoPlan === true || storyPlan || seoReport ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
+        history: isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
         image: visionImage,
         images: options.videoPlan === true ? visionImages : undefined,
         storyImages: storyPlan ? visionImages : undefined,
@@ -4503,11 +4505,11 @@ async function sendMessageToNavi(options = {}) {
     }
 
     // Render the answer immediately. Secondary synchronization must not block chat.
-    const threadBeforeNaming = isHomePage || options.videoPlan === true || storyPlan ? null : naviThreads.find(item => item.thread_id === naviActiveThreadId);
+    const threadBeforeNaming = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? null : naviThreads.find(item => item.thread_id === naviActiveThreadId);
     const shouldNameThread = !isHomePage && threadBeforeNaming && Number(threadBeforeNaming.message_count || 0) === 0;
     if (storyPlan) {
       window.dispatchEvent(new CustomEvent("nava:navi-reply", { detail: { service: selectedService, reply: data.storyPlan && typeof data.storyPlan === "object" ? data.storyPlan : reply, storyPlan: true, status: "" } }));
-    } else if (seoReport) {
+    } else if (seoReport || seoStrategy) {
       window.dispatchEvent(new CustomEvent("nava:seo-reply", { detail: { reply } }));
     } else if (options.videoPlan === true) {
       // Only the explicit "design/build with NAVI" flow returns a structured
@@ -4526,7 +4528,7 @@ async function sendMessageToNavi(options = {}) {
       }
     }
     try {
-      if (!storyPlan && !seoReport) renderNaviOfficeAction(data.officeAction, { target: options.officeTarget ? "office" : "chat" });
+      if (!storyPlan && !seoReport && !seoStrategy) renderNaviOfficeAction(data.officeAction, { target: options.officeTarget ? "office" : "chat" });
       if (options.officeDiagnostic) {
         const card = document.getElementById("naviOfficeActionCard");
         const slot = document.getElementById(options.officeTarget ? "officeActionCardSlot" : "naviOfficeActionChatSlot");
@@ -4557,7 +4559,7 @@ async function sendMessageToNavi(options = {}) {
         await loadNaviThreads();
       })());
     }
-    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport) backgroundJobs.push(loadNaviHistory({ silent: true }));
+    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) backgroundJobs.push(loadNaviHistory({ silent: true }));
 
     const memoryResult = data.memory && typeof data.memory === "object" ? data.memory : null;
     if (memoryResult?.manualSaved || memoryResult?.manualDuplicate || memoryResult?.manualSaveError) {
@@ -4568,7 +4570,7 @@ async function sendMessageToNavi(options = {}) {
           : memoryResult.manualSaveError);
     }
 
-    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !naviMemoryBusy) {
+    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !naviMemoryBusy) {
       backgroundJobs.push((async () => {
         const refreshed = await loadNaviMemories(true);
         if (!refreshed || !memoryResult || !memoryResult.composerSaveRequested || memoryResult.commandRecognized) return;
@@ -4597,12 +4599,12 @@ async function sendMessageToNavi(options = {}) {
         if (result.status === "rejected") console.warn("NAVI background synchronization failed:", result.reason);
       });
     });
-    if (seoReport) return true;
+    if (seoReport || seoStrategy) return true;
 
   } catch (error) {
-    if (naviSessionVersion !== requestVersion) return seoReport ? false : undefined;
+    if (naviSessionVersion !== requestVersion) return (seoReport || seoStrategy) ? false : undefined;
 
-    if (seoReport) {
+    if (seoReport || seoStrategy) {
       window.dispatchEvent(new CustomEvent("nava:seo-error", { detail: { message: error?.message || "ارتباط با NAVI ناموفق بود." } }));
       return false;
     }
@@ -4643,7 +4645,7 @@ async function sendMessageToNavi(options = {}) {
     }
 
   } finally {
-    if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport) {
+    if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) {
       sendRequest.disabled = false;
       sendRequest.textContent = "ارسال پیام به ناوی";
     }
@@ -4651,7 +4653,7 @@ async function sendMessageToNavi(options = {}) {
 }
 
 // SEO Studio: use the same direct, button-triggered request pattern as Story Studio.
-window.navaSeoNaviRequest = function({ message, context } = {}) {
+window.navaSeoNaviRequest = function({ message, context, strategy = false } = {}) {
   const cleanMessage = String(message || "").trim();
   if (!cleanMessage || !getNaviToken()) return false;
   const service = "سئو";
@@ -4664,7 +4666,8 @@ window.navaSeoNaviRequest = function({ message, context } = {}) {
     messageOverride: cleanMessage,
     serviceOverride: service,
     contextOverride: seoContext,
-    seoReport: true
+    seoReport: strategy !== true,
+    seoStrategy: strategy === true
   });
 };
 

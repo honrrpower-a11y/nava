@@ -52,6 +52,7 @@ export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
   if (input?.seoReport === true && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
+  if (input?.seoStrategy === true && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
   return NAVI_MAX_MESSAGE;
 }
 const NAVI_MAX_PROPOSALS = 1;
@@ -2969,6 +2970,7 @@ async function handleChat({
   const isStoryPlanRequest = shouldUseNaviStoryPlanContext(input, page);
   // A real SEO audit handoff gets a dedicated, report-first instruction path.
   const isSeoReportRequest = input.seoReport === true && page === "seoPage";
+  const isSeoStrategyRequest = input.seoStrategy === true && page === "seoPage";
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
@@ -2990,6 +2992,17 @@ async function handleChat({
         "اگر عکس‌های کاربر در همین درخواست پیوست شده‌اند، فقط در اسلایدهایی که واقعاً به عکس نیاز دارند از imageIndex معتبر استفاده کن؛ imageIndex=0 برای سایر اسلایدها مجاز و مطلوب است. استفاده از یک عکس در چند اسلاید مجاز است و تصمیم باید بر اساس تناسب بصری و روایت باشد؛ برای همان اسلاید imageRequest را خالی بگذار و کاربر را بی‌دلیل به بارگذاری دوباره عکس دعوت نکن. اگر هیچ عکسی پیوست نشده، عکس اختیاری است؛ طرح باید بدون آن کامل بماند. فقط اگر یک دارایی بصری ضروری در عکس‌های پیوست‌شده وجود ندارد، imageRequest را با شرح دقیق آن پر کن. imagePlacement فقط background یا subject باشد وقتی imageIndex معتبر یا imageRequest وجود دارد، وگرنه none. هیچ لوگو، چهره، بازیکن یا مکان واقعی را جعل نکن و تصویر واقعی را ادعا نکن.",
         "پاسخ متنی، توضیح طراحی، Markdown، سلام و احوالپرسی یا پیام عدم پشتیبانی برنگردان. اگر اطلاعات کم است، با داده موجود طرحی محتاطانه بساز و چیزی را جعل نکن.",
         "از حافظه و گفت‌وگوهای قبلی استفاده نکن؛ فقط محتوای مرجع همین درخواست معتبر است."
+      ].join("\n")
+    : isSeoStrategyRequest
+    ? [
+        "صفحه فعال: استودیوی سئو نوا؛ درخواست حاضر تدوین استراتژی رشد ارگانیک کل سایت است، نه تحلیل یک گزارش ممیزی منفرد.",
+        "بریف، دامنه، حوزه کسب‌وکار، مخاطب، هدف و در صورت وجود خلاصه بررسی URLها در پیام جاری آمده‌اند. تمام این داده‌ها را بخوان و آن‌ها را به یک برنامه اختصاصی و اجرایی تبدیل کن. از پاسخ عمومی و فهرست کلی اصول سئو خودداری کن.",
+        "ابتدا دامنه شواهد را دقیق اعلام کن: فقط URLهایی را بررسی‌شده بدان که در پیام جاری گزارش موفق و مشخص دارند. اگر URL یا گزارش واقعی ارائه نشده، صریحاً بنویس «هیچ صفحه‌ای در این نوبت به‌صورت فنی بررسی نشده است». از دامنه تنها، ادعای crawl، sitemap discovery، شناخت رقبا، صفحات موجود یا شکاف محتوایی نکن.",
+        "بین واقعیت تأییدشده، فرضیه پیشنهادی و داده مفقود مرزبندی کن. عبارت‌های کلیدی بدون داده ابزار تحقیق فقط فرضیه‌اند؛ حجم جست‌وجو، سختی، رتبه، CPC و سهم بازار نساز. بازار جغرافیایی و مخاطب را فقط از بریف بگیر.",
+        "خروجی باید با همین ترتیب و جزئیات باشد: ۱) خلاصه مدیریتی همراه فرصت، ریسک و سطح اطمینان؛ ۲) دامنه بررسی و جدول URLهای موفق/ناموفق و محدودیت داده؛ ۳) حداکثر پنج تشخیص اختصاصی همراه شاهد، اثر تجاری، اولویت و اقدام؛ ۴) جدول خوشه‌های کلیدواژه با عبارت محوری، عبارت‌های مرتبط پیشنهادی، نیت جست‌وجو، مرحله سفر مشتری و صفحه مقصد؛ ۵) نقشه URL شامل صفحات موجودِ تأییدشده و صفحات پیشنهادیِ جدید با هدف یکتای هر صفحه، صفحه مادر و دلیل ایجاد؛ ۶) پیشنهاد لینک‌سازی داخلی فقط بین صفحات شناخته‌شده یا با برچسب «صفحه پیشنهادی»؛ ۷) برنامه اجرایی ۳۰/۶۰/۹۰ روزه؛ ۸) KPI و روش پایش؛ ۹) پنج اقدام اول به ترتیب اجرا؛ ۱۰) فهرست کوتاه داده‌های ضروریِ مفقود.",
+        "برای هر اقدام برنامه ۳۰/۶۰/۹۰ روزه فیلدهای اجباری بنویس: شناسه، اولویت، اقدام دقیق، URL یا صفحه هدف، مسئول، پیش‌نیاز، خروجی قابل تحویل، معیار پذیرش و KPI. عبارت‌هایی مثل «بهبود محتوا» یا «کار روی سرعت» بدون شرح فنی و خروجی قابل سنجش کافی نیست.",
+        "برای هر اقدام یکی از این وضعیت‌ها را تعیین کن: «قابل انجام در همین گفت‌وگو» برای تولید پیش‌نویس و بریف؛ «نیازمند اقدام مالک/توسعه‌دهنده» برای تغییر سایت، CMS یا سرور؛ «نیازمند داده/ابزار» برای مواردی که به Search Console، تحقیق کلمات یا اطلاعات بازار وابسته‌اند. ادعا نکن NAVI چیزی را در سایت منتشر یا اجرا کرده است.",
+        "اگر داده کافی نیست، به‌جای توقف یا درخواست دوباره بریف، یک نقشه اولیه مشروط و قابل استفاده بساز؛ فرضیه‌ها را صریحاً علامت بزن و فقط در انتها داده‌های ضروری برای اعتبارسنجی را فهرست کن. پاسخ فارسی، ساختاریافته، دقیق و قابل اجرا بده. Markdown مجاز است؛ JSON تولید نکن."
       ].join("\n")
     : isSeoReportRequest
     ? [
@@ -3072,7 +3085,7 @@ async function handleChat({
   try {
     await ensureNaviMainThread(env.NAVA_DB, userId);
 
-    if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest) {
+    if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest) {
       const [
         historyResult,
         memoryResult

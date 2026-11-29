@@ -315,7 +315,7 @@
         byId("seoStrategyPlaceholder")?.removeAttribute("hidden");
         window.NAVA_SEO_REQUEST_MODE = "strategy";
         try {
-          const sent = await window.navaSeoNaviRequest?.(request);
+          const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true });
           if (sent === false) throw new Error("ارسال به NAVI انجام نشد؛ نشست ورود را بررسی کن.");
         } catch (error) {
           window.NAVA_SEO_REQUEST_MODE = "";

@@ -63,7 +63,7 @@ test("NAVI can request optional user photos per slide and the renderer uses them
 test("Story design requests are isolated from chat history and memory", () => {
   assert.match(app, /isolatedContext: isHomePage \|\| options\.videoPlan === true \|\| storyPlan/);
   assert.match(app, /saveThisMessageToMemory = options\.videoPlan === true \|\| storyPlan/);
-  assert.match(app, /history: isHomePage \|\| options\.videoPlan === true \|\| storyPlan \? \[\]/);
+  assert.match(app, /history: isHomePage \\|\\| options\\.videoPlan === true \\|\\| storyPlan \\|\\| seoReport \\|\\| seoStrategy \\? \\[\\]/);
 });
 
 test("backend recognizes Story Studio requests only on storyPage and allocates a plan budget", () => {
@@ -78,7 +78,7 @@ test("backend uses a dedicated structured visual brief and excludes prior chat h
   const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(backend, /const isStoryPlanRequest = shouldUseNaviStoryPlanContext\(input, page\)/);
   assert.match(backend, /این درخواست یک کار طراحی گرافیکی است/);
-  assert.match(backend, /if \(!isVideoPlanRequest && !isStoryPlanRequest\)/);
+  assert.match(backend, /if \(!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest\)/);
   assert.match(backend, /storyPlan: isStoryPlanRequest/);
 });
 
