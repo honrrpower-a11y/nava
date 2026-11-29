@@ -93,6 +93,22 @@ function metaContent(html, name) {
   return "";
 }
 
+export function extractApplicationViews(html) {
+  const views = new Map();
+  const controls = [...String(html || "").matchAll(/<(?:button|a)\b([^>]*)>([\s\S]*?)<\/(?:button|a)>/gi)];
+  for (const match of controls) {
+    const route = match[1].match(/showPage\s*\(\s*['"]([^'"]+)['"]\s*\)/i);
+    if (!route) continue;
+    const pageId = route[1].trim();
+    if (!/^[A-Za-z][A-Za-z0-9_-]{1,79}$/.test(pageId) || views.has(pageId)) continue;
+    const label = cleanMarkup(match[2]).slice(0, 120);
+    const sectionExists = String(html || "").includes('id="' + pageId + '"') ||
+      String(html || "").includes("id='" + pageId + "'");
+    views.set(pageId, { pageId, label: label || pageId, sectionExists, indexableUrl: false });
+  }
+  return [...views.values()];
+}
+
 export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   const titleTags = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)];
   const title = cleanMarkup(titleTags[0]?.[1] || "");
@@ -128,6 +144,7 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
       return isLikelyPageUrl(target) ? target.href : "";
     } catch { return ""; }
   }).filter(Boolean))].slice(0, 100);
+  const applicationViews = extractApplicationViews(html);
   const findings = [];
   const add = (severity, code, titleText, detail, action) => findings.push({
     severity,
@@ -168,6 +185,7 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   for (const item of findings) counts[item.severity] += 1;
   return {
     requestedUrl, finalUrl, status, contentType, title, description, canonical,
+    applicationViews,
     lang, viewport, robots: robots || "تنظیم نشده", h1, h2, h2Count: h2.length,
     contentExcerpt: contentText.slice(0, 1800), internalUrls,
     headingLevels, headingJumps, imageCount: images.length, imagesMissingAlt: missingAlt,
@@ -429,6 +447,8 @@ async function discoverSite(input) {
       auditLimit: MAX_AUDIT_PAGES,
       truncated: allUrls.length > reports.length || sitemapUrls.size >= MAX_DISCOVERED_URLS,
       pages: reports,
+      applicationViews: homeReport.applicationViews || [],
+      applicationViewCount: (homeReport.applicationViews || []).length,
       failures,
       manualUrlErrors
     },
