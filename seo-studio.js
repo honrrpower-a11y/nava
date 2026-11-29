@@ -129,6 +129,35 @@
     }
   }
 
+  async function copyStrategyReply() {
+    const reply = byId("seoStrategyReply");
+    const button = byId("seoStrategyCopy");
+    const text = reply?.innerText?.trim() || "";
+    if (!text || !button) return;
+    const original = button.textContent;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.append(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("copy command failed");
+      }
+      button.textContent = "کپی شد ✓";
+      window.setTimeout(() => { button.textContent = original; }, 1800);
+    } catch {
+      button.textContent = "کپی انجام نشد";
+      window.setTimeout(() => { button.textContent = original; }, 2200);
+    }
+  }
+
   function init() {
     const form = byId("seoAuditForm");
     if (!form || form.dataset.initialized === "true") return;
@@ -139,6 +168,8 @@
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
         setText(byId("seoStrategyStatus"), "استراتژی دریافت شد");
         setText(byId("seoStrategyReply"), reply);
+        const copyButton = byId("seoStrategyCopy");
+        if (copyButton) copyButton.hidden = !reply.trim();
         byId("seoStrategyPlaceholder")?.setAttribute("hidden", "");
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
@@ -152,6 +183,8 @@
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
         setText(byId("seoStrategyStatus"), "ارسال ناموفق");
         setText(byId("seoStrategyReply"), message);
+        const copyButton = byId("seoStrategyCopy");
+        if (copyButton) copyButton.hidden = !message.trim();
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
@@ -159,6 +192,11 @@
       setText(byId("seoNaviReply"), message);
       byId("seoNaviReplyWrap").hidden = false;
     });
+    const strategyCopy = byId("seoStrategyCopy");
+    if (strategyCopy && strategyCopy.dataset.initialized !== "true") {
+      strategyCopy.dataset.initialized = "true";
+      strategyCopy.addEventListener("click", copyStrategyReply);
+    }
     const strategyForm = byId("seoNaviBriefForm");
     if (strategyForm && strategyForm.dataset.initialized !== "true") {
       strategyForm.dataset.initialized = "true";
@@ -312,6 +350,7 @@
         button.textContent = "در حال تدوین استراتژی…";
         setText(status, "در حال ارسال بریف و تدوین نقشه رشد توسط NAVI…");
         setText(byId("seoStrategyReply"), "");
+        if (byId("seoStrategyCopy")) byId("seoStrategyCopy").hidden = true;
         byId("seoStrategyPlaceholder")?.removeAttribute("hidden");
         window.NAVA_SEO_REQUEST_MODE = "strategy";
         try {
