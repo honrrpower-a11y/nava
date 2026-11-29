@@ -365,14 +365,17 @@
   }
 
   function renderSiteFindings(crawlData) {
+    const panel = byId("seoSiteFindingsPanel");
     const host = byId("seoSiteFindings");
     const linksHost = byId("seoLinkGraphSummary");
     const discovery = crawlData?.discovery;
     if (!host || !discovery) {
+      if (panel) panel.hidden = true;
       if (host) host.hidden = true;
       if (linksHost) linksHost.hidden = true;
       return;
     }
+    if (panel) panel.hidden = false;
     host.replaceChildren();
     const findings = safeArray(discovery.siteFindings);
     if (!findings.length) {
