@@ -93,3 +93,11 @@
 
 
 .seo-finding-action{margin-top:10px!important;padding-top:9px;border-top:1px solid var(--border);color:var(--text)!important;font-weight:650}
+
+.seo-strategy-status{margin:14px 0;color:var(--gold);font-size:.84rem;font-weight:750;line-height:1.8}
+.seo-strategy-reply{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2;color:var(--text);font-size:.92rem}
+.seo-strategy-reply:empty{display:none}
+#seoNaviBriefForm{display:grid;gap:8px}
+#seoNaviBriefForm label{display:block;margin:10px 0 2px;color:var(--gold);font-size:.84rem;font-weight:700}
+#seoNaviBriefForm .studio-brief-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+#seoStrategySubmit:disabled{opacity:.6;cursor:wait}
