@@ -369,7 +369,8 @@
   function renderStrategyReply(reply) {
     const full = String(reply || "").trim();
     setText(byId("seoStrategyReply"), full);
-    setText(byId("seoStrategySummary"), extractStrategySummary(full));\n    renderStrategyVisuals(full);
+    setText(byId("seoStrategySummary"), extractStrategySummary(full));
+    renderStrategyVisuals(full);
     const hasReply = Boolean(full);
     const summaryPanel = byId("seoStrategySummaryPanel");
     const fullPanel = byId("seoStrategyFullPanel");
