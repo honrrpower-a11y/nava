@@ -226,6 +226,10 @@
     if (form.id === "bizProfileCreateForm" || form.id === "bizTransactionForm") return;
     const page = form.closest(".page");
     if (!page) return;
+    // SEO forms are owned by seo-studio.js, which dispatches autonomous and
+    // user-controlled strategy requests through separate NAVI contracts.
+    // Never let this generic brief validator intercept the SEO submit event.
+    if (page.id === "seoPage") return;
     // The business page contains several independent forms (profile, transactions,
     // catalogue and calculators). Only its dedicated advisor form may be routed
     // to NAVI; every other form must reach its own module handler.
