@@ -200,6 +200,7 @@ test("SEO roadmap actions can be prepared with NAVI and tracked by the user", ()
 
 
 test("SEO roadmap content actions hand off a page-specific brief to the existing content studio", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(studio, /function isSeoContentAction\(action\)/);
   assert.match(studio, /function createSeoContentFromAction\(action\)/);
   assert.match(studio, /data-seo-content-action/);
