@@ -186,6 +186,8 @@
     if (fullPanel) fullPanel.hidden = !hasReply;
     const copyButton = byId("seoStrategyCopy");
     if (copyButton) copyButton.hidden = !hasReply;
+    const summaryCopyButton = byId("seoStrategySummaryCopy");
+    if (summaryCopyButton) summaryCopyButton.hidden = !hasReply;
     byId("seoStrategyPlaceholder")?.toggleAttribute("hidden", hasReply);
   }
   const copyStrategySummary = () => copyTextFrom("seoStrategySummary", "seoStrategySummaryCopy");
