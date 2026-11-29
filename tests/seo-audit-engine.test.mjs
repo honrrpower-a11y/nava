@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { auditHtml, parseSitemapLocations } from "../modules/seo.js";
 
 const baseUrl = "https://example.com/article";
@@ -65,6 +66,19 @@ test("SEO audit does not claim that missing canonical or low word count is a def
 
 
 
+
+test("NAVA homepage audit counts only its active page heading, not all studio headings", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const report = auditHtml(
+    html,
+    "https://honrrpower-a11y.github.io/nava/",
+    "https://honrrpower-a11y.github.io/nava/",
+    200,
+    "text/html"
+  );
+  assert.deepEqual(report.h1, ["یک جهان، بی‌نهایت ایده"]);
+  assert.ok(report.applicationViews.length >= 10, "hidden studio views remain available as separate architecture evidence");
+});
 
 test("SEO audit excludes hidden SPA panels from page metrics but still inventories them as app views", () => {
   const html = [
