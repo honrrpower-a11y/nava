@@ -842,6 +842,9 @@
           <p>اطلاعات کسب‌وکار و سایت را بده تا NAVI ساختار موضوعی، نقشه کلمات کلیدی و برنامه اجرایی سئو را تدوین کند.</p>
           <label for="seoStrategySite">دامنه یا آدرس اصلی سایت</label>
           <input id="seoStrategySite" class="studio-control" type="text" inputmode="url" maxlength="500" placeholder="https://example.com">
+          <label for="seoStrategyPages">فهرست صفحات مهم سایت (اختیاری؛ هر آدرس در یک خط)</label>
+          <textarea id="seoStrategyPages" class="studio-control studio-brief-input" maxlength="12000" placeholder="آدرس صفحات را از sitemap کپی کن؛ حداکثر ۱۰ صفحه، هر آدرس در یک خط"></textarea>
+          <p class="studio-note">با واردکردن فهرست صفحات، نوا HTML حداکثر ۱۰ صفحه عمومی از همان دامنه را واقعاً بررسی می‌کند و خلاصه نتایج را برای NAVI می‌فرستد.</p>
           <label for="seoStrategyBusiness">حوزه فعالیت، محصول یا خدمت اصلی</label>
           <input id="seoStrategyBusiness" class="studio-control" type="text" maxlength="300" placeholder="مثلاً فروش تجهیزات ورزشی یا آموزش آنلاین">
           <label for="studioAudience-seo">مخاطب و بازار هدف</label>
@@ -868,6 +871,7 @@
           <p>خروجی NAVI در همین بخش نمایش داده می‌شود.</p>
           <div class="studio-output-placeholder" id="seoStrategyPlaceholder"><span aria-hidden="true">✦</span><strong>نقشه رشد سایت</strong><p>خوشه‌های موضوعی، نیت جست‌وجو، نقشه صفحات، اولویت‌ها، لینک‌سازی داخلی و تقویم محتوا.</p></div>
           <p class="seo-strategy-status" id="seoStrategyStatus" role="status" aria-live="polite"></p>
+          <div class="seo-strategy-crawl-summary" id="seoStrategyCrawlSummary" hidden aria-live="polite"></div>
           <div class="seo-strategy-reply" id="seoStrategyReply" aria-live="polite"></div>
         </aside>
       </div>
