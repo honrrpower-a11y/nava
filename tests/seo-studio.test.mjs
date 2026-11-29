@@ -205,6 +205,7 @@ test("SEO roadmap content actions hand off a page-specific brief to the existing
   assert.match(studio, /function createSeoContentFromAction\(action\)/);
   assert.match(studio, /data-seo-content-action/);
   assert.match(studio, /window\.showPage\("contentPage"\)/);
+  assert.match(studio, /setChoice\("contentFormat", "تشخیص هوشمند NAVI"\)/);
   assert.match(studio, /form\.requestSubmit\(\)/);
   assert.match(studio, /NAVA_SEO_CONTENT_HANDOFF/);
   assert.match(studio, /URL هدف:/);
