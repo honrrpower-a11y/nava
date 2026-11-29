@@ -271,6 +271,6 @@ test("SEO strategy requires evidence-based competitor intelligence without fabri
   assert.match(backend, /تحلیل رقبا و شکاف بازار/);
   assert.match(backend, /competitor entries C-01 and C-02/);
   assert.match(backend, /Competitor evidence rules/);
-  assert.match(backend, /never present hypotheses as completed live research/);
+  assert.match(backend, /do not present hypotheses as completed live research/);
   assert.match(backend, /تحلیل رقبا با حداقل دو ورودی C-01 و C-02/);
 });
