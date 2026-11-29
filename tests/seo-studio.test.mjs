@@ -193,3 +193,6 @@ test("SEO roadmap actions can be prepared with NAVI and tracked by the user", ()
   assert.match(styles, /seo-roadmap-action-buttons/);
   assert.match(styles, /seo-action-workspace/);
 });
+
+
+test("SEO Search Console import renders a visible evidence preview", () => {\n  assert.match(studio, /function renderSearchConsolePreview\(data\)/);\n  assert.match(studio, /renderSearchConsolePreview\(parsed\)/);\n  assert.match(html, /id="seoSearchConsolePreview"/);\n  assert.match(styles, /seo-gsc-preview/);\n});\n
