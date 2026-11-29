@@ -12,6 +12,7 @@ on:
       - "migrations/navi-production-reconcile/0010_business_customer_accounts.sql"
       - "migrations/navi-production-reconcile/0011_business_cash_and_suppliers.sql"
       - "migrations/navi-production-reconcile/0012_business_invoices.sql"
+      - "migrations/navi-production-reconcile/0013_google_search_console_oauth.sql"
   workflow_dispatch:
 
 permissions:
