@@ -213,6 +213,19 @@ test("SEO Search Console CSV import is parsed, displayed, and included in report
 });
 
 
+test("Search Console import provides a beginner-friendly Persian walkthrough and direct console link", () => {
+  assert.match(html, /id="seoSearchConsoleGuideToggle"/);
+  assert.match(html, /id="seoSearchConsoleGuide" hidden/);
+  assert.match(html, /https:\/\/search\.google\.com\/search-console/);
+  for (const label of ["Add property", "Performance", "Search results", "Queries", "Pages", "Export", "Downloads"]) {
+    assert.ok(html.includes(label), "guide must explain " + label);
+  }
+  assert.match(studio, /seoSearchConsoleGuideToggle/);
+  assert.match(studio, /aria-expanded/);
+  assert.match(styles, /seo-gsc-steps/);
+  assert.match(styles, /seo-gsc-guide\[hidden\]/);
+});
+
 test("Search Console CSV parser handles export title rows, quoted commas, and metrics", () => {
   const start = studio.indexOf("function parseSeoCsv(text) {");
   const end = studio.indexOf("function renderSearchConsolePreview", start);
