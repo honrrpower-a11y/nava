@@ -98,9 +98,16 @@ function extractApplicationSection(html, pageId) {
   const opening = new RegExp("<(?:section|div)\\b[^>]*\\bid=[\\\"']" + pageId + "[\\\"'][^>]*>", "i").exec(source);
   if (!opening) return "";
   const contentStart = opening.index + opening[0].length;
-  const nextPage = /<(?:section|div)\b[^>]*class=["'][^"']*\bpage\b[^"']*["'][^>]*>/gi;
-  nextPage.lastIndex = contentStart;
-  const next = nextPage.exec(source);
+  const pageOpenings = /<(?:section|div)\b[^>]*class=["']([^"']*)["'][^>]*>/gi;
+  pageOpenings.lastIndex = contentStart;
+  let next = null;
+  let candidate;
+  while ((candidate = pageOpenings.exec(source))) {
+    if (candidate[1].split(/\s+/).includes("page")) {
+      next = candidate;
+      break;
+    }
+  }
   const mainEnd = source.indexOf("</main>", contentStart);
   const contentEnd = next ? next.index : mainEnd >= 0 ? mainEnd : source.length;
   return source.slice(contentStart, contentEnd);
