@@ -116,7 +116,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
   assert.match(html, /هوشمند با NAVI/);
-  assert.match(html, /seo-studio\.js\?v=seo-manual-rich-report-exports-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
 });
 
 
@@ -138,7 +138,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-manual-rich-report-exports-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
 });
 
 test("owner-controlled SEO report provides copy, Word, PDF, and evidence-backed visual export", () => {
