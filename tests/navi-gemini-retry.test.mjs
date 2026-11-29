@@ -156,7 +156,7 @@ test("SEO strategy completeness validator rejects generic answers and accepts fu
   assert.ok(issues.length >= 10, "a generic overview must fail every structural requirement");
 
   const rows = Array.from({ length: 8 }, (_, index) =>
-    `A-${String(index + 1).padStart(2, "0")}\\nمسئول: متخصص سئو\\nپیش‌نیاز: دسترسی سایت\\nخروجی قابل تحویل: سند اجرایی\\nمعیار پذیرش: تأیید مالک\\nKPI: شاخص ثبت‌شده\\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده`
+    `A-${String(index + 1).padStart(2, "0")}\\nبازه اجرا: روزهای ۱ تا ۳۰\\nمسئول: متخصص سئو\\nپیش‌نیاز: دسترسی سایت\\nخروجی قابل تحویل: سند اجرایی\\nمعیار پذیرش: تأیید مالک\\nKPI: شاخص ثبت‌شده\\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده`
   ).join("\\n");
   const valid = [
     "K-01 K-02 K-03 K-04",
