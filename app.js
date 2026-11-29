@@ -4257,6 +4257,7 @@ async function sendMessageToNavi(options = {}) {
 
   const storyPlan = options.storyPlan === true;
   const seoReport = options.seoReport === true;
+  const seoStrategy = options.seoStrategy === true;
   const selectedImage = options.videoPlan === true || storyPlan ? null : (naviImageInput?.files?.[0] || null);
   const visionImages = (options.videoPlan === true || storyPlan) && Array.isArray(options.images) ? options.images.slice(0, 6) : [];
   if ((options.videoPlan === true || storyPlan) && Array.isArray(options.images) && options.images.length > 6) { const message="تعداد تصاویر بیش از حد مجاز است؛ حداکثر ۶ عکس انتخاب کن."; if(storyPlan){const status=document.getElementById("storyMessage");if(status){status.textContent=message;status.classList.add("show");}}else window.dispatchEvent(new CustomEvent("nava:navi-error",{detail:{message}})); return; }
@@ -4320,7 +4321,7 @@ async function sendMessageToNavi(options = {}) {
   if (naviSaveComposerMessage) naviSaveComposerMessage.checked = false;
   // Home chat owns a separate persistent thread. It must never reuse the
   // dashboard/Office thread selected in the shared NAVI workspace state.
-  let requestThreadId = isHomePage || options.videoPlan === true || storyPlan || seoReport ? "" : naviActiveThreadId;
+  let requestThreadId = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? "" : naviActiveThreadId;
 
   const contextLines = requestContext
     ? Object.entries(requestContext.context || {}).map(([key, value]) => key + ": " + value)
@@ -4408,8 +4409,9 @@ async function sendMessageToNavi(options = {}) {
         pageTab: document.querySelector("#bizPage .biz-tab.is-active")?.dataset.bizTab || "",
         businessId: document.querySelector("#bizProfileSelect")?.value || "",
         threadId: requestThreadId,
-        isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.seoReport === true,
+        isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.seoReport === true || options.seoStrategy === true,
         seoReport: options.seoReport === true,
+        seoStrategy: options.seoStrategy === true,
         saveToMemory: saveThisMessageToMemory,
         history: isHomePage || options.videoPlan === true || storyPlan || seoReport ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
         image: visionImage,
@@ -4651,7 +4653,7 @@ async function sendMessageToNavi(options = {}) {
 }
 
 // SEO Studio: use the same direct, button-triggered request pattern as Story Studio.
-window.navaSeoNaviRequest = function({ message, context } = {}) {
+window.navaSeoNaviRequest = function({ message, context, strategy = false } = {}) {
   const cleanMessage = String(message || "").trim();
   if (!cleanMessage || !getNaviToken()) return false;
   const service = "سئو";
@@ -4664,7 +4666,8 @@ window.navaSeoNaviRequest = function({ message, context } = {}) {
     messageOverride: cleanMessage,
     serviceOverride: service,
     contextOverride: seoContext,
-    seoReport: true
+    seoReport: strategy !== true,
+    seoStrategy: strategy === true
   });
 };
 
