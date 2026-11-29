@@ -6,6 +6,7 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../seo-studio.js", import.meta.url), "utf8");
 const brandStudios = readFileSync(new URL("../brand-content-studios.js", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../seo-studio.css", import.meta.url), "utf8");
 
 test("SEO audit accepts a bare domain before native form validation", () => {
   const input = html.match(/<input[^>]*id="seoAuditUrl"[^>]*>/)?.[0] || "";
