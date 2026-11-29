@@ -94,7 +94,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /input\?\.seoStrategy === true && page === "seoPage"/);
   assert.match(html, /app\.js\?v=seo-strategy-server-mode-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-user-controlled-mode-20261129-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -106,7 +106,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
   assert.match(html, /هوشمند با NAVI/);
-  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-user-controlled-mode-20261129-1/);
 });
 
 
@@ -126,5 +126,5 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /هوشمند با NAVI/);
   assert.match(form, /کشف سایت و تدوین استراتژی با NAVI/);
   assert.match(form, /id="seoManualFields" hidden/);\n  assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);\n  assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-user-controlled-mode-20261129-1/);
 });
