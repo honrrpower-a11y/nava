@@ -332,3 +332,25 @@
 #seoPage .seo-manual-export-buttons button{white-space:nowrap}
 #seoPage .seo-strategy-full-panel .seo-strategy-reply-actions{flex-wrap:wrap}
 @media(max-width:560px){#seoPage .seo-manual-export-actions{align-items:stretch;flex-direction:column}#seoPage .seo-manual-export-buttons{display:grid;grid-template-columns:1fr 1fr}#seoPage .seo-manual-export-buttons button{width:100%;white-space:normal}}
+
+
+/* Visual 30/60/90-day action roadmap generated from NAVI's labeled action plan. */
+#seoPage .seo-roadmap-visual{margin:16px 0;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--panel)}
+#seoPage .seo-roadmap-visual[hidden]{display:none}
+#seoPage .seo-roadmap-visual-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+#seoPage .seo-roadmap-visual-heading h3{margin:4px 0 0;color:var(--text);font-size:1rem}
+#seoPage .seo-roadmap-visual-heading>span{font-size:.74rem;color:var(--muted)}
+#seoPage .seo-roadmap-phase-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#seoPage .seo-roadmap-phase{display:grid;gap:8px;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--panel2)}
+#seoPage .seo-roadmap-phase strong{font-size:.8rem;color:var(--text)}
+#seoPage .seo-roadmap-phase b{font-size:1.05rem;color:var(--gold)}
+#seoPage .seo-roadmap-phase-track{height:7px;border-radius:20px;background:var(--border);overflow:hidden}
+#seoPage .seo-roadmap-phase-track i{display:block;height:100%;border-radius:20px;background:var(--gold)}
+#seoPage .seo-roadmap-action-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#seoPage .seo-roadmap-action{min-width:0;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--panel2)}
+#seoPage .seo-roadmap-action-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#seoPage .seo-roadmap-action-head span{font-size:.72rem;font-weight:800;color:var(--gold)}
+#seoPage .seo-roadmap-action-head b{font-size:.7rem;color:var(--muted)}
+#seoPage .seo-roadmap-action h4{margin:8px 0 4px;color:var(--text);font-size:.88rem}
+#seoPage .seo-roadmap-action p{margin:5px 0 0;color:var(--muted);font-size:.76rem;line-height:1.8;overflow-wrap:anywhere}
+@media(max-width:600px){#seoPage .seo-roadmap-phase-summary,#seoPage .seo-roadmap-action-list{grid-template-columns:1fr}#seoPage .seo-roadmap-visual-heading{flex-direction:column}}
