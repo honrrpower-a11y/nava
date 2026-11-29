@@ -288,10 +288,88 @@
     }
   }
 
+  function renderStrategyVisuals(reply) {
+    const host = byId("seoRoadmapVisual");
+    const list = byId("seoRoadmapActionList");
+    const phaseSummary = byId("seoRoadmapPhaseSummary");
+    if (!host || !list || !phaseSummary) return;
+    const source = String(reply || "");
+    const matches = [...source.matchAll(/(?:^|\n)\s*(?:[-*]\s*)?(?:\*\*)?(A-0[1-8])(?:\*\*)?\s*[：:—-]?\s*([^\n]*)/g)];
+    const actions = matches.map((match, index) => {
+      const start = match.index + (match[0].startsWith("\n") ? 1 : 0);
+      const end = index + 1 < matches.length ? matches[index + 1].index : source.length;
+      const block = source.slice(start, end).trim();
+      const field = label => {
+        const line = block.split(/\r?\n/).map(value => value.replace(/^\s*[-*]\s*/, "").replace(/\*\*/g, "").trim())
+          .find(value => value.startsWith(label + ":") || value.startsWith(label + "："));
+        return line ? line.slice(line.search(/[:：]/) + 1).trim() : "";
+      };
+      return {
+        id: match[1],
+        title: match[2].replace(/\*\*/g, "").trim() || match[1],
+        period: field("بازه اجرا"),
+        priority: field("اولویت"),
+        owner: field("مسئول"),
+        deliverable: field("خروجی قابل تحویل"),
+        kpi: field("KPI"),
+        status: field("وضعیت اجرا"),
+        body: block
+      };
+    }).filter(action => action.body);
+    if (!actions.length) {
+      host.hidden = true;
+      return;
+    }
+    const phases = [
+      { label: "۳۰ روز اول", test: /روزهای?\s*(?:۱|1)\s*تا\s*(?:۳۰|30)/ },
+      { label: "روزهای ۳۱ تا ۶۰", test: /روزهای?\s*(?:۳۱|31)\s*تا\s*(?:۶۰|60)/ },
+      { label: "روزهای ۶۱ تا ۹۰", test: /روزهای?\s*(?:۶۱|61)\s*تا\s*(?:۹۰|90)/ }
+    ];
+    const counts = phases.map(phase => actions.filter(action => phase.test.test(action.period || action.body)).length);
+    const max = Math.max(...counts, 1);
+    phaseSummary.replaceChildren();
+    phases.forEach((phase, index) => {
+      const card = document.createElement("article");
+      card.className = "seo-roadmap-phase";
+      const title = document.createElement("strong");
+      title.textContent = phase.label;
+      const count = document.createElement("b");
+      count.textContent = counts[index].toLocaleString("fa-IR") + " اقدام";
+      const track = document.createElement("div");
+      track.className = "seo-roadmap-phase-track";
+      const fill = document.createElement("i");
+      fill.style.width = (counts[index] / max * 100) + "%";
+      track.append(fill);
+      card.append(title, count, track);
+      phaseSummary.append(card);
+    });
+    list.replaceChildren();
+    actions.forEach(action => {
+      const card = document.createElement("article");
+      card.className = "seo-roadmap-action";
+      const head = document.createElement("div");
+      head.className = "seo-roadmap-action-head";
+      const id = document.createElement("span");
+      id.textContent = action.id;
+      const priority = document.createElement("b");
+      priority.textContent = action.priority || "اولویت تعیین نشده";
+      head.append(id, priority);
+      const title = document.createElement("h4");
+      title.textContent = action.title || action.id;
+      const meta = document.createElement("p");
+      meta.textContent = [action.period, action.owner ? "مسئول: " + action.owner : ""].filter(Boolean).join(" · ");
+      const detail = document.createElement("p");
+      detail.textContent = [action.deliverable ? "خروجی: " + action.deliverable : "", action.kpi ? "KPI: " + action.kpi : "", action.status ? "وضعیت: " + action.status : ""].filter(Boolean).join(" | ") || action.body.slice(0, 360);
+      card.append(head, title, meta, detail);
+      list.append(card);
+    });
+    host.hidden = false;
+  }
+
   function renderStrategyReply(reply) {
     const full = String(reply || "").trim();
     setText(byId("seoStrategyReply"), full);
-    setText(byId("seoStrategySummary"), extractStrategySummary(full));
+    setText(byId("seoStrategySummary"), extractStrategySummary(full));\n    renderStrategyVisuals(full);
     const hasReply = Boolean(full);
     const summaryPanel = byId("seoStrategySummaryPanel");
     const fullPanel = byId("seoStrategyFullPanel");
