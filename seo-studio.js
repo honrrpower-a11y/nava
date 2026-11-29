@@ -587,12 +587,6 @@
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
-      if (window.NAVA_SEO_REQUEST_MODE === "action") {
-        setText(byId("seoActionStatus"), "آماده‌سازی اقدام ناموفق بود.");
-        setText(byId("seoActionReply"), message);
-        window.NAVA_SEO_REQUEST_MODE = "";
-        return;
-      }
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
         setText(byId("seoStrategyStatus"), "استراتژی دریافت شد");
         renderStrategyReply(reply);
@@ -607,6 +601,12 @@
     });
     window.addEventListener("nava:seo-error", event => {
       const message = event.detail?.message || "خطا در ارتباط با NAVI";
+      if (window.NAVA_SEO_REQUEST_MODE === "action") {
+        setText(byId("seoActionStatus"), "آماده‌سازی اقدام ناموفق بود.");
+        setText(byId("seoActionReply"), message);
+        window.NAVA_SEO_REQUEST_MODE = "";
+        return;
+      }
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
         setText(byId("seoStrategyStatus"), "ارسال ناموفق");
         renderStrategyReply(message);
