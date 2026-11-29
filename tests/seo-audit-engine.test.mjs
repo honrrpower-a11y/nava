@@ -70,8 +70,8 @@ test("SEO audit extracts real in-app SPA views without mislabeling them as index
     "<html><body>",
     "<button onclick=\"showPage('logoPage')\">طراحی لوگو</button>",
     "<button onclick=\"showPage('bizPage')\">کسب‌وکار</button>",
-    "<section class=\"page\" id=\"logoPage\"><h1>طراحی لوگو</h1></section>",
-    "<section class=\"page\" id=\"bizPage\"><h1>کسب‌وکار</h1></section>",
+    "<section class=\"page\" id=\"logoPage\"><div class=\"logo-studio-page\"><h1>طراحی لوگو</h1><h2>شناخت برند</h2></div></section>",
+    "<section class=\"page\" id=\"bizPage\"><div class=\"nava-strategy-page\"><h1>کسب‌وکار</h1><h2>مدیریت مالی</h2></div></section>",
     "<button onclick=\"showPage('missingPage')\">بخش آزمایشی</button>",
     "</body></html>"
   ].join("");
