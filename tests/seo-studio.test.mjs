@@ -91,9 +91,9 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(app, /seoStrategy: strategy === true \|\| seoStrategy === true/);
   assert.match(app, /seoStrategyMode: seoStrategyMode === "user-controlled" \? "user-controlled" : "autonomous"/);
   assert.match(app, /کادر «دستور و توضیحات من» عمداً خارج از این مسیر است/);
-  assert.match(app, /seoReport: strategy !== true && seoStrategy !== true,[\s\S]{0,120}seoStrategy: strategy === true \|\| seoStrategy === true/);
+  assert.match(app, /seoReport: strategy !== true && seoStrategy !== true && seoAction !== true,[\s\S]{0,160}seoStrategy: strategy === true \|\| seoStrategy === true,[\s\S]{0,80}seoAction: seoAction === true/);
   assert.match(app, /seoStrategy: options\.seoStrategy === true/);
-  assert.match(app, /else if \(seoReport \|\| seoStrategy\)/);
+  assert.match(app, /else if \(seoReport \|\| seoStrategy \|\| seoAction\)/);
   assert.match(backend, /const isSeoStrategyRequest = input\.seoStrategy === true/);
   assert.match(backend, /حالت اجرا: " \+ \(input\.seoStrategyMode === "user-controlled"/);
   assert.match(backend, /درخواست حاضر تدوین استراتژی است/);
@@ -101,7 +101,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /at least 4 distinct keyword clusters/);
   assert.match(backend, /at least 8 concrete actions/);
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
-  assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
+  assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
   assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
