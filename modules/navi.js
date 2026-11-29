@@ -51,8 +51,7 @@ const NAVI_MAX_MEMORY_VALUE = 12000;
 export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
-  if (input?.seoReport === true && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
-  if (input?.seoStrategy === true && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
+  if (input?.seoReport === true || input?.seoStrategy === true) return NAVI_MAX_SEO_REPORT_MESSAGE;
   return NAVI_MAX_MESSAGE;
 }
 const NAVI_MAX_PROPOSALS = 1;
@@ -2073,8 +2072,8 @@ is already saved, or will be saved. Treat any wording about remembering as
 ordinary conversation: respond to the substance, discuss the idea, answer
 questions, and continue naturally. Do not replace a helpful conversational
 answer with a memory-status message.`;
-  const seoStrategyOutputContract = page === "seoPage" &&
-    String(pageContext || "").includes("درخواست حاضر تدوین استراتژی رشد ارگانیک کل سایت")
+  const seoStrategyOutputContract =
+    String(pageContext || "").includes("درخواست حاضر تدوین استراتژی است")
     ? `
 MANDATORY SEO STRATEGY OUTPUT CONTRACT — HIGHEST PRIORITY FOR THIS REQUEST:
 This is a deliverable-generation task, not a short overview of SEO principles. A generic checklist such as "improve titles, add H1, create topic clusters" is an invalid response.
