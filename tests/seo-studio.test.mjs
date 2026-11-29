@@ -158,3 +158,38 @@ test("SEO strategy report provides visual evidence, Word, and PDF export in both
   assert.match(studio, /function renderStrategyVisuals\(reply\)/);
   assert.match(studio, /seoRoadmapPhaseSummary/);
 });
+
+
+test("SEO crawler performs bounded site-wide diagnostics and link-graph analysis", () => {
+  const engine = readFileSync(new URL("../modules/seo.js", import.meta.url), "utf8");
+  assert.match(engine, /const MAX_AUDIT_PAGES = 40/);
+  assert.match(engine, /const MAX_DISCOVERED_URLS = 1000/);
+  assert.match(engine, /const MAX_SITEMAP_FILES = 8/);
+  assert.match(engine, /const auditLimit = Number\.isFinite\(requestedLimit\)/);
+  assert.match(engine, /duplicateTitles/);
+  assert.match(engine, /duplicateDescriptions/);
+  assert.match(engine, /internalLinkGraph/);
+  assert.match(engine, /orphanCandidates/);
+  assert.match(engine, /indexabilitySummary/);
+  assert.match(engine, /x-robots-tag/);
+});
+
+test("SEO roadmap actions can be prepared with NAVI and tracked by the user", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../seo-studio.css", import.meta.url), "utf8");
+  assert.match(html, /id="seoSiteFindings"/);
+  assert.match(html, /id="seoActionWorkspace"/);
+  assert.match(html, /id="seoActionReply"/);
+  assert.match(studio, /function runSeoAction\(action\)/);
+  assert.match(studio, /seoAction: true/);
+  assert.match(studio, /writeSeoActionStatus\(activeSeoActionId, "prepared"\)/);
+  assert.match(studio, /data-seo-action-done/);
+  assert.match(app, /seoAction: options\.seoAction === true/);
+  assert.match(app, /seoAction = false/);
+  assert.match(backend, /const isSeoActionRequest = input\.seoAction === true && page === "seoPage"/);
+  assert.match(backend, /درخواست حاضر اجرای عملی یک اقدام مشخص از نقشه راه سئو است/);
+  assert.match(backend, /NAVI در این درخواست به سایت مشتری دسترسی نوشتن یا انتشار ندارد/);
+  assert.match(styles, /seo-roadmap-action-buttons/);
+  assert.match(styles, /seo-action-workspace/);
+});
