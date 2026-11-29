@@ -218,6 +218,11 @@ jobs:
           if missing_tables:
               raise SystemExit("STOP: production NAVI tables are missing: " + ", ".join(missing_tables))
 
+          required_gsc_tables = {"gsc_connections", "gsc_oauth_states"}
+          missing_gsc_tables = sorted(required_gsc_tables - actual_tables)
+          if missing_gsc_tables:
+              raise SystemExit("STOP: Search Console OAuth schema is missing tables: " + ", ".join(missing_gsc_tables))
+
           required_business_tables = {
               "business_profiles_v1", "business_financial_records_v1",
               "business_transactions_v1", "business_catalog_items_v1",
