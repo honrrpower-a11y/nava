@@ -71,3 +71,19 @@ test("SEO audit form bypasses the generic brief submit handler", () => {
   assert.ok(seoForm, "SEO audit form must remain present for seo-studio.js");
   assert.doesNotMatch(seoForm, /id="studioBrief-seo"/);
 });
+
+
+test("SEO strategy uses its own NAVI mode, server prompt, and isolated request path", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
+  assert.match(studio, /navaSeoNaviRequest\?\.\(\{ \.\.\.request, strategy: true \}\)/);
+  assert.match(app, /seoReport: strategy !== true,[\s\S]{0,80}seoStrategy: strategy === true/);
+  assert.match(app, /seoStrategy: options\.seoStrategy === true/);
+  assert.match(app, /else if \(seoReport \|\| seoStrategy\)/);
+  assert.match(backend, /const isSeoStrategyRequest = input\.seoStrategy === true && page === "seoPage"/);
+  assert.match(backend, /درخواست حاضر تدوین استراتژی رشد ارگانیک کل سایت است/);
+  assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
+  assert.match(backend, /input\?\.seoStrategy === true && page === "seoPage"/);
+  assert.match(html, /app\.js\?v=seo-strategy-server-mode-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-strategy-server-mode-20261129-1/);
+});
