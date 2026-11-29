@@ -65,6 +65,38 @@
     return { kind: /page|صفحه/.test(dimensionName) ? "pages" : "queries", fileName: "", importedAt: new Date().toISOString(), rowCount: records.length, clicks, impressions, ctr, avgPosition, records: records.slice(0, 2000), opportunities };
   }
 
+  function renderSearchConsolePreview(data) {
+    const host = byId("seoSearchConsolePreview");
+    if (!host) return;
+    host.replaceChildren();
+    if (!data) { host.hidden = true; return; }
+    const title = document.createElement("strong");
+    title.textContent = "خلاصه عملکرد جست‌وجو · " + (data.kind === "pages" ? "گزارش صفحات" : "گزارش عبارت‌ها");
+    host.append(title);
+    const stats = document.createElement("p");
+    stats.textContent = "کلیک: " + data.clicks.toLocaleString("fa-IR") + " · نمایش: " + data.impressions.toLocaleString("fa-IR") +
+      " · CTR: " + (data.ctr * 100).toFixed(2) + "٪ · میانگین رتبه: " + (data.avgPosition === null ? "ثبت نشده" : data.avgPosition.toFixed(1));
+    host.append(stats);
+    const heading = document.createElement("h4");
+    heading.textContent = "فرصت‌های پیشنهادی بر اساس همین داده";
+    host.append(heading);
+    if (!data.opportunities.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "در این فایل فرصتی با معیارهای اولیه NAVA پیدا نشد؛ NAVI همچنان می‌تواند کل ردیف‌ها را تحلیل کند.";
+      host.append(empty);
+    } else {
+      const list = document.createElement("ul");
+      data.opportunities.slice(0, 10).forEach(item => {
+        const line = document.createElement("li");
+        line.textContent = item.term + " — " + item.impressions.toLocaleString("fa-IR") + " نمایش، " +
+          item.clicks.toLocaleString("fa-IR") + " کلیک، رتبه " + (item.position === null ? "—" : item.position.toFixed(1));
+        list.append(line);
+      });
+      host.append(list);
+    }
+    host.hidden = false;
+  }
+
   function formatSeoSearchConsoleEvidence(data) {
     if (!data) return "";
     const number = value => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -701,7 +733,7 @@
           parsed.clicks.toLocaleString("fa-IR") + " کلیک · " +
           parsed.impressions.toLocaleString("fa-IR") + " نمایش · " +
           parsed.opportunities.length.toLocaleString("fa-IR") + " فرصت قابل بررسی");
-        if (gscClear) gscClear.hidden = false;
+        if (gscClear) gscClear.hidden = false;\n        renderSearchConsolePreview(parsed);
       } catch (error) {
         seoSearchConsoleImport = null;
         setText(status, error?.message || "خواندن CSV ناموفق بود.");
