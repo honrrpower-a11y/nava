@@ -52,8 +52,12 @@ test("SEO audit and NAVI brief use separate forms and output", () => {
   assert.ok(briefForm.includes('id="seoStrategySite"'));
   assert.ok(briefForm.includes('id="seoStrategySite" class="studio-control" type="text" inputmode="url" autocomplete="url" maxlength="500" placeholder="https://example.com" required'));
   for (const id of ["studioTask-seo", "studioAudience-seo", "studioBrief-seo", "seoStrategyBusiness", "seoStrategyEvidence", "seoStrategyPages"]) {
-    assert.ok(!briefForm.includes('id="' + id + '"'), id + " must not be required in the autonomous domain-only flow");
+    assert.ok(briefForm.includes('id="' + id + '"'), id + " must be available in owner-controlled mode");
   }
+  assert.match(briefForm, /id="seoManualFields" hidden/);
+  assert.match(briefForm, /id="seoModeSmart"[^>]*aria-pressed="true"/);
+  assert.match(briefForm, /id="seoModeManual"[^>]*aria-pressed="false"/);
+  assert.match(briefForm, /کنترل توسط من/);
   assert.ok(briefForm.includes("کشف سایت و تدوین استراتژی با NAVI"));
   assert.ok(html.includes('id="seoNaviOutputCard" data-studio-output-card'));
   assert.ok(brandStudios.includes('page.querySelector("[data-studio-output-card]")'));
@@ -101,7 +105,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /NAVI خودش سایت را بررسی می‌کند/);
+  assert.match(html, /هوشمند با NAVI/);
   assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-2/);
 });
 
@@ -114,13 +118,13 @@ test("SEO strategy passes SPA application-view evidence to NAVI without treating
   assert.match(studio, /contentExcerpt \|\| "قابل استخراج نبود"\)\.slice\(0, 160\)/);
 });
 
-test("SEO strategy UI asks only for the site URL and lets NAVI derive the rest", () => {
+test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   const start = html.indexOf('<form class="studio-brief-card" id="seoNaviBriefForm">');
   const end = html.indexOf("</form>", start);
   const form = html.slice(start, end);
   assert.match(form, /id="seoStrategySite"[^>]*required/);
-  assert.match(form, /NAVI خودش سایت را بررسی می‌کند/);
+  assert.match(form, /هوشمند با NAVI/);
   assert.match(form, /کشف سایت و تدوین استراتژی با NAVI/);
-  assert.doesNotMatch(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
+  assert.match(form, /id="seoManualFields" hidden/);\n  assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);\n  assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
   assert.match(html, /seo-studio\.js\?v=seo-specialist-engine-20261129-2/);
 });
