@@ -88,7 +88,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /input\?\.seoStrategy === true && page === "seoPage"/);
   assert.match(html, /app\.js\?v=seo-strategy-server-mode-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-copy-button-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-autonomous-discovery-20261129-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
