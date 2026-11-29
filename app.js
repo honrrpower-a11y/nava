@@ -4243,7 +4243,7 @@ async function sendMessageToNavi(options = {}) {
   if (!token) {
     clearNaviSession();
     const message = "نشست ورود ناوی معتبر نیست؛ دوباره وارد شو.";
-    if (options.seoReport === true) {
+    if (options.seoReport === true || options.seoStrategy === true) {
       window.dispatchEvent(new CustomEvent("nava:seo-error", { detail: { message } }));
       return false;
     }
@@ -4315,7 +4315,7 @@ async function sendMessageToNavi(options = {}) {
   const selectedService = options.serviceOverride ||
     (isHomePage ? "انتخاب نشده" : serviceSelect.value);
   const contentHandoff = options.contentHandoff || (window.navaPendingContentHandoff && message.startsWith("در استودیوی تولید محتوای NAVA،") ? window.navaPendingContentHandoff : null);
-  const saveThisMessageToMemory = options.videoPlan === true || storyPlan || seoReport
+  const saveThisMessageToMemory = options.videoPlan === true || storyPlan || seoReport || seoStrategy
     ? false
     : Boolean(naviSaveComposerMessage?.checked);
   if (naviSaveComposerMessage) naviSaveComposerMessage.checked = false;
@@ -4413,7 +4413,7 @@ async function sendMessageToNavi(options = {}) {
         seoReport: options.seoReport === true,
         seoStrategy: options.seoStrategy === true,
         saveToMemory: saveThisMessageToMemory,
-        history: isHomePage || options.videoPlan === true || storyPlan || seoReport ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
+        history: isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
         image: visionImage,
         images: options.videoPlan === true ? visionImages : undefined,
         storyImages: storyPlan ? visionImages : undefined,
@@ -4505,7 +4505,7 @@ async function sendMessageToNavi(options = {}) {
     }
 
     // Render the answer immediately. Secondary synchronization must not block chat.
-    const threadBeforeNaming = isHomePage || options.videoPlan === true || storyPlan ? null : naviThreads.find(item => item.thread_id === naviActiveThreadId);
+    const threadBeforeNaming = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? null : naviThreads.find(item => item.thread_id === naviActiveThreadId);
     const shouldNameThread = !isHomePage && threadBeforeNaming && Number(threadBeforeNaming.message_count || 0) === 0;
     if (storyPlan) {
       window.dispatchEvent(new CustomEvent("nava:navi-reply", { detail: { service: selectedService, reply: data.storyPlan && typeof data.storyPlan === "object" ? data.storyPlan : reply, storyPlan: true, status: "" } }));
@@ -4559,7 +4559,7 @@ async function sendMessageToNavi(options = {}) {
         await loadNaviThreads();
       })());
     }
-    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport) backgroundJobs.push(loadNaviHistory({ silent: true }));
+    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) backgroundJobs.push(loadNaviHistory({ silent: true }));
 
     const memoryResult = data.memory && typeof data.memory === "object" ? data.memory : null;
     if (memoryResult?.manualSaved || memoryResult?.manualDuplicate || memoryResult?.manualSaveError) {
@@ -4570,7 +4570,7 @@ async function sendMessageToNavi(options = {}) {
           : memoryResult.manualSaveError);
     }
 
-    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !naviMemoryBusy) {
+    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !naviMemoryBusy) {
       backgroundJobs.push((async () => {
         const refreshed = await loadNaviMemories(true);
         if (!refreshed || !memoryResult || !memoryResult.composerSaveRequested || memoryResult.commandRecognized) return;
@@ -4645,7 +4645,7 @@ async function sendMessageToNavi(options = {}) {
     }
 
   } finally {
-    if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport) {
+    if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) {
       sendRequest.disabled = false;
       sendRequest.textContent = "ارسال پیام به ناوی";
     }
