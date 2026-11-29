@@ -242,7 +242,7 @@ test("Search Console CSV parser detects semicolon-delimited Pages exports", () =
     "Page;Clicks;Impressions;CTR;Position",
     "https://example.com/a;8;400;2%;7.2",
     "https://example.com/b;20;100;20%;1.1"
-  ].join("\\n");
+  ].join("\n");
   const result = parser(csv);
   assert.equal(result.kind, "pages");
   assert.equal(result.clicks, 28);
