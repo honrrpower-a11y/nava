@@ -6,7 +6,7 @@ import { authorizeNaviRequest } from "./navi-auth.js";
 const MAX_HTML_BYTES = 900_000;
 const MAX_SITEMAP_BYTES = 500_000;
 const FETCH_TIMEOUT_MS = 9000;
-const DISCOVERY_TIMEOUT_MS = 5000;
+const DISCOVERY_TIMEOUT_MS = 3500;
 const MAX_REDIRECTS = 3;
 const MAX_SITEMAP_FILES = 8;
 const MAX_DISCOVERED_URLS = 1000;
@@ -451,29 +451,39 @@ async function discoverSite(input) {
   const sitemapSeeds = [...robotsText.matchAll(/^\s*sitemap\s*:\s*(\S+)\s*$/gim)].map(match => match[1]);
   if (!sitemapSeeds.length) sitemapSeeds.push(new URL("sitemap.xml", root.href).href);
 
-  const sitemapQueue = [...new Set(sitemapSeeds)].slice(0, MAX_SITEMAP_FILES);
+  const sitemapQueue = [...new Set(sitemapSeeds)];
   const sitemapFiles = [];
   const sitemapErrors = [];
   const sitemapUrls = new Set();
-  for (let index = 0; index < sitemapQueue.length && sitemapFiles.length < MAX_SITEMAP_FILES; index += 1) {
-    const sitemapUrl = sitemapQueue[index];
-    try {
-      const fetched = await fetchBoundedText(sitemapUrl, rootHost, MAX_SITEMAP_BYTES);
-      const parsed = parseSitemapLocations(fetched.text, fetched.finalUrl);
-      sitemapFiles.push(fetched.finalUrl);
-      if (parsed.type === "index") {
-        for (const child of parsed.locations) {
+  let sitemapCursor = 0;
+  while (sitemapCursor < sitemapQueue.length && sitemapCursor < MAX_SITEMAP_FILES) {
+    const batch = sitemapQueue.slice(sitemapCursor, Math.min(sitemapCursor + CRAWL_CONCURRENCY, MAX_SITEMAP_FILES));
+    sitemapCursor += batch.length;
+    const results = await Promise.all(batch.map(async sitemapUrl => {
+      try {
+        const fetched = await fetchBoundedText(sitemapUrl, rootHost, MAX_SITEMAP_BYTES);
+        return { sitemapUrl, fetched, parsed: parseSitemapLocations(fetched.text, fetched.finalUrl) };
+      } catch (error) {
+        return { sitemapUrl, error: String(error?.message || "SITEMAP_FETCH_FAILED").slice(0, 100) };
+      }
+    }));
+    for (const result of results) {
+      if (result.error) {
+        sitemapErrors.push({ url: result.sitemapUrl, error: result.error });
+        continue;
+      }
+      sitemapFiles.push(result.fetched.finalUrl);
+      if (result.parsed.type === "index") {
+        for (const child of result.parsed.locations) {
           if (sitemapQueue.length >= MAX_SITEMAP_FILES) break;
           if (!sitemapQueue.includes(child)) sitemapQueue.push(child);
         }
       } else {
-        for (const pageUrl of parsed.locations) {
+        for (const pageUrl of result.parsed.locations) {
           if (isLikelyPageUrl(new URL(pageUrl)) && isRobotsAllowed(pageUrl, robotsRules)) sitemapUrls.add(pageUrl);
           if (sitemapUrls.size >= MAX_DISCOVERED_URLS) break;
         }
       }
-    } catch (error) {
-      sitemapErrors.push({ url: sitemapUrl, error: String(error?.message || "SITEMAP_FETCH_FAILED").slice(0, 100) });
     }
   }
 
