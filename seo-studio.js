@@ -217,8 +217,7 @@
       message,
       context: {
         task: "اولویت‌بندی گزارش واقعی و تدوین برنامه اصلاح سئو",
-        brief: "گزارش صفحه: " + report.finalUrl + "\n" + summary      }
-    };
+        brief: "گزارش صفحه: " + report.finalUrl + "\n" + summary      }    };
   }
 
   async function submitReportToNavi() {
@@ -437,8 +436,7 @@
     try { host = new URL(byId("seoStrategySite")?.value || "https://default.invalid").hostname; } catch {}
     return "nava-seo-action-status:" + host;
   }
-  function readSeoActionStatuses() {
-    try {
+  function readSeoActionStatuses() {    try {
       const parsed = JSON.parse(localStorage.getItem(seoActionStorageKey()) || "{}");
       return parsed && typeof parsed === "object" ? parsed : {};
     } catch { return {}; }
@@ -491,7 +489,7 @@
         key === "status" ? (SEO_ACTION_STATUS_LABELS[statuses[action.id] || "planned"] || SEO_ACTION_STATUS_LABELS.planned) : action[key]
       )).join(","))
     ];
-    const blob = new Blob(["\\uFEFF" + rows.join("\\r\\n")], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -657,8 +655,7 @@
     phases.forEach((phase, index) => {
       const card = document.createElement("article");
       card.className = "seo-roadmap-phase";
-      const title = document.createElement("strong");
-      title.textContent = phase.label;
+      const title = document.createElement("strong");      title.textContent = phase.label;
       const count = document.createElement("b");
       count.textContent = counts[index].toLocaleString("fa-IR") + " اقدام";
       const track = document.createElement("div");
@@ -877,8 +874,7 @@
     } catch (error) {
       setText(status, error.message);
       if (error.code === "GSC_REAUTH_REQUIRED") {
-        connect.hidden = false;
-        connect.disabled = false;
+        connect.hidden = false;        connect.disabled = false;
         connect.textContent = "اتصال مجدد حساب گوگل";
         byId("seoSearchConsoleDisconnect").hidden = false;
       } else connect.disabled = true;
@@ -1097,8 +1093,7 @@
       const setStrategyMode = mode => {
         strategyMode = mode === "manual" ? "manual" : "smart";
         strategyForm.dataset.mode = strategyMode;
-        const manual = strategyMode === "manual";
-        byId("seoModeSmart")?.classList.toggle("is-active", !manual);
+        const manual = strategyMode === "manual";        byId("seoModeSmart")?.classList.toggle("is-active", !manual);
         byId("seoModeManual")?.classList.toggle("is-active", manual);
         byId("seoModeSmart")?.setAttribute("aria-pressed", String(!manual));
         byId("seoModeManual")?.setAttribute("aria-pressed", String(manual));
@@ -1317,8 +1312,7 @@
           window.NAVA_SEO_REQUEST_MODE = "";
           setText(status, "تدوین ناموفق");
           renderStrategyReply(error?.message || "خطا در تدوین استراتژی");
-        } finally {
-          button.disabled = false;
+        } finally {          button.disabled = false;
           button.textContent = isManualMode ? "اجرای درخواست من با NAVI" : "کشف سایت و تدوین استراتژی با NAVI";
         }
       });
