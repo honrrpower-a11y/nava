@@ -199,6 +199,20 @@ test("SEO roadmap actions can be prepared with NAVI and tracked by the user", ()
 });
 
 
+test("SEO roadmap content actions hand off a page-specific brief to the existing content studio", () => {
+  assert.match(studio, /function isSeoContentAction\(action\)/);
+  assert.match(studio, /function createSeoContentFromAction\(action\)/);
+  assert.match(studio, /data-seo-content-action/);
+  assert.match(studio, /window\.showPage\("contentPage"\)/);
+  assert.match(studio, /form\.requestSubmit\(\)/);
+  assert.match(studio, /NAVA_SEO_CONTENT_HANDOFF/);
+  assert.match(studio, /URL هدف:/);
+  assert.match(html, /id="contentStudioForm"/);
+  assert.match(html, /id="contentTopic"/);
+  assert.match(html, /id="contentKeyPoints"/);
+  assert.match(app, /CONTENT STUDIO — SUBMIT A REAL, PLATFORM-AWARE CREATION REQUEST/);
+});
+
 test("SEO Search Console CSV import is parsed, displayed, and included in reports", () => {
   assert.ok(studio.includes("function parseSeoCsv(text)"));
   assert.ok(studio.includes("function formatSeoSearchConsoleEvidence(data)"));
