@@ -103,8 +103,8 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
-  assert.match(html, /app\.js\?v=seo-smart-direct-handoff-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
+  assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -116,7 +116,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
   assert.match(html, /هوشمند با NAVI/);
-  assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
 });
 
 
@@ -138,7 +138,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
