@@ -327,13 +327,13 @@
         }
         const site = byId("seoStrategySite")?.value.trim() || "";
         const isManualMode = strategyMode === "manual";
-        const selectedTask = byId("seoStrategyTask")?.selectedOptions?.[0]?.textContent?.trim() || "درخواست سفارشی";
+        const selectedTask = isManualMode ? (byId("seoStrategyTask")?.selectedOptions?.[0]?.textContent?.trim() || "درخواست سفارشی") : "انتخاب مستقل NAVI";
         const manualPages = isManualMode ? (byId("seoStrategyPages")?.value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
-        const business = byId("seoStrategyBusiness")?.value.trim() || "";
-        const audience = byId("studioAudience-seo")?.value.trim() || "";
-        const goal = byId("studioTask-seo")?.selectedOptions?.[0]?.textContent?.trim() || "";
-        const evidence = byId("seoStrategyEvidence")?.value.trim() || "";
-        const extra = byId("studioBrief-seo")?.value.trim() || "";
+        const business = isManualMode ? (byId("seoStrategyBusiness")?.value.trim() || "") : "";
+        const audience = isManualMode ? (byId("studioAudience-seo")?.value.trim() || "") : "";
+        const goal = isManualMode ? (byId("studioTask-seo")?.selectedOptions?.[0]?.textContent?.trim() || "") : "";
+        const evidence = isManualMode ? (byId("seoStrategyEvidence")?.value.trim() || "") : "";
+        const extra = isManualMode ? (byId("studioBrief-seo")?.value.trim() || "") : "";
         const pageLines = manualPages;
         const previousCrawlSummary = byId("seoStrategyCrawlSummary");
         if (previousCrawlSummary && !pageLines.length) {
