@@ -614,7 +614,7 @@ export async function handleSeoRoute({ request, env, origin, corsOrigin }) {
   }
   try {
     const page = await fetchPage(normalized.href);
-    const report = auditHtml(page.html, normalized.href, page.finalUrl, page.status, page.contentType);
+    const report = auditHtml(page.html, normalized.href, page.finalUrl, page.status, page.contentType, page.headers);
     return json({ success: true, report, checkedAt: new Date().toISOString() }, 200, corsOrigin);
   } catch (error) {
     const message = error?.message || "";
