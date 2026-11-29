@@ -51,7 +51,7 @@ const NAVI_MAX_MEMORY_VALUE = 12000;
 export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
-  if ((input?.seoReport === true || input?.seoStrategy === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
+  if ((input?.seoReport === true || input?.seoStrategy === true || input?.seoAction === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
   return NAVI_MAX_MESSAGE;
 }
 const NAVI_MAX_PROPOSALS = 1;
@@ -3018,7 +3018,8 @@ async function handleChat({
   const isStoryPlanRequest = shouldUseNaviStoryPlanContext(input, page);
   // A real SEO audit handoff gets a dedicated, report-first instruction path.
   const isSeoStrategyRequest = input.seoStrategy === true;
-  const isSeoReportRequest = input.seoReport === true && !isSeoStrategyRequest;
+  const isSeoActionRequest = input.seoAction === true && page === "seoPage";
+  const isSeoReportRequest = input.seoReport === true && !isSeoStrategyRequest && !isSeoActionRequest;
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
@@ -3041,6 +3042,17 @@ async function handleChat({
         "پاسخ متنی، توضیح طراحی، Markdown، سلام و احوالپرسی یا پیام عدم پشتیبانی برنگردان. اگر اطلاعات کم است، با داده موجود طرحی محتاطانه بساز و چیزی را جعل نکن.",
         "از حافظه و گفت‌وگوهای قبلی استفاده نکن؛ فقط محتوای مرجع همین درخواست معتبر است."
       ].join("\n")
+    : isSeoActionRequest
+    ? [
+        "صفحه فعال: استودیوی سئو نوا؛ درخواست حاضر اجرای عملی یک اقدام مشخص از نقشه راه سئو است.",
+        "هدف این درخواست تولید یک بسته اصلاح واقعی و آماده تحویل برای همان اقدام و URL است؛ نه توضیح عمومی و نه بازتولید استراتژی کل سایت.",
+        "ابتدا شواهد صفحه و شرح اقدام را بخوان. سپس تا حد امکان خروجی نهایی قابل استفاده تولید کن: عنوان متا و توضیحات متا با چند گزینه و شمارش نویسه، H1 و ساختار H2، متن بازنویسی‌شده یا بخش جدید محتوا، FAQ واقعی و مرتبط، JSON-LD معتبر متناسب با نوع صفحه، پیشنهاد لینک داخلی با مبدأ/مقصد/انکر، یا دستورالعمل فنی دقیق و قطعه کد لازم.",
+        "فقط بخش‌هایی را تولید کن که با نوع اقدام و شواهد صفحه مرتبط‌اند؛ برای مورد فنی، متن بازاریابی نساز. محتوای factual، قیمت، ادعا، ویژگی محصول و داده ساختاریافته را از خودت اختراع نکن. هر فرضیه را با برچسب «نیازمند تأیید» مشخص کن.",
+        "برای هر خروجی مشخص کن در کدام URL و کدام محل باید قرار بگیرد، چه چیزی باید جایگزین شود، معیار کنترل نهایی چیست و چگونه می‌توان نتیجه را راستی‌آزمایی کرد. در صورت وجود متن فعلی، قبل/بعد را جدا کن.",
+        "اگر اقدام به Search Console، Analytics، SERP، داده بازار، دسترسی CMS یا تغییر سرور نیاز دارد، به‌جای جعل داده یا ادعای اجرا، یک چک‌لیست دقیق برای مالک/توسعه‌دهنده بده و دقیقاً مشخص کن چه دسترسی یا داده‌ای کم است.",
+        "NAVI در این درخواست به سایت مشتری دسترسی نوشتن یا انتشار ندارد. هرگز ادعا نکن چیزی روی سایت تغییر کرده، منتشر شده، ایندکس شده یا نتیجه گرفته است. فقط پیش‌نویس اجرایی و دستور تغییر آماده کن تا مالک پس از بازبینی اعمال کند.",
+        "خروجی فارسی و ساختاریافته باشد و حداقل شامل «اقدام و هدف»، «شواهد استفاده‌شده»، «خروجی آماده اجرا»، «مراحل اعمال»، «معیار پذیرش و سنجش»، «موارد نیازمند تأیید» باشد. اگر خروجی کد یا JSON-LD است، آن را در بلوک کد مستقل قرار بده."
+      ].join("\\n")
     : isSeoStrategyRequest
     ? [
         "صفحه فعال: استودیوی سئو نوا؛ درخواست حاضر تدوین استراتژی است، نه تحلیل یک گزارش ممیزی منفرد. حالت اجرا: " + (input.seoStrategyMode === "user-controlled" ? "کنترل توسط من؛ دستور و توضیحات مالک مرجع اصلی است." : "هوشمند با NAVI؛ بدون نیاز به کادر دستور و توضیحات مالک.") ,
@@ -3133,7 +3145,7 @@ async function handleChat({
   try {
     await ensureNaviMainThread(env.NAVA_DB, userId);
 
-    if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest) {
+    if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest) {
       const [
         historyResult,
         memoryResult
