@@ -6,12 +6,12 @@ import { authorizeNaviRequest } from "./navi-auth.js";
 const MAX_HTML_BYTES = 900_000;
 const MAX_SITEMAP_BYTES = 500_000;
 const FETCH_TIMEOUT_MS = 9000;
-const DISCOVERY_TIMEOUT_MS = 3500;
+const DISCOVERY_TIMEOUT_MS = 5000;
 const MAX_REDIRECTS = 3;
-const MAX_SITEMAP_FILES = 4;
-const MAX_DISCOVERED_URLS = 500;
-const MAX_AUDIT_PAGES = 18;
-const CRAWL_CONCURRENCY = 6;
+const MAX_SITEMAP_FILES = 8;
+const MAX_DISCOVERED_URLS = 1000;
+const MAX_AUDIT_PAGES = 40;
+const CRAWL_CONCURRENCY = 8;
 
 function fail(message, status, corsOrigin) {
   return json({ success: false, error: message }, status, corsOrigin);
@@ -201,7 +201,7 @@ export function extractApplicationViews(html) {
   return [...views.values()];
 }
 
-export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
+export function auditHtml(html, requestedUrl, finalUrl, status, contentType, responseHeaders = {}) {
   const titleTags = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)];
   const title = cleanMarkup(titleTags[0]?.[1] || "");
   const description = metaContent(html, "description");
@@ -215,7 +215,8 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   try { if (canonicalRaw) canonical = new URL(canonicalRaw, finalUrl).href; } catch { canonical = ""; }
   const lang = html.match(/<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/i)?.[1] || "";
   const viewport = /<meta\b[^>]*name\s*=\s*["']viewport["']/i.test(html);
-  const robots = metaContent(html, "robots").toLowerCase();
+  const headerRobots = String(responseHeaders["x-robots-tag"] || responseHeaders["X-Robots-Tag"] || "");
+  const robots = (metaContent(html, "robots") + " " + headerRobots).toLowerCase().trim();
   const visibleHtml = extractVisibleContentMarkup(html);
   const h1 = [...visibleHtml.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => cleanMarkup(m[1])).filter(Boolean);
   const h2 = [...visibleHtml.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)].map(m => cleanMarkup(m[1])).filter(Boolean);
@@ -286,7 +287,8 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
     externalLinks: links.filter(href => { try { return new URL(href, finalUrl).hostname !== new URL(finalUrl).hostname; } catch { return false; } }).length,
     emptyLinks, ogTitle, ogDescription, ogImage, structuredDataCount,
     titleTagCount: titleTags.length, wordCount, htmlBytes: new TextEncoder().encode(html).length,
-    counts, findings
+    counts, findings,
+    indexability: { indexable: status >= 200 && status < 300 && !/noindex/.test(robots), robots: robots || "تنظیم نشده", canonical, canonicalSelf: Boolean(canonical && canonical.replace(/\/$/, "") === finalUrl.replace(/\/$/, "")) }
   };
 }
 
@@ -315,7 +317,7 @@ async function fetchPage(startUrl, options = {}) {
       if (!response.ok) throw new Error("HTTP_" + response.status);
       const type = response.headers.get("content-type") || "";
       if (!/text\/html|application\/xhtml\+xml/i.test(type)) throw new Error("NOT_HTML");
-      return { html: await readBounded(response), finalUrl: url.href, status: response.status, contentType: type };
+      return { html: await readBounded(response), finalUrl: url.href, status: response.status, contentType: type, headers: { "x-robots-tag": response.headers.get("x-robots-tag") || "" } };
     } finally { clearTimeout(timeout); }
   }
   throw new Error("TOO_MANY_REDIRECTS");
@@ -445,7 +447,7 @@ async function discoverSite(input) {
   }
   const robotsRules = parseRobotsRules(robotsText);
   if (!isRobotsAllowed(home.finalUrl, robotsRules)) throw new Error("ROBOTS_DISALLOW");
-  const homeReport = auditHtml(home.html, normalized.href, home.finalUrl, home.status, home.contentType);
+  const homeReport = auditHtml(home.html, normalized.href, home.finalUrl, home.status, home.contentType, home.headers);
   const sitemapSeeds = [...robotsText.matchAll(/^\s*sitemap\s*:\s*(\S+)\s*$/gim)].map(match => match[1]);
   if (!sitemapSeeds.length) sitemapSeeds.push(new URL("sitemap.xml", root.href).href);
 
@@ -497,17 +499,19 @@ async function discoverSite(input) {
     })
     .sort((a, b) => rankDiscoveredUrl(b) - rankDiscoveredUrl(a));
   const candidates = [...new Set([...manualUrls, ...discoveredCandidates])];
-  const queue = candidates.filter(value => value !== home.finalUrl).slice(0, MAX_AUDIT_PAGES - 1);
+  const requestedLimit = Number(input?.maxPages);
+  const auditLimit = Number.isFinite(requestedLimit) ? Math.max(10, Math.min(MAX_AUDIT_PAGES, Math.floor(requestedLimit))) : MAX_AUDIT_PAGES;
+  const queue = candidates.filter(value => value !== home.finalUrl).slice(0, auditLimit - 1);
   const reports = [homeReport];
   const failures = [];
   let cursor = 0;
-  while (cursor < queue.length && reports.length < MAX_AUDIT_PAGES) {
+  while (cursor < queue.length && reports.length < auditLimit) {
     const batch = queue.slice(cursor, cursor + CRAWL_CONCURRENCY);
     cursor += batch.length;
     const results = await Promise.all(batch.map(async url => {
       try {
         const page = await fetchPage(url, { timeoutMs: DISCOVERY_TIMEOUT_MS, allowedHost: rootHost });
-        return { url, report: auditHtml(page.html, url, page.finalUrl, page.status, page.contentType) };
+        return { url, report: auditHtml(page.html, url, page.finalUrl, page.status, page.contentType, page.headers) };
       } catch (error) {
         return { url, error: String(error?.message || "PAGE_FETCH_FAILED").slice(0, 120) };
       }
@@ -518,15 +522,42 @@ async function discoverSite(input) {
         for (const linked of result.report.internalUrls || []) {
           if (!discovered.has(linked)) {
             discovered.add(linked);
-            if (reports.length + queue.length - cursor < MAX_AUDIT_PAGES && isRobotsAllowed(linked, robotsRules)) queue.push(linked);
+            if (reports.length + queue.length - cursor < auditLimit && isRobotsAllowed(linked, robotsRules)) queue.push(linked);
           }
         }
       } else failures.push({ url: result.url, error: result.error });
-      if (reports.length >= MAX_AUDIT_PAGES) break;
+      if (reports.length >= auditLimit) break;
     }
   }
 
   const allUrls = [...new Set([...discovered, ...sitemapUrls])].slice(0, MAX_DISCOVERED_URLS);
+  const auditedByUrl = new Map(reports.map(report => [report.finalUrl, report]));
+  const inboundCounts = new Map(reports.map(report => [report.finalUrl, 0]));
+  const internalLinkGraph = reports.map(report => {
+    const targets = [...new Set((report.internalUrls || []).filter(target => auditedByUrl.has(target)))];
+    targets.forEach(target => inboundCounts.set(target, (inboundCounts.get(target) || 0) + 1));
+    return { source: report.finalUrl, targets };
+  });
+  const groupBy = selector => {
+    const groups = new Map();
+    reports.forEach(report => {
+      const value = String(selector(report) || "").trim().toLocaleLowerCase();
+      if (!value) return;
+      if (!groups.has(value)) groups.set(value, []);
+      groups.get(value).push(report.finalUrl);
+    });
+    return [...groups.entries()].filter(([, urls]) => urls.length > 1).map(([value, urls]) => ({ value, urls }));
+  };
+  const duplicateTitles = groupBy(report => report.title);
+  const duplicateDescriptions = groupBy(report => report.description);
+  const orphanCandidates = reports.filter(report => report.finalUrl !== home.finalUrl && inboundCounts.get(report.finalUrl) === 0)
+    .map(report => ({ url: report.finalUrl, confidence: "فقط در گراف صفحات ممیزی‌شده؛ لینک ورودی از صفحات ممیزی‌نشده ممکن است وجود داشته باشد" }));
+  const siteFindings = [];
+  if (duplicateTitles.length) siteFindings.push({ severity: "warning", code: "duplicate-title", title: "عنوان تکراری میان صفحات ممیزی‌شده", count: duplicateTitles.length, groups: duplicateTitles });
+  if (duplicateDescriptions.length) siteFindings.push({ severity: "warning", code: "duplicate-description", title: "توضیحات متای تکراری میان صفحات ممیزی‌شده", count: duplicateDescriptions.length, groups: duplicateDescriptions });
+  const noindexPages = reports.filter(report => report.indexability && !report.indexability.indexable).map(report => report.finalUrl);
+  if (noindexPages.length) siteFindings.push({ severity: "critical", code: "noindex-pages", title: "صفحات دارای noindex یا پاسخ غیرموفق", count: noindexPages.length, urls: noindexPages });
+  if (orphanCandidates.length) siteFindings.push({ severity: "warning", code: "orphan-candidates", title: "صفحات بدون لینک ورودی در نمونه ممیزی‌شده", count: orphanCandidates.length, urls: orphanCandidates.map(item => item.url), confidence: "نامزد بررسی؛ یتیم‌بودن قطعی نیست چون همه صفحات سایت ممیزی نشده‌اند" });
   return {
     site: { requestedUrl: normalized.href, finalUrl: home.finalUrl, host: rootHost },
     discovery: {
@@ -537,9 +568,15 @@ async function discoverSite(input) {
       discoveredUrlCount: allUrls.length,
       discoveredUrls: allUrls,
       auditedCount: reports.length,
-      auditLimit: MAX_AUDIT_PAGES,
+      auditLimit,
       truncated: allUrls.length > reports.length || sitemapUrls.size >= MAX_DISCOVERED_URLS,
       pages: reports,
+      siteFindings,
+      duplicateTitles,
+      duplicateDescriptions,
+      orphanCandidates,
+      internalLinkGraph,
+      indexabilitySummary: { indexable: reports.filter(report => report.indexability?.indexable).length, notIndexable: noindexPages.length },
       applicationViews: homeReport.applicationViews || [],
       applicationViewCount: (homeReport.applicationViews || []).length,
       failures,
