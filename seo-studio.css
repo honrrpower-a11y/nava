@@ -273,3 +273,38 @@
 #seoPage .seo-strategy-summary{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;color:var(--text);font-size:.92rem}
 #seoPage .seo-strategy-full-panel .seo-strategy-reply{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2;color:var(--text);font-size:.92rem}
 #seoPage .seo-strategy-full-panel .seo-strategy-reply-actions{display:flex;justify-content:flex-start;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+
+/* Evidence-based visual dashboard for autonomous SEO strategy. */
+#seoPage .seo-visual-dashboard{margin:18px 0;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--panel);min-width:0}
+#seoPage .seo-visual-dashboard[hidden]{display:none}
+#seoPage .seo-visual-dashboard-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+#seoPage .seo-visual-dashboard-heading h3{margin:4px 0 0;font-size:1.05rem;font-weight:850}
+#seoPage .seo-dashboard-source{color:var(--muted);font-size:.75rem}
+#seoPage .seo-dashboard-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#seoPage .seo-dashboard-kpi{display:grid;gap:7px;min-width:0;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--panel2)}
+#seoPage .seo-dashboard-kpi span{color:var(--muted);font-size:.78rem;line-height:1.7}
+#seoPage .seo-dashboard-kpi strong{font-size:1.45rem;font-weight:900;font-variant-numeric:tabular-nums}
+#seoPage .seo-dashboard-kpi--critical strong{color:#e16f69}
+#seoPage .seo-dashboard-kpi--warning strong{color:#d6a64f}
+#seoPage .seo-dashboard-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+#seoPage .seo-dashboard-chart{min-width:0;padding:15px;border:1px solid var(--border);border-radius:13px;background:var(--panel2)}
+#seoPage .seo-dashboard-chart-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px}
+#seoPage .seo-dashboard-chart-title h4{margin:0;font-size:.9rem;font-weight:800}
+#seoPage .seo-dashboard-chart-title span{color:var(--muted);font-size:.7rem}
+#seoPage .seo-dashboard-bars{display:grid;gap:15px}
+#seoPage .seo-dashboard-bar-row{display:grid;grid-template-columns:76px minmax(0,1fr) 32px;align-items:center;gap:9px;font-size:.77rem}
+#seoPage .seo-dashboard-bar-row>span{color:var(--muted)}
+#seoPage .seo-dashboard-bar-row>strong{text-align:left;font-variant-numeric:tabular-nums}
+#seoPage .seo-dashboard-track{height:10px;overflow:hidden;border-radius:20px;background:var(--border)}
+#seoPage .seo-dashboard-track i{display:block;width:0;height:100%;border-radius:inherit;background:var(--gold);transition:width .35s ease}
+#seoPage .seo-dashboard-track i.is-critical{background:#d96b65}
+#seoPage .seo-dashboard-track i.is-warning{background:#d6a64f}
+#seoPage .seo-dashboard-track i.is-good{background:#55a985}
+#seoPage .seo-dashboard-footnote{margin:13px 0 0;color:var(--muted);font-size:.75rem;line-height:1.9}
+@media(max-width:680px){
+ #seoPage .seo-visual-dashboard{padding:13px}
+ #seoPage .seo-visual-dashboard-heading{align-items:flex-start;flex-direction:column}
+ #seoPage .seo-dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #seoPage .seo-dashboard-charts{grid-template-columns:minmax(0,1fr)}
+ #seoPage .seo-dashboard-kpi strong{font-size:1.25rem}
+}
