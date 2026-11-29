@@ -51,7 +51,7 @@ const NAVI_MAX_MEMORY_VALUE = 12000;
 export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
-  if ((input?.seoReport === true || input?.seoStrategy === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
+  if ((input?.seoReport === true || input?.seoStrategy === true || input?.seoAction === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
   return NAVI_MAX_MESSAGE;
 }
 const NAVI_MAX_PROPOSALS = 1;
@@ -2083,13 +2083,13 @@ Produce these sections in Persian, in this exact order:
 2. دامنه شواهد: list each URL actually audited from supplied evidence; if none, explicitly state no page was technically audited in this turn. Separate verified facts, hypotheses, and missing data.
 3. نقشه کلیدواژه و نیت جست‌وجو: at least 4 distinct keyword clusters. For each provide main query hypothesis, related query variants, search intent, funnel stage, proposed landing-page type, and unique page target. Label unvalidated queries as hypotheses; never invent search volume or difficulty.
 4. معماری و نقشه صفحات: table of proposed page targets with Persian page title, suggested URL slug, unique search intent, parent/hub page, and whether verified existing or proposed new. Never present an invented URL as an existing live page.
-5. برنامه اجرایی ۳۰/۶۰/۹۰ روزه: at least 8 concrete actions distributed across the three periods. Assign each action to a specific period and print «بازه اجرا: روزهای ۱ تا ۳۰» or «بازه اجرا: روزهای ۳۱ تا ۶۰» or «بازه اجرا: روزهای ۶۱ تا ۹۰». Include at least 2 actions in each period. EVERY action must include ID, priority (P0/P1/P2), exact implementation steps, page/URL target (or proposed slug), responsible role, prerequisite, tangible deliverable, acceptance criteria, KPI, and status. Status must be exactly one of: «قابل انجام در همین گفت‌وگو»، «نیازمند اقدام مالک/توسعه‌دهنده»، «نیازمند داده/ابزار».
+5. برنامه اجرایی ۳۰/۶۰/۹۰ روزه: at least 8 concrete actions distributed across the three periods. Assign each action to a specific period and print «بازه اجرا: روزهای ۱ تا ۳۰» or «بازه اجرا: روزهای ۳۱ تا ۶۰» or «بازه اجرا: روزهای ۶۱ تا ۹۰». Include at least 2 actions in each period. EVERY action must include ID, priority (P0/P1/P2), exact implementation steps, «صفحه هدف:» with URL or proposed slug, responsible role, prerequisite, tangible deliverable, acceptance criteria, KPI, and status. Status must be exactly one of: «قابل انجام در همین گفت‌وگو»، «نیازمند اقدام مالک/توسعه‌دهنده»، «نیازمند داده/ابزار».
 6. لینک‌سازی داخلی: specify source page → destination page, anchor-text idea, and rationale. If URLs are unknown, use clearly labeled proposed page names/slugs.
 7. سنجش و KPI: define baseline needed, measurement source (e.g. Search Console/Analytics), measurement cadence, and success indicator. Do not invent baseline values or unsupported targets.
 8. پنج اقدام اول: rank the first five actions and explain dependencies.
 9. داده‌های مفقود: list only the minimum inputs needed to validate and refine the plan.
 
-Minimum specificity: provide at least 4 keyword clusters, 5 proposed page targets, 8 implementation actions, and 3 internal-link paths unless the available brief genuinely makes a category irrelevant. Use these exact visible identifiers so completeness can be verified: keyword clusters K-01, K-02, K-03, K-04; page targets P-01 through P-05; implementation actions A-01 through A-08. For EACH of the 8 actions, print separate labeled fields exactly as «بازه اجرا:»، «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، and «وضعیت اجرا:». If the crawler identifies SPA application views without separate URLs, explicitly distinguish them from indexable pages and prioritize a crawlable landing-page architecture for the important search intents; never count a hidden tab or JavaScript view as an existing indexable URL. For internal links, print at least 3 explicit source → destination paths. Do not compress these into generic paragraphs. If site URL/domain or existing URL list is absent, use proposed page names and clearly marked slug hypotheses; do not stop, ask for a new brief, or fall back to generic SEO advice.
+Minimum specificity: provide at least 4 keyword clusters, 5 proposed page targets, 8 implementation actions, and 3 internal-link paths unless the available brief genuinely makes a category irrelevant. Use these exact visible identifiers so completeness can be verified: keyword clusters K-01, K-02, K-03, K-04; page targets P-01 through P-05; implementation actions A-01 through A-08. For EACH of the 8 actions, print separate labeled fields exactly as «بازه اجرا:»، «صفحه هدف:»، «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، and «وضعیت اجرا:». If the crawler identifies SPA application views without separate URLs, explicitly distinguish them from indexable pages and prioritize a crawlable landing-page architecture for the important search intents; never count a hidden tab or JavaScript view as an existing indexable URL. For internal links, print at least 3 explicit source → destination paths. Do not compress these into generic paragraphs. If site URL/domain or existing URL list is absent, use proposed page names and clearly marked slug hypotheses; do not stop, ask for a new brief, or fall back to generic SEO advice.
 Use actual product/service areas named in the supplied brief and authoritative NAVA platform map. Do not invent capabilities, existing pages, competitors, rankings, search volumes, technical audit results, or completed work. If the market is national Iran, keep the plan Persian-language and nationwide; recommend city-specific landing pages only where a real local service or distinct local intent is evidenced.
 `
     : "";
@@ -3018,7 +3018,8 @@ async function handleChat({
   const isStoryPlanRequest = shouldUseNaviStoryPlanContext(input, page);
   // A real SEO audit handoff gets a dedicated, report-first instruction path.
   const isSeoStrategyRequest = input.seoStrategy === true;
-  const isSeoReportRequest = input.seoReport === true && !isSeoStrategyRequest;
+  const isSeoActionRequest = input.seoAction === true && page === "seoPage";
+  const isSeoReportRequest = input.seoReport === true && !isSeoStrategyRequest && !isSeoActionRequest;
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
@@ -3041,6 +3042,17 @@ async function handleChat({
         "پاسخ متنی، توضیح طراحی، Markdown، سلام و احوالپرسی یا پیام عدم پشتیبانی برنگردان. اگر اطلاعات کم است، با داده موجود طرحی محتاطانه بساز و چیزی را جعل نکن.",
         "از حافظه و گفت‌وگوهای قبلی استفاده نکن؛ فقط محتوای مرجع همین درخواست معتبر است."
       ].join("\n")
+    : isSeoActionRequest
+    ? [
+        "صفحه فعال: استودیوی سئو نوا؛ درخواست حاضر اجرای عملی یک اقدام مشخص از نقشه راه سئو است.",
+        "هدف این درخواست تولید یک بسته اصلاح واقعی و آماده تحویل برای همان اقدام و URL است؛ نه توضیح عمومی و نه بازتولید استراتژی کل سایت.",
+        "ابتدا شواهد صفحه و شرح اقدام را بخوان. سپس تا حد امکان خروجی نهایی قابل استفاده تولید کن: عنوان متا و توضیحات متا با چند گزینه و شمارش نویسه، H1 و ساختار H2، متن بازنویسی‌شده یا بخش جدید محتوا، FAQ واقعی و مرتبط، JSON-LD معتبر متناسب با نوع صفحه، پیشنهاد لینک داخلی با مبدأ/مقصد/انکر، یا دستورالعمل فنی دقیق و قطعه کد لازم.",
+        "فقط بخش‌هایی را تولید کن که با نوع اقدام و شواهد صفحه مرتبط‌اند؛ برای مورد فنی، متن بازاریابی نساز. محتوای factual، قیمت، ادعا، ویژگی محصول و داده ساختاریافته را از خودت اختراع نکن. هر فرضیه را با برچسب «نیازمند تأیید» مشخص کن.",
+        "برای هر خروجی مشخص کن در کدام URL و کدام محل باید قرار بگیرد، چه چیزی باید جایگزین شود، معیار کنترل نهایی چیست و چگونه می‌توان نتیجه را راستی‌آزمایی کرد. در صورت وجود متن فعلی، قبل/بعد را جدا کن.",
+        "اگر اقدام به Search Console، Analytics، SERP، داده بازار، دسترسی CMS یا تغییر سرور نیاز دارد، به‌جای جعل داده یا ادعای اجرا، یک چک‌لیست دقیق برای مالک/توسعه‌دهنده بده و دقیقاً مشخص کن چه دسترسی یا داده‌ای کم است.",
+        "NAVI در این درخواست به سایت مشتری دسترسی نوشتن یا انتشار ندارد. هرگز ادعا نکن چیزی روی سایت تغییر کرده، منتشر شده، ایندکس شده یا نتیجه گرفته است. فقط پیش‌نویس اجرایی و دستور تغییر آماده کن تا مالک پس از بازبینی اعمال کند.",
+        "خروجی فارسی و ساختاریافته باشد و حداقل شامل «اقدام و هدف»، «شواهد استفاده‌شده»، «خروجی آماده اجرا»، «مراحل اعمال»، «معیار پذیرش و سنجش»، «موارد نیازمند تأیید» باشد. اگر خروجی کد یا JSON-LD است، آن را در بلوک کد مستقل قرار بده."
+      ].join("\\n")
     : isSeoStrategyRequest
     ? [
         "صفحه فعال: استودیوی سئو نوا؛ درخواست حاضر تدوین استراتژی است، نه تحلیل یک گزارش ممیزی منفرد. حالت اجرا: " + (input.seoStrategyMode === "user-controlled" ? "کنترل توسط من؛ دستور و توضیحات مالک مرجع اصلی است." : "هوشمند با NAVI؛ بدون نیاز به کادر دستور و توضیحات مالک.") ,
@@ -3133,7 +3145,7 @@ async function handleChat({
   try {
     await ensureNaviMainThread(env.NAVA_DB, userId);
 
-    if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest) {
+    if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest) {
       const [
         historyResult,
         memoryResult

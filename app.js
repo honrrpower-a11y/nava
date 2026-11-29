@@ -4243,7 +4243,7 @@ async function sendMessageToNavi(options = {}) {
   if (!token) {
     clearNaviSession();
     const message = "نشست ورود ناوی معتبر نیست؛ دوباره وارد شو.";
-    if (options.seoReport === true || options.seoStrategy === true) {
+    if (options.seoReport === true || options.seoStrategy === true || options.seoAction === true) {
       window.dispatchEvent(new CustomEvent("nava:seo-error", { detail: { message } }));
       return false;
     }
@@ -4258,6 +4258,7 @@ async function sendMessageToNavi(options = {}) {
   const storyPlan = options.storyPlan === true;
   const seoReport = options.seoReport === true;
   const seoStrategy = options.seoStrategy === true;
+  const seoAction = options.seoAction === true;
   const selectedImage = options.videoPlan === true || storyPlan ? null : (naviImageInput?.files?.[0] || null);
   const visionImages = (options.videoPlan === true || storyPlan) && Array.isArray(options.images) ? options.images.slice(0, 6) : [];
   if ((options.videoPlan === true || storyPlan) && Array.isArray(options.images) && options.images.length > 6) { const message="تعداد تصاویر بیش از حد مجاز است؛ حداکثر ۶ عکس انتخاب کن."; if(storyPlan){const status=document.getElementById("storyMessage");if(status){status.textContent=message;status.classList.add("show");}}else window.dispatchEvent(new CustomEvent("nava:navi-error",{detail:{message}})); return; }
@@ -4315,13 +4316,13 @@ async function sendMessageToNavi(options = {}) {
   const selectedService = options.serviceOverride ||
     (isHomePage ? "انتخاب نشده" : serviceSelect.value);
   const contentHandoff = options.contentHandoff || (window.navaPendingContentHandoff && message.startsWith("در استودیوی تولید محتوای NAVA،") ? window.navaPendingContentHandoff : null);
-  const saveThisMessageToMemory = options.videoPlan === true || storyPlan || seoReport || seoStrategy
+  const saveThisMessageToMemory = options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction
     ? false
     : Boolean(naviSaveComposerMessage?.checked);
   if (naviSaveComposerMessage) naviSaveComposerMessage.checked = false;
   // Home chat owns a separate persistent thread. It must never reuse the
   // dashboard/Office thread selected in the shared NAVI workspace state.
-  let requestThreadId = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? "" : naviActiveThreadId;
+  let requestThreadId = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction ? "" : naviActiveThreadId;
 
   const contextLines = requestContext
     ? Object.entries(requestContext.context || {}).map(([key, value]) => key + ": " + value)
@@ -4369,7 +4370,7 @@ async function sendMessageToNavi(options = {}) {
     localImageContext ? "تحلیل بصری محلی (فقط ویژگی‌های پیکسلی):\n" + localImageContext : "",
     visionImage ? "تصویر واقعی نیز به همین درخواست پیوست شده است؛ آن را مستقیماً مشاهده و تحلیل کن. گزارش پیکسلی محلی را با تشخیص معنایی اشتباه نگیر و فقط درباره مواردی که واقعاً در تصویر می‌بینی اظهارنظر کن." : "",
     visionImages.length ? "به این درخواست "+visionImages.length+" تصویر واقعی پیوست شده است. هر تصویر را جداگانه ببین و سپس همه را با هم مقایسه کن؛ هیچ‌کدام را صرفاً از روی نام فایل حدس نزن." : "",
-    seoStrategy ? (options.seoStrategyMode === "user-controlled" ? "وظیفه قطعی تو اجرای درخواست مشخص کاربر در استودیوی سئو است. از دستور و توضیحات مالک که در پیام جاری آمده استفاده کن و فقط همان محدوده را انجام بده؛ این درخواست از کادر اختصاصی «کنترل توسط من» آمده است. هرگز کاربر را به پرکردن بریف دیگری ارجاع نده." : "وظیفه قطعی تو تدوین مستقل استراتژی اختصاصی سئوی کل سایت است. این درخواست از حالت «هوشمند با NAVI» آمده است؛ کادر «دستور و توضیحات من» عمداً خارج از این مسیر است و نباید برای دریافت دستور یا بریف به آن مراجعه کنی. فقط از آدرس سایت و شواهد خزنده در پیام جاری استفاده کن، خودت تحلیل، خوشه‌بندی کلیدواژه، معماری صفحات و برنامه اجرایی ۳۰/۶۰/۹۰ روزه را تولید کن. هرگز پیام درخواستِ واردکردن شرح درخواست یا ایده را برنگردان.") : seoReport ? "وظیفه قطعی تو تحلیل همین گزارش سئوی پیوست‌شده است. گزارش و داده‌های واقعی در پیام کاربر آمده‌اند؛ آن‌ها را بررسی کن، ایرادها را اولویت‌بندی کن و برنامه اصلاح عملی بده. از کاربر درخواست شرح ایده یا بریف نکن و پاسخ عمومیِ درخواستِ واردکردن توضیحات نده." : requestContext && !storyPlan ? "پاسخ را با توجه به همین محیط و اطلاعات زمینه‌ای ارائه کن؛ اگر اقدامی به ابزار استودیو نیاز دارد، قبل از ادعای انجام آن راهنمایی کن." : "",
+    seoAction ? "وظیفه NAVI آماده‌سازی اجرایی اصلاح مشخص سئو بر اساس شواهد صفحه و اقدام انتخاب‌شده است؛ خروجی قابل اعمال تولید کن اما هرگز ادعای انتشار یا تغییر سایت نکن." : seoStrategy ? (options.seoStrategyMode === "user-controlled" ? "وظیفه قطعی تو اجرای درخواست مشخص کاربر در استودیوی سئو است. از دستور و توضیحات مالک که در پیام جاری آمده استفاده کن و فقط همان محدوده را انجام بده؛ این درخواست از کادر اختصاصی «کنترل توسط من» آمده است. هرگز کاربر را به پرکردن بریف دیگری ارجاع نده." : "وظیفه قطعی تو تدوین مستقل استراتژی اختصاصی سئوی کل سایت است. این درخواست از حالت «هوشمند با NAVI» آمده است؛ کادر «دستور و توضیحات من» عمداً خارج از این مسیر است و نباید برای دریافت دستور یا بریف به آن مراجعه کنی. فقط از آدرس سایت و شواهد خزنده در پیام جاری استفاده کن، خودت تحلیل، خوشه‌بندی کلیدواژه، معماری صفحات و برنامه اجرایی ۳۰/۶۰/۹۰ روزه را تولید کن. هرگز پیام درخواستِ واردکردن شرح درخواست یا ایده را برنگردان.") : seoReport ? "وظیفه قطعی تو تحلیل همین گزارش سئوی پیوست‌شده است. گزارش و داده‌های واقعی در پیام کاربر آمده‌اند؛ آن‌ها را بررسی کن، ایرادها را اولویت‌بندی کن و برنامه اصلاح عملی بده. از کاربر درخواست شرح ایده یا بریف نکن و پاسخ عمومیِ درخواستِ واردکردن توضیحات نده." : requestContext && !storyPlan ? "پاسخ را با توجه به همین محیط و اطلاعات زمینه‌ای ارائه کن؛ اگر اقدامی به ابزار استودیو نیاز دارد، قبل از ادعای انجام آن راهنمایی کن." : "",
     videoEditorMode ? "راهنمای ویژه بخش تدوین ویدئو: کاربر در ویرایشگر محلی ویدئو است، نه در ابزار ساخت ویدئو از عکس. به پرسش واقعی او درباره تدوین پاسخ مستقیم و کاربردی بده و مراحل را با نام کنترل‌های موجود در همین ویرایشگر توضیح بده. امکانات شناخته‌شده شامل افزودن و انتخاب کلیپ، تنظیم ابتدا و انتهای کلیپ، جابه‌جایی ترتیب، تقسیم در زمان فعلی، تکثیر و حذف بازه‌ای از فایل اصلی، افزودن موسیقی و تنظیم بلندی آن، افزودن چند لایه متن با زمان شروع و پایان و محل و اندازه و رنگ و انیمیشن، انتخاب نسبت تصویر و ساخت خروجی نهایی است. اگر درباره یکی از این ابزارها سؤال شد، همان ابزار را توضیح بده و از موضوع ساخت ویدئو از عکس یا تولید طرح صحنه منحرف نشو. NAVI در این بخش فقط راهنمایی متنی ارائه می‌کند و نباید ادعا کند خودش کلیپ را تغییر داده، دکمه‌ای را زده یا خروجی ساخته است. فقط وقتی کاربر صریحاً درخواست ساخت ویدئو از عکس یا تولید سناریو کرد، موضوع را به آن فرایند مرتبط کن. پاسخ عادی و قابل‌فهم بده؛ JSON یا طرح صحنه تولید نکن." : "",
     selectedService === "ویدئو و صدا" && !videoEditorMode ? "راهنمای ویژه استودیوی ویدئو: تو خودت کارگردان و تصمیم‌گیرنده تمام جزئیات خلاقانه هستی. برای هر صحنه مستقل، طرح اجرایی ساختاریافته تولید کن؛ از تکرار یک حرکت یا چیدمان برای همه صحنه‌ها خودداری کن. چیدمان هر صحنه را مستقل و بر اساس روایت انتخاب کن؛ تک‌عکس پیش‌فرض نیست و باید در صورت تناسب از ترکیب‌های چندعکسی مثل triptych، grid، stagger، hero-stack، polaroid و free نیز استفاده کنی. اگر transition=page-turn انتخاب شد، فقط همان صحنه باید دقیقاً یک عکس و layout=single داشته باشد؛ این محدودیت به صحنه‌های دیگر سرایت نمی‌کند و برای آلبومی یا پلکانی کردن چند عکس از page-turn استفاده نکن. در صورت نیاز برای عکس‌های متعدد صحنه‌های جداگانه بساز (حداکثر ۲۰ صحنه). خروجی باید فقط یک شیء JSON معتبر با schema دقیق nava.video.scene-plan.v1 و آرایه scenes باشد؛ هر صحنه باید مدت، شماره عکس‌ها، contentMode، layout، photoMotion، تنظیمات جایگاه عکس، background، frame، artDirection، photoTreatment، accentColor و آرایه layers را داشته باشد؛ هر لایه متن باید متن، position، align، motion، delay، exit، font، size، style، orientation، color و underline داشته باشد؛ همچنین reveal را از بین none/word/char و sound را از بین none/type/impact/whoosh/sparkle انتخاب کن؛ transition را از بین cut/fade/slide-left/slide-right/zoom/page-turn و colorMode را از بین auto/manual انتخاب کن. برای متن‌های نمایشی در صورت تناسب از word یا char استفاده کن و برای ورود عنوان یا لوگو افکت صوتی متناسب انتخاب کن؛ از افکت صوتی برای همه لایه‌ها بی‌دلیل استفاده نکن. فقط enumهای تعریف‌شده در راهنمای موتور را استفاده کن؛ توضیح یا فرمان متنی خارج از JSON ننویس. انتخاب‌ها را بر اساس محتوای واقعی بریف و عکس‌ها انجام بده، نه قواعد ثابت و شرط‌های کلمه‌ای.": "",
     officeRequestContext
@@ -4379,7 +4380,7 @@ async function sendMessageToNavi(options = {}) {
   ].filter(Boolean).join("\n\n");
 
 
-  if (options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) {
+  if (options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction) {
     sendRequest.disabled = true;
     sendRequest.textContent = "ناوی در حال پاسخ‌گویی...";
     setNaviStatus("پیامت ارسال شد؛ ناوی در حال بررسی آن است...");
@@ -4387,8 +4388,8 @@ async function sendMessageToNavi(options = {}) {
   } else if (storyPlan) {
     const status = document.getElementById("storyMessage");
     if (status) { status.textContent = "NAVI در حال طراحی اسلایدهاست…"; status.classList.add("show"); }
-  } else if (seoReport || seoStrategy) {
-    window.dispatchEvent(new CustomEvent("nava:seo-status", { detail: { status: seoStrategy ? "در حال تدوین استراتژی با NAVI…" : "در حال تحلیل گزارش با NAVI…" } }));
+  } else if (seoReport || seoStrategy || seoAction) {
+    window.dispatchEvent(new CustomEvent("nava:seo-status", { detail: { status: seoAction ? "در حال آماده‌سازی اصلاح سئو با NAVI…" : seoStrategy ? "در حال تدوین استراتژی با NAVI…" : "در حال تحلیل گزارش با NAVI…" } }));
   }
 
   try {
@@ -4409,12 +4410,13 @@ async function sendMessageToNavi(options = {}) {
         pageTab: document.querySelector("#bizPage .biz-tab.is-active")?.dataset.bizTab || "",
         businessId: document.querySelector("#bizProfileSelect")?.value || "",
         threadId: requestThreadId,
-        isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.seoReport === true || options.seoStrategy === true,
+        isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.seoReport === true || options.seoStrategy === true || options.seoAction === true,
         seoReport: options.seoReport === true,
         seoStrategy: options.seoStrategy === true,
+        seoAction: options.seoAction === true,
         seoStrategyMode: options.seoStrategyMode === "user-controlled" ? "user-controlled" : "autonomous",
         saveToMemory: saveThisMessageToMemory,
-        history: isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
+        history: isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
         image: visionImage,
         images: options.videoPlan === true ? visionImages : undefined,
         storyImages: storyPlan ? visionImages : undefined,
@@ -4506,11 +4508,11 @@ async function sendMessageToNavi(options = {}) {
     }
 
     // Render the answer immediately. Secondary synchronization must not block chat.
-    const threadBeforeNaming = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? null : naviThreads.find(item => item.thread_id === naviActiveThreadId);
+    const threadBeforeNaming = isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction ? null : naviThreads.find(item => item.thread_id === naviActiveThreadId);
     const shouldNameThread = !isHomePage && threadBeforeNaming && Number(threadBeforeNaming.message_count || 0) === 0;
     if (storyPlan) {
       window.dispatchEvent(new CustomEvent("nava:navi-reply", { detail: { service: selectedService, reply: data.storyPlan && typeof data.storyPlan === "object" ? data.storyPlan : reply, storyPlan: true, status: "" } }));
-    } else if (seoReport || seoStrategy) {
+    } else if (seoReport || seoStrategy || seoAction) {
       window.dispatchEvent(new CustomEvent("nava:seo-reply", { detail: { reply } }));
     } else if (options.videoPlan === true) {
       // Only the explicit "design/build with NAVI" flow returns a structured
@@ -4529,7 +4531,7 @@ async function sendMessageToNavi(options = {}) {
       }
     }
     try {
-      if (!storyPlan && !seoReport && !seoStrategy) renderNaviOfficeAction(data.officeAction, { target: options.officeTarget ? "office" : "chat" });
+      if (!storyPlan && !seoReport && !seoStrategy && !seoAction) renderNaviOfficeAction(data.officeAction, { target: options.officeTarget ? "office" : "chat" });
       if (options.officeDiagnostic) {
         const card = document.getElementById("naviOfficeActionCard");
         const slot = document.getElementById(options.officeTarget ? "officeActionCardSlot" : "naviOfficeActionChatSlot");
@@ -4560,7 +4562,7 @@ async function sendMessageToNavi(options = {}) {
         await loadNaviThreads();
       })());
     }
-    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) backgroundJobs.push(loadNaviHistory({ silent: true }));
+    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction) backgroundJobs.push(loadNaviHistory({ silent: true }));
 
     const memoryResult = data.memory && typeof data.memory === "object" ? data.memory : null;
     if (memoryResult?.manualSaved || memoryResult?.manualDuplicate || memoryResult?.manualSaveError) {
@@ -4571,7 +4573,7 @@ async function sendMessageToNavi(options = {}) {
           : memoryResult.manualSaveError);
     }
 
-    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !naviMemoryBusy) {
+    if (!isHomePage && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction && !naviMemoryBusy) {
       backgroundJobs.push((async () => {
         const refreshed = await loadNaviMemories(true);
         if (!refreshed || !memoryResult || !memoryResult.composerSaveRequested || memoryResult.commandRecognized) return;
@@ -4600,12 +4602,12 @@ async function sendMessageToNavi(options = {}) {
         if (result.status === "rejected") console.warn("NAVI background synchronization failed:", result.reason);
       });
     });
-    if (seoReport || seoStrategy) return true;
+    if (seoReport || seoStrategy || seoAction) return true;
 
   } catch (error) {
-    if (naviSessionVersion !== requestVersion) return (seoReport || seoStrategy) ? false : undefined;
+    if (naviSessionVersion !== requestVersion) return (seoReport || seoStrategy || seoAction) ? false : undefined;
 
-    if (seoReport || seoStrategy) {
+    if (seoReport || seoStrategy || seoAction) {
       window.dispatchEvent(new CustomEvent("nava:seo-error", { detail: { message: error?.message || "ارتباط با NAVI ناموفق بود." } }));
       return false;
     }
@@ -4646,7 +4648,7 @@ async function sendMessageToNavi(options = {}) {
     }
 
   } finally {
-    if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) {
+    if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction) {
       sendRequest.disabled = false;
       sendRequest.textContent = "ارسال پیام به ناوی";
     }
@@ -4654,7 +4656,7 @@ async function sendMessageToNavi(options = {}) {
 }
 
 // SEO Studio: use the same direct, button-triggered request pattern as Story Studio.
-window.navaSeoNaviRequest = function({ message, context, strategy = false, seoStrategy = false, seoStrategyMode = "autonomous" } = {}) {
+window.navaSeoNaviRequest = function({ message, context, strategy = false, seoStrategy = false, seoAction = false, seoStrategyMode = "autonomous" } = {}) {
   const cleanMessage = String(message || "").trim();
   if (!cleanMessage) return false;
   const service = "سئو";
@@ -4667,8 +4669,9 @@ window.navaSeoNaviRequest = function({ message, context, strategy = false, seoSt
     messageOverride: cleanMessage,
     serviceOverride: service,
     contextOverride: seoContext,
-    seoReport: strategy !== true && seoStrategy !== true,
+    seoReport: strategy !== true && seoStrategy !== true && seoAction !== true,
     seoStrategy: strategy === true || seoStrategy === true,
+    seoAction: seoAction === true,
     seoStrategyMode: seoStrategyMode === "user-controlled" ? "user-controlled" : "autonomous"
   });
 };

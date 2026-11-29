@@ -354,3 +354,25 @@
 #seoPage .seo-roadmap-action h4{margin:8px 0 4px;color:var(--text);font-size:.88rem}
 #seoPage .seo-roadmap-action p{margin:5px 0 0;color:var(--muted);font-size:.76rem;line-height:1.8;overflow-wrap:anywhere}
 @media(max-width:600px){#seoPage .seo-roadmap-phase-summary,#seoPage .seo-roadmap-action-list{grid-template-columns:1fr}#seoPage .seo-roadmap-visual-heading{flex-direction:column}}
+
+
+/* Site-level diagnostics and explicit, user-approved SEO action preparation. */
+#seoPage .seo-site-findings-panel,#seoPage .seo-action-workspace{margin:14px 0;padding:16px;border:1px solid var(--border);border-radius:15px;background:var(--panel)}
+#seoPage .seo-site-findings-panel[hidden],#seoPage .seo-action-workspace[hidden]{display:none}
+#seoPage .seo-site-findings-heading,#seoPage .seo-action-workspace-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+#seoPage .seo-site-findings-heading h3,#seoPage .seo-action-workspace-heading h3{margin:0;color:var(--text);font-size:.98rem}
+#seoPage .seo-site-findings-heading span,#seoPage .seo-action-workspace-heading>span{color:var(--muted);font-size:.74rem;line-height:1.8}
+#seoPage #seoSiteFindings{display:grid;gap:9px}
+#seoPage .seo-site-finding{padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--panel2)}
+#seoPage .seo-site-finding strong{display:block;color:var(--text);font-size:.82rem}
+#seoPage .seo-site-finding p,#seoPage .seo-link-graph-summary{margin:6px 0 0;color:var(--muted);font-size:.76rem;line-height:1.9;overflow-wrap:anywhere}
+#seoPage .seo-site-finding--critical{border-right:3px solid #d96b65}
+#seoPage .seo-site-finding--warning{border-right:3px solid #d6a64f}
+#seoPage .seo-roadmap-action-buttons{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#seoPage .seo-roadmap-action-buttons button{font-size:.74rem;min-height:36px;padding:7px 10px}
+#seoPage .seo-action-workspace-heading{margin-bottom:8px}
+#seoPage .seo-action-status{margin:8px 0;color:var(--gold);font-size:.8rem;line-height:1.8}
+#seoPage .seo-action-reply{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);color:var(--text);font-size:.84rem;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;max-height:620px;overflow:auto}
+#seoPage .seo-action-reply:empty{display:none}
+#seoPage .seo-action-workspace .seo-strategy-reply-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:600px){#seoPage .seo-site-findings-heading,#seoPage .seo-action-workspace-heading{flex-direction:column}#seoPage .seo-roadmap-action-buttons{display:grid;grid-template-columns:1fr}#seoPage .seo-roadmap-action-buttons button{width:100%}}

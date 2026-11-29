@@ -84,16 +84,16 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(studio, /navaSeoNaviRequest\?\.\(\{ \.\.\.request, strategy: true, seoStrategy: true, seoStrategyMode: isManualMode \? "user-controlled" : "autonomous" \}\)/);
   assert.match(studio, /const isManualMode = strategyForm\.dataset\.mode === "manual"/);
-  assert.match(studio, /\.\.\.\(isManualMode \? \{ brief:/);
-  assert.match(studio, /\{ siteEvidence \}/);
+  assert.match(studio, /requestedOperation: isManualMode \? selectedTask : "autonomous-strategy"/);
+  assert.match(studio, /"گزارش کشف خودکار سایت \(شواهد واقعی Worker\):"/);
   assert.match(app, /seoStrategy \? \(options\.seoStrategyMode === "user-controlled"/);
   assert.match(app, /وظیفه قطعی تو تدوین مستقل استراتژی اختصاصی سئوی کل سایت است/);
   assert.match(app, /seoStrategy: strategy === true \|\| seoStrategy === true/);
   assert.match(app, /seoStrategyMode: seoStrategyMode === "user-controlled" \? "user-controlled" : "autonomous"/);
   assert.match(app, /کادر «دستور و توضیحات من» عمداً خارج از این مسیر است/);
-  assert.match(app, /seoReport: strategy !== true && seoStrategy !== true,[\s\S]{0,120}seoStrategy: strategy === true \|\| seoStrategy === true/);
+  assert.match(app, /seoReport: strategy !== true && seoStrategy !== true && seoAction !== true,[\s\S]{0,160}seoStrategy: strategy === true \|\| seoStrategy === true,[\s\S]{0,80}seoAction: seoAction === true/);
   assert.match(app, /seoStrategy: options\.seoStrategy === true/);
-  assert.match(app, /else if \(seoReport \|\| seoStrategy\)/);
+  assert.match(app, /else if \(seoReport \|\| seoStrategy \|\| seoAction\)/);
   assert.match(backend, /const isSeoStrategyRequest = input\.seoStrategy === true/);
   assert.match(backend, /حالت اجرا: " \+ \(input\.seoStrategyMode === "user-controlled"/);
   assert.match(backend, /درخواست حاضر تدوین استراتژی است/);
@@ -101,10 +101,10 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /at least 4 distinct keyword clusters/);
   assert.match(backend, /at least 8 concrete actions/);
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
-  assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
+  assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
-  assert.match(html, /app\.js\?v=seo-smart-direct-handoff-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
+  assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -116,7 +116,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
   assert.match(html, /هوشمند با NAVI/);
-  assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
 });
 
 
@@ -138,7 +138,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-smart-direct-handoff-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-action-execution-20261129-1/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -157,4 +157,39 @@ test("SEO strategy report provides visual evidence, Word, and PDF export in both
   assert.match(html, /id="seoRoadmapVisual"/);
   assert.match(studio, /function renderStrategyVisuals\(reply\)/);
   assert.match(studio, /seoRoadmapPhaseSummary/);
+});
+
+
+test("SEO crawler performs bounded site-wide diagnostics and link-graph analysis", () => {
+  const engine = readFileSync(new URL("../modules/seo.js", import.meta.url), "utf8");
+  assert.match(engine, /const MAX_AUDIT_PAGES = 40/);
+  assert.match(engine, /const MAX_DISCOVERED_URLS = 1000/);
+  assert.match(engine, /const MAX_SITEMAP_FILES = 8/);
+  assert.match(engine, /const auditLimit = Number\.isFinite\(requestedLimit\)/);
+  assert.match(engine, /duplicateTitles/);
+  assert.match(engine, /duplicateDescriptions/);
+  assert.match(engine, /internalLinkGraph/);
+  assert.match(engine, /orphanCandidates/);
+  assert.match(engine, /indexabilitySummary/);
+  assert.match(engine, /x-robots-tag/);
+});
+
+test("SEO roadmap actions can be prepared with NAVI and tracked by the user", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../seo-studio.css", import.meta.url), "utf8");
+  assert.match(html, /id="seoSiteFindings"/);
+  assert.match(html, /id="seoActionWorkspace"/);
+  assert.match(html, /id="seoActionReply"/);
+  assert.match(studio, /function runSeoAction\(action\)/);
+  assert.match(studio, /seoAction: true/);
+  assert.match(studio, /writeSeoActionStatus\(activeSeoActionId, "prepared"\)/);
+  assert.match(studio, /data-seo-action-done/);
+  assert.match(app, /seoAction: options\.seoAction === true/);
+  assert.match(app, /seoAction = false/);
+  assert.match(backend, /const isSeoActionRequest = input\.seoAction === true && page === "seoPage"/);
+  assert.match(backend, /درخواست حاضر اجرای عملی یک اقدام مشخص از نقشه راه سئو است/);
+  assert.match(backend, /NAVI در این درخواست به سایت مشتری دسترسی نوشتن یا انتشار ندارد/);
+  assert.match(styles, /seo-roadmap-action-buttons/);
+  assert.match(styles, /seo-action-workspace/);
 });
