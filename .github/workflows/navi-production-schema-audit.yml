@@ -257,7 +257,8 @@ jobs:
               "idx_navi_memory_owner_status_updated",
               "idx_navi_memory_owner_key_status",
               "idx_navi_memory_owner_value_status",
-              "idx_users_username_unique"
+              "idx_users_username_unique",
+              "idx_gsc_oauth_states_expires"
           }
           actual_indexes = {row[0] for row in indexes}
           missing_indexes = sorted(required_indexes - actual_indexes)
