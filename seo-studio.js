@@ -120,7 +120,7 @@
     const request = buildNaviRequest(report);
     try {
       const sent = await window.navaSeoNaviRequest(request);
-      if (sent === false) throw new Error("ارسال گزارش به NAVI انجام نشد؛ نشست ورود را بررسی کن.");
+      if (sent === false) return false; // NAVI has already emitted the specific error event; do not overwrite it.
       return true;
     } catch (error) {
       setText(state, "ارسال ناموفق");
@@ -415,7 +415,7 @@
         window.NAVA_SEO_REQUEST_MODE = "strategy";
         try {
           const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true });
-          if (sent === false) throw new Error("ارسال به NAVI انجام نشد؛ نشست ورود را بررسی کن.");
+          if (sent === false) return; // NAVI has already emitted the specific error event; preserve its message.
         } catch (error) {
           window.NAVA_SEO_REQUEST_MODE = "";
           setText(status, "تدوین ناموفق");
