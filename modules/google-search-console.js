@@ -202,10 +202,14 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
     const state = randomState();
     const stateHash = await digest(state);
     const expires = Math.floor(Date.now() / 1000) + 600;
-    await db.prepare("DELETE FROM gsc_oauth_states WHERE expires_at <= ?").bind(Math.floor(Date.now() / 1000)).run();
-    await db.prepare(
-      "INSERT INTO gsc_oauth_states (state_hash, owner_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
-    ).bind(stateHash, ownerId, expires, new Date().toISOString()).run();
+    try {
+      await db.prepare("DELETE FROM gsc_oauth_states WHERE expires_at <= ?").bind(Math.floor(Date.now() / 1000)).run();
+      await db.prepare(
+        "INSERT INTO gsc_oauth_states (state_hash, owner_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
+      ).bind(stateHash, ownerId, expires, new Date().toISOString()).run();
+    } catch {
+      return fail("پایگاه داده اتصال گوگل هنوز آماده نشده است؛ کمی بعد دوباره تلاش کن.", 503, corsOrigin, "GSC_SCHEMA_NOT_READY");
+    }
     const redirectUri = env.GSC_REDIRECT_URI;
     const authUrl = new URL(GOOGLE_AUTH);
     authUrl.search = new URLSearchParams({
@@ -216,12 +220,16 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
   }
 
   if (path === "/gsc/status" && request.method === "GET") {
-    const row = await getConnection(db, ownerId);
-    return json({
-      success: true, configured: credentials(env), connected: Boolean(row),
-      propertyUrl: row?.property_url || null, connectedAt: row?.connected_at || null,
-      lastSyncedAt: row?.last_synced_at || null
-    }, 200, corsOrigin);
+    try {
+      const row = await getConnection(db, ownerId);
+      return json({
+        success: true, configured: credentials(env), connected: Boolean(row),
+        propertyUrl: row?.property_url || null, connectedAt: row?.connected_at || null,
+        lastSyncedAt: row?.last_synced_at || null
+      }, 200, corsOrigin);
+    } catch {
+      return fail("پایگاه داده اتصال مستقیم هنوز آماده نشده است؛ پس از تکمیل مهاجرت، صفحه را دوباره بارگذاری کن.", 503, corsOrigin, "GSC_SCHEMA_NOT_READY");
+    }
   }
 
   if (path === "/gsc/sites" && request.method === "GET") {
