@@ -824,7 +824,6 @@
       const iso = value => value.toISOString().slice(0, 10);
       const data = await gscRequest("/gsc/report", "POST", { startDate: iso(start), endDate: iso(end) });
       normalizeGscApiReport(data);
-      if (byId("seoSearchConsoleClear")) byId("seoSearchConsoleClear").hidden = false;
       setText(status, "داده‌ها با موفقیت از گوگل دریافت شدند. NAVI در تحلیل بعدی از همین آمار استفاده می‌کند.");
     } catch (error) {
       setText(status, error.message);
