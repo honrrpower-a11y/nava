@@ -63,7 +63,7 @@ test("NAVI can request optional user photos per slide and the renderer uses them
 test("Story design requests are isolated from chat history and memory", () => {
   assert.match(app, /isolatedContext: isHomePage \|\| options\.videoPlan === true \|\| storyPlan/);
   assert.match(app, /saveThisMessageToMemory = options\.videoPlan === true \|\| storyPlan/);
-  assert.match(app, /history: isHomePage \|\| options\.videoPlan === true \|\| storyPlan \? \[\]/);
+  assert.match(app, /history: isHomePage \\|\\| options\\.videoPlan === true \\|\\| storyPlan \\|\\| seoReport \\|\\| seoStrategy \\? \\[\\]/);
 });
 
 test("backend recognizes Story Studio requests only on storyPage and allocates a plan budget", () => {
