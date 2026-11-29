@@ -2084,13 +2084,13 @@ Produce these sections in Persian, in this exact order:
 2. دامنه شواهد: list each URL actually audited from supplied evidence; if none, explicitly state no page was technically audited in this turn. Separate verified facts, hypotheses, and missing data.
 3. نقشه کلیدواژه و نیت جست‌وجو: at least 4 distinct keyword clusters. For each provide main query hypothesis, related query variants, search intent, funnel stage, proposed landing-page type, and unique page target. Label unvalidated queries as hypotheses; never invent search volume or difficulty.
 4. معماری و نقشه صفحات: table of proposed page targets with Persian page title, suggested URL slug, unique search intent, parent/hub page, and whether verified existing or proposed new. Never present an invented URL as an existing live page.
-5. برنامه اجرایی ۳۰/۶۰/۹۰ روزه: at least 8 concrete actions distributed across the three periods. EVERY action must include ID, priority (P0/P1/P2), exact implementation steps, page/URL target (or proposed slug), responsible role, prerequisite, tangible deliverable, acceptance criteria, KPI, and status. Status must be exactly one of: «قابل انجام در همین گفت‌وگو»، «نیازمند اقدام مالک/توسعه‌دهنده»، «نیازمند داده/ابزار».
+5. برنامه اجرایی ۳۰/۶۰/۹۰ روزه: at least 8 concrete actions distributed across the three periods. Assign each action to a specific period and print «بازه اجرا: روزهای ۱ تا ۳۰» or «بازه اجرا: روزهای ۳۱ تا ۶۰» or «بازه اجرا: روزهای ۶۱ تا ۹۰». Include at least 2 actions in each period. EVERY action must include ID, priority (P0/P1/P2), exact implementation steps, page/URL target (or proposed slug), responsible role, prerequisite, tangible deliverable, acceptance criteria, KPI, and status. Status must be exactly one of: «قابل انجام در همین گفت‌وگو»، «نیازمند اقدام مالک/توسعه‌دهنده»، «نیازمند داده/ابزار».
 6. لینک‌سازی داخلی: specify source page → destination page, anchor-text idea, and rationale. If URLs are unknown, use clearly labeled proposed page names/slugs.
 7. سنجش و KPI: define baseline needed, measurement source (e.g. Search Console/Analytics), measurement cadence, and success indicator. Do not invent baseline values or unsupported targets.
 8. پنج اقدام اول: rank the first five actions and explain dependencies.
 9. داده‌های مفقود: list only the minimum inputs needed to validate and refine the plan.
 
-Minimum specificity: provide at least 4 keyword clusters, 5 proposed page targets, 8 implementation actions, and 3 internal-link paths unless the available brief genuinely makes a category irrelevant. Use these exact visible identifiers so completeness can be verified: keyword clusters K-01, K-02, K-03, K-04; page targets P-01 through P-05; implementation actions A-01 through A-08. For EACH of the 8 actions, print separate labeled fields exactly as «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، and «وضعیت اجرا:». For internal links, print at least 3 explicit source → destination paths. Do not compress these into generic paragraphs. If site URL/domain or existing URL list is absent, use proposed page names and clearly marked slug hypotheses; do not stop, ask for a new brief, or fall back to generic SEO advice.
+Minimum specificity: provide at least 4 keyword clusters, 5 proposed page targets, 8 implementation actions, and 3 internal-link paths unless the available brief genuinely makes a category irrelevant. Use these exact visible identifiers so completeness can be verified: keyword clusters K-01, K-02, K-03, K-04; page targets P-01 through P-05; implementation actions A-01 through A-08. For EACH of the 8 actions, print separate labeled fields exactly as «بازه اجرا:»، «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، and «وضعیت اجرا:». If the crawler identifies SPA application views without separate URLs, explicitly distinguish them from indexable pages and prioritize a crawlable landing-page architecture for the important search intents; never count a hidden tab or JavaScript view as an existing indexable URL. For internal links, print at least 3 explicit source → destination paths. Do not compress these into generic paragraphs. If site URL/domain or existing URL list is absent, use proposed page names and clearly marked slug hypotheses; do not stop, ask for a new brief, or fall back to generic SEO advice.
 Use actual product/service areas named in the supplied brief and authoritative NAVA platform map. Do not invent capabilities, existing pages, competitors, rankings, search volumes, technical audit results, or completed work. If the market is national Iran, keep the plan Persian-language and nationwide; recommend city-specific landing pages only where a real local service or distinct local intent is evidenced.
 `
     : "";
@@ -2778,6 +2778,10 @@ export function getSeoStrategyOutputIssues(reply) {
     ["حداقل ۵ صفحه پیشنهادی با شناسه P-01 تا P-05", count(/P-\d{2}/g) >= 5],
     ["حداقل ۸ اقدام اجرایی با شناسه A-01 تا A-08", count(/A-\d{2}/g) >= 8],
     ["حداقل ۳ مسیر لینک‌سازی داخلی مبدأ ← مقصد", count(/(?:→|←)/g) >= 3],
+    ["بازه اجرا برای هر ۸ اقدام", count(/بازه اجرا\s*[:：]/g) >= 8],
+    ["حداقل دو اقدام در روزهای ۱ تا ۳۰", count(/بازه اجرا\s*[:：]\s*روزهای ۱ تا ۳۰/g) >= 2],
+    ["حداقل دو اقدام در روزهای ۳۱ تا ۶۰", count(/بازه اجرا\s*[:：]\s*روزهای ۳۱ تا ۶۰/g) >= 2],
+    ["حداقل دو اقدام در روزهای ۶۱ تا ۹۰", count(/بازه اجرا\s*[:：]\s*روزهای ۶۱ تا ۹۰/g) >= 2],
     ["معیار پذیرش برای هر ۸ اقدام", count(/معیار پذیرش\s*[:：]/g) >= 8],
     ["KPI برای هر ۸ اقدام", count(/KPI\s*[:：]/g) >= 8],
     ["مسئول برای هر ۸ اقدام", count(/مسئول\s*[:：]/g) >= 8],
@@ -3304,7 +3308,7 @@ async function handleChat({
               "مواردی که حتماً باید تکمیل شوند: " + initialIssues.join("؛ "),
               "همان بریف و شواهد پیام قبلی معتبر است. پاسخ را از ابتدا به‌صورت یک خروجی کامل و اختصاصی بازنویسی کن.",
               "حداقل ۴ خوشه با شناسه K-01 تا K-04، حداقل ۵ صفحه با شناسه P-01 تا P-05، حداقل ۸ اقدام با شناسه A-01 تا A-08 و حداقل ۳ مسیر صریح «مبدأ → مقصد» ارائه کن.",
-              "برای هر یک از ۸ اقدام، فیلدهای مستقل «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:» و «وضعیت اجرا:» را بنویس.",
+              "برای هر یک از ۸ اقدام، فیلدهای مستقل «بازه اجرا:»، «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:» و «وضعیت اجرا:» را بنویس. اقدامات را واقعاً میان سه بازه ۳۰، ۶۰ و ۹۰ روز توزیع کن.",
               "پاسخ قبلی فقط پیش‌نویس مردود است و نباید آن را خلاصه یا تأیید کنی."
             ].join("\n")
           }]

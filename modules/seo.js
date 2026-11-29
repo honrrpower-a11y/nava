@@ -93,6 +93,50 @@ function metaContent(html, name) {
   return "";
 }
 
+function extractApplicationSection(html, pageId) {
+  const source = String(html || "");
+  const opening = new RegExp("<(?:section|div)\\b[^>]*\\bid=[\\\"']" + pageId + "[\\\"'][^>]*>", "i").exec(source);
+  if (!opening) return "";
+  const contentStart = opening.index + opening[0].length;
+  const nextPage = /<(?:section|div)\b[^>]*class=["'][^"']*\bpage\b[^"']*["'][^>]*>/gi;
+  nextPage.lastIndex = contentStart;
+  const next = nextPage.exec(source);
+  const mainEnd = source.indexOf("</main>", contentStart);
+  const contentEnd = next ? next.index : mainEnd >= 0 ? mainEnd : source.length;
+  return source.slice(contentStart, contentEnd);
+}
+
+export function extractApplicationViews(html) {
+  const source = String(html || "");
+  const views = new Map();
+  const controls = [...source.matchAll(/<(?:button|a)\b([^>]*)>([\s\S]*?)<\/(?:button|a)>/gi)];
+  for (const match of controls) {
+    const route = match[1].match(/showPage\s*\(\s*['"]([^'"]+)['"]\s*\)/i);
+    if (!route) continue;
+    const pageId = route[1].trim();
+    if (!/^[A-Za-z][A-Za-z0-9_-]{1,79}$/.test(pageId) || views.has(pageId)) continue;
+    const label = cleanMarkup(match[2]).slice(0, 120);
+    const sectionHtml = extractApplicationSection(source, pageId);
+    const sectionExists = Boolean(sectionHtml);
+    const titleMatch = sectionHtml.match(/<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/i);
+    const subheadings = [...sectionHtml.matchAll(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/gi)]
+      .map(item => cleanMarkup(item[1])).filter(Boolean).slice(0, 5);
+    const contentExcerpt = cleanMarkup(sectionHtml
+      .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style\b[\s\S]*?<\/style>/gi, " ")).slice(0, 360);
+    views.set(pageId, {
+      pageId,
+      label: label || pageId,
+      sectionExists,
+      heading: cleanMarkup(titleMatch?.[1] || ""),
+      subheadings,
+      contentExcerpt,
+      indexableUrl: false
+    });
+  }
+  return [...views.values()];
+}
+
 export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   const titleTags = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)];
   const title = cleanMarkup(titleTags[0]?.[1] || "");
@@ -128,6 +172,7 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
       return isLikelyPageUrl(target) ? target.href : "";
     } catch { return ""; }
   }).filter(Boolean))].slice(0, 100);
+  const applicationViews = extractApplicationViews(html);
   const findings = [];
   const add = (severity, code, titleText, detail, action) => findings.push({
     severity,
@@ -168,6 +213,7 @@ export function auditHtml(html, requestedUrl, finalUrl, status, contentType) {
   for (const item of findings) counts[item.severity] += 1;
   return {
     requestedUrl, finalUrl, status, contentType, title, description, canonical,
+    applicationViews,
     lang, viewport, robots: robots || "تنظیم نشده", h1, h2, h2Count: h2.length,
     contentExcerpt: contentText.slice(0, 1800), internalUrls,
     headingLevels, headingJumps, imageCount: images.length, imagesMissingAlt: missingAlt,
@@ -429,6 +475,8 @@ async function discoverSite(input) {
       auditLimit: MAX_AUDIT_PAGES,
       truncated: allUrls.length > reports.length || sitemapUrls.size >= MAX_DISCOVERED_URLS,
       pages: reports,
+      applicationViews: homeReport.applicationViews || [],
+      applicationViewCount: (homeReport.applicationViews || []).length,
       failures,
       manualUrlErrors
     },
