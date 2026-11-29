@@ -79,7 +79,8 @@ test("SEO audit extracts real in-app SPA views without mislabeling them as index
   assert.deepEqual(report.applicationViews.map(view => view.pageId), ["logoPage", "bizPage", "missingPage"]);
   assert.equal(report.applicationViews[0].sectionExists, true);
   assert.equal(report.applicationViews[0].heading, "طراحی لوگو");
-  assert.match(report.applicationViews[0].contentExcerpt, /طراحی لوگو/);
+  assert.deepEqual(report.applicationViews[0].subheadings, ["شناخت برند"]);
+  assert.match(report.applicationViews[0].contentExcerpt, /شناخت برند/);
   assert.equal(report.applicationViews[2].sectionExists, false);
   assert.equal(report.applicationViews.every(view => view.indexableUrl === false), true);
 });
