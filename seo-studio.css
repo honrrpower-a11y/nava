@@ -416,3 +416,16 @@
 #seoPage .seo-gsc-file-picker:hover{border-color:var(--gold)}
 #seoPage .seo-gsc-native-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 #seoPage .seo-gsc-native-input:focus-visible+.btn-secondary,#seoPage .seo-gsc-file-picker:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* Direct, user-authorized Search Console connection. */
+#seoPage .seo-gsc-direct{display:grid;gap:9px;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--panel)}
+#seoPage .seo-gsc-direct-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+#seoPage .seo-gsc-direct-heading strong{font-size:.86rem;color:var(--text)}
+#seoPage .seo-gsc-direct-heading span{font-size:.7rem;color:var(--gold);font-weight:800}
+#seoPage .seo-gsc-direct-actions{display:flex;flex-wrap:wrap;gap:8px}
+#seoPage .seo-gsc-property-row{display:grid;gap:7px}
+#seoPage .seo-gsc-property-row[hidden],#seoPage .seo-gsc-direct-actions [hidden]{display:none}
+#seoPage .seo-gsc-property-row label{font-size:.78rem;font-weight:800;color:var(--text)}
+#seoPage .seo-gsc-property-row select{width:100%;min-width:0}
+#seoPage .seo-gsc-direct button:disabled{opacity:.6;cursor:wait}
+@media(max-width:560px){#seoPage .seo-gsc-direct-actions{display:grid}#seoPage .seo-gsc-direct-actions button{width:100%}}

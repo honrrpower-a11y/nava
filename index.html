@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="office-workspace.css?v=office-back-to-top-20261118-1">
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
   <script src="app.js?v=seo-action-execution-20261129-1" defer></script>
-  <script src="seo-studio.js?v=seo-gsc-beginner-guide-20261129-1" defer></script>
+  <script src="seo-studio.js?v=seo-gsc-oauth-20261129-1" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="video-editor.css?v=video-editor-text-overlay-20261125-1">
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
-  <link rel="stylesheet" href="seo-studio.css?v=seo-gsc-beginner-guide-20261129-1">
+  <link rel="stylesheet" href="seo-studio.css?v=seo-gsc-oauth-20261129-1">
 </head>
 <body>
 
@@ -848,6 +848,21 @@
           <label for="seoStrategySite">آدرس سایت</label>
           <input id="seoStrategySite" class="studio-control" type="text" inputmode="url" autocomplete="url" maxlength="500" placeholder="https://example.com" required>
           <div class="seo-gsc-import">
+            <section class="seo-gsc-direct" aria-label="اتصال مستقیم گوگل سرچ کنسول">
+              <div class="seo-gsc-direct-heading"><strong>اتصال مستقیم به Google Search Console</strong><span>بدون دانلود یا آپلود فایل</span></div>
+              <p class="seo-gsc-help">با اجازه خودت، NAVI آمار واقعی کلیک، نمایش، عبارت‌های جست‌وجو و صفحات سایت را مستقیماً از گوگل می‌خواند. دسترسی فقط خواندنی است و هر زمان می‌توانی آن را قطع کنی.</p>
+              <div class="seo-gsc-direct-actions">
+                <button class="btn-primary" id="seoSearchConsoleConnect" type="button">اتصال امن حساب گوگل</button>
+                <button class="btn-secondary" id="seoSearchConsoleDisconnect" type="button" hidden>قطع اتصال گوگل</button>
+              </div>
+              <p class="seo-gsc-status" id="seoSearchConsoleConnectionStatus" role="status" aria-live="polite">وضعیت اتصال در حال بررسی است…</p>
+              <div class="seo-gsc-property-row" id="seoSearchConsolePropertyWrap" hidden>
+                <label for="seoSearchConsoleProperty">سایت متصل‌شده</label>
+                <select id="seoSearchConsoleProperty" class="studio-control"><option value="">انتخاب سایت…</option></select>
+                <button class="btn-secondary" id="seoSearchConsoleSync" type="button">دریافت آمار ۹۰ روز اخیر</button>
+              </div>
+              <p class="seo-gsc-help" id="seoSearchConsoleSyncStatus"></p>
+            </section>
             <label for="seoSearchConsoleCsv">داده واقعی سرچ کنسول (اختیاری)</label>
             <div class="seo-gsc-file-row"><label class="seo-gsc-file-picker" for="seoSearchConsoleCsv">انتخاب فایل CSV از گوشی یا رایانه</label><input id="seoSearchConsoleCsv" type="file" accept=".csv,text/csv" class="seo-gsc-native-input" aria-label="انتخاب فایل CSV سرچ کنسول"><button class="btn-secondary" id="seoSearchConsoleClear" type="button" hidden>حذف فایل</button></div>
             <p class="seo-gsc-help">این فایل فقط برای افزودن آمار واقعی گوگل است؛ اگر آن را نداری، NAVI همچنان می‌تواند سایت را از نظر فنی و محتوایی بررسی کند.</p>
@@ -1827,6 +1842,7 @@
 <footer>
   <div class="container">
     <strong>NAVA</strong>
+    <p><a href="privacy.html">سیاست حریم خصوصی و نحوه استفاده از داده‌های گوگل</a></p>
     <p>استودیوی هوشمند خلاقیت و رشد</p>
     <p>Create. Design. Grow.</p>
     <p>One Vision. One Mission. One NAVA.</p>

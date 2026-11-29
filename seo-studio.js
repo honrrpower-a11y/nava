@@ -104,7 +104,9 @@
       " | CTR " + (item.ctr === null ? "ثبت نشده" : (item.ctr * 100).toFixed(2) + "%") +
       " | رتبه " + (item.position === null ? "ثبت نشده" : number(item.position));
     return [
-      "داده واقعی Google Search Console واردشده توسط مالک (CSV):",
+      "داده واقعی Google Search Console — " + (data.source || "فایل CSV") + ":",
+      "سایت: " + (data.propertyUrl || "از فایل واردشده"),
+      "بازه گزارش: " + (data.startDate && data.endDate ? data.startDate + " تا " + data.endDate : "در فایل مشخص نشده"),
       "نوع گزارش: " + (data.kind === "pages" ? "صفحات" : "عبارت‌های جست‌وجو"),
       "نام فایل: " + (data.fileName || "CSV"),
       "تعداد ردیف‌های واردشده: " + data.rowCount,
@@ -115,7 +117,9 @@
       "فرصت‌های استخراج‌شده از همین داده:",
       ...data.opportunities.map(rowText),
       "نمونه ردیف‌های واقعی:",
-      ...data.records.slice(0, 80).map(rowText)
+      ...data.records.slice(0, 80).map(rowText),
+      ...(data.pages?.length ? ["نمونه صفحات واقعی:", ...data.pages.slice(0, 30).map(rowText)] : []),
+      ...(data.devices?.length ? ["عملکرد دستگاه‌ها:", ...data.devices.map(rowText)] : [])
     ].join("\n");
   }
   let auditBusy = false;
@@ -328,7 +332,7 @@
     const gsc = seoSearchConsoleImport;
     const gscReport = gsc ? `
       <section><h2>عملکرد جست‌وجوی واقعی — Google Search Console</h2>
-        <p class="note">منبع: فایل CSV واردشده توسط مالک · ${escapeReportHtml(gsc.fileName || "CSV")} · ${Number(gsc.rowCount).toLocaleString("fa-IR")} ردیف</p>
+        <p class="note">منبع: ${escapeReportHtml(gsc.source || "فایل CSV")} · ${escapeReportHtml(gsc.fileName || "CSV")} · ${Number(gsc.rowCount).toLocaleString("fa-IR")} ردیف · ${escapeReportHtml(gsc.propertyUrl || "")} · ${escapeReportHtml(gsc.startDate || "")} تا ${escapeReportHtml(gsc.endDate || "")}</p>
         <div class="kpis">
           <div><span>کلیک</span><b>${Number(gsc.clicks).toLocaleString("fa-IR")}</b></div>
           <div><span>نمایش</span><b>${Number(gsc.impressions).toLocaleString("fa-IR")}</b></div>
@@ -712,7 +716,168 @@
     dashboard.hidden = false;
   }
 
+  async function gscRequest(path, method = "GET", body = null) {
+    const config = window.NAVA_SEO_CONFIG;
+    const token = config?.getToken?.();
+    if (!token) throw new Error("برای اتصال سرچ کنسول ابتدا وارد حساب NAVA شو.");
+    const response = await fetch(config.apiBase + path, {
+      method,
+      headers: { "Authorization": "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) throw new Error(data.error || "ارتباط با Google Search Console ناموفق بود.");
+    return data;
+  }
+
+  function normalizeGscApiReport(data) {
+    const queries = safeArray(data.queries).map(item => ({ ...item, ctr: Number(item.ctr), position: Number(item.position) }));
+    const pages = safeArray(data.pages);
+    const devices = safeArray(data.devices);
+    // Totals come from the dimension-free Search Analytics query. Summing
+    // the top query rows would undercount the property because Google truncates rows.
+    const clicks = Number(data.totals?.clicks || 0);
+    const impressions = Number(data.totals?.impressions || 0);
+    const avgPosition = data.totals?.position === null || data.totals?.position === undefined ? null : Number(data.totals.position);
+    const ctr = Number(data.totals?.ctr ?? (impressions ? clicks / impressions : 0));
+    const opportunities = queries.filter(item => item.impressions >= 10 &&
+      ((item.position >= 4 && item.position <= 20) || item.ctr < ctr * 0.65))
+      .sort((a, b) => b.impressions - a.impressions).slice(0, 30);
+    seoSearchConsoleImport = {
+      kind: "queries", source: "اتصال مستقیم و مجاز API گوگل", fileName: "Google Search Console API",
+      propertyUrl: data.propertyUrl, startDate: data.startDate, endDate: data.endDate,
+      rowCount: queries.length, clicks, impressions, ctr, avgPosition,
+      records: queries, opportunities, pages, devices
+    };
+    renderSearchConsolePreview(seoSearchConsoleImport);
+    const status = byId("seoSearchConsoleStatus");
+    setText(status, "اتصال مستقیم برقرار است · " + queries.length.toLocaleString("fa-IR") +
+      " عبارت · " + clicks.toLocaleString("fa-IR") + " کلیک · " +
+      impressions.toLocaleString("fa-IR") + " نمایش · بازه " + data.startDate + " تا " + data.endDate);
+  }
+
+  async function loadGscSites(selectedSite) {
+    const data = await gscRequest("/gsc/sites");
+    const select = byId("seoSearchConsoleProperty");
+    if (!select) return;
+    select.replaceChildren(new Option("انتخاب سایت…", ""));
+    data.sites.forEach(site => select.add(new Option(site.siteUrl + " · " + site.permissionLevel, site.siteUrl)));
+    if (selectedSite || data.selectedSite) select.value = selectedSite || data.selectedSite;
+    byId("seoSearchConsolePropertyWrap").hidden = false;
+    byId("seoSearchConsoleDisconnect").hidden = false;
+    byId("seoSearchConsoleConnect").hidden = true;
+    setText(byId("seoSearchConsoleConnectionStatus"), "حساب گوگل متصل است. سایت موردنظر را انتخاب کن.");
+  }
+
+  async function loadGscConnection() {
+    const connect = byId("seoSearchConsoleConnect");
+    const status = byId("seoSearchConsoleConnectionStatus");
+    if (!connect || !status) return;
+    const callbackResult = new URLSearchParams(location.search).get("gsc");
+    if (callbackResult) {
+      const messages = {
+        connected: "حساب گوگل با موفقیت متصل شد.",
+        "setup-required": "تنظیمات OAuth گوگل هنوز تکمیل نشده است.",
+        cancelled: "اتصال توسط کاربر لغو شد.",
+        "expired-state": "درخواست اتصال منقضی شده است؛ دوباره تلاش کن.",
+        "invalid-state": "درخواست اتصال معتبر نیست؛ دوباره تلاش کن.",
+        "token-exchange-failed": "تبادل امن کد گوگل انجام نشد.",
+        "connection-failed": "اتصال گوگل کامل نشد؛ دوباره تلاش کن."
+      };
+      setText(status, messages[callbackResult] || "بازگشت از گوگل انجام شد.");
+      history.replaceState({}, document.title, location.pathname + location.hash);
+    }
+    try {
+      const data = await gscRequest("/gsc/status");
+      if (!data.configured) {
+        setText(status, "اتصال مستقیم هنوز در سمت سرور پیکربندی نشده است؛ آپلود CSV همچنان در دسترس است.");
+        connect.disabled = true;
+        connect.textContent = "اتصال پس از تنظیم امن گوگل فعال می‌شود";
+        return;
+      }
+      connect.disabled = false;
+      connect.textContent = "اتصال امن حساب گوگل";
+      if (data.connected) await loadGscSites(data.propertyUrl);
+      else {
+        setText(status, "هنوز حساب گوگلی متصل نشده است. دسترسی فقط‌خواندنی درخواست می‌شود.");
+        byId("seoSearchConsoleDisconnect").hidden = true;
+      }
+    } catch (error) {
+      setText(status, error.message);
+    }
+  }
+
+  async function syncGscReport() {
+    const siteUrl = byId("seoSearchConsoleProperty")?.value || "";
+    const status = byId("seoSearchConsoleSyncStatus");
+    if (!siteUrl) { setText(status, "ابتدا سایت موردنظر را انتخاب کن."); return; }
+    const button = byId("seoSearchConsoleSync");
+    button.disabled = true;
+    setText(status, "در حال دریافت آمار واقعی از گوگل…");
+    try {
+      await gscRequest("/gsc/select", "POST", { siteUrl });
+      const end = new Date();
+      end.setUTCDate(end.getUTCDate() - 3); // avoid the newest incomplete Search Console days
+      const start = new Date(end);
+      start.setUTCDate(start.getUTCDate() - 89);
+      const iso = value => value.toISOString().slice(0, 10);
+      const data = await gscRequest("/gsc/report", "POST", { startDate: iso(start), endDate: iso(end) });
+      normalizeGscApiReport(data);
+      setText(status, "داده‌ها با موفقیت از گوگل دریافت شدند. NAVI در تحلیل بعدی از همین آمار استفاده می‌کند.");
+    } catch (error) {
+      setText(status, error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function connectGsc() {
+    const button = byId("seoSearchConsoleConnect");
+    const status = byId("seoSearchConsoleConnectionStatus");
+    button.disabled = true;
+    setText(status, "در حال آماده‌سازی اتصال امن گوگل…");
+    try {
+      const data = await gscRequest("/gsc/connect", "POST", {});
+      location.assign(data.authorizationUrl);
+    } catch (error) {
+      setText(status, error.message);
+      button.disabled = false;
+    }
+  }
+
+  async function disconnectGsc() {
+    if (!window.confirm("اتصال Google Search Console قطع شود؟ داده‌های دسترسی ذخیره‌شده در NAVA حذف می‌شوند.")) return;
+    const button = byId("seoSearchConsoleDisconnect");
+    button.disabled = true;
+    try {
+      await gscRequest("/gsc/connection", "DELETE");
+      seoSearchConsoleImport = null;
+      byId("seoSearchConsolePropertyWrap").hidden = true;
+      byId("seoSearchConsoleConnect").hidden = false;
+      byId("seoSearchConsoleConnect").disabled = false;
+      byId("seoSearchConsoleConnect").textContent = "اتصال امن حساب گوگل";
+      button.hidden = true;
+      setText(byId("seoSearchConsoleConnectionStatus"), "اتصال گوگل قطع شد و اطلاعات دسترسی از NAVA حذف شد.");
+      setText(byId("seoSearchConsoleStatus"), "داده مستقیم سرچ کنسول دیگر در تحلیل‌ها استفاده نمی‌شود.");
+      renderSearchConsolePreview(null);
+    } catch (error) {
+      setText(byId("seoSearchConsoleConnectionStatus"), error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function init() {
+    loadGscConnection();
+    byId("seoSearchConsoleConnect")?.addEventListener("click", connectGsc);
+    byId("seoSearchConsoleSync")?.addEventListener("click", syncGscReport);
+    byId("seoSearchConsoleDisconnect")?.addEventListener("click", disconnectGsc);
+    byId("seoSearchConsoleProperty")?.addEventListener("change", async event => {
+      if (!event.target.value) return;
+      try { await gscRequest("/gsc/select", "POST", { siteUrl: event.target.value }); }
+      catch (error) { setText(byId("seoSearchConsoleConnectionStatus"), error.message); }
+    });
     const gscGuideToggle = byId("seoSearchConsoleGuideToggle");
     const gscGuide = byId("seoSearchConsoleGuide");
     gscGuideToggle?.addEventListener("click", () => {
