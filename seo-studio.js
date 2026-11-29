@@ -283,6 +283,11 @@
               detail.textContent = "Sitemap: " + ((data.discovery.sitemapFiles || []).length ? data.discovery.sitemapFiles.join("، ") : "پیدا نشد؛ پیوندهای داخلی صفحه اصلی بررسی شدند") +
                 (data.discovery.truncated ? " — ممیزی نمونه‌ای و محدود به ۱۸ صفحه است." : "");
               summaryHost.append(detail);
+              (data.discovery.applicationViews || []).forEach(view => {
+                const line = document.createElement("p");
+                line.textContent = "نمای داخلی برنامه: " + view.label + " — " + (view.heading || view.pageId) + " — URL مستقل نیست";
+                summaryHost.append(line);
+              });
               auditedPages.forEach(item => {
                 const line = document.createElement("p");
                 line.textContent = item.finalUrl + " — " + (item.title || "بدون عنوان") +
@@ -315,7 +320,7 @@
               "تعداد صفحات واقعاً ممیزی‌شده: " + crawlData.discovery.auditedCount + " از سقف " + crawlData.discovery.auditLimit,
               "تعداد نماهای داخلی برنامه (بدون URL مستقل): " + (crawlData.discovery.applicationViewCount || 0),
               "نماهای داخلی استخراج‌شده از کنترل‌های واقعی سایت:",
-              ...(crawlData.discovery.applicationViews || []).map(view => view.pageId + " — " + view.label + " — بخش متناظر در HTML: " + (view.sectionExists ? "پیدا شد" : "پیدا نشد") + " — URL مستقل و قابل ایندکس: خیر"),
+              ...(crawlData.discovery.applicationViews || []).map(view => view.pageId + " — " + view.label + " — بخش متناظر در HTML: " + (view.sectionExists ? "پیدا شد" : "پیدا نشد") + " — تیتر: " + (view.heading || "ثبت نشده") + " — زیرتیترها: " + (view.subheadings || []).join("، ") + " — نمونه محتوای واقعی: " + (view.contentExcerpt || "قابل استخراج نبود") + " — URL مستقل و قابل ایندکس: خیر"),
               "URLهای کشف‌شده (نمونه تا ۳۰ مورد):",
               (crawlData.discovery.discoveredUrls || []).slice(0, 30).join("\n"),
               "خلاصه صفحات ممیزی‌شده:",
