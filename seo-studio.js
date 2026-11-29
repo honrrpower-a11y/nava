@@ -335,14 +335,14 @@
     if (panel) panel.hidden = false;
     const crawl = window.NAVA_SEO_LAST_CRAWL;
     const pages = safeArray(crawl?.discovery?.pages);
-    const evidence = pages.slice(0, 12).map(page => [
+    const evidence = pages.slice(0, 8).map(page => [
       "URL: " + page.finalUrl,
       "Title: " + (page.title || "ثبت نشده"),
       "Description: " + (page.description || "ثبت نشده"),
       "H1: " + safeArray(page.h1).join(" | "),
       "H2: " + safeArray(page.h2).slice(0, 8).join(" | "),
-      "Content: " + (page.contentExcerpt || "").slice(0, 350),
-      "Findings: " + safeArray(page.findings).slice(0, 3).map(item => item.code + " — " + item.title + " — " + item.detail).join(" | ")
+      "Content: " + (page.contentExcerpt || "").slice(0, 250),
+      "Findings: " + safeArray(page.findings).slice(0, 2).map(item => item.code + " — " + item.title + " — " + item.detail).join(" | ")
     ].join("\n")).join("\n\n");
     const message = [
       "اقدام انتخاب‌شده از نقشه راه سئو را به یک بسته اصلاح قابل اعمال تبدیل کن.",
@@ -352,7 +352,7 @@
       "شواهد واقعی صفحات ممیزی‌شده:",
       evidence || "گزارش crawl در دسترس نیست؛ فقط از اطلاعات خود اقدام استفاده کن و موارد نامعلوم را حدس نزن.",
       "برنامه استراتژی قبلی:",
-      byId("seoStrategyReply")?.innerText?.slice(0, 7000) || "در دسترس نیست.",
+      byId("seoStrategyReply")?.innerText?.slice(0, 6000) || "در دسترس نیست.",
       "فقط همین اقدام را آماده کن. هر خروجی را دقیقاً برای URL/صفحه هدف بنویس. اگر به داده یا دسترسی بیرونی نیاز دارد، آن را صریحاً مشخص کن. هیچ تغییری را انجام‌شده یا منتشرشده اعلام نکن."
     ].join("\n\n");
     try {
