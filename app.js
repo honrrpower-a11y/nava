@@ -4369,7 +4369,7 @@ async function sendMessageToNavi(options = {}) {
     localImageContext ? "تحلیل بصری محلی (فقط ویژگی‌های پیکسلی):\n" + localImageContext : "",
     visionImage ? "تصویر واقعی نیز به همین درخواست پیوست شده است؛ آن را مستقیماً مشاهده و تحلیل کن. گزارش پیکسلی محلی را با تشخیص معنایی اشتباه نگیر و فقط درباره مواردی که واقعاً در تصویر می‌بینی اظهارنظر کن." : "",
     visionImages.length ? "به این درخواست "+visionImages.length+" تصویر واقعی پیوست شده است. هر تصویر را جداگانه ببین و سپس همه را با هم مقایسه کن؛ هیچ‌کدام را صرفاً از روی نام فایل حدس نزن." : "",
-    seoStrategy ? "وظیفه قطعی تو تدوین استراتژی اختصاصی سئوی کل سایت است. پیام جاری شامل دستور کامل، آدرس سایت و نتیجه کشف صفحات است؛ آن را مبنا قرار بده و خودت تحلیل، خوشه‌بندی کلیدواژه، معماری صفحات و برنامه اجرایی ۳۰/۶۰/۹۰ روزه را تولید کن. کاربر نباید برای شروع، شرح ایده یا بریف دیگری وارد کند. هرگز پیام درخواستِ واردکردن شرح درخواست یا ایده را برنگردان." : seoReport ? "وظیفه قطعی تو تحلیل همین گزارش سئوی پیوست‌شده است. گزارش و داده‌های واقعی در پیام کاربر آمده‌اند؛ آن‌ها را بررسی کن، ایرادها را اولویت‌بندی کن و برنامه اصلاح عملی بده. از کاربر درخواست شرح ایده یا بریف نکن و پاسخ عمومیِ درخواستِ واردکردن توضیحات نده." : requestContext && !storyPlan ? "پاسخ را با توجه به همین محیط و اطلاعات زمینه‌ای ارائه کن؛ اگر اقدامی به ابزار استودیو نیاز دارد، قبل از ادعای انجام آن راهنمایی کن." : "",
+    seoStrategy ? (options.seoStrategyMode === "user-controlled" ? "وظیفه قطعی تو اجرای درخواست مشخص کاربر در استودیوی سئو است. از دستور و توضیحات مالک که در پیام جاری آمده استفاده کن و فقط همان محدوده را انجام بده؛ این درخواست از کادر اختصاصی «کنترل توسط من» آمده است. هرگز کاربر را به پرکردن بریف دیگری ارجاع نده." : "وظیفه قطعی تو تدوین مستقل استراتژی اختصاصی سئوی کل سایت است. این درخواست از حالت «هوشمند با NAVI» آمده است؛ کادر «دستور و توضیحات من» عمداً خارج از این مسیر است و نباید برای دریافت دستور یا بریف به آن مراجعه کنی. فقط از آدرس سایت و شواهد خزنده در پیام جاری استفاده کن، خودت تحلیل، خوشه‌بندی کلیدواژه، معماری صفحات و برنامه اجرایی ۳۰/۶۰/۹۰ روزه را تولید کن. هرگز پیام درخواستِ واردکردن شرح درخواست یا ایده را برنگردان.") : seoReport ? "وظیفه قطعی تو تحلیل همین گزارش سئوی پیوست‌شده است. گزارش و داده‌های واقعی در پیام کاربر آمده‌اند؛ آن‌ها را بررسی کن، ایرادها را اولویت‌بندی کن و برنامه اصلاح عملی بده. از کاربر درخواست شرح ایده یا بریف نکن و پاسخ عمومیِ درخواستِ واردکردن توضیحات نده." : requestContext && !storyPlan ? "پاسخ را با توجه به همین محیط و اطلاعات زمینه‌ای ارائه کن؛ اگر اقدامی به ابزار استودیو نیاز دارد، قبل از ادعای انجام آن راهنمایی کن." : "",
     videoEditorMode ? "راهنمای ویژه بخش تدوین ویدئو: کاربر در ویرایشگر محلی ویدئو است، نه در ابزار ساخت ویدئو از عکس. به پرسش واقعی او درباره تدوین پاسخ مستقیم و کاربردی بده و مراحل را با نام کنترل‌های موجود در همین ویرایشگر توضیح بده. امکانات شناخته‌شده شامل افزودن و انتخاب کلیپ، تنظیم ابتدا و انتهای کلیپ، جابه‌جایی ترتیب، تقسیم در زمان فعلی، تکثیر و حذف بازه‌ای از فایل اصلی، افزودن موسیقی و تنظیم بلندی آن، افزودن چند لایه متن با زمان شروع و پایان و محل و اندازه و رنگ و انیمیشن، انتخاب نسبت تصویر و ساخت خروجی نهایی است. اگر درباره یکی از این ابزارها سؤال شد، همان ابزار را توضیح بده و از موضوع ساخت ویدئو از عکس یا تولید طرح صحنه منحرف نشو. NAVI در این بخش فقط راهنمایی متنی ارائه می‌کند و نباید ادعا کند خودش کلیپ را تغییر داده، دکمه‌ای را زده یا خروجی ساخته است. فقط وقتی کاربر صریحاً درخواست ساخت ویدئو از عکس یا تولید سناریو کرد، موضوع را به آن فرایند مرتبط کن. پاسخ عادی و قابل‌فهم بده؛ JSON یا طرح صحنه تولید نکن." : "",
     selectedService === "ویدئو و صدا" && !videoEditorMode ? "راهنمای ویژه استودیوی ویدئو: تو خودت کارگردان و تصمیم‌گیرنده تمام جزئیات خلاقانه هستی. برای هر صحنه مستقل، طرح اجرایی ساختاریافته تولید کن؛ از تکرار یک حرکت یا چیدمان برای همه صحنه‌ها خودداری کن. چیدمان هر صحنه را مستقل و بر اساس روایت انتخاب کن؛ تک‌عکس پیش‌فرض نیست و باید در صورت تناسب از ترکیب‌های چندعکسی مثل triptych، grid، stagger، hero-stack، polaroid و free نیز استفاده کنی. اگر transition=page-turn انتخاب شد، فقط همان صحنه باید دقیقاً یک عکس و layout=single داشته باشد؛ این محدودیت به صحنه‌های دیگر سرایت نمی‌کند و برای آلبومی یا پلکانی کردن چند عکس از page-turn استفاده نکن. در صورت نیاز برای عکس‌های متعدد صحنه‌های جداگانه بساز (حداکثر ۲۰ صحنه). خروجی باید فقط یک شیء JSON معتبر با schema دقیق nava.video.scene-plan.v1 و آرایه scenes باشد؛ هر صحنه باید مدت، شماره عکس‌ها، contentMode، layout، photoMotion، تنظیمات جایگاه عکس، background، frame، artDirection، photoTreatment، accentColor و آرایه layers را داشته باشد؛ هر لایه متن باید متن، position، align، motion، delay، exit، font، size، style، orientation، color و underline داشته باشد؛ همچنین reveal را از بین none/word/char و sound را از بین none/type/impact/whoosh/sparkle انتخاب کن؛ transition را از بین cut/fade/slide-left/slide-right/zoom/page-turn و colorMode را از بین auto/manual انتخاب کن. برای متن‌های نمایشی در صورت تناسب از word یا char استفاده کن و برای ورود عنوان یا لوگو افکت صوتی متناسب انتخاب کن؛ از افکت صوتی برای همه لایه‌ها بی‌دلیل استفاده نکن. فقط enumهای تعریف‌شده در راهنمای موتور را استفاده کن؛ توضیح یا فرمان متنی خارج از JSON ننویس. انتخاب‌ها را بر اساس محتوای واقعی بریف و عکس‌ها انجام بده، نه قواعد ثابت و شرط‌های کلمه‌ای.": "",
     officeRequestContext
@@ -4412,6 +4412,7 @@ async function sendMessageToNavi(options = {}) {
         isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.seoReport === true || options.seoStrategy === true,
         seoReport: options.seoReport === true,
         seoStrategy: options.seoStrategy === true,
+        seoStrategyMode: options.seoStrategyMode === "user-controlled" ? "user-controlled" : "autonomous",
         saveToMemory: saveThisMessageToMemory,
         history: isHomePage || options.videoPlan === true || storyPlan || seoReport || seoStrategy ? [] : naviHistory.slice(-NAVI_CONTEXT_MESSAGES),
         image: visionImage,
@@ -4653,7 +4654,7 @@ async function sendMessageToNavi(options = {}) {
 }
 
 // SEO Studio: use the same direct, button-triggered request pattern as Story Studio.
-window.navaSeoNaviRequest = function({ message, context, strategy = false, seoStrategy = false } = {}) {
+window.navaSeoNaviRequest = function({ message, context, strategy = false, seoStrategy = false, seoStrategyMode = "autonomous" } = {}) {
   const cleanMessage = String(message || "").trim();
   if (!cleanMessage) return false;
   const service = "سئو";
@@ -4666,8 +4667,9 @@ window.navaSeoNaviRequest = function({ message, context, strategy = false, seoSt
     messageOverride: cleanMessage,
     serviceOverride: service,
     contextOverride: seoContext,
-    seoReport: strategy !== true,
-    seoStrategy: strategy === true || seoStrategy === true
+    seoReport: strategy !== true && seoStrategy !== true,
+    seoStrategy: strategy === true || seoStrategy === true,
+    seoStrategyMode: seoStrategyMode === "user-controlled" ? "user-controlled" : "autonomous"
   });
 };
 

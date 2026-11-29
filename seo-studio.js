@@ -415,6 +415,7 @@
       let strategyMode = "smart";
       const setStrategyMode = mode => {
         strategyMode = mode === "manual" ? "manual" : "smart";
+        strategyForm.dataset.mode = strategyMode;
         const manual = strategyMode === "manual";
         byId("seoModeSmart")?.classList.toggle("is-active", !manual);
         byId("seoModeManual")?.classList.toggle("is-active", manual);
@@ -432,6 +433,7 @@
       };
       byId("seoModeSmart")?.addEventListener("click", () => setStrategyMode("smart"));
       byId("seoModeManual")?.addEventListener("click", () => setStrategyMode("manual"));
+      setStrategyMode("smart");
       byId("seoManualWordExport")?.addEventListener("click", downloadSeoWordReport);
       byId("seoManualPdfExport")?.addEventListener("click", printSeoPdfReport);
       strategyForm.addEventListener("reset", () => window.setTimeout(() => setStrategyMode("smart"), 0));
@@ -446,7 +448,7 @@
           return;
         }
         const site = byId("seoStrategySite")?.value.trim() || "";
-        const isManualMode = strategyMode === "manual";
+        const isManualMode = strategyForm.dataset.mode === "manual";
         window.NAVA_SEO_LAST_MODE = isManualMode ? "user-controlled" : "autonomous";
         window.NAVA_SEO_LAST_CRAWL = null;
         const selectedTask = isManualMode ? (byId("seoStrategyTask")?.selectedOptions?.[0]?.textContent?.trim() || "درخواست سفارشی") : "انتخاب مستقل NAVI";
@@ -609,22 +611,23 @@
         ].join("\n");
         const request = {
           message,
+          mode: isManualMode ? "user-controlled" : "autonomous",
           context: {
             task: isManualMode ? "اجرای درخواست سفارشی SEO با کنترل مالک" : "استراتژی رشد ارگانیک کل سایت",
             mode: isManualMode ? "user-controlled" : "autonomous",
             requestedOperation: isManualMode ? selectedTask : "autonomous-strategy",
-            brief: ["حالت: " + (isManualMode ? "کنترل توسط من" : "هوشمند با NAVI"), "نوع عملیات: " + selectedTask, "سایت: " + site, "صفحات هدف: " + pageLines.join(" | "), "حوزه: " + business, "مخاطب: " + audience, "هدف: " + goal, evidence, siteEvidence, extra].filter(Boolean).join("\n")
+            ...(isManualMode ? { brief: ["نوع عملیات: " + selectedTask, "سایت: " + site, "صفحات هدف: " + pageLines.join(" | "), "حوزه: " + business, "مخاطب: " + audience, "هدف: " + goal, evidence, siteEvidence, "دستور و توضیحات مالک: " + extra].filter(Boolean).join("\n") } : { siteEvidence })
           }
         };
         button.disabled = true;
         button.textContent = "در حال تدوین استراتژی…";
-        setText(status, "در حال ارسال بریف و تدوین نقشه رشد توسط NAVI…");
+        setText(status, isManualMode ? "در حال ارسال دستور و توضیحات تو به NAVI…" : "در حال ارسال مستقیم شواهد سایت به NAVI برای تدوین استراتژی مستقل…");
         renderStrategyReply("");
         const dashboard = byId("seoStrategyDashboard");
         if (dashboard) dashboard.hidden = true;
         window.NAVA_SEO_REQUEST_MODE = "strategy";
         try {
-          const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true, seoStrategy: true });
+          const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true, seoStrategy: true, seoStrategyMode: isManualMode ? "user-controlled" : "autonomous" });
           if (sent === false) return; // NAVI has already emitted the specific error event; preserve its message.
         } catch (error) {
           window.NAVA_SEO_REQUEST_MODE = "";
