@@ -276,10 +276,12 @@
       printWindow.document.open();
       printWindow.document.write(html);
       printWindow.document.close();
-      printWindow.onload = () => {
-        printWindow.focus();
-        printWindow.print();
-      };
+      window.setTimeout(() => {
+        if (!printWindow.closed) {
+          printWindow.focus();
+          printWindow.print();
+        }
+      }, 350);
     } catch (error) {
       printWindow?.close();
       setText(byId("seoStrategyStatus"), error?.message || "آماده‌سازی PDF ناموفق بود.");
@@ -444,9 +446,9 @@
           return;
         }
         const site = byId("seoStrategySite")?.value.trim() || "";
+        const isManualMode = strategyMode === "manual";
         window.NAVA_SEO_LAST_MODE = isManualMode ? "user-controlled" : "autonomous";
         window.NAVA_SEO_LAST_CRAWL = null;
-        const isManualMode = strategyMode === "manual";
         const selectedTask = isManualMode ? (byId("seoStrategyTask")?.selectedOptions?.[0]?.textContent?.trim() || "درخواست سفارشی") : "انتخاب مستقل NAVI";
         const manualPages = isManualMode ? (byId("seoStrategyPages")?.value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
         const business = isManualMode ? (byId("seoStrategyBusiness")?.value.trim() || "") : "";
