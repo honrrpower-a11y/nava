@@ -735,12 +735,12 @@
     const queries = safeArray(data.queries).map(item => ({ ...item, ctr: Number(item.ctr), position: Number(item.position) }));
     const pages = safeArray(data.pages);
     const devices = safeArray(data.devices);
-    const clicks = queries.reduce((sum, item) => sum + item.clicks, 0);
-    const impressions = queries.reduce((sum, item) => sum + item.impressions, 0);
-    const weighted = queries.filter(item => item.impressions > 0);
-    const weight = weighted.reduce((sum, item) => sum + item.impressions, 0);
-    const avgPosition = weight ? weighted.reduce((sum, item) => sum + item.position * item.impressions, 0) / weight : null;
-    const ctr = impressions ? clicks / impressions : 0;
+    // Totals come from the dimension-free Search Analytics query. Summing
+    // the top query rows would undercount the property because Google truncates rows.
+    const clicks = Number(data.totals?.clicks || 0);
+    const impressions = Number(data.totals?.impressions || 0);
+    const avgPosition = data.totals?.position === null || data.totals?.position === undefined ? null : Number(data.totals.position);
+    const ctr = Number(data.totals?.ctr ?? (impressions ? clicks / impressions : 0));
     const opportunities = queries.filter(item => item.impressions >= 10 &&
       ((item.position >= 4 && item.position <= 20) || item.ctr < ctr * 0.65))
       .sort((a, b) => b.impressions - a.impressions).slice(0, 30);
