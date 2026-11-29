@@ -7,6 +7,7 @@ import { handleMusicRoute } from "./modules/music.js";
 import { handleLogoRoute } from "./modules/logo.js";
 import { handleBusinessRoute } from "./modules/business.js";
 import { handleSeoRoute } from "./modules/seo.js";
+import { handleGscRoute } from "./modules/google-search-console.js";
 
 export default {
   async fetch(request, env) {
@@ -41,6 +42,9 @@ export default {
     if (url.pathname === "/logo/generate") {
       return await handleLogoRoute({ request, env, origin, corsOrigin });
     }
+
+    const gscResponse = await handleGscRoute({ request, env, origin, corsOrigin });
+    if (gscResponse) return gscResponse;
 
     const seoResponse = await handleSeoRoute({ request, env, origin, corsOrigin });
     if (seoResponse) return seoResponse;
