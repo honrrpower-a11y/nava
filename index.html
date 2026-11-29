@@ -18,8 +18,8 @@
   <link rel="stylesheet" href="office-navi-guide.css?v=office-two-tabs-20261118-1">
   <link rel="stylesheet" href="office-workspace.css?v=office-back-to-top-20261118-1">
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
-  <script src="app.js?v=seo-smart-direct-handoff-20261129-1" defer></script>
-  <script src="seo-studio.js?v=seo-smart-direct-handoff-20261129-1" defer></script>
+  <script src="app.js?v=seo-action-execution-20261129-1" defer></script>
+  <script src="seo-studio.js?v=seo-action-execution-20261129-1" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="video-editor.css?v=video-editor-text-overlay-20261125-1">
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
-  <link rel="stylesheet" href="seo-studio.css?v=seo-manual-rich-report-exports-20261129-1">
+  <link rel="stylesheet" href="seo-studio.css?v=seo-action-execution-20261129-1">
 </head>
 <body>
 
@@ -917,6 +917,11 @@
             </div>
             <p class="seo-dashboard-footnote" id="seoDashFootnote">این نمودارها فقط داده‌های همین نوبت بررسی را نشان می‌دهند؛ رتبه و ترافیک گوگل بدون اتصال Search Console قابل نمایش نیست.</p>
           </section>
+          <section class="seo-site-findings-panel" id="seoSiteFindingsPanel" aria-live="polite">
+            <div class="seo-site-findings-heading"><h3>یافته‌های بین‌صفحه‌ای و ساختار سایت</h3><span>فقط بر پایه صفحات ممیزی‌شده</span></div>
+            <div id="seoSiteFindings" hidden></div>
+            <p class="seo-link-graph-summary" id="seoLinkGraphSummary" hidden></p>
+          </section>
           <section class="seo-manual-export-actions" id="seoManualExportActions" hidden aria-label="خروجی گزارش سفارشی">
             <div><strong>گزارش آماده ارائه</strong><span>نسخه قابل ویرایش Word یا نسخه چاپی PDF</span></div>
             <div class="seo-manual-export-buttons">
@@ -928,6 +933,15 @@
             <div class="seo-roadmap-visual-heading"><div><span class="studio-step">90-DAY EXECUTION MAP</span><h3>نقشه تصویری اقدامات ۹۰ روزه</h3></div><span>اقدام‌های استخراج‌شده از برنامه NAVI</span></div>
             <div class="seo-roadmap-phase-summary" id="seoRoadmapPhaseSummary"></div>
             <div class="seo-roadmap-action-list" id="seoRoadmapActionList"></div>
+          </section>
+          <section class="seo-action-workspace" id="seoActionWorkspace" hidden aria-live="polite">
+            <div class="seo-action-workspace-heading"><div><span class="studio-step">NAVI SEO EXECUTION</span><h3 id="seoActionTitle">آماده‌سازی اصلاح</h3></div><span>پیش‌نویس اجرایی؛ انتشار روی سایت نیازمند تأیید و دسترسی مالک است.</span></div>
+            <p class="seo-action-status" id="seoActionStatus" role="status"></p>
+            <div class="seo-action-reply" id="seoActionReply"></div>
+            <div class="seo-strategy-reply-actions">
+              <button class="btn-secondary" type="button" id="seoActionCopy">کپی خروجی اصلاح</button>
+              <button class="btn-secondary" type="button" id="seoActionDownload">دریافت پیش‌نویس</button>
+            </div>
           </section>
           <section class="seo-strategy-panel seo-strategy-summary-panel" id="seoStrategySummaryPanel" hidden aria-live="polite">
             <h3>خلاصه استراتژی</h3>
