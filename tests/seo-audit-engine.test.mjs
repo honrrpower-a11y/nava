@@ -65,6 +65,29 @@ test("SEO audit does not claim that missing canonical or low word count is a def
 
 
 
+
+test("SEO audit excludes hidden SPA panels from page metrics but still inventories them as app views", () => {
+  const html = [
+    "<html lang=\"fa\"><head><title>صفحه اصلی نوا</title><meta name=\"description\" content=\"توضیح صفحه اصلی نوا برای کاربران\"></head><body>",
+    "<button onclick=\"showPage('logoPage')\">طراحی لوگو</button>",
+    "<section class=\"page active\" id=\"homePage\"><h1>صفحه اصلی نوا</h1><h2>استودیوهای خلاقیت</h2><p>محتوای قابل مشاهده صفحه اصلی</p><a href=\"/business-guide.html\">راهنمای کسب‌وکار</a></section>",
+    "<section class=\"page\" id=\"logoPage\"><h1>استودیوی طراحی لوگو</h1><h2>هویت بصری برند</h2><p>این محتوا در نمای مخفی برنامه است</p><a href=\"/hidden-logo-route\">لینک داخلی مخفی</a></section>",
+    "<div hidden><h1>پنجره پنهان</h1><img src=\"/hidden.png\"></div>",
+    "<div aria-hidden=\"true\"><h2>محتوای غیرقابل مشاهده</h2></div>",
+    "<div style=\"display:none\"><h2>پنل غیرفعال</h2></div>",
+    "</body></html>"
+  ].join("");
+  const report = auditHtml(html, baseUrl, baseUrl, 200, "text/html");
+  assert.deepEqual(report.h1, ["صفحه اصلی نوا"]);
+  assert.deepEqual(report.h2, ["استودیوهای خلاقیت"]);
+  assert.equal(report.imageCount, 0);
+  assert.deepEqual(report.internalUrls, ["https://example.com/business-guide.html"]);
+  assert.equal(report.applicationViews.length, 1);
+  assert.equal(report.applicationViews[0].pageId, "logoPage");
+  assert.match(report.applicationViews[0].contentExcerpt, /هویت بصری برند/);
+  assert.doesNotMatch(report.contentExcerpt, /نمای مخفی|پنجره پنهان|غیرفعال/);
+});
+
 test("SEO audit extracts real in-app SPA views without mislabeling them as indexable URLs", () => {
   const html = [
     "<html><body>",
