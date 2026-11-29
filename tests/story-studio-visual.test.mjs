@@ -47,7 +47,7 @@ test("Story Studio renders vertical slides and exports PNG locally", () => {
   assert.match(app, /exportCanvas\.toBlob/);
   assert.match(app, /nava-story-/);
   assert.match(html, /id="storyVisualSlides"/);
-  assert.match(html, /story=empty-text-layer-recovery-20261127-1/);
+  assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
   assert.match(css, /\.story-visual-canvas/);
 });
 
@@ -63,7 +63,7 @@ test("NAVI can request optional user photos per slide and the renderer uses them
 test("Story design requests are isolated from chat history and memory", () => {
   assert.match(app, /isolatedContext: isHomePage \|\| options\.videoPlan === true \|\| storyPlan/);
   assert.match(app, /saveThisMessageToMemory = options\.videoPlan === true \|\| storyPlan/);
-  assert.match(app, /history: isHomePage \\|\\| options\\.videoPlan === true \\|\\| storyPlan \\|\\| seoReport \\|\\| seoStrategy \\? \\[\\]/);
+  assert.match(app, /history: isHomePage \\|\\| options\\.videoPlan === true \\|\\| storyPlan \\|\\| seoReport \\|\\| seoStrategy \\|\\| seoAction \\? \\[\\]/);
 });
 
 test("backend recognizes Story Studio requests only on storyPage and allocates a plan budget", () => {
