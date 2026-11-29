@@ -207,7 +207,8 @@ test("SEO Search Console CSV import is parsed, displayed, and included in report
   assert.match(studio, /gscReport/);
   assert.match(html, /id="seoSearchConsoleCsv"/);
   assert.match(html, /id="seoSearchConsolePreview"/);
-  assert.match(html, /گزارش Queries یا Pages/);
+  assert.match(html, /گزارش عملکرد را باز کن/);
+  assert.match(html, /انتخاب فایل CSV از گوشی یا رایانه/);
   assert.match(styles, /seo-gsc-import/);
   assert.match(styles, /seo-gsc-preview/);
 });
