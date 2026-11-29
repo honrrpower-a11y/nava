@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="office-workspace.css?v=office-back-to-top-20261118-1">
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
   <script src="app.js?v=seo-strategy-server-mode-20261129-1" defer></script>
-  <script src="seo-studio.js?v=seo-autonomous-discovery-20261129-1" defer></script>
+  <script src="seo-studio.js?v=seo-autonomous-ui-20261129-2" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
@@ -837,34 +837,13 @@
       </div>
       <div class="studio-workspace-grid seo-navi-workspace">
         <form class="studio-brief-card" id="seoNaviBriefForm">
-          <span class="studio-step">SEO GROWTH STRATEGY</span>
-          <h2>نقشه رشد ارگانیک کل سایت</h2>
-          <p>دامنه سایت را وارد کن؛ NAVI خودش صفحات را کشف و ممیزی می‌کند و از شواهد واقعی، نقشه رشد و برنامه اجرایی ۳۰/۶۰/۹۰ روزه می‌سازد.</p>
-          <label for="seoStrategySite">دامنه یا آدرس اصلی سایت</label>
-          <input id="seoStrategySite" class="studio-control" type="text" inputmode="url" maxlength="500" placeholder="https://example.com">
-          <label for="seoStrategyPages">صفحات اضافه برای بررسی (اختیاری؛ هر آدرس در یک خط)</label>
-          <textarea id="seoStrategyPages" class="studio-control studio-brief-input" maxlength="12000" placeholder="اگر صفحه خاصی مهم است، URL آن را وارد کن؛ حداکثر ۱۰ نشانی اضافه"></textarea>
-          <p class="studio-note">فقط دامنه را وارد کن؛ NAVI به‌صورت خودکار robots.txt و sitemap را می‌خواند، صفحات را کشف می‌کند و تا ۱۸ صفحه را واقعاً ممیزی می‌کند. می‌توانی حداکثر ۱۰ صفحه اضافه هم معرفی کنی.</p>
-          <label for="seoStrategyBusiness">حوزه فعالیت، محصول یا خدمت اصلی</label>
-          <input id="seoStrategyBusiness" class="studio-control" type="text" maxlength="300" placeholder="مثلاً فروش تجهیزات ورزشی یا آموزش آنلاین">
-          <label for="studioAudience-seo">مخاطب و بازار هدف</label>
-          <input id="studioAudience-seo" class="studio-control" type="text" maxlength="220" placeholder="مثلاً خریداران فارسی‌زبان در ایران">
-          <label for="studioTask-seo">هدف اصلی سئو</label>
-          <select id="studioTask-seo" class="studio-control">
-            <option>استراتژی رشد ارگانیک کل سایت</option>
-            <option>افزایش فروش و درخواست مشتری</option>
-            <option>افزایش آگاهی از برند و اعتبار تخصصی</option>
-            <option>رشد یک دسته محصول یا خدمت مشخص</option>
-            <option>بهبود ساختار و کیفیت محتوای سایت</option>
-            <option>تحقیق موضوع و نیت جست‌وجو</option>
-            <option>بهینه‌سازی محتوای صفحه</option>
-          </select>
-          <label for="seoStrategyEvidence">اطلاعات موجود و داده‌های واقعی (اختیاری)</label>
-          <textarea id="seoStrategyEvidence" class="studio-control studio-brief-input" maxlength="3500" placeholder="کلمات کلیدی شناخته‌شده، صفحات مهم، محصولات، مناطق هدف، رقبا یا آمار Search Console را در صورت دسترسی وارد کن."></textarea>
-          <label for="studioBrief-seo">درخواست تکمیلی یا اولویت خاص</label>
-          <textarea id="studioBrief-seo" class="studio-control studio-brief-input" maxlength="3500" placeholder="مثلاً تمرکز روی خدمات پرفروش، بازار محلی یا برنامه سه‌ماهه..."></textarea>
-          <div class="studio-brief-actions"><button class="btn-primary" type="submit" id="seoStrategySubmit">ادامه کار با NAVI</button><button class="btn-secondary" type="reset">پاک کردن فرم</button></div>
-          <p class="studio-note">NAVI داده‌های ارائه‌شده را مبنا قرار می‌دهد. حجم جست‌وجو، رتبه گوگل یا شکاف رقبا بدون منبع واقعی تخمین قطعی زده نمی‌شود.</p>
+          <span class="studio-step">AUTONOMOUS SEO STRATEGY</span>
+          <h2>NAVI خودش سایت را بررسی می‌کند</h2>
+          <p>فقط آدرس سایت را وارد کن. NAVI صفحات را کشف می‌کند، محتوای آن‌ها را تحلیل می‌کند و فرصت‌های رشد و برنامه اجرایی ۳۰/۶۰/۹۰ روزه را خودش استخراج می‌کند.</p>
+          <label for="seoStrategySite">آدرس سایت</label>
+          <input id="seoStrategySite" class="studio-control" type="text" inputmode="url" autocomplete="url" maxlength="500" placeholder="https://example.com" required>
+          <p class="studio-note">نیازی به نوشتن حوزه فعالیت، مخاطب، کلمات کلیدی، فهرست صفحات یا برنامه زمانی نیست؛ NAVI این موارد را تا جای ممکن از خود سایت استخراج می‌کند و فرضیه‌ها را از واقعیت جدا نشان می‌دهد.</p>
+          <div class="studio-brief-actions"><button class="btn-primary" type="submit" id="seoStrategySubmit">کشف سایت و تدوین استراتژی با NAVI</button><button class="btn-secondary" type="reset">پاک کردن</button></div>
         </form>
         <aside class="studio-output-card" id="seoNaviOutputCard" data-studio-output-card>
           <span class="studio-step">SEO SITE ROADMAP</span><h2>استراتژی و برنامه اجرایی</h2>

@@ -102,3 +102,15 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(html, /NAVI به‌صورت خودکار robots\.txt و sitemap را می‌خواند/);
   assert.match(html, /seo-studio\.js\?v=seo-autonomous-discovery-20261129-1/);
 });
+
+
+test("SEO strategy UI asks only for the site URL and lets NAVI derive the rest", () => {
+  const start = html.indexOf('<form class="studio-brief-card" id="seoNaviBriefForm">');
+  const end = html.indexOf("</form>", start);
+  const form = html.slice(start, end);
+  assert.match(form, /id="seoStrategySite"[^>]*required/);
+  assert.match(form, /NAVI خودش سایت را بررسی می‌کند/);
+  assert.match(form, /کشف سایت و تدوین استراتژی با NAVI/);
+  assert.doesNotMatch(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
+  assert.match(html, /seo-studio\.js\?v=seo-autonomous-ui-20261129-2/);
+});
