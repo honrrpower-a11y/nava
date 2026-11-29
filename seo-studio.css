@@ -392,3 +392,22 @@
 #seoPage .seo-gsc-preview p,#seoPage .seo-gsc-preview li{margin:0;color:var(--muted);font-size:.78rem;line-height:1.8;overflow-wrap:anywhere}
 #seoPage .seo-gsc-preview h4{margin:4px 0 0;font-size:.8rem}
 #seoPage .seo-gsc-preview ul{margin:0;padding-right:20px;display:grid;gap:4px}
+
+
+/* Beginner-friendly Google Search Console walkthrough. */
+#seoPage .seo-gsc-guide-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:4px 0}
+#seoPage .seo-gsc-guide-actions button{min-height:38px}
+#seoPage .seo-gsc-open-link{display:inline-flex;align-items:center;min-height:38px;color:var(--gold);font-size:.78rem;font-weight:800;text-decoration:none}
+#seoPage .seo-gsc-open-link:hover{text-decoration:underline}
+#seoPage .seo-gsc-guide{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--panel);display:grid;gap:12px}
+#seoPage .seo-gsc-guide[hidden]{display:none}
+#seoPage .seo-gsc-guide-intro strong{display:block;color:var(--text);font-size:.88rem}
+#seoPage .seo-gsc-guide-intro p,#seoPage .seo-gsc-steps p,#seoPage .seo-gsc-guide-tip{margin:5px 0 0;color:var(--muted);font-size:.77rem;line-height:1.95}
+#seoPage .seo-gsc-steps{list-style:none;display:grid;gap:12px;margin:0;padding:0}
+#seoPage .seo-gsc-steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+#seoPage .seo-gsc-step-number{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--panel2);border:1px solid var(--border);color:var(--gold);font-weight:900}
+#seoPage .seo-gsc-steps li strong{display:block;color:var(--text);font-size:.8rem}
+#seoPage .seo-gsc-steps b{color:var(--text);direction:ltr;unicode-bidi:embed}
+#seoPage .seo-gsc-guide-tip{padding:10px;border-radius:9px;background:var(--panel2)}
+#seoPage .seo-gsc-guide-tip strong{color:var(--text)}
+@media(max-width:560px){#seoPage .seo-gsc-guide-actions{align-items:stretch;flex-direction:column}#seoPage .seo-gsc-guide-actions>*{width:100%;justify-content:center}}
