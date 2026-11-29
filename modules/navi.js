@@ -3018,8 +3018,8 @@ async function handleChat({
   const isVideoPlanRequest = shouldUseNaviVideoPlanContext(input, page);
   const isStoryPlanRequest = shouldUseNaviStoryPlanContext(input, page);
   // A real SEO audit handoff gets a dedicated, report-first instruction path.
-  const isSeoReportRequest = input.seoReport === true && page === "seoPage";
-  const isSeoStrategyRequest = input.seoStrategy === true && page === "seoPage";
+  const isSeoStrategyRequest = input.seoStrategy === true;
+  const isSeoReportRequest = input.seoReport === true && !isSeoStrategyRequest;
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
@@ -3044,7 +3044,7 @@ async function handleChat({
       ].join("\n")
     : isSeoStrategyRequest
     ? [
-        "صفحه فعال: استودیوی سئو نوا؛ درخواست حاضر تدوین استراتژی رشد ارگانیک کل سایت است، نه تحلیل یک گزارش ممیزی منفرد.",
+        "صفحه فعال: استودیوی سئو نوا؛ درخواست حاضر تدوین استراتژی است، نه تحلیل یک گزارش ممیزی منفرد. حالت اجرا: " + (input.seoStrategyMode === "user-controlled" ? "کنترل توسط من؛ دستور و توضیحات مالک مرجع اصلی است." : "هوشمند با NAVI؛ بدون نیاز به کادر دستور و توضیحات مالک.") ,
         "بریف، دامنه، حوزه کسب‌وکار، مخاطب، هدف و در صورت وجود خلاصه بررسی URLها در پیام جاری آمده‌اند. تمام این داده‌ها را بخوان و آن‌ها را به یک برنامه اختصاصی و اجرایی تبدیل کن. از پاسخ عمومی و فهرست کلی اصول سئو خودداری کن.",
         "ابتدا دامنه شواهد را دقیق اعلام کن: فقط URLهایی را بررسی‌شده بدان که در پیام جاری گزارش موفق و مشخص دارند. اگر URL یا گزارش واقعی ارائه نشده، صریحاً بنویس «هیچ صفحه‌ای در این نوبت به‌صورت فنی بررسی نشده است». از دامنه تنها، ادعای crawl، sitemap discovery، شناخت رقبا، صفحات موجود یا شکاف محتوایی نکن.",
         "بین واقعیت تأییدشده، فرضیه پیشنهادی و داده مفقود مرزبندی کن. عبارت‌های کلیدی بدون داده ابزار تحقیق فقط فرضیه‌اند؛ حجم جست‌وجو، سختی، رتبه، CPC و سهم بازار نساز. بازار جغرافیایی و مخاطب را فقط از بریف بگیر.",
