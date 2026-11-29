@@ -88,7 +88,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /input\?\.seoStrategy === true && page === "seoPage"/);
   assert.match(html, /app\.js\?v=seo-strategy-server-mode-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-autonomous-discovery-20261129-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-autonomous-ui-20261129-2/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -99,8 +99,8 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /NAVI به‌صورت خودکار robots\.txt و sitemap را می‌خواند/);
-  assert.match(html, /seo-studio\.js\?v=seo-autonomous-discovery-20261129-1/);
+  assert.match(html, /NAVI خودش سایت را بررسی می‌کند/);
+  assert.match(html, /seo-studio\.js\?v=seo-autonomous-ui-20261129-2/);
 });
 
 
