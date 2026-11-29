@@ -4655,7 +4655,7 @@ async function sendMessageToNavi(options = {}) {
 // SEO Studio: use the same direct, button-triggered request pattern as Story Studio.
 window.navaSeoNaviRequest = function({ message, context, strategy = false } = {}) {
   const cleanMessage = String(message || "").trim();
-  if (!cleanMessage || !getNaviToken()) return false;
+  if (!cleanMessage) return false;
   const service = "سئو";
   const seoContext = context && typeof context === "object" ? context : {};
   if (Array.from(serviceSelect.options).some(option => option.value === service)) serviceSelect.value = service;
