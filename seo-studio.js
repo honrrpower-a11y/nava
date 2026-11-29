@@ -665,6 +665,39 @@
   }
 
   function init() {
+    const gscInput = byId("seoSearchConsoleCsv");
+    const gscClear = byId("seoSearchConsoleClear");
+    gscInput?.addEventListener("change", async () => {
+      const file = gscInput.files?.[0];
+      if (!file) return;
+      const status = byId("seoSearchConsoleStatus");
+      if (file.size > 5 * 1024 * 1024) {
+        setText(status, "حجم فایل باید کمتر از ۵ مگابایت باشد.");
+        gscInput.value = "";
+        return;
+      }
+      try {
+        const parsed = parseSeoCsv(await file.text());
+        parsed.fileName = file.name;
+        seoSearchConsoleImport = parsed;
+        setText(status, parsed.rowCount.toLocaleString("fa-IR") + " ردیف از گزارش " +
+          (parsed.kind === "pages" ? "Pages" : "Queries") + " آماده شد · " +
+          parsed.clicks.toLocaleString("fa-IR") + " کلیک · " +
+          parsed.impressions.toLocaleString("fa-IR") + " نمایش · " +
+          parsed.opportunities.length.toLocaleString("fa-IR") + " فرصت قابل بررسی");
+        if (gscClear) gscClear.hidden = false;
+      } catch (error) {
+        seoSearchConsoleImport = null;
+        setText(status, error?.message || "خواندن CSV ناموفق بود.");
+        if (gscClear) gscClear.hidden = true;
+      }
+    });
+    gscClear?.addEventListener("click", () => {
+      seoSearchConsoleImport = null;
+      if (gscInput) gscInput.value = "";
+      setText(byId("seoSearchConsoleStatus"), "داده سرچ کنسول حذف شد؛ تحلیل بعدی بدون آمار عملکرد انجام می‌شود.");
+      gscClear.hidden = true;
+    });
     const form = byId("seoAuditForm");
     if (!form || form.dataset.initialized === "true") return;
     form.dataset.initialized = "true";
