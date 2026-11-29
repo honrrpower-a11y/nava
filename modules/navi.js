@@ -2603,6 +2603,7 @@ async function requestGeminiModel({
   contents,
   videoPlan = false,
   storyPlan = false,
+  seoStrategy = false,
   maxAttempts = NAVI_GEMINI_MAX_ATTEMPTS,
   fetchImpl = fetch
 }) {
@@ -2632,7 +2633,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan || storyPlan ? 8192 : 4096,
+              maxOutputTokens: videoPlan || storyPlan || seoStrategy ? 8192 : 4096,
               responseMimeType: "application/json"
             }
           }),
@@ -2707,6 +2708,7 @@ export async function requestGemini({
   contents,
   videoPlan = false,
   storyPlan = false,
+  seoStrategy = false,
   fetchImpl = fetch
 }) {
   try {
@@ -2717,6 +2719,7 @@ export async function requestGemini({
       contents,
       videoPlan,
       storyPlan,
+      seoStrategy,
       fetchImpl
     });
   } catch (primaryError) {
@@ -2739,6 +2742,7 @@ export async function requestGemini({
           contents,
           videoPlan,
           storyPlan,
+          seoStrategy,
           maxAttempts: 1,
           fetchImpl
         });
@@ -3228,7 +3232,8 @@ async function handleChat({
       systemInstruction,
       contents,
       videoPlan: isVideoPlanRequest,
-      storyPlan: isStoryPlanRequest
+      storyPlan: isStoryPlanRequest,
+      seoStrategy: isSeoStrategyRequest
     });
 
   } catch (error) {
