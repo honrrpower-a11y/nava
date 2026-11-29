@@ -270,6 +270,7 @@ test("SEO strategy requires evidence-based competitor intelligence without fabri
   const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(backend, /تحلیل رقبا و شکاف بازار/);
   assert.match(backend, /competitor entries C-01 and C-02/);
-  assert.match(backend, /evidence-based competitor intelligence/);
+  assert.match(backend, /Competitor evidence rules/);
   assert.match(backend, /never present hypotheses as completed live research/);
+  assert.match(backend, /تحلیل رقبا با حداقل دو ورودی C-01 و C-02/);
 });
