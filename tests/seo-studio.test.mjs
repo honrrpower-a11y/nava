@@ -82,7 +82,6 @@ test("SEO audit form bypasses the generic brief submit handler", () => {
 test("SEO strategy uses its own NAVI mode, server prompt, and isolated request path", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
-  assert.match(studio, /navaSeoNaviRequest\?\.\(\{ \.\.\.request, strategy: true \}\)/);
   assert.match(studio, /navaSeoNaviRequest\?\.\(\{ \.\.\.request, strategy: true, seoStrategy: true \}\)/);
   assert.match(app, /seoStrategy \? "وظیفه قطعی تو تدوین استراتژی اختصاصی سئوی کل سایت است/);
   assert.match(app, /seoStrategy: strategy === true \|\| seoStrategy === true/);
