@@ -125,6 +125,8 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoStrategySite"[^>]*required/);
   assert.match(form, /هوشمند با NAVI/);
   assert.match(form, /کشف سایت و تدوین استراتژی با NAVI/);
-  assert.match(form, /id="seoManualFields" hidden/);\n  assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);\n  assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
+  assert.match(form, /id="seoManualFields" hidden/);
+  assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
+  assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
   assert.match(html, /seo-studio\.js\?v=seo-user-controlled-mode-20261129-1/);
 });
