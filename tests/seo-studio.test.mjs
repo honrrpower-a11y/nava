@@ -117,8 +117,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /هوشمند با NAVI/);
-  assert.match(html, /seo-studio\.js\?v=seo-gsc-oauth-20261129-1/);
+  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-gsc-oauth-20261129-1/);
 });
 
 
@@ -186,7 +185,10 @@ test("SEO roadmap actions can be prepared with NAVI and tracked by the user", ()
   assert.match(studio, /function runSeoAction\(action\)/);
   assert.match(studio, /seoAction: true/);
   assert.match(studio, /writeSeoActionStatus\(activeSeoActionId, "prepared"\)/);
-  assert.match(studio, /data-seo-action-done/);
+  assert.match(studio, /data-seo-action-status/);
+  assert.match(studio, /in_progress: "در حال اجرا"/);
+  assert.match(studio, /function downloadSeoActionPlanCsv\(\)/);
+  assert.match(studio, /NAVA-SEO-Action-Plan\.csv/);
   assert.match(app, /seoAction: options\.seoAction === true/);
   assert.match(app, /seoAction = false/);
   assert.match(backend, /const isSeoActionRequest = input\.seoAction === true && page === "seoPage"/);
@@ -237,8 +239,7 @@ test("Search Console CSV parser handles export title rows, quoted commas, and me
     '"Query","Clicks","Impressions","CTR","Position"',
     '"best, seo","12","1200","1%","5.5"',
     '"nava","50","500","10%","1.2"'
-  ].join("\n");
-  const result = parser(csv);
+  ].join("\n");  const result = parser(csv);
   assert.equal(result.kind, "queries");
   assert.equal(result.rowCount, 2);
   assert.equal(result.clicks, 62);
