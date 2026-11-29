@@ -624,7 +624,7 @@
         if (dashboard) dashboard.hidden = true;
         window.NAVA_SEO_REQUEST_MODE = "strategy";
         try {
-          const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true });
+          const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true, seoStrategy: true });
           if (sent === false) return; // NAVI has already emitted the specific error event; preserve its message.
         } catch (error) {
           window.NAVA_SEO_REQUEST_MODE = "";

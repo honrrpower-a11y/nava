@@ -83,7 +83,10 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(studio, /navaSeoNaviRequest\?\.\(\{ \.\.\.request, strategy: true \}\)/);
-  assert.match(app, /seoReport: strategy !== true,[\s\S]{0,80}seoStrategy: strategy === true/);
+  assert.match(studio, /navaSeoNaviRequest\?\.\(\{ \.\.\.request, strategy: true, seoStrategy: true \}\)/);
+  assert.match(app, /seoStrategy \? "وظیفه قطعی تو تدوین استراتژی اختصاصی سئوی کل سایت است/);
+  assert.match(app, /seoStrategy: strategy === true \|\| seoStrategy === true/);
+  assert.match(app, /seoReport: strategy !== true,[\s\S]{0,100}seoStrategy: strategy === true \|\| seoStrategy === true/);
   assert.match(app, /seoStrategy: options\.seoStrategy === true/);
   assert.match(app, /else if \(seoReport \|\| seoStrategy\)/);
   assert.match(backend, /const isSeoStrategyRequest = input\.seoStrategy === true && page === "seoPage"/);
