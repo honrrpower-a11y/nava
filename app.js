@@ -4379,7 +4379,7 @@ async function sendMessageToNavi(options = {}) {
   ].filter(Boolean).join("\n\n");
 
 
-  if (options.videoPlan !== true && !storyPlan && !seoReport) {
+  if (options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy) {
     sendRequest.disabled = true;
     sendRequest.textContent = "ناوی در حال پاسخ‌گویی...";
     setNaviStatus("پیامت ارسال شد؛ ناوی در حال بررسی آن است...");
@@ -4387,8 +4387,8 @@ async function sendMessageToNavi(options = {}) {
   } else if (storyPlan) {
     const status = document.getElementById("storyMessage");
     if (status) { status.textContent = "NAVI در حال طراحی اسلایدهاست…"; status.classList.add("show"); }
-  } else if (seoReport) {
-    window.dispatchEvent(new CustomEvent("nava:seo-status", { detail: { status: "در حال تحلیل گزارش با NAVI…" } }));
+  } else if (seoReport || seoStrategy) {
+    window.dispatchEvent(new CustomEvent("nava:seo-status", { detail: { status: seoStrategy ? "در حال تدوین استراتژی با NAVI…" : "در حال تحلیل گزارش با NAVI…" } }));
   }
 
   try {
@@ -4509,7 +4509,7 @@ async function sendMessageToNavi(options = {}) {
     const shouldNameThread = !isHomePage && threadBeforeNaming && Number(threadBeforeNaming.message_count || 0) === 0;
     if (storyPlan) {
       window.dispatchEvent(new CustomEvent("nava:navi-reply", { detail: { service: selectedService, reply: data.storyPlan && typeof data.storyPlan === "object" ? data.storyPlan : reply, storyPlan: true, status: "" } }));
-    } else if (seoReport) {
+    } else if (seoReport || seoStrategy) {
       window.dispatchEvent(new CustomEvent("nava:seo-reply", { detail: { reply } }));
     } else if (options.videoPlan === true) {
       // Only the explicit "design/build with NAVI" flow returns a structured
@@ -4528,7 +4528,7 @@ async function sendMessageToNavi(options = {}) {
       }
     }
     try {
-      if (!storyPlan && !seoReport) renderNaviOfficeAction(data.officeAction, { target: options.officeTarget ? "office" : "chat" });
+      if (!storyPlan && !seoReport && !seoStrategy) renderNaviOfficeAction(data.officeAction, { target: options.officeTarget ? "office" : "chat" });
       if (options.officeDiagnostic) {
         const card = document.getElementById("naviOfficeActionCard");
         const slot = document.getElementById(options.officeTarget ? "officeActionCardSlot" : "naviOfficeActionChatSlot");
@@ -4599,12 +4599,12 @@ async function sendMessageToNavi(options = {}) {
         if (result.status === "rejected") console.warn("NAVI background synchronization failed:", result.reason);
       });
     });
-    if (seoReport) return true;
+    if (seoReport || seoStrategy) return true;
 
   } catch (error) {
-    if (naviSessionVersion !== requestVersion) return seoReport ? false : undefined;
+    if (naviSessionVersion !== requestVersion) return (seoReport || seoStrategy) ? false : undefined;
 
-    if (seoReport) {
+    if (seoReport || seoStrategy) {
       window.dispatchEvent(new CustomEvent("nava:seo-error", { detail: { message: error?.message || "ارتباط با NAVI ناموفق بود." } }));
       return false;
     }
