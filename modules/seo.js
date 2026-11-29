@@ -136,15 +136,15 @@ function extractVisibleContentMarkup(html) {
     ["script", "style", "template", "noscript", "svg"].includes(tagName)
   );
   visible = removeHtmlElements(visible, (tagName, attributes) => {
-    const classValue = attributes.match(/\\bclass\\s*=\\s*["']([^"']*)["']/i)?.[1] || "";
-    const styleValue = attributes.match(/\\bstyle\\s*=\\s*["']([^"']*)["']/i)?.[1] || "";
+    const classValue = attributes.match(/\bclass\s*=\s*["']([^"']*)["']/i)?.[1] || "";
+    const styleValue = attributes.match(/\bstyle\s*=\s*["']([^"']*)["']/i)?.[1] || "";
     const isInactiveAppPage = ["section", "div"].includes(tagName) &&
-      classValue.split(/\\s+/).includes("page") &&
-      !classValue.split(/\\s+/).includes("active");
-    const isHidden = /(?:^|\\s)hidden(?:\\s|=|$)/i.test(attributes) ||
-      /\\baria-hidden\\s*=\\s*["']true["']/i.test(attributes) ||
-      /\\binert(?:\\s|=|$)/i.test(attributes) ||
-      /(?:^|;)\\s*(?:display\\s*:\\s*none|visibility\\s*:\\s*hidden)\\s*(?:;|$)/i.test(styleValue);
+      classValue.split(/\s+/).includes("page") &&
+      !classValue.split(/\s+/).includes("active");
+    const isHidden = /(?:^|\s)hidden(?:\s|=|$)/i.test(attributes) ||
+      /\baria-hidden\s*=\s*["']true["']/i.test(attributes) ||
+      /\binert(?:\s|=|$)/i.test(attributes) ||
+      /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:;|$)/i.test(styleValue);
     return isInactiveAppPage || isHidden;
   });
   return visible;
