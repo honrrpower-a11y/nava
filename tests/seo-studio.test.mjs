@@ -82,6 +82,9 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(app, /else if \(seoReport \|\| seoStrategy\)/);
   assert.match(backend, /const isSeoStrategyRequest = input\.seoStrategy === true && page === "seoPage"/);
   assert.match(backend, /درخواست حاضر تدوین استراتژی رشد ارگانیک کل سایت است/);
+  assert.match(backend, /MANDATORY SEO STRATEGY OUTPUT CONTRACT/);
+  assert.match(backend, /at least 4 distinct keyword clusters/);
+  assert.match(backend, /at least 8 concrete actions/);
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /input\?\.seoStrategy === true && page === "seoPage"/);
   assert.match(html, /app\.js\?v=seo-strategy-server-mode-20261129-1/);
