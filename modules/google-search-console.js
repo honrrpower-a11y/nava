@@ -33,11 +33,12 @@ function validDate(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value + "T00:00:00Z"));
 }
-function redirectResult(result) {
-  return Response.redirect(ALLOWED_ORIGIN + "/?gsc=" + encodeURIComponent(result), 302);
+function redirectResult(result, env) {
+  const appUrl = env.NAVA_APP_URL || (ALLOWED_ORIGIN + "/nava/");
+  return Response.redirect(new URL("?gsc=" + encodeURIComponent(result), appUrl).href, 302);
 }
 function credentials(env) {
-  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GSC_TOKEN_ENCRYPTION_KEY && env.NAVI_SESSION_SECRET);
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GSC_TOKEN_ENCRYPTION_KEY && env.GSC_REDIRECT_URI && env.NAVA_APP_URL && env.NAVI_SESSION_SECRET);
 }
 async function encryptionKey(env) {
   const raw = fromB64url(env.GSC_TOKEN_ENCRYPTION_KEY);
@@ -140,19 +141,19 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
   // Google redirects here without the NAVA frontend Origin header. State is one-time,
   // random, stored hashed in D1, and bound to the initiating authenticated account.
   if (path === "/gsc/callback" && request.method === "GET") {
-    if (!credentials(env) || !env.NAVA_DB) return redirectResult("setup-required");
+    if (!credentials(env) || !env.NAVA_DB) return redirectResult("setup-required", env);
     const googleError = url.searchParams.get("error");
-    if (googleError) return redirectResult("cancelled");
+    if (googleError) return redirectResult("cancelled", env);
     const code = url.searchParams.get("code") || "";
     const state = url.searchParams.get("state") || "";
-    if (!code || !/^[A-Za-z0-9_-]{40,80}$/.test(state)) return redirectResult("invalid-state");
+    if (!code || !/^[A-Za-z0-9_-]{40,80}$/.test(state)) return redirectResult("invalid-state", env);
     try {
       const stateHash = await digest(state);
       const stateRow = await env.NAVA_DB.prepare(
         "DELETE FROM gsc_oauth_states WHERE state_hash = ? AND expires_at > ? RETURNING owner_id"
       ).bind(stateHash, Math.floor(Date.now() / 1000)).first();
-      if (!stateRow?.owner_id) return redirectResult("expired-state");
-      const redirectUri = new URL("/gsc/callback", request.url).href;
+      if (!stateRow?.owner_id) return redirectResult("expired-state", env);
+      const redirectUri = env.GSC_REDIRECT_URI;
       const tokenResponse = await fetch(GOOGLE_TOKEN, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -162,15 +163,15 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
         })
       });
       const tokenData = await tokenResponse.json().catch(() => ({}));
-      if (!tokenResponse.ok || !tokenData.refresh_token) return redirectResult("token-exchange-failed");
+      if (!tokenResponse.ok || !tokenData.refresh_token) return redirectResult("token-exchange-failed", env);
       const encrypted = await encryptToken(tokenData.refresh_token, env);
       const now = new Date().toISOString();
       await env.NAVA_DB.prepare(
         "INSERT INTO gsc_connections (owner_id, token_ciphertext, token_iv, scopes, property_url, connected_at, updated_at) VALUES (?, ?, ?, ?, NULL, ?, ?) ON CONFLICT(owner_id) DO UPDATE SET token_ciphertext=excluded.token_ciphertext, token_iv=excluded.token_iv, scopes=excluded.scopes, property_url=NULL, connected_at=excluded.connected_at, updated_at=excluded.updated_at, last_synced_at=NULL"
       ).bind(stateRow.owner_id, encrypted.ciphertext, encrypted.iv, SCOPE, now, now).run();
-      return redirectResult("connected");
+      return redirectResult("connected", env);
     } catch {
-      return redirectResult("connection-failed");
+      return redirectResult("connection-failed", env);
     }
   }
 
@@ -189,7 +190,7 @@ export async function handleGscRoute({ request, env, origin, corsOrigin }) {
     await db.prepare(
       "INSERT INTO gsc_oauth_states (state_hash, owner_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
     ).bind(stateHash, ownerId, expires, new Date().toISOString()).run();
-    const redirectUri = new URL("/gsc/callback", request.url).href;
+    const redirectUri = env.GSC_REDIRECT_URI;
     const authUrl = new URL(GOOGLE_AUTH);
     authUrl.search = new URLSearchParams({
       client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirectUri, response_type: "code",
