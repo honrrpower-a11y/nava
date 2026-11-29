@@ -135,15 +135,94 @@
     form.dataset.initialized = "true";
     window.addEventListener("nava:seo-status", event => setText(byId("seoNaviHandoffState"), event.detail?.status || ""));
     window.addEventListener("nava:seo-reply", event => {
+      const reply = event.detail?.reply || "";
+      if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
+        setText(byId("seoStrategyStatus"), "استراتژی دریافت شد");
+        setText(byId("seoStrategyReply"), reply);
+        byId("seoStrategyPlaceholder")?.setAttribute("hidden", "");
+        window.NAVA_SEO_REQUEST_MODE = "";
+        return;
+      }
       setText(byId("seoNaviHandoffState"), "پاسخ NAVI دریافت شد");
-      setText(byId("seoNaviReply"), event.detail?.reply || "");
+      setText(byId("seoNaviReply"), reply);
       byId("seoNaviReplyWrap").hidden = false;
     });
     window.addEventListener("nava:seo-error", event => {
+      const message = event.detail?.message || "خطا در ارتباط با NAVI";
+      if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
+        setText(byId("seoStrategyStatus"), "ارسال ناموفق");
+        setText(byId("seoStrategyReply"), message);
+        window.NAVA_SEO_REQUEST_MODE = "";
+        return;
+      }
       setText(byId("seoNaviHandoffState"), "ارسال ناموفق");
-      setText(byId("seoNaviReply"), event.detail?.message || "خطا در ارتباط با NAVI");
+      setText(byId("seoNaviReply"), message);
       byId("seoNaviReplyWrap").hidden = false;
     });
+    const strategyForm = byId("seoNaviBriefForm");
+    if (strategyForm && strategyForm.dataset.initialized !== "true") {
+      strategyForm.dataset.initialized = "true";
+      strategyForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!strategyForm.reportValidity()) return;
+        const token = window.NAVA_SEO_CONFIG?.getToken?.();
+        const status = byId("seoStrategyStatus");
+        const button = byId("seoStrategySubmit");
+        if (!token) {
+          setText(status, "برای تدوین استراتژی ابتدا وارد حساب نوا شو.");
+          return;
+        }
+        const site = byId("seoStrategySite")?.value.trim() || "";
+        const business = byId("seoStrategyBusiness")?.value.trim() || "";
+        const audience = byId("studioAudience-seo")?.value.trim() || "";
+        const goal = byId("studioTask-seo")?.selectedOptions?.[0]?.textContent?.trim() || "";
+        const evidence = byId("seoStrategyEvidence")?.value.trim() || "";
+        const extra = byId("studioBrief-seo")?.value.trim() || "";
+        if (!site && !business && !evidence && !extra) {
+          setText(status, "برای شروع، آدرس سایت یا حوزه فعالیت را وارد کن.");
+          byId("seoStrategySite")?.focus();
+          return;
+        }
+        const message = [
+          "برای این پروژه یک استراتژی سئوی جامع و اجرایی در سطح کل سایت طراحی کن؛ فقط توصیه عمومی یا متن تبلیغاتی نده.",
+          "خروجی باید شامل: ۱) تشخیص وضعیت و فرضیه‌های قابل‌بررسی، ۲) دسته‌بندی موضوعات و خوشه‌های کلیدواژه، ۳) نیت جست‌وجوی هر خوشه، ۴) نقشه صفحات و جلوگیری از هم‌نوع‌خواری کلمات کلیدی، ۵) پیشنهاد صفحات ستون و مقالات پشتیبان، ۶) شکاف محتوایی فقط بر اساس شواهد ارائه‌شده، ۷) معماری لینک‌سازی داخلی، ۸) برنامه اجرایی اولویت‌بندی‌شده ۳۰/۶۰/۹۰ روزه، ۹) شاخص‌های سنجش و روش پایش باشد.",
+          "برای هر خوشه، عبارت محوری، چند عبارت مرتبط، نیت جست‌وجو، نوع صفحه مناسب، مخاطب، هدف تجاری و اولویت را مشخص کن. موضوعات را بر اساس ارتباط معنایی گروه‌بندی کن، نه فهرست پراکنده کلمات.",
+          "اگر اطلاعات کافی برای حجم جست‌وجو، سختی کلمه، رتبه، رقبا یا شکاف بازار وجود ندارد، عدد یا نتیجه نساز؛ آن را «نیازمند داده» علامت بزن و بگو با چه منبعی باید اعتبارسنجی شود. کلمات پیشنهادی را فرضیه تحقیق معرفی کن، نه داده آماری قطعی.",
+          "اگر آدرس سایت داده شده، از آن به‌تنهایی ادعای crawl کامل، مشاهده همه صفحات یا دسترسی به Search Console نکن. فقط صفحات و اطلاعاتی را تحلیل کن که واقعاً در پیام ارائه شده‌اند. برای بررسی کامل‌تر، فهرست URLها یا خروجی sitemap و داده Search Console را درخواست کن.",
+          "برنامه را متناسب با بازار، مخاطب و هدف کسب‌وکار تنظیم کن. از ساخت صفحات تکراری، keyword stuffing و تولید محتوای صرفاً حجیم پرهیز کن. در پایان، اولین ۵ اقدام قابل اجرا را به ترتیب اثر و هزینه اجرا فهرست کن.",
+          "", "آدرس سایت: " + (site || "ارائه نشده"),
+          "حوزه فعالیت و محصولات/خدمات: " + (business || "مشخص نشده"),
+          "مخاطب و بازار: " + (audience || "نیازمند تعیین"),
+          "هدف: " + (goal || "تشخیص بر اساس بریف"),
+          "داده‌ها و شواهد موجود: " + (evidence || "ارائه نشده"),
+          "درخواست تکمیلی: " + (extra || "ندارد")
+        ].join("\n");
+        const request = {
+          message,
+          context: {
+            task: "استراتژی رشد ارگانیک کل سایت",
+            brief: ["سایت: " + site, "حوزه: " + business, "مخاطب: " + audience, "هدف: " + goal, evidence, extra].filter(Boolean).join("\n")
+          }
+        };
+        button.disabled = true;
+        button.textContent = "در حال تدوین استراتژی…";
+        setText(status, "در حال ارسال بریف و تدوین نقشه رشد توسط NAVI…");
+        setText(byId("seoStrategyReply"), "");
+        byId("seoStrategyPlaceholder")?.removeAttribute("hidden");
+        window.NAVA_SEO_REQUEST_MODE = "strategy";
+        try {
+          const sent = await window.navaSeoNaviRequest?.(request);
+          if (sent === false) throw new Error("ارسال به NAVI انجام نشد؛ نشست ورود را بررسی کن.");
+        } catch (error) {
+          window.NAVA_SEO_REQUEST_MODE = "";
+          setText(status, "تدوین ناموفق");
+          setText(byId("seoStrategyReply"), error?.message || "خطا در تدوین استراتژی");
+        } finally {
+          button.disabled = false;
+          button.textContent = "تدوین استراتژی با NAVI";
+        }
+      });
+    }
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (auditBusy) return;
