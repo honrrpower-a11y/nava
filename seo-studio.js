@@ -3,6 +3,89 @@
   const byId = id => document.getElementById(id);
   const setText = (node, value) => { if (node) node.textContent = String(value ?? ""); };
   const safeArray = value => Array.isArray(value) ? value : [];
+
+  let seoSearchConsoleImport = null;
+
+  function parseSeoCsv(text) {
+    const source = String(text || "").replace(/^\\uFEFF/, "");
+    const firstLine = source.split(/\\r?\\n/, 1)[0] || "";
+    const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
+    const rows = [];
+    let row = [], cell = "", quoted = false;
+    for (let index = 0; index < source.length; index += 1) {
+      const char = source[index];
+      if (char === '"' && quoted && source[index + 1] === '"') { cell += '"'; index += 1; }
+      else if (char === '"') quoted = !quoted;
+      else if (char === delimiter && !quoted) { row.push(cell); cell = ""; }
+      else if ((char === "\\n" || char === "\\r") && !quoted) {
+        if (char === "\\r" && source[index + 1] === "\\n") index += 1;
+        row.push(cell); if (row.some(value => value.trim())) rows.push(row);
+        row = []; cell = "";
+      } else cell += char;
+    }
+    row.push(cell); if (row.some(value => value.trim())) rows.push(row);
+    const normalize = value => String(value || "").trim().toLowerCase().replace(/[\\s_]+/g, " ");
+    let headerIndex = -1, columns = {};
+    for (let index = 0; index < Math.min(rows.length, 12); index += 1) {
+      const headers = rows[index].map(normalize);
+      const find = names => headers.findIndex(value => names.includes(value));
+      const clicks = find(["clicks", "click", "کلیک", "کلیک‌ها"]);
+      const impressions = find(["impressions", "نمایش", "نمایش‌ها"]);
+      const dimension = find(["query", "queries", "top queries", "page", "pages", "top pages", "عبارت جستجو", "عبارت جست‌وجو", "صفحه"]);
+      if (clicks >= 0 && impressions >= 0 && dimension >= 0) {
+        headerIndex = index;
+        columns = { clicks, impressions, dimension, ctr: find(["ctr", "click through rate", "نرخ کلیک"]), position: find(["position", "average position", "میانگین رتبه", "رتبه"]) };
+        break;
+      }
+    }
+    if (headerIndex < 0) throw new Error("ساختار CSV شناخته نشد. فایل باید خروجی Queries یا Pages سرچ کنسول با ستون‌های Clicks و Impressions باشد.");
+    const parseNumber = value => {
+      const cleaned = String(value || "").trim().replace(/%/g, "").replace(/,(?=\\d{3}(?:\\D|$))/g, "").replace(/\\s/g, "");
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+    const records = rows.slice(headerIndex + 1).map(values => ({
+      term: String(values[columns.dimension] || "").trim(),
+      clicks: Math.max(0, parseNumber(values[columns.clicks])),
+      impressions: Math.max(0, parseNumber(values[columns.impressions])),
+      ctr: columns.ctr >= 0 ? parseNumber(values[columns.ctr]) / (String(values[columns.ctr] || "").includes("%") ? 100 : 1) : null,
+      position: columns.position >= 0 ? parseNumber(values[columns.position]) : null
+    })).filter(item => item.term && (item.clicks > 0 || item.impressions > 0));
+    if (!records.length) throw new Error("در فایل CSV ردیف داده قابل استفاده پیدا نشد.");
+    const clicks = records.reduce((sum, item) => sum + item.clicks, 0);
+    const impressions = records.reduce((sum, item) => sum + item.impressions, 0);
+    const weightedPositionRows = records.filter(item => item.position !== null && item.impressions > 0);
+    const positionWeight = weightedPositionRows.reduce((sum, item) => sum + item.impressions, 0);
+    const avgPosition = positionWeight ? weightedPositionRows.reduce((sum, item) => sum + item.position * item.impressions, 0) / positionWeight : null;
+    const ctr = impressions ? clicks / impressions : 0;
+    const opportunities = records.filter(item => item.impressions >= 10 &&
+      ((item.position !== null && item.position >= 4 && item.position <= 20) || (item.ctr !== null && item.ctr < ctr * 0.65)))
+      .sort((a, b) => b.impressions - a.impressions).slice(0, 30);
+    const dimensionName = normalize(rows[headerIndex][columns.dimension]);
+    return { kind: /page|صفحه/.test(dimensionName) ? "pages" : "queries", fileName: "", importedAt: new Date().toISOString(), rowCount: records.length, clicks, impressions, ctr, avgPosition, records: records.slice(0, 2000), opportunities };
+  }
+
+  function formatSeoSearchConsoleEvidence(data) {
+    if (!data) return "";
+    const number = value => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    const rowText = item => item.term + " | کلیک " + number(item.clicks) + " | نمایش " + number(item.impressions) +
+      " | CTR " + (item.ctr === null ? "ثبت نشده" : (item.ctr * 100).toFixed(2) + "%") +
+      " | رتبه " + (item.position === null ? "ثبت نشده" : number(item.position));
+    return [
+      "داده واقعی Google Search Console واردشده توسط مالک (CSV):",
+      "نوع گزارش: " + (data.kind === "pages" ? "صفحات" : "عبارت‌های جست‌وجو"),
+      "نام فایل: " + (data.fileName || "CSV"),
+      "تعداد ردیف‌های واردشده: " + data.rowCount,
+      "مجموع کلیک در ردیف‌های فایل: " + number(data.clicks),
+      "مجموع نمایش در ردیف‌های فایل: " + number(data.impressions),
+      "CTR محاسبه‌شده از مجموع کلیک/نمایش: " + (data.ctr * 100).toFixed(2) + "%",
+      "میانگین رتبه وزنی: " + (data.avgPosition === null ? "در فایل موجود نیست" : number(data.avgPosition)),
+      "فرصت‌های استخراج‌شده از همین داده:",
+      ...data.opportunities.map(rowText),
+      "نمونه ردیف‌های واقعی:",
+      ...data.records.slice(0, 80).map(rowText)
+    ].join("\\n");
+  }
   let auditBusy = false;
   let seoActionsById = new Map();
   let activeSeoActionId = "";
