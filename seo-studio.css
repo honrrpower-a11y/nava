@@ -265,3 +265,11 @@
 #seoPage .seo-navi-reply-heading h3{margin:0}
 #seoPage .seo-reply-copy{min-height:38px;padding:7px 13px;white-space:nowrap}
 #seoPage .seo-reply-copy[hidden]{display:none}
+
+/* Separate executive summary from the complete NAVI SEO strategy. */
+#seoPage .seo-strategy-panel{margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);min-width:0}
+#seoPage .seo-strategy-panel[hidden]{display:none}
+#seoPage .seo-strategy-panel h3{margin:0 0 10px;color:var(--gold);font-size:1rem;font-weight:800}
+#seoPage .seo-strategy-summary{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;color:var(--text);font-size:.92rem}
+#seoPage .seo-strategy-full-panel .seo-strategy-reply{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2;color:var(--text);font-size:.92rem}
+#seoPage .seo-strategy-full-panel .seo-strategy-reply-actions{display:flex;justify-content:flex-start;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
