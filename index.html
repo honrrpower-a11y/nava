@@ -851,6 +851,34 @@
           <div class="studio-output-placeholder" id="seoStrategyPlaceholder"><span aria-hidden="true">✦</span><strong>نقشه رشد سایت</strong><p>خوشه‌های موضوعی، نیت جست‌وجو، نقشه صفحات، اولویت‌ها، لینک‌سازی داخلی و تقویم محتوا.</p></div>
           <p class="seo-strategy-status" id="seoStrategyStatus" role="status" aria-live="polite"></p>
           <div class="seo-strategy-crawl-summary" id="seoStrategyCrawlSummary" hidden aria-live="polite"></div>
+          <section class="seo-visual-dashboard" id="seoStrategyDashboard" hidden aria-live="polite">
+            <div class="seo-visual-dashboard-heading"><div><span class="studio-step">SEO PERFORMANCE SNAPSHOT</span><h3>نمای تصویری تحلیل سایت</h3></div><span class="seo-dashboard-source">بر پایه داده‌های واقعی بررسی‌شده</span></div>
+            <div class="seo-dashboard-kpis">
+              <article class="seo-dashboard-kpi"><span>صفحات ممیزی‌شده</span><strong id="seoDashAudited">۰</strong></article>
+              <article class="seo-dashboard-kpi"><span>نشانی‌های کشف‌شده</span><strong id="seoDashDiscovered">۰</strong></article>
+              <article class="seo-dashboard-kpi seo-dashboard-kpi--critical"><span>ایرادهای بحرانی</span><strong id="seoDashCritical">۰</strong></article>
+              <article class="seo-dashboard-kpi seo-dashboard-kpi--warning"><span>موارد نیازمند بررسی</span><strong id="seoDashWarning">۰</strong></article>
+            </div>
+            <div class="seo-dashboard-charts">
+              <article class="seo-dashboard-chart">
+                <div class="seo-dashboard-chart-title"><h4>پوشش بررسی سایت</h4><span>تعداد URL</span></div>
+                <div class="seo-dashboard-bars" id="seoDashCoverage">
+                  <div class="seo-dashboard-bar-row"><span>کشف‌شده</span><div class="seo-dashboard-track"><i id="seoDashDiscoveredBar"></i></div><strong id="seoDashDiscoveredCount">۰</strong></div>
+                  <div class="seo-dashboard-bar-row"><span>ممیزی‌شده</span><div class="seo-dashboard-track"><i id="seoDashAuditedBar"></i></div><strong id="seoDashAuditedCount">۰</strong></div>
+                  <div class="seo-dashboard-bar-row"><span>ناموفق</span><div class="seo-dashboard-track"><i id="seoDashFailedBar"></i></div><strong id="seoDashFailedCount">۰</strong></div>
+                </div>
+              </article>
+              <article class="seo-dashboard-chart">
+                <div class="seo-dashboard-chart-title"><h4>توزیع یافته‌های فنی</h4><span>مجموع صفحات ممیزی‌شده</span></div>
+                <div class="seo-dashboard-bars">
+                  <div class="seo-dashboard-bar-row"><span>بحرانی</span><div class="seo-dashboard-track"><i class="is-critical" id="seoDashCriticalBar"></i></div><strong id="seoDashCriticalCount">۰</strong></div>
+                  <div class="seo-dashboard-bar-row"><span>هشدار</span><div class="seo-dashboard-track"><i class="is-warning" id="seoDashWarningBar"></i></div><strong id="seoDashWarningCount">۰</strong></div>
+                  <div class="seo-dashboard-bar-row"><span>مناسب</span><div class="seo-dashboard-track"><i class="is-good" id="seoDashGoodBar"></i></div><strong id="seoDashGoodCount">۰</strong></div>
+                </div>
+              </article>
+            </div>
+            <p class="seo-dashboard-footnote" id="seoDashFootnote">این نمودارها فقط داده‌های همین نوبت بررسی را نشان می‌دهند؛ رتبه و ترافیک گوگل بدون اتصال Search Console قابل نمایش نیست.</p>
+          </section>
           <section class="seo-strategy-panel seo-strategy-summary-panel" id="seoStrategySummaryPanel" hidden aria-live="polite">
             <h3>خلاصه استراتژی</h3>
             <div class="seo-strategy-summary" id="seoStrategySummary"></div>
