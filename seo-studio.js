@@ -194,6 +194,55 @@
   const copyStrategyReply = () => copyTextFrom("seoStrategyReply", "seoStrategyCopy");
   const copyAuditReply = () => copyTextFrom("seoNaviReply", "seoNaviReplyCopy");
 
+
+  function renderStrategyDashboard(crawlData) {
+    const dashboard = byId("seoStrategyDashboard");
+    const discovery = crawlData?.discovery;
+    if (!dashboard || !discovery) {
+      if (dashboard) dashboard.hidden = true;
+      return;
+    }
+    const pages = safeArray(discovery.pages);
+    const failures = safeArray(discovery.failures);
+    const discovered = Number(discovery.discoveredUrlCount) || safeArray(discovery.discoveredUrls).length || pages.length;
+    const audited = pages.length;
+    const counts = { critical: 0, warning: 0, good: 0 };
+    pages.forEach(page => safeArray(page.findings).forEach(item => {
+      if (Object.prototype.hasOwnProperty.call(counts, item.severity)) counts[item.severity] += 1;
+    }));
+    const maxCoverage = Math.max(discovered, audited, failures.length, 1);
+    const maxFindings = Math.max(counts.critical, counts.warning, counts.good, 1);
+    const set = (id, value) => setText(byId(id), Number(value || 0).toLocaleString("fa-IR"));
+    const bar = (id, value, max) => {
+      const node = byId(id);
+      if (node) node.style.width = Math.max(0, Math.min(100, (Number(value || 0) / max) * 100)) + "%";
+    };
+    set("seoDashAudited", audited);
+    set("seoDashDiscovered", discovered);
+    set("seoDashCritical", counts.critical);
+    set("seoDashWarning", counts.warning);
+    set("seoDashDiscoveredCount", discovered);
+    set("seoDashAuditedCount", audited);
+    set("seoDashFailedCount", failures.length);
+    set("seoDashCriticalCount", counts.critical);
+    set("seoDashWarningCount", counts.warning);
+    set("seoDashGoodCount", counts.good);
+    bar("seoDashDiscoveredBar", discovered, maxCoverage);
+    bar("seoDashAuditedBar", audited, maxCoverage);
+    bar("seoDashFailedBar", failures.length, maxCoverage);
+    bar("seoDashCriticalBar", counts.critical, maxFindings);
+    bar("seoDashWarningBar", counts.warning, maxFindings);
+    bar("seoDashGoodBar", counts.good, maxFindings);
+    const footnote = byId("seoDashFootnote");
+    if (footnote) {
+      footnote.textContent = (discovery.truncated
+        ? "این ممیزی نمونه‌ای و محدود است؛ همه صفحات سایت بررسی نشده‌اند. "
+        : "آمار پوشش مربوط به URLهای کشف‌شده در همین اجراست. ") +
+        "رتبه، کلیک و نمایش گوگل بدون اتصال Search Console در دسترس نیست.";
+    }
+    dashboard.hidden = false;
+  }
+
   function init() {
     const form = byId("seoAuditForm");
     if (!form || form.dataset.initialized === "true") return;
@@ -316,6 +365,8 @@
               throw new Error(data?.error || "کشف خودکار صفحات سایت ناموفق بود.");
             }
             crawlData = data;
+            window.NAVA_SEO_LAST_CRAWL = crawlData;
+            renderStrategyDashboard(crawlData);
             auditedPages = Array.isArray(data.discovery.pages) ? data.discovery.pages : [];
             const summaryHost = byId("seoStrategyCrawlSummary");
             if (summaryHost) {
@@ -412,6 +463,9 @@
         button.textContent = "در حال تدوین استراتژی…";
         setText(status, "در حال ارسال بریف و تدوین نقشه رشد توسط NAVI…");
         renderStrategyReply("");
+        const dashboard = byId("seoStrategyDashboard");
+        if (dashboard) dashboard.hidden = true;
+        window.NAVA_SEO_LAST_CRAWL = null;
         window.NAVA_SEO_REQUEST_MODE = "strategy";
         try {
           const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true });
