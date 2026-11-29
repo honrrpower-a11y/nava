@@ -232,110 +232,120 @@
           return;
         }
         let auditedPages = [];
-        if (pageLines.length) {
-          const config = window.NAVA_SEO_CONFIG;
-          const token = config?.getToken?.();
-          if (!token) {
-            setText(status, "برای بررسی صفحات ابتدا وارد حساب نوا شو.");
-            return;
-          }
+        let crawlData = null;
+        const config = window.NAVA_SEO_CONFIG;
+        const token = config?.getToken?.();
+        if ((site || pageLines.length) && !token) {
+          setText(status, "برای کشف و بررسی صفحات ابتدا وارد حساب نوا شو.");
+          return;
+        }
+        if (site || pageLines.length) {
+          let startUrl;
           let baseHost = "";
           try {
-            const base = site ? new URL(site.includes("://") ? site : "https://" + site) : new URL(pageLines[0].includes("://") ? pageLines[0] : "https://" + pageLines[0]);
-            if (!["http:", "https:"].includes(base.protocol)) throw new Error();
-            baseHost = base.hostname.toLowerCase();
-          } catch {
-            setText(status, "دامنه اصلی یا اولین آدرس صفحه معتبر نیست.");
-            return;
-          }
-          const urls = [];
-          for (const raw of pageLines) {
-            try {
+            const rawBase = site || pageLines[0];
+            startUrl = new URL(rawBase.includes("://") ? rawBase : "https://" + rawBase);
+            if (!["http:", "https:"].includes(startUrl.protocol) || !startUrl.hostname.includes(".")) throw new Error();
+            baseHost = startUrl.hostname.toLowerCase();
+            for (const raw of pageLines) {
               const parsed = new URL(raw.includes("://") ? raw : "https://" + raw);
               if (!["http:", "https:"].includes(parsed.protocol) || parsed.hostname.toLowerCase() !== baseHost) {
-                throw new Error("همه صفحات باید از دامنه اصلی یکسان باشند: " + baseHost);
+                throw new Error("همه URLهای دستی باید از دامنه اصلی یکسان باشند: " + baseHost);
               }
-              if (!urls.includes(parsed.href)) urls.push(parsed.href);
-            } catch (error) {
-              setText(status, error.message || "یکی از آدرس‌های فهرست معتبر نیست.");
-              return;
             }
-          }
-          if (!urls.length) {
-            setText(status, "حداقل یک آدرس صفحه معتبر وارد کن.");
+          } catch (error) {
+            setText(status, error?.message || "دامنه اصلی یا یکی از URLهای دستی معتبر نیست.");
             return;
           }
           button.disabled = true;
-          button.textContent = "در حال بررسی صفحات…";
-          setText(status, "در حال بررسی " + urls.length + " صفحه از دامنه " + baseHost + "…");
-          for (let index = 0; index < urls.length; index += 1) {
-            setText(status, "بررسی صفحه " + (index + 1) + " از " + urls.length + "…");
-            try {
-              const response = await fetch(config.apiBase + "/seo-audit", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-                body: JSON.stringify({ url: urls[index] }),
-                cache: "no-store"
-              });
-              const data = await response.json().catch(() => null);
-              if (!response.ok || !data?.success || !data.report) {
-                auditedPages.push({ url: urls[index], error: data?.error || "بررسی صفحه ناموفق بود." });
-                continue;
-              }
-              const report = data.report;
-              auditedPages.push({
-                url: report.finalUrl, title: report.title || "ثبت نشده",
-                h1: (report.h1 || []).join(" | ") || "ثبت نشده",
-                wordCount: report.wordCount, internalLinks: report.internalLinks,
-                findings: (report.findings || []).filter(item => item.severity !== "good").slice(0, 5).map(item =>
-                  "[" + (item.priority || item.severity) + "] " + item.title + (item.action ? "؛ اقدام: " + item.action : "")
-                )
-              });
-            } catch (error) {
-              auditedPages.push({ url: urls[index], error: error?.message || "خطای ارتباط" });
-            }
-          }
-          const summaryHost = byId("seoStrategyCrawlSummary");
-          if (summaryHost) {
-            summaryHost.replaceChildren();
-            const heading = document.createElement("strong");
-            heading.textContent = "نتیجه بررسی صفحات (" + auditedPages.filter(item => !item.error).length + " از " + urls.length + " موفق)";
-            summaryHost.append(heading);
-            auditedPages.forEach(item => {
-              const line = document.createElement("p");
-              line.textContent = item.url + (item.error ? " — " + item.error : " — " + item.title + " — H1: " + item.h1);
-              summaryHost.append(line);
+          button.textContent = "در حال کشف و بررسی سایت…";
+          setText(status, "در حال خواندن robots.txt و sitemap و کشف صفحات واقعی سایت…");
+          try {
+            const response = await fetch(config.apiBase + "/seo-discover", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+              body: JSON.stringify({ url: startUrl.href, urls: pageLines.slice(0, 10), maxPages: 18 }),
+              cache: "no-store"
             });
-            summaryHost.hidden = false;
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data?.success || !data?.discovery) {
+              throw new Error(data?.error || "کشف خودکار صفحات سایت ناموفق بود.");
+            }
+            crawlData = data;
+            auditedPages = Array.isArray(data.discovery.pages) ? data.discovery.pages : [];
+            const summaryHost = byId("seoStrategyCrawlSummary");
+            if (summaryHost) {
+              summaryHost.replaceChildren();
+              const heading = document.createElement("strong");
+              heading.textContent = "کشف سایت: " + (data.discovery.discoveredUrlCount || 0) +
+                " نشانی پیدا شد؛ " + (data.discovery.auditedCount || auditedPages.length) + " صفحه واقعاً ممیزی شد.";
+              summaryHost.append(heading);
+              const detail = document.createElement("p");
+              detail.textContent = "Sitemap: " + ((data.discovery.sitemapFiles || []).length ? data.discovery.sitemapFiles.join("، ") : "پیدا نشد؛ پیوندهای داخلی صفحه اصلی بررسی شدند") +
+                (data.discovery.truncated ? " — ممیزی نمونه‌ای و محدود به ۱۸ صفحه است." : "");
+              summaryHost.append(detail);
+              auditedPages.forEach(item => {
+                const line = document.createElement("p");
+                line.textContent = item.finalUrl + " — " + (item.title || "بدون عنوان") +
+                  " — H1: " + ((item.h1 || []).join(" | ") || "ثبت نشده");
+                summaryHost.append(line);
+              });
+              (data.discovery.failures || []).forEach(item => {
+                const line = document.createElement("p");
+                line.textContent = item.url + " — بررسی ناموفق: " + item.error;
+                summaryHost.append(line);
+              });
+              summaryHost.hidden = false;
+            }
+            setText(status, "کشف و ممیزی انجام شد؛ NAVI در حال استخراج فرصت‌ها و برنامه ۳۰/۶۰/۹۰ روزه است…");
+          } catch (error) {
+            setText(status, error?.message || "کشف سایت انجام نشد.");
+            return;
+          } finally {
+            button.disabled = false;
+            button.textContent = "تدوین استراتژی با NAVI";
           }
         }
-        const siteEvidence = auditedPages.length
-          ? "گزارش واقعی بررسی صفحات ارائه‌شده (حداکثر ۱۰ URL؛ خطاها را موفق فرض نکن):\n" + auditedPages.map(item =>
-              item.url + (item.error ? "\nخطا: " + item.error : "\nعنوان: " + item.title + "\nH1: " + item.h1 + "\nواژه‌ها: " + item.wordCount + "؛ لینک داخلی: " + item.internalLinks + "\nیافته‌ها: " + (item.findings.join(" | ") || "مورد هشدار ثبت نشد"))
-            ).join("\n\n")
-          : "";
+        const siteEvidence = (crawlData
+          ? [
+              "گزارش کشف خودکار سایت (شواهد واقعی Worker):",
+              "دامنه نهایی: " + crawlData.site.finalUrl,
+              "robots.txt دریافت شد: " + (crawlData.discovery.robotsFetched ? "بله" : "خیر"),
+              "فایل‌های sitemap: " + ((crawlData.discovery.sitemapFiles || []).join(" | ") || "پیدا نشد"),
+              "تعداد URLهای کشف‌شده: " + crawlData.discovery.discoveredUrlCount,
+              "تعداد صفحات واقعاً ممیزی‌شده: " + crawlData.discovery.auditedCount + " از سقف " + crawlData.discovery.auditLimit,
+              "URLهای کشف‌شده (نمونه تا ۳۰ مورد):",
+              (crawlData.discovery.discoveredUrls || []).slice(0, 30).join("\n"),
+              "خلاصه صفحات ممیزی‌شده:",
+              ...auditedPages.map((report, index) => [
+                (index + 1) + ") " + report.finalUrl,
+                "عنوان: " + (report.title || "ثبت نشده") + " | H1: " + ((report.h1 || []).join("، ") || "ندارد"),
+                "H2: " + ((report.h2 || []).slice(0, 2).join("، ") || "ندارد"),
+                "شمارش: " + report.wordCount + " واژه، " + report.internalLinks + " لینک داخلی، " + report.imagesMissingAlt + " تصویر بدون alt",
+                "یافته‌ها: " + (report.findings || []).filter(item => item.severity !== "good").slice(0, 3).map(item => item.code + ":" + item.title).join("؛ ")
+              ].join(" | ")).join("\n"),
+              "نمونه متن واقعی ۶ صفحه اول:",
+              ...auditedPages.slice(0, 6).map(report => report.finalUrl + " — " + (report.contentExcerpt || "").slice(0, 140)),
+              "صفحات ناموفق: " + (crawlData.discovery.failures || []).map(item => item.url + " — " + item.error).join(" | "),
+              "محدودیت پوشش: فهرست URLها از sitemap/پیوندهای داخلی کشف شده؛ ممیزی فنی عمیق در این اجرا حداکثر ۱۸ صفحه است."
+            ].join("\n")
+          : auditedPages.length
+            ? "گزارش صفحات دستی: " + auditedPages.map(item => item.url + (item.error ? " — " + item.error : " — " + item.title)).join("\n")
+            : "").slice(0, 7200);
         const message = [
-          "نقش تو: استراتژیست ارشد SEO و مدیر برنامه رشد ارگانیک. خروجی را فارسی، دقیق، متناسب با همین سایت و قابل تبدیل به کار واقعی بنویس؛ توصیه عمومی و تکرار اصول کتابی کافی نیست.",
-          "قانون شواهد: ابتدا مشخص کن دقیقاً چه URLهایی با موفقیت بررسی شده‌اند و چه داده‌هایی فقط از بریف کاربر آمده‌اند. هر نتیجه را با URL یا شاهد مربوط وصل کن. موارد استنباطی را «فرضیه» و داده‌های ناموجود را «نیازمند داده» بنام. از نمونه حداکثر ۱۰ صفحه، درباره کل سایت حکم قطعی نده. اگر صفحه‌ای بررسی نشده یا خطا داشته، آن را بررسی‌شده حساب نکن.",
-          "اگر فقط دامنه وارد شده و هیچ صفحه‌ای بررسی نشده است، ادعای crawl، مشاهده صفحات، شناخت رقبا یا کشف شکاف محتوایی نکن. در این حالت یک نقشه اولیه و مشروط ارائه بده و دقیقاً مشخص کن برای تبدیل آن به استراتژی مبتنی بر شواهد چه URLها یا داده‌هایی لازم است.",
-          "خروجی را دقیقاً با این ساختار و به همین ترتیب تولید کن:",
-          "۱) خلاصه مدیریتی: وضعیت فعلی بر اساس شواهد، مهم‌ترین فرصت، مهم‌ترین ریسک و سطح اطمینان هرکدام.",
-          "۲) دامنه بررسی و کیفیت داده: جدول URL، وضعیت بررسی، شواهد استخراج‌شده و محدودیت هر صفحه؛ سپس فهرست داده‌های در دسترس و داده‌های مفقود. بین «بررسی فنی URL» و «تحقیق بازار/کلمات کلیدی» تفاوت روشن بگذار.",
-          "۳) تشخیص اختصاصی سایت: حداکثر ۵ مسئله یا فرصت اولویت‌دار. برای هر مورد بنویس: شاهد/URL، اثر احتمالی بر کسب‌وکار، اولویت، اطمینان، و اقدام اصلاحی. اگر شاهد نداری آن را یافته قطعی معرفی نکن.",
-          "۴) نقشه خوشه‌های کلیدواژه: برای هر خوشه جدول شامل موضوع/عبارت محوری، عبارت‌های مرتبط پیشنهادی، نیت جست‌وجو، مخاطب، مرحله سفر مشتری، صفحه مقصد پیشنهادی و اولویت. عبارت‌ها را «فرضیه برای اعتبارسنجی» بنام مگر داده واقعی جست‌وجو ارائه شده باشد. حجم جست‌وجو، سختی، رتبه و CPC نساز.",
-          "۵) معماری اطلاعات و نقشه URL: جدول مجزا برای URLهای موجودِ بررسی‌شده و صفحات جدیدِ پیشنهادی؛ ستون‌ها: موضوع اصلی، عبارت هدف یکتا، نیت، نوع صفحه، خوشه/صفحه مادر، لینک‌های ورودی پیشنهادی و دلیل ایجاد/عدم ایجاد. برای هر صفحه فقط یک هدف اصلی تعیین کن. هم‌نوع‌خواری را فقط با شواهد هم‌پوشانی صفحات موجود تشخیص بده؛ در غیر این صورت ریسک احتمالی علامت بزن.",
-          "۶) برنامه لینک‌سازی داخلی: از کدام صفحه موجود به کدام صفحه موجود یا پیشنهادی، با چه انکر طبیعی و به چه دلیل لینک داده شود. لینک یا صفحه‌ای را که وجودش تأیید نشده، موجود فرض نکن.",
-          "۷) برنامه اجرایی ۳۰/۶۰/۹۰ روزه: هر بازه را به اقدام‌های مشخص و قابل تحویل تقسیم کن. برای هر اقدام این فیلدها اجباری است: شناسه، اولویت، کار دقیق، صفحه/URL هدف، مسئول پیشنهادی، پیش‌نیاز، خروجی قابل تحویل، معیار پذیرش و KPI. از عبارت‌های مبهم مثل «بهبود محتوا» بدون شرح دقیق استفاده نکن.",
-          "۸) وضعیت قابلیت اجرا برای تک‌تک اقدام‌ها را با یکی از این سه برچسب مشخص کن: «قابل انجام در همین گفت‌وگو» یعنی NAVI می‌تواند پیش‌نویس متن، عنوان، متادیتا، بریف یا چک‌لیست تولید کند؛ «نیازمند اقدام مالک/توسعه‌دهنده» یعنی باید در سایت، CMS، کد یا سرور تغییر انجام شود؛ «نیازمند داده/ابزار» یعنی بدون Search Console، ابزار تحقیق کلمات یا اطلاعات بیشتر قابل تصمیم قطعی نیست. هرگز ادعا نکن NAVI تغییری را در سایت منتشر یا اعمال کرده مگر ابزار و نتیجه واقعی آن در دسترس باشد.",
-          "۹) سنجش و پایش: KPIهای مناسب با هدف کسب‌وکار، منبع اندازه‌گیری، تناوب بررسی و خط مبنا. اگر خط مبنا در داده‌ها نیست، بنویس «ابتدا ثبت شود» و عدد هدف ساختگی تعیین نکن.",
-          "۱۰) پنج اقدام اول به ترتیب اجرا: هرکدام با اولین گام مشخص و نتیجه‌ای که باید تحویل داده شود. در پایان فقط داده‌های ضروریِ مفقود را کوتاه و دقیق فهرست کن.",
-          "قواعد کیفیت: برنامه را به حوزه فعالیت، مخاطب، بازار جغرافیایی و هدف واردشده وصل کن. از ساخت صفحات مشابه، keyword stuffing، مقاله‌سازی حجیم و توصیه‌های بی‌ارتباط پرهیز کن. اگر اطلاعات کسب‌وکار یا مخاطب خالی است، آن را محدودیت اعلام کن نه اینکه خودت بازار را حدس بزنی. اولویت را بر اساس اثر تجاری، شواهد، هزینه و وابستگی تعیین کن.",
+          "نقش تو: مدیر ارشد رشد ارگانیک و استراتژیست فنی SEO. کاربر نباید خودش برنامه ۳۰/۶۰/۹۰ روزه یا فهرست کلمات کلیدی را آماده کند؛ تو باید آن‌ها را از داده‌های واقعی سایت و هدف کسب‌وکار استخراج کنی.",
+          "ابتدا شواهد crawl را تحلیل کن: عنوان‌ها، H1/H2، توضیحات، متن واقعی، لینک‌های داخلی، ایرادهای فنی و ساختار URL. صفحات موجود را از صفحات پیشنهادی جدا کن. URLهای کشف‌شده را موجود فرض کن فقط اگر در گزارش crawler آمده‌اند. صفحه ممیزی‌نشده را ممیزی‌شده معرفی نکن.",
+          "از متن و تیترهای واقعی صفحات، موضوعات، خدمات/محصولات، پرسش‌های محتمل کاربران و خوشه‌های کلیدواژه را استخراج کن. عبارت‌های فاقد داده جست‌وجو را فرضیه بنام؛ حجم جست‌وجو، رتبه، CPC، سختی یا رقبا را جعل نکن. اگر داده SERP/Search Console در اختیار نیست، تحقیق رقبا و اعتبارسنجی تقاضا را به‌عنوان کار مشخص در برنامه بگذار، نه اینکه از کاربر بخواهی استراتژی را خودش بسازد.",
+          "اگر حوزه کسب‌وکار یا مخاطب در فرم خالی است، آن‌ها را تا حدی که محتوای واقعی سایت پشتیبانی می‌کند استنباط کن و سطح اطمینان را مشخص کن؛ اگر شواهد کافی نیست، فرضیه را علامت بزن و برنامه اولیه را متوقف نکن.",
+          "برنامه ۳۰/۶۰/۹۰ روزه را خودت بساز و اقدامات را بر اساس اثر تجاری، شدت مشکل، وابستگی و هزینه مرتب کن. برای هر اقدام خروجی قابل تحویل، معیار پذیرش، مسئول پیشنهادی و KPI تعریف کن. کارهای قابل انجام در گفت‌وگو را همین‌جا با پیش‌نویس واقعی آماده کن؛ تغییر روی سایت/کد را بدون ابزار و تأیید مالک انجام‌شده اعلام نکن.",
+          "ساختار پاسخ الزامی: ۱) خلاصه مدیریتی و تشخیص اختصاصی؛ ۲) دامنه کشف، URLهای پیدا شده و URLهای ممیزی‌شده/ناموفق؛ ۳) واقعیت‌ها، فرضیه‌ها و داده‌های مفقود؛ ۴) حداقل ۴ خوشه کلیدواژه مستخرج از محتوای سایت؛ ۵) نقشه صفحات موجود و صفحات پیشنهادی؛ ۶) حداقل ۳ مسیر لینک‌سازی داخلی؛ ۷) برنامه اجرایی ۳۰/۶۰/۹۰ روزه با حداقل ۸ اقدام شناسه‌دار و فیلدهای مسئول، پیش‌نیاز، خروجی قابل تحویل، معیار پذیرش، KPI و وضعیت اجرا؛ ۸) پنج اقدام اول؛ ۹) محدودیت‌ها و داده‌های لازم برای اعتبارسنجی.",
+          "قانون شواهد: URLهای موفق و ناموفق را دقیقاً از گزارش بگیر. اگر sitemap پیدا نشد، بگو کشف از پیوندهای داخلی انجام شده. اگر ممیزی به سقف ۱۸ صفحه رسید، آن را نمونه محدود بنام؛ ادعای ممیزی کامل سایت نکن. برای رقبا یا آمار جست‌وجو منبع نساز.",
           "",
-          "آدرس سایت: " + (site || "ارائه نشده"),
-          "حوزه فعالیت و محصولات/خدمات: " + (business || "مشخص نشده"),
-          "مخاطب و بازار: " + (audience || "نیازمند تعیین"),
-          "هدف: " + (goal || "تشخیص بر اساس بریف"),
-          "داده‌ها و شواهد موجود: " + (evidence || "ارائه نشده"),
+          "آدرس سایت: " + (site || pageLines[0] || "ارائه نشده"),
+          "حوزه فعالیت و محصولات/خدمات: " + (business || "از محتوای واقعی سایت استنباط کن؛ فرضیه‌ها را مشخص کن"),
+          "مخاطب و بازار: " + (audience || "از زبان، محتوا و خدمات سایت استنباط کن؛ فرضیه‌ها را مشخص کن"),
+          "هدف: " + (goal || "استراتژی رشد ارگانیک کل سایت"),
+          "داده‌ها و شواهد موجود: " + (evidence || "از crawl سایت استخراج کن"),
           siteEvidence,
           "درخواست تکمیلی: " + (extra || "ندارد")
         ].join("\n");
