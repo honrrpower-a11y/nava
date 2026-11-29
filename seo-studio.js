@@ -178,13 +178,102 @@
         const goal = byId("studioTask-seo")?.selectedOptions?.[0]?.textContent?.trim() || "";
         const evidence = byId("seoStrategyEvidence")?.value.trim() || "";
         const extra = byId("studioBrief-seo")?.value.trim() || "";
-        if (!site && !business && !evidence && !extra) {
+        const pageLines = (byId("seoStrategyPages")?.value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        if (pageLines.length > 10) {
+          setText(status, "برای حفظ زمان و پایداری، در هر نوبت حداکثر ۱۰ صفحه وارد کن.");
+          return;
+        }
+        if (!site && !business && !evidence && !extra && !pageLines.length) {
           setText(status, "برای شروع، آدرس سایت یا حوزه فعالیت را وارد کن.");
           byId("seoStrategySite")?.focus();
           return;
         }
+        let auditedPages = [];
+        if (pageLines.length) {
+          const config = window.NAVA_SEO_CONFIG;
+          const token = config?.getToken?.();
+          if (!token) {
+            setText(status, "برای بررسی صفحات ابتدا وارد حساب نوا شو.");
+            return;
+          }
+          let baseHost = "";
+          try {
+            const base = site ? new URL(site.includes("://") ? site : "https://" + site) : new URL(pageLines[0].includes("://") ? pageLines[0] : "https://" + pageLines[0]);
+            if (!["http:", "https:"].includes(base.protocol)) throw new Error();
+            baseHost = base.hostname.toLowerCase();
+          } catch {
+            setText(status, "دامنه اصلی یا اولین آدرس صفحه معتبر نیست.");
+            return;
+          }
+          const urls = [];
+          for (const raw of pageLines) {
+            try {
+              const parsed = new URL(raw.includes("://") ? raw : "https://" + raw);
+              if (!["http:", "https:"].includes(parsed.protocol) || parsed.hostname.toLowerCase() !== baseHost) {
+                throw new Error("همه صفحات باید از دامنه اصلی یکسان باشند: " + baseHost);
+              }
+              if (!urls.includes(parsed.href)) urls.push(parsed.href);
+            } catch (error) {
+              setText(status, error.message || "یکی از آدرس‌های فهرست معتبر نیست.");
+              return;
+            }
+          }
+          if (!urls.length) {
+            setText(status, "حداقل یک آدرس صفحه معتبر وارد کن.");
+            return;
+          }
+          button.disabled = true;
+          button.textContent = "در حال بررسی صفحات…";
+          setText(status, "در حال بررسی " + urls.length + " صفحه از دامنه " + baseHost + "…");
+          for (let index = 0; index < urls.length; index += 1) {
+            setText(status, "بررسی صفحه " + (index + 1) + " از " + urls.length + "…");
+            try {
+              const response = await fetch(config.apiBase + "/seo-audit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+                body: JSON.stringify({ url: urls[index] }),
+                cache: "no-store"
+              });
+              const data = await response.json().catch(() => null);
+              if (!response.ok || !data?.success || !data.report) {
+                auditedPages.push({ url: urls[index], error: data?.error || "بررسی صفحه ناموفق بود." });
+                continue;
+              }
+              const report = data.report;
+              auditedPages.push({
+                url: report.finalUrl, title: report.title || "ثبت نشده",
+                h1: (report.h1 || []).join(" | ") || "ثبت نشده",
+                wordCount: report.wordCount, internalLinks: report.internalLinks,
+                findings: (report.findings || []).filter(item => item.severity !== "good").slice(0, 5).map(item =>
+                  "[" + (item.priority || item.severity) + "] " + item.title + (item.action ? "؛ اقدام: " + item.action : "")
+                )
+              });
+            } catch (error) {
+              auditedPages.push({ url: urls[index], error: error?.message || "خطای ارتباط" });
+            }
+          }
+          const summaryHost = byId("seoStrategyCrawlSummary");
+          if (summaryHost) {
+            summaryHost.replaceChildren();
+            const heading = document.createElement("strong");
+            heading.textContent = "نتیجه بررسی صفحات (" + auditedPages.filter(item => !item.error).length + " از " + urls.length + " موفق)";
+            summaryHost.append(heading);
+            auditedPages.forEach(item => {
+              const line = document.createElement("p");
+              line.textContent = item.url + (item.error ? " — " + item.error : " — " + item.title + " — H1: " + item.h1);
+              summaryHost.append(line);
+            });
+            summaryHost.hidden = false;
+          }
+        }
+        const siteEvidence = auditedPages.length
+          ? "گزارش واقعی بررسی صفحات ارائه‌شده (حداکثر ۱۰ URL؛ خطاها را موفق فرض نکن):\n" + auditedPages.map(item =>
+              item.url + (item.error ? "\nخطا: " + item.error : "\nعنوان: " + item.title + "\nH1: " + item.h1 + "\nواژه‌ها: " + item.wordCount + "؛ لینک داخلی: " + item.internalLinks + "\nیافته‌ها: " + (item.findings.join(" | ") || "مورد هشدار ثبت نشد"))
+            ).join("\n\n")
+          : "";
         const message = [
           "برای این پروژه یک استراتژی سئوی جامع و اجرایی در سطح کل سایت طراحی کن؛ فقط توصیه عمومی یا متن تبلیغاتی نده.",
+          "اگر گزارش چند صفحه پیوست شده، الگوی عنوان‌ها، H1ها، پوشش موضوع، لینک‌های داخلی و ایرادهای تکرارشونده را بین صفحات مقایسه کن. احتمال هم‌نوع‌خواری را فقط فرضیه علامت بزن و از نمونه محدود درباره کل سایت حکم قطعی نده.",
           "خروجی باید شامل: ۱) تشخیص وضعیت و فرضیه‌های قابل‌بررسی، ۲) دسته‌بندی موضوعات و خوشه‌های کلیدواژه، ۳) نیت جست‌وجوی هر خوشه، ۴) نقشه صفحات و جلوگیری از هم‌نوع‌خواری کلمات کلیدی، ۵) پیشنهاد صفحات ستون و مقالات پشتیبان، ۶) شکاف محتوایی فقط بر اساس شواهد ارائه‌شده، ۷) معماری لینک‌سازی داخلی، ۸) برنامه اجرایی اولویت‌بندی‌شده ۳۰/۶۰/۹۰ روزه، ۹) شاخص‌های سنجش و روش پایش باشد.",
           "برای هر خوشه، عبارت محوری، چند عبارت مرتبط، نیت جست‌وجو، نوع صفحه مناسب، مخاطب، هدف تجاری و اولویت را مشخص کن. موضوعات را بر اساس ارتباط معنایی گروه‌بندی کن، نه فهرست پراکنده کلمات.",
           "اگر اطلاعات کافی برای حجم جست‌وجو، سختی کلمه، رتبه، رقبا یا شکاف بازار وجود ندارد، عدد یا نتیجه نساز؛ آن را «نیازمند داده» علامت بزن و بگو با چه منبعی باید اعتبارسنجی شود. کلمات پیشنهادی را فرضیه تحقیق معرفی کن، نه داده آماری قطعی.",
@@ -195,13 +284,14 @@
           "مخاطب و بازار: " + (audience || "نیازمند تعیین"),
           "هدف: " + (goal || "تشخیص بر اساس بریف"),
           "داده‌ها و شواهد موجود: " + (evidence || "ارائه نشده"),
+          siteEvidence,
           "درخواست تکمیلی: " + (extra || "ندارد")
         ].join("\n");
         const request = {
           message,
           context: {
             task: "استراتژی رشد ارگانیک کل سایت",
-            brief: ["سایت: " + site, "حوزه: " + business, "مخاطب: " + audience, "هدف: " + goal, evidence, extra].filter(Boolean).join("\n")
+            brief: ["سایت: " + site, "حوزه: " + business, "مخاطب: " + audience, "هدف: " + goal, evidence, siteEvidence, extra].filter(Boolean).join("\n")
           }
         };
         button.disabled = true;
