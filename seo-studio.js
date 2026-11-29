@@ -328,13 +328,13 @@
         const site = byId("seoStrategySite")?.value.trim() || "";
         const isManualMode = strategyMode === "manual";
         const selectedTask = byId("seoStrategyTask")?.selectedOptions?.[0]?.textContent?.trim() || "درخواست سفارشی";
-        const manualPages = isManualMode ? (byId("seoStrategyPages")?.value || "").split(/\\r?\\n/).map(line => line.trim()).filter(Boolean) : [];
+        const manualPages = isManualMode ? (byId("seoStrategyPages")?.value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
         const business = byId("seoStrategyBusiness")?.value.trim() || "";
         const audience = byId("studioAudience-seo")?.value.trim() || "";
         const goal = byId("studioTask-seo")?.selectedOptions?.[0]?.textContent?.trim() || "";
         const evidence = byId("seoStrategyEvidence")?.value.trim() || "";
         const extra = byId("studioBrief-seo")?.value.trim() || "";
-        const pageLines = (byId("seoStrategyPages")?.value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        const pageLines = manualPages;
         const previousCrawlSummary = byId("seoStrategyCrawlSummary");
         if (previousCrawlSummary && !pageLines.length) {
           previousCrawlSummary.replaceChildren();
@@ -489,7 +489,7 @@
             task: isManualMode ? "اجرای درخواست سفارشی SEO با کنترل مالک" : "استراتژی رشد ارگانیک کل سایت",
             mode: isManualMode ? "user-controlled" : "autonomous",
             requestedOperation: isManualMode ? selectedTask : "autonomous-strategy",
-            brief: ["سایت: " + site, "حوزه: " + business, "مخاطب: " + audience, "هدف: " + goal, evidence, siteEvidence, extra].filter(Boolean).join("\n")
+            brief: ["حالت: " + (isManualMode ? "کنترل توسط من" : "هوشمند با NAVI"), "نوع عملیات: " + selectedTask, "سایت: " + site, "صفحات هدف: " + pageLines.join(" | "), "حوزه: " + business, "مخاطب: " + audience, "هدف: " + goal, evidence, siteEvidence, extra].filter(Boolean).join("\n")
           }
         };
         button.disabled = true;
