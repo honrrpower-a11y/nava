@@ -320,3 +320,15 @@
 #seoPage .seo-manual-fields[hidden],#seoPage #seoSmartNote[hidden]{display:none}
 #seoPage .seo-manual-fields textarea{resize:vertical;min-height:76px}
 @media(max-width:520px){#seoPage .seo-mode-switch{grid-template-columns:1fr}#seoPage .seo-mode-option{padding:12px}}
+
+
+/* Exportable, presentation-ready report actions for owner-controlled SEO work. */
+#seoPage .seo-manual-export-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel2)}
+#seoPage .seo-manual-export-actions[hidden]{display:none}
+#seoPage .seo-manual-export-actions>div:first-child{display:grid;gap:3px;min-width:0}
+#seoPage .seo-manual-export-actions strong{font-size:.92rem;color:var(--text)}
+#seoPage .seo-manual-export-actions span{font-size:.76rem;line-height:1.7;color:var(--muted)}
+#seoPage .seo-manual-export-buttons{display:flex;flex-wrap:wrap;gap:8px}
+#seoPage .seo-manual-export-buttons button{white-space:nowrap}
+#seoPage .seo-strategy-full-panel .seo-strategy-reply-actions{flex-wrap:wrap}
+@media(max-width:560px){#seoPage .seo-manual-export-actions{align-items:stretch;flex-direction:column}#seoPage .seo-manual-export-buttons{display:grid;grid-template-columns:1fr 1fr}#seoPage .seo-manual-export-buttons button{width:100%;white-space:normal}}
