@@ -206,6 +206,10 @@
       ["هشدارها", findings.warning, Math.max(findings.critical, findings.warning, findings.good, 1)],
       ["موارد مناسب", findings.good, Math.max(findings.critical, findings.warning, findings.good, 1)]
     ] : [];
+    const siteDiagnostics = discovery ? `
+      <section><h2>یافته‌های بین‌صفحه‌ای</h2>
+      ${safeArray(discovery.siteFindings).length ? safeArray(discovery.siteFindings).map(item => `<div class="summary"><b>${escapeReportHtml(item.title || item.code)}</b><p>${escapeReportHtml(safeArray(item.urls).join(" | ") || safeArray(item.groups).map(group => group.urls.join(" ↔ ")).join(" | ") || item.confidence || "")}</p></div>`).join("") : "<p>در نمونه ممیزی‌شده یافته بین‌صفحه‌ای ثبت نشد.</p>"}
+      <p class="note">گراف لینک داخلی: ${safeArray(discovery.internalLinkGraph).length} صفحه مبدأ؛ ${safeArray(discovery.orphanCandidates).length} نامزد بدون لینک ورودی در نمونه ممیزی‌شده.</p></section>` : "";
     const metrics = discovery ? `
       <section class="metrics">
         <h2>خلاصه داده‌های بررسی</h2>
@@ -245,6 +249,7 @@
       <header><div class="brand">NAVA / SEO WORKSPACE</div><h1>گزارش تخصصی سئو</h1><div>${escapeReportHtml(site)}</div><p class="meta">حالت: ${window.NAVA_SEO_LAST_MODE === "user-controlled" ? "کنترل توسط من" : "هوشمند با NAVI"} · تاریخ تهیه: ${escapeReportHtml(stamp)}</p></header>
       <section><h2>خلاصه اجرایی</h2><div class="summary">${escapeReportHtml(summary)}</div></section>
       ${metrics}
+      ${siteDiagnostics}
       <section><h2>گزارش کامل و خروجی NAVI</h2><div class="body-copy">${escapeReportHtml(full)}</div></section>
       ${actionDraft ? `<section><h2>پیش‌نویس اصلاح اجرایی ${escapeReportHtml(activeSeoActionId)}</h2><div class="body-copy">${escapeReportHtml(actionDraft)}</div></section>` : ""}
       <footer class="note">تهیه‌شده در NAVA · داده‌های گزارش محدود به شواهد ارائه‌شده در همین نشست است.</footer>
@@ -709,6 +714,7 @@
         const isManualMode = strategyForm.dataset.mode === "manual";
         window.NAVA_SEO_LAST_MODE = isManualMode ? "user-controlled" : "autonomous";
         window.NAVA_SEO_LAST_CRAWL = null;
+        renderSiteFindings(null);
         const selectedTask = isManualMode ? (byId("seoStrategyTask")?.selectedOptions?.[0]?.textContent?.trim() || "درخواست سفارشی") : "انتخاب مستقل NAVI";
         const manualPages = isManualMode ? (byId("seoStrategyPages")?.value || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
         const business = isManualMode ? (byId("seoStrategyBusiness")?.value.trim() || "") : "";
