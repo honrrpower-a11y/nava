@@ -31,6 +31,8 @@ test("SEO audit returns the core facts and no false warnings for a complete page
   assert.equal(report.headingJumps, false);
   assert.equal(report.findings.some(item => item.code === "missing-title"), false);
   assert.equal(report.findings.some(item => item.code === "social-preview"), false);
+  assert.equal(report.indexability.indexable, true);
+  assert.equal(report.indexability.canonicalSelf, true);
 });
 
 test("SEO audit explains critical indexing and structural issues with prioritized actions", () => {
@@ -135,4 +137,12 @@ test("SEO sitemap parser separates sitemap indexes and keeps only same-host publ
   );
   assert.equal(pages.type, "urlset");
   assert.deepEqual(pages.locations, ["https://example.com/", "https://example.com/services"]);
+});
+
+
+test("SEO audit honors X-Robots-Tag noindex response headers", () => {
+  const report = auditHtml(completeHtml, baseUrl, baseUrl, 200, "text/html", { "x-robots-tag": "noindex, nofollow" });
+  assert.equal(report.indexability.indexable, false);
+  assert.match(report.indexability.robots, /noindex/);
+  assert.equal(report.findings.some(item => item.code === "noindex"), true);
 });
