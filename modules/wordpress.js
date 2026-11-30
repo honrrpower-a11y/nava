@@ -66,7 +66,7 @@ function normalizeSiteUrl(input) {
   const ipLiteral = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":");
   if (url.protocol !== "https:" || url.username || url.password || ipLiteral ||
       host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-      host.endsWith(".internal") || !host.includes(".") || /\\/(?:wp-admin|wp-json)(?:\\/|$)/i.test(url.pathname) || (url.port && url.port !== "443")) return null;
+      host.endsWith(".internal") || !host.includes(".") || /\/(?:wp-admin|wp-json)(?:\/|$)/i.test(url.pathname) || (url.port && url.port !== "443")) return null;
   url.search = "";
   url.hash = "";
   url.pathname = url.pathname.replace(/\/+$/, "");
