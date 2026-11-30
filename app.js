@@ -4558,7 +4558,7 @@ async function sendMessageToNavi(options = {}) {
       });
       throw renderError;
     }
-    if (options.videoPlan !== true && !storyPlan && !seoReport) {
+    if (options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction && !seoContentQa) {
       userRequest.value = "";
       if (!isHomePage) appendLocalNaviMessages(finalMessage, reply);
       setNaviStatus("پاسخ ناوی دریافت شد.");
