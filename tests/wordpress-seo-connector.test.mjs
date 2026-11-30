@@ -57,6 +57,8 @@ test("WordPress technical edits require per-change approval, stale-version check
   assert.match(wordpress, /WP_PAGE_STALE/);
   assert.match(wordpress, /INSERT INTO wp_seo_change_backups/);
   assert.match(wordpress, /url\.pathname === "\/wp\/technical-change\/rollback"/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/technical-changes"/);
+  assert.match(wordpress, /SELECT change_id, post_type, post_id, status, applied_at, rolled_back_at/);
   assert.match(wordpress, /WP_ROLLBACK_STALE/);
   assert.match(wordpress, /status = 'rolled_back'/);
   assert.doesNotMatch(wordpress, /status:\s*"publish"/);
@@ -75,6 +77,8 @@ test("WordPress technical correction UI loads an existing page, previews edits, 
   assert.match(html, /id="seoWordPressTargetType"/);
   assert.match(html, /id="seoWordPressTechnicalConfirm"/);
   assert.match(html, /id="seoWordPressRollbackConfirm"/);
+  assert.match(html, /id="seoWordPressRollbackChange"/);
+  assert.match(studio, /function loadWordPressTechnicalHistory\(\)/);
   assert.match(studio, /function loadWordPressPages\(preferredUrl = ""\)/);
   assert.match(studio, /function loadWordPressPage\(\)/);
   assert.match(studio, /function previewWordPressTechnicalChange\(\)/);
