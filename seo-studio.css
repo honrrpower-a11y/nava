@@ -583,3 +583,14 @@
   #seoPage #seoManualExportActions .seo-manual-export-buttons{display:grid;grid-template-columns:1fr}
   #seoPage #seoManualExportActions button{width:100%}
 }
+
+
+/* Guided setup for customers who have not registered their site in Search Console yet. */
+#seoPage .seo-gsc-setup-guide{margin:2px 0}
+#seoPage .seo-gsc-setup-guide>summary{display:flex;align-items:center;gap:9px;min-height:42px;color:var(--text);font-size:.8rem;font-weight:850;cursor:pointer;list-style:none}
+#seoPage .seo-gsc-setup-guide>summary::-webkit-details-marker{display:none}
+#seoPage .seo-gsc-setup-guide>summary::before{content:"＋";display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:var(--gold)}
+#seoPage .seo-gsc-setup-guide[open]>summary::before{content:"−"}
+#seoPage .seo-gsc-setup-guide[open]>summary{padding-bottom:8px;border-bottom:1px solid var(--border)}
+#seoPage .seo-gsc-setup-guide .seo-gsc-guide-intro{padding-top:3px}
+#seoPage .seo-gsc-setup-guide .seo-gsc-steps li{padding:2px 0}
