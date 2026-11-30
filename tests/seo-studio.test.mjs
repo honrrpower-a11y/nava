@@ -310,3 +310,16 @@ test("SEO content handoff offers evidence-bound quality review and NAVI revision
   assert.match(html, /seo-studio\.js\?v=seo-collapsible-outputs-20261130-1/);
   assert.match(styles, /seo-content-quality-review/);
 });
+
+
+test("SEO strategy summary and full reply are grouped in one theme-aware collapsible panel", () => {
+  assert.match(html, /<details class="seo-strategy-panel seo-strategy-group-panel seo-output-disclosure" id="seoStrategyGroupPanel" hidden>/);
+  assert.match(html, /<summary>نمایش خلاصه و متن کامل استراتژی<\/summary>/);
+  assert.match(html, /id="seoStrategySummaryPanel"/);
+  assert.match(html, /id="seoStrategyFullPanel"/);
+  assert.match(html, /id="seoStrategySummary"/);
+  assert.match(html, /id="seoStrategyReply"/);
+  assert.match(html, /seo-studio\.css\?v=seo-strategy-group-disclosure-20261130-1/);
+  assert.match(styles, /seo-strategy-group-panel\{padding:0;background:var\(--panel2\);border-color:var\(--border\);color:var\(--text\)\}/);
+  assert.match(styles, /seo-strategy-group-panel \.btn-secondary\{background:var\(--panel\);color:var\(--text\);border:1px solid var\(--border\)\}/);
+});
