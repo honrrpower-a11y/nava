@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const wordpress = readFileSync(new URL("../modules/wordpress.js", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../index.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const studio = readFileSync(new URL("../seo-studio.js", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../seo-studio.css", import.meta.url), "utf8");
+
+test("WordPress connector encrypts application passwords and validates the HTTPS REST identity", () => {
+  assert.match(wordpress, /encryptCredentials/);
+  assert.match(wordpress, /AES-GCM/);
+  assert.match(wordpress, /GSC_TOKEN_ENCRYPTION_KEY/);
+  assert.match(wordpress, /users\/me\?context=edit/);
+  assert.match(wordpress, /redirect:\s*"manual"/);
+  assert.match(wordpress, /url\.protocol !== "https:"/);
+  assert.match(wordpress, /WP_ROLE_INSUFFICIENT/);
+  assert.match(wordpress, /authorizeNaviRequest/);
+});
+
+test("WordPress writes are limited to explicitly confirmed drafts", () => {
+  assert.match(wordpress, /input\?\.confirmed !== true/);
+  assert.match(wordpress, /status:\s*"draft"/);
+  assert.doesNotMatch(wordpress, /status:\s*"publish"/);
+  assert.match(wordpress, /MAX_CONTENT = 100_000/);
+  assert.match(wordpress, /DELETE FROM wp_site_connections/);
+});
+
+test("WordPress connection is routed through the production Worker", () => {
+  assert.match(worker, /handleWordPressRoute/);
+  assert.match(worker, /from "\.\/modules\/wordpress\.js"/);
+});
+
+test("SEO Studio exposes a guided WordPress connector without storing the password in the browser", () => {
+  assert.match(html, /id="seoWordPressConnector"/);
+  assert.match(html, /id="seoWordPressAppPassword"/);
+  assert.match(html, /id="seoWordPressDraftConfirm"/);
+  assert.match(html, /پیش‌نویس/);
+  assert.match(studio, /function wordpressRequest/);
+  assert.match(studio, /loadWordPressConnection\(\)/);
+  assert.match(studio, /createWordPressDraft/);
+  assert.match(studio, /passwordInput\.value = ""/);
+  assert.match(styles, /\.seo-wp-connector/);
+});
