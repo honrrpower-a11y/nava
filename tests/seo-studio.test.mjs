@@ -415,3 +415,20 @@ test("SEO strategy Word, JSON and PDF exports use mobile-compatible download and
   assert.match(studio, /seoManualWordExport.*addEventListener/);
   assert.match(studio, /seoManualPdfExport.*addEventListener/);
 });
+
+test("SEO strategy exports support mobile share/download fallback and visible PDF preview", () => {
+  assert.match(studio, /navigator\.canShare\?\.\(\{ files: \[file\] \}\)/);
+  assert.match(studio, /navigator\.share\(\{ files: \[file\], title: filename \}\)/);
+  assert.match(studio, /seo-export-fallback-link/);
+  assert.match(studio, /function showSeoPrintFallback\(html\)/);
+  assert.match(studio, /پیش‌نمایش گزارش سئو/);
+  assert.match(studio, /چاپ \/ ذخیره PDF/);
+  assert.doesNotMatch(studio, /position:fixed;right:0;bottom:0;width:1px;height:1px/);
+});
+
+test("SEO roadmap tracking select follows NAVA theme tokens and responsive layout", () => {
+  assert.match(studio, /statusSelect\.dataset\.seoActionStatus = action\.id/);
+  assert.match(studio, /updateSeoActionCardStatus\(select\.closest\("\.seo-roadmap-action"\), statusValue\)/);
+  assert.match(seoCss, /\.seo-roadmap-status-control select[\s\S]*background-color:var\(--panel2\);color:var\(--text\)/);
+  assert.match(seoCss, /\.seo-roadmap-status-control select option\{background:var\(--panel\);color:var\(--text\)\}/);
+});
