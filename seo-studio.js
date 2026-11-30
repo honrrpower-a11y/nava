@@ -47,6 +47,9 @@
   let seoExportObjectUrl = null;
   let activateSeoWorkspace = null;
   let pendingSeoWordPressActionId = "";
+  let activeWordPressPage = null;
+  let lastWordPressChangeId = "";
+  let activeWordPressSiteUrl = "";
 
   function parseSeoCsv(text) {
     const source = String(text || "").replace(/^\uFEFF/, "");
@@ -675,6 +678,9 @@
     const readyOutput = extractSeoActionReadyOutput(reply);
     button.hidden = !(action && isSeoWordPressDraftAction(action) &&
       inspectSeoImplementationDraft(reply).readyForOwnerReview && readyOutput.length >= 100);
+    const technicalButton = byId("seoActionToTechnicalWordPress");
+    if (technicalButton) technicalButton.hidden = !(action && extractSeoWordPressTechnicalPatch(reply) &&
+      inspectSeoImplementationDraft(reply).readyForOwnerReview);
   }
   function prepareSeoActionForWordPress() {
     const action = seoActionsById.get(activeSeoActionId);
@@ -958,6 +964,7 @@
     }
     activeSeoActionId = action.id;
     if (byId("seoActionToWordPress")) byId("seoActionToWordPress").hidden = true;
+    if (byId("seoActionToTechnicalWordPress")) byId("seoActionToTechnicalWordPress").hidden = true;
     writeSeoActionStatus(action.id, "in_progress");
     recordSeoExecutionEvent(action.id, "action_started", "NAVI آماده‌سازی این اقدام را آغاز کرد.");
     updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${action.id}"]`)?.closest(".seo-roadmap-action"), "in_progress");
@@ -992,6 +999,7 @@
       "اگر اقدام نیازمند تغییر کد است، فقط وقتی فایل و ساختار واقعی آن در شواهد موجود است patch دقیق با مسیر فایل و بلوک کد کامل بده؛ در غیر این صورت کد یا مسیر فایل را حدس نزن و پیش‌نیاز دسترسی به مخزن/توسعه‌دهنده را مشخص کن.",
       "پلتفرم سایت (مثل WordPress، Shopify یا کدنویسی اختصاصی) را فقط از شواهد واقعی تشخیص بده؛ اگر نامشخص است، آن را نامشخص اعلام کن و دستورالعمل عمومی و قابل فهم بده.",
       "مراحل اجرا باید شماره‌گذاری‌شده، قابل انجام برای مبتدی و محدود به همین اقدام باشند. در پایان روش بازبینی و بازگردانی تغییر را بنویس.",
+      "اگر اقدام از نوع اصلاح فنی یک صفحه WordPress است، در پایان بخش «خروجی آماده اعمال» یک بلوک دقیق با عنوان WP_TECHNICAL_PATCH و JSON معتبر در code fence قرار بده. شکل JSON: {\"targetUrl\":\"URL دقیق صفحه موجود\",\"type\":\"pages یا posts\",\"title\":\"عنوان پیشنهادی در صورت نیاز\",\"slug\":\"اسلاگ پیشنهادی فقط اگر لازم است\",\"excerpt\":\"خلاصه WordPress در صورت نیاز\",\"content\":\"HTML کامل صفحه فقط اگر نیاز به تغییر محتوا دارد\"}. فقط فیلدهایی را پر کن که این اقدام واقعاً نیاز به تغییرشان دارد؛ فیلدهای بدون تغییر را حذف کن. این بلوک را برای canonical، robots، متاهای افزونه، alt تصاویر یا schema جعل نکن؛ این فیلدها در این مرحله از طریق REST استاندارد پشتیبانی نمی‌شوند. URL هدف باید دقیقاً یکی از صفحات واقعی شواهد باشد، وگرنه بلوک تولید نکن.",
       "هیچ تغییر یا انتشاری را انجام‌شده اعلام نکن. اگر اطلاعات لازم موجود نیست، بخش مربوطه را با عبارت «نیازمند دسترسی/اطلاعات» پر کن و چیزی نساز."
     ].join("\n\n");
     try {
@@ -1501,15 +1509,18 @@
 
   function renderWordPressConnection(data) {
     const connected = Boolean(data?.connected);
+    activeWordPressSiteUrl = String(data?.siteUrl || activeWordPressSiteUrl || "");
     const form = byId("seoWordPressConnectionForm");
     const connectedPanel = byId("seoWordPressConnected");
     const draftForm = byId("seoWordPressDraftForm");
+    const technicalPanel = byId("seoWordPressTechnicalPanel");
     if (form) form.hidden = connected;
     if (connectedPanel) connectedPanel.hidden = !connected;
     if (draftForm) draftForm.hidden = !connected;
+    if (technicalPanel) technicalPanel.hidden = !connected;
     if (connected) {
       setText(byId("seoWordPressConnectedStatus"), "متصل به " + (data.siteName || data.siteUrl) + " · حساب " + (data.username || ""));
-      setText(byId("seoWordPressStatus"), "اتصال وردپرس فعال است. NAVI می‌تواند پیش‌نویس بسازد؛ انتشار خودکار غیرفعال است.");
+      setText(byId("seoWordPressStatus"), "اتصال وردپرس فعال است. NAVI می‌تواند پیش‌نویس بسازد یا اصلاح محدود صفحه را پس از تأیید صریح مالک اعمال کند؛ انتشار خودکار غیرفعال است.");
     } else {
       setText(byId("seoWordPressStatus"), "هنوز سایت وردپرسی متصل نشده است.");
     }
@@ -1520,6 +1531,7 @@
     try {
       const data = await wordpressRequest("/wp/status");
       renderWordPressConnection(data);
+      if (data.connected) await loadWordPressTechnicalHistory();
     } catch (error) {
       setText(byId("seoWordPressStatus"), error?.message || "وضعیت اتصال وردپرس دریافت نشد.");
     }
@@ -1542,6 +1554,7 @@
       const passwordInput = byId("seoWordPressAppPassword");
       if (passwordInput) passwordInput.value = "";
       renderWordPressConnection(data);
+      await loadWordPressTechnicalHistory();
     } catch (error) {
       setText(status, error?.message || "اتصال وردپرس ناموفق بود.");
     } finally { button.disabled = false; }
@@ -1557,6 +1570,212 @@
     } catch (error) {
       setText(byId("seoWordPressStatus"), error?.message || "قطع اتصال انجام نشد.");
     } finally { button.disabled = false; }
+  }
+
+
+  async function loadWordPressPages(preferredUrl = "") {
+    const select = byId("seoWordPressTargetPage");
+    const status = byId("seoWordPressTechnicalStatus");
+    if (!select) return [];
+    const search = byId("seoWordPressPageSearch")?.value.trim() || "";
+    setText(status, "در حال دریافت فهرست صفحات واقعی WordPress…");
+    try {
+      const type = byId("seoWordPressTargetType")?.value === "posts" ? "posts" : "pages";
+      const data = await wordpressRequest("/wp/pages?type=" + type + "&search=" + encodeURIComponent(search));
+      const items = safeArray(data.items);
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "صفحه موردنظر را انتخاب کن";
+      select.append(placeholder);
+      items.forEach(item => {
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        option.textContent = (item.title || "بدون عنوان") + " · " + item.status + " · #" + item.id;
+        option.dataset.link = item.link || "";
+        select.append(option);
+      });
+      if (preferredUrl) {
+        let wanted = "";
+        try { wanted = new URL(preferredUrl).href.replace(/\/$/, ""); } catch {}
+        const match = items.find(item => {
+          try { return new URL(item.link).href.replace(/\/$/, "") === wanted; } catch { return false; }
+        });
+        if (match) select.value = String(match.id);
+      }
+      setText(status, items.length
+        ? items.length.toLocaleString("fa-IR") + " صفحه از WordPress دریافت شد. صفحه هدف را انتخاب و بارگذاری کن."
+        : "صفحه‌ای پیدا نشد؛ عبارت جست‌وجو را تغییر بده.");
+      return items;
+    } catch (error) {
+      setText(status, error?.message || "فهرست صفحات دریافت نشد.");
+      return [];
+    }
+  }
+
+  async function loadWordPressPage() {
+    const id = Number(byId("seoWordPressTargetPage")?.value);
+    const status = byId("seoWordPressTechnicalStatus");
+    const type = byId("seoWordPressTargetType")?.value === "posts" ? "posts" : "pages";
+    if (!Number.isSafeInteger(id) || id < 1) { setText(status, "ابتدا یک صفحه را از فهرست انتخاب کن."); return null; }
+    setText(status, "در حال دریافت نسخه فعلی صفحه از WordPress…");
+    try {
+      const data = await wordpressRequest("/wp/page?id=" + id + "&type=" + type);
+      activeWordPressPage = data.page;
+      setText(byId("seoWordPressCurrentSnapshot"),
+        "عنوان فعلی: " + data.page.title + "\nنشانی: " + data.page.link + "\nوضعیت: " + data.page.status +
+        "\nآخرین تغییر: " + data.page.modified + "\nاسلاگ: " + data.page.slug);
+      byId("seoWordPressTechnicalTitle").value = data.page.title;
+      byId("seoWordPressTechnicalSlug").value = data.page.slug;
+      byId("seoWordPressTechnicalExcerpt").value = data.page.excerpt;
+      byId("seoWordPressTechnicalContent").value = data.page.content;
+      byId("seoWordPressTechnicalConfirm").checked = false;
+      byId("seoWordPressTechnicalPreview").textContent = "نسخه فعلی دریافت شد. تغییرات پیشنهادی را وارد کن تا پیش‌نمایش تفاوت ساخته شود.";
+      setText(status, "صفحه واقعی دریافت شد. تغییرات را بررسی کن؛ هنوز هیچ تغییری روی سایت اعمال نشده است.");
+      return data.page;
+    } catch (error) {
+      activeWordPressPage = null;
+      setText(status, error?.message || "دریافت صفحه ناموفق بود.");
+      return null;
+    }
+  }
+
+  function previewWordPressTechnicalChange() {
+    const current = activeWordPressPage, host = byId("seoWordPressTechnicalPreview");
+    if (!current || !host) return;
+    const proposed = {
+      title: byId("seoWordPressTechnicalTitle")?.value || "",
+      slug: byId("seoWordPressTechnicalSlug")?.value || "",
+      excerpt: byId("seoWordPressTechnicalExcerpt")?.value || "",
+      content: byId("seoWordPressTechnicalContent")?.value || ""
+    };
+    const labels = { title: "عنوان", slug: "اسلاگ", excerpt: "خلاصه WordPress", content: "متن صفحه" };
+    const changes = Object.keys(proposed).filter(key => proposed[key] !== String(current[key] || ""));
+    if (!changes.length) { host.textContent = "تغییری نسبت به نسخه فعلی وجود ندارد."; return; }
+    host.textContent = changes.map(key => labels[key] + ":\nنسخه فعلی: " + String(current[key] || "").slice(0, 900) +
+      "\nنسخه پیشنهادی: " + proposed[key].slice(0, 900)).join("\n\n──────────\n\n");
+  }
+
+  async function applyWordPressTechnicalChange() {
+    const button = byId("seoWordPressTechnicalApply"), status = byId("seoWordPressTechnicalStatus");
+    const current = activeWordPressPage;
+    if (!current) { setText(status, "ابتدا صفحه هدف را بارگذاری کن."); return; }
+    if (!byId("seoWordPressTechnicalConfirm")?.checked) { setText(status, "برای اعمال تغییر زنده، تیک تأیید همین صفحه را فعال کن."); return; }
+    const proposed = {
+      title: byId("seoWordPressTechnicalTitle")?.value || "",
+      slug: byId("seoWordPressTechnicalSlug")?.value || "",
+      excerpt: byId("seoWordPressTechnicalExcerpt")?.value || "",
+      content: byId("seoWordPressTechnicalContent")?.value || ""
+    };
+    const changes = Object.fromEntries(Object.entries(proposed).filter(([key, value]) => value !== String(current[key] || "")));
+    if (!Object.keys(changes).length) { setText(status, "هیچ تغییری برای اعمال وجود ندارد."); return; }
+    if (changes.content && changes.content.length > 100000) { setText(status, "متن صفحه از سقف ۱۰۰ هزار نویسه بیشتر است."); return; }
+    button.disabled = true;
+    setText(status, "در حال ثبت نسخه پشتیبان و اعمال تغییر تأییدشده در WordPress…");
+    try {
+      const data = await wordpressRequest("/wp/technical-change", "POST", {
+        confirmed: true, id: current.id, type: current.type || "pages",
+        expectedModified: current.modified,
+        expectedSnapshot: { title: current.title, content: current.content, excerpt: current.excerpt, slug: current.slug, status: current.status },
+        changes
+      });
+      lastWordPressChangeId = data.change.id;
+      try { localStorage.setItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl, lastWordPressChangeId); } catch {}
+      byId("seoWordPressRollbackPanel").hidden = false;
+      byId("seoWordPressRollbackConfirm").checked = false;
+      byId("seoWordPressTechnicalConfirm").checked = false;
+      setText(status, "تغییر روی صفحه انتخاب‌شده اعمال شد. نسخه پشتیبان ثبت شده؛ شناسه پیگیری: " + lastWordPressChangeId);
+      recordSeoExecutionEvent("WP-" + current.id, "wordpress_technical_change", "فیلدهای " + data.change.changedFields.join("، ") + " با تأیید مالک اعمال شد.");
+      await loadWordPressTechnicalHistory();
+      await loadWordPressPage();
+    } catch (error) {
+      setText(status, error?.message || "اعمال تغییر WordPress ناموفق بود.");
+    } finally { button.disabled = false; }
+  }
+
+  async function loadWordPressTechnicalHistory() {
+    const panel = byId("seoWordPressRollbackPanel"), select = byId("seoWordPressRollbackChange");
+    if (!panel || !select) return;
+    try {
+      const data = await wordpressRequest("/wp/technical-changes");
+      const changes = safeArray(data.changes);
+      select.replaceChildren();
+      changes.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.id;
+        const label = item.status === "applied" ? "قابل بازگردانی" : item.status === "rolled_back" ? "بازگردانی‌شده" : "ناموفق";
+        option.textContent = "صفحه #" + item.postId + " · " + label + " · " + new Date(item.appliedAt).toLocaleString("fa-IR");
+        option.disabled = item.status !== "applied";
+        select.append(option);
+      });
+      panel.hidden = !changes.some(item => item.status === "applied");
+      const saved = activeWordPressSiteUrl ? localStorage.getItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl) : "";
+      lastWordPressChangeId = changes.find(item => item.id === saved && item.status === "applied")?.id ||
+        changes.find(item => item.status === "applied")?.id || "";
+      if (lastWordPressChangeId) select.value = lastWordPressChangeId;
+    } catch (error) {
+      setText(byId("seoWordPressTechnicalStatus"), error?.message || "تاریخچه اصلاحات دریافت نشد.");
+    }
+  }
+
+  async function rollbackWordPressTechnicalChange() {
+    const button = byId("seoWordPressRollbackButton"), status = byId("seoWordPressTechnicalStatus");
+    const selectedChangeId = byId("seoWordPressRollbackChange")?.value || "";
+    if (!selectedChangeId) { setText(status, "یک اصلاح قابل بازگردانی را از تاریخچه انتخاب کن."); return; }
+    if (!lastWordPressChangeId || selectedChangeId !== lastWordPressChangeId) lastWordPressChangeId = selectedChangeId;
+    if (!byId("seoWordPressRollbackConfirm")?.checked) { setText(status, "برای بازگردانی نسخه قبلی، تیک تأیید را فعال کن."); return; }
+    button.disabled = true;
+    try {
+      await wordpressRequest("/wp/technical-change/rollback", "POST", { confirmed: true, changeId: lastWordPressChangeId });
+      recordSeoExecutionEvent("WP", "wordpress_rollback", "نسخه قبلی تغییر WordPress بازگردانی شد.");
+      lastWordPressChangeId = "";
+      try { localStorage.removeItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl); } catch {}
+      byId("seoWordPressRollbackConfirm").checked = false;
+      setText(status, "نسخه قبلی با موفقیت بازگردانی شد.");
+      await loadWordPressTechnicalHistory();
+      await loadWordPressPage();
+    } catch (error) {
+      setText(status, error?.message || "بازگردانی ناموفق بود.");
+    } finally { button.disabled = false; }
+  }
+
+  function extractSeoWordPressTechnicalPatch(reply) {
+    const source = String(reply || "");
+    const match = source.match(/WP_TECHNICAL_PATCH\s*[:：]?\s*(?:\x60{3}(?:json)?\s*)?(\{[\s\S]*?\})(?:\s*\x60{3})?/i);
+    if (!match) return null;
+    try {
+      const parsed = JSON.parse(match[1]);
+      const patch = {
+        targetUrl: String(parsed.targetUrl || parsed.url || "").trim(),
+        type: parsed.type === "posts" ? "posts" : "pages",
+        title: String(parsed.title || "").trim(), slug: String(parsed.slug || "").trim(),
+        excerpt: String(parsed.excerpt || "").trim(), content: String(parsed.content || "").trim()
+      };
+      if (!patch.targetUrl || !/^https:\/\//i.test(patch.targetUrl) ||
+          ![patch.title, patch.slug, patch.excerpt, patch.content].some(Boolean)) return null;
+      return patch;
+    } catch { return null; }
+  }
+
+  async function prepareSeoTechnicalActionForWordPress() {
+    const patch = extractSeoWordPressTechnicalPatch(byId("seoActionReply")?.textContent || "");
+    if (!patch) { setText(byId("seoActionStatus"), "NAVI هنوز بسته فنی ساختاریافته و دارای URL دقیق تولید نکرده است."); return; }
+    activateSeoWorkspace?.("wordpress");
+    byId("seoWordPressTargetType").value = patch.type;
+    await loadWordPressPages(patch.targetUrl);
+    const select = byId("seoWordPressTargetPage");
+    if (!select?.value) {
+      setText(byId("seoWordPressTechnicalStatus"), "صفحه هدف در فهرست WordPress پیدا نشد. آن را با جست‌وجو انتخاب کن؛ هیچ تغییری اعمال نشده است.");
+      return;
+    }
+    const page = await loadWordPressPage();
+    if (!page) return;
+    if (patch.title) byId("seoWordPressTechnicalTitle").value = patch.title;
+    if (patch.slug) byId("seoWordPressTechnicalSlug").value = patch.slug;
+    if (patch.excerpt) byId("seoWordPressTechnicalExcerpt").value = patch.excerpt;
+    if (patch.content) byId("seoWordPressTechnicalContent").value = patch.content;
+    previewWordPressTechnicalChange();
+    setText(byId("seoWordPressTechnicalStatus"), "پیشنهاد NAVI به فرم صفحه " + page.title + " منتقل شد. تفاوت را بررسی کن؛ برای اعمال زنده باید جداگانه تأیید کنی.");
   }
 
   async function createWordPressDraft() {
@@ -1733,6 +1952,12 @@
     byId("seoWordPressConnect")?.addEventListener("click", connectWordPress);
     byId("seoWordPressDisconnect")?.addEventListener("click", disconnectWordPress);
     byId("seoWordPressCreateDraft")?.addEventListener("click", createWordPressDraft);
+    byId("seoWordPressLoadPages")?.addEventListener("click", () => loadWordPressPages());
+    byId("seoWordPressLoadPage")?.addEventListener("click", loadWordPressPage);
+    byId("seoWordPressTechnicalPreviewButton")?.addEventListener("click", previewWordPressTechnicalChange);
+    byId("seoWordPressTechnicalApply")?.addEventListener("click", applyWordPressTechnicalChange);
+    byId("seoWordPressRollbackButton")?.addEventListener("click", rollbackWordPressTechnicalChange);
+    byId("seoWordPressRollbackChange")?.addEventListener("change", event => { lastWordPressChangeId = event.target.value || ""; });
     byId("seoSearchConsoleConnect")?.addEventListener("click", connectGsc);
     byId("seoSearchConsoleSync")?.addEventListener("click", syncGscReport);
     byId("seoSearchConsoleDisconnect")?.addEventListener("click", disconnectGsc);
@@ -1826,6 +2051,7 @@
         setText(byId("seoActionStatus"), "آماده‌سازی اقدام ناموفق بود.");
         setText(byId("seoActionReply"), message);
         byId("seoActionToWordPress") && (byId("seoActionToWordPress").hidden = true);
+        byId("seoActionToTechnicalWordPress") && (byId("seoActionToTechnicalWordPress").hidden = true);
         writeSeoActionStatus(activeSeoActionId, "planned");
         updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action"), "planned");
         recordSeoExecutionEvent(activeSeoActionId, "action_failed", message);
@@ -1873,6 +2099,7 @@
     }
     byId("seoActionCopy")?.addEventListener("click", () => copyTextFrom("seoActionReply", "seoActionCopy"));
     byId("seoActionToWordPress")?.addEventListener("click", prepareSeoActionForWordPress);
+    byId("seoActionToTechnicalWordPress")?.addEventListener("click", prepareSeoTechnicalActionForWordPress);
 
   function inspectSeoImplementationDraft(reply) {
     const source = String(reply || "");

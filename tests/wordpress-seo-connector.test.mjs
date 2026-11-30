@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const wordpress = readFileSync(new URL("../modules/wordpress.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../index.js", import.meta.url), "utf8");
@@ -42,4 +43,69 @@ test("SEO Studio exposes a guided WordPress connector without storing the passwo
   assert.match(studio, /createWordPressDraft/);
   assert.match(studio, /passwordInput\.value = ""/);
   assert.match(styles, /\.seo-wp-connector/);
+});
+
+test("WordPress technical edits require per-change approval, stale-version checks, and a recoverable backup", () => {
+  assert.match(wordpress, /CREATE TABLE IF NOT EXISTS wp_seo_change_backups/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/page"/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/technical-change"/);
+  assert.match(wordpress, /input\?\.confirmed !== true/);
+  assert.match(wordpress, /before_modified/);
+  assert.match(wordpress, /expectedSnapshot/);
+  assert.match(wordpress, /snapshotFields\.every/);
+  assert.match(wordpress, /afterFieldsMatch/);
+  assert.match(wordpress, /\?context=edit/);
+  assert.match(wordpress, /WP_PAGE_STALE/);
+  assert.match(wordpress, /INSERT INTO wp_seo_change_backups/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/technical-change\/rollback"/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/technical-changes"/);
+  assert.match(wordpress, /SELECT change_id, post_type, post_id, status, applied_at, rolled_back_at/);
+  assert.match(wordpress, /WP_ROLLBACK_STALE/);
+  assert.match(wordpress, /status = 'rolled_back'/);
+  assert.doesNotMatch(wordpress, /status:\s*"publish"/);
+});
+
+test("WordPress technical patch only permits bounded core page fields", () => {
+  assert.match(wordpress, /const allowed = \["title", "content", "excerpt", "slug"\]/);
+  assert.match(wordpress, /MAX_CONTENT/);
+  assert.match(wordpress, /!\/\^\[a-z0-9\]/);
+  assert.match(wordpress, /\["publish", "draft"\]\.includes\(before\.status\)/);
+});
+
+test("WordPress technical correction UI loads an existing page, previews edits, and requires explicit approval", () => {
+  assert.match(html, /id="seoWordPressTechnicalPanel" hidden/);
+  assert.match(html, /id="seoWordPressTargetPage"/);
+  assert.match(html, /id="seoWordPressTargetType"/);
+  assert.match(html, /id="seoWordPressTechnicalConfirm"/);
+  assert.match(html, /id="seoWordPressRollbackConfirm"/);
+  assert.match(html, /id="seoWordPressRollbackChange"/);
+  assert.match(studio, /function loadWordPressTechnicalHistory\(\)/);
+  assert.match(studio, /function loadWordPressPages\(preferredUrl = ""\)/);
+  assert.match(studio, /function loadWordPressPage\(\)/);
+  assert.match(studio, /function previewWordPressTechnicalChange\(\)/);
+  assert.match(studio, /function applyWordPressTechnicalChange\(\)/);
+  assert.match(studio, /confirmed: true, id: current\.id/);
+  assert.match(studio, /function rollbackWordPressTechnicalChange\(\)/);
+  assert.match(studio, /function extractSeoWordPressTechnicalPatch\(reply\)/);
+  assert.match(studio, /seoWordPressTechnicalApply/);
+  assert.match(styles, /seo-wp-technical-preview/);
+});
+
+test("NAVI WordPress technical patch parser accepts only a structured HTTPS target and preserves post type", () => {
+  const start = studio.indexOf("function extractSeoWordPressTechnicalPatch(reply) {");
+  const end = studio.indexOf("async function prepareSeoTechnicalActionForWordPress", start);
+  assert.ok(start >= 0 && end > start);
+  const parsePatch = vm.runInNewContext("(" + studio.slice(start, end).trim() + ")");
+  const reply = [
+    "خروجی آماده اعمال",
+    "WP_TECHNICAL_PATCH",
+    "```json",
+    JSON.stringify({ targetUrl: "https://example.com/article/", type: "posts", title: "عنوان اصلاح‌شده", slug: "better-article" }),
+    "```"
+  ].join("\n");
+  assert.deepEqual(JSON.parse(JSON.stringify(parsePatch(reply))), {
+    targetUrl: "https://example.com/article/", type: "posts",
+    title: "عنوان اصلاح‌شده", slug: "better-article", excerpt: "", content: ""
+  });
+  assert.equal(parsePatch(reply.replace("https://", "http://")), null);
 });

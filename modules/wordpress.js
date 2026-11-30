@@ -44,18 +44,36 @@ async function decryptCredentials(row, env) {
 }
 async function ensureSchema(db) {
   if (!schemaPromise) {
-    schemaPromise = db.prepare(`
-      CREATE TABLE IF NOT EXISTS wp_site_connections (
-        owner_id TEXT PRIMARY KEY,
-        site_url TEXT NOT NULL,
-        username TEXT NOT NULL,
-        token_ciphertext TEXT NOT NULL,
-        token_iv TEXT NOT NULL,
-        site_name TEXT NOT NULL DEFAULT '',
-        connected_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    `).run().catch(error => { schemaPromise = null; throw error; });
+    schemaPromise = (async () => {
+      await db.prepare(`
+        CREATE TABLE IF NOT EXISTS wp_site_connections (
+          owner_id TEXT PRIMARY KEY,
+          site_url TEXT NOT NULL,
+          username TEXT NOT NULL,
+          token_ciphertext TEXT NOT NULL,
+          token_iv TEXT NOT NULL,
+          site_name TEXT NOT NULL DEFAULT '',
+          connected_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `).run();
+      await db.prepare(`
+        CREATE TABLE IF NOT EXISTS wp_seo_change_backups (
+          change_id TEXT PRIMARY KEY,
+          owner_id TEXT NOT NULL,
+          site_url TEXT NOT NULL,
+          post_type TEXT NOT NULL,
+          post_id INTEGER NOT NULL,
+          before_json TEXT NOT NULL,
+          after_json TEXT NOT NULL,
+          before_modified TEXT NOT NULL,
+          after_modified TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'applied',
+          applied_at TEXT NOT NULL,
+          rolled_back_at TEXT
+        )
+      `).run();
+    })().catch(error => { schemaPromise = null; throw error; });
   }
   await schemaPromise;
 }
@@ -109,6 +127,36 @@ async function connection(db, ownerId) {
     "SELECT owner_id, site_url, username, token_ciphertext, token_iv, site_name, connected_at, updated_at FROM wp_site_connections WHERE owner_id = ? LIMIT 1"
   ).bind(ownerId).first();
 }
+
+function normalizeTechnicalFields(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const allowed = ["title", "content", "excerpt", "slug"];
+  const fields = {};
+  for (const key of allowed) {
+    if (!Object.prototype.hasOwnProperty.call(input, key)) continue;
+    const value = String(input[key] ?? "").trim();
+    if (key === "title" && (!value || value.length > 200)) return null;
+    if (key === "content" && (!value || value.length > MAX_CONTENT)) return null;
+    if (key === "excerpt" && value.length > 500) return null;
+    if (key === "slug" && (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || value.length > 180)) return null;
+    fields[key] = value;
+  }
+  return Object.keys(fields).length ? fields : null;
+}
+function editableWordPressSnapshot(item) {
+  return {
+    title: String(item?.title?.raw ?? item?.title?.rendered ?? ""),
+    content: String(item?.content?.raw ?? item?.content?.rendered ?? ""),
+    excerpt: String(item?.excerpt?.raw ?? item?.excerpt?.rendered ?? ""),
+    slug: String(item?.slug || ""),
+    status: String(item?.status || ""),
+    modified: String(item?.modified || "")
+  };
+}
+function wpEditResource(type, id) {
+  return (type === "posts" ? "posts/" : "pages/") + String(id) + "?context=edit";
+}
+
 function messageFor(error) {
   const code = error?.message || "";
   if (code === "WP_ENCRYPTION_NOT_CONFIGURED" || code === "WP_ENCRYPTION_KEY_INVALID") return "ذخیره امن اتصال وردپرس هنوز در تنظیمات سرور آماده نیست.";
@@ -188,6 +236,124 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
         title: String(item.title?.rendered || item.title?.raw || ""), slug: String(item.slug || ""),
         modified: String(item.modified || "")
       })) : [] }, 200, corsOrigin);
+    } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
+  }
+
+
+
+  if (url.pathname === "/wp/technical-changes" && request.method === "GET") {
+    try {
+      const result = await db.prepare(
+        "SELECT change_id, post_type, post_id, status, applied_at, rolled_back_at FROM wp_seo_change_backups WHERE owner_id = ? AND site_url = ? ORDER BY applied_at DESC LIMIT 20"
+      ).bind(ownerId, row.site_url).all();
+      return json({ success: true, changes: Array.isArray(result.results) ? result.results.map(item => ({
+        id: String(item.change_id), type: String(item.post_type || "pages"),
+        postId: Number(item.post_id), status: String(item.status || ""),
+        appliedAt: String(item.applied_at || ""), rolledBackAt: String(item.rolled_back_at || "")
+      })) : [] }, 200, corsOrigin);
+    } catch {
+      return fail("تاریخچه اصلاحات WordPress دریافت نشد.", 503, corsOrigin, "WP_HISTORY_UNAVAILABLE");
+    }
+  }
+
+  if (url.pathname === "/wp/page" && request.method === "GET") {
+    const id = Number(url.searchParams.get("id"));
+    const type = url.searchParams.get("type") === "posts" ? "posts" : "pages";
+    if (!Number.isSafeInteger(id) || id < 1) return fail("شناسه صفحه معتبر نیست.", 400, corsOrigin, "WP_PAGE_ID_INVALID");
+    try {
+      const item = await wpRequest(row.site_url, credentials, wpEditResource(type, id));
+      const snapshot = editableWordPressSnapshot(item);
+      return json({ success: true, page: {
+        id, type, link: String(item.link || ""), ...snapshot
+      } }, 200, corsOrigin);
+    } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
+  }
+
+  if (url.pathname === "/wp/technical-change" && request.method === "POST") {
+    let input;
+    try { input = await request.json(); } catch { return fail("درخواست اصلاح معتبر نیست.", 400, corsOrigin); }
+    if (input?.confirmed !== true) return fail("برای اعمال تغییر زنده، تأیید صریح همان صفحه لازم است.", 400, corsOrigin, "WP_CONFIRMATION_REQUIRED");
+    const id = Number(input?.id);
+    const type = input?.type === "posts" ? "posts" : "pages";
+    const expectedModified = String(input?.expectedModified || "").trim();
+    const expectedSnapshot = input?.expectedSnapshot && typeof input.expectedSnapshot === "object" ? input.expectedSnapshot : null;
+    const changes = normalizeTechnicalFields(input?.changes);
+    if (!Number.isSafeInteger(id) || id < 1 || !expectedModified || !expectedSnapshot || !changes) {
+      return fail("صفحه، نسخه فعلی و دست‌کم یک فیلد اصلاحی معتبر لازم است.", 400, corsOrigin, "WP_TECHNICAL_CHANGE_INVALID");
+    }
+    try {
+      const resource = wpEditResource(type, id);
+      const current = await wpRequest(row.site_url, credentials, resource);
+      const before = editableWordPressSnapshot(current);
+      if (!["publish", "draft"].includes(before.status)) {
+        return fail("این نوع وضعیت صفحه برای اصلاح مستقیم پشتیبانی نمی‌شود؛ فقط صفحه منتشرشده یا پیش‌نویس.", 409, corsOrigin, "WP_PAGE_STATUS_UNSUPPORTED");
+      }
+      const snapshotFields = ["title", "content", "excerpt", "slug", "status"];
+      const snapshotMatches = snapshotFields.every(key => String(expectedSnapshot[key] ?? "") === String(before[key] ?? ""));
+      if (!before.modified || before.modified !== expectedModified || !snapshotMatches) {
+        return fail("صفحه از زمان بارگذاری تغییر کرده است. دوباره آن را بارگذاری کن تا نسخه تازه بررسی شود.", 409, corsOrigin, "WP_PAGE_STALE");
+      }
+      const patch = {};
+      for (const key of Object.keys(changes)) patch[key] = changes[key];
+      const changeId = crypto.randomUUID();
+      const appliedAt = new Date().toISOString();
+      await db.prepare(
+        "INSERT INTO wp_seo_change_backups (change_id, owner_id, site_url, post_type, post_id, before_json, after_json, before_modified, after_modified, status, applied_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'applying', ?)"
+      ).bind(changeId, ownerId, row.site_url, type, id, JSON.stringify(before), JSON.stringify(changes), before.modified, "", appliedAt).run();
+      try {
+        const updated = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + id + "?context=edit", { method: "POST", body: patch });
+        const after = editableWordPressSnapshot(updated);
+        await db.prepare(
+          "UPDATE wp_seo_change_backups SET after_modified = ?, after_json = ?, status = 'applied' WHERE change_id = ? AND owner_id = ?"
+        ).bind(after.modified || appliedAt, JSON.stringify(after), changeId, ownerId).run();
+        return json({ success: true, change: {
+          id: changeId, postId: id, type, status: "applied", appliedAt,
+          modified: after.modified, link: String(updated.link || before.link || ""),
+          changedFields: Object.keys(changes)
+        } }, 200, corsOrigin);
+      } catch (error) {
+        await db.prepare(
+          "UPDATE wp_seo_change_backups SET status = 'failed' WHERE change_id = ? AND owner_id = ?"
+        ).bind(changeId, ownerId).run();
+        throw error;
+      }
+    } catch (error) {
+      if (error?.message === "WP_PAGE_STALE" || error?.message === "WP_PAGE_STATUS_UNSUPPORTED") {
+        return fail(error.message === "WP_PAGE_STALE" ? "صفحه از زمان بارگذاری تغییر کرده است. دوباره آن را بارگذاری کن." : "این وضعیت صفحه برای اصلاح مستقیم پشتیبانی نمی‌شود.", 409, corsOrigin, error.message);
+      }
+      return fail(messageFor(error), 502, corsOrigin, error.message);
+    }
+  }
+
+  if (url.pathname === "/wp/technical-change/rollback" && request.method === "POST") {
+    let input;
+    try { input = await request.json(); } catch { return fail("درخواست بازگردانی معتبر نیست.", 400, corsOrigin); }
+    if (input?.confirmed !== true) return fail("برای بازگردانی باید تأیید صریح انجام شود.", 400, corsOrigin, "WP_CONFIRMATION_REQUIRED");
+    const changeId = String(input?.changeId || "").trim().slice(0, 80);
+    if (!changeId) return fail("شناسه تغییر برای بازگردانی لازم است.", 400, corsOrigin, "WP_CHANGE_ID_REQUIRED");
+    try {
+      const backup = await db.prepare(
+        "SELECT * FROM wp_seo_change_backups WHERE change_id = ? AND owner_id = ? AND site_url = ? LIMIT 1"
+      ).bind(changeId, ownerId, row.site_url).first();
+      if (!backup || backup.status !== "applied") return fail("نسخه پشتیبان معتبر و بازگردانی‌نشده‌ای برای این تغییر پیدا نشد.", 404, corsOrigin, "WP_BACKUP_NOT_FOUND");
+      const type = backup.post_type === "posts" ? "posts" : "pages";
+      const resource = wpEditResource(type, backup.post_id);
+      const current = await wpRequest(row.site_url, credentials, resource);
+      const now = editableWordPressSnapshot(current);
+      const expectedAfter = JSON.parse(backup.after_json);
+      const afterFieldsMatch = ["title", "content", "excerpt", "slug", "status"]
+        .every(key => String(now[key] ?? "") === String(expectedAfter[key] ?? ""));
+      if ((backup.after_modified && now.modified !== backup.after_modified) || !afterFieldsMatch) {
+        return fail("این صفحه پس از اصلاح NAVA دوباره تغییر کرده است؛ برای جلوگیری از حذف تغییرات جدید، بازگردانی خودکار متوقف شد.", 409, corsOrigin, "WP_ROLLBACK_STALE");
+      }
+      const before = JSON.parse(backup.before_json);
+      const restored = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + Number(backup.post_id) + "?context=edit", {
+        method: "POST", body: { title: before.title, content: before.content, excerpt: before.excerpt, slug: before.slug }
+      });
+      await db.prepare(
+        "UPDATE wp_seo_change_backups SET status = 'rolled_back', rolled_back_at = ? WHERE change_id = ? AND owner_id = ?"
+      ).bind(new Date().toISOString(), changeId, ownerId).run();
+      return json({ success: true, rolledBack: true, postId: Number(backup.post_id), modified: String(restored.modified || "") }, 200, corsOrigin);
     } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
   }
 

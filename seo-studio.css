@@ -755,3 +755,14 @@
 #seoPage .seo-execution-history-panel{margin:14px 0;padding:16px;border:1px solid var(--border);border-radius:15px;background:var(--panel)}
 #seoPage .seo-execution-history-panel h3{margin:0 0 10px;color:var(--text);font-size:.95rem}
 #seoPage .seo-execution-history-panel .seo-action-history{display:grid;gap:8px}
+
+/* Owner-approved WordPress technical corrections */
+#seoPage .seo-wp-technical{display:grid;gap:10px;margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel2)}
+#seoPage .seo-wp-technical h4{margin:0;color:var(--text)}
+#seoPage .seo-wp-technical>p{margin:0;color:var(--muted);font-size:.8rem;line-height:1.9}
+#seoPage .seo-wp-page-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#seoPage .seo-wp-technical pre{max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-family:inherit;font-size:.78rem;line-height:1.8}
+#seoPage .seo-wp-technical-preview{max-height:360px!important}
+#seoPage .seo-wp-rollback{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--panel)}
+#seoPage .seo-wp-rollback[hidden]{display:none}
+@media(max-width:560px){#seoPage .seo-wp-page-picker{grid-template-columns:1fr}#seoPage .seo-wp-page-picker button{width:100%}}
