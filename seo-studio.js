@@ -776,7 +776,12 @@
       evidence || "گزارش crawl در دسترس نیست؛ فقط از اطلاعات خود اقدام استفاده کن و موارد نامعلوم را حدس نزن.",
       "برنامه استراتژی قبلی:",
       byId("seoStrategyReply")?.innerText?.slice(0, 6000) || "در دسترس نیست.",
-      "فقط همین اقدام را آماده کن. هر خروجی را دقیقاً برای URL/صفحه هدف بنویس. اگر به داده یا دسترسی بیرونی نیاز دارد، آن را صریحاً مشخص کن. هیچ تغییری را انجام‌شده یا منتشرشده اعلام نکن."
+      "فقط همین اقدام را آماده کن و پاسخ را با این سرفصل‌های دقیق و به همین ترتیب بنویس: «خلاصه اصلاح»، «محل دقیق اعمال»، «خروجی آماده اعمال»، «مراحل اجرای گام‌به‌گام»، «معیار پذیرش و روش آزمون»، «نیازمندی دسترسی و بازگشت».",
+      "در «خروجی آماده اعمال» به‌جای توصیه کلی، مقدار نهایی قابل کپی را ارائه کن: برای title و meta description متن نهایی؛ برای H1/H2 تیتر نهایی؛ برای محتوا متن کامل آماده انتشار؛ برای alt متن دقیق هر تصویر؛ برای لینک‌سازی anchor و URL مقصد؛ برای structured data کد JSON-LD کامل و معتبر. اگر چند صفحه هدف است، خروجی هر URL را جدا کن.",
+      "اگر اقدام نیازمند تغییر کد است، فقط وقتی فایل و ساختار واقعی آن در شواهد موجود است patch دقیق با مسیر فایل و بلوک کد کامل بده؛ در غیر این صورت کد یا مسیر فایل را حدس نزن و پیش‌نیاز دسترسی به مخزن/توسعه‌دهنده را مشخص کن.",
+      "پلتفرم سایت (مثل WordPress، Shopify یا کدنویسی اختصاصی) را فقط از شواهد واقعی تشخیص بده؛ اگر نامشخص است، آن را نامشخص اعلام کن و دستورالعمل عمومی و قابل فهم بده.",
+      "مراحل اجرا باید شماره‌گذاری‌شده، قابل انجام برای مبتدی و محدود به همین اقدام باشند. در پایان روش بازبینی و بازگردانی تغییر را بنویس.",
+      "هیچ تغییر یا انتشاری را انجام‌شده اعلام نکن. اگر اطلاعات لازم موجود نیست، بخش مربوطه را با عبارت «نیازمند دسترسی/اطلاعات» پر کن و چیزی نساز."
     ].join("\n\n");
     try {
       const sent = await window.navaSeoNaviRequest({
@@ -1408,6 +1413,36 @@
     }
     byId("seoActionCopy")?.addEventListener("click", () => copyTextFrom("seoActionReply", "seoActionCopy"));
 
+  function inspectSeoImplementationDraft(reply) {
+    const source = String(reply || "");
+    const requiredSections = [
+      ["خلاصه اصلاح", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?خلاصه اصلاح/i],
+      ["محل دقیق اعمال", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?محل دقیق اعمال/i],
+      ["خروجی آماده اعمال", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?خروجی آماده اعمال/i],
+      ["مراحل اجرای گام‌به‌گام", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?مراحل اجرای گام‌به‌گام/i],
+      ["معیار پذیرش و روش آزمون", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?معیار پذیرش و روش آزمون/i],
+      ["نیازمندی دسترسی و بازگشت", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?نیازمندی دسترسی و بازگشت/i]
+    ];
+    const missingSections = requiredSections.filter(([, pattern]) => !pattern.test(source)).map(([label]) => label);
+    const codeArtifacts = [...source.matchAll(/\x60\x60\x60([^\n\x60]*)\n([\s\S]*?)\n\x60\x60\x60/g)]
+      .slice(0, 20)
+      .map(match => ({ language: String(match[1] || "text").trim().slice(0, 40), content: String(match[2] || "").slice(0, 12000) }));
+    const fileTargets = [...new Set([
+      ...[...source.matchAll(/(?:مسیر فایل|فایل هدف|فایل)\s*[:：]\s*([^\n]+)/g)].map(match => match[1].trim()),
+      ...[...source.matchAll(/(?:^|\s)((?:src|app|pages|public|modules|components|assets)\/[A-Za-z0-9_./-]+\.[A-Za-z0-9]{1,8})/g)].map(match => match[1])
+    ])].slice(0, 30);
+    return {
+      requiredSections: requiredSections.map(([label]) => label),
+      missingSections,
+      codeArtifacts,
+      fileTargets,
+      readyForOwnerReview: missingSections.length === 0,
+      note: missingSections.length
+        ? "پیش‌نویس برای بررسی مالک کامل نیست؛ بخش‌های ناقص باید با NAVI تکمیل شوند."
+        : "ساختار اجرایی کامل است، اما صحت محتوا و اعمال تغییر همچنان نیازمند بررسی و مجوز مالک است."
+    };
+  }
+
   function buildSeoExecutionPackage() {
     const reply = byId("seoActionReply")?.innerText?.trim() || "";
     if (!reply) throw new Error("ابتدا باید خروجی اصلاح با NAVI آماده شود.");
@@ -1434,6 +1469,13 @@
       action: action ? { id: action.id, title: action.title, target, plan: action.body } : { id: activeSeoActionId, target },
       evidence,
       naviDraft: reply,
+      implementation: inspectSeoImplementationDraft(reply),
+      application: {
+        status: "not_applied",
+        requiresOwnerApproval: true,
+        requiresAuthorizedCmsOrRepositoryConnection: true,
+        automaticPublishingEnabled: false
+      },
       deploymentChecklist: [
         "تأیید مالک سایت و بررسی صحت محتوا",
         "تهیه نسخه پشتیبان یا ثبت نسخه قبلی",
@@ -1444,7 +1486,7 @@
       ],
       limitations: [
         "این بسته پیش‌نویس اجرایی است و هیچ تغییری روی سایت اعمال نکرده است.",
-        "اتصال CMS یا مجوز انتشار در این نسخه فعال نیست.",
+        "برای اعمال مستقیم باید مالک، اتصال مجاز CMS یا مخزن سایت را فراهم کند؛ بدون آن فقط خروجی آماده اجرا ارائه می‌شود.",
         "نتیجه سئو یا ایندکس‌شدن با آماده‌شدن این بسته تضمین نمی‌شود."
       ]
     };
