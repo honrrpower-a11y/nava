@@ -334,10 +334,10 @@ test("SEO roadmap validates all eight actions and required execution fields", ()
   const complete = Array.from({ length: 8 }, (_, index) => ({ ...fields, id: "A-" + String(index + 1).padStart(2, "0") }));
   assert.deepEqual(JSON.parse(JSON.stringify(validate(complete))), { missingIds: [], incompleteIds: [], valid: true });
   const missing = validate(complete.slice(0, 7));
-  assert.deepEqual(missing.missingIds, ["A-08"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(missing.missingIds)), ["A-08"]);
   assert.equal(missing.valid, false);
   const incomplete = validate(complete.map((item, index) => index === 2 ? { ...item, kpi: "" } : item));
-  assert.deepEqual(incomplete.incompleteIds, ["A-03"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(incomplete.incompleteIds)), ["A-03"]);
   assert.equal(incomplete.valid, false);
   assert.match(studio, /نقشه راه برای پیگیری کامل نیست/);
 });
