@@ -329,7 +329,7 @@ test("SEO roadmap validates all eight actions and required execution fields", ()
   const end = studio.indexOf("function renderStrategyVisuals", start);
   assert.ok(start >= 0 && end > start, "roadmap validator must be extractable");
   const validator = studio.slice(start, end).trim();
-  const validate = vm.runInNewContext("(" + validator + ")");
+  const validate = vm.runInNewContext("(" + validator + ")", { safeArray: value => Array.isArray(value) ? value : [] });
   const fields = { period: "روزهای ۱ تا ۳۰", target: "/page", owner: "SEO", prerequisite: "دسترسی", deliverable: "نسخه اصلاح‌شده", acceptance: "تأیید", kpi: "کلیک", status: "نیازمند اقدام مالک/توسعه‌دهنده" };
   const complete = Array.from({ length: 8 }, (_, index) => ({ ...fields, id: "A-" + String(index + 1).padStart(2, "0") }));
   assert.deepEqual(JSON.parse(JSON.stringify(validate(complete))), { missingIds: [], incompleteIds: [], valid: true });
