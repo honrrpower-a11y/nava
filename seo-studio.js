@@ -1402,8 +1402,7 @@
       { id: "overview", label: "تحلیل سایت", note: "بررسی فنی صفحات و شروع کار با NAVI", icon: "⌕" },
       { id: "strategy", label: "استراتژی NAVI", note: "تدوین مسیر هوشمند یا کنترل دستی", icon: "✦" },
       { id: "gsc", label: "Google Search Console", note: "اتصال امن و مشاهده داده‌های واقعی گوگل", icon: "G" },
-      { id: "wordpress", label: "WordPress", note: "اتصال سایت و ساخت پیش‌نویس با تأیید مالک", icon: "W" },
-      { id: "reports", label: "نتایج و اقدامات", note: "خروجی تحلیل، نقشه راه و فایل‌های گزارش", icon: "↗" }
+      { id: "wordpress", label: "WordPress", note: "اتصال سایت و ساخت پیش‌نویس با تأیید مالک", icon: "W" }
     ];
     const panels = {};
     definitions.forEach((item, index) => {
@@ -1435,12 +1434,11 @@
 
     const strategyWorkspace = strategyForm.parentElement;
     strategyWorkspace?.classList.contains("seo-navi-workspace") && strategyWorkspace.removeChild(outputCard);
-    panels.strategy.append(strategyForm);
+    panels.strategy.append(strategyForm, outputCard);
 
     gscWorkspace.removeChild(wordpressWorkspace);
     panels.gsc.append(gscWorkspace);
     panels.wordpress.append(wordpressWorkspace);
-    panels.reports.append(outputCard);
 
     if (strategyWorkspace?.classList.contains("seo-navi-workspace") && !strategyWorkspace.children.length) {
       strategyWorkspace.remove();
