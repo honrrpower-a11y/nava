@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://honrrpower-a11y.github.io/nava/sitemap.xml
