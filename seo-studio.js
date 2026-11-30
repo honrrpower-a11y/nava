@@ -343,7 +343,7 @@
   }
 
   function buildSeoReportHtml() {
-    const full = byId("seoStrategyReply")?.innerText?.trim() || "";
+    const full = byId("seoStrategyReply")?.textContent?.trim() || byId("seoStrategySummary")?.textContent?.trim() || "";
     if (!full) throw new Error("ابتدا باید پاسخ NAVI دریافت شود.");
     const summary = byId("seoStrategySummary")?.innerText?.trim() || extractStrategySummary(full);
     const crawl = window.NAVA_SEO_LAST_CRAWL;
@@ -380,7 +380,7 @@
         </div>
         <h3>فرصت‌های قابل بررسی از داده واقعی</h3>
         <table><thead><tr><th>${gsc.kind === "pages" ? "صفحه" : "عبارت جست‌وجو"}</th><th>کلیک</th><th>نمایش</th><th>CTR</th><th>رتبه</th></tr></thead><tbody>
-          ${gsc.opportunities.slice(0, 20).map(item => `<tr><td>${escapeReportHtml(item.term)}</td><td>${Number(item.clicks).toLocaleString("fa-IR")}</td><td>${Number(item.impressions).toLocaleString("fa-IR")}</td><td>${item.ctr === null ? "—" : (item.ctr * 100).toFixed(2) + "٪"}</td><td>${item.position === null ? "—" : Number(item.position).toFixed(1)}</td></tr>`).join("")}
+          ${safeArray(gsc.opportunities).slice(0, 20).map(item => `<tr><td>${escapeReportHtml(item.term)}</td><td>${Number(item.clicks).toLocaleString("fa-IR")}</td><td>${Number(item.impressions).toLocaleString("fa-IR")}</td><td>${item.ctr === null ? "—" : (item.ctr * 100).toFixed(2) + "٪"}</td><td>${item.position === null ? "—" : Number(item.position).toFixed(1)}</td></tr>`).join("")}
         </tbody></table>
       </section>` : "";
     const metrics = discovery ? `
@@ -480,6 +480,7 @@
   }
 
   async function downloadSeoWordReport() {
+    setText(byId("seoStrategyStatus"), "در حال آماده‌سازی فایل Word…");
     try {
       const html = buildSeoReportHtml();
       const blob = new Blob(["\uFEFF", html], { type: "application/msword;charset=utf-8" });
@@ -535,33 +536,13 @@
   }
 
   function printSeoPdfReport() {
-    let printWindow = null;
+    setText(byId("seoStrategyStatus"), "در حال آماده‌سازی پیش‌نمایش PDF…");
     try {
       const html = buildSeoReportHtml();
-      // A popup must be opened synchronously in the original button click.
-      try { printWindow = window.open("about:blank", "_blank"); } catch {}
-      if (printWindow && !printWindow.closed) {
-        printWindow.document.open();
-        printWindow.document.write(html);
-        printWindow.document.close();
-        window.setTimeout(() => {
-          try {
-            if (!printWindow.closed) {
-              printWindow.focus();
-              printWindow.print();
-            }
-          } catch {
-            showSeoPrintFallback(html);
-          }
-        }, 700);
-        setText(byId("seoStrategyStatus"), "گزارش در پنجره چاپ باز شد؛ گزینه «ذخیره به‌صورت PDF» را انتخاب کن.");
-        return;
-      }
-      // Do not use a hidden iframe: embedded mobile browsers often suppress its
-      // print dialog. Show an actionable, full-screen preview instead.
+      // Stay in the current page: mobile in-app browsers commonly suppress
+      // popups, so the preview must not depend on window.open().
       showSeoPrintFallback(html);
     } catch (error) {
-      try { printWindow?.close(); } catch {}
       setText(byId("seoStrategyStatus"), error?.message || "آماده‌سازی PDF ناموفق بود.");
     }
   }
@@ -1472,6 +1453,16 @@
     if (!shell || shell.dataset.workspaceTabsReady === "true") return;
     const heading = shell.querySelector(":scope > .studio-workspace-head");
     const auditArea = shell.querySelector(":scope > .seo-main");
+    if (document.documentElement.dataset.seoExportDelegation !== "true") {
+      document.documentElement.dataset.seoExportDelegation = "true";
+      document.addEventListener("click", event => {
+        const button = event.target?.closest?.("#seoManualWordExport, #seoManualPdfExport");
+        if (!button) return;
+        event.preventDefault();
+        if (button.id === "seoManualWordExport") downloadSeoWordReport();
+        else printSeoPdfReport();
+      });
+    }
     const strategyForm = byId("seoNaviBriefForm");
     const outputCard = byId("seoNaviOutputCard");
     const gscWorkspace = strategyForm?.querySelector(":scope > .seo-gsc-import");
@@ -1903,12 +1894,10 @@
       byId("seoModeSmart")?.addEventListener("click", () => setStrategyMode("smart"));
       byId("seoModeManual")?.addEventListener("click", () => setStrategyMode("manual"));
       setStrategyMode("smart");
-      byId("seoManualWordExport")?.addEventListener("click", downloadSeoWordReport);
       byId("seoStrategyPackageExport")?.addEventListener("click", async () => {
         try { await downloadSeoStrategyPackage(); }
         catch (error) { setText(byId("seoStrategyStatus"), error?.message || "دریافت بسته سئو ناموفق بود."); }
       });
-      byId("seoManualPdfExport")?.addEventListener("click", printSeoPdfReport);
       strategyForm.addEventListener("reset", () => window.setTimeout(() => setStrategyMode("smart"), 0));
       strategyForm.addEventListener("submit", async event => {
         event.preventDefault();
