@@ -671,6 +671,7 @@
     });
 
     window.addEventListener("nava:seo-content-qa-reply", event => {
+      window.NAVA_SEO_REQUEST_MODE = "";
       const qa = window.NAVA_SEO_CONTENT_QA;
       const result = byId("seoContentQualityResult");
       const status = byId("seoContentQualityStatus");
@@ -695,6 +696,7 @@
       }
     });
     window.addEventListener("nava:seo-content-qa-error", event => {
+      window.NAVA_SEO_REQUEST_MODE = "";
       const status = byId("seoContentQualityStatus");
       if (status) status.textContent = event.detail?.message || "کنترل کیفیت با خطا روبه‌رو شد.";
     });
