@@ -1,0 +1,209 @@
+// WordPress REST integration for NAVA SEO Studio.
+// Credentials are validated before storage and encrypted at rest. Publishing is never enabled here.
+import { json } from "./shared.js";
+import { ALLOWED_ORIGIN } from "./config.js";
+import { authorizeNaviRequest } from "./navi-auth.js";
+
+const API_ROOT = "/wp-json/wp/v2/";
+const MAX_CONTENT = 100_000;
+let schemaPromise = null;
+
+const fail = (message, status, corsOrigin, code) =>
+  json({ success: false, error: message, ...(code ? { code } : {}) }, status, corsOrigin);
+
+function b64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function fromB64url(value) {
+  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+async function cryptoKey(env) {
+  if (!env.GSC_TOKEN_ENCRYPTION_KEY) throw new Error("WP_ENCRYPTION_NOT_CONFIGURED");
+  const raw = fromB64url(env.GSC_TOKEN_ENCRYPTION_KEY);
+  if (raw.length !== 32) throw new Error("WP_ENCRYPTION_KEY_INVALID");
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+async function encryptCredentials(value, env) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await cryptoKey(env);
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(value))
+  );
+  return { ciphertext: b64url(new Uint8Array(encrypted)), iv: b64url(iv) };
+}
+async function decryptCredentials(row, env) {
+  const key = await cryptoKey(env);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromB64url(row.token_iv) }, key, fromB64url(row.token_ciphertext)
+  );
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function ensureSchema(db) {
+  if (!schemaPromise) {
+    schemaPromise = db.prepare(`
+      CREATE TABLE IF NOT EXISTS wp_site_connections (
+        owner_id TEXT PRIMARY KEY,
+        site_url TEXT NOT NULL,
+        username TEXT NOT NULL,
+        token_ciphertext TEXT NOT NULL,
+        token_iv TEXT NOT NULL,
+        site_name TEXT NOT NULL DEFAULT '',
+        connected_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `).run().catch(error => { schemaPromise = null; throw error; });
+  }
+  await schemaPromise;
+}
+function normalizeSiteUrl(input) {
+  let url;
+  try { url = new URL(String(input || "").trim()); } catch { return null; }
+  const host = url.hostname.toLowerCase();
+  const ipLiteral = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":");
+  if (url.protocol !== "https:" || url.username || url.password || ipLiteral ||
+      host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host.endsWith(".internal") || !host.includes(".") || (url.port && url.port !== "443")) return null;
+  url.search = "";
+  url.hash = "";
+  url.pathname = url.pathname.replace(/\/+$/, "");
+  return url;
+}
+function wpApiUrl(siteUrl, resource) {
+  return new URL(API_ROOT + resource, siteUrl.replace(/\/+$/, "") + "/").href;
+}
+function authHeader(username, password) {
+  return "Basic " + btoa(unescape(encodeURIComponent(username + ":" + password)));
+}
+async function wpRequest(siteUrl, credentials, resource, options = {}) {
+  const response = await fetch(wpApiUrl(siteUrl, resource), {
+    method: options.method || "GET",
+    redirect: "manual",
+    headers: {
+      Authorization: authHeader(credentials.username, credentials.appPassword),
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {})
+    },
+    ...(options.body ? { body: JSON.stringify(options.body) } : {})
+  });
+  if (response.status >= 300 && response.status < 400) throw new Error("WP_REDIRECT_BLOCKED");
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const code = data?.code || "";
+    if (response.status === 401 || response.status === 403) throw new Error("WP_AUTH_DENIED");
+    if (response.status === 404) throw new Error("WP_REST_NOT_AVAILABLE");
+    if (code === "rest_cannot_create" || code === "rest_cannot_edit") throw new Error("WP_PERMISSION_DENIED");
+    throw new Error("WP_API_FAILED");
+  }
+  return data;
+}
+async function connection(db, ownerId) {
+  return db.prepare(
+    "SELECT owner_id, site_url, username, token_ciphertext, token_iv, site_name, connected_at, updated_at FROM wp_site_connections WHERE owner_id = ? LIMIT 1"
+  ).bind(ownerId).first();
+}
+function messageFor(error) {
+  const code = error?.message || "";
+  if (code === "WP_ENCRYPTION_NOT_CONFIGURED" || code === "WP_ENCRYPTION_KEY_INVALID") return "ذخیره امن اتصال وردپرس هنوز در تنظیمات سرور آماده نیست.";
+  if (code === "WP_AUTH_DENIED") return "نام کاربری یا رمز برنامه وردپرس درست نیست، یا این حساب اجازه دسترسی به REST API را ندارد.";
+  if (code === "WP_REST_NOT_AVAILABLE") return "نشانی REST API وردپرس پیدا نشد؛ آدرس اصلی سایت و فعال‌بودن REST API را بررسی کن.";
+  if (code === "WP_PERMISSION_DENIED") return "این حساب وردپرس اجازه ساخت پیش‌نویس ندارد؛ نقش و مجوز کاربر را بررسی کن.";
+  if (code === "WP_REDIRECT_BLOCKED") return "سایت درخواست اتصال را به نشانی دیگری منتقل کرد؛ آدرس نهایی HTTPS سایت را وارد کن.";
+  return "ارتباط با WordPress انجام نشد. آدرس سایت و در دسترس بودن آن را بررسی کن.";
+}
+
+export async function handleWordPressRoute({ request, origin, corsOrigin, env }) {
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/wp/")) return null;
+  if (origin !== ALLOWED_ORIGIN) return fail("مبدأ درخواست مجاز نیست.", 403, corsOrigin);
+  if (!["GET", "POST", "DELETE"].includes(request.method)) return fail("روش درخواست پشتیبانی نمی‌شود.", 405, corsOrigin);
+  const auth = await authorizeNaviRequest(request, env);
+  if (!auth.valid) return fail(auth.error || "ابتدا وارد حساب NAVI شو.", auth.status || 401, corsOrigin);
+  const db = env.NAVA_DB;
+  try { await ensureSchema(db); } catch {
+    return fail("پایگاه داده اتصال وردپرس آماده نشد؛ کمی بعد دوباره تلاش کن.", 503, corsOrigin, "WP_SCHEMA_NOT_READY");
+  }
+  const ownerId = auth.user.id;
+
+  if (url.pathname === "/wp/connect" && request.method === "POST") {
+    let input;
+    try { input = await request.json(); } catch { return fail("اطلاعات اتصال کامل نیست.", 400, corsOrigin); }
+    const site = normalizeSiteUrl(input?.siteUrl);
+    const username = String(input?.username || "").trim().slice(0, 100);
+    const appPassword = String(input?.appPassword || "").replace(/\s+/g, "").slice(0, 200);
+    if (!site || !username || appPassword.length < 12) {
+      return fail("آدرس HTTPS سایت، نام کاربری و رمز برنامه معتبر وردپرس را وارد کن.", 400, corsOrigin, "WP_INPUT_INVALID");
+    }
+    const credentials = { username, appPassword };
+    try {
+      const user = await wpRequest(site.href, credentials, "users/me?context=edit");
+      const roles = Array.isArray(user?.roles) ? user.roles : [];
+      if (!user?.id || !roles.some(role => ["administrator", "editor"].includes(role))) {
+        return fail("برای اتصال، حساب وردپرس باید دست‌کم نقش ویرایشگر (Editor) داشته باشد.", 403, corsOrigin, "WP_ROLE_INSUFFICIENT");
+      }
+      const encrypted = await encryptCredentials(credentials, env);
+      const now = new Date().toISOString();
+      await db.prepare(
+        "INSERT INTO wp_site_connections (owner_id, site_url, username, token_ciphertext, token_iv, site_name, connected_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(owner_id) DO UPDATE SET site_url=excluded.site_url, username=excluded.username, token_ciphertext=excluded.token_ciphertext, token_iv=excluded.token_iv, site_name=excluded.site_name, connected_at=excluded.connected_at, updated_at=excluded.updated_at"
+      ).bind(ownerId, site.href, username, encrypted.ciphertext, encrypted.iv, String(user?.name || site.hostname).slice(0, 200), now, now).run();
+      return json({ success: true, connected: true, siteUrl: site.href, siteName: String(user?.name || site.hostname), userName: String(user?.name || username), roles }, 200, corsOrigin);
+    } catch (error) {
+      return fail(messageFor(error), error.message === "WP_AUTH_DENIED" ? 401 : 422, corsOrigin, error.message || "WP_CONNECT_FAILED");
+    }
+  }
+
+  if (url.pathname === "/wp/status" && request.method === "GET") {
+    const row = await connection(db, ownerId);
+    return json({ success: true, connected: Boolean(row), siteUrl: row?.site_url || null, siteName: row?.site_name || null, username: row?.username || null, connectedAt: row?.connected_at || null }, 200, corsOrigin);
+  }
+
+  if (url.pathname === "/wp/connection" && request.method === "DELETE") {
+    await db.prepare("DELETE FROM wp_site_connections WHERE owner_id = ?").bind(ownerId).run();
+    return json({ success: true, connected: false }, 200, corsOrigin);
+  }
+
+  const row = await connection(db, ownerId);
+  if (!row) return fail("ابتدا سایت وردپرسی را متصل کن.", 409, corsOrigin, "WP_NOT_CONNECTED");
+  let credentials;
+  try { credentials = await decryptCredentials(row, env); } catch {
+    return fail("رمز اتصال امن قابل بازیابی نیست؛ سایت را دوباره متصل کن.", 503, corsOrigin, "WP_CREDENTIALS_UNAVAILABLE");
+  }
+
+  if (url.pathname === "/wp/pages" && request.method === "GET") {
+    const search = String(url.searchParams.get("search") || "").trim().slice(0, 100);
+    const type = url.searchParams.get("type") === "posts" ? "posts" : "pages";
+    try {
+      const query = new URLSearchParams({ per_page: "30", page: "1", status: "publish,draft,pending,private", context: "edit", _fields: "id,type,status,date,modified,link,title,slug" });
+      if (search) query.set("search", search);
+      const items = await wpRequest(row.site_url, credentials, type + "?" + query.toString());
+      return json({ success: true, type, items: Array.isArray(items) ? items.map(item => ({
+        id: Number(item.id), status: String(item.status || ""), link: String(item.link || ""),
+        title: String(item.title?.rendered || item.title?.raw || ""), slug: String(item.slug || ""),
+        modified: String(item.modified || "")
+      })) : [] }, 200, corsOrigin);
+    } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
+  }
+
+  if (url.pathname === "/wp/draft" && request.method === "POST") {
+    let input;
+    try { input = await request.json(); } catch { return fail("محتوای پیش‌نویس معتبر نیست.", 400, corsOrigin); }
+    if (input?.confirmed !== true) return fail("برای ساخت پیش‌نویس باید تأیید صریح انجام شود.", 400, corsOrigin, "WP_CONFIRMATION_REQUIRED");
+    const title = String(input?.title || "").trim().slice(0, 200);
+    const content = String(input?.content || "").trim();
+    const excerpt = String(input?.excerpt || "").trim().slice(0, 500);
+    const type = input?.type === "posts" ? "posts" : "pages";
+    if (!title || !content || content.length > MAX_CONTENT) return fail("عنوان و متن پیش‌نویس لازم است؛ حداکثر حجم متن ۱۰۰ هزار نویسه است.", 400, corsOrigin, "WP_DRAFT_INVALID");
+    try {
+      const created = await wpRequest(row.site_url, credentials, type, {
+        method: "POST",
+        body: { title, content, excerpt, status: "draft" }
+      });
+      return json({ success: true, draft: { id: Number(created.id), title: String(created.title?.rendered || title), status: String(created.status || "draft"), editUrl: row.site_url + "/wp-admin/post.php?post=" + Number(created.id) + "&action=edit", link: String(created.link || "") } }, 201, corsOrigin);
+    } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
+  }
+
+  return fail("مسیر WordPress پیدا نشد.", 404, corsOrigin);
+}
