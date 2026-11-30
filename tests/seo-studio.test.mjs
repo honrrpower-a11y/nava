@@ -108,7 +108,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-3/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -119,7 +119,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-2/);
+  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-3/);
 });
 
 
@@ -141,7 +141,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-3/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -153,7 +153,7 @@ test("SEO strategy report provides visual evidence, Word, and PDF export in both
   assert.match(html, /id="seoManualPdfExport"/);
   assert.match(studio, /function buildSeoReportHtml\(\)/);
   assert.match(studio, /NAVA-SEO-Report\.doc/);
-  assert.match(studio, /window\.open\("about:blank", "_blank"\)/);
+  assert.match(studio, /function printSeoPdfReport\(\)[\s\S]*?showSeoPrintFallback\(html\)/);
   assert.match(studio, /window\.NAVA_SEO_LAST_CRAWL/);
   assert.match(studio, /chartRows\.map/);
   assert.match(studio, /کپی متن کامل/);
@@ -307,7 +307,7 @@ test("SEO content handoff offers evidence-bound quality review and NAVI revision
   assert.match(backend, /const isSeoContentQaRequest = input\.seoContentQa === true/);
   assert.match(backend, /کنترل کیفیت یا اصلاح پیش‌نویس محتوای تولیدشده/);
   assert.match(backend, /حجم جست‌وجو، رتبه، ترافیک، CTR، بک‌لینک/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-3/);
   assert.match(styles, /seo-content-quality-review/);
 });
 
@@ -411,15 +411,17 @@ test("SEO strategy Word, JSON and PDF exports use mobile-compatible download and
   assert.match(studio, /const filename = "NAVA-SEO-Strategy-/);
   assert.match(studio, /await downloadSeoBlob\(blob, filename\)/);
   assert.match(studio, /function printSeoPdfReport\(\)/);
-  assert.match(studio, /window\.open\("about:blank", "_blank"\)/);
-  assert.match(studio, /Do not use a hidden iframe/);
+  assert.match(studio, /document\.addEventListener\("click", event =>/);
+  assert.doesNotMatch(studio, /window\.open\("about:blank", "_blank"\)/);
   assert.match(studio, /showSeoPrintFallback\(html\)/);
-  assert.match(studio, /seoManualWordExport.*addEventListener/);
-  assert.match(studio, /seoManualPdfExport.*addEventListener/);
+  assert.match(studio, /#seoManualWordExport, #seoManualPdfExport/);
+  assert.match(studio, /document\.documentElement\.dataset\.seoExportDelegation/);
 });
 
 test("SEO strategy exports support mobile share/download fallback and visible PDF preview", () => {
   assert.match(studio, /navigator\.canShare\?\.\(\{ files: \[file\] \}\)/);
+  assert.match(studio, /safeArray\(gsc\.opportunities\)\.slice\(0, 20\)/);
+  assert.match(studio, /byId\("seoStrategyReply"\)\?\.textContent\?\.trim\(\) \|\| byId\("seoStrategySummary"\)/);
   assert.match(studio, /navigator\.share\(\{ files: \[file\], title: filename \}\)/);
   assert.match(studio, /seo-export-fallback-link/);
   assert.match(studio, /function showSeoPrintFallback\(html\)/);
