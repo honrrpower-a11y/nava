@@ -1278,6 +1278,113 @@
       });
     }
     byId("seoActionCopy")?.addEventListener("click", () => copyTextFrom("seoActionReply", "seoActionCopy"));
+
+  function buildSeoExecutionPackage() {
+    const reply = byId("seoActionReply")?.innerText?.trim() || "";
+    if (!reply) throw new Error("ابتدا باید خروجی اصلاح با NAVI آماده شود.");
+    const action = seoActionsById.get(activeSeoActionId) || null;
+    const crawl = window.NAVA_SEO_LAST_CRAWL || null;
+    const target = action?.target || crawl?.site?.finalUrl || byId("seoStrategySite")?.value?.trim() || "";
+    const pages = safeArray(crawl?.discovery?.pages);
+    const evidence = pages.slice(0, 12).map(page => ({
+      url: page.finalUrl || "",
+      title: page.title || "",
+      description: page.description || "",
+      h1: safeArray(page.h1),
+      findings: safeArray(page.findings).slice(0, 12).map(item => ({
+        code: item.code || "", severity: item.severity || "", title: item.title || "", detail: item.detail || ""
+      }))
+    }));
+    return {
+      schema: "nava.seo.execution-package.v1",
+      createdAt: new Date().toISOString(),
+      status: "prepared_not_applied",
+      approvalRequired: true,
+      publishingEnabled: false,
+      site: crawl?.site?.finalUrl || byId("seoStrategySite")?.value?.trim() || "",
+      action: action ? { id: action.id, title: action.title, target, plan: action.body } : { id: activeSeoActionId, target },
+      evidence,
+      naviDraft: reply,
+      deploymentChecklist: [
+        "تأیید مالک سایت و بررسی صحت محتوا",
+        "تهیه نسخه پشتیبان یا ثبت نسخه قبلی",
+        "اعمال تغییر فقط در صفحه هدف و محل مشخص‌شده",
+        "بازبینی نسخه موبایل و دسکتاپ",
+        "اجرای مجدد ممیزی NAVA و مقایسه با شواهد قبلی",
+        "ثبت نتیجه و زمان انتشار"
+      ],
+      limitations: [
+        "این بسته پیش‌نویس اجرایی است و هیچ تغییری روی سایت اعمال نکرده است.",
+        "اتصال CMS یا مجوز انتشار در این نسخه فعال نیست.",
+        "نتیجه سئو یا ایندکس‌شدن با آماده‌شدن این بسته تضمین نمی‌شود."
+      ]
+    };
+  }
+
+  function readSeoExecutionHistory() {
+    try {
+      const value = JSON.parse(localStorage.getItem("nava.seo.execution-history.v1") || "[]");
+      return Array.isArray(value) ? value.slice(0, 30) : [];
+    } catch { return []; }
+  }
+
+  function renderSeoExecutionHistory() {
+    const host = byId("seoActionHistory");
+    if (!host) return;
+    const history = readSeoExecutionHistory();
+    host.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = "سوابق بسته‌های آماده‌شده در این مرورگر";
+    host.append(heading);
+    if (!history.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "هنوز بسته‌ای ثبت نشده است.";
+      host.append(empty);
+      return;
+    }
+    history.slice(0, 8).forEach(item => {
+      const row = document.createElement("div");
+      row.className = "seo-action-history-row";
+      const title = document.createElement("span");
+      title.textContent = (item.actionId || "SEO") + " · " + (item.title || "بسته اصلاح");
+      const meta = document.createElement("small");
+      meta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + " · " + (item.status === "applied_by_owner" ? "اعمال‌شده توسط مالک؛ نیازمند ممیزی مجدد" : "پیش‌نویس آماده؛ اعمال‌نشده");
+      row.append(title, meta);
+      host.append(row);
+    });
+  }
+
+  function saveSeoExecutionPackage() {
+    const pack = buildSeoExecutionPackage();
+    const history = readSeoExecutionHistory();
+    history.unshift({
+      actionId: pack.action.id,
+      title: pack.action.title || pack.action.id,
+      createdAt: pack.createdAt,
+      status: "prepared",
+      site: pack.site,
+      package: pack
+    });
+    try {
+      localStorage.setItem("nava.seo.execution-history.v1", JSON.stringify(history.slice(0, 30)));
+      setText(byId("seoActionStatus"), "بسته اصلاح در سوابق همین مرورگر ثبت شد؛ هنوز روی سایت اعمال نشده است.");
+      renderSeoExecutionHistory();
+    } catch {
+      setText(byId("seoActionStatus"), "ذخیره محلی ممکن نشد؛ از دریافت بسته اجرایی برای نگهداری فایل استفاده کن.");
+    }
+  }
+
+  function downloadSeoExecutionPackage() {
+    const pack = buildSeoExecutionPackage();
+    const blob = new Blob(["\\uFEFF" + JSON.stringify(pack, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "NAVA-SEO-" + (activeSeoActionId || "execution") + "-package.json";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+  }
+
     byId("seoActionDownload")?.addEventListener("click", () => {
       const text = byId("seoActionReply")?.innerText?.trim() || "";
       if (!text) return;
@@ -1287,6 +1394,15 @@
       link.href = url; link.download = "NAVA-SEO-" + (activeSeoActionId || "action") + ".txt";
       link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1200);
     });
+    byId("seoActionPackage")?.addEventListener("click", () => {
+      try { downloadSeoExecutionPackage(); }
+      catch (error) { setText(byId("seoActionStatus"), error.message); }
+    });
+    byId("seoActionSave")?.addEventListener("click", () => {
+      try { saveSeoExecutionPackage(); }
+      catch (error) { setText(byId("seoActionStatus"), error.message); }
+    });
+    renderSeoExecutionHistory();
     const strategySummaryCopy = byId("seoStrategySummaryCopy");
     if (strategySummaryCopy && strategySummaryCopy.dataset.initialized !== "true") {
       strategySummaryCopy.dataset.initialized = "true";
