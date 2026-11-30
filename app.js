@@ -5318,8 +5318,17 @@ improveStoryWithNavi?.addEventListener("click",()=>{
     document.querySelector(".nava-access-panel")?.classList.add("is-dismissed");
     setNaviWidgetOpen(false);
     if (naviWelcomeBubble) naviWelcomeBubble.hidden = true;
-    restoreNavaActivePage();
-    const firstStudio = document.querySelector(".nava-orbit-button");
-    if (firstStudio) firstStudio.focus({ preventScroll: true });
+    const requestedStudio = new URLSearchParams(window.location.search).get("studio");
+    const studioPageIds = new Set(["logoPage", "brandPage", "contentPage", "composePage", "seoPage"]);
+    if (requestedStudio && studioPageIds.has(requestedStudio)) {
+      showPage(requestedStudio);
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("studio");
+      window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.hash);
+    } else {
+      restoreNavaActivePage();
+      const firstStudio = document.querySelector(".nava-orbit-button");
+      if (firstStudio) firstStudio.focus({ preventScroll: true });
+    }
   });
 })();
