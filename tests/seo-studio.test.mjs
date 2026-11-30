@@ -457,12 +457,12 @@ test("SEO execution center owns the 90-day roadmap, action workspace, task summa
 
 test("SEO action-to-WordPress handoff only prefills an eligible complete content draft and never bypasses owner confirmation", () => {
   assert.match(studio, /function extractSeoActionReadyOutput\(reply\)/);
-  assert.match(studio, /implementation\.readyForOwnerReview && readyOutput\.length >= 100/);
+  assert.match(studio, /inspectSeoImplementationDraft\(reply\)\.readyForOwnerReview && readyOutput\.length >= 100/);
   assert.match(studio, /function prepareSeoActionForWordPress\(\)/);
   assert.match(studio, /confirm\.checked = false/);
   assert.match(studio, /activateSeoWorkspace\?\.("wordpress")/);
   assert.match(studio, /if \(!confirmed\)/);
-  assert.match(studio, /status: "draft"/);
+  assert.match(studio, /confirmed: true, title, content, excerpt/);
   assert.match(studio, /wordpress_draft_created/);
 });
 
