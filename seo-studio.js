@@ -963,6 +963,7 @@
     }
     activeSeoActionId = action.id;
     if (byId("seoActionToWordPress")) byId("seoActionToWordPress").hidden = true;
+    if (byId("seoActionToTechnicalWordPress")) byId("seoActionToTechnicalWordPress").hidden = true;
     writeSeoActionStatus(action.id, "in_progress");
     recordSeoExecutionEvent(action.id, "action_started", "NAVI آماده‌سازی این اقدام را آغاز کرد.");
     updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${action.id}"]`)?.closest(".seo-roadmap-action"), "in_progress");
@@ -1916,7 +1917,6 @@
     byId("seoWordPressTechnicalPreviewButton")?.addEventListener("click", previewWordPressTechnicalChange);
     byId("seoWordPressTechnicalApply")?.addEventListener("click", applyWordPressTechnicalChange);
     byId("seoWordPressRollbackButton")?.addEventListener("click", rollbackWordPressTechnicalChange);
-    byId("seoActionToTechnicalWordPress")?.addEventListener("click", prepareSeoTechnicalActionForWordPress);
     byId("seoSearchConsoleConnect")?.addEventListener("click", connectGsc);
     byId("seoSearchConsoleSync")?.addEventListener("click", syncGscReport);
     byId("seoSearchConsoleDisconnect")?.addEventListener("click", disconnectGsc);
