@@ -7,6 +7,8 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const studio = readFileSync(new URL("../seo-studio.js", import.meta.url), "utf8");
 const brandStudios = readFileSync(new URL("../brand-content-studios.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../seo-studio.css", import.meta.url), "utf8");
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
 
 test("SEO audit accepts a bare domain before native form validation", () => {
   const input = html.match(/<input[^>]*id="seoAuditUrl"[^>]*>/)?.[0] || "";
@@ -93,9 +95,9 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(app, /seoStrategy: strategy === true \|\| seoStrategy === true/);
   assert.match(app, /seoStrategyMode: seoStrategyMode === "user-controlled" \? "user-controlled" : "autonomous"/);
   assert.match(app, /کادر «دستور و توضیحات من» عمداً خارج از این مسیر است/);
-  assert.match(app, /seoReport: strategy !== true && seoStrategy !== true && seoAction !== true,[\s\S]{0,160}seoStrategy: strategy === true \|\| seoStrategy === true,[\s\S]{0,80}seoAction: seoAction === true/);
+  assert.match(app, /seoReport: strategy !== true && seoStrategy !== true && seoAction !== true && seoContentQa !== true,[\s\S]{0,160}seoStrategy: strategy === true \|\| seoStrategy === true,[\s\S]{0,80}seoAction: seoAction === true/);
   assert.match(app, /seoStrategy: options\.seoStrategy === true/);
-  assert.match(app, /else if \(seoReport \|\| seoStrategy \|\| seoAction\)/);
+  assert.match(app, /else if \(seoReport \|\| seoStrategy \|\| seoAction \|\| seoContentQa\)/);
   assert.match(backend, /const isSeoStrategyRequest = input\.seoStrategy === true/);
   assert.match(backend, /حالت اجرا: " \+ \(input\.seoStrategyMode === "user-controlled"/);
   assert.match(backend, /درخواست حاضر تدوین استراتژی است/);
@@ -103,10 +105,10 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /at least 4 distinct keyword clusters/);
   assert.match(backend, /at least 8 concrete actions/);
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
-  assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
+  assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-content-handoff-20261130-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-content-qa-20261130-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -117,7 +119,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-content-handoff-20261130-2/);
+  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-content-qa-20261130-1/);
 });
 
 
@@ -139,7 +141,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-content-handoff-20261130-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-content-qa-20261130-1/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -290,4 +292,21 @@ test("SEO strategy requires evidence-based competitor intelligence without fabri
   assert.match(backend, /Competitor evidence rules/);
   assert.match(backend, /do not present hypotheses as completed live research/);
   assert.match(backend, /تحلیل رقبا با حداقل دو ورودی C-01 و C-02/);
+});
+
+test("SEO content handoff offers evidence-bound quality review and NAVI revision", () => {
+  assert.match(studio, /function installSeoContentQualityReview\(\)/);
+  assert.match(studio, /nava:content-reply/);
+  assert.match(studio, /nava:seo-content-qa-reply/);
+  assert.match(studio, /NAVA_SEO_LAST_CRAWL/);
+  assert.match(studio, /صفحه هدف در داده crawl فعلی پیدا نشد/);
+  assert.match(studio, /اصلاح پیش‌نویس با NAVI/);
+  assert.match(app, /nava:content-reply/);
+  assert.match(app, /seoContentQa: options\.seoContentQa === true/);
+  assert.match(app, /nava:seo-content-qa-reply/);
+  assert.match(backend, /const isSeoContentQaRequest = input\.seoContentQa === true/);
+  assert.match(backend, /کنترل کیفیت یا اصلاح پیش‌نویس محتوای تولیدشده/);
+  assert.match(backend, /حجم جست‌وجو، رتبه، ترافیک، CTR، بک‌لینک/);
+  assert.match(html, /seo-studio\.js\?v=seo-content-qa-20261130-1/);
+  assert.match(styles, /seo-content-quality-review/);
 });

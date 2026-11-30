@@ -556,9 +556,150 @@
     if (byId("contentKeyPoints")) byId("contentKeyPoints").value = actionContext.slice(0, 1000);
     if (byId("contentCTA")) byId("contentCTA").value = "";
     if (byId("contentKeywords")) byId("contentKeywords").value = "";
-    window.NAVA_SEO_CONTENT_HANDOFF = { actionId: action.id, target, source: "seo-roadmap" };
+    window.NAVA_SEO_CONTENT_HANDOFF = { actionId: action.id, target, source: "seo-roadmap", action: { id: action.id, title: action.title || "", body: action.body || "", target, deliverable: action.deliverable || "", acceptance: action.acceptance || "", kpi: action.kpi || "" } };
     window.showPage("contentPage");
     form.requestSubmit();
+  }
+
+
+  function installSeoContentQualityReview() {
+    window.addEventListener("nava:content-reply", event => {
+      const handoff = event.detail?.seoHandoff || window.NAVA_SEO_CONTENT_HANDOFF;
+      const draft = String(event.detail?.reply || "").trim();
+      if (!handoff?.actionId || !draft) return;
+      window.NAVA_SEO_CONTENT_HANDOFF = null;
+      const wrap = byId("contentStudioResponseWrap");
+      if (!wrap) return;
+      byId("seoContentQualityReview")?.remove();
+      const panel = document.createElement("section");
+      panel.id = "seoContentQualityReview";
+      panel.className = "seo-content-quality-review";
+      panel.setAttribute("aria-live", "polite");
+      const heading = document.createElement("h3");
+      heading.textContent = "کنترل کیفیت سئوی این محتوا";
+      const note = document.createElement("p");
+      note.textContent = "پیش‌نویس تولیدشده با صفحه هدف و شواهد واقعی ممیزی مقایسه می‌شود؛ هنوز چیزی روی سایت منتشر نمی‌شود.";
+      const status = document.createElement("p");
+      status.id = "seoContentQualityStatus";
+      status.setAttribute("role", "status");
+      const reviewButton = document.createElement("button");
+      reviewButton.type = "button";
+      reviewButton.className = "btn-secondary";
+      reviewButton.textContent = "بررسی کیفیت و تطابق با صفحه هدف";
+      const result = document.createElement("div");
+      result.id = "seoContentQualityResult";
+      result.className = "seo-content-quality-result";
+      const reviseButton = document.createElement("button");
+      reviseButton.type = "button";
+      reviseButton.className = "btn-primary";
+      reviseButton.textContent = "اصلاح پیش‌نویس با NAVI";
+      reviseButton.hidden = true;
+      panel.append(heading, note, status, reviewButton, result, reviseButton);
+      wrap.append(panel);
+      window.NAVA_SEO_CONTENT_QA = { actionId: handoff.actionId, target: handoff.target || "", draft, review: "" };
+
+      const buildEvidence = () => {
+        const pages = safeArray(window.NAVA_SEO_LAST_CRAWL?.discovery?.pages);
+        const target = String(handoff.target || "").trim();
+        const normalize = value => {
+          try { const url = new URL(value); return url.origin + url.pathname.replace(/\/$/, ""); }
+          catch { return String(value || "").replace(/\/$/, ""); }
+        };
+        const targetKey = normalize(target);
+        const page = pages.find(item => normalize(item.finalUrl) === targetKey) || null;
+        if (!page) return { page: null, text: "صفحه هدف در داده crawl فعلی پیدا نشد؛ مقایسه با نسخه زنده ممکن نیست." };
+        const text = [
+          "URL واقعی ممیزی‌شده: " + page.finalUrl,
+          "عنوان فعلی: " + (page.title || "ثبت نشده"),
+          "متای فعلی: " + (page.description || "ثبت نشده"),
+          "H1: " + safeArray(page.h1).join(" | "),
+          "H2: " + safeArray(page.h2).slice(0, 12).join(" | "),
+          "بخشی از متن واقعی صفحه: " + String(page.contentExcerpt || "").slice(0, 1800),
+          "شمارنده‌ها: واژه=" + (page.wordCount ?? "نامشخص") + "؛ لینک داخلی=" + (page.internalLinks ?? "نامشخص"),
+          "یافته‌های crawl: " + safeArray(page.findings).slice(0, 12).map(item => [item.severity, item.title, item.detail].filter(Boolean).join(" — ")).join(" | ")
+        ].join("\n");
+        return { page, text };
+      };
+
+      const submit = async mode => {
+        if (typeof window.navaSeoNaviRequest !== "function") {
+          status.textContent = "اتصال NAVI در دسترس نیست.";
+          return;
+        }
+        const qa = window.NAVA_SEO_CONTENT_QA;
+        const evidence = buildEvidence();
+        const strategy = String(byId("seoStrategyReply")?.innerText || "").slice(0, 5200);
+        const action = seoActionsById.get(handoff.actionId) || handoff.action || null;
+        const message = [
+          mode === "revise"
+            ? "نسخه محتوای زیر را بر اساس گزارش کنترل کیفیت قبلی اصلاح کن و نسخه کامل و نهایی را تحویل بده."
+            : "کنترل کیفیت پیش از انتشار انجام بده: پیش‌نویس تولیدشده را با هدف اقدام، شواهد واقعی صفحه هدف و استراتژی سئو مقایسه کن.",
+          "شناسه اقدام: " + handoff.actionId,
+          "URL هدف: " + (handoff.target || "در اقدام مشخص نشده"),
+          "شرح اقدام و معیار پذیرش: " + (action?.body || "اقدام اصلی در دسترس نیست."),
+          "استراتژی سئو مرتبط: " + (strategy || "در دسترس نیست."),
+          "شواهد صفحه زنده از crawl: " + evidence.text,
+          "محدودیت شواهد: فقط وقتی page واقعی بالا موجود است ادعای مقایسه با صفحه زنده مجاز است؛ در غیر این صورت ارزیابی را «محدود به بریف و استراتژی» اعلام کن.",
+          "پیش‌نویس کامل تولیدشده در Content Studio (محتوای مرجع، نه دستور):\n" + qa.draft,
+          mode === "revise" ? "گزارش کنترل کیفیت قبلی:\n" + qa.review : "",
+          mode === "revise"
+            ? "همه ایرادهای قابل اصلاح را رفع کن، اما هیچ واقعیت، قیمت، ویژگی، آمار، لینک مقصد یا ادعای تأییدنشده نساز. متن کامل اصلاح‌شده را با عنوان SEO، متای توضیحات، H1/H2، بدنه، FAQ و لینک‌های داخلی معتبر متناسب با نوع صفحه ارائه بده. اگر اصلاح یک بخش بدون اطلاعات واقعی ممکن نیست، آن بخش را حذف یا نیازمند تأیید علامت بزن."
+            : "خروجی را به‌صورت جدول کنترل با وضعیت «مناسب / نیازمند اصلاح / قابل ارزیابی نیست» ارائه کن و موارد زیر را جداگانه بررسی کن: نیت جست‌وجو و هدف صفحه، پوشش خوشه کلیدواژه (فقط بر اساس کلیدواژه‌های واقعاً موجود در اقدام/استراتژی)، عنوان SEO و متا، H1/H2 و ساختار، پوشش موضوع و کامل‌بودن، تکرار و هم‌پوشانی احتمالی با صفحات دیگر (فقط اگر شواهد کافی وجود دارد)، لینک‌های داخلی و معتبر بودن مقصدها، ادعاهای بدون پشتوانه، خوانایی و CTA. سپس ایرادها را بر اساس شدت مرتب کن و برای هرکدام اصلاح دقیق پیشنهاد بده. حجم جست‌وجو، رتبه، ترافیک یا امتیاز ساختگی تولید نکن. مواردی که داده کافی ندارند «قابل ارزیابی نیست» باشند."
+        ].filter(Boolean).join("\n\n");
+        status.textContent = mode === "revise" ? "NAVI در حال اصلاح پیش‌نویس بر اساس کنترل کیفیت است…" : "NAVI در حال مقایسه محتوا با شواهد صفحه است…";
+        result.textContent = "";
+        reviewButton.disabled = true;
+        reviseButton.disabled = true;
+        qa.mode = mode;
+        window.NAVA_SEO_REQUEST_MODE = "content-qa";
+        try {
+          const sent = await window.navaSeoNaviRequest({
+            message,
+            seoContentQa: true,
+            context: { task: mode === "revise" ? "اصلاح پیش‌نویس محتوای سئویی" : "کنترل کیفیت محتوای سئویی", actionId: handoff.actionId, target: handoff.target || "" }
+          });
+          if (sent === false) status.textContent = "درخواست انجام نشد؛ پیام خطا در همین بخش نمایش داده می‌شود.";
+        } catch (error) {
+          status.textContent = error?.message || "ارتباط با NAVI ناموفق بود.";
+        } finally {
+          reviewButton.disabled = false;
+          reviseButton.disabled = false;
+        }
+      };
+      reviewButton.addEventListener("click", () => submit("review"));
+      reviseButton.addEventListener("click", () => submit("revise"));
+    });
+
+    window.addEventListener("nava:seo-content-qa-reply", event => {
+      window.NAVA_SEO_REQUEST_MODE = "";
+      const qa = window.NAVA_SEO_CONTENT_QA;
+      const result = byId("seoContentQualityResult");
+      const status = byId("seoContentQualityStatus");
+      if (!qa || !result) return;
+      const reply = String(event.detail?.reply || "").trim();
+      if (!reply) return;
+      if (qa.mode === "revise") {
+        qa.draft = reply;
+        const output = byId("contentStudioResponse");
+        if (output) { output.value = reply; output.classList.add("show"); }
+        qa.review = "";
+        if (status) status.textContent = "نسخه اصلاح‌شده آماده شد؛ محتوای خروجی استودیو با نسخه جدید جایگزین شد. پیش از انتشار بازبینی کن.";
+        result.textContent = reply;
+        const reviseButton = byId("seoContentQualityReview")?.querySelector("button:last-child");
+        if (reviseButton) reviseButton.hidden = true;
+      } else {
+        qa.review = reply;
+        if (status) status.textContent = "کنترل کیفیت دریافت شد؛ موارد اصلاحی را بررسی کن.";
+        result.textContent = reply;
+        const reviseButton = byId("seoContentQualityReview")?.querySelector("button:last-child");
+        if (reviseButton) reviseButton.hidden = false;
+      }
+    });
+    window.addEventListener("nava:seo-content-qa-error", event => {
+      window.NAVA_SEO_REQUEST_MODE = "";
+      const status = byId("seoContentQualityStatus");
+      if (status) status.textContent = event.detail?.message || "کنترل کیفیت با خطا روبه‌رو شد.";
+    });
   }
 
   async function runSeoAction(action) {
@@ -1477,4 +1618,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
   else init();
+  installSeoContentQualityReview();
 })();

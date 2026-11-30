@@ -429,3 +429,12 @@
 #seoPage .seo-gsc-property-row select{width:100%;min-width:0}
 #seoPage .seo-gsc-direct button:disabled{opacity:.6;cursor:wait}
 @media(max-width:560px){#seoPage .seo-gsc-direct-actions{display:grid}#seoPage .seo-gsc-direct-actions button{width:100%}}
+
+
+/* SEO content quality review — generated draft pre-publication gate */
+.seo-content-quality-review{margin:18px 0;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--panel2);color:var(--text);display:grid;gap:12px}
+.seo-content-quality-review h3{margin:0;font-size:1.02rem}
+.seo-content-quality-review p{margin:0;line-height:1.8}
+.seo-content-quality-review button{justify-self:start}
+.seo-content-quality-result{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;max-height:680px;overflow:auto;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--border)}
+.seo-content-quality-review button:disabled{opacity:.6;cursor:wait}
