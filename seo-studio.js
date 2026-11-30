@@ -1058,15 +1058,6 @@
     }
   }
 
-  function validateSeoRoadmapActions(actions) {
-    const requiredFields = ["period", "target", "owner", "prerequisite", "deliverable", "acceptance", "kpi", "status"];
-    const expectedIds = Array.from({ length: 8 }, (_, index) => "A-" + String(index + 1).padStart(2, "0"));
-    const presentIds = new Set(safeArray(actions).map(action => action.id));
-    const missingIds = expectedIds.filter(id => !presentIds.has(id));
-    const incompleteIds = safeArray(actions).filter(action => requiredFields.some(field => !String(action[field] || "").trim())).map(action => action.id);
-    return { missingIds, incompleteIds, valid: missingIds.length === 0 && incompleteIds.length === 0 };
-  }
-
   function parseSeoRoadmapJson(source) {
     const candidates = [];
     const fenced = [...source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)];
@@ -1141,6 +1132,15 @@
     });
   }
 
+  function validateSeoRoadmapActions(actions) {
+    const requiredFields = ["period", "target", "owner", "prerequisite", "deliverable", "acceptance", "kpi", "status"];
+    const expectedIds = Array.from({ length: 8 }, (_, index) => "A-" + String(index + 1).padStart(2, "0"));
+    const presentIds = new Set(safeArray(actions).map(action => action.id));
+    const missingIds = expectedIds.filter(id => !presentIds.has(id));
+    const incompleteIds = safeArray(actions).filter(action => requiredFields.some(field => !String(action[field] || "").trim())).map(action => action.id);
+    return { missingIds, incompleteIds, valid: missingIds.length === 0 && incompleteIds.length === 0 };
+  }
+
   function renderStrategyVisuals(reply) {
     const host = byId("seoRoadmapVisual");
     const list = byId("seoRoadmapActionList");
@@ -1154,7 +1154,7 @@
       const issues = [];
       if (validation.missingIds.length) issues.push("اقدام‌های ناقص یا مفقود: " + validation.missingIds.join("، "));
       if (validation.incompleteIds.length) issues.push("اقدام‌های فاقد فیلدهای الزامی: " + validation.incompleteIds.join("، "));
-      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه هنوز کامل نیست. " + issues.join("؛ ") + ". تا تکمیل فیلدهای اجرایی، اقدام‌ها برای پیگیری و اجرا فعال نمی‌شوند.");
+      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه برای پیگیری کامل نیست. " + issues.join("؛ ") + ". تا تکمیل فیلدهای اجرایی، اقدام‌ها برای پیگیری و اجرا فعال نمی‌شوند.");
     }
     else {
       setText(byId("seoStrategyStatus"), "استراتژی دریافت شد و هر ۸ اقدام با فیلدهای اجرایی کامل، آماده پیگیری است.");
