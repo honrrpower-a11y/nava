@@ -659,7 +659,10 @@
     if (!startMatch) return "";
     const start = startMatch.index + startMatch[0].length, tail = source.slice(start);
     const next = tail.search(/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?(?:مراحل اجرای گام‌به‌گام|معیار پذیرش و روش آزمون|نیازمندی دسترسی و بازگشت)(?:\*\*)?\s*[:：]?/i);
-    return tail.slice(0, next < 0 ? tail.length : next).trim().replace(/^\*+|\*+$/g, "");
+    return tail.slice(0, next < 0 ? tail.length : next).trim()
+      .replace(/^```(?:html)?\s*/i, "")
+      .replace(/\s*```$/, "")
+      .replace(/^\*+|\*+$/g, "");
   }
   function isSeoWordPressDraftAction(action) {
     return /مقاله|محتوا|صفحه فرود|لندینگ|راهنما|محصول|خدمت|دسته.?بندی|وبلاگ|پست/i.test([action?.title, action?.deliverable, action?.body].join(" "));
@@ -1096,6 +1099,8 @@
     if (!actions.length) {
       seoActionsById = new Map();
       host.hidden = true;
+      renderSeoExecutionSummary();
+      renderSeoExecutionHistory();
       return;
     }
     seoActionsById = new Map(actions.map(action => [action.id, action]));
@@ -1977,7 +1982,9 @@
         const gscTitle = document.createElement("span"); gscTitle.textContent = "Search Console · تغییر شاخص‌ها";
         const delta = (now, before) => { const value = Number(now || 0) - Number(before || 0); return (value > 0 ? "+" : "") + value.toLocaleString("fa-IR"); };
         const gscMeta = document.createElement("small");
-        gscMeta.textContent = "کلیک: " + delta(latest.gsc.clicks, previous.gsc.clicks) +
+        gscMeta.textContent = "بازه قبلی: " + (previous.gsc.startDate || "نامشخص") + " تا " + (previous.gsc.endDate || "نامشخص") +
+          " · بازه جدید: " + (latest.gsc.startDate || "نامشخص") + " تا " + (latest.gsc.endDate || "نامشخص") +
+          " · کلیک: " + delta(latest.gsc.clicks, previous.gsc.clicks) +
           " · نمایش: " + delta(latest.gsc.impressions, previous.gsc.impressions) +
           " · CTR: " + ((Number(latest.gsc.ctr || 0) - Number(previous.gsc.ctr || 0)) * 100).toFixed(2) + " واحد درصد" +
           " · میانگین رتبه: " + (latest.gsc.avgPosition == null || previous.gsc.avgPosition == null ? "داده کافی نیست" : delta(latest.gsc.avgPosition, previous.gsc.avgPosition));
