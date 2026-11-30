@@ -45,6 +45,8 @@
 
   let seoSearchConsoleImport = null;
   let seoExportObjectUrl = null;
+  let activateSeoWorkspace = null;
+  let pendingSeoWordPressActionId = "";
 
   function parseSeoCsv(text) {
     const source = String(text || "").replace(/^\uFEFF/, "");
@@ -569,9 +571,136 @@
   const SEO_ACTION_STATUS_LABELS = {
     planned: "در انتظار اجرا",
     in_progress: "در حال اجرا",
-    prepared: "پیش‌نویس آماده",
+    prepared: "خروجی آماده بررسی",
+    wp_draft: "پیش‌نویس WordPress ساخته شد",
     completed: "انجام‌شده توسط کاربر"
   };
+  function seoSiteHost() {
+    try { return new URL(byId("seoStrategySite")?.value || "https://default.invalid").hostname.toLowerCase(); }
+    catch { return "default"; }
+  }
+  function seoExecutionEventsKey() { return "nava.seo.execution-events.v1:" + seoSiteHost(); }
+  function seoAuditSnapshotsKey() { return "nava.seo.audit-snapshots.v1:" + seoSiteHost(); }
+  function readSeoExecutionEvents() {
+    try { const value = JSON.parse(localStorage.getItem(seoExecutionEventsKey()) || "[]"); return Array.isArray(value) ? value.slice(0, 60) : []; }
+    catch { return []; }
+  }
+  function recordSeoExecutionEvent(actionId, type, detail = "") {
+    try {
+      const events = readSeoExecutionEvents();
+      events.unshift({ actionId: String(actionId || "SEO").slice(0, 40), type: String(type || "update").slice(0, 40), detail: String(detail || "").slice(0, 700), createdAt: new Date().toISOString() });
+      localStorage.setItem(seoExecutionEventsKey(), JSON.stringify(events.slice(0, 60)));
+    } catch { /* Local history is optional and must never block SEO work. */ }
+    renderSeoExecutionHistory();
+  }
+  function readSeoAuditSnapshots() {
+    try { const value = JSON.parse(localStorage.getItem(seoAuditSnapshotsKey()) || "[]"); return Array.isArray(value) ? value.slice(0, 12) : []; }
+    catch { return []; }
+  }
+  function saveSeoAuditSnapshot(crawlData) {
+    const discovery = crawlData?.discovery;
+    const site = crawlData?.site?.finalUrl || crawlData?.site?.url || byId("seoStrategySite")?.value?.trim() || "";
+    if (!discovery || !site) return;
+    const pages = safeArray(discovery.pages);
+    const counts = { critical: 0, warning: 0, good: 0 };
+    pages.forEach(page => safeArray(page.findings).forEach(item => {
+      if (Object.prototype.hasOwnProperty.call(counts, item.severity)) counts[item.severity] += 1;
+    }));
+    const gsc = seoSearchConsoleImport && gscPropertyMatchesSite(site, seoSearchConsoleImport.propertyUrl) ? {
+      propertyUrl: seoSearchConsoleImport.propertyUrl || "", startDate: seoSearchConsoleImport.startDate || "",
+      endDate: seoSearchConsoleImport.endDate || "", clicks: Number(seoSearchConsoleImport.clicks || 0),
+      impressions: Number(seoSearchConsoleImport.impressions || 0), ctr: Number(seoSearchConsoleImport.ctr || 0),
+      avgPosition: seoSearchConsoleImport.avgPosition == null ? null : Number(seoSearchConsoleImport.avgPosition)
+    } : null;
+    const snapshot = {
+      createdAt: new Date().toISOString(), site,
+      discovered: Number(discovery.discoveredUrlCount) || safeArray(discovery.discoveredUrls).length || pages.length,
+      audited: pages.length, counts, gsc
+    };
+    try {
+      const snapshots = readSeoAuditSnapshots(), last = snapshots[0];
+      if (last && Date.now() - new Date(last.createdAt).getTime() < 30000 &&
+          last.audited === snapshot.audited && JSON.stringify(last.counts) === JSON.stringify(snapshot.counts) &&
+          JSON.stringify(last.gsc) === JSON.stringify(snapshot.gsc)) return;
+      snapshots.unshift(snapshot);
+      localStorage.setItem(seoAuditSnapshotsKey(), JSON.stringify(snapshots.slice(0, 12)));
+    } catch { /* Snapshot storage is optional. */ }
+    renderSeoExecutionHistory();
+  }
+  function renderSeoExecutionSummary() {
+    const host = byId("seoExecutionSummary"), empty = byId("seoExecutionEmpty");
+    if (!host) return;
+    const actions = [...seoActionsById.values()];
+    if (!actions.length) {
+      host.textContent = "هنوز برنامه اجرایی معتبری بارگذاری نشده است.";
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    const statuses = readSeoActionStatuses();
+    const counts = { planned: 0, in_progress: 0, prepared: 0, wp_draft: 0, completed: 0 };
+    actions.forEach(action => {
+      const status = SEO_ACTION_STATUS_LABELS[statuses[action.id]] ? statuses[action.id] : "planned";
+      counts[status] = (counts[status] || 0) + 1;
+    });
+    host.replaceChildren();
+    [["کل اقدام‌ها", actions.length], ["در انتظار", counts.planned], ["در حال اجرا", counts.in_progress],
+      ["خروجی آماده", counts.prepared], ["پیش‌نویس WP", counts.wp_draft], ["تکمیل‌شده", counts.completed]]
+      .forEach(([label, value]) => {
+        const item = document.createElement("div"); item.className = "seo-execution-stat";
+        const number = document.createElement("strong"); number.textContent = Number(value).toLocaleString("fa-IR");
+        const caption = document.createElement("span"); caption.textContent = label;
+        item.append(number, caption); host.append(item);
+      });
+  }
+  function extractSeoActionReadyOutput(reply) {
+    const source = String(reply || "");
+    const startMatch = source.match(/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?خروجی آماده اعمال(?:\*\*)?\s*[:：]?\s*/i);
+    if (!startMatch) return "";
+    const start = startMatch.index + startMatch[0].length, tail = source.slice(start);
+    const next = tail.search(/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?(?:مراحل اجرای گام‌به‌گام|معیار پذیرش و روش آزمون|نیازمندی دسترسی و بازگشت)(?:\*\*)?\s*[:：]?/i);
+    return tail.slice(0, next < 0 ? tail.length : next).trim()
+      .replace(/^```(?:html)?\s*/i, "")
+      .replace(/\s*```$/, "")
+      .replace(/^\*+|\*+$/g, "");
+  }
+  function isSeoWordPressDraftAction(action) {
+    return /مقاله|محتوا|صفحه فرود|لندینگ|راهنما|محصول|خدمت|دسته.?بندی|وبلاگ|پست/i.test([action?.title, action?.deliverable, action?.body].join(" "));
+  }
+  function updateSeoActionWordPressButton() {
+    const button = byId("seoActionToWordPress");
+    if (!button) return;
+    const action = seoActionsById.get(activeSeoActionId);
+    const reply = byId("seoActionReply")?.textContent || "";
+    const readyOutput = extractSeoActionReadyOutput(reply);
+    button.hidden = !(action && isSeoWordPressDraftAction(action) &&
+      inspectSeoImplementationDraft(reply).readyForOwnerReview && readyOutput.length >= 100);
+  }
+  function prepareSeoActionForWordPress() {
+    const action = seoActionsById.get(activeSeoActionId);
+    const reply = byId("seoActionReply")?.textContent || "";
+    const output = extractSeoActionReadyOutput(reply);
+    if (!action || !isSeoWordPressDraftAction(action) ||
+        !inspectSeoImplementationDraft(reply).readyForOwnerReview || output.length < 100) {
+      setText(byId("seoActionStatus"), "این اقدام هنوز خروجی محتوایی کامل و قابل انتقال به WordPress ندارد.");
+      return;
+    }
+    const title = byId("seoWordPressDraftTitle"), excerpt = byId("seoWordPressDraftExcerpt"), content = byId("seoWordPressDraftContent");
+    if (!title || !excerpt || !content) { setText(byId("seoActionStatus"), "فرم پیش‌نویس WordPress در دسترس نیست."); return; }
+    title.value = String(action.title || action.id).slice(0, 200);
+    excerpt.value = String(action.deliverable || action.title || "").slice(0, 500);
+    content.value = output.slice(0, 100000);
+    const type = byId("seoWordPressDraftType");
+    if (type) type.value = /مقاله|وبلاگ|پست/i.test([action.title, action.body].join(" ")) ? "posts" : "pages";
+    const confirm = byId("seoWordPressDraftConfirm"); if (confirm) confirm.checked = false;
+    pendingSeoWordPressActionId = action.id;
+    setText(byId("seoWordPressDraftResult"), "فرم از اقدام " + action.id + " پر شد. متن را بررسی کن؛ برای ساخت پیش‌نویس باید تأیید را فعال کنی.");
+    setText(byId("seoActionStatus"), "خروجی به فرم WordPress منتقل شد؛ هنوز هیچ چیزی در سایت ذخیره نشده است.");
+    recordSeoExecutionEvent(action.id, "wordpress_prefill", "خروجی محتوایی به فرم پیش‌نویس منتقل شد؛ ذخیره هنوز انجام نشده است.");
+    activateSeoWorkspace?.("wordpress");
+    byId("seoWordPressDraftTitle")?.focus?.();
+  }
+
 
   function updateSeoActionCardStatus(card, status) {
     if (!card) return;
@@ -828,6 +957,11 @@
       return;
     }
     activeSeoActionId = action.id;
+    if (byId("seoActionToWordPress")) byId("seoActionToWordPress").hidden = true;
+    writeSeoActionStatus(action.id, "in_progress");
+    recordSeoExecutionEvent(action.id, "action_started", "NAVI آماده‌سازی این اقدام را آغاز کرد.");
+    updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${action.id}"]`)?.closest(".seo-roadmap-action"), "in_progress");
+    renderSeoExecutionSummary();
     window.NAVA_SEO_REQUEST_MODE = "action";
     setText(title, action.id + " · " + action.title);
     setText(status, "NAVI در حال آماده‌سازی خروجی اجرایی است…");
@@ -854,7 +988,7 @@
       "برنامه استراتژی قبلی:",
       byId("seoStrategyReply")?.innerText?.slice(0, 6000) || "در دسترس نیست.",
       "فقط همین اقدام را آماده کن و پاسخ را با این سرفصل‌های دقیق و به همین ترتیب بنویس: «خلاصه اصلاح»، «محل دقیق اعمال»، «خروجی آماده اعمال»، «مراحل اجرای گام‌به‌گام»، «معیار پذیرش و روش آزمون»، «نیازمندی دسترسی و بازگشت».",
-      "در «خروجی آماده اعمال» به‌جای توصیه کلی، مقدار نهایی قابل کپی را ارائه کن: برای title و meta description متن نهایی؛ برای H1/H2 تیتر نهایی؛ برای محتوا متن کامل آماده انتشار؛ برای alt متن دقیق هر تصویر؛ برای لینک‌سازی anchor و URL مقصد؛ برای structured data کد JSON-LD کامل و معتبر. اگر چند صفحه هدف است، خروجی هر URL را جدا کن.",
+      "در «خروجی آماده اعمال» به‌جای توصیه کلی، مقدار نهایی قابل کپی را ارائه کن: برای title و meta description متن نهایی؛ برای H1/H2 تیتر نهایی؛ برای محتوا متن کامل آماده انتشار را با HTML معنایی سازگار با WordPress شامل h2، h3، p، ul، li، strong و a بنویس و در این بخش از Markdown استفاده نکن؛ برای alt متن دقیق هر تصویر؛ برای لینک‌سازی anchor و URL مقصد؛ برای structured data کد JSON-LD کامل و معتبر. اگر چند صفحه هدف است، خروجی هر URL را جدا کن.",
       "اگر اقدام نیازمند تغییر کد است، فقط وقتی فایل و ساختار واقعی آن در شواهد موجود است patch دقیق با مسیر فایل و بلوک کد کامل بده؛ در غیر این صورت کد یا مسیر فایل را حدس نزن و پیش‌نیاز دسترسی به مخزن/توسعه‌دهنده را مشخص کن.",
       "پلتفرم سایت (مثل WordPress، Shopify یا کدنویسی اختصاصی) را فقط از شواهد واقعی تشخیص بده؛ اگر نامشخص است، آن را نامشخص اعلام کن و دستورالعمل عمومی و قابل فهم بده.",
       "مراحل اجرا باید شماره‌گذاری‌شده، قابل انجام برای مبتدی و محدود به همین اقدام باشند. در پایان روش بازبینی و بازگردانی تغییر را بنویس.",
@@ -965,6 +1099,8 @@
     if (!actions.length) {
       seoActionsById = new Map();
       host.hidden = true;
+      renderSeoExecutionSummary();
+      renderSeoExecutionHistory();
       return;
     }
     seoActionsById = new Map(actions.map(action => [action.id, action]));
@@ -1054,6 +1190,8 @@
       list.append(card);
     });
     host.hidden = false;
+    renderSeoExecutionSummary();
+    renderSeoExecutionHistory();
   }
 
   function buildSeoStrategyPackage() {
@@ -1147,6 +1285,7 @@
     pages.forEach(page => safeArray(page.findings).forEach(item => {
       if (Object.prototype.hasOwnProperty.call(counts, item.severity)) counts[item.severity] += 1;
     }));
+    saveSeoAuditSnapshot(crawlData);
     const maxCoverage = Math.max(discovered, audited, failures.length, 1);
     const maxFindings = Math.max(counts.critical, counts.warning, counts.good, 1);
     const set = (id, value) => setText(byId(id), Number(value || 0).toLocaleString("fa-IR"));
@@ -1299,6 +1438,8 @@
       const iso = value => value.toISOString().slice(0, 10);
       const data = await gscRequest("/gsc/report", "POST", { startDate: iso(start), endDate: iso(end) });
       normalizeGscApiReport(data);
+      recordSeoExecutionEvent("GSC", "gsc_synced", "آمار واقعی Google Search Console دریافت شد؛ این اتصال فقط‌خواندنی است.");
+      if (window.NAVA_SEO_LAST_CRAWL) saveSeoAuditSnapshot(window.NAVA_SEO_LAST_CRAWL);
       setText(status, "داده‌ها با موفقیت از گوگل دریافت شدند. NAVI در تحلیل بعدی از همین آمار استفاده می‌کند.");
     } catch (error) {
       setText(status, error.message);
@@ -1435,6 +1576,17 @@
         type: byId("seoWordPressDraftType")?.value === "posts" ? "posts" : "pages"
       });
       setText(status, "پیش‌نویس ساخته شد؛ هنوز منتشر نشده است. شناسه: " + data.draft.id);
+      if (pendingSeoWordPressActionId) {
+        writeSeoActionStatus(pendingSeoWordPressActionId, "wp_draft");
+        updateSeoActionCardStatus(
+          document.querySelector(`[data-seo-action="${pendingSeoWordPressActionId}"]`)?.closest(".seo-roadmap-action"),
+          "wp_draft"
+        );
+        recordSeoExecutionEvent(pendingSeoWordPressActionId, "wordpress_draft_created",
+          "پیش‌نویس خصوصی با شناسه " + data.draft.id + " ساخته شد؛ منتشر نشده است. " + data.draft.editUrl);
+        pendingSeoWordPressActionId = "";
+        renderSeoExecutionSummary();
+      }
       const link = document.createElement("a");
       link.href = data.draft.editUrl;
       link.target = "_blank";
@@ -1465,9 +1617,11 @@
     }
     const strategyForm = byId("seoNaviBriefForm");
     const outputCard = byId("seoNaviOutputCard");
+    const roadmap = byId("seoRoadmapVisual");
+    const actionWorkspace = byId("seoActionWorkspace");
     const gscWorkspace = strategyForm?.querySelector(":scope > .seo-gsc-import");
     const wordpressWorkspace = gscWorkspace?.querySelector("#seoWordPressConnector");
-    if (!heading || !auditArea || !strategyForm || !outputCard || !gscWorkspace || !wordpressWorkspace) return;
+    if (!heading || !auditArea || !strategyForm || !outputCard || !roadmap || !actionWorkspace || !gscWorkspace || !wordpressWorkspace) return;
 
     const nav = document.createElement("nav");
     nav.className = "seo-workspace-tabs";
@@ -1479,8 +1633,9 @@
     const definitions = [
       { id: "overview", label: "تحلیل سایت", note: "بررسی فنی صفحات و شروع کار با NAVI", icon: "⌕" },
       { id: "strategy", label: "استراتژی NAVI", note: "تدوین مسیر هوشمند یا کنترل دستی", icon: "✦" },
-      { id: "gsc", label: "Google Search Console", note: "اتصال امن و مشاهده داده‌های واقعی گوگل", icon: "G" },
-      { id: "wordpress", label: "WordPress", note: "اتصال سایت و ساخت پیش‌نویس با تأیید مالک", icon: "W" }
+      { id: "execution", label: "مرکز اجرا", note: "اقدام‌ها، تأییدها و پیگیری نتایج", icon: "✓" },
+      { id: "gsc", label: "Google Search Console", note: "آمار واقعی و سنجش تغییرات", icon: "G" },
+      { id: "wordpress", label: "WordPress", note: "ساخت پیش‌نویس با تأیید مالک", icon: "W" }
     ];
     const panels = {};
     definitions.forEach((item, index) => {
@@ -1514,6 +1669,17 @@
     strategyWorkspace?.classList.contains("seo-navi-workspace") && strategyWorkspace.removeChild(outputCard);
     panels.strategy.append(strategyForm, outputCard);
 
+    const executionIntro = document.createElement("section");
+    executionIntro.className = "seo-execution-intro";
+    executionIntro.innerHTML = '<div class="seo-execution-intro-copy"><span class="studio-step">NAVA SEO / ACTION CENTER</span><h2>مرکز اجرای سئو</h2><p>برنامه ۳۰/۶۰/۹۰ روزه را به اقدام‌های قابل پیگیری تبدیل کن. هر اقدام را با NAVI آماده کن، خروجی را بررسی کن و فقط با تأیید خودت به WordPress بفرست.</p></div><div class="seo-execution-summary" id="seoExecutionSummary" aria-live="polite"><span>هنوز برنامه‌ای برای اجرا بارگذاری نشده است.</span></div><div class="seo-execution-empty" id="seoExecutionEmpty"><p>بعد از ساخت استراتژی، اقدام‌های ۹۰ روزه اینجا ظاهر می‌شوند.</p><button class="btn-secondary" type="button" data-seo-open-strategy>رفتن به استراتژی NAVI</button></div><p class="seo-execution-evidence-note">Search Console فقط برای خواندن آمار و مقایسه عملکرد استفاده می‌شود. سوابق اقدام‌ها و ممیزی‌ها در همین مرورگر نگهداری می‌شوند؛ تغییرات زنده سایت بدون تأیید مالک انجام نمی‌شوند.</p>';
+    const historyHost = byId("seoActionHistory");
+    const historyPanel = document.createElement("section");
+    historyPanel.className = "seo-execution-history-panel";
+    const historyTitle = document.createElement("h3");
+    historyTitle.textContent = "سوابق اجرا و مقایسه نتایج";
+    if (historyHost) historyPanel.append(historyTitle, historyHost);
+    panels.execution.append(executionIntro, roadmap, actionWorkspace, historyPanel);
+
     gscWorkspace.removeChild(wordpressWorkspace);
     panels.gsc.append(gscWorkspace);
     panels.wordpress.append(wordpressWorkspace);
@@ -1535,7 +1701,10 @@
       });
       shell.dataset.activeSeoWorkspace = id;
     };
+    activateSeoWorkspace = activate;
     nav.addEventListener("click", event => {
+      const strategyShortcut = event.target.closest("[data-seo-open-strategy]");
+      if (strategyShortcut) { activate("strategy"); return; }
       const tab = event.target.closest("[data-seo-workspace-tab]");
       if (tab) activate(tab.dataset.seoWorkspaceTab);
     });
@@ -1633,6 +1802,9 @@
           document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action"),
           "prepared"
         );
+        recordSeoExecutionEvent(activeSeoActionId, "action_prepared", "پیش‌نویس NAVI آماده بررسی مالک است؛ هنوز اعمال نشده است.");
+        updateSeoActionWordPressButton();
+        renderSeoExecutionSummary();
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
@@ -1653,6 +1825,11 @@
       if (window.NAVA_SEO_REQUEST_MODE === "action") {
         setText(byId("seoActionStatus"), "آماده‌سازی اقدام ناموفق بود.");
         setText(byId("seoActionReply"), message);
+        byId("seoActionToWordPress") && (byId("seoActionToWordPress").hidden = true);
+        writeSeoActionStatus(activeSeoActionId, "planned");
+        updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action"), "planned");
+        recordSeoExecutionEvent(activeSeoActionId, "action_failed", message);
+        renderSeoExecutionSummary();
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
@@ -1677,6 +1854,8 @@
         const statusValue = SEO_ACTION_STATUS_LABELS[select.value] ? select.value : "planned";
         writeSeoActionStatus(select.dataset.seoActionStatus, statusValue);
         updateSeoActionCardStatus(select.closest(".seo-roadmap-action"), statusValue);
+        recordSeoExecutionEvent(select.dataset.seoActionStatus, "status_changed", SEO_ACTION_STATUS_LABELS[statusValue]);
+        renderSeoExecutionSummary();
       });
       actionList.addEventListener("click", event => {
         const contentButton = event.target.closest("[data-seo-content-action]");
@@ -1693,6 +1872,7 @@
       });
     }
     byId("seoActionCopy")?.addEventListener("click", () => copyTextFrom("seoActionReply", "seoActionCopy"));
+    byId("seoActionToWordPress")?.addEventListener("click", prepareSeoActionForWordPress);
 
   function inspectSeoImplementationDraft(reply) {
     const source = String(reply || "");
@@ -1783,26 +1963,69 @@
   function renderSeoExecutionHistory() {
     const host = byId("seoActionHistory");
     if (!host) return;
-    const history = readSeoExecutionHistory();
     host.replaceChildren();
-    const heading = document.createElement("strong");
-    heading.textContent = "سوابق بسته‌های آماده‌شده در این مرورگر";
-    host.append(heading);
+    const snapshots = readSeoAuditSnapshots();
+    const snapshotHeading = document.createElement("strong");
+    snapshotHeading.textContent = "مقایسه نتایج ممیزی واقعی";
+    host.append(snapshotHeading);
+    if (snapshots.length >= 2) {
+      const latest = snapshots[0], previous = snapshots[1];
+      const row = document.createElement("div"); row.className = "seo-action-history-row";
+      const title = document.createElement("span"); title.textContent = "آخرین بررسی در برابر بررسی قبلی";
+      const meta = document.createElement("small");
+      meta.textContent = "صفحات بررسی‌شده: " + Number(previous.audited || 0).toLocaleString("fa-IR") + " ← " + Number(latest.audited || 0).toLocaleString("fa-IR") +
+        " · خطاهای بحرانی: " + Number(previous.counts?.critical || 0).toLocaleString("fa-IR") + " ← " + Number(latest.counts?.critical || 0).toLocaleString("fa-IR") +
+        " · هشدارها: " + Number(previous.counts?.warning || 0).toLocaleString("fa-IR") + " ← " + Number(latest.counts?.warning || 0).toLocaleString("fa-IR");
+      row.append(title, meta); host.append(row);
+      if (previous.gsc && latest.gsc) {
+        const gscRow = document.createElement("div"); gscRow.className = "seo-action-history-row";
+        const gscTitle = document.createElement("span"); gscTitle.textContent = "Search Console · تغییر شاخص‌ها";
+        const delta = (now, before) => { const value = Number(now || 0) - Number(before || 0); return (value > 0 ? "+" : "") + value.toLocaleString("fa-IR"); };
+        const gscMeta = document.createElement("small");
+        gscMeta.textContent = "بازه قبلی: " + (previous.gsc.startDate || "نامشخص") + " تا " + (previous.gsc.endDate || "نامشخص") +
+          " · بازه جدید: " + (latest.gsc.startDate || "نامشخص") + " تا " + (latest.gsc.endDate || "نامشخص") +
+          " · کلیک: " + delta(latest.gsc.clicks, previous.gsc.clicks) +
+          " · نمایش: " + delta(latest.gsc.impressions, previous.gsc.impressions) +
+          " · CTR: " + ((Number(latest.gsc.ctr || 0) - Number(previous.gsc.ctr || 0)) * 100).toFixed(2) + " واحد درصد" +
+          " · میانگین رتبه: " + (latest.gsc.avgPosition == null || previous.gsc.avgPosition == null ? "داده کافی نیست" : delta(latest.gsc.avgPosition, previous.gsc.avgPosition));
+        gscRow.append(gscTitle, gscMeta); host.append(gscRow);
+      }
+    } else {
+      const note = document.createElement("p");
+      note.textContent = "برای مقایسه قبل و بعد، پس از اعمال تغییر توسط خودت، ممیزی سایت و دریافت دوباره آمار Search Console را اجرا کن.";
+      host.append(note);
+    }
+
+    const events = readSeoExecutionEvents();
+    const eventHeading = document.createElement("strong"); eventHeading.textContent = "تاریخچه تغییر وضعیت و اجرا"; host.append(eventHeading);
+    const eventLabels = {
+      action_started: "شروع آماده‌سازی با NAVI", action_prepared: "خروجی NAVI آماده شد",
+      action_failed: "آماده‌سازی ناموفق", status_changed: "تغییر وضعیت پیگیری",
+      package_saved: "ثبت بسته اجرایی", wordpress_prefill: "انتقال به فرم WordPress",
+      wordpress_draft_created: "ساخت پیش‌نویس WordPress", gsc_synced: "دریافت آمار Search Console"
+    };
+    if (!events.length) {
+      const empty = document.createElement("p"); empty.textContent = "هنوز رویدادی ثبت نشده است."; host.append(empty);
+    } else events.slice(0, 12).forEach(item => {
+      const eventRow = document.createElement("div"); eventRow.className = "seo-action-history-row";
+      const eventTitle = document.createElement("span");
+      eventTitle.textContent = (item.actionId || "SEO") + " · " + (eventLabels[item.type] || item.type);
+      const eventMeta = document.createElement("small");
+      eventMeta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + (item.detail ? " · " + item.detail : "");
+      eventRow.append(eventTitle, eventMeta); host.append(eventRow);
+    });
+
+    const history = readSeoExecutionHistory();
+    const packageHeading = document.createElement("strong"); packageHeading.textContent = "بسته‌های اجرایی ذخیره‌شده در این مرورگر"; host.append(packageHeading);
     if (!history.length) {
-      const empty = document.createElement("p");
-      empty.textContent = "هنوز بسته‌ای ثبت نشده است.";
-      host.append(empty);
-      return;
+      const empty = document.createElement("p"); empty.textContent = "هنوز بسته‌ای ثبت نشده است."; host.append(empty); return;
     }
     history.slice(0, 8).forEach(item => {
-      const row = document.createElement("div");
-      row.className = "seo-action-history-row";
-      const title = document.createElement("span");
-      title.textContent = (item.actionId || "SEO") + " · " + (item.title || "بسته اصلاح");
+      const packageRow = document.createElement("div"); packageRow.className = "seo-action-history-row";
+      const title = document.createElement("span"); title.textContent = (item.actionId || "SEO") + " · " + (item.title || "بسته اصلاح");
       const meta = document.createElement("small");
       meta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + " · " + (item.status === "applied_by_owner" ? "اعمال‌شده توسط مالک؛ نیازمند ممیزی مجدد" : "پیش‌نویس آماده؛ اعمال‌نشده");
-      row.append(title, meta);
-      host.append(row);
+      packageRow.append(title, meta); host.append(packageRow);
     });
   }
 
@@ -1819,6 +2042,7 @@
     });
     try {
       localStorage.setItem("nava.seo.execution-history.v1", JSON.stringify(history.slice(0, 30)));
+      recordSeoExecutionEvent(pack.action.id, "package_saved", "بسته اجرایی ذخیره شد؛ هیچ تغییری روی سایت اعمال نشده است.");
       setText(byId("seoActionStatus"), "بسته اصلاح در سوابق همین مرورگر ثبت شد؛ هنوز روی سایت اعمال نشده است.");
       renderSeoExecutionHistory();
     } catch {
