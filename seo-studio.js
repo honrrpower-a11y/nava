@@ -998,7 +998,7 @@
       "اگر اقدام نیازمند تغییر کد است، فقط وقتی فایل و ساختار واقعی آن در شواهد موجود است patch دقیق با مسیر فایل و بلوک کد کامل بده؛ در غیر این صورت کد یا مسیر فایل را حدس نزن و پیش‌نیاز دسترسی به مخزن/توسعه‌دهنده را مشخص کن.",
       "پلتفرم سایت (مثل WordPress، Shopify یا کدنویسی اختصاصی) را فقط از شواهد واقعی تشخیص بده؛ اگر نامشخص است، آن را نامشخص اعلام کن و دستورالعمل عمومی و قابل فهم بده.",
       "مراحل اجرا باید شماره‌گذاری‌شده، قابل انجام برای مبتدی و محدود به همین اقدام باشند. در پایان روش بازبینی و بازگردانی تغییر را بنویس.",
-      "اگر اقدام از نوع اصلاح فنی یک صفحه WordPress است، در پایان بخش «خروجی آماده اعمال» یک بلوک دقیق با عنوان WP_TECHNICAL_PATCH و JSON معتبر در code fence قرار بده. شکل JSON: {\"targetUrl\":\"URL دقیق صفحه موجود\",\"title\":\"عنوان پیشنهادی در صورت نیاز\",\"slug\":\"اسلاگ پیشنهادی فقط اگر لازم است\",\"excerpt\":\"خلاصه WordPress در صورت نیاز\",\"content\":\"HTML کامل صفحه فقط اگر نیاز به تغییر محتوا دارد\"}. فقط فیلدهایی را پر کن که این اقدام واقعاً نیاز به تغییرشان دارد؛ فیلدهای بدون تغییر را حذف کن. این بلوک را برای canonical، robots، متاهای افزونه، alt تصاویر یا schema جعل نکن؛ این فیلدها در این مرحله از طریق REST استاندارد پشتیبانی نمی‌شوند. URL هدف باید دقیقاً یکی از صفحات واقعی شواهد باشد، وگرنه بلوک تولید نکن.",
+      "اگر اقدام از نوع اصلاح فنی یک صفحه WordPress است، در پایان بخش «خروجی آماده اعمال» یک بلوک دقیق با عنوان WP_TECHNICAL_PATCH و JSON معتبر در code fence قرار بده. شکل JSON: {\"targetUrl\":\"URL دقیق صفحه موجود\",\"type\":\"pages یا posts\",\"title\":\"عنوان پیشنهادی در صورت نیاز\",\"slug\":\"اسلاگ پیشنهادی فقط اگر لازم است\",\"excerpt\":\"خلاصه WordPress در صورت نیاز\",\"content\":\"HTML کامل صفحه فقط اگر نیاز به تغییر محتوا دارد\"}. فقط فیلدهایی را پر کن که این اقدام واقعاً نیاز به تغییرشان دارد؛ فیلدهای بدون تغییر را حذف کن. این بلوک را برای canonical، robots، متاهای افزونه، alt تصاویر یا schema جعل نکن؛ این فیلدها در این مرحله از طریق REST استاندارد پشتیبانی نمی‌شوند. URL هدف باید دقیقاً یکی از صفحات واقعی شواهد باشد، وگرنه بلوک تولید نکن.",
       "هیچ تغییر یا انتشاری را انجام‌شده اعلام نکن. اگر اطلاعات لازم موجود نیست، بخش مربوطه را با عبارت «نیازمند دسترسی/اطلاعات» پر کن و چیزی نساز."
     ].join("\n\n");
     try {
@@ -1576,7 +1576,8 @@
     const search = byId("seoWordPressPageSearch")?.value.trim() || "";
     setText(status, "در حال دریافت فهرست صفحات واقعی WordPress…");
     try {
-      const data = await wordpressRequest("/wp/pages?type=pages&search=" + encodeURIComponent(search));
+      const type = byId("seoWordPressTargetType")?.value === "posts" ? "posts" : "pages";
+      const data = await wordpressRequest("/wp/pages?type=" + type + "&search=" + encodeURIComponent(search));
       const items = safeArray(data.items);
       select.replaceChildren();
       const placeholder = document.createElement("option");
@@ -1611,10 +1612,11 @@
   async function loadWordPressPage() {
     const id = Number(byId("seoWordPressTargetPage")?.value);
     const status = byId("seoWordPressTechnicalStatus");
+    const type = byId("seoWordPressTargetType")?.value === "posts" ? "posts" : "pages";
     if (!Number.isSafeInteger(id) || id < 1) { setText(status, "ابتدا یک صفحه را از فهرست انتخاب کن."); return null; }
     setText(status, "در حال دریافت نسخه فعلی صفحه از WordPress…");
     try {
-      const data = await wordpressRequest("/wp/page?id=" + id + "&type=pages");
+      const data = await wordpressRequest("/wp/page?id=" + id + "&type=" + type);
       activeWordPressPage = data.page;
       setText(byId("seoWordPressCurrentSnapshot"),
         "عنوان فعلی: " + data.page.title + "\nنشانی: " + data.page.link + "\nوضعیت: " + data.page.status +
@@ -1711,6 +1713,7 @@
       const parsed = JSON.parse(match[1]);
       const patch = {
         targetUrl: String(parsed.targetUrl || parsed.url || "").trim(),
+        type: parsed.type === "posts" ? "posts" : "pages",
         title: String(parsed.title || "").trim(), slug: String(parsed.slug || "").trim(),
         excerpt: String(parsed.excerpt || "").trim(), content: String(parsed.content || "").trim()
       };
@@ -1724,6 +1727,7 @@
     const patch = extractSeoWordPressTechnicalPatch(byId("seoActionReply")?.textContent || "");
     if (!patch) { setText(byId("seoActionStatus"), "NAVI هنوز بسته فنی ساختاریافته و دارای URL دقیق تولید نکرده است."); return; }
     activateSeoWorkspace?.("wordpress");
+    byId("seoWordPressTargetType").value = patch.type;
     await loadWordPressPages(patch.targetUrl);
     const select = byId("seoWordPressTargetPage");
     if (!select?.value) {
