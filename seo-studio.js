@@ -171,6 +171,8 @@
   let auditBusy = false;
   let seoActionsById = new Map();
   let activeSeoActionId = "";
+  let seoStrategyRepairAttempted = false;
+  let seoStrategyRepairInProgress = false;
 
   function renderReport(report) {
     const panel = byId("seoAuditResults");
@@ -1059,77 +1061,82 @@
   }
 
   function parseSeoRoadmapJson(source) {
+    const text = String(source || "").replace(/\r/g, "");
     const candidates = [];
-    const fenced = [...source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)];
-    fenced.forEach(match => candidates.push(match[1]));
-    const tagged = source.match(/SEO_ROADMAP_JSON\s*[:：]?\s*([\[{][\s\S]*?[\]}])/i);
-    if (tagged) candidates.unshift(tagged[1]);
-    for (const candidate of candidates) {
+    for (const match of text.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)) candidates.push(match[1]);
+    const taggedAt = text.search(/SEO_ROADMAP_JSON\s*[:：]?/i);
+    if (taggedAt >= 0) {
+      const objectAt = text.indexOf("{", taggedAt);
+      const arrayAt = text.indexOf("[", taggedAt);
+      const taggedStart = objectAt < 0 ? arrayAt : (arrayAt < 0 ? objectAt : Math.min(objectAt, arrayAt));
+      if (taggedStart >= 0) candidates.unshift(extractBalancedJson(text, taggedStart));
+    }
+    for (let index = 0; index < text.length; index += 1) {
+      if (text[index] === "{" || text[index] === "[") candidates.push(extractBalancedJson(text, index));
+    }
+    const normalizeDigits = value => String(value ?? "").replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit)).replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+    const valueOf = (item, keys) => {
+      for (const key of keys) {
+        const value = item && item[key];
+        if (value !== undefined && value !== null && String(value).trim()) return typeof value === "object" ? JSON.stringify(value) : String(value).trim();
+      }
+      return "";
+    };
+    const fields = {
+      period: ["period","timeframe","schedule","timeline","بازه اجرا","زمان‌بندی","زمان بندی","بازه زمانی","دوره اجرا"],
+      target: ["target","targetPage","url","page","صفحه هدف","صفحه/بخش هدف","نشانی هدف","آدرس هدف","هدف"],
+      owner: ["owner","responsible","assignee","مسئول","مسئول اجرا","مالک اجرا","مجری"],
+      prerequisite: ["prerequisite","dependencies","dependency","precondition","پیش‌نیاز","پیش نیاز","وابستگی","پیش‌شرط"],
+      deliverable: ["deliverable","output","result","خروجی قابل تحویل","خروجی","تحویل‌دادنی","محصول کار"],
+      acceptance: ["acceptance","acceptanceCriteria","definitionOfDone","معیار پذیرش","معیار تکمیل","معیار موفقیت","روش پذیرش"],
+      kpi: ["kpi","metric","measure","شاخص سنجش","شاخص کلیدی","معیار سنجش"],
+      status: ["status","executionStatus","وضعیت اجرا","وضعیت","حالت اجرا"],
+      priority: ["priority","اولویت","اولویت اجرا"]
+    };
+    for (const candidate of [...new Set(candidates.filter(Boolean))]) {
       try {
         const parsed = JSON.parse(candidate.trim());
-        const rows = Array.isArray(parsed) ? parsed : safeArray(parsed.actions || parsed.roadmap || parsed.items || parsed.plan?.actions);
+        const rows = Array.isArray(parsed) ? parsed : safeArray(parsed.actions || parsed.roadmap || parsed.items || (parsed.plan && parsed.plan.actions) || parsed.اقدامات || parsed.نقشه_راه);
         if (!rows.length) continue;
-        return rows.map((item, index) => ({
-          id: String(item.id || item.actionId || "A-" + String(index + 1).padStart(2, "0")).toUpperCase(),
-          title: String(item.title || item.action || item.name || "").trim(),
-          period: String(item.period || item.timeframe || item.schedule || ""),
-          priority: String(item.priority || ""),
-          target: String(item.target || item.targetPage || item.url || ""),
-          owner: String(item.owner || item.responsible || ""),
-          prerequisite: String(item.prerequisite || item.dependencies || ""),
-          deliverable: String(item.deliverable || item.output || ""),
-          acceptance: String(item.acceptance || item.acceptanceCriteria || ""),
-          kpi: String(item.kpi || item.metric || ""),
-          status: String(item.status || item.executionStatus || "در انتظار اجرا"),
-          body: JSON.stringify(item, null, 2)
-        })).filter(item => /^A-0[1-8]$/.test(item.id));
-      } catch { /* Try the next structured block, then the readable outline. */ }
+        const normalized = rows.map((item, index) => {
+          const rawId = valueOf(item, ["id","actionId","action_id","شناسه","کد اقدام","کد"]);
+          const normalizedId = normalizeDigits(rawId).toUpperCase().replace(/[‐‑‒–—]/g, "-").replace(/\s+/g, "");
+          const idMatch = normalizedId.match(/A-?0?([1-8])/);
+          const id = idMatch ? "A-0" + idMatch[1] : (rows.length === 8 ? "A-" + String(index + 1).padStart(2, "0") : normalizedId);
+          const result = { id, title: valueOf(item, ["title","action","name","عنوان","اقدام","شرح اقدام"]) || id };
+          Object.entries(fields).forEach(([key, aliases]) => { result[key] = valueOf(item, aliases); });
+          result.status ||= "در انتظار اجرا";
+          result.body = JSON.stringify(item, null, 2);
+          return result;
+        }).filter(item => /^A-0[1-8]$/.test(item.id));
+        if (normalized.length) return normalized;
+      } catch { /* Try the next balanced JSON candidate. */ }
     }
     return [];
   }
 
-  function parseSeoRoadmapText(source) {
-    const lines = String(source || "").replace(/\r/g, "").split("\n");
-    const starts = [];
-    const heading = /^\s*(?:#{1,6}\s*)?(?:[-*+]\s*)?(?:\|\s*)?(?:\*\*)?(?:اقدام(?:\s+شماره)?\s*)?(A-0[1-8])(?:\*\*)?\s*(?:(?:[|:：—–-])\s*)?(.*)$/i;
-    lines.forEach((line, index) => {
-      const match = line.match(heading);
-      if (match) starts.push({ index, id: match[1].toUpperCase(), title: match[2].replace(/\*\*/g, "").trim() });
-    });
-    const aliases = {
-      period: ["بازه اجرا", "زمان‌بندی", "زمان بندی", "بازه زمانی", "دوره اجرا"],
-      target: ["صفحه هدف", "صفحه/بخش هدف", "نشانی هدف", "url هدف", "هدف"],
-      owner: ["مسئول", "مسئول اجرا", "مالک اجرا", "مجری"],
-      prerequisite: ["پیش‌نیاز", "پیش نیاز", "وابستگی", "پیش‌شرط"],
-      deliverable: ["خروجی قابل تحویل", "خروجی", "تحویل‌دادنی", "محصول کار"],
-      acceptance: ["معیار پذیرش", "معیار تکمیل", "معیار موفقیت", "روش پذیرش"],
-      kpi: ["kpi", "شاخص سنجش", "شاخص کلیدی", "معیار سنجش"],
-      status: ["وضعیت اجرا", "وضعیت", "حالت اجرا"],
-      priority: ["اولویت", "اولویت اجرا"]
-    };
-    return starts.map((entry, index) => {
-      const blockLines = lines.slice(entry.index, index + 1 < starts.length ? starts[index + 1].index : lines.length);
-      const clean = blockLines.map(line => line.replace(/^[\s|]*[-*+]\s*/, "").replace(/\*\*/g, "").replace(/^\s*\|\s*/, "").replace(/\s*\|\s*$/, "").trim());
-      const field = key => {
-        for (const line of clean) {
-          const cells = line.split("|").map(cell => cell.trim()).filter(Boolean);
-          for (const cell of cells) {
-            const match = cell.match(/^([^:：=]+?)\s*[:：=]\s*(.*)$/);
-            if (!match) continue;
-            const label = match[1].trim().toLocaleLowerCase();
-            if (aliases[key].some(alias => label === alias.toLocaleLowerCase())) return match[2].trim();
-          }
-        }
-        return "";
-      };
-      return {
-        id: entry.id, title: entry.title || entry.id,
-        period: field("period"), target: field("target"), owner: field("owner"),
-        prerequisite: field("prerequisite"), deliverable: field("deliverable"),
-        acceptance: field("acceptance"), kpi: field("kpi"), status: field("status"),
-        priority: field("priority"), body: blockLines.join("\n").trim()
-      };
-    });
+  function extractBalancedJson(source, start) {
+    const text = String(source || "");
+    if (text[start] !== "{" && text[start] !== "[") return "";
+    const stack = [];
+    let inString = false;
+    let escaped = false;
+    for (let index = start; index < text.length; index += 1) {
+      const char = text[index];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === '"' ) inString = false;
+        continue;
+      }
+      if (char === '"' ) inString = true;
+      else if (char === "{" || char === "[") stack.push(char);
+      else if (char === "}" || char === "]") {
+        if (stack.pop() !== (char === "}" ? "{" : "[")) return "";
+        if (!stack.length) return text.slice(start, index + 1);
+      }
+    }
+    return "";
   }
 
   function validateSeoRoadmapActions(actions) {
@@ -2072,8 +2079,16 @@
     if (!form || form.dataset.initialized === "true") return;
     form.dataset.initialized = "true";
     window.addEventListener("nava:seo-status", event => setText(byId("seoNaviHandoffState"), event.detail?.status || ""));
-    window.addEventListener("nava:seo-reply", event => {
+    window.addEventListener("nava:seo-reply", async event => {
       const reply = event.detail?.reply || "";
+      if (window.NAVA_SEO_REQUEST_MODE === "strategy-repair") {
+        renderStrategyReply(reply);
+        window.NAVA_SEO_REQUEST_MODE = "";
+        seoStrategyRepairInProgress = false;
+        const strategyButton = byId("seoStrategySubmit");
+        if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
+        return;
+      }
       if (window.NAVA_SEO_REQUEST_MODE === "action") {
         setText(byId("seoActionStatus"), "پیش‌نویس اجرایی آماده شد؛ اعمال آن روی سایت هنوز انجام نشده است.");
         setText(byId("seoActionReply"), reply);
@@ -2089,9 +2104,41 @@
         return;
       }
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
-        setText(byId("seoStrategyStatus"), "استراتژی دریافت شد");
         renderStrategyReply(reply);
-        window.NAVA_SEO_REQUEST_MODE = "";
+        const parsed = parseSeoRoadmapJson(reply);
+        const actions = parsed.length ? parsed : parseSeoRoadmapText(reply);
+        const validation = validateSeoRoadmapActions(actions);
+        if (!validation.valid && !seoStrategyRepairAttempted && typeof window.navaSeoNaviRequest === "function") {
+          seoStrategyRepairAttempted = true;
+          seoStrategyRepairInProgress = true;
+          window.NAVA_SEO_REQUEST_MODE = "strategy-repair";
+          const strategyButton = byId("seoStrategySubmit");
+          if (strategyButton) { strategyButton.disabled = true; strategyButton.textContent = "در حال تکمیل نقشه راه…"; }
+          setText(byId("seoStrategyStatus"), "استراتژی دریافت شد؛ NAVI در حال تکمیل خودکار ۸ اقدام و فیلدهای اجرایی آن است…");
+          const repairMessage = [
+            "پاسخ قبلی تو استراتژی مفیدی داشت اما نقشه راه اجرایی آن قابل‌استخراج نبود یا شناسه‌ها/فیلدها ناقص بودند.",
+            "بدون تکرار کل استراتژی، فقط نقشه راه را اصلاح و تکمیل کن.",
+            "دقیقاً ۸ اقدام با شناسه‌های A-01 تا A-08 ارائه کن. هر اقدام باید فیلدهای غیرخالی title، period، target، priority، owner، prerequisite، deliverable، acceptance، kpi و status داشته باشد.",
+            "در انتها یک code fence با JSON معتبر و دقیقاً ساختار {\"actions\":[{\"id\":\"A-01\",\"title\":\"...\",\"period\":\"...\",\"target\":\"...\",\"priority\":\"...\",\"owner\":\"...\",\"prerequisite\":\"...\",\"deliverable\":\"...\",\"acceptance\":\"...\",\"kpi\":\"...\",\"status\":\"...\"}]} بده.",
+            "پاسخ قبلی برای حفظ زمینه:",
+            String(reply).slice(0, 18000)
+          ].join("\n\n");
+          try {
+            const sent = await window.navaSeoNaviRequest({ message: repairMessage, strategy: true, seoStrategy: true, seoStrategyMode: "autonomous", context: { task: "تکمیل خودکار نقشه راه سئو پس از کشف سایت", mode: "autonomous", requestedOperation: "repair-roadmap" } });
+            if (sent === false) {
+              seoStrategyRepairInProgress = false;
+              window.NAVA_SEO_REQUEST_MODE = "";
+              if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
+            }
+          } catch (error) {
+            seoStrategyRepairInProgress = false;
+            window.NAVA_SEO_REQUEST_MODE = "";
+            setText(byId("seoStrategyStatus"), "تکمیل خودکار نقشه راه ناموفق بود: " + (error?.message || "خطای ارتباط"));
+            if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
+          }
+        } else {
+          window.NAVA_SEO_REQUEST_MODE = "";
+        }
         return;
       }
       setText(byId("seoNaviHandoffState"), "پاسخ NAVI دریافت شد");
@@ -2112,6 +2159,14 @@
         recordSeoExecutionEvent(activeSeoActionId, "action_failed", message);
         renderSeoExecutionSummary();
         window.NAVA_SEO_REQUEST_MODE = "";
+        return;
+      }
+      if (window.NAVA_SEO_REQUEST_MODE === "strategy-repair") {
+        setText(byId("seoStrategyStatus"), "تکمیل خودکار نقشه راه ناموفق بود: " + message);
+        window.NAVA_SEO_REQUEST_MODE = "";
+        seoStrategyRepairInProgress = false;
+        const strategyButton = byId("seoStrategySubmit");
+        if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
         return;
       }
       if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
@@ -2563,7 +2618,7 @@
             : "برنامه ۳۰/۶۰/۹۰ روزه را خودت بساز و اقدامات را بر اساس اثر تجاری، شدت مشکل، وابستگی و هزینه مرتب کن. برای هر اقدام خروجی قابل تحویل، معیار پذیرش، مسئول پیشنهادی و KPI تعریف کن. کارهای قابل انجام در گفت‌وگو را همین‌جا با پیش‌نویس واقعی آماده کن؛ تغییر روی سایت/کد را بدون ابزار و تأیید مالک انجام‌شده اعلام نکن.",
           isManualMode
             ? "ساختار پاسخ در حالت کنترل توسط من: ۱) تأیید برداشت از درخواست و محدوده؛ ۲) یافته‌های واقعی از URLها و شواهد بررسی‌شده؛ ۳) اجرای دقیق نوع عملیات انتخاب‌شده («" + selectedTask + "»)؛ ۴) خروجی‌های عملی، اولویت‌ها و معیار پذیرش؛ ۵) مواردی که برای ادامه نیازمند انتخاب یا تأیید من هستند. فقط در صورت ارتباط با درخواست، برنامه ۳۰/۶۰/۹۰ روزه اضافه کن."
-            : "ساختار پاسخ الزامی: ۱) خلاصه مدیریتی و تشخیص اختصاصی؛ ۲) دامنه کشف، URLهای پیدا شده و URLهای ممیزی‌شده/ناموفق؛ ۳) واقعیت‌ها، فرضیه‌ها و داده‌های مفقود؛ ۴) حداقل ۴ خوشه کلیدواژه مستخرج از محتوای سایت؛ ۵) نقشه صفحات موجود و صفحات پیشنهادی؛ ۶) حداقل ۳ مسیر لینک‌سازی داخلی؛ ۷) برنامه اجرایی ۳۰/۶۰/۹۰ روزه با حداقل ۸ اقدام شناسه‌دار و فیلدهای مسئول، پیش‌نیاز، خروجی قابل تحویل، معیار پذیرش، KPI و وضعیت اجرا؛ ۸) پنج اقدام اول؛ ۹) محدودیت‌ها و داده‌های لازم برای اعتبارسنجی.",
+            : "ساختار پاسخ الزامی: ۱) خلاصه مدیریتی و تشخیص اختصاصی؛ ۲) دامنه کشف، URLهای پیدا شده و URLهای ممیزی‌شده/ناموفق؛ ۳) واقعیت‌ها، فرضیه‌ها و داده‌های مفقود؛ ۴) حداقل ۴ خوشه کلیدواژه مستخرج از محتوای سایت؛ ۵) نقشه صفحات موجود و صفحات پیشنهادی؛ ۶) حداقل ۳ مسیر لینک‌سازی داخلی؛ ۷) برنامه اجرایی ۳۰/۶۰/۹۰ روزه با دقیقاً ۸ اقدام شناسه‌دار A-01 تا A-08؛ ۸) پنج اقدام اول؛ ۹) محدودیت‌ها و داده‌های لازم برای اعتبارسنجی. برای هر اقدام فیلدهای غیرخالی period، target، priority، owner، prerequisite، deliverable، acceptance، kpi و status ارائه کن. در انتهای پاسخ یک بلوک JSON معتبر با برچسب SEO_ROADMAP_JSON و ساختار {\"actions\":[{\"id\":\"A-01\",\"title\":\"...\",\"period\":\"...\",\"target\":\"...\",\"priority\":\"...\",\"owner\":\"...\",\"prerequisite\":\"...\",\"deliverable\":\"...\",\"acceptance\":\"...\",\"kpi\":\"...\",\"status\":\"...\"}]} بده؛ برای هر ۸ اقدام یک شیء جدا بساز، JSON را داخل code fence قرار بده و هیچ فیلدی را خالی نگذار. شناسه‌ها را دقیقاً به ترتیب A-01 تا A-08 استفاده کن.",
           "قانون شواهد: URLهای موفق و ناموفق را دقیقاً از گزارش بگیر. اگر sitemap پیدا نشد، بگو کشف از پیوندهای داخلی انجام شده. اگر ممیزی به سقف ۴۰ صفحه رسید، آن را نمونه محدود بنام؛ ادعای ممیزی کامل سایت نکن. برای رقبا یا آمار جست‌وجو منبع نساز.",
           "",
           "آدرس سایت: " + (site || pageLines[0] || "ارائه نشده"),
@@ -2601,6 +2656,8 @@
         const dashboard = byId("seoStrategyDashboard");
         if (dashboard) dashboard.hidden = true;
         window.NAVA_SEO_REQUEST_MODE = "strategy";
+        seoStrategyRepairAttempted = false;
+        seoStrategyRepairInProgress = false;
         try {
           const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true, seoStrategy: true, seoStrategyMode: isManualMode ? "user-controlled" : "autonomous" });
           if (sent === false) return; // NAVI has already emitted the specific error event; preserve its message.
@@ -2608,8 +2665,11 @@
           window.NAVA_SEO_REQUEST_MODE = "";
           setText(status, "تدوین ناموفق");
           renderStrategyReply(error?.message || "خطا در تدوین استراتژی");
-        } finally {          button.disabled = false;
-          button.textContent = isManualMode ? "اجرای درخواست من با NAVI" : "کشف سایت و تدوین استراتژی با NAVI";
+        } finally {
+          if (!seoStrategyRepairInProgress) {
+            button.disabled = false;
+            button.textContent = isManualMode ? "اجرای درخواست من با NAVI" : "کشف سایت و تدوین استراتژی با NAVI";
+          }
         }
       });
     }
