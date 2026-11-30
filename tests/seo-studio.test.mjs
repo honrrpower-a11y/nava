@@ -313,14 +313,15 @@ test("SEO content handoff offers evidence-bound quality review and NAVI revision
 
 
 test("NAVA homepage exposes clear search and social metadata with truthful structured data", () => {
-  assert.match(html, /<title>NAVA \\| پلتفرم هوشمند خلاقیت و رشد کسب‌وکار<\\/title>/);
-  assert.match(html, /<meta name="robots" content="index, follow, max-image-preview:large">/);
-  assert.match(html, /<meta property="og:type" content="website">/);
-  assert.match(html, /<meta property="og:locale" content="fa_IR">/);
-  assert.match(html, /<meta name="twitter:card" content="summary">/);
-  assert.match(html, /"@type": "SoftwareApplication"/);
-  assert.match(html, /"applicationCategory": "BusinessApplication"/);
-  assert.doesNotMatch(html, /"aggregateRating"|"offers"\\s*:/);
+  assert.ok(html.includes("<title>NAVA | پلتفرم هوشمند خلاقیت و رشد کسب‌وکار</title>"));
+  assert.ok(html.includes('<meta name="robots" content="index, follow, max-image-preview:large">'));
+  assert.ok(html.includes('<meta property="og:type" content="website">'));
+  assert.ok(html.includes('<meta property="og:locale" content="fa_IR">'));
+  assert.ok(html.includes('<meta name="twitter:card" content="summary">'));
+  assert.ok(html.includes('"@type": "SoftwareApplication"'));
+  assert.ok(html.includes('"applicationCategory": "BusinessApplication"'));
+  assert.ok(!html.includes('"aggregateRating"'));
+  assert.ok(!html.includes('"offers"'));
 });
 
 test("SEO strategy summary and full reply are grouped in one theme-aware collapsible panel", () => {
