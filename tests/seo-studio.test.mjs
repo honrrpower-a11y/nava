@@ -340,7 +340,7 @@ test("Search Console evidence is rejected when a connected property does not mat
   const end = studio.indexOf("let seoSearchConsoleImport", start);
   assert.ok(start >= 0 && end > start, "property matching helper must be extractable");
   const helper = studio.slice(start, end).trim();
-  const matches = vm.runInNewContext("(" + helper + ")");
+  const matches = vm.runInNewContext("(" + helper + ")", { URL });
   assert.equal(matches("https://example.com/landing", "https://example.com/"), true);
   assert.equal(matches("https://example.com/blog/post", "https://example.com/blog/"), true);
   assert.equal(matches("https://example.com/blogger", "https://example.com/blog/"), false);
