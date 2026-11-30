@@ -341,6 +341,41 @@ test("SEO roadmap validates all eight actions and required execution fields", ()
   assert.equal(incomplete.valid, false);
   assert.match(studio, /نقشه راه برای پیگیری کامل نیست/);
 });
+
+test("SEO roadmap parser extracts nested JSON and Persian execution-field aliases", () => {
+  const start = studio.indexOf("function parseSeoRoadmapJson(source) {");
+  const end = studio.indexOf("function validateSeoRoadmapActions(actions) {", start);
+  assert.ok(start >= 0 && end > start, "roadmap parsers must be extractable");
+  const parserSource = studio.slice(start, end);
+  const parse = vm.runInNewContext("(() => { " + parserSource + "; return parseSeoRoadmapJson; })()", {
+    safeArray: value => Array.isArray(value) ? value : []
+  });
+  const fields = ["بازه اجرا", "صفحه هدف", "مسئول", "پیش‌نیاز", "خروجی", "معیار پذیرش", "شاخص سنجش", "وضعیت"];
+  const values = ["روزهای ۱ تا ۳۰", "/services", "متخصص سئو", "دسترسی سایت", "صفحه بهینه‌شده", "تأیید مالک", "تعداد صفحات تکمیل‌شده", "در انتظار اجرا"];
+  const actions = Array.from({ length: 8 }, (_, index) => ({
+    شناسه: "A-" + String(index + 1).padStart(2, "0"),
+    عنوان: "اقدام " + (index + 1),
+    اولویت: "زیاد",
+    ...Object.fromEntries(fields.map((field, fieldIndex) => [field, values[fieldIndex]]))
+  }));
+  const parsed = parse("گزارش استراتژی\nSEO_ROADMAP_JSON\n" + JSON.stringify({ actions }));
+  assert.equal(parsed.length, 8);
+  assert.equal(parsed[0].id, "A-01");
+  assert.equal(parsed[7].id, "A-08");
+  assert.equal(parsed[0].period, values[0]);
+  assert.equal(parsed[0].target, values[1]);
+  assert.equal(parsed[0].acceptance, values[5]);
+});
+
+test("SEO strategy automatically retries an incomplete roadmap and restores the submit button", () => {
+  assert.match(studio, /seoStrategyRepairAttempted = false/);
+  assert.match(studio, /window\.NAVA_SEO_REQUEST_MODE = "strategy-repair"/);
+  assert.match(studio, /تکمیل خودکار ۸ اقدام/);
+  assert.match(studio, /seoStrategyRepairInProgress/);
+  assert.match(studio, /strategyButton\.disabled = false/);
+  assert.match(studio, /دقیقاً ۸ اقدام با شناسه‌های A-01 تا A-08/);
+});
+
 test("Search Console report survives refresh within the current tab without persistent local storage", () => {
   assert.ok(studio.includes('const SEO_GSC_SESSION_KEY = "nava.seo.search-console.report.v1"'));
   assert.match(studio, /function persistSeoSearchConsoleImport\(data\)/);
