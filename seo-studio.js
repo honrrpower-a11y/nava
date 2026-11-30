@@ -1669,7 +1669,9 @@
     try {
       const data = await wordpressRequest("/wp/technical-change", "POST", {
         confirmed: true, id: current.id, type: current.type || "pages",
-        expectedModified: current.modified, changes
+        expectedModified: current.modified,
+        expectedSnapshot: { title: current.title, content: current.content, excerpt: current.excerpt, slug: current.slug, status: current.status },
+        changes
       });
       lastWordPressChangeId = data.change.id;
       byId("seoWordPressRollbackPanel").hidden = false;
