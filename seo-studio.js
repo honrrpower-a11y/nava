@@ -978,8 +978,10 @@
     setText(byId("seoStrategySummary"), extractStrategySummary(full));
     renderStrategyVisuals(full);
     const hasReply = Boolean(full);
+    const groupPanel = byId("seoStrategyGroupPanel");
     const summaryPanel = byId("seoStrategySummaryPanel");
     const fullPanel = byId("seoStrategyFullPanel");
+    if (groupPanel) groupPanel.hidden = !hasReply;
     if (summaryPanel) summaryPanel.hidden = !hasReply;
     if (fullPanel) fullPanel.hidden = !hasReply;
     const copyButton = byId("seoStrategyCopy");
