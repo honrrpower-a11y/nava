@@ -1126,10 +1126,10 @@
       if (inString) {
         if (escaped) escaped = false;
         else if (char === "\\") escaped = true;
-        else if (char === "\\"") inString = false;
+        else if (char === '"' ) inString = false;
         continue;
       }
-      if (char === "\\"") inString = true;
+      if (char === '"' ) inString = true;
       else if (char === "{" || char === "[") stack.push(char);
       else if (char === "}" || char === "]") {
         if (stack.pop() !== (char === "}" ? "{" : "[")) return "";
