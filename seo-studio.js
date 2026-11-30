@@ -3,6 +3,45 @@
   const byId = id => document.getElementById(id);
   const setText = (node, value) => { if (node) node.textContent = String(value ?? ""); };
   const safeArray = value => Array.isArray(value) ? value : [];
+  const SEO_GSC_SESSION_KEY = "nava.seo.search-console.report.v1";
+
+  function persistSeoSearchConsoleImport(data) {
+    try {
+      if (!window.sessionStorage) return;
+      if (!data) { window.sessionStorage.removeItem(SEO_GSC_SESSION_KEY); return; }
+      const snapshot = { ...data, records: safeArray(data.records).slice(0, 500), opportunities: safeArray(data.opportunities).slice(0, 30), pages: safeArray(data.pages).slice(0, 30), devices: safeArray(data.devices).slice(0, 20) };
+      window.sessionStorage.setItem(SEO_GSC_SESSION_KEY, JSON.stringify(snapshot));
+    } catch { /* Session storage is optional; quota failures must not block analysis. */ }
+  }
+
+  function restoreSeoSearchConsoleImport() {
+    try {
+      const raw = window.sessionStorage?.getItem(SEO_GSC_SESSION_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !["queries", "pages"].includes(data.kind) || !Array.isArray(data.records) || !Array.isArray(data.opportunities) || !Number.isFinite(Number(data.rowCount))) return null;
+      return { ...data, records: data.records.slice(0, 500), opportunities: data.opportunities.slice(0, 30), pages: safeArray(data.pages).slice(0, 30), devices: safeArray(data.devices).slice(0, 20) };
+    } catch { return null; }
+  }
+
+  function gscPropertyMatchesSite(siteValue, propertyValue) {
+    try {
+      const rawSite = String(siteValue || "");
+      const site = new URL(rawSite.includes("://") ? rawSite : "https://" + rawSite);
+      const property = String(propertyValue || "").trim();
+      if (!site.hostname || !property) return false;
+      if (property.toLowerCase().startsWith("sc-domain:")) {
+        const domain = property.slice("sc-domain:".length).toLowerCase().replace(/^www\./, "");
+        const host = site.hostname.toLowerCase().replace(/^www\./, "");
+        return host === domain || host.endsWith("." + domain);
+      }
+      const prefix = new URL(property);
+      if (prefix.origin !== site.origin) return false;
+      const prefixPath = prefix.pathname.endsWith("/") ? prefix.pathname : prefix.pathname + "/";
+      const sitePath = site.pathname.endsWith("/") ? site.pathname : site.pathname + "/";
+      return sitePath === prefixPath || sitePath.startsWith(prefixPath);
+    } catch { return false; }
+  }
 
   let seoSearchConsoleImport = null;
 
@@ -1091,6 +1130,7 @@
       rowCount: queries.length, clicks, impressions, ctr, avgPosition,
       records: queries, opportunities, pages, devices
     };
+    persistSeoSearchConsoleImport(seoSearchConsoleImport);
     renderSearchConsolePreview(seoSearchConsoleImport);
     const status = byId("seoSearchConsoleStatus");
     setText(status, "اتصال مستقیم برقرار است · " + queries.length.toLocaleString("fa-IR") +
@@ -1200,6 +1240,7 @@
     try {
       await gscRequest("/gsc/connection", "DELETE");
       seoSearchConsoleImport = null;
+      persistSeoSearchConsoleImport(null);
       byId("seoSearchConsolePropertyWrap").hidden = true;
       byId("seoSearchConsoleConnect").hidden = false;
       byId("seoSearchConsoleConnect").disabled = false;
@@ -1215,6 +1256,12 @@
     }  }
 
   function init() {
+    seoSearchConsoleImport = restoreSeoSearchConsoleImport();
+    if (seoSearchConsoleImport) {
+      renderSearchConsolePreview(seoSearchConsoleImport);
+      setText(byId("seoSearchConsoleStatus"), "آخرین گزارش سرچ کنسول در همین نشست بازیابی شد و برای تحلیل بعدی آماده است.");
+      if (byId("seoSearchConsoleClear")) byId("seoSearchConsoleClear").hidden = false;
+    }
     loadGscConnection();
     byId("seoSearchConsoleConnect")?.addEventListener("click", connectGsc);
     byId("seoSearchConsoleSync")?.addEventListener("click", syncGscReport);
@@ -1249,6 +1296,7 @@
         const parsed = parseSeoCsv(await file.text());
         parsed.fileName = file.name;
         seoSearchConsoleImport = parsed;
+        persistSeoSearchConsoleImport(seoSearchConsoleImport);
         setText(status, parsed.rowCount.toLocaleString("fa-IR") + " ردیف از گزارش " +
           (parsed.kind === "pages" ? "Pages" : "Queries") + " آماده شد · " +
           parsed.clicks.toLocaleString("fa-IR") + " کلیک · " +
@@ -1258,12 +1306,14 @@
         renderSearchConsolePreview(parsed);
       } catch (error) {
         seoSearchConsoleImport = null;
+        persistSeoSearchConsoleImport(null);
         setText(status, error?.message || "خواندن CSV ناموفق بود.");
         if (gscClear) gscClear.hidden = true;
       }
     });
     gscClear?.addEventListener("click", () => {
       seoSearchConsoleImport = null;
+      persistSeoSearchConsoleImport(null);
       if (gscInput) gscInput.value = "";
       setText(byId("seoSearchConsoleStatus"), "داده سرچ کنسول حذف شد؛ تحلیل بعدی بدون آمار عملکرد انجام می‌شود.");
       gscClear.hidden = true;
@@ -1679,7 +1729,11 @@
           "مخاطب و بازار: " + (audience || "از زبان، محتوا و خدمات سایت استنباط کن؛ فرضیه‌ها را مشخص کن"),
           "هدف: " + (goal || "استراتژی رشد ارگانیک کل سایت"),
           "داده‌ها و شواهد موجود: " + (evidence || "از crawl سایت استخراج کن"),
-          formatSeoSearchConsoleEvidence(seoSearchConsoleImport) || "فایل Search Console وارد نشده است؛ هیچ آمار کلیک، نمایش، CTR یا رتبه‌ای را حدس نزن.",
+          seoSearchConsoleImport
+            ? (site && seoSearchConsoleImport.propertyUrl && !gscPropertyMatchesSite(site, seoSearchConsoleImport.propertyUrl)
+                ? "گزارش سرچ کنسول با دامنه/مسیر سایت هدف تطابق ندارد؛ این گزارش را در این تحلیل نادیده بگیر و آمار آن را به سایت دیگری نسبت نده. Property گزارش: " + seoSearchConsoleImport.propertyUrl
+                : formatSeoSearchConsoleEvidence(seoSearchConsoleImport) + (seoSearchConsoleImport.propertyUrl ? "" : "\nتوجه: فایل CSV نشانی Property را به‌همراه ندارد؛ مالک باید مطمئن شود فایل متعلق به همین سایت است."))
+            : "فایل Search Console وارد نشده است؛ هیچ آمار کلیک، نمایش، CTR یا رتبه‌ای را حدس نزن.",
           siteEvidence,
           "حالت اجرا: " + (isManualMode ? "کنترل توسط من؛ اولویت با دستور صریح مالک" : "هوشمند با NAVI"),
           "نوع عملیات انتخاب‌شده: " + (isManualMode ? selectedTask : "انتخاب مستقل توسط NAVI"),
