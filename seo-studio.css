@@ -438,3 +438,13 @@
 .seo-content-quality-review button{justify-self:start}
 .seo-content-quality-result{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;max-height:680px;overflow:auto;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--border)}
 .seo-content-quality-review button:disabled{opacity:.6;cursor:wait}
+
+
+/* SEO execution packages and local action history. */
+#seoPage .seo-action-history-note{margin:10px 0;color:var(--muted);font-size:.76rem;line-height:1.9}
+#seoPage .seo-action-history{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--panel2)}
+#seoPage .seo-action-history>strong{font-size:.8rem;color:var(--text)}
+#seoPage .seo-action-history>p{margin:0;color:var(--muted);font-size:.75rem}
+#seoPage .seo-action-history-row{display:grid;gap:3px;padding:8px 0;border-top:1px solid var(--border)}
+#seoPage .seo-action-history-row span{font-size:.78rem;color:var(--text);overflow-wrap:anywhere}
+#seoPage .seo-action-history-row small{font-size:.7rem;color:var(--muted);line-height:1.7}
