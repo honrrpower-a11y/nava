@@ -1275,6 +1275,110 @@
       button.disabled = false;
     }  }
 
+  async function wordpressRequest(path, method = "GET", body = null) {
+    const config = window.NAVA_SEO_CONFIG;
+    const token = config?.getToken?.();
+    if (!token) throw new Error("برای اتصال وردپرس ابتدا وارد حساب NAVA شو.");
+    const response = await fetch(config.apiBase + path, {
+      method,
+      headers: { "Authorization": "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) throw new Error(data.error || "ارتباط با WordPress ناموفق بود.");
+    return data;
+  }
+
+  function renderWordPressConnection(data) {
+    const connected = Boolean(data?.connected);
+    const form = byId("seoWordPressConnectionForm");
+    const connectedPanel = byId("seoWordPressConnected");
+    const draftForm = byId("seoWordPressDraftForm");
+    if (form) form.hidden = connected;
+    if (connectedPanel) connectedPanel.hidden = !connected;
+    if (draftForm) draftForm.hidden = !connected;
+    if (connected) {
+      setText(byId("seoWordPressConnectedStatus"), "متصل به " + (data.siteName || data.siteUrl) + " · حساب " + (data.username || ""));
+      setText(byId("seoWordPressStatus"), "اتصال وردپرس فعال است. NAVI می‌تواند پیش‌نویس بسازد؛ انتشار خودکار غیرفعال است.");
+    } else {
+      setText(byId("seoWordPressStatus"), "هنوز سایت وردپرسی متصل نشده است.");
+    }
+  }
+
+  async function loadWordPressConnection() {
+    if (!byId("seoWordPressConnector")) return;
+    try {
+      const data = await wordpressRequest("/wp/status");
+      renderWordPressConnection(data);
+    } catch (error) {
+      setText(byId("seoWordPressStatus"), error?.message || "وضعیت اتصال وردپرس دریافت نشد.");
+    }
+  }
+
+  async function connectWordPress() {
+    const button = byId("seoWordPressConnect");
+    const status = byId("seoWordPressStatus");
+    const siteUrl = byId("seoWordPressSite")?.value.trim() || "";
+    const username = byId("seoWordPressUsername")?.value.trim() || "";
+    const appPassword = byId("seoWordPressAppPassword")?.value || "";
+    if (!siteUrl || !username || !appPassword) {
+      setText(status, "آدرس سایت، نام کاربری و رمز برنامه وردپرس را وارد کن.");
+      return;
+    }
+    button.disabled = true;
+    setText(status, "در حال بررسی دسترسی وردپرس و ذخیره امن اتصال…");
+    try {
+      const data = await wordpressRequest("/wp/connect", "POST", { siteUrl, username, appPassword });
+      const passwordInput = byId("seoWordPressAppPassword");
+      if (passwordInput) passwordInput.value = "";
+      renderWordPressConnection(data);
+    } catch (error) {
+      setText(status, error?.message || "اتصال وردپرس ناموفق بود.");
+    } finally { button.disabled = false; }
+  }
+
+  async function disconnectWordPress() {
+    const button = byId("seoWordPressDisconnect");
+    button.disabled = true;
+    try {
+      await wordpressRequest("/wp/connection", "DELETE");
+      renderWordPressConnection({ connected: false });
+      setText(byId("seoWordPressStatus"), "اتصال وردپرس قطع شد و اطلاعات رمزگذاری‌شده این حساب حذف شد.");
+    } catch (error) {
+      setText(byId("seoWordPressStatus"), error?.message || "قطع اتصال انجام نشد.");
+    } finally { button.disabled = false; }
+  }
+
+  async function createWordPressDraft() {
+    const button = byId("seoWordPressCreateDraft");
+    const status = byId("seoWordPressDraftResult");
+    const title = byId("seoWordPressDraftTitle")?.value.trim() || "";
+    const content = byId("seoWordPressDraftContent")?.value.trim() || "";
+    const excerpt = byId("seoWordPressDraftExcerpt")?.value.trim() || "";
+    const confirmed = Boolean(byId("seoWordPressDraftConfirm")?.checked);
+    if (!title || !content) { setText(status, "عنوان و متن پیش‌نویس را وارد کن."); return; }
+    if (!confirmed) { setText(status, "برای ساخت پیش‌نویس، تیک تأیید را فعال کن."); return; }
+    button.disabled = true;
+    setText(status, "در حال ساخت پیش‌نویس در WordPress…");
+    try {
+      const data = await wordpressRequest("/wp/draft", "POST", {
+        confirmed: true, title, content, excerpt,
+        type: byId("seoWordPressDraftType")?.value === "posts" ? "posts" : "pages"
+      });
+      setText(status, "پیش‌نویس ساخته شد؛ هنوز منتشر نشده است. شناسه: " + data.draft.id);
+      const link = document.createElement("a");
+      link.href = data.draft.editUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "باز کردن پیش‌نویس در پیشخوان WordPress";
+      status.append(document.createTextNode(" · "), link);
+      byId("seoWordPressDraftConfirm").checked = false;
+    } catch (error) {
+      setText(status, error?.message || "ساخت پیش‌نویس انجام نشد.");
+    } finally { button.disabled = false; }
+  }
+
   function init() {
     seoSearchConsoleImport = restoreSeoSearchConsoleImport();
     if (seoSearchConsoleImport) {
@@ -1283,6 +1387,10 @@
       if (byId("seoSearchConsoleClear")) byId("seoSearchConsoleClear").hidden = false;
     }
     loadGscConnection();
+    loadWordPressConnection();
+    byId("seoWordPressConnect")?.addEventListener("click", connectWordPress);
+    byId("seoWordPressDisconnect")?.addEventListener("click", disconnectWordPress);
+    byId("seoWordPressCreateDraft")?.addEventListener("click", createWordPressDraft);
     byId("seoSearchConsoleConnect")?.addEventListener("click", connectGsc);
     byId("seoSearchConsoleSync")?.addEventListener("click", syncGscReport);
     byId("seoSearchConsoleDisconnect")?.addEventListener("click", disconnectGsc);
