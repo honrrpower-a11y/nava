@@ -1152,7 +1152,10 @@
       const issues = [];
       if (validation.missingIds.length) issues.push("اقدام‌های ناقص یا مفقود: " + validation.missingIds.join("، "));
       if (validation.incompleteIds.length) issues.push("اقدام‌های فاقد فیلدهای الزامی: " + validation.incompleteIds.join("، "));
-      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه برای پیگیری کامل نیست. " + issues.join("؛ ") + ". از NAVI بخواه برنامه را با ۸ اقدام شناسه‌دار و تمام فیلدهای اجرایی تکمیل کند.");
+      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه هنوز کامل نیست. " + issues.join("؛ ") + ". تا تکمیل فیلدهای اجرایی، اقدام‌ها برای پیگیری و اجرا فعال نمی‌شوند.");
+    }
+    else {
+      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد و هر ۸ اقدام با فیلدهای اجرایی کامل، آماده پیگیری است.");
     }
     if (!actions.length) {
       seoActionsById = new Map();
