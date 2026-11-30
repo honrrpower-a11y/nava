@@ -49,6 +49,7 @@
   let pendingSeoWordPressActionId = "";
   let activeWordPressPage = null;
   let lastWordPressChangeId = "";
+  let activeWordPressSiteUrl = "";
 
   function parseSeoCsv(text) {
     const source = String(text || "").replace(/^\uFEFF/, "");
@@ -1508,6 +1509,7 @@
 
   function renderWordPressConnection(data) {
     const connected = Boolean(data?.connected);
+    activeWordPressSiteUrl = String(data?.siteUrl || activeWordPressSiteUrl || "");
     const form = byId("seoWordPressConnectionForm");
     const connectedPanel = byId("seoWordPressConnected");
     const draftForm = byId("seoWordPressDraftForm");
@@ -1518,7 +1520,7 @@
     if (technicalPanel) technicalPanel.hidden = !connected;
     if (connected) {
       setText(byId("seoWordPressConnectedStatus"), "متصل به " + (data.siteName || data.siteUrl) + " · حساب " + (data.username || ""));
-      setText(byId("seoWordPressStatus"), "اتصال وردپرس فعال است. NAVI می‌تواند پیش‌نویس بسازد؛ انتشار خودکار غیرفعال است.");
+      setText(byId("seoWordPressStatus"), "اتصال وردپرس فعال است. NAVI می‌تواند پیش‌نویس بسازد یا اصلاح محدود صفحه را پس از تأیید صریح مالک اعمال کند؛ انتشار خودکار غیرفعال است.");
     } else {
       setText(byId("seoWordPressStatus"), "هنوز سایت وردپرسی متصل نشده است.");
     }
@@ -1529,6 +1531,7 @@
     try {
       const data = await wordpressRequest("/wp/status");
       renderWordPressConnection(data);
+      if (data.connected) await loadWordPressTechnicalHistory();
     } catch (error) {
       setText(byId("seoWordPressStatus"), error?.message || "وضعیت اتصال وردپرس دریافت نشد.");
     }
@@ -1676,29 +1679,59 @@
         changes
       });
       lastWordPressChangeId = data.change.id;
+      try { localStorage.setItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl, lastWordPressChangeId); } catch {}
       byId("seoWordPressRollbackPanel").hidden = false;
       byId("seoWordPressRollbackConfirm").checked = false;
       byId("seoWordPressTechnicalConfirm").checked = false;
       setText(status, "تغییر روی صفحه انتخاب‌شده اعمال شد. نسخه پشتیبان ثبت شده؛ شناسه پیگیری: " + lastWordPressChangeId);
       recordSeoExecutionEvent("WP-" + current.id, "wordpress_technical_change", "فیلدهای " + data.change.changedFields.join("، ") + " با تأیید مالک اعمال شد.");
+      await loadWordPressTechnicalHistory();
       await loadWordPressPage();
     } catch (error) {
       setText(status, error?.message || "اعمال تغییر WordPress ناموفق بود.");
     } finally { button.disabled = false; }
   }
 
+  async function loadWordPressTechnicalHistory() {
+    const panel = byId("seoWordPressRollbackPanel"), select = byId("seoWordPressRollbackChange");
+    if (!panel || !select) return;
+    try {
+      const data = await wordpressRequest("/wp/technical-changes");
+      const changes = safeArray(data.changes);
+      select.replaceChildren();
+      changes.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.id;
+        const label = item.status === "applied" ? "قابل بازگردانی" : item.status === "rolled_back" ? "بازگردانی‌شده" : "ناموفق";
+        option.textContent = "صفحه #" + item.postId + " · " + label + " · " + new Date(item.appliedAt).toLocaleString("fa-IR");
+        option.disabled = item.status !== "applied";
+        select.append(option);
+      });
+      panel.hidden = !changes.some(item => item.status === "applied");
+      const saved = activeWordPressSiteUrl ? localStorage.getItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl) : "";
+      lastWordPressChangeId = changes.find(item => item.id === saved && item.status === "applied")?.id ||
+        changes.find(item => item.status === "applied")?.id || "";
+      if (lastWordPressChangeId) select.value = lastWordPressChangeId;
+    } catch (error) {
+      setText(byId("seoWordPressTechnicalStatus"), error?.message || "تاریخچه اصلاحات دریافت نشد.");
+    }
+  }
+
   async function rollbackWordPressTechnicalChange() {
     const button = byId("seoWordPressRollbackButton"), status = byId("seoWordPressTechnicalStatus");
-    if (!lastWordPressChangeId) { setText(status, "شناسه تغییر قابل بازگردانی در دسترس نیست."); return; }
+    const selectedChangeId = byId("seoWordPressRollbackChange")?.value || "";
+    if (!selectedChangeId) { setText(status, "یک اصلاح قابل بازگردانی را از تاریخچه انتخاب کن."); return; }
+    if (!lastWordPressChangeId || selectedChangeId !== lastWordPressChangeId) lastWordPressChangeId = selectedChangeId;
     if (!byId("seoWordPressRollbackConfirm")?.checked) { setText(status, "برای بازگردانی نسخه قبلی، تیک تأیید را فعال کن."); return; }
     button.disabled = true;
     try {
       await wordpressRequest("/wp/technical-change/rollback", "POST", { confirmed: true, changeId: lastWordPressChangeId });
       recordSeoExecutionEvent("WP", "wordpress_rollback", "نسخه قبلی تغییر WordPress بازگردانی شد.");
       lastWordPressChangeId = "";
-      byId("seoWordPressRollbackPanel").hidden = true;
+      try { localStorage.removeItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl); } catch {}
       byId("seoWordPressRollbackConfirm").checked = false;
       setText(status, "نسخه قبلی با موفقیت بازگردانی شد.");
+      await loadWordPressTechnicalHistory();
       await loadWordPressPage();
     } catch (error) {
       setText(status, error?.message || "بازگردانی ناموفق بود.");
@@ -1923,6 +1956,7 @@
     byId("seoWordPressTechnicalPreviewButton")?.addEventListener("click", previewWordPressTechnicalChange);
     byId("seoWordPressTechnicalApply")?.addEventListener("click", applyWordPressTechnicalChange);
     byId("seoWordPressRollbackButton")?.addEventListener("click", rollbackWordPressTechnicalChange);
+    byId("seoWordPressRollbackChange")?.addEventListener("change", event => { lastWordPressChangeId = event.target.value || ""; });
     byId("seoSearchConsoleConnect")?.addEventListener("click", connectGsc);
     byId("seoSearchConsoleSync")?.addEventListener("click", syncGscReport);
     byId("seoSearchConsoleDisconnect")?.addEventListener("click", disconnectGsc);
