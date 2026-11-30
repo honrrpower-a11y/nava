@@ -556,7 +556,7 @@
     if (byId("contentKeyPoints")) byId("contentKeyPoints").value = actionContext.slice(0, 1000);
     if (byId("contentCTA")) byId("contentCTA").value = "";
     if (byId("contentKeywords")) byId("contentKeywords").value = "";
-    window.NAVA_SEO_CONTENT_HANDOFF = { actionId: action.id, target, source: "seo-roadmap" };
+    window.NAVA_SEO_CONTENT_HANDOFF = { actionId: action.id, target, source: "seo-roadmap", action: { id: action.id, title: action.title || "", body: action.body || "", target, deliverable: action.deliverable || "", acceptance: action.acceptance || "", kpi: action.kpi || "" } };
     window.showPage("contentPage");
     form.requestSubmit();
   }
@@ -585,7 +585,7 @@
       const reviewButton = document.createElement("button");
       reviewButton.type = "button";
       reviewButton.className = "btn-secondary";
-      reviewButton.textContent = "بررسی تطابق با صفحه واقعی";
+      reviewButton.textContent = "بررسی کیفیت و تطابق با صفحه هدف";
       const result = document.createElement("div");
       result.id = "seoContentQualityResult";
       result.className = "seo-content-quality-result";
@@ -629,7 +629,7 @@
         const qa = window.NAVA_SEO_CONTENT_QA;
         const evidence = buildEvidence();
         const strategy = String(byId("seoStrategyReply")?.innerText || "").slice(0, 5200);
-        const action = seoActionsById.get(handoff.actionId);
+        const action = seoActionsById.get(handoff.actionId) || handoff.action || null;
         const message = [
           mode === "revise"
             ? "نسخه محتوای زیر را بر اساس گزارش کنترل کیفیت قبلی اصلاح کن و نسخه کامل و نهایی را تحویل بده."
