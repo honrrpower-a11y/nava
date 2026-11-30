@@ -1100,7 +1100,7 @@
   function parseSeoRoadmapText(source) {
     const lines = String(source || "").replace(/\r/g, "").split("\n");
     const starts = [];
-    const heading = /^\s*(?:#{1,6}\s*)?(?:[-*+]\s*)?(?:\*\*)?(?:اقدام\s*)?(A-0[1-8])(?:\*\*)?\s*(?:(?:[|:：—–-])\s*)?(.*)$/i;
+    const heading = /^\s*(?:#{1,6}\s*)?(?:[-*+]\s*)?(?:\|\s*)?(?:\*\*)?(?:اقدام(?:\s+شماره)?\s*)?(A-0[1-8])(?:\*\*)?\s*(?:(?:[|:：—–-])\s*)?(.*)$/i;
     lines.forEach((line, index) => {
       const match = line.match(heading);
       if (match) starts.push({ index, id: match[1].toUpperCase(), title: match[2].replace(/\*\*/g, "").trim() });
