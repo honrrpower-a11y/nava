@@ -467,3 +467,22 @@
 #seoPage .seo-action-workspace .seo-output-disclosure{margin:8px 0}
 #seoPage .seo-action-reply{border:0;border-radius:0;max-height:460px}
 #seoPage .seo-roadmap-action-detail{padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel);white-space:normal}
+
+
+/* Group strategy summary and full text in one theme-aware disclosure. */
+#seoPage .seo-strategy-group-panel{padding:0;background:var(--panel2);border-color:var(--border);color:var(--text)}
+#seoPage .seo-strategy-group-panel>summary{padding:14px 16px;color:var(--text)}
+#seoPage .seo-strategy-group-panel[open]>summary{border-bottom:1px solid var(--border)}
+#seoPage .seo-strategy-group-panel>.seo-strategy-summary-panel{margin:0;padding:14px 16px;background:var(--panel2);color:var(--text);border:0;border-radius:0}
+#seoPage .seo-strategy-group-panel>.seo-strategy-full-panel{margin:0 12px 12px;background:var(--panel);border-color:var(--border)}
+#seoPage .seo-strategy-group-panel .seo-strategy-summary,
+#seoPage .seo-strategy-group-panel .seo-strategy-reply{color:var(--text);overflow-wrap:anywhere}
+#seoPage .seo-strategy-group-panel .btn-secondary{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+#seoPage .seo-strategy-group-panel .btn-secondary:hover{border-color:var(--gold)}
+#seoPage .seo-strategy-group-panel summary:focus-visible,
+#seoPage .seo-strategy-group-panel button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:560px){
+  #seoPage .seo-strategy-group-panel>summary{padding:12px}
+  #seoPage .seo-strategy-group-panel>.seo-strategy-summary-panel{padding:12px}
+  #seoPage .seo-strategy-group-panel>.seo-strategy-full-panel{margin:0 8px 8px}
+}
