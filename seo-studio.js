@@ -1306,6 +1306,7 @@
         renderSearchConsolePreview(parsed);
       } catch (error) {
         seoSearchConsoleImport = null;
+        persistSeoSearchConsoleImport(null);
         setText(status, error?.message || "خواندن CSV ناموفق بود.");
         if (gscClear) gscClear.hidden = true;
       }
