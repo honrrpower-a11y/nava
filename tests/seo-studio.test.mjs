@@ -429,6 +429,6 @@ test("SEO strategy exports support mobile share/download fallback and visible PD
 test("SEO roadmap tracking select follows NAVA theme tokens and responsive layout", () => {
   assert.match(studio, /statusSelect\.dataset\.seoActionStatus = action\.id/);
   assert.match(studio, /updateSeoActionCardStatus\(select\.closest\("\.seo-roadmap-action"\), statusValue\)/);
-  assert.match(seoCss, /\.seo-roadmap-status-control select[\s\S]*background-color:var\(--panel2\);color:var\(--text\)/);
-  assert.match(seoCss, /\.seo-roadmap-status-control select option\{background:var\(--panel\);color:var\(--text\)\}/);
+  assert.match(styles, /\.seo-roadmap-status-control select[\s\S]*background-color:var\(--panel2\);color:var\(--text\)/);
+  assert.match(styles, /\.seo-roadmap-status-control select option\{background:var\(--panel\);color:var\(--text\)\}/);
 });
