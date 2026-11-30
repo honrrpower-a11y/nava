@@ -1379,7 +1379,104 @@
     } finally { button.disabled = false; }
   }
 
+
+  function initSeoWorkspaceTabs() {
+    const shell = document.querySelector("#seoPage .seo-shell");
+    if (!shell || shell.dataset.workspaceTabsReady === "true") return;
+    const heading = shell.querySelector(":scope > .studio-workspace-head");
+    const auditArea = shell.querySelector(":scope > .seo-main");
+    const strategyForm = byId("seoNaviBriefForm");
+    const outputCard = byId("seoNaviOutputCard");
+    const gscWorkspace = strategyForm?.querySelector(":scope > .seo-gsc-import");
+    const wordpressWorkspace = gscWorkspace?.querySelector("#seoWordPressConnector");
+    if (!heading || !auditArea || !strategyForm || !outputCard || !gscWorkspace || !wordpressWorkspace) return;
+
+    const nav = document.createElement("nav");
+    nav.className = "seo-workspace-tabs";
+    nav.setAttribute("aria-label", "بخش‌های استودیوی سئو");
+    nav.setAttribute("role", "tablist");
+    const content = document.createElement("div");
+    content.className = "seo-workspace-panels";
+
+    const definitions = [
+      { id: "overview", label: "تحلیل سایت", note: "بررسی فنی صفحات و شروع کار با NAVI", icon: "⌕" },
+      { id: "strategy", label: "استراتژی NAVI", note: "تدوین مسیر هوشمند یا کنترل دستی", icon: "✦" },
+      { id: "gsc", label: "Google Search Console", note: "اتصال امن و مشاهده داده‌های واقعی گوگل", icon: "G" },
+      { id: "wordpress", label: "WordPress", note: "اتصال سایت و ساخت پیش‌نویس با تأیید مالک", icon: "W" },
+      { id: "reports", label: "نتایج و اقدامات", note: "خروجی تحلیل، نقشه راه و فایل‌های گزارش", icon: "↗" }
+    ];
+    const panels = {};
+    definitions.forEach((item, index) => {
+      const panel = document.createElement("section");
+      panel.className = "seo-workspace-panel";
+      panel.id = "seoWorkspacePanel-" + item.id;
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", "seoWorkspaceTab-" + item.id);
+      panel.hidden = index !== 0;
+      panels[item.id] = panel;
+      content.append(panel);
+
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "seo-workspace-tab" + (index === 0 ? " is-active" : "");
+      tab.id = "seoWorkspaceTab-" + item.id;
+      tab.dataset.seoWorkspaceTab = item.id;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", panel.id);
+      tab.setAttribute("aria-selected", String(index === 0));
+      tab.tabIndex = index === 0 ? 0 : -1;
+      tab.innerHTML = '<span class="seo-workspace-tab-icon" aria-hidden="true">' + item.icon + '</span><span class="seo-workspace-tab-copy"><strong>' + item.label + '</strong><small>' + item.note + '</small></span><span class="seo-workspace-tab-arrow" aria-hidden="true">←</span>';
+      nav.append(tab);
+    });
+
+    shell.insertBefore(nav, heading.nextSibling);
+    shell.insertBefore(content, nav.nextSibling);
+    panels.overview.append(auditArea);
+
+    const strategyWorkspace = strategyForm.parentElement;
+    strategyWorkspace?.classList.contains("seo-navi-workspace") && strategyWorkspace.removeChild(outputCard);
+    panels.strategy.append(strategyForm);
+
+    gscWorkspace.removeChild(wordpressWorkspace);
+    panels.gsc.append(gscWorkspace);
+    panels.wordpress.append(wordpressWorkspace);
+    panels.reports.append(outputCard);
+
+    if (strategyWorkspace?.classList.contains("seo-navi-workspace") && !strategyWorkspace.children.length) {
+      strategyWorkspace.remove();
+    }
+    shell.dataset.workspaceTabsReady = "true";
+
+    const activate = id => {
+      if (!panels[id]) return;
+      definitions.forEach(item => {
+        const tab = nav.querySelector('[data-seo-workspace-tab="' + item.id + '"]');
+        const active = item.id === id;
+        panels[item.id].hidden = !active;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+      });
+      shell.dataset.activeSeoWorkspace = id;
+    };
+    nav.addEventListener("click", event => {
+      const tab = event.target.closest("[data-seo-workspace-tab]");
+      if (tab) activate(tab.dataset.seoWorkspaceTab);
+    });
+    nav.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      const tabs = [...nav.querySelectorAll("[data-seo-workspace-tab]")];
+      const current = tabs.findIndex(tab => tab.getAttribute("aria-selected") === "true");
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
+        (current + (event.key === "ArrowLeft" ? 1 : -1) + tabs.length) % tabs.length;
+      event.preventDefault();
+      tabs[next].focus();
+      activate(tabs[next].dataset.seoWorkspaceTab);
+    });
+  }
+
   function init() {
+    initSeoWorkspaceTabs();
     seoSearchConsoleImport = restoreSeoSearchConsoleImport();
     if (seoSearchConsoleImport) {
       renderSearchConsolePreview(seoSearchConsoleImport);

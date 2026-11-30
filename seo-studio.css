@@ -628,3 +628,82 @@
   #seoPage .seo-wp-connected{align-items:stretch;flex-direction:column}
   #seoPage .seo-wp-connected button{width:100%}
 }
+
+
+/* SEO studio: independent workspaces */
+.seo-shell > .seo-workspace-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0 16px;
+  padding: 8px;
+  border: 1px solid var(--border, rgba(128, 128, 128, .22));
+  border-radius: 18px;
+  background: var(--surface, rgba(128, 128, 128, .06));
+}
+.seo-workspace-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: right;
+  cursor: pointer;
+  font: inherit;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.seo-workspace-tab:hover { background: rgba(128,128,128,.09); }
+.seo-workspace-tab.is-active {
+  border-color: rgba(105, 145, 255, .42);
+  background: var(--card, rgba(105,145,255,.10));
+  box-shadow: 0 5px 18px rgba(0,0,0,.06);
+}
+.seo-workspace-tab-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(128,128,128,.12);
+  font-weight: 800;
+}
+.seo-workspace-tab-copy { display: grid; gap: 3px; min-width: 0; }
+.seo-workspace-tab-copy strong { font-size: .88rem; line-height: 1.4; }
+.seo-workspace-tab-copy small { color: var(--muted, #888); font-size: .69rem; line-height: 1.5; }
+.seo-workspace-tab-arrow { margin-inline-start: auto; opacity: .55; }
+.seo-workspace-panels { min-width: 0; }
+.seo-workspace-panel { min-width: 0; animation: seoWorkspaceReveal .2s ease both; }
+.seo-workspace-panel[hidden] { display: none !important; }
+.seo-workspace-panel > .seo-gsc-import,
+.seo-workspace-panel > #seoWordPressConnector { max-width: 100%; }
+.seo-workspace-panel > #seoNaviBriefForm { max-width: 100%; }
+.seo-workspace-panel > #seoNaviOutputCard { width: 100%; }
+.seo-workspace-panel > .seo-main { margin-top: 0; }
+.seo-workspace-panel > .seo-gsc-import { display: grid; gap: 16px; }
+.seo-workspace-panel > .seo-gsc-import > label,
+.seo-workspace-panel > .seo-gsc-import > .seo-gsc-file-row,
+.seo-workspace-panel > .seo-gsc-import > .seo-gsc-help,
+.seo-workspace-panel > .seo-gsc-import > .seo-gsc-guide-actions,
+.seo-workspace-panel > .seo-gsc-import > #seoSearchConsoleGuide,
+.seo-workspace-panel > .seo-gsc-import > #seoSearchConsoleStatus,
+.seo-workspace-panel > .seo-gsc-import > #seoSearchConsolePreview { grid-column: 1 / -1; }
+@keyframes seoWorkspaceReveal { from { opacity: .55; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 900px) {
+  .seo-shell > .seo-workspace-tabs { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+@media (max-width: 600px) {
+  .seo-shell > .seo-workspace-tabs { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; padding: 6px; }
+  .seo-workspace-tab { padding: 10px 8px; gap: 7px; }
+  .seo-workspace-tab-icon { flex-basis: 30px; width: 30px; height: 30px; }
+  .seo-workspace-tab-copy strong { font-size: .78rem; }
+  .seo-workspace-tab-copy small, .seo-workspace-tab-arrow { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-workspace-panel { animation: none; }
+  .seo-workspace-tab { transition: none; }
+}
