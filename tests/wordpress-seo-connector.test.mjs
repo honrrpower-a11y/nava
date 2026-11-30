@@ -54,6 +54,7 @@ test("WordPress technical edits require per-change approval, stale-version check
   assert.match(wordpress, /expectedSnapshot/);
   assert.match(wordpress, /snapshotFields\.every/);
   assert.match(wordpress, /afterFieldsMatch/);
+  assert.match(wordpress, /pages\/\" \) \+ id \+ \"\?context=edit/);
   assert.match(wordpress, /WP_PAGE_STALE/);
   assert.match(wordpress, /INSERT INTO wp_seo_change_backups/);
   assert.match(wordpress, /url\.pathname === "\/wp\/technical-change\/rollback"/);
