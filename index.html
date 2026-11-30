@@ -903,7 +903,20 @@
           <div class="seo-gsc-import">
             <section class="seo-gsc-direct" aria-label="اتصال مستقیم گوگل سرچ کنسول">
               <div class="seo-gsc-direct-heading"><strong>اتصال مستقیم به Google Search Console</strong><span>بدون دانلود یا آپلود فایل</span></div>
-              <p class="seo-gsc-help">با اجازه خودت، NAVI آمار واقعی کلیک، نمایش، عبارت‌های جست‌وجو و صفحات سایت را مستقیماً از گوگل می‌خواند. دسترسی فقط خواندنی است و هر زمان می‌توانی آن را قطع کنی.</p>
+              <p class="seo-gsc-help">با اجازه خودت، NAVI آمار واقعی کلیک، نمایش، عبارت‌های جست‌وجو و صفحات سایت را مستقیماً از گوگل می‌خواند. دسترسی فقط‌خواندنی است؛ NAVI نمی‌تواند از این راه سایتت را ویرایش یا منتشر کند.</p>
+              <details class="seo-gsc-guide seo-gsc-setup-guide">
+                <summary>هنوز سایت را به گوگل سرچ کنسول اضافه نکرده‌ام؛ راهنمای اتصال</summary>
+                <div class="seo-gsc-guide-intro"><strong>این کار را فقط یک‌بار برای هر سایت انجام بده</strong><p>اگر سایتت از قبل در Search Console ثبت شده و همین حساب گوگل به آن دسترسی دارد، از این راهنما بگذر و دکمه «اتصال امن حساب گوگل» را بزن.</p></div>
+                <ol class="seo-gsc-steps">
+                  <li><span class="seo-gsc-step-number">۱</span><div><strong>آدرس سایت را در همین صفحه وارد کن</strong><p>آدرس باید کامل و درست باشد؛ مثلاً https://example.com . اگر سایتت روی یک آدرس خاص مثل https://example.com/store/ است، همان آدرس را نگه دار.</p></div></li>
+                  <li><span class="seo-gsc-step-number">۲</span><div><strong>وارد Google Search Console شو</strong><p>با حساب گوگلی وارد شو که مالک سایت است یا اجازه مدیریت آن را دارد. سپس گزینه افزودن سایت (Add property) را انتخاب کن.</p><a class="seo-gsc-open-link" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">باز کردن گوگل سرچ کنسول ↗</a></div></li>
+                  <li><span class="seo-gsc-step-number">۳</span><div><strong>روش مناسب را انتخاب کن</strong><p>اگر به تنظیمات دامنه و DNS دسترسی نداری، معمولاً گزینه <b>URL prefix</b> ساده‌تر است. آدرس کامل سایت را دقیقاً با https و مسیر درست وارد کن. گزینه Domain برای تأیید از طریق DNS است و معمولاً به دسترسی مدیریت دامنه نیاز دارد.</p></div></li>
+                  <li><span class="seo-gsc-step-number">۴</span><div><strong>مالکیت سایت را تأیید کن</strong><p>گوگل چند روش پیشنهاد می‌دهد؛ مثل فایل HTML، تگ HTML در بخش head سایت یا رکورد DNS. روشی را انتخاب کن که به آن دسترسی داری و مراحل خود گوگل را کامل کن. اگر سایت را شخص دیگری مدیریت می‌کند، از او بخواه حساب گوگل تو را در بخش Users and permissions اضافه کند.</p></div></li>
+                  <li><span class="seo-gsc-step-number">۵</span><div><strong>به NAVA برگرد و حساب را وصل کن</strong><p>پس از پیام تأیید مالکیت، به همین صفحه برگرد و «اتصال امن حساب گوگل» را بزن. حسابی را انتخاب کن که به همان سایت دسترسی دارد و مجوز فقط‌خواندنی Search Console را تأیید کن.</p></div></li>
+                  <li><span class="seo-gsc-step-number">۶</span><div><strong>سایت درست را انتخاب و آمار را دریافت کن</strong><p>بعد از بازگشت از گوگل، سایت متناظر با آدرس واردشده را از فهرست انتخاب کن و روی «دریافت آمار ۹۰ روز اخیر» بزن. اگر سایت در فهرست نبود، احتمالاً با حساب دیگری وارد شده‌ای یا آن حساب هنوز به این Property دسترسی ندارد.</p></div></li>
+                </ol>
+                <p class="seo-gsc-guide-tip"><strong>نگران نباش:</strong> تأیید مالکیت در گوگل و اتصال حساب به NAVA دو مرحله جدا هستند. تا وقتی دریافت آمار با موفقیت انجام نشود، NAVI اطلاعات سرچ کنسول را به‌عنوان داده متصل‌شده در نظر نمی‌گیرد. اتصال فقط خواندنی است.</p>
+              </details>
               <div class="seo-gsc-direct-actions">
                 <button class="btn-primary" id="seoSearchConsoleConnect" type="button">اتصال امن حساب گوگل</button>
                 <button class="btn-secondary" id="seoSearchConsoleDisconnect" type="button" hidden>قطع اتصال گوگل</button>
