@@ -751,3 +751,7 @@
   #seoPage .seo-execution-empty{align-items:stretch;flex-direction:column}
   #seoPage .seo-execution-empty button{width:100%}
 }
+
+#seoPage .seo-execution-history-panel{margin:14px 0;padding:16px;border:1px solid var(--border);border-radius:15px;background:var(--panel)}
+#seoPage .seo-execution-history-panel h3{margin:0 0 10px;color:var(--text);font-size:.95rem}
+#seoPage .seo-execution-history-panel .seo-action-history{display:grid;gap:8px}
