@@ -412,7 +412,7 @@ test("SEO strategy Word, JSON and PDF exports use mobile-compatible download and
   assert.match(studio, /await downloadSeoBlob\(blob, filename\)/);
   assert.match(studio, /function printSeoPdfReport\(\)/);
   assert.match(studio, /document\.addEventListener\("click", event =>/);
-  assert.match(studio, /Do not use a hidden iframe/);
+  assert.doesNotMatch(studio, /window\.open\("about:blank", "_blank"\)/);
   assert.match(studio, /showSeoPrintFallback\(html\)/);
   assert.match(studio, /#seoManualWordExport, #seoManualPdfExport/);
   assert.match(studio, /document\.documentElement\.dataset\.seoExportDelegation/);
