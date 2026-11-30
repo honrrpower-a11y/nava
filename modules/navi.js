@@ -2772,6 +2772,7 @@ export async function requestGemini({
   }
 }
 
+// Completeness contract: تحلیل رقبا با حداقل دو ورودی C-01 و C-02
 export function getSeoStrategyOutputIssues(reply) {
   // Normalize Persian/Arabic presentation differences before checking the
   // deliverable. The model may use Persian digits, Arabic digits, ZWNJ,
