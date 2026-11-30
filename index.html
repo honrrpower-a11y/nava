@@ -72,7 +72,7 @@
   <link rel="stylesheet" href="office-workspace.css?v=office-back-to-top-20261118-1">
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
   <script src="app.js?v=seo-action-execution-20261129-1&build=seo-indexable-studios-20261130-1" defer></script>
-  <script src="seo-studio.js?v=seo-wp-technical-approval-20261201-1" defer></script>
+  <script src="seo-studio.js?v=seo-wp-technical-rollback-history-20261201-2" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
@@ -81,7 +81,7 @@
   <link rel="stylesheet" href="video-editor.css?v=video-editor-text-overlay-20261125-1">
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
-  <link rel="stylesheet" href="seo-studio.css?v=seo-wp-technical-approval-20261201-1">
+  <link rel="stylesheet" href="seo-studio.css?v=seo-wp-technical-rollback-history-20261201-2">
 </head>
 <body>
 
@@ -931,7 +931,7 @@
             </section>
             <section class="seo-wp-connector" id="seoWordPressConnector" aria-label="اتصال امن وردپرس برای اجرای اصلاحات سئو">
               <div class="seo-wp-heading"><div><strong>اتصال امن به WordPress</strong><span>برای ساخت پیش‌نویس اصلاحات در سایت خودت</span></div><span class="seo-wp-mark">WP</span></div>
-              <p class="seo-gsc-help">با اتصال وردپرس، NAVI می‌تواند خروجی آماده‌شده را به‌صورت پیش‌نویس داخل پنل سایتت بسازد. هیچ مطلبی خودکار منتشر یا جایگزین صفحه زنده نمی‌شود.</p>
+              <p class="seo-gsc-help">با اتصال وردپرس، NAVI می‌تواند پیش‌نویس بسازد یا اصلاح محدود یک صفحه موجود را آماده کند. تغییر زنده فقط پس از نمایش تفاوت و تأیید جداگانه تو انجام می‌شود؛ انتشار خودکار محتوای جدید وجود ندارد.</p>
               <details class="seo-gsc-guide">
                 <summary>رمز برنامه وردپرس را از کجا بگیرم؟</summary>
                 <ol class="seo-gsc-steps">
@@ -1000,7 +1000,9 @@
                 <label class="seo-wp-confirm"><input id="seoWordPressTechnicalConfirm" type="checkbox"> نسخه فعلی و پیشنهادی را بررسی کردم و اجازه می‌دهم همین تغییر روی صفحه انتخاب‌شده اعمال شود.</label>
                 <button class="btn-primary" id="seoWordPressTechnicalApply" type="button">اعمال تغییر تأییدشده در صفحه</button>
                 <div class="seo-wp-rollback" id="seoWordPressRollbackPanel" hidden>
-                  <p>نسخه قبلی این تغییر ذخیره شده است. اگر نتیجه مناسب نبود، می‌توانی آن را بازگردانی کنی؛ بازگردانی هم نیازمند تأیید جداگانه است.</p>
+                  <p>نسخه‌های پشتیبان در حساب تو نگهداری می‌شوند و پس از بارگذاری دوباره صفحه نیز در دسترس‌اند. بازگردانی هر تغییر نیازمند تأیید جداگانه است.</p>
+                  <label for="seoWordPressRollbackChange">انتخاب اصلاح برای بازگردانی</label>
+                  <select id="seoWordPressRollbackChange" class="studio-control"></select>
                   <label class="seo-wp-confirm"><input id="seoWordPressRollbackConfirm" type="checkbox"> بازگردانی نسخه قبلی همین تغییر را تأیید می‌کنم.</label>
                   <button class="btn-secondary" id="seoWordPressRollbackButton" type="button">بازگردانی نسخه قبلی</button>
                 </div>
