@@ -105,7 +105,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /at least 4 distinct keyword clusters/);
   assert.match(backend, /at least 8 concrete actions/);
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
-  assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
+  assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
   assert.match(html, /seo-studio\.js\?v=seo-content-qa-20261130-1/);
