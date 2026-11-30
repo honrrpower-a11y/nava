@@ -408,10 +408,12 @@ test("SEO strategy Word, JSON and PDF exports use mobile-compatible download and
   assert.match(studio, /function downloadSeoBlob\(blob, filename\)/);
   assert.match(studio, /link\.setAttribute\("download", filename\)/);
   assert.match(studio, /downloadSeoBlob\(blob, "NAVA-SEO-Report\.doc"\)/);
-  assert.match(studio, /downloadSeoBlob\(blob, "NAVA-SEO-Strategy-/);
+  assert.match(studio, /const filename = "NAVA-SEO-Strategy-/);
+  assert.match(studio, /await downloadSeoBlob\(blob, filename\)/);
   assert.match(studio, /function printSeoPdfReport\(\)/);
   assert.match(studio, /window\.open\("about:blank", "_blank"\)/);
-  assert.match(studio, /same-page iframe/);
+  assert.match(studio, /Do not use a hidden iframe/);
+  assert.match(studio, /showSeoPrintFallback\(html\)/);
   assert.match(studio, /seoManualWordExport.*addEventListener/);
   assert.match(studio, /seoManualPdfExport.*addEventListener/);
 });
