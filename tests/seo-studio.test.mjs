@@ -326,13 +326,13 @@ test("NAVA homepage exposes clear search and social metadata with truthful struc
 
 test("Search Console report survives refresh within the current tab without persistent local storage", () => {
   assert.ok(studio.includes('const SEO_GSC_SESSION_KEY = "nava.seo.search-console.report.v1"'));
-  assert.match(studio, /function persistSeoSearchConsoleImport\\(data\\)/);
-  assert.match(studio, /function restoreSeoSearchConsoleImport\\(\\)/);
-  assert.match(studio, /window\\.sessionStorage\\.setItem/);
-  assert.match(studio, /window\\.sessionStorage\\?\\.getItem/);
-  assert.match(studio, /persistSeoSearchConsoleImport\\(seoSearchConsoleImport\\)/);
-  assert.match(studio, /seoSearchConsoleImport = restoreSeoSearchConsoleImport\\(\\)/);
-  assert.doesNotMatch(studio, /localStorage\\.(?:setItem|getItem)\\([^)]*SEO_GSC_SESSION_KEY/);
+  assert.match(studio, /function persistSeoSearchConsoleImport\(data\)/);
+  assert.match(studio, /function restoreSeoSearchConsoleImport\(\)/);
+  assert.match(studio, /window\.sessionStorage\.setItem/);
+  assert.match(studio, /window\.sessionStorage\?\.getItem/);
+  assert.match(studio, /persistSeoSearchConsoleImport\(seoSearchConsoleImport\)/);
+  assert.match(studio, /seoSearchConsoleImport = restoreSeoSearchConsoleImport\(\)/);
+  assert.doesNotMatch(studio, /localStorage\.(?:setItem|getItem)\([^)]*SEO_GSC_SESSION_KEY/);
 });
 
 test("Search Console evidence is rejected when a connected property does not match the target site", () => {
@@ -347,7 +347,7 @@ test("Search Console evidence is rejected when a connected property does not mat
   assert.equal(matches("https://other.example/blog", "https://example.com/"), false);
   assert.equal(matches("https://shop.example.com/", "sc-domain:example.com"), true);
   assert.equal(matches("https://example.net/", "sc-domain:example.com"), false);
-  assert.match(studio, /گزارش سرچ کنسول با دامنه\\/مسیر سایت هدف تطابق ندارد/);
+  assert.match(studio, /گزارش سرچ کنسول با دامنه\/مسیر سایت هدف تطابق ندارد/);
 });
 test("SEO strategy summary and full reply are grouped in one theme-aware collapsible panel", () => {
   assert.ok(html.includes('<details class="seo-strategy-panel seo-strategy-group-panel seo-output-disclosure" id="seoStrategyGroupPanel" hidden>'));
