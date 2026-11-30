@@ -594,3 +594,37 @@
 #seoPage .seo-gsc-setup-guide[open]>summary{padding-bottom:8px;border-bottom:1px solid var(--border)}
 #seoPage .seo-gsc-setup-guide .seo-gsc-guide-intro{padding-top:3px}
 #seoPage .seo-gsc-setup-guide .seo-gsc-steps li{padding:2px 0}
+
+/* WordPress connection and safe draft workspace. */
+#seoPage .seo-wp-connector{
+  margin:14px 0;padding:15px;border:1px solid var(--border);border-radius:14px;
+  background:var(--panel);color:var(--text);display:grid;gap:11px
+}
+#seoPage .seo-wp-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#seoPage .seo-wp-heading>div{display:grid;gap:3px}
+#seoPage .seo-wp-heading strong{font-size:.92rem;color:var(--text)}
+#seoPage .seo-wp-heading span:not(.seo-wp-mark){font-size:.76rem;color:var(--muted)}
+#seoPage .seo-wp-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--panel2);border:1px solid var(--border);color:var(--gold);font-weight:900}
+#seoPage .seo-wp-connection-form,#seoPage .seo-wp-draft-form{display:grid;gap:9px}
+#seoPage .seo-wp-connection-form .studio-control,#seoPage .seo-wp-draft-form .studio-control{
+  width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;
+  background:var(--panel2);color:var(--text);padding:11px
+}
+#seoPage .seo-wp-connection-form label,#seoPage .seo-wp-draft-form label{font-size:.78rem;font-weight:750;color:var(--text)}
+#seoPage .seo-wp-connection-form button,#seoPage .seo-wp-draft-form button,#seoPage .seo-wp-connected button{
+  min-height:42px;border:1px solid var(--border);border-radius:10px
+}
+#seoPage .seo-wp-draft-form{margin-top:8px;padding-top:14px;border-top:1px solid var(--border)}
+#seoPage .seo-wp-draft-form h4{margin:0;color:var(--text)}
+#seoPage .seo-wp-confirm{display:flex;align-items:flex-start;gap:8px;line-height:1.8}
+#seoPage .seo-wp-confirm input{margin-top:6px;accent-color:var(--gold)}
+#seoPage #seoWordPressStatus,#seoPage #seoWordPressDraftResult{margin:0;font-size:.8rem;color:var(--text);overflow-wrap:anywhere}
+#seoPage #seoWordPressDraftResult a{color:var(--gold);font-weight:800}
+#seoPage .seo-wp-connected{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#seoPage .seo-wp-connected p{margin:0;color:var(--text);font-size:.8rem}
+#seoPage .seo-wp-connector details{padding:0}
+@media(max-width:560px){
+  #seoPage .seo-wp-connector{padding:12px}
+  #seoPage .seo-wp-connected{align-items:stretch;flex-direction:column}
+  #seoPage .seo-wp-connected button{width:100%}
+}
