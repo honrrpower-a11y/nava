@@ -72,7 +72,7 @@
   <link rel="stylesheet" href="office-workspace.css?v=office-back-to-top-20261118-1">
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
   <script src="app.js?v=seo-action-execution-20261129-1&build=seo-indexable-studios-20261130-1" defer></script>
-  <script src="seo-studio.js?v=seo-execution-center-20261130-1" defer></script>
+  <script src="seo-studio.js?v=seo-wp-technical-approval-20261201-1" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
@@ -81,7 +81,7 @@
   <link rel="stylesheet" href="video-editor.css?v=video-editor-text-overlay-20261125-1">
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
-  <link rel="stylesheet" href="seo-studio.css?v=seo-execution-center-20261130-1">
+  <link rel="stylesheet" href="seo-studio.css?v=seo-wp-technical-approval-20261201-1">
 </head>
 <body>
 
@@ -971,6 +971,39 @@
                 <button class="btn-primary" id="seoWordPressCreateDraft" type="button">ساخت پیش‌نویس در WordPress</button>
                 <p id="seoWordPressDraftResult" role="status" aria-live="polite"></p>
               </div>
+
+              <section class="seo-wp-technical" id="seoWordPressTechnicalPanel" hidden>
+                <h4>اصلاح صفحه موجود با NAVI</h4>
+                <p class="seo-gsc-help">NAVI می‌تواند پیشنهاد فنی را روی صفحه واقعی آماده کند. قبل از اعمال، نسخه فعلی و پیشنهادی را ببین. هر تغییر زنده نیازمند تأیید جداگانه است و نسخه قبلی برای بازگردانی نگهداری می‌شود.</p>
+                <label for="seoWordPressPageSearch">جست‌وجوی صفحه</label>
+                <div class="seo-wp-page-picker">
+                  <input id="seoWordPressPageSearch" class="studio-control" type="search" placeholder="عنوان صفحه را بنویس">
+                  <button class="btn-secondary" id="seoWordPressLoadPages" type="button">دریافت صفحات</button>
+                </div>
+                <label for="seoWordPressTargetPage">صفحه هدف در WordPress</label>
+                <select id="seoWordPressTargetPage" class="studio-control"><option value="">ابتدا فهرست صفحات را دریافت کن</option></select>
+                <button class="btn-secondary" id="seoWordPressLoadPage" type="button">بارگذاری نسخه فعلی صفحه</button>
+                <p id="seoWordPressTechnicalStatus" role="status" aria-live="polite"></p>
+                <details class="seo-output-disclosure"><summary>نمایش اطلاعات فعلی صفحه</summary><pre id="seoWordPressCurrentSnapshot"></pre></details>
+                <label for="seoWordPressTechnicalTitle">عنوان صفحه</label>
+                <input id="seoWordPressTechnicalTitle" class="studio-control" type="text" maxlength="200">
+                <label for="seoWordPressTechnicalSlug">اسلاگ صفحه (فقط حروف انگلیسی، عدد و خط تیره)</label>
+                <input id="seoWordPressTechnicalSlug" class="studio-control" type="text" maxlength="180" dir="ltr">
+                <label for="seoWordPressTechnicalExcerpt">خلاصه WordPress (این فیلد الزاماً متا دیسکریپشن نیست)</label>
+                <textarea id="seoWordPressTechnicalExcerpt" class="studio-control" rows="3" maxlength="500"></textarea>
+                <label for="seoWordPressTechnicalContent">متن کامل صفحه (HTML)</label>
+                <textarea id="seoWordPressTechnicalContent" class="studio-control" rows="9" maxlength="100000" dir="auto"></textarea>
+                <button class="btn-secondary" id="seoWordPressTechnicalPreviewButton" type="button">پیش‌نمایش تفاوت‌ها</button>
+                <pre class="seo-wp-technical-preview" id="seoWordPressTechnicalPreview"></pre>
+                <label class="seo-wp-confirm"><input id="seoWordPressTechnicalConfirm" type="checkbox"> نسخه فعلی و پیشنهادی را بررسی کردم و اجازه می‌دهم همین تغییر روی صفحه انتخاب‌شده اعمال شود.</label>
+                <button class="btn-primary" id="seoWordPressTechnicalApply" type="button">اعمال تغییر تأییدشده در صفحه</button>
+                <div class="seo-wp-rollback" id="seoWordPressRollbackPanel" hidden>
+                  <p>نسخه قبلی این تغییر ذخیره شده است. اگر نتیجه مناسب نبود، می‌توانی آن را بازگردانی کنی؛ بازگردانی هم نیازمند تأیید جداگانه است.</p>
+                  <label class="seo-wp-confirm"><input id="seoWordPressRollbackConfirm" type="checkbox"> بازگردانی نسخه قبلی همین تغییر را تأیید می‌کنم.</label>
+                  <button class="btn-secondary" id="seoWordPressRollbackButton" type="button">بازگردانی نسخه قبلی</button>
+                </div>
+              </section>
+ 
             </section>
             <label for="seoSearchConsoleCsv">داده واقعی سرچ کنسول (اختیاری)</label>
             <div class="seo-gsc-file-row"><label class="seo-gsc-file-picker" for="seoSearchConsoleCsv">انتخاب فایل CSV از گوشی یا رایانه</label><input id="seoSearchConsoleCsv" type="file" accept=".csv,text/csv" class="seo-gsc-native-input" aria-label="انتخاب فایل CSV سرچ کنسول"><button class="btn-secondary" id="seoSearchConsoleClear" type="button" hidden>حذف فایل</button></div>
@@ -1094,6 +1127,7 @@
               <button class="btn-primary" type="button" id="seoActionPackage">دریافت بسته اجرایی اصلاح</button>
               <button class="btn-secondary" type="button" id="seoActionSave">ثبت در سوابق اقدامات</button>
               <button class="btn-primary" type="button" id="seoActionToWordPress" hidden>انتقال خروجی محتوایی به پیش‌نویس WordPress</button>
+              <button class="btn-primary" type="button" id="seoActionToTechnicalWordPress" hidden>بررسی و اعمال اصلاح فنی در WordPress</button>
             </div>
             <p class="seo-action-history-note">از اینجا می‌توانی خروجی آماده را بررسی و پیگیری کنی. برای محتوای واجد شرایط، NAVI فرم پیش‌نویس WordPress را پر می‌کند؛ ساخت پیش‌نویس فقط پس از تأیید صریح تو انجام می‌شود و انتشار خودکار وجود ندارد.</p>
             <div class="seo-action-history" id="seoActionHistory" aria-live="polite"></div>
