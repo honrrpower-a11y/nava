@@ -51,7 +51,7 @@ const NAVI_MAX_MEMORY_VALUE = 12000;
 export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
-  if ((input?.seoReport === true || input?.seoStrategy === true || input?.seoAction === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
+  if ((input?.seoReport === true || input?.seoStrategy === true || input?.seoAction === true || input?.seoContentQa === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
   return NAVI_MAX_MESSAGE;
 }
 const NAVI_MAX_PROPOSALS = 1;
