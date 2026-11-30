@@ -4243,7 +4243,11 @@ async function sendMessageToNavi(options = {}) {
   if (!token) {
     clearNaviSession();
     const message = "نشست ورود ناوی معتبر نیست؛ دوباره وارد شو.";
-    if (options.seoReport === true || options.seoStrategy === true || options.seoAction === true || options.seoContentQa === true) {
+    if (options.seoContentQa === true) {
+      window.dispatchEvent(new CustomEvent("nava:seo-content-qa-error", { detail: { message } }));
+      return false;
+    }
+    if (options.seoReport === true || options.seoStrategy === true || options.seoAction === true) {
       window.dispatchEvent(new CustomEvent("nava:seo-error", { detail: { message } }));
       return false;
     }
