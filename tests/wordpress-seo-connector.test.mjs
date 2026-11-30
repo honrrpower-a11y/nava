@@ -43,3 +43,24 @@ test("SEO Studio exposes a guided WordPress connector without storing the passwo
   assert.match(studio, /passwordInput\.value = ""/);
   assert.match(styles, /\.seo-wp-connector/);
 });
+
+test("WordPress technical edits require per-change approval, stale-version checks, and a recoverable backup", () => {
+  assert.match(wordpress, /CREATE TABLE IF NOT EXISTS wp_seo_change_backups/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/page"/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/technical-change"/);
+  assert.match(wordpress, /input\?\.confirmed !== true/);
+  assert.match(wordpress, /before_modified/);
+  assert.match(wordpress, /WP_PAGE_STALE/);
+  assert.match(wordpress, /INSERT INTO wp_seo_change_backups/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/technical-change\/rollback"/);
+  assert.match(wordpress, /WP_ROLLBACK_STALE/);
+  assert.match(wordpress, /status: "rolled_back"/);
+  assert.doesNotMatch(wordpress, /status:\s*"publish"/);
+});
+
+test("WordPress technical patch only permits bounded core page fields", () => {
+  assert.match(wordpress, /const allowed = \["title", "content", "excerpt", "slug"\]/);
+  assert.match(wordpress, /MAX_CONTENT/);
+  assert.match(wordpress, /!\/\^\[a-z0-9\]/);
+  assert.match(wordpress, /\["publish", "draft"\]\.includes\(before\.status\)/);
+});
