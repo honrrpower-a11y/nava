@@ -76,7 +76,10 @@ function wpApiUrl(siteUrl, resource) {
   return new URL(API_ROOT.slice(1) + resource, siteUrl.replace(/\/+$/, "") + "/").href;
 }
 function authHeader(username, password) {
-  return "Basic " + btoa(unescape(encodeURIComponent(username + ":" + password)));
+  const bytes = new TextEncoder().encode(username + ":" + password);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return "Basic " + btoa(binary);
 }
 async function wpRequest(siteUrl, credentials, resource, options = {}) {
   const response = await fetch(wpApiUrl(siteUrl, resource), {
