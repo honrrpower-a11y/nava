@@ -109,7 +109,8 @@ jobs:
             'modules/business-crm.js',
             'modules/business-payments.js',
             'modules/business-ledger.js',
-            'modules/google-search-console.js'
+            'modules/google-search-console.js',
+            'modules/wordpress.js'
           ];
           for (const file of requiredFiles) {
             if (!fs.existsSync(file)) {
