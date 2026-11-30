@@ -71,6 +71,7 @@ test("WordPress technical patch only permits bounded core page fields", () => {
 test("WordPress technical correction UI loads an existing page, previews edits, and requires explicit approval", () => {
   assert.match(html, /id="seoWordPressTechnicalPanel" hidden/);
   assert.match(html, /id="seoWordPressTargetPage"/);
+  assert.match(html, /id="seoWordPressTargetType"/);
   assert.match(html, /id="seoWordPressTechnicalConfirm"/);
   assert.match(html, /id="seoWordPressRollbackConfirm"/);
   assert.match(studio, /function loadWordPressPages\(preferredUrl = ""\)/);
@@ -82,4 +83,23 @@ test("WordPress technical correction UI loads an existing page, previews edits, 
   assert.match(studio, /function extractSeoWordPressTechnicalPatch\(reply\)/);
   assert.match(studio, /seoWordPressTechnicalApply/);
   assert.match(styles, /seo-wp-technical-preview/);
+});
+
+test("NAVI WordPress technical patch parser accepts only a structured HTTPS target and preserves post type", () => {
+  const start = studio.indexOf("function extractSeoWordPressTechnicalPatch(reply) {");
+  const end = studio.indexOf("async function prepareSeoTechnicalActionForWordPress", start);
+  assert.ok(start >= 0 && end > start);
+  const parsePatch = vm.runInNewContext("(" + studio.slice(start, end).trim() + ")");
+  const reply = [
+    "خروجی آماده اعمال",
+    "WP_TECHNICAL_PATCH",
+    "```json",
+    JSON.stringify({ targetUrl: "https://example.com/article/", type: "posts", title: "عنوان اصلاح‌شده", slug: "better-article" }),
+    "```"
+  ].join("\n");
+  assert.deepEqual(JSON.parse(JSON.stringify(parsePatch(reply))), {
+    targetUrl: "https://example.com/article/", type: "posts",
+    title: "عنوان اصلاح‌شده", slug: "better-article", excerpt: "", content: ""
+  });
+  assert.equal(parsePatch(reply.replace("https://", "http://")), null);
 });
