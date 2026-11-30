@@ -314,12 +314,15 @@ test("SEO content handoff offers evidence-bound quality review and NAVI revision
 
 test("SEO strategy summary and full reply are grouped in one theme-aware collapsible panel", () => {
   assert.match(html, /<details class="seo-strategy-panel seo-strategy-group-panel seo-output-disclosure" id="seoStrategyGroupPanel" hidden>/);
-  assert.match(html, /<summary>نمایش خلاصه و متن کامل استراتژی<\/summary>/);
+  assert.match(html, /<summary>نمایش خلاصه و متن کامل استراتژی<\\/summary>/);
   assert.match(html, /id="seoStrategySummaryPanel"/);
   assert.match(html, /id="seoStrategyFullPanel"/);
   assert.match(html, /id="seoStrategySummary"/);
   assert.match(html, /id="seoStrategyReply"/);
-  assert.match(html, /seo-studio\.css\?v=seo-strategy-group-disclosure-20261130-1/);
-  assert.match(styles, /seo-strategy-group-panel\{padding:0;background:var\(--panel2\);border-color:var\(--border\);color:var\(--text\)\}/);
-  assert.match(styles, /seo-strategy-group-panel \.btn-secondary\{background:var\(--panel\);color:var\(--text\);border:1px solid var\(--border\)\}/);
+  assert.doesNotMatch(html, /id="seoActionHistory" aria-live="polite"><\\/div>\\s*<\\/div>\\s*<\\/section>\\s*<details class="seo-strategy-panel/);
+  assert.match(styles, /#seoPage #seoStrategyGroupPanel[\\s\\S]*?background:var\\(--panel\\)/);
+  assert.match(styles, /#seoPage #seoStrategyGroupPanel>#seoStrategyFullPanel/);
+  assert.match(styles, /#seoPage #seoManualExportActions button/);
+  assert.match(studio, /byId\\("seoStrategyReply"\\)\\?\\.textContent\\?\\.trim\\(\\)/);
+  assert.match(studio, /new Blob\\(\\["\\\\uFEFF", JSON\\.stringify\\(pack, null, 2\\)\\]/);
 });
