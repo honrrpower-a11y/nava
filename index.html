@@ -929,6 +929,49 @@
               </div>
               <p class="seo-gsc-help" id="seoSearchConsoleSyncStatus"></p>
             </section>
+            <section class="seo-wp-connector" id="seoWordPressConnector" aria-label="اتصال امن وردپرس برای اجرای اصلاحات سئو">
+              <div class="seo-wp-heading"><div><strong>اتصال امن به WordPress</strong><span>برای ساخت پیش‌نویس اصلاحات در سایت خودت</span></div><span class="seo-wp-mark">WP</span></div>
+              <p class="seo-gsc-help">با اتصال وردپرس، NAVI می‌تواند خروجی آماده‌شده را به‌صورت پیش‌نویس داخل پنل سایتت بسازد. هیچ مطلبی خودکار منتشر یا جایگزین صفحه زنده نمی‌شود.</p>
+              <details class="seo-gsc-guide">
+                <summary>رمز برنامه وردپرس را از کجا بگیرم؟</summary>
+                <ol class="seo-gsc-steps">
+                  <li><span class="seo-gsc-step-number">۱</span><div><strong>وارد پیشخوان WordPress شو</strong><p>با حسابی وارد شو که دست‌کم نقش ویرایشگر (Editor) دارد.</p></div></li>
+                  <li><span class="seo-gsc-step-number">۲</span><div><strong>صفحه شناسنامه کاربر را باز کن</strong><p>از منوی کاربران، وارد شناسنامه یا Profile شو و بخش Application Passwords / رمزهای برنامه را پیدا کن.</p></div></li>
+                  <li><span class="seo-gsc-step-number">۳</span><div><strong>یک رمز مخصوص NAVA بساز</strong><p>نامی مثل NAVA SEO وارد کن و روی Add New Application Password بزن. رمز نمایش‌داده‌شده را کپی کن؛ رمز اصلی ورود به وردپرس را اینجا وارد نکن.</p></div></li>
+                  <li><span class="seo-gsc-step-number">۴</span><div><strong>اطلاعات را در فرم زیر وارد کن</strong><p>آدرس کامل HTTPS سایت، نام کاربری وردپرس و همان رمز برنامه را وارد کن. رمز پس از ذخیره به‌صورت رمزگذاری‌شده نگهداری می‌شود و در مرورگر ذخیره نمی‌شود.</p></div></li>
+                </ol>
+                <p class="seo-gsc-guide-tip">اگر بخش Application Passwords را نمی‌بینی، ممکن است سایت HTTPS نباشد یا افزونه/قالب آن را غیرفعال کرده باشد. از مدیر سایت بخواه این قابلیت را فعال کند.</p>
+              </details>
+              <div class="seo-wp-connection-form" id="seoWordPressConnectionForm">
+                <label for="seoWordPressSite">آدرس سایت وردپرسی</label>
+                <input id="seoWordPressSite" class="studio-control" type="url" inputmode="url" placeholder="https://example.com" autocomplete="url">
+                <label for="seoWordPressUsername">نام کاربری وردپرس</label>
+                <input id="seoWordPressUsername" class="studio-control" type="text" maxlength="100" autocomplete="username" placeholder="نام کاربری">
+                <label for="seoWordPressAppPassword">رمز برنامه وردپرس (نه رمز اصلی ورود)</label>
+                <input id="seoWordPressAppPassword" class="studio-control" type="password" maxlength="200" autocomplete="new-password" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx">
+                <button class="btn-primary" id="seoWordPressConnect" type="button">بررسی و اتصال امن وردپرس</button>
+              </div>
+              <div class="seo-wp-connected" id="seoWordPressConnected" hidden>
+                <p id="seoWordPressConnectedStatus" role="status"></p>
+                <button class="btn-secondary" id="seoWordPressDisconnect" type="button">قطع اتصال وردپرس</button>
+              </div>
+              <p class="seo-gsc-status" id="seoWordPressStatus" role="status" aria-live="polite">وضعیت اتصال وردپرس در حال بررسی است…</p>
+              <div class="seo-wp-draft-form" id="seoWordPressDraftForm" hidden>
+                <h4>ساخت پیش‌نویس اصلاح در وردپرس</h4>
+                <p class="seo-gsc-help">متن نهایی را از خروجی NAVI کپی کن. این دکمه فقط یک پیش‌نویس خصوصی می‌سازد؛ انتشار با خودت است.</p>
+                <label for="seoWordPressDraftType">نوع محتوا</label>
+                <select id="seoWordPressDraftType" class="studio-control"><option value="pages">برگه</option><option value="posts">نوشته وبلاگ</option></select>
+                <label for="seoWordPressDraftTitle">عنوان پیش‌نویس</label>
+                <input id="seoWordPressDraftTitle" class="studio-control" type="text" maxlength="200" placeholder="عنوان اصلاح‌شده">
+                <label for="seoWordPressDraftExcerpt">خلاصه کوتاه (اختیاری)</label>
+                <textarea id="seoWordPressDraftExcerpt" class="studio-control" rows="2" maxlength="500" placeholder="خلاصه یا توضیح کوتاه"></textarea>
+                <label for="seoWordPressDraftContent">متن کامل پیش‌نویس</label>
+                <textarea id="seoWordPressDraftContent" class="studio-control" rows="7" maxlength="100000" placeholder="متن آماده‌شده با NAVI را اینجا قرار بده"></textarea>
+                <label class="seo-wp-confirm"><input id="seoWordPressDraftConfirm" type="checkbox"> تأیید می‌کنم این محتوا در سایت متصل‌شده به‌صورت پیش‌نویس ذخیره شود.</label>
+                <button class="btn-primary" id="seoWordPressCreateDraft" type="button">ساخت پیش‌نویس در WordPress</button>
+                <p id="seoWordPressDraftResult" role="status" aria-live="polite"></p>
+              </div>
+            </section>
             <label for="seoSearchConsoleCsv">داده واقعی سرچ کنسول (اختیاری)</label>
             <div class="seo-gsc-file-row"><label class="seo-gsc-file-picker" for="seoSearchConsoleCsv">انتخاب فایل CSV از گوشی یا رایانه</label><input id="seoSearchConsoleCsv" type="file" accept=".csv,text/csv" class="seo-gsc-native-input" aria-label="انتخاب فایل CSV سرچ کنسول"><button class="btn-secondary" id="seoSearchConsoleClear" type="button" hidden>حذف فایل</button></div>
             <p class="seo-gsc-help">این فایل فقط برای افزودن آمار واقعی گوگل است؛ اگر آن را نداری، NAVI همچنان می‌تواند سایت را از نظر فنی و محتوایی بررسی کند.</p>
