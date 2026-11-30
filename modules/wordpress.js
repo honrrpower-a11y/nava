@@ -288,8 +288,8 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
         const updated = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + id, { method: "POST", body: patch });
         const after = editableWordPressSnapshot(updated);
         await db.prepare(
-          "UPDATE wp_seo_change_backups SET after_modified = ?, status = 'applied' WHERE change_id = ? AND owner_id = ?"
-        ).bind(after.modified || appliedAt, changeId, ownerId).run();
+          "UPDATE wp_seo_change_backups SET after_modified = ?, after_json = ?, status = 'applied' WHERE change_id = ? AND owner_id = ?"
+        ).bind(after.modified || appliedAt, JSON.stringify(after), changeId, ownerId).run();
         return json({ success: true, change: {
           id: changeId, postId: id, type, status: "applied", appliedAt,
           modified: after.modified, link: String(updated.link || before.link || ""),
@@ -325,7 +325,8 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
       const current = await wpRequest(row.site_url, credentials, resource);
       const now = editableWordPressSnapshot(current);
       const expectedAfter = JSON.parse(backup.after_json);
-      const afterFieldsMatch = Object.entries(expectedAfter).every(([key, value]) => String(now[key] ?? "") === String(value ?? ""));
+      const afterFieldsMatch = ["title", "content", "excerpt", "slug", "status"]
+        .every(key => String(now[key] ?? "") === String(expectedAfter[key] ?? ""));
       if ((backup.after_modified && now.modified !== backup.after_modified) || !afterFieldsMatch) {
         return fail("این صفحه پس از اصلاح NAVA دوباره تغییر کرده است؛ برای جلوگیری از حذف تغییرات جدید، بازگردانی خودکار متوقف شد.", 409, corsOrigin, "WP_ROLLBACK_STALE");
       }
