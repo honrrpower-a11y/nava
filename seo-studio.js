@@ -834,6 +834,14 @@
     }
   }
 
+  function validateSeoRoadmapActions(actions) {
+    const requiredFields = ["period", "target", "owner", "prerequisite", "deliverable", "acceptance", "kpi", "status"];
+    const expectedIds = Array.from({ length: 8 }, (_, index) => "A-" + String(index + 1).padStart(2, "0"));
+    const presentIds = new Set(safeArray(actions).map(action => action.id));
+    const missingIds = expectedIds.filter(id => !presentIds.has(id));
+    const incompleteIds = safeArray(actions).filter(action => requiredFields.some(field => !String(action[field] || "").trim())).map(action => action.id);
+    return { missingIds, incompleteIds, valid: missingIds.length === 0 && incompleteIds.length === 0 };
+  }
   function renderStrategyVisuals(reply) {
     const host = byId("seoRoadmapVisual");
     const list = byId("seoRoadmapActionList");
@@ -865,6 +873,13 @@
         body: block
       };
     }).filter(action => action.body);
+    const validation = validateSeoRoadmapActions(actions);
+    if (!validation.valid) {
+      const issues = [];
+      if (validation.missingIds.length) issues.push("اقدام‌های ناقص یا مفقود: " + validation.missingIds.join("، "));
+      if (validation.incompleteIds.length) issues.push("اقدام‌های فاقد فیلدهای الزامی: " + validation.incompleteIds.join("، "));
+      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه برای پیگیری کامل نیست. " + issues.join("؛ ") + ". از NAVI بخواه برنامه را با ۸ اقدام شناسه‌دار و تمام فیلدهای اجرایی تکمیل کند.");
+    }
     if (!actions.length) {
       seoActionsById = new Map();
       host.hidden = true;
