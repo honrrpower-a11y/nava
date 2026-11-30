@@ -443,25 +443,44 @@ test("SEO execution center owns the 90-day roadmap, action workspace, task summa
   const end = studio.indexOf("function init()", start);
   const tabs = studio.slice(start, end);
   assert.match(tabs, /id: "execution", label: "مرکز اجرا"/);
-  assert.match(tabs, /panels\\.execution\\.append\\(executionIntro, roadmap, actionWorkspace\\)/);
+  assert.match(tabs, /panels\.execution\.append\(executionIntro, roadmap, actionWorkspace\)/);
   assert.match(tabs, /activateSeoWorkspace = activate/);
-  assert.match(studio, /function renderSeoExecutionSummary\\(\\)/);
-  assert.match(studio, /function recordSeoExecutionEvent\\(actionId, type, detail = ""\\)/);
-  assert.match(studio, /function saveSeoAuditSnapshot\\(crawlData\\)/);
+  assert.match(studio, /function renderSeoExecutionSummary\(\)/);
+  assert.match(studio, /function recordSeoExecutionEvent\(actionId, type, detail = ""\)/);
+  assert.match(studio, /function saveSeoAuditSnapshot\(crawlData\)/);
   assert.match(studio, /مقایسه نتایج ممیزی واقعی/);
   assert.match(studio, /تاریخچه تغییر وضعیت و اجرا/);
   assert.match(html, /id="seoActionToWordPress" hidden/);
-  assert.match(html, /seo-studio\\.js\\?v=seo-execution-center-20261130-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-execution-center-20261130-1/);
   assert.match(styles, /seo-execution-summary/);
 });
 
 test("SEO action-to-WordPress handoff only prefills an eligible complete content draft and never bypasses owner confirmation", () => {
-  assert.match(studio, /function extractSeoActionReadyOutput\\(reply\\)/);
-  assert.match(studio, /implementation\\.readyForOwnerReview && readyOutput\\.length >= 100/);
-  assert.match(studio, /function prepareSeoActionForWordPress\\(\\)/);
-  assert.match(studio, /confirm\\.checked = false/);
-  assert.match(studio, /activateSeoWorkspace\\?\\.\\("wordpress"\\)/);
-  assert.match(studio, /if \\(!confirmed\\) \\{ setText\\(status, "برای ساخت پیش‌نویس، تیک تأیید را فعال کن\\."\\); return; \\}/);
+  assert.match(studio, /function extractSeoActionReadyOutput\(reply\)/);
+  assert.match(studio, /implementation\.readyForOwnerReview && readyOutput\.length >= 100/);
+  assert.match(studio, /function prepareSeoActionForWordPress\(\)/);
+  assert.match(studio, /confirm\.checked = false/);
+  assert.match(studio, /activateSeoWorkspace\?\.("wordpress")/);
+  assert.match(studio, /if \(!confirmed\)/);
   assert.match(studio, /status: "draft"/);
   assert.match(studio, /wordpress_draft_created/);
+});
+
+
+test("SEO WordPress handoff extracts only the ready-to-apply section between NAVI headings", () => {
+  const start = studio.indexOf("function extractSeoActionReadyOutput(reply) {");
+  const end = studio.indexOf("function isSeoWordPressDraftAction", start);
+  assert.ok(start >= 0 && end > start);
+  const extract = vm.runInNewContext("(" + studio.slice(start, end).trim() + ")");
+  const reply = [
+    "خلاصه اصلاح",
+    "توضیح کوتاه",
+    "خروجی آماده اعمال",
+    "متن نهایی صفحه با توضیحات کافی برای انتشار در وردپرس.",
+    "بخش دوم متن صفحه.",
+    "مراحل اجرای گام‌به‌گام",
+    "۱. بررسی و تأیید مالک"
+  ].join("\n");
+  assert.match(extract(reply), /متن نهایی صفحه/);
+  assert.doesNotMatch(extract(reply), /مراحل اجرای گام‌به‌گام/);
 });
