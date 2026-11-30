@@ -921,7 +921,7 @@
   }
 
   function buildSeoStrategyPackage() {
-    const strategy = byId("seoStrategyReply")?.innerText?.trim() || "";
+    const strategy = byId("seoStrategyReply")?.textContent?.trim() || "";
     if (!strategy) throw new Error("ابتدا تحلیل و استراتژی سایت را با NAVI تکمیل کن.");
     const crawl = window.NAVA_SEO_LAST_CRAWL || null;
     const statuses = readSeoActionStatuses();
@@ -960,16 +960,21 @@
 
   function downloadSeoStrategyPackage() {
     const pack = buildSeoStrategyPackage();
-    const blob = new Blob(["\\uFEFF" + JSON.stringify(pack, null, 2)], { type: "application/json;charset=utf-8" });
+    const blob = new Blob(["\uFEFF", JSON.stringify(pack, null, 2)], { type: "application/json;charset=utf-8" });
+    if (!window.URL || typeof URL.createObjectURL !== "function") {
+      throw new Error("مرورگر امکان ساخت فایل دانلودی را فراهم نکرد. لطفاً از مرورگر به‌روز استفاده کن.");
+    }
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = "NAVA-SEO-Strategy-" + new Date().toISOString().slice(0, 10) + ".json";
+    link.hidden = true;
+    link.rel = "noopener";
     document.body.append(link);
     link.click();
     link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    setText(byId("seoStrategyStatus"), "بسته کامل تحلیل و برنامه سئو دانلود شد.");
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    setText(byId("seoStrategyStatus"), "فایل JSON استراتژی سئو آماده دانلود شد.");
   }
 
   function renderStrategyReply(reply) {
