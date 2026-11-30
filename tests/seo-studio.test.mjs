@@ -108,7 +108,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-3/);
+  assert.match(html, /seo-studio\.js\?v=seo-execution-center-20261130-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -119,7 +119,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-3/);
+  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-execution-center-20261130-1/);
 });
 
 
@@ -141,7 +141,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-3/);
+  assert.match(html, /seo-studio\.js\?v=seo-execution-center-20261130-1/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -307,7 +307,7 @@ test("SEO content handoff offers evidence-bound quality review and NAVI revision
   assert.match(backend, /const isSeoContentQaRequest = input\.seoContentQa === true/);
   assert.match(backend, /کنترل کیفیت یا اصلاح پیش‌نویس محتوای تولیدشده/);
   assert.match(backend, /حجم جست‌وجو، رتبه، ترافیک، CTR، بک‌لینک/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-export-mobile-20261130-3/);
+  assert.match(html, /seo-studio\.js\?v=seo-execution-center-20261130-1/);
   assert.match(styles, /seo-content-quality-review/);
 });
 
@@ -435,4 +435,33 @@ test("SEO roadmap tracking select follows NAVA theme tokens and responsive layou
   assert.match(studio, /updateSeoActionCardStatus\(select\.closest\("\.seo-roadmap-action"\), statusValue\)/);
   assert.match(styles, /\.seo-roadmap-status-control select[\s\S]*background-color:var\(--panel2\);color:var\(--text\)/);
   assert.match(styles, /\.seo-roadmap-status-control select option\{background:var\(--panel\);color:var\(--text\)\}/);
+});
+
+
+test("SEO execution center owns the 90-day roadmap, action workspace, task summary, and event history", () => {
+  const start = studio.indexOf("function initSeoWorkspaceTabs()");
+  const end = studio.indexOf("function init()", start);
+  const tabs = studio.slice(start, end);
+  assert.match(tabs, /id: "execution", label: "مرکز اجرا"/);
+  assert.match(tabs, /panels\\.execution\\.append\\(executionIntro, roadmap, actionWorkspace\\)/);
+  assert.match(tabs, /activateSeoWorkspace = activate/);
+  assert.match(studio, /function renderSeoExecutionSummary\\(\\)/);
+  assert.match(studio, /function recordSeoExecutionEvent\\(actionId, type, detail = ""\\)/);
+  assert.match(studio, /function saveSeoAuditSnapshot\\(crawlData\\)/);
+  assert.match(studio, /مقایسه نتایج ممیزی واقعی/);
+  assert.match(studio, /تاریخچه تغییر وضعیت و اجرا/);
+  assert.match(html, /id="seoActionToWordPress" hidden/);
+  assert.match(html, /seo-studio\\.js\\?v=seo-execution-center-20261130-1/);
+  assert.match(styles, /seo-execution-summary/);
+});
+
+test("SEO action-to-WordPress handoff only prefills an eligible complete content draft and never bypasses owner confirmation", () => {
+  assert.match(studio, /function extractSeoActionReadyOutput\\(reply\\)/);
+  assert.match(studio, /implementation\\.readyForOwnerReview && readyOutput\\.length >= 100/);
+  assert.match(studio, /function prepareSeoActionForWordPress\\(\\)/);
+  assert.match(studio, /confirm\\.checked = false/);
+  assert.match(studio, /activateSeoWorkspace\\?\\.\\("wordpress"\\)/);
+  assert.match(studio, /if \\(!confirmed\\) \\{ setText\\(status, "برای ساخت پیش‌نویس، تیک تأیید را فعال کن\\."\\); return; \\}/);
+  assert.match(studio, /status: "draft"/);
+  assert.match(studio, /wordpress_draft_created/);
 });
