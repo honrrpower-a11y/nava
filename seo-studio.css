@@ -448,3 +448,22 @@
 #seoPage .seo-action-history-row{display:grid;gap:3px;padding:8px 0;border-top:1px solid var(--border)}
 #seoPage .seo-action-history-row span{font-size:.78rem;color:var(--text);overflow-wrap:anywhere}
 #seoPage .seo-action-history-row small{font-size:.7rem;color:var(--muted);line-height:1.7}
+
+
+/* Keep long SEO/NAVI text outputs compact until the user expands them. */
+#seoPage .seo-output-disclosure{margin-top:10px;border:1px solid var(--border);border-radius:11px;background:var(--panel2);overflow:hidden}
+#seoPage .seo-output-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;color:var(--text);font-size:.82rem;font-weight:800;cursor:pointer;list-style:none}
+#seoPage .seo-output-disclosure>summary::-webkit-details-marker{display:none}
+#seoPage .seo-output-disclosure>summary::after{content:"＋";color:var(--gold);font-size:1rem;flex:0 0 auto}
+#seoPage .seo-output-disclosure[open]>summary::after{content:"−"}
+#seoPage .seo-output-disclosure[open]>summary{border-bottom:1px solid var(--border)}
+#seoPage .seo-output-disclosure>.seo-navi-reply,
+#seoPage .seo-output-disclosure>#seoSiteFindings,
+#seoPage .seo-output-disclosure>#seoLinkGraphSummary{padding:12px}
+#seoPage .seo-strategy-full-panel{padding:0}
+#seoPage .seo-strategy-full-panel>summary{padding:14px 16px}
+#seoPage .seo-strategy-full-panel>.seo-strategy-reply{padding:14px 16px}
+#seoPage .seo-strategy-full-panel>.seo-strategy-reply-actions{margin:0 16px 14px}
+#seoPage .seo-action-workspace .seo-output-disclosure{margin:8px 0}
+#seoPage .seo-action-reply{border:0;border-radius:0;max-height:460px}
+#seoPage .seo-roadmap-action-detail{padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel);white-space:normal}
