@@ -380,3 +380,17 @@ test("SEO strategy summary and full reply are grouped in one theme-aware collaps
   assert.ok(studio.includes('byId("seoStrategyReply")?.textContent?.trim()'));
   assert.ok(studio.includes('new Blob(["\\uFEFF", JSON.stringify(pack, null, 2)]'));
 });
+
+
+test("SEO action drafts require concrete implementation outputs and expose readiness in the execution package", () => {
+  assert.match(studio, /خروجی آماده اعمال/);
+  assert.match(studio, /مراحل اجرای گام‌به‌گام/);
+  assert.match(studio, /معیار پذیرش و روش آزمون/);
+  assert.match(studio, /فقط وقتی فایل و ساختار واقعی آن در شواهد موجود است patch دقیق/);
+  assert.match(studio, /function inspectSeoImplementationDraft\(reply\)/);
+  assert.match(studio, /readyForOwnerReview: missingSections\.length === 0/);
+  assert.match(studio, /requiresAuthorizedCmsOrRepositoryConnection: true/);
+  assert.match(studio, /automaticPublishingEnabled: false/);
+  assert.match(studio, /codeArtifacts/);
+  assert.match(studio, /fileTargets/);
+});
