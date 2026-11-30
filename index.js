@@ -8,6 +8,7 @@ import { handleLogoRoute } from "./modules/logo.js";
 import { handleBusinessRoute } from "./modules/business.js";
 import { handleSeoRoute } from "./modules/seo.js";
 import { handleGscRoute } from "./modules/google-search-console.js";
+import { handleWordPressRoute } from "./modules/wordpress.js";
 
 export default {
   async fetch(request, env) {
@@ -48,6 +49,9 @@ export default {
 
     const seoResponse = await handleSeoRoute({ request, env, origin, corsOrigin });
     if (seoResponse) return seoResponse;
+
+    const wordpressResponse = await handleWordPressRoute({ request, env, origin, corsOrigin });
+    if (wordpressResponse) return wordpressResponse;
 
     const businessContext = { request, env, url, origin, corsOrigin };
     const businessResponse = await handleBusinessRoute(businessContext);
