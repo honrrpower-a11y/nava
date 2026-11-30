@@ -915,6 +915,58 @@
     host.hidden = false;
   }
 
+  function buildSeoStrategyPackage() {
+    const strategy = byId("seoStrategyReply")?.innerText?.trim() || "";
+    if (!strategy) throw new Error("ابتدا تحلیل و استراتژی سایت را با NAVI تکمیل کن.");
+    const crawl = window.NAVA_SEO_LAST_CRAWL || null;
+    const statuses = readSeoActionStatuses();
+    const actions = [...seoActionsById.values()].map(action => ({
+      ...action,
+      trackingStatus: SEO_ACTION_STATUS_LABELS[statuses[action.id] || "planned"] || SEO_ACTION_STATUS_LABELS.planned
+    }));
+    const gsc = seoSearchConsoleImport ? {
+      kind: seoSearchConsoleImport.kind, fileName: seoSearchConsoleImport.fileName,
+      importedAt: seoSearchConsoleImport.importedAt, rowCount: seoSearchConsoleImport.rowCount,
+      clicks: seoSearchConsoleImport.clicks, impressions: seoSearchConsoleImport.impressions,
+      ctr: seoSearchConsoleImport.ctr, avgPosition: seoSearchConsoleImport.avgPosition,
+      opportunities: safeArray(seoSearchConsoleImport.opportunities)
+    } : null;
+    return {
+      schema: "nava.seo.strategy-package.v1",
+      createdAt: new Date().toISOString(),
+      site: crawl?.site?.finalUrl || byId("seoStrategySite")?.value?.trim() || "",
+      mode: window.NAVA_SEO_LAST_MODE || "autonomous",
+      strategy, executionPlan: actions,
+      crawlEvidence: crawl ? {
+        discovery: crawl.discovery || {},
+        pages: safeArray(crawl.discovery?.pages).map(page => ({
+          url: page.finalUrl || "", title: page.title || "", description: page.description || "",
+          h1: safeArray(page.h1), h2: safeArray(page.h2), findings: safeArray(page.findings)
+        }))
+      } : null,
+      searchConsole: gsc,
+      limitations: [
+        "این فایل گزارش و بسته برنامه‌ریزی است؛ به‌تنهایی هیچ تغییری روی سایت اعمال نمی‌کند.",
+        "اقدام‌های فنی و انتشار محتوا فقط با دسترسی و تأیید مالک سایت قابل اجرا هستند.",
+        "داده‌های رتبه و ترافیک فقط در صورت اتصال یا ورود داده Search Console درج می‌شوند."
+      ]
+    };
+  }
+
+  function downloadSeoStrategyPackage() {
+    const pack = buildSeoStrategyPackage();
+    const blob = new Blob(["\\uFEFF" + JSON.stringify(pack, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "NAVA-SEO-Strategy-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setText(byId("seoStrategyStatus"), "بسته کامل تحلیل و برنامه سئو دانلود شد.");
+  }
+
   function renderStrategyReply(reply) {
     const full = String(reply || "").trim();
     setText(byId("seoStrategyReply"), full);
@@ -1443,6 +1495,10 @@
       byId("seoModeManual")?.addEventListener("click", () => setStrategyMode("manual"));
       setStrategyMode("smart");
       byId("seoManualWordExport")?.addEventListener("click", downloadSeoWordReport);
+      byId("seoStrategyPackageExport")?.addEventListener("click", () => {
+        try { downloadSeoStrategyPackage(); }
+        catch (error) { setText(byId("seoStrategyStatus"), error?.message || "دریافت بسته سئو ناموفق بود."); }
+      });
       byId("seoManualPdfExport")?.addEventListener("click", printSeoPdfReport);
       strategyForm.addEventListener("reset", () => window.setTimeout(() => setStrategyMode("smart"), 0));
       strategyForm.addEventListener("submit", async event => {
