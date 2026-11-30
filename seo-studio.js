@@ -567,6 +567,7 @@
       const handoff = event.detail?.seoHandoff || window.NAVA_SEO_CONTENT_HANDOFF;
       const draft = String(event.detail?.reply || "").trim();
       if (!handoff?.actionId || !draft) return;
+      window.NAVA_SEO_CONTENT_HANDOFF = null;
       const wrap = byId("contentStudioResponseWrap");
       if (!wrap) return;
       byId("seoContentQualityReview")?.remove();
