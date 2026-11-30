@@ -460,7 +460,7 @@ test("SEO action-to-WordPress handoff only prefills an eligible complete content
   assert.match(studio, /inspectSeoImplementationDraft\(reply\)\.readyForOwnerReview && readyOutput\.length >= 100/);
   assert.match(studio, /function prepareSeoActionForWordPress\(\)/);
   assert.match(studio, /confirm\.checked = false/);
-  assert.match(studio, /activateSeoWorkspace\?\.("wordpress")/);
+  assert.ok(studio.includes('activateSeoWorkspace?.("wordpress")'));
   assert.match(studio, /if \(!confirmed\)/);
   assert.match(studio, /confirmed: true, title, content, excerpt/);
   assert.match(studio, /wordpress_draft_created/);
