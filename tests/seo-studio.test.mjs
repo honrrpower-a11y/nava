@@ -324,6 +324,23 @@ test("NAVA homepage exposes clear search and social metadata with truthful struc
   assert.ok(!html.includes('"offers"'));
 });
 
+test("SEO roadmap validates all eight actions and required execution fields", () => {
+  const start = studio.indexOf("function validateSeoRoadmapActions(actions) {");
+  const end = studio.indexOf("function renderStrategyVisuals", start);
+  assert.ok(start >= 0 && end > start, "roadmap validator must be extractable");
+  const validator = studio.slice(start, end).trim();
+  const validate = vm.runInNewContext("(" + validator + ")");
+  const fields = { period: "روزهای ۱ تا ۳۰", target: "/page", owner: "SEO", prerequisite: "دسترسی", deliverable: "نسخه اصلاح‌شده", acceptance: "تأیید", kpi: "کلیک", status: "نیازمند اقدام مالک/توسعه‌دهنده" };
+  const complete = Array.from({ length: 8 }, (_, index) => ({ ...fields, id: "A-" + String(index + 1).padStart(2, "0") }));
+  assert.deepEqual(JSON.parse(JSON.stringify(validate(complete))), { missingIds: [], incompleteIds: [], valid: true });
+  const missing = validate(complete.slice(0, 7));
+  assert.deepEqual(missing.missingIds, ["A-08"]);
+  assert.equal(missing.valid, false);
+  const incomplete = validate(complete.map((item, index) => index === 2 ? { ...item, kpi: "" } : item));
+  assert.deepEqual(incomplete.incompleteIds, ["A-03"]);
+  assert.equal(incomplete.valid, false);
+  assert.match(studio, /نقشه راه برای پیگیری کامل نیست/);
+});
 test("Search Console report survives refresh within the current tab without persistent local storage", () => {
   assert.ok(studio.includes('const SEO_GSC_SESSION_KEY = "nava.seo.search-console.report.v1"'));
   assert.match(studio, /function persistSeoSearchConsoleImport\(data\)/);
