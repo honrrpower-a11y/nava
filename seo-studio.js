@@ -1554,6 +1554,7 @@
       const passwordInput = byId("seoWordPressAppPassword");
       if (passwordInput) passwordInput.value = "";
       renderWordPressConnection(data);
+      await loadWordPressTechnicalHistory();
     } catch (error) {
       setText(status, error?.message || "اتصال وردپرس ناموفق بود.");
     } finally { button.disabled = false; }
