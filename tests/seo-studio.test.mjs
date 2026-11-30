@@ -291,3 +291,20 @@ test("SEO strategy requires evidence-based competitor intelligence without fabri
   assert.match(backend, /do not present hypotheses as completed live research/);
   assert.match(backend, /تحلیل رقبا با حداقل دو ورودی C-01 و C-02/);
 });
+
+test("SEO content handoff offers evidence-bound quality review and NAVI revision", () => {
+  assert.match(studio, /function installSeoContentQualityReview\(\)/);
+  assert.match(studio, /nava:content-reply/);
+  assert.match(studio, /nava:seo-content-qa-reply/);
+  assert.match(studio, /NAVA_SEO_LAST_CRAWL/);
+  assert.match(studio, /صفحه هدف در داده crawl فعلی پیدا نشد/);
+  assert.match(studio, /اصلاح پیش‌نویس با NAVI/);
+  assert.match(app, /nava:content-reply/);
+  assert.match(app, /seoContentQa: options\.seoContentQa === true/);
+  assert.match(app, /nava:seo-content-qa-reply/);
+  assert.match(backend, /const isSeoContentQaRequest = input\.seoContentQa === true/);
+  assert.match(backend, /کنترل کیفیت یا اصلاح پیش‌نویس محتوای تولیدشده/);
+  assert.match(backend, /حجم جست‌وجو، رتبه، ترافیک، CTR، بک‌لینک/);
+  assert.match(html, /seo-studio\.js\?v=seo-content-qa-20261130-1/);
+  assert.match(styles, /seo-content-quality-review/);
+});
