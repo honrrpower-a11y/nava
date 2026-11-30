@@ -1058,6 +1058,80 @@
     }
   }
 
+  function parseSeoRoadmapJson(source) {
+    const candidates = [];
+    const fenced = [...source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)];
+    fenced.forEach(match => candidates.push(match[1]));
+    const tagged = source.match(/SEO_ROADMAP_JSON\s*[:：]?\s*([\[{][\s\S]*?[\]}])/i);
+    if (tagged) candidates.unshift(tagged[1]);
+    for (const candidate of candidates) {
+      try {
+        const parsed = JSON.parse(candidate.trim());
+        const rows = Array.isArray(parsed) ? parsed : safeArray(parsed.actions || parsed.roadmap || parsed.items || parsed.plan?.actions);
+        if (!rows.length) continue;
+        return rows.map((item, index) => ({
+          id: String(item.id || item.actionId || "A-" + String(index + 1).padStart(2, "0")).toUpperCase(),
+          title: String(item.title || item.action || item.name || "").trim(),
+          period: String(item.period || item.timeframe || item.schedule || ""),
+          priority: String(item.priority || ""),
+          target: String(item.target || item.targetPage || item.url || ""),
+          owner: String(item.owner || item.responsible || ""),
+          prerequisite: String(item.prerequisite || item.dependencies || ""),
+          deliverable: String(item.deliverable || item.output || ""),
+          acceptance: String(item.acceptance || item.acceptanceCriteria || ""),
+          kpi: String(item.kpi || item.metric || ""),
+          status: String(item.status || item.executionStatus || "در انتظار اجرا"),
+          body: JSON.stringify(item, null, 2)
+        })).filter(item => /^A-0[1-8]$/.test(item.id));
+      } catch { /* Try the next structured block, then the readable outline. */ }
+    }
+    return [];
+  }
+
+  function parseSeoRoadmapText(source) {
+    const lines = String(source || "").replace(/\r/g, "").split("\n");
+    const starts = [];
+    const heading = /^\s*(?:#{1,6}\s*)?(?:[-*+]\s*)?(?:\|\s*)?(?:\*\*)?(?:اقدام(?:\s+شماره)?\s*)?(A-0[1-8])(?:\*\*)?\s*(?:(?:[|:：—–-])\s*)?(.*)$/i;
+    lines.forEach((line, index) => {
+      const match = line.match(heading);
+      if (match) starts.push({ index, id: match[1].toUpperCase(), title: match[2].replace(/\*\*/g, "").trim() });
+    });
+    const aliases = {
+      period: ["بازه اجرا", "زمان‌بندی", "زمان بندی", "بازه زمانی", "دوره اجرا"],
+      target: ["صفحه هدف", "صفحه/بخش هدف", "نشانی هدف", "url هدف", "هدف"],
+      owner: ["مسئول", "مسئول اجرا", "مالک اجرا", "مجری"],
+      prerequisite: ["پیش‌نیاز", "پیش نیاز", "وابستگی", "پیش‌شرط"],
+      deliverable: ["خروجی قابل تحویل", "خروجی", "تحویل‌دادنی", "محصول کار"],
+      acceptance: ["معیار پذیرش", "معیار تکمیل", "معیار موفقیت", "روش پذیرش"],
+      kpi: ["kpi", "شاخص سنجش", "شاخص کلیدی", "معیار سنجش"],
+      status: ["وضعیت اجرا", "وضعیت", "حالت اجرا"],
+      priority: ["اولویت", "اولویت اجرا"]
+    };
+    return starts.map((entry, index) => {
+      const blockLines = lines.slice(entry.index, index + 1 < starts.length ? starts[index + 1].index : lines.length);
+      const clean = blockLines.map(line => line.replace(/^[\s|]*[-*+]\s*/, "").replace(/\*\*/g, "").replace(/^\s*\|\s*/, "").replace(/\s*\|\s*$/, "").trim());
+      const field = key => {
+        for (const line of clean) {
+          const cells = line.split("|").map(cell => cell.trim()).filter(Boolean);
+          for (const cell of cells) {
+            const match = cell.match(/^([^:：=]+?)\s*[:：=]\s*(.*)$/);
+            if (!match) continue;
+            const label = match[1].trim().toLocaleLowerCase();
+            if (aliases[key].some(alias => label === alias.toLocaleLowerCase())) return match[2].trim();
+          }
+        }
+        return "";
+      };
+      return {
+        id: entry.id, title: entry.title || entry.id,
+        period: field("period"), target: field("target"), owner: field("owner"),
+        prerequisite: field("prerequisite"), deliverable: field("deliverable"),
+        acceptance: field("acceptance"), kpi: field("kpi"), status: field("status"),
+        priority: field("priority"), body: blockLines.join("\n").trim()
+      };
+    });
+  }
+
   function validateSeoRoadmapActions(actions) {
     const requiredFields = ["period", "target", "owner", "prerequisite", "deliverable", "acceptance", "kpi", "status"];
     const expectedIds = Array.from({ length: 8 }, (_, index) => "A-" + String(index + 1).padStart(2, "0"));
@@ -1066,43 +1140,24 @@
     const incompleteIds = safeArray(actions).filter(action => requiredFields.some(field => !String(action[field] || "").trim())).map(action => action.id);
     return { missingIds, incompleteIds, valid: missingIds.length === 0 && incompleteIds.length === 0 };
   }
+
   function renderStrategyVisuals(reply) {
     const host = byId("seoRoadmapVisual");
     const list = byId("seoRoadmapActionList");
     const phaseSummary = byId("seoRoadmapPhaseSummary");
     if (!host || !list || !phaseSummary) return;
     const source = String(reply || "");
-    const matches = [...source.matchAll(/(?:^|\n)\s*(?:[-*]\s*)?(?:\*\*)?(A-0[1-8])(?:\*\*)?\s*[：:—-]?\s*([^\n]*)/g)];
-    const actions = matches.map((match, index) => {
-      const start = match.index + (match[0].startsWith("\n") ? 1 : 0);
-      const end = index + 1 < matches.length ? matches[index + 1].index : source.length;
-      const block = source.slice(start, end).trim();
-      const field = label => {
-        const line = block.split(/\r?\n/).map(value => value.replace(/^\s*[-*]\s*/, "").replace(/\*\*/g, "").trim())
-          .find(value => value.startsWith(label + ":") || value.startsWith(label + "："));
-        return line ? line.slice(line.search(/[:：]/) + 1).trim() : "";
-      };
-      return {
-        id: match[1],
-        title: match[2].replace(/\*\*/g, "").trim() || match[1],
-        period: field("بازه اجرا"),
-        priority: field("اولویت"),
-        owner: field("مسئول"),
-        deliverable: field("خروجی قابل تحویل"),
-        kpi: field("KPI"),
-        status: field("وضعیت اجرا"),
-        prerequisite: field("پیش‌نیاز"),
-        acceptance: field("معیار پذیرش"),
-        target: field("صفحه هدف"),
-        body: block
-      };
-    }).filter(action => action.body);
+    const structuredActions = parseSeoRoadmapJson(source);
+    const actions = structuredActions.length ? structuredActions : parseSeoRoadmapText(source);
     const validation = validateSeoRoadmapActions(actions);
     if (!validation.valid) {
       const issues = [];
       if (validation.missingIds.length) issues.push("اقدام‌های ناقص یا مفقود: " + validation.missingIds.join("، "));
       if (validation.incompleteIds.length) issues.push("اقدام‌های فاقد فیلدهای الزامی: " + validation.incompleteIds.join("، "));
-      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه برای پیگیری کامل نیست. " + issues.join("؛ ") + ". از NAVI بخواه برنامه را با ۸ اقدام شناسه‌دار و تمام فیلدهای اجرایی تکمیل کند.");
+      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه برای پیگیری کامل نیست. " + issues.join("؛ ") + ". تا تکمیل فیلدهای اجرایی، اقدام‌ها برای پیگیری و اجرا فعال نمی‌شوند.");
+    }
+    else {
+      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد و هر ۸ اقدام با فیلدهای اجرایی کامل، آماده پیگیری است.");
     }
     if (!actions.length) {
       seoActionsById = new Map();
