@@ -64,3 +64,19 @@ test("WordPress technical patch only permits bounded core page fields", () => {
   assert.match(wordpress, /!\/\^\[a-z0-9\]/);
   assert.match(wordpress, /\["publish", "draft"\]\.includes\(before\.status\)/);
 });
+
+test("WordPress technical correction UI loads an existing page, previews edits, and requires explicit approval", () => {
+  assert.match(html, /id="seoWordPressTechnicalPanel" hidden/);
+  assert.match(html, /id="seoWordPressTargetPage"/);
+  assert.match(html, /id="seoWordPressTechnicalConfirm"/);
+  assert.match(html, /id="seoWordPressRollbackConfirm"/);
+  assert.match(studio, /function loadWordPressPages\(preferredUrl = ""\)/);
+  assert.match(studio, /function loadWordPressPage\(\)/);
+  assert.match(studio, /function previewWordPressTechnicalChange\(\)/);
+  assert.match(studio, /function applyWordPressTechnicalChange\(\)/);
+  assert.match(studio, /confirmed: true, id: current\.id/);
+  assert.match(studio, /function rollbackWordPressTechnicalChange\(\)/);
+  assert.match(studio, /function extractSeoWordPressTechnicalPatch\(reply\)/);
+  assert.match(studio, /seoWordPressTechnicalApply/);
+  assert.match(styles, /seo-wp-technical-preview/);
+});
