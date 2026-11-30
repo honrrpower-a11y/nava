@@ -95,7 +95,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(app, /seoStrategy: strategy === true \|\| seoStrategy === true/);
   assert.match(app, /seoStrategyMode: seoStrategyMode === "user-controlled" \? "user-controlled" : "autonomous"/);
   assert.match(app, /کادر «دستور و توضیحات من» عمداً خارج از این مسیر است/);
-  assert.match(app, /seoReport: strategy !== true && seoStrategy !== true && seoAction !== true,[\s\S]{0,160}seoStrategy: strategy === true \|\| seoStrategy === true,[\s\S]{0,80}seoAction: seoAction === true/);
+  assert.match(app, /seoReport: strategy !== true && seoStrategy !== true && seoAction !== true && seoContentQa !== true,[\s\S]{0,160}seoStrategy: strategy === true \|\| seoStrategy === true,[\s\S]{0,80}seoAction: seoAction === true/);
   assert.match(app, /seoStrategy: options\.seoStrategy === true/);
   assert.match(app, /else if \(seoReport \|\| seoStrategy \|\| seoAction \|\| seoContentQa\)/);
   assert.match(backend, /const isSeoStrategyRequest = input\.seoStrategy === true/);
