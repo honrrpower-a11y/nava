@@ -2791,9 +2791,7 @@ export function getSeoStrategyOutputIssues(reply) {
     [...value.matchAll(new RegExp("(?:^|[^A-Z0-9])" + prefix + "-(\\d{2})(?!\\d)", "g"))]
       .map(match => match[1])
   ).size;
-  const fieldCount = label => count(new RegExp(
-    "(?:^|[\\n•|;])\\s*(?:[-*]\\s*)?" + label + "\\s*:", "g"
-  ));
+  const fieldCount = label => count(new RegExp(label + "\\s*:", "g"));
   const checks = [
     ["تحلیل رقبا با حداقل دو ورودی متمایز C-01 و C-02", uniqueIds("C") >= 2 && /تحلیل رقبا و شکاف بازار/.test(value)],
     ["حداقل ۴ خوشه کلیدواژه متمایز", uniqueIds("K") >= 4],
