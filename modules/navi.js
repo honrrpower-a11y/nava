@@ -2773,24 +2773,43 @@ export async function requestGemini({
 }
 
 export function getSeoStrategyOutputIssues(reply) {
-  const value = String(reply || "");
+  // Normalize Persian/Arabic presentation differences before checking the
+  // deliverable. The model may use Persian digits, Arabic digits, ZWNJ,
+  // alternate yeh/kaf, or Markdown punctuation without changing meaning.
+  const value = String(reply || "")
+    .normalize("NFKC")
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\u200c\u200d\u0640]/g, "")
+    .replace(/[：﹕]/g, ":")
+    .replace(/[‐‑‒–—]/g, "-")
+    .replace(/\s+/g, " ");
   const count = pattern => [...value.matchAll(pattern)].length;
+  const uniqueIds = prefix => new Set(
+    [...value.matchAll(new RegExp("(?:^|[^A-Z0-9])" + prefix + "-(\\d{2})(?!\\d)", "g"))]
+      .map(match => match[1])
+  ).size;
+  const fieldCount = label => count(new RegExp(
+    "(?:^|[\\n•|;])\\s*(?:[-*]\\s*)?" + label + "\\s*:", "g"
+  ));
   const checks = [
-    ["تحلیل رقبا با حداقل دو ورودی C-01 و C-02", count(/C-\d{2}/g) >= 2 && /تحلیل رقبا و شکاف بازار/.test(value)],
-    ["حداقل ۴ خوشه کلیدواژه با شناسه K-01 تا K-04", count(/K-\d{2}/g) >= 4],
-    ["حداقل ۵ صفحه پیشنهادی با شناسه P-01 تا P-05", count(/P-\d{2}/g) >= 5],
-    ["حداقل ۸ اقدام اجرایی با شناسه A-01 تا A-08", count(/A-\d{2}/g) >= 8],
-    ["حداقل ۳ مسیر لینک‌سازی داخلی مبدأ ← مقصد", count(/(?:→|←)/g) >= 3],
-    ["بازه اجرا برای هر ۸ اقدام", count(/بازه اجرا\s*[:：]/g) >= 8],
-    ["حداقل دو اقدام در روزهای ۱ تا ۳۰", count(/بازه اجرا\s*[:：]\s*روزهای ۱ تا ۳۰/g) >= 2],
-    ["حداقل دو اقدام در روزهای ۳۱ تا ۶۰", count(/بازه اجرا\s*[:：]\s*روزهای ۳۱ تا ۶۰/g) >= 2],
-    ["حداقل دو اقدام در روزهای ۶۱ تا ۹۰", count(/بازه اجرا\s*[:：]\s*روزهای ۶۱ تا ۹۰/g) >= 2],
-    ["معیار پذیرش برای هر ۸ اقدام", count(/معیار پذیرش\s*[:：]/g) >= 8],
-    ["KPI برای هر ۸ اقدام", count(/KPI\s*[:：]/g) >= 8],
-    ["مسئول برای هر ۸ اقدام", count(/مسئول\s*[:：]/g) >= 8],
-    ["پیش‌نیاز برای هر ۸ اقدام", count(/پیش‌نیاز\s*[:：]/g) >= 8],
-    ["خروجی قابل تحویل برای هر ۸ اقدام", count(/خروجی قابل تحویل\s*[:：]/g) >= 8],
-    ["وضعیت اجرا برای هر ۸ اقدام", count(/وضعیت اجرا\s*[:：]/g) >= 8]
+    ["تحلیل رقبا با حداقل دو ورودی متمایز C-01 و C-02", uniqueIds("C") >= 2 && /تحلیل رقبا و شکاف بازار/.test(value)],
+    ["حداقل ۴ خوشه کلیدواژه متمایز", uniqueIds("K") >= 4],
+    ["حداقل ۵ صفحه پیشنهادی متمایز", uniqueIds("P") >= 5],
+    ["حداقل ۸ اقدام اجرایی متمایز", uniqueIds("A") >= 8],
+    ["حداقل ۳ مسیر لینک‌سازی داخلی", count(/(?:→|←|->|⟶)/g) >= 3],
+    ["بازه اجرا برای هر ۸ اقدام", fieldCount("بازه\\s*اجرا") >= 8],
+    ["حداقل دو اقدام در روزهای ۱ تا ۳۰", count(/بازه\\s*اجرا\\s*:\\s*(?:روزهای?\\s*)?1\\s*(?:تا|-|الی)\\s*30/g) >= 2],
+    ["حداقل دو اقدام در روزهای ۳۱ تا ۶۰", count(/بازه\\s*اجرا\\s*:\\s*(?:روزهای?\\s*)?31\\s*(?:تا|-|الی)\\s*60/g) >= 2],
+    ["حداقل دو اقدام در روزهای ۶۱ تا ۹۰", count(/بازه\\s*اجرا\\s*:\\s*(?:روزهای?\\s*)?61\\s*(?:تا|-|الی)\\s*90/g) >= 2],
+    ["معیار پذیرش برای هر ۸ اقدام", fieldCount("معیار\\s*پذیرش") >= 8],
+    ["KPI برای هر ۸ اقدام", fieldCount("KPI") >= 8],
+    ["مسئول برای هر ۸ اقدام", fieldCount("مسئول") >= 8],
+    ["پیش‌نیاز برای هر ۸ اقدام", fieldCount("پیش\\s*نیاز") >= 8],
+    ["خروجی قابل تحویل برای هر ۸ اقدام", fieldCount("خروجی\\s*قابل\\s*تحویل") >= 8],
+    ["وضعیت اجرا برای هر ۸ اقدام", fieldCount("وضعیت\\s*اجرا") >= 8]
   ];
   return checks.filter(([, passed]) => !passed).map(([label]) => label);
 }
