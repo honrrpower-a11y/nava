@@ -260,8 +260,9 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
     const id = Number(input?.id);
     const type = input?.type === "posts" ? "posts" : "pages";
     const expectedModified = String(input?.expectedModified || "").trim();
+    const expectedSnapshot = input?.expectedSnapshot && typeof input.expectedSnapshot === "object" ? input.expectedSnapshot : null;
     const changes = normalizeTechnicalFields(input?.changes);
-    if (!Number.isSafeInteger(id) || id < 1 || !expectedModified || !changes) {
+    if (!Number.isSafeInteger(id) || id < 1 || !expectedModified || !expectedSnapshot || !changes) {
       return fail("صفحه، نسخه فعلی و دست‌کم یک فیلد اصلاحی معتبر لازم است.", 400, corsOrigin, "WP_TECHNICAL_CHANGE_INVALID");
     }
     try {
@@ -271,7 +272,9 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
       if (!["publish", "draft"].includes(before.status)) {
         return fail("این نوع وضعیت صفحه برای اصلاح مستقیم پشتیبانی نمی‌شود؛ فقط صفحه منتشرشده یا پیش‌نویس.", 409, corsOrigin, "WP_PAGE_STATUS_UNSUPPORTED");
       }
-      if (!before.modified || before.modified !== expectedModified) {
+      const snapshotFields = ["title", "content", "excerpt", "slug", "status"];
+      const snapshotMatches = snapshotFields.every(key => String(expectedSnapshot[key] ?? "") === String(before[key] ?? ""));
+      if (!before.modified || before.modified !== expectedModified || !snapshotMatches) {
         return fail("صفحه از زمان بارگذاری تغییر کرده است. دوباره آن را بارگذاری کن تا نسخه تازه بررسی شود.", 409, corsOrigin, "WP_PAGE_STALE");
       }
       const patch = {};
@@ -321,7 +324,9 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
       const resource = wpEditResource(type, backup.post_id);
       const current = await wpRequest(row.site_url, credentials, resource);
       const now = editableWordPressSnapshot(current);
-      if (backup.after_modified && now.modified !== backup.after_modified) {
+      const expectedAfter = JSON.parse(backup.after_json);
+      const afterFieldsMatch = Object.entries(expectedAfter).every(([key, value]) => String(now[key] ?? "") === String(value ?? ""));
+      if ((backup.after_modified && now.modified !== backup.after_modified) || !afterFieldsMatch) {
         return fail("این صفحه پس از اصلاح NAVA دوباره تغییر کرده است؛ برای جلوگیری از حذف تغییرات جدید، بازگردانی خودکار متوقف شد.", 409, corsOrigin, "WP_ROLLBACK_STALE");
       }
       const before = JSON.parse(backup.before_json);
