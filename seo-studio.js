@@ -887,6 +887,11 @@
       detail.className = "seo-roadmap-action-detail";
       const savedStatus = SEO_ACTION_STATUS_LABELS[storedStatuses[action.id]] ? storedStatuses[action.id] : "planned";
       detail.textContent = [action.target ? "صفحه هدف: " + action.target : "", action.prerequisite ? "پیش‌نیاز: " + action.prerequisite : "", action.deliverable ? "خروجی: " + action.deliverable : "", action.acceptance ? "معیار پذیرش: " + action.acceptance : "", action.kpi ? "KPI: " + action.kpi : "", action.status ? "وضعیت پیشنهادی: " + action.status : "", "پیگیری: " + SEO_ACTION_STATUS_LABELS[savedStatus]].filter(Boolean).join(" | ") || action.body.slice(0, 360);
+      const detailDisclosure = document.createElement("details");
+      detailDisclosure.className = "seo-output-disclosure seo-roadmap-action-disclosure";
+      const detailSummary = document.createElement("summary");
+      detailSummary.textContent = "نمایش جزئیات و معیارهای اقدام";
+      detailDisclosure.append(detailSummary, detail);
       const actions = document.createElement("div");
       actions.className = "seo-roadmap-action-buttons";
       const prepare = document.createElement("button");
@@ -909,7 +914,7 @@
       statusSelect.value = savedStatus;
       statusLabel.append(statusSelect);
       actions.append(prepare, statusLabel);
-      card.append(head, title, meta, detail, actions);
+      card.append(head, title, meta, detailDisclosure, actions);
       list.append(card);
     });
     host.hidden = false;
