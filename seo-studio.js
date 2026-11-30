@@ -1069,9 +1069,9 @@
 
   function parseSeoRoadmapJson(source) {
     const candidates = [];
-    const fenced = [...source.matchAll(/```(?:json)?\\s*([\\s\\S]*?)\\s*```/gi)];
+    const fenced = [...source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)];
     fenced.forEach(match => candidates.push(match[1]));
-    const tagged = source.match(/SEO_ROADMAP_JSON\\s*[:：]?\\s*([\\[{][\\s\\S]*?[\\]}])/i);
+    const tagged = source.match(/SEO_ROADMAP_JSON\s*[:：]?\s*([\[{][\s\S]*?[\]}])/i);
     if (tagged) candidates.unshift(tagged[1]);
     for (const candidate of candidates) {
       try {
@@ -1098,12 +1098,12 @@
   }
 
   function parseSeoRoadmapText(source) {
-    const lines = String(source || "").replace(/\\r/g, "").split("\\n");
+    const lines = String(source || "").replace(/\r/g, "").split("\n");
     const starts = [];
-    const heading = /^\\s*(?:#{1,6}\\s*)?(?:[-*+]\\s*)?(?:\\*\\*)?(?:اقدام\\s*)?(A-0[1-8])(?:\\*\\*)?\\s*(?:(?:[|:：—–-])\\s*)?(.*)$/i;
+    const heading = /^\s*(?:#{1,6}\s*)?(?:[-*+]\s*)?(?:\*\*)?(?:اقدام\s*)?(A-0[1-8])(?:\*\*)?\s*(?:(?:[|:：—–-])\s*)?(.*)$/i;
     lines.forEach((line, index) => {
       const match = line.match(heading);
-      if (match) starts.push({ index, id: match[1].toUpperCase(), title: match[2].replace(/\\*\\*/g, "").trim() });
+      if (match) starts.push({ index, id: match[1].toUpperCase(), title: match[2].replace(/\*\*/g, "").trim() });
     });
     const aliases = {
       period: ["بازه اجرا", "زمان‌بندی", "زمان بندی", "بازه زمانی", "دوره اجرا"],
@@ -1118,12 +1118,12 @@
     };
     return starts.map((entry, index) => {
       const blockLines = lines.slice(entry.index, index + 1 < starts.length ? starts[index + 1].index : lines.length);
-      const clean = blockLines.map(line => line.replace(/^[\\s|]*[-*+]\\s*/, "").replace(/\\*\\*/g, "").replace(/^\\s*\\|\\s*/, "").replace(/\\s*\\|\\s*$/, "").trim());
+      const clean = blockLines.map(line => line.replace(/^[\s|]*[-*+]\s*/, "").replace(/\*\*/g, "").replace(/^\s*\|\s*/, "").replace(/\s*\|\s*$/, "").trim());
       const field = key => {
         for (const line of clean) {
           const cells = line.split("|").map(cell => cell.trim()).filter(Boolean);
           for (const cell of cells) {
-            const match = cell.match(/^([^:：=]+?)\\s*[:：=]\\s*(.*)$/);
+            const match = cell.match(/^([^:：=]+?)\s*[:：=]\s*(.*)$/);
             if (!match) continue;
             const label = match[1].trim().toLocaleLowerCase();
             if (aliases[key].some(alias => label === alias.toLocaleLowerCase())) return match[2].trim();
@@ -1136,7 +1136,7 @@
         period: field("period"), target: field("target"), owner: field("owner"),
         prerequisite: field("prerequisite"), deliverable: field("deliverable"),
         acceptance: field("acceptance"), kpi: field("kpi"), status: field("status"),
-        priority: field("priority"), body: blockLines.join("\\n").trim()
+        priority: field("priority"), body: blockLines.join("\n").trim()
       };
     });
   }
