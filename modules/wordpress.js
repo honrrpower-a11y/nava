@@ -301,7 +301,7 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
         "INSERT INTO wp_seo_change_backups (change_id, owner_id, site_url, post_type, post_id, before_json, after_json, before_modified, after_modified, status, applied_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'applying', ?)"
       ).bind(changeId, ownerId, row.site_url, type, id, JSON.stringify(before), JSON.stringify(changes), before.modified, "", appliedAt).run();
       try {
-        const updated = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + id, { method: "POST", body: patch });
+        const updated = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + id + "?context=edit", { method: "POST", body: patch });
         const after = editableWordPressSnapshot(updated);
         await db.prepare(
           "UPDATE wp_seo_change_backups SET after_modified = ?, after_json = ?, status = 'applied' WHERE change_id = ? AND owner_id = ?"
@@ -347,7 +347,7 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
         return fail("این صفحه پس از اصلاح NAVA دوباره تغییر کرده است؛ برای جلوگیری از حذف تغییرات جدید، بازگردانی خودکار متوقف شد.", 409, corsOrigin, "WP_ROLLBACK_STALE");
       }
       const before = JSON.parse(backup.before_json);
-      const restored = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + Number(backup.post_id), {
+      const restored = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + Number(backup.post_id) + "?context=edit", {
         method: "POST", body: { title: before.title, content: before.content, excerpt: before.excerpt, slug: before.slug }
       });
       await db.prepare(
