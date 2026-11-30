@@ -240,6 +240,22 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
   }
 
 
+
+  if (url.pathname === "/wp/technical-changes" && request.method === "GET") {
+    try {
+      const result = await db.prepare(
+        "SELECT change_id, post_type, post_id, status, applied_at, rolled_back_at FROM wp_seo_change_backups WHERE owner_id = ? AND site_url = ? ORDER BY applied_at DESC LIMIT 20"
+      ).bind(ownerId, row.site_url).all();
+      return json({ success: true, changes: Array.isArray(result.results) ? result.results.map(item => ({
+        id: String(item.change_id), type: String(item.post_type || "pages"),
+        postId: Number(item.post_id), status: String(item.status || ""),
+        appliedAt: String(item.applied_at || ""), rolledBackAt: String(item.rolled_back_at || "")
+      })) : [] }, 200, corsOrigin);
+    } catch {
+      return fail("تاریخچه اصلاحات WordPress دریافت نشد.", 503, corsOrigin, "WP_HISTORY_UNAVAILABLE");
+    }
+  }
+
   if (url.pathname === "/wp/page" && request.method === "GET") {
     const id = Number(url.searchParams.get("id"));
     const type = url.searchParams.get("type") === "posts" ? "posts" : "pages";
