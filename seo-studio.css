@@ -486,3 +486,100 @@
   #seoPage .seo-strategy-group-panel>.seo-strategy-summary-panel{padding:12px}
   #seoPage .seo-strategy-group-panel>.seo-strategy-full-panel{margin:0 8px 8px}
 }
+
+
+/* SEO strategy output: one coherent card, with all nested content inheriting the active NAVA theme. */
+#seoPage #seoStrategyGroupPanel{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  margin:14px 0 0;
+  padding:0;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--panel);
+  color:var(--text);
+  box-shadow:0 8px 24px rgba(0,0,0,.06);
+}
+#seoPage #seoStrategyGroupPanel[hidden]{display:none}
+#seoPage #seoStrategyGroupPanel>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:15px 17px;
+  background:var(--panel2);
+  color:var(--text);
+  font-size:.9rem;
+  font-weight:800;
+  cursor:pointer;
+  list-style:none;
+}
+#seoPage #seoStrategyGroupPanel>summary::-webkit-details-marker{display:none}
+#seoPage #seoStrategyGroupPanel>summary::after{content:"＋";color:var(--gold);font-size:1rem}
+#seoPage #seoStrategyGroupPanel[open]>summary::after{content:"−"}
+#seoPage #seoStrategyGroupPanel[open]>summary{border-bottom:1px solid var(--border)}
+#seoPage #seoStrategyGroupPanel>.seo-strategy-summary-panel{
+  display:block;
+  box-sizing:border-box;
+  margin:0;
+  padding:16px 17px;
+  border:0;
+  border-radius:0;
+  background:var(--panel);
+  color:var(--text);
+}
+#seoPage #seoStrategyGroupPanel>.seo-strategy-summary-panel h3{margin:0 0 10px;color:var(--text)}
+#seoPage #seoStrategyGroupPanel .seo-strategy-summary,
+#seoPage #seoStrategyGroupPanel .seo-strategy-reply{color:var(--text);overflow-wrap:anywhere}
+#seoPage #seoStrategyGroupPanel>#seoStrategyFullPanel{
+  display:block;
+  box-sizing:border-box;
+  margin:0 12px 12px;
+  padding:0;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--panel2);
+  color:var(--text);
+}
+#seoPage #seoStrategyGroupPanel>#seoStrategyFullPanel>summary{
+  padding:12px 14px;
+  color:var(--text);
+  background:var(--panel2);
+}
+#seoPage #seoStrategyGroupPanel>#seoStrategyFullPanel>.seo-strategy-reply{
+  padding:14px;
+  color:var(--text);
+}
+#seoPage #seoStrategyGroupPanel .seo-strategy-reply-actions{display:flex;flex-wrap:wrap;gap:8px}
+#seoPage #seoStrategyGroupPanel button{
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--panel2);
+  color:var(--text);
+}
+#seoPage #seoStrategyGroupPanel button:hover{border-color:var(--gold)}
+#seoPage #seoStrategyGroupPanel summary:focus-visible,
+#seoPage #seoStrategyGroupPanel button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#seoPage #seoManualExportActions{
+  box-sizing:border-box;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--panel);
+  color:var(--text);
+}
+#seoPage #seoManualExportActions .seo-manual-export-buttons{display:flex;flex-wrap:wrap;gap:9px}
+#seoPage #seoManualExportActions button{
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+#seoPage #seoManualExportActions .btn-secondary{background:var(--panel2);color:var(--text)}
+#seoPage #seoManualExportActions .btn-primary{background:var(--gold);color:#101522;border-color:var(--gold)}
+@media(max-width:560px){
+  #seoPage #seoStrategyGroupPanel>summary{padding:13px}
+  #seoPage #seoStrategyGroupPanel>.seo-strategy-summary-panel{padding:13px}
+  #seoPage #seoStrategyGroupPanel>#seoStrategyFullPanel{margin:0 8px 8px}
+  #seoPage #seoManualExportActions .seo-manual-export-buttons{display:grid;grid-template-columns:1fr}
+  #seoPage #seoManualExportActions button{width:100%}
+}
