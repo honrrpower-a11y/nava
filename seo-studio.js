@@ -1147,7 +1147,9 @@
     const phaseSummary = byId("seoRoadmapPhaseSummary");
     if (!host || !list || !phaseSummary) return;
     const source = String(reply || "");
-    const structuredActions = parseSeoRoadmapJson(source);\n    const actions = structuredActions.length ? structuredActions : parseSeoRoadmapText(source);\n    const validation = validateSeoRoadmapActions(actions);
+    const structuredActions = parseSeoRoadmapJson(source);
+    const actions = structuredActions.length ? structuredActions : parseSeoRoadmapText(source);
+    const validation = validateSeoRoadmapActions(actions);
     if (!validation.valid) {
       const issues = [];
       if (validation.missingIds.length) issues.push("اقدام‌های ناقص یا مفقود: " + validation.missingIds.join("، "));
