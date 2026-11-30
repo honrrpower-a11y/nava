@@ -1061,10 +1061,10 @@
   }
 
   function parseSeoRoadmapJson(source) {
-    const text = String(source || "").replace(/\\r/g, "");
+    const text = String(source || "").replace(/\r/g, "");
     const candidates = [];
-    for (const match of text.matchAll(/```(?:json)?\\s*([\\s\\S]*?)\\s*```/gi)) candidates.push(match[1]);
-    const taggedAt = text.search(/SEO_ROADMAP_JSON\\s*[:：]?/i);
+    for (const match of text.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)) candidates.push(match[1]);
+    const taggedAt = text.search(/SEO_ROADMAP_JSON\s*[:：]?/i);
     if (taggedAt >= 0) {
       const objectAt = text.indexOf("{", taggedAt);
       const arrayAt = text.indexOf("[", taggedAt);
@@ -1100,7 +1100,7 @@
         if (!rows.length) continue;
         const normalized = rows.map((item, index) => {
           const rawId = valueOf(item, ["id","actionId","action_id","شناسه","کد اقدام","کد"]);
-          const normalizedId = normalizeDigits(rawId).toUpperCase().replace(/[‐‑‒–—]/g, "-").replace(/\\s+/g, "");
+          const normalizedId = normalizeDigits(rawId).toUpperCase().replace(/[‐‑‒–—]/g, "-").replace(/\s+/g, "");
           const idMatch = normalizedId.match(/A-?0?([1-8])/);
           const id = idMatch ? "A-0" + idMatch[1] : (rows.length === 8 ? "A-" + String(index + 1).padStart(2, "0") : normalizedId);
           const result = { id, title: valueOf(item, ["title","action","name","عنوان","اقدام","شرح اقدام"]) || id };
@@ -1125,11 +1125,11 @@
       const char = text[index];
       if (inString) {
         if (escaped) escaped = false;
-        else if (char === "\\\\") escaped = true;
-        else if (char === "\\\"") inString = false;
+        else if (char === "\\") escaped = true;
+        else if (char === "\\"") inString = false;
         continue;
       }
-      if (char === "\\\"") inString = true;
+      if (char === "\\"") inString = true;
       else if (char === "{" || char === "[") stack.push(char);
       else if (char === "}" || char === "]") {
         if (stack.pop() !== (char === "}" ? "{" : "[")) return "";
