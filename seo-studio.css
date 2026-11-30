@@ -707,3 +707,23 @@
   .seo-workspace-panel { animation: none; }
   .seo-workspace-tab { transition: none; }
 }
+
+
+/* SEO roadmap tracking control — use the same theme tokens as NAVA form fields. */
+#seoPage .seo-roadmap-status-control{display:grid;gap:6px;min-width:170px;color:var(--muted);font-size:.74rem;font-weight:800}
+#seoPage .seo-roadmap-status-control select{
+  width:100%;min-width:0;min-height:42px;padding:9px 36px 9px 12px;
+  border:1px solid var(--border);border-radius:10px;
+  background-color:var(--panel2);color:var(--text);
+  font:inherit;font-size:.8rem;line-height:1.5;direction:rtl;
+  appearance:none;-webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:left 16px top 18px,left 11px top 18px;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  transition:border-color .2s,box-shadow .2s,background-color .2s;
+}
+#seoPage .seo-roadmap-status-control select:hover{border-color:var(--gold)}
+#seoPage .seo-roadmap-status-control select:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,202,255,.14)}
+#seoPage .seo-roadmap-status-control select option{background:var(--panel);color:var(--text)}
+#seoPage .seo-export-fallback-link:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media(max-width:600px){#seoPage .seo-roadmap-status-control{width:100%;min-width:0}#seoPage .seo-roadmap-status-control select{min-height:44px}}

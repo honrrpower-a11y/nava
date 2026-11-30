@@ -44,6 +44,7 @@
   }
 
   let seoSearchConsoleImport = null;
+  let seoExportObjectUrl = null;
 
   function parseSeoCsv(text) {
     const source = String(text || "").replace(/^\uFEFF/, "");
@@ -429,43 +430,138 @@
     </main></body></html>`;
   }
 
-  function downloadSeoWordReport() {
+  function setSeoExportStatus(message, url, filename) {
+    const status = byId("seoStrategyStatus");
+    setText(status, message);
+    if (!status || !url || !filename) return;
+    const fallback = document.createElement("a");
+    fallback.href = url;
+    fallback.download = filename;
+    fallback.textContent = "اگر دانلود خودکار شروع نشد، برای دریافت فایل اینجا بزن";
+    fallback.className = "seo-export-fallback-link";
+    fallback.style.cssText = "display:inline-block;margin:7px 0;padding:8px 12px;border:1px solid var(--border);border-radius:9px;color:var(--text);background:var(--panel2);font-weight:700;text-decoration:none";
+    status.append(document.createElement("br"), fallback);
+  }
+
+  async function downloadSeoBlob(blob, filename) {
+    if (!window.URL || typeof URL.createObjectURL !== "function") {
+      throw new Error("این مرورگر امکان آماده‌سازی فایل را ندارد؛ صفحه را در Chrome باز کن.");
+    }
+    if (seoExportObjectUrl) {
+      try { URL.revokeObjectURL(seoExportObjectUrl); } catch {}
+    }
+    const url = URL.createObjectURL(blob);
+    seoExportObjectUrl = url;
+
+    // Prefer the Android/iOS native share sheet, which lets the user save the
+    // generated file even in embedded browsers that ignore the download attr.
+    try {
+      const file = typeof File === "function" ? new File([blob], filename, { type: blob.type || "application/octet-stream" }) : null;
+      if (file && navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return { shared: true, url, filename };
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        // Fall through to the explicit download link below.
+      }
+    }
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.setAttribute("download", filename);
+    link.rel = "noopener";
+    link.style.position = "fixed";
+    link.style.left = "-10000px";
+    document.body.append(link);
+    try { link.click(); } finally { link.remove(); }
+    return { shared: false, url, filename };
+  }
+
+  async function downloadSeoWordReport() {
     try {
       const html = buildSeoReportHtml();
-      const blob = new Blob(["\\ufeff", html], { type: "application/msword;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "NAVA-SEO-Report.doc";
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      const blob = new Blob(["\uFEFF", html], { type: "application/msword;charset=utf-8" });
+      const result = await downloadSeoBlob(blob, "NAVA-SEO-Report.doc");
+      setSeoExportStatus(result.shared
+        ? "فایل Word به منوی اشتراک‌گذاری گوشی فرستاده شد؛ گزینه ذخیره فایل را انتخاب کن."
+        : "درخواست دانلود Word ارسال شد.", result.url, result.filename);
     } catch (error) {
       setText(byId("seoStrategyStatus"), error?.message || "ساخت فایل Word ناموفق بود.");
     }
   }
 
+  function showSeoPrintFallback(html) {
+    const overlay = document.createElement("div");
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "پیش‌نمایش و ذخیره PDF گزارش سئو");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:var(--bg,#fff);color:var(--text,#222);padding:10px;gap:8px";
+    const toolbar = document.createElement("div");
+    toolbar.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--panel,#fff)";
+    const note = document.createElement("strong");
+    note.textContent = "پیش‌نمایش گزارش سئو";
+    note.style.cssText = "font-size:13px";
+    const controls = document.createElement("div");
+    controls.style.cssText = "display:flex;gap:8px";
+    const print = document.createElement("button");
+    print.type = "button";
+    print.className = "btn-primary";
+    print.textContent = "چاپ / ذخیره PDF";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn-secondary";
+    close.textContent = "بازگشت";
+    controls.append(print, close);
+    toolbar.append(note, controls);
+    const frame = document.createElement("iframe");
+    frame.title = "پیش‌نمایش گزارش برای ذخیره PDF";
+    frame.style.cssText = "width:100%;flex:1;min-height:0;border:1px solid var(--border);border-radius:10px;background:#fff";
+    frame.srcdoc = html;
+    print.addEventListener("click", () => {
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+        setText(byId("seoStrategyStatus"), "در پنجره چاپ، گزینه «ذخیره به‌صورت PDF» را انتخاب کن.");
+      } catch {
+        setText(byId("seoStrategyStatus"), "چاپ در این مرورگر در دسترس نیست؛ گزارش Word را از همین بخش دریافت کن یا صفحه را در Chrome باز کن.");
+      }
+    });
+    close.addEventListener("click", () => overlay.remove());
+    overlay.append(toolbar, frame);
+    document.body.append(overlay);
+    setText(byId("seoStrategyStatus"), "پیش‌نمایش گزارش باز شد. برای ساخت PDF، دکمه «چاپ / ذخیره PDF» را در بالای پیش‌نمایش بزن.");
+  }
+
   function printSeoPdfReport() {
-    let printWindow;
+    let printWindow = null;
     try {
       const html = buildSeoReportHtml();
-      printWindow = window.open("", "_blank");
-      if (!printWindow) {
-        setText(byId("seoStrategyStatus"), "پنجره چاپ مسدود شد؛ اجازه بازشدن پنجره برای دریافت PDF را فعال کن.");
+      // A popup must be opened synchronously in the original button click.
+      try { printWindow = window.open("about:blank", "_blank"); } catch {}
+      if (printWindow && !printWindow.closed) {
+        printWindow.document.open();
+        printWindow.document.write(html);
+        printWindow.document.close();
+        window.setTimeout(() => {
+          try {
+            if (!printWindow.closed) {
+              printWindow.focus();
+              printWindow.print();
+            }
+          } catch {
+            showSeoPrintFallback(html);
+          }
+        }, 700);
+        setText(byId("seoStrategyStatus"), "گزارش در پنجره چاپ باز شد؛ گزینه «ذخیره به‌صورت PDF» را انتخاب کن.");
         return;
       }
-      printWindow.document.open();
-      printWindow.document.write(html);
-      printWindow.document.close();
-      window.setTimeout(() => {
-        if (!printWindow.closed) {
-          printWindow.focus();
-          printWindow.print();
-        }
-      }, 350);
+      // Do not use a hidden iframe: embedded mobile browsers often suppress its
+      // print dialog. Show an actionable, full-screen preview instead.
+      showSeoPrintFallback(html);
     } catch (error) {
-      printWindow?.close();
+      try { printWindow?.close(); } catch {}
       setText(byId("seoStrategyStatus"), error?.message || "آماده‌سازی PDF ناموفق بود.");
     }
   }
@@ -1017,23 +1113,14 @@
     };
   }
 
-  function downloadSeoStrategyPackage() {
+  async function downloadSeoStrategyPackage() {
     const pack = buildSeoStrategyPackage();
     const blob = new Blob(["\uFEFF", JSON.stringify(pack, null, 2)], { type: "application/json;charset=utf-8" });
-    if (!window.URL || typeof URL.createObjectURL !== "function") {
-      throw new Error("مرورگر امکان ساخت فایل دانلودی را فراهم نکرد. لطفاً از مرورگر به‌روز استفاده کن.");
-    }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "NAVA-SEO-Strategy-" + new Date().toISOString().slice(0, 10) + ".json";
-    link.hidden = true;
-    link.rel = "noopener";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-    setText(byId("seoStrategyStatus"), "فایل JSON استراتژی سئو آماده دانلود شد.");
+    const filename = "NAVA-SEO-Strategy-" + new Date().toISOString().slice(0, 10) + ".json";
+    const result = await downloadSeoBlob(blob, filename);
+    setSeoExportStatus(result.shared
+      ? "بسته استراتژی به منوی اشتراک‌گذاری گوشی فرستاده شد؛ گزینه ذخیره فایل را انتخاب کن."
+      : "درخواست دانلود بسته کامل استراتژی ارسال شد.", result.url, result.filename);
   }
 
   function renderStrategyReply(reply) {
@@ -1817,8 +1904,8 @@
       byId("seoModeManual")?.addEventListener("click", () => setStrategyMode("manual"));
       setStrategyMode("smart");
       byId("seoManualWordExport")?.addEventListener("click", downloadSeoWordReport);
-      byId("seoStrategyPackageExport")?.addEventListener("click", () => {
-        try { downloadSeoStrategyPackage(); }
+      byId("seoStrategyPackageExport")?.addEventListener("click", async () => {
+        try { await downloadSeoStrategyPackage(); }
         catch (error) { setText(byId("seoStrategyStatus"), error?.message || "دریافت بسته سئو ناموفق بود."); }
       });
       byId("seoManualPdfExport")?.addEventListener("click", printSeoPdfReport);
