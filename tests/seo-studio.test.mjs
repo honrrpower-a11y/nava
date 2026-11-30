@@ -403,3 +403,15 @@ test("SEO strategy output stays directly below its form and no empty results tab
   assert.doesNotMatch(tabSetup, /panels\.reports\.append\(outputCard\)/);
   assert.match(html, /id="seoNaviOutputCard"/);
 });
+
+test("SEO strategy Word, JSON and PDF exports use mobile-compatible download and print fallbacks", () => {
+  assert.match(studio, /function downloadSeoBlob\(blob, filename\)/);
+  assert.match(studio, /link\.setAttribute\("download", filename\)/);
+  assert.match(studio, /downloadSeoBlob\(blob, "NAVA-SEO-Report\.doc"\)/);
+  assert.match(studio, /downloadSeoBlob\(blob, "NAVA-SEO-Strategy-/);
+  assert.match(studio, /function printSeoPdfReport\(\)/);
+  assert.match(studio, /window\.open\("about:blank", "_blank"\)/);
+  assert.match(studio, /same-page iframe/);
+  assert.match(studio, /seoManualWordExport.*addEventListener/);
+  assert.match(studio, /seoManualPdfExport.*addEventListener/);
+});
