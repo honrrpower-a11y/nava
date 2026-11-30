@@ -4682,7 +4682,7 @@ window.navaSeoNaviRequest = function({ message, context, strategy = false, seoSt
     messageOverride: cleanMessage,
     serviceOverride: service,
     contextOverride: seoContext,
-    seoReport: strategy !== true && seoStrategy !== true && seoAction !== true,
+    seoReport: strategy !== true && seoStrategy !== true && seoAction !== true && seoContentQa !== true,
     seoStrategy: strategy === true || seoStrategy === true,
     seoAction: seoAction === true,
     seoContentQa: seoContentQa === true,
