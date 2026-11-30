@@ -985,7 +985,7 @@
       "برنامه استراتژی قبلی:",
       byId("seoStrategyReply")?.innerText?.slice(0, 6000) || "در دسترس نیست.",
       "فقط همین اقدام را آماده کن و پاسخ را با این سرفصل‌های دقیق و به همین ترتیب بنویس: «خلاصه اصلاح»، «محل دقیق اعمال»، «خروجی آماده اعمال»، «مراحل اجرای گام‌به‌گام»، «معیار پذیرش و روش آزمون»، «نیازمندی دسترسی و بازگشت».",
-      "در «خروجی آماده اعمال» به‌جای توصیه کلی، مقدار نهایی قابل کپی را ارائه کن: برای title و meta description متن نهایی؛ برای H1/H2 تیتر نهایی؛ برای محتوا متن کامل آماده انتشار؛ برای alt متن دقیق هر تصویر؛ برای لینک‌سازی anchor و URL مقصد؛ برای structured data کد JSON-LD کامل و معتبر. اگر چند صفحه هدف است، خروجی هر URL را جدا کن.",
+      "در «خروجی آماده اعمال» به‌جای توصیه کلی، مقدار نهایی قابل کپی را ارائه کن: برای title و meta description متن نهایی؛ برای H1/H2 تیتر نهایی؛ برای محتوا متن کامل آماده انتشار را با HTML معنایی سازگار با WordPress شامل h2، h3، p، ul، li، strong و a بنویس و در این بخش از Markdown استفاده نکن؛ برای alt متن دقیق هر تصویر؛ برای لینک‌سازی anchor و URL مقصد؛ برای structured data کد JSON-LD کامل و معتبر. اگر چند صفحه هدف است، خروجی هر URL را جدا کن.",
       "اگر اقدام نیازمند تغییر کد است، فقط وقتی فایل و ساختار واقعی آن در شواهد موجود است patch دقیق با مسیر فایل و بلوک کد کامل بده؛ در غیر این صورت کد یا مسیر فایل را حدس نزن و پیش‌نیاز دسترسی به مخزن/توسعه‌دهنده را مشخص کن.",
       "پلتفرم سایت (مثل WordPress، Shopify یا کدنویسی اختصاصی) را فقط از شواهد واقعی تشخیص بده؛ اگر نامشخص است، آن را نامشخص اعلام کن و دستورالعمل عمومی و قابل فهم بده.",
       "مراحل اجرا باید شماره‌گذاری‌شده، قابل انجام برای مبتدی و محدود به همین اقدام باشند. در پایان روش بازبینی و بازگردانی تغییر را بنویس.",
@@ -1667,7 +1667,13 @@
     const executionIntro = document.createElement("section");
     executionIntro.className = "seo-execution-intro";
     executionIntro.innerHTML = '<div class="seo-execution-intro-copy"><span class="studio-step">NAVA SEO / ACTION CENTER</span><h2>مرکز اجرای سئو</h2><p>برنامه ۳۰/۶۰/۹۰ روزه را به اقدام‌های قابل پیگیری تبدیل کن. هر اقدام را با NAVI آماده کن، خروجی را بررسی کن و فقط با تأیید خودت به WordPress بفرست.</p></div><div class="seo-execution-summary" id="seoExecutionSummary" aria-live="polite"><span>هنوز برنامه‌ای برای اجرا بارگذاری نشده است.</span></div><div class="seo-execution-empty" id="seoExecutionEmpty"><p>بعد از ساخت استراتژی، اقدام‌های ۹۰ روزه اینجا ظاهر می‌شوند.</p><button class="btn-secondary" type="button" data-seo-open-strategy>رفتن به استراتژی NAVI</button></div><p class="seo-execution-evidence-note">Search Console فقط برای خواندن آمار و مقایسه عملکرد استفاده می‌شود. سوابق اقدام‌ها و ممیزی‌ها در همین مرورگر نگهداری می‌شوند؛ تغییرات زنده سایت بدون تأیید مالک انجام نمی‌شوند.</p>';
-    panels.execution.append(executionIntro, roadmap, actionWorkspace);
+    const historyHost = byId("seoActionHistory");
+    const historyPanel = document.createElement("section");
+    historyPanel.className = "seo-execution-history-panel";
+    const historyTitle = document.createElement("h3");
+    historyTitle.textContent = "سوابق اجرا و مقایسه نتایج";
+    if (historyHost) historyPanel.append(historyTitle, historyHost);
+    panels.execution.append(executionIntro, roadmap, actionWorkspace, historyPanel);
 
     gscWorkspace.removeChild(wordpressWorkspace);
     panels.gsc.append(gscWorkspace);
