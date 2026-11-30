@@ -73,7 +73,7 @@ function normalizeSiteUrl(input) {
   return url;
 }
 function wpApiUrl(siteUrl, resource) {
-  return new URL(API_ROOT + resource, siteUrl.replace(/\/+$/, "") + "/").href;
+  return new URL(API_ROOT.slice(1) + resource, siteUrl.replace(/\/+$/, "") + "/").href;
 }
 function authHeader(username, password) {
   return "Basic " + btoa(unescape(encodeURIComponent(username + ":" + password)));
