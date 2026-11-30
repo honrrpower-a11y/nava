@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="office-workspace.css?v=office-back-to-top-20261118-1">
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
   <script src="app.js?v=seo-action-execution-20261129-1&build=seo-indexable-studios-20261130-1" defer></script>
-  <script src="seo-studio.js?v=seo-strategy-package-export-20261130-1" defer></script>
+  <script src="seo-studio.js?v=seo-collapsible-outputs-20261130-1" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
@@ -824,7 +824,7 @@
           <div class="seo-finding-list" id="seoFindingList"></div>
           <div class="seo-navi-note"><span class="seo-navi-symbol">✦</span><div><strong>تحلیل هوشمند گزارش</strong><p>پس از پایان بررسی فنی، گزارش همین صفحه به‌صورت خودکار برای NAVI فرستاده می‌شود.</p></div><span class="seo-navi-state" id="seoNaviHandoffState">در انتظار تحلیل فنی</span></div>
           <section class="seo-navi-reply-wrap" id="seoNaviReplyWrap" hidden aria-live="polite">
-            <div class="seo-navi-reply-heading"><h3>پاسخ NAVI</h3><button class="btn-secondary seo-reply-copy" type="button" id="seoNaviReplyCopy" hidden>کپی متن</button></div><div class="seo-navi-reply" id="seoNaviReply"></div>
+            <div class="seo-navi-reply-heading"><h3>پاسخ NAVI</h3><button class="btn-secondary seo-reply-copy" type="button" id="seoNaviReplyCopy" hidden>کپی متن</button></div><details class="seo-output-disclosure"><summary>نمایش متن پاسخ NAVI</summary><div class="seo-navi-reply" id="seoNaviReply"></div></details>
           </section>
         </section>
 
@@ -955,8 +955,11 @@
           </section>
           <section class="seo-site-findings-panel" id="seoSiteFindingsPanel" aria-live="polite">
             <div class="seo-site-findings-heading"><h3>یافته‌های بین‌صفحه‌ای و ساختار سایت</h3><span>فقط بر پایه صفحات ممیزی‌شده</span></div>
-            <div id="seoSiteFindings" hidden></div>
-            <p class="seo-link-graph-summary" id="seoLinkGraphSummary" hidden></p>
+            <details class="seo-output-disclosure">
+              <summary>نمایش جزئیات یافته‌ها</summary>
+              <div id="seoSiteFindings" hidden></div>
+              <p class="seo-link-graph-summary" id="seoLinkGraphSummary" hidden></p>
+            </details>
           </section>
           <section class="seo-manual-export-actions" id="seoManualExportActions" hidden aria-label="خروجی گزارش سفارشی">
             <div><strong>گزارش آماده ارائه</strong><span>نسخه قابل ویرایش Word یا نسخه چاپی PDF</span></div>
@@ -975,7 +978,7 @@
           <section class="seo-action-workspace" id="seoActionWorkspace" hidden aria-live="polite">
             <div class="seo-action-workspace-heading"><div><span class="studio-step">NAVI SEO EXECUTION</span><h3 id="seoActionTitle">آماده‌سازی اصلاح</h3></div><span>پیش‌نویس اجرایی؛ انتشار روی سایت نیازمند تأیید و دسترسی مالک است.</span></div>
             <p class="seo-action-status" id="seoActionStatus" role="status"></p>
-            <div class="seo-action-reply" id="seoActionReply"></div>
+            <details class="seo-output-disclosure"><summary>نمایش متن کامل اصلاح پیشنهادی NAVI</summary><div class="seo-action-reply" id="seoActionReply"></div></details>
             <div class="seo-strategy-reply-actions">
               <button class="btn-secondary" type="button" id="seoActionCopy">کپی خروجی اصلاح</button>
               <button class="btn-secondary" type="button" id="seoActionDownload">دریافت پیش‌نویس متنی</button>
@@ -991,11 +994,11 @@
             <div class="seo-strategy-summary" id="seoStrategySummary"></div>
             <div class="seo-strategy-reply-actions"><button class="btn-secondary" type="button" id="seoStrategySummaryCopy" hidden>کپی خلاصه استراتژی</button></div>
           </section>
-          <section class="seo-strategy-panel seo-strategy-full-panel" id="seoStrategyFullPanel" hidden>
-            <h3>استراتژی کامل</h3>
+          <details class="seo-strategy-panel seo-strategy-full-panel seo-output-disclosure" id="seoStrategyFullPanel" hidden>
+            <summary>نمایش متن کامل استراتژی</summary>
             <div class="seo-strategy-reply" id="seoStrategyReply" aria-live="polite"></div>
             <div class="seo-strategy-reply-actions"><button class="btn-secondary" type="button" id="seoStrategyCopy" hidden>کپی متن کامل استراتژی</button></div>
-          </section>
+          </details>
         </aside>
       </div>
     </div>
