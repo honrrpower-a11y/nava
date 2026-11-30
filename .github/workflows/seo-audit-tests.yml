@@ -21,8 +21,10 @@ on:
     paths:
       - "modules/seo.js"
       - "modules/google-search-console.js"
+      - "modules/wordpress.js"
       - "index.js"
       - "tests/google-search-console.test.mjs"
+      - "tests/wordpress-seo-connector.test.mjs"
       - "index.html"
       - "seo-studio.js"
       - "seo-studio.css"
@@ -50,4 +52,4 @@ jobs:
           node --experimental-default-type=module --check modules/wordpress.js
           node --experimental-default-type=module --check index.js
       - name: Run SEO audit regression tests
-        run: node --experimental-default-type=module --test tests/seo-audit-engine.test.mjs tests/seo-studio.test.mjs tests/google-search-console.test.mjs
+        run: node --experimental-default-type=module --test tests/seo-audit-engine.test.mjs tests/seo-studio.test.mjs tests/google-search-console.test.mjs tests/wordpress-seo-connector.test.mjs
