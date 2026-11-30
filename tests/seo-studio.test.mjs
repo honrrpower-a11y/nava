@@ -443,7 +443,8 @@ test("SEO execution center owns the 90-day roadmap, action workspace, task summa
   const end = studio.indexOf("function init()", start);
   const tabs = studio.slice(start, end);
   assert.match(tabs, /id: "execution", label: "مرکز اجرا"/);
-  assert.match(tabs, /panels\.execution\.append\(executionIntro, roadmap, actionWorkspace\)/);
+  assert.match(tabs, /historyPanel\.append\(historyTitle, historyHost\)/);
+  assert.match(tabs, /panels\.execution\.append\(executionIntro, roadmap, actionWorkspace, historyPanel\)/);
   assert.match(tabs, /activateSeoWorkspace = activate/);
   assert.match(studio, /function renderSeoExecutionSummary\(\)/);
   assert.match(studio, /function recordSeoExecutionEvent\(actionId, type, detail = ""\)/);
@@ -464,6 +465,7 @@ test("SEO action-to-WordPress handoff only prefills an eligible complete content
   assert.match(studio, /if \(!confirmed\)/);
   assert.match(studio, /confirmed: true, title, content, excerpt/);
   assert.match(studio, /wordpress_draft_created/);
+  assert.match(studio, /HTML معنایی سازگار با WordPress/);
 });
 
 
