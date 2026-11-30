@@ -655,11 +655,11 @@
   }
   function extractSeoActionReadyOutput(reply) {
     const source = String(reply || "");
-    const startMatch = source.match(/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?خروجی آماده اعمال(?:\\*\\*)?\\s*[:：]?\\s*/i);
+    const startMatch = source.match(/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?خروجی آماده اعمال(?:\*\*)?\s*[:：]?\s*/i);
     if (!startMatch) return "";
     const start = startMatch.index + startMatch[0].length, tail = source.slice(start);
-    const next = tail.search(/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:مراحل اجرای گام‌به‌گام|معیار پذیرش و روش آزمون|نیازمندی دسترسی و بازگشت)(?:\\*\\*)?\\s*[:：]?/i);
-    return tail.slice(0, next < 0 ? tail.length : next).trim().replace(/^\\*+|\\*+$/g, "");
+    const next = tail.search(/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?(?:مراحل اجرای گام‌به‌گام|معیار پذیرش و روش آزمون|نیازمندی دسترسی و بازگشت)(?:\*\*)?\s*[:：]?/i);
+    return tail.slice(0, next < 0 ? tail.length : next).trim().replace(/^\*+|\*+$/g, "");
   }
   function isSeoWordPressDraftAction(action) {
     return /مقاله|محتوا|صفحه فرود|لندینگ|راهنما|محصول|خدمت|دسته.?بندی|وبلاگ|پست/i.test([action?.title, action?.deliverable, action?.body].join(" "));
@@ -954,6 +954,7 @@
       return;
     }
     activeSeoActionId = action.id;
+    if (byId("seoActionToWordPress")) byId("seoActionToWordPress").hidden = true;
     writeSeoActionStatus(action.id, "in_progress");
     recordSeoExecutionEvent(action.id, "action_started", "NAVI آماده‌سازی این اقدام را آغاز کرد.");
     updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${action.id}"]`)?.closest(".seo-roadmap-action"), "in_progress");
@@ -1814,7 +1815,10 @@
         setText(byId("seoActionStatus"), "آماده‌سازی اقدام ناموفق بود.");
         setText(byId("seoActionReply"), message);
         byId("seoActionToWordPress") && (byId("seoActionToWordPress").hidden = true);
+        writeSeoActionStatus(activeSeoActionId, "planned");
+        updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action"), "planned");
         recordSeoExecutionEvent(activeSeoActionId, "action_failed", message);
+        renderSeoExecutionSummary();
         window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
