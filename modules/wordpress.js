@@ -172,6 +172,57 @@ function editableWordPressSnapshot(item, supportedMeta = {}) {
     seoMeta: Object.fromEntries(Object.entries(supportedMeta).filter(([, key]) => key).map(([field, key]) => [field, String(meta[key] ?? "")]))
   };
 }
+
+function analyzeWordPressContentItem(item, type, siteUrl, supportedMeta = {}) {
+  const title = String(item?.title?.raw ?? item?.title?.rendered ?? "").replace(/<[^>]*>/g, " ").trim();
+  const content = String(item?.content?.raw ?? item?.content?.rendered ?? "");
+  const plain = content.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'").replace(/\s+/g, " ").trim();
+  const wordCount = plain ? plain.split(/\s+/).length : 0;
+  const h1Count = (content.match(/<h1\b/gi) || []).length;
+  const h2Count = (content.match(/<h2\b/gi) || []).length;
+  const imageTags = content.match(/<img\b[^>]*>/gi) || [];
+  const missingAlt = imageTags.filter(tag => {
+    const match = tag.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    return !match || !String(match[1] ?? match[2] ?? match[3] ?? "").trim();
+  });
+  const links = content.match(/<a\b[^>]*\bhref\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi) || [];
+  let internalLinks = 0;
+  for (const tag of links) {
+    const match = tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const href = String(match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
+    if (!href || href.startsWith("#") || /^(mailto:|tel:|javascript:)/i.test(href)) continue;
+    try {
+      const target = new URL(href, siteUrl);
+      if (target.hostname === new URL(siteUrl).hostname) internalLinks += 1;
+    } catch {}
+  }
+  const meta = item?.meta && typeof item.meta === "object" ? item.meta : {};
+  const descriptionKey = supportedMeta.metaDescription;
+  const metaDescription = descriptionKey ? String(meta[descriptionKey] ?? "").trim() : "";
+  const findings = [];
+  const add = (code, severity, titleText, detail, recommendation) =>
+    findings.push({ code, severity, title: titleText, detail, recommendation });
+  if (!title) add("WP_CONTENT_TITLE_MISSING", "critical", "عنوان صفحه ثبت نشده", "عنوان محتوای WordPress خالی است.", "عنوان روشن و منطبق با هدف صفحه بنویس.");
+  else if (title.length > 70) add("WP_CONTENT_TITLE_LONG", "warning", "عنوان صفحه طولانی است", "عنوان فعلی " + title.length + " نویسه دارد؛ طول به‌تنهایی معیار قطعی کیفیت نیست.", "عنوان را بدون حذف موضوع اصلی و با حفظ وضوح بازنویسی کن.");
+  if (descriptionKey && !metaDescription) add("WP_CONTENT_META_DESCRIPTION_MISSING", "warning", "توضیحات متا ثبت نشده", "فیلد توضیحات متا از طریق REST API قابل‌خواندن است اما مقدار آن خالی است.", "توضیح منحصربه‌فرد و دقیق متناسب با محتوای همین صفحه بنویس.");
+  else if (metaDescription && (metaDescription.length < 70 || metaDescription.length > 170))
+    add("WP_CONTENT_META_DESCRIPTION_LENGTH", "info", "طول توضیحات متا نیازمند بازبینی", "توضیحات متا " + metaDescription.length + " نویسه دارد؛ طول به‌تنهایی عامل رتبه‌بندی یا معیار قطعی نیست.", "متن را از نظر وضوح، پوشش موضوع و دعوت به اقدام بررسی کن.");
+  if (!h1Count) add("WP_CONTENT_H1_MISSING", "warning", "تیتر اصلی H1 در محتوای صفحه پیدا نشد", "در HTML محتوای دریافت‌شده تگ H1 وجود ندارد؛ عنوان قالب ممکن است جداگانه نمایش داده شود.", "ساختار صفحه را بررسی و در صورت نبود تیتر اصلی، یک H1 معنادار اضافه کن.");
+  else if (h1Count > 1) add("WP_CONTENT_MULTIPLE_H1", "info", "چند H1 در محتوای صفحه وجود دارد", "تعداد H1های موجود در محتوای WordPress: " + h1Count + ".", "سلسله‌مراتب تیترها را بازبینی کن؛ چند H1 لزوماً خطای فنی قطعی نیست.");
+  if (missingAlt.length) add("WP_CONTENT_IMAGE_ALT_MISSING", "warning", "تصویر بدون متن جایگزین", missingAlt.length + " تصویر از " + imageTags.length + " تصویر، alt خالی یا ثبت‌نشده دارند.", "برای تصاویر معنادار متن جایگزین توصیفی و متناسب با خود تصویر ثبت کن؛ تصاویر تزئینی می‌توانند alt خالی داشته باشند.");
+  if (wordCount > 0 && wordCount < 80) add("WP_CONTENT_THIN_REVIEW", "info", "حجم متن کم است و نیاز به بررسی دارد", "حدود " + wordCount + " واژه در محتوای قابل‌استخراج دیده شد؛ کوتاهی به‌تنهایی به معنی کیفیت پایین نیست.", "بررسی کن آیا صفحه برای پاسخ کامل به نیاز مخاطب کافی است؛ متن را صرفاً برای افزایش تعداد واژه‌ها طولانی نکن.");
+  if (wordCount >= 100 && !internalLinks) add("WP_CONTENT_NO_INTERNAL_LINKS", "info", "لینک داخلی در متن پیدا نشد", "در محتوای قابل‌دسترسی، لینک داخلی شناسایی نشد.", "در صورت ارتباط موضوعی، به صفحات واقعی و مرتبط سایت لینک بده.");
+  return {
+    id: Number(item.id), type, status: String(item.status || ""), modified: String(item.modified || ""),
+    url: String(item.link || ""), title, slug: String(item.slug || ""), wordCount,
+    h1Count, h2Count, imageCount: imageTags.length, imagesMissingAlt: missingAlt.length,
+    internalLinks, metaDescriptionAvailable: Boolean(descriptionKey), findings
+  };
+}
+
 function editableMediaSnapshot(item) {
   return {
     altText: String(item?.alt_text ?? ""),
@@ -315,6 +366,48 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
     } catch (error) {
       if (error?.message === "WP_MEDIA_STALE") return fail("تصویر از زمان بارگذاری تغییر کرده است؛ دوباره آن را بارگذاری کن.", 409, corsOrigin, error.message);
       if (error?.message === "WP_MEDIA_VERIFY_FAILED") return fail("WordPress تغییر را پذیرفت، اما متن جایگزین در بازخوانی تأیید نشد؛ نسخه پشتیبان نگهداری شده است.", 502, corsOrigin, error.message);
+      return fail(messageFor(error), 502, corsOrigin, error.message);
+    }
+  }
+
+  if (url.pathname === "/wp/content-audit" && request.method === "GET") {
+    const limit = Math.max(10, Math.min(100, Number(url.searchParams.get("limit")) || 50));
+    try {
+      const [pageMeta, postMeta] = await Promise.all([
+        supportedSeoMetaKeys(row.site_url, credentials, "pages"),
+        supportedSeoMetaKeys(row.site_url, credentials, "posts")
+      ]);
+      const fetchType = async type => {
+        const query = new URLSearchParams({
+          per_page: String(limit), page: "1", status: "publish", context: "edit",
+          orderby: "modified", order: "desc",
+          _fields: "id,status,modified,link,title,slug,content,meta"
+        });
+        const items = await wpRequest(row.site_url, credentials, type + "?" + query.toString());
+        return Array.isArray(items) ? items : [];
+      };
+      const [pages, posts] = await Promise.all([fetchType("pages"), fetchType("posts")]);
+      const rows = [
+        ...pages.map(item => analyzeWordPressContentItem(item, "pages", row.site_url, pageMeta)),
+        ...posts.map(item => analyzeWordPressContentItem(item, "posts", row.site_url, postMeta))
+      ];
+      const titleGroups = new Map();
+      rows.forEach(item => {
+        const key = item.title.toLocaleLowerCase().replace(/\s+/g, " ").trim();
+        if (key) titleGroups.set(key, [...(titleGroups.get(key) || []), item]);
+      });
+      for (const group of titleGroups.values()) if (group.length > 1) {
+        group.forEach(item => item.findings.push({
+          code: "WP_CONTENT_DUPLICATE_TITLE", severity: "warning", title: "عنوان تکراری بین چند صفحه",
+          detail: "همین عنوان در " + group.length + " محتوای منتشرشده دیده شد: " + group.map(entry => entry.url).join(" | "),
+          recommendation: "هدف و نیت هر صفحه را مقایسه کن و برای هر صفحه عنوان متمایز بنویس؛ صرف تشابه عنوان اثبات‌کننده محتوای تکراری نیست."
+        }));
+      }
+      const findingsCount = rows.reduce((sum, item) => sum + item.findings.length, 0);
+      return json({ success: true, siteUrl: row.site_url, scannedAt: new Date().toISOString(),
+        limits: { pages: limit, posts: limit }, scanned: { pages: pages.length, posts: posts.length, total: rows.length },
+        findingsCount, items: rows }, 200, corsOrigin);
+    } catch (error) {
       return fail(messageFor(error), 502, corsOrigin, error.message);
     }
   }
