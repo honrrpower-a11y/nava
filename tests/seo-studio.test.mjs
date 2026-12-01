@@ -616,8 +616,10 @@ test("SEO execution history helpers are available to strategy rendering before i
   const initIndex = studio.indexOf("  function init() {");
   const historyIndex = studio.indexOf("  function renderSeoExecutionHistory() {");
   const readHistoryIndex = studio.indexOf("  function readSeoExecutionHistory() {");
-  assert.ok(initIndex > 0 && historyIndex > 0 && readHistoryIndex > 0);
+  const implementationValidatorIndex = studio.indexOf("  function inspectSeoImplementationDraft(reply) {");
+  assert.ok(initIndex > 0 && historyIndex > 0 && readHistoryIndex > 0 && implementationValidatorIndex > 0);
   assert.ok(historyIndex < initIndex, "history renderer must be in the outer SEO studio scope");
   assert.ok(readHistoryIndex < initIndex, "history reader must be in the outer SEO studio scope");
+  assert.ok(implementationValidatorIndex < initIndex, "implementation validator must be visible to outer WordPress handoff helpers");
   assert.match(studio, /function renderStrategyVisuals\(reply\)[\s\S]*?renderSeoExecutionHistory\(\)/);
 });
