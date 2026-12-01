@@ -565,7 +565,7 @@
     const config = window.NAVA_SEO_CONFIG;
     const token = config?.getToken?.();
     const site = byId("seoStrategySite")?.value?.trim() || "";
-    if (!config?.apiBase || !token || !site) return null;
+    if (!config?.apiBase || !token) return null;
     return { url: config.apiBase + "/managed-sites/seo-workspace", token, site };
   }
 
@@ -590,7 +590,8 @@
   async function seoWorkspaceRequest(method, workspace = null) {
     const config = seoWorkspaceApiUrl();
     if (!config) return null;
-    const url = method === "GET"
+    if (method === "PUT" && !config.site) throw new Error("برای ذخیره پروژه، ابتدا نشانی سایت را وارد کن.");
+    const url = method === "GET" && config.site
       ? config.url + "?site=" + encodeURIComponent(config.site)
       : config.url;
     const response = await fetch(url, {
@@ -646,6 +647,11 @@
       const result = await seoWorkspaceRequest("GET");
       const workspace = result?.workspace;
       if (!workspace || workspace.schema !== "nava.seo.workspace.v1") return;
+      const siteInput = byId("seoStrategySite");
+      if (siteInput && !siteInput.value.trim() && result.siteUrl) {
+        siteInput.value = result.siteUrl;
+        siteInput.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       seoWorkspaceHydrating = true;
       try {
         localStorage.setItem(seoActionStorageKey(), JSON.stringify(workspace.statuses || {}));
