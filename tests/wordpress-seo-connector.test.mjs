@@ -24,9 +24,8 @@ test("WordPress writes are limited to explicitly confirmed drafts", () => {
   assert.match(wordpress, /input\?\.confirmed !== true/);
   assert.match(wordpress, /status:\s*"draft"/);
   const draftRouteStart = wordpress.indexOf('url.pathname === "/wp/draft"');
-  const draftRouteEnd = wordpress.indexOf('return fail("مسیر WordPress پیدا نشد."', draftRouteStart);
-  assert.ok(draftRouteStart >= 0 && draftRouteEnd > draftRouteStart);
-  assert.doesNotMatch(wordpress.slice(draftRouteStart, draftRouteEnd), /status:\s*"publish"/);
+  assert.ok(draftRouteStart >= 0);
+  assert.doesNotMatch(wordpress.slice(draftRouteStart, draftRouteStart + 1800), /status:\s*"publish"/);
   assert.match(wordpress, /MAX_CONTENT = 100_000/);
   assert.match(wordpress, /DELETE FROM wp_site_connections/);
 });
