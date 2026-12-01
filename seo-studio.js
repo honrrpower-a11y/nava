@@ -1215,7 +1215,19 @@
     const list = byId("seoRoadmapActionList");
     const phaseSummary = byId("seoRoadmapPhaseSummary");
     if (!host || !list || !phaseSummary) return;
-    const source = String(reply || "");
+    const source = String(reply || "").trim();
+    if (!source) {
+      // Clearing the previous strategy before a request is not a failed roadmap.
+      // Do not run completeness validation until an actual NAVI reply arrives.
+      seoActionsById = new Map();
+      list.replaceChildren();
+      phaseSummary.replaceChildren();
+      host.hidden = true;
+      setText(byId("seoStrategyStatus"), "در انتظار دریافت پاسخ استراتژی از NAVI…");
+      renderSeoExecutionSummary();
+      renderSeoExecutionHistory();
+      return;
+    }
     const structuredActions = parseSeoRoadmapJson(source);
     const actions = structuredActions.length ? structuredActions : parseSeoRoadmapText(source);
     const validation = validateSeoRoadmapActions(actions);
