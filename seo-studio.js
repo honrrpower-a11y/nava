@@ -2077,6 +2077,83 @@
     });
   }
 
+  function readSeoExecutionHistory() {
+    try {
+      const value = JSON.parse(localStorage.getItem("nava.seo.execution-history.v1") || "[]");
+      return Array.isArray(value) ? value.slice(0, 30) : [];
+    } catch { return []; }
+  }
+
+  function renderSeoExecutionHistory() {
+    const host = byId("seoActionHistory");
+    if (!host) return;
+    host.replaceChildren();
+    const snapshots = readSeoAuditSnapshots();
+    const snapshotHeading = document.createElement("strong");
+    snapshotHeading.textContent = "مقایسه نتایج ممیزی واقعی";
+    host.append(snapshotHeading);
+    if (snapshots.length >= 2) {
+      const latest = snapshots[0], previous = snapshots[1];
+      const row = document.createElement("div"); row.className = "seo-action-history-row";
+      const title = document.createElement("span"); title.textContent = "آخرین بررسی در برابر بررسی قبلی";
+      const meta = document.createElement("small");
+      meta.textContent = "صفحات بررسی‌شده: " + Number(previous.audited || 0).toLocaleString("fa-IR") + " ← " + Number(latest.audited || 0).toLocaleString("fa-IR") +
+        " · خطاهای بحرانی: " + Number(previous.counts?.critical || 0).toLocaleString("fa-IR") + " ← " + Number(latest.counts?.critical || 0).toLocaleString("fa-IR") +
+        " · هشدارها: " + Number(previous.counts?.warning || 0).toLocaleString("fa-IR") + " ← " + Number(latest.counts?.warning || 0).toLocaleString("fa-IR");
+      row.append(title, meta); host.append(row);
+      if (previous.gsc && latest.gsc) {
+        const gscRow = document.createElement("div"); gscRow.className = "seo-action-history-row";
+        const gscTitle = document.createElement("span"); gscTitle.textContent = "Search Console · تغییر شاخص‌ها";
+        const delta = (now, before) => { const value = Number(now || 0) - Number(before || 0); return (value > 0 ? "+" : "") + value.toLocaleString("fa-IR"); };
+        const gscMeta = document.createElement("small");
+        gscMeta.textContent = "بازه قبلی: " + (previous.gsc.startDate || "نامشخص") + " تا " + (previous.gsc.endDate || "نامشخص") +
+          " · بازه جدید: " + (latest.gsc.startDate || "نامشخص") + " تا " + (latest.gsc.endDate || "نامشخص") +
+          " · کلیک: " + delta(latest.gsc.clicks, previous.gsc.clicks) +
+          " · نمایش: " + delta(latest.gsc.impressions, previous.gsc.impressions) +
+          " · CTR: " + ((Number(latest.gsc.ctr || 0) - Number(previous.gsc.ctr || 0)) * 100).toFixed(2) + " واحد درصد" +
+          " · میانگین رتبه: " + (latest.gsc.avgPosition == null || previous.gsc.avgPosition == null ? "داده کافی نیست" : delta(latest.gsc.avgPosition, previous.gsc.avgPosition));
+        gscRow.append(gscTitle, gscMeta); host.append(gscRow);
+      }
+    } else {
+      const note = document.createElement("p");
+      note.textContent = "برای مقایسه قبل و بعد، پس از اعمال تغییر توسط خودت، ممیزی سایت و دریافت دوباره آمار Search Console را اجرا کن.";
+      host.append(note);
+    }
+
+    const events = readSeoExecutionEvents();
+    const eventHeading = document.createElement("strong"); eventHeading.textContent = "تاریخچه تغییر وضعیت و اجرا"; host.append(eventHeading);
+    const eventLabels = {
+      action_started: "شروع آماده‌سازی با NAVI", action_prepared: "خروجی NAVI آماده شد",
+      action_failed: "آماده‌سازی ناموفق", status_changed: "تغییر وضعیت پیگیری",
+      package_saved: "ثبت بسته اجرایی", wordpress_prefill: "انتقال به فرم WordPress",
+      wordpress_draft_created: "ساخت پیش‌نویس WordPress", gsc_synced: "دریافت آمار Search Console"
+    };
+    if (!events.length) {
+      const empty = document.createElement("p"); empty.textContent = "هنوز رویدادی ثبت نشده است."; host.append(empty);
+    } else events.slice(0, 12).forEach(item => {
+      const eventRow = document.createElement("div"); eventRow.className = "seo-action-history-row";
+      const eventTitle = document.createElement("span");
+      eventTitle.textContent = (item.actionId || "SEO") + " · " + (eventLabels[item.type] || item.type);
+      const eventMeta = document.createElement("small");
+      eventMeta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + (item.detail ? " · " + item.detail : "");
+      eventRow.append(eventTitle, eventMeta); host.append(eventRow);
+    });
+
+    const history = readSeoExecutionHistory();
+    const packageHeading = document.createElement("strong"); packageHeading.textContent = "بسته‌های اجرایی ذخیره‌شده در این مرورگر"; host.append(packageHeading);
+    if (!history.length) {
+      const empty = document.createElement("p"); empty.textContent = "هنوز بسته‌ای ثبت نشده است."; host.append(empty); return;
+    }
+    history.slice(0, 8).forEach(item => {
+      const packageRow = document.createElement("div"); packageRow.className = "seo-action-history-row";
+      const title = document.createElement("span"); title.textContent = (item.actionId || "SEO") + " · " + (item.title || "بسته اصلاح");
+      const meta = document.createElement("small");
+      meta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + " · " + (item.status === "applied_by_owner" ? "اعمال‌شده توسط مالک؛ نیازمند ممیزی مجدد" : "پیش‌نویس آماده؛ اعمال‌نشده");
+      packageRow.append(title, meta); host.append(packageRow);
+    });
+  }
+
+
   function init() {
     initSeoWorkspaceTabs();
     seoSearchConsoleImport = restoreSeoSearchConsoleImport();
@@ -2382,82 +2459,6 @@
         "نتیجه سئو یا ایندکس‌شدن با آماده‌شدن این بسته تضمین نمی‌شود."
       ]
     };
-  }
-
-  function readSeoExecutionHistory() {
-    try {
-      const value = JSON.parse(localStorage.getItem("nava.seo.execution-history.v1") || "[]");
-      return Array.isArray(value) ? value.slice(0, 30) : [];
-    } catch { return []; }
-  }
-
-  function renderSeoExecutionHistory() {
-    const host = byId("seoActionHistory");
-    if (!host) return;
-    host.replaceChildren();
-    const snapshots = readSeoAuditSnapshots();
-    const snapshotHeading = document.createElement("strong");
-    snapshotHeading.textContent = "مقایسه نتایج ممیزی واقعی";
-    host.append(snapshotHeading);
-    if (snapshots.length >= 2) {
-      const latest = snapshots[0], previous = snapshots[1];
-      const row = document.createElement("div"); row.className = "seo-action-history-row";
-      const title = document.createElement("span"); title.textContent = "آخرین بررسی در برابر بررسی قبلی";
-      const meta = document.createElement("small");
-      meta.textContent = "صفحات بررسی‌شده: " + Number(previous.audited || 0).toLocaleString("fa-IR") + " ← " + Number(latest.audited || 0).toLocaleString("fa-IR") +
-        " · خطاهای بحرانی: " + Number(previous.counts?.critical || 0).toLocaleString("fa-IR") + " ← " + Number(latest.counts?.critical || 0).toLocaleString("fa-IR") +
-        " · هشدارها: " + Number(previous.counts?.warning || 0).toLocaleString("fa-IR") + " ← " + Number(latest.counts?.warning || 0).toLocaleString("fa-IR");
-      row.append(title, meta); host.append(row);
-      if (previous.gsc && latest.gsc) {
-        const gscRow = document.createElement("div"); gscRow.className = "seo-action-history-row";
-        const gscTitle = document.createElement("span"); gscTitle.textContent = "Search Console · تغییر شاخص‌ها";
-        const delta = (now, before) => { const value = Number(now || 0) - Number(before || 0); return (value > 0 ? "+" : "") + value.toLocaleString("fa-IR"); };
-        const gscMeta = document.createElement("small");
-        gscMeta.textContent = "بازه قبلی: " + (previous.gsc.startDate || "نامشخص") + " تا " + (previous.gsc.endDate || "نامشخص") +
-          " · بازه جدید: " + (latest.gsc.startDate || "نامشخص") + " تا " + (latest.gsc.endDate || "نامشخص") +
-          " · کلیک: " + delta(latest.gsc.clicks, previous.gsc.clicks) +
-          " · نمایش: " + delta(latest.gsc.impressions, previous.gsc.impressions) +
-          " · CTR: " + ((Number(latest.gsc.ctr || 0) - Number(previous.gsc.ctr || 0)) * 100).toFixed(2) + " واحد درصد" +
-          " · میانگین رتبه: " + (latest.gsc.avgPosition == null || previous.gsc.avgPosition == null ? "داده کافی نیست" : delta(latest.gsc.avgPosition, previous.gsc.avgPosition));
-        gscRow.append(gscTitle, gscMeta); host.append(gscRow);
-      }
-    } else {
-      const note = document.createElement("p");
-      note.textContent = "برای مقایسه قبل و بعد، پس از اعمال تغییر توسط خودت، ممیزی سایت و دریافت دوباره آمار Search Console را اجرا کن.";
-      host.append(note);
-    }
-
-    const events = readSeoExecutionEvents();
-    const eventHeading = document.createElement("strong"); eventHeading.textContent = "تاریخچه تغییر وضعیت و اجرا"; host.append(eventHeading);
-    const eventLabels = {
-      action_started: "شروع آماده‌سازی با NAVI", action_prepared: "خروجی NAVI آماده شد",
-      action_failed: "آماده‌سازی ناموفق", status_changed: "تغییر وضعیت پیگیری",
-      package_saved: "ثبت بسته اجرایی", wordpress_prefill: "انتقال به فرم WordPress",
-      wordpress_draft_created: "ساخت پیش‌نویس WordPress", gsc_synced: "دریافت آمار Search Console"
-    };
-    if (!events.length) {
-      const empty = document.createElement("p"); empty.textContent = "هنوز رویدادی ثبت نشده است."; host.append(empty);
-    } else events.slice(0, 12).forEach(item => {
-      const eventRow = document.createElement("div"); eventRow.className = "seo-action-history-row";
-      const eventTitle = document.createElement("span");
-      eventTitle.textContent = (item.actionId || "SEO") + " · " + (eventLabels[item.type] || item.type);
-      const eventMeta = document.createElement("small");
-      eventMeta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + (item.detail ? " · " + item.detail : "");
-      eventRow.append(eventTitle, eventMeta); host.append(eventRow);
-    });
-
-    const history = readSeoExecutionHistory();
-    const packageHeading = document.createElement("strong"); packageHeading.textContent = "بسته‌های اجرایی ذخیره‌شده در این مرورگر"; host.append(packageHeading);
-    if (!history.length) {
-      const empty = document.createElement("p"); empty.textContent = "هنوز بسته‌ای ثبت نشده است."; host.append(empty); return;
-    }
-    history.slice(0, 8).forEach(item => {
-      const packageRow = document.createElement("div"); packageRow.className = "seo-action-history-row";
-      const title = document.createElement("span"); title.textContent = (item.actionId || "SEO") + " · " + (item.title || "بسته اصلاح");
-      const meta = document.createElement("small");
-      meta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + " · " + (item.status === "applied_by_owner" ? "اعمال‌شده توسط مالک؛ نیازمند ممیزی مجدد" : "پیش‌نویس آماده؛ اعمال‌نشده");
-      packageRow.append(title, meta); host.append(packageRow);
-    });
   }
 
   function saveSeoExecutionPackage() {
