@@ -580,7 +580,7 @@
     in_progress: "در حال اجرا",
     prepared: "خروجی آماده بررسی",
     wp_draft: "پیش‌نویس WordPress ساخته شد",
-    completed: "انجام‌شده توسط کاربر"
+    completed: "اعمال‌شده روی سایت؛ ممیزی مجدد لازم است"
   };
   function seoSiteHost() {
     try { return new URL(byId("seoStrategySite")?.value || "https://default.invalid").hostname.toLowerCase(); }
@@ -1822,10 +1822,42 @@
       byId("seoWordPressRollbackPanel").hidden = false;
       byId("seoWordPressRollbackConfirm").checked = false;
       byId("seoWordPressTechnicalConfirm").checked = false;
-      setText(status, "تغییر روی صفحه انتخاب‌شده اعمال شد. نسخه پشتیبان ثبت شده؛ شناسه پیگیری: " + lastWordPressChangeId);
-      recordSeoExecutionEvent("WP-" + current.id, "wordpress_technical_change", "فیلدهای " + data.change.changedFields.join("، ") + " با تأیید مالک اعمال شد.");
       await loadWordPressTechnicalHistory();
-      await loadWordPressPage();
+      const verifiedPage = await loadWordPressPage();
+      const verified = Boolean(verifiedPage) && Object.entries(changes).every(([key, value]) =>
+        String(verifiedPage[key] ?? "") === String(value ?? ""));
+      if (verified) {
+        const actionId = pendingSeoWordPressActionId;
+        if (actionId) {
+          writeSeoActionStatus(actionId, "completed");
+          updateSeoExecutionPackageStatus(actionId, "applied_by_owner");
+          updateSeoActionCardStatus(
+            document.querySelector(`[data-seo-action="${actionId}"]`)?.closest(".seo-roadmap-action"),
+            "completed"
+          );
+          recordSeoExecutionEvent(actionId, "wordpress_technical_change",
+            "فیلدهای " + data.change.changedFields.join("، ") + " روی صفحه " + verifiedPage.link +
+            " اعمال و با دریافت مجدد صفحه تأیید شد. شناسه نسخه پشتیبان: " + lastWordPressChangeId);
+          renderSeoExecutionSummary();
+          pendingSeoWordPressActionId = "";
+        } else {
+          recordSeoExecutionEvent("WP-" + current.id, "wordpress_technical_change",
+            "فیلدهای " + data.change.changedFields.join("، ") + " اعمال و با دریافت مجدد صفحه تأیید شد. شناسه نسخه پشتیبان: " + lastWordPressChangeId);
+        }
+        setText(status, "اصلاح روی سایت اعمال شد و نسخه تازه صفحه با مقادیر پیشنهادی تطبیق دارد. نسخه پشتیبان: " + lastWordPressChangeId);
+      } else {
+        if (pendingSeoWordPressActionId) {
+          writeSeoActionStatus(pendingSeoWordPressActionId, "prepared");
+          updateSeoActionCardStatus(
+            document.querySelector(`[data-seo-action="${pendingSeoWordPressActionId}"]`)?.closest(".seo-roadmap-action"),
+            "prepared"
+          );
+          recordSeoExecutionEvent(pendingSeoWordPressActionId, "wordpress_verification_failed",
+            "WordPress درخواست اعمال را پذیرفت، اما بازخوانی صفحه نتوانست همه مقادیر را تأیید کند. نسخه پشتیبان: " + lastWordPressChangeId);
+          renderSeoExecutionSummary();
+        }
+        setText(status, "WordPress درخواست اصلاح را پذیرفت، اما تأیید خودکار همه فیلدها ممکن نشد. صفحه را دستی بررسی کن؛ نسخه پشتیبان ثبت شده است.");
+      }
     } catch (error) {
       setText(status, error?.message || "اعمال تغییر WordPress ناموفق بود.");
     } finally { button.disabled = false; }
@@ -1898,16 +1930,21 @@
   async function prepareSeoTechnicalActionForWordPress() {
     const patch = extractSeoWordPressTechnicalPatch(byId("seoActionReply")?.textContent || "");
     if (!patch) { setText(byId("seoActionStatus"), "NAVI هنوز بسته فنی ساختاریافته و دارای URL دقیق تولید نکرده است."); return; }
+    pendingSeoWordPressActionId = activeSeoActionId;
     activateSeoWorkspace?.("wordpress");
     byId("seoWordPressTargetType").value = patch.type;
     await loadWordPressPages(patch.targetUrl);
     const select = byId("seoWordPressTargetPage");
     if (!select?.value) {
+      pendingSeoWordPressActionId = "";
       setText(byId("seoWordPressTechnicalStatus"), "صفحه هدف در فهرست WordPress پیدا نشد. آن را با جست‌وجو انتخاب کن؛ هیچ تغییری اعمال نشده است.");
       return;
     }
     const page = await loadWordPressPage();
-    if (!page) return;
+    if (!page) {
+      pendingSeoWordPressActionId = "";
+      return;
+    }
     if (patch.title) byId("seoWordPressTechnicalTitle").value = patch.title;
     if (patch.slug) byId("seoWordPressTechnicalSlug").value = patch.slug;
     if (patch.excerpt) byId("seoWordPressTechnicalExcerpt").value = patch.excerpt;
@@ -2084,6 +2121,21 @@
     } catch { return []; }
   }
 
+  function updateSeoExecutionPackageStatus(actionId, status) {
+    if (!actionId) return;
+    try {
+      const history = readSeoExecutionHistory();
+      let changed = false;
+      history.forEach(item => {
+        if (item.actionId !== actionId) return;
+        item.status = status;
+        item.updatedAt = new Date().toISOString();
+        changed = true;
+      });
+      if (changed) localStorage.setItem("nava.seo.execution-history.v1", JSON.stringify(history.slice(0, 30)));
+    } catch { /* Local package history must never block a verified CMS update. */ }
+  }
+
   function renderSeoExecutionHistory() {
     const host = byId("seoActionHistory");
     if (!host) return;
@@ -2124,6 +2176,8 @@
     const eventHeading = document.createElement("strong"); eventHeading.textContent = "تاریخچه تغییر وضعیت و اجرا"; host.append(eventHeading);
     const eventLabels = {
       action_started: "شروع آماده‌سازی با NAVI", action_prepared: "خروجی NAVI آماده شد",
+      wordpress_technical_change: "اصلاح تأییدشده روی WordPress اعمال و بررسی شد",
+      wordpress_verification_failed: "اعمال انجام شد؛ تأیید نهایی نیازمند بررسی مجدد است",
       action_failed: "آماده‌سازی ناموفق", status_changed: "تغییر وضعیت پیگیری",
       package_saved: "ثبت بسته اجرایی", wordpress_prefill: "انتقال به فرم WordPress",
       wordpress_draft_created: "ساخت پیش‌نویس WordPress", gsc_synced: "دریافت آمار Search Console"
