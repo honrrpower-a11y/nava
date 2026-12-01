@@ -108,7 +108,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-wp-technical-rollback-history-20261201-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -119,7 +119,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-wp-technical-rollback-history-20261201-2/);
+  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
 });
 
 
@@ -141,7 +141,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-wp-technical-rollback-history-20261201-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -307,7 +307,7 @@ test("SEO content handoff offers evidence-bound quality review and NAVI revision
   assert.match(backend, /const isSeoContentQaRequest = input\.seoContentQa === true/);
   assert.match(backend, /کنترل کیفیت یا اصلاح پیش‌نویس محتوای تولیدشده/);
   assert.match(backend, /حجم جست‌وجو، رتبه، ترافیک، CTR، بک‌لینک/);
-  assert.match(html, /seo-studio\.js\?v=seo-wp-technical-rollback-history-20261201-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
   assert.match(styles, /seo-content-quality-review/);
 });
 
@@ -340,6 +340,47 @@ test("SEO roadmap validates all eight actions and required execution fields", ()
   assert.deepEqual(JSON.parse(JSON.stringify(incomplete.incompleteIds)), ["A-03"]);
   assert.equal(incomplete.valid, false);
   assert.match(studio, /نقشه راه برای پیگیری کامل نیست/);
+});
+
+
+test("SEO roadmap text fallback parser is present and parses labeled action blocks", () => {
+  const start = studio.indexOf("function parseSeoRoadmapText(source) {");
+  const end = studio.indexOf("function validateSeoRoadmapActions(actions) {", start);
+  assert.ok(start >= 0 && end > start, "text fallback parser must exist before roadmap validation");
+  const parserSource = studio.slice(start, end);
+  const parseText = vm.runInNewContext("(() => { " + parserSource + "; return parseSeoRoadmapText; })()");
+  const sample = Array.from({ length: 8 }, (_, index) => [
+    "A-" + String(index + 1).padStart(2, "0") + ": اقدام " + (index + 1),
+    "بازه اجرا: روزهای ۱ تا ۳۰",
+    "صفحه هدف: /services",
+    "مسئول: متخصص سئو",
+    "پیش‌نیاز: دسترسی به CMS",
+    "خروجی قابل تحویل: صفحه اصلاح‌شده",
+    "معیار پذیرش: تأیید مالک",
+    "KPI: کلیک ارگانیک",
+    "وضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده"
+  ].join("\\n")).join("\\n");
+  const parsed = parseText(sample);
+  assert.equal(parsed.length, 8);
+  assert.equal(parsed[0].id, "A-01");
+  assert.equal(parsed[7].id, "A-08");
+  assert.equal(parsed[0].period, "روزهای ۱ تا ۳۰");
+  assert.equal(parsed[0].target, "/services");
+  assert.equal(parsed[0].acceptance, "تأیید مالک");
+});
+
+test("SEO strategy request matches the server completeness contract", () => {
+  assert.match(studio, /دو ورودی مشخص C-01 و C-02/);
+  assert.match(studio, /شناسه‌های K-01 تا K-04/);
+  assert.match(studio, /شناسه‌های P-01 تا P-05/);
+  assert.match(studio, /«بازه اجرا:/);
+  assert.match(studio, /«صفحه هدف:/);
+  assert.match(studio, /«مسئول:/);
+  assert.match(studio, /«پیش‌نیاز:/);
+  assert.match(studio, /«خروجی قابل تحویل:/);
+  assert.match(studio, /«معیار پذیرش:/);
+  assert.match(studio, /«وضعیت اجرا:/);
+  assert.match(studio, /JSON مکمل بلوک‌های متنی است/);
 });
 
 test("SEO roadmap parser extracts nested JSON and Persian execution-field aliases", () => {
@@ -487,7 +528,7 @@ test("SEO execution center owns the 90-day roadmap, action workspace, task summa
   assert.match(studio, /مقایسه نتایج ممیزی واقعی/);
   assert.match(studio, /تاریخچه تغییر وضعیت و اجرا/);
   assert.match(html, /id="seoActionToWordPress" hidden/);
-  assert.match(html, /seo-studio\.js\?v=seo-wp-technical-rollback-history-20261201-2/);
+  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
   assert.match(styles, /seo-execution-summary/);
 });
 
