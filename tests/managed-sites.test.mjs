@@ -58,12 +58,16 @@ test("SEO workspace persistence is authenticated, owner-scoped, bounded, and ava
   assert.match(moduleSource, /url\.pathname === "\/managed-sites\/seo-workspace"/);
   assert.match(moduleSource, /\["GET", "PUT"\]\.includes\(request\.method\)/);
   assert.match(moduleSource, /WHERE owner_id = \? AND site_host = \?/);
+  assert.match(moduleSource, /WHERE owner_id = \? ORDER BY updated_at DESC LIMIT 1/);
+  assert.match(moduleSource, /siteUrl: row\?\.site_url \|\| null/);
   assert.match(moduleSource, /ON CONFLICT\(owner_id, site_host\) DO UPDATE/);
   assert.match(moduleSource, /workspaceJson\.length > 180000/);
   assert.match(moduleSource, /authorizeNaviRequest\(request, env\)/);
   assert.match(seoStudio, /\/managed-sites\/seo-workspace/);
   assert.match(seoStudio, /loadSeoWorkspaceFromServer/);
   assert.match(seoStudio, /saveSeoWorkspaceToServer/);
+  assert.match(seoStudio, /if \(!config\?\.apiBase \|\| !token\) return null/);
+  assert.match(seoStudio, /!siteInput\.value\.trim\(\) && result\.siteUrl/);
   assert.match(seoStudio, /renderRestoredSeoRoadmap/);
   assert.match(seoStudio, /nava\.seo\.workspace\.v1/);
 });
