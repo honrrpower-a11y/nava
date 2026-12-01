@@ -892,3 +892,120 @@
   #seoPage .seo-mode-entry-cards{grid-template-columns:1fr;gap:10px}
   #seoPage .seo-mode-entry-card{min-height:0;padding:16px}
 }
+
+
+/* Theme consistency pass: execution, WordPress and managed-site cards use NAVA's live theme tokens. */
+#seoPage .seo-execution-intro,
+#seoPage .seo-execution-history-panel,
+#seoPage .seo-wp-technical,
+#seoPage .seo-wp-rollback,
+#seoPage .seo-wp-media-tools,
+#seoPage .seo-wp-content-audit,
+#seoPage .seo-managed-sites-form,
+#seoPage .seo-managed-site-verification,
+#seoPage .seo-managed-sites-audit {
+  border-color:var(--border);
+  background:var(--panel);
+  color:var(--text);
+}
+#seoPage .seo-wp-media-current,
+#seoPage .seo-wp-content-audit-summary,
+#seoPage .seo-managed-site-card,
+#seoPage .seo-managed-site-verification code,
+#seoPage .seo-managed-sites-form .studio-control,
+#seoPage .seo-managed-site-verification .studio-control {
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--panel2);
+  color:var(--text);
+}
+#seoPage .seo-managed-site-card,
+#seoPage .seo-managed-sites-form,
+#seoPage .seo-managed-site-verification,
+#seoPage .seo-wp-media-tools,
+#seoPage .seo-wp-content-audit {
+  box-sizing:border-box;
+}
+#seoPage .seo-wp-media-tools p,
+#seoPage .seo-wp-content-audit p,
+#seoPage .seo-managed-site-state,
+#seoPage .seo-managed-sites-form p,
+#seoPage .seo-managed-site-verification p {
+  color:var(--muted);
+}
+#seoPage .seo-roadmap-action-controls {
+  display:grid;
+  gap:8px;
+  margin-top:10px;
+}
+#seoPage .seo-roadmap-action-controls select,
+#seoPage .seo-action-workspace select,
+#seoPage .seo-wp-technical select,
+#seoPage .seo-wp-rollback select,
+#seoPage .seo-managed-sites-form input,
+#seoPage .seo-managed-sites-form select,
+#seoPage .seo-managed-sites-form textarea,
+#seoPage .seo-managed-site-verification input,
+#seoPage .seo-managed-site-verification select,
+#seoPage .seo-wp-media-tools input,
+#seoPage .seo-wp-media-tools textarea,
+#seoPage .seo-wp-content-audit input,
+#seoPage .seo-wp-content-audit select {
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--panel2);
+  color:var(--text);
+  color-scheme:light dark;
+  font:inherit;
+  font-size:.84rem;
+  line-height:1.7;
+}
+#seoPage .seo-roadmap-action-controls select option,
+#seoPage .seo-action-workspace select option,
+#seoPage .seo-wp-technical select option,
+#seoPage .seo-wp-rollback select option,
+#seoPage .seo-managed-sites-form select option,
+#seoPage .seo-managed-site-verification select option {
+  background:var(--panel);
+  color:var(--text);
+}
+#seoPage .seo-roadmap-action-controls select:focus-visible,
+#seoPage .seo-action-workspace select:focus-visible,
+#seoPage .seo-wp-technical select:focus-visible,
+#seoPage .seo-wp-rollback select:focus-visible,
+#seoPage .seo-managed-sites-form :is(input,select,textarea):focus-visible,
+#seoPage .seo-managed-site-verification :is(input,select):focus-visible,
+#seoPage .seo-wp-media-tools :is(input,textarea):focus-visible,
+#seoPage .seo-wp-content-audit :is(input,select):focus-visible {
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+  border-color:var(--blue);
+}
+#seoPage .seo-roadmap-action-controls select:hover,
+#seoPage .seo-action-workspace select:hover,
+#seoPage .seo-wp-technical select:hover,
+#seoPage .seo-wp-rollback select:hover {
+  border-color:var(--gold);
+}
+#seoPage .seo-managed-sites-form button,
+#seoPage .seo-managed-site-verification button,
+#seoPage .seo-wp-media-tools button,
+#seoPage .seo-wp-content-audit button,
+#seoPage .seo-wp-technical button {
+  min-height:40px;
+  border-radius:10px;
+}
+@media(max-width:600px) {
+  #seoPage .seo-roadmap-action-controls,
+  #seoPage .seo-managed-site-actions,
+  #seoPage .seo-managed-sites-toolbar {
+    width:100%;
+  }
+  #seoPage .seo-roadmap-action-controls select {
+    min-height:44px;
+  }
+}
