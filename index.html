@@ -1011,8 +1011,27 @@
                   <label class="seo-wp-confirm"><input id="seoWordPressRollbackConfirm" type="checkbox"> بازگردانی نسخه قبلی همین تغییر را تأیید می‌کنم.</label>
                   <button class="btn-secondary" id="seoWordPressRollbackButton" type="button">بازگردانی نسخه قبلی</button>
                 </div>
+                <section class="seo-wp-media-tools" id="seoWordPressMediaPanel">
+                  <h4>بهینه‌سازی متن جایگزین تصاویر</h4>
+                  <p class="seo-gsc-help">NAVI می‌تواند تصاویر کتابخانه رسانه WordPress را بررسی و متن جایگزین (alt) پیشنهادی آماده کند. هر تصویر جداگانه انتخاب و تأیید می‌شود؛ تغییرات نسخه پشتیبان و امکان بازگردانی دارند.</p>
+                  <label for="seoWordPressMediaSearch">جست‌وجوی تصویر در کتابخانه رسانه</label>
+                  <div class="seo-wp-page-picker">
+                    <input id="seoWordPressMediaSearch" class="studio-control" type="search" placeholder="نام یا بخشی از نام تصویر">
+                    <button class="btn-secondary" id="seoWordPressLoadMedia" type="button">دریافت تصاویر</button>
+                  </div>
+                  <label for="seoWordPressMediaSelect">تصویر هدف</label>
+                  <select id="seoWordPressMediaSelect" class="studio-control"><option value="">ابتدا تصاویر را دریافت کن</option></select>
+                  <button class="btn-secondary" id="seoWordPressLoadMediaItem" type="button">بارگذاری تصویر انتخاب‌شده</button>
+                  <p id="seoWordPressMediaStatus" role="status" aria-live="polite"></p>
+                  <div id="seoWordPressMediaCurrent" class="seo-wp-media-current" hidden></div>
+                  <label for="seoWordPressMediaAltText">متن جایگزین پیشنهادی (Alt Text)</label>
+                  <textarea id="seoWordPressMediaAltText" class="studio-control" rows="3" maxlength="500" placeholder="توصیف دقیق و کوتاه تصویر برای دسترس‌پذیری و موتورهای جست‌وجو"></textarea>
+                  <button class="btn-secondary" id="seoWordPressMediaPreview" type="button">پیش‌نمایش تغییر</button>
+                  <pre id="seoWordPressMediaPreviewOutput" class="seo-wp-technical-preview"></pre>
+                  <label class="seo-wp-confirm"><input id="seoWordPressMediaConfirm" type="checkbox"> متن جایگزین را بررسی کردم و اجازه می‌دهم فقط برای همین تصویر ذخیره شود.</label>
+                  <button class="btn-primary" id="seoWordPressMediaApply" type="button">اعمال متن جایگزین تأییدشده</button>
+                </section>
               </section>
- 
             </section>
             <label for="seoSearchConsoleCsv">داده واقعی سرچ کنسول (اختیاری)</label>
             <div class="seo-gsc-file-row"><label class="seo-gsc-file-picker" for="seoSearchConsoleCsv">انتخاب فایل CSV از گوشی یا رایانه</label><input id="seoSearchConsoleCsv" type="file" accept=".csv,text/csv" class="seo-gsc-native-input" aria-label="انتخاب فایل CSV سرچ کنسول"><button class="btn-secondary" id="seoSearchConsoleClear" type="button" hidden>حذف فایل</button></div>
