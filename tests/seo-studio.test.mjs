@@ -628,6 +628,7 @@ test("SEO execution history helpers are available to strategy rendering before i
 test("SEO technical WordPress execution links the roadmap action and marks it complete only after read-back verification", () => {
   assert.ok(studio.includes("function updateSeoExecutionPackageStatus(actionId, status)"));
   assert.ok(studio.includes("pendingSeoWordPressActionId = activeSeoActionId"));
+  assert.ok(studio.includes('pendingSeoWordPressActionId = "";\n      setText(byId("seoWordPressTechnicalStatus"), "صفحه هدف در فهرست WordPress پیدا نشد.'));
   assert.ok(studio.includes("const verifiedPage = await loadWordPressPage()"));
   assert.ok(studio.includes("Object.entries(changes).every(([key, value]) =>"));
   assert.ok(studio.includes('writeSeoActionStatus(actionId, "completed")'));
