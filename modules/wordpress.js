@@ -134,7 +134,7 @@ async function connection(db, ownerId) {
 
 function normalizeTechnicalFields(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
-  const allowed = ["title", "content", "excerpt", "slug"];
+  const allowed = ["title", "content", "excerpt", "slug", "seoTitle", "metaDescription"];
   const fields = {};
   for (const key of allowed) {
     if (!Object.prototype.hasOwnProperty.call(input, key)) continue;
@@ -151,10 +151,14 @@ function normalizeTechnicalFields(input) {
 }
 async function supportedSeoMetaKeys(siteUrl, credentials, type) {
   const restType = type === "posts" ? "post" : "page";
-  const details = await wpRequest(siteUrl, credentials, "types/" + restType + "?context=edit");
-  const registered = details?.schema?.properties?.meta?.properties || {};
-  return Object.fromEntries(Object.entries(SEO_META_CANDIDATES).map(([field, candidates]) =>
-    [field, candidates.find(key => Object.prototype.hasOwnProperty.call(registered, key)) || ""]));
+  try {
+    const details = await wpRequest(siteUrl, credentials, "types/" + restType + "?context=edit");
+    const registered = details?.schema?.properties?.meta?.properties || {};
+    return Object.fromEntries(Object.entries(SEO_META_CANDIDATES).map(([field, candidates]) =>
+      [field, candidates.find(key => Object.prototype.hasOwnProperty.call(registered, key)) || ""]));
+  } catch {
+    return { seoTitle: "", metaDescription: "" };
+  }
 }
 function editableWordPressSnapshot(item, supportedMeta = {}) {
   const meta = item?.meta && typeof item.meta === "object" ? item.meta : {};
@@ -307,7 +311,7 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
         return fail("این نوع وضعیت صفحه برای اصلاح مستقیم پشتیبانی نمی‌شود؛ فقط صفحه منتشرشده یا پیش‌نویس.", 409, corsOrigin, "WP_PAGE_STATUS_UNSUPPORTED");
       }
       const snapshotFields = ["title", "content", "excerpt", "slug", "status", "seoMeta"];
-      const snapshotMatches = snapshotFields.every(key => String(expectedSnapshot[key] ?? "") === String(before[key] ?? ""));
+      const snapshotMatches = snapshotFields.every(key => JSON.stringify(expectedSnapshot[key] ?? "") === JSON.stringify(before[key] ?? ""));
       if (!before.modified || before.modified !== expectedModified || !snapshotMatches) {
         return fail("صفحه از زمان بارگذاری تغییر کرده است. دوباره آن را بارگذاری کن تا نسخه تازه بررسی شود.", 409, corsOrigin, "WP_PAGE_STALE");
       }
