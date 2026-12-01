@@ -108,7 +108,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-roadmap-parser-tolerant-20261201-2/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -119,7 +119,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
+  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-roadmap-parser-tolerant-20261201-2/);
 });
 
 
@@ -141,7 +141,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-roadmap-parser-tolerant-20261201-2/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -307,7 +307,7 @@ test("SEO content handoff offers evidence-bound quality review and NAVI revision
   assert.match(backend, /const isSeoContentQaRequest = input\.seoContentQa === true/);
   assert.match(backend, /کنترل کیفیت یا اصلاح پیش‌نویس محتوای تولیدشده/);
   assert.match(backend, /حجم جست‌وجو، رتبه، ترافیک، CTR، بک‌لینک/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-roadmap-parser-tolerant-20261201-2/);
   assert.match(styles, /seo-content-quality-review/);
 });
 
@@ -528,7 +528,7 @@ test("SEO execution center owns the 90-day roadmap, action workspace, task summa
   assert.match(studio, /مقایسه نتایج ممیزی واقعی/);
   assert.match(studio, /تاریخچه تغییر وضعیت و اجرا/);
   assert.match(html, /id="seoActionToWordPress" hidden/);
-  assert.match(html, /seo-studio\.js\?v=seo-strategy-parser-contract-20261201-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-roadmap-parser-tolerant-20261201-2/);
   assert.match(styles, /seo-execution-summary/);
 });
 
@@ -561,4 +561,31 @@ test("SEO WordPress handoff extracts only the ready-to-apply section between NAV
   ].join("\n");
   assert.match(extract(reply), /متن نهایی صفحه/);
   assert.doesNotMatch(extract(reply), /مراحل اجرای گام‌به‌گام/);
+});
+
+
+test("SEO roadmap text parser accepts Persian digits, Unicode dashes, and IDs embedded in headings", () => {
+  const start = studio.indexOf("function parseSeoRoadmapText(source) {");
+  const end = studio.indexOf("function validateSeoRoadmapActions(actions) {", start);
+  assert.ok(start >= 0 && end > start);
+  const parserSource = studio.slice(start, end).trim();
+  const parseText = vm.runInNewContext("(() => { " + parserSource + "; return parseSeoRoadmapText; })()");
+  const sample = Array.from({ length: 8 }, (_, index) => [
+    "### اقدام شماره " + "۰۱۲۳۴۵۶۷۸۹"[index + 1] + " — A–۰" + (index + 1) + ": عنوان اقدام",
+    "- **بازه اجرا:** روزهای ۱ تا ۳۰",
+    "- **صفحه هدف:** /services",
+    "- **مسئول:** متخصص سئو",
+    "- **پیش‌نیاز:** دسترسی به CMS",
+    "- **خروجی قابل تحویل:** صفحه اصلاح‌شده",
+    "- **معیار پذیرش:** تأیید مالک",
+    "- **KPI:** کلیک ارگانیک",
+    "- **وضعیت اجرا:** نیازمند اقدام مالک"
+  ].join("\n")).join("\n");
+  const parsed = parseText(sample);
+  assert.equal(parsed.length, 8);
+  assert.equal(parsed[0].id, "A-01");
+  assert.equal(parsed[7].id, "A-08");
+  assert.equal(parsed[0].period, "روزهای ۱ تا ۳۰");
+  assert.equal(parsed[0].target, "/services");
+  assert.equal(parsed[0].kpi, "کلیک ارگانیک");
 });

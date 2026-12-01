@@ -1141,46 +1141,64 @@
 
   function parseSeoRoadmapText(source) {
     const lines = String(source || "").replace(/\r/g, "").split("\n");
+    const normalizeDigits = value => String(value ?? "")
+      .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+      .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+    const normalizeLabel = value => String(value || "")
+      .replace(/\*\*/g, "").replace(/[*_]/g, "").replace(/^[\s#>*•\-]+|[\s:：|]+$/g, "")
+      .replace(/\s+/g, " ").trim().toLocaleLowerCase("fa");
+    const normalizeId = value => {
+      const normalized = normalizeDigits(value).toUpperCase().replace(/[‐‑‒–—−]/g, "-").replace(/\s+/g, "");
+      const match = normalized.match(/(?:^|[^A-Z0-9])A-?0?([1-8])(?:$|[^0-9])/);
+      return match ? "A-0" + match[1] : "";
+    };
     const starts = [];
-    const heading = /^\s*(?:#{1,6}\s*)?(?:[-*+]\s*)?(?:\|\s*)?(?:\*\*)?(?:اقدام(?:\s+شماره)?\s*)?(A-0[1-8])(?:\*\*)?\s*(?:(?:[|:：—–-])\s*)?(.*)$/i;
+    const idPattern = /(?:^|[^A-Z0-9])A\s*[‐‑‒–—−-]?\s*0?[1-8](?=$|[^0-9])/i;
     lines.forEach((line, index) => {
-      const match = line.match(heading);
-      if (match) starts.push({ index, id: match[1].toUpperCase(), title: match[2].replace(/\*\*/g, "").trim() });
+      const normalizedLine = normalizeDigits(line).replace(/[‐‑‒–—−]/g, "-");
+      const match = normalizedLine.match(idPattern);
+      if (!match) return;
+      const id = normalizeId(match[0]);
+      if (!id) return;
+      const title = line.replace(/^\s*(?:#{1,6}\s*)?(?:[-*+]\s*)?/, "")
+        .replace(/A\s*[‐‑‒–—−-]?\s*0?[1-8]/i, "")
+        .replace(/^[\s:：|—–-]+|[\s*|]+$/g, "").trim();
+      starts.push({ index, id, title });
     });
     const aliases = {
-      period: ["بازه اجرا", "زمان‌بندی", "زمان بندی", "بازه زمانی", "دوره اجرا"],
-      target: ["صفحه هدف", "صفحه/بخش هدف", "نشانی هدف", "url هدف", "هدف"],
-      owner: ["مسئول", "مسئول اجرا", "مالک اجرا", "مجری"],
-      prerequisite: ["پیش‌نیاز", "پیش نیاز", "وابستگی", "پیش‌شرط"],
-      deliverable: ["خروجی قابل تحویل", "خروجی", "تحویل‌دادنی", "محصول کار"],
-      acceptance: ["معیار پذیرش", "معیار تکمیل", "معیار موفقیت", "روش پذیرش"],
-      kpi: ["kpi", "شاخص سنجش", "شاخص کلیدی", "معیار سنجش"],
-      status: ["وضعیت اجرا", "وضعیت", "حالت اجرا"],
-      priority: ["اولویت", "اولویت اجرا"]
+      period: ["بازه اجرا", "زمان‌بندی", "زمان بندی", "بازه زمانی", "دوره اجرا", "زمان اجرا", "period", "timeline"],
+      target: ["صفحه هدف", "صفحه/بخش هدف", "نشانی هدف", "url هدف", "آدرس هدف", "هدف", "target", "target page", "target url"],
+      owner: ["مسئول", "مسئول اجرا", "مالک اجرا", "مجری", "owner", "responsible", "assignee"],
+      prerequisite: ["پیش‌نیاز", "پیش نیاز", "وابستگی", "پیش‌شرط", "prerequisite", "dependency"],
+      deliverable: ["خروجی قابل تحویل", "خروجی", "تحویل‌دادنی", "محصول کار", "deliverable", "output"],
+      acceptance: ["معیار پذیرش", "معیار تکمیل", "معیار موفقیت", "روش پذیرش", "acceptance", "acceptance criteria"],
+      kpi: ["kpi", "شاخص سنجش", "شاخص کلیدی", "معیار سنجش", "شاخص عملکرد"],
+      status: ["وضعیت اجرا", "وضعیت", "حالت اجرا", "status", "execution status"],
+      priority: ["اولویت", "اولویت اجرا", "priority"]
     };
-    return starts.map((entry, index) => {
+    const result = starts.map((entry, index) => {
       const blockLines = lines.slice(entry.index, index + 1 < starts.length ? starts[index + 1].index : lines.length);
-      const clean = blockLines.map(line => line.replace(/^[\s|]*[-*+]\s*/, "").replace(/\*\*/g, "").replace(/^\s*\|\s*/, "").replace(/\s*\|\s*$/, "").trim());
-      const field = key => {
-        for (const line of clean) {
-          const cells = line.split("|").map(cell => cell.trim()).filter(Boolean);
-          for (const cell of cells) {
-            const match = cell.match(/^([^:：=]+?)\s*[:：=]\s*(.*)$/);
-            if (!match) continue;
-            const label = match[1].trim().toLocaleLowerCase();
-            if (aliases[key].some(alias => label === alias.toLocaleLowerCase())) return match[2].trim();
+      const values = {};
+      for (const line of blockLines) {
+        const cells = line.split("|").map(cell => cell.trim()).filter(Boolean);
+        for (const cell of cells) {
+          const match = cell.replace(/^\s*[-*+]\s*/, "").match(/^([^:：=]+?)\s*[:：=]\s*(.*)$/);
+          if (!match) continue;
+          const label = normalizeLabel(match[1]);
+          for (const [key, names] of Object.entries(aliases)) {
+            if (!values[key] && names.some(alias => label === normalizeLabel(alias))) values[key] = match[2].replace(/\*\*/g, "").trim();
           }
         }
-        return "";
-      };
+      }
       return {
         id: entry.id, title: entry.title || entry.id,
-        period: field("period"), target: field("target"), owner: field("owner"),
-        prerequisite: field("prerequisite"), deliverable: field("deliverable"),
-        acceptance: field("acceptance"), kpi: field("kpi"), status: field("status"),
-        priority: field("priority"), body: blockLines.join("\n").trim()
+        period: values.period || "", target: values.target || "", owner: values.owner || "",
+        prerequisite: values.prerequisite || "", deliverable: values.deliverable || "",
+        acceptance: values.acceptance || "", kpi: values.kpi || "", status: values.status || "",
+        priority: values.priority || "", body: blockLines.join("\n").trim()
       };
     });
+    return result.filter((action, index, all) => all.findIndex(item => item.id === action.id) === index);
   }
 
   function validateSeoRoadmapActions(actions) {
