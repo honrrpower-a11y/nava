@@ -128,3 +128,44 @@ test("WordPress SEO metadata writes are capability-gated and included in stale c
   assert.match(studio, /current\.seoMeta\?\.\[key\]/);
   assert.match(studio, /verifiedPage\.seoMeta\?\.\[key\]/);
 });
+
+
+test("WordPress media alt text updates are image-only, owner-approved, verified, backed up, and reversible", () => {
+  assert.match(wordpress, /url\.pathname === "\/wp\/media"/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/media-item"/);
+  assert.match(wordpress, /url\.pathname === "\/wp\/media-alt-change"/);
+  assert.match(wordpress, /media_type: "image"/);
+  assert.match(wordpress, /WP_MEDIA_NOT_IMAGE/);
+  assert.match(wordpress, /WP_MEDIA_STALE/);
+  assert.match(wordpress, /WP_MEDIA_VERIFY_FAILED/);
+  assert.match(wordpress, /body: \{ alt_text: altText \}/);
+  assert.match(wordpress, /backup\.post_type === "media"/);
+  assert.match(wordpress, /WP_MEDIA_ROLLBACK_VERIFY_FAILED/);
+  assert.match(html, /id="seoWordPressMediaPanel"/);
+  assert.match(html, /id="seoWordPressMediaAltText"/);
+  assert.match(html, /id="seoWordPressMediaConfirm"/);
+  assert.match(studio, /function loadWordPressMedia\(\)/);
+  assert.match(studio, /function loadWordPressMediaItem\(\)/);
+  assert.match(studio, /function applyWordPressMediaAlt\(\)/);
+  assert.match(studio, /function extractSeoWordPressMediaAltPatch\(reply\)/);
+  assert.match(studio, /WP_MEDIA_ALT_PATCH/);
+  assert.match(studio, /prepareSeoMediaAltActionForWordPress/);
+});
+
+test("NAVI image alt patch parser requires a real image URL or positive WordPress media ID", () => {
+  const start = studio.indexOf("function extractSeoWordPressMediaAltPatch(reply) {");
+  const end = studio.indexOf("async function prepareSeoMediaAltActionForWordPress", start);
+  assert.ok(start >= 0 && end > start);
+  const parsePatch = vm.runInNewContext("(" + studio.slice(start, end).trim() + ")");
+  const reply = ["WP_MEDIA_ALT_PATCH", "```json", JSON.stringify({
+    sourceUrl: "https://example.com/wp-content/uploads/photo.jpg",
+    altText: "تصویر نمای نزدیک محصول روی میز"
+  }), "```"].join("\n");
+  assert.deepEqual(JSON.parse(JSON.stringify(parsePatch(reply))), {
+    mediaId: 0,
+    sourceUrl: "https://example.com/wp-content/uploads/photo.jpg",
+    altText: "تصویر نمای نزدیک محصول روی میز"
+  });
+  assert.equal(parsePatch(reply.replace("https://", "http://")), null);
+  assert.equal(parsePatch("WP_MEDIA_ALT_PATCH {\"sourceUrl\":\"not-a-url\",\"altText\":\"alt\"}"), null);
+});
