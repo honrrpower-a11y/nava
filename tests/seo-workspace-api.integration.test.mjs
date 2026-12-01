@@ -8,9 +8,9 @@ const source = readFileSync(new URL("../modules/managed-sites.js", import.meta.u
   .replace(/^import \{ authorizeNaviRequest \} from "\.\/navi-auth\.js";\s*$/m, "")
   .replace(/^import \{ discoverSite \} from "\.\/seo\.js";\s*$/m, "");
 
-let authResult = { valid: true, user: { id: "owner-a" } };
 const prefix = `
 const ALLOWED_ORIGIN = "https://honrrpower-a11y.github.io";
+let authResult = { valid: true, user: { id: "owner-a" } };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json" }
 });
