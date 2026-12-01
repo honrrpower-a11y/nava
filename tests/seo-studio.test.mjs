@@ -562,3 +562,30 @@ test("SEO WordPress handoff extracts only the ready-to-apply section between NAV
   assert.match(extract(reply), /متن نهایی صفحه/);
   assert.doesNotMatch(extract(reply), /مراحل اجرای گام‌به‌گام/);
 });
+
+
+test("SEO roadmap text parser accepts Persian digits, Unicode dashes, and IDs embedded in headings", () => {
+  const start = studio.indexOf("function parseSeoRoadmapText(source) {");
+  const end = studio.indexOf("function validateSeoRoadmapActions(actions) {", start);
+  assert.ok(start >= 0 && end > start);
+  const parserSource = studio.slice(start, end).trim();
+  const parseText = vm.runInNewContext("(() => { " + parserSource + "; return parseSeoRoadmapText; })()");
+  const sample = Array.from({ length: 8 }, (_, index) => [
+    "### اقدام شماره " + "۰۱۲۳۴۵۶۷۸۹"[index + 1] + " — A–۰" + (index + 1) + ": عنوان اقدام",
+    "- **بازه اجرا:** روزهای ۱ تا ۳۰",
+    "- **صفحه هدف:** /services",
+    "- **مسئول:** متخصص سئو",
+    "- **پیش‌نیاز:** دسترسی به CMS",
+    "- **خروجی قابل تحویل:** صفحه اصلاح‌شده",
+    "- **معیار پذیرش:** تأیید مالک",
+    "- **KPI:** کلیک ارگانیک",
+    "- **وضعیت اجرا:** نیازمند اقدام مالک"
+  ].join("\n")).join("\n");
+  const parsed = parseText(sample);
+  assert.equal(parsed.length, 8);
+  assert.equal(parsed[0].id, "A-01");
+  assert.equal(parsed[7].id, "A-08");
+  assert.equal(parsed[0].period, "روزهای ۱ تا ۳۰");
+  assert.equal(parsed[0].target, "/services");
+  assert.equal(parsed[0].kpi, "کلیک ارگانیک");
+});
