@@ -11,7 +11,7 @@ function normalizeManagedUrl(input) {
   let url;
   try { url = new URL(String(input || "").trim()); } catch { return null; }
   const host = url.hostname.toLowerCase();
-  const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":");
+        const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":");
   if (url.protocol !== "https:" || url.username || url.password || ip ||
       !host.includes(".") || host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal") ||
