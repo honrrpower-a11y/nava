@@ -177,7 +177,7 @@ test("SEO crawler performs bounded site-wide diagnostics and link-graph analysis
   assert.match(engine, /x-robots-tag/);
 });
 
-test("SEO roadmap actions can be prepared with NAVI and tracked by the user", () => {
+test("SEO strategy does not validate an empty placeholder as a missing roadmap", () => {\n  const start = studio.indexOf("function renderStrategyVisuals(reply)");\n  const end = studio.indexOf("function buildSeoStrategyPackage()", start);\n  const renderer = studio.slice(start, end);\n  assert.match(renderer, /const source = String\\(reply \\|\\| ""\\)\\.trim\\(\\);/);\n  assert.match(renderer, /if \\(!source\\) \\{[\\s\\S]*?در انتظار دریافت پاسخ استراتژی از NAVI/);\n  assert.match(renderer, /if \\(!source\\) \\{[\\s\\S]*?return;[\\s\\S]*?const structuredActions = parseSeoRoadmapJson\\(source\\);/);\n});\n\ntest("SEO roadmap actions can be prepared with NAVI and tracked by the user", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../seo-studio.css", import.meta.url), "utf8");
