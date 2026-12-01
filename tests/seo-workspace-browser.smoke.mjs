@@ -82,7 +82,7 @@ try {
     const styleOf = node => {
       if (!node) return null;
       const style = getComputedStyle(node);
-      return { background: style.backgroundColor, color: style.color, border: style.borderTopColor, display: style.display };
+      return { background: style.backgroundColor, color: style.color, border: style.borderTopColor };
     };
     return {
       theme: document.body.classList.contains("light") ? "light" : "dark",
@@ -96,12 +96,8 @@ try {
   const originalTheme = await page.evaluate(() => document.body.classList.contains("light") ? "light" : "dark");
   if (originalTheme !== "dark") await themeToggle.click();
   const darkSnapshot = await inspectExecutionTheme();
-  if (darkSnapshot.theme !== "dark") throw new Error("Theme toggle failed to activate dark theme.");
-  await themeToggle.click();
-  const lightSnapshot = await inspectExecutionTheme();
-  if (originalTheme === "dark") await themeToggle.click();
   assert.equal(darkSnapshot.theme, "dark", "SEO execution workspace did not enter dark theme.");
-  if (originalTheme === "dark") await themeToggle.click();
+  if (originalTheme !== "light") await themeToggle.click();
   const lightSnapshot = await inspectExecutionTheme();
   assert.equal(lightSnapshot.theme, "light", "SEO execution workspace did not enter light theme.");
   assert.equal(darkSnapshot.executionVisible, true, "SEO execution workspace is not visible in dark theme.");
@@ -121,7 +117,7 @@ try {
       "SEO execution controls have no computed border color.");
   }
   console.log("PASS: SEO execution workspace adapts to dark and light themes.");
-  await themeToggle.click(); // restore the originally selected theme for this test session
+  if (originalTheme === "light") await themeToggle.click();
   await page.locator("#seoWorkspaceTab-strategy").click();
 
   if (!hasSignedInState) {
