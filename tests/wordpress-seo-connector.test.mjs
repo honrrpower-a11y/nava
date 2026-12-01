@@ -126,5 +126,5 @@ test("WordPress SEO metadata writes are capability-gated and included in stale c
   assert.match(wordpress, /restoreBody\.meta = restoreMeta/);
   assert.match(wordpress, /JSON\.stringify\(expectedSnapshot\[key\] \?\? ""\)/);
   assert.match(studio, /current\.seoMeta\?\.\[key\]/);
-  assert.match(studio, /verifiedPage\.seoMeta\?\.[a-zA-Z]+/);
+  assert.match(studio, /verifiedPage\.seoMeta\?\.\[key\]/);
 });
