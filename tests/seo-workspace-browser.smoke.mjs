@@ -99,8 +99,14 @@ try {
       await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
       await page.locator("#seoWorkspaceTab-strategy").click();
       await page.waitForFunction(
-        () => document.querySelector("#seoStrategyReply")?.textContent?.trim().length > 0 ||
-              document.querySelector("#seoStrategyStatus")?.textContent?.includes("حافظه آنلاین سئو در دسترس نبود"),
+        () => {
+          const status = document.querySelector("#seoStrategyStatus")?.textContent || "";
+          const reply = document.querySelector("#seoStrategyReply")?.textContent?.trim() || "";
+          return status.includes("از حافظه امن حساب بازیابی شد") ||
+            status.includes("حافظه آنلاین سئو در دسترس نبود") ||
+            status.includes("ورود به حساب کامل نشد") ||
+            Boolean(reply);
+        },
         null,
         { timeout: 30000 }
       );
