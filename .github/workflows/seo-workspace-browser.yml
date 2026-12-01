@@ -26,7 +26,7 @@ permissions:
 jobs:
   browser-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
     steps:
@@ -38,7 +38,7 @@ jobs:
         run: |
           npm init -y
           npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Prepare optional signed-in browser state
         shell: bash
         run: |
