@@ -31,7 +31,8 @@ try {
       const config = window.NAVA_SEO_CONFIG;
       const token = config?.getToken?.();
       if (!config?.apiBase || !token) return { authenticated: false, reason: "NAVA_SEO_CONFIG token unavailable" };
-      const response = await fetch(config.apiBase + "/managed-sites/seo-workspace", {
+      const apiBase = String(config.apiBase).replace(/\/$/, "");
+      const response = await fetch(apiBase + "/managed-sites/seo-workspace", {
         method: "GET",
         cache: "no-store",
         headers: { Authorization: "Bearer " + token }
@@ -54,6 +55,7 @@ try {
       await page.waitForFunction(
         () => document.querySelector("#seoStrategyReply")?.textContent?.trim().length > 0 ||
               document.querySelector("#seoStrategyStatus")?.textContent?.includes("حافظه آنلاین سئو در دسترس نبود"),
+        null,
         { timeout: 30000 }
       );
       const restoredStrategy = (await page.locator("#seoStrategyReply").innerText()).trim();
