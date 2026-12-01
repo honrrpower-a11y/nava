@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { chromium } from "playwright";
+
+const baseUrl = process.env.NAVA_BASE_URL || "https://honrrpower-a11y.github.io/nava/";
+const statePath = process.env.NAVA_PLAYWRIGHT_STATE_PATH || "/tmp/nava-playwright-state.json";
+const hasSignedInState = fs.existsSync(statePath);
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext(hasSignedInState ? { storageState: statePath } : {});
+const page = await context.newPage();
+
+try {
+  const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
+  assert.ok(response && response.ok(), `NAVA home page did not load successfully: ${response?.status()}`);
+  await page.waitForSelector("#seoPage", { state: "attached", timeout: 30000 });
+
+  await page.evaluate(() => {
+    if (typeof window.showPage === "function") window.showPage("seoPage");
+    else document.querySelector('[aria-label="ورود به استودیوی سئو"]')?.click();
+  });
+  await page.locator("#seoPage").waitFor({ state: "visible", timeout: 15000 });
+  await page.locator("#seoStrategySite").waitFor({ state: "visible", timeout: 15000 });
+  assert.match(await page.locator("#seoAuditTitle").innerText(), /کدام صفحه را بررسی کنیم/);
+  console.log("PASS: live NAVA loads and SEO studio opens.");
+
+  if (!hasSignedInState) {
+    console.log("SKIP: no signed-in browser state supplied; authenticated workspace restore was not attempted.");
+    process.exitCode = 0;
+  } else {
+    const result = await page.evaluate(async () => {
+      const config = window.NAVA_SEO_CONFIG;
+      const token = config?.getToken?.();
+      if (!config?.apiBase || !token) return { authenticated: false, reason: "NAVA_SEO_CONFIG token unavailable" };
+      const response = await fetch(config.apiBase + "/managed-sites/seo-workspace", {
+        method: "GET",
+        cache: "no-store",
+        headers: { Authorization: "Bearer " + token }
+      });
+      const body = await response.json().catch(() => ({}));
+      return { authenticated: response.status !== 401, status: response.status, body };
+    });
+    assert.equal(result.authenticated, true, `Signed-in state was rejected by the SEO workspace API (HTTP ${result.status ?? "unknown"}): ${result.reason ?? result.body?.error ?? ""}`);
+    assert.equal(result.status, 200, "SEO workspace API did not return HTTP 200.");
+    assert.equal(result.body?.success, true, "SEO workspace API did not confirm success.");
+
+    const workspace = result.body.workspace;
+    if (!workspace || workspace.schema !== "nava.seo.workspace.v1" || !workspace.strategy) {
+      console.log("PASS: authenticated workspace endpoint responds; no saved strategy exists yet, so UI restoration is not applicable.");
+    } else {
+      const expectedStrategy = workspace.strategy.trim();
+      const expectedSite = result.body.siteUrl || "";
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.evaluate(() => window.showPage?.("seoPage"));
+      await page.waitForFunction(
+        () => document.querySelector("#seoStrategyReply")?.textContent?.trim().length > 0 ||
+              document.querySelector("#seoStrategyStatus")?.textContent?.includes("حافظه آنلاین سئو در دسترس نبود"),
+        { timeout: 30000 }
+      );
+      const restoredStrategy = (await page.locator("#seoStrategyReply").innerText()).trim();
+      assert.equal(restoredStrategy, expectedStrategy, "Saved SEO strategy was not restored after a full page reload.");
+      if (expectedSite) {
+        await page.waitForFunction(
+          (site) => document.querySelector("#seoStrategySite")?.value === site,
+          expectedSite,
+          { timeout: 15000 }
+        );
+      }
+      console.log("PASS: authenticated SEO strategy and site URL survive a full page reload.");
+    }
+  }
+} finally {
+  await context.close();
+  await browser.close();
+}
