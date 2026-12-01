@@ -82,7 +82,7 @@
   <link rel="stylesheet" href="video-editor.css?v=video-editor-text-overlay-20261125-1">
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
-  <link rel="stylesheet" href="seo-studio.css?v=managed-sites-foundation-20261201-1">
+  <link rel="stylesheet" href="seo-studio.css?v=seo-independent-workflows-20261201-1">
 </head>
 <body>
 
@@ -891,14 +891,24 @@
       </div>
       <div class="studio-workspace-grid seo-navi-workspace">
         <form class="studio-brief-card" id="seoNaviBriefForm">
-          <span class="studio-step">SEO STRATEGY WORKSPACE</span>
-          <h2>روش مدیریت سئو را انتخاب کن</h2>
-          <p>می‌توانی تصمیم‌گیری را به NAVI بسپاری یا محدوده و نوع کار را خودت تعیین کنی.</p>
-          <div class="seo-mode-switch" role="group" aria-label="روش مدیریت استراتژی سئو">
-            <button class="seo-mode-option is-active" type="button" id="seoModeSmart" data-seo-mode="smart" aria-pressed="true"><strong>هوشمند با NAVI</strong><span>تحلیل و انتخاب مسیر توسط NAVI</span></button>
-            <button class="seo-mode-option" type="button" id="seoModeManual" data-seo-mode="manual" aria-pressed="false"><strong>کنترل توسط من</strong><span>تعیین درخواست و اولویت‌ها توسط تو</span></button>
+          <span class="studio-step">CHOOSE YOUR SEO WORKFLOW</span>
+          <h2>مسیر مدیریت سئو را انتخاب کن</h2>
+          <p>دو مسیر مستقل در اختیار توست؛ اگر تازه‌کاری، مدیریت کامل را به NAVI بسپار. اگر متخصصی، ابزارها را خودت کنترل کن.</p>
+          <div class="seo-mode-switch seo-mode-entry-cards" role="group" aria-label="انتخاب مسیر مستقل مدیریت سئو">
+            <button class="seo-mode-option seo-mode-entry-card is-active" type="button" id="seoModeSmart" data-seo-mode="smart" aria-pressed="true">
+              <span class="seo-mode-card-kicker">مسیر هوشمند با NAVI · پیشنهادی برای شروع</span>
+              <strong>سئو با مدیریت NAVI</strong>
+              <span>فقط آدرس سایت را وارد کن. NAVI سایت را بررسی می‌کند، استراتژی اختصاصی و برنامه ۹۰ روزه می‌سازد و مرحله‌به‌مرحله تا اجرای اقدامات و سنجش نتیجه همراهت می‌ماند.</span>
+              <span class="seo-mode-card-action">شروع مدیریت سئو با NAVI <b aria-hidden="true">←</b></span>
+            </button>
+            <button class="seo-mode-option seo-mode-entry-card" type="button" id="seoModeManual" data-seo-mode="manual" aria-pressed="false">
+              <span class="seo-mode-card-kicker">برای کاربران حرفه‌ای</span>
+              <strong>سئو با کنترل کاربر</strong><span class="seo-mode-card-kicker">کنترل توسط من</span>
+              <span>نوع تحلیل، صفحات هدف، داده‌ها، اولویت‌ها و اقدام موردنظر را خودت مشخص کن. ابزارهای تخصصی و اتصال‌ها در اختیار تو می‌مانند.</span>
+              <span class="seo-mode-card-action">ورود به ابزارهای تخصصی <b aria-hidden="true">←</b></span>
+            </button>
           </div>
-          <div class="seo-mode-description" id="seoModeDescription">NAVI سایت را کشف و تحلیل می‌کند، فرصت‌ها را اولویت‌بندی می‌کند و برنامه رشد ۳۰/۶۰/۹۰ روزه می‌سازد.</div>
+          <div class="seo-mode-description" id="seoModeDescription" role="status" aria-live="polite">مسیر مدیریت NAVI فعال است؛ برای شروع فقط آدرس سایت را وارد کن. لازم نیست اصطلاحات سئو را بدانی.</div>
           <label for="seoStrategySite">آدرس سایت</label>
           <input id="seoStrategySite" class="studio-control" type="text" inputmode="url" autocomplete="url" maxlength="500" placeholder="https://example.com" required>
           <div class="seo-gsc-import">
