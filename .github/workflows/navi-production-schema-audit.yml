@@ -219,6 +219,11 @@ jobs:
           if missing_tables:
               raise SystemExit("STOP: production NAVI tables are missing: " + ", ".join(missing_tables))
 
+          required_managed_site_tables = {"navi_managed_sites", "navi_managed_site_audits"}
+          missing_managed_site_tables = sorted(required_managed_site_tables - actual_tables)
+          if missing_managed_site_tables:
+              raise SystemExit("STOP: managed site workspace schema is missing tables: " + ", ".join(missing_managed_site_tables))
+
           required_gsc_tables = {"gsc_connections", "gsc_oauth_states"}
           missing_gsc_tables = sorted(required_gsc_tables - actual_tables)
           if missing_gsc_tables:
