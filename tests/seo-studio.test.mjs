@@ -359,7 +359,7 @@ test("SEO roadmap text fallback parser is present and parses labeled action bloc
     "معیار پذیرش: تأیید مالک",
     "KPI: کلیک ارگانیک",
     "وضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده"
-  ].join("\\n")).join("\\n");
+  ].join("\n")).join("\n");
   const parsed = parseText(sample);
   assert.equal(parsed.length, 8);
   assert.equal(parsed[0].id, "A-01");
