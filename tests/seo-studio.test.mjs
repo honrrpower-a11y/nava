@@ -111,7 +111,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
-  assert.match(html, /app\.js\?v=seo-execution-history-scope-20261201-2/);
+  assert.match(html, /app\.js\?v=seo-verified-action-execution-20261201-3/);
   assert.match(html, /seo-studio\.js\?v=seo-execution-history-scope-20261201-2/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
@@ -622,4 +622,17 @@ test("SEO execution history helpers are available to strategy rendering before i
   assert.ok(readHistoryIndex < initIndex, "history reader must be in the outer SEO studio scope");
   assert.ok(implementationValidatorIndex < initIndex, "implementation validator must be visible to outer WordPress handoff helpers");
   assert.match(studio, /function renderStrategyVisuals\(reply\)[\s\S]*?renderSeoExecutionHistory\(\)/);
+});
+
+
+test("SEO technical WordPress execution links the roadmap action and marks it complete only after read-back verification", () => {
+  assert.ok(studio.includes("function updateSeoExecutionPackageStatus(actionId, status)"));
+  assert.ok(studio.includes("pendingSeoWordPressActionId = activeSeoActionId"));
+  assert.ok(studio.includes("const verifiedPage = await loadWordPressPage()"));
+  assert.ok(studio.includes("Object.entries(changes).every(([key, value]) =>"));
+  assert.ok(studio.includes('writeSeoActionStatus(actionId, "completed")'));
+  assert.ok(studio.includes('updateSeoExecutionPackageStatus(actionId, "applied_by_owner")'));
+  assert.ok(studio.includes("wordpress_verification_failed"));
+  assert.ok(studio.includes("اصلاح روی سایت اعمال شد و نسخه تازه صفحه با مقادیر پیشنهادی تطبیق دارد"));
+  assert.ok(studio.includes("اعمال‌شده روی سایت؛ ممیزی مجدد لازم است"));
 });
