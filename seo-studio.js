@@ -2154,6 +2154,37 @@
   }
 
 
+  function inspectSeoImplementationDraft(reply) {
+    const source = String(reply || "");
+    const requiredSections = [
+      ["خلاصه اصلاح", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?خلاصه اصلاح/i],
+      ["محل دقیق اعمال", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?محل دقیق اعمال/i],
+      ["خروجی آماده اعمال", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?خروجی آماده اعمال/i],
+      ["مراحل اجرای گام‌به‌گام", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?مراحل اجرای گام‌به‌گام/i],
+      ["معیار پذیرش و روش آزمون", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?معیار پذیرش و روش آزمون/i],
+      ["نیازمندی دسترسی و بازگشت", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?نیازمندی دسترسی و بازگشت/i]
+    ];
+    const missingSections = requiredSections.filter(([, pattern]) => !pattern.test(source)).map(([label]) => label);
+    const codeArtifacts = [...source.matchAll(/\x60\x60\x60([^\n\x60]*)\n([\s\S]*?)\n\x60\x60\x60/g)]
+      .slice(0, 20)
+      .map(match => ({ language: String(match[1] || "text").trim().slice(0, 40), content: String(match[2] || "").slice(0, 12000) }));
+    const fileTargets = [...new Set([
+      ...[...source.matchAll(/(?:مسیر فایل|فایل هدف|فایل)\s*[:：]\s*([^\n]+)/g)].map(match => match[1].trim()),
+      ...[...source.matchAll(/(?:^|\s)((?:src|app|pages|public|modules|components|assets)\/[A-Za-z0-9_./-]+\.[A-Za-z0-9]{1,8})/g)].map(match => match[1])
+    ])].slice(0, 30);
+    return {
+      requiredSections: requiredSections.map(([label]) => label),
+      missingSections,
+      codeArtifacts,
+      fileTargets,
+      readyForOwnerReview: missingSections.length === 0,
+      note: missingSections.length
+        ? "پیش‌نویس برای بررسی مالک کامل نیست؛ بخش‌های ناقص باید با NAVI تکمیل شوند."
+        : "ساختار اجرایی کامل است، اما صحت محتوا و اعمال تغییر همچنان نیازمند بررسی و مجوز مالک است."
+    };
+  }
+
+
   function init() {
     initSeoWorkspaceTabs();
     seoSearchConsoleImport = restoreSeoSearchConsoleImport();
@@ -2381,36 +2412,6 @@
     byId("seoActionCopy")?.addEventListener("click", () => copyTextFrom("seoActionReply", "seoActionCopy"));
     byId("seoActionToWordPress")?.addEventListener("click", prepareSeoActionForWordPress);
     byId("seoActionToTechnicalWordPress")?.addEventListener("click", prepareSeoTechnicalActionForWordPress);
-
-  function inspectSeoImplementationDraft(reply) {
-    const source = String(reply || "");
-    const requiredSections = [
-      ["خلاصه اصلاح", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?خلاصه اصلاح/i],
-      ["محل دقیق اعمال", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?محل دقیق اعمال/i],
-      ["خروجی آماده اعمال", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?خروجی آماده اعمال/i],
-      ["مراحل اجرای گام‌به‌گام", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?مراحل اجرای گام‌به‌گام/i],
-      ["معیار پذیرش و روش آزمون", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?معیار پذیرش و روش آزمون/i],
-      ["نیازمندی دسترسی و بازگشت", /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?نیازمندی دسترسی و بازگشت/i]
-    ];
-    const missingSections = requiredSections.filter(([, pattern]) => !pattern.test(source)).map(([label]) => label);
-    const codeArtifacts = [...source.matchAll(/\x60\x60\x60([^\n\x60]*)\n([\s\S]*?)\n\x60\x60\x60/g)]
-      .slice(0, 20)
-      .map(match => ({ language: String(match[1] || "text").trim().slice(0, 40), content: String(match[2] || "").slice(0, 12000) }));
-    const fileTargets = [...new Set([
-      ...[...source.matchAll(/(?:مسیر فایل|فایل هدف|فایل)\s*[:：]\s*([^\n]+)/g)].map(match => match[1].trim()),
-      ...[...source.matchAll(/(?:^|\s)((?:src|app|pages|public|modules|components|assets)\/[A-Za-z0-9_./-]+\.[A-Za-z0-9]{1,8})/g)].map(match => match[1])
-    ])].slice(0, 30);
-    return {
-      requiredSections: requiredSections.map(([label]) => label),
-      missingSections,
-      codeArtifacts,
-      fileTargets,
-      readyForOwnerReview: missingSections.length === 0,
-      note: missingSections.length
-        ? "پیش‌نویس برای بررسی مالک کامل نیست؛ بخش‌های ناقص باید با NAVI تکمیل شوند."
-        : "ساختار اجرایی کامل است، اما صحت محتوا و اعمال تغییر همچنان نیازمند بررسی و مجوز مالک است."
-    };
-  }
 
   function buildSeoExecutionPackage() {
     const reply = byId("seoActionReply")?.innerText?.trim() || "";
