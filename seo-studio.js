@@ -650,7 +650,6 @@
       const siteInput = byId("seoStrategySite");
       if (siteInput && !siteInput.value.trim() && result.siteUrl) {
         siteInput.value = result.siteUrl;
-        siteInput.dispatchEvent(new Event("change", { bubbles: true }));
       }
       seoWorkspaceHydrating = true;
       try {
