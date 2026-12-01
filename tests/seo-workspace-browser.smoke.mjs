@@ -39,6 +39,27 @@ try {
     else document.querySelector('[aria-label="ورود به استودیوی سئو"]')?.click();
   });
   if (hasSignedInState) await page.locator("#seoPage").waitFor({ state: "visible", timeout: 15000 });
+  const seoUiProbe = await page.evaluate(() => {
+    const target = document.querySelector("#seoStrategySite");
+    const chain = [];
+    for (let node = target; node && chain.length < 7; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      chain.push({
+        tag: node.tagName,
+        id: node.id || "",
+        className: typeof node.className === "string" ? node.className : "",
+        hidden: node.hidden,
+        display: style.display,
+        visibility: style.visibility,
+        opacity: style.opacity,
+        width: Math.round(rect.width),
+        height: Math.round(rect.height)
+      });
+    }
+    return { pageActive: document.querySelector("#seoPage")?.classList.contains("active"), modeButtonVisible: Boolean(document.querySelector("#seoModeSmart")?.getBoundingClientRect().height), chain };
+  });
+  console.log("SEO_UI_DIAGNOSTIC " + JSON.stringify(seoUiProbe));
   await page.locator("#seoStrategySite").waitFor({ state: hasSignedInState ? "visible" : "attached", timeout: 15000 });
   assert.match(await page.locator("#seoAuditTitle").innerText(), /کدام صفحه را بررسی کنیم/);
   console.log("PASS: live NAVA loads and SEO studio opens.");
