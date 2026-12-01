@@ -67,6 +67,60 @@ try {
   assert.match(await page.locator("#seoAuditTitle").innerText(), /کدام صفحه را بررسی کنیم/);
   console.log("PASS: live NAVA loads and SEO studio opens.");
 
+  // Exercise the real theme switch and inspect the SEO execution workspace in both themes.
+  await page.locator("#seoWorkspaceTab-execution").click();
+  await page.locator("#seoWorkspacePanel-execution").waitFor({ state: "visible" });
+  const themeToggle = page.locator("#themeToggle");
+  await themeToggle.waitFor({ state: "visible" });
+  const inspectExecutionTheme = () => page.evaluate(() => {
+    const panel = document.querySelector("#seoWorkspacePanel-execution");
+    const intro = panel?.querySelector(".seo-execution-intro");
+    const summary = panel?.querySelector(".seo-execution-summary");
+    const stat = panel?.querySelector(".seo-execution-stat");
+    const action = panel?.querySelector(".seo-roadmap-action");
+    const control = action?.querySelector("select, button");
+    const styleOf = node => {
+      if (!node) return null;
+      const style = getComputedStyle(node);
+      return { background: style.backgroundColor, color: style.color, border: style.borderTopColor, display: style.display };
+    };
+    return {
+      theme: document.body.classList.contains("light") ? "light" : "dark",
+      intro: styleOf(intro),
+      summary: styleOf(summary),
+      stat: styleOf(stat),
+      control: styleOf(control),
+      executionVisible: Boolean(panel && !panel.hidden && intro?.getBoundingClientRect().height > 0)
+    };
+  });
+  const originalTheme = await page.evaluate(() => document.body.classList.contains("light") ? "light" : "dark");
+  const darkTheme = originalTheme === "dark" ? await inspectExecutionTheme() : null;
+  if (originalTheme === "light") await themeToggle.click();
+  const darkSnapshot = darkTheme || await inspectExecutionTheme();
+  assert.equal(darkSnapshot.theme, "dark", "SEO execution workspace did not enter dark theme.");
+  if (originalTheme === "dark") await themeToggle.click();
+  const lightSnapshot = await inspectExecutionTheme();
+  assert.equal(lightSnapshot.theme, "light", "SEO execution workspace did not enter light theme.");
+  assert.equal(darkSnapshot.executionVisible, true, "SEO execution workspace is not visible in dark theme.");
+  assert.equal(lightSnapshot.executionVisible, true, "SEO execution workspace is not visible in light theme.");
+  assert.notEqual(darkSnapshot.intro?.background, lightSnapshot.intro?.background,
+    "SEO execution panel background did not change between dark and light themes.");
+  assert.ok(darkSnapshot.intro?.color && lightSnapshot.intro?.color,
+    "SEO execution panel text color could not be computed in both themes.");
+  if (darkSnapshot.stat && lightSnapshot.stat) {
+    assert.notEqual(darkSnapshot.stat.background, lightSnapshot.stat.background,
+      "SEO execution summary cards did not adapt to both themes.");
+  }
+  if (darkSnapshot.control && lightSnapshot.control) {
+    assert.ok(darkSnapshot.control.color && lightSnapshot.control.color,
+      "SEO execution controls have no computed text color.");
+    assert.ok(darkSnapshot.control.border && lightSnapshot.control.border,
+      "SEO execution controls have no computed border color.");
+  }
+  console.log("PASS: SEO execution workspace adapts to dark and light themes.");
+  await themeToggle.click(); // restore the originally selected theme for this test session
+  await page.locator("#seoWorkspaceTab-strategy").click();
+
   if (!hasSignedInState) {
     console.log("SKIP: no signed-in browser state supplied; authenticated workspace restore was not attempted.");
     process.exitCode = 0;
