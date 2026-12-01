@@ -73,6 +73,7 @@
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
   <script src="app.js?v=seo-execution-history-scope-20261201-2&build=seo-indexable-studios-20261130-1" defer></script>
   <script src="seo-studio.js?v=seo-wp-sitewide-content-audit-20261201-6" defer></script>
+  <script src="seo-managed-sites.js?v=managed-sites-foundation-20261201-1" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
@@ -81,7 +82,7 @@
   <link rel="stylesheet" href="video-editor.css?v=video-editor-text-overlay-20261125-1">
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
-  <link rel="stylesheet" href="seo-studio.css?v=seo-wp-sitewide-content-audit-20261201-6">
+  <link rel="stylesheet" href="seo-studio.css?v=managed-sites-foundation-20261201-1">
 </head>
 <body>
 
@@ -928,6 +929,34 @@
                 <button class="btn-secondary" id="seoSearchConsoleSync" type="button">دریافت آمار ۹۰ روز اخیر</button>
               </div>
               <p class="seo-gsc-help" id="seoSearchConsoleSyncStatus"></p>
+            </section>
+
+            <section class="seo-wp-connector seo-managed-sites" id="seoManagedSites" aria-label="فضای مدیریت سایت‌های NAVA و مشتریان">
+              <div class="seo-wp-heading"><div><strong>مدیریت سایت‌های NAVA و مشتریان</strong><span>فضای مستقل برای هر دامنه و سابقه ممیزی جداگانه</span></div><span class="seo-wp-mark">WEB</span></div>
+              <p class="seo-gsc-help">هر سایت را با HTTPS ثبت کن و مالکیت آن را تأیید کن. پس از تأیید، NAVI می‌تواند صفحات واقعی سایت را کشف و ممیزی کند. این مرحله فقط خواندنی است؛ تغییرات فنی یا محتوایی تا اتصال روش اجرای همان سایت اعمال نمی‌شوند و همیشه نیازمند تأیید مالک‌اند.</p>
+              <div id="seoManagedSitesForm" class="seo-managed-sites-form">
+                <label for="seoManagedSiteLabel">نام سایت یا مشتری</label>
+                <input id="seoManagedSiteLabel" class="studio-control" type="text" maxlength="100" placeholder="مثلاً فروشگاه مشتری">
+                <label for="seoManagedSiteUrl">آدرس اصلی سایت</label>
+                <input id="seoManagedSiteUrl" class="studio-control" type="url" inputmode="url" required placeholder="https://example.com">
+                <button class="btn-primary" id="seoManagedSiteAdd" type="submit">افزودن سایت به فضای مدیریت</button>
+              </div>
+              <section class="seo-managed-site-verification" id="seoManagedSiteVerificationGuide" hidden>
+                <strong>تأیید مالکیت دامنه</strong>
+                <p id="seoManagedSiteVerificationHelp"></p>
+                <label>مسیر فایل متنی</label>
+                <code id="seoManagedSiteVerificationPath"></code>
+                <label>محتوای دقیق فایل</label>
+                <code id="seoManagedSiteVerificationContent"></code>
+                <button class="btn-secondary" id="seoManagedSiteCopyVerification" type="button">کپی توکن تأیید</button>
+              </section>
+              <div class="seo-managed-sites-toolbar">
+                <strong>سایت‌های ثبت‌شده</strong>
+                <button class="btn-secondary" id="seoManagedSitesReload" type="button">به‌روزرسانی فهرست</button>
+              </div>
+              <p class="seo-gsc-status" id="seoManagedSitesStatus" role="status" aria-live="polite"></p>
+              <div id="seoManagedSitesList" class="seo-managed-sites-list"></div>
+              <div id="seoManagedSitesAudit" class="seo-managed-sites-audit" hidden></div>
             </section>
             <section class="seo-wp-connector" id="seoWordPressConnector" aria-label="اتصال امن وردپرس برای اجرای اصلاحات سئو">
               <div class="seo-wp-heading"><div><strong>اتصال امن به WordPress</strong><span>برای ساخت پیش‌نویس اصلاحات در سایت خودت</span></div><span class="seo-wp-mark">WP</span></div>

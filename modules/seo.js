@@ -418,7 +418,7 @@ function rankDiscoveredUrl(value) {
   } catch { return 0; }
 }
 
-async function discoverSite(input) {
+export async function discoverSite(input) {
   const rawUrl = safeNaviText(input?.url, 2048);
   const normalized = normalizePublicUrl(rawUrl);
   if (!normalized) throw new Error("URL_BLOCKED");

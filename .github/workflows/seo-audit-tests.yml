@@ -7,10 +7,13 @@ on:
       - "modules/seo.js"
       - "modules/google-search-console.js"
       - "modules/wordpress.js"
+      - "modules/managed-sites.js"
       - "index.js"
       - "index.html"
       - "seo-studio.js"
       - "seo-studio.css"
+      - "seo-managed-sites.js"
+      - "tests/managed-sites.test.mjs"
       - "tests/seo-audit-engine.test.mjs"
       - "tests/seo-studio.test.mjs"
       - "tests/google-search-console.test.mjs"
@@ -22,9 +25,13 @@ on:
       - "modules/seo.js"
       - "modules/google-search-console.js"
       - "modules/wordpress.js"
+      - "modules/managed-sites.js"
       - "index.js"
       - "tests/google-search-console.test.mjs"
       - "tests/wordpress-seo-connector.test.mjs"
+      - "tests/managed-sites.test.mjs"
+      - "modules/managed-sites.js"
+      - "seo-managed-sites.js"
       - "index.html"
       - "seo-studio.js"
       - "seo-studio.css"
@@ -50,6 +57,8 @@ jobs:
           node --experimental-default-type=module --check modules/seo.js
           node --experimental-default-type=module --check modules/google-search-console.js
           node --experimental-default-type=module --check modules/wordpress.js
+          node --experimental-default-type=module --check modules/managed-sites.js
+          node --check seo-managed-sites.js
           node --experimental-default-type=module --check index.js
       - name: Run SEO audit regression tests
-        run: node --experimental-default-type=module --test tests/seo-audit-engine.test.mjs tests/seo-studio.test.mjs tests/google-search-console.test.mjs tests/wordpress-seo-connector.test.mjs
+        run: node --experimental-default-type=module --test tests/seo-audit-engine.test.mjs tests/seo-studio.test.mjs tests/google-search-console.test.mjs tests/wordpress-seo-connector.test.mjs tests/managed-sites.test.mjs
