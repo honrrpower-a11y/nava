@@ -1764,6 +1764,15 @@
         "عنوان فعلی: " + data.page.title + "\nنشانی: " + data.page.link + "\nوضعیت: " + data.page.status +
         "\nآخرین تغییر: " + data.page.modified + "\nاسلاگ: " + data.page.slug);
       byId("seoWordPressTechnicalTitle").value = data.page.title;
+      const seoMetaSupported = data.page.seoMetaSupported || {};
+      const seoTitleInput = byId("seoWordPressTechnicalSeoTitle");
+      const metaDescriptionInput = byId("seoWordPressTechnicalMetaDescription");
+      if (seoTitleInput) { seoTitleInput.disabled = !seoMetaSupported.seoTitle; seoTitleInput.value = data.page.seoMeta?.seoTitle || ""; }
+      if (metaDescriptionInput) { metaDescriptionInput.disabled = !seoMetaSupported.metaDescription; metaDescriptionInput.value = data.page.seoMeta?.metaDescription || ""; }
+      setText(byId("seoWordPressSeoMetaHelp"),
+        seoMetaSupported.seoTitle || seoMetaSupported.metaDescription
+          ? "فیلدهای سئوی قابل ویرایش از افزونه سایت شناسایی شدند. فقط فیلدهای فعال در این اتصال قابل اعمال‌اند."
+          : "افزونه سئوی سایت فیلد عنوان سئو و توضیحات متا را از طریق REST API برای ویرایش در دسترس نگذاشته است؛ این دو فیلد غیرفعال‌اند و تغییری در آن‌ها اعمال نمی‌شود.");
       byId("seoWordPressTechnicalSlug").value = data.page.slug;
       byId("seoWordPressTechnicalExcerpt").value = data.page.excerpt;
       byId("seoWordPressTechnicalContent").value = data.page.content;
@@ -1785,9 +1794,11 @@
       title: byId("seoWordPressTechnicalTitle")?.value || "",
       slug: byId("seoWordPressTechnicalSlug")?.value || "",
       excerpt: byId("seoWordPressTechnicalExcerpt")?.value || "",
-      content: byId("seoWordPressTechnicalContent")?.value || ""
+      content: byId("seoWordPressTechnicalContent")?.value || "",
+      seoTitle: byId("seoWordPressTechnicalSeoTitle")?.disabled ? String(current.seoMeta?.seoTitle || "") : (byId("seoWordPressTechnicalSeoTitle")?.value || ""),
+      metaDescription: byId("seoWordPressTechnicalMetaDescription")?.disabled ? String(current.seoMeta?.metaDescription || "") : (byId("seoWordPressTechnicalMetaDescription")?.value || "")
     };
-    const labels = { title: "عنوان", slug: "اسلاگ", excerpt: "خلاصه WordPress", content: "متن صفحه" };
+    const labels = { title: "عنوان", slug: "اسلاگ", excerpt: "خلاصه WordPress", content: "متن صفحه", seoTitle: "عنوان سئو", metaDescription: "توضیحات متا" };
     const changes = Object.keys(proposed).filter(key => proposed[key] !== String(current[key] || ""));
     if (!changes.length) { host.textContent = "تغییری نسبت به نسخه فعلی وجود ندارد."; return; }
     host.textContent = changes.map(key => labels[key] + ":\nنسخه فعلی: " + String(current[key] || "").slice(0, 900) +
@@ -1803,9 +1814,14 @@
       title: byId("seoWordPressTechnicalTitle")?.value || "",
       slug: byId("seoWordPressTechnicalSlug")?.value || "",
       excerpt: byId("seoWordPressTechnicalExcerpt")?.value || "",
-      content: byId("seoWordPressTechnicalContent")?.value || ""
+      content: byId("seoWordPressTechnicalContent")?.value || "",
+      seoTitle: byId("seoWordPressTechnicalSeoTitle")?.disabled ? String(current.seoMeta?.seoTitle || "") : (byId("seoWordPressTechnicalSeoTitle")?.value || ""),
+      metaDescription: byId("seoWordPressTechnicalMetaDescription")?.disabled ? String(current.seoMeta?.metaDescription || "") : (byId("seoWordPressTechnicalMetaDescription")?.value || "")
     };
-    const changes = Object.fromEntries(Object.entries(proposed).filter(([key, value]) => value !== String(current[key] || "")));
+    const changes = Object.fromEntries(Object.entries(proposed).filter(([key, value]) => {
+      const currentValue = key === "seoTitle" || key === "metaDescription" ? String(current.seoMeta?.[key] || "") : String(current[key] || "");
+      return value !== currentValue;
+    }));
     if (!Object.keys(changes).length) { setText(status, "هیچ تغییری برای اعمال وجود ندارد."); return; }
     if (changes.content && changes.content.length > 100000) { setText(status, "متن صفحه از سقف ۱۰۰ هزار نویسه بیشتر است."); return; }
     button.disabled = true;
@@ -1814,7 +1830,7 @@
       const data = await wordpressRequest("/wp/technical-change", "POST", {
         confirmed: true, id: current.id, type: current.type || "pages",
         expectedModified: current.modified,
-        expectedSnapshot: { title: current.title, content: current.content, excerpt: current.excerpt, slug: current.slug, status: current.status },
+        expectedSnapshot: { title: current.title, content: current.content, excerpt: current.excerpt, slug: current.slug, status: current.status, seoMeta: current.seoMeta || {} },
         changes
       });
       lastWordPressChangeId = data.change.id;
@@ -1824,8 +1840,10 @@
       byId("seoWordPressTechnicalConfirm").checked = false;
       await loadWordPressTechnicalHistory();
       const verifiedPage = await loadWordPressPage();
-      const verified = Boolean(verifiedPage) && Object.entries(changes).every(([key, value]) =>
-        String(verifiedPage[key] ?? "") === String(value ?? ""));
+      const verified = Boolean(verifiedPage) && Object.entries(changes).every(([key, value]) => {
+        const actual = key === "seoTitle" || key === "metaDescription" ? verifiedPage.seoMeta?.[key] : verifiedPage[key];
+        return String(actual ?? "") === String(value ?? "");
+      });
       if (verified) {
         const actionId = pendingSeoWordPressActionId;
         if (actionId) {
@@ -1919,10 +1937,11 @@
         targetUrl: String(parsed.targetUrl || parsed.url || "").trim(),
         type: parsed.type === "posts" ? "posts" : "pages",
         title: String(parsed.title || "").trim(), slug: String(parsed.slug || "").trim(),
-        excerpt: String(parsed.excerpt || "").trim(), content: String(parsed.content || "").trim()
+        excerpt: String(parsed.excerpt || "").trim(), content: String(parsed.content || "").trim(),
+        seoTitle: String(parsed.seoTitle || "").trim(), metaDescription: String(parsed.metaDescription || "").trim()
       };
       if (!patch.targetUrl || !/^https:\/\//i.test(patch.targetUrl) ||
-          ![patch.title, patch.slug, patch.excerpt, patch.content].some(Boolean)) return null;
+          ![patch.title, patch.slug, patch.excerpt, patch.content, patch.seoTitle, patch.metaDescription].some(Boolean)) return null;
       return patch;
     } catch { return null; }
   }
@@ -1946,6 +1965,8 @@
       return;
     }
     if (patch.title) byId("seoWordPressTechnicalTitle").value = patch.title;
+    if (patch.seoTitle && !byId("seoWordPressTechnicalSeoTitle").disabled) byId("seoWordPressTechnicalSeoTitle").value = patch.seoTitle;
+    if (patch.metaDescription && !byId("seoWordPressTechnicalMetaDescription").disabled) byId("seoWordPressTechnicalMetaDescription").value = patch.metaDescription;
     if (patch.slug) byId("seoWordPressTechnicalSlug").value = patch.slug;
     if (patch.excerpt) byId("seoWordPressTechnicalExcerpt").value = patch.excerpt;
     if (patch.content) byId("seoWordPressTechnicalContent").value = patch.content;
