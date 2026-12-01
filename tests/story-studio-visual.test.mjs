@@ -47,7 +47,7 @@ test("Story Studio renders vertical slides and exports PNG locally", () => {
   assert.match(app, /exportCanvas\.toBlob/);
   assert.match(app, /nava-story-/);
   assert.match(html, /id="storyVisualSlides"/);
-  assert.match(html, /app\.js\?v=seo-action-execution-20261129-1/);
+  assert.match(html, /app\.js\?v=seo-strategy-response-delivery-20261201-1/);
   assert.match(css, /\.story-visual-canvas/);
 });
 
