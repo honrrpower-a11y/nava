@@ -116,16 +116,15 @@ test("NAVI WordPress technical patch parser accepts only a structured HTTPS targ
     seoTitle: "عنوان سئوی اصلاح‌شده", metaDescription: "توضیحات متای دقیق"
   });
   assert.equal(parsePatch(reply.replace("https://", "http://")), null);
+});
 
 test("WordPress SEO metadata writes are capability-gated and included in stale checks and rollback snapshots", () => {
   assert.match(wordpress, /supportedSeoMetaKeys/);
-  assert.match(wordpress, /schema\\?\.properties/);
+  assert.match(wordpress, /schema\?\.properties/);
   assert.match(wordpress, /patch\.meta = metaPatch/);
   assert.match(wordpress, /seoMeta: Object\.fromEntries/);
   assert.match(wordpress, /restoreBody\.meta = restoreMeta/);
   assert.match(wordpress, /JSON\.stringify\(expectedSnapshot\[key\] \?\? ""\)/);
   assert.match(studio, /current\.seoMeta\?\.\[key\]/);
   assert.match(studio, /verifiedPage\.seoMeta\?\.[a-zA-Z]+/);
-});
-
 });
