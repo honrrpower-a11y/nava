@@ -1,6 +1,11 @@
 name: SEO workspace browser smoke
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/seo-workspace-browser.smoke.mjs"
+      - ".github/workflows/seo-workspace-browser.yml"
   pull_request:
     branches: [main]
     paths:
