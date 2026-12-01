@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const moduleSource = readFileSync(new URL("../modules/managed-sites.js", import.meta.url), "utf8");
+const seoSource = readFileSync(new URL("../modules/seo.js", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../index.js", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../migrations/navi-production-reconcile/0014_navi_managed_sites.sql", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const ui = readFileSync(new URL("../seo-managed-sites.js", import.meta.url), "utf8");
+
+test("managed sites require authenticated owner-scoped HTTPS registration and ownership proof", () => {
+  assert.match(moduleSource, /authorizeNaviRequest/);
+  assert.match(moduleSource, /url\.protocol !== "https:"/);
+  assert.match(moduleSource, /verification_token_hash/);
+  assert.match(moduleSource, /https-well-known-file/);
+  assert.match(moduleSource, /\.well-known\/nava-site-verification/);
+  assert.match(moduleSource, /redirect: "manual"/);
+  assert.match(moduleSource, /WHERE id = \? AND owner_id = \?/);
+});
+
+test("managed site audits only run after verification and reuse the bounded SEO crawler", () => {
+  assert.match(moduleSource, /site\.status !== "verified"/);
+  assert.match(moduleSource, /discoverSite\(\{ url: site\.site_url/);
+  assert.match(seoSource, /export async function discoverSite/);
+  assert.match(moduleSource, /INSERT INTO navi_managed_site_audits/);
+  assert.match(moduleSource, /audit_json/);
+});
+
+test("managed site routes are wired into the production Worker", () => {
+  assert.match(worker, /handleManagedSitesRoute/);
+  assert.match(worker, /from "\.\/modules\/managed-sites\.js"/);
+});
+
+test("managed site data and audit history are isolated by owner and cascade on deletion", () => {
+  assert.match(migration, /owner_id TEXT NOT NULL REFERENCES users\(id\) ON DELETE CASCADE/);
+  assert.match(migration, /site_id TEXT NOT NULL REFERENCES navi_managed_sites\(id\) ON DELETE CASCADE/);
+  assert.match(migration, /UNIQUE\(owner_id, site_url\)/);
+  assert.match(moduleSource, /WHERE site_id = \? AND owner_id = \?/);
+});
+
+test("SEO Studio exposes registration, ownership verification, and per-site read-only audit controls", () => {
+  assert.match(html, /id="seoManagedSites"/);
+  assert.match(html, /id="seoManagedSitesForm"/);
+  assert.match(html, /id="seoManagedSiteVerificationGuide"/);
+  assert.match(html, /seo-managed-sites\.js/);
+  assert.match(ui, /\/managed-sites/);
+  assert.match(ui, /بررسی مالکیت دامنه/);
+  assert.match(ui, /بررسی کامل سایت/);
+  assert.match(ui, /window\.confirm/);
+});
