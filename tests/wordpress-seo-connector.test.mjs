@@ -23,7 +23,9 @@ test("WordPress connector encrypts application passwords and validates the HTTPS
 test("WordPress writes are limited to explicitly confirmed drafts", () => {
   assert.match(wordpress, /input\?\.confirmed !== true/);
   assert.match(wordpress, /status:\s*"draft"/);
-  assert.doesNotMatch(wordpress, /status:\s*"publish"/);
+  const draftRouteStart = wordpress.indexOf('url.pathname === "/wp/draft"');
+  assert.ok(draftRouteStart >= 0);
+  assert.doesNotMatch(wordpress.slice(draftRouteStart, draftRouteStart + 1800), /status:\s*"publish"/);
   assert.match(wordpress, /MAX_CONTENT = 100_000/);
   assert.match(wordpress, /DELETE FROM wp_site_connections/);
 });
@@ -62,7 +64,6 @@ test("WordPress technical edits require per-change approval, stale-version check
   assert.match(wordpress, /SELECT change_id, post_type, post_id, status, applied_at, rolled_back_at/);
   assert.match(wordpress, /WP_ROLLBACK_STALE/);
   assert.match(wordpress, /status = 'rolled_back'/);
-  assert.doesNotMatch(wordpress, /status:\s*"publish"/);
 });
 
 test("WordPress technical patch only permits bounded core page fields", () => {

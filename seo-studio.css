@@ -788,3 +788,39 @@
   line-height: 1.8;
   white-space: pre-wrap;
 }
+
+
+/* WordPress site-wide content audit */
+.seo-wp-content-audit {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 16px;
+  border: 1px solid var(--studio-border, rgba(128,128,128,.28));
+  border-radius: 14px;
+  background: var(--studio-surface, rgba(128,128,128,.045));
+}
+.seo-wp-content-audit h4 { margin: 0; }
+.seo-wp-content-audit-summary {
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(128,128,128,.09);
+  line-height: 1.9;
+  font-size: 13px;
+}
+.seo-wp-content-audit-results { display: grid; gap: 12px; }
+.seo-wp-audit-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--studio-border, rgba(128,128,128,.24));
+  border-radius: 12px;
+  background: var(--studio-card, transparent);
+  min-width: 0;
+}
+.seo-wp-audit-card-head { display: grid; gap: 5px; min-width: 0; }
+.seo-wp-audit-card-head p { margin: 0; font-size: 12px; opacity: .8; }
+.seo-wp-audit-card-head a { overflow-wrap: anywhere; font-size: 12px; }
+.seo-wp-audit-issues { display: grid; gap: 8px; margin: 0; padding-inline-start: 20px; }
+.seo-wp-audit-issues li { display: grid; gap: 3px; font-size: 13px; }
+.seo-wp-audit-issues li span { opacity: .82; line-height: 1.8; }

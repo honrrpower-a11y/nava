@@ -49,6 +49,7 @@
   let pendingSeoWordPressActionId = "";
   let activeWordPressPage = null;
   let activeWordPressMedia = null;
+  let activeWordPressAudit = null;
   let lastWordPressChangeId = "";
   let activeWordPressSiteUrl = "";
 
@@ -1941,6 +1942,147 @@
   }
 
 
+
+  async function runWordPressContentAudit() {
+    const button = byId("seoWordPressRunContentAudit");
+    const status = byId("seoWordPressContentAuditStatus");
+    const host = byId("seoWordPressContentAuditResults");
+    const summary = byId("seoWordPressContentAuditSummary");
+    if (!host) return;
+    if (button) button.disabled = true;
+    setText(status, "در حال بررسی صفحات و نوشته‌های منتشرشده WordPress…");
+    host.replaceChildren();
+    if (summary) summary.hidden = true;
+    try {
+      const data = await wordpressRequest("/wp/content-audit?limit=100");
+      activeWordPressAudit = data;
+      const items = safeArray(data.items);
+      const totalIssues = Number(data.findingsCount) || 0;
+      const critical = items.reduce((sum, item) => sum + safeArray(item.findings).filter(issue => issue.severity === "critical").length, 0);
+      const warnings = items.reduce((sum, item) => sum + safeArray(item.findings).filter(issue => issue.severity === "warning").length, 0);
+      const infos = totalIssues - critical - warnings;
+      if (summary) {
+        summary.hidden = false;
+        summary.textContent = "بررسی‌شده: " + Number(data.scanned?.total || 0).toLocaleString("fa-IR") +
+          " محتوا (برگه: " + Number(data.scanned?.pages || 0).toLocaleString("fa-IR") +
+          "، نوشته: " + Number(data.scanned?.posts || 0).toLocaleString("fa-IR") +
+          ") · ایرادهای مهم: " + critical.toLocaleString("fa-IR") +
+          " · هشدارها: " + warnings.toLocaleString("fa-IR") +
+          " · موارد قابل بازبینی: " + infos.toLocaleString("fa-IR") +
+          ". این بررسی حداکثر ۱۰۰ برگه و ۱۰۰ نوشته منتشرشده را پوشش می‌دهد.";
+      }
+      items.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "seo-wp-audit-card";
+        const head = document.createElement("div");
+        head.className = "seo-wp-audit-card-head";
+        const title = document.createElement("strong");
+        title.textContent = (item.title || "بدون عنوان") + " · " + (item.type === "posts" ? "نوشته" : "برگه");
+        const metrics = document.createElement("p");
+        metrics.textContent = Number(item.wordCount || 0).toLocaleString("fa-IR") + " واژه · " +
+          Number(item.imageCount || 0).toLocaleString("fa-IR") + " تصویر · " +
+          Number(item.imagesMissingAlt || 0).toLocaleString("fa-IR") + " تصویر بدون alt · " +
+          Number(item.internalLinks || 0).toLocaleString("fa-IR") + " لینک داخلی";
+        const url = document.createElement("a");
+        url.href = item.url;
+        url.target = "_blank";
+        url.rel = "noopener noreferrer";
+        url.textContent = item.url;
+        url.dir = "ltr";
+        head.append(title, metrics, url);
+        card.append(head);
+        const issues = safeArray(item.findings);
+        if (!issues.length) {
+          const clean = document.createElement("p");
+          clean.textContent = "در کنترل‌های فعلی، ایراد مشخصی پیدا نشد.";
+          card.append(clean);
+        } else {
+          const list = document.createElement("ul");
+          list.className = "seo-wp-audit-issues";
+          issues.forEach(issue => {
+            const li = document.createElement("li");
+            const label = document.createElement("strong");
+            label.textContent = issue.title + " · " + (issue.severity === "critical" ? "مهم" : issue.severity === "warning" ? "هشدار" : "بازبینی");
+            const detail = document.createElement("span");
+            detail.textContent = issue.detail;
+            li.append(label, detail);
+            list.append(li);
+          });
+          card.append(list);
+          const action = document.createElement("button");
+          action.type = "button";
+          action.className = "btn-secondary";
+          action.textContent = "آماده‌سازی اصلاح این صفحه با NAVI";
+          action.addEventListener("click", () => prepareWordPressContentFix(item, action));
+          card.append(action);
+        }
+        host.append(card);
+      });
+      setText(status, "ممیزی تمام شد. نتیجه فقط بر اساس محتوای قابل‌دسترسی WordPress است؛ تشخیص‌ها پیشنهاد بررسی‌اند، نه حکم قطعی درباره رتبه یا کیفیت.");
+    } catch (error) {
+      setText(status, error?.message || "ممیزی محتوای WordPress ناموفق بود.");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function prepareWordPressContentFix(item, button) {
+    if (!item || typeof window.navaSeoNaviRequest !== "function") return;
+    if (!window.NAVA_SEO_CONFIG?.getToken?.()) {
+      setText(byId("seoWordPressContentAuditStatus"), "برای دریافت پیشنهاد اصلاح، ابتدا وارد حساب NAVA شو.");
+      return;
+    }
+    const status = byId("seoWordPressContentAuditStatus");
+    button.disabled = true;
+    activeSeoActionId = "";
+    pendingSeoWordPressActionId = "";
+    setText(status, "در حال دریافت نسخه فعلی صفحه و آماده‌سازی شواهد برای NAVI…");
+    try {
+      byId("seoWordPressTargetType").value = item.type === "posts" ? "posts" : "pages";
+      byId("seoWordPressPageSearch").value = item.title || "";
+      await loadWordPressPages(item.url);
+      const select = byId("seoWordPressTargetPage");
+      if (!select?.value) throw new Error("صفحه دقیق در فهرست WordPress پیدا نشد. عبارت جست‌وجو را تغییر بده.");
+      const page = await loadWordPressPage();
+      if (!page) throw new Error("نسخه فعلی صفحه از WordPress دریافت نشد.");
+      const completeContent = String(page.content || "");
+      const truncated = completeContent.length > 22000;
+      const evidence = safeArray(item.findings).map(issue =>
+        "- " + issue.title + " (" + issue.code + "): " + issue.detail + " | پیشنهاد بررسی: " + issue.recommendation
+      ).join("\n");
+      const message = [
+        "برای همین صفحه WordPress یک اصلاح محتوایی دقیق و قابل بازبینی آماده کن. فقط بر اساس داده‌های زیر کار کن.",
+        "نشانی دقیق صفحه هدف (باید بدون تغییر در patch بیاید): " + page.link,
+        "نوع محتوا: " + (page.type === "posts" ? "posts" : "pages"),
+        "عنوان فعلی: " + page.title,
+        "اسلاگ فعلی: " + page.slug,
+        "خلاصه فعلی: " + (page.excerpt || "خالی"),
+        "SEO title فعلی: " + (page.seoMeta?.seoTitle || "ناموجود یا قابل‌خواندن نیست"),
+        "Meta description فعلی: " + (page.seoMeta?.metaDescription || "ناموجود یا قابل‌خواندن نیست"),
+        "شواهد ممیزی: " + evidence,
+        "HTML فعلی صفحه" + (truncated ? " (به دلیل طول زیاد ناقص است؛ هرگز محتوای کامل را بازنویسی یا جایگزین نکن)" : " (کامل)") + ":\n" + completeContent.slice(0, 22000),
+        "هدف: رفع فقط موارد مستند بالا با حفظ معنی، اطلاعات واقعی، لحن برند و ساختار ضروری صفحه. ادعا، قیمت، آمار، ویژگی محصول یا لینک جدید نساز. متن را صرفاً برای افزایش تعداد واژه‌ها طولانی نکن.",
+        "در پاسخ کوتاه توضیح بده چه چیزی و چرا تغییر می‌کند؛ سپس حتماً یک بلوک WP_TECHNICAL_PATCH با JSON معتبر داخل code fence بده. JSON باید targetUrl دقیقاً برابر نشانی هدف و type برابر " + (page.type === "posts" ? "posts" : "pages") + " داشته باشد. فقط فیلدهای واقعاً نیازمند تغییر را اضافه کن. اگر HTML کامل در اختیار تو نیست، content را اصلاً در patch نیاور. اگر عنوان SEO یا meta description از طریق REST API قابل ویرایش نیست، آن فیلد را حذف کن. هرگز patch ناقص یا حدسی تولید نکن.",
+        "هیچ تغییری را روی سایت اعمال نکن و اعلام نکن که اعمال شده است؛ فقط پیش‌نویس اصلاح را آماده کن تا مالک بررسی کند."
+      ].join("\n\n");
+      window.NAVA_SEO_REQUEST_MODE = "wp-content-fix";
+      setText(status, "NAVI در حال آماده‌سازی اصلاح برای «" + (page.title || page.link) + "» است…");
+      const sent = await window.navaSeoNaviRequest({
+        message, seoAction: true,
+        context: { task: "آماده‌سازی اصلاح محتوای یک صفحه WordPress", targetUrl: page.link, contentType: page.type, evidence: safeArray(item.findings).map(issue => issue.code) }
+      });
+      if (sent === false) {
+        window.NAVA_SEO_REQUEST_MODE = "";
+        setText(status, "درخواست اصلاح به NAVI تحویل نشد؛ خطای اتصال را بررسی کن.");
+      }
+    } catch (error) {
+      window.NAVA_SEO_REQUEST_MODE = "";
+      setText(status, error?.message || "آماده‌سازی اصلاح صفحه ناموفق بود.");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function loadWordPressMedia() {
     const select = byId("seoWordPressMediaSelect");
     const status = byId("seoWordPressMediaStatus");
@@ -2426,6 +2568,7 @@
     byId("seoWordPressDisconnect")?.addEventListener("click", disconnectWordPress);
     byId("seoWordPressCreateDraft")?.addEventListener("click", createWordPressDraft);
     byId("seoWordPressLoadPages")?.addEventListener("click", () => loadWordPressPages());
+    byId("seoWordPressRunContentAudit")?.addEventListener("click", runWordPressContentAudit);
     byId("seoWordPressLoadPage")?.addEventListener("click", loadWordPressPage);
     byId("seoWordPressTechnicalPreviewButton")?.addEventListener("click", previewWordPressTechnicalChange);
     byId("seoWordPressTechnicalApply")?.addEventListener("click", applyWordPressTechnicalChange);
@@ -2495,7 +2638,9 @@
     form.dataset.initialized = "true";
     window.addEventListener("nava:seo-status", event => {
       const status = event.detail?.status || "";
-      if (seoStrategyRequestPending || ["strategy", "strategy-repair"].includes(window.NAVA_SEO_REQUEST_MODE)) {
+      if (window.NAVA_SEO_REQUEST_MODE === "wp-content-fix") {
+        setText(byId("seoWordPressContentAuditStatus"), status);
+      } else if (seoStrategyRequestPending || ["strategy", "strategy-repair"].includes(window.NAVA_SEO_REQUEST_MODE)) {
         setText(byId("seoStrategyStatus"), status);
       } else {
         setText(byId("seoNaviHandoffState"), status);
@@ -2513,6 +2658,13 @@
         seoStrategyRepairInProgress = false;
         const strategyButton = byId("seoStrategySubmit");
         if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
+        return;
+      }
+      if (window.NAVA_SEO_REQUEST_MODE === "wp-content-fix") {
+        setText(byId("seoActionReply"), reply);
+        setText(byId("seoWordPressContentAuditStatus"), "پیشنهاد NAVI دریافت شد؛ در حال انتقال patch به فرم بازبینی WordPress…");
+        await prepareSeoTechnicalActionForWordPress();
+        window.NAVA_SEO_REQUEST_MODE = "";
         return;
       }
       if (window.NAVA_SEO_REQUEST_MODE === "action") {
@@ -2576,6 +2728,11 @@
     });
     window.addEventListener("nava:seo-error", event => {
       const message = event.detail?.message || "خطا در ارتباط با NAVI";
+      if (window.NAVA_SEO_REQUEST_MODE === "wp-content-fix") {
+        setText(byId("seoWordPressContentAuditStatus"), "آماده‌سازی اصلاح با NAVI ناموفق بود: " + message);
+        window.NAVA_SEO_REQUEST_MODE = "";
+        return;
+      }
       if (window.NAVA_SEO_REQUEST_MODE === "action") {
         setText(byId("seoActionStatus"), "آماده‌سازی اقدام ناموفق بود.");
         setText(byId("seoActionReply"), message);
