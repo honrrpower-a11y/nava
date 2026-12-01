@@ -110,7 +110,7 @@ try {
         null,
         { timeout: 30000 }
       );
-      const restoredStrategy = (await page.locator("#seoStrategyReply").innerText()).trim();
+      const restoredStrategy = (await page.locator("#seoStrategyReply").textContent() || "").trim();
       assert.equal(restoredStrategy, expectedStrategy, "Saved SEO strategy was not restored after a full page reload.");
       if (expectedSite) {
         await page.waitForFunction(
