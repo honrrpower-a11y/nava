@@ -97,7 +97,7 @@ try {
   if (originalTheme !== "dark") await themeToggle.click();
   const darkSnapshot = await inspectExecutionTheme();
   assert.equal(darkSnapshot.theme, "dark", "SEO execution workspace did not enter dark theme.");
-  if (originalTheme !== "light") await themeToggle.click();
+  await themeToggle.click();
   const lightSnapshot = await inspectExecutionTheme();
   assert.equal(lightSnapshot.theme, "light", "SEO execution workspace did not enter light theme.");
   assert.equal(darkSnapshot.executionVisible, true, "SEO execution workspace is not visible in dark theme.");
@@ -117,7 +117,7 @@ try {
       "SEO execution controls have no computed border color.");
   }
   console.log("PASS: SEO execution workspace adapts to dark and light themes.");
-  if (originalTheme === "light") await themeToggle.click();
+  if (originalTheme === "dark") await themeToggle.click();
   await page.locator("#seoWorkspaceTab-strategy").click();
 
   if (!hasSignedInState) {
