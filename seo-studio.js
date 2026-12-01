@@ -1936,11 +1936,15 @@
     await loadWordPressPages(patch.targetUrl);
     const select = byId("seoWordPressTargetPage");
     if (!select?.value) {
+      pendingSeoWordPressActionId = "";
       setText(byId("seoWordPressTechnicalStatus"), "صفحه هدف در فهرست WordPress پیدا نشد. آن را با جست‌وجو انتخاب کن؛ هیچ تغییری اعمال نشده است.");
       return;
     }
     const page = await loadWordPressPage();
-    if (!page) return;
+    if (!page) {
+      pendingSeoWordPressActionId = "";
+      return;
+    }
     if (patch.title) byId("seoWordPressTechnicalTitle").value = patch.title;
     if (patch.slug) byId("seoWordPressTechnicalSlug").value = patch.slug;
     if (patch.excerpt) byId("seoWordPressTechnicalExcerpt").value = patch.excerpt;
