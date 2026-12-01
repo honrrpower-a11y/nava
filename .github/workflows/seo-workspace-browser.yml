@@ -1,0 +1,48 @@
+name: SEO workspace browser smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "app.js"
+      - "seo-studio.js"
+      - "seo-managed-sites.js"
+      - "modules/managed-sites.js"
+      - "tests/seo-workspace-browser.smoke.mjs"
+      - ".github/workflows/seo-workspace-browser.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Prepare optional signed-in browser state
+        shell: bash
+        run: |
+          if [ -n "$NAVA_PLAYWRIGHT_STORAGE_STATE" ]; then
+            printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
+            chmod 600 /tmp/nava-playwright-state.json
+            echo "Signed-in browser state supplied; authenticated restore test will run."
+          else
+            echo "No NAVA_PLAYWRIGHT_STORAGE_STATE secret; running public-page smoke test only."
+          fi
+      - name: Test live NAVA SEO workspace
+        env:
+          NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
+        run: node tests/seo-workspace-browser.smoke.mjs
