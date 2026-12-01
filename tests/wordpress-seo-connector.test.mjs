@@ -66,7 +66,11 @@ test("WordPress technical edits require per-change approval, stale-version check
 });
 
 test("WordPress technical patch only permits bounded core page fields", () => {
-  assert.match(wordpress, /const allowed = \["title", "content", "excerpt", "slug"\]/);
+  assert.match(wordpress, /const allowed = \["title", "content", "excerpt", "slug", "seoTitle", "metaDescription"\]/);
+  assert.match(wordpress, /SEO_META_CANDIDATES/);
+  assert.match(wordpress, /types\/" \+ restType \+ "\?context=edit/);
+  assert.match(wordpress, /WP_SEO_META_UNAVAILABLE/);
+  assert.match(wordpress, /seoMetaSupported/);
   assert.match(wordpress, /MAX_CONTENT/);
   assert.match(wordpress, /!\/\^\[a-z0-9\]/);
   assert.match(wordpress, /\["publish", "draft"\]\.includes\(before\.status\)/);
@@ -77,6 +81,9 @@ test("WordPress technical correction UI loads an existing page, previews edits, 
   assert.match(html, /id="seoWordPressTargetPage"/);
   assert.match(html, /id="seoWordPressTargetType"/);
   assert.match(html, /id="seoWordPressTechnicalConfirm"/);
+  assert.match(html, /id="seoWordPressTechnicalSeoTitle"/);
+  assert.match(html, /id="seoWordPressTechnicalMetaDescription"/);
+  assert.match(html, /id="seoWordPressSeoMetaHelp"/);
   assert.match(html, /id="seoWordPressRollbackConfirm"/);
   assert.match(html, /id="seoWordPressRollbackChange"/);
   assert.match(studio, /function loadWordPressTechnicalHistory\(\)/);
@@ -100,12 +107,24 @@ test("NAVI WordPress technical patch parser accepts only a structured HTTPS targ
     "خروجی آماده اعمال",
     "WP_TECHNICAL_PATCH",
     "```json",
-    JSON.stringify({ targetUrl: "https://example.com/article/", type: "posts", title: "عنوان اصلاح‌شده", slug: "better-article" }),
+    JSON.stringify({ targetUrl: "https://example.com/article/", type: "posts", title: "عنوان اصلاح‌شده", slug: "better-article", seoTitle: "عنوان سئوی اصلاح‌شده", metaDescription: "توضیحات متای دقیق" }),
     "```"
   ].join("\n");
   assert.deepEqual(JSON.parse(JSON.stringify(parsePatch(reply))), {
     targetUrl: "https://example.com/article/", type: "posts",
-    title: "عنوان اصلاح‌شده", slug: "better-article", excerpt: "", content: ""
+    title: "عنوان اصلاح‌شده", slug: "better-article", excerpt: "", content: "",
+    seoTitle: "عنوان سئوی اصلاح‌شده", metaDescription: "توضیحات متای دقیق"
   });
   assert.equal(parsePatch(reply.replace("https://", "http://")), null);
+});
+
+test("WordPress SEO metadata writes are capability-gated and included in stale checks and rollback snapshots", () => {
+  assert.match(wordpress, /supportedSeoMetaKeys/);
+  assert.match(wordpress, /schema\?\.properties/);
+  assert.match(wordpress, /patch\.meta = metaPatch/);
+  assert.match(wordpress, /seoMeta: Object\.fromEntries/);
+  assert.match(wordpress, /restoreBody\.meta = restoreMeta/);
+  assert.match(wordpress, /JSON\.stringify\(expectedSnapshot\[key\] \?\? ""\)/);
+  assert.match(studio, /current\.seoMeta\?\.\[key\]/);
+  assert.match(studio, /verifiedPage\.seoMeta\?\.\[key\]/);
 });

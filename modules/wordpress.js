@@ -6,6 +6,10 @@ import { authorizeNaviRequest } from "./navi-auth.js";
 
 const API_ROOT = "/wp-json/wp/v2/";
 const MAX_CONTENT = 100_000;
+const SEO_META_CANDIDATES = {
+  seoTitle: ["_yoast_wpseo_title", "rank_math_title"],
+  metaDescription: ["_yoast_wpseo_metadesc", "rank_math_description"]
+};
 let schemaPromise = null;
 
 const fail = (message, status, corsOrigin, code) =>
@@ -130,7 +134,7 @@ async function connection(db, ownerId) {
 
 function normalizeTechnicalFields(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
-  const allowed = ["title", "content", "excerpt", "slug"];
+  const allowed = ["title", "content", "excerpt", "slug", "seoTitle", "metaDescription"];
   const fields = {};
   for (const key of allowed) {
     if (!Object.prototype.hasOwnProperty.call(input, key)) continue;
@@ -138,19 +142,34 @@ function normalizeTechnicalFields(input) {
     if (key === "title" && (!value || value.length > 200)) return null;
     if (key === "content" && (!value || value.length > MAX_CONTENT)) return null;
     if (key === "excerpt" && value.length > 500) return null;
+    if (key === "seoTitle" && value.length > 200) return null;
+    if (key === "metaDescription" && value.length > 500) return null;
     if (key === "slug" && (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || value.length > 180)) return null;
     fields[key] = value;
   }
   return Object.keys(fields).length ? fields : null;
 }
-function editableWordPressSnapshot(item) {
+async function supportedSeoMetaKeys(siteUrl, credentials, type) {
+  const restType = type === "posts" ? "post" : "page";
+  try {
+    const details = await wpRequest(siteUrl, credentials, "types/" + restType + "?context=edit");
+    const registered = details?.schema?.properties?.meta?.properties || {};
+    return Object.fromEntries(Object.entries(SEO_META_CANDIDATES).map(([field, candidates]) =>
+      [field, candidates.find(key => Object.prototype.hasOwnProperty.call(registered, key)) || ""]));
+  } catch {
+    return { seoTitle: "", metaDescription: "" };
+  }
+}
+function editableWordPressSnapshot(item, supportedMeta = {}) {
+  const meta = item?.meta && typeof item.meta === "object" ? item.meta : {};
   return {
     title: String(item?.title?.raw ?? item?.title?.rendered ?? ""),
     content: String(item?.content?.raw ?? item?.content?.rendered ?? ""),
     excerpt: String(item?.excerpt?.raw ?? item?.excerpt?.rendered ?? ""),
     slug: String(item?.slug || ""),
     status: String(item?.status || ""),
-    modified: String(item?.modified || "")
+    modified: String(item?.modified || ""),
+    seoMeta: Object.fromEntries(Object.entries(supportedMeta).filter(([, key]) => key).map(([field, key]) => [field, String(meta[key] ?? "")]))
   };
 }
 function wpEditResource(type, id) {
@@ -262,9 +281,11 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
     if (!Number.isSafeInteger(id) || id < 1) return fail("شناسه صفحه معتبر نیست.", 400, corsOrigin, "WP_PAGE_ID_INVALID");
     try {
       const item = await wpRequest(row.site_url, credentials, wpEditResource(type, id));
-      const snapshot = editableWordPressSnapshot(item);
+      const supportedMeta = await supportedSeoMetaKeys(row.site_url, credentials, type);
+      const snapshot = editableWordPressSnapshot(item, supportedMeta);
       return json({ success: true, page: {
-        id, type, link: String(item.link || ""), ...snapshot
+        id, type, link: String(item.link || ""), ...snapshot,
+        seoMetaSupported: Object.fromEntries(Object.entries(supportedMeta).map(([field, key]) => [field, Boolean(key)]))
       } }, 200, corsOrigin);
     } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
   }
@@ -284,17 +305,25 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
     try {
       const resource = wpEditResource(type, id);
       const current = await wpRequest(row.site_url, credentials, resource);
-      const before = editableWordPressSnapshot(current);
+      const supportedMeta = await supportedSeoMetaKeys(row.site_url, credentials, type);
+      const before = editableWordPressSnapshot(current, supportedMeta);
       if (!["publish", "draft"].includes(before.status)) {
         return fail("این نوع وضعیت صفحه برای اصلاح مستقیم پشتیبانی نمی‌شود؛ فقط صفحه منتشرشده یا پیش‌نویس.", 409, corsOrigin, "WP_PAGE_STATUS_UNSUPPORTED");
       }
-      const snapshotFields = ["title", "content", "excerpt", "slug", "status"];
-      const snapshotMatches = snapshotFields.every(key => String(expectedSnapshot[key] ?? "") === String(before[key] ?? ""));
+      const snapshotFields = ["title", "content", "excerpt", "slug", "status", "seoMeta"];
+      const snapshotMatches = snapshotFields.every(key => JSON.stringify(expectedSnapshot[key] ?? "") === JSON.stringify(before[key] ?? ""));
       if (!before.modified || before.modified !== expectedModified || !snapshotMatches) {
         return fail("صفحه از زمان بارگذاری تغییر کرده است. دوباره آن را بارگذاری کن تا نسخه تازه بررسی شود.", 409, corsOrigin, "WP_PAGE_STALE");
       }
-      const patch = {};
-      for (const key of Object.keys(changes)) patch[key] = changes[key];
+      const patch = {}, metaPatch = {};
+      for (const key of Object.keys(changes)) {
+        if (key === "seoTitle" || key === "metaDescription") {
+          const metaKey = supportedMeta[key];
+          if (!metaKey) return fail("افزونه سئوی سایت این فیلد را از طریق REST API برای ویرایش در دسترس نگذاشته است؛ هیچ تغییری اعمال نشد.", 422, corsOrigin, "WP_SEO_META_UNAVAILABLE");
+          metaPatch[metaKey] = changes[key];
+        } else patch[key] = changes[key];
+      }
+      if (Object.keys(metaPatch).length) patch.meta = metaPatch;
       const changeId = crypto.randomUUID();
       const appliedAt = new Date().toISOString();
       await db.prepare(
@@ -302,7 +331,7 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
       ).bind(changeId, ownerId, row.site_url, type, id, JSON.stringify(before), JSON.stringify(changes), before.modified, "", appliedAt).run();
       try {
         const updated = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + id + "?context=edit", { method: "POST", body: patch });
-        const after = editableWordPressSnapshot(updated);
+        const after = editableWordPressSnapshot(updated, supportedMeta);
         await db.prepare(
           "UPDATE wp_seo_change_backups SET after_modified = ?, after_json = ?, status = 'applied' WHERE change_id = ? AND owner_id = ?"
         ).bind(after.modified || appliedAt, JSON.stringify(after), changeId, ownerId).run();
@@ -341,14 +370,23 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
       const current = await wpRequest(row.site_url, credentials, resource);
       const now = editableWordPressSnapshot(current);
       const expectedAfter = JSON.parse(backup.after_json);
-      const afterFieldsMatch = ["title", "content", "excerpt", "slug", "status"]
-        .every(key => String(now[key] ?? "") === String(expectedAfter[key] ?? ""));
+      const supportedMeta = await supportedSeoMetaKeys(row.site_url, credentials, type);
+      const currentSnapshot = editableWordPressSnapshot(current, supportedMeta);
+      const afterFieldsMatch = ["title", "content", "excerpt", "slug", "status", "seoMeta"]
+        .every(key => JSON.stringify(currentSnapshot[key] ?? "") === JSON.stringify(expectedAfter[key] ?? ""));
       if ((backup.after_modified && now.modified !== backup.after_modified) || !afterFieldsMatch) {
         return fail("این صفحه پس از اصلاح NAVA دوباره تغییر کرده است؛ برای جلوگیری از حذف تغییرات جدید، بازگردانی خودکار متوقف شد.", 409, corsOrigin, "WP_ROLLBACK_STALE");
       }
       const before = JSON.parse(backup.before_json);
+      const restoreBody = { title: before.title, content: before.content, excerpt: before.excerpt, slug: before.slug };
+      const restoreMeta = {};
+      for (const [field, value] of Object.entries(before.seoMeta || {})) {
+        const metaKey = supportedMeta[field];
+        if (metaKey) restoreMeta[metaKey] = value;
+      }
+      if (Object.keys(restoreMeta).length) restoreBody.meta = restoreMeta;
       const restored = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + Number(backup.post_id) + "?context=edit", {
-        method: "POST", body: { title: before.title, content: before.content, excerpt: before.excerpt, slug: before.slug }
+        method: "POST", body: restoreBody
       });
       await db.prepare(
         "UPDATE wp_seo_change_backups SET status = 'rolled_back', rolled_back_at = ? WHERE change_id = ? AND owner_id = ?"
