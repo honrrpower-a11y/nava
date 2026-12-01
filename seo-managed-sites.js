@@ -158,7 +158,7 @@
   async function init() {
     const panel = byId("seoManagedSites");
     if (!panel) return;
-    const form = byId("seoManagedSitesForm");
+    const add = byId("seoManagedSiteAdd");
     const reload = byId("seoManagedSitesReload");
     if (reload) reload.addEventListener("click", async () => {
       reload.disabled = true;
@@ -166,11 +166,10 @@
       catch (error) { showMessage(error.message, true); }
       finally { reload.disabled = false; }
     });
-    if (form) form.addEventListener("submit", async event => {
-      event.preventDefault();
+    if (add) add.addEventListener("click", async () => {
       const urlInput = byId("seoManagedSiteUrl");
       const labelInput = byId("seoManagedSiteLabel");
-      const button = byId("seoManagedSiteAdd");
+      const button = add;
       let value = urlInput.value.trim();
       if (value && !value.includes("://")) value = "https://" + value;
       button.disabled = true;
