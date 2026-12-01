@@ -1799,10 +1799,15 @@
       metaDescription: byId("seoWordPressTechnicalMetaDescription")?.disabled ? String(current.seoMeta?.metaDescription || "") : (byId("seoWordPressTechnicalMetaDescription")?.value || "")
     };
     const labels = { title: "عنوان", slug: "اسلاگ", excerpt: "خلاصه WordPress", content: "متن صفحه", seoTitle: "عنوان سئو", metaDescription: "توضیحات متا" };
-    const changes = Object.keys(proposed).filter(key => proposed[key] !== String(current[key] || ""));
+    const changes = Object.keys(proposed).filter(key => {
+      const currentValue = key === "seoTitle" || key === "metaDescription" ? String(current.seoMeta?.[key] || "") : String(current[key] || "");
+      return proposed[key] !== currentValue;
+    });
     if (!changes.length) { host.textContent = "تغییری نسبت به نسخه فعلی وجود ندارد."; return; }
-    host.textContent = changes.map(key => labels[key] + ":\nنسخه فعلی: " + String(current[key] || "").slice(0, 900) +
-      "\nنسخه پیشنهادی: " + proposed[key].slice(0, 900)).join("\n\n──────────\n\n");
+    host.textContent = changes.map(key => {
+      const currentValue = key === "seoTitle" || key === "metaDescription" ? String(current.seoMeta?.[key] || "") : String(current[key] || "");
+      return labels[key] + ":\nنسخه فعلی: " + currentValue.slice(0, 900) + "\nنسخه پیشنهادی: " + proposed[key].slice(0, 900);
+    }).join("\n\n──────────\n\n");
   }
 
   async function applyWordPressTechnicalChange() {
