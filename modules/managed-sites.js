@@ -123,24 +123,42 @@ export async function handleManagedSitesRoute({ request, origin, corsOrigin, env
   const segments = url.pathname.split("/").filter(Boolean);
   try {
     if (url.pathname === "/managed-sites/seo-workspace" && ["GET", "PUT"].includes(request.method)) {
-      const rawSite = request.method === "GET" ? url.searchParams.get("site") : (await request.clone().json().catch(() => ({}))).site;
-      let parsedSite;
-      try { parsedSite = new URL(String(rawSite || "")); } catch { return fail("نشانی سایت برای بازیابی حافظه معتبر نیست.", 400, corsOrigin, "SEO_WORKSPACE_SITE_INVALID"); }
-      const host = parsedSite.hostname.toLowerCase();
-      const ip = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host) || host.includes(":");
-      if (!["http:", "https:"].includes(parsedSite.protocol) || parsedSite.username || parsedSite.password ||
-          !host.includes(".") || ip || host === "localhost" || host.endsWith(".localhost") ||
-          host.endsWith(".local") || host.endsWith(".internal") ||
-          (parsedSite.port && !["80", "443"].includes(parsedSite.port))) {
-        return fail("دامنه سایت برای حافظه سئو مجاز نیست.", 400, corsOrigin, "SEO_WORKSPACE_SITE_INVALID");
+      const rawSite = request.method === "GET"
+        ? url.searchParams.get("site")
+        : (await request.clone().json().catch(() => ({}))).site;
+      let parsedSite = null;
+      let host = "";
+      if (rawSite) {
+        try { parsedSite = new URL(String(rawSite)); }
+        catch { return fail("نشانی سایت برای بازیابی حافظه معتبر نیست.", 400, corsOrigin, "SEO_WORKSPACE_SITE_INVALID"); }
+        host = parsedSite.hostname.toLowerCase();
+        const ip = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host) || host.includes(":");
+        if (!["http:", "https:"].includes(parsedSite.protocol) || parsedSite.username || parsedSite.password ||
+            !host.includes(".") || ip || host === "localhost" || host.endsWith(".localhost") ||
+            host.endsWith(".local") || host.endsWith(".internal") ||
+            (parsedSite.port && !["80", "443"].includes(parsedSite.port))) {
+          return fail("دامنه سایت برای حافظه سئو مجاز نیست.", 400, corsOrigin, "SEO_WORKSPACE_SITE_INVALID");
+        }
+      } else if (request.method === "PUT") {
+        return fail("برای ذخیره حافظه، نشانی سایت الزامی است.", 400, corsOrigin, "SEO_WORKSPACE_SITE_REQUIRED");
       }
+
       if (request.method === "GET") {
-        const row = await db.prepare("SELECT workspace_json, updated_at FROM navi_seo_workspaces_v1 WHERE owner_id = ? AND site_host = ? LIMIT 1")
-          .bind(ownerId, host).first();
+        const row = host
+          ? await db.prepare("SELECT workspace_json, site_url, updated_at FROM navi_seo_workspaces_v1 WHERE owner_id = ? AND site_host = ? LIMIT 1")
+              .bind(ownerId, host).first()
+          : await db.prepare("SELECT workspace_json, site_url, updated_at FROM navi_seo_workspaces_v1 WHERE owner_id = ? ORDER BY updated_at DESC LIMIT 1")
+              .bind(ownerId).first();
         let workspace = null;
         try { workspace = row ? JSON.parse(row.workspace_json) : null; } catch {}
-        return json({ success: true, workspace, updatedAt: row?.updated_at || null }, 200, corsOrigin);
+        return json({
+          success: true,
+          workspace,
+          siteUrl: row?.site_url || null,
+          updatedAt: row?.updated_at || null
+        }, 200, corsOrigin);
       }
+
       const input = await request.json().catch(() => null);
       if (!input || !input.workspace || typeof input.workspace !== "object" || Array.isArray(input.workspace)) {
         return fail("ساختار حافظه سئو معتبر نیست.", 400, corsOrigin, "SEO_WORKSPACE_INVALID");
