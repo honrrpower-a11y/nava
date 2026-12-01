@@ -12,6 +12,8 @@ on:
       - "tests/seo-workspace-browser.smoke.mjs"
       - ".github/workflows/seo-workspace-browser.yml"
   workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
 
 permissions:
   contents: read
