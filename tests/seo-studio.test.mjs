@@ -86,7 +86,11 @@ test("SEO audit form bypasses the generic brief submit handler", () => {
 test("SEO strategy uses its own NAVI mode, server prompt, and isolated request path", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const backend = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
-  assert.match(studio, /navaSeoNaviRequest\?\.\(\{ \.\.\.request, strategy: true, seoStrategy: true, seoStrategyMode: isManualMode \? "user-controlled" : "autonomous" \}\)/);
+  assert.match(studio, /const requestBridge = window\.navaSeoNaviRequest/);
+  assert.match(studio, /typeof requestBridge !== "function"/);
+  assert.match(studio, /seoStrategyRequestPending = true/);
+  assert.match(studio, /درخواست NAVI پایان یافت، اما پاسخ به کادر استراتژی تحویل نشد/);
+  assert.match(studio, /if \(seoStrategyRequestPending \|\| \["strategy", "strategy-repair"\]/);
   assert.match(studio, /const isManualMode = strategyForm\.dataset\.mode === "manual"/);
   assert.match(studio, /requestedOperation: isManualMode \? selectedTask : "autonomous-strategy"/);
   assert.match(studio, /"گزارش کشف خودکار سایت \(شواهد واقعی Worker\):"/);
@@ -184,6 +188,15 @@ test("SEO strategy does not validate an empty placeholder as a missing roadmap",
   assert.match(renderer, /const source = String\(reply \|\| ""\)\.trim\(\);/);
   assert.match(renderer, /if \(!source\) \{[\s\S]*?در انتظار دریافت پاسخ استراتژی از NAVI/);
   assert.match(renderer, /if \(!source\) \{[\s\S]*?return;[\s\S]*?const structuredActions = parseSeoRoadmapJson\(source\);/);
+});
+
+
+test("SEO strategy failures cannot remain silently pending when the NAVI bridge is unavailable or the session changes", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(studio, /if \(window\.NAVA_SEO_REQUEST_MODE === "strategy" \|\| seoStrategyRequestPending\)/);
+  assert.match(studio, /seoStrategyRequestPending = false/);
+  assert.match(app, /نشست NAVI هنگام دریافت پاسخ تغییر کرد/);
+  assert.match(app, /window\.dispatchEvent\(new CustomEvent\("nava:seo-error"/);
 });
 
 test("SEO roadmap actions can be prepared with NAVI and tracked by the user", () => {
