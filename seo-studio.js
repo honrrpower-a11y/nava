@@ -173,6 +173,8 @@
   let activeSeoActionId = "";
   let seoStrategyRepairAttempted = false;
   let seoStrategyRepairInProgress = false;
+  let seoStrategyRequestPending = false;
+  let seoStrategyReplyEventSeen = false;
 
   function renderReport(report) {
     const panel = byId("seoAuditResults");
@@ -2152,12 +2154,23 @@
     const form = byId("seoAuditForm");
     if (!form || form.dataset.initialized === "true") return;
     form.dataset.initialized = "true";
-    window.addEventListener("nava:seo-status", event => setText(byId("seoNaviHandoffState"), event.detail?.status || ""));
+    window.addEventListener("nava:seo-status", event => {
+      const status = event.detail?.status || "";
+      if (seoStrategyRequestPending || ["strategy", "strategy-repair"].includes(window.NAVA_SEO_REQUEST_MODE)) {
+        setText(byId("seoStrategyStatus"), status);
+      } else {
+        setText(byId("seoNaviHandoffState"), status);
+      }
+    });
     window.addEventListener("nava:seo-reply", async event => {
       const reply = event.detail?.reply || "";
+      if (["strategy", "strategy-repair"].includes(window.NAVA_SEO_REQUEST_MODE)) {
+        seoStrategyReplyEventSeen = true;
+      }
       if (window.NAVA_SEO_REQUEST_MODE === "strategy-repair") {
         renderStrategyReply(reply);
         window.NAVA_SEO_REQUEST_MODE = "";
+        seoStrategyRequestPending = false;
         seoStrategyRepairInProgress = false;
         const strategyButton = byId("seoStrategySubmit");
         if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
@@ -2212,6 +2225,7 @@
           }
         } else {
           window.NAVA_SEO_REQUEST_MODE = "";
+          seoStrategyRequestPending = false;
         }
         return;
       }
@@ -2236,6 +2250,8 @@
         return;
       }
       if (window.NAVA_SEO_REQUEST_MODE === "strategy-repair") {
+        seoStrategyReplyEventSeen = true;
+        seoStrategyRequestPending = false;
         setText(byId("seoStrategyStatus"), "تکمیل خودکار نقشه راه ناموفق بود: " + message);
         window.NAVA_SEO_REQUEST_MODE = "";
         seoStrategyRepairInProgress = false;
@@ -2243,10 +2259,14 @@
         if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
         return;
       }
-      if (window.NAVA_SEO_REQUEST_MODE === "strategy") {
-        setText(byId("seoStrategyStatus"), "ارسال ناموفق");
-        renderStrategyReply(message);
+      if (window.NAVA_SEO_REQUEST_MODE === "strategy" || seoStrategyRequestPending) {
+        seoStrategyReplyEventSeen = true;
+        seoStrategyRequestPending = false;
+        setText(byId("seoStrategyStatus"), "دریافت پاسخ از NAVI ناموفق بود: " + message);
         window.NAVA_SEO_REQUEST_MODE = "";
+        seoStrategyRepairInProgress = false;
+        const strategyButton = byId("seoStrategySubmit");
+        if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
         return;
       }
       setText(byId("seoNaviHandoffState"), "ارسال ناموفق");
@@ -2730,15 +2750,33 @@
         const dashboard = byId("seoStrategyDashboard");
         if (dashboard) dashboard.hidden = true;
         window.NAVA_SEO_REQUEST_MODE = "strategy";
+        seoStrategyRequestPending = true;
+        seoStrategyReplyEventSeen = false;
         seoStrategyRepairAttempted = false;
         seoStrategyRepairInProgress = false;
         try {
-          const sent = await window.navaSeoNaviRequest?.({ ...request, strategy: true, seoStrategy: true, seoStrategyMode: isManualMode ? "user-controlled" : "autonomous" });
-          if (sent === false) return; // NAVI has already emitted the specific error event; preserve its message.
+          const requestBridge = window.navaSeoNaviRequest;
+          if (typeof requestBridge !== "function") {
+            throw new Error("اتصال NAVI به استودیوی سئو بارگذاری نشده است. صفحه را یک‌بار تازه‌سازی کن و دوباره تلاش کن.");
+          }
+          const sent = await requestBridge({ ...request, strategy: true, seoStrategy: true, seoStrategyMode: isManualMode ? "user-controlled" : "autonomous" });
+          if (sent === false) {
+            if (seoStrategyRequestPending) {
+              seoStrategyRequestPending = false;
+              window.NAVA_SEO_REQUEST_MODE = "";
+              setText(status, "درخواست NAVI بدون دریافت رویداد پاسخ متوقف شد. دوباره وارد حساب شو و تلاش کن.");
+            }
+            return;
+          }
+          if (seoStrategyRequestPending && !seoStrategyReplyEventSeen) {
+            seoStrategyRequestPending = false;
+            window.NAVA_SEO_REQUEST_MODE = "";
+            setText(status, "درخواست NAVI پایان یافت، اما پاسخ به کادر استراتژی تحویل نشد. اتصال استودیو نیاز به بررسی دارد.");
+          }
         } catch (error) {
+          seoStrategyRequestPending = false;
           window.NAVA_SEO_REQUEST_MODE = "";
-          setText(status, "تدوین ناموفق");
-          renderStrategyReply(error?.message || "خطا در تدوین استراتژی");
+          setText(status, "تدوین ناموفق: " + (error?.message || "خطا در ارتباط با NAVI"));
         } finally {
           if (!seoStrategyRepairInProgress) {
             button.disabled = false;

@@ -3050,6 +3050,12 @@ async function deleteNaviMemory(id, button) {
       getNaviToken() !== token ||
       naviSessionVersion !== requestVersion
     ) {
+      if (seoReport || seoStrategy || seoAction || seoContentQa) {
+        window.dispatchEvent(new CustomEvent("nava:seo-error", {
+          detail: { message: "نشست NAVI هنگام دریافت پاسخ تغییر کرد؛ برای امنیت، پاسخ به این درخواست تحویل داده نشد. دوباره وارد شو و درخواست را تکرار کن." }
+        }));
+        return false;
+      }
       return;
     }
 
