@@ -48,6 +48,7 @@
   let activateSeoWorkspace = null;
   let pendingSeoWordPressActionId = "";
   let activeWordPressPage = null;
+  let activeWordPressMedia = null;
   let lastWordPressChangeId = "";
   let activeWordPressSiteUrl = "";
 
@@ -1897,7 +1898,7 @@
         const option = document.createElement("option");
         option.value = item.id;
         const label = item.status === "applied" ? "قابل بازگردانی" : item.status === "rolled_back" ? "بازگردانی‌شده" : "ناموفق";
-        option.textContent = "صفحه #" + item.postId + " · " + label + " · " + new Date(item.appliedAt).toLocaleString("fa-IR");
+        option.textContent = (item.type === "media" ? "تصویر #" : "صفحه #") + item.postId + " · " + label + " · " + new Date(item.appliedAt).toLocaleString("fa-IR");
         option.disabled = item.status !== "applied";
         select.append(option);
       });
@@ -1929,6 +1930,104 @@
       await loadWordPressPage();
     } catch (error) {
       setText(status, error?.message || "بازگردانی ناموفق بود.");
+    } finally { button.disabled = false; }
+  }
+
+
+  async function loadWordPressMedia() {
+    const select = byId("seoWordPressMediaSelect");
+    const status = byId("seoWordPressMediaStatus");
+    if (!select) return [];
+    setText(status, "در حال دریافت تصاویر کتابخانه رسانه WordPress…");
+    try {
+      const search = byId("seoWordPressMediaSearch")?.value.trim() || "";
+      const data = await wordpressRequest("/wp/media?search=" + encodeURIComponent(search));
+      const items = safeArray(data.items);
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "تصویر موردنظر را انتخاب کن";
+      select.append(placeholder);
+      items.forEach(item => {
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        option.textContent = (item.title || "تصویر بدون نام") + " · #" + item.id + (item.altText ? " · دارای Alt" : " · بدون Alt");
+        option.dataset.sourceUrl = item.sourceUrl || "";
+        select.append(option);
+      });
+      setText(status, items.length ? items.length.toLocaleString("fa-IR") + " تصویر دریافت شد." : "تصویری پیدا نشد؛ عبارت جست‌وجو را تغییر بده.");
+      return items;
+    } catch (error) {
+      setText(status, error?.message || "دریافت تصاویر ناموفق بود.");
+      return [];
+    }
+  }
+
+  async function loadWordPressMediaItem() {
+    const id = Number(byId("seoWordPressMediaSelect")?.value);
+    const status = byId("seoWordPressMediaStatus");
+    if (!Number.isSafeInteger(id) || id < 1) { setText(status, "ابتدا یک تصویر از کتابخانه رسانه انتخاب کن."); return null; }
+    setText(status, "در حال دریافت نسخه فعلی تصویر…");
+    try {
+      const data = await wordpressRequest("/wp/media-item?id=" + id);
+      activeWordPressMedia = data.media;
+      const host = byId("seoWordPressMediaCurrent");
+      if (host) {
+        host.hidden = false;
+        host.textContent = "شناسه تصویر: " + data.media.id + "\nنوع فایل: " + data.media.mimeType +
+          "\nنشانی فایل: " + data.media.sourceUrl + "\nمتن جایگزین فعلی: " + (data.media.altText || "ثبت نشده");
+      }
+      byId("seoWordPressMediaAltText").value = data.media.altText || "";
+      byId("seoWordPressMediaConfirm").checked = false;
+      setText(status, "تصویر بارگذاری شد. متن جایگزین را بررسی یا اصلاح کن؛ هنوز تغییری روی سایت انجام نشده است.");
+      return data.media;
+    } catch (error) {
+      activeWordPressMedia = null;
+      setText(status, error?.message || "بارگذاری تصویر ناموفق بود.");
+      return null;
+    }
+  }
+
+  function previewWordPressMediaAlt() {
+    const current = activeWordPressMedia;
+    const host = byId("seoWordPressMediaPreviewOutput");
+    if (!current || !host) return;
+    const proposed = byId("seoWordPressMediaAltText")?.value.trim() || "";
+    host.textContent = "تصویر #" + current.id + "\nمتن جایگزین فعلی: " + (current.altText || "ثبت نشده") +
+      "\nمتن جایگزین پیشنهادی: " + (proposed || "خالی") +
+      (proposed === current.altText ? "\nتغییری وجود ندارد." : "\nاین تغییر فقط روی همین تصویر اعمال خواهد شد.");
+  }
+
+  async function applyWordPressMediaAlt() {
+    const button = byId("seoWordPressMediaApply");
+    const status = byId("seoWordPressMediaStatus");
+    const current = activeWordPressMedia;
+    const altText = byId("seoWordPressMediaAltText")?.value.trim() || "";
+    if (!current) { setText(status, "ابتدا تصویر هدف را بارگذاری کن."); return; }
+    if (!altText || altText.length > 500) { setText(status, "برای تصویر معنادار، متن جایگزین ۱ تا ۵۰۰ نویسه‌ای وارد کن."); return; }
+    if (altText === current.altText) { setText(status, "متن جایگزین تغییری نکرده است."); return; }
+    if (!byId("seoWordPressMediaConfirm")?.checked) { setText(status, "برای ذخیره متن جایگزین، تأیید همین تصویر را فعال کن."); return; }
+    button.disabled = true;
+    setText(status, "در حال ثبت نسخه پشتیبان و ذخیره متن جایگزین…");
+    try {
+      const data = await wordpressRequest("/wp/media-alt-change", "POST", {
+        confirmed: true, id: current.id, expectedModified: current.modified,
+        expectedSnapshot: { altText: current.altText }, altText
+      });
+      lastWordPressChangeId = data.change.id;
+      try { localStorage.setItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl, lastWordPressChangeId); } catch {}
+      byId("seoWordPressMediaConfirm").checked = false;
+      await loadWordPressTechnicalHistory();
+      const verified = await loadWordPressMediaItem();
+      if (verified?.altText === altText) {
+        recordSeoExecutionEvent("WP-MEDIA-" + current.id, "wordpress_image_alt",
+          "متن جایگزین تصویر #" + current.id + " ذخیره و با بازخوانی WordPress تأیید شد. نسخه پشتیبان: " + lastWordPressChangeId);
+        setText(status, "متن جایگزین ذخیره و با دریافت مجدد تصویر تأیید شد. نسخه پشتیبان: " + lastWordPressChangeId);
+      } else {
+        setText(status, "WordPress درخواست را پذیرفت، اما بازخوانی مقدار جدید را تأیید نکرد. نسخه پشتیبان ثبت شده است.");
+      }
+    } catch (error) {
+      setText(status, error?.message || "ذخیره متن جایگزین ناموفق بود.");
     } finally { button.disabled = false; }
   }
 
@@ -2284,6 +2383,10 @@
     byId("seoWordPressTechnicalApply")?.addEventListener("click", applyWordPressTechnicalChange);
     byId("seoWordPressRollbackButton")?.addEventListener("click", rollbackWordPressTechnicalChange);
     byId("seoWordPressRollbackChange")?.addEventListener("change", event => { lastWordPressChangeId = event.target.value || ""; });
+    byId("seoWordPressLoadMedia")?.addEventListener("click", loadWordPressMedia);
+    byId("seoWordPressLoadMediaItem")?.addEventListener("click", loadWordPressMediaItem);
+    byId("seoWordPressMediaPreview")?.addEventListener("click", previewWordPressMediaAlt);
+    byId("seoWordPressMediaApply")?.addEventListener("click", applyWordPressMediaAlt);
     byId("seoSearchConsoleConnect")?.addEventListener("click", connectGsc);
     byId("seoSearchConsoleSync")?.addEventListener("click", syncGscReport);
     byId("seoSearchConsoleDisconnect")?.addEventListener("click", disconnectGsc);
