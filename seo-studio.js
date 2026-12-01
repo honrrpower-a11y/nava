@@ -48,6 +48,7 @@
   let activateSeoWorkspace = null;
   let pendingSeoWordPressActionId = "";
   let activeWordPressPage = null;
+  let activeWordPressMedia = null;
   let lastWordPressChangeId = "";
   let activeWordPressSiteUrl = "";
 
@@ -685,6 +686,9 @@
     const technicalButton = byId("seoActionToTechnicalWordPress");
     if (technicalButton) technicalButton.hidden = !(action && extractSeoWordPressTechnicalPatch(reply) &&
       inspectSeoImplementationDraft(reply).readyForOwnerReview);
+    const mediaButton = byId("seoActionToMediaWordPress");
+    if (mediaButton) mediaButton.hidden = !(action && extractSeoWordPressMediaAltPatch(reply) &&
+      inspectSeoImplementationDraft(reply).readyForOwnerReview);
   }
   function prepareSeoActionForWordPress() {
     const action = seoActionsById.get(activeSeoActionId);
@@ -969,6 +973,7 @@
     activeSeoActionId = action.id;
     if (byId("seoActionToWordPress")) byId("seoActionToWordPress").hidden = true;
     if (byId("seoActionToTechnicalWordPress")) byId("seoActionToTechnicalWordPress").hidden = true;
+    if (byId("seoActionToMediaWordPress")) byId("seoActionToMediaWordPress").hidden = true;
     writeSeoActionStatus(action.id, "in_progress");
     recordSeoExecutionEvent(action.id, "action_started", "NAVI آماده‌سازی این اقدام را آغاز کرد.");
     updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${action.id}"]`)?.closest(".seo-roadmap-action"), "in_progress");
@@ -1003,7 +1008,7 @@
       "اگر اقدام نیازمند تغییر کد است، فقط وقتی فایل و ساختار واقعی آن در شواهد موجود است patch دقیق با مسیر فایل و بلوک کد کامل بده؛ در غیر این صورت کد یا مسیر فایل را حدس نزن و پیش‌نیاز دسترسی به مخزن/توسعه‌دهنده را مشخص کن.",
       "پلتفرم سایت (مثل WordPress، Shopify یا کدنویسی اختصاصی) را فقط از شواهد واقعی تشخیص بده؛ اگر نامشخص است، آن را نامشخص اعلام کن و دستورالعمل عمومی و قابل فهم بده.",
       "مراحل اجرا باید شماره‌گذاری‌شده، قابل انجام برای مبتدی و محدود به همین اقدام باشند. در پایان روش بازبینی و بازگردانی تغییر را بنویس.",
-      "اگر اقدام از نوع اصلاح فنی یک صفحه WordPress است، در پایان بخش «خروجی آماده اعمال» یک بلوک دقیق با عنوان WP_TECHNICAL_PATCH و JSON معتبر در code fence قرار بده. شکل JSON: {\"targetUrl\":\"URL دقیق صفحه موجود\",\"type\":\"pages یا posts\",\"title\":\"عنوان محتوای WordPress در صورت نیاز\",\"seoTitle\":\"عنوان سئو در صورت نیاز\",\"metaDescription\":\"توضیحات متا در صورت نیاز\",\"slug\":\"اسلاگ پیشنهادی فقط اگر لازم است\",\"excerpt\":\"خلاصه WordPress در صورت نیاز\",\"content\":\"HTML کامل صفحه فقط اگر نیاز به تغییر محتوا دارد\"}. فقط فیلدهایی را پر کن که این اقدام واقعاً نیاز به تغییرشان دارد؛ فیلدهای بدون تغییر را حذف کن. عنوان سئو و توضیحات متا فقط در صورتی قابل اعمال‌اند که افزونه سایت آن‌ها را در WordPress REST API به‌صورت فیلد قابل ویرایش ثبت کرده باشد؛ NAVA این قابلیت را هنگام بارگذاری صفحه بررسی می‌کند. canonical، robots، alt تصاویر و schema را در این بلوک قرار نده، چون هنوز مسیر اعمال امن و پشتیبانی‌شده ندارند. URL هدف باید دقیقاً یکی از صفحات واقعی شواهد باشد، وگرنه بلوک تولید نکن.",
+      "اگر اقدام از نوع اصلاح فنی یک صفحه WordPress است، در پایان بخش «خروجی آماده اعمال» یک بلوک دقیق با عنوان WP_TECHNICAL_PATCH و JSON معتبر در code fence قرار بده. شکل JSON: {\"targetUrl\":\"URL دقیق صفحه موجود\",\"type\":\"pages یا posts\",\"title\":\"عنوان محتوای WordPress در صورت نیاز\",\"seoTitle\":\"عنوان سئو در صورت نیاز\",\"metaDescription\":\"توضیحات متا در صورت نیاز\",\"slug\":\"اسلاگ پیشنهادی فقط اگر لازم است\",\"excerpt\":\"خلاصه WordPress در صورت نیاز\",\"content\":\"HTML کامل صفحه فقط اگر نیاز به تغییر محتوا دارد\"}. فقط فیلدهایی را پر کن که این اقدام واقعاً نیاز به تغییرشان دارد؛ فیلدهای بدون تغییر را حذف کن. عنوان سئو و توضیحات متا فقط در صورتی قابل اعمال‌اند که افزونه سایت آن‌ها را در WordPress REST API به‌صورت فیلد قابل ویرایش ثبت کرده باشد؛ NAVA این قابلیت را هنگام بارگذاری صفحه بررسی می‌کند. canonical، robots و schema را در این بلوک قرار نده، چون هنوز مسیر اعمال امن و پشتیبانی‌شده ندارند. برای اصلاح متن جایگزین تصویر، یک بلوک جدا با عنوان WP_MEDIA_ALT_PATCH و JSON معتبر بساز: {\"sourceUrl\":\"نشانی دقیق فایل تصویر که در شواهد صفحه دیده شده\",\"altText\":\"توصیف دقیق و کوتاه تصویر\"}. فقط اگر URL دقیق فایل تصویر در شواهد موجود است بلوک را تولید کن؛ شناسه رسانه را حدس نزن. NAVA URL را با کتابخانه رسانه WordPress تطبیق می‌دهد و قبل از ذخیره، تصویر و متن پیشنهادی را برای تأیید مالک نمایش می‌دهد. برای لینک‌سازی داخلی، لینک‌های جدید را فقط در HTML کامل content در WP_TECHNICAL_PATCH قرار بده و مقصد را از URLهای واقعی صفحات کشف‌شده انتخاب کن؛ URL مقصد نساز. URL صفحه هدف باید دقیقاً یکی از صفحات واقعی شواهد باشد، وگرنه بلوک تولید نکن.",
       "هیچ تغییر یا انتشاری را انجام‌شده اعلام نکن. اگر اطلاعات لازم موجود نیست، بخش مربوطه را با عبارت «نیازمند دسترسی/اطلاعات» پر کن و چیزی نساز."
     ].join("\n\n");
     try {
@@ -1896,8 +1901,9 @@
       changes.forEach(item => {
         const option = document.createElement("option");
         option.value = item.id;
+        option.dataset.type = item.type || "pages";
         const label = item.status === "applied" ? "قابل بازگردانی" : item.status === "rolled_back" ? "بازگردانی‌شده" : "ناموفق";
-        option.textContent = "صفحه #" + item.postId + " · " + label + " · " + new Date(item.appliedAt).toLocaleString("fa-IR");
+        option.textContent = (item.type === "media" ? "تصویر #" : "صفحه #") + item.postId + " · " + label + " · " + new Date(item.appliedAt).toLocaleString("fa-IR");
         option.disabled = item.status !== "applied";
         select.append(option);
       });
@@ -1925,11 +1931,152 @@
       try { localStorage.removeItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl); } catch {}
       byId("seoWordPressRollbackConfirm").checked = false;
       setText(status, "نسخه قبلی با موفقیت بازگردانی شد.");
+      const selectedType = byId("seoWordPressRollbackChange")?.selectedOptions?.[0]?.dataset?.type || "pages";
       await loadWordPressTechnicalHistory();
-      await loadWordPressPage();
+      if (selectedType === "media") await loadWordPressMediaItem();
+      else await loadWordPressPage();
     } catch (error) {
       setText(status, error?.message || "بازگردانی ناموفق بود.");
     } finally { button.disabled = false; }
+  }
+
+
+  async function loadWordPressMedia() {
+    const select = byId("seoWordPressMediaSelect");
+    const status = byId("seoWordPressMediaStatus");
+    if (!select) return [];
+    setText(status, "در حال دریافت تصاویر کتابخانه رسانه WordPress…");
+    try {
+      const search = byId("seoWordPressMediaSearch")?.value.trim() || "";
+      const data = await wordpressRequest("/wp/media?search=" + encodeURIComponent(search));
+      const items = safeArray(data.items);
+      select.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "تصویر موردنظر را انتخاب کن";
+      select.append(placeholder);
+      items.forEach(item => {
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        option.textContent = (item.title || "تصویر بدون نام") + " · #" + item.id + (item.altText ? " · دارای Alt" : " · بدون Alt");
+        option.dataset.sourceUrl = item.sourceUrl || "";
+        select.append(option);
+      });
+      setText(status, items.length ? items.length.toLocaleString("fa-IR") + " تصویر دریافت شد." : "تصویری پیدا نشد؛ عبارت جست‌وجو را تغییر بده.");
+      return items;
+    } catch (error) {
+      setText(status, error?.message || "دریافت تصاویر ناموفق بود.");
+      return [];
+    }
+  }
+
+  async function loadWordPressMediaItem() {
+    const id = Number(byId("seoWordPressMediaSelect")?.value);
+    const status = byId("seoWordPressMediaStatus");
+    if (!Number.isSafeInteger(id) || id < 1) { setText(status, "ابتدا یک تصویر از کتابخانه رسانه انتخاب کن."); return null; }
+    setText(status, "در حال دریافت نسخه فعلی تصویر…");
+    try {
+      const data = await wordpressRequest("/wp/media-item?id=" + id);
+      activeWordPressMedia = data.media;
+      const host = byId("seoWordPressMediaCurrent");
+      if (host) {
+        host.hidden = false;
+        host.textContent = "شناسه تصویر: " + data.media.id + "\nنوع فایل: " + data.media.mimeType +
+          "\nنشانی فایل: " + data.media.sourceUrl + "\nمتن جایگزین فعلی: " + (data.media.altText || "ثبت نشده");
+      }
+      byId("seoWordPressMediaAltText").value = data.media.altText || "";
+      byId("seoWordPressMediaConfirm").checked = false;
+      setText(status, "تصویر بارگذاری شد. متن جایگزین را بررسی یا اصلاح کن؛ هنوز تغییری روی سایت انجام نشده است.");
+      return data.media;
+    } catch (error) {
+      activeWordPressMedia = null;
+      setText(status, error?.message || "بارگذاری تصویر ناموفق بود.");
+      return null;
+    }
+  }
+
+  function previewWordPressMediaAlt() {
+    const current = activeWordPressMedia;
+    const host = byId("seoWordPressMediaPreviewOutput");
+    if (!current || !host) return;
+    const proposed = byId("seoWordPressMediaAltText")?.value.trim() || "";
+    host.textContent = "تصویر #" + current.id + "\nمتن جایگزین فعلی: " + (current.altText || "ثبت نشده") +
+      "\nمتن جایگزین پیشنهادی: " + (proposed || "خالی") +
+      (proposed === current.altText ? "\nتغییری وجود ندارد." : "\nاین تغییر فقط روی همین تصویر اعمال خواهد شد.");
+  }
+
+  async function applyWordPressMediaAlt() {
+    const button = byId("seoWordPressMediaApply");
+    const status = byId("seoWordPressMediaStatus");
+    const current = activeWordPressMedia;
+    const altText = byId("seoWordPressMediaAltText")?.value.trim() || "";
+    if (!current) { setText(status, "ابتدا تصویر هدف را بارگذاری کن."); return; }
+    if (!altText || altText.length > 500) { setText(status, "برای تصویر معنادار، متن جایگزین ۱ تا ۵۰۰ نویسه‌ای وارد کن."); return; }
+    if (altText === current.altText) { setText(status, "متن جایگزین تغییری نکرده است."); return; }
+    if (!byId("seoWordPressMediaConfirm")?.checked) { setText(status, "برای ذخیره متن جایگزین، تأیید همین تصویر را فعال کن."); return; }
+    button.disabled = true;
+    setText(status, "در حال ثبت نسخه پشتیبان و ذخیره متن جایگزین…");
+    try {
+      const data = await wordpressRequest("/wp/media-alt-change", "POST", {
+        confirmed: true, id: current.id, expectedModified: current.modified,
+        expectedSnapshot: { altText: current.altText }, altText
+      });
+      lastWordPressChangeId = data.change.id;
+      try { localStorage.setItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl, lastWordPressChangeId); } catch {}
+      byId("seoWordPressMediaConfirm").checked = false;
+      await loadWordPressTechnicalHistory();
+      const verified = await loadWordPressMediaItem();
+      if (verified?.altText === altText) {
+        recordSeoExecutionEvent("WP-MEDIA-" + current.id, "wordpress_image_alt",
+          "متن جایگزین تصویر #" + current.id + " ذخیره و با بازخوانی WordPress تأیید شد. نسخه پشتیبان: " + lastWordPressChangeId);
+        setText(status, "متن جایگزین ذخیره و با دریافت مجدد تصویر تأیید شد. نسخه پشتیبان: " + lastWordPressChangeId);
+      } else {
+        setText(status, "WordPress درخواست را پذیرفت، اما بازخوانی مقدار جدید را تأیید نکرد. نسخه پشتیبان ثبت شده است.");
+      }
+    } catch (error) {
+      setText(status, error?.message || "ذخیره متن جایگزین ناموفق بود.");
+    } finally { button.disabled = false; }
+  }
+
+
+  function extractSeoWordPressMediaAltPatch(reply) {
+    const source = String(reply || "");
+    const match = source.match(/WP_MEDIA_ALT_PATCH\s*[:：]?\s*(?:\x60{3}(?:json)?\s*)?(\{[\s\S]*?\})(?:\s*\x60{3})?/i);
+    if (!match) return null;
+    try {
+      const parsed = JSON.parse(match[1]);
+      const patch = {
+        mediaId: Number(parsed.mediaId || parsed.id || 0),
+        sourceUrl: String(parsed.sourceUrl || parsed.url || "").trim(),
+        altText: String(parsed.altText || "").trim()
+      };
+      if ((!Number.isSafeInteger(patch.mediaId) || patch.mediaId < 1) &&
+          (!/^https:\/\//i.test(patch.sourceUrl))) return null;
+      if (!patch.altText || patch.altText.length > 500) return null;
+      return patch;
+    } catch { return null; }
+  }
+
+  async function prepareSeoMediaAltActionForWordPress() {
+    const patch = extractSeoWordPressMediaAltPatch(byId("seoActionReply")?.textContent || "");
+    if (!patch) { setText(byId("seoActionStatus"), "NAVI هنوز بسته اصلاح تصویر با شناسه یا نشانی دقیق تصویر تولید نکرده است."); return; }
+    activateSeoWorkspace?.("wordpress");
+    const items = await loadWordPressMedia();
+    const target = items.find(item =>
+      (patch.mediaId && Number(item.id) === patch.mediaId) ||
+      (patch.sourceUrl && String(item.sourceUrl || "").replace(/\/$/, "") === patch.sourceUrl.replace(/\/$/, ""))
+    );
+    if (!target) {
+      setText(byId("seoWordPressMediaStatus"), "تصویر دقیق در کتابخانه رسانه WordPress پیدا نشد. آن را جست‌وجو و دستی انتخاب کن؛ هیچ تغییری اعمال نشده است.");
+      return;
+    }
+    byId("seoWordPressMediaSelect").value = String(target.id);
+    const media = await loadWordPressMediaItem();
+    if (!media) return;
+    byId("seoWordPressMediaAltText").value = patch.altText;
+    byId("seoWordPressMediaConfirm").checked = false;
+    previewWordPressMediaAlt();
+    setText(byId("seoWordPressMediaStatus"), "پیشنهاد NAVI به تصویر دقیق #" + media.id + " منتقل شد. متن را بررسی کن و فقط در صورت تأیید خودت اعمال کن.");
   }
 
   function extractSeoWordPressTechnicalPatch(reply) {
@@ -2284,6 +2431,10 @@
     byId("seoWordPressTechnicalApply")?.addEventListener("click", applyWordPressTechnicalChange);
     byId("seoWordPressRollbackButton")?.addEventListener("click", rollbackWordPressTechnicalChange);
     byId("seoWordPressRollbackChange")?.addEventListener("change", event => { lastWordPressChangeId = event.target.value || ""; });
+    byId("seoWordPressLoadMedia")?.addEventListener("click", loadWordPressMedia);
+    byId("seoWordPressLoadMediaItem")?.addEventListener("click", loadWordPressMediaItem);
+    byId("seoWordPressMediaPreview")?.addEventListener("click", previewWordPressMediaAlt);
+    byId("seoWordPressMediaApply")?.addEventListener("click", applyWordPressMediaAlt);
     byId("seoSearchConsoleConnect")?.addEventListener("click", connectGsc);
     byId("seoSearchConsoleSync")?.addEventListener("click", syncGscReport);
     byId("seoSearchConsoleDisconnect")?.addEventListener("click", disconnectGsc);
@@ -2430,6 +2581,7 @@
         setText(byId("seoActionReply"), message);
         byId("seoActionToWordPress") && (byId("seoActionToWordPress").hidden = true);
         byId("seoActionToTechnicalWordPress") && (byId("seoActionToTechnicalWordPress").hidden = true);
+        byId("seoActionToMediaWordPress") && (byId("seoActionToMediaWordPress").hidden = true);
         writeSeoActionStatus(activeSeoActionId, "planned");
         updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action"), "planned");
         recordSeoExecutionEvent(activeSeoActionId, "action_failed", message);
@@ -2492,6 +2644,7 @@
     byId("seoActionCopy")?.addEventListener("click", () => copyTextFrom("seoActionReply", "seoActionCopy"));
     byId("seoActionToWordPress")?.addEventListener("click", prepareSeoActionForWordPress);
     byId("seoActionToTechnicalWordPress")?.addEventListener("click", prepareSeoTechnicalActionForWordPress);
+    byId("seoActionToMediaWordPress")?.addEventListener("click", prepareSeoMediaAltActionForWordPress);
 
   function buildSeoExecutionPackage() {
     const reply = byId("seoActionReply")?.innerText?.trim() || "";

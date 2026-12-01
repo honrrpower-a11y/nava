@@ -766,3 +766,25 @@
 #seoPage .seo-wp-rollback{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--panel)}
 #seoPage .seo-wp-rollback[hidden]{display:none}
 @media(max-width:560px){#seoPage .seo-wp-page-picker{grid-template-columns:1fr}#seoPage .seo-wp-page-picker button{width:100%}}
+
+
+/* WordPress media alt-text execution */
+.seo-wp-media-tools {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--studio-border, rgba(128,128,128,.28));
+  border-radius: 14px;
+  background: var(--studio-surface, rgba(128,128,128,.045));
+}
+.seo-wp-media-tools h4 { margin: 0; }
+.seo-wp-media-current {
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(128,128,128,.08);
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}

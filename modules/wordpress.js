@@ -172,6 +172,15 @@ function editableWordPressSnapshot(item, supportedMeta = {}) {
     seoMeta: Object.fromEntries(Object.entries(supportedMeta).filter(([, key]) => key).map(([field, key]) => [field, String(meta[key] ?? "")]))
   };
 }
+function editableMediaSnapshot(item) {
+  return {
+    altText: String(item?.alt_text ?? ""),
+    caption: String(item?.caption?.raw ?? item?.caption?.rendered ?? ""),
+    modified: String(item?.modified || ""),
+    sourceUrl: String(item?.source_url || ""),
+    mimeType: String(item?.mime_type || "")
+  };
+}
 function wpEditResource(type, id) {
   return (type === "posts" ? "posts/" : "pages/") + String(id) + "?context=edit";
 }
@@ -241,6 +250,73 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
   let credentials;
   try { credentials = await decryptCredentials(row, env); } catch {
     return fail("رمز اتصال امن قابل بازیابی نیست؛ سایت را دوباره متصل کن.", 503, corsOrigin, "WP_CREDENTIALS_UNAVAILABLE");
+  }
+
+  if (url.pathname === "/wp/media" && request.method === "GET") {
+    const search = String(url.searchParams.get("search") || "").trim().slice(0, 100);
+    try {
+      const query = new URLSearchParams({ per_page: "30", page: "1", media_type: "image", context: "edit", _fields: "id,date,modified,slug,link,alt_text,caption,source_url,mime_type" });
+      if (search) query.set("search", search);
+      const items = await wpRequest(row.site_url, credentials, "media?" + query.toString());
+      return json({ success: true, items: Array.isArray(items) ? items.filter(item => String(item.mime_type || "").startsWith("image/")).map(item => ({
+        id: Number(item.id), modified: String(item.modified || ""), title: String(item.slug || item.title?.rendered || ""),
+        altText: String(item.alt_text || ""), sourceUrl: String(item.source_url || ""), mimeType: String(item.mime_type || "")
+      })) : [] }, 200, corsOrigin);
+    } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
+  }
+
+  if (url.pathname === "/wp/media-item" && request.method === "GET") {
+    const id = Number(url.searchParams.get("id"));
+    if (!Number.isSafeInteger(id) || id < 1) return fail("شناسه تصویر معتبر نیست.", 400, corsOrigin, "WP_MEDIA_ID_INVALID");
+    try {
+      const item = await wpRequest(row.site_url, credentials, "media/" + id + "?context=edit");
+      if (!String(item.mime_type || "").startsWith("image/")) return fail("فایل انتخاب‌شده تصویر نیست.", 422, corsOrigin, "WP_MEDIA_NOT_IMAGE");
+      return json({ success: true, media: { id, ...editableMediaSnapshot(item) } }, 200, corsOrigin);
+    } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
+  }
+
+  if (url.pathname === "/wp/media-alt-change" && request.method === "POST") {
+    let input;
+    try { input = await request.json(); } catch { return fail("درخواست اصلاح متن جایگزین معتبر نیست.", 400, corsOrigin); }
+    if (input?.confirmed !== true) return fail("برای تغییر متن جایگزین تصویر، تأیید صریح لازم است.", 400, corsOrigin, "WP_CONFIRMATION_REQUIRED");
+    const id = Number(input?.id);
+    const expectedModified = String(input?.expectedModified || "").trim();
+    const expectedSnapshot = input?.expectedSnapshot && typeof input.expectedSnapshot === "object" ? input.expectedSnapshot : null;
+    const altText = String(input?.altText ?? "").trim();
+    if (!Number.isSafeInteger(id) || id < 1 || !expectedModified || !expectedSnapshot || !altText || altText.length > 500) {
+      return fail("تصویر، نسخه فعلی و متن جایگزین ۱ تا ۵۰۰ نویسه‌ای لازم است.", 400, corsOrigin, "WP_MEDIA_ALT_INVALID");
+    }
+    try {
+      const resource = "media/" + id + "?context=edit";
+      const current = await wpRequest(row.site_url, credentials, resource);
+      if (!String(current.mime_type || "").startsWith("image/")) return fail("فایل انتخاب‌شده تصویر نیست.", 422, corsOrigin, "WP_MEDIA_NOT_IMAGE");
+      const before = editableMediaSnapshot(current);
+      if (!before.modified || before.modified !== expectedModified || before.altText !== String(expectedSnapshot.altText ?? "")) {
+        return fail("تصویر از زمان بارگذاری تغییر کرده است. دوباره آن را بارگذاری کن.", 409, corsOrigin, "WP_MEDIA_STALE");
+      }
+      if (before.altText === altText) return fail("متن جایگزین با مقدار فعلی یکسان است.", 409, corsOrigin, "WP_MEDIA_NO_CHANGE");
+      const changeId = crypto.randomUUID();
+      const appliedAt = new Date().toISOString();
+      await db.prepare(
+        "INSERT INTO wp_seo_change_backups (change_id, owner_id, site_url, post_type, post_id, before_json, after_json, before_modified, after_modified, status, applied_at) VALUES (?, ?, ?, 'media', ?, ?, ?, ?, ?, 'applying', ?)"
+      ).bind(changeId, ownerId, row.site_url, id, JSON.stringify(before), JSON.stringify({ altText }), before.modified, "", appliedAt).run();
+      try {
+        const updated = await wpRequest(row.site_url, credentials, resource, { method: "POST", body: { alt_text: altText } });
+        const after = editableMediaSnapshot(updated);
+        if (after.altText !== altText) throw new Error("WP_MEDIA_VERIFY_FAILED");
+        await db.prepare(
+          "UPDATE wp_seo_change_backups SET after_modified = ?, after_json = ?, status = 'applied' WHERE change_id = ? AND owner_id = ?"
+        ).bind(after.modified || appliedAt, JSON.stringify(after), changeId, ownerId).run();
+        return json({ success: true, change: { id: changeId, mediaId: id, type: "media", status: "applied", appliedAt, modified: after.modified, altText: after.altText } }, 200, corsOrigin);
+      } catch (error) {
+        await db.prepare("UPDATE wp_seo_change_backups SET status = 'failed' WHERE change_id = ? AND owner_id = ?").bind(changeId, ownerId).run();
+        throw error;
+      }
+    } catch (error) {
+      if (error?.message === "WP_MEDIA_STALE") return fail("تصویر از زمان بارگذاری تغییر کرده است؛ دوباره آن را بارگذاری کن.", 409, corsOrigin, error.message);
+      if (error?.message === "WP_MEDIA_VERIFY_FAILED") return fail("WordPress تغییر را پذیرفت، اما متن جایگزین در بازخوانی تأیید نشد؛ نسخه پشتیبان نگهداری شده است.", 502, corsOrigin, error.message);
+      return fail(messageFor(error), 502, corsOrigin, error.message);
+    }
   }
 
   if (url.pathname === "/wp/pages" && request.method === "GET") {
@@ -365,11 +441,22 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
         "SELECT * FROM wp_seo_change_backups WHERE change_id = ? AND owner_id = ? AND site_url = ? LIMIT 1"
       ).bind(changeId, ownerId, row.site_url).first();
       if (!backup || backup.status !== "applied") return fail("نسخه پشتیبان معتبر و بازگردانی‌نشده‌ای برای این تغییر پیدا نشد.", 404, corsOrigin, "WP_BACKUP_NOT_FOUND");
+      const isMedia = backup.post_type === "media";
       const type = backup.post_type === "posts" ? "posts" : "pages";
-      const resource = wpEditResource(type, backup.post_id);
+      const resource = isMedia ? "media/" + Number(backup.post_id) + "?context=edit" : wpEditResource(type, backup.post_id);
       const current = await wpRequest(row.site_url, credentials, resource);
-      const now = editableWordPressSnapshot(current);
+      const now = isMedia ? editableMediaSnapshot(current) : editableWordPressSnapshot(current);
       const expectedAfter = JSON.parse(backup.after_json);
+      if (isMedia) {
+        if (!String(current.mime_type || "").startsWith("image/") || now.altText !== String(expectedAfter.altText ?? "") || (backup.after_modified && now.modified !== backup.after_modified)) {
+          return fail("این تصویر پس از اصلاح NAVA تغییر کرده است؛ برای جلوگیری از حذف تغییرات جدید، بازگردانی متوقف شد.", 409, corsOrigin, "WP_ROLLBACK_STALE");
+        }
+        const before = JSON.parse(backup.before_json);
+        const restored = await wpRequest(row.site_url, credentials, resource, { method: "POST", body: { alt_text: before.altText } });
+        if (String(restored.alt_text ?? "") !== String(before.altText ?? "")) return fail("بازخوانی متن جایگزین قبلی تأیید نشد.", 502, corsOrigin, "WP_MEDIA_ROLLBACK_VERIFY_FAILED");
+        await db.prepare("UPDATE wp_seo_change_backups SET status = 'rolled_back', rolled_back_at = ? WHERE change_id = ? AND owner_id = ?").bind(new Date().toISOString(), changeId, ownerId).run();
+        return json({ success: true, rolledBack: true, mediaId: Number(backup.post_id), modified: String(restored.modified || "") }, 200, corsOrigin);
+      }
       const supportedMeta = await supportedSeoMetaKeys(row.site_url, credentials, type);
       const currentSnapshot = editableWordPressSnapshot(current, supportedMeta);
       const afterFieldsMatch = ["title", "content", "excerpt", "slug", "status", "seoMeta"]
