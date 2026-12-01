@@ -13,6 +13,26 @@ try {
   const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
   assert.ok(response && response.ok(), `NAVA home page did not load successfully: ${response?.status()}`);
   await page.waitForSelector("#seoPage", { state: "attached", timeout: 30000 });
+  await page.waitForFunction(() => Boolean(window.NAVA_SEO_CONFIG), null, { timeout: 30000 });
+
+  const sessionProbe = await page.evaluate(() => {
+    const expiry = Number(localStorage.getItem("nava_navi_expiry") || sessionStorage.getItem("nava_navi_expiry") || 0);
+    const storedToken = localStorage.getItem("nava_navi_session") || sessionStorage.getItem("nava_navi_session");
+    const appToken = window.NAVA_SEO_CONFIG?.getToken?.();
+    return {
+      origin: location.origin,
+      storedTokenPresent: Boolean(storedToken),
+      expiryPresent: Boolean(expiry),
+      expiryValid: Boolean(expiry && Date.now() < expiry),
+      appTokenPresent: Boolean(appToken),
+      accessGateActive: Boolean(document.querySelector(".nava-access-panel")?.classList.contains("is-gate-active"))
+    };
+  });
+  console.log("SESSION_DIAGNOSTIC " + JSON.stringify(sessionProbe));
+
+  if (hasSignedInState && !sessionProbe.appTokenPresent) {
+    throw new Error("Signed-in storage was loaded but NAVA did not accept its session token. Check origin, expiry, and storage keys in SESSION_DIAGNOSTIC.");
+  }
 
   await page.evaluate(() => {
     if (typeof window.showPage === "function") window.showPage("seoPage");
