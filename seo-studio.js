@@ -2263,7 +2263,6 @@
         seoStrategyReplyEventSeen = true;
         seoStrategyRequestPending = false;
         setText(byId("seoStrategyStatus"), "دریافت پاسخ از NAVI ناموفق بود: " + message);
-        renderStrategyReply(message);
         window.NAVA_SEO_REQUEST_MODE = "";
         seoStrategyRepairInProgress = false;
         const strategyButton = byId("seoStrategySubmit");
@@ -2778,7 +2777,6 @@
           seoStrategyRequestPending = false;
           window.NAVA_SEO_REQUEST_MODE = "";
           setText(status, "تدوین ناموفق: " + (error?.message || "خطا در ارتباط با NAVI"));
-          renderStrategyReply(error?.message || "خطا در تدوین استراتژی");
         } finally {
           if (!seoStrategyRepairInProgress) {
             button.disabled = false;
