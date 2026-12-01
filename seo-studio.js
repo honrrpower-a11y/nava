@@ -1901,6 +1901,7 @@
       changes.forEach(item => {
         const option = document.createElement("option");
         option.value = item.id;
+        option.dataset.type = item.type || "pages";
         const label = item.status === "applied" ? "قابل بازگردانی" : item.status === "rolled_back" ? "بازگردانی‌شده" : "ناموفق";
         option.textContent = (item.type === "media" ? "تصویر #" : "صفحه #") + item.postId + " · " + label + " · " + new Date(item.appliedAt).toLocaleString("fa-IR");
         option.disabled = item.status !== "applied";
@@ -1930,8 +1931,10 @@
       try { localStorage.removeItem("nava.wp.seo.last-change:" + activeWordPressSiteUrl); } catch {}
       byId("seoWordPressRollbackConfirm").checked = false;
       setText(status, "نسخه قبلی با موفقیت بازگردانی شد.");
+      const selectedType = byId("seoWordPressRollbackChange")?.selectedOptions?.[0]?.dataset?.type || "pages";
       await loadWordPressTechnicalHistory();
-      await loadWordPressPage();
+      if (selectedType === "media") await loadWordPressMediaItem();
+      else await loadWordPressPage();
     } catch (error) {
       setText(status, error?.message || "بازگردانی ناموفق بود.");
     } finally { button.disabled = false; }
