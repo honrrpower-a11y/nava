@@ -1139,6 +1139,50 @@
     return "";
   }
 
+  function parseSeoRoadmapText(source) {
+    const lines = String(source || "").replace(/\r/g, "").split("\n");
+    const starts = [];
+    const heading = /^\s*(?:#{1,6}\s*)?(?:[-*+]\s*)?(?:\|\s*)?(?:\*\*)?(?:اقدام(?:\s+شماره)?\s*)?(A-0[1-8])(?:\*\*)?\s*(?:(?:[|:：—–-])\s*)?(.*)$/i;
+    lines.forEach((line, index) => {
+      const match = line.match(heading);
+      if (match) starts.push({ index, id: match[1].toUpperCase(), title: match[2].replace(/\*\*/g, "").trim() });
+    });
+    const aliases = {
+      period: ["بازه اجرا", "زمان‌بندی", "زمان بندی", "بازه زمانی", "دوره اجرا"],
+      target: ["صفحه هدف", "صفحه/بخش هدف", "نشانی هدف", "url هدف", "هدف"],
+      owner: ["مسئول", "مسئول اجرا", "مالک اجرا", "مجری"],
+      prerequisite: ["پیش‌نیاز", "پیش نیاز", "وابستگی", "پیش‌شرط"],
+      deliverable: ["خروجی قابل تحویل", "خروجی", "تحویل‌دادنی", "محصول کار"],
+      acceptance: ["معیار پذیرش", "معیار تکمیل", "معیار موفقیت", "روش پذیرش"],
+      kpi: ["kpi", "شاخص سنجش", "شاخص کلیدی", "معیار سنجش"],
+      status: ["وضعیت اجرا", "وضعیت", "حالت اجرا"],
+      priority: ["اولویت", "اولویت اجرا"]
+    };
+    return starts.map((entry, index) => {
+      const blockLines = lines.slice(entry.index, index + 1 < starts.length ? starts[index + 1].index : lines.length);
+      const clean = blockLines.map(line => line.replace(/^[\s|]*[-*+]\s*/, "").replace(/\*\*/g, "").replace(/^\s*\|\s*/, "").replace(/\s*\|\s*$/, "").trim());
+      const field = key => {
+        for (const line of clean) {
+          const cells = line.split("|").map(cell => cell.trim()).filter(Boolean);
+          for (const cell of cells) {
+            const match = cell.match(/^([^:：=]+?)\s*[:：=]\s*(.*)$/);
+            if (!match) continue;
+            const label = match[1].trim().toLocaleLowerCase();
+            if (aliases[key].some(alias => label === alias.toLocaleLowerCase())) return match[2].trim();
+          }
+        }
+        return "";
+      };
+      return {
+        id: entry.id, title: entry.title || entry.id,
+        period: field("period"), target: field("target"), owner: field("owner"),
+        prerequisite: field("prerequisite"), deliverable: field("deliverable"),
+        acceptance: field("acceptance"), kpi: field("kpi"), status: field("status"),
+        priority: field("priority"), body: blockLines.join("\n").trim()
+      };
+    });
+  }
+
   function validateSeoRoadmapActions(actions) {
     const requiredFields = ["period", "target", "owner", "prerequisite", "deliverable", "acceptance", "kpi", "status"];
     const expectedIds = Array.from({ length: 8 }, (_, index) => "A-" + String(index + 1).padStart(2, "0"));
@@ -2618,7 +2662,7 @@
             : "برنامه ۳۰/۶۰/۹۰ روزه را خودت بساز و اقدامات را بر اساس اثر تجاری، شدت مشکل، وابستگی و هزینه مرتب کن. برای هر اقدام خروجی قابل تحویل، معیار پذیرش، مسئول پیشنهادی و KPI تعریف کن. کارهای قابل انجام در گفت‌وگو را همین‌جا با پیش‌نویس واقعی آماده کن؛ تغییر روی سایت/کد را بدون ابزار و تأیید مالک انجام‌شده اعلام نکن.",
           isManualMode
             ? "ساختار پاسخ در حالت کنترل توسط من: ۱) تأیید برداشت از درخواست و محدوده؛ ۲) یافته‌های واقعی از URLها و شواهد بررسی‌شده؛ ۳) اجرای دقیق نوع عملیات انتخاب‌شده («" + selectedTask + "»)؛ ۴) خروجی‌های عملی، اولویت‌ها و معیار پذیرش؛ ۵) مواردی که برای ادامه نیازمند انتخاب یا تأیید من هستند. فقط در صورت ارتباط با درخواست، برنامه ۳۰/۶۰/۹۰ روزه اضافه کن."
-            : "ساختار پاسخ الزامی: ۱) خلاصه مدیریتی و تشخیص اختصاصی؛ ۲) دامنه کشف، URLهای پیدا شده و URLهای ممیزی‌شده/ناموفق؛ ۳) واقعیت‌ها، فرضیه‌ها و داده‌های مفقود؛ ۴) حداقل ۴ خوشه کلیدواژه مستخرج از محتوای سایت؛ ۵) نقشه صفحات موجود و صفحات پیشنهادی؛ ۶) حداقل ۳ مسیر لینک‌سازی داخلی؛ ۷) برنامه اجرایی ۳۰/۶۰/۹۰ روزه با دقیقاً ۸ اقدام شناسه‌دار A-01 تا A-08؛ ۸) پنج اقدام اول؛ ۹) محدودیت‌ها و داده‌های لازم برای اعتبارسنجی. برای هر اقدام فیلدهای غیرخالی period، target، priority، owner، prerequisite، deliverable، acceptance، kpi و status ارائه کن. در انتهای پاسخ یک بلوک JSON معتبر با برچسب SEO_ROADMAP_JSON و ساختار {\"actions\":[{\"id\":\"A-01\",\"title\":\"...\",\"period\":\"...\",\"target\":\"...\",\"priority\":\"...\",\"owner\":\"...\",\"prerequisite\":\"...\",\"deliverable\":\"...\",\"acceptance\":\"...\",\"kpi\":\"...\",\"status\":\"...\"}]} بده؛ برای هر ۸ اقدام یک شیء جدا بساز، JSON را داخل code fence قرار بده و هیچ فیلدی را خالی نگذار. شناسه‌ها را دقیقاً به ترتیب A-01 تا A-08 استفاده کن.",
+            : "ساختار پاسخ الزامی: ۱) خلاصه مدیریتی و تشخیص اختصاصی؛ ۲) دامنه کشف، URLهای پیدا شده و URLهای ممیزی‌شده/ناموفق؛ ۳) واقعیت‌ها، فرضیه‌ها و داده‌های مفقود؛ ۴) تحلیل رقبا با دو ورودی مشخص C-01 و C-02 (اگر رقیب واقعی تأیید نشده، دو الگوی رقیب را صریحاً فرضیه بنام)؛ ۵) حداقل ۴ خوشه کلیدواژه با شناسه‌های K-01 تا K-04؛ ۶) حداقل ۵ صفحه هدف با شناسه‌های P-01 تا P-05 و تفکیک صفحات موجود از پیشنهادی؛ ۷) حداقل ۳ مسیر لینک‌سازی داخلی به شکل «صفحه مبدأ → صفحه مقصد»؛ ۸) برنامه اجرایی ۳۰/۶۰/۹۰ روزه با دقیقاً ۸ اقدام شناسه‌دار A-01 تا A-08 و حداقل دو اقدام در هر بازه؛ ۹) پنج اقدام اول؛ ۱۰) محدودیت‌ها و داده‌های لازم برای اعتبارسنجی. برای هر اقدام، قبل از JSON یک بلوک متنی مستقل با همین برچسب‌های فارسی و مقادیر غیرخالی چاپ کن: «بازه اجرا: روزهای ۱ تا ۳۰/۳۱ تا ۶۰/۶۱ تا ۹۰»، «صفحه هدف:»، «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، «وضعیت اجرا:»؛ همچنین عنوان و اولویت را بنویس. این برچسب‌ها باید عیناً در متن قابل مشاهده باشند، چون سامانه آن‌ها را برای پیگیری استخراج می‌کند. در انتها JSON معتبر SEO_ROADMAP_JSON با آرایه actions و فیلدهای انگلیسی id,title,period,target,priority,owner,prerequisite,deliverable,acceptance,kpi,status را هم اضافه کن. JSON مکمل بلوک‌های متنی است و جایگزین برچسب‌های فارسی بالا نیست. از داده یا رقیب تأییدنشده ادعای قطعی نساز.",
           "قانون شواهد: URLهای موفق و ناموفق را دقیقاً از گزارش بگیر. اگر sitemap پیدا نشد، بگو کشف از پیوندهای داخلی انجام شده. اگر ممیزی به سقف ۴۰ صفحه رسید، آن را نمونه محدود بنام؛ ادعای ممیزی کامل سایت نکن. برای رقبا یا آمار جست‌وجو منبع نساز.",
           "",
           "آدرس سایت: " + (site || pageLines[0] || "ارائه نشده"),
