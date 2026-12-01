@@ -61,6 +61,17 @@ async function ensureSchema(db) {
       audit_json TEXT NOT NULL
     )
   `).run();
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS navi_seo_workspaces_v1 (
+      owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      site_host TEXT NOT NULL,
+      site_url TEXT NOT NULL,
+      workspace_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (owner_id, site_host)
+    )
+  `).run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_navi_managed_sites_owner ON navi_managed_sites(owner_id, updated_at)").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_navi_managed_site_audits_site ON navi_managed_site_audits(owner_id, site_id, checked_at)").run();
 }
@@ -100,7 +111,7 @@ export async function handleManagedSitesRoute({ request, origin, corsOrigin, env
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/managed-sites")) return null;
   if (origin !== ALLOWED_ORIGIN) return fail("مبدأ درخواست مجاز نیست.", 403, corsOrigin);
-  if (!["GET", "POST", "DELETE"].includes(request.method)) return fail("روش درخواست پشتیبانی نمی‌شود.", 405, corsOrigin);
+  if (!["GET", "POST", "PUT", "DELETE"].includes(request.method)) return fail("روش درخواست پشتیبانی نمی‌شود.", 405, corsOrigin);
   const auth = await authorizeNaviRequest(request, env);
   if (!auth.valid) return fail(auth.error || "ابتدا وارد حساب NAVI شو.", auth.status || 401, corsOrigin);
   const db = env.NAVA_DB;
@@ -111,6 +122,40 @@ export async function handleManagedSitesRoute({ request, origin, corsOrigin, env
   const ownerId = auth.user.id;
   const segments = url.pathname.split("/").filter(Boolean);
   try {
+    if (url.pathname === "/managed-sites/seo-workspace" && ["GET", "PUT"].includes(request.method)) {
+      const rawSite = request.method === "GET" ? url.searchParams.get("site") : (await request.clone().json().catch(() => ({}))).site;
+      let parsedSite;
+      try { parsedSite = new URL(String(rawSite || "")); } catch { return fail("نشانی سایت برای بازیابی حافظه معتبر نیست.", 400, corsOrigin, "SEO_WORKSPACE_SITE_INVALID"); }
+      const host = parsedSite.hostname.toLowerCase();
+      const ip = /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host) || host.includes(":");
+      if (!["http:", "https:"].includes(parsedSite.protocol) || parsedSite.username || parsedSite.password ||
+          !host.includes(".") || ip || host === "localhost" || host.endsWith(".localhost") ||
+          host.endsWith(".local") || host.endsWith(".internal") ||
+          (parsedSite.port && !["80", "443"].includes(parsedSite.port))) {
+        return fail("دامنه سایت برای حافظه سئو مجاز نیست.", 400, corsOrigin, "SEO_WORKSPACE_SITE_INVALID");
+      }
+      if (request.method === "GET") {
+        const row = await db.prepare("SELECT workspace_json, updated_at FROM navi_seo_workspaces_v1 WHERE owner_id = ? AND site_host = ? LIMIT 1")
+          .bind(ownerId, host).first();
+        let workspace = null;
+        try { workspace = row ? JSON.parse(row.workspace_json) : null; } catch {}
+        return json({ success: true, workspace, updatedAt: row?.updated_at || null }, 200, corsOrigin);
+      }
+      const input = await request.json().catch(() => null);
+      if (!input || !input.workspace || typeof input.workspace !== "object" || Array.isArray(input.workspace)) {
+        return fail("ساختار حافظه سئو معتبر نیست.", 400, corsOrigin, "SEO_WORKSPACE_INVALID");
+      }
+      const workspaceJson = JSON.stringify(input.workspace);
+      if (workspaceJson.length > 180000) return fail("حجم حافظه این سایت از حد مجاز بیشتر است.", 413, corsOrigin, "SEO_WORKSPACE_TOO_LARGE");
+      const now = new Date().toISOString();
+      await db.prepare(`
+        INSERT INTO navi_seo_workspaces_v1 (owner_id, site_host, site_url, workspace_json, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(owner_id, site_host) DO UPDATE SET
+          site_url = excluded.site_url, workspace_json = excluded.workspace_json, updated_at = excluded.updated_at
+      `).bind(ownerId, host, parsedSite.origin, workspaceJson, now, now).run();
+      return json({ success: true, updatedAt: now, siteHost: host }, 200, corsOrigin);
+    }
     if (url.pathname === "/managed-sites" && request.method === "GET") {
       const result = await db.prepare(
         "SELECT id, label, site_url, host, status, verified_at, created_at, updated_at FROM navi_managed_sites WHERE owner_id = ? ORDER BY updated_at DESC LIMIT 100"

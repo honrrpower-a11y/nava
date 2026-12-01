@@ -558,6 +558,142 @@
     }
   }
 
+  let seoWorkspaceSyncTimer = null;
+  let seoWorkspaceHydrating = false;
+
+  function seoWorkspaceApiUrl() {
+    const config = window.NAVA_SEO_CONFIG;
+    const token = config?.getToken?.();
+    const site = byId("seoStrategySite")?.value?.trim() || "";
+    if (!config?.apiBase || !token || !site) return null;
+    return { url: config.apiBase + "/managed-sites/seo-workspace", token, site };
+  }
+
+  function buildSeoWorkspaceState() {
+    const strategyText = byId("seoStrategyReply")?.textContent?.trim() || "";
+    return {
+      schema: "nava.seo.workspace.v1",
+      strategy: strategyText,
+      mode: window.NAVA_SEO_LAST_MODE || "autonomous",
+      actions: [...seoActionsById.values()].slice(0, 12),
+      statuses: readSeoActionStatuses(),
+      events: readSeoExecutionEvents(),
+      snapshots: readSeoAuditSnapshots(),
+      packages: readSeoExecutionHistory().slice(0, 8).map(item => ({
+        actionId: item.actionId, title: item.title, createdAt: item.createdAt,
+        updatedAt: item.updatedAt || null, status: item.status, site: item.site
+      })),
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  async function seoWorkspaceRequest(method, workspace = null) {
+    const config = seoWorkspaceApiUrl();
+    if (!config) return null;
+    const url = method === "GET"
+      ? config.url + "?site=" + encodeURIComponent(config.site)
+      : config.url;
+    const response = await fetch(url, {
+      method, cache: "no-store",
+      headers: { Authorization: "Bearer " + config.token, ...(workspace ? { "Content-Type": "application/json" } : {}) },
+      ...(workspace ? { body: JSON.stringify({ site: config.site, workspace }) } : {})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) throw new Error(data.error || "ذخیره حافظه پایدار سئو ناموفق بود.");
+    return data;
+  }
+
+  function renderRestoredSeoRoadmap(actions) {
+    const host = byId("seoRoadmapActionList");
+    if (!host || !Array.isArray(actions) || !actions.length) return;
+    seoActionsById = new Map(actions.filter(action => action?.id).map(action => [action.id, action]));
+    host.replaceChildren();
+    actions.forEach(action => {
+      if (!action?.id) return;
+      const card = document.createElement("article");
+      card.className = "seo-roadmap-action";
+      card.dataset.seoAction = action.id;
+      const heading = document.createElement("strong");
+      heading.textContent = action.id + " · " + (action.title || "اقدام سئو");
+      const detail = document.createElement("p");
+      detail.textContent = [action.period, action.target, action.deliverable].filter(Boolean).join(" · ");
+      const controls = document.createElement("div");
+      controls.className = "seo-roadmap-action-controls";
+      const select = document.createElement("select");
+      select.dataset.seoActionStatus = action.id;
+      [["planned","در انتظار اجرا"],["in_progress","در حال اجرا"],["prepared","خروجی آماده بررسی"],["wp_draft","پیش‌نویس WordPress"],["completed","اعمال‌شده؛ نیازمند ممیزی"]].forEach(([value,label]) => {
+        const option = document.createElement("option"); option.value = value; option.textContent = label;
+        if ((readSeoActionStatuses()[action.id] || "planned") === value) option.selected = true;
+        select.append(option);
+      });
+      const prepare = document.createElement("button");
+      prepare.type = "button"; prepare.className = "btn-primary";
+      prepare.dataset.seoAction = action.id; prepare.textContent = "آماده‌سازی این اقدام با NAVI";
+      controls.append(select, prepare);
+      card.append(heading, detail, controls);
+      host.append(card);
+    });
+    host.hidden = false;
+    renderSeoExecutionSummary();
+    renderSeoExecutionHistory();
+  }
+
+  async function loadSeoWorkspaceFromServer() {
+    if (seoWorkspaceHydrating) return;
+    const config = seoWorkspaceApiUrl();
+    if (!config) return;
+    try {
+      const result = await seoWorkspaceRequest("GET");
+      const workspace = result?.workspace;
+      if (!workspace || workspace.schema !== "nava.seo.workspace.v1") return;
+      seoWorkspaceHydrating = true;
+      try {
+        localStorage.setItem(seoActionStorageKey(), JSON.stringify(workspace.statuses || {}));
+        localStorage.setItem(seoExecutionEventsKey(), JSON.stringify(Array.isArray(workspace.events) ? workspace.events.slice(0,60) : []));
+        localStorage.setItem(seoAuditSnapshotsKey(), JSON.stringify(Array.isArray(workspace.snapshots) ? workspace.snapshots.slice(0,12) : []));
+        localStorage.setItem("nava.seo.execution-history.v1", JSON.stringify(Array.isArray(workspace.packages) ? workspace.packages.slice(0,8) : []));
+        if (workspace.strategy) {
+          window.NAVA_SEO_LAST_MODE = workspace.mode === "user-controlled" ? "user-controlled" : "autonomous";
+          renderStrategyReply(workspace.strategy);
+          renderRestoredSeoRoadmap(workspace.actions || []);
+          setText(byId("seoStrategyStatus"), "استراتژی و نقشه راه قبلی از حافظه امن حساب بازیابی شد.");
+        }
+        renderSeoExecutionSummary();
+        renderSeoExecutionHistory();
+      } finally { seoWorkspaceHydrating = false; }
+    } catch (error) {
+      setText(byId("seoStrategyStatus"), "حافظه آنلاین سئو در دسترس نبود؛ اطلاعات این مرورگر حفظ شده است. " + error.message);
+    }
+  }
+
+  async function saveSeoWorkspaceToServer() {
+    if (seoWorkspaceHydrating) return;
+    const config = seoWorkspaceApiUrl();
+    if (!config) return;
+    try {
+      const workspace = buildSeoWorkspaceState();
+      let serialized = JSON.stringify(workspace);
+      if (serialized.length > 170000) {
+        workspace.snapshots = workspace.snapshots.slice(0, 4);
+        workspace.events = workspace.events.slice(0, 20);
+        workspace.actions = workspace.actions.map(action => ({ id: action.id, title: action.title, period: action.period, target: action.target, owner: action.owner, prerequisite: action.prerequisite, deliverable: action.deliverable, acceptance: action.acceptance, kpi: action.kpi, status: action.status, body: String(action.body || "").slice(0, 1800) }));
+        serialized = JSON.stringify(workspace);
+      }
+      if (serialized.length > 180000) throw new Error("حجم اطلاعات این پروژه برای ذخیره‌سازی آنلاین بیش از حد مجاز است.");
+      await seoWorkspaceRequest("PUT", workspace);
+      const status = byId("seoStrategyStatus");
+      if (status && /حافظه|ذخیره/.test(status.textContent || "")) setText(status, "حافظه پروژه سئو در حساب کاربری به‌روز شد.");
+    } catch (error) {
+      setText(byId("seoStrategyStatus"), "ذخیره آنلاین حافظه سئو انجام نشد؛ نسخه محلی باقی است. " + error.message);
+    }
+  }
+
+  function scheduleSeoWorkspaceSave() {
+    if (seoWorkspaceHydrating || !seoWorkspaceApiUrl()) return;
+    clearTimeout(seoWorkspaceSyncTimer);
+    seoWorkspaceSyncTimer = setTimeout(saveSeoWorkspaceToServer, 650);
+  }
+
   function seoActionStorageKey() {
     let host = "default";
     try { host = new URL(byId("seoStrategySite")?.value || "https://default.invalid").hostname; } catch {}
@@ -575,6 +711,7 @@
       values[id] = status;
       localStorage.setItem(seoActionStorageKey(), JSON.stringify(values));
     } catch {}
+    scheduleSeoWorkspaceSave();
   }
 
   const SEO_ACTION_STATUS_LABELS = {
@@ -601,6 +738,7 @@
       localStorage.setItem(seoExecutionEventsKey(), JSON.stringify(events.slice(0, 60)));
     } catch { /* Local history is optional and must never block SEO work. */ }
     renderSeoExecutionHistory();
+    scheduleSeoWorkspaceSave();
   }
   function readSeoAuditSnapshots() {
     try { const value = JSON.parse(localStorage.getItem(seoAuditSnapshotsKey()) || "[]"); return Array.isArray(value) ? value.slice(0, 12) : []; }
@@ -635,6 +773,7 @@
       localStorage.setItem(seoAuditSnapshotsKey(), JSON.stringify(snapshots.slice(0, 12)));
     } catch { /* Snapshot storage is optional. */ }
     renderSeoExecutionHistory();
+    scheduleSeoWorkspaceSave();
   }
   function renderSeoExecutionSummary() {
     const host = byId("seoExecutionSummary"), empty = byId("seoExecutionEmpty");
@@ -1415,6 +1554,7 @@
     const exportActions = byId("seoManualExportActions");
     if (exportActions) exportActions.hidden = !hasReply;
     byId("seoStrategyPlaceholder")?.toggleAttribute("hidden", hasReply);
+    if (hasReply) scheduleSeoWorkspaceSave();
   }
   const copyStrategySummary = () => copyTextFrom("seoStrategySummary", "seoStrategySummaryCopy");
   const copyStrategyReply = () => copyTextFrom("seoStrategyReply", "seoStrategyCopy");
@@ -2380,7 +2520,7 @@
 
     const executionIntro = document.createElement("section");
     executionIntro.className = "seo-execution-intro";
-    executionIntro.innerHTML = '<div class="seo-execution-intro-copy"><span class="studio-step">NAVA SEO / ACTION CENTER</span><h2>مرکز اجرای سئو</h2><p>برنامه ۳۰/۶۰/۹۰ روزه را به اقدام‌های قابل پیگیری تبدیل کن. هر اقدام را با NAVI آماده کن، خروجی را بررسی کن و فقط با تأیید خودت به WordPress بفرست.</p></div><div class="seo-execution-summary" id="seoExecutionSummary" aria-live="polite"><span>هنوز برنامه‌ای برای اجرا بارگذاری نشده است.</span></div><div class="seo-execution-empty" id="seoExecutionEmpty"><p>بعد از ساخت استراتژی، اقدام‌های ۹۰ روزه اینجا ظاهر می‌شوند.</p><button class="btn-secondary" type="button" data-seo-open-strategy>رفتن به استراتژی NAVI</button></div><p class="seo-execution-evidence-note">Search Console فقط برای خواندن آمار و مقایسه عملکرد استفاده می‌شود. سوابق اقدام‌ها و ممیزی‌ها در همین مرورگر نگهداری می‌شوند؛ تغییرات زنده سایت بدون تأیید مالک انجام نمی‌شوند.</p>';
+    executionIntro.innerHTML = '<div class="seo-execution-intro-copy"><span class="studio-step">NAVA SEO / ACTION CENTER</span><h2>مرکز اجرای سئو</h2><p>برنامه ۳۰/۶۰/۹۰ روزه را به اقدام‌های قابل پیگیری تبدیل کن. هر اقدام را با NAVI آماده کن، خروجی را بررسی کن و فقط با تأیید خودت به WordPress بفرست.</p></div><div class="seo-execution-summary" id="seoExecutionSummary" aria-live="polite"><span>هنوز برنامه‌ای برای اجرا بارگذاری نشده است.</span></div><div class="seo-execution-empty" id="seoExecutionEmpty"><p>بعد از ساخت استراتژی، اقدام‌های ۹۰ روزه اینجا ظاهر می‌شوند.</p><button class="btn-secondary" type="button" data-seo-open-strategy>رفتن به استراتژی NAVI</button></div><p class="seo-execution-evidence-note">Search Console فقط برای خواندن آمار و مقایسه عملکرد استفاده می‌شود. سوابق اقدام‌ها و ممیزی‌ها پس از ورود در حافظه امن حساب و در حالت مهمان در همین مرورگر نگهداری می‌شوند؛ تغییرات زنده سایت بدون تأیید مالک انجام نمی‌شوند.</p>';
     const historyHost = byId("seoActionHistory");
     const historyPanel = document.createElement("section");
     historyPanel.className = "seo-execution-history-panel";
@@ -2564,6 +2704,8 @@
     }
     loadGscConnection();
     loadWordPressConnection();
+    byId("seoStrategySite")?.addEventListener("change", loadSeoWorkspaceFromServer);
+    loadSeoWorkspaceFromServer();
     byId("seoWordPressConnect")?.addEventListener("click", connectWordPress);
     byId("seoWordPressDisconnect")?.addEventListener("click", disconnectWordPress);
     byId("seoWordPressCreateDraft")?.addEventListener("click", createWordPressDraft);

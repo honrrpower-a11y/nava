@@ -8,6 +8,7 @@ const worker = readFileSync(new URL("../index.js", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../migrations/navi-production-reconcile/0014_navi_managed_sites.sql", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const ui = readFileSync(new URL("../seo-managed-sites.js", import.meta.url), "utf8");
+const seoStudio = readFileSync(new URL("../seo-studio.js", import.meta.url), "utf8");
 
 test("managed sites require authenticated owner-scoped HTTPS registration and ownership proof", () => {
   assert.match(moduleSource, /authorizeNaviRequest/);
@@ -48,4 +49,21 @@ test("SEO Studio exposes registration, ownership verification, and per-site read
   assert.match(ui, /بررسی مالکیت دامنه/);
   assert.match(ui, /بررسی کامل سایت/);
   assert.match(ui, /window\.confirm/);
+});
+
+
+test("SEO workspace persistence is authenticated, owner-scoped, bounded, and available across devices", () => {
+  assert.match(moduleSource, /CREATE TABLE IF NOT EXISTS navi_seo_workspaces_v1/);
+  assert.match(moduleSource, /PRIMARY KEY \(owner_id, site_host\)/);
+  assert.match(moduleSource, /url\.pathname === "\/managed-sites\/seo-workspace"/);
+  assert.match(moduleSource, /\["GET", "PUT"\]\.includes\(request\.method\)/);
+  assert.match(moduleSource, /WHERE owner_id = \? AND site_host = \?/);
+  assert.match(moduleSource, /ON CONFLICT\(owner_id, site_host\) DO UPDATE/);
+  assert.match(moduleSource, /workspaceJson\.length > 180000/);
+  assert.match(moduleSource, /authorizeNaviRequest\(request, env\)/);
+  assert.match(seoStudio, /\/managed-sites\/seo-workspace/);
+  assert.match(seoStudio, /loadSeoWorkspaceFromServer/);
+  assert.match(seoStudio, /saveSeoWorkspaceToServer/);
+  assert.match(seoStudio, /renderRestoredSeoRoadmap/);
+  assert.match(seoStudio, /nava\.seo\.workspace\.v1/);
 });
