@@ -49,3 +49,20 @@ test("SEO Studio exposes registration, ownership verification, and per-site read
   assert.match(ui, /بررسی کامل سایت/);
   assert.match(ui, /window\.confirm/);
 });
+
+
+test("SEO workspace persistence is authenticated, owner-scoped, bounded, and available across devices", () => {
+  assert.match(moduleSource, /CREATE TABLE IF NOT EXISTS navi_seo_workspaces_v1/);
+  assert.match(moduleSource, /PRIMARY KEY \(owner_id, site_host\)/);
+  assert.match(moduleSource, /url\.pathname === "\/managed-sites\/seo-workspace"/);
+  assert.match(moduleSource, /\["GET", "PUT"\]\.includes\(request\.method\)/);
+  assert.match(moduleSource, /WHERE owner_id = \? AND site_host = \?/);
+  assert.match(moduleSource, /ON CONFLICT\(owner_id, site_host\) DO UPDATE/);
+  assert.match(moduleSource, /workspaceJson\.length > 180000/);
+  assert.match(moduleSource, /authorizeNaviRequest\(request, env\)/);
+  assert.match(ui, /\/managed-sites\/seo-workspace/);
+  assert.match(ui, /loadSeoWorkspaceFromServer/);
+  assert.match(ui, /saveSeoWorkspaceToServer/);
+  assert.match(ui, /renderRestoredSeoRoadmap/);
+  assert.match(ui, /nava\.seo\.workspace\.v1/);
+});
