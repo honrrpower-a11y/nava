@@ -60,6 +60,9 @@ try {
     return { pageActive: document.querySelector("#seoPage")?.classList.contains("active"), modeButtonVisible: Boolean(document.querySelector("#seoModeSmart")?.getBoundingClientRect().height), chain };
   });
   console.log("SEO_UI_DIAGNOSTIC " + JSON.stringify(seoUiProbe));
+  // The strategy form lives in its own workspace tab; the overview tab is selected by default.
+  await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
+  await page.locator("#seoWorkspaceTab-strategy").click();
   await page.locator("#seoStrategySite").waitFor({ state: hasSignedInState ? "visible" : "attached", timeout: 15000 });
   assert.match(await page.locator("#seoAuditTitle").innerText(), /کدام صفحه را بررسی کنیم/);
   console.log("PASS: live NAVA loads and SEO studio opens.");
@@ -93,6 +96,8 @@ try {
       const expectedSite = result.body.siteUrl || "";
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.evaluate(() => window.showPage?.("seoPage"));
+      await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
+      await page.locator("#seoWorkspaceTab-strategy").click();
       await page.waitForFunction(
         () => document.querySelector("#seoStrategyReply")?.textContent?.trim().length > 0 ||
               document.querySelector("#seoStrategyStatus")?.textContent?.includes("حافظه آنلاین سئو در دسترس نبود"),
