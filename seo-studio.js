@@ -639,10 +639,19 @@
     renderSeoExecutionHistory();
   }
 
-  async function loadSeoWorkspaceFromServer() {
+  async function loadSeoWorkspaceFromServer(retryAttempt = 0) {
     if (seoWorkspaceHydrating) return;
     const config = seoWorkspaceApiUrl();
-    if (!config) return;
+    // The auth/session bootstrap can finish after this studio's init() runs.
+    // Retry briefly instead of silently skipping the account workspace restore.
+    if (!config) {
+      if (retryAttempt < 12) {
+        setTimeout(() => loadSeoWorkspaceFromServer(retryAttempt + 1), 500);
+      } else {
+        setText(byId("seoStrategyStatus"), "برای بازیابی حافظه سئو، ورود به حساب کامل نشد. صفحه را پس از ورود دوباره باز کن.");
+      }
+      return;
+    }
     try {
       const result = await seoWorkspaceRequest("GET");
       const workspace = result?.workspace;
