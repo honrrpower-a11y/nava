@@ -94,9 +94,12 @@ try {
     };
   });
   const originalTheme = await page.evaluate(() => document.body.classList.contains("light") ? "light" : "dark");
-  const darkTheme = originalTheme === "dark" ? await inspectExecutionTheme() : null;
-  if (originalTheme === "light") await themeToggle.click();
-  const darkSnapshot = darkTheme || await inspectExecutionTheme();
+  if (originalTheme !== "dark") await themeToggle.click();
+  const darkSnapshot = await inspectExecutionTheme();
+  if (darkSnapshot.theme !== "dark") throw new Error("Theme toggle failed to activate dark theme.");
+  await themeToggle.click();
+  const lightSnapshot = await inspectExecutionTheme();
+  if (originalTheme === "dark") await themeToggle.click();
   assert.equal(darkSnapshot.theme, "dark", "SEO execution workspace did not enter dark theme.");
   if (originalTheme === "dark") await themeToggle.click();
   const lightSnapshot = await inspectExecutionTheme();
