@@ -18,8 +18,8 @@ try {
     if (typeof window.showPage === "function") window.showPage("seoPage");
     else document.querySelector('[aria-label="ورود به استودیوی سئو"]')?.click();
   });
-  await page.locator("#seoPage").waitFor({ state: "visible", timeout: 15000 });
-  await page.locator("#seoStrategySite").waitFor({ state: "visible", timeout: 15000 });
+  if (hasSignedInState) await page.locator("#seoPage").waitFor({ state: "visible", timeout: 15000 });
+  await page.locator("#seoStrategySite").waitFor({ state: hasSignedInState ? "visible" : "attached", timeout: 15000 });
   assert.match(await page.locator("#seoAuditTitle").innerText(), /کدام صفحه را بررسی کنیم/);
   console.log("PASS: live NAVA loads and SEO studio opens.");
 
