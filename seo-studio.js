@@ -686,6 +686,9 @@
     const technicalButton = byId("seoActionToTechnicalWordPress");
     if (technicalButton) technicalButton.hidden = !(action && extractSeoWordPressTechnicalPatch(reply) &&
       inspectSeoImplementationDraft(reply).readyForOwnerReview);
+    const mediaButton = byId("seoActionToMediaWordPress");
+    if (mediaButton) mediaButton.hidden = !(action && extractSeoWordPressMediaAltPatch(reply) &&
+      inspectSeoImplementationDraft(reply).readyForOwnerReview);
   }
   function prepareSeoActionForWordPress() {
     const action = seoActionsById.get(activeSeoActionId);
@@ -970,6 +973,7 @@
     activeSeoActionId = action.id;
     if (byId("seoActionToWordPress")) byId("seoActionToWordPress").hidden = true;
     if (byId("seoActionToTechnicalWordPress")) byId("seoActionToTechnicalWordPress").hidden = true;
+    if (byId("seoActionToMediaWordPress")) byId("seoActionToMediaWordPress").hidden = true;
     writeSeoActionStatus(action.id, "in_progress");
     recordSeoExecutionEvent(action.id, "action_started", "NAVI آماده‌سازی این اقدام را آغاز کرد.");
     updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${action.id}"]`)?.closest(".seo-roadmap-action"), "in_progress");
@@ -2031,6 +2035,47 @@
     } finally { button.disabled = false; }
   }
 
+
+  function extractSeoWordPressMediaAltPatch(reply) {
+    const source = String(reply || "");
+    const match = source.match(/WP_MEDIA_ALT_PATCH\s*[:：]?\s*(?:\x60{3}(?:json)?\s*)?(\{[\s\S]*?\})(?:\s*\x60{3})?/i);
+    if (!match) return null;
+    try {
+      const parsed = JSON.parse(match[1]);
+      const patch = {
+        mediaId: Number(parsed.mediaId || parsed.id || 0),
+        sourceUrl: String(parsed.sourceUrl || parsed.url || "").trim(),
+        altText: String(parsed.altText || "").trim()
+      };
+      if ((!Number.isSafeInteger(patch.mediaId) || patch.mediaId < 1) &&
+          (!/^https:\/\//i.test(patch.sourceUrl))) return null;
+      if (!patch.altText || patch.altText.length > 500) return null;
+      return patch;
+    } catch { return null; }
+  }
+
+  async function prepareSeoMediaAltActionForWordPress() {
+    const patch = extractSeoWordPressMediaAltPatch(byId("seoActionReply")?.textContent || "");
+    if (!patch) { setText(byId("seoActionStatus"), "NAVI هنوز بسته اصلاح تصویر با شناسه یا نشانی دقیق تصویر تولید نکرده است."); return; }
+    activateSeoWorkspace?.("wordpress");
+    const items = await loadWordPressMedia();
+    const target = items.find(item =>
+      (patch.mediaId && Number(item.id) === patch.mediaId) ||
+      (patch.sourceUrl && String(item.sourceUrl || "").replace(/\/$/, "") === patch.sourceUrl.replace(/\/$/, ""))
+    );
+    if (!target) {
+      setText(byId("seoWordPressMediaStatus"), "تصویر دقیق در کتابخانه رسانه WordPress پیدا نشد. آن را جست‌وجو و دستی انتخاب کن؛ هیچ تغییری اعمال نشده است.");
+      return;
+    }
+    byId("seoWordPressMediaSelect").value = String(target.id);
+    const media = await loadWordPressMediaItem();
+    if (!media) return;
+    byId("seoWordPressMediaAltText").value = patch.altText;
+    byId("seoWordPressMediaConfirm").checked = false;
+    previewWordPressMediaAlt();
+    setText(byId("seoWordPressMediaStatus"), "پیشنهاد NAVI به تصویر دقیق #" + media.id + " منتقل شد. متن را بررسی کن و فقط در صورت تأیید خودت اعمال کن.");
+  }
+
   function extractSeoWordPressTechnicalPatch(reply) {
     const source = String(reply || "");
     const match = source.match(/WP_TECHNICAL_PATCH\s*[:：]?\s*(?:\x60{3}(?:json)?\s*)?(\{[\s\S]*?\})(?:\s*\x60{3})?/i);
@@ -2533,6 +2578,7 @@
         setText(byId("seoActionReply"), message);
         byId("seoActionToWordPress") && (byId("seoActionToWordPress").hidden = true);
         byId("seoActionToTechnicalWordPress") && (byId("seoActionToTechnicalWordPress").hidden = true);
+        byId("seoActionToMediaWordPress") && (byId("seoActionToMediaWordPress").hidden = true);
         writeSeoActionStatus(activeSeoActionId, "planned");
         updateSeoActionCardStatus(document.querySelector(`[data-seo-action="${activeSeoActionId}"]`)?.closest(".seo-roadmap-action"), "planned");
         recordSeoExecutionEvent(activeSeoActionId, "action_failed", message);
@@ -2595,6 +2641,7 @@
     byId("seoActionCopy")?.addEventListener("click", () => copyTextFrom("seoActionReply", "seoActionCopy"));
     byId("seoActionToWordPress")?.addEventListener("click", prepareSeoActionForWordPress);
     byId("seoActionToTechnicalWordPress")?.addEventListener("click", prepareSeoTechnicalActionForWordPress);
+    byId("seoActionToMediaWordPress")?.addEventListener("click", prepareSeoMediaAltActionForWordPress);
 
   function buildSeoExecutionPackage() {
     const reply = byId("seoActionReply")?.innerText?.trim() || "";
