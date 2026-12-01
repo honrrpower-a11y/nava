@@ -2250,6 +2250,8 @@
         return;
       }
       if (window.NAVA_SEO_REQUEST_MODE === "strategy-repair") {
+        seoStrategyReplyEventSeen = true;
+        seoStrategyRequestPending = false;
         setText(byId("seoStrategyStatus"), "تکمیل خودکار نقشه راه ناموفق بود: " + message);
         window.NAVA_SEO_REQUEST_MODE = "";
         seoStrategyRepairInProgress = false;
