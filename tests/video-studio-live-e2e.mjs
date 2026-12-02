@@ -43,8 +43,17 @@ page.on("response", response => {
 });
 
 async function openVideoStudio() {
-  const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
-  assert.ok(response?.ok(), "Live NAVA site did not load: HTTP " + response?.status());
+  let response;
+  let deployedVideoPlan = false;
+  const deployDeadline = Date.now() + 300000;
+  while (Date.now() < deployDeadline && !deployedVideoPlan) {
+    const liveUrl = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "nava-e2e=" + Date.now();
+    response = await page.goto(liveUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
+    assert.ok(response?.ok(), "Live NAVA site did not load: HTTP " + response?.status());
+    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("video-text-only-image-plan-20261203-1")));
+    if (!deployedVideoPlan) await page.waitForTimeout(10000);
+  }
+  assert.ok(deployedVideoPlan, "The updated text/image-only video planner has not reached the live site yet.");
   await page.waitForSelector("#navaVideoEngine", { state: "attached", timeout: 30000 });
   const session = await page.evaluate(() => Boolean(window.NAVA_SEO_CONFIG?.getToken?.() || localStorage.getItem("nava_navi_session")));
   assert.ok(session, "Authenticated NAVA session is not available.");
