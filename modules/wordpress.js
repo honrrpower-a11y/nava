@@ -545,10 +545,15 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
           return fail("این تصویر پس از اصلاح NAVA تغییر کرده است؛ برای جلوگیری از حذف تغییرات جدید، بازگردانی متوقف شد.", 409, corsOrigin, "WP_ROLLBACK_STALE");
         }
         const before = JSON.parse(backup.before_json);
-        const restored = await wpRequest(row.site_url, credentials, resource, { method: "POST", body: { alt_text: before.altText } });
-        if (String(restored.alt_text ?? "") !== String(before.altText ?? "")) return fail("بازخوانی متن جایگزین قبلی تأیید نشد.", 502, corsOrigin, "WP_MEDIA_ROLLBACK_VERIFY_FAILED");
+        await wpRequest(row.site_url, credentials, resource, { method: "POST", body: { alt_text: before.altText } });
+        const verifiedMedia = await wpRequest(row.site_url, credentials, resource);
+        const verifiedMediaSnapshot = editableMediaSnapshot(verifiedMedia);
+        if (String(verifiedMediaSnapshot.altText ?? "") !== String(before.altText ?? "")) {
+          await db.prepare("UPDATE wp_seo_change_backups SET status = 'rollback_verification_failed', rolled_back_at = ? WHERE change_id = ? AND owner_id = ?").bind(new Date().toISOString(), changeId, ownerId).run();
+          return fail("درخواست بازگردانی تصویر ثبت شد، اما بازخوانی مجدد مقدار قبلی را تأیید نکرد؛ بررسی دستی لازم است.", 502, corsOrigin, "WP_MEDIA_ROLLBACK_VERIFY_FAILED");
+        }
         await db.prepare("UPDATE wp_seo_change_backups SET status = 'rolled_back', rolled_back_at = ? WHERE change_id = ? AND owner_id = ?").bind(new Date().toISOString(), changeId, ownerId).run();
-        return json({ success: true, rolledBack: true, mediaId: Number(backup.post_id), modified: String(restored.modified || "") }, 200, corsOrigin);
+        return json({ success: true, rolledBack: true, mediaId: Number(backup.post_id), modified: String(verifiedMediaSnapshot.modified || "") }, 200, corsOrigin);
       }
       const supportedMeta = await supportedSeoMetaKeys(row.site_url, credentials, type);
       const currentSnapshot = editableWordPressSnapshot(current, supportedMeta);
@@ -565,13 +570,22 @@ export async function handleWordPressRoute({ request, origin, corsOrigin, env })
         if (metaKey) restoreMeta[metaKey] = value;
       }
       if (Object.keys(restoreMeta).length) restoreBody.meta = restoreMeta;
-      const restored = await wpRequest(row.site_url, credentials, (type === "posts" ? "posts/" : "pages/") + Number(backup.post_id) + "?context=edit", {
-        method: "POST", body: restoreBody
-      });
+      const restoreResource = (type === "posts" ? "posts/" : "pages/") + Number(backup.post_id) + "?context=edit";
+      await wpRequest(row.site_url, credentials, restoreResource, { method: "POST", body: restoreBody });
+      const verifiedRestored = await wpRequest(row.site_url, credentials, restoreResource);
+      const restoredSnapshot = editableWordPressSnapshot(verifiedRestored, supportedMeta);
+      const beforeFieldsMatch = ["title", "content", "excerpt", "slug", "status", "seoMeta"]
+        .every(key => JSON.stringify(restoredSnapshot[key] ?? "") === JSON.stringify(before[key] ?? ""));
+      if (!beforeFieldsMatch) {
+        await db.prepare(
+          "UPDATE wp_seo_change_backups SET status = 'rollback_verification_failed', rolled_back_at = ? WHERE change_id = ? AND owner_id = ?"
+        ).bind(new Date().toISOString(), changeId, ownerId).run();
+        return fail("درخواست بازگردانی صفحه ثبت شد، اما بازخوانی مجدد همه فیلدهای قبلی را تأیید نکرد؛ بررسی دستی لازم است.", 502, corsOrigin, "WP_PAGE_ROLLBACK_VERIFY_FAILED");
+      }
       await db.prepare(
         "UPDATE wp_seo_change_backups SET status = 'rolled_back', rolled_back_at = ? WHERE change_id = ? AND owner_id = ?"
       ).bind(new Date().toISOString(), changeId, ownerId).run();
-      return json({ success: true, rolledBack: true, postId: Number(backup.post_id), modified: String(restored.modified || "") }, 200, corsOrigin);
+      return json({ success: true, rolledBack: true, postId: Number(backup.post_id), modified: String(restoredSnapshot.modified || "") }, 200, corsOrigin);
     } catch (error) { return fail(messageFor(error), 502, corsOrigin, error.message); }
   }
 
