@@ -323,7 +323,7 @@ try {
         // restore the account's existing workspace so this smoke test is non-destructive.
         // Use a separate real public host for generation so the user's NAVA workspace
         // is never overwritten by a long-running smoke test.
-        const generationSite = "https://www.iana.org/domains/reserved";
+        const generationSite = "https://example.org/";
         const apiDetails = await page.evaluate(() => ({
           apiBase: String(window.NAVA_SEO_CONFIG?.apiBase || "").replace(/\/$/, ""),
           token: window.NAVA_SEO_CONFIG?.getToken?.() || "",
@@ -412,6 +412,29 @@ try {
         } catch (error) {
           generationError = error;
         } finally {
+          // Delete only the dedicated public test-host workspace created by this smoke run.
+          // The authenticated user's original NAVA workspace is never modified.
+          const cleanupResponse = await fetch(
+            apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(generationSite),
+            {
+              method: "DELETE",
+              headers: { Origin: apiDetails.origin, Authorization: "Bearer " + apiDetails.token },
+              cache: "no-store"
+            }
+          );
+          const cleanupBody = await cleanupResponse.json().catch(() => ({}));
+          assert.equal(cleanupResponse.status, 200,
+            `Could not clear the isolated SEO test workspace (HTTP ${cleanupResponse.status}).`);
+          assert.equal(cleanupBody.success, true, "Isolated SEO test workspace cleanup was not confirmed.");
+          const afterCleanupResponse = await fetch(
+            apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(generationSite),
+            { headers: { Origin: apiDetails.origin, Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
+          );
+          const afterCleanupBody = await afterCleanupResponse.json().catch(() => ({}));
+          assert.equal(afterCleanupResponse.status, 200, "Could not verify isolated SEO workspace cleanup.");
+          assert.equal(afterCleanupBody.workspace || null, null, "Isolated SEO test workspace still exists after cleanup.");
+          console.log("PASS: isolated SEO test workspace was deleted after the run.");
+
           // The generation run uses a different host; verify the user's original NAVA
           // workspace directly instead of attempting a fragile write-back after a long model call.
           const originalResponse = await fetch(
