@@ -255,6 +255,24 @@ try {
         // restore the account's existing workspace so this smoke test is non-destructive.
         const backupWorkspace = JSON.parse(JSON.stringify(workspace));
         const generationSite = expectedSite || baseUrl;
+        const apiDetails = await page.evaluate(() => ({
+          apiBase: String(window.NAVA_SEO_CONFIG?.apiBase || "").replace(/\/$/, ""),
+          token: window.NAVA_SEO_CONFIG?.getToken?.() || "",
+          origin: location.origin
+        }));
+        assert.ok(apiDetails.apiBase && apiDetails.token, "Authenticated SEO API details unavailable for the safe generation test.");
+        const preflight = await fetch(apiDetails.apiBase + "/managed-sites/seo-workspace", {
+          method: "OPTIONS",
+          headers: {
+            Origin: apiDetails.origin,
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "authorization,content-type"
+          }
+        });
+        assert.equal(preflight.status, 204, `SEO workspace PUT preflight failed (HTTP ${preflight.status}).`);
+        assert.match(preflight.headers.get("access-control-allow-methods") || "", /\bPUT\b/,
+          "Worker preflight does not advertise PUT for SEO workspace persistence.");
+        console.log("PASS: authenticated SEO workspace PUT preflight is allowed by the live Worker.");
         let generationError = null;
         try {
           await page.locator("#seoStrategySite").fill(generationSite);
@@ -286,20 +304,15 @@ try {
           generationError = error;
         } finally {
           // Restore the exact previous account workspace even when generation/assertions fail.
-          const restored = await page.evaluate(async ({ site, savedWorkspace }) => {
-            const config = window.NAVA_SEO_CONFIG;
-            const token = config?.getToken?.();
-            if (!config?.apiBase || !token) return { ok: false, reason: "Authenticated API token unavailable for workspace restoration." };
-            const response = await fetch(String(config.apiBase).replace(/\/$/, "") + "/managed-sites/seo-workspace", {
-              method: "PUT",
-              headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-              body: JSON.stringify({ site, workspace: savedWorkspace }),
-              cache: "no-store"
-            });
-            const body = await response.json().catch(() => ({}));
-            return { ok: response.ok && body.success === true, status: response.status, body };
-          }, { site: generationSite, savedWorkspace: backupWorkspace });
-          assert.equal(restored.ok, true, `Could not restore the original SEO workspace (HTTP ${restored.status ?? "unknown"}): ${restored.body?.error || restored.reason || ""}`);
+          const restoreResponse = await fetch(apiDetails.apiBase + "/managed-sites/seo-workspace", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiDetails.token, Origin: apiDetails.origin },
+            body: JSON.stringify({ site: generationSite, workspace: backupWorkspace }),
+            cache: "no-store"
+          });
+          const restored = await restoreResponse.json().catch(() => ({}));
+          assert.equal(restoreResponse.status, 200, `Could not restore the original SEO workspace (HTTP ${restoreResponse.status}): ${restored.error || ""}`);
+          assert.equal(restored.success, true, "SEO workspace restore was not confirmed by the Worker.");
           await page.reload({ waitUntil: "domcontentloaded" });
           await page.evaluate(() => window.showPage?.("seoPage"));
           await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
