@@ -224,7 +224,7 @@ function buildMemoryContext(memories) {
 // GEMINI RESPONSE PARSER
 // ======================================
 
-export function parseNaviGeminiResponse(rawText, { storyPlan = false } = {}) {
+export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false } = {}) {
   const text = String(rawText || "").trim();
 
   if (!text) {
@@ -279,8 +279,24 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false } = {}) {
         Array.isArray(parsed.storyPlan.slides);
       if (typeof parsed.reply !== "string" && !validStoryPlan) continue;
 
+      let replyText = typeof parsed.reply === "string" ? parsed.reply : "طرح بصری NAVI آماده شد.";
+      // SEO strategy responses can arrive double-wrapped: the outer NAVI
+      // envelope contains a reply string that is itself another JSON envelope.
+      // Unwrap only this known strategy shape before validation and rendering.
+      if (seoStrategy) {
+        for (let depth = 0; depth < 2; depth += 1) {
+          try {
+            const nested = JSON.parse(String(replyText).trim());
+            if (!isObject(nested) || typeof nested.reply !== "string") break;
+            replyText = nested.reply;
+          } catch {
+            break;
+          }
+        }
+      }
+
       return {
-        reply: safeNaviText(typeof parsed.reply === "string" ? parsed.reply : "طرح بصری NAVI آماده شد.", 20000),
+        reply: safeNaviText(replyText, 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -2679,7 +2695,7 @@ async function requestGeminiModel({
         throw error;
       }
 
-      return parseNaviGeminiResponse(rawText, { storyPlan });
+      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy });
     } catch (error) {
       lastError = error;
       const retryable = error.retryable === true || shouldRetryNaviGeminiError(error);
