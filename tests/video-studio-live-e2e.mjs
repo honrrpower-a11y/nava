@@ -34,6 +34,21 @@ if (refreshResponse.ok && refreshPayload.success && refreshPayload.token) {
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ storageState: statePath, acceptDownloads: true });
 const page = await context.newPage();
+await page.addInitScript(() => {
+  window.__navaVideoPlanEvents = [];
+  window.addEventListener("nava:navi-reply", event => {
+    const detail = event.detail || {};
+    window.__navaVideoPlanEvents.push({
+      service: detail.service || "",
+      videoPlan: detail.videoPlan === true,
+      status: String(detail.status || "").slice(0, 500),
+      reply: String(detail.reply || "").slice(0, 6000)
+    });
+  });
+  window.addEventListener("nava:navi-error", event => {
+    window.__navaVideoPlanEvents.push({ error: String(event.detail?.message || "NAVI error").slice(0, 500) });
+  });
+});
 page.setDefaultTimeout(30000);
 const browserErrors = [];
 const apiResponses = [];
@@ -50,7 +65,7 @@ async function openVideoStudio() {
     const liveUrl = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "nava-e2e=" + Date.now();
     response = await page.goto(liveUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
     assert.ok(response?.ok(), "Live NAVA site did not load: HTTP " + response?.status());
-    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("video-text-only-image-plan-20261203-1")));
+    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("video-text-only-image-plan-20261203-2")));
     if (!deployedVideoPlan) await page.waitForTimeout(10000);
   }
   assert.ok(deployedVideoPlan, "The updated text/image-only video planner has not reached the live site yet.");
@@ -80,7 +95,8 @@ async function waitForGeneratedVideo(label) {
       status: document.querySelector("#navaVideoStatus")?.textContent || "",
       renderButtonDisabled: document.querySelector("#navaVideoRender")?.disabled,
       resultHidden: document.querySelector("#navaVideoResult")?.hidden,
-      downloadHidden: document.querySelector("#navaVideoDownload")?.hidden
+      downloadHidden: document.querySelector("#navaVideoDownload")?.hidden,
+      planEvents: window.__navaVideoPlanEvents || []
     }));
     throw new Error(label + " generation did not produce a downloadable video: " + JSON.stringify(diagnostic) + " | " + error.message);
   }
