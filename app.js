@@ -4140,8 +4140,10 @@ function renderAdsCampaignActions(handoff) {
 // Advertising studio: create a campaign plan with NAVI, then hand the approved
 // creative brief to the existing image/story or video production engines.
 (() => {
+  const initializeAdsCampaignForm = () => {
   const form = document.getElementById("adsCampaignForm");
-  if (!form) return;
+  if (!form || form.dataset.adsCampaignInitialized === "true") return;
+  form.dataset.adsCampaignInitialized = "true";
   form.dataset.adsSubmitFix = "ads-submit-fallback-20261202";
   // Route the visible primary action through the form submission pipeline explicitly.
   // This avoids browsers/extensions or surrounding studio handlers swallowing the
@@ -4234,6 +4236,10 @@ function renderAdsCampaignActions(handoff) {
     const resultHost = document.getElementById("adsCampaignResult");
     if (resultHost) { resultHost.hidden = true; resultHost.textContent = ""; }
   });
+  };
+  initializeAdsCampaignForm();
+  const adsFormObserver = new MutationObserver(initializeAdsCampaignForm);
+  adsFormObserver.observe(document.documentElement, { childList: true, subtree: true });
 })();
 
 // The Office brief form submits the user instruction through the authenticated
