@@ -172,6 +172,23 @@ test("SEO strategy completeness validator rejects generic answers and accepts fu
   assert.deepEqual(getSeoStrategyOutputIssues(valid), []);
 });
 
+test("requestGemini propagates the SEO strategy flag to nested reply normalization", async () => {
+  const deliverable = "استراتژی کامل و اجرایی";
+  const nested = JSON.stringify({ reply: deliverable, officeAction: null, navigation: null, memoryProposals: [] });
+  const outer = JSON.stringify({ reply: nested, officeAction: null, navigation: null, memoryProposals: [] });
+  const fetchImpl = async () => new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text: outer }] } }]
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const result = await requestGemini({
+    apiKey: "test-key",
+    systemInstruction: "Return JSON.",
+    contents: [{ role: "user", parts: [{ text: "Build an SEO strategy." }] }],
+    seoStrategy: true,
+    fetchImpl
+  });
+  assert.equal(result.reply, deliverable);
+});
+
 test("SEO strategy parser unwraps a nested NAVI JSON reply before completeness validation", () => {
   const nestedEnvelope = JSON.stringify({ reply: "تحلیل رقبا و شکاف بازار: C-01 رقیب مستقیم فرضی؛ C-02 رقیب محتوایی فرضی\nK-01 K-02 K-03 K-04\nP-01 P-02 P-03 P-04 P-05\nA-01\nبازه اجرا: روزهای ۱ تا ۳۰\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\nA-02\nبازه اجرا: روزهای ۱ تا ۳۰\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\nA-03\nبازه اجرا: روزهای ۱ تا ۳۰\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\nA-04\nبازه اجرا: روزهای ۳۱ تا ۶۰\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\nA-05\nبازه اجرا: روزهای ۳۱ تا ۶۰\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\nA-06\nبازه اجرا: روزهای ۳۱ تا ۶۰\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\nA-07\nبازه اجرا: روزهای ۶۱ تا ۹۰\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\nA-08\nبازه اجرا: روزهای ۶۱ تا ۹۰\nمسئول: متخصص سئو\nپیش‌نیاز: دسترسی سایت\nخروجی قابل تحویل: سند اجرایی\nمعیار پذیرش: تأیید مالک\nKPI: شاخص ثبت‌شده\nوضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده\nصفحه اصلی → صفحه ابزارها\nصفحه مقاله → صفحه خدمات\nصفحه راهنما → صفحه ثبت‌نام", officeAction: null, navigation: null, memoryProposals: [] });
   const outerEnvelope = JSON.stringify({ reply: nestedEnvelope, officeAction: null, navigation: null, memoryProposals: [] });
