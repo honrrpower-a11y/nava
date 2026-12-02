@@ -930,6 +930,7 @@ window.sendOfficeNaviRequest = function({ message, context } = {}) {
   const service = "تولید محتوا";
 
   handleAdsCampaignSubmit = event => {
+    window.__navaAdsCampaignHandlerInvoked = true;
     event.preventDefault();
     if (!form.reportValidity()) return;
 
