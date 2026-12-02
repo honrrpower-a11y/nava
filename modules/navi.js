@@ -2883,7 +2883,7 @@ export function getSeoStrategyOutputIssues(reply) {
           "معیار پذیرش: " + (action.acceptance || action.acceptanceCriteria || ""),
           "KPI: " + (action.kpi || action.metric || ""),
           "وضعیت اجرا: " + (action.status || action.executionStatus || "")
-        ].join("\\n");
+        ].join("\n");
       }
     } catch { /* Ignore malformed JSON and continue validating visible prose. */ }
   }
