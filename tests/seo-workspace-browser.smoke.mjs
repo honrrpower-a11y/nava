@@ -280,6 +280,12 @@ try {
         assert.match(preflight.headers.get("access-control-allow-methods") || "", /\bPUT\b/,
           "Worker preflight does not advertise PUT for SEO workspace persistence.");
         console.log("PASS: authenticated SEO workspace PUT preflight is allowed by the live Worker.");
+        let naviFailureResponse = null;
+        page.on("response", async response => {
+          if (response.url().includes("/navi") && response.status() >= 400) {
+            try { naviFailureResponse = await response.json(); } catch { naviFailureResponse = { status: response.status() }; }
+          }
+        });
         let generationError = null;
         try {
           await page.locator("#seoStrategySite").fill(generationSite);
@@ -306,7 +312,8 @@ try {
             status: generated.status,
             replyCharacters: generated.reply.length,
             actionCount: generated.actions.length,
-            replyPreview: generated.reply.slice(0, 1200)
+            replyPreview: generated.reply.slice(0, 1200),
+            naviFailure: naviFailureResponse
           }));
           assert.ok(generated.reply !== expectedStrategy, "NAVI did not replace the previous strategy with a fresh response.");
           assert.ok(/A-01/.test(generated.reply) && /A-08/.test(generated.reply),
