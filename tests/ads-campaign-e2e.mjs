@@ -58,7 +58,7 @@ try {
   await page.evaluate(() => window.showPage?.("adsPage"));
   await page.locator("#adsCampaignForm").waitFor({ state: "visible", timeout: 15000 });
   const submitFix = await page.locator("#adsCampaignForm").getAttribute("data-ads-submit-fix");
-  assert.equal(submitFix, "ads-submit-fallback-20261202", "The cache-busted advertising submit handler is not active on the live site.");
+  assert.equal(submitFix, "ads-submit-window-capture-20261202", "The cache-busted advertising submit handler is not active on the live site.");
   const submitBound = await page.locator("#adsCampaignForm button[type=submit]").getAttribute("data-ads-submit-bound");
   assert.equal(submitBound, "true", "The advertising submit button handler was not bound.");
   await page.locator("#adsProduct").fill("کافه آزمایشی NAVI — قهوه تخصصی");
