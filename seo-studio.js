@@ -1283,7 +1283,6 @@
           const id = idMatch ? "A-0" + idMatch[1] : (rows.length === 8 ? "A-" + String(index + 1).padStart(2, "0") : normalizedId);
           const result = { id, title: valueOf(item, ["title","action","name","عنوان","اقدام","شرح اقدام"]) || id };
           Object.entries(fields).forEach(([key, aliases]) => { result[key] = valueOf(item, aliases); });
-          result.status ||= "در انتظار اجرا";
           result.body = JSON.stringify(item, null, 2);
           return result;
         }).filter(item => /^A-0[1-8]$/.test(item.id));
@@ -1380,12 +1379,36 @@
   }
 
   function validateSeoRoadmapActions(actions) {
-    const requiredFields = ["period", "target", "owner", "prerequisite", "deliverable", "acceptance", "kpi", "status"];
+    const rows = safeArray(actions);
+    const requiredFields = ["period", "target", "owner", "prerequisite", "deliverable", "acceptance", "kpi", "status", "priority"];
     const expectedIds = Array.from({ length: 8 }, (_, index) => "A-" + String(index + 1).padStart(2, "0"));
-    const presentIds = new Set(safeArray(actions).map(action => action.id));
+    const allowedStatuses = new Set([
+      "قابل انجام در همین گفت‌وگو",
+      "نیازمند اقدام مالک/توسعه‌دهنده",
+      "نیازمند داده/ابزار"
+    ]);
+    const normalizeDigits = value => String(value || "")
+      .replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
+      .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+    const periodOf = action => normalizeDigits(action.period || action.body || "")
+      .replace(/[‐‑‒–—−]/g, "-");
+    const phaseTests = [
+      { label: "روزهای ۱ تا ۳۰", test: /روزهای?\s*1\s*تا\s*30/ },
+      { label: "روزهای ۳۱ تا ۶۰", test: /روزهای?\s*31\s*تا\s*60/ },
+      { label: "روزهای ۶۱ تا ۹۰", test: /روزهای?\s*61\s*تا\s*90/ }
+    ];
+    const presentIds = new Set(rows.map(action => action.id));
     const missingIds = expectedIds.filter(id => !presentIds.has(id));
-    const incompleteIds = safeArray(actions).filter(action => requiredFields.some(field => !String(action[field] || "").trim())).map(action => action.id);
-    return { missingIds, incompleteIds, valid: missingIds.length === 0 && incompleteIds.length === 0 };
+    const incompleteIds = rows.filter(action => requiredFields.some(field => !String(action[field] || "").trim())).map(action => action.id);
+    const invalidPriorityIds = rows.filter(action => !/\bP[0-2]\b/i.test(String(action.priority || ""))).map(action => action.id);
+    const invalidStatusIds = rows.filter(action => !allowedStatuses.has(String(action.status || "").replace(/[.،؛]+$/g, "").trim())).map(action => action.id);
+    const invalidPeriodIds = rows.filter(action => !phaseTests.some(phase => phase.test.test(periodOf(action)))).map(action => action.id);
+    const phaseCounts = phaseTests.map(phase => rows.filter(action => phase.test.test(periodOf(action))).length);
+    const underfilledPhases = phaseTests.filter((phase, index) => phaseCounts[index] < 2).map(phase => phase.label);
+    const valid = missingIds.length === 0 && incompleteIds.length === 0 &&
+      invalidPriorityIds.length === 0 && invalidStatusIds.length === 0 &&
+      invalidPeriodIds.length === 0 && underfilledPhases.length === 0;
+    return { missingIds, incompleteIds, invalidPriorityIds, invalidStatusIds, invalidPeriodIds, phaseCounts, underfilledPhases, valid };
   }
 
   function renderStrategyVisuals(reply) {
@@ -1413,7 +1436,11 @@
       const issues = [];
       if (validation.missingIds.length) issues.push("اقدام‌های ناقص یا مفقود: " + validation.missingIds.join("، "));
       if (validation.incompleteIds.length) issues.push("اقدام‌های فاقد فیلدهای الزامی: " + validation.incompleteIds.join("، "));
-      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه برای پیگیری کامل نیست. " + issues.join("؛ ") + ". تا تکمیل فیلدهای اجرایی، اقدام‌ها برای پیگیری و اجرا فعال نمی‌شوند.");
+      if (validation.invalidPriorityIds.length) issues.push("اولویت نامعتبر در: " + validation.invalidPriorityIds.join("، ") + "؛ فقط P0، P1 یا P2 مجاز است");
+      if (validation.invalidStatusIds.length) issues.push("وضعیت اجرای نامعتبر در: " + validation.invalidStatusIds.join("، "));
+      if (validation.invalidPeriodIds.length) issues.push("بازه زمانی نامعتبر در: " + validation.invalidPeriodIds.join("، "));
+      if (validation.underfilledPhases.length) issues.push("حداقل دو اقدام برای این بازه‌ها لازم است: " + validation.underfilledPhases.join("، "));
+      setText(byId("seoStrategyStatus"), "استراتژی دریافت شد، اما نقشه راه هنوز استاندارد اجرایی لازم را ندارد. " + issues.join("؛ ") + ". تا اصلاح کامل، دکمه‌های آماده‌سازی اقدام غیرفعال می‌مانند.");
     }
     else {
       setText(byId("seoStrategyStatus"), "استراتژی دریافت شد و هر ۸ اقدام با فیلدهای اجرایی کامل، آماده پیگیری است.");
@@ -1490,6 +1517,8 @@
       actions.className = "seo-roadmap-action-buttons";
       const prepare = document.createElement("button");
       prepare.type = "button"; prepare.className = "btn-primary"; prepare.dataset.seoAction = action.id;
+      prepare.disabled = !validation.valid;
+      prepare.title = validation.valid ? "" : "ابتدا باید نقشه راه ۳۰/۶۰/۹۰ روزه کامل و معتبر شود.";
       prepare.textContent = "آماده‌سازی اصلاح با NAVI";
       if (isSeoContentAction(action)) {
         const createContent = document.createElement("button");
@@ -1497,6 +1526,8 @@
         createContent.className = "btn-secondary";
         createContent.dataset.seoContentAction = action.id;
         createContent.textContent = "تولید محتوای سئوشده با NAVI";
+        createContent.disabled = !validation.valid;
+        createContent.title = validation.valid ? "" : "ابتدا باید نقشه راه ۳۰/۶۰/۹۰ روزه کامل و معتبر شود.";
         actions.append(createContent);
       }
       const statusLabel = document.createElement("label");
@@ -3126,8 +3157,9 @@
           const repairMessage = [
             "پاسخ قبلی تو استراتژی مفیدی داشت اما نقشه راه اجرایی آن قابل‌استخراج نبود یا شناسه‌ها/فیلدها ناقص بودند.",
             "بدون تکرار کل استراتژی، فقط نقشه راه را اصلاح و تکمیل کن.",
-            "دقیقاً ۸ اقدام با شناسه‌های A-01 تا A-08 ارائه کن. هر اقدام باید فیلدهای غیرخالی title، period، target، priority، owner، prerequisite، deliverable، acceptance، kpi و status داشته باشد.",
-            "در انتها یک code fence با JSON معتبر و دقیقاً ساختار {\"actions\":[{\"id\":\"A-01\",\"title\":\"...\",\"period\":\"...\",\"target\":\"...\",\"priority\":\"...\",\"owner\":\"...\",\"prerequisite\":\"...\",\"deliverable\":\"...\",\"acceptance\":\"...\",\"kpi\":\"...\",\"status\":\"...\"}]} بده.",
+            "دقیقاً ۸ اقدام با شناسه‌های A-01 تا A-08 ارائه کن؛ حداقل ۲ اقدام در هر بازه روزهای ۱ تا ۳۰، ۳۱ تا ۶۰ و ۶۱ تا ۹۰. هر اقدام باید فیلدهای غیرخالی title، period، target، priority، owner، prerequisite، deliverable، acceptance، kpi و status داشته باشد.",
+            "priority برای هر اقدام دقیقاً یکی از P0، P1 یا P2 باشد. status برای هر اقدام دقیقاً یکی از این سه مقدار باشد: «قابل انجام در همین گفت‌وگو»، «نیازمند اقدام مالک/توسعه‌دهنده»، «نیازمند داده/ابزار». از عبارت‌های جایگزین یا «در انتظار اجرا» استفاده نکن.",
+            "در انتها یک code fence با JSON معتبر و دقیقاً ساختار {\"actions\":[{\"id\":\"A-01\",\"title\":\"...\",\"period\":\"روزهای ۱ تا ۳۰\",\"target\":\"...\",\"priority\":\"P1\",\"owner\":\"...\",\"prerequisite\":\"...\",\"deliverable\":\"...\",\"acceptance\":\"...\",\"kpi\":\"...\",\"status\":\"نیازمند اقدام مالک/توسعه‌دهنده\"}]} بده.",
             "پاسخ قبلی برای حفظ زمینه:",
             String(reply).slice(0, 18000)
           ].join("\n\n");
@@ -3534,7 +3566,7 @@
             : "برنامه ۳۰/۶۰/۹۰ روزه را خودت بساز و اقدامات را بر اساس اثر تجاری، شدت مشکل، وابستگی و هزینه مرتب کن. برای هر اقدام خروجی قابل تحویل، معیار پذیرش، مسئول پیشنهادی و KPI تعریف کن. کارهای قابل انجام در گفت‌وگو را همین‌جا با پیش‌نویس واقعی آماده کن؛ تغییر روی سایت/کد را بدون ابزار و تأیید مالک انجام‌شده اعلام نکن.",
           isManualMode
             ? "ساختار پاسخ در حالت کنترل توسط من: ۱) تأیید برداشت از درخواست و محدوده؛ ۲) یافته‌های واقعی از URLها و شواهد بررسی‌شده؛ ۳) اجرای دقیق نوع عملیات انتخاب‌شده («" + selectedTask + "»)؛ ۴) خروجی‌های عملی، اولویت‌ها و معیار پذیرش؛ ۵) مواردی که برای ادامه نیازمند انتخاب یا تأیید من هستند. فقط در صورت ارتباط با درخواست، برنامه ۳۰/۶۰/۹۰ روزه اضافه کن."
-            : "ساختار پاسخ الزامی: ۱) خلاصه مدیریتی و تشخیص اختصاصی؛ ۲) دامنه کشف، URLهای پیدا شده و URLهای ممیزی‌شده/ناموفق؛ ۳) واقعیت‌ها، فرضیه‌ها و داده‌های مفقود؛ ۴) تحلیل رقبا با دو ورودی مشخص C-01 و C-02 (اگر رقیب واقعی تأیید نشده، دو الگوی رقیب را صریحاً فرضیه بنام)؛ ۵) حداقل ۴ خوشه کلیدواژه با شناسه‌های K-01 تا K-04؛ ۶) حداقل ۵ صفحه هدف با شناسه‌های P-01 تا P-05 و تفکیک صفحات موجود از پیشنهادی؛ ۷) حداقل ۳ مسیر لینک‌سازی داخلی به شکل «صفحه مبدأ → صفحه مقصد»؛ ۸) برنامه اجرایی ۳۰/۶۰/۹۰ روزه با دقیقاً ۸ اقدام شناسه‌دار A-01 تا A-08 و حداقل دو اقدام در هر بازه؛ ۹) پنج اقدام اول؛ ۱۰) محدودیت‌ها و داده‌های لازم برای اعتبارسنجی. برای هر اقدام، قبل از JSON یک بلوک متنی مستقل با همین برچسب‌های فارسی و مقادیر غیرخالی چاپ کن: «بازه اجرا: روزهای ۱ تا ۳۰/۳۱ تا ۶۰/۶۱ تا ۹۰»، «صفحه هدف:»، «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، «وضعیت اجرا:»؛ همچنین عنوان و اولویت را بنویس. این برچسب‌ها باید عیناً در متن قابل مشاهده باشند، چون سامانه آن‌ها را برای پیگیری استخراج می‌کند. در انتها JSON معتبر SEO_ROADMAP_JSON با آرایه actions و فیلدهای انگلیسی id,title,period,target,priority,owner,prerequisite,deliverable,acceptance,kpi,status را هم اضافه کن. JSON مکمل بلوک‌های متنی است و جایگزین برچسب‌های فارسی بالا نیست. از داده یا رقیب تأییدنشده ادعای قطعی نساز.",
+            : "ساختار پاسخ الزامی: ۱) خلاصه مدیریتی و تشخیص اختصاصی؛ ۲) دامنه کشف، URLهای پیدا شده و URLهای ممیزی‌شده/ناموفق؛ ۳) واقعیت‌ها، فرضیه‌ها و داده‌های مفقود؛ ۴) تحلیل رقبا با دو ورودی مشخص C-01 و C-02 (اگر رقیب واقعی تأیید نشده، دو الگوی رقیب را صریحاً فرضیه بنام)؛ ۵) حداقل ۴ خوشه کلیدواژه با شناسه‌های K-01 تا K-04؛ ۶) حداقل ۵ صفحه هدف با شناسه‌های P-01 تا P-05 و تفکیک صفحات موجود از پیشنهادی؛ ۷) حداقل ۳ مسیر لینک‌سازی داخلی به شکل «صفحه مبدأ → صفحه مقصد»؛ ۸) برنامه اجرایی ۳۰/۶۰/۹۰ روزه با دقیقاً ۸ اقدام شناسه‌دار A-01 تا A-08 و حداقل دو اقدام در هر بازه؛ ۹) پنج اقدام اول؛ ۱۰) محدودیت‌ها و داده‌های لازم برای اعتبارسنجی. برای هر اقدام، قبل از JSON یک بلوک متنی مستقل با همین برچسب‌های فارسی و مقادیر غیرخالی چاپ کن: «بازه اجرا: روزهای ۱ تا ۳۰/۳۱ تا ۶۰/۶۱ تا ۹۰»، «صفحه هدف:»، «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، «وضعیت اجرا:»؛ همچنین عنوان و اولویت را بنویس. اولویت هر اقدام باید دقیقاً P0 یا P1 یا P2 باشد و وضعیت اجرا دقیقاً یکی از این سه مقدار باشد: «قابل انجام در همین گفت‌وگو»، «نیازمند اقدام مالک/توسعه‌دهنده»، «نیازمند داده/ابزار». حداقل دو اقدام را در هر یک از سه بازه ۳۰روزه قرار بده. این برچسب‌ها باید عیناً در متن قابل مشاهده باشند، چون سامانه آن‌ها را برای پیگیری استخراج می‌کند. در انتها JSON معتبر SEO_ROADMAP_JSON با آرایه actions و فیلدهای انگلیسی id,title,period,target,priority,owner,prerequisite,deliverable,acceptance,kpi,status را هم اضافه کن. JSON مکمل بلوک‌های متنی است و جایگزین برچسب‌های فارسی بالا نیست. از داده یا رقیب تأییدنشده ادعای قطعی نساز.",
           "قانون شواهد: URLهای موفق و ناموفق را دقیقاً از گزارش بگیر. اگر sitemap پیدا نشد، بگو کشف از پیوندهای داخلی انجام شده. اگر ممیزی به سقف ۴۰ صفحه رسید، آن را نمونه محدود بنام؛ ادعای ممیزی کامل سایت نکن. برای رقبا یا آمار جست‌وجو منبع نساز.",
           "",
           "آدرس سایت: " + (site || pageLines[0] || "ارائه نشده"),

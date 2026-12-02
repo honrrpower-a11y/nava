@@ -346,22 +346,33 @@ test("NAVA homepage exposes clear search and social metadata with truthful struc
   assert.ok(!html.includes('"offers"'));
 });
 
-test("SEO roadmap validates all eight actions and required execution fields", () => {
+test("SEO roadmap enforces eight actions, valid priorities and statuses, and two actions per 30-day phase", () => {
   const start = studio.indexOf("function validateSeoRoadmapActions(actions) {");
   const end = studio.indexOf("function renderStrategyVisuals", start);
   assert.ok(start >= 0 && end > start, "roadmap validator must be extractable");
   const validator = studio.slice(start, end).trim();
   const validate = vm.runInNewContext("(" + validator + ")", { safeArray: value => Array.isArray(value) ? value : [] });
-  const fields = { period: "روزهای ۱ تا ۳۰", target: "/page", owner: "SEO", prerequisite: "دسترسی", deliverable: "نسخه اصلاح‌شده", acceptance: "تأیید", kpi: "کلیک", status: "نیازمند اقدام مالک/توسعه‌دهنده" };
-  const complete = Array.from({ length: 8 }, (_, index) => ({ ...fields, id: "A-" + String(index + 1).padStart(2, "0") }));
-  assert.deepEqual(JSON.parse(JSON.stringify(validate(complete))), { missingIds: [], incompleteIds: [], valid: true });
+  const periods = ["روزهای ۱ تا ۳۰", "روزهای ۱ تا ۳۰", "روزهای ۱ تا ۳۰", "روزهای ۳۱ تا ۶۰", "روزهای ۳۱ تا ۶۰", "روزهای ۳۱ تا ۶۰", "روزهای ۶۱ تا ۹۰", "روزهای ۶۱ تا ۹۰"];
+  const fields = { target: "/page", owner: "متخصص سئو", prerequisite: "دسترسی", deliverable: "نسخه اصلاح‌شده", acceptance: "تأیید", kpi: "کلیک", priority: "P1", status: "نیازمند اقدام مالک/توسعه‌دهنده" };
+  const complete = periods.map((period, index) => ({ ...fields, period, id: "A-" + String(index + 1).padStart(2, "0") }));
+  assert.deepEqual(JSON.parse(JSON.stringify(validate(complete))), {
+    missingIds: [], incompleteIds: [], invalidPriorityIds: [], invalidStatusIds: [],
+    invalidPeriodIds: [], phaseCounts: [3, 3, 2], underfilledPhases: [], valid: true
+  });
   const missing = validate(complete.slice(0, 7));
   assert.deepEqual(JSON.parse(JSON.stringify(missing.missingIds)), ["A-08"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(missing.underfilledPhases)), ["روزهای ۶۱ تا ۹۰"]);
   assert.equal(missing.valid, false);
   const incomplete = validate(complete.map((item, index) => index === 2 ? { ...item, kpi: "" } : item));
   assert.deepEqual(JSON.parse(JSON.stringify(incomplete.incompleteIds)), ["A-03"]);
   assert.equal(incomplete.valid, false);
-  assert.match(studio, /نقشه راه برای پیگیری کامل نیست/);
+  const invalid = validate(complete.map((item, index) => index === 0 ? { ...item, priority: "زیاد", status: "در انتظار اجرا" } : item));
+  assert.deepEqual(JSON.parse(JSON.stringify(invalid.invalidPriorityIds)), ["A-01"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(invalid.invalidStatusIds)), ["A-01"]);
+  assert.equal(invalid.valid, false);
+  assert.match(studio, /نقشه راه هنوز استاندارد اجرایی لازم را ندارد/);
+  assert.match(studio, /prepare\.disabled = !validation\.valid/);
+  assert.match(studio, /createContent\.disabled = !validation\.valid/);
 });
 
 
@@ -371,10 +382,12 @@ test("SEO roadmap text fallback parser is present and parses labeled action bloc
   assert.ok(start >= 0 && end > start, "text fallback parser must exist before roadmap validation");
   const parserSource = studio.slice(start, end);
   const parseText = vm.runInNewContext("(() => { " + parserSource + "; return parseSeoRoadmapText; })()");
+  const periods = ["روزهای ۱ تا ۳۰", "روزهای ۱ تا ۳۰", "روزهای ۱ تا ۳۰", "روزهای ۳۱ تا ۶۰", "روزهای ۳۱ تا ۶۰", "روزهای ۳۱ تا ۶۰", "روزهای ۶۱ تا ۹۰", "روزهای ۶۱ تا ۹۰"];
   const sample = Array.from({ length: 8 }, (_, index) => [
     "A-" + String(index + 1).padStart(2, "0") + ": اقدام " + (index + 1),
-    "بازه اجرا: روزهای ۱ تا ۳۰",
+    "بازه اجرا: " + periods[index],
     "صفحه هدف: /services",
+    "اولویت: P1",
     "مسئول: متخصص سئو",
     "پیش‌نیاز: دسترسی به CMS",
     "خروجی قابل تحویل: صفحه اصلاح‌شده",
@@ -415,11 +428,12 @@ test("SEO roadmap parser extracts nested JSON and Persian execution-field aliase
   });
   const fields = ["بازه اجرا", "صفحه هدف", "مسئول", "پیش‌نیاز", "خروجی", "معیار پذیرش", "شاخص سنجش", "وضعیت"];
   const values = ["روزهای ۱ تا ۳۰", "/services", "متخصص سئو", "دسترسی سایت", "صفحه بهینه‌شده", "تأیید مالک", "تعداد صفحات تکمیل‌شده", "در انتظار اجرا"];
+  const periods = ["روزهای ۱ تا ۳۰", "روزهای ۱ تا ۳۰", "روزهای ۱ تا ۳۰", "روزهای ۳۱ تا ۶۰", "روزهای ۳۱ تا ۶۰", "روزهای ۳۱ تا ۶۰", "روزهای ۶۱ تا ۹۰", "روزهای ۶۱ تا ۹۰"];
   const actions = Array.from({ length: 8 }, (_, index) => ({
     شناسه: "A-" + String(index + 1).padStart(2, "0"),
     عنوان: "اقدام " + (index + 1),
-    اولویت: "زیاد",
-    ...Object.fromEntries(fields.map((field, fieldIndex) => [field, values[fieldIndex]]))
+    اولویت: "P1",
+    ...Object.fromEntries(fields.map((field, fieldIndex) => [field, field === "بازه اجرا" ? periods[index] : (field === "وضعیت" ? "نیازمند اقدام مالک/توسعه‌دهنده" : values[fieldIndex])]))
   }));
   const parsed = parse("گزارش استراتژی\nSEO_ROADMAP_JSON\n" + JSON.stringify({ actions }));
   assert.equal(parsed.length, 8);
