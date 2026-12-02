@@ -30,12 +30,10 @@ try {
   });
   console.log("SESSION_DIAGNOSTIC " + JSON.stringify(sessionProbe));
 
-  if (hasSignedInState && !sessionProbe.appTokenPresent) {
-    // A Playwright storage snapshot can outlive NAVI's signed session. Keep public
-    // smoke coverage green, but never pretend authenticated coverage ran.
-    console.log("SKIP: stored browser snapshot has no valid NAVI session; authenticated SEO checks require a refreshed sign-in.");
-    hasSignedInState = false;
-  }
+  const canRunAuthenticatedChecks = Boolean(hasSignedInState && sessionProbe.appTokenPresent);
+  if (!canRunAuthenticatedChecks) {
+    console.log("SKIP: public NAVA page loaded, but no valid NAVI session is available; authenticated SEO checks require a refreshed sign-in.");
+  } else {
 
   await page.evaluate(() => {
     if (typeof window.showPage === "function") window.showPage("seoPage");
@@ -371,6 +369,7 @@ try {
         console.log("SKIP: fresh live NAVI generation is reserved for the post-merge deployment run.");
       }
     }
+  }
   }
 } finally {
   await context.close();
