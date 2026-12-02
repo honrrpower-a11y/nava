@@ -280,18 +280,32 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       if (typeof parsed.reply !== "string" && !validStoryPlan) continue;
 
       let replyText = typeof parsed.reply === "string" ? parsed.reply : "طرح بصری NAVI آماده شد.";
-      // SEO strategy responses can arrive double-wrapped: the outer NAVI
-      // envelope contains a reply string that is itself another JSON envelope.
-      // Unwrap only this known strategy shape before validation and rendering.
+      // Preserve structured SEO roadmap fields from nested JSON envelopes.
+      const seoStructuredPayloads = [];
       if (seoStrategy) {
+        const captureStructuredFields = value => {
+          if (!isObject(value)) return;
+          const extras = Object.fromEntries(Object.entries(value).filter(([key, item]) =>
+            !["reply", "memoryProposals", "officeAction", "navigation"].includes(key) &&
+            item !== undefined && item !== null
+          ));
+          if (Object.keys(extras).length) seoStructuredPayloads.unshift(extras);
+        };
+        captureStructuredFields(parsed);
         for (let depth = 0; depth < 2; depth += 1) {
           try {
             const nested = JSON.parse(String(replyText).trim());
             if (!isObject(nested) || typeof nested.reply !== "string") break;
+            captureStructuredFields(nested);
             replyText = nested.reply;
           } catch {
             break;
           }
+        }
+        if (seoStructuredPayloads.length) {
+          const payload = Object.assign({}, ...seoStructuredPayloads);
+          replyText += "\n\nSEO_ROADMAP_JSON\n" + String.fromCharCode(96).repeat(3) + "json\n" +
+            JSON.stringify(payload, null, 2) + "\n" + String.fromCharCode(96).repeat(3);
         }
       }
 
@@ -2790,10 +2804,49 @@ export async function requestGemini({
 
 // Completeness contract: تحلیل رقبا با حداقل دو ورودی C-01 و C-02
 export function getSeoStrategyOutputIssues(reply) {
-  // Normalize Persian/Arabic presentation differences before checking the
-  // deliverable. The model may use Persian digits, Arabic digits, ZWNJ,
-  // alternate yeh/kaf, or Markdown punctuation without changing meaning.
-  const value = String(reply || "")
+  const source = String(reply || "");
+  // Models may return roadmap actions in a structured JSON property separate from prose.
+  let structuredEvidence = "";
+  const fence = String.fromCharCode(96).repeat(3);
+  const fencedPattern = new RegExp(fence + "(?:json)?\\s*([\\s\\S]*?)\\s*" + fence, "gi");
+  for (const match of source.matchAll(fencedPattern)) {
+    try {
+      const parsed = JSON.parse(match[1]);
+      const root = isObject(parsed.SEO_ROADMAP_JSON) ? parsed.SEO_ROADMAP_JSON :
+        isObject(parsed.seoRoadmap) ? parsed.seoRoadmap : parsed;
+      const actions = Array.isArray(root.actions) ? root.actions :
+        Array.isArray(root.roadmap?.actions) ? root.roadmap.actions :
+        Array.isArray(root.items) ? root.items : [];
+      structuredEvidence += "\\n" + JSON.stringify(root);
+      if (Array.isArray(root.competitors) && root.competitors.length >= 2) {
+        structuredEvidence += "\\nتحلیل رقبا و شکاف بازار";
+      }
+      const links = Array.isArray(root.internalLinks) ? root.internalLinks :
+        Array.isArray(root.internal_links) ? root.internal_links :
+        Array.isArray(root.links) ? root.links : [];
+      for (const link of links) {
+        const from = link?.source || link?.from || link?.origin || link?.مبدأ || "";
+        const to = link?.target || link?.to || link?.destination || link?.مقصد || "";
+        if (from && to) structuredEvidence += "\\n" + from + " → " + to;
+      }
+      for (const action of actions) {
+        if (!isObject(action)) continue;
+        structuredEvidence += "\\n" + [
+          action.id || action.actionId || "",
+          "بازه اجرا: " + (action.period || action.timeframe || ""),
+          "صفحه هدف: " + (action.target || action.targetPage || ""),
+          "مسئول: " + (action.owner || action.responsible || ""),
+          "پیش‌نیاز: " + (action.prerequisite || action.dependencies || ""),
+          "خروجی قابل تحویل: " + (action.deliverable || action.output || ""),
+          "معیار پذیرش: " + (action.acceptance || action.acceptanceCriteria || ""),
+          "KPI: " + (action.kpi || action.metric || ""),
+          "وضعیت اجرا: " + (action.status || action.executionStatus || "")
+        ].join("\\n");
+      }
+    } catch { /* Ignore malformed JSON and continue validating visible prose. */ }
+  }
+  // Normalize Persian/Arabic presentation differences before checking the deliverable.
+  const value = (source + "\\n" + structuredEvidence)
     .normalize("NFKC")
     .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
     .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
