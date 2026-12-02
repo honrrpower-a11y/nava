@@ -250,67 +250,71 @@ try {
 
       console.log("PASS: authenticated SEO strategy and site URL survive a full page reload.");
 
-      // Exercise a fresh NAVI strategy generation against the live site. Preserve and
-      // restore the account's existing workspace so this smoke test is non-destructive.
-      const backupWorkspace = JSON.parse(JSON.stringify(workspace));
-      const generationSite = expectedSite || baseUrl;
-      let generationError = null;
-      try {
-        await page.locator("#seoStrategySite").fill(generationSite);
-        await page.locator("#seoStrategySubmit").click();
-        await page.waitForFunction(
-          ({ previous, site }) => {
-            const reply = (document.querySelector("#seoStrategyReply")?.textContent || "").trim();
-            const status = (document.querySelector("#seoStrategyStatus")?.textContent || "").trim();
-            const actions = document.querySelectorAll("#seoRoadmapActionList .seo-roadmap-action").length;
-            return reply.length > 300 && reply !== previous && actions >= 8 &&
-              !/در حال (?:کشف|تدوین|ارسال|خواندن)/.test(status);
-          },
-          { previous: expectedStrategy, site: generationSite },
-          { timeout: 240000 }
-        );
-        const generated = await page.evaluate(() => ({
-          reply: (document.querySelector("#seoStrategyReply")?.textContent || "").trim(),
-          actions: [...document.querySelectorAll("#seoRoadmapActionList .seo-roadmap-action")].map(node => node.innerText.trim()),
-          status: (document.querySelector("#seoStrategyStatus")?.textContent || "").trim()
-        }));
-        assert.ok(generated.reply !== expectedStrategy, "NAVI did not replace the previous strategy with a fresh response.");
-        assert.ok(/A-01/.test(generated.reply) && /A-08/.test(generated.reply),
-          "Fresh NAVI response did not contain the complete A-01 to A-08 roadmap identifiers.");
-        assert.ok(generated.actions.length >= 8, `Fresh strategy rendered only ${generated.actions.length} roadmap actions.`);
-        assert.ok(/۳۰|30/.test(generated.reply) && /۶۰|60/.test(generated.reply) && /۹۰|90/.test(generated.reply),
-          "Fresh strategy did not cover all 30/60/90-day phases.");
-        console.log("PASS: live NAVI generates a fresh 30/60/90-day strategy and renders at least eight actionable roadmap items.");
-      } catch (error) {
-        generationError = error;
-      } finally {
-        // Restore the exact previous account workspace even when generation/assertions fail.
-        const restored = await page.evaluate(async ({ site, savedWorkspace }) => {
-          const config = window.NAVA_SEO_CONFIG;
-          const token = config?.getToken?.();
-          if (!config?.apiBase || !token) return { ok: false, reason: "Authenticated API token unavailable for workspace restoration." };
-          const response = await fetch(String(config.apiBase).replace(/\/$/, "") + "/managed-sites/seo-workspace", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-            body: JSON.stringify({ site, workspace: savedWorkspace }),
-            cache: "no-store"
-          });
-          const body = await response.json().catch(() => ({}));
-          return { ok: response.ok && body.success === true, status: response.status, body };
-        }, { site: generationSite, savedWorkspace: backupWorkspace });
-        assert.equal(restored.ok, true, `Could not restore the original SEO workspace (HTTP ${restored.status ?? "unknown"}): ${restored.body?.error || restored.reason || ""}`);
-        await page.reload({ waitUntil: "domcontentloaded" });
-        await page.evaluate(() => window.showPage?.("seoPage"));
-        await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
-        await page.locator("#seoWorkspaceTab-strategy").click();
-        await page.waitForFunction(
-          previous => (document.querySelector("#seoStrategyReply")?.textContent || "").trim() === previous,
-          expectedStrategy,
-          { timeout: 30000 }
-        );
-        console.log("PASS: original SEO workspace was restored and verified after live generation test.");
+      if (process.env.NAVA_RUN_LIVE_STRATEGY_GENERATION === "true") {
+        // Exercise a fresh NAVI strategy generation against the live site. Preserve and
+        // restore the account's existing workspace so this smoke test is non-destructive.
+        const backupWorkspace = JSON.parse(JSON.stringify(workspace));
+        const generationSite = expectedSite || baseUrl;
+        let generationError = null;
+        try {
+          await page.locator("#seoStrategySite").fill(generationSite);
+          await page.locator("#seoStrategySubmit").click();
+          await page.waitForFunction(
+            ({ previous, site }) => {
+              const reply = (document.querySelector("#seoStrategyReply")?.textContent || "").trim();
+              const status = (document.querySelector("#seoStrategyStatus")?.textContent || "").trim();
+              const actions = document.querySelectorAll("#seoRoadmapActionList .seo-roadmap-action").length;
+              return reply.length > 300 && reply !== previous && actions >= 8 &&
+                !/در حال (?:کشف|تدوین|ارسال|خواندن)/.test(status);
+            },
+            { previous: expectedStrategy, site: generationSite },
+            { timeout: 240000 }
+          );
+          const generated = await page.evaluate(() => ({
+            reply: (document.querySelector("#seoStrategyReply")?.textContent || "").trim(),
+            actions: [...document.querySelectorAll("#seoRoadmapActionList .seo-roadmap-action")].map(node => node.innerText.trim()),
+            status: (document.querySelector("#seoStrategyStatus")?.textContent || "").trim()
+          }));
+          assert.ok(generated.reply !== expectedStrategy, "NAVI did not replace the previous strategy with a fresh response.");
+          assert.ok(/A-01/.test(generated.reply) && /A-08/.test(generated.reply),
+            "Fresh NAVI response did not contain the complete A-01 to A-08 roadmap identifiers.");
+          assert.ok(generated.actions.length >= 8, `Fresh strategy rendered only ${generated.actions.length} roadmap actions.`);
+          assert.ok(/۳۰|30/.test(generated.reply) && /۶۰|60/.test(generated.reply) && /۹۰|90/.test(generated.reply),
+            "Fresh strategy did not cover all 30/60/90-day phases.");
+          console.log("PASS: live NAVI generates a fresh 30/60/90-day strategy and renders at least eight actionable roadmap items.");
+        } catch (error) {
+          generationError = error;
+        } finally {
+          // Restore the exact previous account workspace even when generation/assertions fail.
+          const restored = await page.evaluate(async ({ site, savedWorkspace }) => {
+            const config = window.NAVA_SEO_CONFIG;
+            const token = config?.getToken?.();
+            if (!config?.apiBase || !token) return { ok: false, reason: "Authenticated API token unavailable for workspace restoration." };
+            const response = await fetch(String(config.apiBase).replace(/\/$/, "") + "/managed-sites/seo-workspace", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+              body: JSON.stringify({ site, workspace: savedWorkspace }),
+              cache: "no-store"
+            });
+            const body = await response.json().catch(() => ({}));
+            return { ok: response.ok && body.success === true, status: response.status, body };
+          }, { site: generationSite, savedWorkspace: backupWorkspace });
+          assert.equal(restored.ok, true, `Could not restore the original SEO workspace (HTTP ${restored.status ?? "unknown"}): ${restored.body?.error || restored.reason || ""}`);
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await page.evaluate(() => window.showPage?.("seoPage"));
+          await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
+          await page.locator("#seoWorkspaceTab-strategy").click();
+          await page.waitForFunction(
+            previous => (document.querySelector("#seoStrategyReply")?.textContent || "").trim() === previous,
+            expectedStrategy,
+            { timeout: 30000 }
+          );
+          console.log("PASS: original SEO workspace was restored and verified after live generation test.");
+        }
+        if (generationError) throw generationError;
+      } else {
+        console.log("SKIP: fresh live NAVI generation is reserved for the post-merge deployment run.");
       }
-      if (generationError) throw generationError;
     }
   }
 } finally {
