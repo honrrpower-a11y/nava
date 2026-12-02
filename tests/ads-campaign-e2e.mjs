@@ -56,9 +56,9 @@ try {
   assert.ok(session.token, "Authenticated NAVA session is not available in the live app.");
 
   await page.evaluate(() => {
-    // The test already proves an authenticated session above. Dismiss only the
-    // first-visit access gate so the test can exercise the requested studio.
-    window.setNavaAccessGate?.(false);
+    // Follow the same first-visit access choice exposed to real visitors, then
+    // navigate to the requested studio after the choice dialog is dismissed.
+    document.getElementById("navaGuestExplore")?.click();
     window.showPage?.("adsPage");
   });
   await page.locator("#adsCampaignForm").waitFor({ state: "visible", timeout: 15000 });
