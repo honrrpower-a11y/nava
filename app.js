@@ -4144,7 +4144,7 @@ function renderAdsCampaignActions(handoff) {
   const form = document.getElementById("adsCampaignForm");
   if (!form || form.dataset.adsCampaignInitialized === "true") return;
   form.dataset.adsCampaignInitialized = "true";
-  form.dataset.adsSubmitFix = "ads-submit-handler-diagnostic-20261202";
+  form.dataset.adsSubmitFix = "ads-submit-dispatch-20261202";
   // Route the visible primary action through the form submission pipeline explicitly.
   // This avoids browsers/extensions or surrounding studio handlers swallowing the
   // implicit submit action while preserving native validation and one submit event.
@@ -4153,7 +4153,7 @@ function renderAdsCampaignActions(handoff) {
   // Capture the advertising submit action before document-level studio
   // delegates. Resolve the form from the stable page ID rather than relying
   // solely on button.form, and inspect the composed path for nested click targets.
-  const adsSubmitHandlerVersion = "ads-submit-handler-diagnostic-20261202";
+  const adsSubmitHandlerVersion = "ads-submit-dispatch-20261202";
   if (form.dataset.adsSubmitCaptureBound !== adsSubmitHandlerVersion) {
     form.dataset.adsSubmitCaptureBound = adsSubmitHandlerVersion;
     window.__navaAdsSubmitDelegateBound = true;
@@ -4181,13 +4181,10 @@ function renderAdsCampaignActions(handoff) {
         return;
       }
       event.preventDefault();
-      try {
-        debug.requestSubmitCalled = true;
-        activeForm.requestSubmit(button);
-      } catch (error) {
-        debug.requestSubmitError = String(error?.message || error);
-        throw error;
-      }
+      debug.submitDispatchAttempted = true;
+      const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
+      debug.submitDispatchResult = activeForm.dispatchEvent(submitEvent);
+      debug.submitDefaultPrevented = submitEvent.defaultPrevented;
     }, true);
   }
   const read = id => document.getElementById(id)?.value?.trim() || "";
