@@ -70,9 +70,21 @@ jobs:
             "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200&h=1600&fit=crop&auto=format&q=85" \
             -o /tmp/nava-test-coffee.jpg
           test -s /tmp/nava-test-coffee.jpg
+      # Real instrumental recording dedicated to the public domain under CC0 1.0.
+      # Source: https://github.com/farmmer938-lgtm/aeris-cc0-music
+      # License: https://github.com/farmmer938-lgtm/aeris-cc0-music/blob/main/LICENSE
+      - name: Download a real CC0 instrumental track for audio integration tests
+        run: |
+          curl --retry 3 --fail --location --silent --show-error \
+            "https://github.com/farmmer938-lgtm/aeris-cc0-music/raw/refs/heads/main/tracks/quiet-room.mp3" \
+            -o /tmp/nava-test-quiet-room.mp3
+          test -s /tmp/nava-test-quiet-room.mp3
+          test "$(stat -c%s /tmp/nava-test-quiet-room.mp3)" -gt 10000
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 /tmp/nava-test-quiet-room.mp3
       - name: Test all five video scenarios and verify music in live MP4 exports
         env:
           NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
+          NAVA_TEST_MUSIC: /tmp/nava-test-quiet-room.mp3
           NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
         run: node tests/video-studio-live-e2e.mjs
       - name: Upload generated video proofs
