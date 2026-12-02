@@ -157,6 +157,37 @@ try {
   assert.ok(Number(liveDiscovery.body?.discovery?.auditedCount) >= 1, "Live crawler did not audit any pages.");
   assert.ok(Array.isArray(liveDiscovery.body?.discovery?.pages), "Live crawler did not return page reports.");
   console.log("PASS: live multi-page crawler discovers and audits public NAVA pages.");
+
+  // Verify the live connector readiness endpoints and per-account site inventory.
+  const connectorReadiness = await page.evaluate(async () => {
+    const config = window.NAVA_SEO_CONFIG;
+    const token = config?.getToken?.();
+    const base = String(config?.apiBase || "").replace(/\/$/, "");
+    const headers = { Authorization: "Bearer " + token };
+    const get = async path => {
+      const response = await fetch(base + path, { headers, cache: "no-store" });
+      const body = await response.json().catch(() => ({}));
+      return { status: response.status, body };
+    };
+    const [gsc, wordpress, managedSites] = await Promise.all([
+      get("/gsc/status"), get("/wp/status"), get("/managed-sites")
+    ]);
+    return { gsc, wordpress, managedSites };
+  });
+  for (const [name, result] of Object.entries(connectorReadiness)) {
+    assert.equal(result.status, 200, `${name} readiness endpoint failed (HTTP ${result.status}): ${result.body?.error || ""}`);
+    assert.equal(result.body?.success, true, `${name} readiness endpoint did not return success.`);
+  }
+  assert.equal(typeof connectorReadiness.gsc.body.configured, "boolean", "Search Console readiness did not report its OAuth configuration state.");
+  assert.equal(typeof connectorReadiness.wordpress.body.connected, "boolean", "WordPress readiness did not report its connection state.");
+  assert.ok(Array.isArray(connectorReadiness.managedSites.body.sites), "Managed-sites endpoint did not return the signed-in user's site inventory.");
+  console.log("PASS: live Search Console, WordPress and managed-sites endpoints respond with authenticated account-scoped readiness.");
+  console.log("SEO_CONNECTOR_READINESS " + JSON.stringify({
+    searchConsoleConfigured: connectorReadiness.gsc.body.configured,
+    searchConsoleConnected: connectorReadiness.gsc.body.connected,
+    wordpressConnected: connectorReadiness.wordpress.body.connected,
+    managedSitesCount: connectorReadiness.managedSites.body.sites.length
+  }));
   if (originalTheme === "dark") await themeToggle.click();
   await page.locator("#seoWorkspaceTab-strategy").click();
 
