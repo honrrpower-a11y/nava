@@ -4805,7 +4805,19 @@ async function sendMessageToNavi(options = {}) {
     });
     console.error("NAVI connection error:", error);
 
-    if (storyPlan) {
+    if (options.adsCampaign === true) {
+      // Keep advertising failures inside the campaign workspace so users are
+      // not left staring at an endless "waiting for NAVI" state.
+      const resultHost = document.getElementById("adsCampaignResult");
+      const reason = String(error?.message || "ارتباط با NAVI ناموفق بود.").slice(0, 500);
+      if (resultHost) {
+        resultHost.hidden = false;
+        resultHost.textContent = "طراحی کمپین کامل نشد.\n\nجزئیات: " + reason + "\n\nاطلاعات فرم حفظ شده است؛ پس از رفع مشکل می‌توانی دوباره تلاش کنی.";
+      }
+      const status = document.getElementById("adsCampaignStatus");
+      if (status) status.textContent = "NAVI نتوانست پاسخ کمپین را کامل کند؛ جزئیات خطا در همین بخش نمایش داده شده است.";
+      if (options.adsHandoff) window.navaPendingAdsCampaign = { message: finalMessage, handoff: options.adsHandoff };
+    } else if (storyPlan) {
       const status = document.getElementById("storyMessage");
       if (status) { status.textContent = "طراحی استوری انجام نشد: " + (error?.message || "خطای نامشخص"); status.classList.add("show"); }
     } else if (!getNaviToken()) {
