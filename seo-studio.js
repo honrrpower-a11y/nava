@@ -2486,6 +2486,14 @@
     const wordpressWorkspace = gscWorkspace?.querySelector("#seoWordPressConnector");
     if (!heading || !auditArea || !strategyForm || !outputCard || !roadmap || !actionWorkspace || !gscWorkspace || !wordpressWorkspace) return;
 
+    const entry = document.createElement("section");
+    entry.className = "seo-dual-entry";
+    entry.setAttribute("aria-label", "انتخاب روش مدیریت سئو");
+    const entryHeading = document.createElement("div");
+    entryHeading.className = "seo-dual-entry-heading";
+    entryHeading.innerHTML = '<span class="studio-step">NAVA SEO WORKSPACE</span><h2>مدیریت سئو را چگونه پیش ببریم؟</h2><p>یک مسیر کامل و هدایت‌شده با NAVI یا کنترل دستی تمام ابزارهای تخصصی.</p>';
+    const entryCards = strategyForm.querySelector(".seo-mode-entry-cards");
+    if (entryCards) entry.append(entryHeading, entryCards);
     const nav = document.createElement("nav");
     nav.className = "seo-workspace-tabs";
     nav.setAttribute("aria-label", "بخش‌های استودیوی سئو");
@@ -2524,7 +2532,8 @@
       nav.append(tab);
     });
 
-    shell.insertBefore(nav, heading.nextSibling);
+    shell.insertBefore(entry, heading.nextSibling);
+    shell.insertBefore(nav, entry.nextSibling);
     shell.insertBefore(content, nav.nextSibling);
     panels.overview.append(auditArea);
 
@@ -2550,8 +2559,83 @@
     if (strategyWorkspace?.classList.contains("seo-navi-workspace") && !strategyWorkspace.children.length) {
       strategyWorkspace.remove();
     }
+    const guided = document.createElement("section");
+    guided.className = "seo-guided-controls";
+    guided.hidden = true;
+    guided.innerHTML = '<div class="seo-guided-progress"><strong id="seoGuidedStepTitle">مرحله ۱ از ۵ · تحلیل سایت</strong><span id="seoGuidedStepNote">NAVI سایت را بررسی می‌کند و گزارش تحلیل را آماده می‌کند.</span></div><div class="seo-guided-actions"><button type="button" class="btn-secondary" id="seoGuidedBack" disabled>مرحله قبل</button><button type="button" class="btn-secondary" id="seoGuidedDownload">دریافت خروجی این مرحله</button><button type="button" class="btn-primary" id="seoGuidedNext">مرحله بعد</button></div>';
+    shell.insertBefore(guided, content.nextSibling);
+    nav.hidden = true;
+    content.hidden = true;
     shell.dataset.workspaceTabsReady = "true";
-
+    const guidedSteps = [
+      { id: "overview", label: "تحلیل سایت", note: "NAVI سایت را بررسی می‌کند و گزارش تحلیل را آماده می‌کند." },
+      { id: "strategy", label: "استراتژی و نقشه راه", note: "برنامه اختصاصی ۳۰، ۶۰ و ۹۰ روزه ساخته می‌شود؛ خروجی استراتژی قابل دریافت است." },
+      { id: "execution", label: "اجرای اقدامات", note: "اقدام‌ها اولویت‌بندی می‌شوند؛ هر اصلاح پیش از اعمال روی سایت برای تأیید مالک ارائه می‌شود." },
+      { id: "gsc", label: "اتصال گوگل", note: "NAVI برای اتصال Search Console راهنمایی می‌کند؛ پس از تأیید گوگل، داده واقعی دریافت می‌شود." },
+      { id: "wordpress", label: "اتصال وردپرس", note: "NAVI مرحله‌به‌مرحله اتصال امن را راهنمایی می‌کند؛ تغییر و انتشار فقط با اجازه مالک است." }
+    ];
+    let guidedMode = false;
+    const setGuidedMode = enabled => {
+      guidedMode = enabled;
+      entry.hidden = true;
+      nav.hidden = false;
+      content.hidden = false;
+      guided.hidden = !enabled;
+      nav.classList.toggle("is-guided", enabled);
+      definitions.forEach((item, index) => {
+        const tab = nav.querySelector('[data-seo-workspace-tab="' + item.id + '"]');
+        const step = guidedSteps[index];
+        const copy = tab?.querySelector(".seo-workspace-tab-copy");
+        if (copy) {
+          copy.querySelector("strong").textContent = enabled ? step.label : item.label;
+          copy.querySelector("small").textContent = enabled ? step.note : item.note;
+        }
+      });
+      const manual = !enabled;
+      strategyForm.dataset.mode = manual ? "manual" : "smart";
+      const fields = byId("seoManualFields");
+      if (fields) fields.hidden = !manual;
+      const smartNote = byId("seoSmartNote");
+      if (smartNote) smartNote.hidden = manual;
+      const modeDescription = byId("seoModeDescription");
+      if (modeDescription) modeDescription.textContent = enabled
+        ? "مدیریت کامل با NAVI فعال است؛ در هر مرحله راهنمایی و فایل خروجی دریافت می‌کنی."
+        : "کنترل دستی فعال است؛ ابزارها و مراحل را خودت انتخاب و اجرا کن.";
+      const submit = byId("seoStrategySubmit");
+      if (submit) submit.textContent = manual ? "اجرای درخواست من با NAVI" : "ادامه تحلیل و تدوین با NAVI";
+      activate("overview");
+    };
+    entryCards?.addEventListener("click", event => {
+      const choice = event.target.closest("[data-seo-mode]");
+      if (!choice) return;
+      setGuidedMode(choice.dataset.seoMode !== "manual");
+    });
+    const guidedTitle = byId("seoGuidedStepTitle");
+    const guidedNote = byId("seoGuidedStepNote");
+    const guidedBack = byId("seoGuidedBack");
+    const guidedNext = byId("seoGuidedNext");
+    const guidedDownload = byId("seoGuidedDownload");
+    const downloadGuidedStep = () => {
+      const activeId = shell.dataset.activeSeoWorkspace || "overview";
+      const activePanel = panels[activeId];
+      const step = guidedSteps.find(item => item.id === activeId) || guidedSteps[0];
+      const body = (activePanel?.innerText || "").replace(/\n{3,}/g, "\n\n").trim();
+      const report = "NAVA · گزارش مرحله " + step.label + "\n" + new Date().toLocaleString("fa-IR") + "\n\n" + body;
+      const blob = new Blob(["\ufeff", report], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "NAVA-SEO-" + activeId + "-" + new Date().toISOString().slice(0,10) + ".txt";
+      document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    };
+    guidedDownload?.addEventListener("click", downloadGuidedStep);
+    guidedBack?.addEventListener("click", () => {
+      const current = guidedSteps.findIndex(item => item.id === shell.dataset.activeSeoWorkspace);
+      if (current > 0) activate(guidedSteps[current - 1].id);
+    });
+    guidedNext?.addEventListener("click", () => {
+      const current = guidedSteps.findIndex(item => item.id === shell.dataset.activeSeoWorkspace);
+      if (current < guidedSteps.length - 1) activate(guidedSteps[current + 1].id);
+    });
     const activate = id => {
       if (!panels[id]) return;
       definitions.forEach(item => {
@@ -2563,6 +2647,17 @@
         tab.tabIndex = active ? 0 : -1;
       });
       shell.dataset.activeSeoWorkspace = id;
+      if (guidedMode) {
+        const index = guidedSteps.findIndex(item => item.id === id);
+        const step = guidedSteps[Math.max(0, index)];
+        if (guidedTitle) guidedTitle.textContent = "مرحله " + (index + 1) + " از ۵ · " + step.label;
+        if (guidedNote) guidedNote.textContent = step.note;
+        if (guidedBack) guidedBack.disabled = index <= 0;
+        if (guidedNext) {
+          guidedNext.disabled = index >= guidedSteps.length - 1;
+          guidedNext.textContent = index >= guidedSteps.length - 1 ? "پایان مراحل" : "مرحله بعد";
+        }
+      }
     };
     activateSeoWorkspace = activate;
     nav.addEventListener("click", event => {
