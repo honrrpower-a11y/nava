@@ -3408,7 +3408,8 @@ async function handleChat({
                     return isObject(nested) && typeof nested.reply === "string";
                   } catch { return false; }
                 })(),
-                replyLength: String(parsed.reply || "").length
+                replyLength: String(parsed.reply || "").length,
+                replyPreview: safeNaviText(String(parsed.reply || "").slice(0, 400), 400)
               }
             }
           );
