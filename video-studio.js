@@ -156,6 +156,52 @@
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
     const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
+    // Normalize only omitted optional fields to the renderer's documented defaults.
+    // Never invent missing scene text or silently assign an uploaded photo to a scene.
+    plan.scenes = plan.scenes.map(scene => {
+      if (!scene || typeof scene !== "object") return scene;
+      const rawImages = Array.isArray(scene.images) ? scene.images : (scenes.length === 0 && scene.images == null ? [] : scene.images);
+      const rawLayers = Array.isArray(scene.layers) ? scene.layers : (scene.layers == null ? [] : scene.layers);
+      const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
+      const hasImages = Array.isArray(rawImages) && rawImages.length > 0;
+      const hasText = layers.length > 0;
+      const contentMode = hasImages ? (hasText ? "mixed" : "image") : (hasText ? "text" : scene.contentMode);
+      return {
+        ...scene,
+        images: rawImages,
+        layers: layers.map(layer => ({
+          ...layer,
+          position: layer.position ?? "bottom",
+          align: layer.align ?? "center",
+          motion: layer.motion ?? "auto",
+          reveal: layer.reveal ?? "none",
+          sound: layer.sound ?? "none",
+          exit: layer.exit ?? "stay",
+          font: layer.font ?? "auto",
+          style: layer.style ?? "normal",
+          orientation: layer.orientation ?? "horizontal",
+          colorMode: layer.colorMode ?? "auto",
+          delay: layer.delay ?? 0,
+          size: layer.size ?? 42,
+          color: layer.color ?? "#ffffff",
+          underline: layer.underline ?? false
+        })),
+        contentMode,
+        transition: scene.transition ?? "cut",
+        layout: scene.layout ?? (hasImages && rawImages.length > 1 ? "grid" : "single"),
+        photoMotion: scene.photoMotion ?? (hasImages ? "slow-zoom" : "none"),
+        photoScale: scene.photoScale ?? 1,
+        photoY: scene.photoY ?? 0.28,
+        photoSpread: scene.photoSpread ?? 1,
+        background: scene.background ?? "default",
+        backgroundColor: scene.backgroundColor ?? "#18243b",
+        frame: scene.frame && typeof scene.frame === "object"
+          ? { ...scene.frame, enabled: scene.frame.enabled ?? false, shape: scene.frame.shape ?? "portrait", title: scene.frame.title ?? "" }
+          : { enabled: false, shape: "portrait", title: "" }
+      };
+    });
+    if (plan.format == null) plan.format = "portrait";
+    if (plan.textPersistence == null) plan.textPersistence = "keep";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
