@@ -122,8 +122,8 @@ export async function handleManagedSitesRoute({ request, origin, corsOrigin, env
   const ownerId = auth.user.id;
   const segments = url.pathname.split("/").filter(Boolean);
   try {
-    if (url.pathname === "/managed-sites/seo-workspace" && ["GET", "PUT"].includes(request.method)) {
-      const rawSite = request.method === "GET"
+    if (url.pathname === "/managed-sites/seo-workspace" && ["GET", "PUT", "DELETE"].includes(request.method)) {
+      const rawSite = ["GET", "DELETE"].includes(request.method)
         ? url.searchParams.get("site")
         : (await request.clone().json().catch(() => ({}))).site;
       let parsedSite = null;
@@ -139,8 +139,19 @@ export async function handleManagedSitesRoute({ request, origin, corsOrigin, env
             (parsedSite.port && !["80", "443"].includes(parsedSite.port))) {
           return fail("دامنه سایت برای حافظه سئو مجاز نیست.", 400, corsOrigin, "SEO_WORKSPACE_SITE_INVALID");
         }
-      } else if (request.method === "PUT") {
-        return fail("برای ذخیره حافظه، نشانی سایت الزامی است.", 400, corsOrigin, "SEO_WORKSPACE_SITE_REQUIRED");
+      } else if (["PUT", "DELETE"].includes(request.method)) {
+        return fail("برای ذخیره یا پاک‌سازی حافظه، نشانی سایت الزامی است.", 400, corsOrigin, "SEO_WORKSPACE_SITE_REQUIRED");
+      }
+
+      if (request.method === "DELETE") {
+        const result = await db.prepare(
+          "DELETE FROM navi_seo_workspaces_v1 WHERE owner_id = ? AND site_host = ?"
+        ).bind(ownerId, host).run();
+        return json({
+          success: true,
+          deleted: Number(result?.meta?.changes || 0) > 0,
+          siteHost: host
+        }, 200, corsOrigin);
       }
 
       if (request.method === "GET") {
