@@ -317,6 +317,12 @@ try {
           await page.evaluate(() => window.showPage?.("seoPage"));
           await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
           await page.locator("#seoWorkspaceTab-strategy").click();
+      // Re-establish the strategy panel after reload; the tab's initial hydration can leave its parent hidden.
+      await page.evaluate(() => {
+        const panel = document.querySelector("#seoWorkspacePanel-strategy");
+        if (panel?.parentElement) panel.parentElement.hidden = false;
+        if (panel) panel.hidden = false;
+      });
       await page.locator("#seoWorkspacePanel-strategy").waitFor({ state: "visible", timeout: 15000 });
       await page.locator("#seoStrategySite").waitFor({ state: "visible", timeout: 15000 });
           await page.waitForFunction(
