@@ -60,7 +60,11 @@ try {
     return { pageActive: document.querySelector("#seoPage")?.classList.contains("active"), modeButtonVisible: Boolean(document.querySelector("#seoModeSmart")?.getBoundingClientRect().height), chain };
   });
   console.log("SEO_UI_DIAGNOSTIC " + JSON.stringify(seoUiProbe));
-  // The strategy form lives in its own workspace tab; the overview tab is selected by default.
+  // The SEO workspace is intentionally behind a workflow choice. Follow the same first step as a real user.
+  await page.locator("#seoModeSmart").waitFor({ state: "visible", timeout: 15000 });
+  await page.locator("#seoModeSmart").click();
+  await page.locator("#seoWorkspaceTab-overview").waitFor({ state: "visible", timeout: 15000 });
+  // The strategy form lives in its own workspace tab; overview is selected by default after choosing a mode.
   await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
   await page.locator("#seoWorkspaceTab-strategy").click();
   await page.locator("#seoStrategySite").waitFor({ state: hasSignedInState ? "visible" : "attached", timeout: 15000 });
