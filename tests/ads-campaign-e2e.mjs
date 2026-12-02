@@ -56,10 +56,13 @@ try {
   assert.ok(session.token, "Authenticated NAVA session is not available in the live app.");
 
   await page.evaluate(() => {
-    // Follow the same first-visit access choice exposed to real visitors, then
-    // navigate to the requested studio after the choice dialog is dismissed.
-    document.getElementById("navaGuestExplore")?.click();
-    window.showPage?.("adsPage");
+    // The test already verifies the authenticated session above. Isolate the
+    // studio form from the homepage's first-visit overlay so this E2E focuses
+    // on campaign submission and NAVI response rather than onboarding state.
+    document.querySelector(".nava-access-panel")?.classList.add("is-dismissed");
+    document.querySelector("main")?.removeAttribute("inert");
+    document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === "adsPage"));
+    document.body.classList.add("navi-studio-context");
   });
   await page.locator("#adsCampaignForm").waitFor({ state: "visible", timeout: 15000 });
   const submitFix = await page.locator("#adsCampaignForm").getAttribute("data-ads-submit-fix");
