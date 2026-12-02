@@ -1233,24 +1233,34 @@
         <button class="btn-secondary" type="button" onclick="showPage('homePage')">بازگشت به استودیوها</button>
       </div>
       <div class="studio-workspace-grid">
-        <form class="studio-brief-card" onsubmit="event.preventDefault(); chooseService('تبلیغات');">
-          <span class="studio-step">شروع کار</span><h2>بریف پروژه</h2>
-          <p>اطلاعات اولیه را وارد کن تا NAVI بتواند درخواست را دقیق‌تر دنبال کند.</p>
-          <label for="studioTask-ads">نوع کمپین یا تبلیغ</label>
+        <form class="studio-brief-card" id="adsCampaignForm">
+          <span class="studio-step">شروع کار</span><h2>بریف کمپین تبلیغاتی</h2>
+          <p>محصول یا خدمت را معرفی کن؛ برنامه، پیام و مسیر تولید محتوای تبلیغاتی را NAVI طراحی می‌کند.</p>
+          <label for="studioTask-ads">هدف کمپین</label>
           <select id="studioTask-ads" class="studio-control">
-            <option>پیشنهاد مناسب را NAVI انتخاب کند</option><option>ایده‌پردازی و برنامه‌ریزی</option><option>تولید پیش‌نویس</option><option>بازبینی و بهبود</option><option>راهنمای مرحله‌به‌مرحله</option>
+            <option>انتخاب هوشمند هدف توسط NAVI</option><option>معرفی محصول یا خدمت</option><option>افزایش فروش و سفارش</option><option>آگاهی از برند</option><option>جذب مشتری و سرنخ</option><option>معرفی تخفیف یا پیشنهاد ویژه</option><option>بازگشت مشتریان قبلی</option>
           </select>
+          <label for="adsProduct">محصول یا خدمت</label>
+          <input id="adsProduct" class="studio-control" type="text" maxlength="180" placeholder="مثلاً قهوه تخصصی، خدمات حسابداری، فروشگاه پوشاک">
           <label for="studioAudience-ads">مخاطب هدف</label>
-          <input id="studioAudience-ads" class="studio-control" type="text" maxlength="180" placeholder="مخاطب یا استفاده‌کننده را مشخص کن">
-          <label for="studioBrief-ads">شرح درخواست و جزئیات</label>
-          <textarea id="studioBrief-ads" class="studio-control studio-brief-input" maxlength="3000" placeholder="محصول، مزیت رقابتی، بودجه تقریبی، کانال و هدف کمپین"></textarea>
-          <div class="studio-brief-actions"><button class="btn-primary" type="submit">ادامه با NAVI</button><button class="btn-secondary" type="reset">پاک کردن فرم</button></div>
-          <p class="studio-note">این صفحه فعلاً قالب کاری و بریف پروژه است؛ تولید تخصصی فایل یا خروجی نهایی تا زمان اتصال ابزار مربوطه فعال محسوب نمی‌شود.</p>
+          <input id="studioAudience-ads" class="studio-control" type="text" maxlength="180" placeholder="اگر نمی‌دانی خالی بگذار تا NAVI پیشنهاد دهد">
+          <label for="adsChannels">محل انتشار</label>
+          <select id="adsChannels" class="studio-control"><option>انتخاب هوشمند کانال توسط NAVI</option><option>اینستاگرام و شبکه‌های اجتماعی</option><option>یوتیوب</option><option>وب‌سایت و تبلیغات نمایشی</option><option>تلگرام</option><option>چند کانال هم‌زمان</option></select>
+          <label for="adsCreativeType">نوع خروجی بصری</label>
+          <select id="adsCreativeType" class="studio-control"><option>پیشنهاد هوشمند NAVI (عکس، ویدئو یا هر دو)</option><option>عکس و پوستر تبلیغاتی</option><option>ویدئوی تبلیغاتی</option><option>عکس و ویدئو با هم</option><option>فعلاً فقط استراتژی و متن</option></select>
+          <label for="adsBudget">بودجه تقریبی (اختیاری)</label>
+          <input id="adsBudget" class="studio-control" type="text" maxlength="100" placeholder="مثلاً ۵ میلیون تومان یا هنوز مشخص نیست">
+          <label for="studioBrief-ads">توضیحات، مزیت محصول و پیشنهاد فروش</label>
+          <textarea id="studioBrief-ads" class="studio-control studio-brief-input" maxlength="3000" placeholder="چه چیزی این محصول را ارزشمند می‌کند؟ قیمت، مزیت، پیشنهاد ویژه یا محدودیت مهم را بنویس؛ بقیه موارد اختیاری‌اند."></textarea>
+          <div class="studio-brief-actions"><button class="btn-primary" type="submit">طراحی کمپین با NAVI</button><button class="btn-secondary" type="reset">پاک کردن فرم</button></div>
+          <p class="studio-note">NAVI ابتدا طرح کمپین و سناریوها را آماده می‌کند. سپس می‌توانی بریف را به موتور ساخت ویدئوی نوا یا استوری‌ساز برای تولید خروجی بصری منتقل کنی.</p>
+          <p id="adsCampaignStatus" class="studio-note" role="status" aria-live="polite">برای شروع، فقط معرفی محصول یا خدمت کافی است.</p>
         </form>
         <aside class="studio-output-card">
-          <span class="studio-step">فضای پروژه</span><h2>مراحل انجام کار</h2>
-          <ol><li>ثبت بریف و هدف پروژه</li><li>بررسی نیازها با NAVI</li><li>تدوین پیش‌نویس و اصلاح آن</li><li>آماده‌سازی خروجی پس از فعال‌شدن ابزار تخصصی</li></ol>
-          <div class="studio-output-placeholder"><span aria-hidden="true">✦</span><strong>فضای خروجی پروژه</strong><p>نتیجه‌ها و فایل‌های این استودیو پس از تکمیل ابزار تخصصی در این قسمت نمایش داده می‌شوند.</p></div>
+          <span class="studio-step">فضای پروژه</span><h2>از ایده تا تبلیغ آماده</h2>
+          <ol><li>شناخت محصول، بازار و مخاطب</li><li>تدوین پیشنهاد ارزش و پیام اصلی</li><li>طراحی کمپین و نسخه‌های تبلیغاتی</li><li>ساخت تصویر یا ویدئو با استودیوهای بصری نوا</li><li>بازبینی و آماده‌سازی برای انتشار</li></ol>
+          <div class="studio-output-placeholder"><span aria-hidden="true">✦</span><strong>تولید خلاقه تبلیغاتی</strong><p>پس از دریافت طرح NAVI، بریف آماده را به استودیوی ساخت ویدئو یا استوری‌ساز منتقل کن تا با موتورهای بصری موجود در NAVA خروجی بسازی.</p></div>
+          <div id="adsCampaignActions" class="ads-campaign-actions" hidden></div>
         </aside>
       </div>
     </div>
