@@ -237,13 +237,13 @@ test("SEO strategy validator accepts a focused eight-action supplement appended 
     "وضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده",
     "اولویت: P1"
   ].join("\n")).join("\n");
-  assert.deepEqual(getSeoStrategyOutputIssues(base + "\\n" + actions), []);
+  assert.deepEqual(getSeoStrategyOutputIssues(base + "\n" + actions), []);
 });
 
 test("SEO strategy action supplement is attempted before the full-document rewrite", async () => {
   const { readFileSync } = await import("node:fs");
   const source = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(source, /SEO ACTION SUPPLEMENT/);
-  assert.match(source, /actionSupplement\\.reply/);
+  assert.match(source, /actionSupplement\.reply/);
   assert.match(source, /SEO strategy action supplement passed completeness validation/);
 });
