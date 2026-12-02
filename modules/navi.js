@@ -1070,24 +1070,24 @@ async function handleNaviSessionRefresh({ request, env, origin, corsOrigin }) {
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
   const session = await verifyNaviSession(token, env.NAVI_SESSION_SECRET, { allowExpiredWithinSeconds: 48 * 60 * 60 });
   const now = Math.floor(Date.now() / 1000);
-  // This narrowly scoped migration endpoint only renews an expired owner session.
-  // It never accepts a modified token, a non-owner account, or a token expired for more than 48 hours.
-  if (!session || session.sub !== "owner" || session.role !== "owner" || session.exp > now || now - session.exp > 48 * 60 * 60) {
+  // Renew only a cryptographically signed session whose account remains active in D1.
+  // The 48-hour grace window is bounded; normal API authorization still rejects expired tokens.
+  if (!session || !session.sub || session.exp > now || now - session.exp > 48 * 60 * 60) {
     return errorResponse("نشست ذخیره‌شده برای تمدید امن معتبر نیست؛ ورود تازه لازم است.", 401, corsOrigin, { code: "NAVI_SESSION_REFRESH_REJECTED" });
   }
 
   try {
     const row = await env.NAVA_DB.prepare(
       "SELECT id, username, display_name, role, status FROM users WHERE id = ? LIMIT 1"
-    ).bind("owner").first();
-    if (!row || row.status !== "active" || row.role !== "owner") {
-      return errorResponse("حساب مالک فعال نیست و نشست تمدید نشد.", 401, corsOrigin, { code: "NAVI_ACCOUNT_DISABLED" });
+    ).bind(session.sub).first();
+    if (!row || row.status !== "active" || !["owner", "user"].includes(row.role) || row.role !== session.role) {
+      return errorResponse("حساب کاربری فعال و هم‌نقش با نشست پیدا نشد؛ نشست تمدید نشد.", 401, corsOrigin, { code: "NAVI_ACCOUNT_DISABLED" });
     }
     const user = {
-      id: "owner",
-      username: row.username || "owner",
-      display_name: row.display_name || session.name || "مالک",
-      role: "owner"
+      id: String(row.id),
+      username: row.username || (row.role === "owner" ? "owner" : ""),
+      display_name: row.display_name || session.name || "کاربر",
+      role: row.role
     };
     const refreshedToken = await createNaviSession(env.NAVI_SESSION_SECRET, user);
     return successResponse({
