@@ -50,12 +50,12 @@ test("expired owner sessions can only be verified inside the bounded refresh gra
   assert.equal(await verifyNaviSession(token, secret, { allowExpiredWithinSeconds: 30 * 60 }), null);
 });
 
-test("NAVI refresh endpoint renews only an expired signed owner session whose D1 account remains active", async () => {
+test("NAVI refresh endpoint renews an expired signed user session only while its D1 account remains active", async () => {
   const { handleNaviRoute } = await import("../modules/navi.js");
   const secret = "test-session-secret-with-enough-entropy";
   const now = Math.floor(Date.now() / 1000);
   const payload = {
-    iss: "nava-navi", sub: "owner", name: "مالک", role: "owner",
+    iss: "nava-navi", sub: "user-123", name: "کاربر", role: "user",
     iat: now - 13 * 60 * 60, exp: now - 60 * 60
   };
   const payloadPart = (await import("../modules/navi-auth.js")).base64UrlEncode(
@@ -80,9 +80,9 @@ test("NAVI refresh endpoint renews only an expired signed owner session whose D1
         prepare(sql) {
           assert.match(sql, /FROM users WHERE id = \?/);
           return { bind(id) {
-            assert.equal(id, "owner");
+            assert.equal(id, "user-123");
             return { async first() {
-              return { id: "owner", username: "owner", display_name: "مالک", role: "owner", status: "active" };
+              return { id: "user-123", username: "sample-user", display_name: "کاربر", role: "user", status: "active" };
             } };
           } };
         }
@@ -96,7 +96,7 @@ test("NAVI refresh endpoint renews only an expired signed owner session whose D1
   const body = await response.json();
   assert.equal(body.success, true);
   assert.equal(body.expiresIn, 43200);
-  assert.equal((await verifyNaviSession(body.token, secret))?.sub, "owner");
+  assert.equal((await verifyNaviSession(body.token, secret))?.sub, "user-123");
 });
 
 test("session verification rejects a modified token", async () => {
