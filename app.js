@@ -816,6 +816,7 @@ function normalizeNaviStudioContext(context) {
   if (!context || typeof context !== "object" || Array.isArray(context)) return {};
   const limits = {
     brandName: 500, slogan: 500, industry: 500, audience: 500,
+    product: 500, channels: 500, creativeType: 240, budget: 240,
     personality: 500, format: 500, palette: 500, content: 500, goal: 500,
     values: 500, difference: 500, promise: 500, competitors: 500,
     platform: 500, objective: 500, topic: 500, tone: 500,
@@ -840,6 +841,7 @@ function updateNaviAssistantContext(service, context = {}) {
   if (naviAssistantContextSummary) {
     const labels = {
       brandName: "نام برند", slogan: "شعار", industry: "حوزه", audience: "مخاطب",
+      product: "محصول یا خدمت", channels: "کانال انتشار", creativeType: "نوع خلاقه", budget: "بودجه",
       personality: "شخصیت", format: "ساختار", palette: "رنگ‌ها", content: "محتوا", goal: "هدف",
       values: "ارزش‌ها", difference: "تمایز", promise: "وعده برند", competitors: "رقبا",
       platform: "پلتفرم", objective: "هدف محتوا", topic: "موضوع", tone: "لحن",
