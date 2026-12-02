@@ -42,3 +42,18 @@ test("NAVI accepts the ledger business tab as a known page context", () => {
   const source = fs.readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(source, /"dashboard", "transactions", "accounts", "ledger", "catalog"/);
 });
+
+
+test("advertising studio knowledge teaches the complete user workflow and truthful limits", () => {
+  const knowledge = buildNaviPlatformKnowledge("adsPage");
+  for (const term of [
+    "راهنمای گام‌به‌گام برای کاربر مبتدی",
+    "محصول یا خدمت را بنویس",
+    "پنل نتیجه",
+    "استوری‌ساز",
+    "استودیوی ویدئو",
+    "بریف را آماده می‌کند",
+    "بودجه رسانه‌ای خرج نمی‌کند",
+    "تضمین فروش"
+  ]) assert.ok(knowledge.includes(term), `Missing advertising workflow guidance: ${term}`);
+});
