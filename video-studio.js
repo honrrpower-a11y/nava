@@ -777,10 +777,10 @@
       '  "scenes": [{',
       '    "duration": 5,',
       '    "images": ' + JSON.stringify(imageNames.map((_,index)=>index+1)) + ',',
-      '    "contentMode": "' + (imageNames.length ? "image" : "text") + '",'
+      '    "contentMode": "' + (imageNames.length ? "image" : "text") + '",',
       '    "artDirection": "editorial", "photoTreatment": "cinematic", "accentColor": "#e5bd62",',
-      '    "layout": "' + (imageNames.length >= 3 ? "triptych" : imageNames.length === 2 ? "diagonal-pair" : "single") + '",'
-      '    "photoMotion": "' + (imageNames.length ? "slow-zoom" : "none") + '",'
+      '    "layout": "' + (imageNames.length >= 3 ? "triptych" : imageNames.length === 2 ? "diagonal-pair" : "single") + '",',
+      '    "photoMotion": "' + (imageNames.length ? "slow-zoom" : "none") + '",',
       '    "transition": "fade",',
       '    "photoScale": 1, "photoY": 0.28, "photoSpread": 1,',
       '    "background": "default", "backgroundColor": "#18243b",',
