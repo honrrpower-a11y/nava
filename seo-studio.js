@@ -2709,7 +2709,7 @@
       const activeId = shell.dataset.activeSeoWorkspace || "overview";
       try {
         const artifact = buildGuidedArtifact(activeId);
-        const blob = new Blob(["\\ufeff", JSON.stringify(artifact, null, 2)], { type: "application/json;charset=utf-8" });
+        const blob = new Blob(["\uFEFF", JSON.stringify(artifact, null, 2)], { type: "application/json;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url; link.download = "NAVA-SEO-" + activeId + "-" + new Date().toISOString().slice(0,10) + ".json";
