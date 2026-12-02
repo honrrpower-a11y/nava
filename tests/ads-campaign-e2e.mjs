@@ -83,6 +83,8 @@ try {
       appBuild: [...document.scripts].find(s => s.src.includes("app.js"))?.src || ""
     };
   });
+  assert.ok(formDiagnostics.appBuild.includes("ads-submit-window-capture-20261202"),
+    "Live index.html still points to an outdated app.js cache version: " + formDiagnostics.appBuild);
   let submitEventSeen = false;
   await page.evaluate(() => {
     const form = document.querySelector("#adsCampaignForm");
