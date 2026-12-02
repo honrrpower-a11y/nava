@@ -45,6 +45,16 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install chromium
+      - name: Ensure FFprobe is available for live MP4 audio verification
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo timeout 600s apt-get update -qq
+            sudo timeout 600s apt-get install -y --no-install-recommends ffmpeg
+          fi
+          command -v ffprobe
+
       - name: Prepare authenticated live-site session
         shell: bash
         run: |
@@ -60,7 +70,7 @@ jobs:
             "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200&h=1600&fit=crop&auto=format&q=85" \
             -o /tmp/nava-test-coffee.jpg
           test -s /tmp/nava-test-coffee.jpg
-      - name: Test text-only and uploaded-image video generation on live NAVA
+      - name: Test all five video scenarios and verify music in live MP4 exports
         env:
           NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
           NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
