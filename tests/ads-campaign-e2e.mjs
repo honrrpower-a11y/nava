@@ -88,6 +88,7 @@ try {
   await page.locator("#adsCampaignForm button[type=submit]").click();
   submitEventSeen = await page.evaluate(() => Boolean(window.__adsCampaignSubmitSeen));
   console.log("ADS_FORM_SUBMIT_DIAGNOSTICS " + JSON.stringify({ formDiagnostics, submitEventSeen }));
+  assert.ok(submitEventSeen, "Advertising submit button did not dispatch the form submit event.");
 
   await page.waitForFunction(() => {
     const result = document.querySelector("#adsCampaignResult");

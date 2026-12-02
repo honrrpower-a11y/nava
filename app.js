@@ -4142,6 +4142,18 @@ function renderAdsCampaignActions(handoff) {
 (() => {
   const form = document.getElementById("adsCampaignForm");
   if (!form) return;
+  // Route the visible primary action through the form submission pipeline explicitly.
+  // This avoids browsers/extensions or surrounding studio handlers swallowing the
+  // implicit submit action while preserving native validation and one submit event.
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton && !submitButton.dataset.adsSubmitBound) {
+    submitButton.dataset.adsSubmitBound = "true";
+    submitButton.addEventListener("click", event => {
+      event.preventDefault();
+      if (typeof form.requestSubmit === "function") form.requestSubmit(submitButton);
+      else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+  }
   const read = id => document.getElementById(id)?.value?.trim() || "";
   form.addEventListener("submit", event => {
     event.preventDefault();
