@@ -702,3 +702,20 @@ test("SEO execution cannot be manually marked verified without a WordPress read-
   assert.match(studio, /\["اعمال و بازخوانی‌شده", counts\.verified\]/);
   assert.doesNotMatch(studio, /\["completed",\s*"اعمال‌شده/);
 });
+
+ 
+test("WordPress rollback verifies restored page and media values with a fresh read before marking backups rolled back", () => {
+  const wp = readFileSync(new URL("../modules/wordpress.js", import.meta.url), "utf8");
+  const start = wp.indexOf('if (url.pathname === "/wp/technical-change/rollback"');
+  const end = wp.indexOf('if (url.pathname === "/wp/draft"', start);
+  assert.ok(start >= 0 && end > start);
+  const route = wp.slice(start, end);
+  assert.match(route, /const verifiedMedia = await wpRequest\(row\.site_url, credentials, resource\)/);
+  assert.match(route, /verifiedMediaSnapshot\.altText/);
+  assert.match(route, /const verifiedRestored = await wpRequest\(row\.site_url, credentials, restoreResource\)/);
+  assert.match(route, /beforeFieldsMatch/);
+  assert.match(route, /rollback_verification_failed/);
+  assert.match(route, /status = 'rolled_back'/);
+  assert.ok(route.indexOf("beforeFieldsMatch") < route.lastIndexOf("status = 'rolled_back'"));
+  assert.ok(route.indexOf("verifiedMediaSnapshot.altText") < route.indexOf("status = 'rolled_back'"));
+});
