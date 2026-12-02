@@ -2786,7 +2786,7 @@
       }
     };
     guidedPrimary?.addEventListener("click", runGuidedPrimary);
-    // Keep a single download listener so one tap creates exactly one stage artifact.
+    // One tap must create exactly one stage artifact.
     guidedDownload?.addEventListener("click", downloadGuidedStep);
     guidedBack?.addEventListener("click", () => {
       const current = guidedSteps.findIndex(item => item.id === shell.dataset.activeSeoWorkspace);
