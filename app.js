@@ -4142,11 +4142,13 @@ function renderAdsCampaignActions(handoff) {
 // Advertising studio: create a campaign plan with NAVI, then hand the approved
 // creative brief to the existing image/story or video production engines.
 (() => {
+  const adsSubmitHandlerVersion = "ads-submit-direct-handler-20261202";
+  let handleAdsCampaignSubmit = null;
   const initializeAdsCampaignForm = () => {
   const form = document.getElementById("adsCampaignForm");
-  if (!form || form.dataset.adsCampaignInitialized === "true") return;
-  form.dataset.adsCampaignInitialized = "true";
-  form.dataset.adsSubmitFix = "ads-submit-direct-handler-20261202";
+  if (!form || form.dataset.adsCampaignInitialized === adsSubmitHandlerVersion) return;
+  form.dataset.adsCampaignInitialized = adsSubmitHandlerVersion;
+  form.dataset.adsSubmitFix = adsSubmitHandlerVersion;
   // Route the visible primary action through the form submission pipeline explicitly.
   // This avoids browsers/extensions or surrounding studio handlers swallowing the
   // implicit submit action while preserving native validation and one submit event.
@@ -4155,7 +4157,6 @@ function renderAdsCampaignActions(handoff) {
   // Capture the advertising submit action before document-level studio
   // delegates. Resolve the form from the stable page ID rather than relying
   // solely on button.form, and inspect the composed path for nested click targets.
-  const adsSubmitHandlerVersion = "ads-submit-direct-handler-20261202";
   if (form.dataset.adsSubmitCaptureBound !== adsSubmitHandlerVersion) {
     form.dataset.adsSubmitCaptureBound = adsSubmitHandlerVersion;
     window.__navaAdsSubmitDelegateBound = true;
@@ -4198,7 +4199,8 @@ function renderAdsCampaignActions(handoff) {
     }, true);
   }
   const read = id => document.getElementById(id)?.value?.trim() || "";
-  form.addEventListener("submit", event => {
+  handleAdsCampaignSubmit = event => {
+    window.__navaAdsCampaignHandlerInvoked = true;
     event.preventDefault();
     if (!form.reportValidity()) return;
     const handoff = {
