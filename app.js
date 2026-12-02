@@ -924,11 +924,12 @@ window.sendOfficeNaviRequest = function({ message, context } = {}) {
   const reset = document.getElementById("contentStudioReset");
   if (!form || !status) return;
 
+  let handleAdsCampaignSubmit = null;
   const read = id => document.getElementById(id)?.value?.trim() || "";
   const choice = id => document.getElementById(id)?.selectedOptions?.[0]?.textContent?.trim() || "";
   const service = "تولید محتوا";
 
-  form.addEventListener("submit", event => {
+  handleAdsCampaignSubmit = event => {
     event.preventDefault();
     if (!form.reportValidity()) return;
 
@@ -4144,7 +4145,7 @@ function renderAdsCampaignActions(handoff) {
   const form = document.getElementById("adsCampaignForm");
   if (!form || form.dataset.adsCampaignInitialized === "true") return;
   form.dataset.adsCampaignInitialized = "true";
-  form.dataset.adsSubmitFix = "ads-submit-dispatch-20261202";
+  form.dataset.adsSubmitFix = "ads-submit-direct-handler-20261202";
   // Route the visible primary action through the form submission pipeline explicitly.
   // This avoids browsers/extensions or surrounding studio handlers swallowing the
   // implicit submit action while preserving native validation and one submit event.
@@ -4153,7 +4154,7 @@ function renderAdsCampaignActions(handoff) {
   // Capture the advertising submit action before document-level studio
   // delegates. Resolve the form from the stable page ID rather than relying
   // solely on button.form, and inspect the composed path for nested click targets.
-  const adsSubmitHandlerVersion = "ads-submit-dispatch-20261202";
+  const adsSubmitHandlerVersion = "ads-submit-direct-handler-20261202";
   if (form.dataset.adsSubmitCaptureBound !== adsSubmitHandlerVersion) {
     form.dataset.adsSubmitCaptureBound = adsSubmitHandlerVersion;
     window.__navaAdsSubmitDelegateBound = true;
@@ -4182,9 +4183,17 @@ function renderAdsCampaignActions(handoff) {
       }
       event.preventDefault();
       debug.submitDispatchAttempted = true;
-      const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
-      debug.submitDispatchResult = activeForm.dispatchEvent(submitEvent);
-      debug.submitDefaultPrevented = submitEvent.defaultPrevented;
+      // Invoke the same validated campaign handler directly. A page-level
+      // submit interceptor can stop synthetic submit events before they reach
+      // this form; the explicit action must not depend on event propagation.
+      if (typeof handleAdsCampaignSubmit === "function") {
+        handleAdsCampaignSubmit(new Event("submit", { bubbles: true, cancelable: true }));
+        debug.submitHandlerInvoked = true;
+        debug.submitDispatchResult = true;
+      } else {
+        debug.submitHandlerInvoked = false;
+        debug.submitDispatchResult = false;
+      }
     }, true);
   }
   const read = id => document.getElementById(id)?.value?.trim() || "";
@@ -4244,7 +4253,8 @@ function renderAdsCampaignActions(handoff) {
     updateNaviAssistantContext("تبلیغات", context);
     if (status) status.textContent = "درخواست کمپین به NAVI ارسال شد؛ در حال تدوین طرح…";
     sendMessageToNavi({ messageOverride: message, serviceOverride: "تبلیغات", contextOverride: context, adsCampaign: true, adsHandoff: handoff });
-  });
+  };
+  form.addEventListener("submit", handleAdsCampaignSubmit);
   form.addEventListener("reset", () => {
     const status = document.getElementById("adsCampaignStatus");
     const actions = document.getElementById("adsCampaignActions");
