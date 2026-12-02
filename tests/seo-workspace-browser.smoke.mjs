@@ -24,6 +24,23 @@ if (hasSignedInState) {
         }
       });
       const refreshPayload = await refreshResponse.json().catch(() => ({}));
+      if (!refreshResponse.ok) {
+        let claims = {};
+        try {
+          const payloadPart = tokenItem.value.split(".")[0];
+          const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+          claims = JSON.parse(Buffer.from(normalized, "base64").toString("utf8"));
+        } catch { claims = {}; }
+        console.log("SESSION_REFRESH_REJECTION " + JSON.stringify({
+          status: refreshResponse.status,
+          code: refreshPayload.code || "",
+          error: refreshPayload.error || "",
+          subjectKind: claims.sub === "owner" ? "owner" : (claims.sub ? "account" : "missing"),
+          role: claims.role || "",
+          expiredSeconds: Number.isFinite(claims.exp) ? Math.max(0, Math.floor(Date.now() / 1000) - claims.exp) : null,
+          issuedSecondsAgo: Number.isFinite(claims.iat) ? Math.max(0, Math.floor(Date.now() / 1000) - claims.iat) : null
+        }));
+      }
       if (refreshResponse.ok && refreshPayload.success && refreshPayload.token) {
         const expiry = String(Date.now() + Number(refreshPayload.expiresIn || 43200) * 1000);
         const expiryItem = originState.localStorage.find(item => item.name === "nava_navi_expiry");
@@ -48,8 +65,13 @@ const context = await browser.newContext(hasSignedInState ? { storageState: stat
 const page = await context.newPage();
 
 try {
-  const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
-  assert.ok(response && response.ok(), `NAVA home page did not load successfully: ${response?.status()}`);
+  let response = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
+    if (response && response.status() < 500) break;
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
+  }
+  assert.ok(response && response.ok(), `NAVA home page did not load successfully after retries: ${response?.status()}`);
   await page.waitForSelector("#seoPage", { state: "attached", timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.NAVA_SEO_CONFIG), null, { timeout: 30000 });
 
