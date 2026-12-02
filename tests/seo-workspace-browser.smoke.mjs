@@ -5,6 +5,44 @@ import { chromium } from "playwright";
 const baseUrl = process.env.NAVA_BASE_URL || "https://honrrpower-a11y.github.io/nava/";
 const statePath = process.env.NAVA_PLAYWRIGHT_STATE_PATH || "/tmp/nava-playwright-state.json";
 let hasSignedInState = fs.existsSync(statePath);
+
+// The saved owner token expires after 12 hours. Renew the signed token in-place
+// through the Worker only when it is within the bounded 48-hour migration window.
+// No credential or token value is printed to the workflow log.
+if (hasSignedInState) {
+  try {
+    const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
+    const expectedOrigin = "https://honrrpower-a11y.github.io";
+    const originState = (state.origins || []).find(item => item.origin === expectedOrigin);
+    const tokenItem = originState?.localStorage?.find(item => item.name === "nava_navi_session");
+    if (tokenItem?.value) {
+      const refreshResponse = await fetch("https://nava-music-api.honrrpower.workers.dev/navi-session-refresh", {
+        method: "POST",
+        headers: {
+          Origin: expectedOrigin,
+          Authorization: "Bearer " + tokenItem.value
+        }
+      });
+      const refreshPayload = await refreshResponse.json().catch(() => ({}));
+      if (refreshResponse.ok && refreshPayload.success && refreshPayload.token) {
+        const expiry = String(Date.now() + Number(refreshPayload.expiresIn || 43200) * 1000);
+        const expiryItem = originState.localStorage.find(item => item.name === "nava_navi_expiry");
+        if (expiryItem) expiryItem.value = expiry;
+        else originState.localStorage.push({ name: "nava_navi_expiry", value: expiry });
+        tokenItem.value = refreshPayload.token;
+        fs.writeFileSync(statePath, JSON.stringify(state), { mode: 0o600 });
+        console.log("SESSION_REFRESH: saved owner session renewed securely for this isolated browser run.");
+      } else {
+        console.log("SESSION_REFRESH: saved session could not be renewed; authenticated checks will be skipped. HTTP " + refreshResponse.status);
+      }
+    } else {
+      console.log("SESSION_REFRESH: storage state contains no owner session key.");
+    }
+  } catch (error) {
+    console.log("SESSION_REFRESH: storage state could not be refreshed (" + String(error?.message || error).slice(0, 180) + ").");
+  }
+}
+
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext(hasSignedInState ? { storageState: statePath } : {});
 const page = await context.newPage();
