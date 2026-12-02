@@ -260,8 +260,19 @@ try {
       if (process.env.NAVA_RUN_LIVE_STRATEGY_GENERATION === "true") {
         // Exercise a fresh NAVI strategy generation against the live site. Preserve and
         // restore the account's existing workspace so this smoke test is non-destructive.
-        const backupWorkspace = JSON.parse(JSON.stringify(workspace));
-        const generationSite = baseUrl;
+        // Use a separate real public host for generation so the user's NAVA workspace
+        // is never overwritten by a long-running smoke test.
+        const generationSite = "https://www.iana.org/domains/reserved";
+        const isolatedBeforeResponse = await fetch(
+          apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(generationSite),
+          { headers: { Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
+        );
+        const isolatedBefore = await isolatedBeforeResponse.json().catch(() => ({}));
+        assert.equal(isolatedBeforeResponse.status, 200,
+          `Could not inspect isolated SEO test workspace (HTTP ${isolatedBeforeResponse.status}).`);
+        assert.equal(isolatedBefore.success, true, "Isolated SEO test workspace could not be inspected.");
+        assert.ok(!isolatedBefore.workspace?.strategy,
+          "Refusing to overwrite an existing SEO workspace for the isolated IANA test host.");
         const apiDetails = await page.evaluate(() => ({
           apiBase: String(window.NAVA_SEO_CONFIG?.apiBase || "").replace(/\/$/, ""),
           token: window.NAVA_SEO_CONFIG?.getToken?.() || "",
@@ -338,34 +349,19 @@ try {
         } catch (error) {
           generationError = error;
         } finally {
-          // Restore the exact previous account workspace even when generation/assertions fail.
-          const restoreResponse = await fetch(apiDetails.apiBase + "/managed-sites/seo-workspace", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiDetails.token, Origin: apiDetails.origin },
-            body: JSON.stringify({ site: generationSite, workspace: backupWorkspace }),
-            cache: "no-store"
-          });
-          const restored = await restoreResponse.json().catch(() => ({}));
-          assert.equal(restoreResponse.status, 200, `Could not restore the original SEO workspace (HTTP ${restoreResponse.status}): ${restored.error || ""}`);
-          assert.equal(restored.success, true, "SEO workspace restore was not confirmed by the Worker.");
-          await page.reload({ waitUntil: "domcontentloaded" });
-          await page.evaluate(() => window.showPage?.("seoPage"));
-          await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
-          await page.locator("#seoWorkspaceTab-strategy").click();
-      // Re-establish the strategy panel after reload; the tab's initial hydration can leave its parent hidden.
-      await page.evaluate(() => {
-        const panel = document.querySelector("#seoWorkspacePanel-strategy");
-        if (panel?.parentElement) panel.parentElement.hidden = false;
-        if (panel) panel.hidden = false;
-      });
-      await page.locator("#seoWorkspacePanel-strategy").waitFor({ state: "visible", timeout: 15000 });
-      await page.locator("#seoStrategySite").waitFor({ state: "visible", timeout: 15000 });
-          await page.waitForFunction(
-            previous => (document.querySelector("#seoStrategyReply")?.textContent || "").trim() === previous,
-            expectedStrategy,
-            { timeout: 30000 }
+          // The generation run uses a different host; verify the user's original NAVA
+          // workspace directly instead of attempting a fragile write-back after a long model call.
+          const originalResponse = await fetch(
+            apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(baseUrl),
+            { headers: { Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
           );
-          console.log("PASS: original SEO workspace was restored and verified after live generation test.");
+          const originalBody = await originalResponse.json().catch(() => ({}));
+          assert.equal(originalResponse.status, 200,
+            `Could not verify the original NAVA SEO workspace (HTTP ${originalResponse.status}): ${originalBody.error || ""}`);
+          assert.equal(originalBody.success, true, "Original NAVA SEO workspace read-back was not confirmed.");
+          assert.equal(originalBody.workspace?.strategy || "", expectedStrategy,
+            "Original NAVA SEO strategy changed during the isolated generation test.");
+          console.log("PASS: original NAVA SEO workspace remained unchanged during isolated live generation.");
         }
         if (generationError) throw generationError;
       } else {
