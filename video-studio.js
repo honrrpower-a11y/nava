@@ -189,12 +189,14 @@
         reveal: enumValue(layer.reveal, allowed.reveal, "none"),
         sound: enumValue(layer.sound, allowed.sound, "none"),
         exit: enumValue(layer.exit, allowed.exit, "stay"),
-        font: enumValue(layer.font === "sans-serif" ? "auto" : layer.font, allowed.font, "auto"),
+        font: enumValue(["sans-serif","sans"].includes(layer.font) ? "auto" : layer.font, allowed.font, "auto"),
         style: enumValue(layer.style, allowed.style, "normal"),
         orientation: enumValue(layer.orientation, allowed.orientation, "horizontal"),
         colorMode: enumValue(layer.colorMode, allowed.colorMode, "auto"),
         delay: layer.delay ?? 0,
-        size: layer.size ?? 42,
+        size: Number.isFinite(Number(layer.size)) ? Number(layer.size)
+          : ({xs:30,sm:30,small:30,md:42,medium:42,lg:56,large:56,xl:68,"extra-large":68}[String(layer.size || "").toLowerCase()] ?? 42),
+        exit: enumValue(layer.exit === "fade-out" ? "fade" : layer.exit, allowed.exit, "stay"),
         color: /^#[0-9a-f]{6}$/i.test(String(layer.color || "")) ? layer.color : "#ffffff",
         underline: layer.underline ?? false
       }));
