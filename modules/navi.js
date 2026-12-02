@@ -10,6 +10,7 @@ import { normalizeNaviVisionImage, normalizeNaviVisionImages } from "./navi-imag
 
 import {
   createNaviSession,
+  verifyNaviSession,
   verifyNaviPassword,
   validateNaviPasswordVerifier,
   verifyNaviChallengeProof,
@@ -1057,6 +1058,47 @@ async function handleLogin({ request, env, origin, corsOrigin }) {
   } catch (error) {
     logError("Login failed", error);
     return errorResponse("ورود به ناوی ناموفق بود.", 500, corsOrigin);
+  }
+}
+
+async function handleNaviSessionRefresh({ request, env, origin, corsOrigin }) {
+  if (origin !== ALLOWED_ORIGIN) return errorResponse("مبدأ درخواست مجاز نیست.", 403, corsOrigin);
+  if (request.method !== "POST") return errorResponse("روش درخواست پشتیبانی نمی‌شود.", 405, corsOrigin);
+  if (!env.NAVI_SESSION_SECRET || !env.NAVA_DB) return errorResponse("تنظیمات نشست ناوی در دسترس نیست.", 503, corsOrigin);
+
+  const authorization = request.headers.get("Authorization") || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  const session = await verifyNaviSession(token, env.NAVI_SESSION_SECRET, { allowExpiredWithinSeconds: 48 * 60 * 60 });
+  const now = Math.floor(Date.now() / 1000);
+  // This narrowly scoped migration endpoint only renews an expired owner session.
+  // It never accepts a modified token, a non-owner account, or a token expired for more than 48 hours.
+  if (!session || session.sub !== "owner" || session.role !== "owner" || session.exp > now || now - session.exp > 48 * 60 * 60) {
+    return errorResponse("نشست ذخیره‌شده برای تمدید امن معتبر نیست؛ ورود تازه لازم است.", 401, corsOrigin, { code: "NAVI_SESSION_REFRESH_REJECTED" });
+  }
+
+  try {
+    const row = await env.NAVA_DB.prepare(
+      "SELECT id, username, display_name, role, status FROM users WHERE id = ? LIMIT 1"
+    ).bind("owner").first();
+    if (!row || row.status !== "active" || row.role !== "owner") {
+      return errorResponse("حساب مالک فعال نیست و نشست تمدید نشد.", 401, corsOrigin, { code: "NAVI_ACCOUNT_DISABLED" });
+    }
+    const user = {
+      id: "owner",
+      username: row.username || "owner",
+      display_name: row.display_name || session.name || "مالک",
+      role: "owner"
+    };
+    const refreshedToken = await createNaviSession(env.NAVI_SESSION_SECRET, user);
+    return successResponse({
+      token: refreshedToken,
+      expiresIn: 43200,
+      assistant: "NAVI",
+      user: { id: user.id, username: user.username, displayName: user.display_name, role: user.role }
+    }, corsOrigin);
+  } catch (error) {
+    logError("NAVI expired session refresh failed", error);
+    return errorResponse("تمدید امن نشست ناوی ناموفق بود.", 503, corsOrigin);
   }
 }
 
@@ -3932,6 +3974,10 @@ export async function handleNaviRoute({
 
     if (url.pathname === "/navi-auth-challenge" && request.method === "POST") {
       return await handleNaviAuthChallenge({ request, env, origin, corsOrigin });
+    }
+
+    if (url.pathname === "/navi-session-refresh" && request.method === "POST") {
+      return await handleNaviSessionRefresh({ request, env, origin, corsOrigin });
     }
 
     if (
