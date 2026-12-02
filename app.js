@@ -4144,17 +4144,18 @@ function renderAdsCampaignActions(handoff) {
   const form = document.getElementById("adsCampaignForm");
   if (!form || form.dataset.adsCampaignInitialized === "true") return;
   form.dataset.adsCampaignInitialized = "true";
-  form.dataset.adsSubmitFix = "ads-submit-fallback-20261202";
+  form.dataset.adsSubmitFix = "ads-submit-window-capture-20261202";
   // Route the visible primary action through the form submission pipeline explicitly.
   // This avoids browsers/extensions or surrounding studio handlers swallowing the
   // implicit submit action while preserving native validation and one submit event.
   const submitButton = form.querySelector('button[type="submit"]');
   if (submitButton) submitButton.dataset.adsSubmitBound = "true";
-  // Use a document-level capture listener because the studio is mounted
-  // dynamically and other studio handlers may stop the button's click event.
-  if (!document.documentElement.dataset.adsSubmitDelegateBound) {
-    document.documentElement.dataset.adsSubmitDelegateBound = "true";
-    document.addEventListener("click", event => {
+  // Capture the submit-button click at window level, before document-level
+  // studio delegates can cancel or stop propagation. requestSubmit() preserves
+  // native validation and dispatches the real submit event exactly once.
+  if (!window.__navaAdsSubmitDelegateBound) {
+    window.__navaAdsSubmitDelegateBound = true;
+    window.addEventListener("click", event => {
       const target = event.target;
       const button = target instanceof Element
         ? target.closest('#adsCampaignForm button[type="submit"]')
@@ -4163,10 +4164,7 @@ function renderAdsCampaignActions(handoff) {
       const activeForm = button.form;
       if (!activeForm) return;
       event.preventDefault();
-      if (!activeForm.reportValidity()) return;
-      // This form is an application workflow, not a network form submission.
-      // Dispatch the submit event explicitly so its single NAVI handler runs.
-      activeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      activeForm.requestSubmit(button);
     }, true);
   }
   const read = id => document.getElementById(id)?.value?.trim() || "";
