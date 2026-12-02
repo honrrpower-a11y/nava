@@ -2787,7 +2787,6 @@
     };
     guidedPrimary?.addEventListener("click", runGuidedPrimary);
     guidedDownload?.addEventListener("click", downloadGuidedStep);
-    guidedDownload?.addEventListener("click", downloadGuidedStep);
     guidedBack?.addEventListener("click", () => {
       const current = guidedSteps.findIndex(item => item.id === shell.dataset.activeSeoWorkspace);
       if (current > 0) activate(guidedSteps[current - 1].id);
