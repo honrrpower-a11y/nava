@@ -94,9 +94,9 @@ jobs:
         run: |
           for attempt in $(seq 1 60); do
             if curl -fsS "https://honrrpower-a11y.github.io/nava/" -o /tmp/nava-live-index.html &&
-               grep -q 'app.js?v=ads-submit-dispatch-20261202' /tmp/nava-live-index.html &&
-               curl -fsS "https://honrrpower-a11y.github.io/nava/app.js?v=ads-submit-dispatch-20261202" -o /tmp/nava-live-app.js &&
-               grep -q 'ads-submit-dispatch-20261202' /tmp/nava-live-app.js; then
+               grep -q 'app.js?v=ads-submit-direct-handler-20261202' /tmp/nava-live-index.html &&
+               curl -fsS "https://honrrpower-a11y.github.io/nava/app.js?v=ads-submit-direct-handler-20261202" -o /tmp/nava-live-app.js &&
+               grep -q 'ads-submit-direct-handler-20261202' /tmp/nava-live-app.js; then
               echo "The live index.html and cache-busted advertising JavaScript both reference the current submit fix."
               exit 0
             fi
