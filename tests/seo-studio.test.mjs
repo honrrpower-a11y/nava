@@ -118,6 +118,10 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
 });
 
 
+test("SEO strategy contract forbids unsupported growth forecasts and indexation claims", () => {
+  assert.match(backend, /40% growth in 90 days/);
+  assert.match(backend, /Never label crawler-discovered URLs as indexed by Google/);
+});
 test("SEO strategy discovers sitemap pages automatically instead of requiring a manual URL list", () => {
   assert.match(studio, /config\.apiBase \+ "\/seo-discover"/);
   assert.match(studio, /robots\.txt و sitemap/);

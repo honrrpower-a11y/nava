@@ -319,6 +319,19 @@ try {
           assert.ok(/A-01/.test(generated.reply) && /A-08/.test(generated.reply),
             "Fresh NAVI response did not contain the complete A-01 to A-08 roadmap identifiers.");
           assert.ok(generated.actions.length >= 8, `Fresh strategy rendered only ${generated.actions.length} roadmap actions.`);
+        let persistedStrategy = "";
+        for (let attempt = 0; attempt < 15; attempt += 1) {
+          const savedResponse = await fetch(
+            apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(generationSite),
+            { headers: { Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
+          );
+          const savedBody = await savedResponse.json().catch(() => ({}));
+          persistedStrategy = String(savedBody.workspace?.strategy || "");
+          if (savedResponse.ok && savedBody.success === true && persistedStrategy === generated.reply) break;
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+        assert.equal(persistedStrategy, generated.reply, "Fresh NAVI strategy was rendered but did not persist to the authenticated SEO workspace.");
+        console.log("PASS: fresh NAVI strategy is persisted and can be read back before the original workspace is restored.");
           assert.ok(/۳۰|30/.test(generated.reply) && /۶۰|60/.test(generated.reply) && /۹۰|90/.test(generated.reply),
             "Fresh strategy did not cover all 30/60/90-day phases.");
           console.log("PASS: live NAVI generates a fresh 30/60/90-day strategy and renders at least eight actionable roadmap items.");
