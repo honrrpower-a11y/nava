@@ -64,6 +64,11 @@ try {
     document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === "adsPage"));
     document.body.classList.add("navi-studio-context");
   });
+  const studioThreadReady = await page.evaluate(async () => {
+    if (typeof window.activateNaviStudioConversation !== "function") return false;
+    return await window.activateNaviStudioConversation("adsPage");
+  });
+  assert.equal(studioThreadReady, true, "NAVI could not activate a dedicated advertising conversation before the campaign request.");
   await page.locator("#adsCampaignForm").waitFor({ state: "visible", timeout: 15000 });
   const submitFix = await page.locator("#adsCampaignForm").getAttribute("data-ads-submit-fix");
   assert.equal(submitFix, "ads-submit-direct-handler-20261202", "The cache-busted advertising submit handler is not active on the live site.");
