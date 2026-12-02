@@ -332,7 +332,7 @@ try {
         assert.ok(apiDetails.apiBase && apiDetails.token, "Authenticated SEO API details unavailable for the safe generation test.");
         const isolatedBeforeResponse = await fetch(
           apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(generationSite),
-          { headers: { Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
+          { headers: { Origin: apiDetails.origin, Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
         );
         const isolatedBefore = await isolatedBeforeResponse.json().catch(() => ({}));
         assert.equal(isolatedBeforeResponse.status, 200,
@@ -395,7 +395,7 @@ try {
         for (let attempt = 0; attempt < 15; attempt += 1) {
           const savedResponse = await fetch(
             apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(generationSite),
-            { headers: { Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
+            { headers: { Origin: apiDetails.origin, Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
           );
           const savedBody = await savedResponse.json().catch(() => ({}));
           persistedStrategy = String(savedBody.workspace?.strategy || "");
@@ -414,7 +414,7 @@ try {
           // workspace directly instead of attempting a fragile write-back after a long model call.
           const originalResponse = await fetch(
             apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(baseUrl),
-            { headers: { Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
+            { headers: { Origin: apiDetails.origin, Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
           );
           const originalBody = await originalResponse.json().catch(() => ({}));
           assert.equal(originalResponse.status, 200,
