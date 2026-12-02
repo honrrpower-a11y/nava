@@ -289,7 +289,7 @@ try {
           const config = window.NAVA_SEO_CONFIG;
           const token = config?.getToken?.();
           if (!config?.apiBase || !token) return { ok: false, reason: "Authenticated API token unavailable for workspace restoration." };
-          const response = await fetch(String(config.apiBase).replace(/\\/$/, "") + "/managed-sites/seo-workspace", {
+          const response = await fetch(String(config.apiBase).replace(/\/$/, "") + "/managed-sites/seo-workspace", {
             method: "PUT",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
             body: JSON.stringify({ site, workspace: savedWorkspace }),
