@@ -208,7 +208,7 @@ jobs:
           assert.match(videoPlanBlock, /else\s*\{\s*showNaviReply\(reply\);/, "Ordinary NAVI chat must display its guidance reply directly");
           assert.match(js, /try\{applied=buildNaviScenePlan\(reply\);\}\s*catch\(error\)/, "Scene-plan application errors must be caught and surfaced");
           assert.match(js, /event\.detail\.status=doneStatus/, "Successful scene-plan application must update the user-facing NAVI status");
-          assert.match(js, /event\.detail\.status=failedStatus/, "Failed scene-plan application must report a visible failure instead of appearing stuck");
+          assert.match(js, /event\.detail\)event\.detail\.status=surfacedFailure/, "Failed scene-plan application must report a visible failure instead of appearing stuck");
           const explicitPlanOnlyBlock = videoPlanBlock.slice(0, videoPlanBlock.indexOf("    } else {"));
           assert.doesNotMatch(explicitPlanOnlyBlock, /showNaviReply\(reply\)/, "Raw scene JSON must never be shown as a user-facing NAVI reply");
           assert.match(app, /isInternalVideoPlan/, "Restored NAVI history must identify internal video plans");
