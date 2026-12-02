@@ -3392,11 +3392,12 @@ async function handleChat({
             issueCount: remainingIssues.length,
             missing: remainingIssues
           });
+          const issueSummary = remainingIssues.join("؛ ");
           return errorResponse(
-            "NAVI نتوانست خروجی استراتژی را با جزئیات اجرایی کامل کند. لطفاً یک‌بار دیگر تدوین استراتژی را اجرا کن.",
+            "NAVI نتوانست خروجی استراتژی را با جزئیات اجرایی کامل کند. موارد ناقص: " + issueSummary + ". لطفاً یک‌بار دیگر تدوین استراتژی را اجرا کن.",
             502,
             corsOrigin,
-            { code: "SEO_STRATEGY_OUTPUT_INCOMPLETE" }
+            { code: "SEO_STRATEGY_OUTPUT_INCOMPLETE", missingRequirements: remainingIssues }
           );
         }
       } catch (repairError) {
