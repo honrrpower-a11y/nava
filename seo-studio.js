@@ -622,11 +622,7 @@
       controls.className = "seo-roadmap-action-controls";
       const select = document.createElement("select");
       select.dataset.seoActionStatus = action.id;
-      [["planned","در انتظار اجرا"],["in_progress","در حال اجرا"],["prepared","خروجی آماده بررسی"],["wp_draft","پیش‌نویس WordPress"],["completed","اعمال‌شده؛ نیازمند ممیزی"]].forEach(([value,label]) => {
-        const option = document.createElement("option"); option.value = value; option.textContent = label;
-        if ((readSeoActionStatuses()[action.id] || "planned") === value) option.selected = true;
-        select.append(option);
-      });
+      appendSeoActionStatusOptions(select, readSeoActionStatuses()[action.id] || "planned");
       const prepare = document.createElement("button");
       prepare.type = "button"; prepare.className = "btn-primary";
       prepare.dataset.seoAction = action.id; prepare.textContent = "آماده‌سازی این اقدام با NAVI";
@@ -713,9 +709,18 @@
     try { host = new URL(byId("seoStrategySite")?.value || "https://default.invalid").hostname; } catch {}
     return "nava-seo-action-status:" + host;
   }
-  function readSeoActionStatuses() {    try {
+  function readSeoActionStatuses() {
+    try {
       const parsed = JSON.parse(localStorage.getItem(seoActionStorageKey()) || "{}");
-      return parsed && typeof parsed === "object" ? parsed : {};
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      const events = readSeoExecutionEvents();
+      return Object.fromEntries(Object.entries(parsed).map(([id, value]) => {
+        if (value === "completed") {
+          const hasVerifiedWordPressApply = events.some(item => item.actionId === id && item.type === "wordpress_technical_change");
+          return [id, hasVerifiedWordPressApply ? "verified" : "owner_reported"];
+        }
+        return [id, SEO_ACTION_STATUS_LABELS[value] ? value : "planned"];
+      }));
     } catch { return {}; }
   }
 
@@ -733,8 +738,20 @@
     in_progress: "در حال اجرا",
     prepared: "خروجی آماده بررسی",
     wp_draft: "پیش‌نویس WordPress ساخته شد",
-    completed: "اعمال‌شده روی سایت؛ ممیزی مجدد لازم است"
+    owner_reported: "مالک اعلام کرده؛ نیازمند ممیزی",
+    verified: "تغییر اعمال و بازخوانی شد؛ ممیزی اثر سئو لازم است"
   };
+  const SEO_ACTION_MANUAL_STATUSES = ["planned", "in_progress", "prepared", "wp_draft", "owner_reported"];
+  function appendSeoActionStatusOptions(select, selectedStatus) {
+    const status = SEO_ACTION_STATUS_LABELS[selectedStatus] ? selectedStatus : "planned";
+    SEO_ACTION_MANUAL_STATUSES.forEach(value => select.add(new Option(SEO_ACTION_STATUS_LABELS[value], value)));
+    if (status === "verified") {
+      const verified = new Option(SEO_ACTION_STATUS_LABELS.verified, "verified");
+      verified.disabled = true;
+      select.add(verified);
+    }
+    select.value = status;
+  }
   function seoSiteHost() {
     try { return new URL(byId("seoStrategySite")?.value || "https://default.invalid").hostname.toLowerCase(); }
     catch { return "default"; }
@@ -800,14 +817,14 @@
     }
     if (empty) empty.hidden = true;
     const statuses = readSeoActionStatuses();
-    const counts = { planned: 0, in_progress: 0, prepared: 0, wp_draft: 0, completed: 0 };
+    const counts = { planned: 0, in_progress: 0, prepared: 0, wp_draft: 0, owner_reported: 0, verified: 0 };
     actions.forEach(action => {
       const status = SEO_ACTION_STATUS_LABELS[statuses[action.id]] ? statuses[action.id] : "planned";
       counts[status] = (counts[status] || 0) + 1;
     });
     host.replaceChildren();
     [["کل اقدام‌ها", actions.length], ["در انتظار", counts.planned], ["در حال اجرا", counts.in_progress],
-      ["خروجی آماده", counts.prepared], ["پیش‌نویس WP", counts.wp_draft], ["تکمیل‌شده", counts.completed]]
+      ["خروجی آماده", counts.prepared], ["پیش‌نویس WP", counts.wp_draft], ["اعلام انجام مالک", counts.owner_reported], ["اعمال و بازخوانی‌شده", counts.verified]]
       .forEach(([label, value]) => {
         const item = document.createElement("div"); item.className = "seo-execution-stat";
         const number = document.createElement("strong"); number.textContent = Number(value).toLocaleString("fa-IR");
@@ -1487,8 +1504,7 @@
       statusLabel.textContent = "وضعیت پیگیری";
       const statusSelect = document.createElement("select");
       statusSelect.dataset.seoActionStatus = action.id;
-      Object.entries(SEO_ACTION_STATUS_LABELS).forEach(([value, label]) => statusSelect.add(new Option(label, value)));
-      statusSelect.value = savedStatus;
+      appendSeoActionStatusOptions(statusSelect, savedStatus);
       statusLabel.append(statusSelect);
       actions.append(prepare, statusLabel);
       card.append(head, title, meta, detailDisclosure, actions);
@@ -2012,11 +2028,11 @@
       if (verified) {
         const actionId = pendingSeoWordPressActionId;
         if (actionId) {
-          writeSeoActionStatus(actionId, "completed");
-          updateSeoExecutionPackageStatus(actionId, "applied_by_owner");
+          writeSeoActionStatus(actionId, "verified");
+          updateSeoExecutionPackageStatus(actionId, "applied_verified");
           updateSeoActionCardStatus(
             document.querySelector(`[data-seo-action="${actionId}"]`)?.closest(".seo-roadmap-action"),
-            "completed"
+            "verified"
           );
           recordSeoExecutionEvent(actionId, "wordpress_technical_change",
             "فیلدهای " + data.change.changedFields.join("، ") + " روی صفحه " + verifiedPage.link +
@@ -2901,7 +2917,7 @@
     const eventHeading = document.createElement("strong"); eventHeading.textContent = "تاریخچه تغییر وضعیت و اجرا"; host.append(eventHeading);
     const eventLabels = {
       action_started: "شروع آماده‌سازی با NAVI", action_prepared: "خروجی NAVI آماده شد",
-      wordpress_technical_change: "اصلاح تأییدشده روی WordPress اعمال و بررسی شد",
+      wordpress_technical_change: "تغییر روی WordPress اعمال و با بازخوانی تأیید شد؛ اثر سئو هنوز ممیزی نشده",
       wordpress_verification_failed: "اعمال انجام شد؛ تأیید نهایی نیازمند بررسی مجدد است",
       action_failed: "آماده‌سازی ناموفق", status_changed: "تغییر وضعیت پیگیری",
       package_saved: "ثبت بسته اجرایی", wordpress_prefill: "انتقال به فرم WordPress",
@@ -2927,7 +2943,7 @@
       const packageRow = document.createElement("div"); packageRow.className = "seo-action-history-row";
       const title = document.createElement("span"); title.textContent = (item.actionId || "SEO") + " · " + (item.title || "بسته اصلاح");
       const meta = document.createElement("small");
-      meta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + " · " + (item.status === "applied_by_owner" ? "اعمال‌شده توسط مالک؛ نیازمند ممیزی مجدد" : "پیش‌نویس آماده؛ اعمال‌نشده");
+      meta.textContent = new Date(item.createdAt).toLocaleString("fa-IR") + " · " + (item.status === "applied_verified" ? "اعمال و بازخوانی‌شده؛ ممیزی اثر سئو لازم است" : "پیش‌نویس آماده؛ اعمال‌نشده");
       packageRow.append(title, meta); host.append(packageRow);
     });
   }
