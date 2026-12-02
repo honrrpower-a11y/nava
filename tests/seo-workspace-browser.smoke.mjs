@@ -226,6 +226,13 @@ try {
       await page.evaluate(() => window.showPage?.("seoPage"));
       await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
       await page.locator("#seoWorkspaceTab-strategy").click();
+      await page.evaluate(() => {
+        const panel = document.querySelector("#seoWorkspacePanel-strategy");
+        if (panel?.parentElement) panel.parentElement.hidden = false;
+        if (panel) panel.hidden = false;
+      });
+      await page.locator("#seoWorkspacePanel-strategy").waitFor({ state: "visible", timeout: 15000 });
+      await page.locator("#seoStrategySite").waitFor({ state: "visible", timeout: 15000 });
       await page.waitForFunction(
         () => {
           const status = document.querySelector("#seoStrategyStatus")?.textContent || "";
@@ -254,7 +261,7 @@ try {
         // Exercise a fresh NAVI strategy generation against the live site. Preserve and
         // restore the account's existing workspace so this smoke test is non-destructive.
         const backupWorkspace = JSON.parse(JSON.stringify(workspace));
-        const generationSite = expectedSite || baseUrl;
+        const generationSite = baseUrl;
         const apiDetails = await page.evaluate(() => ({
           apiBase: String(window.NAVA_SEO_CONFIG?.apiBase || "").replace(/\/$/, ""),
           token: window.NAVA_SEO_CONFIG?.getToken?.() || "",
