@@ -3397,7 +3397,20 @@ async function handleChat({
             "NAVI نتوانست خروجی استراتژی را با جزئیات اجرایی کامل کند. موارد ناقص: " + issueSummary + ". لطفاً یک‌بار دیگر تدوین استراتژی را اجرا کن.",
             502,
             corsOrigin,
-            { code: "SEO_STRATEGY_OUTPUT_INCOMPLETE", missingRequirements: remainingIssues }
+            {
+              code: "SEO_STRATEGY_OUTPUT_INCOMPLETE",
+              missingRequirements: remainingIssues,
+              diagnostics: {
+                replyStartsWithJson: /^\s*\{/.test(String(parsed.reply || "")),
+                nestedReplyEnvelope: (() => {
+                  try {
+                    const nested = JSON.parse(String(parsed.reply || "").trim());
+                    return isObject(nested) && typeof nested.reply === "string";
+                  } catch { return false; }
+                })(),
+                replyLength: String(parsed.reply || "").length
+              }
+            }
           );
         }
       } catch (repairError) {
