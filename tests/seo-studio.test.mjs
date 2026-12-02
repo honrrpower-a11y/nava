@@ -744,3 +744,13 @@ test("SEO workspace tabs activate their matching panels through direct tab handl
   assert.match(studio, /tab\?\.addEventListener\("click", \(\) => activate\(item\.id\)\)/);
   assert.match(studio, /const strategyShortcut = event\.target\.closest\("\[data-seo-open-strategy\]"\)/);
 });
+
+test("SEO strategy generation and repair await authenticated workspace persistence", () => {
+  const start = studio.indexOf('window.addEventListener("nava:seo-reply"');
+  const end = studio.indexOf('window.addEventListener("nava:seo-error"', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = studio.slice(start, end);
+  assert.match(handler, /if \(window\.NAVA_SEO_REQUEST_MODE === "strategy-repair"\)[\s\S]*?await saveSeoWorkspaceToServer\(\)/);
+  assert.match(handler, /window\.NAVA_SEO_REQUEST_MODE = "";\s*seoStrategyRequestPending = false;[\s\S]*?await saveSeoWorkspaceToServer\(\)/);
+  assert.match(handler, /clearTimeout\(seoWorkspaceSyncTimer\)/);
+});
