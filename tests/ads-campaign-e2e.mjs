@@ -79,6 +79,9 @@ try {
         id: el.id, name: el.name, value: el.value, message: el.validationMessage
       })),
       buttonDisabled: button?.disabled,
+      buttonFormId: button?.form?.id || null,
+      buttonParentFormId: button?.closest("form")?.id || null,
+      submitDelegateBound: window.__navaAdsSubmitDelegateBound === true,
       activePage: document.querySelector(".page.active")?.id || document.querySelector(".page:not([hidden])")?.id || "",
       appBuild: [...document.scripts].find(s => s.src.includes("app.js"))?.src || ""
     };
@@ -90,10 +93,21 @@ try {
     const form = document.querySelector("#adsCampaignForm");
     form?.addEventListener("submit", () => { window.__adsCampaignSubmitSeen = true; }, { capture: true, once: true });
     window.__adsCampaignSubmitSeen = false;
+    window.__adsWindowClickSeen = false;
+    window.addEventListener("click", event => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('#adsCampaignForm button[type="submit"]')) {
+        window.__adsWindowClickSeen = true;
+      }
+    }, true);
   });
   await page.locator("#adsCampaignForm button[type=submit]").click();
   submitEventSeen = await page.evaluate(() => Boolean(window.__adsCampaignSubmitSeen));
-  console.log("ADS_FORM_SUBMIT_DIAGNOSTICS " + JSON.stringify({ formDiagnostics, submitEventSeen }));
+  const clickDiagnostics = await page.evaluate(() => ({
+    windowClickSeen: Boolean(window.__adsWindowClickSeen),
+    submitDelegateBound: window.__navaAdsSubmitDelegateBound === true
+  }));
+  console.log("ADS_FORM_SUBMIT_DIAGNOSTICS " + JSON.stringify({ formDiagnostics, clickDiagnostics, submitEventSeen }));
   assert.ok(submitEventSeen, "Advertising submit button did not dispatch the form submit event.");
 
   await page.waitForFunction(() => {
@@ -113,7 +127,7 @@ try {
       assistantStatus: document.querySelector("#naviStatus")?.textContent || ""
     }));
     throw new Error("Campaign request did not reach a terminal UI state. " +
-      JSON.stringify({ formDiagnostics, submitEventSeen, diagnostic, apiResponses, failedRequests, consoleErrors, browserErrors }) +
+      JSON.stringify({ formDiagnostics, clickDiagnostics, submitEventSeen, diagnostic, apiResponses, failedRequests, consoleErrors, browserErrors }) +
       " | " + error.message);
   });
   const campaign = await page.evaluate(() => ({
