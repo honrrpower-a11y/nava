@@ -680,7 +680,7 @@ test("guided SEO workflow exposes the complete five-stage journey and executable
   assert.ok(start >= 0 && end > start);
   const steps = studio.slice(start, end);
   assert.deepEqual([...steps.matchAll(/\{ id: "(overview|gsc|strategy|wordpress|execution)"/g)].map(match => match[1]), ["overview", "gsc", "strategy", "wordpress", "execution"]);
-  assert.match(studio, /async function runGuidedDiscovery\(\)/);
+  assert.match(studio, /const runGuidedDiscovery = async \(\) =>/);
   assert.match(studio, /body: JSON\.stringify\(\{ url: url\.href, urls: \[\], maxPages: 40 \}\)/);
   assert.match(studio, /if \(id === "gsc"\)[\s\S]*?seoSearchConsoleSync[\s\S]*?seoSearchConsoleConnect/);
   assert.match(studio, /if \(id === "strategy"\)[\s\S]*?strategyForm\.requestSubmit\(\)/);
