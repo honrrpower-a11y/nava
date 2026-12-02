@@ -631,11 +631,11 @@ test("SEO technical WordPress execution links the roadmap action and marks it co
   assert.ok(studio.includes('pendingSeoWordPressActionId = "";\n      setText(byId("seoWordPressTechnicalStatus"), "صفحه هدف در فهرست WordPress پیدا نشد.'));
   assert.ok(studio.includes("const verifiedPage = await loadWordPressPage()"));
   assert.ok(studio.includes("Object.entries(changes).every(([key, value]) =>"));
-  assert.ok(studio.includes('writeSeoActionStatus(actionId, "completed")'));
-  assert.ok(studio.includes('updateSeoExecutionPackageStatus(actionId, "applied_by_owner")'));
+  assert.ok(studio.includes('writeSeoActionStatus(actionId, "verified")'));
+  assert.ok(studio.includes('updateSeoExecutionPackageStatus(actionId, "applied_verified")'));
   assert.ok(studio.includes("wordpress_verification_failed"));
   assert.ok(studio.includes("اصلاح روی سایت اعمال شد و نسخه تازه صفحه با مقادیر پیشنهادی تطبیق دارد"));
-  assert.ok(studio.includes("اعمال‌شده روی سایت؛ ممیزی مجدد لازم است"));
+  assert.ok(studio.includes("تغییر اعمال و بازخوانی شد؛ ممیزی اثر سئو لازم است"));
 });
 
 
@@ -689,4 +689,16 @@ test("guided SEO workflow exposes the complete five-stage journey and executable
   assert.match(studio, /const buildGuidedArtifact = activeId =>/);
   assert.match(studio, /schema: "nava\.seo\.guided-stage\.v2"/);
   assert.equal((studio.match(/guidedDownload\?\.addEventListener\("click", downloadGuidedStep\)/g) || []).length, 1);
+});
+
+
+test("SEO execution cannot be manually marked verified without a WordPress read-back", () => {
+  assert.match(studio, /owner_reported: "مالک اعلام کرده؛ نیازمند ممیزی"/);
+  assert.match(studio, /verified: "تغییر اعمال و بازخوانی شد؛ ممیزی اثر سئو لازم است"/);
+  assert.match(studio, /SEO_ACTION_MANUAL_STATUSES = \["planned", "in_progress", "prepared", "wp_draft", "owner_reported"\]/);
+  assert.match(studio, /if \(status === "verified"\)[\s\S]*?verified\.disabled = true/);
+  assert.match(studio, /value === "completed"[\s\S]*?hasVerifiedWordPressApply[\s\S]*?wordpress_technical_change[\s\S]*?owner_reported/);
+  assert.match(studio, /\["اعلام انجام مالک", counts\.owner_reported\]/);
+  assert.match(studio, /\["اعمال و بازخوانی‌شده", counts\.verified\]/);
+  assert.doesNotMatch(studio, /\["completed",\s*"اعمال‌شده/);
 });
