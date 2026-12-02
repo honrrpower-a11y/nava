@@ -4142,6 +4142,7 @@ function renderAdsCampaignActions(handoff) {
 (() => {
   const form = document.getElementById("adsCampaignForm");
   if (!form) return;
+  form.dataset.adsSubmitFix = "ads-submit-fallback-20261202";
   // Route the visible primary action through the form submission pipeline explicitly.
   // This avoids browsers/extensions or surrounding studio handlers swallowing the
   // implicit submit action while preserving native validation and one submit event.
