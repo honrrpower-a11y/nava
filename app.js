@@ -4115,7 +4115,7 @@ function renderAdsCampaignActions(handoff) {
         "شرح و مزیت محصول: " + handoff.brief,
         "",
         "طرح و سناریوی کمپین را در نظر بگیر و خروجی بصری متناسب بساز. اگر اطلاعات یا فایل مرجع لازم است، قبل از ساخت درخواست کن."
-      ].join("\\n");
+      ].join("\n");
       if (target === "video") {
         const field = document.getElementById("navaVideoBrief");
         if (field) field.value = campaignBrief;
@@ -4124,7 +4124,7 @@ function renderAdsCampaignActions(handoff) {
         document.getElementById("navaVideoBrief")?.focus({ preventScroll: true });
       } else {
         const field = document.getElementById("storyInput");
-        if (field) field.value = campaignBrief + "\\n\\nپوستر یا تصاویر تبلیغاتی متناسب با هویت محصول طراحی کن؛ هر خروجی خوانا، حرفه‌ای و مناسب انتشار باشد.";
+        if (field) field.value = campaignBrief + "\n\nپوستر یا تصاویر تبلیغاتی متناسب با هویت محصول طراحی کن؛ هر خروجی خوانا، حرفه‌ای و مناسب انتشار باشد.";
         showPage("storyPage");
         document.getElementById("storyInput")?.focus({ preventScroll: true });
       }
@@ -4180,7 +4180,7 @@ function renderAdsCampaignActions(handoff) {
       "نوع خروجی بصری: " + handoff.creativeType,
       "بودجه: " + (handoff.budget || "نامشخص؛ پیشنهاد کم‌هزینه و مقیاس‌پذیر بده"),
       "شرح و مزیت‌ها: " + (handoff.brief || "از اطلاعات موجود سؤال‌های ضروری را مشخص کن")
-    ].join("\\n\\n");
+    ].join("\n\n");
     const status = document.getElementById("adsCampaignStatus");
     const actions = document.getElementById("adsCampaignActions");
     if (actions) { actions.hidden = true; actions.replaceChildren(); }
@@ -5403,9 +5403,9 @@ improveStoryWithNavi?.addEventListener("click",()=>{
   "هر اسلاید را مثل یک پوستر یا صفحه مجله مستقل طراحی کن، اما کل مجموعه باید هویت و روایت یکپارچه داشته باشد. نسبت عکس و متن، مقیاس تیتر، محل تیتر، فضای منفی و ساختار را آگاهانه متنوع کن.",
   "اگر عکسی وجود ندارد، طرح را با گرافیک تایپوگرافیک اصیل کامل کن؛ عکس ساختگی یا ادعای وجود عکس واقعی ممنوع است.",
   pendingBrief
-   ? "منبع اصلی این طراحی، خروجی کامل و تأییدشده استودیوی تولید محتوای NAVI است که جداگانه در storyBrief نیز ارسال شده. ابتدا متن کامل هر اسلاید را از همان خروجی استخراج کن؛ موضوع کوتاه یا یادداشت تکمیلی داخل کادر استوری فقط مکمل است و هرگز جایگزین محتوای اصلی نیست. اگر خروجی منبع شامل چند اسلاید است، تعداد و ترتیب و پیام هر اسلاید را حفظ کن.\\n\\nبسته کامل انتقال‌یافته:\\n"+storyBrief.packageText+"\\n\\nخروجی اصلی NAVI (متن مرجع اسلایدها):\\n"+storyBrief.sourceReply+"\\n\\nیادداشت/درخواست تکمیلی کاربر در کادر استوری:\\n"+content
-   : "محتوای مرجع واردشده مستقیم از کاربر:\\n"+content,
-  "گزارش تحلیل محلی عکس‌ها:\\n"+(photoContext||"هیچ عکس کاربری پیوست نشده است."),
+   ? "منبع اصلی این طراحی، خروجی کامل و تأییدشده استودیوی تولید محتوای NAVI است که جداگانه در storyBrief نیز ارسال شده. ابتدا متن کامل هر اسلاید را از همان خروجی استخراج کن؛ موضوع کوتاه یا یادداشت تکمیلی داخل کادر استوری فقط مکمل است و هرگز جایگزین محتوای اصلی نیست. اگر خروجی منبع شامل چند اسلاید است، تعداد و ترتیب و پیام هر اسلاید را حفظ کن.\n\nبسته کامل انتقال‌یافته:\n"+storyBrief.packageText+"\n\nخروجی اصلی NAVI (متن مرجع اسلایدها):\n"+storyBrief.sourceReply+"\n\nیادداشت/درخواست تکمیلی کاربر در کادر استوری:\n"+content
+   : "محتوای مرجع واردشده مستقیم از کاربر:\n"+content,
+  "گزارش تحلیل محلی عکس‌ها:\n"+(photoContext||"هیچ عکس کاربری پیوست نشده است."),
   "قرارداد پاسخ: یک شیء JSON بیرونی با reply به‌صورت رشته کوتاه، storyPlan به‌صورت خودِ شیء JSON طرح، officeAction=null، navigation=null و memoryProposals=[] برگردان. هرگز طرح را داخل رشته reply قرار نده و JSON تو‌در‌تو نساز. storyPlan باید version=nava.story.plan.v1 و slides داشته باشد؛ هر اسلاید باید elements اجرایی از نوع text یا image یا shape با مختصات درصدی x,y,w,h، رنگ‌ها، تایپوگرافی و ترتیب لایه‌ها داشته باشد. type هر عنصر فقط یکی از text یا image یا shape باشد؛ imageIndex برای تصویر واقعی و 0 برای بدون تصویر است. خودِ storyPlan را به‌صورت object معتبر JSON تحویل بده.",
   "برای اعلام مسابقه معمولاً ۳ اسلاید بساز: هوک و معرفی، جزئیات زمان و مکان، دعوت به تعامل. برای موضوع‌های دیگر روایت و تعداد مناسب را خودت انتخاب کن؛ حداکثر ۸ اسلاید.",
   "واقعیت‌ها، تاریخ، ساعت، نام‌ها و مکان را عیناً از ورودی بردار و چیزی اختراع نکن. متن روی تصویر کوتاه و فارسی باشد. از حافظه و گفت‌وگوهای قبلی استفاده نکن."
