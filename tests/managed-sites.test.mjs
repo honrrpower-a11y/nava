@@ -77,3 +77,11 @@ test("Worker CORS allows authenticated managed-site and SEO workspace mutations"
   const shared = readFileSync(new URL("../modules/shared.js", import.meta.url), "utf8");
   assert.match(shared, /Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS"/);
 });
+
+
+test("Worker CORS allows authenticated managed-site and SEO workspace mutations", () => {
+  const shared = readFileSync(new URL("../modules/shared.js", import.meta.url), "utf8");
+  const worker = readFileSync(new URL("../index.js", import.meta.url), "utf8");
+  assert.match(shared, /Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS"/);
+  assert.match(worker, /Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS"/);
+});
