@@ -4651,7 +4651,18 @@ async function sendMessageToNavi(options = {}) {
       window.dispatchEvent(videoPlanEvent);
       // The video studio owns this task's progress and result panel; never render it in chat.
     } else {
-      showNaviReply(reply);
+      if (options.adsCampaign === true) {
+        const resultHost = document.getElementById("adsCampaignResult");
+        if (resultHost) {
+          resultHost.hidden = false;
+          resultHost.textContent = reply;
+          resultHost.setAttribute("aria-label", "پاسخ و طرح کمپین NAVI");
+        } else {
+          showNaviReply(reply);
+        }
+      } else {
+        showNaviReply(reply);
+      }
       if (contentHandoff) window.dispatchEvent(new CustomEvent("nava:content-reply", { detail: { reply, seoHandoff: window.NAVA_SEO_CONTENT_HANDOFF || null } }));
       renderNaviNavigationSuggestion(data.navigation);
       if (contentHandoff) {
