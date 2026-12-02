@@ -2577,17 +2577,17 @@
     const guided = document.createElement("section");
     guided.className = "seo-guided-controls";
     guided.hidden = true;
-    guided.innerHTML = '<div class="seo-guided-progress"><strong id="seoGuidedStepTitle">مرحله ۱ از ۵ · تحلیل سایت</strong><span id="seoGuidedStepNote">NAVI سایت را بررسی می‌کند و گزارش تحلیل را آماده می‌کند.</span></div><div class="seo-guided-actions"><button type="button" class="btn-secondary" id="seoGuidedBack" disabled>مرحله قبل</button><button type="button" class="btn-secondary" id="seoGuidedDownload">دریافت خروجی این مرحله</button><button type="button" class="btn-primary" id="seoGuidedNext">مرحله بعد</button></div>';
+    guided.innerHTML = '<div class="seo-guided-progress"><strong id="seoGuidedStepTitle">مرحله ۱ از ۵ · تحلیل سایت</strong><span id="seoGuidedStepNote">NAVI سایت را بررسی می‌کند و گزارش تحلیل را آماده می‌کند.</span></div><section class="seo-guided-task" aria-live="polite"><div class="seo-guided-task-copy"><strong id="seoGuidedTaskTitle">شروع تحلیل واقعی سایت</strong><p id="seoGuidedTaskDescription">آدرس سایت را وارد کن تا NAVI نقشه سایت، صفحات قابل‌دسترسی و مشکلات فنی را بررسی کند.</p><ul id="seoGuidedTaskChecklist"></ul></div><div class="seo-guided-task-actions"><button type="button" class="btn-primary" id="seoGuidedPrimary">شروع تحلیل سایت</button><button type="button" class="btn-secondary" id="seoGuidedDownload">دریافت فایل خروجی این مرحله</button></div><p class="seo-guided-task-status" id="seoGuidedTaskStatus" role="status" aria-live="polite"></p></section><div class="seo-guided-actions"><button type="button" class="btn-secondary" id="seoGuidedBack" disabled>مرحله قبل</button><span id="seoGuidedStepHint">در هر مرحله می‌توانی خروجی همان مرحله را ذخیره کنی.</span><button type="button" class="btn-primary" id="seoGuidedNext">مرحله بعد</button></div>';
     shell.insertBefore(guided, content.nextSibling);
     nav.hidden = true;
     content.hidden = true;
     shell.dataset.workspaceTabsReady = "true";
     const guidedSteps = [
-      { id: "overview", label: "تحلیل سایت", note: "NAVI سایت را بررسی می‌کند و گزارش تحلیل را آماده می‌کند." },
-      { id: "strategy", label: "استراتژی و نقشه راه", note: "برنامه اختصاصی ۳۰، ۶۰ و ۹۰ روزه ساخته می‌شود؛ خروجی استراتژی قابل دریافت است." },
-      { id: "execution", label: "اجرای اقدامات", note: "اقدام‌ها اولویت‌بندی می‌شوند؛ هر اصلاح پیش از اعمال روی سایت برای تأیید مالک ارائه می‌شود." },
-      { id: "gsc", label: "اتصال گوگل", note: "NAVI برای اتصال Search Console راهنمایی می‌کند؛ پس از تأیید گوگل، داده واقعی دریافت می‌شود." },
-      { id: "wordpress", label: "اتصال وردپرس", note: "NAVI مرحله‌به‌مرحله اتصال امن را راهنمایی می‌کند؛ تغییر و انتشار فقط با اجازه مالک است." }
+      { id: "overview", label: "تحلیل سایت", note: "کشف صفحات واقعی، بررسی فنی و ثبت خط مبنا." },
+      { id: "gsc", label: "اتصال گوگل", note: "اتصال امن و دریافت آمار واقعی جست‌وجو؛ در صورت آماده نبودن اتصال، امکان ادامه با داده محدود وجود دارد." },
+      { id: "strategy", label: "استراتژی و نقشه راه", note: "تحلیل شواهد و تدوین برنامه اختصاصی ۳۰، ۶۰ و ۹۰ روزه." },
+      { id: "wordpress", label: "اتصال وردپرس", note: "اتصال امن برای ممیزی محتوا و آماده‌سازی تغییرات با تأیید مالک." },
+      { id: "execution", label: "اجرا و پیگیری", note: "تبدیل برنامه به اقدام، ساخت پیش‌نویس و پایش نتایج." }
     ];
     let guidedMode = false;
     const setGuidedMode = enabled => {
@@ -2600,7 +2600,7 @@
       nav.classList.toggle("is-guided", enabled);
       definitions.forEach((item, index) => {
         const tab = nav.querySelector('[data-seo-workspace-tab="' + item.id + '"]');
-        const step = guidedSteps[index];
+        const step = guidedSteps.find(candidate => candidate.id === item.id) || guidedSteps[0];
         const copy = tab?.querySelector(".seo-workspace-tab-copy");
         if (copy) {
           copy.querySelector("strong").textContent = enabled ? step.label : item.label;
@@ -2631,18 +2631,162 @@
     const guidedBack = byId("seoGuidedBack");
     const guidedNext = byId("seoGuidedNext");
     const guidedDownload = byId("seoGuidedDownload");
+    const guidedTaskTitle = byId("seoGuidedTaskTitle");
+    const guidedTaskDescription = byId("seoGuidedTaskDescription");
+    const guidedTaskChecklist = byId("seoGuidedTaskChecklist");
+    const guidedTaskStatus = byId("seoGuidedTaskStatus");
+    const guidedPrimary = byId("seoGuidedPrimary");
+    const guidedTaskContent = {
+      overview: {
+        title: "کشف و تحلیل واقعی سایت",
+        description: "NAVI نقشه سایت و صفحات عمومی را می‌خواند، تا ۴۰ صفحه را بررسی می‌کند و شواهد فنی را برای مراحل بعد نگه می‌دارد.",
+        checklist: ["آدرس سایت را وارد کن؛ لازم نیست مسیر صفحات را دستی پیدا کنی.", "برای این مرحله ورود به حساب NAVA لازم است.", "گزارش فقط بر اساس صفحات قابل‌دسترسی است؛ بخش‌های پشت ورود بررسی نمی‌شوند."],
+        action: "شروع کشف و تحلیل سایت"
+      },
+      gsc: {
+        title: "اتصال آمار واقعی گوگل",
+        description: "با اجازه تو، NAVI داده‌های کلیک، نمایش، عبارت‌های جست‌وجو و صفحات را از Search Console می‌خواند. این مجوز فقط‌خواندنی است.",
+        checklist: ["اگر حساب گوگل به سایت دسترسی دارد، اتصال امن را انتخاب کن.", "اگر اتصال مستقیم هنوز در NAVA فعال نشده، می‌توانی فعلاً این مرحله را رد کنی یا فایل CSV گوگل را وارد کنی.", "بدون داده واقعی، رتبه و ترافیک حدس زده نمی‌شود."],
+        action: "اتصال امن حساب گوگل"
+      },
+      strategy: {
+        title: "ساخت استراتژی اختصاصی ۳۰/۶۰/۹۰ روزه",
+        description: "NAVI یافته‌های سایت و داده‌های متصل‌شده را تحلیل می‌کند و برنامه اقدام، اولویت، خروجی موردانتظار و شاخص سنجش می‌سازد.",
+        checklist: ["آدرس سایت باید در مرحله تحلیل ثبت شده باشد.", "در حالت مدیریت NAVI نیازی به نوشتن شرح تخصصی نیست.", "پس از دریافت پاسخ، نقشه راه و بسته استراتژی را ذخیره کن."],
+        action: "تدوین استراتژی با NAVI"
+      },
+      wordpress: {
+        title: "اتصال امن WordPress",
+        description: "اتصال برای خواندن صفحات، ممیزی محتوا و ساخت پیش‌نویس است. رمز اصلی ورود وردپرس را وارد نکن؛ فقط Application Password.",
+        checklist: ["آدرس HTTPS سایت و نام کاربری وردپرس را وارد کن.", "Application Password را از پروفایل کاربری وردپرس بساز.", "NAVA اتصال را بررسی و رمز را در سمت سرور به‌صورت امن نگهداری می‌کند؛ رمز در مرورگر باقی نمی‌ماند."],
+        action: "بررسی و اتصال WordPress"
+      },
+      execution: {
+        title: "اجرای کنترل‌شده و پیگیری",
+        description: "اقدام‌های نقشه راه را باز کن، برای هر مورد خروجی NAVI بگیر و در صورت نیاز آن را به پیش‌نویس WordPress تبدیل کن.",
+        checklist: ["هر اقدام وضعیت و خروجی مستقل دارد.", "قبل از اعمال تغییر روی سایت، پیش‌نمایش و تأیید صریح لازم است.", "انتشار خودکار انجام نمی‌شود؛ می‌توانی نتیجه را بعداً با ممیزی و Search Console مقایسه کنی."],
+        action: "رفتن به مرکز اجرا"
+      }
+    };
+    const updateGuidedTask = id => {
+      const task = guidedTaskContent[id] || guidedTaskContent.overview;
+      if (guidedTaskTitle) guidedTaskTitle.textContent = task.title;
+      if (guidedTaskDescription) guidedTaskDescription.textContent = task.description;
+      if (guidedTaskChecklist) {
+        guidedTaskChecklist.replaceChildren();
+        task.checklist.forEach(line => { const li = document.createElement("li"); li.textContent = line; guidedTaskChecklist.append(li); });
+      }
+      if (guidedPrimary) guidedPrimary.textContent = task.action;
+      if (guidedTaskStatus) {
+        const statusById = {
+          overview: window.NAVA_SEO_LAST_CRAWL ? "تحلیل سایت انجام شده است." : "هنوز کشف کامل سایت انجام نشده است.",
+          gsc: seoSearchConsoleImport ? "داده سرچ کنسول آماده تحلیل است." : (byId("seoSearchConsoleConnectionStatus")?.textContent || "هنوز داده‌ای از گوگل دریافت نشده است."),
+          strategy: byId("seoStrategyReply")?.textContent?.trim() ? "استراتژی دریافت شده است." : "استراتژی هنوز تولید نشده است.",
+          wordpress: byId("seoWordPressConnectedStatus")?.textContent || byId("seoWordPressStatus")?.textContent || "وضعیت اتصال وردپرس مشخص نیست.",
+          execution: seoActionsById.size ? seoActionsById.size + " اقدام در نقشه راه موجود است." : "پس از ساخت استراتژی، اقدام‌ها در این بخش ظاهر می‌شوند."
+        };
+        guidedTaskStatus.textContent = statusById[id] || "";
+      }
+    };
+    const buildGuidedArtifact = activeId => {
+      const createdAt = new Date().toISOString();
+      const crawl = window.NAVA_SEO_LAST_CRAWL || null;
+      const report = window.NAVA_SEO_LAST_REPORT || null;
+      const strategy = byId("seoStrategyReply")?.textContent?.trim() || "";
+      const actionStatuses = readSeoActionStatuses();
+      const actions = [...seoActionsById.values()].map(action => ({
+        ...action,
+        trackingStatus: SEO_ACTION_STATUS_LABELS[actionStatuses[action.id] || "planned"] || SEO_ACTION_STATUS_LABELS.planned
+      }));
+      const base = { schema: "nava.seo.guided-stage.v2", stage: activeId, stageTitle: guidedSteps.find(item => item.id === activeId)?.label || activeId, createdAt, site: byId("seoStrategySite")?.value?.trim() || byId("seoAuditUrl")?.value?.trim() || "" };
+      if (activeId === "overview") return { ...base, crawl: crawl ? { discovery: crawl.discovery || {}, pages: safeArray(crawl.discovery?.pages).map(page => ({ url: page.finalUrl || "", title: page.title || "", description: page.description || "", h1: safeArray(page.h1), h2: safeArray(page.h2), findings: safeArray(page.findings) })) } : null, singlePageAudit: report || null, status: crawl || report ? "completed" : "not_started" };
+      if (activeId === "gsc") return { ...base, connectionStatus: byId("seoSearchConsoleConnectionStatus")?.textContent || "", importedData: seoSearchConsoleImport || null, syncStatus: byId("seoSearchConsoleSyncStatus")?.textContent || "", status: seoSearchConsoleImport ? "data_available" : "connection_or_data_pending" };
+      if (activeId === "strategy") return { ...base, strategy, strategyPackage: strategy ? buildSeoStrategyPackage() : null, status: strategy ? "completed" : "not_started" };
+      if (activeId === "wordpress") return { ...base, connectionStatus: byId("seoWordPressConnectedStatus")?.textContent || byId("seoWordPressStatus")?.textContent || "", contentAudit: byId("seoWordPressContentAuditResults")?.innerText || "", status: byId("seoWordPressConnected")?.hidden === false ? "connected" : "connection_pending" };
+      return { ...base, actions, executionSummary: byId("seoExecutionSummary")?.innerText || "", history: readSeoExecutionHistory(), status: actions.length ? "ready_for_execution" : "strategy_required" };
+    };
     const downloadGuidedStep = () => {
       const activeId = shell.dataset.activeSeoWorkspace || "overview";
-      const activePanel = panels[activeId];
-      const step = guidedSteps.find(item => item.id === activeId) || guidedSteps[0];
-      const body = (activePanel?.innerText || "").replace(/\n{3,}/g, "\n\n").trim();
-      const report = "NAVA · گزارش مرحله " + step.label + "\n" + new Date().toLocaleString("fa-IR") + "\n\n" + body;
-      const blob = new Blob(["\ufeff", report], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url; link.download = "NAVA-SEO-" + activeId + "-" + new Date().toISOString().slice(0,10) + ".txt";
-      document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+      try {
+        const artifact = buildGuidedArtifact(activeId);
+        const blob = new Blob(["\\ufeff", JSON.stringify(artifact, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url; link.download = "NAVA-SEO-" + activeId + "-" + new Date().toISOString().slice(0,10) + ".json";
+        document.body.append(link); link.click(); link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+        if (guidedTaskStatus) guidedTaskStatus.textContent = "فایل JSON اختصاصی این مرحله آماده شد.";
+      } catch (error) {
+        if (guidedTaskStatus) guidedTaskStatus.textContent = error?.message || "ساخت فایل خروجی ممکن نشد.";
+      }
     };
+    const runGuidedDiscovery = async () => {
+      const siteInput = byId("seoStrategySite");
+      let raw = siteInput?.value?.trim() || byId("seoAuditUrl")?.value?.trim() || "";
+      if (!raw) { if (guidedTaskStatus) guidedTaskStatus.textContent = "ابتدا آدرس سایت را وارد کن."; siteInput?.focus(); return; }
+      if (!raw.includes("://")) raw = "https://" + raw;
+      let url;
+      try { url = new URL(raw); if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes(".")) throw new Error(); }
+      catch { if (guidedTaskStatus) guidedTaskStatus.textContent = "آدرس سایت معتبر نیست؛ نمونه: https://example.com"; return; }
+      if (siteInput) siteInput.value = url.origin;
+      const token = window.NAVA_SEO_CONFIG?.getToken?.();
+      if (!token) { if (guidedTaskStatus) guidedTaskStatus.textContent = "برای تحلیل کامل، ابتدا وارد حساب NAVA شو."; return; }
+      if (guidedPrimary) guidedPrimary.disabled = true;
+      if (guidedTaskStatus) guidedTaskStatus.textContent = "در حال خواندن robots.txt، sitemap و بررسی صفحات عمومی سایت…";
+      try {
+        const response = await fetch(window.NAVA_SEO_CONFIG.apiBase + "/seo-discover", {
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ url: url.href, urls: [], maxPages: 40 }), cache: "no-store"
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success || !data.discovery) throw new Error(data.error || "کشف صفحات سایت انجام نشد.");
+        window.NAVA_SEO_LAST_CRAWL = data;
+        renderStrategyDashboard(data);
+        const count = Number(data.discovery.auditedCount || data.discovery.pages?.length || 0);
+        if (guidedTaskStatus) guidedTaskStatus.textContent = "تحلیل کامل شد: " + count.toLocaleString("fa-IR") + " صفحه بررسی شد. حالا به مرحله اتصال گوگل برو.";
+        saveSeoAuditSnapshot(data);
+      } catch (error) {
+        if (guidedTaskStatus) guidedTaskStatus.textContent = error?.message || "تحلیل سایت ناموفق بود.";
+      } finally { if (guidedPrimary) guidedPrimary.disabled = false; }
+    };
+    const runGuidedPrimary = () => {
+      const id = shell.dataset.activeSeoWorkspace || "overview";
+      if (id === "overview") { runGuidedDiscovery(); return; }
+      if (id === "gsc") {
+        const sync = byId("seoSearchConsoleSync");
+        const connect = byId("seoSearchConsoleConnect");
+        if (sync && !sync.hidden && !byId("seoSearchConsolePropertyWrap")?.hidden) sync.click();
+        else if (connect && !connect.disabled) connect.click();
+        else {
+          byId("seoSearchConsoleGuideToggle")?.click();
+          if (guidedTaskStatus) guidedTaskStatus.textContent = "اتصال مستقیم فعلاً در سمت سرور فعال نیست. راهنمای CSV را باز کن یا بعداً این مرحله را تکمیل کن.";
+        }
+        return;
+      }
+      if (id === "strategy") {
+        if (byId("seoStrategySite") && !byId("seoStrategySite").value.trim()) byId("seoStrategySite").value = byId("seoAuditUrl")?.value?.trim() || "";
+        strategyForm.requestSubmit();
+        return;
+      }
+      if (id === "wordpress") {
+        const form = byId("seoWordPressConnectionForm");
+        if (form && !form.hidden) {
+          const firstEmpty = [byId("seoWordPressSite"), byId("seoWordPressUsername"), byId("seoWordPressAppPassword")].find(input => !input?.value?.trim());
+          if (firstEmpty) { firstEmpty.focus(); if (guidedTaskStatus) guidedTaskStatus.textContent = "اطلاعات اتصال را در فرم زیر وارد کن؛ رمز اصلی وردپرس را وارد نکن."; }
+          else byId("seoWordPressConnect")?.click();
+        } else if (byId("seoWordPressConnected")?.hidden === false) {
+          if (guidedTaskStatus) guidedTaskStatus.textContent = "اتصال فعال است. می‌توانی ممیزی محتوا را اجرا کنی.";
+          byId("seoWordPressRunContentAudit")?.click();
+        }
+        return;
+      }
+      if (id === "execution") {
+        byId("seoActionWorkspace")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+        if (guidedTaskStatus) guidedTaskStatus.textContent = seoActionsById.size ? "اقدام‌ها آماده بررسی هستند؛ برای هر اقدام جداگانه خروجی بگیر." : "ابتدا در مرحله استراتژی نقشه راه را تولید کن.";
+      }
+    };
+    guidedPrimary?.addEventListener("click", runGuidedPrimary);
+    guidedDownload?.addEventListener("click", downloadGuidedStep);
     guidedDownload?.addEventListener("click", downloadGuidedStep);
     guidedBack?.addEventListener("click", () => {
       const current = guidedSteps.findIndex(item => item.id === shell.dataset.activeSeoWorkspace);
@@ -2668,6 +2812,7 @@
         const step = guidedSteps[Math.max(0, index)];
         if (guidedTitle) guidedTitle.textContent = "مرحله " + (index + 1) + " از ۵ · " + step.label;
         if (guidedNote) guidedNote.textContent = step.note;
+        updateGuidedTask(id);
         if (guidedBack) guidedBack.disabled = index <= 0;
         if (guidedNext) {
           guidedNext.disabled = index >= guidedSteps.length - 1;
