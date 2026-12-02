@@ -4148,11 +4148,24 @@ function renderAdsCampaignActions(handoff) {
   const submitButton = form.querySelector('button[type="submit"]');
   if (submitButton && !submitButton.dataset.adsSubmitBound) {
     submitButton.dataset.adsSubmitBound = "true";
+    // Capture the primary click before any studio-level handler can cancel or
+    // swallow it. Prefer native requestSubmit; if the browser does not emit the
+    // submit event synchronously, dispatch the validated event as a fallback.
     submitButton.addEventListener("click", event => {
       event.preventDefault();
-      if (typeof form.requestSubmit === "function") form.requestSubmit(submitButton);
-      else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    });
+      if (!form.reportValidity()) return;
+      let submitEventSeen = false;
+      const observeSubmit = () => { submitEventSeen = true; };
+      form.addEventListener("submit", observeSubmit, { capture: true, once: true });
+      try {
+        if (typeof form.requestSubmit === "function") form.requestSubmit(submitButton);
+      } catch (error) {
+        console.warn("NAVA advertising requestSubmit fallback:", error);
+      }
+      if (!submitEventSeen) {
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      }
+    }, { capture: true });
   }
   const read = id => document.getElementById(id)?.value?.trim() || "";
   form.addEventListener("submit", event => {
