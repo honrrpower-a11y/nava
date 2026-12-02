@@ -4186,6 +4186,8 @@ function renderAdsCampaignActions(handoff) {
     const status = document.getElementById("adsCampaignStatus");
     const actions = document.getElementById("adsCampaignActions");
     if (actions) { actions.hidden = true; actions.replaceChildren(); }
+    const resultHost = document.getElementById("adsCampaignResult");
+    if (resultHost) { resultHost.hidden = true; resultHost.textContent = ""; }
     if (!getNaviToken()) {
       window.openNaviAssistant({ service: "تبلیغات", context, message });
       if (status) status.textContent = "درخواست آماده شد؛ پس از ورود به NAVI، پیام آماده‌شده را ارسال کن.";
@@ -4201,6 +4203,8 @@ function renderAdsCampaignActions(handoff) {
     const actions = document.getElementById("adsCampaignActions");
     if (status) status.textContent = "برای شروع، فقط معرفی محصول یا خدمت کافی است.";
     if (actions) { actions.hidden = true; actions.replaceChildren(); }
+    const resultHost = document.getElementById("adsCampaignResult");
+    if (resultHost) { resultHost.hidden = true; resultHost.textContent = ""; }
   });
 })();
 
@@ -4509,7 +4513,13 @@ async function sendMessageToNavi(options = {}) {
     sendRequest.disabled = true;
     sendRequest.textContent = "ناوی در حال پاسخ‌گویی...";
     setNaviStatus("پیامت ارسال شد؛ ناوی در حال بررسی آن است...");
-    showNaviReply("در حال دریافت پاسخ از ناوی...");
+    if (options.adsCampaign === true) {
+      const resultHost = document.getElementById("adsCampaignResult");
+      if (resultHost) { resultHost.hidden = false; resultHost.textContent = "در حال دریافت پاسخ از NAVI و تدوین کمپین…"; }
+      else showNaviReply("در حال دریافت پاسخ از ناوی...");
+    } else {
+      showNaviReply("در حال دریافت پاسخ از ناوی...");
+    }
   } else if (storyPlan) {
     const status = document.getElementById("storyMessage");
     if (status) { status.textContent = "NAVI در حال طراحی اسلایدهاست…"; status.classList.add("show"); }
