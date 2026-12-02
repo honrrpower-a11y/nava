@@ -56,7 +56,7 @@ test("SEO workspace persistence is authenticated, owner-scoped, bounded, and ava
   assert.match(moduleSource, /CREATE TABLE IF NOT EXISTS navi_seo_workspaces_v1/);
   assert.match(moduleSource, /PRIMARY KEY \(owner_id, site_host\)/);
   assert.match(moduleSource, /url\.pathname === "\/managed-sites\/seo-workspace"/);
-  assert.match(moduleSource, /\["GET", "PUT"\]\.includes\(request\.method\)/);
+  assert.match(moduleSource, /\["GET", "PUT", "DELETE"\]\.includes\(request\.method\)/);
   assert.match(moduleSource, /WHERE owner_id = \? AND site_host = \?/);
   assert.match(moduleSource, /WHERE owner_id = \? ORDER BY updated_at DESC LIMIT 1/);
   assert.match(moduleSource, /siteUrl: row\?\.site_url \|\| null/);
