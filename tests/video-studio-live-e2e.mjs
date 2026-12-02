@@ -242,7 +242,7 @@ try {
   assert.ok(["mixed", "image"].includes(mixedResult.contentMode), "Text/photo/music scenario did not produce image-based scenes.");
 
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
-  console.log("PASS: live NAVA generated all five scenarios; MP4 music tracks were verified with ffprobe. " +
+  console.log("PASS: live NAVA generated all five scenarios; MP4 music tracks were verified with ffprobe (workflow revision 2026-12-03). " +
     JSON.stringify({ textResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, apiResponses }));
 } finally {
   await context.close();
