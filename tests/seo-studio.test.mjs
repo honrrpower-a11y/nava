@@ -672,3 +672,21 @@ test("WordPress content audit limits scans and never applies content changes aut
   assert.match(route, /findingsCount/);
   assert.match(route, /scannedAt/);
 });
+
+
+test("guided SEO workflow exposes the complete five-stage journey and executable stage handlers", () => {
+  const start = studio.indexOf('const guidedSteps = [');
+  const end = studio.indexOf('let guidedMode = false;', start);
+  assert.ok(start >= 0 && end > start);
+  const steps = studio.slice(start, end);
+  assert.deepEqual([...steps.matchAll(/\{ id: "(overview|gsc|strategy|wordpress|execution)"/g)].map(match => match[1]), ["overview", "gsc", "strategy", "wordpress", "execution"]);
+  assert.match(studio, /async function runGuidedDiscovery\(\)/);
+  assert.match(studio, /body: JSON\.stringify\(\{ url: url\.href, urls: \[\], maxPages: 40 \}\)/);
+  assert.match(studio, /if \(id === "gsc"\)[\s\S]*?seoSearchConsoleSync[\s\S]*?seoSearchConsoleConnect/);
+  assert.match(studio, /if \(id === "strategy"\)[\s\S]*?strategyForm\.requestSubmit\(\)/);
+  assert.match(studio, /if \(id === "wordpress"\)[\s\S]*?seoWordPressConnect/);
+  assert.match(studio, /if \(id === "execution"\)[\s\S]*?seoActionWorkspace/);
+  assert.match(studio, /function buildGuidedArtifact\(activeId\)/);
+  assert.match(studio, /schema: "nava\.seo\.guided-stage\.v2"/);
+  assert.equal((studio.match(/guidedDownload\?\.addEventListener\("click", downloadGuidedStep\)/g) || []).length, 1);
+});
