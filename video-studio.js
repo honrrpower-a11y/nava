@@ -242,7 +242,9 @@
         const failedStatus=applyError
           ?"اعمال طرح ناوی با خطای اجرایی متوقف شد: "+applyError
           :"ناوی پس از یک بار بازبینی هم طرح معتبر تولید نکرد؛ هیچ تنظیمی حدسی اعمال نشد. بریف را دوباره ارسال کن.";
-        resultStatusNavi(failedStatus);if(event.detail)event.detail.status=failedStatus;
+        const validationDetail=String($("navaVideoNaviResult")?.textContent||"").trim();
+        const surfacedFailure=validationDetail&&validationDetail!==retryStatus?validationDetail:failedStatus;
+        resultStatusNavi(surfacedFailure);if(event.detail)event.detail.status=surfacedFailure;
       }
       smartAutoBuildMode=null;
       naviPlanRetryCount=0;
@@ -774,16 +776,16 @@
       '  "textPersistence": "keep",',
       '  "scenes": [{',
       '    "duration": 5,',
-      '    "images": [1, 2, 3],',
-      '    "contentMode": "mixed",',
+      '    "images": ' + JSON.stringify(imageNames.map((_,index)=>index+1)) + ',',
+      '    "contentMode": "' + (imageNames.length ? "image" : "text") + '",'
       '    "artDirection": "editorial", "photoTreatment": "cinematic", "accentColor": "#e5bd62",',
-      '    "layout": "triptych",',
-      '    "photoMotion": "slow-zoom",',
+      '    "layout": "' + (imageNames.length >= 3 ? "triptych" : imageNames.length === 2 ? "diagonal-pair" : "single") + '",'
+      '    "photoMotion": "' + (imageNames.length ? "slow-zoom" : "none") + '",'
       '    "transition": "fade",',
       '    "photoScale": 1, "photoY": 0.28, "photoSpread": 1,',
       '    "background": "default", "backgroundColor": "#18243b",',
       '    "frame": {"enabled": false, "shape": "portrait", "title": ""},',
-      '    "layers": [{"text": "تیتر کوتاه", "colorMode": "auto", "position": "top", "align": "center", "motion": "from-bottom", "delay": 0, "exit": "stay", "font": "auto", "size": 42, "style": "normal", "orientation": "horizontal", "color": "#ffffff", "underline": false}]',
+      '    "layers": ' + (imageNames.length ? "[]" : JSON.stringify([{text:"تیتر کوتاه",colorMode:"auto",position:"top",align:"center",motion:"from-bottom",delay:0,exit:"stay",font:"auto",size:42,style:"normal",orientation:"horizontal",color:"#ffffff",underline:false}])),
       "  }]",
       "}",
       "",
