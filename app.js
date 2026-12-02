@@ -4144,7 +4144,7 @@ function renderAdsCampaignActions(handoff) {
   const form = document.getElementById("adsCampaignForm");
   if (!form || form.dataset.adsCampaignInitialized === "true") return;
   form.dataset.adsCampaignInitialized = "true";
-  form.dataset.adsSubmitFix = "ads-submit-form-fallback-20261202";
+  form.dataset.adsSubmitFix = "ads-submit-handler-diagnostic-20261202";
   // Route the visible primary action through the form submission pipeline explicitly.
   // This avoids browsers/extensions or surrounding studio handlers swallowing the
   // implicit submit action while preserving native validation and one submit event.
@@ -4153,26 +4153,41 @@ function renderAdsCampaignActions(handoff) {
   // Capture the advertising submit action before document-level studio
   // delegates. Resolve the form from the stable page ID rather than relying
   // solely on button.form, and inspect the composed path for nested click targets.
-  if (!window.__navaAdsSubmitDelegateBound) {
+  const adsSubmitHandlerVersion = "ads-submit-handler-diagnostic-20261202";
+  if (form.dataset.adsSubmitCaptureBound !== adsSubmitHandlerVersion) {
+    form.dataset.adsSubmitCaptureBound = adsSubmitHandlerVersion;
     window.__navaAdsSubmitDelegateBound = true;
     window.addEventListener("click", event => {
-      const path = typeof event.composedPath === "function" ? event.composedPath() : [];
-      const button = path.find(node =>
-        node instanceof HTMLButtonElement &&
-        node.matches('#adsCampaignForm button[type="submit"]')
-      ) || (event.target instanceof Element
-        ? event.target.closest('#adsCampaignForm button[type="submit"]')
-        : null);
+      const target = event.target;
+      const button = target instanceof Element
+        ? target.closest('#adsCampaignForm button[type="submit"]')
+        : null;
+      const debug = {
+        clickSeen: Boolean(button),
+        targetTag: target instanceof Element ? target.tagName : typeof target,
+        targetId: target instanceof Element ? target.id : "",
+        buttonFound: Boolean(button)
+      };
+      window.__navaAdsSubmitDebug = debug;
       if (!button) return;
       const activeForm = document.getElementById("adsCampaignForm");
+      debug.formFound = Boolean(activeForm);
+      debug.buttonContained = Boolean(activeForm && activeForm.contains(button));
       if (!activeForm || !activeForm.contains(button)) return;
-      if (!activeForm.checkValidity()) {
+      debug.valid = activeForm.checkValidity();
+      if (!debug.valid) {
         event.preventDefault();
         activeForm.reportValidity();
         return;
       }
       event.preventDefault();
-      activeForm.requestSubmit(button);
+      try {
+        debug.requestSubmitCalled = true;
+        activeForm.requestSubmit(button);
+      } catch (error) {
+        debug.requestSubmitError = String(error?.message || error);
+        throw error;
+      }
     }, true);
   }
   const read = id => document.getElementById(id)?.value?.trim() || "";
