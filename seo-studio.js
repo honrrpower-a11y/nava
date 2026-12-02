@@ -3117,6 +3117,10 @@
         window.NAVA_SEO_REQUEST_MODE = "";
         seoStrategyRequestPending = false;
         seoStrategyRepairInProgress = false;
+        // Persist the completed repair immediately; the debounced render save
+        // is useful for edits but must not be the only durability guarantee.
+        clearTimeout(seoWorkspaceSyncTimer);
+        await saveSeoWorkspaceToServer();
         const strategyButton = byId("seoStrategySubmit");
         if (strategyButton) { strategyButton.disabled = false; strategyButton.textContent = "کشف سایت و تدوین استراتژی با NAVI"; }
         return;
@@ -3179,6 +3183,10 @@
         } else {
           window.NAVA_SEO_REQUEST_MODE = "";
           seoStrategyRequestPending = false;
+          // A generated strategy is not complete until its authenticated
+          // workspace write has finished. Do not rely only on the 650ms timer.
+          clearTimeout(seoWorkspaceSyncTimer);
+          await saveSeoWorkspaceToServer();
         }
         return;
       }
