@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      NAVA_PLAYWRIGHT_STORAGE_STATE: \${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
+      NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
