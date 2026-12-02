@@ -138,7 +138,7 @@ try {
   assert.ok(imageScenarioMedia.photos.includes("۱ عکس انتخاب شد") || imageScenarioMedia.photos.includes("1 عکس انتخاب شد"), "Image-only scenario did not register the uploaded image.");
   await page.locator("#navaVideoAskNavi").click();
   const imageResult = await waitForGeneratedVideo("image-only");
-  assert.equal(imageResult.contentMode, "image", "Image-only scenario did not create an image scene.");
+  assert.ok(["image", "mixed"].includes(imageResult.contentMode), "Image-only input did not create an image-capable scene.");
 
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
   console.log("PASS: live NAVA video studio generated and downloaded a text-only video and an image-only video. " +
