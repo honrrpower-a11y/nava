@@ -39,24 +39,11 @@ async function ensureExtendedFixtures() {
     if (!response.ok) throw new Error("Could not download the second live-test image.");
     fs.writeFileSync(secondImage, Buffer.from(await response.arrayBuffer()));
   }
-  const musicPath = "/tmp/nava-test-original-music.wav";
+  // Use an actual CC0-licensed instrumental recording, not a synthetic test tone.
+  // Source and license are documented in .github/workflows/video-engine-smoke.yml.
+  const musicPath = process.env.NAVA_TEST_MUSIC || "/tmp/nava-test-quiet-room.mp3";
   if (!fs.existsSync(musicPath) || fs.statSync(musicPath).size < 10000) {
-    const sampleRate = 22050, seconds = 5, samples = sampleRate * seconds;
-    const data = Buffer.alloc(samples * 2);
-    for (let i = 0; i < samples; i++) {
-      const t = i / sampleRate;
-      const envelope = Math.max(0, Math.min(1, t / 0.35, (seconds - t) / 0.65));
-      const chord = Math.sin(2 * Math.PI * 220 * t) * 0.42 + Math.sin(2 * Math.PI * 277.18 * t) * 0.25 + Math.sin(2 * Math.PI * 329.63 * t) * 0.18;
-      data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, chord * envelope)) * 32767), i * 2);
-    }
-    const header = Buffer.alloc(44);
-    header.write("RIFF", 0); header.writeUInt32LE(36 + data.length, 4);
-    header.write("WAVE", 8); header.write("fmt ", 12); header.writeUInt32LE(16, 16);
-    header.writeUInt16LE(1, 20); header.writeUInt16LE(1, 22);
-    header.writeUInt32LE(sampleRate, 24); header.writeUInt32LE(sampleRate * 2, 28);
-    header.writeUInt16LE(2, 32); header.writeUInt16LE(16, 34);
-    header.write("data", 36); header.writeUInt32LE(data.length, 40);
-    fs.writeFileSync(musicPath, Buffer.concat([header, data]));
+    throw new Error("A real CC0 music fixture is required; set NAVA_TEST_MUSIC to the downloaded MP3.");
   }
   return { secondImage, musicPath };
 }
