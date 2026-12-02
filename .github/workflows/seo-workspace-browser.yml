@@ -61,7 +61,8 @@ jobs:
         run: node tests/seo-workspace-browser.smoke.mjs
 
   ads-campaign-e2e:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'push'
+    needs: browser-smoke
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
