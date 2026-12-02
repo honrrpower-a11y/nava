@@ -3409,7 +3409,7 @@ async function handleChat({
                   } catch { return false; }
                 })(),
                 replyLength: String(parsed.reply || "").length,
-                replyPreview: safeNaviText(String(parsed.reply || "").slice(0, 400), 400)
+                replyPreview: safeNaviText(String(parsed.reply || "").slice(0, 5000), 400)
               }
             }
           );
