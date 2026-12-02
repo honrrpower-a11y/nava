@@ -4090,6 +4090,118 @@ function chooseService(service) {
   window.openNaviAssistant({ service });
 }
 
+function renderAdsCampaignActions(handoff) {
+  const host = document.getElementById("adsCampaignActions");
+  if (!host) return;
+  host.replaceChildren();
+  host.hidden = false;
+  const note = document.createElement("p");
+  note.textContent = "طرح کمپین آماده است. برای تولید خروجی بصری، بریف را به موتور موجود نوا منتقل کن؛ ساخت فایل پس از اجرای مرحله بعد در همان استودیو انجام می‌شود.";
+  host.appendChild(note);
+  const addAction = (label, target, primary = false) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = primary ? "btn-primary" : "btn-secondary";
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      const campaignBrief = [
+        "پروژه تبلیغاتی تهیه‌شده در استودیوی تبلیغات NAVA",
+        "محصول/خدمت: " + (handoff.product || "طبق طرح کمپین"),
+        "هدف: " + handoff.objective,
+        "مخاطب: " + (handoff.audience || "تشخیص داده‌شده در طرح کمپین"),
+        "کانال انتشار: " + handoff.channels,
+        "نوع خلاقه: " + handoff.creativeType,
+        "بودجه: " + (handoff.budget || "تعیین نشده"),
+        "شرح و مزیت محصول: " + handoff.brief,
+        "",
+        "طرح و سناریوی کمپین را در نظر بگیر و خروجی بصری متناسب بساز. اگر اطلاعات یا فایل مرجع لازم است، قبل از ساخت درخواست کن."
+      ].join("\\n");
+      if (target === "video") {
+        const field = document.getElementById("navaVideoBrief");
+        if (field) field.value = campaignBrief;
+        showPage("avPage");
+        document.getElementById("navaVideoEngine")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("navaVideoBrief")?.focus({ preventScroll: true });
+      } else {
+        const field = document.getElementById("storyInput");
+        if (field) field.value = campaignBrief + "\\n\\nپوستر یا تصاویر تبلیغاتی متناسب با هویت محصول طراحی کن؛ هر خروجی خوانا، حرفه‌ای و مناسب انتشار باشد.";
+        showPage("storyPage");
+        document.getElementById("storyInput")?.focus({ preventScroll: true });
+      }
+    });
+    host.appendChild(button);
+  };
+  if (/عکس|هر دو|هوشمند/.test(handoff.creativeType)) addAction("ساخت تصویر و پوستر تبلیغاتی", "image", true);
+  if (/ویدئو|هر دو|هوشمند/.test(handoff.creativeType)) addAction("ساخت ویدئوی تبلیغاتی", "video", true);
+}
+
+// Advertising studio: create a campaign plan with NAVI, then hand the approved
+// creative brief to the existing image/story or video production engines.
+(() => {
+  const form = document.getElementById("adsCampaignForm");
+  if (!form) return;
+  const read = id => document.getElementById(id)?.value?.trim() || "";
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const handoff = {
+      product: read("adsProduct"),
+      objective: document.getElementById("studioTask-ads")?.selectedOptions?.[0]?.textContent?.trim() || "",
+      audience: read("studioAudience-ads"),
+      channels: document.getElementById("adsChannels")?.value || "",
+      creativeType: document.getElementById("adsCreativeType")?.value || "",
+      budget: read("adsBudget"),
+      brief: read("studioBrief-ads")
+    };
+    if (!handoff.product && !handoff.brief) {
+      const status = document.getElementById("adsCampaignStatus");
+      if (status) status.textContent = "برای شروع، محصول یا خدمت را معرفی کن.";
+      document.getElementById("adsProduct")?.focus();
+      return;
+    }
+    const context = {
+      product: handoff.product,
+      objective: handoff.objective,
+      audience: handoff.audience,
+      channels: handoff.channels,
+      creativeType: handoff.creativeType,
+      budget: handoff.budget,
+      brief: handoff.brief
+    };
+    const message = [
+      "در استودیوی تبلیغات NAVA، برای محصول یا خدمت زیر یک کمپین تبلیغاتی حرفه‌ای طراحی کن.",
+      "ابتدا نیاز بازار و مخاطب را تحلیل کن؛ اگر داده کافی نداری، فرضیه‌ها را شفاف علامت بزن و واقعیت نساز.",
+      "خروجی را با این بخش‌ها ارائه کن: خلاصه کمپین، پیشنهاد ارزش و تمایز، پیام محوری و لحن، ایده خلاق اصلی، نسخه‌های تبلیغاتی و CTA، سناریوی تصویری/ویدئویی، پیشنهاد کانال و قالب، برنامه انتشار و شاخص‌های سنجش.",
+      "اگر خروجی بصری انتخاب شده، یک بریف تولید دقیق و مستقل برای عکس/پوستر و/یا ویدئو بنویس که بعداً در موتور بصری NAVA اجرا شود. ادعاهای غیرقابل‌اثبات و تضمین فروش نداشته باش.",
+      "محصول/خدمت: " + (handoff.product || "در شرح درخواست"),
+      "هدف: " + handoff.objective,
+      "مخاطب: " + (handoff.audience || "خودت پیشنهاد بده"),
+      "کانال: " + handoff.channels,
+      "نوع خروجی بصری: " + handoff.creativeType,
+      "بودجه: " + (handoff.budget || "نامشخص؛ پیشنهاد کم‌هزینه و مقیاس‌پذیر بده"),
+      "شرح و مزیت‌ها: " + (handoff.brief || "از اطلاعات موجود سؤال‌های ضروری را مشخص کن")
+    ].join("\\n\\n");
+    const status = document.getElementById("adsCampaignStatus");
+    const actions = document.getElementById("adsCampaignActions");
+    if (actions) { actions.hidden = true; actions.replaceChildren(); }
+    if (!getNaviToken()) {
+      window.openNaviAssistant({ service: "تبلیغات", context, message });
+      if (status) status.textContent = "درخواست آماده شد؛ پس از ورود به NAVI، پیام آماده‌شده را ارسال کن.";
+      return;
+    }
+    if (Array.from(serviceSelect.options).some(option => option.value === "تبلیغات")) serviceSelect.value = "تبلیغات";
+    updateNaviAssistantContext("تبلیغات", context);
+    if (status) status.textContent = "درخواست کمپین به NAVI ارسال شد؛ در حال تدوین طرح…";
+    sendMessageToNavi({ messageOverride: message, serviceOverride: "تبلیغات", contextOverride: context, adsCampaign: true, adsHandoff: handoff });
+  });
+  form.addEventListener("reset", () => {
+    const status = document.getElementById("adsCampaignStatus");
+    const actions = document.getElementById("adsCampaignActions");
+    if (status) status.textContent = "برای شروع، فقط معرفی محصول یا خدمت کافی است.";
+    if (actions) { actions.hidden = true; actions.replaceChildren(); }
+  });
+})();
+
 // The Office brief form submits the user instruction through the authenticated
 // NAVI flow. Extracted file text remains reference context, never edit consent.
 
@@ -4543,6 +4655,11 @@ async function sendMessageToNavi(options = {}) {
       if (contentHandoff) {
         renderContentHandoffAction(reply, contentHandoff);
         window.navaPendingContentHandoff = null;
+      }
+      if (options.adsCampaign === true && options.adsHandoff) {
+        renderAdsCampaignActions(options.adsHandoff);
+        const status = document.getElementById("adsCampaignStatus");
+        if (status) status.textContent = "طرح کمپین از NAVI دریافت شد؛ مسیر تولید خلاقه را انتخاب کن.";
       }
     }
     try {
