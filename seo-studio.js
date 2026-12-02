@@ -2837,11 +2837,13 @@
       }
     };
     activateSeoWorkspace = activate;
+    definitions.forEach(item => {
+      const tab = nav.querySelector('[data-seo-workspace-tab="' + item.id + '"]');
+      tab?.addEventListener("click", () => activate(item.id));
+    });
     nav.addEventListener("click", event => {
       const strategyShortcut = event.target.closest("[data-seo-open-strategy]");
-      if (strategyShortcut) { activate("strategy"); return; }
-      const tab = event.target.closest("[data-seo-workspace-tab]");
-      if (tab) activate(tab.dataset.seoWorkspaceTab);
+      if (strategyShortcut) activate("strategy");
     });
     nav.addEventListener("keydown", event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
