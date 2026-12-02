@@ -93,7 +93,7 @@ jobs:
         shell: bash
         run: |
           for attempt in $(seq 1 60); do
-            if curl -fsS "https://honrrpower-a11y.github.io/nava/app.js?v=ads-submit-fallback-20261202" -o /tmp/nava-live-app.js && grep -q 'ads-submit-fallback-20261202' /tmp/nava-live-app.js; then
+            if curl -fsS "https://honrrpower-a11y.github.io/nava/app.js?v=ads-submit-window-capture-20261202" -o /tmp/nava-live-app.js && grep -q 'ads-submit-window-capture-20261202' /tmp/nava-live-app.js; then
               echo "The cache-busted advertising form submit fix is live."
               exit 0
             fi
