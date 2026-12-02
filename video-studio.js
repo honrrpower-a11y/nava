@@ -161,14 +161,14 @@
     const enumValue=(value,allowedValues,fallback)=>allowedValues.includes(value)?value:fallback;
     plan.scenes = plan.scenes.map(scene => {
       if (!scene || typeof scene !== "object") return scene;
-      const photoRefs = Array.isArray(scene.images) && scene.images.length
-        ? scene.images
-        : Array.isArray(scene.photos) && scene.photos.length
-          ? scene.photos
-          : Array.isArray(scene.photoIndices) ? scene.photoIndices : [];
-      const rawImages = scenes.length
-        ? photoRefs.map(index => Number(index) + (Number(index) === 0 ? 1 : 0))
-        : [];
+      const rawImages = !scenes.length ? []
+        : Array.isArray(scene.images) && scene.images.length
+          ? scene.images
+          : Array.isArray(scene.photos) && scene.photos.length
+            ? scene.photos.map(index => Number(index) + 1)
+            : Array.isArray(scene.photoIndices)
+              ? scene.photoIndices.map(index => Number(index) + 1)
+              : [];
       const rawLayers = Array.isArray(scene.layers) ? scene.layers : [];
       const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
       const hasImages = rawImages.length > 0;
