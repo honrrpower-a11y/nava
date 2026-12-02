@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { chromium } from "playwright";
+
+const baseUrl = process.env.NAVA_BASE_URL || "https://honrrpower-a11y.github.io/nava/";
+const statePath = process.env.NAVA_PLAYWRIGHT_STATE_PATH || "/tmp/nava-playwright-state.json";
+assert.ok(fs.existsSync(statePath), "NAVA_PLAYWRIGHT_STORAGE_STATE was not supplied.");
+
+const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
+const origin = "https://honrrpower-a11y.github.io";
+const originState = (state.origins || []).find(item => item.origin === origin);
+const tokenItem = originState?.localStorage?.find(item => item.name === "nava_navi_session");
+assert.ok(tokenItem?.value, "Saved browser state does not contain a NAVA NAVI session.");
+
+const refreshResponse = await fetch("https://nava-music-api.honrrpower.workers.dev/navi-session-refresh", {
+  method: "POST",
+  headers: { Origin: origin, Authorization: "Bearer " + tokenItem.value }
+});
+const refreshPayload = await refreshResponse.json().catch(() => ({}));
+if (refreshResponse.ok && refreshPayload.success && refreshPayload.token) {
+  tokenItem.value = refreshPayload.token;
+  const expiry = String(Date.now() + Number(refreshPayload.expiresIn || 43200) * 1000);
+  const expiryItem = originState.localStorage.find(item => item.name === "nava_navi_expiry");
+  if (expiryItem) expiryItem.value = expiry;
+  else originState.localStorage.push({ name: "nava_navi_expiry", value: expiry });
+  fs.writeFileSync(statePath, JSON.stringify(state), { mode: 0o600 });
+  console.log("SESSION_REFRESH: authenticated browser state renewed.");
+} else {
+  console.log("SESSION_REFRESH: existing session refresh returned HTTP " + refreshResponse.status + "; attempting it as supplied.");
+}
+
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ storageState: statePath });
+const page = await context.newPage();
+page.setDefaultTimeout(20000);
+const browserErrors = [];
+page.on("pageerror", error => browserErrors.push(String(error?.message || error)));
+try {
+  const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
+  assert.ok(response?.ok(), "NAVA live site did not load: HTTP " + response?.status());
+  await page.waitForSelector("#adsCampaignForm", { state: "attached", timeout: 30000 });
+  const session = await page.evaluate(() => ({
+    token: Boolean(window.NAVA_SEO_CONFIG?.getToken?.() || localStorage.getItem("nava_navi_session")),
+    page: location.href
+  }));
+  assert.ok(session.token, "Authenticated NAVA session is not available in the live app.");
+
+  await page.evaluate(() => window.showPage?.("adsPage"));
+  await page.locator("#adsCampaignForm").waitFor({ state: "visible", timeout: 15000 });
+  await page.locator("#adsProduct").fill("کافه آزمایشی NAVI — قهوه تخصصی");
+  await page.locator("#studioTask-ads").selectOption({ label: "معرفی محصول یا خدمت" });
+  await page.locator("#studioAudience-ads").fill("کارمندان و دانشجویان اطراف کافه");
+  await page.locator("#adsChannels").selectOption({ label: "اینستاگرام و شبکه‌های اجتماعی" });
+  await page.locator("#adsCreativeType").selectOption({ label: "عکس و ویدئو با هم" });
+  await page.locator("#adsBudget").fill("بودجه آزمایشی؛ بدون خرید رسانه");
+  await page.locator("#studioBrief-ads").fill("کافه‌ای با قهوه تازه‌دم، فضای آرام برای مطالعه و اینترنت رایگان. هدف فقط آزمایش طراحی کمپین است؛ ادعای تخفیف یا فروش تضمینی نساز.");
+  await page.locator("#adsCampaignForm button[type=submit]").click();
+
+  await page.waitForFunction(() => {
+    const result = document.querySelector("#adsCampaignResult");
+    const actions = document.querySelector("#adsCampaignActions");
+    const text = result?.textContent?.trim() || "";
+    return text.length > 500 || Boolean(actions && !actions.hidden && actions.children.length);
+  }, null, { timeout: 240000 });
+  const campaign = await page.evaluate(() => ({
+    result: document.querySelector("#adsCampaignResult")?.textContent?.trim() || "",
+    resultVisible: !document.querySelector("#adsCampaignResult")?.hidden,
+    status: document.querySelector("#adsCampaignStatus")?.textContent?.trim() || "",
+    actionsVisible: !document.querySelector("#adsCampaignActions")?.hidden,
+    actions: [...(document.querySelector("#adsCampaignActions")?.querySelectorAll("button") || [])].map(button => button.textContent.trim())
+  }));
+  console.log("ADS_CAMPAIGN_RESULT " + JSON.stringify({
+    chars: campaign.result.length,
+    status: campaign.status,
+    actions: campaign.actions,
+    preview: campaign.result.slice(0, 900)
+  }));
+  assert.ok(campaign.resultVisible && campaign.result.length > 500,
+    "NAVI did not render a substantive campaign response in the advertising result panel.");
+  assert.ok(campaign.actionsVisible, "Campaign handoff actions were not rendered.");
+  assert.ok(campaign.actions.some(label => label.includes("تصویر")), "Image/story handoff button is missing.");
+  assert.ok(campaign.actions.some(label => label.includes("ویدئو")), "Video handoff button is missing.");
+
+  await page.getByRole("button", { name: /ساخت تصویر و پوستر تبلیغاتی/ }).click();
+  await page.locator("#storyPage").waitFor({ state: "visible", timeout: 15000 });
+  const imageBrief = await page.locator("#storyInput").inputValue();
+  assert.ok(imageBrief.includes("کافه آزمایشی NAVI"), "Campaign product details did not reach the image/story studio.");
+  assert.ok(imageBrief.includes("اینستاگرام و شبکه‌های اجتماعی"), "Campaign channel did not reach the image/story studio.");
+  console.log("PASS: campaign handoff populated the image/story studio brief.");
+
+  await page.evaluate(() => window.showPage?.("adsPage"));
+  await page.locator("#adsCampaignActions").waitFor({ state: "visible", timeout: 15000 });
+  await page.getByRole("button", { name: /ساخت ویدئوی تبلیغاتی/ }).click();
+  await page.locator("#avPage").waitFor({ state: "visible", timeout: 15000 });
+  const videoBrief = await page.locator("#navaVideoBrief").inputValue();
+  assert.ok(videoBrief.includes("کافه آزمایشی NAVI"), "Campaign product details did not reach the video studio.");
+  assert.ok(videoBrief.includes("اینستاگرام و شبکه‌های اجتماعی"), "Campaign channel did not reach the video studio.");
+  assert.ok(videoBrief.includes("طرح و سناریوی کمپین"), "Video handoff omitted the instruction to use the campaign plan.");
+  console.log("PASS: campaign handoff populated the video studio brief.");
+
+  assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
+  console.log("PASS: authenticated live advertising campaign E2E completed; no ad was published and no media spend was made.");
+} finally {
+  await context.close();
+  await browser.close();
+}
