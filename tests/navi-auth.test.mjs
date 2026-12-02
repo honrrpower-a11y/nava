@@ -33,6 +33,23 @@ test("signed sessions retain the server-selected user identity and role", async 
   assert.equal(session.role, "user");
 });
 
+test("expired owner sessions can only be verified inside the bounded refresh grace period", async () => {
+  const { base64UrlEncode, getNaviSigningKey } = await import("../modules/navi-auth.js");
+  const secret = "test-session-secret-with-enough-entropy";
+  const now = Math.floor(Date.now() / 1000);
+  const payload = {
+    iss: "nava-navi", sub: "owner", name: "مالک", role: "owner",
+    iat: now - 13 * 60 * 60, exp: now - 60 * 60
+  };
+  const payloadPart = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await getNaviSigningKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payloadPart));
+  const token = payloadPart + "." + base64UrlEncode(new Uint8Array(signature));
+  assert.equal(await verifyNaviSession(token, secret), null);
+  assert.equal((await verifyNaviSession(token, secret, { allowExpiredWithinSeconds: 48 * 60 * 60 }))?.sub, "owner");
+  assert.equal(await verifyNaviSession(token, secret, { allowExpiredWithinSeconds: 30 * 60 }), null);
+});
+
 test("session verification rejects a modified token", async () => {
   const token = await createNaviSession("test-session-secret");
   const changed = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
