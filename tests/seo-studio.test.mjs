@@ -686,7 +686,7 @@ test("guided SEO workflow exposes the complete five-stage journey and executable
   assert.match(studio, /if \(id === "strategy"\)[\s\S]*?strategyForm\.requestSubmit\(\)/);
   assert.match(studio, /if \(id === "wordpress"\)[\s\S]*?seoWordPressConnect/);
   assert.match(studio, /if \(id === "execution"\)[\s\S]*?seoActionWorkspace/);
-  assert.match(studio, /function buildGuidedArtifact\(activeId\)/);
+  assert.match(studio, /const buildGuidedArtifact = activeId =>/);
   assert.match(studio, /schema: "nava\.seo\.guided-stage\.v2"/);
   assert.equal((studio.match(/guidedDownload\?\.addEventListener\("click", downloadGuidedStep\)/g) || []).length, 1);
 });
