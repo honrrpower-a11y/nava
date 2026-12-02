@@ -64,7 +64,30 @@ try {
   await page.locator("#adsCreativeType").selectOption({ label: "عکس و ویدئو با هم" });
   await page.locator("#adsBudget").fill("بودجه آزمایشی؛ بدون خرید رسانه");
   await page.locator("#studioBrief-ads").fill("کافه‌ای با قهوه تازه‌دم، فضای آرام برای مطالعه و اینترنت رایگان. هدف فقط آزمایش طراحی کمپین است؛ ادعای تخفیف یا فروش تضمینی نساز.");
+  const formDiagnostics = await page.evaluate(() => {
+    const form = document.querySelector("#adsCampaignForm");
+    const button = form?.querySelector('button[type="submit"]');
+    return {
+      formExists: Boolean(form),
+      formVisible: Boolean(form && form.getClientRects().length),
+      valid: form?.checkValidity(),
+      invalidFields: [...(form?.elements || [])].filter(el => !el.checkValidity()).map(el => ({
+        id: el.id, name: el.name, value: el.value, message: el.validationMessage
+      })),
+      buttonDisabled: button?.disabled,
+      activePage: document.querySelector(".page.active")?.id || document.querySelector(".page:not([hidden])")?.id || "",
+      appBuild: [...document.scripts].find(s => s.src.includes("app.js"))?.src || ""
+    };
+  });
+  let submitEventSeen = false;
+  await page.evaluate(() => {
+    const form = document.querySelector("#adsCampaignForm");
+    form?.addEventListener("submit", () => { window.__adsCampaignSubmitSeen = true; }, { capture: true, once: true });
+    window.__adsCampaignSubmitSeen = false;
+  });
   await page.locator("#adsCampaignForm button[type=submit]").click();
+  submitEventSeen = await page.evaluate(() => Boolean(window.__adsCampaignSubmitSeen));
+  console.log("ADS_FORM_SUBMIT_DIAGNOSTICS " + JSON.stringify({ formDiagnostics, submitEventSeen }));
 
   await page.waitForFunction(() => {
     const result = document.querySelector("#adsCampaignResult");
@@ -83,7 +106,7 @@ try {
       assistantStatus: document.querySelector("#naviStatus")?.textContent || ""
     }));
     throw new Error("Campaign request did not reach a terminal UI state. " +
-      JSON.stringify({ diagnostic, apiResponses, failedRequests, consoleErrors, browserErrors }) +
+      JSON.stringify({ formDiagnostics, submitEventSeen, diagnostic, apiResponses, failedRequests, consoleErrors, browserErrors }) +
       " | " + error.message);
   });
   const campaign = await page.evaluate(() => ({
