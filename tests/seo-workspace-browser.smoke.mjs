@@ -285,20 +285,28 @@ try {
           await page.locator("#seoStrategySite").fill(generationSite);
           await page.locator("#seoStrategySubmit").click();
           await page.waitForFunction(
-            ({ previous, site }) => {
+            ({ previous }) => {
               const reply = (document.querySelector("#seoStrategyReply")?.textContent || "").trim();
               const status = (document.querySelector("#seoStrategyStatus")?.textContent || "").trim();
               const actions = document.querySelectorAll("#seoRoadmapActionList .seo-roadmap-action").length;
-              return reply.length > 300 && reply !== previous && actions >= 8 &&
-                !/در حال (?:کشف|تدوین|ارسال|خواندن)/.test(status);
+              const success = reply.length > 300 && reply !== previous && actions >= 8 &&
+                !/در حال (?:کشف|تدوین|ارسال|خواندن|تکمیل)/.test(status);
+              const failed = /ناموفق|خطا|پایان یافته|معتبر نیست|پاسخ خالی/.test(status);
+              return success || failed;
             },
-            { previous: expectedStrategy, site: generationSite },
+            { previous: expectedStrategy },
             { timeout: 240000 }
           );
           const generated = await page.evaluate(() => ({
             reply: (document.querySelector("#seoStrategyReply")?.textContent || "").trim(),
             actions: [...document.querySelectorAll("#seoRoadmapActionList .seo-roadmap-action")].map(node => node.innerText.trim()),
             status: (document.querySelector("#seoStrategyStatus")?.textContent || "").trim()
+          }));
+          console.log("LIVE_SEO_STRATEGY_RESULT " + JSON.stringify({
+            status: generated.status,
+            replyCharacters: generated.reply.length,
+            actionCount: generated.actions.length,
+            replyPreview: generated.reply.slice(0, 1200)
           }));
           assert.ok(generated.reply !== expectedStrategy, "NAVI did not replace the previous strategy with a fresh response.");
           assert.ok(/A-01/.test(generated.reply) && /A-08/.test(generated.reply),
