@@ -168,7 +168,7 @@ test("SEO strategy completeness validator rejects generic answers and accepts fu
     "P-01 P-02 P-03 P-04 P-05",
     rows,
     "صفحه اصلی → صفحه ابزارها\\nصفحه مقاله → صفحه خدمات\\nصفحه راهنما → صفحه ثبت‌نام"
-  ].join("\\n");
+  ].join("\n");
   assert.deepEqual(getSeoStrategyOutputIssues(valid), []);
 });
 
@@ -223,7 +223,7 @@ test("SEO strategy validator accepts a focused eight-action supplement appended 
     "K-01 K-02 K-03 K-04",
     "P-01 P-02 P-03 P-04 P-05",
     "لینک داخلی: صفحه الف → صفحه ب؛ صفحه ب → صفحه ج؛ صفحه ج → صفحه د"
-  ].join("\\n");
+  ].join("\n");
   const periods = ["روزهای 1 تا 30", "روزهای 1 تا 30", "روزهای 31 تا 60", "روزهای 31 تا 60", "روزهای 31 تا 60", "روزهای 61 تا 90", "روزهای 61 تا 90", "روزهای 61 تا 90"];
   const actions = periods.map((period, index) => [
     `A-${String(index + 1).padStart(2, "0")} اقدام اجرایی ${index + 1}`,
@@ -236,7 +236,7 @@ test("SEO strategy validator accepts a focused eight-action supplement appended 
     "KPI: رشد کلیک ارگانیک",
     "وضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده",
     "اولویت: P1"
-  ].join("\\n")).join("\\n");
+  ].join("\n")).join("\n");
   assert.deepEqual(getSeoStrategyOutputIssues(base + "\\n" + actions), []);
 });
 
