@@ -1015,3 +1015,19 @@
 .seo-connection-lab-entry a{display:flex;flex-direction:column;gap:5px;color:var(--text);font-weight:800;text-decoration:none}
 .seo-connection-lab-entry a span{color:var(--muted);font-size:.82rem;font-weight:500;line-height:1.7}
 .seo-connection-lab-entry a:hover{color:var(--gold)}
+
+/* Two independent SEO workflows: guided NAVI journey and manual workspace. */
+#seoPage .seo-dual-entry{display:grid;gap:18px;margin:18px 0 20px;padding:clamp(16px,3vw,26px);border:1px solid var(--border);border-radius:20px;background:var(--panel, var(--surface))}
+#seoPage .seo-dual-entry-heading h2{margin:5px 0;color:var(--text);font-size:clamp(1.15rem,2.4vw,1.55rem)}
+#seoPage .seo-dual-entry-heading p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.8}
+#seoPage .seo-dual-entry .seo-mode-entry-cards{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#seoPage .seo-dual-entry .seo-mode-entry-card{min-height:210px}
+#seoPage .seo-guided-controls{display:grid;gap:12px;margin:16px 0;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--panel, var(--surface))}
+#seoPage .seo-guided-progress{display:grid;gap:5px}
+#seoPage .seo-guided-progress strong{color:var(--text);font-size:1rem}
+#seoPage .seo-guided-progress span{color:var(--muted);font-size:.82rem;line-height:1.8}
+#seoPage .seo-guided-actions{display:flex;flex-wrap:wrap;gap:9px}
+#seoPage .seo-guided-actions button{min-height:42px}
+#seoPage .seo-workspace-tabs.is-guided .seo-workspace-tab-copy small{display:none}
+#seoPage .seo-workspace-tabs.is-guided{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:700px){#seoPage .seo-dual-entry .seo-mode-entry-cards{grid-template-columns:1fr}#seoPage .seo-dual-entry .seo-mode-entry-card{min-height:0}#seoPage .seo-workspace-tabs.is-guided{grid-template-columns:repeat(2,minmax(0,1fr))}}
