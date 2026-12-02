@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 
 const baseUrl = process.env.NAVA_BASE_URL || "https://honrrpower-a11y.github.io/nava/";
@@ -111,7 +112,7 @@ async function openVideoStudio() {
   await page.locator("#navaVideoAskNavi").waitFor({ state: "visible" });
 }
 
-async function waitForGeneratedVideo(label) {
+async function waitForGeneratedVideo(label, expectAudio = false) {
   try {
     await page.waitForFunction(() => {
       const link = document.querySelector("#navaVideoDownload");
@@ -159,7 +160,15 @@ async function waitForGeneratedVideo(label) {
   await download.saveAs(path);
   const size = fs.statSync(path).size;
   assert.ok(size > 10000, label + ": generated video file is unexpectedly small (" + size + " bytes).");
-  const result = { ...details, savedAs: path, bytes: size, suggestedFilename: download.suggestedFilename() };
+  const probe = JSON.parse(execFileSync("ffprobe", [
+    "-v", "error", "-show_entries", "stream=codec_type,codec_name", "-show_entries", "format=duration", "-of", "json", path
+  ], { encoding: "utf8" }));
+  const audioStream = (probe.streams || []).find(stream => stream.codec_type === "audio");
+  if (expectAudio) {
+    assert.ok(audioStream, label + ": selected background music is missing from the downloaded MP4 audio track.");
+    assert.ok(Number(probe.format?.duration) > 0, label + ": MP4 audio/video duration is invalid.");
+  }
+  const result = { ...details, audioCodec: audioStream?.codec_name || "", audioTrack: Boolean(audioStream), savedAs: path, bytes: size, suggestedFilename: download.suggestedFilename() };
   console.log("VIDEO_E2E_RESULT " + JSON.stringify({ label, ...result }));
   return result;
 }
@@ -202,10 +211,11 @@ try {
   await page.locator("#navaVideoImage").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 120000 });
-  assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 1, "Single-photo-plus-music scenario did not retain exactly one photo.");
+  const onePhotoLabel = await page.locator("#navaVideoNaviPhotosLabel").textContent();
+  assert.match(onePhotoLabel, /(?:۱|1) عکس انتخاب شد/, "Single-photo-plus-music scenario did not retain exactly one analyzed photo.");
   assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 1, "Single-photo-plus-music scenario did not retain its music file.");
   await page.locator("#navaVideoAskNavi").click();
-  const onePhotoMusicResult = await waitForGeneratedVideo("one-photo-music");
+  const onePhotoMusicResult = await waitForGeneratedVideo("one-photo-music", true);
   assert.ok(["image", "mixed"].includes(onePhotoMusicResult.contentMode), "One-photo-plus-music scenario did not create an image scene.");
 
   // Scenario 4: multiple distinct photos plus music and a creative brief.
@@ -214,10 +224,11 @@ try {
   await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
-  assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 2, "Multi-photo scenario did not retain two uploaded images.");
+  const multiPhotoLabel = await page.locator("#navaVideoNaviPhotosLabel").textContent();
+  assert.match(multiPhotoLabel, /(?:۲|2) عکس انتخاب شد/, "Multi-photo scenario did not retain both analyzed photos.");
   assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 1, "Multi-photo scenario did not retain its music file.");
   await page.locator("#navaVideoAskNavi").click();
-  const multiPhotoMusicResult = await waitForGeneratedVideo("multi-photo-music");
+  const multiPhotoMusicResult = await waitForGeneratedVideo("multi-photo-music", true);
   assert.ok(["image", "mixed"].includes(multiPhotoMusicResult.contentMode), "Multi-photo-plus-music scenario did not create image-capable scenes.");
 
   // Scenario 5: combined text, photos and music (full NAVI path).
@@ -227,7 +238,7 @@ try {
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
   await page.locator("#navaVideoAskNavi").click();
-  const mixedResult = await waitForGeneratedVideo("text-photo-music");
+  const mixedResult = await waitForGeneratedVideo("text-photo-music", true);
   assert.ok(["mixed", "image"].includes(mixedResult.contentMode), "Text/photo/music scenario did not produce image-based scenes.");
 
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
