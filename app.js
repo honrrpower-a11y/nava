@@ -4149,26 +4149,25 @@ function renderAdsCampaignActions(handoff) {
   // This avoids browsers/extensions or surrounding studio handlers swallowing the
   // implicit submit action while preserving native validation and one submit event.
   const submitButton = form.querySelector('button[type="submit"]');
-  if (submitButton && !submitButton.dataset.adsSubmitBound) {
-    submitButton.dataset.adsSubmitBound = "true";
-    // Capture the primary click before any studio-level handler can cancel or
-    // swallow it. Prefer native requestSubmit; if the browser does not emit the
-    // submit event synchronously, dispatch the validated event as a fallback.
-    submitButton.addEventListener("click", event => {
+  if (submitButton) submitButton.dataset.adsSubmitBound = "true";
+  // Use a document-level capture listener because the studio is mounted
+  // dynamically and other studio handlers may stop the button's click event.
+  if (!document.documentElement.dataset.adsSubmitDelegateBound) {
+    document.documentElement.dataset.adsSubmitDelegateBound = "true";
+    document.addEventListener("click", event => {
+      const target = event.target;
+      const button = target instanceof Element
+        ? target.closest('#adsCampaignForm button[type="submit"]')
+        : null;
+      if (!button) return;
+      const activeForm = button.form;
+      if (!activeForm) return;
       event.preventDefault();
-      if (!form.reportValidity()) return;
-      let submitEventSeen = false;
-      const observeSubmit = () => { submitEventSeen = true; };
-      form.addEventListener("submit", observeSubmit, { capture: true, once: true });
-      try {
-        if (typeof form.requestSubmit === "function") form.requestSubmit(submitButton);
-      } catch (error) {
-        console.warn("NAVA advertising requestSubmit fallback:", error);
-      }
-      if (!submitEventSeen) {
-        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-      }
-    }, { capture: true });
+      if (!activeForm.reportValidity()) return;
+      // This form is an application workflow, not a network form submission.
+      // Dispatch the submit event explicitly so its single NAVI handler runs.
+      activeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    }, true);
   }
   const read = id => document.getElementById(id)?.value?.trim() || "";
   form.addEventListener("submit", event => {
