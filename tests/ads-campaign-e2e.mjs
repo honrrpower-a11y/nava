@@ -58,7 +58,7 @@ try {
   await page.evaluate(() => window.showPage?.("adsPage"));
   await page.locator("#adsCampaignForm").waitFor({ state: "visible", timeout: 15000 });
   const submitFix = await page.locator("#adsCampaignForm").getAttribute("data-ads-submit-fix");
-  assert.equal(submitFix, "ads-submit-dispatch-20261202", "The cache-busted advertising submit handler is not active on the live site.");
+  assert.equal(submitFix, "ads-submit-direct-handler-20261202", "The cache-busted advertising submit handler is not active on the live site.");
   const submitBound = await page.locator("#adsCampaignForm button[type=submit]").getAttribute("data-ads-submit-bound");
   assert.equal(submitBound, "true", "The advertising submit button handler was not bound.");
   await page.locator("#adsProduct").fill("کافه آزمایشی NAVI — قهوه تخصصی");
@@ -88,13 +88,14 @@ try {
       appBuild: [...document.scripts].find(s => s.src.includes("app.js"))?.src || ""
     };
   });
-  assert.ok(formDiagnostics.appBuild.includes("ads-submit-dispatch-20261202"),
+  assert.ok(formDiagnostics.appBuild.includes("ads-submit-direct-handler-20261202"),
     "Live index.html still points to an outdated app.js cache version: " + formDiagnostics.appBuild);
   let submitEventSeen = false;
   await page.evaluate(() => {
     const form = document.querySelector("#adsCampaignForm");
     form?.addEventListener("submit", () => { window.__adsCampaignSubmitSeen = true; }, { capture: true, once: true });
     window.__adsCampaignSubmitSeen = false;
+    window.__navaAdsCampaignHandlerInvoked = false;
     window.__adsWindowClickSeen = false;
     window.addEventListener("click", event => {
       const target = event.target;
@@ -104,14 +105,14 @@ try {
     }, true);
   });
   await page.locator("#adsCampaignForm button[type=submit]").click();
-  submitEventSeen = await page.evaluate(() => Boolean(window.__adsCampaignSubmitSeen));
+  submitEventSeen = await page.evaluate(() => Boolean(window.__navaAdsCampaignHandlerInvoked));
   const clickDiagnostics = await page.evaluate(() => ({
     windowClickSeen: Boolean(window.__adsWindowClickSeen),
     submitDelegateBound: window.__navaAdsSubmitDelegateBound === true,
     submitDebug: window.__navaAdsSubmitDebug || null
   }));
   console.log("ADS_FORM_SUBMIT_DIAGNOSTICS " + JSON.stringify({ formDiagnostics, clickDiagnostics, submitEventSeen }));
-  assert.ok(submitEventSeen, "Advertising submit button did not dispatch the form submit event.");
+  assert.ok(submitEventSeen, "Advertising submit button did not invoke the campaign handler.");
 
   await page.waitForFunction(() => {
     const result = document.querySelector("#adsCampaignResult");
