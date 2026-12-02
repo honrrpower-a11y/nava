@@ -36,7 +36,8 @@ export async function createNaviSession(secret, user = {}) {
 }
 
 // Returns the verified session claims, or null. Never trusts unsigned client fields.
-export async function verifyNaviSession(token, secret) {
+export async function verifyNaviSession(token, secret, options = {}) {
+  const allowExpiredWithinSeconds = Math.max(0, Math.min(48 * 60 * 60, Number(options.allowExpiredWithinSeconds) || 0));
   try {
     if (typeof token !== "string" || token.length > 2000) return null;
     const parts = token.split(".");
@@ -55,7 +56,7 @@ export async function verifyNaviSession(token, secret) {
     if (
       payload.iss !== "nava-navi" ||
       typeof payload.sub !== "string" || !payload.sub ||
-      !Number.isFinite(payload.exp) || payload.exp <= now ||
+      !Number.isFinite(payload.exp) || payload.exp <= now - allowExpiredWithinSeconds ||
       !Number.isFinite(payload.iat) || payload.iat > now + 60 ||
       !["owner", "user"].includes(payload.role)
     ) return null;
