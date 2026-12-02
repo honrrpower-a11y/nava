@@ -3349,7 +3349,57 @@ async function handleChat({
   }
 
   if (isSeoStrategyRequest) {
-    const initialIssues = getSeoStrategyOutputIssues(parsed.reply);
+    let initialIssues = getSeoStrategyOutputIssues(parsed.reply);
+    if (initialIssues.length) {
+      // A long strategy can be sound while the model omits the separately
+      // labeled action blocks. Repair only that missing deliverable first,
+      // preserving the verified strategy instead of asking the model to
+      // regenerate the entire document and risk losing other sections.
+      const actionOnlyIssuePattern = /اقدام اجرایی|اقدام در روزهای|بازه اجرا برای هر|معیار پذیرش برای هر|KPI برای هر|مسئول برای هر|پیش.?نیاز برای هر|خروجی قابل تحویل برای هر|وضعیت اجرا برای هر/;
+      if (initialIssues.every(issue => actionOnlyIssuePattern.test(issue))) {
+        try {
+          const actionSupplement = await requestGemini({
+            apiKey: env.GEMINI_API_KEY,
+            systemInstruction: systemInstruction + "\n\nSEO ACTION SUPPLEMENT: Return only eight concrete, distinct, numbered SEO implementation actions. Do not summarize or repeat the strategy. Each action must have its own explicit A-01 through A-08 identifier and all required labeled fields.",
+            contents: [
+              ...contents,
+              {
+                role: "user",
+                parts: [{
+                  text: [
+                    "تکمیل محدود و اجباری نقشه راه سئو:",
+                    "استراتژی قبلی معتبر است؛ آن را بازنویسی نکن و خلاصه نکن.",
+                    "فقط بلوک‌های اجرایی مستقل A-01 تا A-08 را تولید کن؛ دقیقاً هشت اقدام متفاوت و قابل سنجش.",
+                    "برای هر اقدام، شناسه و عنوان مستقل و این برچسب‌ها را عیناً و با مقدار مشخص بنویس:",
+                    "«بازه اجرا:»، «صفحه هدف:»، «مسئول:»، «پیش‌نیاز:»، «خروجی قابل تحویل:»، «معیار پذیرش:»، «KPI:»، «وضعیت اجرا:».",
+                    "دو اقدام در روزهای ۱ تا ۳۰، سه اقدام در روزهای ۳۱ تا ۶۰ و سه اقدام در روزهای ۶۱ تا ۹۰ قرار بده.",
+                    "اولویت هر اقدام دقیقاً P0 یا P1 یا P2 باشد و وضعیت دقیقاً یکی از مقادیر مجاز قرارداد استراتژی باشد.",
+                    "از شناسه‌های لاتین دقیق A-01، A-02، A-03، A-04، A-05، A-06، A-07 و A-08 استفاده کن.",
+                    "هیچ JSON یا متن مقدماتی اضافه نکن؛ فقط هشت بلوک کامل را برگردان."
+                  ].join("\n")
+                }]
+              }
+            ],
+            seoStrategy: true
+          });
+          const combinedReply = String(parsed.reply || "") + "\n\n" + String(actionSupplement.reply || "");
+          const supplementIssues = getSeoStrategyOutputIssues(combinedReply);
+          if (!supplementIssues.length) {
+            parsed = { ...parsed, reply: combinedReply };
+            initialIssues = [];
+            console.info("[NAVI] SEO strategy action supplement passed completeness validation", { page });
+          } else {
+            console.warn("[NAVI] SEO strategy action supplement remained incomplete", {
+              page,
+              issueCount: supplementIssues.length,
+              missing: supplementIssues
+            });
+          }
+        } catch (supplementError) {
+          logError("SEO strategy action supplement failed", supplementError);
+        }
+      }
+    }
     if (initialIssues.length) {
       console.warn("[NAVI] SEO strategy output failed completeness validation", {
         page,

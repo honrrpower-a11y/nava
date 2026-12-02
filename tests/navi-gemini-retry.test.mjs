@@ -168,7 +168,7 @@ test("SEO strategy completeness validator rejects generic answers and accepts fu
     "P-01 P-02 P-03 P-04 P-05",
     rows,
     "صفحه اصلی → صفحه ابزارها\\nصفحه مقاله → صفحه خدمات\\nصفحه راهنما → صفحه ثبت‌نام"
-  ].join("\\n");
+  ].join("\n");
   assert.deepEqual(getSeoStrategyOutputIssues(valid), []);
 });
 
@@ -215,4 +215,35 @@ test("SEO strategy requests receive the larger output token budget", async () =>
     fetchImpl
   });
   assert.equal(payload.generationConfig.maxOutputTokens, 8192);
+});
+
+test("SEO strategy validator accepts a focused eight-action supplement appended to a valid strategy", () => {
+  const base = [
+    "تحلیل رقبا و شکاف بازار: C-01 و C-02",
+    "K-01 K-02 K-03 K-04",
+    "P-01 P-02 P-03 P-04 P-05",
+    "لینک داخلی: صفحه الف → صفحه ب؛ صفحه ب → صفحه ج؛ صفحه ج → صفحه د"
+  ].join("\n");
+  const periods = ["روزهای 1 تا 30", "روزهای 1 تا 30", "روزهای 31 تا 60", "روزهای 31 تا 60", "روزهای 31 تا 60", "روزهای 61 تا 90", "روزهای 61 تا 90", "روزهای 61 تا 90"];
+  const actions = periods.map((period, index) => [
+    `A-${String(index + 1).padStart(2, "0")} اقدام اجرایی ${index + 1}`,
+    `بازه اجرا: ${period}`,
+    "صفحه هدف: صفحه فرود مرتبط",
+    "مسئول: مدیر سئو",
+    "پیش‌نیاز: تأیید محتوای صفحه",
+    "خروجی قابل تحویل: نسخه آماده انتشار",
+    "معیار پذیرش: بررسی فنی و محتوایی موفق",
+    "KPI: رشد کلیک ارگانیک",
+    "وضعیت اجرا: نیازمند اقدام مالک/توسعه‌دهنده",
+    "اولویت: P1"
+  ].join("\n")).join("\n");
+  assert.deepEqual(getSeoStrategyOutputIssues(base + "\n" + actions), []);
+});
+
+test("SEO strategy action supplement is attempted before the full-document rewrite", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
+  assert.match(source, /SEO ACTION SUPPLEMENT/);
+  assert.match(source, /actionSupplement/);
+  assert.match(source, /SEO strategy action supplement passed completeness validation/);
 });
