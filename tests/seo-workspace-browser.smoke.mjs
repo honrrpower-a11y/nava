@@ -263,6 +263,12 @@ try {
         // Use a separate real public host for generation so the user's NAVA workspace
         // is never overwritten by a long-running smoke test.
         const generationSite = "https://www.iana.org/domains/reserved";
+        const apiDetails = await page.evaluate(() => ({
+          apiBase: String(window.NAVA_SEO_CONFIG?.apiBase || "").replace(/\/$/, ""),
+          token: window.NAVA_SEO_CONFIG?.getToken?.() || "",
+          origin: location.origin
+        }));
+        assert.ok(apiDetails.apiBase && apiDetails.token, "Authenticated SEO API details unavailable for the safe generation test.");
         const isolatedBeforeResponse = await fetch(
           apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(generationSite),
           { headers: { Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
@@ -273,12 +279,6 @@ try {
         assert.equal(isolatedBefore.success, true, "Isolated SEO test workspace could not be inspected.");
         assert.ok(!isolatedBefore.workspace?.strategy,
           "Refusing to overwrite an existing SEO workspace for the isolated IANA test host.");
-        const apiDetails = await page.evaluate(() => ({
-          apiBase: String(window.NAVA_SEO_CONFIG?.apiBase || "").replace(/\/$/, ""),
-          token: window.NAVA_SEO_CONFIG?.getToken?.() || "",
-          origin: location.origin
-        }));
-        assert.ok(apiDetails.apiBase && apiDetails.token, "Authenticated SEO API details unavailable for the safe generation test.");
         const preflight = await fetch(apiDetails.apiBase + "/managed-sites/seo-workspace", {
           method: "OPTIONS",
           headers: {
