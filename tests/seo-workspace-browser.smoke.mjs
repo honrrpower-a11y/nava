@@ -124,7 +124,7 @@ try {
     const config = window.NAVA_SEO_CONFIG;
     const token = config?.getToken?.();
     if (!config?.apiBase || !token) return { authenticated: false, reason: "SEO API configuration or session token unavailable" };
-    const response = await fetch(String(config.apiBase).replace(/\\/$/, "") + "/seo-audit", {
+    const response = await fetch(String(config.apiBase).replace(/\/$/, "") + "/seo-audit", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
       body: JSON.stringify({ url: targetUrl }),
@@ -143,7 +143,7 @@ try {
   const liveDiscovery = await page.evaluate(async (targetUrl) => {
     const config = window.NAVA_SEO_CONFIG;
     const token = config?.getToken?.();
-    const response = await fetch(String(config.apiBase).replace(/\\/$/, "") + "/seo-discover", {
+    const response = await fetch(String(config.apiBase).replace(/\/$/, "") + "/seo-discover", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
       body: JSON.stringify({ url: targetUrl, maxPages: 10 }),
