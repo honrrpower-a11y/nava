@@ -317,6 +317,8 @@ try {
           await page.evaluate(() => window.showPage?.("seoPage"));
           await page.locator("#seoWorkspaceTab-strategy").waitFor({ state: "visible", timeout: 15000 });
           await page.locator("#seoWorkspaceTab-strategy").click();
+      await page.locator("#seoWorkspacePanel-strategy").waitFor({ state: "visible", timeout: 15000 });
+      await page.locator("#seoStrategySite").waitFor({ state: "visible", timeout: 15000 });
           await page.waitForFunction(
             previous => (document.querySelector("#seoStrategyReply")?.textContent || "").trim() === previous,
             expectedStrategy,
