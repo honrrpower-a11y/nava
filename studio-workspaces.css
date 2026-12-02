@@ -49,3 +49,9 @@ body.light .studio-workspace-head,body.light .studio-brief-card,body.light .stud
 .office-file-input:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
 body.light .office-file-input{color-scheme:light;background:#fffdf8;color:#263a56;border-color:rgba(193,127,37,.30);}
 body.light .office-file-input::file-selector-button{background:linear-gradient(135deg,#fff1d5,#edf5ff);color:#895c19;border-color:rgba(193,127,37,.35);}
+
+
+/* Advertising campaign hand-off actions */
+.ads-campaign-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.ads-campaign-actions p{flex:1 0 100%;margin:0;color:var(--muted);font-size:12px;line-height:1.9}
+.ads-campaign-actions button{flex:1 1 190px;min-height:44px}
