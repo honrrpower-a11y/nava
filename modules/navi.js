@@ -3485,9 +3485,12 @@ async function handleChat({
           contents: repairContents,
           seoStrategy: true
         });
-        const remainingIssues = getSeoStrategyOutputIssues(revised.reply);
+        // Keep the original analysis when the repair response contains only
+        // the missing structured roadmap. Validate the combined deliverable.
+        const combinedRepairReply = String(parsed.reply || "") + "\n\n" + String(revised.reply || "");
+        const remainingIssues = getSeoStrategyOutputIssues(combinedRepairReply);
         if (!remainingIssues.length) {
-          parsed = revised;
+          parsed = { ...revised, reply: combinedRepairReply };
           console.info("[NAVI] SEO strategy output passed completeness retry", { page });
         } else {
           console.error("[NAVI] SEO strategy retry remained incomplete", {
