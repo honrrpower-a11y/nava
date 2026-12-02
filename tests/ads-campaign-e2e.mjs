@@ -34,7 +34,17 @@ const context = await browser.newContext({ storageState: statePath });
 const page = await context.newPage();
 page.setDefaultTimeout(20000);
 const browserErrors = [];
+const consoleErrors = [];
+const apiResponses = [];
+const failedRequests = [];
 page.on("pageerror", error => browserErrors.push(String(error?.message || error)));
+page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+page.on("requestfailed", request => {
+  if (/navi|worker|api/i.test(request.url())) failedRequests.push({ url: request.url(), error: request.failure()?.errorText || "unknown" });
+});
+page.on("response", response => {
+  if (/navi|worker|api/i.test(response.url())) apiResponses.push({ url: response.url(), status: response.status() });
+});
 try {
   const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
   assert.ok(response?.ok(), "NAVA live site did not load: HTTP " + response?.status());
@@ -60,8 +70,22 @@ try {
     const result = document.querySelector("#adsCampaignResult");
     const actions = document.querySelector("#adsCampaignActions");
     const text = result?.textContent?.trim() || "";
-    return text.length > 500 || Boolean(actions && !actions.hidden && actions.children.length);
-  }, null, { timeout: 240000 });
+    const status = document.querySelector("#adsCampaignStatus")?.textContent || "";
+    return text.length > 500 ||
+      text.includes("طراحی کمپین کامل نشد") ||
+      status.includes("نتوانست پاسخ کمپین") ||
+      Boolean(actions && !actions.hidden && actions.children.length);
+  }, null, { timeout: 180000 }).catch(async error => {
+    const diagnostic = await page.evaluate(() => ({
+      status: document.querySelector("#adsCampaignStatus")?.textContent || "",
+      result: document.querySelector("#adsCampaignResult")?.textContent || "",
+      sendButton: document.querySelector("#sendNaviMessage")?.textContent || "",
+      assistantStatus: document.querySelector("#naviStatus")?.textContent || ""
+    }));
+    throw new Error("Campaign request did not reach a terminal UI state. " +
+      JSON.stringify({ diagnostic, apiResponses, failedRequests, consoleErrors, browserErrors }) +
+      " | " + error.message);
+  });
   const campaign = await page.evaluate(() => ({
     result: document.querySelector("#adsCampaignResult")?.textContent?.trim() || "",
     resultVisible: !document.querySelector("#adsCampaignResult")?.hidden,
@@ -73,6 +97,9 @@ try {
     chars: campaign.result.length,
     status: campaign.status,
     actions: campaign.actions,
+    apiResponses,
+    failedRequests,
+    consoleErrors,
     preview: campaign.result.slice(0, 900)
   }));
   assert.ok(campaign.resultVisible && campaign.result.length > 500,
