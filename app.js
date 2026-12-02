@@ -924,13 +924,11 @@ window.sendOfficeNaviRequest = function({ message, context } = {}) {
   const reset = document.getElementById("contentStudioReset");
   if (!form || !status) return;
 
-  let handleAdsCampaignSubmit = null;
   const read = id => document.getElementById(id)?.value?.trim() || "";
   const choice = id => document.getElementById(id)?.selectedOptions?.[0]?.textContent?.trim() || "";
   const service = "تولید محتوا";
 
-  handleAdsCampaignSubmit = event => {
-    window.__navaAdsCampaignHandlerInvoked = true;
+  form.addEventListener("submit", event => {
     event.preventDefault();
     if (!form.reportValidity()) return;
 
