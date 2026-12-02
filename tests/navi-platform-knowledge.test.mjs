@@ -45,8 +45,7 @@ test("NAVI accepts the ledger business tab as a known page context", () => {
 
 
 test("advertising studio knowledge teaches the complete user workflow and truthful limits", () => {
-  const knowledge = buildNaviPlatformKnowledge("adsPage");
-  for (const term of [
+  const required = [
     "راهنمای گام‌به‌گام برای کاربر مبتدی",
     "محصول یا خدمت را بنویس",
     "پنل نتیجه",
@@ -55,5 +54,11 @@ test("advertising studio knowledge teaches the complete user workflow and truthf
     "بریف را آماده می‌کند",
     "بودجه رسانه‌ای خرج نمی‌کند",
     "تضمین فروش"
-  ]) assert.ok(knowledge.includes(term), `Missing advertising workflow guidance: ${term}`);
+  ];
+  const studioKnowledge = buildNaviPlatformKnowledge("adsPage");
+  const homeKnowledge = buildNaviPlatformKnowledge("homePage");
+  for (const term of required) {
+    assert.ok(studioKnowledge.includes(term), `Missing advertising workflow guidance in ads studio: ${term}`);
+    assert.ok(homeKnowledge.includes(term), `Missing advertising workflow guidance in global NAVI: ${term}`);
+  }
 });
