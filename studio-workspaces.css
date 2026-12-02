@@ -55,3 +55,19 @@ body.light .office-file-input::file-selector-button{background:linear-gradient(1
 .ads-campaign-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
 .ads-campaign-actions p{flex:1 0 100%;margin:0;color:var(--muted);font-size:12px;line-height:1.9}
 .ads-campaign-actions button{flex:1 1 190px;min-height:44px}
+
+
+/* Advertising studio: keep NAVI campaign output in its own workspace panel. */
+.ads-campaign-result {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--studio-border, rgba(181,139,67,.35));
+  border-radius: 16px;
+  background: var(--studio-card, rgba(181,139,67,.06));
+  color: var(--studio-text, inherit);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+  font-size: 14px;
+}
+.ads-campaign-result[hidden] { display: none; }
