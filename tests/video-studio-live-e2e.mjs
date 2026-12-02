@@ -31,6 +31,35 @@ if (refreshResponse.ok && refreshPayload.success && refreshPayload.token) {
   console.log("SESSION_REFRESH: refresh returned HTTP " + refreshResponse.status + "; trying saved session.");
 }
 
+async function ensureExtendedFixtures() {
+  const secondImage = "/tmp/nava-test-coffee-alt.jpg";
+  if (!fs.existsSync(secondImage) || fs.statSync(secondImage).size < 10000) {
+    const response = await fetch("https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=1000&h=1400&fit=crop&auto=format&q=85");
+    if (!response.ok) throw new Error("Could not download the second live-test image.");
+    fs.writeFileSync(secondImage, Buffer.from(await response.arrayBuffer()));
+  }
+  const musicPath = "/tmp/nava-test-original-music.wav";
+  if (!fs.existsSync(musicPath) || fs.statSync(musicPath).size < 10000) {
+    const sampleRate = 22050, seconds = 5, samples = sampleRate * seconds;
+    const data = Buffer.alloc(samples * 2);
+    for (let i = 0; i < samples; i++) {
+      const t = i / sampleRate;
+      const envelope = Math.max(0, Math.min(1, t / 0.35, (seconds - t) / 0.65));
+      const chord = Math.sin(2 * Math.PI * 220 * t) * 0.42 + Math.sin(2 * Math.PI * 277.18 * t) * 0.25 + Math.sin(2 * Math.PI * 329.63 * t) * 0.18;
+      data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, chord * envelope)) * 32767), i * 2);
+    }
+    const header = Buffer.alloc(44);
+    header.write("RIFF", 0); header.writeUInt32LE(36 + data.length, 4);
+    header.write("WAVE", 8); header.write("fmt ", 12); header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20); header.writeUInt16LE(1, 22);
+    header.writeUInt32LE(sampleRate, 24); header.writeUInt32LE(sampleRate * 2, 28);
+    header.writeUInt16LE(2, 32); header.writeUInt16LE(16, 34);
+    header.write("data", 36); header.writeUInt32LE(data.length, 40);
+    fs.writeFileSync(musicPath, Buffer.concat([header, data]));
+  }
+  return { secondImage, musicPath };
+}
+
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ storageState: statePath, acceptDownloads: true });
 const page = await context.newPage();
@@ -165,9 +194,45 @@ try {
   const imageResult = await waitForGeneratedVideo("image-only");
   assert.ok(["image", "mixed"].includes(imageResult.contentMode), "Image-only input did not create an image-capable scene.");
 
+  const fixtures = await ensureExtendedFixtures();
+
+  // Scenario 3: one uploaded photo plus background music, no written brief.
+  await openVideoStudio();
+  await page.locator("#navaVideoBrief").fill("");
+  await page.locator("#navaVideoImage").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
+  await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
+  await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 120000 });
+  assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 1, "Single-photo-plus-music scenario did not retain exactly one photo.");
+  assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 1, "Single-photo-plus-music scenario did not retain its music file.");
+  await page.locator("#navaVideoAskNavi").click();
+  const onePhotoMusicResult = await waitForGeneratedVideo("one-photo-music");
+  assert.ok(["image", "mixed"].includes(onePhotoMusicResult.contentMode), "One-photo-plus-music scenario did not create an image scene.");
+
+  // Scenario 4: multiple distinct photos plus music and a creative brief.
+  await openVideoStudio();
+  await page.locator("#navaVideoBrief").fill("یک ویدئوی روایی کوتاه برای معرفی کافه؛ عکس‌ها را در چند صحنه متفاوت استفاده کن، متن فارسی خوانا باشد و موسیقی پس‌زمینه با ریتم آرام هماهنگ شود.");
+  await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
+  await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
+  await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
+  assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 2, "Multi-photo scenario did not retain two uploaded images.");
+  assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 1, "Multi-photo scenario did not retain its music file.");
+  await page.locator("#navaVideoAskNavi").click();
+  const multiPhotoMusicResult = await waitForGeneratedVideo("multi-photo-music");
+  assert.ok(["image", "mixed"].includes(multiPhotoMusicResult.contentMode), "Multi-photo-plus-music scenario did not create image-capable scenes.");
+
+  // Scenario 5: combined text, photos and music (full NAVI path).
+  await openVideoStudio();
+  await page.locator("#navaVideoBrief").fill("برای یک کافه محلی ویدئوی معرفی بساز؛ از هر دو عکس استفاده کن، شروع جذاب، متن فارسی کوتاه و پایان دعوت‌کننده داشته باشد. موسیقی ملایم زیر صدا قرار بگیرد.");
+  await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
+  await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
+  await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
+  await page.locator("#navaVideoAskNavi").click();
+  const mixedResult = await waitForGeneratedVideo("text-photo-music");
+  assert.ok(["mixed", "image"].includes(mixedResult.contentMode), "Text/photo/music scenario did not produce image-based scenes.");
+
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
-  console.log("PASS: live NAVA video studio generated and downloaded a text-only video and an image-only video. " +
-    JSON.stringify({ textResult, imageResult, apiResponses }));
+  console.log("PASS: live NAVA video studio generated and downloaded all five scenarios: text-only, image-only, one-photo-plus-music, multi-photo-plus-music, and text+photos+music. " +
+    JSON.stringify({ textResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, apiResponses }));
 } finally {
   await context.close();
   await browser.close();
