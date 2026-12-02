@@ -160,7 +160,14 @@
     // Never invent missing scene text or silently assign an uploaded photo to a scene.
     plan.scenes = plan.scenes.map(scene => {
       if (!scene || typeof scene !== "object") return scene;
-      const rawImages = Array.isArray(scene.images) ? scene.images : (scenes.length === 0 && scene.images == null ? [] : scene.images);
+      // Accept common NAVI schema drift without inventing media: "photos" is a
+      // zero-based alias for "images" (the renderer uses one-based image IDs).
+      // In text-only projects, ignore the model's stray photo references entirely.
+      const rawImages = Array.isArray(scene.images)
+        ? scene.images
+        : Array.isArray(scene.photos)
+          ? (scenes.length ? scene.photos.map(index => Number(index) + 1) : [])
+          : (scene.images == null ? [] : scene.images);
       const rawLayers = Array.isArray(scene.layers) ? scene.layers : (scene.layers == null ? [] : scene.layers);
       const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
       const hasImages = Array.isArray(rawImages) && rawImages.length > 0;
