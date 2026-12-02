@@ -28,7 +28,7 @@ permissions:
 jobs:
 
   live-studio-e2e:
-    name: Generate real videos on the live NAVA site (text and uploaded image)
+    name: Generate and verify all five real video scenarios on the live NAVA site
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 18
