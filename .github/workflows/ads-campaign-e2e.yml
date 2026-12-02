@@ -1,0 +1,52 @@
+name: Advertising campaign end-to-end
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/ads-campaign-e2e.mjs"
+      - ".github/workflows/ads-campaign-e2e.yml"
+      - "app.js"
+      - "index.html"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/ads-campaign-e2e.mjs"
+      - ".github/workflows/ads-campaign-e2e.yml"
+      - "app.js"
+      - "index.html"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ads-campaign-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NAVA_PLAYWRIGHT_STORAGE_STATE: \${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Prepare authenticated browser state
+        shell: bash
+        run: |
+          if [ -z "$NAVA_PLAYWRIGHT_STORAGE_STATE" ]; then
+            echo "NAVA_PLAYWRIGHT_STORAGE_STATE is required for the authenticated campaign test."
+            exit 1
+          fi
+          printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
+          chmod 600 /tmp/nava-playwright-state.json
+          echo "Authenticated browser state prepared."
+      - name: Test live advertising campaign and creative handoffs
+        env:
+          NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
+        run: node tests/ads-campaign-e2e.mjs
