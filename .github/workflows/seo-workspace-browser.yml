@@ -6,6 +6,7 @@ on:
     paths:
       - "tests/seo-workspace-browser.smoke.mjs"
       - "tests/ads-campaign-e2e.mjs"
+      - "app.js"
       - "seo-studio.js"
       - "modules/navi.js"
       - "modules/shared.js"
@@ -62,7 +63,7 @@ jobs:
         run: node tests/seo-workspace-browser.smoke.mjs
 
   ads-campaign-e2e:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -91,8 +92,8 @@ jobs:
         shell: bash
         run: |
           for attempt in $(seq 1 60); do
-            if curl -fsS https://honrrpower-a11y.github.io/nava/app.js | grep -q 'اطلاعات فرم حفظ شده است'; then
-              echo "The campaign error-feedback fix is live."
+            if curl -fsS https://honrrpower-a11y.github.io/nava/app.js | grep -q 'requestSubmit(submitButton)'; then
+              echo "The advertising form submit fix is live."
               exit 0
             fi
             sleep 10
