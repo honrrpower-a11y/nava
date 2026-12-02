@@ -247,3 +247,34 @@ test("SEO strategy action supplement is attempted before the full-document rewri
   assert.match(source, /actionSupplement/);
   assert.match(source, /SEO strategy action supplement passed completeness validation/);
 });
+
+test("SEO strategy parser preserves structured roadmap data from nested JSON envelopes", () => {
+  const periods = ["روزهای ۱ تا ۳۰", "روزهای ۱ تا ۳۰", "روزهای ۳۱ تا ۶۰", "روزهای ۳۱ تا ۶۰", "روزهای ۳۱ تا ۶۰", "روزهای ۶۱ تا ۹۰", "روزهای ۶۱ تا ۹۰", "روزهای ۶۱ تا ۹۰"];
+  const roadmap = {
+    competitors: [{ id: "C-01" }, { id: "C-02" }],
+    keywordClusters: ["K-01", "K-02", "K-03", "K-04"].map(id => ({ id })),
+    pageTargets: ["P-01", "P-02", "P-03", "P-04", "P-05"].map(id => ({ id })),
+    internalLinks: [
+      { source: "صفحه خانه", target: "صفحه محتوا" },
+      { source: "صفحه محتوا", target: "صفحه برند" },
+      { source: "صفحه برند", target: "صفحه لوگو" }
+    ],
+    actions: periods.map((period, index) => ({
+      id: `A-${String(index + 1).padStart(2, "0")}`,
+      title: `اقدام ${index + 1}`,
+      period,
+      target: "صفحه فرود مرتبط",
+      priority: "P1",
+      owner: "مدیر سئو",
+      prerequisite: "تأیید بریف",
+      deliverable: "نسخه آماده انتشار",
+      acceptance: "بررسی موفق",
+      kpi: "رشد کلیک ارگانیک",
+      status: "نیازمند اقدام مالک/توسعه‌دهنده"
+    }))
+  };
+  const nested = JSON.stringify({ reply: "خلاصه استراتژی سئو", SEO_ROADMAP_JSON: roadmap });
+  const parsed = parseNaviGeminiResponse(JSON.stringify({ reply: nested }), { seoStrategy: true });
+  assert.match(parsed.reply, /SEO_ROADMAP_JSON/);
+  assert.deepEqual(getSeoStrategyOutputIssues(parsed.reply), []);
+});
