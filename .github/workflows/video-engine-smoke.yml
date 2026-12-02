@@ -1,6 +1,16 @@
 name: Video Engine Smoke
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "video-engine/**"
+      - "video-studio.js"
+      - "app.js"
+      - "video-studio.css"
+      - "index.html"
+      - ".github/workflows/video-engine-smoke.yml"
+      - "tests/video-studio-live-e2e.mjs"
   pull_request:
     paths:
       - "video-engine/**"
@@ -9,12 +19,61 @@ on:
       - "video-studio.css"
       - "index.html"
       - ".github/workflows/video-engine-smoke.yml"
+      - "tests/video-studio-live-e2e.mjs"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+
+  live-studio-e2e:
+    name: Generate real videos on the live NAVA site (text and uploaded image)
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
+      NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Prepare authenticated live-site session
+        shell: bash
+        run: |
+          if [ -z "$NAVA_PLAYWRIGHT_STORAGE_STATE" ]; then
+            echo "NAVA_PLAYWRIGHT_STORAGE_STATE is required for live NAVI generation."
+            exit 1
+          fi
+          printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
+          chmod 600 /tmp/nava-playwright-state.json
+      - name: Download a real coffee photo for the image-only scenario
+        run: |
+          curl --retry 3 --fail --location --silent --show-error \
+            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200&h=1600&fit=crop&auto=format&q=85" \
+            -o /tmp/nava-test-coffee.jpg
+          test -s /tmp/nava-test-coffee.jpg
+      - name: Test text-only and uploaded-image video generation on live NAVA
+        env:
+          NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
+          NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
+        run: node tests/video-studio-live-e2e.mjs
+      - name: Upload generated video proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nava-live-video-text-image-e2e
+          path: /tmp/nava-video-e2e/*
+          if-no-files-found: ignore
+          retention-days: 7
+
   render:
     name: Validate browser renderer and render video proofs
     runs-on: ubuntu-latest
@@ -33,6 +92,7 @@ jobs:
         run: |
           node --check video-studio.js
           node --check video-engine/depth-parallax.js
+          node --check tests/video-studio-live-e2e.mjs
 
       # Regression coverage for the NAVI-only build flow.
       - name: Verify NAVI media controls and one-shot request wiring
@@ -44,6 +104,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
+          assert.ok(html.includes("video-studio.js?v=video-text-only-image-plan-20261203-1"), "Live E2E must target the cache-busted video planner.");
           const askHandlerCount = js.split('$("navaVideoAskNavi")').length - 1;
           assert.equal(askHandlerCount, 1, "NAVI build button must have exactly one click handler");
           assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>imageInput?.click())'), "NAVI photo button must open the real image picker");
@@ -159,7 +220,7 @@ jobs:
           assert.match(videoPlanBlock, /else\s*\{\s*showNaviReply\(reply\);/, "Ordinary NAVI chat must display its guidance reply directly");
           assert.match(js, /try\{applied=buildNaviScenePlan\(reply\);\}\s*catch\(error\)/, "Scene-plan application errors must be caught and surfaced");
           assert.match(js, /event\.detail\.status=doneStatus/, "Successful scene-plan application must update the user-facing NAVI status");
-          assert.match(js, /event\.detail\.status=failedStatus/, "Failed scene-plan application must report a visible failure instead of appearing stuck");
+          assert.match(js, /event\.detail\)event\.detail\.status=surfacedFailure/, "Failed scene-plan application must report a visible failure instead of appearing stuck");
           const explicitPlanOnlyBlock = videoPlanBlock.slice(0, videoPlanBlock.indexOf("    } else {"));
           assert.doesNotMatch(explicitPlanOnlyBlock, /showNaviReply\(reply\)/, "Raw scene JSON must never be shown as a user-facing NAVI reply");
           assert.match(app, /isInternalVideoPlan/, "Restored NAVI history must identify internal video plans");

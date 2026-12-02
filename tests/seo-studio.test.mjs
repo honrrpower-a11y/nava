@@ -111,7 +111,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /!isSeoReportRequest && !isSeoStrategyRequest/);
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
-  assert.match(html, /app\.js\?v=seo-execution-history-scope-20261201-2/);
+  assert.match(html, /app\.js\?v=[^"\s]+/, "the app script must remain cache-busted without pinning a stale version");
   assert.match(html, /seo-studio\.js\?v=seo-roadmap-quality-20261202-1/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
