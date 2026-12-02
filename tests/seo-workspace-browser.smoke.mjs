@@ -117,6 +117,46 @@ try {
       "SEO execution controls have no computed border color.");
   }
   console.log("PASS: SEO execution workspace adapts to dark and light themes.");
+
+  // Run a real authenticated SEO audit against the public NAVA deployment.
+  // This verifies the live Worker route and crawler, not just page rendering.
+  const liveAudit = await page.evaluate(async (targetUrl) => {
+    const config = window.NAVA_SEO_CONFIG;
+    const token = config?.getToken?.();
+    if (!config?.apiBase || !token) return { authenticated: false, reason: "SEO API configuration or session token unavailable" };
+    const response = await fetch(String(config.apiBase).replace(/\\/$/, "") + "/seo-audit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ url: targetUrl }),
+      cache: "no-store"
+    });
+    const body = await response.json().catch(() => ({}));
+    return { authenticated: response.status !== 401, status: response.status, body };
+  }, baseUrl);
+  assert.equal(liveAudit.authenticated, true, "Live SEO audit rejected the authenticated session.");
+  assert.equal(liveAudit.status, 200, `Live SEO audit failed (HTTP ${liveAudit.status}): ${liveAudit.body?.error || ""}`);
+  assert.equal(liveAudit.body?.success, true, "Live SEO audit did not return success.");
+  assert.ok(liveAudit.body?.report?.finalUrl, "Live SEO audit did not return the final page URL.");
+  assert.ok(Array.isArray(liveAudit.body?.report?.findings), "Live SEO audit did not return structured findings.");
+  console.log("PASS: authenticated live SEO audit returns real page evidence and structured findings.");
+
+  const liveDiscovery = await page.evaluate(async (targetUrl) => {
+    const config = window.NAVA_SEO_CONFIG;
+    const token = config?.getToken?.();
+    const response = await fetch(String(config.apiBase).replace(/\\/$/, "") + "/seo-discover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ url: targetUrl, maxPages: 10 }),
+      cache: "no-store"
+    });
+    const body = await response.json().catch(() => ({}));
+    return { status: response.status, body };
+  }, baseUrl);
+  assert.equal(liveDiscovery.status, 200, `Live site discovery failed (HTTP ${liveDiscovery.status}): ${liveDiscovery.body?.error || ""}`);
+  assert.equal(liveDiscovery.body?.success, true, "Live site discovery did not return success.");
+  assert.ok(Number(liveDiscovery.body?.discovery?.auditedCount) >= 1, "Live crawler did not audit any pages.");
+  assert.ok(Array.isArray(liveDiscovery.body?.discovery?.pages), "Live crawler did not return page reports.");
+  console.log("PASS: live multi-page crawler discovers and audits public NAVA pages.");
   if (originalTheme === "dark") await themeToggle.click();
   await page.locator("#seoWorkspaceTab-strategy").click();
 
