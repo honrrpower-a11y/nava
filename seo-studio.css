@@ -1031,3 +1031,15 @@
 #seoPage .seo-workspace-tabs.is-guided .seo-workspace-tab-copy small{display:none}
 #seoPage .seo-workspace-tabs.is-guided{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:700px){#seoPage .seo-dual-entry .seo-mode-entry-cards{grid-template-columns:1fr}#seoPage .seo-dual-entry .seo-mode-entry-card{min-height:0}#seoPage .seo-workspace-tabs.is-guided{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Guided SEO workflow: stage-specific instructions and evidence-based exports */
+.seo-guided-task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin:18px 0;padding:20px;border:1px solid var(--studio-border,rgba(130,145,170,.28));border-radius:18px;background:var(--studio-card,rgba(120,130,150,.06))}
+.seo-guided-task-copy>strong{display:block;font-size:1.08rem;margin-bottom:8px}
+.seo-guided-task-copy p{margin:0 0 10px;line-height:1.9}
+.seo-guided-task-copy ul{margin:0;padding-inline-start:22px;display:grid;gap:6px;line-height:1.8}
+.seo-guided-task-actions{display:flex;flex-direction:column;gap:10px;min-width:190px}
+.seo-guided-task-status{grid-column:1/-1;margin:0;padding-top:10px;border-top:1px solid var(--studio-border,rgba(130,145,170,.2));font-size:.92rem;line-height:1.8}
+.seo-guided-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#seoGuidedStepHint{font-size:.84rem;opacity:.75;text-align:center}
+@media(max-width:680px){.seo-guided-task{grid-template-columns:1fr;padding:15px}.seo-guided-task-actions{min-width:0;flex-direction:column}.seo-guided-actions{flex-wrap:wrap}.seo-guided-actions #seoGuidedStepHint{order:3;flex-basis:100%}.seo-guided-actions button{flex:1}}
