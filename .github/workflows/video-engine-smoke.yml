@@ -1,6 +1,16 @@
 name: Video Engine Smoke
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "video-engine/**"
+      - "video-studio.js"
+      - "app.js"
+      - "video-studio.css"
+      - "index.html"
+      - ".github/workflows/video-engine-smoke.yml"
+      - "tests/video-studio-live-e2e.mjs"
   pull_request:
     paths:
       - "video-engine/**"
@@ -19,7 +29,7 @@ jobs:
 
   live-studio-e2e:
     name: Generate real videos on the live NAVA site (text and uploaded image)
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
