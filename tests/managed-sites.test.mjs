@@ -71,3 +71,9 @@ test("SEO workspace persistence is authenticated, owner-scoped, bounded, and ava
   assert.match(seoStudio, /renderRestoredSeoRoadmap/);
   assert.match(seoStudio, /nava\.seo\.workspace\.v1/);
 });
+
+
+test("Worker CORS allows authenticated managed-site and SEO workspace mutations", () => {
+  const shared = readFileSync(new URL("../modules/shared.js", import.meta.url), "utf8");
+  assert.match(shared, /Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS"/);
+});
