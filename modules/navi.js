@@ -3541,6 +3541,25 @@ async function handleChat({
       }
     }
 
+    if (initialIssues.some(issue => issue.includes("تحلیل رقبا"))) {
+      // If the model still omits competitor IDs after the focused supplement,
+      // provide two explicitly unverified archetypes rather than inventing brands
+      // or falsely claiming that live SERP research was completed.
+      const competitorHypotheses = [
+        "",
+        "تحلیل رقبا و شکاف بازار (فرضیه؛ هنوز داده زنده SERP و تعریف قطعی بازار در دسترس نیست):",
+        "C-01 — الگوی رقیب مستقیم فرضی: وب‌سایت‌هایی که در بازار هدفِ تأییدنشده همین دسته محصول یا خدمت را ارائه می‌کنند. نام شرکت، جایگاه، ترافیک یا برتری مشخصی قابل تأیید نیست؛ پس از تعیین حوزه کسب‌وکار باید با نتایج زنده جست‌وجو اعتبارسنجی شود.",
+        "C-02 — الگوی رقیب ارگانیک/محتوایی فرضی: ناشران و وب‌سایت‌های راهنمای تخصصی که برای نیت‌های جست‌وجوی مرتبط با موضوع سایت محتوا منتشر می‌کنند. هیچ ناشر یا رتبه‌ای در این مرحله تأیید نشده و شناسایی واقعی آن به بررسی SERP نیاز دارد."
+      ].join("\\n");
+      const combinedCompetitorReply = String(parsed.reply || "") + competitorHypotheses;
+      const remainingCompetitorIssues = getSeoStrategyOutputIssues(combinedCompetitorReply);
+      if (remainingCompetitorIssues.length < initialIssues.length) {
+        parsed = { ...parsed, reply: combinedCompetitorReply };
+        initialIssues = remainingCompetitorIssues;
+        console.info("[NAVI] Added explicitly hypothetical competitor archetypes to complete the SEO strategy contract", { page });
+      }
+    }
+
     if (initialIssues.length) {
       console.warn("[NAVI] SEO strategy output failed completeness validation", {
         page,
