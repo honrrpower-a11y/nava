@@ -58,7 +58,7 @@ try {
   await page.evaluate(() => window.showPage?.("adsPage"));
   await page.locator("#adsCampaignForm").waitFor({ state: "visible", timeout: 15000 });
   const submitFix = await page.locator("#adsCampaignForm").getAttribute("data-ads-submit-fix");
-  assert.equal(submitFix, "ads-submit-form-fallback-20261202", "The cache-busted advertising submit handler is not active on the live site.");
+  assert.equal(submitFix, "ads-submit-handler-diagnostic-20261202", "The cache-busted advertising submit handler is not active on the live site.");
   const submitBound = await page.locator("#adsCampaignForm button[type=submit]").getAttribute("data-ads-submit-bound");
   assert.equal(submitBound, "true", "The advertising submit button handler was not bound.");
   await page.locator("#adsProduct").fill("کافه آزمایشی NAVI — قهوه تخصصی");
@@ -82,11 +82,12 @@ try {
       buttonFormId: button?.form?.id || null,
       buttonParentFormId: button?.closest("form")?.id || null,
       submitDelegateBound: window.__navaAdsSubmitDelegateBound === true,
+      submitCaptureVersion: form?.dataset.adsSubmitCaptureBound || "",
       activePage: document.querySelector(".page.active")?.id || document.querySelector(".page:not([hidden])")?.id || "",
       appBuild: [...document.scripts].find(s => s.src.includes("app.js"))?.src || ""
     };
   });
-  assert.ok(formDiagnostics.appBuild.includes("ads-submit-form-fallback-20261202"),
+  assert.ok(formDiagnostics.appBuild.includes("ads-submit-handler-diagnostic-20261202"),
     "Live index.html still points to an outdated app.js cache version: " + formDiagnostics.appBuild);
   let submitEventSeen = false;
   await page.evaluate(() => {
@@ -105,7 +106,8 @@ try {
   submitEventSeen = await page.evaluate(() => Boolean(window.__adsCampaignSubmitSeen));
   const clickDiagnostics = await page.evaluate(() => ({
     windowClickSeen: Boolean(window.__adsWindowClickSeen),
-    submitDelegateBound: window.__navaAdsSubmitDelegateBound === true
+    submitDelegateBound: window.__navaAdsSubmitDelegateBound === true,
+    submitDebug: window.__navaAdsSubmitDebug || null
   }));
   console.log("ADS_FORM_SUBMIT_DIAGNOSTICS " + JSON.stringify({ formDiagnostics, clickDiagnostics, submitEventSeen }));
   assert.ok(submitEventSeen, "Advertising submit button did not dispatch the form submit event.");
