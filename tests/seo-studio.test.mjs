@@ -112,7 +112,7 @@ test("SEO strategy uses its own NAVI mode, server prompt, and isolated request p
   assert.match(backend, /if \(\(input\?\.seoReport === true \|\| input\?\.seoStrategy === true \|\| input\?\.seoAction === true \|\| input\?\.seoContentQa === true\) && page === "seoPage"\) return NAVI_MAX_SEO_REPORT_MESSAGE/);
   assert.match(backend, /const seoStrategyOutputContract =\s*String\(pageContext \|\| ""\)\.includes/);
   assert.match(html, /app\.js\?v=seo-execution-history-scope-20261201-2/);
-  assert.match(html, /seo-studio\.js\?v=seo-verified-rollback-readback-20261202-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-tabs-direct-activation-20261202-2/);
   assert.match(html, /id="seoStrategyCopy"/);
   assert.match(studio, /navigator\.clipboard\?\.writeText/);
 });
@@ -123,7 +123,7 @@ test("SEO strategy discovers sitemap pages automatically instead of requiring a 
   assert.match(studio, /robots\.txt و sitemap/);
   assert.match(studio, /auditedCount/);
   assert.match(studio, /محتوای واقعی سایت/);
-  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-verified-rollback-readback-20261202-1/);
+  assert.match(html, /هوشمند با NAVI/);  assert.match(html, /seo-studio\.js\?v=seo-tabs-direct-activation-20261202-2/);
 });
 
 
@@ -145,7 +145,7 @@ test("SEO strategy UI offers autonomous and owner-controlled modes", () => {
   assert.match(form, /id="seoManualFields" hidden/);
   assert.match(form, /seoStrategyBusiness|studioAudience-seo|seoStrategyEvidence|studioBrief-seo|seoStrategyPages/);
   assert.match(form, /درخواست و اولویت‌های تو مبنای کار است/);
-  assert.match(html, /seo-studio\.js\?v=seo-verified-rollback-readback-20261202-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-tabs-direct-activation-20261202-2/);
 });
 
 test("SEO strategy report provides visual evidence, Word, and PDF export in both modes", () => {
@@ -329,7 +329,7 @@ test("SEO content handoff offers evidence-bound quality review and NAVI revision
   assert.match(backend, /const isSeoContentQaRequest = input\.seoContentQa === true/);
   assert.match(backend, /کنترل کیفیت یا اصلاح پیش‌نویس محتوای تولیدشده/);
   assert.match(backend, /حجم جست‌وجو، رتبه، ترافیک، CTR، بک‌لینک/);
-  assert.match(html, /seo-studio\.js\?v=seo-verified-rollback-readback-20261202-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-tabs-direct-activation-20261202-2/);
   assert.match(styles, /seo-content-quality-review/);
 });
 
@@ -550,7 +550,7 @@ test("SEO execution center owns the 90-day roadmap, action workspace, task summa
   assert.match(studio, /مقایسه نتایج ممیزی واقعی/);
   assert.match(studio, /تاریخچه تغییر وضعیت و اجرا/);
   assert.match(html, /id="seoActionToWordPress" hidden/);
-  assert.match(html, /seo-studio\.js\?v=seo-verified-rollback-readback-20261202-1/);
+  assert.match(html, /seo-studio\.js\?v=seo-tabs-direct-activation-20261202-2/);
   assert.match(styles, /seo-execution-summary/);
 });
 
@@ -718,4 +718,11 @@ test("WordPress rollback verifies restored page and media values with a fresh re
   assert.match(route, /status = 'rolled_back'/);
   assert.ok(route.indexOf("beforeFieldsMatch") < route.lastIndexOf("status = 'rolled_back'"));
   assert.ok(route.indexOf("verifiedMediaSnapshot.altText") < route.indexOf("status = 'rolled_back'"));
+});
+
+
+test("SEO workspace tabs activate their matching panels through direct tab handlers", () => {
+  assert.match(studio, /definitions\.forEach\(item => \{\s*const tab = nav\.querySelector\('\[data-seo-workspace-tab=/);
+  assert.match(studio, /tab\?\.addEventListener\("click", \(\) => activate\(item\.id\)\)/);
+  assert.match(studio, /const strategyShortcut = event\.target\.closest\("\[data-seo-open-strategy\]"\)/);
 });
