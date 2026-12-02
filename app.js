@@ -4189,8 +4189,10 @@ function renderAdsCampaignActions(handoff) {
     const resultHost = document.getElementById("adsCampaignResult");
     if (resultHost) { resultHost.hidden = true; resultHost.textContent = ""; }
     if (!getNaviToken()) {
+      // Preserve campaign handoff metadata across the login gate.
+      window.navaPendingAdsCampaign = { message, handoff };
       window.openNaviAssistant({ service: "تبلیغات", context, message });
-      if (status) status.textContent = "درخواست آماده شد؛ پس از ورود به NAVI، پیام آماده‌شده را ارسال کن.";
+      if (status) status.textContent = "درخواست آماده شد؛ پس از ورود، پیام آماده‌شده را در همراه NAVI ارسال کن تا طرح و دکمه‌های انتقال نمایش داده شوند.";
       return;
     }
     if (Array.from(serviceSelect.options).some(option => option.value === "تبلیغات")) serviceSelect.value = "تبلیغات";
@@ -4444,6 +4446,12 @@ async function sendMessageToNavi(options = {}) {
       : naviAssistantContext;
   const selectedService = options.serviceOverride ||
     (isHomePage ? "انتخاب نشده" : serviceSelect.value);
+  const pendingAdsCampaign = window.navaPendingAdsCampaign;
+  if (!options.adsCampaign && pendingAdsCampaign &&
+      selectedService === "تبلیغات" && message === pendingAdsCampaign.message) {
+    options.adsCampaign = true;
+    options.adsHandoff = pendingAdsCampaign.handoff;
+  }
   const contentHandoff = options.contentHandoff || (window.navaPendingContentHandoff && message.startsWith("در استودیوی تولید محتوای NAVA،") ? window.navaPendingContentHandoff : null);
   const saveThisMessageToMemory = options.videoPlan === true || storyPlan || seoReport || seoStrategy || seoAction || seoContentQa
     ? false
@@ -4681,6 +4689,7 @@ async function sendMessageToNavi(options = {}) {
       }
       if (options.adsCampaign === true && options.adsHandoff) {
         renderAdsCampaignActions(options.adsHandoff);
+        window.navaPendingAdsCampaign = null;
         const status = document.getElementById("adsCampaignStatus");
         if (status) status.textContent = "طرح کمپین از NAVI دریافت شد؛ مسیر تولید خلاقه را انتخاب کن.";
       }
