@@ -3495,6 +3495,52 @@ async function handleChat({
         }
       }
     }
+    const foundationIssuePattern = /تحلیل رقبا|خوشه کلیدواژه|صفحه پیشنهادی|مسیر لینک‌سازی داخلی/;
+    const missingFoundationIssues = initialIssues.filter(issue => foundationIssuePattern.test(issue));
+    if (missingFoundationIssues.length) {
+      try {
+        const foundationSupplement = await requestGemini({
+          apiKey: env.GEMINI_API_KEY,
+          systemInstruction: systemInstruction + "\n\nSEO FOUNDATION SUPPLEMENT: Return only the missing competitor hypotheses, keyword clusters, proposed page targets, and internal-link paths. Use the actual website evidence in the conversation. Never invent named companies, search volumes, rankings, or existing URLs. Clearly label unverified items as hypotheses or proposed pages. Do not repeat the roadmap actions.",
+          contents: [
+            ...contents,
+            {
+              role: "user",
+              parts: [{
+                text: [
+                  "تکمیل مستقل بخش‌های پایه استراتژی سئو؛ فقط همین چهار بخش را تولید کن و اقدامات A-01 تا A-08 را تکرار نکن.",
+                  "موارد ناقص: " + missingFoundationIssues.join("؛ "),
+                  "۱) زیر عنوان دقیق «تحلیل رقبا و شکاف بازار»، دو ورودی مستقل C-01 و C-02 بده. چون داده زنده SERP در این اجرا ارائه نشده، دو الگوی رقیب (رقیب مستقیمِ هم‌دسته و رقیب محتوایی/ناشر) را صریحاً فرضیه بنام؛ نام شرکت واقعی، رتبه یا ترافیک نساز.",
+                  "۲) چهار خوشه متمایز K-01 تا K-04 بر اساس موضوع واقعی سایت و صفحات مشاهده‌شده پیشنهاد بده. برای هرکدام نیت جست‌وجو، عبارت‌های نمونه و صفحه هدف را بنویس. حجم جست‌وجو و سختی را حدس نزن و خوشه‌ها را تا زمان اعتبارسنجی با سرچ کنسول فرضیه علامت بزن.",
+                  "۳) پنج صفحه متمایز P-01 تا P-05 معرفی کن. برای هر صفحه عنوان، نیت جست‌وجو، نوع صفحه و slug پیشنهادی بده. هر URL یا صفحه‌ای که در crawl واقعاً دیده نشده باید «پیشنهادی» باشد، نه صفحه موجود.",
+                  "۴) حداقل سه مسیر لینک‌سازی داخلی مستقل را دقیقاً به شکل «صفحه مبدأ → صفحه مقصد» بنویس؛ مقصدها باید صفحات واقعیِ کشف‌شده یا صفحات پیشنهادیِ صریح باشند.",
+                  "پاسخ باید کوتاه، مشخص و قابل استفاده در استراتژی همین سایت باشد. هیچ واقعیت تأییدنشده‌ای را قطعی اعلام نکن."
+                ].join("\n")
+              }]
+            }
+          ],
+          seoStrategy: true
+        });
+        const combinedFoundationReply = String(parsed.reply || "") + "\n\n" + String(foundationSupplement.reply || "");
+        const remainingFoundationIssues = getSeoStrategyOutputIssues(combinedFoundationReply);
+        if (remainingFoundationIssues.length < initialIssues.length) {
+          parsed = { ...parsed, reply: combinedFoundationReply };
+          initialIssues = remainingFoundationIssues;
+          console.info("[NAVI] SEO strategy foundation supplement improved completeness", {
+            page,
+            remainingIssueCount: remainingFoundationIssues.length
+          });
+        } else {
+          console.warn("[NAVI] SEO strategy foundation supplement did not satisfy the completeness contract", {
+            page,
+            missing: remainingFoundationIssues
+          });
+        }
+      } catch (foundationError) {
+        logError("SEO strategy foundation supplement failed", foundationError);
+      }
+    }
+
     if (initialIssues.length) {
       console.warn("[NAVI] SEO strategy output failed completeness validation", {
         page,

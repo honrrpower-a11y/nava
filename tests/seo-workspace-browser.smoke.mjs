@@ -391,6 +391,8 @@ try {
           assert.ok(/A-01/.test(generated.reply) && /A-08/.test(generated.reply),
             "Fresh NAVI response did not contain the complete A-01 to A-08 roadmap identifiers.");
           assert.ok(generated.actions.length >= 8, `Fresh strategy rendered only ${generated.actions.length} roadmap actions.`);
+          assert.ok(!/ناموفق|خطا|پایان یافته|معتبر نیست|پاسخ خالی/.test(generated.status),
+            "NAVI displayed a strategy but the completeness quality gate still reported failure: " + generated.status);
         let persistedStrategy = "";
         for (let attempt = 0; attempt < 15; attempt += 1) {
           const savedResponse = await fetch(
