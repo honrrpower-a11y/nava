@@ -50,6 +50,55 @@ test("expired owner sessions can only be verified inside the bounded refresh gra
   assert.equal(await verifyNaviSession(token, secret, { allowExpiredWithinSeconds: 30 * 60 }), null);
 });
 
+test("NAVI refresh endpoint renews only an expired signed owner session whose D1 account remains active", async () => {
+  const { handleNaviRoute } = await import("../modules/navi.js");
+  const secret = "test-session-secret-with-enough-entropy";
+  const now = Math.floor(Date.now() / 1000);
+  const payload = {
+    iss: "nava-navi", sub: "owner", name: "مالک", role: "owner",
+    iat: now - 13 * 60 * 60, exp: now - 60 * 60
+  };
+  const payloadPart = (await import("../modules/navi-auth.js")).base64UrlEncode(
+    new TextEncoder().encode(JSON.stringify(payload))
+  );
+  const { getNaviSigningKey, base64UrlEncode } = await import("../modules/navi-auth.js");
+  const key = await getNaviSigningKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payloadPart));
+  const expiredToken = payloadPart + "." + base64UrlEncode(new Uint8Array(signature));
+  const request = new Request("https://worker.example/navi-session-refresh", {
+    method: "POST",
+    headers: {
+      Origin: "https://honrrpower-a11y.github.io",
+      Authorization: "Bearer " + expiredToken
+    }
+  });
+  const response = await handleNaviRoute({
+    request,
+    env: {
+      NAVI_SESSION_SECRET: secret,
+      NAVA_DB: {
+        prepare(sql) {
+          assert.match(sql, /FROM users WHERE id = \?/);
+          return { bind(id) {
+            assert.equal(id, "owner");
+            return { async first() {
+              return { id: "owner", username: "owner", display_name: "مالک", role: "owner", status: "active" };
+            } };
+          } };
+        }
+      }
+    },
+    url: new URL(request.url),
+    origin: "https://honrrpower-a11y.github.io",
+    corsOrigin: "https://honrrpower-a11y.github.io"
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.success, true);
+  assert.equal(body.expiresIn, 43200);
+  assert.equal((await verifyNaviSession(body.token, secret))?.sub, "owner");
+});
+
 test("session verification rejects a modified token", async () => {
   const token = await createNaviSession("test-session-secret");
   const changed = token.slice(0, -1) + (token.endsWith("a") ? "b" : "a");
