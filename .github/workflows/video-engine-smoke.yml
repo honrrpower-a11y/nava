@@ -259,8 +259,13 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo timeout 600s apt-get update -qq
-            sudo timeout 600s apt-get install -y --no-install-recommends ffmpeg
+            # GitHub's Ubuntu runners already have usable apt indexes in most
+            # images. Try the package install first; refresh indexes only if
+            # the cached package metadata cannot resolve ffmpeg.
+            sudo apt-get install -y --no-install-recommends ffmpeg || {
+              sudo apt-get update -qq
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            }
           fi
           command -v ffmpeg
           command -v ffprobe
