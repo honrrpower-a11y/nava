@@ -55,7 +55,12 @@ try {
   }));
   assert.ok(session.token, "Authenticated NAVA session is not available in the live app.");
 
-  await page.evaluate(() => window.showPage?.("adsPage"));
+  await page.evaluate(() => {
+    // The test already proves an authenticated session above. Dismiss only the
+    // first-visit access gate so the test can exercise the requested studio.
+    window.setNavaAccessGate?.(false);
+    window.showPage?.("adsPage");
+  });
   await page.locator("#adsCampaignForm").waitFor({ state: "visible", timeout: 15000 });
   const submitFix = await page.locator("#adsCampaignForm").getAttribute("data-ads-submit-fix");
   assert.equal(submitFix, "ads-submit-direct-handler-20261202", "The cache-busted advertising submit handler is not active on the live site.");
