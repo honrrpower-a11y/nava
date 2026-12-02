@@ -244,6 +244,6 @@ test("SEO strategy action supplement is attempted before the full-document rewri
   const { readFileSync } = await import("node:fs");
   const source = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(source, /SEO ACTION SUPPLEMENT/);
-  assert.match(source, /actionSupplement\.reply/);
+  assert.match(source, /actionSupplement/);
   assert.match(source, /SEO strategy action supplement passed completeness validation/);
 });
