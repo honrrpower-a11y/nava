@@ -437,8 +437,9 @@ try {
 
           // The generation run uses a different host; verify the user's original NAVA
           // workspace directly instead of attempting a fragile write-back after a long model call.
+          const originalWorkspaceSite = expectedSite || baseUrl;
           const originalResponse = await fetch(
-            apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(baseUrl),
+            apiDetails.apiBase + "/managed-sites/seo-workspace?site=" + encodeURIComponent(originalWorkspaceSite),
             { headers: { Origin: apiDetails.origin, Authorization: "Bearer " + apiDetails.token }, cache: "no-store" }
           );
           const originalBody = await originalResponse.json().catch(() => ({}));
