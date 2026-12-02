@@ -9,12 +9,61 @@ on:
       - "video-studio.css"
       - "index.html"
       - ".github/workflows/video-engine-smoke.yml"
+      - "tests/video-studio-live-e2e.mjs"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+
+  live-studio-e2e:
+    name: Generate real videos on the live NAVA site (text and uploaded image)
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
+      NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Prepare authenticated live-site session
+        shell: bash
+        run: |
+          if [ -z "$NAVA_PLAYWRIGHT_STORAGE_STATE" ]; then
+            echo "NAVA_PLAYWRIGHT_STORAGE_STATE is required for live NAVI generation."
+            exit 1
+          fi
+          printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
+          chmod 600 /tmp/nava-playwright-state.json
+      - name: Download a real coffee photo for the image-only scenario
+        run: |
+          curl --retry 3 --fail --location --silent --show-error \
+            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200&h=1600&fit=crop&auto=format&q=85" \
+            -o /tmp/nava-test-coffee.jpg
+          test -s /tmp/nava-test-coffee.jpg
+      - name: Test text-only and uploaded-image video generation on live NAVA
+        env:
+          NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
+          NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
+        run: node tests/video-studio-live-e2e.mjs
+      - name: Upload generated video proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nava-live-video-text-image-e2e
+          path: /tmp/nava-video-e2e/*
+          if-no-files-found: ignore
+          retention-days: 7
+
   render:
     name: Validate browser renderer and render video proofs
     runs-on: ubuntu-latest
