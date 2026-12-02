@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "tests/seo-workspace-browser.smoke.mjs"
+      - "tests/ads-campaign-e2e.mjs"
       - "seo-studio.js"
       - "modules/navi.js"
       - "modules/shared.js"
