@@ -2559,6 +2559,21 @@
     if (strategyWorkspace?.classList.contains("seo-navi-workspace") && !strategyWorkspace.children.length) {
       strategyWorkspace.remove();
     }
+    const changeWorkflow = document.createElement("button");
+    changeWorkflow.type = "button";
+    changeWorkflow.className = "seo-change-workflow btn-secondary";
+    changeWorkflow.textContent = "تغییر مسیر مدیریت سئو";
+    changeWorkflow.hidden = true;
+    shell.insertBefore(changeWorkflow, nav);
+    changeWorkflow.addEventListener("click", () => {
+      entry.hidden = false;
+      nav.hidden = true;
+      content.hidden = true;
+      guided.hidden = true;
+      changeWorkflow.hidden = true;
+      guidedMode = false;
+      nav.classList.remove("is-guided");
+    });
     const guided = document.createElement("section");
     guided.className = "seo-guided-controls";
     guided.hidden = true;
@@ -2580,6 +2595,7 @@
       entry.hidden = true;
       nav.hidden = false;
       content.hidden = false;
+      changeWorkflow.hidden = false;
       guided.hidden = !enabled;
       nav.classList.toggle("is-guided", enabled);
       definitions.forEach((item, index) => {
