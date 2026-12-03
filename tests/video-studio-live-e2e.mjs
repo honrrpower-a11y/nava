@@ -175,6 +175,14 @@ try {
       (musicLabel.includes("ACE-Step") || musicLabel.includes("در دسترس نبود"));
   }, null, { timeout: 300000, polling: 1000 });
   const autoAssetResult = await waitForGeneratedVideo("automatic-assets", true);
+  const automaticMediaEvidence = await page.evaluate(() => ({
+    photos: document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "",
+    music: document.querySelector("#navaVideoNaviMusicLabel")?.textContent || "",
+    credits: document.querySelector("#navaVideoImageAnalysis")?.textContent || ""
+  }));
+  assert.ok(automaticMediaEvidence.photos.includes("همه تحلیل شدند"), "NAVI did not retrieve and analyze a licensed image automatically.");
+  assert.ok(automaticMediaEvidence.music.includes("ACE-Step"), "NAVI did not generate background music automatically.");
+  assert.ok(automaticMediaEvidence.credits.includes("Wikimedia Commons"), "Automatic image source/license attribution is missing from the studio.");
   assert.ok(["image", "mixed"].includes(autoAssetResult.contentMode), "Automatic image search did not produce an image-based scene.");
 
   // Scenario 2: a real uploaded image, with an intentionally empty brief.
