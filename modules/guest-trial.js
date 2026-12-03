@@ -58,7 +58,9 @@ export async function handleGuestTrial({ request, env, origin, corsOrigin }) {
     authenticated: false,
     remaining: null,
     unlimited: true,
-    reservationId: ""
+    // Legacy clients expect a reservation-shaped identifier; it is opaque
+    // and never persisted or charged against a guest quota.
+    reservationId: crypto.randomUUID()
   }, 200, corsOrigin);
 }
 
