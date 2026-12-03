@@ -8,7 +8,7 @@
   const titleInput=$("navaVideoTitle"),subtitleInput=$("navaVideoSubtitle"),durationInput=$("navaVideoDuration"),formatInput=$("navaVideoFormat"),motionInput=$("navaVideoMotion"),textInput=$("navaVideoText");
   const sceneList=$("navaVideoSceneList"),musicVolume=$("navaVideoMusicVolume"),fadeInput=$("navaVideoFade");
   const wordMotionInput=$("navaVideoWordMotion"),wordSpeedInput=$("navaVideoWordSpeed");
-  let scenes=[],musicUrl="",musicFile=null,musicElement=null,audioContext=null,audioSource=null,audioDestination=null,musicGain=null,previewMasterGain=null,previewMuted=false,previewFrame=0,recorder=null,chunks=[],recording=false,startedAt=0,previewing=false,previewOffset=0,outputUrl="",lowPowerRender=false;
+  let scenes=[],referenceVisionImages=[],referenceSummary="",musicUrl="",musicFile=null,musicElement=null,audioContext=null,audioSource=null,audioDestination=null,musicGain=null,previewMasterGain=null,previewMuted=false,previewFrame=0,recorder=null,chunks=[],recording=false,startedAt=0,previewing=false,previewOffset=0,outputUrl="",lowPowerRender=false;
   let previewLoopIndex=0,previewStoryForLoop=[];
   // Conservative capability-based profiles keep weaker phones responsive.
   const deviceProfile=(()=>{
@@ -29,6 +29,55 @@
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
   const videoStyleGuidance={auto:"سبک را خودت از هدف، موضوع و مخاطب انتخاب کن و از تکرار قالب‌های قبلی پرهیز کن.",explainer:"سبک آموزشی و توضیحی: مفهوم را از ساده به پیچیده توضیح بده؛ از تیترهای روشن، مثال، نمودار/شکل ساده، مراحل و جمع‌بندی استفاده کن. هر صحنه یک نکته را منتقل کند.",infographic:"اینفوگرافیک و موشن‌گرافیک: داده و مفهوم را با کارت‌های گرافیکی، آیکون‌مانند، اعداد برجسته، خطوط، نمودارهای ساده و حرکت هدفمند توضیح بده؛ از اسلاید متنی یکنواخت پرهیز کن.",tutorial:"آموزش مرحله‌به‌مرحله: مراحل را شماره‌گذاری کن، هر مرحله را جدا و واضح نمایش بده، مسیر انجام کار و نتیجه هر مرحله را نشان بده و در پایان چک‌لیست خلاصه بده.",comparison:"ویدئوی مقایسه‌ای: دو وضعیت/گزینه را با چیدمان بصری متمایز و معیارهای روشن مقایسه کن؛ اگر داده قبل/بعد در ورودی نیست آن را جعل نکن.",listicle:"ویدئوی فهرستی: نکته‌ها را با شماره‌های بزرگ و صحنه‌های کوتاه و متفاوت ارائه کن؛ شروع قلاب‌دار و جمع‌بندی فشرده داشته باش.",timeline:"خط زمانی و روند: رویدادها یا مراحل را روی محور زمانی/مسیر بصری مرتب کن؛ تاریخ و مقدار فقط از ورودی استفاده شود و مورد نامعلوم ساخته نشود.",product:"معرفی محصول یا خدمت: مسئله، ویژگی‌های واقعی، نحوه استفاده و مزیت قابل اثبات را در روایت نشان بده؛ ادعای فروش، قیمت یا نتیجه تضمینی نساز.",story:"روایت داستانی و مستند کوتاه: شروع، گره/مسئله، تحول و پایان معنادار بساز؛ لحن تصویری و ریتم صحنه‌ها را متنوع کن."};
   const selectedVideoStyle=()=>videoStyleInput?.value||"auto";
+  const referenceInput=$("navaVideoReferenceMedia");
+  async function referenceImageFile(file){
+    const engine=window.NaviLocalImageAnalysis;
+    if(!engine?.analyze)throw new Error("موتور تحلیل تصویر برای بررسی نمونه در دسترس نیست.");
+    const analysis=await engine.analyze(file);
+    if(!analysis?.visionImage?.data)throw new Error("تحلیل تصویر نمونه کامل نشد.");
+    return {visionImage:analysis.visionImage,report:analysis.report||""};
+  }
+  async function extractReferenceFrames(file){
+    const url=URL.createObjectURL(file),video=document.createElement("video");
+    video.preload="metadata";video.muted=true;video.playsInline=true;video.src=url;
+    try{
+      await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("خواندن ویدئوی نمونه ممکن نشد."));});
+      if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("مدت ویدئوی نمونه معتبر نیست.");
+      const count=Math.min(6,Math.max(3,Math.ceil(video.duration/8))),times=Array.from({length:count},(_,i)=>Math.min(Math.max(.05,video.duration-.05),(i+.5)*video.duration/count));
+      const frames=[];
+      for(let i=0;i<times.length;i++){
+        video.currentTime=times[i];
+        await new Promise((resolve,reject)=>{video.onseeked=resolve;video.onerror=()=>reject(new Error("استخراج فریم "+(i+1)+" از نمونه ناموفق بود."));});
+        const scale=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight)),canvas=document.createElement("canvas");
+        canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+        const context=canvas.getContext("2d",{alpha:false});if(!context)throw new Error("پردازش فریم نمونه در این دستگاه ممکن نیست.");
+        context.drawImage(video,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.82));
+        if(!blob)throw new Error("ذخیره فریم نمونه ناموفق بود.");
+        frames.push(new File([blob],"nava-reference-frame-"+(i+1)+".jpg",{type:"image/jpeg"}));
+      }
+      return frames;
+    }finally{video.pause();video.removeAttribute("src");video.load();URL.revokeObjectURL(url);}
+  }
+  referenceInput?.addEventListener("change",async()=>{
+    const file=referenceInput.files?.[0],status=$("navaVideoReferenceStatus");if(!file)return;
+    referenceVisionImages=[];referenceSummary="";
+    if(status)status.textContent="در حال تحلیل نمونه…";
+    try{
+      let refs=[];
+      if(file.type.startsWith("video/")||/\\.(mp4|mov|m4v|webm)$/i.test(file.name)){
+        if(file.size>80*1024*1024)throw new Error("حجم ویدئوی نمونه باید حداکثر ۸۰ مگابایت باشد.");
+        const frames=await extractReferenceFrames(file);
+        for(let i=0;i<frames.length;i++){const analyzed=await referenceImageFile(frames[i]);referenceVisionImages.push(analyzed.visionImage);refs.push("فریم "+(i+1)+": "+analyzed.report);}
+        referenceSummary="نمونه ویدئویی («"+file.name+"») با "+frames.length+" فریم کلیدی تحلیل شد. "+refs.join(" | ");
+      }else if(file.type.startsWith("image/")){
+        if(file.size>20*1024*1024)throw new Error("حجم تصویر نمونه باید حداکثر ۲۰ مگابایت باشد.");
+        const analyzed=await referenceImageFile(file);referenceVisionImages.push(analyzed.visionImage);referenceSummary="نمونه تصویری («"+file.name+"») تحلیل شد: "+analyzed.report;
+      }else throw new Error("فقط عکس یا ویدئوی MP4، WebM و MOV قابل استفاده است.");
+      if(status)status.textContent="نمونه تحلیل شد؛ NAVI سبک بصری آن را در طراحی جدید لحاظ می‌کند.";
+    }catch(error){referenceVisionImages=[];referenceSummary="";if(status)status.textContent=error.message||"تحلیل نمونه ناموفق بود.";}
+  });
+
   const selectedImageMode=()=>imageChoice?.value||"navi",selectedMusicMode=()=>musicChoice?.value||"navi";
   // Keep each creation tab's media, brief, and scene editor completely separate.
   const initialStoryMarkup=storyList?.innerHTML||"";
@@ -880,6 +929,7 @@
       "نقش تو: کارگردان خلاق، تدوین‌گر روایت و طراح موشن‌گرافیک حرفه‌ای برای ویدئوی کوتاه شبکه‌های اجتماعی.",
       "هدف: اگر کاربر بریف داده، آن را به یک نقشه اجرایی دقیق، خوش‌ریتم و قابل‌رندر تبدیل کن. اگر بریف خالی است، خودت با دیدن عکس‌ها و شنیدن/شناخت موسیقی، ایده، پیام، روایت، متن فارسی، ترتیب، کارگردانی هنری و موشن را از صفر انتخاب کن؛ از کاربر سؤال نپرس و هیچ انتخاب سبکی را به او واگذار نکن. خروجی نباید شبیه اسلایدشو یا مجموعه‌ای از عکس‌های ثابت با نوشته‌های تکراری باشد.",
       "سبک انتخاب‌شده توسط کاربر: " + (videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto),
+      "نمونه مرجع (در صورت وجود): " + (referenceSummary||"نمونه مرجعی ارائه نشده است.") + " تصاویر مرجع فقط برای استخراج سبک، رنگ، قاب‌بندی، ریتم و زبان بصری هستند؛ آن‌ها را به‌عنوان محتوای اصلی یا کپی فریم‌به‌فریم بازتولید نکن. با محتوای بریف و تصاویر خود کاربر یک اثر مستقل بساز. اگر نمونه ویدئویی است، توالی فریم‌ها را برای فهم ریتم و تغییر نما بررسی کن.",
       "تحلیل چندتصویری الزامی: تصاویر واقعی پیوست‌شده را تک‌به‌تک مشاهده کن؛ برای هر عکس سوژه‌ها و اشیای قابل مشاهده، محیط، حال‌وهوا، ترکیب‌بندی و ارتباطش با عکس‌های دیگر را جداگانه توصیف کن. سپس همه عکس‌ها را مقایسه کن و روایت، ترتیب صحنه‌ها، نقش هر عکس و پیوستگی بصری را از محتوای واقعی استخراج کن. گزارش محلی و پالت رنگ فقط داده کمکی پیکسلی است و جای دیدن عکس را نمی‌گیرد. اگر محتوای عکسی مبهم است صریحاً نامطمئن بمان و چیزی نساز. از تمام عکس‌ها استفاده کن.",
       "",
       "۱) طراحی روایت:",
@@ -947,7 +997,7 @@
       "موسیقی انتخاب‌شده: " + musicInfo
     ].join("\n");
     if(typeof window.navaVideoNaviRequest==="function"){
-      const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages});
+      const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
       if(!submitted){smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
     }else{smartAutoBuild=false;result.textContent="ارسال خودکار به NAVI در دسترس نیست؛ صفحه را به‌روزرسانی کن.";}
 
