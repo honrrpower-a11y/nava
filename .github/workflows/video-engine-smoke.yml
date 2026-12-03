@@ -272,6 +272,9 @@ jobs:
           assert.match(js, /Wikimedia Commons/, "Automatic images must retain their source and license attribution");
           assert.match(js, /اگر بریف خالی است، خودت با دیدن عکس‌ها/, "NAVI must autonomously invent the concept and copy when the user leaves the brief blank");
           assert.match(html, /چه چیزی می‌خواهی بسازی/, "The NAVI creative brief must be the central input.");
+          assert.match(html, /id="navaVideoNaviDuration"/, "NAVI must expose an optional explicit duration field.");
+          assert.match(js, /const requestedDuration=typedDuration\?Number\(typedDuration\):briefRequestedDuration/, "An explicit duration field must override duration inferred from the brief.");
+          assert.match(js, /Number\.isFinite\(activeNaviRequestedDuration\)\?activeNaviRequestedDuration/, "Scene-plan validation and automatic repair must preserve the user-selected duration.");
           assert.match(html, /افزودن عکس \(اختیاری\)/, "Photo upload must be optional and directly accessible.");
           assert.match(html, /افزودن موسیقی \(اختیاری\)/, "Music upload must be optional and user-supplied.");
           assert.doesNotMatch(html, /روش تأمین موسیقی|تولید موسیقی با NAVI/, "Do not ask the user to choose a music source or auto-generate music.");
