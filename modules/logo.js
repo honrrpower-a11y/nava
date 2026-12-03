@@ -1341,7 +1341,7 @@ export async function handleLogoRoute({ request, env, origin, corsOrigin }) {
   if (!quotaResponse.ok) return quotaResponse;
   let quota = {};
   try { quota = await quotaResponse.json(); } catch {}
-  if (!quota.authenticated && !quota.reservationId) {
+  if (!quota.authenticated && !quota.reservationId && quota.unlimited !== true) {
     return fail("رزرو فرصت آزمایشی کامل نشد. کمی بعد دوباره تلاش کن.", 503, corsOrigin);
   }
 

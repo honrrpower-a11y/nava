@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGuestVisitorHash, createGuestIpHash } from "../modules/guest-trial.js";
+import { createGuestVisitorHash, createGuestIpHash, handleGuestTrial } from "../modules/guest-trial.js";
 
-test("guest visitor identity is deterministic and secret-bound", async () => {
+test("guest visitor identity remains deterministic and secret-bound", async () => {
   const id = "2f8b7c1a-7e3d-4b9c-9a10-8f7c6d5e4a32";
   const first = await createGuestVisitorHash(id, "test-secret-key");
   assert.equal(first, await createGuestVisitorHash(id, "test-secret-key"));
@@ -19,8 +19,36 @@ test("IP identity uses a separate HMAC namespace", async () => {
   assert.notEqual(ip, await createGuestIpHash("203.0.113.11", "test-secret-key"));
 });
 
-test("guest trial identity rejects missing values", async () => {
-  await assert.rejects(() => createGuestVisitorHash("", "test-secret-key"));
-  await assert.rejects(() => createGuestVisitorHash("203.0.113.10", ""));
-  await assert.rejects(() => createGuestIpHash("", "test-secret-key"));
+test("guest logo access is unlimited and does not require DB, visitor ID, or IP quota", async () => {
+  for (let i = 0; i < 25; i += 1) {
+    const request = new Request("https://worker.example/navi-guest-trial", {
+      method: "POST",
+      headers: { Origin: "https://honrrpower-a11y.github.io", "Content-Type": "application/json" },
+      body: JSON.stringify({ studio: "logo" })
+    });
+    const response = await handleGuestTrial({
+      request, env: {}, origin: "https://honrrpower-a11y.github.io",
+      corsOrigin: "https://honrrpower-a11y.github.io"
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.equal(data.success, true);
+    assert.equal(data.authenticated, false);
+    assert.equal(data.unlimited, true);
+    assert.equal(data.remaining, null);
+  }
+});
+
+test("guest trial rejects invalid origins and unsupported studio names", async () => {
+  const badOrigin = new Request("https://worker.example/navi-guest-trial", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ studio: "logo" })
+  });
+  assert.equal((await handleGuestTrial({ request: badOrigin, env: {}, origin: "https://evil.example", corsOrigin: "null" })).status, 403);
+
+  const badStudio = new Request("https://worker.example/navi-guest-trial", {
+    method: "POST", headers: { Origin: "https://honrrpower-a11y.github.io", "Content-Type": "application/json" },
+    body: JSON.stringify({ studio: "private-account" })
+  });
+  assert.equal((await handleGuestTrial({ request: badStudio, env: {}, origin: "https://honrrpower-a11y.github.io", corsOrigin: "https://honrrpower-a11y.github.io" })).status, 400);
 });
