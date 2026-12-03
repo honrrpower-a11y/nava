@@ -83,7 +83,7 @@
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
   <link rel="stylesheet" href="seo-studio.css?v=seo-independent-workflows-20261201-1">
-</head>
+<script src="image-studio.js?v=image-studio-20261203-1" defer></script></head>
 <body>
 
 <header>
@@ -401,7 +401,7 @@
     </div>
   </section>
 
-  <section class="page nava-studio-page" id="storyPage">
+<section class="page nava-studio-page" id="imagePage"><h1>استودیوی تصویر</h1><form id="navaImageForm"><label for="navaImagePrompt">توضیح تصویر</label><textarea id="navaImagePrompt" required></textarea><label for="navaImageStyle">سبک</label><select id="navaImageStyle"><option value="auto">هوشمند NAVI</option><option value="poster">پوستر</option><option value="infographic">اینفوگرافیک</option><option value="educational">آموزشی</option><option value="product">محصول و تبلیغات</option><option value="editorial">مجله‌ای</option><option value="minimal">مینیمال</option><option value="bold">گرافیکی</option><option value="photographic">عکس‌محور</option><option value="social">شبکه اجتماعی</option></select><label for="navaImageAspect">ابعاد</label><select id="navaImageAspect"><option value="1:1">مربع</option><option value="9:16">استوری</option><option value="16:9">واید</option><option value="3:4">عمودی</option></select><label for="navaImageReference">تصویر مرجع</label><input id="navaImageReference" type="file" accept="image/*"><button id="navaImageGenerate" type="submit">ساخت تصویر</button><div id="navaImageStatus" role="status">برای ساخت تصویر وارد حساب شو.</div></form><img id="navaImagePreview" hidden alt="تصویر تولیدشده"><a id="navaImageDownload" hidden>ذخیره تصویر</a></section>  <section class="page nava-studio-page" id="storyPage">
     <div class="studio-workspace">
       <div class="studio-workspace-head"><div><span class="studio-kicker">NAVA WORKSPACE / STUDIO</span><h1>استوری‌ساز نوا</h1><p>متن استوری را آماده کن، پیش‌نمایش بگیر و با کمک NAVI آن را بهبود بده.</p></div><button class="btn-secondary" type="button" onclick="showPage('homePage')">بازگشت به استودیوها</button></div>
     </div>
