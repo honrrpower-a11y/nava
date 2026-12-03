@@ -1,12 +1,9 @@
-// Server-enforced guest trial quota for NAVA's browser-side logo studio.
-// Visitor identifiers and client IPs are HMACed; raw identifiers/IPs are never stored.
+// Temporary open guest access for NAVA's logo studio.
+// Keep origin validation and reject invalid supplied sessions, but do not
+// impose per-visitor or per-IP trial quotas during the testing period.
 import { json } from "./shared.js";
 import { ALLOWED_ORIGIN } from "./config.js";
 import { getNaviSigningKey, authorizeNaviRequest } from "./navi-auth.js";
-
-const GUEST_TRIAL_LIMIT = 2;
-const GUEST_IP_DAILY_LIMIT = 20;
-const GUEST_IP_WINDOW_SECONDS = 24 * 60 * 60;
 
 async function hmacIdentity(value, purpose, secret) {
   if (typeof value !== "string" || !value.trim() || typeof secret !== "string" || !secret) {
@@ -34,18 +31,17 @@ function error(message, status, corsOrigin, extra = {}) {
 export async function handleGuestTrial({ request, env, origin, corsOrigin }) {
   if (origin !== ALLOWED_ORIGIN) return error("مبدأ درخواست مجاز نیست.", 403, corsOrigin);
   if (request.method !== "POST") return error("روش درخواست پشتیبانی نمی‌شود.", 405, corsOrigin);
-  if (!env.NAVA_DB || !env.NAVI_SESSION_SECRET) {
-    return error("سرویس سهمیه آزمایشی موقتاً در دسترس نیست.", 503, corsOrigin);
-  }
 
   let input;
   try { input = await request.json(); }
-  catch { return error("درخواست سهمیه معتبر نیست.", 400, corsOrigin); }
+  catch { return error("درخواست دسترسی مهمان معتبر نیست.", 400, corsOrigin); }
 
   if (!input || input.studio !== "logo") {
-    return error("این استودیو هنوز در طرح آزمایشی مهمان فعال نیست.", 400, corsOrigin);
+    return error("شناسه استودیو معتبر نیست.", 400, corsOrigin);
   }
 
+  // A supplied session must still be valid; open guest access is not a way
+  // to bypass account authentication or access another user's private data.
   const authorization = request.headers.get("Authorization") || "";
   if (authorization) {
     const auth = await authorizeNaviRequest(request, env);
@@ -54,145 +50,22 @@ export async function handleGuestTrial({ request, env, origin, corsOrigin }) {
         code: auth.code || "NAVI_AUTH_REQUIRED"
       });
     }
-    return json({ success: true, authenticated: true, remaining: null }, 200, corsOrigin);
+    return json({ success: true, authenticated: true, remaining: null, unlimited: true }, 200, corsOrigin);
   }
 
-  const visitorId = typeof input.visitorId === "string" ? input.visitorId.trim() : "";
-  if (!/^[a-f0-9-]{32,40}$/i.test(visitorId)) {
-    return error("شناسه آزمایشی معتبر نیست؛ صفحه را تازه‌سازی کن.", 400, corsOrigin);
-  }
-  const clientIp = request.headers.get("CF-Connecting-IP") || "";
-  if (!clientIp.trim()) return error("امکان تشخیص سهمیه مهمان وجود ندارد. لطفاً وارد حساب نوا شو.", 503, corsOrigin);
-
-  try {
-    const visitorHash = await createGuestVisitorHash(visitorId, env.NAVI_SESSION_SECRET);
-    const ipHash = await createGuestIpHash(clientIp, env.NAVI_SESSION_SECRET);
-    const now = Math.floor(Date.now() / 1000);
-
-    await env.NAVA_DB.prepare(`
-      CREATE TABLE IF NOT EXISTS nava_guest_trials (
-        visitor_hash TEXT PRIMARY KEY,
-        used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count >= 0),
-        created_at INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL
-      )
-    `).run();
-    await env.NAVA_DB.prepare(`
-      CREATE TABLE IF NOT EXISTS nava_guest_ip_limits (
-        ip_hash TEXT PRIMARY KEY,
-        window_started_at INTEGER NOT NULL,
-        used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count >= 0),
-        updated_at INTEGER NOT NULL
-      )
-    `).run();
-
-    const existing = await env.NAVA_DB.prepare(
-      "SELECT used_count FROM nava_guest_trials WHERE visitor_hash = ? LIMIT 1"
-    ).bind(visitorHash).first();
-    if (Number(existing?.used_count || 0) >= GUEST_TRIAL_LIMIT) {
-      return error("دو فرصت آزمایشی مهمان استفاده شده است. برای ادامه ساخت طرح‌ها وارد حساب نوا شو.",
-        429, corsOrigin, { code: "GUEST_TRIAL_LIMIT", remaining: 0, limit: GUEST_TRIAL_LIMIT });
-    }
-
-    const ipUse = await env.NAVA_DB.prepare(`
-      INSERT INTO nava_guest_ip_limits (ip_hash, window_started_at, used_count, updated_at)
-      VALUES (?, ?, 1, ?)
-      ON CONFLICT(ip_hash) DO UPDATE SET
-        window_started_at = CASE
-          WHEN excluded.window_started_at - nava_guest_ip_limits.window_started_at >= ?
-          THEN excluded.window_started_at ELSE nava_guest_ip_limits.window_started_at END,
-        used_count = CASE
-          WHEN excluded.window_started_at - nava_guest_ip_limits.window_started_at >= ?
-          THEN 1 ELSE nava_guest_ip_limits.used_count + 1 END,
-        updated_at = excluded.updated_at
-      WHERE excluded.window_started_at - nava_guest_ip_limits.window_started_at >= ?
-         OR nava_guest_ip_limits.used_count < ?
-      RETURNING used_count
-    `).bind(ipHash, now, now, GUEST_IP_WINDOW_SECONDS, GUEST_IP_WINDOW_SECONDS,
-      GUEST_IP_WINDOW_SECONDS, GUEST_IP_DAILY_LIMIT).first();
-
-    if (!ipUse) {
-      return error("تعداد درخواست‌های آزمایشی از این شبکه فعلاً زیاد است. بعداً دوباره تلاش کن یا وارد حساب نوا شو.",
-        429, corsOrigin, { code: "GUEST_IP_TRIAL_LIMIT" });
-    }
-
-    const consumed = await env.NAVA_DB.prepare(`
-      INSERT INTO nava_guest_trials (visitor_hash, used_count, created_at, updated_at)
-      VALUES (?, 1, ?, ?)
-      ON CONFLICT(visitor_hash) DO UPDATE SET
-        used_count = nava_guest_trials.used_count + 1,
-        updated_at = excluded.updated_at
-      WHERE nava_guest_trials.used_count < ?
-      RETURNING used_count
-    `).bind(visitorHash, now, now, GUEST_TRIAL_LIMIT).first();
-
-    if (!consumed) {
-      return error("دو فرصت آزمایشی مهمان استفاده شده است. برای ادامه ساخت طرح‌ها وارد حساب نوا شو.",
-        429, corsOrigin, { code: "GUEST_TRIAL_LIMIT", remaining: 0, limit: GUEST_TRIAL_LIMIT });
-    }
-
-    const reservationId = crypto.randomUUID();
-    try {
-      await env.NAVA_DB.prepare(`
-        INSERT INTO nava_guest_trial_reservations
-          (reservation_id, visitor_hash, status, created_at, updated_at)
-        VALUES (?, ?, 'reserved', ?, ?)
-      `).bind(reservationId, visitorHash, now, now).run();
-    } catch (reservationError) {
-      await env.NAVA_DB.prepare(`
-        UPDATE nava_guest_trials
-        SET used_count = CASE WHEN used_count > 0 THEN used_count - 1 ELSE 0 END,
-            updated_at = ?
-        WHERE visitor_hash = ?
-      `).bind(now, visitorHash).run().catch(() => {});
-      throw reservationError;
-    }
-
-    return json({ success: true, authenticated: false,
-      reservationId,
-      remaining: Math.max(0, GUEST_TRIAL_LIMIT - Number(consumed.used_count)),
-      limit: GUEST_TRIAL_LIMIT }, 200, corsOrigin);
-  } catch (cause) {
-    console.error("[NAVA] Guest trial check failed:", cause);
-    return error("بررسی سهمیه آزمایشی انجام نشد. کمی بعد دوباره تلاش کن.", 503, corsOrigin);
-  }
+  return json({
+    success: true,
+    authenticated: false,
+    remaining: null,
+    unlimited: true,
+    reservationId: ""
+  }, 200, corsOrigin);
 }
 
-
 /**
- * Refunds a guest's reserved logo attempt after NAVI planning fails.
- * The IP window counter is intentionally retained as an abuse/rate limit;
- * only the user's two-use trial entitlement is restored.
- * D1 batch runs transactionally, and the status transition makes refunds idempotent.
+ * Kept as a compatibility no-op for older logo clients. Guest attempts are
+ * no longer reserved or consumed while temporary open access is enabled.
  */
-export async function releaseGuestTrialReservation({ env, reservationId }) {
-  if (!env?.NAVA_DB || typeof reservationId !== "string" || !reservationId) return false;
-  const now = Math.floor(Date.now() / 1000);
-  try {
-    const results = await env.NAVA_DB.batch([
-      env.NAVA_DB.prepare(`
-        UPDATE nava_guest_trial_reservations
-        SET status = 'refunding', updated_at = ?
-        WHERE reservation_id = ? AND status = 'reserved'
-      `).bind(now, reservationId),
-      env.NAVA_DB.prepare(`
-        UPDATE nava_guest_trials
-        SET used_count = CASE WHEN used_count > 0 THEN used_count - 1 ELSE 0 END,
-            updated_at = ?
-        WHERE visitor_hash = (
-          SELECT visitor_hash FROM nava_guest_trial_reservations
-          WHERE reservation_id = ? AND status = 'refunding'
-        )
-      `).bind(now, reservationId),
-      env.NAVA_DB.prepare(`
-        UPDATE nava_guest_trial_reservations
-        SET status = 'refunded', updated_at = ?
-        WHERE reservation_id = ? AND status = 'refunding'
-      `).bind(now, reservationId)
-    ]);
-    return Boolean(results?.[0]?.meta?.changes);
-  } catch (error) {
-    console.error("[NAVA] Guest trial reservation refund failed:", error);
-    return false;
-  }
+export async function releaseGuestTrialReservation() {
+  return true;
 }
