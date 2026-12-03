@@ -83,7 +83,7 @@
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
   <link rel="stylesheet" href="seo-studio.css?v=seo-independent-workflows-20261201-1">
-<script src="image-studio.js?v=image-studio-20261203-1" defer></script></head>
+<script src="image-studio.js?v=local-canvas-studio-20261203-2" defer></script></head>
 <body>
 
 <header>
@@ -401,7 +401,27 @@
     </div>
   </section>
 
-<section class="page nava-studio-page" id="imagePage"><h1>استودیوی تصویر</h1><form id="navaImageForm"><label for="navaImagePrompt">توضیح تصویر</label><textarea id="navaImagePrompt" required></textarea><label for="navaImageStyle">سبک</label><select id="navaImageStyle"><option value="auto">هوشمند NAVI</option><option value="poster">پوستر</option><option value="infographic">اینفوگرافیک</option><option value="educational">آموزشی</option><option value="product">محصول و تبلیغات</option><option value="editorial">مجله‌ای</option><option value="minimal">مینیمال</option><option value="bold">گرافیکی</option><option value="photographic">عکس‌محور</option><option value="social">شبکه اجتماعی</option></select><label for="navaImageAspect">ابعاد</label><select id="navaImageAspect"><option value="1:1">مربع</option><option value="9:16">استوری</option><option value="16:9">واید</option><option value="3:4">عمودی</option></select><label for="navaImageReference">تصویر مرجع</label><input id="navaImageReference" type="file" accept="image/*"><button id="navaImageGenerate" type="submit">ساخت تصویر</button><div id="navaImageStatus" role="status">برای ساخت تصویر وارد حساب شو.</div></form><img id="navaImagePreview" hidden alt="تصویر تولیدشده"><a id="navaImageDownload" hidden>ذخیره تصویر</a></section>  <section class="page nava-studio-page" id="storyPage">
+<section class="page nava-studio-page" id="imagePage" data-studio-service="استودیوی تصویر">
+  <div class="studio-workspace image-studio-workspace">
+    <div class="studio-workspace-head"><div><span class="studio-kicker">NAVA IMAGE LAB / LOCAL CANVAS</span><h1>استودیوی تصویر نوا</h1><p>طراحی و ویرایش تصویر بدون هزینه API؛ تمام پردازش این استودیو در مرورگر انجام می‌شود.</p></div><button class="btn-secondary" type="button" onclick="showPage('homePage')">بازگشت به استودیوها</button></div>
+    <div class="image-studio-layout">
+      <form id="navaImageForm" class="image-studio-controls">
+        <h2>ساخت طرح</h2>
+        <label for="navaImagePrompt">عنوان یا متن اصلی</label><textarea id="navaImagePrompt" rows="3" placeholder="مثلاً: ۵ حرکت ساده برای کاهش خستگی پشت میز" required></textarea>
+        <label for="navaImageSubtitle">توضیح تکمیلی</label><textarea id="navaImageSubtitle" rows="2" placeholder="متن کوتاه، نکته آموزشی یا دعوت به اقدام"></textarea>
+        <label for="navaImageStyle">قالب طراحی</label><select id="navaImageStyle"><option value="poster">پوستر</option><option value="educational">آموزشی</option><option value="infographic">اینفوگرافیک</option><option value="product">معرفی محصول</option><option value="social">پست شبکه اجتماعی</option><option value="minimal">مینیمال</option><option value="editorial">مجله‌ای</option></select>
+        <div class="image-studio-two-fields"><div><label for="navaImageAspect">ابعاد خروجی</label><select id="navaImageAspect"><option value="square">مربع ۱۰۸۰×۱۰۸۰</option><option value="story">استوری ۱۰۸۰×۱۹۲۰</option><option value="landscape">واید ۱۶۰۰×۹۰۰</option><option value="portrait">عمودی ۱۰۸۰×۱۳۵۰</option></select></div><div><label for="navaImagePalette">رنگ‌بندی</label><select id="navaImagePalette"><option value="nava">طلایی و آبی نوا</option><option value="warm">گرم و انرژی‌بخش</option><option value="cool">آبی و فیروزه‌ای</option><option value="mono">تک‌رنگ</option><option value="nature">طبیعت</option></select></div></div>
+        <label for="navaImageReference">افزودن عکس دلخواه (اختیاری)</label><input id="navaImageReference" type="file" accept="image/*">
+        <div class="image-studio-two-fields"><div><label for="navaImageImageFit">جای‌گذاری عکس</label><select id="navaImageImageFit"><option value="cover">تمام‌قاب</option><option value="contain">بدون برش</option></select></div><div><label for="navaImageOverlay">تیرگی پشت متن</label><select id="navaImageOverlay"><option value="medium">متوسط</option><option value="light">کم</option><option value="strong">زیاد</option></select></div></div>
+        <div class="image-studio-actions"><button class="btn-primary" id="navaImageGenerate" type="submit">ساخت / به‌روزرسانی طرح</button><button class="btn-secondary" id="navaImageReset" type="button">بازنشانی</button></div>
+        <div id="navaImageStatus" role="status" aria-live="polite">متن را وارد کن؛ پیش‌نمایش روی همین دستگاه ساخته می‌شود.</div>
+        <a id="navaImageDownload" class="btn-primary image-studio-download" hidden download="nava-design.png">دریافت تصویر PNG</a>
+      </form>
+      <div class="image-studio-preview-panel"><div class="image-studio-preview-heading"><strong>پیش‌نمایش زنده</strong><span>خروجی PNG • پردازش محلی</span></div><div class="image-studio-canvas-wrap"><canvas id="navaImageCanvas" width="1080" height="1080" aria-label="پیش‌نمایش طرح"></canvas></div><p class="image-studio-note">این نسخه از Canvas مرورگر استفاده می‌کند؛ برای طراحی گرافیکی، پوستر و محتوای تصویری مناسب است و عکس واقعی جدید را از صفر تولید نمی‌کند.</p></div>
+    </div>
+  </div>
+</section>
+<section class="page nava-studio-page" id="storyPage">
     <div class="studio-workspace">
       <div class="studio-workspace-head"><div><span class="studio-kicker">NAVA WORKSPACE / STUDIO</span><h1>استوری‌ساز نوا</h1><p>متن استوری را آماده کن، پیش‌نمایش بگیر و با کمک NAVI آن را بهبود بده.</p></div><button class="btn-secondary" type="button" onclick="showPage('homePage')">بازگشت به استودیوها</button></div>
     </div>
