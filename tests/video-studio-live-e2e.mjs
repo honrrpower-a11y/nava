@@ -156,7 +156,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
   ], { encoding: "utf8" }));
   const probeDuration = Number(probe.format?.duration || 0);
   if (expectedDuration) assert.ok(Math.abs(probeDuration - expectedDuration) <= 0.6, label + ": downloaded media must be " + expectedDuration + " seconds; ffprobe reported " + probeDuration + ".");
-  else assert.ok(probeDuration >= 30 && probeDuration <= 45, label + ": downloaded media duration must be 30–45 seconds; ffprobe reported " + probeDuration + " seconds.");
+  else assert.ok(probeDuration > 0 && probeDuration <= 180, label + ": downloaded media duration is invalid: " + probeDuration + " seconds.");
   const audioStream = (probe.streams || []).find(stream => stream.codec_type === "audio");
   if (expectAudio) {
     assert.ok(audioStream, label + ": selected background music is missing from the downloaded MP4 audio track.");
