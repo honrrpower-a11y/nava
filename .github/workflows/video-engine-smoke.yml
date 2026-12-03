@@ -89,7 +89,7 @@ jobs:
           test -s /tmp/nava-test-quiet-room.mp3
           test "$(stat -c%s /tmp/nava-test-quiet-room.mp3)" -gt 10000
           ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 /tmp/nava-test-quiet-room.mp3
-      - name: Test all five video scenarios and verify music in live MP4 exports
+      - name: Test all seven video scenarios and verify music in live MP4 exports
         env:
           NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
           NAVA_TEST_MUSIC: /tmp/nava-test-quiet-room.mp3
@@ -121,6 +121,7 @@ jobs:
       - name: Validate browser renderer syntax
         run: |
           node --check video-studio.js
+          node --check image-studio.js
           node --check video-engine/depth-parallax.js
           node --check tests/video-studio-live-e2e.mjs
 
