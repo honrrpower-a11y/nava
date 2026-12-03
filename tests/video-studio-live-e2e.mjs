@@ -144,7 +144,8 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
   assert.ok(details.hrefScheme === "blob:", label + ": output is not a local generated media blob.");
   if (expectedDuration) assert.ok(Math.abs(details.duration - expectedDuration) <= 0.6, label + ": expected " + expectedDuration + " seconds, received " + details.duration + ".");
   else assert.ok(details.duration >= 30 && details.duration <= 45, label + ": expected a default 30–45 second video, received " + details.duration + " seconds.");
-  assert.ok(details.sceneCount >= 6 && details.sceneCount <= 8, label + ": expected 6–8 narrative scenes, received " + details.sceneCount + ".");
+  if (expectedDuration) assert.ok(details.sceneCount >= 3 && details.sceneCount <= 12, label + ": expected 3–12 scenes for a custom duration, received " + details.sceneCount + ".");
+  else assert.ok(details.sceneCount >= 6 && details.sceneCount <= 8, label + ": expected 6–8 default narrative scenes, received " + details.sceneCount + ".");
   assert.ok(details.width > 0 && details.height > 0, label + ": rendered video has no video dimensions.");
   const downloadPromise = page.waitForEvent("download", { timeout: 30000 });
   await page.locator("#navaVideoDownload").click();
