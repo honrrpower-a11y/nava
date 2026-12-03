@@ -154,12 +154,14 @@ async function waitForGeneratedVideo(label, expectAudio = false) {
   const probe = JSON.parse(execFileSync("ffprobe", [
     "-v", "error", "-show_entries", "stream=codec_type,codec_name", "-show_entries", "format=duration", "-of", "json", path
   ], { encoding: "utf8" }));
+  const probeDuration = Number(probe.format?.duration || 0);
+  assert.ok(probeDuration >= 30 && probeDuration <= 45, label + ": downloaded media duration must be 30–45 seconds; ffprobe reported " + probeDuration + " seconds.");
   const audioStream = (probe.streams || []).find(stream => stream.codec_type === "audio");
   if (expectAudio) {
     assert.ok(audioStream, label + ": selected background music is missing from the downloaded MP4 audio track.");
     assert.ok(Number(probe.format?.duration) > 0, label + ": MP4 audio/video duration is invalid.");
   }
-  const result = { ...details, audioCodec: audioStream?.codec_name || "", audioTrack: Boolean(audioStream), savedAs: path, bytes: size, suggestedFilename: download.suggestedFilename() };
+  const result = { ...details, probeDuration, audioCodec: audioStream?.codec_name || "", audioTrack: Boolean(audioStream), savedAs: path, bytes: size, suggestedFilename: download.suggestedFilename() };
   console.log("VIDEO_E2E_RESULT " + JSON.stringify({ label, ...result }));
   return result;
 }
@@ -261,12 +263,24 @@ try {
   const noMediaResult = await waitForGeneratedVideo("text-only-no-media", false);
   assert.equal(noMediaResult.contentMode, "text", "No-media choices must produce text-only scenes.");
   assert.equal(noMediaResult.audioTrack, false, "No-music choice must not add an audio stream.");
+
+  // Scenario 7: a supplied reference image guides style without becoming source footage.
+  await openVideoStudio();
+  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی با طراحی مینیمال و تایپوگرافی خوانا بساز؛ از پالت رنگ، حس بصری و ترکیب‌بندی تصویر مرجع الهام بگیر، اما خود عکس مرجع را به‌عنوان محتوای صحنه استفاده نکن.");
+  await page.locator("#navaVideoImageChoice").selectOption("none");
+  await page.locator("#navaVideoMusicChoice").selectOption("none");
+  await page.locator("#navaVideoReferenceMedia").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
+  await page.waitForFunction(() => (document.querySelector("#navaVideoReferenceStatus")?.textContent || "").includes("نمونه تحلیل شد"), null, { timeout: 120000, polling: 1000 });
+  await page.locator("#navaVideoAskNavi").click();
+  const referenceResult = await waitForGeneratedVideo("reference-guided-text", false);
+  assert.equal(referenceResult.contentMode, "text", "Reference-only guidance must not turn the reference photo into source footage.");
+  assert.equal(referenceResult.audioTrack, false, "No-music reference scenario must not add an audio stream.");
   const noMediaCalls = apiResponses.slice(-4);
   assert.ok(!noMediaCalls.some(item => /video-assets\/search-images|video-music\/generate/.test(item.url||"")), "No-media choice unexpectedly triggered automatic image or music services.");
 
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
-  console.log("PASS: live NAVA generated all six scenarios; MP4 music tracks were verified with ffprobe (workflow revision 2026-12-03). " +
-    JSON.stringify({ autoAssetResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, apiResponses }));
+  console.log("PASS: live NAVA generated all seven scenarios; 30–45 second MP4 duration, scene count, audio tracks, image credits and reference-image handling were verified. " +
+    JSON.stringify({ autoAssetResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, noMediaResult, referenceResult, apiResponses }));
 } finally {
   await context.close();
   await browser.close();
