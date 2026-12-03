@@ -325,9 +325,31 @@
       if(!exact){resultStatusNavi("مدت "+requestedDuration+" ثانیه با تعداد صحنه‌های این طرح و گزینه‌های زمان‌بندی موجود هماهنگ نشد؛ تعداد صحنه‌ها را متناسب تغییر بده.");return false;}
       plan.scenes.forEach((scene,index)=>{scene.duration=exact.values[index];});
       plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
-    }else if(plannedDuration<30||plannedDuration>45){
-      resultStatusNavi("مدت طرح پیش‌فرض باید بین ۳۰ تا ۴۵ ثانیه باشد؛ مدت فعلی "+plannedDuration.toFixed(1)+" ثانیه است. اگر مدت دیگری می‌خواهی، آن را در شرح درخواست بنویس.");
-      return false;
+    }else{
+      if(plannedDuration<31){
+        const allowedDurations=[2,3,4,5,6,8];
+        let states=new Map([[0,{cost:0,values:[]}]]);
+        for(const scene of plan.scenes){
+          const nextStates=new Map(),original=Number(scene.duration)||4;
+          for(const [total,state] of states){
+            for(const duration of allowedDurations){
+              const nextTotal=total+duration;if(nextTotal>45)continue;
+              const cost=state.cost+Math.pow(duration-original,2),existing=nextStates.get(nextTotal);
+              if(!existing||cost<existing.cost)nextStates.set(nextTotal,{cost,values:state.values.concat(duration)});
+            }
+          }
+          states=nextStates;
+        }
+        let buffered=null;
+        for(let target=31;target<=45;target++){if(states.has(target)){buffered=states.get(target);break;}}
+        if(!buffered){resultStatusNavi("مدت طرح پیش‌فرض با گزینه‌های زمان‌بندی صحنه‌ها به حداقل امن رندر نرسید؛ طرح باید دوباره ساخته شود.");return false;}
+        plan.scenes.forEach((scene,index)=>{scene.duration=buffered.values[index];});
+        plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
+      }
+      if(plannedDuration>45){
+        resultStatusNavi("مدت طرح پیش‌فرض نباید از ۴۵ ثانیه بیشتر شود؛ مدت فعلی "+plannedDuration.toFixed(1)+" ثانیه است.");
+        return false;
+      }
     }
     const plannedImages=new Set(plan.scenes.flatMap(scene=>Array.isArray(scene.images)?scene.images.map(Number):[]));
     const unplannedImages=scenes.map((_,i)=>i+1).filter(n=>!plannedImages.has(n));
