@@ -46,7 +46,7 @@ try{
  await page.locator("#navaImageGenerate").click();
  await page.waitForFunction(()=>{
   const status=document.querySelector("#navaImageStatus")?.innerText||"";
-  return status && !status.includes("در حال طراحی تصویر است");
+  return status && !status.includes("در حال طراحی و تولید تصویر است");
  },{timeout:180000});
  const status=await page.locator("#navaImageStatus").innerText();
  assert.match(status,/تصویر با موفقیت تولید شد/,"The image studio did not report successful generation: "+status);
