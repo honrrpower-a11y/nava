@@ -19,8 +19,6 @@ on:
       - "tests/video-studio-live-e2e.mjs"
       - "tests/image-studio-live-e2e.mjs"
       - "image-studio.js"
-      - "tests/image-studio-live-e2e.mjs"
-      - "image-studio.js"
   pull_request:
     paths:
       - "video-engine/**"
@@ -30,6 +28,8 @@ on:
       - "index.html"
       - ".github/workflows/video-engine-smoke.yml"
       - "tests/video-studio-live-e2e.mjs"
+      - "tests/image-studio-live-e2e.mjs"
+      - "image-studio.js"
   workflow_dispatch:
 
 permissions:
@@ -158,7 +158,7 @@ jobs:
           set -euo pipefail
           expected_index="$(sha256sum index.html | awk '{print $1}')"
           expected_image="$(sha256sum image-studio.js | awk '{print $1}')"
-          image_src="$(grep -oE 'image-studio\\.js\\?v=[^"]+' index.html | head -n 1)"
+          image_src="$(grep -oE 'image-studio\.js\?v=[^"]+' index.html | head -n 1)"
           if [ -z "$image_src" ]; then
             echo "Could not locate the AI image studio script in index.html."
             exit 1
