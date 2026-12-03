@@ -161,17 +161,21 @@ async function waitForGeneratedVideo(label, expectAudio = false) {
 }
 
 try {
-  // Scenario 1: a written brief, with no image selected.
+  // Scenario 1: no uploaded image and no uploaded music; NAVI must source/generate media itself.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("یک ویدئوی کوتاه معرفی کافه با تمرکز بر قهوه تازه‌دم، فضای آرام مطالعه و حس گرم و صمیمی. متن فارسی کوتاه و دقیق باشد؛ از ادعای تخفیف یا فروش تضمینی استفاده نکن.");
-  const textScenarioMedia = await page.evaluate(() => ({
-    photos: document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "",
-    imageCount: document.querySelector("#navaVideoImage")?.files?.length || 0
-  }));
-  assert.equal(textScenarioMedia.imageCount, 0, "Text-only scenario unexpectedly contains uploaded images.");
+  assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 0, "Automatic-assets scenario unexpectedly contains uploaded images.");
+  assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 0, "Automatic-assets scenario unexpectedly contains uploaded music.");
   await page.locator("#navaVideoAskNavi").click();
-  const textResult = await waitForGeneratedVideo("text-only");
-  assert.equal(textResult.contentMode, "text", "Text-only scenario did not create a text scene.");
+  await page.waitForFunction(() => {
+    const photoLabel = document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "";
+    const musicLabel = document.querySelector("#navaVideoNaviMusicLabel")?.textContent || "";
+    const result = document.querySelector("#navaVideoNaviResult")?.textContent || "";
+    return (photoLabel.includes("همه تحلیل شدند") || result.includes("متن‌محور")) &&
+      (musicLabel.includes("ACE-Step") || musicLabel.includes("در دسترس نبود"));
+  }, null, { timeout: 300000, polling: 1000 });
+  const autoAssetResult = await waitForGeneratedVideo("automatic-assets", true);
+  assert.ok(["image", "mixed"].includes(autoAssetResult.contentMode), "Automatic image search did not produce an image-based scene.");
 
   // Scenario 2: a real uploaded image, with an intentionally empty brief.
   await openVideoStudio();
@@ -230,7 +234,7 @@ try {
 
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
   console.log("PASS: live NAVA generated all five scenarios; MP4 music tracks were verified with ffprobe (workflow revision 2026-12-03). " +
-    JSON.stringify({ textResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, apiResponses }));
+    JSON.stringify({ autoAssetResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, apiResponses }));
 } finally {
   await context.close();
   await browser.close();
