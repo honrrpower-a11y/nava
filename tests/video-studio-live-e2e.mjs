@@ -182,7 +182,7 @@ try {
   const automaticMediaEvidence = await page.evaluate(() => ({
     photos: document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "",
     music: document.querySelector("#navaVideoNaviMusicLabel")?.textContent || "",
-    credits: document.querySelector(".nava-video-analysis-panel")?.textContent || ""
+    credits: document.querySelector("#navaVideoImageAnalysis")?.textContent || ""
   }));
   assert.ok(automaticMediaEvidence.photos.includes("همه تحلیل شدند"), "NAVI did not retrieve and analyze a licensed image automatically.");
   assert.ok(autoAssetResult.audioTrack, "NAVI-selected music did not produce an audio stream in the downloaded MP4.");
