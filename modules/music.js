@@ -1,6 +1,7 @@
 // ماژول موسیقی و ارتباط آزمایشی ACE-Step
 import { ACE_API_URL, ACE_MODELS_URL, ACE_MODEL } from "./config.js";
 import { json, extractText, safeText, prepareLyrics } from "./shared.js";
+import { authorizeNaviRequest } from "./navi-auth.js";
 
 function arrayBufferToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -477,7 +478,70 @@ async function requestAce(apiKey, aceBody) {
 // آماده‌سازی تاریخچه NAVI برای Gemini
 // ==========================================
 
+
 export async function handleMusicRoute({ request, env, url, corsOrigin }) {
+  if (url.pathname === "/video-music/generate" && request.method === "POST") {
+    const auth = await authorizeNaviRequest(request, env);
+    if (!auth.valid) return json({ success: false, error: auth.error, code: auth.code }, auth.status, corsOrigin);
+    if (!env.ACEMUSIC_API_KEY) return json({ success: false, error: "سرویس تولید موسیقی در حال حاضر پیکربندی نشده است." }, 503, corsOrigin);
+    let input = {};
+    try { input = await request.json(); } catch { return json({ success: false, error: "درخواست تولید موسیقی معتبر نیست." }, 400, corsOrigin); }
+    const brief = safeText(input.brief || input.topic || "uplifting cinematic social video", 1000);
+    const mood = safeText(input.mood || "uplifting, polished, warm and cinematic", 180);
+    const prompt = [
+      "Create an original instrumental background music cue for a short social video.",
+      "Mood: " + mood + ".",
+      "Creative context: " + brief + ".",
+      "Instrumental only: absolutely no singing, speech, humming, choir or vocal samples.",
+      "Make a coherent memorable musical theme with a clear beginning, development and natural ending.",
+      "Professional balanced mix, suitable as background music under spoken or on-screen content.",
+      "Avoid abrupt cuts, excessive loudness, harsh frequencies and distracting sound effects.",
+      "Do not imitate any named artist, copyrighted song or recognizable existing composition."
+    ].join("\\n");
+    try {
+      const aceResult = await requestAce(env.ACEMUSIC_API_KEY, {
+        model: ACE_MODEL,
+        messages: [{ role: "user", content: "<prompt>" + prompt + "</prompt>" }],
+        task_type: "text2music",
+        stream: false,
+        thinking: true,
+        use_format: false,
+        use_cot_caption: false,
+        use_cot_language: false,
+        audio_config: { duration: 30, instrumental: true, format: "mp3" }
+      });
+      const audioUrl = extractAceAudio(aceResult.data);
+      if (!audioUrl) return json({ success: false, error: "سرویس موسیقی فایل صوتی برنگرداند." }, 502, corsOrigin);
+      let bytes, contentType = "audio/mpeg";
+      if (audioUrl.startsWith("data:audio/")) {
+        const match = audioUrl.match(/^data:(audio\\/[^;]+);base64,([A-Za-z0-9+/=\\s]+)$/i);
+        if (!match) return json({ success: false, error: "ساختار فایل موسیقی معتبر نیست." }, 502, corsOrigin);
+        contentType = match[1];
+        const binary = atob(match[2].replace(/\\s/g, ""));
+        bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      } else if (audioUrl.startsWith("https://")) {
+        const audioResponse = await fetch(audioUrl);
+        if (!audioResponse.ok) return json({ success: false, error: "دریافت فایل تولیدشده از سرویس موسیقی ناموفق بود." }, 502, corsOrigin);
+        contentType = audioResponse.headers.get("Content-Type") || contentType;
+        if (!contentType.startsWith("audio/")) return json({ success: false, error: "فایل برگشتی، صوتی نیست." }, 502, corsOrigin);
+        bytes = new Uint8Array(await audioResponse.arrayBuffer());
+      } else {
+        return json({ success: false, error: "نشانی فایل صوتی پشتیبانی نمی‌شود." }, 502, corsOrigin);
+      }
+      if (!bytes?.length || bytes.length > 12 * 1024 * 1024) return json({ success: false, error: "حجم موسیقی تولیدشده معتبر نیست." }, 413, corsOrigin);
+      return new Response(bytes, { status: 200, headers: {
+        "Content-Type": contentType,
+        "Content-Length": String(bytes.length),
+        "Access-Control-Allow-Origin": corsOrigin,
+        "Cache-Control": "no-store",
+        "X-Nava-Music-Provider": "ACE-Step",
+        "X-Nava-Music-Mode": "instrumental"
+      }});
+    } catch (error) {
+      return json({ success: false, error: error.name === "AbortError" ? "زمان تولید موسیقی به پایان رسید." : "تولید موسیقی خودکار ناموفق بود.", details: String(error.message || "").slice(0, 300) }, 502, corsOrigin);
+    }
+  }
+
     // فهرست مدل‌های ACE
     // ======================================
 
