@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "modules/**"
+      - "index.js"
       - "video-engine/**"
       - "video-studio.js"
       - "app.js"
@@ -126,7 +128,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=video-navi-plan-normalization-20261203-1"), "Live E2E must target the cache-busted video planner.");
+          assert.ok(html.includes("video-studio.js?v=video-auto-assets-20261203-1"), "Live E2E must target the cache-busted video planner.");
           const askHandlerCount = js.split('$("navaVideoAskNavi")').length - 1;
           assert.equal(askHandlerCount, 1, "NAVI build button must have exactly one click handler");
           assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>imageInput?.click())'), "NAVI photo button must open the real image picker");
@@ -144,7 +146,9 @@ jobs:
           assert.match(js, /grayscale\(1\) contrast\(1\.08\)/, "Photo treatment must alter source image rendering, not only scene metadata");
           assert.match(js, /card\.dataset\.naviArtDirection=allowed\.artDirection\.includes\(scene\.artDirection\)/, "NAVI-selected art direction must survive scene-plan application");
           assert.match(js, /کارگردانی هنری باید در خود تصویر خروجی دیده شود/, "NAVI must make visual design decisions, not merely change captions");
-          assert.match(js, /if\(!userBrief&&!scenes\.length\)/, "NAVI video build must work without a written brief when photos are supplied");
+          assert.match(js, /autoFindVideoImages\(userBrief\)/, "NAVI must search licensed images when no photo is supplied");
+          assert.match(js, /autoGenerateVideoMusic\(userBrief/, "NAVI must generate instrumental music when no music is supplied");
+          assert.match(js, /Wikimedia Commons/, "Automatic images must retain their source and license attribution");
           assert.match(js, /اگر بریف خالی است، خودت با دیدن عکس‌ها/, "NAVI must autonomously invent the concept and copy when the user leaves the brief blank");
           assert.match(html, /توضیح یا ایده دلخواه \(اختیاری\)/, "The video brief must be presented as optional");
           assert.match(app, /artDirection، photoTreatment، accentColor/, "Authenticated video planning context must require executable visual direction");
