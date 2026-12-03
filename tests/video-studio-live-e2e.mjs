@@ -82,7 +82,7 @@ async function openVideoStudio() {
     const liveUrl = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "nava-e2e=" + Date.now();
     response = await page.goto(liveUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
     assert.ok(response?.ok(), "Live NAVA site did not load: HTTP " + response?.status());
-    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("video-default-duration-buffer-20261203-1")));
+    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("navi-creative-optional-media-text-scope-20261203-1")));
     if (!deployedVideoPlan) await page.waitForTimeout(10000);
   }
   assert.ok(deployedVideoPlan, "The updated text/image-only video planner has not reached the live site yet.");
