@@ -138,7 +138,7 @@ jobs:
           assert.match(html, /id="navaVideoStyle"/, "NAVI video studio must expose independent creative narrative styles.");
           assert.match(html, /id="navaVideoReferenceMedia"/, "NAVI video studio must accept a reference image or video.");
           assert.match(js, /async function extractReferenceFrames\(file\)/, "Reference video must be sampled into key frames locally.");
-          assert.match(js, /referenceVisionImages\)/, "Reference frames must be included in the visual brief sent to NAVI.");
+          assert.match(js, /concat\(referenceVisionImages\)/, "Reference frames must be included in the visual brief sent to NAVI.");
           assert.match(js, /اینفوگرافیک و موشن‌گرافیک/, "Infographic direction must be passed into the NAVI scene planner.");
           assert.match(js, /آموزش مرحله‌به‌مرحله/, "Step-by-step tutorial direction must be passed into the NAVI scene planner.");
           const askHandlerCount = js.split('$("navaVideoAskNavi")').length - 1;
