@@ -785,9 +785,17 @@
 
   const VIDEO_ASSET_API="https://nava-music-api.honrrpower.workers.dev";
   function videoAssetToken(){try{return localStorage.getItem("nava_navi_session")||"";}catch(_){return "";}}
+  function commonsVideoSearchQuery(value){
+    const dictionary={"کافه":"cafe","قهوه":"coffee","طبیعت":"nature","سفر":"travel","غذا":"food","ورزش":"fitness","کسب":"business","تکنولوژی":"technology","فناوری":"technology","معماری":"architecture","شهر":"city","گل":"flowers","دریا":"sea","کوه":"mountain","حیوانات":"animals","آموزش":"education","کتاب":"books","موسیقی":"music","خانه":"home","خودرو":"car","ماشین":"car","لباس":"fashion","زیبایی":"beauty","سلامت":"health","هنر":"art","دکوراسیون":"interior design"};
+    const stop=new Set(["برای","یک","ویدئوی","ویدیو","کوتاه","معرفی","با","تمرکز","بر","فضای","آرام","حس","گرم","صمیمی","متناسب","موضوع","مخاطب","بساز","بسازد","باشد","داشته","است","از","در","به","خود"]);
+    const words=String(value||"").replace(/[،؛,.!?؟:()]/g," ").split(/\s+/).filter(word=>word.length>2&&!stop.has(word));
+    const translated=words.map(word=>dictionary[word]||"").filter(Boolean);
+    return Array.from(new Set(translated.length?translated:words.slice(0,4))).slice(0,4).join(" ")||String(value||"").slice(0,80);
+  }
   async function autoFindVideoImages(query){
     const token=videoAssetToken();if(!token)throw new Error("برای جست‌وجوی خودکار تصویر باید وارد حساب ناوی شده باشی.");
-    const search=await fetch(VIDEO_ASSET_API+"/video-assets/search-images?q="+encodeURIComponent(query),{headers:{Authorization:"Bearer "+token}});
+    const searchQuery=commonsVideoSearchQuery(query);
+    const search=await fetch(VIDEO_ASSET_API+"/video-assets/search-images?q="+encodeURIComponent(searchQuery),{headers:{Authorization:"Bearer "+token}});
     const data=await search.json().catch(()=>({}));
     if(!search.ok||!data.success)throw new Error(data.error||"جست‌وجوی تصویر ناموفق بود.");
     const candidates=(data.images||[]).slice(0,2);if(!candidates.length)return [];
@@ -802,7 +810,7 @@
         const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("تصویر منبع قابل خواندن نیست."));img.src=objectUrl;});
         const maxEdge=isLowPowerDevice()?1280:1920,scale=Math.min(1,maxEdge/Math.max(image.naturalWidth,image.naturalHeight));
         let surface=image;
-        if(scale<1){const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));const context=canvas.getContext("2d",{alpha:false});if(context){context.drawImage(image,0,0,canvas.width,canvas.height);surface=canvas;}}
+        if(scale<1){const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));const context=canvas.getContext("2d",{alpha:false});if(context){context.drawImage(image,0,0,canvas.width,canvas.height);canvas.naturalWidth=canvas.width;canvas.naturalHeight=canvas.height;canvas.complete=true;surface=canvas;}}
         loaded.push({file,url:objectUrl,image:surface,source:item});
       }catch(error){URL.revokeObjectURL(objectUrl);console.warn("NAVA auto image:",error);}
     }
