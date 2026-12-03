@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           expected_index="$(sha256sum index.html | awk '{print $1}')"
-          video_src="$(grep -oE 'video-studio\\.js\\?v=[^"]+' index.html | head -n 1)"
+          video_src="$(grep -oE 'video-studio\.js\?v=[^"]+' index.html | head -n 1)"
           if [ -z "$video_src" ]; then
             echo "Could not locate the video studio asset in index.html."
             exit 1
