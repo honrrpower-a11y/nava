@@ -283,7 +283,7 @@
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
-      if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<2||Number(scene.duration)>8)return true;
+      if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||Number(scene.duration)>3600)return true;
       if(!Array.isArray(scene.images)||scene.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))return true;
       if(!allowed.transition.includes(scene.transition||"cut")||!allowed.contentMode.includes(scene.contentMode)||!allowed.layout.includes(scene.layout)||!allowed.photoMotion.includes(scene.photoMotion)||!allowed.background.includes(scene.background))return true;
       if((scene.artDirection!==undefined&&!allowed.artDirection.includes(scene.artDirection))||(scene.photoTreatment!==undefined&&!allowed.photoTreatment.includes(scene.photoTreatment))||(scene.accentColor!==undefined&&!/^#[0-9a-f]{6}$/i.test(String(scene.accentColor))))return true;
@@ -291,66 +291,21 @@
       if(scene.transition==="page-turn"&&(scene.layout!=="single"||scene.images.length!==1))return true;
       if(!Number.isFinite(Number(scene.photoScale))||Number(scene.photoScale)<0.82||Number(scene.photoScale)>1.16||!Number.isFinite(Number(scene.photoY))||Number(scene.photoY)<0.16||Number(scene.photoY)>0.40||!Number.isFinite(Number(scene.photoSpread))||Number(scene.photoSpread)<0.7||Number(scene.photoSpread)>1.3||!/^#[0-9a-f]{6}$/i.test(String(scene.backgroundColor||"")))return true;
       if(!scene.frame||typeof scene.frame.enabled!=="boolean"||!allowed.frameShape.includes(scene.frame.shape))return true;
-      if(!Array.isArray(scene.layers)||scene.layers.length>6)return true;
+      if(!Array.isArray(scene.layers))return true;
       const hasText=scene.layers.some(layer=>String(layer?.text||"").trim());
       if(scene.contentMode==="image"&&(hasText||!scene.images.length))return true;
       if(scene.contentMode==="text"&&(scene.images.length||!hasText))return true;
       if(scene.contentMode==="mixed"&&!hasText&&!scene.images.length)return true;
       if(!scene.images.length&&!hasText&&!scene.frame.enabled&&scene.background==="default")return true;
-      return scene.layers.some(layer=>!layer||typeof layer.text!=="string"||!allowed.position.includes(layer.position)||!allowed.align.includes(layer.align)||!allowed.motion.includes(layer.motion)||!allowed.reveal.includes(layer.reveal||"none")||!allowed.sound.includes(layer.sound||"none")||!allowed.exit.includes(layer.exit)||!allowed.font.includes(layer.font)||!allowed.style.includes(layer.style)||!allowed.orientation.includes(layer.orientation)||!allowed.colorMode.includes(layer.colorMode||"auto")||!Number.isFinite(Number(layer.delay))||Number(layer.delay)<0||Number(layer.delay)>6||!Number.isFinite(Number(layer.size))||Number(layer.size)<24||Number(layer.size)>68||!/^#[0-9a-f]{6}$/i.test(String(layer.color||"")));
+      return scene.layers.some(layer=>!layer||typeof layer.text!=="string"||!allowed.position.includes(layer.position)||!allowed.align.includes(layer.align)||!allowed.motion.includes(layer.motion)||!allowed.reveal.includes(layer.reveal||"none")||!allowed.sound.includes(layer.sound||"none")||!allowed.exit.includes(layer.exit)||!allowed.font.includes(layer.font)||!allowed.style.includes(layer.style)||!allowed.orientation.includes(layer.orientation)||!allowed.colorMode.includes(layer.colorMode||"auto")||!Number.isFinite(Number(layer.delay))||Number(layer.delay)<0||Number(layer.delay)>Number(scene.duration)||!Number.isFinite(Number(layer.size))||Number(layer.size)<=0||Number(layer.size)>240||!/^#[0-9a-f]{6}$/i.test(String(layer.color||"")));
     });
     if(invalidScene>=0){resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست؛ هیچ تنظیمی اعمال نشد. طرح را دوباره تولید کن.");return false;}
     const briefDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-    const durationMatch=briefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
+    const durationMatch=briefDigits.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const requestedDuration=durationMatch?Number(durationMatch[1]):null;
-    let plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
-    const minSceneCount=requestedDuration?Math.max(3,Math.ceil(requestedDuration/8)):6;
-    const maxSceneCount=requestedDuration?Math.min(12,Math.floor(requestedDuration/2)):8;
-    if(plan.scenes.length<minSceneCount||plan.scenes.length>maxSceneCount){resultStatusNavi(requestedDuration?"برای مدت درخواستی "+requestedDuration+" ثانیه، تعداد صحنه‌ها باید بین "+minSceneCount+" تا "+maxSceneCount+" باشد؛ طرح فعلی "+plan.scenes.length+" صحنه دارد.":"برای ویدئوی پیش‌فرض ۳۰ تا ۴۵ ثانیه‌ای، طرح باید ۶ تا ۸ صحنه مستقل داشته باشد؛ طرح فعلی "+plan.scenes.length+" صحنه دارد.");return false;}
-    if(requestedDuration){
-      const allowedDurations=[2,3,4,5,6,8];
-      let states=new Map([[0,{cost:0,values:[]}]]);
-      for(const scene of plan.scenes){
-        const nextStates=new Map(),original=Number(scene.duration)||4;
-        for(const [total,state] of states){
-          for(const duration of allowedDurations){
-            const nextTotal=total+duration;if(nextTotal>requestedDuration)continue;
-            const cost=state.cost+Math.pow(duration-original,2),existing=nextStates.get(nextTotal);
-            if(!existing||cost<existing.cost)nextStates.set(nextTotal,{cost,values:state.values.concat(duration)});
-          }
-        }
-        states=nextStates;
-      }
-      const exact=states.get(requestedDuration);
-      if(!exact){resultStatusNavi("مدت "+requestedDuration+" ثانیه با تعداد صحنه‌های این طرح و گزینه‌های زمان‌بندی موجود هماهنگ نشد؛ تعداد صحنه‌ها را متناسب تغییر بده.");return false;}
-      plan.scenes.forEach((scene,index)=>{scene.duration=exact.values[index];});
-      plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
-    }else{
-      if(plannedDuration<31){
-        const allowedDurations=[2,3,4,5,6,8];
-        let states=new Map([[0,{cost:0,values:[]}]]);
-        for(const scene of plan.scenes){
-          const nextStates=new Map(),original=Number(scene.duration)||4;
-          for(const [total,state] of states){
-            for(const duration of allowedDurations){
-              const nextTotal=total+duration;if(nextTotal>45)continue;
-              const cost=state.cost+Math.pow(duration-original,2),existing=nextStates.get(nextTotal);
-              if(!existing||cost<existing.cost)nextStates.set(nextTotal,{cost,values:state.values.concat(duration)});
-            }
-          }
-          states=nextStates;
-        }
-        let buffered=null;
-        for(let target=31;target<=45;target++){if(states.has(target)){buffered=states.get(target);break;}}
-        if(!buffered){resultStatusNavi("مدت طرح پیش‌فرض با گزینه‌های زمان‌بندی صحنه‌ها به حداقل امن رندر نرسید؛ طرح باید دوباره ساخته شود.");return false;}
-        plan.scenes.forEach((scene,index)=>{scene.duration=buffered.values[index];});
-        plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
-      }
-      if(plannedDuration>45){
-        resultStatusNavi("مدت طرح پیش‌فرض نباید از ۴۵ ثانیه بیشتر شود؛ مدت فعلی "+plannedDuration.toFixed(1)+" ثانیه است.");
-        return false;
-      }
-    }
+    const plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
+    if(!Number.isFinite(plannedDuration)||plannedDuration<=0||plannedDuration>3600){resultStatusNavi("مدت کل طرح معتبر نیست؛ مجموع زمان باید مثبت و حداکثر یک ساعت باشد.");return false;}
+    if(requestedDuration&&Math.abs(plannedDuration-requestedDuration)>0.01){resultStatusNavi("مدت درخواستی "+requestedDuration+" ثانیه است اما طرح NAVI "+plannedDuration.toFixed(2)+" ثانیه شده؛ طرح باید با مدت دقیق بازسازی شود.");return false;}
     const plannedImages=new Set(plan.scenes.flatMap(scene=>Array.isArray(scene.images)?scene.images.map(Number):[]));
     const unplannedImages=scenes.map((_,i)=>i+1).filter(n=>!plannedImages.has(n));
     if(unplannedImages.length){resultStatusNavi("ناوی این عکس‌ها را در سناریو قرار نداده است: "+unplannedImages.join("، ")+"؛ هیچ عکس به‌صورت خودکار به صحنه‌ای اضافه نشد.");return false;}
@@ -360,9 +315,10 @@
     const activeCards=storyCards();
     const set=(el,value,list)=>{if(!el||!list.includes(value))return false;const option=Array.from(el.options||[]).find(o=>o.value===String(value));if(!option)return false;el.value=String(value);return true;};
     const setNumber=(el,value,min,max)=>{if(!el||!Number.isFinite(Number(value)))return;const wanted=Math.max(min,Math.min(max,Number(value))),options=Array.from(el.options||[]);if(options.length){const closest=options.reduce((best,o)=>Math.abs(Number(o.value)-wanted)<Math.abs(Number(best.value)-wanted)?o:best,options[0]);el.value=closest.value;}else el.value=String(wanted);};
+    const setSceneDuration=(el,value)=>{if(!el||!Number.isFinite(Number(value))||Number(value)<=0)return;const wanted=String(Number(value));if(el.tagName==="SELECT"&&!Array.from(el.options).some(o=>o.value===wanted)){const option=document.createElement("option");option.value=wanted;option.textContent=wanted+" ثانیه (انتخاب NAVI)";el.add(option);}el.value=wanted;};
     plan.scenes.forEach((scene,index)=>{
       const card=activeCards[index];if(!card)return;
-      const layers=Array.isArray(scene.layers)?scene.layers.slice(0,6):[],holder=card.querySelector(".nava-video-text-layers");
+      const layers=Array.isArray(scene.layers)?scene.layers:[],holder=card.querySelector(".nava-video-text-layers");
       while(holder.querySelectorAll("[data-story-layer]").length<layers.length)card.querySelector("[data-add-layer]")?.click();
       const layerNodes=Array.from(card.querySelectorAll("[data-story-layer]"));
       layerNodes.forEach((node,li)=>{
@@ -371,7 +327,7 @@
         if(!item)return;
         // NAVI-generated typography always starts in automatic high-contrast mode.
         // The user can still change the mode manually after the plan is applied.
-        set(node.querySelector("[data-layer-color-mode]"),"auto",allowed.colorMode);set(node.querySelector("[data-layer-position]"),item.position,allowed.position);set(node.querySelector("[data-layer-align]"),item.align,allowed.align);set(node.querySelector("[data-layer-motion]"),item.motion,allowed.motion);set(node.querySelector("[data-layer-reveal]"),item.reveal,allowed.reveal);set(node.querySelector("[data-layer-sound]"),item.sound,allowed.sound);setNumber(node.querySelector("[data-layer-delay]"),item.delay,0,6);set(node.querySelector("[data-layer-exit]"),item.exit,allowed.exit);set(node.querySelector("[data-layer-font]"),item.font,allowed.font);setNumber(node.querySelector("[data-layer-size]"),item.size,24,68);set(node.querySelector("[data-layer-style]"),item.style,allowed.style);set(node.querySelector("[data-layer-orientation]"),item.orientation,allowed.orientation);
+        set(node.querySelector("[data-layer-color-mode]"),"auto",allowed.colorMode);set(node.querySelector("[data-layer-position]"),item.position,allowed.position);set(node.querySelector("[data-layer-align]"),item.align,allowed.align);set(node.querySelector("[data-layer-motion]"),item.motion,allowed.motion);set(node.querySelector("[data-layer-reveal]"),item.reveal,allowed.reveal);set(node.querySelector("[data-layer-sound]"),item.sound,allowed.sound);setNumber(node.querySelector("[data-layer-delay]"),item.delay,0,Number(scene.duration));set(node.querySelector("[data-layer-exit]"),item.exit,allowed.exit);set(node.querySelector("[data-layer-font]"),item.font,allowed.font);setNumber(node.querySelector("[data-layer-size]"),item.size,1,240);set(node.querySelector("[data-layer-style]"),item.style,allowed.style);set(node.querySelector("[data-layer-orientation]"),item.orientation,allowed.orientation);
         const color=node.querySelector("[data-layer-color]");if(color&&/^#[0-9a-f]{6}$/i.test(String(item.color||"")))color.value=item.color;
         const underline=node.querySelector("[data-layer-underline]");if(underline)underline.checked=!!item.underline;
       });
@@ -379,7 +335,7 @@
       const gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=imageIndexes.map(n=>scenes[n-1]).filter(Boolean).map(photoId).join(",");
       const mode=card.querySelector("[data-scene-content-mode]"),hasText=layers.some(x=>String(x?.text||"").trim()),hasImages=imageIndexes.length>0;
       if(!set(mode,scene.contentMode,allowed.contentMode)&&mode)mode.value=hasImages?(hasText?"mixed":"image"):(hasText?"text":"image");
-      set(card.querySelector("[data-scene-transition]"),scene.transition||"cut",allowed.transition);setNumber(card.querySelector("[data-story-duration]"),scene.duration,2,8);set(card.querySelector("[data-story-layout]"),scene.layout,allowed.layout);set(card.querySelector("[data-photo-motion]"),scene.photoMotion,allowed.photoMotion);setNumber(card.querySelector("[data-photo-scale]"),scene.photoScale,.82,1.16);setNumber(card.querySelector("[data-photo-y]"),scene.photoY,.16,.40);setNumber(card.querySelector("[data-photo-spread]"),scene.photoSpread,.7,1.3);set(card.querySelector("[data-scene-background]"),scene.background,allowed.background);card.dataset.naviArtDirection=allowed.artDirection.includes(scene.artDirection)?scene.artDirection:"none";card.dataset.naviPhotoTreatment=allowed.photoTreatment.includes(scene.photoTreatment)?scene.photoTreatment:"natural";card.dataset.naviAccentColor=/^#[0-9a-f]{6}$/i.test(String(scene.accentColor||""))?scene.accentColor:"#e5bd62";
+      set(card.querySelector("[data-scene-transition]"),scene.transition||"cut",allowed.transition);setSceneDuration(card.querySelector("[data-story-duration]"),scene.duration);set(card.querySelector("[data-story-layout]"),scene.layout,allowed.layout);set(card.querySelector("[data-photo-motion]"),scene.photoMotion,allowed.photoMotion);setNumber(card.querySelector("[data-photo-scale]"),scene.photoScale,.82,1.16);setNumber(card.querySelector("[data-photo-y]"),scene.photoY,.16,.40);setNumber(card.querySelector("[data-photo-spread]"),scene.photoSpread,.7,1.3);set(card.querySelector("[data-scene-background]"),scene.background,allowed.background);card.dataset.naviArtDirection=allowed.artDirection.includes(scene.artDirection)?scene.artDirection:"none";card.dataset.naviPhotoTreatment=allowed.photoTreatment.includes(scene.photoTreatment)?scene.photoTreatment:"natural";card.dataset.naviAccentColor=/^#[0-9a-f]{6}$/i.test(String(scene.accentColor||""))?scene.accentColor:"#e5bd62";
       const frame=scene.frame&&typeof scene.frame==="object"?scene.frame:{},toggle=card.querySelector("[data-scene-frame]");if(toggle)toggle.checked=!!frame.enabled;
       set(card.querySelector("[data-scene-frame-shape]"),frame.shape,allowed.frameShape);
       const frameTitle=card.querySelector("[data-scene-frame-title]");if(frameTitle)frameTitle.value=String(frame.title||"").slice(0,32);
@@ -406,7 +362,7 @@
         const retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
-        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. مدت و تعداد صحنه‌ها را دقیقاً مطابق مدت صریح ذکرشده در بریف اصلی نگه دار: اگر مدت مشخصی مثل ۲۰ ثانیه درخواست شده، مجموع duration دقیقاً همان عدد باشد و تعداد صحنه‌ها حداقل ۳ و حداکثر min(۱۲، floor(مدت/۲)) باشد؛ اگر مدت مشخص نشده، دقیقاً ۶ تا ۸ صحنه مستقل با مجموع ۳۱ تا ۴۵ ثانیه بساز. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه فقط ۲، ۳، ۴، ۵، ۶ یا ۸ ثانیه باشد. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. مدت و تعداد صحنه‌ها را دقیقاً مطابق مدت صریح ذکرشده در بریف اصلی نگه دار: اگر مدت مشخصی مثل ۲۰ ثانیه درخواست شده، مجموع duration دقیقاً همان عدد باشد و تعداد صحنه‌ها حداقل ۳ و حداکثر min(۱۲، floor(مدت/۲)) باشد؛ اگر مدت مشخص نشده، دقیقاً ۶ تا ۸ صحنه مستقل با مجموع ۳۱ تا ۴۵ ثانیه بساز. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -981,8 +937,8 @@
     const requestedDurationMatch=normalizedBriefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const requestedDuration=requestedDurationMatch?Number(requestedDurationMatch[1]):null;
     const durationDirection=requestedDuration
-      ? "مدت دقیق درخواستی کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها را نزدیک همین عدد و با خطای حداکثر ۰٫۲۵ ثانیه طراحی کن. تعداد صحنه‌ها بین "+Math.max(3,Math.ceil(requestedDuration/8))+" تا "+Math.min(12,Math.floor(requestedDuration/2))+" باشد و مدت هر صحنه ۲ تا ۸ ثانیه باشد. زمان را افزایش نده و به بازه پیش‌فرض تبدیل نکن."
-      : "کاربر مدت مشخص نکرده است؛ خودت با توجه به بریف و پلتفرم مدت مناسب ۳۰ تا ۴۵ ثانیه را انتخاب کن، با ۶ تا ۸ صحنه و مدت ۴ تا ۸ ثانیه برای هر صحنه.";
+      ? "مدت دقیق درخواستی کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین مقدار باشد (تلورانس محاسباتی حداکثر ۰٫۰۱ ثانیه). تعداد و طول صحنه‌ها را آزادانه و بر اساس ریتم روایت انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن."
+      : "کاربر مدت مشخص نکرده است؛ خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش/روایت و موسیقی مدت مناسب را انتخاب کن. هیچ مدت، تعداد صحنه یا ریتم پیش‌فرض اجباری وجود ندارد؛ ویدئو را نه بی‌دلیل کوتاه کن و نه برای پر کردن زمان طولانی کن.";
     const prompt = [
       "نقش تو: کارگردان خلاق، تدوین‌گر روایت و طراح موشن‌گرافیک حرفه‌ای برای ویدئوی کوتاه شبکه‌های اجتماعی.",
       "هدف: اگر کاربر بریف داده، آن را به یک نقشه اجرایی دقیق، خوش‌ریتم و قابل‌رندر تبدیل کن. اگر بریف خالی است، خودت با دیدن عکس‌ها و شنیدن/شناخت موسیقی، ایده، پیام، روایت، متن فارسی، ترتیب، کارگردانی هنری و موشن را از صفر انتخاب کن؛ از کاربر سؤال نپرس و هیچ انتخاب سبکی را به او واگذار نکن. خروجی نباید شبیه اسلایدشو یا مجموعه‌ای از عکس‌های ثابت با نوشته‌های تکراری باشد.",
@@ -991,9 +947,9 @@
       "تحلیل چندتصویری الزامی: تصاویر واقعی پیوست‌شده را تک‌به‌تک مشاهده کن؛ برای هر عکس سوژه‌ها و اشیای قابل مشاهده، محیط، حال‌وهوا، ترکیب‌بندی و ارتباطش با عکس‌های دیگر را جداگانه توصیف کن. سپس همه عکس‌ها را مقایسه کن و روایت، ترتیب صحنه‌ها، نقش هر عکس و پیوستگی بصری را از محتوای واقعی استخراج کن. گزارش محلی و پالت رنگ فقط داده کمکی پیکسلی است و جای دیدن عکس را نمی‌گیرد. اگر محتوای عکسی مبهم است صریحاً نامطمئن بمان و چیزی نساز. از تمام عکس‌ها استفاده کن.",
       "",
       "۱) طراحی روایت:",
-      "- ابتدا پیام اصلی، مخاطب، حس غالب و نتیجه‌ای را که بیننده باید بگیرد از بریف استخراج کن. روایت باید شروعِ جلب‌توجه‌کننده، میانه معنادار و پایان هدفمند داشته باشد؛ برای مدت مشخص‌شده در دستور زمان‌بندی پایانی، تعداد صحنه‌ها را متناسب انتخاب کن؛ اگر مدت مشخص نشده، روایت پیش‌فرض ۳۰ تا ۴۵ ثانیه‌ای را در ۶ تا ۸ صحنه مستقل بساز؛ طرح ۲ یا ۳ صحنه‌ای برای حالت پیش‌فرض ناقص است.",
+      "- ابتدا پیام اصلی، مخاطب، حس غالب و نتیجه‌ای را که بیننده باید بگیرد از بریف استخراج کن. روایت باید شروعِ جلب‌توجه‌کننده، میانه معنادار و پایان هدفمند داشته باشد؛ برای مدت مشخص‌شده در دستور زمان‌بندی پایانی، تعداد صحنه‌ها را متناسب انتخاب کن؛ اگر مدت مشخص نشده، مدت و تعداد صحنه‌ها را خودت از روی موضوع و نیاز مخاطب انتخاب کن؛ هیچ تعداد یا مدت ثابتی وجود ندارد.",
       "- ترتیب عکس‌ها را بر اساس جریان روایت انتخاب کن، نه صرفاً ترتیب بارگذاری. هر عکس انتخاب‌شده باید حداقل یک بار در scenes استفاده شود؛ عکس را بی‌دلیل در چند صحنه تکرار نکن.",
-      "- تعداد صحنه‌ها را بر اساس مدت هدف و ریتم روایت تعیین کن؛ برای مدت پیش‌فرض ۳۰ تا ۴۵ ثانیه ۶ تا ۸ صحنه، و برای مدت سفارشی ۳ تا ۱۲ صحنه مجاز است. هر صحنه باید وظیفه روایی روشن داشته باشد و تکراری نباشد.",
+      "- تعداد صحنه‌ها را بر اساس مدت هدف و ریتم روایت تعیین کن؛ هیچ حد ثابت خلاقانه‌ای برای تعداد صحنه‌ها یا مدت آن‌ها وجود ندارد؛ تعداد را با پیچیدگی محتوا و ریتم روایت هماهنگ کن و از صحنه‌های تکراری پرهیز کن.",
       "- نام فایل‌ها فقط سرنخ متنی هستند؛ محتوای بصری عکس را از روی نام فایل قطعی فرض نکن و جزئیات تصویری ساختگی نساز. تحلیل محلی فقط کانون تقریبی، تراکم جزئیات و فضای خلوت را تخمین می‌زند و تشخیص معنایی اشیا یا هویت سوژه نیست.",
       "",
       "۲) کارگردانی تصویر و حرکت:",
@@ -1006,7 +962,7 @@
       "",
       "۳) تایپوگرافی و زمان‌بندی:",
       "- متن‌های روی تصویر را کوتاه، دقیق و وفادار به بریف بنویس؛ پیام را بازنویسی کن، نه اینکه یک جمله را در همه صحنه‌ها تکرار کنی. غلط املایی و عبارت‌های کلیشه‌ای نداشته باش.",
-      "- در هر صحنه سلسله‌مراتب مشخص بساز: در صورت نیاز یک تیتر اصلی و حداکثر یک عبارت مکمل. لایه‌های متعدد را روی هم انباشته نکن.",
+      "- در هر صحنه سلسله‌مراتب و تعداد لایه‌های لازم برای انتقال کامل پیام را انتخاب کن؛ از شلوغی بی‌هدف پرهیز کن، اما اطلاعات آموزشی ضروری را حذف نکن.",
       "- delay زمان شروع هر لایه از ابتدای همان صحنه است. ورود لایه‌ها را مرحله‌ای و با فاصله معنادار طراحی کن؛ دو متن مهم را هم‌زمان وارد نکن.",
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
@@ -1043,8 +999,8 @@
       "",
       "مقادیر مجاز: transition=cut|fade|slide-left|slide-right|zoom|page-turn (صحنه اول cut)؛ colorMode=auto|manual؛ photoMotion شامل slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ format=portrait|landscape؛ textPersistence=keep|replace؛ contentMode=text|image|mixed؛ layout=single|top-bottom|diagonal-pair|diagonal|triptych|grid|stagger|hero-stack|polaroid|free؛ photoMotion=slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ background=default|black|light|warm|solid|gradient؛ frame.shape=landscape|portrait|square؛ artDirection=none|cinematic|editorial|poster|luxury|tech|organic|documentary|minimal؛ photoTreatment=natural|cinematic|monochrome|warm|cool|vivid|muted؛ accentColor=#RRGGBB؛ layer.position=top|center|bottom؛ layer.align=right|center|left؛ layer.motion=auto|from-right|from-left|from-top|from-bottom|fade|none|from-bottom-left|from-top-right|scale-in؛ layer.exit=stay|fade|right|left|top|bottom؛ layer.font=auto|Tahoma, sans-serif|IranNastaliq, serif|Dima Shekasteh, serif؛ layer.style=normal|italic؛ layer.orientation=horizontal|vertical.",
       "کارگردانی چیدمان: برای هر صحنه مستقل تصمیم بگیر؛ تک‌عکس پیش‌فرض نیست. برای دقیقاً دو عکس هرگز آن‌ها را کنار هم نچین و از triptych استفاده نکن؛ یکی از top-bottom (دو قاب مجزا از بالا به پایین)، stagger (پلکانی با هم‌پوشانی کم) یا diagonal-pair (اریب و متعادل) را انتخاب کن تا هر دو عکس کامل و واضح دیده شوند. برای سه یا چهار عکس، بسته به روایت از diagonal، triptych، grid، stagger، hero-stack، polaroid یا free استفاده کن. page-turn پیش‌فرض نیست و در کل پروژه حداکثر یک بار مجاز است؛ فقط همان صحنه باید single و تک‌عکس باشد. از یک قالب آماده یا توالی یکسان برای همه ویدئوها استفاده نکن؛ تصمیم‌های بصری را از بریف و تحلیل همین عکس‌ها استخراج کن.",
-      "محدودیت‌ها: تعداد صحنه‌ها و مجموع مدت دقیقاً مطابق دستور زمان‌بندی بالا؛ مدت هر صحنه ۲ تا ۸ ثانیه؛ حداکثر ۶ لایه متن در هر صحنه؛ حداکثر تصاویر هر layout مطابق ظرفیت آن: single=1، diagonal/triptych=3، سایر layoutها=4. در page-turn حتماً single و یک عکس. همه شماره‌های images باید عدد صحیح و بین ۱ و " + scenes.length + " باشند.",
-      "photoScale عددی بین 0.82 و 1.16؛ photoY بین 0.16 و 0.40 (مقدار عددی)؛ photoSpread عددی بین 0.7 و 1.3؛ delay عددی بین 0 و 6؛ size عددی بین 24 و 68. backgroundColor و layer.color باید کد هگز شش‌رقمی باشند. frame.enabled بولی باشد.",
+      "محدودیت‌ها: تعداد صحنه‌ها و مدت هر صحنه آزاد است؛ مجموع مدت باید دقیقاً مطابق دستور زمان‌بندی باشد؛ حداکثر تصاویر هر layout مطابق ظرفیت آن: single=1، diagonal/triptych=3، سایر layoutها=4. در page-turn حتماً single و یک عکس. همه شماره‌های images باید عدد صحیح و بین ۱ و " + scenes.length + " باشند.",
+      "photoScale عددی بین 0.82 و 1.16؛ photoY بین 0.16 و 0.40 (مقدار عددی)؛ photoSpread عددی بین 0.7 و 1.3؛ delay عددی نامنفی و کمتر از مدت همان صحنه؛ size عددی مثبت و متناسب با قاب. backgroundColor و layer.color باید کد هگز شش‌رقمی باشند. frame.enabled بولی باشد.",
       "قواعد اعتبار: اگر contentMode=image است layers باید خالی یا فاقد متن باشند؛ اگر contentMode=text است images باید خالی باشد؛ اگر contentMode=mixed است دست‌کم یک عکس یا یک لایه متن لازم است. هر عکس را حداقل یک بار در کل طرح بیاور. همه enumها را دقیقاً با حروف انگلیسی و از فهرست بالا بنویس. پیش از ارسال، JSON و تمام مقادیر را کنترل کن.",
       "",
       "دستور زمان‌بندی:",
