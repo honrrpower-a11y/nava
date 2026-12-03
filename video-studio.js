@@ -289,7 +289,7 @@
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
-      if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||false)return true;
+      if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||Number(scene.duration)>3600)return true;
       if(!Array.isArray(scene.images)||scene.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))return true;
       if(!allowed.transition.includes(scene.transition||"cut")||!allowed.contentMode.includes(scene.contentMode)||!allowed.layout.includes(scene.layout)||!allowed.photoMotion.includes(scene.photoMotion)||!allowed.background.includes(scene.background))return true;
       if((scene.artDirection!==undefined&&!allowed.artDirection.includes(scene.artDirection))||(scene.photoTreatment!==undefined&&!allowed.photoTreatment.includes(scene.photoTreatment))||(scene.accentColor!==undefined&&!/^#[0-9a-f]{6}$/i.test(String(scene.accentColor))))return true;
@@ -310,7 +310,7 @@
     const durationMatch=briefDigits.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const requestedDuration=durationMatch?Number(durationMatch[1]):null;
     const plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
-    if(!Number.isFinite(plannedDuration)||plannedDuration<=0||false){resultStatusNavi("مدت کل طرح معتبر نیست؛ مجموع زمان باید مثبت و حداکثر یک ساعت باشد.");return false;}
+    if(!Number.isFinite(plannedDuration)||plannedDuration<=0||plannedDuration>3600){resultStatusNavi("مدت کل طرح معتبر نیست؛ مجموع زمان باید بیشتر از صفر و حداکثر یک ساعت باشد.");return false;}
     if(requestedDuration&&Math.abs(plannedDuration-requestedDuration)>0.01){resultStatusNavi("مدت درخواستی "+requestedDuration+" ثانیه است اما طرح NAVI "+plannedDuration.toFixed(2)+" ثانیه شده؛ طرح باید با مدت دقیق بازسازی شود.");return false;}
     const plannedImages=new Set(plan.scenes.flatMap(scene=>Array.isArray(scene.images)?scene.images.map(Number):[]));
     const unplannedImages=scenes.map((_,i)=>i+1).filter(n=>!plannedImages.has(n));
