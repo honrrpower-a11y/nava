@@ -29,6 +29,7 @@ try{
  const context=await browser.newContext({storageState:statePath,acceptDownloads:true});
  const page=await context.newPage();page.setDefaultTimeout(30000);
  const pageErrors=[];page.on("pageerror",error=>pageErrors.push(String(error?.message||error)));
+ const imageApiResponses=[];page.on("response",async response=>{if(response.url().includes("/image/generate")){let body={};try{body=await response.json();}catch(_){}const item={status:response.status(),code:body.code||null,error:body.error||null};imageApiResponses.push(item);console.log("IMAGE_API_RESPONSE "+JSON.stringify(item));}});
  const url=baseUrl+(baseUrl.includes("?")?"&":"?")+"image-e2e="+Date.now();
  const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:60000});
  assert.ok(response?.ok(),"Live NAVA site did not load.");
