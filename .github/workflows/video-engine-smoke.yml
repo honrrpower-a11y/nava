@@ -229,7 +229,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=video-requested-duration-20261203-1"), "Live E2E must target the cache-busted video planner.");
+          assert.ok(html.includes("video-studio.js?v=video-default-duration-buffer-20261203-1"), "Live E2E must target the cache-busted video planner.");
           assert.match(js, /requestedDuration[\s\S]*?states\.get\(requestedDuration\)/, "NAVI must honor an explicit duration from the user brief instead of forcing every video to 30–45 seconds.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /if\(plannedDuration<31\)/, "Default duration must keep a small render buffer to prevent encoded MP4s falling below 30 seconds.");
