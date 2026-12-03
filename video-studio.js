@@ -300,19 +300,35 @@
       return scene.layers.some(layer=>!layer||typeof layer.text!=="string"||!allowed.position.includes(layer.position)||!allowed.align.includes(layer.align)||!allowed.motion.includes(layer.motion)||!allowed.reveal.includes(layer.reveal||"none")||!allowed.sound.includes(layer.sound||"none")||!allowed.exit.includes(layer.exit)||!allowed.font.includes(layer.font)||!allowed.style.includes(layer.style)||!allowed.orientation.includes(layer.orientation)||!allowed.colorMode.includes(layer.colorMode||"auto")||!Number.isFinite(Number(layer.delay))||Number(layer.delay)<0||Number(layer.delay)>6||!Number.isFinite(Number(layer.size))||Number(layer.size)<24||Number(layer.size)>68||!/^#[0-9a-f]{6}$/i.test(String(layer.color||"")));
     });
     if(invalidScene>=0){resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست؛ هیچ تنظیمی اعمال نشد. طرح را دوباره تولید کن.");return false;}
+    const briefDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    const durationMatch=briefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
+    const requestedDuration=durationMatch?Number(durationMatch[1]):null;
     let plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
-    if(plan.scenes.length<6||plan.scenes.length>8){resultStatusNavi("روایت ناقص است: برای ویدئوی استاندارد باید ۶ تا ۸ صحنه مستقل داشته باشد؛ طرح فعلی "+plan.scenes.length+" صحنه دارد.");return false;}
-    if(plannedDuration<31){
-      let remaining=31-plannedDuration;
+    const minSceneCount=requestedDuration?Math.max(3,Math.ceil(requestedDuration/8)):6;
+    const maxSceneCount=requestedDuration?Math.min(12,Math.floor(requestedDuration/2)):8;
+    if(plan.scenes.length<minSceneCount||plan.scenes.length>maxSceneCount){resultStatusNavi(requestedDuration?"برای مدت درخواستی "+requestedDuration+" ثانیه، تعداد صحنه‌ها باید بین "+minSceneCount+" تا "+maxSceneCount+" باشد؛ طرح فعلی "+plan.scenes.length+" صحنه دارد.":"برای ویدئوی پیش‌فرض ۳۰ تا ۴۵ ثانیه‌ای، طرح باید ۶ تا ۸ صحنه مستقل داشته باشد؛ طرح فعلی "+plan.scenes.length+" صحنه دارد.");return false;}
+    if(requestedDuration){
+      const allowedDurations=[2,3,4,5,6,8];
+      let states=new Map([[0,{cost:0,values:[]}]]);
       for(const scene of plan.scenes){
-        const current=Number(scene?.duration||0),extra=Math.min(8-current,remaining);
-        if(extra>0){scene.duration=current+extra;remaining-=extra;}
-        if(remaining<=0)break;
+        const nextStates=new Map(),original=Number(scene.duration)||4;
+        for(const [total,state] of states){
+          for(const duration of allowedDurations){
+            const nextTotal=total+duration;if(nextTotal>requestedDuration)continue;
+            const cost=state.cost+Math.pow(duration-original,2),existing=nextStates.get(nextTotal);
+            if(!existing||cost<existing.cost)nextStates.set(nextTotal,{cost,values:state.values.concat(duration)});
+          }
+        }
+        states=nextStates;
       }
+      const exact=states.get(requestedDuration);
+      if(!exact){resultStatusNavi("مدت "+requestedDuration+" ثانیه با تعداد صحنه‌های این طرح و گزینه‌های زمان‌بندی موجود هماهنگ نشد؛ تعداد صحنه‌ها را متناسب تغییر بده.");return false;}
+      plan.scenes.forEach((scene,index)=>{scene.duration=exact.values[index];});
       plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
-      if(plannedDuration<31){resultStatusNavi("مدت طرح حتی پس از تنظیم خودکار صحنه‌ها به حداقل لازم نرسید؛ طرح ناوی باید بازبینی شود.");return false;}
+    }else if(plannedDuration<30||plannedDuration>45){
+      resultStatusNavi("مدت طرح پیش‌فرض باید بین ۳۰ تا ۴۵ ثانیه باشد؛ مدت فعلی "+plannedDuration.toFixed(1)+" ثانیه است. اگر مدت دیگری می‌خواهی، آن را در شرح درخواست بنویس.");
+      return false;
     }
-    if(plannedDuration>45){resultStatusNavi("مدت کل طرح نباید از ۴۵ ثانیه بیشتر شود؛ مدت فعلی "+plannedDuration.toFixed(1)+" ثانیه است.");return false;}
     const plannedImages=new Set(plan.scenes.flatMap(scene=>Array.isArray(scene.images)?scene.images.map(Number):[]));
     const unplannedImages=scenes.map((_,i)=>i+1).filter(n=>!plannedImages.has(n));
     if(unplannedImages.length){resultStatusNavi("ناوی این عکس‌ها را در سناریو قرار نداده است: "+unplannedImages.join("، ")+"؛ هیچ عکس به‌صورت خودکار به صحنه‌ای اضافه نشد.");return false;}
@@ -368,7 +384,7 @@
         const retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
-        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. خروجی نهایی حتماً ۶ تا ۸ صحنه و مجموعاً ۳۰ تا ۴۵ ثانیه باشد؛ مدت هر صحنه ۴ تا ۸ ثانیه. حداکثر ۸ صحنه مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. مدت و تعداد صحنه‌ها را دقیقاً مطابق مدت صریح ذکرشده در بریف اصلی نگه دار؛ اگر مدت مشخص نشده، از بازه پیش‌فرض ۳۰ تا ۴۵ ثانیه استفاده کن. مدت هر صحنه ۲ تا ۸ ثانیه باشد؛ حداکثر ۱۲ صحنه مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -939,6 +955,12 @@
     refreshScenePhotoOptions();
     naviPlanRetryCount=0;smartAutoBuild=true;smartAutoBuildMode="navi";
     result.textContent="ناوی در حال بررسی بریف، عکس‌ها و موسیقی و طراحی ویدئو است…";
+    const normalizedBriefDigits=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    const requestedDurationMatch=normalizedBriefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
+    const requestedDuration=requestedDurationMatch?Number(requestedDurationMatch[1]):null;
+    const durationDirection=requestedDuration
+      ? "مدت دقیق درخواستی کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها را نزدیک همین عدد و با خطای حداکثر ۰٫۲۵ ثانیه طراحی کن. تعداد صحنه‌ها بین "+Math.max(3,Math.ceil(requestedDuration/8))+" تا "+Math.min(12,Math.floor(requestedDuration/2))+" باشد و مدت هر صحنه ۲ تا ۸ ثانیه باشد. زمان را افزایش نده و به بازه پیش‌فرض تبدیل نکن."
+      : "کاربر مدت مشخص نکرده است؛ خودت با توجه به بریف و پلتفرم مدت مناسب ۳۰ تا ۴۵ ثانیه را انتخاب کن، با ۶ تا ۸ صحنه و مدت ۴ تا ۸ ثانیه برای هر صحنه.";
     const prompt = [
       "نقش تو: کارگردان خلاق، تدوین‌گر روایت و طراح موشن‌گرافیک حرفه‌ای برای ویدئوی کوتاه شبکه‌های اجتماعی.",
       "هدف: اگر کاربر بریف داده، آن را به یک نقشه اجرایی دقیق، خوش‌ریتم و قابل‌رندر تبدیل کن. اگر بریف خالی است، خودت با دیدن عکس‌ها و شنیدن/شناخت موسیقی، ایده، پیام، روایت، متن فارسی، ترتیب، کارگردانی هنری و موشن را از صفر انتخاب کن؛ از کاربر سؤال نپرس و هیچ انتخاب سبکی را به او واگذار نکن. خروجی نباید شبیه اسلایدشو یا مجموعه‌ای از عکس‌های ثابت با نوشته‌های تکراری باشد.",
@@ -947,9 +969,9 @@
       "تحلیل چندتصویری الزامی: تصاویر واقعی پیوست‌شده را تک‌به‌تک مشاهده کن؛ برای هر عکس سوژه‌ها و اشیای قابل مشاهده، محیط، حال‌وهوا، ترکیب‌بندی و ارتباطش با عکس‌های دیگر را جداگانه توصیف کن. سپس همه عکس‌ها را مقایسه کن و روایت، ترتیب صحنه‌ها، نقش هر عکس و پیوستگی بصری را از محتوای واقعی استخراج کن. گزارش محلی و پالت رنگ فقط داده کمکی پیکسلی است و جای دیدن عکس را نمی‌گیرد. اگر محتوای عکسی مبهم است صریحاً نامطمئن بمان و چیزی نساز. از تمام عکس‌ها استفاده کن.",
       "",
       "۱) طراحی روایت:",
-      "- ابتدا پیام اصلی، مخاطب، حس غالب و نتیجه‌ای را که بیننده باید بگیرد از بریف استخراج کن. روایت باید شروعِ جلب‌توجه‌کننده، میانه معنادار و پایان هدفمند داشته باشد؛ برای خروجی استاندارد ۳۰ تا ۴۵ ثانیه‌ای، روایت را در ۶ تا ۸ صحنه مستقل و پیوسته بساز؛ طرح ۲ یا ۳ صحنه‌ای برای این حالت ناقص است.",
+      "- ابتدا پیام اصلی، مخاطب، حس غالب و نتیجه‌ای را که بیننده باید بگیرد از بریف استخراج کن. روایت باید شروعِ جلب‌توجه‌کننده، میانه معنادار و پایان هدفمند داشته باشد؛ برای مدت مشخص‌شده در دستور زمان‌بندی پایانی، تعداد صحنه‌ها را متناسب انتخاب کن؛ اگر مدت مشخص نشده، روایت پیش‌فرض ۳۰ تا ۴۵ ثانیه‌ای را در ۶ تا ۸ صحنه مستقل بساز؛ طرح ۲ یا ۳ صحنه‌ای برای حالت پیش‌فرض ناقص است.",
       "- ترتیب عکس‌ها را بر اساس جریان روایت انتخاب کن، نه صرفاً ترتیب بارگذاری. هر عکس انتخاب‌شده باید حداقل یک بار در scenes استفاده شود؛ عکس را بی‌دلیل در چند صحنه تکرار نکن.",
-      "- تعداد صحنه‌ها برای خروجی استاندارد حتماً ۶ تا ۸ باشد؛ حتی با یک عکس یا بدون عکس، با تغییر هدفمند قاب‌بندی، حرکت، تایپوگرافی و روایت صحنه‌های معنادار بساز، نه صحنه‌های تکراری. هر صحنه باید یک وظیفه روایی روشن داشته باشد.",
+      "- تعداد صحنه‌ها را بر اساس مدت هدف و ریتم روایت تعیین کن؛ برای مدت پیش‌فرض ۳۰ تا ۴۵ ثانیه ۶ تا ۸ صحنه، و برای مدت سفارشی ۳ تا ۱۲ صحنه مجاز است. هر صحنه باید وظیفه روایی روشن داشته باشد و تکراری نباشد.",
       "- نام فایل‌ها فقط سرنخ متنی هستند؛ محتوای بصری عکس را از روی نام فایل قطعی فرض نکن و جزئیات تصویری ساختگی نساز. تحلیل محلی فقط کانون تقریبی، تراکم جزئیات و فضای خلوت را تخمین می‌زند و تشخیص معنایی اشیا یا هویت سوژه نیست.",
       "",
       "۲) کارگردانی تصویر و حرکت:",
@@ -970,7 +992,7 @@
       "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
       "",
       "۴) ریتم و کیفیت نهایی:",
-      "- مدت هر صحنه را بین ۴ تا ۸ ثانیه انتخاب کن و مجموع مدت تمام صحنه‌ها را حتماً بین ۳۰ تا ۴۵ ثانیه نگه دار. مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
+      "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
       "- شروع را سریع و روشن طراحی کن؛ پایان باید جمع‌بندی یا دعوت به اقدام واقعیِ متناسب با بریف باشد، نه یک شعار عمومی و تکراری.",
       "- از تکرار پشت‌سرهم یک جایگاه متن، یک حرکت، یک رنگ پس‌زمینه یا یک چیدمان خودداری کن؛ تنوع باید هدفمند باشد، نه تصادفی.",
       "- اگر موسیقی انتخاب شده، ریتم کلی و شدت متن‌ها را با آن هماهنگ کن؛ چون زمان‌بندی ضرب موسیقی در ورودی موجود نیست، ادعای هم‌زمانی دقیق با ضرب نکن.",
@@ -999,10 +1021,12 @@
       "",
       "مقادیر مجاز: transition=cut|fade|slide-left|slide-right|zoom|page-turn (صحنه اول cut)؛ colorMode=auto|manual؛ photoMotion شامل slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ format=portrait|landscape؛ textPersistence=keep|replace؛ contentMode=text|image|mixed؛ layout=single|top-bottom|diagonal-pair|diagonal|triptych|grid|stagger|hero-stack|polaroid|free؛ photoMotion=slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ background=default|black|light|warm|solid|gradient؛ frame.shape=landscape|portrait|square؛ artDirection=none|cinematic|editorial|poster|luxury|tech|organic|documentary|minimal؛ photoTreatment=natural|cinematic|monochrome|warm|cool|vivid|muted؛ accentColor=#RRGGBB؛ layer.position=top|center|bottom؛ layer.align=right|center|left؛ layer.motion=auto|from-right|from-left|from-top|from-bottom|fade|none|from-bottom-left|from-top-right|scale-in؛ layer.exit=stay|fade|right|left|top|bottom؛ layer.font=auto|Tahoma, sans-serif|IranNastaliq, serif|Dima Shekasteh, serif؛ layer.style=normal|italic؛ layer.orientation=horizontal|vertical.",
       "کارگردانی چیدمان: برای هر صحنه مستقل تصمیم بگیر؛ تک‌عکس پیش‌فرض نیست. برای دقیقاً دو عکس هرگز آن‌ها را کنار هم نچین و از triptych استفاده نکن؛ یکی از top-bottom (دو قاب مجزا از بالا به پایین)، stagger (پلکانی با هم‌پوشانی کم) یا diagonal-pair (اریب و متعادل) را انتخاب کن تا هر دو عکس کامل و واضح دیده شوند. برای سه یا چهار عکس، بسته به روایت از diagonal، triptych، grid، stagger، hero-stack، polaroid یا free استفاده کن. page-turn پیش‌فرض نیست و در کل پروژه حداکثر یک بار مجاز است؛ فقط همان صحنه باید single و تک‌عکس باشد. از یک قالب آماده یا توالی یکسان برای همه ویدئوها استفاده نکن؛ تصمیم‌های بصری را از بریف و تحلیل همین عکس‌ها استخراج کن.",
-      "محدودیت‌ها: دقیقاً ۶ تا ۸ صحنه؛ مجموع مدت ۳۰ تا ۴۵ ثانیه؛ مدت هر صحنه ۴ تا ۸ ثانیه؛ حداکثر ۶ لایه متن در هر صحنه؛ حداکثر تصاویر هر layout مطابق ظرفیت آن: single=1، diagonal/triptych=3، سایر layoutها=4. در page-turn حتماً single و یک عکس. همه شماره‌های images باید عدد صحیح و بین ۱ و " + scenes.length + " باشند.",
+      "محدودیت‌ها: تعداد صحنه‌ها و مجموع مدت دقیقاً مطابق دستور زمان‌بندی بالا؛ مدت هر صحنه ۲ تا ۸ ثانیه؛ حداکثر ۶ لایه متن در هر صحنه؛ حداکثر تصاویر هر layout مطابق ظرفیت آن: single=1، diagonal/triptych=3، سایر layoutها=4. در page-turn حتماً single و یک عکس. همه شماره‌های images باید عدد صحیح و بین ۱ و " + scenes.length + " باشند.",
       "photoScale عددی بین 0.82 و 1.16؛ photoY بین 0.16 و 0.40 (مقدار عددی)؛ photoSpread عددی بین 0.7 و 1.3؛ delay عددی بین 0 و 6؛ size عددی بین 24 و 68. backgroundColor و layer.color باید کد هگز شش‌رقمی باشند. frame.enabled بولی باشد.",
       "قواعد اعتبار: اگر contentMode=image است layers باید خالی یا فاقد متن باشند؛ اگر contentMode=text است images باید خالی باشد؛ اگر contentMode=mixed است دست‌کم یک عکس یا یک لایه متن لازم است. هر عکس را حداقل یک بار در کل طرح بیاور. همه enumها را دقیقاً با حروف انگلیسی و از فهرست بالا بنویس. پیش از ارسال، JSON و تمام مقادیر را کنترل کن.",
       "",
+      "دستور زمان‌بندی:",
+      durationDirection,
       "بریف کاربر:",
       brief,
       "عکس‌های انتخاب‌شده به ترتیب:",

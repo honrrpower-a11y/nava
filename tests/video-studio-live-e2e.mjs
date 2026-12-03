@@ -82,7 +82,7 @@ async function openVideoStudio() {
     const liveUrl = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "nava-e2e=" + Date.now();
     response = await page.goto(liveUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
     assert.ok(response?.ok(), "Live NAVA site did not load: HTTP " + response?.status());
-    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("video-duration-normalization-20261203-2")));
+    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("video-requested-duration-20261203-1")));
     if (!deployedVideoPlan) await page.waitForTimeout(10000);
   }
   assert.ok(deployedVideoPlan, "The updated text/image-only video planner has not reached the live site yet.");
@@ -101,7 +101,7 @@ async function openVideoStudio() {
   await page.locator("#navaVideoAskNavi").waitFor({ state: "visible" });
 }
 
-async function waitForGeneratedVideo(label, expectAudio = false) {
+async function waitForGeneratedVideo(label, expectAudio = false, expectedDuration = null) {
   try {
     await page.waitForFunction(() => {
       const link = document.querySelector("#navaVideoDownload");
@@ -142,8 +142,10 @@ async function waitForGeneratedVideo(label, expectAudio = false) {
     };
   });
   assert.ok(details.hrefScheme === "blob:", label + ": output is not a local generated media blob.");
-  assert.ok(details.duration >= 30 && details.duration <= 45, label + ": expected a 30–45 second video, received " + details.duration + " seconds.");
-  assert.ok(details.sceneCount >= 6 && details.sceneCount <= 8, label + ": expected 6–8 narrative scenes, received " + details.sceneCount + ".");
+  if (expectedDuration) assert.ok(Math.abs(details.duration - expectedDuration) <= 0.6, label + ": expected " + expectedDuration + " seconds, received " + details.duration + ".");
+  else assert.ok(details.duration >= 30 && details.duration <= 45, label + ": expected a default 30–45 second video, received " + details.duration + " seconds.");
+  if (expectedDuration) assert.ok(details.sceneCount >= 3 && details.sceneCount <= 12, label + ": expected 3–12 scenes for a custom duration, received " + details.sceneCount + ".");
+  else assert.ok(details.sceneCount >= 6 && details.sceneCount <= 8, label + ": expected 6–8 default narrative scenes, received " + details.sceneCount + ".");
   assert.ok(details.width > 0 && details.height > 0, label + ": rendered video has no video dimensions.");
   const downloadPromise = page.waitForEvent("download", { timeout: 30000 });
   await page.locator("#navaVideoDownload").click();
@@ -156,7 +158,8 @@ async function waitForGeneratedVideo(label, expectAudio = false) {
     "-v", "error", "-show_entries", "stream=codec_type,codec_name", "-show_entries", "format=duration", "-of", "json", path
   ], { encoding: "utf8" }));
   const probeDuration = Number(probe.format?.duration || 0);
-  assert.ok(probeDuration >= 30 && probeDuration <= 45, label + ": downloaded media duration must be 30–45 seconds; ffprobe reported " + probeDuration + " seconds.");
+  if (expectedDuration) assert.ok(Math.abs(probeDuration - expectedDuration) <= 0.6, label + ": downloaded media must be " + expectedDuration + " seconds; ffprobe reported " + probeDuration + ".");
+  else assert.ok(probeDuration >= 30 && probeDuration <= 45, label + ": downloaded media duration must be 30–45 seconds; ffprobe reported " + probeDuration + " seconds.");
   const audioStream = (probe.streams || []).find(stream => stream.codec_type === "audio");
   if (expectAudio) {
     assert.ok(audioStream, label + ": selected background music is missing from the downloaded MP4 audio track.");
@@ -285,7 +288,15 @@ try {
   assert.ok(!noMediaCalls.some(item => /video-assets\/search-images|video-music\/generate/.test(item.url||"")), "No-media choice unexpectedly triggered automatic image or music services.");
 
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
-  console.log("PASS: live NAVA generated all seven scenarios; 30–45 second MP4 duration, scene count, audio tracks, image credits and reference-image handling were verified. " +
+  // Scenario 8: an explicit 20-second request must remain 20 seconds, not be stretched to the default duration.
+  await openVideoStudio();
+  await page.locator("#navaVideoImageChoice").selectOption("none");
+  await page.locator("#navaVideoMusicChoice").selectOption("none");
+  await page.locator("#navaVideoBrief").fill("یک ویدئوی دقیقاً ۲۰ ثانیه‌ای درباره تمرکز هنگام مطالعه؛ گوشی را دور از دسترس بگذار، ۲۵ دقیقه مطالعه کن و در پایان استراحت کوتاه داشته باش. متن فارسی کوتاه باشد.");
+  await page.locator("#navaVideoAskNavi").click();
+  await waitForGeneratedVideo("custom-20-second", false, 20);
+
+  console.log("PASS: live NAVA generated seven default-duration scenarios plus an explicit 20-second video; MP4 duration, scene count, audio tracks, image credits and reference-image handling were verified. " +
     JSON.stringify({ autoAssetResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, noMediaResult, referenceResult, apiResponses }));
 } finally {
   await context.close();
