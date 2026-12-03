@@ -5550,7 +5550,7 @@ improveStoryWithNavi?.addEventListener("click",()=>{
     setNaviWidgetOpen(false);
     if (naviWelcomeBubble) naviWelcomeBubble.hidden = true;
     const requestedStudio = new URLSearchParams(window.location.search).get("studio");
-    const studioPageIds = new Set(["logoPage", "brandPage", "contentPage", "composePage", "seoPage"]);
+    const studioPageIds = new Set(["logoPage", "brandPage", "contentPage", "composePage", "seoPage", "imagePage"]);
     if (requestedStudio && studioPageIds.has(requestedStudio)) {
       showPage(requestedStudio);
       const cleanUrl = new URL(window.location.href);
