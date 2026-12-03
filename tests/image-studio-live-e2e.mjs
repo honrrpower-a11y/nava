@@ -44,9 +44,16 @@ try{
  await page.locator("#navaImageStyle").selectOption("photographic");
  await page.locator("#navaImageAspect").selectOption("1:1");
  await page.locator("#navaImageGenerate").click();
- await page.locator("#navaImageDownload").waitFor({state:"visible",timeout:180000});
+ await page.waitForFunction(()=>{
+  const status=document.querySelector("#navaImageStatus")?.innerText||"";
+  return status && !status.includes("در حال طراحی و تولید تصویر است");
+ },{timeout:180000});
  const status=await page.locator("#navaImageStatus").innerText();
  assert.match(status,/تصویر با موفقیت تولید شد/,"The image studio did not report successful generation: "+status);
+ await page.waitForFunction(()=>{
+  const link=document.querySelector("#navaImageDownload");
+  return !!link && !link.hidden && !!link.href;
+ },{timeout:10000});
  const downloadPromise=page.waitForEvent("download");
  await page.locator("#navaImageDownload").click();
  const download=await downloadPromise;
