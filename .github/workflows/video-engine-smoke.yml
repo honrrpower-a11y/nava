@@ -395,17 +395,18 @@ jobs:
           NODE
 
       - name: Ensure FFmpeg is available
+        timeout-minutes: 6
         env:
           DEBIAN_FRONTEND: noninteractive
+        shell: bash
         run: |
-          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            # GitHub's Ubuntu runners already have usable apt indexes in most
-            # images. Try the package install first; refresh indexes only if
-            # the cached package metadata cannot resolve ffmpeg.
-            sudo apt-get install -y --no-install-recommends ffmpeg || {
-              sudo apt-get update -qq
-              sudo apt-get install -y --no-install-recommends ffmpeg
-            }
+          set -euo pipefail
+          if command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; then
+            echo "Runner already provides FFmpeg and FFprobe."
+          else
+            echo "FFmpeg is missing; refresh package indexes with a hard timeout."
+            sudo timeout 180s apt-get -o Acquire::Retries=2 -o DPkg::Lock::Timeout=60 update -qq
+            sudo timeout 180s apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends ffmpeg
           fi
           command -v ffmpeg
           command -v ffprobe
