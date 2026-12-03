@@ -300,9 +300,19 @@
       return scene.layers.some(layer=>!layer||typeof layer.text!=="string"||!allowed.position.includes(layer.position)||!allowed.align.includes(layer.align)||!allowed.motion.includes(layer.motion)||!allowed.reveal.includes(layer.reveal||"none")||!allowed.sound.includes(layer.sound||"none")||!allowed.exit.includes(layer.exit)||!allowed.font.includes(layer.font)||!allowed.style.includes(layer.style)||!allowed.orientation.includes(layer.orientation)||!allowed.colorMode.includes(layer.colorMode||"auto")||!Number.isFinite(Number(layer.delay))||Number(layer.delay)<0||Number(layer.delay)>6||!Number.isFinite(Number(layer.size))||Number(layer.size)<24||Number(layer.size)>68||!/^#[0-9a-f]{6}$/i.test(String(layer.color||"")));
     });
     if(invalidScene>=0){resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست؛ هیچ تنظیمی اعمال نشد. طرح را دوباره تولید کن.");return false;}
-    const plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
+    let plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
     if(plan.scenes.length<6||plan.scenes.length>8){resultStatusNavi("روایت ناقص است: برای ویدئوی استاندارد باید ۶ تا ۸ صحنه مستقل داشته باشد؛ طرح فعلی "+plan.scenes.length+" صحنه دارد.");return false;}
-    if(plannedDuration<31||plannedDuration>45){resultStatusNavi("مدت کل طرح باید بین ۳۱ تا ۴۵ ثانیه باشد تا خروجی نهایی با حاشیه امن در بازه ۳۰ تا ۴۵ ثانیه قرار بگیرد؛ مدت فعلی "+plannedDuration.toFixed(1)+" ثانیه است.");return false;}
+    if(plannedDuration<31){
+      let remaining=31-plannedDuration;
+      for(const scene of plan.scenes){
+        const current=Number(scene?.duration||0),extra=Math.min(8-current,remaining);
+        if(extra>0){scene.duration=current+extra;remaining-=extra;}
+        if(remaining<=0)break;
+      }
+      plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
+      if(plannedDuration<31){resultStatusNavi("مدت طرح حتی پس از تنظیم خودکار صحنه‌ها به حداقل لازم نرسید؛ طرح ناوی باید بازبینی شود.");return false;}
+    }
+    if(plannedDuration>45){resultStatusNavi("مدت کل طرح نباید از ۴۵ ثانیه بیشتر شود؛ مدت فعلی "+plannedDuration.toFixed(1)+" ثانیه است.");return false;}
     const plannedImages=new Set(plan.scenes.flatMap(scene=>Array.isArray(scene.images)?scene.images.map(Number):[]));
     const unplannedImages=scenes.map((_,i)=>i+1).filter(n=>!plannedImages.has(n));
     if(unplannedImages.length){resultStatusNavi("ناوی این عکس‌ها را در سناریو قرار نداده است: "+unplannedImages.join("، ")+"؛ هیچ عکس به‌صورت خودکار به صحنه‌ای اضافه نشد.");return false;}
