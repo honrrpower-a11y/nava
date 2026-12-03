@@ -234,7 +234,7 @@ jobs:
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش\/روایت و موسیقی مدت مناسب را انتخاب کن/, "NAVI must autonomously select a suitable duration when the user does not specify one.");
           assert.match(js, /type="number" data-story-duration min="0\.1" step="0\.1"/, "Scene duration must be freely editable rather than restricted to fixed dropdown values.");
-          assert.match(html, /id="navaVideoStyle"/, "NAVI video studio must expose independent creative narrative styles.");
+          assert.doesNotMatch(html, /id="navaVideoStyle"/, "NAVI creative mode must decide the visual style without asking the user to choose it.");
           assert.doesNotMatch(html, /id="navaVideoReferenceMedia"/, "A reference upload must not be required in the NAVI workflow.");
           
           
@@ -258,14 +258,17 @@ jobs:
           assert.match(js, /card\.dataset\.naviArtDirection=allowed\.artDirection\.includes\(scene\.artDirection\)/, "NAVI-selected art direction must survive scene-plan application");
           assert.match(js, /کارگردانی هنری باید در خود تصویر خروجی دیده شود/, "NAVI must make visual design decisions, not merely change captions");
           assert.match(js, /imageMode==="navi"&&!scenes\.length/, "NAVI must search licensed images only when the user selects NAVI images");
-          assert.match(js, /imageMode==="own"&&!scenes\.length/, "User-owned photo mode must require an uploaded photo");
-          assert.match(js, /imageChoice\.value==="none"/, "No-photo choice must be represented explicitly");
-          assert.match(js, /musicMode==="navi"&&!musicFile/, "NAVI must generate instrumental music only when selected");
-          assert.match(js, /musicMode==="own"&&!musicFile/, "User-owned music mode must require an uploaded track");
-          assert.match(js, /musicChoice\.value==="none"/, "No-music choice must be represented explicitly");
+          assert.match(js, /selectedMusicMode=\(\)=>musicFile\?"own":"none"/, "Music must only be included when the user uploads a track; no automatic music generation.");
+          assert.match(js, /if\(imageMode==="navi"&&!scenes\.length\)/, "When the user does not upload photos, NAVI must search for suitable licensed images.");
+          assert.match(js, /plan\.textPersistence = "replace"/, "NAVI plans must replace previous scene text instead of accumulating it.");
+          assert.match(js, /پایان صحنه متن‌های آن پاک شوند/, "Each photo/scene must display only its own text.");
+          assert.match(js, /کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده/, "NAVI must use graphic design as a fallback when no suitable photo is available.");
           assert.match(js, /Wikimedia Commons/, "Automatic images must retain their source and license attribution");
           assert.match(js, /اگر بریف خالی است، خودت با دیدن عکس‌ها/, "NAVI must autonomously invent the concept and copy when the user leaves the brief blank");
-          assert.match(html, /توضیح یا ایده دلخواه \(اختیاری\)/, "The video brief must be presented as optional");
+          assert.match(html, /چه چیزی می‌خواهی بسازی/, "The NAVI creative brief must be the central input.");
+          assert.match(html, /افزودن عکس \(اختیاری\)/, "Photo upload must be optional and directly accessible.");
+          assert.match(html, /افزودن موسیقی \(اختیاری\)/, "Music upload must be optional and user-supplied.");
+          assert.doesNotMatch(html, /روش تأمین موسیقی|تولید موسیقی با NAVI/, "Do not ask the user to choose a music source or auto-generate music.");
           assert.match(app, /هیچ مدت یا تعداد صحنه پیش‌فرض و اجباری وجود ندارد/, "Authenticated video planning must not impose a fixed duration or scene count.");
           assert.match(js, /plan.scenes.length>20/, "NAVI scene plan must allow a separate page for each of up to 20 photos");
           assert.match(js, /scene\.transition==="page-turn"&&\(scene\.layout!=="single"\|\|scene\.images\.length!==1\)/, "Only the individual page-turn scene must use one photo");
