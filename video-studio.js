@@ -1090,6 +1090,7 @@
         if(videoCodec!=="vp9")return false;
       }
       let audioBuffer=null,audioCodec=isMp4?"aac":"opus";
+      const musicEnabled=selectedMusicMode()!=="none";
       const soundEvents=[];let soundCursor=0;
       (Array.isArray(renderStory)?renderStory:[]).forEach(scene=>{
         const transitionSound=({cut:"sparkle","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"})[scene.transition];if(soundCursor>0&&transitionSound)soundEvents.push({type:transitionSound,time:soundCursor,source:"transition"});
@@ -1099,14 +1100,14 @@
         });
         soundCursor+=Number(scene.duration)||0;
       });
-      if(musicUrl||musicFile||soundEvents.length){
+      if(musicEnabled&&(musicUrl||musicFile||soundEvents.length)){
         const AudioContextClass=window.AudioContext||window.webkitAudioContext;
         if(!AudioContextClass)return false;
         if(!audioContext)audioContext=new AudioContextClass();
         await audioContext.resume();
         const sampleRate=lowPower?32000:48000,frameCount=Math.max(1,Math.ceil(renderDuration*sampleRate));
         audioBuffer=audioContext.createBuffer(2,frameCount,sampleRate);
-        if(musicUrl||musicFile){
+        if(musicEnabled&&(musicUrl||musicFile)){
           let sourceBlob=musicFile;
           if(!sourceBlob&&musicUrl){const response=await fetch(musicUrl);if(!response.ok)return false;sourceBlob=await response.blob();}
           if(!sourceBlob)return false;
@@ -1280,8 +1281,9 @@
       resize();drawFrame(0,renderStory,renderDuration);
       const renderFps=naviExport?18:lowPowerRender?20:deviceProfile.level==="high"?24:20;
       const stream=canvas.captureStream(renderFps);
-      const renderStorySounds=renderStory.some(scene=>["cut","page-turn","slide-left","slide-right","zoom","fade"].includes(scene.transition)||(scene.layers||[]).some(layer=>layer.sound&&layer.sound!=="none"));
-      if(musicElement||renderStorySounds){
+      const musicEnabled=selectedMusicMode()!=="none";
+      const renderStorySounds=musicEnabled&&renderStory.some(scene=>["cut","page-turn","slide-left","slide-right","zoom","fade"].includes(scene.transition)||(scene.layers||[]).some(layer=>layer.sound&&layer.sound!=="none"));
+      if(musicEnabled&&(musicElement||renderStorySounds)){
         const AudioContextClass=window.AudioContext||window.webkitAudioContext;
         if(!AudioContextClass)throw new Error("مرورگر از پردازش صدای موسیقی و افکت‌ها پشتیبانی نمی‌کند.");
         if(!audioContext||audioContext.state==="closed")audioContext=new AudioContextClass();
@@ -1330,7 +1332,7 @@
         let blob=new Blob(chunks,{type:actualMime});
         if(!blob.size){renderBtn.disabled=false;previewBtn.disabled=false;say("فایل ویدئو خالی ساخته شد؛ لطفاً دوباره تلاش کن.");return;}
         let extension=actualMime.toLowerCase().startsWith("video/mp4")?"mp4":"webm";
-        const expectsAudio=!!(musicElement||renderStorySounds);
+        const expectsAudio=!!(musicEnabled&&(musicElement||renderStorySounds));
         // Do not hand out a silent export: verify the captured audio track before publishing it.
         if(expectsAudio&&window.Mediabunny?.Input&&window.Mediabunny?.BlobSource&&window.Mediabunny?.ALL_FORMATS){
           let hasAudioTrack=false;
@@ -1360,10 +1362,10 @@
       recorder.start(250);
       // Start captured audio only after MediaRecorder is running; otherwise short
       // opening effects can finish before the recorder begins collecting samples.
-      if(renderStorySounds&&audioDestination&&audioContext){
+      if(musicEnabled&&renderStorySounds&&audioDestination&&audioContext){
         scheduleSoundEffects(renderStory,audioDestination,audioContext.currentTime+.18);
       }
-      if(musicElement){
+      if(musicEnabled&&musicElement){
         musicElement.currentTime=0;
         try{await musicElement.play();}catch(error){console.warn("NAVA export music playback:",error);}
       }
@@ -1372,7 +1374,7 @@
         if(!recording)return;
         const t=Math.min((performance.now()-start)/1000,duration);
         drawFrame(t,renderStory,duration);
-        if(musicElement&&musicGain){
+        if(musicEnabled&&musicElement&&musicGain){
           const remaining=duration-t;
           const factor=fade>0?Math.max(0,Math.min(1,t/fade,remaining/fade)):1;
           musicGain.gain.setTargetAtTime(baseVolume*factor,audioContext.currentTime,0.04);
