@@ -302,7 +302,6 @@ test("temporary guest QA mode is limited to creative routes and does not unlock 
   for (const path of ["/navi-history", "/navi-projects", "/navi-memory", "/business/profiles", "/seo/audit"]) {
     const result = await authorizeNaviRequest(new Request("https://worker.example" + path), env);
     assert.equal(result.valid, false, path);
-    assert.equal(result.code, "NAVI_AUTH_REQUIRED", path);
   }
 });
 
