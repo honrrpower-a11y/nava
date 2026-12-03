@@ -170,7 +170,7 @@
         if(/اریب|کج/.test(scoped))choose(layer.querySelector("[data-layer-style]"),"italic");
       });
       const duration=norm.match(/(?:مدت|زمان)\s*(?:نمایش\s*)?(\d+)\s*ثانیه/);
-      if(duration)choose(card.querySelector("[data-story-duration]"),String(Math.min(8,Math.max(2,Number(duration[1])))));
+      if(duration){const field=card.querySelector("[data-story-duration]");if(field)field.value=String(Number(duration[1]));}
       const bg=card.querySelector("[data-scene-background]");
       if(bg){const v=/پس.?زمینه.{0,24}(?:مشکی|سیاه)/.test(norm)?"black":/پس.?زمینه.{0,24}(?:روشن|سفید)/.test(norm)?"light":/پس.?زمینه.{0,24}(?:گرم|خاکستری گرم)/.test(norm)?"warm":/(?:ترکیبی|گرادیانی|گرادینت|gradient)/.test(norm)?"gradient":/(?:آبی|blue)/.test(norm)?"solid":/(?:بنفش|ارغوانی|purple)/.test(norm)?"solid":/(?:سبز|green)/.test(norm)?"solid":/(?:قرمز|red)/.test(norm)?"solid":/(?:نارنجی|orange)/.test(norm)?"solid":null;if(v)choose(bg,v);const color=card.querySelector("[data-scene-background-color]");if(color){const hex=/(?:آبی|blue)/.test(norm)?"#2457a6":/(?:بنفش|ارغوانی|purple)/.test(norm)?"#7046a8":/(?:سبز|green)/.test(norm)?"#26745b":/(?:قرمز|red)/.test(norm)?"#a93645":/(?:نارنجی|orange)/.test(norm)?"#d46a28":null;if(hex&&color.value!==hex){color.value=hex;changes++;}}}
       const frame=card.querySelector("[data-scene-frame]");
