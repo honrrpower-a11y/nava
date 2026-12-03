@@ -82,15 +82,13 @@ async function openVideoStudio() {
     const liveUrl = baseUrl + (baseUrl.includes("?") ? "&" : "?") + "nava-e2e=" + Date.now();
     response = await page.goto(liveUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
     assert.ok(response?.ok(), "Live NAVA site did not load: HTTP " + response?.status());
-    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("video-default-duration-buffer-20261203-1")));
+    deployedVideoPlan = await page.evaluate(() => Array.from(document.scripts).some(script => script.src.includes("navi-creative-optional-media-text-scope-20261203-1")));
     if (!deployedVideoPlan) await page.waitForTimeout(10000);
   }
   assert.ok(deployedVideoPlan, "The updated text/image-only video planner has not reached the live site yet.");
   await page.waitForSelector("#navaVideoEngine", { state: "attached", timeout: 30000 });
   const session = await page.evaluate(() => Boolean(window.NAVA_SEO_CONFIG?.getToken?.() || localStorage.getItem("nava_navi_session")));
   assert.ok(session, "Authenticated NAVA session is not available.");
-  assert.ok(await page.locator("#navaVideoStyle").count(), "Creative video style selector is missing from the live studio.");
-  assert.ok(await page.locator("#navaVideoReferenceMedia").count(), "Reference image/video input is missing from the live studio.");
   await page.evaluate(() => {
     document.querySelector(".nava-access-panel")?.classList.add("is-dismissed");
     document.querySelector("main")?.removeAttribute("inert");
@@ -143,9 +141,8 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
   });
   assert.ok(details.hrefScheme === "blob:", label + ": output is not a local generated media blob.");
   if (expectedDuration) assert.ok(Math.abs(details.duration - expectedDuration) <= 0.6, label + ": expected " + expectedDuration + " seconds, received " + details.duration + ".");
-  else assert.ok(details.duration >= 30 && details.duration <= 45, label + ": expected a default 30–45 second video, received " + details.duration + " seconds.");
-  if (expectedDuration) assert.ok(details.sceneCount >= 3 && details.sceneCount <= 12, label + ": expected 3–12 scenes for a custom duration, received " + details.sceneCount + ".");
-  else assert.ok(details.sceneCount >= 6 && details.sceneCount <= 8, label + ": expected 6–8 default narrative scenes, received " + details.sceneCount + ".");
+  else assert.ok(details.duration > 0 && details.duration <= 180, label + ": NAVI selected an invalid duration: " + details.duration + " seconds.");
+  assert.ok(details.sceneCount >= 1 && details.sceneCount <= 20, label + ": expected 1–20 independently planned scenes, received " + details.sceneCount + ".");
   assert.ok(details.width > 0 && details.height > 0, label + ": rendered video has no video dimensions.");
   const downloadPromise = page.waitForEvent("download", { timeout: 30000 });
   await page.locator("#navaVideoDownload").click();
@@ -159,7 +156,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
   ], { encoding: "utf8" }));
   const probeDuration = Number(probe.format?.duration || 0);
   if (expectedDuration) assert.ok(Math.abs(probeDuration - expectedDuration) <= 0.6, label + ": downloaded media must be " + expectedDuration + " seconds; ffprobe reported " + probeDuration + ".");
-  else assert.ok(probeDuration >= 30 && probeDuration <= 45, label + ": downloaded media duration must be 30–45 seconds; ffprobe reported " + probeDuration + " seconds.");
+  else assert.ok(probeDuration > 0 && probeDuration <= 180, label + ": downloaded media duration is invalid: " + probeDuration + " seconds.");
   const audioStream = (probe.streams || []).find(stream => stream.codec_type === "audio");
   if (expectAudio) {
     assert.ok(audioStream, label + ": selected background music is missing from the downloaded MP4 audio track.");
@@ -171,35 +168,34 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
 }
 
 try {
-  // Scenario 1: no uploaded image and no uploaded music; NAVI must source/generate media itself.
+  // Scenario 1: force image-search failure; NAVI must complete a designed no-photo video without auto music.
   await openVideoStudio();
-  await page.locator("#navaVideoBrief").fill("یک ویدئوی کوتاه معرفی کافه با تمرکز بر قهوه تازه‌دم، فضای آرام مطالعه و حس گرم و صمیمی. متن فارسی کوتاه و دقیق باشد؛ از ادعای تخفیف یا فروش تضمینی استفاده نکن.");
-  assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 0, "Automatic-assets scenario unexpectedly contains uploaded images.");
-  assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 0, "Automatic-assets scenario unexpectedly contains uploaded music.");
+  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی گرافیکی مرحله‌به‌مرحله درباره سه روش تمرکز هنگام مطالعه بساز: گوشی را دور از دسترس بگذار، ۲۵ دقیقه بدون وقفه مطالعه کن، سپس استراحت کوتاه داشته باش. از کارت‌های بصری، خطوط و اشکال متنوع استفاده کن؛ بدون عکس و بدون موسیقی.");
+  assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 0, "No-photo scenario unexpectedly contains uploaded images.");
+  assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 0, "No-music scenario unexpectedly contains uploaded music.");
+  await page.route("**/video-assets/search-images**", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ success: false, error: "Live E2E deliberately disables image search to verify the graphic fallback." }) }));
   await page.locator("#navaVideoAskNavi").click();
-  await page.waitForFunction(() => {
-    const photoLabel = document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "";
-    const musicLabel = document.querySelector("#navaVideoNaviMusicLabel")?.textContent || "";
-    const result = document.querySelector("#navaVideoNaviResult")?.textContent || "";
-    return (photoLabel.includes("همه تحلیل شدند") || result.includes("متن‌محور")) &&
-      (musicLabel.includes("ACE-Step") || musicLabel.includes("در دسترس نبود"));
-  }, null, { timeout: 300000, polling: 1000 });
-  const autoAssetResult = await waitForGeneratedVideo("automatic-assets", true);
-  const automaticMediaEvidence = await page.evaluate(() => ({
-    photos: document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "",
-    music: document.querySelector("#navaVideoNaviMusicLabel")?.textContent || "",
-    credits: document.querySelector("#navaVideoImageAnalysis")?.textContent || ""
-  }));
-  assert.ok(automaticMediaEvidence.photos.includes("همه تحلیل شدند"), "NAVI did not retrieve and analyze a licensed image automatically.");
-  assert.ok(autoAssetResult.audioTrack, "NAVI-selected music did not produce an audio stream in the downloaded MP4.");
-  assert.ok(automaticMediaEvidence.credits.includes("Wikimedia Commons"), "Automatic image source/license attribution is missing from the studio.");
-  assert.ok(["image", "mixed"].includes(autoAssetResult.contentMode), "Automatic image search did not produce an image-based scene.");
+  const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback", false);
+  assert.equal(noPhotoResult.contentMode, "text", "No-photo fallback must remain a designed text/graphic scene, not fabricate photo footage.");
+  assert.equal(noPhotoResult.audioTrack, false, "No-music choice must not add an audio stream.");
+  const graphicEvidence = await page.evaluate(() => Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => ({
+    artDirection: card.dataset.naviArtDirection || "none",
+    background: card.querySelector("[data-scene-background]")?.value || "default",
+    selectedPhotos: card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds || ""
+  })));
+  assert.ok(graphicEvidence.length > 0, "NAVI did not create any scenes for the no-photo fallback.");
+  assert.ok(graphicEvidence.every(scene => scene.artDirection !== "none"), "Every no-photo scene must receive an executable art direction.");
+  assert.ok(graphicEvidence.every(scene => scene.background !== "default"), "No-photo scenes must not silently use the plain default background.");
+  assert.ok(graphicEvidence.every(scene => !scene.selectedPhotos), "No-photo fallback unexpectedly attached source photos.");
+  const noPhotoText = noPhotoResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
+  assert.ok(noPhotoText.includes("گوشی") && /۲۵|25|بیست و پنج/.test(noPhotoText) && noPhotoText.includes("استراحت"), "No-photo graphic plan did not preserve the key user brief.");
+  const musicRequests = apiResponses.filter(item => /video-music\/generate|ACE-Step/.test(item.url || ""));
+  assert.deepEqual(musicRequests, [], "NAVI must not call automatic music generation when no music file is uploaded.");
+  await page.unroute("**/video-assets/search-images**");
 
   // Scenario 2: a real uploaded image, with an intentionally empty brief.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("");
-  await page.locator("#navaVideoImageChoice").selectOption("own");
-  await page.locator("#navaVideoMusicChoice").selectOption("none");
   await page.locator("#navaVideoImage").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
   await page.waitForFunction(() => {
     const label = document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "";
@@ -219,8 +215,6 @@ try {
   // Scenario 3: one uploaded photo plus background music, no written brief.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("");
-  await page.locator("#navaVideoImageChoice").selectOption("own");
-  await page.locator("#navaVideoMusicChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 120000 });
@@ -234,8 +228,6 @@ try {
   // Scenario 4: multiple distinct photos plus music and a creative brief.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("یک ویدئوی روایی کوتاه برای معرفی کافه؛ عکس‌ها را در چند صحنه متفاوت استفاده کن، متن فارسی خوانا باشد و موسیقی پس‌زمینه با ریتم آرام هماهنگ شود.");
-  await page.locator("#navaVideoImageChoice").selectOption("own");
-  await page.locator("#navaVideoMusicChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
@@ -249,8 +241,6 @@ try {
   // Scenario 5: combined text, photos and music (full NAVI path).
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("برای یک کافه محلی ویدئوی معرفی بساز؛ از هر دو عکس استفاده کن، شروع جذاب، متن فارسی کوتاه و پایان دعوت‌کننده داشته باشد. موسیقی ملایم زیر صدا قرار بگیرد.");
-  await page.locator("#navaVideoImageChoice").selectOption("own");
-  await page.locator("#navaVideoMusicChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
@@ -261,9 +251,6 @@ try {
   // Scenario 6: explicitly no photos and no music; must stay text-only with no audio stream.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی مرحله‌به‌مرحله درباره سه روش تمرکز هنگام مطالعه بساز: گوشی را دور از دسترس بگذار، ۲۵ دقیقه بدون وقفه مطالعه کن، سپس استراحت کوتاه داشته باش. فقط متن و گرافیک متحرک، بدون عکس و بدون موسیقی.");
-  await page.locator("#navaVideoStyle").selectOption("tutorial");
-  await page.locator("#navaVideoImageChoice").selectOption("none");
-  await page.locator("#navaVideoMusicChoice").selectOption("none");
   await page.locator("#navaVideoAskNavi").click();
   const noMediaResult = await waitForGeneratedVideo("text-only-no-media", false);
   assert.equal(noMediaResult.contentMode, "text", "No-media choices must produce text-only scenes.");
@@ -273,31 +260,15 @@ try {
   assert.ok(/۲۵|25|بیست و پنج/.test(renderedBriefText), "Creative-adherence check: rendered scene text omitted the requested 25-minute study interval.");
   assert.ok(renderedBriefText.includes("استراحت"), "Creative-adherence check: rendered scene text omitted the requested short-break instruction.");
 
-  // Scenario 7: a supplied reference image guides style without becoming source footage.
-  await openVideoStudio();
-  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی با طراحی مینیمال و تایپوگرافی خوانا بساز؛ از پالت رنگ، حس بصری و ترکیب‌بندی تصویر مرجع الهام بگیر، اما خود عکس مرجع را به‌عنوان محتوای صحنه استفاده نکن.");
-  await page.locator("#navaVideoImageChoice").selectOption("none");
-  await page.locator("#navaVideoMusicChoice").selectOption("none");
-  await page.locator("#navaVideoReferenceMedia").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
-  await page.waitForFunction(() => (document.querySelector("#navaVideoReferenceStatus")?.textContent || "").includes("نمونه تحلیل شد"), null, { timeout: 120000, polling: 1000 });
-  await page.locator("#navaVideoAskNavi").click();
-  const referenceResult = await waitForGeneratedVideo("reference-guided-text", false);
-  assert.equal(referenceResult.contentMode, "text", "Reference-only guidance must not turn the reference photo into source footage.");
-  assert.equal(referenceResult.audioTrack, false, "No-music reference scenario must not add an audio stream.");
-  const noMediaCalls = apiResponses.slice(-4);
-  assert.ok(!noMediaCalls.some(item => /video-assets\/search-images|video-music\/generate/.test(item.url||"")), "No-media choice unexpectedly triggered automatic image or music services.");
-
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
   // Scenario 8: an explicit 20-second request must remain 20 seconds, not be stretched to the default duration.
   await openVideoStudio();
-  await page.locator("#navaVideoImageChoice").selectOption("none");
-  await page.locator("#navaVideoMusicChoice").selectOption("none");
   await page.locator("#navaVideoBrief").fill("یک ویدئوی دقیقاً ۲۰ ثانیه‌ای درباره تمرکز هنگام مطالعه؛ گوشی را دور از دسترس بگذار، ۲۵ دقیقه مطالعه کن و در پایان استراحت کوتاه داشته باش. متن فارسی کوتاه باشد.");
   await page.locator("#navaVideoAskNavi").click();
   await waitForGeneratedVideo("custom-20-second", false, 20);
 
-  console.log("PASS: live NAVA generated seven default-duration scenarios plus an explicit 20-second video; MP4 duration, scene count, audio tracks, image credits and reference-image handling were verified. " +
-    JSON.stringify({ autoAssetResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, noMediaResult, referenceResult, apiResponses }));
+  console.log("PASS: live NAVA generated a no-photo graphic-fallback video, uploaded-image video, user-music video, multi-photo video, mixed video, and an exact 20-second video; MP4 duration, scene count, audio policy, scene art direction and browser errors were verified. " +
+    JSON.stringify({ noPhotoResult, graphicEvidence, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, noMediaResult, apiResponses }));
 } finally {
   await context.close();
   await browser.close();
