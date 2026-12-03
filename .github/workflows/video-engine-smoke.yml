@@ -135,7 +135,7 @@ jobs:
 
   image-studio-live-e2e:
     name: Generate and verify a real AI image on the live NAVA site
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
