@@ -301,7 +301,7 @@
     });
     if(invalidScene>=0){resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست؛ هیچ تنظیمی اعمال نشد. طرح را دوباره تولید کن.");return false;}
     const briefDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-    const durationMatch=briefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌|\\s)?ای?|seconds?|secs?)/i);
+    const durationMatch=briefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const requestedDuration=durationMatch?Number(durationMatch[1]):null;
     let plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
     const minSceneCount=requestedDuration?Math.max(3,Math.ceil(requestedDuration/8)):6;
@@ -956,7 +956,7 @@
     naviPlanRetryCount=0;smartAutoBuild=true;smartAutoBuildMode="navi";
     result.textContent="ناوی در حال بررسی بریف، عکس‌ها و موسیقی و طراحی ویدئو است…";
     const normalizedBriefDigits=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-    const requestedDurationMatch=normalizedBriefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌|\\s)?ای?|seconds?|secs?)/i);
+    const requestedDurationMatch=normalizedBriefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const requestedDuration=requestedDurationMatch?Number(requestedDurationMatch[1]):null;
     const durationDirection=requestedDuration
       ? "مدت دقیق درخواستی کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها را نزدیک همین عدد و با خطای حداکثر ۰٫۲۵ ثانیه طراحی کن. تعداد صحنه‌ها بین "+Math.max(3,Math.ceil(requestedDuration/8))+" تا "+Math.min(12,Math.floor(requestedDuration/2))+" باشد و مدت هر صحنه ۲ تا ۸ ثانیه باشد. زمان را افزایش نده و به بازه پیش‌فرض تبدیل نکن."
