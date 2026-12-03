@@ -183,13 +183,15 @@ try {
     credits: document.querySelector("#navaVideoImageAnalysis")?.textContent || ""
   }));
   assert.ok(automaticMediaEvidence.photos.includes("همه تحلیل شدند"), "NAVI did not retrieve and analyze a licensed image automatically.");
-  assert.ok(automaticMediaEvidence.music.includes("ACE-Step"), "NAVI did not generate background music automatically.");
+  assert.ok(autoAssetResult.audioTrack, "NAVI-selected music did not produce an audio stream in the downloaded MP4.");
   assert.ok(automaticMediaEvidence.credits.includes("Wikimedia Commons"), "Automatic image source/license attribution is missing from the studio.");
   assert.ok(["image", "mixed"].includes(autoAssetResult.contentMode), "Automatic image search did not produce an image-based scene.");
 
   // Scenario 2: a real uploaded image, with an intentionally empty brief.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("");
+  await page.locator("#navaVideoImageChoice").selectOption("own");
+  await page.locator("#navaVideoMusicChoice").selectOption("none");
   await page.locator("#navaVideoImage").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
   await page.waitForFunction(() => {
     const label = document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "";
@@ -209,6 +211,8 @@ try {
   // Scenario 3: one uploaded photo plus background music, no written brief.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("");
+  await page.locator("#navaVideoImageChoice").selectOption("own");
+  await page.locator("#navaVideoMusicChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 120000 });
@@ -222,6 +226,8 @@ try {
   // Scenario 4: multiple distinct photos plus music and a creative brief.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("یک ویدئوی روایی کوتاه برای معرفی کافه؛ عکس‌ها را در چند صحنه متفاوت استفاده کن، متن فارسی خوانا باشد و موسیقی پس‌زمینه با ریتم آرام هماهنگ شود.");
+  await page.locator("#navaVideoImageChoice").selectOption("own");
+  await page.locator("#navaVideoMusicChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
@@ -235,6 +241,8 @@ try {
   // Scenario 5: combined text, photos and music (full NAVI path).
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("برای یک کافه محلی ویدئوی معرفی بساز؛ از هر دو عکس استفاده کن، شروع جذاب، متن فارسی کوتاه و پایان دعوت‌کننده داشته باشد. موسیقی ملایم زیر صدا قرار بگیرد.");
+  await page.locator("#navaVideoImageChoice").selectOption("own");
+  await page.locator("#navaVideoMusicChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
@@ -242,8 +250,20 @@ try {
   const mixedResult = await waitForGeneratedVideo("text-photo-music", true);
   assert.ok(["mixed", "image"].includes(mixedResult.contentMode), "Text/photo/music scenario did not produce image-based scenes.");
 
+  // Scenario 6: explicitly no photos and no music; must stay text-only with no audio stream.
+  await openVideoStudio();
+  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی کوتاه درباره سه روش ساده تمرکز هنگام مطالعه بساز؛ فقط متن و گرافیک متحرک، بدون عکس و بدون موسیقی.");
+  await page.locator("#navaVideoImageChoice").selectOption("none");
+  await page.locator("#navaVideoMusicChoice").selectOption("none");
+  await page.locator("#navaVideoAskNavi").click();
+  const noMediaResult = await waitForGeneratedVideo("text-only-no-media", false);
+  assert.equal(noMediaResult.contentMode, "text", "No-media choices must produce text-only scenes.");
+  assert.equal(noMediaResult.audioTrack, false, "No-music choice must not add an audio stream.");
+  const noMediaCalls = apiResponses.slice(-4);
+  assert.ok(!noMediaCalls.some(item => /video-assets\\/search-images|video-music\\/generate/.test(item.url||"")), "No-media choice unexpectedly triggered automatic image or music services.");
+
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
-  console.log("PASS: live NAVA generated all five scenarios; MP4 music tracks were verified with ffprobe (workflow revision 2026-12-03). " +
+  console.log("PASS: live NAVA generated all six scenarios; MP4 music tracks were verified with ffprobe (workflow revision 2026-12-03). " +
     JSON.stringify({ autoAssetResult, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, apiResponses }));
 } finally {
   await context.close();
