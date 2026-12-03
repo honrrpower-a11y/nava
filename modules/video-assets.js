@@ -40,8 +40,9 @@ export async function handleVideoAssetsRoute({ request, env, url, corsOrigin }) 
         const license = clean(meta.LicenseShortName?.value, 80);
         const licenseUrl = clean(meta.LicenseUrl?.value, 300);
         const usage = (license + " " + licenseUrl).toLowerCase();
-        const permitted = /cc0|public domain|cc by(?:-|\s)|cc-by|creative commons attribution/i.test(usage) &&
-          !/non.?commercial|\bnc\b|no.?derivatives|\bnd\b/i.test(usage);
+        // Only CC0/public-domain assets are used automatically, so users can
+        // publish generated videos without embedding third-party attribution.
+        const permitted = /cc0|public domain/i.test(usage);
         if (!permitted || !info.thumburl || !info.url) return null;
         const source = new URL(info.url);
         if (!ALLOWED_IMAGE_HOSTS.has(source.hostname)) return null;
