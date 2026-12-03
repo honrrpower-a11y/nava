@@ -284,6 +284,7 @@ function collectNaviStudioContext(pageId) {
       };
     })(),
     storyPage: { content: value("storyInput") },
+    imagePage: { title: value("navaImagePrompt"), subtitle: value("navaImageSubtitle"), style: selected("navaImageStyle"), format: selected("navaImageAspect"), palette: selected("navaImagePalette"), hasReferenceImage: Boolean(document.getElementById("navaImageReference")?.files?.length), note: "این استودیو با HTML Canvas و JavaScript در مرورگر کار می‌کند و به API پولی تولید تصویر وابسته نیست." },
     articlePage: {
       task: selected("studioTask-article"),
       audience: value("studioAudience-article"),
@@ -433,7 +434,7 @@ function showPage(pageId) {
 
   const studioByPage = {
     logoPage: "طراحی لوگو", brandPage: "برندینگ",
-    contentPage: "تولید محتوا", socialPage: "مدیریت شبکه‌های اجتماعی", storyPage: "استوری‌ساز",
+    contentPage: "تولید محتوا", socialPage: "مدیریت شبکه‌های اجتماعی", storyPage: "استوری‌ساز", imagePage: "استودیوی تصویر",
     musicPage: "تولید موسیقی",
     articlePage: "مقاله و وبلاگ",
     officePage: "کارهای اداری و آفیس",
