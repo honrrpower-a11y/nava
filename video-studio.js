@@ -78,7 +78,7 @@
     }catch(error){referenceVisionImages=[];referenceSummary="";if(status)status.textContent=error.message||"تحلیل نمونه ناموفق بود.";}
   });
 
-  const selectedImageMode=()=>imageChoice?.value||"navi",selectedMusicMode=()=>musicChoice?.value||"navi";
+  const selectedImageMode=()=>imageChoice?.value||"navi",selectedMusicMode=()=>musicFile?"own":"none";
   // Keep each creation tab's media, brief, and scene editor completely separate.
   const initialStoryMarkup=storyList?.innerHTML||"";
   const initialSceneListMarkup=sceneList?.innerHTML||"";
@@ -279,7 +279,7 @@
       };
     });
     if (plan.format == null) plan.format = "portrait";
-    if (plan.textPersistence == null) plan.textPersistence = "keep";
+    if (plan.textPersistence == null) plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
@@ -362,7 +362,7 @@
         const retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
-        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. مدت و تعداد صحنه‌ها را دقیقاً مطابق مدت صریح ذکرشده در بریف اصلی نگه دار: اگر مدت مشخصی مثل ۲۰ ثانیه درخواست شده، مجموع duration دقیقاً همان عدد باشد و تعداد صحنه‌ها حداقل ۳ و حداکثر min(۱۲، floor(مدت/۲)) باشد؛ اگر مدت مشخص نشده، دقیقاً ۶ تا ۸ صحنه مستقل با مجموع ۳۱ تا ۴۵ ثانیه بساز. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. مدت و تعداد صحنه‌ها را دقیقاً مطابق مدت صریح ذکرشده در بریف اصلی نگه دار: اگر مدت مشخصی مثل ۲۰ ثانیه درخواست شده، مجموع duration دقیقاً همان عدد باشد و تعداد صحنه‌ها حداقل ۳ و حداکثر min(۱۲، floor(مدت/۲)) باشد؛ اگر مدت مشخص نشده، دقیقاً ۶ تا ۸ صحنه مستقل با مجموع ۳۱ تا ۴۵ ثانیه بساز. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -659,7 +659,7 @@
     if(activeStory?.frame){const shape=activeStory.frameShape||"landscape",fw=shape==="portrait"?w*.58:shape==="square"?Math.min(w*.82,h*.82):w*.84,fh=shape==="portrait"?h*.84:shape==="square"?fw:h*.82,left=(w-fw)/2,right=left+fw,top=(h-fh)/2,bottom=top+fh;ctx.save();ctx.shadowBlur=0;ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=Math.max(1.2,1.5*sf);ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.lineTo(right,bottom);ctx.lineTo(right,top);ctx.stroke();const label=(activeStory.frameTitle||"").trim();if(label){ctx.font="700 "+Math.max(14,24*sf)+"px sans-serif";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle="rgba(255,255,255,.94)";ctx.fillText(label,left+12*sf,top+24*sf);}ctx.restore();}ctx.textAlign=textDirection==="ltr"?"left":"center";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.65)";ctx.shadowBlur=16*sf;
     if(titleInput.value.trim()){ctx.font="700 "+Math.round(54*sf)+"px sans-serif";ctx.fillStyle="#fff";ctx.fillText(titleInput.value.trim(),w/2,h*.79,w*.84);}
     if(subtitleInput.value.trim()){ctx.font="400 "+Math.round(27*sf)+"px sans-serif";ctx.fillStyle="#fff";ctx.fillText(subtitleInput.value.trim(),w/2,h*.84,w*.82);}
-    const persistence=$("navaVideoTextPersistence")?.value||"keep";
+    const persistence=$("navaVideoTextPersistence")?.value||"replace";
     const visibleScenes=activeStory?(persistence==="keep"?story.slice(0,activeStoryIndex+1):[activeStory]):[];
     const layersToDraw=[];
     visibleScenes.forEach((scene,i)=>{(scene.layers||[]).forEach((layer,layerIndex)=>{const elapsed=i===visibleScenes.length-1?storyLocal:scene.duration,nextLayer=(scene.layers||[])[layerIndex+1],exitAt=nextLayer?Math.max(Number(layer.delay)||0,Number(nextLayer.delay)||0):scene.duration;layersToDraw.push({layer:{...layer,layerIndex},elapsed,sceneDuration:scene.duration,isCurrent:i===visibleScenes.length-1,exitAt});});});
@@ -905,19 +905,13 @@
   }
 
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
-    const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode(),musicMode=selectedMusicMode();
+    const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode();
     if(!userBrief&&!scenes.length&&imageMode==="navi"){result.textContent="برای جست‌وجوی عکس توسط NAVI، موضوع ویدئو را بنویس.";return;}
     if(imageMode==="own"&&!scenes.length){result.textContent="روش عکس روی «عکس‌های خودم» تنظیم شده؛ ابتدا عکس‌هایت را انتخاب کن یا روش دیگری برگزین.";return;}
     if(imageMode==="navi"&&!scenes.length){
       result.textContent="عکسی انتخاب نشده؛ NAVI در حال جست‌وجوی تصاویر مجاز متناسب با موضوع است…";
       try{const found=await autoFindVideoImages(userBrief);if(found.length)result.textContent=found.length+" تصویر دارای مجوز قابل استفاده پیدا و تحلیل شد؛ ادامه طراحی ویدئو…";else result.textContent="تصویر مناسب و دارای مجوز پیدا نشد؛ ویدئو به‌صورت متن‌محور ساخته می‌شود.";}
       catch(error){console.warn("NAVA automatic image search:",error);result.textContent="جست‌وجوی تصویر در دسترس نبود؛ ویدئو بدون عکس و به‌صورت متن‌محور ادامه می‌یابد.";}
-    }
-    if(musicMode==="own"&&!musicFile){result.textContent="روش موسیقی روی «موسیقی خودم» تنظیم شده؛ ابتدا فایل موسیقی را انتخاب کن یا روش دیگری برگزین.";return;}
-    if(musicMode==="navi"&&!musicFile){
-      result.textContent=(result.textContent?result.textContent+" ":"")+"NAVI در حال ساخت موسیقی بی‌کلام متناسب با موضوع است…";
-      try{await autoGenerateVideoMusic(userBrief||"ویدئوی کوتاه با روایت تصویری");result.textContent+=" موسیقی آماده شد.";}
-      catch(error){console.warn("NAVA automatic music generation:",error);const label=$("navaVideoNaviMusicLabel");if(label)label.textContent="تولید موسیقی خودکار در دسترس نبود؛ ویدئو بدون موسیقی ادامه می‌یابد.";}
     }
     const brief=userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.";
     if(scenes.length&&!naviVideoAnalysisReady){result.textContent="ابتدا صبر کن تحلیل همه عکس‌ها کامل شود؛ اگر تحلیلی ناموفق بود عکس مشخص‌شده را دوباره انتخاب کن.";return;}
@@ -961,12 +955,12 @@
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",
       "۳) تایپوگرافی و زمان‌بندی:",
-      "- متن‌های روی تصویر را کوتاه، دقیق و وفادار به بریف بنویس؛ پیام را بازنویسی کن، نه اینکه یک جمله را در همه صحنه‌ها تکرار کنی. غلط املایی و عبارت‌های کلیشه‌ای نداشته باش.",
-      "- در هر صحنه سلسله‌مراتب و تعداد لایه‌های لازم برای انتقال کامل پیام را انتخاب کن؛ از شلوغی بی‌هدف پرهیز کن، اما اطلاعات آموزشی ضروری را حذف نکن.",
+      "- متن‌های روی تصویر را کوتاه، دقیق و وفادار به بریف بنویس؛ پیام را بازنویسی کن، نه اینکه یک جمله را در همه صحنه‌ها تکرار کنی. هر عکس/صحنه فقط متن مرتبط با همان عکس را نمایش دهد. غلط املایی و عبارت‌های کلیشه‌ای نداشته باش.",
+      "- در هر صحنه فقط متن‌های ضروری همان صحنه را نمایش بده. متن عکس‌ها و صحنه‌های قبلی نباید در صحنه بعدی باقی بماند؛ برای هر صحنه ورود و خروج مستقل طراحی کن. متن قبلی فقط وقتی بماند که یک برچسب ثابت کوچک و واقعاً ضروری برای پیوستگی روایت باشد؛ هرگز متن‌های آموزشی قبلی را روی هم انباشته نکن.",
       "- delay زمان شروع هر لایه از ابتدای همان صحنه است. ورود لایه‌ها را مرحله‌ای و با فاصله معنادار طراحی کن؛ دو متن مهم را هم‌زمان وارد نکن.",
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
-      "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: در هر صحنه فقط یک پیام اصلی، ورود مرحله‌ای با delay معنادار، و در صورت جایگزینی پیام، exit متن قبلی پیش از ورود متن بعدی. حرکت متن باید با جهت حرکت تصویر تضاد آزاردهنده نداشته باشد؛ از انیمیشن‌های متنوع اما محدود و نرم استفاده کن.",
+      "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: هر عکس/صحنه متن مستقل و کوتاه خودش را داشته باشد؛ در پایان صحنه متن‌های آن پاک شوند و متن صحنه بعدی از صفر آغاز شود. درون یک صحنه فقط یک پیام اصلی و چند نکته مرتبط را با ورود مرحله‌ای نمایش بده؛ هرگز نوشته‌های عکس‌های مختلف را به صفحه بعد منتقل نکن. حرکت متن باید نرم و متناسب با تصویر باشد.",
       "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
       "",
       "۴) ریتم و کیفیت نهایی:",
