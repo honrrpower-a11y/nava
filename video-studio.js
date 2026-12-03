@@ -6,7 +6,7 @@
   const imageInput=$("navaVideoImage"),musicInput=$("navaVideoMusic"),canvas=$("navaVideoCanvas"),ctx=canvas.getContext("2d",{alpha:false});
   const previewBtn=$("navaVideoPreview"),renderBtn=$("navaVideoRender"),status=$("navaVideoStatus"),progress=$("navaVideoProgress"),result=$("navaVideoResult");
   const titleInput=$("navaVideoTitle"),subtitleInput=$("navaVideoSubtitle"),durationInput=$("navaVideoDuration"),formatInput=$("navaVideoFormat"),motionInput=$("navaVideoMotion"),textInput=$("navaVideoText");
-  const sceneList=$("navaVideoSceneList"),musicVolume=$("navaVideoMusicVolume"),fadeInput=$("navaVideoFade"),naviDurationInput=$("navaVideoNaviDuration");
+  const sceneList=$("navaVideoSceneList"),musicVolume=$("navaVideoMusicVolume"),fadeInput=$("navaVideoFade");
   const wordMotionInput=$("navaVideoWordMotion"),wordSpeedInput=$("navaVideoWordSpeed");
   let scenes=[],referenceVisionImages=[],referenceSummary="",musicUrl="",musicFile=null,musicElement=null,audioContext=null,audioSource=null,audioDestination=null,musicGain=null,previewMasterGain=null,previewMuted=false,previewFrame=0,recorder=null,chunks=[],recording=false,startedAt=0,previewing=false,previewOffset=0,outputUrl="",lowPowerRender=false;
   let previewLoopIndex=0,previewStoryForLoop=[],activeNaviRequestedDuration=null;
@@ -960,9 +960,7 @@
     const normalizedBriefDigits=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const requestedDurationMatch=normalizedBriefDigits.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const briefRequestedDuration=requestedDurationMatch?Number(requestedDurationMatch[1]):null;
-    const typedDuration=String(naviDurationInput?.value||"").trim();
-    if(typedDuration&&(!Number.isFinite(Number(typedDuration))||Number(typedDuration)<1||Number(typedDuration)>3600)){result.textContent="مدت ویدئو باید عددی بین ۱ تا ۳۶۰۰ ثانیه باشد؛ یا کادر را خالی بگذار تا NAVI زمان را انتخاب کند.";return;}
-    const requestedDuration=typedDuration?Number(typedDuration):briefRequestedDuration;
+    const requestedDuration=briefRequestedDuration;
     activeNaviRequestedDuration=requestedDuration;
     const durationDirection=requestedDuration
       ? "مدت دقیق انتخاب‌شده توسط کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین مقدار باشد (تلورانس محاسباتی حداکثر ۰٫۰۱ ثانیه). تعداد و طول صحنه‌ها را آزادانه و بر اساس ریتم روایت انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن."
