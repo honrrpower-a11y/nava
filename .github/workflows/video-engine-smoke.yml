@@ -52,8 +52,10 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: |
           if ! command -v ffprobe >/dev/null; then
-            sudo timeout 600s apt-get update -qq
-            sudo timeout 600s apt-get install -y --no-install-recommends ffmpeg
+            if ! sudo timeout 120s apt-get install -y --no-install-recommends ffmpeg; then
+              sudo timeout 180s apt-get update -qq
+              sudo timeout 180s apt-get install -y --no-install-recommends ffmpeg
+            fi
           fi
           command -v ffprobe
 
