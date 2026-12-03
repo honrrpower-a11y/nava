@@ -829,7 +829,8 @@
     const label=$("navaVideoNaviMusicLabel");if(label)label.textContent="موسیقی بی‌کلام توسط NAVI تولید شد · ACE-Step";
     saveModeState("navi");return true;
   }
-\n  $("navaVideoAskNavi")?.addEventListener("click",async()=>{
+
+  $("navaVideoAskNavi")?.addEventListener("click",async()=>{
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult");
     if(!userBrief&&!scenes.length){result.textContent="برای ساخت خودکار، موضوع ویدئو را بنویس تا ناوی تصویر و موسیقی مناسب را پیدا کند.";return;}
     if(!scenes.length){
