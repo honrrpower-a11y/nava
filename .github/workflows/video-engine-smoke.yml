@@ -229,15 +229,15 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=video-default-duration-buffer-20261203-1"), "Live E2E must target the cache-busted video planner.");
-          assert.match(js, /requestedDuration[\s\S]*?states\.get\(requestedDuration\)/, "NAVI must honor an explicit duration from the user brief instead of forcing every video to 30–45 seconds.");
+          assert.ok(html.includes("video-studio.js?v=adaptive-video-direction-20261203-1"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
-          assert.match(js, /if\(plannedDuration<31\)/, "Default duration must keep a small render buffer to prevent encoded MP4s falling below 30 seconds.");
-          assert.match(js, /states\.has\(target\)/, "Default duration buffer must use supported scene-duration options, not fractional unsupported values.");
+          assert.match(js, /خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش\/روایت و موسیقی مدت مناسب را انتخاب کن/, "NAVI must autonomously select a suitable duration when the user does not specify one.");
+          assert.match(js, /type="number" data-story-duration min="0\.1" step="0\.1"/, "Scene duration must be freely editable rather than restricted to fixed dropdown values.");
           assert.match(html, /id="navaVideoStyle"/, "NAVI video studio must expose independent creative narrative styles.");
-          assert.match(html, /id="navaVideoReferenceMedia"/, "NAVI video studio must accept a reference image or video.");
-          assert.match(js, /async function extractReferenceFrames\(file\)/, "Reference video must be sampled into key frames locally.");
-          assert.match(js, /concat\(referenceVisionImages\)/, "Reference frames must be included in the visual brief sent to NAVI.");
+          assert.doesNotMatch(html, /id="navaVideoReferenceMedia"/, "A reference upload must not be required in the NAVI workflow.");
+          
+          
           assert.match(js, /اینفوگرافیک و موشن‌گرافیک/, "Infographic direction must be passed into the NAVI scene planner.");
           assert.match(js, /آموزش مرحله‌به‌مرحله/, "Step-by-step tutorial direction must be passed into the NAVI scene planner.");
           const askHandlerCount = js.split('$("navaVideoAskNavi")').length - 1;
@@ -245,7 +245,7 @@ jobs:
           assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();})'), "NAVI photo button must select user-owned photos and open the real image picker");
           assert.ok(js.includes('$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();})'), "NAVI music button must select user-owned music and open the real music picker");
           assert.doesNotMatch(js, /openNaviAssistant\(\{service:["\x27]ویدئو و صدا["\x27]/, "Background video planning must not open the shared NAVI chat");
-          assert.match(js, /window\.navaVideoNaviRequest\(\{message:prompt,videoPlan:true,images:naviVisionImages\.concat\(referenceVisionImages\)\}\)/, "The video studio must submit its isolated plan request with analyzed reference frames");
+          assert.match(js, /window\.navaVideoNaviRequest\(\{message:prompt,videoPlan:true,images:naviVisionImages\.concat\(referenceVisionImages\)\}\)/, "The video studio must submit its isolated plan request with analyzed user photos");
           assert.match(js, /window\.addEventListener\(["']nava:navi-reply["']/, "NAVI reply handler must be present");
           assert.match(js, /schema===["']nava\.video\.scene-plan\.v1["']/, "NAVI scene plan must be schema-validated");
           assert.match(js, /transition:\["cut","fade","slide-left","slide-right","zoom","page-turn"\]/, "NAVI must choose from supported scene transitions");
@@ -266,7 +266,7 @@ jobs:
           assert.match(js, /Wikimedia Commons/, "Automatic images must retain their source and license attribution");
           assert.match(js, /اگر بریف خالی است، خودت با دیدن عکس‌ها/, "NAVI must autonomously invent the concept and copy when the user leaves the brief blank");
           assert.match(html, /توضیح یا ایده دلخواه \(اختیاری\)/, "The video brief must be presented as optional");
-          assert.match(app, /artDirection، photoTreatment، accentColor/, "Authenticated video planning context must require executable visual direction");
+          assert.match(app, /هیچ مدت یا تعداد صحنه پیش‌فرض و اجباری وجود ندارد/, "Authenticated video planning must not impose a fixed duration or scene count.");
           assert.match(js, /plan.scenes.length>20/, "NAVI scene plan must allow a separate page for each of up to 20 photos");
           assert.match(js, /scene\.transition==="page-turn"&&\(scene\.layout!=="single"\|\|scene\.images\.length!==1\)/, "Only the individual page-turn scene must use one photo");
           assert.doesNotMatch(js, /pageTurnPlan&&plan\.scenes\.some/, "A page-turn scene must not force every other scene into single-photo layout");
