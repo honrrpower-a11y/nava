@@ -154,10 +154,10 @@ jobs:
           assert.match(js, /کارگردانی هنری باید در خود تصویر خروجی دیده شود/, "NAVI must make visual design decisions, not merely change captions");
           assert.match(js, /imageMode==="navi"&&!scenes\.length/, "NAVI must search licensed images only when the user selects NAVI images");
           assert.match(js, /imageMode==="own"&&!scenes\.length/, "User-owned photo mode must require an uploaded photo");
-          assert.match(js, /imageMode==="none"/, "No-photo choice must be represented explicitly");
+          assert.match(js, /imageChoice\.value==="none"/, "No-photo choice must be represented explicitly");
           assert.match(js, /musicMode==="navi"&&!musicFile/, "NAVI must generate instrumental music only when selected");
           assert.match(js, /musicMode==="own"&&!musicFile/, "User-owned music mode must require an uploaded track");
-          assert.match(js, /musicMode==="none"/, "No-music choice must be represented explicitly");
+          assert.match(js, /musicChoice\.value==="none"/, "No-music choice must be represented explicitly");
           assert.match(js, /Wikimedia Commons/, "Automatic images must retain their source and license attribution");
           assert.match(js, /اگر بریف خالی است، خودت با دیدن عکس‌ها/, "NAVI must autonomously invent the concept and copy when the user leaves the brief blank");
           assert.match(html, /توضیح یا ایده دلخواه \(اختیاری\)/, "The video brief must be presented as optional");
