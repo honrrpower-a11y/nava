@@ -5,6 +5,7 @@ import { handleNaviRoute } from "./modules/navi.js";
 import { handleLyricsRoute } from "./modules/lyrics.js";
 import { handleMusicRoute } from "./modules/music.js";
 import { handleLogoRoute } from "./modules/logo.js";
+import { handleImageStudioRoute } from "./modules/image-studio.js";
 import { handleBusinessRoute } from "./modules/business.js";
 import { handleSeoRoute } from "./modules/seo.js";
 import { handleGscRoute } from "./modules/google-search-console.js";
@@ -44,6 +45,9 @@ export default {
         timestamp: new Date().toISOString()
       }, 200, corsOrigin);
     }
+
+    const imageStudioResponse = await handleImageStudioRoute({ request, env, origin, corsOrigin });
+    if (imageStudioResponse) return imageStudioResponse;
 
     if (url.pathname === "/logo/generate") {
       return await handleLogoRoute({ request, env, origin, corsOrigin });
