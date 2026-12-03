@@ -242,8 +242,8 @@ jobs:
           assert.match(js, /آموزش مرحله‌به‌مرحله/, "Step-by-step tutorial direction must be passed into the NAVI scene planner.");
           const askHandlerCount = js.split('$("navaVideoAskNavi")').length - 1;
           assert.equal(askHandlerCount, 1, "NAVI build button must have exactly one click handler");
-          assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();})'), "NAVI photo button must select user-owned photos and open the real image picker");
-          assert.ok(js.includes('$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();})'), "NAVI music button must select user-owned music and open the real music picker");
+          assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();})'), "Optional NAVI photo upload must open the real image picker");
+          assert.ok(js.includes('$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();})'), "Optional user-supplied music must open the real music picker");
           assert.doesNotMatch(js, /openNaviAssistant\(\{service:["\x27]ویدئو و صدا["\x27]/, "Background video planning must not open the shared NAVI chat");
           assert.match(js, /window\.navaVideoNaviRequest\(\{message:prompt,videoPlan:true,images:naviVisionImages\.concat\(referenceVisionImages\)\}\)/, "The video studio must submit its isolated plan request with analyzed user photos");
           assert.match(js, /window\.addEventListener\(["']nava:navi-reply["']/, "NAVI reply handler must be present");
