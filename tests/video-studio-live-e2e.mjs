@@ -90,6 +90,7 @@ async function openVideoStudio() {
   const session = await page.evaluate(() => Boolean(window.NAVA_SEO_CONFIG?.getToken?.() || localStorage.getItem("nava_navi_session")));
   assert.ok(session, "Authenticated NAVA session is not available.");
   assert.ok(await page.locator("#navaVideoStyle").count(), "Creative video style selector is missing from the live studio.");
+  assert.ok(await page.locator("#navaVideoReferenceMedia").count(), "Reference image/video input is missing from the live studio.");
   await page.evaluate(() => {
     document.querySelector(".nava-access-panel")?.classList.add("is-dismissed");
     document.querySelector("main")?.removeAttribute("inert");
