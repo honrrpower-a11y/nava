@@ -215,7 +215,6 @@ try {
   // Scenario 3: one uploaded photo plus background music, no written brief.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("");
-  await page.locator("#navaVideoImageChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles(process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg");
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 120000 });
@@ -229,8 +228,6 @@ try {
   // Scenario 4: multiple distinct photos plus music and a creative brief.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("یک ویدئوی روایی کوتاه برای معرفی کافه؛ عکس‌ها را در چند صحنه متفاوت استفاده کن، متن فارسی خوانا باشد و موسیقی پس‌زمینه با ریتم آرام هماهنگ شود.");
-  await page.locator("#navaVideoImageChoice").selectOption("own");
-  await page.locator("#navaVideoMusicChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
@@ -244,8 +241,6 @@ try {
   // Scenario 5: combined text, photos and music (full NAVI path).
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("برای یک کافه محلی ویدئوی معرفی بساز؛ از هر دو عکس استفاده کن، شروع جذاب، متن فارسی کوتاه و پایان دعوت‌کننده داشته باشد. موسیقی ملایم زیر صدا قرار بگیرد.");
-  await page.locator("#navaVideoImageChoice").selectOption("own");
-  await page.locator("#navaVideoMusicChoice").selectOption("own");
   await page.locator("#navaVideoImage").setInputFiles([process.env.NAVA_TEST_IMAGE || "/tmp/nava-test-coffee.jpg", fixtures.secondImage]);
   await page.locator("#navaVideoMusic").setInputFiles(fixtures.musicPath);
   await page.waitForFunction(() => (document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "").includes("همه تحلیل شدند"), null, { timeout: 150000 });
@@ -256,7 +251,6 @@ try {
   // Scenario 6: explicitly no photos and no music; must stay text-only with no audio stream.
   await openVideoStudio();
   await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی مرحله‌به‌مرحله درباره سه روش تمرکز هنگام مطالعه بساز: گوشی را دور از دسترس بگذار، ۲۵ دقیقه بدون وقفه مطالعه کن، سپس استراحت کوتاه داشته باش. فقط متن و گرافیک متحرک، بدون عکس و بدون موسیقی.");
-  await page.locator("#navaVideoMusicChoice").selectOption("none");
   await page.locator("#navaVideoAskNavi").click();
   const noMediaResult = await waitForGeneratedVideo("text-only-no-media", false);
   assert.equal(noMediaResult.contentMode, "text", "No-media choices must produce text-only scenes.");
@@ -269,8 +263,6 @@ try {
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
   // Scenario 8: an explicit 20-second request must remain 20 seconds, not be stretched to the default duration.
   await openVideoStudio();
-  await page.locator("#navaVideoImageChoice").selectOption("none");
-  await page.locator("#navaVideoMusicChoice").selectOption("none");
   await page.locator("#navaVideoBrief").fill("یک ویدئوی دقیقاً ۲۰ ثانیه‌ای درباره تمرکز هنگام مطالعه؛ گوشی را دور از دسترس بگذار، ۲۵ دقیقه مطالعه کن و در پایان استراحت کوتاه داشته باش. متن فارسی کوتاه باشد.");
   await page.locator("#navaVideoAskNavi").click();
   await waitForGeneratedVideo("custom-20-second", false, 20);
