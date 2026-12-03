@@ -26,6 +26,8 @@
   let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
+  const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice");
+  const selectedImageMode=()=>imageChoice?.value||"navi",selectedMusicMode=()=>musicChoice?.value||"navi";
   // Keep each creation tab's media, brief, and scene editor completely separate.
   const initialStoryMarkup=storyList?.innerHTML||"";
   const initialSceneListMarkup=sceneList?.innerHTML||"";
@@ -37,8 +39,9 @@
       sceneMarkup:sceneList?.innerHTML||initialSceneListMarkup,
       naviBrief:briefInput?.value||"",
       manualBrief:manualBriefInput?.value||"",
-      naviPhotosLabel:$("navaVideoNaviPhotosLabel")?.textContent||"هنوز عکسی انتخاب نشده است.",
-      naviMusicLabel:$("navaVideoNaviMusicLabel")?.textContent||"موسیقی اختیاری است."
+      naviPhotosLabel:$("navaVideoNaviPhotosLabel")?.textContent||"NAVI عکس مناسب را پیدا می‌کند.",
+      naviMusicLabel:$("navaVideoNaviMusicLabel")?.textContent||"NAVI موسیقی بی‌کلام متناسب می‌سازد.",
+      imageChoice:selectedImageMode(),musicChoice:selectedMusicMode()
     };
   }
   function restoreModeState(mode){
@@ -54,6 +57,8 @@
     const musicLabel=$("navaVideoNaviMusicLabel");if(musicLabel)musicLabel.textContent=state?.naviMusicLabel||"موسیقی اختیاری است.";
     if(imageInput)imageInput.value="";
     if(musicInput)musicInput.value="";
+    if(imageChoice)imageChoice.value=state?.imageChoice||"navi";
+    if(musicChoice)musicChoice.value=state?.musicChoice||"navi";
     if(musicElement)musicElement.src=musicUrl||"";
     refreshScenePhotoOptions();renderSceneList();resize();drawFrame(0);updateReady();
   }
@@ -133,7 +138,9 @@
   }
   let activeFont=fontInput?.value||"sans-serif",textDirection="rtl",fontLoadToken=0;
   async function activateFont(font){activeFont=font||"sans-serif";const token=++fontLoadToken;try{if(document.fonts?.load){await document.fonts.load("650 42px "+activeFont);await document.fonts.ready;}}catch(_){}if(token===fontLoadToken){resize();drawFrame(0);}}
-  const syncSetupMode=()=>{const mode=setupMode();root.classList.toggle("navi-build-active",mode==="navi");root.dataset.buildModeActive=mode;root.querySelectorAll("[data-build-mode]").forEach(tab=>{const active=tab.dataset.buildMode===mode;tab.classList.toggle("is-active",active);tab.setAttribute("aria-selected",String(active));});root.querySelectorAll("[data-build-panel]").forEach(panel=>{panel.hidden=panel.dataset.buildPanel!==mode;});if(mode==="manual"){if(fontInput)activateFont(fontInput.value||"sans-serif");textDirection="rtl";storyCards().forEach(card=>card.querySelectorAll("[data-layer-motion]").forEach(el=>{if(manualMotionInput)el.value=toLayerMotion(manualMotionInput.value);}));}resize();drawFrame(0);};root.querySelectorAll("[data-build-mode]").forEach(tab=>tab.addEventListener("click",()=>activateBuildMode(tab.dataset.buildMode)));$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>imageInput?.click());$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>musicInput?.click());applyBriefBtn?.addEventListener("click",applyBrief);
+  const syncSetupMode=()=>{const mode=setupMode();root.classList.toggle("navi-build-active",mode==="navi");root.dataset.buildModeActive=mode;root.querySelectorAll("[data-build-mode]").forEach(tab=>{const active=tab.dataset.buildMode===mode;tab.classList.toggle("is-active",active);tab.setAttribute("aria-selected",String(active));});root.querySelectorAll("[data-build-panel]").forEach(panel=>{panel.hidden=panel.dataset.buildPanel!==mode;});if(mode==="manual"){if(fontInput)activateFont(fontInput.value||"sans-serif");textDirection="rtl";storyCards().forEach(card=>card.querySelectorAll("[data-layer-motion]").forEach(el=>{if(manualMotionInput)el.value=toLayerMotion(manualMotionInput.value);}));}resize();drawFrame(0);};root.querySelectorAll("[data-build-mode]").forEach(tab=>tab.addEventListener("click",()=>activateBuildMode(tab.dataset.buildMode)));$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();});$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();});
+  imageChoice?.addEventListener("change",()=>{const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=imageChoice.value==="navi"?"NAVI عکس مناسب را پیدا می‌کند.":imageChoice.value==="none"?"ویدئو بدون عکس و به‌صورت متن‌محور ساخته می‌شود.":"عکس‌های خودت را انتخاب کن.";if(imageChoice.value==="own"&&!scenes.length)imageInput?.click();saveModeState("navi");});
+  musicChoice?.addEventListener("change",()=>{const label=$("navaVideoNaviMusicLabel");if(label)label.textContent=musicChoice.value==="navi"?"NAVI موسیقی بی‌کلام متناسب می‌سازد.":musicChoice.value==="none"?"ویدئو بدون موسیقی ساخته می‌شود.":"فایل موسیقی خودت را انتخاب کن.";if(musicChoice.value==="own"&&!musicFile)musicInput?.click();if(musicChoice.value==="none"){if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl="";musicFile=null;if(musicElement)musicElement.src="";}saveModeState("navi");});applyBriefBtn?.addEventListener("click",applyBrief);
 
   function buildNaviScenePlan(reply){
     const raw=String(reply||"");
@@ -839,14 +846,16 @@
   }
 
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
-    const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult");
-    if(!userBrief&&!scenes.length){result.textContent="برای ساخت خودکار، موضوع ویدئو را بنویس تا ناوی تصویر و موسیقی مناسب را پیدا کند.";return;}
-    if(!scenes.length){
+    const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode(),musicMode=selectedMusicMode();
+    if(!userBrief&&!scenes.length&&imageMode==="navi"){result.textContent="برای جست‌وجوی عکس توسط NAVI، موضوع ویدئو را بنویس.";return;}
+    if(imageMode==="own"&&!scenes.length){result.textContent="روش عکس روی «عکس‌های خودم» تنظیم شده؛ ابتدا عکس‌هایت را انتخاب کن یا روش دیگری برگزین.";return;}
+    if(imageMode==="navi"&&!scenes.length){
       result.textContent="عکسی انتخاب نشده؛ NAVI در حال جست‌وجوی تصاویر مجاز متناسب با موضوع است…";
       try{const found=await autoFindVideoImages(userBrief);if(found.length)result.textContent=found.length+" تصویر دارای مجوز قابل استفاده پیدا و تحلیل شد؛ ادامه طراحی ویدئو…";else result.textContent="تصویر مناسب و دارای مجوز پیدا نشد؛ ویدئو به‌صورت متن‌محور ساخته می‌شود.";}
       catch(error){console.warn("NAVA automatic image search:",error);result.textContent="جست‌وجوی تصویر در دسترس نبود؛ ویدئو بدون عکس و به‌صورت متن‌محور ادامه می‌یابد.";}
     }
-    if(!musicFile){
+    if(musicMode==="own"&&!musicFile){result.textContent="روش موسیقی روی «موسیقی خودم» تنظیم شده؛ ابتدا فایل موسیقی را انتخاب کن یا روش دیگری برگزین.";return;}
+    if(musicMode==="navi"&&!musicFile){
       result.textContent=(result.textContent?result.textContent+" ":"")+"NAVI در حال ساخت موسیقی بی‌کلام متناسب با موضوع است…";
       try{await autoGenerateVideoMusic(userBrief||"ویدئوی کوتاه با روایت تصویری");result.textContent+=" موسیقی آماده شد.";}
       catch(error){console.warn("NAVA automatic music generation:",error);const label=$("navaVideoNaviMusicLabel");if(label)label.textContent="تولید موسیقی خودکار در دسترس نبود؛ ویدئو بدون موسیقی ادامه می‌یابد.";}
