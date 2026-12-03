@@ -235,7 +235,9 @@ jobs:
           assert.match(js, /خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش\/روایت و موسیقی مدت مناسب را انتخاب کن/, "NAVI must autonomously select a suitable duration when the user does not specify one.");
           assert.match(js, /type="number" data-story-duration min="0\.1" step="0\.1"/, "Scene duration must be freely editable rather than restricted to fixed dropdown values.");
           assert.doesNotMatch(html, /id="navaVideoStyle"/, "NAVI creative mode must decide the visual style without asking the user to choose it.");
-          assert.doesNotMatch(html, /id="navaVideoReferenceMedia"/, "A reference upload must not be required in the NAVI workflow.");
+          assert.match(html, /id="navaVideoReferenceMedia"/, "NAVI must offer an optional reference image/video input separate from content photos.");
+          assert.match(js, /navaVideoNaviChooseReference[\s\S]*?referenceInput\?\.click\(\)/, "The optional reference picker must open from its visible control.");
+          assert.match(js, /concat\(referenceVisionImages\)/, "Analyzed reference media must be attached to the isolated NAVI planning request.");
           
           
           assert.match(js, /اینفوگرافیک و موشن‌گرافیک/, "Infographic direction must be passed into the NAVI scene planner.");
