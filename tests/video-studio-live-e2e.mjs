@@ -132,6 +132,7 @@ async function waitForGeneratedVideo(label, expectAudio = false) {
       filename: link?.getAttribute("download") || "",
       hrefScheme: link?.href?.slice(0, 5) || "",
       duration: Number(video?.duration || 0),
+      sceneCount: document.querySelectorAll("#navaVideoStoryList [data-story-scene]").length,
       width: video?.videoWidth || 0,
       height: video?.videoHeight || 0,
       contentMode: scene?.value || "",
@@ -140,7 +141,8 @@ async function waitForGeneratedVideo(label, expectAudio = false) {
     };
   });
   assert.ok(details.hrefScheme === "blob:", label + ": output is not a local generated media blob.");
-  assert.ok(details.duration > 0, label + ": rendered video has no readable duration.");
+  assert.ok(details.duration >= 30 && details.duration <= 45, label + ": expected a 30–45 second video, received " + details.duration + " seconds.");
+  assert.ok(details.sceneCount >= 6 && details.sceneCount <= 8, label + ": expected 6–8 narrative scenes, received " + details.sceneCount + ".");
   assert.ok(details.width > 0 && details.height > 0, label + ": rendered video has no video dimensions.");
   const downloadPromise = page.waitForEvent("download", { timeout: 30000 });
   await page.locator("#navaVideoDownload").click();
@@ -180,7 +182,7 @@ try {
   const automaticMediaEvidence = await page.evaluate(() => ({
     photos: document.querySelector("#navaVideoNaviPhotosLabel")?.textContent || "",
     music: document.querySelector("#navaVideoNaviMusicLabel")?.textContent || "",
-    credits: document.querySelector("#navaVideoImageAnalysis")?.textContent || ""
+    credits: document.querySelector(".nava-video-analysis-panel")?.textContent || ""
   }));
   assert.ok(automaticMediaEvidence.photos.includes("همه تحلیل شدند"), "NAVI did not retrieve and analyze a licensed image automatically.");
   assert.ok(autoAssetResult.audioTrack, "NAVI-selected music did not produce an audio stream in the downloaded MP4.");
