@@ -514,7 +514,7 @@ export async function handleMusicRoute({ request, env, url, corsOrigin }) {
       if (!audioUrl) return json({ success: false, error: "سرویس موسیقی فایل صوتی برنگرداند." }, 502, corsOrigin);
       let bytes, contentType = "audio/mpeg";
       if (audioUrl.startsWith("data:audio/")) {
-        const match = audioUrl.match(/^data:(audio\\/[^;]+);base64,([A-Za-z0-9+/=\\s]+)$/i);
+        const match = audioUrl.match(/^data:(audio\/[^;]+);base64,([A-Za-z0-9+/=\s]+)$/i);
         if (!match) return json({ success: false, error: "ساختار فایل موسیقی معتبر نیست." }, 502, corsOrigin);
         contentType = match[1];
         const binary = atob(match[2].replace(/\\s/g, ""));
