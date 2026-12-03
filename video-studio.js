@@ -308,15 +308,23 @@
     const maxSceneCount=requestedDuration?Math.min(12,Math.floor(requestedDuration/2)):8;
     if(plan.scenes.length<minSceneCount||plan.scenes.length>maxSceneCount){resultStatusNavi(requestedDuration?"برای مدت درخواستی "+requestedDuration+" ثانیه، تعداد صحنه‌ها باید بین "+minSceneCount+" تا "+maxSceneCount+" باشد؛ طرح فعلی "+plan.scenes.length+" صحنه دارد.":"برای ویدئوی پیش‌فرض ۳۰ تا ۴۵ ثانیه‌ای، طرح باید ۶ تا ۸ صحنه مستقل داشته باشد؛ طرح فعلی "+plan.scenes.length+" صحنه دارد.");return false;}
     if(requestedDuration){
-      let difference=requestedDuration-plannedDuration;
-      for(let pass=0;pass<12&&Math.abs(difference)>.03;pass++){
-        const eligible=plan.scenes.filter(scene=>difference>0?Number(scene.duration)<8:Number(scene.duration)>2);
-        if(!eligible.length)break;
-        const share=difference/eligible.length;
-        for(const scene of eligible){const current=Number(scene.duration),next=Math.max(2,Math.min(8,current+share));difference-=next-current;scene.duration=Number(next.toFixed(3));}
+      const allowedDurations=[2,3,4,5,6,8];
+      let states=new Map([[0,{cost:0,values:[]}]]);
+      for(const scene of plan.scenes){
+        const nextStates=new Map(),original=Number(scene.duration)||4;
+        for(const [total,state] of states){
+          for(const duration of allowedDurations){
+            const nextTotal=total+duration;if(nextTotal>requestedDuration)continue;
+            const cost=state.cost+Math.pow(duration-original,2),existing=nextStates.get(nextTotal);
+            if(!existing||cost<existing.cost)nextStates.set(nextTotal,{cost,values:state.values.concat(duration)});
+          }
+        }
+        states=nextStates;
       }
+      const exact=states.get(requestedDuration);
+      if(!exact){resultStatusNavi("مدت "+requestedDuration+" ثانیه با تعداد صحنه‌های این طرح و گزینه‌های زمان‌بندی موجود هماهنگ نشد؛ تعداد صحنه‌ها را متناسب تغییر بده.");return false;}
+      plan.scenes.forEach((scene,index)=>{scene.duration=exact.values[index];});
       plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
-      if(Math.abs(plannedDuration-requestedDuration)>.25){resultStatusNavi("ناوی نتوانست مدت درخواستی "+requestedDuration+" ثانیه را با محدودیت ۲ تا ۸ ثانیه برای هر صحنه هماهنگ کند؛ طرح باید دوباره ساخته شود.");return false;}
     }else if(plannedDuration<30||plannedDuration>45){
       resultStatusNavi("مدت طرح پیش‌فرض باید بین ۳۰ تا ۴۵ ثانیه باشد؛ مدت فعلی "+plannedDuration.toFixed(1)+" ثانیه است. اگر مدت دیگری می‌خواهی، آن را در شرح درخواست بنویس.");
       return false;
