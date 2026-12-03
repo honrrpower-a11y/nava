@@ -782,9 +782,66 @@
   const sharedOutput=root.querySelector(".nava-video-shared-output");
   root.querySelectorAll("[data-video-tab]").forEach(btn=>btn.addEventListener("click",()=>{root.querySelectorAll("[data-video-tab]").forEach(b=>{const active=b===btn;b.classList.toggle("is-active",active);b.setAttribute("aria-selected",String(active));});root.querySelectorAll(".nava-video-panel").forEach(p=>{const active=p.id===btn.getAttribute("aria-controls");p.hidden=!active;p.classList.toggle("is-active",active);});if(sharedOutput&&btn.dataset.videoTab==="text")root.querySelector("#navaVideoPanelText").append(sharedOutput);}));
 
-  $("navaVideoAskNavi")?.addEventListener("click",()=>{
+
+  const VIDEO_ASSET_API="https://nava-music-api.honrrpower.workers.dev";
+  function videoAssetToken(){try{return localStorage.getItem("nava_navi_session")||"";}catch(_){return "";}}
+  async function autoFindVideoImages(query){
+    const token=videoAssetToken();if(!token)throw new Error("برای جست‌وجوی خودکار تصویر باید وارد حساب ناوی شده باشی.");
+    const search=await fetch(VIDEO_ASSET_API+"/video-assets/search-images?q="+encodeURIComponent(query),{headers:{Authorization:"Bearer "+token}});
+    const data=await search.json().catch(()=>({}));
+    if(!search.ok||!data.success)throw new Error(data.error||"جست‌وجوی تصویر ناموفق بود.");
+    const candidates=(data.images||[]).slice(0,2);if(!candidates.length)return [];
+    const loaded=[];
+    for(const item of candidates){
+      const response=await fetch(VIDEO_ASSET_API+"/video-assets/image?url="+encodeURIComponent(item.sourceUrl),{headers:{Authorization:"Bearer "+token}});
+      if(!response.ok)continue;
+      const blob=await response.blob();if(!blob.type.startsWith("image/")||!blob.size)continue;
+      const file=new File([blob],"nava-commons-"+(loaded.length+1)+".jpg",{type:blob.type});
+      const objectUrl=URL.createObjectURL(blob);
+      try{
+        const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("تصویر منبع قابل خواندن نیست."));img.src=objectUrl;});
+        const maxEdge=isLowPowerDevice()?1280:1920,scale=Math.min(1,maxEdge/Math.max(image.naturalWidth,image.naturalHeight));
+        let surface=image;
+        if(scale<1){const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));const context=canvas.getContext("2d",{alpha:false});if(context){context.drawImage(image,0,0,canvas.width,canvas.height);surface=canvas;}}
+        loaded.push({file,url:objectUrl,image:surface,source:item});
+      }catch(error){URL.revokeObjectURL(objectUrl);console.warn("NAVA auto image:",error);}
+    }
+    if(!loaded.length)return [];
+    scenes.forEach(scene=>URL.revokeObjectURL(scene.url));scenes=loaded;renderSceneList();refreshScenePhotoOptions();resize();drawFrame(0);updateReady();
+    const panel=ensureNaviImageAnalysisPanel();
+    if(panel){const credits=document.createElement("div");credits.className="nava-video-analysis-complete";credits.textContent="تصاویر خودکار از Wikimedia Commons انتخاب شدند. "+loaded.map((item,i)=>"تصویر "+(i+1)+": "+item.source.title+" — "+item.source.license+(item.source.artist?" — "+item.source.artist:"")+" — "+item.source.licenseUrl).join(" | ");panel.append(credits);}
+    await analyzeNaviVideoImages(scenes);
+    const first=storyCards()[0],gallery=first?.querySelector("[data-story-image-gallery]");
+    if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");
+    refreshScenePhotoOptions();
+    const mode=first?.querySelector("[data-scene-content-mode]");if(mode)mode.value="image";
+    return loaded;
+  }
+  async function autoGenerateVideoMusic(brief){
+    const token=videoAssetToken();if(!token)throw new Error("نشست ورود ناوی معتبر نیست.");
+    const response=await fetch(VIDEO_ASSET_API+"/video-music/generate",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({brief,mood:"موسیقی بی‌کلام متناسب با موضوع، لحن و ریتم ویدئو"})});
+    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"تولید موسیقی ناموفق بود.");}
+    const blob=await response.blob();if(!blob.type.startsWith("audio/")||!blob.size)throw new Error("فایل موسیقی تولیدشده معتبر نیست.");
+    if(musicUrl)URL.revokeObjectURL(musicUrl);
+    musicUrl=URL.createObjectURL(blob);musicFile=new File([blob],"nava-ai-background-music.mp3",{type:blob.type});
+    if(!musicElement){musicElement=new Audio();musicElement.preload="auto";musicElement.loop=false;}
+    musicElement.src=musicUrl;
+    const label=$("navaVideoNaviMusicLabel");if(label)label.textContent="موسیقی بی‌کلام توسط NAVI تولید شد · ACE-Step";
+    saveModeState("navi");return true;
+  }
+\n  $("navaVideoAskNavi")?.addEventListener("click",async()=>{
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult");
-    if(!userBrief&&!scenes.length){result.textContent="برای ساخت کاملاً خودکار، فقط عکس‌ها را انتخاب کن؛ نوشتن بریف اختیاری است.";return;}
+    if(!userBrief&&!scenes.length){result.textContent="برای ساخت خودکار، موضوع ویدئو را بنویس تا ناوی تصویر و موسیقی مناسب را پیدا کند.";return;}
+    if(!scenes.length){
+      result.textContent="عکسی انتخاب نشده؛ NAVI در حال جست‌وجوی تصاویر مجاز متناسب با موضوع است…";
+      try{const found=await autoFindVideoImages(userBrief);if(found.length)result.textContent=found.length+" تصویر دارای مجوز قابل استفاده پیدا و تحلیل شد؛ ادامه طراحی ویدئو…";else result.textContent="تصویر مناسب و دارای مجوز پیدا نشد؛ ویدئو به‌صورت متن‌محور ساخته می‌شود.";}
+      catch(error){console.warn("NAVA automatic image search:",error);result.textContent="جست‌وجوی تصویر در دسترس نبود؛ ویدئو بدون عکس و به‌صورت متن‌محور ادامه می‌یابد.";}
+    }
+    if(!musicFile){
+      result.textContent=(result.textContent?result.textContent+" ":"")+"NAVI در حال ساخت موسیقی بی‌کلام متناسب با موضوع است…";
+      try{await autoGenerateVideoMusic(userBrief||"ویدئوی کوتاه با روایت تصویری");result.textContent+=" موسیقی آماده شد.";}
+      catch(error){console.warn("NAVA automatic music generation:",error);const label=$("navaVideoNaviMusicLabel");if(label)label.textContent="تولید موسیقی خودکار در دسترس نبود؛ ویدئو بدون موسیقی ادامه می‌یابد.";}
+    }
     const brief=userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.";
     if(scenes.length&&!naviVideoAnalysisReady){result.textContent="ابتدا صبر کن تحلیل همه عکس‌ها کامل شود؛ اگر تحلیلی ناموفق بود عکس مشخص‌شده را دوباره انتخاب کن.";return;}
     const imageNames=scenes.map((scene,i)=>(i+1)+". "+scene.file.name+"\n"+(scene.analysis?.report||"تحلیل محلی در دسترس نیست."));
