@@ -17,6 +17,8 @@ on:
       - "index.html"
       - ".github/workflows/video-engine-smoke.yml"
       - "tests/video-studio-live-e2e.mjs"
+      - "tests/image-studio-live-e2e.mjs"
+      - "image-studio.js"
   pull_request:
     paths:
       - "video-engine/**"
@@ -26,6 +28,8 @@ on:
       - "index.html"
       - ".github/workflows/video-engine-smoke.yml"
       - "tests/video-studio-live-e2e.mjs"
+      - "tests/image-studio-live-e2e.mjs"
+      - "image-studio.js"
   workflow_dispatch:
 
 permissions:
@@ -129,6 +133,70 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  image-studio-live-e2e:
+    name: Generate and verify a real AI image on the live NAVA site
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
+      NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
+      NAVA_IMAGE_OUTPUT_PATH: /tmp/nava-ai-image.png
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install chromium
+      - name: Wait for the exact AI image studio assets to reach GitHub Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_index="$(sha256sum index.html | awk '{print $1}')"
+          expected_image="$(sha256sum image-studio.js | awk '{print $1}')"
+          image_src="$(grep -oE 'image-studio\.js\?v=[^"]+' index.html | head -n 1)"
+          if [ -z "$image_src" ]; then
+            echo "Could not locate the AI image studio script in index.html."
+            exit 1
+          fi
+          for attempt in $(seq 1 36); do
+            curl --fail --silent --show-error "$NAVA_BASE_URL" -o /tmp/nava-image-live-index.html || true
+            curl --fail --silent --show-error "${NAVA_BASE_URL}${image_src}" -o /tmp/nava-image-live.js || true
+            actual_index="$(sha256sum /tmp/nava-image-live-index.html 2>/dev/null | awk '{print $1}' || true)"
+            actual_image="$(sha256sum /tmp/nava-image-live.js 2>/dev/null | awk '{print $1}' || true)"
+            if [ "$actual_index" = "$expected_index" ] && [ "$actual_image" = "$expected_image" ]; then
+              echo "GitHub Pages serves the exact AI image studio assets from this commit."
+              exit 0
+            fi
+            echo "Waiting for AI image studio deployment ($attempt/36)..."
+            sleep 10
+          done
+          echo "The live site did not publish the AI image studio assets within six minutes."
+          exit 1
+      - name: Prepare authenticated live-site session
+        shell: bash
+        run: |
+          if [ -z "$NAVA_PLAYWRIGHT_STORAGE_STATE" ]; then
+            echo "NAVA_PLAYWRIGHT_STORAGE_STATE is required for live image generation."
+            exit 1
+          fi
+          printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
+          chmod 600 /tmp/nava-playwright-state.json
+      - name: Generate one real AI image through the production Worker
+        run: node tests/image-studio-live-e2e.mjs
+      - name: Upload generated image proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nava-live-ai-image-proof
+          path: /tmp/nava-ai-image.png
+          if-no-files-found: ignore
+          retention-days: 7
+
   render:
     name: Validate browser renderer and render video proofs
     runs-on: ubuntu-latest
@@ -149,6 +217,7 @@ jobs:
           node --check image-studio.js
           node --check video-engine/depth-parallax.js
           node --check tests/video-studio-live-e2e.mjs
+          node --check tests/image-studio-live-e2e.mjs
 
       # Regression coverage for the NAVI-only build flow.
       - name: Verify NAVI media controls and one-shot request wiring
