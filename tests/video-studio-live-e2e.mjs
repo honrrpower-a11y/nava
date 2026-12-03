@@ -136,6 +136,7 @@ async function waitForGeneratedVideo(label, expectAudio = false) {
       width: video?.videoWidth || 0,
       height: video?.videoHeight || 0,
       contentMode: scene?.value || "",
+      sceneTexts: Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => Array.from(card.querySelectorAll("[data-layer-text]")).map(input => String(input.value || "").trim()).filter(Boolean).join(" ")),
       status: document.querySelector("#navaVideoStatus")?.textContent || "",
       naviStatus: document.querySelector("#navaVideoNaviResult")?.textContent || ""
     };
@@ -256,13 +257,18 @@ try {
 
   // Scenario 6: explicitly no photos and no music; must stay text-only with no audio stream.
   await openVideoStudio();
-  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی کوتاه درباره سه روش ساده تمرکز هنگام مطالعه بساز؛ فقط متن و گرافیک متحرک، بدون عکس و بدون موسیقی.");
+  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی مرحله‌به‌مرحله درباره سه روش تمرکز هنگام مطالعه بساز: گوشی را دور از دسترس بگذار، ۲۵ دقیقه بدون وقفه مطالعه کن، سپس استراحت کوتاه داشته باش. فقط متن و گرافیک متحرک، بدون عکس و بدون موسیقی.");
+  await page.locator("#navaVideoStyle").selectOption("tutorial");
   await page.locator("#navaVideoImageChoice").selectOption("none");
   await page.locator("#navaVideoMusicChoice").selectOption("none");
   await page.locator("#navaVideoAskNavi").click();
   const noMediaResult = await waitForGeneratedVideo("text-only-no-media", false);
   assert.equal(noMediaResult.contentMode, "text", "No-media choices must produce text-only scenes.");
   assert.equal(noMediaResult.audioTrack, false, "No-music choice must not add an audio stream.");
+  const renderedBriefText = noMediaResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
+  assert.ok(renderedBriefText.includes("گوشی"), "Creative-adherence check: rendered scene text ignored the explicit phone-distraction instruction.");
+  assert.ok(/۲۵|25|بیست و پنج/.test(renderedBriefText), "Creative-adherence check: rendered scene text omitted the requested 25-minute study interval.");
+  assert.ok(renderedBriefText.includes("استراحت"), "Creative-adherence check: rendered scene text omitted the requested short-break instruction.");
 
   // Scenario 7: a supplied reference image guides style without becoming source footage.
   await openVideoStudio();
