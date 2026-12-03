@@ -260,7 +260,7 @@ try {
   assert.equal(noMediaResult.contentMode, "text", "No-media choices must produce text-only scenes.");
   assert.equal(noMediaResult.audioTrack, false, "No-music choice must not add an audio stream.");
   const noMediaCalls = apiResponses.slice(-4);
-  assert.ok(!noMediaCalls.some(item => /video-assets\\/search-images|video-music\\/generate/.test(item.url||"")), "No-media choice unexpectedly triggered automatic image or music services.");
+  assert.ok(!noMediaCalls.some(item => /video-assets\/search-images|video-music\/generate/.test(item.url||"")), "No-media choice unexpectedly triggered automatic image or music services.");
 
   assert.deepEqual(browserErrors, [], "Browser runtime errors occurred: " + browserErrors.join(" | "));
   console.log("PASS: live NAVA generated all six scenarios; MP4 music tracks were verified with ffprobe (workflow revision 2026-12-03). " +
