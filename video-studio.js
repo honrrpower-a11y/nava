@@ -269,9 +269,15 @@
         photoScale: scene.photoScale ?? 1,
         photoY: scene.photoY ?? 0.28,
         photoSpread: scene.photoSpread ?? 1,
-        background,
+        background: !hasImages && background === "default" ? "gradient" : background,
         backgroundColor,
-        artDirection: enumValue(scene.artDirection, allowed.artDirection, "none"),
+        // A no-photo scene must still look art-directed: never silently downgrade it
+        // to plain text on the default background. The renderer draws these motifs.
+        artDirection: !hasImages
+          ? (enumValue(scene.artDirection, allowed.artDirection, "none") === "none"
+              ? ["editorial","poster","tech","organic","minimal"][plan.scenes.indexOf(scene)%5]
+              : enumValue(scene.artDirection, allowed.artDirection, "editorial"))
+          : enumValue(scene.artDirection, allowed.artDirection, "none"),
         photoTreatment: enumValue(scene.photoTreatment, allowed.photoTreatment, "natural"),
         frame: scene.frame && typeof scene.frame === "object"
           ? { ...scene.frame, enabled: scene.frame.enabled ?? false, shape: enumValue(scene.frame.shape, allowed.frameShape, "portrait"), title: scene.frame.title ?? "" }
@@ -1003,7 +1009,7 @@
       brief,
       "عکس‌های انتخاب‌شده به ترتیب:",
       imageNames.length?imageNames.join(" | "):"هیچ عکسی انتخاب نشده؛ پروژه کاملاً متن‌محور است.",
-      "در پروژه بدون عکس، همه صحنه‌ها باید contentMode=text و images=[] داشته باشند؛ مضمون و لحن متن را تحلیل کن و برای هر صحنه یک پالت متناسب و حرفه‌ای انتخاب کن. backgroundColor را کد هگز واقعی و متناسب با معنا بده؛ background=gradient برای ترکیب رنگی یا background=solid برای رنگ یکدست باشد. از رنگ آبی، فیروزه‌ای، بنفش، سبز، گرم یا خنثی بر اساس مفهوم متن استفاده کن؛ همه صحنه‌ها را سیاه یا سرمه‌ای نکن. برای متن روشن و تیره کنتراست کافی در نظر بگیر و از پس‌زمینه‌های گرافیکی ساده و تایپوگرافی متحرک استفاده کن.",
+      "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. برای هر صحنه یک لایه متن اصلی کوتاه و در صورت نیاز ۱ تا ۲ لایه فرعی بساز؛ متن‌ها باید در کارت‌ها/نواحی بصری مشخص قرار بگیرند و خوانا بمانند. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
       "موسیقی انتخاب‌شده: " + musicInfo
     ].join("\n");
     if(typeof window.navaVideoNaviRequest==="function"){
