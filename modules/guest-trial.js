@@ -33,6 +33,12 @@ function error(message, status, corsOrigin, extra = {}) {
 
 export async function handleGuestTrial({ request, env, origin, corsOrigin }) {
   if (origin !== ALLOWED_ORIGIN) return error("مبدأ درخواست مجاز نیست.", 403, corsOrigin);
+  // In temporary QA mode, bypass logo guest quotas without creating or
+  // consuming trial reservations. Production limits resume when the flag is off.
+  if (env.NAVA_GUEST_TEST_MODE === "true" &&
+      !(request.headers.get("Authorization") || "").startsWith("Bearer ")) {
+    return json({ success: true, authenticated: true, guestTestMode: true, remaining: null }, 200, corsOrigin);
+  }
   if (request.method !== "POST") return error("روش درخواست پشتیبانی نمی‌شود.", 405, corsOrigin);
   if (!env.NAVA_DB || !env.NAVI_SESSION_SECRET) {
     return error("سرویس سهمیه آزمایشی موقتاً در دسترس نیست.", 503, corsOrigin);
