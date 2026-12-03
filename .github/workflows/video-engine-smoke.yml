@@ -257,9 +257,8 @@ jobs:
           assert.match(js, /grayscale\(1\) contrast\(1\.08\)/, "Photo treatment must alter source image rendering, not only scene metadata");
           assert.match(js, /card\.dataset\.naviArtDirection=allowed\.artDirection\.includes\(scene\.artDirection\)/, "NAVI-selected art direction must survive scene-plan application");
           assert.match(js, /کارگردانی هنری باید در خود تصویر خروجی دیده شود/, "NAVI must make visual design decisions, not merely change captions");
-          assert.match(js, /imageMode==="navi"&&!scenes\.length/, "NAVI must search licensed images only when the user selects NAVI images");
           assert.match(js, /selectedMusicMode=\(\)=>musicFile\?"own":"none"/, "Music must only be included when the user uploads a track; no automatic music generation.");
-          assert.match(js, /if\(imageMode==="navi"&&!scenes\.length\)/, "When the user does not upload photos, NAVI must search for suitable licensed images.");
+          assert.match(js, /if\(imageMode==="navi"&&!scenes\.length\)/, "NAVI must automatically search for licensed images whenever no user photo is uploaded.");
           assert.match(js, /plan\.textPersistence = "replace"/, "NAVI plans must replace previous scene text instead of accumulating it.");
           assert.match(js, /پایان صحنه متن‌های آن پاک شوند/, "Each photo/scene must display only its own text.");
           assert.match(js, /کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده/, "NAVI must use graphic design as a fallback when no suitable photo is available.");
