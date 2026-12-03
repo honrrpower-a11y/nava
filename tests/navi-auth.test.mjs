@@ -287,3 +287,28 @@ test("production deploy workflow guards the approved Worker and D1 target", () =
   assert.match(workflow, /actual\[key\] !== expected\[key\]/);
   assert.match(workflow, /No database migrations will run/);
 });
+
+
+test("temporary guest QA mode is limited to creative routes and does not unlock account data", async () => {
+  const { authorizeNaviRequest } = await import("../modules/navi-auth.js");
+  const env = { NAVA_GUEST_TEST_MODE: "true" };
+  for (const path of ["/navi-chat", "/image/generate", "/logo/generate", "/video-music/generate", "/video-assets/search-images"]) {
+    const result = await authorizeNaviRequest(new Request("https://worker.example" + path), env);
+    assert.equal(result.valid, true, path);
+    assert.equal(result.guest, true, path);
+    assert.equal(result.user.role, "guest", path);
+    assert.equal(result.user.id, "guest-test", path);
+  }
+  for (const path of ["/navi-history", "/navi-projects", "/navi-memory", "/business/profiles", "/seo/audit"]) {
+    const result = await authorizeNaviRequest(new Request("https://worker.example" + path), env);
+    assert.equal(result.valid, false, path);
+  }
+});
+
+test("guest QA mode never overrides a supplied but invalid bearer token", async () => {
+  const { authorizeNaviRequest } = await import("../modules/navi-auth.js");
+  const result = await authorizeNaviRequest(new Request("https://worker.example/navi-chat", {
+    headers: { Authorization: "Bearer invalid-token" }
+  }), { NAVA_GUEST_TEST_MODE: "true", NAVI_SESSION_SECRET: "test-session-secret" });
+  assert.equal(result.valid, false);
+});

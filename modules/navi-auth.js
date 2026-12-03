@@ -160,6 +160,25 @@ export async function verifyNaviPassword(inputPassword, storedHash) {
 }
 
 export async function authorizeNaviRequest(request, env) {
+  // Temporary, explicitly opt-in guest QA mode. It grants access only to
+  // stateless creative endpoints; account, business, SEO integrations,
+  // project history and user-management routes remain authenticated.
+  if (env.NAVA_GUEST_TEST_MODE === "true") {
+    const path = new URL(request.url).pathname;
+    const guestAllowed = path === "/navi-chat" ||
+      path === "/image/generate" ||
+      path === "/logo/generate" ||
+      path === "/video-music/generate" ||
+      path.startsWith("/video-assets/");
+    const authorizationHeader = request.headers.get("Authorization") || "";
+    if (guestAllowed && !authorizationHeader.startsWith("Bearer ")) {
+      return {
+        valid: true,
+        user: { id: "guest-test", display_name: "مهمان آزمایشی", role: "guest" },
+        guest: true
+      };
+    }
+  }
   if (!env.NAVI_SESSION_SECRET) {
     return { valid: false, status: 500, error: "تنظیمات امنیتی ناوی کامل نیست." };
   }

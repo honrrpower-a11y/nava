@@ -24,3 +24,24 @@ test("guest trial identity rejects missing values", async () => {
   await assert.rejects(() => createGuestVisitorHash("203.0.113.10", ""));
   await assert.rejects(() => createGuestIpHash("", "test-secret-key"));
 });
+
+
+test("guest QA mode bypasses logo trial counters without touching D1", async () => {
+  const { handleGuestTrial } = await import("../modules/guest-trial.js");
+  const response = await handleGuestTrial({
+    request: new Request("https://worker.example/navi-guest-trial", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitorId: "guest-test-visitor" })
+    }),
+    env: { NAVA_GUEST_TEST_MODE: "true" },
+    origin: "https://honrrpower-a11y.github.io",
+    corsOrigin: "https://honrrpower-a11y.github.io"
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.success, true);
+  assert.equal(body.authenticated, true);
+  assert.equal(body.guestTestMode, true);
+  assert.equal(body.remaining, null);
+});

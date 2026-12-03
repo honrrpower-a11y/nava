@@ -3,6 +3,9 @@
   "main": "./index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
+  "vars": {
+    "NAVA_GUEST_TEST_MODE": "true"
+  },
   "ai": {
     "binding": "AI"
   },
