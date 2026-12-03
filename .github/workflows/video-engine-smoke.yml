@@ -134,7 +134,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=video-reference-media-20261203-2"), "Live E2E must target the cache-busted video planner.");
+          assert.ok(html.includes("video-studio.js?v=video-reference-media-20261203-3"), "Live E2E must target the cache-busted video planner.");
           assert.match(html, /id="navaVideoStyle"/, "NAVI video studio must expose independent creative narrative styles.");
           assert.match(html, /id="navaVideoReferenceMedia"/, "NAVI video studio must accept a reference image or video.");
           assert.match(js, /async function extractReferenceFrames\(file\)/, "Reference video must be sampled into key frames locally.");
