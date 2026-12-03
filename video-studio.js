@@ -878,9 +878,9 @@
     }
     if(!loaded.length)return [];
     scenes.forEach(scene=>URL.revokeObjectURL(scene.url));scenes=loaded;renderSceneList();refreshScenePhotoOptions();resize();drawFrame(0);updateReady();
+    await analyzeNaviVideoImages(scenes);
     const panel=ensureNaviImageAnalysisPanel();
     if(panel){const credits=document.createElement("div");credits.className="nava-video-analysis-complete";credits.textContent="تصاویر خودکار از Wikimedia Commons انتخاب شدند. "+loaded.map((item,i)=>"تصویر "+(i+1)+": "+item.source.title+" — "+item.source.license+(item.source.artist?" — "+item.source.artist:"")+" — "+item.source.licenseUrl).join(" | ");panel.append(credits);}
-    await analyzeNaviVideoImages(scenes);
     const first=storyCards()[0],gallery=first?.querySelector("[data-story-image-gallery]");
     if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");
     refreshScenePhotoOptions();
