@@ -415,8 +415,8 @@
         <label for="navaImageReference">عکس مرجع برای هدایت سبک یا ویرایش (اختیاری)</label><input id="navaImageReference" type="file" accept="image/jpeg,image/png,image/webp">
         <div class="image-studio-two-fields"><div><label for="navaImageImageFit">نحوه استفاده از مرجع</label><select id="navaImageImageFit"><option value="reference">الهام بصری و حفظ جزئیات مهم</option><option value="edit">ویرایش بر اساس تصویر مرجع</option></select></div><div><label for="navaImageOverlay">تأکید خروجی</label><select id="navaImageOverlay"><option value="medium">تعادل و خوانایی</option><option value="light">جزئیات بصری بیشتر</option><option value="strong">کنتراست قوی</option></select></div></div>
         <div class="image-studio-actions"><button class="btn-primary" id="navaImageGenerate" type="submit">تولید تصویر</button><button class="btn-secondary" id="navaImageReset" type="button">بازنشانی</button></div>
-        <div id="navaImageStatus" role="status" aria-live="polite">متن را وارد کن؛ پیش‌نمایش روی همین دستگاه ساخته می‌شود.</div>
-        <a id="navaImageDownload" class="btn-primary image-studio-download" hidden download="nava-design.png">دریافت تصویر PNG</a>
+        <div id="navaImageStatus" role="status" aria-live="polite">شرح تصویر را بنویس و تولید را بزن؛ برای نتیجه دقیق‌تر، جزئیات و عکس مرجع اضافه کن.</div>
+        <a id="navaImageDownload" class="btn-primary image-studio-download" hidden download="nava-design.png">دریافت تصویر نهایی</a>
       </form>
       <div class="image-studio-preview-panel"><div class="image-studio-preview-heading"><strong>پیش‌نمایش خروجی</strong><span>تصویر تولیدشده با هوش مصنوعی</span></div><div class="image-studio-canvas-wrap"><canvas id="navaImageCanvas" width="1080" height="1080" aria-label="پیش‌نمایش طرح"></canvas></div><p class="image-studio-note">NAVI شرح درخواست و عکس مرجع را به موتور تولید تصویر می‌فرستد. تصویر نهایی پس از دریافت پاسخ نمایش داده می‌شود؛ اگر سرویس در دسترس نباشد، خطای دقیق نمایش داده خواهد شد.</p></div>
     </div>
