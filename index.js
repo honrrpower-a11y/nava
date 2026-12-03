@@ -10,6 +10,7 @@ import { handleSeoRoute } from "./modules/seo.js";
 import { handleGscRoute } from "./modules/google-search-console.js";
 import { handleWordPressRoute } from "./modules/wordpress.js";
 import { handleManagedSitesRoute } from "./modules/managed-sites.js";
+import { handleVideoAssetsRoute } from "./modules/video-assets.js";
 
 export default {
   async fetch(request, env) {
@@ -31,6 +32,9 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    const videoAssetsResponse = await handleVideoAssetsRoute({ request, env, url, corsOrigin });
+    if (videoAssetsResponse) return videoAssetsResponse;
 
     if (url.pathname === "/status" && request.method === "GET") {
       return json({
