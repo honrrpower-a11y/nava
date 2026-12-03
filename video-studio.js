@@ -301,7 +301,7 @@
     });
     if(invalidScene>=0){resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست؛ هیچ تنظیمی اعمال نشد. طرح را دوباره تولید کن.");return false;}
     const briefDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-    const durationMatch=briefDigits.match(/(\\d{1,3})\\s*(?:ثانیه(?:‌ای)?|seconds?|secs?)/i);
+    const durationMatch=briefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌ای)?|seconds?|secs?)/i);
     const requestedDuration=durationMatch?Number(durationMatch[1]):null;
     let plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
     const minSceneCount=requestedDuration?Math.max(3,Math.ceil(requestedDuration/8)):6;
@@ -376,7 +376,7 @@
         const retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
-        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. " + durationDirection + " مدت هر صحنه ۲ تا ۸ ثانیه باشد؛ حداکثر ۱۲ صحنه مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. "مدت و تعداد صحنه‌ها را دقیقاً مطابق مدت صریح ذکرشده در بریف اصلی نگه دار؛ اگر مدت مشخص نشده، از بازه پیش‌فرض ۳۰ تا ۴۵ ثانیه استفاده کن. مدت هر صحنه ۲ تا ۸ ثانیه باشد؛ حداکثر ۱۲ صحنه مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -948,7 +948,7 @@
     naviPlanRetryCount=0;smartAutoBuild=true;smartAutoBuildMode="navi";
     result.textContent="ناوی در حال بررسی بریف، عکس‌ها و موسیقی و طراحی ویدئو است…";
     const normalizedBriefDigits=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-    const requestedDurationMatch=normalizedBriefDigits.match(/(\\d{1,3})\\s*(?:ثانیه(?:‌ای)?|seconds?|secs?)/i);
+    const requestedDurationMatch=normalizedBriefDigits.match(/(\d{1,3})\s*(?:ثانیه(?:‌ای)?|seconds?|secs?)/i);
     const requestedDuration=requestedDurationMatch?Number(requestedDurationMatch[1]):null;
     const durationDirection=requestedDuration
       ? "مدت دقیق درخواستی کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها را نزدیک همین عدد و با خطای حداکثر ۰٫۲۵ ثانیه طراحی کن. تعداد صحنه‌ها بین "+Math.max(3,Math.ceil(requestedDuration/8))+" تا "+Math.min(12,Math.floor(requestedDuration/2))+" باشد و مدت هر صحنه ۲ تا ۸ ثانیه باشد. زمان را افزایش نده و به بازه پیش‌فرض تبدیل نکن."
