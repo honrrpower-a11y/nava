@@ -1,7 +1,7 @@
 name: Video Engine Smoke
 
 concurrency:
-  group: nava-video-studio-live-e2e
+  group: nava-video-studio-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 on:
@@ -51,6 +51,31 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install chromium
+      - name: Wait for GitHub Pages to publish the exact tested assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_index="$(sha256sum index.html | awk '{print $1}')"
+          video_src="$(grep -oE 'video-studio\.js\?v=[^"]+' index.html | head -n 1)"
+          if [ -z "$video_src" ]; then
+            echo "Could not locate the video studio asset in index.html."
+            exit 1
+          fi
+          for attempt in $(seq 1 36); do
+            curl --fail --silent --show-error "$NAVA_BASE_URL" -o /tmp/nava-live-index.html || true
+            curl --fail --silent --show-error "${NAVA_BASE_URL}${video_src}" -o /tmp/nava-live-video.js || true
+            actual_index="$(sha256sum /tmp/nava-live-index.html 2>/dev/null | awk '{print $1}' || true)"
+            expected_video="$(sha256sum video-studio.js | awk '{print $1}')"
+            actual_video="$(sha256sum /tmp/nava-live-video.js 2>/dev/null | awk '{print $1}' || true)"
+            if [ "$actual_index" = "$expected_index" ] && [ "$actual_video" = "$expected_video" ]; then
+              echo "GitHub Pages serves the exact index.html and video-studio.js from this commit."
+              exit 0
+            fi
+            echo "Waiting for GitHub Pages deployment ($attempt/36)..."
+            sleep 10
+          done
+          echo "The live site did not publish the tested video assets within six minutes."
+          exit 1
       - name: Ensure FFprobe is available for live MP4 audio verification
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -89,7 +114,7 @@ jobs:
           test -s /tmp/nava-test-quiet-room.mp3
           test "$(stat -c%s /tmp/nava-test-quiet-room.mp3)" -gt 10000
           ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 /tmp/nava-test-quiet-room.mp3
-      - name: Test all five video scenarios and verify music in live MP4 exports
+      - name: Test all seven video scenarios and verify music in live MP4 exports
         env:
           NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
           NAVA_TEST_MUSIC: /tmp/nava-test-quiet-room.mp3
@@ -121,6 +146,7 @@ jobs:
       - name: Validate browser renderer syntax
         run: |
           node --check video-studio.js
+          node --check image-studio.js
           node --check video-engine/depth-parallax.js
           node --check tests/video-studio-live-e2e.mjs
 
