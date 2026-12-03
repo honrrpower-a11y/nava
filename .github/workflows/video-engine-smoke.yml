@@ -265,6 +265,8 @@ jobs:
           assert.match(js, /قانون اجباری طراحی گرافیکی بدون عکس/, "No-photo NAVI plans must explicitly require designed graphic compositions.");
           assert.match(js, /artDirection: !hasImages/, "No-photo scenes must receive a non-none art direction before rendering.");
           assert.match(js, /background: !hasImages && background === "default" \? "gradient" : background/, "No-photo scenes must not silently use the default plain background.");
+          assert.match(js, /function drawNaviGraphicFallback\(sceneIndex,scene,elapsed\)/, "No-photo scenes must render visible designed graphic elements.");
+          assert.match(js, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(/, "Graphic fallback must execute for every no-photo scene during rendering.");
           assert.match(js, /Wikimedia Commons/, "Automatic images must retain their source and license attribution");
           assert.match(js, /اگر بریف خالی است، خودت با دیدن عکس‌ها/, "NAVI must autonomously invent the concept and copy when the user leaves the brief blank");
           assert.match(html, /چه چیزی می‌خواهی بسازی/, "The NAVI creative brief must be the central input.");
