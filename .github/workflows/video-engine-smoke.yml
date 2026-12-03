@@ -229,8 +229,8 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=video-min-duration-buffer-20261203-1"), "Live E2E must target the cache-busted video planner.");
-          assert.ok(js.includes("if(plannedDuration<31||plannedDuration>45)"), "NAVI plans need a one-second duration buffer so encoded output stays within 30–45 seconds.");
+          assert.ok(html.includes("video-studio.js?v=video-duration-normalization-20261203-2"), "Live E2E must target the cache-busted video planner.");
+          assert.ok(js.includes("let remaining=31-plannedDuration") && js.includes("Math.min(8-current,remaining)"), "NAVI must normalize 30-second plans within the 4–8 second scene limits instead of rejecting them.");
           assert.match(html, /id="navaVideoStyle"/, "NAVI video studio must expose independent creative narrative styles.");
           assert.match(html, /id="navaVideoReferenceMedia"/, "NAVI video studio must accept a reference image or video.");
           assert.match(js, /async function extractReferenceFrames\(file\)/, "Reference video must be sampled into key frames locally.");
