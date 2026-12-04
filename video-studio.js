@@ -284,6 +284,30 @@
           : { enabled: false, shape: "portrait", title: "" }
       };
     });
+    // A valid JSON scene plan is not enough: preserve explicit instructions and quantities from the user's brief.
+    const normalizeBriefText=value=>String(value||"").toLowerCase().replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c]/g," ").replace(/\s+/g," ").trim();
+    const originalBrief=normalizeBriefText(briefInput?.value||"");
+    const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
+    const briefCoverageIssues=[];
+    const quantityPattern=/(\d+(?:\.\d+)?)\s*(دقیقه|ثانیه|ساعت|روز|هفته|ماه|سال|درصد|کیلوگرم|کیلو|گرم|متر|سانتی ?متر)/g;
+    for(const match of originalBrief.matchAll(quantityPattern)){
+      const quantity=(match[1]+" "+match[2]).replace(/\s+/g," ");
+      if(!plannedCopy.includes(quantity))briefCoverageIssues.push("عبارت عددی «"+quantity+"»");
+    }
+    const clauses=originalBrief.split(/[,،;؛\n]+|\bسپس\b/g).map(x=>x.trim()).filter(x=>x.length>=8);
+    const stopWords=new Set(["برای","باید","شود","کن","کنید","بکن","بگذار","بگذارید","داشته","داشته","است","هست","باشد","همراه","سپس","بعد","قبل","روی","داخل","خارج","بدون","با","از","به","در","را","که","این","آن","یک","و","یا","تا","اگر","اما","هم","هر","همه","خود","مناسب","متناسب","کوتاه","بلند","بیشتر","کمتر","درباره","موضوع","بساز","بسازید","ایجاد","نمایش","ده","دهید","بده","بدهید"]);
+    if(clauses.length>1){
+      for(const clause of clauses){
+        const anchors=clause.split(/[^\p{L}\p{N}]+/u).filter(word=>word.length>=3&&!stopWords.has(word)&&!/^\d+$/.test(word));
+        if(anchors.length&&!anchors.some(word=>plannedCopy.includes(word))){
+          briefCoverageIssues.push("مورد صریح «"+clause+"»");
+        }
+      }
+    }
+    if(briefCoverageIssues.length){
+      resultStatusNavi("طرح ناوی بعضی جزئیات صریح بریف را حذف کرده است: "+briefCoverageIssues.join("، ")+"؛ طرح برای اصلاح خودکار بازگردانده می‌شود.");
+      return false;
+    }
     if (plan.format == null) plan.format = "portrait";
     plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
@@ -369,7 +393,7 @@
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی موتور نامعتبر بود. علت دقیق رد شدن: "+validationReason+". خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
