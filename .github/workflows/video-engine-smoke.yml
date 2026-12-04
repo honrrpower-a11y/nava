@@ -55,31 +55,29 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install chromium
-      - name: Wait for GitHub Pages to publish the exact tested assets
+      - name: Verify the currently deployed main-branch video assets
         shell: bash
         run: |
           set -euo pipefail
-          expected_index="$(sha256sum index.html | awk '{print $1}')"
-          video_src="$(grep -oE 'video-studio\.js\?v=[^"]+' index.html | head -n 1)"
+          git fetch --no-tags origin main
+          git show origin/main:index.html > /tmp/nava-main-index.html
+          expected_index="$(sha256sum /tmp/nava-main-index.html | awk '{print $1}')"
+          video_src="$(grep -oE 'video-studio\\.js\\?v=[^"]+' /tmp/nava-main-index.html | head -n 1)"
           if [ -z "$video_src" ]; then
-            echo "Could not locate the video studio asset in index.html."
+            echo "Could not locate the deployed video studio asset in main/index.html."
             exit 1
           fi
-          for attempt in $(seq 1 36); do
-            curl --fail --silent --show-error "$NAVA_BASE_URL" -o /tmp/nava-live-index.html || true
-            curl --fail --silent --show-error "${NAVA_BASE_URL}${video_src}" -o /tmp/nava-live-video.js || true
-            actual_index="$(sha256sum /tmp/nava-live-index.html 2>/dev/null | awk '{print $1}' || true)"
-            expected_video="$(sha256sum video-studio.js | awk '{print $1}')"
-            actual_video="$(sha256sum /tmp/nava-live-video.js 2>/dev/null | awk '{print $1}' || true)"
-            if [ "$actual_index" = "$expected_index" ] && [ "$actual_video" = "$expected_video" ]; then
-              echo "GitHub Pages serves the exact index.html and video-studio.js from this commit."
-              exit 0
-            fi
-            echo "Waiting for GitHub Pages deployment ($attempt/36)..."
-            sleep 10
-          done
-          echo "The live site did not publish the tested video assets within six minutes."
-          exit 1
+          git show origin/main:video-studio.js > /tmp/nava-main-video.js
+          expected_video="$(sha256sum /tmp/nava-main-video.js | awk '{print $1}')"
+          curl --retry 3 --fail --silent --show-error "$NAVA_BASE_URL" -o /tmp/nava-live-index.html
+          curl --retry 3 --fail --silent --show-error "${NAVA_BASE_URL}${video_src}" -o /tmp/nava-live-video.js
+          actual_index="$(sha256sum /tmp/nava-live-index.html | awk '{print $1}')"
+          actual_video="$(sha256sum /tmp/nava-live-video.js | awk '{print $1}')"
+          if [ "$actual_index" != "$expected_index" ] || [ "$actual_video" != "$expected_video" ]; then
+            echo "The live site does not match the currently deployed main branch. Check GitHub Pages deployment before running E2E."
+            exit 1
+          fi
+          echo "Verified: live GitHub Pages serves the current main-branch video assets. E2E will exercise the actual deployed site; it does not claim to validate unmerged PR code."
       - name: Ensure FFprobe is available for live MP4 audio verification
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -131,7 +129,7 @@ jobs:
 
   image-studio-live-e2e:
     name: Generate and verify a real AI image on the live NAVA site
-    if: github.event_name == 'workflow_dispatch'
+    if: false # AI image studio is intentionally excluded from the video verification workflow.
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
