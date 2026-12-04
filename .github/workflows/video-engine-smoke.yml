@@ -323,9 +323,9 @@ jobs:
           assert.match(js, /return layer\.colorMode==="auto"\?"#fff4dc"/, "Automatic text color must never choose dark glyphs from a whole-image average");
           assert.match(js, /ctx\.strokeText\(text,x,y,maxWidth\);ctx\.fillText\(text,x,y,maxWidth\)/, "Automatic text must have a contrasting outline on mixed-lighting photos");
           assert.match(js, /transitionCurrentCanvas/, "Scene transitions must be composited in the actual canvas renderer");
-          assert.match(js, /"page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"/, "Page-turn and all other visual transitions must schedule their own sound effects");
+          assert.match(js, /cut:"shutter","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"chime"/, "Photo and all other visual transitions must schedule audible sound effects");
           assert.match(js, /const hasEffects=collectVideoSoundEvents\(story\)\.length>0/, "Preview must activate its audio graph for every visual transition");
-          assert.ok(js.includes("const renderStorySounds=renderStory.some("), "Final render must capture transition effects even when background music is disabled");
+          assert.ok(js.includes("const renderStorySounds=collectVideoSoundEvents(renderStory).length>0"), "Final render must capture actual image and text sound events even when background music is disabled");
           assert.match(js, /const hasUploadedMusic=selectedMusicMode\(\)!=="none"&&!!\(musicFile\|\|musicUrl\);/, "Uploaded-music exports must be detected before choosing the renderer");
           assert.match(js, /if\(window\.Mediabunny&&\(hasUploadedMusic\|\|naviExport\|\|!hasVisualTransitionAudio\|\|isLowPowerDevice\(\)\)\)/, "Uploaded-music exports must use the live audio capture path so music is muxed into the final video");
           assert.match(js, /const pageTurnCount=plan\.scenes\.filter\(scene=>scene\?\.transition==="page-turn"\)\.length/, "NAVI plans must not become repeated page-turn slideshows");
@@ -367,7 +367,7 @@ jobs:
           assert.match(js, /Math\.sin\(n\*12\.9898\).*?\.42/, "Page-turn paper rustle must be audible in the final audio mix");
           assert.match(js, /const transitionEvents=readyEvents\.filter\(event=>event\.source==="transition"\|\|event\.source==="image-transition"\)/, "All visual transition effects must bypass the regular effects cap");
           assert.match(js, /const transitionEvents=soundEvents\.filter\(event=>event\.source==="transition"\|\|event\.source==="image-transition"\)/, "Mediabunny export must retain every visual transition effect");
-          assert.match(js, /"page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"/, "Every visual transition must map to a matching sound cue in preview and export");
+          assert.match(js, /cut:"shutter","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"chime"/, "Every visual transition must map to a matching sound cue in preview and export");
           assert.match(js, /buildNaviScenePlan\(reply\)/, "NAVI replies must be applied through the structured scene-plan executor");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");
           const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
@@ -405,7 +405,10 @@ jobs:
           assert.match(js, /const soundEvents=collectVideoSoundEvents\(renderStory\)/, "Final render must collect per-scene sound events");
           assert.match(js, /audioBuffer=audioContext\.createBuffer\(2,frameCount,sampleRate\)/, "Sound-only projects must still create an audio track");
           assert.match(app, /reveal را از بین none\/word\/char و sound را از بین none\/type\/impact\/whoosh\/sparkle\/pop\/chime\/click\/shutter\/rustle/, "NAVI must be instructed to choose text reveal and sound effects");
-          assert.match(js, /scene\.imageSound==="auto"\|\|!scene\.imageSound/, "Image cue must follow NAVI selected sound or its chosen visual transition");
+          assert.match(js, /scene\.imageSound==="auto"\|\|!scene\.imageSound\|\|scene\.imageSound==="none"/, "Image scenes must retain an audible fallback even if an older or invalid plan says none");
+          assert.match(js, /imageSound:\["auto","page-turn"/, "NAVI image cue choices must not silently allow none");
+          assert.match(js, /const renderStorySounds=collectVideoSoundEvents\(renderStory\)\.length>0/, "Render audio capture must activate from actual scheduled image and text sound events");
+          assert.match(js, /cut:"shutter".*fade:"chime"/, "Automatic image cues must use audible, varied effects for cut and fade transitions");
           assert.match(js, /source:"image-transition"/, "Photo scenes must schedule a dedicated audio cue including the opening scene");
           assert.match(js, /imageSound:card\.dataset\.naviImageSound\|\|"auto"/, "NAVI image sound choice must survive sceneData serialization");
           console.log("NAVI media flow, text reveal, procedural sound effects, preview and render wiring verified.");
