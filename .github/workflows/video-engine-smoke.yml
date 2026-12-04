@@ -231,10 +231,10 @@ jobs:
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
           assert.match(js, /briefCoverageIssues/, "NAVI must reject scene plans that omit explicit brief clauses or numeric quantities and request a repair.");
           assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
-          assert.match(js, /const browser=\/\\\\b\(web\|website\|browser\|html\|css\|javascript\|software\|سایت\|وب\|مرورگر/, "No-photo graphics must recognize web and software topics.");
-          assert.match(js, /const food=\/\\\\b\(cake\|bake\|bakery\|cooking\|recipe\|food\|کیک\|شیرینی/, "No-photo graphics must recognize cooking and cake topics.");
-          assert.match(js, /const finance=\/\\\\b\(business\|finance\|sales\|profit\|budget\|money/, "No-photo graphics must recognize business and finance topics.");
-          assert.match(js, /const education=\/\\\\b\(learn\|lesson\|education\|training\|step/, "No-photo graphics must recognize educational topics.");
+          assert.ok(js.includes("const browser=/\\\\b(web|website|browser|html|css|javascript|software|سایت|وب|مرورگر"), "No-photo graphics must recognize web and software topics.");
+          assert.ok(js.includes("const food=/\\\\b(cake|bake|bakery|cooking|recipe|food|کیک|شیرینی"), "No-photo graphics must recognize cooking and cake topics.");
+          assert.ok(js.includes("const finance=/\\\\b(business|finance|sales|profit|budget|money"), "No-photo graphics must recognize business and finance topics.");
+          assert.ok(js.includes("const education=/\\\\b(learn|lesson|education|training|step"), "No-photo graphics must recognize educational topics.");
           assert.ok(!["fetch(", "new Image(", "video-assets/search-images", "image-generation"].some(token => js.slice(js.indexOf("function drawNaviGraphicFallback"), js.indexOf("function drawFrame")).toLowerCase().includes(token.toLowerCase())), "Topic-aware no-photo graphics must stay local and procedural.");
 
           assert.match(js, /خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش\/روایت و موسیقی مدت مناسب را انتخاب کن/, "NAVI must autonomously select a suitable duration when the user does not specify one.");
