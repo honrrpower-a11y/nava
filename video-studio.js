@@ -78,7 +78,7 @@
     }catch(error){referenceVisionImages=[];referenceSummary="";if(status)status.textContent=error.message||"تحلیل نمونه ناموفق بود.";}
   });
 
-  const selectedImageMode=()=>imageChoice?.value||"none",selectedMusicMode=()=>musicFile?"own":"none";
+  const selectedImageMode=()=>imageChoice?.value||"none",selectedMusicMode=()=>(musicFile||musicUrl)?"own":"none";
   // Keep each creation tab's media, brief, and scene editor completely separate.
   const initialStoryMarkup=storyList?.innerHTML||"";
   const initialSceneListMarkup=sceneList?.innerHTML||"";
