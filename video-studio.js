@@ -895,13 +895,15 @@
   const previewSoundNodes=[];
   function stopSoundNodes(){while(previewSoundNodes.length){const node=previewSoundNodes.pop();try{node.stop(0);}catch(_){}}}
   function collectVideoSoundEvents(story){
-    let cursor=0,pageTurnUsed=false;const events=[];
+    let cursor=0;const events=[];
     (Array.isArray(story)?story:[]).forEach(scene=>{
       const transitionSound=({cut:"sparkle","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"})[scene.transition];
-      const hasImages=!!((Array.isArray(scene.images)&&scene.images.length)||(Array.isArray(scene.imageIds)&&scene.imageIds.length));
+      // storyData() stores selected photos in imageIds (not images); use the runtime shape.
+      const hasImages=!!((Array.isArray(scene.imageIds)&&scene.imageIds.length)||(Array.isArray(scene.images)&&scene.images.length));
       if(cursor>0){
-        if(scene.transition==="page-turn"||(hasImages&&!pageTurnUsed)){
-          events.push({type:"page-turn",time:cursor,source:"image-transition"});pageTurnUsed=true;
+        // Every transition into a photo scene gets a paper-turn cue unless NAVI explicitly chose page-turn already.
+        if(scene.transition==="page-turn"||hasImages){
+          events.push({type:"page-turn",time:cursor,source:"image-transition"});
         }else if(transitionSound)events.push({type:transitionSound,time:cursor,source:"transition"});
       }
       (scene.layers||[]).forEach(layer=>{
