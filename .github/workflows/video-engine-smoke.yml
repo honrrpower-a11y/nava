@@ -39,12 +39,13 @@ jobs:
 
   live-studio-e2e:
     name: Generate and verify all seven real video scenarios on the live NAVA site
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
       NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
+      NAVA_VIDEO_STUDIO_OVERRIDE: ${{ github.event_name == 'pull_request' && 'video-studio.js' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,6 +57,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium
       - name: Verify the currently deployed main-branch video assets
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
