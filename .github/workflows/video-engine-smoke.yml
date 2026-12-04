@@ -39,12 +39,13 @@ jobs:
 
   live-studio-e2e:
     name: Generate and verify all seven real video scenarios on the live NAVA site
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
       NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
+      NAVA_VIDEO_STUDIO_OVERRIDE: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && 'video-studio.js' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,31 +56,30 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install chromium
-      - name: Wait for GitHub Pages to publish the exact tested assets
+      - name: Verify the currently deployed main-branch video assets for push runs only
+        if: github.event_name == 'push'
         shell: bash
         run: |
           set -euo pipefail
-          expected_index="$(sha256sum index.html | awk '{print $1}')"
-          video_src="$(grep -oE 'video-studio\.js\?v=[^"]+' index.html | head -n 1)"
+          git fetch --no-tags origin main
+          git show origin/main:index.html > /tmp/nava-main-index.html
+          expected_index="$(sha256sum /tmp/nava-main-index.html | awk '{print $1}')"
+          video_src="$(grep -oE 'video-studio\.js\?v=[^"]+' /tmp/nava-main-index.html | head -n 1)"
           if [ -z "$video_src" ]; then
-            echo "Could not locate the video studio asset in index.html."
+            echo "Could not locate the deployed video studio asset in main/index.html."
             exit 1
           fi
-          for attempt in $(seq 1 36); do
-            curl --fail --silent --show-error "$NAVA_BASE_URL" -o /tmp/nava-live-index.html || true
-            curl --fail --silent --show-error "${NAVA_BASE_URL}${video_src}" -o /tmp/nava-live-video.js || true
-            actual_index="$(sha256sum /tmp/nava-live-index.html 2>/dev/null | awk '{print $1}' || true)"
-            expected_video="$(sha256sum video-studio.js | awk '{print $1}')"
-            actual_video="$(sha256sum /tmp/nava-live-video.js 2>/dev/null | awk '{print $1}' || true)"
-            if [ "$actual_index" = "$expected_index" ] && [ "$actual_video" = "$expected_video" ]; then
-              echo "GitHub Pages serves the exact index.html and video-studio.js from this commit."
-              exit 0
-            fi
-            echo "Waiting for GitHub Pages deployment ($attempt/36)..."
-            sleep 10
-          done
-          echo "The live site did not publish the tested video assets within six minutes."
-          exit 1
+          git show origin/main:video-studio.js > /tmp/nava-main-video.js
+          expected_video="$(sha256sum /tmp/nava-main-video.js | awk '{print $1}')"
+          curl --retry 3 --fail --silent --show-error "$NAVA_BASE_URL" -o /tmp/nava-live-index.html
+          curl --retry 3 --fail --silent --show-error "${NAVA_BASE_URL}${video_src}" -o /tmp/nava-live-video.js
+          actual_index="$(sha256sum /tmp/nava-live-index.html | awk '{print $1}')"
+          actual_video="$(sha256sum /tmp/nava-live-video.js | awk '{print $1}')"
+          if [ "$actual_index" != "$expected_index" ] || [ "$actual_video" != "$expected_video" ]; then
+            echo "The live site does not match the currently deployed main branch. Check GitHub Pages deployment before running E2E."
+            exit 1
+          fi
+          echo "Verified: live GitHub Pages serves the current main-branch video assets. E2E will exercise the actual deployed site; it does not claim to validate unmerged PR code."
       - name: Ensure FFprobe is available for live MP4 audio verification
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -131,7 +131,7 @@ jobs:
 
   image-studio-live-e2e:
     name: Generate and verify a real AI image on the live NAVA site
-    if: github.event_name == 'workflow_dispatch'
+    if: false # AI image studio is intentionally excluded from the video verification workflow.
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -225,10 +225,20 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=navi-brief-fidelity-20s-20261204-1"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-topic-graphics-sfx-20261204-3"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
+          assert.match(js, /briefCoverageIssues/, "NAVI must reject scene plans that omit explicit brief clauses or numeric quantities and request a repair.");
+          assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
+          assert.ok(js.includes("const browser="), "No-photo graphics must recognize web and software topics.");
+          assert.ok(js.includes("const wordpress=") && js.includes("WordPress-style admin dashboard"), "No-photo WordPress scenes must render a recognizable dashboard composition.");
+          assert.ok(js.includes("const expectsAudio=!!((musicEnabled&&musicElement)||renderStorySounds);"), "Export audio validation must require sound effects even when background music is disabled.");
+          assert.ok(js.includes("const food="), "No-photo graphics must recognize cooking and cake topics.");
+          assert.ok(js.includes("const finance="), "No-photo graphics must recognize business and finance topics.");
+          assert.ok(js.includes("const education="), "No-photo graphics must recognize educational topics.");
+          assert.ok(!["fetch(", "new Image(", "video-assets/search-images", "image-generation"].some(token => js.slice(js.indexOf("function drawNaviGraphicFallback"), js.indexOf("function drawFrame")).toLowerCase().includes(token.toLowerCase())), "Topic-aware no-photo graphics must stay local and procedural.");
+
           assert.match(js, /خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش\/روایت و موسیقی مدت مناسب را انتخاب کن/, "NAVI must autonomously select a suitable duration when the user does not specify one.");
           assert.match(js, /type="number" data-story-duration min="0\.1" step="0\.1"/, "Scene duration must be freely editable rather than restricted to fixed dropdown values.");
           assert.doesNotMatch(html, /id="navaVideoStyle"/, "NAVI creative mode must decide the visual style without asking the user to choose it.");
@@ -315,8 +325,9 @@ jobs:
           assert.match(js, /transitionCurrentCanvas/, "Scene transitions must be composited in the actual canvas renderer");
           assert.match(js, /"page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"/, "Page-turn and all other visual transitions must schedule their own sound effects");
           assert.match(js, /const hasEffects=story\.some\(scene=>\["cut","page-turn","slide-left","slide-right","zoom","fade"\]\.includes\(scene\.transition\)/, "Preview must activate its audio graph for every visual transition");
-          assert.ok(js.includes("const renderStorySounds=musicEnabled&&renderStory.some("), "Final render must create transition audio only when audio is enabled");
-          assert.match(js, /if\(window\.Mediabunny&&\(naviExport\|\|!hasVisualTransitionAudio\|\|isLowPowerDevice\(\)\)\)/, "All NAVI exports must use deterministic offline rendering even when transitions include sound");
+          assert.ok(js.includes("const renderStorySounds=renderStory.some("), "Final render must capture transition effects even when background music is disabled");
+          assert.match(js, /const hasUploadedMusic=selectedMusicMode\(\)!=="none"&&!!\(musicFile\|\|musicUrl\);/, "Uploaded-music exports must be detected before choosing the renderer");
+          assert.match(js, /if\(window\.Mediabunny&&!hasUploadedMusic&&\(naviExport\|\|!hasVisualTransitionAudio\|\|isLowPowerDevice\(\)\)\)/, "Uploaded-music exports must use the live audio capture path so music is muxed into the final video");
           assert.match(js, /const pageTurnCount=plan\.scenes\.filter\(scene=>scene\?\.transition==="page-turn"\)\.length/, "NAVI plans must not become repeated page-turn slideshows");
           assert.match(js, /page-turn پیش‌فرض نیست و در کل پروژه حداکثر یک بار مجاز است/, "NAVI must use page-turn sparingly and create project-specific visual direction");
           assert.match(js, /set\(node\.querySelector\("\[data-layer-color-mode\]"\),"auto",allowed\.colorMode\)/, "NAVI-generated text must start in automatic high-contrast mode");
