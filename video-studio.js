@@ -1092,7 +1092,7 @@
       "- برای هر صحنه عکس‌دار، از محتوای واقعی عکس و نقش روایی آن تصمیم بگیر افکت صوتی لازم است یا سکوت. انتخاب افکت مستقل از transition باشد؛ افکت برای همه عکس‌ها اجباری یا یکسان نیست.",
       "- در هر صحنه عکس‌دار imageSound را از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle انتخاب کن؛ imageSoundDelay را بر حسب ثانیه از ابتدای صحنه و imageSoundReason را با دلیل کوتاه و مشخص ثبت کن.",
       "",
-      "۵) ریتم و کیفیت نهایی:"
+      "۵) ریتم و کیفیت نهایی:",
       "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
       "- شروع را سریع و روشن طراحی کن؛ پایان باید جمع‌بندی یا دعوت به اقدام واقعیِ متناسب با بریف باشد، نه یک شعار عمومی و تکراری.",
       "- از تکرار پشت‌سرهم یک جایگاه متن، یک حرکت، یک رنگ پس‌زمینه یا یک چیدمان خودداری کن؛ تنوع باید هدفمند باشد، نه تصادفی.",
@@ -1112,6 +1112,7 @@
       '    "artDirection": "editorial", "photoTreatment": "cinematic", "accentColor": "#e5bd62",',
       '    "layout": "' + (imageNames.length >= 3 ? "triptych" : imageNames.length === 2 ? "diagonal-pair" : "single") + '",',
       '    "photoMotion": "' + (imageNames.length ? "slow-zoom" : "none") + '",',
+      '    "imageSound": "none", "imageSoundDelay": 0, "imageSoundReason": "سکوت انتخاب آگاهانه است.",',
       '    "transition": "fade",',
       '    "photoScale": 1, "photoY": 0.28, "photoSpread": 1,',
       '    "background": "default", "backgroundColor": "#18243b",',
