@@ -367,7 +367,7 @@ jobs:
           assert.match(js, /Math\.sin\(n\*12\.9898\).*?\.42/, "Page-turn paper rustle must be audible in the final audio mix");
           assert.match(js, /const transitionEvents=readyEvents\.filter\(event=>event\.source==="transition"\|\|event\.source==="image-transition"\)/, "All visual transition effects must bypass the regular effects cap");
           assert.match(js, /const transitionEvents=soundEvents\.filter\(event=>event\.source==="transition"\|\|event\.source==="image-transition"\)/, "Mediabunny export must retain every visual transition effect");
-          assert.match(js, /"page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"/, "Every visual transition must map to a matching sound cue in preview and export");
+          assert.match(js, /cut:"shutter","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"chime"/, "Every visual transition must map to a matching sound cue in preview and export");
           assert.match(js, /buildNaviScenePlan\(reply\)/, "NAVI replies must be applied through the structured scene-plan executor");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");
           const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
