@@ -225,7 +225,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=navi-brief-fidelity-robust-20261204-1"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-brief-fidelity-sfx-20261204-2"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
