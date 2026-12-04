@@ -301,7 +301,9 @@
     if(clauses.length>1){
       for(const clause of clauses){
         const anchors=clause.split(/[^\p{L}\p{N}]+/u).filter(word=>word.length>=3&&!stopWords.has(word)&&!/^\d+$/.test(word));
-        if(anchors.length&&!anchors.some(word=>plannedCopy.includes(word))){
+        const matchedAnchors=anchors.filter(word=>plannedCopy.includes(word)).length;
+        const requiredAnchors=Math.min(2,Math.ceil(anchors.length*0.7));
+        if(anchors.length&&matchedAnchors<requiredAnchors){
           briefCoverageIssues.push("مورد صریح «"+clause+"»");
         }
       }
