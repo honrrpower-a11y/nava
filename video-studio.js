@@ -110,7 +110,13 @@
     if(musicInput)musicInput.value="";
     if(imageChoice)imageChoice.value=state?.imageChoice||"navi";
     if(musicChoice)musicChoice.value=state?.musicChoice||"navi";
-    if(musicElement)musicElement.src=musicUrl||"";
+    if(musicUrl||musicFile){
+      if(!musicUrl&&musicFile)musicUrl=URL.createObjectURL(musicFile);
+      if(!musicElement){musicElement=new Audio();musicElement.preload="auto";musicElement.loop=false;}
+      if(musicElement.src!==musicUrl)musicElement.src=musicUrl;
+    }else if(musicElement){
+      musicElement.pause();musicElement.removeAttribute("src");musicElement.load();
+    }
     refreshScenePhotoOptions();renderSceneList();resize();drawFrame(0);updateReady();
   }
   saveModeState("navi");
