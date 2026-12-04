@@ -180,7 +180,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
     const volumeCheck = spawnSync("ffmpeg", ["-hide_banner", "-i", path, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
     assert.equal(volumeCheck.status, 0, label + ": ffmpeg could not analyze the exported audio.");
     const volumeReport = (volumeCheck.stderr || "") + (volumeCheck.stdout || "");
-    const meanVolumeMatch = volumeReport.match(/mean_volume:\\s*(-?[0-9.]+)\\s*dB/);
+    const meanVolumeMatch = volumeReport.match(/mean_volume: *(-?[0-9.]+) *dB/);
     const meanVolume = meanVolumeMatch ? Number(meanVolumeMatch[1]) : -Infinity;
     assert.ok(Number.isFinite(meanVolume) && meanVolume > -55, label + ": audio stream exists but is silent or nearly silent (mean volume " + meanVolume + " dB).");
   }
