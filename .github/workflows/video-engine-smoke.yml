@@ -45,7 +45,7 @@ jobs:
     env:
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
       NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
-      NAVA_VIDEO_STUDIO_OVERRIDE: ${{ github.event_name == 'pull_request' && 'video-studio.js' || '' }}
+      NAVA_VIDEO_STUDIO_OVERRIDE: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && 'video-studio.js' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,8 +56,8 @@ jobs:
           npm init -y
           npm install --no-save playwright
           npx playwright install chromium
-      - name: Verify the currently deployed main-branch video assets
-        if: github.event_name != 'pull_request'
+      - name: Verify the currently deployed main-branch video assets for push runs only
+        if: github.event_name == 'push'
         shell: bash
         run: |
           set -euo pipefail
