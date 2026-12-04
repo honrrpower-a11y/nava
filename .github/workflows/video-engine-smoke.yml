@@ -62,7 +62,7 @@ jobs:
           git fetch --no-tags origin main
           git show origin/main:index.html > /tmp/nava-main-index.html
           expected_index="$(sha256sum /tmp/nava-main-index.html | awk '{print $1}')"
-          video_src="$(grep -oE 'video-studio\\.js\\?v=[^"]+' /tmp/nava-main-index.html | head -n 1)"
+          video_src="$(grep -oE 'video-studio\.js\?v=[^"]+' /tmp/nava-main-index.html | head -n 1)"
           if [ -z "$video_src" ]; then
             echo "Could not locate the deployed video studio asset in main/index.html."
             exit 1
