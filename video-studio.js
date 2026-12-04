@@ -218,7 +218,7 @@
     }
     if(!plan){resultStatusNavi("طرح ساختاریافته ناوی دریافت نشد؛ برای جلوگیری از اجرای حدسی، ویدئو ساخته نشد. دوباره درخواست طراحی را ارسال کن.");return false;}
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
-    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
+    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["auto","none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
     // Media is never fabricated: stray photo references are ignored in text-only jobs.
@@ -270,6 +270,7 @@
         layers: safeLayers,
         contentMode,
         transition: enumValue(!hasImages && scene.transition === "page-turn" ? "fade" : scene.transition, allowed.transition, "cut"),
+        imageSound: hasImages ? enumValue(scene.imageSound, allowed.imageSound, "auto") : "none",
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
@@ -900,11 +901,12 @@
       const transitionSound=({cut:"sparkle","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"})[scene.transition];
       // storyData() stores selected photos in imageIds (not images); use the runtime shape.
       const hasImages=!!((Array.isArray(scene.imageIds)&&scene.imageIds.length)||(Array.isArray(scene.images)&&scene.images.length));
-      if(cursor>0){
-        // Every transition into a photo scene gets a paper-turn cue unless NAVI explicitly chose page-turn already.
-        if(scene.transition==="page-turn"||hasImages){
-          events.push({type:"page-turn",time:cursor,source:"image-transition"});
-        }else if(transitionSound)events.push({type:transitionSound,time:cursor,source:"transition"});
+      if(hasImages){
+        // NAVI chooses the image cue per scene; auto follows the visual transition.
+        const cue=scene.imageSound==="auto"||!scene.imageSound?transitionSound:scene.imageSound;
+        if(cue&&cue!=="none")events.push({type:cue,time:cursor+.06,source:"image-transition"});
+      }else if(cursor>0&&transitionSound){
+        events.push({type:transitionSound,time:cursor,source:"transition"});
       }
       (scene.layers||[]).forEach(layer=>{
         if(layer.sound&&layer.sound!=="none")events.push({type:layer.sound,time:cursor+(Number(layer.delay)||0),length:String(layer.text||"").length,wordCount:String(layer.text||"").trim().split(/\s+/).filter(Boolean).length,reveal:layer.reveal||"none"});
@@ -939,6 +941,11 @@
         const count=event.reveal==="none"?4:Math.min(80,units);
         const interval=event.reveal==="word"?1/1.8:event.reveal==="char"?1/8:.16;
         for(let i=0;i<count;i++)makeTone(1750,1380,i*interval,.022,.038,"square");
+      }else if(event.type==="pop")makeTone(520,190,0,.19,.14,"triangle");
+      else if(event.type==="click")makeTone(1050,520,0,.055,.10,"square");
+      else if(event.type==="shutter"){makeTone(2300,720,0,.11,.10,"square");makeTone(420,180,.025,.12,.045,"triangle");}
+      else if(event.type==="chime"){makeTone(980,1580,0,.42,.12,"sine");makeTone(1480,2140,.07,.34,.065,"sine");}
+      else if(event.type==="rustle"){makeTone(760,280,0,.28,.11,"triangle");makeTone(420,170,.04,.32,.055,"sine");}
       }
     });
   }
@@ -1237,7 +1244,7 @@
         const otherSoundEvents=soundEvents.filter(event=>event.source!=="transition"&&event.source!=="image-transition").slice(0,48);
         [...transitionEvents,...otherSoundEvents].sort((a,b)=>a.time-b.time).forEach(event=>{
           const start=Math.max(0,Math.floor(event.time*sampleRate));if(start>=frameCount)return;
-          const typeCount=event.reveal==="word"?Math.max(1,event.wordCount||1):Math.max(1,event.length||1);const duration=event.type==="page-turn"?.72:event.type==="whoosh"?.72:event.type==="sparkle"?.62:event.type==="impact"?.42:event.type==="type"?(event.reveal==="word"?typeCount/1.8:event.reveal==="char"?typeCount/8:.64):.48;
+          const typeCount=event.reveal==="word"?Math.max(1,event.wordCount||1):Math.max(1,event.length||1);const duration=event.type==="page-turn"?.72:event.type==="whoosh"?.72:event.type==="sparkle"?.62:event.type==="impact"?.42:event.type==="chime"?.46:event.type==="rustle"?.36:event.type==="shutter"?.14:event.type==="click"?.07:event.type==="pop"?.22:event.type==="type"?(event.reveal==="word"?typeCount/1.8:event.reveal==="char"?typeCount/8:.64):.48;
           const count=Math.min(frameCount-start,Math.ceil(duration*sampleRate));
           for(let n=0;n<count;n++){
             const t=n/sampleRate,p=n/count;let sample=0;
@@ -1253,6 +1260,16 @@
               const interval=event.reveal==="word"?1/1.8:event.reveal==="char"?1/8:.16;
               const tick=t%interval;
               sample=tick<.018?Math.sin(2*Math.PI*1750*tick)*Math.exp(-tick*125)*.075:0;
+            }else if(event.type==="pop"){
+              sample=Math.sin(2*Math.PI*(520-330*p)*t)*Math.exp(-t*17)*.28;
+            }else if(event.type==="click"){
+              sample=(Math.sin(2*Math.PI*1250*t)+.35*Math.sin(2*Math.PI*720*t))*Math.exp(-t*85)*.20;
+            }else if(event.type==="shutter"){
+              sample=(Math.sin(n*31.7)*Math.cos(n*7.13)*.55+Math.sin(2*Math.PI*2400*t)*.45)*Math.exp(-t*34)*.16;
+            }else if(event.type==="chime"){
+              sample=(Math.sin(2*Math.PI*980*t)+.55*Math.sin(2*Math.PI*1580*t)+.25*Math.sin(2*Math.PI*2140*t))*Math.exp(-t*5)*.10;
+            }else if(event.type==="rustle"){
+              sample=(Math.sin(n*19.17)*Math.cos(n*5.41)*.45+Math.sin(2*Math.PI*(420-180*p)*t)*.35)*Math.sin(Math.PI*p)*.18;
             }
             const envelope=Math.min(1,p*18)*(event.type==="whoosh"?Math.min(1,(1-p)*8):1);
             addSample(start+n,sample*envelope);
