@@ -404,8 +404,8 @@ jobs:
           assert.match(js, /await musicElement\.play\(\)/, "Preview must start the selected music track");
           assert.match(js, /const soundEvents=collectVideoSoundEvents\(renderStory\)/, "Final render must collect per-scene sound events");
           assert.match(js, /audioBuffer=audioContext\.createBuffer\(2,frameCount,sampleRate\)/, "Sound-only projects must still create an audio track");
-          assert.match(app, /reveal را از بین none\/word\/char و sound را از بین none\/type\/impact\/whoosh\/sparkle/, "NAVI must be instructed to choose text reveal and sound effects");
-          console.log("NAVI media flow, text reveal, procedural sound effects, preview and render wiring verified.");
+          assert.match(app, /reveal را از بین none\/word\/char و sound را از بین none\/type\/impact\/whoosh\/sparkle\/pop\/chime\/click\/shutter\/rustle/, "NAVI must be instructed to choose text reveal and sound effects");
+          assert.match(js, /scene\.imageSound==="auto"\|\|!scene\.imageSound/, "Image cue must follow NAVI selected sound or its chosen visual transition");\n          assert.match(js, /source:"image-transition"/, "Photo scenes must schedule a dedicated audio cue including the opening scene");\n          console.log("NAVI media flow, text reveal, procedural sound effects, preview and render wiring verified.");
           NODE
 
       - name: Ensure FFmpeg is available
