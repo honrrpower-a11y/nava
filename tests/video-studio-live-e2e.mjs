@@ -51,6 +51,20 @@ async function ensureExtendedFixtures() {
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ storageState: statePath, acceptDownloads: true });
 const page = await context.newPage();
+const videoStudioOverride = process.env.NAVA_VIDEO_STUDIO_OVERRIDE || "";
+if (videoStudioOverride) {
+  const overridePath = videoStudioOverride.startsWith("/") ? videoStudioOverride : process.cwd() + "/" + videoStudioOverride;
+  const overrideSource = fs.readFileSync(overridePath, "utf8");
+  let overrideServed = false;
+  await page.route("**/video-studio.js*", async route => {
+    overrideServed = true;
+    await route.fulfill({ status: 200, contentType: "application/javascript; charset=utf-8", body: overrideSource });
+  });
+  page.on("load", () => {
+    if (!overrideServed) console.warn("VIDEO_STUDIO_OVERRIDE: branch renderer was not requested by the live page.");
+  });
+  console.log("VIDEO_STUDIO_OVERRIDE: live NAVA page will execute the PR branch video-studio.js against the production page and Worker.");
+}
 await page.addInitScript(() => {
   window.__navaVideoPlanEvents = [];
   window.addEventListener("nava:navi-reply", event => {
