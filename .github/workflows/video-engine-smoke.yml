@@ -408,7 +408,7 @@ jobs:
           assert.match(js, /if\(hasImages&&scene\.imageSound&&scene\.imageSound!=="none"\)/, "Image audio must execute only an explicit NAVI decision; silence is a valid choice");
           assert.match(js, /imageSound:\["none","page-turn"/, "NAVI must be able to explicitly choose silence for an image scene");
           assert.match(js, /const renderStorySounds=collectVideoSoundEvents\(renderStory\)\.length>0/, "Render audio capture must activate from actual scheduled image and text sound events");
-          assert.match(js, /imageSoundDelay:hasImages\?Math\.max\(0,Math\.min\(Number\(scene\.imageSoundDelay\)\|\|0,Number\(scene\.duration\)\|\|4\)\):0/, "NAVI-selected image cue timing must survive plan normalization");
+          assert.match(js, /imageSoundDelay:\s*hasImages\s*\?\s*Math\.max\(0,Math\.min\(Number\(scene\.imageSoundDelay\)\|\|0,Number\(scene\.duration\)\|\|4\)\)\s*:\s*0/, "NAVI-selected image cue timing must survive plan normalization");
           assert.match(js, /source:"navi-image-sound"/, "Photo scenes must schedule only the explicit NAVI-selected sound cue");
           assert.match(js, /imageSound:card\.dataset\.naviImageSound\|\|"none".*imageSoundDelay:Number\(card\.dataset\.naviImageSoundDelay\)\|\|0/, "NAVI image sound choice and timing must survive sceneData serialization");
           console.log("NAVI media flow, text reveal, procedural sound effects, preview and render wiring verified.");
