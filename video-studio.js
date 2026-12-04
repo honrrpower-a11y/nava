@@ -1329,11 +1329,12 @@
       const naviExport=activeBuildMode()==="navi";
       if(renderStory.length>1) say("در حال ساخت "+renderStory.length+" صحنه متوالی…");
       resize();drawFrame(0,renderStory,renderDuration);
-      // Keep the proven real-time recorder for projects with visual-transition audio.
-      // Offline Mediabunny encoding is reserved for cases where it does not bypass that
-      // synchronized audio path, or as the low-power-device compatibility route.
+      // Uploaded music is already audible through the live preview audio graph.
+      // Keep that same graph connected to MediaRecorder for music exports rather than
+      // decoding a separate offline AudioBuffer in the Mediabunny path.
+      const hasUploadedMusic=selectedMusicMode()!=="none"&&!!(musicFile||musicUrl);
       const hasVisualTransitionAudio=renderStory.some(scene=>["cut","page-turn","slide-left","slide-right","zoom","fade"].includes(scene.transition));
-      if(window.Mediabunny&&(naviExport||!hasVisualTransitionAudio||isLowPowerDevice())){
+      if(window.Mediabunny&&!hasUploadedMusic&&(naviExport||!hasVisualTransitionAudio||isLowPowerDevice())){
         recording=true;renderBtn.disabled=true;previewBtn.disabled=true;progress.style.width="0%";
         say(naviExport?"در حال رندر آفلاین NAVI با زمان‌بندی ثابت فریم‌ها و صدای هماهنگ؛ لطفاً صفحه را باز و روشن نگه دار.":isLowPowerDevice()?"در حال ساخت MP4 سبک با وضوح ۵۴۰p؛ لطفاً صفحه را باز و روشن نگه دار.":"در حال ساخت MP4 با موتور رندر مستقیم؛ لطفاً صفحه را باز و روشن نگه دار.");
         const mp4Ready=await tryMediabunnyMp4(renderStory,renderDuration);
