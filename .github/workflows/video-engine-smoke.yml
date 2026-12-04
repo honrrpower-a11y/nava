@@ -407,6 +407,7 @@ jobs:
           assert.match(app, /reveal را از بین none\/word\/char و sound را از بین none\/type\/impact\/whoosh\/sparkle\/pop\/chime\/click\/shutter\/rustle/, "NAVI must be instructed to choose text reveal and sound effects");
           assert.match(js, /scene\.imageSound==="auto"\|\|!scene\.imageSound/, "Image cue must follow NAVI selected sound or its chosen visual transition");
           assert.match(js, /source:"image-transition"/, "Photo scenes must schedule a dedicated audio cue including the opening scene");
+          assert.match(js, /imageSound:card\.dataset\.naviImageSound\|\|"auto"/, "NAVI image sound choice must survive sceneData serialization");
           console.log("NAVI media flow, text reveal, procedural sound effects, preview and render wiring verified.");
           NODE
 
