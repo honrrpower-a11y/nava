@@ -946,7 +946,6 @@
       else if(event.type==="shutter"){makeTone(2300,720,0,.11,.10,"square");makeTone(420,180,.025,.12,.045,"triangle");}
       else if(event.type==="chime"){makeTone(980,1580,0,.42,.12,"sine");makeTone(1480,2140,.07,.34,.065,"sine");}
       else if(event.type==="rustle"){makeTone(760,280,0,.28,.11,"triangle");makeTone(420,170,.04,.32,.055,"sine");}
-      }
     });
   }
   function stopPreview(){if(previewFrame)cancelAnimationFrame(previewFrame);previewFrame=0;previewing=false;previewLoopIndex=0;previewStoryForLoop=[];stopSoundNodes();if(musicElement){musicElement.pause();musicElement.loop=false;}if(audioContext&&musicGain&&previewMasterGain){try{musicGain.disconnect(previewMasterGain);}catch(_){}}}
