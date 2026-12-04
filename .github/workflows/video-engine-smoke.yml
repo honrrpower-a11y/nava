@@ -225,11 +225,18 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=navi-brief-fidelity-sfx-20261204-2"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-topic-graphics-sfx-20261204-3"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
           assert.match(js, /briefCoverageIssues/, "NAVI must reject scene plans that omit explicit brief clauses or numeric quantities and request a repair.");
+          assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
+          assert.match(js, /const browser=\/\\\\b\(web\|website\|browser\|html\|css\|javascript\|software\|سایت\|وب\|مرورگر/, "No-photo graphics must recognize web and software topics.");
+          assert.match(js, /const food=\/\\\\b\(cake\|bake\|bakery\|cooking\|recipe\|food\|کیک\|شیرینی/, "No-photo graphics must recognize cooking and cake topics.");
+          assert.match(js, /const finance=\/\\\\b\(business\|finance\|sales\|profit\|budget\|money/, "No-photo graphics must recognize business and finance topics.");
+          assert.match(js, /const education=\/\\\\b\(learn\|lesson\|education\|training\|step/, "No-photo graphics must recognize educational topics.");
+          assert.doesNotMatch(js.slice(js.indexOf("function drawNaviGraphicFallback"), js.indexOf("function drawFrame")), /fetch\\(|Image\\(|video-assets\\/search-images|image-generation/i, "Topic-aware no-photo graphics must stay local and procedural.");
+
           assert.match(js, /خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش\/روایت و موسیقی مدت مناسب را انتخاب کن/, "NAVI must autonomously select a suitable duration when the user does not specify one.");
           assert.match(js, /type="number" data-story-duration min="0\.1" step="0\.1"/, "Scene duration must be freely editable rather than restricted to fixed dropdown values.");
           assert.doesNotMatch(html, /id="navaVideoStyle"/, "NAVI creative mode must decide the visual style without asking the user to choose it.");
