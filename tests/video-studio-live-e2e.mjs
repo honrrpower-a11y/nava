@@ -177,7 +177,7 @@ try {
   await page.locator("#navaVideoAskNavi").click();
   const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback-20s", false, 20);
   assert.equal(noPhotoResult.contentMode, "text", "No-photo fallback must remain a designed text/graphic scene, not fabricate photo footage.");
-  assert.equal(noPhotoResult.audioTrack, false, "No-music choice must not add an audio stream.");
+  assert.equal(noPhotoResult.audioTrack, true, "Transition sound effects must be present in the downloaded MP4 even when background music is disabled.");
   const graphicEvidence = await page.evaluate(() => Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => ({
     artDirection: card.dataset.naviArtDirection || "none",
     background: card.querySelector("[data-scene-background]")?.value || "default",
@@ -254,7 +254,7 @@ try {
   await page.locator("#navaVideoAskNavi").click();
   const noMediaResult = await waitForGeneratedVideo("text-only-no-media", false);
   assert.equal(noMediaResult.contentMode, "text", "No-media choices must produce text-only scenes.");
-  assert.equal(noMediaResult.audioTrack, false, "No-music choice must not add an audio stream.");
+  assert.equal(noMediaResult.audioTrack, true, "Text-only transition sound effects must be present in the downloaded MP4 even when background music is disabled.");
   const renderedBriefText = noMediaResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
   assert.ok(renderedBriefText.includes("گوشی"), "Creative-adherence check: rendered scene text ignored the explicit phone-distraction instruction.");
   assert.ok(/۲۵|25|بیست و پنج/.test(renderedBriefText), "Creative-adherence check: rendered scene text omitted the requested 25-minute study interval.");
