@@ -686,7 +686,7 @@
   function drawNaviGraphicFallback(sceneIndex,scene,elapsed){
     const w=canvas.width,h=canvas.height,color=/^#[0-9a-f]{6}$/i.test(String(scene?.accentColor||""))?scene.accentColor:"#e5bd62";
     const copy=(scene?.layers||[]).map(layer=>String(layer?.text||"")).join(" ").toLowerCase();
-    const topic=String(scene?.topic||scene?.visualTheme||"")+" "+copy;
+    const topic=[scene?.topic,scene?.visualTheme,scene?.title,scene?.summary,scene?.visualDescription,scene?.description,copy].filter(Boolean).join(" ").toLowerCase();
     const p=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(1,Number(scene?.duration)||1)));
     const pulse=.5+.5*Math.sin(p*Math.PI*2), left=w*.16, right=w*.86, top=h*.22, bottom=h*.78;
     ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
@@ -694,7 +694,7 @@
     const fill=(x,y,bw,bh,alpha=.16,radius=18)=>{ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,bw,bh,Math.max(4,w*radius/1080));ctx.fill();};
     const circle=(x,y,r,alpha=.8)=>{ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
     const card=(x,y,bw,bh)=>{ctx.globalAlpha=.16;ctx.fillStyle="#ffffff";ctx.beginPath();ctx.roundRect(x,y,bw,bh,Math.max(8,w*.018));ctx.fill();ctx.globalAlpha=.7;ctx.strokeStyle="rgba(255,255,255,.42)";ctx.lineWidth=Math.max(1,w*.0015);ctx.stroke();};
-    const browser=/\b(web|website|browser|html|css|javascript|software|سایت|وب|مرورگر|صفحه|کدنویسی|برنامه نویسی|برنامه‌نویسی)\b/.test(topic);
+    const browser=/\b(web|website|browser|wordpress|html|css|javascript|software|وردپرس|ورد پرس|قالب|افزونه|سایت|وب|مرورگر|صفحه|کدنویسی|برنامه نویسی|برنامه‌نویسی)\b/.test(topic);
     const food=/\b(cake|bake|bakery|cooking|recipe|food|کیک|شیرینی|پخت|آشپزی|مواد اولیه|فر)\b/.test(topic);
     const finance=/\b(business|finance|sales|profit|budget|money|chart|کسب و کار|کسب‌وکار|مالی|فروش|سود|هزینه|درآمد|بودجه|نمودار)\b/.test(topic);
     const education=/\b(learn|lesson|education|training|step|آموزش|یادگیری|درس|مرحله|تمرین|راهنما)\b/.test(topic);
@@ -1396,7 +1396,7 @@
         let blob=new Blob(chunks,{type:actualMime});
         if(!blob.size){renderBtn.disabled=false;previewBtn.disabled=false;say("فایل ویدئو خالی ساخته شد؛ لطفاً دوباره تلاش کن.");return;}
         let extension=actualMime.toLowerCase().startsWith("video/mp4")?"mp4":"webm";
-        const expectsAudio=!!(musicEnabled&&(musicElement||renderStorySounds));
+        const expectsAudio=!!((musicEnabled&&musicElement)||renderStorySounds);
         // Do not hand out a silent export: verify the captured audio track before publishing it.
         if(expectsAudio&&window.Mediabunny?.Input&&window.Mediabunny?.BlobSource&&window.Mediabunny?.ALL_FORMATS){
           let hasAudioTrack=false;
@@ -1427,6 +1427,8 @@
       // Start captured audio only after MediaRecorder is running; otherwise short
       // opening effects can finish before the recorder begins collecting samples.
       if(renderStorySounds&&audioDestination&&audioContext){
+        // Preview audio nodes are separate; schedule a fresh effect pass into the captured export stream.
+        stopSoundNodes();
         scheduleSoundEffects(renderStory,audioDestination,audioContext.currentTime+.18);
       }
       if(musicEnabled&&musicElement){
