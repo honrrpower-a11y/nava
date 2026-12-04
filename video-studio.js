@@ -1127,7 +1127,7 @@
         });
         soundCursor+=Number(scene.duration)||0;
       });
-      if(musicEnabled&&(musicUrl||musicFile||soundEvents.length)){
+      if((musicEnabled&&(musicUrl||musicFile))||soundEvents.length){
         const AudioContextClass=window.AudioContext||window.webkitAudioContext;
         if(!AudioContextClass)return false;
         if(!audioContext)audioContext=new AudioContextClass();
@@ -1309,8 +1309,8 @@
       const renderFps=naviExport?18:lowPowerRender?20:deviceProfile.level==="high"?24:20;
       const stream=canvas.captureStream(renderFps);
       const musicEnabled=selectedMusicMode()!=="none";
-      const renderStorySounds=musicEnabled&&renderStory.some(scene=>["cut","page-turn","slide-left","slide-right","zoom","fade"].includes(scene.transition)||(scene.layers||[]).some(layer=>layer.sound&&layer.sound!=="none"));
-      if(musicEnabled&&(musicElement||renderStorySounds)){
+      const renderStorySounds=renderStory.some(scene=>["cut","page-turn","slide-left","slide-right","zoom","fade"].includes(scene.transition)||(scene.layers||[]).some(layer=>layer.sound&&layer.sound!=="none"));
+      if((musicEnabled&&musicElement)||renderStorySounds){
         const AudioContextClass=window.AudioContext||window.webkitAudioContext;
         if(!AudioContextClass)throw new Error("مرورگر از پردازش صدای موسیقی و افکت‌ها پشتیبانی نمی‌کند.");
         if(!audioContext||audioContext.state==="closed")audioContext=new AudioContextClass();
@@ -1389,7 +1389,7 @@
       recorder.start(250);
       // Start captured audio only after MediaRecorder is running; otherwise short
       // opening effects can finish before the recorder begins collecting samples.
-      if(musicEnabled&&renderStorySounds&&audioDestination&&audioContext){
+      if(renderStorySounds&&audioDestination&&audioContext){
         scheduleSoundEffects(renderStory,audioDestination,audioContext.currentTime+.18);
       }
       if(musicEnabled&&musicElement){
