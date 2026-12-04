@@ -218,7 +218,7 @@
     }
     if(!plan){resultStatusNavi("طرح ساختاریافته ناوی دریافت نشد؛ برای جلوگیری از اجرای حدسی، ویدئو ساخته نشد. دوباره درخواست طراحی را ارسال کن.");return false;}
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
-    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["auto","none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
+    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["auto","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
     // Media is never fabricated: stray photo references are ignored in text-only jobs.
@@ -898,12 +898,12 @@
   function collectVideoSoundEvents(story){
     let cursor=0;const events=[];
     (Array.isArray(story)?story:[]).forEach(scene=>{
-      const transitionSound=({cut:"sparkle","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"})[scene.transition];
+      const transitionSound=({cut:"shutter","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"chime"})[scene.transition];
       // storyData() stores selected photos in imageIds (not images); use the runtime shape.
       const hasImages=!!((Array.isArray(scene.imageIds)&&scene.imageIds.length)||(Array.isArray(scene.images)&&scene.images.length));
       if(hasImages){
         // NAVI chooses the image cue per scene; auto follows the visual transition.
-        const cue=scene.imageSound==="auto"||!scene.imageSound?transitionSound:scene.imageSound;
+        const cue=scene.imageSound==="auto"||!scene.imageSound||scene.imageSound==="none"?transitionSound:scene.imageSound;
         if(cue&&cue!=="none")events.push({type:cue,time:cursor+.06,source:"image-transition"});
       }else if(cursor>0&&transitionSound){
         events.push({type:transitionSound,time:cursor,source:"transition"});
@@ -1375,7 +1375,7 @@
       // generated sound effects. This embeds encoded AAC/Opus directly in the
       // rendered container instead of relying on MediaRecorder stream capture.
       const hasUploadedMusic=selectedMusicMode()!=="none"&&!!(musicFile||musicUrl);
-      const hasVisualTransitionAudio=renderStory.some(scene=>["cut","page-turn","slide-left","slide-right","zoom","fade"].includes(scene.transition));
+      const hasVisualTransitionAudio=collectVideoSoundEvents(renderStory).some(event=>event.source==="transition"||event.source==="image-transition");
       if(window.Mediabunny&&(hasUploadedMusic||naviExport||!hasVisualTransitionAudio||isLowPowerDevice())){
         recording=true;renderBtn.disabled=true;previewBtn.disabled=true;progress.style.width="0%";
         say(naviExport?"در حال رندر آفلاین NAVI با زمان‌بندی ثابت فریم‌ها و صدای هماهنگ؛ لطفاً صفحه را باز و روشن نگه دار.":isLowPowerDevice()?"در حال ساخت MP4 سبک با وضوح ۵۴۰p؛ لطفاً صفحه را باز و روشن نگه دار.":"در حال ساخت MP4 با موتور رندر مستقیم؛ لطفاً صفحه را باز و روشن نگه دار.");
@@ -1409,7 +1409,7 @@
       const renderFps=naviExport?18:lowPowerRender?20:deviceProfile.level==="high"?24:20;
       const stream=canvas.captureStream(renderFps);
       const musicEnabled=selectedMusicMode()!=="none";
-      const renderStorySounds=renderStory.some(scene=>["cut","page-turn","slide-left","slide-right","zoom","fade"].includes(scene.transition)||(scene.layers||[]).some(layer=>layer.sound&&layer.sound!=="none"));
+      const renderStorySounds=collectVideoSoundEvents(renderStory).length>0;
       if((musicEnabled&&musicElement)||renderStorySounds){
         const AudioContextClass=window.AudioContext||window.webkitAudioContext;
         if(!AudioContextClass)throw new Error("مرورگر از پردازش صدای موسیقی و افکت‌ها پشتیبانی نمی‌کند.");
