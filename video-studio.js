@@ -1040,12 +1040,10 @@
     const imageNames=scenes.map((scene,i)=>(i+1)+". "+scene.file.name+"\n"+(scene.analysis?.report||"تحلیل محلی در دسترس نیست."));
     const selectedMusicFile=musicFile;
     const musicInfo=selectedMusicFile?selectedMusicFile.name+" ("+selectedMusicFile.type+")":"انتخاب نشده";
-    const quoted=brief.match(/[«“"]([^»”"]+)[»”"]/);
-    if(quoted&&storyCards()[0]?.querySelector("[data-layer-text]"))storyCards()[0].querySelector("[data-layer-text]").value=quoted[1];
     const first=storyCards()[0],gallery=first?.querySelector("[data-story-image-gallery]");
     if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");
     const contentMode=first?.querySelector("[data-scene-content-mode]");
-    if(contentMode)contentMode.value=!scenes.length?"text":quoted?"mixed":"image";
+    if(contentMode)contentMode.value=!scenes.length?"text":"image";
     refreshScenePhotoOptions();
     naviPlanRetryCount=0;smartAutoBuild=true;smartAutoBuildMode="navi";
     result.textContent="ناوی در حال بررسی بریف، عکس‌ها و موسیقی و طراحی ویدئو است…";
@@ -1079,8 +1077,10 @@
       "- قاب تزئینی، چیدمان چندتایی و پس‌زمینه رنگی را فقط وقتی انتخاب کن که به روایت کمک کند؛ سادگی حرفه‌ای بهتر از تزئینات بی‌دلیل است.",
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",
-      "۳) تایپوگرافی و زمان‌بندی:",
-      "- متن‌های روی تصویر را کوتاه، دقیق و وفادار به بریف بنویس؛ پیام را بازنویسی کن، نه اینکه یک جمله را در همه صحنه‌ها تکرار کنی. هر عکس/صحنه فقط متن مرتبط با همان عکس را نمایش دهد. غلط املایی و عبارت‌های کلیشه‌ای نداشته باش.",
+      "۳) تفکیک دستور کاربر از متن نهایی و تایپوگرافی:",
+      "- درخواست کاربر دستور تولید است، نه متن آماده نمایش. اگر کاربر می‌گوید خودت بنویس، درباره موضوعی بنویس یا موضوع را به کلیپ تبدیل کن، متن مستقل و حرفه‌ای متناسب با موضوع و روایت تولید کن؛ خود دستور کاربر را روی تصویر نگذار.",
+      "- فقط وقتی متن مشخصی را عیناً درج کن که کاربر صریحاً خواسته باشد همان متن را در کلیپ قرار بده. اگر متن مشخصی ارائه نکرده، خودت متن نهایی را بنویس. گیومه یا نشانه‌گذاری معیار تشخیص نیست.",
+      "- متن‌های روی تصویر را کوتاه، دقیق و وفادار به بریف، با نگارش تازه و مستقل بنویس؛ دستور کاربر را کپشن نکن و یک جمله را در همه صحنه‌ها تکرار نکن. هر عکس/صحنه فقط متن مرتبط با همان عکس را نمایش دهد. غلط املایی و عبارت‌های کلیشه‌ای نداشته باش.",
       "- در هر صحنه فقط متن‌های ضروری همان صحنه را نمایش بده. متن عکس‌ها و صحنه‌های قبلی نباید در صحنه بعدی باقی بماند؛ برای هر صحنه ورود و خروج مستقل طراحی کن. متن قبلی فقط وقتی بماند که یک برچسب ثابت کوچک و واقعاً ضروری برای پیوستگی روایت باشد؛ هرگز متن‌های آموزشی قبلی را روی هم انباشته نکن.",
       "- delay زمان شروع هر لایه از ابتدای همان صحنه است. ورود لایه‌ها را مرحله‌ای و با فاصله معنادار طراحی کن؛ دو متن مهم را هم‌زمان وارد نکن.",
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
@@ -1088,13 +1088,17 @@
       "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: هر عکس/صحنه متن مستقل و کوتاه خودش را داشته باشد؛ در پایان صحنه متن‌های آن پاک شوند و متن صحنه بعدی از صفر آغاز شود. درون یک صحنه فقط یک پیام اصلی و چند نکته مرتبط را با ورود مرحله‌ای نمایش بده؛ هرگز نوشته‌های عکس‌های مختلف را به صفحه بعد منتقل نکن. حرکت متن باید نرم و متناسب با تصویر باشد.",
       "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
       "",
-      "۴) ریتم و کیفیت نهایی:",
+      "۴) صدای هوشمند تصاویر:",
+      "- برای هر صحنه عکس‌دار، از محتوای واقعی عکس و نقش روایی آن تصمیم بگیر افکت صوتی لازم است یا سکوت. انتخاب افکت مستقل از transition باشد؛ افکت برای همه عکس‌ها اجباری یا یکسان نیست.",
+      "- در هر صحنه عکس‌دار imageSound را از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle انتخاب کن؛ imageSoundDelay را بر حسب ثانیه از ابتدای صحنه و imageSoundReason را با دلیل کوتاه و مشخص ثبت کن.",
+      "",
+      "۵) ریتم و کیفیت نهایی:"
       "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
       "- شروع را سریع و روشن طراحی کن؛ پایان باید جمع‌بندی یا دعوت به اقدام واقعیِ متناسب با بریف باشد، نه یک شعار عمومی و تکراری.",
       "- از تکرار پشت‌سرهم یک جایگاه متن، یک حرکت، یک رنگ پس‌زمینه یا یک چیدمان خودداری کن؛ تنوع باید هدفمند باشد، نه تصادفی.",
       "- اگر موسیقی انتخاب شده، ریتم کلی و شدت متن‌ها را با آن هماهنگ کن؛ چون زمان‌بندی ضرب موسیقی در ورودی موجود نیست، ادعای هم‌زمانی دقیق با ضرب نکن.",
       "",
-      "۵) قرارداد خروجی:",
+      "۶) قرارداد خروجی:",
       "فقط یک شیء JSON معتبر با schema دقیق nava.video.scene-plan.v1 برگردان؛ هیچ توضیح، Markdown یا متن اضافه بیرون JSON ننویس. فقط کلیدهای نمونه را استفاده کن و کلید تازه نساز.",
       "نمونه ساختار؛ مقادیر را بر اساس بریف انتخاب کن و این نمونه را عیناً کپی نکن:",
       "{",
@@ -1382,8 +1386,8 @@
       // generated sound effects. This embeds encoded AAC/Opus directly in the
       // rendered container instead of relying on MediaRecorder stream capture.
       const hasUploadedMusic=selectedMusicMode()!=="none"&&!!(musicFile||musicUrl);
-      const hasVisualTransitionAudio=collectVideoSoundEvents(renderStory).some(event=>event.source==="transition"||event.source==="image-transition");
-      if(window.Mediabunny&&(hasUploadedMusic||naviExport||!hasVisualTransitionAudio||isLowPowerDevice())){
+      const hasNaviImageAudio=collectVideoSoundEvents(renderStory).some(event=>event.source==="navi-image-sound");
+      if(window.Mediabunny&&(hasUploadedMusic||naviExport||!hasNaviImageAudio||isLowPowerDevice())){
         recording=true;renderBtn.disabled=true;previewBtn.disabled=true;progress.style.width="0%";
         say(naviExport?"در حال رندر آفلاین NAVI با زمان‌بندی ثابت فریم‌ها و صدای هماهنگ؛ لطفاً صفحه را باز و روشن نگه دار.":isLowPowerDevice()?"در حال ساخت MP4 سبک با وضوح ۵۴۰p؛ لطفاً صفحه را باز و روشن نگه دار.":"در حال ساخت MP4 با موتور رندر مستقیم؛ لطفاً صفحه را باز و روشن نگه دار.");
         const mp4Ready=await tryMediabunnyMp4(renderStory,renderDuration);
