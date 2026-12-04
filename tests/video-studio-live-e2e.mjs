@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chromium } from "playwright";
 
 const baseUrl = process.env.NAVA_BASE_URL || "https://honrrpower-a11y.github.io/nava/";
@@ -177,7 +177,9 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
     assert.ok(Number(probe.format?.duration) > 0, label + ": MP4 audio/video duration is invalid.");
   }
   if (expectAudio) {
-    const volumeReport = execFileSync("ffmpeg", ["-hide_banner", "-i", path, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] });
+    const volumeCheck = spawnSync("ffmpeg", ["-hide_banner", "-i", path, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
+    assert.equal(volumeCheck.status, 0, label + ": ffmpeg could not analyze the exported audio.");
+    const volumeReport = (volumeCheck.stderr || "") + (volumeCheck.stdout || "");
     const meanVolumeMatch = volumeReport.match(/mean_volume:\\s*(-?[0-9.]+)\\s*dB/);
     const meanVolume = meanVolumeMatch ? Number(meanVolumeMatch[1]) : -Infinity;
     assert.ok(Number.isFinite(meanVolume) && meanVolume > -55, label + ": audio stream exists but is silent or nearly silent (mean volume " + meanVolume + " dB).");
