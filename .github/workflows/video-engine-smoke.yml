@@ -230,6 +230,8 @@ jobs:
           assert.match(js, /briefCoverageIssues/, "NAVI must reject scene plans that omit explicit brief clauses or numeric quantities and request a repair.");
           assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
           assert.ok(js.includes("const browser="), "No-photo graphics must recognize web and software topics.");
+          assert.ok(js.includes("const wordpress=") && js.includes("WordPress-style admin dashboard"), "No-photo WordPress scenes must render a recognizable dashboard composition.");
+          assert.ok(js.includes("const expectsAudio=!!((musicEnabled&&musicElement)||renderStorySounds);"), "Export audio validation must require sound effects even when background music is disabled.");
           assert.ok(js.includes("const food="), "No-photo graphics must recognize cooking and cake topics.");
           assert.ok(js.includes("const finance="), "No-photo graphics must recognize business and finance topics.");
           assert.ok(js.includes("const education="), "No-photo graphics must recognize educational topics.");
