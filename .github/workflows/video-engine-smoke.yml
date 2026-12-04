@@ -365,9 +365,9 @@ jobs:
           assert.match(app, /nava:navi-error/, "Video planning failures must clear the pending status instead of leaving the studio stuck");
 
           assert.match(js, /Math\.sin\(n\*12\.9898\).*?\.42/, "Page-turn paper rustle must be audible in the final audio mix");
-          assert.match(js, /const transitionEvents=readyEvents\.filter\(event=>event\.source==="transition"\|\|event\.source==="image-transition"\)/, "All visual transition effects must bypass the regular effects cap");
-          assert.match(js, /const transitionEvents=soundEvents\.filter\(event=>event\.source==="transition"\|\|event\.source==="image-transition"\)/, "Mediabunny export must retain every visual transition effect");
-          assert.match(js, /cut:"shutter","page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"chime"/, "Every visual transition must map to a matching sound cue in preview and export");
+          assert.match(js, /const transitionEvents=readyEvents\.filter\(event=>event\.source==="navi-image-sound"\)/, "Only NAVI-selected image cues must bypass the regular effects cap");
+          assert.match(js, /const transitionEvents=soundEvents\.filter\(event=>event\.source==="navi-image-sound"\)/, "Mediabunny export must retain every NAVI-selected image cue");
+          assert.doesNotMatch(js, /const transitionSound=\(\{cut:/, "Visual transitions must never select image sound effects");
           assert.match(js, /buildNaviScenePlan\(reply\)/, "NAVI replies must be applied through the structured scene-plan executor");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");
           const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
