@@ -229,7 +229,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=navi-creative-optional-media-text-scope-20261203-1"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-no-auto-image-requests-20261204-1"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش\/روایت و موسیقی مدت مناسب را انتخاب کن/, "NAVI must autonomously select a suitable duration when the user does not specify one.");
@@ -260,7 +260,10 @@ jobs:
           assert.match(js, /card\.dataset\.naviArtDirection=allowed\.artDirection\.includes\(scene\.artDirection\)/, "NAVI-selected art direction must survive scene-plan application");
           assert.match(js, /کارگردانی هنری باید در خود تصویر خروجی دیده شود/, "NAVI must make visual design decisions, not merely change captions");
           assert.match(js, /selectedMusicMode=\(\)=>musicFile\?"own":"none"/, "Music must only be included when the user uploads a track; no automatic music generation.");
-          assert.match(js, /if\(imageMode==="navi"&&!scenes\.length\)/, "NAVI must automatically search for licensed images whenever no user photo is uploaded.");
+          assert.match(js, /selectedImageMode=\(\)=>imageChoice\?\.value\|\|"none"/, "No user photo must default to procedural graphics, never an automatic image source.");
+          assert.doesNotMatch(js, /autoFindVideoImages|VIDEO_ASSET_API|video-assets\/search-images|image\/generate|IMAGE_RATE_LIMIT/, "NAVI video creation must not call image search or image generation services.");
+          assert.doesNotMatch(js, /Wikimedia Commons|nava-commons-/, "The automatic licensed-image search path must be removed from NAVI video creation.");
+          assert.match(js, /No automatic image search or AI image generation/, "No-photo video requests must proceed with NAVA procedural Canvas graphics.");
           assert.match(js, /plan\.textPersistence = "replace"/, "NAVI plans must replace previous scene text instead of accumulating it.");
           assert.match(js, /پایان صحنه متن‌های آن پاک شوند/, "Each photo/scene must display only its own text.");
           assert.match(js, /کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده/, "NAVI must use graphic design as a fallback when no suitable photo is available.");
@@ -269,7 +272,7 @@ jobs:
           assert.match(js, /background: !hasImages && background === "default" \? "gradient" : background/, "No-photo scenes must not silently use the default plain background.");
           assert.match(js, /function drawNaviGraphicFallback\(sceneIndex,scene,elapsed\)/, "No-photo scenes must render visible designed graphic elements.");
           assert.match(js, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(/, "Graphic fallback must execute for every no-photo scene during rendering.");
-          assert.match(js, /Wikimedia Commons/, "Automatic images must retain their source and license attribution");
+
           assert.match(js, /اگر بریف خالی است، خودت با دیدن عکس‌ها/, "NAVI must autonomously invent the concept and copy when the user leaves the brief blank");
           assert.match(html, /چه چیزی می‌خواهی بسازی/, "The NAVI creative brief must be the central input.");
           assert.doesNotMatch(html, /navaVideoNaviDuration/, "Duration must remain part of the existing creative brief, not a separate field.");
