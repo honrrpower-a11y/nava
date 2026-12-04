@@ -326,7 +326,8 @@ jobs:
           assert.match(js, /"page-turn":"page-turn","slide-left":"whoosh","slide-right":"whoosh",zoom:"impact",fade:"sparkle"/, "Page-turn and all other visual transitions must schedule their own sound effects");
           assert.match(js, /const hasEffects=story\.some\(scene=>\["cut","page-turn","slide-left","slide-right","zoom","fade"\]\.includes\(scene\.transition\)/, "Preview must activate its audio graph for every visual transition");
           assert.ok(js.includes("const renderStorySounds=renderStory.some("), "Final render must capture transition effects even when background music is disabled");
-          assert.match(js, /if\(window\.Mediabunny&&\(naviExport\|\|!hasVisualTransitionAudio\|\|isLowPowerDevice\(\)\)\)/, "All NAVI exports must use deterministic offline rendering even when transitions include sound");
+          assert.match(js, /const hasUploadedMusic=selectedMusicMode\(\)!=="none"&&!!\(musicFile\|\|musicUrl\);/, "Uploaded-music exports must be detected before choosing the renderer");
+          assert.match(js, /if\(window\.Mediabunny&&!hasUploadedMusic&&\(naviExport\|\|!hasVisualTransitionAudio\|\|isLowPowerDevice\(\)\)\)/, "Uploaded-music exports must use the live audio capture path so music is muxed into the final video");
           assert.match(js, /const pageTurnCount=plan\.scenes\.filter\(scene=>scene\?\.transition==="page-turn"\)\.length/, "NAVI plans must not become repeated page-turn slideshows");
           assert.match(js, /page-turn پیش‌فرض نیست و در کل پروژه حداکثر یک بار مجاز است/, "NAVI must use page-turn sparingly and create project-specific visual direction");
           assert.match(js, /set\(node\.querySelector\("\[data-layer-color-mode\]"\),"auto",allowed\.colorMode\)/, "NAVI-generated text must start in automatic high-contrast mode");
