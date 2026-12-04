@@ -197,9 +197,9 @@ try {
   assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 0, "No-music scenario unexpectedly contains uploaded music.");
   await page.route("**/video-assets/search-images**", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ success: false, error: "Live E2E deliberately disables image search to verify the graphic fallback." }) }));
   await page.locator("#navaVideoAskNavi").click();
-  const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback-20s", false, 20);
+  const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback-20s", true, 20);
   assert.equal(noPhotoResult.contentMode, "text", "No-photo fallback must remain a designed text/graphic scene, not fabricate photo footage.");
-  assert.equal(noPhotoResult.audioTrack, false, "The explicit no-music scenario must not add an audio stream.");
+  assert.equal(noPhotoResult.audioTrack, true, "The scene plan includes transition sound effects; no background-music request is allowed, but its effects audio must be exported.");
   const graphicEvidence = await page.evaluate(() => Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => ({
     artDirection: card.dataset.naviArtDirection || "none",
     background: card.querySelector("[data-scene-background]")?.value || "default",
