@@ -695,11 +695,31 @@
     const circle=(x,y,r,alpha=.8)=>{ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
     const card=(x,y,bw,bh)=>{ctx.globalAlpha=.16;ctx.fillStyle="#ffffff";ctx.beginPath();ctx.roundRect(x,y,bw,bh,Math.max(8,w*.018));ctx.fill();ctx.globalAlpha=.7;ctx.strokeStyle="rgba(255,255,255,.42)";ctx.lineWidth=Math.max(1,w*.0015);ctx.stroke();};
     const browser=/\b(web|website|browser|wordpress|html|css|javascript|software|وردپرس|ورد پرس|قالب|افزونه|سایت|وب|مرورگر|صفحه|کدنویسی|برنامه نویسی|برنامه‌نویسی)\b/.test(topic);
+    const wordpress=/\b(wordpress|وردپرس|ورد پرس|افزونه|قالب)\b/.test(topic);
     const food=/\b(cake|bake|bakery|cooking|recipe|food|کیک|شیرینی|پخت|آشپزی|مواد اولیه|فر)\b/.test(topic);
     const finance=/\b(business|finance|sales|profit|budget|money|chart|کسب و کار|کسب‌وکار|مالی|فروش|سود|هزینه|درآمد|بودجه|نمودار)\b/.test(topic);
     const education=/\b(learn|lesson|education|training|step|آموزش|یادگیری|درس|مرحله|تمرین|راهنما)\b/.test(topic);
     ctx.globalAlpha=.72;ctx.strokeStyle="rgba(255,255,255,.34)";ctx.lineWidth=Math.max(1,w*.0015);ctx.strokeRect(w*.055,h*.055,w*.89,h*.89);
-    if(browser){
+    if(wordpress){
+      const x=w*.13,y=h*.22,bw=w*.74,bh=h*.52;
+      card(x,y,bw,bh);
+      // WordPress-style admin dashboard and live page preview, drawn entirely with Canvas primitives.
+      fill(x,y,bw,h*.065,.34);[0,1,2].forEach(i=>circle(x+w*(.025+i*.025),y+h*.032,w*.006,.95));
+      fill(x+w*.025,y+h*.095,bw*.19,bh*.78,.22);
+      circle(x+w*.12,y+h*.16,w*.035,.95);
+      stroke(x+w*.085,y+h*.16,x+w*.155,y+h*.16,5,.9);
+      for(let i=0;i<5;i++){const yy=y+h*(.235+i*.085);fill(x+w*.055,yy,bw*(i===sceneIndex%5?.105:.075),h*.012,i===sceneIndex%5?.72:.28);}
+      const px=x+bw*.25,py=y+h*.105,pw=bw*.7,ph=bh*.78;
+      card(px,py,pw,ph);
+      fill(px,py,pw,h*.055,.26);
+      fill(px+pw*.07,py+h*.09,pw*.86,h*.19,.28);
+      fill(px+pw*.07,py+h*.32,pw*.38,h*.22,.18);
+      fill(px+pw*.51,py+h*.32,pw*.42,h*.22,.18);
+      fill(px+pw*.07,py+h*.6,pw*.86,h*.025,.48);
+      fill(px+pw*.07,py+h*.66,pw*.62,h*.014,.24);
+      stroke(px+pw*.07,py+h*.76,px+pw*.31,py+h*.76,7,.82);
+      circle(px+pw*.91,py+ph*.88,w*.012,.9);
+    }else if(browser){
       const x=w*.19,y=h*.29,bw=w*.66,bh=h*.38;card(x,y,bw,bh);
       fill(x,y,bw,h*.055,.34);[0,1,2].forEach(i=>circle(x+w*(.025+i*.025),y+h*.028,w*.006,.9));
       ctx.globalAlpha=.58;ctx.fillStyle="rgba(255,255,255,.72)";ctx.beginPath();ctx.roundRect(x+w*.04,y+h*.085,bw*.23,h*.035,8);ctx.fill();
