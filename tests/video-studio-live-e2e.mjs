@@ -176,6 +176,12 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
     assert.ok(audioStream, label + ": selected background music is missing from the downloaded MP4 audio track.");
     assert.ok(Number(probe.format?.duration) > 0, label + ": MP4 audio/video duration is invalid.");
   }
+  if (expectAudio) {
+    const volumeReport = execFileSync("ffmpeg", ["-hide_banner", "-i", path, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] });
+    const meanVolumeMatch = volumeReport.match(/mean_volume:\\s*(-?[0-9.]+)\\s*dB/);
+    const meanVolume = meanVolumeMatch ? Number(meanVolumeMatch[1]) : -Infinity;
+    assert.ok(Number.isFinite(meanVolume) && meanVolume > -55, label + ": audio stream exists but is silent or nearly silent (mean volume " + meanVolume + " dB).");
+  }
   const result = { ...details, probeDuration, audioCodec: audioStream?.codec_name || "", audioTrack: Boolean(audioStream), savedAs: path, bytes: size, suggestedFilename: download.suggestedFilename() };
   console.log("VIDEO_E2E_RESULT " + JSON.stringify({ label, ...result }));
   return result;
