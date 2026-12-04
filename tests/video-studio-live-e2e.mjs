@@ -170,12 +170,12 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
 try {
   // Scenario 1: force image-search failure; NAVI must complete a designed no-photo video without auto music.
   await openVideoStudio();
-  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی گرافیکی مرحله‌به‌مرحله درباره سه روش تمرکز هنگام مطالعه بساز: گوشی را دور از دسترس بگذار، ۲۵ دقیقه بدون وقفه مطالعه کن، سپس استراحت کوتاه داشته باش. از کارت‌های بصری، خطوط و اشکال متنوع استفاده کن؛ بدون عکس و بدون موسیقی.");
+  await page.locator("#navaVideoBrief").fill("یک موشن‌گرافیک آموزشی دقیقاً ۲۰ ثانیه‌ای درباره سه روش تمرکز هنگام مطالعه بساز: گوشی را دور از دسترس بگذار، ۲۵ دقیقه بدون وقفه مطالعه کن، سپس استراحت کوتاه داشته باش. هر سه مرحله را به همین ترتیب با متن فارسی روی صحنه‌ها نشان بده. از کارت‌های بصری، خطوط و اشکال متنوع استفاده کن؛ بدون عکس و بدون موسیقی.");
   assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 0, "No-photo scenario unexpectedly contains uploaded images.");
   assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 0, "No-music scenario unexpectedly contains uploaded music.");
   await page.route("**/video-assets/search-images**", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ success: false, error: "Live E2E deliberately disables image search to verify the graphic fallback." }) }));
   await page.locator("#navaVideoAskNavi").click();
-  const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback", false);
+  const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback-20s", false, 20);
   assert.equal(noPhotoResult.contentMode, "text", "No-photo fallback must remain a designed text/graphic scene, not fabricate photo footage.");
   assert.equal(noPhotoResult.audioTrack, false, "No-music choice must not add an audio stream.");
   const graphicEvidence = await page.evaluate(() => Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => ({
@@ -188,7 +188,7 @@ try {
   assert.ok(graphicEvidence.every(scene => scene.background !== "default"), "No-photo scenes must not silently use the plain default background.");
   assert.ok(graphicEvidence.every(scene => !scene.selectedPhotos), "No-photo fallback unexpectedly attached source photos.");
   const noPhotoText = noPhotoResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
-  assert.ok(noPhotoText.includes("گوشی") && /۲۵|25|بیست و پنج/.test(noPhotoText) && noPhotoText.includes("استراحت"), "No-photo graphic plan did not preserve the key user brief.");
+  assert.ok(noPhotoText.includes("گوشی") && /۲۵|25|بیست و پنج/.test(noPhotoText) && noPhotoText.includes("استراحت") && noPhotoText.includes("تمرکز"), "No-photo graphic plan did not preserve all three explicit steps from the user brief.");
   const musicRequests = apiResponses.filter(item => /video-music\/generate|ACE-Step/.test(item.url || ""));
   assert.deepEqual(musicRequests, [], "NAVI must not call automatic music generation when no music file is uploaded.");
   await page.unroute("**/video-assets/search-images**");
