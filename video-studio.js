@@ -290,7 +290,9 @@
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
     const briefCoverageIssues=[];
     const quantityPattern=/(\d+(?:\.\d+)?)\s*(دقیقه|ثانیه|ساعت|روز|هفته|ماه|سال|درصد|کیلوگرم|کیلو|گرم|متر|سانتی ?متر)/g;
+    const requestedVideoDurationMatch=originalBrief.match(/\d+(?:\.\d+)?\s*ثانیه(?:‌|\s)?ای?/);
     for(const match of originalBrief.matchAll(quantityPattern)){
+      if(match[2]==="ثانیه"&&requestedVideoDurationMatch&&match.index===requestedVideoDurationMatch.index)continue;
       const quantity=(match[1]+" "+match[2]).replace(/\s+/g," ");
       if(!plannedCopy.includes(quantity))briefCoverageIssues.push("عبارت عددی «"+quantity+"»");
     }
