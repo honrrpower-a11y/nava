@@ -334,7 +334,7 @@ jobs:
           assert.match(js, /scheduleSoundEffects\(renderStory,audioDestination,audioContext\.currentTime\+\.035\)/, "Final render must capture the same scheduled transition effects as preview");
           assert.match(js, /previewStoryForLoop=previewStory;previewLoopIndex=0/, "Preview audio must retain the story and restart its sound effects on each visual loop");
           assert.match(js, /scheduleSoundEffects\(previewStoryForLoop,previewMasterGain,audioContext\.currentTime\+\.08,0\)/, "Preview loop must reschedule photo and text effects from the beginning");
-          assert.match(js, /cut:"shutter"/, "Even hard-cut photo changes must have an audible transition cue in preview and export");
+          assert.doesNotMatch(js, /cut:"shutter"/, "Hard-cut photo changes must not receive a hard-coded sound; NAVI owns the decision");
           assert.match(js, /const deviceProfile=\(\(\)=>\{/, "Adaptive device profile must be initialized once");
           assert.match(js, /if\(isLowPowerDevice\(\)\)return landscape\?\[640,360\]:\[360,640\]/, "Low-power preview must use reduced dimensions");
           assert.match(js, /if\(isLowPowerDevice\(\)\)return landscape\?\[960,540\]:\[540,960\]/, "Low-power export must use a 540p canvas");
