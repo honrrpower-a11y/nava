@@ -296,7 +296,7 @@
       const quantity=(match[1]+" "+match[2]).replace(/\s+/g," ");
       if(!plannedCopy.includes(quantity))briefCoverageIssues.push("عبارت عددی «"+quantity+"»");
     }
-    const clauses=originalBrief.split(/[,،;؛\n]+|\bسپس\b/g).map(x=>x.trim()).filter(x=>x.length>=8);
+    const clauses=originalBrief.split(/[:：,،;؛\n]+|\bسپس\b/g).map(x=>x.trim()).filter(x=>x.length>=8);
     const stopWords=new Set(["برای","باید","شود","کن","کنید","بکن","بگذار","بگذارید","داشته","داشته","است","هست","باشد","همراه","سپس","بعد","قبل","روی","داخل","خارج","بدون","با","از","به","در","را","که","این","آن","یک","و","یا","تا","اگر","اما","هم","هر","همه","خود","مناسب","متناسب","کوتاه","بلند","بیشتر","کمتر","درباره","موضوع","بساز","بسازید","ایجاد","نمایش","ده","دهید","بده","بدهید"]);
     if(clauses.length>1){
       for(const clause of clauses){
