@@ -236,6 +236,12 @@
       const rawLayers = Array.isArray(scene.layers) ? scene.layers : [];
       const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
       const hasImages = rawImages.length > 0;
+      if(hasImages){
+        const requestedImageSoundDelay=Number(scene.imageSoundDelay);
+        if(!allowed.imageSound.includes(scene.imageSound))throw new Error("NAVI باید برای هر صحنه عکس‌دار افکت صوتی را خودش انتخاب کند یا آگاهانه none را ثبت کند.");
+        if(!Number.isFinite(requestedImageSoundDelay)||requestedImageSoundDelay<0||requestedImageSoundDelay>Number(scene.duration))throw new Error("NAVI باید زمان افکت تصویر را به‌صورت imageSoundDelay مشخص کند.");
+        if(!String(scene.imageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت تصویر را ثبت کند.");
+      }
       const hasText = layers.length > 0;
       const requestedMode = scene.contentMode === "photo" ? "image" : scene.contentMode;
       const contentMode = hasImages ? (hasText ? "mixed" : "image") : (hasText ? "text" : requestedMode);
