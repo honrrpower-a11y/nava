@@ -1231,8 +1231,8 @@
           }
         }
         const addSample=(index,value)=>{if(index<0||index>=frameCount)return;audioBuffer.getChannelData(0)[index]+=value;audioBuffer.getChannelData(1)[index]+=value*.94;};
-        const transitionEvents=soundEvents.filter(event=>event.source==="transition");
-        const otherSoundEvents=soundEvents.filter(event=>event.source!=="transition").slice(0,48);
+        const transitionEvents=soundEvents.filter(event=>event.source==="transition"||event.source==="image-transition");
+        const otherSoundEvents=soundEvents.filter(event=>event.source!=="transition"&&event.source!=="image-transition").slice(0,48);
         [...transitionEvents,...otherSoundEvents].sort((a,b)=>a.time-b.time).forEach(event=>{
           const start=Math.max(0,Math.floor(event.time*sampleRate));if(start>=frameCount)return;
           const typeCount=event.reveal==="word"?Math.max(1,event.wordCount||1):Math.max(1,event.length||1);const duration=event.type==="page-turn"?.72:event.type==="whoosh"?.72:event.type==="sparkle"?.62:event.type==="impact"?.42:event.type==="type"?(event.reveal==="word"?typeCount/1.8:event.reveal==="char"?typeCount/8:.64):.48;
