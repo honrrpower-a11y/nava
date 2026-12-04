@@ -320,13 +320,23 @@
     const clauses=String(briefInput?.value||"").split(/[:：,،;؛\n]+|\bسپس\b|\bبعد از آن\b/g)
       .map(normalizeBriefText).filter(clause=>clause.length>=8);
     const uniqueClauses=[...new Set(clauses)];
+    const structuralDirective=/(?:بدون\s+(?:عکس|تصویر|موسیقی|آهنگ|موزیک)|خطوط?|اشکال|کارت(?:های)?\s+بصری|گرافیک|موشن\s*گرافیک|پس\s*زمینه|قاب\b|ترنزیشن|انتقال\s+تصویری)/;
     for(const clause of uniqueClauses){
+      // Visual/media constraints are properties of the scene plan and export settings,
+      // not copy that must be printed as on-screen text.
+      if(structuralDirective.test(clause))continue;
       const anchors=[...new Set(clause.split(" ").filter(word=>word.length>=3&&!stopWords.has(word)&&!/^[0-9]+$/.test(word)).map(canonicalWord))];
       if(!anchors.length)continue;
       const matched=anchors.filter(anchor=>plannedCopy.split(" ").some(word=>canonicalWord(word)===anchor));
       const required=Math.min(2,Math.max(1,Math.ceil(anchors.length*0.45)));
       if(matched.length<required)briefCoverageIssues.push("مورد صریح «"+clause+"»");
     }
+    const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
+    if(requestsNoPhotos&&plan.scenes.some(scene=>(scene.images||[]).length>0))briefCoverageIssues.push("محدودیت ساختاری «بدون عکس»");
+    const requestsNoMusic=/بدون\s+(?:موسیقی|آهنگ|موزیک)/.test(originalBrief);
+    if(requestsNoMusic&&(musicFile||musicUrl))briefCoverageIssues.push("محدودیت ساختاری «بدون موسیقی»");
+    const requestsGraphicDesign=/(?:خطوط?|اشکال|کارت(?:های)?\s+بصری|گرافیک|موشن\s*گرافیک)/.test(originalBrief);
+    if(requestsGraphicDesign&&plan.scenes.some(scene=>!(scene.images||[]).length&&(!scene.artDirection||scene.artDirection==="none")))briefCoverageIssues.push("کارگردانی گرافیکی صحنه بدون عکس");
     if(briefCoverageIssues.length){
       resultStatusNavi("طرح ناوی بعضی جزئیات صریح بریف را حذف کرده است: "+[...new Set(briefCoverageIssues)].join("، ")+"؛ طرح برای اصلاح خودکار بازگردانده می‌شود.");
       return false;
