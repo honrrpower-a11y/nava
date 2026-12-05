@@ -230,15 +230,14 @@ jobs:
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
-          assert.match(js, /briefCoverageIssues/, "NAVI must reject scene plans that omit explicit brief clauses or numeric quantities and request a repair.");
+          assert.match(js, /briefInterpretation\.copyMode/, "NAVI must classify generated versus verbatim copy and separate production instructions from video content.");
           assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
-          assert.ok(js.includes("const browser="), "No-photo graphics must recognize web and software topics.");
-          assert.ok(js.includes("const wordpress=") && js.includes("WordPress-style admin dashboard"), "No-photo WordPress scenes must render a recognizable dashboard composition.");
+          assert.ok(js.includes("const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[]"), "The renderer must execute graphic primitives authored by NAVI.");
+          assert.ok(js.includes("graphicElements.length<3"), "Every text-only NAVI scene must include a real graphic composition.");
+          assert.ok(js.includes("graphicElements:JSON.parse(card.dataset.naviGraphicElements||\"[]\")"), "NAVI graphic decisions must survive scene serialization.");
+          assert.ok(js.includes("case \"grid\"") && js.includes("case \"arrow\""), "The renderer must support multiple generic graphic primitives.");
           assert.ok(js.includes("const expectsAudio=!!((musicEnabled&&musicElement)||renderStorySounds);"), "Export audio validation must require sound effects even when background music is disabled.");
-          assert.ok(js.includes("const food="), "No-photo graphics must recognize cooking and cake topics.");
-          assert.ok(js.includes("const finance="), "No-photo graphics must recognize business and finance topics.");
-          assert.ok(js.includes("const education="), "No-photo graphics must recognize educational topics.");
-          assert.ok(!["fetch(", "new Image(", "video-assets/search-images", "image-generation"].some(token => js.slice(js.indexOf("function drawNaviGraphicFallback"), js.indexOf("function drawFrame")).toLowerCase().includes(token.toLowerCase())), "Topic-aware no-photo graphics must stay local and procedural.");
+          assert.ok(!["fetch(", "new Image(", "video-assets/search-images", "image-generation"].some(token => js.slice(js.indexOf("function drawNaviGraphicFallback"), js.indexOf("function drawFrame")).toLowerCase().includes(token.toLowerCase())), "NAVI-authored graphics must stay local and procedural.");
 
           assert.match(js, /خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش\/روایت و موسیقی مدت مناسب را انتخاب کن/, "NAVI must autonomously select a suitable duration when the user does not specify one.");
           assert.match(js, /type="number" data-story-duration min="0\.1" step="0\.1"/, "Scene duration must be freely editable rather than restricted to fixed dropdown values.");
