@@ -1296,7 +1296,11 @@
               sample=(Math.sin(n*19.17)*Math.cos(n*5.41)*.45+Math.sin(2*Math.PI*(420-180*p)*t)*.35)*Math.sin(Math.PI*p)*.18;
             }
             const envelope=Math.min(1,p*18)*(event.type==="whoosh"?Math.min(1,(1-p)*8):1);
-            addSample(start+n,sample*envelope);
+            // Keep NAVI's image-turn cues clearly audible in the final mix.
+            // The preview plays effects as a separate foreground layer; the offline
+            // export must compensate for music masking rather than merely encode a track.
+            const effectGain=event.type==="page-turn"?1.28:event.type==="rustle"?1.55:1;
+            addSample(start+n,sample*envelope*effectGain);
           }
         });
         for(let ch=0;ch<2;ch++){
