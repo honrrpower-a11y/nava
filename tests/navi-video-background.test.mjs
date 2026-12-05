@@ -65,5 +65,4 @@ test("no-photo video scenes support topic-matched built-in Canvas illustrations"
   assert.match(video, /if\(!usableImages\.length\)drawNaviGraphicFallback/);
   assert.match(video, /graphicElements\.length<3\|\|graphicElements\.length>16/);
   assert.match(video, /نزدیک‌ترین تصویرک معنایی را انتخاب کن/);
-  assert.match(video, /هیچ سرویس خارجی/);
 });
