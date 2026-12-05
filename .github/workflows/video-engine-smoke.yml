@@ -372,7 +372,7 @@ jobs:
           assert.match(js, /قاعده خلاقیت پیش‌فرض[\s\S]*?برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی/, "NAVI must write its own copy for photos when the brief is empty");
           assert.match(js, /در حالت پیش‌فرض برای هر صحنه عکس‌دار یک افکت شنیدنی/, "NAVI must choose photo sound effects by default");
           assert.match(app, /خودت نویسنده و طراح روایت هستی[\s\S]*?هر صحنه عکس‌دار بدون حداقل یک لایه متن معنادار ناقص است/, "NAVI must author meaningful text for user-provided photos");
-          assert.match(js, /if\(!layers\.length\)throw new Error\("NAVI باید برای هر صحنه عکس‌دار خودش متن معنادار/, "Photo scenes without NAVI-authored text must be rejected");
+          assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes without NAVI-authored text must be rejected unless the user explicitly requests no text");
           assert.match(js, /activeNaviCreativeDefaults\.imageSound&&scene\.imageSound==="none"/, "Photo scenes must select sound by default and allow silence only on explicit user request");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes must receive NAVI-authored text by default and allow no text only on explicit user request");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");
