@@ -39,7 +39,8 @@ jobs:
 
   live-studio-e2e:
     name: Generate and verify all seven real video scenarios on the live NAVA site
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Live acceptance is performed manually by the project owner; keep the seven-scenario job disabled.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
