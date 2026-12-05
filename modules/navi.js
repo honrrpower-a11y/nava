@@ -225,7 +225,7 @@ function buildMemoryContext(memories) {
 // GEMINI RESPONSE PARSER
 // ======================================
 
-export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false } = {}) {
+export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false } = {}) {
   const text = String(rawText || "").trim();
 
   if (!text) {
@@ -311,7 +311,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       }
 
       return {
-        reply: safeNaviText(replyText, 20000),
+        reply: safeNaviText(replyText, videoPlan ? 40000 : 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -2752,7 +2752,7 @@ async function requestGeminiModel({
         throw error;
       }
 
-      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy });
+      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan });
     } catch (error) {
       lastError = error;
       const retryable = error.retryable === true || shouldRetryNaviGeminiError(error);
