@@ -4842,7 +4842,9 @@ async function sendMessageToNavi(options = {}) {
     }
 
     if (options.videoPlan === true) {
-      const reason=String(error?.message||"ارتباط با NAVI ناموفق بود.").slice(0,260);
+      const reason=error?.name === "AbortError"
+        ? "زمان انتظار برای دریافت طرح ویدئو به پایان رسید؛ دوباره تلاش کن."
+        : String(error?.message||"ارتباط با NAVI ناموفق بود.").slice(0,260);
       window.dispatchEvent(new CustomEvent("nava:navi-error",{detail:{message:reason}}));
       // The video studio displays this failure in its own lower result panel.
       return;
