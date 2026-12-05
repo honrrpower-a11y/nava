@@ -56,11 +56,14 @@ test("NAVI object-shaped solid backgrounds normalize to the renderer contract", 
   assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
 });
 
-test("no-photo video scenes support richer built-in vector iconography without generated image assets", () => {
-  for (const symbol of ["globe","puzzle","palette","image","code","wifi","ruler","gear"]) {
+test("no-photo video scenes support topic-matched built-in Canvas illustrations", () => {
+  const symbols = ["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"];
+  for (const symbol of symbols) {
     assert.ok(video.includes(`element.symbol==="${symbol}"`), `Missing Canvas vector renderer for ${symbol}`);
     assert.ok(video.includes(`"${symbol}"`), `Missing allowed symbol ${symbol}`);
   }
   assert.match(video, /if\(!usableImages\.length\)drawNaviGraphicFallback/);
   assert.match(video, /graphicElements\.length<3\|\|graphicElements\.length>16/);
+  assert.match(video, /نزدیک‌ترین تصویرک معنایی را انتخاب کن/);
+  assert.match(video, /هیچ سرویس خارجی/);
 });
