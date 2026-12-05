@@ -31,3 +31,14 @@ test("NAVI keeps the active studio context when restoring a guest's return form"
   assert.equal((restore.match(/showPage\(pending\.pageId\)/g) || []).length, 1);
   assert.ok(restore.indexOf("showPage(pending.pageId)") < restore.indexOf("syncNaviStudioContextFromActivePage()"));
 });
+
+test("NAVI retry status remains in scope when a scene plan cannot be applied", () => {
+  const start = video.indexOf('window.addEventListener("nava:navi-reply"');
+  const end = video.indexOf('manualMotionInput?.addEventListener', start);
+  assert.ok(start >= 0 && end > start, "Could not locate the NAVI scene-plan reply handler.");
+  const handler = video.slice(start, end);
+  assert.match(handler, /let applied=false,applyError="",retryStatus=""/, "Retry status must be declared in the outer reply-handler scope.");
+  assert.match(handler, /retryStatus="طرح اولیه نیاز به اصلاح داشت/, "The automatic-repair status must be assigned in that outer scope.");
+  assert.doesNotMatch(handler, /const retryStatus=/, "Retry status must not be block-scoped inside the repair-only condition.");
+  assert.match(handler, /validationDetail!==retryStatus/, "The final error path must safely compare the validation detail with the retry status.");
+});
