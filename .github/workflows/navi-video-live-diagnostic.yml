@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "tests/video-navi-one-shot-live-diagnostic.mjs"
+      - "video-studio.js"
       - ".github/workflows/navi-video-live-diagnostic.yml"
   workflow_dispatch:
 

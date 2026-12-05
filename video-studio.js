@@ -403,14 +403,14 @@
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
     const reply=String(event.detail.reply||"").trim();
     if(!reply)return;
-    let applied=false,applyError="";
+    let applied=false,applyError="",retryStatus="";
     try{applied=buildNaviScenePlan(reply);}
     catch(error){applyError=String(error?.message||"خطای ناشناخته");console.error("NAVA video scene-plan apply failed:",error);}
     if(smartAutoBuild){
       if(!applied&&!applyError&&naviPlanRetryCount<1&&typeof window.navaVideoNaviRequest==="function"){
         naviPlanRetryCount++;
         const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
-        const retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
+        retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
         const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;

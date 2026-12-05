@@ -18,6 +18,7 @@ on:
       - ".github/workflows/video-engine-smoke.yml"
       - "tests/video-studio-live-e2e.mjs"
       - "tests/image-studio-live-e2e.mjs"
+      - "tests/navi-video-background.test.mjs"
       - "image-studio.js"
   pull_request:
     paths:
@@ -30,6 +31,7 @@ on:
       - "tests/video-studio-live-e2e.mjs"
       - "tests/image-studio-live-e2e.mjs"
       - "image-studio.js"
+      - "tests/navi-video-background.test.mjs"
   workflow_dispatch:
 
 permissions:
@@ -207,6 +209,9 @@ jobs:
         with:
           node-version: "22"
           cache: ""
+
+      - name: Run NAVI video regression tests
+        run: node --test tests/navi-video-background.test.mjs
 
       - name: Validate browser renderer syntax
         run: |
