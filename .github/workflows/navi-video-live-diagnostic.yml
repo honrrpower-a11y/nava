@@ -1,0 +1,62 @@
+name: One-shot live NAVI video diagnostic
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/video-navi-one-shot-live-diagnostic.mjs"
+      - ".github/workflows/navi-video-live-diagnostic.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nava-one-shot-live-video-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  one-shot-live-video:
+    name: One real NAVI request on the deployed site
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
+      NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser test dependencies
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Install FFprobe
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffprobe -version
+      - name: Prepare saved NAVA login session
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$NAVA_PLAYWRIGHT_STORAGE_STATE" ]; then
+            echo "NAVA_PLAYWRIGHT_STORAGE_STATE secret is missing."
+            exit 1
+          fi
+          printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
+          chmod 600 /tmp/nava-playwright-state.json
+      - name: Submit one real video request to the live NAVA site
+        run: node tests/video-navi-one-shot-live-diagnostic.mjs
+      - name: Preserve diagnostic screenshot and generated proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nava-one-shot-live-video-diagnostic
+          path: /tmp/nava-video-diagnostic/*
+          if-no-files-found: ignore
+          retention-days: 7
