@@ -1,4 +1,3 @@
-/* NAVA_APP_BUILD: video-plan-timeout-20261205-1 */
 
 "use strict";
 
@@ -4597,16 +4596,10 @@ async function sendMessageToNavi(options = {}) {
     window.dispatchEvent(new CustomEvent("nava:seo-status", { detail: { status: seoContentQa ? "در حال کنترل کیفیت محتوای سئویی با NAVI…" : seoAction ? "در حال آماده‌سازی اصلاح سئو با NAVI…" : seoStrategy ? "در حال تدوین استراتژی با NAVI…" : "در حال تحلیل گزارش با NAVI…" } }));
   }
 
-  const videoPlanAbortController = options.videoPlan === true && typeof AbortController !== "undefined" ? new AbortController() : null;
-  const abortVideoPlanRequest = videoPlanAbortController ? () => videoPlanAbortController.abort() : null;
-  let videoPlanTimeoutId = 0;
-  if (abortVideoPlanRequest) window.navaAbortVideoPlanRequest = abortVideoPlanRequest;
   try {
     if (isHomePage) requestThreadId = await ensureHomeNaviThread();
-    if (videoPlanAbortController) videoPlanTimeoutId = setTimeout(() => videoPlanAbortController.abort(), 75000);
     const response = await fetch(NAVI_API, {
       method: "POST",
-      ...(videoPlanAbortController ? { signal: videoPlanAbortController.signal } : {}),
       headers: {
         "Content-Type": "application/json",
         "Authorization": "Bearer " + token
@@ -4837,15 +4830,6 @@ async function sendMessageToNavi(options = {}) {
     if (seoReport || seoStrategy || seoAction || seoContentQa) return true;
 
   } catch (error) {
-    // A video-plan request owns its studio status. Never suppress its failure
-    // because an unrelated NAVI session transition changed the global version.
-    if (options.videoPlan === true) {
-      const reason=error?.name === "AbortError"
-        ? "پاسخ NAVI بیش از ۷۵ ثانیه طول کشید؛ درخواست متوقف شد. بریف و عکس‌ها حفظ شده‌اند."
-        : String(error?.message||"ارتباط با NAVI ناموفق بود.").slice(0,260);
-      window.dispatchEvent(new CustomEvent("nava:navi-error",{detail:{message:reason}}));
-      return;
-    }
     if (naviSessionVersion !== requestVersion) return (seoReport || seoStrategy || seoAction || seoContentQa) ? false : undefined;
 
     if (seoContentQa) {
@@ -4855,6 +4839,13 @@ async function sendMessageToNavi(options = {}) {
     if (seoReport || seoStrategy || seoAction || seoContentQa) {
       window.dispatchEvent(new CustomEvent("nava:seo-error", { detail: { message: error?.message || "ارتباط با NAVI ناموفق بود." } }));
       return false;
+    }
+
+    if (options.videoPlan === true) {
+      const reason=String(error?.message||"ارتباط با NAVI ناموفق بود.").slice(0,260);
+      window.dispatchEvent(new CustomEvent("nava:navi-error",{detail:{message:reason}}));
+      // The video studio displays this failure in its own lower result panel.
+      return;
     }
 
     if (selectedImage && localImageContext && getNaviToken()) {
@@ -4898,8 +4889,6 @@ async function sendMessageToNavi(options = {}) {
     }
 
   } finally {
-    if (videoPlanTimeoutId) clearTimeout(videoPlanTimeoutId);
-    if (abortVideoPlanRequest && window.navaAbortVideoPlanRequest === abortVideoPlanRequest) window.navaAbortVideoPlanRequest = null;
     if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction) {
       sendRequest.disabled = false;
       sendRequest.textContent = "ارسال پیام به ناوی";
