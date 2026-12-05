@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-  assert.match(html, /video-studio\\.js\\?v=navi-semantic-icons-audio-retry-20261206-4/);
+    assert.match(html, /video-studio\.js\?v=navi-semantic-icons-audio-retry-20261206-4/);
 });
 
 
