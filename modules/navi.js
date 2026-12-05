@@ -2679,6 +2679,7 @@ async function requestGeminiModel({
   storyPlan = false,
   seoStrategy = false,
   maxAttempts = NAVI_GEMINI_MAX_ATTEMPTS,
+  timeoutMs = NAVI_GEMINI_TIMEOUT,
   fetchImpl = fetch
 }) {
   let lastError = null;
@@ -2687,7 +2688,7 @@ async function requestGeminiModel({
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
-      NAVI_GEMINI_TIMEOUT
+      timeoutMs
     );
 
     try {
@@ -2794,13 +2795,20 @@ export async function requestGemini({
       videoPlan,
       storyPlan,
       seoStrategy,
+      maxAttempts: videoPlan ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
+      timeoutMs: videoPlan ? 35000 : NAVI_GEMINI_TIMEOUT,
       fetchImpl
     });
   } catch (primaryError) {
     if (!shouldUseNaviGeminiFallback(primaryError)) throw primaryError;
 
     const fallbackErrors = [];
-    for (const fallbackModel of NAVI_GEMINI_FALLBACK_MODELS) {
+    // Video-plan requests must finish before the browser's 90-second watchdog.
+    // Bound the primary model to one 35s attempt and allow only one 35s fallback.
+    const fallbackModels = videoPlan
+      ? NAVI_GEMINI_FALLBACK_MODELS.slice(0, 1)
+      : NAVI_GEMINI_FALLBACK_MODELS;
+    for (const fallbackModel of fallbackModels) {
       console.warn("[NAVI] Primary Gemini model unavailable; trying fallback model", {
         primaryModel: GEMINI_MODEL,
         fallbackModel,
@@ -2818,6 +2826,7 @@ export async function requestGemini({
           storyPlan,
           seoStrategy,
           maxAttempts: 1,
+          timeoutMs: videoPlan ? 35000 : NAVI_GEMINI_TIMEOUT,
           fetchImpl
         });
         console.info("[NAVI] Gemini fallback model succeeded", {
