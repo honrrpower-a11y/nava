@@ -355,7 +355,7 @@
       if(!Array.isArray(scene.layers))return true;
       const graphicElements=Array.isArray(scene.graphicElements)?scene.graphicElements:[];
       if(!scene.images.length&&(graphicElements.length<3||graphicElements.length>16))return true;
-      if(graphicElements.some(element=>!element||!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow"].includes(element.type)||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
+      if(graphicElements.some(element=>!element||(!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"].includes(element.type)||(element.type==="icon"&&!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb"].includes(element.symbol)))||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
       const hasText=scene.layers.some(layer=>String(layer?.text||"").trim());
       if(scene.contentMode==="image"&&(hasText||!scene.images.length))return true;
       if(scene.contentMode==="text"&&(scene.images.length||!hasText))return true;
@@ -421,13 +421,13 @@
     try{applied=buildNaviScenePlan(reply);}
     catch(error){applyError=String(error?.message||"خطای ناشناخته");console.error("NAVA video scene-plan apply failed:",error);}
     if(smartAutoBuild){
-      if(!applied&&!applyError&&naviPlanRetryCount<1&&typeof window.navaVideoNaviRequest==="function"){
+      if(!applied&&!applyError&&naviPlanRetryCount<2&&typeof window.navaVideoNaviRequest==="function"){
         naviPlanRetryCount++;
         const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
         const retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. در خروجی حتماً briefInterpretation را با copyMode برابر generate یا verbatim، فهرست requiredContent برای محتوای واقعی، و productionDirectives برای دستورهای اجرایی بیاور؛ دستورهای تولید هرگز متن روی تصویر نیستند. در هر صحنه بدون عکس حتماً ۳ تا ۸ graphicElements با type از rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow، مختصات درصدی x/y/width/height، رنگ هگز، opacity و motion از static/float/pulse/draw تولید کن و ترکیب صحنه‌ها را متنوع نگه دار. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. در خروجی حتماً briefInterpretation را با copyMode برابر generate یا verbatim، فهرست requiredContent برای محتوای واقعی، و productionDirectives برای دستورهای اجرایی بیاور؛ دستورهای تولید هرگز متن روی تصویر نیستند. در هر صحنه بدون عکس حتماً ۳ تا ۸ graphicElements تولید کن؛ از شکل‌های هندسی فقط برای ساختار و تأکید استفاده کن و دست‌کم یک تصویرک معنایی مرتبط با موضوع بساز: type=icon و symbol را از runner/dumbbell/barbell/yoga/ball/book/brain/leaf/chart/lightbulb انتخاب کن. برای ورزش و حرکت، تصویرک دونده/بدن در حرکت، دمبل، هالتر یا توپ را متناسب با پیام انتخاب کن؛ صرفاً چند دایره و مثلث جای تصویرسازی موضوعی را نمی‌گیرد. برای icon نیز x/y/width/height، رنگ هگز، opacity، rotation و motion را تعیین کن. ترکیب صحنه‌ها باید از نظر چیدمان و تصویرک‌ها متنوع باشد. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -438,7 +438,7 @@
       }else{
         const failedStatus=applyError
           ?"اعمال طرح ناوی با خطای اجرایی متوقف شد: "+applyError
-          :"ناوی پس از یک بار بازبینی هم طرح معتبر تولید نکرد؛ هیچ تنظیمی حدسی اعمال نشد. بریف را دوباره ارسال کن.";
+          :"ناوی پس از دو بار بازبینی هم طرح معتبر تولید نکرد؛ هیچ تنظیمی حدسی اعمال نشد. بریف را دوباره ارسال کن.";
         const validationDetail=String($("navaVideoNaviResult")?.textContent||"").trim();
         const surfacedFailure=validationDetail&&validationDetail!==retryStatus?validationDetail:failedStatus;
         resultStatusNavi(surfacedFailure);if(event.detail)event.detail.status=surfacedFailure;
@@ -744,6 +744,21 @@
           ctx.beginPath();ctx.moveTo(-bw/2,-bh/2);ctx.lineTo(bw/2,bh/2);ctx.stroke();
           const angle=Math.atan2(bh,bw),head=Math.min(bw,bh)*.24;
           ctx.beginPath();ctx.moveTo(bw/2,bh/2);ctx.lineTo(bw/2-head*Math.cos(angle-.55),bh/2-head*Math.sin(angle-.55));ctx.lineTo(bw/2-head*Math.cos(angle+.55),bh/2-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();break;
+        }
+        case "icon":{
+          const lw=Math.max(2,Math.min(bw,bh)*.065);ctx.lineWidth=lw;ctx.strokeStyle=color;ctx.fillStyle=color;
+          const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1*bw,y1*bh);ctx.lineTo(x2*bw,y2*bh);ctx.stroke();};
+          const circle=(x,y,r,filled=true)=>{ctx.beginPath();ctx.arc(x*bw,y*bh,r*Math.min(bw,bh),0,Math.PI*2);filled?ctx.fill():ctx.stroke();};
+          if(element.symbol==="runner"){circle(-.12,-.34,.095);line(-.1,-.22,.08,.02);line(-.04,-.12,-.32,.02);line(.01,-.1,.28,-.23);line(.08,.02,-.2,.31);line(.08,.02,.34,.22);}
+          else if(element.symbol==="dumbbell"||element.symbol==="barbell"){line(-.34,0,.34,0);ctx.fillRect(-bw*.42,-bh*.22,bw*.12,bh*.44);ctx.fillRect(bw*.30,-bh*.22,bw*.12,bh*.44);if(element.symbol==="barbell"){ctx.fillRect(-bw*.50,-bh*.34,bw*.08,bh*.68);ctx.fillRect(bw*.42,-bh*.34,bw*.08,bh*.68);}}
+          else if(element.symbol==="yoga"){circle(0,-.31,.09);line(0,-.21,0,.08);line(0,-.04,-.28,.16);line(0,-.04,.28,.16);line(0,.08,-.30,.30);line(0,.08,.30,.30);}
+          else if(element.symbol==="ball"){circle(0,0,.39,false);ctx.beginPath();ctx.arc(0,0,bw*.19,-1.2,1.2);ctx.stroke();ctx.beginPath();ctx.arc(0,0,bw*.19,Math.PI-.9,Math.PI+.9);ctx.stroke();}
+          else if(element.symbol==="book"){ctx.beginPath();ctx.moveTo(-bw*.42,-bh*.30);ctx.quadraticCurveTo(-bw*.15,-bh*.42,0,-bh*.22);ctx.quadraticCurveTo(bw*.15,-bh*.42,bw*.42,-bh*.30);ctx.lineTo(bw*.42,bh*.30);ctx.quadraticCurveTo(bw*.15,bh*.18,0,bh*.34);ctx.quadraticCurveTo(-bw*.15,bh*.18,-bw*.42,bh*.30);ctx.closePath();ctx.stroke();line(0,-.22,0,.34);}
+          else if(element.symbol==="brain"){circle(-.15,-.06,.23,false);circle(.15,-.06,.23,false);line(0,-.25,0,.27);line(-.28,.12,-.08,.12);line(.08,.12,.28,.12);}
+          else if(element.symbol==="leaf"){ctx.beginPath();ctx.moveTo(-bw*.35,bh*.28);ctx.quadraticCurveTo(-bw*.48,-bh*.35,bw*.35,-bh*.30);ctx.quadraticCurveTo(bw*.48,bh*.35,-bw*.35,bh*.28);ctx.stroke();line(-.3,.25,.3,-.25);}
+          else if(element.symbol==="chart"){line(-.38,.34,-.38,-.34);line(-.38,.34,.4,.34);ctx.fillRect(-bw*.25,bh*.02,bw*.12,bh*.30);ctx.fillRect(-bw*.04,-bh*.12,bw*.12,bh*.44);ctx.fillRect(bw*.17,-bh*.30,bw*.12,bh*.62);}
+          else if(element.symbol==="lightbulb"){circle(0,-.08,.25,false);line(-.13,.18,-.1,.32);line(.13,.18,.1,.32);line(-.1,.32,.1,.32);line(-.1,.4,.1,.4);}
+          break;
         }
         default: break;
       }
@@ -1205,6 +1220,7 @@
       let audioBuffer=null,audioCodec=isMp4?"aac":"opus";
       const musicEnabled=selectedMusicMode()!=="none";
       const soundEvents=collectVideoSoundEvents(renderStory);
+      const transitionEvents=soundEvents.filter(event=>event.source==="navi-image-sound");
       if((musicEnabled&&(musicUrl||musicFile))||soundEvents.length){
         const AudioContextClass=window.AudioContext||window.webkitAudioContext;
         if(!AudioContextClass)return false;
@@ -1223,12 +1239,12 @@
             for(let n=0;n<frameCount;n++){
               const t=n/sampleRate,remaining=renderDuration-t,sourceIndex=Math.min(input.length-1,Math.floor(t*decoded.sampleRate));
               const envelope=fade>0?Math.max(0,Math.min(1,t/fade,remaining/fade)):1;
-              out[n]+=input[sourceIndex]*gain*envelope;
+              const duck=transitionEvents.some(event=>Math.abs(t-event.time)<.52)?.34:1;
+              out[n]+=input[sourceIndex]*gain*envelope*duck;
             }
           }
         }
         const addSample=(index,value)=>{if(index<0||index>=frameCount)return;audioBuffer.getChannelData(0)[index]+=value;audioBuffer.getChannelData(1)[index]+=value*.94;};
-        const transitionEvents=soundEvents.filter(event=>event.source==="navi-image-sound");
         const otherSoundEvents=soundEvents.filter(event=>event.source!=="navi-image-sound").slice(0,48);
         [...transitionEvents,...otherSoundEvents].sort((a,b)=>a.time-b.time).forEach(event=>{
           const start=Math.max(0,Math.floor(event.time*sampleRate));if(start>=frameCount)return;
@@ -1251,7 +1267,7 @@
               noiseState^=noiseState+Math.imul(noiseState^(noiseState>>>7),noiseState|61);
               const paperNoise=((noiseState^(noiseState>>>14))>>>0)/2147483648-1;
               const paperEnvelope=Math.sin(Math.PI*p)*(.82-.18*p);
-              sample=(paperNoise*paperEnvelope*.68+Math.sin(2*Math.PI*(210-115*p)*t)*paperEnvelope*.24);
+              sample=(paperNoise*paperEnvelope*.88+Math.sin(2*Math.PI*(210-115*p)*t)*paperEnvelope*.32);
             }else if(event.type==="type"){
               const interval=event.reveal==="word"?1/1.8:event.reveal==="char"?1/8:.16;
               const tick=t%interval;
@@ -1271,7 +1287,7 @@
             // Keep NAVI's image-turn cues clearly audible in the final mix.
             // The preview plays effects as a separate foreground layer; the offline
             // export must compensate for music masking rather than merely encode a track.
-            const effectGain=event.type==="page-turn"?1.28:event.type==="rustle"?1.55:1;
+            const effectGain=event.type==="page-turn"?1.9:event.type==="rustle"?1.75:1;
             addSample(start+n,sample*envelope*effectGain);
           }
         });
