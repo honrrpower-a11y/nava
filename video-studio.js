@@ -1093,7 +1093,7 @@
       '    "photoScale": 1, "photoY": 0.28, "photoSpread": 1,',
       '    "background": "default", "backgroundColor": "#18243b",',
       '    "graphicElements": [{"type":"circle","x":76,"y":22,"width":18,"height":18,"color":"#e5bd62","opacity":0.35,"rotation":0,"filled":false,"motion":"pulse"},{"type":"line","x":12,"y":68,"width":76,"height":1,"color":"#69c7bd","opacity":0.8,"rotation":0,"motion":"draw"},{"type":"diamond","x":18,"y":24,"width":12,"height":12,"color":"#7da8ff","opacity":0.7,"rotation":18,"filled":true,"motion":"float"}],',
-      '    "frame": {"enabled": false, "shape": "portrait", "title": ""},
+      '    "frame": {"enabled": false, "shape": "portrait", "title": ""},',
       '    "layers": ' + JSON.stringify([{text:"متن اختصاصی و مرتبط با محتوای واقعی عکس",colorMode:"auto",position:"top",align:"center",motion:"from-bottom",delay:0,exit:"stay",font:"auto",size:42,style:"normal",orientation:"horizontal",color:"#ffffff",underline:false}]),
       "  }]",
       "}",
