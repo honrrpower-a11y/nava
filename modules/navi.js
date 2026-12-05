@@ -225,7 +225,7 @@ function buildMemoryContext(memories) {
 // GEMINI RESPONSE PARSER
 // ======================================
 
-export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false } = {}) {
+export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false } = {}) {
   const text = String(rawText || "").trim();
 
   if (!text) {
@@ -311,7 +311,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       }
 
       return {
-        reply: safeNaviText(replyText, videoPlan ? 40000 : 20000),
+        reply: safeNaviText(replyText, 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -2679,7 +2679,6 @@ async function requestGeminiModel({
   storyPlan = false,
   seoStrategy = false,
   maxAttempts = NAVI_GEMINI_MAX_ATTEMPTS,
-  timeoutMs = NAVI_GEMINI_TIMEOUT,
   fetchImpl = fetch
 }) {
   let lastError = null;
@@ -2688,7 +2687,7 @@ async function requestGeminiModel({
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
-      timeoutMs
+      NAVI_GEMINI_TIMEOUT
     );
 
     try {
@@ -2752,7 +2751,7 @@ async function requestGeminiModel({
         throw error;
       }
 
-      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan });
+      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy });
     } catch (error) {
       lastError = error;
       const retryable = error.retryable === true || shouldRetryNaviGeminiError(error);
@@ -2801,9 +2800,6 @@ export async function requestGemini({
     if (!shouldUseNaviGeminiFallback(primaryError)) throw primaryError;
 
     const fallbackErrors = [];
-    // Video plans use the same transient-failure retry and fallback chain as
-    // other NAVI requests. A short special timeout caused valid creative plans
-    // to fail before Gemini could finish generating their structured response.
     for (const fallbackModel of NAVI_GEMINI_FALLBACK_MODELS) {
       console.warn("[NAVI] Primary Gemini model unavailable; trying fallback model", {
         primaryModel: GEMINI_MODEL,
@@ -2822,7 +2818,6 @@ export async function requestGemini({
           storyPlan,
           seoStrategy,
           maxAttempts: 1,
-          timeoutMs: videoPlan ? 35000 : NAVI_GEMINI_TIMEOUT,
           fetchImpl
         });
         console.info("[NAVI] Gemini fallback model succeeded", {
@@ -3267,11 +3262,6 @@ async function handleChat({
   // Natural-language requests about remembering remain ordinary conversation;
   // they never bypass the assistant response or trigger storage by themselves.
 
-  // Ensure the account's default thread exists before validating the request.
-  // Video-plan requests intentionally omit threadId and resolve to this thread;
-  // checking it first made first-time accounts fail with a misleading 404.
-  await ensureNaviMainThread(env.NAVA_DB, userId);
-
   const requestedThreadId = String(input.threadId || getNaviMainThreadId(userId));
   const activeThread = await env.NAVA_DB.prepare(`
     SELECT t.thread_id,t.project_id,p.name AS project_name
@@ -3297,6 +3287,8 @@ async function handleChat({
   let conversationMatches = [];
 
   try {
+    await ensureNaviMainThread(env.NAVA_DB, userId);
+
     if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
       const [
         historyResult,
