@@ -2923,6 +2923,7 @@ async function updateNaviMemory(id, memoryValue, button, editor) {
         memory_value: cleanValue
       })
     });
+    if (videoPlanAbortTimer) clearTimeout(videoPlanAbortTimer);
 
     let data;
 
@@ -4598,6 +4599,10 @@ async function sendMessageToNavi(options = {}) {
 
   try {
     if (isHomePage) requestThreadId = await ensureHomeNaviThread();
+    const videoPlanAbortController = options.videoPlan === true ? new AbortController() : null;
+    const videoPlanAbortTimer = videoPlanAbortController
+      ? setTimeout(() => videoPlanAbortController.abort(), 75000)
+      : null;
     const response = await fetch(NAVI_API, {
       method: "POST",
       headers: {
@@ -4605,6 +4610,7 @@ async function sendMessageToNavi(options = {}) {
         "Authorization": "Bearer " + token
       
       },
+      ...(videoPlanAbortController ? { signal: videoPlanAbortController.signal } : {}),
       body: JSON.stringify({
         message: finalMessage,
         page: options.videoPlan === true ? "avPage" : resolvedRequestPage,
