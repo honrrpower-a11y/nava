@@ -46,3 +46,28 @@ test("video scene plans are carried inside NAVI's required outer JSON reply enve
   assert.equal(JSON.parse(parsed.reply).schema, "nava.video.scene-plan.v1");
   assert.equal(parsed.structured, true);
 });
+
+test("long structured video scene plans are not truncated before the renderer handoff", () => {
+  const longCopy = "متن اختصاصی صحنه ".repeat(1500);
+  const scenePlan = JSON.stringify({
+    schema: "nava.video.scene-plan.v1",
+    scenes: [{ duration: 8, images: [1], layout: "single", layers: [{ text: longCopy }] }]
+  });
+  assert.ok(scenePlan.length > 20000);
+  const envelope = JSON.stringify({
+    reply: scenePlan,
+    officeAction: null,
+    memoryProposals: []
+  });
+  const parsed = parseNaviGeminiResponse(envelope, { videoPlan: true });
+  assert.equal(parsed.reply, scenePlan);
+  assert.equal(JSON.parse(parsed.reply).schema, "nava.video.scene-plan.v1");
+  assert.equal(JSON.parse(parsed.reply).scenes[0].layers[0].text, longCopy);
+});
+
+test("ordinary NAVI replies retain the existing 20,000-character cap", () => {
+  const longReply = "پاسخ معمولی ".repeat(2500);
+  const envelope = JSON.stringify({ reply: longReply, officeAction: null, memoryProposals: [] });
+  const parsed = parseNaviGeminiResponse(envelope);
+  assert.equal(parsed.reply.length, 20000);
+});
