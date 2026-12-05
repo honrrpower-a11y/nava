@@ -9,7 +9,7 @@ test("ordinary NAVI messages retain the 12,000-character limit", () => {
 });
 
 test("only isolated video-plan requests on the video page receive the larger limit", () => {
-  assert.equal(getNaviMessageLimit({ videoPlan: true }, "avPage"), 24000);
+  assert.equal(getNaviMessageLimit({ videoPlan: true }, "avPage"), 30000);
   assert.equal(getNaviMessageLimit({ videoPlan: true }, "homePage"), 12000);
   assert.equal(getNaviMessageLimit({ videoPlan: true }, "officePage"), 12000);
 });
@@ -22,7 +22,7 @@ test("SEO report handoffs receive a larger limit only on the SEO page", () => {
 
 test("conversation preparation preserves an SEO report above the ordinary 12,000-character cap", () => {
   const report = "گزارش سئو " + "جزئیات یافته‌ها ".repeat(1200);
-  const contents = prepareNaviHistory([], report, 24000);
+  const contents = prepareNaviHistory([], report, 30000);
   assert.equal(contents[0].role, "user");
   // NAVI text sanitization trims surrounding whitespace but must not truncate the report.
   assert.equal(contents[0].parts[0].text, report.trim());
