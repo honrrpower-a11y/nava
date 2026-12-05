@@ -226,7 +226,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=navi-creative-graphics-intent-audio-20261205-3"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-semantic-icons-audio-retry-20261206-4"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
@@ -235,6 +235,9 @@ jobs:
           assert.match(js, /۳ تا ۸ graphicElements/, "Automatic plan repair must preserve NAVI-authored no-photo graphic requirements.");
           assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
           assert.ok(js.includes("const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[]"), "The renderer must execute graphic primitives authored by NAVI.");
+          assert.match(js, /element.type==="icon"/, "The renderer must validate NAVI-selected semantic pictogram types.");
+          assert.match(js, /element.symbol==="runner"/, "The renderer must draw subject-specific sports pictograms.");
+          assert.match(js, /const duck=transitionEvents\.some/, "Uploaded music must duck around NAVI-selected image sound cues.");
           assert.ok(js.includes("graphicElements.length<3"), "Every text-only NAVI scene must include a real graphic composition.");
           assert.ok(js.includes("graphicElements:JSON.parse(card.dataset.naviGraphicElements||\"[]\")"), "NAVI graphic decisions must survive scene serialization.");
           assert.ok(js.includes("case \"grid\"") && js.includes("case \"arrow\""), "The renderer must support multiple generic graphic primitives.");
