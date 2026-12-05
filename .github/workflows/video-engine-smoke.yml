@@ -373,6 +373,7 @@ jobs:
           assert.doesNotMatch(js, /const transitionSound=\(\{cut:/, "Visual transitions must never select image sound effects");
           assert.match(js, /buildNaviScenePlan\(reply\)/, "NAVI replies must be applied through the structured scene-plan executor");
           assert.match(js, /قاعده خلاقیت پیش‌فرض[\s\S]*?برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی/, "NAVI must write its own copy for photos when the brief is empty");
+          assert.match(js, /contentMode=mixed[\s\S]*?contentMode=image فقط برای صحنه عکس‌دارِ بدون متن/, "Photo scenes with NAVI-authored copy must use the mixed content mode; image-only is reserved for explicit no-text requests");
           assert.match(js, /در حالت پیش‌فرض برای هر صحنه عکس‌دار یک افکت شنیدنی/, "NAVI must choose photo sound effects by default");
           assert.match(app, /خودت نویسنده و طراح روایت هستی[\s\S]*?هر صحنه عکس‌دار بدون حداقل یک لایه متن معنادار ناقص است/, "NAVI must author meaningful text for user-provided photos");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes without NAVI-authored text must be rejected unless the user explicitly requests no text");
