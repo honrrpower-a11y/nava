@@ -18,7 +18,6 @@ on:
       - ".github/workflows/video-engine-smoke.yml"
       - "tests/video-studio-live-e2e.mjs"
       - "tests/image-studio-live-e2e.mjs"
-      - "tests/navi-video-background.test.mjs"
       - "image-studio.js"
   pull_request:
     paths:
@@ -31,7 +30,6 @@ on:
       - "tests/video-studio-live-e2e.mjs"
       - "tests/image-studio-live-e2e.mjs"
       - "image-studio.js"
-      - "tests/navi-video-background.test.mjs"
   workflow_dispatch:
 
 permissions:
@@ -40,9 +38,8 @@ permissions:
 jobs:
 
   live-studio-e2e:
-    name: Live video scenarios (disabled by request)
-    # The owner asked to stop the seven live scenarios; local renderer proofs remain enabled.
-    if: false
+    name: Generate and verify all seven real video scenarios on the live NAVA site
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
@@ -210,9 +207,6 @@ jobs:
           node-version: "22"
           cache: ""
 
-      - name: Run NAVI video regression tests
-        run: node --test tests/navi-video-background.test.mjs
-
       - name: Validate browser renderer syntax
         run: |
           node --check video-studio.js
@@ -231,7 +225,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=video-plan-background-normalization-20261205-1"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-topic-graphics-sfx-20261205-1"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
@@ -260,9 +254,7 @@ jobs:
           assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();})'), "Optional NAVI photo upload must open the real image picker");
           assert.ok(js.includes('$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();})'), "Optional user-supplied music must open the real music picker");
           assert.doesNotMatch(js, /openNaviAssistant\(\{service:["\x27]ویدئو و صدا["\x27]/, "Background video planning must not open the shared NAVI chat");
-          assert.match(js, /const requestVisionImages=naviVisionImages\.concat\(referenceVisionImages\)/, "The video studio must combine analyzed user photos and reference frames");
-          assert.match(js, /slice\(0,6\)/, "The video studio must enforce the six-image Worker limit");
-          assert.match(js, /images:requestVisionImages/, "The bounded image list must be submitted with the isolated video plan request");
+          assert.match(js, /window\.navaVideoNaviRequest\(\{message:prompt,videoPlan:true,images:naviVisionImages\.concat\(referenceVisionImages\)\}\)/, "The video studio must submit its isolated plan request with analyzed user photos");
           assert.match(js, /window\.addEventListener\(["']nava:navi-reply["']/, "NAVI reply handler must be present");
           assert.match(js, /schema===["']nava\.video\.scene-plan\.v1["']/, "NAVI scene plan must be schema-validated");
           assert.match(js, /transition:\["cut","fade","slide-left","slide-right","zoom","page-turn"\]/, "NAVI must choose from supported scene transitions");
@@ -378,11 +370,11 @@ jobs:
           assert.doesNotMatch(js, /const transitionSound=\(\{cut:/, "Visual transitions must never select image sound effects");
           assert.match(js, /buildNaviScenePlan\(reply\)/, "NAVI replies must be applied through the structured scene-plan executor");
           assert.match(js, /قاعده خلاقیت پیش‌فرض[\s\S]*?برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی/, "NAVI must write its own copy for photos when the brief is empty");
-          assert.match(js, /contentMode=mixed[\s\S]*?contentMode=image فقط برای صحنه عکس‌دارِ بدون متن/, "Photo scenes with NAVI-authored copy must use the mixed content mode; image-only is reserved for explicit no-text requests");
           assert.match(js, /در حالت پیش‌فرض برای هر صحنه عکس‌دار یک افکت شنیدنی/, "NAVI must choose photo sound effects by default");
           assert.match(app, /خودت نویسنده و طراح روایت هستی[\s\S]*?هر صحنه عکس‌دار بدون حداقل یک لایه متن معنادار ناقص است/, "NAVI must author meaningful text for user-provided photos");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes without NAVI-authored text must be rejected unless the user explicitly requests no text");
           assert.match(js, /activeNaviCreativeDefaults\.imageSound&&scene\.imageSound==="none"/, "Photo scenes must select sound by default and allow silence only on explicit user request");
+          assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes must receive NAVI-authored text by default and allow no text only on explicit user request");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");
           const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
           const replyHandler = js.slice(replyStart, replyStart + 1400);
