@@ -44,8 +44,8 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
   assert.match(handler, /validationDetail!==retryStatus/, "The final error path must safely compare the validation detail with the retry status.");
 });
 
-test("live page loads the cache-busted NAVI video retry fix", () => {
-  assert.match(html, /video-studio\.js\?v=video-plan-retry-status-fix-20261205-1/);
+test("live page loads the cache-busted NAVI video background normalization fix", () => {
+  assert.match(html, /video-studio\.js\?v=video-plan-background-normalization-20261205-1/);
 });
 
 
