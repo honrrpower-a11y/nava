@@ -110,7 +110,7 @@ test("Gemini tries the second fallback model when the first fallback is also una
   assert.match(urls[3], /models\/gemini-3\.5-flash:generateContent$/);
 });
 
-test("video-plan Gemini requests use a bounded primary attempt and at most one bounded fallback", async () => {
+test("video-plan Gemini requests retain transient retries and the full fallback chain", async () => {
   const urls = [];
   const fetchImpl = async url => {
     urls.push(String(url));
@@ -135,9 +135,10 @@ test("video-plan Gemini requests use a bounded primary attempt and at most one b
   });
 
   assert.equal(result.reply, "طرح ویدئو");
-  assert.equal(urls.length, 2, "video plans get one primary attempt and one fallback, not the multi-minute general retry chain");
+  assert.equal(urls.length, 3, "video plans retry the transient primary failure once, then use the fallback model");
+  assert.equal(urls[0], urls[1], "the primary model receives its configured transient retry");
   assert.match(urls[0], /models\/gemini-3\.5-flash-lite:generateContent$/);
-  assert.match(urls[1], /models\/gemini-3\.8-flash:generateContent$/);
+  assert.match(urls[2], /models\/gemini-3\.8-flash:generateContent$/);
 });
 
 test("Gemini fallback is limited to retryable upstream failures", () => {
