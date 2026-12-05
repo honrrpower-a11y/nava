@@ -247,6 +247,16 @@
       const contentMode = hasImages ? (hasText ? "mixed" : "image") : (hasText ? "text" : requestedMode);
       let background = scene.background ?? "default";
       let backgroundColor = scene.backgroundColor ?? "#18243b";
+      // NAVI may describe a solid/gradient background as an object instead
+      // of the renderer's string enum. Normalize that shape before validation.
+      if (background && typeof background === "object" && !Array.isArray(background)) {
+        const backgroundType = String(background.type || background.mode || "solid").toLowerCase();
+        const suppliedColor = String(background.color || background.backgroundColor || "");
+        if (/^#[0-9a-f]{6}$/i.test(suppliedColor)) backgroundColor = suppliedColor;
+        background = ["default","black","light","warm","solid","gradient"].includes(backgroundType)
+          ? backgroundType
+          : "solid";
+      }
       if (typeof background === "string" && /^#[0-9a-f]{6}$/i.test(background)) {
         backgroundColor = background;
         background = "solid";
