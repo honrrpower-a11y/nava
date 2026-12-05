@@ -257,7 +257,7 @@
         align: enumValue(layer.align, allowed.align, "center"),
         motion: enumValue(layer.motion === "fade-in" ? "fade" : layer.motion, allowed.motion, "auto"),
         reveal: enumValue(layer.reveal, allowed.reveal, "none"),
-        sound: enumValue(layer.sound, allowed.sound, "none"),
+        sound: enumValue(layer.sound, allowed.sound, layer.reveal==="char"?"type":layer.reveal==="word"?"click":layer.motion==="scale-in"?"pop":"chime"),
         exit: enumValue(layer.exit, allowed.exit, "stay"),
         font: enumValue(["sans-serif","sans"].includes(layer.font) ? "auto" : layer.font, allowed.font, "auto"),
         style: enumValue(layer.style, allowed.style, "normal"),
@@ -316,37 +316,7 @@
       const quantity=(match[1]+" "+match[2]).replace(/\s+/g," ");
       if(!plannedCopy.includes(quantity))briefCoverageIssues.push("عبارت عددی «"+quantity+"»");
     }
-    const stopWords=new Set(["برای","باید","شود","کن","کنید","بکن","بگذار","بگذارید","داشته","است","هست","باشد","همراه","سپس","بعد","قبل","روی","داخل","خارج","بدون","با","از","به","در","را","که","این","آن","یک","و","یا","تا","اگر","اما","هم","هر","همه","خود","مناسب","متناسب","کوتاه","بلند","بیشتر","کمتر","درباره","موضوع","بساز","بسازید","ایجاد","نمایش","ده","دهید","بده","بدهید","ویدئو","ویدیوی","کلیپ","بسازم","ساخت"]);
-    const synonyms=[
-      ["گوشی","موبایل","تلفن","اسمارتفون"],
-      ["دور","کنار","جدا"],
-      ["دسترس","دسترسى","دسترسی"],
-      ["استراحت","وقفه","مکث"],
-      ["مطالعه","درس","خواندن"],
-      ["تمرکز","حواس"],
-      ["عکس","تصویر","عکسها","تصاویر"],
-      ["موسیقی","آهنگ","موزیک"]
-    ];
-    const canonicalWord=word=>{
-      const group=synonyms.find(items=>items.includes(word));
-      return group?group[0]:word;
-    };
-    const briefTokens=originalBrief.split(" ").filter(word=>word.length>=3&&!stopWords.has(word)&&!/^[0-9]+$/.test(word));
-    const clauses=String(briefInput?.value||"").split(/[:：,،;؛\n]+|\bسپس\b|\bبعد از آن\b/g)
-      .map(normalizeBriefText).filter(clause=>clause.length>=8);
-    const uniqueClauses=[...new Set(clauses)];
-    const structuralDirective=/(?:بدون\s+(?:عکس|تصویر|موسیقی|آهنگ|موزیک)|خطوط?|اشکال|کارت(?:های)?\s+بصری|گرافیک|موشن\s*گرافیک|پس\s*زمینه|قاب\b|ترنزیشن|انتقال\s+تصویری)/;
-    for(const clause of uniqueClauses){
-      // Visual/media constraints are properties of the scene plan and export settings,
-      // not copy that must be printed as on-screen text.
-      if(structuralDirective.test(clause))continue;
-      const anchors=[...new Set(clause.split(" ").filter(word=>word.length>=3&&!stopWords.has(word)&&!/^[0-9]+$/.test(word)).map(canonicalWord))];
-      if(!anchors.length)continue;
-      const matched=anchors.filter(anchor=>plannedCopy.split(" ").some(word=>canonicalWord(word)===anchor));
-      const required=Math.min(2,Math.max(1,Math.ceil(anchors.length*0.45)));
-      if(matched.length<required)briefCoverageIssues.push("مورد صریح «"+clause+"»");
-    }
-    const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
+    // Do not require instruction words (e.g. «روی عکس شعر بنویس») to appear verbatim in the creative copy.\n    // The prompt carries semantic intent; this validator retains hard constraints (quantities/media) below.\n    const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
     if(requestsNoPhotos&&plan.scenes.some(scene=>(scene.images||[]).length>0))briefCoverageIssues.push("محدودیت ساختاری «بدون عکس»");
     const requestsNoMusic=/بدون\s+(?:موسیقی|آهنگ|موزیک)/.test(originalBrief);
     if(requestsNoMusic&&(musicFile||musicUrl))briefCoverageIssues.push("محدودیت ساختاری «بدون موسیقی»");
@@ -1087,11 +1057,11 @@
       "- فقط وقتی متن مشخصی را عیناً درج کن که کاربر صریحاً خواسته باشد همان متن را در کلیپ قرار بده. اگر متن مشخصی ارائه نکرده، خودت متن نهایی را بنویس. گیومه یا نشانه‌گذاری معیار تشخیص نیست.",
       "- متن‌های روی تصویر را کوتاه، دقیق و وفادار به بریف، با نگارش تازه و مستقل بنویس؛ دستور کاربر را کپشن نکن و یک جمله را در همه صحنه‌ها تکرار نکن. هر عکس/صحنه فقط متن مرتبط با همان عکس را نمایش دهد. غلط املایی و عبارت‌های کلیشه‌ای نداشته باش.",
       "- در هر صحنه فقط متن‌های ضروری همان صحنه را نمایش بده. متن عکس‌ها و صحنه‌های قبلی نباید در صحنه بعدی باقی بماند؛ برای هر صحنه ورود و خروج مستقل طراحی کن. متن قبلی فقط وقتی بماند که یک برچسب ثابت کوچک و واقعاً ضروری برای پیوستگی روایت باشد؛ هرگز متن‌های آموزشی قبلی را روی هم انباشته نکن.",
-      "- delay زمان شروع هر لایه از ابتدای همان صحنه است. ورود لایه‌ها را مرحله‌ای و با فاصله معنادار طراحی کن؛ دو متن مهم را هم‌زمان وارد نکن.",
+      "- delay زمان شروع هر لایه از ابتدای همان صحنه است. ورود لایه‌ها را مرحله‌ای و با فاصله معنادار طراحی کن؛ دو متن مهم را هم‌زمان وارد نکن.",\n      "- برای هر لایه متنی که به‌صورت تایپی یا مرحله‌ای ظاهر می‌شود، مقدار sound را متناسب با reveal تعیین کن؛ برای تایپ حرف‌به‌حرف از type استفاده کن و برای نمایش واژه‌ای از click یا pop. افکت صوتی متن مستقل از افکت صوتی عکس است.",
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
       "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: هر عکس/صحنه متن مستقل و کوتاه خودش را داشته باشد؛ در پایان صحنه متن‌های آن پاک شوند و متن صحنه بعدی از صفر آغاز شود. درون یک صحنه فقط یک پیام اصلی و چند نکته مرتبط را با ورود مرحله‌ای نمایش بده؛ هرگز نوشته‌های عکس‌های مختلف را به صفحه بعد منتقل نکن. حرکت متن باید نرم و متناسب با تصویر باشد.",
-      "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
+      "- اگر کاربر شعر خواسته است، شعر واقعی و روان فارسی بنویس؛ کلمه «شعر» یا دستور کاربر را روی تصویر ننویس. شعر را با حفظ پیوستگی معنا در چند سطر/لایه و در صورت نیاز میان عکس‌ها تقسیم کن؛ هر عکس باید سطر یا بخش مرتبط خودش را داشته باشد.",\n      "- برای نوشته‌ها افکت صوتی متناسب با شیوه نمایش انتخاب کن: reveal=char با sound=type برای حس تایپ، reveal=word با sound=click برای ورود واژه‌ای، و برای ورودهای ضربه‌ای/نرم از pop یا chime استفاده کن. افکت‌ها را در صحنه‌های متوالی متنوع کن؛ از تکرار بی‌دلیل یک صدا بپرهیز و اگر حرکت متن آرام است صدای ظریف و کوتاه انتخاب کن.",\n      "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
       "",
       "۴) صدای هوشمند تصاویر:",
       "- در حالت پیش‌فرض برای هر صحنه عکس‌دار یک افکت شنیدنی و متناسب با محتوای همان عکس و نقش روایی آن انتخاب کن؛ افکت‌ها را تکراری یا بر اساس transition انتخاب نکن. فقط اگر کاربر صریحاً حذف افکت‌های صوتی را خواسته است imageSound=none مجاز است.",
