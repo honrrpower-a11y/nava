@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const video = readFileSync(new URL("../video-studio.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 test("NAVI video creation runs in the background without opening or writing to chat", () => {
   const requestBlock = video.match(/\$\("navaVideoAskNavi"\)[\s\S]*?\n\s*\}\);/)?.[0] || "";
@@ -41,4 +42,8 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
   assert.match(handler, /retryStatus="طرح اولیه نیاز به اصلاح داشت/, "The automatic-repair status must be assigned in that outer scope.");
   assert.doesNotMatch(handler, /const retryStatus=/, "Retry status must not be block-scoped inside the repair-only condition.");
   assert.match(handler, /validationDetail!==retryStatus/, "The final error path must safely compare the validation detail with the retry status.");
+});
+
+test("live page loads the cache-busted NAVI video retry fix", () => {
+  assert.match(html, /video-studio\\.js\\?v=video-plan-retry-status-fix-20261205-1/);
 });
