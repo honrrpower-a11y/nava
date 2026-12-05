@@ -394,7 +394,7 @@
     refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("طرح اختصاصی ناوی اعمال شد: "+plan.scenes.length+" صحنه با تنظیمات مستقل.");return true;
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;}
-  function startNaviPlanWatchdog(){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=setTimeout(()=>{naviPlanWatchdog=0;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;try{window.navaAbortVideoPlanRequest?.();}catch(_){}resultStatusNavi("پاسخ NAVI پس از ۹۰ ثانیه دریافت نشد؛ درخواست متوقف شد. عکس‌ها و بریف حفظ شده‌اند. لطفاً دوباره تلاش کن.");},90000);}
+  function startNaviPlanWatchdog(){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=setTimeout(()=>{naviPlanWatchdog=0;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;try{window.navaAbortVideoPlanRequest?.();}catch(_){}resultStatusNavi("پاسخ NAVI پس از ۸۰ ثانیه دریافت نشد؛ درخواست متوقف شد. عکس‌ها و بریف حفظ شده‌اند. لطفاً دوباره تلاش کن.");},80000);}
   window.addEventListener("nava:navi-error",event=>{if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;const currentStatus=String($("navaVideoNaviResult")?.textContent||"");if(!smartAutoBuild&&currentStatus.includes("پاسخ NAVI پس از ۹۰ ثانیه"))return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("ساخت طرح متوقف شد: "+String(event.detail?.message||"ارتباط با ناوی ناموفق بود.")+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند و می‌توانی دوباره تلاش کنی.");});
   window.addEventListener("nava:navi-reply",event=>{
     if(event.detail?.videoPlan===true&&event.detail?.service==="ویدئو و صدا"){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;}
