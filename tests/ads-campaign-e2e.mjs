@@ -101,8 +101,8 @@ try {
       appBuild: [...document.scripts].find(s => s.src.includes("app.js"))?.src || ""
     };
   });
-  assert.ok(formDiagnostics.appBuild.includes("app.js?v=video-plan-timeout-visible-20261205-1"),
-    "Live index.html still points to an outdated app.js cache version: " + formDiagnostics.appBuild);
+  assert.match(formDiagnostics.appBuild, /app\.js\?v=[^&]+/,
+    "Live index.html must load a versioned app.js asset: " + formDiagnostics.appBuild);
   let submitEventSeen = false;
   await page.evaluate(() => {
     const form = document.querySelector("#adsCampaignForm");

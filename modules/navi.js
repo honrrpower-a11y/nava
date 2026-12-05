@@ -43,7 +43,7 @@ import {
 const NAVI_VERSION = "1.0";
 const NAVI_MAX_MESSAGE = 12000;
 // Isolated creative plans need a larger prompt budget than ordinary chat.
-const NAVI_MAX_VIDEO_PLAN_MESSAGE = 24000;
+const NAVI_MAX_VIDEO_PLAN_MESSAGE = 30000;
 const NAVI_MAX_STORY_PLAN_MESSAGE = 24000;
 // SEO audits carry a complete page report; keep it intact through prompt assembly.
 const NAVI_MAX_SEO_REPORT_MESSAGE = 24000;
@@ -225,7 +225,7 @@ function buildMemoryContext(memories) {
 // GEMINI RESPONSE PARSER
 // ======================================
 
-export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false } = {}) {
+export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false } = {}) {
   const text = String(rawText || "").trim();
 
   if (!text) {
@@ -311,7 +311,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       }
 
       return {
-        reply: safeNaviText(replyText, 20000),
+        reply: safeNaviText(replyText, videoPlan ? 30000 : 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -328,7 +328,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
   // Plain-text fallback remains a user-visible answer, but cannot create
   // memory proposals because no structured proposal data was supplied.
   return {
-    reply: safeNaviText(unfenced, 20000),
+    reply: safeNaviText(unfenced, videoPlan ? 30000 : 20000),
     memoryProposals: [],
     navigation: null,
     structured: false
@@ -2751,7 +2751,7 @@ async function requestGeminiModel({
         throw error;
       }
 
-      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy });
+      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan });
     } catch (error) {
       lastError = error;
       const retryable = error.retryable === true || shouldRetryNaviGeminiError(error);
