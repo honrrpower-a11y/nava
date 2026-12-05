@@ -93,16 +93,18 @@ jobs:
         shell: bash
         run: |
           for attempt in $(seq 1 60); do
-            if curl -fsS "https://honrrpower-a11y.github.io/nava/" -o /tmp/nava-live-index.html &&
-               grep -q 'app.js?v=video-plan-timeout-visible-20261205-1' /tmp/nava-live-index.html &&
-               curl -fsS "https://honrrpower-a11y.github.io/nava/app.js?v=video-plan-timeout-visible-20261205-1" -o /tmp/nava-live-app.js &&
-               grep -q 'ads-submit-direct-handler-20261202' /tmp/nava-live-app.js; then
-              echo "The live index.html and cache-busted advertising JavaScript both reference the current submit fix."
-              exit 0
+            if curl -fsS "https://honrrpower-a11y.github.io/nava/" -o /tmp/nava-live-index.html; then
+              app_src="$(grep -oE 'app\.js\?v=[^"'"'"']+' /tmp/nava-live-index.html | head -n 1 || true)"
+              if [ -n "$app_src" ] &&
+                 curl -fsS "https://honrrpower-a11y.github.io/nava/$app_src" -o /tmp/nava-live-app.js &&
+                 grep -q 'ads-submit-direct-handler-20261202' /tmp/nava-live-app.js; then
+                echo "Verified: the currently deployed app.js contains the advertising submit fix; no unrelated video cache key is required."
+                exit 0
+              fi
             fi
             sleep 10
           done
-          echo "Timed out waiting for the matching NAVA Pages deployment."
+          echo "Timed out waiting for the live NAVA app.js advertising submit fix."
           exit 1
       - name: Test live advertising campaign and creative handoffs
         env:
