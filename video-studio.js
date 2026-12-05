@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;let naviPlanWatchdog=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -394,8 +394,9 @@
     refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("طرح اختصاصی ناوی اعمال شد: "+plan.scenes.length+" صحنه با تنظیمات مستقل.");return true;
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;}
-  window.addEventListener("nava:navi-error",event=>{if(!smartAutoBuild)return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("ساخت طرح متوقف شد: "+String(event.detail?.message||"ارتباط با ناوی ناموفق بود.")+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند و می‌توانی دوباره تلاش کنی.");});
+  window.addEventListener("nava:navi-error",event=>{if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;if(!smartAutoBuild)return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("ساخت طرح متوقف شد: "+String(event.detail?.message||"ارتباط با ناوی ناموفق بود.")+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند و می‌توانی دوباره تلاش کنی.");});
   window.addEventListener("nava:navi-reply",event=>{
+    if(event.detail?.videoPlan===true&&event.detail?.service==="ویدئو و صدا"){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;}
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
     if(event.detail?.videoPlan!==true||event.detail?.service!=="ویدئو و صدا")return;
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
@@ -1115,8 +1116,10 @@
       "موسیقی انتخاب‌شده: " + musicInfo
     ].join("\n");
     if(typeof window.navaVideoNaviRequest==="function"){
+      if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);
+      naviPlanWatchdog=setTimeout(()=>{naviPlanWatchdog=0;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;try{window.navaAbortVideoPlanRequest?.();}catch(_){}resultStatusNavi("پاسخ NAVI پس از ۹۰ ثانیه دریافت نشد؛ درخواست متوقف شد. عکس‌ها و بریف حفظ شده‌اند. لطفاً دوباره تلاش کن.");},90000);
       const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
-      if(!submitted){smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
+      if(!submitted){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
     }else{smartAutoBuild=false;result.textContent="ارسال خودکار به NAVI در دسترس نیست؛ صفحه را به‌روزرسانی کن.";}
 
   });
