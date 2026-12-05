@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=no-photo-vector-graphics-20261206-1/);
+    assert.match(html, /video-studio\.js\?v=glassmorphism-topic-scenes-20261206-1/);
 });
 
 
@@ -65,6 +65,11 @@ test("no-photo video scenes support topic-matched built-in Canvas illustrations"
   assert.match(video, /if\(!usableImages\.length\)drawNaviGraphicFallback/);
   assert.match(video, /graphicElements\.length<3\|\|graphicElements\.length>16/);
   assert.match(video, /نزدیک‌ترین تصویرک معنایی را انتخاب کن/);
+  assert.match(video, /style==="glass"/);
+  assert.match(video, /rgba\(255,255,255,\.46\)/);
+  assert.match(video, /"glass"/);
+  assert.match(app, /artDirection=glass/);
+  assert.match(app, /پنل‌های شیشه‌ای نیمه‌شفاف/);
   assert.match(app, /کتابخانهٔ تصویری برداری داخلی/);
   assert.match(app, /از سرویس تولید تصویر\/ویدئو، مدل تصویرساز/);
 });
