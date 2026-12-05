@@ -354,7 +354,7 @@
       if(!scene.frame||typeof scene.frame.enabled!=="boolean"||!allowed.frameShape.includes(scene.frame.shape))return true;
       if(!Array.isArray(scene.layers))return true;
       const graphicElements=Array.isArray(scene.graphicElements)?scene.graphicElements:[];
-      if(!scene.images.length&&(graphicElements.length<3||graphicElements.length>16))return true;
+      if(!scene.images.length&&(graphicElements.length<3||graphicElements.length>16||!graphicElements.some(element=>element?.type==="icon")))return true;
       if(graphicElements.some(element=>!element||(!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"].includes(element.type)||(element.type==="icon"&&!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb"].includes(element.symbol)))||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
       const hasText=scene.layers.some(layer=>String(layer?.text||"").trim());
       if(scene.contentMode==="image"&&(hasText||!scene.images.length))return true;
