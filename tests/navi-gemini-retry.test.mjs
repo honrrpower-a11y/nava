@@ -110,6 +110,36 @@ test("Gemini tries the second fallback model when the first fallback is also una
   assert.match(urls[3], /models\/gemini-3\.5-flash:generateContent$/);
 });
 
+test("video-plan Gemini requests use a bounded primary attempt and at most one bounded fallback", async () => {
+  const urls = [];
+  const fetchImpl = async url => {
+    urls.push(String(url));
+    if (String(url).includes("gemini-3.5-flash-lite")) {
+      return new Response(JSON.stringify({
+        error: { status: "UNAVAILABLE", message: "primary unavailable" }
+      }), { status: 503, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      candidates: [{
+        content: { parts: [{ text: JSON.stringify({ reply: "طرح ویدئو" }) }] }
+      }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const result = await requestGemini({
+    apiKey: "test-key",
+    systemInstruction: "Return JSON.",
+    contents: [{ role: "user", parts: [{ text: "Build a video plan." }] }],
+    videoPlan: true,
+    fetchImpl
+  });
+
+  assert.equal(result.reply, "طرح ویدئو");
+  assert.equal(urls.length, 2, "video plans get one primary attempt and one fallback, not the multi-minute general retry chain");
+  assert.match(urls[0], /models\/gemini-3\.5-flash-lite:generateContent$/);
+  assert.match(urls[1], /models\/gemini-3\.8-flash:generateContent$/);
+});
+
 test("Gemini fallback is limited to retryable upstream failures", () => {
   for (const status of [408, 425, 429, 500, 502, 503, 504]) {
     assert.equal(shouldUseNaviGeminiFallback({ httpStatus: status }), true);
