@@ -3271,6 +3271,11 @@ async function handleChat({
   // Natural-language requests about remembering remain ordinary conversation;
   // they never bypass the assistant response or trigger storage by themselves.
 
+  // Ensure the account's default thread exists before validating the request.
+  // Video-plan requests intentionally omit threadId and resolve to this thread;
+  // checking it first made first-time accounts fail with a misleading 404.
+  await ensureNaviMainThread(env.NAVA_DB, userId);
+
   const requestedThreadId = String(input.threadId || getNaviMainThreadId(userId));
   const activeThread = await env.NAVA_DB.prepare(`
     SELECT t.thread_id,t.project_id,p.name AS project_name
@@ -3296,8 +3301,6 @@ async function handleChat({
   let conversationMatches = [];
 
   try {
-    await ensureNaviMainThread(env.NAVA_DB, userId);
-
     if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
       const [
         historyResult,
