@@ -353,6 +353,9 @@
       if(!Number.isFinite(Number(scene.photoScale))||Number(scene.photoScale)<0.82||Number(scene.photoScale)>1.16||!Number.isFinite(Number(scene.photoY))||Number(scene.photoY)<0.16||Number(scene.photoY)>0.40||!Number.isFinite(Number(scene.photoSpread))||Number(scene.photoSpread)<0.7||Number(scene.photoSpread)>1.3||!/^#[0-9a-f]{6}$/i.test(String(scene.backgroundColor||"")))return true;
       if(!scene.frame||typeof scene.frame.enabled!=="boolean"||!allowed.frameShape.includes(scene.frame.shape))return true;
       if(!Array.isArray(scene.layers))return true;
+      const graphicElements=Array.isArray(scene.graphicElements)?scene.graphicElements:[];
+      if(!scene.images.length&&(graphicElements.length<3||graphicElements.length>16))return true;
+      if(graphicElements.some(element=>!element||!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow"].includes(element.type)||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
       const hasText=scene.layers.some(layer=>String(layer?.text||"").trim());
       if(scene.contentMode==="image"&&(hasText||!scene.images.length))return true;
       if(scene.contentMode==="text"&&(scene.images.length||!hasText))return true;
@@ -396,7 +399,7 @@
       const gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=imageIndexes.map(n=>scenes[n-1]).filter(Boolean).map(photoId).join(",");
       const mode=card.querySelector("[data-scene-content-mode]"),hasText=layers.some(x=>String(x?.text||"").trim()),hasImages=imageIndexes.length>0;
       if(!set(mode,scene.contentMode,allowed.contentMode)&&mode)mode.value=hasImages?(hasText?"mixed":"image"):(hasText?"text":"image");
-      set(card.querySelector("[data-scene-transition]"),scene.transition||"cut",allowed.transition);setSceneDuration(card.querySelector("[data-story-duration]"),scene.duration);set(card.querySelector("[data-story-layout]"),scene.layout,allowed.layout);set(card.querySelector("[data-photo-motion]"),scene.photoMotion,allowed.photoMotion);setNumber(card.querySelector("[data-photo-scale]"),scene.photoScale,.82,1.16);setNumber(card.querySelector("[data-photo-y]"),scene.photoY,.16,.40);setNumber(card.querySelector("[data-photo-spread]"),scene.photoSpread,.7,1.3);set(card.querySelector("[data-scene-background]"),scene.background,allowed.background);card.dataset.naviArtDirection=allowed.artDirection.includes(scene.artDirection)?scene.artDirection:"none";card.dataset.naviPhotoTreatment=allowed.photoTreatment.includes(scene.photoTreatment)?scene.photoTreatment:"natural";card.dataset.naviAccentColor=/^#[0-9a-f]{6}$/i.test(String(scene.accentColor||""))?scene.accentColor:"#e5bd62";card.dataset.naviImageSound=allowed.imageSound.includes(scene.imageSound)?scene.imageSound:"none";card.dataset.naviImageSoundDelay=String(Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)));card.dataset.naviImageSoundReason=String(scene.imageSoundReason||"").slice(0,180);
+      set(card.querySelector("[data-scene-transition]"),scene.transition||"cut",allowed.transition);setSceneDuration(card.querySelector("[data-story-duration]"),scene.duration);set(card.querySelector("[data-story-layout]"),scene.layout,allowed.layout);set(card.querySelector("[data-photo-motion]"),scene.photoMotion,allowed.photoMotion);setNumber(card.querySelector("[data-photo-scale]"),scene.photoScale,.82,1.16);setNumber(card.querySelector("[data-photo-y]"),scene.photoY,.16,.40);setNumber(card.querySelector("[data-photo-spread]"),scene.photoSpread,.7,1.3);set(card.querySelector("[data-scene-background]"),scene.background,allowed.background);card.dataset.naviArtDirection=allowed.artDirection.includes(scene.artDirection)?scene.artDirection:"none";card.dataset.naviPhotoTreatment=allowed.photoTreatment.includes(scene.photoTreatment)?scene.photoTreatment:"natural";card.dataset.naviAccentColor=/^#[0-9a-f]{6}$/i.test(String(scene.accentColor||""))?scene.accentColor:"#e5bd62";card.dataset.naviGraphicElements=JSON.stringify(Array.isArray(scene.graphicElements)?scene.graphicElements:[]);card.dataset.naviImageSound=allowed.imageSound.includes(scene.imageSound)?scene.imageSound:"none";card.dataset.naviImageSoundDelay=String(Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)));card.dataset.naviImageSoundReason=String(scene.imageSoundReason||"").slice(0,180);
       const frame=scene.frame&&typeof scene.frame==="object"?scene.frame:{},toggle=card.querySelector("[data-scene-frame]");if(toggle)toggle.checked=!!frame.enabled;
       set(card.querySelector("[data-scene-frame-shape]"),frame.shape,allowed.frameShape);
       const frameTitle=card.querySelector("[data-scene-frame-title]");if(frameTitle)frameTitle.value=String(frame.title||"").slice(0,32);
@@ -547,7 +550,7 @@
   let nextPhotoId=1;
   const photoId=scene=>scene.id||(scene.id="photo-"+(nextPhotoId++));
   const refreshScenePhotoOptions=()=>storyCards().forEach(card=>{const gallery=card.querySelector("[data-story-image-gallery]");if(!gallery)return;const selected=new Set((gallery.dataset.selectedIds||"").split(",").filter(Boolean));gallery.innerHTML="";scenes.forEach((scene,i)=>{const id=photoId(scene),tile=document.createElement("button");tile.type="button";tile.className="nava-video-photo-tile";tile.disabled=gallery.closest("[data-story-scene]")?.querySelector("[data-scene-content-mode]")?.value==="text";tile.dataset.photoId=id;tile.setAttribute("aria-pressed",String(selected.has(id)));const img=document.createElement("img");img.src=scene.url;img.alt="";const name=document.createElement("span");name.textContent=(i+1)+". "+scene.file.name;const mark=document.createElement("b");mark.textContent=selected.has(id)?"✓":"+";tile.append(img,name,mark);gallery.append(tile);});gallery.dataset.selectedIds=Array.from(selected).filter(id=>scenes.some(scene=>photoId(scene)===id)).join(",");});
-  const storyData=()=>storyCards().map(card=>({cardRef:card,transition:card.querySelector("[data-scene-transition]")?.value||"cut",imageSound:card.dataset.naviImageSound||"none",imageSoundDelay:Number(card.dataset.naviImageSoundDelay)||0,imageSoundReason:card.dataset.naviImageSoundReason||"",contentMode:card.querySelector("[data-scene-content-mode]")?.value||"mixed",photoBlur:Number(card.querySelector("[data-scene-photo-blur]")?.value)||0,layers:(card.querySelector("[data-scene-content-mode]")?.value==="image"?[]:Array.from(card.querySelectorAll("[data-story-layer]"))).map(layer=>({text:layer.querySelector("[data-layer-text]").value.trim(),position:layer.querySelector("[data-layer-position]").value,offset:Number(layer.querySelector("[data-layer-offset]")?.value)||0,align:layer.querySelector("[data-layer-align]").value,motion:layer.querySelector("[data-layer-motion]").value,reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",font:layer.querySelector("[data-layer-font]")?.value||"auto",size:Number(layer.querySelector("[data-layer-size]").value)||42,delay:Number(layer.querySelector("[data-layer-delay]")?.value)||0,exit:layer.querySelector("[data-layer-exit]")?.value||"stay",underline:!!layer.querySelector("[data-layer-underline]")?.checked,underlineAlign:layer.querySelector("[data-layer-underline-align]")?.value||"match",underlineColor:layer.querySelector("[data-layer-underline-color]")?.value||"#ffffff",underlineThickness:Number(layer.querySelector("[data-layer-underline-thickness]")?.value)||4,underlineWidth:Number(layer.querySelector("[data-layer-underline-width]")?.value)||0.7,style:layer.querySelector("[data-layer-style]")?.value||"normal",orientation:layer.querySelector("[data-layer-orientation]")?.value||"horizontal",reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",colorMode:layer.querySelector("[data-layer-color-mode]")?.value||"auto",color:layer.querySelector("[data-layer-color]")?.value||"#ffffff",})).filter(layer=>layer.text),duration:Number(card.querySelector("[data-story-duration]").value)||4,imageIds:(card.querySelector("[data-scene-content-mode]")?.value==="text"?[]:(card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds||"").split(",").filter(Boolean)),layout:card.querySelector("[data-story-layout]")?.value||"single",autoLayoutSeed:(card.dataset.autoLayoutSeed||(card.dataset.autoLayoutSeed=Math.random().toString(36).slice(2))),photoScale:Number(card.querySelector("[data-photo-scale]")?.value)||1,photoY:Number(card.querySelector("[data-photo-y]")?.value)||.28,photoSpread:Number(card.querySelector("[data-photo-spread]")?.value)||1,photoMotion:card.querySelector("[data-photo-motion]")?.value||"",background:card.querySelector("[data-scene-background]")?.value||"default",backgroundColor:card.querySelector("[data-scene-background-color]")?.value||"#18243b",artDirection:card.dataset.naviArtDirection||"none",photoTreatment:card.dataset.naviPhotoTreatment||"natural",accentColor:card.dataset.naviAccentColor||"#e5bd62",frame:!!card.querySelector("[data-scene-frame]")?.checked,frameShape:card.querySelector("[data-scene-frame-shape]")?.value||"landscape",frameTitle:card.querySelector("[data-scene-frame-title]")?.value||"",imageIndex:-1})).filter(s=>s.layers.length||s.imageIds.length||s.frame||s.background!=="default"||s.imageIndex>=0);
+  const storyData=()=>storyCards().map(card=>({cardRef:card,transition:card.querySelector("[data-scene-transition]")?.value||"cut",imageSound:card.dataset.naviImageSound||"none",imageSoundDelay:Number(card.dataset.naviImageSoundDelay)||0,imageSoundReason:card.dataset.naviImageSoundReason||"",contentMode:card.querySelector("[data-scene-content-mode]")?.value||"mixed",photoBlur:Number(card.querySelector("[data-scene-photo-blur]")?.value)||0,layers:(card.querySelector("[data-scene-content-mode]")?.value==="image"?[]:Array.from(card.querySelectorAll("[data-story-layer]"))).map(layer=>({text:layer.querySelector("[data-layer-text]").value.trim(),position:layer.querySelector("[data-layer-position]").value,offset:Number(layer.querySelector("[data-layer-offset]")?.value)||0,align:layer.querySelector("[data-layer-align]").value,motion:layer.querySelector("[data-layer-motion]").value,reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",font:layer.querySelector("[data-layer-font]")?.value||"auto",size:Number(layer.querySelector("[data-layer-size]").value)||42,delay:Number(layer.querySelector("[data-layer-delay]")?.value)||0,exit:layer.querySelector("[data-layer-exit]")?.value||"stay",underline:!!layer.querySelector("[data-layer-underline]")?.checked,underlineAlign:layer.querySelector("[data-layer-underline-align]")?.value||"match",underlineColor:layer.querySelector("[data-layer-underline-color]")?.value||"#ffffff",underlineThickness:Number(layer.querySelector("[data-layer-underline-thickness]")?.value)||4,underlineWidth:Number(layer.querySelector("[data-layer-underline-width]")?.value)||0.7,style:layer.querySelector("[data-layer-style]")?.value||"normal",orientation:layer.querySelector("[data-layer-orientation]")?.value||"horizontal",reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",colorMode:layer.querySelector("[data-layer-color-mode]")?.value||"auto",color:layer.querySelector("[data-layer-color]")?.value||"#ffffff",})).filter(layer=>layer.text),duration:Number(card.querySelector("[data-story-duration]").value)||4,imageIds:(card.querySelector("[data-scene-content-mode]")?.value==="text"?[]:(card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds||"").split(",").filter(Boolean)),layout:card.querySelector("[data-story-layout]")?.value||"single",autoLayoutSeed:(card.dataset.autoLayoutSeed||(card.dataset.autoLayoutSeed=Math.random().toString(36).slice(2))),photoScale:Number(card.querySelector("[data-photo-scale]")?.value)||1,photoY:Number(card.querySelector("[data-photo-y]")?.value)||.28,photoSpread:Number(card.querySelector("[data-photo-spread]")?.value)||1,photoMotion:card.querySelector("[data-photo-motion]")?.value||"",background:card.querySelector("[data-scene-background]")?.value||"default",backgroundColor:card.querySelector("[data-scene-background-color]")?.value||"#18243b",artDirection:card.dataset.naviArtDirection||"none",photoTreatment:card.dataset.naviPhotoTreatment||"natural",accentColor:card.dataset.naviAccentColor||"#e5bd62",graphicElements:JSON.parse(card.dataset.naviGraphicElements||"[]"),frame:!!card.querySelector("[data-scene-frame]")?.checked,frameShape:card.querySelector("[data-scene-frame-shape]")?.value||"landscape",frameTitle:card.querySelector("[data-scene-frame-title]")?.value||"",imageIndex:-1})).filter(s=>s.layers.length||s.imageIds.length||s.frame||s.background!=="default"||s.imageIndex>=0);
   const layerMarkup=(index=1)=>'<div class="nava-video-text-layer" data-story-layer><div class="nava-video-layer-head"><strong>لایه متن '+index+'</strong><button type="button" data-remove-layer>حذف لایه</button></div><label>متن<textarea data-layer-text rows="2" maxlength="420" placeholder="متن این لایه را بنویس..."></textarea></label><details class="nava-video-layer-settings"><summary>تنظیمات بیشتر</summary><div class="nava-video-layer-fields"><label>جای متن<select data-layer-position><option value="top">بالای تصویر</option><option value="center">وسط تصویر</option><option value="bottom" selected>پایین تصویر</option></select></label><label>فاصله عمودی<select data-layer-offset><option value="-30">خیلی بالاتر</option><option value="-20">بالاتر</option><option value="-10">کمی بالاتر</option><option value="0" selected>بدون جابه‌جایی</option><option value="10">کمی پایین‌تر</option><option value="20">پایین‌تر</option><option value="30">خیلی پایین‌تر</option></select></label><label>تراز<select data-layer-align><option value="right" selected>راست‌چین</option><option value="center">وسط‌چین</option><option value="left">چپ‌چین</option></select></label><label>ورود متن<select data-layer-motion><option value="auto" selected>هوشمند و متنوع بین صحنه‌ها</option><option value="from-right">از بیرون کادر راست</option><option value="from-left">از بیرون کادر چپ</option><option value="from-top">از بیرون کادر بالا</option><option value="from-bottom">از بیرون کادر پایین</option><option value="fade">محو و ظاهر شدن</option><option value="none">ثابت</option></select></label><label>روش نمایش متن<select data-layer-reveal><option value="none" selected>نمایش یک‌باره</option><option value="word">کلمه‌به‌کلمه</option><option value="char">حرف‌به‌حرف</option></select></label><label>افکت صوتی متن<select data-layer-sound><option value="none" selected>بدون افکت</option><option value="type">صدای تایپ</option><option value="impact">ضربه سینمایی</option><option value="whoosh">عبور نرم</option><option value="sparkle">درخشش</option><option value="pop">پاپ نرم</option><option value="chime">زنگ ملایم</option><option value="click">کلیک ظریف</option><option value="shutter">شاتر دوربین</option><option value="rustle">خش‌خش کاغذ</option></select></label><label>تأخیر شروع<select data-layer-delay><option value="0">بدون تأخیر</option><option value="0.5">نیم ثانیه</option><option value="1">۱ ثانیه</option><option value="1.5">۱٫۵ ثانیه</option><option value="2">۲ ثانیه</option><option value="2.5">۲٫۵ ثانیه</option><option value="3">۳ ثانیه</option><option value="4">۴ ثانیه</option><option value="5">۵ ثانیه</option><option value="6">۶ ثانیه</option></select></label><label>خروج هنگام ورود متن بعدی<select data-layer-exit><option value="stay" selected>باقی بماند</option><option value="fade">محو شود</option><option value="right">حرکت به بیرون راست</option><option value="left">حرکت به بیرون چپ</option><option value="top">حرکت به بیرون بالا</option><option value="bottom">حرکت به بیرون پایین</option></select></label><label>فونت نوشته<select data-layer-font><option value="auto" selected>انتخاب هوشمند و متنوع</option><option value="Tahoma, sans-serif">ساده و خوانا</option><option value="IranNastaliq, serif">ایران نستعلیق</option><option value="Dima Shekasteh, serif">شکسته</option></select></label><label>اندازه نوشته<select data-layer-size><option value="30">کوچک</option><option value="42" selected>متوسط</option><option value="56">بزرگ</option><option value="68">خیلی بزرگ</option></select></label><label>حالت نوشته<select data-layer-style><option value="normal">معمولی</option><option value="italic">اریب</option></select></label><label>جهت نوشته<select data-layer-orientation><option value="horizontal">افقی</option><option value="vertical">عمودی</option></select></label><label>انتخاب رنگ متن<select data-layer-color-mode><option value="auto" selected>هوشمند بر اساس عکس و خوانایی</option><option value="manual">رنگ دلخواه من</option></select></label><label>رنگ فونت<input type="color" data-layer-color value="#ffffff"></label><div class="nava-video-underline-tools"><label class="nava-video-underline-toggle"><input type="checkbox" data-layer-underline> کشیدن خط زیر این متن</label><label>رنگ خط<select data-layer-underline-color><option value="#ffffff">سفید</option><option value="nava-gradient">ترکیبی نوا (طلایی، فیروزه‌ای، آبی)</option><option value="#e5bd62">طلایی</option><option value="#69c7bd">فیروزه‌ای</option><option value="#7da8ff">آبی</option><option value="#ff8d8d">قرمز ملایم</option></select></label><label>ضخامت خط<select data-layer-underline-thickness><option value="2">نازک</option><option value="4" selected>معمولی</option><option value="7">ضخیم</option></select></label><label>طول خط<select data-layer-underline-width><option value="0.4">کوتاه</option><option value="0.7" selected>متوسط</option><option value="1">به‌اندازه متن</option></select></label><label>تراز خط زیر<select data-layer-underline-align><option value="match" selected>هم‌تراز با متن</option><option value="right">راست‌چین</option><option value="center">وسط‌چین</option><option value="left">چپ‌چین</option></select></label></div></div></details></div>';
   // Bring the original first layer into the same compact settings layout as newly added layers.
   storyCards().forEach(layer=>{if(layer.querySelector(".nava-video-layer-settings"))return;const fields=layer.querySelector(".nava-video-layer-fields");if(!fields)return;const details=document.createElement("details");details.className="nava-video-layer-settings";const summary=document.createElement("summary");summary.textContent="تنظیمات بیشتر";details.append(summary);layer.insertBefore(details,fields);details.append(fields);const position=fields.querySelector("[data-layer-position]")?.closest("label");if(position){const label=document.createElement("label");label.textContent="فاصله عمودی";const select=document.createElement("select");select.setAttribute("data-layer-offset","");[["-30","خیلی بالاتر"],["-20","بالاتر"],["-10","کمی بالاتر"],["0","بدون جابه‌جایی"],["10","کمی پایین‌تر"],["20","پایین‌تر"],["30","خیلی پایین‌تر"]].forEach(([value,text])=>{const option=document.createElement("option");option.value=value;option.textContent=text;if(value==="0")option.selected=true;select.append(option);});label.append(select);position.after(label);}});
@@ -692,82 +695,60 @@
     ctx.restore();
   }
   function drawNaviGraphicFallback(sceneIndex,scene,elapsed){
-    const w=canvas.width,h=canvas.height,color=/^#[0-9a-f]{6}$/i.test(String(scene?.accentColor||""))?scene.accentColor:"#e5bd62";
-    const copy=(scene?.layers||[]).map(layer=>String(layer?.text||"")).join(" ").toLowerCase();
-    const topic=[scene?.topic,scene?.visualTheme,scene?.title,scene?.summary,scene?.visualDescription,scene?.description,copy].filter(Boolean).join(" ").toLowerCase();
-    const p=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(1,Number(scene?.duration)||1)));
-    const pulse=.5+.5*Math.sin(p*Math.PI*2), left=w*.16, right=w*.86, top=h*.22, bottom=h*.78;
+    // NAVI authors the composition as normalized primitives; the renderer only executes it.
+    const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[];
+    if(!elements.length)return;
+    const w=canvas.width,h=canvas.height;
     ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
-    const stroke=(x1,y1,x2,y2,width=5,alpha=.8)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=Math.max(2,w*width/1080);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
-    const fill=(x,y,bw,bh,alpha=.16,radius=18)=>{ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,bw,bh,Math.max(4,w*radius/1080));ctx.fill();};
-    const circle=(x,y,r,alpha=.8)=>{ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
-    const card=(x,y,bw,bh)=>{ctx.globalAlpha=.16;ctx.fillStyle="#ffffff";ctx.beginPath();ctx.roundRect(x,y,bw,bh,Math.max(8,w*.018));ctx.fill();ctx.globalAlpha=.7;ctx.strokeStyle="rgba(255,255,255,.42)";ctx.lineWidth=Math.max(1,w*.0015);ctx.stroke();};
-    const browser=/\b(web|website|browser|wordpress|html|css|javascript|software|وردپرس|ورد پرس|قالب|افزونه|سایت|وب|مرورگر|صفحه|کدنویسی|برنامه نویسی|برنامه‌نویسی)\b/.test(topic);
-    const wordpress=/\b(wordpress|وردپرس|ورد پرس|افزونه|قالب)\b/.test(topic);
-    const food=/\b(cake|bake|bakery|cooking|recipe|food|کیک|شیرینی|پخت|آشپزی|مواد اولیه|فر)\b/.test(topic);
-    const finance=/\b(business|finance|sales|profit|budget|money|chart|کسب و کار|کسب‌وکار|مالی|فروش|سود|هزینه|درآمد|بودجه|نمودار)\b/.test(topic);
-    const education=/\b(learn|lesson|education|training|step|آموزش|یادگیری|درس|مرحله|تمرین|راهنما)\b/.test(topic);
-    ctx.globalAlpha=.72;ctx.strokeStyle="rgba(255,255,255,.34)";ctx.lineWidth=Math.max(1,w*.0015);ctx.strokeRect(w*.055,h*.055,w*.89,h*.89);
-    if(wordpress){
-      const x=w*.13,y=h*.22,bw=w*.74,bh=h*.52;
-      card(x,y,bw,bh);
-      // WordPress-style admin dashboard and live page preview, drawn entirely with Canvas primitives.
-      fill(x,y,bw,h*.065,.34);[0,1,2].forEach(i=>circle(x+w*(.025+i*.025),y+h*.032,w*.006,.95));
-      fill(x+w*.025,y+h*.095,bw*.19,bh*.78,.22);
-      circle(x+w*.12,y+h*.16,w*.035,.95);
-      stroke(x+w*.085,y+h*.16,x+w*.155,y+h*.16,5,.9);
-      for(let i=0;i<5;i++){const yy=y+h*(.235+i*.085);fill(x+w*.055,yy,bw*(i===sceneIndex%5?.105:.075),h*.012,i===sceneIndex%5?.72:.28);}
-      const px=x+bw*.25,py=y+h*.105,pw=bw*.7,ph=bh*.78;
-      card(px,py,pw,ph);
-      fill(px,py,pw,h*.055,.26);
-      fill(px+pw*.07,py+h*.09,pw*.86,h*.19,.28);
-      fill(px+pw*.07,py+h*.32,pw*.38,h*.22,.18);
-      fill(px+pw*.51,py+h*.32,pw*.42,h*.22,.18);
-      fill(px+pw*.07,py+h*.6,pw*.86,h*.025,.48);
-      fill(px+pw*.07,py+h*.66,pw*.62,h*.014,.24);
-      stroke(px+pw*.07,py+h*.76,px+pw*.31,py+h*.76,7,.82);
-      circle(px+pw*.91,py+ph*.88,w*.012,.9);
-    }else if(browser){
-      const x=w*.19,y=h*.29,bw=w*.66,bh=h*.38;card(x,y,bw,bh);
-      fill(x,y,bw,h*.055,.34);[0,1,2].forEach(i=>circle(x+w*(.025+i*.025),y+h*.028,w*.006,.9));
-      ctx.globalAlpha=.58;ctx.fillStyle="rgba(255,255,255,.72)";ctx.beginPath();ctx.roundRect(x+w*.04,y+h*.085,bw*.23,h*.035,8);ctx.fill();
-      for(let i=0;i<3;i++){const cx=x+bw*(.08+i*.31);card(cx,y+h*.16,bw*.24,h*.15);fill(cx+w*.015,y+h*.18,bw*.12,h*.012,.72);fill(cx+w*.015,y+h*.21,bw*.18,h*.009,.28);fill(cx+w*.015,y+h*.235,bw*.14,h*.009,.22);}
-      stroke(x+bw*.12,y+bh*.88,x+bw*.42,y+bh*.88,7,.75);
-      circle(x+bw*(.56+.08*p),y+bh*.72,w*.018,1);
-    }else if(food){
-      const cx=w*.52,cy=h*.49,r=w*.19;
-      ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,w*.009);ctx.beginPath();ctx.ellipse(cx,cy+h*.12,r*1.35,r*.38,0,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha=.18;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(cx,cy+h*.12,r*1.3,r*.34,0,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,w*.008);ctx.beginPath();ctx.moveTo(cx-r*.75,cy+h*.08);ctx.bezierCurveTo(cx-r*.9,cy-r*.65,cx+r*.9,cy-r*.65,cx+r*.75,cy+h*.08);ctx.stroke();
-      for(let i=0;i<3;i++){const sx=cx-r*.48+i*r*.48;ctx.globalAlpha=.7;ctx.strokeStyle=color;ctx.lineWidth=Math.max(3,w*.006);ctx.beginPath();ctx.moveTo(sx,cy-r*.45);ctx.quadraticCurveTo(sx-r*.08,cy-r*.68,sx,cy-r*.82);ctx.stroke();}
-      circle(cx-r*.42,cy-r*.02,w*.012,.9);circle(cx+r*.34,cy-r*.12,w*.012,.9);
-      stroke(cx-r*.8,cy-r*.68,cx-r*.52,cy-r*.92,8,.75);stroke(cx-r*.52,cy-r*.92,cx-r*.3,cy-r*.68,8,.75);
-      fill(w*.22,h*.72,w*.16,h*.035,.42);fill(w*.62,h*.72,w*.16,h*.035,.42);
-    }else if(finance){
-      const x=w*.22,y=h*.31,bw=w*.58,bh=h*.39;card(x,y,bw,bh);
-      stroke(x+bw*.12,y+bh*.78,x+bw*.12,y+bh*.2,4,.45);stroke(x+bw*.12,y+bh*.78,x+bw*.9,y+bh*.78,4,.45);
-      const heights=[.25,.42,.34,.62,.52,.82];
-      heights.forEach((v,i)=>{const bx=x+bw*(.2+i*.115),barH=bh*v*.7;fill(bx,y+bh*.76-barH,bw*.065,barH,.5+i*.06,8);});
-      ctx.globalAlpha=.9;ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,w*.007);ctx.beginPath();ctx.moveTo(x+bw*.19,y+bh*.56);ctx.lineTo(x+bw*.4,y+bh*.42);ctx.lineTo(x+bw*.58,y+bh*.48);ctx.lineTo(x+bw*.82,y+bh*.2);ctx.stroke();
-      circle(x+bw*.82,y+bh*.2,w*.012,1);
-    }else if(education){
-      const x=w*.25,y=h*.25,stepGap=h*.19;
-      stroke(x,y+stepGap*.28,x,y+stepGap*2.25,7,.55);
-      for(let i=0;i<3;i++){const yy=y+i*stepGap;circle(x,yy,w*(.025+.004*(i===Math.floor(p*3)?1:0)),i===Math.floor(p*3)?1:.62);card(x+w*.07,yy-h*.045,w*.43,h*.09);fill(x+w*.11,yy-h*.014,w*(.18+.04*(i%2)),h*.012,.62);fill(x+w*.11,yy+h*.012,w*.27,h*.008,.25);}
-      fill(w*.7,h*.34,w*.1,h*.1,.22);stroke(w*.71,h*.4,w*.78,h*.47,8,.8);stroke(w*.78,h*.47,w*.91,h*.28,8,.8);
-    }else{
-      const variant=Math.max(0,Number(sceneIndex)||0)%4;
-      const x=w*.72,y=h*.36,r=w*.105;
-      fill(w*.18,h*.28,w*.42,h*.34,.09);
-      for(let i=0;i<4;i++){const yy=h*(.34+i*.105);fill(w*.23,yy,w*(.18+.07*((i+variant)%3)),h*.014,.25+.08*i);}
-      ctx.globalAlpha=.78;ctx.strokeStyle=color;ctx.lineWidth=Math.max(3,w*.004);ctx.beginPath();
-      if(variant===0){ctx.arc(x,y,r*.75,-Math.PI*.8,Math.PI*.6);ctx.stroke();circle(x,y,r*.13,.9);}
-      else if(variant===1){ctx.moveTo(x-r,y-r*.5);ctx.lineTo(x+r,y-r*.5);ctx.lineTo(x+r*.55,y+r*.65);ctx.lineTo(x-r*.55,y+r*.65);ctx.closePath();ctx.stroke();}
-      else if(variant===2){ctx.strokeRect(x-r,y-r,r*2,r*2);ctx.strokeRect(x-r*.65,y-r*.65,r*1.3,r*1.3);}
-      else{ctx.moveTo(x-r,y);ctx.lineTo(x-r*.3,y-r*.65);ctx.lineTo(x+r*.25,y+r*.45);ctx.lineTo(x+r,y-r*.35);ctx.stroke();}
-    }
-    // A small animated progress accent is shared across semantic compositions.
-    fill(w*.16,h*.13,w*(.12+.09*pulse),Math.max(3,h*.006),.9,4);
+    elements.forEach((element,index)=>{
+      const x=w*Number(element.x)/100,y=h*Number(element.y)/100;
+      const bw=w*Number(element.width)/100,bh=h*Number(element.height)/100;
+      if(![x,y,bw,bh].every(Number.isFinite)||bw<=0||bh<=0)return;
+      const color=/^#[0-9a-f]{6}$/i.test(String(element.color||""))?element.color:"#e5bd62";
+      const opacity=Math.max(0,Math.min(1,Number(element.opacity??.7)));
+      const progress=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(.1,Number(scene.duration)||1)));
+      const motion=element.motion||"static";
+      const drift=motion==="float"?Math.sin((Number(elapsed)||0)*1.8+index*1.7)*h*.009:0;
+      const pulse=motion==="pulse"?1+.055*Math.sin((Number(elapsed)||0)*2.4+index):1;
+      const reveal=motion==="draw"?Math.max(.08,progress):1;
+      ctx.save();ctx.translate(x+bw/2,y+bh/2+drift);ctx.rotate((Number(element.rotation)||0)*Math.PI/180);ctx.scale(pulse,pulse);
+      ctx.globalAlpha=opacity*reveal;ctx.strokeStyle=color;ctx.fillStyle=color;
+      ctx.lineWidth=Math.max(1,w*Math.max(.08,Math.min(2.5,Number(element.strokeWidth)||.35))/100);
+      const filled=element.filled!==false;
+      switch(element.type){
+        case "rect":
+        case "bar":
+          if(filled)ctx.fillRect(-bw/2,-bh/2,bw,bh);else ctx.strokeRect(-bw/2,-bh/2,bw,bh);
+          break;
+        case "circle":
+        case "dot":
+          ctx.beginPath();ctx.ellipse(0,0,bw/2,bh/2,0,0,Math.PI*2);filled?ctx.fill():ctx.stroke();
+          break;
+        case "line":
+          ctx.beginPath();ctx.moveTo(-bw/2,-bh/2);ctx.lineTo(bw/2,bh/2);ctx.stroke();
+          break;
+        case "arc":
+          ctx.beginPath();ctx.ellipse(0,0,bw/2,bh/2,0,-Math.PI*.82,Math.PI*.82);ctx.stroke();
+          break;
+        case "triangle":
+          ctx.beginPath();ctx.moveTo(0,-bh/2);ctx.lineTo(bw/2,bh/2);ctx.lineTo(-bw/2,bh/2);ctx.closePath();filled?ctx.fill():ctx.stroke();
+          break;
+        case "diamond":
+          ctx.beginPath();ctx.moveTo(0,-bh/2);ctx.lineTo(bw/2,0);ctx.lineTo(0,bh/2);ctx.lineTo(-bw/2,0);ctx.closePath();filled?ctx.fill():ctx.stroke();
+          break;
+        case "grid":{
+          const cols=Math.max(2,Math.min(8,Number(element.columns)||4)),rows=Math.max(2,Math.min(8,Number(element.rows)||4));
+          ctx.beginPath();for(let col=0;col<=cols;col++){const gx=-bw/2+bw*col/cols;ctx.moveTo(gx,-bh/2);ctx.lineTo(gx,bh/2);}for(let row=0;row<=rows;row++){const gy=-bh/2+bh*row/rows;ctx.moveTo(-bw/2,gy);ctx.lineTo(bw/2,gy);}ctx.stroke();break;
+        }
+        case "arrow":{
+          ctx.beginPath();ctx.moveTo(-bw/2,-bh/2);ctx.lineTo(bw/2,bh/2);ctx.stroke();
+          const angle=Math.atan2(bh,bw),head=Math.min(bw,bh)*.24;
+          ctx.beginPath();ctx.moveTo(bw/2,bh/2);ctx.lineTo(bw/2-head*Math.cos(angle-.55),bh/2-head*Math.sin(angle-.55));ctx.lineTo(bw/2-head*Math.cos(angle+.55),bh/2-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();break;
+        }
+        default: break;
+      }
+      ctx.restore();
+    });
     ctx.restore();
   }
   function drawFrame(seconds,storyOverride,durationOverride,skipTransition=false){
@@ -1062,6 +1043,9 @@
       "- حرکت عکس را آگاهانه انتخاب کن: slow-zoom یا pan فقط وقتی به تصویر جان می‌دهد؛ از حرکت‌های سریع، بی‌هدف یا لرزش‌مانند پرهیز کن. در صحنه‌های متوالی حرکت‌ها را متنوع اما هماهنگ انتخاب کن. اگر سوژه و پس‌زمینه عمق قابل‌تفکیک دارند، photoMotion=depth-parallax را برای ایجاد اختلاف حرکت لایه‌های نزدیک و دور انتخاب کن؛ این تحلیل روی دستگاه کاربر انجام می‌شود. برای عکس تخت یا وقتی عمق مطمئن نیست، زوم یا پن را ترجیح بده.",
       "- عکس‌ها را بیش از حد کوچک نکن. ترکیب‌بندی باید در قاب عمودی موبایل خوانا باشد. کانون بصری تقریبی هر عکس را از ورودی بخوان و متن را روی آن قرار نده؛ اگر فضای مناسب متن بالا یا پایین مشخص شده، همان ناحیه را ترجیح بده، و اگر فضای خلوت قطعی نیست متن را کوتاه‌تر کن و از ناحیه کم‌جزئیات‌تر/تیره‌سازی تدریجی کمک بگیر.",
       "- حرکت را از روی کانون و کادر انتخاب کن: اگر سوژه نزدیک لبه است، پن آرام را طوری انتخاب کن که سوژه به مرکز امن نزدیک شود و از برش آن جلوگیری شود؛ اگر کانون مرکزی است slow-zoom ملایم یا slow-pull مناسب‌تر است. حرکت یکسان را پشت سر هم تکرار نکن و هیچ‌وقت لرزش، چرخش دوربین یا زوم تهاجمی نساز.",
+      "- در هر صحنه بدون عکس، طراحی گرافیکی باید از خود تصمیم خلاقانه تو بیاید: بین ۳ تا ۸ عنصر از graphicElements انتخاب کن و آن‌ها را با توجه به مفهوم همان صحنه در موقعیت، اندازه، رنگ، چرخش و حرکت مستقل بچین. از استعاره بصری، دیاگرام، مسیر، مقایسه، نمودار یا ترکیب انتزاعی متناسب با موضوع استفاده کن؛ فقط متن روی پس‌زمینه نگذار.",
+      "- در صحنه‌های متوالی بدون عکس، ترکیب‌بندی و خانواده عناصر را عوض کن؛ یک قاب، چند دایره یا یک نمودار ثابت را در همه صحنه‌ها تکرار نکن. عناصر باید نقش معنایی در روایت داشته باشند، نه تزئین تصادفی. خودت تصمیم بگیر چه چیزی مفهوم را بهتر توضیح می‌دهد.",
+      "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type یکی از rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow باشد. این primitiveها را با توجه به مفهوم طراحی کن و فقط به شکل‌های نمونه محدود نشو.",
       "- قاب تزئینی، چیدمان چندتایی و پس‌زمینه رنگی را فقط وقتی انتخاب کن که به روایت کمک کند؛ سادگی حرفه‌ای بهتر از تزئینات بی‌دلیل است.",
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",
@@ -1108,7 +1092,8 @@
       '    "transition": "fade",',
       '    "photoScale": 1, "photoY": 0.28, "photoSpread": 1,',
       '    "background": "default", "backgroundColor": "#18243b",',
-      '    "frame": {"enabled": false, "shape": "portrait", "title": ""},',
+      '    "graphicElements": [{"type":"circle","x":76,"y":22,"width":18,"height":18,"color":"#e5bd62","opacity":0.35,"rotation":0,"filled":false,"motion":"pulse"},{"type":"line","x":12,"y":68,"width":76,"height":1,"color":"#69c7bd","opacity":0.8,"rotation":0,"motion":"draw"},{"type":"diamond","x":18,"y":24,"width":12,"height":12,"color":"#7da8ff","opacity":0.7,"rotation":18,"filled":true,"motion":"float"}],',
+      '    "frame": {"enabled": false, "shape": "portrait", "title": ""},
       '    "layers": ' + JSON.stringify([{text:"متن اختصاصی و مرتبط با محتوای واقعی عکس",colorMode:"auto",position:"top",align:"center",motion:"from-bottom",delay:0,exit:"stay",font:"auto",size:42,style:"normal",orientation:"horizontal",color:"#ffffff",underline:false}]),
       "  }]",
       "}",
