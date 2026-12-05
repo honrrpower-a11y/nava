@@ -44,6 +44,14 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
   assert.match(handler, /validationDetail!==retryStatus/, "The final error path must safely compare the validation detail with the retry status.");
 });
 
-test("live page loads the cache-busted NAVI video retry fix", () => {
-  assert.match(html, /video-studio\.js\?v=video-plan-retry-status-fix-20261205-1/);
+test("live page loads the cache-busted NAVI video background normalization fix", () => {
+  assert.match(html, /video-studio\.js\?v=video-plan-background-normalization-20261205-1/);
+});
+
+
+test("NAVI object-shaped solid backgrounds normalize to the renderer contract", () => {
+  assert.match(video, /background && typeof background === "object" && !Array\.isArray\(background\)/);
+  assert.match(video, /backgroundType = String\(background\.type \|\| background\.mode \|\| "solid"\)/);
+  assert.match(video, /suppliedColor = String\(background\.color \|\| background\.backgroundColor \|\| ""\)/);
+  assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
 });

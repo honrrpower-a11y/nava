@@ -101,7 +101,7 @@ try {
       appBuild: [...document.scripts].find(s => s.src.includes("app.js"))?.src || ""
     };
   });
-  assert.ok(formDiagnostics.appBuild.includes("ads-submit-direct-handler-20261202"),
+  assert.ok(formDiagnostics.appBuild.includes("app.js?v=video-plan-timeout-visible-20261205-1"),
     "Live index.html still points to an outdated app.js cache version: " + formDiagnostics.appBuild);
   let submitEventSeen = false;
   await page.evaluate(() => {
