@@ -13,7 +13,8 @@ test("NAVI video creation runs in the background without opening or writing to c
   assert.match(app, /history: isHomePage \|\| options\.videoPlan === true \|\| storyPlan \|\| seoReport \|\| seoStrategy \|\| seoAction \|\| seoContentQa \? \[\] : naviHistory\.slice/);
   assert.match(app, /if \(options\.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction\) \{[\s\S]{0,800}else \{\s*showNaviReply\("در حال دریافت پاسخ از ناوی/);
   assert.match(app, /The video studio owns this task's progress and result panel; never render it in chat/);
-  assert.match(app, /The video studio displays this failure in its own lower result panel/);
+  assert.match(app, /if \(options\.videoPlan === true\) \{[\s\S]*?AbortError[\s\S]*?nava:navi-error/);
+  assert.match(app, /setTimeout\(\(\) => videoPlanAbortController\.abort\(\), 75000\)/);
 });
 
 test("NAVI video plans still trigger automatic validation, repair, and local result feedback", () => {
