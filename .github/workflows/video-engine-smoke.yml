@@ -255,7 +255,9 @@ jobs:
           assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();})'), "Optional NAVI photo upload must open the real image picker");
           assert.ok(js.includes('$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();})'), "Optional user-supplied music must open the real music picker");
           assert.doesNotMatch(js, /openNaviAssistant\(\{service:["\x27]ویدئو و صدا["\x27]/, "Background video planning must not open the shared NAVI chat");
-          assert.match(js, /window\.navaVideoNaviRequest\(\{message:prompt,videoPlan:true,images:naviVisionImages\.concat\(referenceVisionImages\)\}\)/, "The video studio must submit its isolated plan request with analyzed user photos");
+          assert.match(js, /const requestVisionImages=naviVisionImages\.concat\(referenceVisionImages\)/, "The video studio must combine analyzed user photos and reference frames");
+          assert.match(js, /slice\(0,6\)/, "The video studio must enforce the six-image Worker limit");
+          assert.match(js, /images:requestVisionImages/, "The bounded image list must be submitted with the isolated video plan request");
           assert.match(js, /window\.addEventListener\(["']nava:navi-reply["']/, "NAVI reply handler must be present");
           assert.match(js, /schema===["']nava\.video\.scene-plan\.v1["']/, "NAVI scene plan must be schema-validated");
           assert.match(js, /transition:\["cut","fade","slide-left","slide-right","zoom","page-turn"\]/, "NAVI must choose from supported scene transitions");
