@@ -239,6 +239,7 @@ jobs:
           assert.match(js, /element.symbol==="runner"/, "The renderer must draw subject-specific sports pictograms.");
           assert.match(js, /const duck=transitionEvents\.some/, "Uploaded music must duck around NAVI-selected image sound cues.");
           assert.ok(js.includes("graphicElements.length<3"), "Every text-only NAVI scene must include a real graphic composition.");
+          assert.ok(js.includes('!graphicElements.some(element=>element?.type==="icon")'), "Every no-photo scene must include at least one semantic illustration, not geometry alone.");
           assert.ok(js.includes("graphicElements:JSON.parse(card.dataset.naviGraphicElements||\"[]\")"), "NAVI graphic decisions must survive scene serialization.");
           assert.ok(js.includes("case \"grid\"") && js.includes("case \"arrow\""), "The renderer must support multiple generic graphic primitives.");
           assert.ok(js.includes("const expectsAudio=!!((musicEnabled&&musicElement)||renderStorySounds);"), "Export audio validation must require sound effects even when background music is disabled.");
