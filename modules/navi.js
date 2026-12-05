@@ -2795,20 +2795,16 @@ export async function requestGemini({
       videoPlan,
       storyPlan,
       seoStrategy,
-      maxAttempts: videoPlan ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
-      timeoutMs: videoPlan ? 35000 : NAVI_GEMINI_TIMEOUT,
       fetchImpl
     });
   } catch (primaryError) {
     if (!shouldUseNaviGeminiFallback(primaryError)) throw primaryError;
 
     const fallbackErrors = [];
-    // Video-plan requests must finish before the browser's 90-second watchdog.
-    // Bound the primary model to one 35s attempt and allow only one 35s fallback.
-    const fallbackModels = videoPlan
-      ? NAVI_GEMINI_FALLBACK_MODELS.slice(0, 1)
-      : NAVI_GEMINI_FALLBACK_MODELS;
-    for (const fallbackModel of fallbackModels) {
+    // Video plans use the same transient-failure retry and fallback chain as
+    // other NAVI requests. A short special timeout caused valid creative plans
+    // to fail before Gemini could finish generating their structured response.
+    for (const fallbackModel of NAVI_GEMINI_FALLBACK_MODELS) {
       console.warn("[NAVI] Primary Gemini model unavailable; trying fallback model", {
         primaryModel: GEMINI_MODEL,
         fallbackModel,
