@@ -204,13 +204,14 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Run NAVI video regression tests
-        run: node --test tests/navi-video-background.test.mjs
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: ""
+
+      - name: Run NAVI video regression tests
+        run: node --test tests/navi-video-background.test.mjs
 
       - name: Validate browser renderer syntax
         run: |
