@@ -1120,8 +1120,13 @@
       "موسیقی انتخاب‌شده: " + musicInfo
     ].join("\n");
     if(typeof window.navaVideoNaviRequest==="function"){
+      // The NAVI Worker accepts at most six images per request. Prioritize
+      // user-selected photos, then fill remaining slots with reference frames.
+      const requestVisionImages=naviVisionImages.concat(referenceVisionImages)
+        .filter(image=>image&&image.mimeType==="image/jpeg"&&typeof image.data==="string")
+        .slice(0,6);
       startNaviPlanWatchdog();
-      const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
+      const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:requestVisionImages});
       if(!submitted){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
     }else{smartAutoBuild=false;result.textContent="ارسال خودکار به NAVI در دسترس نیست؛ صفحه را به‌روزرسانی کن.";}
     }catch(error){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("آماده‌سازی یا ارسال درخواست NAVI متوقف شد: "+String(error?.message||"خطای نامشخص").slice(0,320));console.error("NAVA video NAVI request failed before handoff:",error);}
