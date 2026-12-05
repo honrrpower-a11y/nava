@@ -9,7 +9,7 @@
   const sceneList=$("navaVideoSceneList"),musicVolume=$("navaVideoMusicVolume"),fadeInput=$("navaVideoFade");
   const wordMotionInput=$("navaVideoWordMotion"),wordSpeedInput=$("navaVideoWordSpeed");
   let scenes=[],referenceVisionImages=[],referenceSummary="",musicUrl="",musicFile=null,musicElement=null,audioContext=null,audioSource=null,audioDestination=null,musicGain=null,previewMasterGain=null,previewMuted=false,previewFrame=0,recorder=null,chunks=[],recording=false,startedAt=0,previewing=false,previewOffset=0,outputUrl="",lowPowerRender=false;
-  let previewLoopIndex=0,previewStoryForLoop=[],activeNaviRequestedDuration=null;
+  let previewLoopIndex=0,previewStoryForLoop=[],activeNaviRequestedDuration=null,activeNaviCreativeDefaults={photoText:true,imageSound:true};
   // Conservative capability-based profiles keep weaker phones responsive.
   const deviceProfile=(()=>{
     const memory=Number(navigator.deviceMemory)||0,cores=Number(navigator.hardwareConcurrency)||0;
@@ -238,7 +238,7 @@
       const hasImages = rawImages.length > 0;
       if(hasImages){
         const requestedImageSoundDelay=Number(scene.imageSoundDelay);
-        if(!allowed.imageSound.includes(scene.imageSound))throw new Error("NAVI باید برای هر صحنه عکس‌دار افکت صوتی را خودش انتخاب کند یا آگاهانه none را ثبت کند.");
+        if(!allowed.imageSound.includes(scene.imageSound))throw new Error("NAVI باید برای هر صحنه عکس‌دار یک افکت صوتی متناسب انتخاب کند.");if(activeNaviCreativeDefaults.imageSound&&scene.imageSound==="none")throw new Error("NAVI باید به‌طور پیش‌فرض برای هر عکس افکت صوتی انتخاب کند؛ سکوت فقط با درخواست صریح کاربر مجاز است.");if(activeNaviCreativeDefaults.photoText&&!layers.length)throw new Error("NAVI باید به‌طور پیش‌فرض برای هر عکس خودش متن معنادار و متناسب تولید کند؛ حذف متن فقط با درخواست صریح کاربر مجاز است.");
         if(!Number.isFinite(requestedImageSoundDelay)||requestedImageSoundDelay<0||requestedImageSoundDelay>Number(scene.duration))throw new Error("NAVI باید زمان افکت تصویر را به‌صورت imageSoundDelay مشخص کند.");
         if(!String(scene.imageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت تصویر را ثبت کند.");
       }
@@ -1032,6 +1032,10 @@
 
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode();
+    const normalizedCreativeBrief=userBrief.replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ");
+    const explicitlyNoPhotoText=/(?:بدون\s*متن|هیچ\s*متنی\s*(?:روی\s*ویدئو\s*)?(?:نباشد|نمی‌خوام|نمیخواهم)|متن\s*(?:روی\s*تصویر\s*)?(?:نذار|نگذار|نمایش\s*نده|حذف\s*کن|نمی‌خوام|نمیخواهم))/i.test(normalizedCreativeBrief);
+    const explicitlyNoImageSound=/(?:بدون\s*(?:افکت\s*صوتی|افکت\s*صدا|صدای\s*افکت)|(?:افکت\s*صوتی|افکت\s*صدا|صدای\s*عکس‌ها?)\s*(?:نمی‌خوام|نمیخواهم|حذف\s*کن|نباشد|نذار|نگذار)|همه\s*افکت‌های\s*صوتی\s*را\s*حذف)/i.test(normalizedCreativeBrief);
+    activeNaviCreativeDefaults={photoText:!explicitlyNoPhotoText,imageSound:!explicitlyNoImageSound};
     if(!userBrief&&!scenes.length){result.textContent="ابتدا ایده یا موضوع ویدئو را در کادر درخواست بنویس.";return;}
     if(imageMode==="own"&&!scenes.length){result.textContent="روش عکس روی «عکس‌های خودم» تنظیم شده؛ ابتدا عکس‌هایت را انتخاب کن یا روش دیگری برگزین.";return;}
     // No automatic image search or AI image generation: without user photos, use NAVA's procedural Canvas graphics.
@@ -1061,6 +1065,7 @@
       "سبک انتخاب‌شده توسط کاربر: " + (videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto),
       "نمونه مرجع (در صورت وجود): " + (referenceSummary||"نمونه مرجعی ارائه نشده است.") + " تصاویر مرجع فقط برای استخراج سبک، رنگ، قاب‌بندی، ریتم و زبان بصری هستند؛ آن‌ها را به‌عنوان محتوای اصلی یا کپی فریم‌به‌فریم بازتولید نکن. با محتوای بریف و تصاویر خود کاربر یک اثر مستقل بساز. اگر نمونه ویدئویی است، توالی فریم‌ها را برای فهم ریتم و تغییر نما بررسی کن.",
       "تحلیل چندتصویری الزامی: تصاویر واقعی پیوست‌شده را تک‌به‌تک مشاهده کن؛ برای هر عکس سوژه‌ها و اشیای قابل مشاهده، محیط، حال‌وهوا، ترکیب‌بندی و ارتباطش با عکس‌های دیگر را جداگانه توصیف کن. سپس همه عکس‌ها را مقایسه کن و روایت، ترتیب صحنه‌ها، نقش هر عکس و پیوستگی بصری را از محتوای واقعی استخراج کن. گزارش محلی و پالت رنگ فقط داده کمکی پیکسلی است و جای دیدن عکس را نمی‌گیرد. اگر محتوای عکسی مبهم است صریحاً نامطمئن بمان و چیزی نساز. از تمام عکس‌ها استفاده کن.",
+      "قاعده خلاقیت پیش‌فرض: وقتی کاربر عکس فرستاده اما موضوع یا متن مشخصی نداده، این به معنی درخواست ساخت خودکار کامل است، نه درخواست خروجی بی‌متن. خودت با تحلیل عکس‌ها موضوع و پیام مناسب را کشف کن و برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی اصیل، کوتاه، معنادار و مخصوص همان عکس بنویس. فقط اگر کاربر صریحاً خواسته متن روی ویدئو نباشد، لایه متن نساز. برای هر عکس نیز خودت افکت صوتی مناسب انتخاب کن؛ فقط اگر کاربر صریحاً خواسته افکت‌ها حذف شوند، imageSound=none بگذار. متن و افکت را به کاربر واگذار نکن و از انتخاب‌های پیش‌فرض خنثی استفاده نکن.",
       "",
       "۱) طراحی روایت:",
       "- ابتدا پیام اصلی، مخاطب، حس غالب و نتیجه‌ای را که بیننده باید بگیرد از بریف استخراج کن. روایت باید شروعِ جلب‌توجه‌کننده، میانه معنادار و پایان هدفمند داشته باشد؛ برای مدت مشخص‌شده در دستور زمان‌بندی پایانی، تعداد صحنه‌ها را متناسب انتخاب کن؛ اگر مدت مشخص نشده، مدت و تعداد صحنه‌ها را خودت از روی موضوع و نیاز مخاطب انتخاب کن؛ هیچ تعداد یا مدت ثابتی وجود ندارد.",
@@ -1089,8 +1094,8 @@
       "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
       "",
       "۴) صدای هوشمند تصاویر:",
-      "- برای هر صحنه عکس‌دار، از محتوای واقعی عکس و نقش روایی آن تصمیم بگیر افکت صوتی لازم است یا سکوت. انتخاب افکت مستقل از transition باشد؛ افکت برای همه عکس‌ها اجباری یا یکسان نیست.",
-      "- در هر صحنه عکس‌دار imageSound را از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle انتخاب کن؛ imageSoundDelay را بر حسب ثانیه از ابتدای صحنه و imageSoundReason را با دلیل کوتاه و مشخص ثبت کن.",
+      "- در حالت پیش‌فرض برای هر صحنه عکس‌دار یک افکت شنیدنی و متناسب با محتوای همان عکس و نقش روایی آن انتخاب کن؛ افکت‌ها را تکراری یا بر اساس transition انتخاب نکن. فقط اگر کاربر صریحاً حذف افکت‌های صوتی را خواسته است imageSound=none مجاز است.",
+      "- برای هر صحنه عکس‌دار imageSound، imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب را توضیح دهد.",
       "",
       "۵) ریتم و کیفیت نهایی:",
       "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
@@ -1108,16 +1113,16 @@
       '  "scenes": [{',
       '    "duration": 5,',
       '    "images": ' + JSON.stringify(imageNames.map((_,index)=>index+1)) + ',',
-      '    "contentMode": "' + (imageNames.length ? "image" : "text") + '",',
+      '    "contentMode": "' + (imageNames.length ? "mixed" : "text") + '",',
       '    "artDirection": "editorial", "photoTreatment": "cinematic", "accentColor": "#e5bd62",',
       '    "layout": "' + (imageNames.length >= 3 ? "triptych" : imageNames.length === 2 ? "diagonal-pair" : "single") + '",',
       '    "photoMotion": "' + (imageNames.length ? "slow-zoom" : "none") + '",',
-      '    "imageSound": "none", "imageSoundDelay": 0, "imageSoundReason": "سکوت انتخاب آگاهانه است.",',
+      '    "imageSound": "shutter", "imageSoundDelay": 0.35, "imageSoundReason": "صدای کوتاه شاتر با لحظه آشکارشدن عکس هماهنگ است.",',
       '    "transition": "fade",',
       '    "photoScale": 1, "photoY": 0.28, "photoSpread": 1,',
       '    "background": "default", "backgroundColor": "#18243b",',
       '    "frame": {"enabled": false, "shape": "portrait", "title": ""},',
-      '    "layers": ' + (imageNames.length ? "[]" : JSON.stringify([{text:"تیتر کوتاه",colorMode:"auto",position:"top",align:"center",motion:"from-bottom",delay:0,exit:"stay",font:"auto",size:42,style:"normal",orientation:"horizontal",color:"#ffffff",underline:false}])),
+      '    "layers": ' + JSON.stringify([{text:"متن اختصاصی و مرتبط با محتوای واقعی عکس",colorMode:"auto",position:"top",align:"center",motion:"from-bottom",delay:0,exit:"stay",font:"auto",size:42,style:"normal",orientation:"horizontal",color:"#ffffff",underline:false}]),
       "  }]",
       "}",
       "",

@@ -225,7 +225,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=navi-topic-graphics-sfx-20261204-3"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-topic-graphics-sfx-20261205-1"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
@@ -369,6 +369,12 @@ jobs:
           assert.match(js, /const transitionEvents=soundEvents\.filter\(event=>event\.source==="navi-image-sound"\)/, "Mediabunny export must retain every NAVI-selected image cue");
           assert.doesNotMatch(js, /const transitionSound=\(\{cut:/, "Visual transitions must never select image sound effects");
           assert.match(js, /buildNaviScenePlan\(reply\)/, "NAVI replies must be applied through the structured scene-plan executor");
+          assert.match(js, /قاعده خلاقیت پیش‌فرض[\s\S]*?برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی/, "NAVI must write its own copy for photos when the brief is empty");
+          assert.match(js, /در حالت پیش‌فرض برای هر صحنه عکس‌دار یک افکت شنیدنی/, "NAVI must choose photo sound effects by default");
+          assert.match(app, /خودت نویسنده و طراح روایت هستی[\s\S]*?هر صحنه عکس‌دار بدون حداقل یک لایه متن معنادار ناقص است/, "NAVI must author meaningful text for user-provided photos");
+          assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes without NAVI-authored text must be rejected unless the user explicitly requests no text");
+          assert.match(js, /activeNaviCreativeDefaults\.imageSound&&scene\.imageSound==="none"/, "Photo scenes must select sound by default and allow silence only on explicit user request");
+          assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes must receive NAVI-authored text by default and allow no text only on explicit user request");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");
           const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
           const replyHandler = js.slice(replyStart, replyStart + 1400);
@@ -405,8 +411,8 @@ jobs:
           assert.match(js, /const soundEvents=collectVideoSoundEvents\(renderStory\)/, "Final render must collect per-scene sound events");
           assert.match(js, /audioBuffer=audioContext\.createBuffer\(2,frameCount,sampleRate\)/, "Sound-only projects must still create an audio track");
           assert.match(app, /reveal را از بین none\/word\/char و sound را از بین none\/type\/impact\/whoosh\/sparkle\/pop\/chime\/click\/shutter\/rustle/, "NAVI must be instructed to choose text reveal and sound effects");
-          assert.match(js, /if\(hasImages&&scene\.imageSound&&scene\.imageSound!=="none"\)/, "Image audio must execute only an explicit NAVI decision; silence is a valid choice");
-          assert.match(js, /imageSound:\["none","page-turn"/, "NAVI must be able to explicitly choose silence for an image scene");
+          assert.match(js, /if\(hasImages&&scene\.imageSound&&scene\.imageSound!=="none"\)/, "Image audio must execute NAVI-selected sound effects");
+          assert.match(js, /imageSound:\["none","page-turn"/, "Explicit user requests for silent photo scenes remain supported");
           assert.match(js, /const renderStorySounds=collectVideoSoundEvents\(renderStory\)\.length>0/, "Render audio capture must activate from actual scheduled image and text sound events");
           assert.match(js, /imageSoundDelay:\s*hasImages\s*\?\s*Math\.max\(0,Math\.min\(Number\(scene\.imageSoundDelay\)\|\|0,Number\(scene\.duration\)\|\|4\)\)\s*:\s*0/, "NAVI-selected image cue timing must survive plan normalization");
           assert.match(js, /source:"navi-image-sound"/, "Photo scenes must schedule only the explicit NAVI-selected sound cue");
