@@ -1271,7 +1271,15 @@
             }else if(event.type==="sparkle"){
               sample=(Math.sin(2*Math.PI*(1050+900*p)*t)+.55*Math.sin(2*Math.PI*(1680+700*p)*t))*Math.exp(-t*5)*.16;
             }else if(event.type==="page-turn"){
-              sample=(Math.sin(n*12.9898)*Math.cos(n*4.1414)*Math.sin(Math.PI*p)*.42+Math.sin(2*Math.PI*(180-95*p)*t)*Math.sin(Math.PI*p)*.18);
+              // Use deterministic broadband paper noise in the offline export mixer.
+              // The preview uses true random noise; the previous trigonometric pseudo-noise
+              // could partially cancel and make the page-turn cue nearly inaudible in MP4.
+              let noiseState=(n+1)^0x6d2b79f5;
+              noiseState=Math.imul(noiseState^(noiseState>>>15),noiseState|1);
+              noiseState^=noiseState+Math.imul(noiseState^(noiseState>>>7),noiseState|61);
+              const paperNoise=((noiseState^(noiseState>>>14))>>>0)/2147483648-1;
+              const paperEnvelope=Math.sin(Math.PI*p)*(.82-.18*p);
+              sample=(paperNoise*paperEnvelope*.68+Math.sin(2*Math.PI*(210-115*p)*t)*paperEnvelope*.24);
             }else if(event.type==="type"){
               const interval=event.reveal==="word"?1/1.8:event.reveal==="char"?1/8:.16;
               const tick=t%interval;

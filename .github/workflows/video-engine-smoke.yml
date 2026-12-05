@@ -364,7 +364,7 @@ jobs:
           assert.match(app, /images: options\.videoPlan === true \? visionImages : undefined/, "The authenticated NAVI request must forward the multi-image payload only for video plans");
           assert.match(app, /nava:navi-error/, "Video planning failures must clear the pending status instead of leaving the studio stuck");
 
-          assert.match(js, /Math\.sin\(n\*12\.9898\).*?\.42/, "Page-turn paper rustle must be audible in the final audio mix");
+          assert.match(js, /paperNoise\*paperEnvelope\*\.68/, "Page-turn paper rustle must use audible broadband noise in the final audio mix");
           assert.match(js, /const transitionEvents=readyEvents\.filter\(event=>event\.source==="navi-image-sound"\)/, "Only NAVI-selected image cues must bypass the regular effects cap");
           assert.match(js, /const transitionEvents=soundEvents\.filter\(event=>event\.source==="navi-image-sound"\)/, "Mediabunny export must retain every NAVI-selected image cue");
           assert.doesNotMatch(js, /const transitionSound=\(\{cut:/, "Visual transitions must never select image sound effects");
