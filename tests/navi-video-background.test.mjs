@@ -45,5 +45,5 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video retry fix", () => {
-  assert.match(html, /video-studio\\.js\\?v=video-plan-retry-status-fix-20261205-1/);
+  assert.match(html, /video-studio\.js\?v=video-plan-retry-status-fix-20261205-1/);
 });
