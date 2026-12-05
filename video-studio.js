@@ -299,53 +299,36 @@
           : { enabled: false, shape: "portrait", title: "" }
       };
     });
-    // A valid JSON scene plan is not enough: preserve explicit instructions and quantities from the user's brief.
+    // NAVI interprets the brief semantically before the renderer validates the plan.
+    // Production instructions are metadata, never material that must be printed on screen.
     const normalizeBriefText=value=>String(value||"").toLowerCase()
       .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
       .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
       .replace(/[يى]/g,"ی").replace(/ك/g,"ک")
       .replace(/[\u200c\u200f\u200e]/g," ")
       .replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
-    const originalBrief=normalizeBriefText(briefInput?.value||"");
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
     const briefCoverageIssues=[];
-    const quantityPattern=/(\d+(?:\.\d+)?)\s*(دقیقه|ثانیه|ساعت|روز|هفته|ماه|سال|درصد|کیلوگرم|کیلو|گرم|متر|سانتی\s?متر)/g;
-    const requestedVideoDurationMatch=originalBrief.match(/\d+(?:\.\d+)?\s*ثانیه(?:\s)?ای?/);
-    for(const match of originalBrief.matchAll(quantityPattern)){
-      if(match[2]==="ثانیه"&&requestedVideoDurationMatch&&match.index===requestedVideoDurationMatch.index)continue;
-      const quantity=(match[1]+" "+match[2]).replace(/\s+/g," ");
-      if(!plannedCopy.includes(quantity))briefCoverageIssues.push("عبارت عددی «"+quantity+"»");
+    const briefInterpretation=plan.briefInterpretation;
+    if(!briefInterpretation||typeof briefInterpretation!=="object"||
+      !["generate","verbatim"].includes(briefInterpretation.copyMode)||
+      !Array.isArray(briefInterpretation.requiredContent)||
+      !Array.isArray(briefInterpretation.productionDirectives)||
+      briefInterpretation.requiredContent.some(item=>typeof item!=="string"||!item.trim())||
+      briefInterpretation.productionDirectives.some(item=>typeof item!=="string"||!item.trim())||
+      (briefInterpretation.copyMode==="verbatim"&&typeof briefInterpretation.verbatimText!=="string")){
+      resultStatusNavi("ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود.");
+      return false;
     }
-    const stopWords=new Set(["برای","باید","شود","کن","کنید","بکن","بگذار","بگذارید","داشته","است","هست","باشد","همراه","سپس","بعد","قبل","روی","داخل","خارج","بدون","با","از","به","در","را","که","این","آن","یک","و","یا","تا","اگر","اما","هم","هر","همه","خود","مناسب","متناسب","کوتاه","بلند","بیشتر","کمتر","درباره","موضوع","بساز","بسازید","ایجاد","نمایش","ده","دهید","بده","بدهید","ویدئو","ویدیوی","کلیپ","بسازم","ساخت"]);
-    const synonyms=[
-      ["گوشی","موبایل","تلفن","اسمارتفون"],
-      ["دور","کنار","جدا"],
-      ["دسترس","دسترسى","دسترسی"],
-      ["استراحت","وقفه","مکث"],
-      ["مطالعه","درس","خواندن"],
-      ["تمرکز","حواس"],
-      ["عکس","تصویر","عکسها","تصاویر"],
-      ["موسیقی","آهنگ","موزیک"]
-    ];
-    const canonicalWord=word=>{
-      const group=synonyms.find(items=>items.includes(word));
-      return group?group[0]:word;
-    };
-    const briefTokens=originalBrief.split(" ").filter(word=>word.length>=3&&!stopWords.has(word)&&!/^[0-9]+$/.test(word));
-    const clauses=String(briefInput?.value||"").split(/[:：,،;؛\n]+|\bسپس\b|\bبعد از آن\b/g)
-      .map(normalizeBriefText).filter(clause=>clause.length>=8);
-    const uniqueClauses=[...new Set(clauses)];
-    const structuralDirective=/(?:بدون\s+(?:عکس|تصویر|موسیقی|آهنگ|موزیک)|خطوط?|اشکال|کارت(?:های)?\s+بصری|گرافیک|موشن\s*گرافیک|پس\s*زمینه|قاب\b|ترنزیشن|انتقال\s+تصویری)/;
-    for(const clause of uniqueClauses){
-      // Visual/media constraints are properties of the scene plan and export settings,
-      // not copy that must be printed as on-screen text.
-      if(structuralDirective.test(clause))continue;
-      const anchors=[...new Set(clause.split(" ").filter(word=>word.length>=3&&!stopWords.has(word)&&!/^[0-9]+$/.test(word)).map(canonicalWord))];
-      if(!anchors.length)continue;
-      const matched=anchors.filter(anchor=>plannedCopy.split(" ").some(word=>canonicalWord(word)===anchor));
-      const required=Math.min(2,Math.max(1,Math.ceil(anchors.length*0.45)));
-      if(matched.length<required)briefCoverageIssues.push("مورد صریح «"+clause+"»");
+    if(briefInterpretation.copyMode==="verbatim"){
+      const exactText=normalizeBriefText(briefInterpretation.verbatimText);
+      if(!exactText||!plannedCopy.includes(exactText))briefCoverageIssues.push("متن صریحی که کاربر خواسته عیناً درج شود");
     }
+    for(const requirement of briefInterpretation.requiredContent){
+      const requiredText=normalizeBriefText(requirement);
+      if(requiredText&&!plannedCopy.includes(requiredText))briefCoverageIssues.push("محتوای اصلی «"+requirement+"»");
+    }
+    const originalBrief=normalizeBriefText(briefInput?.value||"");
     const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
     if(requestsNoPhotos&&plan.scenes.some(scene=>(scene.images||[]).length>0))briefCoverageIssues.push("محدودیت ساختاری «بدون عکس»");
     const requestsNoMusic=/بدون\s+(?:موسیقی|آهنگ|موزیک)/.test(originalBrief);
