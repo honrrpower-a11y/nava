@@ -4599,6 +4599,7 @@ async function sendMessageToNavi(options = {}) {
 
   const videoPlanAbortController = options.videoPlan === true && typeof AbortController !== "undefined" ? new AbortController() : null;
   let videoPlanTimeoutId = 0;
+  if (videoPlanAbortController) window.navaAbortVideoPlanRequest = () => videoPlanAbortController.abort();
   try {
     if (isHomePage) requestThreadId = await ensureHomeNaviThread();
     if (videoPlanAbortController) videoPlanTimeoutId = setTimeout(() => videoPlanAbortController.abort(), 150000);
@@ -4897,6 +4898,7 @@ async function sendMessageToNavi(options = {}) {
 
   } finally {
     if (videoPlanTimeoutId) clearTimeout(videoPlanTimeoutId);
+    if (videoPlanAbortController && window.navaAbortVideoPlanRequest) window.navaAbortVideoPlanRequest = null;
     if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction) {
       sendRequest.disabled = false;
       sendRequest.textContent = "ارسال پیام به ناوی";
