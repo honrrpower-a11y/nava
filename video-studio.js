@@ -394,7 +394,8 @@
     refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("طرح اختصاصی ناوی اعمال شد: "+plan.scenes.length+" صحنه با تنظیمات مستقل.");return true;
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;}
-  window.addEventListener("nava:navi-error",event=>{if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;if(!smartAutoBuild)return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("ساخت طرح متوقف شد: "+String(event.detail?.message||"ارتباط با ناوی ناموفق بود.")+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند و می‌توانی دوباره تلاش کنی.");});
+  function startNaviPlanWatchdog(){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=setTimeout(()=>{naviPlanWatchdog=0;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;try{window.navaAbortVideoPlanRequest?.();}catch(_){}resultStatusNavi("پاسخ NAVI پس از ۹۰ ثانیه دریافت نشد؛ درخواست متوقف شد. عکس‌ها و بریف حفظ شده‌اند. لطفاً دوباره تلاش کن.");},90000);}
+  window.addEventListener("nava:navi-error",event=>{if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;const currentStatus=String($("navaVideoNaviResult")?.textContent||"");if(!smartAutoBuild&&currentStatus.includes("پاسخ NAVI پس از ۹۰ ثانیه"))return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("ساخت طرح متوقف شد: "+String(event.detail?.message||"ارتباط با ناوی ناموفق بود.")+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند و می‌توانی دوباره تلاش کنی.");});
   window.addEventListener("nava:navi-reply",event=>{
     if(event.detail?.videoPlan===true&&event.detail?.service==="ویدئو و صدا"){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;}
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
@@ -413,7 +414,9 @@
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
         const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        startNaviPlanWatchdog();
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
+        if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;
       }
       smartAutoBuild=false;
       if(applied){
@@ -1003,6 +1006,7 @@
 
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode();
+    try{
     const normalizedCreativeBrief=userBrief.replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ");
     const explicitlyNoPhotoText=/(?:بدون\s*متن|هیچ\s*متنی\s*(?:روی\s*ویدئو\s*)?(?:نباشد|نمی‌خوام|نمیخواهم)|متن\s*(?:روی\s*تصویر\s*)?(?:نذار|نگذار|نمایش\s*نده|حذف\s*کن|نمی‌خوام|نمیخواهم))/i.test(normalizedCreativeBrief);
     const explicitlyNoImageSound=/(?:بدون\s*(?:افکت\s*صوتی|افکت\s*صدا|صدای\s*افکت)|(?:افکت\s*صوتی|افکت\s*صدا|صدای\s*عکس‌ها?)\s*(?:نمی‌خوام|نمیخواهم|حذف\s*کن|نباشد|نذار|نگذار)|همه\s*افکت‌های\s*صوتی\s*را\s*حذف)/i.test(normalizedCreativeBrief);
@@ -1116,12 +1120,11 @@
       "موسیقی انتخاب‌شده: " + musicInfo
     ].join("\n");
     if(typeof window.navaVideoNaviRequest==="function"){
-      if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);
-      naviPlanWatchdog=setTimeout(()=>{naviPlanWatchdog=0;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;try{window.navaAbortVideoPlanRequest?.();}catch(_){}resultStatusNavi("پاسخ NAVI پس از ۹۰ ثانیه دریافت نشد؛ درخواست متوقف شد. عکس‌ها و بریف حفظ شده‌اند. لطفاً دوباره تلاش کن.");},90000);
+      startNaviPlanWatchdog();
       const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
       if(!submitted){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
     }else{smartAutoBuild=false;result.textContent="ارسال خودکار به NAVI در دسترس نیست؛ صفحه را به‌روزرسانی کن.";}
-
+    }catch(error){if(naviPlanWatchdog)clearTimeout(naviPlanWatchdog);naviPlanWatchdog=0;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("آماده‌سازی یا ارسال درخواست NAVI متوقف شد: "+String(error?.message||"خطای نامشخص").slice(0,320));console.error("NAVA video NAVI request failed before handoff:",error);}
   });
   let renderTimer=0,renderWatchdog=0;
   let navaFfmpegInstance=null,navaFfmpegLoadPromise=null;
