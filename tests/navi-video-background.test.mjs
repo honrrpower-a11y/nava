@@ -55,3 +55,12 @@ test("NAVI object-shaped solid backgrounds normalize to the renderer contract", 
   assert.match(video, /suppliedColor = String\(background\.color \|\| background\.backgroundColor \|\| ""\)/);
   assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
 });
+
+test("no-photo video scenes support richer built-in vector iconography without generated image assets", () => {
+  for (const symbol of ["globe","puzzle","palette","image","code","wifi","ruler","gear"]) {
+    assert.ok(video.includes(`element.symbol==="${symbol}"`), `Missing Canvas vector renderer for ${symbol}`);
+    assert.ok(video.includes(`"${symbol}"`), `Missing allowed symbol ${symbol}`);
+  }
+  assert.match(video, /if\(!usableImages\.length\)drawNaviGraphicFallback/);
+  assert.match(video, /graphicElements\.length<3\|\|graphicElements\.length>16/);
+});
