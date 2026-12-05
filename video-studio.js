@@ -333,10 +333,10 @@
     };
     const briefTokens=originalBrief.split(" ").filter(word=>word.length>=3&&!stopWords.has(word)&&!/^[0-9]+$/.test(word));
     const removeAuthoringDirectives=value=>String(value||"")
-      .replace(/(?:متن|نوشته|سناریو|روایت)\\s*(?:را|رو)?\\s*(?:از\\s+خودت|خودت)\\s*(?:بنویس|تولید\\s*کن|بساز)?/gi," ")
-      .replace(/از\\s+خودت\\s+(?:متن|نوشته|سناریو|روایت)(?:\\s*(?:را|رو))?\\s*(?:بنویس|تولید\\s*کن|بساز)?/gi," ")
-      .replace(/خودت\\s+(?:بنویس|تولید\\s*کن|بساز)(?:\\s+(?:متن|نوشته|سناریو|روایت))?/gi," ")
-      .replace(/\\b(?:write\\s+(?:the\\s+)?(?:text|copy|script)\\s+yourself|write\\s+it\\s+yourself|generate\\s+your\\s+own\\s+(?:text|copy|script))\\b/gi," ");
+      .replace(/(?:متن|نوشته|سناریو|روایت)\s*(?:را|رو)?\s*(?:از\s+خودت|خودت)\s*(?:بنویس|تولید\s*کن|بساز)?/gi," ")
+      .replace(/از\s+خودت\s+(?:متن|نوشته|سناریو|روایت)(?:\s*(?:را|رو))?\s*(?:بنویس|تولید\s*کن|بساز)?/gi," ")
+      .replace(/خودت\s+(?:بنویس|تولید\s*کن|بساز)(?:\s+(?:متن|نوشته|سناریو|روایت))?/gi," ")
+      .replace(/\b(?:write\s+(?:the\s+)?(?:text|copy|script)\s+yourself|write\s+it\s+yourself|generate\s+your\s+own\s+(?:text|copy|script))\b/gi," ");
     const clauses=String(briefInput?.value||"").split(/[:：,،;؛\n]+|\bسپس\b|\bبعد از آن\b/g)
       .map(removeAuthoringDirectives).map(normalizeBriefText).filter(clause=>clause.length>=8);
     const uniqueClauses=[...new Set(clauses)];
