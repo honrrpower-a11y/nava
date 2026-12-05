@@ -38,8 +38,9 @@ permissions:
 jobs:
 
   live-studio-e2e:
-    name: Generate and verify all seven real video scenarios on the live NAVA site
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    name: Live video scenarios (disabled by request)
+    # The owner asked to stop the seven live scenarios; local renderer proofs remain enabled.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
@@ -374,7 +375,6 @@ jobs:
           assert.match(app, /خودت نویسنده و طراح روایت هستی[\s\S]*?هر صحنه عکس‌دار بدون حداقل یک لایه متن معنادار ناقص است/, "NAVI must author meaningful text for user-provided photos");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes without NAVI-authored text must be rejected unless the user explicitly requests no text");
           assert.match(js, /activeNaviCreativeDefaults\.imageSound&&scene\.imageSound==="none"/, "Photo scenes must select sound by default and allow silence only on explicit user request");
-          assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes must receive NAVI-authored text by default and allow no text only on explicit user request");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");
           const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
           const replyHandler = js.slice(replyStart, replyStart + 1400);
