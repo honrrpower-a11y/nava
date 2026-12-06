@@ -77,7 +77,7 @@ test("ordinary NAVI chat converts an accidental internal video scene plan into r
     },
     scenes: []
   };
-  const direct = parseNaviGeminiResponse(JSON.stringify(scenePlan));
+  const direct = parseNaviGeminiResponse(JSON.stringify(scenePlan), { ordinaryChat: true });
   assert.match(direct.reply, /آموزش درست کردن کباب کوبیده/);
   assert.match(direct.reply, /ورز دادن و استراحت/);
   assert.doesNotMatch(direct.reply, /nava\\.video\\.scene-plan\\.v1/);
@@ -87,7 +87,7 @@ test("ordinary NAVI chat converts an accidental internal video scene plan into r
     officeAction: null,
     navigation: null,
     memoryProposals: []
-  }));
+  }), { ordinaryChat: true });
   assert.match(wrapped.reply, /آموزش مرحله‌به‌مرحله تهیه کباب کوبیده/);
   assert.doesNotMatch(wrapped.reply, /"schema"/);
 });
