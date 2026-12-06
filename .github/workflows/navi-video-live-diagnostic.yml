@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "tests/video-navi-one-shot-live-diagnostic.mjs"
+      - "modules/navi.js"
+      - "app.js"
       - "video-studio.js"
       - "index.html"
       - ".github/workflows/navi-video-live-diagnostic.yml"

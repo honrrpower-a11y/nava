@@ -226,6 +226,18 @@
       resultStatusNavi("بریف کامل و قابل‌نمایش NAVI دریافت نشد؛ طرح بدون بریف تأیید نمی‌شود و برای اصلاح بازگردانده می‌شود.");
       return false;
     }
+
+    // Reject generic plans that do not carry the user's actual topic.
+    const sourceBrief=String(briefInput?.value||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase();
+    const topicStopWords=new Set(["برای","خودت","لطفا","لطفاً","میخوام","می‌خوام","میخواهم","می‌خواهم","بساز","بسازید","درست","کن","کنید","یک","این","اون","ویدئو","کلیپ","آموزش","آموزشی","متن","عکس","تصویر","قرار","بده","بدهید","داخل","روی","با","از","به","که","را","رو","من","شود","باشه","باشد"]);
+    const topicTerms=sourceBrief.match(/[\p{L}\p{N}]+/gu)||[];
+    const distinctiveTerms=[...new Set(topicTerms.filter(term=>term.length>=3&&!topicStopWords.has(term)))];
+    const planText=[creativeBrief.title,creativeBrief.purpose,creativeBrief.keyMessage,creativeBrief.narrative,...(creativeBrief.contentOutline||[]),...plan.scenes.flatMap(scene=>(Array.isArray(scene?.layers)?scene.layers:[]).map(layer=>layer?.text||""))].join(" ").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase();
+    const missingTopicTerms=distinctiveTerms.filter(term=>!planText.includes(term));
+    if(distinctiveTerms.length&&missingTopicTerms.length===distinctiveTerms.length){
+      resultStatusNavi("طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد؛ پاسخ عمومی پذیرفته نشد و برای اصلاح با حفظ موضوع واقعی برگردانده می‌شود.");
+      return false;
+    }
     const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
@@ -295,10 +307,11 @@
         imageSound: hasImages ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
         imageSoundDelay: hasImages ? Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)) : 0,
         imageSoundReason: hasImages ? String(scene.imageSoundReason||"").slice(0,180) : "",
+        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => element && typeof element==="object" ? {...element,type:element.type==="rectangle"?"rect":element.type} : element) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
-        photoY: scene.photoY ?? 0.28,
+        photoY: Number.isFinite(Number(scene.photoY)) ? Math.min(0.40, Math.max(0.16, Number(scene.photoY))) : 0.28,
         photoSpread: scene.photoSpread ?? 1,
         background: !hasImages && background === "default" ? "gradient" : background,
         backgroundColor,
@@ -325,17 +338,32 @@
       .replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
     const briefCoverageIssues=[];
-    const briefInterpretation=plan.briefInterpretation;
-    if(!briefInterpretation||typeof briefInterpretation!=="object"||
-      !["generate","verbatim"].includes(briefInterpretation.copyMode)||
-      !Array.isArray(briefInterpretation.requiredContent)||
-      !Array.isArray(briefInterpretation.productionDirectives)||
-      briefInterpretation.requiredContent.some(item=>typeof item!=="string"||!item.trim())||
-      briefInterpretation.productionDirectives.some(item=>typeof item!=="string"||!item.trim())||
-      (briefInterpretation.copyMode==="verbatim"&&typeof briefInterpretation.verbatimText!=="string")){
-      resultStatusNavi("ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود.");
-      return false;
+    const originalUserBrief=normalizeBriefText(briefInput?.value||"");
+    const requestsDetailedInstruction=/(?:آموزش|آموزشی|گام به گام|گام‌به‌گام|روش تهیه|طرز تهیه|روش ساخت|چطور|چگونه)/.test(originalUserBrief);
+    if(requestsDetailedInstruction){
+      const lessonWordCount=plannedCopy.split(" ").filter(word=>word.length>1).length;
+      const lessonLayeredScenes=plan.scenes.filter(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()).length>=2).length;
+      const durationDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      const shortDurationMatch=durationDigits.match(/(\d{1,3}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
+      const minimumLessonWords=shortDurationMatch&&Number(shortDurationMatch[1])<=20?24:40;
+      const minimumLayeredScenes=Math.min(plan.scenes.length,Math.max(2,Math.ceil(plan.scenes.length/2)));
+      if(lessonWordCount<minimumLessonWords||lessonLayeredScenes<minimumLayeredScenes){
+        resultStatusNavi("طرح آموزشی هنوز فقط تیتر یا خلاصه است؛ باید مراحل واقعی، جزئیات اجرایی و توضیح کافی را در چند لایه خوانا بنویسی. طرح برای تکمیل خودکار بازگردانده می‌شود.");
+        return false;
+      }
     }
+    // briefInterpretation is supporting metadata, not a renderer prerequisite.
+    // Recover incomplete metadata from the already-validated creativeBrief while
+    // keeping the actual scene-content and renderer validations below intact.
+    const suppliedBriefInterpretation=plan.briefInterpretation&&typeof plan.briefInterpretation==="object"&&!Array.isArray(plan.briefInterpretation)?plan.briefInterpretation:{};
+    let briefCopyMode=["generate","verbatim"].includes(suppliedBriefInterpretation.copyMode)?suppliedBriefInterpretation.copyMode:"generate";
+    let briefRequiredContent=Array.isArray(suppliedBriefInterpretation.requiredContent)?suppliedBriefInterpretation.requiredContent.filter(item=>typeof item==="string"&&item.trim()):[];
+    if(!briefRequiredContent.length)briefRequiredContent=[creativeBrief.keyMessage||creativeBrief.title].filter(value=>typeof value==="string"&&value.trim());
+    const briefProductionDirectives=Array.isArray(suppliedBriefInterpretation.productionDirectives)?suppliedBriefInterpretation.productionDirectives.filter(item=>typeof item==="string"&&item.trim()):[];
+    const briefVerbatimText=typeof suppliedBriefInterpretation.verbatimText==="string"?suppliedBriefInterpretation.verbatimText:"";
+    if(briefCopyMode==="verbatim"&&!briefVerbatimText.trim())briefCopyMode="generate";
+    const briefInterpretation={...suppliedBriefInterpretation,copyMode:briefCopyMode,requiredContent:briefRequiredContent,productionDirectives:briefProductionDirectives,verbatimText:briefVerbatimText};
+    plan.briefInterpretation=briefInterpretation;
     if(briefInterpretation.copyMode==="verbatim"){
       const exactText=normalizeBriefText(briefInterpretation.verbatimText);
       if(!exactText||!plannedCopy.includes(exactText))briefCoverageIssues.push("متن صریحی که کاربر خواسته عیناً درج شود");
@@ -1175,6 +1203,7 @@
     const prompt = [
       "نقش تو: کارگردان خلاق، تدوین‌گر روایت و طراح موشن‌گرافیک حرفه‌ای برای ویدئوی کوتاه شبکه‌های اجتماعی.",
       "فرایند اجباری دوخروجیِ پیوسته: ابتدا از درخواست کوتاه کاربر یک creativeBrief کامل بساز؛ شامل عنوان، هدف، مخاطب، پیام اصلی، روایت و contentOutline مرحله‌بندی‌شده. سپس دقیقاً بر اساس همان بریف، متن کامل را به لایه‌های صحنه‌ها تبدیل کن. creativeBrief باید در JSON برگردد تا رابط آن را نمایش دهد. هیچ محتوای موضوعی را در کد ثابت نکن؛ هر مورد contentOutline باید در متن صحنه مناسب پوشش داده شود. فقط تیتر یا شعار کافی نیست.",
+      "قانون سخت آموزش واقعی: اگر درخواست شامل آموزش، روش تهیه/ساخت یا راهنمای گام‌به‌گام است، خروجی نباید فهرست عنوان‌ها باشد. برای هر مرحله، دستور اجرایی مشخص، جزئیات لازم، نشانه تشخیص درست انجام مرحله و نکته کاربردی بنویس. مواد و مقدارها/واحدها، ابزار، ترتیب مراحل، زمان یا نشانه دیداری و خطاهای رایج را هرجا موضوع اقتضا می‌کند پوشش بده. هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد: یک پیام مرحله و یک توضیح اجرایی کوتاه؛ در مجموع دست‌کم ۴۰ واژه معنادار در متن صحنه‌ها بنویس، مگر اینکه کاربر مدت بسیار کوتاهی را صریحاً تعیین کرده باشد. مدت را متناسب با حجم آموزش افزایش بده؛ آموزش را برای جا شدن در چند ثانیه ناقص نکن. contentOutline فقط نقشه است و جای متن آموزشی روی صحنه‌ها را نمی‌گیرد.",
       "هدف: اگر کاربر بریف داده، آن را به یک نقشه اجرایی دقیق، خوش‌ریتم و قابل‌رندر تبدیل کن. اگر بریف خالی است، خودت با دیدن عکس‌ها، ایده، پیام، روایت، متن فارسی، ترتیب، کارگردانی هنری و موشن را از صفر انتخاب کن؛ از کاربر سؤال نپرس و هیچ انتخاب سبکی را به او واگذار نکن. اگر عکس واقعی در دسترس نیست، از کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده و ترکیب‌بندی‌های اینفوگرافیک استفاده کن؛ خروجی نباید به صفحه ساده و انباشته از متن تبدیل شود.",
       "سبک انتخاب‌شده توسط کاربر: " + (videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto),
       "نمونه مرجع (در صورت وجود): " + (referenceSummary||"نمونه مرجعی ارائه نشده است.") + " تصاویر مرجع فقط برای استخراج سبک، رنگ، قاب‌بندی، ریتم و زبان بصری هستند؛ آن‌ها را به‌عنوان محتوای اصلی یا کپی فریم‌به‌فریم بازتولید نکن. با محتوای بریف و تصاویر خود کاربر یک اثر مستقل بساز. اگر نمونه ویدئویی است، توالی فریم‌ها را برای فهم ریتم و تغییر نما بررسی کن.",
@@ -1264,9 +1293,11 @@
       brief,
       "عکس‌های انتخاب‌شده به ترتیب:",
       imageNames.length?imageNames.join(" | "):"هیچ عکسی انتخاب نشده؛ پروژه کاملاً متن‌محور است.",
-      "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. برای هر صحنه یک لایه متن اصلی کوتاه و در صورت نیاز ۱ تا ۲ لایه فرعی بساز؛ متن‌ها باید در کارت‌ها/نواحی بصری مشخص قرار بگیرند و خوانا بمانند. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
-      "موسیقی انتخاب‌شده: " + musicInfo
-    ].join("\n");
+      "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. در محتوای آموزشی، هر صحنه حداقل دو لایه متن شامل دستور اجرایی و جزئیات واقعی داشته باشد؛ یک تیتر تنها یا یک لایه شعارگونه پذیرفته نیست. متن‌ها باید در کارت‌ها/نواحی بصری مشخص قرار بگیرند و خوانا بمانند. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
+      "موسیقی انتخاب‌شده: " + musicInfo,
+      "مهم‌ترین دستور این درخواست — موضوع را گم نکن: عبارت زیر درخواست واقعی و مستقیم کاربر است، نه نمونه و نه توضیح جانبی. ابتدا همین درخواست را مانند NAVI در استودیوی مقاله و آفیس بفهم و انجام بده: اگر کاربر فقط موضوعی کوتاه نوشته، محتوای کامل و تخصصی همان موضوع را خودت طراحی و بنویس؛ اگر متن مشخصی داده، خواسته‌اش را دقیق اجرا کن. creativeBrief.title، keyMessage، contentOutline و متن صحنه‌ها باید آشکارا درباره همین موضوع باشند. عنوان‌های عمومی مانند «راهنمای خلاقیت و تدوین تصویری»، توضیح درباره فرایند ساخت ویدئو یا محتوای شبکه‌های اجتماعی به‌جای پاسخ به موضوع ممنوع است. پیش از نهایی‌کردن، بررسی کن که خروجی واقعاً درباره موضوع کاربر باشد و برای موضوعات دیگر قابل جایگزینی نباشد.",
+      "درخواست اصلی کاربر — مرجع نهایی محتوا: «" + brief + "»"
+    ].join("\\n");
     activeNaviPlanPrompt=prompt;
     if(typeof window.navaVideoNaviRequest==="function"){
       const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});

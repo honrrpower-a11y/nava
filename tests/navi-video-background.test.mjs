@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=glassmorphism-topic-scenes-20261206-1/);
+    assert.match(html, /video-studio\.js\?v=tutorial-depth-rect-normalize-20261206-1/);
 });
 
 
@@ -118,4 +118,46 @@ test("NAVI restores the visible creative-brief-to-scenes workflow without topic-
   assert.match(video, /contentOutline/);
   assert.match(video, /creativeBrief کامل با title و purpose و audience/);
   assert.doesNotMatch(video, /مواد لازم زولبیا|دستور پخت زولبیا|مراحل تهیه زولبیا/);
+});
+
+test("NAVI photoY values are normalized to the renderer's supported range", () => {
+  assert.match(video, /photoY: Number\.isFinite\(Number\(scene\.photoY\)\) \? Math\.min\(0\.40, Math\.max\(0\.16, Number\(scene\.photoY\)\)\) : 0\.28/);
+  assert.match(video, /Number\(failed\?\.photoY\)<\.16\|\|Number\(failed\?\.photoY\)>\.40/);
+});
+
+test("NAVI video planning keeps the user's topic authoritative and rejects generic creative briefs", () => {
+  assert.match(video, /درخواست اصلی کاربر — مرجع نهایی محتوا/);
+  assert.match(video, /عنوان‌های عمومی مانند/);
+  assert.match(video, /const distinctiveTerms=/);
+  assert.match(video, /missingTopicTerms\.length===distinctiveTerms\.length/);
+  assert.match(video, /طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد/);
+});
+
+
+test("NAVI tutorial scenes require practical detail instead of title-only slides", () => {
+  assert.match(video, /قانون سخت آموزش واقعی/);
+  assert.match(video, /هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد/);
+  assert.match(video, /lessonWordCount<minimumLessonWords\\|\\|lessonLayeredScenes<minimumLayeredScenes/);
+  assert.match(video, /minimumLessonWords=shortDurationMatch&&Number\(shortDurationMatch\[1\]\)<=20\?24:40/);
+  assert.match(video, /طرح آموزشی هنوز فقط تیتر یا خلاصه است/);
+});
+
+test("NAVI normalizes the common rectangle graphic alias to the supported rect primitive", () => {
+  assert.match(video, /element\.type==="rectangle"\?"rect":element\.type/);
+});
+
+test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
+  assert.match(app, /Internal video scene plans are renderer payloads, never user-facing chat/);
+  assert.match(app, /nava\\.video\\.scene-plan\\.v1/);
+  assert.match(app, /const humanParts\s*=\s*\[\]/);
+  assert.ok(app.includes("options.videoPlan !== true"));
+});
+
+test("NAVI recovers missing briefInterpretation metadata without rejecting an otherwise valid plan", () => {
+  assert.match(video, /briefInterpretation is supporting metadata, not a renderer prerequisite/);
+  assert.match(video, /let briefCopyMode=\["generate","verbatim"\]\.includes\(suppliedBriefInterpretation\.copyMode\)/);
+  assert.match(video, /if\(!briefRequiredContent\.length\)briefRequiredContent=\[creativeBrief\.keyMessage\|\|creativeBrief\.title\]/);
+  assert.match(video, /const briefProductionDirectives=Array\.isArray\(suppliedBriefInterpretation\.productionDirectives\)/);
+  assert.match(video, /plan\.briefInterpretation=briefInterpretation/);
+  assert.doesNotMatch(video, /ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود/);
 });

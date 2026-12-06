@@ -65,3 +65,39 @@ test("browser renders a navigation CTA only after validating the page allowlist"
   assert.match(source, /showPage\(pageId\)/);
   assert.match(source, /renderNaviNavigationSuggestion\(data\.navigation\)/);
 });
+
+test("ordinary NAVI chat converts an accidental internal video scene plan into readable subject-matter text", () => {
+  const scenePlan = {
+    schema: "nava.video.scene-plan.v1",
+    creativeBrief: {
+      title: "آموزش درست کردن کباب کوبیده",
+      purpose: "آموزش مرحله‌به‌مرحله تهیه کباب کوبیده",
+      narrative: "گوشت را با پیاز آب‌گرفته، نمک و فلفل مخلوط کن و خوب ورز بده.",
+      contentOutline: ["آماده‌سازی مواد", "ورز دادن و استراحت", "سیخ گرفتن و پخت"]
+    },
+    scenes: []
+  };
+  const direct = parseNaviGeminiResponse(JSON.stringify(scenePlan), { ordinaryChat: true });
+  assert.match(direct.reply, /آموزش درست کردن کباب کوبیده/);
+  assert.match(direct.reply, /ورز دادن و استراحت/);
+  assert.doesNotMatch(direct.reply, /nava\\.video\\.scene-plan\\.v1/);
+
+  const wrapped = parseNaviGeminiResponse(JSON.stringify({
+    reply: JSON.stringify(scenePlan),
+    officeAction: null,
+    navigation: null,
+    memoryProposals: []
+  }), { ordinaryChat: true });
+  assert.match(wrapped.reply, /آموزش مرحله‌به‌مرحله تهیه کباب کوبیده/);
+  assert.doesNotMatch(wrapped.reply, /"schema"/);
+});
+
+test("video studio requests retain the structured scene plan for the renderer", () => {
+  const scenePlan = JSON.stringify({
+    schema: "nava.video.scene-plan.v1",
+    creativeBrief: { title: "Video plan" },
+    scenes: []
+  });
+  const parsed = parseNaviGeminiResponse(JSON.stringify({ reply: scenePlan }), { videoPlan: true });
+  assert.equal(parsed.reply, scenePlan);
+});
