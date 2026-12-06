@@ -386,7 +386,20 @@
       if(!scene.images.length&&!hasText&&!scene.frame.enabled&&scene.background==="default")return true;
       return scene.layers.some(layer=>!layer||typeof layer.text!=="string"||!allowed.position.includes(layer.position)||!allowed.align.includes(layer.align)||!allowed.motion.includes(layer.motion)||!allowed.reveal.includes(layer.reveal||"none")||!allowed.sound.includes(layer.sound||"none")||!allowed.exit.includes(layer.exit)||!allowed.font.includes(layer.font)||!allowed.style.includes(layer.style)||!allowed.orientation.includes(layer.orientation)||!allowed.colorMode.includes(layer.colorMode||"auto")||!Number.isFinite(Number(layer.delay))||Number(layer.delay)<0||Number(layer.delay)>Number(scene.duration)||!Number.isFinite(Number(layer.size))||Number(layer.size)<=0||Number(layer.size)>240||!/^#[0-9a-f]{6}$/i.test(String(layer.color||"")));
     });
-    if(invalidScene>=0){resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست؛ هیچ تنظیمی اعمال نشد. طرح را دوباره تولید کن.");return false;}
+    if(invalidScene>=0){
+      const failed=plan.scenes[invalidScene],issues=[];
+      if(!failed||!Number.isFinite(Number(failed.duration))||Number(failed.duration)<=0||Number(failed.duration)>3600)issues.push("duration");
+      if(!Array.isArray(failed?.images)||failed.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))issues.push("images");
+      for(const key of ["transition","contentMode","layout","photoMotion","background"])if(!allowed[key].includes(failed?.[key]??(key==="transition"?"cut":undefined)))issues.push(key);
+      if(!Number.isFinite(Number(failed?.photoScale))||Number(failed?.photoScale)<.82||Number(failed?.photoScale)>1.16)issues.push("photoScale");
+      if(!Number.isFinite(Number(failed?.photoY))||Number(failed?.photoY)<.16||Number(failed?.photoY)>.40)issues.push("photoY");
+      if(!Number.isFinite(Number(failed?.photoSpread))||Number(failed?.photoSpread)<.7||Number(failed?.photoSpread)>1.3)issues.push("photoSpread");
+      if(!/^#[0-9a-f]{6}$/i.test(String(failed?.backgroundColor||"")))issues.push("backgroundColor");
+      if(!failed?.frame||typeof failed.frame.enabled!=="boolean"||!allowed.frameShape.includes(failed.frame.shape))issues.push("frame");
+      if(!Array.isArray(failed?.layers))issues.push("layers");
+      if(!Array.isArray(failed?.graphicElements))issues.push("graphicElements");
+      resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست ("+(issues.join("، ")||"جزئیات گرافیک یا لایه‌های متن")+"). هیچ تنظیمی اعمال نشد؛ طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;
+    }
     const briefDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const durationMatch=briefDigits.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const requestedDuration=Number.isFinite(activeNaviRequestedDuration)?activeNaviRequestedDuration:(durationMatch?Number(durationMatch[1]):null);
