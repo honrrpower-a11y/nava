@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -216,7 +216,7 @@
       }
       if(plan)break;
     }
-    if(!plan){resultStatusNavi("طرح ساختاریافته ناوی دریافت نشد؛ برای جلوگیری از اجرای حدسی، ویدئو ساخته نشد. دوباره درخواست طراحی را ارسال کن.");return false;}
+    if(!plan){resultStatusNavi("پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد؛ این خطای قالب پاسخ است، نه خطای صحنه یا رندر. طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;}
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
     const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
@@ -334,7 +334,10 @@
     }
     for(const requirement of briefInterpretation.requiredContent){
       const requiredText=normalizeBriefText(requirement);
-      if(requiredText&&!plannedCopy.includes(requiredText))briefCoverageIssues.push("محتوای اصلی «"+requirement+"»");
+      const tokens=requiredText.split(" ").filter(token=>token.length>1);
+      const covered=tokens.filter(token=>plannedCopy.includes(token)).length;
+      // Persian paraphrases/inflections should not fail an exact-sentence check.
+      if(tokens.length&&covered/tokens.length<.65)briefCoverageIssues.push("محتوای اصلی «"+requirement+"»");
     }
     const originalBrief=normalizeBriefText(briefInput?.value||"");
     const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
@@ -351,6 +354,18 @@
     plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
+    const timingIssue=plan.scenes.findIndex(scene=>{
+      if(!Array.isArray(scene?.layers))return false;
+      const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
+      return layers.some((layer,index)=>{
+        const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
+        const minimumVisible=Math.max(1.8,words/3.1);
+        const delay=Math.max(0,Number(layer.delay)||0);
+        const nextDelay=index<layers.length-1?Math.max(0,Number(layers[index+1].delay)||0):Number(scene.duration)||0;
+        return nextDelay-delay<minimumVisible-.05;
+      });
+    });
+    if(timingIssue>=0){resultStatusNavi("زمان نمایش متن در صحنه "+(timingIssue+1)+" برای خواندن کامل کافی نیست؛ فاصله ورود متن‌ها یا مدت صحنه باید افزایش یابد. طرح برای اصلاح زمان‌بندی بازگردانده می‌شود.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
       if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||Number(scene.duration)>3600)return true;
       if(!Array.isArray(scene.images)||scene.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))return true;
@@ -418,7 +433,18 @@
     refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("طرح اختصاصی ناوی اعمال شد: "+plan.scenes.length+" صحنه با تنظیمات مستقل.");return true;
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;}
-  window.addEventListener("nava:navi-error",event=>{if(!smartAutoBuild)return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("ساخت طرح متوقف شد: "+String(event.detail?.message||"ارتباط با ناوی ناموفق بود.")+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند و می‌توانی دوباره تلاش کنی.");});
+  window.addEventListener("nava:navi-error",event=>{
+    if(!smartAutoBuild)return;
+    const message=String(event.detail?.message||"ارتباط با ناوی ناموفق بود.");
+    if(naviPlanRetryCount<2&&activeNaviPlanPrompt&&typeof window.navaVideoNaviRequest==="function"){
+      naviPlanRetryCount++;
+      resultStatusNavi("ارتباط با NAVI قطع شد؛ درخواست حفظ شده و تلاش خودکار "+naviPlanRetryCount+" از ۲ در حال انجام است…");
+      const retry=window.navaVideoNaviRequest({message:activeNaviPlanPrompt+"\\n\\nتلاش قبلی به دلیل خطای ارتباطی متوقف شد: "+message+". همان درخواست را کامل پاسخ بده و فقط JSON معتبر طرح صحنه را برگردان.",videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
+      if(retry)return;
+    }
+    smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;
+    resultStatusNavi("ارتباط با NAVI پس از تلاش‌های محدود ناموفق ماند: "+message+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند. بعداً دوباره تلاش کن.");
+  });
   window.addEventListener("nava:navi-reply",event=>{
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
     if(event.detail?.videoPlan!==true||event.detail?.service!=="ویدئو و صدا")return;
@@ -429,9 +455,9 @@
     try{applied=buildNaviScenePlan(reply);}
     catch(error){applyError=String(error?.message||"خطای ناشناخته");console.error("NAVA video scene-plan apply failed:",error);}
     if(smartAutoBuild){
-      if(!applied&&!applyError&&naviPlanRetryCount<2&&typeof window.navaVideoNaviRequest==="function"){
+      if(!applied&&naviPlanRetryCount<2&&typeof window.navaVideoNaviRequest==="function"){
         naviPlanRetryCount++;
-        const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
+        const validationReason=(String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.")+(applyError?"؛ خطای اجرایی تحلیل پاسخ: "+applyError:"")).slice(0,1200);
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
@@ -1143,8 +1169,9 @@
       "- درخواست کاربر دستور تولید است، نه متن آماده نمایش. اگر کاربر می‌گوید خودت بنویس، درباره موضوعی بنویس یا موضوع را به کلیپ تبدیل کن، متن مستقل و حرفه‌ای متناسب با موضوع و روایت تولید کن؛ خود دستور کاربر را روی تصویر نگذار.",
       "- فقط وقتی متن مشخصی را عیناً درج کن که کاربر صریحاً خواسته باشد همان متن را در کلیپ قرار بده. اگر متن مشخصی ارائه نکرده، خودت متن نهایی را بنویس. گیومه یا نشانه‌گذاری معیار تشخیص نیست.",
       "- متن‌های روی تصویر را کوتاه، دقیق و وفادار به بریف، با نگارش تازه و مستقل بنویس؛ دستور کاربر را کپشن نکن و یک جمله را در همه صحنه‌ها تکرار نکن. هر عکس/صحنه فقط متن مرتبط با همان عکس را نمایش دهد. غلط املایی و عبارت‌های کلیشه‌ای نداشته باش.",
+      "- در ویدئوی آموزشی/دستور پخت، آموزش کامل و عملی ارائه کن: مواد لازم، آماده‌سازی، مراحل اجرایی به ترتیب، نشانه‌های تشخیص درست انجام هر مرحله و پایان/نگهداری در صورت ارتباط. فقط عنوان یا دو جمله عمومی کافی نیست؛ مرحله مهمی را حذف نکن.",
       "- در هر صحنه فقط متن‌های ضروری همان صحنه را نمایش بده. متن عکس‌ها و صحنه‌های قبلی نباید در صحنه بعدی باقی بماند؛ برای هر صحنه ورود و خروج مستقل طراحی کن. متن قبلی فقط وقتی بماند که یک برچسب ثابت کوچک و واقعاً ضروری برای پیوستگی روایت باشد؛ هرگز متن‌های آموزشی قبلی را روی هم انباشته نکن.",
-      "- delay زمان شروع هر لایه از ابتدای همان صحنه است. ورود لایه‌ها را مرحله‌ای و با فاصله معنادار طراحی کن؛ دو متن مهم را هم‌زمان وارد نکن.",
+      "- delay زمان شروع هر لایه از ابتدای همان صحنه است. هر متن باید فرصت خوانده‌شدن کامل داشته باشد؛ متن بعدی را زودتر از پایان فرصت خواندن قبلی وارد نکن. برای آموزش، متن ناقص یا سرعت غیرقابل‌خواندن ممنوع است.",
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
       "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: هر عکس/صحنه متن مستقل و کوتاه خودش را داشته باشد؛ در پایان صحنه متن‌های آن پاک شوند و متن صحنه بعدی از صفر آغاز شود. درون یک صحنه فقط یک پیام اصلی و چند نکته مرتبط را با ورود مرحله‌ای نمایش بده؛ هرگز نوشته‌های عکس‌های مختلف را به صفحه بعد منتقل نکن. حرکت متن باید نرم و متناسب با تصویر باشد.",
@@ -1166,7 +1193,7 @@
       "{",
       '  "schema": "nava.video.scene-plan.v1",',
       '  "format": "portrait",',
-      '  "textPersistence": "keep",',
+      '  "textPersistence": "replace",',
       '  "briefInterpretation": {"copyMode":"generate","verbatimText":"","requiredContent":["موضوع و نکته‌های اصلی واقعی"],"productionDirectives":["متن را خودت تولید کن"]},',
       '  "scenes": [{',
       '    "duration": 5,',
@@ -1200,6 +1227,7 @@
       "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. برای هر صحنه یک لایه متن اصلی کوتاه و در صورت نیاز ۱ تا ۲ لایه فرعی بساز؛ متن‌ها باید در کارت‌ها/نواحی بصری مشخص قرار بگیرند و خوانا بمانند. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
       "موسیقی انتخاب‌شده: " + musicInfo
     ].join("\n");
+    activeNaviPlanPrompt=prompt;
     if(typeof window.navaVideoNaviRequest==="function"){
       const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
       if(!submitted){smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
