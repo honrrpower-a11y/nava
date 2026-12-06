@@ -225,9 +225,9 @@ function buildMemoryContext(memories) {
 // GEMINI RESPONSE PARSER
 // ======================================
 
-function humanizeInternalVideoPlanReply(value, videoPlan = false) {
+function humanizeInternalVideoPlanReply(value, ordinaryChat = false) {
   const raw = String(value || "").trim();
-  if (videoPlan || !raw) return raw;
+  if (!ordinaryChat || !raw) return raw;
   const candidate = raw
     .replace(/^\uFEFF/, "")
     .replace(/^\s*```(?:json)?\s*/i, "")
@@ -253,7 +253,7 @@ function humanizeInternalVideoPlanReply(value, videoPlan = false) {
     : "NAVI به‌جای پاسخ گفت‌وگویی، دادهٔ داخلی طراحی ویدئو تولید کرد. این داده برای گفت‌وگوی عادی قابل نمایش نیست؛ درخواستت را دوباره بفرست.";
 }
 
-export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false } = {}) {
+export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false, ordinaryChat = false } = {}) {
   const text = String(rawText || "").trim();
 
   if (!text) {
@@ -339,7 +339,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       }
 
       return {
-        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, videoPlan), videoPlan ? 30000 : 20000),
+        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, ordinaryChat), videoPlan ? 30000 : 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -356,7 +356,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
   // Plain-text fallback remains a user-visible answer, but cannot create
   // memory proposals because no structured proposal data was supplied.
   return {
-    reply: safeNaviText(humanizeInternalVideoPlanReply(unfenced, videoPlan), videoPlan ? 30000 : 20000),
+    reply: safeNaviText(humanizeInternalVideoPlanReply(unfenced, ordinaryChat), videoPlan ? 30000 : 20000),
     memoryProposals: [],
     navigation: null,
     structured: false
@@ -2706,6 +2706,7 @@ async function requestGeminiModel({
   videoPlan = false,
   storyPlan = false,
   seoStrategy = false,
+  ordinaryChat = false,
   maxAttempts = NAVI_GEMINI_MAX_ATTEMPTS,
   fetchImpl = fetch
 }) {
@@ -2779,7 +2780,7 @@ async function requestGeminiModel({
         throw error;
       }
 
-      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan });
+      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan, ordinaryChat });
     } catch (error) {
       lastError = error;
       const retryable = error.retryable === true || shouldRetryNaviGeminiError(error);
@@ -2811,6 +2812,7 @@ export async function requestGemini({
   videoPlan = false,
   storyPlan = false,
   seoStrategy = false,
+  ordinaryChat = false,
   fetchImpl = fetch
 }) {
   try {
@@ -2822,6 +2824,7 @@ export async function requestGemini({
       videoPlan,
       storyPlan,
       seoStrategy,
+      ordinaryChat,
       fetchImpl
     });
   } catch (primaryError) {
@@ -2845,6 +2848,7 @@ export async function requestGemini({
           videoPlan,
           storyPlan,
           seoStrategy,
+          ordinaryChat,
           maxAttempts: 1,
           fetchImpl
         });
@@ -3438,7 +3442,8 @@ async function handleChat({
       contents,
       videoPlan: isVideoPlanRequest,
       storyPlan: isStoryPlanRequest,
-      seoStrategy: isSeoStrategyRequest
+      seoStrategy: isSeoStrategyRequest,
+      ordinaryChat: !isVideoPlanRequest && !isStoryPlanRequest
     });
 
   } catch (error) {
