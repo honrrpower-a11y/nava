@@ -80,6 +80,11 @@ test("NAVI video treats JSON parse and runtime plan failures as repairable befor
   assert.match(handler, /if\(!applied&&naviPlanRetryCount<2/);
   assert.match(video, /پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد/);
   assert.match(video, /activeNaviPlanPrompt/);
+  assert.match(video, /const findPlan=\(source,depth=0\)=>/);
+  assert.match(video, /typeof parsed\?\.reply===\"string\"/);
+  assert.match(video, /typeof parsed\?\.content===\"string\"/);
+  assert.match(video, /findPlan\(parsed\.reply,depth\+1\)/);
+  assert.match(video, /findPlan\(parsed\.content,depth\+1\)/);
   assert.match(video, /تلاش خودکار .* از ۲/);
 });
 
