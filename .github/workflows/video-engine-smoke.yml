@@ -266,7 +266,7 @@ jobs:
           assert.match(js, /transition:\["cut","fade","slide-left","slide-right","zoom","page-turn"\]/, "NAVI must choose from supported scene transitions");
           assert.match(js, /depth-parallax/, "NAVI scene plans must support depth-aware photo motion");
           assert.match(js, /function drawNaviArtDirection\(style,accent,sceneIndex,elapsed,duration\)/, "NAVI visual direction must be rendered as actual canvas graphics, not returned as recommendations");
-          assert.match(js, /artDirection:\["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal"\]/, "Scene plans must expose distinct executable art directions");
+          assert.match(js, /artDirection:\["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"\]/, "Scene plans must expose distinct executable art directions including glassmorphism");
           assert.match(js, /photoTreatment:\["natural","cinematic","monochrome","warm","cool","vivid","muted"\]/, "Scene plans must expose executable photo treatments");
           assert.match(js, /drawNaviArtDirection\(activeStory\.artDirection\|\|"none"/, "Per-scene NAVI art direction must be applied during actual rendering");
           assert.match(js, /grayscale\(1\) contrast\(1\.08\)/, "Photo treatment must alter source image rendering, not only scene metadata");
