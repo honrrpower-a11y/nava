@@ -69,7 +69,7 @@ test("no-photo video scenes support topic-matched built-in Canvas illustrations"
   assert.match(video, /rgba\(255,255,255,\.46\)/);
   assert.match(video, /"glass"/);
   assert.match(app, /artDirection=glass/);
-  assert.match(app, /پنل‌های شیشه‌ای نیمه‌شفاف/);
+  assert.match(app, /کارت‌های شیشه‌ای نیمه‌شفاف/);
   assert.match(app, /کتابخانهٔ تصویری برداری داخلی/);
   assert.match(app, /از سرویس تولید تصویر\/ویدئو، مدل تصویرساز/);
 });
