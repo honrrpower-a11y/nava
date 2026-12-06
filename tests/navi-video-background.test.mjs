@@ -174,3 +174,24 @@ test("NAVI recovers missing briefInterpretation metadata without rejecting an ot
   assert.match(video, /plan\.briefInterpretation=briefInterpretation/);
   assert.doesNotMatch(video, /ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود/);
 });
+
+
+test("NAVI automatic typography stays readable and never cycles into decorative Persian fonts", () => {
+  assert.match(video, /layer\.font!=="auto"\?layer\.font:"Tahoma, sans-serif"/);
+  assert.doesNotMatch(video, /\["Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"\]/);
+});
+
+test("NAVI video text layout keeps every wrapped line and adapts font size for long copy", () => {
+  assert.match(video, /let lines=wrapAtCurrentSize\(\)/);
+  assert.match(video, /while\(lines\.length>12&&fontSize>/);
+  assert.match(video, /const shown=lines,blockHeight=shown\.length\*lineH/);
+  assert.doesNotMatch(video, /lines\.slice\(0,6\)/);
+});
+
+test("NAVI vector graphics support composed infographic cards and visual connectors", () => {
+  for (const type of ["panel","badge","connector","hexagon","check","star"]) {
+    assert.ok(video.includes(`case "${type}"`), `Missing Canvas renderer for ${type}`);
+    assert.ok(video.includes(`"${type}"`), `Missing validation support for ${type}`);
+  }
+  assert.match(video, /حداقل یک پنل یا کارت اطلاعاتی با سلسله‌مراتب بصری بساز/);
+});
