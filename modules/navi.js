@@ -225,6 +225,34 @@ function buildMemoryContext(memories) {
 // GEMINI RESPONSE PARSER
 // ======================================
 
+function humanizeInternalVideoPlanReply(value, videoPlan = false) {
+  const raw = String(value || "").trim();
+  if (videoPlan || !raw) return raw;
+  const candidate = raw
+    .replace(/^\\uFEFF/, "")
+    .replace(/^\\s*```(?:json)?\\s*/i, "")
+    .replace(/\\s*```\\s*$/i, "")
+    .trim();
+  let payload;
+  try { payload = JSON.parse(candidate); } catch { return raw; }
+  if (!isObject(payload) || payload.schema !== "nava.video.scene-plan.v1") return raw;
+  const brief = isObject(payload.creativeBrief) ? payload.creativeBrief : {};
+  const parts = [];
+  const title = safeNaviText(brief.title || "", 300).trim();
+  const purpose = safeNaviText(brief.purpose || "", 600).trim();
+  const narrative = safeNaviText(brief.narrative || brief.keyMessage || "", 1800).trim();
+  if (title) parts.push(title);
+  if (purpose && purpose !== title) parts.push(purpose);
+  if (narrative) parts.push(narrative);
+  const outline = Array.isArray(brief.contentOutline)
+    ? brief.contentOutline.map(item => safeNaviText(typeof item === "string" ? item : item?.title || item?.text || "", 400).trim()).filter(Boolean)
+    : [];
+  if (outline.length) parts.push("مراحل اصلی:\\n" + outline.map((item, index) => (index + 1) + ". " + item).join("\\n"));
+  return parts.length
+    ? parts.join("\\n\\n")
+    : "NAVI به‌جای پاسخ گفت‌وگویی، دادهٔ داخلی طراحی ویدئو تولید کرد. این داده برای گفت‌وگوی عادی قابل نمایش نیست؛ درخواستت را دوباره بفرست.";
+}
+
 export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false } = {}) {
   const text = String(rawText || "").trim();
 
@@ -311,7 +339,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       }
 
       return {
-        reply: safeNaviText(replyText, videoPlan ? 30000 : 20000),
+        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, videoPlan), videoPlan ? 30000 : 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -328,7 +356,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
   // Plain-text fallback remains a user-visible answer, but cannot create
   // memory proposals because no structured proposal data was supplied.
   return {
-    reply: safeNaviText(unfenced, videoPlan ? 30000 : 20000),
+    reply: safeNaviText(humanizeInternalVideoPlanReply(unfenced, videoPlan), videoPlan ? 30000 : 20000),
     memoryProposals: [],
     navigation: null,
     structured: false
