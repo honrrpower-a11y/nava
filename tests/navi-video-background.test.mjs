@@ -93,3 +93,23 @@ test("NAVI lesson prompts require practical steps and do not default to glassmor
   assert.match(video, /آموزش کامل و عملی ارائه کن/);
   assert.match(video, /glassmorphism اجباری نیست/);
 });
+
+
+test("NAVI scene-plan parser scans past unrelated JSON and accepts the actual scene-plan payload", () => {
+  assert.match(video, /Scan every balanced object instead of abandoning the whole reply/);
+  assert.match(video, /parsed\?\.schema==="nava\.video\.scene-plan\.v1"/);
+});
+
+test("NAVI creative prompt and renderer agree that semantic icons are valid graphic elements", () => {
+  assert.match(video, /type می‌تواند یکی از rect\/bar\/circle\/dot\/line\/arc\/triangle\/diamond\/grid\/arrow یا icon باشد/);
+  assert.match(video, /در هر صحنه بدون عکس حداقل یک icon واقعاً مرتبط با موضوع لازم است/);
+});
+
+test("NAVI does not accept an automatically chosen four-second clip as a complete video", () => {
+  assert.match(video, /مدت کل نباید کمتر از ۸ ثانیه باشد/);
+  assert.match(video, /if\(!requestedDuration&&plannedDuration<8\)/);
+});
+
+test("live page loads the NAVI director contract update without stale cached video code", () => {
+  assert.match(html, /video-studio\.js\?v=navi-director-contract-20261206-1/);
+});
