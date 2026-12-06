@@ -119,3 +119,8 @@ test("NAVI restores the visible creative-brief-to-scenes workflow without topic-
   assert.match(video, /creativeBrief کامل با title و purpose و audience/);
   assert.doesNotMatch(video, /مواد لازم زولبیا|دستور پخت زولبیا|مراحل تهیه زولبیا/);
 });
+
+test("NAVI photoY values are normalized to the renderer's supported range", () => {
+  assert.match(video, /photoY: Number\.isFinite\(Number\(scene\.photoY\)\) \? Math\.min\(0\.40, Math\.max\(0\.16, Number\(scene\.photoY\)\)\) : 0\.28/);
+  assert.match(video, /Number\(failed\?\.photoY\)<\.16\|\|Number\(failed\?\.photoY\)>\.40/);
+});
