@@ -52,7 +52,7 @@ test("live page loads the cache-busted NAVI video background normalization fix",
 test("NAVI object-shaped solid backgrounds normalize to the renderer contract", () => {
   assert.match(video, /background && typeof background === "object" && !Array\.isArray\(background\)/);
   assert.match(video, /backgroundType = String\(background\.type \|\| background\.mode \|\| "solid"\)/);
-  assert.match(video, /suppliedColor = String\(background\.color \|\| background\.backgroundColor \|\| ""\)/);
+  assert.match(video, /suppliedColor = String\(background\.color \|\| background\.backgroundColor \|\| background\.primaryColor \|\| ""\)/);
   assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
 });
 
