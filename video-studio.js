@@ -203,20 +203,32 @@
     const raw=String(reply||"");
     const blocks=[...raw.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)].map(m=>m[1]);
     blocks.push(raw);
-    let plan=null;
-    for(const candidate of blocks){
-      const first=candidate.indexOf("{");if(first<0)continue;
-      let depth=0,inString=false,escaped=false;
-      for(let i=first;i<candidate.length;i++){
-        const ch=candidate[i];
-        if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
-        if(ch==='"'){inString=true;continue;}
-        if(ch==="{")depth++;else if(ch==="}")depth--;
-        if(depth===0){try{const parsed=JSON.parse(candidate.slice(first,i+1));if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes)){plan=parsed;break;}}catch(_){}break;}
+    const findPlan=(source,depth=0)=>{
+      if(depth>3)return null;
+      const candidate=String(source||"").replace(/^\uFEFF/,"").trim();
+      for(let first=candidate.indexOf("{");first>=0;first=candidate.indexOf("{",first+1)){
+        let level=0,inString=false,escaped=false;
+        for(let i=first;i<candidate.length;i++){
+          const ch=candidate[i];
+          if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
+          if(ch==='"'){inString=true;continue;}
+          if(ch==="{")level++;else if(ch==="}")level--;
+          if(level===0){
+            try{
+              const parsed=JSON.parse(candidate.slice(first,i+1));
+              if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes))return parsed;
+              if(typeof parsed?.reply==="string"){const nested=findPlan(parsed.reply,depth+1);if(nested)return nested;}
+              if(typeof parsed?.content==="string"){const nested=findPlan(parsed.content,depth+1);if(nested)return nested;}
+            }catch(_){}
+            break;
+          }
+        }
       }
-      if(plan)break;
-    }
-    if(!plan){resultStatusNavi("پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد؛ این خطای قالب پاسخ است، نه خطای صحنه یا رندر. طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;}
+      return null;
+    };
+    let plan=null;
+    for(const candidate of blocks){plan=findPlan(candidate);if(plan)break;}
+    if(!plan){resultStatusNavi("پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد؛ پاسخ مستقیم و پاسخِ داخل پاکت NAVI بررسی شدند اما طرح قابل استخراج نبود. طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;}
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
     const creativeBrief=plan.creativeBrief;
     if(!creativeBrief||typeof creativeBrief!=="object"||
@@ -390,18 +402,39 @@
     plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
+    // Repair readable timing locally when the user did not request an exact
+    // total duration. A deterministic timing defect should not consume NAVI
+    // retries or repeatedly reject an otherwise valid creative plan.
+    if(!activeNaviRequestedDuration){
+      plan.scenes.forEach(scene=>{
+        if(!Array.isArray(scene?.layers))return;
+        const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
+        if(!layers.length)return;
+        let cursor=0;
+        layers.forEach((layer,index)=>{
+          const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
+          const minimumVisible=Math.max(1.8,words/3.1);
+          const proposedDelay=Math.max(0,Number(layer.delay)||0);
+          const delay=Math.max(cursor,proposedDelay);
+          layer.delay=Number(delay.toFixed(2));
+          cursor=delay+minimumVisible+(index<layers.length-1?.2:0);
+        });
+        const minimumDuration=cursor+.2;
+        if(Number(scene.duration)<minimumDuration)scene.duration=Number(minimumDuration.toFixed(2));
+      });
+    }
     const timingIssue=plan.scenes.findIndex(scene=>{
       if(!Array.isArray(scene?.layers))return false;
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
       return layers.some((layer,index)=>{
-        const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
+        const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
         const minimumVisible=Math.max(1.8,words/3.1);
         const delay=Math.max(0,Number(layer.delay)||0);
         const nextDelay=index<layers.length-1?Math.max(0,Number(layers[index+1].delay)||0):Number(scene.duration)||0;
         return nextDelay-delay<minimumVisible-.05;
       });
     });
-    if(timingIssue>=0){resultStatusNavi("زمان نمایش متن در صحنه "+(timingIssue+1)+" برای خواندن کامل کافی نیست؛ فاصله ورود متن‌ها یا مدت صحنه باید افزایش یابد. طرح برای اصلاح زمان‌بندی بازگردانده می‌شود.");return false;}
+    if(timingIssue>=0){resultStatusNavi("زمان‌بندی متن صحنه "+(timingIssue+1)+" حتی پس از تنظیم خودکار کافی نیست؛ برای حفظ مدت دقیق درخواستی، طرح باید توسط NAVI بازبینی شود.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
       if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||Number(scene.duration)>3600)return true;
       if(!Array.isArray(scene.images)||scene.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))return true;
