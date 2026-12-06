@@ -205,14 +205,27 @@
     blocks.push(raw);
     let plan=null;
     for(const candidate of blocks){
-      const first=candidate.indexOf("{");if(first<0)continue;
-      let depth=0,inString=false,escaped=false;
-      for(let i=first;i<candidate.length;i++){
-        const ch=candidate[i];
-        if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
-        if(ch==='"'){inString=true;continue;}
-        if(ch==="{")depth++;else if(ch==="}")depth--;
-        if(depth===0){try{const parsed=JSON.parse(candidate.slice(first,i+1));if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes)){plan=parsed;break;}}catch(_){}break;}
+      // NAVI may prepend a short explanation or an example object before its final
+      // payload. Scan every balanced object instead of abandoning the whole reply
+      // after the first non-plan JSON fragment.
+      for(let start=0;start<candidate.length;start++){
+        if(candidate[start]!=="{")continue;
+        let depth=0,inString=false,escaped=false;
+        for(let i=start;i<candidate.length;i++){
+          const ch=candidate[i];
+          if(inString){if(escaped)escaped=false;else if(ch.charCodeAt(0)===92)escaped=true;else if(ch==='"')inString=false;continue;}
+          if(ch==='"'){inString=true;continue;}
+          if(ch==="{")depth++;else if(ch==="}")depth--;
+          if(depth<0)break;
+          if(depth===0){
+            try{
+              const parsed=JSON.parse(candidate.slice(start,i+1));
+              if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes)){plan=parsed;break;}
+            }catch(_){}
+            break;
+          }
+        }
+        if(plan)break;
       }
       if(plan)break;
     }
@@ -249,7 +262,7 @@
       let backgroundColor = scene.backgroundColor ?? "#18243b";
       if (background && typeof background === "object" && !Array.isArray(background)) {
         const backgroundType = String(background.type || background.mode || "solid").trim().toLowerCase();
-        const suppliedColor = String(background.color || background.backgroundColor || "");
+        const suppliedColor = String(background.color || background.backgroundColor || background.primaryColor || "");
         if (/^#[0-9a-f]{6}$/i.test(suppliedColor)) backgroundColor = suppliedColor;
         background = ["default","black","light","warm","solid","gradient"].includes(backgroundType)
           ? backgroundType
@@ -259,6 +272,31 @@
         backgroundColor = background;
         background = "solid";
       }
+      // Translate NAVI's richer design vocabulary into the renderer's executable primitives.
+      // Keep NAVI in charge of composition; normalize aliases instead of rejecting an otherwise valid scene.
+      const graphicTypeAliases = { card: "rect", panel: "rect", pill: "rect", shape: "rect", ellipse: "circle", connector: "line", path: "line" };
+      const graphicMotionAliases = { "fade-in": "draw", "fade-out": "draw", "scale-in": "pulse", bounce: "float", spin: "pulse", drift: "float", reveal: "draw", none: "static" };
+      const safeGraphicElements = (Array.isArray(scene.graphicElements) ? scene.graphicElements : []).map(element => {
+        if (!element || typeof element !== "object") return null;
+        const rawType = String(element.type || "").toLowerCase();
+        let type = graphicTypeAliases[rawType] || rawType;
+        if (rawType === "shape") {
+          const shape = String(element.shape || element.variant || "rectangle").toLowerCase();
+          type = ({ rectangle: "rect", rect: "rect", square: "rect", rounded: "rect", circle: "circle", ellipse: "circle", oval: "circle", line: "line", triangle: "triangle", diamond: "diamond" })[shape] || "rect";
+        }
+        if (!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"].includes(type)) return null;
+        const motionValue = String(element.motion || "static").toLowerCase();
+        const motion = graphicMotionAliases[motionValue] || (["static","float","pulse","draw"].includes(motionValue) ? motionValue : "static");
+        const x = Number(element.x ?? element.left ?? 50), y = Number(element.y ?? element.top ?? 50);
+        const width = Number(element.width ?? element.w ?? 12), height = Number(element.height ?? element.h ?? 12);
+        const color = /^#[0-9a-f]{6}$/i.test(String(element.color || element.fillColor || "")) ? (element.color || element.fillColor) : "#e5bd62";
+        return {
+          ...element, type, x, y, width, height, color, motion,
+          opacity: Number.isFinite(Number(element.opacity)) ? Math.max(0, Math.min(1, Number(element.opacity))) : 0.8,
+          rotation: Number.isFinite(Number(element.rotation)) ? Math.max(-360, Math.min(360, Number(element.rotation))) : 0,
+          filled: element.filled !== undefined ? element.filled !== false : element.fill !== false
+        };
+      }).filter(Boolean);
       const safeLayers = layers.map(layer => ({
         ...layer,
         position: enumValue(layer.position, allowed.position, "bottom"),
@@ -282,6 +320,7 @@
         ...scene,
         images: rawImages,
         layers: safeLayers,
+        graphicElements: safeGraphicElements,
         contentMode,
         transition: enumValue(!hasImages && scene.transition === "page-turn" ? "fade" : scene.transition, allowed.transition, "cut"),
         imageSound: hasImages ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
@@ -405,6 +444,7 @@
     const requestedDuration=Number.isFinite(activeNaviRequestedDuration)?activeNaviRequestedDuration:(durationMatch?Number(durationMatch[1]):null);
     const plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
     if(!Number.isFinite(plannedDuration)||plannedDuration<=0||plannedDuration>3600){resultStatusNavi("مدت کل طرح معتبر نیست؛ مجموع زمان باید بیشتر از صفر و حداکثر یک ساعت باشد.");return false;}
+    if(!requestedDuration&&plannedDuration<8){resultStatusNavi("مدت طرح برای یک ویدئوی کامل بسیار کوتاه است؛ حداقل ۸ ثانیه لازم است و NAVI باید روایت و زمان صحنه‌ها را متناسب با محتوا بازطراحی کند.");return false;}
     if(requestedDuration&&Math.abs(plannedDuration-requestedDuration)>0.01){resultStatusNavi("مدت درخواستی "+requestedDuration+" ثانیه است اما طرح NAVI "+plannedDuration.toFixed(2)+" ثانیه شده؛ طرح باید با مدت دقیق بازسازی شود.");return false;}
     const plannedImages=new Set(plan.scenes.flatMap(scene=>Array.isArray(scene.images)?scene.images.map(Number):[]));
     const unplannedImages=scenes.map((_,i)=>i+1).filter(n=>!plannedImages.has(n));
@@ -1147,7 +1187,7 @@
     activeNaviRequestedDuration=requestedDuration;
     const durationDirection=requestedDuration
       ? "مدت دقیق انتخاب‌شده توسط کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین مقدار باشد (تلورانس محاسباتی حداکثر ۰٫۰۱ ثانیه). تعداد و طول صحنه‌ها را آزادانه و بر اساس ریتم روایت انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن."
-      : "کاربر مدت مشخص نکرده است؛ خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش/روایت و موسیقی مدت مناسب را انتخاب کن؛ حجم اطلاعات و نیاز به مکث را هم در این انتخاب لحاظ کن. هیچ مدت، تعداد صحنه یا ریتم پیش‌فرض اجباری وجود ندارد؛ ویدئو را نه بی‌دلیل کوتاه کن و نه برای پر کردن زمان طولانی کن.";
+      : "کاربر مدت مشخص نکرده است؛ خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش/روایت و موسیقی مدت مناسب را انتخاب کن؛ حجم اطلاعات و نیاز به مکث را هم در این انتخاب لحاظ کن. برای جلوگیری از خروجی ناقص، مدت کل نباید کمتر از ۸ ثانیه باشد؛ اگر محتوا به زمان بیشتری برای روایت یا خواندن نیاز دارد، زمان بیشتری انتخاب کن. این حداقل فقط کف کیفیت است و سقف یا قالب زمانی ثابت ایجاد نمی‌کند؛ ویدئو را نه بی‌دلیل کوتاه کن و نه برای پر کردن زمان طولانی کن.";
     const prompt = [
       "نقش تو: کارگردان خلاق، تدوین‌گر روایت و طراح موشن‌گرافیک حرفه‌ای برای ویدئوی کوتاه شبکه‌های اجتماعی.",
       "هدف: اگر کاربر بریف داده، آن را به یک نقشه اجرایی دقیق، خوش‌ریتم و قابل‌رندر تبدیل کن. اگر بریف خالی است، خودت با دیدن عکس‌ها، ایده، پیام، روایت، متن فارسی، ترتیب، کارگردانی هنری و موشن را از صفر انتخاب کن؛ از کاربر سؤال نپرس و هیچ انتخاب سبکی را به او واگذار نکن. اگر عکس واقعی در دسترس نیست، از کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده و ترکیب‌بندی‌های اینفوگرافیک استفاده کن؛ خروجی نباید به صفحه ساده و انباشته از متن تبدیل شود.",
@@ -1171,7 +1211,7 @@
       "- حرکت را از روی کانون و کادر انتخاب کن: اگر سوژه نزدیک لبه است، پن آرام را طوری انتخاب کن که سوژه به مرکز امن نزدیک شود و از برش آن جلوگیری شود؛ اگر کانون مرکزی است slow-zoom ملایم یا slow-pull مناسب‌تر است. حرکت یکسان را پشت سر هم تکرار نکن و هیچ‌وقت لرزش، چرخش دوربین یا زوم تهاجمی نساز.",
       "- در هر صحنه بدون عکس، طراحی گرافیکی باید از خود تصمیم خلاقانه تو بیاید: بین ۳ تا ۸ عنصر از graphicElements انتخاب کن و آن‌ها را با توجه به مفهوم همان صحنه در موقعیت، اندازه، رنگ، چرخش و حرکت مستقل بچین. از استعاره بصری، دیاگرام، مسیر، مقایسه، نمودار یا ترکیب انتزاعی متناسب با موضوع استفاده کن؛ فقط متن روی پس‌زمینه نگذار.",
       "- در صحنه‌های متوالی بدون عکس، ترکیب‌بندی و خانواده عناصر را عوض کن؛ یک قاب، چند دایره یا یک نمودار ثابت را در همه صحنه‌ها تکرار نکن. عناصر باید نقش معنایی در روایت داشته باشند، نه تزئین تصادفی. خودت تصمیم بگیر چه چیزی مفهوم را بهتر توضیح می‌دهد.",
-      "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type یکی از rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow باشد. این primitiveها را با توجه به مفهوم طراحی کن و فقط به شکل‌های نمونه محدود نشو.",
+      "- هر graphicElement یک عنصر بصری اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type می‌تواند یکی از rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow یا icon باشد. برای icon، symbol را فقط از کتابخانهٔ معنایی مجاز در راهنمای طراحی انتخاب کن. در هر صحنه بدون عکس حداقل یک icon واقعاً مرتبط با موضوع لازم است؛ سایر primitiveها باید ساختار، مسیر، نمودار یا تأکید بصری آن را کامل کنند. این قرارداد دقیقاً با رندرر هماهنگ است.",
       "- قاب تزئینی، چیدمان چندتایی و پس‌زمینه رنگی را فقط وقتی انتخاب کن که به روایت کمک کند؛ سادگی حرفه‌ای بهتر از تزئینات بی‌دلیل است.",
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",

@@ -45,14 +45,14 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=glassmorphism-topic-scenes-20261206-1/);
+    assert.match(html, /video-studio\.js\?v=navi-director-contract-20261206-2/);
 });
 
 
 test("NAVI object-shaped solid backgrounds normalize to the renderer contract", () => {
   assert.match(video, /background && typeof background === "object" && !Array\.isArray\(background\)/);
   assert.match(video, /backgroundType = String\(background\.type \|\| background\.mode \|\| "solid"\)/);
-  assert.match(video, /suppliedColor = String\(background\.color \|\| background\.backgroundColor \|\| ""\)/);
+  assert.match(video, /suppliedColor = String\(background\.color \|\| background\.backgroundColor \|\| background\.primaryColor \|\| ""\)/);
   assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
 });
 
@@ -92,4 +92,32 @@ test("NAVI video checks readable text timing before applying a scene plan", () =
 test("NAVI lesson prompts require practical steps and do not default to glassmorphism", () => {
   assert.match(video, /آموزش کامل و عملی ارائه کن/);
   assert.match(video, /glassmorphism اجباری نیست/);
+});
+
+
+test("NAVI scene-plan parser scans past unrelated JSON and accepts the actual scene-plan payload", () => {
+  assert.match(video, /Scan every balanced object instead of abandoning the whole reply/);
+  assert.match(video, /parsed\?\.schema==="nava\.video\.scene-plan\.v1"/);
+});
+
+test("NAVI design vocabulary is normalized into executable renderer graphics instead of rejecting the scene", () => {
+  assert.match(video, /graphicTypeAliases = \{ card: "rect", panel: "rect", pill: "rect", shape: "rect", ellipse: "circle", connector: "line", path: "line" \}/);
+  assert.match(video, /if \(rawType === "shape"\)/);
+  assert.match(video, /graphicMotionAliases = \{ "fade-in": "draw", "fade-out": "draw", "scale-in": "pulse", bounce: "float", spin: "pulse", drift: "float", reveal: "draw", none: "static" \}/);
+  assert.match(video, /graphicElements: safeGraphicElements/);
+  assert.match(video, /background\.primaryColor/);
+});
+
+test("NAVI creative prompt and renderer agree that semantic icons are valid graphic elements", () => {
+  assert.match(video, /type می‌تواند یکی از rect\/bar\/circle\/dot\/line\/arc\/triangle\/diamond\/grid\/arrow یا icon باشد/);
+  assert.match(video, /در هر صحنه بدون عکس حداقل یک icon واقعاً مرتبط با موضوع لازم است/);
+});
+
+test("NAVI does not accept an automatically chosen four-second clip as a complete video", () => {
+  assert.match(video, /مدت کل نباید کمتر از ۸ ثانیه باشد/);
+  assert.match(video, /if\(!requestedDuration&&plannedDuration<8\)/);
+});
+
+test("live page loads the NAVI director contract update without stale cached video code", () => {
+  assert.match(html, /video-studio\.js\?v=navi-director-contract-20261206-2/);
 });
