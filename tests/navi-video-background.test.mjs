@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=glassmorphism-topic-scenes-20261206-1/);
+    assert.match(html, /video-studio\.js\?v=tutorial-depth-rect-normalize-20261206-1/);
 });
 
 
