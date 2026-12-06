@@ -150,7 +150,7 @@ test("ordinary NAVI chat never displays an internal video scene-plan JSON payloa
   assert.match(app, /Internal video scene plans are renderer payloads, never user-facing chat/);
   assert.match(app, /nava\\.video\\.scene-plan\\.v1/);
   assert.match(app, /const humanParts\s*=\s*\[\]/);
-  assert.match(app, /options\\.videoPlan !== true/);
+  assert.ok(app.includes("options.videoPlan !== true"));
 });
 
 test("NAVI recovers missing briefInterpretation metadata without rejecting an otherwise valid plan", () => {
