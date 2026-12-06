@@ -109,7 +109,7 @@ test("explicit educational video briefs retain their requested depth instead of 
   assert.match(directorPrompt, /آیا همه مراحل ضروری به ترتیب آمده‌اند؟/);
 });
 
-\ntest("NAVI restores the visible creative-brief-to-scenes workflow without topic-specific hardcoding", () => {
+test("NAVI restores the visible creative-brief-to-scenes workflow without topic-specific hardcoding", () => {
   assert.match(video, /فرایند اجباری دوخروجیِ پیوسته/);
   assert.match(video, /creativeBrief باید در JSON برگردد/);
   assert.match(video, /function renderNaviBriefPreview\(brief\)/);
