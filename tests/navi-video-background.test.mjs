@@ -80,17 +80,24 @@ test("NAVI video treats JSON parse and runtime plan failures as repairable befor
   assert.match(handler, /if\(!applied&&naviPlanRetryCount<2/);
   assert.match(video, /پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد/);
   assert.match(video, /activeNaviPlanPrompt/);
+  assert.match(video, /const findPlan=\(source,depth=0\)=>/);
+  assert.match(video, /typeof parsed\?\.reply===\"string\"/);
+  assert.match(video, /typeof parsed\?\.content===\"string\"/);
+  assert.match(video, /findPlan\(parsed\.reply,depth\+1\)/);
+  assert.match(video, /findPlan\(parsed\.content,depth\+1\)/);
   assert.match(video, /تلاش خودکار .* از ۲/);
 });
 
-test("NAVI video checks readable text timing before applying a scene plan", () => {
+test("NAVI repairs readable text timing inside exact duration and extends only flexible scenes", () => {
+  assert.match(video, /plan\.scenes\.forEach\(scene=>/);
+  assert.match(video, /layer\.delay=Number\(delay\.toFixed\(2\)\)/);
+  assert.match(video, /if\(!activeNaviRequestedDuration&&Number\(scene\.duration\)<minimumDuration\)/);
   assert.match(video, /const timingIssue=plan\.scenes\.findIndex/);
-  assert.match(video, /minimumVisible=Math\.max\(1\.8,words\/3\.1\)/);
-  assert.match(video, /زمان نمایش متن در صحنه/);
+  assert.match(video, /زمان‌بندی متن صحنه/);
 });
 
 test("NAVI lesson prompts require practical steps and do not default to glassmorphism", () => {
-  assert.match(video, /آموزش کامل و عملی ارائه کن/);
+  assert.match(video, /آموزش\\s\*\(\?:کامل\|جامع\|مرحله به مرحله\|گام به گام\)/);
   assert.match(video, /glassmorphism اجباری نیست/);
 });
 
@@ -134,16 +141,22 @@ test("NAVI video planning keeps the user's topic authoritative and rejects gener
 });
 
 
-test("NAVI tutorial scenes require practical detail instead of title-only slides", () => {
+test("NAVI applies the detailed-lesson threshold only to explicit full or step-by-step tutorials", () => {
   assert.match(video, /قانون سخت آموزش واقعی/);
   assert.match(video, /هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد/);
+  assert.ok(video.includes('const requestsDetailedInstruction=/(?:آموزش\\s*(?:کامل|جامع|مرحله به مرحله|گام به گام)'));
+  assert.doesNotMatch(video, /requestsDetailedInstruction=\/\(\?:آموزش\|آموزشی/);
   assert.match(video, /lessonWordCount<minimumLessonWords\\|\\|lessonLayeredScenes<minimumLayeredScenes/);
-  assert.match(video, /minimumLessonWords=shortDurationMatch&&Number\(shortDurationMatch\[1\]\)<=20\?24:40/);
   assert.match(video, /طرح آموزشی هنوز فقط تیتر یا خلاصه است/);
 });
 
 test("NAVI normalizes the common rectangle graphic alias to the supported rect primitive", () => {
   assert.match(video, /element\.type==="rectangle"\?"rect":element\.type/);
+});
+
+test("NAVI normalizes unsupported graphic animation motions before renderer validation", () => {
+  assert.match(video, /motion:\["static","float","pulse","draw"\]\.includes\(element\.motion\|\|"static"\)\?/);
+  assert.match(video, /element\.motion==="spin"\?"pulse":"static"/);
 });
 
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
