@@ -206,3 +206,12 @@ test("NAVI art directions map to distinct Canvas-rendered design systems", () =>
   }
   assert.match(video, /artDirection را از none\/cinematic\/editorial\/poster\/luxury\/tech\/organic\/documentary\/minimal\/glass\/neon\/paper\/retro\/blueprint\/brutalist/);
 });
+
+test("NAVI carrot graphic is a filled, tapered botanical illustration with a leafy crown", () => {
+  const carrot = video.match(/else if\(element\.symbol===\\"carrot\\"\)\{[\s\S]*?ctx\.restore\(\);\s*\}/)?.[0] || "";
+  assert.ok(carrot.includes("rootGradient"), "Carrot body must use a filled orange gradient");
+  assert.ok(carrot.includes("bezierCurveTo"), "Carrot body must have a tapered illustrated silhouette");
+  assert.ok(carrot.includes("leaf("), "Carrot must include drawn leaves, not decorative spikes");
+  assert.ok(carrot.includes("#39a95d") && carrot.includes("#4fbd69"), "Leaf crown must use distinct green tones");
+  assert.ok(carrot.includes("root marks") && carrot.includes("rgba(255,235,174,.85)"), "Carrot must include small root details and a highlight");
+});
