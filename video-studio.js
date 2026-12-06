@@ -427,7 +427,7 @@
       if(!Array.isArray(scene?.layers))return false;
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
       return layers.some((layer,index)=>{
-        const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
+        const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
         const minimumVisible=Math.max(1.8,words/3.1);
         const delay=Math.max(0,Number(layer.delay)||0);
         const nextDelay=index<layers.length-1?Math.max(0,Number(layers[index+1].delay)||0):Number(scene.duration)||0;
