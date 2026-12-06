@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-semantic-icons-audio-retry-20261206-4/);
+    assert.match(html, /video-studio\.js\?v=glassmorphism-topic-scenes-20261206-1/);
 });
 
 
@@ -54,4 +54,22 @@ test("NAVI object-shaped solid backgrounds normalize to the renderer contract", 
   assert.match(video, /backgroundType = String\(background\.type \|\| background\.mode \|\| "solid"\)/);
   assert.match(video, /suppliedColor = String\(background\.color \|\| background\.backgroundColor \|\| ""\)/);
   assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
+});
+
+test("no-photo video scenes support topic-matched built-in Canvas illustrations", () => {
+  const symbols = ["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"];
+  for (const symbol of symbols) {
+    assert.ok(video.includes(`element.symbol==="${symbol}"`), `Missing Canvas vector renderer for ${symbol}`);
+    assert.ok(video.includes(`"${symbol}"`), `Missing allowed symbol ${symbol}`);
+  }
+  assert.match(video, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
+  assert.match(video, /graphicElements\.length<3\|\|graphicElements\.length>16/);
+  assert.match(video, /نزدیک‌ترین تصویرک معنایی را انتخاب کن/);
+  assert.match(video, /style==="glass"/);
+  assert.match(video, /rgba\(255,255,255,\.46\)/);
+  assert.match(video, /"glass"/);
+  assert.match(app, /artDirection=glass/);
+  assert.match(app, /کارت‌های شیشه‌ای نیمه‌شفاف/);
+  assert.match(app, /کتابخانهٔ تصویری برداری داخلی/);
+  assert.match(app, /از سرویس تولید تصویر\/ویدئو، مدل تصویرساز/);
 });

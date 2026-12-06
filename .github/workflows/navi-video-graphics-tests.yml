@@ -1,0 +1,28 @@
+name: NAVI Video Graphics Regression
+
+on:
+  pull_request:
+    paths:
+      - "app.js"
+      - "video-studio.js"
+      - "index.html"
+      - "tests/navi-video-background.test.mjs"
+      - ".github/workflows/navi-video-graphics-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  graphics-regression:
+    name: Verify NAVI no-photo graphics and glass backgrounds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run focused NAVI video graphics regression tests
+        run: node --test tests/navi-video-background.test.mjs
