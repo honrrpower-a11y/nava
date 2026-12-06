@@ -17,6 +17,7 @@ on:
       - "index.html"
       - ".github/workflows/video-engine-smoke.yml"
       - "tests/video-studio-live-e2e.mjs"
+      - "tests/navi-video-background.test.mjs"
       - "tests/image-studio-live-e2e.mjs"
       - "image-studio.js"
   pull_request:
