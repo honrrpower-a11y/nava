@@ -101,19 +101,14 @@ test("NAVI lesson prompts require practical steps and do not default to glassmor
   assert.match(video, /glassmorphism اجباری نیست/);
 });
 
-test("explicit educational video briefs retain their requested depth instead of collapsing to a title", () => {
-  const promptStart = app.indexOf("راهنمای ویژه استودیوی ویدئو");
-  const promptEnd = app.indexOf('"پیام کاربر: " + message', promptStart);
-  const directorPrompt = app.slice(promptStart, promptEnd);
-  assert.match(directorPrompt, /درخواست آموزشی\/آموزش کامل\/روش تهیه یا ساخت/);
-  assert.match(directorPrompt, /هرگز به تیتر، شعار، معرفی کوتاه یا موضوع کلی تقلیل نده/);
-  assert.match(directorPrompt, /مواد اولیه با مقدار\/واحد روشن/);
-  assert.match(directorPrompt, /ترتیب دقیق مراحل/);
-  assert.match(directorPrompt, /روش و شدت حرارت/);
-  assert.match(directorPrompt, /خطاهای رایج و روش جلوگیری از آن‌ها/);
-  assert.match(directorPrompt, /عنوان جذاب فقط عنوان صحنه اول است/);
-  assert.match(directorPrompt, /کنترل کیفیت محتوایی انجام بده/);
-  assert.match(directorPrompt, /آیا همه مراحل ضروری به ترتیب آمده‌اند؟/);
+test("video planning uses one dedicated prompt while ordinary NAVI chat stays conversational", () => {
+  assert.match(app, /options\.videoPlan === true \? "" : selectedService === "ویدئو و صدا"/);
+  assert.match(app, /در گفت‌وگوی عادی داخل استودیوی ویدئو[\s\S]*طرح صحنه، JSON یا فرایند تولید را آغاز نکن/);
+  assert.match(video, /قانون سخت آموزش واقعی/);
+  assert.match(video, /مواد و مقدارها\/واحدها/);
+  assert.match(video, /همه مراحل را به همان ترتیب/);
+  assert.match(video, /دستور اجرایی مشخص/);
+  assert.match(video, /فقط یک شیء JSON معتبر با schema دقیق nava\.video\.scene-plan\.v1/);
 });
 
 test("NAVI restores the visible creative-brief-to-scenes workflow without topic-specific hardcoding", () => {
