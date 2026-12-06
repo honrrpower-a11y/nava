@@ -181,3 +181,13 @@ test("NAVI only requires exact verbatim copy when the user explicitly asks for u
   assert.match(video, /صرف ارائه فهرست مراحل، جمله راهنما یا ترتیب نکته‌ها درخواست verbatim نیست/);
   assert.match(video, /if\(briefInterpretation\.copyMode==="verbatim"\)/);
 });
+
+
+test("dedicated video plans do not duplicate shared studio and image context into the 30k message budget", () => {
+  assert.match(app, /const contextualMessage = \\[/);
+  assert.match(app, /const finalMessage = options\\.videoPlan === true \\? message : contextualMessage/);
+  assert.match(app, /messageCharacters: finalMessage\\.length/);
+  assert.match(app, /imageCount: Array\\.isArray\\(options\\.images\\)/);
+  assert.match(app, /message: finalMessage/);
+  assert.match(app, /images: options\\.videoPlan === true \\? visionImages/);
+});
