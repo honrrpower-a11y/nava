@@ -319,7 +319,7 @@
         imageSound: hasImages ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
         imageSoundDelay: hasImages ? Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)) : 0,
         imageSoundReason: hasImages ? String(scene.imageSoundReason||"").slice(0,180) : "",
-        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => element && typeof element==="object" ? {...element,type:element.type==="rectangle"?"rect":element.type} : element) : [],
+        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => element && typeof element==="object" ? {...element,type:element.type==="rectangle"?"rect":element.type,motion:["static","float","pulse","draw"].includes(element.motion||"static")?(element.motion||"static"):(element.motion==="spin"?"pulse":"static")} : element) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
