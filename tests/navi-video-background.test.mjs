@@ -144,7 +144,7 @@ test("NAVI video planning keeps the user's topic authoritative and rejects gener
 test("NAVI applies the detailed-lesson threshold only to explicit full or step-by-step tutorials", () => {
   assert.match(video, /قانون سخت آموزش واقعی/);
   assert.match(video, /هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد/);
-  assert.ok(video.includes('const requestsDetailedInstruction=/(?:آموزش\\\\s*(?:کامل|جامع|مرحله به مرحله|گام به گام)'));
+  assert.ok(video.includes('const requestsDetailedInstruction=/(?:آموزش\\s*(?:کامل|جامع|مرحله به مرحله|گام به گام)'));
   assert.doesNotMatch(video, /requestsDetailedInstruction=\/\(\?:آموزش\|آموزشی/);
   assert.match(video, /lessonWordCount<minimumLessonWords\\|\\|lessonLayeredScenes<minimumLayeredScenes/);
   assert.match(video, /طرح آموزشی هنوز فقط تیتر یا خلاصه است/);
