@@ -4691,6 +4691,36 @@ async function sendMessageToNavi(options = {}) {
 
     let reply = String(data.reply || "").trim();
 
+    // Internal video scene plans are renderer payloads, never user-facing chat.
+    // If the backend routes a normal NAVI chat request through the video planner,
+    // recover the human-readable subject-matter brief instead of leaking JSON.
+    if (/"schema"\\s*:\\s*"nava\\.video\\.scene-plan\\.v1"/.test(reply)) {
+      try {
+        const internalPlan = JSON.parse(reply);
+        const brief = internalPlan?.creativeBrief && typeof internalPlan.creativeBrief === "object"
+          ? internalPlan.creativeBrief
+          : {};
+        const title = String(brief.title || "").trim();
+        const purpose = String(brief.purpose || "").trim();
+        const keyMessage = String(brief.keyMessage || "").trim();
+        const narrative = String(brief.narrative || "").trim();
+        const outline = Array.isArray(brief.contentOutline)
+          ? brief.contentOutline.map(item => String(item || "").trim()).filter(Boolean)
+          : [];
+        const humanParts = [];
+        if (title) humanParts.push(title);
+        if (purpose && purpose !== title) humanParts.push(purpose);
+        if (narrative) humanParts.push(narrative);
+        else if (keyMessage) humanParts.push(keyMessage);
+        if (!narrative && outline.length) humanParts.push("مراحل اصلی:\\n" + outline.map((item, index) => (index + 1) + ". " + item).join("\\n"));
+        reply = humanParts.length
+          ? humanParts.join("\\n\\n")
+          : "NAVI به‌جای پاسخ معمول، یک طرح داخلی ویدئو تولید کرد. این خروجی برای نمایش در گفت‌وگو مناسب نیست؛ لطفاً درخواست را دوباره بفرست.";
+      } catch {
+        reply = "NAVI به‌جای پاسخ معمول، یک دادهٔ داخلیِ طراحی ویدئو فرستاد. این داده نباید در گفت‌وگو نمایش داده شود؛ لطفاً درخواست را دوباره بفرست.";
+      }
+    }
+
     if (!reply) {
       throw new Error("ناوی پاسخ خالی ارسال کرده است.");
     }
