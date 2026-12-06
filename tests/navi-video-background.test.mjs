@@ -95,7 +95,9 @@ test("NAVI lesson prompts require practical steps and do not default to glassmor
 });
 
 test("explicit educational video briefs retain their requested depth instead of collapsing to a title", () => {
-  const directorPrompt = app.slice(app.indexOf("راهنمای ویژه استودیوی ویدئو"), app.indexOf("officeRequestContext"));
+  const promptStart = app.indexOf("راهنمای ویژه استودیوی ویدئو");
+  const promptEnd = app.indexOf('"پیام کاربر: " + message', promptStart);
+  const directorPrompt = app.slice(promptStart, promptEnd);
   assert.match(directorPrompt, /درخواست آموزشی\/آموزش کامل\/روش تهیه یا ساخت/);
   assert.match(directorPrompt, /هرگز به تیتر، شعار، معرفی کوتاه یا موضوع کلی تقلیل نده/);
   assert.match(directorPrompt, /مواد اولیه با مقدار\/واحد روشن/);
