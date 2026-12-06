@@ -154,6 +154,11 @@ test("NAVI normalizes the common rectangle graphic alias to the supported rect p
   assert.match(video, /element\.type==="rectangle"\?"rect":element\.type/);
 });
 
+test("NAVI normalizes unsupported graphic animation motions before renderer validation", () => {
+  assert.match(video, /motion:\["static","float","pulse","draw"\]\.includes\(element\.motion\|\|"static"\)\?/);
+  assert.match(video, /element\.motion==="spin"\?"pulse":"static"/);
+});
+
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
   assert.match(app, /Internal video scene plans are renderer payloads, never user-facing chat/);
   assert.match(app, /nava\\.video\\.scene-plan\\.v1/);
