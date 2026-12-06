@@ -390,6 +390,27 @@
     plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
+    // Repair readable timing locally when the user did not request an exact
+    // total duration. A deterministic timing defect should not consume NAVI
+    // retries or repeatedly reject an otherwise valid creative plan.
+    if(!activeNaviRequestedDuration){
+      plan.scenes.forEach(scene=>{
+        if(!Array.isArray(scene?.layers))return;
+        const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
+        if(!layers.length)return;
+        let cursor=0;
+        layers.forEach((layer,index)=>{
+          const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
+          const minimumVisible=Math.max(1.8,words/3.1);
+          const proposedDelay=Math.max(0,Number(layer.delay)||0);
+          const delay=Math.max(cursor,proposedDelay);
+          layer.delay=Number(delay.toFixed(2));
+          cursor=delay+minimumVisible+(index<layers.length-1?.2:0);
+        });
+        const minimumDuration=cursor+.2;
+        if(Number(scene.duration)<minimumDuration)scene.duration=Number(minimumDuration.toFixed(2));
+      });
+    }
     const timingIssue=plan.scenes.findIndex(scene=>{
       if(!Array.isArray(scene?.layers))return false;
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
@@ -401,7 +422,7 @@
         return nextDelay-delay<minimumVisible-.05;
       });
     });
-    if(timingIssue>=0){resultStatusNavi("زمان نمایش متن در صحنه "+(timingIssue+1)+" برای خواندن کامل کافی نیست؛ فاصله ورود متن‌ها یا مدت صحنه باید افزایش یابد. طرح برای اصلاح زمان‌بندی بازگردانده می‌شود.");return false;}
+    if(timingIssue>=0){resultStatusNavi("زمان‌بندی متن صحنه "+(timingIssue+1)+" حتی پس از تنظیم خودکار کافی نیست؛ برای حفظ مدت دقیق درخواستی، طرح باید توسط NAVI بازبینی شود.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
       if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||Number(scene.duration)>3600)return true;
       if(!Array.isArray(scene.images)||scene.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))return true;
