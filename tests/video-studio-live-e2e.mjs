@@ -118,8 +118,11 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
     await page.waitForFunction(() => {
       const link = document.querySelector("#navaVideoDownload");
       const result = document.querySelector("#navaVideoResult");
-      return Boolean(link && !link.hidden && link.href && result && !result.hidden);
-    }, null, { timeout: 300000, polling: 1000 });
+      const ready = Boolean(link && !link.hidden && link.href && result && !result.hidden);
+      const navi = document.querySelector("#navaVideoNaviResult")?.textContent || "";
+      const rejected = /طرح ناوی بعضی جزئیات|طرح ساختاریافته|برای بازطراحی بازگردانده|با محدودیت‌های اجرایی موتور سازگار نیست/.test(navi);
+      return ready || rejected;
+    }, null, { timeout: 120000, polling: 1000 });
   } catch (error) {
     const diagnostic = await page.evaluate(() => ({
       navi: document.querySelector("#navaVideoNaviResult")?.textContent || "",
@@ -131,6 +134,12 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
     }));
     throw new Error(label + " generation did not produce a downloadable video: " + JSON.stringify(diagnostic) + " | " + error.message);
   }
+
+  const readiness = await page.evaluate(() => ({
+    ready: Boolean(document.querySelector("#navaVideoDownload") && !document.querySelector("#navaVideoDownload").hidden && document.querySelector("#navaVideoResult") && !document.querySelector("#navaVideoResult").hidden),
+    navi: document.querySelector("#navaVideoNaviResult")?.textContent || ""
+  }));
+  assert.ok(readiness.ready, label + ": NAVI rejected its scene plan before rendering: " + readiness.navi);
 
   const details = await page.evaluate(async () => {
     const video = document.querySelector("#navaVideoOutput");
