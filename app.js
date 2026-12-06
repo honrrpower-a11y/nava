@@ -4694,7 +4694,7 @@ async function sendMessageToNavi(options = {}) {
     // Internal video scene plans are renderer payloads, never user-facing chat.
     // If the backend routes a normal NAVI chat request through the video planner,
     // recover the human-readable subject-matter brief instead of leaking JSON.
-    if (/"schema"\\s*:\\s*"nava\\.video\\.scene-plan\\.v1"/.test(reply)) {
+    if (/"schema"\s*:\s*"nava\.video\.scene-plan\.v1"/.test(reply)) {
       try {
         const internalPlan = JSON.parse(reply);
         const brief = internalPlan?.creativeBrief && typeof internalPlan.creativeBrief === "object"
