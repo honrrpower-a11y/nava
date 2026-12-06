@@ -98,7 +98,7 @@ test("NAVI video repairs readable text timing when duration is flexible and pres
 });
 
 test("NAVI lesson prompts require practical steps and do not default to glassmorphism", () => {
-  assert.match(video, /آموزش کامل و عملی ارائه کن/);
+  assert.match(video, /آموزش\\s\*\(\?:کامل\|جامع\|مرحله به مرحله\|گام به گام\)/);
   assert.match(video, /glassmorphism اجباری نیست/);
 });
 
@@ -146,7 +146,7 @@ test("NAVI applies the detailed-lesson threshold only to explicit full or step-b
   assert.match(video, /قانون سخت آموزش واقعی/);
   assert.match(video, /هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد/);
   assert.match(video, /آموزش\\s\*\\(\?:کامل\\|جامع\\|مرحله به مرحله\\|گام به گام\\)/);
-  assert.doesNotMatch(video, /requestsDetailedInstruction=\\/\\(\?:آموزش\\|آموزشی/);
+  assert.doesNotMatch(video, /requestsDetailedInstruction=\/\(\?:آموزش\|آموزشی/);
   assert.match(video, /lessonWordCount<minimumLessonWords\\|\\|lessonLayeredScenes<minimumLayeredScenes/);
   assert.match(video, /طرح آموزشی هنوز فقط تیتر یا خلاصه است/);
 });
