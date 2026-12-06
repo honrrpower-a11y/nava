@@ -298,7 +298,7 @@
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
-        photoY: scene.photoY ?? 0.28,
+        photoY: Number.isFinite(Number(scene.photoY)) ? Math.min(0.40, Math.max(0.16, Number(scene.photoY))) : 0.28,
         photoSpread: scene.photoSpread ?? 1,
         background: !hasImages && background === "default" ? "gradient" : background,
         backgroundColor,
