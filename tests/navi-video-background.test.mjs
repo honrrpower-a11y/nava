@@ -146,6 +146,14 @@ test("NAVI normalizes the common rectangle graphic alias to the supported rect p
   assert.match(video, /element\.type==="rectangle"\?"rect":element\.type/);
 });
 
+test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
+  const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /Internal video scene plans are renderer payloads, never user-facing chat/);
+  assert.match(app, /nava\\.video\\.scene-plan\\.v1/);
+  assert.match(app, /const humanParts=\[\]/);
+  assert.match(app, /reply=humanParts\.length/);
+});
+
 test("NAVI recovers missing briefInterpretation metadata without rejecting an otherwise valid plan", () => {
   assert.match(video, /briefInterpretation is supporting metadata, not a renderer prerequisite/);
   assert.match(video, /let briefCopyMode=\["generate","verbatim"\]\.includes\(suppliedBriefInterpretation\.copyMode\)/);
