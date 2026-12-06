@@ -218,6 +218,14 @@
     }
     if(!plan){resultStatusNavi("پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد؛ این خطای قالب پاسخ است، نه خطای صحنه یا رندر. طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;}
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
+    const creativeBrief=plan.creativeBrief;
+    if(!creativeBrief||typeof creativeBrief!=="object"||
+      !["title","purpose","audience","keyMessage","narrative"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
+      !Array.isArray(creativeBrief.contentOutline)||creativeBrief.contentOutline.length<2||
+      creativeBrief.contentOutline.some(item=>typeof item!=="string"||!item.trim())){
+      resultStatusNavi("بریف کامل و قابل‌نمایش NAVI دریافت نشد؛ طرح بدون بریف تأیید نمی‌شود و برای اصلاح بازگردانده می‌شود.");
+      return false;
+    }
     const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
@@ -443,7 +451,23 @@
     });
     const persistence=$("navaVideoTextPersistence");if(persistence&&["keep","replace"].includes(plan.textPersistence))persistence.value=plan.textPersistence;
     if(["portrait","landscape"].includes(plan.format))formatInput.value=plan.format;
-    refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("طرح اختصاصی ناوی اعمال شد: "+plan.scenes.length+" صحنه با تنظیمات مستقل.");return true;
+    renderNaviBriefPreview(creativeBrief);refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("بریف NAVI نمایش داده شد و محتوای آن در "+plan.scenes.length+" صحنه ویدئو قرار گرفت.");return true;
+  }
+  function renderNaviBriefPreview(brief){
+    const status=$("navaVideoNaviResult");
+    if(!status||!brief||typeof brief!=="object")return;
+    let panel=$("navaVideoBriefPreview");
+    if(!panel){
+      panel=document.createElement("details");panel.id="navaVideoBriefPreview";panel.open=true;
+      panel.style.cssText="margin:12px 0;padding:14px;border:1px solid var(--border-color,rgba(140,160,190,.45));border-radius:12px;background:var(--surface-secondary,rgba(120,140,170,.08));color:var(--text-primary,inherit)";
+      const summary=document.createElement("summary");summary.textContent="بریف طراحی‌شده توسط NAVI";summary.style.cssText="cursor:pointer;font-weight:700";
+      const body=document.createElement("div");body.id="navaVideoBriefPreviewBody";body.style.cssText="display:grid;gap:8px;margin-top:12px;line-height:1.9;white-space:pre-wrap";
+      panel.append(summary,body);status.parentNode?.insertBefore(panel,status);
+    }
+    const body=panel.querySelector("#navaVideoBriefPreviewBody");if(!body)return;body.replaceChildren();
+    const add=(label,value)=>{const text=String(value||"").trim();if(!text)return;const row=document.createElement("p");row.style.margin="0";const strong=document.createElement("strong");strong.textContent=label+"؛ ";const span=document.createElement("span");span.textContent=text;row.append(strong,span);body.append(row);};
+    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);
+    if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;}
   window.addEventListener("nava:navi-error",event=>{
@@ -1150,6 +1174,7 @@
       : "کاربر مدت مشخص نکرده است؛ خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش/روایت و موسیقی مدت مناسب را انتخاب کن؛ حجم اطلاعات و نیاز به مکث را هم در این انتخاب لحاظ کن. هیچ مدت، تعداد صحنه یا ریتم پیش‌فرض اجباری وجود ندارد؛ ویدئو را نه بی‌دلیل کوتاه کن و نه برای پر کردن زمان طولانی کن.";
     const prompt = [
       "نقش تو: کارگردان خلاق، تدوین‌گر روایت و طراح موشن‌گرافیک حرفه‌ای برای ویدئوی کوتاه شبکه‌های اجتماعی.",
+      "فرایند اجباری دوخروجیِ پیوسته: ابتدا از درخواست کوتاه کاربر یک creativeBrief کامل بساز؛ شامل عنوان، هدف، مخاطب، پیام اصلی، روایت و contentOutline مرحله‌بندی‌شده. سپس دقیقاً بر اساس همان بریف، متن کامل را به لایه‌های صحنه‌ها تبدیل کن. creativeBrief باید در JSON برگردد تا رابط آن را نمایش دهد. هیچ محتوای موضوعی را در کد ثابت نکن؛ هر مورد contentOutline باید در متن صحنه مناسب پوشش داده شود. فقط تیتر یا شعار کافی نیست.",
       "هدف: اگر کاربر بریف داده، آن را به یک نقشه اجرایی دقیق، خوش‌ریتم و قابل‌رندر تبدیل کن. اگر بریف خالی است، خودت با دیدن عکس‌ها، ایده، پیام، روایت، متن فارسی، ترتیب، کارگردانی هنری و موشن را از صفر انتخاب کن؛ از کاربر سؤال نپرس و هیچ انتخاب سبکی را به او واگذار نکن. اگر عکس واقعی در دسترس نیست، از کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده و ترکیب‌بندی‌های اینفوگرافیک استفاده کن؛ خروجی نباید به صفحه ساده و انباشته از متن تبدیل شود.",
       "سبک انتخاب‌شده توسط کاربر: " + (videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto),
       "نمونه مرجع (در صورت وجود): " + (referenceSummary||"نمونه مرجعی ارائه نشده است.") + " تصاویر مرجع فقط برای استخراج سبک، رنگ، قاب‌بندی، ریتم و زبان بصری هستند؛ آن‌ها را به‌عنوان محتوای اصلی یا کپی فریم‌به‌فریم بازتولید نکن. با محتوای بریف و تصاویر خود کاربر یک اثر مستقل بساز. اگر نمونه ویدئویی است، توالی فریم‌ها را برای فهم ریتم و تغییر نما بررسی کن.",
@@ -1208,6 +1233,7 @@
       '  "schema": "nava.video.scene-plan.v1",',
       '  "format": "portrait",',
       '  "textPersistence": "replace",',
+      '  "creativeBrief": {"title":"عنوان اختصاصی","purpose":"هدف ویدئو","audience":"مخاطب","keyMessage":"پیام اصلی","narrative":"خلاصه روایت","contentOutline":["نکته یا مرحله اول","نکته یا مرحله دوم"]},',
       '  "briefInterpretation": {"copyMode":"generate","verbatimText":"","requiredContent":["موضوع و نکته‌های اصلی واقعی"],"productionDirectives":["متن را خودت تولید کن"]},',
       '  "scenes": [{',
       '    "duration": 5,',
