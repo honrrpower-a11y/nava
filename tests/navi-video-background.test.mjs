@@ -149,7 +149,7 @@ test("NAVI normalizes the common rectangle graphic alias to the supported rect p
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
   assert.match(app, /Internal video scene plans are renderer payloads, never user-facing chat/);
   assert.match(app, /nava\\.video\\.scene-plan\\.v1/);
-  assert.match(app, /const humanParts\\s*=\\s*\\[\\]/);
+  assert.match(app, /const humanParts\s*=\s*\[\]/);
   assert.match(app, /reply\\s*=\\s*humanParts\\.length/);
 });
 
