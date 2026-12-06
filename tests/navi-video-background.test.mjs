@@ -100,6 +100,14 @@ test("NAVI scene-plan parser scans past unrelated JSON and accepts the actual sc
   assert.match(video, /parsed\?\.schema==="nava\.video\.scene-plan\.v1"/);
 });
 
+test("NAVI design vocabulary is normalized into executable renderer graphics instead of rejecting the scene", () => {
+  assert.match(video, /graphicTypeAliases = \{ card: "rect", panel: "rect", pill: "rect", shape: "rect", ellipse: "circle", connector: "line", path: "line" \}/);
+  assert.match(video, /if \(rawType === "shape"\)/);
+  assert.match(video, /graphicMotionAliases = \{ "fade-in": "draw", "fade-out": "draw", "scale-in": "pulse", bounce: "float", spin: "pulse", drift: "float", reveal: "draw", none: "static" \}/);
+  assert.match(video, /graphicElements: safeGraphicElements/);
+  assert.match(video, /background\.primaryColor/);
+});
+
 test("NAVI creative prompt and renderer agree that semantic icons are valid graphic elements", () => {
   assert.match(video, /type می‌تواند یکی از rect\/bar\/circle\/dot\/line\/arc\/triangle\/diamond\/grid\/arrow یا icon باشد/);
   assert.match(video, /در هر صحنه بدون عکس حداقل یک icon واقعاً مرتبط با موضوع لازم است/);
