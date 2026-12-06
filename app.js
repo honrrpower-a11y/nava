@@ -4712,9 +4712,9 @@ async function sendMessageToNavi(options = {}) {
         if (purpose && purpose !== title) humanParts.push(purpose);
         if (narrative) humanParts.push(narrative);
         else if (keyMessage) humanParts.push(keyMessage);
-        if (!narrative && outline.length) humanParts.push("مراحل اصلی:\\n" + outline.map((item, index) => (index + 1) + ". " + item).join("\\n"));
+        if (!narrative && outline.length) humanParts.push("مراحل اصلی:\n" + outline.map((item, index) => (index + 1) + ". " + item).join("\n"));
         reply = humanParts.length
-          ? humanParts.join("\\n\\n")
+          ? humanParts.join("\n\n")
           : "NAVI به‌جای پاسخ معمول، یک طرح داخلی ویدئو تولید کرد. این خروجی برای نمایش در گفت‌وگو مناسب نیست؛ لطفاً درخواست را دوباره بفرست.";
       } catch {
         reply = "NAVI به‌جای پاسخ معمول، یک دادهٔ داخلیِ طراحی ویدئو فرستاد. این داده نباید در گفت‌وگو نمایش داده شود؛ لطفاً درخواست را دوباره بفرست.";
