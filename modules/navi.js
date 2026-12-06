@@ -229,9 +229,9 @@ function humanizeInternalVideoPlanReply(value, videoPlan = false) {
   const raw = String(value || "").trim();
   if (videoPlan || !raw) return raw;
   const candidate = raw
-    .replace(/^\\uFEFF/, "")
-    .replace(/^\\s*```(?:json)?\\s*/i, "")
-    .replace(/\\s*```\\s*$/i, "")
+    .replace(/^\uFEFF/, "")
+    .replace(/^\s*```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
     .trim();
   let payload;
   try { payload = JSON.parse(candidate); } catch { return raw; }
@@ -247,9 +247,9 @@ function humanizeInternalVideoPlanReply(value, videoPlan = false) {
   const outline = Array.isArray(brief.contentOutline)
     ? brief.contentOutline.map(item => safeNaviText(typeof item === "string" ? item : item?.title || item?.text || "", 400).trim()).filter(Boolean)
     : [];
-  if (outline.length) parts.push("مراحل اصلی:\\n" + outline.map((item, index) => (index + 1) + ". " + item).join("\\n"));
+  if (outline.length) parts.push("مراحل اصلی:\n" + outline.map((item, index) => (index + 1) + ". " + item).join("\n"));
   return parts.length
-    ? parts.join("\\n\\n")
+    ? parts.join("\n\n")
     : "NAVI به‌جای پاسخ گفت‌وگویی، دادهٔ داخلی طراحی ویدئو تولید کرد. این داده برای گفت‌وگوی عادی قابل نمایش نیست؛ درخواستت را دوباره بفرست.";
 }
 
