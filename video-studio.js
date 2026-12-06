@@ -373,7 +373,9 @@
     if(!briefRequiredContent.length)briefRequiredContent=[creativeBrief.keyMessage||creativeBrief.title].filter(value=>typeof value==="string"&&value.trim());
     const briefProductionDirectives=Array.isArray(suppliedBriefInterpretation.productionDirectives)?suppliedBriefInterpretation.productionDirectives.filter(item=>typeof item==="string"&&item.trim()):[];
     const briefVerbatimText=typeof suppliedBriefInterpretation.verbatimText==="string"?suppliedBriefInterpretation.verbatimText:"";
-    if(briefCopyMode==="verbatim"&&!briefVerbatimText.trim())briefCopyMode="generate";
+    const originalBrief=normalizeBriefText(briefInput?.value||"");
+    const requestsVerbatimCopy=/(?:عیناً|بدون تغییر|همین متن|متن زیر|کلمه به کلمه|عین عبارت|متن دقیق|دقیقاً همین عبارت|همین عبارت)/.test(originalBrief);
+    if(briefCopyMode==="verbatim"&&(!briefVerbatimText.trim()||!requestsVerbatimCopy))briefCopyMode="generate";
     const briefInterpretation={...suppliedBriefInterpretation,copyMode:briefCopyMode,requiredContent:briefRequiredContent,productionDirectives:briefProductionDirectives,verbatimText:briefVerbatimText};
     plan.briefInterpretation=briefInterpretation;
     if(briefInterpretation.copyMode==="verbatim"){
@@ -387,7 +389,6 @@
       // Persian paraphrases/inflections should not fail an exact-sentence check.
       if(tokens.length&&covered/tokens.length<.65)briefCoverageIssues.push("محتوای اصلی «"+requirement+"»");
     }
-    const originalBrief=normalizeBriefText(briefInput?.value||"");
     const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
     if(requestsNoPhotos&&plan.scenes.some(scene=>(scene.images||[]).length>0))briefCoverageIssues.push("محدودیت ساختاری «بدون عکس»");
     const requestsNoMusic=/بدون\s+(?:موسیقی|آهنگ|موزیک)/.test(originalBrief);
@@ -1264,7 +1265,7 @@
       "",
       "۳) تفکیک دستور کاربر از متن نهایی و تایپوگرافی:",
       "- پیش از طراحی، بریف را از نظر معنا به دو دسته تفکیک کن: محتوای واقعی که باید در ویدئو منتقل شود، و دستورهای تولید مثل «خودت بنویس»، «متن از خودت»، «این را تبدیل به کلیپ کن»، سبک، مدت، قالب و محدودیت‌های رسانه‌ای. دسته دوم هرگز متن روی تصویر نیست.",
-      "- در briefInterpretation.copyMode تصمیم بگیر: generate یعنی کاربر تولید متن را به تو سپرده یا فقط موضوع/هدف داده؛ در این حالت متن مستقل و حرفه‌ای بساز و هیچ عبارت دستوری را کپی نکن. verbatim فقط وقتی مجاز است که کاربر متن دقیق و مشخصی را برای درج ارائه کرده باشد؛ همان متن را در verbatimText ثبت و عیناً در لایه‌های متن استفاده کن.",
+      "- در briefInterpretation.copyMode تصمیم بگیر: generate یعنی کاربر تولید متن را به تو سپرده یا فقط موضوع/هدف داده؛ در این حالت متن مستقل و حرفه‌ای بساز و هیچ عبارت دستوری را کپی نکن. verbatim فقط وقتی مجاز است که کاربر صریحاً درج عین متن را بخواهد (مثل «عیناً»، «بدون تغییر» یا «کلمه به کلمه»). صرف ارائه فهرست مراحل، جمله راهنما یا ترتیب نکته‌ها درخواست verbatim نیست؛ در این حالت generate را انتخاب کن و هر نکته را در صحنه مناسب با حفظ معنا و ترتیب بازنویسی کن.",
       "- briefInterpretation.requiredContent فقط شامل موضوع‌ها، واقعیت‌ها، مراحل، نام‌ها، عددها و پیام‌هایی باشد که واقعاً باید به بیننده منتقل شوند؛ هیچ واژه‌ای از دستورهای تولید، درخواست‌های سبکی یا عبارت‌هایی مانند «متن از خودت» را در آن قرار نده. briefInterpretation.productionDirectives دستورهای اجرایی را خلاصه می‌کند و نباید روی تصویر ظاهر شوند.",
       "- الزام پوشش بدون حذف: هر عبارت مستقل در briefInterpretation.requiredContent یک الزام محتوایی جداگانه است. متن هر عبارت را با همان واژه‌های اصلی و به‌صورت یک عبارت پیوسته، حداقل یک بار در لایه‌های متنی صحنه مناسب بیاور؛ صرفاً مفهوم کلی یا مترادف آن کافی نیست. می‌توانی جمله‌بندی اطراف عبارت را حرفه‌ای کنی، اما خود عبارت کلیدی، نام برند، شعار، مراحل و نسبت‌ها را حذف یا کلی‌سازی نکن. پیش از ارسال JSON، برای تک‌تک موارد requiredContent بررسی کن که عبارت نرمال‌شده عیناً در متن صحنه‌ها وجود داشته باشد.",
       "- درخواست کاربر دستور تولید است، نه متن آماده نمایش. اگر کاربر می‌گوید خودت بنویس، درباره موضوعی بنویس یا موضوع را به کلیپ تبدیل کن، متن مستقل و حرفه‌ای متناسب با موضوع و روایت تولید کن؛ خود دستور کاربر را روی تصویر نگذار.",
