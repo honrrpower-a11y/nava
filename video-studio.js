@@ -367,7 +367,11 @@
       resultStatusNavi("ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود.");
       return false;
     }
-    if(briefInterpretation.copyMode==="verbatim"){
+    // A long brief is not automatically copy that must be printed verbatim.
+    // Enforce exact-copy only when the user's own wording explicitly requests it.
+    const originalBrief=normalizeBriefText(briefInput?.value||"");
+    const explicitlyRequestsVerbatim=/(?:عیناً|دقیقاً\s+همین\s+متن|بدون\s+تغییر|کلمه\s+به\s+کلمه|این\s+متن\s+را\s+(?:درج|قرار|نمایش)|متن\s+(?:زیر|بالا)\s+را\s+(?:درج|قرار|نمایش)|همین\s+عبارت\s+را)/.test(originalBrief);
+    if(briefInterpretation.copyMode==="verbatim"&&explicitlyRequestsVerbatim){
       const exactText=normalizeBriefText(briefInterpretation.verbatimText);
       if(!exactText||!plannedCopy.includes(exactText))briefCoverageIssues.push("متن صریحی که کاربر خواسته عیناً درج شود");
     }
@@ -378,7 +382,6 @@
       // Persian paraphrases/inflections should not fail an exact-sentence check.
       if(tokens.length&&covered/tokens.length<.65)briefCoverageIssues.push("محتوای اصلی «"+requirement+"»");
     }
-    const originalBrief=normalizeBriefText(briefInput?.value||"");
     const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
     if(requestsNoPhotos&&plan.scenes.some(scene=>(scene.images||[]).length>0))briefCoverageIssues.push("محدودیت ساختاری «بدون عکس»");
     const requestsNoMusic=/بدون\s+(?:موسیقی|آهنگ|موزیک)/.test(originalBrief);
