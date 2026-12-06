@@ -196,3 +196,13 @@ test("NAVI photo treatments are all validated, prompted, and executed by the Can
   }
   assert.match(video, /photoTreatment را نیز از natural\/cinematic\/monochrome\/warm\/cool\/vivid\/muted\/matte\/dreamy\/noir\/vintage\/faded\/high-contrast/);
 });
+
+test("NAVI art directions map to distinct Canvas-rendered design systems", () => {
+  const styles = ["neon","paper","retro","blueprint","brutalist"];
+  const allowed = video.match(/artDirection:\[([^\]]+)\]/)?.[1] || "";
+  for (const style of styles) {
+    assert.ok(allowed.includes(JSON.stringify(style)), "NAVI must accept art direction " + style);
+    assert.ok(video.includes('style==="' + style + '"'), "Canvas renderer must implement art direction " + style);
+  }
+  assert.match(video, /artDirection را از none\/cinematic\/editorial\/poster\/luxury\/tech\/organic\/documentary\/minimal\/glass\/neon\/paper\/retro\/blueprint\/brutalist/);
+});
