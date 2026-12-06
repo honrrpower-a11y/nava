@@ -416,7 +416,7 @@ jobs:
           assert.match(js, /await musicElement\.play\(\)/, "Preview must start the selected music track");
           assert.match(js, /const soundEvents=collectVideoSoundEvents\(renderStory\)/, "Final render must collect per-scene sound events");
           assert.match(js, /audioBuffer=audioContext\.createBuffer\(2,frameCount,sampleRate\)/, "Sound-only projects must still create an audio track");
-          assert.match(app, /reveal را از بین none\/word\/char و sound را از بین none\/type\/impact\/whoosh\/sparkle\/pop\/chime\/click\/shutter\/rustle/, "NAVI must be instructed to choose text reveal and sound effects");
+          assert.match(js, /reveal را از بین none\/word\/char و sound را از بین none\/type\/impact\/whoosh\/sparkle\/pop\/chime\/click\/shutter\/rustle/, "The dedicated video planner must be instructed to choose text reveal and sound effects");
           assert.match(js, /if\(hasImages&&scene\.imageSound&&scene\.imageSound!=="none"\)/, "Image audio must execute NAVI-selected sound effects");
           assert.match(js, /imageSound:\["none","page-turn"/, "Explicit user requests for silent photo scenes remain supported");
           assert.match(js, /const renderStorySounds=collectVideoSoundEvents\(renderStory\)\.length>0/, "Render audio capture must activate from actual scheduled image and text sound events");
