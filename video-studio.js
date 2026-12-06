@@ -343,8 +343,11 @@
     if(requestsDetailedInstruction){
       const lessonWordCount=plannedCopy.split(" ").filter(word=>word.length>1).length;
       const lessonLayeredScenes=plan.scenes.filter(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()).length>=2).length;
-      const minimumLayeredScenes=Math.max(2,Math.ceil(plan.scenes.length/2));
-      if(lessonWordCount<40||lessonLayeredScenes<minimumLayeredScenes){
+      const durationDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      const shortDurationMatch=durationDigits.match(/(\d{1,3}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
+      const minimumLessonWords=shortDurationMatch&&Number(shortDurationMatch[1])<=20?24:40;
+      const minimumLayeredScenes=Math.min(plan.scenes.length,Math.max(2,Math.ceil(plan.scenes.length/2)));
+      if(lessonWordCount<minimumLessonWords||lessonLayeredScenes<minimumLayeredScenes){
         resultStatusNavi("طرح آموزشی هنوز فقط تیتر یا خلاصه است؛ باید مراحل واقعی، جزئیات اجرایی و توضیح کافی را در چند لایه خوانا بنویسی. طرح برای تکمیل خودکار بازگردانده می‌شود.");
         return false;
       }
