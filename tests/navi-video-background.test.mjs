@@ -132,3 +132,13 @@ test("NAVI video planning keeps the user's topic authoritative and rejects gener
   assert.match(video, /missingTopicTerms\.length===distinctiveTerms\.length/);
   assert.match(video, /طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد/);
 });
+
+
+test("NAVI recovers missing briefInterpretation metadata without rejecting an otherwise valid plan", () => {
+  assert.match(video, /briefInterpretation is supporting metadata, not a renderer prerequisite/);
+  assert.match(video, /let briefCopyMode=\["generate","verbatim"\]\.includes\(suppliedBriefInterpretation\.copyMode\)/);
+  assert.match(video, /if\(!briefRequiredContent\.length\)briefRequiredContent=\[creativeBrief\.keyMessage\|\|creativeBrief\.title\]/);
+  assert.match(video, /const briefProductionDirectives=Array\.isArray\(suppliedBriefInterpretation\.productionDirectives\)/);
+  assert.match(video, /plan\.briefInterpretation=briefInterpretation/);
+  assert.doesNotMatch(video, /ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود/);
+});
