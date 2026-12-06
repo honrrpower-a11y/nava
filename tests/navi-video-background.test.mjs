@@ -91,5 +91,5 @@ test("NAVI video checks readable text timing before applying a scene plan", () =
 
 test("NAVI lesson prompts require practical steps and do not default to glassmorphism", () => {
   assert.match(video, /آموزش کامل و عملی ارائه کن/);
-  assert.match(video, /شیشه‌ای فقط یکی از سبک‌های ممکن است/);
+  assert.match(video, /glassmorphism اجباری نیست/);
 });
