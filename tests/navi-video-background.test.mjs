@@ -101,7 +101,7 @@ test("NAVI lesson prompts require practical steps and do not default to glassmor
   assert.match(video, /glassmorphism اجباری نیست/);
 });
 
-test("video planning uses one dedicated prompt while ordinary NAVI chat stays conversational", () => {
+test("video requests bound auxiliary image reports so photos do not overflow the 30k prompt budget", () => {\n  assert.match(video, /String\(scene\.analysis\?\.report\|\|"تحلیل محلی در دسترس نیست\."\)\.slice\(0,900\)/);\n  assert.match(video, /String\(referenceSummary\|\|"نمونه مرجعی ارائه نشده است\."\)\.slice\(0,1200\)/);\n});\n\ntest("video planning uses one dedicated prompt while ordinary NAVI chat stays conversational", () => {
   assert.match(app, /options\.videoPlan === true \? "" : selectedService === "ویدئو و صدا"/);
   assert.match(app, /در گفت‌وگوی عادی داخل استودیوی ویدئو[\s\S]*طرح صحنه، JSON یا فرایند تولید را آغاز نکن/);
   assert.match(video, /قانون سخت آموزش واقعی/);
