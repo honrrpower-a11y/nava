@@ -174,3 +174,44 @@ test("NAVI recovers missing briefInterpretation metadata without rejecting an ot
   assert.match(video, /plan\.briefInterpretation=briefInterpretation/);
   assert.doesNotMatch(video, /ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود/);
 });
+
+test("NAVI video font choices match loaded fonts and the renderer accepts every exposed family", () => {
+  const fontValues = ["Arial, sans-serif","Tahoma, sans-serif","Georgia, serif","Courier New, monospace","system-ui, sans-serif","'Vazirmatn',sans-serif","'Noto Naskh Arabic',serif","'Gulzar',serif","'IranNastaliq',serif","'Dima Shekasteh',serif"];
+  const allowed = video.match(/font:\[([^\]]+)\]/)?.[1] || "";
+  for (const value of fontValues) {
+    assert.ok(allowed.includes(JSON.stringify(value)), "NAVI scene-plan validator must accept " + value);
+    assert.ok(video.includes(JSON.stringify(value)), "The layer editor and renderer must expose " + value);
+  }
+  assert.match(video, /document\.fonts\.load/);
+  assert.match(video, /layer\.font=auto\|Arial, sans-serif\|Tahoma, sans-serif\|Georgia, serif/);
+});
+
+test("NAVI photo treatments are all validated, prompted, and executed by the Canvas renderer", () => {
+  const treatments = ["natural","cinematic","monochrome","warm","cool","vivid","muted","matte","dreamy","noir","vintage","faded","high-contrast"];
+  const allowed = video.match(/photoTreatment:\[([^\]]+)\]/)?.[1] || "";
+  const filterBlock = video.match(/treatmentFilter=\(\{([\s\S]*?)\}\)\[treatment\]/)?.[1] || "";
+  for (const treatment of treatments) {
+    assert.ok(allowed.includes(JSON.stringify(treatment)), "NAVI must accept photo treatment " + treatment);
+    if (treatment !== "natural") assert.ok(filterBlock.includes(treatment + ":"), "Canvas renderer must execute photo treatment " + treatment);
+  }
+  assert.match(video, /photoTreatment را نیز از natural\/cinematic\/monochrome\/warm\/cool\/vivid\/muted\/matte\/dreamy\/noir\/vintage\/faded\/high-contrast/);
+});
+
+test("NAVI art directions map to distinct Canvas-rendered design systems", () => {
+  const styles = ["neon","paper","retro","blueprint","brutalist"];
+  const allowed = video.match(/artDirection:\[([^\]]+)\]/)?.[1] || "";
+  for (const style of styles) {
+    assert.ok(allowed.includes(JSON.stringify(style)), "NAVI must accept art direction " + style);
+    assert.ok(video.includes('style==="' + style + '"'), "Canvas renderer must implement art direction " + style);
+  }
+  assert.match(video, /artDirection را از none\/cinematic\/editorial\/poster\/luxury\/tech\/organic\/documentary\/minimal\/glass\/neon\/paper\/retro\/blueprint\/brutalist/);
+});
+
+test("NAVI carrot graphic is a filled, tapered botanical illustration with a leafy crown", () => {
+  const carrot = video.match(/else if\(element\.symbol==="carrot"\)\{[\s\S]*?ctx\.restore\(\);\s*\}/)?.[0] || "";
+  assert.ok(carrot.includes("rootGradient"), "Carrot body must use a filled orange gradient");
+  assert.ok(carrot.includes("bezierCurveTo"), "Carrot body must have a tapered illustrated silhouette");
+  assert.ok(carrot.includes("leaf("), "Carrot must include drawn leaves, not decorative spikes");
+  assert.ok(carrot.includes("#39a95d") && carrot.includes("#4fbd69"), "Leaf crown must use distinct green tones");
+  assert.ok(carrot.includes("root marks") && carrot.includes("rgba(255,235,174,.85)"), "Carrot must include small root details and a highlight");
+});
