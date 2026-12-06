@@ -174,3 +174,10 @@ test("NAVI recovers missing briefInterpretation metadata without rejecting an ot
   assert.match(video, /plan\.briefInterpretation=briefInterpretation/);
   assert.doesNotMatch(video, /ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود/);
 });
+
+test("NAVI only requires exact verbatim copy when the user explicitly asks for unchanged wording", () => {
+  assert.match(video, /requestsVerbatimCopy=\/\(\?:عیناً\|بدون تغییر\|همین متن\|متن زیر\|کلمه به کلمه\|عین عبارت\|متن دقیق\|دقیقاً همین عبارت\|همین عبارت\)\/);
+  assert.match(video, /briefCopyMode==="verbatim"&&\(!briefVerbatimText\.trim\(\)\|\|!requestsVerbatimCopy\)/);
+  assert.match(video, /صرف ارائه فهرست مراحل، جمله راهنما یا ترتیب نکته‌ها درخواست verbatim نیست/);
+  assert.match(video, /if\(briefInterpretation\.copyMode==="verbatim"\)/);
+});
