@@ -108,3 +108,14 @@ test("explicit educational video briefs retain their requested depth instead of 
   assert.match(directorPrompt, /کنترل کیفیت محتوایی انجام بده/);
   assert.match(directorPrompt, /آیا همه مراحل ضروری به ترتیب آمده‌اند؟/);
 });
+
+test("NAVI restores the visible creative-brief-to-scenes workflow without topic-specific hardcoding", () => {
+  assert.match(video, /فرایند اجباری دوخروجیِ پیوسته/);
+  assert.match(video, /creativeBrief باید در JSON برگردد/);
+  assert.match(video, /function renderNaviBriefPreview\(brief\)/);
+  assert.match(video, /بریف طراحی‌شده توسط NAVI/);
+  assert.match(video, /renderNaviBriefPreview\(creativeBrief\)/);
+  assert.match(video, /contentOutline/);
+  assert.match(video, /creativeBrief کامل با title و purpose و audience/);
+  assert.doesNotMatch(video, /مواد لازم زولبیا|دستور پخت زولبیا|مراحل تهیه زولبیا/);
+});
