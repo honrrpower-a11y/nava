@@ -192,7 +192,7 @@ test("NAVI photo treatments are all validated, prompted, and executed by the Can
   const filterBlock = video.match(/treatmentFilter=\(\{([\s\S]*?)\}\)\[treatment\]/)?.[1] || "";
   for (const treatment of treatments) {
     assert.ok(allowed.includes(JSON.stringify(treatment)), "NAVI must accept photo treatment " + treatment);
-    if (treatment !== "natural") assert.ok(filterBlock.includes(treatment + ":"), "Canvas renderer must execute photo treatment " + treatment);
+    if (treatment !== "natural") assert.ok(filterBlock.includes(treatment === "high-contrast" ? '"high-contrast":' : treatment + ":"), "Canvas renderer must execute photo treatment " + treatment);
   }
   assert.match(video, /photoTreatment را نیز از natural\/cinematic\/monochrome\/warm\/cool\/vivid\/muted\/matte\/dreamy\/noir\/vintage\/faded\/high-contrast/);
 });
