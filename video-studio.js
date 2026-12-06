@@ -205,14 +205,27 @@
     blocks.push(raw);
     let plan=null;
     for(const candidate of blocks){
-      const first=candidate.indexOf("{");if(first<0)continue;
-      let depth=0,inString=false,escaped=false;
-      for(let i=first;i<candidate.length;i++){
-        const ch=candidate[i];
-        if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
-        if(ch==='"'){inString=true;continue;}
-        if(ch==="{")depth++;else if(ch==="}")depth--;
-        if(depth===0){try{const parsed=JSON.parse(candidate.slice(first,i+1));if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes)){plan=parsed;break;}}catch(_){}break;}
+      // NAVI may prepend a short explanation or an example object before its final
+      // payload. Scan every balanced object instead of abandoning the whole reply
+      // after the first non-plan JSON fragment.
+      for(let start=0;start<candidate.length;start++){
+        if(candidate[start]!=="{")continue;
+        let depth=0,inString=false,escaped=false;
+        for(let i=start;i<candidate.length;i++){
+          const ch=candidate[i];
+          if(inString){if(escaped)escaped=false;else if(ch.charCodeAt(0)===92)escaped=true;else if(ch==='"')inString=false;continue;}
+          if(ch==='"'){inString=true;continue;}
+          if(ch==="{")depth++;else if(ch==="}")depth--;
+          if(depth<0)break;
+          if(depth===0){
+            try{
+              const parsed=JSON.parse(candidate.slice(start,i+1));
+              if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes)){plan=parsed;break;}
+            }catch(_){}
+            break;
+          }
+        }
+        if(plan)break;
       }
       if(plan)break;
     }
@@ -249,7 +262,7 @@
       let backgroundColor = scene.backgroundColor ?? "#18243b";
       if (background && typeof background === "object" && !Array.isArray(background)) {
         const backgroundType = String(background.type || background.mode || "solid").trim().toLowerCase();
-        const suppliedColor = String(background.color || background.backgroundColor || "");
+        const suppliedColor = String(background.color || background.backgroundColor || background.primaryColor || "");
         if (/^#[0-9a-f]{6}$/i.test(suppliedColor)) backgroundColor = suppliedColor;
         background = ["default","black","light","warm","solid","gradient"].includes(backgroundType)
           ? backgroundType
@@ -259,6 +272,31 @@
         backgroundColor = background;
         background = "solid";
       }
+      // Translate NAVI's richer design vocabulary into the renderer's executable primitives.
+      // Keep NAVI in charge of composition; normalize aliases instead of rejecting an otherwise valid scene.
+      const graphicTypeAliases = { card: "rect", panel: "rect", pill: "rect", shape: "rect", ellipse: "circle", connector: "line", path: "line" };
+      const graphicMotionAliases = { "fade-in": "draw", "fade-out": "draw", "scale-in": "pulse", bounce: "float", spin: "pulse", drift: "float", reveal: "draw", none: "static" };
+      const safeGraphicElements = (Array.isArray(scene.graphicElements) ? scene.graphicElements : []).map(element => {
+        if (!element || typeof element !== "object") return null;
+        const rawType = String(element.type || "").toLowerCase();
+        let type = graphicTypeAliases[rawType] || rawType;
+        if (rawType === "shape") {
+          const shape = String(element.shape || element.variant || "rectangle").toLowerCase();
+          type = ({ rectangle: "rect", rect: "rect", square: "rect", rounded: "rect", circle: "circle", ellipse: "circle", oval: "circle", line: "line", triangle: "triangle", diamond: "diamond" })[shape] || "rect";
+        }
+        if (!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"].includes(type)) return null;
+        const motionValue = String(element.motion || "static").toLowerCase();
+        const motion = graphicMotionAliases[motionValue] || (["static","float","pulse","draw"].includes(motionValue) ? motionValue : "static");
+        const x = Number(element.x ?? element.left ?? 50), y = Number(element.y ?? element.top ?? 50);
+        const width = Number(element.width ?? element.w ?? 12), height = Number(element.height ?? element.h ?? 12);
+        const color = /^#[0-9a-f]{6}$/i.test(String(element.color || element.fillColor || "")) ? (element.color || element.fillColor) : "#e5bd62";
+        return {
+          ...element, type, x, y, width, height, color, motion,
+          opacity: Number.isFinite(Number(element.opacity)) ? Math.max(0, Math.min(1, Number(element.opacity))) : 0.8,
+          rotation: Number.isFinite(Number(element.rotation)) ? Math.max(-360, Math.min(360, Number(element.rotation))) : 0,
+          filled: element.filled !== undefined ? element.filled !== false : element.fill !== false
+        };
+      }).filter(Boolean);
       const safeLayers = layers.map(layer => ({
         ...layer,
         position: enumValue(layer.position, allowed.position, "bottom"),
@@ -282,6 +320,7 @@
         ...scene,
         images: rawImages,
         layers: safeLayers,
+        graphicElements: safeGraphicElements,
         contentMode,
         transition: enumValue(!hasImages && scene.transition === "page-turn" ? "fade" : scene.transition, allowed.transition, "cut"),
         imageSound: hasImages ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
@@ -328,7 +367,11 @@
       resultStatusNavi("ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود.");
       return false;
     }
-    if(briefInterpretation.copyMode==="verbatim"){
+    // A long brief is not automatically copy that must be printed verbatim.
+    // Enforce exact-copy only when the user's own wording explicitly requests it.
+    const originalBrief=normalizeBriefText(briefInput?.value||"");
+    const explicitlyRequestsVerbatim=/(?:عیناً|دقیقاً\s+همین\s+متن|بدون\s+تغییر|کلمه\s+به\s+کلمه|این\s+متن\s+را\s+(?:درج|قرار|نمایش)|متن\s+(?:زیر|بالا)\s+را\s+(?:درج|قرار|نمایش)|همین\s+عبارت\s+را)/.test(originalBrief);
+    if(briefInterpretation.copyMode==="verbatim"&&explicitlyRequestsVerbatim){
       const exactText=normalizeBriefText(briefInterpretation.verbatimText);
       if(!exactText||!plannedCopy.includes(exactText))briefCoverageIssues.push("متن صریحی که کاربر خواسته عیناً درج شود");
     }
@@ -339,7 +382,6 @@
       // Persian paraphrases/inflections should not fail an exact-sentence check.
       if(tokens.length&&covered/tokens.length<.65)briefCoverageIssues.push("محتوای اصلی «"+requirement+"»");
     }
-    const originalBrief=normalizeBriefText(briefInput?.value||"");
     const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
     if(requestsNoPhotos&&plan.scenes.some(scene=>(scene.images||[]).length>0))briefCoverageIssues.push("محدودیت ساختاری «بدون عکس»");
     const requestsNoMusic=/بدون\s+(?:موسیقی|آهنگ|موزیک)/.test(originalBrief);
@@ -405,6 +447,7 @@
     const requestedDuration=Number.isFinite(activeNaviRequestedDuration)?activeNaviRequestedDuration:(durationMatch?Number(durationMatch[1]):null);
     const plannedDuration=plan.scenes.reduce((sum,scene)=>sum+Number(scene?.duration||0),0);
     if(!Number.isFinite(plannedDuration)||plannedDuration<=0||plannedDuration>3600){resultStatusNavi("مدت کل طرح معتبر نیست؛ مجموع زمان باید بیشتر از صفر و حداکثر یک ساعت باشد.");return false;}
+    if(!requestedDuration&&plannedDuration<8){resultStatusNavi("مدت طرح برای یک ویدئوی کامل بسیار کوتاه است؛ حداقل ۸ ثانیه لازم است و NAVI باید روایت و زمان صحنه‌ها را متناسب با محتوا بازطراحی کند.");return false;}
     if(requestedDuration&&Math.abs(plannedDuration-requestedDuration)>0.01){resultStatusNavi("مدت درخواستی "+requestedDuration+" ثانیه است اما طرح NAVI "+plannedDuration.toFixed(2)+" ثانیه شده؛ طرح باید با مدت دقیق بازسازی شود.");return false;}
     const plannedImages=new Set(plan.scenes.flatMap(scene=>Array.isArray(scene.images)?scene.images.map(Number):[]));
     const unplannedImages=scenes.map((_,i)=>i+1).filter(n=>!plannedImages.has(n));
@@ -473,7 +516,7 @@
         const validationReason=(String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.")+(applyError?"؛ خطای اجرایی تحلیل پاسخ: "+applyError:"")).slice(0,1200);
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
-        const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
+        const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مجموع زمان طرح باید حداقل ۸ ثانیه باشد. کمتر از ۸ ثانیه مطلقاً معتبر نیست. مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی. اگر فقط یک عکس وجود دارد، می‌توانی همان عکس را در چند صحنه روایی با قاب‌بندی و حرکت متفاوت به کار ببری؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر."; 
         const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ هر مورد requiredContent را حداقل یک بار با همان عبارت کلیدی و واژه‌های اصلی، به‌صورت پیوسته در یکی از لایه‌های متن قرار بده تا اعتبارسنجی پوشش آن را تأیید کند؛ مترادف یا توضیح کلی جایگزین عبارت کلیدی نمی‌شود. اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. در خروجی حتماً briefInterpretation را با copyMode برابر generate یا verbatim، فهرست requiredContent برای محتوای واقعی، و productionDirectives برای دستورهای اجرایی بیاور؛ دستورهای تولید هرگز متن روی تصویر نیستند. در هر صحنه بدون عکس حتماً ۳ تا ۸ graphicElements تولید کن؛ از شکل‌های هندسی فقط برای ساختار و تأکید استفاده کن و دست‌کم یک تصویرک معنایی مرتبط با موضوع بساز: type=icon و symbol را از کتابخانهٔ معنایی گسترده انتخاب کن: runner/dumbbell/barbell/yoga/ball/book/brain/leaf/chart/lightbulb/globe/puzzle/palette/image/code/wifi/ruler/gear/carrot/jar/cookingpot/apple/bread/cup/utensils/plane/suitcase/map/car/house/school/graduationcap/microscope/atom/stethoscope/heart/tooth/medicine/camera/music/microphone/film/shoppingcart/wallet/bank/plant/flower/sun/cloud/moon/water/mountain/trophy/clock/calendar/phone/laptop/lock/shield/people/handshake/megaphone. موضوع هر صحنه را از بریف استخراج کن و نزدیک‌ترین تصویرک معنایی را انتخاب کن؛ اگر یک موضوع چند مفهوم دارد، ۲ تا ۳ تصویرک مرتبط را در صحنه‌های مناسب پخش کن. اگر موضوع در کتابخانه نام ندارد، با ترکیب چند تصویرک عمومی و primitiveهای Canvas نزدیک‌ترین نماد بصری را بساز؛ هرگز یک آیکون نامرتبط را صرفاً برای پر کردن صحنه انتخاب نکن. تصویرک باید معنای موضوع را منتقل کند، نه فقط تزئین باشد. برای ورزش و حرکت، تصویرک دونده/بدن در حرکت، دمبل، هالتر یا توپ را متناسب با پیام انتخاب کن؛ صرفاً چند دایره و مثلث جای تصویرسازی موضوعی را نمی‌گیرد. برای icon نیز x/y/width/height، رنگ هگز، opacity، rotation و motion را تعیین کن. ترکیب صحنه‌ها باید از نظر چیدمان و تصویرک‌ها متنوع باشد. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
@@ -1147,7 +1190,7 @@
     activeNaviRequestedDuration=requestedDuration;
     const durationDirection=requestedDuration
       ? "مدت دقیق انتخاب‌شده توسط کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین مقدار باشد (تلورانس محاسباتی حداکثر ۰٫۰۱ ثانیه). تعداد و طول صحنه‌ها را آزادانه و بر اساس ریتم روایت انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن."
-      : "کاربر مدت مشخص نکرده است؛ خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش/روایت و موسیقی مدت مناسب را انتخاب کن؛ حجم اطلاعات و نیاز به مکث را هم در این انتخاب لحاظ کن. هیچ مدت، تعداد صحنه یا ریتم پیش‌فرض اجباری وجود ندارد؛ ویدئو را نه بی‌دلیل کوتاه کن و نه برای پر کردن زمان طولانی کن.";
+      : "کاربر مدت مشخص نکرده است؛ خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش/روایت و موسیقی مدت مناسب را انتخاب کن؛ حجم اطلاعات و نیاز به مکث را هم در این انتخاب لحاظ کن. برای جلوگیری از خروجی ناقص، مدت کل نباید کمتر از ۸ ثانیه باشد؛ اگر محتوا به زمان بیشتری برای روایت یا خواندن نیاز دارد، زمان بیشتری انتخاب کن. این حداقل فقط کف کیفیت است و سقف یا قالب زمانی ثابت ایجاد نمی‌کند؛ ویدئو را نه بی‌دلیل کوتاه کن و نه برای پر کردن زمان طولانی کن.";
     const prompt = [
       "نقش تو: کارگردان خلاق، تدوین‌گر روایت و طراح موشن‌گرافیک حرفه‌ای برای ویدئوی کوتاه شبکه‌های اجتماعی.",
       "هدف: اگر کاربر بریف داده، آن را به یک نقشه اجرایی دقیق، خوش‌ریتم و قابل‌رندر تبدیل کن. اگر بریف خالی است، خودت با دیدن عکس‌ها، ایده، پیام، روایت، متن فارسی، ترتیب، کارگردانی هنری و موشن را از صفر انتخاب کن؛ از کاربر سؤال نپرس و هیچ انتخاب سبکی را به او واگذار نکن. اگر عکس واقعی در دسترس نیست، از کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده و ترکیب‌بندی‌های اینفوگرافیک استفاده کن؛ خروجی نباید به صفحه ساده و انباشته از متن تبدیل شود.",
@@ -1171,7 +1214,7 @@
       "- حرکت را از روی کانون و کادر انتخاب کن: اگر سوژه نزدیک لبه است، پن آرام را طوری انتخاب کن که سوژه به مرکز امن نزدیک شود و از برش آن جلوگیری شود؛ اگر کانون مرکزی است slow-zoom ملایم یا slow-pull مناسب‌تر است. حرکت یکسان را پشت سر هم تکرار نکن و هیچ‌وقت لرزش، چرخش دوربین یا زوم تهاجمی نساز.",
       "- در هر صحنه بدون عکس، طراحی گرافیکی باید از خود تصمیم خلاقانه تو بیاید: بین ۳ تا ۸ عنصر از graphicElements انتخاب کن و آن‌ها را با توجه به مفهوم همان صحنه در موقعیت، اندازه، رنگ، چرخش و حرکت مستقل بچین. از استعاره بصری، دیاگرام، مسیر، مقایسه، نمودار یا ترکیب انتزاعی متناسب با موضوع استفاده کن؛ فقط متن روی پس‌زمینه نگذار.",
       "- در صحنه‌های متوالی بدون عکس، ترکیب‌بندی و خانواده عناصر را عوض کن؛ یک قاب، چند دایره یا یک نمودار ثابت را در همه صحنه‌ها تکرار نکن. عناصر باید نقش معنایی در روایت داشته باشند، نه تزئین تصادفی. خودت تصمیم بگیر چه چیزی مفهوم را بهتر توضیح می‌دهد.",
-      "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type یکی از rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow باشد. این primitiveها را با توجه به مفهوم طراحی کن و فقط به شکل‌های نمونه محدود نشو.",
+      "- هر graphicElement یک عنصر بصری اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type می‌تواند یکی از rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow یا icon باشد. برای icon، symbol را فقط از کتابخانهٔ معنایی مجاز در راهنمای طراحی انتخاب کن. در هر صحنه بدون عکس حداقل یک icon واقعاً مرتبط با موضوع لازم است؛ سایر primitiveها باید ساختار، مسیر، نمودار یا تأکید بصری آن را کامل کنند. این قرارداد دقیقاً با رندرر هماهنگ است.",
       "- قاب تزئینی، چیدمان چندتایی و پس‌زمینه رنگی را فقط وقتی انتخاب کن که به روایت کمک کند؛ سادگی حرفه‌ای بهتر از تزئینات بی‌دلیل است.",
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",
@@ -1196,7 +1239,7 @@
       "- برای هر صحنه عکس‌دار imageSound، imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب را توضیح دهد.",
       "",
       "۵) ریتم و کیفیت نهایی:",
-      "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
+      "- " + durationDirection + " اگر کاربر مدت صریح نداده، مجموع duration صحنه‌ها هرگز کمتر از ۸ ثانیه نباشد؛ این حداقل برای تمام ورودی‌ها از جمله فقط یک عکس نیز الزامی است. اگر یک عکس داری، آن را در صورت نیاز در چند صحنه روایی با قاب‌بندی/حرکت متفاوت استفاده کن یا یک صحنهٔ کافی‌طولانی بساز. مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری و بی‌محتوا پر نکن.",
       "- شروع را سریع و روشن طراحی کن؛ پایان باید جمع‌بندی یا دعوت به اقدام واقعیِ متناسب با بریف باشد، نه یک شعار عمومی و تکراری.",
       "- از تکرار پشت‌سرهم یک جایگاه متن، یک حرکت، یک رنگ پس‌زمینه یا یک چیدمان خودداری کن؛ تنوع باید هدفمند باشد، نه تصادفی.",
       "- اگر موسیقی انتخاب شده، ریتم کلی و شدت متن‌ها را با آن هماهنگ کن؛ چون زمان‌بندی ضرب موسیقی در ورودی موجود نیست، ادعای هم‌زمانی دقیق با ضرب نکن.",
@@ -1210,7 +1253,7 @@
       '  "textPersistence": "replace",',
       '  "briefInterpretation": {"copyMode":"generate","verbatimText":"","requiredContent":["موضوع و نکته‌های اصلی واقعی"],"productionDirectives":["متن را خودت تولید کن"]},',
       '  "scenes": [{',
-      '    "duration": 5,',
+      '    "duration": 10,',
       '    "images": ' + JSON.stringify(imageNames.map((_,index)=>index+1)) + ',',
       '    "contentMode": "' + (imageNames.length ? "mixed" : "text") + '",',
       '    "artDirection": "editorial", "photoTreatment": "cinematic", "accentColor": "#e5bd62",',
