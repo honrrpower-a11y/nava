@@ -351,7 +351,7 @@
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
     const briefCoverageIssues=[];
     const originalUserBrief=normalizeBriefText(briefInput?.value||"");
-    const requestsDetailedInstruction=/(?:آموزش|آموزشی|گام به گام|گام‌به‌گام|روش تهیه|طرز تهیه|روش ساخت|چطور|چگونه)/.test(originalUserBrief);
+    const requestsDetailedInstruction=/(?:آموزش\s*(?:کامل|جامع|مرحله به مرحله|گام به گام)|گام به گام|گام‌به‌گام|روش تهیه|طرز تهیه|روش ساخت|چطور|چگونه)/.test(originalUserBrief);
     if(requestsDetailedInstruction){
       const lessonWordCount=plannedCopy.split(" ").filter(word=>word.length>1).length;
       const lessonLayeredScenes=plan.scenes.filter(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()).length>=2).length;
