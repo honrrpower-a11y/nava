@@ -73,3 +73,23 @@ test("no-photo video scenes support topic-matched built-in Canvas illustrations"
   assert.match(app, /کتابخانهٔ تصویری برداری داخلی/);
   assert.match(app, /از سرویس تولید تصویر\/ویدئو، مدل تصویرساز/);
 });
+
+
+test("NAVI video treats JSON parse and runtime plan failures as repairable before stopping", () => {
+  const handler = video.slice(video.indexOf('window.addEventListener("nava:navi-reply"'), video.indexOf('manualMotionInput?.addEventListener'));
+  assert.match(handler, /if\(!applied&&naviPlanRetryCount<2/);
+  assert.match(video, /پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد/);
+  assert.match(video, /activeNaviPlanPrompt/);
+  assert.match(video, /تلاش خودکار .* از ۲/);
+});
+
+test("NAVI video checks readable text timing before applying a scene plan", () => {
+  assert.match(video, /const timingIssue=plan\.scenes\.findIndex/);
+  assert.match(video, /minimumVisible=Math\.max\(1\.8,words\/3\.1\)/);
+  assert.match(video, /زمان نمایش متن در صحنه/);
+});
+
+test("NAVI lesson prompts require practical steps and do not default to glassmorphism", () => {
+  assert.match(video, /آموزش کامل و عملی ارائه کن/);
+  assert.match(video, /شیشه‌ای فقط یکی از سبک‌های ممکن است/);
+});
