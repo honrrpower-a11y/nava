@@ -230,7 +230,7 @@
     // Reject generic plans that do not carry the user's actual topic.
     const sourceBrief=String(briefInput?.value||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase();
     const topicStopWords=new Set(["برای","خودت","لطفا","لطفاً","میخوام","می‌خوام","میخواهم","می‌خواهم","بساز","بسازید","درست","کن","کنید","یک","این","اون","ویدئو","کلیپ","آموزش","آموزشی","متن","عکس","تصویر","قرار","بده","بدهید","داخل","روی","با","از","به","که","را","رو","من","شود","باشه","باشد"]);
-    const topicTerms=sourceBrief.match(/[\\p{L}\\p{N}]+/gu)||[];
+    const topicTerms=sourceBrief.match(/[\p{L}\p{N}]+/gu)||[];
     const distinctiveTerms=[...new Set(topicTerms.filter(term=>term.length>=3&&!topicStopWords.has(term)))];
     const planText=[creativeBrief.title,creativeBrief.purpose,creativeBrief.keyMessage,creativeBrief.narrative,...(creativeBrief.contentOutline||[]),...plan.scenes.flatMap(scene=>(Array.isArray(scene?.layers)?scene.layers:[]).map(layer=>layer?.text||""))].join(" ").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase();
     const missingTopicTerms=distinctiveTerms.filter(term=>!planText.includes(term));
@@ -337,17 +337,18 @@
       .replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
     const briefCoverageIssues=[];
-    const briefInterpretation=plan.briefInterpretation;
-    if(!briefInterpretation||typeof briefInterpretation!=="object"||
-      !["generate","verbatim"].includes(briefInterpretation.copyMode)||
-      !Array.isArray(briefInterpretation.requiredContent)||
-      !Array.isArray(briefInterpretation.productionDirectives)||
-      briefInterpretation.requiredContent.some(item=>typeof item!=="string"||!item.trim())||
-      briefInterpretation.productionDirectives.some(item=>typeof item!=="string"||!item.trim())||
-      (briefInterpretation.copyMode==="verbatim"&&typeof briefInterpretation.verbatimText!=="string")){
-      resultStatusNavi("ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود.");
-      return false;
-    }
+    // briefInterpretation is supporting metadata, not a renderer prerequisite.
+    // Recover incomplete metadata from the already-validated creativeBrief while
+    // keeping the actual scene-content and renderer validations below intact.
+    const suppliedBriefInterpretation=plan.briefInterpretation&&typeof plan.briefInterpretation==="object"&&!Array.isArray(plan.briefInterpretation)?plan.briefInterpretation:{};
+    let briefCopyMode=["generate","verbatim"].includes(suppliedBriefInterpretation.copyMode)?suppliedBriefInterpretation.copyMode:"generate";
+    let briefRequiredContent=Array.isArray(suppliedBriefInterpretation.requiredContent)?suppliedBriefInterpretation.requiredContent.filter(item=>typeof item==="string"&&item.trim()):[];
+    if(!briefRequiredContent.length)briefRequiredContent=[creativeBrief.keyMessage||creativeBrief.title].filter(value=>typeof value==="string"&&value.trim());
+    const briefProductionDirectives=Array.isArray(suppliedBriefInterpretation.productionDirectives)?suppliedBriefInterpretation.productionDirectives.filter(item=>typeof item==="string"&&item.trim()):[];
+    const briefVerbatimText=typeof suppliedBriefInterpretation.verbatimText==="string"?suppliedBriefInterpretation.verbatimText:"";
+    if(briefCopyMode==="verbatim"&&!briefVerbatimText.trim())briefCopyMode="generate";
+    const briefInterpretation={...suppliedBriefInterpretation,copyMode:briefCopyMode,requiredContent:briefRequiredContent,productionDirectives:briefProductionDirectives,verbatimText:briefVerbatimText};
+    plan.briefInterpretation=briefInterpretation;
     if(briefInterpretation.copyMode==="verbatim"){
       const exactText=normalizeBriefText(briefInterpretation.verbatimText);
       if(!exactText||!plannedCopy.includes(exactText))briefCoverageIssues.push("متن صریحی که کاربر خواسته عیناً درج شود");
