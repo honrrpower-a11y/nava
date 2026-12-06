@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -216,9 +216,9 @@
       }
       if(plan)break;
     }
-    if(!plan){resultStatusNavi("پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد؛ این خطای قالب پاسخ است، نه خطای صحنه یا رندر. طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;}
+    if(!plan){resultStatusNavi("طرح ساختاریافته ناوی دریافت نشد؛ برای جلوگیری از اجرای حدسی، ویدئو ساخته نشد. دوباره درخواست طراحی را ارسال کن.");return false;}
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
-    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
+    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
     // Media is never fabricated: stray photo references are ignored in text-only jobs.
@@ -247,14 +247,6 @@
       const contentMode = hasImages ? (hasText ? "mixed" : "image") : (hasText ? "text" : requestedMode);
       let background = scene.background ?? "default";
       let backgroundColor = scene.backgroundColor ?? "#18243b";
-      if (background && typeof background === "object" && !Array.isArray(background)) {
-        const backgroundType = String(background.type || background.mode || "solid").trim().toLowerCase();
-        const suppliedColor = String(background.color || background.backgroundColor || "");
-        if (/^#[0-9a-f]{6}$/i.test(suppliedColor)) backgroundColor = suppliedColor;
-        background = ["default","black","light","warm","solid","gradient"].includes(backgroundType)
-          ? backgroundType
-          : (/^#[0-9a-f]{6}$/i.test(suppliedColor) ? "solid" : "default");
-      }
       if (typeof background === "string" && /^#[0-9a-f]{6}$/i.test(background)) {
         backgroundColor = background;
         background = "solid";
@@ -307,39 +299,53 @@
           : { enabled: false, shape: "portrait", title: "" }
       };
     });
-    // NAVI interprets the brief semantically before the renderer validates the plan.
-    // Production instructions are metadata, never material that must be printed on screen.
+    // A valid JSON scene plan is not enough: preserve explicit instructions and quantities from the user's brief.
     const normalizeBriefText=value=>String(value||"").toLowerCase()
       .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
       .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
       .replace(/[يى]/g,"ی").replace(/ك/g,"ک")
       .replace(/[\u200c\u200f\u200e]/g," ")
       .replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
+    const originalBrief=normalizeBriefText(briefInput?.value||"");
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
     const briefCoverageIssues=[];
-    const briefInterpretation=plan.briefInterpretation;
-    if(!briefInterpretation||typeof briefInterpretation!=="object"||
-      !["generate","verbatim"].includes(briefInterpretation.copyMode)||
-      !Array.isArray(briefInterpretation.requiredContent)||
-      !Array.isArray(briefInterpretation.productionDirectives)||
-      briefInterpretation.requiredContent.some(item=>typeof item!=="string"||!item.trim())||
-      briefInterpretation.productionDirectives.some(item=>typeof item!=="string"||!item.trim())||
-      (briefInterpretation.copyMode==="verbatim"&&typeof briefInterpretation.verbatimText!=="string")){
-      resultStatusNavi("ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود.");
-      return false;
+    const quantityPattern=/(\d+(?:\.\d+)?)\s*(دقیقه|ثانیه|ساعت|روز|هفته|ماه|سال|درصد|کیلوگرم|کیلو|گرم|متر|سانتی\s?متر)/g;
+    const requestedVideoDurationMatch=originalBrief.match(/\d+(?:\.\d+)?\s*ثانیه(?:\s)?ای?/);
+    for(const match of originalBrief.matchAll(quantityPattern)){
+      if(match[2]==="ثانیه"&&requestedVideoDurationMatch&&match.index===requestedVideoDurationMatch.index)continue;
+      const quantity=(match[1]+" "+match[2]).replace(/\s+/g," ");
+      if(!plannedCopy.includes(quantity))briefCoverageIssues.push("عبارت عددی «"+quantity+"»");
     }
-    if(briefInterpretation.copyMode==="verbatim"){
-      const exactText=normalizeBriefText(briefInterpretation.verbatimText);
-      if(!exactText||!plannedCopy.includes(exactText))briefCoverageIssues.push("متن صریحی که کاربر خواسته عیناً درج شود");
+    const stopWords=new Set(["برای","باید","شود","کن","کنید","بکن","بگذار","بگذارید","داشته","است","هست","باشد","همراه","سپس","بعد","قبل","روی","داخل","خارج","بدون","با","از","به","در","را","که","این","آن","یک","و","یا","تا","اگر","اما","هم","هر","همه","خود","مناسب","متناسب","کوتاه","بلند","بیشتر","کمتر","درباره","موضوع","بساز","بسازید","ایجاد","نمایش","ده","دهید","بده","بدهید","ویدئو","ویدیوی","کلیپ","بسازم","ساخت"]);
+    const synonyms=[
+      ["گوشی","موبایل","تلفن","اسمارتفون"],
+      ["دور","کنار","جدا"],
+      ["دسترس","دسترسى","دسترسی"],
+      ["استراحت","وقفه","مکث"],
+      ["مطالعه","درس","خواندن"],
+      ["تمرکز","حواس"],
+      ["عکس","تصویر","عکسها","تصاویر"],
+      ["موسیقی","آهنگ","موزیک"]
+    ];
+    const canonicalWord=word=>{
+      const group=synonyms.find(items=>items.includes(word));
+      return group?group[0]:word;
+    };
+    const briefTokens=originalBrief.split(" ").filter(word=>word.length>=3&&!stopWords.has(word)&&!/^[0-9]+$/.test(word));
+    const clauses=String(briefInput?.value||"").split(/[:：,،;؛\n]+|\bسپس\b|\bبعد از آن\b/g)
+      .map(normalizeBriefText).filter(clause=>clause.length>=8);
+    const uniqueClauses=[...new Set(clauses)];
+    const structuralDirective=/(?:بدون\s+(?:عکس|تصویر|موسیقی|آهنگ|موزیک)|خطوط?|اشکال|کارت(?:های)?\s+بصری|گرافیک|موشن\s*گرافیک|پس\s*زمینه|قاب\b|ترنزیشن|انتقال\s+تصویری)/;
+    for(const clause of uniqueClauses){
+      // Visual/media constraints are properties of the scene plan and export settings,
+      // not copy that must be printed as on-screen text.
+      if(structuralDirective.test(clause))continue;
+      const anchors=[...new Set(clause.split(" ").filter(word=>word.length>=3&&!stopWords.has(word)&&!/^[0-9]+$/.test(word)).map(canonicalWord))];
+      if(!anchors.length)continue;
+      const matched=anchors.filter(anchor=>plannedCopy.split(" ").some(word=>canonicalWord(word)===anchor));
+      const required=Math.min(2,Math.max(1,Math.ceil(anchors.length*0.45)));
+      if(matched.length<required)briefCoverageIssues.push("مورد صریح «"+clause+"»");
     }
-    for(const requirement of briefInterpretation.requiredContent){
-      const requiredText=normalizeBriefText(requirement);
-      const tokens=requiredText.split(" ").filter(token=>token.length>1);
-      const covered=tokens.filter(token=>plannedCopy.includes(token)).length;
-      // Persian paraphrases/inflections should not fail an exact-sentence check.
-      if(tokens.length&&covered/tokens.length<.65)briefCoverageIssues.push("محتوای اصلی «"+requirement+"»");
-    }
-    const originalBrief=normalizeBriefText(briefInput?.value||"");
     const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
     if(requestsNoPhotos&&plan.scenes.some(scene=>(scene.images||[]).length>0))briefCoverageIssues.push("محدودیت ساختاری «بدون عکس»");
     const requestsNoMusic=/بدون\s+(?:موسیقی|آهنگ|موزیک)/.test(originalBrief);
@@ -354,18 +360,6 @@
     plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
-    const timingIssue=plan.scenes.findIndex(scene=>{
-      if(!Array.isArray(scene?.layers))return false;
-      const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
-      return layers.some((layer,index)=>{
-        const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
-        const minimumVisible=Math.max(1.8,words/3.1);
-        const delay=Math.max(0,Number(layer.delay)||0);
-        const nextDelay=index<layers.length-1?Math.max(0,Number(layers[index+1].delay)||0):Number(scene.duration)||0;
-        return nextDelay-delay<minimumVisible-.05;
-      });
-    });
-    if(timingIssue>=0){resultStatusNavi("زمان نمایش متن در صحنه "+(timingIssue+1)+" برای خواندن کامل کافی نیست؛ فاصله ورود متن‌ها یا مدت صحنه باید افزایش یابد. طرح برای اصلاح زمان‌بندی بازگردانده می‌شود.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
       if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||Number(scene.duration)>3600)return true;
       if(!Array.isArray(scene.images)||scene.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))return true;
@@ -376,9 +370,6 @@
       if(!Number.isFinite(Number(scene.photoScale))||Number(scene.photoScale)<0.82||Number(scene.photoScale)>1.16||!Number.isFinite(Number(scene.photoY))||Number(scene.photoY)<0.16||Number(scene.photoY)>0.40||!Number.isFinite(Number(scene.photoSpread))||Number(scene.photoSpread)<0.7||Number(scene.photoSpread)>1.3||!/^#[0-9a-f]{6}$/i.test(String(scene.backgroundColor||"")))return true;
       if(!scene.frame||typeof scene.frame.enabled!=="boolean"||!allowed.frameShape.includes(scene.frame.shape))return true;
       if(!Array.isArray(scene.layers))return true;
-      const graphicElements=Array.isArray(scene.graphicElements)?scene.graphicElements:[];
-      if(!scene.images.length&&(graphicElements.length<3||graphicElements.length>16||!graphicElements.some(element=>element?.type==="icon")))return true;
-      if(graphicElements.some(element=>!element||(!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"].includes(element.type)||(element.type==="icon"&&!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)))||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
       const hasText=scene.layers.some(layer=>String(layer?.text||"").trim());
       if(scene.contentMode==="image"&&(hasText||!scene.images.length))return true;
       if(scene.contentMode==="text"&&(scene.images.length||!hasText))return true;
@@ -386,20 +377,7 @@
       if(!scene.images.length&&!hasText&&!scene.frame.enabled&&scene.background==="default")return true;
       return scene.layers.some(layer=>!layer||typeof layer.text!=="string"||!allowed.position.includes(layer.position)||!allowed.align.includes(layer.align)||!allowed.motion.includes(layer.motion)||!allowed.reveal.includes(layer.reveal||"none")||!allowed.sound.includes(layer.sound||"none")||!allowed.exit.includes(layer.exit)||!allowed.font.includes(layer.font)||!allowed.style.includes(layer.style)||!allowed.orientation.includes(layer.orientation)||!allowed.colorMode.includes(layer.colorMode||"auto")||!Number.isFinite(Number(layer.delay))||Number(layer.delay)<0||Number(layer.delay)>Number(scene.duration)||!Number.isFinite(Number(layer.size))||Number(layer.size)<=0||Number(layer.size)>240||!/^#[0-9a-f]{6}$/i.test(String(layer.color||"")));
     });
-    if(invalidScene>=0){
-      const failed=plan.scenes[invalidScene],issues=[];
-      if(!failed||!Number.isFinite(Number(failed.duration))||Number(failed.duration)<=0||Number(failed.duration)>3600)issues.push("duration");
-      if(!Array.isArray(failed?.images)||failed.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))issues.push("images");
-      for(const key of ["transition","contentMode","layout","photoMotion","background"])if(!allowed[key].includes(failed?.[key]??(key==="transition"?"cut":undefined)))issues.push(key);
-      if(!Number.isFinite(Number(failed?.photoScale))||Number(failed?.photoScale)<.82||Number(failed?.photoScale)>1.16)issues.push("photoScale");
-      if(!Number.isFinite(Number(failed?.photoY))||Number(failed?.photoY)<.16||Number(failed?.photoY)>.40)issues.push("photoY");
-      if(!Number.isFinite(Number(failed?.photoSpread))||Number(failed?.photoSpread)<.7||Number(failed?.photoSpread)>1.3)issues.push("photoSpread");
-      if(!/^#[0-9a-f]{6}$/i.test(String(failed?.backgroundColor||"")))issues.push("backgroundColor");
-      if(!failed?.frame||typeof failed.frame.enabled!=="boolean"||!allowed.frameShape.includes(failed.frame.shape))issues.push("frame");
-      if(!Array.isArray(failed?.layers))issues.push("layers");
-      if(!Array.isArray(failed?.graphicElements))issues.push("graphicElements");
-      resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست ("+(issues.join("، ")||"جزئیات گرافیک یا لایه‌های متن")+"). هیچ تنظیمی اعمال نشد؛ طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;
-    }
+    if(invalidScene>=0){resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست؛ هیچ تنظیمی اعمال نشد. طرح را دوباره تولید کن.");return false;}
     const briefDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const durationMatch=briefDigits.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const requestedDuration=Number.isFinite(activeNaviRequestedDuration)?activeNaviRequestedDuration:(durationMatch?Number(durationMatch[1]):null);
@@ -435,7 +413,7 @@
       const gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=imageIndexes.map(n=>scenes[n-1]).filter(Boolean).map(photoId).join(",");
       const mode=card.querySelector("[data-scene-content-mode]"),hasText=layers.some(x=>String(x?.text||"").trim()),hasImages=imageIndexes.length>0;
       if(!set(mode,scene.contentMode,allowed.contentMode)&&mode)mode.value=hasImages?(hasText?"mixed":"image"):(hasText?"text":"image");
-      set(card.querySelector("[data-scene-transition]"),scene.transition||"cut",allowed.transition);setSceneDuration(card.querySelector("[data-story-duration]"),scene.duration);set(card.querySelector("[data-story-layout]"),scene.layout,allowed.layout);set(card.querySelector("[data-photo-motion]"),scene.photoMotion,allowed.photoMotion);setNumber(card.querySelector("[data-photo-scale]"),scene.photoScale,.82,1.16);setNumber(card.querySelector("[data-photo-y]"),scene.photoY,.16,.40);setNumber(card.querySelector("[data-photo-spread]"),scene.photoSpread,.7,1.3);set(card.querySelector("[data-scene-background]"),scene.background,allowed.background);card.dataset.naviArtDirection=allowed.artDirection.includes(scene.artDirection)?scene.artDirection:"none";card.dataset.naviPhotoTreatment=allowed.photoTreatment.includes(scene.photoTreatment)?scene.photoTreatment:"natural";card.dataset.naviAccentColor=/^#[0-9a-f]{6}$/i.test(String(scene.accentColor||""))?scene.accentColor:"#e5bd62";card.dataset.naviGraphicElements=JSON.stringify(Array.isArray(scene.graphicElements)?scene.graphicElements:[]);card.dataset.naviImageSound=allowed.imageSound.includes(scene.imageSound)?scene.imageSound:"none";card.dataset.naviImageSoundDelay=String(Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)));card.dataset.naviImageSoundReason=String(scene.imageSoundReason||"").slice(0,180);
+      set(card.querySelector("[data-scene-transition]"),scene.transition||"cut",allowed.transition);setSceneDuration(card.querySelector("[data-story-duration]"),scene.duration);set(card.querySelector("[data-story-layout]"),scene.layout,allowed.layout);set(card.querySelector("[data-photo-motion]"),scene.photoMotion,allowed.photoMotion);setNumber(card.querySelector("[data-photo-scale]"),scene.photoScale,.82,1.16);setNumber(card.querySelector("[data-photo-y]"),scene.photoY,.16,.40);setNumber(card.querySelector("[data-photo-spread]"),scene.photoSpread,.7,1.3);set(card.querySelector("[data-scene-background]"),scene.background,allowed.background);card.dataset.naviArtDirection=allowed.artDirection.includes(scene.artDirection)?scene.artDirection:"none";card.dataset.naviPhotoTreatment=allowed.photoTreatment.includes(scene.photoTreatment)?scene.photoTreatment:"natural";card.dataset.naviAccentColor=/^#[0-9a-f]{6}$/i.test(String(scene.accentColor||""))?scene.accentColor:"#e5bd62";card.dataset.naviImageSound=allowed.imageSound.includes(scene.imageSound)?scene.imageSound:"none";card.dataset.naviImageSoundDelay=String(Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)));card.dataset.naviImageSoundReason=String(scene.imageSoundReason||"").slice(0,180);
       const frame=scene.frame&&typeof scene.frame==="object"?scene.frame:{},toggle=card.querySelector("[data-scene-frame]");if(toggle)toggle.checked=!!frame.enabled;
       set(card.querySelector("[data-scene-frame-shape]"),frame.shape,allowed.frameShape);
       const frameTitle=card.querySelector("[data-scene-frame-title]");if(frameTitle)frameTitle.value=String(frame.title||"").slice(0,32);
@@ -446,35 +424,24 @@
     refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("طرح اختصاصی ناوی اعمال شد: "+plan.scenes.length+" صحنه با تنظیمات مستقل.");return true;
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;}
-  window.addEventListener("nava:navi-error",event=>{
-    if(!smartAutoBuild)return;
-    const message=String(event.detail?.message||"ارتباط با ناوی ناموفق بود.");
-    if(naviPlanRetryCount<2&&activeNaviPlanPrompt&&typeof window.navaVideoNaviRequest==="function"){
-      naviPlanRetryCount++;
-      resultStatusNavi("ارتباط با NAVI قطع شد؛ درخواست حفظ شده و تلاش خودکار "+naviPlanRetryCount+" از ۲ در حال انجام است…");
-      const retry=window.navaVideoNaviRequest({message:activeNaviPlanPrompt+"\\n\\nتلاش قبلی به دلیل خطای ارتباطی متوقف شد: "+message+". همان درخواست را کامل پاسخ بده و فقط JSON معتبر طرح صحنه را برگردان.",videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
-      if(retry)return;
-    }
-    smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;
-    resultStatusNavi("ارتباط با NAVI پس از تلاش‌های محدود ناموفق ماند: "+message+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند. بعداً دوباره تلاش کن.");
-  });
+  window.addEventListener("nava:navi-error",event=>{if(!smartAutoBuild)return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;resultStatusNavi("ساخت طرح متوقف شد: "+String(event.detail?.message||"ارتباط با ناوی ناموفق بود.")+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند و می‌توانی دوباره تلاش کنی.");});
   window.addEventListener("nava:navi-reply",event=>{
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
     if(event.detail?.videoPlan!==true||event.detail?.service!=="ویدئو و صدا")return;
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
     const reply=String(event.detail.reply||"").trim();
     if(!reply)return;
-    let applied=false,applyError="",retryStatus="";
+    let applied=false,applyError="";
     try{applied=buildNaviScenePlan(reply);}
     catch(error){applyError=String(error?.message||"خطای ناشناخته");console.error("NAVA video scene-plan apply failed:",error);}
     if(smartAutoBuild){
-      if(!applied&&naviPlanRetryCount<2&&typeof window.navaVideoNaviRequest==="function"){
+      if(!applied&&!applyError&&naviPlanRetryCount<1&&typeof window.navaVideoNaviRequest==="function"){
         naviPlanRetryCount++;
-        const validationReason=(String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.")+(applyError?"؛ خطای اجرایی تحلیل پاسخ: "+applyError:"")).slice(0,1200);
-        retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
+        const validationReason=String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.");
+        const retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ هر مورد requiredContent را حداقل یک بار با همان عبارت کلیدی و واژه‌های اصلی، به‌صورت پیوسته در یکی از لایه‌های متن قرار بده تا اعتبارسنجی پوشش آن را تأیید کند؛ مترادف یا توضیح کلی جایگزین عبارت کلیدی نمی‌شود. اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. در خروجی حتماً briefInterpretation را با copyMode برابر generate یا verbatim، فهرست requiredContent برای محتوای واقعی، و productionDirectives برای دستورهای اجرایی بیاور؛ دستورهای تولید هرگز متن روی تصویر نیستند. در هر صحنه بدون عکس حتماً ۳ تا ۸ graphicElements تولید کن؛ از شکل‌های هندسی فقط برای ساختار و تأکید استفاده کن و دست‌کم یک تصویرک معنایی مرتبط با موضوع بساز: type=icon و symbol را از کتابخانهٔ معنایی گسترده انتخاب کن: runner/dumbbell/barbell/yoga/ball/book/brain/leaf/chart/lightbulb/globe/puzzle/palette/image/code/wifi/ruler/gear/carrot/jar/cookingpot/apple/bread/cup/utensils/plane/suitcase/map/car/house/school/graduationcap/microscope/atom/stethoscope/heart/tooth/medicine/camera/music/microphone/film/shoppingcart/wallet/bank/plant/flower/sun/cloud/moon/water/mountain/trophy/clock/calendar/phone/laptop/lock/shield/people/handshake/megaphone. موضوع هر صحنه را از بریف استخراج کن و نزدیک‌ترین تصویرک معنایی را انتخاب کن؛ اگر یک موضوع چند مفهوم دارد، ۲ تا ۳ تصویرک مرتبط را در صحنه‌های مناسب پخش کن. اگر موضوع در کتابخانه نام ندارد، با ترکیب چند تصویرک عمومی و primitiveهای Canvas نزدیک‌ترین نماد بصری را بساز؛ هرگز یک آیکون نامرتبط را صرفاً برای پر کردن صحنه انتخاب نکن. تصویرک باید معنای موضوع را منتقل کند، نه فقط تزئین باشد. برای ورزش و حرکت، تصویرک دونده/بدن در حرکت، دمبل، هالتر یا توپ را متناسب با پیام انتخاب کن؛ صرفاً چند دایره و مثلث جای تصویرسازی موضوعی را نمی‌گیرد. برای icon نیز x/y/width/height، رنگ هگز، opacity، rotation و motion را تعیین کن. ترکیب صحنه‌ها باید از نظر چیدمان و تصویرک‌ها متنوع باشد. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -485,7 +452,7 @@
       }else{
         const failedStatus=applyError
           ?"اعمال طرح ناوی با خطای اجرایی متوقف شد: "+applyError
-          :"ناوی پس از دو بار بازبینی هم طرح معتبر تولید نکرد؛ هیچ تنظیمی حدسی اعمال نشد. بریف را دوباره ارسال کن.";
+          :"ناوی پس از یک بار بازبینی هم طرح معتبر تولید نکرد؛ هیچ تنظیمی حدسی اعمال نشد. بریف را دوباره ارسال کن.";
         const validationDetail=String($("navaVideoNaviResult")?.textContent||"").trim();
         const surfacedFailure=validationDetail&&validationDetail!==retryStatus?validationDetail:failedStatus;
         resultStatusNavi(surfacedFailure);if(event.detail)event.detail.status=surfacedFailure;
@@ -597,7 +564,7 @@
   let nextPhotoId=1;
   const photoId=scene=>scene.id||(scene.id="photo-"+(nextPhotoId++));
   const refreshScenePhotoOptions=()=>storyCards().forEach(card=>{const gallery=card.querySelector("[data-story-image-gallery]");if(!gallery)return;const selected=new Set((gallery.dataset.selectedIds||"").split(",").filter(Boolean));gallery.innerHTML="";scenes.forEach((scene,i)=>{const id=photoId(scene),tile=document.createElement("button");tile.type="button";tile.className="nava-video-photo-tile";tile.disabled=gallery.closest("[data-story-scene]")?.querySelector("[data-scene-content-mode]")?.value==="text";tile.dataset.photoId=id;tile.setAttribute("aria-pressed",String(selected.has(id)));const img=document.createElement("img");img.src=scene.url;img.alt="";const name=document.createElement("span");name.textContent=(i+1)+". "+scene.file.name;const mark=document.createElement("b");mark.textContent=selected.has(id)?"✓":"+";tile.append(img,name,mark);gallery.append(tile);});gallery.dataset.selectedIds=Array.from(selected).filter(id=>scenes.some(scene=>photoId(scene)===id)).join(",");});
-  const storyData=()=>storyCards().map(card=>({cardRef:card,transition:card.querySelector("[data-scene-transition]")?.value||"cut",imageSound:card.dataset.naviImageSound||"none",imageSoundDelay:Number(card.dataset.naviImageSoundDelay)||0,imageSoundReason:card.dataset.naviImageSoundReason||"",contentMode:card.querySelector("[data-scene-content-mode]")?.value||"mixed",photoBlur:Number(card.querySelector("[data-scene-photo-blur]")?.value)||0,layers:(card.querySelector("[data-scene-content-mode]")?.value==="image"?[]:Array.from(card.querySelectorAll("[data-story-layer]"))).map(layer=>({text:layer.querySelector("[data-layer-text]").value.trim(),position:layer.querySelector("[data-layer-position]").value,offset:Number(layer.querySelector("[data-layer-offset]")?.value)||0,align:layer.querySelector("[data-layer-align]").value,motion:layer.querySelector("[data-layer-motion]").value,reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",font:layer.querySelector("[data-layer-font]")?.value||"auto",size:Number(layer.querySelector("[data-layer-size]").value)||42,delay:Number(layer.querySelector("[data-layer-delay]")?.value)||0,exit:layer.querySelector("[data-layer-exit]")?.value||"stay",underline:!!layer.querySelector("[data-layer-underline]")?.checked,underlineAlign:layer.querySelector("[data-layer-underline-align]")?.value||"match",underlineColor:layer.querySelector("[data-layer-underline-color]")?.value||"#ffffff",underlineThickness:Number(layer.querySelector("[data-layer-underline-thickness]")?.value)||4,underlineWidth:Number(layer.querySelector("[data-layer-underline-width]")?.value)||0.7,style:layer.querySelector("[data-layer-style]")?.value||"normal",orientation:layer.querySelector("[data-layer-orientation]")?.value||"horizontal",reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",colorMode:layer.querySelector("[data-layer-color-mode]")?.value||"auto",color:layer.querySelector("[data-layer-color]")?.value||"#ffffff",})).filter(layer=>layer.text),duration:Number(card.querySelector("[data-story-duration]").value)||4,imageIds:(card.querySelector("[data-scene-content-mode]")?.value==="text"?[]:(card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds||"").split(",").filter(Boolean)),layout:card.querySelector("[data-story-layout]")?.value||"single",autoLayoutSeed:(card.dataset.autoLayoutSeed||(card.dataset.autoLayoutSeed=Math.random().toString(36).slice(2))),photoScale:Number(card.querySelector("[data-photo-scale]")?.value)||1,photoY:Number(card.querySelector("[data-photo-y]")?.value)||.28,photoSpread:Number(card.querySelector("[data-photo-spread]")?.value)||1,photoMotion:card.querySelector("[data-photo-motion]")?.value||"",background:card.querySelector("[data-scene-background]")?.value||"default",backgroundColor:card.querySelector("[data-scene-background-color]")?.value||"#18243b",artDirection:card.dataset.naviArtDirection||"none",photoTreatment:card.dataset.naviPhotoTreatment||"natural",accentColor:card.dataset.naviAccentColor||"#e5bd62",graphicElements:JSON.parse(card.dataset.naviGraphicElements||"[]"),frame:!!card.querySelector("[data-scene-frame]")?.checked,frameShape:card.querySelector("[data-scene-frame-shape]")?.value||"landscape",frameTitle:card.querySelector("[data-scene-frame-title]")?.value||"",imageIndex:-1})).filter(s=>s.layers.length||s.imageIds.length||s.frame||s.background!=="default"||s.imageIndex>=0);
+  const storyData=()=>storyCards().map(card=>({cardRef:card,transition:card.querySelector("[data-scene-transition]")?.value||"cut",imageSound:card.dataset.naviImageSound||"none",imageSoundDelay:Number(card.dataset.naviImageSoundDelay)||0,imageSoundReason:card.dataset.naviImageSoundReason||"",contentMode:card.querySelector("[data-scene-content-mode]")?.value||"mixed",photoBlur:Number(card.querySelector("[data-scene-photo-blur]")?.value)||0,layers:(card.querySelector("[data-scene-content-mode]")?.value==="image"?[]:Array.from(card.querySelectorAll("[data-story-layer]"))).map(layer=>({text:layer.querySelector("[data-layer-text]").value.trim(),position:layer.querySelector("[data-layer-position]").value,offset:Number(layer.querySelector("[data-layer-offset]")?.value)||0,align:layer.querySelector("[data-layer-align]").value,motion:layer.querySelector("[data-layer-motion]").value,reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",font:layer.querySelector("[data-layer-font]")?.value||"auto",size:Number(layer.querySelector("[data-layer-size]").value)||42,delay:Number(layer.querySelector("[data-layer-delay]")?.value)||0,exit:layer.querySelector("[data-layer-exit]")?.value||"stay",underline:!!layer.querySelector("[data-layer-underline]")?.checked,underlineAlign:layer.querySelector("[data-layer-underline-align]")?.value||"match",underlineColor:layer.querySelector("[data-layer-underline-color]")?.value||"#ffffff",underlineThickness:Number(layer.querySelector("[data-layer-underline-thickness]")?.value)||4,underlineWidth:Number(layer.querySelector("[data-layer-underline-width]")?.value)||0.7,style:layer.querySelector("[data-layer-style]")?.value||"normal",orientation:layer.querySelector("[data-layer-orientation]")?.value||"horizontal",reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",colorMode:layer.querySelector("[data-layer-color-mode]")?.value||"auto",color:layer.querySelector("[data-layer-color]")?.value||"#ffffff",})).filter(layer=>layer.text),duration:Number(card.querySelector("[data-story-duration]").value)||4,imageIds:(card.querySelector("[data-scene-content-mode]")?.value==="text"?[]:(card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds||"").split(",").filter(Boolean)),layout:card.querySelector("[data-story-layout]")?.value||"single",autoLayoutSeed:(card.dataset.autoLayoutSeed||(card.dataset.autoLayoutSeed=Math.random().toString(36).slice(2))),photoScale:Number(card.querySelector("[data-photo-scale]")?.value)||1,photoY:Number(card.querySelector("[data-photo-y]")?.value)||.28,photoSpread:Number(card.querySelector("[data-photo-spread]")?.value)||1,photoMotion:card.querySelector("[data-photo-motion]")?.value||"",background:card.querySelector("[data-scene-background]")?.value||"default",backgroundColor:card.querySelector("[data-scene-background-color]")?.value||"#18243b",artDirection:card.dataset.naviArtDirection||"none",photoTreatment:card.dataset.naviPhotoTreatment||"natural",accentColor:card.dataset.naviAccentColor||"#e5bd62",frame:!!card.querySelector("[data-scene-frame]")?.checked,frameShape:card.querySelector("[data-scene-frame-shape]")?.value||"landscape",frameTitle:card.querySelector("[data-scene-frame-title]")?.value||"",imageIndex:-1})).filter(s=>s.layers.length||s.imageIds.length||s.frame||s.background!=="default"||s.imageIndex>=0);
   const layerMarkup=(index=1)=>'<div class="nava-video-text-layer" data-story-layer><div class="nava-video-layer-head"><strong>لایه متن '+index+'</strong><button type="button" data-remove-layer>حذف لایه</button></div><label>متن<textarea data-layer-text rows="2" maxlength="420" placeholder="متن این لایه را بنویس..."></textarea></label><details class="nava-video-layer-settings"><summary>تنظیمات بیشتر</summary><div class="nava-video-layer-fields"><label>جای متن<select data-layer-position><option value="top">بالای تصویر</option><option value="center">وسط تصویر</option><option value="bottom" selected>پایین تصویر</option></select></label><label>فاصله عمودی<select data-layer-offset><option value="-30">خیلی بالاتر</option><option value="-20">بالاتر</option><option value="-10">کمی بالاتر</option><option value="0" selected>بدون جابه‌جایی</option><option value="10">کمی پایین‌تر</option><option value="20">پایین‌تر</option><option value="30">خیلی پایین‌تر</option></select></label><label>تراز<select data-layer-align><option value="right" selected>راست‌چین</option><option value="center">وسط‌چین</option><option value="left">چپ‌چین</option></select></label><label>ورود متن<select data-layer-motion><option value="auto" selected>هوشمند و متنوع بین صحنه‌ها</option><option value="from-right">از بیرون کادر راست</option><option value="from-left">از بیرون کادر چپ</option><option value="from-top">از بیرون کادر بالا</option><option value="from-bottom">از بیرون کادر پایین</option><option value="fade">محو و ظاهر شدن</option><option value="none">ثابت</option></select></label><label>روش نمایش متن<select data-layer-reveal><option value="none" selected>نمایش یک‌باره</option><option value="word">کلمه‌به‌کلمه</option><option value="char">حرف‌به‌حرف</option></select></label><label>افکت صوتی متن<select data-layer-sound><option value="none" selected>بدون افکت</option><option value="type">صدای تایپ</option><option value="impact">ضربه سینمایی</option><option value="whoosh">عبور نرم</option><option value="sparkle">درخشش</option><option value="pop">پاپ نرم</option><option value="chime">زنگ ملایم</option><option value="click">کلیک ظریف</option><option value="shutter">شاتر دوربین</option><option value="rustle">خش‌خش کاغذ</option></select></label><label>تأخیر شروع<select data-layer-delay><option value="0">بدون تأخیر</option><option value="0.5">نیم ثانیه</option><option value="1">۱ ثانیه</option><option value="1.5">۱٫۵ ثانیه</option><option value="2">۲ ثانیه</option><option value="2.5">۲٫۵ ثانیه</option><option value="3">۳ ثانیه</option><option value="4">۴ ثانیه</option><option value="5">۵ ثانیه</option><option value="6">۶ ثانیه</option></select></label><label>خروج هنگام ورود متن بعدی<select data-layer-exit><option value="stay" selected>باقی بماند</option><option value="fade">محو شود</option><option value="right">حرکت به بیرون راست</option><option value="left">حرکت به بیرون چپ</option><option value="top">حرکت به بیرون بالا</option><option value="bottom">حرکت به بیرون پایین</option></select></label><label>فونت نوشته<select data-layer-font><option value="auto" selected>انتخاب هوشمند و متنوع</option><option value="Tahoma, sans-serif">ساده و خوانا</option><option value="IranNastaliq, serif">ایران نستعلیق</option><option value="Dima Shekasteh, serif">شکسته</option></select></label><label>اندازه نوشته<select data-layer-size><option value="30">کوچک</option><option value="42" selected>متوسط</option><option value="56">بزرگ</option><option value="68">خیلی بزرگ</option></select></label><label>حالت نوشته<select data-layer-style><option value="normal">معمولی</option><option value="italic">اریب</option></select></label><label>جهت نوشته<select data-layer-orientation><option value="horizontal">افقی</option><option value="vertical">عمودی</option></select></label><label>انتخاب رنگ متن<select data-layer-color-mode><option value="auto" selected>هوشمند بر اساس عکس و خوانایی</option><option value="manual">رنگ دلخواه من</option></select></label><label>رنگ فونت<input type="color" data-layer-color value="#ffffff"></label><div class="nava-video-underline-tools"><label class="nava-video-underline-toggle"><input type="checkbox" data-layer-underline> کشیدن خط زیر این متن</label><label>رنگ خط<select data-layer-underline-color><option value="#ffffff">سفید</option><option value="nava-gradient">ترکیبی نوا (طلایی، فیروزه‌ای، آبی)</option><option value="#e5bd62">طلایی</option><option value="#69c7bd">فیروزه‌ای</option><option value="#7da8ff">آبی</option><option value="#ff8d8d">قرمز ملایم</option></select></label><label>ضخامت خط<select data-layer-underline-thickness><option value="2">نازک</option><option value="4" selected>معمولی</option><option value="7">ضخیم</option></select></label><label>طول خط<select data-layer-underline-width><option value="0.4">کوتاه</option><option value="0.7" selected>متوسط</option><option value="1">به‌اندازه متن</option></select></label><label>تراز خط زیر<select data-layer-underline-align><option value="match" selected>هم‌تراز با متن</option><option value="right">راست‌چین</option><option value="center">وسط‌چین</option><option value="left">چپ‌چین</option></select></label></div></div></details></div>';
   // Bring the original first layer into the same compact settings layout as newly added layers.
   storyCards().forEach(layer=>{if(layer.querySelector(".nava-video-layer-settings"))return;const fields=layer.querySelector(".nava-video-layer-fields");if(!fields)return;const details=document.createElement("details");details.className="nava-video-layer-settings";const summary=document.createElement("summary");summary.textContent="تنظیمات بیشتر";details.append(summary);layer.insertBefore(details,fields);details.append(fields);const position=fields.querySelector("[data-layer-position]")?.closest("label");if(position){const label=document.createElement("label");label.textContent="فاصله عمودی";const select=document.createElement("select");select.setAttribute("data-layer-offset","");[["-30","خیلی بالاتر"],["-20","بالاتر"],["-10","کمی بالاتر"],["0","بدون جابه‌جایی"],["10","کمی پایین‌تر"],["20","پایین‌تر"],["30","خیلی پایین‌تر"]].forEach(([value,text])=>{const option=document.createElement("option");option.value=value;option.textContent=text;if(value==="0")option.selected=true;select.append(option);});label.append(select);position.after(label);}});
@@ -735,16 +702,6 @@
       const x=w*.055,y=h*.07,r=w*.945,b=h*.93,len=w*.055;
       [[x,y,1,1],[r,y,-1,1],[x,b,1,-1],[r,b,-1,-1]].forEach(([px,py,sx,sy])=>{line(px,py,px+sx*len,py,2,.85);line(px,py,px,py+sy*len,2,.85);});
       line(w*.08,h*.16,w*.2,h*.16,1,.55);line(w*.8,h*.84,w*.92,h*.84,1,.55);
-    }else if(style==="glass"){
-      const t=Number(elapsed)||0,drift=Math.sin(t*1.1+sceneIndex)*h*.008;
-      const wash=ctx.createLinearGradient(0,0,w,h);wash.addColorStop(0,"rgba(255,255,255,.18)");wash.addColorStop(.48,"rgba(255,255,255,.035)");wash.addColorStop(1,"rgba(255,255,255,.16)");
-      rect(0,0,w,h,wash,.8);
-      const orb=(x,y,r,alpha)=>{const g=ctx.createRadialGradient(x-r*.2,y-r*.25,1,x,y,r);g.addColorStop(0,"rgba(255,255,255,"+(alpha+.16)+")");g.addColorStop(.42,color.replace("#","")?"rgba("+parseInt(color.slice(1,3),16)+","+parseInt(color.slice(3,5),16)+","+parseInt(color.slice(5,7),16)+","+alpha+")":"rgba(120,160,220,.2)");g.addColorStop(1,"rgba(255,255,255,0)");ctx.globalAlpha=1;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
-      orb(w*.12,h*.18,w*.22,.16);orb(w*.88,h*.78,w*.25,.13);orb(w*.83,h*.14,w*.11,.12);
-      const panel=(x,y,pw,ph,rotation=0)=>{ctx.save();ctx.translate(x,y+drift);ctx.rotate(rotation);ctx.shadowColor="rgba(35,55,95,.16)";ctx.shadowBlur=w*.025;ctx.shadowOffsetY=h*.009;const r=Math.min(w*.035,ph*.08);ctx.beginPath();ctx.roundRect(-pw/2,-ph/2,pw,ph,r);const fill=ctx.createLinearGradient(-pw/2,-ph/2,pw/2,ph/2);fill.addColorStop(0,"rgba(255,255,255,.46)");fill.addColorStop(.5,"rgba(255,255,255,.18)");fill.addColorStop(1,"rgba(255,255,255,.30)");ctx.fillStyle=fill;ctx.fill();ctx.shadowColor="transparent";ctx.strokeStyle="rgba(255,255,255,.78)";ctx.lineWidth=Math.max(1,w*.002);ctx.stroke();ctx.beginPath();ctx.moveTo(-pw*.38,-ph*.34);ctx.lineTo(pw*.28,-ph*.34);ctx.strokeStyle="rgba(255,255,255,.62)";ctx.stroke();ctx.restore();};
-      panel(w*.5,h*.25,w*.72,h*.16,-.018);panel(w*.22,h*.58,w*.32,h*.19,.035);panel(w*.78,h*.69,w*.30,h*.16,-.025);
-      ctx.globalAlpha=.5;ctx.strokeStyle="rgba(255,255,255,.82)";ctx.lineWidth=Math.max(1,w*.002);ctx.beginPath();ctx.arc(w*.5,h*.49,w*.18,-.9,.8);ctx.stroke();
-      line(w*.12,h*.86,w*.32,h*.86,2,.48);line(w*.68,h*.12,w*.88,h*.12,2,.42);
     }else if(style==="minimal"){
       rect(w*.075,h*.16,w*.009,h*.68,color,.92);line(w*.075,h*.87,w*.925,h*.87,1,.5);
       ctx.globalAlpha=.55;ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=1;ctx.strokeRect(w*.055,h*.055,w*.89,h*.89);
@@ -752,128 +709,82 @@
     ctx.restore();
   }
   function drawNaviGraphicFallback(sceneIndex,scene,elapsed){
-    // NAVI authors the composition as normalized primitives; the renderer only executes it.
-    const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[];
-    if(!elements.length)return;
-    const w=canvas.width,h=canvas.height;
+    const w=canvas.width,h=canvas.height,color=/^#[0-9a-f]{6}$/i.test(String(scene?.accentColor||""))?scene.accentColor:"#e5bd62";
+    const copy=(scene?.layers||[]).map(layer=>String(layer?.text||"")).join(" ").toLowerCase();
+    const topic=[scene?.topic,scene?.visualTheme,scene?.title,scene?.summary,scene?.visualDescription,scene?.description,copy].filter(Boolean).join(" ").toLowerCase();
+    const p=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(1,Number(scene?.duration)||1)));
+    const pulse=.5+.5*Math.sin(p*Math.PI*2), left=w*.16, right=w*.86, top=h*.22, bottom=h*.78;
     ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
-    elements.forEach((element,index)=>{
-      const x=w*Number(element.x)/100,y=h*Number(element.y)/100;
-      const bw=w*Number(element.width)/100,bh=h*Number(element.height)/100;
-      if(![x,y,bw,bh].every(Number.isFinite)||bw<=0||bh<=0)return;
-      const color=/^#[0-9a-f]{6}$/i.test(String(element.color||""))?element.color:"#e5bd62";
-      const opacity=Math.max(0,Math.min(1,Number(element.opacity??.7)));
-      const progress=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(.1,Number(scene.duration)||1)));
-      const motion=element.motion||"static";
-      const drift=motion==="float"?Math.sin((Number(elapsed)||0)*1.8+index*1.7)*h*.009:0;
-      const pulse=motion==="pulse"?1+.055*Math.sin((Number(elapsed)||0)*2.4+index):1;
-      const reveal=motion==="draw"?Math.max(.08,progress):1;
-      ctx.save();ctx.translate(x+bw/2,y+bh/2+drift);ctx.rotate((Number(element.rotation)||0)*Math.PI/180);ctx.scale(pulse,pulse);
-      ctx.globalAlpha=opacity*reveal;ctx.strokeStyle=color;ctx.fillStyle=color;
-      ctx.lineWidth=Math.max(1,w*Math.max(.08,Math.min(2.5,Number(element.strokeWidth)||.35))/100);
-      const filled=element.filled!==false;
-      switch(element.type){
-        case "rect":
-        case "bar":
-          if(filled)ctx.fillRect(-bw/2,-bh/2,bw,bh);else ctx.strokeRect(-bw/2,-bh/2,bw,bh);
-          break;
-        case "circle":
-        case "dot":
-          ctx.beginPath();ctx.ellipse(0,0,bw/2,bh/2,0,0,Math.PI*2);filled?ctx.fill():ctx.stroke();
-          break;
-        case "line":
-          ctx.beginPath();ctx.moveTo(-bw/2,-bh/2);ctx.lineTo(bw/2,bh/2);ctx.stroke();
-          break;
-        case "arc":
-          ctx.beginPath();ctx.ellipse(0,0,bw/2,bh/2,0,-Math.PI*.82,Math.PI*.82);ctx.stroke();
-          break;
-        case "triangle":
-          ctx.beginPath();ctx.moveTo(0,-bh/2);ctx.lineTo(bw/2,bh/2);ctx.lineTo(-bw/2,bh/2);ctx.closePath();filled?ctx.fill():ctx.stroke();
-          break;
-        case "diamond":
-          ctx.beginPath();ctx.moveTo(0,-bh/2);ctx.lineTo(bw/2,0);ctx.lineTo(0,bh/2);ctx.lineTo(-bw/2,0);ctx.closePath();filled?ctx.fill():ctx.stroke();
-          break;
-        case "grid":{
-          const cols=Math.max(2,Math.min(8,Number(element.columns)||4)),rows=Math.max(2,Math.min(8,Number(element.rows)||4));
-          ctx.beginPath();for(let col=0;col<=cols;col++){const gx=-bw/2+bw*col/cols;ctx.moveTo(gx,-bh/2);ctx.lineTo(gx,bh/2);}for(let row=0;row<=rows;row++){const gy=-bh/2+bh*row/rows;ctx.moveTo(-bw/2,gy);ctx.lineTo(bw/2,gy);}ctx.stroke();break;
-        }
-        case "arrow":{
-          ctx.beginPath();ctx.moveTo(-bw/2,-bh/2);ctx.lineTo(bw/2,bh/2);ctx.stroke();
-          const angle=Math.atan2(bh,bw),head=Math.min(bw,bh)*.24;
-          ctx.beginPath();ctx.moveTo(bw/2,bh/2);ctx.lineTo(bw/2-head*Math.cos(angle-.55),bh/2-head*Math.sin(angle-.55));ctx.lineTo(bw/2-head*Math.cos(angle+.55),bh/2-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();break;
-        }
-        case "icon":{
-          const lw=Math.max(2,Math.min(bw,bh)*.065);ctx.lineWidth=lw;ctx.strokeStyle=color;ctx.fillStyle=color;
-          const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1*bw,y1*bh);ctx.lineTo(x2*bw,y2*bh);ctx.stroke();};
-          const circle=(x,y,r,filled=true)=>{ctx.beginPath();ctx.arc(x*bw,y*bh,r*Math.min(bw,bh),0,Math.PI*2);filled?ctx.fill():ctx.stroke();};
-          if(element.symbol==="runner"){circle(-.12,-.34,.095);line(-.1,-.22,.08,.02);line(-.04,-.12,-.32,.02);line(.01,-.1,.28,-.23);line(.08,.02,-.2,.31);line(.08,.02,.34,.22);}
-          else if(element.symbol==="dumbbell"||element.symbol==="barbell"){line(-.34,0,.34,0);ctx.fillRect(-bw*.42,-bh*.22,bw*.12,bh*.44);ctx.fillRect(bw*.30,-bh*.22,bw*.12,bh*.44);if(element.symbol==="barbell"){ctx.fillRect(-bw*.50,-bh*.34,bw*.08,bh*.68);ctx.fillRect(bw*.42,-bh*.34,bw*.08,bh*.68);}}
-          else if(element.symbol==="yoga"){circle(0,-.31,.09);line(0,-.21,0,.08);line(0,-.04,-.28,.16);line(0,-.04,.28,.16);line(0,.08,-.30,.30);line(0,.08,.30,.30);}
-          else if(element.symbol==="ball"){circle(0,0,.39,false);ctx.beginPath();ctx.arc(0,0,bw*.19,-1.2,1.2);ctx.stroke();ctx.beginPath();ctx.arc(0,0,bw*.19,Math.PI-.9,Math.PI+.9);ctx.stroke();}
-          else if(element.symbol==="book"){ctx.beginPath();ctx.moveTo(-bw*.42,-bh*.30);ctx.quadraticCurveTo(-bw*.15,-bh*.42,0,-bh*.22);ctx.quadraticCurveTo(bw*.15,-bh*.42,bw*.42,-bh*.30);ctx.lineTo(bw*.42,bh*.30);ctx.quadraticCurveTo(bw*.15,bh*.18,0,bh*.34);ctx.quadraticCurveTo(-bw*.15,bh*.18,-bw*.42,bh*.30);ctx.closePath();ctx.stroke();line(0,-.22,0,.34);}
-          else if(element.symbol==="brain"){circle(-.15,-.06,.23,false);circle(.15,-.06,.23,false);line(0,-.25,0,.27);line(-.28,.12,-.08,.12);line(.08,.12,.28,.12);}
-          else if(element.symbol==="leaf"){ctx.beginPath();ctx.moveTo(-bw*.35,bh*.28);ctx.quadraticCurveTo(-bw*.48,-bh*.35,bw*.35,-bh*.30);ctx.quadraticCurveTo(bw*.48,bh*.35,-bw*.35,bh*.28);ctx.stroke();line(-.3,.25,.3,-.25);}
-          else if(element.symbol==="chart"){line(-.38,.34,-.38,-.34);line(-.38,.34,.4,.34);ctx.fillRect(-bw*.25,bh*.02,bw*.12,bh*.30);ctx.fillRect(-bw*.04,-bh*.12,bw*.12,bh*.44);ctx.fillRect(bw*.17,-bh*.30,bw*.12,bh*.62);}
-          else if(element.symbol==="lightbulb"){circle(0,-.08,.25,false);line(-.13,.18,-.1,.32);line(.13,.18,.1,.32);line(-.1,.32,.1,.32);line(-.1,.4,.1,.4);}
-          else if(element.symbol==="globe"){circle(0,0,.42,false);ctx.beginPath();ctx.ellipse(0,0,bw*.19,bh*.42,0,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,bw*.42,bh*.17,0,0,Math.PI*2);ctx.stroke();line(-.39,0,.39,0);}
-          else if(element.symbol==="puzzle"){const p=Math.min(bw,bh)*.34;ctx.beginPath();ctx.moveTo(-bw*.34,-bh*.32);ctx.lineTo(-p*.35,-bh*.32);ctx.arc(0,-bh*.32,p*.35,Math.PI,0);ctx.lineTo(bw*.34,-bh*.32);ctx.lineTo(bw*.34,-bh*.06);ctx.arc(bw*.34,bh*.08,p*.35,-Math.PI/2,Math.PI/2);ctx.lineTo(bw*.34,bh*.34);ctx.lineTo(bw*.06,bh*.34);ctx.arc(-bw*.08,bh*.34,p*.35,0,Math.PI);ctx.lineTo(-bw*.34,bh*.34);ctx.closePath();ctx.stroke();}
-          else if(element.symbol==="palette"){ctx.beginPath();ctx.ellipse(0,0,bw*.4,bh*.34,-.15,0,Math.PI*2);ctx.stroke();[[-.18,-.1],[.02,-.2],[.23,-.08],[-.12,.13],[.15,.16]].forEach(([px,py],i)=>{ctx.beginPath();ctx.arc(px*bw,py*bh,Math.min(bw,bh)*.045,0,Math.PI*2);i%2?ctx.stroke():ctx.fill();});}
-          else if(element.symbol==="image"){ctx.strokeRect(-bw*.4,-bh*.3,bw*.8,bh*.6);circle(.22,-.13,.07);ctx.beginPath();ctx.moveTo(-bw*.32,bh*.2);ctx.lineTo(-bw*.08,-bh*.04);ctx.lineTo(bw*.08,bh*.08);ctx.lineTo(bw*.22,-bh*.12);ctx.lineTo(bw*.34,bh*.2);ctx.stroke();}
-          else if(element.symbol==="code"){line(-.32,-.22,-.08,0);line(-.08,0,-.32,.22);line(.32,-.22,.08,0);line(.08,0,.32,.22);line(.06,-.32,-.06,.32);}
-          else if(element.symbol==="wifi"){ctx.beginPath();ctx.arc(0,bh*.2,bw*.38,Math.PI*1.18,Math.PI*1.82);ctx.stroke();ctx.beginPath();ctx.arc(0,bh*.2,bw*.24,Math.PI*1.18,Math.PI*1.82);ctx.stroke();circle(0,.2,.055);}
-          else if(element.symbol==="ruler"){ctx.save();ctx.rotate(-.55);ctx.strokeRect(-bw*.38,-bh*.14,bw*.76,bh*.28);for(let i=0;i<6;i++)line(-.3+i*.12,-.14,-.3+i*.12,i%2?-.02:.04);ctx.restore();}
-          else if(element.symbol==="gear"){circle(0,0,.25,false);circle(0,0,.09,false);for(let i=0;i<8;i++){const a=i*Math.PI/4;line(Math.cos(a)*.27,Math.sin(a)*.27,Math.cos(a)*.42,Math.sin(a)*.42);}}
-          else if(element.symbol==="carrot"){ctx.beginPath();ctx.moveTo(-bw*.04,-bh*.38);ctx.quadraticCurveTo(bw*.42,-bh*.22,bw*.18,bh*.18);ctx.lineTo(0,bh*.42);ctx.quadraticCurveTo(-bw*.12,bh*.18,-bw*.04,-bh*.38);ctx.stroke();line(-.03,-.12,-.28,-.3);line(.04,-.18,.25,-.36);line(.02,.02,-.24,.02);}
-          else if(element.symbol==="jar"){ctx.strokeRect(-bw*.28,-bh*.25,bw*.56,bh*.62);ctx.strokeRect(-bw*.32,-bh*.36,bw*.64,bh*.1);line(-.18,-.08,.18,-.08);line(-.18,.08,.18,.08);}
-          else if(element.symbol==="cookingpot"){ctx.beginPath();ctx.moveTo(-bw*.36,-bh*.08);ctx.lineTo(-bw*.3,bh*.28);ctx.quadraticCurveTo(0,bh*.42,bw*.3,bh*.28);ctx.lineTo(bw*.36,-bh*.08);ctx.stroke();line(-.42,-.08,.42,-.08);line(-.15,-.2,.15,-.2);line(0,-.2,0,-.34);}
-          else if(element.symbol==="apple"){ctx.beginPath();ctx.moveTo(0,-bh*.18);ctx.bezierCurveTo(-bw*.52,-bh*.5,-bw*.48,bh*.3,0,bh*.38);ctx.bezierCurveTo(bw*.48,bh*.3,bw*.52,-bh*.5,0,-bh*.18);ctx.stroke();line(0,-.18,.05,-.38);ctx.beginPath();ctx.ellipse(.16*bw,-.34*bh,bw*.12,bh*.06,-.4,0,Math.PI*2);ctx.stroke();}
-          else if(element.symbol==="bread"){ctx.beginPath();ctx.moveTo(-bw*.38,bh*.28);ctx.lineTo(-bw*.38,-bh*.08);ctx.quadraticCurveTo(-bw*.32,-bh*.4,0,-bh*.35);ctx.quadraticCurveTo(bw*.32,-bh*.4,bw*.38,-bh*.08);ctx.lineTo(bw*.38,bh*.28);ctx.closePath();ctx.stroke();for(let j=-1;j<=1;j++)line(j*.17,-.22,j*.17,-.08);}
-          else if(element.symbol==="cup"){ctx.strokeRect(-bw*.3,-bh*.25,bw*.52,bh*.52);ctx.beginPath();ctx.arc(bw*.22,0,bw*.17,-Math.PI/2,Math.PI/2);ctx.stroke();line(-.24,-.34,.2,-.34);}
-          else if(element.symbol==="utensils"){line(-.22,-.38,-.22,.38);line(-.34,-.38,-.34,-.12);line(-.1,-.38,-.1,-.12);line(.22,-.38,.22,.38);ctx.beginPath();ctx.ellipse(.22,-.22,bw*.11,bh*.16,0,0,Math.PI*2);ctx.stroke();}
-          else if(element.symbol==="plane"){ctx.beginPath();ctx.moveTo(-bw*.42,bh*.04);ctx.lineTo(bw*.42,-bh*.08);ctx.lineTo(bw*.08,bh*.08);ctx.lineTo(bw*.02,bh*.36);ctx.lineTo(-bw*.08,bh*.38);ctx.lineTo(-bw*.1,bh*.1);ctx.closePath();ctx.stroke();}
-          else if(element.symbol==="suitcase"){ctx.strokeRect(-bw*.32,-bh*.22,bw*.64,bh*.58);ctx.strokeRect(-bw*.14,-bh*.36,bw*.28,bh*.14);line(0,-.22,0,.36);}
-          else if(element.symbol==="map"){ctx.beginPath();ctx.moveTo(-bw*.4,-bh*.25);ctx.lineTo(-bw*.12,-bh*.36,bw*.12,-bh*.22);ctx.lineTo(bw*.12,-bh*.22,bw*.4,-bh*.32);ctx.lineTo(bw*.4,bh*.3);ctx.lineTo(bw*.12,bh*.22);ctx.lineTo(-bw*.12,bh*.36);ctx.lineTo(-bw*.4,bh*.25);ctx.closePath();ctx.stroke();line(-.12,-.36,-.12,.36);line(.12,-.22,.12,.22);}
-          else if(element.symbol==="car"){ctx.beginPath();ctx.moveTo(-bw*.4,bh*.16);ctx.lineTo(-bw*.3,-bh*.12);ctx.lineTo(bw*.22,-bh*.12);ctx.lineTo(bw*.4,bh*.16);ctx.lineTo(bw*.4,bh*.28);ctx.lineTo(-bw*.4,bh*.28);ctx.closePath();ctx.stroke();circle(-.24,.29,.08,false);circle(.24,.29,.08,false);}
-          else if(element.symbol==="house"){ctx.beginPath();ctx.moveTo(-bw*.4,-bh*.02);ctx.lineTo(0,-bh*.38);ctx.lineTo(bw*.4,-bh*.02);ctx.lineTo(bw*.32,-bh*.02);ctx.lineTo(bw*.32,bh*.34);ctx.lineTo(-bw*.32,bh*.34);ctx.lineTo(-bw*.32,-bh*.02);ctx.closePath();ctx.stroke();ctx.strokeRect(-bw*.08,bh*.08,bw*.16,bh*.26);}
-          else if(element.symbol==="school"){ctx.beginPath();ctx.moveTo(-bw*.42,-bh*.12);ctx.lineTo(0,-bh*.38,bw*.42,-bh*.12);ctx.lineTo(bw*.34,-bh*.12);ctx.lineTo(bw*.34,bh*.32);ctx.lineTo(-bw*.34,bh*.32);ctx.lineTo(-bw*.34,-bh*.12);ctx.stroke();for(let j=-1;j<=1;j++)ctx.strokeRect(j*bw*.17-bw*.045,-bh*.02,bw*.09,bh*.12);}
-          else if(element.symbol==="graduationcap"){ctx.beginPath();ctx.moveTo(-bw*.42,-bh*.08);ctx.lineTo(0,-bh*.3);ctx.lineTo(bw*.42,-bh*.08);ctx.lineTo(0,bh*.14);ctx.closePath();ctx.stroke();line(-.26,.05,-.26,.27);line(-.26,.27,.12,.36);line(.42,-.08,.42,.2);}
-          else if(element.symbol==="microscope"){line(-.18,.34,.22,.34);line(-.04,.28,.08,-.08);ctx.beginPath();ctx.arc(.04,-.18,bw*.2,-.1,Math.PI*.78);ctx.stroke();line(.2,-.32,.34,-.2);line(-.12,.12,.2,.12);}
-          else if(element.symbol==="atom"){for(let j=0;j<3;j++){ctx.beginPath();ctx.ellipse(0,0,bw*.4,bh*.16,j*Math.PI/3,0,Math.PI*2);ctx.stroke();}circle(0,0,.06);}
-          else if(element.symbol==="stethoscope"){ctx.beginPath();ctx.moveTo(-.28,-.34);ctx.lineTo(-.28,.02);ctx.quadraticCurveTo(-.28,.3,0,.3);ctx.quadraticCurveTo(.28,.3,.28,.02);ctx.lineTo(.28,-.12);ctx.stroke();circle(.28,-.18,.09,false);circle(0,.3,.07,false);}
-          else if(element.symbol==="heart"){ctx.beginPath();ctx.moveTo(0,.34);ctx.bezierCurveTo(-bw*.55,-bh*.02,-bw*.48,-bh*.38,-bw*.18,-bh*.34);ctx.bezierCurveTo(-bw*.04,-bh*.32,0,-bh*.18,0,-bh*.18);ctx.bezierCurveTo(0,-bh*.18,bw*.04,-bh*.32,bw*.18,-bh*.34);ctx.bezierCurveTo(bw*.48,-bh*.38,bw*.55,-bh*.02,0,.34);ctx.stroke();}
-          else if(element.symbol==="tooth"){ctx.beginPath();ctx.moveTo(-bw*.28,-bh*.3);ctx.quadraticCurveTo(0,-bh*.45,bw*.28,-bh*.3);ctx.lineTo(bw*.2,bh*.02);ctx.quadraticCurveTo(bw*.12,bh*.4,0,bh*.16);ctx.quadraticCurveTo(-bw*.12,bh*.4,-bw*.2,bh*.02);ctx.closePath();ctx.stroke();}
-          else if(element.symbol==="medicine"){ctx.save();ctx.rotate(-.65);ctx.beginPath();ctx.roundRect(-bw*.34,-bh*.15,bw*.68,bh*.3,bh*.15);ctx.stroke();line(0,-.15,0,.15);ctx.restore();}
-          else if(element.symbol==="camera"){ctx.strokeRect(-bw*.38,-bh*.24,bw*.76,bh*.5);ctx.strokeRect(-bw*.18,-bh*.34,bw*.25,bh*.1);circle(0,0,.18,false);}
-          else if(element.symbol==="music"){line(-.18,-.3,-.18,.24);line(-.18,-.3,.28,-.4);line(.28,-.4,.28,.14);ctx.beginPath();ctx.ellipse(-.27,.25,bw*.13,bh*.08,-.2,0,Math.PI*2);ctx.ellipse(.18,.15,bw*.13,bh*.08,-.2,0,Math.PI*2);ctx.stroke();}
-          else if(element.symbol==="microphone"){ctx.beginPath();ctx.roundRect(-bw*.13,-bh*.4,bw*.26,bh*.52,bw*.13);ctx.stroke();ctx.beginPath();ctx.arc(0,-.02,Math.min(bw,bh)*.28,0,Math.PI);ctx.stroke();line(0,.26,0,.4);line(-.16,.4,.16,.4);}
-          else if(element.symbol==="film"){ctx.strokeRect(-bw*.3,-bh*.38,bw*.6,bh*.76);for(let j=-1;j<=1;j++){ctx.strokeRect(-bw*.43,j*bh*.2-bh*.06,bw*.1,bh*.12);ctx.strokeRect(bw*.33,j*bh*.2-bh*.06,bw*.1,bh*.12);}ctx.beginPath();ctx.moveTo(-bw*.08,-bh*.16);ctx.lineTo(bw*.2,0);ctx.lineTo(-bw*.08,bh*.16);ctx.closePath();ctx.stroke();}
-          else if(element.symbol==="shoppingcart"){line(-.38,-.3,-.28,-.3);line(-.28,-.3,-.16,.18);line(-.16,.18,.34,.18);line(-.16,.18,-.08,-.16);line(-.08,-.16,.34,-.16);circle(-.08,.34,.07,false);circle(.25,.34,.07,false);}
-          else if(element.symbol==="wallet"){ctx.strokeRect(-bw*.38,-bh*.25,bw*.76,bh*.5);ctx.strokeRect(bw*.08,-bh*.08,bw*.34,bh*.18);circle(.2,0,.025);}
-          else if(element.symbol==="bank"){ctx.beginPath();ctx.moveTo(-bw*.42,-bh*.2);ctx.lineTo(0,-bh*.4);ctx.lineTo(bw*.42,-bh*.2);ctx.closePath();ctx.stroke();line(-.36,-.16,.36,-.16);for(let j=-1;j<=1;j++)ctx.strokeRect(j*bw*.2-bw*.045,-bh*.12,bw*.09,bh*.4);line(-.42,.34,.42,.34);}
-          else if(element.symbol==="plant"){line(0,.38,0,-.2);ctx.beginPath();ctx.ellipse(-bw*.18,-bh*.12,bw*.2,bh*.1,-.6,0,Math.PI*2);ctx.ellipse(bw*.18,-bh*.26,bw*.2,bh*.1,.6,0,Math.PI*2);ctx.stroke();ctx.strokeRect(-bw*.22,bh*.12,bw*.44,bh*.24);}
-          else if(element.symbol==="flower"){circle(0,0,.12,false);for(let j=0;j<6;j++){const a=j*Math.PI/3;ctx.beginPath();ctx.ellipse(Math.cos(a)*bw*.2,Math.sin(a)*bh*.2,bw*.12,bh*.09,a,0,Math.PI*2);ctx.stroke();}line(0,.12,0,.4);}
-          else if(element.symbol==="sun"){circle(0,0,.2,false);for(let j=0;j<8;j++){const a=j*Math.PI/4;line(Math.cos(a)*.28,Math.sin(a)*.28,Math.cos(a)*.42,Math.sin(a)*.42);}}
-          else if(element.symbol==="cloud"){ctx.beginPath();ctx.arc(-bw*.16,bh*.02,bw*.18,Math.PI,Math.PI*1.9);ctx.arc(0,-bh*.16,bw*.22,Math.PI*1.05,Math.PI*1.95);ctx.arc(bw*.2,bh*.02,bw*.16,Math.PI*1.2,Math.PI*2);ctx.lineTo(bw*.32,bh*.22);ctx.lineTo(-bw*.3,bh*.22);ctx.closePath();ctx.stroke();}
-          else if(element.symbol==="moon"){ctx.beginPath();ctx.arc(0,0,bw*.32,-1.2,1.2);ctx.arc(bw*.18,-bh*.08,bw*.28,1.4,-1.4,true);ctx.stroke();}
-          else if(element.symbol==="water"){for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(-bw*.38,-bh*.2+j*bh*.18);ctx.quadraticCurveTo(-bw*.15,-bh*.34+j*bh*.18,0,-bh*.2+j*bh*.18);ctx.quadraticCurveTo(bw*.2,-bh*.06+j*bh*.18,bw*.38,-bh*.2+j*bh*.18);ctx.stroke();}}
-          else if(element.symbol==="mountain"){ctx.beginPath();ctx.moveTo(-bw*.42,bh*.32);ctx.lineTo(-bw*.12,-bh*.3);ctx.lineTo(bw*.04,-bh*.02);ctx.lineTo(bw*.22,-bh*.38);ctx.lineTo(bw*.44,bh*.32);ctx.closePath();ctx.stroke();}
-          else if(element.symbol==="trophy"){ctx.strokeRect(-bw*.16,-bh*.35,bw*.32,bh*.36);ctx.beginPath();ctx.arc(-bw*.2,-bh*.18,bw*.18,-Math.PI/2,Math.PI/2);ctx.arc(bw*.2,-bh*.18,bw*.18,Math.PI/2,-Math.PI/2);ctx.stroke();line(0,.02,0,.3);line(-.2,.34,.2,.34);}
-          else if(element.symbol==="clock"){circle(0,0,.38,false);line(0,0,0,-.24);line(0,0,.22,.12);}
-          else if(element.symbol==="calendar"){ctx.strokeRect(-bw*.34,-bh*.3,bw*.68,bh*.66);line(-.34,-.1,.34,-.1);line(-.18,-.42,-.18,-.2);line(.18,-.42,.18,-.2);for(let j=0;j<3;j++)for(let k=0;k<2;k++)circle(-.18+j*.18,.04+k*.16,.018);}
-          else if(element.symbol==="phone"){ctx.beginPath();ctx.roundRect(-bw*.22,-bh*.42,bw*.44,bh*.84,bw*.07);ctx.stroke();line(-.06,.32,.06,.32);}
-          else if(element.symbol==="laptop"){ctx.strokeRect(-bw*.32,-bh*.28,bw*.64,bh*.48);line(-.42,.28,.42,.28);line(-.3,.2,.3,.2);}
-          else if(element.symbol==="lock"){ctx.strokeRect(-bw*.28,-bh*.08,bw*.56,bh*.42);ctx.beginPath();ctx.arc(0,-bh*.08,bw*.19,Math.PI,0);ctx.stroke();circle(0,.08,.035);}
-          else if(element.symbol==="shield"){ctx.beginPath();ctx.moveTo(0,-bh*.4);ctx.lineTo(bw*.34,-bh*.26);ctx.lineTo(bw*.28,bh*.14);ctx.lineTo(0,bh*.4);ctx.lineTo(-bw*.28,bh*.14);ctx.lineTo(-bw*.34,-bh*.26);ctx.closePath();ctx.stroke();line(-.15,0,-.02,.14);line(-.02,.14,.18,-.12);}
-          else if(element.symbol==="people"){circle(-.18,-.2,.12,false);circle(.18,-.2,.12,false);ctx.beginPath();ctx.arc(-.18,.24,bw*.2,Math.PI,Math.PI*2);ctx.arc(.18,.24,bw*.2,Math.PI,Math.PI*2);ctx.stroke();}
-          else if(element.symbol==="handshake"){line(-.4,-.08,-.18,-.22);line(-.18,-.22,.02,-.04);line(.02,-.04,.2,-.2);line(.2,-.2,.4,-.06);line(-.22,.04,-.02,.22);line(-.02,.22,.12,.08);line(.12,.08,.24,.18);}
-          else if(element.symbol==="megaphone"){ctx.beginPath();ctx.moveTo(-bw*.32,-bh*.12);ctx.lineTo(bw*.24,-bh*.34);ctx.lineTo(bw*.24,bh*.34);ctx.lineTo(-bw*.32,bh*.12);ctx.closePath();ctx.stroke();line(-.22,.12,-.12,.38);line(.32,-.2,.42,-.28);line(.34,0,.46,0);line(.32,.2,.42,.28);}
-
-          break;
-        }
-        default: break;
-      }
-      ctx.restore();
-    });
+    const stroke=(x1,y1,x2,y2,width=5,alpha=.8)=>{ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=Math.max(2,w*width/1080);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+    const fill=(x,y,bw,bh,alpha=.16,radius=18)=>{ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,bw,bh,Math.max(4,w*radius/1080));ctx.fill();};
+    const circle=(x,y,r,alpha=.8)=>{ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
+    const card=(x,y,bw,bh)=>{ctx.globalAlpha=.16;ctx.fillStyle="#ffffff";ctx.beginPath();ctx.roundRect(x,y,bw,bh,Math.max(8,w*.018));ctx.fill();ctx.globalAlpha=.7;ctx.strokeStyle="rgba(255,255,255,.42)";ctx.lineWidth=Math.max(1,w*.0015);ctx.stroke();};
+    const browser=/\b(web|website|browser|wordpress|html|css|javascript|software|وردپرس|ورد پرس|قالب|افزونه|سایت|وب|مرورگر|صفحه|کدنویسی|برنامه نویسی|برنامه‌نویسی)\b/.test(topic);
+    const wordpress=/\b(wordpress|وردپرس|ورد پرس|افزونه|قالب)\b/.test(topic);
+    const food=/\b(cake|bake|bakery|cooking|recipe|food|کیک|شیرینی|پخت|آشپزی|مواد اولیه|فر)\b/.test(topic);
+    const finance=/\b(business|finance|sales|profit|budget|money|chart|کسب و کار|کسب‌وکار|مالی|فروش|سود|هزینه|درآمد|بودجه|نمودار)\b/.test(topic);
+    const education=/\b(learn|lesson|education|training|step|آموزش|یادگیری|درس|مرحله|تمرین|راهنما)\b/.test(topic);
+    ctx.globalAlpha=.72;ctx.strokeStyle="rgba(255,255,255,.34)";ctx.lineWidth=Math.max(1,w*.0015);ctx.strokeRect(w*.055,h*.055,w*.89,h*.89);
+    if(wordpress){
+      const x=w*.13,y=h*.22,bw=w*.74,bh=h*.52;
+      card(x,y,bw,bh);
+      // WordPress-style admin dashboard and live page preview, drawn entirely with Canvas primitives.
+      fill(x,y,bw,h*.065,.34);[0,1,2].forEach(i=>circle(x+w*(.025+i*.025),y+h*.032,w*.006,.95));
+      fill(x+w*.025,y+h*.095,bw*.19,bh*.78,.22);
+      circle(x+w*.12,y+h*.16,w*.035,.95);
+      stroke(x+w*.085,y+h*.16,x+w*.155,y+h*.16,5,.9);
+      for(let i=0;i<5;i++){const yy=y+h*(.235+i*.085);fill(x+w*.055,yy,bw*(i===sceneIndex%5?.105:.075),h*.012,i===sceneIndex%5?.72:.28);}
+      const px=x+bw*.25,py=y+h*.105,pw=bw*.7,ph=bh*.78;
+      card(px,py,pw,ph);
+      fill(px,py,pw,h*.055,.26);
+      fill(px+pw*.07,py+h*.09,pw*.86,h*.19,.28);
+      fill(px+pw*.07,py+h*.32,pw*.38,h*.22,.18);
+      fill(px+pw*.51,py+h*.32,pw*.42,h*.22,.18);
+      fill(px+pw*.07,py+h*.6,pw*.86,h*.025,.48);
+      fill(px+pw*.07,py+h*.66,pw*.62,h*.014,.24);
+      stroke(px+pw*.07,py+h*.76,px+pw*.31,py+h*.76,7,.82);
+      circle(px+pw*.91,py+ph*.88,w*.012,.9);
+    }else if(browser){
+      const x=w*.19,y=h*.29,bw=w*.66,bh=h*.38;card(x,y,bw,bh);
+      fill(x,y,bw,h*.055,.34);[0,1,2].forEach(i=>circle(x+w*(.025+i*.025),y+h*.028,w*.006,.9));
+      ctx.globalAlpha=.58;ctx.fillStyle="rgba(255,255,255,.72)";ctx.beginPath();ctx.roundRect(x+w*.04,y+h*.085,bw*.23,h*.035,8);ctx.fill();
+      for(let i=0;i<3;i++){const cx=x+bw*(.08+i*.31);card(cx,y+h*.16,bw*.24,h*.15);fill(cx+w*.015,y+h*.18,bw*.12,h*.012,.72);fill(cx+w*.015,y+h*.21,bw*.18,h*.009,.28);fill(cx+w*.015,y+h*.235,bw*.14,h*.009,.22);}
+      stroke(x+bw*.12,y+bh*.88,x+bw*.42,y+bh*.88,7,.75);
+      circle(x+bw*(.56+.08*p),y+bh*.72,w*.018,1);
+    }else if(food){
+      const cx=w*.52,cy=h*.49,r=w*.19;
+      ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,w*.009);ctx.beginPath();ctx.ellipse(cx,cy+h*.12,r*1.35,r*.38,0,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=.18;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(cx,cy+h*.12,r*1.3,r*.34,0,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=.8;ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,w*.008);ctx.beginPath();ctx.moveTo(cx-r*.75,cy+h*.08);ctx.bezierCurveTo(cx-r*.9,cy-r*.65,cx+r*.9,cy-r*.65,cx+r*.75,cy+h*.08);ctx.stroke();
+      for(let i=0;i<3;i++){const sx=cx-r*.48+i*r*.48;ctx.globalAlpha=.7;ctx.strokeStyle=color;ctx.lineWidth=Math.max(3,w*.006);ctx.beginPath();ctx.moveTo(sx,cy-r*.45);ctx.quadraticCurveTo(sx-r*.08,cy-r*.68,sx,cy-r*.82);ctx.stroke();}
+      circle(cx-r*.42,cy-r*.02,w*.012,.9);circle(cx+r*.34,cy-r*.12,w*.012,.9);
+      stroke(cx-r*.8,cy-r*.68,cx-r*.52,cy-r*.92,8,.75);stroke(cx-r*.52,cy-r*.92,cx-r*.3,cy-r*.68,8,.75);
+      fill(w*.22,h*.72,w*.16,h*.035,.42);fill(w*.62,h*.72,w*.16,h*.035,.42);
+    }else if(finance){
+      const x=w*.22,y=h*.31,bw=w*.58,bh=h*.39;card(x,y,bw,bh);
+      stroke(x+bw*.12,y+bh*.78,x+bw*.12,y+bh*.2,4,.45);stroke(x+bw*.12,y+bh*.78,x+bw*.9,y+bh*.78,4,.45);
+      const heights=[.25,.42,.34,.62,.52,.82];
+      heights.forEach((v,i)=>{const bx=x+bw*(.2+i*.115),barH=bh*v*.7;fill(bx,y+bh*.76-barH,bw*.065,barH,.5+i*.06,8);});
+      ctx.globalAlpha=.9;ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,w*.007);ctx.beginPath();ctx.moveTo(x+bw*.19,y+bh*.56);ctx.lineTo(x+bw*.4,y+bh*.42);ctx.lineTo(x+bw*.58,y+bh*.48);ctx.lineTo(x+bw*.82,y+bh*.2);ctx.stroke();
+      circle(x+bw*.82,y+bh*.2,w*.012,1);
+    }else if(education){
+      const x=w*.25,y=h*.25,stepGap=h*.19;
+      stroke(x,y+stepGap*.28,x,y+stepGap*2.25,7,.55);
+      for(let i=0;i<3;i++){const yy=y+i*stepGap;circle(x,yy,w*(.025+.004*(i===Math.floor(p*3)?1:0)),i===Math.floor(p*3)?1:.62);card(x+w*.07,yy-h*.045,w*.43,h*.09);fill(x+w*.11,yy-h*.014,w*(.18+.04*(i%2)),h*.012,.62);fill(x+w*.11,yy+h*.012,w*.27,h*.008,.25);}
+      fill(w*.7,h*.34,w*.1,h*.1,.22);stroke(w*.71,h*.4,w*.78,h*.47,8,.8);stroke(w*.78,h*.47,w*.91,h*.28,8,.8);
+    }else{
+      const variant=Math.max(0,Number(sceneIndex)||0)%4;
+      const x=w*.72,y=h*.36,r=w*.105;
+      fill(w*.18,h*.28,w*.42,h*.34,.09);
+      for(let i=0;i<4;i++){const yy=h*(.34+i*.105);fill(w*.23,yy,w*(.18+.07*((i+variant)%3)),h*.014,.25+.08*i);}
+      ctx.globalAlpha=.78;ctx.strokeStyle=color;ctx.lineWidth=Math.max(3,w*.004);ctx.beginPath();
+      if(variant===0){ctx.arc(x,y,r*.75,-Math.PI*.8,Math.PI*.6);ctx.stroke();circle(x,y,r*.13,.9);}
+      else if(variant===1){ctx.moveTo(x-r,y-r*.5);ctx.lineTo(x+r,y-r*.5);ctx.lineTo(x+r*.55,y+r*.65);ctx.lineTo(x-r*.55,y+r*.65);ctx.closePath();ctx.stroke();}
+      else if(variant===2){ctx.strokeRect(x-r,y-r,r*2,r*2);ctx.strokeRect(x-r*.65,y-r*.65,r*1.3,r*1.3);}
+      else{ctx.moveTo(x-r,y);ctx.lineTo(x-r*.3,y-r*.65);ctx.lineTo(x+r*.25,y+r*.45);ctx.lineTo(x+r,y-r*.35);ctx.stroke();}
+    }
+    // A small animated progress accent is shared across semantic compositions.
+    fill(w*.16,h*.13,w*(.12+.09*pulse),Math.max(3,h*.006),.9,4);
     ctx.restore();
   }
   function drawFrame(seconds,storyOverride,durationOverride,skipTransition=false){
@@ -1164,28 +1075,19 @@
       "- نام فایل‌ها فقط سرنخ متنی هستند؛ محتوای بصری عکس را از روی نام فایل قطعی فرض نکن و جزئیات تصویری ساختگی نساز. تحلیل محلی فقط کانون تقریبی، تراکم جزئیات و فضای خلوت را تخمین می‌زند و تشخیص معنایی اشیا یا هویت سوژه نیست.",
       "",
       "۲) کارگردانی تصویر و حرکت:",
-      "glassmorphism اجباری نیست و نباید سبک پیش‌فرض یا تکراری باشد؛ فقط اگر با مفهوم و حس همان صحنه تناسب روشن دارد در صحنه‌های محدود انتخابش کن. سبک‌های editorial، poster، tech، organic، documentary، cinematic و minimal را متناسب با موضوع به‌کار ببر.",
-      "- برای هر صحنه جداگانه تصمیم بگیر: تک‌عکس یا ترکیب چندعکس، layout، photoMotion، transition، مقیاس و جایگاه عکس، رنگ پس‌زمینه و قاب. سبک glassmorphism اجباری نیست و نباید به‌صورت پیش‌فرض یا در همه کلیپ‌ها تکرار شود؛ فقط اگر با مفهوم و حس همان صحنه تناسب دارد انتخابش کن. سبک‌های دیگر مانند editorial، poster، tech، organic، documentary، cinematic و minimal را نیز واقعاً و متناسب با موضوع به کار ببر. هیچ قالب یا انتقالی پیش‌فرض نیست؛ page-turn را فقط وقتی انتخاب کن که کاربر صریحاً خواسته باشد یا واقعاً از نظر روایت ضروری باشد. هرگز کل ویدئو را به آلبوم ورق‌زدن صفحه تبدیل نکن؛ در هر پروژه حداکثر یک صحنه می‌تواند page-turn باشد و فقط همان صحنه باید یک عکس و layout=single داشته باشد. سایر صحنه‌ها را بر اساس محتوا با چیدمان‌ها و انتقال‌های متفاوت طراحی کن؛ برای عکس‌های متعدد می‌توانی ترکیب چندعکسی بسازی و لازم نیست هر عکس یک صحنه مستقل باشد. صحنه اول transition=cut باشد؛ برای صحنه‌های بعدی از میان fade، slide-left، slide-right و zoom متناسب با روایت انتخاب کن و یک انتقال را بی‌دلیل تکرار نکن.",
+      "- برای هر صحنه جداگانه تصمیم بگیر: تک‌عکس یا ترکیب چندعکس، layout، photoMotion، transition، مقیاس و جایگاه عکس، رنگ پس‌زمینه و قاب. هیچ قالب یا انتقالی پیش‌فرض نیست؛ page-turn را فقط وقتی انتخاب کن که کاربر صریحاً خواسته باشد یا واقعاً از نظر روایت ضروری باشد. هرگز کل ویدئو را به آلبوم ورق‌زدن صفحه تبدیل نکن؛ در هر پروژه حداکثر یک صحنه می‌تواند page-turn باشد و فقط همان صحنه باید یک عکس و layout=single داشته باشد. سایر صحنه‌ها را بر اساس محتوا با چیدمان‌ها و انتقال‌های متفاوت طراحی کن؛ برای عکس‌های متعدد می‌توانی ترکیب چندعکسی بسازی و لازم نیست هر عکس یک صحنه مستقل باشد. صحنه اول transition=cut باشد؛ برای صحنه‌های بعدی از میان fade، slide-left، slide-right و zoom متناسب با روایت انتخاب کن و یک انتقال را بی‌دلیل تکرار نکن.",
       "- حرکت عکس را آگاهانه انتخاب کن: slow-zoom یا pan فقط وقتی به تصویر جان می‌دهد؛ از حرکت‌های سریع، بی‌هدف یا لرزش‌مانند پرهیز کن. در صحنه‌های متوالی حرکت‌ها را متنوع اما هماهنگ انتخاب کن. اگر سوژه و پس‌زمینه عمق قابل‌تفکیک دارند، photoMotion=depth-parallax را برای ایجاد اختلاف حرکت لایه‌های نزدیک و دور انتخاب کن؛ این تحلیل روی دستگاه کاربر انجام می‌شود. برای عکس تخت یا وقتی عمق مطمئن نیست، زوم یا پن را ترجیح بده.",
       "- عکس‌ها را بیش از حد کوچک نکن. ترکیب‌بندی باید در قاب عمودی موبایل خوانا باشد. کانون بصری تقریبی هر عکس را از ورودی بخوان و متن را روی آن قرار نده؛ اگر فضای مناسب متن بالا یا پایین مشخص شده، همان ناحیه را ترجیح بده، و اگر فضای خلوت قطعی نیست متن را کوتاه‌تر کن و از ناحیه کم‌جزئیات‌تر/تیره‌سازی تدریجی کمک بگیر.",
       "- حرکت را از روی کانون و کادر انتخاب کن: اگر سوژه نزدیک لبه است، پن آرام را طوری انتخاب کن که سوژه به مرکز امن نزدیک شود و از برش آن جلوگیری شود؛ اگر کانون مرکزی است slow-zoom ملایم یا slow-pull مناسب‌تر است. حرکت یکسان را پشت سر هم تکرار نکن و هیچ‌وقت لرزش، چرخش دوربین یا زوم تهاجمی نساز.",
-      "- در هر صحنه بدون عکس، طراحی گرافیکی باید از خود تصمیم خلاقانه تو بیاید: بین ۳ تا ۸ عنصر از graphicElements انتخاب کن و آن‌ها را با توجه به مفهوم همان صحنه در موقعیت، اندازه، رنگ، چرخش و حرکت مستقل بچین. از استعاره بصری، دیاگرام، مسیر، مقایسه، نمودار یا ترکیب انتزاعی متناسب با موضوع استفاده کن؛ فقط متن روی پس‌زمینه نگذار.",
-      "- در صحنه‌های متوالی بدون عکس، ترکیب‌بندی و خانواده عناصر را عوض کن؛ یک قاب، چند دایره یا یک نمودار ثابت را در همه صحنه‌ها تکرار نکن. عناصر باید نقش معنایی در روایت داشته باشند، نه تزئین تصادفی. خودت تصمیم بگیر چه چیزی مفهوم را بهتر توضیح می‌دهد.",
-      "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type یکی از rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow باشد. این primitiveها را با توجه به مفهوم طراحی کن و فقط به شکل‌های نمونه محدود نشو.",
       "- قاب تزئینی، چیدمان چندتایی و پس‌زمینه رنگی را فقط وقتی انتخاب کن که به روایت کمک کند؛ سادگی حرفه‌ای بهتر از تزئینات بی‌دلیل است.",
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",
       "۳) تفکیک دستور کاربر از متن نهایی و تایپوگرافی:",
-      "- پیش از طراحی، بریف را از نظر معنا به دو دسته تفکیک کن: محتوای واقعی که باید در ویدئو منتقل شود، و دستورهای تولید مثل «خودت بنویس»، «متن از خودت»، «این را تبدیل به کلیپ کن»، سبک، مدت، قالب و محدودیت‌های رسانه‌ای. دسته دوم هرگز متن روی تصویر نیست.",
-      "- در briefInterpretation.copyMode تصمیم بگیر: generate یعنی کاربر تولید متن را به تو سپرده یا فقط موضوع/هدف داده؛ در این حالت متن مستقل و حرفه‌ای بساز و هیچ عبارت دستوری را کپی نکن. verbatim فقط وقتی مجاز است که کاربر متن دقیق و مشخصی را برای درج ارائه کرده باشد؛ همان متن را در verbatimText ثبت و عیناً در لایه‌های متن استفاده کن.",
-      "- briefInterpretation.requiredContent فقط شامل موضوع‌ها، واقعیت‌ها، مراحل، نام‌ها، عددها و پیام‌هایی باشد که واقعاً باید به بیننده منتقل شوند؛ هیچ واژه‌ای از دستورهای تولید، درخواست‌های سبکی یا عبارت‌هایی مانند «متن از خودت» را در آن قرار نده. briefInterpretation.productionDirectives دستورهای اجرایی را خلاصه می‌کند و نباید روی تصویر ظاهر شوند.",
-      "- الزام پوشش بدون حذف: هر عبارت مستقل در briefInterpretation.requiredContent یک الزام محتوایی جداگانه است. متن هر عبارت را با همان واژه‌های اصلی و به‌صورت یک عبارت پیوسته، حداقل یک بار در لایه‌های متنی صحنه مناسب بیاور؛ صرفاً مفهوم کلی یا مترادف آن کافی نیست. می‌توانی جمله‌بندی اطراف عبارت را حرفه‌ای کنی، اما خود عبارت کلیدی، نام برند، شعار، مراحل و نسبت‌ها را حذف یا کلی‌سازی نکن. پیش از ارسال JSON، برای تک‌تک موارد requiredContent بررسی کن که عبارت نرمال‌شده عیناً در متن صحنه‌ها وجود داشته باشد.",
       "- درخواست کاربر دستور تولید است، نه متن آماده نمایش. اگر کاربر می‌گوید خودت بنویس، درباره موضوعی بنویس یا موضوع را به کلیپ تبدیل کن، متن مستقل و حرفه‌ای متناسب با موضوع و روایت تولید کن؛ خود دستور کاربر را روی تصویر نگذار.",
       "- فقط وقتی متن مشخصی را عیناً درج کن که کاربر صریحاً خواسته باشد همان متن را در کلیپ قرار بده. اگر متن مشخصی ارائه نکرده، خودت متن نهایی را بنویس. گیومه یا نشانه‌گذاری معیار تشخیص نیست.",
       "- متن‌های روی تصویر را کوتاه، دقیق و وفادار به بریف، با نگارش تازه و مستقل بنویس؛ دستور کاربر را کپشن نکن و یک جمله را در همه صحنه‌ها تکرار نکن. هر عکس/صحنه فقط متن مرتبط با همان عکس را نمایش دهد. غلط املایی و عبارت‌های کلیشه‌ای نداشته باش.",
-      "- در ویدئوی آموزشی/دستور پخت، آموزش کامل و عملی ارائه کن: مواد لازم، آماده‌سازی، مراحل اجرایی به ترتیب، نشانه‌های تشخیص درست انجام هر مرحله و پایان/نگهداری در صورت ارتباط. فقط عنوان یا دو جمله عمومی کافی نیست؛ مرحله مهمی را حذف نکن.",
       "- در هر صحنه فقط متن‌های ضروری همان صحنه را نمایش بده. متن عکس‌ها و صحنه‌های قبلی نباید در صحنه بعدی باقی بماند؛ برای هر صحنه ورود و خروج مستقل طراحی کن. متن قبلی فقط وقتی بماند که یک برچسب ثابت کوچک و واقعاً ضروری برای پیوستگی روایت باشد؛ هرگز متن‌های آموزشی قبلی را روی هم انباشته نکن.",
-      "- delay زمان شروع هر لایه از ابتدای همان صحنه است. هر متن باید فرصت خوانده‌شدن کامل داشته باشد؛ متن بعدی را زودتر از پایان فرصت خواندن قبلی وارد نکن. برای آموزش، متن ناقص یا سرعت غیرقابل‌خواندن ممنوع است.",
+      "- delay زمان شروع هر لایه از ابتدای همان صحنه است. ورود لایه‌ها را مرحله‌ای و با فاصله معنادار طراحی کن؛ دو متن مهم را هم‌زمان وارد نکن.",
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
       "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: هر عکس/صحنه متن مستقل و کوتاه خودش را داشته باشد؛ در پایان صحنه متن‌های آن پاک شوند و متن صحنه بعدی از صفر آغاز شود. درون یک صحنه فقط یک پیام اصلی و چند نکته مرتبط را با ورود مرحله‌ای نمایش بده؛ هرگز نوشته‌های عکس‌های مختلف را به صفحه بعد منتقل نکن. حرکت متن باید نرم و متناسب با تصویر باشد.",
@@ -1207,8 +1109,7 @@
       "{",
       '  "schema": "nava.video.scene-plan.v1",',
       '  "format": "portrait",',
-      '  "textPersistence": "replace",',
-      '  "briefInterpretation": {"copyMode":"generate","verbatimText":"","requiredContent":["موضوع و نکته‌های اصلی واقعی"],"productionDirectives":["متن را خودت تولید کن"]},',
+      '  "textPersistence": "keep",',
       '  "scenes": [{',
       '    "duration": 5,',
       '    "images": ' + JSON.stringify(imageNames.map((_,index)=>index+1)) + ',',
@@ -1220,7 +1121,6 @@
       '    "transition": "fade",',
       '    "photoScale": 1, "photoY": 0.28, "photoSpread": 1,',
       '    "background": "default", "backgroundColor": "#18243b",',
-      '    "graphicElements": [{"type":"circle","x":76,"y":22,"width":18,"height":18,"color":"#e5bd62","opacity":0.35,"rotation":0,"filled":false,"motion":"pulse"},{"type":"line","x":12,"y":68,"width":76,"height":1,"color":"#69c7bd","opacity":0.8,"rotation":0,"motion":"draw"},{"type":"diamond","x":18,"y":24,"width":12,"height":12,"color":"#7da8ff","opacity":0.7,"rotation":18,"filled":true,"motion":"float"}],',
       '    "frame": {"enabled": false, "shape": "portrait", "title": ""},',
       '    "layers": ' + JSON.stringify([{text:"متن اختصاصی و مرتبط با محتوای واقعی عکس",colorMode:"auto",position:"top",align:"center",motion:"from-bottom",delay:0,exit:"stay",font:"auto",size:42,style:"normal",orientation:"horizontal",color:"#ffffff",underline:false}]),
       "  }]",
@@ -1241,7 +1141,6 @@
       "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. برای هر صحنه یک لایه متن اصلی کوتاه و در صورت نیاز ۱ تا ۲ لایه فرعی بساز؛ متن‌ها باید در کارت‌ها/نواحی بصری مشخص قرار بگیرند و خوانا بمانند. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
       "موسیقی انتخاب‌شده: " + musicInfo
     ].join("\n");
-    activeNaviPlanPrompt=prompt;
     if(typeof window.navaVideoNaviRequest==="function"){
       const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
       if(!submitted){smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
@@ -1334,7 +1233,6 @@
       let audioBuffer=null,audioCodec=isMp4?"aac":"opus";
       const musicEnabled=selectedMusicMode()!=="none";
       const soundEvents=collectVideoSoundEvents(renderStory);
-      const transitionEvents=soundEvents.filter(event=>event.source==="navi-image-sound");
       if((musicEnabled&&(musicUrl||musicFile))||soundEvents.length){
         const AudioContextClass=window.AudioContext||window.webkitAudioContext;
         if(!AudioContextClass)return false;
@@ -1353,12 +1251,12 @@
             for(let n=0;n<frameCount;n++){
               const t=n/sampleRate,remaining=renderDuration-t,sourceIndex=Math.min(input.length-1,Math.floor(t*decoded.sampleRate));
               const envelope=fade>0?Math.max(0,Math.min(1,t/fade,remaining/fade)):1;
-              const duck=transitionEvents.some(event=>Math.abs(t-event.time)<.52)?.34:1;
-              out[n]+=input[sourceIndex]*gain*envelope*duck;
+              out[n]+=input[sourceIndex]*gain*envelope;
             }
           }
         }
         const addSample=(index,value)=>{if(index<0||index>=frameCount)return;audioBuffer.getChannelData(0)[index]+=value;audioBuffer.getChannelData(1)[index]+=value*.94;};
+        const transitionEvents=soundEvents.filter(event=>event.source==="navi-image-sound");
         const otherSoundEvents=soundEvents.filter(event=>event.source!=="navi-image-sound").slice(0,48);
         [...transitionEvents,...otherSoundEvents].sort((a,b)=>a.time-b.time).forEach(event=>{
           const start=Math.max(0,Math.floor(event.time*sampleRate));if(start>=frameCount)return;
@@ -1373,15 +1271,7 @@
             }else if(event.type==="sparkle"){
               sample=(Math.sin(2*Math.PI*(1050+900*p)*t)+.55*Math.sin(2*Math.PI*(1680+700*p)*t))*Math.exp(-t*5)*.16;
             }else if(event.type==="page-turn"){
-              // Use deterministic broadband paper noise in the offline export mixer.
-              // The preview uses true random noise; the previous trigonometric pseudo-noise
-              // could partially cancel and make the page-turn cue nearly inaudible in MP4.
-              let noiseState=(n+1)^0x6d2b79f5;
-              noiseState=Math.imul(noiseState^(noiseState>>>15),noiseState|1);
-              noiseState^=noiseState+Math.imul(noiseState^(noiseState>>>7),noiseState|61);
-              const paperNoise=((noiseState^(noiseState>>>14))>>>0)/2147483648-1;
-              const paperEnvelope=Math.sin(Math.PI*p)*(.82-.18*p);
-              sample=(paperNoise*paperEnvelope*.88+Math.sin(2*Math.PI*(210-115*p)*t)*paperEnvelope*.32);
+              sample=(Math.sin(n*12.9898)*Math.cos(n*4.1414)*Math.sin(Math.PI*p)*.42+Math.sin(2*Math.PI*(180-95*p)*t)*Math.sin(Math.PI*p)*.18);
             }else if(event.type==="type"){
               const interval=event.reveal==="word"?1/1.8:event.reveal==="char"?1/8:.16;
               const tick=t%interval;
@@ -1398,11 +1288,7 @@
               sample=(Math.sin(n*19.17)*Math.cos(n*5.41)*.45+Math.sin(2*Math.PI*(420-180*p)*t)*.35)*Math.sin(Math.PI*p)*.18;
             }
             const envelope=Math.min(1,p*18)*(event.type==="whoosh"?Math.min(1,(1-p)*8):1);
-            // Keep NAVI's image-turn cues clearly audible in the final mix.
-            // The preview plays effects as a separate foreground layer; the offline
-            // export must compensate for music masking rather than merely encode a track.
-            const effectGain=event.type==="page-turn"?1.9:event.type==="rustle"?1.75:1;
-            addSample(start+n,sample*envelope*effectGain);
+            addSample(start+n,sample*envelope);
           }
         });
         for(let ch=0;ch<2;ch++){
