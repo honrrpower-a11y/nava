@@ -124,3 +124,11 @@ test("NAVI photoY values are normalized to the renderer's supported range", () =
   assert.match(video, /photoY: Number\.isFinite\(Number\(scene\.photoY\)\) \? Math\.min\(0\.40, Math\.max\(0\.16, Number\(scene\.photoY\)\)\) : 0\.28/);
   assert.match(video, /Number\(failed\?\.photoY\)<\.16\|\|Number\(failed\?\.photoY\)>\.40/);
 });
+
+test("NAVI video planning keeps the user's topic authoritative and rejects generic creative briefs", () => {
+  assert.match(video, /درخواست اصلی کاربر — مرجع نهایی محتوا/);
+  assert.match(video, /عنوان‌های عمومی مانند/);
+  assert.match(video, /const distinctiveTerms=/);
+  assert.match(video, /missingTopicTerms\.length===distinctiveTerms\.length/);
+  assert.match(video, /طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد/);
+});
