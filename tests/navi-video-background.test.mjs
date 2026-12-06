@@ -174,3 +174,14 @@ test("NAVI recovers missing briefInterpretation metadata without rejecting an ot
   assert.match(video, /plan\.briefInterpretation=briefInterpretation/);
   assert.doesNotMatch(video, /ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود/);
 });
+
+test("NAVI video font choices match loaded fonts and the renderer accepts every exposed family", () => {
+  const fontValues = ["Arial, sans-serif","Tahoma, sans-serif","Georgia, serif","Courier New, monospace","system-ui, sans-serif","'Vazirmatn',sans-serif","'Noto Naskh Arabic',serif","'Gulzar',serif","'IranNastaliq',serif","'Dima Shekasteh',serif"];
+  const allowed = video.match(/font:\[([^\]]+)\]/)?.[1] || "";
+  for (const value of fontValues) {
+    assert.ok(allowed.includes(JSON.stringify(value)), "NAVI scene-plan validator must accept " + value);
+    assert.ok(video.includes(JSON.stringify(value)), "The layer editor and renderer must expose " + value);
+  }
+  assert.match(video, /document\.fonts\.load/);
+  assert.match(video, /layer\.font=auto\|Arial, sans-serif\|Tahoma, sans-serif\|Georgia, serif/);
+});
