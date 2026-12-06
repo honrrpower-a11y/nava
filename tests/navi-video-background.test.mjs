@@ -185,3 +185,14 @@ test("NAVI video font choices match loaded fonts and the renderer accepts every 
   assert.match(video, /document\.fonts\.load/);
   assert.match(video, /layer\.font=auto\|Arial, sans-serif\|Tahoma, sans-serif\|Georgia, serif/);
 });
+
+test("NAVI photo treatments are all validated, prompted, and executed by the Canvas renderer", () => {
+  const treatments = ["natural","cinematic","monochrome","warm","cool","vivid","muted","matte","dreamy","noir","vintage","faded","high-contrast"];
+  const allowed = video.match(/photoTreatment:\[([^\]]+)\]/)?.[1] || "";
+  const filterBlock = video.match(/treatmentFilter=\(\{([\s\S]*?)\}\)\[treatment\]/)?.[1] || "";
+  for (const treatment of treatments) {
+    assert.ok(allowed.includes(JSON.stringify(treatment)), "NAVI must accept photo treatment " + treatment);
+    if (treatment !== "natural") assert.ok(filterBlock.includes(treatment + ":"), "Canvas renderer must execute photo treatment " + treatment);
+  }
+  assert.match(video, /photoTreatment را نیز از natural\/cinematic\/monochrome\/warm\/cool\/vivid\/muted\/matte\/dreamy\/noir\/vintage\/faded\/high-contrast/);
+});
