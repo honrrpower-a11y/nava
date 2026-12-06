@@ -412,7 +412,7 @@
         if(!layers.length)return;
         let cursor=0;
         layers.forEach((layer,index)=>{
-          const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
+          const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
           const minimumVisible=Math.max(1.8,words/3.1);
           const proposedDelay=Math.max(0,Number(layer.delay)||0);
           const delay=Math.max(cursor,proposedDelay);
