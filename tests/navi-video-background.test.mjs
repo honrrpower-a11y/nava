@@ -93,3 +93,29 @@ test("NAVI lesson prompts require practical steps and do not default to glassmor
   assert.match(video, /آموزش کامل و عملی ارائه کن/);
   assert.match(video, /glassmorphism اجباری نیست/);
 });
+
+test("explicit educational video briefs retain their requested depth instead of collapsing to a title", () => {
+  const promptStart = app.indexOf("راهنمای ویژه استودیوی ویدئو");
+  const promptEnd = app.indexOf('"پیام کاربر: " + message', promptStart);
+  const directorPrompt = app.slice(promptStart, promptEnd);
+  assert.match(directorPrompt, /درخواست آموزشی\/آموزش کامل\/روش تهیه یا ساخت/);
+  assert.match(directorPrompt, /هرگز به تیتر، شعار، معرفی کوتاه یا موضوع کلی تقلیل نده/);
+  assert.match(directorPrompt, /مواد اولیه با مقدار\/واحد روشن/);
+  assert.match(directorPrompt, /ترتیب دقیق مراحل/);
+  assert.match(directorPrompt, /روش و شدت حرارت/);
+  assert.match(directorPrompt, /خطاهای رایج و روش جلوگیری از آن‌ها/);
+  assert.match(directorPrompt, /عنوان جذاب فقط عنوان صحنه اول است/);
+  assert.match(directorPrompt, /کنترل کیفیت محتوایی انجام بده/);
+  assert.match(directorPrompt, /آیا همه مراحل ضروری به ترتیب آمده‌اند؟/);
+});
+
+test("NAVI restores the visible creative-brief-to-scenes workflow without topic-specific hardcoding", () => {
+  assert.match(video, /فرایند اجباری دوخروجیِ پیوسته/);
+  assert.match(video, /creativeBrief باید در JSON برگردد/);
+  assert.match(video, /function renderNaviBriefPreview\(brief\)/);
+  assert.match(video, /بریف طراحی‌شده توسط NAVI/);
+  assert.match(video, /renderNaviBriefPreview\(creativeBrief\)/);
+  assert.match(video, /contentOutline/);
+  assert.match(video, /creativeBrief کامل با title و purpose و audience/);
+  assert.doesNotMatch(video, /مواد لازم زولبیا|دستور پخت زولبیا|مراحل تهیه زولبیا/);
+});
