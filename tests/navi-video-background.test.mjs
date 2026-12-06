@@ -208,7 +208,7 @@ test("NAVI art directions map to distinct Canvas-rendered design systems", () =>
 });
 
 test("NAVI carrot graphic is a filled, tapered botanical illustration with a leafy crown", () => {
-  const carrot = video.match(/else if\(element\.symbol===\\"carrot\\"\)\{[\s\S]*?ctx\.restore\(\);\s*\}/)?.[0] || "";
+  const carrot = video.match(/else if\(element\.symbol==="carrot"\)\{[\s\S]*?ctx\.restore\(\);\s*\}/)?.[0] || "";
   assert.ok(carrot.includes("rootGradient"), "Carrot body must use a filled orange gradient");
   assert.ok(carrot.includes("bezierCurveTo"), "Carrot body must have a tapered illustrated silhouette");
   assert.ok(carrot.includes("leaf("), "Carrot must include drawn leaves, not decorative spikes");
