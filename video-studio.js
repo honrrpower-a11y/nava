@@ -262,7 +262,7 @@
       let backgroundColor = scene.backgroundColor ?? "#18243b";
       if (background && typeof background === "object" && !Array.isArray(background)) {
         const backgroundType = String(background.type || background.mode || "solid").trim().toLowerCase();
-        const suppliedColor = String(background.color || background.backgroundColor || "");
+        const suppliedColor = String(background.color || background.backgroundColor || background.primaryColor || "");
         if (/^#[0-9a-f]{6}$/i.test(suppliedColor)) backgroundColor = suppliedColor;
         background = ["default","black","light","warm","solid","gradient"].includes(backgroundType)
           ? backgroundType
@@ -272,6 +272,31 @@
         backgroundColor = background;
         background = "solid";
       }
+      // Translate NAVI's richer design vocabulary into the renderer's executable primitives.
+      // Keep NAVI in charge of composition; normalize aliases instead of rejecting an otherwise valid scene.
+      const graphicTypeAliases = { card: "rect", panel: "rect", pill: "rect", shape: "rect", ellipse: "circle", connector: "line", path: "line" };
+      const graphicMotionAliases = { "fade-in": "draw", "fade-out": "draw", "scale-in": "pulse", bounce: "float", spin: "pulse", drift: "float", reveal: "draw", none: "static" };
+      const safeGraphicElements = (Array.isArray(scene.graphicElements) ? scene.graphicElements : []).map(element => {
+        if (!element || typeof element !== "object") return null;
+        const rawType = String(element.type || "").toLowerCase();
+        let type = graphicTypeAliases[rawType] || rawType;
+        if (rawType === "shape") {
+          const shape = String(element.shape || element.variant || "rectangle").toLowerCase();
+          type = ({ rectangle: "rect", rect: "rect", square: "rect", rounded: "rect", circle: "circle", ellipse: "circle", oval: "circle", line: "line", triangle: "triangle", diamond: "diamond" })[shape] || "rect";
+        }
+        if (!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"].includes(type)) return null;
+        const motionValue = String(element.motion || "static").toLowerCase();
+        const motion = graphicMotionAliases[motionValue] || (["static","float","pulse","draw"].includes(motionValue) ? motionValue : "static");
+        const x = Number(element.x ?? element.left ?? 50), y = Number(element.y ?? element.top ?? 50);
+        const width = Number(element.width ?? element.w ?? 12), height = Number(element.height ?? element.h ?? 12);
+        const color = /^#[0-9a-f]{6}$/i.test(String(element.color || element.fillColor || "")) ? (element.color || element.fillColor) : "#e5bd62";
+        return {
+          ...element, type, x, y, width, height, color, motion,
+          opacity: Number.isFinite(Number(element.opacity)) ? Math.max(0, Math.min(1, Number(element.opacity))) : 0.8,
+          rotation: Number.isFinite(Number(element.rotation)) ? Math.max(-360, Math.min(360, Number(element.rotation))) : 0,
+          filled: element.filled !== undefined ? element.filled !== false : element.fill !== false
+        };
+      }).filter(Boolean);
       const safeLayers = layers.map(layer => ({
         ...layer,
         position: enumValue(layer.position, allowed.position, "bottom"),
@@ -295,6 +320,7 @@
         ...scene,
         images: rawImages,
         layers: safeLayers,
+        graphicElements: safeGraphicElements,
         contentMode,
         transition: enumValue(!hasImages && scene.transition === "page-turn" ? "fade" : scene.transition, allowed.transition, "cut"),
         imageSound: hasImages ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
