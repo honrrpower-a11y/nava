@@ -134,6 +134,17 @@ test("NAVI video planning keeps the user's topic authoritative and rejects gener
 });
 
 
+test("NAVI tutorial scenes require practical detail instead of title-only slides", () => {
+  assert.match(video, /قانون سخت آموزش واقعی/);
+  assert.match(video, /هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد/);
+  assert.match(video, /lessonWordCount<40\|\|lessonLayeredScenes<minimumLayeredScenes/);
+  assert.match(video, /طرح آموزشی هنوز فقط تیتر یا خلاصه است/);
+});
+
+test("NAVI normalizes the common rectangle graphic alias to the supported rect primitive", () => {
+  assert.match(video, /element\.type==="rectangle"\?"rect":element\.type/);
+});
+
 test("NAVI recovers missing briefInterpretation metadata without rejecting an otherwise valid plan", () => {
   assert.match(video, /briefInterpretation is supporting metadata, not a renderer prerequisite/);
   assert.match(video, /let briefCopyMode=\["generate","verbatim"\]\.includes\(suppliedBriefInterpretation\.copyMode\)/);
