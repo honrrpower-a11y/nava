@@ -203,20 +203,32 @@
     const raw=String(reply||"");
     const blocks=[...raw.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)].map(m=>m[1]);
     blocks.push(raw);
-    let plan=null;
-    for(const candidate of blocks){
-      const first=candidate.indexOf("{");if(first<0)continue;
-      let depth=0,inString=false,escaped=false;
-      for(let i=first;i<candidate.length;i++){
-        const ch=candidate[i];
-        if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
-        if(ch==='"'){inString=true;continue;}
-        if(ch==="{")depth++;else if(ch==="}")depth--;
-        if(depth===0){try{const parsed=JSON.parse(candidate.slice(first,i+1));if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes)){plan=parsed;break;}}catch(_){}break;}
+    const findPlan=(source,depth=0)=>{
+      if(depth>3)return null;
+      const candidate=String(source||"").replace(/^\uFEFF/,"").trim();
+      for(let first=candidate.indexOf("{");first>=0;first=candidate.indexOf("{",first+1)){
+        let level=0,inString=false,escaped=false;
+        for(let i=first;i<candidate.length;i++){
+          const ch=candidate[i];
+          if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
+          if(ch==='"'){inString=true;continue;}
+          if(ch==="{")level++;else if(ch==="}")level--;
+          if(level===0){
+            try{
+              const parsed=JSON.parse(candidate.slice(first,i+1));
+              if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes))return parsed;
+              if(typeof parsed?.reply==="string"){const nested=findPlan(parsed.reply,depth+1);if(nested)return nested;}
+              if(typeof parsed?.content==="string"){const nested=findPlan(parsed.content,depth+1);if(nested)return nested;}
+            }catch(_){}
+            break;
+          }
+        }
       }
-      if(plan)break;
-    }
-    if(!plan){resultStatusNavi("پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد؛ این خطای قالب پاسخ است، نه خطای صحنه یا رندر. طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;}
+      return null;
+    };
+    let plan=null;
+    for(const candidate of blocks){plan=findPlan(candidate);if(plan)break;}
+    if(!plan){resultStatusNavi("پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد؛ پاسخ مستقیم و پاسخِ داخل پاکت NAVI بررسی شدند اما طرح قابل استخراج نبود. طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;}
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
     const creativeBrief=plan.creativeBrief;
     if(!creativeBrief||typeof creativeBrief!=="object"||
