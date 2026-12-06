@@ -402,27 +402,27 @@
     plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
-    // Repair readable timing locally when the user did not request an exact
-    // total duration. A deterministic timing defect should not consume NAVI
-    // retries or repeatedly reject an otherwise valid creative plan.
-    if(!activeNaviRequestedDuration){
-      plan.scenes.forEach(scene=>{
-        if(!Array.isArray(scene?.layers))return;
-        const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
-        if(!layers.length)return;
-        let cursor=0;
-        layers.forEach((layer,index)=>{
-          const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
-          const minimumVisible=Math.max(1.8,words/3.1);
-          const proposedDelay=Math.max(0,Number(layer.delay)||0);
-          const delay=Math.max(cursor,proposedDelay);
-          layer.delay=Number(delay.toFixed(2));
-          cursor=delay+minimumVisible+(index<layers.length-1?.2:0);
-        });
-        const minimumDuration=cursor+.2;
-        if(Number(scene.duration)<minimumDuration)scene.duration=Number(minimumDuration.toFixed(2));
+    // Repair readable timing locally without changing an exact user-requested total.
+    // Keep each scene's duration fixed when the user specified one; only reject
+    // if its available duration genuinely cannot fit all readable text layers.
+    plan.scenes.forEach(scene=>{
+      if(!Array.isArray(scene?.layers))return;
+      const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
+      if(!layers.length)return;
+      let cursor=0;
+      layers.forEach((layer,index)=>{
+        const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
+        const minimumVisible=Math.max(1.8,words/3.1);
+        const proposedDelay=Math.max(0,Number(layer.delay)||0);
+        const delay=Math.max(cursor,proposedDelay);
+        layer.delay=Number(delay.toFixed(2));
+        cursor=delay+minimumVisible+(index<layers.length-1?.2:0);
       });
-    }
+      const minimumDuration=cursor+.2;
+      if(!activeNaviRequestedDuration&&Number(scene.duration)<minimumDuration){
+        scene.duration=Number(minimumDuration.toFixed(2));
+      }
+    });
     const timingIssue=plan.scenes.findIndex(scene=>{
       if(!Array.isArray(scene?.layers))return false;
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
