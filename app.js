@@ -4561,7 +4561,7 @@ async function sendMessageToNavi(options = {}) {
     contextPresent: Boolean(requestContext)
   });
 
-  const finalMessage = [
+  const contextualMessage = [
     promptService && promptService !== "انتخاب نشده" ? "موضوع انتخاب‌شده: " + promptService : "",
     requestContext ? "محیط فعال: استودیوی " + requestContext.service : "",
     contextLines.length ? "اطلاعات زمینه‌ای این استودیو:\n" + contextLines.join("\n") : "",
@@ -4577,6 +4577,17 @@ async function sendMessageToNavi(options = {}) {
       : "",
     "پیام کاربر: " + message
   ].filter(Boolean).join("\n\n");
+
+  // Dedicated video plans already contain their complete creative prompt. Do not
+  // append the shared studio/image context a second time; actual images travel
+  // separately in the request's images field.
+  const finalMessage = options.videoPlan === true ? message : contextualMessage;
+  if (options.videoPlan === true) {
+    console.info("[NAVI video request]", {
+      messageCharacters: finalMessage.length,
+      imageCount: Array.isArray(options.images) ? options.images.length : 0
+    });
+  }
 
 
   if (options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction) {
