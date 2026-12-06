@@ -4585,7 +4585,7 @@ async function sendMessageToNavi(options = {}) {
   if (options.videoPlan === true) {
     console.info("[NAVI video request]", {
       messageCharacters: finalMessage.length,
-      imageCount: Array.isArray(options.images) ? options.images.length : 0
+      imageCount: visionImages.length
     });
   }
 
@@ -4609,6 +4609,9 @@ async function sendMessageToNavi(options = {}) {
   }
 
   try {
+    if (options.videoPlan === true && finalMessage.length > 30000) {
+      throw new Error("دستور ویدئو پس از افزودن بریف از سقف ۳۰٬۰۰۰ نویسه عبور کرده است؛ بریف را کوتاه‌تر کن و دوباره تلاش کن.");
+    }
     if (isHomePage) requestThreadId = await ensureHomeNaviThread();
     const videoPlanAbortController = options.videoPlan === true ? new AbortController() : null;
     const videoPlanAbortTimer = videoPlanAbortController
