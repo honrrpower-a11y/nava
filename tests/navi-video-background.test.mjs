@@ -62,7 +62,7 @@ test("no-photo video scenes support topic-matched built-in Canvas illustrations"
     assert.ok(video.includes(`element.symbol==="${symbol}"`), `Missing Canvas vector renderer for ${symbol}`);
     assert.ok(video.includes(`"${symbol}"`), `Missing allowed symbol ${symbol}`);
   }
-  assert.match(video, /if\(!usableImages\.length\)drawNaviGraphicFallback/);
+  assert.match(video, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
   assert.match(video, /graphicElements\.length<3\|\|graphicElements\.length>16/);
   assert.match(video, /نزدیک‌ترین تصویرک معنایی را انتخاب کن/);
   assert.match(video, /style==="glass"/);
