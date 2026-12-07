@@ -15,7 +15,7 @@ This is an isolated implementation path for **Design with NAVI**. The existing m
 ## Build sequence
 
 1. **HTML/CSS scene foundation** — fixed 1080×1920 canvas, safe HTML escaping, RTL layout, validated palette, deterministic scene descriptors.
-2. **Designed graphic library** — deterministic HTML/CSS subject illustrations for food, fitness, nature, and education; validate their actual browser rendering before expanding the catalog.
+2. **Designed graphic library** — deterministic HTML/CSS subject illustrations for food, fitness, nature, education, technology, business, science, and travel; validate their actual browser rendering before expanding the catalog.
 3. **Persian typography** — locally bundled and properly licensed fonts, measurable line wrapping, readable sizes, and reading-time-aware timing.
 4. **Motion system** — named CSS transitions and camera moves with bounded parameters.
 5. **Audio system** — licensed local sound effects/music and user-provided audio, mixing, ducking, and fades.
@@ -48,6 +48,6 @@ The workflow uploads a full-page PNG and machine-readable layout metrics. Passin
 
 ## Stage 2 — subject graphic library
 
-- `subject-graphics.js` provides explicit, deterministic HTML/CSS illustrations for food (carrot with leaves and surface shadow), fitness (running human silhouette with limb articulation and motion cues), nature (layered mountain landscape, sun, trees, and ground), and education (open book with page details).
-- The gallery proof renders all four compositions together in Chromium at 1080×1920 and checks visible geometry, RTL language direction, no overflow, no SVG, and no browser runtime errors.
+- `subject-graphics.js` provides explicit, deterministic HTML/CSS illustrations for food (carrot with leaves and surface shadow), fitness (running human silhouette with limb articulation and motion cues), nature (layered mountain landscape, sun, trees, and ground), education (open book with page details), technology (laptop and code window), business (growth chart), science (microscope and petri dish), and travel (hot-air balloon over hills).
+- The gallery proof renders all eight compositions together in Chromium at 1080×1920 and checks visible geometry, RTL language direction, no overflow, no SVG, and no browser runtime errors.
 - These are authored vector-like CSS illustrations, not photographs or generative images. They are a first subject-specific library, not yet a broad catalog or finished video pipeline.
