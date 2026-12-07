@@ -30,7 +30,7 @@ test("eight subject illustrations render visibly in Chromium without overflow or
     assert.equal(result.height, 1920);
     assert.equal(result.lang, "fa");
     assert.equal(result.direction, "rtl");
-    assert.deepEqual(result.subjects.map(x => x.subject), ["food", "fitness", "nature", "education"]);
+    assert.deepEqual(result.subjects.map(x => x.subject), ["food", "fitness", "nature", "education", "technology", "business", "science", "travel"]);
     assert.ok(result.subjects.every(x => x.artVisible && x.box.height > 100 && x.box.bottom <= 1920));
     assert.equal(result.svgCount, 0);
     assert.deepEqual(errors, []);
