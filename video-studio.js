@@ -406,7 +406,34 @@
         if (elements.length >= 3) break;
         elements.push(shape);
       }
-      scene.graphicElements = elements.slice(0, 16);
+      // Repair renderer-bound graphic data locally. These are numeric and enum
+      // constraints, not creative decisions, so invalid values must not trigger
+      // another NAVI round-trip and repeat the same failure cycle.
+      const supportedGraphicTypes = new Set(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"]);
+      const supportedGraphicSymbols = new Set(["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"]);
+      const safeAccent = /^#[0-9a-f]{6}$/i.test(String(scene.accentColor || "")) ? scene.accentColor : "#e5bd62";
+      const clamp = (value,min,max,fallback) => {
+        const number = Number(value);
+        return Number.isFinite(number) ? Math.min(max,Math.max(min,number)) : fallback;
+      };
+      scene.graphicElements = elements.filter(element => element && typeof element === "object").slice(0,16).map(element => {
+        const normalized = {...element};
+        if (!supportedGraphicTypes.has(normalized.type)) normalized.type = "circle";
+        if (normalized.type === "icon" && !supportedGraphicSymbols.has(normalized.symbol)) {
+          normalized.symbol = semanticSymbols[sceneIndex % Math.max(1,semanticSymbols.length)] || "lightbulb";
+        }
+        normalized.x = clamp(normalized.x,0,100,50);
+        normalized.y = clamp(normalized.y,0,100,50);
+        normalized.width = clamp(normalized.width,1,100,12);
+        normalized.height = clamp(normalized.height,1,100,12);
+        normalized.color = /^#[0-9a-f]{6}$/i.test(String(normalized.color || "")) ? normalized.color : safeAccent;
+        normalized.opacity = clamp(normalized.opacity,0,1,.75);
+        normalized.rotation = clamp(normalized.rotation,-360,360,0);
+        normalized.motion = ["static","float","pulse","draw"].includes(normalized.motion) ? normalized.motion : "static";
+        normalized.filled = normalized.filled !== false;
+        return normalized;
+      });
+
     });
     // NAVI interprets the brief semantically before the renderer validates the plan.
     // Production instructions are metadata, never material that must be printed on screen.
