@@ -220,11 +220,12 @@ test("video plans enforce the worker message ceiling before sending", () => {
 
 
 test("NAVI generated Persian text uses a readable non-Nastaliq default and slower reading windows", () => {
-  assert.match(video, /font:\s*enumValue\([^\n]+allowed\.font,\s*"Tahoma, sans-serif"\)/);
-  assert.match(video, /const layerFont=layer\.font&&layer\.font!=="auto"\?layer\.font:"Tahoma, sans-serif"/);
+  assert.match(video, /font: "Tahoma, sans-serif"/);
+  assert.match(video, /const layerFont="Tahoma, sans-serif"/);
   assert.match(video, /Math\.max\(2\.4,words\/2\.4\)/);
   assert.match(video, /فونت پیش‌فرض تمام متن‌های فارسی باید Tahoma, sans-serif/);
   assert.match(video, /حداکثر حدود ۲٫۴ کلمه در ثانیه/);
+  assert.match(video, /const fontRules=\[\[.*Tahoma, sans-serif/);
   assert.match(video, /Math\.round\(32\*w\/540\).*lineH=fontSize\*1\.45/);
   assert.doesNotMatch(video, /\["Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"\]/);
 });
@@ -247,6 +248,6 @@ test("NAVI and manual video text always render in readable Tahoma without decora
   assert.match(video, /font:"Tahoma, sans-serif"/);
   assert.match(video, /const layerFont="Tahoma, sans-serif"/);
   assert.ok(video.includes("select.innerHTML=" + String.fromCharCode(39) + '<option value="Tahoma, sans-serif">ساده و خوانا</option>' + String.fromCharCode(39)));
-  assert.doesNotMatch(video, /IranNastaliq|Dima Shekasteh|Gulzar|Noto Naskh Arabic/);
+  assert.doesNotMatch(video, /value="IranNastaliq|value="Dima Shekasteh|value="Gulzar|value="Noto Naskh Arabic/);
   assert.match(html, /<select id="navaVideoFont"><option value="Tahoma, sans-serif" selected>/);
 });
