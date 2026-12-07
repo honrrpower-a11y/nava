@@ -345,6 +345,37 @@
           : { enabled: false, shape: "portrait", title: "" }
       };
     });
+    // Deterministically repair incomplete no-photo graphics before validation.
+    // These are renderer-safe primitives, so a missing icon/shape never triggers
+    // a slow second model call for a repair the client can perform exactly.
+    plan.scenes.forEach((scene, sceneIndex) => {
+      if (!scene || typeof scene !== "object" || (scene.images || []).length) return;
+      const elements = Array.isArray(scene.graphicElements) ? scene.graphicElements : [];
+      const aliases = { smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone", coffee: "cup", notebook: "laptop" };
+      elements.forEach(element => {
+        if (element && element.type === "icon") {
+          const symbol = String(element.symbol || "").toLowerCase();
+          element.symbol = aliases[symbol] || symbol;
+          if (!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
+            element.symbol = /مطالع|کتاب|درس|دانش/.test((scene.layers || []).map(layer => layer.text || "").join(" ")) ? "book" : "lightbulb";
+          }
+        }
+      });
+      if (!elements.some(element => element?.type === "icon")) {
+        const copy = (scene.layers || []).map(layer => String(layer?.text || "")).join(" ");
+        const symbol = /گوشی|موبایل|تلفن/.test(copy) ? "phone" : /مطالع|کتاب|درس|دانش/.test(copy) ? "book" : /استراحت|آرامش/.test(copy) ? "sun" : "lightbulb";
+        elements.unshift({ type: "icon", symbol, x: 78, y: 22, width: 14, height: 14, color: scene.accentColor || "#e5bd62", opacity: 0.95, rotation: 0, filled: true, motion: "float" });
+      }
+      const safeShapes = [
+        { type: "rect", x: 12, y: 64, width: 76, height: 1.5, color: scene.accentColor || "#e5bd62", opacity: 0.65, rotation: 0, filled: true, motion: "draw" },
+        { type: "circle", x: 18 + (sceneIndex % 3) * 8, y: 82, width: 5, height: 5, color: scene.accentColor || "#e5bd62", opacity: 0.75, rotation: 0, filled: true, motion: "pulse" }
+      ];
+      for (const shape of safeShapes) {
+        if (elements.length >= 3) break;
+        elements.push(shape);
+      }
+      scene.graphicElements = elements.slice(0, 16);
+    });
     // NAVI interprets the brief semantically before the renderer validates the plan.
     // Production instructions are metadata, never material that must be printed on screen.
     const normalizeBriefText=value=>String(value||"").toLowerCase()
