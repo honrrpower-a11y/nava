@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=readable-type-semantic-graphics-20261207-1/);
+    assert.match(html, /video-studio\.js\?v=video-font-tahoma-only-20261207-1/);
 });
 
 
@@ -240,4 +240,13 @@ test("NAVI normalizes unsupported decorative star symbols before scene validatio
   assert.match(video, /sparkle:"sun",star:"trophy",stars:"trophy"/);
   assert.match(video, /sparkle به sun و star\/stars به trophy/);
   assert.match(video, /هرگز از sparkle یا star به‌عنوان symbol استفاده نکن/);
+});
+
+test("NAVI and manual video text always render in readable Tahoma without decorative Nastaliq fonts", () => {
+  assert.match(video, /font: "Tahoma, sans-serif"/);
+  assert.match(video, /font:"Tahoma, sans-serif"/);
+  assert.match(video, /const layerFont="Tahoma, sans-serif"/);
+  assert.match(video, /select\.innerHTML='<option value="Tahoma, sans-serif">ساده و خوانا<\\/option>'/);
+  assert.doesNotMatch(video, /IranNastaliq|Dima Shekasteh|Gulzar|Noto Naskh Arabic/);
+  assert.match(html, /<select id="navaVideoFont"><option value="Tahoma, sans-serif" selected>/);
 });
