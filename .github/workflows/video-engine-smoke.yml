@@ -120,6 +120,8 @@ jobs:
           NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
           NAVA_TEST_MUSIC: /tmp/nava-test-quiet-room.mp3
           NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
+          NAVA_APP_OVERRIDE: app.js
+          NAVA_VIDEO_STUDIO_OVERRIDE: video-studio.js
         run: node tests/video-studio-live-e2e.mjs
       - name: Upload generated video proofs
         if: always()
