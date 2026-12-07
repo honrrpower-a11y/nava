@@ -10,11 +10,8 @@ test("every newly supported NAVI semantic symbol has a deterministic renderer br
     "people", "handshake", "megaphone"
   ];
   for (const symbol of symbols) {
-    assert.match(
-      source,
-      new RegExp('element\\.symbol\\s*===\\s*["\\']' + symbol + '["\\']'),
-      "Missing renderer for semantic symbol: " + symbol
-    );
+    assert.ok(source.includes('element.symbol==="' + symbol + '"'),
+      "Missing renderer for semantic symbol: " + symbol);
   }
 });
 
@@ -24,7 +21,7 @@ test("NAVI graphic renderer keeps drawing through Canvas primitives, without SVG
   const end = source.indexOf("\n  function ", start + 10);
   assert.notEqual(start, -1, "NAVI graphic renderer exists");
   const renderer = source.slice(start, end === -1 ? source.length : end);
-  assert.match(renderer, /ctx\\.beginPath/);
-  assert.match(renderer, /ctx\\.stroke/);
+  assert.ok(renderer.includes("ctx.beginPath"));
+  assert.ok(renderer.includes("ctx.stroke"));
   assert.doesNotMatch(renderer, /<svg/i);
 });
