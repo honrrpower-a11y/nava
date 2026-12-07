@@ -6,7 +6,7 @@ on:
       - "video-engine/navi-studio/**"
       - "tests/navi-video-graphics-core.test.mjs"
       - "tests/navi-video-subject-graphics.test.mjs"
-      - "tests/navi-video-graphics-core.browser.test.mjs"
+      - "tests/navi-video-html-css.browser.test.mjs"
       - "tests/navi-video-subject-graphics.browser.test.mjs"
       - ".github/workflows/navi-video-deterministic-core.yml"
   push:
@@ -15,7 +15,7 @@ on:
       - "video-engine/navi-studio/**"
       - "tests/navi-video-graphics-core.test.mjs"
       - "tests/navi-video-subject-graphics.test.mjs"
-      - "tests/navi-video-graphics-core.browser.test.mjs"
+      - "tests/navi-video-html-css.browser.test.mjs"
       - "tests/navi-video-subject-graphics.browser.test.mjs"
       - ".github/workflows/navi-video-deterministic-core.yml"
 
@@ -36,7 +36,7 @@ jobs:
           node --check video-engine/navi-studio/subject-graphics.js
           node --check tests/navi-video-graphics-core.test.mjs
           node --check tests/navi-video-subject-graphics.test.mjs
-          node --check tests/navi-video-graphics-core.browser.test.mjs
+          node --check tests/navi-video-html-css.browser.test.mjs
           node --check tests/navi-video-subject-graphics.browser.test.mjs
       - name: Run deterministic graphics tests
         run: node --test tests/navi-video-graphics-core.test.mjs tests/navi-video-subject-graphics.test.mjs
@@ -48,7 +48,7 @@ jobs:
       - name: Run real Chromium graphics proof
         env:
           NAVA_GRAPHICS_PROOF_DIR: /tmp/nava-graphics-proof
-        run: node --test tests/navi-video-graphics-core.browser.test.mjs tests/navi-video-subject-graphics.browser.test.mjs
+        run: node --test tests/navi-video-html-css.browser.test.mjs tests/navi-video-subject-graphics.browser.test.mjs
       - name: Upload browser screenshots and metrics
         if: always()
         uses: actions/upload-artifact@v4
