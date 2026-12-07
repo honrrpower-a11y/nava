@@ -492,6 +492,26 @@
       if(!failed?.frame||typeof failed.frame.enabled!=="boolean"||!allowed.frameShape.includes(failed.frame.shape))issues.push("frame");
       if(!Array.isArray(failed?.layers))issues.push("layers");
       if(!Array.isArray(failed?.graphicElements))issues.push("graphicElements");
+      const failedGraphics=Array.isArray(failed?.graphicElements)?failed.graphicElements:[];
+      if(!failed.images?.length&&failedGraphics.length<3)issues.push("graphicElements.count<3");
+      if(!failed.images?.length&&!failedGraphics.some(element=>element?.type==="icon"))issues.push("graphicElements.icon.missing");
+      failedGraphics.forEach((element,index)=>{
+        const prefix="graphicElements["+(index+1)+"]";
+        if(!element||!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"].includes(element.type))issues.push(prefix+".type");
+        if(element?.type==="icon"&&!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol))issues.push(prefix+".symbol="+String(element?.symbol||"missing"));
+        if(!["static","float","pulse","draw"].includes(element?.motion||"static"))issues.push(prefix+".motion");
+        if(![element?.x,element?.y,element?.width,element?.height].every(value=>Number.isFinite(Number(value))))issues.push(prefix+".geometry");
+        if(!/^#[0-9a-f]{6}$/i.test(String(element?.color||"")))issues.push(prefix+".color");
+      });
+      if(Array.isArray(failed?.layers))failed.layers.forEach((layer,index)=>{
+        const prefix="layers["+(index+1)+"]";
+        for(const key of ["position","align","motion","exit","font","style","orientation"])if(!allowed[key].includes(layer?.[key]))issues.push(prefix+"."+key);
+        if(!allowed.reveal.includes(layer?.reveal||"none"))issues.push(prefix+".reveal");
+        if(!allowed.sound.includes(layer?.sound||"none"))issues.push(prefix+".sound");
+        if(!Number.isFinite(Number(layer?.delay))||Number(layer.delay)<0||Number(layer.delay)>Number(failed.duration))issues.push(prefix+".delay");
+        if(!Number.isFinite(Number(layer?.size))||Number(layer.size)<=0||Number(layer.size)>240)issues.push(prefix+".size");
+        if(!/^#[0-9a-f]{6}$/i.test(String(layer?.color||"")))issues.push(prefix+".color");
+      });
       resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست ("+(issues.join("، ")||"جزئیات گرافیک یا لایه‌های متن")+"). هیچ تنظیمی اعمال نشد؛ طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;
     }
     const briefDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
@@ -585,7 +605,7 @@
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". این خطا یعنی یک یا چند نکتهٔ اصلی در متن صحنه‌ها پوشش داده نشده است. تمام موارد نام‌برده‌شده را با حفظ معنای بریف و استفاده از عبارت کلیدی و واژه‌های اصلی، در لایه‌های متنی صحنهٔ مناسب وارد کن؛ عنوان کلی یا شعار جایگزین محتوای لازم نیست. متن‌ها را کوتاه، خوانا و با زمان ورود مناسب تقسیم کن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief و briefInterpretation را کامل نگه دار؛ requiredContent فقط نکته‌های واقعی بریف باشد. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
+        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". این خطا یعنی یک یا چند نکتهٔ اصلی در متن صحنه‌ها پوشش داده نشده است. تمام موارد نام‌برده‌شده را با حفظ معنای بریف و استفاده از عبارت کلیدی و واژه‌های اصلی، در لایه‌های متنی صحنهٔ مناسب وارد کن؛ عنوان کلی یا شعار جایگزین محتوای لازم نیست. متن‌ها را کوتاه، خوانا و با زمان ورود مناسب تقسیم کن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief را کامل نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
