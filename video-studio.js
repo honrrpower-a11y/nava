@@ -1003,6 +1003,70 @@
           const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1*bw,y1*bh);ctx.lineTo(x2*bw,y2*bh);ctx.stroke();};
           const circle=(x,y,r,filled=true)=>{ctx.beginPath();ctx.arc(x*bw,y*bh,r*Math.min(bw,bh),0,Math.PI*2);filled?ctx.fill():ctx.stroke();};
           if(element.symbol==="runner"){circle(-.12,-.34,.095);line(-.1,-.22,.08,.02);line(-.04,-.12,-.32,.02);line(.01,-.1,.28,-.23);line(.08,.02,-.2,.31);line(.08,.02,.34,.22);}
+          else if(element.symbol==="plant"){
+            ctx.beginPath();ctx.moveTo(0,.38);ctx.lineTo(0,-.08);ctx.stroke();
+            ctx.beginPath();ctx.moveTo(0,.04);ctx.quadraticCurveTo(-.48,-.02,-.38,-.34);ctx.quadraticCurveTo(-.06,-.34,0,.04);ctx.stroke();
+            ctx.beginPath();ctx.moveTo(0,-.08);ctx.quadraticCurveTo(.05,-.46,.38,-.38);ctx.quadraticCurveTo(.42,-.08,0,-.08);ctx.stroke();
+            ctx.beginPath();ctx.moveTo(-.28,.39);ctx.lineTo(.28,.39);ctx.lineTo(.2,.48);ctx.lineTo(-.2,.48);ctx.closePath();ctx.stroke();
+          }
+          else if(element.symbol==="flower"){
+            for(let i=0;i<6;i++){const a=i*Math.PI/3;circle(Math.cos(a)*.22,Math.sin(a)*.22,.15,false);}
+            circle(0,0,.12,true);line(0,.3,0,.48);line(0,.4,-.2,.29);line(0,.4,.2,.29);
+          }
+          else if(element.symbol==="sun"){
+            circle(0,0,.25,false);for(let i=0;i<8;i++){const a=i*Math.PI/4;line(Math.cos(a)*.32,Math.sin(a)*.32,Math.cos(a)*.46,Math.sin(a)*.46);}
+          }
+          else if(element.symbol==="cloud"){
+            ctx.beginPath();ctx.arc(-.2*bw,.08*bh,bw*.17,Math.PI*.9,Math.PI*1.95);ctx.arc(0,-.08*bh,bw*.2,Math.PI,Math.PI*1.95);ctx.arc(.22*bw,.08*bh,bw*.16,Math.PI*1.1,Math.PI*2);ctx.lineTo(bw*.36,bh*.25);ctx.lineTo(-bw*.36,bh*.25);ctx.closePath();ctx.stroke();
+          }
+          else if(element.symbol==="moon"){
+            ctx.beginPath();ctx.arc(0,0,Math.min(bw,bh)*.38,-Math.PI*.72,Math.PI*.72);ctx.arc(Math.min(bw,bh)*.17,0,Math.min(bw,bh)*.31,Math.PI*.72,-Math.PI*.72,true);ctx.closePath();ctx.stroke();
+          }
+          else if(element.symbol==="water"){
+            for(let j=0;j<3;j++){const yy=(-.22+j*.22)*bh;ctx.beginPath();ctx.moveTo(-bw*.4,yy);ctx.bezierCurveTo(-bw*.2,yy-bh*.12,bw*.05,yy+bh*.12,bw*.4,yy);ctx.stroke();}
+          }
+          else if(element.symbol==="mountain"){
+            ctx.beginPath();ctx.moveTo(-bw*.44,bh*.34);ctx.lineTo(-bw*.12,-bh*.3);ctx.lineTo(bw*.02,-bh*.08);ctx.lineTo(bw*.2,-bh*.42);ctx.lineTo(bw*.46,bh*.34);ctx.closePath();ctx.stroke();
+            ctx.beginPath();ctx.moveTo(-bw*.22,-bh*.02);ctx.lineTo(-bw*.12,-bh*.3);ctx.lineTo(-bw*.02,-bh*.15);ctx.moveTo(bw*.1,-bh*.23);ctx.lineTo(bw*.2,-bh*.42);ctx.lineTo(bw*.31,-bh*.19);ctx.stroke();
+          }
+          else if(element.symbol==="trophy"){
+            ctx.beginPath();ctx.moveTo(-bw*.25,-bh*.34);ctx.lineTo(bw*.25,-bh*.34);ctx.lineTo(bw*.2,bh*.08);ctx.quadraticCurveTo(0,bh*.32,-bw*.2,bh*.08);ctx.closePath();ctx.stroke();
+            ctx.beginPath();ctx.arc(-bw*.25,-bh*.18,bw*.16,-Math.PI/2,Math.PI/2);ctx.arc(bw*.25,-bh*.18,bw*.16,Math.PI/2,-Math.PI/2);ctx.stroke();
+            line(0,.22,0,.39);line(-.18,.4,.18,.4);line(-.25,.48,.25,.48);
+          }
+          else if(element.symbol==="clock"){
+            circle(0,0,.39,false);line(0,0,0,-.24);line(0,0,.2,.12);
+          }
+          else if(element.symbol==="calendar"){
+            ctx.strokeRect(-bw*.34,-bh*.3,bw*.68,bh*.66);line(-.34,-.12,.34,-.12);line(-.18,-.42,-.18,-.24);line(.18,-.42,.18,-.24);
+            for(let j=0;j<3;j++)for(let k=0;k<2;k++)circle(-.18+j*.18,.04+k*.16,.025,true);
+          }
+          else if(element.symbol==="phone"){
+            ctx.beginPath();ctx.roundRect(-bw*.22,-bh*.43,bw*.44,bh*.86,Math.min(bw,bh)*.07);ctx.stroke();line(-.08,.32,.08,.32);circle(0,-.33,.025,true);
+          }
+          else if(element.symbol==="laptop"){
+            ctx.strokeRect(-bw*.34,-bh*.32,bw*.68,bh*.55);ctx.beginPath();ctx.moveTo(-bw*.44,bh*.34);ctx.lineTo(bw*.44,bh*.34);ctx.lineTo(bw*.32,bh*.24);ctx.lineTo(-bw*.32,bh*.24);ctx.closePath();ctx.stroke();
+            line(-.2,-.18,.2,-.18);line(-.2,-.04,.1,-.04);
+          }
+          else if(element.symbol==="lock"){
+            ctx.strokeRect(-bw*.28,-bh*.08,bw*.56,bh*.42);ctx.beginPath();ctx.arc(0,-bh*.08,bw*.2,Math.PI,0);ctx.lineTo(bw*.2,-bh*.08);ctx.stroke();circle(0,.08,.04,true);line(0,.12,0,.22);
+          }
+          else if(element.symbol==="shield"){
+            ctx.beginPath();ctx.moveTo(0,-bh*.42);ctx.lineTo(bw*.34,-bh*.27);ctx.lineTo(bw*.3,bh*.12);ctx.quadraticCurveTo(0,bh*.44,-bw*.3,bh*.12);ctx.lineTo(-bw*.34,-bh*.27);ctx.closePath();ctx.stroke();
+            line(-.16,0,-.03,.14);line(-.03,.14,.2,-.16);
+          }
+          else if(element.symbol==="people"){
+            circle(-.2,-.22,.12,false);circle(.2,-.22,.12,false);circle(0,-.3,.14,false);
+            ctx.beginPath();ctx.arc(-.2,.22,bw*.2,Math.PI,Math.PI*2);ctx.arc(.2,.22,bw*.2,Math.PI,Math.PI*2);ctx.arc(0,.28,bw*.25,Math.PI,Math.PI*2);ctx.stroke();
+          }
+          else if(element.symbol==="handshake"){
+            line(-.4,-.12,-.12,.08);line(.4,-.12,.12,.08);line(-.12,.08,.02,.2);line(.12,.08,-.02,.2);line(-.02,.2,.1,.1);line(.1,.1,.22,.2);
+            line(-.4,-.12,-.3,-.28);line(.4,-.12,.3,-.28);
+          }
+          else if(element.symbol==="megaphone"){
+            ctx.beginPath();ctx.moveTo(-bw*.34,-bh*.12);ctx.lineTo(bw*.2,-bh*.32);ctx.lineTo(bw*.2,bh*.32);ctx.lineTo(-bw*.34,bh*.12);ctx.closePath();ctx.stroke();
+            ctx.strokeRect(-bw*.42,-bh*.1,bw*.12,bh*.2);line(-.12,.12,-.02,.4);line(.28,-.22,.42,-.34);line(.3,0,.48,0);line(.28,.22,.42,.34);
+          }
           else if(element.symbol==="dumbbell"||element.symbol==="barbell"){line(-.34,0,.34,0);ctx.fillRect(-bw*.42,-bh*.22,bw*.12,bh*.44);ctx.fillRect(bw*.30,-bh*.22,bw*.12,bh*.44);if(element.symbol==="barbell"){ctx.fillRect(-bw*.50,-bh*.34,bw*.08,bh*.68);ctx.fillRect(bw*.42,-bh*.34,bw*.08,bh*.68);}}
           else if(element.symbol==="yoga"){circle(0,-.31,.09);line(0,-.21,0,.08);line(0,-.04,-.28,.16);line(0,-.04,.28,.16);line(0,.08,-.30,.30);line(0,.08,.30,.30);}
           else if(element.symbol==="ball"){circle(0,0,.39,false);ctx.beginPath();ctx.arc(0,0,bw*.19,-1.2,1.2);ctx.stroke();ctx.beginPath();ctx.arc(0,0,bw*.19,Math.PI-.9,Math.PI+.9);ctx.stroke();}
