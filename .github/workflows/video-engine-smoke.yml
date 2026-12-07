@@ -254,6 +254,11 @@ jobs:
           assert.match(js, /element.type==="icon"/, "The renderer must validate NAVI-selected semantic pictogram types.");
           assert.match(js, /element.symbol==="runner"/, "The renderer must draw subject-specific sports pictograms.");
           assert.match(js, /const duck=transitionEvents\.some/, "Uploaded music must duck around NAVI-selected image sound cues.");
+          assert.ok(js.includes("const supportedGraphicTypes = new Set("), "Renderer-bound graphic types must be normalized locally before strict validation.");
+          assert.ok(js.includes("const supportedGraphicSymbols = new Set("), "Unsupported pictogram symbols must be repaired deterministically.");
+          assert.ok(js.includes("normalized.opacity = clamp(normalized.opacity,0,1,.75)"), "Graphic opacity must be clamped locally instead of triggering another NAVI repair round-trip.");
+          assert.ok(js.includes("normalized.rotation = clamp(normalized.rotation,-360,360,0)"), "Graphic rotation must be normalized to renderer-safe bounds.");
+          assert.ok(js.includes("scene.graphicElements = elements.filter(element => element && typeof element === \"object\")"), "Malformed graphic entries must be removed before strict validation.");
           assert.ok(js.includes("graphicElements.length<3"), "Every text-only NAVI scene must include a real graphic composition.");
           assert.ok(js.includes('!graphicElements.some(element=>element?.type==="icon")'), "Every no-photo scene must include at least one semantic illustration, not geometry alone.");
           assert.ok(js.includes("graphicElements:JSON.parse(card.dataset.naviGraphicElements||\"[]\")"), "NAVI graphic decisions must survive scene serialization.");
@@ -442,18 +447,21 @@ jobs:
           NODE
 
       - name: Ensure FFmpeg is available
-        timeout-minutes: 10
-        env:
-          DEBIAN_FRONTEND: noninteractive
         shell: bash
         run: |
           set -euo pipefail
           if command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; then
             echo "Runner already provides FFmpeg and FFprobe."
           else
-            echo "FFmpeg is missing; refresh package indexes with a hard timeout."
-            sudo timeout 180s apt-get -o Acquire::Retries=2 -o DPkg::Lock::Timeout=60 update -qq
-            sudo timeout 420s apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends ffmpeg
+            echo "Installing pinned static FFmpeg and FFprobe binaries from npm; avoid slow OS package installation."
+            npm install --no-save ffmpeg-static ffprobe-static
+            FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
+            FFPROBE_PATH="$(node -p "require('ffprobe-static').path")"
+            test -x "$FFMPEG_PATH"
+            test -x "$FFPROBE_PATH"
+            dirname "$FFMPEG_PATH" >> "$GITHUB_PATH"
+            dirname "$FFPROBE_PATH" >> "$GITHUB_PATH"
+            export PATH="$(dirname "$FFMPEG_PATH"):$(dirname "$FFPROBE_PATH"):$PATH"
           fi
           command -v ffmpeg
           command -v ffprobe
