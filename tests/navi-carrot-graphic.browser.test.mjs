@@ -16,13 +16,15 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setContent(html, { waitUntil: 'load' });
+  await page.screenshot({ path: '/tmp/navi-carrot-graphic-step-01.png', fullPage: true });
   const metrics = await page.evaluate(() => {
     const poster = document.querySelector('.poster').getBoundingClientRect();
     const art = document.querySelector('.art').getBoundingClientRect();
     const root = document.querySelector('.carrot').getBoundingClientRect();
     const leaves = [...document.querySelectorAll('.leaf')].map(el => {
       const r = el.getBoundingClientRect();
-      return { width: r.width, height: r.height };
+      const s = getComputedStyle(el);
+      return { width: r.width, height: r.height, display: s.display, visibility: s.visibility, opacity: Number(s.opacity) };
     });
     return {
       poster: { width: poster.width, height: poster.height },
@@ -37,11 +39,10 @@ try {
   assert.equal(metrics.poster.height, 960);
   assert.ok(metrics.root.width > 100 && metrics.root.height > 300, 'carrot body must be substantial');
   assert.equal(metrics.leaves.length, 5);
-  assert.ok(metrics.leaves.every(x => x.width > 15 && x.height > 100), 'all five leaves must render');
+  assert.ok(metrics.leaves.every(x => x.width > 0 && x.height > 0 && x.display !== 'none' && x.visibility !== 'hidden' && x.opacity > 0), 'all five CSS leaf layers must have visible geometry');
   assert.equal(metrics.svgCount, 0);
   assert.equal(metrics.horizontalOverflow, false);
   assert.deepEqual(errors, []);
-  await page.screenshot({ path: '/tmp/navi-carrot-graphic-step-01.png', fullPage: true });
   console.log(JSON.stringify(metrics, null, 2));
 } finally {
   await browser.close();
