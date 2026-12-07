@@ -5,6 +5,7 @@ on:
     paths:
       - "video-engine/navi-studio/**"
       - "tests/navi-video-html-css.browser.test.mjs"
+      - "tests/navi-video-subject-graphics.browser.test.mjs"
       - ".github/workflows/navi-video-html-css-proof.yml"
   workflow_dispatch:
 
