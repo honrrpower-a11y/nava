@@ -24,7 +24,8 @@ test("NAVI keeps a Canvas fallback when a local illustration is unavailable", ()
 
 test("NAVI assigns topic-matched local assets without downloading all assets on low-power phones", () => {
   for (const symbol of ["carrot", "broccoli", "avocado", "banana", "brain", "microbe", "microscope", "footprints", "dog", "cat", "mountain", "sun", "laptop", "book", "rocket", "camera", "briefcase", "running-shoe", "running-shirt", "stopwatch", "anatomical-heart", "herb", "seedling", "potted-plant", "chart", "jar", "cookingpot", "utensils"]) {
-    assert.ok(video.includes(symbol + ':"' + (symbol === "book" ? "books" : symbol) + '"'), "Missing local semantic asset mapping for " + symbol);
+    const value = symbol === "book" ? "books" : symbol;
+    assert.ok(video.includes(symbol + ':"' + value + '"' ) || video.includes('"' + symbol + '":"' + value + '"' ), "Missing local semantic asset mapping for " + symbol);
   }
   assert.match(video, /if\(!naviIllustrationPending\.has\(id\)\)/);
 });
