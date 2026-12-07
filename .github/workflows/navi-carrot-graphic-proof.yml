@@ -1,4 +1,5 @@
 name: NAVI carrot graphic browser proof
+# Keep the isolated Playwright check independent from the generic Node test glob.
 on:
   pull_request:
     paths:
