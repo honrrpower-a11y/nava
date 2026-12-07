@@ -246,7 +246,7 @@ test("NAVI and manual video text always render in readable Tahoma without decora
   assert.match(video, /font: "Tahoma, sans-serif"/);
   assert.match(video, /font:"Tahoma, sans-serif"/);
   assert.match(video, /const layerFont="Tahoma, sans-serif"/);
-  assert.match(video, /select\.innerHTML='<option value="Tahoma, sans-serif">ساده و خوانا<\\/option>'/);
+  assert.ok(video.includes("select.innerHTML=" + String.fromCharCode(39) + '<option value="Tahoma, sans-serif">ساده و خوانا</option>' + String.fromCharCode(39)));
   assert.doesNotMatch(video, /IranNastaliq|Dima Shekasteh|Gulzar|Noto Naskh Arabic/);
   assert.match(html, /<select id="navaVideoFont"><option value="Tahoma, sans-serif" selected>/);
 });
