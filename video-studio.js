@@ -363,10 +363,15 @@
       let semanticSymbols = [];
       if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
       else if (/زولبیا|شیرینی|سرخ.?کردن|روغن داغ/.test(semanticContext)) semanticSymbols = ["utensils", "cookingpot", "clock"];
-      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["runner", "dumbbell", "heart"];
+      else if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(semanticContext)) semanticSymbols = ["avocado", "banana", "broccoli"];
+      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["footprints", "runner", "dumbbell"];
       else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "clock"];
-      else if (/سلامت|قلب|تندرستی/.test(semanticContext)) semanticSymbols = ["heart", "stethoscope", "shield"];
-      else if (/طبیعت|گیاه|گل|محیط زیست/.test(semanticContext)) semanticSymbols = ["plant", "leaf", "sun"];
+      else if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(semanticContext)) semanticSymbols = ["brain", "microbe", "microscope"];
+      else if (/حیوان|گربه|سگ|حیات وحش/.test(semanticContext)) semanticSymbols = ["cat", "dog", "footprints"];
+      else if (/فناوری|موشک|فضا|برنامه نویسی|کامپیوتر/.test(semanticContext)) semanticSymbols = ["laptop", "rocket", "camera"];
+      else if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(semanticContext)) semanticSymbols = ["briefcase", "laptop", "brain"];
+      else if (/عکاسی|دوربین|رسانه|فیلم/.test(semanticContext)) semanticSymbols = ["camera", "laptop", "briefcase"];
+      else if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(semanticContext)) semanticSymbols = ["mountain", "sun", "broccoli"];
       if (semanticSymbols.length) {
         const existingIcons = elements.filter(element => element?.type === "icon");
         if (existingIcons.length && (!semanticSymbols.includes(String(existingIcons[0].symbol || "").toLowerCase()) || existingIcons[0].symbol === "lightbulb")) {
@@ -388,7 +393,7 @@
         if (element && element.type === "icon") {
           const symbol = String(element.symbol || "").toLowerCase();
           element.symbol = aliases[symbol] || symbol;
-          if (!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
+          if (!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","avocado","banana","broccoli","tomato","strawberry","brain","microbe","footprints","dog","cat","rocket","briefcase","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
             element.symbol = /مطالع|کتاب|درس|دانش/.test((scene.layers || []).map(layer => layer.text || "").join(" ")) ? "book" : "lightbulb";
           }
         }
@@ -1099,6 +1104,7 @@
           else if(element.symbol==="people"){circle(-.18,-.2,.12,false);circle(.18,-.2,.12,false);ctx.beginPath();ctx.arc(-.18,.24,bw*.2,Math.PI,Math.PI*2);ctx.arc(.18,.24,bw*.2,Math.PI,Math.PI*2);ctx.stroke();}
           else if(element.symbol==="handshake"){line(-.4,-.08,-.18,-.22);line(-.18,-.22,.02,-.04);line(.02,-.04,.2,-.2);line(.2,-.2,.4,-.06);line(-.22,.04,-.02,.22);line(-.02,.22,.12,.08);line(.12,.08,.24,.18);}
           else if(element.symbol==="megaphone"){ctx.beginPath();ctx.moveTo(-bw*.32,-bh*.12);ctx.lineTo(bw*.24,-bh*.34);ctx.lineTo(bw*.24,bh*.34);ctx.lineTo(-bw*.32,bh*.12);ctx.closePath();ctx.stroke();line(-.22,.12,-.12,.38);line(.32,-.2,.42,-.28);line(.34,0,.46,0);line(.32,.2,.42,.28);}
+          else if(naviIllustrationIds[element.symbol]){circle(0,0,.34,false);line(-.2,.2,.2,-.2);}
 
           break;
         }
