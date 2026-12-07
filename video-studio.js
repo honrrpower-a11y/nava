@@ -255,7 +255,7 @@
       resultStatusNavi("طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد؛ پاسخ عمومی پذیرفته نشد و برای اصلاح با حفظ موضوع واقعی برگردانده می‌شود.");
       return false;
     }
-    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
+    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
     // Media is never fabricated: stray photo references are ignored in text-only jobs.
@@ -304,7 +304,7 @@
         reveal: enumValue(layer.reveal, allowed.reveal, "none"),
         sound: enumValue(layer.sound, allowed.sound, "none"),
         exit: enumValue(layer.exit, allowed.exit, "stay"),
-        font: enumValue(["sans-serif","sans"].includes(layer.font) ? "auto" : layer.font, allowed.font, "auto"),
+        font: enumValue(["sans-serif","sans"].includes(layer.font) ? "auto" : layer.font, allowed.font, "Tahoma, sans-serif"),
         style: enumValue(layer.style, allowed.style, "normal"),
         orientation: enumValue(layer.orientation, allowed.orientation, "horizontal"),
         colorMode: enumValue(layer.colorMode, allowed.colorMode, "auto"),
@@ -351,6 +351,36 @@
     plan.scenes.forEach((scene, sceneIndex) => {
       if (!scene || typeof scene !== "object" || (scene.images || []).length) return;
       const elements = Array.isArray(scene.graphicElements) ? scene.graphicElements : [];
+      const semanticContext = [
+        briefInput?.value || "",
+        creativeBrief.title || "",
+        creativeBrief.purpose || "",
+        creativeBrief.keyMessage || "",
+        ...(scene.layers || []).map(layer => String(layer?.text || ""))
+      ].join(" ").normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
+      let semanticSymbols = [];
+      if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
+      else if (/زولبیا|شیرینی|سرخ.?کردن|روغن داغ/.test(semanticContext)) semanticSymbols = ["utensils", "cookingpot", "clock"];
+      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["runner", "dumbbell", "heart"];
+      else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "clock"];
+      else if (/سلامت|قلب|تندرستی/.test(semanticContext)) semanticSymbols = ["heart", "stethoscope", "shield"];
+      else if (/طبیعت|گیاه|گل|محیط زیست/.test(semanticContext)) semanticSymbols = ["plant", "leaf", "sun"];
+      if (semanticSymbols.length) {
+        const existingIcons = elements.filter(element => element?.type === "icon");
+        if (existingIcons.length && (!semanticSymbols.includes(String(existingIcons[0].symbol || "").toLowerCase()) || existingIcons[0].symbol === "lightbulb")) {
+          existingIcons[0].symbol = semanticSymbols[sceneIndex % semanticSymbols.length];
+        }
+        const present = new Set(elements.filter(element => element?.type === "icon").map(element => String(element.symbol || "").toLowerCase()));
+        semanticSymbols.forEach((symbol, index) => {
+          if (present.has(symbol) || elements.length >= 13) return;
+          elements.push({
+            type: "icon", symbol, x: 19 + index * 31, y: 37,
+            width: 15, height: 15, color: scene.accentColor || "#e5bd62",
+            opacity: 0.94, rotation: 0, filled: false, motion: index === 1 ? "pulse" : "float"
+          });
+          present.add(symbol);
+        });
+      }
       const aliases = { smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone", coffee: "cup", notebook: "laptop" };
       elements.forEach(element => {
         if (element && element.type === "icon") {
@@ -450,7 +480,7 @@
       let cursor=0;
       layers.forEach((layer,index)=>{
         const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
-        const minimumVisible=Math.max(1.8,words/3.1);
+        const minimumVisible=Math.max(2.4,words/2.4);
         const proposedDelay=Math.max(0,Number(layer.delay)||0);
         const delay=Math.max(cursor,proposedDelay);
         layer.delay=Number(delay.toFixed(2));
@@ -484,7 +514,7 @@
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
       return layers.some((layer,index)=>{
         const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
-        const minimumVisible=Math.max(1.8,words/3.1);
+        const minimumVisible=Math.max(2.4,words/2.4);
         const delay=Math.max(0,Number(layer.delay)||0);
         const nextDelay=index<layers.length-1?Math.max(0,Number(layers[index+1].delay)||0):Number(scene.duration)||0;
         return nextDelay-delay<minimumVisible-.05;
@@ -1079,8 +1109,8 @@
     const textScale=w/1080,margin=w*.09,occupiedTextRegions=[];
     layersToDraw.forEach(({layer,elapsed,sceneDuration,isCurrent=true,exitAt=sceneDuration})=>{
       const body=String(layer.text||"").trim();if(!body)return;
-      const fontSize=Math.max(Math.round(30*w/540),Math.round((layer.size||42)*textScale)),lineH=fontSize*1.32,maxWidth=w*.82;
-      ctx.save();const layerFont=layer.font&&layer.font!=="auto"?layer.font:(["Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"][Math.max(0,layer.layerIndex||0)%3]);ctx.font=(layer.style==="italic"?"italic ":"")+"650 "+fontSize+"px "+layerFont;ctx.fillStyle=resolveLayerTextColor(layer,usableImages,activeStory?.background);ctx.textAlign="left";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=18*sf;
+      const fontSize=Math.max(Math.round(32*w/540),Math.round((layer.size||42)*textScale)),lineH=fontSize*1.45,maxWidth=w*.82;
+      ctx.save();const layerFont=layer.font&&layer.font!=="auto"?layer.font:"Tahoma, sans-serif";ctx.font=(layer.style==="italic"?"italic ":"")+"650 "+fontSize+"px "+layerFont;ctx.fillStyle=resolveLayerTextColor(layer,usableImages,activeStory?.background);ctx.textAlign="left";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=18*sf;
       const layerElapsed=elapsed-(Number(layer.delay)||0);if(layerElapsed<0)return;const revealMode=layer.reveal||"none";let displayBody=body;if(revealMode!=="none"){const units=revealMode==="word"?body.split(/\s+/).filter(Boolean):Array.from(body);const rate=revealMode==="word"?1.8:8;const visible=Math.min(units.length,Math.ceil(Math.max(0,layerElapsed)*rate));if(visible<=0)return;displayBody=revealMode==="word"?units.slice(0,visible).join(" "):units.slice(0,visible).join("");}const words=displayBody.split(/\s+/).filter(Boolean),lines=[];let line="";
       words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});if(line)lines.push(line);
       const shown=lines.slice(0,6),blockHeight=shown.length*lineH,position=layer.position||"bottom",align=layer.align||"center";
@@ -1392,7 +1422,7 @@
       "  }]",
       "}",
       "",
-      "مقادیر مجاز: transition=cut|fade|slide-left|slide-right|zoom|page-turn (صحنه اول cut)؛ colorMode=auto|manual؛ photoMotion شامل slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ format=portrait|landscape؛ textPersistence=keep|replace؛ contentMode=text|image|mixed؛ layout=single|top-bottom|diagonal-pair|diagonal|triptych|grid|stagger|hero-stack|polaroid|free؛ photoMotion=slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ background=default|black|light|warm|solid|gradient؛ frame.shape=landscape|portrait|square؛ artDirection=none|cinematic|editorial|poster|luxury|tech|organic|documentary|minimal؛ photoTreatment=natural|cinematic|monochrome|warm|cool|vivid|muted؛ accentColor=#RRGGBB؛ layer.position=top|center|bottom؛ layer.align=right|center|left؛ layer.motion=auto|from-right|from-left|from-top|from-bottom|fade|none|from-bottom-left|from-top-right|scale-in؛ layer.exit=stay|fade|right|left|top|bottom؛ layer.font=auto|Tahoma, sans-serif|IranNastaliq, serif|Dima Shekasteh, serif؛ layer.style=normal|italic؛ layer.orientation=horizontal|vertical.",
+      "مقادیر مجاز: transition=cut|fade|slide-left|slide-right|zoom|page-turn (صحنه اول cut)؛ colorMode=auto|manual؛ photoMotion شامل slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ format=portrait|landscape؛ textPersistence=keep|replace؛ contentMode=text|image|mixed؛ layout=single|top-bottom|diagonal-pair|diagonal|triptych|grid|stagger|hero-stack|polaroid|free؛ photoMotion=slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ background=default|black|light|warm|solid|gradient؛ frame.shape=landscape|portrait|square؛ artDirection=none|cinematic|editorial|poster|luxury|tech|organic|documentary|minimal؛ photoTreatment=natural|cinematic|monochrome|warm|cool|vivid|muted؛ accentColor=#RRGGBB؛ layer.position=top|center|bottom؛ layer.align=right|center|left؛ layer.motion=auto|from-right|from-left|from-top|from-bottom|fade|none|from-bottom-left|from-top-right|scale-in؛ layer.exit=stay|fade|right|left|top|bottom؛ layer.font=auto|Tahoma, sans-serif؛ layer.style=normal|italic؛ layer.orientation=horizontal|vertical.",
       "کارگردانی چیدمان: برای هر صحنه مستقل تصمیم بگیر؛ تک‌عکس پیش‌فرض نیست. برای دقیقاً دو عکس هرگز آن‌ها را کنار هم نچین و از triptych استفاده نکن؛ یکی از top-bottom (دو قاب مجزا از بالا به پایین)، stagger (پلکانی با هم‌پوشانی کم) یا diagonal-pair (اریب و متعادل) را انتخاب کن تا هر دو عکس کامل و واضح دیده شوند. برای سه یا چهار عکس، بسته به روایت از diagonal، triptych، grid، stagger، hero-stack، polaroid یا free استفاده کن. page-turn پیش‌فرض نیست و در کل پروژه حداکثر یک بار مجاز است؛ فقط همان صحنه باید single و تک‌عکس باشد. از یک قالب آماده یا توالی یکسان برای همه ویدئوها استفاده نکن؛ تصمیم‌های بصری را از بریف و تحلیل همین عکس‌ها استخراج کن.",
       "محدودیت‌ها: تعداد صحنه‌ها و مدت هر صحنه آزاد است؛ مجموع مدت باید دقیقاً مطابق دستور زمان‌بندی باشد؛ حداکثر تصاویر هر layout مطابق ظرفیت آن: single=1، diagonal/triptych=3، سایر layoutها=4. در page-turn حتماً single و یک عکس. همه شماره‌های images باید عدد صحیح و بین ۱ و " + scenes.length + " باشند.",
       "photoScale عددی بین 0.82 و 1.16؛ photoY بین 0.16 و 0.40 (مقدار عددی)؛ photoSpread عددی بین 0.7 و 1.3؛ delay عددی نامنفی و کمتر از مدت همان صحنه؛ size عددی مثبت و متناسب با قاب. backgroundColor و layer.color باید کد هگز شش‌رقمی باشند. frame.enabled بولی باشد.",
