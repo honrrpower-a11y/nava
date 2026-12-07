@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "source": "Microsoft Fluent Emoji",
+  "upstream": "https://github.com/microsoft/fluentui-emoji",
+  "upstreamCommit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+  "license": "MIT",
+  "format": "PNG",
+  "style": "3D",
+  "assets": [
+    {
+      "id": "carrot",
+      "category": "food",
+      "label": "هویج",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/carrot_3d.png"
+    },
+    {
+      "id": "broccoli",
+      "category": "food",
+      "label": "بروکلی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/broccoli_3d.png"
+    },
+    {
+      "id": "avocado",
+      "category": "food",
+      "label": "آووکادو",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/avocado_3d.png"
+    },
+    {
+      "id": "banana",
+      "category": "food",
+      "label": "موز",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/banana_3d.png"
+    },
+    {
+      "id": "tomato",
+      "category": "food",
+      "label": "گوجه‌فرنگی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/tomato_3d.png"
+    },
+    {
+      "id": "strawberry",
+      "category": "food",
+      "label": "توت‌فرنگی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/strawberry_3d.png"
+    },
+    {
+      "id": "brain",
+      "category": "health-science",
+      "label": "مغز",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/brain_3d.png"
+    },
+    {
+      "id": "microbe",
+      "category": "health-science",
+      "label": "میکروب",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/microbe_3d.png"
+    },
+    {
+      "id": "microscope",
+      "category": "health-science",
+      "label": "میکروسکوپ",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/microscope_3d.png"
+    },
+    {
+      "id": "footprints",
+      "category": "health-fitness",
+      "label": "ردپا",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/footprints_3d.png"
+    },
+    {
+      "id": "dog",
+      "category": "animals",
+      "label": "سگ",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/dog_3d.png"
+    },
+    {
+      "id": "cat",
+      "category": "animals",
+      "label": "گربه",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/cat_3d.png"
+    },
+    {
+      "id": "mountain",
+      "category": "nature",
+      "label": "کوه",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/mountain_3d.png"
+    },
+    {
+      "id": "sun",
+      "category": "nature",
+      "label": "خورشید",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/sun_3d.png"
+    },
+    {
+      "id": "laptop",
+      "category": "technology",
+      "label": "لپ‌تاپ",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/laptop_3d.png"
+    },
+    {
+      "id": "books",
+      "category": "education",
+      "label": "کتاب‌ها",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/books_3d.png"
+    },
+    {
+      "id": "rocket",
+      "category": "technology",
+      "label": "موشک",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/rocket_3d.png"
+    },
+    {
+      "id": "camera",
+      "category": "media",
+      "label": "دوربین",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/camera_3d.png"
+    },
+    {
+      "id": "briefcase",
+      "category": "business",
+      "label": "کیف اداری",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/briefcase_3d.png"
+    }
+  ]
+}
