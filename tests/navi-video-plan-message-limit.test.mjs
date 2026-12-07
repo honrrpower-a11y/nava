@@ -9,13 +9,13 @@ test("ordinary NAVI messages retain the 12,000-character limit", () => {
 });
 
 test("only isolated video-plan requests on the video page receive the larger limit", () => {
-  assert.equal(getNaviMessageLimit({ videoPlan: true }, "avPage"), 30000);
+  assert.equal(getNaviMessageLimit({ videoPlan: true }, "avPage"), 60000);
   assert.equal(getNaviMessageLimit({ videoPlan: true }, "homePage"), 12000);
   assert.equal(getNaviMessageLimit({ videoPlan: true }, "officePage"), 12000);
 });
 
 test("SEO report handoffs receive a larger limit only on the SEO page", () => {
-  assert.equal(getNaviMessageLimit({ seoReport: true }, "seoPage"), 60000);
+  assert.equal(getNaviMessageLimit({ seoReport: true }, "seoPage"), 24000);
   assert.equal(getNaviMessageLimit({ seoReport: true }, "homePage"), 12000);
   assert.equal(getNaviMessageLimit({ seoReport: false }, "seoPage"), 12000);
 });

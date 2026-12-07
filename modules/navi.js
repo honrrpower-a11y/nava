@@ -2851,7 +2851,9 @@ export async function requestGemini({
           storyPlan,
           seoStrategy,
           ordinaryChat,
-          maxAttempts: 1,
+          // Fallback providers can also fail transiently. Retry once rather
+          // than abandoning a model after a single overloaded response.
+          maxAttempts: NAVI_GEMINI_MAX_ATTEMPTS,
           fetchImpl
         });
         console.info("[NAVI] Gemini fallback model succeeded", {

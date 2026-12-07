@@ -255,7 +255,7 @@
       resultStatusNavi("طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد؛ پاسخ عمومی پذیرفته نشد و برای اصلاح با حفظ موضوع واقعی برگردانده می‌شود.");
       return false;
     }
-    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
+    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
     // Media is never fabricated: stray photo references are ignored in text-only jobs.
@@ -324,7 +324,7 @@
         imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
         imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)) : 0,
         imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(scene.imageSoundReason||"").slice(0,180) : "",
-        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => element && typeof element==="object" ? {...element,type:element.type==="rectangle"?"rect":element.type,motion:["static","float","pulse","draw"].includes(element.motion||"static")?(element.motion||"static"):(element.motion==="spin"?"pulse":"static")} : element) : [],
+        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const type=rawType==="shape"?(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow"].includes(shapeType)?shapeType:"circle"):({rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"}[rawType]||rawType); const rawSound=String(element.motion||"static"); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop"}[rawSymbol]||rawSymbol); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
@@ -344,6 +344,37 @@
           ? { ...scene.frame, enabled: scene.frame.enabled ?? false, shape: enumValue(scene.frame.shape, allowed.frameShape, "portrait"), title: scene.frame.title ?? "" }
           : { enabled: false, shape: "portrait", title: "" }
       };
+    });
+    // Deterministically repair incomplete no-photo graphics before validation.
+    // These are renderer-safe primitives, so a missing icon/shape never triggers
+    // a slow second model call for a repair the client can perform exactly.
+    plan.scenes.forEach((scene, sceneIndex) => {
+      if (!scene || typeof scene !== "object" || (scene.images || []).length) return;
+      const elements = Array.isArray(scene.graphicElements) ? scene.graphicElements : [];
+      const aliases = { smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone", coffee: "cup", notebook: "laptop" };
+      elements.forEach(element => {
+        if (element && element.type === "icon") {
+          const symbol = String(element.symbol || "").toLowerCase();
+          element.symbol = aliases[symbol] || symbol;
+          if (!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
+            element.symbol = /مطالع|کتاب|درس|دانش/.test((scene.layers || []).map(layer => layer.text || "").join(" ")) ? "book" : "lightbulb";
+          }
+        }
+      });
+      if (!elements.some(element => element?.type === "icon")) {
+        const copy = (scene.layers || []).map(layer => String(layer?.text || "")).join(" ");
+        const symbol = /گوشی|موبایل|تلفن/.test(copy) ? "phone" : /مطالع|کتاب|درس|دانش/.test(copy) ? "book" : /استراحت|آرامش/.test(copy) ? "sun" : "lightbulb";
+        elements.unshift({ type: "icon", symbol, x: 78, y: 22, width: 14, height: 14, color: scene.accentColor || "#e5bd62", opacity: 0.95, rotation: 0, filled: true, motion: "float" });
+      }
+      const safeShapes = [
+        { type: "rect", x: 12, y: 64, width: 76, height: 1.5, color: scene.accentColor || "#e5bd62", opacity: 0.65, rotation: 0, filled: true, motion: "draw" },
+        { type: "circle", x: 18 + (sceneIndex % 3) * 8, y: 82, width: 5, height: 5, color: scene.accentColor || "#e5bd62", opacity: 0.75, rotation: 0, filled: true, motion: "pulse" }
+      ];
+      for (const shape of safeShapes) {
+        if (elements.length >= 3) break;
+        elements.push(shape);
+      }
+      scene.graphicElements = elements.slice(0, 16);
     });
     // NAVI interprets the brief semantically before the renderer validates the plan.
     // Production instructions are metadata, never material that must be printed on screen.
@@ -492,6 +523,26 @@
       if(!failed?.frame||typeof failed.frame.enabled!=="boolean"||!allowed.frameShape.includes(failed.frame.shape))issues.push("frame");
       if(!Array.isArray(failed?.layers))issues.push("layers");
       if(!Array.isArray(failed?.graphicElements))issues.push("graphicElements");
+      const failedGraphics=Array.isArray(failed?.graphicElements)?failed.graphicElements:[];
+      if(!failed.images?.length&&failedGraphics.length<3)issues.push("graphicElements.count<3");
+      if(!failed.images?.length&&!failedGraphics.some(element=>element?.type==="icon"))issues.push("graphicElements.icon.missing");
+      failedGraphics.forEach((element,index)=>{
+        const prefix="graphicElements["+(index+1)+"]";
+        if(!element||!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","icon"].includes(element.type))issues.push(prefix+".type");
+        if(element?.type==="icon"&&!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol))issues.push(prefix+".symbol="+String(element?.symbol||"missing"));
+        if(!["static","float","pulse","draw"].includes(element?.motion||"static"))issues.push(prefix+".motion");
+        if(![element?.x,element?.y,element?.width,element?.height].every(value=>Number.isFinite(Number(value))))issues.push(prefix+".geometry");
+        if(!/^#[0-9a-f]{6}$/i.test(String(element?.color||"")))issues.push(prefix+".color");
+      });
+      if(Array.isArray(failed?.layers))failed.layers.forEach((layer,index)=>{
+        const prefix="layers["+(index+1)+"]";
+        for(const key of ["position","align","motion","exit","font","style","orientation"])if(!allowed[key].includes(layer?.[key]))issues.push(prefix+"."+key);
+        if(!allowed.reveal.includes(layer?.reveal||"none"))issues.push(prefix+".reveal");
+        if(!allowed.sound.includes(layer?.sound||"none"))issues.push(prefix+".sound");
+        if(!Number.isFinite(Number(layer?.delay))||Number(layer.delay)<0||Number(layer.delay)>Number(failed.duration))issues.push(prefix+".delay");
+        if(!Number.isFinite(Number(layer?.size))||Number(layer.size)<=0||Number(layer.size)>240)issues.push(prefix+".size");
+        if(!/^#[0-9a-f]{6}$/i.test(String(layer?.color||"")))issues.push(prefix+".color");
+      });
       resultStatusNavi("طرح ناوی در صحنه "+(invalidScene+1)+" با محدودیت‌های اجرایی موتور سازگار نیست ("+(issues.join("، ")||"جزئیات گرافیک یا لایه‌های متن")+"). هیچ تنظیمی اعمال نشد؛ طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;
     }
     const briefDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
@@ -585,7 +636,7 @@
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ هر مورد requiredContent را حداقل یک بار با همان عبارت کلیدی و واژه‌های اصلی، به‌صورت پیوسته در یکی از لایه‌های متن قرار بده تا اعتبارسنجی پوشش آن را تأیید کند؛ مترادف یا توضیح کلی جایگزین عبارت کلیدی نمی‌شود. اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. برای هر صحنه، چه عکس‌دار و چه گرافیکی بدون عکس، imageSound را از افکت‌های مجاز انتخاب کن، imageSoundDelay و imageSoundReason را کامل بده؛ imageSound=none فقط در صورت درخواست صریح حذف همه افکت‌ها مجاز است. در خروجی حتماً creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline حداقل دو موردی را نیز بازتولید کن تا بریف قابل نمایش باشد؛ سپس briefInterpretation را با copyMode برابر generate یا verbatim، فهرست requiredContent برای محتوای واقعی، و productionDirectives برای دستورهای اجرایی بیاور؛ دستورهای تولید هرگز متن روی تصویر نیستند. در هر صحنه بدون عکس حتماً ۳ تا ۸ graphicElements تولید کن؛ از شکل‌های هندسی فقط برای ساختار و تأکید استفاده کن و دست‌کم یک تصویرک معنایی مرتبط با موضوع بساز: type=icon و symbol را از کتابخانهٔ معنایی گسترده انتخاب کن: runner/dumbbell/barbell/yoga/ball/book/brain/leaf/chart/lightbulb/globe/puzzle/palette/image/code/wifi/ruler/gear/carrot/jar/cookingpot/apple/bread/cup/utensils/plane/suitcase/map/car/house/school/graduationcap/microscope/atom/stethoscope/heart/tooth/medicine/camera/music/microphone/film/shoppingcart/wallet/bank/plant/flower/sun/cloud/moon/water/mountain/trophy/clock/calendar/phone/laptop/lock/shield/people/handshake/megaphone. موضوع هر صحنه را از بریف استخراج کن و نزدیک‌ترین تصویرک معنایی را انتخاب کن؛ اگر یک موضوع چند مفهوم دارد، ۲ تا ۳ تصویرک مرتبط را در صحنه‌های مناسب پخش کن. اگر موضوع در کتابخانه نام ندارد، با ترکیب چند تصویرک عمومی و primitiveهای Canvas نزدیک‌ترین نماد بصری را بساز؛ هرگز یک آیکون نامرتبط را صرفاً برای پر کردن صحنه انتخاب نکن. تصویرک باید معنای موضوع را منتقل کند، نه فقط تزئین باشد. برای ورزش و حرکت، تصویرک دونده/بدن در حرکت، دمبل، هالتر یا توپ را متناسب با پیام انتخاب کن؛ صرفاً چند دایره و مثلث جای تصویرسازی موضوعی را نمی‌گیرد. برای icon نیز x/y/width/height، رنگ هگز، opacity، rotation و motion را تعیین کن. ترکیب صحنه‌ها باید از نظر چیدمان و تصویرک‌ها متنوع باشد. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone و coffee به cup)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. فقط وقتی خطا صریحاً به requiredContent یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -1307,7 +1358,7 @@
       "",
       "۴) صدای هوشمند تصاویر:",
       "- در حالت پیش‌فرض برای تک‌تک صحنه‌ها، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت شنیدنی و متناسب با محتوای بصری و نقش روایی همان صحنه انتخاب کن. در صحنه بدون عکس، افکت را با ورود عنصر گرافیکی یا تأکید روایی هماهنگ کن؛ برای صحنه‌های متوالی افکت تکراری انتخاب نکن و صدا را از روی transition حدس نزن. فقط اگر کاربر صریحاً حذف افکت‌های صوتی را خواسته است imageSound=none مجاز است.",
-      "- برای هر صحنه imageSound، imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب افکت را توضیح دهد. این قرارداد برای صحنه‌های بدون عکس نیز اجباری است.",
+      "- برای هر صحنه imageSound را فقط از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن (در حالت عادی none ممنوع است)؛ imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب افکت را توضیح دهد. این قرارداد برای صحنه‌های بدون عکس نیز اجباری است.",
       "",
       "۵) ریتم و کیفیت نهایی:",
       "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
