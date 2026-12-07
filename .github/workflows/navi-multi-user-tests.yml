@@ -33,4 +33,4 @@ jobs:
       - name: Check JavaScript syntax
         run: node --check index.js && node --check app.js && node --check modules/navi.js && node --check modules/navi-auth.js && node --check modules/navi-memory.js
       - name: Run NAVI tests
-        run: find tests -maxdepth 1 -name '*.test.mjs' ! -name 'navi-video-html-css.browser.test.mjs' -print0 | xargs -0 node --test
+        run: find tests -maxdepth 1 -name '*.test.mjs' ! -name '*.browser.test.mjs' -print0 | xargs -0 node --test
