@@ -7,7 +7,7 @@ const file = resolve('video-engine/navi-studio/prototypes/carrot-graphic-step-01
 const html = await readFile(file, 'utf8');
 assert.match(html, /<html lang="fa" dir="rtl">/);
 assert.doesNotMatch(html, /<svg\b/i);
-assert.match(html, /data:image\/png;base64,/);
+assert.match(html, /carrot_3d\.png/);
 assert.match(html, /Microsoft Fluent Emoji/);
 
 const browser = await chromium.launch({ headless: true });
@@ -15,7 +15,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.setContent(html, { waitUntil: 'load' });
+  await page.goto('file://' + file, { waitUntil: 'load' });
   await page.screenshot({ path: '/tmp/navi-carrot-graphic-step-01.png', fullPage: true });
   const metrics = await page.evaluate(() => {
     const poster = document.querySelector('.poster').getBoundingClientRect();
