@@ -361,7 +361,15 @@
         ...(scene.layers || []).map(layer => String(layer?.text || ""))
       ].join(" ").normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
       let semanticSymbols = [];
-      if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
+      if (/هشدار|اخطار|خطر|احتیاط/.test(semanticContext)) semanticSymbols = ["warning", "error", "info"];
+      else if (/خطا|اشتباه|ناموفق|شکست/.test(semanticContext)) semanticSymbols = ["error", "warning", "info"];
+      else if (/موفق|تأیید|تایید|انجام شد|درست است/.test(semanticContext)) semanticSymbols = ["success", "info", "chat-bubble"];
+      else if (/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/.test(semanticContext)) semanticSymbols = ["robot", "brain", "laptop"];
+      else if (/شبکه.?های اجتماعی|اینستاگرام|تلگرام|یوتیوب|پیام.?رسان|محتوای دیجیتال/.test(semanticContext)) semanticSymbols = ["chat-bubble", "smartphone", "wifi"];
+      else if (/وب|اینترنت|سایت|مرورگر|کامپیوتر|رایانه|برنامه.?نویسی|سرور/.test(semanticContext)) semanticSymbols = ["desktop-computer", "wifi", "smartphone"];
+      else if (/فضای مجازی|واقعیت مجازی|بازی آنلاین|جهان دیجیتال/.test(semanticContext)) semanticSymbols = ["globe", "robot", "wifi"];
+      else if (/گوشی|موبایل|پیام|اعلان|ارتباط/.test(semanticContext)) semanticSymbols = ["smartphone", "chat-bubble", "wifi"];
+      else if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
       else if (/زولبیا|شیرینی|سرخ.?کردن|روغن داغ/.test(semanticContext)) semanticSymbols = ["utensils", "cookingpot", "clock"];
       else if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(semanticContext)) semanticSymbols = ["avocado", "banana", "broccoli"];
       else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["running-shoe", "running-shirt", "red-heart"];

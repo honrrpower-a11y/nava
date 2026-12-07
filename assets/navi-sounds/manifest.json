@@ -32,9 +32,8 @@
       "category": "alert",
       "path": "assets/navi-sounds/ui-error.ogg",
       "source": "Kenney Interface Sounds",
-      "sourceFile": "Audio/bad1.ogg",
-      "license": "CC0-1.0",
-      "duration": 0.3
+      "sourceFile": "bad1.ogg (Kenney Interface Sounds mirror filename)",
+      "license": "CC0-1.0"
     },
     {
       "id": "ui-glitch",
