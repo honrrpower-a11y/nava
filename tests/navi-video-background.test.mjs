@@ -153,13 +153,18 @@ test("NAVI applies the detailed-lesson threshold only to explicit full or step-b
   assert.match(video, /طرح آموزشی هنوز فقط تیتر یا خلاصه است/);
 });
 
-test("NAVI normalizes the common rectangle graphic alias to the supported rect primitive", () => {
-  assert.match(video, /element\.type==="rectangle"\?"rect":element\.type/);
+test("NAVI normalizes common card and shape graphic aliases to supported primitives", () => {
+  assert.match(video, /rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"/);
+  assert.match(video, /rawType==="shape"\?/);
 });
 
 test("NAVI normalizes unsupported graphic animation motions before renderer validation", () => {
-  assert.match(video, /motion:\["static","float","pulse","draw"\]\.includes\(element\.motion\|\|"static"\)\?/);
-  assert.match(video, /element\.motion==="spin"\?"pulse":"static"/);
+  assert.match(video, /\["static","float","pulse","draw"\]\.includes\(rawSound\)/);
+  assert.match(video, /rawSound==="spin"\?"pulse":"static"/);
+});
+
+test("NAVI accepts sound cues already implemented by the audio renderer", () => {
+  assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"\]/);
 });
 
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
