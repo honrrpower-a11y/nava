@@ -274,7 +274,7 @@
       const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
       const hasImages = rawImages.length > 0;
       const requestedImageSoundDelay=Number(scene.imageSoundDelay);
-      if(!allowed.imageSound.includes(scene.imageSound))throw new Error("نوع افکت صوتی صحنه معتبر نیست.");
+      if(activeNaviCreativeDefaults.imageSound&&!allowed.imageSound.includes(scene.imageSound))throw new Error("نوع افکت صوتی صحنه معتبر نیست.");
       if(activeNaviCreativeDefaults.imageSound&&scene.imageSound==="none")throw new Error("NAVI باید برای هر صحنه، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت صوتی متناسب انتخاب کند؛ سکوت فقط با درخواست صریح کاربر مجاز است.");
       if(activeNaviCreativeDefaults.imageSound&&(!Number.isFinite(requestedImageSoundDelay)||requestedImageSoundDelay<0||requestedImageSoundDelay>Number(scene.duration)))throw new Error("NAVI باید زمان افکت صوتی هر صحنه را با imageSoundDelay مشخص کند.");
       if(activeNaviCreativeDefaults.imageSound&&!String(scene.imageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت صوتی هر صحنه را ثبت کند.");
