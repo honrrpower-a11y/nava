@@ -87,7 +87,11 @@ await page.addInitScript(() => {
       service: detail.service || "",
       videoPlan: detail.videoPlan === true,
       status: String(detail.status || "").slice(0, 500),
-      reply: String(detail.reply || "").slice(0, 6000)
+      reply: String(detail.reply || "").slice(0, 800),
+      replyLength: String(detail.reply || "").length,
+      replyTail: String(detail.reply || "").slice(-1200),
+      replyEndsWithBrace: String(detail.reply || "").trim().endsWith("}"),
+      replyJsonValid: (() => { try { JSON.parse(String(detail.reply || "")); return true; } catch { return false; } })()
     };
     window.__navaVideoPlanEvents.push(record);
     window.setTimeout(() => {
