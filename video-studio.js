@@ -206,7 +206,12 @@
     const findPlan=(source,depth=0)=>{
       if(depth>3)return null;
       const candidate=String(source||"").replace(/^\uFEFF/,"").trim();
-      for(let first=candidate.indexOf("{");first>=0;first=candidate.indexOf("{",first+1)){
+      // Some model responses insert standalone Persian scene headings between
+      // JSON scene objects (for example: "گام اول (5 ثانیه)"). These are
+      // presentation labels, not scene data. Remove only those heading lines
+      // before parsing; preserve every character inside quoted JSON strings.
+      const parseCandidate=candidate.replace(/^[ \t]*(?:مقدمه|گام|صحنه|پایان|نتیجه|جمع‌بندی)[^\r\n]*\(\s*\d+(?:\.\d+)?\s*(?:ثانیه|seconds?)\s*\)[ \t]*\r?\n/gmi,"");
+      for(let first=parseCandidate.indexOf("{");first>=0;first=parseCandidate.indexOf("{",first+1)){
         let level=0,inString=false,escaped=false;
         for(let i=first;i<candidate.length;i++){
           const ch=candidate[i];
@@ -215,7 +220,7 @@
           if(ch==="{")level++;else if(ch==="}")level--;
           if(level===0){
             try{
-              const parsed=JSON.parse(candidate.slice(first,i+1));
+              const parsed=JSON.parse(parseCandidate.slice(first,i+1));
               if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes))return parsed;
               if(typeof parsed?.reply==="string"){const nested=findPlan(parsed.reply,depth+1);if(nested)return nested;}
               if(typeof parsed?.content==="string"){const nested=findPlan(parsed.content,depth+1);if(nested)return nested;}
