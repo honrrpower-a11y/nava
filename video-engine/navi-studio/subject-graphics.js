@@ -1,4 +1,4 @@
-const SUBJECTS = Object.freeze(["food", "fitness", "nature", "education"]);
+const SUBJECTS = Object.freeze(["food", "fitness", "nature", "education", "technology", "business", "science", "travel"]);
 const ART = {
  food: { title: "خوراکی", markup: '<div class="food-art" role="img" aria-label="هویج تازه با برگ‌های سبز"><div class="carrot"><i></i><i></i><i></i></div><i class="leaf leaf-a"></i><i class="leaf leaf-b"></i><i class="leaf leaf-c"></i><span class="shadow"></span></div>' },
  fitness: { title: "ورزش", markup: '<div class="fitness-art" role="img" aria-label="شمایل دونده در حال حرکت"><div class="runner"><i class="head"></i><i class="torso"></i><i class="arm arm-a"></i><i class="arm arm-b"></i><i class="leg leg-a"></i><i class="leg leg-b"></i></div><b class="motion m-a"></b><b class="motion m-b"></b><b class="motion m-c"></b></div>' },
