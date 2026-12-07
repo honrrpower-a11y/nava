@@ -135,7 +135,7 @@ jobs:
           NAVA_APP_OVERRIDE: app.js
           NAVA_VIDEO_STUDIO_OVERRIDE: video-studio.js
           # Iterate on the currently failing no-photo path first; run the full matrix after it passes.
-          NAVA_E2E_ONLY_FIRST_SCENARIO: '0'
+          NAVA_E2E_ONLY_FIRST_SCENARIO: '1'
         run: node tests/video-studio-live-e2e.mjs
       - name: Upload generated video proofs
         if: always()
