@@ -546,7 +546,7 @@
       const retry=window.navaVideoNaviRequest({message:activeNaviPlanPrompt+"\\n\\nتلاش قبلی به دلیل خطای ارتباطی متوقف شد: "+message+". همان درخواست را کامل پاسخ بده و فقط JSON معتبر طرح صحنه را برگردان.",videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
       if(retry)return;
     }
-    smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;
+    smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
     resultStatusNavi("ارتباط با NAVI پس از تلاش‌های محدود ناموفق ماند: "+message+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند. بعداً دوباره تلاش کن.");
   });
   window.addEventListener("nava:navi-reply",event=>{
@@ -575,6 +575,7 @@
         naviAutoRenderPending=true;
         setTimeout(()=>{if(!renderBtn.disabled)renderBtn.click();else{naviAutoRenderPending=false;say("طرح ناوی اعمال شد، اما دکمه ساخت هنوز مشغول است.");}},250);
       }else{
+        naviAutoRenderPending=false;
         const failedStatus=applyError
           ?"اعمال طرح ناوی با خطای اجرایی متوقف شد: "+applyError
           :"ناوی پس از دو بار بازبینی هم طرح معتبر تولید نکرد؛ هیچ تنظیمی حدسی اعمال نشد. بریف را دوباره ارسال کن.";
@@ -1580,6 +1581,7 @@
       try{videoSource?.close();}catch(_){}
       try{audioSource?.close();}catch(_){}
       try{if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel();}catch(_){}
+      naviAutoRenderPending=false;
       if(error?.message!=="render-cancelled")console.warn("NAVA Mediabunny render:",error);
       return false;
     }
@@ -1673,6 +1675,7 @@
       }
       recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
       recorder.onerror=()=>{
+        naviAutoRenderPending=false;
         stream.getTracks().forEach(t=>t.stop());if(musicElement)musicElement.pause();
         recording=false;renderBtn.disabled=false;previewBtn.disabled=false;
         if(renderTimer){clearInterval(renderTimer);renderTimer=0;}
@@ -1687,7 +1690,7 @@
         lowPowerRender=false;resize();drawFrame(0);
         const actualMime=recorder?.mimeType||mime;
         let blob=new Blob(chunks,{type:actualMime});
-        if(!blob.size){renderBtn.disabled=false;previewBtn.disabled=false;say("فایل ویدئو خالی ساخته شد؛ لطفاً دوباره تلاش کن.");return;}
+        if(!blob.size){naviAutoRenderPending=false;renderBtn.disabled=false;previewBtn.disabled=false;say("فایل ویدئو خالی ساخته شد؛ لطفاً دوباره تلاش کن.");return;}
         let extension=actualMime.toLowerCase().startsWith("video/mp4")?"mp4":"webm";
         const expectsAudio=!!((musicEnabled&&musicElement)||renderStorySounds);
         // Do not hand out a silent export: verify the captured audio track before publishing it.
@@ -1700,7 +1703,7 @@
           }catch(error){console.warn("NAVA export audio validation:",error);}
           finally{try{checkInput?.dispose();}catch(_){}}
           if(!hasAudioTrack){
-            renderBtn.disabled=false;previewBtn.disabled=false;
+            naviAutoRenderPending=false;renderBtn.disabled=false;previewBtn.disabled=false;
             say("ترک صدای خروجی تأیید نشد؛ برای جلوگیری از تحویل ویدئوی بی‌صدا، فایل منتشر نشد. دوباره با صدای ورودی امتحان کن.");
             return;
           }
