@@ -167,6 +167,10 @@ test("NAVI accepts sound cues already implemented by the audio renderer", () => 
   assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"\]/);
 });
 
+test("NAVI normalizes the unsupported coffee icon alias to the supported cup icon", () => {
+  assert.match(video, /rawSymbol==="coffee"\?"cup":rawSymbol/);
+});
+
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
   assert.match(app, /Internal video scene plans are renderer payloads, never user-facing chat/);
   assert.match(app, /nava\\.video\\.scene-plan\\.v1/);
