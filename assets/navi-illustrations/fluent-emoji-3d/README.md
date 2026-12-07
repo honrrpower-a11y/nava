@@ -1,6 +1,6 @@
 # NAVA Illustration Asset Pack
 
-A locally hosted, reusable set of 19 transparent PNG illustrations for NAVA's graphic/video compositions.
+A locally hosted, reusable set of 37 transparent PNG illustrations for NAVA's graphic/video compositions.
 
 ## Source and license
 - Source: Microsoft Fluent Emoji — https://github.com/microsoft/fluentui-emoji
@@ -9,7 +9,7 @@ A locally hosted, reusable set of 19 transparent PNG illustrations for NAVA's gr
 - Original 3D PNG assets are retained as PNG files; no SVG, external runtime fetch, or model dependency.
 
 ## Included coverage
-Food and produce, health/science, fitness, animals, nature, technology, education, media, and business.
+Food and produce, health/science, fitness, time, animals, nature, geography, technology, education, media, ideas, and business.
 
 ## Use
 Read `manifest.json` for stable semantic IDs, Persian labels, categories, and repository-relative paths. Resolve the selected asset against the app's static asset base URL; do not hardcode a separate illustration per topic. Use contain/object-fit:contain to preserve the transparent illustration bounds. Keep the text layer separate from the image layer.
