@@ -581,6 +581,7 @@
       if(!applied&&naviPlanRetryCount<2&&typeof window.navaVideoNaviRequest==="function"){
         naviPlanRetryCount++;
         const validationReason=(String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.")+(applyError?"؛ خطای اجرایی تحلیل پاسخ: "+applyError:"")).slice(0,1200);
+        window.__navaVideoLastPlanValidation=validationReason;
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
