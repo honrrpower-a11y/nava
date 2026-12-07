@@ -223,6 +223,8 @@ test("NAVI generated Persian text uses a readable non-Nastaliq default and slowe
   assert.match(video, /font:\s*enumValue\([^\n]+allowed\.font,\s*"Tahoma, sans-serif"\)/);
   assert.match(video, /const layerFont=layer\.font&&layer\.font!=="auto"\?layer\.font:"Tahoma, sans-serif"/);
   assert.match(video, /Math\.max\(2\.4,words\/2\.4\)/);
+  assert.match(video, /فونت پیش‌فرض تمام متن‌های فارسی باید Tahoma, sans-serif/);
+  assert.match(video, /حداکثر حدود ۲٫۴ کلمه در ثانیه/);
   assert.match(video, /Math\.round\(32\*w\/540\).*lineH=fontSize\*1\.45/);
   assert.doesNotMatch(video, /\["Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"\]/);
 });
