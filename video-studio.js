@@ -255,7 +255,7 @@
       resultStatusNavi("طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد؛ پاسخ عمومی پذیرفته نشد و برای اصلاح با حفظ موضوع واقعی برگردانده می‌شود.");
       return false;
     }
-    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
+    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
     // Media is never fabricated: stray photo references are ignored in text-only jobs.
@@ -1247,6 +1247,26 @@
     });
     return events;
   }
+  const naviSoundTypeMap={notification:"ui-confirm",alert:"ui-error",glitch:"ui-glitch",computer:"computer-noise-1",web:"digital-blip",virtual:"digital-rise",social:"digital-two-tone",ai:"digital-power",robot:"computer-noise-2",network:"digital-two-tone",message:"ui-click"};
+  const naviSoundBuffers=new Map();
+  let naviSoundManifestPromise=null;
+  async function preloadNaviSoundEffects(story){
+    if(!audioContext)return;
+    const requested=[...new Set(collectVideoSoundEvents(story).map(event=>naviSoundTypeMap[event.type]).filter(Boolean))].filter(id=>!naviSoundBuffers.has(id));
+    if(!requested.length)return;
+    try{
+      naviSoundManifestPromise ||= fetch(new URL("assets/navi-sounds/manifest.json",document.baseURI)).then(response=>{if(!response.ok)throw new Error("NAVI sound manifest unavailable");return response.json();});
+      const manifest=await naviSoundManifestPromise;
+      await Promise.all(requested.map(async id=>{
+        const item=manifest?.sounds?.find(sound=>sound?.id===id);
+        if(!item?.path)throw new Error("NAVI sound asset missing: "+id);
+        const response=await fetch(new URL(item.path,document.baseURI));
+        if(!response.ok)throw new Error("NAVI sound download failed: "+id);
+        const buffer=await audioContext.decodeAudioData(await response.arrayBuffer());
+        naviSoundBuffers.set(id,buffer);
+      }));
+    }catch(error){console.warn("NAVI sound asset fallback:",error?.message||error);}
+  }
   function scheduleSoundEffects(story,destination,startAt,offset=0){
     if(!audioContext||!destination)return;
     const events=collectVideoSoundEvents(story);
@@ -1255,6 +1275,8 @@
     const otherEvents=readyEvents.filter(event=>event.source!=="navi-image-sound").slice(0,48);
     [...transitionEvents,...otherEvents].sort((a,b)=>a.time-b.time).forEach(event=>{
       const at=startAt+Math.max(0,event.time-offset);
+      const assetId=naviSoundTypeMap[event.type],assetBuffer=assetId&&naviSoundBuffers.get(assetId);
+      if(assetBuffer){const source=audioContext.createBufferSource(),gain=audioContext.createGain();source.buffer=assetBuffer;gain.gain.setValueAtTime(event.source==="navi-image-sound"?.72:.48,at);source.connect(gain);gain.connect(destination);source.start(at);const maxDuration=(event.type==="computer"||event.type==="robot")?1.8:assetBuffer.duration;source.stop(at+Math.min(assetBuffer.duration,maxDuration));previewSoundNodes.push(source);return;}
       const makeTone=(frequency,endFrequency,offset,duration,volume,wave="sine")=>{
         const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type=wave;osc.frequency.setValueAtTime(frequency,at+offset);if(endFrequency)osc.frequency.exponentialRampToValueAtTime(Math.max(30,endFrequency),at+offset+duration);gain.gain.setValueAtTime(.0001,at+offset);gain.gain.exponentialRampToValueAtTime(volume,at+offset+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+offset+duration);osc.connect(gain);gain.connect(destination);osc.start(at+offset);osc.stop(at+offset+duration+.03);previewSoundNodes.push(osc);
       };
@@ -1292,6 +1314,7 @@
     if(!previewMasterGain){previewMasterGain=audioContext.createGain();previewMasterGain.connect(audioContext.destination);}
     previewMasterGain.gain.setValueAtTime(previewMuted?0:1,audioContext.currentTime);
     await audioContext.resume();
+    await preloadNaviSoundEffects(story);
     if(hasEffects)scheduleSoundEffects(story,previewMasterGain,audioContext.currentTime+.035,previewOffset);
     if(musicElement){
       if(!audioSource||!musicGain){
@@ -1435,7 +1458,7 @@
       "",
       "۴) صدای هوشمند تصاویر:",
       "- در حالت پیش‌فرض برای تک‌تک صحنه‌ها، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت شنیدنی و متناسب با محتوای بصری و نقش روایی همان صحنه انتخاب کن. در صحنه بدون عکس، افکت را با ورود عنصر گرافیکی یا تأکید روایی هماهنگ کن؛ برای صحنه‌های متوالی افکت تکراری انتخاب نکن و صدا را از روی transition حدس نزن. فقط اگر کاربر صریحاً حذف افکت‌های صوتی را خواسته است imageSound=none مجاز است.",
-      "- برای هر صحنه imageSound را فقط از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن (در حالت عادی none ممنوع است)؛ imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب افکت را توضیح دهد. این قرارداد برای صحنه‌های بدون عکس نیز اجباری است.",
+      "- برای هر صحنه imageSound را فقط از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type|notification|alert|computer|web|virtual|social|ai|robot|network|message|glitch انتخاب کن (در حالت عادی none ممنوع است). برای هشدار/خطا از alert، اختلال تصویری از glitch، اعلان و تأیید از notification، کامپیوتر و پردازش از computer، وب و اینترنت از web، فضای مجازی و گذار دیجیتال از virtual، شبکه اجتماعی و پیام از social یا message، هوش مصنوعی از ai، ربات و سامانه خودکار از robot و ارتباط شبکه‌ای از network استفاده کن؛ از افکت‌های عمومی فقط وقتی استفاده کن که با صحنه متناسب‌ترند. imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب افکت را توضیح دهد. این قرارداد برای صحنه‌های بدون عکس نیز اجباری است.",
       "",
       "۵) ریتم و کیفیت نهایی:",
       "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
@@ -1585,6 +1608,7 @@
         if(!AudioContextClass)return false;
         if(!audioContext)audioContext=new AudioContextClass();
         await audioContext.resume();
+        await preloadNaviSoundEffects(renderStory);
         const sampleRate=lowPower?32000:48000,frameCount=Math.max(1,Math.ceil(renderDuration*sampleRate));
         audioBuffer=audioContext.createBuffer(2,frameCount,sampleRate);
         if(musicEnabled&&(musicUrl||musicFile)){
@@ -1607,6 +1631,8 @@
         const otherSoundEvents=soundEvents.filter(event=>event.source!=="navi-image-sound").slice(0,48);
         [...transitionEvents,...otherSoundEvents].sort((a,b)=>a.time-b.time).forEach(event=>{
           const start=Math.max(0,Math.floor(event.time*sampleRate));if(start>=frameCount)return;
+          const assetId=naviSoundTypeMap[event.type],assetBuffer=assetId&&naviSoundBuffers.get(assetId);
+          if(assetBuffer){const sourceData=assetBuffer.getChannelData(0),maxDuration=(event.type==="computer"||event.type==="robot")?1.8:assetBuffer.duration,count=Math.min(frameCount-start,Math.ceil(Math.min(assetBuffer.duration,maxDuration)*sampleRate));for(let n=0;n<count;n++){const sourceIndex=Math.min(sourceData.length-1,Math.floor(n*assetBuffer.sampleRate/sampleRate));addSample(start+n,sourceData[sourceIndex]*(event.source==="navi-image-sound"?.72:.48));}return;}
           const typeCount=event.reveal==="word"?Math.max(1,event.wordCount||1):Math.max(1,event.length||1);const duration=event.type==="page-turn"?.72:event.type==="whoosh"?.72:event.type==="sparkle"?.62:event.type==="impact"?.42:event.type==="chime"?.46:event.type==="rustle"?.36:event.type==="shutter"?.14:event.type==="click"?.07:event.type==="pop"?.22:event.type==="type"?(event.reveal==="word"?typeCount/1.8:event.reveal==="char"?typeCount/8:.64):.48;
           const count=Math.min(frameCount-start,Math.ceil(duration*sampleRate));
           for(let n=0;n<count;n++){
