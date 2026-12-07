@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GRAPHIC_SUBJECTS, renderSubjectIllustration, subjectGalleryDocument } from "../video-engine/navi-studio/subject-graphics.js";
 
-test("subject graphic library exposes four explicit deterministic categories", () => {
-  assert.deepEqual(GRAPHIC_SUBJECTS, ["food", "fitness", "nature", "education"]);
+test("subject graphic library exposes eight explicit deterministic categories", () => {
+  assert.deepEqual(GRAPHIC_SUBJECTS, ["food", "fitness", "nature", "education", "technology", "business", "science", "travel"]);
   for (const subject of GRAPHIC_SUBJECTS) {
     const a = renderSubjectIllustration(subject);
     const b = renderSubjectIllustration(subject);
@@ -14,7 +14,7 @@ test("subject graphic library exposes four explicit deterministic categories", (
   }
 });
 
-test("subject gallery is Persian RTL HTML with four semantic illustrations", () => {
+test("subject gallery is Persian RTL HTML with eight semantic illustrations", () => {
   const html = subjectGalleryDocument();
   assert.match(html, /<html lang="fa" dir="rtl">/);
   for (const subject of GRAPHIC_SUBJECTS) assert.match(html, new RegExp('data-subject="' + subject + '"'));
