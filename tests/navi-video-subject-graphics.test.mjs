@@ -22,6 +22,10 @@ test("subject gallery is Persian RTL HTML with four semantic illustrations", () 
   assert.match(html, /دونده در حال حرکت/);
   assert.match(html, /کوهستان/);
   assert.match(html, /کتاب باز/);
+  assert.match(html, /رایانه قابل حمل/);
+  assert.match(html, /نمودار رشد/);
+  assert.match(html, /میکروسکوپ/);
+  assert.match(html, /بالن هوای گرم/);
   assert.doesNotMatch(html, /<svg|<path\b|<circle\b|<rect\b/i);
 });
 
