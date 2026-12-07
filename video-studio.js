@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",naviAutoRenderPending=false,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -206,7 +206,12 @@
     const findPlan=(source,depth=0)=>{
       if(depth>3)return null;
       const candidate=String(source||"").replace(/^\uFEFF/,"").trim();
-      for(let first=candidate.indexOf("{");first>=0;first=candidate.indexOf("{",first+1)){
+      // Some model responses insert standalone Persian scene headings between
+      // JSON scene objects (for example: "گام اول (5 ثانیه)"). These are
+      // presentation labels, not scene data. Remove only those heading lines
+      // before parsing; preserve every character inside quoted JSON strings.
+      const parseCandidate=candidate.replace(/^[ \t]*(?:مقدمه|گام|صحنه|پایان|نتیجه|جمع‌بندی)[^\r\n]*\(\s*\d+(?:\.\d+)?\s*(?:ثانیه|seconds?)\s*\)[ \t]*\r?\n/gmi,"");
+      for(let first=parseCandidate.indexOf("{");first>=0;first=parseCandidate.indexOf("{",first+1)){
         let level=0,inString=false,escaped=false;
         for(let i=first;i<candidate.length;i++){
           const ch=candidate[i];
@@ -215,7 +220,7 @@
           if(ch==="{")level++;else if(ch==="}")level--;
           if(level===0){
             try{
-              const parsed=JSON.parse(candidate.slice(first,i+1));
+              const parsed=JSON.parse(parseCandidate.slice(first,i+1));
               if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes))return parsed;
               if(typeof parsed?.reply==="string"){const nested=findPlan(parsed.reply,depth+1);if(nested)return nested;}
               if(typeof parsed?.content==="string"){const nested=findPlan(parsed.content,depth+1);if(nested)return nested;}
@@ -268,12 +273,12 @@
       const rawLayers = Array.isArray(scene.layers) ? scene.layers : [];
       const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
       const hasImages = rawImages.length > 0;
-      if(hasImages){
-        const requestedImageSoundDelay=Number(scene.imageSoundDelay);
-        if(!allowed.imageSound.includes(scene.imageSound))throw new Error("NAVI باید برای هر صحنه عکس‌دار یک افکت صوتی متناسب انتخاب کند.");if(activeNaviCreativeDefaults.imageSound&&scene.imageSound==="none")throw new Error("NAVI باید به‌طور پیش‌فرض برای هر عکس افکت صوتی انتخاب کند؛ سکوت فقط با درخواست صریح کاربر مجاز است.");if(activeNaviCreativeDefaults.photoText&&!layers.length)throw new Error("NAVI باید به‌طور پیش‌فرض برای هر عکس خودش متن معنادار و متناسب تولید کند؛ حذف متن فقط با درخواست صریح کاربر مجاز است.");
-        if(!Number.isFinite(requestedImageSoundDelay)||requestedImageSoundDelay<0||requestedImageSoundDelay>Number(scene.duration))throw new Error("NAVI باید زمان افکت تصویر را به‌صورت imageSoundDelay مشخص کند.");
-        if(!String(scene.imageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت تصویر را ثبت کند.");
-      }
+      const requestedImageSoundDelay=Number(scene.imageSoundDelay);
+      if(activeNaviCreativeDefaults.imageSound&&!allowed.imageSound.includes(scene.imageSound))throw new Error("نوع افکت صوتی صحنه معتبر نیست.");
+      if(activeNaviCreativeDefaults.imageSound&&scene.imageSound==="none")throw new Error("NAVI باید برای هر صحنه، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت صوتی متناسب انتخاب کند؛ سکوت فقط با درخواست صریح کاربر مجاز است.");
+      if(activeNaviCreativeDefaults.imageSound&&(!Number.isFinite(requestedImageSoundDelay)||requestedImageSoundDelay<0||requestedImageSoundDelay>Number(scene.duration)))throw new Error("NAVI باید زمان افکت صوتی هر صحنه را با imageSoundDelay مشخص کند.");
+      if(activeNaviCreativeDefaults.imageSound&&!String(scene.imageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت صوتی هر صحنه را ثبت کند.");
+      if(hasImages&&activeNaviCreativeDefaults.photoText&&!layers.length)throw new Error("NAVI باید به‌طور پیش‌فرض برای هر عکس خودش متن معنادار و متناسب تولید کند؛ حذف متن فقط با درخواست صریح کاربر مجاز است.");
       const hasText = layers.length > 0;
       const requestedMode = scene.contentMode === "photo" ? "image" : scene.contentMode;
       const contentMode = hasImages ? (hasText ? "mixed" : "image") : (hasText ? "text" : requestedMode);
@@ -316,9 +321,9 @@
         layers: safeLayers,
         contentMode,
         transition: enumValue(!hasImages && scene.transition === "page-turn" ? "fade" : scene.transition, allowed.transition, "cut"),
-        imageSound: hasImages ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
-        imageSoundDelay: hasImages ? Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)) : 0,
-        imageSoundReason: hasImages ? String(scene.imageSoundReason||"").slice(0,180) : "",
+        imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
+        imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)) : 0,
+        imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(scene.imageSoundReason||"").slice(0,180) : "",
         graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => element && typeof element==="object" ? {...element,type:element.type==="rectangle"?"rect":element.type,motion:["static","float","pulse","draw"].includes(element.motion||"static")?(element.motion||"static"):(element.motion==="spin"?"pulse":"static")} : element) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
@@ -373,7 +378,9 @@
     if(!briefRequiredContent.length)briefRequiredContent=[creativeBrief.keyMessage||creativeBrief.title].filter(value=>typeof value==="string"&&value.trim());
     const briefProductionDirectives=Array.isArray(suppliedBriefInterpretation.productionDirectives)?suppliedBriefInterpretation.productionDirectives.filter(item=>typeof item==="string"&&item.trim()):[];
     const briefVerbatimText=typeof suppliedBriefInterpretation.verbatimText==="string"?suppliedBriefInterpretation.verbatimText:"";
-    if(briefCopyMode==="verbatim"&&!briefVerbatimText.trim())briefCopyMode="generate";
+    const originalBrief=normalizeBriefText(briefInput?.value||"");
+    const requestsVerbatimCopy=/(?:عیناً|بدون تغییر|همین متن|متن زیر|کلمه به کلمه|عین عبارت|متن دقیق|دقیقاً همین عبارت|همین عبارت)/.test(originalBrief);
+    if(briefCopyMode==="verbatim"&&(!briefVerbatimText.trim()||!requestsVerbatimCopy))briefCopyMode="generate";
     const briefInterpretation={...suppliedBriefInterpretation,copyMode:briefCopyMode,requiredContent:briefRequiredContent,productionDirectives:briefProductionDirectives,verbatimText:briefVerbatimText};
     plan.briefInterpretation=briefInterpretation;
     if(briefInterpretation.copyMode==="verbatim"){
@@ -387,7 +394,6 @@
       // Persian paraphrases/inflections should not fail an exact-sentence check.
       if(tokens.length&&covered/tokens.length<.65)briefCoverageIssues.push("محتوای اصلی «"+requirement+"»");
     }
-    const originalBrief=normalizeBriefText(briefInput?.value||"");
     const requestsNoPhotos=/بدون\s+(?:عکس|تصویر)/.test(originalBrief);
     if(requestsNoPhotos&&plan.scenes.some(scene=>(scene.images||[]).length>0))briefCoverageIssues.push("محدودیت ساختاری «بدون عکس»");
     const requestsNoMusic=/بدون\s+(?:موسیقی|آهنگ|موزیک)/.test(originalBrief);
@@ -402,39 +408,58 @@
     plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
-    // Repair readable timing locally without changing an exact user-requested total.
-    // Keep each scene's duration fixed when the user specified one; only reject
-    // if its available duration genuinely cannot fit all readable text layers.
-    plan.scenes.forEach(scene=>{
-      if(!Array.isArray(scene?.layers))return;
+    // Fit readable text windows inside the requested total instead of freezing
+    // every AI-proposed scene duration. Extra time is redistributed from scenes
+    // with slack, while the exact user-requested total remains unchanged.
+    const exactTimingTotal=Number.isFinite(Number(activeNaviRequestedDuration))&&Number(activeNaviRequestedDuration)>0?Number(activeNaviRequestedDuration):null;
+    const timingMinimums=plan.scenes.map(scene=>{
+      if(!Array.isArray(scene?.layers))return Math.max(.8,Number(scene?.duration)||.8);
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
-      if(!layers.length)return;
+      if(!layers.length)return Math.max(.8,Number(scene?.duration)||.8);
       let cursor=0;
       layers.forEach((layer,index)=>{
-        const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
+        const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
         const minimumVisible=Math.max(1.8,words/3.1);
         const proposedDelay=Math.max(0,Number(layer.delay)||0);
         const delay=Math.max(cursor,proposedDelay);
         layer.delay=Number(delay.toFixed(2));
         cursor=delay+minimumVisible+(index<layers.length-1?.2:0);
       });
-      const minimumDuration=cursor+.2;
-      if(!activeNaviRequestedDuration&&Number(scene.duration)<minimumDuration){
-        scene.duration=Number(minimumDuration.toFixed(2));
-      }
+      return Number((cursor+.2).toFixed(2));
     });
+    if(exactTimingTotal){
+      const minimumTotal=timingMinimums.reduce((sum,value)=>sum+value,0);
+      if(minimumTotal>exactTimingTotal+.01){
+        resultStatusNavi("متن صحنه‌ها برای مدت دقیق "+exactTimingTotal+" ثانیه بیش از حد طولانی است؛ NAVI باید جمله‌ها را کوتاه‌تر کند تا خوانایی حفظ شود. هیچ متنی با سرعت غیرقابل‌خواندن نمایش داده نمی‌شود.");
+        return false;
+      }
+      const weights=plan.scenes.map(scene=>Math.max(.1,Number(scene?.duration)||1));
+      const weightTotal=weights.reduce((sum,value)=>sum+value,0);
+      let assigned=0;
+      plan.scenes.forEach((scene,index)=>{
+        const duration=index===plan.scenes.length-1
+          ?Number((exactTimingTotal-assigned).toFixed(2))
+          :Number((timingMinimums[index]+(exactTimingTotal-minimumTotal)*weights[index]/weightTotal).toFixed(2));
+        scene.duration=duration;
+        assigned+=duration;
+      });
+    }else{
+      plan.scenes.forEach((scene,index)=>{
+        if(Number(scene.duration)<timingMinimums[index])scene.duration=timingMinimums[index];
+      });
+    }
     const timingIssue=plan.scenes.findIndex(scene=>{
       if(!Array.isArray(scene?.layers))return false;
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
       return layers.some((layer,index)=>{
-        const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
+        const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
         const minimumVisible=Math.max(1.8,words/3.1);
         const delay=Math.max(0,Number(layer.delay)||0);
         const nextDelay=index<layers.length-1?Math.max(0,Number(layers[index+1].delay)||0):Number(scene.duration)||0;
         return nextDelay-delay<minimumVisible-.05;
       });
     });
-    if(timingIssue>=0){resultStatusNavi("زمان‌بندی متن صحنه "+(timingIssue+1)+" حتی پس از تنظیم خودکار کافی نیست؛ برای حفظ مدت دقیق درخواستی، طرح باید توسط NAVI بازبینی شود.");return false;}
+    if(timingIssue>=0){resultStatusNavi("زمان‌بندی متن صحنه "+(timingIssue+1)+" حتی پس از توزیع زمان بین صحنه‌ها کافی نیست؛ NAVI باید متن را کوتاه‌تر کند.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
       if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||Number(scene.duration)>3600)return true;
       if(!Array.isArray(scene.images)||scene.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))return true;
@@ -530,7 +555,7 @@
     add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
-  function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;}
+  function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
   window.addEventListener("nava:navi-error",event=>{
     if(!smartAutoBuild)return;
     const message=String(event.detail?.message||"ارتباط با ناوی ناموفق بود.");
@@ -540,7 +565,7 @@
       const retry=window.navaVideoNaviRequest({message:activeNaviPlanPrompt+"\\n\\nتلاش قبلی به دلیل خطای ارتباطی متوقف شد: "+message+". همان درخواست را کامل پاسخ بده و فقط JSON معتبر طرح صحنه را برگردان.",videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
       if(retry)return;
     }
-    smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;
+    smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
     resultStatusNavi("ارتباط با NAVI پس از تلاش‌های محدود ناموفق ماند: "+message+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند. بعداً دوباره تلاش کن.");
   });
   window.addEventListener("nava:navi-reply",event=>{
@@ -556,18 +581,21 @@
       if(!applied&&naviPlanRetryCount<2&&typeof window.navaVideoNaviRequest==="function"){
         naviPlanRetryCount++;
         const validationReason=(String($("navaVideoNaviResult")?.textContent||"طرح قبلی نامعتبر بود.")+(applyError?"؛ خطای اجرایی تحلیل پاسخ: "+applyError:"")).slice(0,1200);
+        window.__navaVideoLastPlanValidation=validationReason;
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ هر مورد requiredContent را حداقل یک بار با همان عبارت کلیدی و واژه‌های اصلی، به‌صورت پیوسته در یکی از لایه‌های متن قرار بده تا اعتبارسنجی پوشش آن را تأیید کند؛ مترادف یا توضیح کلی جایگزین عبارت کلیدی نمی‌شود. اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. در خروجی حتماً creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline حداقل دو موردی را نیز بازتولید کن تا بریف قابل نمایش باشد؛ سپس briefInterpretation را با copyMode برابر generate یا verbatim، فهرست requiredContent برای محتوای واقعی، و productionDirectives برای دستورهای اجرایی بیاور؛ دستورهای تولید هرگز متن روی تصویر نیستند. در هر صحنه بدون عکس حتماً ۳ تا ۸ graphicElements تولید کن؛ از شکل‌های هندسی فقط برای ساختار و تأکید استفاده کن و دست‌کم یک تصویرک معنایی مرتبط با موضوع بساز: type=icon و symbol را از کتابخانهٔ معنایی گسترده انتخاب کن: runner/dumbbell/barbell/yoga/ball/book/brain/leaf/chart/lightbulb/globe/puzzle/palette/image/code/wifi/ruler/gear/carrot/jar/cookingpot/apple/bread/cup/utensils/plane/suitcase/map/car/house/school/graduationcap/microscope/atom/stethoscope/heart/tooth/medicine/camera/music/microphone/film/shoppingcart/wallet/bank/plant/flower/sun/cloud/moon/water/mountain/trophy/clock/calendar/phone/laptop/lock/shield/people/handshake/megaphone. موضوع هر صحنه را از بریف استخراج کن و نزدیک‌ترین تصویرک معنایی را انتخاب کن؛ اگر یک موضوع چند مفهوم دارد، ۲ تا ۳ تصویرک مرتبط را در صحنه‌های مناسب پخش کن. اگر موضوع در کتابخانه نام ندارد، با ترکیب چند تصویرک عمومی و primitiveهای Canvas نزدیک‌ترین نماد بصری را بساز؛ هرگز یک آیکون نامرتبط را صرفاً برای پر کردن صحنه انتخاب نکن. تصویرک باید معنای موضوع را منتقل کند، نه فقط تزئین باشد. برای ورزش و حرکت، تصویرک دونده/بدن در حرکت، دمبل، هالتر یا توپ را متناسب با پیام انتخاب کن؛ صرفاً چند دایره و مثلث جای تصویرسازی موضوعی را نمی‌گیرد. برای icon نیز x/y/width/height، رنگ هگز، opacity، rotation و motion را تعیین کن. ترکیب صحنه‌ها باید از نظر چیدمان و تصویرک‌ها متنوع باشد. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
+        const repairPrompt="بریف اصلی کاربر را دقیقاً حفظ کن: "+String(briefInput?.value||"")+"\nعلت دقیق رد شدن طرح قبلی: "+validationReason+". پاسخ JSON قبلی تو در استودیوی ویدئو از نظر اعتبارسنجی یا پوشش کامل بریف نامعتبر بود. تمام مراحل، اسم‌ها، عددها و عبارت‌های عددی این بریف باید در متن صحنه‌ها بیایند؛ هر مورد requiredContent را حداقل یک بار با همان عبارت کلیدی و واژه‌های اصلی، به‌صورت پیوسته در یکی از لایه‌های متن قرار بده تا اعتبارسنجی پوشش آن را تأیید کند؛ مترادف یا توضیح کلی جایگزین عبارت کلیدی نمی‌شود. اگر موردی را جا انداخته‌ای، آن را به صحنه مناسب اضافه کن و هیچ جزئیات صریحی را با عبارت کلی جایگزین نکن. خودت طرح را بر اساس همین علت اصلاح کن و فقط یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 بفرست؛ هیچ توضیحی بیرون JSON ننویس. برای هر صحنه، چه عکس‌دار و چه گرافیکی بدون عکس، imageSound را از افکت‌های مجاز انتخاب کن، imageSoundDelay و imageSoundReason را کامل بده؛ imageSound=none فقط در صورت درخواست صریح حذف همه افکت‌ها مجاز است. در خروجی حتماً creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline حداقل دو موردی را نیز بازتولید کن تا بریف قابل نمایش باشد؛ سپس briefInterpretation را با copyMode برابر generate یا verbatim، فهرست requiredContent برای محتوای واقعی، و productionDirectives برای دستورهای اجرایی بیاور؛ دستورهای تولید هرگز متن روی تصویر نیستند. در هر صحنه بدون عکس حتماً ۳ تا ۸ graphicElements تولید کن؛ از شکل‌های هندسی فقط برای ساختار و تأکید استفاده کن و دست‌کم یک تصویرک معنایی مرتبط با موضوع بساز: type=icon و symbol را از کتابخانهٔ معنایی گسترده انتخاب کن: runner/dumbbell/barbell/yoga/ball/book/brain/leaf/chart/lightbulb/globe/puzzle/palette/image/code/wifi/ruler/gear/carrot/jar/cookingpot/apple/bread/cup/utensils/plane/suitcase/map/car/house/school/graduationcap/microscope/atom/stethoscope/heart/tooth/medicine/camera/music/microphone/film/shoppingcart/wallet/bank/plant/flower/sun/cloud/moon/water/mountain/trophy/clock/calendar/phone/laptop/lock/shield/people/handshake/megaphone. موضوع هر صحنه را از بریف استخراج کن و نزدیک‌ترین تصویرک معنایی را انتخاب کن؛ اگر یک موضوع چند مفهوم دارد، ۲ تا ۳ تصویرک مرتبط را در صحنه‌های مناسب پخش کن. اگر موضوع در کتابخانه نام ندارد، با ترکیب چند تصویرک عمومی و primitiveهای Canvas نزدیک‌ترین نماد بصری را بساز؛ هرگز یک آیکون نامرتبط را صرفاً برای پر کردن صحنه انتخاب نکن. تصویرک باید معنای موضوع را منتقل کند، نه فقط تزئین باشد. برای ورزش و حرکت، تصویرک دونده/بدن در حرکت، دمبل، هالتر یا توپ را متناسب با پیام انتخاب کن؛ صرفاً چند دایره و مثلث جای تصویرسازی موضوعی را نمی‌گیرد. برای icon نیز x/y/width/height، رنگ هگز، opacity، rotation و motion را تعیین کن. ترکیب صحنه‌ها باید از نظر چیدمان و تصویرک‌ها متنوع باشد. textPersistence را حتماً replace قرار بده تا نوشته‌های صحنه‌های قبلی در صحنه بعدی جمع نشوند. "+repairDurationRule+" تعداد و طول صحنه‌ها را متناسب با ریتم روایت انتخاب کن؛ هیچ تعداد ثابت اجباری وجود ندارد. این شرط برای فقط یک عکس هم برقرار است؛ تعداد عکس‌ها را با تعداد صحنه‌ها یکی نگیر و از همان عکس در چند صحنه روایی با قاب‌بندی و حرکت متفاوت استفاده کن. مدت هر صحنه را آزادانه و متناسب با نیاز روایت تعیین کن؛ عدد اعشاری نیز در صورت نیاز مجاز است. page-turn پیش‌فرض نیست و در کل ویدئو حداکثر یک بار مجاز است؛ آن را به اسلایدشوی ورق‌زدن تبدیل نکن. فقط همان یک صحنه احتمالی page-turn باید دقیقاً یک عکس و layout=single داشته باشد؛ سایر صحنه‌ها را بر اساس روایت با چیدمان و انتقال متنوع طراحی کن. transition فقط cut/fade/slide-left/slide-right/zoom/page-turn، colorMode فقط auto/manual و photoMotion فقط مقادیر مجاز از جمله depth-parallax باشد؛ همه enumها دقیقاً مطابق راهنمای قبلی باشند. photoY باید بین 0.16 و 0.40، photoScale بین 0.82 و 1.16 و photoSpread بین 0.7 و 1.3 باشد. artDirection را از none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal و photoTreatment را از natural/cinematic/monochrome/warm/cool/vivid/muted انتخاب کن؛ accentColor کد هگز معتبر باشد و این تصمیم‌ها در خروجی واقعی اعمال شوند. از تمام عکس‌های انتخاب‌شده استفاده کن. پاسخ نامعتبر قبلی برای اصلاح: "+reply;
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
       if(applied){
         const doneStatus="طرح اختصاصی ناوی با موفقیت اعمال شد؛ "+storyCards().length+" صحنه آماده است و ساخت ویدئو آغاز می‌شود.";
         resultStatusNavi(doneStatus);if(event.detail)event.detail.status=doneStatus;
-        setTimeout(()=>{if(!renderBtn.disabled)renderBtn.click();else say("طرح ناوی اعمال شد، اما دکمه ساخت هنوز مشغول است.");},250);
+        naviAutoRenderPending=true;
+        setTimeout(()=>{if(!renderBtn.disabled)renderBtn.click();else{naviAutoRenderPending=false;say("طرح ناوی اعمال شد، اما دکمه ساخت هنوز مشغول است.");}},250);
       }else{
+        naviAutoRenderPending=false;
         const failedStatus=applyError
           ?"اعمال طرح ناوی با خطای اجرایی متوقف شد: "+applyError
           :"ناوی پس از دو بار بازبینی هم طرح معتبر تولید نکرد؛ هیچ تنظیمی حدسی اعمال نشد. بریف را دوباره ارسال کن.";
@@ -1080,11 +1108,9 @@
   function collectVideoSoundEvents(story){
     let cursor=0;const events=[];
     (Array.isArray(story)?story:[]).forEach(scene=>{
-      // The renderer executes NAVI's explicit per-scene decision; it never infers
-      // an image sound from the visual transition or substitutes a default cue.
-      // storyData() stores selected photos in imageIds (not images); use the runtime shape.
-      const hasImages=!!((Array.isArray(scene.imageIds)&&scene.imageIds.length)||(Array.isArray(scene.images)&&scene.images.length));
-      if(hasImages&&scene.imageSound&&scene.imageSound!=="none"){
+      // Execute NAVI's explicit sound decision for every scene, including
+      // graphic-only scenes. Never infer a cue from a transition or invent one.
+      if(scene.imageSound&&scene.imageSound!=="none"){
         const requestedDelay=Number(scene.imageSoundDelay);
         const delay=Number.isFinite(requestedDelay)?Math.max(0,Math.min(requestedDelay,Number(scene.duration)||0)):0;
         events.push({type:scene.imageSound,time:cursor+delay,source:"navi-image-sound",reason:String(scene.imageSoundReason||"").slice(0,180)});
@@ -1215,7 +1241,7 @@
     // No automatic image search or AI image generation: without user photos, use NAVA's procedural Canvas graphics.
     const brief=userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.";
     if(scenes.length&&!naviVideoAnalysisReady){result.textContent="ابتدا صبر کن تحلیل همه عکس‌ها کامل شود؛ اگر تحلیلی ناموفق بود عکس مشخص‌شده را دوباره انتخاب کن.";return;}
-    const imageNames=scenes.map((scene,i)=>(i+1)+". "+scene.file.name+"\n"+(scene.analysis?.report||"تحلیل محلی در دسترس نیست."));
+    const imageNames=scenes.map((scene,i)=>(i+1)+". "+String(scene.file?.name||("تصویر "+(i+1))).slice(0,120)+"\n"+String(scene.analysis?.report||"تحلیل محلی در دسترس نیست.").slice(0,900));
     const selectedMusicFile=musicFile;
     const musicInfo=selectedMusicFile?selectedMusicFile.name+" ("+selectedMusicFile.type+")":"انتخاب نشده";
     const first=storyCards()[0],gallery=first?.querySelector("[data-story-image-gallery]");
@@ -1223,8 +1249,9 @@
     const contentMode=first?.querySelector("[data-scene-content-mode]");
     if(contentMode)contentMode.value=!scenes.length?"text":"image";
     refreshScenePhotoOptions();
-    naviPlanRetryCount=0;smartAutoBuild=true;smartAutoBuildMode="navi";
-    result.textContent="ناوی در حال بررسی بریف، عکس‌ها و موسیقی و طراحی ویدئو است…";
+    naviPlanRetryCount=0;smartAutoBuild=true;smartAutoBuildMode="navi";naviAutoRenderPending=false;
+    if(typeof window.navaVideoAssistantOpen==="function")window.navaVideoAssistantOpen("در حال بررسی بریف، عکس‌ها و موسیقی و طراحی صحنه‌های ویدئو…");
+    resultStatusNavi("ناوی در حال بررسی بریف، عکس‌ها و موسیقی و طراحی ویدئو است…");
     const normalizedBriefDigits=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const requestedDurationMatch=normalizedBriefDigits.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const briefRequestedDuration=requestedDurationMatch?Number(requestedDurationMatch[1]):null;
@@ -1239,7 +1266,7 @@
       "قانون سخت آموزش واقعی: اگر درخواست شامل آموزش، روش تهیه/ساخت یا راهنمای گام‌به‌گام است، خروجی نباید فهرست عنوان‌ها باشد. برای هر مرحله، دستور اجرایی مشخص، جزئیات لازم، نشانه تشخیص درست انجام مرحله و نکته کاربردی بنویس. مواد و مقدارها/واحدها، ابزار، ترتیب مراحل، زمان یا نشانه دیداری و خطاهای رایج را هرجا موضوع اقتضا می‌کند پوشش بده. هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد: یک پیام مرحله و یک توضیح اجرایی کوتاه؛ در مجموع دست‌کم ۴۰ واژه معنادار در متن صحنه‌ها بنویس، مگر اینکه کاربر مدت بسیار کوتاهی را صریحاً تعیین کرده باشد. مدت را متناسب با حجم آموزش افزایش بده؛ آموزش را برای جا شدن در چند ثانیه ناقص نکن. contentOutline فقط نقشه است و جای متن آموزشی روی صحنه‌ها را نمی‌گیرد.",
       "هدف: اگر کاربر بریف داده، آن را به یک نقشه اجرایی دقیق، خوش‌ریتم و قابل‌رندر تبدیل کن. اگر بریف خالی است، خودت با دیدن عکس‌ها، ایده، پیام، روایت، متن فارسی، ترتیب، کارگردانی هنری و موشن را از صفر انتخاب کن؛ از کاربر سؤال نپرس و هیچ انتخاب سبکی را به او واگذار نکن. اگر عکس واقعی در دسترس نیست، از کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده و ترکیب‌بندی‌های اینفوگرافیک استفاده کن؛ خروجی نباید به صفحه ساده و انباشته از متن تبدیل شود.",
       "سبک انتخاب‌شده توسط کاربر: " + (videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto),
-      "نمونه مرجع (در صورت وجود): " + (referenceSummary||"نمونه مرجعی ارائه نشده است.") + " تصاویر مرجع فقط برای استخراج سبک، رنگ، قاب‌بندی، ریتم و زبان بصری هستند؛ آن‌ها را به‌عنوان محتوای اصلی یا کپی فریم‌به‌فریم بازتولید نکن. با محتوای بریف و تصاویر خود کاربر یک اثر مستقل بساز. اگر نمونه ویدئویی است، توالی فریم‌ها را برای فهم ریتم و تغییر نما بررسی کن.",
+      "نمونه مرجع (در صورت وجود): " + String(referenceSummary||"نمونه مرجعی ارائه نشده است.").slice(0,1200) + " تصاویر مرجع فقط برای استخراج سبک، رنگ، قاب‌بندی، ریتم و زبان بصری هستند؛ آن‌ها را به‌عنوان محتوای اصلی یا کپی فریم‌به‌فریم بازتولید نکن. با محتوای بریف و تصاویر خود کاربر یک اثر مستقل بساز. اگر نمونه ویدئویی است، توالی فریم‌ها را برای فهم ریتم و تغییر نما بررسی کن.",
       "تحلیل چندتصویری الزامی: تصاویر واقعی پیوست‌شده را تک‌به‌تک مشاهده کن؛ برای هر عکس سوژه‌ها و اشیای قابل مشاهده، محیط، حال‌وهوا، ترکیب‌بندی و ارتباطش با عکس‌های دیگر را جداگانه توصیف کن. سپس همه عکس‌ها را مقایسه کن و روایت، ترتیب صحنه‌ها، نقش هر عکس و پیوستگی بصری را از محتوای واقعی استخراج کن. گزارش محلی و پالت رنگ فقط داده کمکی پیکسلی است و جای دیدن عکس را نمی‌گیرد. اگر محتوای عکسی مبهم است صریحاً نامطمئن بمان و چیزی نساز. از تمام عکس‌ها استفاده کن.",
       "قاعده خلاقیت پیش‌فرض: وقتی کاربر عکس فرستاده اما موضوع یا متن مشخصی نداده، این به معنی درخواست ساخت خودکار کامل است، نه درخواست خروجی بی‌متن. خودت با تحلیل عکس‌ها موضوع و پیام مناسب را کشف کن و برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی اصیل، کوتاه، معنادار و مخصوص همان عکس بنویس. فقط اگر کاربر صریحاً خواسته متن روی ویدئو نباشد، لایه متن نساز. برای هر عکس نیز خودت افکت صوتی مناسب انتخاب کن؛ فقط اگر کاربر صریحاً خواسته افکت‌ها حذف شوند، imageSound=none بگذار. متن و افکت را به کاربر واگذار نکن و از انتخاب‌های پیش‌فرض خنثی استفاده نکن.",
       "",
@@ -1264,7 +1291,7 @@
       "",
       "۳) تفکیک دستور کاربر از متن نهایی و تایپوگرافی:",
       "- پیش از طراحی، بریف را از نظر معنا به دو دسته تفکیک کن: محتوای واقعی که باید در ویدئو منتقل شود، و دستورهای تولید مثل «خودت بنویس»، «متن از خودت»، «این را تبدیل به کلیپ کن»، سبک، مدت، قالب و محدودیت‌های رسانه‌ای. دسته دوم هرگز متن روی تصویر نیست.",
-      "- در briefInterpretation.copyMode تصمیم بگیر: generate یعنی کاربر تولید متن را به تو سپرده یا فقط موضوع/هدف داده؛ در این حالت متن مستقل و حرفه‌ای بساز و هیچ عبارت دستوری را کپی نکن. verbatim فقط وقتی مجاز است که کاربر متن دقیق و مشخصی را برای درج ارائه کرده باشد؛ همان متن را در verbatimText ثبت و عیناً در لایه‌های متن استفاده کن.",
+      "- در briefInterpretation.copyMode تصمیم بگیر: generate یعنی کاربر تولید متن را به تو سپرده یا فقط موضوع/هدف داده؛ در این حالت متن مستقل و حرفه‌ای بساز و هیچ عبارت دستوری را کپی نکن. verbatim فقط وقتی مجاز است که کاربر صریحاً درج عین متن را بخواهد (مثل «عیناً»، «بدون تغییر» یا «کلمه به کلمه»). صرف ارائه فهرست مراحل، جمله راهنما یا ترتیب نکته‌ها درخواست verbatim نیست؛ در این حالت generate را انتخاب کن و هر نکته را در صحنه مناسب با حفظ معنا و ترتیب بازنویسی کن.",
       "- briefInterpretation.requiredContent فقط شامل موضوع‌ها، واقعیت‌ها، مراحل، نام‌ها، عددها و پیام‌هایی باشد که واقعاً باید به بیننده منتقل شوند؛ هیچ واژه‌ای از دستورهای تولید، درخواست‌های سبکی یا عبارت‌هایی مانند «متن از خودت» را در آن قرار نده. briefInterpretation.productionDirectives دستورهای اجرایی را خلاصه می‌کند و نباید روی تصویر ظاهر شوند.",
       "- الزام پوشش بدون حذف: هر عبارت مستقل در briefInterpretation.requiredContent یک الزام محتوایی جداگانه است. متن هر عبارت را با همان واژه‌های اصلی و به‌صورت یک عبارت پیوسته، حداقل یک بار در لایه‌های متنی صحنه مناسب بیاور؛ صرفاً مفهوم کلی یا مترادف آن کافی نیست. می‌توانی جمله‌بندی اطراف عبارت را حرفه‌ای کنی، اما خود عبارت کلیدی، نام برند، شعار، مراحل و نسبت‌ها را حذف یا کلی‌سازی نکن. پیش از ارسال JSON، برای تک‌تک موارد requiredContent بررسی کن که عبارت نرمال‌شده عیناً در متن صحنه‌ها وجود داشته باشد.",
       "- درخواست کاربر دستور تولید است، نه متن آماده نمایش. اگر کاربر می‌گوید خودت بنویس، درباره موضوعی بنویس یا موضوع را به کلیپ تبدیل کن، متن مستقل و حرفه‌ای متناسب با موضوع و روایت تولید کن؛ خود دستور کاربر را روی تصویر نگذار.",
@@ -1279,8 +1306,8 @@
       "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
       "",
       "۴) صدای هوشمند تصاویر:",
-      "- در حالت پیش‌فرض برای هر صحنه عکس‌دار یک افکت شنیدنی و متناسب با محتوای همان عکس و نقش روایی آن انتخاب کن؛ افکت‌ها را تکراری یا بر اساس transition انتخاب نکن. فقط اگر کاربر صریحاً حذف افکت‌های صوتی را خواسته است imageSound=none مجاز است.",
-      "- برای هر صحنه عکس‌دار imageSound، imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب را توضیح دهد.",
+      "- در حالت پیش‌فرض برای تک‌تک صحنه‌ها، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت شنیدنی و متناسب با محتوای بصری و نقش روایی همان صحنه انتخاب کن. در صحنه بدون عکس، افکت را با ورود عنصر گرافیکی یا تأکید روایی هماهنگ کن؛ برای صحنه‌های متوالی افکت تکراری انتخاب نکن و صدا را از روی transition حدس نزن. فقط اگر کاربر صریحاً حذف افکت‌های صوتی را خواسته است imageSound=none مجاز است.",
+      "- برای هر صحنه imageSound، imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب افکت را توضیح دهد. این قرارداد برای صحنه‌های بدون عکس نیز اجباری است.",
       "",
       "۵) ریتم و کیفیت نهایی:",
       "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
@@ -1329,7 +1356,7 @@
       "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. در محتوای آموزشی، هر صحنه حداقل دو لایه متن شامل دستور اجرایی و جزئیات واقعی داشته باشد؛ یک تیتر تنها یا یک لایه شعارگونه پذیرفته نیست. متن‌ها باید در کارت‌ها/نواحی بصری مشخص قرار بگیرند و خوانا بمانند. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
       "موسیقی انتخاب‌شده: " + musicInfo,
       "مهم‌ترین دستور این درخواست — موضوع را گم نکن: عبارت زیر درخواست واقعی و مستقیم کاربر است، نه نمونه و نه توضیح جانبی. ابتدا همین درخواست را مانند NAVI در استودیوی مقاله و آفیس بفهم و انجام بده: اگر کاربر فقط موضوعی کوتاه نوشته، محتوای کامل و تخصصی همان موضوع را خودت طراحی و بنویس؛ اگر متن مشخصی داده، خواسته‌اش را دقیق اجرا کن. creativeBrief.title، keyMessage، contentOutline و متن صحنه‌ها باید آشکارا درباره همین موضوع باشند. عنوان‌های عمومی مانند «راهنمای خلاقیت و تدوین تصویری»، توضیح درباره فرایند ساخت ویدئو یا محتوای شبکه‌های اجتماعی به‌جای پاسخ به موضوع ممنوع است. پیش از نهایی‌کردن، بررسی کن که خروجی واقعاً درباره موضوع کاربر باشد و برای موضوعات دیگر قابل جایگزینی نباشد.",
-      "درخواست اصلی کاربر — مرجع نهایی محتوا: «" + brief + "»"
+      "درخواست اصلی کاربر — مرجع نهایی محتوا: همان بریف بالا است؛ آن را دقیق اجرا کن."
     ].join("\\n");
     activeNaviPlanPrompt=prompt;
     if(typeof window.navaVideoNaviRequest==="function"){
@@ -1566,11 +1593,13 @@
       result.hidden=false;progress.style.width="100%";
       resize();drawFrame(0);
       say(extension==="mp4"?"ویدئوی MP4 آماده شد؛ می‌توانی آن را پخش یا دریافت کنی.":"ویدئوی روان با فرمت WebM آماده شد؛ این مرورگر تبدیل MP4 را پشتیبانی نکرد.");
+      if(naviAutoRenderPending){naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();}
       return true;
     }catch(error){
       try{videoSource?.close();}catch(_){}
       try{audioSource?.close();}catch(_){}
       try{if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel();}catch(_){}
+      naviAutoRenderPending=false;
       if(error?.message!=="render-cancelled")console.warn("NAVA Mediabunny render:",error);
       return false;
     }
@@ -1596,13 +1625,13 @@
       // generated sound effects. This embeds encoded AAC/Opus directly in the
       // rendered container instead of relying on MediaRecorder stream capture.
       const hasUploadedMusic=selectedMusicMode()!=="none"&&!!(musicFile||musicUrl);
-      const hasNaviImageAudio=collectVideoSoundEvents(renderStory).some(event=>event.source==="navi-image-sound");
-      if(window.Mediabunny&&(hasUploadedMusic||naviExport||!hasNaviImageAudio||isLowPowerDevice())){
+      const hasNaviSceneAudio=collectVideoSoundEvents(renderStory).some(event=>event.source==="navi-image-sound");
+      if(window.Mediabunny&&(hasUploadedMusic||naviExport||!hasNaviSceneAudio||isLowPowerDevice())){
         recording=true;renderBtn.disabled=true;previewBtn.disabled=true;progress.style.width="0%";
         say(naviExport?"در حال رندر آفلاین NAVI با زمان‌بندی ثابت فریم‌ها و صدای هماهنگ؛ لطفاً صفحه را باز و روشن نگه دار.":isLowPowerDevice()?"در حال ساخت MP4 سبک با وضوح ۵۴۰p؛ لطفاً صفحه را باز و روشن نگه دار.":"در حال ساخت MP4 با موتور رندر مستقیم؛ لطفاً صفحه را باز و روشن نگه دار.");
         const mp4Ready=await tryMediabunnyMp4(renderStory,renderDuration);
         recording=false;renderBtn.disabled=false;previewBtn.disabled=false;
-        if(mp4Ready)return;
+        if(mp4Ready){if(naviAutoRenderPending){naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();}return;}
         resize();drawFrame(0,renderStory,renderDuration);
         say("این گوشی از رمزگذاری مستقیم MP4 پشتیبانی نکرد؛ مسیر سازگار مرورگر فعال می‌شود…");
       }
@@ -1664,6 +1693,7 @@
       }
       recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
       recorder.onerror=()=>{
+        naviAutoRenderPending=false;
         stream.getTracks().forEach(t=>t.stop());if(musicElement)musicElement.pause();
         recording=false;renderBtn.disabled=false;previewBtn.disabled=false;
         if(renderTimer){clearInterval(renderTimer);renderTimer=0;}
@@ -1678,7 +1708,7 @@
         lowPowerRender=false;resize();drawFrame(0);
         const actualMime=recorder?.mimeType||mime;
         let blob=new Blob(chunks,{type:actualMime});
-        if(!blob.size){renderBtn.disabled=false;previewBtn.disabled=false;say("فایل ویدئو خالی ساخته شد؛ لطفاً دوباره تلاش کن.");return;}
+        if(!blob.size){naviAutoRenderPending=false;renderBtn.disabled=false;previewBtn.disabled=false;say("فایل ویدئو خالی ساخته شد؛ لطفاً دوباره تلاش کن.");return;}
         let extension=actualMime.toLowerCase().startsWith("video/mp4")?"mp4":"webm";
         const expectsAudio=!!((musicEnabled&&musicElement)||renderStorySounds);
         // Do not hand out a silent export: verify the captured audio track before publishing it.
@@ -1691,7 +1721,7 @@
           }catch(error){console.warn("NAVA export audio validation:",error);}
           finally{try{checkInput?.dispose();}catch(_){}}
           if(!hasAudioTrack){
-            renderBtn.disabled=false;previewBtn.disabled=false;
+            naviAutoRenderPending=false;renderBtn.disabled=false;previewBtn.disabled=false;
             say("ترک صدای خروجی تأیید نشد؛ برای جلوگیری از تحویل ویدئوی بی‌صدا، فایل منتشر نشد. دوباره با صدای ورودی امتحان کن.");
             return;
           }
@@ -1706,6 +1736,7 @@
         const link=$("navaVideoDownload");link.href=outputUrl;link.download="nava-multiphoto-video."+extension;link.hidden=false;
         result.hidden=false;progress.style.width="100%";
         say(extension==="mp4"?"ویدئوی MP4 آماده شد؛ می‌توانی آن را پخش یا دریافت کنی.":"تبدیل MP4 روی این گوشی انجام نشد؛ فایل WebM آماده دریافت است.");
+        if(naviAutoRenderPending){naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();}
       };
       recorder.start(250);
       // Start captured audio only after MediaRecorder is running; otherwise short

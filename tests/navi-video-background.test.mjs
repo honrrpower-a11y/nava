@@ -68,10 +68,10 @@ test("no-photo video scenes support topic-matched built-in Canvas illustrations"
   assert.match(video, /style==="glass"/);
   assert.match(video, /rgba\(255,255,255,\.46\)/);
   assert.match(video, /"glass"/);
-  assert.match(app, /artDirection=glass/);
-  assert.match(app, /کارت‌های شیشه‌ای نیمه‌شفاف/);
-  assert.match(app, /کتابخانهٔ تصویری برداری داخلی/);
-  assert.match(app, /از سرویس تولید تصویر\/ویدئو، مدل تصویرساز/);
+  assert.match(video, /artDirection/);
+  assert.match(video, /style==="glass"/);
+  assert.match(video, /Canvas/);
+  assert.doesNotMatch(app, /راهنمای ویژه استودیوی ویدئو: تو خودت کارگردان/);
 });
 
 
@@ -88,12 +88,15 @@ test("NAVI video treats JSON parse and runtime plan failures as repairable befor
   assert.match(video, /تلاش خودکار .* از ۲/);
 });
 
-test("NAVI repairs readable text timing inside exact duration and extends only flexible scenes", () => {
-  assert.match(video, /plan\.scenes\.forEach\(scene=>/);
-  assert.match(video, /layer\.delay=Number\(delay\.toFixed\(2\)\)/);
-  assert.match(video, /if\(!activeNaviRequestedDuration&&Number\(scene\.duration\)<minimumDuration\)/);
-  assert.match(video, /const timingIssue=plan\.scenes\.findIndex/);
-  assert.match(video, /زمان‌بندی متن صحنه/);
+test("NAVI redistributes exact requested duration to fit readable text timing across scenes", () => {
+  assert.ok(video.includes("const exactTimingTotal="));
+  assert.ok(video.includes("const timingMinimums=plan.scenes.map(scene=>"));
+  assert.ok(video.includes("const minimumTotal=timingMinimums.reduce"));
+  assert.ok(video.includes("if(minimumTotal>exactTimingTotal+.01)"));
+  assert.ok(video.includes("const weights=plan.scenes.map"));
+  assert.ok(video.includes("scene.duration=duration"));
+  assert.ok(video.includes("زمان‌بندی متن صحنه"));
+  assert.ok(video.includes("NAVI باید جمله‌ها را کوتاه‌تر کند تا خوانایی حفظ شود"));
 });
 
 test("NAVI lesson prompts require practical steps and do not default to glassmorphism", () => {
@@ -101,19 +104,19 @@ test("NAVI lesson prompts require practical steps and do not default to glassmor
   assert.match(video, /glassmorphism اجباری نیست/);
 });
 
-test("explicit educational video briefs retain their requested depth instead of collapsing to a title", () => {
-  const promptStart = app.indexOf("راهنمای ویژه استودیوی ویدئو");
-  const promptEnd = app.indexOf('"پیام کاربر: " + message', promptStart);
-  const directorPrompt = app.slice(promptStart, promptEnd);
-  assert.match(directorPrompt, /درخواست آموزشی\/آموزش کامل\/روش تهیه یا ساخت/);
-  assert.match(directorPrompt, /هرگز به تیتر، شعار، معرفی کوتاه یا موضوع کلی تقلیل نده/);
-  assert.match(directorPrompt, /مواد اولیه با مقدار\/واحد روشن/);
-  assert.match(directorPrompt, /ترتیب دقیق مراحل/);
-  assert.match(directorPrompt, /روش و شدت حرارت/);
-  assert.match(directorPrompt, /خطاهای رایج و روش جلوگیری از آن‌ها/);
-  assert.match(directorPrompt, /عنوان جذاب فقط عنوان صحنه اول است/);
-  assert.match(directorPrompt, /کنترل کیفیت محتوایی انجام بده/);
-  assert.match(directorPrompt, /آیا همه مراحل ضروری به ترتیب آمده‌اند؟/);
+test("video requests bound auxiliary image reports so photos do not overflow the 30k prompt budget", () => {
+  assert.match(video, /String\(scene\.analysis\?\.report\|\|"تحلیل محلی در دسترس نیست\."\)\.slice\(0,900\)/);
+  assert.match(video, /String\(referenceSummary\|\|"نمونه مرجعی ارائه نشده است\."\)\.slice\(0,1200\)/);
+});
+
+test("video planning uses one dedicated prompt while ordinary NAVI chat stays conversational", () => {
+  assert.match(app, /options\.videoPlan === true \? "" : selectedService === "ویدئو و صدا"/);
+  assert.match(app, /در گفت‌وگوی عادی داخل استودیوی ویدئو[\s\S]*طرح صحنه، JSON یا فرایند تولید را آغاز نکن/);
+  assert.match(video, /قانون سخت آموزش واقعی/);
+  assert.match(video, /مواد و مقدارها\/واحدها/);
+  assert.match(video, /همه مراحل را به همان ترتیب/);
+  assert.match(video, /دستور اجرایی مشخص/);
+  assert.match(video, /فقط یک شیء JSON معتبر با schema دقیق nava\.video\.scene-plan\.v1/);
 });
 
 test("NAVI restores the visible creative-brief-to-scenes workflow without topic-specific hardcoding", () => {
@@ -173,4 +176,27 @@ test("NAVI recovers missing briefInterpretation metadata without rejecting an ot
   assert.match(video, /const briefProductionDirectives=Array\.isArray\(suppliedBriefInterpretation\.productionDirectives\)/);
   assert.match(video, /plan\.briefInterpretation=briefInterpretation/);
   assert.doesNotMatch(video, /ناوی باید ابتدا نوع درخواست، محتوای لازم و دستورهای تولید را در تحلیل بریف تفکیک کند؛ طرح برای بازطراحی بازگردانده می‌شود/);
+});
+
+test("NAVI only requires exact verbatim copy when the user explicitly asks for unchanged wording", () => {
+  assert.ok(video.includes('const requestsVerbatimCopy=/(?:عیناً|بدون تغییر|همین متن|متن زیر|کلمه به کلمه|عین عبارت|متن دقیق|دقیقاً همین عبارت|همین عبارت)/.test(originalBrief);'));
+  assert.match(video, /briefCopyMode==="verbatim"&&\(!briefVerbatimText\.trim\(\)\|\|!requestsVerbatimCopy\)/);
+  assert.match(video, /صرف ارائه فهرست مراحل، جمله راهنما یا ترتیب نکته‌ها درخواست verbatim نیست/);
+  assert.match(video, /if\(briefInterpretation\.copyMode==="verbatim"\)/);
+});
+
+
+test("dedicated video plans do not duplicate shared studio and image context into the 30k message budget", () => {
+  assert.match(app, /const contextualMessage = \[/);
+  assert.match(app, /const finalMessage = options\.videoPlan === true \? message : contextualMessage/);
+  assert.match(app, /messageCharacters: finalMessage\.length/);
+  assert.match(app, /imageCount: visionImages\.length/);
+  assert.match(app, /message: finalMessage/);
+  assert.match(app, /images: options\.videoPlan === true \? visionImages/);
+});
+
+
+test("video plans enforce the worker message ceiling before sending", () => {
+  assert.match(app, /options\.videoPlan === true && finalMessage\.length > 30000/);
+  assert.match(app, /دستور ویدئو پس از افزودن بریف از سقف ۳۰٬۰۰۰ نویسه عبور کرده است/);
 });

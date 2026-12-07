@@ -43,7 +43,9 @@ import {
 const NAVI_VERSION = "1.0";
 const NAVI_MAX_MESSAGE = 12000;
 // Isolated creative plans need a larger prompt budget than ordinary chat.
-const NAVI_MAX_VIDEO_PLAN_MESSAGE = 30000;
+// The video studio sends a composed creative brief plus image-analysis context.
+// Keep this isolated allowance generous enough for real multi-image projects.
+const NAVI_MAX_VIDEO_PLAN_MESSAGE = 60000;
 const NAVI_MAX_STORY_PLAN_MESSAGE = 24000;
 // SEO audits carry a complete page report; keep it intact through prompt assembly.
 const NAVI_MAX_SEO_REPORT_MESSAGE = 24000;
