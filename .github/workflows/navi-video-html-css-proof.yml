@@ -29,12 +29,12 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Run real Chromium render proof
-        run: node --test tests/navi-video-html-css.browser.test.mjs
+        run: node --test tests/*.browser.test.mjs
       - name: Upload rendered scene and browser metrics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: navi-html-css-1080x1920-browser-proof
+          name: navi-html-css-and-subject-graphics-browser-proof
           path: /tmp/nava-graphics-proof/*
           if-no-files-found: error
           retention-days: 14
