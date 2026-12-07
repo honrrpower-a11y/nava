@@ -97,8 +97,7 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          if ! command -v ffprobe >/dev/null; then
-            if ! sudo timeout 120s apt-get install -y --no-install-recommends ffmpeg; then
+          if ! command -v ffprobe >/dev/null; then            if ! sudo timeout 120s apt-get install -y --no-install-recommends ffmpeg; then
               sudo timeout 180s apt-get update -qq
               sudo timeout 180s apt-get install -y --no-install-recommends ffmpeg
             fi
@@ -135,7 +134,7 @@ jobs:
           NAVA_APP_OVERRIDE: app.js
           NAVA_VIDEO_STUDIO_OVERRIDE: video-studio.js
           # Iterate on the currently failing no-photo path first; run the full matrix after it passes.
-          NAVA_E2E_ONLY_FIRST_SCENARIO: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          NAVA_E2E_ONLY_FIRST_SCENARIO: '0'
         run: node tests/video-studio-live-e2e.mjs
       - name: Upload generated video proofs
         if: always()
@@ -197,8 +196,7 @@ jobs:
             echo "NAVA_PLAYWRIGHT_STORAGE_STATE is required for live image generation."
             exit 1
           fi
-          printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
-          chmod 600 /tmp/nava-playwright-state.json
+          printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json          chmod 600 /tmp/nava-playwright-state.json
       - name: Generate one real AI image through the production Worker
         run: node tests/image-studio-live-e2e.mjs
       - name: Upload generated image proof
@@ -297,8 +295,7 @@ jobs:
           assert.match(js, /پایان صحنه متن‌های آن پاک شوند/, "Each photo/scene must display only its own text.");
           assert.match(js, /کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده/, "NAVI must use graphic design as a fallback when no suitable photo is available.");
           assert.match(js, /قانون اجباری طراحی گرافیکی بدون عکس/, "No-photo NAVI plans must explicitly require designed graphic compositions.");
-          assert.match(js, /artDirection: !hasImages/, "No-photo scenes must receive a non-none art direction before rendering.");
-          assert.match(js, /background: !hasImages && background === "default" \? "gradient" : background/, "No-photo scenes must not silently use the default plain background.");
+          assert.match(js, /artDirection: !hasImages/, "No-photo scenes must receive a non-none art direction before rendering.");          assert.match(js, /background: !hasImages && background === "default" \? "gradient" : background/, "No-photo scenes must not silently use the default plain background.");
           assert.match(js, /function drawNaviGraphicFallback\(sceneIndex,scene,elapsed\)/, "No-photo scenes must render visible designed graphic elements.");
           assert.match(js, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(/, "Graphic fallback must execute for every no-photo scene during rendering.");
 
@@ -397,8 +394,7 @@ jobs:
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes without NAVI-authored text must be rejected unless the user explicitly requests no text");
           assert.match(js, /activeNaviCreativeDefaults\.imageSound&&scene\.imageSound==="none"/, "Every scene, including graphic-only scenes, must select sound by default and allow silence only on explicit user request");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes must receive NAVI-authored text by default and allow no text only on explicit user request");
-          assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");
-          const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
+          assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");          const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
           const replyHandler = js.slice(replyStart, replyStart + 1400);
           assert.doesNotMatch(replyHandler, /applyBrief\(\)/, "NAVI output must not be interpreted by manual keyword rules");
           assert.match(js, /فقط یک شیء JSON معتبر/, "NAVI prompt must request machine-readable creative direction");
@@ -497,8 +493,7 @@ jobs:
             ["video-engine/image-motion-demo/nava-image-motion.mp4", "image motion composition"]
           ];
           for (const [path, label] of files) {
-            const raw = execFileSync("ffprobe", [
-              "-v", "error", "-select_streams", "v:0",
+            const raw = execFileSync("ffprobe", [              "-v", "error", "-select_streams", "v:0",
               "-show_entries", "stream=codec_name,width,height",
               "-show_entries", "format=duration", "-of", "json", path
             ], { encoding: "utf8" });
