@@ -408,39 +408,58 @@
     plan.textPersistence = "replace";
     const pageTurnCount=plan.scenes.filter(scene=>scene?.transition==="page-turn").length;
     if(pageTurnCount>1){resultStatusNavi("ناوی بیش از یک صحنه ورق‌زدن انتخاب کرده است؛ برای جلوگیری از تبدیل ویدئو به اسلایدشو، طرح باید حداکثر یک ورق‌زدن داشته باشد. طرح را دوباره تولید کن.");return false;}
-    // Repair readable timing locally without changing an exact user-requested total.
-    // Keep each scene's duration fixed when the user specified one; only reject
-    // if its available duration genuinely cannot fit all readable text layers.
-    plan.scenes.forEach(scene=>{
-      if(!Array.isArray(scene?.layers))return;
+    // Fit readable text windows inside the requested total instead of freezing
+    // every AI-proposed scene duration. Extra time is redistributed from scenes
+    // with slack, while the exact user-requested total remains unchanged.
+    const exactTimingTotal=Number.isFinite(Number(activeNaviRequestedDuration))&&Number(activeNaviRequestedDuration)>0?Number(activeNaviRequestedDuration):null;
+    const timingMinimums=plan.scenes.map(scene=>{
+      if(!Array.isArray(scene?.layers))return Math.max(.8,Number(scene?.duration)||.8);
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
-      if(!layers.length)return;
+      if(!layers.length)return Math.max(.8,Number(scene?.duration)||.8);
       let cursor=0;
       layers.forEach((layer,index)=>{
-        const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
+        const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
         const minimumVisible=Math.max(1.8,words/3.1);
         const proposedDelay=Math.max(0,Number(layer.delay)||0);
         const delay=Math.max(cursor,proposedDelay);
         layer.delay=Number(delay.toFixed(2));
         cursor=delay+minimumVisible+(index<layers.length-1?.2:0);
       });
-      const minimumDuration=cursor+.2;
-      if(!activeNaviRequestedDuration&&Number(scene.duration)<minimumDuration){
-        scene.duration=Number(minimumDuration.toFixed(2));
-      }
+      return Number((cursor+.2).toFixed(2));
     });
+    if(exactTimingTotal){
+      const minimumTotal=timingMinimums.reduce((sum,value)=>sum+value,0);
+      if(minimumTotal>exactTimingTotal+.01){
+        resultStatusNavi("متن صحنه‌ها برای مدت دقیق "+exactTimingTotal+" ثانیه بیش از حد طولانی است؛ NAVI باید جمله‌ها را کوتاه‌تر کند تا خوانایی حفظ شود. هیچ متنی با سرعت غیرقابل‌خواندن نمایش داده نمی‌شود.");
+        return false;
+      }
+      const weights=plan.scenes.map(scene=>Math.max(.1,Number(scene?.duration)||1));
+      const weightTotal=weights.reduce((sum,value)=>sum+value,0);
+      let assigned=0;
+      plan.scenes.forEach((scene,index)=>{
+        const duration=index===plan.scenes.length-1
+          ?Number((exactTimingTotal-assigned).toFixed(2))
+          :Number((timingMinimums[index]+(exactTimingTotal-minimumTotal)*weights[index]/weightTotal).toFixed(2));
+        scene.duration=duration;
+        assigned+=duration;
+      });
+    }else{
+      plan.scenes.forEach((scene,index)=>{
+        if(Number(scene.duration)<timingMinimums[index])scene.duration=timingMinimums[index];
+      });
+    }
     const timingIssue=plan.scenes.findIndex(scene=>{
       if(!Array.isArray(scene?.layers))return false;
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
       return layers.some((layer,index)=>{
-        const words=String(layer.text||"").trim().split(/\s+/).filter(Boolean).length;
+        const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
         const minimumVisible=Math.max(1.8,words/3.1);
         const delay=Math.max(0,Number(layer.delay)||0);
         const nextDelay=index<layers.length-1?Math.max(0,Number(layers[index+1].delay)||0):Number(scene.duration)||0;
         return nextDelay-delay<minimumVisible-.05;
       });
     });
-    if(timingIssue>=0){resultStatusNavi("زمان‌بندی متن صحنه "+(timingIssue+1)+" حتی پس از تنظیم خودکار کافی نیست؛ برای حفظ مدت دقیق درخواستی، طرح باید توسط NAVI بازبینی شود.");return false;}
+    if(timingIssue>=0){resultStatusNavi("زمان‌بندی متن صحنه "+(timingIssue+1)+" حتی پس از توزیع زمان بین صحنه‌ها کافی نیست؛ NAVI باید متن را کوتاه‌تر کند.");return false;}
     const invalidScene=plan.scenes.findIndex(scene=>{
       if(!scene||!Number.isFinite(Number(scene.duration))||Number(scene.duration)<=0||Number(scene.duration)>3600)return true;
       if(!Array.isArray(scene.images)||scene.images.some(n=>!Number.isInteger(Number(n))||Number(n)<1||Number(n)>scenes.length))return true;
