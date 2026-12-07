@@ -7,8 +7,8 @@ const file = resolve('video-engine/navi-studio/prototypes/carrot-graphic-step-01
 const html = await readFile(file, 'utf8');
 assert.match(html, /<html lang="fa" dir="rtl">/);
 assert.doesNotMatch(html, /<svg\b/i);
-assert.match(html, /class="leaf l[1-5]"/);
-assert.match(html, /class="root"/);
+assert.match(html, /data:image\/png;base64,/);
+assert.match(html, /Microsoft Fluent Emoji/);
 
 const browser = await chromium.launch({ headless: true });
 try {
@@ -20,26 +20,22 @@ try {
   const metrics = await page.evaluate(() => {
     const poster = document.querySelector('.poster').getBoundingClientRect();
     const art = document.querySelector('.art').getBoundingClientRect();
-    const root = document.querySelector('.carrot').getBoundingClientRect();
-    const leaves = [...document.querySelectorAll('.leaf')].map(el => {
-      const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
-      return { width: r.width, height: r.height, display: s.display, visibility: s.visibility, opacity: Number(s.opacity) };
-    });
+    const carrot = document.querySelector('.carrot').getBoundingClientRect();
+    const image = document.querySelector('.carrot img');
     return {
       poster: { width: poster.width, height: poster.height },
       art: { width: art.width, height: art.height },
-      root: { width: root.width, height: root.height },
-      leaves,
+      carrot: { width: carrot.width, height: carrot.height },
+      image: { complete: image.complete, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight },
       svgCount: document.querySelectorAll('svg').length,
       horizontalOverflow: document.documentElement.scrollWidth > innerWidth
     };
   });
   assert.equal(metrics.poster.width, 540);
   assert.equal(metrics.poster.height, 960);
-  assert.ok(metrics.root.width > 100 && metrics.root.height > 300, 'carrot body must be substantial');
-  assert.equal(metrics.leaves.length, 5);
-  assert.ok(metrics.leaves.every(x => x.width > 0 && x.height > 0 && x.display !== 'none' && x.visibility !== 'hidden' && x.opacity > 0), 'all five CSS leaf layers must have visible geometry');
+  assert.ok(metrics.carrot.width > 100 && metrics.carrot.height > 300, 'carrot image container must be substantial');
+  assert.equal(metrics.image.complete, true);
+  assert.ok(metrics.image.naturalWidth > 0 && metrics.image.naturalHeight > 0, 'embedded PNG must decode');
   assert.equal(metrics.svgCount, 0);
   assert.equal(metrics.horizontalOverflow, false);
   assert.deepEqual(errors, []);
