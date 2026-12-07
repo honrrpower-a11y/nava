@@ -167,8 +167,16 @@ test("NAVI accepts sound cues already implemented by the audio renderer", () => 
   assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"\]/);
 });
 
-test("NAVI normalizes the unsupported coffee icon alias to the supported cup icon", () => {
-  assert.match(video, /rawSymbol==="coffee"\?"cup":rawSymbol/);
+test("NAVI normalizes unsupported semantic icon aliases before renderer validation", () => {
+  assert.match(video, /coffee:"cup",smartphone:"phone",mobile:"phone"/);
+  assert.match(video, /element\.symbol = aliases\[symbol\] \|\| symbol/);
+  assert.match(video, /element\.symbol = \/مطالع\|کتاب\|درس\|دانش\//);
+});
+
+test("NAVI repairs missing no-photo graphic icons and minimum primitives without another model round-trip", () => {
+  assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
+  assert.match(video, /if \(!elements\.some\(element => element\?\.type === "icon"\)\)/);
+  assert.match(video, /for \(const shape of safeShapes\)/);
 });
 
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
