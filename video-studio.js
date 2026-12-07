@@ -363,10 +363,15 @@
       let semanticSymbols = [];
       if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
       else if (/زولبیا|شیرینی|سرخ.?کردن|روغن داغ/.test(semanticContext)) semanticSymbols = ["utensils", "cookingpot", "clock"];
-      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["runner", "dumbbell", "heart"];
+      else if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(semanticContext)) semanticSymbols = ["avocado", "banana", "broccoli"];
+      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["footprints", "runner", "dumbbell"];
       else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "clock"];
-      else if (/سلامت|قلب|تندرستی/.test(semanticContext)) semanticSymbols = ["heart", "stethoscope", "shield"];
-      else if (/طبیعت|گیاه|گل|محیط زیست/.test(semanticContext)) semanticSymbols = ["plant", "leaf", "sun"];
+      else if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(semanticContext)) semanticSymbols = ["brain", "microbe", "microscope"];
+      else if (/حیوان|گربه|سگ|حیات وحش/.test(semanticContext)) semanticSymbols = ["cat", "dog", "footprints"];
+      else if (/فناوری|موشک|فضا|برنامه نویسی|کامپیوتر/.test(semanticContext)) semanticSymbols = ["laptop", "rocket", "camera"];
+      else if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(semanticContext)) semanticSymbols = ["briefcase", "laptop", "brain"];
+      else if (/عکاسی|دوربین|رسانه|فیلم/.test(semanticContext)) semanticSymbols = ["camera", "laptop", "briefcase"];
+      else if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(semanticContext)) semanticSymbols = ["mountain", "sun", "broccoli"];
       if (semanticSymbols.length) {
         const existingIcons = elements.filter(element => element?.type === "icon");
         if (existingIcons.length && (!semanticSymbols.includes(String(existingIcons[0].symbol || "").toLowerCase()) || existingIcons[0].symbol === "lightbulb")) {
@@ -388,7 +393,7 @@
         if (element && element.type === "icon") {
           const symbol = String(element.symbol || "").toLowerCase();
           element.symbol = aliases[symbol] || symbol;
-          if (!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
+          if (!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","avocado","banana","broccoli","tomato","strawberry","brain","microbe","footprints","dog","cat","rocket","briefcase","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
             element.symbol = /مطالع|کتاب|درس|دانش/.test((scene.layers || []).map(layer => layer.text || "").join(" ")) ? "book" : "lightbulb";
           }
         }
@@ -947,6 +952,40 @@
     }
     ctx.restore();
   }
+  // Local Fluent Emoji 3D assets upgrade semantic icons; Canvas vectors remain the safe fallback.
+  const naviIllustrationCache=new Map(),naviIllustrationPending=new Set();
+  let naviIllustrationManifestPromise=null;
+  const naviIllustrationIds={carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",brain:"brain",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",mountain:"mountain",sun:"sun",laptop:"laptop",book:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase"};
+  function getNaviIllustration(symbol){
+    const id=naviIllustrationIds[String(symbol||"").toLowerCase()];
+    if(!id)return null;
+    const cached=naviIllustrationCache.get(id);
+    if(cached?.complete&&cached.naturalWidth>0)return cached;
+    if(!naviIllustrationPending.has(id)){
+      naviIllustrationPending.add(id);
+      naviIllustrationManifestPromise ||= fetch(new URL("assets/navi-illustrations/fluent-emoji-3d/manifest.json",document.baseURI))
+        .then(response=>{if(!response.ok)throw new Error("NAVI illustration manifest unavailable");return response.json();});
+      naviIllustrationManifestPromise.then(manifest=>{
+        const asset=Array.isArray(manifest?.assets)?manifest.assets.find(item=>item?.id===id&&item?.format==="png"):null;
+        if(!asset?.path)throw new Error("NAVI illustration asset missing: "+id);
+        return new Promise((resolve,reject)=>{
+          const image=new Image();
+          image.onload=()=>resolve(image);
+          image.onerror=()=>reject(new Error("NAVI illustration failed to load: "+id));
+          image.src=new URL(asset.path,document.baseURI).href;
+        });
+      }).then(image=>{
+        naviIllustrationCache.set(id,image);
+        naviIllustrationPending.delete(id);
+        const seconds=previewing?Math.max(0,(performance.now()-startedAt)/1000+previewOffset):0;
+        drawFrame(seconds);
+      }).catch(error=>{
+        naviIllustrationPending.delete(id);
+        console.warn("NAVI illustration fallback:",error?.message||error);
+      });
+    }
+    return null;
+  }
   function drawNaviGraphicFallback(sceneIndex,scene,elapsed){
     // NAVI authors the composition as normalized primitives; the renderer only executes it.
     const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[];
@@ -999,6 +1038,8 @@
           ctx.beginPath();ctx.moveTo(bw/2,bh/2);ctx.lineTo(bw/2-head*Math.cos(angle-.55),bh/2-head*Math.sin(angle-.55));ctx.lineTo(bw/2-head*Math.cos(angle+.55),bh/2-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();break;
         }
         case "icon":{
+          const illustration=getNaviIllustration(element.symbol);
+          if(illustration){ctx.drawImage(illustration,-bw/2,-bh/2,bw,bh);break;}
           const lw=Math.max(2,Math.min(bw,bh)*.065);ctx.lineWidth=lw;ctx.strokeStyle=color;ctx.fillStyle=color;
           const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1*bw,y1*bh);ctx.lineTo(x2*bw,y2*bh);ctx.stroke();};
           const circle=(x,y,r,filled=true)=>{ctx.beginPath();ctx.arc(x*bw,y*bh,r*Math.min(bw,bh),0,Math.PI*2);filled?ctx.fill():ctx.stroke();};
@@ -1063,6 +1104,7 @@
           else if(element.symbol==="people"){circle(-.18,-.2,.12,false);circle(.18,-.2,.12,false);ctx.beginPath();ctx.arc(-.18,.24,bw*.2,Math.PI,Math.PI*2);ctx.arc(.18,.24,bw*.2,Math.PI,Math.PI*2);ctx.stroke();}
           else if(element.symbol==="handshake"){line(-.4,-.08,-.18,-.22);line(-.18,-.22,.02,-.04);line(.02,-.04,.2,-.2);line(.2,-.2,.4,-.06);line(-.22,.04,-.02,.22);line(-.02,.22,.12,.08);line(.12,.08,.24,.18);}
           else if(element.symbol==="megaphone"){ctx.beginPath();ctx.moveTo(-bw*.32,-bh*.12);ctx.lineTo(bw*.24,-bh*.34);ctx.lineTo(bw*.24,bh*.34);ctx.lineTo(-bw*.32,bh*.12);ctx.closePath();ctx.stroke();line(-.22,.12,-.12,.38);line(.32,-.2,.42,-.28);line(.34,0,.46,0);line(.32,.2,.42,.28);}
+          else if(naviIllustrationIds[element.symbol]){circle(0,0,.34,false);line(-.2,.2,.2,-.2);}
 
           break;
         }

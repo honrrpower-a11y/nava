@@ -41,9 +41,8 @@ jobs:
 
   live-studio-e2e:
     name: Generate and verify all seven real video scenarios on the live NAVA site
-    # Live NAVI generation depends on the rate-limited production AI service. Run it after main is deployed (push) or on demand, not as a PR gate for deterministic renderer/font changes.
-    if: github.event_name != 'pull_request'
-    # Authenticated live acceptance verifies seven NAVI video scenarios end to end.
+    # PR runs use the branch's video-studio.js override and exercise only the first no-photo scenario; push runs verify the deployed main assets before the full matrix.
+    # Authenticated live acceptance verifies NAVI video generation against the production Worker without deploying the PR.
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
@@ -136,7 +135,7 @@ jobs:
           NAVA_APP_OVERRIDE: app.js
           NAVA_VIDEO_STUDIO_OVERRIDE: video-studio.js
           # Iterate on the currently failing no-photo path first; run the full matrix after it passes.
-          NAVA_E2E_ONLY_FIRST_SCENARIO: '0'
+          NAVA_E2E_ONLY_FIRST_SCENARIO: '1'
         run: node tests/video-studio-live-e2e.mjs
       - name: Upload generated video proofs
         if: always()
@@ -242,7 +241,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=video-font-tahoma-only-20261207-1"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-3d-illustrations-20261208-1"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");

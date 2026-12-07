@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAVA · Carrot graphic study</title>
+<style>
+:root{color-scheme:dark;--ink:#f7f0df;--muted:#b9b29f;--orange:#f47a24;--green:#4c8b52}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Tahoma,Arial,sans-serif}
+body{display:grid;place-items:center;background:#111713;color:var(--ink);padding:24px}
+.poster{position:relative;width:min(100%,540px);aspect-ratio:9/16;overflow:hidden;border-radius:28px;background:radial-gradient(ellipse at 50% 43%,#35432d 0,#202d25 38%,#111b18 78%);isolation:isolate;box-shadow:0 28px 90px #0009}
+.poster:before{content:"";position:absolute;inset:5%;border:1px solid #e8dfc322;border-radius:20px;pointer-events:none}
+.grain{position:absolute;inset:0;opacity:.13;background-image:radial-gradient(#fff 0.55px,transparent .7px);background-size:7px 7px;mix-blend-mode:soft-light}
+.kicker{position:absolute;top:9%;right:10%;font-size:clamp(10px,2vw,13px);letter-spacing:.18em;color:#d4c9a8}
+.headline{position:absolute;top:13%;right:10%;font-size:clamp(24px,5vw,36px);font-weight:800;line-height:1.55}
+.headline small{display:block;font-size:.42em;font-weight:400;color:#d4c9a8;letter-spacing:.04em}
+.art{position:absolute;width:76%;height:59%;left:12%;top:27%;filter:drop-shadow(0 28px 20px #0007)}
+.carrot{position:absolute;z-index:3;left:22%;top:24%;width:58%;height:70%;display:grid;place-items:center;transform:rotate(5deg)}
+.carrot img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 22px 15px #0007)}
+.root{position:absolute;inset:0;background:
+ radial-gradient(ellipse at 32% 16%,#ffbd62aa 0 2%,transparent 24%),
+ linear-gradient(105deg,#963514 0%,#d84e19 15%,#ff8b2b 39%,#f47720 61%,#c64b19 88%,#8e3517 100%);
+ clip-path:polygon(13% 0,84% 1%,96% 9%,91% 27%,83% 45%,72% 63%,61% 79%,49% 93%,42% 100%,34% 92%,23% 76%,13% 58%,6% 37%,3% 16%);
+ border-radius:48% 52% 46% 42% / 10% 12% 7% 8%;overflow:hidden}
+.root:before{content:"";position:absolute;inset:0;background:
+ radial-gradient(ellipse at 25% 21%,#ffd58b88 0 1.5%,transparent 3%),
+ radial-gradient(ellipse at 70% 31%,#8d351c88 0 1.3%,transparent 3%),
+ radial-gradient(ellipse at 42% 49%,#ffd58b88 0 1.2%,transparent 2.8%),
+ radial-gradient(ellipse at 75% 66%,#8d351c99 0 1.5%,transparent 3%),
+ radial-gradient(ellipse at 47% 83%,#ffd58b88 0 1.1%,transparent 2.5%),
+ repeating-linear-gradient(168deg,transparent 0 19px,#9b401d66 20px,#ffbf7099 22px,transparent 25px 43px);
+ opacity:.75}
+.root:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 12%,#ffd18b88 29%,transparent 45%,#8d351c55 82%);clip-path:polygon(0 0,52% 0,35% 100%,0 84%)}
+.root-highlight{position:absolute;z-index:4;left:19%;top:9%;width:11%;height:50%;border-radius:50%;background:linear-gradient(#ffe0a2bb,transparent);filter:blur(5px);transform:rotate(7deg)}
+.root-lines{position:absolute;z-index:5;inset:0;background:
+ repeating-linear-gradient(174deg,transparent 0 31px,#71301866 32px,#ffcb7c99 34px,transparent 37px 55px);
+ clip-path:polygon(13% 0,84% 1%,96% 9%,91% 27%,83% 45%,72% 63%,61% 79%,49% 93%,42% 100%,34% 92%,23% 76%,13% 58%,6% 37%,3% 16%)}
+.rootlets{position:absolute;z-index:6;inset:0;pointer-events:none}
+.rootlets i{position:absolute;width:2px;height:34px;border-radius:50%;background:linear-gradient(#e99a4d,#9c421e);opacity:.9}
+.rootlets i:nth-child(1){left:19%;top:48%;transform:rotate(-35deg)}
+.rootlets i:nth-child(2){left:76%;top:61%;height:26px;transform:rotate(38deg)}
+.rootlets i:nth-child(3){left:48%;top:83%;height:24px;transform:rotate(12deg)}
+.rootlets i:nth-child(4){left:31%;top:72%;height:19px;transform:rotate(-48deg)}
+.leaves{position:absolute;z-index:2;left:30%;top:0;width:47%;height:40%;transform:rotate(5deg)}
+.leaf{position:absolute;bottom:0;left:43%;width:24%;height:100%;transform-origin:50% 100%;border-radius:100% 0 100% 0;background:linear-gradient(90deg,#214b34,#548b49 42%,#91b96a 52%,#356a3d);clip-path:polygon(50% 100%,42% 79%,28% 60%,14% 37%,0 0,28% 16%,43% 34%,50% 0,59% 31%,77% 12%,100% 2%,86% 39%,70% 66%,57% 85%)}
+.leaf:after{content:"";position:absolute;left:49%;top:6%;height:91%;width:2px;background:#c9dc91aa;transform:rotate(-8deg);transform-origin:bottom;box-shadow:-9px 25px 0 -0.5px #c9dc9170,8px 39px 0 -0.5px #c9dc9170}
+.leaf.l1{transform:rotate(-58deg) scale(.78);height:78%;left:12%}
+.leaf.l2{transform:rotate(-31deg) scale(.94);height:94%;left:26%}
+.leaf.l3{transform:rotate(-5deg) scale(1.08);height:100%;left:42%}
+.leaf.l4{transform:rotate(28deg) scale(.96);height:92%;left:57%}
+.leaf.l5{transform:rotate(56deg) scale(.79);height:77%;left:70%}
+.stem{position:absolute;z-index:1;left:48%;top:24%;width:4%;height:17%;border-radius:50%;background:linear-gradient(90deg,#315b3c,#84a85c,#315b3c)}
+.shadow{position:absolute;left:18%;right:12%;bottom:3%;height:9%;border-radius:50%;background:#070d0a99;filter:blur(17px)}
+.spark{position:absolute;border:1px solid #d5c68a66;border-radius:50%;width:9px;height:9px}
+.s1{top:29%;left:15%}.s2{top:58%;right:12%;width:5px;height:5px}.s3{bottom:15%;left:22%}
+.caption{position:absolute;bottom:9%;right:10%;left:10%;display:flex;justify-content:space-between;align-items:end;border-top:1px solid #d8cda044;padding-top:16px;color:#d4c9a8;font-size:clamp(10px,2vw,13px)}
+.caption strong{color:#f7f0df;font-size:1.15em}
+@media(max-width:420px){body{padding:8px}.poster{border-radius:18px}}
+</style>
+</head>
+<body>
+<main class="poster" aria-label="تصویرسازی گرافیکی هویج">
+  <div class="grain"></div>
+  <div class="kicker">NAVA / VISUAL STUDY 01</div>
+  <div class="headline">از دلِ زمین<small>یک تصویرسازی اختصاصی با HTML و CSS</small></div>
+  <div class="art" role="img" aria-label="هویج نارنجی با ریشه مخروطی، بافت و برگ‌های سبز چندلایه">
+    <div class="shadow"></div><div class="spark s1"></div><div class="spark s2"></div><div class="spark s3"></div>
+    <div class="carrot"><img alt="تصویر سه‌بعدی هویج از مجموعه Microsoft Fluent Emoji" src="../../../assets/navi-illustrations/fluent-emoji-3d/carrot_3d.png"></div>
+  </div>
+  <div class="caption"><strong>هویج · تصویرسازی موضوعی</strong><span>MICROSOFT FLUENT EMOJI / 3D PNG</span></div>
+<div style="position:absolute;bottom:3.5%;right:10%;font-size:9px;color:#b9b29f">Artwork: Microsoft Fluent Emoji · MIT License</div>
+</main>
+</body>
+</html>
