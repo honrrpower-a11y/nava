@@ -235,3 +235,9 @@ test("NAVI no-photo scenes receive topic-matched semantic illustrations instead 
   assert.match(video, /semanticSymbols\.forEach\(\(symbol, index\) =>/);
   assert.match(video, /type: "icon", symbol, x: 19 \+ index \* 31, y: 37/);
 });
+
+test("NAVI normalizes unsupported decorative star symbols before scene validation", () => {
+  assert.match(video, /sparkle:"sun",star:"trophy",stars:"trophy"/);
+  assert.match(video, /sparkle به sun و star\/stars به trophy/);
+  assert.match(video, /هرگز از sparkle یا star به‌عنوان symbol استفاده نکن/);
+});
