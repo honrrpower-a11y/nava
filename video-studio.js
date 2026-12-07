@@ -255,7 +255,7 @@
       resultStatusNavi("طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد؛ پاسخ عمومی پذیرفته نشد و برای اصلاح با حفظ موضوع واقعی برگردانده می‌شود.");
       return false;
     }
-    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
+    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
     // Media is never fabricated: stray photo references are ignored in text-only jobs.
@@ -304,7 +304,7 @@
         reveal: enumValue(layer.reveal, allowed.reveal, "none"),
         sound: enumValue(layer.sound, allowed.sound, "none"),
         exit: enumValue(layer.exit, allowed.exit, "stay"),
-        font: enumValue(["sans-serif","sans"].includes(layer.font) ? "auto" : layer.font, allowed.font, "auto"),
+        font: enumValue(["sans-serif","sans"].includes(layer.font) ? "auto" : layer.font, allowed.font, "Tahoma, sans-serif"),
         style: enumValue(layer.style, allowed.style, "normal"),
         orientation: enumValue(layer.orientation, allowed.orientation, "horizontal"),
         colorMode: enumValue(layer.colorMode, allowed.colorMode, "auto"),
@@ -324,7 +324,7 @@
         imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
         imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)) : 0,
         imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(scene.imageSoundReason||"").slice(0,180) : "",
-        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const type=rawType==="shape"?(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow"].includes(shapeType)?shapeType:"circle"):({rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"}[rawType]||rawType); const rawSound=String(element.motion||"static"); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop"}[rawSymbol]||rawSymbol); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
+        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const type=rawType==="shape"?(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow"].includes(shapeType)?shapeType:"circle"):({rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"}[rawType]||rawType); const rawSound=String(element.motion||"static"); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy"}[rawSymbol]||rawSymbol); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
@@ -351,6 +351,38 @@
     plan.scenes.forEach((scene, sceneIndex) => {
       if (!scene || typeof scene !== "object" || (scene.images || []).length) return;
       const elements = Array.isArray(scene.graphicElements) ? scene.graphicElements : [];
+      const semanticContext = [
+        briefInput?.value || "",
+        creativeBrief.title || "",
+        creativeBrief.purpose || "",
+        creativeBrief.keyMessage || "",
+        creativeBrief.narrative || "",
+        ...(creativeBrief.contentOutline || []),
+        ...(scene.layers || []).map(layer => String(layer?.text || ""))
+      ].join(" ").normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
+      let semanticSymbols = [];
+      if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
+      else if (/زولبیا|شیرینی|سرخ.?کردن|روغن داغ/.test(semanticContext)) semanticSymbols = ["utensils", "cookingpot", "clock"];
+      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["runner", "dumbbell", "heart"];
+      else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "clock"];
+      else if (/سلامت|قلب|تندرستی/.test(semanticContext)) semanticSymbols = ["heart", "stethoscope", "shield"];
+      else if (/طبیعت|گیاه|گل|محیط زیست/.test(semanticContext)) semanticSymbols = ["plant", "leaf", "sun"];
+      if (semanticSymbols.length) {
+        const existingIcons = elements.filter(element => element?.type === "icon");
+        if (existingIcons.length && (!semanticSymbols.includes(String(existingIcons[0].symbol || "").toLowerCase()) || existingIcons[0].symbol === "lightbulb")) {
+          existingIcons[0].symbol = semanticSymbols[sceneIndex % semanticSymbols.length];
+        }
+        const present = new Set(elements.filter(element => element?.type === "icon").map(element => String(element.symbol || "").toLowerCase()));
+        semanticSymbols.forEach((symbol, index) => {
+          if (present.has(symbol) || elements.length >= 13) return;
+          elements.push({
+            type: "icon", symbol, x: 19 + index * 31, y: 37,
+            width: 15, height: 15, color: scene.accentColor || "#e5bd62",
+            opacity: 0.94, rotation: 0, filled: false, motion: index === 1 ? "pulse" : "float"
+          });
+          present.add(symbol);
+        });
+      }
       const aliases = { smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone", coffee: "cup", notebook: "laptop" };
       elements.forEach(element => {
         if (element && element.type === "icon") {
@@ -450,7 +482,7 @@
       let cursor=0;
       layers.forEach((layer,index)=>{
         const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
-        const minimumVisible=Math.max(1.8,words/3.1);
+        const minimumVisible=Math.max(2.4,words/2.4);
         const proposedDelay=Math.max(0,Number(layer.delay)||0);
         const delay=Math.max(cursor,proposedDelay);
         layer.delay=Number(delay.toFixed(2));
@@ -484,7 +516,7 @@
       const layers=scene.layers.filter(layer=>String(layer?.text||"").trim());
       return layers.some((layer,index)=>{
         const words=String(layer.text||"").trim().split(/\\s+/).filter(Boolean).length;
-        const minimumVisible=Math.max(1.8,words/3.1);
+        const minimumVisible=Math.max(2.4,words/2.4);
         const delay=Math.max(0,Number(layer.delay)||0);
         const nextDelay=index<layers.length-1?Math.max(0,Number(layers[index+1].delay)||0):Number(scene.duration)||0;
         return nextDelay-delay<minimumVisible-.05;
@@ -636,7 +668,7 @@
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone و coffee به cup)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. فقط وقتی خطا صریحاً به requiredContent یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
+        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. فقط وقتی خطا صریحاً به requiredContent یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -1079,8 +1111,8 @@
     const textScale=w/1080,margin=w*.09,occupiedTextRegions=[];
     layersToDraw.forEach(({layer,elapsed,sceneDuration,isCurrent=true,exitAt=sceneDuration})=>{
       const body=String(layer.text||"").trim();if(!body)return;
-      const fontSize=Math.max(Math.round(30*w/540),Math.round((layer.size||42)*textScale)),lineH=fontSize*1.32,maxWidth=w*.82;
-      ctx.save();const layerFont=layer.font&&layer.font!=="auto"?layer.font:(["Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"][Math.max(0,layer.layerIndex||0)%3]);ctx.font=(layer.style==="italic"?"italic ":"")+"650 "+fontSize+"px "+layerFont;ctx.fillStyle=resolveLayerTextColor(layer,usableImages,activeStory?.background);ctx.textAlign="left";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=18*sf;
+      const fontSize=Math.max(Math.round(32*w/540),Math.round((layer.size||42)*textScale)),lineH=fontSize*1.45,maxWidth=w*.82;
+      ctx.save();const layerFont=layer.font&&layer.font!=="auto"?layer.font:"Tahoma, sans-serif";ctx.font=(layer.style==="italic"?"italic ":"")+"650 "+fontSize+"px "+layerFont;ctx.fillStyle=resolveLayerTextColor(layer,usableImages,activeStory?.background);ctx.textAlign="left";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=18*sf;
       const layerElapsed=elapsed-(Number(layer.delay)||0);if(layerElapsed<0)return;const revealMode=layer.reveal||"none";let displayBody=body;if(revealMode!=="none"){const units=revealMode==="word"?body.split(/\s+/).filter(Boolean):Array.from(body);const rate=revealMode==="word"?1.8:8;const visible=Math.min(units.length,Math.ceil(Math.max(0,layerElapsed)*rate));if(visible<=0)return;displayBody=revealMode==="word"?units.slice(0,visible).join(" "):units.slice(0,visible).join("");}const words=displayBody.split(/\s+/).filter(Boolean),lines=[];let line="";
       words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});if(line)lines.push(line);
       const shown=lines.slice(0,6),blockHeight=shown.length*lineH,position=layer.position||"bottom",align=layer.align||"center";
@@ -1353,6 +1385,8 @@
       "- delay زمان شروع هر لایه از ابتدای همان صحنه است. هر متن باید فرصت خوانده‌شدن کامل داشته باشد؛ متن بعدی را زودتر از پایان فرصت خواندن قبلی وارد نکن. برای آموزش، متن ناقص یا سرعت غیرقابل‌خواندن ممنوع است.",
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
+       "- فونت پیش‌فرض تمام متن‌های فارسی باید Tahoma, sans-serif و ساده و خوانا باشد؛ از IranNastaliq و Dima Shekasteh استفاده نکن. اندازه و فاصله خطوط را برای خواندن روی صفحه موبایل حفظ کن.",
+       "- متن آموزشی فارسی باید با سرعت حداکثر حدود ۲٫۴ کلمه در ثانیه زمان نمایش داشته باشد؛ جمله‌های طولانی را کوتاه و بین لایه‌ها مکث کافی بگذار. هرگز برای جا دادن متن، آن را سریع رد نکن.",
       "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: هر عکس/صحنه متن مستقل و کوتاه خودش را داشته باشد؛ در پایان صحنه متن‌های آن پاک شوند و متن صحنه بعدی از صفر آغاز شود. درون یک صحنه فقط یک پیام اصلی و چند نکته مرتبط را با ورود مرحله‌ای نمایش بده؛ هرگز نوشته‌های عکس‌های مختلف را به صفحه بعد منتقل نکن. حرکت متن باید نرم و متناسب با تصویر باشد.",
       "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
       "",
@@ -1392,7 +1426,7 @@
       "  }]",
       "}",
       "",
-      "مقادیر مجاز: transition=cut|fade|slide-left|slide-right|zoom|page-turn (صحنه اول cut)؛ colorMode=auto|manual؛ photoMotion شامل slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ format=portrait|landscape؛ textPersistence=keep|replace؛ contentMode=text|image|mixed؛ layout=single|top-bottom|diagonal-pair|diagonal|triptych|grid|stagger|hero-stack|polaroid|free؛ photoMotion=slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ background=default|black|light|warm|solid|gradient؛ frame.shape=landscape|portrait|square؛ artDirection=none|cinematic|editorial|poster|luxury|tech|organic|documentary|minimal؛ photoTreatment=natural|cinematic|monochrome|warm|cool|vivid|muted؛ accentColor=#RRGGBB؛ layer.position=top|center|bottom؛ layer.align=right|center|left؛ layer.motion=auto|from-right|from-left|from-top|from-bottom|fade|none|from-bottom-left|from-top-right|scale-in؛ layer.exit=stay|fade|right|left|top|bottom؛ layer.font=auto|Tahoma, sans-serif|IranNastaliq, serif|Dima Shekasteh, serif؛ layer.style=normal|italic؛ layer.orientation=horizontal|vertical.",
+      "مقادیر مجاز: transition=cut|fade|slide-left|slide-right|zoom|page-turn (صحنه اول cut)؛ colorMode=auto|manual؛ photoMotion شامل slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ format=portrait|landscape؛ textPersistence=keep|replace؛ contentMode=text|image|mixed؛ layout=single|top-bottom|diagonal-pair|diagonal|triptych|grid|stagger|hero-stack|polaroid|free؛ photoMotion=slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ background=default|black|light|warm|solid|gradient؛ frame.shape=landscape|portrait|square؛ artDirection=none|cinematic|editorial|poster|luxury|tech|organic|documentary|minimal؛ photoTreatment=natural|cinematic|monochrome|warm|cool|vivid|muted؛ accentColor=#RRGGBB؛ layer.position=top|center|bottom؛ layer.align=right|center|left؛ layer.motion=auto|from-right|from-left|from-top|from-bottom|fade|none|from-bottom-left|from-top-right|scale-in؛ layer.exit=stay|fade|right|left|top|bottom؛ layer.font=auto|Tahoma, sans-serif؛ layer.style=normal|italic؛ layer.orientation=horizontal|vertical.",
       "کارگردانی چیدمان: برای هر صحنه مستقل تصمیم بگیر؛ تک‌عکس پیش‌فرض نیست. برای دقیقاً دو عکس هرگز آن‌ها را کنار هم نچین و از triptych استفاده نکن؛ یکی از top-bottom (دو قاب مجزا از بالا به پایین)، stagger (پلکانی با هم‌پوشانی کم) یا diagonal-pair (اریب و متعادل) را انتخاب کن تا هر دو عکس کامل و واضح دیده شوند. برای سه یا چهار عکس، بسته به روایت از diagonal، triptych، grid، stagger، hero-stack، polaroid یا free استفاده کن. page-turn پیش‌فرض نیست و در کل پروژه حداکثر یک بار مجاز است؛ فقط همان صحنه باید single و تک‌عکس باشد. از یک قالب آماده یا توالی یکسان برای همه ویدئوها استفاده نکن؛ تصمیم‌های بصری را از بریف و تحلیل همین عکس‌ها استخراج کن.",
       "محدودیت‌ها: تعداد صحنه‌ها و مدت هر صحنه آزاد است؛ مجموع مدت باید دقیقاً مطابق دستور زمان‌بندی باشد؛ حداکثر تصاویر هر layout مطابق ظرفیت آن: single=1، diagonal/triptych=3، سایر layoutها=4. در page-turn حتماً single و یک عکس. همه شماره‌های images باید عدد صحیح و بین ۱ و " + scenes.length + " باشند.",
       "photoScale عددی بین 0.82 و 1.16؛ photoY بین 0.16 و 0.40 (مقدار عددی)؛ photoSpread عددی بین 0.7 و 1.3؛ delay عددی نامنفی و کمتر از مدت همان صحنه؛ size عددی مثبت و متناسب با قاب. backgroundColor و layer.color باید کد هگز شش‌رقمی باشند. frame.enabled بولی باشد.",
