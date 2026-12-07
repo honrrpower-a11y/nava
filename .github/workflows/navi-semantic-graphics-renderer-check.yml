@@ -1,0 +1,24 @@
+name: NAVI Semantic Graphics Renderer Check
+
+on:
+  pull_request:
+    paths:
+      - "video-studio.js"
+      - "tests/navi-video-semantic-graphics.test.mjs"
+      - ".github/workflows/navi-semantic-graphics-renderer-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  renderer-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: node --check video-studio.js
+      - name: Verify semantic graphic renderer coverage
+        run: node --test tests/navi-video-semantic-graphics.test.mjs
