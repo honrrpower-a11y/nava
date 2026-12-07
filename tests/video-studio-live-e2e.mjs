@@ -51,6 +51,20 @@ async function ensureExtendedFixtures() {
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ storageState: statePath, acceptDownloads: true });
 const page = await context.newPage();
+const appJsOverride = process.env.NAVA_APP_OVERRIDE || "";
+if (appJsOverride) {
+  const overridePath = appJsOverride.startsWith("/") ? appJsOverride : process.cwd() + "/" + appJsOverride;
+  const overrideSource = fs.readFileSync(overridePath, "utf8");
+  let overrideServed = false;
+  await page.route("**/app.js*", async route => {
+    overrideServed = true;
+    await route.fulfill({ status: 200, contentType: "application/javascript; charset=utf-8", body: overrideSource });
+  });
+  page.on("load", () => {
+    if (!overrideServed) console.warn("APP_JS_OVERRIDE: branch app.js was not requested by the live page.");
+  });
+  console.log("APP_JS_OVERRIDE: live NAVA page will execute the PR branch app.js against the production Worker.");
+}
 const videoStudioOverride = process.env.NAVA_VIDEO_STUDIO_OVERRIDE || "";
 if (videoStudioOverride) {
   const overridePath = videoStudioOverride.startsWith("/") ? videoStudioOverride : process.cwd() + "/" + videoStudioOverride;
