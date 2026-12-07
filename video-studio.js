@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",naviAutoRenderPending=false,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -536,7 +536,7 @@
     add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
-  function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;}
+  function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
   window.addEventListener("nava:navi-error",event=>{
     if(!smartAutoBuild)return;
     const message=String(event.detail?.message||"ارتباط با ناوی ناموفق بود.");
@@ -572,7 +572,8 @@
       if(applied){
         const doneStatus="طرح اختصاصی ناوی با موفقیت اعمال شد؛ "+storyCards().length+" صحنه آماده است و ساخت ویدئو آغاز می‌شود.";
         resultStatusNavi(doneStatus);if(event.detail)event.detail.status=doneStatus;
-        setTimeout(()=>{if(!renderBtn.disabled)renderBtn.click();else say("طرح ناوی اعمال شد، اما دکمه ساخت هنوز مشغول است.");},250);
+        naviAutoRenderPending=true;
+        setTimeout(()=>{if(!renderBtn.disabled)renderBtn.click();else{naviAutoRenderPending=false;say("طرح ناوی اعمال شد، اما دکمه ساخت هنوز مشغول است.");}},250);
       }else{
         const failedStatus=applyError
           ?"اعمال طرح ناوی با خطای اجرایی متوقف شد: "+applyError
@@ -1229,8 +1230,9 @@
     const contentMode=first?.querySelector("[data-scene-content-mode]");
     if(contentMode)contentMode.value=!scenes.length?"text":"image";
     refreshScenePhotoOptions();
-    naviPlanRetryCount=0;smartAutoBuild=true;smartAutoBuildMode="navi";
-    result.textContent="ناوی در حال بررسی بریف، عکس‌ها و موسیقی و طراحی ویدئو است…";
+    naviPlanRetryCount=0;smartAutoBuild=true;smartAutoBuildMode="navi";naviAutoRenderPending=false;
+    if(typeof window.navaVideoAssistantOpen==="function")window.navaVideoAssistantOpen("در حال بررسی بریف، عکس‌ها و موسیقی و طراحی صحنه‌های ویدئو…");
+    resultStatusNavi("ناوی در حال بررسی بریف، عکس‌ها و موسیقی و طراحی ویدئو است…");
     const normalizedBriefDigits=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const requestedDurationMatch=normalizedBriefDigits.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
     const briefRequestedDuration=requestedDurationMatch?Number(requestedDurationMatch[1]):null;
@@ -1572,6 +1574,7 @@
       result.hidden=false;progress.style.width="100%";
       resize();drawFrame(0);
       say(extension==="mp4"?"ویدئوی MP4 آماده شد؛ می‌توانی آن را پخش یا دریافت کنی.":"ویدئوی روان با فرمت WebM آماده شد؛ این مرورگر تبدیل MP4 را پشتیبانی نکرد.");
+      if(naviAutoRenderPending){naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();}
       return true;
     }catch(error){
       try{videoSource?.close();}catch(_){}
@@ -1608,7 +1611,7 @@
         say(naviExport?"در حال رندر آفلاین NAVI با زمان‌بندی ثابت فریم‌ها و صدای هماهنگ؛ لطفاً صفحه را باز و روشن نگه دار.":isLowPowerDevice()?"در حال ساخت MP4 سبک با وضوح ۵۴۰p؛ لطفاً صفحه را باز و روشن نگه دار.":"در حال ساخت MP4 با موتور رندر مستقیم؛ لطفاً صفحه را باز و روشن نگه دار.");
         const mp4Ready=await tryMediabunnyMp4(renderStory,renderDuration);
         recording=false;renderBtn.disabled=false;previewBtn.disabled=false;
-        if(mp4Ready)return;
+        if(mp4Ready){if(naviAutoRenderPending){naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();}return;}
         resize();drawFrame(0,renderStory,renderDuration);
         say("این گوشی از رمزگذاری مستقیم MP4 پشتیبانی نکرد؛ مسیر سازگار مرورگر فعال می‌شود…");
       }
@@ -1712,6 +1715,7 @@
         const link=$("navaVideoDownload");link.href=outputUrl;link.download="nava-multiphoto-video."+extension;link.hidden=false;
         result.hidden=false;progress.style.width="100%";
         say(extension==="mp4"?"ویدئوی MP4 آماده شد؛ می‌توانی آن را پخش یا دریافت کنی.":"تبدیل MP4 روی این گوشی انجام نشد؛ فایل WebM آماده دریافت است.");
+        if(naviAutoRenderPending){naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();}
       };
       recorder.start(250);
       // Start captured audio only after MediaRecorder is running; otherwise short
