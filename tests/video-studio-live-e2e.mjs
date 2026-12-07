@@ -213,16 +213,19 @@ try {
   await page.locator("#navaVideoAskNavi").click();
   const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback-20s", true, 20);
   assert.equal(noPhotoResult.contentMode, "text", "No-photo fallback must remain a designed text/graphic scene, not fabricate photo footage.");
-  assert.equal(noPhotoResult.audioTrack, true, "The scene plan includes transition sound effects; no background-music request is allowed, but its effects audio must be exported.");
+  assert.equal(noPhotoResult.audioTrack, true, "NAVI-selected graphic-scene sound effects must be exported even without background music.");
   const graphicEvidence = await page.evaluate(() => Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => ({
     artDirection: card.dataset.naviArtDirection || "none",
     background: card.querySelector("[data-scene-background]")?.value || "default",
-    selectedPhotos: card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds || ""
+    selectedPhotos: card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds || "",
+    sound: card.dataset.naviImageSound || "none",
+    soundReason: card.dataset.naviImageSoundReason || ""
   })));
   assert.ok(graphicEvidence.length > 0, "NAVI did not create any scenes for the no-photo fallback.");
   assert.ok(graphicEvidence.every(scene => scene.artDirection !== "none"), "Every no-photo scene must receive an executable art direction.");
   assert.ok(graphicEvidence.every(scene => scene.background !== "default"), "No-photo scenes must not silently use the plain default background.");
   assert.ok(graphicEvidence.every(scene => !scene.selectedPhotos), "No-photo fallback unexpectedly attached source photos.");
+  assert.ok(graphicEvidence.every(scene => scene.sound !== "none" && scene.soundReason.trim()), "Every graphic-only scene must carry an explicit NAVI-selected sound cue and reason.");
   const noPhotoText = noPhotoResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
   if (!(noPhotoText.includes("گوشی") && /۲۵|25|بیست و پنج/.test(noPhotoText) && noPhotoText.includes("استراحت") && noPhotoText.includes("تمرکز"))) console.warn("NO_PHOTO_BRIEF_WARNING: NAVI did not preserve all explicit steps; continuing so the independent music-export scenario can run.");
   const musicRequests = apiResponses.filter(item => /video-music\/generate|ACE-Step/.test(item.url || ""));
@@ -290,7 +293,9 @@ try {
   await page.locator("#navaVideoAskNavi").click();
   const noMediaResult = await waitForGeneratedVideo("text-only-no-media", false);
   assert.equal(noMediaResult.contentMode, "text", "No-media choices must produce text-only scenes.");
-  assert.equal(noMediaResult.audioTrack, true, "Text-only transition sound effects must be present in the downloaded MP4 even when background music is disabled.");
+  assert.equal(noMediaResult.audioTrack, true, "Text-only scene sound effects must be present in the downloaded MP4 even when background music is disabled.");
+  const noMediaSoundEvidence = await page.locator("#navaVideoStoryList [data-story-scene]").evaluateAll(cards => cards.map(card => card.dataset.naviImageSound || "none"));
+  assert.ok(noMediaSoundEvidence.length > 0 && noMediaSoundEvidence.every(sound => sound !== "none"), "Every no-photo/no-music scene must have an explicit sound cue unless the user requested silence.");
   const renderedBriefText = noMediaResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
   assert.ok(renderedBriefText.includes("گوشی"), "Creative-adherence check: rendered scene text ignored the explicit phone-distraction instruction.");
   assert.ok(/۲۵|25|بیست و پنج/.test(renderedBriefText), "Creative-adherence check: rendered scene text omitted the requested 25-minute study interval.");
