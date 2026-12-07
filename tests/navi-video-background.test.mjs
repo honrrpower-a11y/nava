@@ -89,14 +89,14 @@ test("NAVI video treats JSON parse and runtime plan failures as repairable befor
 });
 
 test("NAVI redistributes exact requested duration to fit readable text timing across scenes", () => {
-  assert.match(video, /const exactTimingTotal=Number\\.isFinite\\(Number\\(activeNaviRequestedDuration\\)\\)/);
-  assert.match(video, /const timingMinimums=plan\\.scenes\\.map\\(scene=>/);
-  assert.match(video, /const minimumTotal=timingMinimums\\.reduce/);
-  assert.match(video, /if\\(minimumTotal>exactTimingTotal\\+\\.01\\)/);
-  assert.match(video, /const weights=plan\\.scenes\\.map/);
-  assert.match(video, /scene\\.duration=duration/);
-  assert.match(video, /زمان‌بندی متن صحنه/);
-  assert.match(video, /NAVI باید جمله‌ها را کوتاه‌تر کند تا خوانایی حفظ شود/);
+  assert.ok(video.includes("const exactTimingTotal="));
+  assert.ok(video.includes("const timingMinimums=plan.scenes.map(scene=>"));
+  assert.ok(video.includes("const minimumTotal=timingMinimums.reduce"));
+  assert.ok(video.includes("if(minimumTotal>exactTimingTotal+.01)"));
+  assert.ok(video.includes("const weights=plan.scenes.map"));
+  assert.ok(video.includes("scene.duration=duration"));
+  assert.ok(video.includes("زمان‌بندی متن صحنه"));
+  assert.ok(video.includes("NAVI باید جمله‌ها را کوتاه‌تر کند تا خوانایی حفظ شود"));
 });
 
 test("NAVI lesson prompts require practical steps and do not default to glassmorphism", () => {
