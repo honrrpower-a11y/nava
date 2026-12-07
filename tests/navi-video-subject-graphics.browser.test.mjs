@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { subjectGalleryDocument, GRAPHIC_SUBJECTS } from "../video-engine/navi-studio/subject-graphics.js";
 
-test("four subject illustrations render visibly in Chromium without overflow or SVG", async () => {
+test("eight subject illustrations render visibly in Chromium without overflow or SVG", async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
