@@ -1,0 +1,32 @@
+name: NAVI Video Deterministic Core
+
+on:
+  pull_request:
+    paths:
+      - "video-engine/navi-studio/**"
+      - "tests/navi-video-graphics-core.test.mjs"
+      - ".github/workflows/navi-video-deterministic-core.yml"
+  push:
+    branches: [main]
+    paths:
+      - "video-engine/navi-studio/**"
+      - "tests/navi-video-graphics-core.test.mjs"
+      - ".github/workflows/navi-video-deterministic-core.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check syntax
+        run: |
+          node --check video-engine/navi-studio/graphics.js
+          node --check tests/navi-video-graphics-core.test.mjs
+      - name: Run deterministic graphics tests
+        run: node --test tests/navi-video-graphics-core.test.mjs
