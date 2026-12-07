@@ -10,100 +10,60 @@ const DEFAULT_PALETTE = Object.freeze({
   text: "#FFFFFF",
   muted: "#C7CBE0"
 });
-
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
-function escapeXml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+function escapeHtml(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-
-function finiteNumber(value, fallback, min, max) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return fallback;
-  return Math.min(max, Math.max(min, number));
+function number(value, fallback, min, max) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
-
-function safeColor(value, fallback) {
+function color(value, fallback) {
   return typeof value === "string" && COLOR_PATTERN.test(value) ? value : fallback;
 }
-
 export function createPalette(overrides = {}) {
-  const palette = {};
-  for (const [key, fallback] of Object.entries(DEFAULT_PALETTE)) palette[key] = safeColor(overrides[key], fallback);
-  return Object.freeze(palette);
+  return Object.freeze(Object.fromEntries(Object.entries(DEFAULT_PALETTE)
+    .map(([key, fallback]) => [key, color(overrides[key], fallback)])));
 }
-
-export function svgStart({ width = WIDTH, height = HEIGHT, title = "NAVA video scene" } = {}) {
-  const w = Math.round(finiteNumber(width, WIDTH, 240, 3840));
-  const h = Math.round(finiteNumber(height, HEIGHT, 240, 3840));
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeXml(title)}">`,
-    "<defs>",
-    '<linearGradient id="nava-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#171C3B"/><stop offset="1" stop-color="#0B1022"/></linearGradient>',
-    '<filter id="nava-shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>',
-    "</defs>"
-  ].join("");
+export function graphicDocument({ title = "NAVA video scene", width = WIDTH, height = HEIGHT, palette = {} } = {}) {
+  const p = createPalette(palette);
+  const w = Math.round(number(width, WIDTH, 240, 3840));
+  const h = Math.round(number(height, HEIGHT, 240, 3840));
+  return `<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<style>
+:root{--bg:${p.background};--surface:${p.surface};--primary:${p.primary};--secondary:${p.secondary};--highlight:${p.highlight};--text:${p.text};--muted:${p.muted}}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--bg);font-family:Tahoma,Arial,sans-serif}
+.nava-frame{position:relative;width:${w}px;height:${h}px;overflow:hidden;isolation:isolate;color:var(--text);background:radial-gradient(ellipse at 84% 14%,color-mix(in srgb,var(--primary) 34%,transparent),transparent 35%),linear-gradient(145deg,#1a2042,var(--bg) 70%);direction:rtl}
+.nava-orb{position:absolute;border-radius:50%;filter:blur(1px);pointer-events:none}
+.nava-orb--one{width:46%;aspect-ratio:1;top:-9%;right:-12%;background:radial-gradient(circle at 35% 35%,var(--primary),transparent 68%);opacity:.45}
+.nava-orb--two{width:58%;aspect-ratio:1;bottom:-20%;left:-18%;background:radial-gradient(circle at 55% 45%,var(--secondary),transparent 68%);opacity:.22}
+.nava-content{position:absolute;inset:24% 6% 20%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4rem;padding:5rem;border:2px solid rgba(255,255,255,.12);border-radius:3rem;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035));box-shadow:0 2rem 5rem rgba(0,0,0,.28);backdrop-filter:blur(1.5rem)}
+.nava-title{max-width:100%;margin:0;font-size:clamp(3rem,7vw,5.4rem);line-height:1.5;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
+.nava-subtitle{max-width:90%;margin:0;color:var(--muted);font-size:2.6rem;line-height:1.8;font-weight:500}
+.nava-emblem{width:13rem;aspect-ratio:1;border-radius:2.8rem;display:grid;place-items:center;background:linear-gradient(145deg,var(--primary),#4630a5);box-shadow:0 1.5rem 3rem rgba(0,0,0,.28),inset 0 2px 1px rgba(255,255,255,.35);transform:rotate(-7deg)}
+.nava-emblem:before{content:"";width:38%;aspect-ratio:1;border:1.2rem solid var(--highlight);border-radius:50%;box-shadow:0 0 2.5rem color-mix(in srgb,var(--highlight) 45%,transparent)}
+@media(prefers-reduced-motion:no-preference){.nava-orb--one{animation:float-one 8s ease-in-out infinite alternate}.nava-orb--two{animation:float-two 10s ease-in-out infinite alternate}}
+@keyframes float-one{to{transform:translate(-3%,5%) scale(1.06)}}
+@keyframes float-two{to{transform:translate(5%,-4%) scale(1.04)}}
+</style>
+</head>
+<body><main class="nava-frame" aria-label="${escapeHtml(title)}"><div class="nava-orb nava-orb--one"></div><div class="nava-orb nava-orb--two"></div><section class="nava-content"><div class="nava-emblem" aria-hidden="true"></div><h1 class="nava-title">${escapeHtml(title)}</h1><p class="nava-subtitle">طراحی گرافیکی و تدوین با امکانات داخلی NAVA</p></section></main></body>
+</html>`;
 }
-
-export function svgEnd() { return "</svg>"; }
-
-export function background(palette = DEFAULT_PALETTE, variant = "gradient") {
-  const colors = createPalette(palette);
-  if (variant === "solid") return `<rect width="${WIDTH}" height="${HEIGHT}" fill="${colors.background}"/>`;
-  return [
-    `<rect width="${WIDTH}" height="${HEIGHT}" fill="${colors.background}"/>`,
-    `<circle cx="930" cy="250" r="340" fill="${colors.primary}" opacity=".16"/>`,
-    `<circle cx="110" cy="1580" r="390" fill="${colors.secondary}" opacity=".10"/>`,
-    `<path d="M0 1220 C260 1080 430 1430 690 1260 S980 1180 1080 1260 V1920 H0Z" fill="${colors.surface}" opacity=".72"/>`
-  ].join("");
-}
-
-export function roundedPanel({ x, y, width, height, fill, radius = 32, opacity = 1 } = {}) {
-  const px = finiteNumber(x, 0, -500, WIDTH + 500), py = finiteNumber(y, 0, -500, HEIGHT + 500);
-  const w = finiteNumber(width, 100, 1, WIDTH + 1000), h = finiteNumber(height, 100, 1, HEIGHT + 1000);
-  const r = finiteNumber(radius, 32, 0, 160), color = safeColor(fill, DEFAULT_PALETTE.surface);
-  const alpha = finiteNumber(opacity, 1, 0, 1);
-  return `<rect x="${px}" y="${py}" width="${w}" height="${h}" rx="${r}" fill="${color}" opacity="${alpha}"/>`;
-}
-
-export function circle({ cx, cy, radius, fill, opacity = 1 } = {}) {
-  const x = finiteNumber(cx, 0, -1000, WIDTH + 1000), y = finiteNumber(cy, 0, -1000, HEIGHT + 1000);
-  const r = finiteNumber(radius, 24, 0, 1000), color = safeColor(fill, DEFAULT_PALETTE.primary);
-  const alpha = finiteNumber(opacity, 1, 0, 1);
-  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity="${alpha}"/>`;
-}
-
-export function line({ x1, y1, x2, y2, stroke, strokeWidth = 8, opacity = 1 } = {}) {
-  const v = [x1, y1, x2, y2].map(n => finiteNumber(n, 0, -1000, 5000));
-  const color = safeColor(stroke, DEFAULT_PALETTE.secondary);
-  const width = finiteNumber(strokeWidth, 8, 1, 100), alpha = finiteNumber(opacity, 1, 0, 1);
-  return `<path d="M${v[0]} ${v[1]} L${v[2]} ${v[3]}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${alpha}"/>`;
-}
-
-export function textBlock({ x = 540, y = 500, text = "", size = 64, fill, weight = 700, anchor = "middle", direction = "rtl", maxWidth = 900, family = "Tahoma, Arial, sans-serif" } = {}) {
-  const px = finiteNumber(x, 540, -1000, 5000), py = finiteNumber(y, 500, -1000, 5000);
-  const fontSize = finiteNumber(size, 64, 18, 180), width = finiteNumber(maxWidth, 900, 80, WIDTH);
-  const color = safeColor(fill, DEFAULT_PALETTE.text);
-  const fontWeight = [400, 500, 600, 700, 800, 900].includes(Number(weight)) ? Number(weight) : 700;
-  const textAnchor = ["start", "middle", "end"].includes(anchor) ? anchor : "middle";
-  const dir = direction === "ltr" ? "ltr" : "rtl";
-  return `<text x="${px}" y="${py}" fill="${color}" font-family="${escapeXml(family)}" font-size="${fontSize}" font-weight="${fontWeight}" text-anchor="${textAnchor}" direction="${dir}" unicode-bidi="plaintext" data-max-width="${width}">${escapeXml(text)}</text>`;
-}
-
-export function composeScene({ title, subtitle = "", palette: overrides = {}, variant = "gradient" } = {}) {
+export function composeScene({ title = "عنوان ویدئو", subtitle = "", palette: overrides = {} } = {}) {
   const palette = createPalette(overrides);
-  const markup = [
-    svgStart({ title: title || "NAVA video scene" }), background(palette, variant),
-    roundedPanel({ x: 64, y: 500, width: 952, height: 800, fill: palette.surface, radius: 48, opacity: .94 }),
-    textBlock({ x: 540, y: 790, text: title || "عنوان ویدئو", size: 82, fill: palette.text, maxWidth: 900 }),
-    textBlock({ x: 540, y: 910, text: subtitle, size: 42, fill: palette.muted, weight: 500, maxWidth: 860 }),
-    circle({ cx: 540, cy: 1120, radius: 90, fill: palette.primary }),
-    circle({ cx: 540, cy: 1120, radius: 34, fill: palette.highlight }), svgEnd()
-  ].join("");
-  return Object.freeze({ width: WIDTH, height: HEIGHT, markup, palette });
+  const markup = graphicDocument({ title, palette }).replace(
+    '<p class="nava-subtitle">طراحی گرافیکی و تدوین با امکانات داخلی NAVA</p>',
+    `<p class="nava-subtitle">${escapeHtml(subtitle)}</p>`
+  );
+  return Object.freeze({ width: WIDTH, height: HEIGHT, markup, palette, format: "html-css" });
 }
-
 export const GRAPHIC_CANVAS = Object.freeze({ width: WIDTH, height: HEIGHT });
