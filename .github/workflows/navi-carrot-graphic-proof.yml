@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'video-engine/navi-studio/prototypes/carrot-graphic-step-01.html'
-      - 'tests/navi-carrot-graphic.browser.test.mjs'
+      - 'tests/navi-carrot-graphic.browser-check.mjs'
       - 'assets/navi-illustrations/fluent-emoji-3d/**'
       - '.github/workflows/navi-carrot-graphic-proof.yml'
   workflow_dispatch:
@@ -22,7 +22,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Render and verify the graphic at 1080x1920
-        run: node tests/navi-carrot-graphic.browser.test.mjs
+        run: node tests/navi-carrot-graphic.browser-check.mjs
       - name: Upload visual proof
         if: always()
         uses: actions/upload-artifact@v4
