@@ -251,3 +251,23 @@ test("NAVI and manual video text always render in readable Tahoma without decora
   assert.doesNotMatch(video, /value="IranNastaliq|value="Dima Shekasteh|value="Gulzar|value="Noto Naskh Arabic/);
   assert.match(html, /<select id="navaVideoFont"><option value="Tahoma, sans-serif" selected>/);
 });
+
+test("NAVI maps context-specific digital sounds to licensed local OGG assets in preview and MP4 export", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../assets/navi-sounds/manifest.json", import.meta.url), "utf8"));
+  assert.equal(manifest.license, "CC0-1.0");
+  assert.equal(manifest.sounds.length, 10);
+  for (const id of ["ui-click", "ui-confirm", "ui-error", "ui-glitch", "computer-noise-1", "computer-noise-2", "digital-rise", "digital-power", "digital-blip", "digital-two-tone"]) {
+    const sound = manifest.sounds.find(item => item.id === id);
+    assert.ok(sound, "Missing sound manifest entry: " + id);
+    assert.ok(sound.path.endsWith(".ogg"));
+    assert.equal(sound.license, "CC0-1.0");
+  }
+  for (const type of ["notification", "alert", "computer", "web", "virtual", "social", "ai", "robot", "network", "message", "glitch"]) {
+    assert.ok(video.includes(type), "Missing semantic sound type: " + type);
+  }
+  assert.match(video, /naviSoundTypeMap=\{/);
+  assert.match(video, /preloadNaviSoundEffects\(story\)/);
+  assert.match(video, /preloadNaviSoundEffects\(renderStory\)/);
+  assert.match(video, /audioContext\.decodeAudioData/);
+  assert.match(video, /assetBuffer\.getChannelData\(0\)/);
+});

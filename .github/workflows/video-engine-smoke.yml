@@ -11,7 +11,7 @@ on:
       - "modules/**"
       - "index.js"
       - "video-engine/**"
-      - "video-studio.js"
+      - "video-studio.js"\n      - "assets/navi-sounds/**"
       - "app.js"
       - "video-studio.css"
       - "index.html"
@@ -23,7 +23,7 @@ on:
   pull_request:
     paths:
       - "video-engine/**"
-      - "video-studio.js"
+      - "video-studio.js"\n      - "assets/navi-sounds/**"
       - "app.js"
       - "video-studio.css"
       - "index.html"

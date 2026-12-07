@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "format": "OGG Vorbis",
+  "source": "Kenney",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "notes": "Normalized OGG copies of Kenney CC0 sound effects. Source-file names refer to the original Kenney asset packs.",
+  "sounds": [
+    {
+      "id": "ui-click",
+      "label": "کلیک رابط کاربری",
+      "category": "interface",
+      "path": "assets/navi-sounds/ui-click.ogg",
+      "source": "Kenney Interface Sounds",
+      "sourceFile": "Audio/click_001.ogg",
+      "license": "CC0-1.0",
+      "duration": 0.1
+    },
+    {
+      "id": "ui-confirm",
+      "label": "تأیید و اعلان",
+      "category": "notification",
+      "path": "assets/navi-sounds/ui-confirm.ogg",
+      "source": "Kenney Interface Sounds",
+      "sourceFile": "Audio/confirmation_001.ogg",
+      "license": "CC0-1.0",
+      "duration": 0.29
+    },
+    {
+      "id": "ui-error",
+      "label": "هشدار و خطای رابط",
+      "category": "alert",
+      "path": "assets/navi-sounds/ui-error.ogg",
+      "source": "Kenney Interface Sounds",
+      "sourceFile": "Audio/bad1.ogg",
+      "license": "CC0-1.0",
+      "duration": 0.3
+    },
+    {
+      "id": "ui-glitch",
+      "label": "اختلال دیجیتال",
+      "category": "glitch",
+      "path": "assets/navi-sounds/ui-glitch.ogg",
+      "source": "Kenney Interface Sounds",
+      "sourceFile": "Audio/glitch_002.ogg",
+      "license": "CC0-1.0",
+      "duration": 0.03
+    },
+    {
+      "id": "computer-noise-1",
+      "label": "پردازش کامپیوتر",
+      "category": "computer",
+      "path": "assets/navi-sounds/computer-noise-1.ogg",
+      "source": "Kenney Sci-fi Sounds",
+      "sourceFile": "Audio/computerNoise_000.ogg",
+      "license": "CC0-1.0",
+      "duration": 4
+    },
+    {
+      "id": "computer-noise-2",
+      "label": "صدای رباتیک و سیستم",
+      "category": "robot",
+      "path": "assets/navi-sounds/computer-noise-2.ogg",
+      "source": "Kenney Sci-fi Sounds",
+      "sourceFile": "Audio/computerNoise_001.ogg",
+      "license": "CC0-1.0",
+      "duration": 4
+    },
+    {
+      "id": "digital-rise",
+      "label": "افکت دیجیتال صعودی",
+      "category": "virtual",
+      "path": "assets/navi-sounds/digital-rise.ogg",
+      "source": "Kenney Digital Audio",
+      "sourceFile": "Audio/phaserUp1.ogg",
+      "license": "CC0-1.0",
+      "duration": 0.42
+    },
+    {
+      "id": "digital-power",
+      "label": "پردازش و فعال‌سازی هوش مصنوعی",
+      "category": "ai",
+      "path": "assets/navi-sounds/digital-power.ogg",
+      "source": "Kenney Digital Audio",
+      "sourceFile": "Audio/powerUp1.ogg",
+      "license": "CC0-1.0",
+      "duration": 1.11
+    },
+    {
+      "id": "digital-blip",
+      "label": "بوق کوتاه دیجیتال",
+      "category": "web",
+      "path": "assets/navi-sounds/digital-blip.ogg",
+      "source": "Kenney Digital Audio",
+      "sourceFile": "Audio/pepSound1.ogg",
+      "license": "CC0-1.0",
+      "duration": 0.4
+    },
+    {
+      "id": "digital-two-tone",
+      "label": "اعلان پیام و شبکه",
+      "category": "social",
+      "path": "assets/navi-sounds/digital-two-tone.ogg",
+      "source": "Kenney Digital Audio",
+      "sourceFile": "Audio/twoTone1.ogg",
+      "license": "CC0-1.0",
+      "duration": 0.61
+    }
+  ]
+}

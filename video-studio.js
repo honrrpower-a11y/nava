@@ -1278,6 +1278,7 @@
       else if(event.type==="shutter"){makeTone(2300,720,0,.11,.10,"square");makeTone(420,180,.025,.12,.045,"triangle");}
       else if(event.type==="chime"){makeTone(980,1580,0,.42,.12,"sine");makeTone(1480,2140,.07,.34,.065,"sine");}
       else if(event.type==="rustle"){makeTone(760,280,0,.28,.11,"triangle");makeTone(420,170,.04,.32,.055,"sine");}
+      else if(naviSoundTypeMap[event.type])makeTone(760,420,0,.16,.10,"sine");
     });
   }
   function stopPreview(){if(previewFrame)cancelAnimationFrame(previewFrame);previewFrame=0;previewing=false;previewLoopIndex=0;previewStoryForLoop=[];stopSoundNodes();if(musicElement){musicElement.pause();musicElement.loop=false;}if(audioContext&&musicGain&&previewMasterGain){try{musicGain.disconnect(previewMasterGain);}catch(_){}}}
@@ -1640,6 +1641,8 @@
               sample=(Math.sin(2*Math.PI*980*t)+.55*Math.sin(2*Math.PI*1580*t)+.25*Math.sin(2*Math.PI*2140*t))*Math.exp(-t*5)*.10;
             }else if(event.type==="rustle"){
               sample=(Math.sin(n*19.17)*Math.cos(n*5.41)*.45+Math.sin(2*Math.PI*(420-180*p)*t)*.35)*Math.sin(Math.PI*p)*.18;
+            }else if(naviSoundTypeMap[event.type]){
+              sample=Math.sin(2*Math.PI*(760-340*p)*t)*Math.exp(-t*8)*.12;
             }
             const envelope=Math.min(1,p*18)*(event.type==="whoosh"?Math.min(1,(1-p)*8):1);
             // Keep NAVI's image-turn cues clearly audible in the final mix.
