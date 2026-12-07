@@ -83,12 +83,18 @@ await page.addInitScript(() => {
   window.__navaVideoPlanEvents = [];
   window.addEventListener("nava:navi-reply", event => {
     const detail = event.detail || {};
-    window.__navaVideoPlanEvents.push({
+    const record = {
       service: detail.service || "",
       videoPlan: detail.videoPlan === true,
       status: String(detail.status || "").slice(0, 500),
       reply: String(detail.reply || "").slice(0, 6000)
-    });
+    };
+    window.__navaVideoPlanEvents.push(record);
+    window.setTimeout(() => {
+      if (!record.videoPlan) return;
+      record.afterStatus = document.querySelector("#navaVideoNaviResult")?.textContent || "";
+      record.validation = window.__navaVideoLastPlanValidation || "";
+    }, 0);
   });
   window.addEventListener("nava:navi-error", event => {
     window.__navaVideoPlanEvents.push({ error: String(event.detail?.message || "NAVI error").slice(0, 500) });
@@ -137,6 +143,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
   } catch (error) {
     const diagnostic = await page.evaluate(() => ({
       navi: document.querySelector("#navaVideoNaviResult")?.textContent || "",
+      lastPlanValidation: window.__navaVideoLastPlanValidation || "",
       status: document.querySelector("#navaVideoStatus")?.textContent || "",
       renderButtonDisabled: document.querySelector("#navaVideoRender")?.disabled,
       resultHidden: document.querySelector("#navaVideoResult")?.hidden,
