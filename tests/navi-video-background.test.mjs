@@ -261,6 +261,8 @@ test("NAVI maps context-specific digital sounds to licensed local OGG assets in 
     assert.ok(sound, "Missing sound manifest entry: " + id);
     assert.ok(sound.path.endsWith(".ogg"));
     assert.equal(sound.license, "CC0-1.0");
+    const bytes = readFileSync(new URL("../" + sound.path, import.meta.url));
+    assert.equal(bytes.toString("ascii", 0, 4), "OggS", "Invalid OGG file: " + id);
   }
   for (const type of ["notification", "alert", "computer", "web", "virtual", "social", "ai", "robot", "network", "message", "glitch"]) {
     assert.ok(video.includes(type), "Missing semantic sound type: " + type);
