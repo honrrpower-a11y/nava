@@ -8,7 +8,7 @@ const manifest = JSON.parse(await readFile(new URL("../assets/navi-illustrations
 test("NAVI renderer resolves semantic 3D illustrations from the local manifest", () => {
   assert.equal(manifest.source, "Microsoft Fluent Emoji");
   assert.equal(manifest.license, "MIT");
-  assert.equal(manifest.assets.length, 19);
+  assert.equal(manifest.assets.length, 37);
   assert.match(video, /assets\/navi-illustrations\/fluent-emoji-3d\/manifest\.json/);
   assert.match(video, /naviIllustrationIds=\{/);
   assert.match(video, /const illustration=getNaviIllustration\(element\.symbol\)/);
@@ -23,7 +23,7 @@ test("NAVI keeps a Canvas fallback when a local illustration is unavailable", ()
 });
 
 test("NAVI assigns topic-matched local assets without downloading all assets on low-power phones", () => {
-  for (const symbol of ["carrot", "broccoli", "avocado", "banana", "brain", "microbe", "microscope", "footprints", "dog", "cat", "mountain", "sun", "laptop", "book", "rocket", "camera", "briefcase"]) {
+  for (const symbol of ["carrot", "broccoli", "avocado", "banana", "brain", "microbe", "microscope", "footprints", "dog", "cat", "mountain", "sun", "laptop", "book", "rocket", "camera", "briefcase", "running-shoe", "running-shirt", "stopwatch", "anatomical-heart", "herb", "seedling", "potted-plant", "chart", "jar", "cookingpot", "utensils"]) {
     assert.ok(video.includes(symbol + ':"' + (symbol === "book" ? "books" : symbol) + '"'), "Missing local semantic asset mapping for " + symbol);
   }
   assert.match(video, /if\(!naviIllustrationPending\.has\(id\)\)/);

@@ -364,14 +364,14 @@
       if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
       else if (/زولبیا|شیرینی|سرخ.?کردن|روغن داغ/.test(semanticContext)) semanticSymbols = ["utensils", "cookingpot", "clock"];
       else if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(semanticContext)) semanticSymbols = ["avocado", "banana", "broccoli"];
-      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["footprints", "runner", "dumbbell"];
-      else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "clock"];
-      else if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(semanticContext)) semanticSymbols = ["brain", "microbe", "microscope"];
+      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["running-shoe", "running-shirt", "red-heart"];
+      else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "stopwatch"];
+      else if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(semanticContext)) semanticSymbols = ["anatomical-heart", "red-heart", "brain"];
       else if (/حیوان|گربه|سگ|حیات وحش/.test(semanticContext)) semanticSymbols = ["cat", "dog", "footprints"];
       else if (/فناوری|موشک|فضا|برنامه نویسی|کامپیوتر/.test(semanticContext)) semanticSymbols = ["laptop", "rocket", "camera"];
-      else if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(semanticContext)) semanticSymbols = ["briefcase", "laptop", "brain"];
+      else if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(semanticContext)) semanticSymbols = ["briefcase", "laptop", "chart"];
       else if (/عکاسی|دوربین|رسانه|فیلم/.test(semanticContext)) semanticSymbols = ["camera", "laptop", "briefcase"];
-      else if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(semanticContext)) semanticSymbols = ["mountain", "sun", "broccoli"];
+      else if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(semanticContext)) semanticSymbols = ["herb", "seedling", "potted-plant"];
       if (semanticSymbols.length) {
         const existingIcons = elements.filter(element => element?.type === "icon");
         if (existingIcons.length && (!semanticSymbols.includes(String(existingIcons[0].symbol || "").toLowerCase()) || existingIcons[0].symbol === "lightbulb")) {
@@ -393,7 +393,7 @@
         if (element && element.type === "icon") {
           const symbol = String(element.symbol || "").toLowerCase();
           element.symbol = aliases[symbol] || symbol;
-          if (!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","avocado","banana","broccoli","tomato","strawberry","brain","microbe","footprints","dog","cat","rocket","briefcase","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
+          if (!["runner","dumbbell","barbell","yoga","ball","running-shoe","running-shirt","stopwatch","timer-clock","red-heart","heart-with-ribbon","anatomical-heart","herb","seedling","potted-plant","chart-increasing","fork-and-knife","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","avocado","banana","broccoli","tomato","strawberry","brain","microbe","footprints","dog","cat","rocket","briefcase","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
             element.symbol = /مطالع|کتاب|درس|دانش/.test((scene.layers || []).map(layer => layer.text || "").join(" ")) ? "book" : "lightbulb";
           }
         }
@@ -955,7 +955,7 @@
   // Local Fluent Emoji 3D assets upgrade semantic icons; Canvas vectors remain the safe fallback.
   const naviIllustrationCache=new Map(),naviIllustrationPending=new Set();
   let naviIllustrationManifestPromise=null;
-  const naviIllustrationIds={carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",brain:"brain",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",mountain:"mountain",sun:"sun",laptop:"laptop",book:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase"};
+  const naviIllustrationIds={carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",brain:"brain",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",mountain:"mountain",sun:"sun",laptop:"laptop",book:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase", "running-shoe":"running-shoe","running-shirt":"running-shirt","alarm-clock":"alarm-clock",clock:"alarm-clock",stopwatch:"stopwatch","timer-clock":"timer-clock",heart:"red-heart","red-heart":"red-heart","heart-with-ribbon":"heart-with-ribbon","anatomical-heart":"anatomical-heart",globe:"globe-with-meridians","globe-with-meridians":"globe-with-meridians",herb:"herb",seedling:"seedling","potted-plant":"potted-plant",plant:"potted-plant",jar:"jar",cookingpot:"cookingpot",utensils:"fork-and-knife","fork-and-knife":"fork-and-knife",chart:"chart-increasing","chart-increasing":"chart-increasing",leaf:"leaf",lightbulb:"light-bulb"};
   function getNaviIllustration(symbol){
     const id=naviIllustrationIds[String(symbol||"").toLowerCase()];
     if(!id)return null;

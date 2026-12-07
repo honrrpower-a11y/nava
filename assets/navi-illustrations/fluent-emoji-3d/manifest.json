@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "source": "Microsoft Fluent Emoji",
   "upstream": "https://github.com/microsoft/fluentui-emoji",
   "upstreamCommit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
@@ -139,6 +139,132 @@
       "label": "کیف اداری",
       "format": "png",
       "path": "assets/navi-illustrations/fluent-emoji-3d/briefcase_3d.png"
+    },
+    {
+      "id": "running-shoe",
+      "category": "fitness",
+      "label": "کفش دویدن",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/running_shoe_3d.png"
+    },
+    {
+      "id": "running-shirt",
+      "category": "fitness",
+      "label": "لباس ورزشی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/running_shirt_3d.png"
+    },
+    {
+      "id": "alarm-clock",
+      "category": "time",
+      "label": "ساعت زنگ‌دار",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/alarm_clock_3d.png"
+    },
+    {
+      "id": "stopwatch",
+      "category": "time",
+      "label": "کرنومتر",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/stopwatch_3d.png"
+    },
+    {
+      "id": "timer-clock",
+      "category": "time",
+      "label": "ساعت زمان‌سنج",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/timer_clock_3d.png"
+    },
+    {
+      "id": "red-heart",
+      "category": "health",
+      "label": "قلب قرمز",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/red_heart_3d.png"
+    },
+    {
+      "id": "heart-with-ribbon",
+      "category": "health",
+      "label": "قلب با روبان",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/heart_with_ribbon_3d.png"
+    },
+    {
+      "id": "anatomical-heart",
+      "category": "health-science",
+      "label": "قلب آناتومیک",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/anatomical_heart_3d.png"
+    },
+    {
+      "id": "globe-with-meridians",
+      "category": "geography",
+      "label": "کره زمین",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/globe_with_meridians_3d.png"
+    },
+    {
+      "id": "herb",
+      "category": "nature",
+      "label": "گیاه دارویی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/herb_3d.png"
+    },
+    {
+      "id": "seedling",
+      "category": "nature",
+      "label": "جوانه",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/seedling_3d.png"
+    },
+    {
+      "id": "potted-plant",
+      "category": "nature",
+      "label": "گیاه گلدانی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/potted_plant_3d.png"
+    },
+    {
+      "id": "jar",
+      "category": "food",
+      "label": "شیشه مربا",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/jar_3d.png"
+    },
+    {
+      "id": "cookingpot",
+      "category": "food",
+      "label": "قابلمه آشپزی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/cooking_3d.png"
+    },
+    {
+      "id": "fork-and-knife",
+      "category": "food",
+      "label": "قاشق و چنگال",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/fork_and_knife_3d.png"
+    },
+    {
+      "id": "chart-increasing",
+      "category": "business",
+      "label": "نمودار رشد",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/chart_increasing_3d.png"
+    },
+    {
+      "id": "leaf",
+      "category": "nature",
+      "label": "برگ",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/leaf_fluttering_in_wind_3d.png"
+    },
+    {
+      "id": "light-bulb",
+      "category": "ideas",
+      "label": "لامپ",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/light_bulb_3d.png"
     }
   ]
 }
