@@ -105,9 +105,11 @@ test("Gemini tries the second fallback model when the first fallback is also una
   });
 
   assert.equal(result.reply, "پاسخ از مدل دوم");
-  assert.equal(urls.length, 4);
+  assert.equal(urls.length, 6, "each fallback model gets one bounded transient retry");
   assert.match(urls[2], /models\/gemini-3\.8-flash:generateContent$/);
-  assert.match(urls[3], /models\/gemini-3\.5-flash:generateContent$/);
+  assert.equal(urls[2], urls[3]);
+  assert.match(urls[4], /models\/gemini-3\.5-flash:generateContent$/);
+  assert.equal(urls[4], urls[5]);
 });
 
 test("video-plan Gemini requests retain transient retries and the full fallback chain", async () => {
