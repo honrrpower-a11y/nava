@@ -955,7 +955,7 @@
   // Local Fluent Emoji 3D assets upgrade semantic icons; Canvas vectors remain the safe fallback.
   const naviIllustrationCache=new Map(),naviIllustrationPending=new Set();
   let naviIllustrationManifestPromise=null;
-  const naviIllustrationIds={carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",brain:"brain",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",mountain:"mountain",sun:"sun",laptop:"laptop",book:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase", "running-shoe":"running-shoe","running-shirt":"running-shirt","alarm-clock":"alarm-clock",clock:"alarm-clock",stopwatch:"stopwatch","timer-clock":"timer-clock",heart:"red-heart","red-heart":"red-heart","heart-with-ribbon":"heart-with-ribbon","anatomical-heart":"anatomical-heart",globe:"globe-with-meridians","globe-with-meridians":"globe-with-meridians",herb:"herb",seedling:"seedling","potted-plant":"potted-plant",plant:"potted-plant",jar:"jar",cookingpot:"cookingpot",utensils:"fork-and-knife","fork-and-knife":"fork-and-knife",chart:"chart-increasing","chart-increasing":"chart-increasing",leaf:"leaf",lightbulb:"light-bulb"};
+  const naviIllustrationIds={carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",brain:"brain",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",mountain:"mountain",sun:"sun",laptop:"laptop",book:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase", "running-shoe":"running-shoe","running-shirt":"running-shirt","alarm-clock":"alarm-clock",clock:"alarm-clock",stopwatch:"stopwatch","timer-clock":"timer-clock",heart:"red-heart","red-heart":"red-heart","heart-with-ribbon":"heart-with-ribbon","anatomical-heart":"anatomical-heart",globe:"globe-with-meridians","globe-with-meridians":"globe-with-meridians",herb:"herb",seedling:"seedling","potted-plant":"potted-plant",plant:"potted-plant",jar:"jar",cookingpot:"cookingpot",utensils:"fork-and-knife","fork-and-knife":"fork-and-knife",chart:"chart-increasing","chart-increasing":"chart-increasing",leaf:"leaf",lightbulb:"light-bulb",warning:"warning",alert:"warning",error:"error",success:"success",check:"success",info:"info",robot:"robot","desktop-computer":"desktop-computer",computer:"desktop-computer",smartphone:"smartphone",phone:"smartphone","chat-bubble":"chat-bubble",message:"chat-bubble",wifi:"wifi"};
   function getNaviIllustration(symbol){
     const id=naviIllustrationIds[String(symbol||"").toLowerCase()];
     if(!id)return null;
@@ -966,7 +966,7 @@
       naviIllustrationManifestPromise ||= fetch(new URL("assets/navi-illustrations/fluent-emoji-3d/manifest.json",document.baseURI))
         .then(response=>{if(!response.ok)throw new Error("NAVI illustration manifest unavailable");return response.json();});
       naviIllustrationManifestPromise.then(manifest=>{
-        const asset=Array.isArray(manifest?.assets)?manifest.assets.find(item=>item?.id===id&&item?.format==="png"):null;
+        const asset=Array.isArray(manifest?.assets)?manifest.assets.find(item=>item?.id===id&&["png","svg"].includes(item?.format)):null;
         if(!asset?.path)throw new Error("NAVI illustration asset missing: "+id);
         return new Promise((resolve,reject)=>{
           const image=new Image();

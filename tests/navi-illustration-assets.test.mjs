@@ -8,7 +8,7 @@ const manifest = JSON.parse(await readFile(new URL("../assets/navi-illustrations
 test("NAVI renderer resolves semantic 3D illustrations from the local manifest", () => {
   assert.equal(manifest.source, "Microsoft Fluent Emoji");
   assert.equal(manifest.license, "MIT");
-  assert.equal(manifest.assets.length, 37);
+  assert.equal(manifest.assets.length, 46);
   assert.match(video, /assets\/navi-illustrations\/fluent-emoji-3d\/manifest\.json/);
   assert.match(video, /naviIllustrationIds=\{/);
   assert.match(video, /const illustration=getNaviIllustration\(element\.symbol\)/);
@@ -16,7 +16,7 @@ test("NAVI renderer resolves semantic 3D illustrations from the local manifest",
 });
 
 test("NAVI keeps a Canvas fallback when a local illustration is unavailable", () => {
-  assert.match(video, /naviIllustrationPending/);
+  assert.match(video, /naviIllustrationPending/);\n  assert.match(video, /\["png","svg"\]\.includes\(item\?\.format\)/);
   assert.match(video, /image\.onerror=\(\)=>reject/);
   assert.match(video, /else if\(naviIllustrationIds\[element\.symbol\]\)/);
   assert.match(video, /case "icon":\{/);

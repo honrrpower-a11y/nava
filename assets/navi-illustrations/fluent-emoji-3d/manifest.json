@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "source": "Microsoft Fluent Emoji",
   "upstream": "https://github.com/microsoft/fluentui-emoji",
   "upstreamCommit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
@@ -265,6 +265,77 @@
       "label": "لامپ",
       "format": "png",
       "path": "assets/navi-illustrations/fluent-emoji-3d/light_bulb_3d.png"
+    },
+    {
+      "id": "warning",
+      "category": "status",
+      "label": "هشدار",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/26a0.svg"
+    },
+    {
+      "id": "error",
+      "category": "status",
+      "label": "خطا",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/274c.svg"
+    },
+    {
+      "id": "success",
+      "category": "status",
+      "label": "موفقیت",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/2705.svg"
+    },
+    {
+      "id": "info",
+      "category": "status",
+      "label": "اطلاعات",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/2139.svg"
+    },
+    {
+      "id": "robot",
+      "category": "technology",
+      "label": "ربات",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/1f916.svg"
+    },
+    {
+      "id": "desktop-computer",
+      "category": "technology",
+      "label": "کامپیوتر رومیزی",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/1f5a5.svg"
+    },
+    {
+      "id": "smartphone",
+      "category": "technology",
+      "label": "گوشی هوشمند",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/1f4f1.svg"
+    },
+    {
+      "id": "chat-bubble",
+      "category": "communication",
+      "label": "گفت‌وگو و پیام",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/1f4ac.svg"
+    },
+    {
+      "id": "wifi",
+      "category": "technology",
+      "label": "اتصال بی‌سیم",
+      "format": "svg",
+      "path": "assets/navi-illustrations/twemoji-2d/1f4f6.svg"
+    }
+  ],
+  "additionalSources": [
+    {
+      "name": "Twemoji",
+      "url": "https://github.com/jdecked/twemoji",
+      "license": "CC-BY-4.0",
+      "attribution": "Twemoji graphics, Copyright Twitter, Inc. and contributors"
     }
   ]
 }
