@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 const file = resolve('video-engine/navi-studio/prototypes/carrot-graphic-step-01.html');
 const html = await readFile(file, 'utf8');
 assert.match(html, /<html lang="fa" dir="rtl">/);
-assert.doesNotMatch(html, /<svg\\b/i);
-assert.match(html, /carrot_3d\\.png/);
+assert.doesNotMatch(html, /<svg\b/i);
+assert.match(html, /carrot_3d\.png/);
 assert.match(html, /Microsoft Fluent Emoji/);
 
 const browser = await chromium.launch({ headless: true });
