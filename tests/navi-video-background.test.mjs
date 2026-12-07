@@ -217,3 +217,19 @@ test("video plans enforce the worker message ceiling before sending", () => {
   assert.match(app, /options\.videoPlan === true && finalMessage\.length > 30000/);
   assert.match(app, /دستور ویدئو پس از افزودن بریف از سقف ۳۰٬۰۰۰ نویسه عبور کرده است/);
 });
+
+
+test("NAVI generated Persian text uses a readable non-Nastaliq default and slower reading windows", () => {
+  assert.match(video, /font:\s*enumValue\([^\n]+allowed\.font,\s*"Tahoma, sans-serif"\)/);
+  assert.match(video, /const layerFont=layer\.font&&layer\.font!=="auto"\?layer\.font:"Tahoma, sans-serif"/);
+  assert.match(video, /Math\.max\(2\.4,words\/2\.4\)/);
+  assert.match(video, /Math\.round\(32\*w\/540\).*lineH=fontSize\*1\.45/);
+  assert.doesNotMatch(video, /\["Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"\]/);
+});
+
+test("NAVI no-photo scenes receive topic-matched semantic illustrations instead of only generic shapes", () => {
+  assert.match(video, /if \(\/هویج\|مربا\/\.test\(semanticContext\)\) semanticSymbols = \["carrot", "jar", "cookingpot"\]/);
+  assert.match(video, /else if \(\/زولبیا\|شیرینی\|سرخ\.\?کردن\|روغن داغ\/\.test\(semanticContext\)\) semanticSymbols = \["utensils", "cookingpot", "clock"\]/);
+  assert.match(video, /semanticSymbols\.forEach\(\(symbol, index\) =>/);
+  assert.match(video, /type: "icon", symbol, x: 19 \+ index \* 31, y: 37/);
+});
