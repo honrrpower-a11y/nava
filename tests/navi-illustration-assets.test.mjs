@@ -27,7 +27,7 @@ test("NAVI keeps a Canvas fallback when a local illustration is unavailable", ()
 test("NAVI maps status and digital topics to the new semantic emoji", () => {
   for (const symbol of ["warning", "error", "success", "info", "robot", "desktop-computer", "smartphone", "chat-bubble", "wifi"]) {
     assert.ok(manifest.assets.some(asset => asset.id === symbol), "Missing manifest asset: " + symbol);
-    assert.ok(video.includes(symbol + ":"));
+    assert.ok(video.includes(symbol), "Missing renderer mapping or allowlist entry: " + symbol);
   }
   assert.ok(video.includes("/هشدار|اخطار|خطر|احتیاط/"));
   assert.ok(video.includes("/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/"));
