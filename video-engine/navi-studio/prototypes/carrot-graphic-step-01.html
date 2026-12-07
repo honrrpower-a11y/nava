@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAVA · Carrot graphic study</title>
+<style>
+:root{color-scheme:dark;--ink:#f7f0df;--muted:#b9b29f;--orange:#f47a24;--green:#4c8b52}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Tahoma,Arial,sans-serif}
+body{display:grid;place-items:center;background:#111713;color:var(--ink);padding:24px}
+.poster{position:relative;width:min(100%,540px);aspect-ratio:9/16;overflow:hidden;border-radius:28px;background:radial-gradient(ellipse at 50% 43%,#35432d 0,#202d25 38%,#111b18 78%);isolation:isolate;box-shadow:0 28px 90px #0009}
+.poster:before{content:"";position:absolute;inset:5%;border:1px solid #e8dfc322;border-radius:20px;pointer-events:none}
+.grain{position:absolute;inset:0;opacity:.13;background-image:radial-gradient(#fff 0.55px,transparent .7px);background-size:7px 7px;mix-blend-mode:soft-light}
+.kicker{position:absolute;top:9%;right:10%;font-size:clamp(10px,2vw,13px);letter-spacing:.18em;color:#d4c9a8}
+.headline{position:absolute;top:13%;right:10%;font-size:clamp(24px,5vw,36px);font-weight:800;line-height:1.55}
+.headline small{display:block;font-size:.42em;font-weight:400;color:#d4c9a8;letter-spacing:.04em}
+.art{position:absolute;width:76%;height:59%;left:12%;top:27%;filter:drop-shadow(0 28px 20px #0007)}
+.carrot{position:absolute;z-index:3;left:34%;top:28%;width:35%;height:67%;transform:rotate(12deg)}
+.root{position:absolute;inset:0;background:linear-gradient(105deg,#a83f16 0%,#e65b1c 18%,#ff9b37 43%,#f47721 67%,#c64c19 100%);clip-path:polygon(5% 0,95% 0,88% 31%,72% 61%,54% 84%,42% 100%,32% 83%,17% 58%,7% 29%);border-radius:48% 48% 42% 42% / 13% 13% 9% 9%;overflow:hidden}
+.root:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(169deg,transparent 0 23px,#9e3f18aa 24px,#ffbd69aa 27px,transparent 30px 51px);opacity:.48;mix-blend-mode:multiply}
+.root:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 15%,#ffd18b88 32%,transparent 47%,#8d351c55 82%);clip-path:polygon(0 0,53% 0,35% 100%,0 85%)}
+.root-highlight{position:absolute;z-index:4;left:22%;top:8%;width:9%;height:55%;border-radius:50%;background:linear-gradient(#ffe0a2aa,transparent);filter:blur(5px);transform:rotate(7deg)}
+.root-lines{position:absolute;z-index:5;inset:0;background:repeating-linear-gradient(174deg,transparent 0 37px,#7d351b66 38px,#ffbd6d99 40px,transparent 42px 63px);clip-path:polygon(5% 0,95% 0,88% 31%,72% 61%,54% 84%,42% 100%,32% 83%,17% 58%,7% 29%)}
+.leaves{position:absolute;z-index:2;left:36%;top:0;width:38%;height:38%;transform:rotate(7deg)}
+.leaf{position:absolute;bottom:0;left:43%;width:24%;height:100%;transform-origin:50% 100%;border-radius:100% 0 100% 0;background:linear-gradient(90deg,#28583c,#76a75b 48%,#315f3b);clip-path:polygon(50% 100%,0 0,42% 17%,50% 0,59% 19%,100% 4%)}
+.leaf:after{content:"";position:absolute;left:48%;top:7%;height:88%;width:2px;background:#c1d58a99;transform:rotate(-8deg);transform-origin:bottom}
+.leaf.l1{transform:rotate(-48deg) scale(.83);height:83%;left:16%}
+.leaf.l2{transform:rotate(-24deg);height:96%;left:28%}
+.leaf.l3{transform:rotate(4deg) scale(1.05);height:100%;left:43%}
+.leaf.l4{transform:rotate(29deg);height:91%;left:57%}
+.leaf.l5{transform:rotate(53deg) scale(.82);height:80%;left:69%}
+.stem{position:absolute;z-index:1;left:48%;top:24%;width:4%;height:17%;border-radius:50%;background:linear-gradient(90deg,#315b3c,#84a85c,#315b3c)}
+.shadow{position:absolute;left:18%;right:12%;bottom:3%;height:9%;border-radius:50%;background:#070d0a99;filter:blur(17px)}
+.spark{position:absolute;border:1px solid #d5c68a66;border-radius:50%;width:9px;height:9px}
+.s1{top:29%;left:15%}.s2{top:58%;right:12%;width:5px;height:5px}.s3{bottom:15%;left:22%;width:6px;height:6px}
+.caption{position:absolute;bottom:9%;right:10%;left:10%;display:flex;justify-content:space-between;align-items:end;border-top:1px solid #d8cda044;padding-top:16px;color:#d4c9a8;font-size:clamp(10px,2vw,13px)}
+.caption strong{color:#f7f0df;font-size:1.15em}
+@media(max-width:420px){body{padding:8px}.poster{border-radius:18px}}
+</style>
+</head>
+<body>
+<main class="poster" aria-label="تصویرسازی گرافیکی هویج">
+  <div class="grain"></div>
+  <div class="kicker">NAVA / VISUAL STUDY 01</div>
+  <div class="headline">از دلِ زمین<small>یک تصویرسازی اختصاصی با HTML و CSS</small></div>
+  <div class="art" role="img" aria-label="هویج نارنجی با ریشه مخروطی، بافت و برگ‌های سبز چندلایه">
+    <div class="shadow"></div><div class="spark s1"></div><div class="spark s2"></div><div class="spark s3"></div>
+    <div class="leaves"><i class="leaf l1"></i><i class="leaf l2"></i><i class="leaf l3"></i><i class="leaf l4"></i><i class="leaf l5"></i></div>
+    <div class="stem"></div>
+    <div class="carrot"><div class="root"></div><div class="root-highlight"></div><div class="root-lines"></div></div>
+  </div>
+  <div class="caption"><strong>هویج · تصویرسازی موضوعی</strong><span>CSS SHAPES / NO SVG</span></div>
+</main>
+</body>
+</html>
