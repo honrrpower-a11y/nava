@@ -447,18 +447,21 @@ jobs:
           NODE
 
       - name: Ensure FFmpeg is available
-        timeout-minutes: 10
-        env:
-          DEBIAN_FRONTEND: noninteractive
         shell: bash
         run: |
           set -euo pipefail
           if command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; then
             echo "Runner already provides FFmpeg and FFprobe."
           else
-            echo "FFmpeg is missing; refresh package indexes with a hard timeout."
-            sudo timeout 180s apt-get -o Acquire::Retries=2 -o DPkg::Lock::Timeout=60 update -qq
-            sudo timeout 420s apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends ffmpeg
+            echo "Installing pinned static FFmpeg and FFprobe binaries from npm; avoid slow OS package installation."
+            npm install --no-save ffmpeg-static ffprobe-static
+            FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
+            FFPROBE_PATH="$(node -p "require('ffprobe-static').path")"
+            test -x "$FFMPEG_PATH"
+            test -x "$FFPROBE_PATH"
+            dirname "$FFMPEG_PATH" >> "$GITHUB_PATH"
+            dirname "$FFPROBE_PATH" >> "$GITHUB_PATH"
+            export PATH="$(dirname "$FFMPEG_PATH"):$(dirname "$FFPROBE_PATH"):$PATH"
           fi
           command -v ffmpeg
           command -v ffprobe
