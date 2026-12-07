@@ -4,6 +4,7 @@ on:
     paths:
       - 'video-engine/navi-studio/prototypes/carrot-graphic-step-01.html'
       - 'tests/navi-carrot-graphic.browser.test.mjs'
+      - 'assets/navi-illustrations/fluent-emoji-3d/**'
       - '.github/workflows/navi-carrot-graphic-proof.yml'
   workflow_dispatch:
 permissions:
