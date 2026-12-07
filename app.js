@@ -767,6 +767,37 @@ function setNaviWidgetOpen(isOpen, focusComposer = false) {
   }
 }
 
+// Video creation uses the real NAVI widget for visible progress, while its
+// machine-readable scene plan remains private to the video renderer.
+let navaVideoAssistantStatusNode = null;
+function ensureNavaVideoAssistantStatusNode() {
+  if (!naviWidgetPanel) return null;
+  if (navaVideoAssistantStatusNode?.isConnected) return navaVideoAssistantStatusNode;
+  const node = document.createElement("div");
+  node.id = "navaVideoAssistantStatus";
+  node.setAttribute("role", "status");
+  node.setAttribute("aria-live", "polite");
+  node.style.cssText = "margin:10px 14px;padding:10px 12px;border:1px solid var(--border-color,rgba(140,160,190,.35));border-radius:12px;background:var(--surface-secondary,rgba(120,140,170,.08));color:var(--text-primary,inherit);font-size:13px;line-height:1.8";
+  const header = naviWidgetPanel.querySelector(".navi-widget-panel-head");
+  if (header) header.after(node);
+  else naviWidgetPanel.prepend(node);
+  navaVideoAssistantStatusNode = node;
+  return node;
+}
+window.navaVideoAssistantOpen = function(message) {
+  updateNaviAssistantContext("ویدئو و صدا", {});
+  const node = ensureNavaVideoAssistantStatusNode();
+  if (node) node.textContent = String(message || "NAVI در حال طراحی ویدئو است…");
+  setNaviWidgetOpen(true, false);
+};
+window.navaVideoAssistantStatus = function(message) {
+  const node = ensureNavaVideoAssistantStatusNode();
+  if (node) node.textContent = String(message || "");
+};
+window.navaVideoAssistantClose = function() {
+  setNaviWidgetOpen(false, false);
+};
+
 if (naviWidgetToggle) {
   naviWidgetToggle.addEventListener("click", () => {
     setNaviWidgetOpen(naviWidgetPanel?.hidden !== false, true);
