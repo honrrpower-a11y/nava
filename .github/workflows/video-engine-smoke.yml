@@ -432,7 +432,7 @@ jobs:
           assert.match(js, /const soundEvents=collectVideoSoundEvents\(renderStory\)/, "Final render must collect per-scene sound events");
           assert.match(js, /audioBuffer=audioContext\.createBuffer\(2,frameCount,sampleRate\)/, "Sound-only projects must still create an audio track");
           assert.match(js, /reveal:\["none","word","char"\]/, "Scene-plan validation must support all text reveal modes");
-          assert.match(js, /sound:\["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"\]/, "Scene-plan validation must support all implemented text sound effects");
+          assert.match(js, /sound:\["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"\]/, "Scene-plan validation must support all implemented text sound effects");
           assert.match(js, /if\(scene\.imageSound&&scene\.imageSound!=="none"\)/, "Image audio must execute NAVI-selected sound effects");
           assert.match(js, /imageSound:\["none","page-turn"/, "Explicit user requests for silent photo scenes remain supported");
           assert.match(js, /const renderStorySounds=collectVideoSoundEvents\(renderStory\)\.length>0/, "Render audio capture must activate from actual scheduled image and text sound events");
