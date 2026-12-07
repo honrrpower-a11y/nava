@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-3d-illustrations-expanded-20261208-1/);
+    assert.match(html, /video-studio\.js\?v=navi-sound-library-20261208-1/);
 });
 
 
@@ -164,7 +164,7 @@ test("NAVI normalizes unsupported graphic animation motions before renderer vali
 });
 
 test("NAVI accepts sound cues already implemented by the audio renderer", () => {
-  assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"\]/);
+  assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"\]/);
 });
 
 test("NAVI normalizes unsupported semantic icon aliases before renderer validation", () => {
