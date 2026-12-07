@@ -947,6 +947,40 @@
     }
     ctx.restore();
   }
+  // Local Fluent Emoji 3D assets upgrade semantic icons; Canvas vectors remain the safe fallback.
+  const naviIllustrationCache=new Map(),naviIllustrationPending=new Set();
+  let naviIllustrationManifestPromise=null;
+  const naviIllustrationIds={carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",brain:"brain",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",mountain:"mountain",sun:"sun",laptop:"laptop",book:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase"};
+  function getNaviIllustration(symbol){
+    const id=naviIllustrationIds[String(symbol||"").toLowerCase()];
+    if(!id)return null;
+    const cached=naviIllustrationCache.get(id);
+    if(cached?.complete&&cached.naturalWidth>0)return cached;
+    if(!naviIllustrationPending.has(id)){
+      naviIllustrationPending.add(id);
+      naviIllustrationManifestPromise ||= fetch(new URL("assets/navi-illustrations/fluent-emoji-3d/manifest.json",document.baseURI))
+        .then(response=>{if(!response.ok)throw new Error("NAVI illustration manifest unavailable");return response.json();});
+      naviIllustrationManifestPromise.then(manifest=>{
+        const asset=Array.isArray(manifest?.assets)?manifest.assets.find(item=>item?.id===id&&item?.format==="png"):null;
+        if(!asset?.path)throw new Error("NAVI illustration asset missing: "+id);
+        return new Promise((resolve,reject)=>{
+          const image=new Image();
+          image.onload=()=>resolve(image);
+          image.onerror=()=>reject(new Error("NAVI illustration failed to load: "+id));
+          image.src=new URL(asset.path,document.baseURI).href;
+        });
+      }).then(image=>{
+        naviIllustrationCache.set(id,image);
+        naviIllustrationPending.delete(id);
+        const seconds=previewing?Math.max(0,(performance.now()-startedAt)/1000+previewOffset):0;
+        drawFrame(seconds);
+      }).catch(error=>{
+        naviIllustrationPending.delete(id);
+        console.warn("NAVI illustration fallback:",error?.message||error);
+      });
+    }
+    return null;
+  }
   function drawNaviGraphicFallback(sceneIndex,scene,elapsed){
     // NAVI authors the composition as normalized primitives; the renderer only executes it.
     const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[];
@@ -999,6 +1033,8 @@
           ctx.beginPath();ctx.moveTo(bw/2,bh/2);ctx.lineTo(bw/2-head*Math.cos(angle-.55),bh/2-head*Math.sin(angle-.55));ctx.lineTo(bw/2-head*Math.cos(angle+.55),bh/2-head*Math.sin(angle+.55));ctx.closePath();ctx.fill();break;
         }
         case "icon":{
+          const illustration=getNaviIllustration(element.symbol);
+          if(illustration){ctx.drawImage(illustration,-bw/2,-bh/2,bw,bh);break;}
           const lw=Math.max(2,Math.min(bw,bh)*.065);ctx.lineWidth=lw;ctx.strokeStyle=color;ctx.fillStyle=color;
           const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1*bw,y1*bh);ctx.lineTo(x2*bw,y2*bh);ctx.stroke();};
           const circle=(x,y,r,filled=true)=>{ctx.beginPath();ctx.arc(x*bw,y*bh,r*Math.min(bw,bh),0,Math.PI*2);filled?ctx.fill():ctx.stroke();};
