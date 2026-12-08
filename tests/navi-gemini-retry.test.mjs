@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   classifyNaviGeminiError,
+  getNaviGeminiRetryDelay,
   requestGemini,
   shouldRetryNaviGeminiError,
   shouldUseNaviVideoPlanContext,
@@ -18,6 +19,59 @@ test("Gemini retries transient HTTP failures only", () => {
   for (const status of [400, 401, 403, 404, 422]) {
     assert.equal(shouldRetryNaviGeminiError({ httpStatus: status }), false);
   }
+});
+
+test("Gemini reads RetryInfo durations without truncating the provider delay", () => {
+  assert.equal(getNaviGeminiRetryDelay({ retryAfter: "53s" }, 1), 53000);
+  assert.equal(getNaviGeminiRetryDelay({ retryAfter: "1s" }, 1), 1000);
+  assert.equal(shouldRetryNaviGeminiError({ httpStatus: 429, dailyQuotaExceeded: true }), false);
+  assert.equal(classifyNaviGeminiError({ httpStatus: 429, dailyQuotaExceeded: true, quotaModel: "gemini-3.5-flash-lite" }).code, "GEMINI_DAILY_QUOTA_EXHAUSTED");
+});
+
+test("Gemini does not retry a daily quota failure on the exhausted model", async () => {
+  const urls = [];
+  const fetchImpl = async url => {
+    urls.push(String(url));
+    if (String(url).includes("gemini-3.5-flash-lite")) {
+      return new Response(JSON.stringify({
+        error: {
+          code: 429,
+          status: "RESOURCE_EXHAUSTED",
+          details: [
+            {
+              "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+              violations: [{
+                quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+                quotaMetric: "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+                quotaDimensions: { model: "gemini-3.5-flash-lite" },
+                quotaValue: "20"
+              }]
+            },
+            {
+              "@type": "type.googleapis.com/google.rpc.RetryInfo",
+              retryDelay: "53s"
+            }
+          ]
+        }
+      }), { status: 429, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      candidates: [{
+        content: { parts: [{ text: JSON.stringify({ reply: "پاسخ از مدل جایگزین" }) }] }
+      }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const result = await requestGemini({
+    apiKey: "test-key",
+    systemInstruction: "Return JSON.",
+    contents: [{ role: "user", parts: [{ text: "Build a video plan." }] }],
+    videoPlan: true,
+    fetchImpl
+  });
+
+  assert.equal(result.reply, "پاسخ از مدل جایگزین");
+  assert.equal(urls.length, 2, "do not repeat a model after its daily quota is exhausted; try one alternate model");
 });
 
 test("Gemini retries network and timeout failures", () => {
