@@ -298,7 +298,7 @@ test("NAVI retries transient service and rate-limit errors with bounded backoff"
   assert.ok(start >= 0 && end > start, "Could not locate the NAVI error handler.");
   const handler = video.slice(start, end);
   assert.match(handler, /const rateLimited=\/\(\?:429\|rate\.\?limit\|too many requests\|محدودیت درخواست\|تعداد درخواست\)\/i\.test\(message\)/);
-  assert.match(handler, /rateLimited\?\(naviPlanRetryCount===1\?5000:12000\)/);
+  assert.match(handler, /rateLimited\?\(naviPlanRetryCount===1\?30000:60000\)/);
   assert.match(handler, /naviPlanRetryCount<2/);
   assert.match(handler, /setTimeout\(\(\)=>/);
   assert.match(handler, /if\(!smartAutoBuild\)return/);
