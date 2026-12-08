@@ -142,9 +142,10 @@
     const choose=(el,value)=>{if(!el)return false;const opt=Array.from(el.options||[]).find(o=>o.value===String(value));if(!opt||el.value===String(value))return false;el.value=String(value);changes++;return true;};
     const motionRules=[[/محو|fade|شفاف|آرام ظاهر/,"fade"],[/بزرگ.?شونده|از مرکز|پاپ|pop|scale.?in/,"scale-in"],[/مورب از پایین.?چپ|پایین چپ/,"from-bottom-left"],[/مورب از بالا.?راست|بالا راست/,"from-top-right"],[/از پایین|پایین وارد|بالا بیاید|rise/,"from-bottom"],[/از بالا|بالا وارد/,"from-top"],[/از (سمت )?راست|از راست به چپ|سمت راست وارد|ورود از راست|slide.?right/,"from-right"],[/از (سمت )?چپ|از چپ به راست|سمت چپ وارد|ورود از چپ|slide.?left/,"from-left"],[/ثابت|بدون حرکت|بدون افکت/,"none"]];
     const findMotion=t=>{for(const [re,val] of motionRules)if(re.test(t))return val;return null;};
-    const fontRules=[[/فونت|وزیر|vazir|شکسته|shekasteh|dima|نستعلیق|nastaliq|ایران.?نستعلیق|گلزار|gulzar|نسخ|naskh|noto|تاهوما|tahoma|ایران.?سن.?س|iransans|آریال|arial|جورجیا|georgia/,"auto"]];
-    let font=null;for(const [re,val] of fontRules)if(re.test(norm)){font=val;break;}
-    if(font&&fontInput&&fontInput.value!==font){fontInput.value=font;activateFont(font);changes++;}
+    const globalTypography=/همه\s*(?:متن|نوشته|لایه)|تمام\s*(?:متن|شعر|نوشته)|کل\s*(?:متن|شعر|نوشته)|سراسر\s*(?:ویدئو|کلیپ)|در\s*تمام\s*صحنه/.test(norm);
+    const requestedFont=/نستعلیق|nastaliq/.test(norm)?"Noto Nastaliq Urdu":/گلزار|gulzar/.test(norm)?"Gulzar":/نسخ|naskh/.test(norm)?"Noto Naskh Arabic":/لاله.?زار|lalezar/.test(norm)?"Lalezar":/وزیرمتن|vazirmatn|وزیر/.test(norm)?"Vazirmatn":null;
+    if(globalTypography&&requestedFont&&fontInput&&fontInput.value!==requestedFont){fontInput.value=requestedFont;activateFont(requestedFont);changes++;}
+    const partialTypographyTarget=/(?:یک|یه)?\s*بخش(?:ی)?\s*(?:از\s*)?(?:شعر|متن|نوشته)|فقط\s*(?:این|همین)\s*(?:قسمت|بخش|بیت)/.test(norm)&&!globalTypography;
     const direction=/چپ.?چین|چپ به راست|left.?to.?right|\bltr\b/.test(norm)?"ltr":/راست.?چین|راست به چپ|right.?to.?left|\brtl\b/.test(norm)?"rtl":null;
     if(direction&&textDirection!==direction){textDirection=direction;changes++;}
     const persistence=$("navaVideoTextPersistence");
@@ -153,11 +154,12 @@
     const ordinalPattern=/(?:متن|لایه)\s*(اول|اولی|1|یکم|دوم|دومی|2|سوم|سومی|3)/g;
     const ordinals=Array.from(norm.matchAll(ordinalPattern)).map(m=>({index:/دوم|2/.test(m[1])?1:/سوم|3/.test(m[1])?2:0,pos:m.index}));
     const hasOrdinal=ordinals.length>0;
-    cards.forEach(card=>{
+    cards.forEach((card,cardIndex)=>{
       const layers=Array.from(card.querySelectorAll("[data-story-layer]"));
       layers.forEach((layer,li)=>{
         const target=ordinals.find(o=>o.index===li);
         if(hasOrdinal&&!target)return;
+        if(partialTypographyTarget&&(cardIndex!==0||li!==0))return;
         let scoped=norm;
         if(hasOrdinal&&target){const next=ordinals.find(o=>o.pos>target.pos);scoped=norm.slice(target.pos,next?next.pos:norm.length);}
         const motion=findMotion(scoped);if(motion)choose(layer.querySelector("[data-layer-motion]"),motion);
@@ -171,6 +173,9 @@
         else if(/چپ.?چین/.test(scoped))choose(layer.querySelector("[data-layer-align]"),"left");
         if(/بالای تصویر|بالا قرار/.test(scoped))choose(layer.querySelector("[data-layer-position]"),"top");
         else if(/وسط تصویر|وسط قرار/.test(scoped))choose(layer.querySelector("[data-layer-position]"),"center");
+        if(/نستعلیق|nastaliq/.test(scoped))choose(layer.querySelector("[data-layer-font]"),"Noto Nastaliq Urdu");
+        else if(/گلزار|gulzar/.test(scoped))choose(layer.querySelector("[data-layer-font]"),"Gulzar");
+        else if(/نسخ|naskh/.test(scoped))choose(layer.querySelector("[data-layer-font]"),"Noto Naskh Arabic");
         if(/عمودی/.test(scoped))choose(layer.querySelector("[data-layer-orientation]"),"vertical");
         else if(/افقی/.test(scoped))choose(layer.querySelector("[data-layer-orientation]"),"horizontal");
         if(/اریب|کج/.test(scoped))choose(layer.querySelector("[data-layer-style]"),"italic");
@@ -1586,6 +1591,7 @@
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
        "- فونت هر لایه را متناسب با حال‌وهوای همان صحنه انتخاب کن؛ بین Vazirmatn، Noto Naskh Arabic، Gulzar، Noto Nastaliq Urdu، Lalezar و فونت‌های ساده سیستم تنوع کنترل‌شده ایجاد کن. برای متن بلند و آموزشی فونت‌های خوانا مثل Vazirmatn و Noto Naskh Arabic را ترجیح بده؛ برای تیتر کوتاه هنری یا احساسی می‌توانی از Gulzar یا Noto Nastaliq Urdu و در کاربردهای بسیار کوتاه و نمایشی از Lalezar استفاده کنی. فونت تزئینی را برای متن طولانی یا ریز به‌کار نبر. در یک ویدئو از تکرار یکنواخت یک فونت پرهیز کن، اما تنوع را هماهنگ نگه دار. اگر مطمئن نیستی font=auto انتخاب شود.",
+      "- دستورهای چندخطی را مستقل و دقیق تفسیر کن: هر خط یا بند می‌تواند یک درخواست جدا باشد. یک ویژگی تایپوگرافی را فقط به همان متن/بخش/صحنه‌ای نسبت بده که در همان دستور هدف قرار گرفته است؛ واژه‌هایی مانند «یک بخش»، «بخشی از شعر» یا «فقط این قسمت» هرگز به معنی همه متن‌ها یا همه صحنه‌ها نیستند. اگر کاربر فقط یک بخش را نستعلیق یا عمودی خواست، فقط یک لایه متنی مشخص و مرتبط را با همان ویژگی تنظیم کن و سایر لایه‌ها را با فونت و جهت متناسب خودشان نگه دار. اگر هدف دقیق مشخص نیست، یک بخش مناسب را انتخاب کن؛ کل شعر را تغییر نده. فقط عبارت‌هایی مانند «همه متن‌ها»، «تمام شعر» یا «در تمام صحنه‌ها» اجازه تعمیم سراسری می‌دهند. دستور مربوط به فونت یا جهت نوشتار را هرگز به متن قابل نمایش تبدیل نکن.",
        "- متن آموزشی فارسی باید با سرعت حداکثر حدود ۲٫۴ کلمه در ثانیه زمان نمایش داشته باشد؛ جمله‌های طولانی را کوتاه و بین لایه‌ها مکث کافی بگذار. هرگز برای جا دادن متن، آن را سریع رد نکن.",
       activeNaviRequestedDuration?("       - بودجه خوانایی این ویدئو دقیق است: مجموع متن قابل‌نمایش تمام صحنه‌ها حداکثر "+Math.floor(Number(activeNaviRequestedDuration)*2.4)+" کلمه باشد (۲٫۴ کلمه در ثانیه × "+activeNaviRequestedDuration+" ثانیه). این سقف را پیش از طراحی روایت رعایت کن؛ نکته‌های فرعی را حذف و هر لایه را به یک جمله کوتاه و روشن تبدیل کن؛ برای جا دادن متن، سرعت نمایش را بالا نبر."): "       - متن هر صحنه را موجز نگه دار؛ هر لایه فقط یک پیام کوتاه و مستقل داشته باشد.",
       "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: هر عکس/صحنه متن مستقل و کوتاه خودش را داشته باشد؛ در پایان صحنه متن‌های آن پاک شوند و متن صحنه بعدی از صفر آغاز شود. درون یک صحنه فقط یک پیام اصلی و چند نکته مرتبط را با ورود مرحله‌ای نمایش بده؛ هرگز نوشته‌های عکس‌های مختلف را به صفحه بعد منتقل نکن. حرکت متن باید نرم و متناسب با تصویر باشد.",
