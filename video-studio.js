@@ -204,30 +204,42 @@
     const blocks=[...raw.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)].map(m=>m[1]);
     blocks.push(raw);
     const findPlan=(source,depth=0)=>{
-      if(depth>3)return null;
-      const candidate=String(source||"").replace(/^\uFEFF/,"").trim();
-      // Some model responses insert standalone Persian scene headings between
-      // JSON scene objects (for example: "گام اول (5 ثانیه)"). These are
-      // presentation labels, not scene data. Remove only those heading lines
-      // before parsing; preserve every character inside quoted JSON strings.
-      const parseCandidate=candidate.replace(/^[ \t]*(?:مقدمه|گام|صحنه|پایان|نتیجه|جمع‌بندی)[^\r\n]*\(\s*\d+(?:\.\d+)?\s*(?:ثانیه|seconds?)\s*\)[ \t]*\r?\n/gmi,"");
-      for(let first=parseCandidate.indexOf("{");first>=0;first=parseCandidate.indexOf("{",first+1)){
-        let level=0,inString=false,escaped=false;
-        for(let i=first;i<candidate.length;i++){
-          const ch=candidate[i];
-          if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
-          if(ch==='"'){inString=true;continue;}
-          if(ch==="{")level++;else if(ch==="}")level--;
-          if(level===0){
-            try{
-              const parsed=JSON.parse(parseCandidate.slice(first,i+1));
-              if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes))return parsed;
-              if(typeof parsed?.reply==="string"){const nested=findPlan(parsed.reply,depth+1);if(nested)return nested;}
-              if(typeof parsed?.content==="string"){const nested=findPlan(parsed.content,depth+1);if(nested)return nested;}
-            }catch(_){}
+      if(depth>8||source==null)return null;
+      const candidate=String(source).replace(/^\uFEFF/,"").trim();
+      if(!candidate)return null;
+      // Gateways may JSON-encode the complete response several times.
+      if(candidate[0]==='"'&&candidate[candidate.length-1]==='"'){
+        try{const decoded=JSON.parse(candidate);if(typeof decoded==="string"){const nested=findPlan(decoded,depth+1);if(nested)return nested;}}catch(_){}
+      }
+      const fenced=[...candidate.matchAll(/\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}/gi)].map(match=>match[1]);
+      for(const text of [...fenced,candidate]){
+        // Keep offsets aligned after removing presentation-only scene headings.
+        const scan=text.replace(/^[ \t]*(?:مقدمه|گام|صحنه|پایان|نتیجه|جمع‌بندی)[^\r\n]*\(\s*\d+(?:\.\d+)?\s*(?:ثانیه|seconds?)\s*\)[ \t]*\r?\n/gmi,"");
+        for(let first=scan.indexOf("{");first>=0;first=scan.indexOf("{",first+1)){
+          let level=0,inString=false,escaped=false;
+          for(let i=first;i<scan.length;i++){
+            const ch=scan[i];
+            if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
+            if(ch==='"'){inString=true;continue;}
+            if(ch==="{")level++;
+            else if(ch==="}")level--;
+            if(level!==0)continue;
+            let parsed;
+            try{parsed=JSON.parse(scan.slice(first,i+1));}catch(_){break;}
+            if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes))return parsed;
+            if(typeof parsed==="string"){const nested=findPlan(parsed,depth+1);if(nested)return nested;}
+            if(parsed&&typeof parsed==="object"){
+              for(const key of ["reply","content","text","data","result","response","output"]){
+                const value=parsed[key];
+                if(typeof value==="string"||(value&&typeof value==="object")){
+                  const nested=findPlan(value,depth+1);if(nested)return nested;
+                }
+              }
+            }
             break;
           }
         }
+        try{const parsed=JSON.parse(scan);if(typeof parsed==="string"){const nested=findPlan(parsed,depth+1);if(nested)return nested;}}catch(_){}
       }
       return null;
     };
