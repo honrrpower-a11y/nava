@@ -1125,7 +1125,6 @@
       const luminance=(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2])/255;
       if(isFilledPanel&&panelArea>=520&&rawOpacity>=.38&&luminance<.30)return;
       const opacity=rawOpacity;
-      const opacity=Math.max(0,Math.min(1,Number(element.opacity??.7)));
       const progress=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(.1,Number(scene.duration)||1)));
       const motion=element.motion||"static";
       const drift=motion==="float"?Math.sin((Number(elapsed)||0)*1.8+index*1.7)*h*.009:0;
