@@ -262,7 +262,7 @@ jobs:
           assert.equal(askHandlerCount, 1, "NAVI build button must have exactly one click handler");
           assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();})'), "Optional NAVI photo upload must open the real image picker");
           assert.ok(html.includes('id="navaVideoImage" type="file" accept="image/*" multiple hidden'), "NAVI photo picker must remain available for images.");
-          assert.ok(html.includes('id="navaVideoGif" type="file" accept=".gif,image/gif" multiple hidden'), "NAVI must expose a dedicated GIF-only file picker.");
+          assert.ok(html.includes('id="navaVideoGif" type="file" multiple hidden'), "NAVI must expose an unfiltered dedicated GIF picker so Android file managers do not hide GIFs by MIME.");
           assert.ok(js.includes('$("navaVideoNaviChooseGif")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";gifInput?.click();})'), "The dedicated GIF button must open its GIF-only picker.");
           assert.ok(js.includes('gifInput?.addEventListener("change",()=>handleImageSelection(gifInput))'), "GIF files must use the existing safe image import pipeline.");
           assert.ok(js.includes('const isGif=file.type==="image/gif"'), "GIF imports must be detected and preserved as animated images.");
