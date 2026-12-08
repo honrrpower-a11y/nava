@@ -1763,8 +1763,20 @@
       await output.start();
       if(audioBuffer)await audioSource.add(audioBuffer);
       const totalFrames=Math.max(1,Math.ceil(renderDuration*fps));
+      // Native HTMLImageElement GIF decoding advances on wall-clock time. This
+      // offline encoder assigns media timestamps independently and can otherwise
+      // render the whole clip faster than the GIF decoder advances, repeating
+      // one GIF frame throughout the MP4. Pace only GIF-backed exports to the
+      // output frame rate; still-image exports retain the existing fast path.
+      const hasAnimatedGif=scenes.some(scene=>scene?.animated===true);
+      const gifRenderStartedAt=performance.now();
       for(let frame=0;frame<totalFrames;frame++){
         if(!recording)throw new Error("render-cancelled");
+        if(hasAnimatedGif&&frame>0){
+          const frameDeadline=gifRenderStartedAt+(frame*1000/fps);
+          const waitMs=frameDeadline-performance.now();
+          if(waitMs>0)await new Promise(resolve=>setTimeout(resolve,waitMs));
+        }
         const t=frame/fps;
         drawFrame(t,renderStory,renderDuration);
         await videoSource.add(t,1/fps,{keyFrame:frame===0});
