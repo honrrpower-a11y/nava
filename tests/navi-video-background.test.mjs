@@ -228,11 +228,17 @@ test("NAVI generated Persian text uses a readable non-Nastaliq default and slowe
   assert.doesNotMatch(video, /\["Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"\]/);
 });
 
-test("NAVI no-photo scenes receive topic-matched semantic illustrations instead of only generic shapes", () => {
-  assert.match(video, /if \(\/هویج\|مربا\/\.test\(semanticContext\)\) semanticSymbols = \["carrot", "jar", "cookingpot"\]/);
-  assert.match(video, /else if \(\/زولبیا\|شیرینی\|سرخ\.\?کردن\|روغن داغ\/\.test\(semanticContext\)\) semanticSymbols = \["utensils", "cookingpot", "clock"\]/);
-  assert.match(video, /semanticSymbols\.forEach\(\(symbol, index\) =>/);
-  assert.match(video, /type: "icon", symbol, x: 19 \+ index \* 31, y: 37/);
+test("NAVI no-photo scenes use scene-local semantic graphics without injecting unrelated icons", () => {
+  assert.match(video, /const sceneContext = normalizeSemanticText/);
+  assert.match(video, /creativeBrief\.contentOutline\?\.\[sceneIndex\]/);
+  assert.doesNotMatch(video, /\.\.\.\(creativeBrief\.contentOutline \|\| \[\]\)/);
+  assert.match(video, /findSemanticSymbols\(sceneContext\)/);
+  assert.match(video, /findSemanticSymbols\(briefContext\)/);
+  assert.match(video, /نماد هر صحنه را فقط از مفهوم همان صحنه/);
+  assert.match(video, /Preserve NAVI-authored meaningful icons/);
+  assert.doesNotMatch(video, /semanticSymbols\.forEach/);
+  assert.match(video, /else if \(!existingIcons\.length && elements\.length < 13\)/);
+  assert.match(video, /type: "icon", symbol: semanticSymbols\[0\], x: 78, y: 22/);
 });
 
 test("NAVI normalizes unsupported decorative star symbols before scene validation", () => {
