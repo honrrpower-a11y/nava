@@ -1377,38 +1377,8 @@
   }
   async function preview(){if(!scenes.length&&!storyData().length&&!titleInput.value.trim()&&!subtitleInput.value.trim()&&!textInput?.value.trim()){say("برای پیش‌نمایش، یک صحنه متنی یا عکس اضافه کن؛ عنوان و نام اختیاری‌اند.");return;}stopPreview();const previewStory=storyData();await prepareDepthMotion(previewStory);previewStoryForLoop=previewStory;previewLoopIndex=0;startedAt=0;animate.lastFrame=0;previewing=true;resize();drawFrame(previewOffset,previewStory,totalDuration());startPreviewAudio(previewStory).catch(error=>{console.warn("NAVA preview audio:",error);say("پیش‌نمایش تصویر فعال است؛ پخش موسیقی در این مرورگر ممکن نشد.");});previewFrame=requestAnimationFrame(animate);say(scenes.length?"پیش‌نمایش تصویر و صدای ویدئو فعال است.":"پیش‌نمایش تصویر و صدای ویدئوی متن‌محور فعال است.");}
   function updateReady(){const ready=scenes.length>0||storyData().length>0||!!(titleInput.value.trim()||subtitleInput.value.trim()||textInput?.value.trim());previewBtn.disabled=!ready;renderBtn.disabled=!ready||!window.MediaRecorder||!canvas.captureStream;say(scenes.length?scenes.length+" تصویر/گیف آماده تدوین است.":ready?"ویدیوی متن‌محور آماده ساخت است.":"عکس، گیف یا متن ویدئو را وارد کن.");}
-  async function expandSelectedVideoFiles(selected){
-    const expanded=[];
-    for(const file of selected){
-      const isVideo=(file.type||"").startsWith("video/")||/\.(mp4|mov|m4v|webm|3gp)$/i.test(file.name||"");
-      if(!isVideo){expanded.push(file);continue;}
-      if(file.size>80*1024*1024)throw new Error("حجم هر ویدئو باید حداکثر ۸۰ مگابایت باشد: "+file.name);
-      const url=URL.createObjectURL(file),video=document.createElement("video");
-      video.preload="metadata";video.muted=true;video.playsInline=true;video.src=url;
-      try{
-        await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("خواندن ویدئو ممکن نشد: "+file.name));});
-        if(!Number.isFinite(video.duration)||video.duration<=0||!video.videoWidth||!video.videoHeight)throw new Error("مشخصات ویدئو معتبر نیست: "+file.name);
-        const count=Math.min(3,Math.max(1,Math.ceil(video.duration/8)));
-        for(let n=0;n<count;n++){
-          const time=Math.min(Math.max(.04,video.duration-.04),(n+.5)*video.duration/count);
-          video.currentTime=time;
-          await new Promise((resolve,reject)=>{video.onseeked=resolve;video.onerror=()=>reject(new Error("استخراج فریم ویدئو ناموفق بود: "+file.name));});
-          const scale=Math.min(1,(isLowPowerDevice()?1280:1920)/Math.max(video.videoWidth,video.videoHeight));
-          const frame=document.createElement("canvas");frame.width=Math.max(1,Math.round(video.videoWidth*scale));frame.height=Math.max(1,Math.round(video.videoHeight*scale));
-          const context=frame.getContext("2d",{alpha:false});if(!context)throw new Error("پردازش ویدئو در این دستگاه ممکن نیست.");
-          context.drawImage(video,0,0,frame.width,frame.height);
-          const blob=await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.86));
-          if(!blob)throw new Error("ساخت تصویر از ویدئو ناموفق بود: "+file.name);
-          expanded.push(new File([blob],file.name.replace(/\.[^.]+$/,"")+"-frame-"+(n+1)+".jpg",{type:"image/jpeg"}));
-        }
-      }finally{video.pause();video.removeAttribute("src");video.load();URL.revokeObjectURL(url);}
-    }
-    return expanded;
-  }
-  const handleImageSelection=async source=>{
-    const selected=Array.from(source.files||[]);if(!selected.length)return;source.value="";
-    let files;
-    try{files=await expandSelectedVideoFiles(selected);}catch(error){say(error.message||"خواندن رسانه ناموفق بود.");return;}
+  const handleImageSelection=source=>{
+    const files=Array.from(source.files||[]);if(!files.length)return;source.value="";
     if(activeBuildMode()==="navi"&&files.length>6){say("برای ساخت با ناوی حداکثر ۶ عکس انتخاب کن تا همه آن‌ها تحلیل شوند.");imageInput.value="";return;}
     if(files.length>20){say("حداکثر ۲۰ عکس می‌توانی انتخاب کنی.");imageInput.value="";return;}
     const imageExtension=/\.(avif|bmp|gif|heic|heif|jpe?g|png|svg|webp)$/i;
@@ -1416,7 +1386,7 @@
     if(invalid){say("هر فایل باید تصویر معتبر و حداکثر ۲۰ مگابایت باشد: "+invalid.name);imageInput.value="";return;}
     scenes.forEach(s=>URL.revokeObjectURL(s.url));scenes=[];stopPreview();
     sceneList.textContent="در حال بارگذاری "+files.length+" تصویر…";
-    say("در حال خواندن عکس‌ها، GIFها و فریم‌های ویدئوی انتخاب‌شده…");
+    say("در حال خواندن عکس‌ها و GIFهای انتخاب‌شده…");
     Promise.all(files.map(file=>new Promise((resolve,reject)=>{
       const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{
         if(!(img.naturalWidth>0&&img.naturalHeight>0)){URL.revokeObjectURL(url);reject(new Error("تصویر قابل‌خواندن نیست: "+file.name));return;}
@@ -1441,8 +1411,8 @@
       img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("خواندن تصویر ناموفق بود: "+file.name));};
       img.src=url;
     }))).then(items=>{
-      scenes=items;resize();renderSceneList();refreshScenePhotoOptions();if(activeBuildMode()==="navi"&&storyCards().length){const card=storyCards()[0],gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");const mode=card.querySelector("[data-scene-content-mode]");if(mode)mode.value=card.querySelector("[data-layer-text]")?.value.trim()?"mixed":"image";refreshScenePhotoOptions();const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=scenes.length+" تصویر، GIF یا فریم ویدئو آماده شد.";}drawFrame(0);updateReady();
-      saveModeState(activeBuildMode());say(items.length+" تصویر، GIF یا فریم ویدئو بارگذاری شد؛ حالا می‌توانی آن‌ها را به صحنه‌ها اضافه کنی.");
+      scenes=items;resize();renderSceneList();refreshScenePhotoOptions();if(activeBuildMode()==="navi"&&storyCards().length){const card=storyCards()[0],gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");const mode=card.querySelector("[data-scene-content-mode]");if(mode)mode.value=card.querySelector("[data-layer-text]")?.value.trim()?"mixed":"image";refreshScenePhotoOptions();const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=scenes.length+" تصویر و GIF آماده شد.";}drawFrame(0);updateReady();
+      saveModeState(activeBuildMode());say(items.length+" تصویر و GIF بارگذاری شد؛ حالا می‌توانی آن‌ها را به صحنه‌ها اضافه کنی.");
       if(activeBuildMode()==="navi")analyzeNaviVideoImages(items).then(()=>{if(activeBuildMode()==="navi"&&scenes===items)saveModeState("navi");say(items.length+" تصویر/گیف جداگانه تحلیل شد؛ گزارش و پالت رنگ هر مورد آماده است.");}).catch(error=>{naviVideoAnalysisReady=false;naviVisionImages=[];const panel=ensureNaviImageAnalysisPanel();if(panel){panel.hidden=false;const failure=document.createElement("p");failure.className="nava-video-analysis-error";failure.textContent=error.message+" عکس‌ها را دوباره انتخاب کن تا تحلیل تکرار شود.";panel.append(failure);}say(error.message||"تحلیل عکس‌ها ناموفق بود.");});
     }).catch(e=>{sceneList.textContent="بارگذاری عکس ناموفق بود؛ دوباره انتخاب کن.";say(e.message||"خواندن عکس‌ها ناموفق بود.");});
   };
