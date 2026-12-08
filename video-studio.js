@@ -280,7 +280,8 @@
           await document.fonts.load('650 42px "Vazirmatn",Tahoma,sans-serif');
         }
       }catch(_){
-        layers.forEach(layer=>{layer.font="Vazirmatn";});
+        // Keep the semantic choice as auto; only change the render-time fallback.
+        layers.forEach(layer=>{layer.resolvedFontStack=VIDEO_FONT_STACKS.Vazirmatn;});
         try{await document.fonts.load('650 42px "Vazirmatn",Tahoma,sans-serif');}catch(__){}
       }
     }
