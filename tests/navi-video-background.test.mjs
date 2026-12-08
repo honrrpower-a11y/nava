@@ -355,3 +355,13 @@ test("no-photo graphic renderer suppresses dominant opaque dark panels but prese
   assert.match(video, /پنل یا مستطیل سیاه\/تیره و ماتِ بزرگ پشت متن نساز/);
   assert.match(video, /if\(isFilledPanel&&panelArea>=520&&rawOpacity>=\.38&&luminance<\.30\)return/);
 });
+
+
+test("video brief typography directives stay local to the named section instead of changing every text layer", () => {
+  assert.match(video, /هر خط یا بند می‌تواند یک درخواست جدا باشد/);
+  assert.match(video, /globalTypography=/);
+  assert.match(video, /partialTypographyTarget=/);
+  assert.match(video, /if\(partialTypographyTarget&&\(cardIndex!==0\|\|li!==0\)\)return/);
+  assert.match(video, /choose\(layer\.querySelector\("\[data-layer-font\]"\),"Noto Nastaliq Urdu"\)/);
+  assert.match(video, /choose\(layer\.querySelector\("\[data-layer-orientation\]"\),"vertical"\)/);
+});
