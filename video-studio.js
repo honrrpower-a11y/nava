@@ -202,7 +202,7 @@
     const educational=/آموزش|مرحله|نکته|روش|چگونه|ابتدا|سپس|تمرین|هشدار|توجه|راهنما/.test(sample);
     const emotional=/عشق|احساس|امید|دلتنگ|زندگی|قلب|رویا|آرامش|خاطره|زیبا|هنر|شعر/.test(sample);
     const artistic=["editorial","poster","luxury","cinematic"].includes(direction);
-    let pool=educational||!short?["Vazirmatn","Noto Naskh Arabic","Tahoma, sans-serif"]:emotional||artistic?["Gulzar","Noto Nastaliq Urdu","Noto Naskh Arabic","Vazirmatn"]:["Vazirmatn","Noto Naskh Arabic","Gulzar"];
+    let pool=educational||!short?["Vazirmatn","Noto Naskh Arabic","Tahoma, sans-serif"]:emotional||artistic?["Gulzar","Noto Nastaliq Urdu","Lalezar","Noto Naskh Arabic","Vazirmatn"]:["Vazirmatn","Noto Naskh Arabic","Gulzar"];
     if(!short)pool=pool.filter(name=>!["Noto Nastaliq Urdu","Lalezar"].includes(name));
     const seed=hashFontSeed((scene?.autoLayoutSeed||"scene")+"|"+sample+"|"+(scene?.artDirection||""));
     return VIDEO_FONT_STACKS[pool[seed%pool.length]]||'Tahoma,sans-serif';
