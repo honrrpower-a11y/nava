@@ -195,16 +195,44 @@
   }
   const VIDEO_FONT_STACKS={"Vazirmatn":'"Vazirmatn",Tahoma,sans-serif',"Noto Naskh Arabic":'"Noto Naskh Arabic",serif',"Gulzar":'"Gulzar",serif',"Noto Nastaliq Urdu":'"Noto Nastaliq Urdu",serif',"Lalezar":'"Lalezar",serif',"Tahoma, sans-serif":'Tahoma,sans-serif'};
   const hashFontSeed=value=>{let h=2166136261;for(const ch of String(value||"")){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
+  const normalizeVideoFontText=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\\u200c\\u200f]/g," ").toLowerCase();
   function resolveVideoLayerFont(layer,scene,text){
     const requested=String(layer?.font||"auto");
     if(requested!=="auto"&&VIDEO_FONT_STACKS[requested])return VIDEO_FONT_STACKS[requested];
-    const direction=String(scene?.artDirection||"").toLowerCase(),sample=String(text||""),short=sample.length<=46;
-    const educational=/آموزش|مرحله|نکته|روش|چگونه|ابتدا|سپس|تمرین|هشدار|توجه|راهنما/.test(sample);
-    const emotional=/عشق|احساس|امید|دلتنگ|زندگی|قلب|رویا|آرامش|خاطره|زیبا|هنر|شعر/.test(sample);
-    const artistic=["editorial","poster","luxury","cinematic"].includes(direction);
-    let pool=educational||!short?["Vazirmatn","Noto Naskh Arabic","Tahoma, sans-serif"]:emotional||artistic?["Gulzar","Noto Nastaliq Urdu","Lalezar","Noto Naskh Arabic","Vazirmatn"]:["Vazirmatn","Noto Naskh Arabic","Gulzar"];
-    if(!short)pool=pool.filter(name=>!["Noto Nastaliq Urdu","Lalezar"].includes(name));
-    const seed=hashFontSeed((scene?.autoLayoutSeed||"scene")+"|"+sample+"|"+(scene?.artDirection||""));
+    const sample=normalizeVideoFontText(text);
+    const sceneMood=normalizeVideoFontText([
+      scene?.artDirection,scene?.photoTreatment,scene?.background,scene?.style,
+      scene?.mood,scene?.tone,scene?.visualStyle,scene?.creativeDirection,
+      scene?.title,scene?.description
+    ].filter(Boolean).join(" "));
+    const short=sample.length<=46;
+    const layerIndex=Array.isArray(scene?.layers)?scene.layers.indexOf(layer):-1;
+    const role=normalizeVideoFontText([layer?.role,layer?.kind,layer?.type].filter(Boolean).join(" "));
+    const titleLike=short&&(layerIndex<=0||/title|heading|headline|تیتر|عنوان/.test(role)||layer?.position==="top"||Number(layer?.size)>=50);
+    const educational=/آموزش|مرحله|نکته|روش|چگونه|ابتدا|سپس|تمرین|هشدار|توجه|راهنما|دستور|مراحل|راهنمایی|گام/.test(sample+" "+sceneMood);
+    const poetic=/شعر|شاعر|غزل|عشق|دلتنگ|رویا|قلب|احساس|خاطره|نوستالژ|یاد گذشته/.test(sample+" "+sceneMood);
+    const calmNature=/آرامش|طبیعت|سکوت|کوچه|قدیمی|پاییز|بهار|باران|سفر|قدم زدن|باغ|درخت|سبز|رنگ|تماشا|منظره|جنگل|دریا|کوه/.test(sample+" "+sceneMood);
+    const expressive=poetic||calmNature||/editorial|poster|luxury|cinematic|organic|documentary|minimal|هنری|احساسی|روایی|داستانی/.test(sceneMood);
+    const poster=/poster|editorial|luxury|تیزر|پوستر|نمایشی/.test(sceneMood);
+    let pool;
+    if(educational){
+      pool=titleLike?["Vazirmatn","Noto Naskh Arabic","Lalezar"]:["Vazirmatn","Noto Naskh Arabic","Tahoma, sans-serif"];
+    }else if(poster&&titleLike){
+      pool=["Lalezar","Gulzar","Vazirmatn","Noto Naskh Arabic"];
+    }else if(poetic&&titleLike&&sample.length<=28){
+      pool=["Noto Nastaliq Urdu","Gulzar","Noto Naskh Arabic","Vazirmatn"];
+    }else if(expressive&&titleLike){
+      pool=["Gulzar","Noto Naskh Arabic","Lalezar","Vazirmatn"];
+    }else if(expressive){
+      pool=["Noto Naskh Arabic","Vazirmatn","Gulzar"];
+    }else if(titleLike){
+      pool=["Vazirmatn","Gulzar","Noto Naskh Arabic","Lalezar"];
+    }else{
+      pool=["Vazirmatn","Noto Naskh Arabic","Tahoma, sans-serif"];
+    }
+    if(!short||!titleLike)pool=pool.filter(name=>!["Noto Nastaliq Urdu","Lalezar"].includes(name));
+    if(!pool.length)pool=["Vazirmatn","Noto Naskh Arabic"];
+    const seed=hashFontSeed((scene?.autoLayoutSeed||"scene")+"|"+sample+"|"+sceneMood+"|"+layerIndex+"|"+role);
     return VIDEO_FONT_STACKS[pool[seed%pool.length]]||'Tahoma,sans-serif';
   }
   async function preloadVideoFonts(story){
