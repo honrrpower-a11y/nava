@@ -273,11 +273,14 @@
       const rawLayers = Array.isArray(scene.layers) ? scene.layers : [];
       const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
       const hasImages = rawImages.length > 0;
-      const requestedImageSoundDelay=Number(scene.imageSoundDelay);
-      if(activeNaviCreativeDefaults.imageSound&&!allowed.imageSound.includes(scene.imageSound))throw new Error("نوع افکت صوتی صحنه معتبر نیست.");
-      if(activeNaviCreativeDefaults.imageSound&&scene.imageSound==="none")throw new Error("NAVI باید برای هر صحنه، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت صوتی متناسب انتخاب کند؛ سکوت فقط با درخواست صریح کاربر مجاز است.");
+      // Accept the model's common soundEffect alias, then store one canonical renderer field.
+      const requestedImageSound=scene.imageSound??scene.soundEffect;
+      const requestedImageSoundDelay=Number(scene.imageSoundDelay??scene.soundEffectDelay);
+      const requestedImageSoundReason=scene.imageSoundReason??scene.soundEffectReason;
+      if(activeNaviCreativeDefaults.imageSound&&!allowed.imageSound.includes(requestedImageSound))throw new Error("نوع افکت صوتی صحنه معتبر نیست.");
+      if(activeNaviCreativeDefaults.imageSound&&requestedImageSound==="none")throw new Error("NAVI باید برای هر صحنه، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت صوتی متناسب انتخاب کند؛ سکوت فقط با درخواست صریح کاربر مجاز است.");
       if(activeNaviCreativeDefaults.imageSound&&(!Number.isFinite(requestedImageSoundDelay)||requestedImageSoundDelay<0||requestedImageSoundDelay>Number(scene.duration)))throw new Error("NAVI باید زمان افکت صوتی هر صحنه را با imageSoundDelay مشخص کند.");
-      if(activeNaviCreativeDefaults.imageSound&&!String(scene.imageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت صوتی هر صحنه را ثبت کند.");
+      if(activeNaviCreativeDefaults.imageSound&&!String(requestedImageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت صوتی هر صحنه را ثبت کند.");
       if(hasImages&&activeNaviCreativeDefaults.photoText&&!layers.length)throw new Error("NAVI باید به‌طور پیش‌فرض برای هر عکس خودش متن معنادار و متناسب تولید کند؛ حذف متن فقط با درخواست صریح کاربر مجاز است.");
       const hasText = layers.length > 0;
       const requestedMode = scene.contentMode === "photo" ? "image" : scene.contentMode;
@@ -321,9 +324,9 @@
         layers: safeLayers,
         contentMode,
         transition: enumValue(!hasImages && scene.transition === "page-turn" ? "fade" : scene.transition, allowed.transition, "cut"),
-        imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
-        imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)) : 0,
-        imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(scene.imageSoundReason||"").slice(0,180) : "",
+        imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(requestedImageSound, allowed.imageSound, "none") : "none",
+        imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(requestedImageSoundDelay||0,Number(scene.duration)||4)) : 0,
+        imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(requestedImageSoundReason||"").slice(0,180) : "",
         graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const type=rawType==="shape"?(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow"].includes(shapeType)?shapeType:"circle"):({rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"}[rawType]||rawType); const rawSound=String(element.motion||"static"); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy"}[rawSymbol]||rawSymbol); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
