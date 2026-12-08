@@ -304,3 +304,11 @@ test("NAVI retries transient service and rate-limit errors with bounded backoff"
   assert.match(handler, /if\(!smartAutoBuild\)return/);
   assert.match(handler, /درخواست و عکس‌ها حفظ شده‌اند/);
 });
+
+test("NAVI accepts semantic graphic symbols backed by bundled Fluent Emoji assets", () => {
+  const validator = video.slice(video.indexOf("const graphicElements=Array.isArray(scene.graphicElements)"), video.indexOf("const hasText=scene.layers", video.indexOf("const graphicElements=Array.isArray(scene.graphicElements)")));
+  assert.match(validator, /Object\.prototype\.hasOwnProperty\.call\(naviIllustrationIds,element\.symbol\)/);
+  for (const symbol of ["running-shoe", "running-shirt", "red-heart", "stopwatch", "timer-clock", "anatomical-heart", "herb", "seedling", "potted-plant", "chart-increasing", "fork-and-knife"]) {
+    assert.ok(video.includes(`"${symbol}":"${symbol}"`) || video.includes(`${symbol}:"${symbol}"`), `Missing bundled illustration mapping for ${symbol}`);
+  }
+});
