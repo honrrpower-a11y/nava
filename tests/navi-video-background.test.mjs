@@ -347,3 +347,11 @@ test("NAVI accepts semantic graphic symbols backed by bundled Fluent Emoji asset
     assert.ok(video.includes(`"${symbol}":"${symbol}"`) || video.includes(`${symbol}:"${symbol}"`), `Missing bundled illustration mapping for ${symbol}`);
   }
 });
+
+
+test("no-photo graphic renderer suppresses dominant opaque dark panels but preserves small accents", () => {
+  assert.match(video, /const isFilledPanel=\(element\.type==="rect"\|\|element\.type==="bar"\)&&element\.filled!==false/);
+  assert.match(video, /panelArea>=520&&rawOpacity>=\.38&&luminance<\.30/);
+  assert.match(video, /پنل یا مستطیل سیاه\/تیره و ماتِ بزرگ پشت متن نساز/);
+  assert.match(video, /if\(isFilledPanel&&panelArea>=520&&rawOpacity>=\.38&&luminance<\.30\)return/);
+});
