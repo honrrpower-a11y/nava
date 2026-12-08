@@ -261,10 +261,8 @@ jobs:
           const askHandlerCount = js.split('$("navaVideoAskNavi")').length - 1;
           assert.equal(askHandlerCount, 1, "NAVI build button must have exactly one click handler");
           assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();})'), "Optional NAVI photo upload must open the real image picker");
-          assert.match(html, /id="navaVideoImage" type="file" accept="image\\/\\*,video\\/\\*,\\.gif,\\.mp4,\\.mov,\\.m4v,\\.webm,\\.3gp" multiple hidden/, "NAVI picker must use the same image/video media filter as the video editor, including GIF.");
-          assert.match(js, /async function expandSelectedVideoFiles\\(selected\\)/, "NAVI must decode selected video files instead of rejecting them as non-images.");
-          assert.match(js, /video\\.onloadedmetadata=resolve/, "Video import must wait for real media metadata before extracting frames.");
-          assert.match(js, /frame\\.toBlob\\(resolve,"image\\/jpeg",\\.86\\)/, "Video import must convert sampled frames into usable scene images.");
+          assert.match(html, /id="navaVideoImage" type="file" accept="image\\/\\*,image\\/gif,\\.gif" multiple hidden/, "NAVI picker must accept images and GIFs only.");
+          assert.match(js, /const isGif=file\\.type==="image\\/gif"/, "GIF imports must be detected and preserved as animated images.");
           assert.match(js, /Keep animated GIFs as decoded Image elements/, "GIF imports must preserve animation instead of flattening to a still frame.");
           assert.ok(js.includes('$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();})'), "Optional user-supplied music must open the real music picker");
           assert.doesNotMatch(js, /openNaviAssistant\(\{service:["\x27]ویدئو و صدا["\x27]/, "Background video planning must not open the shared NAVI chat");
