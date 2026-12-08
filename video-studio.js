@@ -1376,7 +1376,7 @@
     }
   }
   async function preview(){if(!scenes.length&&!storyData().length&&!titleInput.value.trim()&&!subtitleInput.value.trim()&&!textInput?.value.trim()){say("برای پیش‌نمایش، یک صحنه متنی یا عکس اضافه کن؛ عنوان و نام اختیاری‌اند.");return;}stopPreview();const previewStory=storyData();await prepareDepthMotion(previewStory);previewStoryForLoop=previewStory;previewLoopIndex=0;startedAt=0;animate.lastFrame=0;previewing=true;resize();drawFrame(previewOffset,previewStory,totalDuration());startPreviewAudio(previewStory).catch(error=>{console.warn("NAVA preview audio:",error);say("پیش‌نمایش تصویر فعال است؛ پخش موسیقی در این مرورگر ممکن نشد.");});previewFrame=requestAnimationFrame(animate);say(scenes.length?"پیش‌نمایش تصویر و صدای ویدئو فعال است.":"پیش‌نمایش تصویر و صدای ویدئوی متن‌محور فعال است.");}
-  function updateReady(){const ready=scenes.length>0||storyData().length>0||!!(titleInput.value.trim()||subtitleInput.value.trim()||textInput?.value.trim());previewBtn.disabled=!ready;renderBtn.disabled=!ready||!window.MediaRecorder||!canvas.captureStream;say(scenes.length?scenes.length+" عکس آماده تدوین است.":ready?"ویدیوی متن‌محور آماده ساخت است.":"عکس یا متن ویدئو را وارد کن.");}
+  function updateReady(){const ready=scenes.length>0||storyData().length>0||!!(titleInput.value.trim()||subtitleInput.value.trim()||textInput?.value.trim());previewBtn.disabled=!ready;renderBtn.disabled=!ready||!window.MediaRecorder||!canvas.captureStream;say(scenes.length?scenes.length+" تصویر/گیف آماده تدوین است.":ready?"ویدیوی متن‌محور آماده ساخت است.":"عکس، گیف یا متن ویدئو را وارد کن.");}
   imageInput.addEventListener("change",()=>{
     const files=Array.from(imageInput.files||[]);if(!files.length)return;imageInput.value="";
     if(activeBuildMode()==="navi"&&files.length>6){say("برای ساخت با ناوی حداکثر ۶ عکس انتخاب کن تا همه آن‌ها تحلیل شوند.");imageInput.value="";return;}
@@ -1393,20 +1393,26 @@
         // Downsample oversized camera photos once at import. The editor and final
         // render then reuse this decoded surface instead of repeatedly handling
         // multi-megapixel originals on every frame.
+        // Keep animated GIFs as decoded Image elements: copying them to a canvas
+        // here would freeze the first frame and silently discard their animation.
+        const isGif=file.type==="image/gif"||/\\.gif$/i.test(file.name||"");
+        if(isGif){resolve({file,url,image:img,animated:true});return;}
+        // Downsample oversized still images once at import. Animated GIFs bypass
+        // this path so the browser can advance their frames during preview/export.
         const maxEdge=isLowPowerDevice()?1280:1920,scale=Math.min(1,maxEdge/Math.max(img.naturalWidth,img.naturalHeight));
         if(scale<1){
           const width=Math.max(1,Math.round(img.naturalWidth*scale)),height=Math.max(1,Math.round(img.naturalHeight*scale));
           const optimized=document.createElement("canvas");optimized.width=width;optimized.height=height;
           const optimizedCtx=optimized.getContext("2d",{alpha:false});
-          if(optimizedCtx){optimizedCtx.drawImage(img,0,0,width,height);optimized.naturalWidth=width;optimized.naturalHeight=height;optimized.complete=true;resolve({file,url,image:optimized});}
-          else resolve({file,url,image:img});
-        }else resolve({file,url,image:img});
+          if(optimizedCtx){optimizedCtx.drawImage(img,0,0,width,height);optimized.naturalWidth=width;optimized.naturalHeight=height;optimized.complete=true;resolve({file,url,image:optimized,animated:false});}
+          else resolve({file,url,image:img,animated:false});
+        }else resolve({file,url,image:img,animated:false});
       };
       img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("خواندن تصویر ناموفق بود: "+file.name));};
       img.src=url;
     }))).then(items=>{
       scenes=items;resize();renderSceneList();refreshScenePhotoOptions();if(activeBuildMode()==="navi"&&storyCards().length){const card=storyCards()[0],gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");const mode=card.querySelector("[data-scene-content-mode]");if(mode)mode.value=card.querySelector("[data-layer-text]")?.value.trim()?"mixed":"image";refreshScenePhotoOptions();const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=scenes.length+" عکس انتخاب شد.";}drawFrame(0);updateReady();
-      saveModeState(activeBuildMode());say(items.length+" عکس با موفقیت بارگذاری شد؛ حالا می‌توانی آن‌ها را به صحنه‌ها اضافه کنی.");
+      saveModeState(activeBuildMode());say(items.length+" تصویر/گیف با موفقیت بارگذاری شد؛ حالا می‌توانی آن‌ها را به صحنه‌ها اضافه کنی.");
       if(activeBuildMode()==="navi")analyzeNaviVideoImages(items).then(()=>{if(activeBuildMode()==="navi"&&scenes===items)saveModeState("navi");say(items.length+" عکس جداگانه تحلیل شد؛ گزارش و پالت رنگ هر عکس آماده است.");}).catch(error=>{naviVideoAnalysisReady=false;naviVisionImages=[];const panel=ensureNaviImageAnalysisPanel();if(panel){panel.hidden=false;const failure=document.createElement("p");failure.className="nava-video-analysis-error";failure.textContent=error.message+" عکس‌ها را دوباره انتخاب کن تا تحلیل تکرار شود.";panel.append(failure);}say(error.message||"تحلیل عکس‌ها ناموفق بود.");});
     }).catch(e=>{sceneList.textContent="بارگذاری عکس ناموفق بود؛ دوباره انتخاب کن.";say(e.message||"خواندن عکس‌ها ناموفق بود.");});
   });
