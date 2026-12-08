@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 15
     env:
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
-      NAVA_RUN_LIVE_STRATEGY_GENERATION: ${{ github.event_name == 'push' }}
+      NAVA_RUN_LIVE_STRATEGY_GENERATION: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,7 +64,8 @@ jobs:
         run: node tests/seo-workspace-browser.smoke.mjs
 
   ads-campaign-e2e:
-    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    # This E2E submits a real campaign prompt to the production NAVI Worker; manual only.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
