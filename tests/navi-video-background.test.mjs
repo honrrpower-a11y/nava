@@ -221,8 +221,8 @@ test("NAVI generated Persian text uses contextual font selection and readable ti
   assert.match(video, /const VIDEO_FONT_STACKS=/);
   assert.match(video, /function resolveVideoLayerFont/);
   assert.match(video, /async function preloadVideoFonts/);
-  assert.match(video, /await preloadVideoFonts\\(renderStory\\)/);
-  assert.match(video, /await preloadVideoFonts\\(previewStory\\)/);
+  assert.match(video, /await preloadVideoFonts\(renderStory\)/);
+  assert.match(video, /await preloadVideoFonts\(previewStory\)/);
   assert.match(video, /requested!=="auto"/);
   assert.match(video, /educational/);
   assert.match(video, /emotional/);
@@ -260,8 +260,8 @@ test("NAVI and manual video text expose smart and manual Persian font choices", 
   assert.match(video, /select\.value="auto"/);
   assert.match(html, /<select id="navaVideoFont">/);
   assert.match(html, /Gulzar|Noto Nastaliq Urdu|Noto Naskh Arabic/);
-  assert.match(html, /family=Noto\\+Nastaliq\\+Urdu/);
-  assert.match(html, /family=Aref\\+Ruqaa/);
+  assert.match(html, /family=Noto\+Nastaliq\+Urdu/);
+  assert.match(html, /family=Aref\+Ruqaa/);
 });
 
 test("NAVI maps context-specific digital sounds to licensed local OGG assets in preview and MP4 export", () => {
