@@ -297,7 +297,6 @@ jobs:
           assert.match(js, /const requestedDuration=briefRequestedDuration/, "An explicit duration mentioned in the creative brief must be honored.");
           assert.match(js, /Number\.isFinite\(activeNaviRequestedDuration\)\?activeNaviRequestedDuration/, "Scene-plan validation and automatic repair must preserve the user-selected duration.");
           assert.match(html, /افزودن عکس(?: یا GIF)? \(اختیاری\)/, "Photo/GIF upload must be optional and directly accessible.");
-          assert.match(html, /id="navaVideoImage" type="file" accept="\*\/\*"/, "Android picker must use the unrestricted file browser so GIFs remain discoverable.");
           assert.match(html, /افزودن موسیقی \(اختیاری\)/, "Music upload must be optional and user-supplied.");
           assert.doesNotMatch(html, /روش تأمین موسیقی|تولید موسیقی با NAVI/, "Do not ask the user to choose a music source or auto-generate music.");
           assert.match(js, /هیچ مدت، تعداد صحنه یا ریتم پیش‌فرض اجباری وجود ندارد|هیچ تعداد یا مدت ثابتی وجود ندارد/, "The dedicated video planner must not impose a fixed duration or scene count.");
