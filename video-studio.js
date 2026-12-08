@@ -201,9 +201,10 @@
   const VIDEO_FONT_STACKS={"Vazirmatn":'"Vazirmatn",Tahoma,sans-serif',"Noto Naskh Arabic":'"Noto Naskh Arabic",serif',"Gulzar":'"Gulzar",serif',"Noto Nastaliq Urdu":'"Noto Nastaliq Urdu",serif',"Lalezar":'"Lalezar",serif',"Tahoma, sans-serif":'Tahoma,sans-serif'};
   const hashFontSeed=value=>{let h=2166136261;for(const ch of String(value||"")){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
   const normalizeVideoFontText=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\\u200c\\u200f]/g," ").toLowerCase();
-  function resolveVideoLayerFont(layer,scene,text){
+  function resolveVideoLayerFont(layer,scene,text,previousStack=null){
     const requested=String(layer?.font||"auto");
     if(requested!=="auto"&&VIDEO_FONT_STACKS[requested])return VIDEO_FONT_STACKS[requested];
+    if(requested==="auto"&&layer?.resolvedFontStack)return layer.resolvedFontStack;
     const sample=normalizeVideoFontText(text);
     // NAVI's scene plan and image-analysis descriptions are the creative direction.
     // Read all available semantic signals, but never infer a mood from text length alone.
@@ -216,7 +217,8 @@
     ].filter(Boolean).join(" "));
     const combined=sample+" "+sceneMood;
     const short=sample.length<=46;
-    const layerIndex=Array.isArray(scene?.layers)?scene.layers.indexOf(layer):-1;
+    const layerIndex=Number.isInteger(layer?.layerIndex)?layer.layerIndex:Array.isArray(scene?.layers)?scene.layers.indexOf(layer):-1;
+    const sceneIndex=Number.isInteger(scene?.sceneIndex)?scene.sceneIndex:Math.max(0,Number(activeStoryIndex)||0);
     const role=normalizeVideoFontText([layer?.role,layer?.kind,layer?.type].filter(Boolean).join(" "));
     const titleLike=short&&(layerIndex<=0||/title|heading|headline|تیتر|عنوان/.test(role)||layer?.position==="top"||Number(layer?.size)>=50);
     const educational=/آموزش|مرحله|نکته|روش|چگونه|ابتدا|سپس|تمرین|هشدار|توجه|راهنما|دستور|مراحل|راهنمایی|گام|tutorial|lesson|educational|explainer/.test(combined);
@@ -251,20 +253,30 @@
     // Decorative faces are restricted to short headline roles; long copy stays readable.
     if(!short||!titleLike)pool=pool.filter(name=>!["Noto Nastaliq Urdu","Lalezar"].includes(name));
     if(!pool.length)pool=["Vazirmatn","Noto Naskh Arabic"];
-    const seed=hashFontSeed((scene?.autoLayoutSeed||"scene")+"|"+sample+"|"+sceneMood+"|"+layerIndex+"|"+role);
-    return VIDEO_FONT_STACKS[pool[seed%pool.length]]||'Tahoma,sans-serif';
+    const seed=hashFontSeed((scene?.autoLayoutSeed||"scene")+"|"+sample+"|"+sceneMood+"|"+sceneIndex+"|"+layerIndex+"|"+role);
+    let selectedIndex=seed%pool.length;
+    // Keep adjacent scenes visually distinct when their semantic font pools overlap.
+    if(previousStack&&pool.length>1&&VIDEO_FONT_STACKS[pool[selectedIndex]]===previousStack)selectedIndex=(selectedIndex+1)%pool.length;
+    return VIDEO_FONT_STACKS[pool[selectedIndex]]||'Tahoma,sans-serif';
   }
   async function preloadVideoFonts(story){
-    const pending=new Map();
-    (Array.isArray(story)?story:[]).forEach(scene=>(scene.layers||[]).forEach(layer=>{
-      const stack=resolveVideoLayerFont(layer,scene,layer.text);
-      if(stack){if(!pending.has(stack))pending.set(stack,[]);pending.get(stack).push(layer);}
-    }));
+    const pending=new Map(),previousByRole=new Map();
+    (Array.isArray(story)?story:[]).forEach((scene,sceneIndex)=>{
+      scene.sceneIndex=sceneIndex;
+      (scene.layers||[]).forEach((layer,layerIndex)=>{
+        layer.layerIndex=layerIndex;
+        const role=layerIndex===0?"headline":"body";
+        const stack=resolveVideoLayerFont(layer,scene,layer.text,previousByRole.get(role)||null);
+        if(layer.font==="auto")layer.resolvedFontStack=stack;
+        if(stack){if(!pending.has(stack))pending.set(stack,[]);pending.get(stack).push(layer);}
+        if(layer.font==="auto")previousByRole.set(role,stack);
+      });
+    });
     for(const [stack,layers] of pending){
       try{
         const loaded=await document.fonts.load("650 42px "+stack);
         if(!loaded.length||!document.fonts.check("650 42px "+stack)){
-          layers.forEach(layer=>{layer.font="Vazirmatn";});
+          layers.forEach(layer=>{layer.resolvedFontStack=VIDEO_FONT_STACKS.Vazirmatn;});
           await document.fonts.load('650 42px "Vazirmatn",Tahoma,sans-serif');
         }
       }catch(_){
