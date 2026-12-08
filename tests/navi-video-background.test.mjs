@@ -233,6 +233,20 @@ test("NAVI generated Persian text uses contextual font selection and readable ti
   assert.match(video, /resolveVideoLayerFont/);
 });
 
+test("NAVI video font selection uses scene mood and text role while protecting long educational copy", () => {
+  assert.match(video, /const normalizeVideoFontText=/);
+  assert.match(video, /const sceneMood=normalizeVideoFontText\(\[/);
+  assert.match(video, /const titleLike=short&&\(/);
+  assert.match(video, /const poetic=/);
+  assert.match(video, /const calmNature=/);
+  assert.match(video, /if\(poetic&&titleLike&&sample\.length<=28\)/);
+  assert.match(video, /if\(!short\|\|!titleLike\)pool=pool\.filter/);
+  assert.match(video, /scene\?\.photoTreatment/);
+  assert.match(video, /scene\?\.creativeDirection/);
+  assert.match(video, /layerIndex/);
+  assert.match(video, /requested!==\"auto\"/);
+});
+
 test("NAVI no-photo scenes use scene-local semantic graphics without injecting unrelated icons", () => {
   assert.match(video, /const sceneContext = normalizeSemanticText/);
   assert.match(video, /creativeBrief\.contentOutline\?\.\[sceneIndex\]/);
