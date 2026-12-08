@@ -395,7 +395,7 @@ jobs:
           assert.match(js, /در حالت پیش‌فرض برای تک‌تک صحنه‌ها، چه عکس‌دار و چه گرافیکی بدون عکس/, "NAVI must choose photo sound effects by default");
           assert.match(js, /قاعده خلاقیت پیش‌فرض[\s\S]*?برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی اصیل/, "The dedicated video planner must author meaningful text for user-provided photos");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes without NAVI-authored text must be rejected unless the user explicitly requests no text");
-          assert.match(js, /activeNaviCreativeDefaults\\.imageSound&&requestedImageSound==="none"/, "Every scene, including graphic-only scenes, must select sound by default and allow silence only on explicit user request");
+          assert.match(js, /activeNaviCreativeDefaults\.imageSound&&requestedImageSound==="none"/, "Every scene, including graphic-only scenes, must select sound by default and allow silence only on explicit user request");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes must receive NAVI-authored text by default and allow no text only on explicit user request");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");          const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
           const replyHandler = js.slice(replyStart, replyStart + 1400);
