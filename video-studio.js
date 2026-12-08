@@ -1764,8 +1764,16 @@
       await output.start();
       if(audioBuffer)await audioSource.add(audioBuffer);
       const totalFrames=Math.max(1,Math.ceil(renderDuration*fps));
+      const hasAnimatedGif=renderStory.length
+        ?renderStory.some(scene=>(scene.imageIds||[]).some(id=>scenes.some(asset=>photoId(asset)===id&&asset.animated))||(scene.imageIndex>=0&&scenes[scene.imageIndex]?.animated))
+        :scenes.some(asset=>asset.animated);
       for(let frame=0;frame<totalFrames;frame++){
         if(!recording)throw new Error("render-cancelled");
+        // Animated GIFs are advanced by the browser image decoder on its own
+        // clock. The offline encoder normally renders faster than real time,
+        // which repeatedly samples the same GIF frame. Pace only GIF exports
+        // so the decoder can advance before each canvas capture.
+        if(hasAnimatedGif)await new Promise(resolve=>setTimeout(resolve,Math.ceil(1000/fps)));
         const t=frame/fps;
         drawFrame(t,renderStory,renderDuration);
         await videoSource.add(t,1/fps,{keyFrame:frame===0});
