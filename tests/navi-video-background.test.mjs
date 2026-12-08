@@ -83,7 +83,7 @@ test("NAVI video treats JSON parse and runtime plan failures as repairable befor
   assert.match(video, /const findPlan=\(source,depth=0\)=>/);
   assert.match(video, /for\(const key of \["reply","content","text","data","result","response","output"\]\)/);
   assert.match(video, /findPlan\(value,depth\+1\)/);
-  assert.match(video, /تلاش خودکار .* از ۲/);
+  assert.match(video, /تلاش .* از ۲ پس از مکث/);
 });
 
 test("NAVI redistributes exact requested duration to fit readable text timing across scenes", () => {
