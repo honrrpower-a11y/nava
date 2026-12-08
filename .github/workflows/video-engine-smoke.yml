@@ -267,6 +267,7 @@ jobs:
           assert.ok(js.includes('gifInput?.addEventListener("change",()=>handleImageSelection(gifInput))'), "GIF files must use the existing safe image import pipeline.");
           assert.ok(js.includes('const isGif=file.type==="image/gif"'), "GIF imports must be detected and preserved as animated images.");
           assert.match(js, /Keep animated GIFs as decoded Image elements/, "GIF imports must preserve animation instead of flattening to a still frame.");
+          assert.match(js, /const hasAnimatedGif=renderStory\.length[\s\S]*?if\(hasAnimatedGif\)await new Promise\(resolve=>setTimeout\(resolve,Math\.ceil\(1000\/fps\)\)\)/, "Offline MP4 rendering must pace GIF frames so the browser decoder can advance instead of exporting a still frame.");
           assert.ok(js.includes('$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();})'), "Optional user-supplied music must open the real music picker");
           assert.doesNotMatch(js, /openNaviAssistant\(\{service:["\x27]ویدئو و صدا["\x27]/, "Background video planning must not open the shared NAVI chat");
           assert.match(js, /window\.navaVideoNaviRequest\(\{message:prompt,videoPlan:true,images:naviVisionImages\.concat\(referenceVisionImages\)\}\)/, "The video studio must submit its isolated plan request with analyzed user photos");
