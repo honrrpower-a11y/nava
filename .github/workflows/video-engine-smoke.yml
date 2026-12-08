@@ -117,12 +117,6 @@ jobs:
           fi
           printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
           chmod 600 /tmp/nava-playwright-state.json
-      - name: Download a real coffee photo for the image-only scenario
-        run: |
-          curl --retry 3 --fail --location --silent --show-error \
-            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200&h=1600&fit=crop&auto=format&q=85" \
-            -o /tmp/nava-test-coffee.jpg
-          test -s /tmp/nava-test-coffee.jpg
       - name: Test one live NAVI no-photo scenario and verify MP4 sound effects
         env:
           NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
