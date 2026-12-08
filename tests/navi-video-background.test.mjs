@@ -279,3 +279,28 @@ test("NAVI accepts soundEffect as an alias for the canonical imageSound field", 
   assert.match(video, /imageSound: activeNaviCreativeDefaults\.imageSound \? enumValue\(requestedImageSound, allowed\.imageSound, "none"\)/);
   assert.match(video, /requestedImageSoundReason=scene\.imageSoundReason\?\?scene\.soundEffectReason/);
 });
+
+
+test("NAVI repairs omitted core brief content instead of retrying only technical fields", () => {
+  const start = video.indexOf('const repairPrompt=');
+  const end = video.indexOf('if(window.navaVideoNaviRequest({message:repairPrompt', start);
+  assert.ok(start >= 0 && end > start, "Could not locate the automatic repair prompt.");
+  const prompt = video.slice(start, end);
+  assert.match(prompt, /محتوای اصلی/);
+  assert.match(prompt, /creativeBrief\.contentOutline/);
+  assert.match(prompt, /لایه متنی کوتاه و خوانا/);
+  assert.match(prompt, /دستور تولیدی را به متن روی تصویر تبدیل نکن/);
+});
+
+test("NAVI retries transient service and rate-limit errors with bounded backoff", () => {
+  const start = video.indexOf('window.addEventListener("nava:navi-error"');
+  const end = video.indexOf('window.addEventListener("nava:navi-reply"', start);
+  assert.ok(start >= 0 && end > start, "Could not locate the NAVI error handler.");
+  const handler = video.slice(start, end);
+  assert.match(handler, /const rateLimited=\/\(\?:429\|rate\.\?limit\|too many requests\|محدودیت درخواست\|تعداد درخواست\)\/i\.test\(message\)/);
+  assert.match(handler, /rateLimited\?\(naviPlanRetryCount===1\?5000:12000\)/);
+  assert.match(handler, /naviPlanRetryCount<2/);
+  assert.match(handler, /setTimeout\(\(\)=>/);
+  assert.match(handler, /if\(!smartAutoBuild\)return/);
+  assert.match(handler, /درخواست و عکس‌ها حفظ شده‌اند/);
+});
