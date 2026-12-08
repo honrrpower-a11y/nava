@@ -259,6 +259,16 @@
     if(previousStack&&pool.length>1&&VIDEO_FONT_STACKS[pool[selectedIndex]]===previousStack)selectedIndex=(selectedIndex+1)%pool.length;
     return VIDEO_FONT_STACKS[pool[selectedIndex]]||'Tahoma,sans-serif';
   }
+  const VIDEO_FONT_WEIGHTS={"Vazirmatn":700,"Noto Naskh Arabic":600,"Gulzar":400,"Noto Nastaliq Urdu":400,"Lalezar":400};
+  const VIDEO_FONT_FALLBACKS={
+    "Noto Nastaliq Urdu":["Gulzar","Noto Naskh Arabic","Vazirmatn"],
+    "Gulzar":["Noto Naskh Arabic","Lalezar","Vazirmatn"],
+    "Lalezar":["Gulzar","Noto Naskh Arabic","Vazirmatn"],
+    "Noto Naskh Arabic":["Gulzar","Vazirmatn","Lalezar"],
+    "Vazirmatn":["Noto Naskh Arabic","Gulzar","Tahoma, sans-serif"]
+  };
+  const videoFontFamilyName=stack=>String(stack||"").match(/^"([^"]+)"/)?.[1]||"Vazirmatn";
+  const videoFontWeight=stack=>VIDEO_FONT_WEIGHTS[videoFontFamilyName(stack)]||400;
   async function preloadVideoFonts(story){
     const pending=new Map(),previousByRole=new Map();
     (Array.isArray(story)?story:[]).forEach((scene,sceneIndex)=>{
@@ -273,17 +283,25 @@
       });
     });
     for(const [stack,layers] of pending){
-      try{
-        const loaded=await document.fonts.load("650 42px "+stack);
-        if(!loaded.length||!document.fonts.check("650 42px "+stack)){
-          layers.forEach(layer=>{layer.resolvedFontStack=VIDEO_FONT_STACKS.Vazirmatn;});
-          await document.fonts.load('650 42px "Vazirmatn",Tahoma,sans-serif');
-        }
-      }catch(_){
-        // Keep the semantic choice as auto; only change the render-time fallback.
-        layers.forEach(layer=>{layer.resolvedFontStack=VIDEO_FONT_STACKS.Vazirmatn;});
-        try{await document.fonts.load('650 42px "Vazirmatn",Tahoma,sans-serif');}catch(__){}
+      const requestedFamily=videoFontFamilyName(stack);
+      const candidates=[requestedFamily,...(VIDEO_FONT_FALLBACKS[requestedFamily]||[])];
+      let resolved=stack;
+      for(const family of candidates){
+        const candidate=VIDEO_FONT_STACKS[family]||family;
+        const weight=VIDEO_FONT_WEIGHTS[family]||400;
+        const sample=layers.map(layer=>String(layer.text||"")).join(" ");
+        try{
+          const spec=weight+" 42px \""+family+"\"";
+          const loaded=await document.fonts.load(spec,sample);
+          if(loaded.length&&document.fonts.check(spec,sample)){
+            resolved=candidate;
+            break;
+          }
+        }catch(_){}
       }
+      // A failed display face must not collapse every scene to Vazirmatn.
+      // Fall back per requested family, preserving typographic variety.
+      layers.forEach(layer=>{layer.resolvedFontStack=resolved;});
     }
     await document.fonts.ready;
   }
@@ -1299,7 +1317,7 @@
     layersToDraw.forEach(({layer,elapsed,sceneDuration,isCurrent=true,exitAt=sceneDuration})=>{
       const body=String(layer.text||"").trim();if(!body)return;
       const fontSize=Math.max(Math.round(32*w/540),Math.round((layer.size||42)*textScale)),lineH=fontSize*1.45,maxWidth=w*.82;
-      ctx.save();const layerFont=resolveVideoLayerFont(layer,activeStory,body);ctx.font=(layer.style==="italic"?"italic ":"")+"650 "+fontSize+"px "+layerFont;ctx.fillStyle=resolveLayerTextColor(layer,usableImages,activeStory?.background);ctx.textAlign="left";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=18*sf;
+      ctx.save();const layerFont=resolveVideoLayerFont(layer,activeStory,body);ctx.font=(layer.style==="italic"?"italic ":"")+videoFontWeight(layerFont)+" "+fontSize+"px "+layerFont;ctx.fillStyle=resolveLayerTextColor(layer,usableImages,activeStory?.background);ctx.textAlign="left";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=18*sf;
       const layerElapsed=elapsed-(Number(layer.delay)||0);if(layerElapsed<0)return;const revealMode=layer.reveal||"none";let displayBody=body;if(revealMode!=="none"){const units=revealMode==="word"?body.split(/\s+/).filter(Boolean):Array.from(body);const rate=revealMode==="word"?1.8:8;const visible=Math.min(units.length,Math.ceil(Math.max(0,layerElapsed)*rate));if(visible<=0)return;displayBody=revealMode==="word"?units.slice(0,visible).join(" "):units.slice(0,visible).join("");}const words=displayBody.split(/\s+/).filter(Boolean),lines=[];let line="";
       words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});if(line)lines.push(line);
       const shown=lines.slice(0,6),blockHeight=shown.length*lineH,position=layer.position||"bottom",align=layer.align||"center";
