@@ -234,6 +234,15 @@ test("NAVI generated Persian text uses contextual font selection and readable ti
   assert.match(video, /resolveVideoLayerFont/);
 });
 
+test("automatic video typography assigns stable layer indices and avoids repeating the same font in adjacent scenes", () => {
+  assert.match(video, /Number\.isInteger\(layer\?\.layerIndex\)\?layer\.layerIndex/);
+  assert.match(video, /Number\.isInteger\(scene\?\.sceneIndex\)\?scene\.sceneIndex/);
+  assert.match(video, /previousByRole=new Map\(\)/);
+  assert.match(video, /previousStack&&pool\.length>1/);
+  assert.match(video, /layer\.resolvedFontStack=stack/);
+  assert.match(video, /layers\.forEach\(layer=>\{layer\.resolvedFontStack=VIDEO_FONT_STACKS\.Vazirmatn;\}\)/);
+});
+
 test("NAVI video font selection distinguishes artistic, nostalgic, emotional, nature, and educational scenes", () => {
   assert.match(video, /const normalizeVideoFontText=/);
   assert.match(video, /const sceneMood=normalizeVideoFontText\(\[/);
