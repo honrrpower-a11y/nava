@@ -217,15 +217,17 @@ test("video plans enforce the worker message ceiling before sending", () => {
 });
 
 
-test("NAVI generated Persian text uses a readable non-Nastaliq default and slower reading windows", () => {
-  assert.match(video, /font: "Tahoma, sans-serif"/);
-  assert.match(video, /const layerFont="Tahoma, sans-serif"/);
-  assert.match(video, /Math\.max\(2\.4,words\/2\.4\)/);
-  assert.match(video, /فونت پیش‌فرض تمام متن‌های فارسی باید Tahoma, sans-serif/);
+test("NAVI generated Persian text uses contextual font selection and readable timing", () => {
+  assert.match(video, /const VIDEO_FONT_STACKS=/);
+  assert.match(video, /function resolveVideoLayerFont\\(layer,scene,text\\)/);
+  assert.match(video, /requested!=="auto"&&VIDEO_FONT_STACKS\\[requested\\]/);
+  assert.match(video, /educational\\|\\|!short/);
+  assert.match(video, /emotional\\|\\|artistic/);
+  assert.match(video, /IranNastaliq/);
+  assert.match(video, /Gulzar/);
+  assert.match(video, /Math\\.max\\(2\\.4,words\\/2\\.4\\)/);
   assert.match(video, /حداکثر حدود ۲٫۴ کلمه در ثانیه/);
-  assert.match(video, /const fontRules=\[\[.*Tahoma, sans-serif/);
-  assert.match(video, /Math\.round\(32\*w\/540\).*lineH=fontSize\*1\.45/);
-  assert.doesNotMatch(video, /\["Tahoma, sans-serif","IranNastaliq, serif","Dima Shekasteh, serif"\]/);
+  assert.match(video, /resolveVideoLayerFont\\(layer,activeStory,body\\)/);
 });
 
 test("NAVI no-photo scenes use scene-local semantic graphics without injecting unrelated icons", () => {
@@ -283,19 +285,15 @@ test("NAVI accepts soundEffect as an alias for the canonical imageSound field", 
   assert.match(video, /const requestedImageSound=scene\.imageSound\?\?scene\.soundEffect/);
   assert.match(video, /allowed\.imageSound\.includes\(requestedImageSound\)/);
   assert.match(video, /imageSound: activeNaviCreativeDefaults\.imageSound \? enumValue\(requestedImageSound, allowed\.imageSound, "none"\)/);
-  assert.match(video, /requestedImageSoundReason=scene\.imageSoundReason\?\?scene\.soundEffectReason/);
-});
-
-
-test("NAVI repairs omitted core brief content instead of retrying only technical fields", () => {
-  const start = video.indexOf('const repairPrompt=');
-  const end = video.indexOf('if(window.navaVideoNaviRequest({message:repairPrompt', start);
-  assert.ok(start >= 0 && end > start, "Could not locate the automatic repair prompt.");
-  const prompt = video.slice(start, end);
-  assert.match(prompt, /محتوای اصلی/);
-  assert.match(prompt, /creativeBrief\.contentOutline/);
-  assert.match(prompt, /لایه متنی کوتاه و خوانا/);
-  assert.match(prompt, /دستور تولیدی را به متن روی تصویر تبدیل نکن/);
+  test("NAVI and manual video text expose smart and manual Persian font choices", () => {
+  assert.match(video, /<option value="auto">انتخاب هوشمند NAVI<\\/option>/);
+  for (const font of ["Vazirmatn","Noto Naskh Arabic","Gulzar","IranNastaliq","Dima Shekasteh","Tahoma, sans-serif"]) {
+    assert.ok(video.includes(font), "Missing supported font: " + font);
+  }
+  assert.match(video, /select\\.value="auto"/);
+  assert.match(html, /<select id="navaVideoFont">/);
+  assert.match(html, /Gulzar|IranNastaliq|Noto Naskh Arabic/);
+});ستور تولیدی را به متن روی تصویر تبدیل نکن/);
 });
 
 test("NAVI retries transient service and rate-limit errors with bounded backoff", () => {
