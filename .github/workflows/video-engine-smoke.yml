@@ -261,7 +261,10 @@ jobs:
           const askHandlerCount = js.split('$("navaVideoAskNavi")').length - 1;
           assert.equal(askHandlerCount, 1, "NAVI build button must have exactly one click handler");
           assert.ok(js.includes('$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();})'), "Optional NAVI photo upload must open the real image picker");
-          assert.ok(html.includes('id="navaVideoImage" type="file" accept="image/*,image/gif,.gif" multiple hidden'), "NAVI picker must accept images and GIFs only.");
+          assert.ok(html.includes('id="navaVideoImage" type="file" accept="image/*" multiple hidden'), "NAVI photo picker must remain available for images.");
+          assert.ok(html.includes('id="navaVideoGif" type="file" multiple hidden'), "NAVI must expose an unfiltered dedicated GIF picker so Android file managers do not hide GIFs by MIME.");
+          assert.ok(js.includes('$("navaVideoNaviChooseGif")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";gifInput?.click();})'), "The dedicated GIF button must open its GIF-only picker.");
+          assert.ok(js.includes('gifInput?.addEventListener("change",()=>handleImageSelection(gifInput))'), "GIF files must use the existing safe image import pipeline.");
           assert.ok(js.includes('const isGif=file.type==="image/gif"'), "GIF imports must be detected and preserved as animated images.");
           assert.match(js, /Keep animated GIFs as decoded Image elements/, "GIF imports must preserve animation instead of flattening to a still frame.");
           assert.ok(js.includes('$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();})'), "Optional user-supplied music must open the real music picker");
