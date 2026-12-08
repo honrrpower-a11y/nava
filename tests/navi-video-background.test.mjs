@@ -254,7 +254,7 @@ test("NAVI normalizes unsupported decorative star symbols before scene validatio
 
 test("NAVI and manual video text expose smart and manual Persian font choices", () => {
   assert.match(video, /<option value="auto">انتخاب هوشمند NAVI/);
-  for (const font of ["Vazirmatn","Noto Naskh Arabic","Gulzar","Noto Nastaliq Urdu","Aref Ruqaa","Tahoma, sans-serif"]) {
+  for (const font of ["Vazirmatn","Noto Naskh Arabic","Gulzar","Noto Nastaliq Urdu","Lalezar","Tahoma, sans-serif"]) {
     assert.ok(video.includes(font), "Missing supported font: " + font);
   }
   assert.match(video, /select\.value="auto"/);
