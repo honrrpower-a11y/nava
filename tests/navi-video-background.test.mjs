@@ -382,3 +382,22 @@ test("video brief typography directives stay local to the named section instead 
   assert.match(video, /choose\(layer\.querySelector\("\[data-layer-font\]"\),"Noto Nastaliq Urdu"\)/);
   assert.match(video, /choose\(layer\.querySelector\("\[data-layer-orientation\]"\),"vertical"\)/);
 });
+
+
+test("NAVI video brief requires professional visual and typography direction and displays both", () => {
+  assert.match(video, /"visualDirection","typographyDirection"/);
+  assert.match(video, /add\("کارگردانی هنری",brief\.visualDirection\)/);
+  assert.match(video, /add\("منطق تایپوگرافی و انتخاب فونت",brief\.typographyDirection\)/);
+  assert.match(video, /creativeBrief باید دو فیلد مستقل visualDirection و typographyDirection داشته باشد/);
+});
+
+test("NAVI video rejects production instructions leaking into visible scene copy", () => {
+  assert.match(video, /leakedProductionPatterns/);
+  assert.match(video, /در متن صحنه‌ها دستورهای تولید یا توضیحات خطاب به NAVI دیده شد/);
+});
+
+test("NAVI video requires an explicit per-layer font rationale", () => {
+  assert.match(video, /missingFontReasons/);
+  assert.match(video, /برای هر لایه متنی fontReason کوتاه و مشخص بده/);
+  assert.match(video, /fontReason:"خوانایی و تناسب با لحن این عبارت"/);
+});
