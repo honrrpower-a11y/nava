@@ -145,7 +145,7 @@
     const globalTypography=/همه\s*(?:متن|نوشته|لایه)|تمام\s*(?:متن|شعر|نوشته)|کل\s*(?:متن|شعر|نوشته)|سراسر\s*(?:ویدئو|کلیپ)|در\s*تمام\s*صحنه/.test(norm);
     const requestedFont=/نستعلیق|nastaliq/.test(norm)?"Noto Nastaliq Urdu":/گلزار|gulzar/.test(norm)?"Gulzar":/نسخ|naskh/.test(norm)?"Noto Naskh Arabic":/لاله.?زار|lalezar/.test(norm)?"Lalezar":/وزیرمتن|vazirmatn|وزیر/.test(norm)?"Vazirmatn":null;
     if(globalTypography&&requestedFont&&fontInput&&fontInput.value!==requestedFont){fontInput.value=requestedFont;activateFont(requestedFont);changes++;}
-    const partialTypographyTarget=/(?:یک|یه)?\s*بخش(?:ی)?\s*(?:از\s*)?(?:شعر|متن|نوشته)|فقط\s*(?:این|همین)\s*(?:قسمت|بخش|بیت)/.test(norm)&&!globalTypography;
+    const partialTypographyTarget=(Boolean(requestedFont)||/عمودی|افقی/.test(norm))&&!globalTypography;
     const direction=/چپ.?چین|چپ به راست|left.?to.?right|\bltr\b/.test(norm)?"ltr":/راست.?چین|راست به چپ|right.?to.?left|\brtl\b/.test(norm)?"rtl":null;
     if(direction&&textDirection!==direction){textDirection=direction;changes++;}
     const persistence=$("navaVideoTextPersistence");
