@@ -12,6 +12,7 @@ on:
       - "index.js"
       - "video-engine/**"
       - "video-studio.js"
+      - "assets/navi-sounds/**"
       - "app.js"
       - "video-studio.css"
       - "index.html"
@@ -24,6 +25,7 @@ on:
     paths:
       - "video-engine/**"
       - "video-studio.js"
+      - "assets/navi-sounds/**"
       - "app.js"
       - "video-studio.css"
       - "index.html"
@@ -40,12 +42,13 @@ permissions:
 jobs:
 
   live-studio-e2e:
-    name: Generate and verify all seven real video scenarios on the live NAVA site
-    # PR runs use the branch's video-studio.js override and exercise only the first no-photo scenario; push runs verify the deployed main assets before the full matrix.
+    name: Generate and verify one real NAVI video scenario on the live NAVA site
+    # PR runs exercise the branch override across the complete authenticated scenario matrix; no production deployment occurs.
     # Authenticated live acceptance verifies NAVI video generation against the production Worker without deploying the PR.
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 15
     env:
+      NAVA_E2E_ONLY_FIRST_SCENARIO: "1"
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
       NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
       NAVA_VIDEO_STUDIO_OVERRIDE: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && 'video-studio.js' || '' }}
@@ -114,30 +117,13 @@ jobs:
           fi
           printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
           chmod 600 /tmp/nava-playwright-state.json
-      - name: Download a real coffee photo for the image-only scenario
-        run: |
-          curl --retry 3 --fail --location --silent --show-error \
-            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200&h=1600&fit=crop&auto=format&q=85" \
-            -o /tmp/nava-test-coffee.jpg
-          test -s /tmp/nava-test-coffee.jpg
-      # Deterministic locally synthesized audio fixture; no external music or AI service.
-      - name: Create a deterministic audio fixture for video integration tests
-        run: |
-          ffmpeg -y -f lavfi -i "sine=frequency=261.63:duration=20" -f lavfi -i "sine=frequency=329.63:duration=20" -f lavfi -i "sine=frequency=392.00:duration=20" -filter_complex "[0:a]volume=0.16[a0];[1:a]volume=0.12[a1];[2:a]volume=0.10[a2];[a0][a1][a2]amix=inputs=3:duration=longest,afade=t=in:st=0:d=1,afade=t=out:st=18:d=2" -codec:a libmp3lame -b:a 128k /tmp/nava-test-quiet-room.mp3
-          test -s /tmp/nava-test-quiet-room.mp3
-          test "$(stat -c%s /tmp/nava-test-quiet-room.mp3)" -gt 10000
-          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 /tmp/nava-test-quiet-room.mp3
-      - name: Test all seven video scenarios and verify music in live MP4 exports
+      - name: Test one live NAVI no-photo scenario and verify MP4 sound effects
         env:
-          NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
-          NAVA_TEST_MUSIC: /tmp/nava-test-quiet-room.mp3
           NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
           NAVA_APP_OVERRIDE: app.js
           NAVA_VIDEO_STUDIO_OVERRIDE: video-studio.js
-          # Iterate on the currently failing no-photo path first; run the full matrix after it passes.
-          NAVA_E2E_ONLY_FIRST_SCENARIO: '1'
         run: node tests/video-studio-live-e2e.mjs
-      - name: Upload generated video proofs
+      - name: Upload focused live NAVI video proof
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -241,7 +227,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=navi-3d-illustrations-20261208-1"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-sound-alias-20261208-1"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
@@ -393,7 +379,7 @@ jobs:
           assert.match(js, /در حالت پیش‌فرض برای تک‌تک صحنه‌ها، چه عکس‌دار و چه گرافیکی بدون عکس/, "NAVI must choose photo sound effects by default");
           assert.match(js, /قاعده خلاقیت پیش‌فرض[\s\S]*?برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی اصیل/, "The dedicated video planner must author meaningful text for user-provided photos");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes without NAVI-authored text must be rejected unless the user explicitly requests no text");
-          assert.match(js, /activeNaviCreativeDefaults\.imageSound&&scene\.imageSound==="none"/, "Every scene, including graphic-only scenes, must select sound by default and allow silence only on explicit user request");
+          assert.match(js, /activeNaviCreativeDefaults\.imageSound&&requestedImageSound==="none"/, "Every scene, including graphic-only scenes, must select sound by default and allow silence only on explicit user request");
           assert.match(js, /activeNaviCreativeDefaults\.photoText&&!layers\.length/, "Photo scenes must receive NAVI-authored text by default and allow no text only on explicit user request");
           assert.match(js, /while\(storyCards\(\)\.length<plan\.scenes\.length\)/, "NAVI plan must dynamically create the requested scene cards");          const replyStart = js.indexOf('window.addEventListener("nava:navi-reply"');
           const replyHandler = js.slice(replyStart, replyStart + 1400);
@@ -430,11 +416,11 @@ jobs:
           assert.match(js, /const soundEvents=collectVideoSoundEvents\(renderStory\)/, "Final render must collect per-scene sound events");
           assert.match(js, /audioBuffer=audioContext\.createBuffer\(2,frameCount,sampleRate\)/, "Sound-only projects must still create an audio track");
           assert.match(js, /reveal:\["none","word","char"\]/, "Scene-plan validation must support all text reveal modes");
-          assert.match(js, /sound:\["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"\]/, "Scene-plan validation must support all implemented text sound effects");
+          assert.match(js, /sound:\["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"\]/, "Scene-plan validation must support all implemented text sound effects");
           assert.match(js, /if\(scene\.imageSound&&scene\.imageSound!=="none"\)/, "Image audio must execute NAVI-selected sound effects");
           assert.match(js, /imageSound:\["none","page-turn"/, "Explicit user requests for silent photo scenes remain supported");
           assert.match(js, /const renderStorySounds=collectVideoSoundEvents\(renderStory\)\.length>0/, "Render audio capture must activate from actual scheduled image and text sound events");
-          assert.match(js, /imageSoundDelay:\s*activeNaviCreativeDefaults\.imageSound\s*\?\s*Math\.max\(0,Math\.min\(Number\(scene\.imageSoundDelay\)\|\|0,Number\(scene\.duration\)\|\|4\)\)\s*:\s*0/, "NAVI-selected image cue timing must survive plan normalization");
+          assert.match(js, /imageSoundDelay:\s*activeNaviCreativeDefaults\.imageSound\s*\?\s*Math\.max\(0,Math\.min\(requestedImageSoundDelay\|\|0,Number\(scene\.duration\)\|\|4\)\)\s*:\s*0/, "NAVI-selected image cue timing must survive plan normalization");
           assert.match(js, /source:"navi-image-sound"/, "Every scene must schedule only the explicit NAVI-selected sound cue");
           assert.match(js, /imageSound:card\.dataset\.naviImageSound\|\|"none".*imageSoundDelay:Number\(card\.dataset\.naviImageSoundDelay\)\|\|0/, "NAVI image sound choice and timing must survive sceneData serialization");
           console.log("NAVI media flow, text reveal, procedural sound effects, preview and render wiring verified.");

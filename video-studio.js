@@ -204,30 +204,42 @@
     const blocks=[...raw.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)].map(m=>m[1]);
     blocks.push(raw);
     const findPlan=(source,depth=0)=>{
-      if(depth>3)return null;
-      const candidate=String(source||"").replace(/^\uFEFF/,"").trim();
-      // Some model responses insert standalone Persian scene headings between
-      // JSON scene objects (for example: "گام اول (5 ثانیه)"). These are
-      // presentation labels, not scene data. Remove only those heading lines
-      // before parsing; preserve every character inside quoted JSON strings.
-      const parseCandidate=candidate.replace(/^[ \t]*(?:مقدمه|گام|صحنه|پایان|نتیجه|جمع‌بندی)[^\r\n]*\(\s*\d+(?:\.\d+)?\s*(?:ثانیه|seconds?)\s*\)[ \t]*\r?\n/gmi,"");
-      for(let first=parseCandidate.indexOf("{");first>=0;first=parseCandidate.indexOf("{",first+1)){
-        let level=0,inString=false,escaped=false;
-        for(let i=first;i<candidate.length;i++){
-          const ch=candidate[i];
-          if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
-          if(ch==='"'){inString=true;continue;}
-          if(ch==="{")level++;else if(ch==="}")level--;
-          if(level===0){
-            try{
-              const parsed=JSON.parse(parseCandidate.slice(first,i+1));
-              if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes))return parsed;
-              if(typeof parsed?.reply==="string"){const nested=findPlan(parsed.reply,depth+1);if(nested)return nested;}
-              if(typeof parsed?.content==="string"){const nested=findPlan(parsed.content,depth+1);if(nested)return nested;}
-            }catch(_){}
+      if(depth>8||source==null)return null;
+      const candidate=String(source).replace(/^\uFEFF/,"").trim();
+      if(!candidate)return null;
+      // Gateways may JSON-encode the complete response several times.
+      if(candidate[0]==='"'&&candidate[candidate.length-1]==='"'){
+        try{const decoded=JSON.parse(candidate);if(typeof decoded==="string"){const nested=findPlan(decoded,depth+1);if(nested)return nested;}}catch(_){}
+      }
+      const fenced=[...candidate.matchAll(/\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}/gi)].map(match=>match[1]);
+      for(const text of [...fenced,candidate]){
+        // Keep offsets aligned after removing presentation-only scene headings.
+        const scan=text.replace(/^[ \t]*(?:مقدمه|گام|صحنه|پایان|نتیجه|جمع‌بندی)[^\r\n]*\(\s*\d+(?:\.\d+)?\s*(?:ثانیه|seconds?)\s*\)[ \t]*\r?\n/gmi,"");
+        for(let first=scan.indexOf("{");first>=0;first=scan.indexOf("{",first+1)){
+          let level=0,inString=false,escaped=false;
+          for(let i=first;i<scan.length;i++){
+            const ch=scan[i];
+            if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
+            if(ch==='"'){inString=true;continue;}
+            if(ch==="{")level++;
+            else if(ch==="}")level--;
+            if(level!==0)continue;
+            let parsed;
+            try{parsed=JSON.parse(scan.slice(first,i+1));}catch(_){break;}
+            if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes))return parsed;
+            if(typeof parsed==="string"){const nested=findPlan(parsed,depth+1);if(nested)return nested;}
+            if(parsed&&typeof parsed==="object"){
+              for(const key of ["reply","content","text","data","result","response","output"]){
+                const value=parsed[key];
+                if(typeof value==="string"||(value&&typeof value==="object")){
+                  const nested=findPlan(value,depth+1);if(nested)return nested;
+                }
+              }
+            }
             break;
           }
         }
+        try{const parsed=JSON.parse(scan);if(typeof parsed==="string"){const nested=findPlan(parsed,depth+1);if(nested)return nested;}}catch(_){}
       }
       return null;
     };
@@ -255,7 +267,7 @@
       resultStatusNavi("طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد؛ پاسخ عمومی پذیرفته نشد و برای اصلاح با حفظ موضوع واقعی برگردانده می‌شود.");
       return false;
     }
-    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
+    const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Tahoma, sans-serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
     const maxImages={single:1,"top-bottom":2,"diagonal-pair":2,diagonal:3,triptych:3,grid:4,stagger:4,"hero-stack":4,polaroid:4,free:4};
     // Normalize known NAVI vocabulary variants into the renderer contract.
     // Media is never fabricated: stray photo references are ignored in text-only jobs.
@@ -273,11 +285,14 @@
       const rawLayers = Array.isArray(scene.layers) ? scene.layers : [];
       const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
       const hasImages = rawImages.length > 0;
-      const requestedImageSoundDelay=Number(scene.imageSoundDelay);
-      if(activeNaviCreativeDefaults.imageSound&&!allowed.imageSound.includes(scene.imageSound))throw new Error("نوع افکت صوتی صحنه معتبر نیست.");
-      if(activeNaviCreativeDefaults.imageSound&&scene.imageSound==="none")throw new Error("NAVI باید برای هر صحنه، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت صوتی متناسب انتخاب کند؛ سکوت فقط با درخواست صریح کاربر مجاز است.");
+      // Accept the model's common soundEffect alias, then store one canonical renderer field.
+      const requestedImageSound=scene.imageSound??scene.soundEffect;
+      const requestedImageSoundDelay=Number(scene.imageSoundDelay??scene.soundEffectDelay);
+      const requestedImageSoundReason=scene.imageSoundReason??scene.soundEffectReason;
+      if(activeNaviCreativeDefaults.imageSound&&!allowed.imageSound.includes(requestedImageSound))throw new Error("نوع افکت صوتی صحنه معتبر نیست.");
+      if(activeNaviCreativeDefaults.imageSound&&requestedImageSound==="none")throw new Error("NAVI باید برای هر صحنه، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت صوتی متناسب انتخاب کند؛ سکوت فقط با درخواست صریح کاربر مجاز است.");
       if(activeNaviCreativeDefaults.imageSound&&(!Number.isFinite(requestedImageSoundDelay)||requestedImageSoundDelay<0||requestedImageSoundDelay>Number(scene.duration)))throw new Error("NAVI باید زمان افکت صوتی هر صحنه را با imageSoundDelay مشخص کند.");
-      if(activeNaviCreativeDefaults.imageSound&&!String(scene.imageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت صوتی هر صحنه را ثبت کند.");
+      if(activeNaviCreativeDefaults.imageSound&&!String(requestedImageSoundReason||"").trim())throw new Error("NAVI باید دلیل کوتاه انتخاب افکت صوتی هر صحنه را ثبت کند.");
       if(hasImages&&activeNaviCreativeDefaults.photoText&&!layers.length)throw new Error("NAVI باید به‌طور پیش‌فرض برای هر عکس خودش متن معنادار و متناسب تولید کند؛ حذف متن فقط با درخواست صریح کاربر مجاز است.");
       const hasText = layers.length > 0;
       const requestedMode = scene.contentMode === "photo" ? "image" : scene.contentMode;
@@ -321,9 +336,9 @@
         layers: safeLayers,
         contentMode,
         transition: enumValue(!hasImages && scene.transition === "page-turn" ? "fade" : scene.transition, allowed.transition, "cut"),
-        imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(scene.imageSound, allowed.imageSound, "none") : "none",
-        imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(Number(scene.imageSoundDelay)||0,Number(scene.duration)||4)) : 0,
-        imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(scene.imageSoundReason||"").slice(0,180) : "",
+        imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(requestedImageSound, allowed.imageSound, "none") : "none",
+        imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(requestedImageSoundDelay||0,Number(scene.duration)||4)) : 0,
+        imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(requestedImageSoundReason||"").slice(0,180) : "",
         graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const type=rawType==="shape"?(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow"].includes(shapeType)?shapeType:"circle"):({rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"}[rawType]||rawType); const rawSound=String(element.motion||"static"); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy"}[rawSymbol]||rawSymbol); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
@@ -361,17 +376,25 @@
         ...(scene.layers || []).map(layer => String(layer?.text || ""))
       ].join(" ").normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
       let semanticSymbols = [];
-      if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
+      if (/هشدار|اخطار|خطر|احتیاط/.test(semanticContext)) semanticSymbols = ["warning", "error", "info"];
+      else if (/خطا|اشتباه|ناموفق|شکست/.test(semanticContext)) semanticSymbols = ["error", "warning", "info"];
+      else if (/موفق|تأیید|تایید|انجام شد|درست است/.test(semanticContext)) semanticSymbols = ["success", "info", "chat-bubble"];
+      else if (/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/.test(semanticContext)) semanticSymbols = ["robot", "brain", "laptop"];
+      else if (/شبکه.?های اجتماعی|اینستاگرام|تلگرام|یوتیوب|پیام.?رسان|محتوای دیجیتال/.test(semanticContext)) semanticSymbols = ["chat-bubble", "smartphone", "wifi"];
+      else if (/وب|اینترنت|سایت|مرورگر|کامپیوتر|رایانه|برنامه.?نویسی|سرور/.test(semanticContext)) semanticSymbols = ["desktop-computer", "wifi", "smartphone"];
+      else if (/فضای مجازی|واقعیت مجازی|بازی آنلاین|جهان دیجیتال/.test(semanticContext)) semanticSymbols = ["globe", "robot", "wifi"];
+      else if (/گوشی|موبایل|پیام|اعلان|ارتباط/.test(semanticContext)) semanticSymbols = ["smartphone", "chat-bubble", "wifi"];
+      else if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
       else if (/زولبیا|شیرینی|سرخ.?کردن|روغن داغ/.test(semanticContext)) semanticSymbols = ["utensils", "cookingpot", "clock"];
       else if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(semanticContext)) semanticSymbols = ["avocado", "banana", "broccoli"];
-      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["footprints", "runner", "dumbbell"];
-      else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "clock"];
-      else if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(semanticContext)) semanticSymbols = ["brain", "microbe", "microscope"];
+      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["running-shoe", "running-shirt", "red-heart"];
+      else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "stopwatch"];
+      else if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(semanticContext)) semanticSymbols = ["anatomical-heart", "red-heart", "brain"];
       else if (/حیوان|گربه|سگ|حیات وحش/.test(semanticContext)) semanticSymbols = ["cat", "dog", "footprints"];
       else if (/فناوری|موشک|فضا|برنامه نویسی|کامپیوتر/.test(semanticContext)) semanticSymbols = ["laptop", "rocket", "camera"];
-      else if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(semanticContext)) semanticSymbols = ["briefcase", "laptop", "brain"];
+      else if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(semanticContext)) semanticSymbols = ["briefcase", "laptop", "chart"];
       else if (/عکاسی|دوربین|رسانه|فیلم/.test(semanticContext)) semanticSymbols = ["camera", "laptop", "briefcase"];
-      else if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(semanticContext)) semanticSymbols = ["mountain", "sun", "broccoli"];
+      else if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(semanticContext)) semanticSymbols = ["herb", "seedling", "potted-plant"];
       if (semanticSymbols.length) {
         const existingIcons = elements.filter(element => element?.type === "icon");
         if (existingIcons.length && (!semanticSymbols.includes(String(existingIcons[0].symbol || "").toLowerCase()) || existingIcons[0].symbol === "lightbulb")) {
@@ -393,7 +416,7 @@
         if (element && element.type === "icon") {
           const symbol = String(element.symbol || "").toLowerCase();
           element.symbol = aliases[symbol] || symbol;
-          if (!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","avocado","banana","broccoli","tomato","strawberry","brain","microbe","footprints","dog","cat","rocket","briefcase","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
+          if (!["runner","dumbbell","barbell","yoga","ball","running-shoe","running-shirt","stopwatch","timer-clock","red-heart","heart-with-ribbon","anatomical-heart","herb","seedling","potted-plant","chart-increasing","fork-and-knife","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","avocado","banana","broccoli","tomato","strawberry","brain","microbe","footprints","dog","cat","rocket","briefcase","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
             element.symbol = /مطالع|کتاب|درس|دانش/.test((scene.layers || []).map(layer => layer.text || "").join(" ")) ? "book" : "lightbulb";
           }
         }
@@ -649,9 +672,20 @@
     const message=String(event.detail?.message||"ارتباط با ناوی ناموفق بود.");
     if(naviPlanRetryCount<2&&activeNaviPlanPrompt&&typeof window.navaVideoNaviRequest==="function"){
       naviPlanRetryCount++;
-      resultStatusNavi("ارتباط با NAVI قطع شد؛ درخواست حفظ شده و تلاش خودکار "+naviPlanRetryCount+" از ۲ در حال انجام است…");
-      const retry=window.navaVideoNaviRequest({message:activeNaviPlanPrompt+"\\n\\nتلاش قبلی به دلیل خطای ارتباطی متوقف شد: "+message+". همان درخواست را کامل پاسخ بده و فقط JSON معتبر طرح صحنه را برگردان.",videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
-      if(retry)return;
+      const rateLimited=/(?:429|rate.?limit|too many requests|محدودیت درخواست|تعداد درخواست)/i.test(message);
+      const retryDelay=rateLimited?(naviPlanRetryCount===1?30000:60000):(naviPlanRetryCount===1?1200:3500);
+      resultStatusNavi(rateLimited
+        ?"سرویس NAVI موقتاً محدودیت درخواست دارد؛ درخواست و عکس‌ها حفظ شده‌اند و تلاش "+naviPlanRetryCount+" از ۲ پس از مکث امن انجام می‌شود…"
+        :"ارتباط با NAVI قطع شد؛ درخواست حفظ شده و تلاش "+naviPlanRetryCount+" از ۲ پس از مکث کوتاه انجام می‌شود…");
+      setTimeout(()=>{
+        if(!smartAutoBuild)return;
+        const retry=window.navaVideoNaviRequest({message:activeNaviPlanPrompt+"\\n\\nتلاش قبلی به دلیل خطای ارتباطی متوقف شد: "+message+". همان درخواست را کامل پاسخ بده و فقط JSON معتبر طرح صحنه را برگردان.",videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
+        if(!retry){
+          smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
+          resultStatusNavi("ارسال دوباره درخواست NAVI آغاز نشد؛ بریف و عکس‌ها حفظ شده‌اند. کمی بعد دوباره تلاش کن.");
+        }
+      },retryDelay);
+      return;
     }
     smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
     resultStatusNavi("ارتباط با NAVI پس از تلاش‌های محدود ناموفق ماند: "+message+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند. بعداً دوباره تلاش کن.");
@@ -673,7 +707,7 @@
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. فقط وقتی خطا صریحاً به requiredContent یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
+        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: نکته واقعیِ جاافتاده را در یک یا چند لایه متنی کوتاه و خوانا در صحنه مرتبط بیاور، از تکرار و افزودن توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
@@ -955,7 +989,7 @@
   // Local Fluent Emoji 3D assets upgrade semantic icons; Canvas vectors remain the safe fallback.
   const naviIllustrationCache=new Map(),naviIllustrationPending=new Set();
   let naviIllustrationManifestPromise=null;
-  const naviIllustrationIds={carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",brain:"brain",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",mountain:"mountain",sun:"sun",laptop:"laptop",book:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase"};
+  const naviIllustrationIds={carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",brain:"brain",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",mountain:"mountain",sun:"sun",laptop:"laptop",book:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase", "running-shoe":"running-shoe","running-shirt":"running-shirt","alarm-clock":"alarm-clock",clock:"alarm-clock",stopwatch:"stopwatch","timer-clock":"timer-clock",heart:"red-heart","red-heart":"red-heart","heart-with-ribbon":"heart-with-ribbon","anatomical-heart":"anatomical-heart",globe:"globe-with-meridians","globe-with-meridians":"globe-with-meridians",herb:"herb",seedling:"seedling","potted-plant":"potted-plant",plant:"potted-plant",jar:"jar",cookingpot:"cookingpot",utensils:"fork-and-knife","fork-and-knife":"fork-and-knife",chart:"chart-increasing","chart-increasing":"chart-increasing",leaf:"leaf",lightbulb:"light-bulb",warning:"warning",alert:"warning",error:"error",success:"success",check:"success",info:"info",robot:"robot","desktop-computer":"desktop-computer",computer:"desktop-computer",smartphone:"smartphone",phone:"smartphone","chat-bubble":"chat-bubble",message:"chat-bubble",wifi:"wifi"};
   function getNaviIllustration(symbol){
     const id=naviIllustrationIds[String(symbol||"").toLowerCase()];
     if(!id)return null;
@@ -966,7 +1000,7 @@
       naviIllustrationManifestPromise ||= fetch(new URL("assets/navi-illustrations/fluent-emoji-3d/manifest.json",document.baseURI))
         .then(response=>{if(!response.ok)throw new Error("NAVI illustration manifest unavailable");return response.json();});
       naviIllustrationManifestPromise.then(manifest=>{
-        const asset=Array.isArray(manifest?.assets)?manifest.assets.find(item=>item?.id===id&&item?.format==="png"):null;
+        const asset=Array.isArray(manifest?.assets)?manifest.assets.find(item=>item?.id===id&&["png","svg"].includes(item?.format)):null;
         if(!asset?.path)throw new Error("NAVI illustration asset missing: "+id);
         return new Promise((resolve,reject)=>{
           const image=new Image();
@@ -1247,6 +1281,26 @@
     });
     return events;
   }
+  const naviSoundTypeMap={notification:"ui-confirm",alert:"ui-error",glitch:"ui-glitch",computer:"computer-noise-1",web:"digital-blip",virtual:"digital-rise",social:"digital-two-tone",ai:"digital-power",robot:"computer-noise-2",network:"digital-two-tone",message:"ui-click"};
+  const naviSoundBuffers=new Map();
+  let naviSoundManifestPromise=null;
+  async function preloadNaviSoundEffects(story){
+    if(!audioContext)return;
+    const requested=[...new Set(collectVideoSoundEvents(story).map(event=>naviSoundTypeMap[event.type]).filter(Boolean))].filter(id=>!naviSoundBuffers.has(id));
+    if(!requested.length)return;
+    try{
+      naviSoundManifestPromise ||= fetch(new URL("assets/navi-sounds/manifest.json",document.baseURI)).then(response=>{if(!response.ok)throw new Error("NAVI sound manifest unavailable");return response.json();});
+      const manifest=await naviSoundManifestPromise;
+      await Promise.all(requested.map(async id=>{
+        const item=manifest?.sounds?.find(sound=>sound?.id===id);
+        if(!item?.path)throw new Error("NAVI sound asset missing: "+id);
+        const response=await fetch(new URL(item.path,document.baseURI));
+        if(!response.ok)throw new Error("NAVI sound download failed: "+id);
+        const buffer=await audioContext.decodeAudioData(await response.arrayBuffer());
+        naviSoundBuffers.set(id,buffer);
+      }));
+    }catch(error){console.warn("NAVI sound asset fallback:",error?.message||error);}
+  }
   function scheduleSoundEffects(story,destination,startAt,offset=0){
     if(!audioContext||!destination)return;
     const events=collectVideoSoundEvents(story);
@@ -1255,6 +1309,8 @@
     const otherEvents=readyEvents.filter(event=>event.source!=="navi-image-sound").slice(0,48);
     [...transitionEvents,...otherEvents].sort((a,b)=>a.time-b.time).forEach(event=>{
       const at=startAt+Math.max(0,event.time-offset);
+      const assetId=naviSoundTypeMap[event.type],assetBuffer=assetId&&naviSoundBuffers.get(assetId);
+      if(assetBuffer){const source=audioContext.createBufferSource(),gain=audioContext.createGain();source.buffer=assetBuffer;gain.gain.setValueAtTime(event.source==="navi-image-sound"?.72:.48,at);source.connect(gain);gain.connect(destination);source.start(at);const maxDuration=(event.type==="computer"||event.type==="robot")?1.8:assetBuffer.duration;source.stop(at+Math.min(assetBuffer.duration,maxDuration));previewSoundNodes.push(source);return;}
       const makeTone=(frequency,endFrequency,offset,duration,volume,wave="sine")=>{
         const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type=wave;osc.frequency.setValueAtTime(frequency,at+offset);if(endFrequency)osc.frequency.exponentialRampToValueAtTime(Math.max(30,endFrequency),at+offset+duration);gain.gain.setValueAtTime(.0001,at+offset);gain.gain.exponentialRampToValueAtTime(volume,at+offset+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+offset+duration);osc.connect(gain);gain.connect(destination);osc.start(at+offset);osc.stop(at+offset+duration+.03);previewSoundNodes.push(osc);
       };
@@ -1278,6 +1334,7 @@
       else if(event.type==="shutter"){makeTone(2300,720,0,.11,.10,"square");makeTone(420,180,.025,.12,.045,"triangle");}
       else if(event.type==="chime"){makeTone(980,1580,0,.42,.12,"sine");makeTone(1480,2140,.07,.34,.065,"sine");}
       else if(event.type==="rustle"){makeTone(760,280,0,.28,.11,"triangle");makeTone(420,170,.04,.32,.055,"sine");}
+      else if(naviSoundTypeMap[event.type])makeTone(760,420,0,.16,.10,"sine");
     });
   }
   function stopPreview(){if(previewFrame)cancelAnimationFrame(previewFrame);previewFrame=0;previewing=false;previewLoopIndex=0;previewStoryForLoop=[];stopSoundNodes();if(musicElement){musicElement.pause();musicElement.loop=false;}if(audioContext&&musicGain&&previewMasterGain){try{musicGain.disconnect(previewMasterGain);}catch(_){}}}
@@ -1291,6 +1348,7 @@
     if(!previewMasterGain){previewMasterGain=audioContext.createGain();previewMasterGain.connect(audioContext.destination);}
     previewMasterGain.gain.setValueAtTime(previewMuted?0:1,audioContext.currentTime);
     await audioContext.resume();
+    await preloadNaviSoundEffects(story);
     if(hasEffects)scheduleSoundEffects(story,previewMasterGain,audioContext.currentTime+.035,previewOffset);
     if(musicElement){
       if(!audioSource||!musicGain){
@@ -1429,12 +1487,13 @@
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
        "- فونت پیش‌فرض تمام متن‌های فارسی باید Tahoma, sans-serif و ساده و خوانا باشد؛ از IranNastaliq و Dima Shekasteh استفاده نکن. اندازه و فاصله خطوط را برای خواندن روی صفحه موبایل حفظ کن.",
        "- متن آموزشی فارسی باید با سرعت حداکثر حدود ۲٫۴ کلمه در ثانیه زمان نمایش داشته باشد؛ جمله‌های طولانی را کوتاه و بین لایه‌ها مکث کافی بگذار. هرگز برای جا دادن متن، آن را سریع رد نکن.",
+      activeNaviRequestedDuration?("       - بودجه خوانایی این ویدئو دقیق است: مجموع متن قابل‌نمایش تمام صحنه‌ها حداکثر "+Math.floor(Number(activeNaviRequestedDuration)*2.4)+" کلمه باشد (۲٫۴ کلمه در ثانیه × "+activeNaviRequestedDuration+" ثانیه). این سقف را پیش از طراحی روایت رعایت کن؛ نکته‌های فرعی را حذف و هر لایه را به یک جمله کوتاه و روشن تبدیل کن؛ برای جا دادن متن، سرعت نمایش را بالا نبر."): "       - متن هر صحنه را موجز نگه دار؛ هر لایه فقط یک پیام کوتاه و مستقل داشته باشد.",
       "- تایپوگرافی باید مثل تدوین روایت کارگردانی شود: هر عکس/صحنه متن مستقل و کوتاه خودش را داشته باشد؛ در پایان صحنه متن‌های آن پاک شوند و متن صحنه بعدی از صفر آغاز شود. درون یک صحنه فقط یک پیام اصلی و چند نکته مرتبط را با ورود مرحله‌ای نمایش بده؛ هرگز نوشته‌های عکس‌های مختلف را به صفحه بعد منتقل نکن. حرکت متن باید نرم و متناسب با تصویر باشد.",
       "- زیرخط یا تأکید بصری را فقط در صورت نیاز استفاده کن؛ در غیر این صورت از رنگ و اندازه برای سلسله‌مراتب کمک بگیر.",
       "",
       "۴) صدای هوشمند تصاویر:",
       "- در حالت پیش‌فرض برای تک‌تک صحنه‌ها، چه عکس‌دار و چه گرافیکی بدون عکس، یک افکت شنیدنی و متناسب با محتوای بصری و نقش روایی همان صحنه انتخاب کن. در صحنه بدون عکس، افکت را با ورود عنصر گرافیکی یا تأکید روایی هماهنگ کن؛ برای صحنه‌های متوالی افکت تکراری انتخاب نکن و صدا را از روی transition حدس نزن. فقط اگر کاربر صریحاً حذف افکت‌های صوتی را خواسته است imageSound=none مجاز است.",
-      "- برای هر صحنه imageSound را فقط از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن (در حالت عادی none ممنوع است)؛ imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب افکت را توضیح دهد. این قرارداد برای صحنه‌های بدون عکس نیز اجباری است.",
+      "- برای هر صحنه imageSound را فقط از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type|notification|alert|computer|web|virtual|social|ai|robot|network|message|glitch انتخاب کن (در حالت عادی none ممنوع است). برای هشدار/خطا از alert، اختلال تصویری از glitch، اعلان و تأیید از notification، کامپیوتر و پردازش از computer، وب و اینترنت از web، فضای مجازی و گذار دیجیتال از virtual، شبکه اجتماعی و پیام از social یا message، هوش مصنوعی از ai، ربات و سامانه خودکار از robot و ارتباط شبکه‌ای از network استفاده کن؛ از افکت‌های عمومی فقط وقتی استفاده کن که با صحنه متناسب‌ترند. imageSoundDelay و imageSoundReason را کامل ثبت کن؛ imageSoundDelay بر حسب ثانیه از ابتدای همان صحنه باشد و imageSoundReason دلیل کوتاه و مشخص انتخاب افکت را توضیح دهد. این قرارداد برای صحنه‌های بدون عکس نیز اجباری است.",
       "",
       "۵) ریتم و کیفیت نهایی:",
       "- " + durationDirection + " مدت هر صحنه باید با حجم متن، حرکت و ریتم روایت تناسب داشته باشد؛ زمان را با صحنه‌های تکراری پر نکن.",
@@ -1584,6 +1643,7 @@
         if(!AudioContextClass)return false;
         if(!audioContext)audioContext=new AudioContextClass();
         await audioContext.resume();
+        await preloadNaviSoundEffects(renderStory);
         const sampleRate=lowPower?32000:48000,frameCount=Math.max(1,Math.ceil(renderDuration*sampleRate));
         audioBuffer=audioContext.createBuffer(2,frameCount,sampleRate);
         if(musicEnabled&&(musicUrl||musicFile)){
@@ -1606,6 +1666,8 @@
         const otherSoundEvents=soundEvents.filter(event=>event.source!=="navi-image-sound").slice(0,48);
         [...transitionEvents,...otherSoundEvents].sort((a,b)=>a.time-b.time).forEach(event=>{
           const start=Math.max(0,Math.floor(event.time*sampleRate));if(start>=frameCount)return;
+          const assetId=naviSoundTypeMap[event.type],assetBuffer=assetId&&naviSoundBuffers.get(assetId);
+          if(assetBuffer){const sourceData=assetBuffer.getChannelData(0),maxDuration=(event.type==="computer"||event.type==="robot")?1.8:assetBuffer.duration,count=Math.min(frameCount-start,Math.ceil(Math.min(assetBuffer.duration,maxDuration)*sampleRate));for(let n=0;n<count;n++){const sourceIndex=Math.min(sourceData.length-1,Math.floor(n*assetBuffer.sampleRate/sampleRate));addSample(start+n,sourceData[sourceIndex]*(event.source==="navi-image-sound"?.72:.48));}return;}
           const typeCount=event.reveal==="word"?Math.max(1,event.wordCount||1):Math.max(1,event.length||1);const duration=event.type==="page-turn"?.72:event.type==="whoosh"?.72:event.type==="sparkle"?.62:event.type==="impact"?.42:event.type==="chime"?.46:event.type==="rustle"?.36:event.type==="shutter"?.14:event.type==="click"?.07:event.type==="pop"?.22:event.type==="type"?(event.reveal==="word"?typeCount/1.8:event.reveal==="char"?typeCount/8:.64):.48;
           const count=Math.min(frameCount-start,Math.ceil(duration*sampleRate));
           for(let n=0;n<count;n++){
@@ -1640,6 +1702,8 @@
               sample=(Math.sin(2*Math.PI*980*t)+.55*Math.sin(2*Math.PI*1580*t)+.25*Math.sin(2*Math.PI*2140*t))*Math.exp(-t*5)*.10;
             }else if(event.type==="rustle"){
               sample=(Math.sin(n*19.17)*Math.cos(n*5.41)*.45+Math.sin(2*Math.PI*(420-180*p)*t)*.35)*Math.sin(Math.PI*p)*.18;
+            }else if(naviSoundTypeMap[event.type]){
+              sample=Math.sin(2*Math.PI*(760-340*p)*t)*Math.exp(-t*8)*.12;
             }
             const envelope=Math.min(1,p*18)*(event.type==="whoosh"?Math.min(1,(1-p)*8):1);
             // Keep NAVI's image-turn cues clearly audible in the final mix.

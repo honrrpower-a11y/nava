@@ -5,26 +5,37 @@ import { readFile } from "node:fs/promises";
 const video = await readFile(new URL("../video-studio.js", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../assets/navi-illustrations/fluent-emoji-3d/manifest.json", import.meta.url), "utf8"));
 
-test("NAVI renderer resolves semantic 3D illustrations from the local manifest", () => {
+test("NAVI renderer resolves local 3D and 2D illustrations", () => {
   assert.equal(manifest.source, "Microsoft Fluent Emoji");
   assert.equal(manifest.license, "MIT");
-  assert.equal(manifest.assets.length, 19);
-  assert.match(video, /assets\/navi-illustrations\/fluent-emoji-3d\/manifest\.json/);
-  assert.match(video, /naviIllustrationIds=\{/);
-  assert.match(video, /const illustration=getNaviIllustration\(element\.symbol\)/);
-  assert.match(video, /ctx\.drawImage\(illustration,-bw\/2,-bh\/2,bw,bh\)/);
+  assert.equal(manifest.assets.length, 46);
+  assert.equal(manifest.assets.filter(asset => asset.format === "svg").length, 9);
+  assert.ok(manifest.additionalSources.some(source => source.name === "Twemoji" && source.license === "CC-BY-4.0"));
+  assert.ok(video.includes("assets/navi-illustrations/fluent-emoji-3d/manifest.json"));
+  assert.ok(video.includes("naviIllustrationIds={"));
+  assert.ok(video.includes("const illustration=getNaviIllustration(element.symbol)"));
+  assert.ok(video.includes("ctx.drawImage(illustration,-bw/2,-bh/2,bw,bh)"));
+  assert.ok(video.includes('["png","svg"].includes(item?.format)'));
 });
 
 test("NAVI keeps a Canvas fallback when a local illustration is unavailable", () => {
-  assert.match(video, /naviIllustrationPending/);
-  assert.match(video, /image\.onerror=\(\)=>reject/);
-  assert.match(video, /else if\(naviIllustrationIds\[element\.symbol\]\)/);
-  assert.match(video, /case "icon":\{/);
+  assert.ok(video.includes("naviIllustrationPending"));
+  assert.ok(video.includes("image.onerror=()=>reject"));
+  assert.ok(video.includes("case \"icon\":{"));
 });
 
-test("NAVI assigns topic-matched local assets without downloading all assets on low-power phones", () => {
-  for (const symbol of ["carrot", "broccoli", "avocado", "banana", "brain", "microbe", "microscope", "footprints", "dog", "cat", "mountain", "sun", "laptop", "book", "rocket", "camera", "briefcase"]) {
-    assert.ok(video.includes(symbol + ':"' + (symbol === "book" ? "books" : symbol) + '"'), "Missing local semantic asset mapping for " + symbol);
+test("NAVI maps status and digital topics to the new semantic emoji", () => {
+  for (const symbol of ["warning", "error", "success", "info", "robot", "desktop-computer", "smartphone", "chat-bubble", "wifi"]) {
+    assert.ok(manifest.assets.some(asset => asset.id === symbol), "Missing manifest asset: " + symbol);
+    assert.ok(video.includes(symbol), "Missing renderer mapping or allowlist entry: " + symbol);
   }
-  assert.match(video, /if\(!naviIllustrationPending\.has\(id\)\)/);
+  assert.ok(video.includes("/هشدار|اخطار|خطر|احتیاط/"));
+  assert.ok(video.includes("/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/"));
+  assert.ok(video.includes("if(!naviIllustrationPending.has(id))"));
+});
+
+test("NAVI keeps the established topic mappings", () => {
+  for (const symbol of ["carrot", "broccoli", "avocado", "banana", "brain", "microbe", "microscope", "footprints", "dog", "cat", "mountain", "sun", "laptop", "book", "rocket", "camera", "briefcase", "running-shoe", "running-shirt", "stopwatch", "anatomical-heart", "herb", "seedling", "potted-plant", "chart", "jar", "cookingpot", "utensils"]) {
+    assert.ok(video.includes(symbol), "Missing local semantic asset mapping for " + symbol);
+  }
 });

@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-3d-illustrations-20261208-1/);
+    assert.match(html, /video-studio\.js\?v=navi-sound-alias-20261208-1/);
 });
 
 
@@ -81,11 +81,9 @@ test("NAVI video treats JSON parse and runtime plan failures as repairable befor
   assert.match(video, /پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد/);
   assert.match(video, /activeNaviPlanPrompt/);
   assert.match(video, /const findPlan=\(source,depth=0\)=>/);
-  assert.match(video, /typeof parsed\?\.reply===\"string\"/);
-  assert.match(video, /typeof parsed\?\.content===\"string\"/);
-  assert.match(video, /findPlan\(parsed\.reply,depth\+1\)/);
-  assert.match(video, /findPlan\(parsed\.content,depth\+1\)/);
-  assert.match(video, /تلاش خودکار .* از ۲/);
+  assert.match(video, /for\(const key of \["reply","content","text","data","result","response","output"\]\)/);
+  assert.match(video, /findPlan\(value,depth\+1\)/);
+  assert.match(video, /تلاش .* از ۲ پس از مکث/);
 });
 
 test("NAVI redistributes exact requested duration to fit readable text timing across scenes", () => {
@@ -164,7 +162,7 @@ test("NAVI normalizes unsupported graphic animation motions before renderer vali
 });
 
 test("NAVI accepts sound cues already implemented by the audio renderer", () => {
-  assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type"\]/);
+  assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"\]/);
 });
 
 test("NAVI normalizes unsupported semantic icon aliases before renderer validation", () => {
@@ -250,4 +248,59 @@ test("NAVI and manual video text always render in readable Tahoma without decora
   assert.ok(video.includes("select.innerHTML=" + String.fromCharCode(39) + '<option value="Tahoma, sans-serif">ساده و خوانا</option>' + String.fromCharCode(39)));
   assert.doesNotMatch(video, /value="IranNastaliq|value="Dima Shekasteh|value="Gulzar|value="Noto Naskh Arabic/);
   assert.match(html, /<select id="navaVideoFont"><option value="Tahoma, sans-serif" selected>/);
+});
+
+test("NAVI maps context-specific digital sounds to licensed local OGG assets in preview and MP4 export", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../assets/navi-sounds/manifest.json", import.meta.url), "utf8"));
+  assert.equal(manifest.license, "CC0-1.0");
+  assert.equal(manifest.sounds.length, 10);
+  for (const id of ["ui-click", "ui-confirm", "ui-error", "ui-glitch", "computer-noise-1", "computer-noise-2", "digital-rise", "digital-power", "digital-blip", "digital-two-tone"]) {
+    const sound = manifest.sounds.find(item => item.id === id);
+    assert.ok(sound, "Missing sound manifest entry: " + id);
+    assert.ok(sound.path.endsWith(".ogg"));
+    assert.equal(sound.license, "CC0-1.0");
+    const bytes = readFileSync(new URL("../" + sound.path, import.meta.url));
+    assert.equal(bytes.toString("ascii", 0, 4), "OggS", "Invalid OGG file: " + id);
+  }
+  for (const type of ["notification", "alert", "computer", "web", "virtual", "social", "ai", "robot", "network", "message", "glitch"]) {
+    assert.ok(video.includes(type), "Missing semantic sound type: " + type);
+  }
+  assert.match(video, /naviSoundTypeMap=\{/);
+  assert.match(video, /preloadNaviSoundEffects\(story\)/);
+  assert.match(video, /preloadNaviSoundEffects\(renderStory\)/);
+  assert.match(video, /audioContext\.decodeAudioData/);
+  assert.match(video, /assetBuffer\.getChannelData\(0\)/);
+});
+
+
+test("NAVI accepts soundEffect as an alias for the canonical imageSound field", () => {
+  assert.match(video, /const requestedImageSound=scene\.imageSound\?\?scene\.soundEffect/);
+  assert.match(video, /allowed\.imageSound\.includes\(requestedImageSound\)/);
+  assert.match(video, /imageSound: activeNaviCreativeDefaults\.imageSound \? enumValue\(requestedImageSound, allowed\.imageSound, "none"\)/);
+  assert.match(video, /requestedImageSoundReason=scene\.imageSoundReason\?\?scene\.soundEffectReason/);
+});
+
+
+test("NAVI repairs omitted core brief content instead of retrying only technical fields", () => {
+  const start = video.indexOf('const repairPrompt=');
+  const end = video.indexOf('if(window.navaVideoNaviRequest({message:repairPrompt', start);
+  assert.ok(start >= 0 && end > start, "Could not locate the automatic repair prompt.");
+  const prompt = video.slice(start, end);
+  assert.match(prompt, /محتوای اصلی/);
+  assert.match(prompt, /creativeBrief\.contentOutline/);
+  assert.match(prompt, /لایه متنی کوتاه و خوانا/);
+  assert.match(prompt, /دستور تولیدی را به متن روی تصویر تبدیل نکن/);
+});
+
+test("NAVI retries transient service and rate-limit errors with bounded backoff", () => {
+  const start = video.indexOf('window.addEventListener("nava:navi-error"');
+  const end = video.indexOf('window.addEventListener("nava:navi-reply"', start);
+  assert.ok(start >= 0 && end > start, "Could not locate the NAVI error handler.");
+  const handler = video.slice(start, end);
+  assert.match(handler, /const rateLimited=\/\(\?:429\|rate\.\?limit\|too many requests\|محدودیت درخواست\|تعداد درخواست\)\/i\.test\(message\)/);
+  assert.match(handler, /rateLimited\?\(naviPlanRetryCount===1\?30000:60000\)/);
+  assert.match(handler, /naviPlanRetryCount<2/);
+  assert.match(handler, /setTimeout\(\(\)=>/);
+  assert.match(handler, /if\(!smartAutoBuild\)return/);
+  assert.match(handler, /درخواست و عکس‌ها حفظ شده‌اند/);
 });

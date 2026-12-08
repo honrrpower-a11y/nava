@@ -1,0 +1,11 @@
+Kenney sound effects — CC0 1.0
+
+Source packs:
+- https://kenney.nl/assets/interface-sounds
+- https://kenney.nl/assets/sci-fi-sounds
+- https://kenney.nl/assets/digital-audio
+
+License: Creative Commons Zero (CC0 1.0)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The source creator dedicates these assets to the public domain. They may be used in personal and commercial projects. Crediting Kenney / www.kenney.nl is appreciated but not mandatory.
