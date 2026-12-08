@@ -366,50 +366,60 @@
     plan.scenes.forEach((scene, sceneIndex) => {
       if (!scene || typeof scene !== "object" || (scene.images || []).length) return;
       const elements = Array.isArray(scene.graphicElements) ? scene.graphicElements : [];
-      const semanticContext = [
+      const normalizeSemanticText = value => String(value || "").normalize("NFKC")
+        .replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
+      // Decide from this scene's own copy first. Never mix every scene's outline
+      // into one context: that leaks unrelated subjects (e.g. food into walking).
+      const sceneContext = normalizeSemanticText([
+        ...(scene.layers || []).map(layer => String(layer?.text || "")),
+        creativeBrief.contentOutline?.[sceneIndex] || ""
+      ].join(" "));
+      const briefContext = normalizeSemanticText([
         briefInput?.value || "",
-        creativeBrief.title || "",
-        creativeBrief.purpose || "",
-        creativeBrief.keyMessage || "",
-        creativeBrief.narrative || "",
-        ...(creativeBrief.contentOutline || []),
-        ...(scene.layers || []).map(layer => String(layer?.text || ""))
-      ].join(" ").normalize("NFKC").replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
-      let semanticSymbols = [];
-      if (/هشدار|اخطار|خطر|احتیاط/.test(semanticContext)) semanticSymbols = ["warning", "error", "info"];
-      else if (/خطا|اشتباه|ناموفق|شکست/.test(semanticContext)) semanticSymbols = ["error", "warning", "info"];
-      else if (/موفق|تأیید|تایید|انجام شد|درست است/.test(semanticContext)) semanticSymbols = ["success", "info", "chat-bubble"];
-      else if (/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/.test(semanticContext)) semanticSymbols = ["robot", "brain", "laptop"];
-      else if (/شبکه.?های اجتماعی|اینستاگرام|تلگرام|یوتیوب|پیام.?رسان|محتوای دیجیتال/.test(semanticContext)) semanticSymbols = ["chat-bubble", "smartphone", "wifi"];
-      else if (/وب|اینترنت|سایت|مرورگر|کامپیوتر|رایانه|برنامه.?نویسی|سرور/.test(semanticContext)) semanticSymbols = ["desktop-computer", "wifi", "smartphone"];
-      else if (/فضای مجازی|واقعیت مجازی|بازی آنلاین|جهان دیجیتال/.test(semanticContext)) semanticSymbols = ["globe", "robot", "wifi"];
-      else if (/گوشی|موبایل|پیام|اعلان|ارتباط/.test(semanticContext)) semanticSymbols = ["smartphone", "chat-bubble", "wifi"];
-      else if (/هویج|مربا/.test(semanticContext)) semanticSymbols = ["carrot", "jar", "cookingpot"];
-      else if (/زولبیا|شیرینی|سرخ.?کردن|روغن داغ/.test(semanticContext)) semanticSymbols = ["utensils", "cookingpot", "clock"];
-      else if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(semanticContext)) semanticSymbols = ["avocado", "banana", "broccoli"];
-      else if (/ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(semanticContext)) semanticSymbols = ["running-shoe", "running-shirt", "red-heart"];
-      else if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(semanticContext)) semanticSymbols = ["book", "brain", "stopwatch"];
-      else if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(semanticContext)) semanticSymbols = ["anatomical-heart", "red-heart", "brain"];
-      else if (/حیوان|گربه|سگ|حیات وحش/.test(semanticContext)) semanticSymbols = ["cat", "dog", "footprints"];
-      else if (/فناوری|موشک|فضا|برنامه نویسی|کامپیوتر/.test(semanticContext)) semanticSymbols = ["laptop", "rocket", "camera"];
-      else if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(semanticContext)) semanticSymbols = ["briefcase", "laptop", "chart"];
-      else if (/عکاسی|دوربین|رسانه|فیلم/.test(semanticContext)) semanticSymbols = ["camera", "laptop", "briefcase"];
-      else if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(semanticContext)) semanticSymbols = ["herb", "seedling", "potted-plant"];
+        creativeBrief.title || ""
+      ].join(" "));
+      const findSemanticSymbols = context => {
+        if (/هشدار|اخطار|خطر|احتیاط/.test(context)) return ["warning"];
+        if (/خطا|اشتباه|ناموفق|شکست/.test(context)) return ["error"];
+        if (/موفق|تأیید|تایید|انجام شد|درست است/.test(context)) return ["success"];
+        if (/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/.test(context)) return ["robot"];
+        if (/شبکه.?های اجتماعی|اینستاگرام|تلگرام|یوتیوب|پیام.?رسان|محتوای دیجیتال/.test(context)) return ["chat-bubble"];
+        if (/وب|اینترنت|سایت|مرورگر|کامپیوتر|رایانه|برنامه.?نویسی|سرور/.test(context)) return ["desktop-computer"];
+        if (/فضای مجازی|واقعیت مجازی|بازی آنلاین|جهان دیجیتال/.test(context)) return ["globe"];
+        if (/گوشی|موبایل|پیام|اعلان|ارتباط/.test(context)) return ["phone"];
+        if (/هویج|مربا/.test(context)) return ["carrot"];
+        if (/کباب|آشپزی|پخت.?و.?پز|طرز تهیه|دستور پخت|سرخ.?کردن|روغن داغ/.test(context)) return ["utensils"];
+        if (/زولبیا|شیرینی/.test(context)) return ["cookingpot"];
+        if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(context)) return ["broccoli"];
+        if (/پیاده.?روی|شنا|دویدن|ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(context)) return ["running-shoe"];
+        if (/رادیکال|فرمول|معادله|ریاضی|مایکروسافت.?ورد|\bword\b|سند|واژه.?پرداز/.test(context)) return ["laptop"];
+        if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(context)) return ["book"];
+        if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(context)) return ["anatomical-heart"];
+        if (/حیوان|گربه|سگ|حیات وحش/.test(context)) return ["cat"];
+        if (/فناوری|موشک|فضا|برنامه نویسی|کامپیوتر/.test(context)) return ["laptop"];
+        if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(context)) return ["briefcase"];
+        if (/عکاسی|دوربین|رسانه|فیلم/.test(context)) return ["camera"];
+        if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(context)) return ["herb"];
+        return [];
+      };
+      // Prefer scene-specific meaning; use the brief title only as a fallback
+      // when the scene itself does not identify a subject.
+      const sceneSymbols = findSemanticSymbols(sceneContext);
+      const semanticSymbols = sceneSymbols.length ? sceneSymbols : findSemanticSymbols(briefContext);
+      const existingIcons = elements.filter(element => element?.type === "icon");
       if (semanticSymbols.length) {
-        const existingIcons = elements.filter(element => element?.type === "icon");
-        if (existingIcons.length && (!semanticSymbols.includes(String(existingIcons[0].symbol || "").toLowerCase()) || existingIcons[0].symbol === "lightbulb")) {
-          existingIcons[0].symbol = semanticSymbols[sceneIndex % semanticSymbols.length];
-        }
-        const present = new Set(elements.filter(element => element?.type === "icon").map(element => String(element.symbol || "").toLowerCase()));
-        semanticSymbols.forEach((symbol, index) => {
-          if (present.has(symbol) || elements.length >= 13) return;
+        // Preserve NAVI-authored meaningful icons. Replace only a generic
+        // lightbulb, or add one semantic icon when the scene has none.
+        const genericIcon = existingIcons.find(element => String(element.symbol || "").toLowerCase() === "lightbulb");
+        if (genericIcon) {
+          genericIcon.symbol = semanticSymbols[0];
+        } else if (!existingIcons.length && elements.length < 13) {
           elements.push({
-            type: "icon", symbol, x: 19 + index * 31, y: 37,
+            type: "icon", symbol: semanticSymbols[0], x: 78, y: 22,
             width: 15, height: 15, color: scene.accentColor || "#e5bd62",
-            opacity: 0.94, rotation: 0, filled: false, motion: index === 1 ? "pulse" : "float"
+            opacity: 0.94, rotation: 0, filled: false, motion: "float"
           });
-          present.add(symbol);
-        });
+        }
       }
       const aliases = { smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone", coffee: "cup", notebook: "laptop" };
       elements.forEach(element => {
@@ -1539,7 +1549,7 @@
       brief,
       "عکس‌های انتخاب‌شده به ترتیب:",
       imageNames.length?imageNames.join(" | "):"هیچ عکسی انتخاب نشده؛ پروژه کاملاً متن‌محور است.",
-      "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. در محتوای آموزشی، هر صحنه حداقل دو لایه متن شامل دستور اجرایی و جزئیات واقعی داشته باشد؛ یک تیتر تنها یا یک لایه شعارگونه پذیرفته نیست. متن‌ها باید در کارت‌ها/نواحی بصری مشخص قرار بگیرند و خوانا بمانند. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
+      "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. نماد هر صحنه را فقط از مفهوم همان صحنه و متن همان صحنه انتخاب کن؛ متن و موضوع صحنه‌های دیگر را وارد انتخاب نکن. هر نماد باید مستقیماً یک شیء، ابزار، مفهوم یا مرحله‌ای را نشان دهد که در همان صحنه مطرح شده است. نمادهای عمومی مثل لامپ را فقط وقتی به مفهوم صحنه مربوط‌اند به‌کار ببر؛ برای پرکردن فضا نماد اضافه نکن و یک نماد دقیق بهتر از چند نماد نامرتبط است. عناصر گرافیکیِ تألیف‌شده برای یک صحنه را در صحنه‌های دیگر تکرار نکن. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. در محتوای آموزشی، هر صحنه حداقل دو لایه متن شامل دستور اجرایی و جزئیات واقعی داشته باشد؛ یک تیتر تنها یا یک لایه شعارگونه پذیرفته نیست. متن‌ها باید در کارت‌ها/نواحی بصری مشخص قرار بگیرند و خوانا بمانند. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
       "موسیقی انتخاب‌شده: " + musicInfo,
       "مهم‌ترین دستور این درخواست — موضوع را گم نکن: عبارت زیر درخواست واقعی و مستقیم کاربر است، نه نمونه و نه توضیح جانبی. ابتدا همین درخواست را مانند NAVI در استودیوی مقاله و آفیس بفهم و انجام بده: اگر کاربر فقط موضوعی کوتاه نوشته، محتوای کامل و تخصصی همان موضوع را خودت طراحی و بنویس؛ اگر متن مشخصی داده، خواسته‌اش را دقیق اجرا کن. creativeBrief.title، keyMessage، contentOutline و متن صحنه‌ها باید آشکارا درباره همین موضوع باشند. عنوان‌های عمومی مانند «راهنمای خلاقیت و تدوین تصویری»، توضیح درباره فرایند ساخت ویدئو یا محتوای شبکه‌های اجتماعی به‌جای پاسخ به موضوع ممنوع است. پیش از نهایی‌کردن، بررسی کن که خروجی واقعاً درباره موضوع کاربر باشد و برای موضوعات دیگر قابل جایگزینی نباشد.",
       "درخواست اصلی کاربر — مرجع نهایی محتوا: همان بریف بالا است؛ آن را دقیق اجرا کن."
