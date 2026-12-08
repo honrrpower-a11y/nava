@@ -1158,6 +1158,52 @@
     });
     ctx.restore();
   }
+
+  // Conservative, explicit-name exercise map. Unknown exercises never receive guessed highlights.
+  const naviExerciseMap=[
+    {keys:["اسکوات","squat"],name:"اسکوات",primary:["چهارسر ران","سرینی بزرگ"],secondary:["همسترینگ"]},
+    {keys:["شنا سوئدی","شنا روی زمین","push-up","push up","pushup"],name:"شنا سوئدی",primary:["سینه‌ای بزرگ","سه‌سر بازویی"],secondary:["دلتوئید قدامی","عضلات مرکزی"]},
+    {keys:["لانج","lunge"],name:"لانج",primary:["چهارسر ران","سرینی بزرگ"],secondary:["همسترینگ"]},
+    {keys:["جلو بازو","جلو‌بازو","biceps curl","bicep curl"],name:"جلو بازو",primary:["دوسر بازویی"],secondary:["براکیالیس","ساعد"]},
+    {keys:["پلانک","plank"],name:"پلانک",primary:["راست شکمی","عرضی شکم"],secondary:["مورب شکمی","سرینی"]},
+    {keys:["ساق پا","ساق ایستاده","calf raise"],name:"ساق پا",primary:["دوقلو"],secondary:["نعلی"]}
+  ];
+  function drawNaviAnatomyOverlay(scene,w,h,sf,elapsed){
+    if(!scene)return;
+    const copy=(scene.layers||[]).map(v=>String(v?.text||"")).join(" ").toLowerCase().replace(/[يى]/g,"ی").replace(/ك/g,"ک");
+    const ex=naviExerciseMap.find(v=>v.keys.some(k=>copy.includes(k)));
+    if(!ex)return;
+    const x=w*.055,y=h*.59,pw=w*.89,ph=h*.31,unit=ph*.0065;
+    ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,(Number(elapsed)||0)/.3));
+    ctx.fillStyle="rgba(5,12,24,.9)";ctx.beginPath();ctx.roundRect(x,y,pw,ph,20*sf);ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.2)";ctx.lineWidth=1.5*sf;ctx.stroke();
+    ctx.direction="rtl";ctx.textAlign="right";ctx.textBaseline="middle";
+    ctx.fillStyle="#fff";ctx.font="700 "+Math.round(27*sf)+"px Tahoma, sans-serif";ctx.fillText("عضلات درگیر · "+ex.name,x+pw-22*sf,y+30*sf);
+    const bx=x+pw*.29,by=y+ph*.22;
+    const neutral="rgba(210,224,242,.72)",red="#ff6674",amber="#f5bd55";
+    const ellipse=(px,py,rx,ry,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(bx+px*unit,by+py*unit,rx*unit,ry*unit,0,0,Math.PI*2);ctx.fill();};
+    const line=(pts,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width*unit;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(bx+pts[0][0]*unit,by+pts[0][1]*unit);pts.slice(1).forEach(p=>ctx.lineTo(bx+p[0]*unit,by+p[1]*unit));ctx.stroke();};
+    // Stylized body map with exercise-specific regions; not a medical or biomechanical model.
+    ctx.fillStyle=neutral;ctx.beginPath();ctx.arc(bx,by+7*unit,6*unit,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.roundRect(bx-9*unit,by+16*unit,18*unit,28*unit,5*unit);ctx.fill();
+    line([[0,18],[-11,24],[-14,43]],neutral,4);line([[0,18],[11,24],[14,43]],neutral,4);
+    line([[-5,42],[-8,66],[-9,91]],neutral,6);line([[5,42],[8,66],[9,91]],neutral,6);
+    const zones={
+      "چهارسر ران":[[-5,56],[5,56]],"سرینی بزرگ":[[-5,43],[5,43]],"همسترینگ":[[-5,61],[5,61]],
+      "سینه‌ای بزرگ":[[-4,25],[4,25]],"سه‌سر بازویی":[[-11,30],[11,30]],"دلتوئید قدامی":[[-9,21],[9,21]],
+      "عضلات مرکزی":[[0,35]],"دوسر بازویی":[[-11,30],[11,30]],"براکیالیس":[[-11,33],[11,33]],"ساعد":[[-13,38],[13,38]],
+      "راست شکمی":[[0,34]],"عرضی شکم":[[0,38]],"مورب شکمی":[[-7,35],[7,35]],"دوقلو":[[-5,78],[5,78]],"نعلی":[[-5,85],[5,85]]
+    };
+    const sizes={"چهارسر ران":[3.4,7],"سرینی بزرگ":[4,3],"همسترینگ":[3,6],"سینه‌ای بزرگ":[4,4],"سه‌سر بازویی":[2,4],"دلتوئید قدامی":[3,3],"عضلات مرکزی":[3,7],"دوسر بازویی":[2,4],"براکیالیس":[2,3],"ساعد":[2,4],"راست شکمی":[2.5,7],"عرضی شکم":[3,5],"مورب شکمی":[2,5],"دوقلو":[2.8,5],"نعلی":[2.5,4]};
+    Object.entries(zones).forEach(([name,points])=>{const primary=ex.primary.includes(name),secondary=ex.secondary.includes(name);if(!primary&&!secondary)return;const z=sizes[name]||[2.5,4];points.forEach(([px,py])=>ellipse(px,py,z[0],z[1],primary?red:amber));});
+    let ty=y+ph*.36;ctx.font="600 "+Math.round(18*sf)+"px Tahoma, sans-serif";ctx.fillStyle=red;ctx.fillText("اصلی",x+pw-22*sf,ty);ty+=25*sf;
+    ex.primary.forEach(v=>{ctx.fillStyle="#fff";ctx.font="500 "+Math.round(17*sf)+"px Tahoma, sans-serif";ctx.fillText("• "+v,x+pw-22*sf,ty);ty+=23*sf;});
+    ty+=7*sf;ctx.fillStyle=amber;ctx.font="600 "+Math.round(18*sf)+"px Tahoma, sans-serif";ctx.fillText("کمکی",x+pw-22*sf,ty);ty+=25*sf;
+    ex.secondary.forEach(v=>{ctx.fillStyle="rgba(255,255,255,.9)";ctx.font="500 "+Math.round(17*sf)+"px Tahoma, sans-serif";ctx.fillText("• "+v,x+pw-22*sf,ty);ty+=23*sf;});
+    ctx.fillStyle="rgba(255,255,255,.5)";ctx.font="400 "+Math.round(12*sf)+"px Tahoma, sans-serif";ctx.fillText("نمای شماتیک آموزشی",x+pw-22*sf,y+ph-13*sf);
+    ctx.restore();
+  }
+
   function drawFrame(seconds,storyOverride,durationOverride,skipTransition=false){
     const [w,h]=dimensions();
     const sf=w/1080;if(canvas.width!==w||canvas.height!==h)resize();
@@ -1184,6 +1230,7 @@
     }else{const bg=activeStory?.background||"default",custom=activeStory?.backgroundColor||"#18243b";if(bg==="black"){ctx.fillStyle="#050505";ctx.fillRect(0,0,w,h);}else if(bg==="light"){ctx.fillStyle="#e8e5df";ctx.fillRect(0,0,w,h);}else if(bg==="warm"){ctx.fillStyle="#34302d";ctx.fillRect(0,0,w,h);}else if(bg==="solid"){ctx.fillStyle=custom;ctx.fillRect(0,0,w,h);}else{const mix=(hex,other,amount)=>{const a=String(hex).replace("#",""),b=String(other).replace("#","");if(!/^[0-9a-f]{6}$/i.test(a)||!/^[0-9a-f]{6}$/i.test(b))return hex;return "#"+[0,2,4].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-amount)+parseInt(b.slice(i,i+2),16)*amount).toString(16).padStart(2,"0")).join("");};const gradient=ctx.createLinearGradient(0,0,w,h);if(bg==="default"){gradient.addColorStop(0,custom);gradient.addColorStop(.58,"#202f47");gradient.addColorStop(1,"#101827");}else{gradient.addColorStop(0,mix(custom,"#ffffff",.20));gradient.addColorStop(.52,custom);gradient.addColorStop(1,mix(custom,"#000000",.18));}ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);}}
     if(story.length&&activeStory)drawNaviArtDirection(activeStory.artDirection||"none",activeStory.accentColor,activeStoryIndex,storyLocal,activeStory.duration);
     if(story.length&&activeStory&&!usableImages.length)drawNaviGraphicFallback(activeStoryIndex,activeStory,storyLocal);
+    if(story.length&&activeStory)drawNaviAnatomyOverlay(activeStory,w,h,sf,storyLocal);
     ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
     if(usableImages.length){const shade=ctx.createLinearGradient(0,0,0,h);shade.addColorStop(0,"rgba(2,8,18,.12)");shade.addColorStop(.55,"rgba(2,8,18,.02)");shade.addColorStop(1,"rgba(2,8,18,.72)");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);}
     if(activeStory?.frame){const shape=activeStory.frameShape||"landscape",fw=shape==="portrait"?w*.58:shape==="square"?Math.min(w*.82,h*.82):w*.84,fh=shape==="portrait"?h*.84:shape==="square"?fw:h*.82,left=(w-fw)/2,right=left+fw,top=(h-fh)/2,bottom=top+fh;ctx.save();ctx.shadowBlur=0;ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=Math.max(1.2,1.5*sf);ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.lineTo(right,bottom);ctx.lineTo(right,top);ctx.stroke();const label=(activeStory.frameTitle||"").trim();if(label){ctx.font="700 "+Math.max(14,24*sf)+"px sans-serif";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle="rgba(255,255,255,.94)";ctx.fillText(label,left+12*sf,top+24*sf);}ctx.restore();}ctx.textAlign=textDirection==="ltr"?"left":"center";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.65)";ctx.shadowBlur=16*sf;
