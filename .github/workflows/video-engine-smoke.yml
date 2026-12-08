@@ -239,7 +239,8 @@ jobs:
           assert.ok(js.includes("const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[]"), "The renderer must execute graphic primitives authored by NAVI.");
           assert.match(js, /element.type==="icon"/, "The renderer must validate NAVI-selected semantic pictogram types.");
           assert.match(js, /element.symbol==="runner"/, "The renderer must draw subject-specific sports pictograms.");
-          assert.match(js, /const duck=transitionEvents\.some/, "Uploaded music must duck around NAVI-selected image sound cues.");
+          assert.doesNotMatch(js, /const duck=transitionEvents\.some/, "Uploaded music must not be automatically ducked around NAVI-selected image sound cues.");
+          assert.ok(js.includes("out[n]+=input[sourceIndex]*gain*envelope;"), "Uploaded music must retain its selected gain and fade envelope while sound effects are mixed separately.");
           assert.ok(js.includes("graphicElements.length<3"), "Every text-only NAVI scene must include a real graphic composition.");
           assert.ok(js.includes('!graphicElements.some(element=>element?.type==="icon")'), "Every no-photo scene must include at least one semantic illustration, not geometry alone.");
           assert.ok(js.includes("graphicElements:JSON.parse(card.dataset.naviGraphicElements||\"[]\")"), "NAVI graphic decisions must survive scene serialization.");
