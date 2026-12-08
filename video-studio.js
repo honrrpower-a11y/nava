@@ -254,7 +254,7 @@
     if(!short||!titleLike)pool=pool.filter(name=>!["Noto Nastaliq Urdu","Lalezar"].includes(name));
     if(!pool.length)pool=["Vazirmatn","Noto Naskh Arabic"];
     const seed=hashFontSeed((scene?.autoLayoutSeed||"scene")+"|"+sample+"|"+sceneMood+"|"+sceneIndex+"|"+layerIndex+"|"+role);
-    let selectedIndex=seed%pool.length;
+    let selectedIndex=poetic&&titleLike&&short?seed%Math.min(2,pool.length):seed%pool.length;
     // Keep adjacent scenes visually distinct when their semantic font pools overlap.
     if(previousStack&&pool.length>1&&VIDEO_FONT_STACKS[pool[selectedIndex]]===previousStack)selectedIndex=(selectedIndex+1)%pool.length;
     return VIDEO_FONT_STACKS[pool[selectedIndex]]||'Tahoma,sans-serif';
@@ -448,6 +448,7 @@
       }));
       return {
         ...scene,
+        typographyDirection: creativeBrief.typographyDirection,
         images: rawImages,
         layers: safeLayers,
         contentMode,
