@@ -200,36 +200,50 @@
     const requested=String(layer?.font||"auto");
     if(requested!=="auto"&&VIDEO_FONT_STACKS[requested])return VIDEO_FONT_STACKS[requested];
     const sample=normalizeVideoFontText(text);
+    // NAVI's scene plan and image-analysis descriptions are the creative direction.
+    // Read all available semantic signals, but never infer a mood from text length alone.
     const sceneMood=normalizeVideoFontText([
       scene?.artDirection,scene?.photoTreatment,scene?.background,scene?.style,
       scene?.mood,scene?.tone,scene?.visualStyle,scene?.creativeDirection,
-      scene?.title,scene?.description
+      scene?.title,scene?.description,scene?.visualDescription,scene?.imageDescription,
+      scene?.photoDescription,scene?.analysis?.report,scene?.imageAnalysis?.report,
+      scene?.referenceDescription
     ].filter(Boolean).join(" "));
+    const combined=sample+" "+sceneMood;
     const short=sample.length<=46;
     const layerIndex=Array.isArray(scene?.layers)?scene.layers.indexOf(layer):-1;
     const role=normalizeVideoFontText([layer?.role,layer?.kind,layer?.type].filter(Boolean).join(" "));
     const titleLike=short&&(layerIndex<=0||/title|heading|headline|تیتر|عنوان/.test(role)||layer?.position==="top"||Number(layer?.size)>=50);
-    const educational=/آموزش|مرحله|نکته|روش|چگونه|ابتدا|سپس|تمرین|هشدار|توجه|راهنما|دستور|مراحل|راهنمایی|گام/.test(sample+" "+sceneMood);
-    const poetic=/شعر|شاعر|غزل|عشق|دلتنگ|رویا|قلب|احساس|خاطره|نوستالژ|یاد گذشته/.test(sample+" "+sceneMood);
-    const calmNature=/آرامش|طبیعت|سکوت|کوچه|قدیمی|پاییز|بهار|باران|سفر|قدم زدن|باغ|درخت|سبز|رنگ|تماشا|منظره|جنگل|دریا|کوه/.test(sample+" "+sceneMood);
-    const expressive=poetic||calmNature||/editorial|poster|luxury|cinematic|organic|documentary|minimal|هنری|احساسی|روایی|داستانی/.test(sceneMood);
-    const poster=/poster|editorial|luxury|تیزر|پوستر|نمایشی/.test(sceneMood);
+    const educational=/آموزش|مرحله|نکته|روش|چگونه|ابتدا|سپس|تمرین|هشدار|توجه|راهنما|دستور|مراحل|راهنمایی|گام|tutorial|lesson|educational|explainer/.test(combined);
+    const poetic=/شعر|شاعر|غزل|عشق|دلتنگ|رویا|قلب|احساس|خاطره|نوستالژ|یاد گذشته|poetic|romantic|emotional|nostalgic/.test(combined);
+    const nostalgic=/نوستالژ|خاطره|کوچه قدیمی|قدیمی|گذشته|vintage|retro|nostalgic|heritage/.test(combined);
+    const calmNature=/آرامش|طبیعت|سکوت|کوچه|پاییز|بهار|باران|سفر|قدم زدن|باغ|درخت|سبز|تماشا|منظره|جنگل|دریا|کوه|calm|nature|serene|organic/.test(combined);
+    const fineArt=/هنری|نقاشی|آبرنگ|رنگ روغن|بوم|گالری|پرتره|انتزاعی|خوشنویسی|هنرمند|artwork|fine art|painting|watercolor|oil painting|portrait|abstract|gallery|calligraphy/.test(combined);
+    const poster=/poster|editorial|luxury|تیزر|پوستر|نمایشی|fashion|magazine/.test(combined);
+    const cinematic=/cinematic|documentary|سینمایی|مستند|روایی|داستانی/.test(combined);
     let pool;
     if(educational){
       pool=titleLike?["Vazirmatn","Noto Naskh Arabic","Lalezar"]:["Vazirmatn","Noto Naskh Arabic","Tahoma, sans-serif"];
-    }else if(poster&&titleLike){
-      pool=["Lalezar","Gulzar","Vazirmatn","Noto Naskh Arabic"];
-    }else if(poetic&&titleLike&&sample.length<=28){
+    }else if(poetic&&titleLike&&short){
       pool=["Noto Nastaliq Urdu","Gulzar","Noto Naskh Arabic","Vazirmatn"];
-    }else if(expressive&&titleLike){
+    }else if(nostalgic&&titleLike){
+      pool=["Gulzar","Noto Naskh Arabic","Noto Nastaliq Urdu","Vazirmatn"];
+    }else if(fineArt&&titleLike){
       pool=["Gulzar","Noto Naskh Arabic","Lalezar","Vazirmatn"];
-    }else if(expressive){
+    }else if(poster&&titleLike){
+      pool=["Lalezar","Gulzar","Noto Naskh Arabic","Vazirmatn"];
+    }else if(cinematic&&titleLike){
+      pool=["Noto Naskh Arabic","Gulzar","Vazirmatn","Lalezar"];
+    }else if(calmNature&&titleLike){
+      pool=["Noto Naskh Arabic","Gulzar","Vazirmatn","Noto Nastaliq Urdu"];
+    }else if(poetic||nostalgic||fineArt||cinematic||calmNature){
       pool=["Noto Naskh Arabic","Vazirmatn","Gulzar"];
     }else if(titleLike){
-      pool=["Vazirmatn","Gulzar","Noto Naskh Arabic","Lalezar"];
+      pool=["Vazirmatn","Noto Naskh Arabic","Gulzar","Lalezar"];
     }else{
       pool=["Vazirmatn","Noto Naskh Arabic","Tahoma, sans-serif"];
     }
+    // Decorative faces are restricted to short headline roles; long copy stays readable.
     if(!short||!titleLike)pool=pool.filter(name=>!["Noto Nastaliq Urdu","Lalezar"].includes(name));
     if(!pool.length)pool=["Vazirmatn","Noto Naskh Arabic"];
     const seed=hashFontSeed((scene?.autoLayoutSeed||"scene")+"|"+sample+"|"+sceneMood+"|"+layerIndex+"|"+role);
