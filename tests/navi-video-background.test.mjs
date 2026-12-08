@@ -224,8 +224,9 @@ test("NAVI generated Persian text uses contextual font selection and readable ti
   assert.match(video, /await preloadVideoFonts\(renderStory\)/);
   assert.match(video, /await preloadVideoFonts\(previewStory\)/);
   assert.match(video, /requested!=="auto"/);
-  assert.match(video, /educational/);
-  assert.match(video, /emotional/);
+  assert.match(video, /const educational=/);
+  assert.match(video, /const poetic=/);
+  assert.match(video, /const calmNature=/);
   assert.match(video, /Noto Nastaliq Urdu/);
   assert.match(video, /Gulzar/);
   assert.ok(video.includes("Math.max(2.4,words/2.4)"));
