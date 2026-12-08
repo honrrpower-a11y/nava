@@ -234,16 +234,22 @@ test("NAVI generated Persian text uses contextual font selection and readable ti
   assert.match(video, /resolveVideoLayerFont/);
 });
 
-test("NAVI video font selection uses scene mood and text role while protecting long educational copy", () => {
+test("NAVI video font selection distinguishes artistic, nostalgic, emotional, nature, and educational scenes", () => {
   assert.match(video, /const normalizeVideoFontText=/);
   assert.match(video, /const sceneMood=normalizeVideoFontText\(\[/);
-  assert.match(video, /const titleLike=short&&\(/);
-  assert.match(video, /const poetic=/);
-  assert.match(video, /const calmNature=/);
-  assert.match(video, /if\(poetic&&titleLike&&sample\.length<=28\)/);
-  assert.match(video, /if\(!short\|\|!titleLike\)pool=pool\.filter/);
   assert.match(video, /scene\?\.photoTreatment/);
   assert.match(video, /scene\?\.creativeDirection/);
+  assert.match(video, /scene\?\.visualDescription/);
+  assert.match(video, /scene\?\.analysis\?\.report/);
+  assert.match(video, /const educational=/);
+  assert.match(video, /const poetic=/);
+  assert.match(video, /const nostalgic=/);
+  assert.match(video, /const fineArt=/);
+  assert.match(video, /const cinematic=/);
+  assert.match(video, /const calmNature=/);
+  assert.match(video, /if\(poetic&&titleLike&&short\)/);
+  assert.match(video, /if\(!short\|\|!titleLike\)pool=pool\.filter/);
+  assert.match(video, /Decorative faces are restricted to short headline roles/);
   assert.match(video, /layerIndex/);
   assert.match(video, /requested!==\"auto\"/);
 });
