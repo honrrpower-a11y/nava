@@ -240,7 +240,15 @@ test("automatic video typography assigns stable layer indices and avoids repeati
   assert.match(video, /previousByRole=new Map\(\)/);
   assert.match(video, /previousStack&&pool\.length>1/);
   assert.match(video, /layer\.resolvedFontStack=stack/);
-  assert.match(video, /layers\.forEach\(layer=>\{layer\.resolvedFontStack=VIDEO_FONT_STACKS\.Vazirmatn;\}\)/);
+});
+
+test("video font loading checks each real family at its supported weight and never globally forces Vazirmatn", () => {
+  assert.match(video, /const VIDEO_FONT_WEIGHTS=/);
+  assert.match(video, /const VIDEO_FONT_FALLBACKS=/);
+  assert.match(video, /document\.fonts\.load\(spec,sample\)/);
+  assert.match(video, /document\.fonts\.check\(spec,sample\)/);
+  assert.match(video, /videoFontWeight\(layerFont\)/);
+  assert.doesNotMatch(video, /layers\.forEach\(layer=>\{layer\.resolvedFontStack=VIDEO_FONT_STACKS\.Vazirmatn;\}\)/);
 });
 
 test("NAVI video font selection distinguishes artistic, nostalgic, emotional, nature, and educational scenes", () => {
