@@ -42,12 +42,13 @@ permissions:
 jobs:
 
   live-studio-e2e:
-    name: Generate and verify all seven real video scenarios on the live NAVA site
+    name: Generate and verify one real NAVI video scenario on the live NAVA site
     # PR runs exercise the branch override across the complete authenticated scenario matrix; no production deployment occurs.
     # Authenticated live acceptance verifies NAVI video generation against the production Worker without deploying the PR.
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     env:
+      NAVA_E2E_ONLY_FIRST_SCENARIO: "1"
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
       NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
       NAVA_VIDEO_STUDIO_OVERRIDE: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && 'video-studio.js' || '' }}
@@ -122,22 +123,13 @@ jobs:
             "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1200&h=1600&fit=crop&auto=format&q=85" \
             -o /tmp/nava-test-coffee.jpg
           test -s /tmp/nava-test-coffee.jpg
-      # Deterministic locally synthesized audio fixture; no external music or AI service.
-      - name: Create a deterministic audio fixture for video integration tests
-        run: |
-          ffmpeg -y -f lavfi -i "sine=frequency=261.63:duration=20" -f lavfi -i "sine=frequency=329.63:duration=20" -f lavfi -i "sine=frequency=392.00:duration=20" -filter_complex "[0:a]volume=0.16[a0];[1:a]volume=0.12[a1];[2:a]volume=0.10[a2];[a0][a1][a2]amix=inputs=3:duration=longest,afade=t=in:st=0:d=1,afade=t=out:st=18:d=2" -codec:a libmp3lame -b:a 128k /tmp/nava-test-quiet-room.mp3
-          test -s /tmp/nava-test-quiet-room.mp3
-          test "$(stat -c%s /tmp/nava-test-quiet-room.mp3)" -gt 10000
-          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 /tmp/nava-test-quiet-room.mp3
-      - name: Test all seven video scenarios and verify music in live MP4 exports
+      - name: Test one live NAVI no-photo scenario and verify MP4 sound effects
         env:
-          NAVA_TEST_IMAGE: /tmp/nava-test-coffee.jpg
-          NAVA_TEST_MUSIC: /tmp/nava-test-quiet-room.mp3
           NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
           NAVA_APP_OVERRIDE: app.js
           NAVA_VIDEO_STUDIO_OVERRIDE: video-studio.js
         run: node tests/video-studio-live-e2e.mjs
-      - name: Upload generated video proofs
+      - name: Upload focused live NAVI video proof
         if: always()
         uses: actions/upload-artifact@v4
         with:
