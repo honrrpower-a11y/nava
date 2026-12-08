@@ -225,7 +225,7 @@ test("NAVI generated Persian text uses contextual font selection and readable ti
   assert.match(video, /emotional/);
   assert.match(video, /IranNastaliq/);
   assert.match(video, /Gulzar/);
-  assert.match(video, /Math\\.max\\(2\\.4,words\\/2\\.4\\)/);
+  assert.ok(video.includes("Math.max(2.4,words/2.4)"));
   assert.match(video, /حداکثر حدود ۲٫۴ کلمه در ثانیه/);
   assert.match(video, /resolveVideoLayerFont/);
 });
@@ -254,7 +254,7 @@ test("NAVI and manual video text expose smart and manual Persian font choices", 
   for (const font of ["Vazirmatn","Noto Naskh Arabic","Gulzar","IranNastaliq","Dima Shekasteh","Tahoma, sans-serif"]) {
     assert.ok(video.includes(font), "Missing supported font: " + font);
   }
-  assert.match(video, /select\\.value="auto"/);
+  assert.match(video, /select\.value="auto"/);
   assert.match(html, /<select id="navaVideoFont">/);
   assert.match(html, /Gulzar|IranNastaliq|Noto Naskh Arabic/);
 });
