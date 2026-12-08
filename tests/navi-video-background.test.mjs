@@ -405,7 +405,7 @@ test("NAVI video requires an explicit per-layer font rationale", () => {
 test("NAVI does not let a single model-chosen font override semantic per-layer typography", () => {
   assert.match(video, /userExplicitlyNamedFont=/);
   assert.match(video, /font: userExplicitlyNamedFont \? enumValue\(layer\.font,allowed\.font,"auto"\) : "auto"/);
-  assert.match(video, /normalizeVideoFontText\(layer\?\.fontReason\|\|" "\)/);
+  assert.match(video, /normalizeVideoFontText\(layer\?\.fontReason\|\|""\)/);
   assert.match(video, /scene\?\.typographyDirection/);
   assert.match(video, /یک فونت را به‌عنوان انتخاب پیش‌فرض کل ویدئو اعلام نکن/);
   assert.match(video, /دست‌کم یک عبارت شاخص را با Noto Nastaliq Urdu یا Gulzar طراحی کن/);
