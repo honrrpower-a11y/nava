@@ -361,7 +361,7 @@
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
     const creativeBrief=plan.creativeBrief;
     if(!creativeBrief||typeof creativeBrief!=="object"||
-      !["title","purpose","audience","keyMessage","narrative"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
+      !["title","purpose","audience","keyMessage","narrative","visualDirection","typographyDirection"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
       !Array.isArray(creativeBrief.contentOutline)||creativeBrief.contentOutline.length<2||
       creativeBrief.contentOutline.some(item=>typeof item!=="string"||!item.trim())){
       resultStatusNavi("بریف کامل و قابل‌نمایش NAVI دریافت نشد؛ طرح بدون بریف تأیید نمی‌شود و برای اصلاح بازگردانده می‌شود.");
@@ -567,7 +567,24 @@
       .replace(/[\u200c\u200f\u200e]/g," ")
       .replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
+    const rawPlannedCopy=plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>String(layer?.text||""))).join(" ");
     const briefCoverageIssues=[];
+    const leakedProductionPatterns=[
+      /(?:در بریف|درخواست کاربر|طبق درخواست|همانطور که گفتم|همان طور که گفتم)/,
+      /(?:از فونت(?:های)? مختلف|فونت(?:های)? متفاوت|فونت نستعلیق استفاده|فونت را انتخاب کن|فونت انتخاب کن)/,
+      /(?:خودت بنویس|متن را خودت|شعر را خودت|برایم بساز|برام بساز|تبدیل به کلیپ کن|تبدیلش کن به ویدئو)/,
+      /(?:در این ویدئو استفاده کن|در صحنه استفاده کن|روی تصویر قرار بده|روی تصویر بنویس)/
+    ];
+    if(leakedProductionPatterns.some(pattern=>pattern.test(normalizeBriefText(rawPlannedCopy)))){
+      resultStatusNavi("در متن صحنه‌ها دستورهای تولید یا توضیحات خطاب به NAVI دیده شد؛ این موارد نباید به مخاطب نمایش داده شوند. طرح برای بازنویسی محتوای صحنه‌ها بازگردانده می‌شود.");
+      return false;
+    }
+    const allTextLayers=plan.scenes.flatMap(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()));
+    const missingFontReasons=allTextLayers.filter(layer=>typeof layer.fontReason!=="string"||!layer.fontReason.trim());
+    if(missingFontReasons.length){
+      resultStatusNavi("بریف تایپوگرافی ناقص است؛ NAVI باید برای هر لایه متنی فونت متناسب و دلیل کوتاه انتخاب آن را مشخص کند. طرح برای تکمیل بازگردانده می‌شود.");
+      return false;
+    }
     const originalUserBrief=normalizeBriefText(briefInput?.value||"");
     const requestsDetailedInstruction=/(?:آموزش\s*(?:کامل|جامع|مرحله به مرحله|گام به گام)|گام به گام|گام‌به‌گام|روش تهیه|طرز تهیه|روش ساخت|چطور|چگونه)/.test(originalUserBrief);
     if(requestsDetailedInstruction){
@@ -785,7 +802,7 @@
     }
     const body=panel.querySelector("#navaVideoBriefPreviewBody");if(!body)return;body.replaceChildren();
     const add=(label,value)=>{const text=String(value||"").trim();if(!text)return;const row=document.createElement("p");row.style.margin="0";const strong=document.createElement("strong");strong.textContent=label+"؛ ";const span=document.createElement("span");span.textContent=text;row.append(strong,span);body.append(row);};
-    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);
+    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
@@ -1609,7 +1626,14 @@
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",
       "۳) تفکیک دستور کاربر از متن نهایی و تایپوگرافی:",
-      "- پیش از طراحی، بریف را از نظر معنا به دو دسته تفکیک کن: محتوای واقعی که باید در ویدئو منتقل شود، و دستورهای تولید مثل «خودت بنویس»، «متن از خودت»، «این را تبدیل به کلیپ کن»، سبک، مدت، قالب و محدودیت‌های رسانه‌ای. دسته دوم هرگز متن روی تصویر نیست.",
+      "- درخواست کاربر را به چهار لایه مستقل تجزیه کن: موضوع و پیام؛ محتوای واقعی و واقعیت‌های لازم؛ دستورهای تولید و ترجیحات کاربر؛ تصمیم‌های خلاقانه‌ای که خودت باید بگیری. دو لایه آخر هرگز متن قابل نمایش نیستند.",
+      "- بریف را مثل سند پیش‌تولید حرفه‌ای بنویس: هدف ارتباطی، مخاطب، لحن و احساس، پیام مرکزی، قوس روایی، ترتیب محتوا، کارگردانی هنری، زبان بصری، ریتم و تایپوگرافی. تصمیم‌ها باید اختصاصی همین درخواست باشند؛ عبارت‌های کلی کافی نیستند.",
+      "- انتخاب فونت مسئولیت خود NAVI است. ژانر، حس، نوع جمله و طول هر لایه را تحلیل کن؛ برای هر لایه font و fontReason مشخص بده. در شعر یا محتوای احساسی، مصرع یا عبارت کوتاه و اوج عاطفی را در صورت تناسب با نستعلیق یا فونت خوشنویسانه برجسته کن، اما متن بلند و توضیحی را خوانا نگه دار. برای آموزش و اطلاعات عددی فونت روشن و خوانا انتخاب کن. تنوع فونت باید معنایی و کنترل‌شده باشد، نه تصادفی.",
+      "- creativeBrief باید دو فیلد مستقل visualDirection و typographyDirection داشته باشد. اولی تصمیم کارگردانی هنری و دومی منطق انتخاب و تنوع فونت در همین ویدئو را توضیح می‌دهد. هر دو باید در بریف قابل مشاهده باشند و با صحنه‌ها تناقض نداشته باشند.",
+      "- دستورهای مربوط به نوشتن در بریف، فونت متفاوت، نستعلیق، تولید شعر یا متن، ساخت ویدئو، مدت، نسبت تصویر، افکت و سبک فقط دستور تولید هستند. آن‌ها را در productionDirectives خلاصه کن؛ هرگز به شعر، کپشن، تیتر یا لایه متنی تبدیل نکن.",
+      "- اگر متن درخواست طولانی است، آن را جمله‌به‌جمله طبقه‌بندی کن؛ طولانی‌بودن درخواست به معنی طولانی‌بودن متن ویدئو نیست. جزئیات اجرایی، توضیحات خطاب به NAVI، محدودیت‌ها، مثال‌ها و خواسته‌های طراحی را از محتوای مخاطب جدا کن. فقط موضوع، پیام، واقعیت‌ها و نکته‌هایی را وارد متن صحنه کن که بیننده باید بداند.",
+      "- در حالت generate متن صحنه‌ها را از نو برای مخاطب نهایی بنویس؛ بازنویسی سطحی یا کوتاه‌کردن مکانیکی کل درخواست کافی نیست. جمله خطاب به دستیار یا درباره نحوه ساخت، طراحی، فونت یا صحنه نباید روی تصویر ظاهر شود. اگر مرز مبهم است، آن را به productionDirectives منتقل کن و فقط پیام موضوعی را حفظ کن.",
+      "- visualDirection و typographyDirection را کامل و اختصاصی پر کن؛ برای هر لایه متنی fontReason کوتاه و مشخص بده تا دلیل انتخاب فونت روشن باشد.",
       "- در briefInterpretation.copyMode تصمیم بگیر: generate یعنی کاربر تولید متن را به تو سپرده یا فقط موضوع/هدف داده؛ در این حالت متن مستقل و حرفه‌ای بساز و هیچ عبارت دستوری را کپی نکن. verbatim فقط وقتی مجاز است که کاربر صریحاً درج عین متن را بخواهد (مثل «عیناً»، «بدون تغییر» یا «کلمه به کلمه»). صرف ارائه فهرست مراحل، جمله راهنما یا ترتیب نکته‌ها درخواست verbatim نیست؛ در این حالت generate را انتخاب کن و هر نکته را در صحنه مناسب با حفظ معنا و ترتیب بازنویسی کن.",
       "- briefInterpretation.requiredContent فقط شامل موضوع‌ها، واقعیت‌ها، مراحل، نام‌ها، عددها و پیام‌هایی باشد که واقعاً باید به بیننده منتقل شوند؛ هیچ واژه‌ای از دستورهای تولید، درخواست‌های سبکی یا عبارت‌هایی مانند «متن از خودت» را در آن قرار نده. briefInterpretation.productionDirectives دستورهای اجرایی را خلاصه می‌کند و نباید روی تصویر ظاهر شوند.",
       "- الزام پوشش بدون حذف: هر عبارت مستقل در briefInterpretation.requiredContent یک الزام محتوایی جداگانه است. متن هر عبارت را با همان واژه‌های اصلی و به‌صورت یک عبارت پیوسته، حداقل یک بار در لایه‌های متنی صحنه مناسب بیاور؛ صرفاً مفهوم کلی یا مترادف آن کافی نیست. می‌توانی جمله‌بندی اطراف عبارت را حرفه‌ای کنی، اما خود عبارت کلیدی، نام برند، شعار، مراحل و نسبت‌ها را حذف یا کلی‌سازی نکن. پیش از ارسال JSON، برای تک‌تک موارد requiredContent بررسی کن که عبارت نرمال‌شده عیناً در متن صحنه‌ها وجود داشته باشد.",
@@ -1645,7 +1669,7 @@
       '  "schema": "nava.video.scene-plan.v1",',
       '  "format": "portrait",',
       '  "textPersistence": "replace",',
-      '  "creativeBrief": {"title":"عنوان اختصاصی","purpose":"هدف ویدئو","audience":"مخاطب","keyMessage":"پیام اصلی","narrative":"خلاصه روایت","contentOutline":["نکته یا مرحله اول","نکته یا مرحله دوم"]},',
+      '  "creativeBrief": {"title":"عنوان اختصاصی","purpose":"هدف ویدئو","audience":"مخاطب","keyMessage":"پیام اصلی","narrative":"خلاصه روایت","visualDirection":"کارگردانی هنری اختصاصی","typographyDirection":"منطق انتخاب فونت بر اساس حس و نوع متن","contentOutline":["نکته یا مرحله اول","نکته یا مرحله دوم"]},',
       '  "briefInterpretation": {"copyMode":"generate","verbatimText":"","requiredContent":["موضوع و نکته‌های اصلی واقعی"],"productionDirectives":["متن را خودت تولید کن"]},',
       '  "scenes": [{',
       '    "duration": 5,',
@@ -1660,7 +1684,7 @@
       '    "background": "default", "backgroundColor": "#18243b",',
       '    "graphicElements": [{"type":"circle","x":76,"y":22,"width":18,"height":18,"color":"#e5bd62","opacity":0.35,"rotation":0,"filled":false,"motion":"pulse"},{"type":"line","x":12,"y":68,"width":76,"height":1,"color":"#69c7bd","opacity":0.8,"rotation":0,"motion":"draw"},{"type":"diamond","x":18,"y":24,"width":12,"height":12,"color":"#7da8ff","opacity":0.7,"rotation":18,"filled":true,"motion":"float"}],',
       '    "frame": {"enabled": false, "shape": "portrait", "title": ""},',
-      '    "layers": ' + JSON.stringify([{text:"متن اختصاصی و مرتبط با محتوای واقعی عکس",colorMode:"auto",position:"top",align:"center",motion:"from-bottom",delay:0,exit:"stay",font:"auto",size:42,style:"normal",orientation:"horizontal",color:"#ffffff",underline:false}]),
+      '    "layers": ' + JSON.stringify([{text:"متن اختصاصی و مرتبط با محتوای واقعی عکس",colorMode:"auto",position:"top",align:"center",motion:"from-bottom",delay:0,exit:"stay",font:"auto",fontReason:"خوانایی و تناسب با لحن این عبارت",size:42,style:"normal",orientation:"horizontal",color:"#ffffff",underline:false}]),
       "  }]",
       "}",
       "",
