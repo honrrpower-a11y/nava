@@ -2631,13 +2631,20 @@ const NAVI_GEMINI_RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 50
 const NAVI_GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash"];
 
 export function shouldRetryNaviGeminiError(error) {
-  if (!error) return false;
+  if (!error || error.dailyQuotaExceeded === true) return false;
   if (error.name === "AbortError" || error instanceof TypeError) return true;
   return NAVI_GEMINI_RETRYABLE_STATUSES.has(Number(error.httpStatus));
 }
 
 export function classifyNaviGeminiError(error) {
   const status = Number(error?.httpStatus) || null;
+  if (error?.dailyQuotaExceeded === true) {
+    const model = safeNaviText(error.quotaModel || error.fallbackModel || "", 80);
+    return {
+      code: "GEMINI_DAILY_QUOTA_EXHAUSTED",
+      message: "سهمیه روزانه درخواست‌های مدل هوش مصنوعی" + (model ? " " + model : "") + " به پایان رسیده است. NAVI تلاش تکراری روی همان مدل را متوقف کرد تا درخواست‌های بیشتری هدر نرود."
+    };
+  }
   if (error?.name === "AbortError" || status === 408) {
     return {
       code: "GEMINI_TIMEOUT",
@@ -2684,19 +2691,24 @@ export function shouldUseNaviGeminiFallback(error) {
   return [408, 425, 429, 500, 502, 503, 504].includes(Number(error?.httpStatus));
 }
 
-function getNaviGeminiRetryDelay(error, attempt) {
+export function getNaviGeminiRetryDelay(error, attempt = 1) {
   const retryAfter = String(error?.retryAfter || "").trim();
   let requestedDelay = 0;
   if (retryAfter) {
-    const seconds = Number(retryAfter);
-    if (Number.isFinite(seconds) && seconds > 0) {
-      requestedDelay = seconds * 1000;
+    const duration = retryAfter.match(/^(\d+(?:\.\d+)?)s$/i);
+    if (duration) {
+      requestedDelay = Number(duration[1]) * 1000;
     } else {
-      const retryAt = Date.parse(retryAfter);
-      if (Number.isFinite(retryAt)) requestedDelay = retryAt - Date.now();
+      const seconds = Number(retryAfter);
+      if (Number.isFinite(seconds) && seconds > 0) {
+        requestedDelay = seconds * 1000;
+      } else {
+        const retryAt = Date.parse(retryAfter);
+        if (Number.isFinite(retryAt)) requestedDelay = retryAt - Date.now();
+      }
     }
   }
-  if (requestedDelay > 0) return Math.min(15000, Math.max(800, requestedDelay));
+  if (requestedDelay > 0) return Math.round(requestedDelay);
   return 800 * attempt + Math.floor(Math.random() * 250);
 }
 
@@ -2758,7 +2770,24 @@ async function requestGeminiModel({
       if (!response.ok) {
         const error = new Error("Gemini request failed.");
         error.httpStatus = response.status;
-        error.retryAfter = response.headers.get("Retry-After") || "";
+        const providerDetails = Array.isArray(data?.error?.details) ? data.error.details : [];
+        const retryInfo = providerDetails.find(detail =>
+          String(detail?.["@type"] || "").includes("google.rpc.RetryInfo")
+        );
+        const quotaFailure = providerDetails.find(detail =>
+          String(detail?.["@type"] || "").includes("google.rpc.QuotaFailure")
+        );
+        const quotaViolations = Array.isArray(quotaFailure?.violations) ? quotaFailure.violations : [];
+        const dailyQuotaViolation = quotaViolations.find(violation =>
+          /PerDay/i.test(String(violation?.quotaId || ""))
+        );
+        const quotaViolation = dailyQuotaViolation || quotaViolations[0] || null;
+        error.retryAfter = response.headers.get("Retry-After") || retryInfo?.retryDelay || "";
+        error.quotaId = safeNaviText(quotaViolation?.quotaId || "", 120);
+        error.quotaMetric = safeNaviText(quotaViolation?.quotaMetric || "", 160);
+        error.quotaModel = safeNaviText(quotaViolation?.quotaDimensions?.model || "", 80);
+        error.quotaValue = safeNaviText(quotaViolation?.quotaValue || "", 40);
+        error.dailyQuotaExceeded = Boolean(dailyQuotaViolation);
         error.providerCode = safeNaviText(data?.error?.status || "", 80);
         error.providerMessage = safeNaviText(data?.error?.message || "", 300);
         error.providerRequestId = safeNaviText(
@@ -2789,6 +2818,11 @@ async function requestGeminiModel({
       if (!retryable || attempt >= maxAttempts) throw error;
 
       const retryDelay = getNaviGeminiRetryDelay(error, attempt);
+      // A provider RetryInfo longer than 15 seconds is not retried inside the
+      // user's synchronous request. Try a different model or return the exact
+      // quota/rate-limit diagnosis instead of retrying too early.
+
+      if (retryDelay > 15000) throw error;
 
       // Log only provider status and attempt number. Never log prompts,
       // conversation contents, credentials or model response text.
@@ -3465,6 +3499,10 @@ async function handleChat({
       providerMessage: safeNaviText(error.providerMessage || "", 300),
       providerRequestId: safeNaviText(error.providerRequestId || "", 120),
       fallbackModelsTried: Number(error.fallbackModelsTried) || 0,
+      quotaId: safeNaviText(error.quotaId || "", 120),
+      quotaModel: safeNaviText(error.quotaModel || "", 80),
+      quotaValue: safeNaviText(error.quotaValue || "", 40),
+      retryAfter: safeNaviText(error.retryAfter || "", 40),
       errorName: error.name || "Error"
     });
 
@@ -3475,7 +3513,14 @@ async function handleChat({
       {
         code: failure.code,
         httpStatus: Number(error.httpStatus) || null,
-        requestId
+        requestId,
+        quota: error.quotaId ? {
+          id: safeNaviText(error.quotaId, 120),
+          model: safeNaviText(error.quotaModel || "", 80),
+          value: safeNaviText(error.quotaValue || "", 40)
+        } : null,
+        retryAfter: safeNaviText(error.retryAfter || "", 40),
+        fallbackModelsTried: Number(error.fallbackModelsTried) || 0
       }
     );
   }
