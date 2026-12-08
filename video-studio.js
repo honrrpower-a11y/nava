@@ -1667,8 +1667,9 @@
             for(let n=0;n<frameCount;n++){
               const t=n/sampleRate,remaining=renderDuration-t,sourceIndex=Math.min(input.length-1,Math.floor(t*decoded.sampleRate));
               const envelope=fade>0?Math.max(0,Math.min(1,t/fade,remaining/fade)):1;
-              const duck=transitionEvents.some(event=>Math.abs(t-event.time)<.52)?.34:1;
-              out[n]+=input[sourceIndex]*gain*envelope*duck;
+              // Keep the music at its selected level when scene/text sound effects play.
+              // Effects are mixed as a separate foreground layer below, matching preview behavior.
+              out[n]+=input[sourceIndex]*gain*envelope;
             }
           }
         }
