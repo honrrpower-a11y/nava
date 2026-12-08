@@ -1377,8 +1377,8 @@
   }
   async function preview(){if(!scenes.length&&!storyData().length&&!titleInput.value.trim()&&!subtitleInput.value.trim()&&!textInput?.value.trim()){say("برای پیش‌نمایش، یک صحنه متنی یا عکس اضافه کن؛ عنوان و نام اختیاری‌اند.");return;}stopPreview();const previewStory=storyData();await prepareDepthMotion(previewStory);previewStoryForLoop=previewStory;previewLoopIndex=0;startedAt=0;animate.lastFrame=0;previewing=true;resize();drawFrame(previewOffset,previewStory,totalDuration());startPreviewAudio(previewStory).catch(error=>{console.warn("NAVA preview audio:",error);say("پیش‌نمایش تصویر فعال است؛ پخش موسیقی در این مرورگر ممکن نشد.");});previewFrame=requestAnimationFrame(animate);say(scenes.length?"پیش‌نمایش تصویر و صدای ویدئو فعال است.":"پیش‌نمایش تصویر و صدای ویدئوی متن‌محور فعال است.");}
   function updateReady(){const ready=scenes.length>0||storyData().length>0||!!(titleInput.value.trim()||subtitleInput.value.trim()||textInput?.value.trim());previewBtn.disabled=!ready;renderBtn.disabled=!ready||!window.MediaRecorder||!canvas.captureStream;say(scenes.length?scenes.length+" تصویر/گیف آماده تدوین است.":ready?"ویدیوی متن‌محور آماده ساخت است.":"عکس، گیف یا متن ویدئو را وارد کن.");}
-  imageInput.addEventListener("change",()=>{
-    const files=Array.from(imageInput.files||[]);if(!files.length)return;imageInput.value="";
+  const handleImageSelection=source=>{
+    const files=Array.from(source.files||[]);if(!files.length)return;source.value="";
     if(activeBuildMode()==="navi"&&files.length>6){say("برای ساخت با ناوی حداکثر ۶ عکس انتخاب کن تا همه آن‌ها تحلیل شوند.");imageInput.value="";return;}
     if(files.length>20){say("حداکثر ۲۰ عکس می‌توانی انتخاب کنی.");imageInput.value="";return;}
     const imageExtension=/\.(avif|bmp|gif|heic|heif|jpe?g|png|svg|webp)$/i;
@@ -1415,7 +1415,8 @@
       saveModeState(activeBuildMode());say(items.length+" تصویر/گیف با موفقیت بارگذاری شد؛ حالا می‌توانی آن‌ها را به صحنه‌ها اضافه کنی.");
       if(activeBuildMode()==="navi")analyzeNaviVideoImages(items).then(()=>{if(activeBuildMode()==="navi"&&scenes===items)saveModeState("navi");say(items.length+" تصویر/گیف جداگانه تحلیل شد؛ گزارش و پالت رنگ هر مورد آماده است.");}).catch(error=>{naviVideoAnalysisReady=false;naviVisionImages=[];const panel=ensureNaviImageAnalysisPanel();if(panel){panel.hidden=false;const failure=document.createElement("p");failure.className="nava-video-analysis-error";failure.textContent=error.message+" عکس‌ها را دوباره انتخاب کن تا تحلیل تکرار شود.";panel.append(failure);}say(error.message||"تحلیل عکس‌ها ناموفق بود.");});
     }).catch(e=>{sceneList.textContent="بارگذاری عکس ناموفق بود؛ دوباره انتخاب کن.";say(e.message||"خواندن عکس‌ها ناموفق بود.");});
-  });
+  };
+  imageInput.addEventListener("change",()=>handleImageSelection(imageInput));
   musicInput.addEventListener("change",()=>{const file=musicInput.files&&musicInput.files[0];if(!file)return;if(!file.type.startsWith("audio/")){say("فایل صوتی معتبر انتخاب کن.");musicInput.value="";return;}if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(file);musicFile=file;if(!musicElement){musicElement=new Audio();musicElement.preload="auto";musicElement.loop=false;}musicElement.src=musicUrl;if(activeBuildMode()==="navi"){const label=$("navaVideoNaviMusicLabel");if(label)label.textContent="موسیقی انتخاب شد: "+file.name;}saveModeState(activeBuildMode());say("موسیقی آماده است.");});
   [titleInput,subtitleInput,formatInput,motionInput,textInput,wordMotionInput,wordSpeedInput,durationInput].filter(Boolean).forEach(el=>el.addEventListener("input",()=>{resize();drawFrame(0);updateReady();}));
   previewBtn.addEventListener("click",preview);const previewMuteBtn=$("navaVideoPreviewMute");previewMuteBtn?.addEventListener("click",()=>{previewMuted=!previewMuted;if(audioContext&&previewMasterGain)previewMasterGain.gain.setTargetAtTime(previewMuted?0:1,audioContext.currentTime,.015);previewMuteBtn.textContent=previewMuted?"وصل صدا":"قطع صدا";previewMuteBtn.setAttribute("aria-pressed",String(previewMuted));previewMuteBtn.setAttribute("aria-label",previewMuted?"وصل صدای پیش‌نمایش":"قطع صدای پیش‌نمایش");});
