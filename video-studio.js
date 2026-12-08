@@ -673,7 +673,7 @@
     if(naviPlanRetryCount<2&&activeNaviPlanPrompt&&typeof window.navaVideoNaviRequest==="function"){
       naviPlanRetryCount++;
       const rateLimited=/(?:429|rate.?limit|too many requests|محدودیت درخواست|تعداد درخواست)/i.test(message);
-      const retryDelay=rateLimited?(naviPlanRetryCount===1?5000:12000):(naviPlanRetryCount===1?1200:3500);
+      const retryDelay=rateLimited?(naviPlanRetryCount===1?30000:60000):(naviPlanRetryCount===1?1200:3500);
       resultStatusNavi(rateLimited
         ?"سرویس NAVI موقتاً محدودیت درخواست دارد؛ درخواست و عکس‌ها حفظ شده‌اند و تلاش "+naviPlanRetryCount+" از ۲ پس از مکث امن انجام می‌شود…"
         :"ارتباط با NAVI قطع شد؛ درخواست حفظ شده و تلاش "+naviPlanRetryCount+" از ۲ پس از مکث کوتاه انجام می‌شود…");
