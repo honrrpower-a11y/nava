@@ -273,3 +273,11 @@ test("NAVI maps context-specific digital sounds to licensed local OGG assets in 
   assert.match(video, /audioContext\.decodeAudioData/);
   assert.match(video, /assetBuffer\.getChannelData\(0\)/);
 });
+
+
+test("NAVI accepts soundEffect as an alias for the canonical imageSound field", () => {
+  assert.match(video, /const requestedImageSound=scene\.imageSound\?\?scene\.soundEffect/);
+  assert.match(video, /allowed\.imageSound\.includes\(requestedImageSound\)/);
+  assert.match(video, /imageSound: activeNaviCreativeDefaults\.imageSound \? enumValue\(requestedImageSound, allowed\.imageSound, "none"\)/);
+  assert.match(video, /requestedImageSoundReason=scene\.imageSoundReason\?\?scene\.soundEffectReason/);
+});
