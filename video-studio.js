@@ -1385,8 +1385,8 @@
     const invalid=files.find(f=>(!(f.type||"").toLowerCase().startsWith("image/")&&!imageExtension.test(f.name||""))||f.size>20*1024*1024);
     if(invalid){say("هر فایل باید تصویر معتبر و حداکثر ۲۰ مگابایت باشد: "+invalid.name);imageInput.value="";return;}
     scenes.forEach(s=>URL.revokeObjectURL(s.url));scenes=[];stopPreview();
-    sceneList.textContent="در حال بارگذاری "+files.length+" عکس…";
-    say("در حال خواندن عکس‌های انتخاب‌شده…");
+    sceneList.textContent="در حال بارگذاری "+files.length+" تصویر…";
+    say("در حال خواندن عکس‌ها و GIFهای انتخاب‌شده…");
     Promise.all(files.map(file=>new Promise((resolve,reject)=>{
       const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{
         if(!(img.naturalWidth>0&&img.naturalHeight>0)){URL.revokeObjectURL(url);reject(new Error("تصویر قابل‌خواندن نیست: "+file.name));return;}
@@ -1411,8 +1411,8 @@
       img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("خواندن تصویر ناموفق بود: "+file.name));};
       img.src=url;
     }))).then(items=>{
-      scenes=items;resize();renderSceneList();refreshScenePhotoOptions();if(activeBuildMode()==="navi"&&storyCards().length){const card=storyCards()[0],gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");const mode=card.querySelector("[data-scene-content-mode]");if(mode)mode.value=card.querySelector("[data-layer-text]")?.value.trim()?"mixed":"image";refreshScenePhotoOptions();const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=scenes.length+" تصویر/گیف انتخاب شد.";}drawFrame(0);updateReady();
-      saveModeState(activeBuildMode());say(items.length+" تصویر/گیف با موفقیت بارگذاری شد؛ حالا می‌توانی آن‌ها را به صحنه‌ها اضافه کنی.");
+      scenes=items;resize();renderSceneList();refreshScenePhotoOptions();if(activeBuildMode()==="navi"&&storyCards().length){const card=storyCards()[0],gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");const mode=card.querySelector("[data-scene-content-mode]");if(mode)mode.value=card.querySelector("[data-layer-text]")?.value.trim()?"mixed":"image";refreshScenePhotoOptions();const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=scenes.length+" تصویر و GIF آماده شد.";}drawFrame(0);updateReady();
+      saveModeState(activeBuildMode());say(items.length+" تصویر و GIF بارگذاری شد؛ حالا می‌توانی آن‌ها را به صحنه‌ها اضافه کنی.");
       if(activeBuildMode()==="navi")analyzeNaviVideoImages(items).then(()=>{if(activeBuildMode()==="navi"&&scenes===items)saveModeState("navi");say(items.length+" تصویر/گیف جداگانه تحلیل شد؛ گزارش و پالت رنگ هر مورد آماده است.");}).catch(error=>{naviVideoAnalysisReady=false;naviVisionImages=[];const panel=ensureNaviImageAnalysisPanel();if(panel){panel.hidden=false;const failure=document.createElement("p");failure.className="nava-video-analysis-error";failure.textContent=error.message+" عکس‌ها را دوباره انتخاب کن تا تحلیل تکرار شود.";panel.append(failure);}say(error.message||"تحلیل عکس‌ها ناموفق بود.");});
     }).catch(e=>{sceneList.textContent="بارگذاری عکس ناموفق بود؛ دوباره انتخاب کن.";say(e.message||"خواندن عکس‌ها ناموفق بود.");});
   };
