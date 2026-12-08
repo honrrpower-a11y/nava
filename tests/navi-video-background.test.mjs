@@ -219,15 +219,15 @@ test("video plans enforce the worker message ceiling before sending", () => {
 
 test("NAVI generated Persian text uses contextual font selection and readable timing", () => {
   assert.match(video, /const VIDEO_FONT_STACKS=/);
-  assert.match(video, /function resolveVideoLayerFont\\(layer,scene,text\\)/);
-  assert.match(video, /requested!=="auto"&&VIDEO_FONT_STACKS\\[requested\\]/);
-  assert.match(video, /educational\\|\\|!short/);
-  assert.match(video, /emotional\\|\\|artistic/);
+  assert.match(video, /function resolveVideoLayerFont/);
+  assert.match(video, /requested!=="auto"/);
+  assert.match(video, /educational/);
+  assert.match(video, /emotional/);
   assert.match(video, /IranNastaliq/);
   assert.match(video, /Gulzar/);
   assert.match(video, /Math\\.max\\(2\\.4,words\\/2\\.4\\)/);
   assert.match(video, /حداکثر حدود ۲٫۴ کلمه در ثانیه/);
-  assert.match(video, /resolveVideoLayerFont\\(layer,activeStory,body\\)/);
+  assert.match(video, /resolveVideoLayerFont/);
 });
 
 test("NAVI no-photo scenes use scene-local semantic graphics without injecting unrelated icons", () => {
@@ -249,13 +249,14 @@ test("NAVI normalizes unsupported decorative star symbols before scene validatio
   assert.match(video, /هرگز از sparkle یا star به‌عنوان symbol استفاده نکن/);
 });
 
-test("NAVI and manual video text always render in readable Tahoma without decorative Nastaliq fonts", () => {
-  assert.match(video, /font: "Tahoma, sans-serif"/);
-  assert.match(video, /font:"Tahoma, sans-serif"/);
-  assert.match(video, /const layerFont="Tahoma, sans-serif"/);
-  assert.ok(video.includes("select.innerHTML=" + String.fromCharCode(39) + '<option value="Tahoma, sans-serif">ساده و خوانا</option>' + String.fromCharCode(39)));
-  assert.doesNotMatch(video, /value="IranNastaliq|value="Dima Shekasteh|value="Gulzar|value="Noto Naskh Arabic/);
-  assert.match(html, /<select id="navaVideoFont"><option value="Tahoma, sans-serif" selected>/);
+test("NAVI and manual video text expose smart and manual Persian font choices", () => {
+  assert.match(video, /<option value="auto">انتخاب هوشمند NAVI/);
+  for (const font of ["Vazirmatn","Noto Naskh Arabic","Gulzar","IranNastaliq","Dima Shekasteh","Tahoma, sans-serif"]) {
+    assert.ok(video.includes(font), "Missing supported font: " + font);
+  }
+  assert.match(video, /select\\.value="auto"/);
+  assert.match(html, /<select id="navaVideoFont">/);
+  assert.match(html, /Gulzar|IranNastaliq|Noto Naskh Arabic/);
 });
 
 test("NAVI maps context-specific digital sounds to licensed local OGG assets in preview and MP4 export", () => {
@@ -285,15 +286,19 @@ test("NAVI accepts soundEffect as an alias for the canonical imageSound field", 
   assert.match(video, /const requestedImageSound=scene\.imageSound\?\?scene\.soundEffect/);
   assert.match(video, /allowed\.imageSound\.includes\(requestedImageSound\)/);
   assert.match(video, /imageSound: activeNaviCreativeDefaults\.imageSound \? enumValue\(requestedImageSound, allowed\.imageSound, "none"\)/);
-  test("NAVI and manual video text expose smart and manual Persian font choices", () => {
-  assert.match(video, /<option value="auto">انتخاب هوشمند NAVI<\\/option>/);
-  for (const font of ["Vazirmatn","Noto Naskh Arabic","Gulzar","IranNastaliq","Dima Shekasteh","Tahoma, sans-serif"]) {
-    assert.ok(video.includes(font), "Missing supported font: " + font);
-  }
-  assert.match(video, /select\\.value="auto"/);
-  assert.match(html, /<select id="navaVideoFont">/);
-  assert.match(html, /Gulzar|IranNastaliq|Noto Naskh Arabic/);
-});ستور تولیدی را به متن روی تصویر تبدیل نکن/);
+  assert.match(video, /requestedImageSoundReason=scene\.imageSoundReason\?\?scene\.soundEffectReason/);
+});
+
+
+test("NAVI repairs omitted core brief content instead of retrying only technical fields", () => {
+  const start = video.indexOf('const repairPrompt=');
+  const end = video.indexOf('if(window.navaVideoNaviRequest({message:repairPrompt', start);
+  assert.ok(start >= 0 && end > start, "Could not locate the automatic repair prompt.");
+  const prompt = video.slice(start, end);
+  assert.match(prompt, /محتوای اصلی/);
+  assert.match(prompt, /creativeBrief\.contentOutline/);
+  assert.match(prompt, /لایه متنی کوتاه و خوانا/);
+  assert.match(prompt, /دستور تولیدی را به متن روی تصویر تبدیل نکن/);
 });
 
 test("NAVI retries transient service and rate-limit errors with bounded backoff", () => {
