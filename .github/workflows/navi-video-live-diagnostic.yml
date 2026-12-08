@@ -1,15 +1,6 @@
 name: One-shot live NAVI video diagnostic
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tests/video-navi-one-shot-live-diagnostic.mjs"
-      - "modules/navi.js"
-      - "app.js"
-      - "video-studio.js"
-      - "index.html"
-      - ".github/workflows/navi-video-live-diagnostic.yml"
   workflow_dispatch:
 
 permissions:
