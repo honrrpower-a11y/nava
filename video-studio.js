@@ -361,7 +361,7 @@
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
     const creativeBrief=plan.creativeBrief;
     if(!creativeBrief||typeof creativeBrief!=="object"||
-      !["title","purpose","audience","keyMessage","narrative","visualDirection","typographyDirection"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
+      !["title","purpose","audience","keyMessage","narrative"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
       !Array.isArray(creativeBrief.contentOutline)||creativeBrief.contentOutline.length<2||
       creativeBrief.contentOutline.some(item=>typeof item!=="string"||!item.trim())){
       resultStatusNavi("بریف کامل و قابل‌نمایش NAVI دریافت نشد؛ طرح بدون بریف تأیید نمی‌شود و برای اصلاح بازگردانده می‌شود.");
@@ -572,24 +572,6 @@
       .replace(/[\u200c\u200f\u200e]/g," ")
       .replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
-    const rawPlannedCopy=plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>String(layer?.text||""))).join(" ");
-    const briefCoverageIssues=[];
-    const leakedProductionPatterns=[
-      /(?:در بریف|درخواست کاربر|طبق درخواست|همانطور که گفتم|همان طور که گفتم)/,
-      /(?:از فونت(?:های)? مختلف|فونت(?:های)? متفاوت|فونت نستعلیق استفاده|فونت را انتخاب کن|فونت انتخاب کن)/,
-      /(?:خودت بنویس|متن را خودت|شعر را خودت|برایم بساز|برام بساز|تبدیل به کلیپ کن|تبدیلش کن به ویدئو)/,
-      /(?:در این ویدئو استفاده کن|در صحنه استفاده کن|روی تصویر قرار بده|روی تصویر بنویس)/
-    ];
-    if(leakedProductionPatterns.some(pattern=>pattern.test(normalizeBriefText(rawPlannedCopy)))){
-      resultStatusNavi("در متن صحنه‌ها دستورهای تولید یا توضیحات خطاب به NAVI دیده شد؛ این موارد نباید به مخاطب نمایش داده شوند. طرح برای بازنویسی محتوای صحنه‌ها بازگردانده می‌شود.");
-      return false;
-    }
-    const allTextLayers=plan.scenes.flatMap(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()));
-    const missingFontReasons=allTextLayers.filter(layer=>typeof layer.fontReason!=="string"||!layer.fontReason.trim());
-    if(missingFontReasons.length){
-      resultStatusNavi("بریف تایپوگرافی ناقص است؛ NAVI باید برای هر لایه متنی فونت متناسب و دلیل کوتاه انتخاب آن را مشخص کند. طرح برای تکمیل بازگردانده می‌شود.");
-      return false;
-    }
     const originalUserBrief=normalizeBriefText(briefInput?.value||"");
     const requestsDetailedInstruction=/(?:آموزش\s*(?:کامل|جامع|مرحله به مرحله|گام به گام)|گام به گام|گام‌به‌گام|روش تهیه|طرز تهیه|روش ساخت|چطور|چگونه)/.test(originalUserBrief);
     if(requestsDetailedInstruction){
@@ -807,7 +789,7 @@
     }
     const body=panel.querySelector("#navaVideoBriefPreviewBody");if(!body)return;body.replaceChildren();
     const add=(label,value)=>{const text=String(value||"").trim();if(!text)return;const row=document.createElement("p");row.style.margin="0";const strong=document.createElement("strong");strong.textContent=label+"؛ ";const span=document.createElement("span");span.textContent=text;row.append(strong,span);body.append(row);};
-    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);
+    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);if(brief.visualDirection)add("کارگردانی هنری",brief.visualDirection);if(brief.typographyDirection)add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
