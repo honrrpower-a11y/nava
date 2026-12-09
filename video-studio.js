@@ -1242,16 +1242,12 @@
         case "path":{
           const points=Array.isArray(element.points)?element.points:[];
           if(points.length>=2){
-            const visible=motion==="draw"?Math.max(1,Math.ceil((points.length-1)*reveal)):points.length-1;
-            const fraction=motion==="draw"?Math.max(0,Math.min(1,(points.length-1)*reveal-(visible-1))):1;
+            const segmentCount=points.length-1,progressSegments=motion==="draw"?segmentCount*reveal:segmentCount;
+            const fullSegments=Math.min(segmentCount,Math.floor(progressSegments)),partial=progressSegments-fullSegments;
             const pointAt=i=>Array.isArray(points[i])?points[i]:[points[i]?.x,points[i]?.y];
             const first=pointAt(0);ctx.beginPath();ctx.moveTo(Number(first[0])*bw/2,Number(first[1])*bh/2);
-            for(let i=1;i<=visible&&i<points.length;i++){
-              const previous=pointAt(i-1),next=pointAt(i);
-              if(i===visible&&motion==="draw"&&visible<points.length-1){
-                const t=fraction;ctx.lineTo((Number(previous[0])+(Number(next[0])-Number(previous[0]))*t)*bw/2,(Number(previous[1])+(Number(next[1])-Number(previous[1]))*t)*bh/2);
-              }else ctx.lineTo(Number(next[0])*bw/2,Number(next[1])*bh/2);
-            }
+            for(let i=1;i<=fullSegments;i++){const point=pointAt(i);ctx.lineTo(Number(point[0])*bw/2,Number(point[1])*bh/2);}
+            if(partial>0&&fullSegments<segmentCount){const from=pointAt(fullSegments),to=pointAt(fullSegments+1);ctx.lineTo((Number(from[0])+(Number(to[0])-Number(from[0]))*partial)*bw/2,(Number(from[1])+(Number(to[1])-Number(from[1]))*partial)*bh/2);}
             if(element.closed===true&&reveal>=1)ctx.closePath();
             if(element.closed===true&&filled&&reveal>=1)ctx.fill();else ctx.stroke();
           }
