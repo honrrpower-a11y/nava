@@ -361,7 +361,7 @@
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
     const creativeBrief=plan.creativeBrief;
     if(!creativeBrief||typeof creativeBrief!=="object"||
-      !["title","purpose","audience","keyMessage","narrative","visualDirection","typographyDirection"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
+      !["title","purpose","audience","keyMessage","narrative","visualDirection","typographyDirection"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||(!scenes.length&&!(typeof creativeBrief.graphicDirection==="string"&&creativeBrief.graphicDirection.trim()))||
       !Array.isArray(creativeBrief.contentOutline)||creativeBrief.contentOutline.length<2||
       creativeBrief.contentOutline.some(item=>typeof item!=="string"||!item.trim())){
       resultStatusNavi("بریف کامل و قابل‌نمایش NAVI دریافت نشد؛ طرح بدون بریف تأیید نمی‌شود و برای اصلاح بازگردانده می‌شود.");
@@ -472,6 +472,7 @@
           : { enabled: false, shape: "portrait", title: "" }
       };
     });
+    if(!scenes.length){if(plan.scenes.some(scene=>!String(scene?.graphicReason||"").trim())){resultStatusNavi("برای هر صحنه بدون عکس، دلیل گرافیکی اختصاصی ثبت نشده است.");return false;}if(plan.scenes.some(scene=>!Array.isArray(scene.graphicElements)||scene.graphicElements.length<4||!scene.graphicElements.some(element=>element?.type==="icon"))){resultStatusNavi("گرافیک صحنه بدون عکس کامل نیست؛ حداقل چهار عنصر و یک تصویرک مرتبط لازم است.");return false;}}
     // Deterministically repair incomplete no-photo graphics before validation.
     // These are renderer-safe primitives, so a missing icon/shape never triggers
     // a slow second model call for a repair the client can perform exactly.
@@ -789,9 +790,9 @@
     });
     const persistence=$("navaVideoTextPersistence");if(persistence&&["keep","replace"].includes(plan.textPersistence))persistence.value=plan.textPersistence;
     if(["portrait","landscape"].includes(plan.format))formatInput.value=plan.format;
-    renderNaviBriefPreview(creativeBrief);refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("بریف NAVI نمایش داده شد و محتوای آن در "+plan.scenes.length+" صحنه ویدئو قرار گرفت.");return true;
+    renderNaviBriefPreview(creativeBrief,plan.scenes);refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("بریف NAVI نمایش داده شد و محتوای آن در "+plan.scenes.length+" صحنه ویدئو قرار گرفت.");return true;
   }
-  function renderNaviBriefPreview(brief){
+  function renderNaviBriefPreview(brief,plannedScenes=[]){
     const status=$("navaVideoNaviResult");
     if(!status||!brief||typeof brief!=="object")return;
     let panel=$("navaVideoBriefPreview");
@@ -804,7 +805,7 @@
     }
     const body=panel.querySelector("#navaVideoBriefPreviewBody");if(!body)return;body.replaceChildren();
     const add=(label,value)=>{const text=String(value||"").trim();if(!text)return;const row=document.createElement("p");row.style.margin="0";const strong=document.createElement("strong");strong.textContent=label+"؛ ";const span=document.createElement("span");span.textContent=text;row.append(strong,span);body.append(row);};
-    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);
+    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق گرافیک کلیپ بدون عکس",brief.graphicDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);if(Array.isArray(plannedScenes)){plannedScenes.filter(scene=>!Array.isArray(scene.images)||!scene.images.length).forEach((scene,index)=>add("تصمیم گرافیکی صحنه "+(index+1),scene.graphicReason));}
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
@@ -1678,19 +1679,19 @@
       "- اگر موسیقی انتخاب شده، ریتم کلی و شدت متن‌ها را با آن هماهنگ کن؛ چون زمان‌بندی ضرب موسیقی در ورودی موجود نیست، ادعای هم‌زمانی دقیق با ضرب نکن.",
       "",
       "۶) قرارداد خروجی:",
-      "فقط یک شیء JSON معتبر با schema دقیق nava.video.scene-plan.v1 برگردان؛ هیچ توضیح، Markdown یا متن اضافه بیرون JSON ننویس. فقط کلیدهای نمونه را استفاده کن و کلید تازه نساز.",
+      "فقط یک شیء JSON معتبر با schema دقیق nava.video.scene-plan.v1 برگردان؛ هیچ توضیح، Markdown یا متن اضافه بیرون JSON ننویس. فقط کلیدهای نمونه و فیلدهای تکمیلی تعریف‌شده برای کلیپ بدون عکس را استفاده کن.",
       "نمونه ساختار؛ مقادیر را بر اساس بریف انتخاب کن و این نمونه را عیناً کپی نکن:",
       "{",
       '  "schema": "nava.video.scene-plan.v1",',
       '  "format": "portrait",',
       '  "textPersistence": "replace",',
-      '  "creativeBrief": {"title":"عنوان اختصاصی","purpose":"هدف ویدئو","audience":"مخاطب","keyMessage":"پیام اصلی","narrative":"خلاصه روایت","visualDirection":"کارگردانی هنری اختصاصی","typographyDirection":"منطق انتخاب فونت بر اساس حس و نوع متن","contentOutline":["نکته یا مرحله اول","نکته یا مرحله دوم"]},',
+      '  "creativeBrief": {"title":"عنوان اختصاصی","purpose":"هدف ویدئو","audience":"مخاطب","keyMessage":"پیام اصلی","narrative":"خلاصه روایت","visualDirection":"کارگردانی هنری اختصاصی","graphicDirection":"زبان گرافیکی اختصاصی فقط برای کلیپ بدون عکس","typographyDirection":"منطق انتخاب فونت بر اساس حس و نوع متن","contentOutline":["نکته یا مرحله اول","نکته یا مرحله دوم"]},',
       '  "briefInterpretation": {"copyMode":"generate","verbatimText":"","requiredContent":["موضوع و نکته‌های اصلی واقعی"],"productionDirectives":["متن را خودت تولید کن"]},',
       '  "scenes": [{',
       '    "duration": 5,',
       '    "images": ' + JSON.stringify(imageNames.map((_,index)=>index+1)) + ',',
       '    "contentMode": "' + (imageNames.length ? "mixed" : "text") + '",',
-      '    "artDirection": "editorial", "photoTreatment": "cinematic", "accentColor": "#e5bd62",',
+      '    "artDirection": "editorial", "photoTreatment": "cinematic", "accentColor": "#e5bd62", "graphicReason": "دلیل انتخاب استعاره، ترکیب‌بندی، عناصر و حرکت همین صحنه",',
       '    "layout": "' + (imageNames.length >= 3 ? "triptych" : imageNames.length === 2 ? "diagonal-pair" : "single") + '",',
       '    "photoMotion": "' + (imageNames.length ? "slow-zoom" : "none") + '",',
       '    "imageSound": "shutter", "imageSoundDelay": 0.35, "imageSoundReason": "صدای کوتاه شاتر با لحظه آشکارشدن عکس هماهنگ است.",',
@@ -1715,6 +1716,7 @@
       brief,
       "عکس‌های انتخاب‌شده به ترتیب:",
       imageNames.length?imageNames.join(" | "):"هیچ عکسی انتخاب نشده؛ پروژه کاملاً متن‌محور است.",
+      ...(imageNames.length ? [] : ["برای کلیپ بدون عکس، creativeBrief.graphicDirection باید استعاره مرکزی، پالت، زبان ترکیب‌بندی، عمق لایه‌ها و منطق حرکت را اختصاصی همین موضوع توضیح دهد. هر صحنه باید graphicReason مستقل داشته باشد و دلیل انتخاب عنصر قهرمان، عناصر پشتیبان، فضای منفی، رنگ و حرکت را توضیح دهد. graphicElements باید اجرای دقیق همین تصمیم باشند، نه عناصر عمومی برای پرکردن فضا. حداقل چهار عنصر معنادار، سه نوع متفاوت و یک تصویرک مرتبط لازم است؛ تنوع صحنه‌ها باید روایی و هدفمند باشد، نه چرخش تصادفی سبک‌ها."]),
       "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. نماد هر صحنه را فقط از مفهوم همان صحنه و متن همان صحنه انتخاب کن؛ متن و موضوع صحنه‌های دیگر را وارد انتخاب نکن. هر نماد باید مستقیماً یک شیء، ابزار، مفهوم یا مرحله‌ای را نشان دهد که در همان صحنه مطرح شده است. نمادهای عمومی مثل لامپ را فقط وقتی به مفهوم صحنه مربوط‌اند به‌کار ببر؛ برای پرکردن فضا نماد اضافه نکن و یک نماد دقیق بهتر از چند نماد نامرتبط است. عناصر گرافیکیِ تألیف‌شده برای یک صحنه را در صحنه‌های دیگر تکرار نکن. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. در محتوای آموزشی، هر صحنه حداقل دو لایه متن شامل دستور اجرایی و جزئیات واقعی داشته باشد؛ یک تیتر تنها یا یک لایه شعارگونه پذیرفته نیست. متن‌ها باید با فضای خالی و کنتراست مناسب روی ترکیب گرافیکی قرار بگیرند؛ پنل یا مستطیل سیاه/تیره و ماتِ بزرگ پشت متن نساز و متن را داخل کادرهای توپرِ پوشانندهٔ طرح قرار نده. اگر برای خوانایی نیاز به سطح پشتیبان است فقط از سطح کوچک، ظریف و نیمه‌شفاف استفاده کن؛ خطوط، قاب‌های باریک و شکل‌های مستقل را به پنل بزرگ ترجیح بده. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
       "موسیقی انتخاب‌شده: " + musicInfo,
       "مهم‌ترین دستور این درخواست — موضوع را گم نکن: عبارت زیر درخواست واقعی و مستقیم کاربر است، نه نمونه و نه توضیح جانبی. ابتدا همین درخواست را مانند NAVI در استودیوی مقاله و آفیس بفهم و انجام بده: اگر کاربر فقط موضوعی کوتاه نوشته، محتوای کامل و تخصصی همان موضوع را خودت طراحی و بنویس؛ اگر متن مشخصی داده، خواسته‌اش را دقیق اجرا کن. creativeBrief.title، keyMessage، contentOutline و متن صحنه‌ها باید آشکارا درباره همین موضوع باشند. عنوان‌های عمومی مانند «راهنمای خلاقیت و تدوین تصویری»، توضیح درباره فرایند ساخت ویدئو یا محتوای شبکه‌های اجتماعی به‌جای پاسخ به موضوع ممنوع است. پیش از نهایی‌کردن، بررسی کن که خروجی واقعاً درباره موضوع کاربر باشد و برای موضوعات دیگر قابل جایگزینی نباشد.",
