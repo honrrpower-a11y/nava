@@ -328,6 +328,54 @@
       "label": "اتصال بی‌سیم",
       "format": "svg",
       "path": "assets/navi-illustrations/twemoji-2d/1f4f6.svg"
+    },
+    {
+      "id": "mountain-2d",
+      "category": "nature",
+      "label": "کوه دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/mountain.svg"
+    },
+    {
+      "id": "brain-2d",
+      "category": "health-science",
+      "label": "مغز دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/brain.svg"
+    },
+    {
+      "id": "heart-2d",
+      "category": "health",
+      "label": "قلب دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/heart.svg"
+    },
+    {
+      "id": "runner-2d",
+      "category": "fitness",
+      "label": "دونده دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/runner.svg"
+    },
+    {
+      "id": "robot-2d",
+      "category": "technology",
+      "label": "ربات دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/robot.svg"
+    },
+    {
+      "id": "smartphone-2d",
+      "category": "technology",
+      "label": "گوشی هوشمند دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/smartphone.svg"
     }
   ],
   "additionalSources": [
