@@ -419,8 +419,8 @@ test("NAVI video repair cannot remain indefinitely pending and preserves referen
   const handler = video.slice(video.indexOf('window.addEventListener("nava:navi-reply"'), video.indexOf('manualMotionInput?.addEventListener'));
   assert.match(video, /naviPlanRepairWatchdog=null/);
   assert.match(handler, /repairDurationRule/);
-  assert.match(handler, /images:naviVisionImages\\.concat\\(referenceVisionImages\\)/);
-  assert.match(handler, /naviPlanRepairWatchdog=setTimeout\\(/);
+  assert.ok(handler.includes("images:naviVisionImages.concat(referenceVisionImages)"));
+  assert.ok(handler.includes("naviPlanRepairWatchdog=setTimeout("));
   assert.match(handler, /پاسخ اصلاحی NAVI در زمان مجاز دریافت نشد/);
-  assert.match(handler, /clearTimeout\\(naviPlanRepairWatchdog\\)/);
+  assert.ok(handler.includes("clearTimeout(naviPlanRepairWatchdog)"));
 });
