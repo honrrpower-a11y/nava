@@ -540,14 +540,13 @@
           const symbol = String(element.symbol || "").toLowerCase();
           element.symbol = aliases[symbol] || symbol;
           if (!["runner","dumbbell","barbell","yoga","ball","running-shoe","running-shirt","stopwatch","timer-clock","red-heart","heart-with-ribbon","anatomical-heart","herb","seedling","potted-plant","chart-increasing","fork-and-knife","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","avocado","banana","broccoli","tomato","strawberry","brain","microbe","footprints","dog","cat","rocket","briefcase","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)) {
-            element.symbol = /مطالع|کتاب|درس|دانش/.test((scene.layers || []).map(layer => layer.text || "").join(" ")) ? "book" : "lightbulb";
+            element.symbol = ""; // Unknown subjects must not be misrepresented as a lightbulb.
           }
         }
       });
-      if (!elements.some(element => element?.type === "icon")) {
-        const copy = (scene.layers || []).map(layer => String(layer?.text || "")).join(" ");
-        const symbol = /گوشی|موبایل|تلفن/.test(copy) ? "phone" : /مطالع|کتاب|درس|دانش/.test(copy) ? "book" : /استراحت|آرامش/.test(copy) ? "sun" : "lightbulb";
-        elements.unshift({ type: "icon", symbol, x: 78, y: 22, width: 14, height: 14, color: scene.accentColor || "#e5bd62", opacity: 0.95, rotation: 0, filled: true, motion: "float" });
+      // Do not inject a generic icon when the subject has no matching illustration.
+      for (let i = elements.length - 1; i >= 0; i--) {
+        if (elements[i]?.type === "icon" && !elements[i].symbol) elements.splice(i, 1);
       }
       const safeShapes = [
         { type: "rect", x: 12, y: 64, width: 76, height: 1.5, color: scene.accentColor || "#e5bd62", opacity: 0.65, rotation: 0, filled: true, motion: "draw" },
