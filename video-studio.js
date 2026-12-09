@@ -503,10 +503,10 @@
         if (/هویج|مربا/.test(context)) return ["carrot"];
         if (/گوشت|مرغ|ماهی|استیک|مزه.?دار|سیخ.?گرفتن/.test(context)) return ["meat"];
         if (/زغال|ذغال|اخگر|منقل|آتش/.test(context)) return ["charcoal"];
-        if (/سیخ|کباب/.test(context)) return ["skewer"];
-        if (/گریل|باربیکیو|کباب.?کردن/.test(context)) return ["grill"];
+        if (/سیخ/.test(context)) return ["skewer"];
+        if (/گریل|باربیکیو|کباب.?کردن|کباب/.test(context)) return ["grill"];
         if (/پیاز/.test(context)) return ["onion"];
-        if (/کباب|آشپزی|پخت.?و.?پز|طرز تهیه|دستور پخت|سرخ.?کردن|روغن داغ/.test(context)) return ["utensils"];
+        if (/آشپزی|پخت.?و.?پز|طرز تهیه|دستور پخت|سرخ.?کردن|روغن داغ/.test(context)) return ["cookingpot"];
         if (/زولبیا|شیرینی/.test(context)) return ["cookingpot"];
         if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(context)) return ["broccoli"];
         if (/پیاده.?روی|شنا|دویدن|ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(context)) return ["running-shoe"];
