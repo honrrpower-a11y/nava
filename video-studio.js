@@ -550,7 +550,8 @@
       }
       const safeShapes = [
         { type: "rect", x: 12, y: 64, width: 76, height: 1.5, color: scene.accentColor || "#e5bd62", opacity: 0.65, rotation: 0, filled: true, motion: "draw" },
-        { type: "circle", x: 18 + (sceneIndex % 3) * 8, y: 82, width: 5, height: 5, color: scene.accentColor || "#e5bd62", opacity: 0.75, rotation: 0, filled: true, motion: "pulse" }
+        { type: "circle", x: 18 + (sceneIndex % 3) * 8, y: 82, width: 5, height: 5, color: scene.accentColor || "#e5bd62", opacity: 0.75, rotation: 0, filled: true, motion: "pulse" },
+        { type: "wave", x: 78, y: 82, width: 16, height: 5, color: scene.accentColor || "#69c7bd", opacity: 0.55, rotation: 0, filled: false, motion: "draw", cycles: 2 }
       ];
       for (const shape of safeShapes) {
         if (elements.length >= 3) break;
