@@ -376,6 +376,46 @@
       "format": "svg",
       "style": "2D-vector",
       "path": "assets/navi-illustrations/twemoji-2d/smartphone.svg"
+    },
+    {
+      "id": "meat-2d",
+      "category": "food",
+      "label": "گوشت دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/meat.svg"
+    },
+    {
+      "id": "charcoal-2d",
+      "category": "food",
+      "label": "زغال گداخته دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/charcoal.svg"
+    },
+    {
+      "id": "skewer-2d",
+      "category": "food",
+      "label": "سیخ کباب دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/skewer.svg"
+    },
+    {
+      "id": "grill-2d",
+      "category": "food",
+      "label": "منقل کباب دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/grill.svg"
+    },
+    {
+      "id": "onion-2d",
+      "category": "food",
+      "label": "پیاز دوبعدی",
+      "format": "svg",
+      "style": "2D-vector",
+      "path": "assets/navi-illustrations/twemoji-2d/onion.svg"
     }
   ],
   "additionalSources": [
