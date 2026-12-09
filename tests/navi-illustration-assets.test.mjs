@@ -8,8 +8,8 @@ const manifest = JSON.parse(await readFile(new URL("../assets/navi-illustrations
 test("NAVI renderer resolves local 3D and 2D illustrations", () => {
   assert.equal(manifest.source, "Microsoft Fluent Emoji");
   assert.equal(manifest.license, "MIT");
-  assert.equal(manifest.assets.length, 46);
-  assert.equal(manifest.assets.filter(asset => asset.format === "svg").length, 9);
+  assert.equal(manifest.assets.length, 52);
+  assert.equal(manifest.assets.filter(asset => asset.format === "svg").length, 15);
   assert.ok(manifest.additionalSources.some(source => source.name === "Twemoji" && source.license === "CC-BY-4.0"));
   assert.ok(video.includes("assets/navi-illustrations/fluent-emoji-3d/manifest.json"));
   assert.ok(video.includes("naviIllustrationIds={"));
