@@ -728,7 +728,7 @@
       if(!failed.images?.length&&!failedGraphics.some(element=>element?.type==="icon"))issues.push("graphicElements.icon.missing");
       failedGraphics.forEach((element,index)=>{
         const prefix="graphicElements["+(index+1)+"]";
-        if(!element||!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","icon"].includes(element.type)issues.push(prefix+".type");
+        if(!element||!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","icon"].includes(element.type))issues.push(prefix+".type");
         if(element?.type==="icon"&&!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol))issues.push(prefix+".symbol="+String(element?.symbol||"missing"));
         if(!["static","float","pulse","draw"].includes(element?.motion||"static"))issues.push(prefix+".motion");
         if(![element?.x,element?.y,element?.width,element?.height].every(value=>Number.isFinite(Number(value))))issues.push(prefix+".geometry");
