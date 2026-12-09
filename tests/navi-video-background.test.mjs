@@ -237,9 +237,12 @@ test("NAVI generated Persian text uses contextual font selection and readable ti
 test("automatic video typography assigns stable layer indices and avoids repeating the same font in adjacent scenes", () => {
   assert.match(video, /Number\.isInteger\(layer\?\.layerIndex\)\?layer\.layerIndex/);
   assert.match(video, /Number\.isInteger\(scene\?\.sceneIndex\)\?scene\.sceneIndex/);
-  assert.match(video, /previousByRole=new Map\(\)/);
+  assert.match(video, /let previousAutoStack=null/);
   assert.match(video, /previousStack&&pool\.length>1/);
-  assert.match(video, /layer\.resolvedFontStack=stack/);
+  assert.match(video, /const autoFont=!layer\.font\|\|layer\.font==="auto"/);
+  assert.match(video, /if\(autoFont\)delete layer\.resolvedFontStack/);
+  assert.match(video, /if\(autoFont\)previousAutoStack=stack/);
+  assert.match(video, /set\(node\.querySelector\("\\[data-layer-font\\]"\),"auto",allowed\.font\)/);
 });
 
 test("video font loading checks each real family at its supported weight and never globally forces Vazirmatn", () => {
