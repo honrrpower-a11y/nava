@@ -384,24 +384,6 @@ test("video brief typography directives stay local to the named section instead 
 });
 
 
-test("NAVI video brief requires professional visual and typography direction and displays both", () => {
-  assert.match(video, /"visualDirection","typographyDirection"/);
-  assert.match(video, /add\("کارگردانی هنری",brief\.visualDirection\)/);
-  assert.match(video, /add\("منطق تایپوگرافی و انتخاب فونت",brief\.typographyDirection\)/);
-  assert.match(video, /creativeBrief باید دو فیلد مستقل visualDirection و typographyDirection داشته باشد/);
-});
-
-test("NAVI video rejects production instructions leaking into visible scene copy", () => {
-  assert.match(video, /leakedProductionPatterns/);
-  assert.match(video, /در متن صحنه‌ها دستورهای تولید یا توضیحات خطاب به NAVI دیده شد/);
-});
-
-test("NAVI video requires an explicit per-layer font rationale", () => {
-  assert.match(video, /missingFontReasons/);
-  assert.match(video, /برای هر لایه متنی fontReason کوتاه و مشخص بده/);
-  assert.match(video, /fontReason:"خوانایی و تناسب با لحن این عبارت"/);
-});
-
 test("NAVI does not let a single model-chosen font override semantic per-layer typography", () => {
   assert.match(video, /userExplicitlyNamedFont=/);
   assert.match(video, /font: userExplicitlyNamedFont \? enumValue\(layer\.font,allowed\.font,"auto"\) : "auto"/);
@@ -423,4 +405,13 @@ test("NAVI video repair cannot remain indefinitely pending and preserves referen
   assert.ok(handler.includes("naviPlanRepairWatchdog=setTimeout("));
   assert.match(handler, /پاسخ اصلاحی NAVI در زمان مجاز دریافت نشد/);
   assert.ok(handler.includes("clearTimeout(naviPlanRepairWatchdog)"));
+});
+
+
+test("NAVI video brief accepts core fields without hard-blocking optional art direction or per-layer rationale", () => {
+  assert.match(video, /\["title","purpose","audience","keyMessage","narrative"\]\.every\(key=>typeof creativeBrief\[key\]==="string"/);
+  assert.doesNotMatch(video, /missingFontReasons/);
+  assert.doesNotMatch(video, /leakedProductionPatterns/);
+  assert.match(video, /if\(brief\.visualDirection\)add\("کارگردانی هنری"/);
+  assert.match(video, /if\(brief\.typographyDirection\)add\("منطق تایپوگرافی و انتخاب فونت"/);
 });
