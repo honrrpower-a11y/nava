@@ -413,3 +413,14 @@ test("NAVI does not let a single model-chosen font override semantic per-layer t
   assert.match(video, /دست‌کم یک عبارت شاخص را با Noto Nastaliq Urdu یا Gulzar طراحی کن/);
   assert.match(video, /حداقل دو خانواده فونت مناسب/);
 });
+
+
+test("NAVI video repair cannot remain indefinitely pending and preserves reference images and duration constraints", () => {
+  const handler = video.slice(video.indexOf('window.addEventListener("nava:navi-reply"'), video.indexOf('manualMotionInput?.addEventListener'));
+  assert.match(video, /naviPlanRepairWatchdog=null/);
+  assert.match(handler, /repairDurationRule/);
+  assert.match(handler, /images:naviVisionImages\\.concat\\(referenceVisionImages\\)/);
+  assert.match(handler, /naviPlanRepairWatchdog=setTimeout\\(/);
+  assert.match(handler, /پاسخ اصلاحی NAVI در زمان مجاز دریافت نشد/);
+  assert.match(handler, /clearTimeout\\(naviPlanRepairWatchdog\\)/);
+});
