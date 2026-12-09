@@ -168,12 +168,12 @@ test("NAVI accepts sound cues already implemented by the audio renderer", () => 
 test("NAVI normalizes unsupported semantic icon aliases before renderer validation", () => {
   assert.match(video, /coffee:"cup",smartphone:"phone",mobile:"phone"/);
   assert.match(video, /element\.symbol = aliases\[symbol\] \|\| symbol/);
-  assert.match(video, /element\.symbol = \/مطالع\|کتاب\|درس\|دانش\//);
+  assert.match(video, /Unknown subjects must not be misrepresented as a lightbulb/);
 });
 
 test("NAVI repairs missing no-photo graphic icons and minimum primitives without another model round-trip", () => {
   assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
-  assert.match(video, /if \(!elements\.some\(element => element\?\.type === "icon"\)\)/);
+  assert.match(video, /Do not inject a generic icon when the subject has no matching illustration/);
   assert.match(video, /for \(const shape of safeShapes\)/);
   assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست"), "No-photo graphics must be repaired before completeness validation.");
 });
@@ -360,8 +360,8 @@ test("NAVI retries transient service and rate-limit errors with bounded backoff"
 
 test("NAVI accepts semantic graphic symbols backed by bundled Fluent Emoji assets", () => {
   const validator = video.slice(video.indexOf("const graphicElements=Array.isArray(scene.graphicElements)"), video.indexOf("const hasText=scene.layers", video.indexOf("const graphicElements=Array.isArray(scene.graphicElements)")));
-  assert.match(validator, /Object\.prototype\.hasOwnProperty\.call\(naviIllustrationIds,element\.symbol\)/);
-  for (const symbol of ["running-shoe", "running-shirt", "red-heart", "stopwatch", "timer-clock", "anatomical-heart", "herb", "seedling", "potted-plant", "chart-increasing", "fork-and-knife"]) {
+  assert.match(validator, /Object\.prototype\.hasOwnProperty\.call\(naviIllustrationIds,element\.symbol\)/);\n  assert.match(video, /item\?\.format===\"png\"/);\n  assert.doesNotMatch(video, /\[\"png\",\"svg\"\]\.includes\(item\?\.format\)/);
+  for (const symbol of ["running-shoe", "running-shirt", "red-heart", "stopwatch", "timer-clock", "anatomical-heart", "herb", "seedling", "potted-plant", "chart-increasing", "fork-and-knife", "mountain", "brain", "sun", "leaf"]) {
     assert.ok(video.includes(`"${symbol}":"${symbol}"`) || video.includes(`${symbol}:"${symbol}"`), `Missing bundled illustration mapping for ${symbol}`);
   }
 });
