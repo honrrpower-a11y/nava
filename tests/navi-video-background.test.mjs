@@ -175,6 +175,7 @@ test("NAVI repairs missing no-photo graphic icons and minimum primitives without
   assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
   assert.match(video, /if \(!elements\.some\(element => element\?\.type === "icon"\)\)/);
   assert.match(video, /for \(const shape of safeShapes\)/);
+  assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست"), "No-photo graphics must be repaired before completeness validation.");
 });
 
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
