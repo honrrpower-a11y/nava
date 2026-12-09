@@ -270,17 +270,16 @@
   const videoFontFamilyName=stack=>String(stack||"").match(/^"([^"]+)"/)?.[1]||"Vazirmatn";
   const videoFontWeight=stack=>VIDEO_FONT_WEIGHTS[videoFontFamilyName(stack)]||400;
   async function preloadVideoFonts(story){
-    const pending=new Map();let previousAutoStack=null;
+    const pending=new Map(),previousByRole=new Map();
     (Array.isArray(story)?story:[]).forEach((scene,sceneIndex)=>{
       scene.sceneIndex=sceneIndex;
       (scene.layers||[]).forEach((layer,layerIndex)=>{
         layer.layerIndex=layerIndex;
-        const autoFont=!layer.font||layer.font==="auto";
-        if(autoFont)delete layer.resolvedFontStack;
-        const stack=resolveVideoLayerFont(layer,scene,layer.text,previousAutoStack);
-        if(autoFont)layer.resolvedFontStack=stack;
+        const role=layerIndex===0?"headline":"body";
+        const stack=resolveVideoLayerFont(layer,scene,layer.text,previousByRole.get(role)||null);
+        if(layer.font==="auto")layer.resolvedFontStack=stack;
         if(stack){if(!pending.has(stack))pending.set(stack,[]);pending.get(stack).push(layer);}
-        if(autoFont)previousAutoStack=stack;
+        if(layer.font==="auto")previousByRole.set(role,stack);
       });
     });
     for(const [stack,layers] of pending){
@@ -772,7 +771,7 @@
         if(!item)return;
         // NAVI-generated typography always starts in automatic high-contrast mode.
         // The user can still change the mode manually after the plan is applied.
-        set(node.querySelector("[data-layer-color-mode]"),"auto",allowed.colorMode);set(node.querySelector("[data-layer-position]"),item.position,allowed.position);set(node.querySelector("[data-layer-align]"),item.align,allowed.align);set(node.querySelector("[data-layer-motion]"),item.motion,allowed.motion);set(node.querySelector("[data-layer-reveal]"),item.reveal,allowed.reveal);set(node.querySelector("[data-layer-sound]"),item.sound,allowed.sound);setNumber(node.querySelector("[data-layer-delay]"),item.delay,0,Number(scene.duration));set(node.querySelector("[data-layer-exit]"),item.exit,allowed.exit);set(node.querySelector("[data-layer-font]"),"auto",allowed.font);setNumber(node.querySelector("[data-layer-size]"),item.size,1,240);set(node.querySelector("[data-layer-style]"),item.style,allowed.style);set(node.querySelector("[data-layer-orientation]"),item.orientation,allowed.orientation);
+        set(node.querySelector("[data-layer-color-mode]"),"auto",allowed.colorMode);set(node.querySelector("[data-layer-position]"),item.position,allowed.position);set(node.querySelector("[data-layer-align]"),item.align,allowed.align);set(node.querySelector("[data-layer-motion]"),item.motion,allowed.motion);set(node.querySelector("[data-layer-reveal]"),item.reveal,allowed.reveal);set(node.querySelector("[data-layer-sound]"),item.sound,allowed.sound);setNumber(node.querySelector("[data-layer-delay]"),item.delay,0,Number(scene.duration));set(node.querySelector("[data-layer-exit]"),item.exit,allowed.exit);set(node.querySelector("[data-layer-font]"),item.font,allowed.font);setNumber(node.querySelector("[data-layer-size]"),item.size,1,240);set(node.querySelector("[data-layer-style]"),item.style,allowed.style);set(node.querySelector("[data-layer-orientation]"),item.orientation,allowed.orientation);
         const color=node.querySelector("[data-layer-color]");if(color&&/^#[0-9a-f]{6}$/i.test(String(item.color||"")))color.value=item.color;
         const underline=node.querySelector("[data-layer-underline]");if(underline)underline.checked=!!item.underline;
       });
