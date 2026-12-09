@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",naviAutoRenderPending=false,naviPlanRepairWatchdog=null,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",naviAutoRenderPending=false,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -211,11 +211,11 @@
     const sceneMood=normalizeVideoFontText([
       scene?.artDirection,scene?.photoTreatment,scene?.background,scene?.style,
       scene?.mood,scene?.tone,scene?.visualStyle,scene?.creativeDirection,
-      scene?.typographyDirection,scene?.title,scene?.description,scene?.visualDescription,scene?.imageDescription,
+      scene?.title,scene?.description,scene?.visualDescription,scene?.imageDescription,
       scene?.photoDescription,scene?.analysis?.report,scene?.imageAnalysis?.report,
       scene?.referenceDescription
     ].filter(Boolean).join(" "));
-    const combined=sample+" "+sceneMood+" "+normalizeVideoFontText(layer?.fontReason||"");
+    const combined=sample+" "+sceneMood;
     const short=sample.length<=46;
     const layerIndex=Number.isInteger(layer?.layerIndex)?layer.layerIndex:Array.isArray(scene?.layers)?scene.layers.indexOf(layer):-1;
     const sceneIndex=Number.isInteger(scene?.sceneIndex)?scene.sceneIndex:Math.max(0,Number(activeStoryIndex)||0);
@@ -254,7 +254,7 @@
     if(!short||!titleLike)pool=pool.filter(name=>!["Noto Nastaliq Urdu","Lalezar"].includes(name));
     if(!pool.length)pool=["Vazirmatn","Noto Naskh Arabic"];
     const seed=hashFontSeed((scene?.autoLayoutSeed||"scene")+"|"+sample+"|"+sceneMood+"|"+sceneIndex+"|"+layerIndex+"|"+role);
-    let selectedIndex=poetic&&titleLike&&short?seed%Math.min(2,pool.length):seed%pool.length;
+    let selectedIndex=seed%pool.length;
     // Keep adjacent scenes visually distinct when their semantic font pools overlap.
     if(previousStack&&pool.length>1&&VIDEO_FONT_STACKS[pool[selectedIndex]]===previousStack)selectedIndex=(selectedIndex+1)%pool.length;
     return VIDEO_FONT_STACKS[pool[selectedIndex]]||'Tahoma,sans-serif';
@@ -361,7 +361,7 @@
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
     const creativeBrief=plan.creativeBrief;
     if(!creativeBrief||typeof creativeBrief!=="object"||
-      !["title","purpose","audience","keyMessage","narrative"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
+      !["title","purpose","audience","keyMessage","narrative","visualDirection","typographyDirection"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
       !Array.isArray(creativeBrief.contentOutline)||creativeBrief.contentOutline.length<2||
       creativeBrief.contentOutline.some(item=>typeof item!=="string"||!item.trim())){
       resultStatusNavi("بریف کامل و قابل‌نمایش NAVI دریافت نشد؛ طرح بدون بریف تأیید نمی‌شود و برای اصلاح بازگردانده می‌شود.");
@@ -423,7 +423,6 @@
         backgroundColor = background;
         background = "solid";
       }
-      const userExplicitlyNamedFont=/(?:نستعلیق|nastaliq|گلزار|gulzar|نسخ|naskh|لاله.?زار|lalezar|وزیرمتن|vazirmatn|وزیر|تاهوما|tahoma)/i.test(String(briefInput?.value||""));
       const safeLayers = layers.map(layer => ({
         ...layer,
         position: enumValue(layer.position, allowed.position, "bottom"),
@@ -432,10 +431,7 @@
         reveal: enumValue(layer.reveal, allowed.reveal, "none"),
         sound: enumValue(layer.sound, allowed.sound, "none"),
         exit: enumValue(layer.exit, allowed.exit, "stay"),
-        // NAVI's model-selected default must not lock every layer to one family.
-        // Resolve each generated layer from its own copy, role, mood and font rationale.
-        // Preserve a specifically named user font request.
-        font: userExplicitlyNamedFont ? enumValue(layer.font,allowed.font,"auto") : "auto",
+        font: enumValue(layer.font,allowed.font,"auto"),
         style: enumValue(layer.style, allowed.style, "normal"),
         orientation: enumValue(layer.orientation, allowed.orientation, "horizontal"),
         colorMode: enumValue(layer.colorMode, allowed.colorMode, "auto"),
@@ -448,7 +444,6 @@
       }));
       return {
         ...scene,
-        typographyDirection: creativeBrief.typographyDirection,
         images: rawImages,
         layers: safeLayers,
         contentMode,
@@ -572,6 +567,24 @@
       .replace(/[\u200c\u200f\u200e]/g," ")
       .replace(/[^\p{L}\p{N}]+/gu," ").replace(/\s+/g," ").trim();
     const plannedCopy=normalizeBriefText(plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>layer.text)).join(" "));
+    const rawPlannedCopy=plan.scenes.flatMap(scene=>(scene.layers||[]).map(layer=>String(layer?.text||""))).join(" ");
+    const briefCoverageIssues=[];
+    const leakedProductionPatterns=[
+      /(?:در بریف|درخواست کاربر|طبق درخواست|همانطور که گفتم|همان طور که گفتم)/,
+      /(?:از فونت(?:های)? مختلف|فونت(?:های)? متفاوت|فونت نستعلیق استفاده|فونت را انتخاب کن|فونت انتخاب کن)/,
+      /(?:خودت بنویس|متن را خودت|شعر را خودت|برایم بساز|برام بساز|تبدیل به کلیپ کن|تبدیلش کن به ویدئو)/,
+      /(?:در این ویدئو استفاده کن|در صحنه استفاده کن|روی تصویر قرار بده|روی تصویر بنویس)/
+    ];
+    if(leakedProductionPatterns.some(pattern=>pattern.test(normalizeBriefText(rawPlannedCopy)))){
+      resultStatusNavi("در متن صحنه‌ها دستورهای تولید یا توضیحات خطاب به NAVI دیده شد؛ این موارد نباید به مخاطب نمایش داده شوند. طرح برای بازنویسی محتوای صحنه‌ها بازگردانده می‌شود.");
+      return false;
+    }
+    const allTextLayers=plan.scenes.flatMap(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()));
+    const missingFontReasons=allTextLayers.filter(layer=>typeof layer.fontReason!=="string"||!layer.fontReason.trim());
+    if(missingFontReasons.length){
+      resultStatusNavi("بریف تایپوگرافی ناقص است؛ NAVI باید برای هر لایه متنی فونت متناسب و دلیل کوتاه انتخاب آن را مشخص کند. طرح برای تکمیل بازگردانده می‌شود.");
+      return false;
+    }
     const originalUserBrief=normalizeBriefText(briefInput?.value||"");
     const requestsDetailedInstruction=/(?:آموزش\s*(?:کامل|جامع|مرحله به مرحله|گام به گام)|گام به گام|گام‌به‌گام|روش تهیه|طرز تهیه|روش ساخت|چطور|چگونه)/.test(originalUserBrief);
     if(requestsDetailedInstruction){
@@ -789,7 +802,7 @@
     }
     const body=panel.querySelector("#navaVideoBriefPreviewBody");if(!body)return;body.replaceChildren();
     const add=(label,value)=>{const text=String(value||"").trim();if(!text)return;const row=document.createElement("p");row.style.margin="0";const strong=document.createElement("strong");strong.textContent=label+"؛ ";const span=document.createElement("span");span.textContent=text;row.append(strong,span);body.append(row);};
-    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);if(brief.visualDirection)add("کارگردانی هنری",brief.visualDirection);if(brief.typographyDirection)add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);
+    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
@@ -820,7 +833,6 @@
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
     if(event.detail?.videoPlan!==true||event.detail?.service!=="ویدئو و صدا")return;
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
-    if(naviPlanRepairWatchdog){clearTimeout(naviPlanRepairWatchdog);naviPlanRepairWatchdog=null;}
     const reply=String(event.detail.reply||"").trim();
     if(!reply)return;
     let applied=false,applyError="",retryStatus="";
@@ -834,17 +846,8 @@
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\n"+repairDurationRule+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: نکته واقعیِ جاافتاده را در یک یا چند لایه متنی کوتاه و خوانا در صحنه مرتبط بیاور، از تکرار و افزودن توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
-        if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)})){
-          naviPlanRepairWatchdog=setTimeout(()=>{
-            naviPlanRepairWatchdog=null;
-            if(!smartAutoBuild)return;
-            smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
-            const timeoutStatus="پاسخ اصلاحی NAVI در زمان مجاز دریافت نشد؛ بازبینی متوقف شد و هیچ طرح ناقصی اعمال نشد. بریف و عکس‌ها حفظ شده‌اند؛ دوباره تلاش کن.";
-            resultStatusNavi(timeoutStatus);if(event.detail)event.detail.status=timeoutStatus;
-          },90000);
-          return;
-        }
+        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: نکته واقعیِ جاافتاده را در یک یا چند لایه متنی کوتاه و خوانا در صحنه مرتبط بیاور، از تکرار و افزودن توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
+        if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
       if(applied){
@@ -863,7 +866,6 @@
       }
       smartAutoBuildMode=null;
       naviPlanRetryCount=0;
-      if(naviPlanRepairWatchdog){clearTimeout(naviPlanRepairWatchdog);naviPlanRepairWatchdog=null;}
     }else if(event.detail){
       event.detail.status=applied?"طرح اختصاصی ناوی با موفقیت اعمال شد.":applyError?"اعمال طرح با خطا متوقف شد: "+applyError:"طرح ناوی قابل اعمال نبود؛ جزئیات در پنل ساخت ویدئو نمایش داده شد.";
     }
@@ -1626,7 +1628,7 @@
       "۳) تفکیک دستور کاربر از متن نهایی و تایپوگرافی:",
       "- درخواست کاربر را به چهار لایه مستقل تجزیه کن: موضوع و پیام؛ محتوای واقعی و واقعیت‌های لازم؛ دستورهای تولید و ترجیحات کاربر؛ تصمیم‌های خلاقانه‌ای که خودت باید بگیری. دو لایه آخر هرگز متن قابل نمایش نیستند.",
       "- بریف را مثل سند پیش‌تولید حرفه‌ای بنویس: هدف ارتباطی، مخاطب، لحن و احساس، پیام مرکزی، قوس روایی، ترتیب محتوا، کارگردانی هنری، زبان بصری، ریتم و تایپوگرافی. تصمیم‌ها باید اختصاصی همین درخواست باشند؛ عبارت‌های کلی کافی نیستند.",
-      "- انتخاب فونت مسئولیت خود NAVI است و هرگز یک فونت را به‌عنوان انتخاب پیش‌فرض کل ویدئو اعلام نکن. ژانر، حس، نوع جمله، نقش روایی و طول تک‌تک لایه‌ها را جداگانه تحلیل کن؛ برای هر لایه font و fontReason مشخص بده. در ویدئوی شاعرانه/احساسی، اگر متن کوتاه و نقش آن عاطفی یا تأملی است، دست‌کم یک عبارت شاخص را با Noto Nastaliq Urdu یا Gulzar طراحی کن؛ روایت و جمله‌های توضیحی را با Noto Naskh Arabic یا Vazirmatn خوانا نگه دار. برای طبیعت آرام، تیترها می‌توانند ظریف و ادبی باشند اما متن بلند باید خوانا بماند. برای آموزش و اطلاعات عددی از فونت روشن و خوانا استفاده کن. در یک ویدئو، اگر چند نقش متنی متفاوت وجود دارد، آن‌ها را آگاهانه بین حداقل دو خانواده فونت مناسب تقسیم کن؛ یکسان‌بودن همه لایه‌ها فقط وقتی مجاز است که محتوا و نقش همه لایه‌ها واقعاً یکسان باشد. برای هر انتخاب، fontReason باید دلیل همان عبارت را بیان کند، نه دلیل عمومی مثل «خوانایی عالی».",
+      "- انتخاب فونت مسئولیت خود NAVI است. ژانر، حس، نوع جمله و طول هر لایه را تحلیل کن؛ برای هر لایه font و fontReason مشخص بده. در شعر یا محتوای احساسی، مصرع یا عبارت کوتاه و اوج عاطفی را در صورت تناسب با نستعلیق یا فونت خوشنویسانه برجسته کن، اما متن بلند و توضیحی را خوانا نگه دار. برای آموزش و اطلاعات عددی فونت روشن و خوانا انتخاب کن. تنوع فونت باید معنایی و کنترل‌شده باشد، نه تصادفی.",
       "- creativeBrief باید دو فیلد مستقل visualDirection و typographyDirection داشته باشد. اولی تصمیم کارگردانی هنری و دومی منطق انتخاب و تنوع فونت در همین ویدئو را توضیح می‌دهد. هر دو باید در بریف قابل مشاهده باشند و با صحنه‌ها تناقض نداشته باشند.",
       "- دستورهای مربوط به نوشتن در بریف، فونت متفاوت، نستعلیق، تولید شعر یا متن، ساخت ویدئو، مدت، نسبت تصویر، افکت و سبک فقط دستور تولید هستند. آن‌ها را در productionDirectives خلاصه کن؛ هرگز به شعر، کپشن، تیتر یا لایه متنی تبدیل نکن.",
       "- اگر متن درخواست طولانی است، آن را جمله‌به‌جمله طبقه‌بندی کن؛ طولانی‌بودن درخواست به معنی طولانی‌بودن متن ویدئو نیست. جزئیات اجرایی، توضیحات خطاب به NAVI، محدودیت‌ها، مثال‌ها و خواسته‌های طراحی را از محتوای مخاطب جدا کن. فقط موضوع، پیام، واقعیت‌ها و نکته‌هایی را وارد متن صحنه کن که بیننده باید بداند.",
@@ -1643,7 +1645,7 @@
       "- delay زمان شروع هر لایه از ابتدای همان صحنه است. هر متن باید فرصت خوانده‌شدن کامل داشته باشد؛ متن بعدی را زودتر از پایان فرصت خواندن قبلی وارد نکن. برای آموزش، متن ناقص یا سرعت غیرقابل‌خواندن ممنوع است.",
       "- برای هر لایه motion و exit متناسب با معنا تعیین کن. اگر متن دوم باید جای متن اول را بگیرد، برای متن اول exit مناسب انتخاب کن؛ اگر متن باید باقی بماند از stay استفاده کن. زمان ورود و خروج باید داخل مدت همان صحنه جا شود.",
       "- جایگاه متن را بر اساس فضای مناسب متن هر عکس تعیین کن: فضای خلوت بالا یعنی position=top و فضای خلوت پایین یعنی position=bottom؛ اگر هیچ فضای خلوت قطعی نیست، متن را کوتاه و در ناحیه‌ای با کمترین تداخل قرار بده. جایگاه و align را با راست‌به‌چپ بودن فارسی هماهنگ کن. اندازه متن روی موبایل خوانا باشد. colorMode را معمولاً auto انتخاب کن.",
-        "- فونت هر لایه را متناسب با حال‌وهوای همان صحنه انتخاب کن؛ اگر کاربر نام فونت مشخصی نداده، font=auto بگذار تا انتخاب نهایی برای هر لایه از متن، نقش و حال‌وهوای همان صحنه انجام شود و نام یک فونت واحد را به همه لایه‌ها تحمیل نکن. برای شعر و عبارت کوتاه احساسی، نستعلیق یا Gulzar را در صورت تناسب جدی بررسی کن؛ برای روایت بلند، اطلاعات و آموزش، Noto Naskh Arabic یا Vazirmatn را ترجیح بده. فونت تزئینی را برای متن طولانی یا ریز به‌کار نبر. اگر چند لایه با نقش‌های متفاوت وجود دارد، تفاوت تایپوگرافیک معنادار ایجاد کن و fontReason مشخص هر لایه را بنویس.",
+       "- فونت هر لایه را متناسب با حال‌وهوای همان صحنه انتخاب کن؛ بین Vazirmatn، Noto Naskh Arabic، Gulzar، Noto Nastaliq Urdu، Lalezar و فونت‌های ساده سیستم تنوع کنترل‌شده ایجاد کن. برای متن بلند و آموزشی فونت‌های خوانا مثل Vazirmatn و Noto Naskh Arabic را ترجیح بده؛ برای تیتر کوتاه هنری یا احساسی می‌توانی از Gulzar یا Noto Nastaliq Urdu و در کاربردهای بسیار کوتاه و نمایشی از Lalezar استفاده کنی. فونت تزئینی را برای متن طولانی یا ریز به‌کار نبر. در یک ویدئو از تکرار یکنواخت یک فونت پرهیز کن، اما تنوع را هماهنگ نگه دار. اگر مطمئن نیستی font=auto انتخاب شود.",
       "- دستورهای چندخطی را مستقل و دقیق تفسیر کن: هر خط یا بند می‌تواند یک درخواست جدا باشد. یک ویژگی تایپوگرافی را فقط به همان متن/بخش/صحنه‌ای نسبت بده که در همان دستور هدف قرار گرفته است؛ واژه‌هایی مانند «یک بخش»، «بخشی از شعر» یا «فقط این قسمت» هرگز به معنی همه متن‌ها یا همه صحنه‌ها نیستند. اگر کاربر فقط یک بخش را نستعلیق یا عمودی خواست، فقط یک لایه متنی مشخص و مرتبط را با همان ویژگی تنظیم کن و سایر لایه‌ها را با فونت و جهت متناسب خودشان نگه دار. اگر هدف دقیق مشخص نیست، یک بخش مناسب را انتخاب کن؛ کل شعر را تغییر نده. فقط عبارت‌هایی مانند «همه متن‌ها»، «تمام شعر» یا «در تمام صحنه‌ها» اجازه تعمیم سراسری می‌دهند. دستور مربوط به فونت یا جهت نوشتار را هرگز به متن قابل نمایش تبدیل نکن.",
        "- متن آموزشی فارسی باید با سرعت حداکثر حدود ۲٫۴ کلمه در ثانیه زمان نمایش داشته باشد؛ جمله‌های طولانی را کوتاه و بین لایه‌ها مکث کافی بگذار. هرگز برای جا دادن متن، آن را سریع رد نکن.",
       activeNaviRequestedDuration?("       - بودجه خوانایی این ویدئو دقیق است: مجموع متن قابل‌نمایش تمام صحنه‌ها حداکثر "+Math.floor(Number(activeNaviRequestedDuration)*2.4)+" کلمه باشد (۲٫۴ کلمه در ثانیه × "+activeNaviRequestedDuration+" ثانیه). این سقف را پیش از طراحی روایت رعایت کن؛ نکته‌های فرعی را حذف و هر لایه را به یک جمله کوتاه و روشن تبدیل کن؛ برای جا دادن متن، سرعت نمایش را بالا نبر."): "       - متن هر صحنه را موجز نگه دار؛ هر لایه فقط یک پیام کوتاه و مستقل داشته باشد.",
