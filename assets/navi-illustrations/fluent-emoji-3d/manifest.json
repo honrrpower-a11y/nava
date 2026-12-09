@@ -502,6 +502,20 @@
       "label": "نت‌های موسیقی",
       "format": "png",
       "path": "assets/navi-illustrations/fluent-emoji-3d/musical_notes_3d.png"
+    },
+    {
+      "id": "desktop-computer",
+      "category": "technology",
+      "label": "کامپیوتر رومیزی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/desktop_computer_3d.png"
+    },
+    {
+      "id": "robot",
+      "category": "technology",
+      "label": "ربات",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/robot_3d.png"
     }
   ],
   "additionalSources": [
