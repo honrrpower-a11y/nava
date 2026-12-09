@@ -1145,7 +1145,7 @@
       naviIllustrationManifestPromise ||= fetch(new URL("assets/navi-illustrations/fluent-emoji-3d/manifest.json",document.baseURI))
         .then(response=>{if(!response.ok)throw new Error("NAVI illustration manifest unavailable");return response.json();});
       naviIllustrationManifestPromise.then(manifest=>{
-        const asset=Array.isArray(manifest?.assets)?manifest.assets.find(item=>item?.id===id&&["png","svg"].includes(item?.format)):null;
+        const asset=Array.isArray(manifest?.assets)?manifest.assets.find(item=>item?.id===id&&item?.format==="png"):null;
         if(!asset?.path)throw new Error("NAVI illustration asset missing: "+id);
         return new Promise((resolve,reject)=>{
           const image=new Image();
