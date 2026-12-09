@@ -15,7 +15,8 @@ test("NAVI renderer resolves local 3D and 2D illustrations", () => {
   assert.ok(video.includes("naviIllustrationIds={"));
   assert.ok(video.includes("const illustration=getNaviIllustration(element.symbol)"));
   assert.ok(video.includes("ctx.drawImage(illustration,-bw/2,-bh/2,bw,bh)"));
-  assert.ok(video.includes('item?.format==="png"'));\n  assert.ok(!video.includes('["png","svg"].includes(item?.format)'));
+  assert.ok(video.includes('item?.format==="png"')));
+  assert.ok(!video.includes('["png","svg"].includes(item?.format)'));
 });
 
 test("NAVI keeps a Canvas fallback when a local illustration is unavailable", () => {
