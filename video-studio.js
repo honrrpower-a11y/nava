@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",naviAutoRenderPending=false,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",naviAutoRenderPending=false,naviPlanRepairWatchdog=null,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -838,6 +838,7 @@
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
     if(event.detail?.videoPlan!==true||event.detail?.service!=="ویدئو و صدا")return;
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
+    if(naviPlanRepairWatchdog){clearTimeout(naviPlanRepairWatchdog);naviPlanRepairWatchdog=null;}
     const reply=String(event.detail.reply||"").trim();
     if(!reply)return;
     let applied=false,applyError="",retryStatus="";
@@ -851,8 +852,17 @@
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: نکته واقعیِ جاافتاده را در یک یا چند لایه متنی کوتاه و خوانا در صحنه مرتبط بیاور، از تکرار و افزودن توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
-        if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
+        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\n"+repairDurationRule+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<3 یا graphicElements.icon.missing است، فقط همان صحنهٔ بدون عکس را با ۳ تا ۸ عنصر گرافیکی معتبر و حداقل یک icon کامل کن؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: نکته واقعیِ جاافتاده را در یک یا چند لایه متنی کوتاه و خوانا در صحنه مرتبط بیاور، از تکرار و افزودن توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief کامل با title و purpose و audience و keyMessage و narrative و contentOutline را نگه دار؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۳ تا ۸ graphicElements شامل دست‌کم یک icon معنایی مرتبط داشته باشد؛ نزدیک‌ترین تصویرک معنایی را انتخاب کن و از symbolهای پشتیبانی‌شدهٔ prompt اصلی استفاده کن. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
+        if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)})){
+          naviPlanRepairWatchdog=setTimeout(()=>{
+            naviPlanRepairWatchdog=null;
+            if(!smartAutoBuild)return;
+            smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
+            const timeoutStatus="پاسخ اصلاحی NAVI در زمان مجاز دریافت نشد؛ بازبینی متوقف شد و هیچ طرح ناقصی اعمال نشد. بریف و عکس‌ها حفظ شده‌اند؛ دوباره تلاش کن.";
+            resultStatusNavi(timeoutStatus);if(event.detail)event.detail.status=timeoutStatus;
+          },90000);
+          return;
+        }
       }
       smartAutoBuild=false;
       if(applied){
@@ -871,6 +881,7 @@
       }
       smartAutoBuildMode=null;
       naviPlanRetryCount=0;
+      if(naviPlanRepairWatchdog){clearTimeout(naviPlanRepairWatchdog);naviPlanRepairWatchdog=null;}
     }else if(event.detail){
       event.detail.status=applied?"طرح اختصاصی ناوی با موفقیت اعمال شد.":applyError?"اعمال طرح با خطا متوقف شد: "+applyError:"طرح ناوی قابل اعمال نبود؛ جزئیات در پنل ساخت ویدئو نمایش داده شد.";
     }
