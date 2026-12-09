@@ -63,7 +63,7 @@ test("no-photo video scenes support topic-matched built-in Canvas illustrations"
     assert.ok(video.includes(`"${symbol}"`), `Missing allowed symbol ${symbol}`);
   }
   assert.match(video, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
-  assert.match(video, /graphicElements\.length<3\|\|graphicElements\.length>16/);
+  assert.match(video, /graphicElements\.length<4\|\|graphicElements\.length>16/);
   assert.match(video, /نزدیک‌ترین تصویرک معنایی را انتخاب کن/);
   assert.match(video, /style==="glass"/);
   assert.match(video, /rgba\(255,255,255,\.46\)/);
@@ -408,4 +408,19 @@ test("NAVI video requires an explicit per-layer font rationale", () => {
   assert.match(video, /missingFontReasons/);
   assert.match(video, /برای هر لایه متنی fontReason کوتاه و مشخص بده/);
   assert.match(video, /fontReason:"خوانایی و تناسب با لحن این عبارت"/);
+});
+
+test("NAVI no-photo graphics use richer renderer primitives and intentional composition variety", () => {
+  for (const primitive of ["wave", "polygon", "hexagon", "star"]) {
+    assert.ok(video.includes(`case "${primitive}"`) || video.includes(`case "${primitive}":`), `Missing renderer for ${primitive}`);
+  }
+  assert.match(video, /graphicElements\.length<4\|\|graphicElements\.length>16/);
+  assert.match(video, /حداقل سه نوع متفاوت عنصر در هر صحنه/);
+  assert.match(video, /ترکیب و جایگاه عناصر بین صحنه‌های متوالی تکراری نباشد/);
+  assert.match(video, /یک عنصر قهرمانِ بزرگ و معنادار/);
+  assert.match(video, /مستطیل بزرگ و مات پشت متن/);
+  assert.match(video, /graphicElements\.length<4/);
+  assert.match(video, /if \(elements\.length >= 4\) break;/);
+  assert.match(video, /graphicElements\.count<4/);
+  assert.match(video, /اگر graphicElements\.count<4/);
 });
