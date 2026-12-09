@@ -472,7 +472,7 @@
           : { enabled: false, shape: "portrait", title: "" }
       };
     });
-    if(!scenes.length){if(plan.scenes.some(scene=>!String(scene?.graphicReason||"").trim())){resultStatusNavi("برای هر صحنه بدون عکس، دلیل گرافیکی اختصاصی ثبت نشده است.");return false;}if(plan.scenes.some(scene=>!Array.isArray(scene.graphicElements)||scene.graphicElements.length<4||!scene.graphicElements.some(element=>element?.type==="icon"))){resultStatusNavi("گرافیک صحنه بدون عکس کامل نیست؛ حداقل چهار عنصر و یک تصویرک مرتبط لازم است.");return false;}}
+    if(!scenes.length&&plan.scenes.some(scene=>!String(scene?.graphicReason||"").trim())){resultStatusNavi("برای هر صحنه بدون عکس، دلیل گرافیکی اختصاصی ثبت نشده است.");return false;}
     // Deterministically repair incomplete no-photo graphics before validation.
     // These are renderer-safe primitives, so a missing icon/shape never triggers
     // a slow second model call for a repair the client can perform exactly.
@@ -560,6 +560,8 @@
       }
       scene.graphicElements = elements.slice(0, 16);
     });
+    // Validate only after deterministic repair has supplied missing renderer-safe elements.
+    if(!scenes.length&&plan.scenes.some(scene=>!Array.isArray(scene.graphicElements)||scene.graphicElements.length<4||!scene.graphicElements.some(element=>element?.type==="icon"))){resultStatusNavi("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست؛ طرح تولید نشد.");return false;}
     // NAVI interprets the brief semantically before the renderer validates the plan.
     // Production instructions are metadata, never material that must be printed on screen.
     const normalizeBriefText=value=>String(value||"").toLowerCase()
