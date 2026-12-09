@@ -790,9 +790,9 @@
     });
     const persistence=$("navaVideoTextPersistence");if(persistence&&["keep","replace"].includes(plan.textPersistence))persistence.value=plan.textPersistence;
     if(["portrait","landscape"].includes(plan.format))formatInput.value=plan.format;
-    renderNaviBriefPreview(creativeBrief,plan.scenes);refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("بریف NAVI نمایش داده شد و محتوای آن در "+plan.scenes.length+" صحنه ویدئو قرار گرفت.");return true;
+    creativeBrief.sceneGraphicReasons=plan.scenes.filter(scene=>!Array.isArray(scene.images)||!scene.images.length).map(scene=>String(scene.graphicReason||""));renderNaviBriefPreview(creativeBrief);refreshScenePhotoOptions();resize();drawFrame(0);updateReady();resultStatusNavi("بریف NAVI نمایش داده شد و محتوای آن در "+plan.scenes.length+" صحنه ویدئو قرار گرفت.");return true;
   }
-  function renderNaviBriefPreview(brief,plannedScenes=[]){
+  function renderNaviBriefPreview(brief){
     const status=$("navaVideoNaviResult");
     if(!status||!brief||typeof brief!=="object")return;
     let panel=$("navaVideoBriefPreview");
@@ -805,7 +805,7 @@
     }
     const body=panel.querySelector("#navaVideoBriefPreviewBody");if(!body)return;body.replaceChildren();
     const add=(label,value)=>{const text=String(value||"").trim();if(!text)return;const row=document.createElement("p");row.style.margin="0";const strong=document.createElement("strong");strong.textContent=label+"؛ ";const span=document.createElement("span");span.textContent=text;row.append(strong,span);body.append(row);};
-    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق گرافیک کلیپ بدون عکس",brief.graphicDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);if(Array.isArray(plannedScenes)){plannedScenes.filter(scene=>!Array.isArray(scene.images)||!scene.images.length).forEach((scene,index)=>add("تصمیم گرافیکی صحنه "+(index+1),scene.graphicReason));}
+    add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق گرافیک کلیپ بدون عکس",brief.graphicDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);if(Array.isArray(brief.sceneGraphicReasons))brief.sceneGraphicReasons.forEach((reason,index)=>add("تصمیم گرافیکی صحنه "+(index+1),reason));
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
