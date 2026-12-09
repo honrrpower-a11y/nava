@@ -420,4 +420,7 @@ test("NAVI no-photo graphics use richer renderer primitives and intentional comp
   assert.match(video, /یک عنصر قهرمانِ بزرگ و معنادار/);
   assert.match(video, /مستطیل بزرگ و مات پشت متن/);
   assert.match(video, /graphicElements\.length<4/);
+  assert.match(video, /if \(elements\.length >= 4\) break;/);
+  assert.match(video, /graphicElements\.count<4/);
+  assert.match(video, /اگر graphicElements\.count<4/);
 });
