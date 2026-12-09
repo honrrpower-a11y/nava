@@ -396,6 +396,14 @@ test("NAVI video rejects production instructions leaking into visible scene copy
   assert.match(video, /در متن صحنه‌ها دستورهای تولید یا توضیحات خطاب به NAVI دیده شد/);
 });
 
+test("NAVI itself must choose an explicit semantic font for each generated text layer", () => {
+  assert.match(video, /خود NAVI است، نه یک الگوی ثابت یا انتخاب تصادفی/);
+  assert.match(video, /برای هر لایه یک خانواده فونت مشخص و مناسب در فیلد font/);
+  assert.match(video, /font=auto نگذار/);
+  assert.match(video, /خودت خانواده فونت مشخص را انتخاب کن و مقدار font را صریحاً/);
+  assert.match(video, /همه متن‌ها را بی‌دلیل یک‌فونتی نکن/);
+});
+
 test("NAVI video requires an explicit per-layer font rationale", () => {
   assert.match(video, /missingFontReasons/);
   assert.match(video, /برای هر لایه متنی fontReason کوتاه و مشخص بده/);
