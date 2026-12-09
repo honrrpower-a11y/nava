@@ -234,7 +234,7 @@ jobs:
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
           assert.match(js, /briefInterpretation\.copyMode/, "NAVI must classify generated versus verbatim copy and separate production instructions from video content.");
           assert.match(js, /briefInterpretation را با copyMode برابر generate یا verbatim/, "Automatic plan repair must preserve NAVI semantic brief classification.");
-          assert.match(js, /۳ تا ۸ graphicElements/, "Automatic plan repair must preserve NAVI-authored no-photo graphic requirements.");
+          assert.match(js, /۴ تا ۸ graphicElements/, "Automatic plan repair must preserve NAVI-authored no-photo graphic requirements.");
           assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
           assert.ok(js.includes("const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[]"), "The renderer must execute graphic primitives authored by NAVI.");
           assert.match(js, /element.type==="icon"/, "The renderer must validate NAVI-selected semantic pictogram types.");
