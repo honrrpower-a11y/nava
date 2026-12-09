@@ -424,3 +424,13 @@ test("NAVI no-photo graphics use richer renderer primitives and intentional comp
   assert.match(video, /graphicElements\.count<4/);
   assert.match(video, /اگر graphicElements\.count<4/);
 });
+test("no-photo video graphics are directed by NAVI's brief and per-scene rationale", () => {
+  assert.match(video, /!scenes\.length&&\!\(typeof creativeBrief\.graphicDirection==="string"/);
+  assert.match(video, /scene\?\.graphicReason/);
+  assert.match(video, /graphicElements باید اجرای دقیق همین تصمیم باشند/);
+  assert.match(video, /creativeBrief\.sceneGraphicReasons=plan\.scenes\.filter/);
+  assert.match(video, /منطق گرافیک کلیپ بدون عکس/);
+  assert.match(video, /تصمیم گرافیکی صحنه/);
+  assert.match(video, /imageNames\.length \? \[\] : \[/);
+  assert.match(video, /graphicElements\.length<4/);
+});
