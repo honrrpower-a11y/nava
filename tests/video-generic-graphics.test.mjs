@@ -13,6 +13,9 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
   assert.match(video, /points\.length<2\|\|element\.points\.length>24/);
   assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
+  assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
+  assert.match(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
+  assert.doesNotMatch(video, /graphicElements\.icon\.missing/);
 });
 
 test("generic path graphics remain local and deterministic without image-generation or network services", () => {
