@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const video = readFileSync(new URL("../video-studio.js", import.meta.url), "utf8");
@@ -433,4 +433,20 @@ test("no-photo video graphics are directed by NAVI's brief and per-scene rationa
   assert.match(video, /تصمیم گرافیکی صحنه/);
   assert.match(video, /imageNames\.length \? \[\] : \[/);
   assert.match(video, /graphicElements\.length<4/);
+});
+
+test("no-photo video renderer has detailed local 2D semantic illustrations", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../assets/navi-illustrations/fluent-emoji-3d/manifest.json", import.meta.url), "utf8"));
+  const ids = ["mountain-2d", "brain-2d", "heart-2d", "runner-2d", "robot-2d", "smartphone-2d"];
+  for (const id of ids) {
+    const asset = manifest.assets.find(item => item.id === id && item.style === "2D-vector");
+    assert.ok(asset, `Missing 2D illustration manifest entry: ${id}`);
+    assert.ok(existsSync(new URL("../" + asset.path.replace(/^assets\//, "assets/"), import.meta.url)), `Missing 2D illustration file: ${asset.path}`);
+  }
+  assert.match(video, /mountain:"mountain-2d"/);
+  assert.match(video, /brain:"brain-2d"/);
+  assert.match(video, /heart:"heart-2d"/);
+  assert.match(video, /runner:"runner-2d"/);
+  assert.match(video, /robot:"robot-2d"/);
+  assert.match(video, /smartphone:"smartphone-2d"/);
 });
