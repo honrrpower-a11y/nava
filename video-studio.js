@@ -451,7 +451,7 @@
         imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(requestedImageSound, allowed.imageSound, "none") : "none",
         imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(requestedImageSoundDelay||0,Number(scene.duration)||4)) : 0,
         imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(requestedImageSoundReason||"").slice(0,180) : "",
-        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const type=rawType==="shape"?(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star"].includes(shapeType)?shapeType:"circle"):({rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"}[rawType]||rawType); const rawSound=String(element.motion||"static"); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy"}[rawSymbol]||rawSymbol); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
+        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const type=rawType==="shape"?(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","ring","chevron","path"].includes(shapeType)?shapeType:"circle"):({rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"}[rawType]||rawType); const rawSound=String(element.motion||"static"); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy"}[rawSymbol]||rawSymbol); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
@@ -707,7 +707,8 @@
       const graphicElements=Array.isArray(scene.graphicElements)?scene.graphicElements:[];
       // The current floor is four; graphicElements.length<3 was the previous minimum.
       if(!scene.images.length&&(graphicElements.length<4||graphicElements.length>16||!graphicElements.some(element=>element?.type==="icon")))return true;
-      if(graphicElements.some(element=>!element||(!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","icon"].includes(element.type)||(element.type==="icon"&&!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)&&!Object.prototype.hasOwnProperty.call(naviIllustrationIds,element.symbol)))||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
+      if(graphicElements.some(element=>!element||(!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","ring","chevron","path","icon"].includes(element.type)||(element.type==="icon"&&!["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"].includes(element.symbol)&&!Object.prototype.hasOwnProperty.call(naviIllustrationIds,element.symbol)))||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
+      if(graphicElements.some(element=>element?.type==="path"&&(!Array.isArray(element.points)||element.points.length<2||element.points.length>24||element.points.some(point=>!Array.isArray(point)||point.length<2||!point.slice(0,2).every(value=>Number.isFinite(Number(value))&&Number(value)>=-1&&Number(value)<=1)))))return true;
       const hasText=scene.layers.some(layer=>String(layer?.text||"").trim());
       if(scene.contentMode==="image"&&(hasText||!scene.images.length))return true;
       if(scene.contentMode==="text"&&(scene.images.length||!hasText))return true;
@@ -1228,6 +1229,34 @@
           for(let step=0;step<=48;step++){const t=step/48;ctx.lineTo(-bw/2+bw*t,Math.sin(t*Math.PI*2*cycles+(Number(elapsed)||0)*.7)*amplitude);}
           ctx.stroke();break;
         }
+        case "ring":{
+          const inner=Math.max(.12,Math.min(.88,Number(element.innerScale)||.68));
+          ctx.beginPath();ctx.ellipse(0,0,bw/2,bh/2,0,0,Math.PI*2);ctx.stroke();
+          if(element.double!==false){ctx.beginPath();ctx.ellipse(0,0,bw*inner/2,bh*inner/2,0,0,Math.PI*2);ctx.stroke();}
+          break;
+        }
+        case "chevron":{
+          ctx.beginPath();ctx.moveTo(-bw*.42,-bh*.38);ctx.lineTo(0,0);ctx.lineTo(-bw*.42,bh*.38);
+          ctx.moveTo(0,-bh*.38);ctx.lineTo(bw*.42,0);ctx.lineTo(0,bh*.38);ctx.stroke();break;
+        }
+        case "path":{
+          const points=Array.isArray(element.points)?element.points:[];
+          if(points.length>=2){
+            const visible=motion==="draw"?Math.max(1,Math.ceil((points.length-1)*reveal)):points.length-1;
+            const fraction=motion==="draw"?Math.max(0,Math.min(1,(points.length-1)*reveal-(visible-1))):1;
+            const pointAt=i=>Array.isArray(points[i])?points[i]:[points[i]?.x,points[i]?.y];
+            const first=pointAt(0);ctx.beginPath();ctx.moveTo(Number(first[0])*bw/2,Number(first[1])*bh/2);
+            for(let i=1;i<=visible&&i<points.length;i++){
+              const previous=pointAt(i-1),next=pointAt(i);
+              if(i===visible&&motion==="draw"&&visible<points.length-1){
+                const t=fraction;ctx.lineTo((Number(previous[0])+(Number(next[0])-Number(previous[0]))*t)*bw/2,(Number(previous[1])+(Number(next[1])-Number(previous[1]))*t)*bh/2);
+              }else ctx.lineTo(Number(next[0])*bw/2,Number(next[1])*bh/2);
+            }
+            if(element.closed===true&&reveal>=1)ctx.closePath();
+            if(element.closed===true&&filled&&reveal>=1)ctx.fill();else ctx.stroke();
+          }
+          break;
+        }
         case "polygon":
         case "hexagon":
         case "star":{
@@ -1639,7 +1668,7 @@
       "- حرکت را از روی کانون و کادر انتخاب کن: اگر سوژه نزدیک لبه است، پن آرام را طوری انتخاب کن که سوژه به مرکز امن نزدیک شود و از برش آن جلوگیری شود؛ اگر کانون مرکزی است slow-zoom ملایم یا slow-pull مناسب‌تر است. حرکت یکسان را پشت سر هم تکرار نکن و هیچ‌وقت لرزش، چرخش دوربین یا زوم تهاجمی نساز.",
       "- در هر صحنه بدون عکس، طراحی گرافیکی باید از خود تصمیم خلاقانه تو بیاید: بین ۳ تا ۸ عنصر از graphicElements انتخاب کن و آن‌ها را با توجه به مفهوم همان صحنه در موقعیت، اندازه، رنگ، چرخش و حرکت مستقل بچین. از استعاره بصری، دیاگرام، مسیر، مقایسه، نمودار یا ترکیب انتزاعی متناسب با موضوع استفاده کن؛ فقط متن روی پس‌زمینه نگذار.",
       "- در صحنه‌های متوالی بدون عکس، ترکیب‌بندی و خانواده عناصر را عوض کن؛ یک قاب، چند دایره یا یک نمودار ثابت را در همه صحنه‌ها تکرار نکن. عناصر باید نقش معنایی در روایت داشته باشند، نه تزئین تصادفی. خودت تصمیم بگیر چه چیزی مفهوم را بهتر توضیح می‌دهد.",
-      "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type یکی از rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow باشد. این primitiveها را با توجه به مفهوم طراحی کن و فقط به شکل‌های نمونه محدود نشو.",
+      "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type می‌تواند rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow/wave/polygon/hexagon/star/ring/chevron/path باشد. برای path، points آرایه‌ای از ۲ تا ۲۴ جفت مختصات نسبی در بازهٔ ۱- تا ۱+ است؛ از آن برای رسم مسیرها، شاخه‌ها، خطوط اتصال و سیلوئت‌های ساده استفاده کن؛ closed=true مسیر را می‌بندد. ring حلقه‌های هم‌مرکز و chevron جهت یا حرکت را نشان می‌دهد. عناصر پایه را با هم ترکیب کن تا تصویرسازی اختصاصی همان موضوع ساخته شود؛ به نمادهای ازپیش‌ساخته محدود نشو و از شکل‌های بی‌ربط برای پرکردن تعداد استفاده نکن.",
       "- قاب تزئینی، چیدمان چندتایی و پس‌زمینه رنگی را فقط وقتی انتخاب کن که به روایت کمک کند؛ سادگی حرفه‌ای بهتر از تزئینات بی‌دلیل است.",
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",
