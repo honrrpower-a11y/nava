@@ -32,8 +32,8 @@ const request=[
 "فقط بر اساس دادهٔ واقعی زیر قضاوت کن؛ ادعای شنیدن صدای واقعی نکن. اگر داده‌ای برای قضاوت کافی نیست، عدم قطعیت را توضیح بده.",
 "پیش‌نویس: "+JSON.stringify({melody:piece.melody,chords:piece.chords,bpm:piece.bpm,meter:piece.meter}),
 "تحلیل محاسباتی مستقل: "+JSON.stringify(musicalAnalysis),
-"درخواست و زمینه: "+JSON.stringify(context)
-].join("\\n\\n");
+"اطلاعات پروژه:\n"+JSON.stringify(context,null,2)
+].join("\n\n");
 const status=card.querySelector(".composition-status-live");
 if(status)status.textContent="پیش‌نویس اولیه آماده شد؛ NAVI اکنون آن را از نظر آهنگ‌سازی بررسی می‌کند…";
 const result=window.navaCompositionNaviRequest?.({message:request,context});
