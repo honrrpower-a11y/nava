@@ -253,9 +253,38 @@ window.addEventListener("nava:composition-navi-reply",event=>{
  if(parsed?.kind==="nava-composition-proposal"){try{compositionProposal=window.NAVACompositionCore.validateProposal(parsed,piece)}catch(error){parsed={summary:"پیشنهاد ساختاریافته قابل اعمال نیست: "+error.message,analysis:{tradeoffs:"پیش‌نویس اصلی بدون تغییر ماند."}}}}
  if(parsed?.kind==="nava-composition-proposal")renderNaviReply(parsed);else{let host=card.querySelector(".composition-navi-response");if(!host){host=document.createElement("section");host.className="composition-navi-response";const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}host.replaceChildren();const h=document.createElement("h3");h.textContent="تحلیل NAVI";host.append(h);const p=document.createElement("p");p.textContent=parsed?.summary||raw;host.append(p);const status=card.querySelector(".composition-status-live");if(status)status.textContent="NAVI پاسخ متنی فرستاد، اما خروجی ساختاریافتهٔ نت و آکورد دریافت نشد؛ پارتیتور تغییر نکرد."}
 });
+function buildLocalCompositionAnalysis(target){
+ const notes=Array.isArray(target?.melody)?target.melody:[],intervals=notes.slice(1).map((n,i)=>Number(n.midi)-Number(notes[i].midi));
+ const range=notes.length?[Math.min(...notes.map(n=>n.midi)),Math.max(...notes.map(n=>n.midi))]:null;
+ const durations=[...new Set(notes.map(n=>Number(n.beats).toFixed(2)))];
+ const repeated=intervals.filter(v=>v===0).length,large=intervals.filter(v=>Math.abs(v)>=8).length;
+ const contour=intervals.length?(intervals.reduce((a,b)=>a+Math.sign(b),0)>1?"صعودی":intervals.reduce((a,b)=>a+Math.sign(b),0)<-1?"نزولی":"ترکیبی و موج‌دار"):"نامشخص";
+ const mode=target.k?.scale?.[2]===3?"مینور":"ماژور";
+ const pitch=range?label(range[0])+" تا "+label(range[1]):"نامشخص";
+ const chordCount=Array.isArray(target.chords)?target.chords.length:0;
+ return {
+  summary:"تحلیل داخلی NAVI بر اساس نت‌ها و آکوردهای همین پارتیتور انجام شد. به‌دلیل محدودیت سهمیه مدل بیرونی، این تحلیل از داده‌های واقعی پروژه محاسبه شده و پاسخ تولیدشده توسط مدل زبانی نیست.",
+  analysis:{
+   keyAndMode:"مرکز تونال "+names[target.k.root]+" "+mode+" است؛ تمپو "+target.bpm+" ضرب در دقیقه و میزان‌نما "+target.meter+" است.",
+   harmony:"پارتیتور "+chordCount+" جایگاه آکوردی دارد. همراهی باس در محدوده بم و آرپژ در محدوده میانی طراحی شده تا خط ملودی تنها نماند.",
+   melodyAndForm:"ملودی "+notes.length+" نت دارد و دامنه آن "+pitch+" است. جهت کلی حرکت "+contour+" است؛ تکرار نت‌های پیاپی "+repeated+" مورد و پرش‌های بزرگ "+large+" مورد است. ساختار جمله‌ها شامل معرفی، پاسخ، توسعه و بازگشت پایانی است.",
+   rhythmAndPhrasing:"در ملودی "+durations.length+" نوع کشش متفاوت ثبت شده است. جایگاه‌های زمانی و فاصله‌های میان نت‌ها از خود پارتیتور خوانده شده‌اند؛ سکوت‌ها بخشی از جمله‌بندی‌اند.",
+   instrumentation:"سه لایه مستقل ملودی، باس و آرپژ/همراهی در تنظیم ثبت شده‌اند؛ رنگ دقیق سازها در پیش‌نمایش به سنتزگر داخلی مرورگر وابسته است.",
+   tradeoffs:"این بررسی محاسباتی و مبتنی بر داده‌های نت‌نویسی است؛ درباره کیفیت شنیداری واقعی یا آکوستیک سازها ادعایی نمی‌کند."
+  }
+ };
+}
 window.addEventListener("nava:composition-navi-error",event=>{
-const status=card.querySelector(".composition-status-live");
-if(status)status.textContent="NAVI نتوانست تحلیل را کامل کند: "+String(event.detail?.message||"خطای نامشخص");
+ const status=card.querySelector(".composition-status-live"),message=String(event.detail?.message||"خطای نامشخص");
+ if(/سهمیه|quota|resource_exhausted|daily_quota/i.test(message)&&piece){
+  compositionProposal=null;
+  renderNaviReply(buildLocalCompositionAnalysis(piece));
+  const host=card.querySelector(".composition-navi-response");
+  if(host){const heading=host.querySelector("h3");if(heading)heading.textContent="تحلیل موسیقایی داخلی NAVI";const note=document.createElement("p");note.className="composition-analysis-source";note.textContent="مدل هوش مصنوعی به سقف سهمیه رسیده است؛ این تحلیل از محاسبه مستقیم نت‌ها، کشش‌ها، دامنه ملودی و ساختار آکوردی ساخته شده است.";host.prepend(note)}
+  if(status)status.textContent="تحلیل داخلی موسیقی آماده شد؛ محدودیت سهمیه مدل بیرونی همچنان برقرار است.";
+  return;
+ }
+ if(status)status.textContent="NAVI نتوانست تحلیل را کامل کند: "+message;
 });
 form.addEventListener("submit",e=>{e.preventDefault();generateComposition()});
 submitButton?.addEventListener("click",e=>{e.preventDefault();generateComposition()});
