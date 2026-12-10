@@ -168,7 +168,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
     midi: [67, 69, 71, 74, 72, 71, 69, 67, 71, 74, 76, 74, 72, 71, 69, 67][i],
     bar: Math.floor(i / 4),
     beat: [0, 0.5, 2, 2.5][i % 4],
-    beats: [0.5, 1.5, 0.5, 1.5][i % 4]
+    beats: [0.5, 0.5, 0.5, 1.5][i % 4]
   }));
   const chords = [
     [55, 59, 62], [57, 60, 64], [59, 62, 66], [55, 59, 62],
@@ -218,6 +218,11 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
   await expect(editor.locator('.composition-score-meta')).toContainText('104 BPM');
   await expect(editor.locator('[data-note-index="0"]')).toHaveValue('67');
+  const firstRhythm = editor.locator('[data-duration-index="1"]');
+  await expect(firstRhythm).toHaveValue('0.5');
+  await firstRhythm.selectOption('1');
+  await expect(firstRhythm).toHaveValue('1');
+  await expect(editor.locator('.composition-note-duration').nth(1)).toHaveText('سیاه');
   await editor.getByRole('button', { name: 'بازگردانی نسخهٔ قبلی' }).click();
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: A مینور');
   await expect(editor.locator('.composition-score-meta')).toContainText('92 BPM');
