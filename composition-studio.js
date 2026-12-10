@@ -152,8 +152,8 @@ for(let ch=0;ch<2;ch++){const data=impulse.getChannelData(ch);for(let i=0;i<leng
 convolver.buffer=impulse;const wet=ctx.createGain();wet.gain.value=.12;master.connect(convolver);convolver.connect(wet);wet.connect(comp);comp.connect(ctx.destination);
 ctx.__navaMaster=master;
 }
-function voice(midi,start,duration,velocity,patch){
-const f=440*Math.pow(2,(midi-69)/12),amp=ctx.createGain(),filter=ctx.createBiquadFilter();
+function voice(midi,start,duration,velocity,patch,cents=0){
+const f=440*Math.pow(2,(midi-69+cents/100)/12),amp=ctx.createGain(),filter=ctx.createBiquadFilter();
 filter.type="lowpass";filter.frequency.setValueAtTime(patch.cutoff,start);filter.Q.value=.55;
 const attack=Math.min(patch.attack,duration*.24),decay=Math.min(patch.decay,duration*.24),sustainAt=start+attack+decay,end=start+duration,releaseAt=Math.max(sustainAt,end-Math.min(patch.release,duration*.34));
 amp.gain.setValueAtTime(.0001,start);amp.gain.linearRampToValueAtTime(Math.max(.008,velocity),start+attack);
@@ -172,7 +172,7 @@ async function play(target=piece){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error("مرورگر از پخش صوت پشتیبانی نمی‌کند.");
  initAudio();if(ctx.state!=="running")await ctx.resume();if(ctx.state!=="running")throw Error("مرورگر اجازهٔ شروع صدای پیش‌نمایش را نداد؛ یک‌بار دیگر دکمهٔ پخش را لمس کن.");
  stopPlaybackScheduler();const generation=playbackGeneration,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),unit=4/mi.denominator,events=[];
- const addEvent=(n,patch,velocity)=>{const position=(Number(n.bar)*mi.beats+Number(n.beat))*unit,duration=Number(n.beats)*unit;if(!Number.isFinite(position)||!Number.isFinite(duration)||duration<=0)return;events.push({position,duration,patch,velocity:Math.max(.025,Math.min(.2,Number(velocity)||.105)),midi:Number(n.midi)})};
+ const addEvent=(n,patch,velocity)=>{const position=(Number(n.bar)*mi.beats+Number(n.beat))*unit,duration=Number(n.beats)*unit;if(!Number.isFinite(position)||!Number.isFinite(duration)||duration<=0)return;events.push({position,duration,patch,velocity:Math.max(.025,Math.min(.2,Number(velocity)||.105)),midi:Number(n.midi),cents:Number(n.cents)||0})};
  const hasTracks=Array.isArray(target.tracks)&&target.tracks.length>0;
  if(hasTracks){target.tracks.forEach(track=>{const patch=getPatch(target,track.instrument);(track.notes||[]).forEach(n=>addEvent(n,patch,(n.velocity||86)/550))})}
  else{const patch=getPatch(target);target.melody.forEach(n=>addEvent(n,patch,.105));const totalBeats=(target.bars||16)*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const pitch=m<24?36+(m%12):m;addEvent({midi:pitch,bar:0,beat:(i*slot+j*.012/beat)/unit,beats:Math.max(.1,slot*.92/unit)},chordPatch,.022)}))}
@@ -187,7 +187,7 @@ async function play(target=piece){
   while(cursor<events.length&&events[cursor].start<=horizon){
    const event=events[cursor++];if(event.end<=current+.005)continue;
    const start=Math.max(event.start,current+.008),duration=Math.max(.035,event.end-start);
-   voice(event.midi,start,duration,event.velocity,event.patch);
+   voice(event.midi,start,duration,event.velocity,event.patch,event.cents);
   }
   if(cursor>=events.length&&current>=finalTime+.12){clearInterval(playbackTimer);playbackTimer=null}
  };
