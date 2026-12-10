@@ -35,7 +35,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 
   await page.evaluate(() => {
     class FakeAudioContext {
-      constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={};window.__compositionAudioStarted=0;}
+      constructor(){this.state='running';this.startedAt=performance.now();this.sampleRate=8000;this.destination={};window.__compositionAudioStarted=0;} get currentTime(){return (performance.now()-this.startedAt)/1000;}
       resume(){this.state='running';return Promise.resolve();}
       createOscillator(){return {frequency:{value:0,setValueAtTime(){}},connect(){},start(){window.__compositionAudioStarted++;},stop(){}};}
       createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
@@ -48,6 +48,9 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   });
   await editor.locator('#compositionPlay').click();
   await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBeGreaterThan(0);
+  const firstBatchVoices = await page.evaluate(() => window.__compositionAudioStarted || 0);
+  await page.waitForTimeout(650);
+  await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBeGreaterThan(firstBatchVoices);
   const firstNote = editor.locator('[data-note-index="0"]');
   const before = await firstNote.inputValue();
   const after = String(Number(before) === 72 ? 71 : Number(before) + 1);
@@ -241,7 +244,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.locator('.composition-track-item')).toHaveCount(3);
   await page.evaluate(() => {
     class FakeAudioContext {
-      constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;}
+      constructor(){this.state='running';this.startedAt=performance.now();this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;} get currentTime(){return (performance.now()-this.startedAt)/1000;}
       resume(){this.state='running';return Promise.resolve();}
       createOscillator(){return {frequency:{value:0,setValueAtTime(){}},connect(){},start(){window.__naviProposalAudioStarted++;},stop(){}};}
       createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
@@ -254,7 +257,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   });
   await editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' }).click();
   await expect.poll(() => page.evaluate(() => window.__naviProposalAudioStarted || 0)).toBeGreaterThan(0);
-  await expect(editor.locator('.composition-status-live')).toContainText('پخش نت‌ها زمان‌بندی شد');
+  await expect(editor.locator('.composition-status-live')).toContainText('زمان‌بندی مرحله‌ای پیش‌نمایش آغاز شد');
 
   await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
