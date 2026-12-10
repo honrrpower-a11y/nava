@@ -26,7 +26,14 @@ function validateProposal(value,current){
  if(cleanMelody.some((n,i)=>n.bar!==current.melody[i].bar||n.beat!==current.melody[i].beat||n.beats!==current.melody[i].beats))throw Error("جایگاه ریتمیک نت‌ها باید حفظ شود؛ برای تغییر ریتم باید نسخهٔ جداگانه طراحی شود.");
  if(!Array.isArray(chords)||chords.length!==current.chords.length||chords.some(ch=>!Array.isArray(ch)||ch.length<3||ch.length>4||ch.some(n=>!Number.isInteger(Number(n))||Number(n)<24||Number(n)>84)||new Set(ch.map(pitchClass)).size<3))throw Error("توالی آکورد پیشنهادی معتبر نیست.");
  const bpm=q.bpm===undefined?current.bpm:Number(q.bpm);if(!Number.isFinite(bpm)||bpm<30||bpm>240)throw Error("تمپوی پیشنهادی باید بین ۳۰ تا ۲۴۰ باشد.");
- return{...current,melody:cleanMelody,chords:chords.map(ch=>ch.map(Number)),bpm};
+ let k=current.k;
+ if(q.keyRoot!==undefined||q.mode!==undefined){
+  const root=q.keyRoot===undefined?Number(current.k?.root):Number(q.keyRoot);
+  const mode=q.mode===undefined?(current.k?.scale?.[2]===3?"minor":"major"):String(q.mode);
+  if(!Number.isInteger(root)||root<0||root>11||!["major","minor"].includes(mode))throw Error("گام یا مُد پیشنهادی معتبر نیست.");
+  k={...(current.k||{}),root,scale:mode==="minor"?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]};
+ }
+ return{...current,k,melody:cleanMelody,chords:chords.map(ch=>ch.map(Number)),bpm};
 }
 
 let api={meterInfo,vlq,midiBytes,musicXml ,analyze,validateProposal,pitchClass};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
