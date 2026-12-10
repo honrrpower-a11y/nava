@@ -4472,10 +4472,13 @@ async function sendMessageToNavi(options = {}) {
     }
     if (options.videoPlan === true) {
       window.dispatchEvent(new CustomEvent("nava:navi-error", { detail: { message } }));
+    } else if (options.compositionNavi === true) {
+      window.dispatchEvent(new CustomEvent("nava:composition-navi-error", { detail: { message } }));
+      return false;
     } else {
       showNaviReply("نشست ورودت پایان یافته است. لطفاً دوباره وارد شو.");
     }
-    return;
+    return false;
   }
 
   const storyPlan = options.storyPlan === true;
@@ -4520,7 +4523,7 @@ async function sendMessageToNavi(options = {}) {
   const requestVersion = naviSessionVersion;
   const activePageId = document.querySelector(".page.active")?.id || "homePage";
   // An explicit SEO handoff belongs to the SEO studio even if its assistant rail is floating over the homepage.
-  const isHomePage = activePageId === "homePage" && options.pageOverride !== "seoPage";
+  const isHomePage = activePageId === "homePage" && options.pageOverride !== "seoPage" && options.pageOverride !== "composePage";
   const videoEditorPanel = document.getElementById("navaVideoPanelVideo");
   const videoEditorMode = activePageId === "avPage" &&
     Boolean(document.getElementById("navaVideoEditor")) &&
@@ -4574,7 +4577,9 @@ async function sendMessageToNavi(options = {}) {
     ? "officePage"
     : options.pageOverride === "seoPage"
       ? "seoPage"
-      : officeRequestContext ? "officePage" : activePageId;
+      : options.pageOverride === "composePage"
+        ? "composePage"
+        : officeRequestContext ? "officePage" : activePageId;
   const resolvedRequestPage = options.storyPlan === true ? "storyPage" : requestPage;
   const activeOfficeFileInfo = officeRequestContext
     ? window.NavaOfficeTools?.getActiveFileInfo?.()
@@ -4823,6 +4828,7 @@ async function sendMessageToNavi(options = {}) {
       } else {
         showNaviReply(reply);
       }
+      if (resolvedRequestPage === "composePage") window.dispatchEvent(new CustomEvent("nava:composition-navi-reply", { detail: { reply } }));
       if (contentHandoff) window.dispatchEvent(new CustomEvent("nava:content-reply", { detail: { reply, seoHandoff: window.NAVA_SEO_CONTENT_HANDOFF || null } }));
       renderNaviNavigationSuggestion(data.navigation);
       if (contentHandoff) {
@@ -4949,7 +4955,11 @@ async function sendMessageToNavi(options = {}) {
     });
     console.error("NAVI connection error:", error);
 
-    if (options.adsCampaign === true) {
+    if (options.compositionNavi === true) {
+      window.dispatchEvent(new CustomEvent("nava:composition-navi-error", {
+        detail: { message: String(error?.message || "ارتباط با NAVI ناموفق بود.").slice(0, 500) }
+      }));
+    } else if (options.adsCampaign === true) {
       // Keep advertising failures inside the campaign workspace so users are
       // not left staring at an endless "waiting for NAVI" state.
       const resultHost = document.getElementById("adsCampaignResult");
@@ -4980,6 +4990,20 @@ async function sendMessageToNavi(options = {}) {
 }
 
 // SEO Studio: use the same direct, button-triggered request pattern as Story Studio.
+window.navaCompositionNaviRequest = function({ message, context } = {}) {
+  const cleanMessage = String(message || "").trim();
+  if (!cleanMessage) return false;
+  const service = "آهنگ‌سازی و نت‌نویسی";
+  if (Array.from(serviceSelect.options).some(option => option.value === service)) serviceSelect.value = service;
+  return sendMessageToNavi({
+    pageOverride: "composePage",
+    messageOverride: cleanMessage,
+    serviceOverride: service,
+    contextOverride: context && typeof context === "object" ? context : {},
+    compositionNavi: true
+  });
+};
+
 window.navaSeoNaviRequest = function({ message, context, strategy = false, seoStrategy = false, seoAction = false, seoContentQa = false, seoStrategyMode = "autonomous" } = {}) {
   const cleanMessage = String(message || "").trim();
   if (!cleanMessage) return false;
