@@ -156,7 +156,7 @@ async function play(target=piece){
   if(cursor>=events.length&&current>=finalTime+.12){clearInterval(playbackTimer);playbackTimer=null}
  };
  schedule();
- if(cursor<events.length)playbackTimer=setInterval(schedule,intervalMs);
+ if(cursor<events.length||ctx.currentTime<finalTime+.12)playbackTimer=setInterval(schedule,intervalMs);
 }
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
