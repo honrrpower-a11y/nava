@@ -103,10 +103,6 @@ const openFolds=[...card.querySelectorAll(".composition-fold")].map(el=>el.open)
 const restItems=restSegments().map((r,i)=>'<label class="composition-rest"><span>سکوت '+(i+1)+' · '+(r.kind==="start"?"ابتدای میزان":r.kind==="end"?"انتهای میزان":"میان نت‌ها")+' · میزان '+(r.bar+1)+'</span><select data-rest-index="'+i+'" aria-label="کشش سکوت '+(i+1)+'">'+restDurationOptions(r).map(v=>'<option value="'+v+'" '+(Math.abs(v-r.beats)<1e-8?'selected':'')+'>'+durationLabel(v,denominator)+'</option>').join('')+'</select></label>').join("");
 card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>پارتیتور و ملودی</h2><p class="composition-status-live" role="status">پیش‌نویس موسیقایی ساخته شد؛ ملودی جمله‌بندی و فرود مشخص دارد. این خروجی هنوز پیشنهاد تأییدشدهٔ NAVI نیست.</p><div class="composition-score-meta"><span>گام: '+names[piece.k.root]+' '+(piece.k.scale[2]===3?'مینور':'ماژور')+'</span><span>تمپو: '+piece.bpm+' BPM</span><span>میزان‌نما: '+piece.meter+'</span></div><h3>پارتیتور — نمایش ۴ میزان در هر صفحه</h3><div class="composition-staff-pager"><button type="button" class="btn-secondary" id="compositionStaffPrev" aria-label="صفحه قبلی">صفحه قبل</button><span id="compositionStaffPageLabel" aria-live="polite"></span><button type="button" class="btn-secondary" id="compositionStaffNext" aria-label="صفحه بعد">صفحه بعد</button></div><canvas id="compositionScoreCanvas" class="composition-score-canvas" aria-label="پیش‌نمایش ملودی روی حامل"></canvas><details class="composition-fold"><summary>پارت‌های تنظیم و سازبندی</summary><div class="composition-track-list">'+trackItems+'</div></details><details class="composition-fold"><summary>نت‌ها و ویرایش ملودی ('+piece.melody.length+' نت)</summary><p class="composition-duration-legend">راهنمای کشش: چنگ = نیم‌ضرب، سیاه = یک ضرب، سیاه نقطه‌دار = یک‌ونیم ضرب، سفید = دو ضرب.</p><div class="composition-note-grid">'+noteItems+'</div></details><details class="composition-fold"><summary>سکوت‌ها و ویرایش کشش ('+restSegments().length+' مورد)</summary><div class="composition-rest-grid">'+(restItems||'<p>در این پیش‌نویس سکوت میان نت‌ها وجود ندارد.</p>')+'</div></details><details class="composition-fold"><summary>توالی آکوردها ('+piece.chords.length+' آکورد)</summary><div class="composition-chord-row">'+piece.chords.map((a,i)=>'<span class="composition-chord">'+(i+1)+'. '+a.map(v=>names[v%12]).join(" · ")+'</span>').join("")+'</div></details><div class="composition-editor-actions"><button type="button" class="btn-primary" id="compositionPlay">▶ شنیدن پیش‌نمایش</button><button type="button" class="btn-secondary" id="compositionRegenerate">پیشنهاد تازه</button><button type="button" class="btn-secondary" id="compositionMidi">خروجی MIDI</button><button type="button" class="btn-secondary" id="compositionMusicXml">خروجی MusicXML</button></div><p class="studio-note">پیش‌نمایش فعلی با سنتزگر داخلی مرورگر ساخته می‌شود؛ برای صدای آکوستیک واقعی سازها به نمونه‌های صوتی (SoundFont) نیاز است.</p>';
 card.querySelectorAll(".composition-fold").forEach((el,i)=>{el.open=openFolds[i]===true});draw();$("compositionStaffPrev").onclick=()=>{staffPage=Math.max(0,staffPage-1);draw()};$("compositionStaffNext").onclick=()=>{staffPage=Math.min(Math.ceil((piece.bars||16)/4)-1,staffPage+1);draw()};card.querySelectorAll("[data-note-index]").forEach(el=>el.addEventListener("change",()=>{piece.melody[+el.dataset.noteIndex].midi=+el.value;draw()}));card.querySelectorAll("[data-duration-index]").forEach(el=>el.addEventListener("change",()=>{const index=+el.dataset.durationIndex;piece.melody[index].beats=Number(el.value);const note=el.closest(".composition-note");const status=card.querySelector(".composition-status-live");if(status)status.textContent="کشش نت "+(index+1)+" به «"+durationLabel(piece.melody[index].beats,denominator)+"» تغییر کرد؛ پخش و خروجی‌ها از مقدار جدید استفاده می‌کنند.";render();renderUndo()}));card.querySelectorAll("[data-rest-index]").forEach(el=>el.addEventListener("change",()=>{const rest=restSegments()[+el.dataset.restIndex],delta=Number(el.value)-rest.beats,mi=window.NAVACompositionCore.meterInfo(piece.meter),ns=piece.melody.filter(n=>n.bar===rest.bar).sort((a,b)=>a.beat-b.beat);if(rest.kind==="end"){const last=ns[ns.length-1],next=last.beats-delta;if(next<.25-1e-8){el.value=String(rest.beats);return}last.beats=next}else{const moving=rest.kind==="start"?ns:ns.filter(n=>n.beat>=rest.to-1e-8),last=ns[ns.length-1];if(last.beat+last.beats+delta>mi.beats+1e-8||moving.some(n=>n.beat+delta<-.001)){el.value=String(rest.beats);return}moving.forEach(n=>{n.beat+=delta})}const status=card.querySelector(".composition-status-live");if(status)status.textContent="کشش سکوت تغییر کرد؛ جایگاه یا کشش نت مجاور تنظیم شد و پخش و خروجی‌ها به‌روز شدند.";render();renderUndo()}));
-const importButton=document.createElement("button");importButton.type="button";importButton.className="btn-secondary";importButton.textContent="ورود فایل MIDI";
-const importInput=document.createElement("input");importInput.type="file";importInput.accept=".mid,.midi,audio/midi,audio/x-midi";importInput.hidden=true;importInput.setAttribute("aria-label","انتخاب فایل MIDI");
-importButton.onclick=()=>importInput.click();importInput.onchange=async()=>{const file=importInput.files?.[0];try{await importMidiFile(file)}catch(error){const status=card.querySelector(".composition-status-live");if(status)status.textContent="ورود MIDI ناموفق بود: "+String(error?.message||error)}finally{importInput.value=""}};
-card.querySelector(".composition-editor-actions")?.prepend(importButton,importInput);
 $("compositionPlay").onclick=()=>playSafely(piece);$("compositionRegenerate").onclick=()=>{piece=make();staffPage=0;render()};$("compositionMidi").onclick=midi;$("compositionMusicXml").onclick=musicxml
 }
 
@@ -214,7 +210,7 @@ async function play(target=piece){
  events.sort((a,b)=>a.position-b.position||a.midi-b.midi);
  const firstEventBeat=events[0].position,origin=ctx.currentTime+.16-firstEventBeat*beat;
  events.forEach(event=>{event.start=origin+event.position*beat;event.end=event.start+event.duration*beat*.94});
- const finalTime=Math.max(...events.map(event=>event.end)),lookAhead=.18,intervalMs=25;let cursor=0;
+ const finalTime=Math.max(...events.map(event=>event.end)),lookAhead=1.0,intervalMs=50;let cursor=0;
  const schedule=()=>{
   if(generation!==playbackGeneration)return;
   const current=ctx.currentTime,horizon=current+lookAhead;
@@ -229,43 +225,39 @@ async function play(target=piece){
  if(cursor<events.length||ctx.currentTime<finalTime+.12)playbackTimer=setInterval(schedule,intervalMs);
 }
 function generateComposition(){
-if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
-piece=make();staffPage=0;render();
-const explicitKey=String($("studioKey-compose")?.value||"").trim();
-const explicitTempo=String($("studioTempo-compose")?.value||"").trim();
-const context={
- task:$("studioTask-compose")?.value||"",
- style:piece.style,
- key:explicitKey,
- keySpecified:Boolean(explicitKey),
- tempo:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null,
- tempoSpecified:Boolean(explicitTempo),
- meter:piece.meter,
- instruments:$("studioInstruments-compose")?.value||"",
- brief:piece.brief
-};
-const request=[
-"تو آهنگ‌ساز و تنظیم‌کنندهٔ مسئول این پروژه هستی؛ پاسخ عمومی یا صرفاً نام‌بردن نت‌ها کافی نیست.",
-"از صفر یک قطعهٔ اصیل بساز؛ ملودی پیش‌نویس الگوریتمی را الگو قرار نده و آن را کپی یا فقط تزئین نکن. فقط خواسته‌ها و محدودیت‌های کاربر را مبنا بگیر. قطعه باید جملهٔ آغاز، پاسخ/توسعه و فرود مشخص داشته باشد؛ تحلیل را بر اساس پیشنهاد تازهٔ خودت بنویس.",
-"یک قطعهٔ کامل ۱۶ میزانی با چهار بخش ۴ میزانی طراحی کن: بخش اول معرفی تم، بخش دوم پاسخ و تثبیت، بخش سوم توسعه و اوج، بخش چهارم بازگشت و فرود نهایی. هر بخش باید تحول موسیقایی داشته باشد و قطعه در پایان به فرود روشن برسد. در میزان‌های ۱ و ۲ موتیف را با تغییر واقعی در ریتم یا پایان جمله بازگردان؛ در میزان‌های ۳ و ۴ از تکرار مکانیکی پرهیز کن.",
-"آکوردها باید توالی کارکردی و قابل شنیدن بسازند، نه فقط سه‌صدایی‌های تصادفی. نت‌های قوی ملودی را عمدتاً از آکورد جاری انتخاب کن؛ نت‌های گذر و همسایه را روی ضرب‌های ضعیف بگذار. آخر قطعه باید فرود متناسب با ماژور/مینور داشته باشد.",
-"تصمیم مستقل بگیر؛ اگر گام یا آکوردهای فعلی با ملودی و هدف سازگار نیستند، با دلیل روشن اصلاحشان کن. صرفاً دادهٔ فعلی را تأیید نکن.",
-"پیشنهاد باید اجرایی و کامل باشد: ارتفاع نت‌ها را با MIDI و آکوردها را با آرایه‌های MIDI بده. ریتم را مستقل آهنگ‌سازی کن، نه اینکه فقط گام و حس را عوض کنی. در تمام ۱۶ میزان از چند ارزش زمانی متفاوت، سکوت‌های واقعی میان جمله‌ها، جابه‌جایی تأکیدها و سنکوپ کنترل‌شده استفاده کن. حداقل دو الگوی ریتمیک متمایز بساز؛ تکرار مکانیکی الگو یا نت‌های هم‌فاصله ممنوع است. سکوت با فاصلهٔ زمانی واقعی بین نت‌ها نمایش داده می‌شود. نت‌ها هم‌پوشانی نداشته باشند.",
-"برای اوج‌سازی از قوس ملودیک، بسط موتیف، تنش و رهایی هارمونیک و کنترل محدوده استفاده کن؛ صرفاً نت‌ها را تصادفی بالا نبر.",
-"فقط یک شیء JSON معتبر و بدون Markdown برگردان. کلید kind دقیقاً nava-composition-proposal باشد؛ summary رشته؛ analysis شیئی با رشته‌های keyAndMode و harmony و melodyAndForm و rhythmAndPhrasing و instrumentation و tradeoffs؛ proposal شیئی با bars برابر 16، bpm عددی، melody آرایه‌ای از اشیای دارای midi و beats و bar و beat، chords آرایه‌ای از آرایه‌های اعداد MIDI، و tracks آرایه‌ای شامل ۳ تا ۵ پارت مستقل باشد. هر track باید id و name و instrument و role و notes داشته باشد؛ هر notes آرایه‌ای از اشیای دارای midi و beats و bar و beat و velocity باشد. پارت‌ها باید دست‌کم شامل lead/melody، bass و harmony یا accompaniment باشند؛ هر پارت ساز و نقش مستقل داشته باشد و نت‌هایش واقعاً با نقش ساز تناسب داشته باشد.",
-"تعداد نت‌های ملودی بین ۴۰ تا ۲۵۶ باشد. bar و beat و beats را آزادانه برای ساخت ریتم متنوع تغییر بده؛ همهٔ نت‌ها باید در شانزده میزان و داخل میزان‌نما قرار بگیرند، به ترتیب زمانی باشند و هم‌پوشانی نداشته باشند. جایگاه و طول نت‌ها را با گام‌های حداقل یک‌چهارم ضرب تنظیم کن تا در MIDI و MusicXML دقیق حفظ شوند. chords دقیقاً "+piece.chords.length+" عضو داشته باشد و هر آکورد ۳ یا ۴ نت MIDI در محدودهٔ ۲۴ تا ۸۴ باشد. تنظیم باید ۳ تا ۵ پارت مستقل با نقش‌های lead، bass و harmony داشته باشد؛ هر پارت در تمام ۱۶ میزان نت داشته باشد. تمپو بین ۳۰ تا ۲۴۰ باشد.",
-"فقط بر اساس دادهٔ واقعی زیر قضاوت کن؛ ادعای شنیدن صدای واقعی نکن. اگر داده‌ای برای قضاوت کافی نیست، عدم قطعیت را توضیح بده.",
-"پارامترهای پروژه: "+JSON.stringify({key:context.key,keySpecified:context.keySpecified,tempo:context.tempo,tempoSpecified:context.tempoSpecified,meter:context.meter,style:context.style,instruments:context.instruments,brief:context.brief}),
-"الزام ریتم: در هر میزان ترکیب متفاوتی از چنگ، سیاه، سیاه نقطه‌دار، سفید و سکوت بساز؛ هر شانزده میزان را با یک الگوی ضربی واحد پر نکن. حداقل یک سکوت آغازین یا پایانی و چند سکوت میان جمله‌ها به‌صورت فاصلهٔ زمانی واقعی بساز. تکیه‌ها را جابه‌جا کن و سنکوپ را فقط در جای موسیقایی مناسب به‌کار ببر. الگوی ریتمی میزان ۲ باید پاسخِ میزان ۱ باشد، نه کپی آن؛ میزان‌های ۳ و ۴ نیز باید توسعه و فرود داشته باشند.",
-"اطلاعات پروژه:\n"+JSON.stringify(context,null,2)
-].join("\n\n");
-const status=card.querySelector(".composition-status-live");
-if(status)status.textContent="پیش‌نویس اولیه آماده شد؛ NAVI اکنون آن را از نظر آهنگ‌سازی بررسی می‌کند…";
-const result=window.navaCompositionNaviRequest?.({message:request,context});
-if(result===false||result===undefined){if(status)status.textContent="پیش‌نویس الگوریتمی آماده شد؛ اتصال NAVI در دسترس نیست. وارد حساب شو و دوباره تلاش کن."}
-card.scrollIntoView({behavior:"smooth",block:"nearest"});
+ if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
+ const brief=String($("studioBrief-compose")?.value||"").trim();
+ const style=String($("studioStyle-compose")?.value||"").trim();
+ const explicitKey=String($("studioKey-compose")?.value||"").trim();
+ const explicitTempo=String($("studioTempo-compose")?.value||"").trim();
+ const meter=String($("studioMeter-compose")?.value||"4/4").trim()||"4/4";
+ const task=$("studioTask-compose")?.value||"پیشنهاد مناسب را NAVI انتخاب کند";
+ const instruments=String($("studioInstruments-compose")?.value||"").trim();
+ const hasCreativeInput=Boolean(brief||style||explicitKey||explicitTempo||instruments||task!=="پیشنهاد مناسب را NAVI انتخاب کند");
+ if(!hasCreativeInput){
+  const status=card.querySelector(".composition-status-live");
+  if(status)status.textContent="هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است. توضیح کوتاهی درباره ملودی یا فضای موردنظرت بنویس، یا فایل MIDI وارد کن.";
+  return;
+ }
+ const mi=window.NAVACompositionCore.meterInfo(meter);
+ piece={k:{root:0,scale:[0,2,4,5,7,9,11]},bpm:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):92,meter,style,brief,melody:[{midi:60,bar:15,beat:0,beats:.25}],chords:Array.from({length:32},()=>[48,55,60]),tracks:[],bars:16,instruments,seed:0};
+ compositionProposal=null;previousPiece=null;staffPage=0;
+ card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>در حال ساخت قطعه با NAVI</h2><p class="composition-status-live" role="status">درخواست آهنگ‌سازی ارسال می‌شود؛ تا دریافت نت‌ها هنوز هیچ ملودی ساخته یا پخش نشده است.</p>';
+ const context={task,style,key:explicitKey,keySpecified:Boolean(explicitKey),tempo:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null,tempoSpecified:Boolean(explicitTempo),meter,instruments,brief};
+ const request=[
+  "تو آهنگ‌ساز و تنظیم‌کنندهٔ این پروژه هستی. باید خودت موسیقی را از صفر بسازی، نه اینکه یک ملودی یا الگوی آماده را بازگردانی.",
+  "هیچ نت، ملودی، توالی آکورد یا موتیف پیش‌فرضی به تو داده نشده است. بر اساس درخواست فعلی کاربر، تصمیم‌های واقعی آهنگ‌سازی را خودت بگیر. اگر توضیح آزاد خالی است اما کاربر گزینه ساخت ملودی از صفر را انتخاب کرده، با ایده‌ای اصیل و تازه آهنگ‌سازی کن. اگر هیچ درخواست معناداری ثبت نشده، از ساخت قطعه خودداری کن.",
+  "قطعه باید ۱۶ میزان و دارای معرفی، پاسخ، توسعه/اوج و بازگشت/فرود باشد. موتیف باید قابل تشخیص باشد اما جمله‌ها نباید کپی مکانیکی یکدیگر باشند. ریتم، سکوت، آکورد و خط باس را مستقل و متناسب با فضای درخواستی طراحی کن.",
+  "نت‌های ملودی باید به‌صورت واقعی و اجرایی در قالب MIDI تعریف شوند؛ آکوردها باید با ملودی سازگار و دارای حرکت هارمونیک هدفمند باشند. هر پارت ساز باید خط مستقل متناسب با نقش خود داشته باشد.",
+  "فقط یک شیء JSON معتبر و بدون Markdown برگردان. kind دقیقاً nava-composition-proposal باشد؛ summary رشته؛ analysis شامل رشته‌های keyAndMode، harmony، melodyAndForm، rhythmAndPhrasing، instrumentation و tradeoffs؛ proposal شامل bars=16، bpm، melody، chords و tracks باشد. melody شامل ۴۰ تا ۲۵۶ نت با midi، beats، bar و beat؛ chords شامل ۳۲ آکورد سه یا چهارصدایی MIDI؛ tracks شامل ۳ تا ۸ پارت با id، name، instrument، role و notes باشد. نقش‌های lead، bass و harmony/accompaniment الزامی‌اند. هر پارت در تمام ۱۶ میزان نت داشته باشد. همه نت‌ها در محدوده میزان‌نما، مرتب و بدون هم‌پوشانی نامعتبر باشند.",
+  "هیچ ملودی نمونه یا پیش‌نویس الگوریتمی را کپی نکن. اگر درخواست کاربر سبک یا ساز مشخص نکرده، خودت انتخاب کن و در تحلیل دلیل موسیقایی‌اش را توضیح بده.",
+  "پارامترهای درخواست کاربر: "+JSON.stringify(context)
+ ].join("\n\n");
+ const status=card.querySelector(".composition-status-live");
+ const result=window.navaCompositionNaviRequest?.({message:request,context});
+ if(result===false||result===undefined){if(status)status.textContent="اتصال آهنگ‌سازی NAVI در دسترس نیست؛ هیچ ملودی جایگزینی به‌صورت خودکار ساخته نشد."}
+ card.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-const submitButton=form.querySelector('button[type="submit"]');
 function renderNaviReply(reply){
  let host=card.querySelector(".composition-navi-response");
  if(!host){host=document.createElement("section");host.className="composition-navi-response";host.setAttribute("aria-live","polite");const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}
