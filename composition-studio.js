@@ -20,7 +20,24 @@ function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
 piece=make();render();
 const musicalAnalysis=window.NAVACompositionCore.analyze(piece);
-const context={task:$("studioTask-compose")?.value||"",style:piece.style,key:$("studioKey-compose")?.value||"",tempo:piece.bpm,meter:piece.meter,instruments:$("studioInstruments-compose")?.value||"",brief:piece.brief,analysis:musicalAnalysis};
+const explicitKey=String($("studioKey-compose")?.value||"").trim();
+const explicitTempo=String($("studioTempo-compose")?.value||"").trim();
+const context={
+ task:$("studioTask-compose")?.value||"",
+ style:piece.style,
+ key:explicitKey,
+ keySpecified:Boolean(explicitKey),
+ tempo:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null,
+ tempoSpecified:Boolean(explicitTempo),
+ draftKey:names[piece.k.root]+(piece.k.scale[2]===3?" minor":" major"),
+ draftKeyProvisional:!explicitKey,
+ draftTempo:piece.bpm,
+ draftTempoProvisional:!explicitTempo,
+ meter:piece.meter,
+ instruments:$("studioInstruments-compose")?.value||"",
+ brief:piece.brief,
+ analysis:musicalAnalysis
+};
 const request=[
 "تو آهنگ‌ساز و تنظیم‌کنندهٔ مسئول این پروژه هستی؛ پاسخ عمومی یا صرفاً نام‌بردن نت‌ها کافی نیست.",
 "پیش‌نویس را از نظر تونالیته و مد، درجات گام، کیفیت و کارکرد آکوردها، فواصل ملودی، نت‌های تکیه و گذر، تنش و فرود، جمله‌بندی، تکرار و تنوع، محدودهٔ ساز و مسیر انرژی تحلیل کن.",
@@ -30,7 +47,7 @@ const request=[
 "فقط یک شیء JSON معتبر و بدون Markdown برگردان. کلید kind دقیقاً nava-composition-proposal باشد؛ summary رشته؛ analysis شیئی با رشته‌های keyAndMode و harmony و melodyAndForm و rhythmAndPhrasing و instrumentation و tradeoffs؛ proposal شیئی با bpm عددی، melody آرایه‌ای از اشیای دارای midi و beats و bar و beat، و chords آرایه‌ای از آرایه‌های اعداد MIDI باشد.",
 "melody دقیقاً "+piece.melody.length+" نت داشته باشد و جایگاه زمانی هر نت با پیش‌نویس برابر بماند. chords دقیقاً "+piece.chords.length+" عضو داشته باشد و هر آکورد ۳ یا ۴ نت MIDI در محدودهٔ ۲۴ تا ۸۴ باشد. تمپو بین ۳۰ تا ۲۴۰ باشد.",
 "فقط بر اساس دادهٔ واقعی زیر قضاوت کن؛ ادعای شنیدن صدای واقعی نکن. اگر داده‌ای برای قضاوت کافی نیست، عدم قطعیت را توضیح بده.",
-"پیش‌نویس: "+JSON.stringify({melody:piece.melody,chords:piece.chords,bpm:piece.bpm,meter:piece.meter}),
+"پیش‌نویس: "+JSON.stringify({melody:piece.melody,chords:piece.chords,draftKey:context.draftKey,draftKeyProvisional:context.draftKeyProvisional,draftTempo:piece.bpm,draftTempoProvisional:context.draftTempoProvisional,meter:piece.meter}),
 "تحلیل محاسباتی مستقل: "+JSON.stringify(musicalAnalysis),
 "اطلاعات پروژه:\n"+JSON.stringify(context,null,2)
 ].join("\n\n");
