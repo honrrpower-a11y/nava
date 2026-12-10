@@ -55,7 +55,7 @@ test("composition studio sends the user's musical brief without a generated scaf
   expect(capturedRequest.headers.authorization).toBe('Bearer playwright-composition-session');
   expect(capturedRequest.body.page).toBe('composePage');
   expect(capturedRequest.body.compositionNavi).toBe(true);
-  expect(capturedRequest.message).toContain('ملودی پیانو در لا مینور');
+  expect(capturedRequest.body.message).toContain('ملودی پیانو در لا مینور');
   expect(capturedRequest.body.message).toContain('اطلاعات پروژه:');
   const contextStart = capturedRequest.body.message.lastIndexOf('\n{');
   expect(contextStart).toBeGreaterThan(-1);
@@ -262,10 +262,10 @@ test('Iranian composition brief explicitly guides NAVI toward Shur modal phrasin
   await page.locator('#studioBrief-compose').fill('یک قطعه موسیقی ایرانی در دستگاه شور بساز.');
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
   await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
-  expect(capturedRequest.body.message).toContain('حالت آهنگ‌سازی: موسیقی دستگاهی ایرانی، دستگاه شور');
-  expect(capturedRequest.body.message).toContain('نت شاهد');
-  expect(capturedRequest.body.message).toContain('نت ایست');
-  expect(capturedRequest.body.message).toContain('cents');
-  expect(capturedRequest.body.message).toContain('فواصل اجرایی موسیقی ایرانی');
-  expect(capturedRequest.body.message).toContain('"dastgah": "Shur"');
+  expect(capturedRequest.message).toContain('حالت آهنگ‌سازی: موسیقی دستگاهی ایرانی، دستگاه شور');
+  expect(capturedRequest.message).toContain('نت شاهد');
+  expect(capturedRequest.message).toContain('نت ایست');
+  expect(capturedRequest.message).toContain('cents');
+  expect(capturedRequest.message).toContain('فواصل اجرایی موسیقی ایرانی');
+  expect(capturedRequest.message).toContain('"dastgah": "Shur"');
 });
