@@ -4,6 +4,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
+  await page.locator('#navaGuestExplore').click();
   await page.evaluate(() => {
     if (typeof window.showPage !== 'function') throw new Error('showPage is unavailable');
     window.showPage('composePage');
