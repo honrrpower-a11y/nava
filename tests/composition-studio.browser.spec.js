@@ -20,8 +20,18 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 
   const editor = page.locator('.composition-score-card');
   await expect(editor.locator('#compositionScoreCanvas')).toBeVisible();
-  await expect(editor.locator('[data-note-index]')).toHaveCount(24);
+  await expect.poll(() => editor.locator('[data-note-index]').count()).toBeGreaterThan(8);
   await expect(editor.getByText('میزان‌نما: 6/8')).toBeVisible();
+  const openingRest = editor.locator('.composition-rest').filter({ hasText: 'ابتدای میزان' }).first().locator('select');
+  const closingRest = editor.locator('.composition-rest').filter({ hasText: 'انتهای میزان' }).last().locator('select');
+  await expect(openingRest).toBeVisible();
+  await expect(closingRest).toBeVisible();
+  const openingValue = await openingRest.inputValue();
+  const openingAlternative = await openingRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), openingValue);
+  if (openingAlternative) await openingRest.selectOption(openingAlternative);
+  const closingValue = await closingRest.inputValue();
+  const closingAlternative = await closingRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), closingValue);
+  if (closingAlternative) await closingRest.selectOption(closingAlternative);
 
   await page.evaluate(() => {
     class FakeAudioContext {
@@ -53,13 +63,19 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   const midi = fs.readFileSync(midiPath);
   expect(midi.subarray(0, 4).toString()).toBe('MThd');
   expect(midi.readUInt32BE(4)).toBe(6);
-  expect(midi.readUInt16BE(8)).toBe(0);
-  expect(midi.readUInt16BE(10)).toBe(1);
+  expect(midi.readUInt16BE(8)).toBe(1);
+  const midiTrackCount = midi.readUInt16BE(10);
+  expect(midiTrackCount).toBeGreaterThanOrEqual(3);
   expect(midi.readUInt16BE(12)).toBe(480);
-  const trackOffset = 14;
-  expect(midi.subarray(trackOffset, trackOffset + 4).toString()).toBe('MTrk');
-  const trackLength = midi.readUInt32BE(trackOffset + 4);
-  expect(trackOffset + 8 + trackLength).toBe(midi.length);
+  let trackOffset = 14, parsedTracks = 0;
+  while (trackOffset < midi.length) {
+    expect(midi.subarray(trackOffset, trackOffset + 4).toString()).toBe('MTrk');
+    const trackLength = midi.readUInt32BE(trackOffset + 4);
+    trackOffset += 8 + trackLength;
+    parsedTracks++;
+  }
+  expect(parsedTracks).toBe(midiTrackCount);
+  expect(trackOffset).toBe(midi.length);
   expect(midi.subarray(-4).equals(Buffer.from([0, 0xff, 0x2f, 0]))).toBeTruthy();
 
   const xmlPromise = page.waitForEvent('download');
@@ -74,7 +90,8 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
       parserError: !!doc.querySelector('parsererror'),
       root: root?.localName,
       version: root?.getAttribute('version'),
-      measures: doc.querySelectorAll('measure').length,
+      measures: doc.querySelector('part')?.querySelectorAll('measure').length || 0,
+      parts: doc.querySelectorAll('part').length,
       notes: doc.querySelectorAll('part > measure note pitch').length,
       rests: doc.querySelectorAll('part > measure note rest').length,
       beats: doc.querySelector('time > beats')?.textContent,
@@ -91,8 +108,9 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.parserError).toBeFalsy();
   expect(xmlCheck.root).toBe('score-partwise');
   expect(xmlCheck.version).toBe('3.1');
-  expect(xmlCheck.measures).toBe(4);
-  expect(xmlCheck.notes).toBe(24);
+  expect(xmlCheck.measures).toBe(16);
+  expect(xmlCheck.parts).toBe(2);
+  expect(xmlCheck.notes).toBeGreaterThanOrEqual(8);
   expect(xmlCheck.rests).toBeGreaterThan(0);
   expect(xmlCheck.beats).toBe('6');
   expect(xmlCheck.beatType).toBe('8');
@@ -102,7 +120,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 });
 
 
-test('composition studio sends musical context and safely preserves the draft when NAVI returns text only', async ({ page }) => {
+test("composition studio sends the user's musical brief without a generated scaffold", async ({ page }) => {
   const pageErrors = [];
   let capturedRequest = null;
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -151,8 +169,6 @@ test('composition studio sends musical context and safely preserves the draft wh
     keySpecified: true,
     tempo: 92,
     tempoSpecified: true,
-    draftKeyProvisional: false,
-    draftTempoProvisional: false,
     meter: '4/4',
     brief: 'ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.'
   });
@@ -166,15 +182,22 @@ test('composition studio sends musical context and safely preserves the draft wh
 
 test('NAVI structured composition proposal can be previewed, applied with its key and tempo, and undone', async ({ page }) => {
   const pageErrors = [];
-  const melody = Array.from({ length: 16 }, (_, i) => ({
-    midi: [67, 69, 71, 74, 72, 71, 69, 67, 71, 74, 76, 74, 72, 71, 69, 67][i],
-    bar: Math.floor(i / 4),
-    beat: [0, 0.5, 2, 2.5][i % 4],
-    beats: [0.5, 0.5, 0.5, 1.5][i % 4]
-  }));
-  const chords = [
-    [55, 59, 62], [57, 60, 64], [59, 62, 66], [55, 59, 62],
-    [60, 64, 67], [57, 60, 64], [55, 59, 62], [59, 62, 66]
+  const rhythmByBar = [
+    [[0,.5],[.75,.75],[2,.5],[3,.5]],
+    [[0,.75],[1,.5],[2.5,.75],[3.25,.5]],
+    [[0,.5],[.5,1],[1.75,.5],[2.5,.5]],
+    [[0,1],[1,.5],[2,.5],[3,.5]]
+  ];
+  const melody = Array.from({ length: 64 }, (_, i) => {
+    const bar = Math.floor(i / 4), event = i % 4;
+    return { midi: [67,69,71,74,72,71,69,67,71,74,76,74,72,71,69,67][i % 16], bar, beat: rhythmByBar[bar % 4][event][0], beats: rhythmByBar[bar % 4][event][1] };
+  });
+  const chords = Array.from({ length: 32 }, (_, i) => [[55,59,62],[57,60,64],[59,62,66],[55,59,62],[60,64,67],[57,60,64],[55,59,62],[59,62,66]][i % 8]);
+  const tracks = [
+    { id: 'lead', name: 'Melody', instrument: 'piano', role: 'melody', notes: melody },
+    { id: 'bass', name: 'Bass', instrument: 'bass', role: 'bass', notes: Array.from({ length: 16 }, (_, bar) => ({ midi: [43,40,36,38][bar % 4], bar, beat: 0, beats: 2, velocity: 78 })) },
+    { id: 'harmony', name: 'Harmony', instrument: 'strings', role: 'harmony', notes: Array.from({ length: 48 }, (_, i) => ({ midi: [55,59,62][i % 3], bar: Math.floor(i / 3), beat: 0, beats: 2, velocity: 54 })) },
+    { id: 'counter', name: 'Counterline', instrument: 'flute', role: 'counterline', notes: Array.from({ length: 16 }, (_, bar) => ({ midi: [74,76,79,77][bar % 4], bar, beat: 2, beats: .5, velocity: 62 })) }
   ];
   const proposal = {
     kind: 'nava-composition-proposal',
@@ -187,7 +210,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
       instrumentation: 'پیانو.',
       tradeoffs: 'ریتم ثابت نگه داشته شده است.'
     },
-    proposal: { keyRoot: 7, mode: 'major', bpm: 104, melody, chords }
+    proposal: { keyRoot: 7, mode: 'major', bpm: 104, bars: 16, melody, chords, tracks }
   };
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
@@ -217,6 +240,8 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
   await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
+  await expect(editor.locator('.composition-track-item')).toHaveCount(4);
+  await expect(editor.locator('[data-note-index]')).toHaveCount(64);
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
   await expect(editor.locator('.composition-score-meta')).toContainText('104 BPM');
   await expect(editor.locator('[data-note-index="0"]')).toHaveValue('67');
@@ -225,7 +250,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await firstRest.selectOption('0.5');
   await expect(firstRest).toHaveValue('0.5');
   const firstRhythm = editor.locator('[data-duration-index="1"]');
-  await expect(firstRhythm).toHaveValue('0.5');
+  await expect(firstRhythm).toHaveValue('0.75');
   await firstRhythm.selectOption('1');
   await expect(firstRhythm).toHaveValue('1');
   await expect(firstRhythm.locator('option:checked')).toHaveText('سیاه');
@@ -236,7 +261,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
 });
 
 
-test('empty key and tempo inputs are marked provisional so NAVI can choose them', async ({ page }) => {
+test('empty key and tempo inputs remain unspecified instead of inheriting the generated sketch', async ({ page }) => {
   let capturedRequest = null;
   await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
     capturedRequest = route.request().postDataJSON();
@@ -263,9 +288,8 @@ test('empty key and tempo inputs are marked provisional so NAVI can choose them'
     keySpecified: false,
     tempo: null,
     tempoSpecified: false,
-    draftKey: 'C major',
-    draftKeyProvisional: true,
-    draftTempo: 92,
-    draftTempoProvisional: true
+    meter: '4/4'
   });
+  expect(projectContext).not.toHaveProperty('draftKey');
+  expect(projectContext).not.toHaveProperty('draftTempo');
 });

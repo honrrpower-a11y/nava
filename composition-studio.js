@@ -7,11 +7,39 @@ let piece=null,ctx=null,compositionProposal=null,previousPiece=null;
 function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function rng(seed){return()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296}}
 function keyInfo(){let s=($("studioKey-compose")?.value||"").toLowerCase();let m=s.match(/\b([a-g])\s*(#|b)?\s*(major|minor|ماژور|مینور)?\b/i);let fa=[["دو",0],["ر",2],["می",4],["فا",5],["سل",7],["لا",9],["سی",11]];let fm=fa.find(([n])=>s.includes(n));let root=m?names.indexOf(m[1].toUpperCase()+(m[2]==="#"?"#":"")):(fm?fm[1]:0);let minor=/minor|مینور/.test(s);return{root:root<0?0:root,scale:minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]}}
-function make(){let k=keyInfo(),bpm=Math.max(30,Math.min(240,Number($("studioTempo-compose")?.value)||92)),meter=$("studioMeter-compose")?.value||"4/4",mi=window.NAVACompositionCore.meterInfo(meter),style=$("studioStyle-compose")?.value||"آزاد",brief=$("studioBrief-compose")?.value||"",r=rng(hash([k.root,bpm,meter,style,brief].join("|"))),steps=[0,2,4,2,1,3,5,4,2,1,3,2,0,1,2,0],melody=[];for(let bar=0;bar<4;bar++){for(let j=0;j<mi.beats;j++){let offset=j===0?0:(r()>.66?0.25:0),at=Math.min(mi.beats-.25,j+offset),next=j===mi.beats-1?mi.beats:Math.min(mi.beats,j+1+(r()>.72?0.25:0)),available=Math.max(.25,next-at),choices=[.25,.5,.75,1,1.5].filter(v=>v<=available+1e-8),dur=choices[Math.floor(r()*choices.length)]||available,d=steps[(bar*mi.beats+j)%steps.length],shift=r()>.78?(r()>.5?1:-1):0;melody.push({midi:60+k.root+k.scale[Math.max(0,Math.min(6,d+shift))],beats:Math.min(dur,mi.beats-at),bar,beat:at})}}let chords=[0,3,4,0,5,3,0,4].map(d=>{let ix=(d+2)%7,jx=(d+4)%7;return[k.root+k.scale[d],k.root+k.scale[ix]+(d+2>=7?12:0),k.root+k.scale[jx]+(d+4>=7?12:0)]});return{k,bpm,meter,style,brief,melody,chords}}
+function make(){
+ const k=keyInfo(),bpm=Math.max(30,Math.min(240,Number($("studioTempo-compose")?.value)||92)),meter=$("studioMeter-compose")?.value||"4/4",mi=window.NAVACompositionCore.meterInfo(meter),style=$("studioStyle-compose")?.value||"آزاد",brief=$("studioBrief-compose")?.value||"",seed=(Math.random()*0xffffffff)>>>0,r=rng(seed),minor=k.scale[2]===3;
+ const progressions=minor?[[0,5,6,4,0,3,4,0],[0,3,5,4,6,3,4,0],[0,6,3,7,0,5,4,0]]:[[0,5,3,4,0,5,4,0],[0,3,5,4,0,2,5,0],[0,5,1,4,0,3,4,0]];
+ const progression=progressions[Math.floor(r()*progressions.length)],degrees=Array.from({length:32},(_,i)=>progression[(i+Math.floor(i/8))%progression.length]),chords=degrees.map(d=>{const root=60+k.root+k.scale[d],third=60+k.root+k.scale[(d+2)%7]+(d+2>=7?12:0),fifth=60+k.root+k.scale[(d+4)%7]+(d+4>=7?12:0);return[root-12,third-12,fifth-12]});
+ const melody=[],motif=[0,2,4,2],barPatterns=[];
+ for(let bar=0;bar<16;bar++){
+  let at=(bar%4===0?.25:(r()>.78?.25:0)),events=0,pattern=[],lastDegree=bar%4===0?0:motif[0];
+  while(at<mi.beats-.001&&events<8){
+   const pool=mi.beats-at>=1.5?[.5,.75,1,1,1.5,2]:mi.beats-at>=1?[.5,.75,1]:[.25,.5];
+   let dur=pool[Math.floor(r()*pool.length)],restAfter=(r()<(bar%4===1||bar%4===3?.42:.27))?(r()>.55?.5:.25):0;
+   if(at+dur+restAfter>mi.beats)restAfter=Math.max(0,mi.beats-at-dur);
+   const slot=bar*2+(at>=mi.beats/2?1:0),chord=chords[Math.min(chords.length-1,slot)]||chords[chords.length-1],strong=(at%1)<.001;
+   let degree;
+   if(bar%4===0)degree=motif[events%motif.length];
+   else if(bar%4===1)degree=motif[events%motif.length]+(r()>.5?1:-1);
+   else if(bar%4===2)degree=motif[(events+1)%motif.length]+(events===1?2:0);
+   else degree=events===Math.floor(mi.beats/Math.max(1,dur))-1?0:motif[(events+2)%motif.length];
+   degree=Math.max(0,Math.min(6,degree));
+   if(strong&&r()>.35){const chordPcs=chord.map(v=>((v%12)+12)%12);const options=k.scale.map((v,i)=>({i,pc:(k.root+v)%12})).filter(v=>chordPcs.includes(v.pc));if(options.length)degree=options[Math.floor(r()*options.length)].i}
+   if(degree===lastDegree)degree=(degree+(r()>.5?1:6))%7;
+   if(bar===15&&at+dur>=mi.beats-.001)degree=0;
+   const midi=60+k.root+k.scale[degree];
+   melody.push({midi,beats:dur,bar,beat:at});pattern.push(dur+":"+restAfter);lastDegree=degree;at+=dur+restAfter;events++;
+  }
+  barPatterns.push(pattern.join(","));
+ }
+ const finalBar=melody.filter(n=>n.bar===15),lastNote=finalBar[finalBar.length-1];if(lastNote&&lastNote.beat+lastNote.beats>=mi.beats-.001)lastNote.beats=Math.max(.25,lastNote.beats-.5);
+ return{k,bpm,meter,style,brief,melody,chords,seed,barPatterns,bars:16};
+}
 function label(n){return names[n%12]+(Math.floor(n/12)-1)}
 function durationLabel(n,denominator){let q=n*4/denominator;if(Math.abs(q-4)<.001)return"گرد";if(Math.abs(q-2)<.001)return"سفید";if(Math.abs(q-1)<.001)return"سیاه";if(Math.abs(q-.5)<.001)return"چنگ";if(Math.abs(q-.25)<.001)return"دولاچنگ";if(Math.abs(q-1.5)<.001)return"سیاه نقطه‌دار";if(Math.abs(q-3)<.001)return"سفید نقطه‌دار";return q+" ضرب"}
-function restSegments(){const out=[];for(let bar=0;bar<4;bar++){const ns=piece.melody.filter(n=>n.bar===bar).sort((a,b)=>a.beat-b.beat);for(let i=1;i<ns.length;i++){const from=ns[i-1].beat+ns[i-1].beats,to=ns[i].beat;if(to-from>.001)out.push({bar,from,to,nextIndex:piece.melody.indexOf(ns[i]),beats:to-from})}}return out}
-function restDurationOptions(rest){const mi=window.NAVACompositionCore.meterInfo(piece.meter),later=piece.melody.filter(n=>n.bar===rest.bar&&n.beat>=rest.to-1e-8).sort((a,b)=>a.beat-b.beat),last=later[later.length-1],room=last?mi.beats-(last.beat+last.beats):0;return[.25,.5,.75,1,1.5,2].filter(v=>v<=rest.beats+room+1e-8||Math.abs(v-rest.beats)<1e-8)}
+function restSegments(){const out=[],mi=window.NAVACompositionCore.meterInfo(piece.meter);for(let bar=0;bar<(piece.bars||16);bar++){const ns=piece.melody.filter(n=>n.bar===bar).sort((a,b)=>a.beat-b.beat);if(!ns.length)continue;const first=ns[0],last=ns[ns.length-1],leading=first.beat;if(leading>.001)out.push({bar,kind:"start",from:0,to:first.beat,beats:leading});for(let i=1;i<ns.length;i++){const from=ns[i-1].beat+ns[i-1].beats,to=ns[i].beat;if(to-from>.001)out.push({bar,kind:"middle",from,to,beats:to-from})}const trailing=mi.beats-(last.beat+last.beats);if(trailing>.001)out.push({bar,kind:"end",from:last.beat+last.beats,to:mi.beats,beats:trailing})}return out}
+function restDurationOptions(rest){const mi=window.NAVACompositionCore.meterInfo(piece.meter),ns=piece.melody.filter(n=>n.bar===rest.bar).sort((a,b)=>a.beat-b.beat),last=ns[ns.length-1],room=rest.kind==="end"?Math.max(0,last.beats-.25):Math.max(0,mi.beats-(last.beat+last.beats)),values=[.25,.5,.75,1,1.25,1.5,1.75,2,2.5,3].filter(v=>v<=rest.beats+room+1e-8);if(!values.some(v=>Math.abs(v-rest.beats)<1e-8))values.push(rest.beats);return values.sort((a,b)=>b-a)}
 function durationOptions(index,n,denominator){
  const next=piece.melody[index+1],max=next&&next.bar===n.bar?next.beat-n.beat:window.NAVACompositionCore.meterInfo(piece.meter).beats-n.beat;
  const values=[4,3,2,1.5,1,.75,.5,.25].map(q=>({beats:q*denominator/4,label:durationLabel(q*denominator/4,denominator)})).filter(v=>v.beats<=max+1e-8);
@@ -27,7 +55,7 @@ const left=76,right=w-24,top=48,lineGap=13,staffBottom=top+4*lineGap,usable=righ
 x.strokeStyle="rgba(135,155,185,.72)";x.lineWidth=1;
 for(let i=0;i<5;i++){x.beginPath();x.moveTo(left,top+i*lineGap);x.lineTo(right,top+i*lineGap);x.stroke()}
 x.fillStyle="currentColor";x.font="42px serif";x.fillText("𝄞",20,96);
-const mi=window.NAVACompositionCore.meterInfo(piece.meter),bars=4,total=mi.beats*bars;
+const mi=window.NAVACompositionCore.meterInfo(piece.meter),bars=piece.bars||16,total=mi.beats*bars;
 for(let b=1;b<bars;b++){let bx=left+usable*b/bars;x.strokeStyle="rgba(135,155,185,.45)";x.beginPath();x.moveTo(bx,top-4);x.lineTo(bx,staffBottom+8);x.stroke()}
 const timeX=t=>left+usable*Math.max(0,Math.min(total,t))/total;
 let events=[...piece.melody].sort((a,b)=>(a.bar*mi.beats+a.beat)-(b.bar*mi.beats+b.beat)),cursor=0;
@@ -51,23 +79,25 @@ function render(){
 const denominator=window.NAVACompositionCore.meterInfo(piece.meter).denominator;
 const noteItems=piece.melody.map((n,i)=>{
  const duration=durationLabel(n.beats,denominator);
- const pitchOptions=Array.from({length:25},(_,j)=>48+j).map(v=>'<option value="'+v+'" '+(v===n.midi?'selected':'')+'>'+label(v)+'</option>').join("");
+ const pitchOptions=Array.from({length:61},(_,j)=>36+j).map(v=>'<option value="'+v+'" '+(v===n.midi?'selected':'')+'>'+label(v)+'</option>').join("");
  const rhythmOptions=durationOptions(i,n,denominator).map(v=>'<option value="'+v.beats+'" '+(Math.abs(v.beats-n.beats)<1e-8?'selected':'')+'>'+v.label+'</option>').join("");
  return '<label class="composition-note"><span>'+(i+1)+'</span><select class="composition-note-duration-select" data-duration-index="'+i+'" aria-label="کشش نت '+(i+1)+'">'+rhythmOptions+'</select><select data-note-index="'+i+'" aria-label="ارتفاع نت '+(i+1)+'">'+pitchOptions+'</select></label>';
 }).join("");
-const restItems=restSegments().map((r,i)=>'<label class="composition-rest"><span>سکوت '+(i+1)+' · میزان '+(r.bar+1)+'</span><select data-rest-index="'+i+'" aria-label="کشش سکوت '+(i+1)+'">'+restDurationOptions(r).map(v=>'<option value="'+v+'" '+(Math.abs(v-r.beats)<1e-8?'selected':'')+'>'+durationLabel(v,denominator)+'</option>').join('')+'</select></label>').join("");
-card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>پارتیتور و ملودی</h2><p class="composition-status-live" role="status">پیش‌نویس الگوریتمی ساخته شد؛ نت‌ها قابل ویرایش‌اند. این خروجی هنوز پیشنهاد تأییدشدهٔ NAVI نیست.</p><div class="composition-score-meta"><span>گام: '+names[piece.k.root]+' '+(piece.k.scale[2]===3?'مینور':'ماژور')+'</span><span>تمپو: '+piece.bpm+' BPM</span><span>میزان‌نما: '+piece.meter+'</span></div><canvas id="compositionScoreCanvas" class="composition-score-canvas" aria-label="پیش‌نمایش ملودی روی حامل"></canvas><h3>ملودی — ویرایش نت‌ها و کشش زمانی</h3><p class="composition-duration-legend">راهنمای کشش: چنگ = نیم‌ضرب، سیاه = یک ضرب، سیاه نقطه‌دار = یک‌ونیم ضرب، سفید = دو ضرب.</p><div class="composition-note-grid">'+noteItems+'</div><h3>سکوت‌ها — ویرایش کشش</h3><div class="composition-rest-grid">'+(restItems||'<p>در این پیش‌نویس سکوت میان نت‌ها وجود ندارد.</p>')+'</div><h3>توالی پیشنهادی آکورد</h3><div class="composition-chord-row">'+piece.chords.map((a,i)=>'<span class="composition-chord">'+(i+1)+'. '+a.map(v=>names[v%12]).join(" · ")+'</span>').join("")+'</div><div class="composition-editor-actions"><button type="button" class="btn-primary" id="compositionPlay">▶ شنیدن پیش‌نمایش</button><button type="button" class="btn-secondary" id="compositionRegenerate">پیشنهاد تازه</button><button type="button" class="btn-secondary" id="compositionMidi">خروجی MIDI</button><button type="button" class="btn-secondary" id="compositionMusicXml">خروجی MusicXML</button></div><p class="studio-note">پیش‌نمایش با صدای ترکیبیِ سازمحور مرورگر اجرا می‌شود؛ این صدا نمونه‌برداری واقعی ساز نیست. برای صدای آکوستیک به SoundFont یا نمونهٔ ساز نیاز است.</p>';
-draw();card.querySelectorAll("[data-note-index]").forEach(el=>el.addEventListener("change",()=>{piece.melody[+el.dataset.noteIndex].midi=+el.value;draw()}));card.querySelectorAll("[data-duration-index]").forEach(el=>el.addEventListener("change",()=>{const index=+el.dataset.durationIndex;piece.melody[index].beats=Number(el.value);const note=el.closest(".composition-note");const status=card.querySelector(".composition-status-live");if(status)status.textContent="کشش نت "+(index+1)+" به «"+durationLabel(piece.melody[index].beats,denominator)+"» تغییر کرد؛ پخش و خروجی‌ها از مقدار جدید استفاده می‌کنند.";render();renderUndo()}));card.querySelectorAll("[data-rest-index]").forEach(el=>el.addEventListener("change",()=>{const rest=restSegments()[+el.dataset.restIndex],delta=Number(el.value)-rest.beats,mi=window.NAVACompositionCore.meterInfo(piece.meter),later=piece.melody.filter(n=>n.bar===rest.bar&&n.beat>=rest.to-1e-8),last=later[later.length-1];if(last&&last.beat+last.beats+delta>mi.beats+1e-8){el.value=String(rest.beats);return}later.forEach(n=>{n.beat+=delta});const status=card.querySelector(".composition-status-live");if(status)status.textContent="کشش سکوت تغییر کرد؛ نت‌های بعدی در همان میزان جابه‌جا شدند و پخش و خروجی‌ها به‌روز شدند.";render();renderUndo()}));$("compositionPlay").onclick=()=>playSafely(piece);$("compositionRegenerate").onclick=()=>{piece=make();render()};$("compositionMidi").onclick=midi;$("compositionMusicXml").onclick=musicxml
+const trackItems=(piece.tracks||[{name:"ملودی",instrument:"پیانو",notes:piece.melody},{name:"همراهی هارمونیک",instrument:"آکوردها",notes:[]}]).map(t=>'<div class="composition-track-item"><strong>'+String(t.name||t.role||"پارت").replace(/[&<>"]/g,ch=>ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":"&quot;")+'</strong><span>'+String(t.instrument||"ساز").replace(/[&<>"]/g,ch=>ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":"&quot;")+'</span><small>'+(t.notes?.length||0)+' نت</small></div>').join("");
+const restItems=restSegments().map((r,i)=>'<label class="composition-rest"><span>سکوت '+(i+1)+' · '+(r.kind==="start"?"ابتدای میزان":r.kind==="end"?"انتهای میزان":"میان نت‌ها")+' · میزان '+(r.bar+1)+'</span><select data-rest-index="'+i+'" aria-label="کشش سکوت '+(i+1)+'">'+restDurationOptions(r).map(v=>'<option value="'+v+'" '+(Math.abs(v-r.beats)<1e-8?'selected':'')+'>'+durationLabel(v,denominator)+'</option>').join('')+'</select></label>').join("");
+card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>پارتیتور و ملودی</h2><p class="composition-status-live" role="status">پیش‌نویس الگوریتمی ساخته شد؛ نت‌ها قابل ویرایش‌اند. این خروجی هنوز پیشنهاد تأییدشدهٔ NAVI نیست.</p><div class="composition-score-meta"><span>گام: '+names[piece.k.root]+' '+(piece.k.scale[2]===3?'مینور':'ماژور')+'</span><span>تمپو: '+piece.bpm+' BPM</span><span>میزان‌نما: '+piece.meter+'</span></div><h3>پارت‌های تنظیم</h3><div class="composition-track-list">'+trackItems+'</div><canvas id="compositionScoreCanvas" class="composition-score-canvas" aria-label="پیش‌نمایش ملودی روی حامل"></canvas><h3>ملودی — ویرایش نت‌ها و کشش زمانی</h3><p class="composition-duration-legend">راهنمای کشش: چنگ = نیم‌ضرب، سیاه = یک ضرب، سیاه نقطه‌دار = یک‌ونیم ضرب، سفید = دو ضرب.</p><div class="composition-note-grid">'+noteItems+'</div><h3>سکوت‌ها — ویرایش کشش</h3><div class="composition-rest-grid">'+(restItems||'<p>در این پیش‌نویس سکوت میان نت‌ها وجود ندارد.</p>')+'</div><h3>توالی پیشنهادی آکورد</h3><div class="composition-chord-row">'+piece.chords.map((a,i)=>'<span class="composition-chord">'+(i+1)+'. '+a.map(v=>names[v%12]).join(" · ")+'</span>').join("")+'</div><div class="composition-editor-actions"><button type="button" class="btn-primary" id="compositionPlay">▶ شنیدن پیش‌نمایش</button><button type="button" class="btn-secondary" id="compositionRegenerate">پیشنهاد تازه</button><button type="button" class="btn-secondary" id="compositionMidi">خروجی MIDI</button><button type="button" class="btn-secondary" id="compositionMusicXml">خروجی MusicXML</button></div><p class="studio-note">هر پارت با پچ سازمحور مستقل خودش در مرورگر اجرا می‌شود؛ این صدا هنوز نمونه‌برداری آکوستیک واقعی ساز نیست. برای صدای آکوستیک به SoundFont یا نمونهٔ ساز نیاز است.</p>';
+draw();card.querySelectorAll("[data-note-index]").forEach(el=>el.addEventListener("change",()=>{piece.melody[+el.dataset.noteIndex].midi=+el.value;draw()}));card.querySelectorAll("[data-duration-index]").forEach(el=>el.addEventListener("change",()=>{const index=+el.dataset.durationIndex;piece.melody[index].beats=Number(el.value);const note=el.closest(".composition-note");const status=card.querySelector(".composition-status-live");if(status)status.textContent="کشش نت "+(index+1)+" به «"+durationLabel(piece.melody[index].beats,denominator)+"» تغییر کرد؛ پخش و خروجی‌ها از مقدار جدید استفاده می‌کنند.";render();renderUndo()}));card.querySelectorAll("[data-rest-index]").forEach(el=>el.addEventListener("change",()=>{const rest=restSegments()[+el.dataset.restIndex],delta=Number(el.value)-rest.beats,mi=window.NAVACompositionCore.meterInfo(piece.meter),ns=piece.melody.filter(n=>n.bar===rest.bar).sort((a,b)=>a.beat-b.beat);if(rest.kind==="end"){const last=ns[ns.length-1],next=last.beats-delta;if(next<.25-1e-8){el.value=String(rest.beats);return}last.beats=next}else{const moving=rest.kind==="start"?ns:ns.filter(n=>n.beat>=rest.to-1e-8),last=ns[ns.length-1];if(last.beat+last.beats+delta>mi.beats+1e-8||moving.some(n=>n.beat+delta<-.001)){el.value=String(rest.beats);return}moving.forEach(n=>{n.beat+=delta})}const status=card.querySelector(".composition-status-live");if(status)status.textContent="کشش سکوت تغییر کرد؛ جایگاه یا کشش نت مجاور تنظیم شد و پخش و خروجی‌ها به‌روز شدند.";render();renderUndo()}));$("compositionPlay").onclick=()=>playSafely(piece);$("compositionRegenerate").onclick=()=>{piece=make();render()};$("compositionMidi").onclick=midi;$("compositionMusicXml").onclick=musicxml
 }
 function save(name,data,type){let u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200)}
 function midi(){save("nava-composition.mid",window.NAVACompositionCore.midiBytes(piece),"audio/midi")}
 function musicxml(){save("nava-composition.musicxml",window.NAVACompositionCore.musicXml(piece),"application/vnd.recordare.musicxml+xml")}
-function getPatch(target){
-const raw=String(target.instruments||$("studioInstruments-compose")?.value||"").toLowerCase();
+function getPatch(target,instrument){
+const raw=String(instrument||target.instruments||$("studioInstruments-compose")?.value||"").toLowerCase();
 if(/تار|سه.?تار|عود|ساز زخمه|pluck/.test(raw))return{name:"plucked",partials:[[1,1],[2,.42],[3,.2],[4,.08]],attack:.006,decay:.16,sustain:.24,release:.12,cutoff:5200,vibrato:0};
 if(/نی|فلوت|بادی|ney|flute/.test(raw))return{name:"wind",partials:[[1,1],[2,.18],[3,.06]],attack:.045,decay:.12,sustain:.72,release:.16,cutoff:3600,vibrato:3.2};
 if(/سنتور|قانون|harp|dulcimer/.test(raw))return{name:"struck",partials:[[1,1],[2,.55],[3,.26],[4,.12],[5,.05]],attack:.004,decay:.42,sustain:.08,release:.24,cutoff:6800,vibrato:0};
 if(/ویولن|کمانچه|string|violin/.test(raw))return{name:"strings",partials:[[1,1],[2,.34],[3,.12]],attack:.12,decay:.18,sustain:.68,release:.32,cutoff:4800,vibrato:4.4};
+if(/باس|bass/.test(raw))return{name:"bass",partials:[[1,1],[2,.28],[3,.08]],attack:.012,decay:.22,sustain:.42,release:.18,cutoff:900,vibrato:0};
 if(/پیانو|piano/.test(raw))return{name:"piano",partials:[[1,1],[2,.42],[3,.2],[4,.09]],attack:.004,decay:.34,sustain:.16,release:.22,cutoff:6200,vibrato:0};
 return{name:"synth",partials:[[1,1],[2,.24],[3,.08]],attack:.018,decay:.2,sustain:.38,release:.18,cutoff:4600,vibrato:1.2};
 }
@@ -97,15 +127,14 @@ async function play(target=piece){
 if(!target||!Array.isArray(target.melody))throw Error("ملودی برای پخش موجود نیست.");
 const AC=window.AudioContext||window.webkitAudioContext;if(!AC){alert("مرورگر از پخش صوت پشتیبانی نمی‌کند.");return}
 initAudio();if(ctx.state==="suspended")await ctx.resume();
-const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),patch=getPatch(target),unit=4/mi.denominator;
-target.melody.forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)});
-const totalBeats=4*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
-(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));
+const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),unit=4/mi.denominator;
+if(Array.isArray(target.tracks)&&target.tracks.length){target.tracks.forEach(track=>{const patch=getPatch(target,track.instrument);(track.notes||[]).forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,Math.max(.025,Math.min(.16,(n.velocity||86)/900)),patch)})})}else{const patch=getPatch(target);target.melody.forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)})}
+if(!Array.isArray(target.tracks)||!target.tracks.length){const patch=getPatch(target),totalBeats=(target.bars||16)*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
+(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));}
 }
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
 piece=make();render();
-const musicalAnalysis=window.NAVACompositionCore.analyze(piece);
 const explicitKey=String($("studioKey-compose")?.value||"").trim();
 const explicitTempo=String($("studioTempo-compose")?.value||"").trim();
 const context={
@@ -115,27 +144,23 @@ const context={
  keySpecified:Boolean(explicitKey),
  tempo:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null,
  tempoSpecified:Boolean(explicitTempo),
- draftKey:names[piece.k.root]+(piece.k.scale[2]===3?" minor":" major"),
- draftKeyProvisional:!explicitKey,
- draftTempo:piece.bpm,
- draftTempoProvisional:!explicitTempo,
  meter:piece.meter,
  instruments:$("studioInstruments-compose")?.value||"",
- brief:piece.brief,
- analysis:musicalAnalysis
+ brief:piece.brief
 };
 const request=[
 "تو آهنگ‌ساز و تنظیم‌کنندهٔ مسئول این پروژه هستی؛ پاسخ عمومی یا صرفاً نام‌بردن نت‌ها کافی نیست.",
-"پیش‌نویس را از نظر تونالیته و مد، درجات گام، کیفیت و کارکرد آکوردها، فواصل ملودی، نت‌های تکیه و گذر، تنش و فرود، جمله‌بندی، تکرار و تنوع، محدودهٔ ساز و مسیر انرژی تحلیل کن.",
+"از صفر یک قطعهٔ اصیل بساز؛ ملودی پیش‌نویس الگوریتمی را الگو قرار نده و آن را کپی یا فقط تزئین نکن. فقط خواسته‌ها و محدودیت‌های کاربر را مبنا بگیر. قطعه باید جملهٔ آغاز، پاسخ/توسعه و فرود مشخص داشته باشد؛ تحلیل را بر اساس پیشنهاد تازهٔ خودت بنویس.",
+"یک قطعهٔ کامل ۱۶ میزانی با چهار بخش ۴ میزانی طراحی کن: بخش اول معرفی تم، بخش دوم پاسخ و تثبیت، بخش سوم توسعه و اوج، بخش چهارم بازگشت و فرود نهایی. هر بخش باید تحول موسیقایی داشته باشد و قطعه در پایان به فرود روشن برسد. در میزان‌های ۱ و ۲ موتیف را با تغییر واقعی در ریتم یا پایان جمله بازگردان؛ در میزان‌های ۳ و ۴ از تکرار مکانیکی پرهیز کن.",
+"آکوردها باید توالی کارکردی و قابل شنیدن بسازند، نه فقط سه‌صدایی‌های تصادفی. نت‌های قوی ملودی را عمدتاً از آکورد جاری انتخاب کن؛ نت‌های گذر و همسایه را روی ضرب‌های ضعیف بگذار. آخر قطعه باید فرود متناسب با ماژور/مینور داشته باشد.",
 "تصمیم مستقل بگیر؛ اگر گام یا آکوردهای فعلی با ملودی و هدف سازگار نیستند، با دلیل روشن اصلاحشان کن. صرفاً دادهٔ فعلی را تأیید نکن.",
-"پیشنهاد باید اجرایی و کامل باشد: ارتفاع نت‌ها را با MIDI و آکوردها را با آرایه‌های MIDI بده. ریتم را مستقل آهنگ‌سازی کن، نه اینکه فقط گام و حس را عوض کنی. در چهار میزان از چند ارزش زمانی متفاوت، سکوت‌های واقعی میان جمله‌ها، جابه‌جایی تأکیدها و سنکوپ کنترل‌شده استفاده کن. حداقل دو الگوی ریتمیک متمایز بساز؛ تکرار مکانیکی الگو یا نت‌های هم‌فاصله ممنوع است. سکوت با فاصلهٔ زمانی واقعی بین نت‌ها نمایش داده می‌شود. نت‌ها هم‌پوشانی نداشته باشند.",
+"پیشنهاد باید اجرایی و کامل باشد: ارتفاع نت‌ها را با MIDI و آکوردها را با آرایه‌های MIDI بده. ریتم را مستقل آهنگ‌سازی کن، نه اینکه فقط گام و حس را عوض کنی. در تمام ۱۶ میزان از چند ارزش زمانی متفاوت، سکوت‌های واقعی میان جمله‌ها، جابه‌جایی تأکیدها و سنکوپ کنترل‌شده استفاده کن. حداقل دو الگوی ریتمیک متمایز بساز؛ تکرار مکانیکی الگو یا نت‌های هم‌فاصله ممنوع است. سکوت با فاصلهٔ زمانی واقعی بین نت‌ها نمایش داده می‌شود. نت‌ها هم‌پوشانی نداشته باشند.",
 "برای اوج‌سازی از قوس ملودیک، بسط موتیف، تنش و رهایی هارمونیک و کنترل محدوده استفاده کن؛ صرفاً نت‌ها را تصادفی بالا نبر.",
-"فقط یک شیء JSON معتبر و بدون Markdown برگردان. کلید kind دقیقاً nava-composition-proposal باشد؛ summary رشته؛ analysis شیئی با رشته‌های keyAndMode و harmony و melodyAndForm و rhythmAndPhrasing و instrumentation و tradeoffs؛ proposal شیئی با bpm عددی، melody آرایه‌ای از اشیای دارای midi و beats و bar و beat، و chords آرایه‌ای از آرایه‌های اعداد MIDI باشد.",
-"تعداد نت‌ها می‌تواند با پیش‌نویس متفاوت باشد، اما بین ۸ تا ۶۴ نت باشد. bar و beat و beats را آزادانه برای ساخت ریتم متنوع تغییر بده؛ همهٔ نت‌ها باید در چهار میزان و داخل میزان‌نما قرار بگیرند، به ترتیب زمانی باشند و هم‌پوشانی نداشته باشند. جایگاه و طول نت‌ها را با گام‌های حداقل یک‌چهارم ضرب تنظیم کن تا در MIDI و MusicXML دقیق حفظ شوند. chords دقیقاً "+piece.chords.length+" عضو داشته باشد و هر آکورد ۳ یا ۴ نت MIDI در محدودهٔ ۲۴ تا ۸۴ باشد. تمپو بین ۳۰ تا ۲۴۰ باشد.",
+"فقط یک شیء JSON معتبر و بدون Markdown برگردان. کلید kind دقیقاً nava-composition-proposal باشد؛ summary رشته؛ analysis شیئی با رشته‌های keyAndMode و harmony و melodyAndForm و rhythmAndPhrasing و instrumentation و tradeoffs؛ proposal شیئی با bars برابر 16، bpm عددی، melody آرایه‌ای از اشیای دارای midi و beats و bar و beat، chords آرایه‌ای از آرایه‌های اعداد MIDI، و tracks آرایه‌ای شامل ۳ تا ۸ پارت مستقل باشد. هر track باید id و name و instrument و role و notes داشته باشد؛ هر notes آرایه‌ای از اشیای دارای midi و beats و bar و beat و velocity باشد. پارت‌ها باید دست‌کم شامل lead/melody، bass و harmony یا accompaniment باشند؛ هر پارت ساز و نقش مستقل داشته باشد و نت‌هایش واقعاً با نقش ساز تناسب داشته باشد.",
+"تعداد نت‌ها می‌تواند با پیش‌نویس متفاوت باشد، اما بین ۴۰ تا ۲۵۶ نت باشد. bar و beat و beats را آزادانه برای ساخت ریتم متنوع تغییر بده؛ همهٔ نت‌ها باید در شانزده میزان و داخل میزان‌نما قرار بگیرند، به ترتیب زمانی باشند و هم‌پوشانی نداشته باشند. جایگاه و طول نت‌ها را با گام‌های حداقل یک‌چهارم ضرب تنظیم کن تا در MIDI و MusicXML دقیق حفظ شوند. chords دقیقاً "+piece.chords.length+" عضو داشته باشد و هر آکورد ۳ یا ۴ نت MIDI در محدودهٔ ۲۴ تا ۸۴ باشد. تمپو بین ۳۰ تا ۲۴۰ باشد.",
 "فقط بر اساس دادهٔ واقعی زیر قضاوت کن؛ ادعای شنیدن صدای واقعی نکن. اگر داده‌ای برای قضاوت کافی نیست، عدم قطعیت را توضیح بده.",
-"پیش‌نویس: "+JSON.stringify({melody:piece.melody,chords:piece.chords,draftKey:context.draftKey,draftKeyProvisional:context.draftKeyProvisional,draftTempo:piece.bpm,draftTempoProvisional:context.draftTempoProvisional,meter:piece.meter}),
-"تحلیل محاسباتی مستقل: "+JSON.stringify(musicalAnalysis),
-"الزام ریتم: طول نت‌ها و فاصلهٔ شروع نت‌ها را عمداً متنوع کن؛ دست‌کم سه سکوت داخلی در چهار میزان ایجاد کن، مگر آنکه سبک انتخابی به‌طور روشن پیوسته و legato باشد. پایان جمله‌ها را با سکوت یا نت کشیده صورت‌بندی کن.",
+"پارامترهای پروژه: "+JSON.stringify({key:context.key,keySpecified:context.keySpecified,tempo:context.tempo,tempoSpecified:context.tempoSpecified,meter:context.meter,style:context.style,instruments:context.instruments,brief:context.brief}),
+"الزام ریتم: در هر میزان ترکیب متفاوتی از چنگ، سیاه، سیاه نقطه‌دار، سفید و سکوت بساز؛ هر شانزده میزان را با یک الگوی ضربی واحد پر نکن. حداقل یک سکوت آغازین یا پایانی و چند سکوت میان جمله‌ها به‌صورت فاصلهٔ زمانی واقعی بساز. تکیه‌ها را جابه‌جا کن و سنکوپ را فقط در جای موسیقایی مناسب به‌کار ببر. الگوی ریتمی میزان ۲ باید پاسخِ میزان ۱ باشد، نه کپی آن؛ میزان‌های ۳ و ۴ نیز باید توسعه و فرود داشته باشند.",
 "اطلاعات پروژه:\n"+JSON.stringify(context,null,2)
 ].join("\n\n");
 const status=card.querySelector(".composition-status-live");
