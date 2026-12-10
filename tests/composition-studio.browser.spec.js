@@ -118,15 +118,20 @@ test('composition studio sends its musical context to authenticated NAVI and ren
   await page.locator('#studioStyle-compose').fill('مینیمال');
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
 
-  // Separate transport failures from response-rendering failures: first prove
-  // that the authenticated request reached the mocked NAVI endpoint.
+  // Prove transport first, then validate the actual structured context sent by the studio.
   await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
   expect(capturedRequest.headers.authorization).toBe('Bearer playwright-composition-session');
   expect(capturedRequest.body.page).toBe('composePage');
   expect(capturedRequest.body.message).toContain('ملودی پیانو در لا مینور');
-  expect(capturedRequest.body.message).toContain('اطلاعات زمینه‌ای این استودیو');
-  expect(capturedRequest.body.message).toContain('سبک: مینیمال');
-  expect(capturedRequest.body.message).toContain('سازها: piano');
+  expect(capturedRequest.body.message).toContain('اطلاعات پروژه:');
+  const projectContext = JSON.parse(capturedRequest.body.message.split('اطلاعات پروژه:\\n').at(-1));
+  expect(projectContext).toMatchObject({
+    style: 'مینیمال',
+    key: 'A minor',
+    tempo: 92,
+    meter: '4/4',
+    brief: 'ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.'
+  });
 
   await expect(page.locator('.composition-navi-response')).toContainText('مد لا مینور');
   await expect(page.locator('.composition-status-live')).toContainText('به‌صورت خودکار نت‌های پارتیتور را تغییر نمی‌دهد.');
