@@ -167,6 +167,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(firstRest).toBeVisible();
   await firstRest.selectOption('0.5');
   await expect(firstRest).toHaveValue('0.5');
+  await editor.locator('details').nth(1).locator('summary').click();
   const firstRhythm = editor.locator('[data-duration-index="1"]');
   await expect(firstRhythm).toHaveValue('0.75');
   await firstRhythm.selectOption('1');
