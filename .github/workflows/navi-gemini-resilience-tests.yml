@@ -8,6 +8,7 @@ on:
       - "modules/config.js"
       - "tests/navi-gemini-retry.test.mjs"
       - "tests/navi-video-plan-message-limit.test.mjs"
+      - "tests/navi-composition-message-limit.test.mjs"
       - "navi-image-analysis.js"
       - "tests/navi-image-analysis.test.mjs"
       - "app.js"
