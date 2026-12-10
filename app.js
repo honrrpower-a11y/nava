@@ -4671,7 +4671,7 @@ async function sendMessageToNavi(options = {}) {
         pageTab: document.querySelector("#bizPage .biz-tab.is-active")?.dataset.bizTab || "",
         businessId: document.querySelector("#bizProfileSelect")?.value || "",
         threadId: requestThreadId,
-        isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.seoReport === true || options.seoStrategy === true || options.seoAction === true || options.seoContentQa === true,
+        isolatedContext: isHomePage || options.videoPlan === true || storyPlan || options.compositionNavi === true || options.seoReport === true || options.seoStrategy === true || options.seoAction === true || options.seoContentQa === true,
         seoReport: options.seoReport === true,
         seoStrategy: options.seoStrategy === true,
         seoAction: options.seoAction === true,
