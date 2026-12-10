@@ -116,16 +116,19 @@ test('composition studio sends its musical context to authenticated NAVI and ren
   await page.locator('#studioKey-compose').fill('A minor');
   await page.locator('#studioTempo-compose').fill('92');
   await page.locator('#studioStyle-compose').fill('مینیمال');
-  await page.locator('.composition-brief-card').evaluate(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
 
-  await expect(page.locator('.composition-navi-response')).toContainText('مد لا مینور');
-  await expect(page.locator('.composition-status-live')).toContainText('به‌صورت خودکار نت‌های پارتیتور را تغییر نمی‌دهد.');
-  expect(capturedRequest).not.toBeNull();
+  // Separate transport failures from response-rendering failures: first prove
+  // that the authenticated request reached the mocked NAVI endpoint.
+  await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
   expect(capturedRequest.headers.authorization).toBe('Bearer playwright-composition-session');
   expect(capturedRequest.body.page).toBe('composePage');
   expect(capturedRequest.body.message).toContain('ملودی پیانو در لا مینور');
   expect(capturedRequest.body.message).toContain('اطلاعات زمینه‌ای این استودیو');
   expect(capturedRequest.body.message).toContain('سبک: مینیمال');
   expect(capturedRequest.body.message).toContain('سازها: piano');
+
+  await expect(page.locator('.composition-navi-response')).toContainText('مد لا مینور');
+  await expect(page.locator('.composition-status-live')).toContainText('به‌صورت خودکار نت‌های پارتیتور را تغییر نمی‌دهد.');
   expect(pageErrors).toEqual([]);
 });
