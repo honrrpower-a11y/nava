@@ -263,9 +263,8 @@ test('empty key and tempo inputs are marked provisional so NAVI can choose them'
     keySpecified: false,
     tempo: null,
     tempoSpecified: false,
-    draftKey: 'C major',
-    draftKeyProvisional: true,
-    draftTempo: 92,
-    draftTempoProvisional: true
+    meter: '4/4'
   });
+  expect(projectContext).not.toHaveProperty('draftKey');
+  expect(projectContext).not.toHaveProperty('draftTempo');
 });
