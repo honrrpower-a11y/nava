@@ -13,7 +13,7 @@ function make(){
  const degrees=progressions[Math.floor(r()*progressions.length)],chords=degrees.map(d=>{const root=60+k.root+k.scale[d],third=60+k.root+k.scale[(d+2)%7]+(d+2>=7?12:0),fifth=60+k.root+k.scale[(d+4)%7]+(d+4>=7?12:0);return[root-12,third-12,fifth-12]});
  const melody=[],motif=[0,2,4,2],barPatterns=[];
  for(let bar=0;bar<4;bar++){
-  let at=(r()>.78?.25:0),events=0,pattern=[],lastDegree=bar===0?0:motif[0];
+  let at=(bar===0?.25:(r()>.78?.25:0)),events=0,pattern=[],lastDegree=bar===0?0:motif[0];
   while(at<mi.beats-.001&&events<8){
    const pool=mi.beats-at>=1.5?[.5,.75,1,1,1.5,2]:mi.beats-at>=1?[.5,.75,1]:[.25,.5];
    let dur=pool[Math.floor(r()*pool.length)],restAfter=(r()<(bar===1||bar===3?.42:.27))?(r()>.55?.5:.25):0;
@@ -33,6 +33,7 @@ function make(){
   }
   barPatterns.push(pattern.join(","));
  }
+ const finalBar=melody.filter(n=>n.bar===3),lastNote=finalBar[finalBar.length-1];if(lastNote&&lastNote.beat+lastNote.beats>=mi.beats-.001)lastNote.beats=Math.max(.25,lastNote.beats-.5);
  return{k,bpm,meter,style,brief,melody,chords,seed,barPatterns};
 }
 function label(n){return names[n%12]+(Math.floor(n/12)-1)}
