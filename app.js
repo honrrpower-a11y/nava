@@ -4472,10 +4472,13 @@ async function sendMessageToNavi(options = {}) {
     }
     if (options.videoPlan === true) {
       window.dispatchEvent(new CustomEvent("nava:navi-error", { detail: { message } }));
+    } else if (options.compositionNavi === true) {
+      window.dispatchEvent(new CustomEvent("nava:composition-navi-error", { detail: { message } }));
+      return false;
     } else {
       showNaviReply("نشست ورودت پایان یافته است. لطفاً دوباره وارد شو.");
     }
-    return;
+    return false;
   }
 
   const storyPlan = options.storyPlan === true;
@@ -4950,7 +4953,11 @@ async function sendMessageToNavi(options = {}) {
     });
     console.error("NAVI connection error:", error);
 
-    if (options.adsCampaign === true) {
+    if (options.compositionNavi === true) {
+      window.dispatchEvent(new CustomEvent("nava:composition-navi-error", {
+        detail: { message: String(error?.message || "ارتباط با NAVI ناموفق بود.").slice(0, 500) }
+      }));
+    } else if (options.adsCampaign === true) {
       // Keep advertising failures inside the campaign workspace so users are
       // not left staring at an endless "waiting for NAVI" state.
       const resultHost = document.getElementById("adsCampaignResult");
@@ -4990,7 +4997,8 @@ window.navaCompositionNaviRequest = function({ message, context } = {}) {
     pageOverride: "composePage",
     messageOverride: cleanMessage,
     serviceOverride: service,
-    contextOverride: context && typeof context === "object" ? context : {}
+    contextOverride: context && typeof context === "object" ? context : {},
+    compositionNavi: true
   });
 };
 
