@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 test('composition editor renders, edits notes, and exports valid MIDI and MusicXML', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  await page.goto('/');
+  await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
   await page.evaluate(() => {
     if (typeof window.showPage !== 'function') throw new Error('showPage is unavailable');
     window.showPage('composePage');
@@ -26,6 +26,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   const after = String(Number(before) === 72 ? 71 : Number(before) + 1);
   await firstNote.selectOption(after);
   await expect(firstNote).toHaveValue(after);
+  await page.evaluate(value => { window.__editedCompositionPitch = value; }, Number(after));
 
   const midiPromise = page.waitForEvent('download');
   await editor.locator('#compositionMidi').click();
@@ -76,6 +77,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.notes).toBe(24);
   expect(xmlCheck.beats).toBe('6');
   expect(xmlCheck.beatType).toBe('8');
+  expect(xmlCheck.hasEditedPitch).toBeTruthy();
 
   expect(pageErrors).toEqual([]);
 });
