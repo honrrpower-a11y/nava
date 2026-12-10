@@ -306,6 +306,17 @@ function renderNaviReply(reply){
  const summary=document.createElement("p");summary.textContent=reply.summary||"تحلیل دریافت شد.";host.append(summary);
  const labels={keyAndMode:"گام و مد",harmony:"هارمونی",melodyAndForm:"ملودی و فرم",rhythmAndPhrasing:"ریتم و جمله‌بندی",instrumentation:"سازبندی",tradeoffs:"ملاحظات"};
  Object.entries(labels).forEach(([key,label])=>{if(!reply.analysis?.[key])return;const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+"؛ ";p.append(strong,document.createTextNode(String(reply.analysis[key])));host.append(p)});
+ if(compositionProposal){
+  const trackList=document.createElement("div");trackList.className="composition-track-list composition-proposal-track-list";
+  compositionProposal.tracks.forEach(track=>{
+   const item=document.createElement("div");item.className="composition-track-item";
+   const name=document.createElement("strong");name.textContent=String(track.name||track.role||"پارت");
+   const instrument=document.createElement("span");instrument.textContent=String(track.instrument||"ساز");
+   const count=document.createElement("small");count.textContent=(track.notes?.length||0)+" نت";
+   item.append(name,instrument,count);trackList.append(item);
+  });
+  host.append(trackList);
+ }
  const actions=document.createElement("div");actions.className="composition-editor-actions";
  if(compositionProposal){const listen=document.createElement("button");listen.type="button";listen.className="btn-secondary";listen.textContent="شنیدن پیشنهاد NAVI";listen.onclick=()=>playSafely(compositionProposal);actions.append(listen);
  const apply=document.createElement("button");apply.type="button";apply.className="btn-primary";apply.textContent="اعمال پیشنهاد روی پارتیتور";apply.onclick=()=>{previousPiece=piece?JSON.parse(JSON.stringify(piece)):null;piece=JSON.parse(JSON.stringify(compositionProposal));compositionProposal=null;render();if(previousPiece)renderUndo();const status=card.querySelector(".composition-status-live");if(status)status.textContent=previousPiece?"پیشنهاد NAVI اعمال شد؛ نسخهٔ قبلی قابل بازگردانی است.":"پیشنهاد واقعی NAVI روی پارتیتور اعمال شد."};actions.append(apply)}
