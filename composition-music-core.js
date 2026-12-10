@@ -99,6 +99,35 @@ function validateProposal(value,current){
  for(const [name,track] of [["ملودی",leadTrack],["باس",bassTrack],["هارمونی",harmonyTrack]]){const coverage=new Set(track.notes.map(n=>n.bar));if(coverage.size<expectedBars)throw Error("پارت "+name+" باید در تمام "+expectedBars+" میزان حضور داشته باشد.");}
  return{...base,bars:expectedBars,tracks:clean,melody:leadTrack.notes,instruments:clean.map(t=>t.instrument).join("، ")};
 }
+function analyzeShur(p,options={}){
+ const notes=(Array.isArray(p?.melody)?p.melody:[]).slice().sort((a,b)=>a.bar-b.bar||a.beat-b.beat);
+ const tonic=Number.isInteger(options.tonicPitchClass)?((options.tonicPitchClass%12)+12)%12:7;
+ const pitch=(n)=>({pc:pitchClass(n.midi),cents:Number(n.cents)||0});
+ const isKoron=(n,pc)=>pitch(n).pc===pc&&pitch(n).cents<=-24&&pitch(n).cents>=-50;
+ const profile=[tonic,(tonic+2)%12,(tonic+3)%12,(tonic+5)%12,(tonic+6)%12,(tonic+8)%12,(tonic+10)%12];
+ const counts={};notes.forEach(n=>{const k=pitch(n).pc;counts[k]=(counts[k]||0)+1});
+ const total=Math.max(1,notes.length),inProfile=notes.filter(n=>profile.includes(pitch(n).pc)).length;
+ const thirdKoron=notes.filter(n=>isKoron(n,(tonic+5)%12)).length;
+ const sixthKoron=notes.filter(n=>isKoron(n,(tonic+10)%12)).length;
+ const intervals=notes.slice(1).map((n,i)=>Number(n.midi)-Number(notes[i].midi));
+ const motifKeys=[];for(let i=0;i+2<intervals.length;i++)motifKeys.push(intervals.slice(i,i+3).join(","));
+ const motifCounts={};motifKeys.forEach(k=>motifCounts[k]=(motifCounts[k]||0)+1);
+ const repeatedMotif=Object.values(motifCounts).some(v=>v>=2);
+ const section=(from,to)=>notes.filter(n=>n.bar>=from&&n.bar<to);
+ const development=section(8,12),opening=section(0,4),closing=section(12,16);
+ const maxPitch=notes.length?Math.max(...notes.map(n=>n.midi+(Number(n.cents)||0)/100)):null;
+ const openingRange=opening.length?Math.max(...opening.map(n=>n.midi))-Math.min(...opening.map(n=>n.midi)):0;
+ const developmentRange=development.length?Math.max(...development.map(n=>n.midi))-Math.min(...development.map(n=>n.midi)):0;
+ const final=notes[notes.length-1],cadence=final?pitch(final).pc===tonic&&Math.abs(pitch(final).cents)<1:false;
+ const warnings=[];
+ if(inProfile/total<.82)warnings.push("بخش قابل توجهی از نت‌ها بیرون از مجموعهٔ مرجع شورِ سل قرار دارند؛ مایه یا انتقال را بازبینی کن.");
+ if(!thirdKoron)warnings.push("درجهٔ سومِ کرن در ملودی شنیده/ثبت نمی‌شود.");
+ if(!sixthKoron)warnings.push("درجهٔ ششمِ کرن در ملودی شنیده/ثبت نمی‌شود.");
+ if(!repeatedMotif)warnings.push("موتیف سه‌فاصله‌ای تکرارشونده و قابل تشخیص پیدا نشد.");
+ if(development.length&&opening.length&&developmentRange<=openingRange)warnings.push("محدودهٔ صوتی بخش گسترش/اوج از درآمد بازتر نشده است.");
+ if(final&&!cadence)warnings.push("نت پایانی روی مایهٔ مرجع شورِ سل (سل) فرود نیامده است.");
+ return{tonicPitchClass:tonic,noteCount:notes.length,modalProfileCoverage:Number((inProfile/total).toFixed(3)),thirdKoronCount:thirdKoron,sixthKoronCount:sixthKoron,motifRepetitionFound:repeatedMotif,openingRangeSemitones:openingRange,developmentRangeSemitones:developmentRange,finalPitchClass:final?pitch(final).pc:null,finalCadenceOnTonic:cadence,warnings};
+}
 midiBytes=arrangementMidiBytes;musicXml=arrangementMusicXml;validateProposal=validateProposal;
 
-let api={meterInfo,vlq,midiBytes,musicXml,analyze,validateProposal,pitchClass,instrumentProgram};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
+let api={meterInfo,vlq,midiBytes,musicXml,analyze,analyzeShur,validateProposal,pitchClass,instrumentProgram};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
