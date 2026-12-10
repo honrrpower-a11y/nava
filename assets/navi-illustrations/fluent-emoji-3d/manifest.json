@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "source": "Microsoft Fluent Emoji",
   "upstream": "https://github.com/microsoft/fluentui-emoji",
   "upstreamCommit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
@@ -267,117 +267,6 @@
       "path": "assets/navi-illustrations/fluent-emoji-3d/light_bulb_3d.png"
     },
     {
-      "id": "warning",
-      "category": "status",
-      "label": "هشدار",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/26a0.svg"
-    },
-    {
-      "id": "error",
-      "category": "status",
-      "label": "خطا",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/274c.svg"
-    },
-    {
-      "id": "success",
-      "category": "status",
-      "label": "موفقیت",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/2705.svg"
-    },
-    {
-      "id": "info",
-      "category": "status",
-      "label": "اطلاعات",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/2139.svg"
-    },
-    {
-      "id": "robot",
-      "category": "technology",
-      "label": "ربات",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/1f916.svg"
-    },
-    {
-      "id": "desktop-computer",
-      "category": "technology",
-      "label": "کامپیوتر رومیزی",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/1f5a5.svg"
-    },
-    {
-      "id": "smartphone",
-      "category": "technology",
-      "label": "گوشی هوشمند",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/1f4f1.svg"
-    },
-    {
-      "id": "chat-bubble",
-      "category": "communication",
-      "label": "گفت‌وگو و پیام",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/1f4ac.svg"
-    },
-    {
-      "id": "wifi",
-      "category": "technology",
-      "label": "اتصال بی‌سیم",
-      "format": "svg",
-      "path": "assets/navi-illustrations/twemoji-2d/1f4f6.svg"
-    },
-    {
-      "id": "mountain-2d",
-      "category": "nature",
-      "label": "کوه دوبعدی",
-      "format": "svg",
-      "style": "2D-vector",
-      "path": "assets/navi-illustrations/twemoji-2d/mountain.svg"
-    },
-    {
-      "id": "brain-2d",
-      "category": "health-science",
-      "label": "مغز دوبعدی",
-      "format": "svg",
-      "style": "2D-vector",
-      "path": "assets/navi-illustrations/twemoji-2d/brain.svg"
-    },
-    {
-      "id": "heart-2d",
-      "category": "health",
-      "label": "قلب دوبعدی",
-      "format": "svg",
-      "style": "2D-vector",
-      "path": "assets/navi-illustrations/twemoji-2d/heart.svg"
-    },
-    {
-      "id": "runner-2d",
-      "category": "fitness",
-      "label": "دونده دوبعدی",
-      "format": "svg",
-      "style": "2D-vector",
-      "path": "assets/navi-illustrations/twemoji-2d/runner.svg"
-    },
-    {
-      "id": "robot-2d",
-      "category": "technology",
-      "label": "ربات دوبعدی",
-      "format": "svg",
-      "style": "2D-vector",
-      "path": "assets/navi-illustrations/twemoji-2d/robot.svg"
-    },
-    {
-      "id": "smartphone-2d",
-      "category": "technology",
-      "label": "گوشی هوشمند دوبعدی",
-      "format": "svg",
-      "style": "2D-vector",
-      "path": "assets/navi-illustrations/twemoji-2d/smartphone.svg"
-    },
-    {
       "id": "school",
       "category": "education",
       "label": "مدرسه",
@@ -516,21 +405,96 @@
       "label": "ربات",
       "format": "png",
       "path": "assets/navi-illustrations/fluent-emoji-3d/robot_3d.png"
+    },
+    {
+      "id": "person-running",
+      "category": "fitness",
+      "label": "فرد در حال دویدن",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/person_running_3d.png",
+      "upstreamUnicode": "1f3c3"
+    },
+    {
+      "id": "muscle",
+      "category": "fitness",
+      "label": "عضله بازو",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/muscle_3d.png",
+      "upstreamUnicode": "1f4aa"
+    },
+    {
+      "id": "teacher",
+      "category": "education",
+      "label": "معلم",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/teacher_3d.png",
+      "upstreamUnicode": "1f9d1-200d-1f3eb"
+    },
+    {
+      "id": "scientist",
+      "category": "health-science",
+      "label": "دانشمند",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/scientist_3d.png",
+      "upstreamUnicode": "1f9d1-200d-1f52c"
+    },
+    {
+      "id": "artist",
+      "category": "art",
+      "label": "هنرمند",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/artist_3d.png",
+      "upstreamUnicode": "1f9d1-200d-1f3a8"
+    },
+    {
+      "id": "money-bag",
+      "category": "business",
+      "label": "کیسه پول",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/money_bag_3d.png",
+      "upstreamUnicode": "1f4b0"
+    },
+    {
+      "id": "banknote",
+      "category": "business",
+      "label": "اسکناس",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/banknote_3d.png",
+      "upstreamUnicode": "1f4b5"
+    },
+    {
+      "id": "laptop-computer",
+      "category": "technology",
+      "label": "رایانه همراه",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/laptop_computer_3d.png",
+      "upstreamUnicode": "1f4bb"
+    },
+    {
+      "id": "person-health-worker",
+      "category": "health",
+      "label": "کادر درمان",
+      "format": "png",
+      "style": "3D",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/person_health_worker_3d.png",
+      "upstreamUnicode": "1f9d1-200d-1f9af"
     }
   ],
   "additionalSources": [
-    {
-      "name": "Twemoji",
-      "url": "https://github.com/jdecked/twemoji",
-      "license": "CC-BY-4.0",
-      "attribution": "Twemoji graphics, Copyright Twitter, Inc. and contributors"
-    },
     {
       "name": "Microsoft Fluent Emoji",
       "url": "https://github.com/microsoft/fluentui-emoji",
       "license": "MIT",
       "attribution": "Copyright (c) Microsoft Corporation.",
-      "upstreamCommit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc"
+      "organizedMirror": "https://github.com/shuding/fluentui-emoji-unicode"
     }
   ]
 }

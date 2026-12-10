@@ -8,9 +8,9 @@ const manifest = JSON.parse(await readFile(new URL("../assets/navi-illustrations
 test("NAVI renderer resolves local 3D and 2D illustrations", () => {
   assert.equal(manifest.source, "Microsoft Fluent Emoji");
   assert.equal(manifest.license, "MIT");
-  assert.equal(manifest.assets.length, 72);
-  assert.equal(manifest.assets.filter(asset => asset.format === "svg").length, 15);
-  assert.ok(manifest.additionalSources.some(source => source.name === "Twemoji" && source.license === "CC-BY-4.0"));
+  assert.equal(manifest.assets.length, 66);
+  assert.equal(manifest.assets.filter(asset => asset.format === "svg").length, 0);
+  assert.ok(manifest.additionalSources.some(source => source.name === "Microsoft Fluent Emoji" && source.license === "MIT"));
   assert.ok(video.includes("assets/navi-illustrations/fluent-emoji-3d/manifest.json"));
   assert.ok(video.includes("naviIllustrationIds={"));
   assert.ok(video.includes("const illustration=getNaviIllustration(element.symbol)"));
@@ -48,4 +48,15 @@ test("NAVI bundles the extended semantic PNG illustration library locally", asyn
     await readFile(new URL("../" + asset.path, import.meta.url));
     assert.ok(video.includes(id), "Missing NAVI semantic mapping: " + id);
   }
+});
+
+test("NAVI includes people, movement, health and finance PNG illustrations with semantic mappings", async () => {
+  const ids = ["person-running", "muscle", "teacher", "scientist", "artist", "money-bag", "banknote", "laptop-computer", "person-health-worker"];
+  for (const id of ids) {
+    const asset = manifest.assets.find(item => item.id === id && item.format === "png");
+    assert.ok(asset, "Missing PNG illustration: " + id);
+    await readFile(new URL("../" + asset.path, import.meta.url));
+    assert.ok(video.includes(id), "Missing NAVI semantic mapping: " + id);
+  }
+  assert.ok(manifest.assets.every(asset => asset.format === "png" && asset.path.endsWith(".png")));
 });
