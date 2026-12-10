@@ -166,11 +166,17 @@ test('composition studio sends musical context and safely preserves the draft wh
 
 test('NAVI structured composition proposal can be previewed, applied with its key and tempo, and undone', async ({ page }) => {
   const pageErrors = [];
+  const rhythmByBar = [
+    [[0,.5],[.75,.75],[2,.5],[3,.5]],
+    [[0,.75],[1,.5],[2.5,.75],[3.25,.5]],
+    [[0,.5],[.5,1],[1.75,.5],[2.5,.5]],
+    [[0,1],[1,.5],[2,.5],[3,.5]]
+  ];
   const melody = Array.from({ length: 16 }, (_, i) => ({
     midi: [67, 69, 71, 74, 72, 71, 69, 67, 71, 74, 76, 74, 72, 71, 69, 67][i],
     bar: Math.floor(i / 4),
-    beat: [0, 0.5, 2, 2.5][i % 4],
-    beats: [0.5, 0.5, 0.5, 1.5][i % 4]
+    beat: rhythmByBar[Math.floor(i / 4)][i % 4][0],
+    beats: rhythmByBar[Math.floor(i / 4)][i % 4][1]
   }));
   const chords = [
     [55, 59, 62], [57, 60, 64], [59, 62, 66], [55, 59, 62],
