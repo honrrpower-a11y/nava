@@ -239,6 +239,8 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
   await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
+  await expect(editor.locator('.composition-track-item')).toHaveCount(4);
+  await expect(editor.locator('[data-note-index]')).toHaveCount(64);
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
   await expect(editor.locator('.composition-score-meta')).toContainText('104 BPM');
   await expect(editor.locator('[data-note-index="0"]')).toHaveValue('67');
