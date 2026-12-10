@@ -229,7 +229,7 @@ test('empty key and tempo inputs are marked provisional so NAVI can choose them'
   });
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
   await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
-  const contextStart = capturedRequest.message.lastIndexOf('\\n{');
+  const contextStart = capturedRequest.message.lastIndexOf('\n{');
   expect(contextStart).toBeGreaterThan(-1);
   const projectContext = JSON.parse(capturedRequest.message.slice(contextStart + 1));
   expect(projectContext).toMatchObject({
