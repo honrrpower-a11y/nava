@@ -47,6 +47,10 @@ const body=document.createElement("p");body.textContent=reply;host.append(body);
 const status=card.querySelector(".composition-status-live");
 if(status)status.textContent="پیشنهاد NAVI دریافت شد؛ فعلاً مشورتی است و به‌صورت خودکار نت‌های پارتیتور را تغییر نمی‌دهد.";
 });
+window.addEventListener("nava:composition-navi-error",event=>{
+const status=card.querySelector(".composition-status-live");
+if(status)status.textContent="NAVI نتوانست تحلیل را کامل کند: "+String(event.detail?.message||"خطای نامشخص");
+});
 form.addEventListener("submit",e=>{e.preventDefault();generateComposition()});
 submitButton?.addEventListener("click",e=>{e.preventDefault();generateComposition()});
 })();
