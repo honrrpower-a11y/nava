@@ -206,3 +206,37 @@ test('empty composition request does not generate or send a canned sketch', asyn
   await expect(page.locator('.composition-status-live')).toContainText('هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است');
   await expect(page.locator('.composition-score-card #compositionScoreCanvas')).toHaveCount(0);
 });
+
+
+test('Iranian quarter-tone notes survive playback data and MIDI/MusicXML export', async ({ page }) => {
+  await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
+  await page.locator('#navaGuestExplore').click();
+  await page.evaluate(() => window.showPage('composePage'));
+  const result = await page.evaluate(() => {
+    const core = window.NAVACompositionCore;
+    const track = (id, role, midi, cents) => ({
+      id, name: role, role, instrument: 'piano',
+      notes: Array.from({ length: 4 }, (_, bar) => ({ midi, cents, bar, beat: 0, beats: 1, velocity: 80 }))
+    });
+    const piece = {
+      title: 'Shur microtone test', bpm: 90, meter: '4/4', bars: 4,
+      melody: Array.from({ length: 4 }, (_, bar) => ({ midi: 60, cents: 50, bar, beat: 0, beats: 1 })),
+      chords: [],
+      tracks: [
+        track('lead', 'melody', 60, 50),
+        track('bass', 'bass', 48, 0),
+        track('harmony', 'harmony', 55, 0)
+      ]
+    };
+    const midi = Array.from(core.midiBytes(piece));
+    const xml = core.musicXml(piece);
+    return {
+      hasPitchBend: midi.some((value, index) => value === 0xE0 && midi[index + 1] === 0 && midi[index + 2] === 80),
+      hasQuarterToneAlter: xml.includes('<alter>0.5</alter>'),
+      hasQuarterToneAccidental: xml.includes('<accidental>quarter-sharp</accidental>')
+    };
+  });
+  expect(result.hasPitchBend).toBeTruthy();
+  expect(result.hasQuarterToneAlter).toBeTruthy();
+  expect(result.hasQuarterToneAccidental).toBeTruthy();
+});
