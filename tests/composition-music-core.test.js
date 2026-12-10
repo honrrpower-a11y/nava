@@ -3,3 +3,11 @@ const current={k:{root:0,scale:[0,2,4,5,7,9,11]},bpm:120,meter:"4/4",melody:[{mi
 const chosen=c.validateProposal({kind:"nava-composition-proposal",proposal:{keyRoot:9,mode:"minor",bpm:104,melody:[{midi:69,bar:0,beat:0,beats:1}],chords:[[45,48,52]]}},current);
 a.equal(chosen.k.root,9);a.deepEqual(chosen.k.scale,[0,2,3,5,7,8,10]);a.equal(chosen.bpm,104);
 a.throws(()=>c.validateProposal({kind:"nava-composition-proposal",proposal:{keyRoot:12,mode:"minor",melody:current.melody,chords:current.chords}},current));
+
+const rhythmicCurrent={bpm:120,meter:"4/4",k:{root:0,scale:[0,2,4,5,7,9,11]},melody:[{midi:60,bar:0,beat:0,beats:1},{midi:62,bar:0,beat:1,beats:1},{midi:64,bar:0,beat:2,beats:1}],chords:[[48,52,55]]};
+const rhythmicMelody=[{midi:60,bar:0,beat:0,beats:.5},{midi:62,bar:0,beat:.75,beats:1.25},{midi:64,bar:0,beat:2.5,beats:1.5}];
+const rhythmicProposal=c.validateProposal({kind:"nava-composition-proposal",proposal:{melody:rhythmicMelody,chords:rhythmicCurrent.chords}},rhythmicCurrent);
+a.deepEqual(rhythmicProposal.melody.map(n=>n.beats),[.5,1.25,1.5]);
+a.throws(()=>c.validateProposal({kind:"nava-composition-proposal",proposal:{melody:[{midi:60,bar:0,beat:0,beats:2},{midi:62,bar:0,beat:1,beats:1},{midi:64,bar:0,beat:2,beats:1}],chords:rhythmicCurrent.chords}},rhythmicCurrent));
+const rhythmicXml=c.musicXml({...p,melody:[{midi:60,bar:0,beat:0,beats:.5},{midi:62,bar:0,beat:.75,beats:1.25}]});
+a.match(rhythmicXml,/<rest\/>/);
