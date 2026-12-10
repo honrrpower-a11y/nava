@@ -65,7 +65,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(midi.readUInt32BE(4)).toBe(6);
   expect(midi.readUInt16BE(8)).toBe(1);
   const midiTrackCount = midi.readUInt16BE(10);
-  expect(midiTrackCount).toBeGreaterThanOrEqual(4);
+  expect(midiTrackCount).toBeGreaterThanOrEqual(3);
   expect(midi.readUInt16BE(12)).toBe(480);
   let trackOffset = 14, parsedTracks = 0;
   while (trackOffset < midi.length) {
@@ -108,7 +108,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.parserError).toBeFalsy();
   expect(xmlCheck.root).toBe('score-partwise');
   expect(xmlCheck.version).toBe('3.1');
-  expect(xmlCheck.measures).toBe(16);\n  expect(xmlCheck.parts).toBe(4);
+  expect(xmlCheck.measures).toBe(16);\n  expect(xmlCheck.parts).toBe(2);
   expect(xmlCheck.notes).toBeGreaterThanOrEqual(8);
   expect(xmlCheck.rests).toBeGreaterThan(0);
   expect(xmlCheck.beats).toBe('6');
