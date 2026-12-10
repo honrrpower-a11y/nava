@@ -131,7 +131,11 @@ test('composition studio sends musical context and safely preserves the draft wh
   expect(projectContext).toMatchObject({
     style: 'مینیمال',
     key: 'A minor',
+    keySpecified: true,
     tempo: 92,
+    tempoSpecified: true,
+    draftKeyProvisional: false,
+    draftTempoProvisional: false,
     meter: '4/4',
     brief: 'ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.'
   });
@@ -203,4 +207,39 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: A مینور');
   await expect(editor.locator('.composition-score-meta')).toContainText('92 BPM');
   expect(pageErrors).toEqual([]);
+});
+
+
+test('empty key and tempo inputs are marked provisional so NAVI can choose them', async ({ page }) => {
+  let capturedRequest = null;
+  await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
+    capturedRequest = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, reply: 'پیشنهاد متنی آزمایشی.' })
+    });
+  });
+  await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
+  await page.locator('#navaGuestExplore').click();
+  await page.evaluate(() => {
+    localStorage.setItem('nava_navi_session', 'playwright-composition-session');
+    localStorage.setItem('nava_navi_expiry', String(Date.now() + 600000));
+    window.showPage('composePage');
+  });
+  await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
+  await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
+  const contextStart = capturedRequest.message.lastIndexOf('\\n{');
+  expect(contextStart).toBeGreaterThan(-1);
+  const projectContext = JSON.parse(capturedRequest.message.slice(contextStart + 1));
+  expect(projectContext).toMatchObject({
+    key: '',
+    keySpecified: false,
+    tempo: null,
+    tempoSpecified: false,
+    draftKey: 'C major',
+    draftKeyProvisional: true,
+    draftTempo: 92,
+    draftTempoProvisional: true
+  });
 });
