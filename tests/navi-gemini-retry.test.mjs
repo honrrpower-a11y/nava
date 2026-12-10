@@ -211,6 +211,53 @@ test("Gemini tries the second fallback model when the first fallback is also una
   assert.match(urls[4], /models\/gemini-3\.5-flash:generateContent$/);
 });
 
+test("Gemini continues to the next fallback when one fallback model is unavailable", async () => {
+  const urls = [];
+  const fetchImpl = async url => {
+    const value = String(url);
+    urls.push(value);
+    if (value.includes("gemini-3.5-flash-lite")) {
+      return new Response(JSON.stringify({
+        error: {
+          code: 429,
+          status: "RESOURCE_EXHAUSTED",
+          details: [{
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            violations: [{
+              quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+              quotaDimensions: { model: "gemini-3.5-flash-lite" }
+            }]
+          }]
+        }
+      }), { status: 429, headers: { "Content-Type": "application/json" } });
+    }
+    if (value.includes("gemini-3.8-flash")) {
+      return new Response(JSON.stringify({
+        error: { code: 404, status: "NOT_FOUND", message: "model unavailable for this project" }
+      }), { status: 404, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      candidates: [{
+        content: { parts: [{ text: JSON.stringify({ reply: "پاسخ از مدل دوم" }) }] }
+      }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const result = await requestGemini({
+    apiKey: "test-key",
+    systemInstruction: "Return JSON.",
+    contents: [{ role: "user", parts: [{ text: "Build a video plan." }] }],
+    videoPlan: true,
+    fetchImpl
+  });
+
+  assert.equal(result.reply, "پاسخ از مدل دوم");
+  assert.equal(urls.length, 3);
+  assert.match(urls[0], /models\/gemini-3\.5-flash-lite:generateContent$/);
+  assert.match(urls[1], /models\/gemini-3\.8-flash:generateContent$/);
+  assert.match(urls[2], /models\/gemini-3\.5-flash:generateContent$/);
+});
+
 test("video-plan Gemini requests retain transient retries and the full fallback chain", async () => {
   const urls = [];
   const fetchImpl = async url => {
