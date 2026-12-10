@@ -79,11 +79,13 @@ test("composition studio sends the user's musical brief without a generated scaf
 
 test('NAVI structured composition proposal can be previewed, applied with its key and tempo, and undone', async ({ page }) => {
   const pageErrors = [];
+  // Contiguous note events deliberately contain no internal rests; a valid
+  // proposal must still pass when the melody uses varied note durations.
   const rhythmByBar = [
-    [[0,.5],[.75,.75],[2,.5],[3,.5]],
-    [[0,.75],[1,.5],[2.5,.75],[3.25,.5]],
-    [[0,.5],[.5,1],[1.75,.5],[2.5,.5]],
-    [[0,1],[1,.5],[2,.5],[3,.5]]
+    [[0,.5],[.5,.75],[1.25,.5],[1.75,.5]],
+    [[0,.75],[.75,.5],[1.25,.75],[2,.5]],
+    [[0,.5],[.5,1],[1.5,.5],[2,.5]],
+    [[0,1],[1,.5],[1.5,.5],[2,.5]]
   ];
   const melody = Array.from({ length: 64 }, (_, i) => {
     const bar = Math.floor(i / 4), event = i % 4;
@@ -158,21 +160,24 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
   await editor.locator('details').nth(0).locator('summary').click();
   await expect(editor.locator('.composition-track-item')).toHaveCount(4);
-  await editor.locator('details').nth(2).locator('summary').click();
+  // The accordion order is tracks (0), notes (1), then rests (2).
+  await editor.locator('details').nth(1).locator('summary').click();
   await expect(editor.locator('[data-note-index]')).toHaveCount(64);
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
   await expect(editor.locator('.composition-score-meta')).toContainText('104 BPM');
   await expect(editor.locator('[data-note-index="0"]')).toHaveValue('67');
+  await editor.locator('details').nth(2).locator('summary').click();
   const firstRest = editor.locator('[data-rest-index="0"]');
   await expect(firstRest).toBeVisible();
   await firstRest.selectOption('0.5');
   await expect(firstRest).toHaveValue('0.5');
-  await editor.locator('details').nth(1).locator('summary').click();
   const firstRhythm = editor.locator('[data-duration-index="1"]');
   await expect(firstRhythm).toHaveValue('0.75');
-  await firstRhythm.selectOption('1');
-  await expect(firstRhythm).toHaveValue('1');
-  await expect(firstRhythm.locator('option:checked')).toHaveText('سیاه');
+  // A contiguous following note limits this event to its current 0.75-beat span.
+  // Choose a shorter valid duration rather than extending into the next note.
+  await firstRhythm.selectOption('0.5');
+  await expect(firstRhythm).toHaveValue('0.5');
+  await expect(firstRhythm.locator('option:checked')).toHaveText('چنگ');
   await expect(editor.getByRole('button', { name: 'بازگردانی نسخهٔ قبلی' })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
