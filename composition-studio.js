@@ -309,6 +309,14 @@ function renderNaviReply(reply){
  const summary=document.createElement("p");summary.textContent=reply.summary||"تحلیل دریافت شد.";host.append(summary);
  const labels={keyAndMode:"گام و مد",harmony:"هارمونی",melodyAndForm:"ملودی و فرم",rhythmAndPhrasing:"ریتم و جمله‌بندی",instrumentation:"سازبندی",tradeoffs:"ملاحظات"};
  Object.entries(labels).forEach(([key,label])=>{if(!reply.analysis?.[key])return;const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+"؛ ";p.append(strong,document.createTextNode(String(reply.analysis[key])));host.append(p)});
+ if(compositionProposal?.iranianShurAnalysis){
+  const report=compositionProposal.iranianShurAnalysis,section=document.createElement("section");section.className="composition-shur-diagnostics";
+  const title=document.createElement("h4");title.textContent="بررسی ساختار ملودی شور";section.append(title);
+  const metrics=document.createElement("p");metrics.textContent="پوشش نت‌های الگوی مرجع: "+Math.round(report.modalProfileCoverage*100)+"٪؛ کرن درجه سوم: "+report.thirdKoronCount+"؛ کرن درجه ششم: "+report.sixthKoronCount+"؛ تکرار موتیف: "+(report.motifRepetitionFound?"یافت شد":"یافت نشد")+"؛ فرود روی مایه: "+(report.finalCadenceOnTonic?"بله":"خیر")+".";section.append(metrics);
+  if(report.warnings.length){const list=document.createElement("ul");report.warnings.forEach(w=>{const item=document.createElement("li");item.textContent=w;list.append(item)});section.append(list)}
+  else{const ok=document.createElement("p");ok.textContent="در شاخص‌های محاسباتی بررسی‌شده، نشانهٔ هشدار مهمی دیده نشد.";section.append(ok)}
+  const note=document.createElement("small");note.textContent="این بررسی بر اساس الگوی مرجع شورِ سل و داده‌های نت‌نویسی است؛ جایگزین ارزیابی شنیداری متخصص نیست.";section.append(note);host.append(section);
+ }
  if(compositionProposal){
   const trackList=document.createElement("div");trackList.className="composition-track-list composition-proposal-track-list";
   compositionProposal.tracks.forEach(track=>{
