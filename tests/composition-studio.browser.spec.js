@@ -75,7 +75,8 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
       root: root?.localName,
       version: root?.getAttribute('version'),
       measures: doc.querySelectorAll('measure').length,
-      notes: doc.querySelectorAll('part > measure note').length,
+      notes: doc.querySelectorAll('part > measure note pitch').length,
+      rests: doc.querySelectorAll('part > measure note rest').length,
       beats: doc.querySelector('time > beats')?.textContent,
       beatType: doc.querySelector('time > beat-type')?.textContent,
       hasEditedPitch: [...doc.querySelectorAll('part > measure note pitch')].some(p => {
@@ -92,6 +93,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.version).toBe('3.1');
   expect(xmlCheck.measures).toBe(4);
   expect(xmlCheck.notes).toBe(24);
+  expect(xmlCheck.rests).toBeGreaterThan(0);
   expect(xmlCheck.beats).toBe('6');
   expect(xmlCheck.beatType).toBe('8');
   expect(xmlCheck.hasEditedPitch).toBeTruthy();
@@ -168,7 +170,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
     midi: [67, 69, 71, 74, 72, 71, 69, 67, 71, 74, 76, 74, 72, 71, 69, 67][i],
     bar: Math.floor(i / 4),
     beat: [0, 0.5, 2, 2.5][i % 4],
-    beats: [0.5, 1.5, 0.5, 1.5][i % 4]
+    beats: [0.5, 0.5, 0.5, 1.5][i % 4]
   }));
   const chords = [
     [55, 59, 62], [57, 60, 64], [59, 62, 66], [55, 59, 62],
@@ -218,6 +220,15 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
   await expect(editor.locator('.composition-score-meta')).toContainText('104 BPM');
   await expect(editor.locator('[data-note-index="0"]')).toHaveValue('67');
+  const firstRest = editor.locator('[data-rest-index="0"]');
+  await expect(firstRest).toBeVisible();
+  await firstRest.selectOption('0.5');
+  await expect(firstRest).toHaveValue('0.5');
+  const firstRhythm = editor.locator('[data-duration-index="1"]');
+  await expect(firstRhythm).toHaveValue('0.5');
+  await firstRhythm.selectOption('1');
+  await expect(firstRhythm).toHaveValue('1');
+  await expect(firstRhythm.locator('option:checked')).toHaveText('سیاه');
   await editor.getByRole('button', { name: 'بازگردانی نسخهٔ قبلی' }).click();
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: A مینور');
   await expect(editor.locator('.composition-score-meta')).toContainText('92 BPM');
