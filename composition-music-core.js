@@ -50,6 +50,20 @@ function instrumentProgram(value){const s=String(value||"").toLowerCase();for(co
 function arrangementTracks(p){if(Array.isArray(p.tracks)&&p.tracks.length)return p.tracks;const m=meterInfo(p.meter),harmony=[];(p.chords||[]).forEach((ch,i)=>ch.forEach(midi=>harmony.push({midi,bar:Math.floor(i/2),beat:(i%2)*(m.beats/2),beats:m.beats/2,velocity:48})));return[{id:"lead",name:"Melody",instrument:p.instruments||"piano",role:"lead",notes:p.melody||[]},{id:"harmony",name:"Harmony",instrument:"piano",role:"harmony",notes:harmony}]}
 function arrangementMidiBytes(p){
  const tracks=arrangementTracks(p),m=meterInfo(p.meter),ppq=480,us=Math.round(60000000/p.bpm),meta=[{t:0,o:0,b:[255,81,3,us>>>16&255,us>>>8&255,us&255]},{t:0,o:1,b:[255,88,4,m.beats,Math.log2(m.denominator),24,8]}];
+ // Pitch Bend is channel-wide. Keep microtonal tracks strictly monophonic and reserve bends for the lead line.
+ for(const track of tracks){
+  const notes=Array.isArray(track.notes)?track.notes:[];
+  if(!notes.some(n=>Math.abs(Number(n.cents)||0)>0))continue;
+  const role=String(track.role||track.name||"");
+  if(!/lead|melody|ملودی/i.test(role))throw Error("ریزپرده فقط در پارت تک‌خط ملودی مجاز است؛ پارت‌های همراهی باید بدون cents باشند.");
+  const ordered=notes.slice().sort((a,b)=>(a.bar*m.beats+a.beat)-(b.bar*m.beats+b.beat));
+  let previousEnd=-Infinity;
+  for(const n of ordered){
+   const start=Number(n.bar)*m.beats+Number(n.beat),end=start+Number(n.beats);
+   if(!Number.isFinite(start)||!Number.isFinite(end)||start<previousEnd-1e-8)throw Error("پارت ملودی دارای ریزپرده باید کاملاً تک‌صدایی و بدون هم‌پوشانی نت‌ها باشد.");
+   previousEnd=end;
+  }
+ }
  const all=[...tracks].map((track,index)=>{const channel=index===tracks.length-1&&/drum|percussion|درام|کوبه/.test(String(track.instrument||track.role||""))?9:index%9,events=[];const title=String(track.name||track.role||("Track "+(index+1))).replace(/[\x00-\x1f]/g," ").slice(0,80);const titleBytes=Array.from(title).map(ch=>{const n=ch.charCodeAt(0);return n<128?n:63});events.push({t:0,o:0,b:[255,3,...vlq(titleBytes.length),...titleBytes]});events.push({t:0,o:1,b:[192|channel,instrumentProgram(track.instrument)]});for(const n of track.notes||[]){const t=Math.round((n.bar*m.beats+n.beat)*m.quarterUnits*ppq),d=Math.max(1,Math.round(n.beats*m.quarterUnits*ppq)),pitch=Number(n.midi),cents=n.cents===undefined?0:Number(n.cents),velocity=Math.max(1,Math.min(127,Math.round(n.velocity||86)));if(!Number.isInteger(pitch)||pitch<0||pitch>127||!Number.isFinite(cents)||Math.abs(cents)>50)throw Error("Invalid arrangement pitch or microtone");const bend=Math.max(0,Math.min(16383,Math.round(8192+cents/200*8192)));events.push({t,o:2,b:[224|channel,bend&127,(bend>>7)&127]},{t,o:3,b:[144|channel,pitch,velocity]},{t:t+d,o:1,b:[128|channel,pitch,0]},{t:t+d,o:2,b:[224|channel,0,64]})}events.sort((a,b)=>a.t-b.t||a.o-b.o);let last=0,data=[];for(const e of events){data.push(...vlq(e.t-last),...e.b);last=e.t}data.push(0,255,47,0);return chunk("MTrk",data)});
  let last=0,metaData=[];meta.sort((a,b)=>a.t-b.t||a.o-b.o);for(const e of meta){metaData.push(...vlq(e.t-last),...e.b);last=e.t}metaData.push(0,255,47,0);
  return new Uint8Array([...chunk("MThd",[0,1,(all.length+1)>>>8,(all.length+1)&255,1,224]),...chunk("MTrk",metaData),...all.flat()]);
