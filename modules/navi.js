@@ -2722,6 +2722,7 @@ async function requestGeminiModel({
   videoPlan = false,
   storyPlan = false,
   seoStrategy = false,
+  compositionNavi = false,
   ordinaryChat = false,
   maxAttempts = NAVI_GEMINI_MAX_ATTEMPTS,
   fetchImpl = fetch
@@ -2752,7 +2753,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan || storyPlan || seoStrategy ? 8192 : 4096,
+              maxOutputTokens: videoPlan || storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: "application/json"
             }
           }),
@@ -2850,6 +2851,7 @@ export async function requestGemini({
   videoPlan = false,
   storyPlan = false,
   seoStrategy = false,
+  compositionNavi = false,
   ordinaryChat = false,
   fetchImpl = fetch
 }) {
@@ -2862,6 +2864,7 @@ export async function requestGemini({
       videoPlan,
       storyPlan,
       seoStrategy,
+      compositionNavi,
       ordinaryChat,
       fetchImpl
     });
@@ -2886,6 +2889,7 @@ export async function requestGemini({
           videoPlan,
           storyPlan,
           seoStrategy,
+          compositionNavi,
           ordinaryChat,
           // Fallback providers can also fail transiently. Retry once rather
           // than abandoning a model after a single overloaded response.
@@ -3523,6 +3527,7 @@ async function handleChat({
       videoPlan: isVideoPlanRequest,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
+      compositionNavi: isCompositionNaviRequest,
       ordinaryChat: !isVideoPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
     });
 
