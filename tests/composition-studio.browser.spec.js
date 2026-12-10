@@ -136,7 +136,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   const editor = page.locator('.composition-score-card');
   await expect(editor.locator('#compositionScoreCanvas')).toHaveCount(0);
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
-  await expect(editor.locator('.composition-track-item')).toHaveCount(3);
+  await expect(editor.locator('.composition-track-item')).toHaveCount(4);
   await page.evaluate(() => {
     class FakeAudioContext {
       constructor(){this.state='running';this.startedAt=performance.now();this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;} get currentTime(){return (performance.now()-this.startedAt)/1000;}
