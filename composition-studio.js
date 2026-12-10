@@ -3,7 +3,7 @@
 const form=document.querySelector(".composition-brief-card"), card=document.querySelector(".composition-score-card");
 if(!form||!card||form.dataset.compositionReady)return;form.dataset.compositionReady="1";
 const $=id=>document.getElementById(id), names=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
-let piece=null,ctx=null;
+let piece=null,ctx=null,compositionProposal=null,previousPiece=null;
 function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function rng(seed){return()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296}}
 function keyInfo(){let s=($("studioKey-compose")?.value||"").toLowerCase();let m=s.match(/\b([a-g])\s*(#|b)?\s*(major|minor|ماژور|مینور)?\b/i);let fa=[["دو",0],["ر",2],["می",4],["فا",5],["سل",7],["لا",9],["سی",11]];let fm=fa.find(([n])=>s.includes(n));let root=m?names.indexOf(m[1].toUpperCase()+(m[2]==="#"?"#":"")):(fm?fm[1]:0);let minor=/minor|مینور/.test(s);return{root:root<0?0:root,scale:minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]}}
@@ -15,20 +15,24 @@ draw();card.querySelectorAll("[data-note-index]").forEach(el=>el.addEventListene
 function save(name,data,type){let u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200)}
 function midi(){save("nava-composition.mid",window.NAVACompositionCore.midiBytes(piece),"audio/midi")}
 function musicxml(){save("nava-composition.musicxml",window.NAVACompositionCore.musicXml(piece),"application/vnd.recordare.musicxml+xml")}
-async function play(){let AC=window.AudioContext||window.webkitAudioContext;if(!AC){alert("مرورگر از پخش صوت پشتیبانی نمی‌کند.");return}ctx=ctx||new AC();if(ctx.state==="suspended")await ctx.resume();let now=ctx.currentTime+.08,beat=60/piece.bpm,mi=window.NAVACompositionCore.meterInfo(piece.meter);piece.melody.forEach(n=>{let o=ctx.createOscillator(),g=ctx.createGain(),start=now+(n.bar*mi.beats+n.beat)*(4/mi.denominator)*beat,dur=n.beats*(4/mi.denominator)*beat*.88;o.type="triangle";o.frequency.value=440*Math.pow(2,(n.midi-69)/12);g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(.13,start+.02);g.gain.exponentialRampToValueAtTime(.0001,start+dur);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+dur+.03)})}
+async function play(target=piece){let AC=window.AudioContext||window.webkitAudioContext;if(!AC){alert("مرورگر از پخش صوت پشتیبانی نمی‌کند.");return}ctx=ctx||new AC();if(ctx.state==="suspended")await ctx.resume();let now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter);target.melody.forEach(n=>{let o=ctx.createOscillator(),g=ctx.createGain(),start=now+(n.bar*mi.beats+n.beat)*(4/mi.denominator)*beat,dur=n.beats*(4/mi.denominator)*beat*.88;o.type="triangle";o.frequency.value=440*Math.pow(2,(n.midi-69)/12);g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(.13,start+.02);g.gain.exponentialRampToValueAtTime(.0001,start+dur);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+dur+.03)})}
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
 piece=make();render();
-const context={task:$("studioTask-compose")?.value||"",style:piece.style,key:$("studioKey-compose")?.value||"",tempo:piece.bpm,meter:piece.meter,instruments:$("studioInstruments-compose")?.value||"",brief:piece.brief};
+const musicalAnalysis=window.NAVACompositionCore.analyze(piece);\nconst context={task:$("studioTask-compose")?.value||"",style:piece.style,key:$("studioKey-compose")?.value||"",tempo:piece.bpm,meter:piece.meter,instruments:$("studioInstruments-compose")?.value||"",brief:piece.brief,analysis:musicalAnalysis};
 const request=[
-"تو همکار واقعی آهنگ‌ساز در استودیوی آهنگ‌سازی NAVA هستی، نه تولیدکننده پاسخ عمومی.",
-"درخواست را از نظر موسیقایی تحلیل کن و تصمیم‌های مشخص و قابل اجرا پیشنهاد بده.",
-"گام/مد، میزان‌نما، تمپو، ساختار، مسیر ملودی، توالی آکورد و نقش سازها را بررسی کن. برای هر انتخاب دلیل کوتاه موسیقایی بده.",
-"اگر اطلاعات ضروری کم است حداکثر دو سؤال دقیق بپرس. اگر کاربر ملودی یا نت اولیه داده، همان را مبنا قرار بده.",
-"پیش‌نویس فعلی این است: "+JSON.stringify({melody:piece.melody.map(n=>({midi:n.midi,beats:n.beats,bar:n.bar,beat:n.beat})),chords:piece.chords}),
-"پیشنهادت را طوری بنویس که آهنگ‌ساز بتواند نت‌ها و آکوردها را با ویرایشگر فعلی اصلاح کند. فعلاً ادعا نکن که خودت نت‌های پارتیتور را تغییر داده‌ای یا فایل ساخته‌ای.",
-"اطلاعات پروژه:\n"+JSON.stringify(context,null,2)
-].join("\n\n");
+"تو آهنگ‌ساز و تنظیم‌کنندهٔ مسئول این پروژه هستی؛ پاسخ عمومی یا صرفاً نام‌بردن نت‌ها کافی نیست.",
+"پیش‌نویس را از نظر تونالیته و مد، درجات گام، کیفیت و کارکرد آکوردها، فواصل ملودی، نت‌های تکیه و گذر، تنش و فرود، جمله‌بندی، تکرار و تنوع، محدودهٔ ساز و مسیر انرژی تحلیل کن.",
+"تصمیم مستقل بگیر؛ اگر گام یا آکوردهای فعلی با ملودی و هدف سازگار نیستند، با دلیل روشن اصلاحشان کن. صرفاً دادهٔ فعلی را تأیید نکن.",
+"پیشنهاد باید اجرایی و کامل باشد: ارتفاع نت‌ها را با MIDI و آکوردها را با آرایه‌های MIDI بده. جایگاه زمانی bar و beat و طول beats هر نت را دقیقاً حفظ کن؛ فعلاً ریتم قفل است.",
+"برای اوج‌سازی از قوس ملودیک، بسط موتیف، تنش و رهایی هارمونیک و کنترل محدوده استفاده کن؛ صرفاً نت‌ها را تصادفی بالا نبر.",
+"فقط یک JSON معتبر و بدون Markdown برگردان با قالب دقیق: {\\"kind\\":\\"nava-composition-proposal\\",\\"summary\\":\\"...\\",\\"analysis\\":{\\"keyAndMode\\":\\"...\\",\\"harmony\\":\\"...\\",\\"melodyAndForm\\":\\"...\\",\\"rhythmAndPhrasing\\":\\"...\\",\\"instrumentation\\":\\"...\\",\\"tradeoffs\\":\\"...\\"},\\"proposal\\":{\\"bpm\\":92,\\"melody\\":[{\\"midi\\":60,\\"beats\\":1,\\"bar\\":0,\\"beat\\":0}],\\"chords\\":[[57,60,64]]}}",
+"melody دقیقاً "+piece.melody.length+" نت داشته باشد و جایگاه زمانی هر نت با پیش‌نویس برابر بماند. chords دقیقاً "+piece.chords.length+" عضو داشته باشد و هر آکورد ۳ یا ۴ نت MIDI در محدودهٔ ۲۴ تا ۸۴ باشد. تمپو بین ۳۰ تا ۲۴۰ باشد.",
+"فقط بر اساس دادهٔ واقعی زیر قضاوت کن؛ ادعای شنیدن صدای واقعی نکن. اگر داده‌ای برای قضاوت کافی نیست، عدم قطعیت را توضیح بده.",
+"پیش‌نویس: "+JSON.stringify({melody:piece.melody,chords:piece.chords,bpm:piece.bpm,meter:piece.meter}),
+"تحلیل محاسباتی مستقل: "+JSON.stringify(musicalAnalysis),
+"درخواست و زمینه: "+JSON.stringify(context)
+].join("\\n\\n");
 const status=card.querySelector(".composition-status-live");
 if(status)status.textContent="پیش‌نویس اولیه آماده شد؛ NAVI اکنون آن را از نظر آهنگ‌سازی بررسی می‌کند…";
 const result=window.navaCompositionNaviRequest?.({message:request,context});
@@ -36,16 +40,24 @@ if(result===false||result===undefined){if(status)status.textContent="پیش‌ن
 card.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 const submitButton=form.querySelector('button[type="submit"]');
+function renderNaviReply(reply){
+ let host=card.querySelector(".composition-navi-response");
+ if(!host){host=document.createElement("section");host.className="composition-navi-response";host.setAttribute("aria-live","polite");const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}
+ host.replaceChildren();const heading=document.createElement("h3");heading.textContent="تحلیل موسیقایی NAVI";host.append(heading);
+ const summary=document.createElement("p");summary.textContent=reply.summary||"تحلیل دریافت شد.";host.append(summary);
+ const labels={keyAndMode:"گام و مد",harmony:"هارمونی",melodyAndForm:"ملودی و فرم",rhythmAndPhrasing:"ریتم و جمله‌بندی",instrumentation:"سازبندی",tradeoffs:"ملاحظات"};
+ Object.entries(labels).forEach(([key,label])=>{if(!reply.analysis?.[key])return;const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+"؛ ";p.append(strong,document.createTextNode(String(reply.analysis[key])));host.append(p)});
+ const actions=document.createElement("div");actions.className="composition-editor-actions";
+ if(compositionProposal){const listen=document.createElement("button");listen.type="button";listen.className="btn-secondary";listen.textContent="شنیدن پیشنهاد NAVI";listen.onclick=()=>play(compositionProposal);actions.append(listen);
+ const apply=document.createElement("button");apply.type="button";apply.className="btn-primary";apply.textContent="اعمال پیشنهاد روی پارتیتور";apply.onclick=()=>{previousPiece=JSON.parse(JSON.stringify(piece));piece=JSON.parse(JSON.stringify(compositionProposal));compositionProposal=null;render();renderUndo();const status=card.querySelector(".composition-status-live");if(status)status.textContent="پیشنهاد NAVI اعمال شد؛ نسخهٔ قبلی قابل بازگردانی است."};actions.append(apply)}
+ host.append(actions);const status=card.querySelector(".composition-status-live");if(status)status.textContent=compositionProposal?"پیشنهاد ساختاریافته آمادهٔ شنیدن و تأیید است؛ پیش‌نویس اصلی هنوز تغییر نکرده.":"تحلیل دریافت شد، اما پیشنهاد ساختاریافته‌ای برای اعمال وجود ندارد.";
+}
+function renderUndo(){if(!previousPiece)return;const area=card.querySelector(".composition-editor-actions");if(!area)return;const undo=document.createElement("button");undo.type="button";undo.className="btn-secondary";undo.textContent="بازگردانی نسخهٔ قبلی";undo.onclick=()=>{piece=previousPiece;previousPiece=null;render();const status=card.querySelector(".composition-status-live");if(status)status.textContent="نسخهٔ قبلی بازگردانی شد."};area.append(undo)}
 window.addEventListener("nava:composition-navi-reply",event=>{
-const reply=String(event.detail?.reply||"").trim();
-if(!reply)return;
-let host=card.querySelector(".composition-navi-response");
-if(!host){host=document.createElement("section");host.className="composition-navi-response";host.setAttribute("aria-live","polite");const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}
-host.replaceChildren();
-const heading=document.createElement("h3");heading.textContent="تحلیل و پیشنهاد NAVI";host.append(heading);
-const body=document.createElement("p");body.textContent=reply;host.append(body);
-const status=card.querySelector(".composition-status-live");
-if(status)status.textContent="پیشنهاد NAVI دریافت شد؛ فعلاً مشورتی است و به‌صورت خودکار نت‌های پارتیتور را تغییر نمی‌دهد.";
+ const raw=String(event.detail?.reply||"").trim();if(!raw)return;compositionProposal=null;let parsed=null;
+ try{const clean=raw.replace(/^\\uFEFF/,"").replace(/^\\s*```(?:json)?\\s*/i,"").replace(/\\s*```\\s*$/,"");parsed=JSON.parse(clean)}catch(_){const a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a>=0&&b>a){try{parsed=JSON.parse(raw.slice(a,b+1))}catch(__){}}}
+ if(parsed?.kind==="nava-composition-proposal"){try{compositionProposal=window.NAVACompositionCore.validateProposal(parsed,piece)}catch(error){parsed={summary:"پیشنهاد ساختاریافته قابل اعمال نیست: "+error.message,analysis:{tradeoffs:"پیش‌نویس اصلی بدون تغییر ماند."}}}}
+ if(parsed?.kind==="nava-composition-proposal")renderNaviReply(parsed);else{let host=card.querySelector(".composition-navi-response");if(!host){host=document.createElement("section");host.className="composition-navi-response";const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}host.replaceChildren();const h=document.createElement("h3");h.textContent="تحلیل NAVI";host.append(h);const p=document.createElement("p");p.textContent=parsed?.summary||raw;host.append(p);const status=card.querySelector(".composition-status-live");if(status)status.textContent="NAVI پاسخ متنی فرستاد، اما خروجی ساختاریافتهٔ نت و آکورد دریافت نشد؛ پارتیتور تغییر نکرد."}
 });
 window.addEventListener("nava:composition-navi-error",event=>{
 const status=card.querySelector(".composition-status-live");
