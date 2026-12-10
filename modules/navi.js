@@ -52,6 +52,113 @@ const NAVI_MAX_COMPOSITION_MESSAGE = 24000;
 const NAVI_MAX_SEO_REPORT_MESSAGE = 24000;
 const NAVI_MAX_MEMORY_VALUE = 12000;
 
+export function validateNaviCompositionReply(value, meterValue = "4/4") {
+  if (typeof value !== "string") return { ok: false, reason: "reply is not a string" };
+  let proposal;
+  try {
+    const clean = value.trim().replace(/^\uFEFF/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+    proposal = JSON.parse(clean);
+  } catch {
+    return { ok: false, reason: "reply is not valid JSON" };
+  }
+  const q = proposal?.proposal;
+  if (proposal?.kind !== "nava-composition-proposal" || !q ||
+      !Array.isArray(q.melody) || !Array.isArray(q.chords)) {
+    return { ok: false, reason: "required proposal fields are missing" };
+  }
+  const meter = String(meterValue || "4/4").match(/^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/);
+  const meterBeats = meter ? Number(meter[1]) : 4;
+  const denominator = meter ? Number(meter[2]) : 4;
+  if (!meter || meterBeats < 1 || meterBeats > 16 || ![1, 2, 4, 8, 16].includes(denominator)) {
+    return { ok: false, reason: "time signature is invalid" };
+  }
+  const bars = 16;
+  if (Number(q.bars) !== bars) return { ok: false, reason: "composition must contain exactly 16 bars" };
+  if (!Number.isInteger(q.keyRoot) || q.keyRoot < 0 || q.keyRoot > 11 ||
+      !["major", "minor"].includes(q.mode)) {
+    return { ok: false, reason: "keyRoot or mode is invalid" };
+  }
+  if (!Number.isFinite(Number(q.bpm)) || Number(q.bpm) < 30 || Number(q.bpm) > 240) {
+    return { ok: false, reason: "tempo is invalid" };
+  }
+  const validNote = (n, minPitch, maxPitch) =>
+    Number.isInteger(Number(n?.midi)) && Number(n.midi) >= minPitch && Number(n.midi) <= maxPitch &&
+    Number.isInteger(Number(n?.bar)) && Number(n.bar) >= 0 && Number(n.bar) < bars &&
+    Number.isFinite(Number(n?.beat)) && Number(n.beat) >= 0 && Number(n.beat) < meterBeats &&
+    Number.isFinite(Number(n?.beats)) && Number(n.beats) > 0 && Number(n.beats) <= meterBeats &&
+    Number(n.beat) + Number(n.beats) <= meterBeats + 1e-8 &&
+    Math.abs(Number(n.beat) * 4 - Math.round(Number(n.beat) * 4)) <= 1e-8 &&
+    Math.abs(Number(n.beats) * 4 - Math.round(Number(n.beats) * 4)) <= 1e-8;
+  if (q.melody.length < 40 || q.melody.length > 256 ||
+      q.melody.some(n => !validNote(n, 36, 96))) {
+    return { ok: false, reason: "melody data or rhythmic position is invalid" };
+  }
+  let previousMelodyEnd = -1;
+  for (const note of q.melody) {
+    const start = Number(note.bar) * meterBeats + Number(note.beat);
+    if (start < previousMelodyEnd - 1e-8) return { ok: false, reason: "melody notes overlap or are out of order" };
+    previousMelodyEnd = start + Number(note.beats);
+  }
+  if (q.chords.length !== 32 || q.chords.some(ch =>
+    !Array.isArray(ch) || ch.length < 3 || ch.length > 4 ||
+    ch.some(n => !Number.isInteger(Number(n)) || Number(n) < 24 || Number(n) > 84) ||
+    new Set(ch.map(n => ((Number(n) % 12) + 12) % 12)).size < 3
+  )) return { ok: false, reason: "chord data is invalid" };
+
+  if (!Array.isArray(q.tracks) || q.tracks.length < 3 || q.tracks.length > 5) {
+    return { ok: false, reason: "arrangement must contain 3 to 5 independent instrument parts" };
+  }
+  const ids = new Set();
+  const cleanTracks = [];
+  for (const [index, track] of q.tracks.entries()) {
+    const id = String(track?.id || "");
+    const name = String(track?.name || "").trim();
+    const instrument = String(track?.instrument || "").trim();
+    const role = String(track?.role || "").trim();
+    if (!id || ids.has(id) || !name || !instrument || !role ||
+        !Array.isArray(track.notes) || track.notes.length < 4 || track.notes.length > 512) {
+      return { ok: false, reason: "track " + (index + 1) + " metadata or note list is invalid" };
+    }
+    ids.add(id);
+    const notes = track.notes;
+    if (notes.some(n => !validNote(n, 24, 100) ||
+        (n.velocity !== undefined && (!Number.isInteger(Number(n.velocity)) || Number(n.velocity) < 1 || Number(n.velocity) > 127)))) {
+      return { ok: false, reason: "track " + (index + 1) + " contains invalid notes" };
+    }
+    const sorted = [...notes].sort((a, b) => Number(a.bar) - Number(b.bar) || Number(a.beat) - Number(b.beat));
+    const chordRole = /chord|pad|harmony|آکورد|هارمونی/i.test(role + " " + name);
+    let previousEnd = -1, lastAt = -1;
+    for (const note of sorted) {
+      const at = Number(note.bar) * meterBeats + Number(note.beat);
+      const simultaneousChordTone = chordRole && Math.abs(at - lastAt) < 1e-8;
+      if (at < previousEnd - 1e-8 && !simultaneousChordTone) {
+        return { ok: false, reason: "track " + (index + 1) + " has overlapping notes" };
+      }
+      previousEnd = Math.max(previousEnd, at + Number(note.beats));
+      lastAt = at;
+    }
+    cleanTracks.push({ id, name, instrument, role, notes });
+  }
+  const findRole = pattern => cleanTracks.find(track => pattern.test(track.role + " " + track.name));
+  const lead = findRole(/lead|melody|ملودی/i);
+  const bass = findRole(/bass|باس/i);
+  const harmony = findRole(/harmony|chord|accompaniment|آکورد|هارمونی|همراهی/i);
+  if (!lead || !bass || !harmony) {
+    return { ok: false, reason: "separate melody, bass and harmony/accompaniment parts are required" };
+  }
+  for (const [label, track] of [["melody", lead], ["bass", bass], ["harmony", harmony]]) {
+    const coveredBars = new Set(track.notes.map(note => Number(note.bar)));
+    if (coveredBars.size !== bars) return { ok: false, reason: label + " part must cover all 16 bars" };
+  }
+  if (lead.notes.length !== q.melody.length || lead.notes.some((note, index) => {
+    const melody = q.melody[index];
+    return !melody || Number(note.midi) !== Number(melody.midi) ||
+      Number(note.bar) !== Number(melody.bar) || Number(note.beat) !== Number(melody.beat) ||
+      Number(note.beats) !== Number(melody.beats);
+  })) return { ok: false, reason: "proposal melody must match the lead instrument part" };
+  return { ok: true };
+}
+
 export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
@@ -3257,13 +3364,14 @@ async function handleChat({
   const pageContext = isCompositionNaviRequest
     ? [
         "صفحه فعال: استودیوی آهنگ‌سازی و نت‌نویسی؛ این درخواست یک کار تخصصی آهنگ‌سازی است، نه گفت‌وگوی عمومی.",
-        "پیش‌نویس نت و آکورد، تحلیل محاسباتی و اطلاعات پروژه در پیام کاربر آمده‌اند. آن‌ها داده مرجع هستند؛ بدون دلیل موسیقایی صرفاً تأییدشان نکن.",
+        "در پیام کاربر فقط شرح پروژه و محدودیت‌های صریح آمده است؛ پیش‌نویس الگوریتمی را به‌عنوان ملودی مرجع فرض نکن و قطعه را از صفر آهنگ‌سازی کن.",
         "ابتدا هدف، سبک، حس، سازبندی و شرح ایده را از پیام استخراج کن. فقط وقتی context.keySpecified=true است مقدار context.key را الزام کاربر بدان؛ در غیر این صورت draftKey صرفاً پیش‌نویس موقت است و باید گام و مُد را خودت بر اساس سبک و حس انتخاب کنی. فقط وقتی context.tempoSpecified=true است مقدار context.tempo را الزام کاربر بدان؛ در غیر این صورت draftTempo صرفاً مقدار موقت موتور محلی است، حتی اگر 92 باشد، و باید تمپوی مناسب را خودت انتخاب کنی. دلیل انتخاب را در analysis.keyAndMode و summary توضیح بده. هیچ گام یا تمپوی پیش‌فرض ثابتی مانند C یا 92 را تحمیل نکن. انتخاب گام و مُد باید در proposal.keyRoot (عدد MIDI pitch class بین 0 تا 11) و proposal.mode (فقط major یا minor) ثبت شود تا پارتیتور واقعاً با تصمیم تو هماهنگ شود.",
         "حس و نیت موسیقایی درخواست کاربر اولویت اصلی است. پیش از نوشتن نت‌ها، حال‌وهوا را از متن کامل درخواست تشخیص بده (مانند شاد، غمگین، حماسی، عاشقانه، آرام، پرتنش یا رازآلود) و آن را به تصمیم‌های شنیداری مشخص تبدیل کن: سرعت و انرژی، الگوی ریتم و سکوت، جهت و قوس ملودی، اندازه و کیفیت فواصل، مرکز تونال/مد، حرکت و رنگ آکوردها، تراکم و محدوده صوتی. اگر کاربر دو حس متضاد را برای دو درخواست جدا می‌خواهد، خروجی‌ها نباید فقط در توضیح یا نام گام فرق کنند؛ باید در چند بُعد موسیقایی واقعاً متفاوت و هنگام پخش قابل تشخیص باشند. این توصیف‌ها قانون خشک نیستند؛ کلیشه‌ای عمل نکن و انتخاب‌ها را با سبک، سازبندی و موضوع هماهنگ کن. دلیل تصمیم‌های واقعی را در analysis و summary توضیح بده. پیشنهاد باید موسیقایی و قابل اجرا باشد: ملودی را از نظر قوس، موتیف، فواصل، محدوده، تکرار، جمله‌بندی، تنش و فرود بازطراحی کن؛ هارمونی را با ملودی و حس هدف هماهنگ کن. از تغییرات تصادفی یا صرفاً جابه‌جایی نت‌ها خودداری کن. وقتی حس درخواست روشن است، آن را در دست‌کم سه مورد از این موارد منعکس کن: تمپو، ریتم/کشش‌ها، سکوت‌ها، حرکت ملودی، فواصل، گام/مد و آکوردها؛ اگر تمپو یا گام را کاربر صریحاً تعیین کرده، آن محدودیت را حفظ کن و تفاوت را در سایر ابعاد بساز.",
-        "جایگاه زمانی، کشش و توزیع نت‌ها قفل نیستند؛ bar و beat و beats را آزادانه و موسیقایی بازطراحی کن. ملودی باید در چهار میزانِ میزان‌نمای ورودی جا بگیرد، نت‌ها به ترتیب زمانی و بدون هم‌پوشانی باشند و شروع/پایان هر نت روی شبکه‌ای با گام حداکثر یک‌چهارم ضرب قرار گیرد. تعداد نت‌های melody و تعداد آکوردهای chords فعلاً باید دقیقاً با پیش‌نویس برابر بماند تا قرارداد فعلی ویرایشگر حفظ شود؛ اما ارتفاع، زمان‌بندی و کشش نت‌ها و محتوای آکوردها آزادند. تمپو را می‌توانی در بازه 30 تا 240 BPM تغییر بدهی.",
+        "یک قطعهٔ کامل دقیقاً ۱۶ میزانی بساز. جایگاه زمانی، کشش و توزیع نت‌ها آزادند؛ bar باید عدد صحیح ۰ تا ۱۵ و beat و beats باید مضرب ۰٫۲۵ باشند و از انتهای میزان‌نما عبور نکنند. ملودی باید ۴۰ تا ۲۵۶ نت داشته باشد و به ترتیب زمانی و بدون هم‌پوشانی باشد. توالی chords دقیقاً ۳۲ آکورد داشته باشد. تنظیم باید ۳ تا ۵ پارت مستقل با نت‌های جداگانه داشته باشد؛ حداقل پارت‌های lead/melody، bass و harmony/accompaniment. هر سه پارت باید در تمام ۱۶ میزان حضور داشته باشند. نت‌های ملودی در فیلد proposal.melody باید دقیقاً با نت‌های پارت lead یکسان باشند. تمپو بین ۳۰ تا ۲۴۰ BPM باشد.",
         "خروجی بیرونی NAVI باید دقیقاً یک شیء JSON معتبر با کلیدهای reply (رشته)، officeAction برابر null، navigation برابر null و memoryProposals برابر آرایه خالی باشد. مقدار reply باید فقط یک رشته حاوی JSON معتبر پیشنهاد موسیقایی باشد؛ متن توضیحی یا Markdown بیرون از آن ننویس.",
-        "JSON داخل reply باید دقیقاً این ساختار را داشته باشد: { \"kind\": \"nava-composition-proposal\", \"summary\": \"...\", \"analysis\": { \"keyAndMode\": \"...\", \"harmony\": \"...\", \"melodyAndForm\": \"...\", \"rhythmAndPhrasing\": \"...\", \"instrumentation\": \"...\", \"tradeoffs\": \"...\" }, \"proposal\": { \"keyRoot\": 9, \"mode\": \"minor\", \"bpm\": 100, \"melody\": [{ \"midi\": 60, \"bar\": 0, \"beat\": 0, \"beats\": 1 }], \"chords\": [[48, 52, 55]] } }. این مقادیر صرفاً نمونه شکل داده‌اند و نباید کپی شوند.",
-        "برای هر نت melody، midi عدد صحیح 36 تا 96، bar عدد صحیح از 0 تا 3، beat عدد نامنفی کمتر از صورت میزان‌نما و beats عدد مثبت باشد؛ beat+beats از انتهای میزان عبور نکند و هیچ دو نتی هم‌پوشانی نداشته باشند. beat و beats باید مضرب 0.25 باشند. هر آکورد 3 یا 4 نت MIDI در محدوده 24 تا 84 و دست‌کم سه pitch class متفاوت داشته باشد. bpm عددی بین 30 تا 240 باشد.",
+        "JSON داخل reply باید یک شیء با kind=nava-composition-proposal، summary، analysis و proposal باشد. proposal شامل bars=16، keyRoot، mode، bpm، melody، chords و tracks است. هر track شامل id، name، instrument، role و notes است؛ هر note شامل midi، bar، beat، beats و velocity است. نقش‌ها را دقیقاً lead، bass و harmony نام‌گذاری کن. مقادیر نمونه را کپی نکن و هیچ فیلدی را حذف نکن.",
+        "ساختار proposal.tracks دقیقاً آرایه‌ای از {id,name,instrument,role,notes} باشد. هر notes آرایه‌ای از {midi,bar,beat,beats,velocity} است. پارت lead باید با proposal.melody دقیقاً یکسان باشد؛ پارت bass و harmony باید نت‌های مستقل و قابل اجرا داشته باشند. هر سه پارت باید در هر ۱۶ میزان حداقل یک نت داشته باشند.",
+        "برای نت‌های ملودی midi عدد صحیح ۳۶ تا ۹۶ و برای نت‌های پارت‌ها midi عدد صحیح ۲۴ تا ۱۰۰ باشد. bar در همهٔ پارت‌ها عدد صحیح ۰ تا ۱۵؛ beat و beats مضرب ۰٫۲۵، مثبت و داخل میزان‌نما باشند. velocity عدد صحیح ۱ تا ۱۲۷ باشد. هر پارت دست‌کم ۴ نت و شناسه یکتا داشته باشد؛ هم‌پوشانی فقط برای نت‌های هم‌زمان آکوردی مجاز است. هر آکورد ۳ یا ۴ نت MIDI در محدوده ۲۴ تا ۸۴ و دست‌کم سه pitch class متفاوت داشته باشد. آکوردها دقیقاً ۳۲ عضو باشند.",
         "فقط بر اساس داده‌های موجود تحلیل کن؛ ادعای شنیدن فایل صوتی یا اجرای واقعی ساز نکن. اگر داده‌ای ناکافی است، محدودیت را در analysis.tradeoffs بگو اما قرارداد JSON و تعداد عناصر را حفظ کن."
       ].join("\n")
     : isStoryPlanRequest
@@ -3574,65 +3682,20 @@ async function handleChat({
 
 
   if (isCompositionNaviRequest) {
-    const validateCompositionReply = value => {
-      if (typeof value !== "string") return { ok: false, reason: "reply is not a string" };
-      let proposal;
-      try {
-        const clean = value.trim().replace(/^\uFEFF/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
-        proposal = JSON.parse(clean);
-      } catch (_) {
-        return { ok: false, reason: "reply is not valid JSON" };
+    const getCompositionMeter = () => {
+      if (typeof input.context?.meter === "string") return input.context.meter;
+      const message = String(input.message || "");
+      const marker = message.lastIndexOf("اطلاعات پروژه:");
+      if (marker >= 0) {
+        const tail = message.slice(marker + "اطلاعات پروژه:".length).trim();
+        const brace = tail.indexOf("{");
+        if (brace >= 0) {
+          try { return JSON.parse(tail.slice(brace)).meter || "4/4"; } catch {}
+        }
       }
-      const q = proposal?.proposal;
-      if (proposal?.kind !== "nava-composition-proposal" || !q || !Array.isArray(q.melody) || !Array.isArray(q.chords)) {
-        return { ok: false, reason: "required proposal fields are missing" };
-      }
-      let expectedMelodyCount = null;
-      let expectedChordCount = null;
-      let meterBeats = 4;
-      const draftMatch = String(input.message || "").match(/پیش‌نویس:\s*(\{[^\n]+\})/);
-      if (draftMatch) {
-        try {
-          const draft = JSON.parse(draftMatch[1]);
-          expectedMelodyCount = Array.isArray(draft.melody) ? draft.melody.length : null;
-          expectedChordCount = Array.isArray(draft.chords) ? draft.chords.length : null;
-          meterBeats = Math.max(1, Math.min(16, Number(String(draft.meter || "4/4").split("/")[0]) || 4));
-        } catch (_) {}
-      }
-      if (expectedMelodyCount !== null && q.melody.length !== expectedMelodyCount) {
-        return { ok: false, reason: "melody count must equal the supplied draft (" + expectedMelodyCount + ")" };
-      }
-      if (expectedChordCount !== null && q.chords.length !== expectedChordCount) {
-        return { ok: false, reason: "chord count must equal the supplied draft (" + expectedChordCount + ")" };
-      }
-      if (!Number.isInteger(q.keyRoot) || q.keyRoot < 0 || q.keyRoot > 11 || !["major", "minor"].includes(q.mode)) {
-        return { ok: false, reason: "keyRoot or mode is invalid" };
-      }
-      if (!Number.isFinite(Number(q.bpm)) || Number(q.bpm) < 30 || Number(q.bpm) > 240) {
-        return { ok: false, reason: "tempo is invalid" };
-      }
-      if (q.melody.length < 1 || q.melody.length > 256 || q.melody.some(n =>
-        !Number.isInteger(Number(n?.midi)) || Number(n.midi) < 36 || Number(n.midi) > 96 ||
-        !Number.isInteger(Number(n?.bar)) || Number(n.bar) < 0 || Number(n.bar) > 3 ||
-        !Number.isFinite(Number(n?.beat)) || Number(n.beat) < 0 || Number(n.beat) >= meterBeats ||
-        !Number.isFinite(Number(n?.beats)) || Number(n.beats) <= 0 || Number(n.beats) > meterBeats ||
-        Number(n.beat) + Number(n.beats) > meterBeats + 1e-8 ||
-        Math.abs(Number(n.beat) * 4 - Math.round(Number(n.beat) * 4)) > 1e-8 ||
-        Math.abs(Number(n.beats) * 4 - Math.round(Number(n.beats) * 4)) > 1e-8
-      )) return { ok: false, reason: "melody data or rhythmic position is invalid" };
-      let previousMelodyEnd = -1;
-      for (const note of q.melody) {
-        const start = Number(note.bar) * meterBeats + Number(note.beat);
-        if (start < previousMelodyEnd - 1e-8) return { ok: false, reason: "melody notes overlap or are out of order" };
-        previousMelodyEnd = start + Number(note.beats);
-      }
-      if (q.chords.length < 1 || q.chords.length > 32 || q.chords.some(ch =>
-        !Array.isArray(ch) || ch.length < 3 || ch.length > 4 ||
-        ch.some(n => !Number.isInteger(Number(n)) || Number(n) < 24 || Number(n) > 84) ||
-        new Set(ch.map(n => ((Number(n) % 12) + 12) % 12)).size < 3
-      )) return { ok: false, reason: "chord data is invalid" };
-      return { ok: true };
+      return "4/4";
     };
+    const validateCompositionReply = value => validateNaviCompositionReply(value, getCompositionMeter());
 
     let checked = validateCompositionReply(parsed?.reply);
     if (!checked.ok) {

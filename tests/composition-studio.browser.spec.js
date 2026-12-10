@@ -238,6 +238,23 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
 
   const editor = page.locator('.composition-score-card');
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
+  await page.evaluate(() => {
+    class FakeAudioContext {
+      constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;}
+      resume(){this.state='running';return Promise.resolve();}
+      createOscillator(){return {frequency:{value:0,setValueAtTime(){}},connect(){},start(){window.__naviProposalAudioStarted++;},stop(){}};}
+      createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
+      createBiquadFilter(){return {type:'lowpass',frequency:{value:0,setValueAtTime(){}},Q:{value:0},connect(){}};}
+      createDynamicsCompressor(){return {threshold:{value:0},knee:{value:0},ratio:{value:0},attack:{value:0},release:{value:0},connect(){}};}
+      createConvolver(){return {buffer:null,connect(){}};}
+      createBuffer(channels,length){const data=Array.from({length:channels},()=>new Float32Array(length));return {getChannelData(index){return data[index];}};}
+    }
+    window.AudioContext=FakeAudioContext;
+  });
+  await editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' }).click();
+  await expect.poll(() => page.evaluate(() => window.__naviProposalAudioStarted || 0)).toBeGreaterThan(0);
+  await expect(editor.locator('.composition-status-live')).toContainText('پیش‌نمایش در حال پخش است.');
+
   await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
   await expect(editor.locator('.composition-track-item')).toHaveCount(4);
