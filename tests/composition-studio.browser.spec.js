@@ -15,7 +15,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   await page.locator('#studioMeter-compose').fill('6/8');
   await page.locator('#studioTempo-compose').fill('108');
   await page.locator('#studioBrief-compose').fill('A short melodic idea for piano');
-  await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
+  await expect(page.locator('.composition-staff-preview')).toBeVisible();\n  await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
 
   const editor = page.locator('.composition-score-card');
   await expect(editor.locator('#compositionScoreCanvas')).toBeVisible();
