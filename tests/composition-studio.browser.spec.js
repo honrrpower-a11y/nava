@@ -122,6 +122,7 @@ test('composition studio sends musical context and safely preserves the draft wh
   await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
   expect(capturedRequest.headers.authorization).toBe('Bearer playwright-composition-session');
   expect(capturedRequest.body.page).toBe('composePage');
+  expect(capturedRequest.body.compositionNavi).toBe(true);
   expect(capturedRequest.body.message).toContain('ملودی پیانو در لا مینور');
   expect(capturedRequest.body.message).toContain('اطلاعات پروژه:');
   const contextStart = capturedRequest.body.message.lastIndexOf('\n{');
