@@ -231,7 +231,7 @@ test('Iranian quarter-tone notes survive playback data and MIDI/MusicXML export'
     const midi = Array.from(core.midiBytes(piece));
     const xml = core.musicXml(piece);
     return {
-      hasPitchBend: midi.some((value, index) => value === 0xE0 && midi[index + 1] === 0 && midi[index + 2] === 96),
+      hasPitchBend: midi.some((value, index) => value === 0xE0 && midi[index + 1] === 0 && midi[index + 2] === 80),
       hasQuarterToneAlter: xml.includes('<alter>0.5</alter>'),
       hasQuarterToneAccidental: xml.includes('<accidental>quarter-sharp</accidental>')
     };
