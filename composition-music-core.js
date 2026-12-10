@@ -104,11 +104,11 @@ function analyzeShur(p,options={}){
  const tonic=Number.isInteger(options.tonicPitchClass)?((options.tonicPitchClass%12)+12)%12:7;
  const pitch=(n)=>({pc:pitchClass(n.midi),cents:Number(n.cents)||0});
  const isKoron=(n,pc)=>pitch(n).pc===pc&&pitch(n).cents<=-24&&pitch(n).cents>=-50;
- const profile=[tonic,(tonic+2)%12,(tonic+3)%12,(tonic+5)%12,(tonic+6)%12,(tonic+8)%12,(tonic+10)%12];
+ const profile=tonic===7?[2,3.5,5,7,8.5,10,0]:[2,3.5,5,7,8.5,10,0].map(v=>(v+tonic-7+12)%12);
  const counts={};notes.forEach(n=>{const k=pitch(n).pc;counts[k]=(counts[k]||0)+1});
- const total=Math.max(1,notes.length),inProfile=notes.filter(n=>profile.includes(pitch(n).pc)).length;
- const thirdKoron=notes.filter(n=>isKoron(n,(tonic+5)%12)).length;
- const sixthKoron=notes.filter(n=>isKoron(n,(tonic+10)%12)).length;
+ const total=Math.max(1,notes.length),inProfile=notes.filter(n=>profile.some(v=>Math.abs(((pitch(n).pc+pitch(n).cents/100-v+18)%12)-6)<.36)).length;
+ const thirdKoron=notes.filter(n=>isKoron(n,4)).length;
+ const sixthKoron=notes.filter(n=>isKoron(n,9)).length;
  const intervals=notes.slice(1).map((n,i)=>Number(n.midi)-Number(notes[i].midi));
  const motifKeys=[];for(let i=0;i+2<intervals.length;i++)motifKeys.push(intervals.slice(i,i+3).join(","));
  const motifCounts={};motifKeys.forEach(k=>motifCounts[k]=(motifCounts[k]||0)+1);
