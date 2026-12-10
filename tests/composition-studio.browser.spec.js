@@ -141,3 +141,66 @@ test('composition studio sends musical context and safely preserves the draft wh
   await expect(page.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
+
+
+test('NAVI structured composition proposal can be previewed, applied with its key and tempo, and undone', async ({ page }) => {
+  const pageErrors = [];
+  const melody = Array.from({ length: 16 }, (_, i) => ({
+    midi: [67, 69, 71, 74, 72, 71, 69, 67, 71, 74, 76, 74, 72, 71, 69, 67][i],
+    bar: Math.floor(i / 4),
+    beat: i % 4,
+    beats: 1
+  }));
+  const chords = [
+    [55, 59, 62], [57, 60, 64], [59, 62, 66], [55, 59, 62],
+    [60, 64, 67], [57, 60, 64], [55, 59, 62], [59, 62, 66]
+  ];
+  const proposal = {
+    kind: 'nava-composition-proposal',
+    summary: 'پیشنهاد در سل ماژور با تمپوی ۱۰۴.',
+    analysis: {
+      keyAndMode: 'سل ماژور؛ انتخاب متناسب با حس روشن قطعه.',
+      harmony: 'حرکت هارمونیک منسجم.',
+      melodyAndForm: 'قوس ملودیک با فرود روشن.',
+      rhythmAndPhrasing: 'جایگاه زمانی حفظ شده است.',
+      instrumentation: 'پیانو.',
+      tradeoffs: 'ریتم ثابت نگه داشته شده است.'
+    },
+    proposal: { keyRoot: 7, mode: 'major', bpm: 104, melody, chords }
+  };
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        reply: JSON.stringify(proposal),
+        officeAction: null,
+        memoryProposals: []
+      })
+    });
+  });
+  await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
+  await page.locator('#navaGuestExplore').click();
+  await page.evaluate(() => {
+    localStorage.setItem('nava_navi_session', 'playwright-composition-session');
+    localStorage.setItem('nava_navi_expiry', String(Date.now() + 600000));
+    window.showPage('composePage');
+  });
+  await page.locator('#studioKey-compose').fill('A minor');
+  await page.locator('#studioTempo-compose').fill('92');
+  await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
+
+  const editor = page.locator('.composition-score-card');
+  await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
+  await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
+  await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
+  await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
+  await expect(editor.locator('.composition-score-meta')).toContainText('104 BPM');
+  await expect(editor.locator('[data-note-index="0"]')).toHaveValue('67');
+  await editor.getByRole('button', { name: 'بازگردانی نسخهٔ قبلی' }).click();
+  await expect(editor.locator('.composition-score-meta')).toContainText('گام: A مینور');
+  await expect(editor.locator('.composition-score-meta')).toContainText('92 BPM');
+  expect(pageErrors).toEqual([]);
+});
