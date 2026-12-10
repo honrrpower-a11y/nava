@@ -173,9 +173,11 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(firstRest).toHaveValue('0.5');
   const firstRhythm = editor.locator('[data-duration-index="1"]');
   await expect(firstRhythm).toHaveValue('0.75');
-  await firstRhythm.selectOption('1');
-  await expect(firstRhythm).toHaveValue('1');
-  await expect(firstRhythm.locator('option:checked')).toHaveText('سیاه');
+  // A contiguous following note limits this event to its current 0.75-beat span.
+  // Choose a shorter valid duration rather than extending into the next note.
+  await firstRhythm.selectOption('0.5');
+  await expect(firstRhythm).toHaveValue('0.5');
+  await expect(firstRhythm.locator('option:checked')).toHaveText('چنگ');
   await expect(editor.getByRole('button', { name: 'بازگردانی نسخهٔ قبلی' })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
