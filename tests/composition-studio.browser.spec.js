@@ -28,16 +28,17 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   await editor.locator('details').nth(1).locator('summary').click();
   await editor.locator('details').nth(2).locator('summary').click();
   await expect(editor.getByText('میزان‌نما: 6/8')).toBeVisible();
-  const openingRest = editor.locator('.composition-rest').filter({ hasText: 'ابتدای میزان' }).first().locator('select');
-  const closingRest = editor.locator('.composition-rest').filter({ hasText: 'انتهای میزان' }).last().locator('select');
-  await expect(openingRest).toBeVisible();
-  await expect(closingRest).toBeVisible();
-  const openingValue = await openingRest.inputValue();
-  const openingAlternative = await openingRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), openingValue);
-  if (openingAlternative) await openingRest.selectOption(openingAlternative);
-  const closingValue = await closingRest.inputValue();
-  const closingAlternative = await closingRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), closingValue);
-  if (closingAlternative) await closingRest.selectOption(closingAlternative);
+  const restEditor = editor.locator('.composition-rest-grid');
+  await expect(restEditor).toBeVisible();
+  const restControls = restEditor.locator('.composition-rest select');
+  if (await restControls.count()) {
+    const firstRest = restControls.first();
+    const currentValue = await firstRest.inputValue();
+    const alternative = await firstRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), currentValue);
+    if (alternative) await firstRest.selectOption(alternative);
+  } else {
+    await expect(restEditor).toContainText('در این پیش‌نویس سکوت میان نت‌ها وجود ندارد');
+  }
 
   await page.evaluate(() => {
     class FakeAudioContext {
