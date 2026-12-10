@@ -48,6 +48,9 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   });
   await editor.locator('#compositionPlay').click();
   await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBeGreaterThan(0);
+  const firstBatchVoices = await page.evaluate(() => window.__compositionAudioStarted || 0);
+  await page.waitForTimeout(650);
+  await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBeGreaterThan(firstBatchVoices);
   const firstNote = editor.locator('[data-note-index="0"]');
   const before = await firstNote.inputValue();
   const after = String(Number(before) === 72 ? 71 : Number(before) + 1);
