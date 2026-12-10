@@ -9,14 +9,78 @@ function rng(seed){return()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;retur
 function keyInfo(){let s=($("studioKey-compose")?.value||"").toLowerCase();let m=s.match(/\b([a-g])\s*(#|b)?\s*(major|minor|ماژور|مینور)?\b/i);let fa=[["دو",0],["ر",2],["می",4],["فا",5],["سل",7],["لا",9],["سی",11]];let fm=fa.find(([n])=>s.includes(n));let root=m?names.indexOf(m[1].toUpperCase()+(m[2]==="#"?"#":"")):(fm?fm[1]:0);let minor=/minor|مینور/.test(s);return{root:root<0?0:root,scale:minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]}}
 function make(){let k=keyInfo(),bpm=Math.max(30,Math.min(240,Number($("studioTempo-compose")?.value)||92)),meter=$("studioMeter-compose")?.value||"4/4",mi=window.NAVACompositionCore.meterInfo(meter),style=$("studioStyle-compose")?.value||"آزاد",brief=$("studioBrief-compose")?.value||"",r=rng(hash([k.root,bpm,meter,style,brief].join("|"))),steps=[0,2,4,2,1,3,5,4,2,1,3,2,0,1,2,0],melody=Array.from({length:mi.beats*4},(_,i)=>{let d=steps[i%steps.length];return{midi:60+k.root+k.scale[Math.max(0,Math.min(6,d+(r()>.82?(r()>.5?1:-1):0)))],beats:1,bar:Math.floor(i/mi.beats),beat:i%mi.beats}});let chords=[0,3,4,0,5,3,0,4].map(d=>{let ix=(d+2)%7,jx=(d+4)%7;return[k.root+k.scale[d],k.root+k.scale[ix]+(d+2>=7?12:0),k.root+k.scale[jx]+(d+4>=7?12:0)]});return{k,bpm,meter,style,brief,melody,chords}}
 function label(n){return names[n%12]+(Math.floor(n/12)-1)}
-function draw(){let c=$("compositionScoreCanvas");if(!c||!piece)return;let w=Math.max(620,c.clientWidth||760),h=230,d=Math.min(devicePixelRatio||1,2),x=c.getContext("2d");c.width=w*d;c.height=h*d;x.scale(d,d);x.clearRect(0,0,w,h);x.strokeStyle="rgba(135,155,185,.72)";for(let i=0;i<5;i++){x.beginPath();x.moveTo(72,48+i*13);x.lineTo(w-24,48+i*13);x.stroke()}x.fillStyle="currentColor";x.font="42px serif";x.fillText("𝄞",20,96);let usable=w-126;piece.melody.forEach((n,i)=>{let px=94+i*usable/(piece.melody.length-1),py=100-(n.midi-64)*3.25;x.fillStyle="#4f8cff";x.beginPath();x.ellipse(px,py,7,5,-.25,0,Math.PI*2);x.fill();x.beginPath();x.moveTo(px+6,py);x.lineTo(px+6,py-29);x.stroke()});x.fillStyle="currentColor";x.font="11px sans-serif";x.fillText("پیش‌نمایش شماتیک ملودی",72,205)}
+function draw(){
+let c=$("compositionScoreCanvas");if(!c||!piece)return;
+let w=Math.max(620,c.clientWidth||760),h=230,d=Math.min(devicePixelRatio||1,2),x=c.getContext("2d");
+c.width=w*d;c.height=h*d;x.scale(d,d);x.clearRect(0,0,w,h);
+const left=76,right=w-24,top=48,lineGap=13,staffBottom=top+4*lineGap,usable=right-left;
+x.strokeStyle="rgba(135,155,185,.72)";x.lineWidth=1;
+for(let i=0;i<5;i++){x.beginPath();x.moveTo(left,top+i*lineGap);x.lineTo(right,top+i*lineGap);x.stroke()}
+x.fillStyle="currentColor";x.font="42px serif";x.fillText("𝄞",20,96);
+const mi=window.NAVACompositionCore.meterInfo(piece.meter),bars=4,total=mi.beats*bars;
+for(let b=1;b<bars;b++){let bx=left+usable*b/bars;x.strokeStyle="rgba(135,155,185,.45)";x.beginPath();x.moveTo(bx,top-4);x.lineTo(bx,staffBottom+8);x.stroke()}
+const timeX=t=>left+usable*Math.max(0,Math.min(total,t))/total;
+let events=[...piece.melody].sort((a,b)=>(a.bar*mi.beats+a.beat)-(b.bar*mi.beats+b.beat)),cursor=0;
+function restMark(px,dur){x.save();x.fillStyle="#a87926";x.font="20px serif";let sym=dur>=3.5?"𝄻":dur>=1.5?"𝄼":dur>=.75?"𝄽":"𝄾";x.fillText(sym,px-5,staffBottom-3);x.restore()}
+events.forEach(n=>{
+let at=n.bar*mi.beats+n.beat,finish=at+n.beats,px=timeX(at),py=staffBottom-(n.midi-64)*2.35;
+if(at>cursor+.001)restMark(timeX(cursor)+(timeX(at)-timeX(cursor))/2,at-cursor);
+const dur=n.beats*4/mi.denominator,noteW=Math.max(7,Math.min(13,(timeX(finish)-px)*.24+7));
+x.save();x.translate(px,py);x.rotate(-.28);x.beginPath();x.ellipse(0,0,noteW/2,5,0,0,Math.PI*2);
+if(dur>=2){x.fillStyle="#f7f9fc";x.fill();x.strokeStyle="#3979cf";x.lineWidth=2;x.stroke()}else{x.fillStyle="#4f8cff";x.fill()}
+x.restore();
+if(dur<4){x.strokeStyle="#3979cf";x.lineWidth=1.5;let stemX=px+noteW/2-1,stemTop=py-29;x.beginPath();x.moveTo(stemX,py);x.lineTo(stemX,stemTop);x.stroke();if(dur<=.5){x.beginPath();x.moveTo(stemX,stemTop);x.quadraticCurveTo(stemX+12,stemTop+7,stemX+5,stemTop+15);x.stroke()}if(dur<=.25){x.beginPath();x.moveTo(stemX,stemTop+8);x.quadraticCurveTo(stemX+12,stemTop+15,stemX+5,stemTop+23);x.stroke()}}
+cursor=finish;
+});
+if(cursor<total-.001)restMark(timeX(cursor)+(right-timeX(cursor))/2,total-cursor);
+x.fillStyle="currentColor";x.font="11px sans-serif";x.fillText("نمایش تقریبی نت‌ها، کشش‌ها و سکوت‌ها",left,212);
+}
 function playSafely(target){play(target).catch(error=>{const status=card.querySelector(".composition-status-live");if(status)status.textContent="پخش پیش‌نمایش ناموفق بود: "+String(error?.message||error);});}
-function render(){card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>پارتیتور و ملودی</h2><p class="composition-status-live" role="status">پیش‌نویس الگوریتمی ساخته شد؛ نت‌ها قابل ویرایش‌اند. این خروجی هنوز پیشنهاد تأییدشدهٔ NAVI نیست.</p><div class="composition-score-meta"><span>گام: '+names[piece.k.root]+' '+(piece.k.scale[2]===3?'مینور':'ماژور')+'</span><span>تمپو: '+piece.bpm+' BPM</span><span>میزان‌نما: '+piece.meter+'</span></div><canvas id="compositionScoreCanvas" class="composition-score-canvas" aria-label="پیش‌نمایش ملودی روی حامل"></canvas><h3>ملودی — ویرایش نت‌ها</h3><div class="composition-note-grid">'+piece.melody.map((n,i)=>'<label class="composition-note"><span>'+(i+1)+'</span><select data-note-index="'+i+'" aria-label="نت '+(i+1)+'">'+Array.from({length:25},(_,j)=>48+j).map(v=>'<option value="'+v+'" '+(v===n.midi?'selected':'')+'>'+label(v)+'</option>').join("")+'</select></label>').join("")+'</div><h3>توالی پیشنهادی آکورد</h3><div class="composition-chord-row">'+piece.chords.map((a,i)=>'<span class="composition-chord">'+(i+1)+'. '+a.map(v=>names[v%12]).join(" · ")+'</span>').join("")+'</div><div class="composition-editor-actions"><button type="button" class="btn-primary" id="compositionPlay">▶ شنیدن پیش‌نمایش</button><button type="button" class="btn-secondary" id="compositionRegenerate">پیشنهاد تازه</button><button type="button" class="btn-secondary" id="compositionMidi">خروجی MIDI</button><button type="button" class="btn-secondary" id="compositionMusicXml">خروجی MusicXML</button></div><p class="studio-note">پخش با صدای سادهٔ سینتی‌سایزر مرورگر است. فایل‌های MIDI و MusicXML را می‌توان در نرم‌افزارهای آهنگ‌سازی ادامه داد.</p>';
+function render(){card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>پارتیتور و ملودی</h2><p class="composition-status-live" role="status">پیش‌نویس الگوریتمی ساخته شد؛ نت‌ها قابل ویرایش‌اند. این خروجی هنوز پیشنهاد تأییدشدهٔ NAVI نیست.</p><div class="composition-score-meta"><span>گام: '+names[piece.k.root]+' '+(piece.k.scale[2]===3?'مینور':'ماژور')+'</span><span>تمپو: '+piece.bpm+' BPM</span><span>میزان‌نما: '+piece.meter+'</span></div><canvas id="compositionScoreCanvas" class="composition-score-canvas" aria-label="پیش‌نمایش ملودی روی حامل"></canvas><h3>ملودی — ویرایش نت‌ها</h3><div class="composition-note-grid">'+piece.melody.map((n,i)=>'<label class="composition-note"><span>'+(i+1)+'</span><select data-note-index="'+i+'" aria-label="نت '+(i+1)+'">'+Array.from({length:25},(_,j)=>48+j).map(v=>'<option value="'+v+'" '+(v===n.midi?'selected':'')+'>'+label(v)+'</option>').join("")+'</select></label>').join("")+'</div><h3>توالی پیشنهادی آکورد</h3><div class="composition-chord-row">'+piece.chords.map((a,i)=>'<span class="composition-chord">'+(i+1)+'. '+a.map(v=>names[v%12]).join(" · ")+'</span>').join("")+'</div><div class="composition-editor-actions"><button type="button" class="btn-primary" id="compositionPlay">▶ شنیدن پیش‌نمایش</button><button type="button" class="btn-secondary" id="compositionRegenerate">پیشنهاد تازه</button><button type="button" class="btn-secondary" id="compositionMidi">خروجی MIDI</button><button type="button" class="btn-secondary" id="compositionMusicXml">خروجی MusicXML</button></div><p class="studio-note">پیش‌نمایش با صدای ترکیبیِ سازمحور مرورگر اجرا می‌شود؛ این صدا نمونه‌برداری واقعی ساز نیست. برای صدای آکوستیک به SoundFont یا نمونهٔ ساز نیاز است.</p>';
 draw();card.querySelectorAll("[data-note-index]").forEach(el=>el.addEventListener("change",()=>{piece.melody[+el.dataset.noteIndex].midi=+el.value;draw()}));$("compositionPlay").onclick=()=>playSafely(piece);$("compositionRegenerate").onclick=()=>{piece=make();render()};$("compositionMidi").onclick=midi;$("compositionMusicXml").onclick=musicxml}
 function save(name,data,type){let u=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200)}
 function midi(){save("nava-composition.mid",window.NAVACompositionCore.midiBytes(piece),"audio/midi")}
 function musicxml(){save("nava-composition.musicxml",window.NAVACompositionCore.musicXml(piece),"application/vnd.recordare.musicxml+xml")}
-async function play(target=piece){let AC=window.AudioContext||window.webkitAudioContext;if(!AC){alert("مرورگر از پخش صوت پشتیبانی نمی‌کند.");return}ctx=ctx||new AC();if(ctx.state==="suspended")await ctx.resume();let now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter);target.melody.forEach(n=>{let o=ctx.createOscillator(),g=ctx.createGain(),start=now+(n.bar*mi.beats+n.beat)*(4/mi.denominator)*beat,dur=n.beats*(4/mi.denominator)*beat*.88;o.type="triangle";o.frequency.value=440*Math.pow(2,(n.midi-69)/12);g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(.13,start+.02);g.gain.exponentialRampToValueAtTime(.0001,start+dur);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+dur+.03)});const totalBeats=Math.max(1,target.melody.reduce((v,n)=>Math.max(v,n.bar*mi.beats+n.beat+n.beats),0)*(4/mi.denominator)),slot=totalBeats/Math.max(1,target.chords?.length||0);(target.chords||[]).forEach((ch,i)=>{const pitches=ch.map(v=>v<24?36+(v%12):v);pitches.forEach((m,j)=>{const o=ctx.createOscillator(),g=ctx.createGain(),start=now+i*slot*beat+j*Math.min(.22,slot*beat/Math.max(1,pitches.length)),dur=Math.max(.12,slot*beat*.82);o.type="sine";o.frequency.value=440*Math.pow(2,(m-69)/12);g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(.035,start+.025);g.gain.exponentialRampToValueAtTime(.0001,start+dur);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+dur+.03)})})}
+function getPatch(target){
+const raw=String(target.instruments||$("studioInstruments-compose")?.value||"").toLowerCase();
+if(/تار|سه.?تار|عود|ساز زخمه|pluck/.test(raw))return{name:"plucked",partials:[[1,1],[2,.42],[3,.2],[4,.08]],attack:.006,decay:.16,sustain:.24,release:.12,cutoff:5200,vibrato:0};
+if(/نی|فلوت|بادی|ney|flute/.test(raw))return{name:"wind",partials:[[1,1],[2,.18],[3,.06]],attack:.045,decay:.12,sustain:.72,release:.16,cutoff:3600,vibrato:3.2};
+if(/سنتور|قانون|harp|dulcimer/.test(raw))return{name:"struck",partials:[[1,1],[2,.55],[3,.26],[4,.12],[5,.05]],attack:.004,decay:.42,sustain:.08,release:.24,cutoff:6800,vibrato:0};
+if(/ویولن|کمانچه|string|violin/.test(raw))return{name:"strings",partials:[[1,1],[2,.34],[3,.12]],attack:.12,decay:.18,sustain:.68,release:.32,cutoff:4800,vibrato:4.4};
+if(/پیانو|piano/.test(raw))return{name:"piano",partials:[[1,1],[2,.42],[3,.2],[4,.09]],attack:.004,decay:.34,sustain:.16,release:.22,cutoff:6200,vibrato:0};
+return{name:"synth",partials:[[1,1],[2,.24],[3,.08]],attack:.018,decay:.2,sustain:.38,release:.18,cutoff:4600,vibrato:1.2};
+}
+function initAudio(){
+if(ctx)return;
+const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
+const master=ctx.createGain();master.gain.value=.72;
+const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=3;comp.attack.value=.008;comp.release.value=.22;
+const dry=ctx.createGain();dry.gain.value=.82;master.connect(dry);dry.connect(comp);
+const convolver=ctx.createConvolver(),length=Math.floor(ctx.sampleRate*1.65),impulse=ctx.createBuffer(2,length,ctx.sampleRate);
+for(let ch=0;ch<2;ch++){const data=impulse.getChannelData(ch);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,2.7)}
+convolver.buffer=impulse;const wet=ctx.createGain();wet.gain.value=.22;master.connect(convolver);convolver.connect(wet);wet.connect(comp);comp.connect(ctx.destination);
+ctx.__navaMaster=master;
+}
+function voice(midi,start,duration,velocity,patch){
+const f=440*Math.pow(2,(midi-69)/12),amp=ctx.createGain(),filter=ctx.createBiquadFilter();
+filter.type="lowpass";filter.frequency.setValueAtTime(patch.cutoff,start);filter.Q.value=.55;
+const attack=Math.min(patch.attack,duration*.24),decay=Math.min(patch.decay,duration*.24),sustainAt=start+attack+decay,end=start+duration,releaseAt=Math.max(sustainAt,end-Math.min(patch.release,duration*.34));
+amp.gain.setValueAtTime(.0001,start);amp.gain.linearRampToValueAtTime(Math.max(.008,velocity),start+attack);
+amp.gain.exponentialRampToValueAtTime(Math.max(.006,velocity*patch.sustain),sustainAt);
+amp.gain.setValueAtTime(Math.max(.006,velocity*patch.sustain),releaseAt);
+amp.gain.exponentialRampToValueAtTime(.0001,end);
+filter.connect(amp);amp.connect(ctx.__navaMaster);
+patch.partials.forEach(([ratio,gain],index)=>{const osc=ctx.createOscillator(),level=ctx.createGain();osc.type=index===0?"sawtooth":"sine";osc.frequency.setValueAtTime(f*ratio,start);level.gain.value=gain;osc.connect(level);level.connect(filter);if(patch.vibrato&&index===0){const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=5.1;depth.gain.value=patch.vibrato;lfo.connect(depth);depth.connect(osc.frequency);lfo.start(start+.12);lfo.stop(start+duration)}osc.start(start);osc.stop(start+duration+.04)});
+}
+async function play(target=piece){
+if(!target||!Array.isArray(target.melody))throw Error("ملودی برای پخش موجود نیست.");
+const AC=window.AudioContext||window.webkitAudioContext;if(!AC){alert("مرورگر از پخش صوت پشتیبانی نمی‌کند.");return}
+initAudio();if(ctx.state==="suspended")await ctx.resume();
+const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),patch=getPatch(target),unit=4/mi.denominator;
+target.melody.forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)});
+const totalBeats=4*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
+(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));
+}
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
 piece=make();render();

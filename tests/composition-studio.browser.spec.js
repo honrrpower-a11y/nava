@@ -25,9 +25,14 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 
   await page.evaluate(() => {
     class FakeAudioContext {
-      constructor(){this.state='running';this.currentTime=0;this.destination={};window.__compositionAudioStarted=0;}
-      createOscillator(){const owner=this;return {frequency:{value:0},connect(){},start(){window.__compositionAudioStarted++;},stop(){}};}
-      createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
+      constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={};window.__compositionAudioStarted=0;}
+      resume(){this.state='running';return Promise.resolve();}
+      createOscillator(){return {frequency:{value:0,setValueAtTime(){}},connect(){},start(){window.__compositionAudioStarted++;},stop(){}};}
+      createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
+      createBiquadFilter(){return {type:'lowpass',frequency:{value:0,setValueAtTime(){}},Q:{value:0},connect(){}};}
+      createDynamicsCompressor(){return {threshold:{value:0},knee:{value:0},ratio:{value:0},attack:{value:0},release:{value:0},connect(){}};}
+      createConvolver(){return {buffer:null,connect(){}};}
+      createBuffer(channels,length){const data=Array.from({length:channels},()=>new Float32Array(length));return {getChannelData(index){return data[index];}};}
     }
     window.AudioContext=FakeAudioContext;
   });
