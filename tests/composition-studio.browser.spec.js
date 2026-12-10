@@ -79,11 +79,13 @@ test("composition studio sends the user's musical brief without a generated scaf
 
 test('NAVI structured composition proposal can be previewed, applied with its key and tempo, and undone', async ({ page }) => {
   const pageErrors = [];
+  // Contiguous note events deliberately contain no internal rests; a valid
+  // proposal must still pass when the melody uses varied note durations.
   const rhythmByBar = [
-    [[0,.5],[.75,.75],[2,.5],[3,.5]],
-    [[0,.75],[1,.5],[2.5,.75],[3.25,.5]],
-    [[0,.5],[.5,1],[1.75,.5],[2.5,.5]],
-    [[0,1],[1,.5],[2,.5],[3,.5]]
+    [[0,.5],[.5,.75],[1.25,.5],[1.75,.5]],
+    [[0,.75],[.75,.5],[1.25,.75],[2,.5]],
+    [[0,.5],[.5,1],[1.5,.5],[2,.5]],
+    [[0,1],[1,.5],[1.5,.5],[2,.5]]
   ];
   const melody = Array.from({ length: 64 }, (_, i) => {
     const bar = Math.floor(i / 4), event = i % 4;
