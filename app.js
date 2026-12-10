@@ -4523,7 +4523,7 @@ async function sendMessageToNavi(options = {}) {
   const requestVersion = naviSessionVersion;
   const activePageId = document.querySelector(".page.active")?.id || "homePage";
   // An explicit SEO handoff belongs to the SEO studio even if its assistant rail is floating over the homepage.
-  const isHomePage = activePageId === "homePage" && options.pageOverride !== "seoPage";
+  const isHomePage = activePageId === "homePage" && options.pageOverride !== "seoPage" && options.pageOverride !== "composePage";
   const videoEditorPanel = document.getElementById("navaVideoPanelVideo");
   const videoEditorMode = activePageId === "avPage" &&
     Boolean(document.getElementById("navaVideoEditor")) &&
@@ -4577,7 +4577,9 @@ async function sendMessageToNavi(options = {}) {
     ? "officePage"
     : options.pageOverride === "seoPage"
       ? "seoPage"
-      : officeRequestContext ? "officePage" : activePageId;
+      : options.pageOverride === "composePage"
+        ? "composePage"
+        : officeRequestContext ? "officePage" : activePageId;
   const resolvedRequestPage = options.storyPlan === true ? "storyPage" : requestPage;
   const activeOfficeFileInfo = officeRequestContext
     ? window.NavaOfficeTools?.getActiveFileInfo?.()
