@@ -1,0 +1,18 @@
+name: Composition studio music export tests
+on:
+  pull_request:
+    paths: [composition-music-core.js, composition-studio.js, tests/composition-music-core.test.js, .github/workflows/composition-music-tests.yml]
+  push:
+    branches: [main]
+    paths: [composition-music-core.js, composition-studio.js, tests/composition-music-core.test.js, .github/workflows/composition-music-tests.yml]
+jobs:
+  music-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/composition-music-core.test.js
+      - run: node --check composition-music-core.js
+      - run: node --check composition-studio.js
