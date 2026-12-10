@@ -199,6 +199,3 @@ test('empty composition request does not generate or send a canned sketch', asyn
   await expect(page.locator('.composition-status-live')).toContainText('هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است');
   await expect(page.locator('.composition-score-card #compositionScoreCanvas')).toHaveCount(0);
 });
-  expect(projectContext).not.toHaveProperty('draftKey');
-  expect(projectContext).not.toHaveProperty('draftTempo');
-});
