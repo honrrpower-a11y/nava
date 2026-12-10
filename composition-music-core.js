@@ -119,14 +119,29 @@ function analyzeShur(p,options={}){
  const openingRange=opening.length?Math.max(...opening.map(n=>n.midi))-Math.min(...opening.map(n=>n.midi)):0;
  const developmentRange=development.length?Math.max(...development.map(n=>n.midi))-Math.min(...development.map(n=>n.midi)):0;
  const final=notes[notes.length-1],cadence=final?pitch(final).pc===tonic&&Math.abs(pitch(final).cents)<1:false;
+ const rhythmBars=Array.from({length:Math.max(1,...notes.map(n=>Number(n.bar)+1))},(_,bar)=>notes.filter(n=>n.bar===bar).map(n=>({beat:Number(n.beat),duration:Number(n.beats)})).sort((a,b)=>a.beat-b.beat));
+ const rhythmKey=list=>list.map(n=>n.beat+":"+n.duration).join("|");
+ const rhythmPatterns=rhythmBars.map(rhythmKey).filter(Boolean),rhythmPatternCounts={};
+ rhythmPatterns.forEach(k=>rhythmPatternCounts[k]=(rhythmPatternCounts[k]||0)+1);
+ const durationValues=[...new Set(notes.map(n=>Math.round(Number(n.beats)*100)/100))].sort((a,b)=>a-b);
+ let internalRests=0,restBeats=0,syncopatedOnsets=0;
+ rhythmBars.forEach(list=>{for(let i=0;i<list.length;i++){const n=list[i];if(n.beat%1!==0)syncopatedOnsets++;if(i){const gap=n.beat-(list[i-1].beat+list[i-1].duration);if(gap>.001){internalRests++;restBeats+=gap}}}});
+ const distinctRhythmPatterns=new Set(rhythmPatterns).size;
+ const maxRepeatedBarPattern=Math.max(0,...Object.values(rhythmPatternCounts));
+ const rhythmicVarietyScore=Math.round(Math.min(1,(durationValues.length/4)*.3+(distinctRhythmPatterns/Math.max(1,rhythmPatterns.length))*.4+(Math.min(4,internalRests)/4)*.15+(Math.min(6,syncopatedOnsets)/6)*.15)*100);
  const warnings=[];
+ if(durationValues.length<3)warnings.push("تنوع کشش‌ها کم است؛ ملودی به سه یا چهار ارزش زمانی متفاوت نیاز دارد.");
+ if(rhythmPatterns.length>=4&&distinctRhythmPatterns/rhythmPatterns.length<.5)warnings.push("الگوی شروع و کشش نت‌ها در میزان‌های زیادی تکرار شده؛ ریتم جمله‌ها را متنوع کن.");
+ if(maxRepeatedBarPattern>3)warnings.push("یک الگوی کامل ریتمیک بیش از سه بار تکرار شده است.");
+ if(internalRests===0)warnings.push("در خط ملودی سکوت درونی وجود ندارد؛ برای تنفس جمله‌ها سکوت‌های هدفمند اضافه کن.");
+ if(syncopatedOnsets===0)warnings.push("همه نت‌ها روی ضرب‌های اصلی شروع می‌شوند؛ در بخش‌هایی از جمله جابه‌جایی تأکید ریتمیک را امتحان کن.");
  if(inProfile/total<.82)warnings.push("بخش قابل توجهی از نت‌ها بیرون از مجموعهٔ مرجع شورِ سل قرار دارند؛ مایه یا انتقال را بازبینی کن.");
  if(!thirdKoron)warnings.push("درجهٔ سومِ کرن در ملودی شنیده/ثبت نمی‌شود.");
  if(!sixthKoron)warnings.push("درجهٔ ششمِ کرن در ملودی شنیده/ثبت نمی‌شود.");
  if(!repeatedMotif)warnings.push("موتیف سه‌فاصله‌ای تکرارشونده و قابل تشخیص پیدا نشد.");
  if(development.length&&opening.length&&developmentRange<=openingRange)warnings.push("محدودهٔ صوتی بخش گسترش/اوج از درآمد بازتر نشده است.");
  if(final&&!cadence)warnings.push("نت پایانی روی مایهٔ مرجع شورِ سل (سل) فرود نیامده است.");
- return{tonicPitchClass:tonic,noteCount:notes.length,modalProfileCoverage:Number((inProfile/total).toFixed(3)),thirdKoronCount:thirdKoron,sixthKoronCount:sixthKoron,motifRepetitionFound:repeatedMotif,openingRangeSemitones:openingRange,developmentRangeSemitones:developmentRange,finalPitchClass:final?pitch(final).pc:null,finalCadenceOnTonic:cadence,warnings};
+ return{tonicPitchClass:tonic,noteCount:notes.length,modalProfileCoverage:Number((inProfile/total).toFixed(3)),thirdKoronCount:thirdKoron,sixthKoronCount:sixthKoron,motifRepetitionFound:repeatedMotif,openingRangeSemitones:openingRange,developmentRangeSemitones:developmentRange,finalPitchClass:final?pitch(final).pc:null,finalCadenceOnTonic:cadence,rhythm:{distinctDurations:durationValues,distinctBarPatterns:distinctRhythmPatterns,barPatternCount:rhythmPatterns.length,maxRepeatedBarPattern,internalRestCount:internalRests,internalRestBeats:Number(restBeats.toFixed(2)),offbeatOnsets:syncopatedOnsets,varietyScore:rhythmicVarietyScore},warnings};
 }
 midiBytes=arrangementMidiBytes;musicXml=arrangementMusicXml;validateProposal=validateProposal;
 
