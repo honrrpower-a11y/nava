@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'app.js'
       - 'composition-studio.js'
       - 'composition-studio.css'
       - 'composition-music-core.js'
