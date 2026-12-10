@@ -4665,6 +4665,7 @@ async function sendMessageToNavi(options = {}) {
         message: finalMessage,
         page: options.videoPlan === true ? "avPage" : resolvedRequestPage,
         videoPlan: options.videoPlan === true,
+        compositionNavi: options.compositionNavi === true,
         storyPlan,
         videoEditorMode: videoEditorMode && options.videoPlan !== true,
         pageTab: document.querySelector("#bizPage .biz-tab.is-active")?.dataset.bizTab || "",
