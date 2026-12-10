@@ -47,6 +47,7 @@ const NAVI_MAX_MESSAGE = 12000;
 // Keep this isolated allowance generous enough for real multi-image projects.
 const NAVI_MAX_VIDEO_PLAN_MESSAGE = 60000;
 const NAVI_MAX_STORY_PLAN_MESSAGE = 24000;
+const NAVI_MAX_COMPOSITION_MESSAGE = 24000;
 // SEO audits carry a complete page report; keep it intact through prompt assembly.
 const NAVI_MAX_SEO_REPORT_MESSAGE = 24000;
 const NAVI_MAX_MEMORY_VALUE = 12000;
@@ -54,6 +55,7 @@ const NAVI_MAX_MEMORY_VALUE = 12000;
 export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
+  if (input?.compositionNavi === true && page === "composePage") return NAVI_MAX_COMPOSITION_MESSAGE;
   if ((input?.seoReport === true || input?.seoStrategy === true || input?.seoAction === true || input?.seoContentQa === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
   return NAVI_MAX_MESSAGE;
 }
@@ -3237,6 +3239,9 @@ async function handleChat({
   // injected into the model context; client identifiers merely select entries.
   const isVideoPlanRequest = shouldUseNaviVideoPlanContext(input, page);
   const isStoryPlanRequest = shouldUseNaviStoryPlanContext(input, page);
+  // Composition proposals are generated only through the authenticated,
+  // explicit handoff from the composition studio.
+  const isCompositionNaviRequest = input.compositionNavi === true && page === "composePage";
   // A real SEO audit handoff gets a dedicated, report-first instruction path.
   const isSeoStrategyRequest = input.seoStrategy === true;
   const isSeoContentQaRequest = input.seoContentQa === true && page === "seoPage";
@@ -3245,7 +3250,19 @@ async function handleChat({
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
-  const pageContext = isStoryPlanRequest
+  const pageContext = isCompositionNaviRequest
+    ? [
+        "صفحه فعال: استودیوی آهنگ‌سازی و نت‌نویسی؛ این درخواست یک کار تخصصی آهنگ‌سازی است، نه گفت‌وگوی عمومی.",
+        "پیش‌نویس نت و آکورد، تحلیل محاسباتی و اطلاعات پروژه در پیام کاربر آمده‌اند. آن‌ها داده مرجع هستند؛ بدون دلیل موسیقایی صرفاً تأییدشان نکن.",
+        "ابتدا هدف، سبک، حس، سازبندی و شرح ایده را از پیام استخراج کن. اگر کاربر گام، مُد یا تمپو را مشخص کرده، آن را رعایت کن؛ اگر مشخص نکرده، خودت بر اساس سبک و حس تصمیم بگیر و در analysis.keyAndMode و summary دلیل انتخاب را توضیح بده. هیچ گام یا تمپوی پیش‌فرض ثابتی مانند C یا 92 را تحمیل نکن.",
+        "پیشنهاد باید موسیقایی و قابل اجرا باشد: ملودی را از نظر قوس، موتیف، فواصل، محدوده، تکرار، جمله‌بندی، تنش و فرود بازطراحی کن؛ هارمونی را با ملودی و حس هدف هماهنگ کن. از تغییرات تصادفی یا صرفاً جابه‌جایی نت‌ها خودداری کن.",
+        "در این نسخه جایگاه زمانی نت‌ها و میزان‌نما قفل هستند؛ bar، beat و beats هر نت را دقیقاً مطابق پیش‌نویس نگه دار. تعداد نت‌های melody و تعداد آکوردهای chords باید دقیقاً با پیش‌نویس برابر باشد. تمپو را می‌توانی در بازه 30 تا 240 BPM تغییر بدهی.",
+        "خروجی بیرونی NAVI باید دقیقاً یک شیء JSON معتبر با کلیدهای reply (رشته)، officeAction برابر null، navigation برابر null و memoryProposals برابر آرایه خالی باشد. مقدار reply باید فقط یک رشته حاوی JSON معتبر پیشنهاد موسیقایی باشد؛ متن توضیحی یا Markdown بیرون از آن ننویس.",
+        "JSON داخل reply باید دقیقاً این ساختار را داشته باشد: { \"kind\": \"nava-composition-proposal\", \"summary\": \"...\", \"analysis\": { \"keyAndMode\": \"...\", \"harmony\": \"...\", \"melodyAndForm\": \"...\", \"rhythmAndPhrasing\": \"...\", \"instrumentation\": \"...\", \"tradeoffs\": \"...\" }, \"proposal\": { \"bpm\": 100, \"melody\": [{ \"midi\": 60, \"bar\": 0, \"beat\": 0, \"beats\": 1 }], \"chords\": [[48, 52, 55]] } }. این مقادیر صرفاً نمونه شکل داده‌اند و نباید کپی شوند.",
+        "برای هر نت melody، midi عدد صحیح 36 تا 96 باشد؛ bar عدد صحیح، beat عدد نامنفی و beats عدد مثبت باشد. جایگاه زمانی و طول هر نت باید دقیقاً با نت متناظر پیش‌نویس برابر بماند. هر آکورد باید 3 یا 4 نت MIDI متمایز از نظر pitch class و در محدوده 24 تا 84 داشته باشد. bpm عددی بین 30 تا 240 باشد.",
+        "فقط بر اساس داده‌های موجود تحلیل کن؛ ادعای شنیدن فایل صوتی یا اجرای واقعی ساز نکن. اگر داده‌ای ناکافی است، محدودیت را در analysis.tradeoffs بگو اما قرارداد JSON و تعداد عناصر را حفظ کن."
+      ].join("\\n")
+    : isStoryPlanRequest
     ? [
         "صفحه فعال: استوری‌ساز نوا.",
         "این درخواست یک کار طراحی گرافیکی است، نه گفت‌وگوی عمومی و نه صرفاً پیشنهاد متنی.",
@@ -3506,7 +3523,7 @@ async function handleChat({
       videoPlan: isVideoPlanRequest,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
-      ordinaryChat: !isVideoPlanRequest && !isStoryPlanRequest
+      ordinaryChat: !isVideoPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
     });
 
   } catch (error) {
