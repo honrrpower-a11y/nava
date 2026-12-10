@@ -43,4 +43,46 @@ function validateProposal(value,current){
  return{...current,k,melody:cleanMelody,chords:chords.map(ch=>ch.map(Number)),bpm};
 }
 
-let api={meterInfo,vlq,midiBytes,musicXml ,analyze,validateProposal,pitchClass};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
+
+const legacyMidiBytes=midiBytes,legacyMusicXml=musicXml,legacyValidateProposal=validateProposal;
+const gmPrograms={piano:0,grand_piano:0,acoustic_piano:0,guitar:24,acoustic_guitar:25,bass:32,acoustic_bass:32,strings:48,violin:40,cello:42,flute:73,clarinet:71,organ:16,harp:46,plucked:24,ney:73,santur:10,oud:24,tar:24,setar:24,pad:89};
+function instrumentProgram(value){const s=String(value||"").toLowerCase();for(const [key,n] of Object.entries(gmPrograms))if(s.includes(key))return n;if(/پیانو/.test(s))return 0;if(/گیتار/.test(s))return 24;if(/باس/.test(s))return 32;if(/ویولن|کمانچه|زهی/.test(s))return 48;if(/فلوت|نی/.test(s))return 73;if(/سنتور/.test(s))return 10;if(/تار|عود|سه.?تار/.test(s))return 24;return 0}
+function arrangementTracks(p){return Array.isArray(p.tracks)&&p.tracks.length?p.tracks:[{id:"lead",name:"Melody",instrument:p.instruments||"piano",role:"lead",notes:p.melody||[]}]}
+function arrangementMidiBytes(p){
+ const tracks=arrangementTracks(p),m=meterInfo(p.meter),ppq=480,us=Math.round(60000000/p.bpm),meta=[{t:0,o:0,b:[255,81,3,us>>>16&255,us>>>8&255,us&255]},{t:0,o:1,b:[255,88,4,m.beats,Math.log2(m.denominator),24,8]}];
+ const all=[...tracks].map((track,index)=>{const channel=index===tracks.length-1&&/drum|percussion|درام|کوبه/.test(String(track.instrument||track.role||""))?9:index%9,events=[];const title=String(track.name||track.role||("Track "+(index+1))).replace(/[\x00-\x1f]/g," ").slice(0,80);events.push({t:0,o:0,b:[255,3,...Array.from(title).flatMap(ch=>{const n=ch.charCodeAt(0);return n<128?[n]:[63]})]});events.push({t:0,o:1,b:[192|channel,instrumentProgram(track.instrument)]});for(const n of track.notes||[]){const t=Math.round((n.bar*m.beats+n.beat)*m.quarterUnits*ppq),d=Math.max(1,Math.round(n.beats*m.quarterUnits*ppq)),pitch=Number(n.midi),velocity=Math.max(1,Math.min(127,Math.round(n.velocity||86)));if(!Number.isInteger(pitch)||pitch<0||pitch>127)throw Error("Invalid arrangement pitch");events.push({t,o:3,b:[144|channel,pitch,velocity]},{t:t+d,o:2,b:[128|channel,pitch,0]})}events.sort((a,b)=>a.t-b.t||a.o-b.o);let last=0,data=[];for(const e of events){data.push(...vlq(e.t-last),...e.b);last=e.t}data.push(0,255,47,0);return chunk("MTrk",data)});
+ let last=0,metaData=[];meta.sort((a,b)=>a.t-b.t||a.o-b.o);for(const e of meta){metaData.push(...vlq(e.t-last),...e.b);last=e.t}metaData.push(0,255,47,0);
+ return new Uint8Array([...chunk("MThd",[0,1,(all.length+1)>>>8,(all.length+1)&255,1,224]),...chunk("MTrk",metaData),...all.flat()]);
+}
+function arrangementMusicXml(p){
+ const tracks=arrangementTracks(p);if(!Array.isArray(p.tracks)||!p.tracks.length)return legacyMusicXml(p);
+ const m=meterInfo(p.meter),divisions=16,capacity=m.beats*m.quarterUnits*divisions,escape=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+ let parts="",list="",partNo=0;
+ for(const track of tracks){partNo++;const id="P"+partNo;list+='<score-part id="'+id+'"><part-name>'+escape(track.name||track.instrument||("Track "+partNo))+'</part-name></score-part>';
+ let measures="";const bars=Number(p.bars)||16;
+ for(let bar=0;bar<bars;bar++){measures+='<measure number="'+(bar+1)+'">';if(bar===0)measures+='<attributes><divisions>'+divisions+'</divisions><time><beats>'+m.beats+'</beats><beat-type>'+m.denominator+'</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>';
+ let cursor=0;const notes=(track.notes||[]).filter(n=>n.bar===bar).slice().sort((a,b)=>a.beat-b.beat);
+ for(const n of notes){const at=Math.round(n.beat*m.quarterUnits*divisions),dur=Math.round(n.beats*m.quarterUnits*divisions);if(at>cursor)measures+='<note><rest/><duration>'+(at-cursor)+'</duration></note>';const [step,alter]=((p.preferFlats?flat:sharp)[pitchClass(n.midi)]),oct=Math.floor(n.midi/12)-1;measures+='<note><pitch><step>'+step+'</step>'+(alter?'<alter>'+alter+'</alter>':"")+'<octave>'+oct+'</octave></pitch><duration>'+dur+'</duration></note>';cursor=at+dur}
+ if(cursor<capacity)measures+='<note><rest/><duration>'+(capacity-cursor)+'</duration></note>';measures+='</measure>'}
+ parts+='<part id="'+id+'">'+measures+'</part>'}
+ return'<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>'+escape(p.title||"NAVA Composition")+'</work-title></work><part-list>'+list+'</part-list>'+parts+'</score-partwise>';
+}
+function validateProposal(value,current){
+ const raw=value?.proposal||{},lead=(Array.isArray(raw.tracks)?raw.tracks.find(t=>/lead|melody|ملودی/i.test(String(t.role||t.name||""))):null);
+ const normalized={...value,proposal:{...raw,melody:Array.isArray(raw.melody)?raw.melody:(lead?.notes||[])}};
+ const base=legacyValidateProposal(normalized,current),tracks=raw.tracks;
+ if(!Array.isArray(tracks)||tracks.length<3||tracks.length>8)throw Error("تنظیم باید بین ۳ تا ۸ پارت مستقل داشته باشد.");
+ const ids=new Set(),clean=tracks.map((track,index)=>{
+  const id=String(track.id||("track-"+index)),instrument=String(track.instrument||"").trim(),role=String(track.role||"").trim(),notes=track.notes;
+  if(ids.has(id)||!instrument||!role||!Array.isArray(notes)||notes.length<4||notes.length>512)throw Error("مشخصات یکی از پارت‌های تنظیم کامل یا معتبر نیست.");ids.add(id);
+  const cleanNotes=notes.map(n=>{const midi=Number(n.midi),beats=Number(n.beats),bar=Number(n.bar),beat=Number(n.beat),velocity=n.velocity===undefined?86:Number(n.velocity);if(!Number.isInteger(midi)||midi<24||midi>100||!Number.isFinite(beats)||beats<=0||beats>meterInfo(current.meter).beats||!Number.isInteger(bar)||bar<0||bar>=16||!Number.isFinite(beat)||beat<0||beat>=meterInfo(current.meter).beats||beat+beats>meterInfo(current.meter).beats+1e-8||!Number.isInteger(velocity)||velocity<1||velocity>127)throw Error("یکی از نت‌های پارت "+(index+1)+" خارج از محدودهٔ اجرایی است.");return{midi,beats,bar,beat,velocity}});
+  cleanNotes.sort((a,b)=>a.bar-b.bar||a.beat-b.beat);
+  if(!/chord|pad|harmony|آکورد|هارمونی/i.test(role)){let end=-1;for(const n of cleanNotes){const at=n.bar*meterInfo(current.meter).beats+n.beat;if(at<end-1e-8)throw Error("نت‌های پارت "+(index+1)+" هم‌پوشانی دارند.");end=at+n.beats}}
+  return{id,name:String(track.name||instrument),instrument,role,notes:cleanNotes};
+ });
+ const leadTrack=clean.find(t=>/lead|melody|ملودی/i.test(t.role+" "+t.name))||clean[0];
+ return{...base,bars:16,tracks:clean,melody:leadTrack.notes,instruments:clean.map(t=>t.instrument).join("، ")};
+}
+midiBytes=arrangementMidiBytes;musicXml=arrangementMusicXml;validateProposal=validateProposal;
+
+let api={meterInfo,vlq,midiBytes,musicXml,analyze,validateProposal,pitchClass,instrumentProgram};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
