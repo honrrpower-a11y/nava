@@ -75,7 +75,8 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
       root: root?.localName,
       version: root?.getAttribute('version'),
       measures: doc.querySelectorAll('measure').length,
-      notes: doc.querySelectorAll('part > measure note').length,
+      notes: doc.querySelectorAll('part > measure note pitch').length,
+      rests: doc.querySelectorAll('part > measure note rest').length,
       beats: doc.querySelector('time > beats')?.textContent,
       beatType: doc.querySelector('time > beat-type')?.textContent,
       hasEditedPitch: [...doc.querySelectorAll('part > measure note pitch')].some(p => {
@@ -92,6 +93,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.version).toBe('3.1');
   expect(xmlCheck.measures).toBe(4);
   expect(xmlCheck.notes).toBe(24);
+  expect(xmlCheck.rests).toBeGreaterThan(0);
   expect(xmlCheck.beats).toBe('6');
   expect(xmlCheck.beatType).toBe('8');
   expect(xmlCheck.hasEditedPitch).toBeTruthy();
