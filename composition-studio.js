@@ -3,7 +3,7 @@
 const form=document.querySelector(".composition-brief-card"), card=document.querySelector(".composition-score-card");
 if(!form||!card||form.dataset.compositionReady)return;form.dataset.compositionReady="1";
 const $=id=>document.getElementById(id), names=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
-let piece=null,ctx=null,compositionProposal=null,previousPiece=null,playbackTimer=null,playbackGeneration=0,staffPage=0;
+let piece=null,validationBase=null,ctx=null,compositionProposal=null,previousPiece=null,playbackTimer=null,playbackGeneration=0,staffPage=0;
 function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function rng(seed){return()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296}}
 function keyInfo(){let s=($("studioKey-compose")?.value||"").toLowerCase();let m=s.match(/\b([a-g])\s*(#|b)?\s*(major|minor|ماژور|مینور)?\b/i);let fa=[["دو",0],["ر",2],["می",4],["فا",5],["سل",7],["لا",9],["سی",11]];let fm=fa.find(([n])=>s.includes(n));let root=m?names.indexOf(m[1].toUpperCase()+(m[2]==="#"?"#":"")):(fm?fm[1]:0);let minor=/minor|مینور/.test(s);return{root:root<0?0:root,scale:minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]}}
@@ -203,8 +203,9 @@ function generateComposition(){
   return;
  }
  const mi=window.NAVACompositionCore.meterInfo(meter);
- piece={k:{root:0,scale:[0,2,4,5,7,9,11]},bpm:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):92,meter,style,brief,melody:[{midi:60,bar:15,beat:0,beats:.25}],chords:Array.from({length:32},()=>[48,55,60]),tracks:[],bars:16,instruments,seed:0};
- compositionProposal=null;previousPiece=null;staffPage=0;
+ // Validation scaffold is internal only: it is never rendered, played, exported, or sent as musical content.
+ validationBase={k:{root:0,scale:[0,2,4,5,7,9,11]},bpm:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):92,meter,style,brief,melody:Array.from({length:16},(_,bar)=>({midi:60,bar,beat:0,beats:.25})),chords:Array.from({length:32},()=>[48,55,60]),tracks:[],bars:16,instruments,seed:0};
+ piece=null;compositionProposal=null;previousPiece=null;staffPage=0;
  card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>در حال ساخت قطعه با NAVI</h2><p class="composition-status-live" role="status">درخواست آهنگ‌سازی ارسال می‌شود؛ تا دریافت نت‌ها هنوز هیچ ملودی ساخته یا پخش نشده است.</p>';
  const context={task,style,key:explicitKey,keySpecified:Boolean(explicitKey),tempo:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null,tempoSpecified:Boolean(explicitTempo),meter,instruments,brief};
  const request=[
@@ -230,14 +231,14 @@ function renderNaviReply(reply){
  Object.entries(labels).forEach(([key,label])=>{if(!reply.analysis?.[key])return;const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+"؛ ";p.append(strong,document.createTextNode(String(reply.analysis[key])));host.append(p)});
  const actions=document.createElement("div");actions.className="composition-editor-actions";
  if(compositionProposal){const listen=document.createElement("button");listen.type="button";listen.className="btn-secondary";listen.textContent="شنیدن پیشنهاد NAVI";listen.onclick=()=>playSafely(compositionProposal);actions.append(listen);
- const apply=document.createElement("button");apply.type="button";apply.className="btn-primary";apply.textContent="اعمال پیشنهاد روی پارتیتور";apply.onclick=()=>{previousPiece=JSON.parse(JSON.stringify(piece));piece=JSON.parse(JSON.stringify(compositionProposal));compositionProposal=null;render();renderUndo();const status=card.querySelector(".composition-status-live");if(status)status.textContent="پیشنهاد NAVI اعمال شد؛ نسخهٔ قبلی قابل بازگردانی است."};actions.append(apply)}
+ const apply=document.createElement("button");apply.type="button";apply.className="btn-primary";apply.textContent="اعمال پیشنهاد روی پارتیتور";apply.onclick=()=>{previousPiece=piece?JSON.parse(JSON.stringify(piece)):null;piece=JSON.parse(JSON.stringify(compositionProposal));compositionProposal=null;render();if(previousPiece)renderUndo();const status=card.querySelector(".composition-status-live");if(status)status.textContent=previousPiece?"پیشنهاد NAVI اعمال شد؛ نسخهٔ قبلی قابل بازگردانی است.":"پیشنهاد واقعی NAVI روی پارتیتور اعمال شد."};actions.append(apply)}
  host.append(actions);const status=card.querySelector(".composition-status-live");if(status)status.textContent=compositionProposal?"پیشنهاد ساختاریافته آمادهٔ شنیدن و تأیید است؛ پیش‌نویس اصلی هنوز تغییر نکرده.":"تحلیل دریافت شد، اما پیشنهاد ساختاریافته‌ای برای اعمال وجود ندارد.";
 }
 function renderUndo(){if(!previousPiece)return;const area=card.querySelector(".composition-editor-actions");if(!area)return;const undo=document.createElement("button");undo.type="button";undo.className="btn-secondary";undo.textContent="بازگردانی نسخهٔ قبلی";undo.onclick=()=>{piece=previousPiece;previousPiece=null;render();const status=card.querySelector(".composition-status-live");if(status)status.textContent="نسخهٔ قبلی بازگردانی شد."};area.append(undo)}
 window.addEventListener("nava:composition-navi-reply",event=>{
  const raw=String(event.detail?.reply||"").trim();if(!raw)return;compositionProposal=null;let parsed=null;
  try{const clean=raw.replace(/^\\uFEFF/,"").replace(/^\\s*```(?:json)?\\s*/i,"").replace(/\\s*```\\s*$/,"");parsed=JSON.parse(clean)}catch(_){const a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a>=0&&b>a){try{parsed=JSON.parse(raw.slice(a,b+1))}catch(__){}}}
- if(parsed?.kind==="nava-composition-proposal"){try{compositionProposal=window.NAVACompositionCore.validateProposal(parsed,piece)}catch(error){parsed={summary:"پیشنهاد ساختاریافته قابل اعمال نیست: "+error.message,analysis:{tradeoffs:"پیش‌نویس اصلی بدون تغییر ماند."}}}}
+ if(parsed?.kind==="nava-composition-proposal"){try{compositionProposal=window.NAVACompositionCore.validateProposal(parsed,validationBase)}catch(error){parsed={summary:"پیشنهاد ساختاریافته قابل اعمال نیست: "+error.message,analysis:{tradeoffs:"پیش‌نویس اصلی بدون تغییر ماند."}}}}
  if(parsed?.kind==="nava-composition-proposal")renderNaviReply(parsed);else{let host=card.querySelector(".composition-navi-response");if(!host){host=document.createElement("section");host.className="composition-navi-response";const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}host.replaceChildren();const h=document.createElement("h3");h.textContent="تحلیل NAVI";host.append(h);const p=document.createElement("p");p.textContent=parsed?.summary||raw;host.append(p);const status=card.querySelector(".composition-status-live");if(status)status.textContent="NAVI پاسخ متنی فرستاد، اما خروجی ساختاریافتهٔ نت و آکورد دریافت نشد؛ پارتیتور تغییر نکرد."}
 });
 function buildLocalCompositionAnalysis(target){
