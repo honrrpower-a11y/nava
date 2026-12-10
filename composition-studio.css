@@ -25,3 +25,7 @@
 
 /* Editable rhythmic value control for each note. */
 .composition-note-duration-select{width:100%;min-width:0;padding:5px 4px;border:1px solid var(--border-color,rgba(130,150,180,.25));border-radius:6px;background:var(--input-bg,rgba(55,125,235,.12));color:inherit;font-size:.76rem;font-weight:700;text-align:center}
+
+.composition-rest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0 16px}
+.composition-rest{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--border-color,rgba(130,150,180,.25));border-radius:9px;font-size:.78rem}
+.composition-rest select{width:100%;padding:6px;border:1px solid var(--border-color,rgba(130,150,180,.25));border-radius:6px;background:var(--input-bg,rgba(55,125,235,.12));color:inherit}
