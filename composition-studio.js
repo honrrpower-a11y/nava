@@ -27,7 +27,7 @@ const request=[
 "تصمیم مستقل بگیر؛ اگر گام یا آکوردهای فعلی با ملودی و هدف سازگار نیستند، با دلیل روشن اصلاحشان کن. صرفاً دادهٔ فعلی را تأیید نکن.",
 "پیشنهاد باید اجرایی و کامل باشد: ارتفاع نت‌ها را با MIDI و آکوردها را با آرایه‌های MIDI بده. جایگاه زمانی bar و beat و طول beats هر نت را دقیقاً حفظ کن؛ فعلاً ریتم قفل است.",
 "برای اوج‌سازی از قوس ملودیک، بسط موتیف، تنش و رهایی هارمونیک و کنترل محدوده استفاده کن؛ صرفاً نت‌ها را تصادفی بالا نبر.",
-"فقط یک JSON معتبر و بدون Markdown برگردان با قالب دقیق: {\\"kind\\":\\"nava-composition-proposal\\",\\"summary\\":\\"...\\",\\"analysis\\":{\\"keyAndMode\\":\\"...\\",\\"harmony\\":\\"...\\",\\"melodyAndForm\\":\\"...\\",\\"rhythmAndPhrasing\\":\\"...\\",\\"instrumentation\\":\\"...\\",\\"tradeoffs\\":\\"...\\"},\\"proposal\\":{\\"bpm\\":92,\\"melody\\":[{\\"midi\\":60,\\"beats\\":1,\\"bar\\":0,\\"beat\\":0}],\\"chords\\":[[57,60,64]]}}",
+"فقط یک شیء JSON معتبر و بدون Markdown برگردان. کلید kind دقیقاً nava-composition-proposal باشد؛ summary رشته؛ analysis شیئی با رشته‌های keyAndMode و harmony و melodyAndForm و rhythmAndPhrasing و instrumentation و tradeoffs؛ proposal شیئی با bpm عددی، melody آرایه‌ای از اشیای دارای midi و beats و bar و beat، و chords آرایه‌ای از آرایه‌های اعداد MIDI باشد.",
 "melody دقیقاً "+piece.melody.length+" نت داشته باشد و جایگاه زمانی هر نت با پیش‌نویس برابر بماند. chords دقیقاً "+piece.chords.length+" عضو داشته باشد و هر آکورد ۳ یا ۴ نت MIDI در محدودهٔ ۲۴ تا ۸۴ باشد. تمپو بین ۳۰ تا ۲۴۰ باشد.",
 "فقط بر اساس دادهٔ واقعی زیر قضاوت کن؛ ادعای شنیدن صدای واقعی نکن. اگر داده‌ای برای قضاوت کافی نیست، عدم قطعیت را توضیح بده.",
 "پیش‌نویس: "+JSON.stringify({melody:piece.melody,chords:piece.chords,bpm:piece.bpm,meter:piece.meter}),
