@@ -25,13 +25,15 @@ test("NAVI keeps a Canvas fallback when a local illustration is unavailable", ()
   assert.ok(video.includes("case \"icon\":{"));
 });
 
-test("NAVI maps status and digital topics to the new semantic emoji", () => {
-  for (const symbol of ["warning", "error", "success", "info", "robot", "desktop-computer", "smartphone", "chat-bubble", "wifi"]) {
-    assert.ok(manifest.assets.some(asset => asset.id === symbol), "Missing manifest asset: " + symbol);
-    assert.ok(video.includes(symbol), "Missing renderer mapping or allowlist entry: " + symbol);
+test("NAVI keeps PNG-backed digital subjects and Canvas-rendered status cues", () => {
+  for (const symbol of ["robot", "desktop-computer", "mobile-phone"]) {
+    assert.ok(manifest.assets.some(asset => asset.id === symbol && asset.format === "png"), "Missing PNG asset: " + symbol);
+    assert.ok(video.includes(symbol), "Missing renderer mapping: " + symbol);
   }
-  assert.ok(video.includes("/هشدار|اخطار|خطر|احتیاط/"));
-  assert.ok(video.includes("/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/"));
+  for (const symbol of ["warning", "error", "success", "info", "chat-bubble", "wifi"]) {
+    assert.ok(!manifest.assets.some(asset => asset.id === symbol), "SVG-only asset must not remain in the PNG library: " + symbol);
+  }
+  assert.ok(video.includes("case \\"icon\\""));
   assert.ok(video.includes("if(!naviIllustrationPending.has(id))"));
 });
 
