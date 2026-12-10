@@ -18,7 +18,7 @@ function analyze(p){
  const chordInfo=(p.chords||[]).map((ch,i)=>{const a=(ch||[]).map(pitchClass);return{index:i+1,notes:a,valid:a.length>=3&&new Set(a).size>=3,intervals:a.length>=2?a.slice(1).map((v,j)=>pitchClass(v-a[0])):[]};});
  const durations=notes.map(n=>Number(n.beats)),uniqueDurations=[...new Set(durations.map(v=>Math.round(v*100)/100))],gaps=[];Object.values(bars).forEach(list=>{const ordered=list.slice().sort((a,b)=>a.beat-b.beat);for(let i=1;i<ordered.length;i++){const gap=ordered[i].beat-(ordered[i-1].beat+ordered[i-1].beats);if(gap>.001)gaps.push(gap)}});return{noteCount:notes.length,distinctDurations:uniqueDurations.length,distinctDurationValues:uniqueDurations,internalRestCount:gaps.length,internalRestBeats:Number(gaps.reduce((a,b)=>a+b,0).toFixed(2)),barCount:Object.keys(bars).length,range:notes.length?[Math.min(...notes.map(n=>n.midi)),Math.max(...notes.map(n=>n.midi))]:null,meanAbsoluteInterval:Number(mean.toFixed(2)),largestLeap:intervals.length?Math.max(...intervals.map(Math.abs)):0,repeatedAdjacentNotes:repeated,largeLeaps:leaps,pitchClassCounts:counts,chords:chordInfo,warnings:[...(repeated>notes.length*.35?["تکرار نت‌های متوالی در ملودی زیاد است."]:[]),...(leaps>Math.max(2,notes.length*.2)?["پرش‌های بزرگ در ملودی زیاد است."]:[]),...(chordInfo.some(x=>!x.valid)?["برخی آکوردها سه نت مستقل ندارند."]:[])]};
 }
-function validateProposal(value,current){
+function validateProposalLegacy(value,current){
  if(!value||value.kind!=="nava-composition-proposal"||!value.proposal)throw Error("ساختار پیشنهاد موسیقایی معتبر نیست.");
  const q=value.proposal,melody=q.melody,chords=q.chords;
  if(!Array.isArray(melody)||melody.length<8||melody.length>256)throw Error("تعداد نت‌های پیشنهادی باید بین ۸ تا ۶۴ باشد.");
@@ -44,7 +44,7 @@ function validateProposal(value,current){
 }
 
 
-const legacyMidiBytes=midiBytes,legacyMusicXml=musicXml,legacyValidateProposal=validateProposal;
+const legacyMidiBytes=midiBytes,legacyMusicXml=musicXml,legacyValidateProposal=validateProposalLegacy;
 const gmPrograms={piano:0,grand_piano:0,acoustic_piano:0,guitar:24,acoustic_guitar:25,bass:32,acoustic_bass:32,strings:48,violin:40,cello:42,flute:73,clarinet:71,organ:16,harp:46,plucked:24,ney:73,santur:10,oud:24,tar:24,setar:24,pad:89};
 function instrumentProgram(value){const s=String(value||"").toLowerCase();for(const [key,n] of Object.entries(gmPrograms))if(s.includes(key))return n;if(/پیانو/.test(s))return 0;if(/گیتار/.test(s))return 24;if(/باس/.test(s))return 32;if(/ویولن|کمانچه|زهی/.test(s))return 48;if(/فلوت|نی/.test(s))return 73;if(/سنتور/.test(s))return 10;if(/تار|عود|سه.?تار/.test(s))return 24;return 0}
 function arrangementTracks(p){return Array.isArray(p.tracks)&&p.tracks.length?p.tracks:[{id:"lead",name:"Melody",instrument:p.instruments||"piano",role:"lead",notes:p.melody||[]}]}
