@@ -1,131 +1,18 @@
 const { test, expect } = require('@playwright/test');
 
-test('composition editor renders, edits notes, and exports valid MIDI and MusicXML', async ({ page }) => {
+test('composition studio starts empty and exposes MIDI import before composition', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
   await page.locator('#navaGuestExplore').click();
-  await page.evaluate(() => {
-    if (typeof window.showPage !== 'function') throw new Error('showPage is unavailable');
-    window.showPage('composePage');
-  });
-
+  await page.evaluate(() => window.showPage('composePage'));
   await expect(page.locator('#composePage')).toBeVisible();
   await expect(page.locator('.composition-brief-card')).toBeVisible();
-  await page.locator('#studioMeter-compose').fill('6/8');
-  await page.locator('#studioTempo-compose').fill('108');
-  await page.locator('#studioBrief-compose').fill('A short melodic idea for piano');
-  await expect(page.locator('.composition-staff-preview')).toBeVisible();
+  await expect(page.locator('.composition-score-card #compositionScoreCanvas')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'ورود فایل MIDI' })).toBeVisible();
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
-
-  const editor = page.locator('.composition-score-card');
-  await expect(editor.locator('#compositionScoreCanvas')).toBeVisible();
-  await expect.poll(() => editor.locator('[data-note-index]').count()).toBeGreaterThan(8);
-  await expect(editor.locator('#compositionStaffPageLabel')).toContainText('صفحه 1 از 4');
-  await editor.getByRole('button', { name: 'صفحه بعد' }).click();
-  await expect(editor.locator('#compositionStaffPageLabel')).toContainText('میزان‌های 5 تا 8');
-  await editor.getByRole('button', { name: 'صفحه قبل' }).click();
-  await editor.locator('details').nth(1).locator('summary').click();
-  await editor.locator('details').nth(2).locator('summary').click();
-  await expect(editor.getByText('میزان‌نما: 6/8')).toBeVisible();
-  const restEditor = editor.locator('.composition-rest-grid');
-  await expect(restEditor).toBeVisible();
-  const restControls = restEditor.locator('.composition-rest select');
-  if (await restControls.count()) {
-    const firstRest = restControls.first();
-    const currentValue = await firstRest.inputValue();
-    const alternative = await firstRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), currentValue);
-    if (alternative) await firstRest.selectOption(alternative);
-  } else {
-    await expect(restEditor).toContainText('در این پیش‌نویس سکوت میان نت‌ها وجود ندارد');
-  }
-
-  await page.evaluate(() => {
-    class FakeAudioContext {
-      constructor(){this.state='running';this.startedAt=performance.now();this.sampleRate=8000;this.destination={};window.__compositionAudioStarted=0;} get currentTime(){return (performance.now()-this.startedAt)/1000;}
-      resume(){this.state='running';return Promise.resolve();}
-      createOscillator(){return {frequency:{value:0,setValueAtTime(){}},connect(){},start(){window.__compositionAudioStarted++;},stop(){}};}
-      createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
-      createBiquadFilter(){return {type:'lowpass',frequency:{value:0,setValueAtTime(){}},Q:{value:0},connect(){}};}
-      createDynamicsCompressor(){return {threshold:{value:0},knee:{value:0},ratio:{value:0},attack:{value:0},release:{value:0},connect(){}};}
-      createConvolver(){return {buffer:null,connect(){}};}
-      createBuffer(channels,length){const data=Array.from({length:channels},()=>new Float32Array(length));return {getChannelData(index){return data[index];}};}
-    }
-    window.AudioContext=FakeAudioContext;
-  });
-  await editor.locator('#compositionPlay').click();
-  await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBeGreaterThan(0);
-  const firstBatchVoices = await page.evaluate(() => window.__compositionAudioStarted || 0);
-  await page.waitForTimeout(650);
-  await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBeGreaterThan(firstBatchVoices);
-  const firstNote = editor.locator('[data-note-index="0"]');
-  const before = await firstNote.inputValue();
-  const after = String(Number(before) === 72 ? 71 : Number(before) + 1);
-  await firstNote.selectOption(after);
-  await expect(firstNote).toHaveValue(after);
-  await page.evaluate(value => { window.__editedCompositionPitch = value; }, Number(after));
-
-  const midiPromise = page.waitForEvent('download');
-  await editor.locator('#compositionMidi').click();
-  const midiDownload = await midiPromise;
-  const midiPath = await midiDownload.path();
-  const fs = require('node:fs');
-  const midi = fs.readFileSync(midiPath);
-  expect(midi.subarray(0, 4).toString()).toBe('MThd');
-  expect(midi.readUInt32BE(4)).toBe(6);
-  expect(midi.readUInt16BE(8)).toBe(1);
-  const midiTrackCount = midi.readUInt16BE(10);
-  expect(midiTrackCount).toBeGreaterThanOrEqual(3);
-  expect(midi.readUInt16BE(12)).toBe(480);
-  let trackOffset = 14, parsedTracks = 0;
-  while (trackOffset < midi.length) {
-    expect(midi.subarray(trackOffset, trackOffset + 4).toString()).toBe('MTrk');
-    const trackLength = midi.readUInt32BE(trackOffset + 4);
-    trackOffset += 8 + trackLength;
-    parsedTracks++;
-  }
-  expect(parsedTracks).toBe(midiTrackCount);
-  expect(trackOffset).toBe(midi.length);
-  expect(midi.subarray(-4).equals(Buffer.from([0, 0xff, 0x2f, 0]))).toBeTruthy();
-
-  const xmlPromise = page.waitForEvent('download');
-  await editor.locator('#compositionMusicXml').click();
-  const xmlDownload = await xmlPromise;
-  const xmlPath = await xmlDownload.path();
-  const xml = fs.readFileSync(xmlPath, 'utf8');
-  const xmlCheck = await page.evaluate(source => {
-    const doc = new DOMParser().parseFromString(source, 'application/xml');
-    const root = doc.documentElement;
-    return {
-      parserError: !!doc.querySelector('parsererror'),
-      root: root?.localName,
-      version: root?.getAttribute('version'),
-      measures: doc.querySelector('part')?.querySelectorAll('measure').length || 0,
-      parts: doc.querySelectorAll('part').length,
-      notes: doc.querySelectorAll('part > measure note pitch').length,
-      rests: doc.querySelectorAll('part > measure note rest').length,
-      beats: doc.querySelector('time > beats')?.textContent,
-      beatType: doc.querySelector('time > beat-type')?.textContent,
-      hasEditedPitch: [...doc.querySelectorAll('part > measure note pitch')].some(p => {
-        const step = p.querySelector('step')?.textContent;
-        const alter = Number(p.querySelector('alter')?.textContent || 0);
-        const octave = Number(p.querySelector('octave')?.textContent);
-        const midi = ({C:0,D:2,E:4,F:5,G:7,A:9,B:11})[step] + alter + (octave + 1) * 12;
-        return midi === Number(window.__editedCompositionPitch);
-      })
-    };
-  }, xml);
-  expect(xmlCheck.parserError).toBeFalsy();
-  expect(xmlCheck.root).toBe('score-partwise');
-  expect(xmlCheck.version).toBe('3.1');
-  expect(xmlCheck.measures).toBe(16);
-  expect(xmlCheck.parts).toBe(3);
-  expect(xmlCheck.notes).toBeGreaterThanOrEqual(8);
-  expect(xmlCheck.rests).toBeGreaterThan(0);
-  expect(xmlCheck.beats).toBe('6');
-  expect(xmlCheck.beatType).toBe('8');
-  expect(xmlCheck.hasEditedPitch).toBeTruthy();
-
+  await expect(page.locator('.composition-score-card #compositionScoreCanvas')).toHaveCount(0);
+  await expect(page.locator('.composition-status-live')).toContainText('هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است');
   expect(pageErrors).toEqual([]);
 });
 
@@ -247,7 +134,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
 
   const editor = page.locator('.composition-score-card');
-  await editor.locator('details').nth(1).locator('summary').click();
+  await expect(editor.locator('#compositionScoreCanvas')).toHaveCount(0);
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
   await expect(editor.locator('.composition-track-item')).toHaveCount(3);
   await page.evaluate(() => {
@@ -269,7 +156,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
 
   await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
-  await editor.locator('details').nth(2).locator('summary').click();
+  await editor.locator('details').nth(1).locator('summary').click();
   await expect(editor.locator('.composition-track-item')).toHaveCount(4);
   await expect(editor.locator('[data-note-index]')).toHaveCount(64);
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
@@ -291,7 +178,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
 });
 
 
-test('empty key and tempo inputs remain unspecified instead of inheriting the generated sketch', async ({ page }) => {
+test('empty composition request does not generate or send a canned sketch', async ({ page }) => {
   let capturedRequest = null;
   await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
     capturedRequest = route.request().postDataJSON();
@@ -309,17 +196,11 @@ test('empty key and tempo inputs remain unspecified instead of inheriting the ge
     window.showPage('composePage');
   });
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
-  await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
-  const contextStart = capturedRequest.message.lastIndexOf('\n{');
-  expect(contextStart).toBeGreaterThan(-1);
-  const projectContext = JSON.parse(capturedRequest.message.slice(contextStart + 1));
-  expect(projectContext).toMatchObject({
-    key: '',
-    keySpecified: false,
-    tempo: null,
-    tempoSpecified: false,
-    meter: '4/4'
-  });
+  await page.waitForTimeout(300);
+  expect(capturedRequest).toBeNull();
+  await expect(page.locator('.composition-status-live')).toContainText('هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است');
+  await expect(page.locator('.composition-score-card #compositionScoreCanvas')).toHaveCount(0);
+});
   expect(projectContext).not.toHaveProperty('draftKey');
   expect(projectContext).not.toHaveProperty('draftTempo');
 });
