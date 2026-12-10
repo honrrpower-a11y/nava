@@ -23,6 +23,16 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   await expect(editor.locator('[data-note-index]')).toHaveCount(24);
   await expect(editor.getByText('میزان‌نما: 6/8')).toBeVisible();
 
+  await page.evaluate(() => {
+    class FakeAudioContext {
+      constructor(){this.state='running';this.currentTime=0;this.destination={};this.started=0;}
+      createOscillator(){const owner=this;return {frequency:{value:0},connect(){},start(){owner.started++;},stop(){}};}
+      createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
+    }
+    window.AudioContext=FakeAudioContext;
+  });
+  await editor.locator('#compositionPlay').click();
+  await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBe(0);
   const firstNote = editor.locator('[data-note-index="0"]');
   const before = await firstNote.inputValue();
   const after = String(Number(before) === 72 ? 71 : Number(before) + 1);
@@ -152,8 +162,8 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   const melody = Array.from({ length: 16 }, (_, i) => ({
     midi: [67, 69, 71, 74, 72, 71, 69, 67, 71, 74, 76, 74, 72, 71, 69, 67][i],
     bar: Math.floor(i / 4),
-    beat: i % 4,
-    beats: 1
+    beat: [0, 0.5, 2, 2.5][i % 4],
+    beats: [0.5, 1.5, 0.5, 1.5][i % 4]
   }));
   const chords = [
     [55, 59, 62], [57, 60, 64], [59, 62, 66], [55, 59, 62],
