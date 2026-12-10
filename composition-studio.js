@@ -215,7 +215,7 @@ function generateComposition(){
   "نت‌های ملودی باید به‌صورت واقعی و اجرایی در قالب MIDI تعریف شوند؛ آکوردها باید با ملودی سازگار و دارای حرکت هارمونیک هدفمند باشند. هر پارت ساز باید خط مستقل متناسب با نقش خود داشته باشد.",
   "فقط یک شیء JSON معتبر و بدون Markdown برگردان. kind دقیقاً nava-composition-proposal باشد؛ summary رشته؛ analysis شامل رشته‌های keyAndMode، harmony، melodyAndForm، rhythmAndPhrasing، instrumentation و tradeoffs؛ proposal شامل bars=16، bpm، melody، chords و tracks باشد. melody شامل ۴۰ تا ۲۵۶ نت با midi، beats، bar و beat؛ chords شامل ۳۲ آکورد سه یا چهارصدایی MIDI؛ tracks شامل ۳ تا ۸ پارت با id، name، instrument، role و notes باشد. نقش‌های lead، bass و harmony/accompaniment الزامی‌اند. هر پارت در تمام ۱۶ میزان نت داشته باشد. همه نت‌ها در محدوده میزان‌نما، مرتب و بدون هم‌پوشانی نامعتبر باشند.",
   "هیچ ملودی نمونه یا پیش‌نویس الگوریتمی را کپی نکن. اگر درخواست کاربر سبک یا ساز مشخص نکرده، خودت انتخاب کن و در تحلیل دلیل موسیقایی‌اش را توضیح بده.",
-  "پارامترهای درخواست کاربر: "+JSON.stringify(context)
+  "اطلاعات پروژه:\n"+JSON.stringify(context,null,2)
  ].join("\n\n");
  const status=card.querySelector(".composition-status-live");
  const result=window.navaCompositionNaviRequest?.({message:request,context});
