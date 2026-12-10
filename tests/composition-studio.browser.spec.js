@@ -27,10 +27,10 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   await expect(openingRest).toBeVisible();
   await expect(closingRest).toBeVisible();
   const openingValue = await openingRest.inputValue();
-  const openingAlternative = await openingRest.locator('option').evaluateAll(options => options.map(o => o.value).find(v => v !== openingValue));
+  const openingAlternative = await openingRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), openingValue);
   if (openingAlternative) await openingRest.selectOption(openingAlternative);
   const closingValue = await closingRest.inputValue();
-  const closingAlternative = await closingRest.locator('option').evaluateAll(options => options.map(o => o.value).find(v => v !== closingValue));
+  const closingAlternative = await closingRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), closingValue);
   if (closingAlternative) await closingRest.selectOption(closingAlternative);
 
   await page.evaluate(() => {
