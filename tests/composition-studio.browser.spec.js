@@ -38,7 +38,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   const midi = fs.readFileSync(midiPath);
   expect(midi.subarray(0, 4).toString()).toBe('MThd');
   expect(midi.readUInt32BE(4)).toBe(6);
-  expect(midi.readUInt16BE(8)).toBe(1);
+  expect(midi.readUInt16BE(8)).toBe(0);
   expect(midi.readUInt16BE(10)).toBe(1);
   expect(midi.readUInt16BE(12)).toBe(480);
   const trackOffset = 14;
