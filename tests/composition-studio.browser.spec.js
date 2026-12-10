@@ -293,3 +293,44 @@ test('Iranian composition brief explicitly guides NAVI toward Shur modal phrasin
   expect(capturedRequest.message).toContain('فواصل اجرایی موسیقی ایرانی');
   expect(capturedRequest.message).toContain('"dastgah": "Shur"');
 });
+
+
+test('Shur diagnostics detect repetitive rhythm and reward varied durations, rests and offbeat phrasing', async ({ page }) => {
+  await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
+  await page.locator('#navaGuestExplore').click();
+  await page.evaluate(() => window.showPage('composePage'));
+  const result = await page.evaluate(() => {
+    const pitches = [62,64,65,67,69,70,72,67];
+    const repetitive = [];
+    for (let bar = 0; bar < 16; bar++) {
+      for (let beat = 0; beat < 4; beat++) {
+        const midi = pitches[(bar * 4 + beat) % pitches.length];
+        repetitive.push({ midi, cents: midi === 64 || midi === 69 ? -50 : 0, bar, beat, beats: 1 });
+      }
+    }
+    const varied = [];
+    const phrase = [
+      [[0,1],[1.5,.5],[2,1.5]],
+      [[0,.5],[.5,.5],[1.5,1],[3,.5]],
+      [[0,.75],[1,1.5],[3,.5]],
+      [[0,2],[2.5,.5],[3,1]]
+    ];
+    for (let bar = 0; bar < 16; bar++) {
+      phrase[bar % 4].forEach(([beat, beats], index) => {
+        const midi = pitches[(bar * 2 + index) % pitches.length];
+        varied.push({ midi, cents: midi === 64 || midi === 69 ? -50 : 0, bar, beat, beats });
+      });
+    }
+    varied[varied.length - 1] = { midi: 67, cents: 0, bar: 15, beat: 3, beats: 1 };
+    return {
+      repetitive: window.NAVACompositionCore.analyzeShur({ melody: repetitive }).rhythm,
+      varied: window.NAVACompositionCore.analyzeShur({ melody: varied }).rhythm
+    };
+  });
+  expect(result.repetitive.distinctDurations).toHaveLength(1);
+  expect(result.repetitive.distinctBarPatterns).toBe(1);
+  expect(result.repetitive.varietyScore).toBeLessThan(result.varied.varietyScore);
+  expect(result.varied.distinctDurations.length).toBeGreaterThanOrEqual(3);
+  expect(result.varied.internalRestCount).toBeGreaterThan(0);
+  expect(result.varied.offbeatOnsets).toBeGreaterThan(0);
+});
