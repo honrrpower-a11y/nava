@@ -23,7 +23,7 @@ const timeX=t=>left+usable*Math.max(0,Math.min(total,t))/total;
 let events=[...piece.melody].sort((a,b)=>(a.bar*mi.beats+a.beat)-(b.bar*mi.beats+b.beat)),cursor=0;
 function restMark(px,dur){x.save();x.fillStyle="#a87926";x.font="20px serif";let sym=dur>=3.5?"𝄻":dur>=1.5?"𝄼":dur>=.75?"𝄽":"𝄾";x.fillText(sym,px-5,staffBottom-3);x.restore()}
 events.forEach(n=>{
-let at=n.bar*mi.beats+n.beat,finish=at+n.beats,px=timeX(at),py=staffBottom-((n.midi-64)*3.25+lineGap*2);
+let at=n.bar*mi.beats+n.beat,finish=at+n.beats,px=timeX(at),py=staffBottom-(n.midi-64)*2.35;
 if(at>cursor+.001)restMark(timeX(cursor)+(timeX(at)-timeX(cursor))/2,at-cursor);
 const dur=n.beats*4/mi.denominator,noteW=Math.max(7,Math.min(13,(timeX(finish)-px)*.24+7));
 x.save();x.translate(px,py);x.rotate(-.28);x.beginPath();x.ellipse(0,0,noteW/2,5,0,0,Math.PI*2);
