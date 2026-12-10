@@ -3572,6 +3572,67 @@ async function handleChat({
     );
   }
 
+
+  if (isCompositionNaviRequest) {
+    const validateCompositionReply = value => {
+      if (typeof value !== "string") return { ok: false, reason: "reply is not a string" };
+      let proposal;
+      try {
+        const clean = value.trim().replace(/^\uFEFF/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+        proposal = JSON.parse(clean);
+      } catch (_) {
+        return { ok: false, reason: "reply is not valid JSON" };
+      }
+      const q = proposal?.proposal;
+      if (proposal?.kind !== "nava-composition-proposal" || !q || !Array.isArray(q.melody) || !Array.isArray(q.chords)) {
+        return { ok: false, reason: "required proposal fields are missing" };
+      }
+      if (!Number.isInteger(q.keyRoot) || q.keyRoot < 0 || q.keyRoot > 11 || !["major", "minor"].includes(q.mode)) {
+        return { ok: false, reason: "keyRoot or mode is invalid" };
+      }
+      if (!Number.isFinite(Number(q.bpm)) || Number(q.bpm) < 30 || Number(q.bpm) > 240) {
+        return { ok: false, reason: "tempo is invalid" };
+      }
+      if (q.melody.length < 1 || q.melody.length > 256 || q.melody.some(n =>
+        !Number.isInteger(Number(n?.midi)) || Number(n.midi) < 36 || Number(n.midi) > 96 ||
+        !Number.isInteger(Number(n?.bar)) || Number(n.bar) < 0 ||
+        !Number.isFinite(Number(n?.beat)) || Number(n.beat) < 0 ||
+        !Number.isFinite(Number(n?.beats)) || Number(n.beats) <= 0
+      )) return { ok: false, reason: "melody data is invalid" };
+      if (q.chords.length < 1 || q.chords.length > 32 || q.chords.some(ch =>
+        !Array.isArray(ch) || ch.length < 3 || ch.length > 4 ||
+        ch.some(n => !Number.isInteger(Number(n)) || Number(n) < 24 || Number(n) > 84) ||
+        new Set(ch.map(n => ((Number(n) % 12) + 12) % 12)).size < 3
+      )) return { ok: false, reason: "chord data is invalid" };
+      return { ok: true };
+    };
+
+    let checked = validateCompositionReply(parsed?.reply);
+    if (!checked.ok) {
+      try {
+        const repair = await requestGemini({
+          apiKey: env.GEMINI_API_KEY,
+          systemInstruction: systemInstruction + "\\n\\nخروجی قبلی قرارداد ساختاریافته را نقض کرد (" + checked.reason + "). همان ایده را دوباره بساز و فقط قرارداد دقیق JSON آهنگ‌سازی را برگردان. reply باید رشته‌ای شامل JSON با kind=nava-composition-proposal و proposal کامل، keyRoot، mode، bpm، melody و chords باشد. هیچ متن توضیحی بیرون JSON ننویس.",
+          contents,
+          compositionNavi: true,
+          ordinaryChat: false
+        });
+        if (repair && typeof repair.reply === "string") parsed = repair;
+        checked = validateCompositionReply(parsed?.reply);
+      } catch (repairError) {
+        logError("Composition structured-output repair failed", repairError);
+      }
+    }
+    if (!checked.ok) {
+      return errorResponse(
+        "NAVI نتوانست پیشنهاد موسیقایی ساختاریافته و قابل اعمال تولید کند؛ پیش‌نویس تغییری نکرد. دوباره درخواست را اجرا کن.",
+        502,
+        corsOrigin,
+        { code: "COMPOSITION_PROPOSAL_INVALID" }
+      );
+    }
+  }
+
   if (isSeoStrategyRequest) {
     let initialIssues = getSeoStrategyOutputIssues(parsed.reply);
     if (initialIssues.length) {
