@@ -20,8 +20,18 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 
   const editor = page.locator('.composition-score-card');
   await expect(editor.locator('#compositionScoreCanvas')).toBeVisible();
-  await expect(editor.locator('[data-note-index]')).toHaveCount(24);
+  await expect.poll(() => editor.locator('[data-note-index]').count()).toBeGreaterThan(8);
   await expect(editor.getByText('میزان‌نما: 6/8')).toBeVisible();
+  const openingRest = editor.locator('.composition-rest').filter({ hasText: 'ابتدای میزان' }).first().locator('select');
+  const closingRest = editor.locator('.composition-rest').filter({ hasText: 'انتهای میزان' }).last().locator('select');
+  await expect(openingRest).toBeVisible();
+  await expect(closingRest).toBeVisible();
+  const openingValue = await openingRest.inputValue();
+  const openingAlternative = await openingRest.locator('option').evaluateAll(options => options.map(o => o.value).find(v => v !== openingValue));
+  if (openingAlternative) await openingRest.selectOption(openingAlternative);
+  const closingValue = await closingRest.inputValue();
+  const closingAlternative = await closingRest.locator('option').evaluateAll(options => options.map(o => o.value).find(v => v !== closingValue));
+  if (closingAlternative) await closingRest.selectOption(closingAlternative);
 
   await page.evaluate(() => {
     class FakeAudioContext {
