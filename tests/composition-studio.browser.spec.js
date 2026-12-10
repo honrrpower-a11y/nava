@@ -1,0 +1,81 @@
+const { test, expect } = require('@playwright/test');
+
+test('composition editor renders, edits notes, and exports valid MIDI and MusicXML', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await page.evaluate(() => {
+    if (typeof window.showPage !== 'function') throw new Error('showPage is unavailable');
+    window.showPage('composePage');
+  });
+
+  await expect(page.locator('#composePage')).toBeVisible();
+  await expect(page.locator('.composition-brief-card')).toBeVisible();
+  await page.locator('#studioMeter-compose').fill('6/8');
+  await page.locator('#studioTempo-compose').fill('108');
+  await page.locator('#studioBrief-compose').fill('A short melodic idea for piano');
+  await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
+
+  const editor = page.locator('.composition-score-card');
+  await expect(editor.locator('#compositionScoreCanvas')).toBeVisible();
+  await expect(editor.locator('[data-note-index]')).toHaveCount(24);
+  await expect(editor.getByText('میزان‌نما: 6/8')).toBeVisible();
+
+  const firstNote = editor.locator('[data-note-index="0"]');
+  const before = await firstNote.inputValue();
+  const after = String(Number(before) === 72 ? 71 : Number(before) + 1);
+  await firstNote.selectOption(after);
+  await expect(firstNote).toHaveValue(after);
+
+  const midiPromise = page.waitForEvent('download');
+  await editor.locator('#compositionMidi').click();
+  const midiDownload = await midiPromise;
+  const midiPath = await midiDownload.path();
+  const fs = require('node:fs');
+  const midi = fs.readFileSync(midiPath);
+  expect(midi.subarray(0, 4).toString()).toBe('MThd');
+  expect(midi.readUInt32BE(4)).toBe(6);
+  expect(midi.readUInt16BE(8)).toBe(1);
+  expect(midi.readUInt16BE(10)).toBe(1);
+  expect(midi.readUInt16BE(12)).toBe(480);
+  const trackOffset = 14;
+  expect(midi.subarray(trackOffset, trackOffset + 4).toString()).toBe('MTrk');
+  const trackLength = midi.readUInt32BE(trackOffset + 4);
+  expect(trackOffset + 8 + trackLength).toBe(midi.length);
+  expect(midi.subarray(-4).equals(Buffer.from([0, 0xff, 0x2f, 0]))).toBeTruthy();
+
+  const xmlPromise = page.waitForEvent('download');
+  await editor.locator('#compositionMusicXml').click();
+  const xmlDownload = await xmlPromise;
+  const xmlPath = await xmlDownload.path();
+  const xml = fs.readFileSync(xmlPath, 'utf8');
+  const xmlCheck = await page.evaluate(source => {
+    const doc = new DOMParser().parseFromString(source, 'application/xml');
+    const root = doc.documentElement;
+    return {
+      parserError: !!doc.querySelector('parsererror'),
+      root: root?.localName,
+      version: root?.getAttribute('version'),
+      measures: doc.querySelectorAll('measure').length,
+      notes: doc.querySelectorAll('part > measure note').length,
+      beats: doc.querySelector('time > beats')?.textContent,
+      beatType: doc.querySelector('time > beat-type')?.textContent,
+      hasEditedPitch: [...doc.querySelectorAll('part > measure note pitch')].some(p => {
+        const step = p.querySelector('step')?.textContent;
+        const alter = Number(p.querySelector('alter')?.textContent || 0);
+        const octave = Number(p.querySelector('octave')?.textContent);
+        const midi = ({C:0,D:2,E:4,F:5,G:7,A:9,B:11})[step] + alter + (octave + 1) * 12;
+        return midi === Number(window.__editedCompositionPitch);
+      })
+    };
+  }, xml);
+  expect(xmlCheck.parserError).toBeFalsy();
+  expect(xmlCheck.root).toBe('score-partwise');
+  expect(xmlCheck.version).toBe('3.1');
+  expect(xmlCheck.measures).toBe(4);
+  expect(xmlCheck.notes).toBe(24);
+  expect(xmlCheck.beats).toBe('6');
+  expect(xmlCheck.beatType).toBe('8');
+
+  expect(pageErrors).toEqual([]);
+});
