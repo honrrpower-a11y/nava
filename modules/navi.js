@@ -776,7 +776,7 @@ export function extractNaviDeterministicMemoryProposal(message) {
   const projectCodeColors = "(?:آبی|قرمز|سبز|زرد|نارنجی|بنفش|سفید|سیاه|مشکی|طلایی|نقره(?:ای|‌ای)|یشمی|فیروزه(?:ای|‌ای))";
   const shortProjectCodeMatch = value.match(
     new RegExp(
-      "^(?:(" + projectCodeColors + ")\\s+NAVI\\s*-\\s*([\\p{N}]{2,})|NAVI\\s*-\\s*([\\p{N}]{2,})\\s*-\\s*(" + projectCodeColors + "))$",
+      "^(?:(" + projectCodeColors + ")\s+NAVI\s*-\s*([\\p{N}]{2,})|NAVI\s*-\s*([\\p{N}]{2,})\s*-\s*(" + projectCodeColors + "))$",
       "iu"
     )
   );
@@ -2944,7 +2944,7 @@ export function getSeoStrategyOutputIssues(reply) {
   // Models may return roadmap actions in a structured JSON property separate from prose.
   let structuredEvidence = "";
   const fence = String.fromCharCode(96).repeat(3);
-  const fencedPattern = new RegExp(fence + "(?:json)?\\s*([\\s\\S]*?)\\s*" + fence, "gi");
+  const fencedPattern = new RegExp(fence + "(?:json)?\s*([\s\\S]*?)\s*" + fence, "gi");
   for (const match of source.matchAll(fencedPattern)) {
     try {
       const parsed = JSON.parse(match[1]);
@@ -2994,26 +2994,26 @@ export function getSeoStrategyOutputIssues(reply) {
     .replace(/\s+/g, " ");
   const count = pattern => [...value.matchAll(pattern)].length;
   const uniqueIds = prefix => new Set(
-    [...value.matchAll(new RegExp("(?:^|[^A-Z0-9])" + prefix + "-(\\d{2})(?!\\d)", "g"))]
+    [...value.matchAll(new RegExp("(?:^|[^A-Z0-9])" + prefix + "-(\d{2})(?!\d)", "g"))]
       .map(match => match[1])
   ).size;
-  const fieldCount = label => count(new RegExp(label + "\\s*:", "g"));
+  const fieldCount = label => count(new RegExp(label + "\s*:", "g"));
   const checks = [
     ["تحلیل رقبا با حداقل دو ورودی متمایز C-01 و C-02", uniqueIds("C") >= 2 && /تحلیل رقبا و شکاف بازار/.test(value)],
     ["حداقل ۴ خوشه کلیدواژه متمایز", uniqueIds("K") >= 4],
     ["حداقل ۵ صفحه پیشنهادی متمایز", uniqueIds("P") >= 5],
     ["حداقل ۸ اقدام اجرایی متمایز", uniqueIds("A") >= 8],
     ["حداقل ۳ مسیر لینک‌سازی داخلی", count(/(?:→|←|->|⟶)/g) >= 3],
-    ["بازه اجرا برای هر ۸ اقدام", fieldCount("بازه\\s*اجرا") >= 8],
+    ["بازه اجرا برای هر ۸ اقدام", fieldCount("بازه\s*اجرا") >= 8],
     ["حداقل دو اقدام در روزهای ۱ تا ۳۰", count(/روزهای?\s*1\s*(?:تا|-|الی)\s*30/g) >= 2],
     ["حداقل دو اقدام در روزهای ۳۱ تا ۶۰", count(/روزهای?\s*31\s*(?:تا|-|الی)\s*60/g) >= 2],
     ["حداقل دو اقدام در روزهای ۶۱ تا ۹۰", count(/روزهای?\s*61\s*(?:تا|-|الی)\s*90/g) >= 2],
-    ["معیار پذیرش برای هر ۸ اقدام", fieldCount("معیار\\s*پذیرش") >= 8],
+    ["معیار پذیرش برای هر ۸ اقدام", fieldCount("معیار\s*پذیرش") >= 8],
     ["KPI برای هر ۸ اقدام", fieldCount("KPI") >= 8],
     ["مسئول برای هر ۸ اقدام", fieldCount("مسئول") >= 8],
-    ["پیش‌نیاز برای هر ۸ اقدام", fieldCount("پیش\\s*نیاز") >= 8],
-    ["خروجی قابل تحویل برای هر ۸ اقدام", fieldCount("خروجی\\s*قابل\\s*تحویل") >= 8],
-    ["وضعیت اجرا برای هر ۸ اقدام", fieldCount("وضعیت\\s*اجرا") >= 8]
+    ["پیش‌نیاز برای هر ۸ اقدام", fieldCount("پیش\s*نیاز") >= 8],
+    ["خروجی قابل تحویل برای هر ۸ اقدام", fieldCount("خروجی\s*قابل\s*تحویل") >= 8],
+    ["وضعیت اجرا برای هر ۸ اقدام", fieldCount("وضعیت\s*اجرا") >= 8]
   ];
   return checks.filter(([, passed]) => !passed).map(([label]) => label);
 }
@@ -3596,7 +3596,7 @@ async function handleChat({
           const draft = JSON.parse(draftMatch[1]);
           expectedMelodyCount = Array.isArray(draft.melody) ? draft.melody.length : null;
           expectedChordCount = Array.isArray(draft.chords) ? draft.chords.length : null;
-          const meterMatch = String(draft.meter || "4/4").match(/^(\\d{1,2})\\s*\\/\\s*\\d{1,2}$/);
+          const meterMatch = String(draft.meter || "4/4").match(/^(\d{1,2})\s*\\/\s*\d{1,2}$/);
           if (meterMatch) meterBeats = Math.max(1, Math.min(16, Number(meterMatch[1]) || 4));
         } catch (_) {}
       }
