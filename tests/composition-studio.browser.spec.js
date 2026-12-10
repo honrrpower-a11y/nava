@@ -112,19 +112,11 @@ test('composition studio sends its musical context to authenticated NAVI and ren
   });
   await expect(page.locator('#composePage')).toBeVisible();
 
-  const result = await page.evaluate(() => window.navaCompositionNaviRequest({
-    message: 'ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.',
-    context: {
-      task: 'ساخت ملودی',
-      style: 'مینیمال',
-      key: 'A minor',
-      tempo: 92,
-      meter: '4/4',
-      instruments: 'piano',
-      brief: 'ملودی آرام و احساسی'
-    }
-  }));
-  expect(result).not.toBe(false);
+  await page.locator('#studioBrief-compose').fill('ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.');
+  await page.locator('#studioKey-compose').fill('A minor');
+  await page.locator('#studioTempo-compose').fill('92');
+  await page.locator('#studioStyle-compose').fill('مینیمال');
+  await page.locator('.composition-brief-card').evaluate(form => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 
   await expect(page.locator('.composition-navi-response')).toContainText('مد لا مینور');
   await expect(page.locator('.composition-status-live')).toContainText('به‌صورت خودکار نت‌های پارتیتور را تغییر نمی‌دهد.');
