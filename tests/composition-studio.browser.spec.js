@@ -246,6 +246,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
 
   const editor = page.locator('.composition-score-card');
+  await editor.locator('details').nth(1).locator('summary').click();
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
   await expect(editor.locator('.composition-track-item')).toHaveCount(3);
   await page.evaluate(() => {
