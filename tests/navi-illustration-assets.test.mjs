@@ -33,7 +33,7 @@ test("NAVI keeps PNG-backed digital subjects and Canvas-rendered status cues", (
   for (const symbol of ["warning", "error", "success", "info", "chat-bubble", "wifi"]) {
     assert.ok(!manifest.assets.some(asset => asset.id === symbol), "SVG-only asset must not remain in the PNG library: " + symbol);
   }
-  assert.ok(video.includes("case \\"icon\\""));
+  assert.ok(video.includes('case "icon":'));
   assert.ok(video.includes("if(!naviIllustrationPending.has(id))"));
 });
 
