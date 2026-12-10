@@ -4823,6 +4823,7 @@ async function sendMessageToNavi(options = {}) {
       } else {
         showNaviReply(reply);
       }
+      if (resolvedRequestPage === "composePage") window.dispatchEvent(new CustomEvent("nava:composition-navi-reply", { detail: { reply } }));
       if (contentHandoff) window.dispatchEvent(new CustomEvent("nava:content-reply", { detail: { reply, seoHandoff: window.NAVA_SEO_CONTENT_HANDOFF || null } }));
       renderNaviNavigationSuggestion(data.navigation);
       if (contentHandoff) {
@@ -4980,6 +4981,19 @@ async function sendMessageToNavi(options = {}) {
 }
 
 // SEO Studio: use the same direct, button-triggered request pattern as Story Studio.
+window.navaCompositionNaviRequest = function({ message, context } = {}) {
+  const cleanMessage = String(message || "").trim();
+  if (!cleanMessage) return false;
+  const service = "آهنگ‌سازی و نت‌نویسی";
+  if (Array.from(serviceSelect.options).some(option => option.value === service)) serviceSelect.value = service;
+  return sendMessageToNavi({
+    pageOverride: "composePage",
+    messageOverride: cleanMessage,
+    serviceOverride: service,
+    contextOverride: context && typeof context === "object" ? context : {}
+  });
+};
+
 window.navaSeoNaviRequest = function({ message, context, strategy = false, seoStrategy = false, seoAction = false, seoContentQa = false, seoStrategyMode = "autonomous" } = {}) {
   const cleanMessage = String(message || "").trim();
   if (!cleanMessage) return false;
