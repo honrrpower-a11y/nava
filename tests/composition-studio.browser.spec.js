@@ -222,7 +222,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(firstRhythm).toHaveValue('0.5');
   await firstRhythm.selectOption('1');
   await expect(firstRhythm).toHaveValue('1');
-  await expect(editor.locator('.composition-note-duration').nth(1)).toHaveText('سیاه');
+  await expect(firstRhythm.locator('option:checked')).toHaveText('سیاه');
   await editor.getByRole('button', { name: 'بازگردانی نسخهٔ قبلی' }).click();
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: A مینور');
   await expect(editor.locator('.composition-score-meta')).toContainText('92 BPM');
