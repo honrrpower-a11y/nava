@@ -97,7 +97,7 @@ function validateProposal(value,current){
  const leadTrack=clean.find(t=>/lead|melody|ملودی/i.test(t.role+" "+t.name)),bassTrack=clean.find(t=>/bass|باس/i.test(t.role+" "+t.name)),harmonyTrack=clean.find(t=>/harmony|chord|accompaniment|آکورد|هارمونی|همراهی/i.test(t.role+" "+t.name));
  if(!leadTrack||!bassTrack||!harmonyTrack)throw Error("تنظیم باید پارت ملودی، باس و هارمونی/همراهی مستقل داشته باشد.");
  for(const [name,track] of [["ملودی",leadTrack],["باس",bassTrack],["هارمونی",harmonyTrack]]){const coverage=new Set(track.notes.map(n=>n.bar));if(coverage.size<expectedBars)throw Error("پارت "+name+" باید در تمام "+expectedBars+" میزان حضور داشته باشد.");}
- return{...base,bars:expectedBars,tracks:clean,melody:leadTrack.notes,instruments:clean.map(t=>t.instrument).join("، ")};
+ const shurRequested=/شور|موسیقی\\s*ایرانی|ایرانی|ردیف/i.test(String(current.brief||"")+" "+String(current.style||""));return{...base,bars:expectedBars,tracks:clean,melody:leadTrack.notes,instruments:clean.map(t=>t.instrument).join("، "),iranianShurAnalysis:shurRequested?analyzeShur({melody:leadTrack.notes}):null};
 }
 function analyzeShur(p,options={}){
  const notes=(Array.isArray(p?.melody)?p.melody:[]).slice().sort((a,b)=>a.bar-b.bar||a.beat-b.beat);
