@@ -129,8 +129,8 @@ const AC=window.AudioContext||window.webkitAudioContext;if(!AC){alert("مرور�
 initAudio();if(ctx.state==="suspended")await ctx.resume();
 const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),unit=4/mi.denominator;
 if(Array.isArray(target.tracks)&&target.tracks.length){target.tracks.forEach(track=>{const patch=getPatch(target,track.instrument);(track.notes||[]).forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,Math.max(.025,Math.min(.16,(n.velocity||86)/900)),patch)})})}else{const patch=getPatch(target);target.melody.forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)})}
-const totalBeats=(target.bars||16)*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
-(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));
+if(!Array.isArray(target.tracks)||!target.tracks.length){const patch=getPatch(target),totalBeats=(target.bars||16)*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
+(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));}
 }
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
