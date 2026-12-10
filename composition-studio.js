@@ -70,8 +70,7 @@ amp.gain.exponentialRampToValueAtTime(Math.max(.006,velocity*patch.sustain),sust
 amp.gain.setValueAtTime(Math.max(.006,velocity*patch.sustain),releaseAt);
 amp.gain.exponentialRampToValueAtTime(.0001,end);
 filter.connect(amp);amp.connect(ctx.__navaMaster);
-patch.partials.forEach(([ratio,gain],index)=>{const osc=ctx.createOscillator(),level=ctx.createGain();osc.type=index===0?"sawtooth":"sine";osc.frequency.setValueAtTime(f*ratio,start);level.gain.value=gain;osc.connect(level);level.connect(filter);osc.start(start);osc.stop(start+duration+.04)});
-if(patch.vibrato){const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=5.1;depth.gain.value=patch.vibrato;lfo.connect(depth);depth.connect(filter.frequency);lfo.start(start+.12);lfo.stop(start+duration)}
+patch.partials.forEach(([ratio,gain],index)=>{const osc=ctx.createOscillator(),level=ctx.createGain();osc.type=index===0?"sawtooth":"sine";osc.frequency.setValueAtTime(f*ratio,start);level.gain.value=gain;osc.connect(level);level.connect(filter);if(patch.vibrato&&index===0){const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=5.1;depth.gain.value=patch.vibrato;lfo.connect(depth);depth.connect(osc.frequency);lfo.start(start+.12);lfo.stop(start+duration)}osc.start(start);osc.stop(start+duration+.04)});
 }
 async function play(target=piece){
 if(!target||!Array.isArray(target.melody))throw Error("ملودی برای پخش موجود نیست.");
