@@ -255,7 +255,7 @@ async function generateComposition(){
  const task=$("studioTask-compose")?.value||"پیشنهاد مناسب را NAVI انتخاب کند";
  const instruments=String($("studioInstruments-compose")?.value||"").trim();
  const iranianMode=/موسیقی\s*ایرانی|ایرانی|دستگاه|شور|آواز\s*ایرانی|ردیف/i.test([brief,style,task].join(" "));
- const dastgahShur=iranianMode&&/شور|دستگاه|موسیقی\s*ایرانی|ایرانی|ردیف/i.test([brief,style,task].join(" "));
+ const dastgahShur=iranianMode&&/شور|موسیقی\s*ایرانی|ایرانی|ردیف/i.test([brief,style,task].join(" "));
  const hasCreativeInput=Boolean(brief||style||explicitKey||explicitTempo||instruments||task!=="پیشنهاد مناسب را NAVI انتخاب کند");
  if(!hasCreativeInput){
   let status=card.querySelector(".composition-status-live");
