@@ -240,3 +240,32 @@ test('Iranian quarter-tone notes survive playback data and MIDI/MusicXML export'
   expect(result.hasQuarterToneAlter).toBeTruthy();
   expect(result.hasQuarterToneAccidental).toBeTruthy();
 });
+
+
+test('Iranian composition brief explicitly guides NAVI toward Shur modal phrasing and bounded microtones', async ({ page }) => {
+  let capturedRequest = null;
+  await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
+    capturedRequest = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, reply: 'درخواست شور دریافت شد؛ پیشنهاد ساختاریافته هنوز ارائه نشده است.' })
+    });
+  });
+  await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
+  await page.locator('#navaGuestExplore').click();
+  await page.evaluate(() => {
+    localStorage.setItem('nava_navi_session', 'playwright-shur-session');
+    localStorage.setItem('nava_navi_expiry', String(Date.now() + 600000));
+    window.showPage('composePage');
+  });
+  await page.locator('#studioBrief-compose').fill('یک قطعه موسیقی ایرانی در دستگاه شور بساز.');
+  await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
+  await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
+  expect(capturedRequest.message).toContain('حالت آهنگ‌سازی: موسیقی دستگاهی ایرانی، دستگاه شور');
+  expect(capturedRequest.message).toContain('نت شاهد');
+  expect(capturedRequest.message).toContain('نت ایست');
+  expect(capturedRequest.message).toContain('cents');
+  expect(capturedRequest.message).toContain('فواصل اجرایی موسیقی ایرانی');
+  expect(capturedRequest.message).toContain('"dastgah": "Shur"');
+});
