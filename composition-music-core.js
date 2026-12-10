@@ -55,7 +55,7 @@ function arrangementMidiBytes(p){
  return new Uint8Array([...chunk("MThd",[0,1,(all.length+1)>>>8,(all.length+1)&255,1,224]),...chunk("MTrk",metaData),...all.flat()]);
 }
 function arrangementMusicXml(p){
- const tracks=arrangementTracks(p);if(!Array.isArray(p.tracks)||!p.tracks.length)return legacyMusicXml(p);
+ const tracks=arrangementTracks(p);if((!Array.isArray(p.tracks)||!p.tracks.length)&&!p.chords?.length)return legacyMusicXml(p);
  const m=meterInfo(p.meter),divisions=16,capacity=m.beats*m.quarterUnits*divisions,escape=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
  let parts="",list="",partNo=0;
  for(const track of tracks){partNo++;const id="P"+partNo;list+='<score-part id="'+id+'"><part-name>'+escape(track.name||track.instrument||("Track "+partNo))+'</part-name></score-part>';
