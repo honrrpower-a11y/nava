@@ -8,14 +8,15 @@ const manifest = JSON.parse(await readFile(new URL("../assets/navi-illustrations
 test("NAVI renderer resolves local 3D and 2D illustrations", () => {
   assert.equal(manifest.source, "Microsoft Fluent Emoji");
   assert.equal(manifest.license, "MIT");
-  assert.equal(manifest.assets.length, 52);
+  assert.equal(manifest.assets.length, 72);
   assert.equal(manifest.assets.filter(asset => asset.format === "svg").length, 15);
   assert.ok(manifest.additionalSources.some(source => source.name === "Twemoji" && source.license === "CC-BY-4.0"));
   assert.ok(video.includes("assets/navi-illustrations/fluent-emoji-3d/manifest.json"));
   assert.ok(video.includes("naviIllustrationIds={"));
   assert.ok(video.includes("const illustration=getNaviIllustration(element.symbol)"));
   assert.ok(video.includes("ctx.drawImage(illustration,-bw/2,-bh/2,bw,bh)"));
-  assert.ok(video.includes('["png","svg"].includes(item?.format)'));
+  assert.ok(video.includes('item?.format==="png"'));
+  assert.ok(!video.includes('["png","svg"].includes(item?.format)'));
 });
 
 test("NAVI keeps a Canvas fallback when a local illustration is unavailable", () => {
@@ -37,5 +38,14 @@ test("NAVI maps status and digital topics to the new semantic emoji", () => {
 test("NAVI keeps the established topic mappings", () => {
   for (const symbol of ["carrot", "broccoli", "avocado", "banana", "brain", "microbe", "microscope", "footprints", "dog", "cat", "mountain", "sun", "laptop", "book", "rocket", "camera", "briefcase", "running-shoe", "running-shirt", "stopwatch", "anatomical-heart", "herb", "seedling", "potted-plant", "chart", "jar", "cookingpot", "utensils"]) {
     assert.ok(video.includes(symbol), "Missing local semantic asset mapping for " + symbol);
+  }
+});
+test("NAVI bundles the extended semantic PNG illustration library locally", async () => {
+  const ids = ["school", "open-book", "blossom", "deciduous-tree", "sunflower", "hospital", "bicycle", "house-with-garden", "cloud-with-rain", "water-wave", "desktop-computer", "mobile-phone", "robot", "handshake", "bar-chart", "artist-palette", "paintbrush", "pencil", "video-camera", "musical-notes"];
+  for (const id of ids) {
+    const asset = manifest.assets.find(item => item.id === id && item.format === "png");
+    assert.ok(asset, "Missing bundled PNG illustration: " + id);
+    await readFile(new URL("../" + asset.path, import.meta.url));
+    assert.ok(video.includes(id), "Missing NAVI semantic mapping: " + id);
   }
 });

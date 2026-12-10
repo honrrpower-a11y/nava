@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "source": "Microsoft Fluent Emoji",
   "upstream": "https://github.com/microsoft/fluentui-emoji",
   "upstreamCommit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
@@ -376,6 +376,146 @@
       "format": "svg",
       "style": "2D-vector",
       "path": "assets/navi-illustrations/twemoji-2d/smartphone.svg"
+    },
+    {
+      "id": "school",
+      "category": "education",
+      "label": "مدرسه",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/school_3d.png"
+    },
+    {
+      "id": "open-book",
+      "category": "education",
+      "label": "کتاب باز",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/open_book_3d.png"
+    },
+    {
+      "id": "blossom",
+      "category": "nature",
+      "label": "شکوفه",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/blossom_3d.png"
+    },
+    {
+      "id": "deciduous-tree",
+      "category": "nature",
+      "label": "درخت",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/deciduous_tree_3d.png"
+    },
+    {
+      "id": "sunflower",
+      "category": "nature",
+      "label": "آفتاب‌گردان",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/sunflower_3d.png"
+    },
+    {
+      "id": "hospital",
+      "category": "health",
+      "label": "بیمارستان",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/hospital_3d.png"
+    },
+    {
+      "id": "bicycle",
+      "category": "transport",
+      "label": "دوچرخه",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/bicycle_3d.png"
+    },
+    {
+      "id": "house-with-garden",
+      "category": "places",
+      "label": "خانه با باغچه",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/house_with_garden_3d.png"
+    },
+    {
+      "id": "cloud-with-rain",
+      "category": "weather",
+      "label": "ابر بارانی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/cloud_with_rain_3d.png"
+    },
+    {
+      "id": "water-wave",
+      "category": "nature",
+      "label": "موج آب",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/water_wave_3d.png"
+    },
+    {
+      "id": "mobile-phone",
+      "category": "technology",
+      "label": "تلفن همراه",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/mobile_phone_3d.png"
+    },
+    {
+      "id": "handshake",
+      "category": "business",
+      "label": "دست دادن",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/handshake_3d.png"
+    },
+    {
+      "id": "bar-chart",
+      "category": "business",
+      "label": "نمودار میله‌ای",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/bar_chart_3d.png"
+    },
+    {
+      "id": "artist-palette",
+      "category": "art",
+      "label": "پالت نقاشی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/artist_palette_3d.png"
+    },
+    {
+      "id": "paintbrush",
+      "category": "art",
+      "label": "قلم‌مو",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/paintbrush_3d.png"
+    },
+    {
+      "id": "pencil",
+      "category": "education",
+      "label": "مداد",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/pencil_3d.png"
+    },
+    {
+      "id": "video-camera",
+      "category": "media",
+      "label": "دوربین فیلم‌برداری",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/video_camera_3d.png"
+    },
+    {
+      "id": "musical-notes",
+      "category": "music",
+      "label": "نت‌های موسیقی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/musical_notes_3d.png"
+    },
+    {
+      "id": "desktop-computer",
+      "category": "technology",
+      "label": "کامپیوتر رومیزی",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/desktop_computer_3d.png"
+    },
+    {
+      "id": "robot",
+      "category": "technology",
+      "label": "ربات",
+      "format": "png",
+      "path": "assets/navi-illustrations/fluent-emoji-3d/robot_3d.png"
     }
   ],
   "additionalSources": [
@@ -384,6 +524,13 @@
       "url": "https://github.com/jdecked/twemoji",
       "license": "CC-BY-4.0",
       "attribution": "Twemoji graphics, Copyright Twitter, Inc. and contributors"
+    },
+    {
+      "name": "Microsoft Fluent Emoji",
+      "url": "https://github.com/microsoft/fluentui-emoji",
+      "license": "MIT",
+      "attribution": "Copyright (c) Microsoft Corporation.",
+      "upstreamCommit": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc"
     }
   ]
 }

@@ -168,12 +168,12 @@ test("NAVI accepts sound cues already implemented by the audio renderer", () => 
 test("NAVI normalizes unsupported semantic icon aliases before renderer validation", () => {
   assert.match(video, /coffee:"cup",smartphone:"phone",mobile:"phone"/);
   assert.match(video, /element\.symbol = aliases\[symbol\] \|\| symbol/);
-  assert.match(video, /element\.symbol = \/مطالع\|کتاب\|درس\|دانش\//);
+  assert.match(video, /Unknown subjects must not be misrepresented as a lightbulb/);
 });
 
 test("NAVI repairs missing no-photo graphic icons and minimum primitives without another model round-trip", () => {
   assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
-  assert.match(video, /if \(!elements\.some\(element => element\?\.type === "icon"\)\)/);
+  assert.match(video, /Do not inject a generic icon when the subject has no matching illustration/);
   assert.match(video, /for \(const shape of safeShapes\)/);
   assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست"), "No-photo graphics must be repaired before completeness validation.");
 });
@@ -361,7 +361,9 @@ test("NAVI retries transient service and rate-limit errors with bounded backoff"
 test("NAVI accepts semantic graphic symbols backed by bundled Fluent Emoji assets", () => {
   const validator = video.slice(video.indexOf("const graphicElements=Array.isArray(scene.graphicElements)"), video.indexOf("const hasText=scene.layers", video.indexOf("const graphicElements=Array.isArray(scene.graphicElements)")));
   assert.match(validator, /Object\.prototype\.hasOwnProperty\.call\(naviIllustrationIds,element\.symbol\)/);
-  for (const symbol of ["running-shoe", "running-shirt", "red-heart", "stopwatch", "timer-clock", "anatomical-heart", "herb", "seedling", "potted-plant", "chart-increasing", "fork-and-knife"]) {
+  assert.match(video, /item\?\.format===\"png\"/);
+  assert.doesNotMatch(video, /\[\"png\",\"svg\"\]\.includes\(item\?\.format\)/);
+  for (const symbol of ["running-shoe", "running-shirt", "red-heart", "stopwatch", "timer-clock", "anatomical-heart", "herb", "seedling", "potted-plant", "chart-increasing", "fork-and-knife", "mountain", "brain", "sun", "leaf"]) {
     assert.ok(video.includes(`"${symbol}":"${symbol}"`) || video.includes(`${symbol}:"${symbol}"`), `Missing bundled illustration mapping for ${symbol}`);
   }
 });
@@ -436,18 +438,18 @@ test("no-photo video graphics are directed by NAVI's brief and per-scene rationa
   assert.match(video, /graphicElements\.length<4/);
 });
 
-test("no-photo video renderer has detailed local 2D semantic illustrations", () => {
+test("no-photo video renderer uses only bundled PNG semantic illustrations", () => {
   const manifest = JSON.parse(readFileSync(new URL("../assets/navi-illustrations/fluent-emoji-3d/manifest.json", import.meta.url), "utf8"));
-  const ids = ["mountain-2d", "brain-2d", "heart-2d", "runner-2d", "robot-2d", "smartphone-2d"];
+  const ids = ["mountain", "brain", "anatomical-heart", "running-shoe", "sun", "leaf", "seedling", "potted-plant"];
   for (const id of ids) {
-    const asset = manifest.assets.find(item => item.id === id && item.style === "2D-vector");
-    assert.ok(asset, `Missing 2D illustration manifest entry: ${id}`);
-    assert.ok(existsSync(new URL("../" + asset.path.replace(/^assets\//, "assets/"), import.meta.url)), `Missing 2D illustration file: ${asset.path}`);
+    const asset = manifest.assets.find(item => item.id === id && item.format === "png");
+    assert.ok(asset, `Missing PNG illustration manifest entry: ${id}`);
+    assert.ok(existsSync(new URL("../" + asset.path, import.meta.url)), `Missing PNG illustration file: ${asset.path}`);
   }
-  assert.match(video, /mountain:"mountain-2d"/);
-  assert.match(video, /brain:"brain-2d"/);
-  assert.match(video, /heart:"heart-2d"/);
-  assert.match(video, /runner:"runner-2d"/);
-  assert.match(video, /robot:"robot-2d"/);
-  assert.match(video, /smartphone:"smartphone-2d"/);
+  assert.match(video, /mountain:"mountain"/);
+  assert.match(video, /brain:"brain"/);
+  assert.match(video, /heart:"anatomical-heart"/);
+  assert.match(video, /runner:"running-shoe"/);
+  assert.match(video, /sun:"sun"/);
+  assert.match(video, /leaf:"leaf"/);
 });
