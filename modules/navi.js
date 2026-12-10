@@ -56,7 +56,7 @@ export function validateNaviCompositionReply(value, meterValue = "4/4") {
   if (typeof value !== "string") return { ok: false, reason: "reply is not a string" };
   let proposal;
   try {
-    const clean = value.trim().replace(/^\\uFEFF/, "").replace(/^\\s*\\`\\`\\`(?:json)?\\s*/i, "").replace(/\\s*\\`\\`\\`\\s*$/, "");
+    const clean = value.trim().replace(/^\uFEFF/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
     proposal = JSON.parse(clean);
   } catch {
     return { ok: false, reason: "reply is not valid JSON" };
@@ -66,7 +66,7 @@ export function validateNaviCompositionReply(value, meterValue = "4/4") {
       !Array.isArray(q.melody) || !Array.isArray(q.chords)) {
     return { ok: false, reason: "required proposal fields are missing" };
   }
-  const meter = String(meterValue || "4/4").match(/^\\s*(\\d{1,2})\\s*\\/\\s*(\\d{1,2})\\s*$/);
+  const meter = String(meterValue || "4/4").match(/^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/);
   const meterBeats = meter ? Number(meter[1]) : 4;
   const denominator = meter ? Number(meter[2]) : 4;
   if (!meter || meterBeats < 1 || meterBeats > 16 || ![1, 2, 4, 8, 16].includes(denominator)) {
@@ -3369,7 +3369,7 @@ async function handleChat({
         "حس و نیت موسیقایی درخواست کاربر اولویت اصلی است. پیش از نوشتن نت‌ها، حال‌وهوا را از متن کامل درخواست تشخیص بده (مانند شاد، غمگین، حماسی، عاشقانه، آرام، پرتنش یا رازآلود) و آن را به تصمیم‌های شنیداری مشخص تبدیل کن: سرعت و انرژی، الگوی ریتم و سکوت، جهت و قوس ملودی، اندازه و کیفیت فواصل، مرکز تونال/مد، حرکت و رنگ آکوردها، تراکم و محدوده صوتی. اگر کاربر دو حس متضاد را برای دو درخواست جدا می‌خواهد، خروجی‌ها نباید فقط در توضیح یا نام گام فرق کنند؛ باید در چند بُعد موسیقایی واقعاً متفاوت و هنگام پخش قابل تشخیص باشند. این توصیف‌ها قانون خشک نیستند؛ کلیشه‌ای عمل نکن و انتخاب‌ها را با سبک، سازبندی و موضوع هماهنگ کن. دلیل تصمیم‌های واقعی را در analysis و summary توضیح بده. پیشنهاد باید موسیقایی و قابل اجرا باشد: ملودی را از نظر قوس، موتیف، فواصل، محدوده، تکرار، جمله‌بندی، تنش و فرود بازطراحی کن؛ هارمونی را با ملودی و حس هدف هماهنگ کن. از تغییرات تصادفی یا صرفاً جابه‌جایی نت‌ها خودداری کن. وقتی حس درخواست روشن است، آن را در دست‌کم سه مورد از این موارد منعکس کن: تمپو، ریتم/کشش‌ها، سکوت‌ها، حرکت ملودی، فواصل، گام/مد و آکوردها؛ اگر تمپو یا گام را کاربر صریحاً تعیین کرده، آن محدودیت را حفظ کن و تفاوت را در سایر ابعاد بساز.",
         "یک قطعهٔ کامل دقیقاً ۱۶ میزانی بساز. جایگاه زمانی، کشش و توزیع نت‌ها آزادند؛ bar باید عدد صحیح ۰ تا ۱۵ و beat و beats باید مضرب ۰٫۲۵ باشند و از انتهای میزان‌نما عبور نکنند. ملودی باید ۴۰ تا ۲۵۶ نت داشته باشد و به ترتیب زمانی و بدون هم‌پوشانی باشد. توالی chords دقیقاً ۳۲ آکورد داشته باشد. تنظیم باید ۳ تا ۵ پارت مستقل با نت‌های جداگانه داشته باشد؛ حداقل پارت‌های lead/melody، bass و harmony/accompaniment. هر سه پارت باید در تمام ۱۶ میزان حضور داشته باشند. نت‌های ملودی در فیلد proposal.melody باید دقیقاً با نت‌های پارت lead یکسان باشند. تمپو بین ۳۰ تا ۲۴۰ BPM باشد.",
         "خروجی بیرونی NAVI باید دقیقاً یک شیء JSON معتبر با کلیدهای reply (رشته)، officeAction برابر null، navigation برابر null و memoryProposals برابر آرایه خالی باشد. مقدار reply باید فقط یک رشته حاوی JSON معتبر پیشنهاد موسیقایی باشد؛ متن توضیحی یا Markdown بیرون از آن ننویس.",
-        "JSON داخل reply باید دقیقاً این ساختار را داشته باشد: { \"kind\": \"nava-composition-proposal\", \"summary\": \"...\", \"analysis\": { \"keyAndMode\": \"...\", \"harmony\": \"...\", \"melodyAndForm\": \"...\", \"rhythmAndPhrasing\": \"...\", \"instrumentation\": \"...\", \"tradeoffs\": \"...\" }, \"proposal\": { \"keyRoot\": 9, \"mode\": \"minor\", \"bpm\": 100, \"melody\": [{ \"midi\": 60, \"bar\": 0, \"beat\": 0, \"beats\": 1 }], \"chords\": [[48, 52, 55]] } }. این مقادیر صرفاً نمونه شکل داده‌اند و نباید کپی شوند.",
+        "JSON داخل reply باید یک شیء با kind=nava-composition-proposal، summary، analysis و proposal باشد. proposal شامل bars=16، keyRoot، mode، bpm، melody، chords و tracks است. هر track شامل id، name، instrument، role و notes است؛ هر note شامل midi، bar، beat، beats و velocity است. نقش‌ها را دقیقاً lead، bass و harmony نام‌گذاری کن. مقادیر نمونه را کپی نکن و هیچ فیلدی را حذف نکن.",
         "برای نت‌های ملودی midi عدد صحیح ۳۶ تا ۹۶ و برای نت‌های پارت‌ها midi عدد صحیح ۲۴ تا ۱۰۰ باشد. bar در همهٔ پارت‌ها عدد صحیح ۰ تا ۱۵؛ beat و beats مضرب ۰٫۲۵، مثبت و داخل میزان‌نما باشند. velocity عدد صحیح ۱ تا ۱۲۷ باشد. هر پارت دست‌کم ۴ نت و شناسه یکتا داشته باشد؛ هم‌پوشانی فقط برای نت‌های هم‌زمان آکوردی مجاز است. هر آکورد ۳ یا ۴ نت MIDI در محدوده ۲۴ تا ۸۴ و دست‌کم سه pitch class متفاوت داشته باشد. آکوردها دقیقاً ۳۲ عضو باشند.",
         "فقط بر اساس داده‌های موجود تحلیل کن؛ ادعای شنیدن فایل صوتی یا اجرای واقعی ساز نکن. اگر داده‌ای ناکافی است، محدودیت را در analysis.tradeoffs بگو اما قرارداد JSON و تعداد عناصر را حفظ کن."
       ].join("\n")
