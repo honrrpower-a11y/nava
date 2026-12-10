@@ -20,7 +20,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 
   const editor = page.locator('.composition-score-card');
   await expect(editor.locator('#compositionScoreCanvas')).toBeVisible();
-  await expect.poll(() => editor.locator('[data-note-index]').count()).toBeGreaterThan(8);
+  await expect.poll(() => editor.locator('[data-note-index]').count()).toBeGreaterThan(8);\n  await expect(editor.locator('#compositionStaffPageLabel')).toContainText('صفحه 1 از 4');\n  await editor.getByRole('button', { name: 'صفحه بعد' }).click();\n  await expect(editor.locator('#compositionStaffPageLabel')).toContainText('میزان‌های 5 تا 8');\n  await editor.getByRole('button', { name: 'صفحه قبل' }).click();\n  await editor.locator('details').nth(1).locator('summary').click();\n  await editor.locator('details').nth(2).locator('summary').click();
   await expect(editor.getByText('میزان‌نما: 6/8')).toBeVisible();
   const openingRest = editor.locator('.composition-rest').filter({ hasText: 'ابتدای میزان' }).first().locator('select');
   const closingRest = editor.locator('.composition-rest').filter({ hasText: 'انتهای میزان' }).last().locator('select');
