@@ -131,10 +131,13 @@ async function play(target=piece){
 if(!target||!Array.isArray(target.melody))throw Error("ملودی برای پخش موجود نیست.");
 const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error("مرورگر از پخش صوت پشتیبانی نمی‌کند.");
 initAudio();if(ctx.state!=="running")await ctx.resume();if(ctx.state!=="running")throw Error("مرورگر اجازهٔ شروع صدای پیش‌نمایش را نداد؛ یک‌بار دیگر دکمهٔ پخش را لمس کن.");
-const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),unit=4/mi.denominator;
-if(Array.isArray(target.tracks)&&target.tracks.length){target.tracks.forEach(track=>{const patch=getPatch(target,track.instrument);(track.notes||[]).forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,Math.max(.035,Math.min(.2,(n.velocity||86)/550)),patch)})})}else{const patch=getPatch(target);target.melody.forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)})}
-if(!Array.isArray(target.tracks)||!target.tracks.length){const patch=getPatch(target),totalBeats=(target.bars||16)*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
-(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));}
+const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),unit=4/mi.denominator,hasTracks=Array.isArray(target.tracks)&&target.tracks.length>0;
+const scheduledNotes=hasTracks?target.tracks.flatMap(track=>Array.isArray(track.notes)?track.notes:[]):target.melody;
+const firstEventBeat=hasTracks&&scheduledNotes.length?Math.min(...scheduledNotes.map(n=>n.bar*mi.beats+n.beat)):0;
+const origin=now-firstEventBeat*unit*beat;
+if(hasTracks){target.tracks.forEach(track=>{const patch=getPatch(target,track.instrument);(track.notes||[]).forEach(n=>{const start=origin+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,Math.max(.035,Math.min(.2,(n.velocity||86)/550)),patch)})})}else{const patch=getPatch(target);target.melody.forEach(n=>{const start=origin+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)})}
+if(!hasTracks){const patch=getPatch(target),totalBeats=(target.bars||16)*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
+(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=origin+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));}
 }
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
