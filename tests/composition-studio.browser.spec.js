@@ -218,6 +218,10 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
   await expect(editor.locator('.composition-score-meta')).toContainText('104 BPM');
   await expect(editor.locator('[data-note-index="0"]')).toHaveValue('67');
+  const firstRest = editor.locator('[data-rest-index="0"]');
+  await expect(firstRest).toBeVisible();
+  await firstRest.selectOption('0.5');
+  await expect(firstRest).toHaveValue('0.5');
   const firstRhythm = editor.locator('[data-duration-index="1"]');
   await expect(firstRhythm).toHaveValue('0.5');
   await firstRhythm.selectOption('1');
