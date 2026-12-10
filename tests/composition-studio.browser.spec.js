@@ -112,7 +112,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 });
 
 
-test('composition studio sends the user's musical brief without a generated scaffold', async ({ page }) => {
+test("composition studio sends the user's musical brief without a generated scaffold", async ({ page }) => {
   const pageErrors = [];
   let capturedRequest = null;
   page.on('pageerror', error => pageErrors.push(error.message));
