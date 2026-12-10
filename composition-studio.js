@@ -13,7 +13,7 @@ function make(){
  const degrees=progressions[Math.floor(r()*progressions.length)],chords=degrees.map(d=>{const root=60+k.root+k.scale[d],third=60+k.root+k.scale[(d+2)%7]+(d+2>=7?12:0),fifth=60+k.root+k.scale[(d+4)%7]+(d+4>=7?12:0);return[root-12,third-12,fifth-12]});
  const melody=[],motif=[0,2,4,2],barPatterns=[];
  for(let bar=0;bar<4;bar++){
-  let at=0,events=0,pattern=[],lastDegree=bar===0?0:motif[0];
+  let at=(r()>.78?.25:0),events=0,pattern=[],lastDegree=bar===0?0:motif[0];
   while(at<mi.beats-.001&&events<8){
    const pool=mi.beats-at>=1.5?[.5,.75,1,1,1.5,2]:mi.beats-at>=1?[.5,.75,1]:[.25,.5];
    let dur=pool[Math.floor(r()*pool.length)],restAfter=(r()<(bar===1||bar===3?.42:.27))?(r()>.55?.5:.25):0;
@@ -28,7 +28,7 @@ function make(){
    if(strong&&r()>.35){const chordPcs=chord.map(v=>((v%12)+12)%12);const options=k.scale.map((v,i)=>({i,pc:(k.root+v)%12})).filter(v=>chordPcs.includes(v.pc));if(options.length)degree=options[Math.floor(r()*options.length)].i}
    if(degree===lastDegree)degree=(degree+(r()>.5?1:6))%7;
    if(bar===3&&at+dur>=mi.beats-.001)degree=0;
-   const octave=(bar===2&&events>1&&r()>.45)?12:0,midi=60+k.root+k.scale[degree]+octave;
+   const midi=60+k.root+k.scale[degree];
    melody.push({midi,beats:dur,bar,beat:at});pattern.push(dur+":"+restAfter);lastDegree=degree;at+=dur+restAfter;events++;
   }
   barPatterns.push(pattern.join(","));
@@ -78,7 +78,7 @@ function render(){
 const denominator=window.NAVACompositionCore.meterInfo(piece.meter).denominator;
 const noteItems=piece.melody.map((n,i)=>{
  const duration=durationLabel(n.beats,denominator);
- const pitchOptions=Array.from({length:25},(_,j)=>48+j).map(v=>'<option value="'+v+'" '+(v===n.midi?'selected':'')+'>'+label(v)+'</option>').join("");
+ const pitchOptions=Array.from({length:61},(_,j)=>36+j).map(v=>'<option value="'+v+'" '+(v===n.midi?'selected':'')+'>'+label(v)+'</option>').join("");
  const rhythmOptions=durationOptions(i,n,denominator).map(v=>'<option value="'+v.beats+'" '+(Math.abs(v.beats-n.beats)<1e-8?'selected':'')+'>'+v.label+'</option>').join("");
  return '<label class="composition-note"><span>'+(i+1)+'</span><select class="composition-note-duration-select" data-duration-index="'+i+'" aria-label="کشش نت '+(i+1)+'">'+rhythmOptions+'</select><select data-note-index="'+i+'" aria-label="ارتفاع نت '+(i+1)+'">'+pitchOptions+'</select></label>';
 }).join("");
@@ -132,7 +132,6 @@ const totalBeats=4*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.lengt
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
 piece=make();render();
-const musicalAnalysis=window.NAVACompositionCore.analyze(piece);
 const explicitKey=String($("studioKey-compose")?.value||"").trim();
 const explicitTempo=String($("studioTempo-compose")?.value||"").trim();
 const context={
@@ -142,14 +141,9 @@ const context={
  keySpecified:Boolean(explicitKey),
  tempo:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null,
  tempoSpecified:Boolean(explicitTempo),
- draftKey:names[piece.k.root]+(piece.k.scale[2]===3?" minor":" major"),
- draftKeyProvisional:!explicitKey,
- draftTempo:piece.bpm,
- draftTempoProvisional:!explicitTempo,
  meter:piece.meter,
  instruments:$("studioInstruments-compose")?.value||"",
- brief:piece.brief,
- analysis:musicalAnalysis
+ brief:piece.brief
 };
 const request=[
 "تو آهنگ‌ساز و تنظیم‌کنندهٔ مسئول این پروژه هستی؛ پاسخ عمومی یا صرفاً نام‌بردن نت‌ها کافی نیست.",
