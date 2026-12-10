@@ -83,3 +83,57 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 
   expect(pageErrors).toEqual([]);
 });
+
+
+test('composition studio sends its musical context to authenticated NAVI and renders the real reply', async ({ page }) => {
+  const pageErrors = [];
+  let capturedRequest = null;
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
+    capturedRequest = {
+      headers: route.request().headers(),
+      body: route.request().postDataJSON()
+    };
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        reply: 'برای این قطعه، مد لا مینور و حرکت باس نزولی را بررسی کن.'
+      })
+    });
+  });
+  await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
+  await page.locator('#navaGuestExplore').click();
+  await page.evaluate(() => {
+    localStorage.setItem('nava_navi_session', 'playwright-composition-session');
+    localStorage.setItem('nava_navi_expiry', String(Date.now() + 600000));
+    window.showPage('composePage');
+  });
+  await expect(page.locator('#composePage')).toBeVisible();
+
+  const result = await page.evaluate(() => window.navaCompositionNaviRequest({
+    message: 'ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.',
+    context: {
+      task: 'ساخت ملودی',
+      style: 'مینیمال',
+      key: 'A minor',
+      tempo: 92,
+      meter: '4/4',
+      instruments: 'piano',
+      brief: 'ملودی آرام و احساسی'
+    }
+  }));
+  expect(result).not.toBe(false);
+
+  await expect(page.locator('.composition-navi-response')).toContainText('مد لا مینور');
+  await expect(page.locator('.composition-status-live')).toContainText('به‌صورت خودکار نت‌های پارتیتور را تغییر نمی‌دهد.');
+  expect(capturedRequest).not.toBeNull();
+  expect(capturedRequest.headers.authorization).toBe('Bearer playwright-composition-session');
+  expect(capturedRequest.body.page).toBe('composePage');
+  expect(capturedRequest.body.message).toContain('ملودی پیانو در لا مینور');
+  expect(capturedRequest.body.message).toContain('اطلاعات زمینه‌ای این استودیو');
+  expect(capturedRequest.body.message).toContain('سبک: مینیمال');
+  expect(capturedRequest.body.message).toContain('سازها: piano');
+  expect(pageErrors).toEqual([]);
+});
