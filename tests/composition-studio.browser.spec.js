@@ -242,6 +242,30 @@ test('Iranian quarter-tone notes survive playback data and MIDI/MusicXML export'
 });
 
 
+test('Shur melody diagnostics measure modal notes, Koron degrees, motif, development and tonic cadence', async ({ page }) => {
+  await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
+  await page.locator('#navaGuestExplore').click();
+  await page.evaluate(() => window.showPage('composePage'));
+  const result = await page.evaluate(() => {
+    const notes = [];
+    const pitches = [62,64,65,67,69,70,72,67];
+    for (let bar = 0; bar < 16; bar++) {
+      for (let beat = 0; beat < 4; beat++) {
+        const midi = pitches[(bar * 4 + beat) % pitches.length];
+        notes.push({ midi, cents: midi === 64 || midi === 69 ? -50 : 0, bar, beat, beats: .5 });
+      }
+    }
+    notes[notes.length - 1] = { midi: 67, cents: 0, bar: 15, beat: 3, beats: .5 };
+    return window.NAVACompositionCore.analyzeShur({ melody: notes });
+  });
+  expect(result.noteCount).toBe(64);
+  expect(result.thirdKoronCount).toBeGreaterThan(0);
+  expect(result.sixthKoronCount).toBeGreaterThan(0);
+  expect(result.motifRepetitionFound).toBeTruthy();
+  expect(result.finalCadenceOnTonic).toBeTruthy();
+  expect(result.modalProfileCoverage).toBeGreaterThan(0.9);
+});
+
 test('Iranian composition brief explicitly guides NAVI toward Shur modal phrasing and bounded microtones', async ({ page }) => {
   let capturedRequest = null;
   await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
