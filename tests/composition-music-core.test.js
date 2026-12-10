@@ -11,3 +11,17 @@ a.deepEqual(rhythmicProposal.melody.map(n=>n.beats),[.5,1.25,1.5]);
 a.throws(()=>c.validateProposal({kind:"nava-composition-proposal",proposal:{melody:[{midi:60,bar:0,beat:0,beats:2},{midi:62,bar:0,beat:1,beats:1},{midi:64,bar:0,beat:2,beats:1}],chords:rhythmicCurrent.chords}},rhythmicCurrent));
 const rhythmicXml=c.musicXml({...p,melody:[{midi:60,bar:0,beat:0,beats:.5},{midi:62,bar:0,beat:.75,beats:1.25}]});
 a.match(rhythmicXml,/<rest\/>/);
+
+const notationFixture={...p,melody:[
+ {midi:60,bar:0,beat:0,beats:4},
+ {midi:62,bar:1,beat:0,beats:2},
+ {midi:64,bar:1,beat:2,beats:1},
+ {midi:65,bar:1,beat:3,beats:.5},
+ {midi:67,bar:2,beat:0,beats:1}
+]};
+const notationXml=c.musicXml(notationFixture);
+a.match(notationXml,/<type>whole<\/type>/);
+a.match(notationXml,/<type>half<\/type>/);
+a.match(notationXml,/<type>quarter<\/type>/);
+a.match(notationXml,/<type>eighth<\/type>/);
+a.match(notationXml,/<rest\/><duration>/);
