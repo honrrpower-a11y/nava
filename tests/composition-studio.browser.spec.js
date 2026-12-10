@@ -112,7 +112,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 });
 
 
-test('composition studio sends musical context and safely preserves the draft when NAVI returns text only', async ({ page }) => {
+test('composition studio sends the user's musical brief without a generated scaffold', async ({ page }) => {
   const pageErrors = [];
   let capturedRequest = null;
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -161,8 +161,6 @@ test('composition studio sends musical context and safely preserves the draft wh
     keySpecified: true,
     tempo: 92,
     tempoSpecified: true,
-    draftKeyProvisional: false,
-    draftTempoProvisional: false,
     meter: '4/4',
     brief: 'ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.'
   });
@@ -252,7 +250,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
 });
 
 
-test('empty key and tempo inputs are marked provisional so NAVI can choose them', async ({ page }) => {
+test('empty key and tempo inputs remain unspecified instead of inheriting the generated sketch', async ({ page }) => {
   let capturedRequest = null;
   await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
     capturedRequest = route.request().postDataJSON();
