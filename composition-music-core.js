@@ -21,7 +21,7 @@ function analyze(p){
 function validateProposal(value,current){
  if(!value||value.kind!=="nava-composition-proposal"||!value.proposal)throw Error("ساختار پیشنهاد موسیقایی معتبر نیست.");
  const q=value.proposal,melody=q.melody,chords=q.chords;
- if(!Array.isArray(melody)||melody.length<8||melody.length>64)throw Error("ملودی پیشنهادی باید بین ۸ تا ۶۴ نت داشته باشد.");
+ if(!Array.isArray(melody)||melody.length<1||melody.length>64)throw Error("ملودی پیشنهادی باید بین ۱ تا ۶۴ نت داشته باشد.");
  const meter=meterInfo(current.meter),barCount=4;
  const cleanMelody=melody.map(n=>{const midi=Number(n.midi),beats=Number(n.beats),bar=Number(n.bar),beat=Number(n.beat);if(!Number.isInteger(midi)||midi<36||midi>96||!Number.isFinite(beats)||beats<=0||beats>meter.beats||!Number.isInteger(bar)||bar<0||bar>=barCount||!Number.isFinite(beat)||beat<0||beat>=meter.beats||beat+beats>meter.beats+1e-8||Math.abs(beat*4-Math.round(beat*4))>1e-8||Math.abs(beats*4-Math.round(beats*4))>1e-8)throw Error("یکی از نت‌ها یا جایگاه‌های ریتمیک خارج از محدودهٔ میزان‌نماست.");return{midi,beats,bar,beat}});
  let previousEnd=-1;for(const n of cleanMelody){const at=n.bar*meter.beats+n.beat;if(at<previousEnd-1e-8)throw Error("نت‌های ملودی باید به ترتیب زمانی و بدون هم‌پوشانی باشند.");previousEnd=at+n.beats}
