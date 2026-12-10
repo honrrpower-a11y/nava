@@ -3587,6 +3587,22 @@ async function handleChat({
       if (proposal?.kind !== "nava-composition-proposal" || !q || !Array.isArray(q.melody) || !Array.isArray(q.chords)) {
         return { ok: false, reason: "required proposal fields are missing" };
       }
+      let expectedMelodyCount = null;
+      let expectedChordCount = null;
+      const draftMatch = String(input.message || "").match(/پیش‌نویس:\s*(\{[^\n]+\})/);
+      if (draftMatch) {
+        try {
+          const draft = JSON.parse(draftMatch[1]);
+          expectedMelodyCount = Array.isArray(draft.melody) ? draft.melody.length : null;
+          expectedChordCount = Array.isArray(draft.chords) ? draft.chords.length : null;
+        } catch (_) {}
+      }
+      if (expectedMelodyCount !== null && q.melody.length !== expectedMelodyCount) {
+        return { ok: false, reason: "melody count must equal the supplied draft (" + expectedMelodyCount + ")" };
+      }
+      if (expectedChordCount !== null && q.chords.length !== expectedChordCount) {
+        return { ok: false, reason: "chord count must equal the supplied draft (" + expectedChordCount + ")" };
+      }
       if (!Number.isInteger(q.keyRoot) || q.keyRoot < 0 || q.keyRoot > 11 || !["major", "minor"].includes(q.mode)) {
         return { ok: false, reason: "keyRoot or mode is invalid" };
       }
@@ -3612,7 +3628,7 @@ async function handleChat({
       try {
         const repair = await requestGemini({
           apiKey: env.GEMINI_API_KEY,
-          systemInstruction: systemInstruction + "\\n\\nخروجی قبلی قرارداد ساختاریافته را نقض کرد (" + checked.reason + "). همان ایده را دوباره بساز و فقط قرارداد دقیق JSON آهنگ‌سازی را برگردان. reply باید رشته‌ای شامل JSON با kind=nava-composition-proposal و proposal کامل، keyRoot، mode، bpm، melody و chords باشد. هیچ متن توضیحی بیرون JSON ننویس.",
+          systemInstruction: systemInstruction + "\n\nخروجی قبلی قرارداد ساختاریافته را نقض کرد (" + checked.reason + "). همان ایده را دوباره بساز و فقط قرارداد دقیق JSON آهنگ‌سازی را برگردان. reply باید رشته‌ای شامل JSON با kind=nava-composition-proposal و proposal کامل، keyRoot، mode، bpm، melody و chords باشد. هیچ متن توضیحی بیرون JSON ننویس.",
           contents,
           compositionNavi: true,
           ordinaryChat: false
