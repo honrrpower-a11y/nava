@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",naviAutoRenderPending=false,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",activeNaviOriginalBrief="",naviAutoRenderPending=false,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -368,15 +368,21 @@
       return false;
     }
 
-    // Reject generic plans that do not carry the user's actual topic.
-    const sourceBrief=String(briefInput?.value||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase();
-    const topicStopWords=new Set(["برای","خودت","لطفا","لطفاً","میخوام","می‌خوام","میخواهم","می‌خواهم","بساز","بسازید","درست","کن","کنید","یک","این","اون","ویدئو","کلیپ","آموزش","آموزشی","متن","عکس","تصویر","قرار","بده","بدهید","داخل","روی","با","از","به","که","را","رو","من","شود","باشه","باشد"]);
-    const topicTerms=sourceBrief.match(/[\p{L}\p{N}]+/gu)||[];
-    const distinctiveTerms=[...new Set(topicTerms.filter(term=>term.length>=3&&!topicStopWords.has(term)))];
-    const planText=[creativeBrief.title,creativeBrief.purpose,creativeBrief.keyMessage,creativeBrief.narrative,...(creativeBrief.contentOutline||[]),...plan.scenes.flatMap(scene=>(Array.isArray(scene?.layers)?scene.layers:[]).map(layer=>layer?.text||""))].join(" ").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").toLowerCase();
-    const missingTopicTerms=distinctiveTerms.filter(term=>!planText.includes(term));
-    if(distinctiveTerms.length&&missingTopicTerms.length===distinctiveTerms.length){
-      resultStatusNavi("طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد؛ پاسخ عمومی پذیرفته نشد و برای اصلاح با حفظ موضوع واقعی برگردانده می‌شود.");
+    // Ground every generated plan in the immutable brief submitted for this run.
+    const normalizeTopicText=value=>String(value||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u064B-\u065F\u0670]/g,"").toLowerCase();
+    const sourceBrief=normalizeTopicText(activeNaviOriginalBrief||briefInput?.value||"");
+    const topicStopWords=new Set(["برای","خودت","لطفا","لطفاً","میخوام","می‌خوام","میخواهم","می‌خواهم","بساز","بسازید","درست","کن","کنید","یک","این","اون","ویدئو","کلیپ","آموزش","آموزشی","متن","عکس","تصویر","قرار","بده","بدهید","داخل","روی","با","از","به","که","را","رو","من","شود","باشه","باشد","موضوع","محتوا","تولید","ساخت"]);
+    const distinctiveTerms=[...new Set((sourceBrief.match(/[\p{L}\p{N}]+/gu)||[]).filter(term=>term.length>=3&&!topicStopWords.has(term)))];
+    const planParts=[creativeBrief.title,creativeBrief.purpose,creativeBrief.keyMessage,creativeBrief.narrative,...(creativeBrief.contentOutline||[]),...plan.scenes.flatMap(scene=>(Array.isArray(scene?.layers)?scene.layers:[]).map(layer=>layer?.text||""))].map(normalizeTopicText);
+    const planText=planParts.join(" ");
+    const matchesTopicTerm=term=>planText.split(/[\s\p{P}\p{S}]+/u).some(word=>word===term||(term.length>=5&&word.length>=5&&(word.startsWith(term.slice(0,Math.max(4,term.length-2)))||term.startsWith(word.slice(0,Math.max(4,word.length-2))))));
+    const matchedTopicTerms=distinctiveTerms.filter(matchesTopicTerm);
+    const topicCoverage=distinctiveTerms.length?matchedTopicTerms.length/distinctiveTerms.length:1;
+    const requiredMatches=distinctiveTerms.length<=2?distinctiveTerms.length:Math.max(2,Math.ceil(distinctiveTerms.length*0.5));
+    const titleAndMessage=normalizeTopicText(creativeBrief.title+" "+creativeBrief.keyMessage);
+    const coreTopicMatch=distinctiveTerms.length===0||distinctiveTerms.some(term=>titleAndMessage.includes(term));
+    if(distinctiveTerms.length&&(!coreTopicMatch||matchedTopicTerms.length<requiredMatches||topicCoverage<0.45)){
+      resultStatusNavi("طرح NAVI با موضوع بریف اصلی هم‌خوانی کافی ندارد؛ برای جلوگیری از ساخت ویدئوی نامرتبط، رندر متوقف شد و طرح باید با همان موضوع اصلاح شود.");
       return false;
     }
     const allowed={transition:["cut","fade","slide-left","slide-right","zoom","page-turn"],colorMode:["auto","manual"],layout:["single","top-bottom","diagonal-pair","diagonal","triptych","grid","stagger","hero-stack","polaroid","free"],photoMotion:["","slow-zoom","slow-pull","pan-left","pan-right","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax","none"],position:["top","center","bottom"],align:["right","center","left"],motion:["auto","from-right","from-left","from-top","from-bottom","fade","none","from-bottom-left","from-top-right","scale-in"],reveal:["none","word","char"],sound:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"],imageSound:["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"],exit:["stay","fade","right","left","top","bottom"],font:["auto","Vazirmatn","Noto Naskh Arabic","Gulzar","Noto Nastaliq Urdu","Lalezar","Tahoma, sans-serif"],background:["default","black","light","warm","solid","gradient"],frameShape:["landscape","portrait","square"],contentMode:["text","image","mixed"],style:["normal","italic"],orientation:["horizontal","vertical"],artDirection:["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal","glass"],photoTreatment:["natural","cinematic","monochrome","warm","cool","vivid","muted"]};
@@ -1621,6 +1627,7 @@
     const explicitlyNoPhotoText=/(?:بدون\s*متن|هیچ\s*متنی\s*(?:روی\s*ویدئو\s*)?(?:نباشد|نمی‌خوام|نمیخواهم)|متن\s*(?:روی\s*تصویر\s*)?(?:نذار|نگذار|نمایش\s*نده|حذف\s*کن|نمی‌خوام|نمیخواهم))/i.test(normalizedCreativeBrief);
     const explicitlyNoImageSound=/(?:بدون\s*(?:افکت\s*صوتی|افکت\s*صدا|صدای\s*افکت)|(?:افکت\s*صوتی|افکت\s*صدا|صدای\s*عکس‌ها?)\s*(?:نمی‌خوام|نمیخواهم|حذف\s*کن|نباشد|نذار|نگذار)|همه\s*افکت‌های\s*صوتی\s*را\s*حذف)/i.test(normalizedCreativeBrief);
     activeNaviCreativeDefaults={photoText:!explicitlyNoPhotoText,imageSound:!explicitlyNoImageSound};
+    activeNaviOriginalBrief=userBrief;
     if(!userBrief&&!scenes.length){result.textContent="ابتدا ایده یا موضوع ویدئو را در کادر درخواست بنویس.";return;}
     if(imageMode==="own"&&!scenes.length){result.textContent="روش عکس روی «عکس‌های خودم» تنظیم شده؛ ابتدا عکس‌هایت را انتخاب کن یا روش دیگری برگزین.";return;}
     // No automatic image search or AI image generation: without user photos, use NAVA's procedural Canvas graphics.

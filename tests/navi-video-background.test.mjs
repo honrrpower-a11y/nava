@@ -133,12 +133,15 @@ test("NAVI photoY values are normalized to the renderer's supported range", () =
   assert.match(video, /Number\(failed\?\.photoY\)<\.16\|\|Number\(failed\?\.photoY\)>\.40/);
 });
 
-test("NAVI video planning keeps the user's topic authoritative and rejects generic creative briefs", () => {
+test("NAVI video planning keeps the submitted topic authoritative and rejects off-topic creative briefs", () => {
   assert.match(video, /درخواست اصلی کاربر — مرجع نهایی محتوا/);
   assert.match(video, /عنوان‌های عمومی مانند/);
+  assert.match(video, /activeNaviOriginalBrief=userBrief/);
   assert.match(video, /const distinctiveTerms=/);
-  assert.match(video, /missingTopicTerms\.length===distinctiveTerms\.length/);
-  assert.match(video, /طرح NAVI با موضوع اصلی درخواستت تطبیق ندارد/);
+  assert.match(video, /const requiredMatches=/);
+  assert.match(video, /topicCoverage<0\.45/);
+  assert.match(video, /!coreTopicMatch\|\|matchedTopicTerms\.length<requiredMatches\|\|topicCoverage<0\.45/);
+  assert.match(video, /طرح NAVI با موضوع بریف اصلی هم‌خوانی کافی ندارد/);
 });
 
 
