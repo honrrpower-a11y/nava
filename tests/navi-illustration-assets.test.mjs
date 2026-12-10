@@ -8,9 +8,9 @@ const manifest = JSON.parse(await readFile(new URL("../assets/navi-illustrations
 test("NAVI renderer resolves local 3D and 2D illustrations", () => {
   assert.equal(manifest.source, "Microsoft Fluent Emoji");
   assert.equal(manifest.license, "MIT");
-  assert.equal(manifest.assets.length, 72);
-  assert.equal(manifest.assets.filter(asset => asset.format === "svg").length, 15);
-  assert.ok(manifest.additionalSources.some(source => source.name === "Twemoji" && source.license === "CC-BY-4.0"));
+  assert.equal(manifest.assets.length, 66);
+  assert.equal(manifest.assets.filter(asset => asset.format === "svg").length, 0);
+  assert.ok(manifest.additionalSources.some(source => source.name === "Microsoft Fluent Emoji" && source.license === "MIT"));
   assert.ok(video.includes("assets/navi-illustrations/fluent-emoji-3d/manifest.json"));
   assert.ok(video.includes("naviIllustrationIds={"));
   assert.ok(video.includes("const illustration=getNaviIllustration(element.symbol)"));
@@ -25,13 +25,15 @@ test("NAVI keeps a Canvas fallback when a local illustration is unavailable", ()
   assert.ok(video.includes("case \"icon\":{"));
 });
 
-test("NAVI maps status and digital topics to the new semantic emoji", () => {
-  for (const symbol of ["warning", "error", "success", "info", "robot", "desktop-computer", "smartphone", "chat-bubble", "wifi"]) {
-    assert.ok(manifest.assets.some(asset => asset.id === symbol), "Missing manifest asset: " + symbol);
-    assert.ok(video.includes(symbol), "Missing renderer mapping or allowlist entry: " + symbol);
+test("NAVI keeps PNG-backed digital subjects and Canvas-rendered status cues", () => {
+  for (const symbol of ["robot", "desktop-computer", "mobile-phone"]) {
+    assert.ok(manifest.assets.some(asset => asset.id === symbol && asset.format === "png"), "Missing PNG asset: " + symbol);
+    assert.ok(video.includes(symbol), "Missing renderer mapping: " + symbol);
   }
-  assert.ok(video.includes("/هشدار|اخطار|خطر|احتیاط/"));
-  assert.ok(video.includes("/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/"));
+  for (const symbol of ["warning", "error", "success", "info", "chat-bubble", "wifi"]) {
+    assert.ok(!manifest.assets.some(asset => asset.id === symbol), "SVG-only asset must not remain in the PNG library: " + symbol);
+  }
+  assert.ok(video.includes('case "icon":'));
   assert.ok(video.includes("if(!naviIllustrationPending.has(id))"));
 });
 
@@ -48,4 +50,27 @@ test("NAVI bundles the extended semantic PNG illustration library locally", asyn
     await readFile(new URL("../" + asset.path, import.meta.url));
     assert.ok(video.includes(id), "Missing NAVI semantic mapping: " + id);
   }
+});
+
+test("NAVI includes people, movement, health and finance PNG illustrations with semantic mappings", async () => {
+  const ids = ["person-running", "muscle", "teacher", "scientist", "artist", "money-bag", "banknote", "laptop-computer", "person-health-worker"];
+  for (const id of ids) {
+    const asset = manifest.assets.find(item => item.id === id && item.format === "png");
+    assert.ok(asset, "Missing PNG illustration: " + id);
+    await readFile(new URL("../" + asset.path, import.meta.url));
+    assert.ok(video.includes(id), "Missing NAVI semantic mapping: " + id);
+  }
+  assert.ok(manifest.assets.every(asset => asset.format === "png" && asset.path.endsWith(".png")));
+});
+
+test("NAVI chooses new PNG people and topic illustrations from scene meaning", () => {
+  for (const expression of [
+    /دویدن[\s\S]*?return \["person-running"\]/,
+    /عضله[\s\S]*?return \["muscle"\]/,
+    /معلم[\s\S]*?return \["teacher"\]/,
+    /دانشمند[\s\S]*?return \["scientist"\]/,
+    /هنرمند[\s\S]*?return \["artist"\]/,
+    /درآمد[\s\S]*?return \["money-bag"\]/,
+    /پرستار[\s\S]*?return \["person-health-worker"\]/
+  ]) assert.match(video, expression);
 });
