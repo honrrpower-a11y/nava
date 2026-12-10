@@ -19,7 +19,8 @@ async function play(target=piece){let AC=window.AudioContext||window.webkitAudio
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
 piece=make();render();
-const musicalAnalysis=window.NAVACompositionCore.analyze(piece);\nconst context={task:$("studioTask-compose")?.value||"",style:piece.style,key:$("studioKey-compose")?.value||"",tempo:piece.bpm,meter:piece.meter,instruments:$("studioInstruments-compose")?.value||"",brief:piece.brief,analysis:musicalAnalysis};
+const musicalAnalysis=window.NAVACompositionCore.analyze(piece);
+const context={task:$("studioTask-compose")?.value||"",style:piece.style,key:$("studioKey-compose")?.value||"",tempo:piece.bpm,meter:piece.meter,instruments:$("studioInstruments-compose")?.value||"",brief:piece.brief,analysis:musicalAnalysis};
 const request=[
 "تو آهنگ‌ساز و تنظیم‌کنندهٔ مسئول این پروژه هستی؛ پاسخ عمومی یا صرفاً نام‌بردن نت‌ها کافی نیست.",
 "پیش‌نویس را از نظر تونالیته و مد، درجات گام، کیفیت و کارکرد آکوردها، فواصل ملودی، نت‌های تکیه و گذر، تنش و فرود، جمله‌بندی، تکرار و تنوع، محدودهٔ ساز و مسیر انرژی تحلیل کن.",
