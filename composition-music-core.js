@@ -68,20 +68,22 @@ function arrangementMusicXml(p){
  return'<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>'+escape(p.title||"NAVA Composition")+'</work-title></work><part-list>'+list+'</part-list>'+parts+'</score-partwise>';
 }
 function validateProposal(value,current){
- const raw=value?.proposal||{},lead=(Array.isArray(raw.tracks)?raw.tracks.find(t=>/lead|melody|ملودی/i.test(String(t.role||t.name||""))):null);
+ const raw=value?.proposal||{},expectedBars=Number(current.bars)||Math.max(1,...current.melody.map(n=>n.bar+1)),lead=(Array.isArray(raw.tracks)?raw.tracks.find(t=>/lead|melody|ملودی/i.test(String(t.role||t.name||""))):null);
  const normalized={...value,proposal:{...raw,melody:Array.isArray(raw.melody)?raw.melody:(lead?.notes||[])}};
  const base=legacyValidateProposal(normalized,current),tracks=raw.tracks;
  if(!Array.isArray(tracks)||tracks.length<3||tracks.length>8)throw Error("تنظیم باید بین ۳ تا ۸ پارت مستقل داشته باشد.");
  const ids=new Set(),clean=tracks.map((track,index)=>{
   const id=String(track.id||("track-"+index)),instrument=String(track.instrument||"").trim(),role=String(track.role||"").trim(),notes=track.notes;
   if(ids.has(id)||!instrument||!role||!Array.isArray(notes)||notes.length<4||notes.length>512)throw Error("مشخصات یکی از پارت‌های تنظیم کامل یا معتبر نیست.");ids.add(id);
-  const cleanNotes=notes.map(n=>{const midi=Number(n.midi),beats=Number(n.beats),bar=Number(n.bar),beat=Number(n.beat),velocity=n.velocity===undefined?86:Number(n.velocity);if(!Number.isInteger(midi)||midi<24||midi>100||!Number.isFinite(beats)||beats<=0||beats>meterInfo(current.meter).beats||!Number.isInteger(bar)||bar<0||bar>=16||!Number.isFinite(beat)||beat<0||beat>=meterInfo(current.meter).beats||beat+beats>meterInfo(current.meter).beats+1e-8||!Number.isInteger(velocity)||velocity<1||velocity>127)throw Error("یکی از نت‌های پارت "+(index+1)+" خارج از محدودهٔ اجرایی است.");return{midi,beats,bar,beat,velocity}});
+  const cleanNotes=notes.map(n=>{const midi=Number(n.midi),beats=Number(n.beats),bar=Number(n.bar),beat=Number(n.beat),velocity=n.velocity===undefined?86:Number(n.velocity);if(!Number.isInteger(midi)||midi<24||midi>100||!Number.isFinite(beats)||beats<=0||beats>meterInfo(current.meter).beats||!Number.isInteger(bar)||bar<0||bar>=expectedBars||!Number.isFinite(beat)||beat<0||beat>=meterInfo(current.meter).beats||beat+beats>meterInfo(current.meter).beats+1e-8||!Number.isInteger(velocity)||velocity<1||velocity>127)throw Error("یکی از نت‌های پارت "+(index+1)+" خارج از محدودهٔ اجرایی است.");return{midi,beats,bar,beat,velocity}});
   cleanNotes.sort((a,b)=>a.bar-b.bar||a.beat-b.beat);
   let end=-1,lastAt=-1;for(const n of cleanNotes){const at=n.bar*meterInfo(current.meter).beats+n.beat,simultaneous=/chord|pad|harmony|آکورد|هارمونی/i.test(role)&&Math.abs(at-lastAt)<1e-8;if(at<end-1e-8&&!simultaneous)throw Error("نت‌های پارت "+(index+1)+" هم‌پوشانی نامعتبر دارند؛ فقط نت‌های هم‌زمان یک آکورد می‌توانند روی هم قرار بگیرند.");end=Math.max(end,at+n.beats);lastAt=at}
   return{id,name:String(track.name||instrument),instrument,role,notes:cleanNotes};
  });
- const leadTrack=clean.find(t=>/lead|melody|ملودی/i.test(t.role+" "+t.name))||clean[0];
- return{...base,bars:16,tracks:clean,melody:leadTrack.notes,instruments:clean.map(t=>t.instrument).join("، ")};
+ const leadTrack=clean.find(t=>/lead|melody|ملودی/i.test(t.role+" "+t.name)),bassTrack=clean.find(t=>/bass|باس/i.test(t.role+" "+t.name)),harmonyTrack=clean.find(t=>/harmony|chord|accompaniment|آکورد|هارمونی|همراهی/i.test(t.role+" "+t.name));
+ if(!leadTrack||!bassTrack||!harmonyTrack)throw Error("تنظیم باید پارت ملودی، باس و هارمونی/همراهی مستقل داشته باشد.");
+ for(const [name,track] of [["ملودی",leadTrack],["باس",bassTrack],["هارمونی",harmonyTrack]]){const coverage=new Set(track.notes.map(n=>n.bar));if(coverage.size<expectedBars)throw Error("پارت "+name+" باید در تمام "+expectedBars+" میزان حضور داشته باشد.");}
+ return{...base,bars:expectedBars,tracks:clean,melody:leadTrack.notes,instruments:clean.map(t=>t.instrument).join("، ")};
 }
 midiBytes=arrangementMidiBytes;musicXml=arrangementMusicXml;validateProposal=validateProposal;
 
