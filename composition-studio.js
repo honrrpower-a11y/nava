@@ -18,7 +18,7 @@ function make(){
    const pool=mi.beats-at>=1.5?[.5,.75,1,1,1.5,2]:mi.beats-at>=1?[.5,.75,1]:[.25,.5];
    let dur=pool[Math.floor(r()*pool.length)],restAfter=(r()<(bar%4===1||bar%4===3?.42:.27))?(r()>.55?.5:.25):0;
    if(at+dur+restAfter>mi.beats)restAfter=Math.max(0,mi.beats-at-dur);
-   const slot=bar*2+(at>=mi.beats/2?1:0),chord=chords[Math.min(7,slot)]||chords[7],strong=(at%1)<.001;
+   const slot=bar*2+(at>=mi.beats/2?1:0),chord=chords[Math.min(chords.length-1,slot)]||chords[chords.length-1],strong=(at%1)<.001;
    let degree;
    if(bar%4===0)degree=motif[events%motif.length];
    else if(bar%4===1)degree=motif[events%motif.length]+(r()>.5?1:-1);
