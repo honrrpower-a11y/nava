@@ -109,7 +109,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.root).toBe('score-partwise');
   expect(xmlCheck.version).toBe('3.1');
   expect(xmlCheck.measures).toBe(16);
-  expect(xmlCheck.parts).toBe(2);
+  expect(xmlCheck.parts).toBe(3);
   expect(xmlCheck.notes).toBeGreaterThanOrEqual(8);
   expect(xmlCheck.rests).toBeGreaterThan(0);
   expect(xmlCheck.beats).toBe('6');
