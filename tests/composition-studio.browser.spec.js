@@ -35,7 +35,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 
   await page.evaluate(() => {
     class FakeAudioContext {
-      constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={};window.__compositionAudioStarted=0;}
+      constructor(){this.state='running';this.startedAt=performance.now();this.sampleRate=8000;this.destination={};window.__compositionAudioStarted=0;} get currentTime(){return (performance.now()-this.startedAt)/1000;}
       resume(){this.state='running';return Promise.resolve();}
       createOscillator(){return {frequency:{value:0,setValueAtTime(){}},connect(){},start(){window.__compositionAudioStarted++;},stop(){}};}
       createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
@@ -241,7 +241,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.locator('.composition-track-item')).toHaveCount(3);
   await page.evaluate(() => {
     class FakeAudioContext {
-      constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;}
+      constructor(){this.state='running';this.startedAt=performance.now();this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;} get currentTime(){return (performance.now()-this.startedAt)/1000;}
       resume(){this.state='running';return Promise.resolve();}
       createOscillator(){return {frequency:{value:0,setValueAtTime(){}},connect(){},start(){window.__naviProposalAudioStarted++;},stop(){}};}
       createGain(){return {gain:{value:1,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
