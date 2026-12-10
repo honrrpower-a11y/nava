@@ -101,7 +101,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.parserError).toBeFalsy();
   expect(xmlCheck.root).toBe('score-partwise');
   expect(xmlCheck.version).toBe('3.1');
-  expect(xmlCheck.measures).toBe(4);
+  expect(xmlCheck.measures).toBe(16);
   expect(xmlCheck.notes).toBeGreaterThanOrEqual(8);
   expect(xmlCheck.rests).toBeGreaterThan(0);
   expect(xmlCheck.beats).toBe('6');
@@ -180,15 +180,16 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
     [[0,.5],[.5,1],[1.75,.5],[2.5,.5]],
     [[0,1],[1,.5],[2,.5],[3,.5]]
   ];
-  const melody = Array.from({ length: 16 }, (_, i) => ({
-    midi: [67, 69, 71, 74, 72, 71, 69, 67, 71, 74, 76, 74, 72, 71, 69, 67][i],
-    bar: Math.floor(i / 4),
-    beat: rhythmByBar[Math.floor(i / 4)][i % 4][0],
-    beats: rhythmByBar[Math.floor(i / 4)][i % 4][1]
-  }));
-  const chords = [
-    [55, 59, 62], [57, 60, 64], [59, 62, 66], [55, 59, 62],
-    [60, 64, 67], [57, 60, 64], [55, 59, 62], [59, 62, 66]
+  const melody = Array.from({ length: 64 }, (_, i) => {
+    const bar = Math.floor(i / 4), event = i % 4;
+    return { midi: [67,69,71,74,72,71,69,67,71,74,76,74,72,71,69,67][i % 16], bar, beat: rhythmByBar[bar % 4][event][0], beats: rhythmByBar[bar % 4][event][1] };
+  });
+  const chords = Array.from({ length: 32 }, (_, i) => [[55,59,62],[57,60,64],[59,62,66],[55,59,62],[60,64,67],[57,60,64],[55,59,62],[59,62,66]][i % 8]);
+  const tracks = [
+    { id: 'lead', name: 'Melody', instrument: 'piano', role: 'melody', notes: melody },
+    { id: 'bass', name: 'Bass', instrument: 'bass', role: 'bass', notes: Array.from({ length: 16 }, (_, bar) => ({ midi: [43,40,36,38][bar % 4], bar, beat: 0, beats: 2, velocity: 78 })) },
+    { id: 'harmony', name: 'Harmony', instrument: 'strings', role: 'harmony', notes: Array.from({ length: 48 }, (_, i) => ({ midi: [55,59,62][i % 3], bar: Math.floor(i / 3), beat: 0, beats: 2, velocity: 54 })) },
+    { id: 'counter', name: 'Counterline', instrument: 'flute', role: 'counterline', notes: Array.from({ length: 16 }, (_, bar) => ({ midi: [74,76,79,77][bar % 4], bar, beat: 2, beats: .5, velocity: 62 })) }
   ];
   const proposal = {
     kind: 'nava-composition-proposal',
@@ -201,7 +202,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
       instrumentation: 'پیانو.',
       tradeoffs: 'ریتم ثابت نگه داشته شده است.'
     },
-    proposal: { keyRoot: 7, mode: 'major', bpm: 104, melody, chords }
+    proposal: { keyRoot: 7, mode: 'major', bpm: 104, bars: 16, melody, chords, tracks }
   };
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
