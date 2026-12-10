@@ -247,7 +247,6 @@ async function importMidiFile(file){
 }
 
 async function generateComposition(){
- if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
  const brief=String($("studioBrief-compose")?.value||"").trim();
  const style=String($("studioStyle-compose")?.value||"").trim();
  const explicitKey=String($("studioKey-compose")?.value||"").trim();
@@ -260,6 +259,12 @@ async function generateComposition(){
   let status=card.querySelector(".composition-status-live");
   if(!status){status=document.createElement("p");status.className="composition-status-live";status.setAttribute("role","status");card.append(status)}
   status.textContent="هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است. توضیح کوتاهی درباره ملودی یا فضای موردنظرت بنویس، یا فایل MIDI وارد کن.";
+  return;
+ }
+ if(!window.NAVACompositionCore){
+  let status=card.querySelector(".composition-status-live");
+  if(!status){status=document.createElement("p");status.className="composition-status-live";status.setAttribute("role","status");card.append(status)}
+  status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";
   return;
  }
  const mi=window.NAVACompositionCore.meterInfo(meter);
@@ -346,6 +351,7 @@ window.addEventListener("nava:composition-navi-error",event=>{
  }
  if(status)status.textContent="NAVI نتوانست تحلیل را کامل کند: "+message;
 });
+const submitButton=form.querySelector('button[type="submit"]');
 form.addEventListener("submit",e=>{e.preventDefault();generateComposition()});
 submitButton?.addEventListener("click",e=>{e.preventDefault();generateComposition()});
 })();
