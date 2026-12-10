@@ -1,0 +1,29 @@
+name: Composition studio browser and export validation
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'composition-studio.js'
+      - 'composition-studio.css'
+      - 'composition-music-core.js'
+      - 'tests/composition-studio.browser.spec.js'
+      - '.github/workflows/composition-studio-browser.yml'
+  workflow_dispatch:
+jobs:
+  browser-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save @playwright/test
+      - run: npx playwright install --with-deps chromium
+      - name: Run composition browser and download checks
+        env:
+          PLAYWRIGHT_TEST_BASE_URL: http://127.0.0.1:4173
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/nava-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          npx playwright test tests/composition-studio.browser.spec.js --reporter=line
