@@ -63,13 +63,19 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   const midi = fs.readFileSync(midiPath);
   expect(midi.subarray(0, 4).toString()).toBe('MThd');
   expect(midi.readUInt32BE(4)).toBe(6);
-  expect(midi.readUInt16BE(8)).toBe(0);
-  expect(midi.readUInt16BE(10)).toBe(1);
+  expect(midi.readUInt16BE(8)).toBe(1);
+  const midiTrackCount = midi.readUInt16BE(10);
+  expect(midiTrackCount).toBeGreaterThanOrEqual(4);
   expect(midi.readUInt16BE(12)).toBe(480);
-  const trackOffset = 14;
-  expect(midi.subarray(trackOffset, trackOffset + 4).toString()).toBe('MTrk');
-  const trackLength = midi.readUInt32BE(trackOffset + 4);
-  expect(trackOffset + 8 + trackLength).toBe(midi.length);
+  let trackOffset = 14, parsedTracks = 0;
+  while (trackOffset < midi.length) {
+    expect(midi.subarray(trackOffset, trackOffset + 4).toString()).toBe('MTrk');
+    const trackLength = midi.readUInt32BE(trackOffset + 4);
+    trackOffset += 8 + trackLength;
+    parsedTracks++;
+  }
+  expect(parsedTracks).toBe(midiTrackCount);
+  expect(trackOffset).toBe(midi.length);
   expect(midi.subarray(-4).equals(Buffer.from([0, 0xff, 0x2f, 0]))).toBeTruthy();
 
   const xmlPromise = page.waitForEvent('download');
@@ -84,7 +90,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
       parserError: !!doc.querySelector('parsererror'),
       root: root?.localName,
       version: root?.getAttribute('version'),
-      measures: doc.querySelectorAll('measure').length,
+      measures: doc.querySelector('part')?.querySelectorAll('measure').length || 0,\n      parts: doc.querySelectorAll('part').length,
       notes: doc.querySelectorAll('part > measure note pitch').length,
       rests: doc.querySelectorAll('part > measure note rest').length,
       beats: doc.querySelector('time > beats')?.textContent,
@@ -101,7 +107,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.parserError).toBeFalsy();
   expect(xmlCheck.root).toBe('score-partwise');
   expect(xmlCheck.version).toBe('3.1');
-  expect(xmlCheck.measures).toBe(16);
+  expect(xmlCheck.measures).toBe(16);\n  expect(xmlCheck.parts).toBe(4);
   expect(xmlCheck.notes).toBeGreaterThanOrEqual(8);
   expect(xmlCheck.rests).toBeGreaterThan(0);
   expect(xmlCheck.beats).toBe('6');
