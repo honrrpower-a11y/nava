@@ -9,66 +9,40 @@ function rng(seed){return()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;retur
 function keyInfo(){let s=($("studioKey-compose")?.value||"").toLowerCase();let m=s.match(/\b([a-g])\s*(#|b)?\s*(major|minor|ماژور|مینور)?\b/i);let fa=[["دو",0],["ر",2],["می",4],["فا",5],["سل",7],["لا",9],["سی",11]];let fm=fa.find(([n])=>s.includes(n));let root=m?names.indexOf(m[1].toUpperCase()+(m[2]==="#"?"#":"")):(fm?fm[1]:0);let minor=/minor|مینور/.test(s);return{root:root<0?0:root,scale:minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]}}
 function make(){
  const k=keyInfo(),bpm=Math.max(30,Math.min(240,Number($("studioTempo-compose")?.value)||92)),meter=$("studioMeter-compose")?.value||"4/4",mi=window.NAVACompositionCore.meterInfo(meter),style=$("studioStyle-compose")?.value||"آزاد",brief=$("studioBrief-compose")?.value||"",seed=(Math.random()*0xffffffff)>>>0,r=rng(seed),minor=k.scale[2]===3;
- const progressions=minor?[[0,5,6,4,0,3,4,0],[0,3,5,4,6,3,4,0],[0,6,3,7,0,5,4,0]]:[[0,5,3,4,0,5,4,0],[0,3,5,4,0,2,5,0],[0,5,1,4,0,3,4,0]];
- const progression=progressions[Math.floor(r()*progressions.length)];
- const degrees=Array.from({length:32},(_,i)=>progression[(i+Math.floor(i/8))%progression.length]);
+ const progressions=minor?[[0,5,6,4,0,3,4,0],[0,3,5,4,6,3,4,0],[0,6,3,7,0,5,4,0]]:[[0,5,3,4,0,3,4,0],[0,3,5,4,0,2,4,0],[0,5,1,4,0,3,4,0]];
+ const progression=progressions[Math.floor(r()*progressions.length)],degrees=Array.from({length:32},(_,i)=>progression[i%8]);
  const chords=degrees.map(d=>{const root=60+k.root+k.scale[d],third=60+k.root+k.scale[(d+2)%7]+(d+2>=7?12:0),fifth=60+k.root+k.scale[(d+4)%7]+(d+4>=7?12:0);return[root-12,third-12,fifth-12]});
- // A memorable four-bar theme, a varied answer, a contrasting development,
- // then a return and a clear tonic cadence. Rhythm is phrase-shaped, not random.
- const rhythmPatterns=[
-  [[0,.5],[.5,.5],[1,1],[2,.5],[2.5,.5],[3,1]],
-  [[0,1],[1,.5],[1.5,.5],[2,1],[3,.5],[3.5,.5]],
-  [[0,.5],[.5,1],[1.5,.5],[2,.5],[2.5,.5],[3,1]],
-  [[0,1.5],[1.5,.5],[2,1],[3,1]]
- ];
- const phraseDegrees=[
-  [0,2,4,2,1,0],[1,2,3,2,1,2],[2,4,5,4,2,1],[1,2,1,0,0,0]
- ];
- const melody=[],barPatterns=[];
- const scaleBeat=mi.beats/4;
+ const rhythmPatterns=[[[0,.5],[.5,.5],[1,1],[2,.5],[2.5,.5],[3,1]],[[0,1],[1,.5],[1.5,.5],[2,1],[3,.5],[3.5,.5]],[[0,.5],[.5,1],[1.5,.5],[2,.5],[2.5,.5],[3,1]],[[0,1.5],[1.5,.5],[2,1],[3,1]]];
+ const motif=[0,2,4,2,1,0],melody=[],scaleBeat=mi.beats/4;
  for(let bar=0;bar<16;bar++){
-  const section=bar<4?0:bar<8?1:bar<12?2:3;
-  const phraseBar=bar%4,pattern=rhythmPatterns[(phraseBar+(section===2?1:0))%rhythmPatterns.length];
-  const base=phraseDegrees[phraseBar];
-  const transposition=section===1?(phraseBar===3?0:1):section===2?(phraseBar===0?2:1):0;
-  const octaveLift=section===2&&phraseBar>=1?12:0;
-  const events=[];
+  const section=Math.floor(bar/4),phraseBar=bar%4,pattern=rhythmPatterns[(phraseBar+(section===2?1:0))%rhythmPatterns.length],events=[];
   pattern.forEach(([at,dur],index)=>{
-   const scaledAt=at*scaleBeat,scaledDur=Math.min(dur*scaleBeat,mi.beats-scaledAt);
-   if(scaledAt>=mi.beats-.001||scaledDur<=0)return;
-   let degree=base[index%base.length];
-   if(section===1&&index%3===2)degree=Math.max(0,degree-1);
-   if(section===2&&index%2===1)degree=Math.min(6,degree+1);
-   if(section===3&&phraseBar===3&&index>=2)degree=0;
-   const chord=chords[Math.min(chords.length-1,bar*2+(scaledAt>=mi.beats/2?1:0))]||chords[chords.length-1];
-   const chordPcs=chord.map(v=>((v%12)+12)%12),pitchClass=(k.root+k.scale[degree])%12;
-   if(index===0&&bar%4!==0&&!chordPcs.includes(pitchClass)){
-    const chordDegree=k.scale.findIndex(v=>(k.root+v)%12===chordPcs[0]);if(chordDegree>=0)degree=chordDegree;
-   }
-   const midi=60+k.root+k.scale[degree]+octaveLift+(section===2&&phraseBar===2?12:0);
-   const accent=(index===0||index===3)?1.0:.82;
-   const velocity=Math.round(88*accent);
-   events.push({midi,beats:scaledDur,bar,beat:scaledAt,velocity});
+   const beat=at*scaleBeat,beats=Math.min(dur*scaleBeat,mi.beats-beat);if(beat>=mi.beats-.001||beats<=0)return;
+   let degree=motif[index%motif.length];
+   if(section===1){degree=[0,2,3,2,1,3][index%6];if(phraseBar===3&&index>=4)degree=0}
+   if(section===2){degree=[2,4,5,3,4,2][index%6];if(phraseBar===2)degree=Math.min(6,degree+1)}
+   if(section===3){degree=[0,2,4,2,1,0][index%6];if(phraseBar===3&&index>=3)degree=0}
+   if(phraseBar===0&&index===0)degree=0;
+   const chord=chords[Math.min(chords.length-1,bar*2+(beat>=mi.beats/2?1:0))],pcs=chord.map(v=>((v%12)+12)%12);
+   let midi=60+k.root+k.scale[degree];
+   if(index===0&&!pcs.includes(midi%12)){const chordDegree=k.scale.findIndex(v=>(k.root+v)%12===pcs[0]);if(chordDegree>=0)midi=60+k.root+k.scale[chordDegree]}
+   midi+=section===2&&phraseBar>=1?12:0;if(section===3&&phraseBar===3&&index>=3)midi=60+k.root;
+   events.push({midi,beats,bar,beat,velocity:Math.round(88*(index===0?1:index===2||index===4?.9:.76))});
   });
-  // Small phrase-end breath; never truncate a note or create overlaps.
   if(events.length&&phraseBar===3){const last=events[events.length-1];if(last.beat+last.beats>=mi.beats-.001)last.beats=Math.max(.25,last.beats-.25*scaleBeat)}
-  melody.push(...events);barPatterns.push(pattern.map(v=>v.join(":")).join(","));
+  melody.push(...events);
  }
- const leadInstrument=$("studioInstruments-compose")?.value||"piano";
  const bassNotes=[],harmonyNotes=[];
  chords.forEach((ch,i)=>{
-  const bar=Math.floor(i/2),beat=(i%2)*(mi.beats/2),beats=mi.beats/2,bassMidi=Math.max(28,Math.min(52,Math.min(...ch)-12));
-  bassNotes.push({midi:bassMidi,bar,beat,beats,velocity:76});
-  // Broken-chord accompaniment gives the harmony a recognizable pulse,
-  // instead of stacking the same block chord on every beat.
-  ch.forEach((midi,n)=>harmonyNotes.push({midi:midi+12,bar,beat:beat+(n===0?0:n===1?.22:.44),beats:Math.max(.25,beats*.48),velocity:n===0?56:43}));
+  const bar=Math.floor(i/2),half=mi.beats/2,beat=(i%2)*half,root=ch[0]+12,fifth=ch[2]+12;
+  bassNotes.push({midi:Math.max(28,Math.min(52,root)),bar,beat,beats:Math.max(.5,half*.82),velocity:bar%4===3?84:72});
+  if(half>=1.5)bassNotes.push({midi:Math.max(28,Math.min(52,fifth-12)),bar,beat:beat+half*.58,beats:Math.max(.25,half*.28),velocity:52});
+  const arp=[ch[0]+12,ch[1]+12,ch[2]+12,ch[1]+12],slots=Math.max(2,Math.round(half*2));
+  for(let n=0;n<slots;n++)harmonyNotes.push({midi:arp[n%arp.length],bar,beat:beat+n*(half/slots),beats:Math.max(.2,Math.min(.5,half/slots*.82)),velocity:n===0?57:42});
  });
- const tracks=[
-  {id:"lead",name:"ملودی اصلی",instrument:leadInstrument,role:"lead",notes:melody},
-  {id:"bass",name:"خط باس",instrument:"bass",role:"bass",notes:bassNotes},
-  {id:"harmony",name:"آرپژ و همراهی",instrument:"strings",role:"harmony",notes:harmonyNotes}
- ];
- return{k,bpm,meter,style,brief,melody,chords,tracks,seed,barPatterns,bars:16};
+ const leadInstrument=$("studioInstruments-compose")?.value||"piano";
+ const tracks=[{id:"lead",name:"ملودی اصلی",instrument:leadInstrument,role:"lead",notes:melody},{id:"bass",name:"خط باس",instrument:"bass",role:"bass",notes:bassNotes},{id:"harmony",name:"آرپژ و همراهی",instrument:"strings",role:"harmony",notes:harmonyNotes}];
+ return{k,bpm,meter,style,brief,melody,chords,tracks,seed,bars:16};
 }
 function label(n){return names[n%12]+(Math.floor(n/12)-1)}
 function durationLabel(n,denominator){let q=n*4/denominator;if(Math.abs(q-4)<.001)return"گرد";if(Math.abs(q-2)<.001)return"سفید";if(Math.abs(q-1)<.001)return"سیاه";if(Math.abs(q-.5)<.001)return"چنگ";if(Math.abs(q-.25)<.001)return"دولاچنگ";if(Math.abs(q-1.5)<.001)return"سیاه نقطه‌دار";if(Math.abs(q-3)<.001)return"سفید نقطه‌دار";return q+" ضرب"}
@@ -263,7 +237,7 @@ function buildLocalCompositionAnalysis(target){
  const pitch=range?label(range[0])+" تا "+label(range[1]):"نامشخص";
  const chordCount=Array.isArray(target.chords)?target.chords.length:0;
  return {
-  summary:"تحلیل داخلی NAVI بر اساس نت‌ها و آکوردهای همین پارتیتور انجام شد. به‌دلیل محدودیت سهمیه مدل بیرونی، این تحلیل از داده‌های واقعی پروژه محاسبه شده و پاسخ تولیدشده توسط مدل زبانی نیست.",
+  summary:"این تحلیل محاسباتی بر اساس نت‌ها، کشش‌ها، دامنه ملودی و ساختار آکوردی همین پارتیتور تهیه شده است؛ نه پاسخ تولیدشده توسط مدل زبانی.",
   analysis:{
    keyAndMode:"مرکز تونال "+names[target.k.root]+" "+mode+" است؛ تمپو "+target.bpm+" ضرب در دقیقه و میزان‌نما "+target.meter+" است.",
    harmony:"پارتیتور "+chordCount+" جایگاه آکوردی دارد. همراهی باس در محدوده بم و آرپژ در محدوده میانی طراحی شده تا خط ملودی تنها نماند.",
@@ -280,8 +254,8 @@ window.addEventListener("nava:composition-navi-error",event=>{
   compositionProposal=null;
   renderNaviReply(buildLocalCompositionAnalysis(piece));
   const host=card.querySelector(".composition-navi-response");
-  if(host){const heading=host.querySelector("h3");if(heading)heading.textContent="تحلیل موسیقایی داخلی NAVI";const note=document.createElement("p");note.className="composition-analysis-source";note.textContent="مدل هوش مصنوعی به سقف سهمیه رسیده است؛ این تحلیل از محاسبه مستقیم نت‌ها، کشش‌ها، دامنه ملودی و ساختار آکوردی ساخته شده است.";host.prepend(note)}
-  if(status)status.textContent="تحلیل داخلی موسیقی آماده شد؛ محدودیت سهمیه مدل بیرونی همچنان برقرار است.";
+  if(host){const heading=host.querySelector("h3");if(heading)heading.textContent="تحلیل موسیقایی داخلی NAVI";const note=document.createElement("p");note.className="composition-analysis-source";note.textContent="این تحلیل بر پایه محاسبه مستقیم نت‌ها، کشش‌ها، دامنه ملودی و ساختار آکوردی همین قطعه تهیه شده است.";host.prepend(note)}
+  if(status)status.textContent="تحلیل موسیقایی داخلی آماده شد.";
   return;
  }
  if(status)status.textContent="NAVI نتوانست تحلیل را کامل کند: "+message;
