@@ -55,7 +55,7 @@ test("composition studio sends the user's musical brief without a generated scaf
   expect(capturedRequest.headers.authorization).toBe('Bearer playwright-composition-session');
   expect(capturedRequest.body.page).toBe('composePage');
   expect(capturedRequest.body.compositionNavi).toBe(true);
-  expect(capturedRequest.body.message).toContain('ملودی پیانو در لا مینور');
+  expect(capturedRequest.message).toContain('ملودی پیانو در لا مینور');
   expect(capturedRequest.body.message).toContain('اطلاعات پروژه:');
   const contextStart = capturedRequest.body.message.lastIndexOf('\n{');
   expect(contextStart).toBeGreaterThan(-1);
