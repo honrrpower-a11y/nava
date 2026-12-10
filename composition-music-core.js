@@ -77,7 +77,7 @@ function validateProposal(value,current){
   if(ids.has(id)||!instrument||!role||!Array.isArray(notes)||notes.length<4||notes.length>512)throw Error("مشخصات یکی از پارت‌های تنظیم کامل یا معتبر نیست.");ids.add(id);
   const cleanNotes=notes.map(n=>{const midi=Number(n.midi),beats=Number(n.beats),bar=Number(n.bar),beat=Number(n.beat),velocity=n.velocity===undefined?86:Number(n.velocity);if(!Number.isInteger(midi)||midi<24||midi>100||!Number.isFinite(beats)||beats<=0||beats>meterInfo(current.meter).beats||!Number.isInteger(bar)||bar<0||bar>=16||!Number.isFinite(beat)||beat<0||beat>=meterInfo(current.meter).beats||beat+beats>meterInfo(current.meter).beats+1e-8||!Number.isInteger(velocity)||velocity<1||velocity>127)throw Error("یکی از نت‌های پارت "+(index+1)+" خارج از محدودهٔ اجرایی است.");return{midi,beats,bar,beat,velocity}});
   cleanNotes.sort((a,b)=>a.bar-b.bar||a.beat-b.beat);
-  if(!/chord|pad|harmony|آکورد|هارمونی/i.test(role)){let end=-1;for(const n of cleanNotes){const at=n.bar*meterInfo(current.meter).beats+n.beat;if(at<end-1e-8)throw Error("نت‌های پارت "+(index+1)+" هم‌پوشانی دارند.");end=at+n.beats}}
+  let end=-1,lastAt=-1;for(const n of cleanNotes){const at=n.bar*meterInfo(current.meter).beats+n.beat,simultaneous=/chord|pad|harmony|آکورد|هارمونی/i.test(role)&&Math.abs(at-lastAt)<1e-8;if(at<end-1e-8&&!simultaneous)throw Error("نت‌های پارت "+(index+1)+" هم‌پوشانی نامعتبر دارند؛ فقط نت‌های هم‌زمان یک آکورد می‌توانند روی هم قرار بگیرند.");end=Math.max(end,at+n.beats);lastAt=at}
   return{id,name:String(track.name||instrument),instrument,role,notes:cleanNotes};
  });
  const leadTrack=clean.find(t=>/lead|melody|ملودی/i.test(t.role+" "+t.name))||clean[0];
