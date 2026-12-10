@@ -124,7 +124,9 @@ test('composition studio sends its musical context to authenticated NAVI and ren
   expect(capturedRequest.body.page).toBe('composePage');
   expect(capturedRequest.body.message).toContain('ملودی پیانو در لا مینور');
   expect(capturedRequest.body.message).toContain('اطلاعات پروژه:');
-  const projectContext = JSON.parse(capturedRequest.body.message.split('اطلاعات پروژه:\\n').at(-1));
+  const contextStart = capturedRequest.body.message.lastIndexOf('\\n{');
+  expect(contextStart).toBeGreaterThan(-1);
+  const projectContext = JSON.parse(capturedRequest.body.message.slice(contextStart + 1));
   expect(projectContext).toMatchObject({
     style: 'مینیمال',
     key: 'A minor',
