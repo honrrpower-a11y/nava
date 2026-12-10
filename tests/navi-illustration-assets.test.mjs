@@ -62,3 +62,15 @@ test("NAVI includes people, movement, health and finance PNG illustrations with 
   }
   assert.ok(manifest.assets.every(asset => asset.format === "png" && asset.path.endsWith(".png")));
 });
+
+test("NAVI chooses new PNG people and topic illustrations from scene meaning", () => {
+  for (const expression of [
+    /دویدن[\s\S]*?return \["person-running"\]/,
+    /عضله[\s\S]*?return \["muscle"\]/,
+    /معلم[\s\S]*?return \["teacher"\]/,
+    /دانشمند[\s\S]*?return \["scientist"\]/,
+    /هنرمند[\s\S]*?return \["artist"\]/,
+    /درآمد[\s\S]*?return \["money-bag"\]/,
+    /پرستار[\s\S]*?return \["person-health-worker"\]/
+  ]) assert.match(video, expression);
+});

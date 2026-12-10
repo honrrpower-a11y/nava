@@ -504,7 +504,14 @@
         if (/کباب|آشپزی|پخت.?و.?پز|طرز تهیه|دستور پخت|سرخ.?کردن|روغن داغ/.test(context)) return ["utensils"];
         if (/زولبیا|شیرینی/.test(context)) return ["cookingpot"];
         if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(context)) return ["broccoli"];
-        if (/پیاده.?روی|شنا|دویدن|ورزش|تمرین|عضله|بدنساز|حرکت بدنی/.test(context)) return ["running-shoe"];
+        if (/دویدن|دوندگی|دونده/.test(context)) return ["person-running"];
+        if (/عضله|قدرت عضلانی|بدنساز|تمرین مقاومتی|وزنه/.test(context)) return ["muscle"];
+        if (/پیاده.?روی|شنا|ورزش|تمرین|حرکت بدنی/.test(context)) return ["running-shoe"];
+        if (/معلم|مدرس|آموزگار/.test(context)) return ["teacher"];
+        if (/دانشمند|آزمایشگاه|پژوهشگر|تحقیق علمی/.test(context)) return ["scientist"];
+        if (/نقاش|هنرمند|طراحی هنری|هنرهای تجسمی/.test(context)) return ["artist"];
+        if (/پزشک|پرستار|درمانگر|کادر درمان/.test(context)) return ["person-health-worker"];
+        if (/پول|درآمد|سود|سرمایه|مالی|بودجه|فروش/.test(context)) return ["money-bag"];
         if (/رادیکال|فرمول|معادله|ریاضی|مایکروسافت.?ورد|\bword\b|سند|واژه.?پرداز/.test(context)) return ["laptop"];
         if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(context)) return ["book"];
         if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(context)) return ["anatomical-heart"];
