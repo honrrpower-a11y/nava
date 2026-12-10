@@ -25,3 +25,8 @@ a.match(notationXml,/<type>half<\/type>/);
 a.match(notationXml,/<type>quarter<\/type>/);
 a.match(notationXml,/<type>eighth<\/type>/);
 a.match(notationXml,/<rest\/><duration>/);
+
+const variedMelody=Array.from({length:11},(_,i)=>({midi:60+i%7,bar:Math.floor(i/3),beat:[0,1,2][i%3],beats:1}));
+const variedProposal=c.validateProposal({kind:"nava-composition-proposal",proposal:{melody:variedMelody,chords:rhythmicCurrent.chords}},rhythmicCurrent);
+a.equal(variedProposal.melody.length,11);
+a.throws(()=>c.validateProposal({kind:"nava-composition-proposal",proposal:{melody:[],chords:rhythmicCurrent.chords}},rhythmicCurrent));
