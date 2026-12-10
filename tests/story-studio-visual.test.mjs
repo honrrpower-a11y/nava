@@ -61,7 +61,7 @@ test("NAVI can request optional user photos per slide and the renderer uses them
 });
 
 test("Story design requests are isolated from chat history and memory", () => {
-  assert.match(app, /isolatedContext: isHomePage \|\| options\.videoPlan === true \|\| storyPlan \|\| options\.seoReport === true \|\| options\.seoStrategy === true \|\| options\.seoAction === true/);
+  assert.match(app, /isolatedContext: isHomePage \|\| options\.videoPlan === true \|\| storyPlan \|\| options\.compositionNavi === true \|\| options\.seoReport === true \|\| options\.seoStrategy === true \|\| options\.seoAction === true/);
   assert.match(app, /saveThisMessageToMemory = options\.videoPlan === true \|\| storyPlan \|\| seoReport \|\| seoStrategy \|\| seoAction/);
   assert.match(app, /history: isHomePage \\|\\| options\\.videoPlan === true \\|\\| storyPlan \\|\\| seoReport \\|\\| seoStrategy \\|\\| seoAction \\? \\[\\]/);
 });
