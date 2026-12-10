@@ -25,14 +25,14 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 
   await page.evaluate(() => {
     class FakeAudioContext {
-      constructor(){this.state='running';this.currentTime=0;this.destination={};this.started=0;}
-      createOscillator(){const owner=this;return {frequency:{value:0},connect(){},start(){owner.started++;},stop(){}};}
+      constructor(){this.state='running';this.currentTime=0;this.destination={};window.__compositionAudioStarted=0;}
+      createOscillator(){const owner=this;return {frequency:{value:0},connect(){},start(){window.__compositionAudioStarted++;},stop(){}};}
       createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
     }
     window.AudioContext=FakeAudioContext;
   });
   await editor.locator('#compositionPlay').click();
-  await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBe(0);
+  await expect.poll(() => page.evaluate(() => window.__compositionAudioStarted || 0)).toBeGreaterThan(0);
   const firstNote = editor.locator('[data-note-index="0"]');
   const before = await firstNote.inputValue();
   const after = String(Number(before) === 72 ? 71 : Number(before) + 1);
