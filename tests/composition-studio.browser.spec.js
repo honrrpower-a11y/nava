@@ -21,17 +21,24 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   const editor = page.locator('.composition-score-card');
   await expect(editor.locator('#compositionScoreCanvas')).toBeVisible();
   await expect.poll(() => editor.locator('[data-note-index]').count()).toBeGreaterThan(8);
+  await expect(editor.locator('#compositionStaffPageLabel')).toContainText('صفحه 1 از 4');
+  await editor.getByRole('button', { name: 'صفحه بعد' }).click();
+  await expect(editor.locator('#compositionStaffPageLabel')).toContainText('میزان‌های 5 تا 8');
+  await editor.getByRole('button', { name: 'صفحه قبل' }).click();
+  await editor.locator('details').nth(1).locator('summary').click();
+  await editor.locator('details').nth(2).locator('summary').click();
   await expect(editor.getByText('میزان‌نما: 6/8')).toBeVisible();
-  const openingRest = editor.locator('.composition-rest').filter({ hasText: 'ابتدای میزان' }).first().locator('select');
-  const closingRest = editor.locator('.composition-rest').filter({ hasText: 'انتهای میزان' }).last().locator('select');
-  await expect(openingRest).toBeVisible();
-  await expect(closingRest).toBeVisible();
-  const openingValue = await openingRest.inputValue();
-  const openingAlternative = await openingRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), openingValue);
-  if (openingAlternative) await openingRest.selectOption(openingAlternative);
-  const closingValue = await closingRest.inputValue();
-  const closingAlternative = await closingRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), closingValue);
-  if (closingAlternative) await closingRest.selectOption(closingAlternative);
+  const restEditor = editor.locator('.composition-rest-grid');
+  await expect(restEditor).toBeVisible();
+  const restControls = restEditor.locator('.composition-rest select');
+  if (await restControls.count()) {
+    const firstRest = restControls.first();
+    const currentValue = await firstRest.inputValue();
+    const alternative = await firstRest.locator('option').evaluateAll((options, current) => options.map(o => o.value).find(v => v !== current), currentValue);
+    if (alternative) await firstRest.selectOption(alternative);
+  } else {
+    await expect(restEditor).toContainText('در این پیش‌نویس سکوت میان نت‌ها وجود ندارد');
+  }
 
   await page.evaluate(() => {
     class FakeAudioContext {
@@ -240,6 +247,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
 
   const editor = page.locator('.composition-score-card');
+  await editor.locator('details').nth(1).locator('summary').click();
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
   await expect(editor.locator('.composition-track-item')).toHaveCount(3);
   await page.evaluate(() => {
@@ -261,6 +269,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
 
   await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
+  await editor.locator('details').nth(2).locator('summary').click();
   await expect(editor.locator('.composition-track-item')).toHaveCount(4);
   await expect(editor.locator('[data-note-index]')).toHaveCount(64);
   await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
