@@ -257,7 +257,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   });
   await editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' }).click();
   await expect.poll(() => page.evaluate(() => window.__naviProposalAudioStarted || 0)).toBeGreaterThan(0);
-  await expect(editor.locator('.composition-status-live')).toContainText('پخش نت‌ها زمان‌بندی شد');
+  await expect(editor.locator('.composition-status-live')).toContainText('زمان‌بندی مرحله‌ای پیش‌نمایش آغاز شد');
 
   await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
