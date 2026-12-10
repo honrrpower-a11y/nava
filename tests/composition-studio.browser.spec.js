@@ -85,7 +85,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
 });
 
 
-test('composition studio sends its musical context to authenticated NAVI and renders the real reply', async ({ page }) => {
+test('composition studio sends musical context and safely preserves the draft when NAVI returns text only', async ({ page }) => {
   const pageErrors = [];
   let capturedRequest = null;
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -136,6 +136,7 @@ test('composition studio sends its musical context to authenticated NAVI and ren
   });
 
   await expect(page.locator('.composition-navi-response')).toContainText('مد لا مینور');
-  await expect(page.locator('.composition-status-live')).toContainText('به‌صورت خودکار نت‌های پارتیتور را تغییر نمی‌دهد.');
+  await expect(page.locator('.composition-status-live')).toContainText('خروجی ساختاریافتهٔ نت و آکورد دریافت نشد؛ پارتیتور تغییر نکرد.');
+  await expect(page.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
