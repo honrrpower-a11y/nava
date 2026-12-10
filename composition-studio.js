@@ -64,11 +64,11 @@ ctx.__navaMaster=master;
 function voice(midi,start,duration,velocity,patch){
 const f=440*Math.pow(2,(midi-69)/12),amp=ctx.createGain(),filter=ctx.createBiquadFilter();
 filter.type="lowpass";filter.frequency.setValueAtTime(patch.cutoff,start);filter.Q.value=.55;
-amp.gain.setValueAtTime(.0001,start);amp.gain.linearRampToValueAtTime(Math.max(.008,velocity),start+patch.attack);
-amp.gain.exponentialRampToValueAtTime(Math.max(.006,velocity*patch.sustain),start+patch.attack+patch.decay);
-const releaseAt=Math.max(start+patch.attack+patch.decay,start+duration-patch.release);
+const attack=Math.min(patch.attack,duration*.24),decay=Math.min(patch.decay,duration*.24),sustainAt=start+attack+decay,end=start+duration,releaseAt=Math.max(sustainAt,end-Math.min(patch.release,duration*.34));
+amp.gain.setValueAtTime(.0001,start);amp.gain.linearRampToValueAtTime(Math.max(.008,velocity),start+attack);
+amp.gain.exponentialRampToValueAtTime(Math.max(.006,velocity*patch.sustain),sustainAt);
 amp.gain.setValueAtTime(Math.max(.006,velocity*patch.sustain),releaseAt);
-amp.gain.exponentialRampToValueAtTime(.0001,start+duration);
+amp.gain.exponentialRampToValueAtTime(.0001,end);
 filter.connect(amp);amp.connect(ctx.__navaMaster);
 patch.partials.forEach(([ratio,gain],index)=>{const osc=ctx.createOscillator(),level=ctx.createGain();osc.type=index===0?"sawtooth":"sine";osc.frequency.setValueAtTime(f*ratio,start);level.gain.value=gain;osc.connect(level);level.connect(filter);osc.start(start);osc.stop(start+duration+.04)});
 if(patch.vibrato){const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=5.1;depth.gain.value=patch.vibrato;lfo.connect(depth);depth.connect(filter.frequency);lfo.start(start+.12);lfo.stop(start+duration)}
@@ -80,7 +80,7 @@ initAudio();if(ctx.state==="suspended")await ctx.resume();
 const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),patch=getPatch(target),unit=4/mi.denominator;
 target.melody.forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)});
 const totalBeats=4*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
-(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92);voice(m,start,dur,.022,chordPatch)}));
+(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));
 }
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
