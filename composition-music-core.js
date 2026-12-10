@@ -28,4 +28,5 @@ function validateProposal(value,current){
  const bpm=q.bpm===undefined?current.bpm:Number(q.bpm);if(!Number.isFinite(bpm)||bpm<30||bpm>240)throw Error("تمپوی پیشنهادی باید بین ۳۰ تا ۲۴۰ باشد.");
  return{...current,melody:cleanMelody,chords:chords.map(ch=>ch.map(Number)),bpm};
 }
-\nlet api={meterInfo,vlq,midiBytes,musicXml ,analyze,validateProposal,pitchClass};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
+
+let api={meterInfo,vlq,midiBytes,musicXml ,analyze,validateProposal,pitchClass};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
