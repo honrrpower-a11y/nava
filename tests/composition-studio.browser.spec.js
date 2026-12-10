@@ -109,7 +109,7 @@ test('composition editor renders, edits notes, and exports valid MIDI and MusicX
   expect(xmlCheck.root).toBe('score-partwise');
   expect(xmlCheck.version).toBe('3.1');
   expect(xmlCheck.measures).toBe(16);
-  expect(xmlCheck.parts).toBe(2);
+  expect(xmlCheck.parts).toBe(3);
   expect(xmlCheck.notes).toBeGreaterThanOrEqual(8);
   expect(xmlCheck.rests).toBeGreaterThan(0);
   expect(xmlCheck.beats).toBe('6');
@@ -238,6 +238,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
 
   const editor = page.locator('.composition-score-card');
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
+  await expect(editor.locator('.composition-track-item')).toHaveCount(3);
   await page.evaluate(() => {
     class FakeAudioContext {
       constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;}
@@ -253,7 +254,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   });
   await editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' }).click();
   await expect.poll(() => page.evaluate(() => window.__naviProposalAudioStarted || 0)).toBeGreaterThan(0);
-  await expect(editor.locator('.composition-status-live')).toContainText('پیش‌نمایش در حال پخش است.');
+  await expect(editor.locator('.composition-status-live')).toContainText('پخش نت‌ها زمان‌بندی شد');
 
   await expect(editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
   await editor.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();

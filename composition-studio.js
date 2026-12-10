@@ -34,7 +34,11 @@ function make(){
   barPatterns.push(pattern.join(","));
  }
  const finalBar=melody.filter(n=>n.bar===15),lastNote=finalBar[finalBar.length-1];if(lastNote&&lastNote.beat+lastNote.beats>=mi.beats-.001)lastNote.beats=Math.max(.25,lastNote.beats-.5);
- return{k,bpm,meter,style,brief,melody,chords,seed,barPatterns,bars:16};
+ const leadInstrument=$("studioInstruments-compose")?.value||"piano";
+const bassNotes=[],harmonyNotes=[];
+chords.forEach((ch,i)=>{const bar=Math.floor(i/2),beat=(i%2)*(mi.beats/2),beats=mi.beats/2,bassMidi=Math.max(28,Math.min(52,Math.min(...ch)-12));bassNotes.push({midi:bassMidi,bar,beat,beats,velocity:72});ch.forEach(midi=>harmonyNotes.push({midi,bar,beat,beats,velocity:54}))});
+const tracks=[{id:"lead",name:"ملودی اصلی",instrument:leadInstrument,role:"lead",notes:melody},{id:"bass",name:"خط باس",instrument:"bass",role:"bass",notes:bassNotes},{id:"harmony",name:"همراهی هارمونیک",instrument:"piano",role:"harmony",notes:harmonyNotes}];
+return{k,bpm,meter,style,brief,melody,chords,tracks,seed,barPatterns,bars:16};
 }
 function label(n){return names[n%12]+(Math.floor(n/12)-1)}
 function durationLabel(n,denominator){let q=n*4/denominator;if(Math.abs(q-4)<.001)return"گرد";if(Math.abs(q-2)<.001)return"سفید";if(Math.abs(q-1)<.001)return"سیاه";if(Math.abs(q-.5)<.001)return"چنگ";if(Math.abs(q-.25)<.001)return"دولاچنگ";if(Math.abs(q-1.5)<.001)return"سیاه نقطه‌دار";if(Math.abs(q-3)<.001)return"سفید نقطه‌دار";return q+" ضرب"}
@@ -74,7 +78,7 @@ cursor=finish;
 if(cursor<total-.001)restMark(timeX(cursor)+(right-timeX(cursor))/2,total-cursor);
 x.fillStyle="currentColor";x.font="11px sans-serif";x.fillText("نمایش تقریبی نت‌ها، کشش‌ها و سکوت‌ها",left,212);
 }
-function playSafely(target){const status=card.querySelector(".composition-status-live");if(status)status.textContent="در حال آماده‌سازی پیش‌نمایش صوتی…";play(target).then(()=>{if(status)status.textContent="پیش‌نمایش در حال پخش است.";}).catch(error=>{if(status)status.textContent="پخش پیش‌نمایش ناموفق بود: "+String(error?.message||error);});}
+function playSafely(target){const status=card.querySelector(".composition-status-live");if(status)status.textContent="در حال آماده‌سازی پیش‌نمایش صوتی…";play(target).then(()=>{if(status)status.textContent="پخش نت‌ها زمان‌بندی شد؛ این وضعیت به‌تنهایی شنیده‌شدن صدا از بلندگوی دستگاه را تأیید نمی‌کند."}).catch(error=>{if(status)status.textContent="پخش پیش‌نمایش ناموفق بود: "+String(error?.message||error);});}
 function render(){
 const denominator=window.NAVACompositionCore.meterInfo(piece.meter).denominator;
 const noteItems=piece.melody.map((n,i)=>{
@@ -104,12 +108,12 @@ return{name:"synth",partials:[[1,1],[2,.24],[3,.08]],attack:.018,decay:.2,sustai
 function initAudio(){
 if(ctx)return;
 const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
-const master=ctx.createGain();master.gain.value=.72;
+const master=ctx.createGain();master.gain.value=.9;
 const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=3;comp.attack.value=.008;comp.release.value=.22;
-const dry=ctx.createGain();dry.gain.value=.82;master.connect(dry);dry.connect(comp);
+const dry=ctx.createGain();dry.gain.value=.95;master.connect(dry);dry.connect(comp);
 const convolver=ctx.createConvolver(),length=Math.floor(ctx.sampleRate*1.65),impulse=ctx.createBuffer(2,length,ctx.sampleRate);
 for(let ch=0;ch<2;ch++){const data=impulse.getChannelData(ch);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,2.7)}
-convolver.buffer=impulse;const wet=ctx.createGain();wet.gain.value=.22;master.connect(convolver);convolver.connect(wet);wet.connect(comp);comp.connect(ctx.destination);
+convolver.buffer=impulse;const wet=ctx.createGain();wet.gain.value=.12;master.connect(convolver);convolver.connect(wet);wet.connect(comp);comp.connect(ctx.destination);
 ctx.__navaMaster=master;
 }
 function voice(midi,start,duration,velocity,patch){
@@ -127,10 +131,13 @@ async function play(target=piece){
 if(!target||!Array.isArray(target.melody))throw Error("ملودی برای پخش موجود نیست.");
 const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error("مرورگر از پخش صوت پشتیبانی نمی‌کند.");
 initAudio();if(ctx.state!=="running")await ctx.resume();if(ctx.state!=="running")throw Error("مرورگر اجازهٔ شروع صدای پیش‌نمایش را نداد؛ یک‌بار دیگر دکمهٔ پخش را لمس کن.");
-const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),unit=4/mi.denominator;
-if(Array.isArray(target.tracks)&&target.tracks.length){target.tracks.forEach(track=>{const patch=getPatch(target,track.instrument);(track.notes||[]).forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,Math.max(.025,Math.min(.16,(n.velocity||86)/900)),patch)})})}else{const patch=getPatch(target);target.melody.forEach(n=>{const start=now+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)})}
-if(!Array.isArray(target.tracks)||!target.tracks.length){const patch=getPatch(target),totalBeats=(target.bars||16)*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
-(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=now+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));}
+const now=ctx.currentTime+.08,beat=60/target.bpm,mi=window.NAVACompositionCore.meterInfo(target.meter),unit=4/mi.denominator,hasTracks=Array.isArray(target.tracks)&&target.tracks.length>0;
+const scheduledNotes=hasTracks?target.tracks.flatMap(track=>Array.isArray(track.notes)?track.notes:[]):target.melody;
+const firstEventBeat=hasTracks&&scheduledNotes.length?Math.min(...scheduledNotes.map(n=>n.bar*mi.beats+n.beat)):0;
+const origin=now-firstEventBeat*unit*beat;
+if(hasTracks){target.tracks.forEach(track=>{const patch=getPatch(target,track.instrument);(track.notes||[]).forEach(n=>{const start=origin+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,Math.max(.035,Math.min(.2,(n.velocity||86)/550)),patch)})})}else{const patch=getPatch(target);target.melody.forEach(n=>{const start=origin+(n.bar*mi.beats+n.beat)*unit*beat,dur=Math.max(.06,n.beats*unit*beat*.94);voice(n.midi,start,dur,.105,patch)})}
+if(!hasTracks){const patch=getPatch(target),totalBeats=(target.bars||16)*mi.beats*unit,slot=totalBeats/Math.max(1,target.chords?.length||1),chordPatch={...patch,attack:Math.max(.04,patch.attack),sustain:.12,release:.28,cutoff:Math.min(3200,patch.cutoff)};
+(target.chords||[]).forEach((ch,i)=>ch.forEach((m,j)=>{const start=origin+i*slot*beat+j*.012,dur=Math.max(.1,slot*beat*.92),pitch=m<24?36+(m%12):m;voice(pitch,start,dur,.022,chordPatch)}));}
 }
 function generateComposition(){
 if(!window.NAVACompositionCore){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";return}
