@@ -2897,6 +2897,16 @@ export async function requestGemini({
         return result;
       } catch (fallbackError) {
         fallbackErrors.push(fallbackError);
+        // A model can be unavailable in a particular API project even when
+        // another model is enabled. Do not let one fallback 404 block the
+        // remaining configured fallback models.
+        if (Number(fallbackError.httpStatus) === 404) {
+          console.warn("[NAVI] Gemini fallback model is unavailable; continuing fallback chain", {
+            fallbackModel,
+            httpStatus: 404
+          });
+          continue;
+        }
         if (!shouldUseNaviGeminiFallback(fallbackError)) {
           fallbackError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
           fallbackError.fallbackModelsTried = fallbackErrors.length;
@@ -2906,10 +2916,18 @@ export async function requestGemini({
       }
     }
 
-    const finalError = fallbackErrors[fallbackErrors.length - 1] || primaryError;
+    // Preserve the actionable quota diagnosis when every fallback is
+    // unavailable or exhausted, instead of replacing it with a later 404.
+    const finalError =
+      fallbackErrors.find(error => error.dailyQuotaExceeded === true) ||
+      (primaryError.dailyQuotaExceeded === true ? primaryError : null) ||
+      fallbackErrors[fallbackErrors.length - 1] ||
+      primaryError;
     finalError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
     finalError.fallbackModelsTried = fallbackErrors.length;
-    finalError.fallbackModel = NAVI_GEMINI_FALLBACK_MODELS[NAVI_GEMINI_FALLBACK_MODELS.length - 1];
+    finalError.fallbackModel = fallbackErrors.length
+      ? NAVI_GEMINI_FALLBACK_MODELS[Math.min(fallbackErrors.length - 1, NAVI_GEMINI_FALLBACK_MODELS.length - 1)]
+      : "";
     throw finalError;
   }
 }
