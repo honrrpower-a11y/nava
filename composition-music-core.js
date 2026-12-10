@@ -25,6 +25,10 @@ function validateProposal(value,current){
  const meter=meterInfo(current.meter),barCount=Math.max(1,...current.melody.map(n=>n.bar+1));
  const cleanMelody=melody.map(n=>{const midi=Number(n.midi),beats=Number(n.beats),bar=Number(n.bar),beat=Number(n.beat);if(!Number.isInteger(midi)||midi<36||midi>96||!Number.isFinite(beats)||beats<=0||beats>meter.beats||!Number.isInteger(bar)||bar<0||bar>=barCount||!Number.isFinite(beat)||beat<0||beat>=meter.beats||beat+beats>meter.beats+1e-8||Math.abs(beat*4-Math.round(beat*4))>1e-8||Math.abs(beats*4-Math.round(beats*4))>1e-8)throw Error("یکی از نت‌ها یا جایگاه‌های ریتمیک خارج از محدودهٔ میزان‌نماست.");return{midi,beats,bar,beat}});
  let previousEnd=-1;for(const n of cleanMelody){const at=n.bar*meter.beats+n.beat;if(at<previousEnd-1e-8)throw Error("نت‌های ملودی باید به ترتیب زمانی و بدون هم‌پوشانی باشند.");previousEnd=at+n.beats}
+ const rhythmValues=new Set(cleanMelody.map(n=>Math.round(n.beats*1000)/1000));
+ let internalRestCount=0;const byBar={};cleanMelody.forEach(n=>(byBar[n.bar]??=[]).push(n));Object.values(byBar).forEach(list=>{const ordered=list.slice().sort((a,b)=>a.beat-b.beat);for(let i=1;i<ordered.length;i++)if(ordered[i].beat-(ordered[i-1].beat+ordered[i-1].beats)>.001)internalRestCount++});
+ if(rhythmValues.size<2)throw Error("ریتم پیشنهادی باید دست‌کم دو کشش متفاوت داشته باشد.");
+ if(!/legato|لگاتو|پیوسته/i.test(String(current.style||""))&&internalRestCount<2)throw Error("برای جمله‌بندی ریتمیک، دست‌کم دو سکوت داخلی میان نت‌ها لازم است.");
  if(!Array.isArray(chords)||chords.length!==current.chords.length||chords.some(ch=>!Array.isArray(ch)||ch.length<3||ch.length>4||ch.some(n=>!Number.isInteger(Number(n))||Number(n)<24||Number(n)>84)||new Set(ch.map(pitchClass)).size<3))throw Error("توالی آکورد پیشنهادی معتبر نیست.");
  const bpm=q.bpm===undefined?current.bpm:Number(q.bpm);if(!Number.isFinite(bpm)||bpm<30||bpm>240)throw Error("تمپوی پیشنهادی باید بین ۳۰ تا ۲۴۰ باشد.");
  let k=current.k;
