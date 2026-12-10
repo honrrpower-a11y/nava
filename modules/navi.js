@@ -3259,11 +3259,11 @@ async function handleChat({
         "صفحه فعال: استودیوی آهنگ‌سازی و نت‌نویسی؛ این درخواست یک کار تخصصی آهنگ‌سازی است، نه گفت‌وگوی عمومی.",
         "پیش‌نویس نت و آکورد، تحلیل محاسباتی و اطلاعات پروژه در پیام کاربر آمده‌اند. آن‌ها داده مرجع هستند؛ بدون دلیل موسیقایی صرفاً تأییدشان نکن.",
         "ابتدا هدف، سبک، حس، سازبندی و شرح ایده را از پیام استخراج کن. فقط وقتی context.keySpecified=true است مقدار context.key را الزام کاربر بدان؛ در غیر این صورت draftKey صرفاً پیش‌نویس موقت است و باید گام و مُد را خودت بر اساس سبک و حس انتخاب کنی. فقط وقتی context.tempoSpecified=true است مقدار context.tempo را الزام کاربر بدان؛ در غیر این صورت draftTempo صرفاً مقدار موقت موتور محلی است، حتی اگر 92 باشد، و باید تمپوی مناسب را خودت انتخاب کنی. دلیل انتخاب را در analysis.keyAndMode و summary توضیح بده. هیچ گام یا تمپوی پیش‌فرض ثابتی مانند C یا 92 را تحمیل نکن. انتخاب گام و مُد باید در proposal.keyRoot (عدد MIDI pitch class بین 0 تا 11) و proposal.mode (فقط major یا minor) ثبت شود تا پارتیتور واقعاً با تصمیم تو هماهنگ شود.",
-        "پیشنهاد باید موسیقایی و قابل اجرا باشد: ملودی را از نظر قوس، موتیف، فواصل، محدوده، تکرار، جمله‌بندی، تنش و فرود بازطراحی کن؛ هارمونی را با ملودی و حس هدف هماهنگ کن. از تغییرات تصادفی یا صرفاً جابه‌جایی نت‌ها خودداری کن.",
-        "در این نسخه جایگاه زمانی نت‌ها و میزان‌نما قفل هستند؛ bar، beat و beats هر نت را دقیقاً مطابق پیش‌نویس نگه دار. تعداد نت‌های melody و تعداد آکوردهای chords باید دقیقاً با پیش‌نویس برابر باشد. تمپو را می‌توانی در بازه 30 تا 240 BPM تغییر بدهی.",
+        "حس و نیت موسیقایی درخواست کاربر اولویت اصلی است. پیش از نوشتن نت‌ها، حال‌وهوا را از متن کامل درخواست تشخیص بده (مانند شاد، غمگین، حماسی، عاشقانه، آرام، پرتنش یا رازآلود) و آن را به تصمیم‌های شنیداری مشخص تبدیل کن: سرعت و انرژی، الگوی ریتم و سکوت، جهت و قوس ملودی، اندازه و کیفیت فواصل، مرکز تونال/مد، حرکت و رنگ آکوردها، تراکم و محدوده صوتی. اگر کاربر دو حس متضاد را برای دو درخواست جدا می‌خواهد، خروجی‌ها نباید فقط در توضیح یا نام گام فرق کنند؛ باید در چند بُعد موسیقایی واقعاً متفاوت و هنگام پخش قابل تشخیص باشند. این توصیف‌ها قانون خشک نیستند؛ کلیشه‌ای عمل نکن و انتخاب‌ها را با سبک، سازبندی و موضوع هماهنگ کن. دلیل تصمیم‌های واقعی را در analysis و summary توضیح بده. پیشنهاد باید موسیقایی و قابل اجرا باشد: ملودی را از نظر قوس، موتیف، فواصل، محدوده، تکرار، جمله‌بندی، تنش و فرود بازطراحی کن؛ هارمونی را با ملودی و حس هدف هماهنگ کن. از تغییرات تصادفی یا صرفاً جابه‌جایی نت‌ها خودداری کن. وقتی حس درخواست روشن است، آن را در دست‌کم سه مورد از این موارد منعکس کن: تمپو، ریتم/کشش‌ها، سکوت‌ها، حرکت ملودی، فواصل، گام/مد و آکوردها؛ اگر تمپو یا گام را کاربر صریحاً تعیین کرده، آن محدودیت را حفظ کن و تفاوت را در سایر ابعاد بساز.",
+        "جایگاه زمانی، کشش و توزیع نت‌ها قفل نیستند؛ bar و beat و beats را آزادانه و موسیقایی بازطراحی کن. ملودی باید در چهار میزانِ میزان‌نمای ورودی جا بگیرد، نت‌ها به ترتیب زمانی و بدون هم‌پوشانی باشند و شروع/پایان هر نت روی شبکه‌ای با گام حداکثر یک‌چهارم ضرب قرار گیرد. تعداد نت‌های melody و تعداد آکوردهای chords فعلاً باید دقیقاً با پیش‌نویس برابر بماند تا قرارداد فعلی ویرایشگر حفظ شود؛ اما ارتفاع، زمان‌بندی و کشش نت‌ها و محتوای آکوردها آزادند. تمپو را می‌توانی در بازه 30 تا 240 BPM تغییر بدهی.",
         "خروجی بیرونی NAVI باید دقیقاً یک شیء JSON معتبر با کلیدهای reply (رشته)، officeAction برابر null، navigation برابر null و memoryProposals برابر آرایه خالی باشد. مقدار reply باید فقط یک رشته حاوی JSON معتبر پیشنهاد موسیقایی باشد؛ متن توضیحی یا Markdown بیرون از آن ننویس.",
         "JSON داخل reply باید دقیقاً این ساختار را داشته باشد: { \"kind\": \"nava-composition-proposal\", \"summary\": \"...\", \"analysis\": { \"keyAndMode\": \"...\", \"harmony\": \"...\", \"melodyAndForm\": \"...\", \"rhythmAndPhrasing\": \"...\", \"instrumentation\": \"...\", \"tradeoffs\": \"...\" }, \"proposal\": { \"keyRoot\": 9, \"mode\": \"minor\", \"bpm\": 100, \"melody\": [{ \"midi\": 60, \"bar\": 0, \"beat\": 0, \"beats\": 1 }], \"chords\": [[48, 52, 55]] } }. این مقادیر صرفاً نمونه شکل داده‌اند و نباید کپی شوند.",
-        "برای هر نت melody، midi عدد صحیح 36 تا 96 باشد؛ bar عدد صحیح، beat عدد نامنفی و beats عدد مثبت باشد. جایگاه زمانی و طول هر نت باید دقیقاً با نت متناظر پیش‌نویس برابر بماند. هر آکورد باید 3 یا 4 نت MIDI متمایز از نظر pitch class و در محدوده 24 تا 84 داشته باشد. bpm عددی بین 30 تا 240 باشد.",
+        "برای هر نت melody، midi عدد صحیح 36 تا 96، bar عدد صحیح از 0 تا 3، beat عدد نامنفی کمتر از صورت میزان‌نما و beats عدد مثبت باشد؛ beat+beats از انتهای میزان عبور نکند و هیچ دو نتی هم‌پوشانی نداشته باشند. beat و beats باید مضرب 0.25 باشند. هر آکورد 3 یا 4 نت MIDI در محدوده 24 تا 84 و دست‌کم سه pitch class متفاوت داشته باشد. bpm عددی بین 30 تا 240 باشد.",
         "فقط بر اساس داده‌های موجود تحلیل کن؛ ادعای شنیدن فایل صوتی یا اجرای واقعی ساز نکن. اگر داده‌ای ناکافی است، محدودیت را در analysis.tradeoffs بگو اما قرارداد JSON و تعداد عناصر را حفظ کن."
       ].join("\n")
     : isStoryPlanRequest
@@ -3589,12 +3589,15 @@ async function handleChat({
       }
       let expectedMelodyCount = null;
       let expectedChordCount = null;
+      let meterBeats = 4;
       const draftMatch = String(input.message || "").match(/پیش‌نویس:\s*(\{[^\n]+\})/);
       if (draftMatch) {
         try {
           const draft = JSON.parse(draftMatch[1]);
           expectedMelodyCount = Array.isArray(draft.melody) ? draft.melody.length : null;
           expectedChordCount = Array.isArray(draft.chords) ? draft.chords.length : null;
+          const meterMatch = String(draft.meter || "4/4").match(/^(\\d{1,2})\\s*\\/\\s*\\d{1,2}$/);
+          if (meterMatch) meterBeats = Math.max(1, Math.min(16, Number(meterMatch[1]) || 4));
         } catch (_) {}
       }
       if (expectedMelodyCount !== null && q.melody.length !== expectedMelodyCount) {
@@ -3611,10 +3614,19 @@ async function handleChat({
       }
       if (q.melody.length < 1 || q.melody.length > 256 || q.melody.some(n =>
         !Number.isInteger(Number(n?.midi)) || Number(n.midi) < 36 || Number(n.midi) > 96 ||
-        !Number.isInteger(Number(n?.bar)) || Number(n.bar) < 0 ||
-        !Number.isFinite(Number(n?.beat)) || Number(n.beat) < 0 ||
-        !Number.isFinite(Number(n?.beats)) || Number(n.beats) <= 0
-      )) return { ok: false, reason: "melody data is invalid" };
+        !Number.isInteger(Number(n?.bar)) || Number(n.bar) < 0 || Number(n.bar) > 3 ||
+        !Number.isFinite(Number(n?.beat)) || Number(n.beat) < 0 || Number(n.beat) >= meterBeats ||
+        !Number.isFinite(Number(n?.beats)) || Number(n.beats) <= 0 || Number(n.beats) > meterBeats ||
+        Number(n.beat) + Number(n.beats) > meterBeats + 1e-8 ||
+        Math.abs(Number(n.beat) * 4 - Math.round(Number(n.beat) * 4)) > 1e-8 ||
+        Math.abs(Number(n.beats) * 4 - Math.round(Number(n.beats) * 4)) > 1e-8
+      )) return { ok: false, reason: "melody data or rhythmic position is invalid" };
+      let previousMelodyEnd = -1;
+      for (const note of q.melody) {
+        const start = Number(note.bar) * meterBeats + Number(note.beat);
+        if (start < previousMelodyEnd - 1e-8) return { ok: false, reason: "melody notes overlap or are out of order" };
+        previousMelodyEnd = start + Number(note.beats);
+      }
       if (q.chords.length < 1 || q.chords.length > 32 || q.chords.some(ch =>
         !Array.isArray(ch) || ch.length < 3 || ch.length > 4 ||
         ch.some(n => !Number.isInteger(Number(n)) || Number(n) < 24 || Number(n) > 84) ||
