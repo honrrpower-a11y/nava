@@ -62,5 +62,5 @@ test("semantic PNG illustrations are promoted to a large no-photo scene focal po
   assert.match(renderer, /size=Math\.min\(w\*\.62,h\*\.37\)/);
   assert.match(renderer, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
   assert.match(renderer, /if\(index===heroIconIndex\)return/);
-  assert.match(renderer, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
+  assert.match(video, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
 });
