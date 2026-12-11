@@ -566,14 +566,19 @@
         { type: "circle", x: 18 + (sceneIndex % 3) * 8, y: 82, width: 5, height: 5, color: scene.accentColor || "#e5bd62", opacity: 0.75, rotation: 0, filled: true, motion: "pulse" },
         { type: "wave", x: 78, y: 82, width: 16, height: 5, color: scene.accentColor || "#69c7bd", opacity: 0.55, rotation: 0, filled: false, motion: "draw", cycles: 2 }
       ];
+      const existingTypes = new Set(elements.map(element => element?.type).filter(Boolean));
       for (const shape of safeShapes) {
-        if (elements.length >= 4) break;
-        elements.push(shape);
+        if (elements.length >= 16) break;
+        if (elements.length < 4 || !existingTypes.has(shape.type)) {
+          elements.push(shape);
+          existingTypes.add(shape.type);
+        }
       }
       scene.graphicElements = elements.slice(0, 16);
     });
-    // Validate only after deterministic repair has supplied missing renderer-safe elements.
-    if(!scenes.length&&plan.scenes.some(scene=>!Array.isArray(scene.graphicElements)||scene.graphicElements.length<4||!scene.graphicElements.some(element=>element?.type==="icon"))){resultStatusNavi("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست؛ طرح تولید نشد.");return false;}
+    // A semantic icon is preferred, but a coherent composition may be built
+    // entirely from supported Canvas primitives when no matching PNG exists.
+    if(!scenes.length&&plan.scenes.some(scene=>!Array.isArray(scene.graphicElements)||scene.graphicElements.length<4||new Set(scene.graphicElements.map(element=>element?.type).filter(Boolean)).size<3)){resultStatusNavi("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست؛ طرح تولید نشد.");return false;}
     // NAVI interprets the brief semantically before the renderer validates the plan.
     // Production instructions are metadata, never material that must be printed on screen.
     const normalizeBriefText=value=>String(value||"").toLowerCase()
