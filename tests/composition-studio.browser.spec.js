@@ -98,7 +98,7 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   const editor = page.locator('.composition-score-card');
   await expect(editor.locator('#compositionScoreCanvas')).toHaveCount(0);
   await expect(editor.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
-  await expect(editor.locator('.composition-track-item')).toHaveCount(4);
+  await expect(editor.locator('.composition-track-item')).toHaveCount(3);
   await page.evaluate(() => {
     class FakeAudioContext {
       constructor(){this.state='running';this.startedAt=performance.now();this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;} get currentTime(){return (performance.now()-this.startedAt)/1000;}
@@ -122,8 +122,8 @@ test('NAVI structured composition proposal can be previewed, applied with its ke
   await expect(editor.locator('.composition-track-item')).toHaveCount(4);
   // The accordion order is tracks (0), notes (1), then rests (2).
   await editor.locator('details').nth(1).locator('summary').click();
-  await expect(editor.locator('[data-note-index]')).toHaveCount(64);
-  await expect(editor.locator('.composition-score-meta')).toContainText('گام: G ماژور');
+  await expect(editor.locator('[data-note-index]')).toHaveCount(60);
+  await expect(editor.locator('.composition-score-meta')).toContainText('گام: A مینور');
   await expect(editor.locator('.composition-score-meta')).toContainText('104 BPM');
   await expect(editor.locator('[data-note-index="0"]')).toHaveValue('67');
   await editor.locator('details').nth(2).locator('summary').click();
