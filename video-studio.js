@@ -525,14 +525,18 @@
         if (/خطا|اشتباه|ناموفق|شکست/.test(context)) return ["error"];
         if (/موفق|تأیید|تایید|انجام شد|درست است/.test(context)) return ["success"];
         if (/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/.test(context)) return ["robot"];
-        if (/شبکه.?های اجتماعی|اینستاگرام|تلگرام|یوتیوب|پیام.?رسان|محتوای دیجیتال/.test(context)) return ["chat-bubble"];
+        if (/اینستاگرام|مدیریت صفحه|تقویم انتشار|پست و استوری|شبکه.?های اجتماعی/.test(context)) return ["mobile-phone"];
+        if (/گوجه(?:‌|\\s)?فرنگی|گوجه/.test(context)) return ["tomato"];
+        // No cucumber PNG is currently present. Never substitute another vegetable.
+        if (/خیار|خیارشور/.test(context)) return [];
+        if (/تلگرام|یوتیوب|پیام.?رسان|محتوای دیجیتال/.test(context)) return ["mobile-phone"];
         if (/وب|اینترنت|سایت|مرورگر|کامپیوتر|رایانه|برنامه.?نویسی|سرور/.test(context)) return ["desktop-computer"];
         if (/فضای مجازی|واقعیت مجازی|بازی آنلاین|جهان دیجیتال/.test(context)) return ["globe"];
         if (/گوشی|موبایل|پیام|اعلان|ارتباط/.test(context)) return ["phone"];
         if (/هویج|مربا/.test(context)) return ["carrot"];
         if (/کباب|آشپزی|پخت.?و.?پز|طرز تهیه|دستور پخت|سرخ.?کردن|روغن داغ/.test(context)) return ["utensils"];
         if (/زولبیا|شیرینی/.test(context)) return ["cookingpot"];
-        if (/میوه|تغذیه|سبزی|خوراک|غذا|ویتامین/.test(context)) return ["broccoli"];
+        if (/تغذیه|خوراک|غذا|ویتامین/.test(context)) return [];
         if (/دویدن|دوندگی|دونده/.test(context)) return ["person-running"];
         if (/عضله|قدرت عضلانی|بدنساز|تمرین مقاومتی|وزنه/.test(context)) return ["muscle"];
         if (/پیاده.?روی|شنا|ورزش|تمرین|حرکت بدنی/.test(context)) return ["running-shoe"];
@@ -554,7 +558,8 @@
       // Prefer scene-specific meaning; use the brief title only as a fallback
       // when the scene itself does not identify a subject.
       const sceneSymbols = findSemanticSymbols(sceneContext);
-      const semanticSymbols = sceneSymbols.length ? sceneSymbols : findSemanticSymbols(briefContext);
+      const sceneNamesSpecificSubject = /گوجه(?:‌|\\s)?فرنگی|گوجه|خیار|خیارشور/.test(sceneContext);
+      const semanticSymbols = sceneSymbols.length ? sceneSymbols : sceneNamesSpecificSubject ? [] : findSemanticSymbols(briefContext);
       const existingIcons = elements.filter(element => element?.type === "icon");
       if (semanticSymbols.length) {
         // Preserve NAVI-authored meaningful icons. Replace only a generic
