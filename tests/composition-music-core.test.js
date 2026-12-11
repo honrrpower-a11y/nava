@@ -55,6 +55,9 @@ a.notDeepEqual(happyEngine.proposal.melody.map(n=>n.midi),sadEngine.proposal.mel
 const happyValidated=c.validateProposal(happyEngine,{...engineBase,brief:"یک موسیقی شاد"});
 a.equal(happyValidated.tracks.length,3);
 a.equal(happyValidated.bars,16);
+const happyShurEngine=c.generateMoodComposition({brief:"یک قطعه شاد ایرانی در شور بساز",meter:"4/4"});
+a.ok(happyShurEngine.proposal.melody.every(n=>n.midi>=36&&n.midi<=96));
+a.doesNotThrow(()=>c.validateProposal(happyShurEngine,{...engineBase,brief:"یک قطعه شاد ایرانی در شور"}));
 const shurEngine=c.generateMoodComposition({brief:"یک موسیقی ایرانی در دستگاه شور با حس غمگین",meter:"4/4"});
 const shurValidated=c.validateProposal(shurEngine,{...engineBase,brief:"موسیقی ایرانی دستگاه شور غمگین"});
 a.equal(shurValidated.iranianShurAnalysis.sectionalContrast.compositionReady,true);
