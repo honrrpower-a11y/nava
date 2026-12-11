@@ -59,7 +59,10 @@ test("semantic PNG illustrations are promoted to a large no-photo scene focal po
   const renderer = video.slice(start, end);
   assert.match(renderer, /const heroIconIndex=elements\.findIndex/);
   assert.match(renderer, /naviIllustrationCache\.get\(id\)/);
-  assert.match(renderer, /size=Math\.min\(w\*\.62,h\*\.37\)/);
+  assert.match(renderer, /size=Math\.min\(w\*layout\.scale,h\*\.37\)/);
+  assert.match(renderer, /const composition= Math\.abs\(seedHash>>>0\)%4/);
+  assert.match(renderer, /shape:"bracket"/);
+  assert.match(renderer, /shape:"pedestal"/);
   assert.match(renderer, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
   assert.match(renderer, /if\(index===heroIconIndex\)return/);
   assert.match(video, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
