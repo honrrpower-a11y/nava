@@ -247,66 +247,23 @@ async function importMidiFile(file){
 }
 
 async function generateComposition(){
- const brief=String($("studioBrief-compose")?.value||"").trim();
- const style=String($("studioStyle-compose")?.value||"").trim();
- const explicitKey=String($("studioKey-compose")?.value||"").trim();
- const explicitTempo=String($("studioTempo-compose")?.value||"").trim();
- const meter=String($("studioMeter-compose")?.value||"4/4").trim()||"4/4";
- const task=$("studioTask-compose")?.value||"پیشنهاد مناسب را NAVI انتخاب کند";
- const instruments=String($("studioInstruments-compose")?.value||"").trim();
- const iranianMode=/موسیقی\s*ایرانی|ایرانی|دستگاه|شور|آواز\s*ایرانی|ردیف/i.test([brief,style,task].join(" "));
- const dastgahShur=iranianMode&&/شور|موسیقی\s*ایرانی|ایرانی|ردیف/i.test([brief,style,task].join(" "));
- const hasCreativeInput=Boolean(brief||style||explicitKey||explicitTempo||instruments||task!=="پیشنهاد مناسب را NAVI انتخاب کند");
- if(!hasCreativeInput){
-  let status=card.querySelector(".composition-status-live");
-  if(!status){status=document.createElement("p");status.className="composition-status-live";status.setAttribute("role","status");card.append(status)}
-  status.textContent="هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است. توضیح کوتاهی درباره ملودی یا فضای موردنظرت بنویس، یا فایل MIDI وارد کن.";
-  return;
- }
- if(!window.NAVACompositionCore){
-  let status=card.querySelector(".composition-status-live");
-  if(!status){status=document.createElement("p");status.className="composition-status-live";status.setAttribute("role","status");card.append(status)}
-  status.textContent="هسته نت‌نویسی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";
-  return;
- }
- const mi=window.NAVACompositionCore.meterInfo(meter);
- // Validation scaffold is internal only: it is never rendered, played, exported, or sent as musical content.
- validationBase={k:{root:0,scale:[0,2,4,5,7,9,11]},bpm:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):92,meter,style,brief,melody:Array.from({length:16},(_,bar)=>({midi:60,bar,beat:0,beats:.25})),chords:Array.from({length:32},()=>[48,55,60]),tracks:[],bars:16,instruments,seed:0};
- piece=null;compositionProposal=null;previousPiece=null;staffPage=0;
- card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>در حال ساخت قطعه با NAVI</h2><p class="composition-status-live" role="status">درخواست آهنگ‌سازی ارسال می‌شود؛ تا دریافت نت‌ها هنوز هیچ ملودی ساخته یا پخش نشده است.</p>';
- const context={task,style,key:explicitKey,keySpecified:Boolean(explicitKey),tempo:explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null,tempoSpecified:Boolean(explicitTempo),meter,instruments,brief,musicalTradition:iranianMode?"Iranian classical modal music":"unspecified",dastgah:dastgahShur?"Shur":null};
- const request=[
-  "تو آهنگ‌ساز و تنظیم‌کنندهٔ این پروژه هستی. باید خودت موسیقی را از صفر بسازی، نه اینکه یک ملودی یا الگوی آماده را بازگردانی.",
-  "هیچ نت، ملودی، توالی آکورد یا موتیف پیش‌فرضی به تو داده نشده است. بر اساس درخواست فعلی کاربر، تصمیم‌های واقعی آهنگ‌سازی را خودت بگیر. اگر توضیح آزاد خالی است اما کاربر گزینه ساخت ملودی از صفر را انتخاب کرده، با ایده‌ای اصیل و تازه آهنگ‌سازی کن. اگر هیچ درخواست معناداری ثبت نشده، از ساخت قطعه خودداری کن.",
-  "قطعه باید ۱۶ میزان و دارای معرفی، پاسخ، توسعه/اوج و بازگشت/فرود باشد. موتیف باید قابل تشخیص باشد اما جمله‌ها نباید کپی مکانیکی یکدیگر باشند. ریتم، سکوت، آکورد و خط باس را مستقل و متناسب با فضای درخواستی طراحی کن.",
-  "برای جلوگیری از یکنواختی ریتم، خط ملودی را با یک الگوی کشش ثابت نساز: حداقل ۳ ارزش زمانی متفاوت از میان ۰٫۵، ۰٫۷۵، ۱، ۱٫۵ و ۲ ضرب به‌کار ببر؛ در هر چهار میزان یک الگوی جمله‌بندی تازه یا تغییر معنادار موتیف ریتمیک بساز؛ بین جمله‌ها سکوت‌های واقعی با فاصلهٔ زمانی ایجاد کن؛ بخشی از نت‌ها را با شروع خارج از ضرب اصلی (مثل beat=0.5 یا 1.5 در میزان ۴/۴) قرار بده؛ الگوی کامل یک میزان را بیش از دو بار عیناً تکرار نکن. چهار بخش ۱۶ میزان باید شخصیت ریتمیک متمایز داشته باشند: درآمد آرام‌تر و باز، پاسخ با تغییر تکیه، توسعه با حرکت ریزتر/پرتحرک‌تر، و فرود با کشش‌های بلندتر. این تنوع باید در beat و beats نت‌های melody و پارت lead واقعاً دیده شود، نه فقط در توضیح متنی analysis.rhythmAndPhrasing. چهار بخش را با نقش‌های متفاوت و قابل اندازه‌گیری بساز: درآمد در میزان‌های ۱ تا ۴ با نت‌های کمتر، کشش‌های باز و مکث؛ پاسخ در ۵ تا ۸ با تغییر محل تکیه و پاسخ به موتیف؛ گسترش در ۹ تا ۱۲ باید به‌طور عددی از درآمد پرتراکم‌تر باشد: در خط lead دقیقاً ۲۰ تا ۲۸ نت در چهار میزان گسترش (۵ تا ۷ نت در هر میزان) و فقط ۱۲ تا ۱۶ نت در چهار میزان درآمد (۳ تا ۴ نت در هر میزان) قرار بده؛ بنابراین مجموع نت‌های گسترش باید دست‌کم ۴ نت بیشتر از درآمد باشد و شرط developmentMoreActiveThanOpening را قطعاً پاس کند. پاسخ در ۵ تا ۸ حدود ۱۶ تا ۲۰ نت و فرود در ۱۳ تا ۱۶ حدود ۱۲ تا ۱۶ نت داشته باشد. این شمارش را بر اساس notes پارت lead انجام بده و آرایه melody را دقیقاً با همان نت‌های lead همگام نگه دار؛ صرفاً تحلیل متنی یا نت‌های پارت‌های همراهی در این شمارش محسوب نمی‌شوند. گسترش علاوه بر تراکم بیشتر، حرکت فعال‌تر و گستره صوتی بازتر داشته باشد؛ فرود در ۱۳ تا ۱۶ با کاهش تدریجی تراکم، کشش‌های بلندتر و پایان مدال روشن طراحی شود. دست‌کم سه شاخص از این‌ها باید میان بخش‌ها تفاوت واقعی داشته باشد: میانگین کشش، تعداد نت در میزان، تنوع الگوی میزان، تعداد شروع خارج از ضرب و گستره صوتی. صرف تغییر چند نت یا جابه‌جایی تصادفی کافی نیست. پیش از تحویل، چهار بخش را جداگانه با این شاخص‌ها مقایسه کن؛ اگر دو بخش الگوی یکسان یا قوس مشابه دارند، همان بخش را بازنویسی کن. گزارش تحلیل باید صادقانه تفاوت هر چهار بخش را توضیح دهد.",
-  "نت‌های ملودی باید به‌صورت واقعی و اجرایی در قالب MIDI تعریف شوند؛ آکوردها باید با ملودی سازگار و دارای حرکت هارمونیک هدفمند باشند. هر پارت ساز باید خط مستقل متناسب با نقش خود داشته باشد.",
-  ...(dastgahShur?["حالت آهنگ‌سازی: موسیقی دستگاهی ایرانی، دستگاه شور. این یک تکلیف مدال/ردیفی است، نه قطعه‌ای در مینور غربی با نام شور. ابتدا یک درآمدِ قابل تشخیص بساز؛ سپس جملهٔ پرسش و پاسخ، گسترش تدریجی محدوده، اوج کوتاه و فرود روشن به مایه را طراحی کن. نت شاهد را به‌عنوان مرکز تأکید جمله‌ها مشخص کن و نت ایست/پایان جمله‌ها را آگاهانه به‌کار ببر؛ همه جمله‌ها را صرفاً با پایان تونیک مکانیکی یکسان نکن. از موتیف کوتاه اختصاصی استفاده کن و آن را با تغییر ریتم، جهت حرکت و نقطه شروع بسط بده. در الگوی مرجع شورِ سل، ساختار شناخته‌شده شامل D، E-koron، F، G، A-koron، Bb، C و گونه‌های D-koron یا D طبیعی است؛ این فقط یک الگوی مرجع برای انتقال به مایه انتخابی است، نه گام ثابت و جهان‌شمول. بسته به جمله و فرود می‌توان از درجه پنجم پایین‌آمده یا پنجم طبیعی استفاده کرد. فواصل اجرایی موسیقی ایرانی لزوماً مساوی با نیم‌پرده‌ها و ربع‌پرده‌های مساوی نیستند؛ چون موتور فعلی فقط cents در بازهٔ ±50 را پشتیبانی می‌کند، از آن فقط به‌عنوان تقریب اجرایی Koron/Sori استفاده کن و ادعای کوک دقیق تاریخی نکن. در proposal برای هر نت دارای ریزپرده، فیلد cents را با مقدار -50 یا +50 و توضیح نقش آن در analysis ثبت کن؛ باقی نت‌ها cents=0 باشند. ریزپرده را فقط در خط ملودی تک‌خطی قرار بده، نه در آکورد، باس یا پارت‌های هم‌زمان. از آکوردبندی ماژور/مینور غربی به‌عنوان منطق اصلی استفاده نکن؛ همراهی را ساده، کم‌تراکم و تابع حرکت مدال ملودی نگه دار. در تحلیل، مایه/نت شاهد/نت ایست، درجه‌های متغیر، طرح جمله‌ها و محل فرود را صریح نام ببر."]:[]),
-  "فقط یک شیء JSON معتبر و بدون Markdown برگردان. kind دقیقاً nava-composition-proposal باشد؛ summary رشته؛ analysis شامل رشته‌های keyAndMode، harmony، melodyAndForm، rhythmAndPhrasing، instrumentation و tradeoffs؛ proposal شامل bars=16، bpm، melody، chords و tracks باشد. melody شامل ۴۰ تا ۲۵۶ نت با midi، beats، bar و beat؛ chords شامل ۳۲ آکورد سه یا چهارصدایی MIDI؛ tracks شامل ۳ تا ۸ پارت با id، name، instrument، role و notes باشد. نقش‌های lead، bass و harmony/accompaniment الزامی‌اند. هر پارت در تمام ۱۶ میزان نت داشته باشد. همه نت‌ها در محدوده میزان‌نما، مرتب و بدون هم‌پوشانی نامعتبر باشند.",
-  "هیچ ملودی نمونه یا پیش‌نویس الگوریتمی را کپی نکن. اگر درخواست کاربر سبک یا ساز مشخص نکرده، خودت انتخاب کن و در تحلیل دلیل موسیقایی‌اش را توضیح بده.",
-  "اطلاعات پروژه:\n"+JSON.stringify(context,null,2)
- ].join("\n\n");
- let status=card.querySelector(".composition-status-live");
- if(!status){status=document.createElement("p");status.className="composition-status-live";status.setAttribute("role","status");card.append(status)}
- status.textContent="درخواست آهنگ‌سازی به NAVI ارسال می‌شود؛ هنوز هیچ ملودی ساخته یا پخش نشده است.";
- const token=String(localStorage.getItem("nava_navi_session")||"").trim();
- if(!token){status.textContent="برای آهنگ‌سازی با NAVI ابتدا وارد حساب شو.";return}
+ const brief=String($("studioBrief-compose")?.value||"").trim(),style=String($("studioStyle-compose")?.value||"").trim(),explicitKey=String($("studioKey-compose")?.value||"").trim(),explicitTempo=String($("studioTempo-compose")?.value||"").trim(),meter=String($("studioMeter-compose")?.value||"4/4").trim()||"4/4",task=$("studioTask-compose")?.value||"پیشنهاد مناسب را NAVI انتخاب کند",instruments=String($("studioInstruments-compose")?.value||"").trim();
+ if(!brief&&!style&&!explicitKey&&!explicitTempo&&!instruments&&task==="پیشنهاد مناسب را NAVI انتخاب کند"){let status=card.querySelector(".composition-status-live");if(!status){status=document.createElement("p");status.className="composition-status-live";status.setAttribute("role","status");card.append(status)}status.textContent="هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است. توضیح کوتاهی درباره فضای موردنظرت بنویس.";return}
  try{
-  const response=await fetch("https://nava-music-api.honrrpower.workers.dev/navi-chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:request,context:"اطلاعات پروژه:\\n"+JSON.stringify(context,null,2),page:"composePage",compositionNavi:true})});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data?.error||data?.message||("خطای سرویس: "+response.status));
-  const reply=String(data.reply||"").trim();
-  if(!reply)throw new Error("پاسخ خالی از NAVI دریافت شد.");
-  window.dispatchEvent(new CustomEvent("nava:composition-navi-reply",{detail:{reply}}));
- }catch(error){
-  window.dispatchEvent(new CustomEvent("nava:composition-navi-error",{detail:{message:String(error?.message||error)}}));
- }
+  const root=keyInfo().root,tempo=explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null;
+  const mi=window.NAVACompositionCore.meterInfo(meter);
+  validationBase={k:{root,scale:keyInfo().scale},bpm:tempo||92,meter,style,brief,melody:Array.from({length:16},(_,bar)=>({midi:60,bar,beat:0,beats:.25})),chords:Array.from({length:32},()=>[48,55,60]),tracks:[],bars:16,instruments,seed:0};
+  piece=null;compositionProposal=null;previousPiece=null;staffPage=0;
+  card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>موتور آهنگ‌سازی NAVI</h2><p class="composition-status-live" role="status">در حال ساخت مستقل ریتم، ملودی و همراهی بر اساس درخواست شما…</p>';
+  const generated=window.NAVACompositionCore.generateMoodComposition({brief,style,task,keyRoot:root,tempo,meter,instruments});
+  window.dispatchEvent(new CustomEvent("nava:composition-navi-reply",{detail:{reply:JSON.stringify(generated)}}));
+ }catch(error){const status=card.querySelector(".composition-status-live");if(status)status.textContent="ساخت قطعه انجام نشد: "+String(error?.message||error)}
  card.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function renderNaviReply(reply){
  let host=card.querySelector(".composition-navi-response");
  if(!host){host=document.createElement("section");host.className="composition-navi-response";host.setAttribute("aria-live","polite");const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}
- host.replaceChildren();const heading=document.createElement("h3");heading.textContent="تحلیل موسیقایی NAVI";host.append(heading);
+ host.replaceChildren();const heading=document.createElement("h3");heading.textContent="تحلیل موتور آهنگ‌سازی NAVI";host.append(heading);
  const summary=document.createElement("p");summary.textContent=reply.summary||"تحلیل دریافت شد.";host.append(summary);
  const labels={keyAndMode:"گام و مد",harmony:"هارمونی",melodyAndForm:"ملودی و فرم",rhythmAndPhrasing:"ریتم و جمله‌بندی",instrumentation:"سازبندی",tradeoffs:"ملاحظات"};
  Object.entries(labels).forEach(([key,label])=>{if(!reply.analysis?.[key])return;const p=document.createElement("p"),strong=document.createElement("strong");strong.textContent=label+"؛ ";p.append(strong,document.createTextNode(String(reply.analysis[key])));host.append(p)});
