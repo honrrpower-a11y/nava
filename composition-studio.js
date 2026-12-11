@@ -255,8 +255,7 @@ async function generateComposition(){
   validationBase={k:{root,scale:keyInfo().scale},bpm:tempo||92,meter,style,brief,melody:Array.from({length:16},(_,bar)=>({midi:60,bar,beat:0,beats:.25})),chords:Array.from({length:32},()=>[48,55,60]),tracks:[],bars:16,instruments,seed:0};
   piece=null;compositionProposal=null;previousPiece=null;staffPage=0;
   card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>موتور آهنگ‌سازی NAVI</h2><p class="composition-status-live" role="status">در حال ساخت مستقل ریتم، ملودی و همراهی بر اساس درخواست شما…</p>';
-  const generated=window.NAVACompositionCore.generateMoodComposition({brief,style,task,keyRoot:root,tempo,meter,instruments});
-  window.dispatchEvent(new CustomEvent("nava:composition-navi-reply",{detail:{reply:JSON.stringify(generated)}}));
+  const generatedOptions=window.NAVACompositionCore.generateMoodCompositionOptions({brief,style,task,keyRoot:root,tempo,meter,instruments});window.dispatchEvent(new CustomEvent("nava:composition-navi-options",{detail:{options:generatedOptions}}));
  }catch(error){const status=card.querySelector(".composition-status-live");if(status)status.textContent="ساخت قطعه انجام نشد: "+String(error?.message||error)}
  card.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
@@ -297,6 +296,34 @@ window.addEventListener("nava:composition-navi-reply",event=>{
  try{const clean=raw.replace(/^\\uFEFF/,"").replace(/^\\s*```(?:json)?\\s*/i,"").replace(/\\s*```\\s*$/,"");parsed=JSON.parse(clean)}catch(_){const a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a>=0&&b>a){try{parsed=JSON.parse(raw.slice(a,b+1))}catch(__){}}}
  if(parsed?.kind==="nava-composition-proposal"){try{compositionProposal=window.NAVACompositionCore.validateProposal(parsed,validationBase)}catch(error){parsed={summary:"پیشنهاد ساختاریافته قابل اعمال نیست: "+error.message,analysis:{tradeoffs:"پیش‌نویس اصلی بدون تغییر ماند."}}}}
  if(parsed?.kind==="nava-composition-proposal")renderNaviReply(parsed);else{let host=card.querySelector(".composition-navi-response");if(!host){host=document.createElement("section");host.className="composition-navi-response";const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}host.replaceChildren();const h=document.createElement("h3");h.textContent="تحلیل NAVI";host.append(h);const p=document.createElement("p");p.textContent=parsed?.summary||raw;host.append(p);const status=card.querySelector(".composition-status-live");if(status)status.textContent="NAVI پاسخ متنی فرستاد، اما خروجی ساختاریافتهٔ نت و آکورد دریافت نشد؛ پارتیتور تغییر نکرد."}
+});
+window.addEventListener("nava:composition-navi-options",event=>{
+ const options=Array.isArray(event.detail?.options)?event.detail.options:[];
+ const host=card.querySelector(".composition-navi-response")||document.createElement("section");
+ host.className="composition-navi-response";host.setAttribute("aria-live","polite");host.replaceChildren();
+ const heading=document.createElement("h3");heading.textContent="دو برداشت مستقل از درخواست تو";host.append(heading);
+ const intro=document.createElement("p");intro.textContent="هر دو برداشت با همان حال‌وهوا، سبک و گام ساخته شده‌اند؛ تفاوت در مسیر حرکت ملودی و جمله‌بندی است. هر کدام را جداگانه بشنو و فقط گزینهٔ دلخواهت را روی پارتیتور اعمال کن.";host.append(intro);
+ const valid=[];
+ options.slice(0,2).forEach((raw,index)=>{
+  let target;try{target=window.NAVACompositionCore.validateProposal(raw,validationBase)}catch(error){const p=document.createElement("p");p.textContent="برداشت "+(index+1)+" قابل استفاده نیست: "+String(error?.message||error);host.append(p);return}
+  valid.push(target);
+  const panel=document.createElement("article");panel.className="composition-option-card";
+  const title=document.createElement("h4");title.textContent=index===0?"برداشت اول":"برداشت دوم";panel.append(title);
+  const detail=document.createElement("p");detail.textContent="تمپو: "+target.bpm+" BPM · "+target.meter+" · "+target.melody.length+" نت ملودیک";panel.append(detail);
+  const actions=document.createElement("div");actions.className="composition-editor-actions";
+  const listen=document.createElement("button");listen.type="button";listen.className="btn-secondary";listen.textContent="▶ شنیدن برداشت "+(index+1);listen.onclick=()=>playSafely(target);
+  const apply=document.createElement("button");apply.type="button";apply.className="btn-primary";apply.textContent="انتخاب و اعمال این برداشت";apply.onclick=()=>{previousPiece=piece?JSON.parse(JSON.stringify(piece)):null;piece=JSON.parse(JSON.stringify(target));compositionProposal=null;staffPage=0;const selectedDiagnostics=panel.querySelector(".composition-shur-diagnostics")?.cloneNode(true)||null;render();if(selectedDiagnostics){selectedDiagnostics.classList.add("composition-shur-diagnostics-applied");selectedDiagnostics.setAttribute("aria-label","گزارش شور برای برداشت اعمال‌شده");card.append(selectedDiagnostics)}if(previousPiece)renderUndo();const status=card.querySelector(".composition-status-live");if(status)status.textContent="برداشت "+(index+1)+" انتخاب و روی پارتیتور اعمال شد؛ "+(previousPiece?"نسخهٔ قبلی قابل بازگردانی است.":"پیش‌نویس تازه ساخته شد.")};
+  if(target.iranianShurAnalysis){
+   const report=target.iranianShurAnalysis,diagnostics=document.createElement("section");diagnostics.className="composition-shur-diagnostics";
+   const diagnosticTitle=document.createElement("h5");diagnosticTitle.textContent="بررسی ساختار ملودی شور";diagnostics.append(diagnosticTitle);
+   const metrics=document.createElement("p");metrics.textContent="پوشش نت‌های الگوی مرجع: "+Math.round(report.modalProfileCoverage*100)+"٪؛ کرن درجه سوم: "+report.thirdKoronCount+"؛ کرن درجه ششم: "+report.sixthKoronCount+"؛ تکرار موتیف: "+(report.motifRepetitionFound?"یافت شد":"یافت نشد")+"؛ فرود روی مایه: "+(report.finalCadenceOnTonic?"بله":"خیر")+".";diagnostics.append(metrics);
+   if(Array.isArray(report.warnings)&&report.warnings.length){const list=document.createElement("ul");report.warnings.forEach(w=>{const item=document.createElement("li");item.textContent=w;list.append(item)});diagnostics.append(list)}
+   const note=document.createElement("small");note.textContent="این شاخص‌ها محاسباتی‌اند و جایگزین ارزیابی شنیداری متخصص نیستند.";diagnostics.append(note);panel.append(diagnostics);
+  }
+  actions.append(listen,apply);panel.append(actions);host.append(panel);
+ });
+ if(!card.querySelector(".composition-navi-response")){const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}
+ const status=card.querySelector(".composition-status-live");if(status)status.textContent=valid.length===2?"دو برداشت مستقل آمادهٔ شنیدن است؛ هنوز هیچ‌کدام روی پارتیتور اعمال نشده‌اند.":"فقط "+valid.length+" برداشت معتبر ساخته شد؛ پارتیتور اصلی تغییر نکرد.";
 });
 function buildLocalCompositionAnalysis(target){
  const notes=Array.isArray(target?.melody)?target.melody:[],intervals=notes.slice(1).map((n,i)=>Number(n.midi)-Number(notes[i].midi));
