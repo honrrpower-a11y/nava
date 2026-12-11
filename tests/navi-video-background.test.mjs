@@ -275,20 +275,12 @@ test("NAVI video font selection distinguishes artistic, nostalgic, emotional, na
   assert.match(video, /requested!==\"auto\"/);
 });
 
-test("NAVI no-photo scenes use scene-local semantic graphics without injecting unrelated icons", () => {
-  assert.match(video, /const sceneContext = normalizeSemanticText/);
-  assert.match(video, /creativeBrief\.contentOutline\?\.\[sceneIndex\]/);
-  assert.doesNotMatch(video, /\.\.\.\(creativeBrief\.contentOutline \|\| \[\]\)/);
-  assert.match(video, /findSemanticSymbols\(sceneContext\)/);
-  assert.match(video, /findSemanticSymbols\(briefContext\)/);
-  assert.match(video, /نماد هر صحنه را فقط از مفهوم همان صحنه/);
-  assert.match(video, /The scene's semantic subject is authoritative/);
-  assert.match(video, /const matchingIcons = existingIcons\.filter/);
-  assert.match(video, /existingIcons\[0\]\.symbol = semanticSymbols\[0\]/);
-  assert.match(video, /existingIcons\.slice\(1\)/);
-  assert.doesNotMatch(video, /semanticSymbols\.forEach/);
-  assert.match(video, /else if \(elements\.length < 13\)/);
-  assert.match(video, /type: "icon", symbol: semanticSymbols\[0\], x: 78, y: 22/);
+test("NAVI lets its creative plan author scene-specific illustrations without keyword substitution", () => {
+  assert.match(video, /The creative model owns scene-specific visual meaning/);
+  assert.match(video, /const hasLocalIllustration = Boolean\\(naviIllustrationIds\\[normalized\\]\\)/);
+  assert.match(video, /elements\\.splice\\(i, 1\\)/);
+  assert.match(video, /خودت با ترکیب چند path بسته\\/باز/);
+  assert.doesNotMatch(video, /findSemanticSymbols|semanticSymbols\\[0\\]|نیمرو\\|تخم/);
 });
 
 test("NAVI normalizes unsupported decorative star symbols before scene validation", () => {
