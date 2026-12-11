@@ -1270,7 +1270,37 @@
     if(!elements.length)return;
     const w=canvas.width,h=canvas.height;
     ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+    // Give each no-photo scene one unmistakable semantic focal illustration.
+    // NAVI still chooses the symbol in its scene brief; the renderer gives that
+    // chosen local PNG a deliberate hero composition instead of leaving it tiny.
+    const heroIconIndex=elements.findIndex(element=>{
+      if(element?.type!=="icon")return false;
+      const id=naviIllustrationIds[String(element.symbol||"").toLowerCase()];
+      const image=id?naviIllustrationCache.get(id):null;
+      return Boolean(image?.complete&&image.naturalWidth>0);
+    });
+    if(heroIconIndex>=0){
+      const hero=elements[heroIconIndex],id=naviIllustrationIds[String(hero.symbol||"").toLowerCase()];
+      const image=naviIllustrationCache.get(id),accent=/^#[0-9a-f]{6}$/i.test(String(hero.color||scene.accentColor||""))?(hero.color||scene.accentColor):"#e5bd62";
+      const cx=w*.5,cy=h*.425,size=Math.min(w*.62,h*.37),radius=size*.62;
+      ctx.save();
+      const halo=ctx.createRadialGradient(cx,cy,radius*.08,cx,cy,radius);
+      halo.addColorStop(0,"rgba(255,255,255,.15)");halo.addColorStop(.58,accent+"28");halo.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=halo;ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=accent+"88";ctx.lineWidth=Math.max(2,w*.003);ctx.beginPath();ctx.arc(cx,cy,radius*.78,-Math.PI*.82,Math.PI*.72);ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=Math.max(1,w*.0015);ctx.beginPath();ctx.arc(cx,cy,radius*.91,Math.PI*.12,Math.PI*1.04);ctx.stroke();
+      const iw=image.naturalWidth,ih=image.naturalHeight,scale=Math.min(size/iw,(size*.92)/ih),dw=iw*scale,dh=ih*scale;
+      const progress=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(.1,Number(scene.duration)||1)));
+      const floatY=Math.sin((Number(elapsed)||0)*1.25)*h*.006;
+      ctx.globalAlpha=Math.min(1,.35+progress*2.2);ctx.shadowColor="rgba(0,0,0,.38)";ctx.shadowBlur=w*.035;ctx.shadowOffsetY=h*.012;
+      ctx.drawImage(image,cx-dw/2,cy-dh/2+floatY,dw,dh);
+      ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      ctx.fillStyle=accent;ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(cx+radius*.72,cy-radius*.48,Math.max(3,w*.007),0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.78)";ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(cx-radius*.76,cy+radius*.48,Math.max(2,w*.004),0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    }
     elements.forEach((element,index)=>{
+      if(index===heroIconIndex)return;
       const x=w*Number(element.x)/100,y=h*Number(element.y)/100;
       const bw=w*Number(element.width)/100,bh=h*Number(element.height)/100;
       if(![x,y,bw,bh].every(Number.isFinite)||bw<=0||bh<=0)return;
