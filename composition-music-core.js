@@ -102,7 +102,7 @@ function validateProposal(value,current){
 
 function generateMoodComposition(options={}){
  const text=[options.brief,options.style,options.task].filter(Boolean).join(" ").toLowerCase();
- const shur=/شور|موسیقی\\s*ایرانی|ایرانی|ردیف/.test(text);
+ const shur=/شور|موسیقی\s*ایرانی|ایرانی|ردیف/.test(text);
  const mood=/غمگین|اندوه|حزن|سوگ|sad|melanchol/.test(text)?"sad":/عاشقانه|رمانتیک|love|romantic/.test(text)?"romantic":/حماسی|قهرمان|پرشکوه|epic|heroic/.test(text)?"epic":/شاد|سرحال|رقص|پرانرژی|happy|joy/.test(text)?"happy":"reflective";
  const meter=meterInfo(options.meter||"4/4");if(meter.beats!==4||meter.denominator!==4)throw Error("نسخهٔ نخست موتور مستقل آهنگ‌سازی فعلاً میزان‌نمای ۴/۴ را پشتیبانی می‌کند؛ برای جلوگیری از خروجی نادرست، میزان‌نمای دیگری را به‌زور تبدیل نمی‌کنم.");
  const hashText=[text,options.keyRoot,options.tempo].join("|");let seed=2166136261;for(const ch of hashText)seed=Math.imul(seed^ch.charCodeAt(0),16777619);const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
@@ -110,7 +110,7 @@ function generateMoodComposition(options={}){
  const scale=shur?[-5,-3.5,-2,0,1.5,3,5]:mood==="happy"?[0,2,4,5,7,9,11]:mood==="epic"?[0,1,5,7,8,10,11]:[0,2,3,5,7,8,10];
  const bpm=Number(options.tempo)||({happy:116,sad:68,romantic:78,epic:108,reflective:88}[mood]);
  const tonicMidi=shur?67:60+root;
- const pitchAt=(degree,octave=0)=>{let d=((degree%7)+7)%7,oct=Math.floor(degree/7)+octave,step=scale[d],whole=Math.floor(step),cents=Math.round((step-whole)*100);return{midi:tonicMidi+whole+oct*12,cents}};
+ const pitchAt=(degree,octave=0)=>{let d=((degree%7)+7)%7,oct=Math.floor(degree/7)+octave,step=scale[d],whole=Math.round(step),cents=Math.round((step-whole)*100);return{midi:tonicMidi+whole+oct*12,cents}};
  const sectionDefs=[
   {name:"opening",count:3,beats:[0,1.5,3],dur:[1.25,1,.75],degrees:[3,4,3,2,1,2,3,4,3,2,1,0]},
   {name:"answer",count:4,beats:[0,.75,2,3],dur:[.5,.75,1,.75],degrees:[4,5,4,2,3,4,5,3,4,5,6,4,3,2,1,2]},
