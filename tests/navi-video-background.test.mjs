@@ -124,7 +124,7 @@ test("NAVI restores the visible creative-brief-to-scenes workflow without topic-
   assert.match(video, /بریف طراحی‌شده توسط NAVI/);
   assert.match(video, /renderNaviBriefPreview\(creativeBrief\)/);
   assert.match(video, /contentOutline/);
-  assert.match(video, /creativeBrief کامل با title و purpose و audience/);
+  assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
   assert.doesNotMatch(video, /مواد لازم زولبیا|دستور پخت زولبیا|مراحل تهیه زولبیا/);
 });
 
@@ -426,7 +426,7 @@ test("NAVI no-photo graphics use richer renderer primitives and intentional comp
   assert.match(video, /یک عنصر قهرمانِ بزرگ و معنادار/);
   assert.match(video, /مستطیل بزرگ و مات پشت متن/);
   assert.match(video, /graphicElements\.length<4/);
-  assert.match(video, /if \(elements\.length >= 4\) break;/);
+  assert.match(video, /if \(elements\.length >= 16\) break;/);
   assert.match(video, /graphicElements\.count<4/);
   assert.match(video, /اگر graphicElements\.count<4/);
 });
@@ -455,4 +455,12 @@ test("no-photo video renderer uses only bundled PNG semantic illustrations", () 
   assert.match(video, /runner:"running-shoe"/);
   assert.match(video, /sun:"sun"/);
   assert.match(video, /leaf:"leaf"/);
+});
+
+
+test("NAVI repairs no-photo compositions with varied Canvas primitives and complete brief metadata", () => {
+  assert.match(video, /const existingTypes = new Set\(elements\.map\(element => element\?\.type\)/);
+  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(Boolean\)\)\.size<3/);
+  assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
+  assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });

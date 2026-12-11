@@ -83,3 +83,18 @@ test("NAVI preloads all scene PNG illustrations before preview and final recordi
   assert.match(video, /naviIllustrationCache\.set\(id,image\)/);
   assert.match(video, /if\(illustration\)\{ctx\.drawImage\(illustration/);
 });
+
+
+test("no-photo graphic repair accepts meaningful Canvas primitives without requiring a PNG icon", () => {
+  assert.match(video, /const existingTypes = new Set\(elements\.map\(element => element\?\.type\)/);
+  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(Boolean\)\)\.size<3/);
+  assert.doesNotMatch(video, /scene\.graphicElements\.some\(element=>element\?\.type==="icon"\)/);
+});
+
+
+test("NAVI repair prompt explicitly preserves every required creative brief field", () => {
+  for (const field of ["visualDirection", "typographyDirection", "contentOutline", "graphicDirection"]) {
+    assert.ok(video.includes(field), "Missing required repair field: " + field);
+  }
+  assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
+});

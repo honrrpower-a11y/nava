@@ -71,3 +71,29 @@ test("ordinary NAVI replies retain the existing 20,000-character cap", () => {
   const parsed = parseNaviGeminiResponse(envelope);
   assert.equal(parsed.reply.length, 20000);
 });
+
+
+test("video scene plans accept direct and nested structured payloads", () => {
+  const plan = {
+    schema: "nava.video.scene-plan.v1",
+    scenes: [{ duration: 4, images: [], layout: "single" }]
+  };
+  for (const payload of [plan, { scenePlan: plan }, { reply: plan }]) {
+    const parsed = parseNaviGeminiResponse(JSON.stringify(payload), { videoPlan: true });
+    assert.equal(JSON.parse(parsed.reply).schema, "nava.video.scene-plan.v1");
+    assert.equal(JSON.parse(parsed.reply).scenes.length, 1);
+  }
+});
+
+test("video scene plans above 30,000 characters are not truncated", () => {
+  const longCopy = "جزئیات کامل صحنه و توضیح گرافیکی ".repeat(1400);
+  const scenePlan = JSON.stringify({
+    schema: "nava.video.scene-plan.v1",
+    creativeBrief: { title: "طرح", purpose: "آموزش", audience: "عمومی", keyMessage: "پیام", narrative: "روایت", visualDirection: "گرافیک", typographyDirection: "فونت", contentOutline: ["مرحله اول", "مرحله دوم"] },
+    scenes: [{ duration: 8, images: [], layout: "single", layers: [{ text: longCopy }] }]
+  });
+  assert.ok(scenePlan.length > 30000);
+  const parsed = parseNaviGeminiResponse(JSON.stringify({ reply: scenePlan }), { videoPlan: true });
+  assert.equal(parsed.reply, scenePlan);
+  assert.equal(JSON.parse(parsed.reply).scenes[0].layers[0].text, longCopy);
+});
