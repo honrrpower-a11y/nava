@@ -97,3 +97,36 @@ test("video scene plans above 30,000 characters are not truncated", () => {
   assert.equal(parsed.reply, scenePlan);
   assert.equal(JSON.parse(parsed.reply).scenes[0].layers[0].text, longCopy);
 });
+
+
+test("video scene plans above 50,000 characters are preserved for renderer handoff", () => {
+  const longCopy = "جزئیات گرافیکی و روایت صحنه ".repeat(2600);
+  const scenePlan = JSON.stringify({
+    schema: "nava.video.scene-plan.v1",
+    creativeBrief: { title: "طرح", purpose: "آموزش", audience: "عمومی", keyMessage: "پیام", narrative: "روایت", visualDirection: "گرافیک", typographyDirection: "فونت", contentOutline: ["مرحله اول", "مرحله دوم"] },
+    scenes: [{ duration: 8, images: [], layout: "single", layers: [{ text: longCopy }] }]
+  });
+  assert.ok(scenePlan.length > 50000);
+  assert.ok(scenePlan.length < 120000);
+  const parsed = parseNaviGeminiResponse(JSON.stringify({ reply: scenePlan }), { videoPlan: true });
+  assert.equal(parsed.reply, scenePlan);
+});
+
+test("video scene plans are extracted from a noisy envelope containing escaped nested JSON", () => {
+  const scenePlan = JSON.stringify({
+    schema: "nava.video.scene-plan.v1",
+    creativeBrief: { title: "عنوان دارای \"نقل‌قول\"", purpose: "آموزش", audience: "عمومی", keyMessage: "پیام", narrative: "روایت", visualDirection: "گرافیک", typographyDirection: "فونت", contentOutline: ["مرحله اول", "مرحله دوم"] },
+    scenes: [{ duration: 4, images: [], layout: "single", layers: [{ text: "متن دارای \"نقل‌قول\" و مسیر C:\\NAVA" }] }]
+  });
+  const noisyEnvelope = "پاسخ ساختاریافته NAVI: " + JSON.stringify({ reply: scenePlan, officeAction: null, memoryProposals: [] });
+  const parsed = parseNaviGeminiResponse(noisyEnvelope, { videoPlan: true });
+  assert.equal(JSON.parse(parsed.reply).schema, "nava.video.scene-plan.v1");
+  assert.match(parsed.reply, /نقل‌قول/);
+});
+
+test("video generation has a larger model output budget and response timeout", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
+  assert.match(source, /maxOutputTokens: videoPlan \? 16384/);
+  assert.match(source, /videoPlan \? 90000 : NAVI_GEMINI_TIMEOUT/);
+});
