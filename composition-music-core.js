@@ -99,6 +99,72 @@ function validateProposal(value,current){
  for(const [name,track] of [["ملودی",leadTrack],["باس",bassTrack],["هارمونی",harmonyTrack]]){const coverage=new Set(track.notes.map(n=>n.bar));if(coverage.size<expectedBars)throw Error("پارت "+name+" باید در تمام "+expectedBars+" میزان حضور داشته باشد.");}
  const shurRequested=/شور|موسیقی\s*ایرانی|ایرانی|ردیف/i.test(String(current.brief||"")+" "+String(current.style||""));const shurAnalysis=shurRequested?analyzeShur({melody:leadTrack.notes}):null;if(shurAnalysis&&!shurAnalysis.sectionalContrast.compositionReady)throw Error("چهار بخش شور هنوز تضاد موسیقایی کافی ندارند؛ پیشنهاد را بازنویسی کن. موارد لازم: "+shurAnalysis.sectionalContrast.failedRoles.join("، ")+"؛ "+shurAnalysis.warnings.filter(w=>/بخش|گسترش|فرود|پاسخ|قوس|امضای ریتمیک/.test(w)).join(" "));return{...base,bars:expectedBars,tracks:clean,melody:leadTrack.notes,instruments:clean.map(t=>t.instrument).join("، "),iranianShurAnalysis:shurAnalysis};
 }
+
+function generateMoodComposition(options={}){
+ const text=[options.brief,options.style,options.task].filter(Boolean).join(" ").toLowerCase();
+ const shur=/شور|موسیقی\\s*ایرانی|ایرانی|ردیف|دستگاه/.test(text);
+ const mood=/غمگین|اندوه|حزن|سوگ|sad|melanchol/.test(text)?"sad":/عاشقانه|رمانتیک|love|romantic/.test(text)?"romantic":/حماسی|قهرمان|پرشکوه|epic|heroic/.test(text)?"epic":/شاد|سرحال|رقص|پرانرژی|happy|joy/.test(text)?"happy":"reflective";
+ const meter=meterInfo(options.meter||"4/4");if(meter.beats!==4||meter.denominator!==4)throw Error("نسخهٔ نخست موتور مستقل آهنگ‌سازی فعلاً میزان‌نمای ۴/۴ را پشتیبانی می‌کند؛ برای جلوگیری از خروجی نادرست، میزان‌نمای دیگری را به‌زور تبدیل نمی‌کنم.");
+ const hashText=[text,options.keyRoot,options.tempo].join("|");let seed=2166136261;for(const ch of hashText)seed=Math.imul(seed^ch.charCodeAt(0),16777619);const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
+ const root=Number.isInteger(options.keyRoot)?((options.keyRoot%12)+12)%12:(shur?7:0);
+ const scale=shur?[0,2,3.5,5,7,8.5,10]:mood==="happy"?[0,2,4,5,7,9,11]:mood==="epic"?[0,1,5,7,8,10,11]:[0,2,3,5,7,8,10];
+ const bpm=Number(options.tempo)||({happy:116,sad:68,romantic:78,epic:108,reflective:88}[mood]);
+ const tonicMidi=shur?67:60+root;
+ const pitchAt=(degree,octave=0)=>{let d=((degree%7)+7)%7,oct=Math.floor(degree/7)+octave,step=scale[d],whole=Math.floor(step),cents=Math.round((step-whole)*100);return{midi:tonicMidi+whole+oct*12,cents}};
+ const sectionDefs=[
+  {name:"opening",count:3,beats:[0,1.5,3],dur:[1.25,1,.75],degrees:[3,4,3,2,1,2,3,4,3,2,1,0]},
+  {name:"answer",count:4,beats:[0,.75,2,3],dur:[.5,.75,1,.75],degrees:[4,5,4,2,3,4,5,3,4,5,6,4,3,2,1,2]},
+  {name:"development",count:5,beats:[0,.5,1.5,2,3],dur:[.5,.5,.5,.75,.75],degrees:[5,6,8,7,5,4,6,9,8,6,5,7,10,9,7,6,8,11,9,7]},
+  {name:"closing",count:3,beats:[0,1.5,3],dur:[1.5,1.25,1],degrees:[5,4,3,2,1,0,2,1,0,1,0,0]}
+ ];
+ const moodTransforms={happy:[0,1,0,2,1,2,3,1],sad:[0,-1,-2,-1,0,-2,-3,-1],romantic:[0,2,1,0,-1,1,2,0],epic:[0,2,4,3,1,3,5,2],reflective:[0,1,-1,0,2,1,-1,0]};
+ const transform=moodTransforms[mood],lead=[];
+ sectionDefs.forEach((section,si)=>{
+  for(let bar=0;bar<4;bar++){
+   for(let j=0;j<section.count;j++){
+    const idx=bar*section.count+j,base=section.degrees[idx%section.degrees.length];
+    let degree=base+transform[(bar*2+j+si)%transform.length];
+    if(shur&&si===3&&bar===3&&j===2)degree=0;
+    if(si===0)degree=Math.max(0,Math.min(5,degree));
+    if(si===2)degree=Math.max(0,Math.min(13,degree));
+    if(si===3)degree=Math.max(0,Math.min(7,degree));
+    const octave=si===2&&j>=2?1:0, pitch=pitchAt(degree,octave);
+    let duration=section.dur[j%section.dur.length];
+    if(mood==="happy"&&si===2&&j%2===0)duration=.5;
+    if(mood==="sad"&&si===0&&j===0)duration=1.5;
+    if(mood==="romantic"&&j===section.count-1)duration=Math.min(1.5,duration+.25);
+    if(si===3&&j===2)duration=1;
+    lead.push({midi:pitch.midi,cents:pitch.cents,bar:si*4+bar,beat:section.beats[j],beats:duration,velocity:Math.round(({happy:94,sad:66,romantic:74,epic:108,reflective:78}[mood])*(si===2?1.08:1))});
+   }
+  }
+ });
+ lead.sort((a,b)=>a.bar-b.bar||a.beat-b.beat);
+ const bass=[],harmony=[],chords=[];
+ for(let bar=0;bar<16;bar++){
+  const rootDegree=shur?[0,3,0,2][Math.floor(bar/4)]:[0,3,4,0][Math.floor(bar/4)];
+  const bassPitch=pitchAt(rootDegree-7,-1);
+  bass.push({midi:bassPitch.midi,cents:0,bar,beat:0,beats:4,velocity:70});
+  const d=rootDegree,triad=[pitchAt(d,0).midi,pitchAt(d+2,0).midi,pitchAt(d+4,0).midi].map(n=>Math.max(36,Math.min(84,n)));
+  const unique=[...new Set(triad)];while(unique.length<3)unique.push(Math.min(84,unique[unique.length-1]+5));
+  harmony.push(...unique.slice(0,3).map(midi=>({midi,cents:0,bar,beat:0,beats:4,velocity:42})));
+  for(let half=0;half<2;half++)chords.push(unique.slice(0,3));
+ }
+ const tracks=[
+  {id:"lead",name:"ملودی اصلی",instrument:options.instruments||"piano",role:"lead",notes:lead},
+  {id:"bass",name:"خط باس",instrument:"bass",role:"bass",notes:bass},
+  {id:"harmony",name:"همراهی مدال",instrument:"piano",role:"harmony",notes:harmony}
+ ];
+ const analysis={
+  keyAndMode:shur?"شور با مایهٔ سل؛ درجه‌های سوم و ششم کرن در خط ملودی با تقریب ریزپرده‌ای.":("مرکز "+root+" و فضای "+({happy:"ماژور روشن",sad:"مینور",romantic:"مینور نرم",epic:"مد پرتنش",reflective:"مینور تأملی"}[mood])+"."),
+  harmony:shur?"همراهی بر پایهٔ فواصل باز و حرکت مدال ساده طراحی شده، نه توالی آکورد ماژور/مینور.":"باس و همراهی هارمونیک مستقل از ملودی و هماهنگ با مرکز مدال ساخته شده‌اند.",
+  melodyAndForm:"ملودی با دستور جمله‌بندی چهارمرحله‌ای درآمد، پاسخ، گسترش و فرود تولید شده؛ موتیف‌ها در هر بخش بسط یافته‌اند.",
+  rhythmAndPhrasing:"الگوی زمانی بر اساس فضای "+({happy:"شاد و پرتحرک",sad:"غمگین و تأملی",romantic:"عاشقانه و نرم",epic:"حماسی و کوبنده",reflective:"آرام و درون‌گرا"}[mood])+" انتخاب شده؛ تعداد نت و الگوی ضرب در چهار بخش یکسان نیست.",
+  instrumentation:"سه پارت مستقل ملودی، باس و همراهی ساخته شده‌اند؛ پخش با صداساز فعلی نوا انجام می‌شود.",
+  tradeoffs:"این نسخه یک مولد الگوریتمی قاعده‌مند و قابل تکرار است، نه مدل آموزش‌دیدهٔ آهنگ‌سازی و نه داوری شنیداری متخصص."
+ };
+ return{kind:"nava-composition-proposal",summary:"قطعه با موتور مستقل آهنگ‌سازی NAVI و بر اساس فضای "+mood+" ساخته شد.",analysis,proposal:{bars:16,bpm,meter:"4/4",melody:lead,chords,tracks}};
+}
+
 function analyzeShur(p,options={}){
  const notes=(Array.isArray(p?.melody)?p.melody:[]).slice().sort((a,b)=>a.bar-b.bar||a.beat-b.beat),tonic=Number.isInteger(options.tonicPitchClass)?((options.tonicPitchClass%12)+12)%12:7;
  const pitch=n=>({pc:pitchClass(n.midi),cents:Number(n.cents)||0}),isKoron=(n,pc)=>pitch(n).pc===pc&&pitch(n).cents<=-24&&pitch(n).cents>=-50;
@@ -144,4 +210,4 @@ function analyzeShur(p,options={}){
 }
 midiBytes=arrangementMidiBytes;musicXml=arrangementMusicXml;validateProposal=validateProposal;
 
-let api={meterInfo,vlq,midiBytes,musicXml,analyze,analyzeShur,validateProposal,pitchClass,instrumentProgram};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
+let api={meterInfo,vlq,midiBytes,musicXml,analyze,analyzeShur,validateProposal,pitchClass,instrumentProgram,generateMoodComposition};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
