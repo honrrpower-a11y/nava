@@ -106,7 +106,7 @@ function generateMoodComposition(options={}){
  const shur=/شور|موسیقی\s*ایرانی|ایرانی|ردیف/.test(text);
  const mood=/غمگین|اندوه|حزن|سوگ|sad|melanchol/.test(text)?"sad":/عاشقانه|رمانتیک|love|romantic/.test(text)?"romantic":/حماسی|قهرمان|پرشکوه|epic|heroic/.test(text)?"epic":/شاد|سرحال|رقص|پرانرژی|happy|joy/.test(text)?"happy":"reflective";
  const meter=meterInfo(options.meter||"4/4");if(meter.beats!==4||meter.denominator!==4)throw Error("نسخهٔ نخست موتور مستقل آهنگ‌سازی فعلاً میزان‌نمای ۴/۴ را پشتیبانی می‌کند؛ برای جلوگیری از خروجی نادرست، میزان‌نمای دیگری را به‌زور تبدیل نمی‌کنم.");
- const hashText=[text,options.keyRoot,options.tempo].join("|");let seed=2166136261;for(const ch of hashText)seed=Math.imul(seed^ch.charCodeAt(0),16777619);const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
+ const variant=Math.max(0,Math.min(1,Number(options.variant)||0));const hashText=[text,options.keyRoot,options.tempo,variant].join("|");let seed=2166136261;for(const ch of hashText)seed=Math.imul(seed^ch.charCodeAt(0),16777619);const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
  const root=Number.isInteger(options.keyRoot)?((options.keyRoot%12)+12)%12:(shur?7:0);
  const scale=shur?[0,1.5,3,5,7,8.5,10]:mood==="happy"?[0,2,4,5,7,9,11]:mood==="epic"?[0,1,5,7,8,10,11]:[0,2,3,5,7,8,10];
  const bpm=Number(options.tempo)||({happy:116,sad:68,romantic:78,epic:108,reflective:88}[mood]);
@@ -124,7 +124,7 @@ function generateMoodComposition(options={}){
   for(let bar=0;bar<4;bar++){
    for(let j=0;j<section.count;j++){
     const idx=bar*section.count+j,base=section.degrees[idx%section.degrees.length];
-    let degree=base+transform[(bar*2+j+si)%transform.length];
+    let degree=base+transform[(bar*2+j+si)%transform.length];if(variant===1){degree=6-degree+transform[(bar+j*3+si+2)%transform.length];}
     if(shur&&si===3&&bar===3&&j===2)degree=0;
     if(si===0)degree=Math.max(0,Math.min(5,degree));
     if(si===2)degree=Math.max(0,Math.min(13,degree));
@@ -165,7 +165,7 @@ function generateMoodComposition(options={}){
   instrumentation:"سه پارت مستقل ملودی، باس و همراهی ساخته شده‌اند؛ پخش با صداساز فعلی نوا انجام می‌شود.",
   tradeoffs:"این نسخه یک مولد الگوریتمی قاعده‌مند و قابل تکرار است، نه مدل آموزش‌دیدهٔ آهنگ‌سازی و نه داوری شنیداری متخصص."
  };
- return{kind:"nava-composition-proposal",summary:"قطعه با موتور مستقل آهنگ‌سازی NAVI و بر اساس فضای "+mood+" ساخته شد.",analysis,proposal:{bars:16,bpm,meter:"4/4",melody:lead,chords,tracks}};
+ return{kind:"nava-composition-proposal",summary:"برداشت "+(variant===0?"اول":"دوم")+" با موتور مستقل آهنگ‌سازی NAVI و بر اساس فضای "+mood+" ساخته شد.",analysis,proposal:{bars:16,bpm,meter:"4/4",melody:lead,chords,tracks}};
 }
 
 function analyzeShur(p,options={}){
@@ -213,4 +213,5 @@ function analyzeShur(p,options={}){
 }
 midiBytes=arrangementMidiBytes;musicXml=arrangementMusicXml;validateProposal=validateProposal;
 
-let api={meterInfo,vlq,midiBytes,musicXml,analyze,analyzeShur,validateProposal,pitchClass,instrumentProgram,generateMoodComposition};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
+function generateMoodCompositionOptions(options={}){return [0,1].map(variant=>generateMoodComposition({...options,variant}));}
+let api={meterInfo,vlq,midiBytes,musicXml,analyze,analyzeShur,validateProposal,pitchClass,instrumentProgram,generateMoodComposition,generateMoodCompositionOptions};if(typeof module!=="undefined"&&module.exports)module.exports=api;root.NAVACompositionCore=api})(typeof window!=="undefined"?window:globalThis);
