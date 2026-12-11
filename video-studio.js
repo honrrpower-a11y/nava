@@ -576,6 +576,7 @@
       }
       scene.graphicElements = elements.slice(0, 16);
     });
+    // Keep the no-photo contract renderer-safe without forcing an unrelated icon asset.
     // A semantic icon is preferred, but a coherent composition may be built
     // entirely from supported Canvas primitives when no matching PNG exists.
     if(!scenes.length&&plan.scenes.some(scene=>!Array.isArray(scene.graphicElements)||scene.graphicElements.length<4||new Set(scene.graphicElements.map(element=>element?.type).filter(Boolean)).size<3)){resultStatusNavi("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست؛ طرح تولید نشد.");return false;}
