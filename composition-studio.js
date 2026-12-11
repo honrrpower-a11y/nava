@@ -255,7 +255,6 @@ async function generateComposition(){
   validationBase={k:{root,scale:keyInfo().scale},bpm:tempo||92,meter,style,brief,melody:Array.from({length:16},(_,bar)=>({midi:60,bar,beat:0,beats:.25})),chords:Array.from({length:32},()=>[48,55,60]),tracks:[],bars:16,instruments,seed:0};
   piece=null;compositionProposal=null;previousPiece=null;staffPage=0;
   card.innerHTML='<span class="studio-step">میز کار آهنگ‌سازی</span><h2>موتور آهنگ‌سازی NAVI</h2><p class="composition-status-live" role="status">در حال ساخت مستقل ریتم، ملودی و همراهی بر اساس درخواست شما…</p>';
-  const generated=window.NAVACompositionCore.generateMoodComposition({brief,style,task,keyRoot:root,tempo,meter,instruments});
   window.dispatchEvent(new CustomEvent("nava:composition-navi-reply",{detail:{reply:JSON.stringify(generated)}}));
  }catch(error){const status=card.querySelector(".composition-status-live");if(status)status.textContent="ساخت قطعه انجام نشد: "+String(error?.message||error)}
  card.scrollIntoView({behavior:"smooth",block:"nearest"});
