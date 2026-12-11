@@ -464,3 +464,12 @@ test("NAVI repairs no-photo compositions with varied Canvas primitives and compl
   assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
+
+
+test("video brief metadata is normalized from scene content instead of rejecting usable plans", () => {
+  assert.match(video, /const suppliedOutline=Array\.isArray\(creativeBrief\.contentOutline\)/);
+  assert.match(video, /const derivedOutline=plan\.scenes\.flatMap/);
+  assert.match(video, /در بریف اصلی مشخص نشده/);
+  assert.match(video, /plan\.creativeBrief=creativeBrief/);
+  assert.match(video, /اطلاعات محتوایی اصلی بریف از پاسخ و صحنه‌ها قابل بازیابی نبود/);
+});
