@@ -26,3 +26,20 @@ a.match(notationXml,/<type>half<\/type>/);
 a.match(notationXml,/<type>quarter<\/type>/);
 a.match(notationXml,/<type>eighth<\/type>/);
 a.match(notationXml,/<rest\/><duration>/);
+
+const weakShur=Array.from({length:64},(_,i)=>({midi:60+(i%3),bar:Math.floor(i/4),beat:i%4,beats:1}));
+const weakReport=c.analyzeShur({melody:weakShur});
+a.equal(weakReport.sectionalContrast.compositionReady,false);
+a.equal(weakReport.sectionalContrast.sections.length,4);
+a.ok(weakReport.sectionalContrast.failedRoles.length>0);
+const strongShur=[];
+for(let bar=0;bar<4;bar++)strongShur.push({midi:62+bar%2,bar,beat:0,beats:2});
+for(let bar=4;bar<8;bar++){strongShur.push({midi:64+(bar%2),bar,beat:0,beats:1},{midi:66+(bar%2),bar,beat:2,beats:1});}
+for(let bar=8;bar<12;bar++){strongShur.push({midi:67+(bar%3),bar,beat:0,beats:.5},{midi:70+(bar%3),bar,beat:1,beats:.5},{midi:73+(bar%3),bar,beat:2,beats:1});}
+for(let bar=12;bar<16;bar++)strongShur.push({midi:67,bar,beat:0,beats:3});
+strongShur[strongShur.length-1].midi=67;
+const strongReport=c.analyzeShur({melody:strongShur});
+a.equal(strongReport.sectionalContrast.sections.length,4);
+a.equal(strongReport.sectionalContrast.roleChecks.developmentMoreActiveThanOpening,true);
+a.equal(strongReport.sectionalContrast.roleChecks.closingLessDenseThanDevelopment,true);
+a.equal(strongReport.sectionalContrast.roleChecks.closingUsesLongerNotesThanDevelopment,true);
