@@ -417,9 +417,30 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       const validStoryPlan = storyPlan && isObject(parsed.storyPlan) &&
         parsed.storyPlan.version === "nava.story.plan.v1" &&
         Array.isArray(parsed.storyPlan.slides);
-      if (typeof parsed.reply !== "string" && !validStoryPlan) continue;
+      const findVideoScenePlan = (value, depth = 0) => {
+        if (depth > 6 || value == null) return null;
+        if (typeof value === "string") {
+          const candidate = value.trim().replace(/^\uFEFF/, "")
+            .replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
+          if (!candidate || candidate.length > 60000) return null;
+          try { return findVideoScenePlan(JSON.parse(candidate), depth + 1); } catch { return null; }
+        }
+        if (!isObject(value)) return null;
+        if (value.schema === "nava.video.scene-plan.v1" && Array.isArray(value.scenes)) return value;
+        for (const key of ["reply", "scenePlan", "videoPlan", "plan", "payload", "data", "result", "response", "output", "content", "text"]) {
+          const found = findVideoScenePlan(value[key], depth + 1);
+          if (found) return found;
+        }
+        return null;
+      };
+      // Some model responses return the scene-plan object directly or nest it
+      // under a gateway envelope instead of serializing it into the reply field.
+      const extractedVideoPlan = videoPlan ? findVideoScenePlan(parsed) : null;
+      if (typeof parsed.reply !== "string" && !validStoryPlan && !extractedVideoPlan) continue;
 
-      let replyText = typeof parsed.reply === "string" ? parsed.reply : "طرح بصری NAVI آماده شد.";
+      let replyText = extractedVideoPlan
+        ? JSON.stringify(extractedVideoPlan)
+        : typeof parsed.reply === "string" ? parsed.reply : "طرح بصری NAVI آماده شد.";
       // Preserve structured SEO roadmap fields from nested JSON envelopes.
       const seoStructuredPayloads = [];
       if (seoStrategy) {
@@ -450,7 +471,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       }
 
       return {
-        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, ordinaryChat), videoPlan ? 30000 : 20000),
+        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, ordinaryChat), videoPlan ? 50000 : 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -467,7 +488,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
   // Plain-text fallback remains a user-visible answer, but cannot create
   // memory proposals because no structured proposal data was supplied.
   return {
-    reply: safeNaviText(humanizeInternalVideoPlanReply(unfenced, ordinaryChat), videoPlan ? 30000 : 20000),
+    reply: safeNaviText(humanizeInternalVideoPlanReply(unfenced, ordinaryChat), videoPlan ? 50000 : 20000),
     memoryProposals: [],
     navigation: null,
     structured: false
