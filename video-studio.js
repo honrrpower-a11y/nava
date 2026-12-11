@@ -1177,6 +1177,44 @@
     }
     return null;
   }
+  // Decode every semantic PNG used by a story before preview/export starts.
+  // This prevents the first recorded frames from racing asynchronous image loads.
+  async function preloadNaviIllustrations(story){
+    const symbols=new Set();
+    for(const scene of Array.isArray(story)?story:[]){
+      for(const element of Array.isArray(scene?.graphicElements)?scene.graphicElements:[]){
+        if(element?.type!=="icon")continue;
+        const id=naviIllustrationIds[String(element.symbol||"").toLowerCase()];
+        if(id&&!naviIllustrationCache.get(id)?.complete)symbols.add(id);
+      }
+    }
+    if(!symbols.size)return;
+    try{
+      naviIllustrationManifestPromise ||= fetch(new URL("assets/navi-illustrations/fluent-emoji-3d/manifest.json",document.baseURI))
+        .then(response=>{if(!response.ok)throw new Error("NAVI illustration manifest unavailable");return response.json();});
+      const manifest=await naviIllustrationManifestPromise;
+      const assets=new Map((Array.isArray(manifest?.assets)?manifest.assets:[]).filter(item=>item?.format==="png").map(item=>[item.id,item]));
+      await Promise.all([...symbols].map(async id=>{
+        if(naviIllustrationCache.get(id)?.complete)return;
+        const asset=assets.get(id);
+        if(!asset?.path)return;
+        naviIllustrationPending.add(id);
+        try{
+          const image=await new Promise((resolve,reject)=>{
+            const loaded=new Image();
+            loaded.onload=()=>resolve(loaded);
+            loaded.onerror=()=>reject(new Error("NAVI illustration failed to load: "+id));
+            loaded.src=new URL(asset.path,document.baseURI).href;
+          });
+          naviIllustrationCache.set(id,image);
+        }catch(error){console.warn("NAVI illustration fallback:",error?.message||error);}
+        finally{naviIllustrationPending.delete(id);}
+      }));
+    }catch(error){
+      // Keep the existing Canvas vector fallback if the local library cannot load.
+      console.warn("NAVI illustration preload fallback:",error?.message||error);
+    }
+  }
   function drawNaviGraphicFallback(sceneIndex,scene,elapsed){
     // NAVI authors the composition as normalized primitives; the renderer only executes it.
     const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[];
@@ -1566,7 +1604,7 @@
       await musicElement.play();
     }
   }
-  async function preview(){if(!scenes.length&&!storyData().length&&!titleInput.value.trim()&&!subtitleInput.value.trim()&&!textInput?.value.trim()){say("برای پیش‌نمایش، یک صحنه متنی یا عکس اضافه کن؛ عنوان و نام اختیاری‌اند.");return;}stopPreview();const previewStory=storyData();await preloadVideoFonts(previewStory);await prepareDepthMotion(previewStory);previewStoryForLoop=previewStory;previewLoopIndex=0;startedAt=0;animate.lastFrame=0;previewing=true;resize();drawFrame(previewOffset,previewStory,totalDuration());startPreviewAudio(previewStory).catch(error=>{console.warn("NAVA preview audio:",error);say("پیش‌نمایش تصویر فعال است؛ پخش موسیقی در این مرورگر ممکن نشد.");});previewFrame=requestAnimationFrame(animate);say(scenes.length?"پیش‌نمایش تصویر و صدای ویدئو فعال است.":"پیش‌نمایش تصویر و صدای ویدئوی متن‌محور فعال است.");}
+  async function preview(){if(!scenes.length&&!storyData().length&&!titleInput.value.trim()&&!subtitleInput.value.trim()&&!textInput?.value.trim()){say("برای پیش‌نمایش، یک صحنه متنی یا عکس اضافه کن؛ عنوان و نام اختیاری‌اند.");return;}stopPreview();const previewStory=storyData();await preloadVideoFonts(previewStory);await preloadNaviIllustrations(previewStory);await prepareDepthMotion(previewStory);previewStoryForLoop=previewStory;previewLoopIndex=0;startedAt=0;animate.lastFrame=0;previewing=true;resize();drawFrame(previewOffset,previewStory,totalDuration());startPreviewAudio(previewStory).catch(error=>{console.warn("NAVA preview audio:",error);say("پیش‌نمایش تصویر فعال است؛ پخش موسیقی در این مرورگر ممکن نشد.");});previewFrame=requestAnimationFrame(animate);say(scenes.length?"پیش‌نمایش تصویر و صدای ویدئو فعال است.":"پیش‌نمایش تصویر و صدای ویدئوی متن‌محور فعال است.");}
   function updateReady(){const ready=scenes.length>0||storyData().length>0||!!(titleInput.value.trim()||subtitleInput.value.trim()||textInput?.value.trim());previewBtn.disabled=!ready;renderBtn.disabled=!ready||!window.MediaRecorder||!canvas.captureStream;say(scenes.length?scenes.length+" تصویر/گیف آماده تدوین است.":ready?"ویدیوی متن‌محور آماده ساخت است.":"عکس، گیف یا متن ویدئو را وارد کن.");}
   const handleImageSelection=source=>{
     const files=Array.from(source.files||[]);if(!files.length)return;source.value="";
@@ -2035,6 +2073,7 @@
       stopPreview();
       const renderStory=storyData();
       await preloadVideoFonts(renderStory);
+      await preloadNaviIllustrations(renderStory);
       await prepareDepthMotion(renderStory);
       const renderDuration=renderStory.length?renderStory.reduce((sum,s)=>sum+s.duration,0):(Number(durationInput?.value)||8);
       const naviExport=activeBuildMode()==="navi";
