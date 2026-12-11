@@ -26,7 +26,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-procedural-primitives-20261209-1/);
+  assert.match(html, /video-studio\.js\?v=navi-video-contract-20261212-1/);
 });
 
 
@@ -39,4 +39,15 @@ test("missing no-photo graphicReason is repaired per scene instead of rejecting 
   assert.match(video, /scene\.graphicReason = "برای نمایش "/);
   assert.match(video, /sceneContext \|\| normalizeSemanticText\(creativeBrief\.contentOutline\?\.\[sceneIndex\]/);
   assert.match(video, /semanticSymbols\[0\] \|\| "بدون نماد تصویریِ نامرتبط"/);
+});
+
+
+test("NAVI graphic type and icon contracts stay aligned through normalization and retry validation", () => {
+  assert.match(video, /const supportedGraphicTypes = new Set\(/);
+  assert.match(video, /const supportedIconSymbols = new Set\(\[[\s\S]*?Object\.keys\(naviIllustrationIds\)\]/);
+  assert.match(video, /if\(!element\|\|!supportedGraphicTypes\.has\(element\.type\)\)issues\.push\(prefix\+"\.type"\)/);
+  assert.match(video, /element\?\.type==="icon"&&!supportedIconSymbols\.has\(element\.symbol\)/);
+  assert.match(video, /const typeAliases=\{[\s\S]*?roundedrectangle:"rect"[\s\S]*?\}; const requestedType=/);
+  assert.match(video, /اگر خطا شامل «هم‌خوانی کافی ندارد» است/);
+  assert.match(video, /تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود/);
 });
