@@ -102,12 +102,12 @@ function validateProposal(value,current){
 
 function generateMoodComposition(options={}){
  const text=[options.brief,options.style,options.task].filter(Boolean).join(" ").toLowerCase();
- const shur=/شور|موسیقی\\s*ایرانی|ایرانی|ردیف|دستگاه/.test(text);
+ const shur=/شور|موسیقی\\s*ایرانی|ایرانی|ردیف/.test(text);
  const mood=/غمگین|اندوه|حزن|سوگ|sad|melanchol/.test(text)?"sad":/عاشقانه|رمانتیک|love|romantic/.test(text)?"romantic":/حماسی|قهرمان|پرشکوه|epic|heroic/.test(text)?"epic":/شاد|سرحال|رقص|پرانرژی|happy|joy/.test(text)?"happy":"reflective";
  const meter=meterInfo(options.meter||"4/4");if(meter.beats!==4||meter.denominator!==4)throw Error("نسخهٔ نخست موتور مستقل آهنگ‌سازی فعلاً میزان‌نمای ۴/۴ را پشتیبانی می‌کند؛ برای جلوگیری از خروجی نادرست، میزان‌نمای دیگری را به‌زور تبدیل نمی‌کنم.");
  const hashText=[text,options.keyRoot,options.tempo].join("|");let seed=2166136261;for(const ch of hashText)seed=Math.imul(seed^ch.charCodeAt(0),16777619);const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296};
  const root=Number.isInteger(options.keyRoot)?((options.keyRoot%12)+12)%12:(shur?7:0);
- const scale=shur?[0,2,3.5,5,7,8.5,10]:mood==="happy"?[0,2,4,5,7,9,11]:mood==="epic"?[0,1,5,7,8,10,11]:[0,2,3,5,7,8,10];
+ const scale=shur?[-5,-3.5,-2,0,1.5,3,5]:mood==="happy"?[0,2,4,5,7,9,11]:mood==="epic"?[0,1,5,7,8,10,11]:[0,2,3,5,7,8,10];
  const bpm=Number(options.tempo)||({happy:116,sad:68,romantic:78,epic:108,reflective:88}[mood]);
  const tonicMidi=shur?67:60+root;
  const pitchAt=(degree,octave=0)=>{let d=((degree%7)+7)%7,oct=Math.floor(degree/7)+octave,step=scale[d],whole=Math.floor(step),cents=Math.round((step-whole)*100);return{midi:tonicMidi+whole+oct*12,cents}};
@@ -124,7 +124,7 @@ function generateMoodComposition(options={}){
    for(let j=0;j<section.count;j++){
     const idx=bar*section.count+j,base=section.degrees[idx%section.degrees.length];
     let degree=base+transform[(bar*2+j+si)%transform.length];
-    if(shur&&si===3&&bar===3&&j===2)degree=0;
+    if(shur&&si===3&&bar===3&&j===2)degree=3;
     if(si===0)degree=Math.max(0,Math.min(5,degree));
     if(si===2)degree=Math.max(0,Math.min(13,degree));
     if(si===3)degree=Math.max(0,Math.min(7,degree));
