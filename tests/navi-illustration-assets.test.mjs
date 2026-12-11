@@ -74,3 +74,12 @@ test("NAVI chooses new PNG people and topic illustrations from scene meaning", (
     /پرستار[\s\S]*?return \["person-health-worker"\]/
   ]) assert.match(video, expression);
 });
+
+test("NAVI preloads all scene PNG illustrations before preview and final recording", () => {
+  assert.match(video, /async function preloadNaviIllustrations\(story\)/);
+  assert.match(video, /await preloadNaviIllustrations\(previewStory\)/);
+  assert.match(video, /await preloadNaviIllustrations\(renderStory\)/);
+  assert.match(video, /await Promise\.all\(\[\.\.\.symbols\]\.map\(async id=>/);
+  assert.match(video, /naviIllustrationCache\.set\(id,image\)/);
+  assert.match(video, /if\(illustration\)\{ctx\.drawImage\(illustration/);
+});
