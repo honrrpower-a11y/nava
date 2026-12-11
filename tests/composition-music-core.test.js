@@ -43,3 +43,22 @@ a.equal(strongReport.sectionalContrast.sections.length,4);
 a.equal(strongReport.sectionalContrast.roleChecks.developmentMoreActiveThanOpening,true);
 a.equal(strongReport.sectionalContrast.roleChecks.closingLessDenseThanDevelopment,true);
 a.equal(strongReport.sectionalContrast.roleChecks.closingUsesLongerNotesThanDevelopment,true);
+
+
+const engineBase={k:{root:7,scale:[0,2,3,5,7,8,10]},bpm:92,meter:"4/4",style:"",brief:"",melody:Array.from({length:16},(_,bar)=>({midi:67,bar,beat:0,beats:.25})),chords:Array.from({length:32},()=>[55,59,62]),bars:16};
+const happyEngine=c.generateMoodComposition({brief:"یک موسیقی شاد و پرانرژی",meter:"4/4"});
+const sadEngine=c.generateMoodComposition({brief:"یک قطعه غمگین و اندوهگین",meter:"4/4"});
+a.equal(happyEngine.proposal.melody.length,60);
+a.equal(sadEngine.proposal.melody.length,60);
+a.notDeepEqual(happyEngine.proposal.melody.map(n=>n.beats),sadEngine.proposal.melody.map(n=>n.beats));
+a.notDeepEqual(happyEngine.proposal.melody.map(n=>n.midi),sadEngine.proposal.melody.map(n=>n.midi));
+const happyValidated=c.validateProposal(happyEngine,{...engineBase,brief:"یک موسیقی شاد"});
+a.equal(happyValidated.tracks.length,3);
+a.equal(happyValidated.bars,16);
+const shurEngine=c.generateMoodComposition({brief:"یک موسیقی ایرانی در دستگاه شور با حس غمگین",meter:"4/4"});
+const shurValidated=c.validateProposal(shurEngine,{...engineBase,brief:"موسیقی ایرانی دستگاه شور غمگین"});
+a.equal(shurValidated.iranianShurAnalysis.sectionalContrast.compositionReady,true);
+a.ok(shurValidated.melody.some(n=>n.cents===-50));
+a.equal(shurValidated.melody.at(-1).midi%12,7);
+a.throws(()=>c.generateMoodComposition({brief:"موسیقی شاد",meter:"3/4"}),/۴\/۴/);
+console.log("independent mood composition engine tests passed");
