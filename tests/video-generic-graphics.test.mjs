@@ -26,7 +26,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-procedural-primitives-20261209-1/);
+  assert.match(html, /video-studio\.js\?v=navi-video-contract-20261212-1/);
 });
 
 
