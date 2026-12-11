@@ -124,7 +124,7 @@ function generateMoodComposition(options={}){
    for(let j=0;j<section.count;j++){
     const idx=bar*section.count+j,base=section.degrees[idx%section.degrees.length];
     let degree=base+transform[(bar*2+j+si)%transform.length];
-    if(shur&&si===3&&bar===3&&j===2)degree=3;
+    if(shur&&si===3&&bar===3&&j===2)degree=0;
     if(si===0)degree=Math.max(0,Math.min(5,degree));
     if(si===2)degree=Math.max(0,Math.min(13,degree));
     if(si===3)degree=Math.max(0,Math.min(7,degree));
