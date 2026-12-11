@@ -502,7 +502,6 @@
           : { enabled: false, shape: "portrait", title: "" }
       };
     });
-    if(!scenes.length&&plan.scenes.some(scene=>!String(scene?.graphicReason||"").trim())){resultStatusNavi("برای هر صحنه بدون عکس، دلیل گرافیکی اختصاصی ثبت نشده است.");return false;}
     // Deterministically repair incomplete no-photo graphics before validation.
     // These are renderer-safe primitives, so a missing icon/shape never triggers
     // a slow second model call for a repair the client can perform exactly.
@@ -599,6 +598,19 @@
         }
       }
       scene.graphicElements = elements.slice(0, 16);
+      // The model's optional explanation must never block an otherwise usable
+      // no-photo scene. Derive a scene-local, auditable reason after its visual
+      // language and semantic symbol have been normalized.
+      if (!String(scene.graphicReason || "").trim()) {
+        const subject = (sceneContext || normalizeSemanticText(creativeBrief.contentOutline?.[sceneIndex] || creativeBrief.title || "")).trim();
+        const subjectLabel = subject ? "«" + subject.slice(0, 110) + "»" : "این بخش از روایت";
+        const symbolLabel = semanticSymbols[0] || "بدون نماد تصویریِ نامرتبط";
+        const motifLabel = [...new Set(elements.map(element => element?.type).filter(Boolean))].slice(0, 5).join("، ");
+        scene.graphicReason = "برای نمایش " + subjectLabel + "، از زبان بصری " +
+          String(scene.artDirection || "editorial") + " و موتیف " + symbolLabel +
+          " استفاده می‌شود؛ عناصر " + (motifLabel || "ترکیب‌بندی لایه‌ای") +
+          " برای هدایت نگاه و تفکیک این مرحله انتخاب شده‌اند. این تصمیم فقط بر محتوای همین صحنه تکیه دارد.";
+      }
     });
     // Keep the no-photo contract renderer-safe without forcing an unrelated icon asset.
     // A semantic icon is preferred, but a coherent composition may be built
