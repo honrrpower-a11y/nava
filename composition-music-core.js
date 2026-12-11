@@ -129,7 +129,9 @@ function generateMoodComposition(options={}){
     if(si===0)degree=Math.max(0,Math.min(5,degree));
     if(si===2)degree=Math.max(0,Math.min(13,degree));
     if(si===3)degree=Math.max(0,Math.min(7,degree));
-    const octave=si===2&&j>=2?1:0, pitch=pitchAt(degree,octave);
+    let octave=si===2&&j>=2?1:0, pitch=pitchAt(degree,octave);
+    while(pitch.midi>96&&octave>-2){octave--;pitch=pitchAt(degree,octave)}
+    while(pitch.midi<36&&octave<2){octave++;pitch=pitchAt(degree,octave)}
     let duration=section.dur[j%section.dur.length];
     if(mood==="happy"&&si===2&&j%2===0)duration=.5;
     if(mood==="sad"&&si===0&&j===0)duration=1.5;
