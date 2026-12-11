@@ -30,10 +30,11 @@ test("composition studio creates a local mood-based composition without calling 
   await page.evaluate(() => window.showPage('composePage'));
   await page.locator('#studioBrief-compose').fill('یک قطعه شاد ایرانی در شور بساز.');
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
-  await expect(page.locator('.composition-navi-response')).toContainText('موتور مستقل آهنگ‌سازی');
-  await expect(page.locator('.composition-navi-response .composition-track-item')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
+  const response = page.locator('.composition-navi-response');
+  await expect(response).toContainText('دو برداشت مستقل از درخواست تو');
+  await expect(response.locator('.composition-option-card')).toHaveCount(2);
+  await expect(response.getByRole('button', { name: '▶ شنیدن برداشت 1' })).toBeVisible();
+  await expect(response.getByRole('button', { name: 'انتخاب و اعمال این برداشت' }).first()).toBeVisible();
   expect(capturedRequest).toBeNull();
   expect(pageErrors).toEqual([]);
 });
@@ -47,8 +48,8 @@ test('local composition proposal can be previewed, applied to the score, and edi
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
 
   const response = page.locator('.composition-navi-response');
-  await expect(response).toContainText('موتور مستقل آهنگ‌سازی');
-  await expect(response.locator('.composition-track-item')).toHaveCount(3);
+  await expect(response).toContainText('دو برداشت مستقل از درخواست تو');
+  await expect(response.locator('.composition-option-card')).toHaveCount(2);
   await page.evaluate(() => {
     class FakeAudioContext {
       constructor(){this.state='running';this.startedAt=performance.now();this.sampleRate=8000;this.destination={};window.__naviProposalAudioStarted=0;}
@@ -63,9 +64,9 @@ test('local composition proposal can be previewed, applied to the score, and edi
     }
     window.AudioContext=FakeAudioContext;
   });
-  await response.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' }).click();
+  await response.getByRole('button', { name: '▶ شنیدن برداشت 1' }).click();
   await expect.poll(() => page.evaluate(() => window.__naviProposalAudioStarted || 0)).toBeGreaterThan(0);
-  await response.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' }).click();
+  await response.getByRole('button', { name: 'انتخاب و اعمال این برداشت' }).first().click();
 
   const editor = page.locator('.composition-score-card');
   await expect(editor.locator('.composition-track-item')).toHaveCount(3);
@@ -167,9 +168,12 @@ test('Iranian Shur brief generates a local modal proposal with Koron notes and t
   await page.evaluate(() => window.showPage('composePage'));
   await page.locator('#studioBrief-compose').fill('یک قطعه موسیقی ایرانی در دستگاه شور بساز.');
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
-  await expect(page.locator('.composition-navi-response')).toContainText('شور با مایهٔ سل');
+  const response = page.locator('.composition-navi-response');
+  await expect(response).toContainText('دو برداشت مستقل از درخواست تو');
+  await expect(response.locator('.composition-option-card')).toHaveCount(2);
+  await response.getByRole('button', { name: 'انتخاب و اعمال این برداشت' }).first().click();
+  await expect(page.locator('.composition-score-card .composition-track-item')).toHaveCount(3);
   await expect(page.locator('.composition-shur-diagnostics')).toBeVisible();
-  await expect(page.locator('.composition-navi-response .composition-track-item')).toHaveCount(3);
   expect(pageErrors).toEqual([]);
 });
 test('Shur diagnostics detect repetitive rhythm and reward varied durations, rests and offbeat phrasing', async ({ page }) => {
