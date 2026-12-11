@@ -98,3 +98,11 @@ test("NAVI repair prompt explicitly preserves every required creative brief fiel
   }
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
+
+test("NAVI varies no-photo hero composition beyond a fixed centered halo", () => {
+  assert.match(video, /const composition= Math\.abs\(seedHash>>>0\)%4/);
+  assert.match(video, /\{x:\.32,y:\.415,scale:\.54,shape:"bracket"\}/);
+  assert.match(video, /\{x:\.68,y:\.415,scale:\.54,shape:"orbit"\}/);
+  assert.match(video, /shape:"pedestal"/);
+  assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
+});
