@@ -393,7 +393,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
 
       if (inString) {
         if (escaped) escaped = false;
-        else if (char === "\\\\") escaped = true;
+        else if (char === "\\") escaped = true;
         else if (char === '"') inString = false;
         continue;
       }
@@ -422,7 +422,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
         if (typeof value === "string") {
           const candidate = value.trim().replace(/^\uFEFF/, "")
             .replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
-          if (!candidate || candidate.length > 60000) return null;
+          if (!candidate || candidate.length > 120000) return null;
           try { return findVideoScenePlan(JSON.parse(candidate), depth + 1); } catch { return null; }
         }
         if (!isObject(value)) return null;
@@ -471,7 +471,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       }
 
       return {
-        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, ordinaryChat), videoPlan ? 50000 : 20000),
+        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, ordinaryChat), videoPlan ? 120000 : 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -2861,7 +2861,7 @@ async function requestGeminiModel({
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
-      NAVI_GEMINI_TIMEOUT
+      videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT
     );
 
     try {
@@ -2881,7 +2881,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan || storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
+              maxOutputTokens: videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: "application/json"
             }
           }),
@@ -2926,6 +2926,13 @@ async function requestGeminiModel({
           response.headers.get("x-request-id") || "",
           120
         );
+        throw error;
+      }
+
+      const finishReason = String(data.candidates?.[0]?.finishReason || "");
+      if (videoPlan && ["MAX_TOKENS", "MAX_OUTPUT_TOKENS"].includes(finishReason)) {
+        const error = new Error("پاسخ طرح ویدئو به سقف خروجی مدل رسید و ناقص ماند؛ طرح ناقص به رندرر تحویل داده نشد.");
+        error.code = "VIDEO_PLAN_OUTPUT_TRUNCATED";
         throw error;
       }
 
