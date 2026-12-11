@@ -51,3 +51,16 @@ test("NAVI graphic type and icon contracts stay aligned through normalization an
   assert.match(video, /اگر خطا شامل «هم‌خوانی کافی ندارد» است/);
   assert.match(video, /تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود/);
 });
+
+test("semantic PNG illustrations are promoted to a large no-photo scene focal point", () => {
+  const start = video.indexOf("function drawNaviGraphicFallback");
+  const end = video.indexOf("function drawFrame", start);
+  assert.ok(start >= 0 && end > start, "Could not locate the no-photo graphic renderer.");
+  const renderer = video.slice(start, end);
+  assert.match(renderer, /const heroIconIndex=elements\.findIndex/);
+  assert.match(renderer, /naviIllustrationCache\.get\(id\)/);
+  assert.match(renderer, /size=Math\.min\(w\*\.62,h\*\.37\)/);
+  assert.match(renderer, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
+  assert.match(renderer, /if\(index===heroIconIndex\)return/);
+  assert.match(renderer, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
+});
