@@ -87,7 +87,7 @@ test("NAVI preloads all scene PNG illustrations before preview and final recordi
 
 test("no-photo graphic repair accepts meaningful Canvas primitives without requiring a PNG icon", () => {
   assert.match(video, /const existingTypes = new Set\(elements\.map\(element => element\?\.type\)/);
-  assert.match(video, /new Set\(scene\.graphicElements\.map\(element => element\?\.type\)\.filter\(Boolean\)\)\.size<3/);
+  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(Boolean\)\)\.size<3/);
   assert.doesNotMatch(video, /scene\.graphicElements\.some\(element=>element\?\.type==="icon"\)/);
 });
 
