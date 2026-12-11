@@ -248,7 +248,7 @@ async function importMidiFile(file){
 
 async function generateComposition(){
  const brief=String($("studioBrief-compose")?.value||"").trim(),style=String($("studioStyle-compose")?.value||"").trim(),explicitKey=String($("studioKey-compose")?.value||"").trim(),explicitTempo=String($("studioTempo-compose")?.value||"").trim(),meter=String($("studioMeter-compose")?.value||"4/4").trim()||"4/4",task=$("studioTask-compose")?.value||"پیشنهاد مناسب را NAVI انتخاب کند",instruments=String($("studioInstruments-compose")?.value||"").trim();
- if(!brief&&!style&&!explicitKey&&!explicitTempo&&!instruments&&task==="پیشنهاد مناسب را NAVI انتخاب کند"){const status=card.querySelector(".composition-status-live");if(status)status.textContent="هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است.";return}
+ if(!brief&&!style&&!explicitKey&&!explicitTempo&&!instruments&&task==="پیشنهاد مناسب را NAVI انتخاب کند"){let status=card.querySelector(".composition-status-live");if(!status){status=document.createElement("p");status.className="composition-status-live";status.setAttribute("role","status");card.append(status)}status.textContent="هنوز ایده‌ای برای آهنگ‌سازی وارد نشده است. توضیح کوتاهی درباره فضای موردنظرت بنویس.";return}
  try{
   const root=keyInfo().root,tempo=explicitTempo&&Number.isFinite(Number(explicitTempo))?Number(explicitTempo):null;
   const mi=window.NAVACompositionCore.meterInfo(meter);
