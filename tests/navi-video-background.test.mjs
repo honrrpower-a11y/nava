@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-procedural-primitives-20261209-1/);
+    assert.match(html, /video-studio\.js\?v=navi-video-contract-20261212-1/);
 });
 
 
@@ -344,7 +344,7 @@ test("NAVI repairs omitted core brief content instead of retrying only technical
   const prompt = video.slice(start, end);
   assert.match(prompt, /محتوای اصلی/);
   assert.match(prompt, /creativeBrief\.contentOutline/);
-  assert.match(prompt, /لایه متنی کوتاه و خوانا/);
+  assert.match(prompt, /لایه کوتاه و خوانا/);
   assert.match(prompt, /دستور تولیدی را به متن روی تصویر تبدیل نکن/);
 });
 
@@ -363,7 +363,7 @@ test("NAVI retries transient service and rate-limit errors with bounded backoff"
 
 test("NAVI accepts semantic graphic symbols backed by bundled Fluent Emoji assets", () => {
   const validator = video.slice(video.indexOf("const graphicElements=Array.isArray(scene.graphicElements)"), video.indexOf("const hasText=scene.layers", video.indexOf("const graphicElements=Array.isArray(scene.graphicElements)")));
-  assert.match(validator, /Object\.prototype\.hasOwnProperty\.call\(naviIllustrationIds,element\.symbol\)/);
+  assert.match(validator, /supportedIconSymbols\.has\(element\.symbol\)/);
   assert.match(video, /item\?\.format===\"png\"/);
   assert.doesNotMatch(video, /\[\"png\",\"svg\"\]\.includes\(item\?\.format\)/);
   for (const symbol of ["running-shoe", "running-shirt", "red-heart", "stopwatch", "timer-clock", "anatomical-heart", "herb", "seedling", "potted-plant", "chart-increasing", "fork-and-knife", "mountain", "brain", "sun", "leaf"]) {
@@ -460,7 +460,7 @@ test("no-photo video renderer uses only bundled PNG semantic illustrations", () 
 
 test("NAVI repairs no-photo compositions with varied Canvas primitives and complete brief metadata", () => {
   assert.match(video, /const existingTypes = new Set\(elements\.map\(element => element\?\.type\)/);
-  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(Boolean\)\)\.size<3/);
+  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(type=>supportedGraphicTypes\.has\(type\)\)\)\.size<3/);
   assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
