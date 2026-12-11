@@ -107,10 +107,10 @@ test("NAVI varies no-photo hero composition beyond a fixed centered halo", () =>
   assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
 });
 
-test("NAVI replaces valid but semantically unrelated hero icons with the scene's matching PNG", () => {
-  assert.match(video, /نیمرو\|تخم\.\?مرغ\|املت\|کباب\|آشپزی[\s\S]*?return \["cookingpot"\]/);
-  assert.match(video, /The scene's semantic subject is authoritative/);
-  assert.match(video, /const matchingIcons = existingIcons\.filter/);
-  assert.match(video, /existingIcons\[0\]\.symbol = semanticSymbols\[0\]/);
-  assert.match(video, /for \(const icon of existingIcons\.slice\(1\)\)/);
+test("NAVI does not replace scene-authored visual concepts with keyword-based category icons", () => {
+  assert.match(video, /The creative model owns scene-specific visual meaning/);
+  assert.match(video, /const hasLocalIllustration = Boolean\\(naviIllustrationIds\\[normalized\\]\\)/);
+  assert.match(video, /elements\\.splice\\(i, 1\\)/);
+  assert.match(video, /اگر تصویرک دقیق در کتابخانه موجود نیست/);
+  assert.doesNotMatch(video, /findSemanticSymbols|semanticSymbols\\[0\\]|نیمرو\\|تخم/);
 });
