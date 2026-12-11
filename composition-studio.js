@@ -313,6 +313,13 @@ window.addEventListener("nava:composition-navi-options",event=>{
   const actions=document.createElement("div");actions.className="composition-editor-actions";
   const listen=document.createElement("button");listen.type="button";listen.className="btn-secondary";listen.textContent="▶ شنیدن برداشت "+(index+1);listen.onclick=()=>playSafely(target);
   const apply=document.createElement("button");apply.type="button";apply.className="btn-primary";apply.textContent="انتخاب و اعمال این برداشت";apply.onclick=()=>{previousPiece=piece?JSON.parse(JSON.stringify(piece)):null;piece=JSON.parse(JSON.stringify(target));compositionProposal=null;staffPage=0;render();if(previousPiece)renderUndo();const status=card.querySelector(".composition-status-live");if(status)status.textContent="برداشت "+(index+1)+" انتخاب و روی پارتیتور اعمال شد؛ "+(previousPiece?"نسخهٔ قبلی قابل بازگردانی است.":"پیش‌نویس تازه ساخته شد.")};
+  if(target.iranianShurAnalysis){
+   const report=target.iranianShurAnalysis,diagnostics=document.createElement("section");diagnostics.className="composition-shur-diagnostics";
+   const diagnosticTitle=document.createElement("h5");diagnosticTitle.textContent="بررسی ساختار ملودی شور";diagnostics.append(diagnosticTitle);
+   const metrics=document.createElement("p");metrics.textContent="پوشش نت‌های الگوی مرجع: "+Math.round(report.modalProfileCoverage*100)+"٪؛ کرن درجه سوم: "+report.thirdKoronCount+"؛ کرن درجه ششم: "+report.sixthKoronCount+"؛ تکرار موتیف: "+(report.motifRepetitionFound?"یافت شد":"یافت نشد")+"؛ فرود روی مایه: "+(report.finalCadenceOnTonic?"بله":"خیر")+".";diagnostics.append(metrics);
+   if(Array.isArray(report.warnings)&&report.warnings.length){const list=document.createElement("ul");report.warnings.forEach(w=>{const item=document.createElement("li");item.textContent=w;list.append(item)});diagnostics.append(list)}
+   const note=document.createElement("small");note.textContent="این شاخص‌ها محاسباتی‌اند و جایگزین ارزیابی شنیداری متخصص نیستند.";diagnostics.append(note);panel.append(diagnostics);
+  }
   actions.append(listen,apply);panel.append(actions);host.append(panel);
  });
  if(!card.querySelector(".composition-navi-response")){const actions=card.querySelector(".composition-editor-actions");card.insertBefore(host,actions||null)}
