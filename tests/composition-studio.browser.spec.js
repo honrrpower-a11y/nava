@@ -17,66 +17,26 @@ test('composition studio starts empty and exposes MIDI import before composition
 });
 
 
-test("composition studio sends the user's musical brief without a generated scaffold", async ({ page }) => {
+test("composition studio creates a local mood-based composition without calling the NAVI chat service", async ({ page }) => {
   const pageErrors = [];
   let capturedRequest = null;
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
-    capturedRequest = {
-      headers: route.request().headers(),
-      body: route.request().postDataJSON()
-    };
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        success: true,
-        reply: 'برای این قطعه، مد لا مینور و حرکت باس نزولی را بررسی کن.'
-      })
-    });
+    capturedRequest = route.request().postDataJSON();
+    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({success:true,reply:'unexpected'})});
   });
   await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
   await page.locator('#navaGuestExplore').click();
-  await page.evaluate(() => {
-    localStorage.setItem('nava_navi_session', 'playwright-composition-session');
-    localStorage.setItem('nava_navi_expiry', String(Date.now() + 600000));
-    window.showPage('composePage');
-  });
-  await expect(page.locator('#composePage')).toBeVisible();
-
-  await page.locator('#studioBrief-compose').fill('ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.');
-  await page.locator('#studioKey-compose').fill('A minor');
-  await page.locator('#studioTempo-compose').fill('92');
-  await page.locator('#studioStyle-compose').fill('مینیمال');
+  await page.evaluate(() => window.showPage('composePage'));
+  await page.locator('#studioBrief-compose').fill('یک قطعه شاد ایرانی در شور بساز.');
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
-
-  // Prove transport first, then validate the actual structured context sent by the studio.
-  await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
-  expect(capturedRequest.headers.authorization).toBe('Bearer playwright-composition-session');
-  expect(capturedRequest.body.page).toBe('composePage');
-  expect(capturedRequest.body.compositionNavi).toBe(true);
-  expect(capturedRequest.body.message).toContain('ملودی پیانو در لا مینور');
-  expect(capturedRequest.body.message).toContain('اطلاعات پروژه:');
-  const contextStart = capturedRequest.body.message.lastIndexOf('\n{');
-  expect(contextStart).toBeGreaterThan(-1);
-  const projectContext = JSON.parse(capturedRequest.body.message.slice(contextStart + 1));
-  expect(projectContext).toMatchObject({
-    style: 'مینیمال',
-    key: 'A minor',
-    keySpecified: true,
-    tempo: 92,
-    tempoSpecified: true,
-    meter: '4/4',
-    brief: 'ملودی پیانو در لا مینور با حرکت باس نزولی پیشنهاد بده.'
-  });
-
-  await expect(page.locator('.composition-navi-response')).toContainText('مد لا مینور');
-  await expect(page.locator('.composition-status-live')).toContainText('خروجی ساختاریافتهٔ نت و آکورد دریافت نشد؛ پارتیتور تغییر نکرد.');
-  await expect(page.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toHaveCount(0);
+  await expect(page.locator('.composition-navi-response')).toContainText('موتور مستقل آهنگ‌سازی');
+  await expect(page.locator('.composition-navi-response .composition-track-item')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'شنیدن پیشنهاد NAVI' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'اعمال پیشنهاد روی پارتیتور' })).toBeVisible();
+  expect(capturedRequest).toBeNull();
   expect(pageErrors).toEqual([]);
 });
-
-
 test('NAVI structured composition proposal can be previewed, applied with its key and tempo, and undone', async ({ page }) => {
   const pageErrors = [];
   // Contiguous note events deliberately contain no internal rests; a valid
@@ -266,35 +226,19 @@ test('Shur melody diagnostics measure modal notes, Koron degrees, motif, develop
   expect(result.modalProfileCoverage).toBeGreaterThan(0.9);
 });
 
-test('Iranian composition brief explicitly guides NAVI toward Shur modal phrasing and bounded microtones', async ({ page }) => {
-  let capturedRequest = null;
-  await page.route('https://nava-music-api.honrrpower.workers.dev/navi-chat', async route => {
-    capturedRequest = route.request().postDataJSON();
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ success: true, reply: 'درخواست شور دریافت شد؛ پیشنهاد ساختاریافته هنوز ارائه نشده است.' })
-    });
-  });
+test('Iranian Shur brief generates a local modal proposal with Koron notes and tonic cadence', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
   await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
   await page.locator('#navaGuestExplore').click();
-  await page.evaluate(() => {
-    localStorage.setItem('nava_navi_session', 'playwright-shur-session');
-    localStorage.setItem('nava_navi_expiry', String(Date.now() + 600000));
-    window.showPage('composePage');
-  });
+  await page.evaluate(() => window.showPage('composePage'));
   await page.locator('#studioBrief-compose').fill('یک قطعه موسیقی ایرانی در دستگاه شور بساز.');
   await page.getByRole('button', { name: 'شروع آهنگ‌سازی با NAVI' }).click();
-  await expect.poll(() => capturedRequest !== null, { timeout: 7000 }).toBeTruthy();
-  expect(capturedRequest.message).toContain('حالت آهنگ‌سازی: موسیقی دستگاهی ایرانی، دستگاه شور');
-  expect(capturedRequest.message).toContain('نت شاهد');
-  expect(capturedRequest.message).toContain('نت ایست');
-  expect(capturedRequest.message).toContain('cents');
-  expect(capturedRequest.message).toContain('فواصل اجرایی موسیقی ایرانی');
-  expect(capturedRequest.message).toContain('"dastgah": "Shur"');
+  await expect(page.locator('.composition-navi-response')).toContainText('شور با مایهٔ سل');
+  await expect(page.locator('.composition-shur-diagnostics')).toBeVisible();
+  await expect(page.locator('.composition-navi-response .composition-track-item')).toHaveCount(3);
+  expect(pageErrors).toEqual([]);
 });
-
-
 test('Shur diagnostics detect repetitive rhythm and reward varied durations, rests and offbeat phrasing', async ({ page }) => {
   await page.goto(process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173');
   await page.locator('#navaGuestExplore').click();
