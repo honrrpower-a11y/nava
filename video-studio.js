@@ -359,12 +359,36 @@
     for(const candidate of blocks){plan=findPlan(candidate);if(plan)break;}
     if(!plan){resultStatusNavi("پاسخ NAVI به JSON معتبرِ طرح صحنه تبدیل نشد؛ پاسخ مستقیم و پاسخِ داخل پاکت NAVI بررسی شدند اما طرح قابل استخراج نبود. طرح برای اصلاح خودکار بازگردانده می‌شود.");return false;}
     if(!plan.scenes.length||plan.scenes.length>20){resultStatusNavi("تعداد صحنه‌های طرح ناوی معتبر نیست؛ طرح باید بین ۱ تا ۲۰ صحنه داشته باشد.");return false;}
-    const creativeBrief=plan.creativeBrief;
-    if(!creativeBrief||typeof creativeBrief!=="object"||
-      !["title","purpose","audience","keyMessage","narrative","visualDirection","typographyDirection"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||(!scenes.length&&!(typeof creativeBrief.graphicDirection==="string"&&creativeBrief.graphicDirection.trim()))||
-      !Array.isArray(creativeBrief.contentOutline)||creativeBrief.contentOutline.length<2||
-      creativeBrief.contentOutline.some(item=>typeof item!=="string"||!item.trim())){
-      resultStatusNavi("بریف کامل و قابل‌نمایش NAVI دریافت نشد؛ طرح بدون بریف تأیید نمی‌شود و برای اصلاح بازگردانده می‌شود.");
+    // Normalize brief metadata from equivalent model field names and, where safe,
+    // derive presentation-only directions from the scene plan itself. Missing
+    // metadata must not discard an otherwise usable, renderer-valid scene plan.
+    let creativeBrief=plan.creativeBrief&&typeof plan.creativeBrief==="object"&&!Array.isArray(plan.creativeBrief)?{...plan.creativeBrief}:{};
+    const briefValue=(...values)=>values.find(value=>typeof value==="string"&&value.trim())?.trim()||"";
+    const sceneCopy=plan.scenes.flatMap(scene=>(Array.isArray(scene?.layers)?scene.layers:[]).map(layer=>String(layer?.text||"").trim()).filter(Boolean));
+    const suppliedOutline=Array.isArray(creativeBrief.contentOutline)?creativeBrief.contentOutline.map(item=>{
+      if(typeof item==="string")return item.trim();
+      if(item&&typeof item==="object")return briefValue(item.title,item.text,item.description,item.step,item.label);
+      return "";
+    }).filter(Boolean):[];
+    const derivedOutline=plan.scenes.flatMap(scene=>(Array.isArray(scene?.layers)?scene.layers:[]).map(layer=>String(layer?.text||"").trim().slice(0,280))).filter(Boolean);
+    creativeBrief.contentOutline=(suppliedOutline.length?suppliedOutline:derivedOutline).slice(0,20);
+    const originalBriefForMetadata=String(activeNaviOriginalBrief||briefInput?.value||"").trim();
+    const sceneStyles=[...new Set(plan.scenes.map(scene=>String(scene?.artDirection||"").trim()).filter(value=>value&&value!=="none"))];
+    const sceneFonts=[...new Set(plan.scenes.flatMap(scene=>(Array.isArray(scene?.layers)?scene.layers:[]).map(layer=>String(layer?.font||"").trim())).filter(value=>value&&value!=="auto"))];
+    const graphicReasons=plan.scenes.map(scene=>String(scene?.graphicReason||"").trim()).filter(Boolean);
+    creativeBrief.title=briefValue(creativeBrief.title,creativeBrief.headline,creativeBrief.name,creativeBrief.contentOutline[0],originalBriefForMetadata.slice(0,120));
+    creativeBrief.purpose=briefValue(creativeBrief.purpose,creativeBrief.objective,creativeBrief.goal,"ساخت ویدئو بر اساس درخواست اصلی کاربر");
+    creativeBrief.audience=briefValue(creativeBrief.audience,creativeBrief.targetAudience,creativeBrief.viewer,"در بریف اصلی مشخص نشده");
+    creativeBrief.keyMessage=briefValue(creativeBrief.keyMessage,creativeBrief.mainMessage,creativeBrief.message,creativeBrief.contentOutline[0],sceneCopy[0]);
+    creativeBrief.narrative=briefValue(creativeBrief.narrative,creativeBrief.story,creativeBrief.summary,creativeBrief.contentOutline.join("؛ "));
+    creativeBrief.visualDirection=briefValue(creativeBrief.visualDirection,creativeBrief.artDirection,"کارگردانی بصری بر اساس سبک‌های انتخاب‌شده برای صحنه‌ها: "+(sceneStyles.join("، ")||"ترکیب‌بندی و رنگ‌بندی صحنه‌ها"));
+    creativeBrief.typographyDirection=briefValue(creativeBrief.typographyDirection,creativeBrief.typography,"تایپوگرافی خوانا بر اساس لایه‌های متنی"+(sceneFonts.length?" و فونت‌های "+sceneFonts.join("، "):""));
+    if(!scenes.length)creativeBrief.graphicDirection=briefValue(creativeBrief.graphicDirection,creativeBrief.graphicStyle,"منطق گرافیک بر اساس تصمیم‌های اختصاصی صحنه‌ها: "+graphicReasons.join("؛ "));
+    plan.creativeBrief=creativeBrief;
+    if(!["title","purpose","keyMessage","narrative","visualDirection","typographyDirection"].every(key=>typeof creativeBrief[key]==="string"&&creativeBrief[key].trim())||
+      (!scenes.length&&!(typeof creativeBrief.graphicDirection==="string"&&creativeBrief.graphicDirection.trim()))||
+      !Array.isArray(creativeBrief.contentOutline)||creativeBrief.contentOutline.length<1){
+      resultStatusNavi("اطلاعات محتوایی اصلی بریف از پاسخ و صحنه‌ها قابل بازیابی نبود؛ طرح برای اصلاح بازگردانده می‌شود.");
       return false;
     }
 
