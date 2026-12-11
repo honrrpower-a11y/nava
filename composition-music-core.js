@@ -22,7 +22,7 @@ function validateProposalLegacy(value,current){
  if(!value||value.kind!=="nava-composition-proposal"||!value.proposal)throw Error("ساختار پیشنهاد موسیقایی معتبر نیست.");
  const q=value.proposal,melody=q.melody,chords=q.chords;
  if(!Array.isArray(melody)||melody.length<8||melody.length>256)throw Error("تعداد نت‌های پیشنهادی باید بین ۸ تا ۶۴ باشد.");
- const meter=meterInfo(current.meter),barCount=Math.max(1,...current.melody.map(n=>n.bar+1));
+ const meter=meterInfo(current.meter),barCount=Math.max(1,Number(q.bars)||0,...melody.map(n=>Number(n.bar)+1));
  const cleanMelody=melody.map(n=>{const midi=Number(n.midi),cents=n.cents===undefined?0:Number(n.cents),beats=Number(n.beats),bar=Number(n.bar),beat=Number(n.beat);if(!Number.isInteger(midi)||midi<36||midi>96||!Number.isFinite(cents)||Math.abs(cents)>50||!Number.isFinite(beats)||beats<=0||beats>meter.beats||!Number.isInteger(bar)||bar<0||bar>=barCount||!Number.isFinite(beat)||beat<0||beat>=meter.beats||beat+beats>meter.beats+1e-8||Math.abs(beat*4-Math.round(beat*4))>1e-8||Math.abs(beats*4-Math.round(beats*4))>1e-8)throw Error("یکی از نت‌ها یا جایگاه‌های ریتمیک خارج از محدودهٔ میزان‌نماست.");return{midi,cents,beats,bar,beat}});
  let previousEnd=-1;for(const n of cleanMelody){const at=n.bar*meter.beats+n.beat;if(at<previousEnd-1e-8)throw Error("نت‌های ملودی باید به ترتیب زمانی و بدون هم‌پوشانی باشند.");previousEnd=at+n.beats}
  const rhythmValues=new Set(cleanMelody.map(n=>Math.round(n.beats*1000)/1000));
@@ -84,7 +84,8 @@ function arrangementMusicXml(p){
 function validateProposal(value,current){
  const raw=value?.proposal||{},expectedBars=Number(current.bars)||Math.max(1,...current.melody.map(n=>n.bar+1)),lead=(Array.isArray(raw.tracks)?raw.tracks.find(t=>/lead|melody|ملودی/i.test(String(t.role||t.name||""))):null);
  const normalized={...value,proposal:{...raw,melody:Array.isArray(raw.melody)?raw.melody:(lead?.notes||[])}};
- const base=legacyValidateProposal(normalized,current),tracks=raw.tracks;
+ const legacyCurrent={...current,melody:Array.from({length:expectedBars},(_,bar)=>({bar})),chords:Array.isArray(raw.chords)?raw.chords:current.chords};
+ const base=legacyValidateProposal(normalized,legacyCurrent),tracks=raw.tracks;
  if(!Array.isArray(tracks)||tracks.length<3||tracks.length>8)throw Error("تنظیم باید بین ۳ تا ۸ پارت مستقل داشته باشد.");
  const ids=new Set(),clean=tracks.map((track,index)=>{
   const id=String(track.id||("track-"+index)),instrument=String(track.instrument||"").trim(),role=String(track.role||"").trim(),notes=track.notes;
