@@ -456,3 +456,11 @@ test("no-photo video renderer uses only bundled PNG semantic illustrations", () 
   assert.match(video, /sun:"sun"/);
   assert.match(video, /leaf:"leaf"/);
 });
+
+
+test("NAVI repairs no-photo compositions with varied Canvas primitives and complete brief metadata", () => {
+  assert.match(video, /const existingTypes = new Set\(elements\.map\(element => element\?\.type\)/);
+  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(Boolean\)\)\.size<3/);
+  assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
+  assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
+});
