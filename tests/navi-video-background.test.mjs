@@ -282,9 +282,12 @@ test("NAVI no-photo scenes use scene-local semantic graphics without injecting u
   assert.match(video, /findSemanticSymbols\(sceneContext\)/);
   assert.match(video, /findSemanticSymbols\(briefContext\)/);
   assert.match(video, /نماد هر صحنه را فقط از مفهوم همان صحنه/);
-  assert.match(video, /Preserve NAVI-authored meaningful icons/);
+  assert.match(video, /The scene's semantic subject is authoritative/);
+  assert.match(video, /const matchingIcons = existingIcons\.filter/);
+  assert.match(video, /existingIcons\[0\]\.symbol = semanticSymbols\[0\]/);
+  assert.match(video, /existingIcons\.slice\(1\)/);
   assert.doesNotMatch(video, /semanticSymbols\.forEach/);
-  assert.match(video, /else if \(!existingIcons\.length && elements\.length < 13\)/);
+  assert.match(video, /else if \(elements\.length < 13\)/);
   assert.match(video, /type: "icon", symbol: semanticSymbols\[0\], x: 78, y: 22/);
 });
 
