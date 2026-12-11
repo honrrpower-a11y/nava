@@ -28,3 +28,15 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
   assert.match(html, /video-studio\.js\?v=navi-procedural-primitives-20261209-1/);
 });
+
+
+test("missing no-photo graphicReason is repaired per scene instead of rejecting the whole plan", () => {
+  const guard = 'if(!scenes.length&&plan.scenes.some(scene=>!String(scene?.graphicReason||"").trim()))';
+  assert.doesNotMatch(video, new RegExp(guard.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  const repairAt = video.indexOf("if (!String(scene.graphicReason || \"\").trim())");
+  const elementsAt = video.indexOf("scene.graphicElements = elements.slice(0, 16);");
+  assert.ok(elementsAt >= 0 && repairAt > elementsAt, "graphicReason must be derived after scene-specific graphic repair");
+  assert.match(video, /scene\.graphicReason = "برای نمایش "/);
+  assert.match(video, /sceneContext \|\| normalizeSemanticText\(creativeBrief\.contentOutline\?\.\[sceneIndex\]/);
+  assert.match(video, /semanticSymbols\[0\] \|\| "بدون نماد تصویریِ نامرتبط"/);
+});
