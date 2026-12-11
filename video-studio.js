@@ -534,7 +534,7 @@
         if (/فضای مجازی|واقعیت مجازی|بازی آنلاین|جهان دیجیتال/.test(context)) return ["globe"];
         if (/گوشی|موبایل|پیام|اعلان|ارتباط/.test(context)) return ["phone"];
         if (/هویج|مربا/.test(context)) return ["carrot"];
-        if (/کباب|آشپزی|پخت.?و.?پز|طرز تهیه|دستور پخت|سرخ.?کردن|روغن داغ/.test(context)) return ["utensils"];
+        if (/نیمرو|تخم.?مرغ|املت|کباب|آشپزی|پخت.?و.?پز|طرز تهیه|دستور پخت|سرخ.?کردن|روغن داغ/.test(context)) return ["cookingpot"];
         if (/زولبیا|شیرینی/.test(context)) return ["cookingpot"];
         if (/تغذیه|خوراک|غذا|ویتامین/.test(context)) return [];
         if (/دویدن|دوندگی|دونده/.test(context)) return ["person-running"];
@@ -562,12 +562,27 @@
       const semanticSymbols = sceneSymbols.length ? sceneSymbols : sceneNamesSpecificSubject ? [] : findSemanticSymbols(briefContext);
       const existingIcons = elements.filter(element => element?.type === "icon");
       if (semanticSymbols.length) {
-        // Preserve NAVI-authored meaningful icons. Replace only a generic
-        // lightbulb, or add one semantic icon when the scene has none.
-        const genericIcon = existingIcons.find(element => String(element.symbol || "").toLowerCase() === "lightbulb");
-        if (genericIcon) {
-          genericIcon.symbol = semanticSymbols[0];
-        } else if (!existingIcons.length && elements.length < 13) {
+        // The scene's semantic subject is authoritative: a valid but unrelated
+        // model icon (for example, an open book in a cooking scene) is still wrong.
+        // Keep one matching icon; otherwise convert the first icon and remove
+        // unrelated extras so the renderer cannot promote a misleading hero asset.
+        const matchingIcons = existingIcons.filter(element =>
+          semanticSymbols.includes(String(element.symbol || "").toLowerCase())
+        );
+        if (matchingIcons.length) {
+          for (const icon of existingIcons) {
+            if (!semanticSymbols.includes(String(icon.symbol || "").toLowerCase())) {
+              const index = elements.indexOf(icon);
+              if (index >= 0) elements.splice(index, 1);
+            }
+          }
+        } else if (existingIcons.length) {
+          existingIcons[0].symbol = semanticSymbols[0];
+          for (const icon of existingIcons.slice(1)) {
+            const index = elements.indexOf(icon);
+            if (index >= 0) elements.splice(index, 1);
+          }
+        } else if (elements.length < 13) {
           elements.push({
             type: "icon", symbol: semanticSymbols[0], x: 78, y: 22,
             width: 15, height: 15, color: scene.accentColor || "#e5bd62",
