@@ -374,3 +374,15 @@ body.light .nava-video-frame-tools{background:#fffdf8}
 
 /* Reference media analysis input for NAVI creative reconstruction. */
 .nava-video-reference-box{display:grid;gap:7px;margin:12px 0;padding:13px;border:1px dashed var(--border,rgba(145,170,210,.35));border-radius:13px;background:var(--surface-2,rgba(27,44,67,.35))}.nava-video-reference-box label{font-weight:700;color:var(--text,#dce7f8)}.nava-video-reference-box input{width:100%;max-width:100%;color:var(--text,#edf4ff)}.nava-video-reference-box small,.nava-video-reference-box span{line-height:1.75;color:var(--muted,#aab8ce);font-size:.84rem;overflow-wrap:anywhere}
+
+
+/* Isolated book illustration test controls */
+.nava-video-book-test{margin:14px auto 18px;max-width:520px;padding:16px;border:1px solid rgba(114,190,204,.28);border-radius:16px;background:linear-gradient(145deg,rgba(24,48,70,.82),rgba(12,24,41,.9));}
+.nava-video-book-test>strong{display:block;color:#f1d99f;font-size:.98rem}
+.nava-video-book-test>p{margin:6px 0 12px;font-size:.84rem}
+.nava-video-book-test-code{display:flex;align-items:center;gap:10px;margin:8px 0 12px}
+.nava-video-book-test-code code{padding:7px 12px;border:1px dashed rgba(241,217,159,.6);border-radius:9px;color:#f5dfa8;letter-spacing:.08em;font-weight:800}
+.nava-video-book-test-code span{color:#aebfd2;font-size:.8rem}
+.nava-video-book-test label{display:block;margin:8px 0 6px;color:#dce7f8;font-size:.88rem}
+.nava-video-book-test input{width:100%;box-sizing:border-box;border:1px solid rgba(145,170,210,.3);border-radius:10px;padding:11px 12px;background:#0d192b;color:#fff;font:inherit;direction:ltr;text-align:left}
+.nava-video-book-test .nava-video-actions{margin-top:10px}
