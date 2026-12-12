@@ -421,7 +421,8 @@ test("NAVI no-photo graphics require a semantic focal visual instead of decorati
     assert.ok(video.includes(`case "${primitive}"`) || video.includes(`case "${primitive}":`), `Missing renderer for ${primitive}`);
   }
   assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /element\.type==="person"/);
+  assert.match(video, /element\\.type==="icon"/);
+  assert.match(video, /naviIllustrationIds/);
   assert.match(video, /Never manufacture decorative geometry/);
   assert.doesNotMatch(video, /graphicElements\.length<4/);
   assert.doesNotMatch(video, /graphicElements\.count<4/);
