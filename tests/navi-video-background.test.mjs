@@ -164,15 +164,18 @@ test("NAVI accepts sound cues already implemented by the audio renderer", () => 
   assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"\]/);
 });
 
-test("NAVI normalizes unsupported semantic icon aliases before renderer validation", () => {
-  assert.match(video, /coffee:"cup",smartphone:"phone",mobile:"phone"/);
-  assert.match(video, /element\.symbol = aliases\[symbol\] \|\| symbol/);
-  assert.match(video, /Unknown subjects must not be misrepresented as a lightbulb/);
+test("NAVI retains only supported local illustration aliases without inventing topic icons", () => {
+  assert.match(video, /smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone"/);
+  assert.match(video, /coffee: "cup", notebook: "laptop"/);
+  assert.match(video, /const normalized = aliases\[symbol\] \|\| symbol/);
+  assert.match(video, /if \(!hasLocalIllustration\) \{[\s\S]*?elements\.splice\(i, 1\)/);
+  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists/);
 });
 
 test("NAVI repairs missing no-photo graphic icons and minimum primitives without another model round-trip", () => {
   assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
-  assert.match(video, /Do not inject a generic icon when the subject has no matching illustration/);
+  assert.match(video, /Do not infer a subject[\s\S]*?replace its chosen illustration with a broad category icon/);
+  assert.match(video, /Keep only supported local PNG symbols/);
   assert.match(video, /for \(const shape of safeShapes\)/);
   assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست"), "No-photo graphics must be repaired before completeness validation.");
 });
