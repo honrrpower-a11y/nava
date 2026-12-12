@@ -502,6 +502,25 @@
           : { enabled: false, shape: "portrait", title: "" }
       };
     });
+    // Normalize graphic geometry and layout to the renderer contract before validation.
+    plan.scenes.forEach(scene => {
+      if (!scene || typeof scene !== "object") return;
+      const imageCount = Array.isArray(scene.images) ? scene.images.length : 0;
+      const capacity = {single:1, "top-bottom":2, "diagonal-pair":2, diagonal:3, triptych:3, grid:4, stagger:4, "hero-stack":4, polaroid:4, free:4};
+      if (imageCount > 1 && imageCount <= 4 && imageCount > (capacity[scene.layout] || 1)) scene.layout = imageCount === 2 ? "top-bottom" : imageCount === 3 ? "diagonal" : "grid";
+      if (scene.transition === "page-turn" && (scene.layout !== "single" || imageCount !== 1)) scene.transition = "fade";
+      const number = (value, fallback, min, max) => { const n = Number(value); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback; };
+      const elements = Array.isArray(scene.graphicElements) ? scene.graphicElements : [];
+      scene.graphicElements = elements.filter(element => element && typeof element === "object" && supportedGraphicTypes.has(element.type) && (element.type !== "icon" || supportedIconSymbols.has(String(element.symbol || "").toLowerCase()))).slice(0, 16).map(element => {
+        const color = /^#[0-9a-f]{6}$/i.test(String(element.color || "")) ? String(element.color) : (scene.accentColor || "#e5bd62");
+        const clean = {...element, x:number(element.x,50,0,100), y:number(element.y,50,0,100), width:number(element.width,12,.5,100), height:number(element.height,8,.5,100), color, opacity:number(element.opacity,.7,0,1), rotation:number(element.rotation,0,-360,360), motion:["static","float","pulse","draw"].includes(element.motion) ? element.motion : "static"};
+        if (clean.type === "path") {
+          clean.points = Array.isArray(element.points) ? element.points.filter(point => Array.isArray(point) && point.length >= 2 && point.slice(0,2).every(value => Number.isFinite(Number(value)))).slice(0,24).map(point => [number(point[0],0,-1,1),number(point[1],0,-1,1)]) : [];
+          if (clean.points.length < 2) return null;
+        }
+        return clean;
+      }).filter(Boolean);
+    });
     // Deterministically repair incomplete no-photo graphics before validation.
     // These are renderer-safe primitives, so a missing icon/shape never triggers
     // a slow second model call for a repair the client can perform exactly.
