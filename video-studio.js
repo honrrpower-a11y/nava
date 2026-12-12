@@ -1776,9 +1776,10 @@
       }
       if(plan)break;
     }
-    const scene=plan?.scenes?.find(item=>Array.isArray(item.graphicElements)&&item.graphicElements.length);
-    if(!scene){resultStatusNavi("NAVI توضیح گرافیکی قابل اجرا برنگرداند؛ پاسخ باید شامل graphicElements باشد.");return false;}
-    if(scene.graphicElements.length>16){resultStatusNavi("تعداد شکل‌های پیشنهادی NAVI از سقف موتور بیشتر است؛ طرح اجرا نشد.");return false;}
+    const candidates=(plan?.scenes||[]).filter(item=>Array.isArray(item.graphicElements)&&item.graphicElements.length&&(!Array.isArray(item.images)||item.images.length===0)&&!item.graphicElements.some(element=>element?.type==="icon"));
+    if(!candidates.length){resultStatusNavi("NAVI هیچ طرح گرافیکی قابل اجرایی برنگرداند؛ پاسخ باید شامل graphicElements باشد.");return false;}
+    if(candidates.length>4||candidates.some(item=>item.graphicElements.length>24)){resultStatusNavi("تعداد گزینه‌ها یا اجزای گرافیکی از سقف آزمایش بیشتر است؛ طرح اجرا نشد.");return false;}
+    const renderCandidate=scene=>{
     stopPreview();
     if(!storyCards().length)addStoryBtn?.click();
     const card=storyCards()[0];
@@ -1796,7 +1797,27 @@
     const bg=card.querySelector("[data-scene-background]");if(bg)bg.value=["default","black","light","warm","gradient","solid"].includes(scene.background)?scene.background:"default";
     const bgColor=card.querySelector("[data-scene-background-color]");if(bgColor&&/^#[0-9a-f]{6}$/i.test(String(scene.backgroundColor||"")))bgColor.value=scene.backgroundColor;
     refreshScenePhotoOptions();resize();drawFrame(0);updateReady();
-    resultStatusNavi("طرح گرافیکی NAVI اجرا شد؛ فقط شکل‌ها در پیش‌نمایش نمایش داده می‌شوند. هیچ ویدئویی ساخته نشده است.");
+    resultStatusNavi("طرح انتخاب‌شده توسط NAVI مستقیماً در Canvas رسم شد؛ هیچ تصویر مخزن یا فایل آماده‌ای استفاده نشد و ویدئویی ساخته نشد.");
+    return true;
+    };
+    const previous=root.querySelector("[data-navi-graphic-options]");
+    if(previous)previous.remove();
+    if(candidates.length===1){renderCandidate(candidates[0]);return true;}
+    const chooser=document.createElement("div");
+    chooser.dataset.naviGraphicOptions="1";
+    chooser.className="nava-video-navi-graphic-options";
+    const heading=document.createElement("strong");
+    heading.textContent="NAVI چهار برداشت تصویری مستقل پیشنهاد کرده؛ یکی را برای رسم انتخاب کن:";
+    chooser.append(heading);
+    candidates.forEach((candidate,index)=>{
+      const option=document.createElement("button");
+      option.type="button";
+      option.textContent=String(candidate.graphicReason||candidate.title||("طرح "+(index+1))).slice(0,100)||("طرح "+(index+1));
+      option.addEventListener("click",()=>{chooser.querySelectorAll("button").forEach(button=>button.disabled=true);renderCandidate(candidate);chooser.remove();});
+      chooser.append(option);
+    });
+    naviGraphicTestBtn.insertAdjacentElement("afterend",chooser);
+    resultStatusNavi("NAVI چهار طرح مستقل آماده کرد؛ یکی را انتخاب کن تا از صفر در Canvas رسم شود.");
     return true;
   }
   naviGraphicTestBtn?.addEventListener("click",()=>{
@@ -1808,8 +1829,9 @@
     const prompt=[
       "فقط طراح تصویرسازی و شکل‌های Canvas هستی؛ درخواست ساخت ویدئو، سناریو، بریف، روایت، متن تبلیغاتی، زمان‌بندی یا تدوین ندارم.",
       "موضوع/توضیح کاربر: "+topic,
-      "این یک آزمون مستقل گرافیک است. توضیح بصری را به ۴ تا ۱۰ graphicElements قابل اجرای موتور NAVA تبدیل کن. سوژه اصلی باید بزرگ، واضح و قابل تشخیص باشد؛ شکل‌های تزئینی جای سوژه را نگیرند. اگر کتابخانه PNG مرتبط موجود نیست، با path و primitiveهای Canvas سیلوئت دقیق سوژه را بساز. فقط یک صحنه لازم است.",
-      "خروجی فقط JSON با schema nava.video.scene-plan.v1 و یک scenes item باشد. creativeBrief و layers خالی باشند؛ contentMode=text، images=[]، duration=8، graphicReason توضیح کوتاه طراحی، background و backgroundColor، artDirection، accentColor و graphicElements را بده. graphicElements باید فقط از typeهای پشتیبانی‌شده rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow/wave/polygon/hexagon/star/ring/chevron/path/icon استفاده کنند؛ هر عنصر x,y,width,height درصدی، رنگ هگز، opacity و motion معتبر داشته باشد. برای path، points بین ۲ تا ۲۴ جفت مختصات نسبی در بازه -1 تا 1 بده و closed را در صورت نیاز تعیین کن. هیچ متن یا توضیحی بیرون JSON ننویس.",
+      "این یک آزمون مستقل طراحی تصویر است. ابتدا موضوع را خودت از نظر معنایی تحلیل کن: اشیا و اجزای اصلی، ویژگی‌های ظاهری، رابطه فضایی و کنش احتمالی آن‌ها را فقط از متن کاربر استخراج کن. هیچ فهرست موضوعی، شیء نمونه یا نگاشت از پیش‌تعریف‌شده‌ای در اختیار نداری و نباید فرض کنی موضوع مربوط به خوراک، ورزش یا دسته خاصی است. برای همان موضوع دقیقاً چهار برداشت تصویری واقعاً متفاوت پیشنهاد بده؛ هر گزینه باید ترکیب‌بندی و زاویه دید مستقل داشته باشد و همان موضوع را وفادارانه نمایش دهد. برای هر گزینه، اجزای صحنه را با graphicElements توصیف کن.",
+      "ممنوع: استفاده از PNG، SVG، عکس، تصویر مخزن، شناسه asset، فونت تصویری، نوع icon یا هر منبع تصویری آماده. همه اجزای موضوع باید با مسیرهای برداری path و primitiveهای پایه Canvas از صفر ساخته شوند. از icon استفاده نکن. اگر شیء پیچیده است، آن را با چند path بسته و باز، منحنی و اجزای هندسی مرتبط بساز؛ شکل تزئینی جای شیء واقعی را نگیرد. نام و ماهیت اجزای تصویر باید از تحلیل خودت بیاید، نه از کد.",
+      "خروجی فقط JSON معتبر با schema nava.video.scene-plan.v1 و دقیقاً چهار scenes item باشد. هر scene یک گزینه مستقل با graphicReason توصیف‌کننده ایده، contentMode=text، images=[]، duration=8، background و backgroundColor، artDirection، accentColor و ۴ تا ۱۲ graphicElements داشته باشد. graphicElements فقط از typeهای rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow/wave/polygon/hexagon/star/ring/chevron/path استفاده کنند؛ هر عنصر x,y,width,height درصدی، رنگ هگز، opacity و motion معتبر داشته باشد. برای path، points بین ۲ تا ۲۴ جفت مختصات نسبی در بازه -1 تا 1 بده و closed را در صورت نیاز تعیین کن. در هر گزینه سوژه اصلی بزرگ، قابل‌شناسایی و دارای جزئیات کافی باشد. گزینه‌ها نباید صرفاً تغییر رنگ یک طرح واحد باشند. هیچ توضیحی بیرون JSON ننویس.",
       "این خروجی فقط برای ترسیم یک تصویر ثابت در canvas است؛ هیچ ساخت ویدئو یا اجرای فرایند بریف انجام نده."
     ].join("\\n");
     resultStatusNavi("NAVI در حال تبدیل توضیح به شکل‌های قابل‌رندر است…");
@@ -1826,7 +1848,7 @@
     if(!userBrief&&!scenes.length){result.textContent="ابتدا ایده یا موضوع ویدئو را در کادر درخواست بنویس.";return;}
     if(imageMode==="own"&&!scenes.length&&!naviGraphicTestMode){result.textContent="روش عکس روی «عکس‌های خودم» تنظیم شده؛ ابتدا عکس‌هایت را انتخاب کن یا روش دیگری برگزین.";return;}
     // No automatic image search or AI image generation: without user photos, use NAVA's procedural Canvas graphics.
-    const brief=(userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.")+(naviGraphicTestMode?"\n\nاین یک آزمون اختصاصی اجرای گرافیک NAVI است. موضوع اصلی را دقیقاً حفظ کن و آن را به موضوع عمومی تبدیل نکن. بدون استفاده از عکس ورودی یا سرویس تولید تصویر، برای مربای هویج ۳ تا ۴ صحنهٔ بصری بساز. در صحنه‌های مرتبط از تصویرک‌های PNG محلی carrot، cookingpot و jar به‌عنوان سوژه‌های بزرگ و قابل‌شناسایی استفاده کن؛ اجاق گاز را با graphicElements مسیرمحور و شکل‌های Canvas به‌صورت واضح و قابل‌شناسایی رسم کن. شیشه باید حاوی مربای نارنجی باشد و مراحل آماده‌سازی، پخت و ریختن مربا را نشان بده. هر صحنه ترکیب‌بندی مستقل و سوژهٔ قهرمان معنادار داشته باشد؛ شکل‌های تزئینی جای سوژه را نگیرند. فقط طرح اجرایی معتبر nava.video.scene-plan.v1 تولید کن.":"");
+    const brief=(userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.")+"";
     if(scenes.length&&!naviVideoAnalysisReady){result.textContent="ابتدا صبر کن تحلیل همه عکس‌ها کامل شود؛ اگر تحلیلی ناموفق بود عکس مشخص‌شده را دوباره انتخاب کن.";return;}
     const imageNames=scenes.map((scene,i)=>(i+1)+". "+String(scene.file?.name||("تصویر "+(i+1))).slice(0,120)+"\n"+String(scene.analysis?.report||"تحلیل محلی در دسترس نیست.").slice(0,900));
     const selectedMusicFile=musicFile;
