@@ -1210,29 +1210,23 @@
     // Give each no-photo scene one unmistakable semantic focal illustration.
     // NAVI still chooses the symbol in its scene brief; the renderer gives that
     // chosen local PNG a deliberate hero composition instead of leaving it tiny.
-    const heroIconIndex=elements.findIndex(element=>{
+    const isLoadedLocalIcon=element=>{
       if(element?.type!=="icon")return false;
       const id=naviIllustrationIds[String(element.symbol||"").toLowerCase()];
       const image=id?naviIllustrationCache.get(id):null;
       return Boolean(image?.complete&&image.naturalWidth>0);
-    });
+    };
+    // Prefer the explicit hero selected by NAVI; retain first-valid-icon fallback for older plans.
+    let heroIconIndex=elements.findIndex(element=>
+      isLoadedLocalIcon(element)&&(element.hero===true||element.role==="hero")
+    );
+    if(heroIconIndex<0)heroIconIndex=elements.findIndex(isLoadedLocalIcon);
     if(heroIconIndex>=0){
       const hero=elements[heroIconIndex],id=naviIllustrationIds[String(hero.symbol||"").toLowerCase()];
       const image=naviIllustrationCache.get(id),accent=/^#[0-9a-f]{6}$/i.test(String(hero.color||scene.accentColor||""))?(hero.color||scene.accentColor):"#e5bd62";
-      // Choose a repeatable art-directed composition from this scene's meaning,
-      // not a fixed centered badge. The same brief always renders consistently.
-      const seed=[scene?.title,scene?.graphicReason,scene?.graphicDirection,hero.symbol,sceneIndex].join("|");
-      let seedHash=2166136261;
-      for(let i=0;i<seed.length;i++){seedHash^=seed.charCodeAt(i);seedHash=Math.imul(seedHash,16777619);}
-      const composition= Math.abs(seedHash>>>0)%4;
-      const layouts=[
-        {x:.5,y:.405,scale:.60,shape:"orbit"},
-        {x:.32,y:.415,scale:.54,shape:"bracket"},
-        {x:.68,y:.415,scale:.54,shape:"orbit"},
-        {x:.5,y:.405,scale:.58,shape:"pedestal"}
-      ];
-      const layout=layouts[composition],cx=w*layout.x,cy=h*layout.y;
-      const size=Math.min(w*layout.scale,h*.37),radius=size*.62;
+      // The selected local PNG is the scene's main subject: large and centered.
+      const cx=w*.5,cy=h*.425;
+      const size=Math.min(w*.76,h*.47),radius=size*.62;
       ctx.save();
       const halo=ctx.createRadialGradient(cx,cy,radius*.08,cx,cy,radius);
       halo.addColorStop(0,"rgba(255,255,255,.13)");halo.addColorStop(.58,accent+"24");halo.addColorStop(1,"rgba(255,255,255,0)");
@@ -1258,12 +1252,12 @@
       }
       const iw=image.naturalWidth,ih=image.naturalHeight,scale=Math.min(size/iw,(size*.92)/ih),dw=iw*scale,dh=ih*scale;
       const progress=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(.1,Number(scene.duration)||1)));
-      const floatY=Math.sin((Number(elapsed)||0)*1.25+composition*.7)*h*.006;
+      const floatY=Math.sin((Number(elapsed)||0)*1.25)*h*.006;
       ctx.globalAlpha=Math.min(1,.35+progress*2.2);ctx.shadowColor="rgba(0,0,0,.38)";ctx.shadowBlur=w*.035;ctx.shadowOffsetY=h*.012;
       ctx.drawImage(image,cx-dw/2,cy-dh/2+floatY,dw,dh);
       ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
       ctx.fillStyle=accent;ctx.globalAlpha=.9;
-      const markerX=layout.shape==="bracket"?cx+radius*.82:cx+radius*.72;
+      const markerX=cx+radius*.72;
       ctx.beginPath();ctx.arc(markerX,cy-radius*.48,Math.max(3,w*.007),0,Math.PI*2);ctx.fill();
       ctx.fillStyle="rgba(255,255,255,.78)";ctx.globalAlpha=.72;ctx.beginPath();ctx.arc(cx-radius*.76,cy+radius*.48,Math.max(2,w*.004),0,Math.PI*2);ctx.fill();
       ctx.restore();
@@ -1761,7 +1755,8 @@
       "- حرکت عکس را آگاهانه انتخاب کن: slow-zoom یا pan فقط وقتی به تصویر جان می‌دهد؛ از حرکت‌های سریع، بی‌هدف یا لرزش‌مانند پرهیز کن. در صحنه‌های متوالی حرکت‌ها را متنوع اما هماهنگ انتخاب کن. اگر سوژه و پس‌زمینه عمق قابل‌تفکیک دارند، photoMotion=depth-parallax را برای ایجاد اختلاف حرکت لایه‌های نزدیک و دور انتخاب کن؛ این تحلیل روی دستگاه کاربر انجام می‌شود. برای عکس تخت یا وقتی عمق مطمئن نیست، زوم یا پن را ترجیح بده.",
       "- عکس‌ها را بیش از حد کوچک نکن. ترکیب‌بندی باید در قاب عمودی موبایل خوانا باشد. کانون بصری تقریبی هر عکس را از ورودی بخوان و متن را روی آن قرار نده؛ اگر فضای مناسب متن بالا یا پایین مشخص شده، همان ناحیه را ترجیح بده، و اگر فضای خلوت قطعی نیست متن را کوتاه‌تر کن و از ناحیه کم‌جزئیات‌تر/تیره‌سازی تدریجی کمک بگیر.",
       "- حرکت را از روی کانون و کادر انتخاب کن: اگر سوژه نزدیک لبه است، پن آرام را طوری انتخاب کن که سوژه به مرکز امن نزدیک شود و از برش آن جلوگیری شود؛ اگر کانون مرکزی است slow-zoom ملایم یا slow-pull مناسب‌تر است. حرکت یکسان را پشت سر هم تکرار نکن و هیچ‌وقت لرزش، چرخش دوربین یا زوم تهاجمی نساز.",
-      "- در هر صحنه بدون عکس، طراحی گرافیکی باید از خود تصمیم خلاقانه تو بیاید: بین ۴ تا ۸ عنصر از graphicElements انتخاب کن و آن‌ها را با توجه به مفهوم همان صحنه در موقعیت، اندازه، رنگ، چرخش و حرکت مستقل بچین. لازم نیست حتماً از icon آماده استفاده کنی؛ می‌توانی فقط با ترکیب primitiveها تصویرسازی اختصاصی بسازی. از استعاره بصری، دیاگرام، مسیر، مقایسه، نمودار یا ترکیب انتزاعی متناسب با موضوع استفاده کن؛ فقط متن روی پس‌زمینه نگذار.",
+      "- در هر صحنه بدون عکس، ابتدا موضوع عینی صحنه را با فهرست PNGهای محلی تطبیق بده. اگر تصویرک دقیق و مرتبط در این کتابخانه وجود دارد، حتماً دقیقاً یک عنصر type=icon با همان symbol انتخاب کن و روی همان عنصر hero:true و role=\\\"hero\\\" بگذار؛ این PNG سوژه اصلی صحنه است، نه تزئین کوچک. رندرر آن را بزرگ و در مرکز قاب نمایش می‌دهد. عناصر دیگر فقط مکمل باشند و نباید سوژه را بپوشانند. اگر PNG دقیق و مرتبطی وجود ندارد، از تصویرسازی Canvas متناسب با همان شیء/کنش استفاده کن و نماد نامرتبط انتخاب نکن. ترکیب‌بندی باید حرفه‌ای، خوانا و متناسب با مفهوم باشد؛ فقط متن روی پس‌زمینه نگذار.",
+      "نمادهای موجود در کتابخانه PNG محلی (فقط در صورت تطابق دقیق با موضوع): " + Object.keys(naviIllustrationIds).join(", ") + ".",
       "- در صحنه‌های متوالی بدون عکس، ترکیب‌بندی و خانواده عناصر را عوض کن؛ یک قاب، چند دایره یا یک نمودار ثابت را در همه صحنه‌ها تکرار نکن. عناصر باید نقش معنایی در روایت داشته باشند، نه تزئین تصادفی. خودت تصمیم بگیر چه چیزی مفهوم را بهتر توضیح می‌دهد.",
       "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type می‌تواند rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow/wave/polygon/hexagon/star/ring/chevron/path باشد. برای path، points آرایه‌ای از ۲ تا ۲۴ جفت مختصات نسبی در بازهٔ ۱- تا ۱+ است؛ از آن برای رسم مسیرها، شاخه‌ها، خطوط اتصال و سیلوئت‌های ساده استفاده کن؛ closed=true مسیر را می‌بندد. ring حلقه‌های هم‌مرکز و chevron جهت یا حرکت را نشان می‌دهد. عناصر پایه را با هم ترکیب کن تا تصویرسازی اختصاصی همان موضوع ساخته شود؛ به نمادهای ازپیش‌ساخته محدود نشو و از شکل‌های بی‌ربط برای پرکردن تعداد استفاده نکن.",
       "- قاب تزئینی، چیدمان چندتایی و پس‌زمینه رنگی را فقط وقتی انتخاب کن که به روایت کمک کند؛ سادگی حرفه‌ای بهتر از تزئینات بی‌دلیل است.",
