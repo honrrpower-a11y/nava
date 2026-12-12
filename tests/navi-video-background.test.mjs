@@ -477,9 +477,9 @@ test("NAVI empty plan replies enter bounded repair instead of leaving review mod
   const start = video.indexOf('window.addEventListener("nava:navi-reply"');
   const end = video.indexOf('manualMotionInput?.addEventListener', start);
   const handler = video.slice(start, end);
-  assert.match(handler, /const rawReply=event\\.detail\\.reply/);
-  assert.match(handler, /const reply=typeof rawReply==="string"\\?rawReply\\.trim\\(\\):rawReply&&typeof rawReply==="object"\\?JSON\\.stringify\\(rawReply\\):""/);
-  assert.doesNotMatch(handler, /if\\(!reply\\)return/);
-  assert.match(handler, /if\\(!applied&&naviPlanRetryCount<2/);
-  assert.match(handler, /ناوی پس از دو بار بازبینی هم طرح معتبر تولید نکرد/);
+  assert.ok(handler.includes('const rawReply=event.detail.reply'));
+  assert.ok(handler.includes('const reply=typeof rawReply==="string"?rawReply.trim():rawReply&&typeof rawReply==="object"?JSON.stringify(rawReply):""'));
+  assert.ok(!handler.includes("if(!reply)return;"));
+  assert.ok(handler.includes("if(!applied&&naviPlanRetryCount<2"));
+  assert.ok(handler.includes("ناوی پس از دو بار بازبینی هم طرح معتبر تولید نکرد"));
 });
