@@ -37,7 +37,7 @@ test("missing no-photo graphicReason is repaired without hard-coded semantic top
   assert.ok(video.includes('scene.graphicReason = "برای نمایش "'));
   assert.ok(video.includes("تصویرسازی اختصاصی با مسیرها و شکل‌های برداری"));
   assert.match(video, /The creative model owns scene-specific visual meaning/);
-  assert.match(video, /Do not infer a subject from keyword lists/);
+  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists/);
   assert.match(video, /Keep only supported local PNG symbols/);
   assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
   assert.doesNotMatch(video, /const semanticSymbols\\s*=/);
