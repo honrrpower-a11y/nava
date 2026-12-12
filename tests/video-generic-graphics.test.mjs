@@ -13,8 +13,10 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
   assert.match(video, /points\.length<2\|\|element\.points\.length>24/);
   assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
-  assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
-  assert.match(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
+  assert.match(video, /function hasSemanticHeroGraphic/);
+  assert.match(video, /scene\.graphicElements = elements\.slice\(0, 16\)/);
+  assert.doesNotMatch(video, /const safeShapes = \[/);
+  assert.match(video, /یک تصویر اصلیِ مشخص و قابل‌شناسایی/);
   assert.doesNotMatch(video, /graphicElements\.icon\.missing/);
 });
 
