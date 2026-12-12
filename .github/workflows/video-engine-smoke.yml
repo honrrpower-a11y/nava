@@ -234,14 +234,14 @@ jobs:
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
           assert.match(js, /briefInterpretation\.copyMode/, "NAVI must classify generated versus verbatim copy and separate production instructions from video content.");
           assert.match(js, /briefInterpretation را با copyMode برابر generate یا verbatim/, "Automatic plan repair must preserve NAVI semantic brief classification.");
-          assert.match(js, /۸ تا ۱۶ لایه path مستقل/, "Automatic plan repair must preserve NAVI layered Canvas illustration requirements.");
+          assert.match(js, /تعداد مسیرها را از اجزای واقعی سوژه تعیین کن، نه سهمیه/, "Automatic plan repair must preserve semantic Canvas illustration requirements.");
           assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
           assert.ok(js.includes("const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[]"), "The renderer must execute graphic primitives authored by NAVI.");
-          assert.match(js, /element.type==="icon"/, "The renderer must validate NAVI-selected semantic pictogram types.");
-          assert.match(js, /element.symbol==="runner"/, "The renderer must draw subject-specific sports pictograms.");
+          assert.match(js, /element.type==="icon"/, "The general renderer may still support explicitly selected icons outside no-photo illustrations.");
+          assert.match(js, /element.symbol==="runner"/, "The general renderer retains its existing sports pictogram support.");
           assert.doesNotMatch(js, /const duck=transitionEvents\.some/, "Uploaded music must not be automatically ducked around NAVI-selected image sound cues.");
           assert.ok(js.includes("out[n]+=input[sourceIndex]*gain*envelope;"), "Uploaded music must retain its selected gain and fade envelope while sound effects are mixed separately.");
-          assert.ok(js.includes("graphicElements.length<8||graphicElements.length>16"), "Every no-photo NAVI scene must include 8–16 semantic Canvas path layers.");
+          assert.ok(js.includes("graphicElements.length<3||graphicElements.length>24"), "Every no-photo NAVI scene must contain a complete semantic path illustration without a decorative path quota.");
           assert.ok(!js.includes('!graphicElements.some(element=>element?.type==="icon")'), "Generic geometry compositions must not require a prebuilt semantic icon.");
           assert.match(js, /از PNG، SVG، عکس، icon یا کتابخانه تصویر استفاده نکن/, "No-photo NAVI scenes must be drawn directly with Canvas paths.");
           assert.match(js, /آموزش(?:ی)?/, "General education requests must trigger explanatory-copy validation.");
