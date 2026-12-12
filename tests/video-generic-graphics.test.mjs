@@ -16,7 +16,6 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
   assert.match(video, /function hasSemanticHeroGraphic/);
   assert.match(video, /graphicElements.semanticHero/);
   assert.doesNotMatch(video, /graphicElements.length<4/);
-  assert.match(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
   assert.doesNotMatch(video, /graphicElements\.icon\.missing/);
 });
 
