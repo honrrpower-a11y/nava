@@ -93,6 +93,8 @@ test("NAVI centers a selected local PNG hero at large scale", () => {
   assert.ok(video.includes("const cx=w*.5,cy=h*.425"));
   assert.ok(video.includes("size=Math.min(w*.76,h*.47)"));
   assert.ok(video.includes('element.hero===true||element.role==="hero"'));
+  const renderer = video.slice(video.indexOf("function drawNaviGraphicFallback"), video.indexOf("function drawFrame", video.indexOf("function drawNaviGraphicFallback")));
+  assert.ok(!renderer.includes("layout.shape"), "Centered hero rendering must not depend on a removed layout variable.");
 });
 
 test("NAVI does not replace scene-authored visual concepts with keyword-based category icons", () => {
