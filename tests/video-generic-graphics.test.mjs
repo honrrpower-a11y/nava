@@ -13,8 +13,8 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
   assert.match(video, /element\.commands\.length<=64/);
   assert.match(video, /Number\(command\[key\]\)>=-1&&Number\(command\[key\]\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
-  assert.match(video, /graphicElements.length<8/);
-  assert.match(video, /graphicElements.length>16/);
+  assert.match(video, /graphicElements.length<3/);
+  assert.match(video, /graphicElements.length>24/);
   assert.match(video, /مسیر اصلی فقط type=path و commands است/);
   assert.doesNotMatch(video, /graphicElements\.icon\.missing/);
 });
@@ -31,46 +31,35 @@ test("generic path graphics remain local and deterministic without image-generat
 });
 
 
-test("missing no-photo graphicReason is repaired without hard-coded semantic topic inference", () => {
+test("missing no-photo graphicReason is repaired after strict path filtering", () => {
   const repairAt = video.indexOf('if (!String(scene.graphicReason || "").trim())');
-  const elementsAt = video.indexOf("scene.graphicElements = elements.slice(0, 16);");
+  const elementsAt = video.indexOf("scene.graphicElements = (Array.isArray");
   assert.ok(elementsAt >= 0 && repairAt > elementsAt);
   assert.ok(video.includes('scene.graphicReason = "برای نمایش "'));
-  assert.ok(video.includes("تصویرسازی اختصاصی با مسیرها و شکل‌های برداری"));
-  assert.match(video, /The creative model owns scene-specific visual meaning/);
-  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists/);
-  assert.match(video, /Keep only supported local PNG symbols/);
-  assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
-  assert.doesNotMatch(video, /const semanticSymbols\\s*=/);
+  assert.ok(video.includes("تصویرسازی اختصاصی لایه‌ای با مسیرهای Canvas"));
+  assert.match(video, /Discard non-path elements/);
+  assert.match(video, /scene\.graphicElements = \(Array\.isArray/);
+  assert.doesNotMatch(video, /const semanticSymbols\s*=/);
 });
 
-
-test("NAVI graphic type and icon contracts stay aligned through normalization and retry validation", () => {
+test("NAVI graphic type normalization never coerces unknown types to generic geometry", () => {
   assert.match(video, /const supportedGraphicTypes = new Set\(/);
-  assert.match(video, /const supportedIconSymbols = new Set\(\[[\s\S]*?Object\.keys\(naviIllustrationIds\)\]/);
-  assert.match(video, /if\(!element\|\|!supportedGraphicTypes\.has\(element\.type\)\)issues\.push\(prefix\+"\.type"\)/);
-  assert.match(video, /element\?\.type==="icon"&&!supportedIconSymbols\.has\(element\.symbol\)/);
-  assert.match(video, /const typeAliases=\{[\s\S]*?roundedrectangle:"rect"[\s\S]*?\}; const requestedType=/);
-  assert.match(video, /اگر خطا شامل «هم‌خوانی کافی ندارد» است/);
-  assert.match(video, /تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود/);
+  assert.match(video, /const type=supportedGraphicTypes\.has\(requestedType\)\?requestedType:\(shapeType==="path"\|\|Array\.isArray\(element\.commands\)\?"path":null\)/);
+  assert.match(video, /if\(!type\)return null/);
+  assert.doesNotMatch(video, /roundedrectangle:"rect"/);
+  assert.doesNotMatch(video, /Number\(element\.width\|\|0\)>=Number\(element\.height\|\|0\)\*2\?"line":"circle"/);
 });
 
-test("semantic PNG illustrations are promoted to a large no-photo scene focal point", () => {
+test("no-photo scene renderer receives authored paths rather than a PNG hero fallback", () => {
   const start = video.indexOf("function drawNaviGraphicFallback");
   const end = video.indexOf("function drawFrame", start);
-  assert.ok(start >= 0 && end > start, "Could not locate the no-photo graphic renderer.");
+  assert.ok(start >= 0 && end > start);
   const renderer = video.slice(start, end);
-  assert.match(renderer, /const heroIconIndex=elements\.findIndex/);
-  assert.match(renderer, /naviIllustrationCache\.get\(id\)/);
-  assert.match(renderer, /size=Math\.min\(w\*layout\.scale,h\*\.37\)/);
-  assert.match(renderer, /const composition= Math\.abs\(seedHash>>>0\)%4/);
-  assert.match(renderer, /shape:"bracket"/);
-  assert.match(renderer, /shape:"pedestal"/);
-  assert.match(renderer, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
-  assert.match(renderer, /if\(index===heroIconIndex\)return/);
-  assert.match(video, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
+  assert.match(video, /scene\.graphicElements = \(Array\.isArray/);
+  assert.match(video, /element\.type === "path"/);
+  assert.doesNotMatch(renderer, /heroIconIndex/);
+  assert.match(renderer, /case "path":/);
 });
-
 
 test("general Persian education requests require explanatory layers, not title-only scenes", () => {
   assert.match(video, /requestsDetailedInstruction=\/\(\?:آموزش\(\?:ی\)\?\|راهنما\(\?:ی\)\?\|یادگیری/);
