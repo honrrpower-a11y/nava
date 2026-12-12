@@ -119,5 +119,8 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.match(experiment, /function showNaviGraphicTest/);
   assert.match(experiment, /document\.createElement\("canvas"\)/);
   assert.match(experiment, /plan\.scenes\.length!==4/);
+  assert.match(experiment, /فیلد graphicElements ارسال نشده/);
+  assert.match(experiment, /تعداد مسیرهای graphicElements برابر/);
+  assert.match(experiment, /از کلیدهای layers یا elements استفاده نکن/);
   assert.doesNotMatch(experiment, /storyCards\(|drawFrame\(|updateReady\(|addStoryBtn/);
 });
