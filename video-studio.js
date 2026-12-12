@@ -706,7 +706,7 @@
       // The current floor is four; graphicElements.length<3 was the previous minimum.
       if(!scene.images.length&&(graphicElements.length<4||graphicElements.length>16))return true;
       if(graphicElements.some(element=>!element||(!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","ring","chevron","path","icon"].includes(element.type)||(element.type==="icon"&&!supportedIconSymbols.has(element.symbol)))||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
-      if(graphicElements.some(element=>element?.type==="path"&&(!Array.isArray(element.points)||element.points.length<2||element.points.length>24||element.points.some(point=>!Array.isArray(point)||point.length<2||!point.slice(0,2).every(value=>Number.isFinite(Number(value))&&Number(value)>=-1&&Number(value)<=1)))))return true;
+      if(graphicElements.some(element=>element?.type==="path"&&!(Array.isArray(element.commands)&&element.commands.length>=2&&element.commands.length<=64&&element.commands.every(command=>command&&["M","L","Q","C","Z","E"].includes(String(command.op||"").toUpperCase())&&["x","y","cx","cy","c1x","c1y","c2x","c2y","rx","ry"].every(key=>command[key]===undefined||Number.isFinite(Number(command[key]))&&Number(command[key])>=-1&&Number(command[key])<=1)))&&!(Array.isArray(element.points)&&element.points.length>=2&&element.points.length<=24&&element.points.every(point=>Array.isArray(point)&&point.length>=2&&point.slice(0,2).every(value=>Number.isFinite(Number(value))&&Number(value)>=-1&&Number(value)<=1)))))return true;
       const hasText=scene.layers.some(layer=>String(layer?.text||"").trim());
       if(scene.contentMode==="image"&&(hasText||!scene.images.length))return true;
       if(scene.contentMode==="text"&&(scene.images.length||!hasText))return true;
@@ -731,7 +731,7 @@
       failedGraphics.forEach((element,index)=>{
         const prefix="graphicElements["+(index+1)+"]";
         if(!element||!supportedGraphicTypes.has(element.type))issues.push(prefix+".type");
-        if(element?.type==="path"&&(!Array.isArray(element.points)||element.points.length<2||element.points.length>24||element.points.some(point=>!Array.isArray(point)||point.length<2||!point.slice(0,2).every(value=>Number.isFinite(Number(value))&&Number(value)>=-1&&Number(value)<=1))))issues.push(prefix+".points");
+        if(element?.type==="path"&&!((Array.isArray(element.commands)&&element.commands.length>=2&&element.commands.length<=64&&element.commands.every(command=>command&&["M","L","Q","C","Z","E"].includes(String(command.op||"").toUpperCase())&&["x","y","cx","cy","c1x","c1y","c2x","c2y","rx","ry"].every(key=>command[key]===undefined||Number.isFinite(Number(command[key]))&&Number(command[key])>=-1&&Number(command[key])<=1)))||(Array.isArray(element.points)&&element.points.length>=2&&element.points.length<=24&&element.points.every(point=>Array.isArray(point)&&point.length>=2&&point.slice(0,2).every(value=>Number.isFinite(Number(value))&&Number(value)>=-1&&Number(value)<=1)))))issues.push(prefix+".commands");
         if(element?.type==="icon"&&!supportedIconSymbols.has(element.symbol))issues.push(prefix+".symbol="+String(element?.symbol||"missing"));
         if(!["static","float","pulse","draw"].includes(element?.motion||"static"))issues.push(prefix+".motion");
         if(![element?.x,element?.y,element?.width,element?.height].every(value=>Number.isFinite(Number(value))))issues.push(prefix+".geometry");
@@ -1354,16 +1354,42 @@
           ctx.moveTo(0,-bh*.38);ctx.lineTo(bw*.42,0);ctx.lineTo(0,bh*.38);ctx.stroke();break;
         }
         case "path":{
-          const points=Array.isArray(element.points)?element.points:[];
-          if(points.length>=2){
-            const segmentCount=points.length-1,progressSegments=motion==="draw"?segmentCount*reveal:segmentCount;
-            const fullSegments=Math.min(segmentCount,Math.floor(progressSegments)),partial=progressSegments-fullSegments;
-            const pointAt=i=>Array.isArray(points[i])?points[i]:[points[i]?.x,points[i]?.y];
-            const first=pointAt(0);ctx.beginPath();ctx.moveTo(Number(first[0])*bw/2,Number(first[1])*bh/2);
-            for(let i=1;i<=fullSegments;i++){const point=pointAt(i);ctx.lineTo(Number(point[0])*bw/2,Number(point[1])*bh/2);}
-            if(partial>0&&fullSegments<segmentCount){const from=pointAt(fullSegments),to=pointAt(fullSegments+1);ctx.lineTo((Number(from[0])+(Number(to[0])-Number(from[0]))*partial)*bw/2,(Number(from[1])+(Number(to[1])-Number(from[1]))*partial)*bh/2);}
-            if(element.closed===true&&reveal>=1)ctx.closePath();
-            if(element.closed===true&&filled&&reveal>=1)ctx.fill();else ctx.stroke();
+          const commands=Array.isArray(element.commands)?element.commands.slice(0,64):[];
+          if(commands.length){
+            // NAVI supplies a declarative, bounded Canvas drawing language—not JavaScript.
+            // Coordinates are normalized to the element box; unsupported commands are ignored.
+            const point=(value)=>Math.max(-1,Math.min(1,Number(value)||0));
+            ctx.beginPath();
+            for(const command of commands){
+              if(!command||typeof command!=="object")continue;
+              const op=String(command.op||"").toUpperCase();
+              if(op==="M"||op==="L"){
+                const px=point(command.x)*bw/2,py=point(command.y)*bh/2;
+                if(op==="M")ctx.moveTo(px,py);else ctx.lineTo(px,py);
+              }else if(op==="Q"){
+                ctx.quadraticCurveTo(point(command.cx)*bw/2,point(command.cy)*bh/2,point(command.x)*bw/2,point(command.y)*bh/2);
+              }else if(op==="C"){
+                ctx.bezierCurveTo(point(command.c1x)*bw/2,point(command.c1y)*bh/2,point(command.c2x)*bw/2,point(command.c2y)*bh/2,point(command.x)*bw/2,point(command.y)*bh/2);
+              }else if(op==="Z")ctx.closePath();
+              else if(op==="E"){
+                const rx=Math.max(.001,Math.min(1,Number(command.rx)||.1))*Math.min(bw,bh)/2;
+                const ry=Math.max(.001,Math.min(1,Number(command.ry)||.1))*Math.min(bw,bh)/2;
+                ctx.ellipse(point(command.x)*bw/2,point(command.y)*bh/2,rx,ry,0,0,Math.PI*2);
+              }
+            }
+            if(filled)ctx.fill();else ctx.stroke();
+          }else{
+            const points=Array.isArray(element.points)?element.points:[];
+            if(points.length>=2){
+              const segmentCount=points.length-1,progressSegments=motion==="draw"?segmentCount*reveal:segmentCount;
+              const fullSegments=Math.min(segmentCount,Math.floor(progressSegments)),partial=progressSegments-fullSegments;
+              const pointAt=i=>Array.isArray(points[i])?points[i]:[points[i]?.x,points[i]?.y];
+              const first=pointAt(0);ctx.beginPath();ctx.moveTo(Number(first[0])*bw/2,Number(first[1])*bh/2);
+              for(let i=1;i<=fullSegments;i++){const p=pointAt(i);ctx.lineTo(Number(p[0])*bw/2,Number(p[1])*bh/2);}
+              if(partial>0&&fullSegments<segmentCount){const from=pointAt(fullSegments),to=pointAt(fullSegments+1);ctx.lineTo((Number(from[0])+(Number(to[0])-Number(from[0]))*partial)*bw/2,(Number(from[1])+(Number(to[1])-Number(from[1]))*partial)*bh/2);}
+              if(element.closed===true&&reveal>=1)ctx.closePath();
+              if(element.closed===true&&filled&&reveal>=1)ctx.fill();else ctx.stroke();
+            }
           }
           break;
         }
@@ -1852,7 +1878,7 @@
       "موضوع/توضیح کاربر: "+topic,
       "این یک آزمون مستقل طراحی تصویر است. ابتدا موضوع را خودت از نظر معنایی تحلیل کن: اشیا و اجزای اصلی، ویژگی‌های ظاهری، رابطه فضایی و کنش احتمالی آن‌ها را فقط از متن کاربر استخراج کن. هیچ فهرست موضوعی، شیء نمونه یا نگاشت از پیش‌تعریف‌شده‌ای در اختیار نداری و نباید فرض کنی موضوع مربوط به خوراک، ورزش یا دسته خاصی است. برای همان موضوع دقیقاً چهار برداشت تصویری واقعاً متفاوت پیشنهاد بده؛ هر گزینه باید ترکیب‌بندی و زاویه دید مستقل داشته باشد و همان موضوع را وفادارانه نمایش دهد. برای هر گزینه، اجزای صحنه را با graphicElements توصیف کن.",
       "ممنوع: استفاده از PNG، SVG، عکس، تصویر مخزن، شناسه asset، فونت تصویری، نوع icon یا هر منبع تصویری آماده. همه اجزای موضوع باید با مسیرهای برداری path و primitiveهای پایه Canvas از صفر ساخته شوند. از icon استفاده نکن. اگر شیء پیچیده است، آن را با چند path بسته و باز، منحنی و اجزای هندسی مرتبط بساز؛ شکل تزئینی جای شیء واقعی را نگیرد. نام و ماهیت اجزای تصویر باید از تحلیل خودت بیاید، نه از کد.",
-      "خروجی فقط JSON معتبر با schema nava.video.scene-plan.v1 و دقیقاً چهار scenes item باشد. هر scene یک گزینه مستقل با graphicReason توصیف‌کننده ایده، contentMode=text، images=[]، duration=8، background و backgroundColor، artDirection، accentColor و ۴ تا ۱۲ graphicElements داشته باشد. graphicElements فقط از typeهای rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow/wave/polygon/hexagon/star/ring/chevron/path استفاده کنند؛ هر عنصر x,y,width,height درصدی، رنگ هگز، opacity و motion معتبر داشته باشد. برای path، points بین ۲ تا ۲۴ جفت مختصات نسبی در بازه -1 تا 1 بده و closed را در صورت نیاز تعیین کن. در هر گزینه سوژه اصلی بزرگ، قابل‌شناسایی و دارای جزئیات کافی باشد. گزینه‌ها نباید صرفاً تغییر رنگ یک طرح واحد باشند. هیچ توضیحی بیرون JSON ننویس.",
+      "خروجی فقط JSON معتبر با schema nava.video.scene-plan.v1 و دقیقاً چهار scenes item باشد. هر scene یک گزینه مستقل با graphicReason توصیف‌کننده ایده، contentMode=text، images=[]، duration=8، background و backgroundColor، artDirection، accentColor و ۸ تا ۲۰ graphicElements داشته باشد. برای ساخت سوژه اصلی از type=path و commands استفاده کن؛ primitiveهای عمومی فقط جزئیات فرعی باشند. هر path دارای x,y,width,height درصدی، color هگز، opacity، filled و motion معتبر باشد و commands شامل ۴ تا ۴۰ دستور از M,L,Q,C,Z,E باشد. قالب فرمان‌ها: {op:\"M\",x:-1,y:-1}، {op:\"L\",x:1,y:1}، {op:\"Q\",cx:0,cy:-1,x:1,y:0}، {op:\"C\",c1x:-.5,c1y:-1,c2x:.5,c2y:1,x:1,y:0}، {op:\"Z\"}، {op:\"E\",x:0,y:0,rx:.5,ry:.3}. تمام مختصات و شعاع‌ها نسبی و در بازه -1 تا 1 هستند. مختصات داخل هر path نسبت به کادر همان عنصر است. برای سوژه پیچیده، چند path مستقل و هم‌پوشان بساز: سیلوئت اصلی، بخش‌های روشن و سایه، بافت/جزئیات، اجزای قابل‌شناسایی و محیط مرتبط. از منحنی‌های Q و C برای فرم طبیعی استفاده کن؛ یک شیء را با یک مثلث یا چند خط ساده‌سازی نکن. سوژه باید دست‌کم ۶۰٪ فضای بصری را بگیرد و در نگاه اول قابل تشخیص باشد. از ۸ تا ۲۰ لایه path/جزئیات با ترکیب‌بندی واقعی استفاده کن؛ گزینه‌ها باید از نظر زاویه و چیدمان واقعاً متفاوت باشند. هیچ JavaScript خام، eval، نام تابع یا دسترسی به API تولید نکن؛ فقط همین JSON فرمان‌های Canvas. هیچ توضیحی بیرون JSON ننویس.",
       "این خروجی فقط برای ترسیم یک تصویر ثابت در canvas است؛ هیچ ساخت ویدئو یا اجرای فرایند بریف انجام نده."
     ].join("\\n");
     resultStatusNavi("NAVI در حال تبدیل توضیح به شکل‌های قابل‌رندر است…");
