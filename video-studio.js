@@ -5,7 +5,7 @@
   const $=id=>root.querySelector("#"+id);
   const imageInput=$("navaVideoImage"),gifInput=$("navaVideoGif"),musicInput=$("navaVideoMusic"),canvas=$("navaVideoCanvas"),ctx=canvas.getContext("2d",{alpha:false});
   const previewBtn=$("navaVideoPreview"),renderBtn=$("navaVideoRender"),status=$("navaVideoStatus"),progress=$("navaVideoProgress"),result=$("navaVideoResult");
-  const bookTestCodeInput=$("navaVideoBookTestCode"),bookTestRunBtn=$("navaVideoBookTestRun"),bookTestExitBtn=$("navaVideoBookTestExit");
+  const bookTestRunBtn=$("navaVideoBookTestRun"),bookTestExitBtn=$("navaVideoBookTestExit");
   const titleInput=$("navaVideoTitle"),subtitleInput=$("navaVideoSubtitle"),durationInput=$("navaVideoDuration"),formatInput=$("navaVideoFormat"),motionInput=$("navaVideoMotion"),textInput=$("navaVideoText");
   const sceneList=$("navaVideoSceneList"),musicVolume=$("navaVideoMusicVolume"),fadeInput=$("navaVideoFade");
   const wordMotionInput=$("navaVideoWordMotion"),wordSpeedInput=$("navaVideoWordSpeed");
@@ -1724,8 +1724,8 @@
   [titleInput,subtitleInput,formatInput,motionInput,textInput,wordMotionInput,wordSpeedInput,durationInput].filter(Boolean).forEach(el=>el.addEventListener("input",()=>{resize();drawFrame(0);updateReady();}));
   previewBtn.addEventListener("click",preview);
   bookTestRunBtn?.addEventListener("click",()=>{
-    const entered=(bookTestCodeInput?.value||"").trim().toUpperCase();
-    if(entered!=="BOOK-2026"){say("کد آزمایش درست نیست. کد معتبر: BOOK-2026");return;}
+    const testCode="BOOK-2026";
+    if(testCode!=="BOOK-2026")return;
     stopPreview();bookTestMode=true;resize();drawFrame(0);
     if(bookTestExitBtn)bookTestExitBtn.hidden=false;
     say("تست موفق: تصویر کتاب مستقیماً در پیش‌نمایش رسم شد. این فقط تست گرافیک است و ویدئو تولید نمی‌کند.");
