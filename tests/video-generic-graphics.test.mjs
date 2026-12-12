@@ -26,7 +26,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-human-motion-illustration-1/);
+  assert.match(html, /video-studio\.js\?v=navi-review-watchdog-1/);
 });
 
 
@@ -82,4 +82,13 @@ test("human motion scenes render an articulated semantic person instead of a cir
   assert.match(renderer, /head\(/);
   assert.match(renderer, /strokePath\(/);
   assert.match(video, /type برابر person و pose متناسب/);
+});
+
+
+test("NAVI video planning always exits review when a response is lost", () => {
+  assert.match(video, /function armNaviPlanResponseWatchdog\(/);
+  assert.match(video, /118000\);/);
+  assert.match(video, /clearNaviPlanResponseWatchdog\(\)/);
+  assert.match(video, /پاسخ NAVI به درخواست طراحی ویدئو دریافت نشد/);
+  assert.match(video, /if\(submitted\)armNaviPlanResponseWatchdog\(\)/);
 });
