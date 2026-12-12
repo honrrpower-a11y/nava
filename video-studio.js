@@ -857,8 +857,10 @@
     if(event.detail?.videoPlan!==true)return; // videoPlan is the explicit routing contract; service labels may vary by page/context.
     clearNaviPlanResponseWatchdog();
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
-    const reply=String(event.detail.reply||"").trim();
-    if(!reply)return;
+    const rawReply=event.detail.reply;
+    // An empty NAVI reply is a failed plan, not a reason to abandon the state
+    // machine. It must enter the same bounded repair/failure path as invalid JSON.
+    const reply=typeof rawReply==="string"?rawReply.trim():rawReply&&typeof rawReply==="object"?JSON.stringify(rawReply):"";
     let applied=false,applyError="",retryStatus="";
     try{applied=buildNaviScenePlan(reply);}
     catch(error){applyError=String(error?.message||"خطای ناشناخته");console.error("NAVA video scene-plan apply failed:",error);}
