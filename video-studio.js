@@ -1776,7 +1776,7 @@
       }
       if(plan)break;
     }
-    const candidates=(plan?.scenes||[]).filter(item=>Array.isArray(item.graphicElements)&&item.graphicElements.length);
+    const candidates=(plan?.scenes||[]).filter(item=>Array.isArray(item.graphicElements)&&item.graphicElements.length&&(!Array.isArray(item.images)||item.images.length===0)&&!item.graphicElements.some(element=>element?.type==="icon"));
     if(!candidates.length){resultStatusNavi("NAVI هیچ طرح گرافیکی قابل اجرایی برنگرداند؛ پاسخ باید شامل graphicElements باشد.");return false;}
     if(candidates.length>4||candidates.some(item=>item.graphicElements.length>24)){resultStatusNavi("تعداد گزینه‌ها یا اجزای گرافیکی از سقف آزمایش بیشتر است؛ طرح اجرا نشد.");return false;}
     const renderCandidate=scene=>{
