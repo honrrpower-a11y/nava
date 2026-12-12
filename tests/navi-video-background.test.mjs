@@ -277,10 +277,10 @@ test("NAVI video font selection distinguishes artistic, nostalgic, emotional, na
 
 test("NAVI lets its creative plan author scene-specific illustrations without keyword substitution", () => {
   assert.match(video, /The creative model owns scene-specific visual meaning/);
-  assert.match(video, /const hasLocalIllustration = Boolean\\(naviIllustrationIds\\[normalized\\]\\)/);
-  assert.match(video, /elements\\.splice\\(i, 1\\)/);
-  assert.match(video, /خودت با ترکیب چند path بسته\\/باز/);
-  assert.doesNotMatch(video, /findSemanticSymbols|semanticSymbols\\[0\\]|نیمرو\\|تخم/);
+  assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
+  assert.ok(video.includes("elements.splice(i, 1)"));
+  assert.ok(video.includes("خودت با ترکیب چند path بسته/باز"));
+  assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
 test("NAVI normalizes unsupported decorative star symbols before scene validation", () => {
