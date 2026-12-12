@@ -4746,7 +4746,13 @@ async function sendMessageToNavi(options = {}) {
       officeActionKeys: data.officeAction && typeof data.officeAction === "object" ? Object.keys(data.officeAction).join(",") : "—"
     });
 
-    let reply = String(data.reply || "").trim();
+    // Video planners may return a structured JSON object rather than a text string.
+    // String(object) would silently turn it into "[object Object]" and make the
+    // scene-plan parser reject an otherwise valid structured response. Preserve
+    // the complete payload as JSON for the video-plan parser to inspect.
+    let reply = options.videoPlan === true && data.reply && typeof data.reply === "object"
+      ? JSON.stringify(data.reply)
+      : String(data.reply || "").trim();
 
     // Internal video scene plans are renderer payloads, never user-facing chat.
     // If the backend routes a normal NAVI chat request through the video planner,
