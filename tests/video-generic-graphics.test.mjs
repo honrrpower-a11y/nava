@@ -69,3 +69,17 @@ test("semantic PNG illustrations are promoted to a large no-photo scene focal po
   assert.match(renderer, /if\(index===heroIconIndex\)return/);
   assert.match(video, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
 });
+
+
+test("human motion scenes render an articulated semantic person instead of a circle-and-line placeholder", () => {
+  assert.match(video, /"person"\]\);/);
+  const start = video.indexOf('case "person":');
+  const end = video.indexOf('case "icon":', start);
+  assert.ok(start >= 0 && end > start, "Missing articulated person Canvas renderer.");
+  const renderer = video.slice(start, end);
+  assert.match(renderer, /pose==="seated"\|\|pose==="sitting"/);
+  assert.match(renderer, /pose==="side-stretch"\|\|pose==="stretch"\|\|pose==="overhead-stretch"/);
+  assert.match(renderer, /head\(/);
+  assert.match(renderer, /strokePath\(/);
+  assert.match(video, /type برابر person و pose متناسب/);
+});
