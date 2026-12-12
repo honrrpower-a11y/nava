@@ -89,12 +89,12 @@ test("NAVI repair prompt explicitly preserves every required creative brief fiel
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
 
-test("NAVI varies no-photo hero composition beyond a fixed centered halo", () => {
-  assert.match(video, /const composition= Math\.abs\(seedHash>>>0\)%4/);
-  assert.match(video, /\{x:\.32,y:\.415,scale:\.54,shape:"bracket"\}/);
-  assert.match(video, /\{x:\.68,y:\.415,scale:\.54,shape:"orbit"\}/);
-  assert.match(video, /shape:"pedestal"/);
-  assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
+test("NAVI centers a selected local PNG hero at large scale", () => {
+  assert.ok(video.includes("const cx=w*.5,cy=h*.425"));
+  assert.ok(video.includes("size=Math.min(w*.76,h*.47)"));
+  assert.ok(video.includes('element.hero===true||element.role==="hero"'));
+  const renderer = video.slice(video.indexOf("function drawNaviGraphicFallback"), video.indexOf("function drawFrame", video.indexOf("function drawNaviGraphicFallback")));
+  assert.ok(!renderer.includes("layout.shape"), "Centered hero rendering must not depend on a removed layout variable.");
 });
 
 test("NAVI does not replace scene-authored visual concepts with keyword-based category icons", () => {

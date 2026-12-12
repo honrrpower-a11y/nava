@@ -14,7 +14,7 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
   assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
   assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
-  assert.match(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
+  assert.match(video, /ابتدا موضوع عینی صحنه را با فهرست PNGهای محلی تطبیق بده/);
   assert.doesNotMatch(video, /graphicElements\.icon\.missing/);
 });
 
@@ -26,7 +26,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-video-contract-20261212-1/);
+  assert.match(html, /video-studio\.js\?v=navi-video-centered-png-hero-20261212-1/);
 });
 
 
@@ -59,13 +59,11 @@ test("semantic PNG illustrations are promoted to a large no-photo scene focal po
   const end = video.indexOf("function drawFrame", start);
   assert.ok(start >= 0 && end > start, "Could not locate the no-photo graphic renderer.");
   const renderer = video.slice(start, end);
-  assert.match(renderer, /const heroIconIndex=elements\.findIndex/);
-  assert.match(renderer, /naviIllustrationCache\.get\(id\)/);
-  assert.match(renderer, /size=Math\.min\(w\*layout\.scale,h\*\.37\)/);
-  assert.match(renderer, /const composition= Math\.abs\(seedHash>>>0\)%4/);
-  assert.match(renderer, /shape:"bracket"/);
-  assert.match(renderer, /shape:"pedestal"/);
-  assert.match(renderer, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
-  assert.match(renderer, /if\(index===heroIconIndex\)return/);
+  assert.ok(renderer.includes("let heroIconIndex=elements.findIndex"));
+  assert.ok(renderer.includes('element.hero===true||element.role==="hero"'));
+  assert.ok(renderer.includes("const cx=w*.5,cy=h*.425"));
+  assert.ok(renderer.includes("size=Math.min(w*.76,h*.47)"));
+  assert.ok(renderer.includes("ctx.drawImage(image,cx-dw/2,cy-dh/2+floatY,dw,dh)"));
+  assert.ok(renderer.includes("if(index===heroIconIndex)return"));
   assert.match(video, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
 });

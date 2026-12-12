@@ -228,7 +228,7 @@ jobs:
           const html = fs.readFileSync("index.html", "utf8");
           const app = fs.readFileSync("app.js", "utf8");
           const depth = fs.readFileSync("video-engine/depth-parallax.js", "utf8");
-          assert.ok(html.includes("video-studio.js?v=navi-video-contract-20261212-1"), "Live E2E must target the cache-busted adaptive video planner.");
+          assert.ok(html.includes("video-studio.js?v=navi-video-centered-png-hero-20261212-1"), "Live E2E must target the cache-busted adaptive video planner.");
           assert.match(js, /Math\.abs\(plannedDuration-requestedDuration\)>0\.01/, "NAVI must honor an exact user-requested duration without forcing a default range.");
           assert.match(js, /durationDirection/, "NAVI director prompt must distinguish explicit duration from the default duration.");
           assert.match(js, /وفاداری کامل به بریف الزامی است/, "NAVI must preserve all explicit user requirements, steps, numbers, and ordering.");
@@ -243,7 +243,7 @@ jobs:
           assert.ok(js.includes("out[n]+=input[sourceIndex]*gain*envelope;"), "Uploaded music must retain its selected gain and fade envelope while sound effects are mixed separately.");
           assert.ok(js.includes("graphicElements.length<4||graphicElements.length>16"), "Every text-only NAVI scene must include a bounded procedural graphic composition.");
           assert.ok(!js.includes('!graphicElements.some(element=>element?.type==="icon")'), "Generic geometry compositions must not require a prebuilt semantic icon.");
-          assert.match(js, /لازم نیست حتماً از icon آماده استفاده کنی/, "NAVI may compose a complete illustration from generic primitives without a dedicated icon.");
+          assert.match(js, /ابتدا موضوع عینی صحنه را با فهرست PNGهای محلی تطبیق بده/, "NAVI must prefer an exact bundled PNG hero when available while retaining Canvas fallback.");
           assert.ok(js.includes("graphicElements:JSON.parse(card.dataset.naviGraphicElements||\"[]\")"), "NAVI graphic decisions must survive scene serialization.");
           assert.ok(js.includes("case \"grid\"") && js.includes("case \"arrow\""), "The renderer must support multiple generic graphic primitives.");
           assert.ok(js.includes("const expectsAudio=!!((musicEnabled&&musicElement)||renderStorySounds);"), "Export audio validation must require sound effects even when background music is disabled.");
