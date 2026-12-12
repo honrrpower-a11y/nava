@@ -28,7 +28,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-review-watchdog-1/);
+  assert.match(html, /video-studio\.js\?v=navi-empty-reply-review-recovery-20261212-1/);
 });
 
 
