@@ -1757,7 +1757,7 @@
     if(bookTestMode){resultStatusNavi("ابتدا از حالت آزمایش کتاب خارج شو.");return;}
     if(!(briefInput?.value||"").trim()){resultStatusNavi("ابتدا موضوع آزمایش را در کادر NAVI بنویس؛ مثلاً «مربای هویج».");briefInput?.focus();return;}
     naviGraphicTestMode=true;
-    $("navaVideoAskNavi")?.click();
+    root.querySelector("#navaVideoAskNavi")?.click();
   });
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode();
