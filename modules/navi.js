@@ -418,16 +418,57 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
         parsed.storyPlan.version === "nava.story.plan.v1" &&
         Array.isArray(parsed.storyPlan.slides);
       const findVideoScenePlan = (value, depth = 0) => {
-        if (depth > 6 || value == null) return null;
+        if (depth > 8 || value == null) return null;
         if (typeof value === "string") {
-          const candidate = value.trim().replace(/^\uFEFF/, "")
-            .replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
-          if (!candidate || candidate.length > 120000) return null;
-          try { return findVideoScenePlan(JSON.parse(candidate), depth + 1); } catch { return null; }
+          const source = value.trim().replace(/^\uFEFF/, "");
+          if (!source || source.length > 120000) return null;
+          const candidates = [
+            ...[...source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)].map(match => match[1]),
+            source
+          ];
+          for (const candidate of candidates) {
+            const clean = candidate.trim();
+            try {
+              const found = findVideoScenePlan(JSON.parse(clean), depth + 1);
+              if (found) return found;
+            } catch { /* The plan may be embedded in surrounding prose. */ }
+            // Scan every balanced object, tolerating gateway prefixes and suffixes.
+            for (let first = clean.indexOf("{"); first >= 0; first = clean.indexOf("{", first + 1)) {
+              let level = 0;
+              let inString = false;
+              let escaped = false;
+              for (let index = first; index < clean.length; index += 1) {
+                const char = clean[index];
+                if (inString) {
+                  if (escaped) escaped = false;
+                  else if (char === "\\") escaped = true;
+                  else if (char === '"') inString = false;
+                  continue;
+                }
+                if (char === '"') inString = true;
+                else if (char === "{") level += 1;
+                else if (char === "}") level -= 1;
+                if (level !== 0) continue;
+                try {
+                  const found = findVideoScenePlan(JSON.parse(clean.slice(first, index + 1)), depth + 1);
+                  if (found) return found;
+                } catch { /* Continue with the next possible object. */ }
+                break;
+              }
+            }
+          }
+          return null;
+        }
+        if (Array.isArray(value)) {
+          for (const item of value.slice(0, 20)) {
+            const found = findVideoScenePlan(item, depth + 1);
+            if (found) return found;
+          }
+          return null;
         }
         if (!isObject(value)) return null;
         if (value.schema === "nava.video.scene-plan.v1" && Array.isArray(value.scenes)) return value;
-        for (const key of ["reply", "scenePlan", "videoPlan", "plan", "payload", "data", "result", "response", "output", "content", "text"]) {
+        for (const key of ["reply", "scenePlan", "videoPlan", "plan", "payload", "data", "result", "response", "output", "content", "text", "parts", "candidates"]) {
           const found = findVideoScenePlan(value[key], depth + 1);
           if (found) return found;
         }
