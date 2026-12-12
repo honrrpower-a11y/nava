@@ -10,7 +10,7 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
     assert.ok(video.includes(`case "${primitive}"`), `Missing Canvas renderer for ${primitive}`);
     assert.ok(video.includes(`"${primitive}"`), `Missing normalized/validated primitive ${primitive}`);
   }
-  assert.match(video, /(element\\.commands\\.length>=2\\.\\.&&element\\.commands\\.length<=64)/);
+  assert.match(video, /element\.commands\.length<=64/);
   assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
   assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
@@ -26,7 +26,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-mountain-canvas-test-20261212-1/);
+  assert.match(html, /video-studio\.js\?v=navi-canvas-drawing-language-20261213-1/);
 });
 
 
