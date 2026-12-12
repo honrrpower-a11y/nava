@@ -4644,21 +4644,15 @@ async function sendMessageToNavi(options = {}) {
     window.dispatchEvent(new CustomEvent("nava:seo-status", { detail: { status: seoContentQa ? "در حال کنترل کیفیت محتوای سئویی با NAVI…" : seoAction ? "در حال آماده‌سازی اصلاح سئو با NAVI…" : seoStrategy ? "در حال تدوین استراتژی با NAVI…" : "در حال تحلیل گزارش با NAVI…" } }));
   }
 
-  const naviRequestAbortController = new AbortController();
-  // Ordinary NAVI chat may pass through multiple bounded Gemini retries and
-  // fallback models. Keep the browser request alive for that full server path,
-  // but never leave the composer spinning indefinitely.
-  const naviRequestTimeoutMs = options.videoPlan === true ? 110000 : 420000;
-  const naviRequestAbortTimer = setTimeout(
-    () => naviRequestAbortController.abort(),
-    naviRequestTimeoutMs
-  );
-
   try {
     if (options.videoPlan === true && finalMessage.length > 30000) {
       throw new Error("دستور ویدئو پس از افزودن بریف از سقف ۳۰٬۰۰۰ نویسه عبور کرده است؛ بریف را کوتاه‌تر کن و دوباره تلاش کن.");
     }
     if (isHomePage) requestThreadId = await ensureHomeNaviThread();
+    const videoPlanAbortController = options.videoPlan === true ? new AbortController() : null;
+    const videoPlanAbortTimer = videoPlanAbortController
+      ? setTimeout(() => videoPlanAbortController.abort(), 110000)
+      : null;
     const response = await fetch(NAVI_API, {
       method: "POST",
       headers: {
@@ -4666,7 +4660,7 @@ async function sendMessageToNavi(options = {}) {
         "Authorization": "Bearer " + token
       
       },
-      signal: naviRequestAbortController.signal,
+      ...(videoPlanAbortController ? { signal: videoPlanAbortController.signal } : {}),
       body: JSON.stringify({
         message: finalMessage,
         page: options.videoPlan === true ? "avPage" : resolvedRequestPage,
@@ -4746,13 +4740,7 @@ async function sendMessageToNavi(options = {}) {
       officeActionKeys: data.officeAction && typeof data.officeAction === "object" ? Object.keys(data.officeAction).join(",") : "—"
     });
 
-    // Video planners may return a structured JSON object rather than a text string.
-    // String(object) would silently turn it into "[object Object]" and make the
-    // scene-plan parser reject an otherwise valid structured response. Preserve
-    // the complete payload as JSON for the video-plan parser to inspect.
-    let reply = options.videoPlan === true && data.reply && typeof data.reply === "object"
-      ? JSON.stringify(data.reply)
-      : String(data.reply || "").trim();
+    let reply = String(data.reply || "").trim();
 
     // Internal video scene plans are renderer payloads, never user-facing chat.
     // If the backend routes a normal NAVI chat request through the video planner,
@@ -4952,11 +4940,9 @@ async function sendMessageToNavi(options = {}) {
 
     if (selectedImage && localImageContext && getNaviToken()) {
       const networkFailure = error instanceof TypeError;
-      const reason = error?.name === "AbortError"
-        ? "زمان انتظار برای پاسخ NAVI به پایان رسید؛ سرویس یا ارتباط سرور بیش از حد معطل ماند."
-        : networkFailure
-          ? "ارتباط شبکه مرورگر با سرور NAVI برقرار نشد."
-          : String(error?.message || "خطای نامشخص هنگام دریافت پاسخ سرور.").slice(0, 180);
+      const reason = networkFailure
+        ? "ارتباط شبکه مرورگر با سرور NAVI برقرار نشد."
+        : String(error?.message || "خطای نامشخص هنگام دریافت پاسخ سرور.").slice(0, 180);
       const diagnosticCode = networkFailure ? "NAVI_IMAGE_NETWORK" : "NAVI_IMAGE_CLIENT";
       showNaviReply(localImageContext + "\n\nتحلیل معنایی تصویر کامل نشد: " + reason +
         "\nکد تشخیص: " + diagnosticCode +
@@ -4992,15 +4978,11 @@ async function sendMessageToNavi(options = {}) {
     } else if (!getNaviToken()) {
       showNaviReply("نشست ناوی پایان یافته یا معتبر نیست. لطفاً دوباره وارد شو.");
     } else {
-      const failureMessage = error?.name === "AbortError"
-        ? "زمان انتظار برای پاسخ NAVI به پایان رسید؛ درخواست معطل ماند و متوقف شد."
-        : (error?.message || "خطای نامشخص");
-      showNaviReply("فعلاً نتوانستم پاسخ دریافت کنم.\n\nجزئیات خطا: " + failureMessage);
-      setNaviStatus("پاسخی دریافت نشد؛ می‌توانی دوباره تلاش کنی.");
+      showNaviReply("فعلاً نتوانستم پاسخ دریافت کنم.\n\nجزئیات خطا: " + (error.message || "خطای نامشخص"));
+      setNaviStatus("ارتباط با ناوی برقرار نشد. می‌توانی دوباره تلاش کنی.");
     }
 
   } finally {
-    clearTimeout(naviRequestAbortTimer);
     if (naviSessionVersion === requestVersion && options.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction) {
       sendRequest.disabled = false;
       sendRequest.textContent = "ارسال پیام به ناوی";
