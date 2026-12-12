@@ -47,7 +47,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-review-watchdog-1/);
+    assert.match(html, /video-studio\.js\?v=navi-empty-reply-review-recovery-20261212-1/);
 });
 
 
@@ -471,4 +471,15 @@ test("video brief metadata is normalized from scene content instead of rejecting
   assert.match(video, /در بریف اصلی مشخص نشده/);
   assert.match(video, /plan\.creativeBrief=creativeBrief/);
   assert.match(video, /اطلاعات محتوایی اصلی بریف از پاسخ و صحنه‌ها قابل بازیابی نبود/);
+});
+
+test("NAVI empty plan replies enter bounded repair instead of leaving review mode stuck", () => {
+  const start = video.indexOf('window.addEventListener("nava:navi-reply"');
+  const end = video.indexOf('manualMotionInput?.addEventListener', start);
+  const handler = video.slice(start, end);
+  assert.match(handler, /const rawReply=event\\.detail\\.reply/);
+  assert.match(handler, /const reply=typeof rawReply==="string"\\?rawReply\\.trim\\(\\):rawReply&&typeof rawReply==="object"\\?JSON\\.stringify\\(rawReply\\):""/);
+  assert.doesNotMatch(handler, /if\\(!reply\\)return/);
+  assert.match(handler, /if\\(!applied&&naviPlanRetryCount<2/);
+  assert.match(handler, /ناوی پس از دو بار بازبینی هم طرح معتبر تولید نکرد/);
 });
