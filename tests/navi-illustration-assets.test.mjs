@@ -93,18 +93,21 @@ test("NAVI repair prompt explicitly preserves every required creative brief fiel
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
 
-test("NAVI varies no-photo hero composition beyond a fixed centered halo", () => {
-  assert.match(video, /const composition= Math\.abs\(seedHash>>>0\)%4/);
-  assert.match(video, /\{x:\.32,y:\.415,scale:\.54,shape:"bracket"\}/);
-  assert.match(video, /\{x:\.68,y:\.415,scale:\.54,shape:"orbit"\}/);
-  assert.match(video, /shape:"pedestal"/);
+test("NAVI centers and enlarges the selected semantic PNG hero", () => {
+  assert.match(video, /const availableHeroes=elements\.map/);
+  assert.match(video, /b\.priorityScore-a\.priorityScore/);
+  assert.match(video, /cx=w\*\.5,cy=h\*\.425/);
+  assert.match(video, /size=Math\.min\(w\*\.76,h\*\.47\)/);
+  assert.match(video, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
   assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
+  assert.doesNotMatch(video, /const seedHash=/);
 });
+
 
 test("NAVI does not replace scene-authored visual concepts with keyword-based category icons", () => {
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
   assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.match(video, /اگر تصویرک دقیق در کتابخانه موجود نیست/);
+  assert.match(video, /اگر هیچ PNG دقیق و مرتبطی در کتابخانه موجود نیست/);
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
