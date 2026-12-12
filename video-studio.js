@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",activeNaviOriginalBrief="",naviAutoRenderPending=false,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",activeNaviOriginalBrief="",naviAutoRenderPending=false,naviPlanResponseTimer=0,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -807,9 +807,12 @@
     add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق گرافیک کلیپ بدون عکس",brief.graphicDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);if(Array.isArray(brief.sceneGraphicReasons))brief.sceneGraphicReasons.forEach((reason,index)=>add("تصمیم گرافیکی صحنه "+(index+1),reason));
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
+  function clearNaviPlanResponseWatchdog(){if(naviPlanResponseTimer){clearTimeout(naviPlanResponseTimer);naviPlanResponseTimer=0;}}
+  function armNaviPlanResponseWatchdog(){clearNaviPlanResponseWatchdog();naviPlanResponseTimer=setTimeout(()=>{naviPlanResponseTimer=0;if(!smartAutoBuild)return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();resultStatusNavi("پاسخ NAVI به درخواست طراحی ویدئو دریافت نشد؛ فرایند بازبینی متوقف شد و چیزی در پس‌زمینه منتظر نمانده است. درخواست و عکس‌ها حفظ شده‌اند؛ دوباره تلاش کن.");},118000);}
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
   window.addEventListener("nava:navi-error",event=>{
     if(!smartAutoBuild)return;
+    clearNaviPlanResponseWatchdog();
     const message=String(event.detail?.message||"ارتباط با ناوی ناموفق بود.");
     if(naviPlanRetryCount<2&&activeNaviPlanPrompt&&typeof window.navaVideoNaviRequest==="function"){
       naviPlanRetryCount++;
@@ -821,6 +824,7 @@
       setTimeout(()=>{
         if(!smartAutoBuild)return;
         const retry=window.navaVideoNaviRequest({message:activeNaviPlanPrompt+"\\n\\nتلاش قبلی به دلیل خطای ارتباطی متوقف شد: "+message+". همان درخواست را کامل پاسخ بده و فقط JSON معتبر طرح صحنه را برگردان.",videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
+        if(retry)armNaviPlanResponseWatchdog();
         if(!retry){
           smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
           resultStatusNavi("ارسال دوباره درخواست NAVI آغاز نشد؛ بریف و عکس‌ها حفظ شده‌اند. کمی بعد دوباره تلاش کن.");
@@ -834,6 +838,7 @@
   window.addEventListener("nava:navi-reply",event=>{
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
     if(event.detail?.videoPlan!==true||event.detail?.service!=="ویدئو و صدا")return;
+    clearNaviPlanResponseWatchdog();
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
     const reply=String(event.detail.reply||"").trim();
     if(!reply)return;
@@ -849,7 +854,7 @@
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
         const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<4 یا graphicElements.count>16 است، فقط همان صحنهٔ بدون عکس را با ۴ تا ۸ عنصر گرافیکی معتبر و حداقل سه نوع متفاوت عنصر کامل کن؛ استفاده از icon آماده اجباری نیست و می‌توانی تصویرسازی معنایی را با ترکیب path و ring و chevron و سایر primitiveهای پشتیبانی‌شده بسازی؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «هم‌خوانی کافی ندارد» است، موضوع دقیق و اسم‌های اصلی بریف کاربر را در creativeBrief.title و creativeBrief.keyMessage و دست‌کم یک لایه متنی مرتبط صریحاً حفظ کن؛ موضوع مشخص را به یک دسته کلی و مبهم تبدیل نکن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: عبارت کاملِ نقل‌شده پس از «محتوای اصلی» یک الزام واقعی است و تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود، نه فقط در metadata یا عنوان؛ نکته جاافتاده را در یک یا چند لایه کوتاه و خوانا بیاور، از تکرار و توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience و keyMessage و narrative و visualDirection و typographyDirection را با رشته‌های غیرخالی ارائه کن؛ contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی و غیرخالی باشد؛ در کلیپ بدون عکس graphicDirection نیز باید رشته‌ای غیرخالی و اختصاصی موضوع باشد؛ اگر هرکدام در طرح قبلی ناقص است، فقط همان بخش را با اتکا به بریف اصلی و صحنه‌های موجود تکمیل کن؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۴ تا ۸ graphicElements معتبر داشته باشد؛ اگر صحنه درباره انسان، بدن، ورزش، نشستن، ایستادن یا حرکت بدنی است، حتماً یک عنصر قهرمان با type برابر person و pose متناسب (seated، side-stretch یا standing) بساز؛ آن را با circle و line ساده جایگزین نکن. عنصر person باید اندازه بزرگ و قابل‌دیدن داشته باشد و سر، تنه، دست‌ها و پاها را به‌صورت یک پیکره انسانی مفصل‌دار نشان دهد؛ برای حرکت کشش، حالت اندام‌ها باید واقعاً با حالت کشش تفاوت داشته باشد.  تصویرسازی معنایی می‌تواند با یک icon آماده یا ترکیب خلاقانه primitiveهای عمومی ساخته شود و هیچ‌کدام اجباری نیست. گرافیک را مثل یک اثر موشن‌گرافیک واقعی کارگردانی کن، نه چند شکل پراکنده: یک عنصر قهرمانِ بزرگ و معنادار، عناصر ثانویه با مقیاس متفاوت، خطوط راهنما/مسیر، قاب‌بندی و جزئیات کوچک را با سلسله‌مراتب و فضای منفی ترکیب کن. از حداقل سه نوع متفاوت عنصر در هر صحنه استفاده کن؛ ترکیب و جایگاه عناصر بین صحنه‌های متوالی تکراری نباشد. برای هر صحنه ابتدا یک تصویر ذهنی دقیق از شیء و کنش اصلی بساز. فقط وقتی از icon استفاده کن که همان تصویرک واقعاً با شیء/کنش صحنه منطبق باشد؛ هرگز یک نماد کلی یا صرفاً هم‌دسته را جایگزین شیء دقیق نکن. اگر تصویرک دقیق در کتابخانه موجود نیست، icon را حذف کن و خودت با ترکیب چند path بسته/باز، خط، منحنی و شکل پایه، سیلوئت قابل‌شناسایی همان شیء یا کنش را بساز؛ از جمله‌بندی بصری انتزاعی و تزئینات بی‌ربط به‌جای سوژه پرهیز کن. شکل‌های مسیرمحور باید شبیه خود شیء باشند، نه صرفاً خطوط تزئینی. هیچ نماد موضوعی را از روی حدس یا تطبیق کلمه‌ای انتخاب نکن. از wave، polygon، hexagon و star فقط برای تکمیل ترکیب‌بندی استفاده کن، نه جایگزین تصویرک معنایی. از مستطیل بزرگ و مات پشت متن، دایره/بیضی تزئینیِ بی‌ارتباط، چند خط و نقطهٔ تکراری یا قاب‌های کلیشه‌ای پرهیز کن. graphicElements را با x,y,width,height درصدی، رنگ‌های هماهنگ، opacity و motion هدفمند طراحی کن؛ عناصر نباید متن را بپوشانند یا از کادر خارج شوند. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
-        if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
+        if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages})){armNaviPlanResponseWatchdog();return;}
       }
       smartAutoBuild=false;
       if(applied){
@@ -1879,7 +1884,8 @@
     activeNaviPlanPrompt=prompt;
     if(typeof window.navaVideoNaviRequest==="function"){
       const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
-      if(!submitted){smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
+      if(submitted)armNaviPlanResponseWatchdog();
+       if(!submitted){clearNaviPlanResponseWatchdog();smartAutoBuild=false;smartAutoBuildMode=null;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
     }else{smartAutoBuild=false;result.textContent="ارسال خودکار به NAVI در دسترس نیست؛ صفحه را به‌روزرسانی کن.";}
 
   });
