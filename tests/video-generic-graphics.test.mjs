@@ -14,7 +14,7 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
   assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
   assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
-  assert.match(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
+  assert.match(video, /اگر یک PNG دقیق یا بسیار نزدیک به سوژه وجود دارد، استفاده از آن اجباری است/);
   assert.doesNotMatch(video, /graphicElements\.icon\.missing/);
 });
 
@@ -68,4 +68,12 @@ test("semantic PNG illustrations are promoted to a large no-photo scene focal po
   assert.match(renderer, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
   assert.match(renderer, /if\(index===heroIconIndex\)return/);
   assert.match(video, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
+});
+
+
+test("general Persian education requests require explanatory layers, not title-only scenes", () => {
+  assert.match(video, /requestsDetailedInstruction=\/\(\?:آموزش\(\?:ی\)\?\|راهنما\(\?:ی\)\?\|یادگیری/);
+  assert.match(video, /هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد/);
+  assert.match(video, /lessonLayeredScenes/);
+  assert.match(video, /minimumLessonWords/);
 });
