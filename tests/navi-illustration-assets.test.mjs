@@ -75,10 +75,12 @@ test("NAVI preloads all scene PNG illustrations before preview and final recordi
 });
 
 
-test("no-photo graphic repair accepts meaningful Canvas primitives without requiring a PNG icon", () => {
-  assert.match(video, /const existingTypes = new Set\(elements\.map\(element => element\?\.type\)/);
-  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(type=>supportedGraphicTypes\.has\(type\)\)\)\.size<3/);
-  assert.doesNotMatch(video, /scene\.graphicElements\.some\(element=>element\?\.type==="icon"\)/);
+test("NAVI prompt requires a matching local PNG hero before using generic Canvas primitives", () => {
+  assert.match(video, /اگر یک PNG دقیق یا بسیار نزدیک به سوژه وجود دارد، استفاده از آن اجباری است/);
+  assert.match(video, /type=icon و symbol دقیق همان شناسه بساز/);
+  assert.match(video, /فقط وقتی هیچ PNG دقیق یا نزدیک وجود ندارد، با path و منحنی و primitiveهای Canvas سیلوئت قابل‌شناسایی/);
+  assert.doesNotMatch(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
+  assert.doesNotMatch(video, /استفاده از icon آماده اجباری نیست/);
 });
 
 
