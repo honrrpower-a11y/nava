@@ -86,7 +86,7 @@ test("direct mountain preview draws a recognizable alpine landscape without imag
   assert.match(video, /A small climber gives the mountain a human scale/);
   assert.match(video, /drawMountainTestFrame\(w,h\)/);
   assert.match(html, /رسم مستقیم کوهستان/);
-  assert.doesNotMatch(video.slice(video.indexOf("function drawMountainTestFrame"), video.indexOf("\\n  function drawFrame", video.indexOf("function drawMountainTestFrame"))), /new Image|fetch\\(/);
+  assert.doesNotMatch(video.slice(video.indexOf("function drawMountainTestFrame"), video.indexOf("  function drawFrame", video.indexOf("function drawMountainTestFrame"))), /new Image|fetch\\(/);
 });
 
 test("graphic-only NAVI scenes survive story filtering and reach Canvas drawing", () => {
