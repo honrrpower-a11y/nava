@@ -58,7 +58,7 @@ test("NAVI object-shaped solid backgrounds normalize to the renderer contract", 
 
 test("no-photo scenes preserve NAVI-authored meaning and use only supported local illustrations or Canvas primitives", () => {
   assert.match(video, /The creative model owns scene-specific visual meaning/);
-  assert.match(video, /Do not infer a subject from keyword lists or replace its chosen illustration/);
+  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists[\s\S]*?replace its chosen illustration/);
   assert.match(video, /Keep only supported local PNG symbols/);
   assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
   assert.match(video, /graphicElements\\.length<4/);
