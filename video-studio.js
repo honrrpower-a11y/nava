@@ -455,6 +455,7 @@
       }
       const safeLayers = layers.map(layer => ({
         ...layer,
+        text: typeof layer?.text === "string" ? layer.text : String(layer?.text ?? ""),
         position: enumValue(layer.position, allowed.position, "bottom"),
         align: enumValue(layer.align, allowed.align, "center"),
         motion: enumValue(layer.motion === "fade-in" ? "fade" : layer.motion, allowed.motion, "auto"),
@@ -465,15 +466,22 @@
         style: enumValue(layer.style, allowed.style, "normal"),
         orientation: enumValue(layer.orientation, allowed.orientation, "horizontal"),
         colorMode: enumValue(layer.colorMode, allowed.colorMode, "auto"),
-        delay: layer.delay ?? 0,
-        size: Number.isFinite(Number(layer.size)) ? Number(layer.size)
+        delay: Math.min(sceneDuration, Math.max(0, Number.isFinite(Number(layer.delay)) ? Number(layer.delay) : 0)),
+        size: Number.isFinite(Number(layer.size)) ? Math.min(240, Math.max(1, Number(layer.size)))
           : ({xs:30,sm:30,small:30,md:42,medium:42,lg:56,large:56,xl:68,"extra-large":68}[String(layer.size || "").toLowerCase()] ?? 42),
         exit: enumValue(layer.exit === "fade-out" ? "fade" : layer.exit, allowed.exit, "stay"),
         color: /^#[0-9a-f]{6}$/i.test(String(layer.color || "")) ? layer.color : "#ffffff",
         underline: layer.underline ?? false
       }));
+      const sceneDuration = Math.max(0.1, Math.min(3600, Number(scene.duration) || 4));
+      const safeHex = (value, fallback) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value) : fallback;
       return {
         ...scene,
+        duration: sceneDuration,
+        accentColor: safeHex(scene.accentColor, "#e5bd62"),
+        backgroundColor: safeHex(backgroundColor, "#18243b"),
+        photoScale: Number.isFinite(Number(scene.photoScale)) ? Math.min(1.16, Math.max(0.82, Number(scene.photoScale))) : 1,
+        photoSpread: Number.isFinite(Number(scene.photoSpread)) ? Math.min(1.3, Math.max(0.7, Number(scene.photoSpread))) : 1,
         images: rawImages,
         layers: safeLayers,
         contentMode,
