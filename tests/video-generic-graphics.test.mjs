@@ -28,7 +28,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-empty-reply-review-recovery-20261212-1/);
+  assert.match(html, /video-studio\.js\?v=navi-video-hero-contract-20261212-2/);
 });
 
 
@@ -99,4 +99,12 @@ test("NAVI video planning always exits review when a response is lost or empty",
   assert.ok(handler.includes('const rawReply=event.detail.reply'));
   assert.ok(!handler.includes("if(!reply)return;"), "Empty replies must not cancel the watchdog and leave smartAutoBuild active.");
   assert.ok(handler.includes("if(!applied&&naviPlanRetryCount<2"), "Empty replies must enter bounded automatic repair.");
+});
+
+
+test("semantic hero validation matches renderer person poses and accepts object-form path points", () => {
+  assert.match(video, /const normalizedPose=\(\{sitting:"seated",stretch:"side-stretch","overhead-stretch":"side-stretch"\}/);
+  assert.match(video, /const pointPair = point => Array\.isArray\(point\).*point\.x,point\.y/s);
+  assert.match(video, /clean\.points = Array\.isArray\(element\.points\) \? element\.points\.map\(pointPair\)/);
+  assert.doesNotMatch(video, /\bsceneContext\b/);
 });
