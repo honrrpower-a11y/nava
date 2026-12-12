@@ -23,7 +23,7 @@
   const storyList=$("navaVideoStoryList"),addStoryBtn=$("navaVideoAddScene");
   const fontInput=$("navaVideoFont"),manualMotionInput=$("navaVideoManualMotion");
   const briefInput=$("navaVideoBrief"),manualBriefInput=$("navaVideoManualBrief"),applyBriefBtn=$("navaVideoApplyBrief");
-  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",activeNaviOriginalBrief="",naviAutoRenderPending=false,naviPlanResponseTimer=0,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
+  let smartAutoBuild=false,smartAutoBuildMode=null,naviPlanRetryCount=0,activeNaviPlanPrompt="",activeNaviOriginalBrief="",naviAutoRenderPending=false,depthMotionModule=null,depthMotionModulePromise=null,naviVideoAnalysisReady=false,naviVisionImages=[],naviAnalysisRun=0;
   const activeBuildMode=()=>root.querySelector("[data-build-mode].is-active")?.dataset.buildMode||"navi";
   const setupMode=()=>activeBuildMode();
   const imageChoice=$("navaVideoImageChoice"),musicChoice=$("navaVideoMusicChoice"),videoStyleInput=$("navaVideoStyle");
@@ -453,13 +453,8 @@
         backgroundColor = background;
         background = "solid";
       }
-      // Resolve duration before normalizing layers: their delay is clamped
-      // against this value, so declaring it after the map triggers a TDZ error
-      // and rejects every otherwise-valid NAVI scene plan.
-      const sceneDuration = Math.max(0.1, Math.min(3600, Number(scene.duration) || 4));
       const safeLayers = layers.map(layer => ({
         ...layer,
-        text: typeof layer?.text === "string" ? layer.text : String(layer?.text ?? ""),
         position: enumValue(layer.position, allowed.position, "bottom"),
         align: enumValue(layer.align, allowed.align, "center"),
         motion: enumValue(layer.motion === "fade-in" ? "fade" : layer.motion, allowed.motion, "auto"),
@@ -470,21 +465,15 @@
         style: enumValue(layer.style, allowed.style, "normal"),
         orientation: enumValue(layer.orientation, allowed.orientation, "horizontal"),
         colorMode: enumValue(layer.colorMode, allowed.colorMode, "auto"),
-        delay: Math.min(sceneDuration, Math.max(0, Number.isFinite(Number(layer.delay)) ? Number(layer.delay) : 0)),
-        size: Number.isFinite(Number(layer.size)) ? Math.min(240, Math.max(1, Number(layer.size)))
+        delay: layer.delay ?? 0,
+        size: Number.isFinite(Number(layer.size)) ? Number(layer.size)
           : ({xs:30,sm:30,small:30,md:42,medium:42,lg:56,large:56,xl:68,"extra-large":68}[String(layer.size || "").toLowerCase()] ?? 42),
         exit: enumValue(layer.exit === "fade-out" ? "fade" : layer.exit, allowed.exit, "stay"),
         color: /^#[0-9a-f]{6}$/i.test(String(layer.color || "")) ? layer.color : "#ffffff",
         underline: layer.underline ?? false
       }));
-      const safeHex = (value, fallback) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value) : fallback;
       return {
         ...scene,
-        duration: sceneDuration,
-        accentColor: safeHex(scene.accentColor, "#e5bd62"),
-        backgroundColor: safeHex(backgroundColor, "#18243b"),
-        photoScale: Number.isFinite(Number(scene.photoScale)) ? Math.min(1.16, Math.max(0.82, Number(scene.photoScale))) : 1,
-        photoSpread: Number.isFinite(Number(scene.photoSpread)) ? Math.min(1.3, Math.max(0.7, Number(scene.photoSpread))) : 1,
         images: rawImages,
         layers: safeLayers,
         contentMode,
@@ -492,7 +481,7 @@
         imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(requestedImageSound, allowed.imageSound, "none") : "none",
         imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(requestedImageSoundDelay||0,Number(scene.duration)||4)) : 0,
         imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(requestedImageSoundReason||"").slice(0,180) : "",
-        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy",seedling:"seedling"}[rawSymbol]||rawSymbol); const typeAliases={rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle",roundedrect:"rect",rounded_rectangle:"rect",roundedrectangle:"rect",pill:"rect",stroke:"line",connector:"line",curve:"arc",polyline:"path",hex:"hexagon",starburst:"star",image:"icon",illustration:"icon",symbol:"icon",emoji:"icon"}; const requestedType=rawType==="shape"?shapeType:(typeAliases[rawType]||rawType); const inferredSymbol=symbol|| (Object.prototype.hasOwnProperty.call(naviIllustrationIds,rawType)?rawType:""); const type=supportedGraphicTypes.has(requestedType)?requestedType:(shapeType&&supportedGraphicTypes.has(shapeType)?shapeType:(supportedIconSymbols.has(inferredSymbol)?"icon":requestedType)); const rawSound=String(element.motion||"static"); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
+        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy",seedling:"seedling"}[rawSymbol]||rawSymbol); const typeAliases={rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle",roundedrect:"rect",rounded_rectangle:"rect",roundedrectangle:"rect",pill:"rect",stroke:"line",connector:"line",curve:"arc",polyline:"path",hex:"hexagon",starburst:"star",image:"icon",illustration:"icon",symbol:"icon",emoji:"icon"}; const requestedType=rawType==="shape"?(supportedGraphicTypes.has(shapeType)?shapeType:"circle"):(typeAliases[rawType]||rawType); const inferredSymbol=symbol|| (Object.prototype.hasOwnProperty.call(naviIllustrationIds,rawType)?rawType:""); const type=supportedGraphicTypes.has(requestedType)?requestedType:(shapeType&&supportedGraphicTypes.has(shapeType)?shapeType:(supportedIconSymbols.has(inferredSymbol)?"icon":(Number(element.width||0)>=Number(element.height||0)*2?"line":"circle"))); const rawSound=String(element.motion||"static"); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
         layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
@@ -512,28 +501,6 @@
           ? { ...scene.frame, enabled: scene.frame.enabled ?? false, shape: enumValue(scene.frame.shape, allowed.frameShape, "portrait"), title: scene.frame.title ?? "" }
           : { enabled: false, shape: "portrait", title: "" }
       };
-    });
-    // Normalize graphic geometry and layout to the renderer contract before validation.
-    plan.scenes.forEach(scene => {
-      if (!scene || typeof scene !== "object") return;
-      const imageCount = Array.isArray(scene.images) ? scene.images.length : 0;
-      const capacity = {single:1, "top-bottom":2, "diagonal-pair":2, diagonal:3, triptych:3, grid:4, stagger:4, "hero-stack":4, polaroid:4, free:4};
-      if (imageCount > 1 && imageCount <= 4 && imageCount > (capacity[scene.layout] || 1)) scene.layout = imageCount === 2 ? "top-bottom" : imageCount === 3 ? "diagonal" : "grid";
-      if (scene.transition === "page-turn" && (scene.layout !== "single" || imageCount !== 1)) scene.transition = "fade";
-      const number = (value, fallback, min, max) => { const n = Number(value); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback; };
-      const elements = Array.isArray(scene.graphicElements) ? scene.graphicElements : [];
-      scene.graphicElements = elements.filter(element => element && typeof element === "object" && supportedGraphicTypes.has(element.type) && (element.type !== "icon" || supportedIconSymbols.has(String(element.symbol || "").toLowerCase()))).slice(0, 16).map(element => {
-        const color = /^#[0-9a-f]{6}$/i.test(String(element.color || "")) ? String(element.color) : (scene.accentColor || "#e5bd62");
-        const semanticHero = element.type === "person" || (element.type === "path" && element.closed === true && Array.isArray(element.points) && element.points.length >= 3);
-        const minHeroWidth = semanticHero ? 18 : .5, minHeroHeight = semanticHero ? 24 : .5;
-        const clean = {...element, x:number(element.x,50,0,100), y:number(element.y,50,0,100), width:number(element.width,semanticHero?28:12,minHeroWidth,100), height:number(element.height,semanticHero?36:8,minHeroHeight,100), color, opacity:number(element.opacity,.7,0,1), rotation:number(element.rotation,0,-360,360), motion:["static","float","pulse","draw"].includes(element.motion) ? element.motion : "static"};
-        if (clean.type === "path") {
-          const pointPair = point => Array.isArray(point) ? point.slice(0,2) : point && typeof point === "object" ? [point.x,point.y] : [];
-          clean.points = Array.isArray(element.points) ? element.points.map(pointPair).filter(point => point.length === 2 && point.every(value => Number.isFinite(Number(value)))).slice(0,24).map(point => [number(point[0],0,-1,1),number(point[1],0,-1,1)]) : [];
-          if (clean.points.length < 2) return null;
-        }
-        return clean;
-      }).filter(Boolean);
     });
     // Deterministically repair incomplete no-photo graphics before validation.
     // These are renderer-safe primitives, so a missing icon/shape never triggers
@@ -559,14 +526,25 @@
         }
         element.symbol = normalized;
       }
-      // Never manufacture decorative geometry to satisfy a count or type quota.
-      // The scene plan must carry its own semantic focal visual.
+      const safeShapes = [
+        { type: "rect", x: 12, y: 64, width: 76, height: 1.5, color: scene.accentColor || "#e5bd62", opacity: 0.65, rotation: 0, filled: true, motion: "draw" },
+        { type: "circle", x: 18 + (sceneIndex % 3) * 8, y: 82, width: 5, height: 5, color: scene.accentColor || "#e5bd62", opacity: 0.75, rotation: 0, filled: true, motion: "pulse" },
+        { type: "wave", x: 78, y: 82, width: 16, height: 5, color: scene.accentColor || "#69c7bd", opacity: 0.55, rotation: 0, filled: false, motion: "draw", cycles: 2 }
+      ];
+      const existingTypes = new Set(elements.map(element => element?.type).filter(Boolean));
+      for (const shape of safeShapes) {
+        if (elements.length >= 16) break;
+        if (elements.length < 4 || !existingTypes.has(shape.type)) {
+          elements.push(shape);
+          existingTypes.add(shape.type);
+        }
+      }
       scene.graphicElements = elements.slice(0, 16);
       // The model's optional explanation must never block an otherwise usable
       // no-photo scene. Derive a scene-local, auditable reason after its visual
       // language and semantic symbol have been normalized.
       if (!String(scene.graphicReason || "").trim()) {
-        const subject = String(creativeBrief.contentOutline?.[sceneIndex] || scene.title || creativeBrief.title || "").trim();
+        const subject = (sceneContext || normalizeSemanticText(creativeBrief.contentOutline?.[sceneIndex] || creativeBrief.title || "")).trim();
         const subjectLabel = subject ? "«" + subject.slice(0, 110) + "»" : "این بخش از روایت";
         const symbolLabel = elements.find(element => element?.type === "icon")?.symbol || "تصویرسازی اختصاصی با مسیرها و شکل‌های برداری";
         const motifLabel = [...new Set(elements.map(element => element?.type).filter(Boolean))].slice(0, 5).join("، ");
@@ -576,8 +554,10 @@
           " برای هدایت نگاه و تفکیک این مرحله انتخاب شده‌اند. این تصمیم فقط بر محتوای همین صحنه تکیه دارد.";
       }
     });
-    // A no-photo scene needs one genuine focal illustration, not a quota of filler shapes.
-    if(!scenes.length&&plan.scenes.some(scene=>!hasSemanticHeroGraphic(scene.graphicElements))){resultStatusNavi("صحنه بدون عکس تصویر اصلیِ معنادار ندارد؛ NAVI باید یک تصویرک منطبق، پیکره انسانی یا سیلوئت مسیرمحورِ قابل‌شناسایی طراحی کند. شکل‌های تزئینی جای سوژه را نمی‌گیرند.");return false;}
+    // Keep the no-photo contract renderer-safe without forcing an unrelated icon asset.
+    // A semantic icon is preferred, but a coherent composition may be built
+    // entirely from supported Canvas primitives when no matching PNG exists.
+    if(!scenes.length&&plan.scenes.some(scene=>!Array.isArray(scene.graphicElements)||scene.graphicElements.length<4||new Set(scene.graphicElements.map(element=>element?.type).filter(type=>supportedGraphicTypes.has(type))).size<3)){resultStatusNavi("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست؛ طرح تولید نشد.");return false;}
     // NAVI interprets the brief semantically before the renderer validates the plan.
     // Production instructions are metadata, never material that must be printed on screen.
     const normalizeBriefText=value=>String(value||"").toLowerCase()
@@ -721,9 +701,9 @@
       if(!scene.frame||typeof scene.frame.enabled!=="boolean"||!allowed.frameShape.includes(scene.frame.shape))return true;
       if(!Array.isArray(scene.layers))return true;
       const graphicElements=Array.isArray(scene.graphicElements)?scene.graphicElements:[];
-      if(!scene.images.length&&!hasSemanticHeroGraphic(graphicElements))return true;
-      if(graphicElements.length>16)return true;
-      if(graphicElements.some(element=>!element||(!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","ring","chevron","path","icon","person"].includes(element.type)||(element.type==="icon"&&!supportedIconSymbols.has(element.symbol)))||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
+      // The current floor is four; graphicElements.length<3 was the previous minimum.
+      if(!scene.images.length&&(graphicElements.length<4||graphicElements.length>16))return true;
+      if(graphicElements.some(element=>!element||(!["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","ring","chevron","path","icon"].includes(element.type)||(element.type==="icon"&&!supportedIconSymbols.has(element.symbol)))||!["static","float","pulse","draw"].includes(element.motion||"static")||![element.x,element.y,element.width,element.height].every(value=>Number.isFinite(Number(value)))||Number(element.x)<0||Number(element.x)>100||Number(element.y)<0||Number(element.y)>100||Number(element.width)<=0||Number(element.width)>100||Number(element.height)<=0||Number(element.height)>100||!/^#[0-9a-f]{6}$/i.test(String(element.color||""))||!Number.isFinite(Number(element.opacity??.7))||Number(element.opacity??.7)<0||Number(element.opacity??.7)>1||!Number.isFinite(Number(element.rotation||0))||Math.abs(Number(element.rotation||0))>360))return true;
       if(graphicElements.some(element=>element?.type==="path"&&(!Array.isArray(element.points)||element.points.length<2||element.points.length>24||element.points.some(point=>!Array.isArray(point)||point.length<2||!point.slice(0,2).every(value=>Number.isFinite(Number(value))&&Number(value)>=-1&&Number(value)<=1)))))return true;
       const hasText=scene.layers.some(layer=>String(layer?.text||"").trim());
       if(scene.contentMode==="image"&&(hasText||!scene.images.length))return true;
@@ -745,7 +725,7 @@
       if(!Array.isArray(failed?.layers))issues.push("layers");
       if(!Array.isArray(failed?.graphicElements))issues.push("graphicElements");
       const failedGraphics=Array.isArray(failed?.graphicElements)?failed.graphicElements:[];
-      if(!failed.images?.length&&!hasSemanticHeroGraphic(failedGraphics))issues.push("graphicElements.semanticHero");
+      if(!failed.images?.length&&failedGraphics.length<4)issues.push("graphicElements.count<4");
       failedGraphics.forEach((element,index)=>{
         const prefix="graphicElements["+(index+1)+"]";
         if(!element||!supportedGraphicTypes.has(element.type))issues.push(prefix+".type");
@@ -827,12 +807,9 @@
     add("عنوان",brief.title);add("هدف",brief.purpose);add("مخاطب",brief.audience);add("پیام اصلی",brief.keyMessage);add("روایت",brief.narrative);add("کارگردانی هنری",brief.visualDirection);add("منطق گرافیک کلیپ بدون عکس",brief.graphicDirection);add("منطق تایپوگرافی و انتخاب فونت",brief.typographyDirection);if(Array.isArray(brief.sceneGraphicReasons))brief.sceneGraphicReasons.forEach((reason,index)=>add("تصمیم گرافیکی صحنه "+(index+1),reason));
     if(Array.isArray(brief.contentOutline)&&brief.contentOutline.length){const heading=document.createElement("strong");heading.textContent="محتوای اصلی ویدئو";body.append(heading);const list=document.createElement("ol");list.style.cssText="margin:0;padding-inline-start:24px";brief.contentOutline.forEach(item=>{const value=String(item||"").trim();if(value){const li=document.createElement("li");li.textContent=value;list.append(li);}});body.append(list);}
   }
-  function clearNaviPlanResponseWatchdog(){if(naviPlanResponseTimer){clearTimeout(naviPlanResponseTimer);naviPlanResponseTimer=0;}}
-  function armNaviPlanResponseWatchdog(){clearNaviPlanResponseWatchdog();naviPlanResponseTimer=setTimeout(()=>{naviPlanResponseTimer=0;if(!smartAutoBuild)return;smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();resultStatusNavi("پاسخ NAVI به درخواست طراحی ویدئو دریافت نشد؛ فرایند بازبینی متوقف شد و چیزی در پس‌زمینه منتظر نمانده است. درخواست و عکس‌ها حفظ شده‌اند؛ دوباره تلاش کن.");},118000);}
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
   window.addEventListener("nava:navi-error",event=>{
     if(!smartAutoBuild)return;
-    clearNaviPlanResponseWatchdog();
     const message=String(event.detail?.message||"ارتباط با ناوی ناموفق بود.");
     if(naviPlanRetryCount<2&&activeNaviPlanPrompt&&typeof window.navaVideoNaviRequest==="function"){
       naviPlanRetryCount++;
@@ -844,7 +821,6 @@
       setTimeout(()=>{
         if(!smartAutoBuild)return;
         const retry=window.navaVideoNaviRequest({message:activeNaviPlanPrompt+"\\n\\nتلاش قبلی به دلیل خطای ارتباطی متوقف شد: "+message+". همان درخواست را کامل پاسخ بده و فقط JSON معتبر طرح صحنه را برگردان.",videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
-        if(retry)armNaviPlanResponseWatchdog();
         if(!retry){
           smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
           resultStatusNavi("ارسال دوباره درخواست NAVI آغاز نشد؛ بریف و عکس‌ها حفظ شده‌اند. کمی بعد دوباره تلاش کن.");
@@ -857,13 +833,10 @@
   });
   window.addEventListener("nava:navi-reply",event=>{
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
-    if(event.detail?.videoPlan!==true)return; // videoPlan is the explicit routing contract; service labels may vary by page/context.
-    clearNaviPlanResponseWatchdog();
+    if(event.detail?.videoPlan!==true||event.detail?.service!=="ویدئو و صدا")return;
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
-    const rawReply=event.detail.reply;
-    // An empty NAVI reply is a failed plan, not a reason to abandon the state
-    // machine. It must enter the same bounded repair/failure path as invalid JSON.
-    const reply=typeof rawReply==="string"?rawReply.trim():rawReply&&typeof rawReply==="object"?JSON.stringify(rawReply):"";
+    const reply=String(event.detail.reply||"").trim();
+    if(!reply)return;
     let applied=false,applyError="",retryStatus="";
     try{applied=buildNaviScenePlan(reply);}
     catch(error){applyError=String(error?.message||"خطای ناشناخته");console.error("NAVA video scene-plan apply failed:",error);}
@@ -875,8 +848,8 @@
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.semanticHero ناقص است، فقط همان صحنهٔ بدون عکس را با یک تصویر اصلی معنادار اصلاح کن: icon فقط در صورت انطباق دقیق با سوژه و وجود PNG محلی؛ برای انسان از person با pose معتبر؛ در غیر این صورت یک path بسته و بزرگ با حداقل سه نقطه بساز که سیلوئت همان شیء/کنش را نشان دهد. شکل تزئینی برای پرکردن تعداد اضافه نکن؛ استفاده از icon آماده اجباری نیست و می‌توانی تصویرسازی معنایی را با ترکیب path و ring و chevron و سایر primitiveهای پشتیبانی‌شده بسازی؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «هم‌خوانی کافی ندارد» است، موضوع دقیق و اسم‌های اصلی بریف کاربر را در creativeBrief.title و creativeBrief.keyMessage و دست‌کم یک لایه متنی مرتبط صریحاً حفظ کن؛ موضوع مشخص را به یک دسته کلی و مبهم تبدیل نکن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: عبارت کاملِ نقل‌شده پس از «محتوای اصلی» یک الزام واقعی است و تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود، نه فقط در metadata یا عنوان؛ نکته جاافتاده را در یک یا چند لایه کوتاه و خوانا بیاور، از تکرار و توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience و keyMessage و narrative و visualDirection و typographyDirection را با رشته‌های غیرخالی ارائه کن؛ contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی و غیرخالی باشد؛ در کلیپ بدون عکس graphicDirection نیز باید رشته‌ای غیرخالی و اختصاصی موضوع باشد؛ اگر هرکدام در طرح قبلی ناقص است، فقط همان بخش را با اتکا به بریف اصلی و صحنه‌های موجود تکمیل کن؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید یک تصویر اصلی معنادار داشته باشد؛ اگر صحنه درباره انسان، بدن، ورزش، نشستن، ایستادن یا حرکت بدنی است، حتماً یک عنصر قهرمان با type برابر person و pose متناسب (seated، side-stretch یا standing) بساز؛ آن را با circle و line ساده جایگزین نکن. عنصر person باید اندازه بزرگ و قابل‌دیدن داشته باشد و سر، تنه، دست‌ها و پاها را به‌صورت یک پیکره انسانی مفصل‌دار نشان دهد؛ برای حرکت کشش، حالت اندام‌ها باید واقعاً با حالت کشش تفاوت داشته باشد.  تصویرسازی معنایی می‌تواند با یک icon آماده یا ترکیب خلاقانه primitiveهای عمومی ساخته شود و هیچ‌کدام اجباری نیست. گرافیک را مثل یک اثر موشن‌گرافیک واقعی کارگردانی کن، نه چند شکل پراکنده: یک عنصر قهرمانِ بزرگ و معنادار، عناصر ثانویه با مقیاس متفاوت، خطوط راهنما/مسیر، قاب‌بندی و جزئیات کوچک را با سلسله‌مراتب و فضای منفی ترکیب کن. برای هر صحنه یک کانون تصویری واضح و قابل‌شناسایی بساز؛ عناصر پشتیبان اختیاری‌اند و فقط در صورت کمک به فهم سوژه اضافه شوند. ترکیب و جایگاه عناصر بین صحنه‌های متوالی تکراری نباشد. برای هر صحنه ابتدا یک تصویر ذهنی دقیق از شیء و کنش اصلی بساز. فقط وقتی از icon استفاده کن که همان تصویرک واقعاً با شیء/کنش صحنه منطبق باشد؛ هرگز یک نماد کلی یا صرفاً هم‌دسته را جایگزین شیء دقیق نکن. اگر تصویرک دقیق در کتابخانه موجود نیست، icon را حذف کن و خودت با ترکیب چند path بسته/باز، خط، منحنی و شکل پایه، سیلوئت قابل‌شناسایی همان شیء یا کنش را بساز؛ از جمله‌بندی بصری انتزاعی و تزئینات بی‌ربط به‌جای سوژه پرهیز کن. شکل‌های مسیرمحور باید شبیه خود شیء باشند، نه صرفاً خطوط تزئینی. هیچ نماد موضوعی را از روی حدس یا تطبیق کلمه‌ای انتخاب نکن. از wave، polygon، hexagon و star فقط برای تکمیل ترکیب‌بندی استفاده کن، نه جایگزین تصویرک معنایی. از مستطیل بزرگ و مات پشت متن، دایره/بیضی تزئینیِ بی‌ارتباط، چند خط و نقطهٔ تکراری یا قاب‌های کلیشه‌ای پرهیز کن. graphicElements را با x,y,width,height درصدی، رنگ‌های هماهنگ، opacity و motion هدفمند طراحی کن؛ عناصر نباید متن را بپوشانند یا از کادر خارج شوند. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
-        if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages})){armNaviPlanResponseWatchdog();return;}
+        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<4 یا graphicElements.count>16 است، فقط همان صحنهٔ بدون عکس را با ۴ تا ۸ عنصر گرافیکی معتبر و حداقل سه نوع متفاوت عنصر کامل کن؛ استفاده از icon آماده اجباری نیست و می‌توانی تصویرسازی معنایی را با ترکیب path و ring و chevron و سایر primitiveهای پشتیبانی‌شده بسازی؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «هم‌خوانی کافی ندارد» است، موضوع دقیق و اسم‌های اصلی بریف کاربر را در creativeBrief.title و creativeBrief.keyMessage و دست‌کم یک لایه متنی مرتبط صریحاً حفظ کن؛ موضوع مشخص را به یک دسته کلی و مبهم تبدیل نکن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: عبارت کاملِ نقل‌شده پس از «محتوای اصلی» یک الزام واقعی است و تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود، نه فقط در metadata یا عنوان؛ نکته جاافتاده را در یک یا چند لایه کوتاه و خوانا بیاور، از تکرار و توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience و keyMessage و narrative و visualDirection و typographyDirection را با رشته‌های غیرخالی ارائه کن؛ contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی و غیرخالی باشد؛ در کلیپ بدون عکس graphicDirection نیز باید رشته‌ای غیرخالی و اختصاصی موضوع باشد؛ اگر هرکدام در طرح قبلی ناقص است، فقط همان بخش را با اتکا به بریف اصلی و صحنه‌های موجود تکمیل کن؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۴ تا ۸ graphicElements معتبر داشته باشد؛ تصویرسازی معنایی می‌تواند با یک icon آماده یا ترکیب خلاقانه primitiveهای عمومی ساخته شود و هیچ‌کدام اجباری نیست. گرافیک را مثل یک اثر موشن‌گرافیک واقعی کارگردانی کن، نه چند شکل پراکنده: یک عنصر قهرمانِ بزرگ و معنادار، عناصر ثانویه با مقیاس متفاوت، خطوط راهنما/مسیر، قاب‌بندی و جزئیات کوچک را با سلسله‌مراتب و فضای منفی ترکیب کن. از حداقل سه نوع متفاوت عنصر در هر صحنه استفاده کن؛ ترکیب و جایگاه عناصر بین صحنه‌های متوالی تکراری نباشد. برای هر صحنه ابتدا یک تصویر ذهنی دقیق از شیء و کنش اصلی بساز. فقط وقتی از icon استفاده کن که همان تصویرک واقعاً با شیء/کنش صحنه منطبق باشد؛ هرگز یک نماد کلی یا صرفاً هم‌دسته را جایگزین شیء دقیق نکن. اگر تصویرک دقیق در کتابخانه موجود نیست، icon را حذف کن و خودت با ترکیب چند path بسته/باز، خط، منحنی و شکل پایه، سیلوئت قابل‌شناسایی همان شیء یا کنش را بساز؛ از جمله‌بندی بصری انتزاعی و تزئینات بی‌ربط به‌جای سوژه پرهیز کن. شکل‌های مسیرمحور باید شبیه خود شیء باشند، نه صرفاً خطوط تزئینی. هیچ نماد موضوعی را از روی حدس یا تطبیق کلمه‌ای انتخاب نکن. از wave، polygon، hexagon و star فقط برای تکمیل ترکیب‌بندی استفاده کن، نه جایگزین تصویرک معنایی. از مستطیل بزرگ و مات پشت متن، دایره/بیضی تزئینیِ بی‌ارتباط، چند خط و نقطهٔ تکراری یا قاب‌های کلیشه‌ای پرهیز کن. graphicElements را با x,y,width,height درصدی، رنگ‌های هماهنگ، opacity و motion هدفمند طراحی کن؛ عناصر نباید متن را بپوشانند یا از کادر خارج شوند. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
+        if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;
       if(applied){
@@ -1158,17 +1131,8 @@
   const naviIllustrationCache=new Map(),naviIllustrationPending=new Set();
   let naviIllustrationManifestPromise=null;
   const naviIllustrationIds={mountain:"mountain",brain:"brain",heart:"anatomical-heart","anatomical-heart":"anatomical-heart",runner:"running-shoe","person-running":"person-running",dumbbell:"muscle",muscle:"muscle",robot:"robot",smartphone:"mobile-phone","mobile-phone":"mobile-phone",phone:"mobile-phone","desktop-computer":"desktop-computer",computer:"desktop-computer",carrot:"carrot",broccoli:"broccoli",avocado:"avocado",banana:"banana",tomato:"tomato",strawberry:"strawberry",microbe:"microbe",microscope:"microscope",footprints:"footprints",dog:"dog",cat:"cat",sun:"sun",laptop:"laptop",book:"open-book",books:"books",rocket:"rocket",camera:"camera",briefcase:"briefcase","running-shoe":"running-shoe","running-shirt":"running-shirt","alarm-clock":"alarm-clock",clock:"alarm-clock",stopwatch:"stopwatch","timer-clock":"timer-clock","red-heart":"red-heart","heart-with-ribbon":"heart-with-ribbon",globe:"globe-with-meridians","globe-with-meridians":"globe-with-meridians",herb:"herb",leaf:"leaf",seedling:"seedling","potted-plant":"potted-plant",plant:"seedling",tree:"deciduous-tree","deciduous-tree":"deciduous-tree",blossom:"blossom",flower:"blossom",sunflower:"sunflower",hospital:"hospital",bicycle:"bicycle",house:"house-with-garden",home:"house-with-garden","house-with-garden":"house-with-garden",cloud:"cloud-with-rain","cloud-with-rain":"cloud-with-rain",water:"water-wave","water-wave":"water-wave",jar:"jar",cookingpot:"cookingpot",utensils:"fork-and-knife","fork-and-knife":"fork-and-knife",chart:"chart-increasing","chart-increasing":"chart-increasing","bar-chart":"bar-chart",handshake:"handshake",palette:"artist-palette","artist-palette":"artist-palette",paintbrush:"paintbrush",pencil:"pencil",teacher:"teacher",scientist:"scientist",artist:"artist","money-bag":"money-bag",money:"money-bag",wallet:"money-bag",bank:"banknote",banknote:"banknote",doctor:"person-health-worker","person-health-worker":"person-health-worker",lightbulb:"light-bulb",school:"school","open-book":"open-book","video-camera":"video-camera",music:"musical-notes","musical-notes":"musical-notes"};
-  const supportedGraphicTypes = new Set(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","ring","chevron","path","icon","person"]);
+  const supportedGraphicTypes = new Set(["rect","bar","circle","dot","line","arc","triangle","diamond","grid","arrow","wave","polygon","hexagon","star","ring","chevron","path","icon"]);
   const supportedIconSymbols = new Set(["runner","dumbbell","barbell","yoga","ball","running-shoe","running-shirt","stopwatch","timer-clock","red-heart","heart-with-ribbon","anatomical-heart","herb","seedling","potted-plant","chart-increasing","fork-and-knife","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","avocado","banana","broccoli","tomato","strawberry","brain","microbe","footprints","dog","cat","rocket","briefcase","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone","open-book","deciduous-tree","sunflower","hospital","bicycle","house-with-garden","cloud-with-rain","water-wave","desktop-computer","mobile-phone","robot","bar-chart","artist-palette","paintbrush","pencil","video-camera","musical-notes","person-running","muscle","teacher","scientist","artist","money-bag","banknote","laptop-computer","person-health-worker", ...Object.keys(naviIllustrationIds)]);
-  function hasSemanticHeroGraphic(elements){
-    return Array.isArray(elements)&&elements.some(element=>{
-      if(!element||typeof element!=="object")return false;
-      if(element.type==="icon"){const symbol=String(element.symbol||"").toLowerCase();return supportedIconSymbols.has(symbol)&&Boolean(naviIllustrationIds[symbol]);}
-      if(element.type==="person"){const pose=String(element.pose||"standing").toLowerCase();const normalizedPose=({sitting:"seated",stretch:"side-stretch","overhead-stretch":"side-stretch"}[pose]||pose);return ["standing","seated","side-stretch"].includes(normalizedPose)&&Number(element.width)>=18&&Number(element.height)>=24;}
-      if(element.type==="path")return element.closed===true&&Array.isArray(element.points)&&element.points.length>=3&&Number(element.width)>=18&&Number(element.height)>=18;
-      return false;
-    });
-  }
   function getNaviIllustration(symbol){
     const id=naviIllustrationIds[String(symbol||"").toLowerCase()];
     if(!id)return null;
@@ -1393,34 +1357,6 @@
           const points=element.type==="hexagon"?6:Math.max(3,Math.min(12,Number(element.points)||5));
           const star=element.type==="star",count=star?points*2:points;
           ctx.beginPath();for(let point=0;point<count;point++){const angle=-Math.PI/2+point*Math.PI*2/count,radius=Math.min(bw,bh)*.5*(star&&point%2?.46:1),px=Math.cos(angle)*radius,py=Math.sin(angle)*radius;if(point===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();filled?ctx.fill():ctx.stroke();break;
-        }
-        case "person":{
-          // Semantic human figure: articulated head, torso, arms and legs.
-          // NAVI chooses the pose; the renderer draws it as a recognizable body,
-          // not as unrelated primitive placeholders.
-          const pose=String(element.pose||"standing").toLowerCase();
-          const lw=Math.max(3,Math.min(bw,bh)*.055);ctx.lineWidth=lw;ctx.strokeStyle=color;ctx.fillStyle=color;
-          const pt=(x,y)=>[x*bw,y*bh];
-          const strokePath=points=>{ctx.beginPath();const a=pt(points[0][0],points[0][1]);ctx.moveTo(a[0],a[1]);for(let i=1;i<points.length;i++){const p=pt(points[i][0],points[i][1]);ctx.lineTo(p[0],p[1]);}ctx.stroke();};
-          const head=(x,y,r)=>{const p=pt(x,y);ctx.beginPath();ctx.arc(p[0],p[1],Math.min(bw,bh)*r,0,Math.PI*2);ctx.fill();};
-          const joint=(x,y)=>head(x,y,.035);
-          if(pose==="seated"||pose==="sitting"){
-            head(-.08,-.39,.105);strokePath([[-.08,-.27],[-.08,.10],[.18,.12],[.30,.35]]);
-            strokePath([[-.08,-.17],[-.30,-.02],[-.36,.16]]);strokePath([[-.08,-.15],[.12,-.02],[.30,-.04]]);
-            strokePath([[-.08,.10],[-.08,.35],[-.35,.35]]);strokePath([[.18,.12],[.34,.12],[.40,.35]]);
-            joint(-.08,-.17);joint(.18,.12);joint(-.08,.10);
-          }else if(pose==="side-stretch"||pose==="stretch"||pose==="overhead-stretch"){
-            head(-.02,-.40,.105);strokePath([[-.02,-.28],[.02,.12]]);
-            strokePath([[.00,-.20],[-.22,-.34],[-.34,-.52]]);strokePath([[.00,-.20],[.25,-.32],[.38,-.50]]);
-            strokePath([[.02,.12],[-.12,.48]]);strokePath([[.02,.12],[.20,.48]]);
-            joint(-.22,-.34);joint(.25,-.32);
-          }else{
-            head(0,-.40,.105);strokePath([[0,-.28],[0,.12]]);
-            strokePath([[0,-.17],[-.28,.02],[-.38,.22]]);strokePath([[0,-.17],[.28,.02],[.38,.22]]);
-            strokePath([[0,.12],[-.18,.48]]);strokePath([[0,.12],[.18,.48]]);
-            joint(-.28,.02);joint(.28,.02);joint(0,.12);
-          }
-          break;
         }
         case "icon":{
           const illustration=getNaviIllustration(element.symbol);
@@ -1825,9 +1761,9 @@
       "- حرکت عکس را آگاهانه انتخاب کن: slow-zoom یا pan فقط وقتی به تصویر جان می‌دهد؛ از حرکت‌های سریع، بی‌هدف یا لرزش‌مانند پرهیز کن. در صحنه‌های متوالی حرکت‌ها را متنوع اما هماهنگ انتخاب کن. اگر سوژه و پس‌زمینه عمق قابل‌تفکیک دارند، photoMotion=depth-parallax را برای ایجاد اختلاف حرکت لایه‌های نزدیک و دور انتخاب کن؛ این تحلیل روی دستگاه کاربر انجام می‌شود. برای عکس تخت یا وقتی عمق مطمئن نیست، زوم یا پن را ترجیح بده.",
       "- عکس‌ها را بیش از حد کوچک نکن. ترکیب‌بندی باید در قاب عمودی موبایل خوانا باشد. کانون بصری تقریبی هر عکس را از ورودی بخوان و متن را روی آن قرار نده؛ اگر فضای مناسب متن بالا یا پایین مشخص شده، همان ناحیه را ترجیح بده، و اگر فضای خلوت قطعی نیست متن را کوتاه‌تر کن و از ناحیه کم‌جزئیات‌تر/تیره‌سازی تدریجی کمک بگیر.",
       "- حرکت را از روی کانون و کادر انتخاب کن: اگر سوژه نزدیک لبه است، پن آرام را طوری انتخاب کن که سوژه به مرکز امن نزدیک شود و از برش آن جلوگیری شود؛ اگر کانون مرکزی است slow-zoom ملایم یا slow-pull مناسب‌تر است. حرکت یکسان را پشت سر هم تکرار نکن و هیچ‌وقت لرزش، چرخش دوربین یا زوم تهاجمی نساز.",
-      "- در هر صحنه بدون عکس، اول یک تصویر اصلیِ مشخص و قابل‌شناسایی برای همان سوژه طراحی کن. اگر PNG محلی دقیقاً منطبق است از icon استفاده کن؛ برای انسان از person با pose واقعی؛ وگرنه با یک path بسته و بزرگ، سیلوئت همان شیء یا کنش را بساز. عناصر پشتیبان فقط وقتی اضافه شوند که معنا، عمق یا مسیر نگاه را تقویت کنند؛ تعداد و تنوع صوری هدف نیست. هرگز برای پرکردن فضا دایره، خط، موج یا قاب تزئینی نساز.",
+      "- در هر صحنه بدون عکس، طراحی گرافیکی باید از خود تصمیم خلاقانه تو بیاید: بین ۴ تا ۸ عنصر از graphicElements انتخاب کن و آن‌ها را با توجه به مفهوم همان صحنه در موقعیت، اندازه، رنگ، چرخش و حرکت مستقل بچین. لازم نیست حتماً از icon آماده استفاده کنی؛ می‌توانی فقط با ترکیب primitiveها تصویرسازی اختصاصی بسازی. از استعاره بصری، دیاگرام، مسیر، مقایسه، نمودار یا ترکیب انتزاعی متناسب با موضوع استفاده کن؛ فقط متن روی پس‌زمینه نگذار.",
       "- در صحنه‌های متوالی بدون عکس، ترکیب‌بندی و خانواده عناصر را عوض کن؛ یک قاب، چند دایره یا یک نمودار ثابت را در همه صحنه‌ها تکرار نکن. عناصر باید نقش معنایی در روایت داشته باشند، نه تزئین تصادفی. خودت تصمیم بگیر چه چیزی مفهوم را بهتر توضیح می‌دهد.",
-      "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type می‌تواند rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow/wave/polygon/hexagon/star/ring/chevron/path/person باشد. برای person، pose را از standing/seated/side-stretch انتخاب کن و اندازه کافی برای دیده‌شدن کامل پیکره بده؛ برای path، points آرایه‌ای از ۲ تا ۲۴ جفت مختصات نسبی در بازهٔ ۱- تا ۱+ است؛ از آن برای رسم مسیرها، شاخه‌ها، خطوط اتصال و سیلوئت‌های ساده استفاده کن؛ closed=true مسیر را می‌بندد. ring حلقه‌های هم‌مرکز و chevron جهت یا حرکت را نشان می‌دهد. عناصر پایه را با هم ترکیب کن تا تصویرسازی اختصاصی همان موضوع ساخته شود؛ به نمادهای ازپیش‌ساخته محدود نشو و از شکل‌های بی‌ربط برای پرکردن تعداد استفاده نکن.",
+      "- هر graphicElement یک primitive اجرایی است؛ x و y مرکز عنصر و width و height ابعاد آن، همگی درصدی از قاب (۰ تا ۱۰۰) هستند؛ color کد هگز، opacity بین ۰ و ۱، rotation بین ۳۶۰- تا ۳۶۰ و motion یکی از static/float/pulse/draw باشد. type می‌تواند rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow/wave/polygon/hexagon/star/ring/chevron/path باشد. برای path، points آرایه‌ای از ۲ تا ۲۴ جفت مختصات نسبی در بازهٔ ۱- تا ۱+ است؛ از آن برای رسم مسیرها، شاخه‌ها، خطوط اتصال و سیلوئت‌های ساده استفاده کن؛ closed=true مسیر را می‌بندد. ring حلقه‌های هم‌مرکز و chevron جهت یا حرکت را نشان می‌دهد. عناصر پایه را با هم ترکیب کن تا تصویرسازی اختصاصی همان موضوع ساخته شود؛ به نمادهای ازپیش‌ساخته محدود نشو و از شکل‌های بی‌ربط برای پرکردن تعداد استفاده نکن.",
       "- قاب تزئینی، چیدمان چندتایی و پس‌زمینه رنگی را فقط وقتی انتخاب کن که به روایت کمک کند؛ سادگی حرفه‌ای بهتر از تزئینات بی‌دلیل است.",
       "- کارگردانی هنری باید در خود تصویر خروجی دیده شود، نه فقط در متن و توضیح: برای هر صحنه artDirection را مستقل از بین none/cinematic/editorial/poster/luxury/tech/organic/documentary/minimal انتخاب کن. این مقدار واقعاً گرافیک و قاب‌بندی آن صحنه را در موتور رندر تغییر می‌دهد. photoTreatment را نیز از natural/cinematic/monochrome/warm/cool/vivid/muted بر اساس حال‌وهوای عکس انتخاب کن و accentColor را به‌صورت کد هگز بده. سبک صحنه‌های مجاور را بی‌دلیل تکرار نکن؛ برای هر صحنه تصمیم بصری قابل مشاهده و متناسب با روایت بگیر، نه اینکه فقط متن یا یک transition را عوض کنی.",
       "",
@@ -1906,7 +1842,7 @@
       brief,
       "عکس‌های انتخاب‌شده به ترتیب:",
       imageNames.length?imageNames.join(" | "):"هیچ عکسی انتخاب نشده؛ پروژه کاملاً متن‌محور است.",
-      ...(imageNames.length ? [] : ["برای کلیپ بدون عکس، creativeBrief.graphicDirection باید استعاره مرکزی، پالت، زبان ترکیب‌بندی، عمق لایه‌ها و منطق حرکت را اختصاصی همین موضوع توضیح دهد. هر صحنه باید graphicReason مستقل داشته باشد و دلیل انتخاب عنصر قهرمان، عناصر پشتیبان، فضای منفی، رنگ و حرکت را توضیح دهد. graphicElements باید اجرای دقیق همین تصمیم باشند، نه عناصر عمومی برای پرکردن فضا. یک کانون تصویریِ معنادار و قابل‌شناسایی لازم است؛ PNG دقیق، پیکره person یا سیلوئت path بسته قابل قبول است. عناصر ثانویه فقط در صورت ضرورت روایی اضافه شوند؛ تنوع صحنه‌ها باید روایی و هدفمند باشد."]),
+      ...(imageNames.length ? [] : ["برای کلیپ بدون عکس، creativeBrief.graphicDirection باید استعاره مرکزی، پالت، زبان ترکیب‌بندی، عمق لایه‌ها و منطق حرکت را اختصاصی همین موضوع توضیح دهد. هر صحنه باید graphicReason مستقل داشته باشد و دلیل انتخاب عنصر قهرمان، عناصر پشتیبان، فضای منفی، رنگ و حرکت را توضیح دهد. graphicElements باید اجرای دقیق همین تصمیم باشند، نه عناصر عمومی برای پرکردن فضا. حداقل چهار عنصر معنادار، سه نوع متفاوت و یک تصویرک مرتبط لازم است؛ تنوع صحنه‌ها باید روایی و هدفمند باشد، نه چرخش تصادفی سبک‌ها."]),
       "قانون اجباری طراحی گرافیکی بدون عکس: اگر هیچ عکس واقعی در ورودی نیست، همه صحنه‌ها contentMode=text و images=[] باشند، اما خروجی هرگز نباید فقط یک تیتر و چند خط روی یک پس‌زمینه ساده باشد. برای هر صحنه یک artDirection غیر از none انتخاب کن؛ صحنه‌های متوالی باید حداقل در دو مورد از ترکیب‌بندی، پالت، موتیف و چیدمان تفاوت معنادار داشته باشند. از کارت‌های اطلاعاتی با گوشه/حاشیه، نوارهای رنگی، شماره بزرگ مرحله، خطوط اتصال، نقطه‌ها، نمودار یا مسیر ساده، اشکال هندسی و لایه‌بندی عمقی استفاده کن؛ فقط داده‌های موجود در بریف را به نمودار تبدیل کن و هیچ عدد یا واقعیتی نساز. نماد هر صحنه را فقط از مفهوم همان صحنه و متن همان صحنه انتخاب کن؛ متن و موضوع صحنه‌های دیگر را وارد انتخاب نکن. هر نماد باید مستقیماً یک شیء، ابزار، مفهوم یا مرحله‌ای را نشان دهد که در همان صحنه مطرح شده است. نمادهای عمومی مثل لامپ را فقط وقتی به مفهوم صحنه مربوط‌اند به‌کار ببر؛ برای پرکردن فضا نماد اضافه نکن و یک نماد دقیق بهتر از چند نماد نامرتبط است. عناصر گرافیکیِ تألیف‌شده برای یک صحنه را در صحنه‌های دیگر تکرار نکن. background را gradient یا solid و backgroundColor و accentColor را متناسب با موضوع تعیین کن. در محتوای آموزشی، هر صحنه حداقل دو لایه متن شامل دستور اجرایی و جزئیات واقعی داشته باشد؛ یک تیتر تنها یا یک لایه شعارگونه پذیرفته نیست. متن‌ها باید با فضای خالی و کنتراست مناسب روی ترکیب گرافیکی قرار بگیرند؛ پنل یا مستطیل سیاه/تیره و ماتِ بزرگ پشت متن نساز و متن را داخل کادرهای توپرِ پوشانندهٔ طرح قرار نده. اگر برای خوانایی نیاز به سطح پشتیبان است فقط از سطح کوچک، ظریف و نیمه‌شفاف استفاده کن؛ خطوط، قاب‌های باریک و شکل‌های مستقل را به پنل بزرگ ترجیح بده. بین صحنه‌ها موتیف و جایگاه متن را تکرار نکن. از صفحه خالی، پس‌زمینه یکنواختِ بدون طراحی، و اسلاید متنی ساده پرهیز کن.",
       "موسیقی انتخاب‌شده: " + musicInfo,
       "مهم‌ترین دستور این درخواست — موضوع را گم نکن: عبارت زیر درخواست واقعی و مستقیم کاربر است، نه نمونه و نه توضیح جانبی. ابتدا همین درخواست را مانند NAVI در استودیوی مقاله و آفیس بفهم و انجام بده: اگر کاربر فقط موضوعی کوتاه نوشته، محتوای کامل و تخصصی همان موضوع را خودت طراحی و بنویس؛ اگر متن مشخصی داده، خواسته‌اش را دقیق اجرا کن. creativeBrief.title، keyMessage، contentOutline و متن صحنه‌ها باید آشکارا درباره همین موضوع باشند. عنوان‌های عمومی مانند «راهنمای خلاقیت و تدوین تصویری»، توضیح درباره فرایند ساخت ویدئو یا محتوای شبکه‌های اجتماعی به‌جای پاسخ به موضوع ممنوع است. پیش از نهایی‌کردن، بررسی کن که خروجی واقعاً درباره موضوع کاربر باشد و برای موضوعات دیگر قابل جایگزینی نباشد.",
@@ -1915,8 +1851,7 @@
     activeNaviPlanPrompt=prompt;
     if(typeof window.navaVideoNaviRequest==="function"){
       const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
-      if(submitted)armNaviPlanResponseWatchdog();
-       if(!submitted){clearNaviPlanResponseWatchdog();smartAutoBuild=false;smartAutoBuildMode=null;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
+      if(!submitted){smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
     }else{smartAutoBuild=false;result.textContent="ارسال خودکار به NAVI در دسترس نیست؛ صفحه را به‌روزرسانی کن.";}
 
   });

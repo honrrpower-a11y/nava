@@ -13,10 +13,8 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
   assert.match(video, /points\.length<2\|\|element\.points\.length>24/);
   assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
-  assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /scene\.graphicElements = elements\.slice\(0, 16\)/);
-  assert.doesNotMatch(video, /const safeShapes = \[/);
-  assert.match(video, /یک تصویر اصلیِ مشخص و قابل‌شناسایی/);
+  assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
+  assert.match(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
   assert.doesNotMatch(video, /graphicElements\.icon\.missing/);
 });
 
@@ -28,7 +26,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-video-hero-contract-20261212-2/);
+  assert.match(html, /video-studio\.js\?v=navi-video-contract-20261212-1/);
 });
 
 
@@ -56,13 +54,6 @@ test("NAVI graphic type and icon contracts stay aligned through normalization an
   assert.match(video, /تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود/);
 });
 
-test("semantic person and closed-path heroes receive renderer-safe minimum dimensions", () => {
-  assert.ok(video.includes('const semanticHero = element.type === "person" || (element.type === "path" && element.closed === true'));
-  assert.ok(video.includes("const minHeroWidth = semanticHero ? 18 : .5, minHeroHeight = semanticHero ? 24 : .5;"));
-  assert.ok(video.includes("width:number(element.width,semanticHero?28:12,minHeroWidth,100)"));
-  assert.ok(video.includes("height:number(element.height,semanticHero?36:8,minHeroHeight,100)"));
-});
-
 test("semantic PNG illustrations are promoted to a large no-photo scene focal point", () => {
   const start = video.indexOf("function drawNaviGraphicFallback");
   const end = video.indexOf("function drawFrame", start);
@@ -77,41 +68,4 @@ test("semantic PNG illustrations are promoted to a large no-photo scene focal po
   assert.match(renderer, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
   assert.match(renderer, /if\(index===heroIconIndex\)return/);
   assert.match(video, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
-});
-
-
-test("human motion scenes render an articulated semantic person instead of a circle-and-line placeholder", () => {
-  assert.match(video, /"person"\]\);/);
-  const start = video.indexOf('case "person":');
-  const end = video.indexOf('case "icon":', start);
-  assert.ok(start >= 0 && end > start, "Missing articulated person Canvas renderer.");
-  const renderer = video.slice(start, end);
-  assert.match(renderer, /pose==="seated"\|\|pose==="sitting"/);
-  assert.match(renderer, /pose==="side-stretch"\|\|pose==="stretch"\|\|pose==="overhead-stretch"/);
-  assert.match(renderer, /head\(/);
-  assert.match(renderer, /strokePath\(/);
-  assert.match(video, /type برابر person و pose متناسب/);
-});
-
-
-test("NAVI video planning always exits review when a response is lost or empty", () => {
-  assert.match(video, /function armNaviPlanResponseWatchdog\(/);
-  assert.match(video, /118000\);/);
-  assert.match(video, /clearNaviPlanResponseWatchdog\(\)/);
-  assert.match(video, /پاسخ NAVI به درخواست طراحی ویدئو دریافت نشد/);
-  assert.match(video, /if\(submitted\)armNaviPlanResponseWatchdog\(\)/);
-  const start = video.indexOf('window.addEventListener("nava:navi-reply"');
-  const end = video.indexOf('manualMotionInput?.addEventListener', start);
-  const handler = video.slice(start, end);
-  assert.ok(handler.includes('const rawReply=event.detail.reply'));
-  assert.ok(!handler.includes("if(!reply)return;"), "Empty replies must not cancel the watchdog and leave smartAutoBuild active.");
-  assert.ok(handler.includes("if(!applied&&naviPlanRetryCount<2"), "Empty replies must enter bounded automatic repair.");
-});
-
-
-test("semantic hero validation matches renderer person poses and accepts object-form path points", () => {
-  assert.match(video, /const normalizedPose=\(\{sitting:"seated",stretch:"side-stretch","overhead-stretch":"side-stretch"\}/);
-  assert.match(video, /const pointPair = point => Array\.isArray\(point\).*point\.x,point\.y/s);
-  assert.match(video, /clean\.points = Array\.isArray\(element\.points\) \? element\.points\.map\(pointPair\)/);
-  assert.doesNotMatch(video, /\bsceneContext\b/);
 });
