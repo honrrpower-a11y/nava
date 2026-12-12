@@ -420,10 +420,10 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       const findVideoScenePlan = (value, depth = 0) => {
         if (depth > 8 || value == null) return null;
         if (typeof value === "string") {
-          const source = value.trim().replace(/^\\uFEFF/, "");
+          const source = value.trim().replace(/^\uFEFF/, "");
           if (!source || source.length > 120000) return null;
           const candidates = [
-            ...[...source.matchAll(/```(?:json)?\\s*([\\s\\S]*?)\\s*```/gi)].map(match => match[1]),
+            ...[...source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)].map(match => match[1]),
             source
           ];
           for (const candidate of candidates) {
@@ -3121,7 +3121,7 @@ export function getSeoStrategyOutputIssues(reply) {
   let structuredEvidence = "";
   const fence = String.fromCharCode(96).repeat(3);
   const fencedPattern = new RegExp(fence + "(?:json)?\\s*([\\s\\S]*?)\\s*" + fence, "gi");
-  for (const match of source.matchAll(fencedPattern)) {
+            ...[...source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)].map(match => match[1]),
     try {
       const parsed = JSON.parse(match[1]);
       const root = isObject(parsed.SEO_ROADMAP_JSON) ? parsed.SEO_ROADMAP_JSON :
