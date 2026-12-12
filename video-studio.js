@@ -1451,29 +1451,50 @@
     });
     ctx.restore();
   }
-  function drawBookTestFrame(w,h){
-    const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#101a32");bg.addColorStop(.55,"#182c49");bg.addColorStop(1,"#0a1222");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    const glow=ctx.createRadialGradient(w*.5,h*.43,10,w*.5,h*.43,Math.max(w,h)*.48);glow.addColorStop(0,"rgba(95,174,205,.24)");glow.addColorStop(1,"rgba(95,174,205,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-    const scale=Math.min(w/760,h/1050);ctx.save();ctx.translate(w/2,h*.49);ctx.scale(scale,scale);ctx.rotate(-.045);
-    ctx.save();ctx.shadowColor="rgba(0,0,0,.48)";ctx.shadowBlur=58;ctx.shadowOffsetY=42;ctx.fillStyle="#050b16";ctx.beginPath();ctx.ellipse(20,390,330,58,0,0,Math.PI*2);ctx.fill();ctx.restore();
-    // Thick page block, visible along the top and fore-edge.
-    ctx.fillStyle="#d9d2bc";ctx.beginPath();ctx.moveTo(-255,-340);ctx.lineTo(286,-340);ctx.lineTo(310,-300);ctx.lineTo(310,338);ctx.lineTo(-255,338);ctx.closePath();ctx.fill();
-    ctx.fillStyle="#f7f0dc";ctx.beginPath();ctx.moveTo(-235,-324);ctx.lineTo(270,-324);ctx.lineTo(292,-292);ctx.lineTo(292,316);ctx.lineTo(-235,316);ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(100,82,57,.22)";ctx.lineWidth=3;for(let y=-260;y<300;y+=17){ctx.beginPath();ctx.moveTo(270,y);ctx.lineTo(289,y+2);ctx.stroke();}
-    // Hardcover and spine.
-    const cover=ctx.createLinearGradient(-300,-350,300,360);cover.addColorStop(0,"#247c83");cover.addColorStop(.52,"#155b68");cover.addColorStop(1,"#0d3547");
-    ctx.fillStyle=cover;ctx.beginPath();ctx.moveTo(-300,-370);ctx.quadraticCurveTo(-300,-390,-278,-390);ctx.lineTo(270,-390);ctx.quadraticCurveTo(300,-390,300,-360);ctx.lineTo(300,360);ctx.quadraticCurveTo(300,390,270,390);ctx.lineTo(-278,390);ctx.quadraticCurveTo(-300,390,-300,365);ctx.closePath();ctx.fill();
-    ctx.fillStyle="rgba(4,28,40,.34)";ctx.fillRect(-300,-370,48,730);
-    ctx.strokeStyle="rgba(231,205,143,.85)";ctx.lineWidth=5;ctx.strokeRect(-265,-350,530,700);
-    ctx.strokeStyle="rgba(231,205,143,.48)";ctx.lineWidth=2;ctx.strokeRect(-248,-333,496,666);
-    ctx.fillStyle="#f2d89a";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 92px Vazirmatn, sans-serif";ctx.fillText("کتاب",12,-48);
-    ctx.strokeStyle="#f2d89a";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-120,65);ctx.lineTo(145,65);ctx.stroke();
-    ctx.font="500 30px Vazirmatn, sans-serif";ctx.fillText("آزمایش گرافیک نوا",12,125);
-    ctx.beginPath();ctx.arc(12,-190,48,0,Math.PI*2);ctx.stroke();
-    ctx.font="42px sans-serif";ctx.fillText("✦",12,-190);
+  function drawMountainTestFrame(w,h){
+    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#102d50");sky.addColorStop(.42,"#4f89a8");sky.addColorStop(.72,"#d5bda0");sky.addColorStop(1,"#293e43");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    const sun=ctx.createRadialGradient(w*.72,h*.2,2,w*.72,h*.2,Math.max(w,h)*.34);sun.addColorStop(0,"rgba(255,230,177,.48)");sun.addColorStop(1,"rgba(255,230,177,0)");ctx.fillStyle=sun;ctx.fillRect(0,0,w,h);
+    // High alpine clouds, painted with soft layered curves.
+    ctx.save();ctx.globalAlpha=.42;ctx.fillStyle="#f1e8d8";
+    [[.18,.19,.12],[.48,.13,.16],[.83,.29,.13]].forEach(([x,y,r])=>{ctx.beginPath();ctx.ellipse(w*x,h*y,w*r,h*r*.19,0,0,Math.PI*2);ctx.ellipse(w*(x-.045),h*(y+.012),w*r*.48,h*r*.2,0,0,Math.PI*2);ctx.ellipse(w*(x+.05),h*(y+.006),w*r*.55,h*r*.23,0,0,Math.PI*2);ctx.fill();});ctx.restore();
+    // Distant mountain chain.
+    const ridge=(points,fill)=>{ctx.beginPath();ctx.moveTo(points[0][0]*w,points[0][1]*h);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0]*w,points[i][1]*h);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle=fill;ctx.fill();};
+    ridge([[0,.53],[.12,.39],[.2,.46],[.31,.31],[.4,.43],[.52,.27],[.62,.42],[.73,.32],[.84,.46],[.94,.35],[1,.47]],"#68828a");
+    ridge([[0,.58],[.12,.48],[.2,.52],[.31,.39],[.4,.5],[.52,.35],[.62,.49],[.74,.4],[.86,.52],[1,.43]],"#405e68");
+    // Main mountain silhouette, with a broad shoulder and a sharp high summit.
+    ctx.save();ctx.beginPath();ctx.moveTo(w*.08,h*.77);ctx.lineTo(w*.25,h*.49);ctx.lineTo(w*.34,h*.39);ctx.lineTo(w*.42,h*.43);ctx.lineTo(w*.55,h*.17);ctx.lineTo(w*.62,h*.29);ctx.lineTo(w*.72,h*.37);ctx.lineTo(w*.83,h*.31);ctx.lineTo(w*.98,h*.57);ctx.lineTo(w,h*.86);ctx.lineTo(w*.08,h*.86);ctx.closePath();
+    const rock=ctx.createLinearGradient(w*.18,h*.25,w*.82,h*.82);rock.addColorStop(0,"#8d9b98");rock.addColorStop(.38,"#596e70");rock.addColorStop(.72,"#354e53");rock.addColorStop(1,"#203b43");ctx.fillStyle=rock;ctx.fill();
+    // Lit left face and deep right face create a readable mountain volume.
+    ctx.beginPath();ctx.moveTo(w*.08,h*.77);ctx.lineTo(w*.25,h*.49);ctx.lineTo(w*.34,h*.39);ctx.lineTo(w*.42,h*.43);ctx.lineTo(w*.55,h*.17);ctx.lineTo(w*.51,h*.58);ctx.lineTo(w*.34,h*.68);ctx.closePath();ctx.fillStyle="rgba(207,211,194,.24)";ctx.fill();
+    ctx.beginPath();ctx.moveTo(w*.55,h*.17);ctx.lineTo(w*.62,h*.29);ctx.lineTo(w*.72,h*.37);ctx.lineTo(w*.83,h*.31);ctx.lineTo(w*.98,h*.57);ctx.lineTo(w*.76,h*.63);ctx.lineTo(w*.64,h*.53);ctx.closePath();ctx.fillStyle="rgba(10,31,42,.35)";ctx.fill();
+    // Snow cap follows the irregular summit ridge, not a generic triangle.
+    ctx.beginPath();ctx.moveTo(w*.42,h*.43);ctx.lineTo(w*.48,h*.32);ctx.lineTo(w*.52,h*.34);ctx.lineTo(w*.55,h*.17);ctx.lineTo(w*.59,h*.27);ctx.lineTo(w*.62,h*.29);ctx.lineTo(w*.66,h*.36);ctx.lineTo(w*.61,h*.34);ctx.lineTo(w*.58,h*.39);ctx.lineTo(w*.55,h*.34);ctx.lineTo(w*.51,h*.42);ctx.lineTo(w*.48,h*.39);ctx.closePath();ctx.fillStyle="#f0eee3";ctx.fill();
+    ctx.beginPath();ctx.moveTo(w*.48,h*.32);ctx.lineTo(w*.52,h*.34);ctx.lineTo(w*.55,h*.17);ctx.lineTo(w*.55,h*.34);ctx.lineTo(w*.51,h*.42);ctx.closePath();ctx.fillStyle="#ffffff";ctx.fill();
+    // Snow gullies and exposed rock ribs.
+    ctx.strokeStyle="rgba(244,244,229,.56)";ctx.lineWidth=Math.max(2,w*.006);ctx.lineCap="round";
+    [[.49,.4,.39,.61],[.57,.35,.64,.59],[.62,.4,.73,.61],[.35,.49,.27,.68]].forEach(([x1,y1,x2,y2])=>{ctx.beginPath();ctx.moveTo(w*x1,h*y1);ctx.quadraticCurveTo(w*((x1+x2)/2-.025),h*((y1+y2)/2),w*x2,h*y2);ctx.stroke();});
+    ctx.strokeStyle="rgba(15,35,42,.38)";ctx.lineWidth=Math.max(3,w*.012);
+    [[.55,.42,.49,.68],[.65,.43,.78,.7],[.38,.53,.33,.72],[.72,.47,.86,.72]].forEach(([x1,y1,x2,y2])=>{ctx.beginPath();ctx.moveTo(w*x1,h*y1);ctx.lineTo(w*x2,h*y2);ctx.stroke();});
     ctx.restore();
-    ctx.fillStyle="rgba(238,246,255,.9)";ctx.textAlign="center";ctx.font=Math.max(16,Math.round(34*scale))+"px Vazirmatn, sans-serif";ctx.fillText("آزمایش تصویر کتاب",w/2,h*.82);
-    ctx.fillStyle="rgba(194,211,232,.72)";ctx.font=Math.max(12,Math.round(22*scale))+"px Vazirmatn, sans-serif";ctx.fillText("BOOK-2026  •  NAVI VIDEO PREVIEW",w/2,h*.855);
+    // Lower foothills and a glacial valley.
+    ridge([[0,.7],[.14,.62],[.25,.67],[.39,.58],[.5,.69],[.64,.58],[.78,.68],[.9,.59],[1,.69]],"#526e68");
+    const valley=ctx.createLinearGradient(0,h*.62,0,h);valley.addColorStop(0,"#78928a");valley.addColorStop(.5,"#405f59");valley.addColorStop(1,"#182f35");ridge([[0,.79],[.16,.69],[.28,.75],[.43,.64],[.55,.75],[.7,.65],[.84,.74],[1,.66]],valley);
+    // Alpine forest silhouettes on both sides of the valley.
+    function pine(x,y,size,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-size);ctx.lineTo(x-size*.52,y-size*.25);ctx.lineTo(x-size*.23,y-size*.28);ctx.lineTo(x-size*.68,y+size*.22);ctx.lineTo(x-size*.28,y+size*.17);ctx.lineTo(x-size*.78,y+size*.72);ctx.lineTo(x+size*.78,y+size*.72);ctx.lineTo(x+size*.28,y+size*.17);ctx.lineTo(x+size*.68,y+size*.22);ctx.lineTo(x+size*.23,y-size*.28);ctx.lineTo(x+size*.52,y-size*.25);ctx.closePath();ctx.fill();ctx.fillStyle="#2b3532";ctx.fillRect(x-size*.09,y+size*.55,size*.18,size*.5);}
+    for(let i=0;i<8;i++){const x=w*(.025+i*.042),y=h*(.77+(i%3)*.035),z=w*(.045+(i%2)*.012);pine(x,y,z,i%2?"#29483f":"#35594c");}
+    for(let i=0;i<9;i++){const x=w*(.72+i*.033),y=h*(.77+(i%3)*.03),z=w*(.05+(i%2)*.012);pine(x,y,z,i%2?"#29483f":"#35594c");}
+    // Winding trail and foreground scree add depth and scale.
+    ctx.beginPath();ctx.moveTo(w*.53,h);ctx.bezierCurveTo(w*.47,h*.91,w*.62,h*.87,w*.54,h*.78);ctx.bezierCurveTo(w*.5,h*.74,w*.47,h*.72,w*.52,h*.69);ctx.strokeStyle="#c6b89a";ctx.lineWidth=w*.055;ctx.lineCap="round";ctx.stroke();
+    ctx.beginPath();ctx.moveTo(w*.53,h);ctx.bezierCurveTo(w*.47,h*.91,w*.62,h*.87,w*.54,h*.78);ctx.bezierCurveTo(w*.5,h*.74,w*.47,h*.72,w*.52,h*.69);ctx.strokeStyle="#e1d4b8";ctx.lineWidth=w*.012;ctx.stroke();
+    ctx.fillStyle="rgba(13,29,31,.38)";ctx.beginPath();ctx.moveTo(0,h*.91);ctx.quadraticCurveTo(w*.2,h*.84,w*.34,h);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(w,h*.9);ctx.quadraticCurveTo(w*.82,h*.84,w*.67,h);ctx.closePath();ctx.fill();
+    // Foreground rocks.
+    [[.1,.94,.13],[.23,.97,.07],[.83,.95,.12],[.94,.98,.08]].forEach(([x,y,r],i)=>{ctx.fillStyle=i%2?"#52615b":"#394c49";ctx.beginPath();ctx.ellipse(w*x,h*y,w*r,h*r*.38,-.16,0,Math.PI*2);ctx.fill();ctx.strokeStyle="rgba(220,222,204,.18)";ctx.lineWidth=2;ctx.stroke();});
+    // A small climber gives the mountain a human scale.
+    const cx=w*.535,cy=h*.685;ctx.strokeStyle="#18252a";ctx.lineWidth=Math.max(3,w*.009);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-w*.004,cy+h*.035);ctx.moveTo(cx,cy+h*.01);ctx.lineTo(cx-w*.02,cy+h*.022);ctx.moveTo(cx,cy+h*.01);ctx.lineTo(cx+w*.018,cy+h*.02);ctx.moveTo(cx-w*.004,cy+h*.035);ctx.lineTo(cx-w*.018,cy+h*.055);ctx.moveTo(cx-w*.004,cy+h*.035);ctx.lineTo(cx+w*.012,cy+h*.054);ctx.stroke();ctx.fillStyle="#c65c43";ctx.beginPath();ctx.arc(cx,cy-h*.008,w*.012,0,Math.PI*2);ctx.fill();
+    // Subtle atmospheric vignette and caption.
+    const shade=ctx.createRadialGradient(w*.5,h*.48,h*.18,w*.5,h*.48,h*.78);shade.addColorStop(.55,"rgba(4,17,28,0)");shade.addColorStop(1,"rgba(4,17,28,.48)");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="rgba(247,244,232,.94)";ctx.textAlign="center";ctx.font="700 "+Math.max(24,Math.round(w*.055))+"px Vazirmatn, sans-serif";ctx.fillText("آزمایش رسم مستقیم کوهستان",w/2,h*.91);
+    ctx.fillStyle="rgba(228,235,226,.78)";ctx.font=Math.max(13,Math.round(w*.026))+"px Vazirmatn, sans-serif";ctx.fillText("CANVAS  •  NO IMAGE ASSETS",w/2,h*.94);
   }
   function drawFrame(seconds,storyOverride,durationOverride,skipTransition=false){
     const [w,h]=dimensions();
@@ -1482,7 +1503,7 @@
     const story=Array.isArray(storyOverride)?storyOverride:storyData();let activeStory=null,activeStoryIndex=-1,storyLocal=seconds;
     if(story.length){let cursor=0;for(let i=0;i<story.length;i++){const item=story[i];if(seconds<cursor+item.duration){activeStory=item;activeStoryIndex=i;storyLocal=seconds-cursor;break;}cursor+=item.duration;}if(!activeStory){activeStory=story[story.length-1];activeStoryIndex=story.length-1;storyLocal=activeStory.duration;}}
     const activeImages=story.length?(activeStory?(activeStory.contentMode==="text"?[]:(activeStory.imageIds?.length?activeStory.imageIds.map(id=>scenes.find(scene=>photoId(scene)===id)).filter(Boolean):(activeStory.imageIndex>=0?[scenes[activeStory.imageIndex]].filter(Boolean):[]))):[]):(hasImages?[scenes[index]]:[]);
-    ctx.fillStyle="#050912";ctx.fillRect(0,0,w,h);if(bookTestMode){drawBookTestFrame(w,h);return;}
+    ctx.fillStyle="#050912";ctx.fillRect(0,0,w,h);if(bookTestMode){drawMountainTestFrame(w,h);return;}
     const drawImageCover=(img,x,y,bw,bh,progress=local,layerIndex=0,blur=0)=>{const iw=img.naturalWidth,ih=img.naturalHeight,modes=["slow-zoom","pan-left","pan-right","slow-pull","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax"],requestedMode=story.length?(activeStory?.photoMotion||modes[(activeStoryIndex*3+layerIndex*2)%modes.length]):modes[(index*3+layerIndex*2)%modes.length],sourceScene=scenes.find(item=>item.image===img),mode=requestedMode==="depth-parallax"&&!sourceScene?.depthMap?"slow-zoom":requestedMode,p=Math.max(0,Math.min(1,progress)),ease=p*p*(3-2*p),base=Math.max(bw/iw,bh/ih);let zoom=mode==="none"?1:mode==="slow-pull"?1.035:mode==="pan-left"||mode==="pan-right"?1.055:1.06;const scale=base*(mode==="slow-pull"?1.06-.06*ease:1+(zoom-1)*ease),dw=iw*scale,dh=ih*scale;let dx=0,dy=0;if(mode==="slow-zoom"||mode==="cinematic-depth"){dx=Math.sin(p*Math.PI*.5)*bw*.012;dy=-ease*bh*.018;}else if(mode==="pan-left"){dx=(.5-ease)*bw*.035;dy=-ease*bh*.008;}else if(mode==="pan-right"){dx=(ease-.5)*bw*.035;dy=ease*bh*.008;}else if(mode==="slow-pull"||mode==="ken-burns"){dx=(.5-p)*bw*.035;dy=(p-.5)*bh*.025;}else if(mode==="pan-up"){dx=Math.sin(p*Math.PI)*bw*.012;dy=(.5-ease)*bh*.055;}else if(mode==="pan-down"){dx=-Math.sin(p*Math.PI)*bw*.012;dy=(ease-.5)*bh*.055;}else if(mode==="diagonal-in"){dx=(.5-ease)*bw*.035;dy=(.5-ease)*bh*.035;}else if(mode==="diagonal-out"){dx=(ease-.5)*bw*.035;dy=(ease-.5)*bh*.035;}ctx.save();ctx.beginPath();ctx.rect(x,y,bw,bh);ctx.clip();const treatment=story.length?(activeStory?.photoTreatment||"natural"):"natural",treatmentFilter=({cinematic:"saturate(1.08) contrast(1.12)",monochrome:"grayscale(1) contrast(1.08)",warm:"sepia(.22) saturate(1.12)",cool:"saturate(.9) hue-rotate(8deg)",vivid:"saturate(1.28) contrast(1.06)",muted:"saturate(.72) contrast(1.03)"})[treatment]||"",blurFilter=blur>0?"blur("+Math.min(24,blur)*sf+"px)":"";ctx.filter=[treatmentFilter,blurFilter].filter(Boolean).join(" ")||"none";const depthFrame=mode==="depth-parallax"&&depthMotionModule&&sourceScene?.depthMap?depthMotionModule.renderDepthParallax(img,sourceScene.depthMap,p):null;ctx.drawImage(depthFrame||img,x+(bw-dw)/2+dx,y+(bh-dh)/2+dy,dw,dh);ctx.filter="none";ctx.restore();};
     const allUsableImages=activeImages.map(item=>item?.image).filter(img=>img?.complete&&img.naturalWidth>0&&img.naturalHeight>0);const usableImages=story.length&&activeStory?.transition==="page-turn"?allUsableImages.slice(0,1):allUsableImages;
     if(usableImages.length){
@@ -1742,7 +1763,7 @@
     if(testCode!=="BOOK-2026")return;
     stopPreview();bookTestMode=true;resize();drawFrame(0);
     if(bookTestExitBtn)bookTestExitBtn.hidden=false;
-    say("تست موفق: تصویر کتاب مستقیماً در پیش‌نمایش رسم شد. این فقط تست گرافیک است و ویدئو تولید نمی‌کند.");
+    say("تست موفق: منظره کوهستان مستقیماً با Canvas رسم شد؛ بدون عکس آماده و بدون ساخت ویدئو.");
   });
   bookTestExitBtn?.addEventListener("click",()=>{
     bookTestMode=false;bookTestExitBtn.hidden=true;resize();drawFrame(0);
