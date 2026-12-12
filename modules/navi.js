@@ -2823,7 +2823,8 @@ export function classifyNaviGeminiError(error) {
 }
 
 export function shouldUseNaviGeminiFallback(error) {
-  return [408, 425, 429, 500, 502, 503, 504].includes(Number(error?.httpStatus));
+  return error?.name === "AbortError" || error instanceof TypeError ||
+    [408, 425, 429, 500, 502, 503, 504].includes(Number(error?.httpStatus));
 }
 
 export function getNaviGeminiRetryDelay(error, attempt = 1) {
