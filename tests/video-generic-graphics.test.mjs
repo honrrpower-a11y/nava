@@ -11,7 +11,7 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
     assert.ok(video.includes(`"${primitive}"`), `Missing normalized/validated primitive ${primitive}`);
   }
   assert.match(video, /element\.commands\.length<=64/);
-  assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
+  assert.match(video, /Number\(command\[key\]\)>=-1&&Number\(command\[key\]\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
   assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
   assert.match(video, /اگر یک PNG دقیق یا بسیار نزدیک به سوژه وجود دارد، استفاده از آن اجباری است/);
