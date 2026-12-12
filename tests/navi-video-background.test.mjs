@@ -178,9 +178,9 @@ test("NAVI retains only supported local illustration aliases without inventing t
 });
 
 test("NAVI rejects missing semantic hero visuals without manufacturing decorative shapes", () => {
-  assert.match(video, /A no-photo scene needs one genuine focal illustration/);
+  assert.match(video, /A no-photo scene must have a real, relevant local PNG hero/);
   assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /Never manufacture decorative geometry/);
+  assert.match(video, /hero:true/);
   assert.match(video, /Keep only supported local PNG symbols/);
   assert.doesNotMatch(video, /for \(const shape of safeShapes\)/);
   assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("صحنه بدون عکس تصویر اصلیِ معنادار ندارد"), "NAVI-authored graphics must be normalized before semantic validation.");
