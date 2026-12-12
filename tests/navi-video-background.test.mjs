@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-video-contract-20261212-1/);
+    assert.match(html, /video-studio\.js\?v=navi-video-semantic-lesson-20261212-2/);
 });
 
 
@@ -94,7 +94,7 @@ test("NAVI redistributes exact requested duration to fit readable text timing ac
 });
 
 test("NAVI lesson prompts require practical steps and do not default to glassmorphism", () => {
-  assert.match(video, /آموزش\\s\*\(\?:کامل\|جامع\|مرحله به مرحله\|گام به گام\)/);
+  assert.match(video, /requestsDetailedInstruction=\/\(\?:آموزش\(\?:ی\)\?\|راهنما/);
   assert.match(video, /glassmorphism اجباری نیست/);
 });
 
@@ -141,11 +141,11 @@ test("NAVI video planning keeps the submitted topic authoritative and rejects of
 });
 
 
-test("NAVI applies the detailed-lesson threshold only to explicit full or step-by-step tutorials", () => {
+test("NAVI applies the detailed-lesson threshold to general education and tutorial requests", () => {
   assert.match(video, /قانون سخت آموزش واقعی/);
   assert.match(video, /هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد/);
-  assert.ok(video.includes('const requestsDetailedInstruction=/(?:آموزش\\s*(?:کامل|جامع|مرحله به مرحله|گام به گام)'));
-  assert.doesNotMatch(video, /requestsDetailedInstruction=\/\(\?:آموزش\|آموزشی/);
+  assert.ok(video.includes('const requestsDetailedInstruction=/(?:آموزش(?:ی)?|راهنما(?:ی)?|یادگیری'));
+  assert.match(video, /requestsDetailedInstruction=\/\(\?:آموزش\(\?:ی\)\?\|راهنما/);
   assert.match(video, /lessonWordCount<minimumLessonWords\\|\\|lessonLayeredScenes<minimumLayeredScenes/);
   assert.match(video, /طرح آموزشی هنوز فقط تیتر یا خلاصه است/);
 });
