@@ -99,23 +99,20 @@ test("NAVI varies no-photo hero composition beyond a fixed centered halo", () =>
   assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
 });
 
-test("NAVI does not replace scene-authored visual concepts with keyword-based category icons", () => {
-  assert.match(video, /The creative model owns scene-specific visual meaning/);
-  assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
-  assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.match(video, /برای هر صحنه ابتدا شیء و کنش اصلی را دقیق تحلیل کن/);
-  assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
+test("NAVI no-photo normalization keeps only model-authored Canvas paths", () => {
+  assert.match(video, /Discard non-path elements/);
+  assert.match(video, /element\.type === "path" && Array\.isArray\(element\.commands\)/);
+  assert.doesNotMatch(video, /const semanticSymbols\s*=/);
 });
 
-test("NAVI global prompt requires direct layered Canvas drawing for no-photo scenes", async () => {
+test("NAVI global prompt explicitly prohibits image assets for no-photo illustrations", async () => {
   const navi = await readFile(new URL("../modules/navi.js", import.meta.url), "utf8");
   const requiredIds = ["carrot", "tomato", "brain", "laptop", "desktop-computer", "robot", "person-running", "muscle", "teacher", "scientist", "anatomical-heart", "books", "camera", "musical-notes"];
   for (const id of requiredIds) assert.ok(navi.includes(id + " ("), "NAVI prompt inventory is missing " + id);
   assert.match(navi, /در این مسیر هیچ PNG یا icon انتخاب نکن/);
-  assert.match(navi, /هر لایه یک path مستقل با commands از نوع M\/L\/Q\/C\/Z\/E باشد/);
-  assert.match(navi, /سیلوئت اصلی، حجم و سطوح، روشنایی، سایه، اجزای شاخص و جزئیات/);
+  assert.match(navi, /فقط pathهای Canvas با commands از نوع M\/L\/Q\/C\/Z\/E مجازند/);
+  assert.match(navi, /سیلوئت اصلی، حجم‌های نزدیک و دور، سطوح روشن، سایه‌ها/);
 });
-
 
 test("NAVI labels the cooking PNG by its actual fried-egg pan content", () => {
   const cooking = manifest.assets.find(asset => asset.id === "cookingpot");
