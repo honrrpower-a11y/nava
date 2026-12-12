@@ -457,3 +457,103 @@ test("SEO strategy parser preserves structured roadmap data from nested JSON env
   assert.match(parsed.reply, /SEO_ROADMAP_JSON/);
   assert.deepEqual(getSeoStrategyOutputIssues(parsed.reply), []);
 });
+
+
+test("NAVI uses OpenRouter after Gemini quota is exhausted across the fallback models", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const target = String(url);
+    calls.push({ target, init });
+    if (target.includes("generativelanguage.googleapis.com")) {
+      return new Response(JSON.stringify({
+        error: {
+          code: 429,
+          status: "RESOURCE_EXHAUSTED",
+          details: [{
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            violations: [{
+              quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+              quotaDimensions: { model: "gemini-exhausted" }
+            }]
+          }]
+        }
+      }), { status: 429, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ reply: "پاسخ از OpenRouter" }) } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const result = await requestGemini({
+    apiKey: "gemini-test-key",
+    openRouterApiKey: "openrouter-test-key",
+    openRouterModel: "openrouter/free",
+    systemInstruction: "Return a JSON object with reply.",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl
+  });
+
+  assert.equal(result.reply, "پاسخ از OpenRouter");
+  assert.equal(calls.length, 4, "primary Gemini, two Gemini fallback models, then OpenRouter");
+  assert.ok(calls[3].target.includes("openrouter.ai/api/v1/chat/completions"));
+  assert.equal(calls[3].init.headers.Authorization, "Bearer openrouter-test-key");
+  assert.equal(JSON.parse(calls[3].init.body).model, "openrouter/free");
+});
+
+test("NAVI can use OpenRouter directly when no Gemini key is configured", async () => {
+  let payload;
+  const fetchImpl = async (url, init) => {
+    assert.match(String(url), /openrouter\.ai\/api\/v1\/chat\/completions$/);
+    payload = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ reply: "پاسخ مستقیم جایگزین" }) } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const result = await requestGemini({
+    openRouterApiKey: "openrouter-test-key",
+    systemInstruction: "Return JSON.",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl
+  });
+
+  assert.equal(result.reply, "پاسخ مستقیم جایگزین");
+  assert.equal(payload.model, "openrouter/free");
+  assert.equal(payload.messages[0].role, "system");
+  assert.equal(payload.messages[1].content[0].text, "سلام");
+});
+
+test("OpenRouter fallback preserves structured video plans and attached image parts", async () => {
+  let payload;
+  const plan = {
+    schema: "nava.video.scene-plan.v1",
+    creativeBrief: { title: "Test plan" },
+    scenes: [{ id: "scene-1" }]
+  };
+  const fetchImpl = async (_url, init) => {
+    payload = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ reply: JSON.stringify(plan) }) } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const result = await requestGemini({
+    openRouterApiKey: "openrouter-test-key",
+    videoPlan: true,
+    systemInstruction: "Return a scene plan.",
+    contents: [{
+      role: "user",
+      parts: [
+        { text: "Design a scene." },
+        { inlineData: { mimeType: "image/jpeg", data: "aGVsbG8=" } }
+      ]
+    }],
+    fetchImpl
+  });
+
+  assert.equal(JSON.parse(result.reply).schema, "nava.video.scene-plan.v1");
+  const userContent = payload.messages[1].content;
+  assert.equal(userContent[0].text, "Design a scene.");
+  assert.equal(userContent[1].image_url.url, "data:image/jpeg;base64,aGVsbG8=");
+  assert.equal(payload.max_tokens, 16384);
+});
