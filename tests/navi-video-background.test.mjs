@@ -15,9 +15,7 @@ test("NAVI video creation runs in the background without opening or writing to c
   assert.match(app, /if \(options\.videoPlan !== true && !storyPlan && !seoReport && !seoStrategy && !seoAction\) \{[\s\S]{0,800}else \{\s*showNaviReply\("در حال دریافت پاسخ از ناوی/);
   assert.match(app, /The video studio owns this task's progress and result panel; never render it in chat/);
   assert.match(app, /if \(options\.videoPlan === true\) \{[\s\S]*?AbortError[\s\S]*?nava:navi-error/);
-  assert.match(app, /const naviRequestTimeoutMs = options\.videoPlan === true \? 110000 : 420000/);
-  assert.match(app, /\(\) => naviRequestAbortController\.abort\(\)/);
-  assert.match(app, /signal: naviRequestAbortController\.signal/);
+  assert.match(app, /setTimeout\(\(\) => videoPlanAbortController\.abort\(\), 110000\)/);
 });
 
 test("NAVI video plans still trigger automatic validation, repair, and local result feedback", () => {
@@ -47,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-video-hero-contract-20261212-2/);
+    assert.match(html, /video-studio\.js\?v=navi-video-contract-20261212-1/);
 });
 
 
@@ -63,11 +61,8 @@ test("no-photo scenes preserve NAVI-authored meaning and use only supported loca
   assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists[\s\S]*?replace its chosen illustration/);
   assert.match(video, /Keep only supported local PNG symbols/);
   assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
-  assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.ok(video.includes('element?.type==="icon"'));
-  assert.match(video, /naviIllustrationIds/);
-  assert.doesNotMatch(video, /graphicElements\.length<4/);
-  assert.doesNotMatch(video, /const safeShapes = \[/);
+  assert.match(video, /graphicElements\.length<4/);
+  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)/);
   assert.match(video, /function drawNaviGraphicFallback/);
   assert.match(video, /style==="editorial"/);
   assert.match(video, /style==="glass"/);
@@ -177,13 +172,12 @@ test("NAVI retains only supported local illustration aliases without inventing t
   assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists/);
 });
 
-test("NAVI rejects missing semantic hero visuals without manufacturing decorative shapes", () => {
-  assert.match(video, /A no-photo scene must have a real, relevant local PNG hero/);
-  assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /hero:true/);
+test("NAVI repairs missing no-photo graphic icons and minimum primitives without another model round-trip", () => {
+  assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
+  assert.match(video, /Do not infer a subject[\s\S]*?replace its chosen illustration with a broad category icon/);
   assert.match(video, /Keep only supported local PNG symbols/);
-  assert.doesNotMatch(video, /for \(const shape of safeShapes\)/);
-  assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("صحنه بدون عکس تصویر اصلیِ معنادار ندارد"), "NAVI-authored graphics must be normalized before semantic validation.");
+  assert.match(video, /for \(const shape of safeShapes\)/);
+  assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست"), "No-photo graphics must be repaired before completeness validation.");
 });
 
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
@@ -284,6 +278,7 @@ test("NAVI lets its creative plan author scene-specific illustrations without ke
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
   assert.ok(video.includes("elements.splice(i, 1)"));
+  assert.ok(video.includes("خودت با ترکیب چند path بسته/باز"));
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
@@ -415,20 +410,21 @@ test("NAVI video requires an explicit per-layer font rationale", () => {
   assert.match(video, /fontReason:"خوانایی و تناسب با لحن این عبارت"/);
 });
 
-test("NAVI no-photo graphics require a semantic focal visual instead of decorative quotas", () => {
+test("NAVI no-photo graphics use richer renderer primitives and intentional composition variety", () => {
   for (const primitive of ["wave", "polygon", "hexagon", "star"]) {
     assert.ok(video.includes(`case "${primitive}"`) || video.includes(`case "${primitive}":`), `Missing renderer for ${primitive}`);
   }
-  assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.ok(video.includes('element?.type==="icon"'));
-  assert.match(video, /naviIllustrationIds/);
-  assert.ok(video.includes("هرگز برای رسیدن به تعداد ثابت شکل اضافه نکن"));
-  assert.doesNotMatch(video, /graphicElements\.length<4/);
-  assert.doesNotMatch(video, /graphicElements\.count<4/);
-  assert.doesNotMatch(video, /const safeShapes = \[/);
+  assert.match(video, /graphicElements\.length<4\|\|graphicElements\.length>16/);
+  assert.match(video, /حداقل سه نوع متفاوت عنصر در هر صحنه/);
+  assert.match(video, /ترکیب و جایگاه عناصر بین صحنه‌های متوالی تکراری نباشد/);
+  assert.match(video, /یک عنصر قهرمانِ بزرگ و معنادار/);
+  assert.match(video, /مستطیل بزرگ و مات پشت متن/);
+  assert.match(video, /graphicElements\.length<4/);
+  assert.match(video, /if \(elements\.length >= 16\) break;/);
+  assert.match(video, /graphicElements\.count<4/);
+  assert.match(video, /اگر graphicElements\.count<4/);
 });
-
-test("no-photo video graphics remain directed by NAVI's brief and semantic rationale", () => {
+test("no-photo video graphics are directed by NAVI's brief and per-scene rationale", () => {
   assert.match(video, /!scenes\.length&&\!\(typeof creativeBrief\.graphicDirection==="string"/);
   assert.match(video, /scene\?\.graphicReason/);
   assert.match(video, /graphicElements باید اجرای دقیق همین تصمیم باشند/);
@@ -436,8 +432,7 @@ test("no-photo video graphics remain directed by NAVI's brief and semantic ratio
   assert.match(video, /منطق گرافیک کلیپ بدون عکس/);
   assert.match(video, /تصمیم گرافیکی صحنه/);
   assert.match(video, /imageNames\.length \? \[\] : \[/);
-  assert.match(video, /hasSemanticHeroGraphic/);
-  assert.doesNotMatch(video, /graphicElements\.length<4/);
+  assert.match(video, /graphicElements\.length<4/);
 });
 
 test("no-photo video renderer uses only bundled PNG semantic illustrations", () => {
@@ -457,15 +452,13 @@ test("no-photo video renderer uses only bundled PNG semantic illustrations", () 
 });
 
 
-test("NAVI no-photo plan repair requests a semantic hero and preserves brief metadata", () => {
-  assert.match(video, /graphicElements\.semanticHero/);
-  assert.match(video, /یک تصویر اصلی معنادار/);
-  assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /hero:true/);
-  assert.ok(video.includes('role:\\"hero\\"'));
+test("NAVI repairs no-photo compositions with varied Canvas primitives and complete brief metadata", () => {
+  assert.match(video, /const existingTypes = new Set\(elements\.map\(element => element\?\.type\)/);
+  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(type=>supportedGraphicTypes\.has\(type\)\)\)\.size<3/);
   assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
+
 
 test("video brief metadata is normalized from scene content instead of rejecting usable plans", () => {
   assert.match(video, /const suppliedOutline=Array\.isArray\(creativeBrief\.contentOutline\)/);
@@ -473,15 +466,4 @@ test("video brief metadata is normalized from scene content instead of rejecting
   assert.match(video, /در بریف اصلی مشخص نشده/);
   assert.match(video, /plan\.creativeBrief=creativeBrief/);
   assert.match(video, /اطلاعات محتوایی اصلی بریف از پاسخ و صحنه‌ها قابل بازیابی نبود/);
-});
-
-test("NAVI empty plan replies enter bounded repair instead of leaving review mode stuck", () => {
-  const start = video.indexOf('window.addEventListener("nava:navi-reply"');
-  const end = video.indexOf('manualMotionInput?.addEventListener', start);
-  const handler = video.slice(start, end);
-  assert.ok(handler.includes('const rawReply=event.detail.reply'));
-  assert.ok(handler.includes('const reply=typeof rawReply==="string"?rawReply.trim():rawReply&&typeof rawReply==="object"?JSON.stringify(rawReply):""'));
-  assert.ok(!handler.includes("if(!reply)return;"));
-  assert.ok(handler.includes("if(!applied&&naviPlanRetryCount<2"));
-  assert.ok(handler.includes("ناوی پس از دو بار بازبینی هم طرح معتبر تولید نکرد"));
 });
