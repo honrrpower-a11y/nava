@@ -30,15 +30,17 @@ test("generic path graphics remain local and deterministic without image-generat
 });
 
 
-test("missing no-photo graphicReason is repaired per scene instead of rejecting the whole plan", () => {
-  const guard = 'if(!scenes.length&&plan.scenes.some(scene=>!String(scene?.graphicReason||"").trim()))';
-  assert.doesNotMatch(video, new RegExp(guard.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  const repairAt = video.indexOf("if (!String(scene.graphicReason || \"\").trim())");
+test("missing no-photo graphicReason is repaired without hard-coded semantic topic inference", () => {
+  const repairAt = video.indexOf('if (!String(scene.graphicReason || "").trim())');
   const elementsAt = video.indexOf("scene.graphicElements = elements.slice(0, 16);");
-  assert.ok(elementsAt >= 0 && repairAt > elementsAt, "graphicReason must be derived after scene-specific graphic repair");
-  assert.match(video, /scene\.graphicReason = "برای نمایش "/);
-  assert.match(video, /sceneContext \|\| normalizeSemanticText\(creativeBrief\.contentOutline\?\.\[sceneIndex\]/);
-  assert.match(video, /semanticSymbols\[0\] \|\| "بدون نماد تصویریِ نامرتبط"/);
+  assert.ok(elementsAt >= 0 && repairAt > elementsAt);
+  assert.ok(video.includes('scene.graphicReason = "برای نمایش "'));
+  assert.ok(video.includes("تصویرسازی اختصاصی با مسیرها و شکل‌های برداری"));
+  assert.match(video, /The creative model owns scene-specific visual meaning/);
+  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists/);
+  assert.match(video, /Keep only supported local PNG symbols/);
+  assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
+  assert.doesNotMatch(video, /const semanticSymbols\\s*=/);
 });
 
 

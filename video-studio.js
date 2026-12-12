@@ -508,101 +508,23 @@
     plan.scenes.forEach((scene, sceneIndex) => {
       if (!scene || typeof scene !== "object" || (scene.images || []).length) return;
       const elements = Array.isArray(scene.graphicElements) ? scene.graphicElements : [];
-      const normalizeSemanticText = value => String(value || "").normalize("NFKC")
-        .replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
-      // Decide from this scene's own copy first. Never mix every scene's outline
-      // into one context: that leaks unrelated subjects (e.g. food into walking).
-      const sceneContext = normalizeSemanticText([
-        ...(scene.layers || []).map(layer => String(layer?.text || "")),
-        creativeBrief.contentOutline?.[sceneIndex] || ""
-      ].join(" "));
-      const briefContext = normalizeSemanticText([
-        briefInput?.value || "",
-        creativeBrief.title || ""
-      ].join(" "));
-      const findSemanticSymbols = context => {
-        if (/هشدار|اخطار|خطر|احتیاط/.test(context)) return ["warning"];
-        if (/خطا|اشتباه|ناموفق|شکست/.test(context)) return ["error"];
-        if (/موفق|تأیید|تایید|انجام شد|درست است/.test(context)) return ["success"];
-        if (/هوش مصنوعی|ربات|یادگیری ماشین|الگوریتم/.test(context)) return ["robot"];
-        if (/اینستاگرام|مدیریت صفحه|تقویم انتشار|پست و استوری|شبکه.?های اجتماعی/.test(context)) return ["mobile-phone"];
-        if (/گوجه(?:‌|\\s)?فرنگی|گوجه/.test(context)) return ["tomato"];
-        // No cucumber PNG is currently present. Never substitute another vegetable.
-        if (/خیار|خیارشور/.test(context)) return [];
-        if (/تلگرام|یوتیوب|پیام.?رسان|محتوای دیجیتال/.test(context)) return ["mobile-phone"];
-        if (/وب|اینترنت|سایت|مرورگر|کامپیوتر|رایانه|برنامه.?نویسی|سرور/.test(context)) return ["desktop-computer"];
-        if (/فضای مجازی|واقعیت مجازی|بازی آنلاین|جهان دیجیتال/.test(context)) return ["globe"];
-        if (/گوشی|موبایل|پیام|اعلان|ارتباط/.test(context)) return ["phone"];
-        if (/هویج|مربا/.test(context)) return ["carrot"];
-        if (/نیمرو|تخم.?مرغ|املت|کباب|آشپزی|پخت.?و.?پز|طرز تهیه|دستور پخت|سرخ.?کردن|روغن داغ/.test(context)) return ["cookingpot"];
-        if (/زولبیا|شیرینی/.test(context)) return ["cookingpot"];
-        if (/تغذیه|خوراک|غذا|ویتامین/.test(context)) return [];
-        if (/دویدن|دوندگی|دونده/.test(context)) return ["person-running"];
-        if (/عضله|قدرت عضلانی|بدنساز|تمرین مقاومتی|وزنه/.test(context)) return ["muscle"];
-        if (/پیاده.?روی|شنا|ورزش|تمرین|حرکت بدنی/.test(context)) return ["running-shoe"];
-        if (/معلم|مدرس|آموزگار/.test(context)) return ["teacher"];
-        if (/دانشمند|آزمایشگاه|پژوهشگر|تحقیق علمی/.test(context)) return ["scientist"];
-        if (/نقاش|هنرمند|طراحی هنری|هنرهای تجسمی/.test(context)) return ["artist"];
-        if (/پزشک|پرستار|درمانگر|کادر درمان/.test(context)) return ["person-health-worker"];
-        if (/پول|درآمد|سود|سرمایه|مالی|بودجه|فروش/.test(context)) return ["money-bag"];
-        if (/رادیکال|فرمول|معادله|ریاضی|مایکروسافت.?ورد|\bword\b|سند|واژه.?پرداز/.test(context)) return ["laptop"];
-        if (/مطالعه|تمرکز|درس|کتاب|یادگیری/.test(context)) return ["book"];
-        if (/سلامت|قلب|تندرستی|مغز|باکتری|میکروب/.test(context)) return ["anatomical-heart"];
-        if (/حیوان|گربه|سگ|حیات وحش/.test(context)) return ["cat"];
-        if (/فناوری|موشک|فضا|برنامه نویسی|کامپیوتر/.test(context)) return ["laptop"];
-        if (/کسب.?وکار|مدیریت|اداری|شرکت|کارآفرینی/.test(context)) return ["briefcase"];
-        if (/عکاسی|دوربین|رسانه|فیلم/.test(context)) return ["camera"];
-        if (/طبیعت|گیاه|گل|محیط زیست|کوهستان/.test(context)) return ["herb"];
-        return [];
-      };
-      // Prefer scene-specific meaning; use the brief title only as a fallback
-      // when the scene itself does not identify a subject.
-      const sceneSymbols = findSemanticSymbols(sceneContext);
-      const sceneNamesSpecificSubject = /گوجه(?:‌|\\s)?فرنگی|گوجه|خیار|خیارشور/.test(sceneContext);
-      const semanticSymbols = sceneSymbols.length ? sceneSymbols : sceneNamesSpecificSubject ? [] : findSemanticSymbols(briefContext);
-      const existingIcons = elements.filter(element => element?.type === "icon");
-      if (semanticSymbols.length) {
-        // The scene's semantic subject is authoritative: a valid but unrelated
-        // model icon (for example, an open book in a cooking scene) is still wrong.
-        // Keep one matching icon; otherwise convert the first icon and remove
-        // unrelated extras so the renderer cannot promote a misleading hero asset.
-        const matchingIcons = existingIcons.filter(element =>
-          semanticSymbols.includes(String(element.symbol || "").toLowerCase())
-        );
-        if (matchingIcons.length) {
-          for (const icon of existingIcons) {
-            if (!semanticSymbols.includes(String(icon.symbol || "").toLowerCase())) {
-              const index = elements.indexOf(icon);
-              if (index >= 0) elements.splice(index, 1);
-            }
-          }
-        } else if (existingIcons.length) {
-          existingIcons[0].symbol = semanticSymbols[0];
-          for (const icon of existingIcons.slice(1)) {
-            const index = elements.indexOf(icon);
-            if (index >= 0) elements.splice(index, 1);
-          }
-        } else if (elements.length < 13) {
-          elements.push({
-            type: "icon", symbol: semanticSymbols[0], x: 78, y: 22,
-            width: 15, height: 15, color: scene.accentColor || "#e5bd62",
-            opacity: 0.94, rotation: 0, filled: false, motion: "float"
-          });
-        }
-      }
+      // The creative model owns scene-specific visual meaning. Do not infer a subject
+      // from keyword lists or replace its chosen illustration with a broad category icon:
+      // that is how a cooking scene ended up with a generic pot or an unrelated book.
+      // Keep only supported local PNG symbols; when none is suitable, let NAVI's
+      // authored Canvas paths/primitives carry the concept instead.
       const aliases = { smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone", coffee: "cup", notebook: "laptop" };
-      elements.forEach(element => {
-        if (element && element.type === "icon") {
-          const symbol = String(element.symbol || "").toLowerCase();
-          element.symbol = aliases[symbol] || symbol;
-          if (!supportedIconSymbols.has(element.symbol)) {
-            element.symbol = ""; // Unknown subjects must not be misrepresented as a lightbulb.
-          }
-        }
-      });
-      // Do not inject a generic icon when the subject has no matching illustration.
       for (let i = elements.length - 1; i >= 0; i--) {
-        if (elements[i]?.type === "icon" && !elements[i].symbol) elements.splice(i, 1);
+        const element = elements[i];
+        if (!element || element.type !== "icon") continue;
+        const symbol = String(element.symbol || "").toLowerCase();
+        const normalized = aliases[symbol] || symbol;
+        const hasLocalIllustration = Boolean(naviIllustrationIds[normalized]);
+        if (!hasLocalIllustration) {
+          elements.splice(i, 1);
+          continue;
+        }
+        element.symbol = normalized;
       }
       const safeShapes = [
         { type: "rect", x: 12, y: 64, width: 76, height: 1.5, color: scene.accentColor || "#e5bd62", opacity: 0.65, rotation: 0, filled: true, motion: "draw" },
@@ -624,7 +546,7 @@
       if (!String(scene.graphicReason || "").trim()) {
         const subject = (sceneContext || normalizeSemanticText(creativeBrief.contentOutline?.[sceneIndex] || creativeBrief.title || "")).trim();
         const subjectLabel = subject ? "«" + subject.slice(0, 110) + "»" : "این بخش از روایت";
-        const symbolLabel = semanticSymbols[0] || "بدون نماد تصویریِ نامرتبط";
+        const symbolLabel = elements.find(element => element?.type === "icon")?.symbol || "تصویرسازی اختصاصی با مسیرها و شکل‌های برداری";
         const motifLabel = [...new Set(elements.map(element => element?.type).filter(Boolean))].slice(0, 5).join("، ");
         scene.graphicReason = "برای نمایش " + subjectLabel + "، از زبان بصری " +
           String(scene.artDirection || "editorial") + " و موتیف " + symbolLabel +
@@ -926,7 +848,7 @@
         retryStatus="طرح اولیه نیاز به اصلاح داشت؛ ناوی در حال بازبینی و اصلاح خودکار آن است…";
         resultStatusNavi(retryStatus);if(event.detail)event.detail.status=retryStatus;
         const repairDurationRule=activeNaviRequestedDuration?"مدت دقیق انتخاب‌شده توسط کاربر "+activeNaviRequestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین عدد باشد.":"کاربر مدت مشخص نکرده است؛ مدت کل و تعداد صحنه‌ها را با توجه به موضوع، پلتفرم، پیچیدگی روایت، حجم اطلاعات، مکث‌های لازم و موسیقی انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن و ویدئو را نه بی‌دلیل کوتاه کن و نه بی‌محتوا طولانی."; 
-        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<4 یا graphicElements.count>16 است، فقط همان صحنهٔ بدون عکس را با ۴ تا ۸ عنصر گرافیکی معتبر و حداقل سه نوع متفاوت عنصر کامل کن؛ استفاده از icon آماده اجباری نیست و می‌توانی تصویرسازی معنایی را با ترکیب path و ring و chevron و سایر primitiveهای پشتیبانی‌شده بسازی؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «هم‌خوانی کافی ندارد» است، موضوع دقیق و اسم‌های اصلی بریف کاربر را در creativeBrief.title و creativeBrief.keyMessage و دست‌کم یک لایه متنی مرتبط صریحاً حفظ کن؛ موضوع مشخص را به یک دسته کلی و مبهم تبدیل نکن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: عبارت کاملِ نقل‌شده پس از «محتوای اصلی» یک الزام واقعی است و تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود، نه فقط در metadata یا عنوان؛ نکته جاافتاده را در یک یا چند لایه کوتاه و خوانا بیاور، از تکرار و توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience و keyMessage و narrative و visualDirection و typographyDirection را با رشته‌های غیرخالی ارائه کن؛ contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی و غیرخالی باشد؛ در کلیپ بدون عکس graphicDirection نیز باید رشته‌ای غیرخالی و اختصاصی موضوع باشد؛ اگر هرکدام در طرح قبلی ناقص است، فقط همان بخش را با اتکا به بریف اصلی و صحنه‌های موجود تکمیل کن؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۴ تا ۸ graphicElements معتبر داشته باشد؛ تصویرسازی معنایی می‌تواند با یک icon آماده یا ترکیب خلاقانه primitiveهای عمومی ساخته شود و هیچ‌کدام اجباری نیست. گرافیک را مثل یک اثر موشن‌گرافیک واقعی کارگردانی کن، نه چند شکل پراکنده: یک عنصر قهرمانِ بزرگ و معنادار، عناصر ثانویه با مقیاس متفاوت، خطوط راهنما/مسیر، قاب‌بندی و جزئیات کوچک را با سلسله‌مراتب و فضای منفی ترکیب کن. از حداقل سه نوع متفاوت عنصر در هر صحنه استفاده کن؛ ترکیب و جایگاه عناصر بین صحنه‌های متوالی تکراری نباشد. نزدیک‌ترین تصویرک معنایی را انتخاب کن؛ برای مفهوم‌های قابل تصویر، تصویرک دقیق و مشخص انتخاب کن؛ نماد عمومی lightbulb فقط وقتی مجاز است که واقعاً با مفهوم صحنه تناسب داشته باشد. از wave، polygon، hexagon و star فقط برای تکمیل ترکیب‌بندی استفاده کن، نه جایگزین تصویرک معنایی. از مستطیل بزرگ و مات پشت متن، دایره/بیضی تزئینیِ بی‌ارتباط، چند خط و نقطهٔ تکراری یا قاب‌های کلیشه‌ای پرهیز کن. graphicElements را با x,y,width,height درصدی، رنگ‌های هماهنگ، opacity و motion هدفمند طراحی کن؛ عناصر نباید متن را بپوشانند یا از کادر خارج شوند. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
+        const repairPrompt="فقط طرح قبلی را با تمرکز بر خطای اعتبارسنجی اصلاح کن. بریف اصلی کاربر: "+String(briefInput?.value||"")+"\nخطای دقیق: "+validationReason+". خطا را دقیقاً بر اساس نام فیلد اصلاح کن و به بخش‌های سالم دست نزن: اگر خطا graphicElements[].symbol است، فقط نماد را به نزدیک‌ترین نماد پشتیبانی‌شده تبدیل کن (smartphone/mobile/cellphone به phone، coffee به cup، sparkle به sun و star/stars به trophy؛ هرگز از sparkle یا star به‌عنوان symbol استفاده نکن؛ sparkle فقط افکت صوتی مجاز است)؛ اگر graphicElements.count<4 یا graphicElements.count>16 است، فقط همان صحنهٔ بدون عکس را با ۴ تا ۸ عنصر گرافیکی معتبر و حداقل سه نوع متفاوت عنصر کامل کن؛ استفاده از icon آماده اجباری نیست و می‌توانی تصویرسازی معنایی را با ترکیب path و ring و chevron و سایر primitiveهای پشتیبانی‌شده بسازی؛ اگر خطا مربوط به فیلدهای لایه یا enum است، فقط همان مقدار نامعتبر را به نزدیک‌ترین مقدار مجاز تبدیل کن. اگر خطا شامل «هم‌خوانی کافی ندارد» است، موضوع دقیق و اسم‌های اصلی بریف کاربر را در creativeBrief.title و creativeBrief.keyMessage و دست‌کم یک لایه متنی مرتبط صریحاً حفظ کن؛ موضوع مشخص را به یک دسته کلی و مبهم تبدیل نکن. اگر خطا شامل «محتوای اصلی»، requiredContent، «نکته ضروری» یا پوشش بریف است، متن صحنه‌ها را با مراجعه هم‌زمان به بریف اصلی کاربر و creativeBrief.contentOutline اصلاح کن: عبارت کاملِ نقل‌شده پس از «محتوای اصلی» یک الزام واقعی است و تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود، نه فقط در metadata یا عنوان؛ نکته جاافتاده را در یک یا چند لایه کوتاه و خوانا بیاور، از تکرار و توضیح غیرضروری خودداری کن و هیچ دستور تولیدی را به متن روی تصویر تبدیل نکن. فقط وقتی خطا صریحاً به requiredContent، «محتوای اصلی» یا متن ضروری اشاره می‌کند، متن صحنه را برای پوشش همان نکته اصلاح کن. خطای نماد یا شکل را با افزودن متن حل نکن و روایت، متن‌های درست، عکس‌ها و زمان‌بندی صحنه‌های سالم را بازنویسی نکن. ساختار روایت، عکس‌ها، مدت کل و مدت صحنه‌ها را حفظ کن و فقط در صورت ضرورت متن یا صحنه را اصلاح کن. خروجی یک JSON کامل و معتبر با schema nava.video.scene-plan.v1 باشد و فیلدهای الزامی طرح قبلی را نگه دارد. creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience و keyMessage و narrative و visualDirection و typographyDirection را با رشته‌های غیرخالی ارائه کن؛ contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی و غیرخالی باشد؛ در کلیپ بدون عکس graphicDirection نیز باید رشته‌ای غیرخالی و اختصاصی موضوع باشد؛ اگر هرکدام در طرح قبلی ناقص است، فقط همان بخش را با اتکا به بریف اصلی و صحنه‌های موجود تکمیل کن؛ briefInterpretation را با copyMode برابر generate یا verbatim و requiredContent فقط شامل نکته‌های واقعی بریف بازسازی کن. textPersistence=replace. افکت صوتی هر صحنه را از enum مجاز page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type انتخاب کن و imageSoundDelay و imageSoundReason را بده. هر صحنه بدون عکس باید ۴ تا ۸ graphicElements معتبر داشته باشد؛ تصویرسازی معنایی می‌تواند با یک icon آماده یا ترکیب خلاقانه primitiveهای عمومی ساخته شود و هیچ‌کدام اجباری نیست. گرافیک را مثل یک اثر موشن‌گرافیک واقعی کارگردانی کن، نه چند شکل پراکنده: یک عنصر قهرمانِ بزرگ و معنادار، عناصر ثانویه با مقیاس متفاوت، خطوط راهنما/مسیر، قاب‌بندی و جزئیات کوچک را با سلسله‌مراتب و فضای منفی ترکیب کن. از حداقل سه نوع متفاوت عنصر در هر صحنه استفاده کن؛ ترکیب و جایگاه عناصر بین صحنه‌های متوالی تکراری نباشد. برای هر صحنه ابتدا یک تصویر ذهنی دقیق از شیء و کنش اصلی بساز. فقط وقتی از icon استفاده کن که همان تصویرک واقعاً با شیء/کنش صحنه منطبق باشد؛ هرگز یک نماد کلی یا صرفاً هم‌دسته را جایگزین شیء دقیق نکن. اگر تصویرک دقیق در کتابخانه موجود نیست، icon را حذف کن و خودت با ترکیب چند path بسته/باز، خط، منحنی و شکل پایه، سیلوئت قابل‌شناسایی همان شیء یا کنش را بساز؛ از جمله‌بندی بصری انتزاعی و تزئینات بی‌ربط به‌جای سوژه پرهیز کن. شکل‌های مسیرمحور باید شبیه خود شیء باشند، نه صرفاً خطوط تزئینی. هیچ نماد موضوعی را از روی حدس یا تطبیق کلمه‌ای انتخاب نکن. از wave، polygon، hexagon و star فقط برای تکمیل ترکیب‌بندی استفاده کن، نه جایگزین تصویرک معنایی. از مستطیل بزرگ و مات پشت متن، دایره/بیضی تزئینیِ بی‌ارتباط، چند خط و نقطهٔ تکراری یا قاب‌های کلیشه‌ای پرهیز کن. graphicElements را با x,y,width,height درصدی، رنگ‌های هماهنگ، opacity و motion هدفمند طراحی کن؛ عناصر نباید متن را بپوشانند یا از کادر خارج شوند. enumها و محدودیت‌های رندر را تغییر نده. هیچ توضیحی بیرون JSON ننویس. JSON قبلی برای اصلاح: "+String(reply||"").slice(0,14000);
         if(window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:naviVisionImages}))return;
       }
       smartAutoBuild=false;

@@ -63,17 +63,7 @@ test("NAVI includes people, movement, health and finance PNG illustrations with 
   assert.ok(manifest.assets.every(asset => asset.format === "png" && asset.path.endsWith(".png")));
 });
 
-test("NAVI chooses new PNG people and topic illustrations from scene meaning", () => {
-  for (const expression of [
-    /دویدن[\s\S]*?return \["person-running"\]/,
-    /عضله[\s\S]*?return \["muscle"\]/,
-    /معلم[\s\S]*?return \["teacher"\]/,
-    /دانشمند[\s\S]*?return \["scientist"\]/,
-    /هنرمند[\s\S]*?return \["artist"\]/,
-    /درآمد[\s\S]*?return \["money-bag"\]/,
-    /پرستار[\s\S]*?return \["person-health-worker"\]/
-  ]) assert.match(video, expression);
-});
+
 
 test("NAVI preloads all scene PNG illustrations before preview and final recording", () => {
   assert.match(video, /async function preloadNaviIllustrations\(story\)/);
@@ -107,10 +97,10 @@ test("NAVI varies no-photo hero composition beyond a fixed centered halo", () =>
   assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
 });
 
-test("NAVI replaces valid but semantically unrelated hero icons with the scene's matching PNG", () => {
-  assert.match(video, /نیمرو\|تخم\.\?مرغ\|املت\|کباب\|آشپزی[\s\S]*?return \["cookingpot"\]/);
-  assert.match(video, /The scene's semantic subject is authoritative/);
-  assert.match(video, /const matchingIcons = existingIcons\.filter/);
-  assert.match(video, /existingIcons\[0\]\.symbol = semanticSymbols\[0\]/);
-  assert.match(video, /for \(const icon of existingIcons\.slice\(1\)\)/);
+test("NAVI does not replace scene-authored visual concepts with keyword-based category icons", () => {
+  assert.match(video, /The creative model owns scene-specific visual meaning/);
+  assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
+  assert.ok(video.includes("elements.splice(i, 1)"));
+  assert.match(video, /اگر تصویرک دقیق در کتابخانه موجود نیست/);
+  assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });

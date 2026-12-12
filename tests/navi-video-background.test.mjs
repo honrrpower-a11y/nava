@@ -56,19 +56,15 @@ test("NAVI object-shaped solid backgrounds normalize to the renderer contract", 
   assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
 });
 
-test("no-photo video scenes support topic-matched built-in Canvas illustrations", () => {
-  const symbols = ["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"];
-  for (const symbol of symbols) {
-    assert.ok(video.includes(`element.symbol==="${symbol}"`), `Missing Canvas vector renderer for ${symbol}`);
-    assert.ok(video.includes(`"${symbol}"`), `Missing allowed symbol ${symbol}`);
-  }
-  assert.match(video, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
-  assert.match(video, /graphicElements\.length<4\|\|graphicElements\.length>16/);
-  assert.match(video, /نزدیک‌ترین تصویرک معنایی را انتخاب کن/);
-  assert.match(video, /style==="glass"/);
-  assert.match(video, /rgba\(255,255,255,\.46\)/);
-  assert.match(video, /"glass"/);
-  assert.match(video, /artDirection/);
+test("no-photo scenes preserve NAVI-authored meaning and use only supported local illustrations or Canvas primitives", () => {
+  assert.match(video, /The creative model owns scene-specific visual meaning/);
+  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists[\s\S]*?replace its chosen illustration/);
+  assert.match(video, /Keep only supported local PNG symbols/);
+  assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
+  assert.match(video, /graphicElements\.length<4/);
+  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)/);
+  assert.match(video, /function drawNaviGraphicFallback/);
+  assert.match(video, /style==="editorial"/);
   assert.match(video, /style==="glass"/);
   assert.match(video, /Canvas/);
   assert.doesNotMatch(app, /راهنمای ویژه استودیوی ویدئو: تو خودت کارگردان/);
@@ -168,15 +164,18 @@ test("NAVI accepts sound cues already implemented by the audio renderer", () => 
   assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"\]/);
 });
 
-test("NAVI normalizes unsupported semantic icon aliases before renderer validation", () => {
-  assert.match(video, /coffee:"cup",smartphone:"phone",mobile:"phone"/);
-  assert.match(video, /element\.symbol = aliases\[symbol\] \|\| symbol/);
-  assert.match(video, /Unknown subjects must not be misrepresented as a lightbulb/);
+test("NAVI retains only supported local illustration aliases without inventing topic icons", () => {
+  assert.match(video, /smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone"/);
+  assert.match(video, /coffee: "cup", notebook: "laptop"/);
+  assert.match(video, /const normalized = aliases\[symbol\] \|\| symbol/);
+  assert.match(video, /if \(!hasLocalIllustration\) \{[\s\S]*?elements\.splice\(i, 1\)/);
+  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists/);
 });
 
 test("NAVI repairs missing no-photo graphic icons and minimum primitives without another model round-trip", () => {
   assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
-  assert.match(video, /Do not inject a generic icon when the subject has no matching illustration/);
+  assert.match(video, /Do not infer a subject[\s\S]*?replace its chosen illustration with a broad category icon/);
+  assert.match(video, /Keep only supported local PNG symbols/);
   assert.match(video, /for \(const shape of safeShapes\)/);
   assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست"), "No-photo graphics must be repaired before completeness validation.");
 });
@@ -275,20 +274,12 @@ test("NAVI video font selection distinguishes artistic, nostalgic, emotional, na
   assert.match(video, /requested!==\"auto\"/);
 });
 
-test("NAVI no-photo scenes use scene-local semantic graphics without injecting unrelated icons", () => {
-  assert.match(video, /const sceneContext = normalizeSemanticText/);
-  assert.match(video, /creativeBrief\.contentOutline\?\.\[sceneIndex\]/);
-  assert.doesNotMatch(video, /\.\.\.\(creativeBrief\.contentOutline \|\| \[\]\)/);
-  assert.match(video, /findSemanticSymbols\(sceneContext\)/);
-  assert.match(video, /findSemanticSymbols\(briefContext\)/);
-  assert.match(video, /نماد هر صحنه را فقط از مفهوم همان صحنه/);
-  assert.match(video, /The scene's semantic subject is authoritative/);
-  assert.match(video, /const matchingIcons = existingIcons\.filter/);
-  assert.match(video, /existingIcons\[0\]\.symbol = semanticSymbols\[0\]/);
-  assert.match(video, /existingIcons\.slice\(1\)/);
-  assert.doesNotMatch(video, /semanticSymbols\.forEach/);
-  assert.match(video, /else if \(elements\.length < 13\)/);
-  assert.match(video, /type: "icon", symbol: semanticSymbols\[0\], x: 78, y: 22/);
+test("NAVI lets its creative plan author scene-specific illustrations without keyword substitution", () => {
+  assert.match(video, /The creative model owns scene-specific visual meaning/);
+  assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
+  assert.ok(video.includes("elements.splice(i, 1)"));
+  assert.ok(video.includes("خودت با ترکیب چند path بسته/باز"));
+  assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
 test("NAVI normalizes unsupported decorative star symbols before scene validation", () => {
