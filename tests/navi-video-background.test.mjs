@@ -423,7 +423,7 @@ test("NAVI no-photo graphics require a semantic focal visual instead of decorati
   assert.match(video, /function hasSemanticHeroGraphic/);
   assert.ok(video.includes('element?.type==="icon"'));
   assert.match(video, /naviIllustrationIds/);
-  assert.match(video, /Never manufacture decorative geometry/);
+  assert.ok(video.includes("هرگز برای رسیدن به تعداد ثابت شکل اضافه نکن"));
   assert.doesNotMatch(video, /graphicElements\.length<4/);
   assert.doesNotMatch(video, /graphicElements\.count<4/);
   assert.doesNotMatch(video, /const safeShapes = \[/);
