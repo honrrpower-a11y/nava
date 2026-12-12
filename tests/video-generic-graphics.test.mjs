@@ -27,7 +27,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-canvas-drawing-language-20261213-1/);
+  assert.match(html, /video-studio\.js\?v=navi-layered-canvas-20261213-1/);
 });
 
 
