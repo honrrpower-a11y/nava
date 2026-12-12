@@ -1282,6 +1282,9 @@
       const isFilledPanel=(element.type==="rect"||element.type==="bar")&&element.filled!==false;
       const panelArea=(Number(element.width)||0)*(Number(element.height)||0);
       const color=/^#[0-9a-f]{6}$/i.test(String(element.color||""))?element.color:"#e5bd62";
+      const strokeColor=/^#[0-9a-f]{6}$/i.test(String(element.strokeColor||""))?element.strokeColor:color;
+      const fillColor=/^#[0-9a-f]{6}$/i.test(String(element.fillColor||""))?element.fillColor:color;
+      const fillGradient=element.fillGradient&&typeof element.fillGradient==="object"?element.fillGradient:null;
       const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
       const luminance=(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2])/255;
       if(isFilledPanel&&panelArea>=520&&rawOpacity>=.38&&luminance<.30)return;
@@ -1292,7 +1295,12 @@
       const pulse=motion==="pulse"?1+.055*Math.sin((Number(elapsed)||0)*2.4+index):1;
       const reveal=motion==="draw"?Math.max(.08,progress):1;
       ctx.save();ctx.translate(x+bw/2,y+bh/2+drift);ctx.rotate((Number(element.rotation)||0)*Math.PI/180);ctx.scale(pulse,pulse);
-      ctx.globalAlpha=opacity*reveal;ctx.strokeStyle=color;ctx.fillStyle=color;
+      ctx.globalAlpha=opacity*reveal;ctx.strokeStyle=strokeColor;ctx.fillStyle=fillColor;
+      if(fillGradient&&/^#[0-9a-f]{6}$/i.test(String(fillGradient.startColor||""))&&/^#[0-9a-f]{6}$/i.test(String(fillGradient.endColor||""))){
+        const direction=String(fillGradient.direction||"diagonal");
+        const coords=direction==="vertical"?[-bw/2,-bh/2,-bw/2,bh/2]:direction==="horizontal"?[-bw/2,-bh/2,bw/2,-bh/2]:[-bw/2,-bh/2,bw/2,bh/2];
+        const gradient=ctx.createLinearGradient(...coords);gradient.addColorStop(0,fillGradient.startColor);gradient.addColorStop(1,fillGradient.endColor);ctx.fillStyle=gradient;
+      }
       ctx.lineWidth=Math.max(1,w*Math.max(.08,Math.min(2.5,Number(element.strokeWidth)||.35))/100);
       const filled=element.filled!==false;
       switch(element.type){
