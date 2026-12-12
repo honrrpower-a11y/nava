@@ -31,12 +31,12 @@ test("generic path graphics remain local and deterministic without image-generat
 
 
 test("missing no-photo graphicReason is repaired without hard-coded semantic topic inference", () => {
-  const repairAt = video.indexOf("if (!String(scene.graphicReason || \\"\\").trim())");
+  const repairAt = video.indexOf('if (!String(scene.graphicReason || "").trim())');
   const elementsAt = video.indexOf("scene.graphicElements = elements.slice(0, 16);");
   assert.ok(elementsAt >= 0 && repairAt > elementsAt);
-  assert.match(video, /scene\\.graphicReason = "برای نمایش "/);
-  assert.match(video, /تصویرسازی اختصاصی با مسیرها و شکل‌های برداری/);
-  assert.doesNotMatch(video, /semanticSymbols|normalizeSemanticText/);
+  assert.ok(video.includes('scene.graphicReason = "برای نمایش "'));
+  assert.ok(video.includes("تصویرسازی اختصاصی با مسیرها و شکل‌های برداری"));
+  assert.ok(!video.includes("semanticSymbols") && !video.includes("normalizeSemanticText"));
 });
 
 
