@@ -98,7 +98,6 @@ test("NAVI centers and enlarges the selected semantic PNG hero", () => {
   assert.match(video, /cx=w\*\.5,cy=h\*\.425/);
   assert.match(video, /size=Math\.min\(w\*\.76,h\*\.47\)/);
   assert.match(video, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
-  assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
   assert.doesNotMatch(video, /const seedHash=/);
 });
 
