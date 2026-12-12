@@ -1440,7 +1440,7 @@
   function drawBookTestFrame(w,h){
     const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#101a32");bg.addColorStop(.55,"#182c49");bg.addColorStop(1,"#0a1222");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
     const glow=ctx.createRadialGradient(w*.5,h*.43,10,w*.5,h*.43,Math.max(w,h)*.48);glow.addColorStop(0,"rgba(95,174,205,.24)");glow.addColorStop(1,"rgba(95,174,205,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-    const scale=Math.min(w/1080,h/1920);ctx.save();ctx.translate(w/2,h*.49);ctx.scale(scale,scale);ctx.rotate(-.045);
+    const scale=Math.min(w/760,h/1050);ctx.save();ctx.translate(w/2,h*.49);ctx.scale(scale,scale);ctx.rotate(-.045);
     ctx.save();ctx.shadowColor="rgba(0,0,0,.48)";ctx.shadowBlur=58;ctx.shadowOffsetY=42;ctx.fillStyle="#050b16";ctx.beginPath();ctx.ellipse(20,390,330,58,0,0,Math.PI*2);ctx.fill();ctx.restore();
     // Thick page block, visible along the top and fore-edge.
     ctx.fillStyle="#d9d2bc";ctx.beginPath();ctx.moveTo(-255,-340);ctx.lineTo(286,-340);ctx.lineTo(310,-300);ctx.lineTo(310,338);ctx.lineTo(-255,338);ctx.closePath();ctx.fill();
