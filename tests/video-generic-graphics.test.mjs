@@ -56,7 +56,14 @@ test("NAVI graphic type and icon contracts stay aligned through normalization an
   assert.match(video, /تمام اجزای کلیدی آن باید در لایه متنی صحنه مرتبط منعکس شود/);
 });
 
-test("semantic person and closed-path heroes receive renderer-safe minimum dimensions", () => {\n  assert.match(video, /const semanticHero = element\\.type === "person" \\|\\| \\(element\\.type === "path" && element\\.closed === true/);\n  assert.match(video, /minHeroWidth = semanticHero \\? 18 : \\.5, minHeroHeight = semanticHero \\? 24 : \\.5/);\n  assert.match(video, /width:number\\(element\\.width,semanticHero\\?28:12,minHeroWidth,100\\)/);\n  assert.match(video, /height:number\\(element\\.height,semanticHero\\?36:8,minHeroHeight,100\\)/);\n});\n\ntest("semantic PNG illustrations are promoted to a large no-photo scene focal point", () => {
+test("semantic person and closed-path heroes receive renderer-safe minimum dimensions", () => {
+  assert.match(video, /const semanticHero = element\\.type === "person" \\|\\| \\(element\\.type === "path" && element\\.closed === true/);
+  assert.match(video, /minHeroWidth = semanticHero \\? 18 : \\.5, minHeroHeight = semanticHero \\? 24 : \\.5/);
+  assert.match(video, /width:number\\(element\\.width,semanticHero\\?28:12,minHeroWidth,100\\)/);
+  assert.match(video, /height:number\\(element\\.height,semanticHero\\?36:8,minHeroHeight,100\\)/);
+});
+
+test("semantic PNG illustrations are promoted to a large no-photo scene focal point", () => {
   const start = video.indexOf("function drawNaviGraphicFallback");
   const end = video.indexOf("function drawFrame", start);
   assert.ok(start >= 0 && end > start, "Could not locate the no-photo graphic renderer.");
