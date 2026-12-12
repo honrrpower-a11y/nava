@@ -104,3 +104,12 @@ test("NAVI does not replace scene-authored visual concepts with keyword-based ca
   assert.match(video, /اگر تصویرک دقیق در کتابخانه موجود نیست/);
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
+
+test("NAVI video prompt exposes the actual local PNG inventory and requires a semantic hero icon when a matching asset exists", async () => {
+  const navi = await readFile(new URL("../modules/navi.js", import.meta.url), "utf8");
+  const requiredIds = ["carrot", "tomato", "brain", "laptop", "desktop-computer", "robot", "person-running", "muscle", "teacher", "scientist", "anatomical-heart", "books", "camera", "musical-notes"];
+  for (const id of requiredIds) assert.ok(navi.includes(id + " ("), "NAVI prompt inventory is missing " + id);
+  assert.match(navi, /برای هر صحنه بدون عکس، اگر یک PNG دقیق یا بسیار نزدیک در این فهرست وجود دارد، استفاده از آن اجباری است/);
+  assert.match(navi, /دست‌کم یک graphicElement با type=icon و symbol برابر شناسه دقیق PNG بساز/);
+  assert.match(navi, /هرگز با خط و دایره و مربع عمومی جای سوژه را پر نکن/);
+});
