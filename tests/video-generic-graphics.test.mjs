@@ -87,10 +87,16 @@ test("human motion scenes render an articulated semantic person instead of a cir
 });
 
 
-test("NAVI video planning always exits review when a response is lost", () => {
+test("NAVI video planning always exits review when a response is lost or empty", () => {
   assert.match(video, /function armNaviPlanResponseWatchdog\(/);
   assert.match(video, /118000\);/);
   assert.match(video, /clearNaviPlanResponseWatchdog\(\)/);
   assert.match(video, /پاسخ NAVI به درخواست طراحی ویدئو دریافت نشد/);
   assert.match(video, /if\(submitted\)armNaviPlanResponseWatchdog\(\)/);
+  const start = video.indexOf('window.addEventListener("nava:navi-reply"');
+  const end = video.indexOf('manualMotionInput?.addEventListener', start);
+  const handler = video.slice(start, end);
+  assert.ok(handler.includes('const rawReply=event.detail.reply'));
+  assert.ok(!handler.includes("if(!reply)return;"), "Empty replies must not cancel the watchdog and leave smartAutoBuild active.");
+  assert.ok(handler.includes("if(!applied&&naviPlanRetryCount<2"), "Empty replies must enter bounded automatic repair.");
 });
