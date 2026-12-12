@@ -10,8 +10,8 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
     assert.ok(video.includes(`case "${primitive}"`), `Missing Canvas renderer for ${primitive}`);
     assert.ok(video.includes(`"${primitive}"`), `Missing normalized/validated primitive ${primitive}`);
   }
-  assert.match(video, /points\.length<2\|\|element\.points\.length>24/);
-  assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
+  assert.match(video, /element\.commands\.length<=64/);
+  assert.match(video, /Number\(command\[key\]\)>=-1&&Number\(command\[key\]\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
   assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
   assert.match(video, /اگر یک PNG دقیق یا بسیار نزدیک به سوژه وجود دارد، استفاده از آن اجباری است/);
@@ -26,7 +26,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-mountain-canvas-test-20261212-1/);
+  assert.match(html, /video-studio\.js\?v=navi-canvas-drawing-language-20261213-1/);
 });
 
 
@@ -91,4 +91,19 @@ test("direct mountain preview draws a recognizable alpine landscape without imag
 
 test("graphic-only NAVI scenes survive story filtering and reach Canvas drawing", () => {
   assert.match(video, /graphicElements\.length\|\|s\.frame/);
+});
+
+
+test("NAVI Canvas drawing language executes bounded semantic vector commands", () => {
+  const start = video.indexOf('case "path":{');
+  const end = video.indexOf('case "polygon":', start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = video.slice(start, end);
+  for (const command of ["quadraticCurveTo", "bezierCurveTo", "ellipse", 'op==="M"', 'op==="C"', 'op==="Q"']) {
+    assert.ok(renderer.includes(command), "Missing Canvas drawing command: " + command);
+  }
+  assert.match(video, /element\.commands\.length<=64/);
+  assert.match(video, /commands شامل ۴ تا ۴۰ دستور/);
+  assert.match(video, /هیچ JavaScript خام، eval/);
+  assert.doesNotMatch(renderer, /eval\(|new Function|fetch\(/);
 });

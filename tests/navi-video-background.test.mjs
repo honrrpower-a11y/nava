@@ -45,7 +45,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-mountain-canvas-test-20261212-1/);
+    assert.match(html, /video-studio\.js\?v=navi-canvas-drawing-language-20261213-1/);
 });
 
 
@@ -278,7 +278,7 @@ test("NAVI lets its creative plan author scene-specific illustrations without ke
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
   assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.ok(video.includes("خودت با ترکیب چند path بسته/باز"));
+  assert.ok(video.includes("خودت با چند path مستقل و هم‌پوشان"));
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
