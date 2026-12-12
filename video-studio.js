@@ -453,6 +453,10 @@
         backgroundColor = background;
         background = "solid";
       }
+      // Resolve duration before normalizing layers: their delay is clamped
+      // against this value, so declaring it after the map triggers a TDZ error
+      // and rejects every otherwise-valid NAVI scene plan.
+      const sceneDuration = Math.max(0.1, Math.min(3600, Number(scene.duration) || 4));
       const safeLayers = layers.map(layer => ({
         ...layer,
         text: typeof layer?.text === "string" ? layer.text : String(layer?.text ?? ""),
@@ -473,7 +477,6 @@
         color: /^#[0-9a-f]{6}$/i.test(String(layer.color || "")) ? layer.color : "#ffffff",
         underline: layer.underline ?? false
       }));
-      const sceneDuration = Math.max(0.1, Math.min(3600, Number(scene.duration) || 4));
       const safeHex = (value, fallback) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value) : fallback;
       return {
         ...scene,
