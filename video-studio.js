@@ -1210,29 +1210,25 @@
     // Give each no-photo scene one unmistakable semantic focal illustration.
     // NAVI still chooses the symbol in its scene brief; the renderer gives that
     // chosen local PNG a deliberate hero composition instead of leaving it tiny.
-    const heroIconIndex=elements.findIndex(element=>{
-      if(element?.type!=="icon")return false;
+    const availableHeroes=elements.map((element,index)=>{
+      if(element?.type!=="icon")return null;
       const id=naviIllustrationIds[String(element.symbol||"").toLowerCase()];
       const image=id?naviIllustrationCache.get(id):null;
-      return Boolean(image?.complete&&image.naturalWidth>0);
-    });
+      if(!image?.complete||image.naturalWidth<=0)return null;
+      const role=String(element.role||"").toLowerCase();
+      const priority=String(element.priority||"").toLowerCase();
+      const explicitHero=element.hero===true||role==="hero"||role==="primary"||priority==="hero"||priority==="primary";
+      return {index,explicitHero,priorityScore:explicitHero?1:0};
+    }).filter(Boolean).sort((a,b)=>b.priorityScore-a.priorityScore||a.index-b.index);
+    const heroIconIndex=availableHeroes.length?availableHeroes[0].index:-1;
     if(heroIconIndex>=0){
       const hero=elements[heroIconIndex],id=naviIllustrationIds[String(hero.symbol||"").toLowerCase()];
       const image=naviIllustrationCache.get(id),accent=/^#[0-9a-f]{6}$/i.test(String(hero.color||scene.accentColor||""))?(hero.color||scene.accentColor):"#e5bd62";
-      // Choose a repeatable art-directed composition from this scene's meaning,
-      // not a fixed centered badge. The same brief always renders consistently.
-      const seed=[scene?.title,scene?.graphicReason,scene?.graphicDirection,hero.symbol,sceneIndex].join("|");
-      let seedHash=2166136261;
-      for(let i=0;i<seed.length;i++){seedHash^=seed.charCodeAt(i);seedHash=Math.imul(seedHash,16777619);}
-      const composition= Math.abs(seedHash>>>0)%4;
-      const layouts=[
-        {x:.5,y:.405,scale:.60,shape:"orbit"},
-        {x:.32,y:.415,scale:.54,shape:"bracket"},
-        {x:.68,y:.415,scale:.54,shape:"orbit"},
-        {x:.5,y:.405,scale:.58,shape:"pedestal"}
-      ];
-      const layout=layouts[composition],cx=w*layout.x,cy=h*layout.y;
-      const size=Math.min(w*layout.scale,h*.37),radius=size*.62;
+      // A selected local PNG is the actual scene subject, not a small decorative icon.
+      // Keep it large and centered, matching the proven computer-hero composition.
+      const composition=0,cx=w*.5,cy=h*.425;
+      const size=Math.min(w*.76,h*.47),radius=size*.62;
+      const layout={shape:"orbit"};
       ctx.save();
       const halo=ctx.createRadialGradient(cx,cy,radius*.08,cx,cy,radius);
       halo.addColorStop(0,"rgba(255,255,255,.13)");halo.addColorStop(.58,accent+"24");halo.addColorStop(1,"rgba(255,255,255,0)");
