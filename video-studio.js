@@ -5,13 +5,13 @@
   const $=id=>root.querySelector("#"+id);
   const imageInput=$("navaVideoImage"),gifInput=$("navaVideoGif"),musicInput=$("navaVideoMusic"),canvas=$("navaVideoCanvas"),ctx=canvas.getContext("2d",{alpha:false});
   const previewBtn=$("navaVideoPreview"),renderBtn=$("navaVideoRender"),status=$("navaVideoStatus"),progress=$("navaVideoProgress"),result=$("navaVideoResult");
-  const bookTestRunBtn=$("navaVideoBookTestRun"),bookTestExitBtn=$("navaVideoBookTestExit");
+  const bookTestRunBtn=$("navaVideoBookTestRun"),bookTestExitBtn=$("navaVideoBookTestExit"),naviGraphicTestBtn=$("navaVideoGraphicTest");
   const titleInput=$("navaVideoTitle"),subtitleInput=$("navaVideoSubtitle"),durationInput=$("navaVideoDuration"),formatInput=$("navaVideoFormat"),motionInput=$("navaVideoMotion"),textInput=$("navaVideoText");
   const sceneList=$("navaVideoSceneList"),musicVolume=$("navaVideoMusicVolume"),fadeInput=$("navaVideoFade");
   const wordMotionInput=$("navaVideoWordMotion"),wordSpeedInput=$("navaVideoWordSpeed");
   let scenes=[],referenceVisionImages=[],referenceSummary="",musicUrl="",musicFile=null,musicElement=null,audioContext=null,audioSource=null,audioDestination=null,musicGain=null,previewMasterGain=null,previewMuted=false,previewFrame=0,recorder=null,chunks=[],recording=false,startedAt=0,previewing=false,previewOffset=0,outputUrl="",lowPowerRender=false;
   let previewLoopIndex=0,previewStoryForLoop=[],activeNaviRequestedDuration=null,activeNaviCreativeDefaults={photoText:true,imageSound:true};
-  let bookTestMode=false;
+  let bookTestMode=false,naviGraphicTestMode=false;
   // Conservative capability-based profiles keep weaker phones responsive.
   const deviceProfile=(()=>{
     const memory=Number(navigator.deviceMemory)||0,cores=Number(navigator.hardwareConcurrency)||0;
@@ -830,7 +830,7 @@
       },retryDelay);
       return;
     }
-    smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;
+    smartAutoBuild=false;smartAutoBuildMode=null;naviPlanRetryCount=0;naviAutoRenderPending=false;naviGraphicTestMode=false;
     resultStatusNavi("ارتباط با NAVI پس از تلاش‌های محدود ناموفق ماند: "+message+"؛ عکس‌ها و تحلیل آن‌ها حفظ شده‌اند. بعداً دوباره تلاش کن.");
   });
   window.addEventListener("nava:navi-reply",event=>{
@@ -855,11 +855,19 @@
       }
       smartAutoBuild=false;
       if(applied){
-        const doneStatus="طرح اختصاصی ناوی با موفقیت اعمال شد؛ "+storyCards().length+" صحنه آماده است و ساخت ویدئو آغاز می‌شود.";
-        resultStatusNavi(doneStatus);if(event.detail)event.detail.status=doneStatus;
-        naviAutoRenderPending=true;
-        setTimeout(()=>{if(!renderBtn.disabled)renderBtn.click();else{naviAutoRenderPending=false;say("طرح ناوی اعمال شد، اما دکمه ساخت هنوز مشغول است.");}},250);
+        if(naviGraphicTestMode){
+          naviGraphicTestMode=false;
+          const doneStatus="طرح گرافیکی NAVI اعمال شد؛ "+storyCards().length+" صحنه آماده است. در حال بارگذاری تصویرک‌ها و نمایش پیش‌نمایش؛ هنوز هیچ ویدئویی ساخته نمی‌شود.";
+          resultStatusNavi(doneStatus);if(event.detail)event.detail.status=doneStatus;
+          setTimeout(()=>{preview().catch(error=>{console.warn("NAVA NAVI graphic test preview:",error);resultStatusNavi("طرح ساخته شد، اما پیش‌نمایش گرافیکی کامل نشد: "+(error?.message||"خطای ناشناخته"));});},180);
+        }else{
+          const doneStatus="طرح اختصاصی ناوی با موفقیت اعمال شد؛ "+storyCards().length+" صحنه آماده است و ساخت ویدئو آغاز می‌شود.";
+          resultStatusNavi(doneStatus);if(event.detail)event.detail.status=doneStatus;
+          naviAutoRenderPending=true;
+          setTimeout(()=>{if(!renderBtn.disabled)renderBtn.click();else{naviAutoRenderPending=false;say("طرح ناوی اعمال شد، اما دکمه ساخت هنوز مشغول است.");}},250);
+        }
       }else{
+        naviGraphicTestMode=false;
         naviAutoRenderPending=false;
         const failedStatus=applyError
           ?"اعمال طرح ناوی با خطای اجرایی متوقف شد: "+applyError
@@ -1745,6 +1753,12 @@
   root.querySelectorAll("[data-video-tab]").forEach(btn=>btn.addEventListener("click",()=>{root.querySelectorAll("[data-video-tab]").forEach(b=>{const active=b===btn;b.classList.toggle("is-active",active);b.setAttribute("aria-selected",String(active));});root.querySelectorAll(".nava-video-panel").forEach(p=>{const active=p.id===btn.getAttribute("aria-controls");p.hidden=!active;p.classList.toggle("is-active",active);});if(sharedOutput&&btn.dataset.videoTab==="text")root.querySelector("#navaVideoPanelText").append(sharedOutput);}));
 
 
+  naviGraphicTestBtn?.addEventListener("click",()=>{
+    if(bookTestMode){resultStatusNavi("ابتدا از حالت آزمایش کتاب خارج شو.");return;}
+    if(!(briefInput?.value||"").trim()){resultStatusNavi("ابتدا موضوع آزمایش را در کادر NAVI بنویس؛ مثلاً «مربای هویج».");briefInput?.focus();return;}
+    naviGraphicTestMode=true;
+    root.querySelector("#navaVideoAskNavi")?.click();
+  });
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode();
     const normalizedCreativeBrief=userBrief.replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ");
@@ -1753,9 +1767,9 @@
     activeNaviCreativeDefaults={photoText:!explicitlyNoPhotoText,imageSound:!explicitlyNoImageSound};
     activeNaviOriginalBrief=userBrief;
     if(!userBrief&&!scenes.length){result.textContent="ابتدا ایده یا موضوع ویدئو را در کادر درخواست بنویس.";return;}
-    if(imageMode==="own"&&!scenes.length){result.textContent="روش عکس روی «عکس‌های خودم» تنظیم شده؛ ابتدا عکس‌هایت را انتخاب کن یا روش دیگری برگزین.";return;}
+    if(imageMode==="own"&&!scenes.length&&!naviGraphicTestMode){result.textContent="روش عکس روی «عکس‌های خودم» تنظیم شده؛ ابتدا عکس‌هایت را انتخاب کن یا روش دیگری برگزین.";return;}
     // No automatic image search or AI image generation: without user photos, use NAVA's procedural Canvas graphics.
-    const brief=userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.";
+    const brief=(userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.")+(naviGraphicTestMode?"\n\nاین یک آزمون اختصاصی اجرای گرافیک NAVI است. موضوع اصلی را دقیقاً حفظ کن و آن را به موضوع عمومی تبدیل نکن. بدون استفاده از عکس ورودی یا سرویس تولید تصویر، برای مربای هویج ۳ تا ۴ صحنهٔ بصری بساز. در صحنه‌های مرتبط از تصویرک‌های PNG محلی carrot، cookingpot و jar به‌عنوان سوژه‌های بزرگ و قابل‌شناسایی استفاده کن؛ اجاق گاز را با graphicElements مسیرمحور و شکل‌های Canvas به‌صورت واضح و قابل‌شناسایی رسم کن. شیشه باید حاوی مربای نارنجی باشد و مراحل آماده‌سازی، پخت و ریختن مربا را نشان بده. هر صحنه ترکیب‌بندی مستقل و سوژهٔ قهرمان معنادار داشته باشد؛ شکل‌های تزئینی جای سوژه را نگیرند. فقط طرح اجرایی معتبر nava.video.scene-plan.v1 تولید کن.":"");
     if(scenes.length&&!naviVideoAnalysisReady){result.textContent="ابتدا صبر کن تحلیل همه عکس‌ها کامل شود؛ اگر تحلیلی ناموفق بود عکس مشخص‌شده را دوباره انتخاب کن.";return;}
     const imageNames=scenes.map((scene,i)=>(i+1)+". "+String(scene.file?.name||("تصویر "+(i+1))).slice(0,120)+"\n"+String(scene.analysis?.report||"تحلیل محلی در دسترس نیست.").slice(0,900));
     const selectedMusicFile=musicFile;
