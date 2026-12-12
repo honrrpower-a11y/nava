@@ -1811,7 +1811,8 @@
     if(!plan||plan.schema!=="nava.video.scene-plan.v1"||!Array.isArray(plan.scenes)||plan.scenes.length!==4)return "پاسخ باید دقیقاً چهار برداشت مستقل داشته باشد.";
     for(let i=0;i<4;i++){
       const scene=plan.scenes[i],els=scene&&scene.graphicElements;
-      if(!Array.isArray(els)||els.length<3||els.length>24)return "تعداد لایه‌های گزینه "+(i+1)+" معتبر نیست.";
+      if(!Array.isArray(els))return "گزینه "+(i+1)+": فیلد graphicElements ارسال نشده یا آرایه نیست؛ پاسخ باید دقیقاً از نام همین فیلد استفاده کند (نه layers یا elements).";
+      if(els.length<3||els.length>24)return "گزینه "+(i+1)+": تعداد مسیرهای graphicElements برابر "+els.length+" است؛ حد مجاز ۳ تا ۲۴ مسیر است.";
       if(Array.isArray(scene.images)&&scene.images.length)return "استفاده از تصویر آماده در گزینه "+(i+1)+" مجاز نیست.";
       let closed=0,filled=0,curves=0;
       for(const el of els){
@@ -1923,7 +1924,7 @@
       "موضوع کاربر: "+topic,
       "موضوع را از نظر معنایی تحلیل کن و اجزای واقعی، ویژگی ظاهری، روابط فضایی و کنش را استخراج کن. هیچ نمونه موضوعی یا نگاشت ثابت استفاده نکن. دقیقاً چهار برداشت تصویری مستقل و واقعاً متفاوت از همان موضوع پیشنهاد بده.",
       "فقط pathهای Canvas از صفر بساز. PNG، SVG، عکس، تصویر آماده، icon و هر نوع عنصر غیر path ممنوع است. شکل تزئینی جای شیء واقعی را نگیرد. برای هر شیء پیچیده چند path هم‌پوشان بساز تا سیلوئت، سطح روشن و سایه، اجزای شاخص و جزئیات واقعی دیده شوند.",
-      "خروجی فقط JSON معتبر با schema nava.video.scene-plan.v1 و دقیقاً چهار scenes باشد. هر scene دارای graphicReason، title، images=[]، backgroundColor و ۳ تا ۲۴ graphicElements باشد. هر graphicElement فقط type=path، x,y,width,height درصدی، color هگز، opacity، filled بولی، rotation و commands داشته باشد. در هر گزینه دست‌کم دو path بسته وجود داشته باشد که حداقل یکی filled=true باشد؛ دست‌کم یک منحنی Q یا C در هر گزینه استفاده کن. هر path دارای ۲ تا ۶۴ فرمان باشد و با M آغاز شود. فرمان‌های مجاز M,L,Q,C,Z,E هستند؛ همه مختصات و شعاع‌ها عددی و در بازه -1 تا 1 باشند. سوژه اصلی باید بزرگ، واضح، رنگ‌آمیزی‌شده و در نگاه اول قابل تشخیص باشد؛ آن را به مثلث، چند خط یا اشکال تزئینی تقلیل نده.",
+      "خروجی فقط JSON معتبر با schema nava.video.scene-plan.v1 و دقیقاً چهار scenes باشد. در هر scene حتماً کلید graphicElements را دقیقاً با همین نام و به‌صورت آرایه بساز؛ از کلیدهای layers یا elements استفاده نکن. هر scene دارای graphicReason، title، images=[]، backgroundColor و حداقل ۵ graphicElements و حداکثر ۲۴ graphicElements باشد. هر graphicElement یک لایه مستقل از تصویر و فقط دارای type=path، x,y,width,height درصدی، color هگز، opacity، filled بولی، rotation و commands باشد؛ متن توضیحی را داخل graphicElements نگذار. هر گزینه باید دست‌کم ۵ مسیر مستقل و هم‌پوشان برای اجزای واقعی سوژه داشته باشد: سیلوئت اصلی، سطح یا بخش داخلی، سایه، جزئیات شاخص و عنصر تکمیلی. حداقل سه path بسته بساز که دست‌کم دو مورد filled=true باشند؛ حداقل دو منحنی Q یا C در هر گزینه استفاده کن. هر path دارای ۳ تا ۶۴ فرمان باشد و با M آغاز شود. فرمان‌های مجاز M,L,Q,C,Z,E هستند؛ همه مختصات و شعاع‌ها عددی و در بازه -1 تا 1 باشند. سوژه اصلی باید بزرگ، واضح، رنگ‌آمیزی‌شده و در نگاه اول قابل تشخیص باشد؛ آن را به مثلث، چند خط یا اشکال تزئینی تقلیل نده.",
       "هر چهار گزینه باید زاویه دید یا ترکیب‌بندی متفاوت داشته باشند و وفادار به همان موضوع بمانند. هیچ JavaScript خام، eval یا کد قابل اجرا تولید نکن؛ هیچ توضیحی بیرون JSON ننویس. خروجی فقط برای پیش‌نمایش ثابت در پنل آزمایش است؛ هیچ صحنه، کارت، تنظیم یا فایل ویدئویی را ایجاد یا تغییر نده."
     ].join("\n");
     resultStatusNavi("NAVI در حال طراحی چهار برداشت مستقل است…");
