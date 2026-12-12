@@ -57,10 +57,10 @@ test("NAVI graphic type and icon contracts stay aligned through normalization an
 });
 
 test("semantic person and closed-path heroes receive renderer-safe minimum dimensions", () => {
-  assert.match(video, /const semanticHero = element\\.type === "person" \\|\\| \\(element\\.type === "path" && element\\.closed === true/);
-  assert.match(video, /minHeroWidth = semanticHero \\? 18 : \\.5, minHeroHeight = semanticHero \\? 24 : \\.5/);
-  assert.match(video, /width:number\\(element\\.width,semanticHero\\?28:12,minHeroWidth,100\\)/);
-  assert.match(video, /height:number\\(element\\.height,semanticHero\\?36:8,minHeroHeight,100\\)/);
+  assert.ok(video.includes('const semanticHero = element.type === "person" || (element.type === "path" && element.closed === true'));
+  assert.ok(video.includes("const minHeroWidth = semanticHero ? 18 : .5, minHeroHeight = semanticHero ? 24 : .5;"));
+  assert.ok(video.includes("width:number(element.width,semanticHero?28:12,minHeroWidth,100)"));
+  assert.ok(video.includes("height:number(element.height,semanticHero?36:8,minHeroHeight,100)"));
 });
 
 test("semantic PNG illustrations are promoted to a large no-photo scene focal point", () => {
