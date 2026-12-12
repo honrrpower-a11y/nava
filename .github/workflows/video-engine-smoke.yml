@@ -292,7 +292,7 @@ jobs:
           assert.match(js, /plan\.textPersistence = "replace"/, "NAVI plans must replace previous scene text instead of accumulating it.");
           assert.match(js, /پایان صحنه متن‌های آن پاک شوند/, "Each photo/scene must display only its own text.");
           assert.match(js, /کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده/, "NAVI must use graphic design as a fallback when no suitable photo is available.");
-          assert.match(js, /قانون اجباری طراحی گرافیکی بدون عکس/, "No-photo NAVI plans must explicitly require designed graphic compositions.");
+          assert.match(js, /قانون طراحی تصویرسازی بدون عکس/, "No-photo NAVI plans must explicitly require semantic Canvas-path compositions.");
           assert.match(js, /artDirection: !hasImages/, "No-photo scenes must receive a non-none art direction before rendering.");          assert.match(js, /background: !hasImages && background === "default" \? "gradient" : background/, "No-photo scenes must not silently use the default plain background.");
           assert.match(js, /function drawNaviGraphicFallback\(sceneIndex,scene,elapsed\)/, "No-photo scenes must render visible designed graphic elements.");
           assert.match(js, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(/, "Graphic fallback must execute for every no-photo scene during rendering.");
