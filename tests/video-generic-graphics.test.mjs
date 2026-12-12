@@ -10,7 +10,7 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
     assert.ok(video.includes(`case "${primitive}"`), `Missing Canvas renderer for ${primitive}`);
     assert.ok(video.includes(`"${primitive}"`), `Missing normalized/validated primitive ${primitive}`);
   }
-  assert.match(video, /points\.length<2\|\|element\.points\.length>24/);
+  assert.match(video, /(element\\.commands\\.length>=2\\.\\.&&element\\.commands\\.length<=64)/);
   assert.match(video, /Number\(value\)>=-1&&Number\(value\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
   assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
@@ -103,7 +103,7 @@ test("NAVI Canvas drawing language executes bounded semantic vector commands", (
     assert.ok(renderer.includes(command), "Missing Canvas drawing command: " + command);
   }
   assert.match(video, /element\.commands\.length<=64/);
-  assert.match(video, /graphicElements فقط از typeهای/);
+  assert.match(video, /commands شامل ۴ تا ۴۰ دستور/);
   assert.match(video, /هیچ JavaScript خام، eval/);
   assert.doesNotMatch(renderer, /eval\(|new Function|fetch\(/);
 });
