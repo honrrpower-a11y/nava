@@ -103,17 +103,17 @@ test("NAVI does not replace scene-authored visual concepts with keyword-based ca
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
   assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.match(video, /اگر تصویرک دقیق در کتابخانه موجود نیست/);
+  assert.match(video, /برای هر صحنه ابتدا شیء و کنش اصلی را دقیق تحلیل کن/);
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
-test("NAVI video prompt exposes the actual local PNG inventory and requires a semantic hero icon when a matching asset exists", async () => {
+test("NAVI global prompt requires direct layered Canvas drawing for no-photo scenes", async () => {
   const navi = await readFile(new URL("../modules/navi.js", import.meta.url), "utf8");
   const requiredIds = ["carrot", "tomato", "brain", "laptop", "desktop-computer", "robot", "person-running", "muscle", "teacher", "scientist", "anatomical-heart", "books", "camera", "musical-notes"];
   for (const id of requiredIds) assert.ok(navi.includes(id + " ("), "NAVI prompt inventory is missing " + id);
-  assert.match(navi, /برای هر صحنه بدون عکس، اگر یک PNG دقیق یا بسیار نزدیک در این فهرست وجود دارد، استفاده از آن اجباری است/);
-  assert.match(navi, /دست‌کم یک graphicElement با type=icon و symbol برابر شناسه دقیق PNG بساز/);
-  assert.match(navi, /هرگز با خط و دایره و مربع عمومی جای سوژه را پر نکن/);
+  assert.match(navi, /در این مسیر هیچ PNG یا icon انتخاب نکن/);
+  assert.match(navi, /هر لایه یک path مستقل با commands از نوع M\/L\/Q\/C\/Z\/E باشد/);
+  assert.match(navi, /سیلوئت اصلی، حجم و سطوح، روشنایی، سایه، اجزای شاخص و جزئیات/);
 });
 
 
