@@ -459,8 +459,9 @@ test("no-photo video renderer uses only bundled PNG semantic illustrations", () 
 test("NAVI no-photo plan repair requests a semantic hero and preserves brief metadata", () => {
   assert.match(video, /graphicElements\.semanticHero/);
   assert.match(video, /یک تصویر اصلی معنادار/);
-  assert.match(video, /برای انسان از person با pose معتبر/);
-  assert.match(video, /سیلوئت همان شیء\/کنش را نشان دهد/);
+  assert.match(video, /function hasSemanticHeroGraphic/);
+  assert.match(video, /hero:true/);
+  assert.ok(video.includes('role:\\"hero\\"'));
   assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
