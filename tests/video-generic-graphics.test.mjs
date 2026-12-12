@@ -26,7 +26,7 @@ test("generic path graphics remain local and deterministic without image-generat
   assert.match(renderer, /ctx\.lineTo/);
   assert.match(renderer, /element\.closed===true/);
   assert.doesNotMatch(renderer, /fetch\(|XMLHttpRequest|Image\(/);
-  assert.match(html, /video-studio\.js\?v=navi-standalone-graphic-test-20261212-1/);
+  assert.match(html, /video-studio\.js\?v=navi-mountain-canvas-test-20261212-1/);
 });
 
 
@@ -76,4 +76,19 @@ test("general Persian education requests require explanatory layers, not title-o
   assert.match(video, /هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد/);
   assert.match(video, /lessonLayeredScenes/);
   assert.match(video, /minimumLessonWords/);
+});
+
+
+test("direct mountain preview draws a recognizable alpine landscape without image assets", () => {
+  assert.match(video, /function drawMountainTestFrame\(w,h\)/);
+  assert.match(video, /Snow cap follows the irregular summit ridge/);
+  assert.match(video, /Alpine forest silhouettes on both sides of the valley/);
+  assert.match(video, /A small climber gives the mountain a human scale/);
+  assert.match(video, /drawMountainTestFrame\(w,h\)/);
+  assert.match(html, /رسم مستقیم کوهستان/);
+  assert.doesNotMatch(video.slice(video.indexOf("function drawMountainTestFrame"), video.indexOf("  function drawFrame", video.indexOf("function drawMountainTestFrame"))), /new Image/);
+});
+
+test("graphic-only NAVI scenes survive story filtering and reach Canvas drawing", () => {
+  assert.match(video, /graphicElements\.length\|\|s\.frame/);
 });
