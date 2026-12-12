@@ -864,7 +864,7 @@
   });
   window.addEventListener("nava:navi-reply",event=>{
     // Never interpret a normal NAVI guidance reply as an executable scene plan.
-    if(event.detail?.videoPlan!==true||event.detail?.service!=="ویدئو و صدا")return;
+    if(event.detail?.videoPlan!==true)return; // videoPlan is the explicit routing contract; service labels may vary by page/context.
     clearNaviPlanResponseWatchdog();
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
     const reply=String(event.detail.reply||"").trim();
