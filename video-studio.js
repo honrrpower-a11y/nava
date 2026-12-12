@@ -1232,24 +1232,9 @@
       halo.addColorStop(0,"rgba(255,255,255,.13)");halo.addColorStop(.58,accent+"24");halo.addColorStop(1,"rgba(255,255,255,0)");
       ctx.fillStyle=halo;ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();
       ctx.lineWidth=Math.max(2,w*.003);ctx.strokeStyle=accent+"88";
-      if(layout.shape==="orbit"){
-        ctx.beginPath();ctx.arc(cx,cy,radius*.78,-Math.PI*.82,Math.PI*.72);ctx.stroke();
-        ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=Math.max(1,w*.0015);
-        ctx.beginPath();ctx.arc(cx,cy,radius*.91,Math.PI*.12,Math.PI*1.04);ctx.stroke();
-      }else if(layout.shape==="bracket"){
-        const half=size*.52,corner=size*.16;
-        ctx.beginPath();
-        [[cx-half,cy-half,cx-half+corner,cy-half],[cx-half,cy-half,cx-half,cy-half+corner],
-         [cx+half,cy-half,cx+half-corner,cy-half],[cx+half,cy-half,cx+half,cy-half+corner],
-         [cx-half,cy+half,cx-half+corner,cy+half],[cx-half,cy+half,cx-half,cy+half-corner],
-         [cx+half,cy+half,cx+half-corner,cy+half],[cx+half,cy+half,cx+half,cy+half-corner]]
-          .forEach(([x1,y1,x2,y2])=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();});
-        ctx.strokeStyle=accent+"55";ctx.beginPath();ctx.moveTo(cx+half+size*.12,cy-size*.48);ctx.lineTo(cx+half+size*.12,cy+size*.48);ctx.stroke();
-      }else{
-        ctx.strokeStyle=accent+"99";ctx.beginPath();ctx.ellipse(cx,cy+radius*.72,radius*.72,radius*.19,0,0,Math.PI*2);ctx.stroke();
-        ctx.strokeStyle="rgba(255,255,255,.3)";ctx.beginPath();ctx.ellipse(cx,cy+radius*.82,radius*.52,radius*.11,0,0,Math.PI*2);ctx.stroke();
-        for(let ray=0;ray<5;ray++){const angle=-Math.PI*.9+ray*Math.PI*.45;ctx.beginPath();ctx.moveTo(cx+Math.cos(angle)*radius*.95,cy+Math.sin(angle)*radius*.95);ctx.lineTo(cx+Math.cos(angle)*radius*1.13,cy+Math.sin(angle)*radius*1.13);ctx.stroke();}
-      }
+      ctx.beginPath();ctx.arc(cx,cy,radius*.78,-Math.PI*.82,Math.PI*.72);ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=Math.max(1,w*.0015);
+      ctx.beginPath();ctx.arc(cx,cy,radius*.91,Math.PI*.12,Math.PI*1.04);ctx.stroke();
       const iw=image.naturalWidth,ih=image.naturalHeight,scale=Math.min(size/iw,(size*.92)/ih),dw=iw*scale,dh=ih*scale;
       const progress=Math.max(0,Math.min(1,(Number(elapsed)||0)/Math.max(.1,Number(scene.duration)||1)));
       const floatY=Math.sin((Number(elapsed)||0)*1.25)*h*.006;
