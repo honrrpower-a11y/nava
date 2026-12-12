@@ -47,7 +47,7 @@ test("NAVI retry status remains in scope when a scene plan cannot be applied", (
 });
 
 test("live page loads the cache-busted NAVI video background normalization fix", () => {
-    assert.match(html, /video-studio\.js\?v=navi-empty-reply-review-recovery-20261212-1/);
+    assert.match(html, /video-studio\.js\?v=navi-video-hero-contract-20261212-2/);
 });
 
 
