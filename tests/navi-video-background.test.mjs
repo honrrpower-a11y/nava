@@ -272,17 +272,18 @@ test("NAVI video font selection distinguishes artistic, nostalgic, emotional, na
   assert.match(video, /requested!==\"auto\"/);
 });
 
-test("NAVI lets its creative plan author scene-specific illustrations without keyword substitution", () => {
-  assert.match(video, /The creative model owns scene-specific visual meaning/);
-  assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
-  assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.ok(video.includes("برای هر صحنه ابتدا شیء و کنش اصلی را دقیق تحلیل کن"));
-  assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
+test("NAVI lets its creative plan author scene-specific path illustrations without keyword substitution", () => {
+  assert.match(video, /graphicElements خودِ تصویر اصلی‌اند/);
+  assert.match(video, /ابتدا سوژه و کنش واقعی را تحلیل کن/);
+  assert.match(video, /همه اجزا فقط با type=path/);
+  assert.doesNotMatch(video, /findSemanticSymbols|semanticSymbols\[0\]/);
 });
 
-test("NAVI normalizes supported aliases before scene validation", () => {
-  assert.match(video, /const aliases = \{ smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone", coffee: "cup", notebook: "laptop" \}/);
-  assert.match(video, /const normalized = aliases\[symbol\] \|\| symbol/);
+test("NAVI normalizes supported path aliases before scene validation", () => {
+  assert.match(video, /const requestedType=rawType==="polyline"\?"path":rawType/);
+  assert.match(video, /if\(!type\)return null/);
+  assert.match(video, /Array\.isArray\(element\.commands\)\?"path":null/);
+  assert.doesNotMatch(video, /roundedrectangle:"rect"/);
 });
 
 test("NAVI and manual video text expose smart and manual Persian font choices", () => {
@@ -363,13 +364,11 @@ test("NAVI accepts semantic graphic symbols backed by bundled Fluent Emoji asset
 });
 
 
-test("no-photo graphic renderer suppresses dominant opaque dark panels but preserves small accents", () => {
+test("Canvas renderer suppresses dominant opaque dark panels while preserving small accents", () => {
   assert.match(video, /const isFilledPanel=\(element\.type==="rect"\|\|element\.type==="bar"\)&&element\.filled!==false/);
   assert.match(video, /panelArea>=520&&rawOpacity>=\.38&&luminance<\.30/);
-  assert.match(video, /پنل یا مستطیل سیاه\/تیره و ماتِ بزرگ پشت متن نساز/);
   assert.match(video, /if\(isFilledPanel&&panelArea>=520&&rawOpacity>=\.38&&luminance<\.30\)return/);
 });
-
 
 test("video brief typography directives stay local to the named section instead of changing every text layer", () => {
   assert.match(video, /هر خط یا بند می‌تواند یک درخواست جدا باشد/);
