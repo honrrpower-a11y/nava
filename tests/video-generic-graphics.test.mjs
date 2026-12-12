@@ -69,3 +69,15 @@ test("semantic PNG illustrations are promoted to a large no-photo scene focal po
   assert.match(renderer, /if\(index===heroIconIndex\)return/);
   assert.match(video, /drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
 });
+
+test("explicit NAVI hero PNG is prioritized and rendered large at the center", () => {
+  const start = video.indexOf("function drawNaviGraphicFallback");
+  const end = video.indexOf("function drawFrame", start);
+  const renderer = video.slice(start, end);
+  assert.match(renderer, /const availableHeroes=elements\.map/);
+  assert.match(renderer, /element\.hero===true\|\|role==="hero"/);
+  assert.match(renderer, /b\.priorityScore-a\.priorityScore/);
+  assert.match(renderer, /cx=w\*\.5,cy=h\*\.425/);
+  assert.match(renderer, /size=Math\.min\(w\*\.76,h\*\.47\)/);
+  assert.match(video, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
+});
