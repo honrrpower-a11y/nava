@@ -104,7 +104,7 @@ test("NAVI Canvas drawing language executes bounded semantic vector commands", (
     assert.ok(renderer.includes(command), "Missing Canvas drawing command: " + command);
   }
   assert.match(video, /element\.commands\.length<=64/);
-  assert.match(video, /هر path دارای ۲ تا ۶۴ فرمان/);
+  assert.match(video, /هر path دارای ۳ تا ۶۴ فرمان/);
   assert.match(video, /هیچ JavaScript خام، eval/);
   assert.doesNotMatch(renderer, /eval\(|new Function|fetch\(/);
 });
@@ -119,5 +119,8 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.match(experiment, /function showNaviGraphicTest/);
   assert.match(experiment, /document\.createElement\("canvas"\)/);
   assert.match(experiment, /plan\.scenes\.length!==4/);
+  assert.match(experiment, /فیلد graphicElements ارسال نشده/);
+  assert.match(experiment, /تعداد مسیرهای graphicElements برابر/);
+  assert.match(experiment, /از کلیدهای layers یا elements استفاده نکن/);
   assert.doesNotMatch(experiment, /storyCards\(|drawFrame\(|updateReady\(|addStoryBtn/);
 });
