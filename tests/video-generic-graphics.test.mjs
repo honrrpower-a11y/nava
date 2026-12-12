@@ -14,7 +14,7 @@ test("procedural video graphics expose reusable path, ring, and chevron primitiv
   assert.match(video, /Number\(command\[key\]\)>=-1&&Number\(command\[key\]\)<=1/);
   assert.match(video, /progressSegments=motion==="draw"\?segmentCount\*reveal:segmentCount/);
   assert.match(video, /graphicElements.length<4\|\|graphicElements.length>16/);
-  assert.match(video, /اگر یک PNG دقیق یا بسیار نزدیک به سوژه وجود دارد، استفاده از آن اجباری است/);
+  assert.match(video, /مسیر اصلی فقط type=path و commands است/);
   assert.doesNotMatch(video, /graphicElements\.icon\.missing/);
 });
 
