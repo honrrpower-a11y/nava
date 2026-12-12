@@ -92,3 +92,18 @@ test("direct mountain preview draws a recognizable alpine landscape without imag
 test("graphic-only NAVI scenes survive story filtering and reach Canvas drawing", () => {
   assert.match(video, /graphicElements\.length\|\|s\.frame/);
 });
+
+
+test("NAVI Canvas drawing language executes bounded semantic vector commands", () => {
+  const start = video.indexOf('case "path":{');
+  const end = video.indexOf('case "polygon":', start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = video.slice(start, end);
+  for (const command of ["quadraticCurveTo", "bezierCurveTo", "ellipse", 'op==="M"', 'op==="C"', 'op==="Q"']) {
+    assert.ok(renderer.includes(command), "Missing Canvas drawing command: " + command);
+  }
+  assert.match(video, /element\.commands\.length<=64/);
+  assert.match(video, /graphicElements فقط از typeهای/);
+  assert.match(video, /هیچ JavaScript خام، eval/);
+  assert.doesNotMatch(renderer, /eval\(|new Function|fetch\(/);
+});
