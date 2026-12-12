@@ -56,19 +56,15 @@ test("NAVI object-shaped solid backgrounds normalize to the renderer contract", 
   assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
 });
 
-test("no-photo video scenes support topic-matched built-in Canvas illustrations", () => {
-  const symbols = ["runner","dumbbell","barbell","yoga","ball","book","brain","leaf","chart","lightbulb","globe","puzzle","palette","image","code","wifi","ruler","gear","carrot","jar","cookingpot","apple","bread","cup","utensils","plane","suitcase","map","car","house","school","graduationcap","microscope","atom","stethoscope","heart","tooth","medicine","camera","music","microphone","film","shoppingcart","wallet","bank","plant","flower","sun","cloud","moon","water","mountain","trophy","clock","calendar","phone","laptop","lock","shield","people","handshake","megaphone"];
-  for (const symbol of symbols) {
-    assert.ok(video.includes(`element.symbol==="${symbol}"`), `Missing Canvas vector renderer for ${symbol}`);
-    assert.ok(video.includes(`"${symbol}"`), `Missing allowed symbol ${symbol}`);
-  }
-  assert.match(video, /if\(story\.length&&activeStory&&!usableImages\.length\)drawNaviGraphicFallback\(activeStoryIndex,activeStory,storyLocal\)/);
-  assert.match(video, /graphicElements\.length<4\|\|graphicElements\.length>16/);
-  assert.match(video, /نزدیک‌ترین تصویرک معنایی را انتخاب کن/);
-  assert.match(video, /style==="glass"/);
-  assert.match(video, /rgba\(255,255,255,\.46\)/);
-  assert.match(video, /"glass"/);
-  assert.match(video, /artDirection/);
+test("no-photo scenes preserve NAVI-authored meaning and use only supported local illustrations or Canvas primitives", () => {
+  assert.match(video, /The creative model owns scene-specific visual meaning/);
+  assert.match(video, /Do not infer a subject from keyword lists or replace its chosen illustration/);
+  assert.match(video, /Keep only supported local PNG symbols/);
+  assert.match(video, /authored Canvas paths\\/primitives carry the concept instead/);
+  assert.match(video, /graphicElements\\.length<4/);
+  assert.match(video, /new Set\\(scene\\.graphicElements\\.map\\(element=>element\\?\\.type\\)/);
+  assert.match(video, /function drawNaviGraphicFallback/);
+  assert.match(video, /style==="editorial"/);
   assert.match(video, /style==="glass"/);
   assert.match(video, /Canvas/);
   assert.doesNotMatch(app, /راهنمای ویژه استودیوی ویدئو: تو خودت کارگردان/);
