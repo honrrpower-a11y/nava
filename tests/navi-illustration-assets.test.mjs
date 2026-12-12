@@ -75,14 +75,13 @@ test("NAVI preloads all scene PNG illustrations before preview and final recordi
 });
 
 
-test("NAVI no-photo prompt uses layered Canvas paths instead of image assets", () => {
+test("NAVI no-photo prompt uses semantic Canvas paths instead of image assets", () => {
+  assert.match(video, /قانون طراحی تصویرسازی بدون عکس/);
+  assert.match(video, /همه اجزا فقط با type=path/);
   assert.match(video, /از PNG، SVG، عکس، icon یا کتابخانه تصویر استفاده نکن/);
-  assert.match(video, /هر لایه یک graphicElement از نوع path با commands داشته باشد/);
-  assert.match(video, /سوژه قهرمان باید دست‌کم ۶۰ درصد سطح تصویر را اشغال کند/);
-  assert.doesNotMatch(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
-  assert.doesNotMatch(video, /استفاده از icon آماده اجباری نیست/);
+  assert.match(video, /تعداد مسیرها را از پیچیدگی سوژه تعیین کن/);
+  assert.doesNotMatch(video, /۸ تا ۱۶ لایه path مستقل/);
 });
-
 
 test("NAVI repair prompt explicitly preserves every required creative brief field", () => {
   for (const field of ["visualDirection", "typographyDirection", "contentOutline", "graphicDirection"]) {
