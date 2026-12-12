@@ -60,7 +60,7 @@ test("no-photo scenes preserve NAVI-authored meaning and use only supported loca
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.match(video, /Do not infer a subject from keyword lists or replace its chosen illustration/);
   assert.match(video, /Keep only supported local PNG symbols/);
-  assert.match(video, /authored Canvas paths\\/primitives carry the concept instead/);
+  assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
   assert.match(video, /graphicElements\\.length<4/);
   assert.match(video, /new Set\\(scene\\.graphicElements\\.map\\(element=>element\\?\\.type\\)/);
   assert.match(video, /function drawNaviGraphicFallback/);
