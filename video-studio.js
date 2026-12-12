@@ -557,7 +557,7 @@
     // Keep the no-photo contract renderer-safe without forcing an unrelated icon asset.
     // A semantic icon is preferred, but a coherent composition may be built
     // entirely from supported Canvas primitives when no matching PNG exists.
-    if(!scenes.length&&plan.scenes.some(scene=>!Array.isArray(scene.graphicElements)||scene.graphicElements.length<4||new Set(scene.graphicElements.map(element=>element?.type).filter(type=>supportedGraphicTypes.has(type))).size<3)){resultStatusNavi("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست؛ طرح تولید نشد.");return false;}
+    if(!scenes.length&&plan.scenes.some(scene=>!hasSemanticHeroGraphic(scene.graphicElements))){resultStatusNavi("صحنه بدون عکس تصویر اصلیِ معنادار ندارد؛ یک PNG دقیق و مرتبط باید به‌عنوان سوژهٔ قهرمان انتخاب شود. طرح تولید نشد.");return false;}
     // NAVI interprets the brief semantically before the renderer validates the plan.
     // Production instructions are metadata, never material that must be printed on screen.
     const normalizeBriefText=value=>String(value||"").toLowerCase()
