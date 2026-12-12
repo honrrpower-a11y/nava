@@ -526,19 +526,6 @@
         }
         element.symbol = normalized;
       }
-      const safeShapes = [
-        { type: "rect", x: 12, y: 64, width: 76, height: 1.5, color: scene.accentColor || "#e5bd62", opacity: 0.65, rotation: 0, filled: true, motion: "draw" },
-        { type: "circle", x: 18 + (sceneIndex % 3) * 8, y: 82, width: 5, height: 5, color: scene.accentColor || "#e5bd62", opacity: 0.75, rotation: 0, filled: true, motion: "pulse" },
-        { type: "wave", x: 78, y: 82, width: 16, height: 5, color: scene.accentColor || "#69c7bd", opacity: 0.55, rotation: 0, filled: false, motion: "draw", cycles: 2 }
-      ];
-      const existingTypes = new Set(elements.map(element => element?.type).filter(Boolean));
-      for (const shape of safeShapes) {
-        if (elements.length >= 16) break;
-        if (elements.length < 4 || !existingTypes.has(shape.type)) {
-          elements.push(shape);
-          existingTypes.add(shape.type);
-        }
-      }
       scene.graphicElements = elements.slice(0, 16);
       // The model's optional explanation must never block an otherwise usable
       // no-photo scene. Derive a scene-local, auditable reason after its visual
@@ -554,9 +541,7 @@
           " برای هدایت نگاه و تفکیک این مرحله انتخاب شده‌اند. این تصمیم فقط بر محتوای همین صحنه تکیه دارد.";
       }
     });
-    // Keep the no-photo contract renderer-safe without forcing an unrelated icon asset.
-    // A semantic icon is preferred, but a coherent composition may be built
-    // entirely from supported Canvas primitives when no matching PNG exists.
+    // A no-photo scene must have a real, relevant local PNG hero; do not substitute decorative primitives.
     if(!scenes.length&&plan.scenes.some(scene=>!hasSemanticHeroGraphic(scene.graphicElements))){resultStatusNavi("صحنه بدون عکس تصویر اصلیِ معنادار ندارد؛ یک PNG دقیق و مرتبط باید به‌عنوان سوژهٔ قهرمان انتخاب شود. طرح تولید نشد.");return false;}
     // NAVI interprets the brief semantically before the renderer validates the plan.
     // Production instructions are metadata, never material that must be printed on screen.
