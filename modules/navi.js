@@ -2768,6 +2768,11 @@ export function shouldRetryNaviGeminiError(error) {
 
 export function classifyNaviGeminiError(error) {
   const status = Number(error?.httpStatus) || null;
+  if (error?.provider === "openrouter") {
+    if (status === 401 || status === 403) return { code: "OPENROUTER_AUTH_CONFIG", message: "اتصال جایگزین NAVI به OpenRouter نیاز به بررسی کلید دسترسی دارد." };
+    if (status === 429) return { code: "OPENROUTER_RATE_LIMIT", message: "سهمیه یا محدودیت درخواست OpenRouter نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن." };
+    return { code: "OPENROUTER_PROVIDER_ERROR", message: "مدل جایگزین OpenRouter هم پاسخ معتبر نداد؛ تنظیمات اتصال یا دسترسی مدل باید بررسی شود." };
+  }
   if (error?.dailyQuotaExceeded === true) {
     const model = safeNaviText(error.quotaModel || error.fallbackModel || "", 80);
     return {
@@ -2818,7 +2823,8 @@ export function classifyNaviGeminiError(error) {
 }
 
 export function shouldUseNaviGeminiFallback(error) {
-  return [408, 425, 429, 500, 502, 503, 504].includes(Number(error?.httpStatus));
+  return error?.name === "AbortError" || error instanceof TypeError ||
+    [408, 425, 429, 500, 502, 503, 504].includes(Number(error?.httpStatus));
 }
 
 export function getNaviGeminiRetryDelay(error, attempt = 1) {
@@ -2979,8 +2985,40 @@ async function requestGeminiModel({
   throw lastError || new Error("Gemini request failed.");
 }
 
-export async function requestGemini({
+function toOpenRouterMessages(systemInstruction, contents) {
+  const messages = [{ role: "system", content: String(systemInstruction || "") }];
+  for (const item of Array.isArray(contents) ? contents : []) {
+    const role = item?.role === "model" || item?.role === "assistant" ? "assistant" : "user";
+    const parts = Array.isArray(item?.parts) ? item.parts : [];
+    const content = [];
+    for (const part of parts) {
+      if (typeof part?.text === "string" && part.text) {
+        content.push({ type: "text", text: part.text });
+        continue;
+      }
+      const image = part?.inlineData || part?.inline_data;
+      if (image?.data && image?.mimeType || image?.data && image?.mime_type) {
+        const mimeType = image.mimeType || image.mime_type;
+        content.push({
+          type: "image_url",
+          image_url: { url: "data:" + mimeType + ";base64," + image.data }
+        });
+      }
+    }
+    if (!content.length) continue;
+    messages.push({
+      role,
+      content: role === "assistant" && content.every(part => part.type === "text")
+        ? content.map(part => part.text).join("\n")
+        : content
+    });
+  }
+  return messages;
+}
+
+async function requestOpenRouterModel({
   apiKey,
+  model = "openrouter/free",
   systemInstruction,
   contents,
   videoPlan = false,
@@ -2990,18 +3028,95 @@ export async function requestGemini({
   ordinaryChat = false,
   fetchImpl = fetch
 }) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT);
+  try {
+    const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://honrrpower-a11y.github.io/nava/",
+        "X-Title": "NAVA NAVI"
+      },
+      body: JSON.stringify({
+        model,
+        messages: toOpenRouterMessages(systemInstruction, contents),
+        temperature: 0.65,
+        max_tokens: videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+      }),
+      signal: controller.signal
+    });
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      const error = new Error("Invalid OpenRouter response.");
+      error.provider = "openrouter";
+      error.retryable = true;
+      throw error;
+    }
+    if (!response.ok) {
+      const error = new Error("OpenRouter request failed.");
+      error.provider = "openrouter";
+      error.httpStatus = response.status;
+      error.providerCode = safeNaviText(data?.error?.code || data?.error?.type || "", 80);
+      error.providerMessage = safeNaviText(data?.error?.message || "", 300);
+      error.retryAfter = response.headers.get("Retry-After") || "";
+      throw error;
+    }
+    const choice = data?.choices?.[0];
+    const message = choice?.message?.content;
+    const rawText = Array.isArray(message)
+      ? message.map(part => typeof part === "string" ? part : part?.text || "").join("")
+      : String(message || "");
+    if (!rawText.trim()) {
+      const error = new Error("OpenRouter returned an empty response.");
+      error.provider = "openrouter";
+      error.retryable = true;
+      throw error;
+    }
+    return parseNaviGeminiResponse(rawText, {
+      storyPlan, seoStrategy, videoPlan, ordinaryChat
+    });
+  } catch (error) {
+    if (!error.provider) error.provider = "openrouter";
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function requestGemini({
+  apiKey,
+  openRouterApiKey = "",
+  openRouterModel = "openrouter/free",
+  systemInstruction,
+  contents,
+  videoPlan = false,
+  storyPlan = false,
+  seoStrategy = false,
+  compositionNavi = false,
+  ordinaryChat = false,
+  fetchImpl = fetch
+}) {
+  const requestOptions = {
+    systemInstruction, contents, videoPlan, storyPlan, seoStrategy,
+    compositionNavi, ordinaryChat, fetchImpl
+  };
+  if (!apiKey) {
+    if (!openRouterApiKey) throw new Error("No AI provider API key is configured.");
+    console.info("[NAVI] Gemini key unavailable; using OpenRouter fallback", { model: openRouterModel });
+    return requestOpenRouterModel({
+      ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
+    });
+  }
+
   try {
     return await requestGeminiModel({
       model: GEMINI_MODEL,
       apiKey,
-      systemInstruction,
-      contents,
-      videoPlan,
-      storyPlan,
-      seoStrategy,
-      compositionNavi,
-      ordinaryChat,
-      fetchImpl
+      ...requestOptions
     });
   } catch (primaryError) {
     if (!shouldUseNaviGeminiFallback(primaryError)) throw primaryError;
@@ -3019,17 +3134,8 @@ export async function requestGemini({
         const result = await requestGeminiModel({
           model: fallbackModel,
           apiKey,
-          systemInstruction,
-          contents,
-          videoPlan,
-          storyPlan,
-          seoStrategy,
-          compositionNavi,
-          ordinaryChat,
-          // Fallback providers can also fail transiently. Retry once rather
-          // than abandoning a model after a single overloaded response.
-          maxAttempts: NAVI_GEMINI_MAX_ATTEMPTS,
-          fetchImpl
+          ...requestOptions,
+          maxAttempts: NAVI_GEMINI_MAX_ATTEMPTS
         });
         console.info("[NAVI] Gemini fallback model succeeded", {
           primaryModel: GEMINI_MODEL,
@@ -3038,13 +3144,9 @@ export async function requestGemini({
         return result;
       } catch (fallbackError) {
         fallbackErrors.push(fallbackError);
-        // A model can be unavailable in a particular API project even when
-        // another model is enabled. Do not let one fallback 404 block the
-        // remaining configured fallback models.
         if (Number(fallbackError.httpStatus) === 404) {
           console.warn("[NAVI] Gemini fallback model is unavailable; continuing fallback chain", {
-            fallbackModel,
-            httpStatus: 404
+            fallbackModel, httpStatus: 404
           });
           continue;
         }
@@ -3057,8 +3159,6 @@ export async function requestGemini({
       }
     }
 
-    // Preserve the actionable quota diagnosis when every fallback is
-    // unavailable or exhausted, instead of replacing it with a later 404.
     const finalError =
       fallbackErrors.find(error => error.dailyQuotaExceeded === true) ||
       (primaryError.dailyQuotaExceeded === true ? primaryError : null) ||
@@ -3069,6 +3169,27 @@ export async function requestGemini({
     finalError.fallbackModel = fallbackErrors.length
       ? NAVI_GEMINI_FALLBACK_MODELS[Math.min(fallbackErrors.length - 1, NAVI_GEMINI_FALLBACK_MODELS.length - 1)]
       : "";
+
+    if (openRouterApiKey) {
+      try {
+        console.warn("[NAVI] Gemini model chain exhausted; trying OpenRouter", {
+          model: openRouterModel,
+          primaryHttpStatus: Number(primaryError.httpStatus) || null
+        });
+        const result = await requestOpenRouterModel({
+          ...requestOptions,
+          apiKey: openRouterApiKey,
+          model: openRouterModel
+        });
+        console.info("[NAVI] OpenRouter fallback succeeded", { model: openRouterModel });
+        return result;
+      } catch (openRouterError) {
+        openRouterError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
+        openRouterError.fallbackModelsTried = fallbackErrors.length;
+        openRouterError.fallbackModel = openRouterModel;
+        throw openRouterError;
+      }
+    }
     throw finalError;
   }
 }
@@ -3289,7 +3410,7 @@ async function handleChat({
   if (!auth.valid) return auth.response;
   const userId = auth.user.id;
 
-  if (!env.GEMINI_API_KEY) {
+  if (!env.GEMINI_API_KEY && !env.OPENROUTER_API_KEY) {
     return errorResponse(
       "سرویس هوشمند NAVI در حال حاضر در دسترس نیست.",
       500,
@@ -3667,6 +3788,8 @@ async function handleChat({
   try {
     parsed = await requestGemini({
       apiKey: env.GEMINI_API_KEY,
+          openRouterApiKey: env.OPENROUTER_API_KEY,
+          openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
       systemInstruction,
       contents,
       videoPlan: isVideoPlanRequest,
@@ -3739,6 +3862,8 @@ async function handleChat({
       try {
         const repair = await requestGemini({
           apiKey: env.GEMINI_API_KEY,
+          openRouterApiKey: env.OPENROUTER_API_KEY,
+          openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           systemInstruction: systemInstruction + "\n\nخروجی قبلی قرارداد ساختاریافته را نقض کرد (" + checked.reason + "). همان ایده را دوباره بساز و فقط قرارداد دقیق JSON آهنگ‌سازی را برگردان. reply باید رشته‌ای شامل JSON با kind=nava-composition-proposal و proposal کامل، keyRoot، mode، bpm، melody و chords باشد. هیچ متن توضیحی بیرون JSON ننویس.",
           contents,
           compositionNavi: true,
@@ -3772,6 +3897,8 @@ async function handleChat({
         try {
           const actionSupplement = await requestGemini({
             apiKey: env.GEMINI_API_KEY,
+          openRouterApiKey: env.OPENROUTER_API_KEY,
+          openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
             systemInstruction: systemInstruction + "\n\nSEO ACTION SUPPLEMENT: Return only eight concrete, distinct, numbered SEO implementation actions. Do not summarize or repeat the strategy. Each action must have its own explicit A-01 through A-08 identifier and all required labeled fields.",
             contents: [
               ...contents,
@@ -3818,6 +3945,8 @@ async function handleChat({
       try {
         const foundationSupplement = await requestGemini({
           apiKey: env.GEMINI_API_KEY,
+          openRouterApiKey: env.OPENROUTER_API_KEY,
+          openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           systemInstruction: systemInstruction + "\n\nSEO FOUNDATION SUPPLEMENT: Return only the missing competitor hypotheses, keyword clusters, proposed page targets, and internal-link paths. Use the actual website evidence in the conversation. Never invent named companies, search volumes, rankings, or existing URLs. Clearly label unverified items as hypotheses or proposed pages. Do not repeat the roadmap actions.",
           contents: [
             ...contents,
@@ -3905,6 +4034,8 @@ async function handleChat({
       try {
         const revised = await requestGemini({
           apiKey: env.GEMINI_API_KEY,
+          openRouterApiKey: env.OPENROUTER_API_KEY,
+          openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           systemInstruction: systemInstruction + "\n\nFINAL QUALITY GATE: Return a complete, detailed Persian SEO strategy. Never return a generic six-point SEO checklist. Explicit IDs and all per-action fields are mandatory.",
           contents: repairContents,
           seoStrategy: true
