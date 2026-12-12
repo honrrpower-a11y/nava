@@ -64,7 +64,7 @@ test("no-photo scenes preserve NAVI-authored meaning and use only supported loca
   assert.match(video, /Keep only supported local PNG symbols/);
   assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
   assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /element\.type==="icon"/);
+  assert.ok(video.includes('element?.type==="icon"'));
   assert.match(video, /naviIllustrationIds/);
   assert.doesNotMatch(video, /graphicElements\.length<4/);
   assert.doesNotMatch(video, /const safeShapes = \[/);
