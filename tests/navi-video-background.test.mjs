@@ -56,20 +56,16 @@ test("NAVI object-shaped solid backgrounds normalize to the renderer contract", 
   assert.match(video, /background = \["default","black","light","warm","solid","gradient"\]\.includes\(backgroundType\)/);
 });
 
-test("no-photo scenes preserve NAVI-authored meaning and use only supported local illustrations or Canvas primitives", () => {
-  assert.match(video, /The creative model owns scene-specific visual meaning/);
-  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists[\s\S]*?replace its chosen illustration/);
-  assert.match(video, /هر لایه یک graphicElement از نوع path با commands داشته باشد/);
-  assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
-  assert.match(video, /graphicElements\.length<8/);
-  assert.match(video, /scene\.graphicElements\.some\(element=>element\?\.type!=="path"/);
+test("no-photo scenes preserve NAVI meaning and execute only authored Canvas paths", () => {
+  assert.match(video, /graphicElements خودِ تصویر اصلی‌اند/);
+  assert.match(video, /فقط با type=path و commands/);
+  assert.match(video, /scene\.graphicElements = \(Array\.isArray\(scene\.graphicElements\)/);
+  assert.match(video, /element\.type === "path" && Array\.isArray\(element\.commands\)/);
   assert.match(video, /function drawNaviGraphicFallback/);
   assert.match(video, /style==="editorial"/);
-  assert.match(video, /style==="glass"/);
   assert.match(video, /Canvas/);
   assert.doesNotMatch(app, /راهنمای ویژه استودیوی ویدئو: تو خودت کارگردان/);
 });
-
 
 test("NAVI video treats JSON parse and runtime plan failures as repairable before stopping", () => {
   const handler = video.slice(video.indexOf('window.addEventListener("nava:navi-reply"'), video.indexOf('manualMotionInput?.addEventListener'));
@@ -150,9 +146,11 @@ test("NAVI applies the detailed-lesson threshold to general education and tutori
   assert.match(video, /طرح آموزشی هنوز فقط تیتر یا خلاصه است/);
 });
 
-test("NAVI normalizes common card and shape graphic aliases to supported primitives", () => {
-  assert.match(video, /rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle"/);
-  assert.match(video, /rawType==="shape"\?/);
+test("NAVI normalizes only explicit Canvas path aliases and never invents fallback circles", () => {
+  assert.match(video, /const requestedType=rawType==="polyline"\?"path":rawType/);
+  assert.match(video, /Array\.isArray\(element\.commands\)\?"path":null/);
+  assert.match(video, /if\(!type\)return null/);
+  assert.doesNotMatch(video, /Number\(element\.width\|\|0\)>=Number\(element\.height\|\|0\)\*2\?"line":"circle"/);
 });
 
 test("NAVI normalizes unsupported graphic animation motions before renderer validation", () => {
@@ -164,20 +162,20 @@ test("NAVI accepts sound cues already implemented by the audio renderer", () => 
   assert.match(video, /imageSound:\["none","page-turn","whoosh","shutter","sparkle","impact","click","chime","rustle","pop","type","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"\]/);
 });
 
-test("NAVI retains only supported local illustration aliases without inventing topic icons", () => {
-  assert.match(video, /smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone"/);
-  assert.match(video, /coffee: "cup", notebook: "laptop"/);
-  assert.match(video, /const normalized = aliases\[symbol\] \|\| symbol/);
-  assert.match(video, /if \(!hasLocalIllustration\) \{[\s\S]*?elements\.splice\(i, 1\)/);
-  assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists/);
+test("no-photo scenes reject icons and keep only Canvas paths", () => {
+  assert.match(video, /scene\.graphicElements = \(Array\.isArray\(scene\.graphicElements\) \? scene\.graphicElements : \[\]\)/);
+  assert.match(video, /\.filter\(element => element && element\.type === "path"/);
+  assert.match(video, /if\(!scene\.images\.length&&\(graphicElements\.length<3/);
+  assert.match(video, /element\?\.type!=="path"/);
+  assert.doesNotMatch(video, /Keep only supported local PNG symbols/);
 });
 
-test("NAVI does not pad incomplete no-photo illustrations with generic decorative shapes", () => {
+test("NAVI does not pad incomplete no-photo illustrations with generic shapes", () => {
   assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
-  assert.match(video, /Do not infer a subject[\s\S]*?replace its chosen illustration with a broad category icon/);
-  assert.match(video, /Do not disguise an incomplete semantic drawing with decorative filler shapes/);
+  assert.match(video, /Discard non-path elements/);
+  assert.match(video, /scene\.graphicElements = \(Array\.isArray/);
   assert.doesNotMatch(video, /const safeShapes = \[/);
-  assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست"), "No-photo graphics must be repaired before completeness validation.");
+  assert.ok(video.indexOf("scene.graphicElements = (Array.isArray") < video.indexOf("تصویرسازی صحنه بدون عکس باید سیلوئت"), "Path filtering must happen before completeness validation.");
 });
 
 test("ordinary NAVI chat never displays an internal video scene-plan JSON payload", () => {
@@ -409,17 +407,15 @@ test("NAVI video requires an explicit per-layer font rationale", () => {
   assert.match(video, /fontReason:"خوانایی و تناسب با لحن این عبارت"/);
 });
 
-test("NAVI no-photo illustrations are authored as layered Canvas paths, not decorative primitives", () => {
-  assert.match(video, /سوژه را از صفر و مستقیماً با Canvas path رسم کن/);
-  assert.match(video, /سیلوئت اصلی، حجم و سطوح، بخش‌های روشن و سایه/);
-  assert.match(video, /commands آرایه‌ای از ۴ تا ۶۴ فرمان معتبر M\/L\/Q\/C\/Z\/E/);
-  assert.match(video, /سوژه قهرمان باید دست‌کم ۶۰ درصد سطح تصویر را اشغال کند/);
-  assert.match(video, /graphicElements\.length<8/);
-  assert.match(video, /graphicElements\.length>16/);
+test("NAVI no-photo illustrations use a semantic layered Canvas-path contract", () => {
+  assert.match(video, /قانون طراحی تصویرسازی بدون عکس/);
+  assert.match(video, /همه اجزا فقط با type=path/);
+  assert.match(video, /دست‌کم یک سیلوئت بسته و توپر، دو سطح بسته مستقل/);
+  assert.match(video, /graphicElements\.length<3/);
+  assert.match(video, /graphicElements\.length>24/);
   assert.doesNotMatch(video, /const safeShapes = \[/);
-  assert.match(video, /Do not disguise an incomplete semantic drawing with decorative filler shapes/);
 });
-test("no-photo video graphics are directed by NAVI's brief and per-scene rationale", () => {
+test("no-photo graphics are directed by NAVI brief and per-scene rationale", () => {
   assert.match(video, /!scenes\.length&&\!\(typeof creativeBrief\.graphicDirection==="string"/);
   assert.match(video, /scene\?\.graphicReason/);
   assert.match(video, /graphicElements باید یک تصویرسازی لایه‌ای از خود سوژه باشند/);
@@ -427,34 +423,24 @@ test("no-photo video graphics are directed by NAVI's brief and per-scene rationa
   assert.match(video, /منطق گرافیک کلیپ بدون عکس/);
   assert.match(video, /تصمیم گرافیکی صحنه/);
   assert.match(video, /imageNames\.length \? \[\] : \[/);
-  assert.match(video, /graphicElements\.length<8/);
+  assert.match(video, /تعداد مسیرها را از پیچیدگی سوژه تعیین کن/);
 });
-
-test("no-photo video renderer uses only bundled PNG semantic illustrations", () => {
-  const manifest = JSON.parse(readFileSync(new URL("../assets/navi-illustrations/fluent-emoji-3d/manifest.json", import.meta.url), "utf8"));
-  const ids = ["mountain", "brain", "anatomical-heart", "running-shoe", "sun", "leaf", "seedling", "potted-plant"];
-  for (const id of ids) {
-    const asset = manifest.assets.find(item => item.id === id && item.format === "png");
-    assert.ok(asset, `Missing PNG illustration manifest entry: ${id}`);
-    assert.ok(existsSync(new URL("../" + asset.path, import.meta.url)), `Missing PNG illustration file: ${asset.path}`);
-  }
-  assert.match(video, /mountain:"mountain"/);
-  assert.match(video, /brain:"brain"/);
-  assert.match(video, /heart:"anatomical-heart"/);
-  assert.match(video, /runner:"running-shoe"/);
-  assert.match(video, /sun:"sun"/);
-  assert.match(video, /leaf:"leaf"/);
+test("no-photo video renderer uses only authored Canvas paths", () => {
+  const renderer = video.slice(video.indexOf("function drawNaviGraphicFallback"), video.indexOf("function drawFrame"));
+  assert.match(renderer, /const elements=Array\.isArray\(scene\?\.graphicElements\)/);
+  assert.match(video, /scene\.graphicElements = \(Array\.isArray/);
+  assert.match(video, /element\.type === "path"/);
+  assert.doesNotMatch(renderer, /heroIconIndex/);
 });
-
 
 test("NAVI validates no-photo scenes as complete layered path illustrations and preserves brief metadata", () => {
-  assert.match(video, /scene\.graphicElements\.length<8/);
-  assert.match(video, /scene\.graphicElements\.length>16/);
+  assert.match(video, /scene\.graphicElements\.length<3/);
+  assert.match(video, /scene\.graphicElements\.length>24/);
   assert.match(video, /scene\.graphicElements\.some\(element=>element\?\.type!=="path"/);
+  assert.match(video, /graphicElements\.layered-subject/);
   assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
-
 
 test("video brief metadata is normalized from scene content instead of rejecting usable plans", () => {
   assert.match(video, /const suppliedOutline=Array\.isArray\(creativeBrief\.contentOutline\)/);
