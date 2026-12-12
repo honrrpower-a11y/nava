@@ -38,7 +38,7 @@ test("NAVI keeps PNG-backed digital subjects and Canvas-rendered status cues", (
 });
 
 test("NAVI keeps the established topic mappings", () => {
-  for (const symbol of ["carrot", "broccoli", "avocado", "banana", "brain", "microbe", "microscope", "footprints", "dog", "cat", "mountain", "sun", "laptop", "book", "rocket", "camera", "briefcase", "running-shoe", "running-shirt", "stopwatch", "anatomical-heart", "herb", "seedling", "potted-plant", "chart", "jar", "cookingpot", "utensils"]) {
+  for (const symbol of ["carrot", "broccoli", "avocado", "banana", "brain", "microbe", "microscope", "footprints", "dog", "cat", "mountain", "sun", "laptop", "book", "rocket", "camera", "briefcase", "running-shoe", "running-shirt", "stopwatch", "anatomical-heart", "herb", "seedling", "potted-plant", "chart", "jar", "fried-egg-pan", "utensils"]) {
     assert.ok(video.includes(symbol), "Missing local semantic asset mapping for " + symbol);
   }
 });
@@ -114,4 +114,12 @@ test("NAVI video prompt exposes the actual local PNG inventory and requires a se
   assert.match(navi, /برای هر صحنه بدون عکس، اگر یک PNG دقیق یا بسیار نزدیک در این فهرست وجود دارد، استفاده از آن اجباری است/);
   assert.match(navi, /دست‌کم یک graphicElement با type=icon و symbol برابر شناسه دقیق PNG بساز/);
   assert.match(navi, /هرگز با خط و دایره و مربع عمومی جای سوژه را پر نکن/);
+});
+
+
+test("NAVI labels the cooking PNG by its actual fried-egg pan content", () => {
+  const cooking = manifest.assets.find(asset => asset.id === "cookingpot");
+  assert.equal(cooking?.label, "ماهیتابه با نیمرو (نماد آشپزی)");
+  assert.ok(video.includes('"fried-egg-pan":"cookingpot"'));
+  assert.ok(!video.includes('jar:"jar",cookingpot:"cookingpot"'));
 });
