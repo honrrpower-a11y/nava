@@ -75,10 +75,10 @@ test("NAVI preloads all scene PNG illustrations before preview and final recordi
 });
 
 
-test("NAVI prompt requires a matching local PNG hero before using generic Canvas primitives", () => {
-  assert.match(video, /اگر یک PNG دقیق یا بسیار نزدیک به سوژه وجود دارد، استفاده از آن اجباری است/);
-  assert.match(video, /type=icon و symbol دقیق همان شناسه بساز/);
-  assert.match(video, /فقط وقتی هیچ PNG دقیق یا نزدیک وجود ندارد، با path و منحنی و primitiveهای Canvas سیلوئت قابل‌شناسایی/);
+test("NAVI no-photo prompt uses layered Canvas paths instead of image assets", () => {
+  assert.match(video, /از PNG، SVG، عکس، icon یا کتابخانه تصویر استفاده نکن/);
+  assert.match(video, /هر لایه یک graphicElement از نوع path با commands داشته باشد/);
+  assert.match(video, /سوژه قهرمان باید دست‌کم ۶۰ درصد سطح تصویر را اشغال کند/);
   assert.doesNotMatch(video, /لازم نیست حتماً از icon آماده استفاده کنی/);
   assert.doesNotMatch(video, /استفاده از icon آماده اجباری نیست/);
 });
