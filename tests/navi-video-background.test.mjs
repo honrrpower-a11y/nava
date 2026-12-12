@@ -62,7 +62,7 @@ test("no-photo scenes preserve NAVI-authored meaning and use only supported loca
   assert.match(video, /هر لایه یک graphicElement از نوع path با commands داشته باشد/);
   assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
   assert.match(video, /graphicElements\.length<8/);
-  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)/);
+  assert.match(video, /scene\.graphicElements\.some\(element=>element\?\.type!=="path"/);
   assert.match(video, /function drawNaviGraphicFallback/);
   assert.match(video, /style==="editorial"/);
   assert.match(video, /style==="glass"/);
@@ -278,7 +278,7 @@ test("NAVI lets its creative plan author scene-specific illustrations without ke
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
   assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.ok(video.includes("خودت با چند path مستقل و هم‌پوشان"));
+  assert.ok(video.includes("برای هر صحنه ابتدا شیء و کنش اصلی را دقیق تحلیل کن"));
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
