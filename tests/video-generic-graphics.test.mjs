@@ -111,7 +111,7 @@ test("NAVI Canvas drawing language executes bounded semantic vector commands", (
 
 
 test("NAVI graphic experiment renders on an isolated canvas without mutating video scenes", () => {
-  const start = video.indexOf("function applyNaviGraphicTestReply(reply)");
+  const start = video.indexOf("function finishNaviGraphicTest(message)");
   const end = video.indexOf('  $("navaVideoAskNavi")?.addEventListener', start);
   assert.ok(start >= 0 && end > start);
   const experiment = video.slice(start, end);
