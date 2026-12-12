@@ -282,10 +282,9 @@ test("NAVI lets its creative plan author scene-specific illustrations without ke
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
-test("NAVI normalizes unsupported decorative star symbols before scene validation", () => {
-  assert.match(video, /sparkle:"sun",star:"trophy",stars:"trophy"/);
-  assert.match(video, /sparkle به sun و star\/stars به trophy/);
-  assert.match(video, /هرگز از sparkle یا star به‌عنوان symbol استفاده نکن/);
+test("NAVI normalizes supported aliases before scene validation", () => {
+  assert.match(video, /const aliases = \{ smartphone: "phone", mobile: "phone", cellphone: "phone", mobilephone: "phone", coffee: "cup", notebook: "laptop" \}/);
+  assert.match(video, /const normalized = aliases\[symbol\] \|\| symbol/);
 });
 
 test("NAVI and manual video text expose smart and manual Persian font choices", () => {
