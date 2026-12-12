@@ -90,12 +90,14 @@ test("NAVI repair prompt explicitly preserves every required creative brief fiel
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
 
-test("NAVI varies no-photo hero composition beyond a fixed centered halo", () => {
-  assert.match(video, /const composition= Math\.abs\(seedHash>>>0\)%4/);
-  assert.match(video, /\{x:\.32,y:\.415,scale:\.54,shape:"bracket"\}/);
-  assert.match(video, /\{x:\.68,y:\.415,scale:\.54,shape:"orbit"\}/);
-  assert.match(video, /shape:"pedestal"/);
-  assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
+test("NAVI no-photo renderer executes the authored path composition without a PNG hero", () => {
+  const start = video.indexOf("function drawNaviGraphicFallback");
+  const end = video.indexOf("function drawFrame", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = video.slice(start, end);
+  assert.doesNotMatch(renderer, /heroIconIndex|ctx\.drawImage\(image/);
+  assert.match(renderer, /case "path":/);
+  assert.match(video, /scene\.graphicElements = \(Array\.isArray/);
 });
 
 test("NAVI no-photo normalization keeps only model-authored Canvas paths", () => {
