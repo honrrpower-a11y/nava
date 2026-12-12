@@ -3121,7 +3121,7 @@ export function getSeoStrategyOutputIssues(reply) {
   let structuredEvidence = "";
   const fence = String.fromCharCode(96).repeat(3);
   const fencedPattern = new RegExp(fence + "(?:json)?\\s*([\\s\\S]*?)\\s*" + fence, "gi");
-            ...[...source.matchAll(/```(?:json)?\s*([\s\S]*?)\s*```/gi)].map(match => match[1]),
+  for (const match of source.matchAll(fencedPattern)) {
     try {
       const parsed = JSON.parse(match[1]);
       const root = isObject(parsed.SEO_ROADMAP_JSON) ? parsed.SEO_ROADMAP_JSON :
