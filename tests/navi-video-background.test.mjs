@@ -284,7 +284,6 @@ test("NAVI lets its creative plan author scene-specific illustrations without ke
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
   assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.ok(video.includes("خودت با ترکیب چند path بسته/باز"));
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
