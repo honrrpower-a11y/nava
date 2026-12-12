@@ -77,10 +77,9 @@ test("NAVI preloads all scene PNG illustrations before preview and final recordi
 
 test("no-photo graphic plans require a semantic focal visual and never inject decorative filler", () => {
   assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /element\.type==="icon"/);
-  assert.match(video, /element\.type==="person"/);
-  assert.match(video, /element\.type==="path"\)return element\.closed===true/);
-  assert.match(video, /Never manufacture decorative geometry/);
+  assert.ok(video.includes('element?.type==="icon"'));
+  assert.match(video, /naviIllustrationIds/);
+  assert.ok(video.includes("هرگز برای رسیدن به تعداد ثابت شکل اضافه نکن"));
   assert.doesNotMatch(video, /const safeShapes = \[/);
   assert.doesNotMatch(video, /graphicElements\.length<4/);
 });
