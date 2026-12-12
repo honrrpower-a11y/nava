@@ -75,10 +75,14 @@ test("NAVI preloads all scene PNG illustrations before preview and final recordi
 });
 
 
-test("no-photo graphic repair accepts meaningful Canvas primitives without requiring a PNG icon", () => {
-  assert.match(video, /const existingTypes = new Set\(elements\.map\(element => element\?\.type\)/);
-  assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)\.filter\(type=>supportedGraphicTypes\.has\(type\)\)\)\.size<3/);
-  assert.doesNotMatch(video, /scene\.graphicElements\.some\(element=>element\?\.type==="icon"\)/);
+test("no-photo graphic plans require a semantic focal visual and never inject decorative filler", () => {
+  assert.match(video, /function hasSemanticHeroGraphic/);
+  assert.match(video, /element\.type==="icon"/);
+  assert.match(video, /element\.type==="person"/);
+  assert.match(video, /element\.type==="path"\)return element\.closed===true/);
+  assert.match(video, /Never manufacture decorative geometry/);
+  assert.doesNotMatch(video, /const safeShapes = \[/);
+  assert.doesNotMatch(video, /graphicElements\.length<4/);
 });
 
 
