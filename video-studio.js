@@ -526,7 +526,8 @@
         const color = /^#[0-9a-f]{6}$/i.test(String(element.color || "")) ? String(element.color) : (scene.accentColor || "#e5bd62");
         const clean = {...element, x:number(element.x,50,0,100), y:number(element.y,50,0,100), width:number(element.width,12,.5,100), height:number(element.height,8,.5,100), color, opacity:number(element.opacity,.7,0,1), rotation:number(element.rotation,0,-360,360), motion:["static","float","pulse","draw"].includes(element.motion) ? element.motion : "static"};
         if (clean.type === "path") {
-          clean.points = Array.isArray(element.points) ? element.points.filter(point => Array.isArray(point) && point.length >= 2 && point.slice(0,2).every(value => Number.isFinite(Number(value)))).slice(0,24).map(point => [number(point[0],0,-1,1),number(point[1],0,-1,1)]) : [];
+          const pointPair = point => Array.isArray(point) ? point.slice(0,2) : point && typeof point === "object" ? [point.x,point.y] : [];
+          clean.points = Array.isArray(element.points) ? element.points.map(pointPair).filter(point => point.length === 2 && point.every(value => Number.isFinite(Number(value)))).slice(0,24).map(point => [number(point[0],0,-1,1),number(point[1],0,-1,1)]) : [];
           if (clean.points.length < 2) return null;
         }
         return clean;
@@ -563,7 +564,7 @@
       // no-photo scene. Derive a scene-local, auditable reason after its visual
       // language and semantic symbol have been normalized.
       if (!String(scene.graphicReason || "").trim()) {
-        const subject = (sceneContext || normalizeSemanticText(creativeBrief.contentOutline?.[sceneIndex] || creativeBrief.title || "")).trim();
+        const subject = String(creativeBrief.contentOutline?.[sceneIndex] || scene.title || creativeBrief.title || "").trim();
         const subjectLabel = subject ? "«" + subject.slice(0, 110) + "»" : "این بخش از روایت";
         const symbolLabel = elements.find(element => element?.type === "icon")?.symbol || "تصویرسازی اختصاصی با مسیرها و شکل‌های برداری";
         const motifLabel = [...new Set(elements.map(element => element?.type).filter(Boolean))].slice(0, 5).join("، ");
@@ -1161,7 +1162,7 @@
     return Array.isArray(elements)&&elements.some(element=>{
       if(!element||typeof element!=="object")return false;
       if(element.type==="icon"){const symbol=String(element.symbol||"").toLowerCase();return supportedIconSymbols.has(symbol)&&Boolean(naviIllustrationIds[symbol]);}
-      if(element.type==="person")return ["standing","seated","side-stretch"].includes(String(element.pose||""))&&Number(element.width)>=18&&Number(element.height)>=24;
+      if(element.type==="person"){const pose=String(element.pose||"standing").toLowerCase();const normalizedPose=({sitting:"seated",stretch:"side-stretch","overhead-stretch":"side-stretch"}[pose]||pose);return ["standing","seated","side-stretch"].includes(normalizedPose)&&Number(element.width)>=18&&Number(element.height)>=24;}
       if(element.type==="path")return element.closed===true&&Array.isArray(element.points)&&element.points.length>=3&&Number(element.width)>=18&&Number(element.height)>=18;
       return false;
     });

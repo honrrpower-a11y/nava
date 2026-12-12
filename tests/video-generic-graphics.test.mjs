@@ -100,3 +100,11 @@ test("NAVI video planning always exits review when a response is lost or empty",
   assert.ok(!handler.includes("if(!reply)return;"), "Empty replies must not cancel the watchdog and leave smartAutoBuild active.");
   assert.ok(handler.includes("if(!applied&&naviPlanRetryCount<2"), "Empty replies must enter bounded automatic repair.");
 });
+
+
+test("semantic hero validation matches renderer person poses and accepts object-form path points", () => {
+  assert.match(video, /const normalizedPose=\(\{sitting:"seated",stretch:"side-stretch","overhead-stretch":"side-stretch"\}/);
+  assert.match(video, /const pointPair = point => Array\.isArray\(point\).*point\.x,point\.y/s);
+  assert.match(video, /clean\.points = Array\.isArray\(element\.points\) \? element\.points\.map\(pointPair\)/);
+  assert.doesNotMatch(video, /\bsceneContext\b/);
+});
