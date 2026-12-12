@@ -427,7 +427,7 @@ test("no-photo video graphics are directed by NAVI's brief and per-scene rationa
   assert.match(video, /منطق گرافیک کلیپ بدون عکس/);
   assert.match(video, /تصمیم گرافیکی صحنه/);
   assert.match(video, /imageNames\.length \? \[\] : \[/);
-  assert.match(video, /graphicElements\.length<4/);
+  assert.match(video, /graphicElements\.length<8/);
 });
 
 test("no-photo video renderer uses only bundled PNG semantic illustrations", () => {
