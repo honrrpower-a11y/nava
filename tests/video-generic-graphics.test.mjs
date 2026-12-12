@@ -39,7 +39,7 @@ test("missing no-photo graphicReason is repaired without hard-coded semantic top
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.match(video, /Do not infer a subject from keyword lists/);
   assert.match(video, /Keep only supported local PNG symbols/);
-  assert.match(video, /authored Canvas paths\\/primitives carry the concept instead/);
+  assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
   assert.doesNotMatch(video, /const semanticSymbols\\s*=/);
 });
 
