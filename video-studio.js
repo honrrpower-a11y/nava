@@ -811,6 +811,7 @@
   }
   function resultStatusNavi(message){const el=$("navaVideoNaviResult");if(el)el.textContent=message;if(typeof window.navaVideoAssistantStatus==="function")window.navaVideoAssistantStatus(message);}
   window.addEventListener("nava:navi-error",event=>{
+    if(naviGraphicTestMode){naviGraphicTestMode=false;resultStatusNavi("درخواست گرافیک NAVI ناموفق بود: "+String(event.detail?.message||"ارتباط با ناوی برقرار نشد."));return;}
     if(!smartAutoBuild)return;
     const message=String(event.detail?.message||"ارتباط با ناوی ناموفق بود.");
     if(naviPlanRetryCount<2&&activeNaviPlanPrompt&&typeof window.navaVideoNaviRequest==="function"){
@@ -839,6 +840,11 @@
     if(smartAutoBuildMode&&activeBuildMode()!==smartAutoBuildMode)activateBuildMode(smartAutoBuildMode);
     const reply=String(event.detail.reply||"").trim();
     if(!reply)return;
+    if(event.detail.graphicTest===true||naviGraphicTestMode){
+      try{applyNaviGraphicTestReply(reply);}catch(error){console.error("NAVA graphic test:",error);resultStatusNavi("اجرای شکل‌های NAVI ناموفق بود: "+String(error?.message||"خطای ناشناخته"));}
+      naviGraphicTestMode=false;
+      return;
+    }
     let applied=false,applyError="",retryStatus="";
     try{applied=buildNaviScenePlan(reply);}
     catch(error){applyError=String(error?.message||"خطای ناشناخته");console.error("NAVA video scene-plan apply failed:",error);}
@@ -1753,11 +1759,62 @@
   root.querySelectorAll("[data-video-tab]").forEach(btn=>btn.addEventListener("click",()=>{root.querySelectorAll("[data-video-tab]").forEach(b=>{const active=b===btn;b.classList.toggle("is-active",active);b.setAttribute("aria-selected",String(active));});root.querySelectorAll(".nava-video-panel").forEach(p=>{const active=p.id===btn.getAttribute("aria-controls");p.hidden=!active;p.classList.toggle("is-active",active);});if(sharedOutput&&btn.dataset.videoTab==="text")root.querySelector("#navaVideoPanelText").append(sharedOutput);}));
 
 
+  function applyNaviGraphicTestReply(reply){
+    const raw=String(reply||"").trim();
+    let plan=null;
+    for(const candidate of [raw,...[...raw.matchAll(/```(?:json)?\\s*([\\s\\S]*?)\\s*```/gi)].map(match=>match[1])]){
+      for(let start=candidate.indexOf("{");start>=0;start=candidate.indexOf("{",start+1)){
+        let depth=0,inString=false,escaped=false;
+        for(let i=start;i<candidate.length;i++){
+          const ch=candidate[i];
+          if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
+          if(ch==='"'){inString=true;continue;}
+          if(ch==="{")depth++;else if(ch==="}")depth--;
+          if(depth===0){try{const parsed=JSON.parse(candidate.slice(start,i+1));if(parsed?.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes)){plan=parsed;break;}}catch(_){}break;}
+        }
+        if(plan)break;
+      }
+      if(plan)break;
+    }
+    const scene=plan?.scenes?.find(item=>Array.isArray(item.graphicElements)&&item.graphicElements.length);
+    if(!scene){resultStatusNavi("NAVI توضیح گرافیکی قابل اجرا برنگرداند؛ پاسخ باید شامل graphicElements باشد.");return false;}
+    if(scene.graphicElements.length>16){resultStatusNavi("تعداد شکل‌های پیشنهادی NAVI از سقف موتور بیشتر است؛ طرح اجرا نشد.");return false;}
+    stopPreview();
+    if(!storyCards().length)addStoryBtn?.click();
+    const card=storyCards()[0];
+    if(!card){resultStatusNavi("صحنهٔ آزمایشی برای نمایش شکل‌ها آماده نشد.");return false;}
+    card.dataset.naviGraphicElements=JSON.stringify(scene.graphicElements);
+    card.dataset.naviArtDirection=["none","cinematic","editorial","poster","luxury","tech","organic","documentary","minimal"].includes(scene.artDirection)?scene.artDirection:"none";
+    card.dataset.naviPhotoTreatment="natural";
+    card.dataset.naviAccentColor=/^#[0-9a-f]{6}$/i.test(String(scene.accentColor||""))?scene.accentColor:"#e5bd62";
+    card.dataset.naviImageSound="none";
+    card.dataset.naviImageSoundDelay="0";
+    const gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds="";
+    const mode=card.querySelector("[data-scene-content-mode]");if(mode)mode.value="text";
+    card.querySelectorAll("[data-layer-text]").forEach(field=>field.value="");
+    const duration=card.querySelector("[data-story-duration]");if(duration)duration.value="8";
+    const bg=card.querySelector("[data-scene-background]");if(bg)bg.value=["default","black","light","warm","gradient","solid"].includes(scene.background)?scene.background:"default";
+    const bgColor=card.querySelector("[data-scene-background-color]");if(bgColor&&/^#[0-9a-f]{6}$/i.test(String(scene.backgroundColor||"")))bgColor.value=scene.backgroundColor;
+    refreshScenePhotoOptions();resize();drawFrame(0);updateReady();
+    resultStatusNavi("طرح گرافیکی NAVI اجرا شد؛ فقط شکل‌ها در پیش‌نمایش نمایش داده می‌شوند. هیچ ویدئویی ساخته نشده است.");
+    return true;
+  }
   naviGraphicTestBtn?.addEventListener("click",()=>{
     if(bookTestMode){resultStatusNavi("ابتدا از حالت آزمایش کتاب خارج شو.");return;}
-    if(!(briefInput?.value||"").trim()){resultStatusNavi("ابتدا موضوع آزمایش را در کادر NAVI بنویس؛ مثلاً «مربای هویج».");briefInput?.focus();return;}
+    const topic=(briefInput?.value||"").trim();
+    if(!topic){resultStatusNavi("موضوع یا توضیح تصویری را در کادر NAVI بنویس.");briefInput?.focus();return;}
+    if(typeof window.navaVideoNaviRequest!=="function"){resultStatusNavi("اتصال NAVI در دسترس نیست.");return;}
     naviGraphicTestMode=true;
-    root.querySelector("#navaVideoAskNavi")?.click();
+    const prompt=[
+      "فقط طراح تصویرسازی و شکل‌های Canvas هستی؛ درخواست ساخت ویدئو، سناریو، بریف، روایت، متن تبلیغاتی، زمان‌بندی یا تدوین ندارم.",
+      "موضوع/توضیح کاربر: "+topic,
+      "این یک آزمون مستقل گرافیک است. توضیح بصری را به ۴ تا ۱۰ graphicElements قابل اجرای موتور NAVA تبدیل کن. سوژه اصلی باید بزرگ، واضح و قابل تشخیص باشد؛ شکل‌های تزئینی جای سوژه را نگیرند. اگر کتابخانه PNG مرتبط موجود نیست، با path و primitiveهای Canvas سیلوئت دقیق سوژه را بساز. فقط یک صحنه لازم است.",
+      "خروجی فقط JSON با schema nava.video.scene-plan.v1 و یک scenes item باشد. creativeBrief و layers خالی باشند؛ contentMode=text، images=[]، duration=8، graphicReason توضیح کوتاه طراحی، background و backgroundColor، artDirection، accentColor و graphicElements را بده. graphicElements باید فقط از typeهای پشتیبانی‌شده rect/bar/circle/dot/line/arc/triangle/diamond/grid/arrow/wave/polygon/hexagon/star/ring/chevron/path/icon استفاده کنند؛ هر عنصر x,y,width,height درصدی، رنگ هگز، opacity و motion معتبر داشته باشد. برای path، points بین ۲ تا ۲۴ جفت مختصات نسبی در بازه -1 تا 1 بده و closed را در صورت نیاز تعیین کن. هیچ متن یا توضیحی بیرون JSON ننویس.",
+      "این خروجی فقط برای ترسیم یک تصویر ثابت در canvas است؛ هیچ ساخت ویدئو یا اجرای فرایند بریف انجام نده."
+    ].join("\\n");
+    resultStatusNavi("NAVI در حال تبدیل توضیح به شکل‌های قابل‌رندر است…");
+    const sent=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:[],graphicTest:true});
+    if(!sent){naviGraphicTestMode=false;resultStatusNavi("ارسال درخواست گرافیک به NAVI آغاز نشد؛ ورود و اتصال NAVI را بررسی کن.");}
   });
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode();

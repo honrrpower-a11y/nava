@@ -4812,7 +4812,7 @@ async function sendMessageToNavi(options = {}) {
       // Only the explicit "design/build with NAVI" flow returns a structured
       // scene plan to the video renderer. Ordinary NAVI chat is always guidance.
       const videoPlanEvent = new CustomEvent("nava:navi-reply", {
-        detail: { service: selectedService, reply, videoPlan: true, status: "" }
+        detail: { service: selectedService, reply, videoPlan: true, graphicTest: options.graphicTest === true, status: "" }
       });
       window.dispatchEvent(videoPlanEvent);
       // The video studio owns this task's progress and result panel; never render it in chat.
@@ -5027,7 +5027,7 @@ window.navaSeoNaviRequest = function({ message, context, strategy = false, seoSt
 };
 
 sendRequest.addEventListener("click", sendMessageToNavi);
-window.navaVideoNaviRequest = function({ message, videoPlan = false, images = [] } = {}) { const cleanMessage=String(message||"").trim(); if(!cleanMessage||!getNaviToken())return false; if(Array.from(serviceSelect.options).some(option=>option.value==="ویدئو و صدا"))serviceSelect.value="ویدئو و صدا"; return sendMessageToNavi({messageOverride:cleanMessage,serviceOverride:"ویدئو و صدا",videoPlan:videoPlan===true,images:Array.isArray(images)?images.slice(0,6):[]}); };
+window.navaVideoNaviRequest = function({ message, videoPlan = false, images = [], graphicTest = false } = {}) { const cleanMessage=String(message||"").trim(); if(!cleanMessage||!getNaviToken())return false; if(Array.from(serviceSelect.options).some(option=>option.value==="ویدئو و صدا"))serviceSelect.value="ویدئو و صدا"; return sendMessageToNavi({messageOverride:cleanMessage,serviceOverride:"ویدئو و صدا",videoPlan:videoPlan===true,graphicTest:graphicTest===true,images:Array.isArray(images)?images.slice(0,6):[]}); };
 
 userRequest.addEventListener("keydown", event => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
