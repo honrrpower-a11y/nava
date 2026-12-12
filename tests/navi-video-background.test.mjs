@@ -59,7 +59,7 @@ test("NAVI object-shaped solid backgrounds normalize to the renderer contract", 
 test("no-photo scenes preserve NAVI-authored meaning and use only supported local illustrations or Canvas primitives", () => {
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists[\s\S]*?replace its chosen illustration/);
-  assert.match(video, /Keep only supported local PNG symbols/);
+  assert.match(video, /هر لایه یک graphicElement از نوع path با commands داشته باشد/);
   assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
   assert.match(video, /graphicElements\.length<4/);
   assert.match(video, /new Set\(scene\.graphicElements\.map\(element=>element\?\.type\)/);
@@ -172,11 +172,11 @@ test("NAVI retains only supported local illustration aliases without inventing t
   assert.match(video, /Do not infer a subject[\s\S]*?from keyword lists/);
 });
 
-test("NAVI repairs missing no-photo graphic icons and minimum primitives without another model round-trip", () => {
+test("NAVI does not pad incomplete no-photo illustrations with generic decorative shapes", () => {
   assert.match(video, /Deterministically repair incomplete no-photo graphics before validation/);
   assert.match(video, /Do not infer a subject[\s\S]*?replace its chosen illustration with a broad category icon/);
-  assert.match(video, /Keep only supported local PNG symbols/);
-  assert.match(video, /for \(const shape of safeShapes\)/);
+  assert.match(video, /Do not disguise an incomplete semantic drawing with decorative filler shapes/);
+  assert.doesNotMatch(video, /const safeShapes = \[/);
   assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("گرافیک صحنه بدون عکس پس از ترمیم خودکار هنوز کامل نیست"), "No-photo graphics must be repaired before completeness validation.");
 });
 
