@@ -237,7 +237,7 @@ jobs:
           assert.match(js, /تعداد مسیرها را از اجزای واقعی سوژه تعیین کن، نه سهمیه/, "Automatic plan repair must preserve semantic Canvas illustration requirements.");
           assert.match(js, /function drawNaviGraphicFallback/, "No-photo scenes must render procedural graphics instead of plain text slides.");
           assert.ok(js.includes("const elements=Array.isArray(scene?.graphicElements)?scene.graphicElements:[]"), "The renderer must execute graphic primitives authored by NAVI.");
-          assert.match(js, /element.type==="icon"/, "The general renderer may still support explicitly selected icons outside no-photo illustrations.");
+          assert.match(js, /case "icon":\{/, "The general renderer retains its icon implementation, but no-photo scenes filter icons out.");
           assert.match(js, /element.symbol==="runner"/, "The general renderer retains its existing sports pictogram support.");
           assert.doesNotMatch(js, /const duck=transitionEvents\.some/, "Uploaded music must not be automatically ducked around NAVI-selected image sound cues.");
           assert.ok(js.includes("out[n]+=input[sourceIndex]*gain*envelope;"), "Uploaded music must retain its selected gain and fade envelope while sound effects are mixed separately.");
