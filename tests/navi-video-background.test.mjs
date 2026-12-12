@@ -64,7 +64,8 @@ test("no-photo scenes preserve NAVI-authored meaning and use only supported loca
   assert.match(video, /Keep only supported local PNG symbols/);
   assert.match(video, /authored Canvas paths\/primitives carry the concept instead/);
   assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /element\.type==="person"/);
+  assert.ok(video.includes('element?.type==="icon"'));
+  assert.match(video, /naviIllustrationIds/);
   assert.doesNotMatch(video, /graphicElements\.length<4/);
   assert.doesNotMatch(video, /const safeShapes = \[/);
   assert.match(video, /function drawNaviGraphicFallback/);
@@ -177,9 +178,9 @@ test("NAVI retains only supported local illustration aliases without inventing t
 });
 
 test("NAVI rejects missing semantic hero visuals without manufacturing decorative shapes", () => {
-  assert.match(video, /A no-photo scene needs one genuine focal illustration/);
+  assert.match(video, /A no-photo scene must have a real, relevant local PNG hero/);
   assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /Never manufacture decorative geometry/);
+  assert.match(video, /hero:true/);
   assert.match(video, /Keep only supported local PNG symbols/);
   assert.doesNotMatch(video, /for \(const shape of safeShapes\)/);
   assert.ok(video.indexOf("scene.graphicElements = elements.slice(0, 16);") < video.indexOf("صحنه بدون عکس تصویر اصلیِ معنادار ندارد"), "NAVI-authored graphics must be normalized before semantic validation.");
@@ -283,7 +284,6 @@ test("NAVI lets its creative plan author scene-specific illustrations without ke
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
   assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.ok(video.includes("خودت با ترکیب چند path بسته/باز"));
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
 
@@ -420,8 +420,9 @@ test("NAVI no-photo graphics require a semantic focal visual instead of decorati
     assert.ok(video.includes(`case "${primitive}"`) || video.includes(`case "${primitive}":`), `Missing renderer for ${primitive}`);
   }
   assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /element\.type==="person"/);
-  assert.match(video, /Never manufacture decorative geometry/);
+  assert.ok(video.includes('element?.type==="icon"'));
+  assert.match(video, /naviIllustrationIds/);
+  assert.ok(video.includes("هرگز برای رسیدن به تعداد ثابت شکل اضافه نکن"));
   assert.doesNotMatch(video, /graphicElements\.length<4/);
   assert.doesNotMatch(video, /graphicElements\.count<4/);
   assert.doesNotMatch(video, /const safeShapes = \[/);
@@ -459,8 +460,9 @@ test("no-photo video renderer uses only bundled PNG semantic illustrations", () 
 test("NAVI no-photo plan repair requests a semantic hero and preserves brief metadata", () => {
   assert.match(video, /graphicElements\.semanticHero/);
   assert.match(video, /یک تصویر اصلی معنادار/);
-  assert.match(video, /برای انسان از person با pose معتبر/);
-  assert.match(video, /سیلوئت همان شیء\/کنش را نشان دهد/);
+  assert.match(video, /function hasSemanticHeroGraphic/);
+  assert.match(video, /hero:true/);
+  assert.ok(video.includes('role:\\"hero\\"'));
   assert.match(video, /creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience/);
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });

@@ -77,10 +77,9 @@ test("NAVI preloads all scene PNG illustrations before preview and final recordi
 
 test("no-photo graphic plans require a semantic focal visual and never inject decorative filler", () => {
   assert.match(video, /function hasSemanticHeroGraphic/);
-  assert.match(video, /element\.type==="icon"/);
-  assert.match(video, /element\.type==="person"/);
-  assert.match(video, /element\.type==="path"\)return element\.closed===true/);
-  assert.match(video, /Never manufacture decorative geometry/);
+  assert.ok(video.includes('element?.type==="icon"'));
+  assert.match(video, /naviIllustrationIds/);
+  assert.ok(video.includes("هرگز برای رسیدن به تعداد ثابت شکل اضافه نکن"));
   assert.doesNotMatch(video, /const safeShapes = \[/);
   assert.doesNotMatch(video, /graphicElements\.length<4/);
 });
@@ -93,18 +92,20 @@ test("NAVI repair prompt explicitly preserves every required creative brief fiel
   assert.match(video, /contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی/);
 });
 
-test("NAVI varies no-photo hero composition beyond a fixed centered halo", () => {
-  assert.match(video, /const composition= Math\.abs\(seedHash>>>0\)%4/);
-  assert.match(video, /\{x:\.32,y:\.415,scale:\.54,shape:"bracket"\}/);
-  assert.match(video, /\{x:\.68,y:\.415,scale:\.54,shape:"orbit"\}/);
-  assert.match(video, /shape:"pedestal"/);
-  assert.match(video, /scene\?\.graphicReason,scene\?\.graphicDirection/);
+test("NAVI centers and enlarges the selected semantic PNG hero", () => {
+  assert.match(video, /const availableHeroes=elements\.map/);
+  assert.match(video, /b\.priorityScore-a\.priorityScore/);
+  assert.match(video, /cx=w\*\.5,cy=h\*\.425/);
+  assert.match(video, /size=Math\.min\(w\*\.76,h\*\.47\)/);
+  assert.match(video, /ctx\.drawImage\(image,cx-dw\/2,cy-dh\/2\+floatY,dw,dh\)/);
+  assert.doesNotMatch(video, /const seedHash=/);
 });
+
 
 test("NAVI does not replace scene-authored visual concepts with keyword-based category icons", () => {
   assert.match(video, /The creative model owns scene-specific visual meaning/);
   assert.ok(video.includes("const hasLocalIllustration = Boolean(naviIllustrationIds[normalized])"));
   assert.ok(video.includes("elements.splice(i, 1)"));
-  assert.match(video, /اگر تصویرک دقیق در کتابخانه موجود نیست/);
+  assert.match(video, /اگر هیچ PNG دقیق و مرتبطی در کتابخانه موجود نیست/);
   assert.ok(!video.includes("findSemanticSymbols") && !video.includes("semanticSymbols[0]"));
 });
