@@ -1,53 +1,105 @@
-/* NAVA Canvas Scene Engine v1
- * Declarative, validated Canvas 2D scene contracts. No eval, SVG, network, or image service.
+/* NAVA Canvas Scene Engine v2
+ * Hierarchical scene graph, local transforms, gradients and compound forms.
+ * Backward-compatible with v1 flat scenes. No SVG, eval, network, or image service.
  */
 (function(root){
 'use strict';
-const MAX_NODES=240, MAX_COORD=4000;
-const TYPES=new Set(['rect','roundRect','ellipse','circle','line','polygon','path','text']);
-function finite(n){return typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=MAX_COORD}
+const MAX_NODES=500, MAX_COORD=5000, MAX_DEPTH=10;
+const TYPES=new Set(['rect','roundRect','ellipse','circle','line','polygon','path','text','group']);
+const finite=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=MAX_COORD;
 function validate(scene){
- const errors=[];
- if(!scene||typeof scene!=='object'||!Array.isArray(scene.objects))return {ok:false,errors:['قرارداد صحنه باید objects داشته باشد.']};
- if(scene.objects.length>MAX_NODES)return {ok:false,errors:['تعداد اجزای صحنه بیش از حد مجاز است.']};
- scene.objects.forEach((o,i)=>{
-  if(!o||!TYPES.has(o.type)){errors.push('نوع جزء '+i+' پشتیبانی نمی‌شود.');return}
-  if(!o.id||typeof o.id!=='string')errors.push('شناسهٔ جزء '+i+' الزامی است.');
-  const nums=['x','y','width','height','radius','x1','y1','x2','y2','rotation'];
-  nums.forEach(k=>{if(o[k]!==undefined&&!finite(o[k]))errors.push('مقدار '+k+' در جزء '+i+' معتبر نیست.')});
-  if(o.type==='polygon'&&(!Array.isArray(o.points)||o.points.length<3||o.points.length>100||o.points.some(p=>!p||!finite(p.x)||!finite(p.y))))errors.push('نقاط چندضلعی '+i+' معتبر نیستند.');
-  if(o.type==='path'&&(!Array.isArray(o.commands)||!o.commands.length||o.commands.length>120||o.commands.some(c=>!c||!['M','L','Q','C','Z'].includes(c.op)||!Array.isArray(c.p)||c.p.some(n=>!finite(n)))))errors.push('دستورهای مسیر '+i+' معتبر نیستند.');
-  if(o.type==='text'&&(typeof o.text!=='string'||o.text.length>180))errors.push('متن جزء '+i+' معتبر نیست.');
-  if(o.fill!==undefined&&typeof o.fill!=='string')errors.push('رنگ جزء '+i+' معتبر نیست.');
- });
- return {ok:errors.length===0,errors};
+ const errors=[], ids=new Set();let count=0;
+ if(!scene||typeof scene!=='object'||!Array.isArray(scene.objects))return {ok:false,errors:['قرارداد صحنه باید objects داشته باشد.'],nodeCount:0};
+ function visit(list,depth){
+  if(depth>MAX_DEPTH){errors.push('عمق گروه‌بندی صحنه بیش از حد مجاز است.');return}
+  if(!Array.isArray(list)){errors.push('اجزای گروه باید آرایه باشند.');return}
+  list.forEach((o,i)=>{
+   count++;
+   if(count>MAX_NODES){errors.push('تعداد اجزای صحنه بیش از حد مجاز است.');return}
+   if(!o||typeof o!=='object'||!TYPES.has(o.type)){errors.push('نوع جزء '+count+' پشتیبانی نمی‌شود.');return}
+   if(!o.id||typeof o.id!=='string')errors.push('شناسهٔ جزء '+count+' الزامی است.');
+   else if(ids.has(o.id))errors.push('شناسهٔ تکراری: '+o.id);else ids.add(o.id);
+   if(o.z!==undefined&&!finite(o.z))errors.push('ترتیب لایهٔ '+count+' معتبر نیست.');
+   if(o.opacity!==undefined&&(!finite(o.opacity)||o.opacity<0||o.opacity>1))errors.push('شفافیت جزء '+count+' معتبر نیست.');
+   ['x','y','width','height','radius','radiusX','radiusY','angle','rotation','x1','y1','x2','y2','lineWidth'].forEach(k=>{if(o[k]!==undefined&&!finite(o[k]))errors.push('مقدار '+k+' در جزء '+count+' معتبر نیست.')});
+   if(o.type==='group'){
+    const t=o.transform||{};
+    ['x','y','scaleX','scaleY','rotation'].forEach(k=>{if(t[k]!==undefined&&!finite(t[k]))errors.push('تبدیل گروه '+count+' معتبر نیست.')});
+    if(t.scaleX===0||t.scaleY===0)errors.push('مقیاس گروه نمی‌تواند صفر باشد.');
+    visit(o.children,depth+1);return;
+   }
+   if(o.type==='polygon'&&(!Array.isArray(o.points)||o.points.length<3||o.points.length>300||o.points.some(p=>!p||!finite(p.x)||!finite(p.y))))errors.push('نقاط چندضلعی '+count+' معتبر نیستند.');
+   if(o.type==='path'&&(!Array.isArray(o.commands)||!o.commands.length||o.commands.length>300||o.commands.some(c=>!c||!['M','L','Q','C','Z'].includes(c.op)||!Array.isArray(c.p)||c.p.some(n=>!finite(n))||({M:2,L:2,Q:4,C:6,Z:0}[c.op]!==c.p.length))))errors.push('دستورهای مسیر '+count+' معتبر نیستند.');
+   if(o.type==='ellipse'&&(!finite(o.radiusX)||!finite(o.radiusY)||o.radiusX<0||o.radiusY<0))errors.push('ابعاد بیضی '+count+' معتبر نیست.');
+   if(o.type==='circle'&&(!finite(o.radius)||o.radius<0))errors.push('شعاع دایره '+count+' معتبر نیست.');
+   if(o.type==='text'&&(typeof o.text!=='string'||o.text.length>300))errors.push('متن جزء '+count+' معتبر نیست.');
+   if(o.fill!==undefined&&o.fill!==null&&typeof o.fill!=='string'&&!(o.fill&&typeof o.fill==='object'&&['linear','radial'].includes(o.fill.type)))errors.push('رنگ جزء '+count+' معتبر نیست.');
+   if(o.fill&&typeof o.fill==='object'){
+    const g=o.fill;
+    ['x0','y0','x1','y1','r0','r1'].forEach(k=>{if(g[k]!==undefined&&!finite(g[k]))errors.push('مختصات گرادیان '+count+' معتبر نیست.')});
+    if(!Array.isArray(g.stops)||g.stops.length<2||g.stops.length>12||g.stops.some(s=>!s||!finite(s.offset)||s.offset<0||s.offset>1||typeof s.color!=='string'))errors.push('توقف‌های گرادیان '+count+' معتبر نیستند.');
+   }
+   if(o.shadow&&typeof o.shadow!=='object')errors.push('سایهٔ جزء '+count+' معتبر نیست.');
+  });
+ }
+ visit(scene.objects,0);
+ return {ok:errors.length===0,errors,nodeCount:count};
+}
+function makePaint(ctx,fill){
+ if(typeof fill==='string')return fill;
+ if(!fill||typeof fill!=='object')return '#777';
+ let g;
+ if(fill.type==='radial')g=ctx.createRadialGradient(fill.x0||0,fill.y0||0,fill.r0||0,fill.x1||0,fill.y1||0,fill.r1||100);
+ else g=ctx.createLinearGradient(fill.x0||0,fill.y0||0,fill.x1===undefined?100:fill.x1,fill.y1||0);
+ (fill.stops||[]).forEach(s=>g.addColorStop(s.offset,s.color));
+ return g;
+}
+function roundedRect(ctx,x,y,w,h,r){
+ if(typeof ctx.roundRect==='function'){ctx.roundRect(x,y,w,h,r);return}
+ const q=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));
+ ctx.moveTo(x+q,y);ctx.lineTo(x+w-q,y);ctx.quadraticCurveTo(x+w,y,x+w,y+q);
+ ctx.lineTo(x+w,y+h-q);ctx.quadraticCurveTo(x+w,y+h,x+w-q,y+h);
+ ctx.lineTo(x+q,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-q);
+ ctx.lineTo(x,y+q);ctx.quadraticCurveTo(x,y,x+q,y);ctx.closePath();
 }
 function paint(ctx,o){
  ctx.save();
- if(o.opacity!==undefined)ctx.globalAlpha=Math.max(0,Math.min(1,o.opacity));
- if(o.rotation) {ctx.translate(o.x||0,o.y||0);ctx.rotate(o.rotation);ctx.translate(-(o.x||0),-(o.y||0))}
- ctx.fillStyle=o.fill||'#777';ctx.strokeStyle=o.stroke||'transparent';ctx.lineWidth=o.lineWidth||1;
+ if(o.type==='group'){
+  const t=o.transform||{};
+  ctx.translate(t.x||0,t.y||0);
+  if(t.rotation)ctx.rotate(t.rotation*Math.PI/180);
+  ctx.scale(t.scaleX===undefined?1:t.scaleX,t.scaleY===undefined?1:t.scaleY);
+  if(o.opacity!==undefined)ctx.globalAlpha*=Math.max(0,Math.min(1,o.opacity));
+  const children=o.children.slice().sort((a,b)=>(a.z||0)-(b.z||0));
+  children.forEach(child=>paint(ctx,child));
+  ctx.restore();return;
+ }
+ if(o.opacity!==undefined)ctx.globalAlpha*=Math.max(0,Math.min(1,o.opacity));
+ if(o.rotation){ctx.translate(o.x||0,o.y||0);ctx.rotate(o.rotation*Math.PI/180);ctx.translate(-(o.x||0),-(o.y||0))}
+ ctx.fillStyle=makePaint(ctx,o.fill);ctx.strokeStyle=o.stroke||'transparent';ctx.lineWidth=o.lineWidth||1;
+ ctx.lineCap=o.lineCap||'round';ctx.lineJoin=o.lineJoin||'round';
+ if(Array.isArray(o.dash)&&typeof ctx.setLineDash==='function')ctx.setLineDash(o.dash);
  if(o.shadow){ctx.shadowColor=o.shadow.color||'rgba(0,0,0,.2)';ctx.shadowBlur=o.shadow.blur||0;ctx.shadowOffsetX=o.shadow.x||0;ctx.shadowOffsetY=o.shadow.y||0}
  ctx.beginPath();
  switch(o.type){
  case 'rect':ctx.rect(o.x,o.y,o.width,o.height);break;
- case 'roundRect':ctx.roundRect(o.x,o.y,o.width,o.height,o.radius||12);break;
+ case 'roundRect':roundedRect(ctx,o.x,o.y,o.width,o.height,o.radius||12);break;
  case 'ellipse':ctx.ellipse(o.x,o.y,o.radiusX,o.radiusY,o.angle||0,0,Math.PI*2);break;
  case 'circle':ctx.arc(o.x,o.y,o.radius,0,Math.PI*2);break;
  case 'line':ctx.moveTo(o.x1,o.y1);ctx.lineTo(o.x2,o.y2);break;
  case 'polygon':o.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();break;
- case 'path':o.commands.forEach(c=>{const p=c.p||[];if(c.op==='M')ctx.moveTo(...p);if(c.op==='L')ctx.lineTo(...p);if(c.op==='Q')ctx.quadraticCurveTo(...p);if(c.op==='C')ctx.bezierCurveTo(...p);if(c.op==='Z')ctx.closePath()});break;
- case 'text':ctx.font=o.font||'bold 32px sans-serif';ctx.textAlign=o.align||'center';ctx.textBaseline=o.baseline||'middle';ctx.fillText(o.text,o.x,o.y);break;
+ case 'path':o.commands.forEach(c=>{const p=c.p;if(c.op==='M')ctx.moveTo(p[0],p[1]);else if(c.op==='L')ctx.lineTo(p[0],p[1]);else if(c.op==='Q')ctx.quadraticCurveTo(...p);else if(c.op==='C')ctx.bezierCurveTo(...p);else if(c.op==='Z')ctx.closePath()});break;
+ case 'text':ctx.font=o.font||'bold 32px sans-serif';ctx.textAlign=o.align||'center';ctx.textBaseline=o.baseline||'middle';break;
  }
  if(o.type==='line'){ctx.strokeStyle=o.stroke||o.fill||'#222';ctx.stroke()}
- else {if(o.fill!==null&&o.type!=='text')ctx.fill();if(o.stroke)ctx.stroke()}
+ else if(o.type==='text'){ctx.fillText(o.text,o.x,o.y);if(o.stroke)ctx.strokeText(o.text,o.x,o.y)}
+ else {if(o.fill!==null)ctx.fill();if(o.stroke)ctx.stroke()}
  ctx.restore();
 }
 function render(ctx,scene){
  const check=validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));
- const objects=scene.objects.slice().sort((a,b)=>(a.z||0)-(b.z||0));
- objects.forEach(o=>paint(ctx,o));
- return {rendered:objects.length,sceneId:scene.id||'untitled'};
+ scene.objects.slice().sort((a,b)=>(a.z||0)-(b.z||0)).forEach(o=>paint(ctx,o));
+ return {rendered:check.nodeCount,sceneId:scene.id||'untitled'};
 }
-root.NavaCanvasSceneEngine=Object.freeze({version:'1.0.0',validate,render});
+root.NavaCanvasSceneEngine=Object.freeze({version:'2.0.0',validate,render});
 })(window);
