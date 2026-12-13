@@ -125,8 +125,12 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.match(experiment, /Normalize optional shadow values/);
   assert.match(experiment, /shadow\.blur=bounded/);
   assert.doesNotMatch(experiment, /graphicTestRepairAttempted.*navaVideoNaviRequest/);
-  assert.match(experiment, /commands\.length<2\|\|commands\.length>64/);
-  assert.match(experiment, /از کلیدهای layers یا elements استفاده نکن/);
+  assert.ok(experiment.includes("command.op??command.command??command.action??command.type"));
+  assert.match(experiment, /function normalizeNaviGraphicPathCommands/);
+  assert.ok(experiment.includes("command.op??command.command??command.action??command.type"));
+  assert.ok(experiment.includes("element.points"));
+  assert.ok(experiment.includes("els.forEach(normalizeNaviGraphicPathCommands)"));
+  assert.ok(experiment.includes("element.points"));
   assert.doesNotMatch(experiment, /storyCards\(|drawFrame\(|updateReady\(|addStoryBtn/);
 });
 

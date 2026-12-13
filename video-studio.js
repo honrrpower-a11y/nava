@@ -1807,11 +1807,36 @@
     if(naviGraphicTestBtn)naviGraphicTestBtn.disabled=false;
     if(message)resultStatusNavi(message);
   }
+  function normalizeNaviGraphicPathCommands(element){
+    if(!element||typeof element!=="object")return element;
+    const aliases={move:"M",moveto:"M",movetoabsolute:"M",lineto:"L",line:"L",quadraticcurveto:"Q",quadto:"Q",beziercurveto:"C",curveto:"C",close:"Z",closepath:"Z",ellipse:"E"};
+    const keysByOp={M:["x","y"],L:["x","y"],Q:["cx","cy","x","y"],C:["c1x","c1y","c2x","c2y","x","y"],E:["x","y","rx","ry"],Z:[]};
+    const normalize=command=>{
+      if(Array.isArray(command)){
+        const op=String(command[0]||"").toUpperCase(),keys=keysByOp[op];
+        if(!keys)return command;
+        return {op,...Object.fromEntries(keys.map((key,index)=>[key,command[index+1]]))};
+      }
+      if(!command||typeof command!=="object")return command;
+      const raw=String(command.op??command.command??command.action??command.type??"");
+      const op=aliases[raw.replace(/[ _-]/g,"").toLowerCase()]||raw.toUpperCase();
+      return {...command,op};
+    };
+    if(Array.isArray(element.commands))element.commands=element.commands.map(normalize);
+    // Structured responses may encode a path as coordinate pairs. Convert only
+    // when at least two real points exist; never fabricate missing geometry.
+    if((!Array.isArray(element.commands)||element.commands.length<2||String(element.commands[0]?.op||"").toUpperCase()!=="M")&&Array.isArray(element.points)&&element.points.length>=2&&element.points.length<=24){
+      const points=element.points.filter(point=>Array.isArray(point)&&point.length>=2&&point.slice(0,2).every(value=>Number.isFinite(Number(value))));
+      if(points.length>=2)element.commands=points.map((point,index)=>({op:index===0?"M":"L",x:Number(point[0]),y:Number(point[1])}));
+    }
+    return element;
+  }
   function validateNaviGraphicTestPlan(plan){
     if(!plan||plan.schema!=="nava.video.scene-plan.v1"||!Array.isArray(plan.scenes)||plan.scenes.length<1||plan.scenes.length>4)return "پاسخ باید بین یک تا چهار برداشت تصویری داشته باشد.";
     for(const scene of plan.scenes){
     const els=scene&&scene.graphicElements;
     if(!Array.isArray(els)||!els.length)return "هر برداشت باید دست‌کم یک مسیر در graphicElements داشته باشد.";
+    els.forEach(normalizeNaviGraphicPathCommands);
     if(Array.isArray(scene.images)&&scene.images.length)return "در این آزمایش فقط ترسیم Canvas مجاز است.";
     for(const el of els){
       if(!el||el.type!=="path")return "هر عنصر باید یک مسیر Canvas از نوع path باشد.";
@@ -1834,7 +1859,7 @@
         }
       }
       const commands=el.commands;
-      if(!Array.isArray(commands)||commands.length<2||commands.length>64||!commands[0]||String(commands[0].op||"").toUpperCase()!=="M")return "مسیر باید با فرمان M شروع شود و دست‌کم یک فرمان دیگر داشته باشد.";
+      if(!Array.isArray(commands)||commands.length<2||commands.length>64||!commands[0]||String(commands[0].op||"").toUpperCase()!=="M")return "فرمت مسیر قابل تبدیل نیست؛ هر مسیر باید دست‌کم دو نقطه معتبر داشته باشد و از M شروع شود.";
       for(const command of commands){
         const op=String(command&&command.op||"").toUpperCase();
         if(!["M","L","Q","C","Z","E"].includes(op))return "فرمان Canvas ناشناخته است.";
