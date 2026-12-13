@@ -231,11 +231,11 @@ function makeAnalysisInstruction(userPrompt){return [
  'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...]}],relations:[{subject,relation,object,meaning}]}',
  'موضوع را به ۲ تا ۱۰ موجودیت تصویری مستقل و ضروری تقسیم کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. برای انسان یا حیوان، parts باید اجزای واقعی آناتومی و نقاط اتصال مهم را شرح دهد. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن.',
  'برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
- 'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. از نام یا id دقیق موجودیت‌ها استفاده کن. برای مثال در «آشپز در حال درست کردن نیمرو»، آشپز کنار اجاق، ماهیتابه روی شعله/اجاق و تخم‌مرغ داخل ماهیتابه است؛ ابزار یا دست باید به کنش آشپزی مرتبط باشد.',
+ 'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. در فیلدهای subject و object روابط، فقط id دقیق موجودیت‌ها را بنویس. برای مثال در «آشپز در حال درست کردن نیمرو»، آشپز کنار اجاق، ماهیتابه روی شعله/اجاق و تخم‌مرغ داخل ماهیتابه است؛ ابزار یا دست باید به کنش آشپزی مرتبط باشد.',
  'هر چیزی را که برای فهم موضوع ضروری است وارد کن، اما اجزای تزئینی بی‌ربط نساز. اگر کاربر سبک یا زاویه‌ای نگفته، بهترین انتخاب را خودت انجام بده. پس‌زمینه را هم به‌عنوان موجودیت محیطی مستقل لحاظ کن.',
  'هیچ کد JavaScript، تابع Canvas، توضیح یا متن بیرون از JSON ننویس. تمام مختصات و ابعاد باید عددی و در محدوده ۰ تا ۱۰۰۰ باشند.',
  'درخواست کاربر: '+userPrompt
-].join('\\n\\n')}
+].join('\n\n')}
 function extractVisualPlan(value,depth=0){
  if(depth>6||value==null)return null;
  if(typeof value==='object'){
@@ -299,7 +299,7 @@ function makeInstruction(userPrompt,plan){return [
  'اندازه Canvas برابر 1000×1000 است. از window، document، شبکه، storage، فایل، SVG یا منابع خارجی استفاده نکن. OffscreenCanvas و CanvasRenderingContext2D مجازند.',
  'پیش از پایان، نقشه را با خروجی تطبیق بده: تمام موجودیت‌ها رسم شده باشند، روابط داخل/روی/کنار رعایت شده باشند، هیچ جزء مهمی حذف نشده باشد، هم‌پوشانی و نور و سایه سازگار باشند و سوژه در نگاه اول قابل تشخیص باشد. اگر اشکالی دیدی، کد را پیش از تحویل اصلاح کن.',
  'درخواست اصلی: '+userPrompt
-].join('\\n\\n')}
+].join('\n\n')}
 async function requestCanvasCode(message,auth){
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
@@ -322,7 +322,7 @@ design.addEventListener('click',async()=>{
  try{
   setStatus('مرحلهٔ ۱ از ۲: NAVI در حال تجزیهٔ موضوع و تعیین اشیاء مستقل و روابط مکانی است...');
   const plan=await requestNaviAnalysis(userPrompt,auth);
-  contract.textContent='نقشهٔ معنایی NAVI:\\n'+JSON.stringify(plan,null,2)+'\\n\\nدر انتظار کد ترسیم مستقل هر جزء...';
+  contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nدر انتظار کد ترسیم مستقل هر جزء...';
   setStatus('NAVI تعداد '+plan.entities.length+' جزء مستقل را شناسایی کرد؛ مرحلهٔ ۲: طراحی جداگانهٔ اجزاء و ترکیب صحنه...');
   let code=await requestCanvasCode(makeInstruction(userPrompt,plan),auth);
   try{await paintCode(code)}
@@ -331,7 +331,7 @@ design.addEventListener('click',async()=>{
    code=await repairCanvasCode(userPrompt,code,firstError,auth);
    await paintCode(code);
   }
-  contract.textContent='نقشهٔ معنایی NAVI:\\n'+JSON.stringify(plan,null,2)+'\\n\\nکد ترسیم تولیدشده توسط NAVI:\\n'+code;
+  contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nکد ترسیم تولیدشده توسط NAVI:\n'+code;
   setStatus('NAVI موضوع را تجزیه کرد، '+plan.entities.length+' جزء را جداگانه طراحی کرد و لایه‌ها را روی Canvas ترکیب کرد.','good');
  }catch(error){setStatus(error.message||'خطای نامشخص در طراحی.','error')}
  finally{design.disabled=false}
