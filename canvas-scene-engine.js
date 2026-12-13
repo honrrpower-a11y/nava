@@ -5,7 +5,7 @@
 (function(root){
 'use strict';
 const MAX_NODES=500, MAX_COORD=5000, MAX_DEPTH=10;
-const TYPES=new Set(['rect','roundRect','ellipse','circle','line','polygon','path','text','group','volume']);
+const TYPES=new Set(['rect','roundRect','ellipse','circle','line','polygon','path','text','group','volume','taperedPath']);
 const finite=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=MAX_COORD;
 function validate(scene){
  const errors=[], ids=new Set();let count=0;
@@ -40,6 +40,10 @@ function validate(scene){
     if(!Array.isArray(g.stops)||g.stops.length<2||g.stops.length>12||g.stops.some(s=>!s||!finite(s.offset)||s.offset<0||s.offset>1||typeof s.color!=='string'))errors.push('توقف‌های گرادیان '+count+' معتبر نیستند.');
    }
 
+   if(o.type==='taperedPath'){
+    if(!Array.isArray(o.points)||o.points.length!==4||o.points.some(p=>!p||!finite(p.x)||!finite(p.y)))errors.push('مسیر منحنی باریک‌شونده '+count+' باید چهار نقطهٔ معتبر داشته باشد.');
+    if(!finite(o.startWidth)||!finite(o.endWidth)||o.startWidth<=0||o.endWidth<=0||o.startWidth>240||o.endWidth>240)errors.push('ضخامت ابتدا و انتهای مسیر '+count+' معتبر نیست.');
+   }
    if(o.type==='volume'){
     if(!Array.isArray(o.points)||o.points.length<3||o.points.length>120||o.points.some(p=>!p||!finite(p.x)||!finite(p.y)))errors.push('سیلوئت حجم '+count+' معتبر نیست.');
     if(!o.depth||!finite(o.depth.x)||!finite(o.depth.y)||(o.depth.x===0&&o.depth.y===0))errors.push('بردار عمق حجم '+count+' معتبر نیست.');
@@ -86,6 +90,28 @@ function drawVolume(ctx,o){
  }
  if(o.stroke){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.strokeStyle=o.stroke;ctx.lineWidth=o.lineWidth||1;ctx.stroke()}
 }
+function drawTaperedPath(ctx,o){
+ const [p0,p1,p2,p3]=o.points,steps=24,center=[];
+ for(let i=0;i<=steps;i++){
+  const t=i/steps,u=1-t;
+  const x=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;
+  const y=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y;
+  center.push({x,y,width:o.startWidth+(o.endWidth-o.startWidth)*t});
+ }
+ const left=[],right=[];
+ center.forEach((p,i)=>{
+  const before=center[Math.max(0,i-1)],after=center[Math.min(steps,i+1)];
+  let tx=after.x-before.x,ty=after.y-before.y,len=Math.hypot(tx,ty)||1;
+  const nx=-ty/len,ny=tx/len;
+  left.push({x:p.x+nx*p.width/2,y:p.y+ny*p.width/2});
+  right.push({x:p.x-nx*p.width/2,y:p.y-ny*p.width/2});
+ });
+ ctx.beginPath();
+ left.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+ for(let i=right.length-1;i>=0;i--)ctx.lineTo(right[i].x,right[i].y);
+ ctx.closePath();ctx.fillStyle=makePaint(ctx,o.fill||'#66513b');ctx.fill();
+ if(o.stroke){ctx.strokeStyle=o.stroke;ctx.lineWidth=o.lineWidth||1;ctx.stroke()}
+}
 function paint(ctx,o){
  ctx.save();
  if(o.type==='group'){
@@ -105,6 +131,7 @@ function paint(ctx,o){
  if(Array.isArray(o.dash)&&typeof ctx.setLineDash==='function')ctx.setLineDash(o.dash);
  if(o.shadow){ctx.shadowColor=o.shadow.color||'rgba(0,0,0,.2)';ctx.shadowBlur=o.shadow.blur||0;ctx.shadowOffsetX=o.shadow.x||0;ctx.shadowOffsetY=o.shadow.y||0}
  if(o.type==='volume'){drawVolume(ctx,o);ctx.restore();return}
+ if(o.type==='taperedPath'){drawTaperedPath(ctx,o);ctx.restore();return}
  ctx.beginPath();
  switch(o.type){
  case 'rect':ctx.rect(o.x,o.y,o.width,o.height);break;

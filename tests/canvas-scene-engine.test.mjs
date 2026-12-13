@@ -96,3 +96,20 @@ test('rejects malformed volume geometry',()=>{
  const bad={objects:[{id:'bad-volume',type:'volume',points:[{x:0,y:0},{x:1,y:1}],depth:{x:0,y:0}}]};
  assert.equal(engine.validate(bad).ok,false);
 });
+
+test('renders tapered cubic forms for connected limbs and branching structures',()=>{
+ const scene={id:'organic-forms',objects:[
+  {id:'arm',type:'taperedPath',points:[{x:100,y:100},{x:140,y:120},{x:170,y:190},{x:220,y:230}],startWidth:34,endWidth:12,fill:'#b97852'},
+  {id:'branch',type:'taperedPath',points:[{x:300,y:400},{x:330,y:330},{x:380,y:300},{x:430,y:250}],startWidth:28,endWidth:5,fill:'#65452f'}
+ ]};
+ const check=engine.validate(scene);
+ assert.equal(check.ok,true,check.errors.join('; '));
+ const ctx=context();
+ assert.equal(engine.render(ctx,scene).rendered,2);
+ assert.equal(ctx.calls.filter(x=>x[0]==='fill').length,2);
+ assert.ok(ctx.calls.filter(x=>x[0]==='lineTo').length>40);
+});
+test('rejects invalid tapered organic geometry',()=>{
+ const bad={objects:[{id:'bad-limb',type:'taperedPath',points:[{x:0,y:0},{x:1,y:1}],startWidth:0,endWidth:-2}]};
+ assert.equal(engine.validate(bad).ok,false);
+});
