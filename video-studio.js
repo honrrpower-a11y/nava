@@ -1812,21 +1812,28 @@
     const aliases={move:"M",moveto:"M",movetoabsolute:"M",lineto:"L",line:"L",quadraticcurveto:"Q",quadto:"Q",beziercurveto:"C",curveto:"C",close:"Z",closepath:"Z",ellipse:"E"};
     const keysByOp={M:["x","y"],L:["x","y"],Q:["cx","cy","x","y"],C:["c1x","c1y","c2x","c2y","x","y"],E:["x","y","rx","ry"],Z:[]};
     const normalize=command=>{
+      const canonical=raw=>{
+        const value=String(raw||"");
+        return aliases[value.replace(/[ _-]/g,"").toLowerCase()]||value.toUpperCase();
+      };
       if(Array.isArray(command)){
-        const op=String(command[0]||"").toUpperCase(),keys=keysByOp[op];
+        const op=canonical(command[0]),keys=keysByOp[op];
         if(!keys)return command;
         return {op,...Object.fromEntries(keys.map((key,index)=>[key,command[index+1]]))};
       }
       if(!command||typeof command!=="object")return command;
       const raw=String(command.op??command.command??command.action??command.type??"");
-      const op=aliases[raw.replace(/[ _-]/g,"").toLowerCase()]||raw.toUpperCase();
+      const op=canonical(raw);
+      const args=Array.isArray(command.args)?command.args:Array.isArray(command.values)?command.values:null;
+      const keys=keysByOp[op];
+      if(args&&keys)return { ...command, op, ...Object.fromEntries(keys.map((key,index)=>[key,command[key]??args[index]])) };
       return {...command,op};
     };
     if(Array.isArray(element.commands))element.commands=element.commands.map(normalize);
     // Structured responses may encode a path as coordinate pairs. Convert only
     // when at least two real points exist; never fabricate missing geometry.
-    if((!Array.isArray(element.commands)||element.commands.length<2||String(element.commands[0]?.op||"").toUpperCase()!=="M")&&Array.isArray(element.points)&&element.points.length>=2&&element.points.length<=24){
-      const points=element.points.filter(point=>Array.isArray(point)&&point.length>=2&&point.slice(0,2).every(value=>Number.isFinite(Number(value))));
+    if((!Array.isArray(element.commands)||element.commands.length<2||String(element.commands[0]?.op||"").toUpperCase()!=="M")&&Array.isArray(element.points)&&element.points.length>=2&&element.points.length<=64){
+      const points=element.points.map(point=>Array.isArray(point)?point:[point?.x,point?.y]).filter(point=>point.length>=2&&point.slice(0,2).every(value=>Number.isFinite(Number(value))));
       if(points.length>=2)element.commands=points.map((point,index)=>({op:index===0?"M":"L",x:Number(point[0]),y:Number(point[1])}));
     }
     return element;
@@ -2000,7 +2007,7 @@
       "فقط طراح تصویرسازی مستقل Canvas هستی؛ هیچ درخواست ساخت ویدئو، سناریو، بریف، روایت، زمان‌بندی، تدوین یا تغییر صحنه‌های پروژه وجود ندارد.",
       "موضوع کاربر: "+topic,
       "موضوع را از نظر معنایی تحلیل کن و خودِ شیء را با ویژگی‌های واقعی و قابل‌شناسایی‌اش ترسیم کن. هیچ نمونه موضوعی یا نگاشت ثابت استفاده نکن. فقط یک برداشت تصویری بساز؛ هدف این آزمایش سنجش توانایی واقعی ترسیم توست، نه رعایت تعداد زیاد لایه‌ها یا معیارهای زیبایی از پیش تعیین‌شده.",
-      "فقط pathهای Canvas از صفر بساز. PNG، SVG، عکس، تصویر آماده، icon و هر نوع عنصر غیر path ممنوع است. برای ساخت تصویر هر تعداد path که واقعاً لازم می‌دانی استفاده کن؛ مسیرها باید با هم خودِ سوژه را بسازند، نه شکل‌های تزئینی نامرتبط.",
+      "مثل یک برنامه‌نویس تصویرسازی حرفه‌ای، خودِ سوژه را با کد ترسیم Canvas و لایه‌های واقعی بساز؛ نه با چند شکل تزئینی. برای هر بخش قابل‌مشاهده یک path مستقل با منحنی‌های دقیق، رنگ، سایه و گرادیان بساز. فرمان‌ها را می‌توانی به شکل {op:'moveTo',args:[x,y]} یا {op:'M',x,y} یا آرایه ['moveTo',x,y] ارائه کنی؛ همچنین points به شکل [[x,y],...] پذیرفته می‌شود. از فرمان‌های moveTo,lineTo,quadraticCurveTo,bezierCurveTo,closePath,ellipse استفاده کن. همه مختصات نرمال‌شده بین -1 و 1 باشند. هیچ تصویر آماده، SVG یا سرویس تولید تصویر استفاده نکن؛ طراحی باید از صفر با Canvas باشد.",
       "خروجی فقط JSON معتبر با schema nava.video.scene-plan.v1 و یک تا چهار برداشت در scenes باشد. هر برداشت یک scene مستقل است و کلید graphicElements را دقیقاً با همین نام و به‌صورت آرایه دارد؛ از کلیدهای layers یا elements استفاده نکن. graphicElements دست‌کم یک path داشته باشد. هر graphicElement دارای type=path، x,y,width,height درصدی، color هگز، opacity، filled بولی، rotation و commands باشد. سایه اختیاری است و اگر ارائه شد از color هگز، blur بین 0 تا 0.18 و offsetX/offsetY بین -0.25 تا 0.25 استفاده کند. گرادیان اختیاری است و startColor/endColor هگز و direction یکی از vertical,horizontal,diagonal دارد. هیچ شرطی درباره تعداد pathها، بسته بودن مسیر، filled بودن یا تعداد منحنی‌ها وجود ندارد. هر path فقط باید commands قابل‌اجرای Canvas داشته باشد: آرایه‌ای ۲ تا ۶۴ فرمانی که با M آغاز می‌شود؛ فرمان‌های مجاز M,L,Q,C,Z,E هستند و مختصاتِ ارائه‌شده باید عددی و در بازه -1 تا 1 باشند. سوژه را تا حد امکان واضح، بزرگ و وفادار به ظاهر واقعی‌اش ترسیم کن.",
       "هیچ JavaScript خام، eval یا کد قابل اجرا تولید نکن؛ هیچ توضیحی بیرون JSON ننویس. خروجی فقط برای پیش‌نمایش ثابت در پنل آزمایش است؛ هیچ صحنه، کارت، تنظیم یا فایل ویدئویی را ایجاد یا تغییر نده."
     ].join("\n");
