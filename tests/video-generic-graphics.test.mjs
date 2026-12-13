@@ -125,3 +125,27 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.match(experiment, /از کلیدهای layers یا elements استفاده نکن/);
   assert.doesNotMatch(experiment, /storyCards\(|drawFrame\(|updateReady\(|addStoryBtn/);
 });
+
+test("isolated NAVI graphic preview executes layered Canvas surface styling", () => {
+  const start = video.indexOf("  function showNaviGraphicTest(plan)");
+  const end = video.indexOf("  function applyNaviGraphicTestReply", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = video.slice(start, end);
+  assert.match(renderer, /createLinearGradient/);
+  assert.match(renderer, /el\.fillGradient/);
+  assert.match(renderer, /el\.strokeColor/);
+  assert.match(renderer, /el\.shadow/);
+  assert.match(renderer, /quadraticCurveTo/);
+  assert.match(renderer, /bezierCurveTo/);
+  assert.match(renderer, /painter's order/);
+});
+
+test("isolated NAVI graphic test validates optional gradients, shadows and edge styling", () => {
+  assert.match(video, /el\.fillGradient!==undefined/);
+  assert.match(video, /el\.shadow!==undefined/);
+  assert.match(video, /el\.strokeColor!==undefined/);
+  assert.match(module, /کتاب باید جلد بیرونی/);
+  assert.match(module, /کوه باید خط‌الرأس نامنظم/);
+  assert.match(module, /ترتیب graphicElements ترتیب نقاشی از عقب به جلو/);
+  assert.match(html, /video-studio\.js\?v=navi-layered-canvas-20261213-1/);
+});
