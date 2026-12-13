@@ -130,3 +130,13 @@ test('new figure renderers and isolated sandbox remain syntactically valid', () 
   assert.doesNotThrow(() => new Function(animalRenderer));
   assert.doesNotThrow(() => new Function(sandbox));
 });
+
+test('storyboard locks the environment bible and requires complete full-body human anatomy', () => {
+  assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
+  assert.ok(mainScript.includes('توصیف کامل محیط ENVIRONMENT_BIBLE را عیناً و بدون بازنویسی'));
+  assert.ok(mainScript.includes('موقعیت نسبی اجاق، کابینت، پنجره، سینک و پیشخوان در تمام صحنه‌ها ثابت بماند'));
+  assert.ok(mainScript.includes('شخصیت انسانی باید تمام‌قد و با هر دو پای کامل در کادر باشد'));
+  assert.ok(mainScript.includes('دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو کف پا/کفش'));
+  assert.ok(mainScript.includes('هر دو پا باید از لگن به ران، زانو، ساق، مچ و کف پا اتصال پیوسته داشته باشند'));
+  assert.ok(mainScript.includes('سر تا کف هر دو پا را در تصویر جا بده'));
+});
