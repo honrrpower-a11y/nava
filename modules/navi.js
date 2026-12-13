@@ -365,6 +365,21 @@ function humanizeInternalVideoPlanReply(value, ordinaryChat = false) {
 }
 
 export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false, canvasCode = false, ordinaryChat = false } = {}) {
+  if (canvasCode) {
+    let code = String(rawText || "").trim().replace(/^\\uFEFF/, "");
+    try {
+      const envelope = JSON.parse(code);
+      if (typeof envelope?.reply === "string") code = envelope.reply.trim();
+    } catch {}
+    code = code.replace(/^\\s*```(?:javascript|js)?\\s*/i, "").replace(/\\s*```\\s*$/, "").trim();
+    return {
+      reply: safeNaviText(code, 30000),
+      memoryProposals: [],
+      officeAction: null,
+      navigation: null,
+      structured: Boolean(code)
+    };
+  }
   const text = String(rawText || "").trim();
 
   if (!text) {
@@ -2749,6 +2764,8 @@ SAFETY:
 - Do not claim external actions have been completed without confirmation.
 
 You are NAVI: a useful, concise and trustworthy assistant.
+
+${page === "graphicDesignPage" && String(pageContext || "").includes("کدنویسی مستقیم Canvas") ? "DIRECT CANVAS CODE OVERRIDE: Ignore the generic JSON output envelope for this dedicated request. Return only executable JavaScript source code as the entire model response. Do not wrap it in JSON, Markdown, or prose. The code will be executed in a restricted Worker and only the provided Canvas context is available." : ""}
 `;
 }
 
@@ -2897,7 +2914,7 @@ async function requestGeminiModel({
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
               maxOutputTokens: videoPlan ? 16384 : canvasCode ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
-              responseMimeType: "application/json"
+              responseMimeType: canvasCode ? "text/plain" : "application/json"
             }
           }),
           signal: controller.signal
@@ -2945,9 +2962,9 @@ async function requestGeminiModel({
       }
 
       const finishReason = String(data.candidates?.[0]?.finishReason || "");
-      if (videoPlan && ["MAX_TOKENS", "MAX_OUTPUT_TOKENS"].includes(finishReason)) {
-        const error = new Error("پاسخ طرح ویدئو به سقف خروجی مدل رسید و ناقص ماند؛ طرح ناقص به رندرر تحویل داده نشد.");
-        error.code = "VIDEO_PLAN_OUTPUT_TRUNCATED";
+      if ((videoPlan || canvasCode) && ["MAX_TOKENS", "MAX_OUTPUT_TOKENS"].includes(finishReason)) {
+        const error = new Error(canvasCode ? "کد طراحی به سقف خروجی مدل رسید و ناقص ماند؛ کد ناقص اجرا نشد." : "پاسخ طرح ویدئو به سقف خروجی مدل رسید و ناقص ماند؛ طرح ناقص به رندرر تحویل داده نشد.");
+        error.code = canvasCode ? "CANVAS_CODE_OUTPUT_TRUNCATED" : "VIDEO_PLAN_OUTPUT_TRUNCATED";
         throw error;
       }
 
@@ -3636,7 +3653,7 @@ async function handleChat({
     ? [
         "استودیوی مستقل طراحی Canvas؛ فقط تصویر ثابت و کدنویسی مستقیم Canvas. این مسیر با استودیوی اصلی ویدیو ارتباطی ندارد.",
         "تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. به‌جای JSON صحنه یا فهرست شکل‌های محدود، کد اجرایی JavaScript برای Canvas 2D تولید کن.",
-        "مقدار reply باید فقط کد JavaScript خام باشد؛ بدون Markdown، code fence، JSON داخلی یا توضیح. پاکت بیرونی پروتکل NAVI صرفاً برای انتقال reply است؛ محتوای طراحی یک برنامه JavaScript مستقیم است.",
+        "کل پاسخ مدل باید فقط کد JavaScript خام باشد؛ بدون Markdown، code fence، JSON، پاکت JSON یا توضیح. این مسیر عمداً از قالب عمومی JSON خروجی NAVI عبور می‌کند.",
         "کد داخل Web Worker ایزوله اجرا می‌شود. فقط ctx (CanvasRenderingContext2D)، canvas (OffscreenCanvas)، width=1000 و height=1000 را دریافت می‌کنی. تابع اجرا از قبل ساخته شده است؛ فقط بدنه کد را بنویس. از window و document استفاده نکن.",
         "از Canvas 2D مستقیم استفاده کن: beginPath, moveTo, lineTo, bezierCurveTo, quadraticCurveTo, arc, ellipse, roundRect, fill, stroke, clip, save, restore, translate, rotate, scale, createLinearGradient, createRadialGradient, shadowBlur, globalAlpha, lineCap و lineJoin. توابع کمکی و آرایه‌های نقاط را در کد تعریف کن.",
         "تصویرسازی کامل بساز: پس‌زمینه و نور محیط؛ سیلوئت بزرگ سوژه؛ حجم‌های اصلی و سطوح جلو/کنار/پشت؛ سایه و نور جهت‌دار؛ اجزای عملکردی و جزئیات شاخص. از منحنی‌های Bézier و مسیرهای بسته برای فرم‌های ارگانیک استفاده کن. چند سطح رنگی و هم‌پوشانی واقعی بساز؛ جسم را با خطوط تنها یا چند شکل ساده جایگزین نکن.",
