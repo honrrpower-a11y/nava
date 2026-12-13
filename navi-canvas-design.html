@@ -11,7 +11,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;padding:22px}
 main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
-.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}}
+.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}}
 </style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><a class="back" href="./">بازگشت به NAVA</a></header>
@@ -30,6 +30,12 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <div class="actions"><button id="makeCanvasVideo" disabled>ساخت ویدیوی آزمایشی ۵ ثانیه‌ای</button><a id="downloadCanvasVideo" hidden>دریافت ویدیو</a></div>
  <div id="videoStatus" class="status" aria-live="polite">ابتدا یک تصویر با NAVI طراحی کن.</div>
  <video id="canvasVideoPreview" controls playsinline hidden></video>
+</section>
+<section class="panel motion-test">
+ <h2>۴. آزمایش حرکت اجزای تصویر</h2>
+ <p class="hint">برای این آزمایش، یک درخت تازه طراحی کن. NAVI باید تنه، شاخه‌ها و خوشه‌های برگ را در گروه‌های جدا با نقطهٔ اتصال مشخص بسازد. سپس فقط شاخه‌ها و برگ‌ها حرکت ملایم می‌کنند؛ دوربین ثابت می‌ماند تا حرکت واقعی اجزا را جداگانه بررسی کنیم.</p>
+ <div class="actions"><button id="makePartsVideo" disabled>ساخت ویدیوی حرکت اجزا (۵ ثانیه)</button></div>
+ <p class="small">این آزمایش فقط گروه‌هایی را متحرک می‌کند که NAVI صریحاً برایشان دستور حرکت و نقطهٔ محور تعریف کرده باشد. اگر گروه متحرک شناسایی نشود، ویدیو ساخته نمی‌شود.</p>
 </section></main>
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
@@ -39,14 +45,15 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
-const makeVideo=document.getElementById('makeCanvasVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
-let videoObjectUrl=null;
+const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
+let videoObjectUrl=null,currentPlan=null;
 function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
-async function renderCanvasVideo(){
- if(!download||download.disabled){videoMessage('ابتدا تصویر را با NAVI طراحی کن.','error');return}
+async function renderCanvasVideo(animateParts=false){
+ if(!download||download.disabled||!currentPlan){videoMessage('ابتدا تصویر را با NAVI طراحی کن.','error');return}
+ if(animateParts&&!countMotionGroups(currentPlan.scene.objects)){videoMessage('در طرح فعلی گروه متحرک وجود ندارد. یک درخت تازه طراحی کن تا NAVI گروه شاخه‌ها و برگ‌ها را با محور حرکت مشخص بسازد.','error');return}
  const MB=window.Mediabunny;
  if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){videoMessage('موتور رمزگذاری ویدیو بارگذاری نشده است. صفحه را تازه‌سازی کن و دوباره امتحان کن.','error');return}
- makeVideo.disabled=true;videoDownload.hidden=true;videoPreview.hidden=true;
+ makeVideo.disabled=true;makePartsVideo.disabled=true;videoDownload.hidden=true;videoPreview.hidden=true;
  let output=null,source=null;
  try{
   const width=540,height=540,fps=18,duration=5;
@@ -65,10 +72,16 @@ async function renderCanvasVideo(){
   const totalFrames=duration*fps;
   for(let frame=0;frame<totalFrames;frame++){
    const t=frame/(totalFrames-1),ease=t*t*(3-2*t);
-   const zoom=1+0.105*ease,panX=-16+32*t,panY=10-20*t;
-   frameCtx.fillStyle='#101a22';frameCtx.fillRect(0,0,width,height);
-   const drawW=width*zoom,drawH=height*zoom;
-   frameCtx.drawImage(canvas,(width-drawW)/2+panX,(height-drawH)/2+panY,drawW,drawH);
+   frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);
+   if(animateParts){
+    frameCtx.save();frameCtx.scale(width/1000,height/1000);
+    renderMotionObjects(frameCtx,currentPlan.scene.objects,t*duration);
+    frameCtx.restore();
+   }else{
+    const zoom=1+0.105*ease,panX=-16+32*t,panY=10-20*t;
+    const drawW=width*zoom,drawH=height*zoom;
+    frameCtx.drawImage(canvas,(width-drawW)/2+panX,(height-drawH)/2+panY,drawW,drawH);
+   }
    await source.add(frame/fps,1/fps,{keyFrame:frame===0});
    if(frame%9===0){videoMessage('در حال ساخت ویدیو: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
   }
@@ -78,14 +91,34 @@ async function renderCanvasVideo(){
   if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);
   videoObjectUrl=URL.createObjectURL(blob);videoPreview.src=videoObjectUrl;videoPreview.hidden=false;
   videoDownload.href=videoObjectUrl;videoDownload.download='navi-canvas-motion-test.'+extension;videoDownload.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';videoDownload.hidden=false;
-  videoMessage(isMp4?'ویدیوی MP4 پنج‌ثانیه‌ای ساخته شد. پخش و حرکت تصویر را بررسی کن.':'این مرورگر خروجی MP4 را پشتیبانی نکرد؛ ویدیوی WebM ساخته شد.','good');
+  videoMessage(animateParts?(isMp4?'ویدیوی MP4 ساخته شد؛ حرکت گروه‌های مشخص‌شده توسط NAVI را بررسی کن.':'ویدیوی WebM ساخته شد؛ حرکت گروه‌های مشخص‌شده توسط NAVI را بررسی کن.'):(isMp4?'ویدیوی MP4 پنج‌ثانیه‌ای ساخته شد. پخش و حرکت تصویر را بررسی کن.':'این مرورگر خروجی MP4 را پشتیبانی نکرد؛ ویدیوی WebM ساخته شد.'),'good');
  }catch(error){
   try{source?.close()}catch(_){}
   try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
   videoMessage(error.message||'ساخت ویدیو ناموفق بود.','error');
- }finally{makeVideo.disabled=false}
+ }finally{makeVideo.disabled=false;makePartsVideo.disabled=false}
 }
-makeVideo.addEventListener('click',renderCanvasVideo);
+makeVideo.addEventListener('click',()=>renderCanvasVideo(false));
+makePartsVideo.addEventListener('click',()=>renderCanvasVideo(true));
+function countMotionGroups(objects){let count=0;for(const o of objects||[]){if(o.type==='group'){if(o.motion&&o.motion.type==='sway'&&o.motion.pivot&&Number.isFinite(o.motion.pivot.x)&&Number.isFinite(o.motion.pivot.y))count++;count+=countMotionGroups(o.children)}}return count}
+function renderMotionObjects(ctx,objects,seconds){
+ const ordered=(objects||[]).slice().sort((a,b)=>(a.z||0)-(b.z||0));
+ for(const o of ordered){
+  if(o.type!=='group'){window.NavaCanvasSceneEngine.render(ctx,{objects:[o]});continue}
+  const t=o.transform||{},m=o.motion;ctx.save();
+  ctx.translate(t.x||0,t.y||0);if(t.rotation)ctx.rotate(t.rotation*Math.PI/180);
+  ctx.scale(t.scaleX===undefined?1:t.scaleX,t.scaleY===undefined?1:t.scaleY);
+  if(o.opacity!==undefined)ctx.globalAlpha*=Math.max(0,Math.min(1,o.opacity));
+  if(m&&m.type==='sway'&&m.pivot&&Number.isFinite(m.pivot.x)&&Number.isFinite(m.pivot.y)){
+   const amplitude=Math.max(0,Math.min(6,Number(m.amplitude)||2));
+   const period=Math.max(1.5,Math.min(12,Number(m.period)||4));
+   const phase=Number.isFinite(m.phase)?m.phase:0;
+   const angle=amplitude*Math.sin((Math.PI*2*seconds/period)+phase)*Math.PI/180;
+   ctx.translate(m.pivot.x,m.pivot.y);ctx.rotate(angle);ctx.translate(-m.pivot.x,-m.pivot.y);
+  }
+  renderMotionObjects(ctx,o.children,seconds);ctx.restore();
+ }
+}
 function token(){try{const t=localStorage.getItem(TOKEN_KEY),e=Number(localStorage.getItem(EXPIRY_KEY)||0);return t&&e>Date.now()?t:null}catch(_){return null}}
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
 function extractJson(value){
@@ -120,7 +153,7 @@ function extractJson(value){
  }
  return null;
 }
-function paint(plan){const scene=plan.scene;const check=window.NavaCanvasSceneEngine.validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));ctx.clearRect(0,0,1000,1000);ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);window.NavaCanvasSceneEngine.render(ctx,scene);download.disabled=false;makeVideo.disabled=false;videoMessage('تصویر آماده است؛ می‌توانی ویدیوی آزمایشی بسازی.','good')}
+function paint(plan){currentPlan=plan;const scene=plan.scene;const check=window.NavaCanvasSceneEngine.validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));ctx.clearRect(0,0,1000,1000);ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);window.NavaCanvasSceneEngine.render(ctx,scene);download.disabled=false;makeVideo.disabled=false;makePartsVideo.disabled=false;videoMessage('تصویر آماده است؛ می‌توانی ویدیوی آزمایشی بسازی.','good')}
 function makeInstruction(userPrompt){return [
 'تو طراح تصویر و کارگردان هنری هستی. خروجی تو باید یک تصویرسازی کامل، منسجم و فوراً قابل‌شناسایی باشد؛ نه مجموعه‌ای از شکل‌های تزئینی.',
 'فرایند طراحی را در ذهن خود در سه مرحله انجام بده و فقط نتیجه نهایی را برگردان: (۱) تحلیل سوژه و اجزای واقعی آن، (۲) ساخت ترکیب‌بندی و هندسه، (۳) بازبینی انتقادی و اصلاح تناسبات، اتصال‌ها، رنگ و خوانایی.',
@@ -138,10 +171,10 @@ function makeInstruction(userPrompt){return [
 'خروجی فقط یک JSON معتبر و بدون Markdown باشد و از قرارداد زیر پیروی کند:',
 '{"schema":"nava.canvas.scene.v1","title":"عنوان کوتاه","analysis":{"subject":"سوژه اصلی","composition":"ترکیب‌بندی","style":"سبک بصری","entities":[{"id":"entity-1","label":"نام جزء یا شیء","role":"نقش در تصویر","parts":["اجزای سازنده"]}],"relations":[{"from":"entity-1","to":"entity-2","type":"attached|supports|contacts|inside|behind|overlaps"}]},"scene":{"id":"scene-1","objects":[...]}}',
 'Canvas برابر 1000 در 1000 است. از 3 تا 8 گروه معنایی برای محیط، سوژه‌ها و اجزای مرتبط استفاده کن. در مجموع حدود 20 تا 45 شکل قابل‌رسم تولید کن؛ تعداد را با پیچیدگی واقعی موضوع تنظیم کن، نه با تزئینات اضافی. گروه‌ها و اجزای داخل گروه شناسه یکتا داشته باشند. هر شکل z برای ترتیب لایه داشته باشد.',
-'نوع‌های مجاز: group, rect, roundRect, ellipse, circle, line, polygon, path, text, volume. برای group فقط id,type,role,transform,opacity,z,children استفاده کن. transform با مختصات محلی گروه کار می‌کند. volume با id,type:"volume",points:[{x,y},...],depth:{x,y},frontFill,sideFill,facets:[{points:[{x,y},...],fill}],stroke,lineWidth,opacity,z ساخته می‌شود؛ حداقل سه نقطه برای سیلوئت و هر facet لازم است.',
+'نوع‌های مجاز: group, rect, roundRect, ellipse, circle, line, polygon, path, text, volume. برای group از id,type,role,transform,opacity,z,children استفاده کن و در صورت نیاز به حرکت طبیعی، motion را نیز اضافه کن. transform با مختصات محلی گروه کار می‌کند. volume با id,type:"volume",points:[{x,y},...],depth:{x,y},frontFill,sideFill,facets:[{points:[{x,y},...],fill}],stroke,lineWidth,opacity,z ساخته می‌شود؛ حداقل سه نقطه برای سیلوئت و هر facet لازم است.',
 'برای انسان و ساختارهای منشعب طبیعت از primitive نوع taperedPath استفاده کن. این نوع یک منحنی مکعبی با points دقیقاً چهار نقطه دارد: ابتدا، کنترل اول، کنترل دوم و انتها؛ startWidth ضخامت ابتدا و endWidth ضخامت انتها است؛ fill رنگ فرم است. موتور آن را به یک نوار منحنیِ پرشده با ضخامت متغیر تبدیل می‌کند. برای دست‌ها و پاها هر قطعهٔ اندام را از مرکز مفصل تا مرکز مفصل بعدی با ضخامت متناسب بساز؛ قطعات باید در مفصل‌ها به هم برسند یا کمی هم‌پوشانی داشته باشند. برای انگشت‌ها و شاخه‌های باریک، endWidth را کمتر از startWidth قرار بده. این primitive جایگزین بیضی‌های جداگانه و خط‌های بدون ضخامت است.',
 'راهنمای انسان: سر یک فرم بیضی/مسیر بسته، گردن کوتاه، تنه با مسیر بستهٔ متناسب با شانه و لگن، بازوها و ساعدها و ران‌ها و ساق‌ها با taperedPath جداگانه بساز. آرنج، زانو، مچ و شانه باید از نظر موقعیت و زاویه با حالت بدن سازگار باشند. دست و پا باید به انتهای اندام متصل شوند. برای حالت ایستاده، نشسته، دویدن یا فعالیت ورزشی، اسکلت و زاویهٔ مفصل‌ها را از همان حالت استخراج کن؛ آدمک چوب‌خطی نساز.',
-'راهنمای درخت: تنه را یک taperedPath منحنی و رو به بالا باریک‌شونده بساز. شاخه‌های اصلی باید از نقاط مختلف تنه منشعب شوند و هرچه به انتها می‌روند باریک‌تر شوند؛ شاخه‌های فرعی به شاخهٔ مادر متصل باشند. تاج را به‌صورت چند خوشهٔ برگِ هم‌پوشان با مسیرهای منحنی یا فرم‌های نامنظم بساز، نه چند دایرهٔ هم‌اندازه. فرم کلی تاج باید با نوع درخت و جهت رشد هماهنگ باشد. برای تنه و شاخه‌ها سایهٔ یک‌طرفه و برای برگ‌ها چند تُن نزدیک اما متمایز به‌کار ببر.',
+'راهنمای درخت: تنه را یک taperedPath منحنی و رو به بالا باریک‌شونده بساز. شاخه‌های اصلی باید از نقاط مختلف تنه منشعب شوند و هرچه به انتها می‌روند باریک‌تر شوند؛ شاخه‌های فرعی به شاخهٔ مادر متصل باشند. تاج را به‌صورت چند خوشهٔ برگِ هم‌پوشان با مسیرهای منحنی یا فرم‌های نامنظم بساز، نه چند دایرهٔ هم‌اندازه. فرم کلی تاج باید با نوع درخت و جهت رشد هماهنگ باشد. برای تنه و شاخه‌ها سایهٔ یک‌طرفه و برای برگ‌ها چند تُن نزدیک اما متمایز به‌کار ببر. برای این آزمایش، تنه و ریشه‌ها را ثابت نگه دار؛ هر خوشهٔ برگ و هر شاخهٔ انعطاف‌پذیر را در گروه معنایی مستقل قرار بده و برای آن motion:{type:"sway",pivot:{x,y},amplitude:2.0,period:4.0,phase:0} تعریف کن. pivot باید دقیقاً محل اتصال گروه به شاخهٔ مادر باشد و در مختصات محلی همان گروه قرار گیرد. دامنهٔ حرکت حداکثر 3 درجه باشد؛ حرکت باید ظریف و هماهنگ باشد، نه لرزش یا چرخش کل درخت.',
 'برای path از commands با دستورهای M,L,Q,C,Z استفاده کن؛ آرایهٔ p به‌ترتیب مختصات لازم را دارد: M/L دو عدد، Q چهار عدد، C شش عدد، Z آرایه خالی. هر مسیر حداکثر 36 دستور داشته باشد. برای polygon از points با نقاط {x,y} استفاده کن. بیضی با x,y,radiusX,radiusY و دایره با x,y,radius ساخته می‌شود.',
 'fill می‌تواند رنگ CSS باشد یا گرادیان: {"type":"linear","x0":0,"y0":0,"x1":100,"y1":100,"stops":[{"offset":0,"color":"#fff"},{"offset":1,"color":"#000"}]} یا نوع radial با x0,y0,r0,x1,y1,r1 و stops. سایه به شکل shadow:{"color":"rgba(0,0,0,.2)","blur":18,"x":0,"y":8} است. stroke,lineWidth,opacity و rotation هم قابل استفاده‌اند.',
 'مختصات باید معقول و در محدودهٔ Canvas باشند. هیچ تصویر آماده، عکس، SVG، URL، JavaScript یا متن توضیحی در تصویر قرار نده مگر کاربر صریحاً درخواست کند. از شکل‌های تزئینی بی‌معنا پرهیز کن.',
