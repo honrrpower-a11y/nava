@@ -4782,7 +4782,7 @@ async function sendMessageToNavi(options = {}) {
         openrouter: "OpenRouter"
       };
       const providerName = providerNames[data.provider.name] || "نامشخص";
-      const providerModel = String(data.provider.model || "").replace(/[\\r\\n]/g, "").slice(0, 100);
+      const providerModel = String(data.provider.model || "").split("\\r").join(" ").split("\\n").join(" ").slice(0, 100);
       reply += "\n\nمنبع واقعی پاسخ: " + providerName + (providerModel ? " — " + providerModel : "");
     }
 
