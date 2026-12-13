@@ -4651,7 +4651,7 @@ async function sendMessageToNavi(options = {}) {
     if (isHomePage) requestThreadId = await ensureHomeNaviThread();
     const videoPlanAbortController = options.videoPlan === true ? new AbortController() : null;
     const videoPlanAbortTimer = videoPlanAbortController
-      ? setTimeout(() => videoPlanAbortController.abort(), options.graphicTest === true ? 125000 : 110000)
+      ? setTimeout(() => videoPlanAbortController.abort(), 110000)
       : null;
     const response = await fetch(NAVI_API, {
       method: "POST",
