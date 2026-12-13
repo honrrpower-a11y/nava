@@ -420,10 +420,10 @@ async function renderStoryboardVideo(animateChef=false){
  if(storyboardImageFrames.length<2){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
  const MB=window.Mediabunny;
  if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){setStoryboardVideoStatus('موتور ساخت ویدیو بارگذاری نشده است؛ صفحه را تازه‌سازی کن.','error');return}
- makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;downloadStoryboardVideo.hidden=true;storyboardVideoPreview.hidden=true;
+ makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;if(!animateChef){downloadStoryboardVideo.hidden=true;storyboardVideoPreview.hidden=true;}
  let output=null,source=null;
  try{
-  setStoryboardVideoStatus('در حال آماده‌سازی تصاویر صحنه‌ها...');
+  if(animateChef)setStoryboardMotionStatus('در حال ساخت نسخه دوم با حرکت ملایم آشپز...');else setStoryboardVideoStatus('در حال آماده‌سازی تصاویر صحنه‌ها...');
   const overlays=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از لایه‌های صحنه بارگذاری نشد.'));image.src=frame.overlayUrl})));
   if(!storyboardBackgroundCanvas||!storyboardCharacterCanvas)throw new Error('لایه مستقل آشپز و آشپزخانه آماده نیست.');
   const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=storyboardImageFrames.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
@@ -448,7 +448,7 @@ async function renderStoryboardVideo(animateChef=false){
    frameCtx.drawImage(overlays[index],offset,offset,drawSize,drawSize);
    if(index<overlays.length-1&&local>sceneDuration-transitionDuration){const blend=(local-(sceneDuration-transitionDuration))/transitionDuration;frameCtx.globalAlpha=Math.max(0,Math.min(1,blend));frameCtx.drawImage(overlays[index+1],offset,offset,drawSize,drawSize);frameCtx.globalAlpha=1;}
    await source.add(frame/fps,1/fps,{keyFrame:frame%fps===0});
-   if(frame%18===0){setStoryboardVideoStatus('در حال ساخت ویدیوی صحنه‌ها: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
+   if(frame%18===0){const progress='در حال ساخت ویدیو: '+Math.round((frame+1)/totalFrames*100)+'٪';if(animateChef)setStoryboardMotionStatus(progress);else setStoryboardVideoStatus(progress);await new Promise(resolve=>setTimeout(resolve,0))}
   }
   source.close();source=null;await output.finalize();
   const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('فایل ویدیوی نهایی خالی است.');
