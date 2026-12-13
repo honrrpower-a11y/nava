@@ -590,10 +590,8 @@ test("isolated graphic test disables NVIDIA Nemotron thinking to preserve visibl
     fetchImpl
   });
   assert.equal(JSON.parse(result.reply).schema, "nava.video.scene-plan.v1");
-  assert.deepEqual(payload.provider, {
-    options: { chat_template_kwargs: { enable_thinking: false } }
-  });
-  assert.equal(payload.reasoning, undefined);
+  assert.deepEqual(payload.reasoning, { enabled: false });
+  assert.equal(payload.provider, undefined);
   assert.equal(payload.max_tokens, 12000);
 });
 
