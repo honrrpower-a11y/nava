@@ -651,6 +651,39 @@ test("isolated graphic test reports OpenRouter empty-output diagnostics", async 
   assert.deepEqual(payload.reasoning, { effort: "low" });
 });
 
+test("isolated graphic test preserves HTTP status when OpenRouter returns non-JSON", async () => {
+  const fetchImpl = async () => new Response("<html>gateway unavailable</html>", {
+    status: 502,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "x-request-id": "gateway-request-502"
+    }
+  });
+  await assert.rejects(
+    requestGemini({
+      openRouterApiKey: "openrouter-test-key",
+      openRouterModel: "openrouter/free",
+      systemInstruction: "Return one Canvas scene plan.",
+      contents: [{ role: "user", parts: [{ text: "Draw a book." }] }],
+      videoPlan: true,
+      graphicTest: true,
+      fetchImpl
+    }),
+    error => {
+      assert.equal(error.provider, "openrouter");
+      assert.equal(error.httpStatus, 502);
+      assert.equal(error.providerCode, "NON_JSON_RESPONSE");
+      assert.equal(error.providerResponseFormat, "text/html; charset=utf-8");
+      assert.equal(error.providerRequestId, "gateway-request-502");
+      const classified = classifyNaviGeminiError(error);
+      assert.equal(classified.code, "OPENROUTER_INVALID_RESPONSE");
+      assert.match(classified.message, /HTTP 502/);
+      assert.match(classified.message, /خرابی کلید/);
+      return true;
+    }
+  );
+});
+
 test("isolated graphic test fails clearly when OpenRouter is not configured", async () => {
   let called = false;
   await assert.rejects(
