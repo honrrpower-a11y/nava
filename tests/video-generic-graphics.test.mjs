@@ -134,6 +134,15 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.doesNotMatch(experiment, /storyCards\(|drawFrame\(|updateReady\(|addStoryBtn/);
 });
 
+test("isolated NAVI graphic test distinguishes missing plans from invalid scene counts", () => {
+  const start = video.indexOf("  function validateNaviGraphicTestPlan");
+  const end = video.indexOf("  function showNaviGraphicTest", start);
+  assert.ok(start >= 0 && end > start);
+  const validator = video.slice(start, end);
+  assert.match(validator, /if\(!plan\)return "هیچ طرحی از پاسخ دریافت نشد/);
+  assert.match(validator, /if\(plan\.schema!==.*طرح دریافتی باید بین یک تا چهار برداشت تصویری داشته باشد/);
+});
+
 test("isolated NAVI graphic test extracts plans nested in provider envelopes", () => {
   const start = video.indexOf("  function applyNaviGraphicTestReply");
   const end = video.indexOf('  naviGraphicTestBtn?.addEventListener', start);

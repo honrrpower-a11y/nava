@@ -1832,7 +1832,8 @@
     return element;
   }
   function validateNaviGraphicTestPlan(plan){
-    if(!plan||plan.schema!=="nava.video.scene-plan.v1"||!Array.isArray(plan.scenes)||plan.scenes.length<1||plan.scenes.length>4)return "پاسخ باید بین یک تا چهار برداشت تصویری داشته باشد.";
+    if(!plan)return "هیچ طرحی از پاسخ دریافت نشد؛ پاسخ مدل خالی یا با ساختار طرح Canvas ناسازگار است.";
+    if(plan.schema!=="nava.video.scene-plan.v1"||!Array.isArray(plan.scenes)||plan.scenes.length<1||plan.scenes.length>4)return "طرح دریافتی باید بین یک تا چهار برداشت تصویری داشته باشد.";
     for(const scene of plan.scenes){
     const els=scene&&scene.graphicElements;
     if(!Array.isArray(els)||!els.length)return "هر برداشت باید دست‌کم یک مسیر در graphicElements داشته باشد.";
