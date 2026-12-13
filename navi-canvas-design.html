@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a22">
+<title>استودیوی طراحی هوشمند NAVI | NAVA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d151c;--panel:#17232c;--panel2:#1d2c36;--ink:#f2f5f3;--muted:#a9b8bd;--line:#344650;--accent:#65c99b;--accent2:#e8bc73}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;padding:22px}
+main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
+@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><a class="back" href="./">بازگشت به NAVA</a></header>
+<div class="grid">
+<section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
+<textarea id="prompt" maxlength="1800" placeholder="مثلاً: یک دوچرخه‌سوار با کلاه ایمنی در حال بالا رفتن از مسیر سنگی کوهستان؛ قله‌های برفی در دوردست، نور صبحگاهی و حس حرکت..."></textarea>
+<div class="examples"><button class="secondary" data-prompt="یک کتاب قدیمی باز روی میز چوبی، صفحات کمی خمیده، نور گرم از پنجره و چند برگ یادداشت کنار آن">کتاب روی میز</button><button class="secondary" data-prompt="یک دوچرخه‌سوار با کلاه ایمنی در مسیر سنگی کوهستان، قله‌های برفی و نور صبح">دوچرخه‌سوار کوهستان</button><button class="secondary" data-prompt="یک کامپیوتر رومیزی مدرن روی میز کار، مانیتور روشن، صفحه‌کلید و نور آبی ملایم">کامپیوتر رومیزی</button></div>
+<div class="actions"><button id="design">طراحی با NAVI</button><button class="secondary" id="download" disabled>ذخیره تصویر PNG</button></div>
+<div id="status" class="status" aria-live="polite">برای شروع وارد حساب NAVA شو و یک موضوع بنویس.</div>
+<p class="small">این بخش از نشست ورود فعلی NAVA استفاده می‌کند. درخواست طراحی در زمینه‌ای مستقل ارسال می‌شود و به تاریخچهٔ گفت‌وگوی استودیوهای دیگر وصل نیست.</p></section>
+<section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">قرارداد تصویری NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
+</div></main>
+<script src="canvas-scene-engine.js"></script>
+<script>
+(()=>{'use strict';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
+const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
+const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
+function token(){try{const t=localStorage.getItem(TOKEN_KEY),e=Number(localStorage.getItem(EXPIRY_KEY)||0);return t&&e>Date.now()?t:null}catch(_){return null}}
+function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
+function extractJson(value){if(value&&typeof value==='object'){if(value.schema==='nava.canvas.scene.v1')return value;for(const k of ['reply','content','text','data','result','output','response']){const found=extractJson(value[k]);if(found)return found}}if(typeof value!=='string')return null;let s=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');try{const parsed=JSON.parse(s);if(parsed?.schema==='nava.canvas.scene.v1')return parsed;return extractJson(parsed)}catch(_){}const start=s.indexOf('{');if(start<0)return null;let depth=0,inString=false,escaped=false;for(let i=start;i<s.length;i++){const ch=s[i];if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue}if(ch==='"'){inString=true;continue}if(ch==='{')depth++;if(ch==='}'&&--depth===0){try{const parsed=JSON.parse(s.slice(start,i+1));if(parsed?.schema==='nava.canvas.scene.v1')return parsed}catch(_){}break}}return null}
+function paint(plan){const scene=plan.scene;const check=window.NavaCanvasSceneEngine.validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));ctx.clearRect(0,0,1000,1000);ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);window.NavaCanvasSceneEngine.render(ctx,scene);download.disabled=false}
+function makeInstruction(userPrompt){return [
+'تو در این درخواست «طراح تصویر» هستی، نه نویسنده و نه دستیار گفت‌وگوی عمومی.',
+'موضوع را از نظر اشیای واقعی، اجزای سازنده، روابط فضایی، محیط، نور، عمق و ترکیب‌بندی تحلیل کن. سپس خودت یک تصویر کامل و قابل‌تشخیص طراحی کن.',
+'خروجی باید فقط یک JSON معتبر و بدون Markdown باشد و دقیقاً از قرارداد زیر پیروی کند:',
+'{"schema":"nava.canvas.scene.v1","title":"عنوان کوتاه","analysis":{"subject":"سوژه اصلی","composition":"توضیح ترکیب‌بندی","style":"سبک بصری"},"scene":{"id":"scene-1","objects":[...]}}',
+'مختصات Canvas برابر 1000 در 1000 است. از 12 تا 35 شیء معنادار استفاده کن. هر شیء باید id یکتا، type و z داشته باشد. نوع‌های مجاز: rect و roundRect و ellipse و circle و line و polygon و path و text.',
+'برای path، commands آرایه‌ای از دستورهای {"op":"M","p":[x,y]}، {"op":"L","p":[x,y]}، {"op":"Q","p":[cx,cy,x,y]}، {"op":"C","p":[c1x,c1y,c2x,c2y,x,y]} و {"op":"Z","p":[]} است. مختصات همه اجزا بین 0 و 1000 باشد.',
+'برای polygon از points با آرایه نقاط {"x":عدد,"y":عدد} استفاده کن. برای بیضی x و y مرکز و radiusX و radiusY لازم است. برای خط x1,y1,x2,y2 و stroke و lineWidth بده.',
+'از رنگ‌های هماهنگ، سایه، هم‌پوشانی، سطوح روشن و تیره و مقیاس‌های متفاوت استفاده کن. سوژه اصلی باید بزرگ و بلافاصله قابل تشخیص باشد. اشیای فرعی باید واقعاً به موضوع مربوط باشند.',
+'هیچ متن توضیحی را داخل تصویر قرار نده مگر آنکه کاربر صریحاً درخواست متن کرده باشد. برای پرکردن تعداد اجزا، دایره و خط تزئینی بی‌ربط نساز. اگر موضوع پیچیده است، آن را به لایه‌های واقعی و قابل رسم تقسیم کن.',
+'از تصویر آماده، عکس، SVG، داده URL، کد اجرایی، JavaScript یا ویژگی‌های خارج از قرارداد استفاده نکن. فقط داده JSON.',
+'موضوع کاربر: '+userPrompt
+].join('\n\n')}
+design.addEventListener('click',async()=>{const userPrompt=promptEl.value.trim();if(!userPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}const auth=token();if(!auth){setStatus('نشست ورود پیدا نشد یا منقضی شده است. ابتدا در NAVA وارد حساب شو و این صفحه را دوباره باز کن.','error');return}design.disabled=true;download.disabled=true;setStatus('NAVI در حال تحلیل موضوع و ساخت قرارداد تصویری است...');contract.textContent='در انتظار پاسخ NAVI...';try{const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:makeInstruction(userPrompt),page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false})});let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست طرح را تولید کند.');const plan=extractJson(data.reply||data);if(!plan){contract.textContent=String(data.reply||'پاسخ خالی').slice(0,12000);throw new Error('پاسخ NAVI به قرارداد Canvas معتبر تبدیل نشد؛ متن پاسخ در بخش قرارداد نمایش داده شده است.')}if(!plan.scene||!Array.isArray(plan.scene.objects))throw new Error('ساختار صحنه در پاسخ NAVI ناقص است.');paint(plan);contract.textContent=JSON.stringify(plan,null,2);setStatus('طرح NAVI دریافت و با موفقیت روی Canvas رسم شد. تعداد اجزا: '+plan.scene.objects.length,'good')}catch(error){setStatus(error.message||'خطای نامشخص در طراحی.','error')}finally{design.disabled=false}});
+document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>{promptEl.value=button.dataset.prompt}));
+download.addEventListener('click',()=>{const a=document.createElement('a');a.download='navi-canvas-design.png';a.href=canvas.toDataURL('image/png');a.click()});
+ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);ctx.fillStyle='#6b716b';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('پیش‌نمایش طراحی NAVI',500,500);
+})();
+</script></body></html>
