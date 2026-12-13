@@ -1987,7 +1987,35 @@
     };
     const plan=findPlan(reply);
     const error=validateNaviGraphicTestPlan(plan);
-    if(error){finishNaviGraphicTest("طرح آزمایشی پذیرفته نشد: "+error);return false;}
+    if(error){
+      // A malformed first completion is not the end of the graphic test.
+      // Give NAVI one bounded format-repair attempt using the actual failed
+      // output, while keeping this isolated from the video scene workflow.
+      if(!graphicTestRepairAttempted&&typeof window.navaVideoNaviRequest==="function"){
+        graphicTestRepairAttempted=true;
+        if(graphicTestTimeout){clearTimeout(graphicTestTimeout);graphicTestTimeout=null;}
+        const topic=(briefInput?.value||"").trim();
+        const previous=typeof reply==="string"?reply:JSON.stringify(reply);
+        const repairPrompt=[
+          "پاسخ قبلی نتوانست به طرح Canvas قابل‌نمایش تبدیل شود. این بار آن را اصلاح کن و فقط JSON معتبر برگردان.",
+          "موضوع تصویر: "+topic,
+          "خطای اعتبارسنجی: "+error,
+          "پاسخ قبلی برای اصلاح: "+String(previous||"").slice(0,10000),
+          "قالب اجباری: "+JSON.stringify({schema:"nava.video.scene-plan.v1",scenes:[{graphicReason:"توضیح کوتاه",backgroundColor:"#172238",graphicElements:[{type:"path",x:0,y:0,width:100,height:100,color:"#ffffff",opacity:1,filled:true,rotation:0,commands:[{op:"M",x:-0.8,y:-0.5},{op:"C",c1x:-0.4,c1y:-0.8,c2x:0.4,c2y:-0.8,x:0.8,y:-0.5},{op:"L",x:0.8,y:0.5},{op:"Z"}]}]}]}),
+          "فقط کلیدهای schema و scenes و graphicReason و backgroundColor و graphicElements و فیلدهای مجاز path را استفاده کن. هر مسیر حداقل دو فرمان و با M آغاز شود؛ فرمان‌ها فقط M,L,Q,C,Z,E و مختصات بین -1 و 1 باشند. یک تا چهار صحنه مجاز است. از توضیح و Markdown خودداری کن. خودِ موضوع را با لایه‌های معنادار و منحنی‌های طبیعی تصویرسازی کن، نه آیکون ساده."
+        ].join("\\n");
+        resultStatusNavi("پاسخ اول قابل‌نمایش نبود؛ NAVI یک بار در حال اصلاح ساختار و طرح است…");
+        try{
+          const sent=window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:[],graphicTest:true});
+          if(sent){
+            graphicTestTimeout=setTimeout(()=>finishNaviGraphicTest("پاسخ اصلاحی NAVI در زمان مجاز نرسید؛ دوباره آزمایش کن."),115000);
+            return false;
+          }
+        }catch(repairError){console.warn("NAVA graphic test repair:",repairError);}
+      }
+      finishNaviGraphicTest("طرح آزمایشی پذیرفته نشد: "+error);
+      return false;
+    }
     try{showNaviGraphicTest(plan);}catch(error){finishNaviGraphicTest("نمایش مستقل طرح ناموفق بود: "+String(error.message||"خطای Canvas"));return false;}
     const providerLabel=provider?.name==="openrouter"
       ? "؛ منبع واقعی پاسخ: OpenRouter"+(provider.model?" — "+String(provider.model).slice(0,100):"")
