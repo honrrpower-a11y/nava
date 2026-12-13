@@ -182,3 +182,13 @@ test("isolated NAVI graphic test validates optional gradients, shadows and edge 
   assert.match(module, /ترتیب graphicElements ترتیب نقاشی از عقب به جلو/);
   assert.match(html, /video-studio\.js\?v=navi-layered-canvas-20261213-2/);
 });
+
+
+test("no-photo scene planning separates semantic entities and preserves physical spatial relations", () => {
+  assert.match(video, /نقشه معنایی موقت بساز/);
+  assert.match(video, /بازیگر، ابزار، شیء موردِ کار، سطح نگهدارنده و محیط/);
+  assert.match(video, /رابطه‌هایی مانند «روی»، «داخل»، «کنار»، «در دست»، «زیر»/);
+  assert.match(video, /آشپز کنار اجاق می‌ایستد/);
+  assert.match(video, /تخم‌مرغ داخل ماهیتابه قرار می‌گیرد/);
+  assert.match(video, /pathها را از عقب به جلو رسم کن/);
+});
