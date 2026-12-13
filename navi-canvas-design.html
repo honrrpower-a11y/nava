@@ -11,7 +11,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;padding:22px}
 main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
-.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}}
+.storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.storyboard .status{margin-top:10px}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
 </style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><a class="back" href="./">بازگشت به NAVA</a></header>
@@ -24,6 +24,16 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <p class="small">این بخش از نشست ورود فعلی NAVA استفاده می‌کند. درخواست طراحی در زمینه‌ای مستقل ارسال می‌شود و به تاریخچهٔ گفت‌وگوی استودیوهای دیگر وصل نیست.</p></section>
 <section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">نقشه تجزیه و کد ترسیم NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
 </div>
+<section class="panel storyboard">
+ <h2>۳. ساخت توالی صحنه‌ها</h2>
+ <p class="hint">یک اتفاق چندمرحله‌ای بنویس. NAVI ابتدا داستان را به ۲ تا ۴ صحنه تقسیم می‌کند، سپس هر صحنه را جداگانه طراحی می‌کند. ظاهر شخصیت‌ها، لباس و سبک بصری باید در تمام صحنه‌ها ثابت بماند. این آزمایش فقط پیش‌نمایش تصویری می‌سازد و به استودیوی ویدیو وصل نیست.</p>
+ <textarea id="storyPrompt" maxlength="1800" placeholder="مثلاً: آشپز تخم‌مرغ را می‌شکند، داخل ماهیتابه می‌ریزد و نیمرو را آماده می‌کند."></textarea>
+ <div class="examples"><button class="secondary" data-story-prompt="آشپز تخم‌مرغ را می‌شکند، آن را داخل ماهیتابه روی اجاق می‌ریزد و نیمرو را آماده می‌کند. آشپز، لباس، آشپزخانه و وسایل در تمام صحنه‌ها یکسان بمانند.">آماده کردن نیمرو</button></div>
+ <div class="actions"><button id="buildStoryboard">ساخت صحنه‌ها با NAVI</button></div>
+ <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
+ <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
+ <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
+</section>
 <section class="panel video-test">
  <h2>۳. آزمایش تبدیل تصویر به ویدیو</h2>
  <p class="hint">پس از طراحی تصویر، یک حرکت دوربین آرام روی همان تصویر اجرا و یک کلیپ کوتاه ساخته می‌شود. این آزمایش فقط در همین استودیو انجام می‌شود و به موتور استودیوی اصلی ویدیو دست نمی‌زند.</p>
@@ -107,8 +117,7 @@ async function renderCanvasVideo(animateParts=false){
 makeVideo.addEventListener('click',()=>renderCanvasVideo(false));
 makePartsVideo.addEventListener('click',()=>renderCanvasVideo(true));
 function countMotionGroups(objects){let count=0;for(const o of objects||[]){if(o.type==='group'){if(o.motion&&o.motion.type==='sway'&&o.motion.pivot&&Number.isFinite(o.motion.pivot.x)&&Number.isFinite(o.motion.pivot.y))count++;count+=countMotionGroups(o.children)}}return count}
-function renderMotionObjects(ctx,objects,seconds,motionDepth=0){
- const ordered=(objects||[]).slice().sort((a,b)=>(a.z||0)-(b.z||0));
+function renderMotionObjects(ctx,objects,seconds,motionDepth=0){ const ordered=(objects||[]).slice().sort((a,b)=>(a.z||0)-(b.z||0));
  for(const o of ordered){
   if(o.type!=='group'){window.NavaCanvasSceneEngine.render(ctx,{objects:[o]});continue}
   const t=o.transform||{},m=o.motion;
@@ -217,8 +226,7 @@ function extractJson(value){
    }
   }
  }
- return null;
-}
+ return null;}
 async function paintCode(code){
  currentPlan=null;
  await window.NavaCanvasCodeSandbox.render(code,canvas);
@@ -327,8 +335,7 @@ function makeInstruction(userPrompt,plan){
  let compact=compactCanvasPlan(plan,150);
  let planText=JSON.stringify(compact);
  if(planText.length>8200){compact=compactCanvasPlan(plan,85);planText=JSON.stringify(compact)}
- if(planText.length>9000){compact=compactCanvasPlan(plan,45);planText=JSON.stringify(compact)}
- if(planText.length>9000)throw new Error('نقشهٔ صحنه بیش از ظرفیت پیام است؛ تعداد اجزاء را کاهش بده و دوباره تلاش کن.');
+ if(planText.length>9000){compact=compactCanvasPlan(plan,45);planText=JSON.stringify(compact)} if(planText.length>9000)throw new Error('نقشهٔ صحنه بیش از ظرفیت پیام است؛ تعداد اجزاء را کاهش بده و دوباره تلاش کن.');
  const instruction=[
   'تو طراح بصری حرفه‌ای هستی؛ نقشهٔ معنایی NAVI را به صحنهٔ Canvas باکیفیت تبدیل کن.',
   'فقط JavaScript اجرایی برگردان؛ بدون Markdown یا توضیح. ctx، canvas، width و height آماده‌اند.',
@@ -380,6 +387,101 @@ async function repairCanvasCode(userPrompt,code,error,auth,plan){
  ].join('\\n\\n');
  return requestCanvasCode(message,auth);
 }
+const storyPromptEl=document.getElementById('storyPrompt'),buildStoryboard=document.getElementById('buildStoryboard'),storyboardStatus=document.getElementById('storyboardStatus'),storyboardFrames=document.getElementById('storyboardFrames'),storyboardContract=document.getElementById('storyboardContract');
+function setStoryboardStatus(message,kind=''){storyboardStatus.textContent=message;storyboardStatus.className='status '+kind}
+function extractStoryboard(value,depth=0){
+ if(depth>6||value==null)return null;
+ if(typeof value==='object'){
+  if(value.schema==='nava.visual.storyboard.v1')return value;
+  for(const key of ['reply','content','text','data','result','output','response']){
+   const found=extractStoryboard(value[key],depth+1);if(found)return found;
+  }
+  if(Array.isArray(value))for(const item of value){const found=extractStoryboard(item,depth+1);if(found)return found}
+  return null;
+ }
+ if(typeof value!=='string')return null;
+ const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+ try{const parsed=JSON.parse(source);if(parsed?.schema==='nava.visual.storyboard.v1')return parsed;const nested=extractStoryboard(parsed,depth+1);if(nested)return nested}catch(_){}
+ for(let start=0;start<source.length;start++){
+  if(source[start]!=='{')continue;
+  let level=0,inString=false,escaped=false;
+  for(let i=start;i<source.length;i++){
+   const ch=source[i];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue}
+   if(ch==='"'){inString=true;continue}
+   if(ch==='{')level++;
+   else if(ch==='}'&&--level===0){try{const parsed=JSON.parse(source.slice(start,i+1));if(parsed?.schema==='nava.visual.storyboard.v1')return parsed}catch(_){}break}
+  }
+ }
+ return null;
+}
+function validateStoryboard(story){
+ if(!story||story.schema!=='nava.visual.storyboard.v1'||!Array.isArray(story.scenes)||story.scenes.length<2||story.scenes.length>4)throw new Error('NAVI باید داستان را به ۲ تا ۴ صحنه تقسیم کند.');
+ if(typeof story.title!=='string'||!story.title.trim())throw new Error('عنوان توالی صحنه‌ها مشخص نیست.');
+ if(typeof story.continuity!=='string'||!story.continuity.trim())throw new Error('توصیف ثابت شخصیت‌ها و سبک بصری در نقشه داستانی وجود ندارد.');
+ const ids=new Set();
+ for(const scene of story.scenes){
+  if(!scene||typeof scene.id!=='string'||!scene.id.trim()||ids.has(scene.id)||typeof scene.title!=='string'||!scene.title.trim()||typeof scene.action!=='string'||!scene.action.trim()||typeof scene.visualPrompt!=='string'||!scene.visualPrompt.trim())throw new Error('یکی از صحنه‌ها شناسه، کنش یا توصیف بصری معتبر ندارد.');
+  ids.add(scene.id);
+ }
+ return story;
+}
+async function requestStoryboardOutline(userPrompt,auth){
+ const instruction=[
+  'تو کارگردان هنری و طراح توالی تصویری هستی. اتفاقی را که کاربر نوشته به چند لحظه تصویری مستقل و قابل رسم تقسیم کن؛ هنوز هیچ تصویر یا کد Canvas تولید نکن.',
+  'فقط JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.storyboard.v1 و ساختار {schema,title,continuity,scenes:[{id,title,action,visualPrompt}]}',
+  'داستان را به ۲ تا ۴ صحنه متوالی تقسیم کن. هر صحنه فقط یک لحظه و کنش روشن داشته باشد؛ ترتیب علت و معلولی حفظ شود و صحنه‌ها تکراری نباشند. برای هر صحنه تمام اشیاء ضروری، محیط، ژست و کنش را مشخص کن.',
+  'فیلد continuity یک توصیف فشرده اما دقیق و ثابت از هویت شخصیت‌های تکرارشونده، چهره، سن ظاهری، تناسب اندام، مدل و رنگ لباس، مو، لوازم همراه، پالت رنگ، سبک تصویر و زاویه دید باشد. اگر شخصیت انسانی وجود دارد، ویژگی‌های ظاهری و لباس او را برای تمام صحنه‌ها قفل کن. اگر شخصیت تکرارشونده وجود ندارد، ثبات سبک و محیط را مشخص کن.',
+  'هر visualPrompt باید به‌تنهایی قابل فهم و شامل کنش همان لحظه و چیدمان اشیای ضروری باشد. شخصیت و اشیای تکرارشونده در تمام صحنه‌ها همان هویت، اندازه نسبی و ظاهر را حفظ کنند؛ فقط ژست و وضعیت لازم برای کنش تغییر کند.',
+  'هیچ کد، توضیح یا متن بیرون از JSON ننویس. درخواست کاربر: '+String(userPrompt||'').slice(0,1400)
+ ].join('\\n\\n');
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
+ let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
+ return validateStoryboard(extractStoryboard(data));
+}
+function addStoryboardFrame(scene,index,imageUrl){
+ const card=document.createElement('article');card.className='story-frame';
+ const image=document.createElement('img');image.src=imageUrl;image.alt='پیش‌نمایش '+scene.title;image.loading='eager';
+ const heading=document.createElement('h3');heading.textContent='صحنه '+(index+1)+' — '+scene.title;
+ const description=document.createElement('p');description.textContent=scene.action;
+ const link=document.createElement('a');link.href=imageUrl;link.download='navi-story-scene-'+(index+1)+'.png';link.textContent='ذخیره این صحنه PNG';
+ card.append(image,heading,description,link);storyboardFrames.append(card);
+}
+buildStoryboard.addEventListener('click',async()=>{
+ const userPrompt=storyPromptEl.value.trim();
+ if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
+ const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
+ buildStoryboard.disabled=true;design.disabled=true;storyboardFrames.replaceChildren();storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
+ try{
+  setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
+  const story=await requestStoryboardOutline(userPrompt,auth);
+  storyboardContract.textContent=JSON.stringify(story,null,2);
+  const continuity=story.continuity.slice(0,1400);
+  for(let index=0;index<story.scenes.length;index++){
+   const scene=story.scenes[index];
+   const scenePrompt=[
+    'داستان اصلی: '+userPrompt,
+    'توالی: '+story.title+' | صحنه '+(index+1)+' از '+story.scenes.length,
+    'عنوان لحظه: '+scene.title,
+    'کنش دقیق این لحظه: '+scene.action,
+    'شرح بصری این صحنه: '+scene.visualPrompt,
+    'قفل تداوم بصری برای تمام صحنه‌ها؛ این موارد را عیناً حفظ کن: '+continuity,
+    'همان شخصیت‌های قبلی را با همان چهره، تناسب اندام، لباس، رنگ‌ها و سبک طراحی کن. فقط ژست، حالت دست‌ها و وضعیت اشیاء متناسب با این لحظه تغییر کند. هر شیء ضروری این صحنه واضح و بدون انسداد باشد.'
+   ].join('\\n\\n');
+   setStoryboardStatus('مرحله ۲: در حال طراحی صحنه '+(index+1)+' از '+story.scenes.length+' — '+scene.title+' ...');
+   const plan=await requestNaviAnalysis(scenePrompt,auth);
+   const code=await requestCanvasCode(makeInstruction(scenePrompt,plan),auth);
+   await window.NavaCanvasCodeSandbox.render(code,canvas);
+   const imageUrl=canvas.toDataURL('image/png');
+   addStoryboardFrame(scene,index,imageUrl);
+  }
+  setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ '+story.scenes.length+' صحنه مستقل ساخته شد. هر صحنه را جداگانه می‌توانی به PNG ذخیره کنی.','good');
+ }catch(error){setStoryboardStatus(error.message||'ساخت توالی صحنه‌ها ناموفق بود.','error')}
+ finally{buildStoryboard.disabled=false;design.disabled=false}
+});
+document.querySelectorAll('[data-story-prompt]').forEach(button=>button.addEventListener('click',()=>{storyPromptEl.value=button.dataset.storyPrompt}));
 design.addEventListener('click',async()=>{
  const userPrompt=promptEl.value.trim();
  if(!userPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
