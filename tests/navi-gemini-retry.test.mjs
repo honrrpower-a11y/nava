@@ -169,6 +169,7 @@ test("Gemini provider 5xx failures fall back to the alternate free-tier model", 
   });
 
   assert.equal(result.reply, "پاسخ از مدل جایگزین");
+  assert.deepEqual(result.provider, { name: "gemini-fallback", model: "gemini-3.8-flash" });
   assert.equal(urls.length, 3, "Retry the primary model once, then try the fallback once");
   assert.equal(urls[0], urls[1]);
   assert.match(urls[2], /models\/gemini-3\.8-flash:generateContent$/);
@@ -494,6 +495,7 @@ test("NAVI uses OpenRouter after Gemini quota is exhausted across the fallback m
   });
 
   assert.equal(result.reply, "پاسخ از OpenRouter");
+  assert.deepEqual(result.provider, { name: "openrouter", model: "openrouter/free" });
   assert.equal(calls.length, 4, "primary Gemini, two Gemini fallback models, then OpenRouter");
   assert.ok(calls[3].target.includes("openrouter.ai/api/v1/chat/completions"));
   assert.equal(calls[3].init.headers.Authorization, "Bearer openrouter-test-key");
@@ -518,6 +520,7 @@ test("NAVI can use OpenRouter directly when no Gemini key is configured", async 
   });
 
   assert.equal(result.reply, "پاسخ مستقیم جایگزین");
+  assert.deepEqual(result.provider, { name: "openrouter", model: "openrouter/free" });
   assert.equal(payload.model, "openrouter/free");
   assert.equal(payload.messages[0].role, "system");
   assert.equal(payload.messages[1].content[0].text, "سلام");
