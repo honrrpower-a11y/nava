@@ -126,32 +126,63 @@ function renderMotionObjects(ctx,objects,seconds,motionDepth=0){
   renderMotionObjects(ctx,o.children,seconds,nextMotionDepth);ctx.restore();
  }
 }
-function readValidSession(storage){
+function inspectStorage(storage){
  try{
-  const value=storage.getItem(TOKEN_KEY);
-  const expiry=Number(storage.getItem(EXPIRY_KEY)||0);
-  return value&&Number.isFinite(expiry)&&expiry>Date.now()?{value,expiry}:null;
- }catch(_){return null}
+  const value=storage.getItem(TOKEN_KEY),expiry=storage.getItem(EXPIRY_KEY);
+  const valid=!!value&&Number.isFinite(Number(expiry))&&Number(expiry)>Date.now();
+  return {available:true,hasToken:!!value,hasExpiry:!!expiry,valid,value,expiry:Number(expiry)||0};
+ }catch(_){return {available:false,hasToken:false,hasExpiry:false,valid:false,value:null,expiry:0}}
 }
 function token(){
- // Validate token and expiry as a pair in each storage area. Reading each key
- // independently can combine stale localStorage data with a valid legacy session.
- const persistent=readValidSession(localStorage);
- if(persistent)return persistent.value;
- const legacy=readValidSession(sessionStorage);
- if(!legacy)return null;
- // Migrate only a complete, unexpired legacy session; never migrate partial values.
- try{
-  localStorage.setItem(TOKEN_KEY,legacy.value);
-  localStorage.setItem(EXPIRY_KEY,String(legacy.expiry));
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(EXPIRY_KEY);
- }catch(_){}
- return legacy.value;
+ // Keep the two credentials paired; never combine values from different stores.
+ const persistent=inspectStorage(localStorage);
+ if(persistent.valid)return persistent.value;
+ const legacy=inspectStorage(sessionStorage);
+ if(legacy.valid){
+  try{
+   localStorage.setItem(TOKEN_KEY,legacy.value);
+   localStorage.setItem(EXPIRY_KEY,String(legacy.expiry));
+   sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(EXPIRY_KEY);
+  }catch(_){}
+  return legacy.value;
+ }
+ // A same-origin opener/parent can be a valid fallback when a browser opens this
+ // page in a separate storage context. Access is strictly same-origin and read-only.
+ for(const peer of [window.opener,window.parent!==window?window.parent:null]){
+  try{
+   if(!peer||peer.closed||peer.location.origin!==location.origin)continue;
+   const peerSession=inspectStorage(peer.localStorage);
+   if(peerSession.valid)return peerSession.value;
+   const peerLegacy=inspectStorage(peer.sessionStorage);
+   if(peerLegacy.valid)return peerLegacy.value;
+  }catch(_){}
+ }
+ return null;
 }
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
-// Resolve the initial status immediately after the session helpers are available.
-if(token())setStatus('نشست ورود NAVA در این صفحه شناسایی شد؛ موضوعت را بنویس و طراحی را اجرا کن.','good');else setStatus('نشست معتبر NAVA در این صفحه پیدا نشد. ابتدا در صفحه اصلی NAVA وارد حساب شو و سپس همین صفحه را دوباره باز کن.','error');
+function sessionDiagnostics(){
+ const local=inspectStorage(localStorage),temporary=inspectStorage(sessionStorage);
+ let peer='بدون پنجرهٔ والد/بازکننده';
+ try{
+  if(window.opener&&!window.opener.closed)peer=window.opener.location.origin===location.origin?'بازکننده هم‌مبدأ':'بازکننده با مبدأ متفاوت';
+  else if(window.parent!==window)peer=window.parent.location.origin===location.origin?'والد هم‌مبدأ':'والد با مبدأ متفاوت';
+ }catch(_){peer='دسترسی به والد/بازکننده مسدود است'}
+ let referrer='ارجاع هم‌مبدأ نیست';
+ try{if(document.referrer&&new URL(document.referrer).origin===location.origin)referrer='ارجاع از همان مبدأ'}catch(_){}
+ return 'تشخیص فنی نشست — مبدأ: '+location.origin+
+  ' | localStorage: '+(local.available?'فعال':'مسدود')+
+  ' (توکن '+(local.hasToken?'هست':'نیست')+'، انقضا '+(local.hasExpiry?'هست':'نیست')+')'+
+  ' | sessionStorage: '+(temporary.available?'فعال':'مسدود')+
+  ' (توکن '+(temporary.hasToken?'هست':'نیست')+'، انقضا '+(temporary.hasExpiry?'هست':'نیست')+')'+
+  ' | پنجره: '+peer+' | '+referrer;
+}
+function refreshCanvasSession(){
+ const auth=token();
+ if(auth){setStatus('نشست ورود NAVA شناسایی شد؛ موضوعت را بنویس و طراحی را اجرا کن.','good');return true}
+ setStatus('نشست شناسایی نشد. '+sessionDiagnostics(),'error');return false;
+}
+// Resolve session and expose storage diagnostics without ever displaying the token itself.
+refreshCanvasSession();
 function extractJson(value){
  if(value&&typeof value==='object'){
   if(value.schema==='nava.canvas.scene.v1')return value;
@@ -223,7 +254,7 @@ design.addEventListener('click',async()=>{
  const userPrompt=promptEl.value.trim();
  if(!userPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
  const auth=token();
- if(!auth){setStatus('نشست ورود پیدا نشد یا منقضی شده است. ابتدا در NAVA وارد حساب شو و این صفحه را دوباره باز کن.','error');return}
+ if(!auth){refreshCanvasSession();return}
  design.disabled=true;download.disabled=true;makeVideo.disabled=true;makePartsVideo.disabled=true;
  setStatus('NAVI در حال نوشتن کد مستقیم طراحی Canvas است...');contract.textContent='در انتظار کد JavaScript از NAVI...';
  try{
