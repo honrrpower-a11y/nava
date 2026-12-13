@@ -228,7 +228,8 @@ async function requestPlan(message,auth){
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست طرح را تولید کند.');
- const extracted=extractJson(data.reply||data);\n const plan=extracted?normalizeCanvasPaths(extracted):null;
+ const extracted=extractJson(data.reply||data);
+ const plan=extracted?normalizeCanvasPaths(extracted):null;
  if(!plan)throw new Error('پاسخ NAVI به قرارداد Canvas معتبر تبدیل نشد.');
  if(!plan.scene||!Array.isArray(plan.scene.objects))throw new Error('ساختار صحنه در پاسخ NAVI ناقص است.');
  return plan;
