@@ -1816,6 +1816,10 @@
       if(!el||el.type!=="path")return "هر عنصر باید یک مسیر Canvas از نوع path باشد.";
       if(![el.x,el.y,el.width,el.height].every(v=>Number.isFinite(Number(v)))||Number(el.x)<0||Number(el.x)>100||Number(el.y)<0||Number(el.y)>100||Number(el.width)<=0||Number(el.width)>100||Number(el.height)<=0||Number(el.height)>100)return "مختصات یکی از لایه‌ها نامعتبر است.";
       if(!/^#[0-9a-f]{6}$/i.test(String(el.color||""))||!Number.isFinite(Number(el.opacity===undefined?1:el.opacity))||Number(el.opacity===undefined?1:el.opacity)<0||Number(el.opacity===undefined?1:el.opacity)>1)return "رنگ یا شفافیت یکی از لایه‌ها نامعتبر است.";
+      if(el.strokeColor!==undefined&&!/^#[0-9a-f]{6}$/i.test(String(el.strokeColor)))return "رنگ لبه یکی از لایه‌ها نامعتبر است.";
+      if(el.strokeWidth!==undefined&&(!Number.isFinite(Number(el.strokeWidth))||Number(el.strokeWidth)<0||Number(el.strokeWidth)>.08))return "ضخامت لبه یکی از لایه‌ها نامعتبر است.";
+      if(el.fillGradient!==undefined&&(!el.fillGradient||!/^#[0-9a-f]{6}$/i.test(String(el.fillGradient.startColor||""))||!/^#[0-9a-f]{6}$/i.test(String(el.fillGradient.endColor||""))||!["vertical","horizontal","diagonal"].includes(String(el.fillGradient.direction||"diagonal"))))return "گرادیان یکی از سطوح نامعتبر است.";
+      if(el.shadow!==undefined&&(!el.shadow||!/^#[0-9a-f]{6}$/i.test(String(el.shadow.color||""))||!Number.isFinite(Number(el.shadow.blur??0))||Number(el.shadow.blur??0)<0||Number(el.shadow.blur??0)>.18||!Number.isFinite(Number(el.shadow.offsetX??0))||Math.abs(Number(el.shadow.offsetX??0))>.25||!Number.isFinite(Number(el.shadow.offsetY??0))||Math.abs(Number(el.shadow.offsetY??0))>.25))return "سایه یکی از لایه‌ها نامعتبر است.";
       const commands=el.commands;
       if(!Array.isArray(commands)||commands.length<2||commands.length>64||!commands[0]||String(commands[0].op||"").toUpperCase()!=="M")return "مسیر باید با فرمان M شروع شود و دست‌کم یک فرمان دیگر داشته باشد.";
       for(const command of commands){
@@ -1850,11 +1854,28 @@
       c.clearRect(0,0,w,h);
       const bg=/^#[0-9a-f]{6}$/i.test(String(scene.backgroundColor||""))?scene.backgroundColor:"#172238";
       const grad=c.createLinearGradient(0,0,w,h);grad.addColorStop(0,bg);grad.addColorStop(1,"#101827");c.fillStyle=grad;c.fillRect(0,0,w,h);
+      // Draw in painter's order: each path is a real surface, not a decorative primitive.
       for(const el of scene.graphicElements){
-        const bw=Number(el.width)*w/100,bh=Number(el.height)*h/100;
+        const bw=Number(el.width)*w/100,bh=Number(el.height)*h/100,minSide=Math.max(1,Math.min(bw,bh));
         c.save();c.translate((Number(el.x)+Number(el.width)/2)*w/100,(Number(el.y)+Number(el.height)/2)*h/100);
         c.rotate((Number(el.rotation)||0)*Math.PI/180);c.globalAlpha=Number(el.opacity===undefined?1:el.opacity);
-        c.fillStyle=el.color;c.strokeStyle=el.color;c.lineWidth=Math.max(2,Math.min(bw,bh)*.035);c.lineJoin="round";c.lineCap="round";c.beginPath();
+        c.fillStyle=el.color;c.strokeStyle=el.strokeColor||el.color;
+        c.lineWidth=Math.max(1,minSide*Math.max(.002,Math.min(.08,Number(el.strokeWidth)||.012)));
+        c.lineJoin="round";c.lineCap="round";
+        const shadow=el.shadow&&typeof el.shadow==="object"?el.shadow:null;
+        if(shadow&&/^#[0-9a-f]{6}$/i.test(String(shadow.color||""))){
+          c.shadowColor=shadow.color;
+          c.shadowBlur=Math.min(100,minSide*Math.max(0,Math.min(.18,Number(shadow.blur)||0)));
+          c.shadowOffsetX=minSide*Math.max(-.25,Math.min(.25,Number(shadow.offsetX)||0));
+          c.shadowOffsetY=minSide*Math.max(-.25,Math.min(.25,Number(shadow.offsetY)||0));
+        }
+        const gradient=el.fillGradient&&typeof el.fillGradient==="object"?el.fillGradient:null;
+        if(gradient&&/^#[0-9a-f]{6}$/i.test(String(gradient.startColor||""))&&/^#[0-9a-f]{6}$/i.test(String(gradient.endColor||""))){
+          const direction=gradient.direction||"diagonal";
+          const coords=direction==="vertical"?[0,-bh/2,0,bh/2]:direction==="horizontal"?[-bw/2,0,bw/2,0]:[-bw/2,-bh/2,bw/2,bh/2];
+          const fill=c.createLinearGradient(...coords);fill.addColorStop(0,gradient.startColor);fill.addColorStop(1,gradient.endColor);c.fillStyle=fill;
+        }
+        c.beginPath();
         for(const cmd of el.commands){
           const p=v=>Math.max(-1,Math.min(1,Number(v)||0)),op=String(cmd.op).toUpperCase();
           if(op==="M")c.moveTo(p(cmd.x)*bw/2,p(cmd.y)*bh/2);
@@ -1862,9 +1883,11 @@
           else if(op==="Q")c.quadraticCurveTo(p(cmd.cx)*bw/2,p(cmd.cy)*bh/2,p(cmd.x)*bw/2,p(cmd.y)*bh/2);
           else if(op==="C")c.bezierCurveTo(p(cmd.c1x)*bw/2,p(cmd.c1y)*bh/2,p(cmd.c2x)*bw/2,p(cmd.c2y)*bh/2,p(cmd.x)*bw/2,p(cmd.y)*bh/2);
           else if(op==="Z")c.closePath();
-          else if(op==="E")c.ellipse(p(cmd.x)*bw/2,p(cmd.y)*bh/2,Math.max(1,p(cmd.rx)*Math.min(bw,bh)/2),Math.max(1,p(cmd.ry)*Math.min(bw,bh)/2),0,0,Math.PI*2);
+          else if(op==="E")c.ellipse(p(cmd.x)*bw/2,p(cmd.y)*bh/2,Math.max(1,p(cmd.rx)*minSide/2),Math.max(1,p(cmd.ry)*minSide/2),0,0,Math.PI*2);
         }
-        if(el.filled===true)c.fill();else c.stroke();c.restore();
+        if(el.filled===true)c.fill();
+        if(el.filled!==true||el.strokeColor)c.stroke();
+        c.restore();
       }
     }
     choices.replaceChildren();
