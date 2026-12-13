@@ -371,7 +371,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       const envelope = JSON.parse(code);
       if (typeof envelope?.reply === "string") code = envelope.reply.trim();
     } catch {}
-    code = code.replace(/^\s*```(?:javascript|js)?\\s*/i, "").replace(/\s*```\\s*$/, "").trim();
+    code = code.replace(/^\s*\x60{3}(?:javascript|js)?\s*/i, "").replace(/\s*\x60{3}\s*$/, "").trim();
     return {
       reply: safeNaviText(code, 30000),
       memoryProposals: [],
