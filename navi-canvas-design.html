@@ -12,7 +12,7 @@
 main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
 .storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.storyboard .status{margin-top:10px}.story-video{margin-top:14px}.story-video video{display:block;width:100%;max-width:620px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.story-video a{color:var(--accent);font-weight:700}.story-video a[hidden]{display:none}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
-</style></head>
+.storyboard-base img{display:block;width:100%;max-width:360px;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:12px;margin:10px auto}\n</style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><a class="back" href="./">بازگشت به NAVA</a></header>
 <div class="grid">
@@ -26,13 +26,13 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </div>
 <section class="panel storyboard">
  <h2>۳. ساخت توالی صحنه‌ها</h2>
- <p class="hint">یک اتفاق چندمرحله‌ای بنویس. NAVI ابتدا داستان را به ۲ تا ۴ صحنه تقسیم می‌کند، سپس هر صحنه را جداگانه طراحی می‌کند. ظاهر شخصیت‌ها، لباس و سبک بصری باید در تمام صحنه‌ها ثابت بماند. این آزمایش فقط پیش‌نمایش تصویری می‌سازد و به استودیوی ویدیو وصل نیست.</p>
+ <p class="hint">یک اتفاق چندمرحله‌ای بنویس. NAVI ابتدا آشپز و محیط ثابت را فقط یک‌بار می‌سازد؛ سپس برای هر صحنه فقط لایه اتفاق جدید را طراحی می‌کند و روی همان تصویر پایه می‌گذارد. این آزمایش مستقل است و به استودیوی ویدیوی اصلی وصل نیست.</p>
  <textarea id="storyPrompt" maxlength="1800" placeholder="مثلاً: آشپز تخم‌مرغ را می‌شکند، داخل ماهیتابه می‌ریزد و نیمرو را آماده می‌کند."></textarea>
  <div class="examples"><button class="secondary" data-story-prompt="آشپز تخم‌مرغ را می‌شکند، آن را داخل ماهیتابه روی اجاق می‌ریزد و نیمرو را آماده می‌کند. آشپز، لباس، آشپزخانه و وسایل در تمام صحنه‌ها یکسان بمانند.">آماده کردن نیمرو</button></div>
  <div class="actions"><button id="buildStoryboard">ساخت صحنه‌ها با NAVI</button></div>
  <div class="story-video"><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی نهایی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video></div>
  <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
- <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
+ <div class="storyboard-base"><p class="small">تصویر پایه مشترک شخصیت و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه شخصیت و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
  <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
 </section>
 <section class="panel video-test">
@@ -500,48 +500,125 @@ function addStoryboardFrame(scene,index,imageUrl){
  const link=document.createElement('a');link.href=imageUrl;link.download='navi-story-scene-'+(index+1)+'.png';link.textContent='ذخیره این صحنه PNG';
  card.append(image,heading,description,link);storyboardFrames.append(card);
 }
-async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth,continuity){
+const storyboardBasePreview=document.getElementById('storyboardBasePreview');
+async function renderStoryboardBaseWithRetry(basePrompt,auth){
+ let lastError=null;
+ for(let attempt=0;attempt<3;attempt++){
+  setStoryboardStatus('در حال ساخت یک‌باره شخصیت و محیط ثابت'+(attempt?' — تلاش '+(attempt+1)+' از 3':'')+'...');
+  const baseCanvas=document.createElement('canvas');baseCanvas.width=1000;baseCanvas.height=1000;
+  try{
+   const plan=await requestNaviAnalysis(basePrompt,auth);
+   const code=await requestCanvasCode(makeInstruction(basePrompt,plan),auth);
+   await window.NavaCanvasCodeSandbox.render(code,baseCanvas);
+   const imageUrl=baseCanvas.toDataURL('image/png');
+   if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر پایه شخصیت و محیط خالی است.');
+   return {plan,canvas:baseCanvas,imageUrl};
+  }catch(error){
+   lastError=error;
+   if(attempt<2)setStoryboardStatus('ساخت تصویر پایه خطا داشت؛ NAVI آن را از نو اصلاح می‌کند ('+(attempt+1)+' از 2)...');
+  }
+ }
+ throw new Error('تصویر پایه پس از 3 تلاش ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
+}
+function makeStoryboardOverlayAnalysisPrompt(scenePrompt,basePlan){
+ const anchors=(basePlan.entities||[]).map(entity=>({id:entity.id,name:entity.name,position:entity.position,depth:entity.depth,visualDescription:entity.visualDescription}));
+ return [
+  'برای این صحنه فقط «لایه اتفاق متغیر» را تحلیل کن؛ تصویر پایه از قبل ساخته شده و در اختیار ترکیب‌گر است.',
+  'تصویر پایه از قبل شامل آشپز کامل، چهره و لباس او، آشپزخانه، کابینت‌ها، اجاق و ماهیتابه ثابت است. هیچ‌کدام از این موارد نباید دوباره طراحی یا در لایه جدید وارد شوند.',
+  'فقط اشیای متغیر همین کنش را به‌عنوان entity برگردان: تخم‌مرغ، پوسته، زرده/سفیده، محتوای داخل ماهیتابه یا بخار/نشانه کوچک پخت. حداقل دو entity واقعی و مرتبط لازم است؛ شخصیت، آشپزخانه، اجاق و ماهیتابه را entity لایه متغیر نکن.',
+  'مختصات همه چیز در همان بوم 1000×1000 تصویر پایه است. ماهیتابه و شخصیت را با مختصات زیر به‌عنوان لنگر ثابت در نظر بگیر و اجزای متغیر را دقیقاً نسبت به آن‌ها مکان‌یابی کن؛ مختصات و جای ماهیتابه را تغییر نده.',
+  'لنگرهای تصویر پایه: '+JSON.stringify(compactCanvasPlan(anchors,100)),
+  'فقط نقشه معنایی nava.visual.scene-plan.v1 را مطابق قالب معمول تحویل بده.',
+  'اتفاق این صحنه: '+scenePrompt
+ ].join('\\n\\n');
+}
+function makeStoryboardOverlayInstruction(scenePrompt,overlayPlan,basePlan){
+ let dynamicPlan=compactCanvasPlan(overlayPlan,110);
+ let anchors=compactCanvasPlan((basePlan.entities||[]).map(entity=>({id:entity.id,name:entity.name,position:entity.position,depth:entity.depth,visualDescription:entity.visualDescription})),90);
+ let planText=JSON.stringify(dynamicPlan),anchorText=JSON.stringify(anchors);
+ const instruction=[
+  'تو طراح لایه‌های مستقل برای یک صحنه داستانی هستی. تصویر پایه قبلاً ساخته شده و نباید دوباره تولید شود.',
+  'فقط JavaScript اجرایی برگردان؛ بدون Markdown و توضیح. ctx، canvas، width و height آماده‌اند؛ بوم 1000×1000 و کاملاً شفاف است.',
+  'نقشه اجزای متغیر این صحنه: '+planText,
+  'لنگرهای مکانی ثابت تصویر پایه (مختصات دقیق و تغییرناپذیر): '+anchorText,
+  'فقط اجزای متغیر و تازه‌ای را رسم کن که در کنش همین صحنه تغییر می‌کنند؛ مانند تخم‌مرغ، پوسته، زرده/سفیده یا بخار. جای آن‌ها را با توجه به مختصات ماهیتابه در تصویر پایه تعیین کن.',
+  'مطلقاً آشپز، سر و صورت، بدن، دست‌ها، لباس، آشپزخانه، کابینت، پنجره، اجاق، ماهیتابه یا هر شیء ثابت دیگری را رسم نکن؛ این پیکسل‌ها در تصویر پایه وجود دارند و تکرارشان باعث دوگانگی و خرابی می‌شود.',
+  'پس‌زمینه را رنگ‌آمیزی نکن و هیچ مستطیل یا سطح پوشاننده‌ای نکش. فقط اشیای متغیر را با آلفای طبیعی روی بوم شفاف رسم کن تا بعداً روی تصویر پایه ترکیب شوند.',
+  'فرم واقعی و قابل‌شناسایی اشیاء، حجم، رنگ، نور و سایه را با Canvas API و منحنی‌های Bézier بساز؛ از نمادهای هندسی ساده به‌جای تخم‌مرغ یا غذا استفاده نکن. تمام اجزا باید داخل قاب باشند.',
+  'اتفاق دقیق این لایه: '+String(scenePrompt||'').slice(0,1600)
+ ].join('\\n\\n');
+ if(instruction.length>10800){
+  dynamicPlan=compactCanvasPlan(overlayPlan,65);planText=JSON.stringify(dynamicPlan);
+  anchors=compactCanvasPlan((basePlan.entities||[]).map(entity=>({id:entity.id,name:entity.name,position:entity.position,depth:entity.depth})),55);anchorText=JSON.stringify(anchors);
+ }
+ const compactInstruction=instruction.length>10800?[
+  'فقط JavaScript اجرایی Canvas برگردان؛ بوم شفاف 1000×1000 است.',
+  'فقط لایه متغیر این صحنه را رسم کن؛ هرگز آشپز، بدن، دست، لباس، آشپزخانه، اجاق یا ماهیتابه ثابت را دوباره نکش.',
+  'نقشه لایه متغیر: '+planText,
+  'مختصات لنگرهای ثابت تصویر پایه: '+anchorText,
+  'هیچ پس‌زمینه‌ای رسم نکن؛ فقط تخم‌مرغ/پوسته/محتویات/بخار لازم را با فرم واقعی و در جای درست نسبت به ماهیتابه رسم کن.',
+  'کنش: '+String(scenePrompt||'').slice(0,1000)
+ ].join('\\n\\n'):instruction;
+ if(compactInstruction.length>11800)throw new Error('لایه متغیر صحنه بیش از ظرفیت پیام NAVI است.');
+ return compactInstruction;
+}
+async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth,continuity,basePlan,baseCanvas){
  let lastError=null;
  for(let attempt=0;attempt<3;attempt++){
   const attemptLabel=attempt===0?'':(' — تلاش خودکار '+(attempt+1)+' از 3');
-  setStoryboardStatus('در حال طراحی صحنه '+(index+1)+' از '+total+' — '+scene.title+attemptLabel);
+  setStoryboardStatus('در حال ساخت لایه اتفاق صحنه '+(index+1)+' از '+total+' — '+scene.title+attemptLabel);
   const isolatedCanvas=document.createElement('canvas');
   isolatedCanvas.width=1000;isolatedCanvas.height=1000;
-  const isolatedContext=isolatedCanvas.getContext('2d');
-  isolatedContext.fillStyle='#f1eadb';isolatedContext.fillRect(0,0,1000,1000);
   try{
    let prompt=scenePrompt;
    if(lastError){
     prompt+=[
-     'اصلاح خودکار صحنه '+(index+1)+': تلاش قبلی در یکی از مراحل تحلیل، تولید کد یا اجرای Canvas شکست خورد.',
-     'شرح خطای قبلی: '+String(lastError.message||lastError).slice(0,500),
-     'همین صحنه را از نو و مستقل اصلاح کن؛ ساختار کلی داستان، هویت شخصیت، محیط ثابت، اشیاء ضروری و کنش اصلی را تغییر نده. پاسخ باید قابل اجرا و کامل باشد.'
+     'اصلاح خودکار صحنه '+(index+1)+': تلاش قبلی در تحلیل یا تولید لایه شفاف شکست خورد.',
+     'شرح خطای قبلی: '+String(lastError.message||lastError).slice(0,450),
+     'فقط همان لایه متغیر را اصلاح کن؛ به تصویر پایه، شخصیت، محیط، اجاق و ماهیتابه دست نزن و آن‌ها را دوباره رسم نکن.'
     ].join('\\n\\n');
    }
-   const plan=await requestNaviAnalysis(prompt,auth);
-   const code=await requestCanvasCode(makeInstruction(prompt,plan),auth);
+   const overlayPrompt=makeStoryboardOverlayAnalysisPrompt(prompt,basePlan);
+   const overlayPlan=await requestNaviAnalysis(overlayPrompt,auth);
+   const code=await requestCanvasCode(makeStoryboardOverlayInstruction(prompt,overlayPlan,basePlan),auth);
    await window.NavaCanvasCodeSandbox.render(code,isolatedCanvas);
-   const imageUrl=isolatedCanvas.toDataURL('image/png');
-   if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر PNG این صحنه خالی تولید شد.');
+   const composedCanvas=document.createElement('canvas');composedCanvas.width=1000;composedCanvas.height=1000;
+   const composedContext=composedCanvas.getContext('2d');
+   composedContext.drawImage(baseCanvas,0,0);
+   composedContext.drawImage(isolatedCanvas,0,0);
+   const imageUrl=composedCanvas.toDataURL('image/png');
+   if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر ترکیبی این صحنه خالی تولید شد.');
    addStoryboardFrame(scene,index,imageUrl);
    return true;
   }catch(error){
    lastError=error;
-   if(attempt<2)setStoryboardStatus('صحنه '+(index+1)+' خطا داشت؛ NAVI همان صحنه را خودکار اصلاح و دوباره اجرا می‌کند ('+(attempt+1)+' از 2)...');
+   if(attempt<2)setStoryboardStatus('لایه صحنه '+(index+1)+' خطا داشت؛ NAVI همان لایه را خودکار اصلاح می‌کند ('+(attempt+1)+' از 2)...');
   }
  }
- throw new Error('پس از 3 تلاش، صحنه '+(index+1)+' ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
+ throw new Error('پس از 3 تلاش، لایه صحنه '+(index+1)+' ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
 }
 buildStoryboard.addEventListener('click',async()=>{
  const userPrompt=storyPromptEl.value.trim();
  if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
- buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardFrames.replaceChildren();storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
+ buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
  try{
   setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
   const story=await requestStoryboardOutline(userPrompt,auth);
   storyboardContract.textContent=JSON.stringify(story,null,2);
   const continuity=story.continuity.slice(0,2200);
+  const basePrompt=[
+   'یک تصویر پایه و ثابت برای تمام صحنه‌های داستان بساز؛ این تصویر فقط یک‌بار تولید می‌شود و در همه صحنه‌ها دقیقاً با همان پیکسل‌ها استفاده خواهد شد.',
+   'شخصیت اصلی تکرارشونده را با شناسه ثابت CHARACTER_01 از دفترچه هویت زیر بساز؛ چهره، مو، لباس، رنگ‌ها و تناسب اندام مشخص و کامل باشد. آشپز باید تمام‌قد، با دو دست و دو پای متصل و طبیعی دیده شود.',
+   'محیط ثابت را دقیقاً مطابق ENVIRONMENT_BIBLE زیر بساز؛ آشپزخانه، کابینت‌ها، پنجره، سینک، اجاق و پیشخوان باید واضح و قابل تشخیص باشند.',
+   'اجاق روشن یا خاموش و یک ماهیتابه خالی روی آن کاملاً دیده شود. آشپز در حالت آماده آشپزی کنار اجاق بایستد؛ یک دست او در ارتفاع طبیعی نزدیک ماهیتابه و آماده کار باشد، دست دیگر در وضعیت طبیعی و متصل بماند.',
+   'این فقط دارایی پایه است: هیچ تخم‌مرغ، پوسته، زرده، سفیده، غذا، بخار یا اتفاق داستانی را رسم نکن. ماهیتابه باید خالی بماند تا محتوای آن در لایه‌های متغیر صحنه‌ها جداگانه اضافه شود.',
+   'در تمام صحنه‌ها همین تصویر پایه عیناً تکرار می‌شود؛ بنابراین ترکیب‌بندی متعادل و جای آشپز، اجاق و ماهیتابه را طوری انتخاب کن که برای همه لحظه‌ها مناسب باشد.',
+   'دفترچه هویت و محیط: '+continuity,
+   'موضوع داستان: '+userPrompt
+  ].join('\\n\\n');
+  const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth);
+  storyboardBasePreview.src=baseAsset.imageUrl;storyboardBasePreview.hidden=false;
   const failedScenes=[];
   for(let index=0;index<story.scenes.length;index++){
    const scene=story.scenes[index];
@@ -550,26 +627,26 @@ buildStoryboard.addEventListener('click',async()=>{
     'توالی: '+story.title+' | صحنه '+(index+1)+' از '+story.scenes.length,
     'عنوان لحظه: '+scene.title,
     'کنش دقیق این لحظه: '+scene.action,
-    'شرح بصری این صحنه: '+scene.visualPrompt,
-    'قفل تداوم بصری برای تمام صحنه‌ها؛ همان شخصیت‌های قبلی را با همان چهره حفظ کن. مرجع هویت ثابت و غیرقابل‌تغییر شخصیت‌ها (Character Bible): '+continuity,
-    'این تصویر باید همان شخصیت صحنه‌های دیگر باشد، نه یک برداشت تازه. شناسه‌های شخصیت را حفظ کن و فرم صورت، فاصله چشم‌ها، بینی، دهان، مو، ریش، رنگ پوست، لباس و تناسب اندام را تغییر نده. اگر برای این لحظه بدن باید بچرخد، فقط ژست و جهت بدن تغییر کند؛ هویت چهره ثابت بماند. هیچ شخصیت جدید یا نسخه جایگزین نساز. محیط و زاویه دوربین نیز ثابت؛ فقط کنش همین صحنه تغییر کند. هر شیء ضروری واضح و بدون انسداد باشد.',
-    'قانون قطعی آناتومی برای هر شخصیت انسانی: دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو کف پا/کفش بساز. هر دو پا باید از لگن به ران، زانو، ساق، مچ و کف پا اتصال پیوسته داشته باشند؛ هر دو پا و کفش کامل در کادر دیده شوند. هیچ پا، ساق یا کفشی را حذف، با پای دیگر ادغام، پشت کادر قطع یا به شکل خط ساده ترسیم نکن. هر دو دست نیز از شانه تا کف دست پیوسته و متعلق به همان بدن باشند؛ دست اضافه یا شناور ممنوع. اگر عضوی پشت بدن یا وسیله قرار می‌گیرد، همان‌جا پنهان بماند و نسخه دیگری از آن ساخته نشود. دست‌ها و پاهای فعال فقط در محل تماس واقعی با اشیا قرار بگیرند؛ اندام غیرفعال در وضعیت طبیعی و متصل بماند. قاب‌بندی تمام‌قد باشد و سر تا کف هر دو پا را در تصویر جا بده.'
+    'شرح بصری کنش: '+scene.visualPrompt,
+    'دفترچه هویت ثابت: '+continuity,
+    'تصویر پایه همین حالا ساخته شده و شامل همان آشپز، چهره، بدن، لباس، آشپزخانه، اجاق و ماهیتابه خالی است. این دارایی‌ها را دوباره نساز و بازتولید نکن.',
+    'فقط تغییرات دیداری مربوط به این لحظه را مشخص کن؛ حالت تخم‌مرغ، پوسته، زرده/سفیده و وضعیت پخت. دست و بدن آشپز در تصویر پایه ثابت هستند و نباید نسخه دیگری از آن‌ها رسم شود.'
    ].join('\\n\\n');
    try{
-    await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity);
+    await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas);
    }catch(sceneError){
     failedScenes.push({index,title:scene.title,error:sceneError.message||String(sceneError)});
-    setStoryboardStatus('صحنه '+(index+1)+' پس از اصلاح خودکار هم ناموفق بود؛ بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند.','error');
+    setStoryboardStatus('لایه صحنه '+(index+1)+' پس از اصلاح خودکار هم ناموفق بود؛ بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند.','error');
    }
   }
   makeStoryboardVideo.disabled=storyboardImageFrames.length<2;
-  if(storyboardImageFrames.length>=2)setStoryboardVideoStatus('صحنه‌های موفق آماده‌اند؛ می‌توانی آن‌ها را در یک ویدیو ترکیب کنی.','good');
+  if(storyboardImageFrames.length>=2)setStoryboardVideoStatus('صحنه‌های موفق با یک شخصیت و محیط ثابت آماده‌اند؛ می‌توانی آن‌ها را در یک ویدیو ترکیب کنی.','good');
   else setStoryboardVideoStatus('برای ساخت ویدیو حداقل دو صحنه موفق لازم است.','error');
   if(failedScenes.length){
    const failedText=failedScenes.map(item=>'صحنه '+(item.index+1)+' («'+item.title+'»): '+item.error).join(' | ');
-   setStoryboardStatus(storyboardImageFrames.length+' صحنه از '+story.scenes.length+' صحنه ساخته شد؛ '+failedScenes.length+' صحنه بعد از 3 تلاش ناموفق ماند. '+failedText,'error');
+   setStoryboardStatus(storyboardImageFrames.length+' صحنه از '+story.scenes.length+' صحنه ساخته شد؛ '+failedScenes.length+' لایه بعد از 3 تلاش ناموفق ماند. '+failedText,'error');
   }else{
-   setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ هر '+storyboardImageFrames.length+' صحنه مستقل ساخته شد.','good');
+   setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ '+storyboardImageFrames.length+' صحنه روی یک تصویر پایه مشترک ساخته شد.','good');
   }
  }catch(error){setStoryboardStatus(error.message||'ساخت توالی صحنه‌ها ناموفق بود.','error')}
  finally{buildStoryboard.disabled=false;design.disabled=false}
