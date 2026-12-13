@@ -19,7 +19,7 @@ function context(){
   moveTo(...a){calls.push(['moveTo',...a])},lineTo(...a){calls.push(['lineTo',...a])},
   quadraticCurveTo(...a){calls.push(['quadraticCurveTo',...a])},bezierCurveTo(...a){calls.push(['bezierCurveTo',...a])},
   ellipse(...a){calls.push(['ellipse',...a])},arc(...a){calls.push(['arc',...a])},closePath(){calls.push(['closePath'])},
-  fill(){calls.push(['fill'])},stroke(){calls.push(['stroke'])},fillText(...a){calls.push(['fillText',...a])},strokeText(...a){calls.push(['strokeText',...a])},
+  fill(){calls.push(['fill'])},stroke(){calls.push(['stroke'])},clip(){calls.push(['clip'])},fillText(...a){calls.push(['fillText',...a])},strokeText(...a){calls.push(['strokeText',...a])},
   createLinearGradient(...a){calls.push(['linearGradient',...a]);return gradient},
   createRadialGradient(...a){calls.push(['radialGradient',...a]);return gradient},
   setLineDash(...a){calls.push(['dash',...a])}
@@ -73,4 +73,26 @@ test('rejects unsupported excessive nesting and zero group scale',()=>{
  let node={id:'leaf',type:'circle',x:1,y:1,radius:1};
  for(let i=0;i<12;i++)node={id:'g'+i,type:'group',children:[node]};
  assert.equal(engine.validate({objects:[node]}).ok,false);
+});
+
+test('renders a reusable volumetric silhouette with extruded side and clipped light facets',()=>{
+ const scene={id:'volume-test',objects:[{id:'mountain',type:'volume',
+  points:[{x:100,y:700},{x:360,y:180},{x:620,y:700}],
+  depth:{x:90,y:35},frontFill:'#64748b',sideFill:'#172033',
+  facets:[
+   {points:[{x:100,y:700},{x:360,y:180},{x:360,y:700}],fill:'#cbd5e1'},
+   {points:[{x:360,y:180},{x:620,y:700},{x:360,y:700}],fill:'#334155'}
+  ],stroke:'#0f172a',lineWidth:5
+ }]};
+ const check=engine.validate(scene);
+ assert.equal(check.ok,true,check.errors.join('; '));
+ const ctx=context();
+ const result=engine.render(ctx,scene);
+ assert.equal(result.rendered,1);
+ assert.ok(ctx.calls.some(x=>x[0]==='clip'));
+ assert.ok(ctx.calls.filter(x=>x[0]==='fill').length>=4);
+});
+test('rejects malformed volume geometry',()=>{
+ const bad={objects:[{id:'bad-volume',type:'volume',points:[{x:0,y:0},{x:1,y:1}],depth:{x:0,y:0}}]};
+ assert.equal(engine.validate(bad).ok,false);
 });
