@@ -73,7 +73,8 @@ test('storyboard retries a failed scene in isolation and continues with remainin
   assert.ok(mainScript.includes('const isolatedCanvas=document.createElement(\'canvas\')'));
   assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,isolatedCanvas)'));
   assert.ok(mainScript.includes('composedCanvas.toDataURL(\'image/png\')'));
-  assert.ok(handler.includes('const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth)'));\n  assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas)'));
+  assert.ok(handler.includes('const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth)'));
+  assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas)'));
   assert.ok(handler.includes('failedScenes.push'));
   assert.ok(handler.includes('بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند'));
   assert.ok(handler.includes('storyboardImageFrames.length>=2'));
