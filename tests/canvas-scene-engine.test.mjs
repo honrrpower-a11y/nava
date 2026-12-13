@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source=fs.readFileSync(new URL('../canvas-scene-engine.js',import.meta.url),'utf8');
+const window={};
+vm.runInNewContext(source,{window});
+const engine=window.NavaCanvasSceneEngine;
+
+function context(){
+ const calls=[];
+ const gradient={addColorStop:(...args)=>calls.push(['stop',...args])};
+ const ctx={
+  calls,globalAlpha:1,
+  save(){calls.push(['save'])},restore(){calls.push(['restore'])},
+  translate(...a){calls.push(['translate',...a])},rotate(...a){calls.push(['rotate',...a])},scale(...a){calls.push(['scale',...a])},
+  beginPath(){calls.push(['beginPath'])},rect(...a){calls.push(['rect',...a])},roundRect(...a){calls.push(['roundRect',...a])},
+  moveTo(...a){calls.push(['moveTo',...a])},lineTo(...a){calls.push(['lineTo',...a])},
+  quadraticCurveTo(...a){calls.push(['quadraticCurveTo',...a])},bezierCurveTo(...a){calls.push(['bezierCurveTo',...a])},
+  ellipse(...a){calls.push(['ellipse',...a])},arc(...a){calls.push(['arc',...a])},closePath(){calls.push(['closePath'])},
+  fill(){calls.push(['fill'])},stroke(){calls.push(['stroke'])},fillText(...a){calls.push(['fillText',...a])},strokeText(...a){calls.push(['strokeText',...a])},
+  createLinearGradient(...a){calls.push(['linearGradient',...a]);return gradient},
+  createRadialGradient(...a){calls.push(['radialGradient',...a]);return gradient},
+  setLineDash(...a){calls.push(['dash',...a])}
+ };
+ return ctx;
+}
+
+test('keeps backward compatibility with v1 flat Canvas scenes',()=>{
+ const scene={id:'legacy',objects:[{id:'sky',type:'rect',x:0,y:0,width:1000,height:1000,fill:'#cdeeff',z:0},{id:'sun',type:'circle',x:800,y:150,radius:55,fill:'#ffd166',z:1}]};
+ assert.equal(engine.validate(scene).ok,true);
+ const ctx=context();
+ const result=engine.render(ctx,scene);
+ assert.equal(result.rendered,2);
+ assert.equal(ctx.calls.filter(x=>x[0]==='fill').length,2);
+});
+
+test('renders nested semantic groups with local transforms and gradients',()=>{
+ const scene={id:'compound',objects:[
+  {id:'environment',type:'group',role:'environment',transform:{x:10,y:20,scaleX:1,scaleY:1},children:[
+   {id:'sky',type:'rect',x:0,y:0,width:800,height:800,fill:{type:'linear',x0:0,y0:0,x1:0,y1:800,stops:[{offset:0,color:'#9bd7f2'},{offset:1,color:'#f7ead0'}]}}
+  ]},
+  {id:'main-subject',type:'group',role:'main-subject',transform:{x:100,y:100,scaleX:1.2,scaleY:1.2,rotation:-4},children:[
+   {id:'body',type:'path',commands:[{op:'M',p:[100,500]},{op:'Q',p:[250,250,400,500]},{op:'L',p:[100,500]},{op:'Z',p:[]}],fill:'#d28b45',stroke:'#704522',lineWidth:8},
+   {id:'detail',type:'circle',x:250,y:420,radius:30,fill:'#fff'}
+  ]}
+ ]};
+ const check=engine.validate(scene);
+ assert.equal(check.ok,true,check.errors.join('; '));
+ assert.equal(check.nodeCount,5);
+ const ctx=context();
+ const result=engine.render(ctx,scene);
+ assert.equal(result.rendered,5);
+ assert.ok(ctx.calls.some(x=>x[0]==='translate'&&x[1]===100));
+ assert.ok(ctx.calls.some(x=>x[0]==='scale'&&x[1]===1.2));
+ assert.ok(ctx.calls.some(x=>x[0]==='linearGradient'));
+ assert.ok(ctx.calls.some(x=>x[0]==='stop'));
+});
+
+test('rejects duplicate ids, malformed paths and invalid gradients',()=>{
+ const duplicate={objects:[{id:'same',type:'circle',x:1,y:1,radius:2},{id:'same',type:'circle',x:2,y:2,radius:3}]};
+ assert.equal(engine.validate(duplicate).ok,false);
+ const badPath={objects:[{id:'p',type:'path',commands:[{op:'C',p:[1,2,3]}]}]};
+ assert.equal(engine.validate(badPath).ok,false);
+ const badGradient={objects:[{id:'g',type:'rect',x:0,y:0,width:10,height:10,fill:{type:'linear',stops:[{offset:0,color:'#fff'}]}}]};
+ assert.equal(engine.validate(badGradient).ok,false);
+});
+
+test('rejects unsupported excessive nesting and zero group scale',()=>{
+ const zero={objects:[{id:'g',type:'group',transform:{scaleX:0},children:[]}]};
+ assert.equal(engine.validate(zero).ok,false);
+ let node={id:'leaf',type:'circle',x:1,y:1,radius:1};
+ for(let i=0;i<12;i++)node={id:'g'+i,type:'group',children:[node]};
+ assert.equal(engine.validate({objects:[node]}).ok,false);
+});
