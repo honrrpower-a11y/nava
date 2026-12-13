@@ -226,7 +226,7 @@ async function paintCode(code){
  makePartsVideo.disabled=true;
  videoMessage('تصویر با اجرای مستقیم کد Canvas آماده شد؛ می‌توانی نسخه ثابت را به ویدیوی آزمایشی تبدیل کنی.','good');
 }
-function makeAnalysisInstruction(userPrompt){return [
+function makeAnalysisInstruction(userPrompt,correction=''){return [
  'تو کارگردان هنری و تحلیل‌گر بصری هستی. پیش از هرگونه نقاشی، موضوع کاربر را واقعاً تجزیه کن. هنوز تصویر یا کد ترسیم تولید نکن.',
  'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...]}],relations:[{subject,relation,object,meaning}]}',
  'موضوع را به ۲ تا ۱۰ موجودیت تصویری مستقل و ضروری تقسیم کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. برای انسان یا حیوان، parts باید اجزای واقعی آناتومی و نقاط اتصال مهم را شرح دهد. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن.',
@@ -234,8 +234,9 @@ function makeAnalysisInstruction(userPrompt){return [
  'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. در فیلدهای subject و object روابط، فقط id دقیق موجودیت‌ها را بنویس. برای مثال در «آشپز در حال درست کردن نیمرو»، آشپز کنار اجاق، ماهیتابه روی شعله/اجاق و تخم‌مرغ داخل ماهیتابه است؛ ابزار یا دست باید به کنش آشپزی مرتبط باشد.',
  'هر چیزی را که برای فهم موضوع ضروری است وارد کن، اما اجزای تزئینی بی‌ربط نساز. اگر کاربر سبک یا زاویه‌ای نگفته، بهترین انتخاب را خودت انجام بده. پس‌زمینه را هم به‌عنوان موجودیت محیطی مستقل لحاظ کن.',
  'هیچ کد JavaScript، تابع Canvas، توضیح یا متن بیرون از JSON ننویس. تمام مختصات و ابعاد باید عددی و در محدوده ۰ تا ۱۰۰۰ باشند.',
- 'درخواست کاربر: '+userPrompt
-].join('\n\n')}
+ 'درخواست کاربر: '+userPrompt,
+ correction
+].filter(Boolean).join('\n\n')}
 function extractVisualPlan(value,depth=0){
  if(depth>6||value==null)return null;
  if(typeof value==='object'){
@@ -264,6 +265,8 @@ function extractVisualPlan(value,depth=0){
 }
 function validateVisualPlan(plan){
  if(!plan||plan.schema!=='nava.visual.scene-plan.v1'||!Array.isArray(plan.entities)||plan.entities.length<2||plan.entities.length>10)throw new Error('تحلیل NAVI باید بین ۲ تا ۱۰ جزء مستقل داشته باشد.');
+ if(typeof plan.subject!=='string'||!plan.subject.trim())throw new Error('موضوع اصلی در نقشهٔ معنایی مشخص نیست.');
+ if(!Array.isArray(plan.relations)||plan.relations.length<1)throw new Error('نقشهٔ معنایی هیچ رابطهٔ مکانی بین اجزاء ندارد.');
  const ids=new Set();
  for(const entity of plan.entities){
   if(!entity||typeof entity.id!=='string'||!entity.id.trim()||typeof entity.name!=='string'||!entity.name.trim()||typeof entity.visualDescription!=='string'||!entity.visualDescription.trim())throw new Error('یکی از اجزای تحلیل‌شده نام یا توصیف بصری کامل ندارد.');
@@ -279,12 +282,22 @@ function validateVisualPlan(plan){
  return plan;
 }
 async function requestNaviAnalysis(userPrompt,auth){
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:makeAnalysisInstruction(userPrompt),page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
- let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل NAVI قابل خواندن نیست.')}
- if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست موضوع را تجزیه کند.');
- const plan=extractVisualPlan(data);if(!plan)throw new Error('NAVI به‌جای نقشهٔ اجزای صحنه، JSON معتبر تحویل نداد.');
- return validateVisualPlan(plan);
+ let correction='';
+ for(let attempt=0;attempt<2;attempt++){
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:makeAnalysisInstruction(userPrompt,correction),page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
+  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل NAVI قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست موضوع را تجزیه کند.');
+  try{
+   const plan=extractVisualPlan(data);
+   if(!plan)throw new Error('NAVI به‌جای نقشهٔ اجزای صحنه، JSON معتبر تحویل نداد.');
+   return validateVisualPlan(plan);
+  }catch(error){
+   if(attempt===1)throw error;
+   correction='خروجی قبلی به این دلیل رد شد: '+String(error.message||error)+'. همان موضوع را دوباره تحلیل کن؛ روابط مکانی را با id دقیق اجزاء بنویس، برای هر جزء مختصات و عمق بده و فقط یک JSON کامل با schema خواسته‌شده برگردان.';
+  }
+ }
+ throw new Error('تحلیل معنایی NAVI ناموفق بود.');
 }
 function makeInstruction(userPrompt,plan){return [
  'تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. مرحلهٔ تحلیل قبلاً توسط NAVI انجام شده است؛ اکنون دقیقاً بر اساس نقشهٔ معنایی زیر، هر موجودیت را جداگانه طراحی کن و سپس همه را ترکیب کن.',
