@@ -284,6 +284,68 @@ function validateVisualPlan(plan){
  if(!plan.composition||typeof plan.composition!=='object')throw new Error('راهبرد ترکیب‌بندی NAVI ناقص است.');
  return plan;
 }
+function normalizeVisualPlanLayout(plan){
+ // Enforce spatial relationships before code generation; NAVI still chooses all entities and their initial composition.
+ const byId=new Map(plan.entities.map(entity=>[entity.id,entity]));
+ const relationText=r=>String((r.relation||'')+' '+(r.meaning||'')).toLowerCase();
+ const kindOf=r=>{
+  const value=relationText(r);
+  if(/داخل|درون|میان|inside|within/.test(value))return 'inside';
+  if(/روی|بر\b|بالای|سوار|on top|\bon\b|rests on/.test(value))return 'on';
+  if(/کنار|مجاور|نزدیک|next to|beside|adjacent|near/.test(value))return 'beside';
+  if(/پشت|عقبِ|behind|in back of/.test(value))return 'behind';
+  if(/جلوی|پیشِ|مقابل|in front of|before/.test(value))return 'front';
+  return '';
+ };
+ const clampBox=p=>{
+  p.width=Math.max(24,Math.min(920,p.width));
+  p.height=Math.max(24,Math.min(920,p.height));
+  p.x=Math.max(12,Math.min(988-p.width,p.x));
+  p.y=Math.max(12,Math.min(988-p.height,p.y));
+ };
+ const constraints=(plan.relations||[]).map(r=>({r,kind:kindOf(r)})).filter(x=>x.kind);
+ // Support/adjacency constraints are solved before containment so nested objects follow moved containers.
+ const priority={on:0,beside:1,behind:1,front:1,inside:2};
+ constraints.sort((a,b)=>priority[a.kind]-priority[b.kind]);
+ for(const {r,kind} of constraints){
+  const item=byId.get(r.subject),anchor=byId.get(r.object);
+  if(!item||!anchor||item===anchor)continue;
+  const p=item.position,a=anchor.position;
+  if(kind==='on'){
+   // The item rests on the upper surface of its support with a small contact overlap.
+   p.x=a.x+(a.width-p.width)/2;
+   p.y=a.y-p.height*0.72;
+   item.depth=item.depth==='front'?'front':'middle';
+  }else if(kind==='inside'){
+   // Keep the contained object fully within the usable interior, preserving its aspect ratio.
+   const maxW=a.width*0.64,maxH=a.height*0.52;
+   const scale=Math.min(1,maxW/p.width,maxH/p.height);
+   p.width*=scale;p.height*=scale;
+   p.x=a.x+(a.width-p.width)/2;
+   p.y=a.y+a.height*0.24+(a.height*0.48-p.height)/2;
+   item.depth='front';
+  }else if(kind==='beside'){
+   // Place people/equipment beside the referenced object, never on top of it.
+   const gap=Math.max(18,Math.min(42,a.width*0.045));
+   const left=a.x-p.width-gap,right=a.x+a.width+gap;
+   p.x=left>=12?left:(right+p.width<=988?right:Math.max(12,Math.min(988-p.width,left)));
+   p.y=a.y+a.height-p.height;
+   if(item.depth==='middle')item.depth='back';
+  }else if(kind==='behind'){
+   item.depth='back';
+   p.x=a.x+(a.width-p.width)*0.5;
+   p.y=Math.min(p.y,a.y+a.height*0.18);
+  }else if(kind==='front'){
+   item.depth='front';
+   p.x=a.x+(a.width-p.width)*0.5;
+   p.y=Math.max(p.y,a.y+a.height*0.42);
+  }
+  clampBox(p);
+ }
+ plan.composition=plan.composition||{};
+ plan.composition.spatialLayout='relationship-constrained';
+ return plan;
+}
 async function requestNaviAnalysis(userPrompt,auth){
  let correction='';
  for(let attempt=0;attempt<2;attempt++){
@@ -294,7 +356,7 @@ async function requestNaviAnalysis(userPrompt,auth){
   try{
    const plan=extractVisualPlan(data);
    if(!plan)throw new Error('NAVI به‌جای نقشهٔ اجزای صحنه، JSON معتبر تحویل نداد.');
-   return validateVisualPlan(plan);
+   return normalizeVisualPlanLayout(validateVisualPlan(plan));
   }catch(error){
    if(attempt===1)throw error;
    correction='خروجی قبلی به این دلیل رد شد: '+String(error.message||error)+'. همان موضوع را دوباره تحلیل کن؛ روابط مکانی را با id دقیق اجزاء بنویس، برای هر جزء مختصات و عمق بده و فقط یک JSON کامل با schema خواسته‌شده برگردان.';
@@ -307,7 +369,7 @@ function makeInstruction(userPrompt,plan){return [
  'فقط بدنه JavaScript را برگردان؛ بدون Markdown، code fence، توضیح یا JSON. کد داخل تابع async اجرا می‌شود و ctx، canvas، width و height در دسترس هستند.',
  'نقشهٔ معنایی تأییدشده NAVI: '+JSON.stringify(plan),
  'اصل معماری اجباری: برای پس‌زمینه و هر موجودیت مستقل، یک لایه تصویری شفاف جدا بساز. برای هر موجودیت یک تابع ترسیم مستقل و اختصاصی تعریف کن؛ هر تابع باید فرم واقعی همان شیء را با جزئیات خودش بکشد، نه اینکه یک تابع عمومی با چند شکل هندسی را برای همه تکرار کند. برای هر لایه از OffscreenCanvas(1000,1000) و context مستقل استفاده کن، موجودیت را روی آن بکش، سپس با drawImage در مستطیل position مشخص‌شده در نقشه روی Canvas اصلی ترکیب کن. پس‌زمینه روی Canvas اصلی یا لایهٔ مستقل خودش رسم شود. هیچ موجودیت مهمی را در یک نقاشی یکپارچه و تفکیک‌نشده ادغام نکن.',
- 'ترتیب ترکیب را از دور به نزدیک اجرا کن: background، back، middle، front. روابط مکانی در نقشه از اولویت بالاتری نسبت به چیدمان تزئینی برخوردارند. «داخل» یعنی شیء داخلی واقعاً داخل مرز شیء نگهدارنده قرار بگیرد؛ «روی» یعنی سطح تماس و هم‌پوشانی درست باشد؛ «کنار» یعنی فاصله و جهت طبیعی حفظ شود. برای مثال اگر تخم‌مرغ داخل ماهیتابه است، لایه ماهیتابه باید زیر لایه تخم‌مرغ باشد و تخم‌مرغ در محدوده داخلی آن قرار بگیرد.',
+ 'ترتیب ترکیب را از دور به نزدیک اجرا کن: background، back، middle، front. مختصات نقشه پس از اعمال قیود مکانی اصلاح شده‌اند و برای روابط «روی»، «داخل» و «کنار» الزام‌آورند؛ آن‌ها را دوباره جابه‌جا نکن. رابطهٔ «روی» باید تماس سطحی واقعی داشته باشد؛ «داخل» باید کاملاً در محدوده داخلی ظرف باشد؛ «کنار» باید فاصلهٔ افقی مستقل و هم‌ترازی طبیعی با سطح زمین داشته باشد. اشیای مرتبط را با حفظ همین روابط رسم کن.',
  'قواعد کارگردانی صحنه: سوژه اصلی باید در نگاه اول دیده شود و معمولاً حدود ۳۵ تا ۶۵ درصد سطح قاب را با سیلوئت خود اشغال کند؛ این نسبت را با موضوع تطبیق بده و به عدد کور تبدیل نکن. اجزای فرعی کوچک‌تر باشند مگر نقش روایی مهمی داشته باشند. از چیدمان ردیفی، شبکه‌ای، تقارن مصنوعی و فاصله مساوی بین همه اشیا پرهیز کن. یک نقطه تمرکز، مسیر نگاه طبیعی و فضای خالی تنفسی ایجاد کن. اشیای مرتبط را با هم گروه‌بندی کن و با اجزای نامرتبط فاصله بده.',
  'مستطیل position محدوده جای‌گیری است، نه مجوز کشیدن یا کش‌دادن شیء تا تمام قاب. نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن؛ اندازه نهایی را با مقیاس سایر اشیا هماهنگ کن. تماس با زمین، میز، اجاق یا سطح تکیه‌گاه را دقیق رسم کن؛ سایه تماس زیر اشیا و هم‌پوشانی لایه‌ها باید جایگاه فضایی را خوانا کند. هیچ شیئی نباید بی‌دلیل معلق، بریده از قاب، بیش از حد بزرگ یا به‌صورت آیکون کوچک و جداافتاده باشد.',
  'برای هر موجودیت از Canvas API، مسیرهای Bézier، منحنی‌های بسته، گرادیان چندمرحله‌ای، سایه تماس، نور جهت‌دار، پرسپکتیو و حجم استفاده کن. سطح هر لایه شفاف بماند؛ پس‌زمینه مستطیلی یا رنگ یکدست در لایه اشیاء نکش. سیلوئت، نسبت‌ها، جنس ماده و جزئیات هر شیء باید قابل‌شناسایی باشد.',
