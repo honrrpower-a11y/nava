@@ -32,7 +32,43 @@ const promptEl=document.getElementById('prompt'),canvas=document.getElementById(
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 function token(){try{const t=localStorage.getItem(TOKEN_KEY),e=Number(localStorage.getItem(EXPIRY_KEY)||0);return t&&e>Date.now()?t:null}catch(_){return null}}
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
-function extractJson(value){if(value&&typeof value==='object'){if(value.schema==='nava.canvas.scene.v1')return value;for(const k of ['reply','content','text','data','result','output','response']){const found=extractJson(value[k]);if(found)return found}}if(typeof value!=='string')return null;let s=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');try{const parsed=JSON.parse(s);if(parsed?.schema==='nava.canvas.scene.v1')return parsed;return extractJson(parsed)}catch(_){}const start=s.indexOf('{');if(start<0)return null;let depth=0,inString=false,escaped=false;for(let i=start;i<s.length;i++){const ch=s[i];if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue}if(ch==='"'){inString=true;continue}if(ch==='{')depth++;if(ch==='}'&&--depth===0){try{const parsed=JSON.parse(s.slice(start,i+1));if(parsed?.schema==='nava.canvas.scene.v1')return parsed}catch(_){}break}}return null}
+function extractJson(value){
+ if(value&&typeof value==='object'){
+  if(value.schema==='nava.canvas.scene.v1')return value;
+  for(const k of ['reply','content','text','data','result','output','response']){
+   const found=extractJson(value[k]);if(found)return found;
+  }
+  if(Array.isArray(value))for(const item of value){const found=extractJson(item);if(found)return found}
+  return null;
+ }
+ if(typeof value!=='string')return null;
+ const s=value.trim().replace(/^\\uFEFF/,'').replace(/^\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\x60{3}$/,'');
+ try{const parsed=JSON.parse(s);if(parsed?.schema==='nava.canvas.scene.v1')return parsed;const nested=extractJson(parsed);if(nested)return nested}catch(_){}
+ // Scan every complete JSON object, not just the first opening brace. NAVI may
+ // wrap the contract in explanatory text or another JSON envelope.
+ for(let start=0;start<s.length;start++){
+  if(s[start]!=='{')continue;
+  let depth=0,inString=false,escaped=false;
+  for(let i=start;i<s.length;i++){
+   const ch=s[i];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue}
+   if(ch==='"'){inString=true;continue}
+   if(ch==='{')depth++;
+   else if(ch==='}'){
+    depth--;
+    if(depth===0){
+     try{
+      const parsed=JSON.parse(s.slice(start,i+1));
+      if(parsed?.schema==='nava.canvas.scene.v1')return parsed;
+      const nested=extractJson(parsed);if(nested)return nested;
+     }catch(_){}
+     break;
+    }
+   }
+  }
+ }
+ return null;
+}
 function paint(plan){const scene=plan.scene;const check=window.NavaCanvasSceneEngine.validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));ctx.clearRect(0,0,1000,1000);ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);window.NavaCanvasSceneEngine.render(ctx,scene);download.disabled=false}
 function makeInstruction(userPrompt){return [
 'تو در این درخواست «طراح تصویر» هستی، نه نویسنده و نه دستیار گفت‌وگوی عمومی.',
