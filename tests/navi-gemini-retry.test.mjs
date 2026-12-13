@@ -561,9 +561,55 @@ test("isolated graphic tests bypass Gemini and use the configured OpenRouter mod
 
   assert.deepEqual(urls, ["https://openrouter.ai/api/v1/chat/completions"]);
   assert.equal(payload.model, "openrouter/free");
-  assert.equal(payload.max_tokens, 6000);
+  assert.equal(payload.max_tokens, 12000);
+  assert.deepEqual(payload.reasoning, { effort: "low" });
   assert.equal(JSON.parse(result.reply).schema, "nava.video.scene-plan.v1");
   assert.deepEqual(result.provider, { name: "openrouter", model: "openrouter/free" });
+});
+
+test("isolated graphic test reports OpenRouter empty-output diagnostics", async () => {
+  let payload;
+  const fetchImpl = async (_url, init) => {
+    payload = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      id: "gen-empty-output",
+      model: "provider/reasoning-model:free",
+      provider: "Example Provider",
+      choices: [{
+        finish_reason: "length",
+        message: { role: "assistant", content: "", reasoning: "internal reasoning omitted" }
+      }],
+      usage: {
+        completion_tokens: 12000,
+        completion_tokens_details: { reasoning_tokens: 11998 }
+      }
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  await assert.rejects(
+    requestGemini({
+      openRouterApiKey: "openrouter-test-key",
+      openRouterModel: "openrouter/free",
+      systemInstruction: "Return one Canvas scene plan.",
+      contents: [{ role: "user", parts: [{ text: "Draw a book." }] }],
+      videoPlan: true,
+      graphicTest: true,
+      fetchImpl
+    }),
+    error => {
+      assert.equal(error.provider, "openrouter");
+      assert.equal(error.providerModel, "provider/reasoning-model:free");
+      assert.equal(error.providerName, "Example Provider");
+      assert.equal(error.providerFinishReason, "length");
+      assert.equal(error.providerCompletionTokens, 12000);
+      assert.equal(error.providerReasoningTokens, 11998);
+      assert.equal(error.providerRequestId, "gen-empty-output");
+      assert.match(error.providerMessage, /استدلال/);
+      return true;
+    }
+  );
+  assert.equal(payload.max_tokens, 12000);
+  assert.deepEqual(payload.reasoning, { effort: "low" });
 });
 
 test("isolated graphic test fails clearly when OpenRouter is not configured", async () => {

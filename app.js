@@ -4717,7 +4717,13 @@ async function sendMessageToNavi(options = {}) {
         const providerDetails=provider?[
           Number(provider.status)?"HTTP OpenRouter: "+Number(provider.status):"",
           provider.code?"کد ارائه‌دهنده: "+String(provider.code).slice(0,80):"",
-          provider.message?"جزئیات: "+String(provider.message).slice(0,180):""
+          provider.message?"جزئیات: "+String(provider.message).slice(0,180):"",
+          provider.model?"مدل واقعی: "+String(provider.model).slice(0,100):"",
+          provider.provider?"ارائه‌دهنده: "+String(provider.provider).slice(0,70):"",
+          provider.finishReason?"علت توقف: "+String(provider.finishReason).slice(0,40):"",
+          Number(provider.completionTokens)?"توکن خروجی: "+Number(provider.completionTokens):"",
+          Number(provider.reasoningTokens)?"توکن استدلال: "+Number(provider.reasoningTokens):"",
+          provider.generationId?"شناسه OpenRouter: "+String(provider.generationId).slice(0,100):""
         ].filter(Boolean).join(" | "):"";
         throw new Error(failureMessage+(providerDetails?" | "+providerDetails:"")+(data.requestId?" | کد پیگیری: "+data.requestId:""));
       }
