@@ -19,11 +19,11 @@ label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-he
 <header class="top"><h1>موتور مستقل تصویرسازی NAVA</h1><p>این آزمایش NAVI، شبکه، مدل زبانی، تصویر آماده و SVG را به کار نمی‌گیرد. ورودی متن مستقیماً به موتور محلی Canvas می‌رود.</p></header>
 <section class="panel">
 <label for="topic">موضوع تصویر</label><textarea id="topic" maxlength="160" placeholder="مثلاً: کتاب سبز یا کوهستان برفی">کتاب سبز</textarea>
-<div class="examples"><button class="alt" data-example="کتاب سبز">کتاب سبز</button><button class="alt" data-example="کوهستان برفی هنگام طلوع">کوهستان برفی</button><button class="alt" data-example="کتاب باز روی میز">کتاب باز</button></div>
+<div class="examples"><button class="alt" data-example="کتاب سبز">کتاب سبز</button><button class="alt" data-example="کوهستان برفی هنگام طلوع">کوهستان برفی</button><button class="alt" data-example="کتاب باز روی میز">کتاب باز</button><button class="alt" data-example="تخم‌مرغ نیمرو در ماهیتابه روی اجاق">نیمرو در ماهیتابه</button></div>
 <div class="actions"><button id="draw">طراحی تصویر</button><button class="alt" id="download">ذخیره PNG</button></div>
 <div class="canvas-wrap"><canvas id="art" width="1000" height="1000" aria-label="پیش‌نمایش تصویر تولیدشده"></canvas></div>
 <div class="status" id="status" aria-live="polite">آمادهٔ طراحی؛ یک موضوع وارد کن.</div>
-<p class="note">محدودهٔ این نمونهٔ اولیه عمداً محدود است: فعلاً کتاب و کوهستان را می‌شناسد. برای موضوع ناشناخته، به‌جای ساختن شکل‌های بی‌ربط پیام عدم پشتیبانی می‌دهد. این یک موتور قاعده‌محور اولیه است، نه ادعای فهم عمومی همهٔ اشیای جهان.</p>
+<p class="note">محدودهٔ این نمونهٔ اولیه عمداً محدود است: فعلاً کتاب، کوهستان و صحنهٔ نیمرو در ماهیتابه را می‌شناسد. برای موضوع ناشناخته، به‌جای ساختن شکل‌های بی‌ربط پیام عدم پشتیبانی می‌دهد. این یک موتور قاعده‌محور اولیه است، نه ادعای فهم عمومی همهٔ اشیای جهان.</p>
 </section></main>
 <script>
 (()=>{'use strict';
@@ -66,9 +66,49 @@ path(p=>{p.moveTo(0,700);p.quadraticCurveTo(260,600,480,740);p.quadraticCurveTo(
 path(p=>{p.moveTo(0,840);p.quadraticCurveTo(250,760,480,855);p.quadraticCurveTo(720,780,1000,850);p.lineTo(1000,1000);p.lineTo(0,1000);p.closePath()},'#183c36');
 for(let i=0;i<16;i++){const x=35+i*62,y=760+(i%4)*35;ctx.fillStyle=i%2?'#315f4c':'#3e7054';ctx.beginPath();ctx.moveTo(x,y+70);ctx.lineTo(x+28,y-20-(i%3)*12);ctx.lineTo(x+56,y+70);ctx.closePath();ctx.fill()}
 }
+function friedEgg(){bg();
+ // Countertop and tiled backsplash
+ const wall=ctx.createLinearGradient(0,0,0,650);wall.addColorStop(0,'#eee5d3');wall.addColorStop(1,'#c9b99c');ctx.fillStyle=wall;ctx.fillRect(0,0,W,650);
+ ctx.fillStyle='#9b8060';ctx.fillRect(0,650,W,350);
+ ctx.fillStyle='#b89a73';ctx.fillRect(0,650,W,12);
+ // subtle backsplash grout
+ ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#9c8b70';ctx.lineWidth=2;for(let x=80;x<1000;x+=160){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,650);ctx.stroke()}for(let y=110;y<650;y+=110){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke()}ctx.restore();
+ // stovetop
+ ctx.save();ctx.shadowColor='#382c20aa';ctx.shadowBlur=28;ctx.shadowOffsetY=18;
+ const stove=ctx.createLinearGradient(0,650,0,900);stove.addColorStop(0,'#3d4545');stove.addColorStop(1,'#151c1d');ctx.fillStyle=stove;ctx.beginPath();ctx.roundRect(90,650,820,260,28);ctx.fill();ctx.restore();
+ // burner rings
+ ctx.strokeStyle='#89918c';ctx.lineWidth=12;ctx.beginPath();ctx.ellipse(500,785,245,82,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle='#242d2b';ctx.lineWidth=17;ctx.beginPath();ctx.ellipse(500,785,185,58,0,0,Math.PI*2);ctx.stroke();
+ // pan handle behind pan
+ ctx.save();ctx.lineCap='round';ctx.strokeStyle='#222b2b';ctx.lineWidth=76;ctx.beginPath();ctx.moveTo(650,555);ctx.lineTo(895,390);ctx.stroke();ctx.strokeStyle='#56605d';ctx.lineWidth=58;ctx.beginPath();ctx.moveTo(650,555);ctx.lineTo(895,390);ctx.stroke();ctx.restore();
+ // pan body
+ shadow(485,720,360,75,.28);
+ ctx.save();ctx.shadowColor='#171b1bcc';ctx.shadowBlur=34;ctx.shadowOffsetY=18;
+ const pan=ctx.createLinearGradient(180,420,800,760);pan.addColorStop(0,'#59615f');pan.addColorStop(.35,'#202928');pan.addColorStop(.72,'#090f10');pan.addColorStop(1,'#424b48');
+ ctx.fillStyle=pan;ctx.beginPath();ctx.ellipse(465,570,355,205,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.strokeStyle='#8b9690';ctx.lineWidth=9;ctx.beginPath();ctx.ellipse(465,560,335,185,0,0,Math.PI*2);ctx.stroke();
+ const inside=ctx.createRadialGradient(420,490,30,470,570,350);inside.addColorStop(0,'#555f5b');inside.addColorStop(.7,'#252e2c');inside.addColorStop(1,'#111817');ctx.fillStyle=inside;ctx.beginPath();ctx.ellipse(465,560,328,178,0,0,Math.PI*2);ctx.fill();
+ // egg white: irregular organic silhouette
+ ctx.save();ctx.shadowColor='#00000055';ctx.shadowBlur=12;ctx.shadowOffsetY=7;
+ const white=ctx.createRadialGradient(450,485,25,490,555,245);white.addColorStop(0,'#fffef1');white.addColorStop(.8,'#f5edcf');white.addColorStop(1,'#d7cba9');
+ ctx.fillStyle=white;ctx.beginPath();ctx.moveTo(270,540);ctx.bezierCurveTo(250,475,310,430,380,445);ctx.bezierCurveTo(430,405,485,435,520,450);ctx.bezierCurveTo(590,415,665,465,660,525);ctx.bezierCurveTo(705,585,645,650,575,645);ctx.bezierCurveTo(520,675,470,642,425,655);ctx.bezierCurveTo(350,675,285,630,300,585);ctx.bezierCurveTo(275,575,260,560,270,540);ctx.closePath();ctx.fill();ctx.restore();
+ // crisp, lightly browned edge
+ ctx.strokeStyle='#d5c79e';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(292,575);ctx.bezierCurveTo(315,650,390,658,430,642);ctx.stroke();
+ // golden yolk with specular highlight
+ const yolk=ctx.createRadialGradient(440,505,12,480,545,115);yolk.addColorStop(0,'#ffe98a');yolk.addColorStop(.55,'#f8bd35');yolk.addColorStop(1,'#d77b12');
+ ctx.save();ctx.shadowColor='#8c4a0b88';ctx.shadowBlur=18;ctx.fillStyle=yolk;ctx.beginPath();ctx.ellipse(480,535,91,83,-.12,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.fillStyle='#fff5c8';ctx.beginPath();ctx.ellipse(450,505,24,12,-.45,0,Math.PI*2);ctx.fill();
+ // small seasoning flecks
+ ctx.fillStyle='#65533c';for(const [x,y,r] of [[350,530,4],[590,570,3],[390,610,3],[620,510,4],[540,625,2],[320,570,2]]){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+ // tomato wedges at the side
+ ctx.save();ctx.translate(760,610);ctx.rotate(-.2);for(let i=0;i<3;i++){ctx.fillStyle=i%2?'#d94c35':'#ee6845';ctx.beginPath();ctx.moveTo(i*34,0);ctx.quadraticCurveTo(65+i*24,-45,100+i*26,8);ctx.quadraticCurveTo(65+i*24,55,i*34,0);ctx.fill();ctx.strokeStyle='#f7b28a';ctx.lineWidth=4;ctx.stroke()}ctx.restore();
+ // steam curls
+ ctx.save();ctx.strokeStyle='rgba(255,255,255,.62)';ctx.lineWidth=7;ctx.lineCap='round';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(385+i*105,360);ctx.bezierCurveTo(340+i*105,315,435+i*105,280,390+i*105,230);ctx.stroke()}ctx.restore();
+}
 function render(){const t=input.value.trim();if(!t){status.textContent='ابتدا موضوع را بنویس.';return}
 ctx.clearRect(0,0,W,H);
 if(/کتاب/.test(t)){book(true,/باز|گشوده|صفحه/.test(t));status.textContent='طراحی مستقل Canvas انجام شد: ساختار کتاب از قواعد هندسی موتور ساخته شد؛ NAVI و مدل بیرونی دخالت نداشتند.';return}
+if(/تخم.?مرغ|نیمرو|املت|ماهیتابه|تابه|eggs?|omelet/i.test(t)){friedEgg();status.textContent='طراحی مستقل Canvas انجام شد: تخم‌مرغ، زرده، ماهیتابه و اجاق با اجزای معنایی مستقل رسم شدند.';return}
 if(/کوه|کوهستان|قله|mountain/i.test(t)){mountain(/برف|برفی|یخ|snow/i.test(t));status.textContent='طراحی مستقل Canvas انجام شد: منظرهٔ کوهستان از لایه‌های زمین، قله، برف و نور ساخته شد.';return}
 bg();status.textContent='این موضوع هنوز در واژگان بصری موتور تعریف نشده است. برای جلوگیری از نمایش شکل بی‌ربط، تصویری ساخته نشد.';
 }
