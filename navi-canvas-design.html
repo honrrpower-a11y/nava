@@ -43,10 +43,12 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <video id="canvasVideoPreview" controls playsinline hidden></video>
 </section>
 <section class="panel motion-test">
- <h2>۴. آزمایش حرکت اجزای تصویر</h2>
- <p class="hint">پس از ساخت داستان آشپز در بخش پایین، همین دکمه از موتور انیمیشن گروهی Canvas استفاده می‌کند: تصویر پایه آشپز و آشپزخانه ثابت می‌ماند و بازو، ساعد و دست در یک ویدیوی واقعی MP4/WebM حرکت می‌کنند. این آزمایش سه تصویر ثابت تولید نمی‌کند.</p>
- <div class="actions"><button id="makePartsVideo" disabled>ساخت ویدیوی حرکت اجزا (۵ ثانیه)</button></div>
- <p class="small">این آزمایش فقط گروه‌هایی را متحرک می‌کند که NAVI صریحاً برایشان دستور حرکت و نقطهٔ محور تعریف کرده باشد. اگر گروه متحرک شناسایی نشود، ویدیو ساخته نمی‌شود.</p>
+ <h2>۴. متحرک‌سازی دست روی ویدیوی ساخته‌شده</h2>
+ <p class="hint">این مرحله فقط بعد از ساخت ویدیوی یکپارچه فعال می‌شود. تصویرهای ترکیب‌شده و ویدیوی اصلی حفظ می‌شوند؛ NAVI اسکلت مفصلی را جداگانه می‌سازد و حرکت دست را روی همان توالی صحنه‌ها اعمال می‌کند.</p>
+ <div class="actions"><button id="makePartsVideo" disabled>متحرک‌سازی دست روی ویدیو</button><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div>
+ <div id="storyboardMotionStatus" class="status" aria-live="polite">ابتدا صحنه‌ها را بساز و ویدیوی نهایی را ترکیب کن.</div>
+ <video id="storyboardMotionVideoPreview" controls playsinline hidden></video>
+ <p class="small">این مرحله تصویر پایه و صحنه‌های ترکیب‌شده را دوباره طراحی نمی‌کند؛ فقط لایه حرکت دست را به فریم‌های همان توالی اضافه می‌کند.</p>
 </section></main>
 <script>
 (()=>{const status=document.getElementById('status');if(!status)return;status.textContent='صفحه Canvas بارگذاری شد؛ در حال راه‌اندازی اسکریپت‌ها...';window.addEventListener('error',event=>{status.textContent='خطای اجرای صفحه: '+(event.message||'خطای JavaScript')+' | فایل: '+(event.filename||'نامشخص')+' | خط: '+(event.lineno||'?');status.className='status error'});window.addEventListener('unhandledrejection',event=>{const reason=event.reason;status.textContent='خطای راه‌اندازی: '+(reason&&reason.message?reason.message:String(reason||'وعده ناموفق'));status.className='status error'});})();
@@ -137,7 +139,7 @@ async function renderCanvasVideo(animateParts=false){
  }finally{makeVideo.disabled=false;makePartsVideo.disabled=!(currentPlan||storyboardMotionPlan)}
 }
 makeVideo.addEventListener('click',()=>renderCanvasVideo(false));
-makePartsVideo.addEventListener('click',()=>renderCanvasVideo(true));
+makePartsVideo.addEventListener('click',renderStoryboardMotionVideo);
 function countMotionGroups(objects){let count=0;for(const o of objects||[]){if(o.type==='group'){if(o.motion&&['sway','wave'].includes(o.motion.type)&&o.motion.pivot&&Number.isFinite(o.motion.pivot.x)&&Number.isFinite(o.motion.pivot.y))count++;count+=countMotionGroups(o.children)}}return count}
 function renderMotionObjects(ctx,objects,seconds,motionDepth=0){ const ordered=(objects||[]).slice().sort((a,b)=>(a.z||0)-(b.z||0));
  for(const o of ordered){
@@ -412,7 +414,9 @@ async function repairCanvasCode(userPrompt,code,error,auth,plan){
 const storyPromptEl=document.getElementById('storyPrompt'),buildStoryboard=document.getElementById('buildStoryboard'),storyboardStatus=document.getElementById('storyboardStatus'),storyboardFrames=document.getElementById('storyboardFrames'),storyboardContract=document.getElementById('storyboardContract');
 function setStoryboardStatus(message,kind=''){storyboardStatus.textContent=message;storyboardStatus.className='status '+kind}
 const makeStoryboardVideo=document.getElementById('makeStoryboardVideo'),storyboardVideoStatus=document.getElementById('storyboardVideoStatus'),storyboardVideoPreview=document.getElementById('storyboardVideoPreview'),downloadStoryboardVideo=document.getElementById('downloadStoryboardVideo');
-let storyboardVideoUrl=null;
+const storyboardMotionStatus=document.getElementById('storyboardMotionStatus'),storyboardMotionVideoPreview=document.getElementById('storyboardMotionVideoPreview'),downloadStoryboardMotionVideo=document.getElementById('downloadStoryboardMotionVideo');
+let storyboardVideoUrl=null,storyboardMotionVideoUrl=null;
+function setStoryboardMotionStatus(message,kind=''){storyboardMotionStatus.textContent=message;storyboardMotionStatus.className='status '+kind}
 function setStoryboardVideoStatus(message,kind=''){storyboardVideoStatus.textContent=message;storyboardVideoStatus.className='status '+kind}
 async function renderStoryboardVideo(){
  if(storyboardImageFrames.length<2){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
@@ -452,12 +456,75 @@ async function renderStoryboardVideo(){
   if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);
   storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;
   downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;
-  setStoryboardVideoStatus('ویدیوی یکپارچه '+images.length+' صحنه‌ای آماده شد؛ مدت تقریبی '+totalDuration+' ثانیه.','good');
+  setStoryboardVideoStatus('ویدیوی یکپارچه '+images.length+' صحنه‌ای آماده شد؛ مدت تقریبی '+totalDuration+' ثانیه. تصویر اصلی محفوظ است.','good');
+  makePartsVideo.disabled=false;
+  setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ حالا می‌توانی فقط حرکت دست را روی همین توالی اعمال کنی.','good');
  }catch(error){
   try{source?.close()}catch(_){}
   try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
   setStoryboardVideoStatus(error.message||'ساخت ویدیوی صحنه‌ها ناموفق بود.','error');
  }finally{makeStoryboardVideo.disabled=storyboardImageFrames.length<2}
+}
+
+async function renderStoryboardMotionVideo(){
+ if(storyboardImageFrames.length<2||!storyboardVideoUrl){setStoryboardMotionStatus('ابتدا صحنه‌ها را ترکیب کن و ویدیوی اصلی را بساز.','error');return}
+ const auth=token();if(!auth){setStoryboardMotionStatus('نشست ورود NAVA معتبر نیست؛ دوباره وارد حساب شو.','error');return}
+ const MB=window.Mediabunny;
+ if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){setStoryboardMotionStatus('موتور ساخت ویدیو بارگذاری نشده است؛ صفحه را تازه‌سازی کن.','error');return}
+ makePartsVideo.disabled=true;downloadStoryboardMotionVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;
+ let output=null,source=null;
+ try{
+  setStoryboardMotionStatus('مرحله ۱: NAVI در حال ساخت اسکلت مفصلی دست است...');
+  if(!storyboardMotionPlan)storyboardMotionPlan=await requestChefArmMotionPlan(storyboardBasePlan,auth);
+  setStoryboardMotionStatus('مرحله ۲: در حال آماده‌سازی ترمیم موضعی بازو؛ تصویرهای صحنه‌ها دست‌نخورده می‌مانند...');
+  if(!storyboardMotionPatchCanvas){
+   const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth);
+   const patchCanvas=document.createElement('canvas');patchCanvas.width=1000;patchCanvas.height=1000;
+   await window.NavaCanvasCodeSandbox.render(patchCode,patchCanvas);
+   storyboardMotionPatchCanvas=patchCanvas;
+  }
+  const images=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از صحنه‌های اصلی بارگذاری نشد.'));image.src=frame.imageUrl})));
+  const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=images.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
+  const quality=new MB.Quality({bitrate:1400000});
+  let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
+  const isMp4=codec==='avc';
+  if(!isMp4)codec=await MB.getFirstEncodableVideoCodec(['vp9'],{width,height,frameRate:fps,quality});
+  if(!codec)throw new Error('این مرورگر رمزگذار ویدیویی سازگار ندارد.');
+  output=new MB.Output({format:isMp4?new MB.Mp4OutputFormat({fastStart:'in-memory'}):new MB.WebMOutputFormat(),target:new MB.BufferTarget()});
+  const frameCanvas=document.createElement('canvas');frameCanvas.width=width;frameCanvas.height=height;
+  const frameCtx=frameCanvas.getContext('2d',{alpha:false});
+  source=new MB.CanvasSource(frameCanvas,{codec,quality,latencyMode:'quality',hardwareAcceleration:'prefer-hardware'});
+  output.addVideoTrack(source,{frameRate:fps});await output.start();
+  for(let frame=0;frame<totalFrames;frame++){
+   const seconds=frame/fps,index=Math.min(images.length-1,Math.floor(seconds/sceneDuration)),local=seconds-index*sceneDuration;
+   const progress=Math.min(1,local/sceneDuration),zoom=1+.035*progress,drawSize=width*zoom,offset=(width-drawSize)/2;
+   frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);
+   frameCtx.globalAlpha=1;frameCtx.drawImage(images[index],offset,offset,drawSize,drawSize);
+   if(index<images.length-1&&local>sceneDuration-transitionDuration){
+    const blend=(local-(sceneDuration-transitionDuration))/transitionDuration;
+    frameCtx.globalAlpha=Math.max(0,Math.min(1,blend));
+    frameCtx.drawImage(images[index+1],offset,offset,drawSize,drawSize);
+   }
+   frameCtx.globalAlpha=1;
+   frameCtx.save();frameCtx.translate(offset,offset);frameCtx.scale(drawSize/1000,drawSize/1000);
+   frameCtx.drawImage(storyboardMotionPatchCanvas,0,0);
+   renderMotionObjects(frameCtx,storyboardMotionPlan.scene.objects,seconds);
+   frameCtx.restore();
+   await source.add(frame/fps,1/fps,{keyFrame:frame%fps===0});
+   if(frame%18===0){setStoryboardMotionStatus('در حال اعمال حرکت دست روی ویدیوی اصلی: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
+  }
+  source.close();source=null;await output.finalize();
+  const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('ویدیوی متحرک خالی تولید شد.');
+  const extension=isMp4?'mp4':'webm',blob=new Blob([buffer],{type:isMp4?'video/mp4':'video/webm'});
+  if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);
+  storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;
+  downloadStoryboardMotionVideo.href=storyboardMotionVideoUrl;downloadStoryboardMotionVideo.download='navi-storyboard-hand-motion.'+extension;downloadStoryboardMotionVideo.textContent='دریافت ویدیوی متحرک ('+extension.toUpperCase()+')';downloadStoryboardMotionVideo.hidden=false;
+  setStoryboardMotionStatus('نسخه متحرک آماده شد. ویدیوی اصلی و تصویرهای صحنه‌ها حفظ شده‌اند؛ حرکت دست را بررسی کن.','good');
+ }catch(error){
+  try{source?.close()}catch(_){}
+  try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
+  setStoryboardMotionStatus(error.message||'اعمال حرکت دست ناموفق بود.','error');
+ }finally{makePartsVideo.disabled=!storyboardVideoUrl}
 }
 makeStoryboardVideo.addEventListener('click',renderStoryboardVideo);
 function extractStoryboard(value,depth=0){
@@ -673,7 +740,7 @@ buildStoryboard.addEventListener('click',async()=>{
  const userPrompt=storyPromptEl.value.trim();
  if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
- buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
+ buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;downloadStoryboardMotionVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';setStoryboardMotionStatus('ابتدا صحنه‌ها را بساز و ویدیوی نهایی را ترکیب کن.');
  try{
   setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
   const story=await requestStoryboardOutline(userPrompt,auth);
@@ -692,16 +759,8 @@ buildStoryboard.addEventListener('click',async()=>{
   ].join('\\n\\n');
   const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth);
   storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan;
-  try{
-   setStoryboardStatus('تصویر پایه آماده شد؛ NAVI در حال ساخت اسکلت مفصلی بازوی متحرک است...');
-   storyboardMotionPlan=await requestChefArmMotionPlan(baseAsset.plan,auth);
-   makePartsVideo.disabled=false;
-   videoMessage('اسکلت مفصلی بازو آماده است؛ با دکمه «ساخت ویدیوی حرکت اجزا» فیلم واقعی حرکت دست را بساز.','good');
-  }catch(motionError){
-   storyboardMotionPlan=null;makePartsVideo.disabled=true;
-   videoMessage('تصویر پایه آماده است، اما قرارداد حرکت دست ساخته نشد: '+(motionError.message||motionError),'error');
-  }
-  storyboardBasePreview.src=baseAsset.imageUrl;storyboardBasePreview.hidden=false;
+  storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;
+  setStoryboardMotionStatus('تصویر پایه آماده است؛ حرکت دست پس از ساخت ویدیوی یکپارچه آماده‌سازی می‌شود.');  storyboardBasePreview.src=baseAsset.imageUrl;storyboardBasePreview.hidden=false;
   const failedScenes=[];
   for(let index=0;index<story.scenes.length;index++){
    const scene=story.scenes[index];
