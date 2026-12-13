@@ -103,9 +103,10 @@ test('storyboard creates one immutable character/environment base and renders on
 });
 
 
-test('chef arm motion is exported as a real video through the existing Canvas motion renderer', () => {
+test('chef hand motion is a separate second stage applied after the composed storyboard video', () => {
   assert.ok(html.includes('id="makePartsVideo"'));
-  assert.ok(html.includes('ساخت ویدیوی حرکت اجزا (۵ ثانیه)'));
+  assert.ok(html.includes('متحرک‌سازی دست روی ویدیو'));
+  assert.ok(html.includes('id="storyboardMotionVideoPreview"'));
   assert.ok(!html.includes('id="buildHandMotion"'));
   assert.ok(!mainScript.includes('renderHandMotionExperiment'));
   assert.ok(mainScript.includes('function handMotionPatchInstruction'));
@@ -114,10 +115,18 @@ test('chef arm motion is exported as a real video through the existing Canvas mo
   assert.ok(mainScript.includes('motion:{type:"wave",pivot:{x:0,y:0}'));
   assert.ok(mainScript.includes("['sway','wave'].includes(o.motion.type)"));
   assert.ok(mainScript.includes("const limit=motionType==='wave'?38:6.2"));
-  assert.ok(mainScript.includes('renderMotionObjects(frameCtx,storyboardMotionPlan.scene.objects,t*duration)'));
-  assert.ok(mainScript.includes('frameCtx.drawImage(storyboardBaseCanvas,0,0,width,height)'));
-  assert.ok(mainScript.includes('frameCtx.drawImage(storyboardMotionPatchCanvas,0,0)'));
-  assert.ok(mainScript.includes('storyboardMotionPlan=await requestChefArmMotionPlan(baseAsset.plan,auth)'));
+  assert.ok(mainScript.includes('makePartsVideo.addEventListener(\'click\',renderStoryboardMotionVideo)'));
+  assert.ok(mainScript.includes('async function renderStoryboardMotionVideo'));
+  assert.ok(mainScript.includes('renderMotionObjects(frameCtx,motionRoots,seconds)'));
+  assert.ok(mainScript.includes('validateHandMotionPatch(patchCanvas)'));
+  assert.ok(mainScript.includes('makePartsVideo.disabled=false'));
+  const buildStart = mainScript.indexOf("buildStoryboard.addEventListener('click'");
+  const buildEnd = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", buildStart);
+  const buildHandler = mainScript.slice(buildStart, buildEnd);
+  assert.ok(!buildHandler.includes('requestChefArmMotionPlan'));
+  assert.ok(!buildHandler.includes('makePartsVideo.disabled=false'));
+  assert.ok(mainScript.includes('storyboardVideoUrl=URL.createObjectURL(blob)'));
+  assert.ok(mainScript.includes('storyboardMotionVideoUrl=URL.createObjectURL(blob)'));
   assert.ok(!mainScript.includes("const poses=[['neutral'"));
   assert.ok(!mainScript.includes("handPoseInstruction"));
   assert.ok(!mainScript.includes('video-studio.js'));
