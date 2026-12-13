@@ -72,13 +72,33 @@ test('storyboard retries a failed scene in isolation and continues with remainin
   assert.ok(mainScript.includes('همین صحنه را از نو و مستقل اصلاح کن'));
   assert.ok(mainScript.includes('const isolatedCanvas=document.createElement(\'canvas\')'));
   assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,isolatedCanvas)'));
-  assert.ok(mainScript.includes('isolatedCanvas.toDataURL(\'image/png\')'));
-  assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity)'));
+  assert.ok(mainScript.includes('composedCanvas.toDataURL(\'image/png\')'));
+  assert.ok(handler.includes('const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth)'));\n  assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas)'));
   assert.ok(handler.includes('failedScenes.push'));
   assert.ok(handler.includes('بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند'));
   assert.ok(handler.includes('storyboardImageFrames.length>=2'));
   assert.ok(!handler.includes('renderCanvasVideo'));
   assert.ok(!handler.includes('video-studio.js'));
+});
+
+test('storyboard creates one immutable character/environment base and renders only per-scene transparent action overlays', () => {
+  assert.ok(html.includes('id="storyboardBasePreview"'));
+  assert.ok(mainScript.includes('async function renderStoryboardBaseWithRetry'));
+  assert.ok(mainScript.includes('function makeStoryboardOverlayAnalysisPrompt'));
+  assert.ok(mainScript.includes('function makeStoryboardOverlayInstruction'));
+  assert.ok(mainScript.includes('فقط یک‌بار تولید می‌شود'));
+  assert.ok(mainScript.includes('فقط لایه اتفاق متغیر'));
+  assert.ok(mainScript.includes('بوم 1000×1000 و کاملاً شفاف است'));
+  assert.ok(mainScript.includes('مطلقاً آشپز، سر و صورت، بدن، دست‌ها، لباس، آشپزخانه'));
+  assert.ok(mainScript.includes('مختصات دقیق و تغییرناپذیر'));
+  assert.ok(mainScript.includes('composedContext.drawImage(baseCanvas,0,0)'));
+  assert.ok(mainScript.includes('composedContext.drawImage(isolatedCanvas,0,0)'));
+  const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
+  const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
+  const handler = mainScript.slice(start, end);
+  assert.equal((handler.match(/renderStoryboardBaseWithRetry\(basePrompt,auth\)/g)||[]).length, 1);
+  assert.ok(handler.indexOf('renderStoryboardBaseWithRetry(basePrompt,auth)') < handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
+  assert.ok(handler.includes('baseAsset.plan,baseAsset.canvas'));
 });
 
 test('the Canvas page script remains syntactically valid', () => {
