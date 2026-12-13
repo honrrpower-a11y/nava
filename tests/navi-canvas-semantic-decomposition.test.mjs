@@ -102,6 +102,20 @@ test('storyboard creates one immutable character/environment base and renders on
   assert.ok(handler.includes('baseAsset.plan,baseAsset.canvas'));
 });
 
+
+test('storyboard hand-motion experiment preserves the immutable base and creates isolated patch plus articulated pose previews', () => {
+  assert.ok(html.includes('id="buildHandMotion"'));
+  assert.ok(html.includes('id="handMotionFrames"'));
+  assert.ok(mainScript.includes('storyboardBaseCanvas=null,storyboardBasePlan=null'));
+  assert.ok(mainScript.includes('function handMotionPatchInstruction'));
+  assert.ok(mainScript.includes('function handPoseInstruction'));
+  assert.ok(mainScript.includes('const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth)'));
+  assert.ok(mainScript.includes("const poses=[['neutral','دست در وضعیت اولیه'],['reach','دست نزدیک تخم‌مرغ'],['crack','دست در حال شکستن تخم‌مرغ']]"));
+  assert.ok(mainScript.includes('c.drawImage(storyboardBaseCanvas,0,0);c.drawImage(patchCanvas,0,0);c.drawImage(armCanvas,0,0)'));
+  assert.ok(mainScript.includes('storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan'));
+  assert.ok(!mainScript.includes('video-studio.js'));
+});
+
 test('the Canvas page script remains syntactically valid', () => {
   assert.doesNotThrow(() => new Function(mainScript));
 });
