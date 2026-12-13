@@ -4772,6 +4772,20 @@ async function sendMessageToNavi(options = {}) {
       }
     }
 
+    // The Worker exposes this diagnostic only to the owner account.
+    // It is generated from the provider that actually returned the response,
+    // not inferred from response text or from configured secrets.
+    if (data.provider && typeof data.provider === "object" && options.videoPlan !== true) {
+      const providerNames = {
+        gemini: "Gemini",
+        "gemini-fallback": "Gemini (مدل جایگزین)",
+        openrouter: "OpenRouter"
+      };
+      const providerName = providerNames[data.provider.name] || "نامشخص";
+      const providerModel = String(data.provider.model || "").replace(/[\\r\\n]/g, "").slice(0, 100);
+      reply += "\n\nمنبع واقعی پاسخ: " + providerName + (providerModel ? " — " + providerModel : "");
+    }
+
     if (!reply) {
       throw new Error("ناوی پاسخ خالی ارسال کرده است.");
     }
