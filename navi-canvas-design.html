@@ -37,6 +37,9 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <div class="actions"><button id="makePartsVideo" disabled>ساخت ویدیوی حرکت اجزا (۵ ثانیه)</button></div>
  <p class="small">این آزمایش فقط گروه‌هایی را متحرک می‌کند که NAVI صریحاً برایشان دستور حرکت و نقطهٔ محور تعریف کرده باشد. اگر گروه متحرک شناسایی نشود، ویدیو ساخته نمی‌شود.</p>
 </section></main>
+<script>
+(()=>{const status=document.getElementById('status');if(!status)return;status.textContent='صفحه Canvas بارگذاری شد؛ در حال راه‌اندازی اسکریپت‌ها...';window.addEventListener('error',event=>{status.textContent='خطای اجرای صفحه: '+(event.message||'خطای JavaScript')+' | فایل: '+(event.filename||'نامشخص')+' | خط: '+(event.lineno||'?');status.className='status error'});window.addEventListener('unhandledrejection',event=>{const reason=event.reason;status.textContent='خطای راه‌اندازی: '+(reason&&reason.message?reason.message:String(reason||'وعده ناموفق'));status.className='status error'});})();
+</script>
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
 <script src="canvas-composition-brain.js"></script>
