@@ -526,6 +526,62 @@ test("NAVI can use OpenRouter directly when no Gemini key is configured", async 
   assert.equal(payload.messages[1].content[0].text, "سلام");
 });
 
+test("isolated graphic tests bypass Gemini and use the configured OpenRouter model directly", async () => {
+  const urls = [];
+  let payload;
+  const plan = {
+    schema: "nava.video.scene-plan.v1",
+    scenes: [{
+      id: "graphic-test",
+      graphicElements: [{
+        type: "path", x: 10, y: 10, width: 80, height: 80,
+        color: "#2563eb", opacity: 1, filled: true, rotation: 0,
+        commands: [{ op: "M", x: -0.8, y: -0.8 }, { op: "L", x: 0.8, y: 0.8 }]
+      }]
+    }]
+  };
+  const fetchImpl = async (url, init) => {
+    urls.push(String(url));
+    payload = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify(plan) } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const result = await requestGemini({
+    apiKey: "gemini-key-must-not-be-used",
+    openRouterApiKey: "openrouter-test-key",
+    openRouterModel: "openrouter/free",
+    systemInstruction: "Return one Canvas scene plan.",
+    contents: [{ role: "user", parts: [{ text: "Draw a book." }] }],
+    videoPlan: true,
+    graphicTest: true,
+    fetchImpl
+  });
+
+  assert.deepEqual(urls, ["https://openrouter.ai/api/v1/chat/completions"]);
+  assert.equal(payload.model, "openrouter/free");
+  assert.equal(payload.max_tokens, 6000);
+  assert.equal(JSON.parse(result.reply).schema, "nava.video.scene-plan.v1");
+  assert.deepEqual(result.provider, { name: "openrouter", model: "openrouter/free" });
+});
+
+test("isolated graphic test fails clearly when OpenRouter is not configured", async () => {
+  let called = false;
+  await assert.rejects(
+    requestGemini({
+      apiKey: "gemini-key-must-not-be-used",
+      systemInstruction: "Return JSON.",
+      contents: [{ role: "user", parts: [{ text: "Draw a book." }] }],
+      videoPlan: true,
+      graphicTest: true,
+      fetchImpl: async () => { called = true; throw new Error("should not be called"); }
+    }),
+    /OpenRouter is required for the isolated NAVI graphic test/
+  );
+  assert.equal(called, false);
+});
+
 test("OpenRouter fallback preserves structured video plans and attached image parts", async () => {
   let payload;
   const plan = {
