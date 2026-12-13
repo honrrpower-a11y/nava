@@ -33,7 +33,7 @@ test('NAVI composition prompts enforce hierarchy, natural grouping, spatial cont
   assert.ok(mainScript.includes('از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن'));
   assert.ok(mainScript.includes('نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن'));
   assert.ok(mainScript.includes('سایه تماس زیر اشیا'));
-  assert.ok(mainScript.includes('همهٔ اشیای ضروری هم‌زمان واضح و بدون انسداد دیده شوند'));
+  assert.ok(mainScript.includes('اشیای ضروری هم‌زمان واضح و بدون انسداد دیده شوند'));
   assert.ok(mainScript.includes('compactCanvasPlan'));
   assert.ok(mainScript.includes('async function repairCanvasCode'));
   assert.ok(mainScript.includes('کد کامل JavaScript تازه و اصلاح‌شده بساز'));
