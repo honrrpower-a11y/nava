@@ -713,14 +713,16 @@ test("isolated graphic test captures response stream read failure details and re
 });
 
 test("isolated graphic test exposes the actual OpenRouter response stream read error", async () => {
-  const stream = new ReadableStream({ start(controller) { controller.error(new TypeError("upstream stream terminated")); } });
-  const fetchImpl = async () => new Response(stream, {
-    status: 200,
-    headers: {
-      "Content-Type": "application/json",
-      "x-generation-id": "gen-stream-failure"
-    }
-  });
+  const fetchImpl = async () => {
+    const stream = new ReadableStream({ start(controller) { controller.error(new TypeError("upstream stream terminated")); } });
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "x-generation-id": "gen-stream-failure"
+      }
+    });
+  };
   await assert.rejects(
     requestGemini({
       openRouterApiKey: "openrouter-test-key",
