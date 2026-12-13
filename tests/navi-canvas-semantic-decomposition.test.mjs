@@ -69,7 +69,7 @@ test('storyboard retries a failed scene in isolation and continues with remainin
   assert.ok(mainScript.includes('async function renderStoryboardSceneWithRetry'));
   assert.ok(mainScript.includes('for(let attempt=0;attempt<3;attempt++)'));
   assert.ok(mainScript.includes('اصلاح خودکار صحنه'));
-  assert.ok(mainScript.includes('همین صحنه را از نو و مستقل اصلاح کن'));
+  assert.ok(mainScript.includes('فقط همان لایه متغیر را اصلاح کن'));
   assert.ok(mainScript.includes('const isolatedCanvas=document.createElement(\'canvas\')'));
   assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,isolatedCanvas)'));
   assert.ok(mainScript.includes('composedCanvas.toDataURL(\'image/png\')'));
