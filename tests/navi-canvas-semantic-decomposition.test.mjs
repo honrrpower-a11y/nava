@@ -115,7 +115,7 @@ test('chef drift is rendered from separate character and kitchen layers after th
   assert.ok(mainScript.includes('addStoryboardFrame(scene,index,imageUrl,overlayUrl)'));
   assert.ok(mainScript.includes('frame.overlayUrl'));
   assert.ok(mainScript.includes('const drift=animateChef?Math.sin(seconds*1.35)*4:0'));
-  assert.ok(mainScript.includes('renderStoryboardMotionVideo(){return renderStoryboardVideo(true)}'));
+  assert.ok(mainScript.includes('async function renderStoryboardMotionVideo(){return renderStoryboardVideo(true);}'));
   assert.ok(mainScript.includes('storyboardVideoUrl=URL.createObjectURL(blob)'));
   assert.ok(mainScript.includes('storyboardMotionVideoUrl=URL.createObjectURL(blob)'));
   const buildStart = mainScript.indexOf("buildStoryboard.addEventListener('click'");
