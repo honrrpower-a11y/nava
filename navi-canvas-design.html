@@ -11,7 +11,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;padding:22px}
 main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
-.storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.storyboard .status{margin-top:10px}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
+.storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.storyboard .status{margin-top:10px}.story-video{margin-top:14px}.story-video video{display:block;width:100%;max-width:620px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.story-video a{color:var(--accent);font-weight:700}.story-video a[hidden]{display:none}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
 </style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><a class="back" href="./">بازگشت به NAVA</a></header>
@@ -30,6 +30,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <textarea id="storyPrompt" maxlength="1800" placeholder="مثلاً: آشپز تخم‌مرغ را می‌شکند، داخل ماهیتابه می‌ریزد و نیمرو را آماده می‌کند."></textarea>
  <div class="examples"><button class="secondary" data-story-prompt="آشپز تخم‌مرغ را می‌شکند، آن را داخل ماهیتابه روی اجاق می‌ریزد و نیمرو را آماده می‌کند. آشپز، لباس، آشپزخانه و وسایل در تمام صحنه‌ها یکسان بمانند.">آماده کردن نیمرو</button></div>
  <div class="actions"><button id="buildStoryboard">ساخت صحنه‌ها با NAVI</button></div>
+ <div class="story-video"><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی نهایی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video></div>
  <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
  <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
  <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
@@ -62,7 +63,7 @@ const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
-let videoObjectUrl=null,currentPlan=null;
+let videoObjectUrl=null,currentPlan=null,storyboardImageFrames=[];
 function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
 async function renderCanvasVideo(animateParts=false){
  if(!download||download.disabled){videoMessage('ابتدا تصویر را با NAVI طراحی کن.','error');return}
@@ -389,6 +390,55 @@ async function repairCanvasCode(userPrompt,code,error,auth,plan){
 }
 const storyPromptEl=document.getElementById('storyPrompt'),buildStoryboard=document.getElementById('buildStoryboard'),storyboardStatus=document.getElementById('storyboardStatus'),storyboardFrames=document.getElementById('storyboardFrames'),storyboardContract=document.getElementById('storyboardContract');
 function setStoryboardStatus(message,kind=''){storyboardStatus.textContent=message;storyboardStatus.className='status '+kind}
+const makeStoryboardVideo=document.getElementById('makeStoryboardVideo'),storyboardVideoStatus=document.getElementById('storyboardVideoStatus'),storyboardVideoPreview=document.getElementById('storyboardVideoPreview'),downloadStoryboardVideo=document.getElementById('downloadStoryboardVideo');
+let storyboardVideoUrl=null;
+function setStoryboardVideoStatus(message,kind=''){storyboardVideoStatus.textContent=message;storyboardVideoStatus.className='status '+kind}
+async function renderStoryboardVideo(){
+ if(storyboardImageFrames.length<2){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
+ const MB=window.Mediabunny;
+ if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){setStoryboardVideoStatus('موتور ساخت ویدیو بارگذاری نشده است؛ صفحه را تازه‌سازی کن.','error');return}
+ makeStoryboardVideo.disabled=true;downloadStoryboardVideo.hidden=true;storyboardVideoPreview.hidden=true;
+ let output=null,source=null;
+ try{
+  setStoryboardVideoStatus('در حال آماده‌سازی تصاویر صحنه‌ها...');
+  const images=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از تصاویر صحنه بارگذاری نشد.'));image.src=frame.imageUrl})));
+  const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=images.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
+  const quality=new MB.Quality({bitrate:1400000});
+  let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
+  const isMp4=codec==='avc';
+  if(!isMp4)codec=await MB.getFirstEncodableVideoCodec(['vp9'],{width,height,frameRate:fps,quality});
+  if(!codec)throw new Error('این مرورگر رمزگذار ویدیویی سازگار ندارد.');
+  output=new MB.Output({format:isMp4?new MB.Mp4OutputFormat({fastStart:'in-memory'}):new MB.WebMOutputFormat(),target:new MB.BufferTarget()});
+  const frameCanvas=document.createElement('canvas');frameCanvas.width=width;frameCanvas.height=height;
+  const frameCtx=frameCanvas.getContext('2d',{alpha:false});
+  source=new MB.CanvasSource(frameCanvas,{codec,quality,latencyMode:'quality',hardwareAcceleration:'prefer-hardware'});
+  output.addVideoTrack(source,{frameRate:fps});await output.start();
+  const paint=(image,zoom,alpha=1)=>{const drawSize=width*zoom,offset=(width-drawSize)/2;frameCtx.globalAlpha=alpha;frameCtx.drawImage(image,offset,offset,drawSize,drawSize);frameCtx.globalAlpha=1};
+  for(let frame=0;frame<totalFrames;frame++){
+   const seconds=frame/fps,index=Math.min(images.length-1,Math.floor(seconds/sceneDuration)),local=seconds-index*sceneDuration;
+   const progress=Math.min(1,local/sceneDuration),zoom=1+.035*progress;
+   frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);paint(images[index],zoom);
+   if(index<images.length-1&&local>sceneDuration-transitionDuration){
+    const blend=(local-(sceneDuration-transitionDuration))/transitionDuration;
+    paint(images[index+1],1+.035*(1-blend),Math.max(0,Math.min(1,blend)));
+   }
+   await source.add(frame/fps,1/fps,{keyFrame:frame%fps===0});
+   if(frame%18===0){setStoryboardVideoStatus('در حال ساخت ویدیوی صحنه‌ها: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
+  }
+  source.close();source=null;await output.finalize();
+  const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('فایل ویدیوی نهایی خالی است.');
+  const extension=isMp4?'mp4':'webm',blob=new Blob([buffer],{type:isMp4?'video/mp4':'video/webm'});
+  if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);
+  storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;
+  downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;
+  setStoryboardVideoStatus('ویدیوی یکپارچه '+images.length+' صحنه‌ای آماده شد؛ مدت تقریبی '+totalDuration+' ثانیه.','good');
+ }catch(error){
+  try{source?.close()}catch(_){}
+  try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
+  setStoryboardVideoStatus(error.message||'ساخت ویدیوی صحنه‌ها ناموفق بود.','error');
+ }finally{makeStoryboardVideo.disabled=storyboardImageFrames.length<2}
+}
+makeStoryboardVideo.addEventListener('click',renderStoryboardVideo);
 function extractStoryboard(value,depth=0){
  if(depth>6||value==null)return null;
  if(typeof value==='object'){
@@ -431,8 +481,8 @@ async function requestStoryboardOutline(userPrompt,auth){
   'تو کارگردان هنری و طراح توالی تصویری هستی. اتفاقی را که کاربر نوشته به چند لحظه تصویری مستقل و قابل رسم تقسیم کن؛ هنوز هیچ تصویر یا کد Canvas تولید نکن.',
   'فقط JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.storyboard.v1 و ساختار {schema,title,continuity,scenes:[{id,title,action,visualPrompt}]}',
   'داستان را به ۲ تا ۴ صحنه متوالی تقسیم کن. هر صحنه فقط یک لحظه و کنش روشن داشته باشد؛ ترتیب علت و معلولی حفظ شود و صحنه‌ها تکراری نباشند. برای هر صحنه تمام اشیاء ضروری، محیط، ژست و کنش را مشخص کن.',
-  'فیلد continuity یک توصیف فشرده اما دقیق و ثابت از هویت شخصیت‌های تکرارشونده، چهره، سن ظاهری، تناسب اندام، مدل و رنگ لباس، مو، لوازم همراه، پالت رنگ، سبک تصویر و زاویه دید باشد. اگر شخصیت انسانی وجود دارد، ویژگی‌های ظاهری و لباس او را برای تمام صحنه‌ها قفل کن. اگر شخصیت تکرارشونده وجود ندارد، ثبات سبک و محیط را مشخص کن.',
-  'هر visualPrompt باید به‌تنهایی قابل فهم و شامل کنش همان لحظه و چیدمان اشیای ضروری باشد. شخصیت و اشیای تکرارشونده در تمام صحنه‌ها همان هویت، اندازه نسبی و ظاهر را حفظ کنند؛ فقط ژست و وضعیت لازم برای کنش تغییر کند.',
+  'فیلد continuity را مثل «دفترچه هویت شخصیت» بنویس: برای هر شخصیت تکرارشونده شناسه ثابت مانند CHARACTER_01 و مشخصات غیرقابل‌تغییر شامل فرم صورت و فک، فاصله و شکل چشم‌ها، ابرو، بینی، دهان، رنگ پوست، مدل و خط رویش مو، ریش/سبیل، سن ظاهری، قد و تناسب اندام، لباس و رنگ دقیق آن. همچنین محیط، پالت رنگ، سبک رندر و زاویه دوربین را قفل کن. از ویژگی‌های مبهم مثل «چهره معمولی» استفاده نکن؛ جزئیات متمایز و قابل تکرار تعیین کن. اگر شخصیت انسانی وجود ندارد، ثبات سبک و محیط را مشخص کن.',
+  'هر visualPrompt باید به‌تنهایی قابل فهم و شامل کنش همان لحظه و چیدمان اشیای ضروری باشد. در ابتدای visualPrompt شناسه شخصیت و تمام مشخصات چهره/لباس او را از continuity عیناً تکرار کن. چهره را دوباره طراحی یا تفسیر نکن: فرم صورت، خط مو، چشم‌ها، بینی، دهان، ریش و رنگ‌ها باید ثابت بمانند؛ فقط حالت بدن، زاویه اندام و ژست متناسب با کنش تغییر کند. اندازه نسبی شخصیت و زاویه دوربین نیز ثابت بماند.',
   'هیچ کد، توضیح یا متن بیرون از JSON ننویس. درخواست کاربر: '+String(userPrompt||'').slice(0,1400)
  ].join('\\n\\n');
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
@@ -442,6 +492,7 @@ async function requestStoryboardOutline(userPrompt,auth){
  return validateStoryboard(extractStoryboard(data));
 }
 function addStoryboardFrame(scene,index,imageUrl){
+ storyboardImageFrames.push({scene,index,imageUrl});
  const card=document.createElement('article');card.className='story-frame';
  const image=document.createElement('img');image.src=imageUrl;image.alt='پیش‌نمایش '+scene.title;image.loading='eager';
  const heading=document.createElement('h3');heading.textContent='صحنه '+(index+1)+' — '+scene.title;
@@ -453,7 +504,7 @@ buildStoryboard.addEventListener('click',async()=>{
  const userPrompt=storyPromptEl.value.trim();
  if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
- buildStoryboard.disabled=true;design.disabled=true;storyboardFrames.replaceChildren();storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
+ buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardFrames.replaceChildren();storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
  try{
   setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
   const story=await requestStoryboardOutline(userPrompt,auth);
@@ -467,8 +518,8 @@ buildStoryboard.addEventListener('click',async()=>{
     'عنوان لحظه: '+scene.title,
     'کنش دقیق این لحظه: '+scene.action,
     'شرح بصری این صحنه: '+scene.visualPrompt,
-    'قفل تداوم بصری برای تمام صحنه‌ها؛ این موارد را عیناً حفظ کن: '+continuity,
-    'همان شخصیت‌های قبلی را با همان چهره، تناسب اندام، لباس، رنگ‌ها و سبک طراحی کن. فقط ژست، حالت دست‌ها و وضعیت اشیاء متناسب با این لحظه تغییر کند. هر شیء ضروری این صحنه واضح و بدون انسداد باشد.'
+    'مرجع هویت ثابت و غیرقابل‌تغییر شخصیت‌ها (Character Bible): '+continuity,
+    'این تصویر باید همان شخصیت صحنه‌های دیگر باشد، نه یک برداشت تازه. شناسه‌های شخصیت را حفظ کن و فرم صورت، فاصله چشم‌ها، بینی، دهان، مو، ریش، رنگ پوست، لباس و تناسب اندام را تغییر نده. اگر برای این لحظه بدن باید بچرخد، فقط ژست و جهت بدن تغییر کند؛ هویت چهره ثابت بماند. هیچ شخصیت جدید یا نسخه جایگزین نساز. محیط و زاویه دوربین نیز ثابت؛ فقط کنش همین صحنه تغییر کند. هر شیء ضروری واضح و بدون انسداد باشد.'
    ].join('\\n\\n');
    setStoryboardStatus('مرحله ۲: در حال طراحی صحنه '+(index+1)+' از '+story.scenes.length+' — '+scene.title+' ...');
    const plan=await requestNaviAnalysis(scenePrompt,auth);
@@ -477,6 +528,7 @@ buildStoryboard.addEventListener('click',async()=>{
    const imageUrl=canvas.toDataURL('image/png');
    addStoryboardFrame(scene,index,imageUrl);
   }
+  makeStoryboardVideo.disabled=storyboardImageFrames.length<2;setStoryboardVideoStatus('همه صحنه‌ها آماده‌اند؛ حالا می‌توانی آن‌ها را در یک ویدیو ترکیب کنی.','good');
   setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ '+story.scenes.length+' صحنه مستقل ساخته شد. هر صحنه را جداگانه می‌توانی به PNG ذخیره کنی.','good');
  }catch(error){setStoryboardStatus(error.message||'ساخت توالی صحنه‌ها ناموفق بود.','error')}
  finally{buildStoryboard.disabled=false;design.disabled=false}
