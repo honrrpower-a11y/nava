@@ -33,6 +33,13 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <div class="story-video"><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی نهایی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video></div>
  <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
  <div class="storyboard-base"><p class="small">تصویر پایه مشترک شخصیت و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه شخصیت و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
+ <section class="panel hand-motion-test" aria-labelledby="handMotionTitle">
+  <h3 id="handMotionTitle">آزمایش مستقل حرکت دست آشپز</h3>
+  <p class="hint">این آزمایش از همان تصویر پایه استفاده می‌کند. NAVI ابتدا ناحیه دست قبلی را بازسازی/پوشش می‌دهد و سپس سه وضعیت متصلِ بازو و دست را می‌سازد. تصویر پایه و صحنه‌های موفق تغییر نمی‌کنند.</p>
+  <div class="actions"><button id="buildHandMotion" disabled>ساخت سه حالت حرکت دست</button></div>
+  <div id="handMotionStatus" class="status" aria-live="polite">ابتدا داستان آشپز را بساز تا تصویر پایه آماده شود.</div>
+  <div id="handMotionFrames" class="storyboard-grid" aria-live="polite"></div>
+ </section>
  <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
 </section>
 <section class="panel video-test">
