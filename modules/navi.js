@@ -2893,7 +2893,7 @@ async function requestGeminiModel({
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
-      videoPlan || canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT
+      videoPlan ? 90000 : canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT
     );
 
     try {
@@ -3059,7 +3059,7 @@ async function requestOpenRouterModel({
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(),
-    graphicTest ? 100000 : videoPlan || canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT
+    graphicTest ? 100000 : videoPlan ? 90000 : canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT
   );
   try {
     const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
@@ -3836,7 +3836,8 @@ async function handleChat({
   try {
     await ensureNaviMainThread(env.NAVA_DB, userId);
 
-    if (!isVideoPlanRequest && !isCanvasCodeRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
+    if (!isCanvasCodeRequest) {
+      if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
       const [
         historyResult,
         memoryResult
@@ -3877,6 +3878,7 @@ async function handleChat({
         : await searchNaviConversationHistory(
             env.NAVA_DB, message, 8, dbHistory, userId, activeProjectId
           );
+      }
     }
   } catch (error) {
     logError("Context loading failed", error);
