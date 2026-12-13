@@ -16,8 +16,8 @@ function drawHumanFigure(ctx, options){
  const outline=options.outline||'#282b30';
  const P={
  run:{head:[135,57],neck:[132,111],shoulderL:[105,139],shoulderR:[158,143],hipL:[113,257],hipR:[151,260],
-  armL:[[105,145],[70,183],[82,224]],armR:[[158,147],[194,176],[176,214]],
-  legL:[[116,258],[75,319],[44,286]],legR:[[150,260],[187,319],[209,390]]},
+  armL:[[105,145],[78,176],[58,158]],armR:[[158,147],[184,176],[170,198]],
+  legL:[[116,258],[76,310],[48,270]],legR:[[150,260],[194,305],[236,344]]},
  walk:{head:[130,57],neck:[128,111],shoulderL:[101,140],shoulderR:[155,141],hipL:[111,257],hipR:[150,258],
   armL:[[103,145],[82,190],[69,229]],armR:[[155,145],[177,190],[190,229]],
   legL:[[115,258],[91,326],[82,397]],legR:[[149,258],[170,326],[181,397]]},
@@ -44,9 +44,14 @@ function drawHumanFigure(ctx, options){
  const joint=(p,r)=>{p=pt(p);ctx.beginPath();ctx.arc(p[0],p[1],r,0,Math.PI*2);ctx.fillStyle=skin;ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=1.8;ctx.stroke()};
  const shoeShape=(ankle,dir)=>{const a=pt(ankle);ctx.save();ctx.translate(a[0],a[1]);ctx.rotate(dir*facing);ctx.beginPath();ctx.moveTo(-5,-7);ctx.quadraticCurveTo(10,-12,22,-4);ctx.quadraticCurveTo(39,1,39,9);ctx.quadraticCurveTo(36,15,4,13);ctx.quadraticCurveTo(-8,10,-5,-7);ctx.closePath();ctx.fillStyle=shoe;ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(0,8);ctx.quadraticCurveTo(18,12,37,8);ctx.strokeStyle='#8c8a83';ctx.lineWidth=2;ctx.stroke();ctx.restore()};
  const arm=(points,front)=>{
-  const [s,e,w]=points;limb(s,e,front?22:19,front?15:13,skin,skinLight);joint(e,8);limb(e,w,14,10,skin,skinLight);joint(w,6);
-  const h=pt(w);ctx.beginPath();ctx.ellipse(h[0]+4*facing,h[1]+4,8,6,-.25,0,Math.PI*2);ctx.fillStyle=skin;ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=1.5;ctx.stroke();
-  for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(h[0]+4*facing+i*1.5*facing,h[1]+5);ctx.lineTo(h[0]+(8+i*2)*facing,h[1]+12+(i%2)*2);ctx.strokeStyle=skinLight;ctx.lineWidth=2;ctx.stroke()}
+  const [s,e,w]=points;
+  limb(s,e,front?22:19,front?15:13,skin,skinLight);joint(e,8);
+  limb(e,w,14,10,skin,skinLight);joint(w,6);
+  // Compact closed running fist; avoid detached finger strokes that read as extra hands.
+  const h=pt(w);ctx.save();ctx.translate(h[0]+3*facing,h[1]+4);ctx.rotate(front?-.18*facing:.18*facing);
+  const fist=ctx.createLinearGradient(-7,-7,8,8);fist.addColorStop(0,skinLight);fist.addColorStop(.55,skin);fist.addColorStop(1,'#8f5b49');
+  ctx.beginPath();ctx.moveTo(-7,-5);ctx.quadraticCurveTo(-3,-10,4,-8);ctx.quadraticCurveTo(11,-5,9,2);ctx.quadraticCurveTo(7,9,-2,8);ctx.quadraticCurveTo(-10,6,-7,-5);ctx.closePath();
+  ctx.fillStyle=fist;ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
  };
  // Anchor x at the figure's horizontal center and y at its foot baseline.
  ctx.save();ctx.translate((Number(options.x)||500)-130*scale,(Number(options.y)||850)-414*scale);ctx.scale(scale,scale);
@@ -56,7 +61,7 @@ function drawHumanFigure(ctx, options){
  // Rear leg and foot
  const rear=P.legL,front=P.legR;
  limb(rear[0],rear[1],42,28,pants,pantsLight);joint(rear[1],13);
- limb(rear[1],rear[2],25,17,pants,pantsLight);joint(rear[2],8);shoeShape(rear[2],-.2);
+ limb(rear[1],rear[2],25,17,pants,pantsLight);joint(rear[2],8);shoeShape(rear[2],Math.PI-.2);
  // Front leg
  limb(front[0],front[1],43,29,pants,pantsLight);joint(front[1],13);
  limb(front[1],front[2],26,17,pants,pantsLight);joint(front[2],8);shoeShape(front[2],.1);
@@ -65,7 +70,7 @@ function drawHumanFigure(ctx, options){
  // Neck
  ctx.beginPath();ctx.moveTo(119,100);ctx.quadraticCurveTo(130,116,143,101);ctx.lineTo(146,139);ctx.quadraticCurveTo(130,151,113,138);ctx.closePath();ctx.fillStyle=skin;ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=2;ctx.stroke();
  // Torso silhouette: shoulder, rib cage, waist and pelvis form one continuous garment
- const lean=pose==='run'?8:0;
+ const lean=pose==='run'?8*facing:0;
  ctx.beginPath();ctx.moveTo(112+lean,128);ctx.quadraticCurveTo(130+lean,117,151+lean,130);
  ctx.quadraticCurveTo(171+lean,139,174+lean,170);ctx.quadraticCurveTo(179+lean,205,160+lean,244);
  ctx.quadraticCurveTo(157+lean,257,153+lean,267);ctx.quadraticCurveTo(130+lean,278,106+lean,266);
