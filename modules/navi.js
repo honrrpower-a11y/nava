@@ -3055,12 +3055,12 @@ async function requestOpenRouterModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        // NVIDIA Nemotron enables thinking in its chat template by default.
-        // OpenRouter's generic low-effort hint is not sufficient for this
-        // provider: explicitly disable thinking so graphic JSON uses the
-        // completion budget for visible output.
+        // OpenRouter normalizes reasoning controls across providers.
+        // Nemotron 3.5 Lightning thinks by default; disable it through the
+        // OpenRouter request contract so graphic JSON receives the output
+        // budget. The provider.options nesting does not configure this model.
         ...(graphicTest && String(model).toLowerCase().startsWith("nvidia/nemotron")
-          ? { provider: { options: { chat_template_kwargs: { enable_thinking: false } } } }
+          ? { reasoning: { enabled: false } }
           : graphicTest ? { reasoning: { effort: "low" } } : {}),
         max_tokens: graphicTest ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
