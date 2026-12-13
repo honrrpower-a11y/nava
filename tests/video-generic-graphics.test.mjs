@@ -124,7 +124,10 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.match(experiment, /هر برداشت باید دست‌کم یک مسیر در graphicElements/);
   assert.match(experiment, /Normalize optional shadow values/);
   assert.match(experiment, /shadow\.blur=bounded/);
-  assert.doesNotMatch(experiment, /graphicTestRepairAttempted.*navaVideoNaviRequest/);
+  assert.match(experiment, /graphicTestRepairAttempted/);
+  assert.match(experiment, /پاسخ اول قابل‌نمایش نبود/);
+  assert.match(experiment, /graphicTest:true/);
+  assert.match(experiment, /یک بار در حال اصلاح ساختار/);
   assert.ok(experiment.includes("command.op??command.command??command.action??command.type"));
   assert.match(experiment, /function normalizeNaviGraphicPathCommands/);
   assert.ok(experiment.includes("command.op??command.command??command.action??command.type"));
