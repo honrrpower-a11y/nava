@@ -158,6 +158,42 @@ function extractJson(value){
  }
  return null;
 }
+function normalizeCanvasPaths(plan){
+ const pointList=value=>{
+  if(Array.isArray(value)){
+   if(value.length&&value.every(p=>p&&typeof p==='object'&&!Array.isArray(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y)))return value.flatMap(p=>[p.x,p.y]);
+   if(value.length&&value.every(Array.isArray))return value.flatMap(p=>p.slice(0,2));
+   return value;
+  }
+  if(value&&typeof value==='object'&&Number.isFinite(value.x)&&Number.isFinite(value.y))return [value.x,value.y];
+  return value;
+ };
+ const aliases={MOVETO:'M',MOVE:'M',LINETO:'L',LINE:'L',QUADTO:'Q',QUADRATIC:'Q',CURVETO:'C',CUBIC:'C',CLOSE:'Z',CLOSEPATH:'Z'};
+ function visit(list){
+  if(!Array.isArray(list))return;
+  for(const node of list){
+   if(!node||typeof node!=='object')continue;
+   if(node.type==='group'){visit(node.children);continue}
+   if(node.type!=='path'||!Array.isArray(node.commands))continue;
+   node.commands=node.commands.map(command=>{
+    if(!command||typeof command!=='object')return command;
+    let op=String(command.op||command.cmd||command.command||'').trim().toUpperCase();
+    op=aliases[op]||op;
+    let p=command.p??command.points??command.coords;
+    if(op==='Z')return {op:'Z',p:[]};
+    p=pointList(p);
+    if(p===undefined||p===null){
+     if(op==='M'||op==='L')p=[command.x,command.y];
+     else if(op==='Q')p=[command.cx,command.cy,command.x,command.y];
+     else if(op==='C')p=[command.x1,command.y1,command.x2,command.y2,command.x,command.y];
+    }
+    return {op,p:Array.isArray(p)?p:[]};
+   });
+  }
+ }
+ if(plan&&plan.scene)visit(plan.scene.objects);
+ return plan;
+}
 function paint(plan){currentPlan=plan;const scene=plan.scene;const check=window.NavaCanvasSceneEngine.validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));ctx.clearRect(0,0,1000,1000);ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);window.NavaCanvasSceneEngine.render(ctx,scene);download.disabled=false;makeVideo.disabled=false;makePartsVideo.disabled=false;videoMessage('تصویر آماده است؛ می‌توانی ویدیوی آزمایشی بسازی.','good')}
 function isHumanPrompt(value){return /انسان|آدم|مرد|زن|دختر|پسر|کودک|مردم|شخص|بدن|پیکره|human|person|people|man|woman|child|body|figure|cyclist|climber/i.test(String(value||''))}
 function makeInstruction(userPrompt){return [
@@ -192,7 +228,8 @@ async function requestPlan(message,auth){
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست طرح را تولید کند.');
- const plan=extractJson(data.reply||data);
+ const extracted=extractJson(data.reply||data);
+ const plan=extracted?normalizeCanvasPaths(extracted):null;
  if(!plan)throw new Error('پاسخ NAVI به قرارداد Canvas معتبر تبدیل نشد.');
  if(!plan.scene||!Array.isArray(plan.scene.objects))throw new Error('ساختار صحنه در پاسخ NAVI ناقص است.');
  return plan;
