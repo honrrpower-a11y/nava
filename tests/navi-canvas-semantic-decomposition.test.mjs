@@ -27,3 +27,11 @@ test('each semantic entity is instructed to render on an independent transparent
 test('the Canvas page script remains syntactically valid', () => {
   assert.doesNotThrow(() => new Function(mainScript));
 });
+
+test('NAVI composition prompts enforce hierarchy, natural grouping, spatial contact, and breathing room', () => {
+  assert.ok(mainScript.includes('یک سوژه اصلی با بیشترین وزن بصری'));
+  assert.ok(mainScript.includes('از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن'));
+  assert.ok(mainScript.includes('قواعد کارگردانی صحنه'));
+  assert.ok(mainScript.includes('نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن'));
+  assert.ok(mainScript.includes('سایه تماس زیر اشیا'));
+});
