@@ -3,23 +3,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../navi-canvas-design.html', import.meta.url), 'utf8');
-const inlineScripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match => match[1]);
+const inlineScripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
 const mainScript = inlineScripts.at(-1);
 
 test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
   assert.ok(mainScript, 'main inline design script exists');
-  assert.match(mainScript, /async function requestNaviAnalysis/);
-  assert.match(mainScript, /canvasCode:false/);
-  assert.match(mainScript, /nava\\.visual\\.scene-plan\\.v1/);
-  assert.match(mainScript, /validateVisualPlan/);
-  assert.match(mainScript, /requestCanvasCode\\(makeInstruction\\(userPrompt,plan\\),auth\\)/);
+  assert.ok(mainScript.includes('async function requestNaviAnalysis'));
+  assert.ok(mainScript.includes('canvasCode:false'));
+  assert.ok(mainScript.includes('nava.visual.scene-plan.v1'));
+  assert.ok(mainScript.includes('validateVisualPlan'));
+  assert.ok(mainScript.includes('requestCanvasCode(makeInstruction(userPrompt,plan),auth)'));
 });
 
 test('each semantic entity is instructed to render on an independent transparent layer', () => {
-  assert.match(mainScript, /OffscreenCanvas\\(1000,1000\\)/);
-  assert.match(mainScript, /drawImage/);
-  assert.match(mainScript, /background، back، middle، front/);
-  assert.match(mainScript, /روابط داخل\/روی\/کنار/);
+  assert.ok(mainScript.includes('OffscreenCanvas(1000,1000)'));
+  assert.ok(mainScript.includes('drawImage'));
+  assert.ok(mainScript.includes('background، back، middle، front'));
+  assert.ok(mainScript.includes('روابط داخل/روی/کنار'));
 });
 
 test('the Canvas page script remains syntactically valid', () => {
