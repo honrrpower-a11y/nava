@@ -11,7 +11,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;padding:22px}
 main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
-@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}}
+.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}}
 </style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><a class="back" href="./">بازگشت به NAVA</a></header>
@@ -23,7 +23,15 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <div id="status" class="status" aria-live="polite">برای شروع وارد حساب NAVA شو و یک موضوع بنویس.</div>
 <p class="small">این بخش از نشست ورود فعلی NAVA استفاده می‌کند. درخواست طراحی در زمینه‌ای مستقل ارسال می‌شود و به تاریخچهٔ گفت‌وگوی استودیوهای دیگر وصل نیست.</p></section>
 <section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">قرارداد تصویری NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
-</div></main>
+</div>
+<section class="panel video-test">
+ <h2>۳. آزمایش تبدیل تصویر به ویدیو</h2>
+ <p class="hint">پس از طراحی تصویر، یک حرکت دوربین آرام روی همان تصویر اجرا و یک کلیپ کوتاه ساخته می‌شود. این آزمایش فقط در همین استودیو انجام می‌شود و به موتور استودیوی اصلی ویدیو دست نمی‌زند.</p>
+ <div class="actions"><button id="makeCanvasVideo" disabled>ساخت ویدیوی آزمایشی ۵ ثانیه‌ای</button><a id="downloadCanvasVideo" hidden>دریافت ویدیو</a></div>
+ <div id="videoStatus" class="status" aria-live="polite">ابتدا یک تصویر با NAVI طراحی کن.</div>
+ <video id="canvasVideoPreview" controls playsinline hidden></video>
+</section></main>
+<script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
 <script src="canvas-composition-brain.js"></script>
 <script>
@@ -31,6 +39,53 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
+const makeVideo=document.getElementById('makeCanvasVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
+let videoObjectUrl=null;
+function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
+async function renderCanvasVideo(){
+ if(!download||download.disabled){videoMessage('ابتدا تصویر را با NAVI طراحی کن.','error');return}
+ const MB=window.Mediabunny;
+ if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){videoMessage('موتور رمزگذاری ویدیو بارگذاری نشده است. صفحه را تازه‌سازی کن و دوباره امتحان کن.','error');return}
+ makeVideo.disabled=true;videoDownload.hidden=true;videoPreview.hidden=true;
+ let output=null,source=null;
+ try{
+  const width=540,height=540,fps=18,duration=5;
+  const quality=new MB.Quality({bitrate:1100000});
+  let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
+  const isMp4=codec==='avc';
+  if(!isMp4)codec=await MB.getFirstEncodableVideoCodec(['vp9'],{width,height,frameRate:fps,quality});
+  if(!codec)throw new Error('این مرورگر رمزگذار ویدیویی سازگار ندارد.');
+  const outputFormat=isMp4?new MB.Mp4OutputFormat({fastStart:'in-memory'}):new MB.WebMOutputFormat();
+  output=new MB.Output({format:outputFormat,target:new MB.BufferTarget()});
+  const frameCanvas=document.createElement('canvas');frameCanvas.width=width;frameCanvas.height=height;
+  const frameCtx=frameCanvas.getContext('2d',{alpha:false});
+  source=new MB.CanvasSource(frameCanvas,{codec,quality,latencyMode:'quality',hardwareAcceleration:'prefer-hardware'});
+  output.addVideoTrack(source,{frameRate:fps});
+  await output.start();
+  const totalFrames=duration*fps;
+  for(let frame=0;frame<totalFrames;frame++){
+   const t=frame/(totalFrames-1),ease=t*t*(3-2*t);
+   const zoom=1+0.105*ease,panX=-16+32*t,panY=10-20*t;
+   frameCtx.fillStyle='#101a22';frameCtx.fillRect(0,0,width,height);
+   const drawW=width*zoom,drawH=height*zoom;
+   frameCtx.drawImage(canvas,(width-drawW)/2+panX,(height-drawH)/2+panY,drawW,drawH);
+   await source.add(frame/fps,1/fps,{keyFrame:frame===0});
+   if(frame%9===0){videoMessage('در حال ساخت ویدیو: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
+  }
+  source.close();source=null;await output.finalize();
+  const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('فایل ویدیو خالی تولید شد.');
+  const extension=isMp4?'mp4':'webm',blob=new Blob([buffer],{type:isMp4?'video/mp4':'video/webm'});
+  if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);
+  videoObjectUrl=URL.createObjectURL(blob);videoPreview.src=videoObjectUrl;videoPreview.hidden=false;
+  videoDownload.href=videoObjectUrl;videoDownload.download='navi-canvas-motion-test.'+extension;videoDownload.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';videoDownload.hidden=false;
+  videoMessage(isMp4?'ویدیوی MP4 پنج‌ثانیه‌ای ساخته شد. پخش و حرکت تصویر را بررسی کن.':'این مرورگر خروجی MP4 را پشتیبانی نکرد؛ ویدیوی WebM ساخته شد.','good');
+ }catch(error){
+  try{source?.close()}catch(_){}
+  try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
+  videoMessage(error.message||'ساخت ویدیو ناموفق بود.','error');
+ }finally{makeVideo.disabled=false}
+}
+makeVideo.addEventListener('click',renderCanvasVideo);
 function token(){try{const t=localStorage.getItem(TOKEN_KEY),e=Number(localStorage.getItem(EXPIRY_KEY)||0);return t&&e>Date.now()?t:null}catch(_){return null}}
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
 function extractJson(value){
@@ -65,7 +120,7 @@ function extractJson(value){
  }
  return null;
 }
-function paint(plan){const scene=plan.scene;const check=window.NavaCanvasSceneEngine.validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));ctx.clearRect(0,0,1000,1000);ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);window.NavaCanvasSceneEngine.render(ctx,scene);download.disabled=false}
+function paint(plan){const scene=plan.scene;const check=window.NavaCanvasSceneEngine.validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));ctx.clearRect(0,0,1000,1000);ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);window.NavaCanvasSceneEngine.render(ctx,scene);download.disabled=false;makeVideo.disabled=false;videoMessage('تصویر آماده است؛ می‌توانی ویدیوی آزمایشی بسازی.','good')}
 function makeInstruction(userPrompt){return [
 'تو طراح تصویر و کارگردان هنری هستی. خروجی تو باید یک تصویرسازی کامل، منسجم و فوراً قابل‌شناسایی باشد؛ نه مجموعه‌ای از شکل‌های تزئینی.',
 'فرایند طراحی را در ذهن خود در سه مرحله انجام بده و فقط نتیجه نهایی را برگردان: (۱) تحلیل سوژه و اجزای واقعی آن، (۲) ساخت ترکیب‌بندی و هندسه، (۳) بازبینی انتقادی و اصلاح تناسبات، اتصال‌ها، رنگ و خوانایی.',
