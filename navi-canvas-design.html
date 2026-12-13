@@ -126,7 +126,19 @@ function renderMotionObjects(ctx,objects,seconds,motionDepth=0){
   renderMotionObjects(ctx,o.children,seconds,nextMotionDepth);ctx.restore();
  }
 }
-function token(){try{const t=localStorage.getItem(TOKEN_KEY),e=Number(localStorage.getItem(EXPIRY_KEY)||0);return t&&e>Date.now()?t:null}catch(_){return null}}
+function readSessionValue(key){
+ try{
+  const persistent=localStorage.getItem(key);
+  if(persistent!==null)return persistent;
+  const legacy=sessionStorage.getItem(key);
+  if(legacy!==null){try{localStorage.setItem(key,legacy);sessionStorage.removeItem(key)}catch(_){}}
+  return legacy;
+ }catch(_){try{return sessionStorage.getItem(key)}catch(__){return null}}
+}
+function token(){
+ const t=readSessionValue(TOKEN_KEY),e=Number(readSessionValue(EXPIRY_KEY)||0);
+ return t&&Number.isFinite(e)&&e>Date.now()?t:null;
+}
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
 function extractJson(value){
  if(value&&typeof value==='object'){
