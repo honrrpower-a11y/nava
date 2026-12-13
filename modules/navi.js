@@ -2891,9 +2891,10 @@ async function requestGeminiModel({
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
+    const timeoutMs = videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
-      videoPlan ? 90000 : canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT
+      canvasCode ? Math.max(timeoutMs, 90000) : timeoutMs
     );
 
     try {
@@ -3057,9 +3058,10 @@ async function requestOpenRouterModel({
   fetchImpl = fetch
 }) {
   const controller = new AbortController();
+  const timeoutMs = videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(
     () => controller.abort(),
-    graphicTest ? 100000 : videoPlan ? 90000 : canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT
+    graphicTest ? 100000 : canvasCode ? Math.max(timeoutMs, 90000) : timeoutMs
   );
   try {
     const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
