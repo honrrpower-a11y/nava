@@ -89,7 +89,7 @@ function paint(ctx,o){
  case 'line':ctx.moveTo(o.x1,o.y1);ctx.lineTo(o.x2,o.y2);break;
  case 'polygon':o.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();break;
  case 'path':o.commands.forEach(c=>{const p=c.p;if(c.op==='M')ctx.moveTo(p[0],p[1]);else if(c.op==='L')ctx.lineTo(p[0],p[1]);else if(c.op==='Q')ctx.quadraticCurveTo(...p);else if(c.op==='C')ctx.bezierCurveTo(...p);else if(c.op==='Z')ctx.closePath()});break;
- case 'text':ctx.font=o.font||'bold 32px sans-serif';ctx.textAlign=o.align||'center';ctx.textBaseline=o.baseline||'middle';ctx.fillText(o.text,o.x,o.y);break;
+ case 'text':ctx.font=o.font||'bold 32px sans-serif';ctx.textAlign=o.align||'center';ctx.textBaseline=o.baseline||'middle';break;
  }
  if(o.type==='line'){ctx.strokeStyle=o.stroke||o.fill||'#222';ctx.stroke()}
  else if(o.type==='text'){ctx.fillText(o.text,o.x,o.y);if(o.stroke)ctx.strokeText(o.text,o.x,o.y)}
