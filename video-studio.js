@@ -2001,7 +2001,7 @@
           "موضوع تصویر: "+topic,
           "خطای اعتبارسنجی: "+error,
           "پاسخ قبلی برای اصلاح: "+String(previous||"").slice(0,10000),
-          "قالب اجباری: {\\"schema\\":\\"nava.video.scene-plan.v1\\",\\"scenes\\":[{\\"graphicReason\\":\\"...\\",\\"backgroundColor\\":\\"#172238\\",\\"graphicElements\\":[{\\"type\\":\\"path\\",\\"x\\":0,\\"y\\":0,\\"width\\":100,\\"height\\":100,\\"color\\":\\"#ffffff\\",\\"opacity\\":1,\\"filled\\":true,\\"rotation\\":0,\\"commands\\":[{\\"op\\":\\"M\\",\\"x\\":-0.8,\\"y\\":-0.5},{\\"op\\":\\"C\\",\\"c1x\\":-0.4,\\"c1y\\":-0.8,\\"c2x\\":0.4,\\"c2y\\":-0.8,\\"x\\":0.8,\\"y\\":-0.5},{\\"op\\":\\"L\\",\\"x\\":0.8,\\"y\\":0.5},{\\"op\\":\\"Z\\"}]}]}]}",
+          "قالب اجباری: "+JSON.stringify({schema:"nava.video.scene-plan.v1",scenes:[{graphicReason:"توضیح کوتاه",backgroundColor:"#172238",graphicElements:[{type:"path",x:0,y:0,width:100,height:100,color:"#ffffff",opacity:1,filled:true,rotation:0,commands:[{op:"M",x:-0.8,y:-0.5},{op:"C",c1x:-0.4,c1y:-0.8,c2x:0.4,c2y:-0.8,x:0.8,y:-0.5},{op:"L",x:0.8,y:0.5},{op:"Z"}]}]}]}),
           "فقط کلیدهای schema و scenes و graphicReason و backgroundColor و graphicElements و فیلدهای مجاز path را استفاده کن. هر مسیر حداقل دو فرمان و با M آغاز شود؛ فرمان‌ها فقط M,L,Q,C,Z,E و مختصات بین -1 و 1 باشند. یک تا چهار صحنه مجاز است. از توضیح و Markdown خودداری کن. خودِ موضوع را با لایه‌های معنادار و منحنی‌های طبیعی تصویرسازی کن، نه آیکون ساده."
         ].join("\\n");
         resultStatusNavi("پاسخ اول قابل‌نمایش نبود؛ NAVI یک بار در حال اصلاح ساختار و طرح است…");
