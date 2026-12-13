@@ -25,6 +25,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">قرارداد تصویری NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
 </div></main>
 <script src="canvas-scene-engine.js"></script>
+<script src="canvas-composition-brain.js"></script>
 <script>
 (()=>{'use strict';
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
@@ -92,7 +93,54 @@ function makeInstruction(userPrompt){return [
 'موضوع کاربر: '+userPrompt
 ].join('\n\n')}
 
-design.addEventListener('click',async()=>{const userPrompt=promptEl.value.trim();if(!userPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}const auth=token();if(!auth){setStatus('نشست ورود پیدا نشد یا منقضی شده است. ابتدا در NAVA وارد حساب شو و این صفحه را دوباره باز کن.','error');return}design.disabled=true;download.disabled=true;setStatus('NAVI در حال تحلیل موضوع و ساخت قرارداد تصویری است...');contract.textContent='در انتظار پاسخ NAVI...';try{const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:makeInstruction(userPrompt),page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false})});let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست طرح را تولید کند.');const plan=extractJson(data.reply||data);if(!plan){contract.textContent=String(data.reply||'پاسخ خالی').slice(0,12000);throw new Error('پاسخ NAVI به قرارداد Canvas معتبر تبدیل نشد؛ متن پاسخ در بخش قرارداد نمایش داده شده است.')}if(!plan.scene||!Array.isArray(plan.scene.objects))throw new Error('ساختار صحنه در پاسخ NAVI ناقص است.');paint(plan);contract.textContent=JSON.stringify(plan,null,2);setStatus('طرح NAVI دریافت و با موفقیت روی Canvas رسم شد. تعداد اجزا: '+plan.scene.objects.length,'good')}catch(error){setStatus(error.message||'خطای نامشخص در طراحی.','error')}finally{design.disabled=false}});
+async function requestPlan(message,auth){
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false})});
+ let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست طرح را تولید کند.');
+ const plan=extractJson(data.reply||data);
+ if(!plan)throw new Error('پاسخ NAVI به قرارداد Canvas معتبر تبدیل نشد.');
+ if(!plan.scene||!Array.isArray(plan.scene.objects))throw new Error('ساختار صحنه در پاسخ NAVI ناقص است.');
+ return plan;
+}
+function makeRevisionInstruction(userPrompt,plan,review){
+ return [
+  'تو در مرحله دوم یک فرایند طراحی هستی. طرح JSON اولیه را با حفظ قسمت‌های درست آن اصلاح کن؛ از نو و بدون دلیل همه‌چیز را عوض نکن.',
+  'بازبینی مستقل موتور ترکیب‌بندی این ایرادهای ساختاری را پیدا کرده است:',
+  review.issues.map((issue,i)=>(i+1)+'. '+issue).join('\n'),
+  'اصلاح باید در هندسه و ساختار واقعی scene انجام شود، نه فقط در متن analysis. سوژه اصلی باید در یک گروه معنایی role:"main-subject" قرار گیرد؛ اجزای سازنده باید به اندازه کافی کامل و در تناسب باشند؛ فضای اشغال‌شده سوژه در قاب باید مناسب باشد. پس‌زمینه و محیط را از سوژه جدا نگه دار. شکل تزئینی بی‌ربط اضافه نکن.',
+  'در صورت نیاز به تغییر مختصات گروه، transform گروه را اصلاح کن و مختصات محلی فرزندان را سازگار نگه دار. تمام idها یکتا، تمام primitiveها معتبر و خروجی مطابق schema نava.canvas.scene.v1 باشد.',
+  'در پاسخ فقط JSON کامل و معتبر طرح اصلاح‌شده را برگردان؛ بدون Markdown و توضیح.',
+  'درخواست اصلی کاربر: '+userPrompt,
+  'طرح اولیه برای اصلاح: '+JSON.stringify(plan)
+ ].join('\n\n');
+}
+design.addEventListener('click',async()=>{
+ const userPrompt=promptEl.value.trim();
+ if(!userPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
+ const auth=token();
+ if(!auth){setStatus('نشست ورود پیدا نشد یا منقضی شده است. ابتدا در NAVA وارد حساب شو و این صفحه را دوباره باز کن.','error');return}
+ design.disabled=true;download.disabled=true;setStatus('NAVI در حال تحلیل موضوع و ساخت قرارداد تصویری است...');contract.textContent='در انتظار پاسخ NAVI...';
+ try{
+  let plan=await requestPlan(makeInstruction(userPrompt),auth);
+  let review=window.NavaCanvasCompositionBrain.assess(plan);
+  let reviewNote='ارزیابی ترکیب‌بندی: '+review.score+'/100\n'+(review.issues.length?review.issues.map((x,i)=>(i+1)+'. '+x).join('\n'):'ایراد ساختاری مهمی شناسایی نشد.');
+  if(review.shouldRevise){
+   setStatus('طرح اولیه آماده شد؛ NAVI در حال اصلاح یک‌مرحله‌ای بر اساس ارزیابی ترکیب‌بندی است...');
+   try{
+    const revised=await requestPlan(makeRevisionInstruction(userPrompt,plan,review),auth);
+    const revisedReview=window.NavaCanvasCompositionBrain.assess(revised);
+    if(revisedReview.score>review.score){plan=revised;review=revisedReview;reviewNote='نسخه اصلاح‌شده انتخاب شد.\n';}
+    else{reviewNote='نسخه اولیه حفظ شد؛ نسخه اصلاحی امتیاز ساختاری بهتری نگرفت.\n';}
+    reviewNote+='ارزیابی نهایی: '+review.score+'/100\n'+(review.issues.length?review.issues.map((x,i)=>(i+1)+'. '+x).join('\n'):'ایراد ساختاری مهمی شناسایی نشد.');
+   }catch(revisionError){reviewNote+='\nاصلاح خودکار انجام نشد: '+(revisionError.message||'خطای نامشخص')+'؛ نسخه اولیه حفظ شد.';}
+  }
+  paint(plan);
+  contract.textContent=JSON.stringify(plan,null,2)+'\n\n--- ارزیابی موتور ترکیب‌بندی ---\n'+reviewNote;
+  setStatus('طرح NAVI رسم شد. تعداد اجزا: '+plan.scene.objects.length+' | ارزیابی ساختاری: '+review.score+'/100','good');
+ }catch(error){setStatus(error.message||'خطای نامشخص در طراحی.','error')}
+ finally{design.disabled=false}
+});
 document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>{promptEl.value=button.dataset.prompt}));
 download.addEventListener('click',()=>{const a=document.createElement('a');a.download='navi-canvas-design.png';a.href=canvas.toDataURL('image/png');a.click()});
 ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);ctx.fillStyle='#6b716b';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('پیش‌نمایش طراحی NAVI',500,500);
