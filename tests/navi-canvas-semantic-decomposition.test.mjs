@@ -112,6 +112,12 @@ test('chef hand motion is a separate second stage applied after the composed sto
   assert.ok(mainScript.includes('function handMotionPatchInstruction'));
   assert.ok(mainScript.includes('async function requestChefArmMotionPlan'));
   assert.ok(mainScript.includes('schema برابر nava.canvas.scene.v1'));
+  assert.ok(mainScript.includes('function validateHandMotionHierarchy'));
+  assert.ok(mainScript.includes('depth===3'));
+  assert.ok(mainScript.includes('upperArm → forearm → hand'));
+  assert.ok(mainScript.includes('نه سه گروه هم‌سطح یا سه نسخه جدا از بازو'));
+  assert.ok(mainScript.includes('فقط شکل آستین/بازوی بالایی را یک‌بار رسم کند'));
+  assert.ok(mainScript.includes('if(motionRoots.length!==1)'));
   assert.ok(mainScript.includes('motion:{type:"wave",pivot:{x:0,y:0}'));
   assert.ok(mainScript.includes("['sway','wave'].includes(o.motion.type)"));
   assert.ok(mainScript.includes("const limit=motionType==='wave'?38:6.2"));
