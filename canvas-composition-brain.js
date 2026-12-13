@@ -46,7 +46,8 @@ function findGroups(list,out=[]){
  (list||[]).forEach(o=>{if(o&&o.type==='group'){out.push(o);findGroups(o.children,out)}});
  return out;
 }
-function assess(plan){
+function collectTypes(list,out=[]){(list||[]).forEach(o=>{if(!o||typeof o!=='object')return;if(o.type==='group')collectTypes(o.children,out);else out.push(o.type)});return out}
+function assess(plan,options={}){
  const issues=[];let score=100;
  const scene=plan&&plan.scene,objects=scene&&Array.isArray(scene.objects)?scene.objects:[];
  const groups=findGroups(objects);
@@ -63,11 +64,20 @@ function assess(plan){
  }
  if(!Array.isArray(plan&&plan.analysis&&plan.analysis.entities)||plan.analysis.entities.length===0){issues.push('تحلیل معنایی، اجزای واقعی سوژه را فهرست نکرده است.');score-=10;}
  if(!background){issues.push('لایه‌بندی مستقل پس‌زمینه یا محیط در گروه‌های معنایی مشخص نیست.');score-=5;}
+ let humanNeedsRevision=false,humanStats=null;
+ if(options.human&&subject){
+  const types=collectTypes(subject.children),count=t=>types.filter(x=>x===t).length;
+  humanStats={taperedPaths:count('taperedPath'),paths:count('path'),lines:count('line'),rectangles:count('rect')+count('roundRect'),simpleHeads:count('circle')+count('ellipse')};
+  if(humanStats.taperedPaths<6){issues.push('آناتومی انسان ناقص است: کمتر از ۶ قطعه حجمی taperedPath برای اندام‌ها وجود دارد.');score-=22;humanNeedsRevision=true;}
+  if(humanStats.paths<2){issues.push('فرم سر و تنه با مسیرهای منحنی مستقل ساخته نشده است؛ سر دایره‌ای و تنه مستطیلی قابل قبول نیست.');score-=22;humanNeedsRevision=true;}
+  if(humanStats.lines>0){issues.push('در سوژه انسان از line استفاده شده؛ اندام خطی/چوب‌خطی باید با فرم‌های حجمی جایگزین شود.');score-=18;humanNeedsRevision=true;}
+  if(humanStats.rectangles>0||humanStats.simpleHeads>0){issues.push('نشانه‌های طراحی آیکونی دیده می‌شود؛ مستطیل بدن و دایره ساده سر را با سیلوئت طبیعی و منحنی جایگزین کن.');score-=12;humanNeedsRevision=true;}
+ }
  const rootInfo=objects.map(nodeInfo);
  const allBounds=rootInfo.reduce((a,x)=>union(a,x.bounds),null);
  if(allBounds&&(allBounds.minX< -80||allBounds.minY< -80||allBounds.maxX>1080||allBounds.maxY>1080)){issues.push('بخشی از هندسه از محدوده امن قاب بیرون زده است.');score-=8;}
  score=clamp(score,0,100);
- return {score,issues,shouldRevise:!subject||subjectLeaves<3||subjectRatio<0.045,subjectRatio:Number(subjectRatio.toFixed(3)),subjectLeaves};
+ return {score,issues,shouldRevise:!subject||subjectLeaves<3||subjectRatio<0.045||humanNeedsRevision,subjectRatio:Number(subjectRatio.toFixed(3)),subjectLeaves,human:!!options.human,humanNeedsRevision,humanStats};
 }
 root.NavaCanvasCompositionBrain=Object.freeze({version:'1.0.0',assess});
 })(window);
