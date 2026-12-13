@@ -19,12 +19,13 @@ label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-he
 <header class="top"><h1>موتور مستقل تصویرسازی NAVA</h1><p>این آزمایش NAVI، شبکه، مدل زبانی، تصویر آماده و SVG را به کار نمی‌گیرد. ورودی متن مستقیماً به موتور محلی Canvas می‌رود.</p></header>
 <section class="panel">
 <label for="topic">موضوع تصویر</label><textarea id="topic" maxlength="160" placeholder="مثلاً: کتاب سبز یا کوهستان برفی">کتاب سبز</textarea>
-<div class="examples"><button class="alt" data-example="کتاب سبز">کتاب سبز</button><button class="alt" data-example="کوهستان برفی هنگام طلوع">کوهستان برفی</button><button class="alt" data-example="کتاب باز روی میز">کتاب باز</button><button class="alt" data-example="تخم‌مرغ نیمرو در ماهیتابه روی اجاق">نیمرو در ماهیتابه</button></div>
+<div class="examples"><button class="alt" data-example="کتاب سبز">کتاب سبز</button><button class="alt" data-example="کوهستان برفی هنگام طلوع">کوهستان برفی</button><button class="alt" data-example="کتاب باز روی میز">کتاب باز</button><button class="alt" data-example="تخم‌مرغ نیمرو در ماهیتابه روی اجاق">نیمرو در ماهیتابه</button><button class="alt" id="contractDemo">آزمون قرارداد عمومی: چراغ مطالعه</button></div>
 <div class="actions"><button id="draw">طراحی تصویر</button><button class="alt" id="download">ذخیره PNG</button></div>
 <div class="canvas-wrap"><canvas id="art" width="1000" height="1000" aria-label="پیش‌نمایش تصویر تولیدشده"></canvas></div>
 <div class="status" id="status" aria-live="polite">آمادهٔ طراحی؛ یک موضوع وارد کن.</div>
 <p class="note">محدودهٔ این نمونهٔ اولیه عمداً محدود است: فعلاً کتاب، کوهستان و صحنهٔ نیمرو در ماهیتابه را می‌شناسد. برای موضوع ناشناخته، به‌جای ساختن شکل‌های بی‌ربط پیام عدم پشتیبانی می‌دهد. این یک موتور قاعده‌محور اولیه است، نه ادعای فهم عمومی همهٔ اشیای جهان.</p>
 </section></main>
+<script src="canvas-scene-engine.js"></script>
 <script>
 (()=>{'use strict';
 const canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),input=document.getElementById('topic'),status=document.getElementById('status');
@@ -105,6 +106,28 @@ function friedEgg(){bg();
  // steam curls
  ctx.save();ctx.strokeStyle='rgba(255,255,255,.62)';ctx.lineWidth=7;ctx.lineCap='round';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(385+i*105,360);ctx.bezierCurveTo(340+i*105,315,435+i*105,280,390+i*105,230);ctx.stroke()}ctx.restore();
 }
+function contractLamp(){
+ const scene={id:'desk-lamp-demo',objects:[
+ {id:'wall',type:'rect',x:0,y:0,width:1000,height:1000,fill:'#eee5d3',z:0},
+ {id:'table-shadow',type:'ellipse',x:500,y:835,radiusX:390,radiusY:45,fill:'#00000020',z:1},
+ {id:'table',type:'roundRect',x:80,y:820,width:840,height:95,radius:18,fill:'#8a6040',z:2},
+ {id:'table-edge',type:'rect',x:80,y:820,width:840,height:14,fill:'#b27a4d',z:3},
+ {id:'lamp-base-shadow',type:'ellipse',x:500,y:810,radiusX:150,radiusY:22,fill:'#00000030',z:4},
+ {id:'lamp-base',type:'ellipse',x:500,y:790,radiusX:145,radiusY:28,fill:'#263b3b',stroke:'#607574',lineWidth:5,z:5},
+ {id:'lamp-stem',type:'line',x1:500,y1:785,x2:500,y2:380,stroke:'#354c4b',lineWidth:28,z:6},
+ {id:'lamp-joint',type:'circle',x:500,y:390,radius:28,fill:'#d2a85e',stroke:'#795b2d',lineWidth:5,z:7},
+ {id:'lamp-arm',type:'line',x1:500,y1:390,x2:620,y2:270,stroke:'#354c4b',lineWidth:25,z:8},
+ {id:'shade',type:'polygon',points:[{x:560,y:210},{x:720,y:210},{x:775,y:345},{x:520,y:345}],fill:'#d4a34e',stroke:'#805d2c',lineWidth:8,z:9},
+ {id:'shade-inner',type:'polygon',points:[{x:535,y:340},{x:760,y:340},{x:735,y:365},{x:555,y:365}],fill:'#fff0bd',z:10},
+ {id:'light-cone',type:'polygon',points:[{x:555,y:365},{x:735,y:365},{x:900,y:810},{x:100,y:810}],fill:'#f7d98a',opacity:.23,z:11},
+ {id:'bulb-glow',type:'ellipse',x:645,y:365,radiusX:95,radiusY:24,fill:'#fff2bd',opacity:.65,z:12}
+ ]};
+ ctx.clearRect(0,0,W,H);
+ try{const result=window.NavaCanvasSceneEngine.render(ctx,scene);status.textContent='قرارداد عمومی با موفقیت اعتبارسنجی و اجرا شد؛ '+result.rendered+' جزء مستقل، مرتب‌شده بر اساس لایه.'}
+ catch(e){status.textContent='خطای قرارداد طراحی: '+e.message}
+}
+document.getElementById('contractDemo').addEventListener('click',()=>{input.value='چراغ مطالعه روی میز — نمایش قرارداد عمومی';contractLamp()});
+
 function render(){const t=input.value.trim();if(!t){status.textContent='ابتدا موضوع را بنویس.';return}
 ctx.clearRect(0,0,W,H);
 if(/کتاب/.test(t)){book(true,/باز|گشوده|صفحه/.test(t));status.textContent='طراحی مستقل Canvas انجام شد: ساختار کتاب از قواعد هندسی موتور ساخته شد؛ NAVI و مدل بیرونی دخالت نداشتند.';return}
