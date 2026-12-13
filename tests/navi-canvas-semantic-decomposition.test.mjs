@@ -103,44 +103,26 @@ test('storyboard creates one immutable character/environment base and renders on
 });
 
 
-test('chef hand motion is a separate second stage applied after the composed storyboard video', () => {
+test('chef drift is rendered from separate character and kitchen layers after the original storyboard', () => {
   assert.ok(html.includes('id="makePartsVideo"'));
-  assert.ok(html.includes('متحرک‌سازی دست روی ویدیو'));
+  assert.ok(html.includes('ساخت نسخه با حرکت ملایم آشپز'));
   assert.ok(html.includes('id="storyboardMotionVideoPreview"'));
-  assert.ok(!html.includes('id="buildHandMotion"'));
-  assert.ok(!mainScript.includes('renderHandMotionExperiment'));
-  assert.ok(mainScript.includes('function handMotionPatchInstruction'));
-  assert.ok(mainScript.includes('async function requestChefArmMotionPlan'));
-  assert.ok(mainScript.includes('schema برابر nava.canvas.scene.v1'));
-  assert.ok(mainScript.includes('function validateHandMotionHierarchy'));
-  assert.ok(mainScript.includes('depth===3'));
-  assert.ok(mainScript.includes('upperArm → forearm → hand'));
-  assert.ok(mainScript.includes('نه سه گروه هم‌سطح یا سه نسخه جدا از بازو'));
-  assert.ok(mainScript.includes('هندسه upperArm در مختصات محلی از مبدأ (0,0) در شانه شروع شود'));
-  assert.ok(mainScript.includes('transform گروه forearm دقیقاً محل آرنج نسبت به مبدأ upperArm باشد'));
-  assert.ok(mainScript.includes('transform گروه hand دقیقاً محل مچ نسبت به مبدأ forearm باشد'));
-  assert.ok(mainScript.includes('مختصات هندسه فرزند هرگز مختصات جهانی بوم نباشد'));
-  assert.ok(mainScript.includes('دامنه‌ها به‌ترتیب upperArm=4، forearm=7 و hand=3 درجه'));
-  assert.ok(mainScript.includes('فقط شکل آستین/بازوی بالایی را یک‌بار رسم کند'));
-  assert.ok(mainScript.includes('if(motionRoots.length!==1)'));
-  assert.ok(mainScript.includes('motion:{type:"wave",pivot:{x:0,y:0}'));
-  assert.ok(mainScript.includes("['sway','wave'].includes(o.motion.type)"));
-  assert.ok(mainScript.includes("const limit=motionType==='wave'?38:6.2"));
-  assert.ok(mainScript.includes('makePartsVideo.addEventListener(\'click\',renderStoryboardMotionVideo)'));
-  assert.ok(mainScript.includes('async function renderStoryboardMotionVideo'));
-  assert.ok(mainScript.includes('renderMotionObjects(frameCtx,motionRoots,seconds)'));
-  assert.ok(mainScript.includes('validateHandMotionPatch(patchCanvas)'));
-  assert.ok(mainScript.includes('makePartsVideo.disabled=false'));
+  assert.ok(html.includes('async function renderStoryboardCharacterLayers'));
+  assert.ok(mainScript.includes('فقط همان آشپز/شخصیت انسانی'));
+  assert.ok(mainScript.includes('فقط محیط و اشیای غیرانسانی'));
+  assert.ok(mainScript.includes('storyboardBackgroundCanvas'));
+  assert.ok(mainScript.includes('storyboardCharacterCanvas'));
+  assert.ok(mainScript.includes('addStoryboardFrame(scene,index,imageUrl,overlayUrl)'));
+  assert.ok(mainScript.includes('frame.overlayUrl'));
+  assert.ok(mainScript.includes('const drift=animateChef?Math.sin(seconds*1.35)*4:0'));
+  assert.ok(mainScript.includes('async function renderStoryboardMotionVideo(){return renderStoryboardVideo(true);}'));
+  assert.ok(mainScript.includes('storyboardVideoUrl=URL.createObjectURL(blob)'));
+  assert.ok(mainScript.includes('storyboardMotionVideoUrl=URL.createObjectURL(blob)'));
   const buildStart = mainScript.indexOf("buildStoryboard.addEventListener('click'");
   const buildEnd = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", buildStart);
   const buildHandler = mainScript.slice(buildStart, buildEnd);
+  assert.ok(buildHandler.indexOf('renderStoryboardCharacterLayers(basePrompt,baseAsset.plan,auth)') < buildHandler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
   assert.ok(!buildHandler.includes('requestChefArmMotionPlan'));
-  assert.ok(!buildHandler.includes('makePartsVideo.disabled=false'));
-  assert.ok(mainScript.includes('storyboardVideoUrl=URL.createObjectURL(blob)'));
-  assert.ok(mainScript.includes('storyboardMotionVideoUrl=URL.createObjectURL(blob)'));
-  assert.ok(!mainScript.includes("const poses=[['neutral'"));
-  assert.ok(!mainScript.includes("handPoseInstruction"));
-  assert.ok(!mainScript.includes('video-studio.js'));
 });
 
 test('the Canvas page script remains syntactically valid', () => {
