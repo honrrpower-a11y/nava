@@ -13,7 +13,7 @@ async function render(code,targetCanvas){
   'self.fetch=undefined;self.XMLHttpRequest=undefined;self.WebSocket=undefined;self.EventSource=undefined;self.importScripts=undefined;self.indexedDB=undefined;self.caches=undefined;',
   'self.onmessage=async function(event){try{',
   'const canvas=new OffscreenCanvas(1000,1000);const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas 2D context unavailable");',
-  'const draw=new Function("ctx","canvas","width","height",'+JSON.stringify('"use strict"; return (async()=>{')+'+event.data.code+'+'+JSON.stringify('\\n})();')+');',
+  'const draw=new Function("ctx","canvas","width","height",'+JSON.stringify('"use strict"; return (async()=>{')+'+event.data.code+'+'+JSON.stringify('\n})();')+');',
   'await draw(ctx,canvas,1000,1000);const bitmap=canvas.transferToImageBitmap();self.postMessage({type:"rendered",bitmap},[bitmap]);',
   '}catch(error){self.postMessage({type:"error",message:String(error&&error.message||error)});}};'
  ].join('');
@@ -26,7 +26,7 @@ async function render(code,targetCanvas){
   'setTimeout(()=>{if(worker){worker.terminate();worker=null;parent.postMessage({type:"navi-canvas-error",nonce,message:"زمان اجرای کد بیش از ۱۰ ثانیه شد."},"*");}},10000);',
   '}catch(error){parent.postMessage({type:"navi-canvas-error",nonce,message:String(error&&error.message||error)},"*");}})();'
  ].join('');
- const doc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \\'none\\'; script-src \\'unsafe-inline\\' \\'unsafe-eval\\' blob:; worker-src blob:; child-src blob:; connect-src \\'none\\'; img-src data: blob:; style-src \\'unsafe-inline\\'"><script>__BOOTSTRAP__<\\/script>';
+ const doc="<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; child-src blob:; connect-src 'none'; img-src data: blob:; style-src 'unsafe-inline'\"><script>__BOOTSTRAP__</scr"+'ipt>';
  const frameDoc=doc.replace('__BOOTSTRAP__',bootstrap.replace('__NONCE__',JSON.stringify(nonce)).replace('__WORKER_SOURCE__',JSON.stringify(workerSource)));
  return new Promise((resolve,reject)=>{
   const frame=root.document.createElement('iframe');
