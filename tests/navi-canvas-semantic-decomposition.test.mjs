@@ -36,6 +36,23 @@ test('storyboard mode splits a narrative into validated sequential scenes with c
   assert.ok(mainScript.includes('همان شخصیت‌های قبلی را با همان چهره'));
 });
 
+test('storyboard defines a stable character identity bible across scenes', () => {
+  assert.ok(mainScript.includes('دفترچه هویت شخصیت'));
+  assert.ok(mainScript.includes('شناسه ثابت مانند CHARACTER_01'));
+  assert.ok(mainScript.includes('مرجع هویت ثابت و غیرقابل‌تغییر شخصیت‌ها'));
+  assert.ok(mainScript.includes('هیچ شخصیت جدید یا نسخه جایگزین نساز'));
+});
+
+test('storyboard scenes can be combined into one encoded video with transitions', () => {
+  assert.ok(html.includes('id="makeStoryboardVideo"'));
+  assert.ok(html.includes('id="storyboardVideoPreview"'));
+  assert.ok(mainScript.includes('async function renderStoryboardVideo'));
+  assert.ok(mainScript.includes('storyboardImageFrames'));
+  assert.ok(mainScript.includes('transitionDuration=.4'));
+  assert.ok(mainScript.includes('new MB.Mp4OutputFormat'));
+  assert.ok(mainScript.includes('navi-storyboard.'));
+});
+
 test('storyboard renders and stores each scene independently without invoking video generation', () => {
   const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
   const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
