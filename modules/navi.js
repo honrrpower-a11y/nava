@@ -366,12 +366,12 @@ function humanizeInternalVideoPlanReply(value, ordinaryChat = false) {
 
 export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false, canvasCode = false, ordinaryChat = false } = {}) {
   if (canvasCode) {
-    let code = String(rawText || "").trim().replace(/^\\uFEFF/, "");
+    let code = String(rawText || "").trim().replace(/^\uFEFF/, "");
     try {
       const envelope = JSON.parse(code);
       if (typeof envelope?.reply === "string") code = envelope.reply.trim();
     } catch {}
-    code = code.replace(/^\\s*```(?:javascript|js)?\\s*/i, "").replace(/\\s*```\\s*$/, "").trim();
+    code = code.replace(/^\s*```(?:javascript|js)?\\s*/i, "").replace(/\s*```\\s*$/, "").trim();
     return {
       reply: safeNaviText(code, 30000),
       memoryProposals: [],
