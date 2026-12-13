@@ -13,7 +13,7 @@ async function render(code,targetCanvas){
   'self.fetch=undefined;self.XMLHttpRequest=undefined;self.WebSocket=undefined;self.EventSource=undefined;self.importScripts=undefined;self.indexedDB=undefined;self.caches=undefined;',
   'self.onmessage=async function(event){try{',
   'const canvas=new OffscreenCanvas(1000,1000);const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas 2D context unavailable");',
-  'const draw=new Function("ctx","canvas","width","height",'+JSON.stringify('"use strict"; return (async()=>{')+'+event.data.code+'+'+JSON.stringify('\n})();')+');',
+  'const prefix='+JSON.stringify('"use strict"; return (async()=>{')+';const suffix='+JSON.stringify('\n})();')+';const draw=new Function("ctx","canvas","width","height",prefix+event.data.code+suffix);',
   'await draw(ctx,canvas,1000,1000);const bitmap=canvas.transferToImageBitmap();self.postMessage({type:"rendered",bitmap},[bitmap]);',
   '}catch(error){self.postMessage({type:"error",message:String(error&&error.message||error)});}};'
  ].join('');
