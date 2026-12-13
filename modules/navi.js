@@ -2769,6 +2769,10 @@ export function shouldRetryNaviGeminiError(error) {
 export function classifyNaviGeminiError(error) {
   const status = Number(error?.httpStatus) || null;
   if (error?.provider === "openrouter") {
+    if (error?.providerCode === "NON_JSON_RESPONSE" || error?.providerCode === "UNREADABLE_RESPONSE_BODY") return {
+      code: "OPENROUTER_INVALID_RESPONSE",
+      message: "پاسخ OpenRouter قابل‌خواندن نبود" + (status ? " (HTTP " + status + ")" : "") + "؛ نوع پاسخ: " + safeNaviText(error.providerResponseFormat || "نامشخص", 100) + ". این پیام به‌تنهایی نشانهٔ خرابی کلید دسترسی نیست."
+    };
     if (error?.providerFinishReason === "length") return {
       code: "OPENROUTER_REASONING_BUDGET",
       message: "مدل جایگزین بخش عمده بودجه خروجی را صرف استدلال کرد و طرح گرافیکی نساخت؛ این خطا به‌تنهایی نشانه خرابی کلید یا دسترسی OpenRouter نیست."
@@ -3062,22 +3066,56 @@ async function requestOpenRouterModel({
       }),
       signal: controller.signal
     });
-    let data;
+    // Read the body once as text so a proxy/gateway HTML response does not
+    // erase the real HTTP status and response headers when JSON parsing fails.
+    let rawBody = "";
     try {
-      data = await response.json();
+      rawBody = await response.text();
     } catch {
-      const error = new Error("Invalid OpenRouter response.");
+      const error = new Error("OpenRouter response body could not be read.");
       error.provider = "openrouter";
-      error.retryable = true;
+      error.httpStatus = response.status || null;
+      error.providerCode = "UNREADABLE_RESPONSE_BODY";
+      error.providerMessage = "OpenRouter response body could not be read.";
+      error.providerRequestId = safeNaviText(
+        response.headers.get("x-generation-id") || response.headers.get("x-request-id") || "",
+        120
+      );
       throw error;
     }
+    let data = null;
+    try {
+      data = rawBody.trim() ? JSON.parse(rawBody) : null;
+    } catch {}
+    const responseContentType = safeNaviText(response.headers.get("Content-Type") || "", 100);
+    const providerRequestId = safeNaviText(
+      data?.id || response.headers.get("x-generation-id") ||
+      response.headers.get("x-request-id") || "",
+      120
+    );
     if (!response.ok) {
       const error = new Error("OpenRouter request failed.");
       error.provider = "openrouter";
       error.httpStatus = response.status;
-      error.providerCode = safeNaviText(data?.error?.code || data?.error?.type || "", 80);
-      error.providerMessage = safeNaviText(data?.error?.message || "", 300);
+      error.providerCode = safeNaviText(data?.error?.code || data?.error?.type || (data ? "" : "NON_JSON_RESPONSE"), 80);
+      error.providerMessage = safeNaviText(
+        data?.error?.message || (!data ? "OpenRouter returned a non-JSON error response (" + (responseContentType || "unknown content type") + ")." : ""),
+        300
+      );
+      error.providerRequestId = providerRequestId;
+      error.providerResponseFormat = responseContentType || "unknown";
       error.retryAfter = response.headers.get("Retry-After") || "";
+      throw error;
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      const error = new Error("OpenRouter returned a non-JSON response.");
+      error.provider = "openrouter";
+      error.httpStatus = response.status;
+      error.providerCode = "NON_JSON_RESPONSE";
+      error.providerMessage = "OpenRouter returned a non-JSON response (" + (responseContentType || "unknown content type") + ").";
+      error.providerRequestId = providerRequestId;
+      error.providerResponseFormat = responseContentType || "unknown";
+      error.retryable = response.status >= 500;
       throw error;
     }
     if (data?.error) {
@@ -3916,7 +3954,8 @@ async function handleChat({
           finishReason: safeNaviText(error.providerFinishReason || "", 40),
           completionTokens: Number(error.providerCompletionTokens) || 0,
           reasoningTokens: Number(error.providerReasoningTokens) || 0,
-          generationId: safeNaviText(error.providerRequestId || "", 120)
+          generationId: safeNaviText(error.providerRequestId || "", 120),
+          responseFormat: safeNaviText(error.providerResponseFormat || "", 100)
         } : null
       }
     );
