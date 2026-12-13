@@ -48,7 +48,8 @@ function drawHumanFigure(ctx, options){
   const h=pt(w);ctx.beginPath();ctx.ellipse(h[0]+4*facing,h[1]+4,8,6,-.25,0,Math.PI*2);ctx.fillStyle=skin;ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=1.5;ctx.stroke();
   for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(h[0]+4*facing+i*1.5*facing,h[1]+5);ctx.lineTo(h[0]+(8+i*2)*facing,h[1]+12+(i%2)*2);ctx.strokeStyle=skinLight;ctx.lineWidth=2;ctx.stroke()}
  };
- ctx.save();ctx.translate(Number(options.x)||500,Number(options.y)||850);ctx.scale(scale,scale);
+ // Anchor x at the figure's horizontal center and y at its foot baseline.
+ ctx.save();ctx.translate((Number(options.x)||500)-130*scale,(Number(options.y)||850)-414*scale);ctx.scale(scale,scale);
  ctx.save();
  // Soft contact shadow
  ctx.beginPath();ctx.ellipse(130,414,105,13,0,0,Math.PI*2);ctx.fillStyle='rgba(25,27,30,.18)';ctx.fill();
