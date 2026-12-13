@@ -1922,7 +1922,7 @@
     try{
       const sent=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:[],graphicTest:true});
       if(!sent)finishNaviGraphicTest("ارسال درخواست به NAVI آغاز نشد؛ اتصال را بررسی کن.");
-      else graphicTestTimeout=setTimeout(()=>finishNaviGraphicTest("پاسخ NAVI در زمان مجاز نرسید؛ دوباره آزمایش کن."),90000);
+      else graphicTestTimeout=setTimeout(()=>finishNaviGraphicTest("پاسخ NAVI در زمان مجاز نرسید؛ دوباره آزمایش کن."),115000);
     }catch(error){finishNaviGraphicTest("ارسال درخواست ناموفق بود: "+String(error.message||"خطای ناشناخته"));}
   });
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
