@@ -197,3 +197,21 @@ test('storyboard locks the environment bible and requires complete full-body hum
   assert.ok(mainScript.includes('هر دو پا باید از لگن به ران، زانو، ساق، مچ و کف پا اتصال پیوسته داشته باشند'));
   assert.ok(mainScript.includes('سر تا کف هر دو پا را در تصویر جا بده'));
 });
+
+
+test('hand-motion patch removes the complete original hand silhouette and both video previews share a dedicated output area', () => {
+  const patchStart = mainScript.indexOf('function handMotionPatchInstruction');
+  const patchEnd = mainScript.indexOf('function chefArmMotionInstruction', patchStart);
+  const patchPrompt = mainScript.slice(patchStart, patchEnd);
+  assert.ok(patchPrompt.includes('مچ، کف دست و تک‌تک انگشتان'));
+  assert.ok(patchPrompt.includes('دستِ دوتایی'));
+  assert.ok(patchPrompt.includes('کاملاً مات'));
+  const outputStart = html.indexOf('<div class="story-video">');
+  const outputEnd = html.indexOf('<div id="storyboardStatus"', outputStart);
+  const outputArea = html.slice(outputStart, outputEnd);
+  assert.ok(outputArea.includes('id="storyboardVideoPreview"'));
+  assert.ok(outputArea.includes('id="storyboardMotionVideoPreview"'));
+  assert.ok(outputArea.includes('id="storyboardMotionStatus"'));
+  const motionPanel = html.slice(html.indexOf('<section class="panel motion-test">'));
+  assert.ok(!motionPanel.includes('id="storyboardMotionVideoPreview"'));
+});
