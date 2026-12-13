@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const video = readFileSync(new URL("../video-studio.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const module = readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
 
 test("procedural video graphics expose reusable path, ring, and chevron primitives", () => {
   for (const primitive of ["path", "ring", "chevron"]) {
