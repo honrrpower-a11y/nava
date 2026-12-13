@@ -1936,29 +1936,7 @@
       if(plan)break;
     }
     const error=validateNaviGraphicTestPlan(plan);
-    if(error){
-      if(!graphicTestRepairAttempted&&/مسیر باید با فرمان M شروع شود/.test(error)&&typeof window.navaVideoNaviRequest==="function"){
-        graphicTestRepairAttempted=true;
-        resultStatusNavi("یکی از مسیرها قالب Canvas را رعایت نکرد؛ NAVI فقط همان مسیرها را اصلاح می‌کند…");
-        const repairPrompt=[
-          "این یک اصلاح محدود برای آزمایش مستقل گرافیک Canvas است.",
-          "فقط آرایه graphicElements را اصلاح کن؛ موضوع، ترکیب‌بندی و سایر داده‌های طرح را حفظ کن.",
-          "هر عنصر باید type=path داشته باشد و commands آن آرایه‌ای از حداقل دو فرمان باشد.",
-          "اولین فرمان هر commands دقیقاً {op:\"M\",x:number,y:number} باشد؛ پس از آن حداقل یک فرمان معتبر L یا Q یا C یا Z یا E قرار بده.",
-          "تمام مختصات عددی و در بازه -1 تا 1 باشند. هیچ SVG یا JavaScript تولید نکن.",
-          "فقط JSON کامل معتبر با schema nava.video.scene-plan.v1 و یک تا چهار صحنه برگردان.",
-          "طرح قبلی برای اصلاح:",
-          raw
-        ].join("\n");
-        const sent=window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:[],graphicTest:true});
-        if(sent){
-          if(graphicTestTimeout)clearTimeout(graphicTestTimeout);
-          graphicTestTimeout=setTimeout(()=>finishNaviGraphicTest("اصلاح مسیرهای Canvas در زمان مجاز نرسید؛ دوباره آزمایش کن."),115000);
-          return false;
-        }
-      }
-      finishNaviGraphicTest("طرح آزمایشی پذیرفته نشد: "+error);return false;
-    }
+    if(error){finishNaviGraphicTest("طرح آزمایشی پذیرفته نشد: "+error);return false;}
     try{showNaviGraphicTest(plan);}catch(error){finishNaviGraphicTest("نمایش مستقل طرح ناموفق بود: "+String(error.message||"خطای Canvas"));return false;}
     const providerLabel=provider?.name==="openrouter"
       ? "؛ منبع واقعی پاسخ: OpenRouter"+(provider.model?" — "+String(provider.model).slice(0,100):"")
