@@ -140,6 +140,8 @@ function token(){
  return t&&Number.isFinite(e)&&e>Date.now()?t:null;
 }
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
+// Resolve the initial status immediately after the session helpers are available.
+if(token())setStatus('نشست ورود NAVA در این صفحه شناسایی شد؛ موضوعت را بنویس و طراحی را اجرا کن.','good');else setStatus('نشست ورود NAVA در این صفحه شناسایی نشد. هنوز علت مشخص نیست؛ برای تشخیص، وضعیت نشست را بررسی می‌کنیم.','error');
 function extractJson(value){
  if(value&&typeof value==='object'){
   if(value.schema==='nava.canvas.scene.v1')return value;
