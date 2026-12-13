@@ -536,20 +536,24 @@ function handMotionPatchInstruction(plan){
 }
 function chefArmMotionInstruction(plan){
  return [
-  'تو انیماتور و طراح اسکلت دوبعدی هستی. فقط لایه متحرکِ یک بازوی آشپز را به‌صورت قرارداد JSON صحنه Canvas بساز؛ تصویر پایه، آشپزخانه، تنه، سر و دست دیگر از قبل وجود دارند و نباید رسم شوند.',
+  'تو انیماتور دوبعدی هستی. فقط بازوی متحرک آشپز را به‌صورت قرارداد JSON صحنه Canvas بساز؛ تصویر پایه شامل آشپز و آشپزخانه است و نباید دوباره رسم شود.',
   'خروجی فقط JSON معتبر با schema برابر nava.canvas.scene.v1 و ساختار {schema,scene:{objects:[...]}} باشد. هیچ Markdown یا توضیحی ننویس.',
-  'یک زنجیره مفصلی واقعی و پیوسته بساز: اتصال شانه، بازو، آرنج، ساعد، مچ، کف دست و انگشتان. اجزا باید در سه گروه تو در تو قرار بگیرند: گروه بازو با محور شانه، گروه ساعد با محور آرنج، گروه دست با محور مچ. هر گروه transform محلی داشته باشد و pivot حرکت دقیقاً در مفصل همان گروه و در مختصات محلی آن باشد.',
-  'برای گروه‌های متحرک از motion:{type:"wave",pivot:{x:0,y:0},amplitude:...,period:...,phase:...} استفاده کن. دامنه گروه بازو حدود 10 تا 14 درجه، ساعد 20 تا 30 درجه و دست 6 تا 12 درجه باشد؛ دوره حدود 2.2 تا 2.8 ثانیه و phaseها کمی متفاوت باشند تا حرکت موجی و طبیعی شود. از حرکت کل بدن یا چرخش دوربین جلوگیری کن.',
-  'هندسه را خودت متناسب با موقعیت واقعی شانه و ماهیتابه تعیین کن. بازو و ساعد با taperedPath حجیم و باریک‌شونده، اتصال نرم آرنج و مچ، کف دست و پنج انگشت طبیعی بساز؛ از خط ساده، مستطیل تنه، دایره سر یا آدمک چوب‌خطی استفاده نکن. آستین باید با لباس آشپز هماهنگ و دست با رنگ پوست هماهنگ باشد.',
-  'مختصات تصویر پایه 1000×1000 است. از موقعیت entity آشپز و ماهیتابه برای انتخاب شانه نزدیک‌تر به اجاق استفاده کن. گروه ریشه را دقیقاً از محل شانه شروع کن؛ هیچ بخشی بیرون از بازوی کاری رسم نکن. لایه باید پس‌زمینه شفاف داشته باشد.',
+  'سه گروه تو در تو و متصل بساز: upperArm (محور شانه)، forearm (محور آرنج)، hand (محور مچ). هر گروه transform محلی و motion مستقل داشته باشد؛ pivot هر motion دقیقاً {x:0,y:0} باشد.',
+  'قالب motion دقیقاً motion:{type:"wave",pivot:{x:0,y:0},amplitude:12,period:2.5,phase:0} است. دامنه‌ها به‌ترتیب 12، 24 و 8 درجه؛ period برابر 2.5 و phaseها 0، 0.5 و 1 باشند.',
+  'برای جلوگیری از خطای اعتبارسنجی، فقط از fill رنگ ساده هگز مانند "#b8795b" استفاده کن؛ هرگز گرادیان یا fill آبجکت تولید نکن. هرگز از ellipse استفاده نکن. برای مفصل‌ها circle با radius عددی مثبت به‌کار ببر.',
+  'هر taperedPath باید دقیقاً چهار نقطه به شکل {"x":120,"y":240} در آرایه points و نیز startWidth و endWidth عددی مثبت کمتر از 240 داشته باشد. نمونه معتبر: {"type":"taperedPath","id":"arm-shape","points":[{"x":120,"y":240},{"x":145,"y":260},{"x":170,"y":280},{"x":190,"y":300}],"startWidth":34,"endWidth":22,"fill":"#b8795b"}.',
+  'برای سایر اجزا فقط از path با commands معتبر، polygon با حداقل سه نقطه، circle با radius، line با x1,y1,x2,y2 یا group استفاده کن. شناسه همه اجزا یکتا باشد. هیچ ellipse، gradient، taperedPath ناقص یا property هندسی متنی/تهی مجاز نیست.',
+  'بازو و ساعد باید حجیم و طبیعی باشند، با آستین هماهنگ با لباس و دست با رنگ پوست. کف دست ساده و انگشتان کوتاه و پیوسته باشند؛ از آدمک خطی و اشکال تزئینی پرهیز کن.',
+  'مختصات تصویر پایه 1000×1000 است. شانه نزدیک‌تر به اجاق را از روی نقشه انتخاب کن. فقط بازوی کاری را بساز و پس‌زمینه را شفاف نگه دار.',
   'نقشه معنایی تصویر پایه: '+JSON.stringify(handMotionPlanContext(plan)),
-  'primitiveهای مجاز: group, taperedPath, path, polygon, ellipse, circle, line, volume. شناسه‌ها یکتا باشند. فقط گروه‌های بازو/ساعد/دست را متحرک کن و motion هر گروه باید pivot معتبر داشته باشد.'
+  'primitiveهای مجاز: group, taperedPath, path, polygon, circle, line. قرارداد باید پیش از ارسال با NavaCanvasSceneEngine.validate سازگار باشد.'
  ].join('\\n\\n');
 }
 async function requestChefArmMotionPlan(basePlan,auth){
  let lastError=null;
- for(let attempt=0;attempt<2;attempt++){
-  const message=chefArmMotionInstruction(basePlan)+(lastError?'\\n\\nاصلاح قرارداد قبلی: '+String(lastError.message||lastError).slice(0,350)+'. فقط JSON معتبر با گروه‌های متحرک wave و pivot محلی برگردان.':'');
+ for(let attempt=0;attempt<3;attempt++){
+  const correction=lastError?'\\n\\nقرارداد قبلی رد شد. خطاهای دقیق: '+String(lastError.message||lastError).slice(0,700)+'. این بار تمام موارد خطادار را حذف و با قواعد زیر جایگزین کن: هیچ fill گرادیانی، هیچ ellipse، هر taperedPath دقیقاً چهار نقطه معتبر x/y و startWidth/endWidth عددی مثبت، هر circle دارای radius عددی مثبت. خروجی کامل JSON اصلاح‌شده را بده.':'';
+  const message=chefArmMotionInstruction(basePlan)+correction;
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ قرارداد حرکت دست قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
@@ -563,7 +567,7 @@ async function requestChefArmMotionPlan(basePlan,auth){
    return plan;
   }catch(error){lastError=error}
  }
- throw new Error('ساخت اسکلت متحرک دست پس از دو تلاش ناموفق بود: '+String(lastError?.message||lastError));
+ throw new Error('ساخت اسکلت متحرک دست پس از سه تلاش ناموفق بود: '+String(lastError?.message||lastError));
 }
 
 
