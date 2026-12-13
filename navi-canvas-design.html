@@ -302,17 +302,20 @@ async function requestNaviAnalysis(userPrompt,auth){
  }
  throw new Error('تحلیل معنایی NAVI ناموفق بود.');
 }
-function compactCanvasPlan(plan,maxString=150){
+function compactCanvasPlan(plan,maxString=120){
  const drop=/^(analysis|reasoning|rationale|explanation|debug|rawprompt|rawtext|fullprompt|alternatives|thoughts)$/i;
- const clean=(value)=>{
+ const clean=(value,key='')=>{
   if(value==null||typeof value==='number'||typeof value==='boolean')return value;
   if(typeof value==='string')return value.length>maxString?value.slice(0,maxString-1)+'…':value;
-  if(Array.isArray(value))return value.map(item=>clean(item));
+  if(Array.isArray(value)){
+   const limit=/^(entities|objects|parts)$/i.test(key)?24:30;
+   return value.slice(0,limit).map(item=>clean(item));
+  }
   if(typeof value==='object'){
    const out={};
-   for(const [name,item] of Object.entries(value)){
+   for(const [name,item] of Object.entries(value).slice(0,36)){
     if(drop.test(name.replace(/[_-]/g,'')))continue;
-    out[name]=clean(item);
+    out[name]=clean(item,name);
    }
    return out;
   }
@@ -325,6 +328,7 @@ function makeInstruction(userPrompt,plan){
  let planText=JSON.stringify(compact);
  if(planText.length>8200){compact=compactCanvasPlan(plan,85);planText=JSON.stringify(compact)}
  if(planText.length>9000){compact=compactCanvasPlan(plan,45);planText=JSON.stringify(compact)}
+ if(planText.length>9000)throw new Error('نقشهٔ صحنه بیش از ظرفیت پیام است؛ تعداد اجزاء را کاهش بده و دوباره تلاش کن.');
  const instruction=[
   'تو طراح بصری حرفه‌ای هستی؛ نقشهٔ معنایی NAVI را به صحنهٔ Canvas باکیفیت تبدیل کن.',
   'فقط JavaScript اجرایی برگردان؛ بدون Markdown یا توضیح. ctx، canvas، width و height آماده‌اند.',
@@ -332,7 +336,7 @@ function makeInstruction(userPrompt,plan){
   'هر موجودیت را جداگانه روی لایهٔ شفاف OffscreenCanvas(1000,1000) بکش و با drawImage ترکیب کن؛ ترتیب background، back، middle، front را رعایت کن. برای هر شیء فرم واقعی و ترسیم مستقل و اختصاصی بساز؛ اشیای واقعی را با چند شکل هندسی ساده جایگزین نکن.',
   'روابط داخل/روی/کنار و behind/front را دقیق اجرا کن؛ تماس با سطح واقعی باشد. یک سوژه اصلی با بیشترین وزن بصری و گروه‌بندی طبیعی بساز؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. قواعد کارگردانی صحنه: اشیای ضروری هم‌زمان واضح و بدون انسداد دیده شوند؛ انسان کنار ابزار باشد و تنه هدف را نپوشاند.',
   'نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن؛ سایه تماس زیر اشیا، نور و حجم طبیعی ایجاد کن. اشیا شناور یا بریده نباشند.',
-  'برای انسان و حیوان، خودت کد ترسیم آناتومی همین صحنه را بنویس؛ پیکره با ترسیم مستقل و اختصاصی و آناتومی متصل باشد. انسان باید سر، گردن، تنه، لگن، مفاصل، دست و انگشتان و چهرهٔ واقعی داشته باشد؛ حداقل دو چشم متناسب با زاویه دید، چشم را حذف نکن و صورت خالی تحویل نده. سر دایره‌ای روی تنه مستطیلی و اندام‌های خطی ممنوع است. حیوان باید فرم پوزه، گوش، دم و پنجه/سم متناسب با گونه داشته باشد.',
+  'برای انسان و حیوان، خودت کد ترسیم آناتومی همین صحنه را بنویس؛ پیکره با ترسیم مستقل و اختصاصی و آناتومی متصل باشد. انسان باید سر، گردن، تنه، لگن، شانه، آرنج، مچ، کف دست و انگشتان و چهرهٔ واقعی داشته باشد؛ حداقل دو چشم متناسب با زاویه دید، چشم را حذف نکن و صورت خالی تحویل نده. سر دایره‌ای روی تنه مستطیلی و اندام‌های خطی ممنوع است. حیوان باید فرم پوزه، گوش، دم و پنجه/سم متناسب با گونه داشته باشد.',
   'از Canvas API، منحنی Bézier، گرادیان و سایه برای حجم استفاده کن. از window، document، SVG، شبکه و منابع خارجی استفاده نکن. مختصات را طبیعی و مطابق نقشه انتخاب کن؛ قانون مختصاتی ثابت تحمیل نکن.',
   'موضوع کاربر: '+String(userPrompt||'').slice(0,700)
  ].join('\\n\\n');
