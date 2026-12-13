@@ -22,7 +22,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <div class="actions"><button id="design">طراحی با NAVI</button><button class="secondary" id="download" disabled>ذخیره تصویر PNG</button></div>
 <div id="status" class="status" aria-live="polite">در حال بررسی نشست ورود NAVA...</div>
 <p class="small">این بخش از نشست ورود فعلی NAVA استفاده می‌کند. درخواست طراحی در زمینه‌ای مستقل ارسال می‌شود و به تاریخچهٔ گفت‌وگوی استودیوهای دیگر وصل نیست.</p></section>
-<section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">کد مستقیم طراحی NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
+<section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">نقشه تجزیه و کد ترسیم NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
 </div>
 <section class="panel video-test">
  <h2>۳. آزمایش تبدیل تصویر به ویدیو</h2>
@@ -226,21 +226,80 @@ async function paintCode(code){
  makePartsVideo.disabled=true;
  videoMessage('تصویر با اجرای مستقیم کد Canvas آماده شد؛ می‌توانی نسخه ثابت را به ویدیوی آزمایشی تبدیل کنی.','good');
 }
-function makeInstruction(userPrompt){return [
- 'تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. خروجی تو باید کد واقعی نقاشی مستقیم روی Canvas باشد، نه JSON و نه فهرست شکل‌ها.',
- 'فقط بدنه JavaScript را برگردان؛ بدون Markdown، code fence، توضیح یا JSON. کد داخل تابع async از پیش ساخته‌شده اجرا می‌شود و متغیرهای ctx، canvas، width و height در دسترس هستند.',
- 'با CanvasRenderingContext2D مستقیماً نقاشی کن. از مسیرهای Bézier، منحنی‌های بسته، گرادیان‌های چندمرحله‌ای، سایه نرم، نور جهت‌دار، چند لایه رنگ، پرسپکتیو و هم‌پوشانی واقعی استفاده کن. شکل‌های اصلی باید سیلوئت دقیق و حجم قابل‌باور داشته باشند.',
- 'ابتدا پس‌زمینه کامل؛ سپس سوژه اصلی بزرگ و قابل تشخیص؛ بعد اجزای واقعی، سطوح نور و سایه و جزئیات. هیچ شیء را با چند مستطیل، دایره، مثلث یا خط تزئینی جایگزین نکن.',
- 'برای هر موضوع ابتدا در ذهن آن را به ۳ تا ۷ جزء معنایی و زیرجزءهای واقعی بشکن؛ سپس لایه‌های دور، میانی و نزدیک، سیلوئت اصلی، نسبت اندازه‌ها، پرسپکتیو، نقاط اتصال و ترتیب هم‌پوشانی را تعیین کن. این تحلیل را به‌صورت متن خروجی نده؛ مستقیماً در کد پیاده کن.',
- 'برای سوژه‌های پیچیده، یک شکل کلی یا آیکون کافی نیست: هر جزء مهم باید فرم مستقل، مرز قابل‌تشخیص و رابطه فضایی درست با اجزای دیگر داشته باشد. از مسیرهای Bézier و منحنی‌های بسته چندبخشی استفاده کن؛ ضخامت و انحنای اجزا را در طول مسیر تغییر بده؛ اتصالات را زیر هم‌پوشانی طبیعی پنهان کن و از بریدگی ناخواسته جلوگیری کن.',
- 'حجم را با نور واحد و سازگار بساز: سطح روشن، نیم‌سایه، سایه اصلی، سایه تماس و بازتاب محدود. برای عمق از اختلاف مقیاس، تیرگی/اشباع، مه یا کنتراست لایه‌ها استفاده کن. بافت را فقط جایی اضافه کن که جنس ماده را قابل‌فهم‌تر می‌کند؛ جزئیات نباید سیلوئت و خوانایی سوژه را خراب کنند.',
- 'قواعد را با نوع محتوا تطبیق بده، نه با قالب آماده: انسان دارای سر، قفسه سینه، لگن، اندام‌های قطعه‌بندی‌شده و مفصل‌های هم‌راستا باشد؛ حیوان را با آناتومی مخصوص همان گونه بساز، نه بدن انسان با سر حیوان. برای چهارپایان، جمجمه و پوزه متناسب با گونه، گردن، قفسه سینه، شکم، لگن، چهار اندام با مفصل‌های درست، پنجه/سم و دم را در نسبت‌های طبیعی طراحی کن. تفاوت گونه‌ها را رعایت کن: گرگ پوزه کشیده، گوش‌های نوک‌تیز، سینه عمیق، پاهای بلند و پنجه دارد؛ اسب گردن و اندام‌های بلند و سم دارد؛ پرنده بال و پر و پاهای متناسب با گونه دارد. حرکت حیوان را از بیومکانیک خودش بساز: در دویدن چهارپا، ترتیب تماس و بلندشدن پاهای جلو و عقب، خم‌شدن مفصل‌ها، انعطاف ستون فقرات، انتقال وزن و تعادل دم باید با همان گونه سازگار باشد؛ هر چهار پا را به دو جفت دست‌وپای انسانی تبدیل نکن. برای پویایی، حالت میانه گام را با اندام‌های جلو و عقب در فازهای متفاوت نشان بده و سایه تماس را متناسب با پاهای روی زمین تنظیم کن. برای اشیا ساختار و ضخامت واقعی؛ برای معماری پرسپکتیو و سطوح متصل؛ برای نمودار و اینفوگرافیک محور، مقیاس، داده، برچسب و راهنمای خوانا بساز. شکل‌های هندسی در نمودارها و دیاگرام‌ها مجازند، اما در تصویرسازی سوژه‌محور جایگزین سوژه واقعی نیستند.',
- 'فقط برای موضوع انسانی ابزار اختصاصی ترسیم انسان در اختیار توست: تابع drawHumanFigure(ctx, options). اگر موضوع شامل انسان/شخص/ورزشکار/کاراکتر انسانی است، این تابع را دقیقاً یک‌بار برای رسم تمام بدن فراخوانی کن. این تابع خودش سر، تنه، هر دو بازو، هر دو دست، هر دو پا و کفش‌ها را کامل رسم می‌کند؛ بنابراین پس از فراخوانی آن، هیچ اندام انسانی دیگری نکش و هیچ دست/اندام اضافه‌ای نساز. فقط محیط، اکسسوری غیراندامی یا سایهٔ صحنه را اضافه کن. برای انسان در حال دویدن pose:"run" را انتخاب کن. گزینه‌ها: x مرکز افقی پیکره و y خط کف پا روی Canvas، scale حدود 0.8 تا 1.6، pose یکی از "run" یا "walk" یا "stand" یا "wave"، facing یکی از "right" یا "left" و رنگ‌های shirt و pants و skin و hair و shoes. نمونه: drawHumanFigure(ctx,{x:520,y:890,scale:1.35,pose:"run",facing:"right",shirt:"#287b72",pants:"#263b57"}). اندازه و جایگاه را طوری انتخاب کن که کل بدن داخل کادر بماند. برای حیوانات این تابع را اصلاً فراخوانی نکن؛ هیچ تابع آماده‌ای برای گرگ یا گونه‌های دیگر وجود ندارد. تمام اجزای حیوان را با Canvas API و کد اختصاصی همین صحنه بساز؛ فرم جمجمه و پوزه، تنه، چهار پا، مفصل‌ها، پنجه‌ها و دم باید از نظر آناتومی، اتصال و هم‌پوشانی درست باشند. حیوان را به شکل آیکون، سیلوئت ساده یا چندضلعی تزئینی تقلیل نده.',
- 'فقط از ctx و canvas استفاده کن. به window، document، DOM، شبکه، storage، فایل، SVG یا منابع خارجی دسترسی نخواهی داشت و نباید تلاش کنی.',
- 'اندازه Canvas برابر 1000×1000 است. تمام اجزا را در محدوده تصویر قرار بده. پس‌زمینه را خودت کامل رنگ کن. هیچ نوشته‌ای روی تصویر نگذار مگر کاربر خواسته باشد.',
- 'پیش از پایان، یک بازبینی سخت‌گیرانه انجام بده: آیا سوژه در نگاه اول قابل‌شناسایی است؟ آیا اجزای ضروری جا نیفتاده‌اند؟ آیا تناسب، پرسپکتیو، اتصال، هم‌پوشانی، جهت نور و سایه‌ها سازگارند؟ آیا متن و داده‌ها دقیق و خوانا هستند؟ اگر نه، کد را قبل از تحویل اصلاح کن. پیچیدگی را با جزئیات معنادار بالا ببر، نه با تزئینات تصادفی.',
- 'موضوع درخواستی کاربر: '+userPrompt
-].join('\n\n')}
+function makeAnalysisInstruction(userPrompt){return [
+ 'تو کارگردان هنری و تحلیل‌گر بصری هستی. پیش از هرگونه نقاشی، موضوع کاربر را واقعاً تجزیه کن. هنوز تصویر یا کد ترسیم تولید نکن.',
+ 'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...]}],relations:[{subject,relation,object,meaning}]}',
+ 'موضوع را به ۲ تا ۱۰ موجودیت تصویری مستقل و ضروری تقسیم کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. برای انسان یا حیوان، parts باید اجزای واقعی آناتومی و نقاط اتصال مهم را شرح دهد. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن.',
+ 'برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
+ 'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. از نام یا id دقیق موجودیت‌ها استفاده کن. برای مثال در «آشپز در حال درست کردن نیمرو»، آشپز کنار اجاق، ماهیتابه روی شعله/اجاق و تخم‌مرغ داخل ماهیتابه است؛ ابزار یا دست باید به کنش آشپزی مرتبط باشد.',
+ 'هر چیزی را که برای فهم موضوع ضروری است وارد کن، اما اجزای تزئینی بی‌ربط نساز. اگر کاربر سبک یا زاویه‌ای نگفته، بهترین انتخاب را خودت انجام بده. پس‌زمینه را هم به‌عنوان موجودیت محیطی مستقل لحاظ کن.',
+ 'هیچ کد JavaScript، تابع Canvas، توضیح یا متن بیرون از JSON ننویس. تمام مختصات و ابعاد باید عددی و در محدوده ۰ تا ۱۰۰۰ باشند.',
+ 'درخواست کاربر: '+userPrompt
+].join('\\n\\n')}
+function extractVisualPlan(value,depth=0){
+ if(depth>6||value==null)return null;
+ if(typeof value==='object'){
+  if(value.schema==='nava.visual.scene-plan.v1')return value;
+  for(const key of ['reply','content','text','data','result','output','response']){
+   const found=extractVisualPlan(value[key],depth+1);if(found)return found;
+  }
+  if(Array.isArray(value))for(const item of value){const found=extractVisualPlan(item,depth+1);if(found)return found}
+  return null;
+ }
+ if(typeof value!=='string')return null;
+ const source=value.trim().replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'');
+ try{const parsed=JSON.parse(source);if(parsed?.schema==='nava.visual.scene-plan.v1')return parsed;const nested=extractVisualPlan(parsed,depth+1);if(nested)return nested}catch(_){}
+ for(let start=0;start<source.length;start++){
+  if(source[start]!=='{')continue;
+  let level=0,inString=false,escaped=false;
+  for(let i=start;i<source.length;i++){
+   const ch=source[i];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue}
+   if(ch==='"'){inString=true;continue}
+   if(ch==='{')level++;
+   else if(ch==='}'&&--level===0){try{const parsed=JSON.parse(source.slice(start,i+1));if(parsed?.schema==='nava.visual.scene-plan.v1')return parsed}catch(_){}break}
+  }
+ }
+ return null;
+}
+function validateVisualPlan(plan){
+ if(!plan||plan.schema!=='nava.visual.scene-plan.v1'||!Array.isArray(plan.entities)||plan.entities.length<2||plan.entities.length>10)throw new Error('تحلیل NAVI باید بین ۲ تا ۱۰ جزء مستقل داشته باشد.');
+ const ids=new Set();
+ for(const entity of plan.entities){
+  if(!entity||typeof entity.id!=='string'||!entity.id.trim()||typeof entity.name!=='string'||!entity.name.trim()||typeof entity.visualDescription!=='string'||!entity.visualDescription.trim())throw new Error('یکی از اجزای تحلیل‌شده نام یا توصیف بصری کامل ندارد.');
+  if(ids.has(entity.id))throw new Error('شناسهٔ اجزای تحلیل‌شده تکراری است: '+entity.id);ids.add(entity.id);
+  const p=entity.position;
+  if(!p||!['x','y','width','height'].every(k=>Number.isFinite(p[k]))||p.x<0||p.y<0||p.width<=0||p.height<=0||p.x+p.width>1000||p.y+p.height>1000)throw new Error('جایگاه یا اندازهٔ جزء «'+entity.name+'» معتبر نیست.');
+  if(!['background','back','middle','front'].includes(entity.depth))throw new Error('ترتیب عمق جزء «'+entity.name+'» مشخص نیست.');
+ }
+ for(const relation of plan.relations||[]){
+  if(!ids.has(relation.subject)||!ids.has(relation.object)||typeof relation.relation!=='string')throw new Error('یکی از روابط مکانی به اجزای معتبر متصل نیست.');
+ }
+ if(!plan.composition||typeof plan.composition!=='object')throw new Error('راهبرد ترکیب‌بندی NAVI ناقص است.');
+ return plan;
+}
+async function requestNaviAnalysis(userPrompt,auth){
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:makeAnalysisInstruction(userPrompt),page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
+ let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل NAVI قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست موضوع را تجزیه کند.');
+ const plan=extractVisualPlan(data);if(!plan)throw new Error('NAVI به‌جای نقشهٔ اجزای صحنه، JSON معتبر تحویل نداد.');
+ return validateVisualPlan(plan);
+}
+function makeInstruction(userPrompt,plan){return [
+ 'تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. مرحلهٔ تحلیل قبلاً توسط NAVI انجام شده است؛ اکنون دقیقاً بر اساس نقشهٔ معنایی زیر، هر موجودیت را جداگانه طراحی کن و سپس همه را ترکیب کن.',
+ 'فقط بدنه JavaScript را برگردان؛ بدون Markdown، code fence، توضیح یا JSON. کد داخل تابع async اجرا می‌شود و ctx، canvas، width و height در دسترس هستند.',
+ 'نقشهٔ معنایی تأییدشده NAVI: '+JSON.stringify(plan),
+ 'اصل معماری اجباری: برای پس‌زمینه و هر موجودیت مستقل، یک لایه تصویری شفاف جدا بساز. برای هر موجودیت یک تابع ترسیم مستقل و اختصاصی تعریف کن؛ هر تابع باید فرم واقعی همان شیء را با جزئیات خودش بکشد، نه اینکه یک تابع عمومی با چند شکل هندسی را برای همه تکرار کند. برای هر لایه از OffscreenCanvas(1000,1000) و context مستقل استفاده کن، موجودیت را روی آن بکش، سپس با drawImage در مستطیل position مشخص‌شده در نقشه روی Canvas اصلی ترکیب کن. پس‌زمینه روی Canvas اصلی یا لایهٔ مستقل خودش رسم شود. هیچ موجودیت مهمی را در یک نقاشی یکپارچه و تفکیک‌نشده ادغام نکن.',
+ 'ترتیب ترکیب را از دور به نزدیک اجرا کن: background، back، middle، front. روابط مکانی در نقشه از اولویت بالاتری نسبت به چیدمان تزئینی برخوردارند. «داخل» یعنی شیء داخلی واقعاً داخل مرز شیء نگهدارنده قرار بگیرد؛ «روی» یعنی سطح تماس و هم‌پوشانی درست باشد؛ «کنار» یعنی فاصله و جهت طبیعی حفظ شود. برای مثال اگر تخم‌مرغ داخل ماهیتابه است، لایه ماهیتابه باید زیر لایه تخم‌مرغ باشد و تخم‌مرغ در محدوده داخلی آن قرار بگیرد.',
+ 'برای هر موجودیت از Canvas API، مسیرهای Bézier، منحنی‌های بسته، گرادیان چندمرحله‌ای، سایه تماس، نور جهت‌دار، پرسپکتیو و حجم استفاده کن. سطح هر لایه شفاف بماند؛ پس‌زمینه مستطیلی یا رنگ یکدست در لایه اشیاء نکش. سیلوئت، نسبت‌ها، جنس ماده و جزئیات هر شیء باید قابل‌شناسایی باشد.',
+ 'اگر یک موجودیت انسان است، تابع drawHumanFigure(ctx, options) را فقط برای همان لایهٔ انسان فراخوانی کن؛ این تابع کل پیکره را می‌سازد. اگر دست/بازو یا ابزار لازم است، فقط در صورتی جدا رسم کن که نقشهٔ اجزا آن را مشخص کرده باشد و اتصال طبیعی آناتومیک را حفظ کن. برای حیوان از این تابع استفاده نکن و آناتومی همان گونه را مستقل طراحی کن.',
+ 'هر موجودیت باید مستقل و قابل تشخیص باشد، اما تصویر نهایی باید یک صحنهٔ واحد با مقیاس، پرسپکتیو، نور و سایه سازگار باشد. اشیای مهم را با چند دایره، مستطیل، مثلث یا خط جایگزین نکن. شکل هندسی فقط برای اجزای واقعی فرم و جزئیات مجاز است.',
+ 'از هیچ قالب موضوعی از پیش‌نوشته‌شده یا کد hardcode برای موضوع خاص استفاده نکن. همین نقشهٔ NAVI باید تعیین کند چه توابع و لایه‌هایی ساخته شوند. کد طراحی را برای همین درخواست تولید کن.',
+ 'اندازه Canvas برابر 1000×1000 است. از window، document، شبکه، storage، فایل، SVG یا منابع خارجی استفاده نکن. OffscreenCanvas و CanvasRenderingContext2D مجازند.',
+ 'پیش از پایان، نقشه را با خروجی تطبیق بده: تمام موجودیت‌ها رسم شده باشند، روابط داخل/روی/کنار رعایت شده باشند، هیچ جزء مهمی حذف نشده باشد، هم‌پوشانی و نور و سایه سازگار باشند و سوژه در نگاه اول قابل تشخیص باشد. اگر اشکالی دیدی، کد را پیش از تحویل اصلاح کن.',
+ 'درخواست اصلی: '+userPrompt
+].join('\\n\\n')}
 async function requestCanvasCode(message,auth){
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
@@ -261,15 +320,19 @@ design.addEventListener('click',async()=>{
  design.disabled=true;download.disabled=true;makeVideo.disabled=true;makePartsVideo.disabled=true;
  setStatus('NAVI در حال نوشتن کد مستقیم طراحی Canvas است...');contract.textContent='در انتظار کد JavaScript از NAVI...';
  try{
-  let code=await requestCanvasCode(makeInstruction(userPrompt),auth);
+  setStatus('مرحلهٔ ۱ از ۲: NAVI در حال تجزیهٔ موضوع و تعیین اشیاء مستقل و روابط مکانی است...');
+  const plan=await requestNaviAnalysis(userPrompt,auth);
+  contract.textContent='نقشهٔ معنایی NAVI:\\n'+JSON.stringify(plan,null,2)+'\\n\\nدر انتظار کد ترسیم مستقل هر جزء...';
+  setStatus('NAVI تعداد '+plan.entities.length+' جزء مستقل را شناسایی کرد؛ مرحلهٔ ۲: طراحی جداگانهٔ اجزاء و ترکیب صحنه...');
+  let code=await requestCanvasCode(makeInstruction(userPrompt,plan),auth);
   try{await paintCode(code)}
   catch(firstError){
-   setStatus('کد اولیه خطای اجرایی داشت؛ NAVI در حال اصلاح همان کد است...');
+   setStatus('یکی از لایه‌های ترسیم خطا داشت؛ NAVI در حال اصلاح کد همان صحنه است...');
    code=await repairCanvasCode(userPrompt,code,firstError,auth);
    await paintCode(code);
   }
-  contract.textContent=code;
-  setStatus('کد JavaScript تولیدشده توسط NAVI مستقیماً روی Canvas اجرا شد.','good');
+  contract.textContent='نقشهٔ معنایی NAVI:\\n'+JSON.stringify(plan,null,2)+'\\n\\nکد ترسیم تولیدشده توسط NAVI:\\n'+code;
+  setStatus('NAVI موضوع را تجزیه کرد، '+plan.entities.length+' جزء را جداگانه طراحی کرد و لایه‌ها را روی Canvas ترکیب کرد.','good');
  }catch(error){setStatus(error.message||'خطای نامشخص در طراحی.','error')}
  finally{design.disabled=false}
 });
