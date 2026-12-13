@@ -126,22 +126,32 @@ function renderMotionObjects(ctx,objects,seconds,motionDepth=0){
   renderMotionObjects(ctx,o.children,seconds,nextMotionDepth);ctx.restore();
  }
 }
-function readSessionValue(key){
+function readValidSession(storage){
  try{
-  const persistent=localStorage.getItem(key);
-  if(persistent!==null)return persistent;
-  const legacy=sessionStorage.getItem(key);
-  if(legacy!==null){try{localStorage.setItem(key,legacy);sessionStorage.removeItem(key)}catch(_){}}
-  return legacy;
- }catch(_){try{return sessionStorage.getItem(key)}catch(__){return null}}
+  const value=storage.getItem(TOKEN_KEY);
+  const expiry=Number(storage.getItem(EXPIRY_KEY)||0);
+  return value&&Number.isFinite(expiry)&&expiry>Date.now()?{value,expiry}:null;
+ }catch(_){return null}
 }
 function token(){
- const t=readSessionValue(TOKEN_KEY),e=Number(readSessionValue(EXPIRY_KEY)||0);
- return t&&Number.isFinite(e)&&e>Date.now()?t:null;
+ // Validate token and expiry as a pair in each storage area. Reading each key
+ // independently can combine stale localStorage data with a valid legacy session.
+ const persistent=readValidSession(localStorage);
+ if(persistent)return persistent.value;
+ const legacy=readValidSession(sessionStorage);
+ if(!legacy)return null;
+ // Migrate only a complete, unexpired legacy session; never migrate partial values.
+ try{
+  localStorage.setItem(TOKEN_KEY,legacy.value);
+  localStorage.setItem(EXPIRY_KEY,String(legacy.expiry));
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(EXPIRY_KEY);
+ }catch(_){}
+ return legacy.value;
 }
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
 // Resolve the initial status immediately after the session helpers are available.
-if(token())setStatus('نشست ورود NAVA در این صفحه شناسایی شد؛ موضوعت را بنویس و طراحی را اجرا کن.','good');else setStatus('نشست ورود NAVA در این صفحه شناسایی نشد. هنوز علت مشخص نیست؛ برای تشخیص، وضعیت نشست را بررسی می‌کنیم.','error');
+if(token())setStatus('نشست ورود NAVA در این صفحه شناسایی شد؛ موضوعت را بنویس و طراحی را اجرا کن.','good');else setStatus('نشست معتبر NAVA در این صفحه پیدا نشد. ابتدا در صفحه اصلی NAVA وارد حساب شو و سپس همین صفحه را دوباره باز کن.','error');
 function extractJson(value){
  if(value&&typeof value==='object'){
   if(value.schema==='nava.canvas.scene.v1')return value;
