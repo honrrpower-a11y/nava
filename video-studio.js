@@ -1944,22 +1944,40 @@
     draw(plan.scenes[0]);reason.textContent=String(plan.scenes[0].graphicReason||"برداشت تصویری اول");panel.hidden=false;
   }
   function applyNaviGraphicTestReply(reply,provider=null){
-    const raw=String(reply||"").trim();let plan=null;
-    const blocks=[raw].concat(Array.from(raw.matchAll(/\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60/gi),m=>m[1]));
-    for(const textBlock of blocks){
-      for(let start=textBlock.indexOf("{");start>=0;start=textBlock.indexOf("{",start+1)){
-        let depth=0,inString=false,escaped=false;
-        for(let i=start;i<textBlock.length;i++){
-          const ch=textBlock[i];
-          if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
-          if(ch==='"'){inString=true;continue;}
-          if(ch==="{")depth++;else if(ch==="}")depth--;
-          if(depth===0){try{const parsed=JSON.parse(textBlock.slice(start,i+1));if(parsed&&parsed.schema==="nava.video.scene-plan.v1"&&Array.isArray(parsed.scenes)){plan=parsed;break;}}catch(e){}break;}
+    const planKeys=["reply","scenePlan","videoPlan","plan","payload","data","result","response","output","content","text"];
+    const findPlan=(value,depth=0)=>{
+      if(depth>8||value==null)return null;
+      if(typeof value==="string"){
+        const source=value.trim().replace(/^\uFEFF/,"");
+        if(!source||source.length>160000)return null;
+        const fenced=source.match(/^\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60$/i);
+        const candidates=[fenced?fenced[1]:source];
+        for(const candidate of candidates){
+          try{const parsed=JSON.parse(candidate);const found=findPlan(parsed,depth+1);if(found)return found;}catch(e){}
+          // Also accept a JSON object embedded in a short explanatory wrapper.
+          for(let start=candidate.indexOf("{");start>=0;start=candidate.indexOf("{",start+1)){
+            let level=0,inString=false,escaped=false;
+            for(let i=start;i<candidate.length;i++){
+              const ch=candidate[i];
+              if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
+              if(ch==='"'){inString=true;continue;}
+              if(ch==="{")level++;else if(ch==="}")level--;
+              if(level===0){
+                try{const parsed=JSON.parse(candidate.slice(start,i+1));const found=findPlan(parsed,depth+1);if(found)return found;}catch(e){}
+                break;
+              }
+            }
+          }
         }
-        if(plan)break;
+        return null;
       }
-      if(plan)break;
-    }
+      if(Array.isArray(value)){for(const item of value){const found=findPlan(item,depth+1);if(found)return found;}return null;}
+      if(typeof value!=="object")return null;
+      if(value.schema==="nava.video.scene-plan.v1"&&Array.isArray(value.scenes))return value;
+      for(const key of planKeys){if(value[key]!==undefined){const found=findPlan(value[key],depth+1);if(found)return found;}}
+      return null;
+    };
+    const plan=findPlan(reply);
     const error=validateNaviGraphicTestPlan(plan);
     if(error){finishNaviGraphicTest("طرح آزمایشی پذیرفته نشد: "+error);return false;}
     try{showNaviGraphicTest(plan);}catch(error){finishNaviGraphicTest("نمایش مستقل طرح ناموفق بود: "+String(error.message||"خطای Canvas"));return false;}

@@ -134,6 +134,17 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.doesNotMatch(experiment, /storyCards\(|drawFrame\(|updateReady\(|addStoryBtn/);
 });
 
+test("isolated NAVI graphic test extracts plans nested in provider envelopes", () => {
+  const start = video.indexOf("  function applyNaviGraphicTestReply");
+  const end = video.indexOf('  naviGraphicTestBtn?.addEventListener', start);
+  assert.ok(start >= 0 && end > start);
+  const parser = video.slice(start, end);
+  assert.match(parser, /const findPlan=\(value,depth=0\)=>/);
+  assert.match(parser, /planKeys=\["reply","scenePlan","videoPlan","plan","payload","data","result","response","output","content","text"\]/);
+  assert.match(parser, /value\.schema==="nava\.video\.scene-plan\.v1"&&Array\.isArray\(value\.scenes\)/);
+  assert.match(parser, /findPlan\(reply\)/);
+});
+
 test("isolated NAVI graphic preview executes layered Canvas surface styling", () => {
   const start = video.indexOf("  function showNaviGraphicTest(plan)");
   const end = video.indexOf("  function applyNaviGraphicTestReply", start);
