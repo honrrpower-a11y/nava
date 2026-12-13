@@ -2769,6 +2769,10 @@ export function shouldRetryNaviGeminiError(error) {
 export function classifyNaviGeminiError(error) {
   const status = Number(error?.httpStatus) || null;
   if (error?.provider === "openrouter") {
+    if (error?.providerFinishReason === "length") return {
+      code: "OPENROUTER_REASONING_BUDGET",
+      message: "مدل جایگزین بخش عمده بودجه خروجی را صرف استدلال کرد و طرح گرافیکی نساخت؛ این خطا به‌تنهایی نشانه خرابی کلید یا دسترسی OpenRouter نیست."
+    };
     if (status === 401 || status === 403) return { code: "OPENROUTER_AUTH_CONFIG", message: "اتصال جایگزین NAVI به OpenRouter نیاز به بررسی کلید دسترسی دارد." };
     if (status === 429) return { code: "OPENROUTER_RATE_LIMIT", message: "سهمیه یا محدودیت درخواست OpenRouter نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن." };
     return { code: "OPENROUTER_PROVIDER_ERROR", message: "مدل جایگزین OpenRouter هم پاسخ معتبر نداد؛ تنظیمات اتصال یا دسترسی مدل باید بررسی شود." };
@@ -3047,9 +3051,13 @@ async function requestOpenRouterModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        // Free-model routing can select reasoning models. Keep their hidden
-        // reasoning budget low so it cannot consume the entire visible output.
-        ...(graphicTest ? { reasoning: { effort: "low" } } : {}),
+        // NVIDIA Nemotron enables thinking in its chat template by default.
+        // OpenRouter's generic low-effort hint is not sufficient for this
+        // provider: explicitly disable thinking so graphic JSON uses the
+        // completion budget for visible output.
+        ...(graphicTest && String(model).toLowerCase().startsWith("nvidia/nemotron")
+          ? { provider: { options: { chat_template_kwargs: { enable_thinking: false } } } }
+          : graphicTest ? { reasoning: { effort: "low" } } : {}),
         max_tokens: graphicTest ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
