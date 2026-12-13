@@ -120,8 +120,11 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.match(experiment, /function validateNaviGraphicTestPlan/);
   assert.match(experiment, /function showNaviGraphicTest/);
   assert.match(experiment, /document\.createElement\("canvas"\)/);
-  assert.match(experiment, /plan\.scenes\.length!==1/);
-  assert.match(experiment, /دست‌کم یک مسیر در graphicElements/);
+  assert.match(experiment, /plan\.scenes\.length<1\|\|plan\.scenes\.length>4/);
+  assert.match(experiment, /هر برداشت باید دست‌کم یک مسیر در graphicElements/);
+  assert.match(experiment, /Normalize optional shadow values/);
+  assert.match(experiment, /shadow\.blur=bounded/);
+  assert.doesNotMatch(experiment, /graphicTestRepairAttempted.*navaVideoNaviRequest/);
   assert.match(experiment, /commands\.length<2\|\|commands\.length>64/);
   assert.match(experiment, /از کلیدهای layers یا elements استفاده نکن/);
   assert.doesNotMatch(experiment, /storyCards\(|drawFrame\(|updateReady\(|addStoryBtn/);
