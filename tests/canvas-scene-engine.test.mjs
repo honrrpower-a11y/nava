@@ -113,3 +113,23 @@ test('rejects invalid tapered organic geometry',()=>{
  const bad={objects:[{id:'bad-limb',type:'taperedPath',points:[{x:0,y:0},{x:1,y:1}],startWidth:0,endWidth:-2}]};
  assert.equal(engine.validate(bad).ok,false);
 });
+
+test('composition brain flags undersized or ungrouped main subjects and accepts coherent semantic composition',()=>{
+ const source=fs.readFileSync(new URL('../canvas-composition-brain.js',import.meta.url),'utf8');
+ const browser={};vm.runInNewContext(source,{window:browser});
+ const brain=browser.NavaCanvasCompositionBrain;
+ const weak=brain.assess({analysis:{entities:[{id:'person'}]},scene:{objects:[{id:'head',type:'circle',x:500,y:300,radius:20}]}});
+ assert.equal(weak.shouldRevise,true);
+ assert.ok(weak.issues.some(x=>x.includes('گروه معنایی')));
+ const good=brain.assess({analysis:{entities:[{id:'person',parts:['head','body','legs']}]},scene:{objects:[
+  {id:'bg',type:'group',role:'background',children:[{id:'sky',type:'rect',x:0,y:0,width:1000,height:1000,fill:'#ddd'}]},
+  {id:'person',type:'group',role:'main-subject',children:[
+   {id:'head',type:'circle',x:500,y:250,radius:65},
+   {id:'body',type:'path',commands:[{op:'M',p:[440,330]},{op:'L',p:[560,330]},{op:'L',p:[550,650]},{op:'L',p:[450,650]},{op:'Z',p:[]}]},
+   {id:'leg1',type:'taperedPath',points:[{x:470,y:620},{x:450,y:700},{x:430,y:780},{x:420,y:850}],startWidth:40,endWidth:14},
+   {id:'leg2',type:'taperedPath',points:[{x:530,y:620},{x:550,y:700},{x:570,y:780},{x:580,y:850}],startWidth:40,endWidth:14}
+  ]}
+ ]}});
+ assert.equal(good.shouldRevise,false);
+ assert.ok(good.score>=85);
+});
