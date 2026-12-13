@@ -354,7 +354,8 @@ design.addEventListener('click',async()=>{
   const plan=await requestNaviAnalysis(userPrompt,auth);
   contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nدر انتظار کد ترسیم مستقل هر جزء...';
   setStatus('NAVI تعداد '+plan.entities.length+' جزء مستقل را شناسایی کرد؛ مرحلهٔ ۲: طراحی جداگانهٔ اجزاء و ترکیب صحنه...');
-  let code=await requestCanvasCode(makeInstruction(userPrompt,plan),auth);\n  setStatus('مرحلهٔ بازبینی: NAVI کد خودش را با نقشه تطبیق می‌دهد و اجزای ناقص را اصلاح می‌کند...');\n  code=await reviewAndImproveCanvasCode(userPrompt,code,auth,plan);
+  let code=await requestCanvasCode(makeInstruction(userPrompt,plan),auth);
+  setStatus('مرحلهٔ بازبینی: NAVI کد خودش را با نقشه تطبیق می‌دهد و اجزای ناقص را اصلاح می‌کند...');\n  code=await reviewAndImproveCanvasCode(userPrompt,code,auth,plan);
   try{await paintCode(code)}
   catch(firstError){
    setStatus('یکی از لایه‌های ترسیم خطا داشت؛ NAVI در حال اصلاح کد همان صحنه است...');
