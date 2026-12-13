@@ -14,7 +14,7 @@ function drawHumanFigure(ctx, options){
  const pants=options.pants||'#263b57',pantsLight=options.pantsLight||'#496887';
  const shoe=options.shoes||'#e6e0d2',hair=options.hair||'#302a28';
  const outline=options.outline||'#282b30';
- const P={
+ let P={
  run:{head:[135,57],neck:[132,111],shoulderL:[105,139],shoulderR:[158,143],hipL:[113,257],hipR:[151,260],
   armL:[[105,145],[78,176],[58,158]],armR:[[158,147],[184,176],[170,198]],
   legL:[[116,258],[76,310],[48,270]],legR:[[150,260],[194,305],[236,344]]},
@@ -28,6 +28,13 @@ function drawHumanFigure(ctx, options){
   armL:[[103,145],[83,208],[78,267]],armR:[[155,145],[195,115],[207,68]],
   legL:[[116,258],[110,335],[108,397]],legR:[[148,258],[154,335],[158,397]]}
  }[pose];
+ // NAVI may provide articulated joint coordinates for actions not covered by the presets.
+ // Coordinates remain local to the same 260 x 440 anatomical figure.
+ const validLimb=value=>Array.isArray(value)&&value.length===3&&value.every(point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite));
+ if(validLimb(options.leftArm))P.armL=options.leftArm;
+ if(validLimb(options.rightArm))P.armR=options.rightArm;
+ if(validLimb(options.leftLeg))P.legL=options.leftLeg;
+ if(validLimb(options.rightLeg))P.legR=options.rightLeg;
  const mirror=p=>[130+(p[0]-130)*facing,p[1]];
  const pt=p=>mirror(p);
  const limb=(a,b,w1,w2,color,highlight)=>{

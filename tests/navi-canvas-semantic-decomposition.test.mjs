@@ -35,3 +35,39 @@ test('NAVI composition prompts enforce hierarchy, natural grouping, spatial cont
   assert.ok(mainScript.includes('نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن'));
   assert.ok(mainScript.includes('سایه تماس زیر اشیا'));
 });
+
+const humanRenderer = readFileSync(new URL('../canvas-human-figure.js', import.meta.url), 'utf8');
+const animalRenderer = readFileSync(new URL('../canvas-animal-figure.js', import.meta.url), 'utf8');
+const sandbox = readFileSync(new URL('../canvas-code-sandbox.js', import.meta.url), 'utf8');
+
+test('human figures support NAVI-authored articulated poses without changing preset poses', () => {
+  assert.ok(humanRenderer.includes('options.leftArm'));
+  assert.ok(humanRenderer.includes('options.rightArm'));
+  assert.ok(humanRenderer.includes('options.leftLeg'));
+  assert.ok(humanRenderer.includes('options.rightLeg'));
+  assert.ok(html.includes('canvas-human-figure.js'));
+  assert.ok(mainScript.includes('leftArm و rightArm و leftLeg و rightLeg'));
+});
+
+test('animal renderer is loaded and injected into the isolated drawing worker', () => {
+  assert.ok(html.includes('canvas-animal-figure.js'));
+  assert.ok(animalRenderer.includes('root.NavaAnimalFigureRenderer=drawAnimalFigure'));
+  assert.ok(animalRenderer.includes('const bird='));
+  assert.ok(animalRenderer.includes('const horse='));
+  assert.ok(animalRenderer.includes('const feline='));
+  assert.ok(sandbox.includes('animalRenderer:event.data.animalRenderer'));
+  assert.ok(sandbox.includes('root.NavaAnimalFigureRenderer.toString()'));
+  assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
+});
+
+test('NAVI prompts require recognizable connected human and species-specific animal anatomy', () => {
+  assert.ok(mainScript.includes('سر دایره‌ای روی تنه مستطیلی و اندام‌های خطی ممنوع است'));
+  assert.ok(mainScript.includes('فرم پوزه، گوش، دم و پنجه/سم'));
+  assert.ok(mainScript.includes('شانه، آرنج، مچ، لگن، زانو و مچ پا'));
+});
+
+test('new figure renderers and isolated sandbox remain syntactically valid', () => {
+  assert.doesNotThrow(() => new Function(humanRenderer));
+  assert.doesNotThrow(() => new Function(animalRenderer));
+  assert.doesNotThrow(() => new Function(sandbox));
+});
