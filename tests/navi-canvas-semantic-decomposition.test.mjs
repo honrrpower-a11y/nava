@@ -20,7 +20,7 @@ test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
 test('each semantic entity is instructed to render on an independent transparent layer', () => {
   assert.ok(mainScript.includes('OffscreenCanvas(1000,1000)'));
   assert.ok(mainScript.includes('drawImage'));
-  assert.ok(mainScript.includes('background، back، middle، front'));
+  assert.ok(mainScript.includes('ترتیب background، back، middle، front'));
   assert.ok(mainScript.includes('روابط داخل/روی/کنار'));
 });
 
@@ -31,9 +31,12 @@ test('the Canvas page script remains syntactically valid', () => {
 test('NAVI composition prompts enforce hierarchy, natural grouping, spatial contact, and breathing room', () => {
   assert.ok(mainScript.includes('یک سوژه اصلی با بیشترین وزن بصری'));
   assert.ok(mainScript.includes('از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن'));
-  assert.ok(mainScript.includes('قواعد کارگردانی صحنه'));
   assert.ok(mainScript.includes('نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن'));
   assert.ok(mainScript.includes('سایه تماس زیر اشیا'));
+  assert.ok(mainScript.includes('اشیای ضروری هم‌زمان واضح و بدون انسداد دیده شوند'));
+  assert.ok(mainScript.includes('compactCanvasPlan'));
+  assert.ok(mainScript.includes('async function repairCanvasCode'));
+  assert.ok(mainScript.includes('کد کامل JavaScript تازه و اصلاح‌شده بساز'));
 });
 
 const humanRenderer = readFileSync(new URL('../canvas-human-figure.js', import.meta.url), 'utf8');
