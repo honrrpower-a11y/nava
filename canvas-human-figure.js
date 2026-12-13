@@ -49,7 +49,7 @@ function drawHumanFigure(ctx, options){
   for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(h[0]+4*facing+i*1.5*facing,h[1]+5);ctx.lineTo(h[0]+(8+i*2)*facing,h[1]+12+(i%2)*2);ctx.strokeStyle=skinLight;ctx.lineWidth=2;ctx.stroke()}
  };
  ctx.save();ctx.translate(Number(options.x)||500,Number(options.y)||850);ctx.scale(scale,scale);
- ctx.save();ctx.scale(facing,1);
+ ctx.save();
  // Soft contact shadow
  ctx.beginPath();ctx.ellipse(130,414,105,13,0,0,Math.PI*2);ctx.fillStyle='rgba(25,27,30,.18)';ctx.fill();
  // Rear leg and foot
