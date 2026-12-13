@@ -453,14 +453,13 @@ async function renderStoryboardVideo(animateChef=false){
   source.close();source=null;await output.finalize();
   const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('فایل ویدیوی نهایی خالی است.');
   const extension=isMp4?'mp4':'webm',blob=new Blob([buffer],{type:isMp4?'video/mp4':'video/webm'});
-  if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);
   if(animateChef){if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;downloadStoryboardMotionVideo.href=storyboardMotionVideoUrl;downloadStoryboardMotionVideo.download='navi-chef-drift.'+extension;downloadStoryboardMotionVideo.textContent='دریافت نسخه با حرکت آشپز ('+extension.toUpperCase()+')';downloadStoryboardMotionVideo.hidden=false;setStoryboardMotionStatus('نسخه دوم با حرکت بسیار ملایم آشپز آماده شد؛ آشپزخانه ثابت است و ویدیوی اصلی محفوظ مانده.','good');}
-  else{storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;setStoryboardVideoStatus('ویدیوی یکپارچه '+storyboardImageFrames.length+' صحنه‌ای آماده شد؛ مدت تقریبی '+totalDuration+' ثانیه.','good');makePartsVideo.disabled=false;setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ حالا نسخه با حرکت ملایم آشپز را بساز.','good');}
+  else{if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;setStoryboardVideoStatus('ویدیوی یکپارچه '+storyboardImageFrames.length+' صحنه‌ای آماده شد؛ مدت تقریبی '+totalDuration+' ثانیه.','good');makePartsVideo.disabled=false;setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ حالا نسخه با حرکت ملایم آشپز را بساز.','good');}
  }catch(error){
   try{source?.close()}catch(_){}
   try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
   setStoryboardVideoStatus(error.message||'ساخت ویدیوی صحنه‌ها ناموفق بود.','error');
- }finally{makeStoryboardVideo.disabled=storyboardImageFrames.length<2}
+ }finally{makeStoryboardVideo.disabled=storyboardImageFrames.length<2;makePartsVideo.disabled=storyboardImageFrames.length<2||!storyboardVideoUrl}
 }
 
 function hasMotionGroup(objects){
@@ -803,7 +802,7 @@ buildStoryboard.addEventListener('click',async()=>{
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
  buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBackgroundCanvas=null;storyboardCharacterCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;downloadStoryboardMotionVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=null;
  if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=null;
- setStoryboardMotionStatus('ابتدا صحنه‌ها را بساز و ویدیوی نهایی را ترکیب کن.');
+ setStoryboardMotionStatus('ابتدا صحنه‌ها را بساز و ویدیوی اصلی را ترکیب کن.');
  try{
   setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
   const story=await requestStoryboardOutline(userPrompt,auth);
