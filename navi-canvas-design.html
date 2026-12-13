@@ -500,6 +500,38 @@ function addStoryboardFrame(scene,index,imageUrl){
  const link=document.createElement('a');link.href=imageUrl;link.download='navi-story-scene-'+(index+1)+'.png';link.textContent='ذخیره این صحنه PNG';
  card.append(image,heading,description,link);storyboardFrames.append(card);
 }
+async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth,continuity){
+ let lastError=null;
+ for(let attempt=0;attempt<3;attempt++){
+  const attemptLabel=attempt===0?'':(' — تلاش خودکار '+(attempt+1)+' از 3');
+  setStoryboardStatus('در حال طراحی صحنه '+(index+1)+' از '+total+' — '+scene.title+attemptLabel);
+  const isolatedCanvas=document.createElement('canvas');
+  isolatedCanvas.width=1000;isolatedCanvas.height=1000;
+  const isolatedContext=isolatedCanvas.getContext('2d');
+  isolatedContext.fillStyle='#f1eadb';isolatedContext.fillRect(0,0,1000,1000);
+  try{
+   let prompt=scenePrompt;
+   if(lastError){
+    prompt+=[
+     'اصلاح خودکار صحنه '+(index+1)+': تلاش قبلی در یکی از مراحل تحلیل، تولید کد یا اجرای Canvas شکست خورد.',
+     'شرح خطای قبلی: '+String(lastError.message||lastError).slice(0,500),
+     'همین صحنه را از نو و مستقل اصلاح کن؛ ساختار کلی داستان، هویت شخصیت، محیط ثابت، اشیاء ضروری و کنش اصلی را تغییر نده. پاسخ باید قابل اجرا و کامل باشد.'
+    ].join('\\n\\n');
+   }
+   const plan=await requestNaviAnalysis(prompt,auth);
+   const code=await requestCanvasCode(makeInstruction(prompt,plan),auth);
+   await window.NavaCanvasCodeSandbox.render(code,isolatedCanvas);
+   const imageUrl=isolatedCanvas.toDataURL('image/png');
+   if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر PNG این صحنه خالی تولید شد.');
+   addStoryboardFrame(scene,index,imageUrl);
+   return true;
+  }catch(error){
+   lastError=error;
+   if(attempt<2)setStoryboardStatus('صحنه '+(index+1)+' خطا داشت؛ NAVI همان صحنه را خودکار اصلاح و دوباره اجرا می‌کند ('+(attempt+1)+' از 2)...');
+  }
+ }
+ throw new Error('پس از 3 تلاش، صحنه '+(index+1)+' ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
+}
 buildStoryboard.addEventListener('click',async()=>{
  const userPrompt=storyPromptEl.value.trim();
  if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
@@ -510,6 +542,7 @@ buildStoryboard.addEventListener('click',async()=>{
   const story=await requestStoryboardOutline(userPrompt,auth);
   storyboardContract.textContent=JSON.stringify(story,null,2);
   const continuity=story.continuity.slice(0,2200);
+  const failedScenes=[];
   for(let index=0;index<story.scenes.length;index++){
    const scene=story.scenes[index];
    const scenePrompt=[
@@ -522,15 +555,22 @@ buildStoryboard.addEventListener('click',async()=>{
     'این تصویر باید همان شخصیت صحنه‌های دیگر باشد، نه یک برداشت تازه. شناسه‌های شخصیت را حفظ کن و فرم صورت، فاصله چشم‌ها، بینی، دهان، مو، ریش، رنگ پوست، لباس و تناسب اندام را تغییر نده. اگر برای این لحظه بدن باید بچرخد، فقط ژست و جهت بدن تغییر کند؛ هویت چهره ثابت بماند. هیچ شخصیت جدید یا نسخه جایگزین نساز. محیط و زاویه دوربین نیز ثابت؛ فقط کنش همین صحنه تغییر کند. هر شیء ضروری واضح و بدون انسداد باشد.',
     'قانون قطعی آناتومی برای هر شخصیت انسانی: دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو کف پا/کفش بساز. هر دو پا باید از لگن به ران، زانو، ساق، مچ و کف پا اتصال پیوسته داشته باشند؛ هر دو پا و کفش کامل در کادر دیده شوند. هیچ پا، ساق یا کفشی را حذف، با پای دیگر ادغام، پشت کادر قطع یا به شکل خط ساده ترسیم نکن. هر دو دست نیز از شانه تا کف دست پیوسته و متعلق به همان بدن باشند؛ دست اضافه یا شناور ممنوع. اگر عضوی پشت بدن یا وسیله قرار می‌گیرد، همان‌جا پنهان بماند و نسخه دیگری از آن ساخته نشود. دست‌ها و پاهای فعال فقط در محل تماس واقعی با اشیا قرار بگیرند؛ اندام غیرفعال در وضعیت طبیعی و متصل بماند. قاب‌بندی تمام‌قد باشد و سر تا کف هر دو پا را در تصویر جا بده.'
    ].join('\\n\\n');
-   setStoryboardStatus('مرحله ۲: در حال طراحی صحنه '+(index+1)+' از '+story.scenes.length+' — '+scene.title+' ...');
-   const plan=await requestNaviAnalysis(scenePrompt,auth);
-   const code=await requestCanvasCode(makeInstruction(scenePrompt,plan),auth);
-   await window.NavaCanvasCodeSandbox.render(code,canvas);
-   const imageUrl=canvas.toDataURL('image/png');
-   addStoryboardFrame(scene,index,imageUrl);
+   try{
+    await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity);
+   }catch(sceneError){
+    failedScenes.push({index,title:scene.title,error:sceneError.message||String(sceneError)});
+    setStoryboardStatus('صحنه '+(index+1)+' پس از اصلاح خودکار هم ناموفق بود؛ بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند.','error');
+   }
   }
-  makeStoryboardVideo.disabled=storyboardImageFrames.length<2;setStoryboardVideoStatus('همه صحنه‌ها آماده‌اند؛ حالا می‌توانی آن‌ها را در یک ویدیو ترکیب کنی.','good');
-  setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ '+story.scenes.length+' صحنه مستقل ساخته شد. هر صحنه را جداگانه می‌توانی به PNG ذخیره کنی.','good');
+  makeStoryboardVideo.disabled=storyboardImageFrames.length<2;
+  if(storyboardImageFrames.length>=2)setStoryboardVideoStatus('صحنه‌های موفق آماده‌اند؛ می‌توانی آن‌ها را در یک ویدیو ترکیب کنی.','good');
+  else setStoryboardVideoStatus('برای ساخت ویدیو حداقل دو صحنه موفق لازم است.','error');
+  if(failedScenes.length){
+   const failedText=failedScenes.map(item=>'صحنه '+(item.index+1)+' («'+item.title+'»): '+item.error).join(' | ');
+   setStoryboardStatus(storyboardImageFrames.length+' صحنه از '+story.scenes.length+' صحنه ساخته شد؛ '+failedScenes.length+' صحنه بعد از 3 تلاش ناموفق ماند. '+failedText,'error');
+  }else{
+   setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ هر '+storyboardImageFrames.length+' صحنه مستقل ساخته شد.','good');
+  }
  }catch(error){setStoryboardStatus(error.message||'ساخت توالی صحنه‌ها ناموفق بود.','error')}
  finally{buildStoryboard.disabled=false;design.disabled=false}
 });

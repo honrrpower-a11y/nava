@@ -62,15 +62,21 @@ test('storyboard scenes can be combined into one encoded video with transitions'
   assert.ok(mainScript.includes('navi-storyboard.'));
 });
 
-test('storyboard renders and stores each scene independently without invoking video generation', () => {
+test('storyboard retries a failed scene in isolation and continues with remaining scenes', () => {
   const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
   const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
   const handler = mainScript.slice(start, end);
-  assert.ok(handler.includes('requestNaviAnalysis(scenePrompt,auth)'));
-  assert.ok(handler.includes('requestCanvasCode(makeInstruction(scenePrompt,plan),auth)'));
-  assert.ok(handler.includes('NavaCanvasCodeSandbox.render(code,canvas)'));
-  assert.ok(handler.includes("canvas.toDataURL('image/png')"));
-  assert.ok(handler.includes('addStoryboardFrame(scene,index,imageUrl)'));
+  assert.ok(mainScript.includes('async function renderStoryboardSceneWithRetry'));
+  assert.ok(mainScript.includes('for(let attempt=0;attempt<3;attempt++)'));
+  assert.ok(mainScript.includes('اصلاح خودکار صحنه'));
+  assert.ok(mainScript.includes('همین صحنه را از نو و مستقل اصلاح کن'));
+  assert.ok(mainScript.includes('const isolatedCanvas=document.createElement(\'canvas\')'));
+  assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,isolatedCanvas)'));
+  assert.ok(mainScript.includes('isolatedCanvas.toDataURL(\'image/png\')'));
+  assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity)'));
+  assert.ok(handler.includes('failedScenes.push'));
+  assert.ok(handler.includes('بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند'));
+  assert.ok(handler.includes('storyboardImageFrames.length>=2'));
   assert.ok(!handler.includes('renderCanvasVideo'));
   assert.ok(!handler.includes('video-studio.js'));
 });
