@@ -4712,8 +4712,14 @@ async function sendMessageToNavi(options = {}) {
 
     if (!response.ok || !data.success) {
       if (options.videoPlan === true) {
-        const failureMessage=String(data.error||data.diagnostic||"سرویس تحلیل چندتصویری NAVI پاسخ موفق نداد.").slice(0,260);
-        throw new Error(failureMessage+(data.requestId?" | کد پیگیری: "+data.requestId:""));
+        const failureMessage=String(data.error||data.diagnostic||"سرویس تحلیل NAVI پاسخ موفق نداد.").slice(0,220);
+        const provider=data.providerDiagnostic&&typeof data.providerDiagnostic==="object"?data.providerDiagnostic:null;
+        const providerDetails=provider?[
+          Number(provider.status)?"HTTP OpenRouter: "+Number(provider.status):"",
+          provider.code?"کد ارائه‌دهنده: "+String(provider.code).slice(0,80):"",
+          provider.message?"جزئیات: "+String(provider.message).slice(0,180):""
+        ].filter(Boolean).join(" | "):"";
+        throw new Error(failureMessage+(providerDetails?" | "+providerDetails:"")+(data.requestId?" | کد پیگیری: "+data.requestId:""));
       }
       if (selectedImage && localImageContext) {
         const reason = String(data.error || "سرویس تحلیل معنایی موقتاً در دسترس نیست.").slice(0, 220);
