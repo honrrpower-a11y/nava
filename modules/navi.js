@@ -3187,9 +3187,22 @@ export async function requestGemini({
   };
   if (graphicTest) {
     if (!openRouterApiKey) throw new Error("OpenRouter is required for the isolated NAVI graphic test but is not configured.");
-    const result = await requestOpenRouterModel({
-      ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
-    });
+    let result;
+    try {
+      result = await requestOpenRouterModel({
+        ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
+      });
+    } catch (firstError) {
+      // A single bounded retry handles transient gateway/provider failures
+      // without creating an unbounded retry loop or hiding permanent errors.
+      const transientStatus = [408, 425, 429, 500, 502, 503, 504].includes(Number(firstError?.httpStatus));
+      const transientNetwork = firstError?.name === "AbortError" || firstError instanceof TypeError;
+      if (!transientStatus && !transientNetwork) throw firstError;
+      await new Promise(resolve => setTimeout(resolve, 700));
+      result = await requestOpenRouterModel({
+        ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
+      });
+    }
     return { ...result, provider: { name: "openrouter", model: openRouterModel } };
   }
   if (!apiKey) {
