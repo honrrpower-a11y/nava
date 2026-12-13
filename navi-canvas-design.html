@@ -466,6 +466,24 @@ async function renderStoryboardVideo(){
  }finally{makeStoryboardVideo.disabled=storyboardImageFrames.length<2}
 }
 
+function hasMotionGroup(objects){
+ for(const object of objects||[]){
+  if(object.type==='group'){
+   if(object.motion&&['sway','wave'].includes(object.motion.type)&&object.motion.pivot&&Number.isFinite(object.motion.pivot.x)&&Number.isFinite(object.motion.pivot.y))return true;
+   if(hasMotionGroup(object.children))return true;
+  }
+ }
+ return false;
+}
+function validateHandMotionPatch(patchCanvas){
+ const data=patchCanvas.getContext('2d').getImageData(0,0,1000,1000).data;
+ let count=0,minX=1000,minY=1000,maxX=-1,maxY=-1;
+ for(let y=0;y<1000;y+=2)for(let x=0;x<1000;x+=2){
+  if(data[(y*1000+x)*4+3]>12){count++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+ }
+ const sampledPixels=250000,coverage=count/sampledPixels;
+ if(!count||coverage>0.32||maxX-minX>680||maxY-minY>680)throw new Error('لایه ترمیم از محدوده بازو بزرگ‌تر است؛ برای جلوگیری از تخریب تصویر، حرکت اجرا نشد.');
+}
 async function renderStoryboardMotionVideo(){
  if(storyboardImageFrames.length<2||!storyboardVideoUrl){setStoryboardMotionStatus('ابتدا صحنه‌ها را ترکیب کن و ویدیوی اصلی را بساز.','error');return}
  const auth=token();if(!auth){setStoryboardMotionStatus('نشست ورود NAVA معتبر نیست؛ دوباره وارد حساب شو.','error');return}
@@ -476,11 +494,14 @@ async function renderStoryboardMotionVideo(){
  try{
   setStoryboardMotionStatus('مرحله ۱: NAVI در حال ساخت اسکلت مفصلی دست است...');
   if(!storyboardMotionPlan)storyboardMotionPlan=await requestChefArmMotionPlan(storyboardBasePlan,auth);
-  setStoryboardMotionStatus('مرحله ۲: در حال آماده‌سازی ترمیم موضعی بازو؛ تصویرهای صحنه‌ها دست‌نخورده می‌مانند...');
+  const motionRoots=storyboardMotionPlan.scene.objects.filter(object=>object.type==='group'&&hasMotionGroup([object]));
+  if(!motionRoots.length)throw new Error('NAVI گروه مفصلی متحرکی تحویل نداد؛ تصویر اصلی بدون تغییر باقی ماند.');
+  setStoryboardMotionStatus('مرحله ۲: در حال آماده‌سازی ترمیم محدود بازو...');
   if(!storyboardMotionPatchCanvas){
    const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth);
    const patchCanvas=document.createElement('canvas');patchCanvas.width=1000;patchCanvas.height=1000;
    await window.NavaCanvasCodeSandbox.render(patchCode,patchCanvas);
+   validateHandMotionPatch(patchCanvas);
    storyboardMotionPatchCanvas=patchCanvas;
   }
   const images=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از صحنه‌های اصلی بارگذاری نشد.'));image.src=frame.imageUrl})));
@@ -508,7 +529,7 @@ async function renderStoryboardMotionVideo(){
    frameCtx.globalAlpha=1;
    frameCtx.save();frameCtx.translate(offset,offset);frameCtx.scale(drawSize/1000,drawSize/1000);
    frameCtx.drawImage(storyboardMotionPatchCanvas,0,0);
-   renderMotionObjects(frameCtx,storyboardMotionPlan.scene.objects,seconds);
+   renderMotionObjects(frameCtx,motionRoots,seconds);
    frameCtx.restore();
    await source.add(frame/fps,1/fps,{keyFrame:frame%fps===0});
    if(frame%18===0){setStoryboardMotionStatus('در حال اعمال حرکت دست روی ویدیوی اصلی: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
