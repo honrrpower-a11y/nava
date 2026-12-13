@@ -4665,6 +4665,7 @@ async function sendMessageToNavi(options = {}) {
         message: finalMessage,
         page: options.videoPlan === true ? "avPage" : resolvedRequestPage,
         videoPlan: options.videoPlan === true,
+        graphicTest: options.graphicTest === true,
         compositionNavi: options.compositionNavi === true,
         storyPlan,
         videoEditorMode: videoEditorMode && options.videoPlan !== true,
@@ -4826,7 +4827,7 @@ async function sendMessageToNavi(options = {}) {
       // Only the explicit "design/build with NAVI" flow returns a structured
       // scene plan to the video renderer. Ordinary NAVI chat is always guidance.
       const videoPlanEvent = new CustomEvent("nava:navi-reply", {
-        detail: { service: selectedService, reply, videoPlan: true, graphicTest: options.graphicTest === true, status: "" }
+        detail: { service: selectedService, reply, videoPlan: true, graphicTest: options.graphicTest === true, provider: data.provider || null, status: "" }
       });
       window.dispatchEvent(videoPlanEvent);
       // The video studio owns this task's progress and result panel; never render it in chat.

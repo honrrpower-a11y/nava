@@ -829,7 +829,7 @@
     const reply=String(event.detail.reply||"").trim();
     if(!reply)return;
     if(naviGraphicTestMode&&event.detail.graphicTest===true){
-      try{applyNaviGraphicTestReply(reply);}catch(error){console.error("NAVA graphic test:",error);finishNaviGraphicTest("اجرای آزمایش گرافیک ناموفق بود: "+String(error.message||"خطای ناشناخته"));}
+      try{applyNaviGraphicTestReply(reply,event.detail.provider);}catch(error){console.error("NAVA graphic test:",error);finishNaviGraphicTest("اجرای آزمایش گرافیک ناموفق بود: "+String(error.message||"خطای ناشناخته"));}
       return;
     }
     let applied=false,applyError="",retryStatus="";
@@ -1881,7 +1881,7 @@
     });
     draw(plan.scenes[0]);reason.textContent=String(plan.scenes[0].graphicReason||"برداشت تصویری اول");panel.hidden=false;
   }
-  function applyNaviGraphicTestReply(reply){
+  function applyNaviGraphicTestReply(reply,provider=null){
     const raw=String(reply||"").trim();let plan=null;
     const blocks=[raw].concat(Array.from(raw.matchAll(/\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60/gi),m=>m[1]));
     for(const textBlock of blocks){
@@ -1901,7 +1901,12 @@
     const error=validateNaviGraphicTestPlan(plan);
     if(error){finishNaviGraphicTest("طرح آزمایشی پذیرفته نشد: "+error);return false;}
     try{showNaviGraphicTest(plan);}catch(error){finishNaviGraphicTest("نمایش مستقل طرح ناموفق بود: "+String(error.message||"خطای Canvas"));return false;}
-    finishNaviGraphicTest("طرح مستقل آماده شد؛ پیش‌نمایش نمایش داده شد و صحنه‌های ویدیو تغییر نکردند.");
+    const providerLabel=provider?.name==="openrouter"
+      ? "؛ منبع واقعی پاسخ: OpenRouter"+(provider.model?" — "+String(provider.model).slice(0,100):"")
+      : provider?.name==="gemini"||provider?.name==="gemini-fallback"
+        ? "؛ منبع واقعی پاسخ: Gemini"+(provider.model?" — "+String(provider.model).slice(0,100):"")
+        : "";
+    finishNaviGraphicTest("طرح مستقل آماده شد؛ پیش‌نمایش نمایش داده شد و صحنه‌های ویدیو تغییر نکردند."+providerLabel);
     return true;
   }
   naviGraphicTestBtn?.addEventListener("click",()=>{
@@ -1922,7 +1927,7 @@
     try{
       const sent=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:[],graphicTest:true});
       if(!sent)finishNaviGraphicTest("ارسال درخواست به NAVI آغاز نشد؛ اتصال را بررسی کن.");
-      else graphicTestTimeout=setTimeout(()=>finishNaviGraphicTest("پاسخ NAVI در زمان مجاز نرسید؛ دوباره آزمایش کن."),90000);
+      else graphicTestTimeout=setTimeout(()=>finishNaviGraphicTest("پاسخ NAVI در زمان مجاز نرسید؛ دوباره آزمایش کن."),115000);
     }catch(error){finishNaviGraphicTest("ارسال درخواست ناموفق بود: "+String(error.message||"خطای ناشناخته"));}
   });
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{

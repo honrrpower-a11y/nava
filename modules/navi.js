@@ -3022,6 +3022,7 @@ async function requestOpenRouterModel({
   systemInstruction,
   contents,
   videoPlan = false,
+  graphicTest = false,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -3029,7 +3030,10 @@ async function requestOpenRouterModel({
   fetchImpl = fetch
 }) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT);
+  const timeout = setTimeout(
+    () => controller.abort(),
+    graphicTest ? 100000 : videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT
+  );
   try {
     const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -3043,7 +3047,7 @@ async function requestOpenRouterModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        max_tokens: videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+        max_tokens: graphicTest ? 6000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
     });
@@ -3094,6 +3098,7 @@ export async function requestGemini({
   systemInstruction,
   contents,
   videoPlan = false,
+  graphicTest = false,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -3101,9 +3106,16 @@ export async function requestGemini({
   fetchImpl = fetch
 }) {
   const requestOptions = {
-    systemInstruction, contents, videoPlan, storyPlan, seoStrategy,
+    systemInstruction, contents, videoPlan, graphicTest, storyPlan, seoStrategy,
     compositionNavi, ordinaryChat, fetchImpl
   };
+  if (graphicTest) {
+    if (!openRouterApiKey) throw new Error("OpenRouter is required for the isolated NAVI graphic test but is not configured.");
+    const result = await requestOpenRouterModel({
+      ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
+    });
+    return { ...result, provider: { name: "openrouter", model: openRouterModel } };
+  }
   if (!apiKey) {
     if (!openRouterApiKey) throw new Error("No AI provider API key is configured.");
     console.info("[NAVI] Gemini key unavailable; using OpenRouter fallback", { model: openRouterModel });
@@ -3489,6 +3501,11 @@ async function handleChat({
     "adsPage", "bizPage", "musicPage"
   ]);
   const page = knownPages.has(requestedPage) ? requestedPage : "homePage";
+  const isGraphicTestRequest = input.graphicTest === true &&
+    input.videoPlan === true && page === "avPage" && auth.user.role === "owner";
+  if (input.graphicTest === true && !isGraphicTestRequest) {
+    return errorResponse("آزمایش مستقل گرافیک فقط از مسیر مجاز مالک در استودیوی ویدئو قابل اجراست.", 403, corsOrigin);
+  }
   const requestedBusinessTab = safeNaviText(input.pageTab || "", 40);
   const knownBusinessTabs = new Set([
     "dashboard", "transactions", "accounts", "ledger", "catalog", "inventory",
@@ -3512,7 +3529,17 @@ async function handleChat({
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
-  const pageContext = isCompositionNaviRequest
+  const pageContext = isGraphicTestRequest
+    ? [
+        "این یک آزمایش مستقل تصویرسازی Canvas است؛ نه ساخت ویدئو، نه تدوین و نه تولید چندصحنه‌ای.",
+        "فقط موضوع تصویری موجود در پیام کاربر را تحلیل کن و یک تصویر واحد، بزرگ، رنگی و قابل‌شناسایی را با مسیرهای Canvas طراحی کن.",
+        "خروجی باید فقط یک طرح صحنه با schema=nava.video.scene-plan.v1 و دقیقاً یک عضو در scenes باشد. پاسخ می‌تواند مستقیماً همین شیء طرح باشد؛ هیچ پاکت توضیحی یا متن بیرون JSON تولید نکن.",
+        "در صحنه graphicElements را به صورت آرایه‌ای از pathهای Canvas قرار بده. هر path باید سوژه واقعی یا سطح، حجم، نور، سایه و جزئیات ضروری آن را بسازد؛ اشکال هندسی تزئینی، خطوط بی‌ربط، PNG، SVG، عکس و icon ممنوع‌اند.",
+        "از چند لایه رنگی با رنگ‌های طبیعی و سایه/روشنایی استفاده کن. سوژه باید بدون اتکا به متن فوراً قابل تشخیص باشد. جزئیات را در حدی نگه دار که تصویر دقیق و تمیز بماند، نه شلوغ.",
+        "برای هر path فقط type=path، x,y,width,height، color، opacity، filled، rotation و commands ارائه کن. مختصات x/y/width/height درصدی و فرمان‌ها از M/L/Q/C/Z/E با مختصات عددی بین -1 و 1 باشند. هر مسیر با M شروع شود و ۲ تا ۶۴ فرمان داشته باشد.",
+        "هیچ تصویر آماده یا منبع بیرونی فراخوانی نکن. هیچ کد JavaScript یا دستور اجرایی تولید نکن. فقط JSON معتبر بده."
+      ].join("\n")
+    : isCompositionNaviRequest
     ? [
         "صفحه فعال: استودیوی آهنگ‌سازی و نت‌نویسی؛ این درخواست یک کار تخصصی آهنگ‌سازی است، نه گفت‌وگوی عمومی.",
         "در پیام کاربر فقط شرح پروژه و محدودیت‌های صریح آمده است؛ پیش‌نویس الگوریتمی را به‌عنوان ملودی مرجع فرض نکن و قطعه را از صفر آهنگ‌سازی کن.",
@@ -3795,6 +3822,7 @@ async function handleChat({
       systemInstruction,
       contents,
       videoPlan: isVideoPlanRequest,
+      graphicTest: isGraphicTestRequest,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
