@@ -319,6 +319,7 @@ function makeInstruction(userPrompt,plan){return [
  'درخواست اصلی: '+userPrompt
 ].join('\n\n')}
 async function requestCanvasCode(message,auth){
+ if(String(message||'').length>11800)throw new Error('درخواست طراحی بیش از حد طولانی است؛ NAVI باید پیام کوتاه‌تری بسازد.');
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
@@ -329,14 +330,19 @@ async function requestCanvasCode(message,auth){
 }
 async function reviewAndImproveCanvasCode(userPrompt,code,auth,plan){
  const instruction=[
-  'تو بازبین ارشد طراحی و برنامه‌نویس Canvas هستی. تصویر نهایی را ندیده‌ای؛ فقط بر اساس نقشه و کد قضاوت کن و ادعای مشاهده تصویر نکن.',
-  'وظیفه تو اصلاح واقعی کد است، نه نوشتن توصیه. نسخه کامل و اصلاح‌شده JavaScript را برگردان؛ بدون Markdown، توضیح یا JSON.',
-  'چک‌لیست: تمام موجودیت‌ها و parts نقشه باید در کد حضور داشته باشند؛ روابط داخل/روی/کنار با مختصات و ترتیب لایه درست ساخته شوند؛ انسان باید صورت دارای چشم، بینی و دهان، گردن و تنه متصل، دو بازو و دو پا و دست‌های قابل‌تشخیص داشته باشد؛ حیوان باید آناتومی گونه‌محور داشته باشد؛ دستِ درگیر کنش باید با شیء هدف تماس واقعی داشته باشد؛ هیچ جزء مهمی با دایره/مستطیل/خط نمادین جایگزین نشود.',
-  'اگر کد از drawHumanFigure یا drawAnimalFigure یا هر renderer آماده استفاده می‌کند، آن را حذف کن و ترسیم مستقل و اختصاصی را در همین کد بنویس.',
-  'نقشه معنایی: '+JSON.stringify(plan),
-  'موضوع کاربر: '+userPrompt,
-  'کد فعلی برای بازبینی و اصلاح کامل:\n'+code
- ].join('\n\n');
+  'تو بازبین ارشد کد Canvas هستی؛ تصویر را ندیده‌ای و نباید ادعای مشاهده آن را بکنی.',
+  'کد را با نقشه بررسی کن: همه اجزاء و روابط مکانی حاضر باشند؛ انسان چهره و اندام متصل و طبیعی داشته باشد؛ حیوان آناتومی گونه‌محور داشته باشد؛ کنش و تماس دست با شیء درست باشد؛ اجزای مهم نمادین و هندسیِ بی‌معنا نباشند.',
+  'اگر ایرادی هست، نسخه کامل اصلاح‌شده JavaScript را برگردان؛ وگرنه همان کد را بدون توضیح برگردان. فقط کد، بدون Markdown یا JSON.',
+  'نقشه: '+JSON.stringify(plan),
+  'موضوع: '+userPrompt,
+  'کد:\\n'+code
+ ].join('\\n');
+ // The chat endpoint rejects messages above 12,000 characters. Never send an
+ // oversized second-pass request; the original NAVI-authored code remains usable.
+ if(instruction.length>11000){
+  setStatus('کد NAVI طولانی است؛ برای جلوگیری از خطای محدودیت ۱۲٬۰۰۰ نویسه، بازبینی دوم رد شد و همان کد برای رسم استفاده می‌شود.');
+  return code;
+ }
  return requestCanvasCode(instruction,auth);
 }
 async function repairCanvasCode(userPrompt,code,error,auth,plan){
