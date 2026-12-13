@@ -116,6 +116,11 @@ test('chef hand motion is a separate second stage applied after the composed sto
   assert.ok(mainScript.includes('depth===3'));
   assert.ok(mainScript.includes('upperArm → forearm → hand'));
   assert.ok(mainScript.includes('نه سه گروه هم‌سطح یا سه نسخه جدا از بازو'));
+  assert.ok(mainScript.includes('هندسه upperArm در مختصات محلی از مبدأ (0,0) در شانه شروع شود'));
+  assert.ok(mainScript.includes('transform گروه forearm دقیقاً محل آرنج نسبت به مبدأ upperArm باشد'));
+  assert.ok(mainScript.includes('transform گروه hand دقیقاً محل مچ نسبت به مبدأ forearm باشد'));
+  assert.ok(mainScript.includes('مختصات هندسه فرزند هرگز مختصات جهانی بوم نباشد'));
+  assert.ok(mainScript.includes('دامنه‌ها به‌ترتیب upperArm=4، forearm=7 و hand=3 درجه'));
   assert.ok(mainScript.includes('فقط شکل آستین/بازوی بالایی را یک‌بار رسم کند'));
   assert.ok(mainScript.includes('if(motionRoots.length!==1)'));
   assert.ok(mainScript.includes('motion:{type:"wave",pivot:{x:0,y:0}'));
