@@ -473,6 +473,20 @@ function hasMotionGroup(objects){
  }
  return false;
 }
+function validateHandMotionHierarchy(objects){
+ const motionGroups=(items)=> (items||[]).filter(item=>item.type==='group'&&item.motion&&['sway','wave'].includes(item.motion.type));
+ const roots=motionGroups(objects);
+ if(roots.length!==1)return false;
+ let current=roots[0],depth=0;
+ while(current){
+  if(!current.motion||!['sway','wave'].includes(current.motion.type)||!current.motion.pivot||!Number.isFinite(current.motion.pivot.x)||!Number.isFinite(current.motion.pivot.y))return false;
+  depth++;
+  const children=motionGroups(current.children);
+  if(children.length>1)return false;
+  current=children[0]||null;
+ }
+ return depth===3;
+}
 function validateHandMotionPatch(patchCanvas){
  const data=patchCanvas.getContext('2d').getImageData(0,0,1000,1000).data;
  let count=0,minX=1000,minY=1000,maxX=-1,maxY=-1;
@@ -492,8 +506,9 @@ async function renderStoryboardMotionVideo(){
  try{
   setStoryboardMotionStatus('مرحله ۱: NAVI در حال ساخت اسکلت مفصلی دست است...');
   if(!storyboardMotionPlan)storyboardMotionPlan=await requestChefArmMotionPlan(storyboardBasePlan,auth);
-  const motionRoots=storyboardMotionPlan.scene.objects.filter(object=>object.type==='group'&&hasMotionGroup([object]));
-  if(!motionRoots.length)throw new Error('NAVI گروه مفصلی متحرکی تحویل نداد؛ تصویر اصلی بدون تغییر باقی ماند.');
+  if(!validateHandMotionHierarchy(storyboardMotionPlan.scene.objects))throw new Error('ساختار اسکلت دست معتبر نیست؛ تصویر اصلی بدون تغییر باقی ماند.');
+  const motionRoots=storyboardMotionPlan.scene.objects.filter(object=>object.type==='group'&&object.motion&&hasMotionGroup([object]));
+  if(motionRoots.length!==1)throw new Error('فقط یک زنجیره متحرک دست مجاز است؛ تصویر اصلی بدون تغییر باقی ماند.');
   setStoryboardMotionStatus('مرحله ۲: در حال آماده‌سازی ترمیم محدود بازو...');
   if(!storyboardMotionPatchCanvas){
    const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth);
@@ -624,7 +639,9 @@ function chefArmMotionInstruction(plan){
  return [
   'تو انیماتور دوبعدی هستی. فقط بازوی متحرک آشپز را به‌صورت قرارداد JSON صحنه Canvas بساز؛ تصویر پایه شامل آشپز و آشپزخانه است و نباید دوباره رسم شود.',
   'خروجی فقط JSON معتبر با schema برابر nava.canvas.scene.v1 و ساختار {schema,scene:{objects:[...]}} باشد. هیچ Markdown یا توضیحی ننویس.',
-  'سه گروه تو در تو و متصل بساز: upperArm (محور شانه)، forearm (محور آرنج)، hand (محور مچ). هر گروه transform محلی و motion مستقل داشته باشد؛ pivot هر motion دقیقاً {x:0,y:0} باشد.',
+  'فقط یک ریشه متحرک بساز: یک گروه upperArm در بالاترین سطح؛ داخل آن دقیقاً یک گروه forearm؛ داخل forearm دقیقاً یک گروه hand. این سه گروه باید زنجیره تو در تو باشند، نه سه گروه هم‌سطح یا سه نسخه جدا از بازو.',
+  'مالکیت هندسه کاملاً تفکیک شود: upperArm فقط شکل آستین/بازوی بالایی را یک‌بار رسم کند؛ forearm فقط ساعد را یک‌بار رسم کند؛ hand فقط کف دست و انگشتان را یک‌بار رسم کند. هیچ گروهی کل بازو یا دست را دوباره از ابتدا نکشد. رنگ پوست فقط روی hand و ساعد؛ رنگ لباس فقط روی upperArm.',
+  'هر گروه transform محلی و motion مستقل داشته باشد؛ pivot هر motion دقیقاً {x:0,y:0} باشد. گروه فرزند باید نسبت به مفصل والد مختصات محلی داشته باشد.',
   'قالب motion دقیقاً motion:{type:"wave",pivot:{x:0,y:0},amplitude:12,period:2.5,phase:0} است. دامنه‌ها به‌ترتیب 12، 24 و 8 درجه؛ period برابر 2.5 و phaseها 0، 0.5 و 1 باشند.',
   'برای جلوگیری از خطای اعتبارسنجی، فقط از fill رنگ ساده هگز مانند "#b8795b" استفاده کن؛ هرگز گرادیان یا fill آبجکت تولید نکن. هرگز از ellipse استفاده نکن. برای مفصل‌ها circle با radius عددی مثبت به‌کار ببر.',
   'هر taperedPath باید دقیقاً چهار نقطه به شکل {"x":120,"y":240} در آرایه points و نیز startWidth و endWidth عددی مثبت کمتر از 240 داشته باشد. نمونه معتبر: {"type":"taperedPath","id":"arm-shape","points":[{"x":120,"y":240},{"x":145,"y":260},{"x":170,"y":280},{"x":190,"y":300}],"startWidth":34,"endWidth":22,"fill":"#b8795b"}.',
@@ -649,7 +666,7 @@ async function requestChefArmMotionPlan(basePlan,auth){
    if(!plan?.scene||!Array.isArray(plan.scene.objects))throw new Error('قرارداد متحرک NAVI فاقد scene.objects معتبر است.');
    const validation=window.NavaCanvasSceneEngine.validate(plan.scene);
    if(!validation.ok)throw new Error(validation.errors.join(' '));
-   if(countMotionGroups(plan.scene.objects)<2)throw new Error('اسکلت باید دست‌کم دو گروه مفصلی متحرک با محور معتبر داشته باشد.');
+   if(!validateHandMotionHierarchy(plan.scene.objects))throw new Error('اسکلت باید دقیقاً یک زنجیره تو در تو با سه گروه متحرک upperArm → forearm → hand داشته باشد؛ گروه‌های هم‌سطح یا بازوهای تکراری پذیرفته نیستند.');
    return plan;
   }catch(error){lastError=error}
  }
