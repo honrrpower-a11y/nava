@@ -1808,9 +1808,10 @@
     if(message)resultStatusNavi(message);
   }
   function validateNaviGraphicTestPlan(plan){
-    if(!plan||plan.schema!=="nava.video.scene-plan.v1"||!Array.isArray(plan.scenes)||plan.scenes.length!==1)return "پاسخ باید فقط یک طرح تصویری داشته باشد.";
-    const scene=plan.scenes[0],els=scene&&scene.graphicElements;
-    if(!Array.isArray(els)||!els.length)return "طرح باید دست‌کم یک مسیر در graphicElements داشته باشد.";
+    if(!plan||plan.schema!=="nava.video.scene-plan.v1"||!Array.isArray(plan.scenes)||plan.scenes.length<1||plan.scenes.length>4)return "پاسخ باید بین یک تا چهار برداشت تصویری داشته باشد.";
+    for(const scene of plan.scenes){
+    const els=scene&&scene.graphicElements;
+    if(!Array.isArray(els)||!els.length)return "هر برداشت باید دست‌کم یک مسیر در graphicElements داشته باشد.";
     if(Array.isArray(scene.images)&&scene.images.length)return "در این آزمایش فقط ترسیم Canvas مجاز است.";
     for(const el of els){
       if(!el||el.type!=="path")return "هر عنصر باید یک مسیر Canvas از نوع path باشد.";
@@ -1819,7 +1820,19 @@
       if(el.strokeColor!==undefined&&!/^#[0-9a-f]{6}$/i.test(String(el.strokeColor)))return "رنگ لبه یکی از لایه‌ها نامعتبر است.";
       if(el.strokeWidth!==undefined&&(!Number.isFinite(Number(el.strokeWidth))||Number(el.strokeWidth)<0||Number(el.strokeWidth)>.08))return "ضخامت لبه یکی از لایه‌ها نامعتبر است.";
       if(el.fillGradient!==undefined&&(!el.fillGradient||!/^#[0-9a-f]{6}$/i.test(String(el.fillGradient.startColor||""))||!/^#[0-9a-f]{6}$/i.test(String(el.fillGradient.endColor||""))||!["vertical","horizontal","diagonal"].includes(String(el.fillGradient.direction||"diagonal"))))return "گرادیان یکی از سطوح نامعتبر است.";
-      if(el.shadow!==undefined&&(!el.shadow||!/^#[0-9a-f]{6}$/i.test(String(el.shadow.color||""))||!Number.isFinite(Number(el.shadow.blur??0))||Number(el.shadow.blur??0)<0||Number(el.shadow.blur??0)>.18||!Number.isFinite(Number(el.shadow.offsetX??0))||Math.abs(Number(el.shadow.offsetX??0))>.25||!Number.isFinite(Number(el.shadow.offsetY??0))||Math.abs(Number(el.shadow.offsetY??0))>.25))return "سایه یکی از لایه‌ها نامعتبر است.";
+      // Normalize optional shadow values instead of rejecting an otherwise valid illustration.
+      // The renderer uses these same bounds, so clamping here preserves the intended depth safely.
+      if(el.shadow!==undefined){
+        if(!el.shadow||typeof el.shadow!=="object"||Array.isArray(el.shadow))delete el.shadow;
+        else{
+          const shadow=el.shadow;
+          shadow.color=/^#[0-9a-f]{6}$/i.test(String(shadow.color||""))?String(shadow.color):"#000000";
+          const bounded=(value,fallback,min,max)=>{const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;};
+          shadow.blur=bounded(shadow.blur,0,0,.18);
+          shadow.offsetX=bounded(shadow.offsetX,0,-.25,.25);
+          shadow.offsetY=bounded(shadow.offsetY,0,-.25,.25);
+        }
+      }
       const commands=el.commands;
       if(!Array.isArray(commands)||commands.length<2||commands.length>64||!commands[0]||String(commands[0].op||"").toUpperCase()!=="M")return "مسیر باید با فرمان M شروع شود و دست‌کم یک فرمان دیگر داشته باشد.";
       for(const command of commands){
@@ -1827,6 +1840,7 @@
         if(!["M","L","Q","C","Z","E"].includes(op))return "فرمان Canvas ناشناخته است.";
         for(const key of ["x","y","cx","cy","c1x","c1y","c2x","c2y","rx","ry"])if(command[key]!==undefined&&(!Number.isFinite(Number(command[key]))||Number(command[key]) < -1||Number(command[key])>1))return "مختصات فرمان Canvas خارج از محدوده است.";
       }
+    }
     }
     return "";
   }
@@ -1932,7 +1946,7 @@
           "هر عنصر باید type=path داشته باشد و commands آن آرایه‌ای از حداقل دو فرمان باشد.",
           "اولین فرمان هر commands دقیقاً {op:\"M\",x:number,y:number} باشد؛ پس از آن حداقل یک فرمان معتبر L یا Q یا C یا Z یا E قرار بده.",
           "تمام مختصات عددی و در بازه -1 تا 1 باشند. هیچ SVG یا JavaScript تولید نکن.",
-          "فقط JSON کامل معتبر با schema nava.video.scene-plan.v1 و دقیقاً یک صحنه برگردان.",
+          "فقط JSON کامل معتبر با schema nava.video.scene-plan.v1 و یک تا چهار صحنه برگردان.",
           "طرح قبلی برای اصلاح:",
           raw
         ].join("\n");
@@ -1965,7 +1979,7 @@
       "موضوع کاربر: "+topic,
       "موضوع را از نظر معنایی تحلیل کن و خودِ شیء را با ویژگی‌های واقعی و قابل‌شناسایی‌اش ترسیم کن. هیچ نمونه موضوعی یا نگاشت ثابت استفاده نکن. فقط یک برداشت تصویری بساز؛ هدف این آزمایش سنجش توانایی واقعی ترسیم توست، نه رعایت تعداد زیاد لایه‌ها یا معیارهای زیبایی از پیش تعیین‌شده.",
       "فقط pathهای Canvas از صفر بساز. PNG، SVG، عکس، تصویر آماده، icon و هر نوع عنصر غیر path ممنوع است. برای ساخت تصویر هر تعداد path که واقعاً لازم می‌دانی استفاده کن؛ مسیرها باید با هم خودِ سوژه را بسازند، نه شکل‌های تزئینی نامرتبط.",
-      "خروجی فقط JSON معتبر با schema nava.video.scene-plan.v1 و دقیقاً یک scenes باشد. در scene کلید graphicElements را دقیقاً با همین نام و به‌صورت آرایه بساز؛ از کلیدهای layers یا elements استفاده نکن. graphicElements دست‌کم یک path داشته باشد. هر graphicElement فقط دارای type=path، x,y,width,height درصدی، color هگز، opacity، filled بولی، rotation و commands باشد. هیچ شرطی درباره تعداد pathها، بسته بودن مسیر، filled بودن یا تعداد منحنی‌ها وجود ندارد. هر path فقط باید commands قابل‌اجرای Canvas داشته باشد: آرایه‌ای ۲ تا ۶۴ فرمانی که با M آغاز می‌شود؛ فرمان‌های مجاز M,L,Q,C,Z,E هستند و مختصاتِ ارائه‌شده باید عددی و در بازه -1 تا 1 باشند. سوژه را تا حد امکان واضح، بزرگ و وفادار به ظاهر واقعی‌اش ترسیم کن.",
+      "خروجی فقط JSON معتبر با schema nava.video.scene-plan.v1 و یک تا چهار برداشت در scenes باشد. هر برداشت یک scene مستقل است و کلید graphicElements را دقیقاً با همین نام و به‌صورت آرایه دارد؛ از کلیدهای layers یا elements استفاده نکن. graphicElements دست‌کم یک path داشته باشد. هر graphicElement دارای type=path، x,y,width,height درصدی، color هگز، opacity، filled بولی، rotation و commands باشد. سایه اختیاری است و اگر ارائه شد از color هگز، blur بین 0 تا 0.18 و offsetX/offsetY بین -0.25 تا 0.25 استفاده کند. گرادیان اختیاری است و startColor/endColor هگز و direction یکی از vertical,horizontal,diagonal دارد. هیچ شرطی درباره تعداد pathها، بسته بودن مسیر، filled بودن یا تعداد منحنی‌ها وجود ندارد. هر path فقط باید commands قابل‌اجرای Canvas داشته باشد: آرایه‌ای ۲ تا ۶۴ فرمانی که با M آغاز می‌شود؛ فرمان‌های مجاز M,L,Q,C,Z,E هستند و مختصاتِ ارائه‌شده باید عددی و در بازه -1 تا 1 باشند. سوژه را تا حد امکان واضح، بزرگ و وفادار به ظاهر واقعی‌اش ترسیم کن.",
       "هیچ JavaScript خام، eval یا کد قابل اجرا تولید نکن؛ هیچ توضیحی بیرون JSON ننویس. خروجی فقط برای پیش‌نمایش ثابت در پنل آزمایش است؛ هیچ صحنه، کارت، تنظیم یا فایل ویدئویی را ایجاد یا تغییر نده."
     ].join("\n");
     resultStatusNavi("NAVI در حال طراحی یک تصویر مستقل است…");
