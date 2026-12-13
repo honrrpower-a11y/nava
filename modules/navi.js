@@ -3047,7 +3047,10 @@ async function requestOpenRouterModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        max_tokens: graphicTest ? 6000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+        // Free-model routing can select reasoning models. Keep their hidden
+        // reasoning budget low so it cannot consume the entire visible output.
+        ...(graphicTest ? { reasoning: { effort: "low" } } : {}),
+        max_tokens: graphicTest ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
     });
@@ -3069,15 +3072,42 @@ async function requestOpenRouterModel({
       error.retryAfter = response.headers.get("Retry-After") || "";
       throw error;
     }
+    if (data?.error) {
+      const error = new Error("OpenRouter returned an upstream error.");
+      error.provider = "openrouter";
+      error.httpStatus = Number(data.error.code) || response.status || null;
+      error.providerCode = safeNaviText(data.error.metadata?.error_type || data.error.code || data.error.type || "", 80);
+      error.providerMessage = safeNaviText(data.error.message || "", 300);
+      error.providerRequestId = safeNaviText(data.id || response.headers.get("x-generation-id") || "", 120);
+      throw error;
+    }
     const choice = data?.choices?.[0];
-    const message = choice?.message?.content;
+    const assistantMessage = choice?.message;
+    const message = assistantMessage?.content;
     const rawText = Array.isArray(message)
       ? message.map(part => typeof part === "string" ? part : part?.text || "").join("")
       : String(message || "");
     if (!rawText.trim()) {
-      const error = new Error("OpenRouter returned an empty response.");
+      const usage = data?.usage || {};
+      const completionTokens = Number(usage.completion_tokens) || 0;
+      const reasoningTokens = Number(usage.completion_tokens_details?.reasoning_tokens) || 0;
+      const finishReason = safeNaviText(choice?.finish_reason || "", 40);
+      const error = new Error(
+        finishReason === "length"
+          ? "OpenRouter exhausted the output token budget before producing visible text."
+          : "OpenRouter returned an empty response."
+      );
       error.provider = "openrouter";
-      error.retryable = true;
+      error.retryable = finishReason !== "length";
+      error.providerModel = safeNaviText(data?.model || model, 120);
+      error.providerName = safeNaviText(data?.provider || "", 80);
+      error.providerFinishReason = finishReason;
+      error.providerCompletionTokens = completionTokens;
+      error.providerReasoningTokens = reasoningTokens;
+      error.providerRequestId = safeNaviText(data?.id || response.headers.get("x-generation-id") || "", 120);
+      error.providerMessage = finishReason === "length" && reasoningTokens > 0
+        ? "بودجه خروجی پیش از تولید متن قابل‌نمایش، صرف استدلال مدل شد."
+        : safeNaviText(assistantMessage?.refusal || "مدل بدون متن قابل‌نمایش پاسخ را متوقف کرد.", 240);
       throw error;
     }
     return parseNaviGeminiResponse(rawText, {
@@ -3869,7 +3899,13 @@ async function handleChat({
         providerDiagnostic: isGraphicTestRequest && error?.provider === "openrouter" ? {
           status: Number(error.httpStatus) || null,
           code: safeNaviText(error.providerCode || "", 80),
-          message: safeNaviText(error.providerMessage || error.message || "", 240)
+          message: safeNaviText(error.providerMessage || error.message || "", 240),
+          model: safeNaviText(error.providerModel || error.fallbackModel || "", 120),
+          provider: safeNaviText(error.providerName || "", 80),
+          finishReason: safeNaviText(error.providerFinishReason || "", 40),
+          completionTokens: Number(error.providerCompletionTokens) || 0,
+          reasoningTokens: Number(error.providerReasoningTokens) || 0,
+          generationId: safeNaviText(error.providerRequestId || "", 120)
         } : null
       }
     );
