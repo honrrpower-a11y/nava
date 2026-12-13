@@ -335,8 +335,8 @@ async function reviewAndImproveCanvasCode(userPrompt,code,auth,plan){
   'اگر کد از drawHumanFigure یا drawAnimalFigure یا هر renderer آماده استفاده می‌کند، آن را حذف کن و ترسیم مستقل و اختصاصی را در همین کد بنویس.',
   'نقشه معنایی: '+JSON.stringify(plan),
   'موضوع کاربر: '+userPrompt,
-  'کد فعلی برای بازبینی و اصلاح کامل:\\n'+code
- ].join('\\n\\n');
+  'کد فعلی برای بازبینی و اصلاح کامل:\n'+code
+ ].join('\n\n');
  return requestCanvasCode(instruction,auth);
 }
 async function repairCanvasCode(userPrompt,code,error,auth,plan){
@@ -355,7 +355,8 @@ design.addEventListener('click',async()=>{
   contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nدر انتظار کد ترسیم مستقل هر جزء...';
   setStatus('NAVI تعداد '+plan.entities.length+' جزء مستقل را شناسایی کرد؛ مرحلهٔ ۲: طراحی جداگانهٔ اجزاء و ترکیب صحنه...');
   let code=await requestCanvasCode(makeInstruction(userPrompt,plan),auth);
-  setStatus('مرحلهٔ بازبینی: NAVI کد خودش را با نقشه تطبیق می‌دهد و اجزای ناقص را اصلاح می‌کند...');\n  code=await reviewAndImproveCanvasCode(userPrompt,code,auth,plan);
+  setStatus('مرحلهٔ بازبینی: NAVI کد خودش را با نقشه تطبیق می‌دهد و اجزای ناقص را اصلاح می‌کند...');
+  code=await reviewAndImproveCanvasCode(userPrompt,code,auth,plan);
   try{await paintCode(code)}
   catch(firstError){
    setStatus('یکی از لایه‌های ترسیم خطا داشت؛ NAVI در حال اصلاح کد همان صحنه است...');
