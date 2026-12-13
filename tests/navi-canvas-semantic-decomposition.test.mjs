@@ -24,6 +24,31 @@ test('each semantic entity is instructed to render on an independent transparent
   assert.ok(mainScript.includes('روابط داخل/روی/کنار'));
 });
 
+test('storyboard mode splits a narrative into validated sequential scenes with continuity constraints', () => {
+  assert.ok(html.includes('id="storyPrompt"'));
+  assert.ok(html.includes('id="buildStoryboard"'));
+  assert.ok(html.includes('id="storyboardFrames"'));
+  assert.ok(mainScript.includes('nava.visual.storyboard.v1'));
+  assert.ok(mainScript.includes('async function requestStoryboardOutline'));
+  assert.ok(mainScript.includes('function validateStoryboard'));
+  assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
+  assert.ok(mainScript.includes('قفل تداوم بصری برای تمام صحنه‌ها'));
+  assert.ok(mainScript.includes('همان شخصیت‌های قبلی را با همان چهره'));
+});
+
+test('storyboard renders and stores each scene independently without invoking video generation', () => {
+  const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
+  const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
+  const handler = mainScript.slice(start, end);
+  assert.ok(handler.includes('requestNaviAnalysis(scenePrompt,auth)'));
+  assert.ok(handler.includes('requestCanvasCode(makeInstruction(scenePrompt,plan),auth)'));
+  assert.ok(handler.includes('NavaCanvasCodeSandbox.render(code,canvas)'));
+  assert.ok(handler.includes("canvas.toDataURL('image/png')"));
+  assert.ok(handler.includes('addStoryboardFrame(scene,index,imageUrl)'));
+  assert.ok(!handler.includes('renderCanvasVideo'));
+  assert.ok(!handler.includes('video-studio.js'));
+});
+
 test('the Canvas page script remains syntactically valid', () => {
   assert.doesNotThrow(() => new Function(mainScript));
 });
