@@ -68,7 +68,7 @@ test('NAVI prompts require recognizable connected human and species-specific ani
   assert.ok(mainScript.includes('ترسیم مستقل و اختصاصی'));
   assert.ok(mainScript.includes('reviewAndImproveCanvasCode'));
   assert.ok(mainScript.includes('فرم پوزه، گوش، دم و پنجه/سم'));
-  assert.ok(mainScript.includes('شانه، آرنج، مچ، لگن، زانو و مچ پا'));
+  assert.ok(mainScript.includes('شانه، آرنج، مچ، کف دست و انگشتان'));
 });
 
 test('new figure renderers and isolated sandbox remain syntactically valid', () => {
