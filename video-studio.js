@@ -1950,7 +1950,7 @@
       if(typeof value==="string"){
         const source=value.trim().replace(/^\uFEFF/,"");
         if(!source||source.length>160000)return null;
-        const fenced=source.match(/^\x60\x60\x60(?:json)?\\s*([\\s\\S]*?)\\s*\\x60\\x60\\x60$/i);
+        const fenced=source.match(/^\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60$/i);
         const candidates=[fenced?fenced[1]:source];
         for(const candidate of candidates){
           try{const parsed=JSON.parse(candidate);const found=findPlan(parsed,depth+1);if(found)return found;}catch(e){}
@@ -1959,7 +1959,7 @@
             let level=0,inString=false,escaped=false;
             for(let i=start;i<candidate.length;i++){
               const ch=candidate[i];
-              if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}
+              if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
               if(ch==='"'){inString=true;continue;}
               if(ch==="{")level++;else if(ch==="}")level--;
               if(level===0){
