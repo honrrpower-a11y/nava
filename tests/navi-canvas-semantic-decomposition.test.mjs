@@ -103,16 +103,23 @@ test('storyboard creates one immutable character/environment base and renders on
 });
 
 
-test('storyboard hand-motion experiment preserves the immutable base and creates isolated patch plus articulated pose previews', () => {
-  assert.ok(html.includes('id="buildHandMotion"'));
-  assert.ok(html.includes('id="handMotionFrames"'));
-  assert.ok(mainScript.includes('storyboardBaseCanvas=null,storyboardBasePlan=null'));
+test('chef arm motion is exported as a real video through the existing Canvas motion renderer', () => {
+  assert.ok(html.includes('id="makePartsVideo"'));
+  assert.ok(html.includes('ساخت ویدیوی حرکت اجزا (۵ ثانیه)'));
+  assert.ok(!html.includes('id="buildHandMotion"'));
+  assert.ok(!mainScript.includes('renderHandMotionExperiment'));
   assert.ok(mainScript.includes('function handMotionPatchInstruction'));
-  assert.ok(mainScript.includes('function handPoseInstruction'));
-  assert.ok(mainScript.includes('const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth)'));
-  assert.ok(mainScript.includes("const poses=[['neutral','دست در وضعیت اولیه'],['reach','دست نزدیک تخم‌مرغ'],['crack','دست در حال شکستن تخم‌مرغ']]"));
-  assert.ok(mainScript.includes('c.drawImage(storyboardBaseCanvas,0,0);c.drawImage(patchCanvas,0,0);c.drawImage(armCanvas,0,0)'));
-  assert.ok(mainScript.includes('storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan'));
+  assert.ok(mainScript.includes('async function requestChefArmMotionPlan'));
+  assert.ok(mainScript.includes('schema برابر nava.canvas.scene.v1'));
+  assert.ok(mainScript.includes('motion:{type:"wave",pivot:{x:0,y:0}'));
+  assert.ok(mainScript.includes("['sway','wave'].includes(o.motion.type)"));
+  assert.ok(mainScript.includes("const limit=motionType==='wave'?38:6.2"));
+  assert.ok(mainScript.includes('renderMotionObjects(frameCtx,storyboardMotionPlan.scene.objects,t*duration)'));
+  assert.ok(mainScript.includes('frameCtx.drawImage(storyboardBaseCanvas,0,0,width,height)'));
+  assert.ok(mainScript.includes('frameCtx.drawImage(storyboardMotionPatchCanvas,0,0)'));
+  assert.ok(mainScript.includes('storyboardMotionPlan=await requestChefArmMotionPlan(baseAsset.plan,auth)'));
+  assert.ok(!mainScript.includes("const poses=[['neutral'"));
+  assert.ok(!mainScript.includes("handPoseInstruction"));
   assert.ok(!mainScript.includes('video-studio.js'));
 });
 

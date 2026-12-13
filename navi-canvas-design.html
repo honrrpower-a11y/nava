@@ -33,14 +33,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <div class="story-video"><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی نهایی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video></div>
  <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
  <div class="storyboard-base"><p class="small">تصویر پایه مشترک شخصیت و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه شخصیت و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
- <section class="panel hand-motion-test" aria-labelledby="handMotionTitle">
-  <h3 id="handMotionTitle">آزمایش مستقل حرکت دست آشپز</h3>
-  <p class="hint">این آزمایش از همان تصویر پایه استفاده می‌کند. NAVI ابتدا ناحیه دست قبلی را بازسازی/پوشش می‌دهد و سپس سه وضعیت متصلِ بازو و دست را می‌سازد. تصویر پایه و صحنه‌های موفق تغییر نمی‌کنند.</p>
-  <div class="actions"><button id="buildHandMotion" disabled>ساخت سه حالت حرکت دست</button></div>
-  <div id="handMotionStatus" class="status" aria-live="polite">ابتدا داستان آشپز را بساز تا تصویر پایه آماده شود.</div>
-  <div id="handMotionFrames" class="storyboard-grid" aria-live="polite"></div>
- </section>
- <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
+  <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
 </section>
 <section class="panel video-test">
  <h2>۳. آزمایش تبدیل تصویر به ویدیو</h2>
@@ -51,7 +44,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </section>
 <section class="panel motion-test">
  <h2>۴. آزمایش حرکت اجزای تصویر</h2>
- <p class="hint">برای این آزمایش، یک انسان در حال دست تکان دادن طراحی کن. NAVI باید تنه و سر را ثابت نگه دارد و بازوی متحرک، ساعد و دست را در گروه‌های جدا با محور مفصل مشخص بسازد. فقط همان دست و بازو حرکت می‌کنند؛ دوربین ثابت می‌ماند تا حرکت واقعی اندام را بررسی کنیم.</p>
+ <p class="hint">پس از ساخت داستان آشپز در بخش پایین، همین دکمه از موتور انیمیشن گروهی Canvas استفاده می‌کند: تصویر پایه آشپز و آشپزخانه ثابت می‌ماند و بازو، ساعد و دست در یک ویدیوی واقعی MP4/WebM حرکت می‌کنند. این آزمایش سه تصویر ثابت تولید نمی‌کند.</p>
  <div class="actions"><button id="makePartsVideo" disabled>ساخت ویدیوی حرکت اجزا (۵ ثانیه)</button></div>
  <p class="small">این آزمایش فقط گروه‌هایی را متحرک می‌کند که NAVI صریحاً برایشان دستور حرکت و نقطهٔ محور تعریف کرده باشد. اگر گروه متحرک شناسایی نشود، ویدیو ساخته نمی‌شود.</p>
 </section></main>
@@ -70,11 +63,24 @@ const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
-let videoObjectUrl=null,currentPlan=null,storyboardImageFrames=[],storyboardBaseCanvas=null,storyboardBasePlan=null;
+let videoObjectUrl=null,currentPlan=null,storyboardImageFrames=[],storyboardBaseCanvas=null,storyboardBasePlan=null,storyboardMotionPlan=null,storyboardMotionPatchCanvas=null;
 function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
 async function renderCanvasVideo(animateParts=false){
- if(!download||download.disabled){videoMessage('ابتدا تصویر را با NAVI طراحی کن.','error');return}
- if(animateParts&&(!currentPlan||!countMotionGroups(currentPlan.scene.objects))){videoMessage('در طرح فعلی گروه متحرک وجود ندارد. یک درخت تازه طراحی کن تا NAVI گروه شاخه‌ها و برگ‌ها را با محور حرکت مشخص بسازد.','error');return}
+ if(animateParts&&storyboardBaseCanvas&&storyboardMotionPlan&&!storyboardMotionPatchCanvas){
+  const auth=token();
+  if(!auth){videoMessage('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.','error');return}
+  makePartsVideo.disabled=true;videoMessage('در حال آماده‌سازی لایه ثابت زیر بازوی متحرک...');
+  try{
+   const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth);
+   const patchCanvas=document.createElement('canvas');patchCanvas.width=1000;patchCanvas.height=1000;
+   await window.NavaCanvasCodeSandbox.render(patchCode,patchCanvas);
+   storyboardMotionPatchCanvas=patchCanvas;
+  }catch(error){videoMessage('ترمیم موضعی تصویر پایه ناموفق بود: '+(error.message||error),'error');makePartsVideo.disabled=false;return}
+ }
+ const storyboardMotionReady=!!(storyboardBaseCanvas&&storyboardMotionPlan&&storyboardMotionPatchCanvas);
+ const directMotionReady=!!(currentPlan&&countMotionGroups(currentPlan.scene.objects));
+ if(animateParts?!storyboardMotionReady&&!directMotionReady:(!download||download.disabled)){videoMessage(animateParts?'ابتدا داستان آشپز را بساز تا تصویر پایه و گروه‌های متحرک آماده شوند.':'ابتدا تصویر را با NAVI طراحی کن.','error');return}
+ if(animateParts&&!storyboardMotionReady&&!directMotionReady){videoMessage('در طرح فعلی گروه متحرک معتبری وجود ندارد.','error');return}
  const MB=window.Mediabunny;
  if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){videoMessage('موتور رمزگذاری ویدیو بارگذاری نشده است. صفحه را تازه‌سازی کن و دوباره امتحان کن.','error');return}
  makeVideo.disabled=true;makePartsVideo.disabled=true;videoDownload.hidden=true;videoPreview.hidden=true;
@@ -98,9 +104,17 @@ async function renderCanvasVideo(animateParts=false){
    const t=frame/(totalFrames-1),ease=t*t*(3-2*t);
    frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);
    if(animateParts){
-    frameCtx.save();frameCtx.scale(width/1000,height/1000);
-    renderMotionObjects(frameCtx,currentPlan.scene.objects,t*duration);
-    frameCtx.restore();
+    if(storyboardMotionReady){
+     frameCtx.drawImage(storyboardBaseCanvas,0,0,width,height);
+     frameCtx.save();frameCtx.scale(width/1000,height/1000);
+     frameCtx.drawImage(storyboardMotionPatchCanvas,0,0);
+     renderMotionObjects(frameCtx,storyboardMotionPlan.scene.objects,t*duration);
+     frameCtx.restore();
+    }else{
+     frameCtx.save();frameCtx.scale(width/1000,height/1000);
+     renderMotionObjects(frameCtx,currentPlan.scene.objects,t*duration);
+     frameCtx.restore();
+    }
    }else{
     const zoom=1+0.105*ease,panX=-16+32*t,panY=10-20*t;
     const drawW=width*zoom,drawH=height*zoom;
@@ -120,26 +134,26 @@ async function renderCanvasVideo(animateParts=false){
   try{source?.close()}catch(_){}
   try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
   videoMessage(error.message||'ساخت ویدیو ناموفق بود.','error');
- }finally{makeVideo.disabled=false;makePartsVideo.disabled=!currentPlan}
+ }finally{makeVideo.disabled=false;makePartsVideo.disabled=!(currentPlan||storyboardMotionPlan)}
 }
 makeVideo.addEventListener('click',()=>renderCanvasVideo(false));
 makePartsVideo.addEventListener('click',()=>renderCanvasVideo(true));
-function countMotionGroups(objects){let count=0;for(const o of objects||[]){if(o.type==='group'){if(o.motion&&o.motion.type==='sway'&&o.motion.pivot&&Number.isFinite(o.motion.pivot.x)&&Number.isFinite(o.motion.pivot.y))count++;count+=countMotionGroups(o.children)}}return count}
+function countMotionGroups(objects){let count=0;for(const o of objects||[]){if(o.type==='group'){if(o.motion&&['sway','wave'].includes(o.motion.type)&&o.motion.pivot&&Number.isFinite(o.motion.pivot.x)&&Number.isFinite(o.motion.pivot.y))count++;count+=countMotionGroups(o.children)}}return count}
 function renderMotionObjects(ctx,objects,seconds,motionDepth=0){ const ordered=(objects||[]).slice().sort((a,b)=>(a.z||0)-(b.z||0));
  for(const o of ordered){
   if(o.type!=='group'){window.NavaCanvasSceneEngine.render(ctx,{objects:[o]});continue}
   const t=o.transform||{},m=o.motion;
-  const hasSway=!!(m&&m.type==='sway'&&m.pivot&&Number.isFinite(m.pivot.x)&&Number.isFinite(m.pivot.y));
-  const nextMotionDepth=motionDepth+(hasSway?1:0);
+  const motionType=m?.type,hasMotion=['sway','wave'].includes(motionType)&&m.pivot&&Number.isFinite(m.pivot.x)&&Number.isFinite(m.pivot.y);
+  const nextMotionDepth=motionDepth+(hasMotion?1:0);
   ctx.save();
   ctx.translate(t.x||0,t.y||0);if(t.rotation)ctx.rotate(t.rotation*Math.PI/180);
   ctx.scale(t.scaleX===undefined?1:t.scaleX,t.scaleY===undefined?1:t.scaleY);
   if(o.opacity!==undefined)ctx.globalAlpha*=Math.max(0,Math.min(1,o.opacity));
-  if(hasSway){
-   // Slightly amplify deeper, more flexible branch/leaf groups while keeping the trunk fixed.
-   const depthGain=1+Math.min(0.75,Math.max(0,nextMotionDepth-1)*0.25);
-   const amplitude=Math.max(0,Math.min(6.2,(Number(m.amplitude)||3.4)*depthGain));
-   const period=Math.max(1.5,Math.min(12,Number(m.period)||3.8));
+  if(hasMotion){
+   const depthGain=motionType==='sway'?1+Math.min(0.75,Math.max(0,nextMotionDepth-1)*0.25):1;
+   const limit=motionType==='wave'?38:6.2;
+   const amplitude=Math.max(0,Math.min(limit,(Number(m.amplitude)||(motionType==='wave'?18:3.4))*depthGain));
+   const period=Math.max(motionType==='wave'?1.25:1.5,Math.min(motionType==='wave'?8:12,Number(m.period)||(motionType==='wave'?2.4:3.8)));
    const phase=Number.isFinite(m.phase)?m.phase:0;
    const angle=amplitude*Math.sin((Math.PI*2*seconds/period)+phase)*Math.PI/180;
    ctx.translate(m.pivot.x,m.pivot.y);ctx.rotate(angle);ctx.translate(-m.pivot.x,-m.pivot.y);
@@ -508,67 +522,51 @@ function addStoryboardFrame(scene,index,imageUrl){
  card.append(image,heading,description,link);storyboardFrames.append(card);
 }
 
-const buildHandMotion=document.getElementById('buildHandMotion'),handMotionStatus=document.getElementById('handMotionStatus'),handMotionFrames=document.getElementById('handMotionFrames');
-function setHandMotionStatus(message,kind=''){handMotionStatus.textContent=message;handMotionStatus.className='status '+kind}
 function handMotionPlanContext(plan){
  const people=(plan.entities||[]).filter(e=>/human|person|chef|cook|آشپز|انسان|شخص/i.test([e.kind,e.name,e.visualDescription].join(' ')));
  return compactCanvasPlan({composition:plan.composition,character:people[0]||null,entities:(plan.entities||[]).map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualDescription:e.visualDescription,parts:e.parts}))},105);
 }
 function handMotionPatchInstruction(plan){
  return [
-  'تو متخصص بازسازی موضعی تصویر برای انیمیشن دوبعدی هستی. یک لایه Canvas شفاف 1000×1000 بساز که فقط بازوی فعلی آشپز را از روی تصویر پایه بپوشاند؛ بازوی تازه نکش.',
-  'هدف: پیکسل‌های بازوی قبلی که داخل تصویر پایه ثابت مانده‌اند باید با بازسازی منطقیِ سطح زیر آن جایگزین شوند تا بعداً بازوی متحرک جدید بدون دست اضافه روی آن قرار بگیرد.',
-  'فقط ناحیه‌ای کوچک پیرامون بازوی متحرک را بازسازی کن؛ تنه، صورت، لباس، آشپزخانه و اجاق را از نو نکش. اگر بازو جلوی لباس است، سطح لباس را با همان رنگ و بافت ساده و امتداد طبیعی خطوط لباس بازسازی کن؛ اگر جلوی پس‌زمینه است، همان پس‌زمینه را ادامه بده. مرز patch را نرم و نامحسوس نگه دار.',
-  'از تصویر پایه این لنگرهای معنایی را داری؛ محدوده شخصیت، فرم لباس و اجزای بازو را از این داده‌ها استخراج کن. حدس نزن و patch را به کل بدن گسترش نده: '+JSON.stringify(handMotionPlanContext(plan)),
-  'هیچ متن، پس‌زمینه کامل یا بازوی جدیدی رسم نکن. بیرون از patch باید آلفا صفر باشد. فقط JavaScript اجرایی Canvas برگردان.'
- ].join('\\n\\n');
-}
-function handPoseInstruction(plan,pose){
- const descriptions={
-  neutral:'حالت آماده و طبیعی؛ بازو از شانه با اتصال کامل خم ملایم داشته باشد، دست نزدیک محل کار اما بدون لمس تخم‌مرغ.',
-  reach:'حالت دست درازشده برای برداشتن تخم‌مرغ؛ شانه، بازو، آرنج، ساعد، مچ و کف دست یک زنجیره پیوسته باشند و انگشتان به سمت تخم‌مرغ باز شوند.',
-  crack:'حالت شکستن تخم‌مرغ؛ آرنج و مچ خم طبیعی داشته باشند، انگشتان تخم‌مرغ را نگه دارند و دست در ارتفاع مناسب بالای ماهیتابه قرار بگیرد.'
- };
- return [
-  'تو انیماتور دوبعدی حرفه‌ای هستی. فقط یک بازوی آشپز را روی بوم شفاف 1000×1000 رسم کن؛ تصویر پایه و patch ثابت جداگانه ترکیب می‌شوند.',
-  'بازو باید دقیقاً به همان شانه شخصیت متصل باشد: شانه، بازو، آرنج، ساعد، مچ، کف دست و پنج انگشت با اتصال پیوسته و آناتومی طبیعی. هیچ دست یا عضو اضافه نساز.',
-  'رنگ پوست، آستین، ضخامت اندام، سبک نور و فرم بدن را از مشخصات شخصیت زیر حفظ کن. اندازه و جای شانه را تغییر نده. فقط زاویه مفاصل و موقعیت دست تغییر کند.',
+  'یک لایه ترمیم شفاف Canvas در ابعاد 1000×1000 بساز تا فقط پیکسل‌های بازوی کاریِ ثابت در تصویر پایه را بپوشاند؛ هیچ بازو یا دست تازه‌ای نکش.',
+  'ناحیه بازسازی را تا حد ممکن کوچک نگه دار. اگر بازو روی لباس قرار گرفته، پارچه لباس را با همان رنگ و امتداد طبیعی فرم تنه بازسازی کن؛ اگر روی پس‌زمینه است، پس‌زمینه را پیوسته ادامه بده. صورت، تنه، دست دیگر، اجاق و آشپزخانه را تغییر نده.',
   'لنگرهای شخصیت و صحنه: '+JSON.stringify(handMotionPlanContext(plan)),
-  'وضعیت موردنیاز: '+descriptions[pose],
-  'بازو باید با حجم واقعی، لبه‌های تمیز، سایه تماس و فرم پارچه/پوست طبیعی ساخته شود؛ از خط و شکل هندسی ساده استفاده نکن. بیرون از بازو کاملاً شفاف بماند. فقط JavaScript اجرایی Canvas برگردان.'
+  'بیرون از محدوده ترمیم آلفا صفر باشد. فقط JavaScript اجرایی Canvas برگردان.'
  ].join('\\n\\n');
 }
-async function renderHandMotionExperiment(){
- if(!storyboardBaseCanvas||!storyboardBasePlan){setHandMotionStatus('ابتدا تصویر پایه آشپز را با ساخت صحنه‌ها تولید کن.','error');return}
- const auth=token();if(!auth){setHandMotionStatus('نشست ورود NAVA شناسایی نشد؛ دوباره وارد حساب شو.','error');return}
- buildHandMotion.disabled=true;handMotionFrames.replaceChildren();
- try{
-  setHandMotionStatus('مرحله ۱: NAVI در حال ساخت patch برای حذف دست قبلی است...');
-  const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth);
-  const patchCanvas=document.createElement('canvas');patchCanvas.width=1000;patchCanvas.height=1000;
-  await window.NavaCanvasCodeSandbox.render(patchCode,patchCanvas);
-  const poses=[['neutral','دست در وضعیت اولیه'],['reach','دست نزدیک تخم‌مرغ'],['crack','دست در حال شکستن تخم‌مرغ']];
-  for(let i=0;i<poses.length;i++){
-   const [pose,label]=poses[i];
-   setHandMotionStatus('مرحله ۲: NAVI در حال طراحی '+label+' ('+(i+1)+' از 3)...');
-   const armCode=await requestCanvasCode(handPoseInstruction(storyboardBasePlan,pose),auth);
-   const armCanvas=document.createElement('canvas');armCanvas.width=1000;armCanvas.height=1000;
-   await window.NavaCanvasCodeSandbox.render(armCode,armCanvas);
-   const composed=document.createElement('canvas');composed.width=1000;composed.height=1000;
-   const c=composed.getContext('2d');c.drawImage(storyboardBaseCanvas,0,0);c.drawImage(patchCanvas,0,0);c.drawImage(armCanvas,0,0);
-   const url=composed.toDataURL('image/png');
-   if(!url||url==='data:,')throw new Error('پیش‌نمایش '+label+' خالی است.');
-   const card=document.createElement('article');card.className='story-frame';
-   const img=document.createElement('img');img.src=url;img.alt=label;img.loading='eager';
-   const title=document.createElement('h3');title.textContent=label;
-   const link=document.createElement('a');link.href=url;link.download='navi-hand-'+pose+'.png';link.textContent='ذخیره PNG';
-   card.append(img,title,link);handMotionFrames.append(card);
-  }
-  setHandMotionStatus('سه وضعیت آزمایشی آماده شد. تصویر پایه دست‌نخورده مانده؛ کیفیت اتصال مفصل‌ها و طبیعی‌بودن پوشش دست قبلی را در پیش‌نمایش بررسی کن.','good');
- }catch(error){setHandMotionStatus(error.message||'ساخت حالت‌های حرکت دست ناموفق بود.','error')}
- finally{buildHandMotion.disabled=false}
+function chefArmMotionInstruction(plan){
+ return [
+  'تو انیماتور و طراح اسکلت دوبعدی هستی. فقط لایه متحرکِ یک بازوی آشپز را به‌صورت قرارداد JSON صحنه Canvas بساز؛ تصویر پایه، آشپزخانه، تنه، سر و دست دیگر از قبل وجود دارند و نباید رسم شوند.',
+  'خروجی فقط JSON معتبر با schema برابر nava.canvas.scene.v1 و ساختار {schema,scene:{objects:[...]}} باشد. هیچ Markdown یا توضیحی ننویس.',
+  'یک زنجیره مفصلی واقعی و پیوسته بساز: اتصال شانه، بازو، آرنج، ساعد، مچ، کف دست و انگشتان. اجزا باید در سه گروه تو در تو قرار بگیرند: گروه بازو با محور شانه، گروه ساعد با محور آرنج، گروه دست با محور مچ. هر گروه transform محلی داشته باشد و pivot حرکت دقیقاً در مفصل همان گروه و در مختصات محلی آن باشد.',
+  'برای گروه‌های متحرک از motion:{type:"wave",pivot:{x:0,y:0},amplitude:...,period:...,phase:...} استفاده کن. دامنه گروه بازو حدود 10 تا 14 درجه، ساعد 20 تا 30 درجه و دست 6 تا 12 درجه باشد؛ دوره حدود 2.2 تا 2.8 ثانیه و phaseها کمی متفاوت باشند تا حرکت موجی و طبیعی شود. از حرکت کل بدن یا چرخش دوربین جلوگیری کن.',
+  'هندسه را خودت متناسب با موقعیت واقعی شانه و ماهیتابه تعیین کن. بازو و ساعد با taperedPath حجیم و باریک‌شونده، اتصال نرم آرنج و مچ، کف دست و پنج انگشت طبیعی بساز؛ از خط ساده، مستطیل تنه، دایره سر یا آدمک چوب‌خطی استفاده نکن. آستین باید با لباس آشپز هماهنگ و دست با رنگ پوست هماهنگ باشد.',
+  'مختصات تصویر پایه 1000×1000 است. از موقعیت entity آشپز و ماهیتابه برای انتخاب شانه نزدیک‌تر به اجاق استفاده کن. گروه ریشه را دقیقاً از محل شانه شروع کن؛ هیچ بخشی بیرون از بازوی کاری رسم نکن. لایه باید پس‌زمینه شفاف داشته باشد.',
+  'نقشه معنایی تصویر پایه: '+JSON.stringify(handMotionPlanContext(plan)),
+  'primitiveهای مجاز: group, taperedPath, path, polygon, ellipse, circle, line, volume. شناسه‌ها یکتا باشند. فقط گروه‌های بازو/ساعد/دست را متحرک کن و motion هر گروه باید pivot معتبر داشته باشد.'
+ ].join('\\n\\n');
 }
-buildHandMotion.addEventListener('click',renderHandMotionExperiment);
+async function requestChefArmMotionPlan(basePlan,auth){
+ let lastError=null;
+ for(let attempt=0;attempt<2;attempt++){
+  const message=chefArmMotionInstruction(basePlan)+(lastError?'\\n\\nاصلاح قرارداد قبلی: '+String(lastError.message||lastError).slice(0,350)+'. فقط JSON معتبر با گروه‌های متحرک wave و pivot محلی برگردان.':'');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false})});
+  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ قرارداد حرکت دست قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست اسکلت متحرک دست را بسازد.');
+  try{
+   const plan=extractJson(data.reply||data);
+   if(!plan?.scene||!Array.isArray(plan.scene.objects))throw new Error('قرارداد متحرک NAVI فاقد scene.objects معتبر است.');
+   const validation=window.NavaCanvasSceneEngine.validate(plan.scene);
+   if(!validation.ok)throw new Error(validation.errors.join(' '));
+   if(countMotionGroups(plan.scene.objects)<2)throw new Error('اسکلت باید دست‌کم دو گروه مفصلی متحرک با محور معتبر داشته باشد.');
+   return plan;
+  }catch(error){lastError=error}
+ }
+ throw new Error('ساخت اسکلت متحرک دست پس از دو تلاش ناموفق بود: '+String(lastError?.message||lastError));
+}
+
+
 
 const storyboardBasePreview=document.getElementById('storyboardBasePreview');
 async function renderStoryboardBaseWithRetry(basePrompt,auth){
@@ -671,7 +669,7 @@ buildStoryboard.addEventListener('click',async()=>{
  const userPrompt=storyPromptEl.value.trim();
  if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
- buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;buildHandMotion.disabled=true;storyboardBaseCanvas=null;storyboardBasePlan=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
+ buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
  try{
   setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
   const story=await requestStoryboardOutline(userPrompt,auth);
@@ -689,7 +687,16 @@ buildStoryboard.addEventListener('click',async()=>{
    'موضوع داستان: '+userPrompt
   ].join('\\n\\n');
   const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth);
-  storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan;buildHandMotion.disabled=false;
+  storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan;
+  try{
+   setStoryboardStatus('تصویر پایه آماده شد؛ NAVI در حال ساخت اسکلت مفصلی بازوی متحرک است...');
+   storyboardMotionPlan=await requestChefArmMotionPlan(baseAsset.plan,auth);
+   makePartsVideo.disabled=false;
+   videoMessage('اسکلت مفصلی بازو آماده است؛ با دکمه «ساخت ویدیوی حرکت اجزا» فیلم واقعی حرکت دست را بساز.','good');
+  }catch(motionError){
+   storyboardMotionPlan=null;makePartsVideo.disabled=true;
+   videoMessage('تصویر پایه آماده است، اما قرارداد حرکت دست ساخته نشد: '+(motionError.message||motionError),'error');
+  }
   storyboardBasePreview.src=baseAsset.imageUrl;storyboardBasePreview.hidden=false;
   const failedScenes=[];
   for(let index=0;index<story.scenes.length;index++){
