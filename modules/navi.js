@@ -3865,7 +3865,12 @@ async function handleChat({
           value: safeNaviText(error.quotaValue || "", 40)
         } : null,
         retryAfter: safeNaviText(error.retryAfter || "", 40),
-        fallbackModelsTried: Number(error.fallbackModelsTried) || 0
+        fallbackModelsTried: Number(error.fallbackModelsTried) || 0,
+        providerDiagnostic: isGraphicTestRequest && error?.provider === "openrouter" ? {
+          status: Number(error.httpStatus) || null,
+          code: safeNaviText(error.providerCode || "", 80),
+          message: safeNaviText(error.providerMessage || error.message || "", 240)
+        } : null
       }
     );
   }
