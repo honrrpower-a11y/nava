@@ -13,8 +13,8 @@ async function render(code,targetCanvas){
   'self.fetch=undefined;self.XMLHttpRequest=undefined;self.WebSocket=undefined;self.EventSource=undefined;self.importScripts=undefined;self.indexedDB=undefined;self.caches=undefined;',
   'self.onmessage=async function(event){try{',
   'const canvas=new OffscreenCanvas(1000,1000);const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas 2D context unavailable");',
-  'const prefix='+JSON.stringify('"use strict"; return (async()=>{')+';const suffix='+JSON.stringify('\n})();')+';const drawHumanFigure=new Function("return ("+event.data.humanRenderer+")")();const draw=new Function("ctx","canvas","width","height","drawHumanFigure",prefix+event.data.code+suffix);',
-  'await draw(ctx,canvas,1000,1000,drawHumanFigure);const pixels=ctx.getImageData(0,0,1000,1000).data;let visible=0;for(let y=0;y<1000;y+=16){for(let x=0;x<1000;x+=16){if(pixels[(y*1000+x)*4+3]>0)visible++;}}if(visible<5)throw new Error("کد هیچ محتوای تصویری قابل مشاهده‌ای رسم نکرد.");const bitmap=canvas.transferToImageBitmap();self.postMessage({type:"rendered",bitmap},[bitmap]);',
+  'const prefix='+JSON.stringify('"use strict"; return (async()=>{')+';const suffix='+JSON.stringify('\n})();')+';const drawHumanFigure=new Function("return ("+event.data.humanRenderer+")")();const drawAnimalFigure=new Function("return ("+event.data.animalRenderer+")")();const draw=new Function("ctx","canvas","width","height","drawHumanFigure","drawAnimalFigure",prefix+event.data.code+suffix);',
+  'await draw(ctx,canvas,1000,1000,drawHumanFigure,drawAnimalFigure);const pixels=ctx.getImageData(0,0,1000,1000).data;let visible=0;for(let y=0;y<1000;y+=16){for(let x=0;x<1000;x+=16){if(pixels[(y*1000+x)*4+3]>0)visible++;}}if(visible<5)throw new Error("کد هیچ محتوای تصویری قابل مشاهده‌ای رسم نکرد.");const bitmap=canvas.transferToImageBitmap();self.postMessage({type:"rendered",bitmap},[bitmap]);',
   '}catch(error){self.postMessage({type:"error",message:String(error&&error.message||error)});}};'
  ].join('');
  const bootstrap=[
@@ -22,7 +22,7 @@ async function render(code,targetCanvas){
   'workerUrl=URL.createObjectURL(new Blob([workerSource],{type:"text/javascript"}));worker=new Worker(workerUrl);',
   'worker.onmessage=event=>{const data=event.data||{};if(data.type==="rendered"&&data.bitmap){parent.postMessage({type:"navi-canvas-rendered",nonce,bitmap:data.bitmap},"*",[data.bitmap]);worker.terminate();URL.revokeObjectURL(workerUrl);worker=null;}else if(data.type==="error"){parent.postMessage({type:"navi-canvas-error",nonce,message:data.message},"*");worker.terminate();URL.revokeObjectURL(workerUrl);worker=null;}};',
   'worker.onerror=event=>{parent.postMessage({type:"navi-canvas-error",nonce,message:event.message||"Worker error"},"*");if(worker)worker.terminate();};',
-  'addEventListener("message",event=>{if(event.source!==parent||event.data?.nonce!==nonce)return;worker.postMessage({code:event.data.code,humanRenderer:event.data.humanRenderer});},{once:true});',
+  'addEventListener("message",event=>{if(event.source!==parent||event.data?.nonce!==nonce)return;worker.postMessage({code:event.data.code,humanRenderer:event.data.humanRenderer,animalRenderer:event.data.animalRenderer});},{once:true});',
   'setTimeout(()=>{if(worker){worker.terminate();worker=null;parent.postMessage({type:"navi-canvas-error",nonce,message:"زمان اجرای کد بیش از ۱۰ ثانیه شد."},"*");}},10000);',
   '}catch(error){parent.postMessage({type:"navi-canvas-error",nonce,message:String(error&&error.message||error)},"*");}})();'
  ].join('');
@@ -44,7 +44,7 @@ async function render(code,targetCanvas){
    }else if(data.type==='navi-canvas-error')finish(new Error(String(data.message||'اجرای کد طراحی ناموفق بود.')));
   };
   root.addEventListener('message',onMessage);
-  frame.onload=()=>{try{frame.contentWindow.postMessage({nonce,code,humanRenderer:root.NavaHumanFigureRenderer.toString()},'*')}catch(error){finish(error)}};
+  frame.onload=()=>{try{frame.contentWindow.postMessage({nonce,code,humanRenderer:root.NavaHumanFigureRenderer.toString(),animalRenderer:root.NavaAnimalFigureRenderer.toString()},'*')}catch(error){finish(error)}};
   timer=root.setTimeout(()=>finish(new Error('زمان اجرای کد طراحی تمام شد.')),13000);
   frame.srcdoc=frameDoc;root.document.body.appendChild(frame);
  });
