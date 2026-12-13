@@ -1473,49 +1473,64 @@
     ctx.restore();
   }
   function drawMountainTestFrame(w,h){
-    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#102d50");sky.addColorStop(.42,"#4f89a8");sky.addColorStop(.72,"#d5bda0");sky.addColorStop(1,"#293e43");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-    const sun=ctx.createRadialGradient(w*.72,h*.2,2,w*.72,h*.2,Math.max(w,h)*.34);sun.addColorStop(0,"rgba(255,230,177,.48)");sun.addColorStop(1,"rgba(255,230,177,0)");ctx.fillStyle=sun;ctx.fillRect(0,0,w,h);
-    // High alpine clouds, painted with soft layered curves.
-    ctx.save();ctx.globalAlpha=.42;ctx.fillStyle="#f1e8d8";
-    [[.18,.19,.12],[.48,.13,.16],[.83,.29,.13]].forEach(([x,y,r])=>{ctx.beginPath();ctx.ellipse(w*x,h*y,w*r,h*r*.19,0,0,Math.PI*2);ctx.ellipse(w*(x-.045),h*(y+.012),w*r*.48,h*r*.2,0,0,Math.PI*2);ctx.ellipse(w*(x+.05),h*(y+.006),w*r*.55,h*r*.23,0,0,Math.PI*2);ctx.fill();});ctx.restore();
-    // Distant mountain chain.
-    const ridge=(points,fill)=>{ctx.beginPath();ctx.moveTo(points[0][0]*w,points[0][1]*h);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0]*w,points[i][1]*h);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle=fill;ctx.fill();};
-    ridge([[0,.53],[.12,.39],[.2,.46],[.31,.31],[.4,.43],[.52,.27],[.62,.42],[.73,.32],[.84,.46],[.94,.35],[1,.47]],"#68828a");
-    ridge([[0,.58],[.12,.48],[.2,.52],[.31,.39],[.4,.5],[.52,.35],[.62,.49],[.74,.4],[.86,.52],[1,.43]],"#405e68");
-    // Main mountain silhouette, with a broad shoulder and a sharp high summit.
-    ctx.save();ctx.beginPath();ctx.moveTo(w*.08,h*.77);ctx.lineTo(w*.25,h*.49);ctx.lineTo(w*.34,h*.39);ctx.lineTo(w*.42,h*.43);ctx.lineTo(w*.55,h*.17);ctx.lineTo(w*.62,h*.29);ctx.lineTo(w*.72,h*.37);ctx.lineTo(w*.83,h*.31);ctx.lineTo(w*.98,h*.57);ctx.lineTo(w,h*.86);ctx.lineTo(w*.08,h*.86);ctx.closePath();
-    const rock=ctx.createLinearGradient(w*.18,h*.25,w*.82,h*.82);rock.addColorStop(0,"#8d9b98");rock.addColorStop(.38,"#596e70");rock.addColorStop(.72,"#354e53");rock.addColorStop(1,"#203b43");ctx.fillStyle=rock;ctx.fill();
-    // Lit left face and deep right face create a readable mountain volume.
-    ctx.beginPath();ctx.moveTo(w*.08,h*.77);ctx.lineTo(w*.25,h*.49);ctx.lineTo(w*.34,h*.39);ctx.lineTo(w*.42,h*.43);ctx.lineTo(w*.55,h*.17);ctx.lineTo(w*.51,h*.58);ctx.lineTo(w*.34,h*.68);ctx.closePath();ctx.fillStyle="rgba(207,211,194,.24)";ctx.fill();
-    ctx.beginPath();ctx.moveTo(w*.55,h*.17);ctx.lineTo(w*.62,h*.29);ctx.lineTo(w*.72,h*.37);ctx.lineTo(w*.83,h*.31);ctx.lineTo(w*.98,h*.57);ctx.lineTo(w*.76,h*.63);ctx.lineTo(w*.64,h*.53);ctx.closePath();ctx.fillStyle="rgba(10,31,42,.35)";ctx.fill();
-    // Snow cap follows the irregular summit ridge, not a generic triangle.
-    ctx.beginPath();ctx.moveTo(w*.42,h*.43);ctx.lineTo(w*.48,h*.32);ctx.lineTo(w*.52,h*.34);ctx.lineTo(w*.55,h*.17);ctx.lineTo(w*.59,h*.27);ctx.lineTo(w*.62,h*.29);ctx.lineTo(w*.66,h*.36);ctx.lineTo(w*.61,h*.34);ctx.lineTo(w*.58,h*.39);ctx.lineTo(w*.55,h*.34);ctx.lineTo(w*.51,h*.42);ctx.lineTo(w*.48,h*.39);ctx.closePath();ctx.fillStyle="#f0eee3";ctx.fill();
-    ctx.beginPath();ctx.moveTo(w*.48,h*.32);ctx.lineTo(w*.52,h*.34);ctx.lineTo(w*.55,h*.17);ctx.lineTo(w*.55,h*.34);ctx.lineTo(w*.51,h*.42);ctx.closePath();ctx.fillStyle="#ffffff";ctx.fill();
-    // Snow gullies and exposed rock ribs.
-    ctx.strokeStyle="rgba(244,244,229,.56)";ctx.lineWidth=Math.max(2,w*.006);ctx.lineCap="round";
-    [[.49,.4,.39,.61],[.57,.35,.64,.59],[.62,.4,.73,.61],[.35,.49,.27,.68]].forEach(([x1,y1,x2,y2])=>{ctx.beginPath();ctx.moveTo(w*x1,h*y1);ctx.quadraticCurveTo(w*((x1+x2)/2-.025),h*((y1+y2)/2),w*x2,h*y2);ctx.stroke();});
-    ctx.strokeStyle="rgba(15,35,42,.38)";ctx.lineWidth=Math.max(3,w*.012);
-    [[.55,.42,.49,.68],[.65,.43,.78,.7],[.38,.53,.33,.72],[.72,.47,.86,.72]].forEach(([x1,y1,x2,y2])=>{ctx.beginPath();ctx.moveTo(w*x1,h*y1);ctx.lineTo(w*x2,h*y2);ctx.stroke();});
-    ctx.restore();
-    // Lower foothills and a glacial valley.
-    ridge([[0,.7],[.14,.62],[.25,.67],[.39,.58],[.5,.69],[.64,.58],[.78,.68],[.9,.59],[1,.69]],"#526e68");
-    const valley=ctx.createLinearGradient(0,h*.62,0,h);valley.addColorStop(0,"#78928a");valley.addColorStop(.5,"#405f59");valley.addColorStop(1,"#182f35");ridge([[0,.79],[.16,.69],[.28,.75],[.43,.64],[.55,.75],[.7,.65],[.84,.74],[1,.66]],valley);
-    // Alpine forest silhouettes on both sides of the valley.
-    function pine(x,y,size,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-size);ctx.lineTo(x-size*.52,y-size*.25);ctx.lineTo(x-size*.23,y-size*.28);ctx.lineTo(x-size*.68,y+size*.22);ctx.lineTo(x-size*.28,y+size*.17);ctx.lineTo(x-size*.78,y+size*.72);ctx.lineTo(x+size*.78,y+size*.72);ctx.lineTo(x+size*.28,y+size*.17);ctx.lineTo(x+size*.68,y+size*.22);ctx.lineTo(x+size*.23,y-size*.28);ctx.lineTo(x+size*.52,y-size*.25);ctx.closePath();ctx.fill();ctx.fillStyle="#2b3532";ctx.fillRect(x-size*.09,y+size*.55,size*.18,size*.5);}
-    for(let i=0;i<8;i++){const x=w*(.025+i*.042),y=h*(.77+(i%3)*.035),z=w*(.045+(i%2)*.012);pine(x,y,z,i%2?"#29483f":"#35594c");}
-    for(let i=0;i<9;i++){const x=w*(.72+i*.033),y=h*(.77+(i%3)*.03),z=w*(.05+(i%2)*.012);pine(x,y,z,i%2?"#29483f":"#35594c");}
-    // Winding trail and foreground scree add depth and scale.
-    ctx.beginPath();ctx.moveTo(w*.53,h);ctx.bezierCurveTo(w*.47,h*.91,w*.62,h*.87,w*.54,h*.78);ctx.bezierCurveTo(w*.5,h*.74,w*.47,h*.72,w*.52,h*.69);ctx.strokeStyle="#c6b89a";ctx.lineWidth=w*.055;ctx.lineCap="round";ctx.stroke();
-    ctx.beginPath();ctx.moveTo(w*.53,h);ctx.bezierCurveTo(w*.47,h*.91,w*.62,h*.87,w*.54,h*.78);ctx.bezierCurveTo(w*.5,h*.74,w*.47,h*.72,w*.52,h*.69);ctx.strokeStyle="#e1d4b8";ctx.lineWidth=w*.012;ctx.stroke();
-    ctx.fillStyle="rgba(13,29,31,.38)";ctx.beginPath();ctx.moveTo(0,h*.91);ctx.quadraticCurveTo(w*.2,h*.84,w*.34,h);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(w,h*.9);ctx.quadraticCurveTo(w*.82,h*.84,w*.67,h);ctx.closePath();ctx.fill();
-    // Foreground rocks.
-    [[.1,.94,.13],[.23,.97,.07],[.83,.95,.12],[.94,.98,.08]].forEach(([x,y,r],i)=>{ctx.fillStyle=i%2?"#52615b":"#394c49";ctx.beginPath();ctx.ellipse(w*x,h*y,w*r,h*r*.38,-.16,0,Math.PI*2);ctx.fill();ctx.strokeStyle="rgba(220,222,204,.18)";ctx.lineWidth=2;ctx.stroke();});
-    // A small climber gives the mountain a human scale.
-    const cx=w*.535,cy=h*.685;ctx.strokeStyle="#18252a";ctx.lineWidth=Math.max(3,w*.009);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx-w*.004,cy+h*.035);ctx.moveTo(cx,cy+h*.01);ctx.lineTo(cx-w*.02,cy+h*.022);ctx.moveTo(cx,cy+h*.01);ctx.lineTo(cx+w*.018,cy+h*.02);ctx.moveTo(cx-w*.004,cy+h*.035);ctx.lineTo(cx-w*.018,cy+h*.055);ctx.moveTo(cx-w*.004,cy+h*.035);ctx.lineTo(cx+w*.012,cy+h*.054);ctx.stroke();ctx.fillStyle="#c65c43";ctx.beginPath();ctx.arc(cx,cy-h*.008,w*.012,0,Math.PI*2);ctx.fill();
-    // Subtle atmospheric vignette and caption.
-    const shade=ctx.createRadialGradient(w*.5,h*.48,h*.18,w*.5,h*.48,h*.78);shade.addColorStop(.55,"rgba(4,17,28,0)");shade.addColorStop(1,"rgba(4,17,28,.48)");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
-    ctx.fillStyle="rgba(247,244,232,.94)";ctx.textAlign="center";ctx.font="700 "+Math.max(24,Math.round(w*.055))+"px Vazirmatn, sans-serif";ctx.fillText("آزمایش رسم مستقیم کوهستان",w/2,h*.91);
-    ctx.fillStyle="rgba(228,235,226,.78)";ctx.font=Math.max(13,Math.round(w*.026))+"px Vazirmatn, sans-serif";ctx.fillText("CANVAS  •  NO IMAGE ASSETS",w/2,h*.94);
+    const X=v=>v*w,Y=v=>v*h;
+    // Forest-at-dawn backdrop, painted entirely with Canvas.
+    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#102b31");sky.addColorStop(.42,"#47645a");sky.addColorStop(.72,"#b58a62");sky.addColorStop(1,"#172b27");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    const glow=ctx.createRadialGradient(X(.68),Y(.34),2,X(.68),Y(.34),Math.max(w,h)*.42);glow.addColorStop(0,"rgba(255,211,145,.38)");glow.addColorStop(1,"rgba(255,211,145,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    // Soft distant tree trunks and layered forest silhouettes.
+    ctx.save();ctx.globalAlpha=.24;for(let i=0;i<13;i++){const x=X(i*.085-.02),top=Y(.12+(i%4)*.045);ctx.fillStyle=i%2?"#b9a17c":"#172f2a";ctx.fillRect(x,top,X(.012),Y(.58));}ctx.restore();
+    for(let layer=0;layer<3;layer++){ctx.beginPath();const base=.68+layer*.075;ctx.moveTo(0,Y(base));for(let i=0;i<=18;i++){const x=i/18;const y=base-.06*(.5+.5*Math.sin(i*2.7+layer*1.8))-(i%3===0?.045:0);ctx.lineTo(X(x),Y(y));}ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle=["#29473b","#203a32","#152c27"][layer];ctx.fill();}
+    // Ground plane and long soft contact shadow.
+    const ground=ctx.createLinearGradient(0,Y(.72),0,h);ground.addColorStop(0,"#35483a");ground.addColorStop(1,"#111f1c");ctx.fillStyle=ground;ctx.fillRect(0,Y(.72),w,h*.28);
+    ctx.save();ctx.filter="blur("+Math.max(8,w*.035)+"px)";ctx.fillStyle="rgba(3,10,8,.72)";ctx.beginPath();ctx.ellipse(X(.49),Y(.68),X(.34),Y(.035),-.02,0,Math.PI*2);ctx.fill();ctx.restore();
+    // Rear legs first: bent, powerful hocks and paws in a suspended running stride.
+    function shape(points,fill,stroke="#211f1a",line=.003){ctx.beginPath();ctx.moveTo(X(points[0][0]),Y(points[0][1]));for(let i=1;i<points.length;i++){const p=points[i];if(p.length===6)ctx.bezierCurveTo(X(p[0]),Y(p[1]),X(p[2]),Y(p[3]),X(p[4]),Y(p[5]));else ctx.lineTo(X(p[0]),Y(p[1]));}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,w*line);ctx.lineJoin="round";ctx.stroke();}}
+    const fur=ctx.createLinearGradient(0,Y(.48),0,Y(.72));fur.addColorStop(0,"#b6aa91");fur.addColorStop(.38,"#777b6d");fur.addColorStop(1,"#343c35");
+    // Far hind leg, stretched backward.
+    shape([[.38,.54],[.34,.57,.31,.62,.27,.65],[.23,.68,.205,.70,.18,.69],[.205,.665,.235,.642,.27,.625],[.30,.59,.31,.55,.32,.52]],"#555c50");
+    shape([[.185,.68],[.16,.69,.145,.70,.13,.69],[.145,.675,.17,.665,.19,.665],[.205,.666,.21,.68,.185,.68]],"#383d35");
+    // Near hind leg, tucked forward under the belly.
+    shape([[.36,.55],[.34,.60,.37,.635,.42,.64],[.47,.65,.49,.62,.46,.60],[.43,.57,.43,.54,.42,.52]],"#777b6d");
+    shape([[.43,.62],[.46,.63,.48,.65,.50,.65],[.49,.67,.46,.675,.43,.665],[.40,.66,.40,.64,.43,.62]],"#4b5148");
+    // Main torso silhouette: deep chest, tucked waist, strong shoulder and rump.
+    ctx.save();ctx.beginPath();ctx.moveTo(X(.22),Y(.49));ctx.bezierCurveTo(X(.25),Y(.435),X(.32),Y(.405),X(.405),Y(.414));ctx.bezierCurveTo(X(.48),Y(.38),X(.57),Y(.395),X(.64),Y(.43));ctx.bezierCurveTo(X(.70),Y(.44),X(.735),Y(.47),X(.765),Y(.49));ctx.bezierCurveTo(X(.735),Y(.535),X(.70),Y(.57),X(.64),Y(.59));ctx.bezierCurveTo(X(.56),Y(.625),X(.47),Y(.61),X(.40),Y(.585));ctx.bezierCurveTo(X(.32),Y(.60),X(.25),Y(.565),X(.22),Y(.49));ctx.closePath();
+    const coat=ctx.createLinearGradient(X(.25),Y(.40),X(.62),Y(.62));coat.addColorStop(0,"#d1c4a8");coat.addColorStop(.22,"#8d9181");coat.addColorStop(.52,"#555e54");coat.addColorStop(.78,"#343e37");coat.addColorStop(1,"#1d2925");ctx.fillStyle=coat;ctx.fill();ctx.strokeStyle="#202a25";ctx.lineWidth=Math.max(2,w*.004);ctx.stroke();
+    // Warm shoulder and flank planes build volume rather than a flat silhouette.
+    ctx.beginPath();ctx.moveTo(X(.25),Y(.48));ctx.bezierCurveTo(X(.31),Y(.42),X(.38),Y(.425),X(.43),Y(.46));ctx.bezierCurveTo(X(.405),Y(.51),X(.39),Y(.55),X(.35),Y(.575));ctx.bezierCurveTo(X(.29),Y(.57),X(.25),Y(.54),X(.25),Y(.48));ctx.closePath();const flank=ctx.createLinearGradient(X(.27),Y(.43),X(.42),Y(.58));flank.addColorStop(0,"#c0b49a");flank.addColorStop(1,"#5a6256");ctx.fillStyle=flank;ctx.fill();
+    ctx.beginPath();ctx.moveTo(X(.44),Y(.43));ctx.bezierCurveTo(X(.52),Y(.41),X(.61),Y(.43),X(.68),Y(.47));ctx.bezierCurveTo(X(.64),Y(.52),X(.61),Y(.56),X(.55),Y(.585));ctx.bezierCurveTo(X(.49),Y(.58),X(.45),Y(.54),X(.44),Y(.43));ctx.closePath();ctx.fillStyle="rgba(24,34,29,.28)";ctx.fill();
+    // Thick brush tail with a tapered, slightly lifted tip.
+    ctx.beginPath();ctx.moveTo(X(.25),Y(.47));ctx.bezierCurveTo(X(.20),Y(.44),X(.17),Y(.39),X(.12),Y(.38));ctx.bezierCurveTo(X(.095),Y(.375),X(.075),Y(.40),X(.09),Y(.425));ctx.bezierCurveTo(X(.12),Y(.46),X(.16),Y(.47),X(.19),Y(.49));ctx.bezierCurveTo(X(.16),Y(.47),X(.13),Y(.45),X(.11),Y(.43));ctx.bezierCurveTo(X(.16),Y(.45),X(.20),Y(.50),X(.25),Y(.52));ctx.closePath();const tail=ctx.createLinearGradient(X(.09),Y(.38),X(.23),Y(.50));tail.addColorStop(0,"#343e37");tail.addColorStop(.5,"#8c9080");tail.addColorStop(1,"#c0b49b");ctx.fillStyle=tail;ctx.fill();ctx.strokeStyle="#303a32";ctx.lineWidth=Math.max(2,w*.003);ctx.stroke();
+    // Neck ruff: layered pointed fur tufts flowing backward.
+    shape([[.61,.43],[.66,.405,.70,.41,.735,.445],[.72,.45,.75,.47,.77,.49],[.735,.50,.72,.53,.70,.565],[.68,.59,.65,.585,.625,.57],[.64,.545,.62,.51,.61,.43]],"#a9a58e","#394239",.003);
+    for(let i=0;i<7;i++){const yy=.455+i*.018;ctx.beginPath();ctx.moveTo(X(.68),Y(yy));ctx.quadraticCurveTo(X(.70),Y(yy+.01),X(.665),Y(yy+.035));ctx.strokeStyle=i%2?"rgba(34,43,36,.65)":"rgba(226,211,180,.55)";ctx.lineWidth=Math.max(1,w*.003);ctx.stroke();}
+    // Front legs: one reaching forward, the other folded beneath the chest.
+    shape([[.64,.52],[.68,.55,.70,.59,.72,.625],[.75,.65,.78,.655,.80,.65],[.805,.63,.78,.615,.755,.61],[.73,.58,.72,.54,.70,.50]],"#777d6e");
+    shape([[.79,.645],[.82,.64,.84,.645,.86,.66],[.855,.68,.83,.685,.80,.675],[.775,.67,.775,.655,.79,.645]],"#343c35");
+    shape([[.67,.49],[.70,.52,.71,.55,.70,.585],[.69,.61,.66,.62,.635,.60],[.615,.585,.62,.56,.63,.535],[.64,.51,.64,.49,.67,.49]],"#a29d87");
+    shape([[.635,.59],[.62,.615,.605,.63,.59,.645],[.57,.66,.55,.655,.54,.645],[.55,.625,.575,.61,.60,.60],[.62,.59,.625,.585,.635,.59]],"#4a5147");
+    shape([[.54,.64],[.52,.65,.50,.66,.49,.655],[.50,.635,.52,.625,.545,.625],[.56,.63,.56,.64,.54,.64]],"#343c35");
+    // Head, wedge-shaped skull, long muzzle and black nose facing right.
+    ctx.beginPath();ctx.moveTo(X(.69),Y(.455));ctx.bezierCurveTo(X(.70),Y(.405),X(.74),Y(.375),X(.79),Y(.38));ctx.bezierCurveTo(X(.82),Y(.375),X(.84),Y(.39),X(.855),Y(.405));ctx.bezierCurveTo(X(.89),Y(.405),X(.925),Y(.425),X(.955),Y(.45));ctx.bezierCurveTo(X(.925),Y(.47),X(.89),Y(.475),X(.85),Y(.47));ctx.bezierCurveTo(X(.82),Y(.50),X(.77),Y(.505),X(.735),Y(.48));ctx.closePath();const head=ctx.createLinearGradient(X(.74),Y(.38),X(.87),Y(.49));head.addColorStop(0,"#c5b99d");head.addColorStop(.42,"#8b8d7c");head.addColorStop(1,"#3d4940");ctx.fillStyle=head;ctx.fill();ctx.strokeStyle="#28332d";ctx.lineWidth=Math.max(2,w*.004);ctx.stroke();
+    // Ears, dark backs and warm inner planes.
+    shape([[.755,.405],[.745,.36,.748,.325,.77,.292],[.795,.325,.80,.36,.80,.397]],"#4a554b");
+    shape([[.763,.365],[.765,.337,.771,.32,.78,.31],[.785,.345,.786,.365,.782,.382]],"#a77d68",null);
+    shape([[.81,.397],[.818,.36,.84,.337,.856,.33],[.86,.365,.85,.395,.84,.415]],"#39453d");
+    // Pale cheek and muzzle underside.
+    ctx.beginPath();ctx.moveTo(X(.78),Y(.45));ctx.bezierCurveTo(X(.82),Y(.445),X(.85),Y(.45),X(.89),Y(.455));ctx.bezierCurveTo(X(.91),Y(.46),X(.93),Y(.455),X(.95),Y(.45));ctx.bezierCurveTo(X(.93),Y(.478),X(.90),Y(.49),X(.86),Y(.485));ctx.bezierCurveTo(X(.82),Y(.49),X(.79),Y(.475),X(.78),Y(.45));ctx.closePath();ctx.fillStyle="#d7c9ad";ctx.fill();
+    // Mask, eye, nose and mouth make the animal read unmistakably as a wolf.
+    ctx.beginPath();ctx.moveTo(X(.79),Y(.405));ctx.quadraticCurveTo(X(.83),Y(.39),X(.865),Y(.418));ctx.quadraticCurveTo(X(.84),Y(.44),X(.81),Y(.438));ctx.closePath();ctx.fillStyle="#333d35";ctx.fill();
+    ctx.beginPath();ctx.ellipse(X(.837),Y(.416),X(.008),Y(.006),-.12,0,Math.PI*2);ctx.fillStyle="#e9c78b";ctx.fill();ctx.beginPath();ctx.arc(X(.839),Y(.416),Math.max(1,w*.0025),0,Math.PI*2);ctx.fillStyle="#101713";ctx.fill();
+    ctx.beginPath();ctx.moveTo(X(.944),Y(.438));ctx.quadraticCurveTo(X(.96),Y(.44),X(.966),Y(.451));ctx.quadraticCurveTo(X(.955),Y(.465),X(.94),Y(.457));ctx.closePath();ctx.fillStyle="#111916";ctx.fill();
+    ctx.beginPath();ctx.moveTo(X(.86),Y(.474));ctx.quadraticCurveTo(X(.90),Y(.482),X(.95),Y(.455));ctx.strokeStyle="#282b25";ctx.lineWidth=Math.max(1.5,w*.0025);ctx.stroke();
+    // Directional fur strokes across the back, shoulder and cheek.
+    ctx.save();ctx.lineCap="round";for(let i=0;i<24;i++){const x=.28+(i%12)*.032,y=.438+Math.floor(i/12)*.035;ctx.beginPath();ctx.moveTo(X(x),Y(y));ctx.quadraticCurveTo(X(x+.012),Y(y+.008),X(x+.026),Y(y+.004));ctx.strokeStyle=i%3===0?"rgba(226,211,181,.52)":"rgba(26,37,31,.38)";ctx.lineWidth=Math.max(1,w*.002);ctx.stroke();}
+    for(let i=0;i<9;i++){const x=.78+i*.014;ctx.beginPath();ctx.moveTo(X(x),Y(.448));ctx.lineTo(X(x+.012),Y(.458+(i%2)*.006));ctx.strokeStyle="rgba(237,221,193,.7)";ctx.lineWidth=Math.max(1,w*.002);ctx.stroke();}ctx.restore();
+    // Foreground grasses frame the paws without obscuring the silhouette.
+    ctx.save();ctx.strokeStyle="rgba(191,169,121,.58)";ctx.lineWidth=Math.max(1,w*.002);for(let i=0;i<22;i++){const x=i/21;const base=.82+(i%4)*.025;ctx.beginPath();ctx.moveTo(X(x),Y(base));ctx.quadraticCurveTo(X(x-.018),Y(base-.045),X(x-.028),Y(base-.07));ctx.stroke();}ctx.restore();
+    // Soft vignette and restrained title.
+    const shade=ctx.createRadialGradient(X(.5),Y(.48),Y(.12),X(.5),Y(.48),Y(.78));shade.addColorStop(.55,"rgba(4,17,14,0)");shade.addColorStop(1,"rgba(4,17,14,.62)");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="rgba(247,241,226,.96)";ctx.textAlign="center";ctx.font="700 "+Math.max(24,Math.round(w*.055))+"px Vazirmatn, sans-serif";ctx.fillText("گرگ در حال دویدن",w/2,Y(.92));
+    ctx.fillStyle="rgba(228,235,220,.78)";ctx.font=Math.max(13,Math.round(w*.026))+"px Vazirmatn, sans-serif";ctx.fillText("CANVAS  •  HAND-DRAWN",w/2,Y(.95));
   }
   function drawFrame(seconds,storyOverride,durationOverride,skipTransition=false){
     const [w,h]=dimensions();
@@ -1784,7 +1799,7 @@
     if(testCode!=="BOOK-2026")return;
     stopPreview();bookTestMode=true;resize();drawFrame(0);
     if(bookTestExitBtn)bookTestExitBtn.hidden=false;
-    say("تست موفق: منظره کوهستان مستقیماً با Canvas رسم شد؛ بدون عکس آماده و بدون ساخت ویدئو.");
+    say("تست موفق: گرگ مستقیماً با Canvas رسم شد؛ بدون عکس آماده و بدون ساخت ویدئو.");
   });
   bookTestExitBtn?.addEventListener("click",()=>{
     bookTestMode=false;bookTestExitBtn.hidden=true;resize();drawFrame(0);
