@@ -1,0 +1,73 @@
+/* NAVA Canvas Composition Brain
+ * Deterministic structural review for NAVI scene plans. No image generation or network access.
+ */
+(function(root){
+'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function pointBounds(points){
+ const valid=(points||[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+ if(!valid.length)return null;
+ return {minX:Math.min(...valid.map(p=>p.x)),minY:Math.min(...valid.map(p=>p.y)),maxX:Math.max(...valid.map(p=>p.x)),maxY:Math.max(...valid.map(p=>p.y))};
+}
+function union(a,b){
+ if(!a)return b;if(!b)return a;
+ return {minX:Math.min(a.minX,b.minX),minY:Math.min(a.minY,b.minY),maxX:Math.max(a.maxX,b.maxX),maxY:Math.max(a.maxY,b.maxY)};
+}
+function transformBounds(b,t){
+ if(!b)return null;t=t||{};
+ const sx=t.scaleX===undefined?1:t.scaleX,sy=t.scaleY===undefined?1:t.scaleY,rot=(t.rotation||0)*Math.PI/180,tx=t.x||0,ty=t.y||0;
+ const corners=[[b.minX,b.minY],[b.maxX,b.minY],[b.maxX,b.maxY],[b.minX,b.maxY]].map(([x,y])=>{
+  x*=sx;y*=sy;return {x:tx+x*Math.cos(rot)-y*Math.sin(rot),y:ty+x*Math.sin(rot)+y*Math.cos(rot)};
+ });
+ return pointBounds(corners);
+}
+function nodeInfo(o){
+ if(!o||typeof o!=='object')return {bounds:null,leaves:0};
+ if(o.type==='group'){
+  let bounds=null,leaves=0;
+  (o.children||[]).forEach(c=>{const x=nodeInfo(c);bounds=union(bounds,x.bounds);leaves+=x.leaves});
+  return {bounds:transformBounds(bounds,o.transform),leaves};
+ }
+ let points=[];
+ if(['polygon','volume','taperedPath'].includes(o.type))points=(o.points||[]).slice();
+ else if(o.type==='path')points=(o.commands||[]).flatMap(c=>{const p=c.p||[];const a=[];for(let i=0;i+1<p.length;i+=2)a.push({x:p[i],y:p[i+1]});return a});
+ else if(o.type==='rect'||o.type==='roundRect')points=[{x:o.x,y:o.y},{x:o.x+o.width,y:o.y+o.height}];
+ else if(o.type==='ellipse')points=[{x:o.x-o.radiusX,y:o.y-o.radiusY},{x:o.x+o.radiusX,y:o.y+o.radiusY}];
+ else if(o.type==='circle')points=[{x:o.x-o.radius,y:o.y-o.radius},{x:o.x+o.radius,y:o.y+o.radius}];
+ else if(o.type==='line')points=[{x:o.x1,y:o.y1},{x:o.x2,y:o.y2}];
+ else if(o.type==='text'){const w=Math.max(12,String(o.text||'').length*16);points=[{x:o.x-w/2,y:o.y-28},{x:o.x+w/2,y:o.y+28}]}
+ let b=pointBounds(points);
+ if(b&&o.type==='taperedPath'){const pad=Math.max(o.startWidth||0,o.endWidth||0)/2;b={minX:b.minX-pad,minY:b.minY-pad,maxX:b.maxX+pad,maxY:b.maxY+pad}}
+ if(b&&o.type==='volume'){b=union(b,pointBounds((o.points||[]).map(p=>({x:p.x+(o.depth?.x||0),y:p.y+(o.depth?.y||0)}))))}
+ return {bounds:b,leaves:1};
+}
+function roleOf(o){return String(o&&o.role||'').toLowerCase().replace(/[_\s]+/g,'-')}
+function findGroups(list,out=[]){
+ (list||[]).forEach(o=>{if(o&&o.type==='group'){out.push(o);findGroups(o.children,out)}});
+ return out;
+}
+function assess(plan){
+ const issues=[];let score=100;
+ const scene=plan&&plan.scene,objects=scene&&Array.isArray(scene.objects)?scene.objects:[];
+ const groups=findGroups(objects);
+ const subject=groups.find(g=>['main-subject','subject','primary-subject'].includes(roleOf(g))||roleOf(g).includes('main-subject'));
+ const background=groups.some(g=>['background','environment','scene-background'].includes(roleOf(g)));
+ let subjectRatio=0,subjectLeaves=0;
+ if(!subject){issues.push('گروه معنایی مشخصی برای سوژه اصلی وجود ندارد.');score-=25;}
+ else{
+  const info=nodeInfo(subject);subjectLeaves=info.leaves;
+  if(info.bounds){const w=Math.max(0,info.bounds.maxX-info.bounds.minX),h=Math.max(0,info.bounds.maxY-info.bounds.minY);subjectRatio=(w*h)/(1000*1000)}
+  if(subjectLeaves<3){issues.push('سوژه اصلی کمتر از سه جزء قابل‌رسم دارد و احتمالاً بیش از حد ساده شده است.');score-=20;}
+  if(subjectRatio<0.045){issues.push('سوژه اصلی نسبت به قاب بیش از حد کوچک است؛ سیلوئت باید فضای بیشتری از تصویر را بگیرد.');score-=20;}
+  if(subjectRatio>0.92){issues.push('سوژه اصلی تقریباً تمام قاب را اشغال کرده و فضای تنفس ترکیب‌بندی کم است.');score-=10;}
+ }
+ if(!Array.isArray(plan&&plan.analysis&&plan.analysis.entities)||plan.analysis.entities.length===0){issues.push('تحلیل معنایی، اجزای واقعی سوژه را فهرست نکرده است.');score-=10;}
+ if(!background){issues.push('لایه‌بندی مستقل پس‌زمینه یا محیط در گروه‌های معنایی مشخص نیست.');score-=5;}
+ const rootInfo=objects.map(nodeInfo);
+ const allBounds=rootInfo.reduce((a,x)=>union(a,x.bounds),null);
+ if(allBounds&&(allBounds.minX< -80||allBounds.minY< -80||allBounds.maxX>1080||allBounds.maxY>1080)){issues.push('بخشی از هندسه از محدوده امن قاب بیرون زده است.');score-=8;}
+ score=clamp(score,0,100);
+ return {score,issues,shouldRevise:!subject||subjectLeaves<3||subjectRatio<0.045,subjectRatio:Number(subjectRatio.toFixed(3)),subjectLeaves};
+}
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.0.0',assess});
+})(window);
