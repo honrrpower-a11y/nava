@@ -12,7 +12,7 @@
 main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
 .storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.storyboard .status{margin-top:10px}.story-video{margin-top:14px}.story-video video{display:block;width:100%;max-width:620px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.story-video a{color:var(--accent);font-weight:700}.story-video a[hidden]{display:none}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.back{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
-.storyboard-base img{display:block;width:100%;max-width:360px;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:12px;margin:10px auto}\n</style></head>
+.hand-motion-test{margin-top:18px}.hand-motion-test .hint{max-width:900px}.hand-motion-test .storyboard-grid{margin-top:12px}.storyboard-base img{display:block;width:100%;max-width:360px;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:12px;margin:10px auto}\n</style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><a class="back" href="./">بازگشت به NAVA</a></header>
 <div class="grid">
@@ -33,6 +33,13 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <div class="story-video"><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی نهایی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video></div>
  <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
  <div class="storyboard-base"><p class="small">تصویر پایه مشترک شخصیت و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه شخصیت و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
+ <section class="panel hand-motion-test" aria-labelledby="handMotionTitle">
+  <h3 id="handMotionTitle">آزمایش مستقل حرکت دست آشپز</h3>
+  <p class="hint">این آزمایش از همان تصویر پایه استفاده می‌کند. NAVI ابتدا ناحیه دست قبلی را بازسازی/پوشش می‌دهد و سپس سه وضعیت متصلِ بازو و دست را می‌سازد. تصویر پایه و صحنه‌های موفق تغییر نمی‌کنند.</p>
+  <div class="actions"><button id="buildHandMotion" disabled>ساخت سه حالت حرکت دست</button></div>
+  <div id="handMotionStatus" class="status" aria-live="polite">ابتدا داستان آشپز را بساز تا تصویر پایه آماده شود.</div>
+  <div id="handMotionFrames" class="storyboard-grid" aria-live="polite"></div>
+ </section>
  <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
 </section>
 <section class="panel video-test">
@@ -63,7 +70,7 @@ const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
-let videoObjectUrl=null,currentPlan=null,storyboardImageFrames=[];
+let videoObjectUrl=null,currentPlan=null,storyboardImageFrames=[],storyboardBaseCanvas=null,storyboardBasePlan=null;
 function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
 async function renderCanvasVideo(animateParts=false){
  if(!download||download.disabled){videoMessage('ابتدا تصویر را با NAVI طراحی کن.','error');return}
@@ -500,6 +507,69 @@ function addStoryboardFrame(scene,index,imageUrl){
  const link=document.createElement('a');link.href=imageUrl;link.download='navi-story-scene-'+(index+1)+'.png';link.textContent='ذخیره این صحنه PNG';
  card.append(image,heading,description,link);storyboardFrames.append(card);
 }
+
+const buildHandMotion=document.getElementById('buildHandMotion'),handMotionStatus=document.getElementById('handMotionStatus'),handMotionFrames=document.getElementById('handMotionFrames');
+function setHandMotionStatus(message,kind=''){handMotionStatus.textContent=message;handMotionStatus.className='status '+kind}
+function handMotionPlanContext(plan){
+ const people=(plan.entities||[]).filter(e=>/human|person|chef|cook|آشپز|انسان|شخص/i.test([e.kind,e.name,e.visualDescription].join(' ')));
+ return compactCanvasPlan({composition:plan.composition,character:people[0]||null,entities:(plan.entities||[]).map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualDescription:e.visualDescription,parts:e.parts}))},105);
+}
+function handMotionPatchInstruction(plan){
+ return [
+  'تو متخصص بازسازی موضعی تصویر برای انیمیشن دوبعدی هستی. یک لایه Canvas شفاف 1000×1000 بساز که فقط بازوی فعلی آشپز را از روی تصویر پایه بپوشاند؛ بازوی تازه نکش.',
+  'هدف: پیکسل‌های بازوی قبلی که داخل تصویر پایه ثابت مانده‌اند باید با بازسازی منطقیِ سطح زیر آن جایگزین شوند تا بعداً بازوی متحرک جدید بدون دست اضافه روی آن قرار بگیرد.',
+  'فقط ناحیه‌ای کوچک پیرامون بازوی متحرک را بازسازی کن؛ تنه، صورت، لباس، آشپزخانه و اجاق را از نو نکش. اگر بازو جلوی لباس است، سطح لباس را با همان رنگ و بافت ساده و امتداد طبیعی خطوط لباس بازسازی کن؛ اگر جلوی پس‌زمینه است، همان پس‌زمینه را ادامه بده. مرز patch را نرم و نامحسوس نگه دار.',
+  'از تصویر پایه این لنگرهای معنایی را داری؛ محدوده شخصیت، فرم لباس و اجزای بازو را از این داده‌ها استخراج کن. حدس نزن و patch را به کل بدن گسترش نده: '+JSON.stringify(handMotionPlanContext(plan)),
+  'هیچ متن، پس‌زمینه کامل یا بازوی جدیدی رسم نکن. بیرون از patch باید آلفا صفر باشد. فقط JavaScript اجرایی Canvas برگردان.'
+ ].join('\\n\\n');
+}
+function handPoseInstruction(plan,pose){
+ const descriptions={
+  neutral:'حالت آماده و طبیعی؛ بازو از شانه با اتصال کامل خم ملایم داشته باشد، دست نزدیک محل کار اما بدون لمس تخم‌مرغ.',
+  reach:'حالت دست درازشده برای برداشتن تخم‌مرغ؛ شانه، بازو، آرنج، ساعد، مچ و کف دست یک زنجیره پیوسته باشند و انگشتان به سمت تخم‌مرغ باز شوند.',
+  crack:'حالت شکستن تخم‌مرغ؛ آرنج و مچ خم طبیعی داشته باشند، انگشتان تخم‌مرغ را نگه دارند و دست در ارتفاع مناسب بالای ماهیتابه قرار بگیرد.'
+ };
+ return [
+  'تو انیماتور دوبعدی حرفه‌ای هستی. فقط یک بازوی آشپز را روی بوم شفاف 1000×1000 رسم کن؛ تصویر پایه و patch ثابت جداگانه ترکیب می‌شوند.',
+  'بازو باید دقیقاً به همان شانه شخصیت متصل باشد: شانه، بازو، آرنج، ساعد، مچ، کف دست و پنج انگشت با اتصال پیوسته و آناتومی طبیعی. هیچ دست یا عضو اضافه نساز.',
+  'رنگ پوست، آستین، ضخامت اندام، سبک نور و فرم بدن را از مشخصات شخصیت زیر حفظ کن. اندازه و جای شانه را تغییر نده. فقط زاویه مفاصل و موقعیت دست تغییر کند.',
+  'لنگرهای شخصیت و صحنه: '+JSON.stringify(handMotionPlanContext(plan)),
+  'وضعیت موردنیاز: '+descriptions[pose],
+  'بازو باید با حجم واقعی، لبه‌های تمیز، سایه تماس و فرم پارچه/پوست طبیعی ساخته شود؛ از خط و شکل هندسی ساده استفاده نکن. بیرون از بازو کاملاً شفاف بماند. فقط JavaScript اجرایی Canvas برگردان.'
+ ].join('\\n\\n');
+}
+async function renderHandMotionExperiment(){
+ if(!storyboardBaseCanvas||!storyboardBasePlan){setHandMotionStatus('ابتدا تصویر پایه آشپز را با ساخت صحنه‌ها تولید کن.','error');return}
+ const auth=token();if(!auth){setHandMotionStatus('نشست ورود NAVA شناسایی نشد؛ دوباره وارد حساب شو.','error');return}
+ buildHandMotion.disabled=true;handMotionFrames.replaceChildren();
+ try{
+  setHandMotionStatus('مرحله ۱: NAVI در حال ساخت patch برای حذف دست قبلی است...');
+  const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth);
+  const patchCanvas=document.createElement('canvas');patchCanvas.width=1000;patchCanvas.height=1000;
+  await window.NavaCanvasCodeSandbox.render(patchCode,patchCanvas);
+  const poses=[['neutral','دست در وضعیت اولیه'],['reach','دست نزدیک تخم‌مرغ'],['crack','دست در حال شکستن تخم‌مرغ']];
+  for(let i=0;i<poses.length;i++){
+   const [pose,label]=poses[i];
+   setHandMotionStatus('مرحله ۲: NAVI در حال طراحی '+label+' ('+(i+1)+' از 3)...');
+   const armCode=await requestCanvasCode(handPoseInstruction(storyboardBasePlan,pose),auth);
+   const armCanvas=document.createElement('canvas');armCanvas.width=1000;armCanvas.height=1000;
+   await window.NavaCanvasCodeSandbox.render(armCode,armCanvas);
+   const composed=document.createElement('canvas');composed.width=1000;composed.height=1000;
+   const c=composed.getContext('2d');c.drawImage(storyboardBaseCanvas,0,0);c.drawImage(patchCanvas,0,0);c.drawImage(armCanvas,0,0);
+   const url=composed.toDataURL('image/png');
+   if(!url||url==='data:,')throw new Error('پیش‌نمایش '+label+' خالی است.');
+   const card=document.createElement('article');card.className='story-frame';
+   const img=document.createElement('img');img.src=url;img.alt=label;img.loading='eager';
+   const title=document.createElement('h3');title.textContent=label;
+   const link=document.createElement('a');link.href=url;link.download='navi-hand-'+pose+'.png';link.textContent='ذخیره PNG';
+   card.append(img,title,link);handMotionFrames.append(card);
+  }
+  setHandMotionStatus('سه وضعیت آزمایشی آماده شد. تصویر پایه دست‌نخورده مانده؛ کیفیت اتصال مفصل‌ها و طبیعی‌بودن پوشش دست قبلی را در پیش‌نمایش بررسی کن.','good');
+ }catch(error){setHandMotionStatus(error.message||'ساخت حالت‌های حرکت دست ناموفق بود.','error')}
+ finally{buildHandMotion.disabled=false}
+}
+buildHandMotion.addEventListener('click',renderHandMotionExperiment);
+
 const storyboardBasePreview=document.getElementById('storyboardBasePreview');
 async function renderStoryboardBaseWithRetry(basePrompt,auth){
  let lastError=null;
@@ -601,7 +671,7 @@ buildStoryboard.addEventListener('click',async()=>{
  const userPrompt=storyPromptEl.value.trim();
  if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
- buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
+ buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;buildHandMotion.disabled=true;storyboardBaseCanvas=null;storyboardBasePlan=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';
  try{
   setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
   const story=await requestStoryboardOutline(userPrompt,auth);
@@ -619,6 +689,7 @@ buildStoryboard.addEventListener('click',async()=>{
    'موضوع داستان: '+userPrompt
   ].join('\\n\\n');
   const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth);
+  storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan;buildHandMotion.disabled=false;
   storyboardBasePreview.src=baseAsset.imageUrl;storyboardBasePreview.hidden=false;
   const failedScenes=[];
   for(let index=0;index<story.scenes.length;index++){
