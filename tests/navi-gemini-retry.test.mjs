@@ -567,6 +567,45 @@ test("isolated graphic tests bypass Gemini and use the configured OpenRouter mod
   assert.deepEqual(result.provider, { name: "openrouter", model: "openrouter/free" });
 });
 
+test("isolated graphic test disables NVIDIA Nemotron thinking to preserve visible JSON output", async () => {
+  let payload;
+  const plan = {
+    schema: "nava.video.scene-plan.v1",
+    scenes: [{ id: "book", graphicElements: [{ type: "path", commands: [{ op: "M", x: 0, y: 0 }, { op: "L", x: 1, y: 1 }] }] }]
+  };
+  const fetchImpl = async (_url, init) => {
+    payload = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      model: "nvidia/nemotron-3.5-lightning:free",
+      choices: [{ finish_reason: "stop", message: { content: JSON.stringify(plan) } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const result = await requestGemini({
+    openRouterApiKey: "openrouter-test-key",
+    openRouterModel: "nvidia/nemotron-3.5-lightning:free",
+    systemInstruction: "Return one Canvas scene plan.",
+    contents: [{ role: "user", parts: [{ text: "Draw a book." }] }],
+    videoPlan: true,
+    graphicTest: true,
+    fetchImpl
+  });
+  assert.equal(JSON.parse(result.reply).schema, "nava.video.scene-plan.v1");
+  assert.deepEqual(payload.provider, {
+    options: { chat_template_kwargs: { enable_thinking: false } }
+  });
+  assert.equal(payload.reasoning, undefined);
+  assert.equal(payload.max_tokens, 12000);
+});
+
+test("OpenRouter length failures are classified as exhausted reasoning budget, not access configuration", () => {
+  const result = classifyNaviGeminiError({
+    provider: "openrouter",
+    providerFinishReason: "length"
+  });
+  assert.equal(result.code, "OPENROUTER_REASONING_BUDGET");
+  assert.match(result.message, /نشانه خرابی کلید/);
+});
+
 test("isolated graphic test reports OpenRouter empty-output diagnostics", async () => {
   let payload;
   const fetchImpl = async (_url, init) => {
