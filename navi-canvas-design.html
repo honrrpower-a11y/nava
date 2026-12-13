@@ -309,8 +309,8 @@ async function requestCanvasCode(message,auth){
  if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('پاسخ NAVI کد JavaScript مستقیم و قابل اجرا نبود.');
  return code;
 }
-async function repairCanvasCode(userPrompt,code,error,auth){
- return requestCanvasCode('کد طراحی قبلی هنگام اجرا خطا داد. فقط کد کامل JavaScript اصلاح‌شده را برگردان؛ هیچ JSON یا توضیحی ننویس. خطا: '+String(error.message||error).slice(0,500)+'\nموضوع اصلی: '+userPrompt+'\nکد قبلی برای اصلاح:\n'+code,auth);
+async function repairCanvasCode(userPrompt,code,error,auth,plan){
+ return requestCanvasCode('کد طراحی قبلی هنگام اجرا خطا داد. فقط کد کامل JavaScript اصلاح‌شده را برگردان؛ هیچ JSON یا توضیحی ننویس. خطا: '+String(error.message||error).slice(0,500)+'\nموضوع اصلی: '+userPrompt+'\nنقشه معنایی اجباری NAVI: '+JSON.stringify(plan)+'\nکد قبلی برای اصلاح:\n'+code,auth);
 }
 design.addEventListener('click',async()=>{
  const userPrompt=promptEl.value.trim();
@@ -318,7 +318,7 @@ design.addEventListener('click',async()=>{
  const auth=token();
  if(!auth){refreshCanvasSession();return}
  design.disabled=true;download.disabled=true;makeVideo.disabled=true;makePartsVideo.disabled=true;
- setStatus('NAVI در حال نوشتن کد مستقیم طراحی Canvas است...');contract.textContent='در انتظار کد JavaScript از NAVI...';
+ setStatus('NAVI ابتدا موضوع را تجزیه می‌کند و سپس اجزای مستقل را طراحی می‌کند...');contract.textContent='در انتظار نقشهٔ معنایی NAVI...';
  try{
   setStatus('مرحلهٔ ۱ از ۲: NAVI در حال تجزیهٔ موضوع و تعیین اشیاء مستقل و روابط مکانی است...');
   const plan=await requestNaviAnalysis(userPrompt,auth);
@@ -328,7 +328,7 @@ design.addEventListener('click',async()=>{
   try{await paintCode(code)}
   catch(firstError){
    setStatus('یکی از لایه‌های ترسیم خطا داشت؛ NAVI در حال اصلاح کد همان صحنه است...');
-   code=await repairCanvasCode(userPrompt,code,firstError,auth);
+   code=await repairCanvasCode(userPrompt,code,firstError,auth,plan);
    await paintCode(code);
   }
   contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nکد ترسیم تولیدشده توسط NAVI:\n'+code;
