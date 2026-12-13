@@ -126,6 +126,10 @@ test("NAVI graphic experiment renders on an isolated canvas without mutating vid
   assert.match(experiment, /shadow\.blur=bounded/);
   assert.doesNotMatch(experiment, /graphicTestRepairAttempted.*navaVideoNaviRequest/);
   assert.match(experiment, /commands\.length<2\|\|commands\.length>64/);
+  assert.match(experiment, /function normalizeNaviGraphicPathCommands/);
+  assert.match(experiment, /command\\.command/);
+  assert.match(experiment, /element\\.points/);
+  assert.match(experiment, /els\\.forEach/);
   assert.match(experiment, /از کلیدهای layers یا elements استفاده نکن/);
   assert.doesNotMatch(experiment, /storyCards\(|drawFrame\(|updateReady\(|addStoryBtn/);
 });
