@@ -30,7 +30,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <textarea id="storyPrompt" maxlength="1800" placeholder="مثلاً: آشپز تخم‌مرغ را می‌شکند، داخل ماهیتابه می‌ریزد و نیمرو را آماده می‌کند."></textarea>
  <div class="examples"><button class="secondary" data-story-prompt="آشپز تخم‌مرغ را می‌شکند، آن را داخل ماهیتابه روی اجاق می‌ریزد و نیمرو را آماده می‌کند. آشپز، لباس، آشپزخانه و وسایل در تمام صحنه‌ها یکسان بمانند.">آماده کردن نیمرو</button></div>
  <div class="actions"><button id="buildStoryboard">ساخت صحنه‌ها با NAVI</button></div>
- <div class="story-video"><h3 class="video-output-title">پیش‌نمایش خروجی ویدیو</h3><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی اصلی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video><div id="motionOutputBlock" class="motion-output-block"><h4>نسخه دوم: ویدیوی دارای حرکت دست</h4><div id="storyboardMotionStatus" class="status" aria-live="polite">ابتدا ویدیوی اصلی را بساز؛ سپس حرکت دست را اعمال کن.</div><video id="storyboardMotionVideoPreview" controls playsinline hidden></video><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div></div>
+ <div class="story-video"><h3 class="video-output-title">پیش‌نمایش خروجی ویدیو</h3><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی اصلی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video><div id="motionOutputBlock" class="motion-output-block"><h4>نسخه دوم: حرکت ملایم آشپز</h4><div id="storyboardMotionStatus" class="status" aria-live="polite">ابتدا ویدیوی اصلی را بساز؛ سپس حرکت دست را اعمال کن.</div><video id="storyboardMotionVideoPreview" controls playsinline hidden></video><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div></div>
  <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
  <div class="storyboard-base"><p class="small">تصویر پایه مشترک شخصیت و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه شخصیت و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
   <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
@@ -43,10 +43,10 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <video id="canvasVideoPreview" controls playsinline hidden></video>
 </section>
 <section class="panel motion-test">
- <h2>۴. متحرک‌سازی دست روی ویدیوی ساخته‌شده</h2>
- <p class="hint">این مرحله فقط بعد از ساخت ویدیوی یکپارچه فعال می‌شود. تصویرهای ترکیب‌شده و ویدیوی اصلی حفظ می‌شوند؛ NAVI اسکلت مفصلی را جداگانه می‌سازد و حرکت دست را روی همان توالی صحنه‌ها اعمال می‌کند.</p>
- <div class="actions"><button id="makePartsVideo" disabled>متحرک‌سازی دست روی ویدیو</button><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div>
- <p class="small">این مرحله تصویر پایه و صحنه‌های ترکیب‌شده را دوباره طراحی نمی‌کند؛ فقط لایه حرکت دست را به فریم‌های همان توالی اضافه می‌کند.</p>
+ <h2>۴. حرکت ملایم آشپز روی ویدیوی ساخته‌شده</h2>
+ <p class="hint">پس از ساخت ویدیوی اصلی، فقط لایه مستقل آشپز حداکثر ۴ پیکسل به چپ و راست حرکت می‌کند؛ آشپزخانه ثابت می‌ماند و خروجی اصلی محفوظ است.</p>
+ <div class="actions"><button id="makePartsVideo" disabled>ساخت نسخه با حرکت ملایم آشپز</button><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div>
+ <p class="small">حرکت دست و مفصل جداگانه تولید نمی‌شود؛ فقط کل لایه آشپز اندکی جابه‌جا می‌شود.</p>
 </section></main>
 <script>
 (()=>{const status=document.getElementById('status');if(!status)return;status.textContent='صفحه Canvas بارگذاری شد؛ در حال راه‌اندازی اسکریپت‌ها...';window.addEventListener('error',event=>{status.textContent='خطای اجرای صفحه: '+(event.message||'خطای JavaScript')+' | فایل: '+(event.filename||'نامشخص')+' | خط: '+(event.lineno||'?');status.className='status error'});window.addEventListener('unhandledrejection',event=>{const reason=event.reason;status.textContent='خطای راه‌اندازی: '+(reason&&reason.message?reason.message:String(reason||'وعده ناموفق'));status.className='status error'});})();
@@ -413,10 +413,10 @@ const storyPromptEl=document.getElementById('storyPrompt'),buildStoryboard=docum
 function setStoryboardStatus(message,kind=''){storyboardStatus.textContent=message;storyboardStatus.className='status '+kind}
 const makeStoryboardVideo=document.getElementById('makeStoryboardVideo'),storyboardVideoStatus=document.getElementById('storyboardVideoStatus'),storyboardVideoPreview=document.getElementById('storyboardVideoPreview'),downloadStoryboardVideo=document.getElementById('downloadStoryboardVideo');
 const storyboardMotionStatus=document.getElementById('storyboardMotionStatus'),storyboardMotionVideoPreview=document.getElementById('storyboardMotionVideoPreview'),downloadStoryboardMotionVideo=document.getElementById('downloadStoryboardMotionVideo');
-let storyboardVideoUrl=null,storyboardMotionVideoUrl=null;
+let storyboardVideoUrl=null,storyboardMotionVideoUrl=null,storyboardBackgroundCanvas=null,storyboardCharacterCanvas=null;
 function setStoryboardMotionStatus(message,kind=''){storyboardMotionStatus.textContent=message;storyboardMotionStatus.className='status '+kind}
 function setStoryboardVideoStatus(message,kind=''){storyboardVideoStatus.textContent=message;storyboardVideoStatus.className='status '+kind}
-async function renderStoryboardVideo(){
+async function renderStoryboardVideo(animateChef=false){
  if(storyboardImageFrames.length<2){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
  const MB=window.Mediabunny;
  if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){setStoryboardVideoStatus('موتور ساخت ویدیو بارگذاری نشده است؛ صفحه را تازه‌سازی کن.','error');return}
@@ -424,8 +424,9 @@ async function renderStoryboardVideo(){
  let output=null,source=null;
  try{
   setStoryboardVideoStatus('در حال آماده‌سازی تصاویر صحنه‌ها...');
-  const images=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از تصاویر صحنه بارگذاری نشد.'));image.src=frame.imageUrl})));
-  const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=images.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
+  const overlays=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از لایه‌های صحنه بارگذاری نشد.'));image.src=frame.overlayUrl})));
+  if(!storyboardBackgroundCanvas||!storyboardCharacterCanvas)throw new Error('لایه مستقل آشپز و آشپزخانه آماده نیست.');
+  const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=storyboardImageFrames.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
   const quality=new MB.Quality({bitrate:1400000});
   let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
   const isMp4=codec==='avc';
@@ -438,13 +439,14 @@ async function renderStoryboardVideo(){
   output.addVideoTrack(source,{frameRate:fps});await output.start();
   const paint=(image,zoom,alpha=1)=>{const drawSize=width*zoom,offset=(width-drawSize)/2;frameCtx.globalAlpha=alpha;frameCtx.drawImage(image,offset,offset,drawSize,drawSize);frameCtx.globalAlpha=1};
   for(let frame=0;frame<totalFrames;frame++){
-   const seconds=frame/fps,index=Math.min(images.length-1,Math.floor(seconds/sceneDuration)),local=seconds-index*sceneDuration;
-   const progress=Math.min(1,local/sceneDuration),zoom=1+.035*progress;
-   frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);paint(images[index],zoom);
-   if(index<images.length-1&&local>sceneDuration-transitionDuration){
-    const blend=(local-(sceneDuration-transitionDuration))/transitionDuration;
-    paint(images[index+1],1+.035*(1-blend),Math.max(0,Math.min(1,blend)));
-   }
+   const seconds=frame/fps,index=Math.min(storyboardImageFrames.length-1,Math.floor(seconds/sceneDuration)),local=seconds-index*sceneDuration;
+   const progress=Math.min(1,local/sceneDuration),zoom=1+.035*progress,drawSize=width*zoom,offset=(width-drawSize)/2;
+   frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);
+   frameCtx.drawImage(storyboardBackgroundCanvas,offset,offset,drawSize,drawSize);
+   const drift=animateChef?Math.sin(seconds*1.35)*4:0;
+   frameCtx.drawImage(storyboardCharacterCanvas,offset+drift,offset,drawSize,drawSize);
+   frameCtx.drawImage(overlays[index],offset,offset,drawSize,drawSize);
+   if(index<overlays.length-1&&local>sceneDuration-transitionDuration){const blend=(local-(sceneDuration-transitionDuration))/transitionDuration;frameCtx.globalAlpha=Math.max(0,Math.min(1,blend));frameCtx.drawImage(overlays[index+1],offset,offset,drawSize,drawSize);frameCtx.globalAlpha=1;}
    await source.add(frame/fps,1/fps,{keyFrame:frame%fps===0});
    if(frame%18===0){setStoryboardVideoStatus('در حال ساخت ویدیوی صحنه‌ها: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
   }
@@ -452,11 +454,8 @@ async function renderStoryboardVideo(){
   const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('فایل ویدیوی نهایی خالی است.');
   const extension=isMp4?'mp4':'webm',blob=new Blob([buffer],{type:isMp4?'video/mp4':'video/webm'});
   if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);
-  storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;
-  downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;
-  setStoryboardVideoStatus('ویدیوی یکپارچه '+images.length+' صحنه‌ای آماده شد؛ مدت تقریبی '+totalDuration+' ثانیه. تصویر اصلی محفوظ است.','good');
-  makePartsVideo.disabled=false;
-  setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ حالا می‌توانی فقط حرکت دست را روی همین توالی اعمال کنی.','good');
+  if(animateChef){if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;downloadStoryboardMotionVideo.href=storyboardMotionVideoUrl;downloadStoryboardMotionVideo.download='navi-chef-drift.'+extension;downloadStoryboardMotionVideo.textContent='دریافت نسخه با حرکت آشپز ('+extension.toUpperCase()+')';downloadStoryboardMotionVideo.hidden=false;setStoryboardMotionStatus('نسخه دوم با حرکت بسیار ملایم آشپز آماده شد؛ آشپزخانه ثابت است و ویدیوی اصلی محفوظ مانده.','good');}
+  else{storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;setStoryboardVideoStatus('ویدیوی یکپارچه '+storyboardImageFrames.length+' صحنه‌ای آماده شد؛ مدت تقریبی '+totalDuration+' ثانیه.','good');makePartsVideo.disabled=false;setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ حالا نسخه با حرکت ملایم آشپز را بساز.','good');}
  }catch(error){
   try{source?.close()}catch(_){}
   try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
@@ -496,7 +495,8 @@ function validateHandMotionPatch(patchCanvas){
  const sampledPixels=250000,coverage=count/sampledPixels;
  if(!count||coverage>0.32||maxX-minX>680||maxY-minY>680)throw new Error('لایه ترمیم از محدوده بازو بزرگ‌تر است؛ برای جلوگیری از تخریب تصویر، حرکت اجرا نشد.');
 }
-async function renderStoryboardMotionVideo(){
+async function renderStoryboardMotionVideo(){return renderStoryboardVideo(true);}
+async function legacyRenderStoryboardMotionVideo(){
  if(storyboardImageFrames.length<2||!storyboardVideoUrl){setStoryboardMotionStatus('ابتدا صحنه‌ها را ترکیب کن و ویدیوی اصلی را بساز.','error');return}
  const auth=token();if(!auth){setStoryboardMotionStatus('نشست ورود NAVA معتبر نیست؛ دوباره وارد حساب شو.','error');return}
  const MB=window.Mediabunny;
@@ -518,7 +518,8 @@ async function renderStoryboardMotionVideo(){
    storyboardMotionPatchCanvas=patchCanvas;
   }
   const images=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از صحنه‌های اصلی بارگذاری نشد.'));image.src=frame.imageUrl})));
-  const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=images.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
+  if(!storyboardBackgroundCanvas||!storyboardCharacterCanvas)throw new Error('لایه مستقل آشپز و آشپزخانه آماده نیست.');
+  const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=storyboardImageFrames.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
   const quality=new MB.Quality({bitrate:1400000});
   let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
   const isMp4=codec==='avc';
@@ -613,8 +614,8 @@ async function requestStoryboardOutline(userPrompt,auth){
  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
  return validateStoryboard(extractStoryboard(data));
 }
-function addStoryboardFrame(scene,index,imageUrl){
- storyboardImageFrames.push({scene,index,imageUrl});
+function addStoryboardFrame(scene,index,imageUrl,overlayUrl){
+ storyboardImageFrames.push({scene,index,imageUrl,overlayUrl});
  const card=document.createElement('article');card.className='story-frame';
  const image=document.createElement('img');image.src=imageUrl;image.alt='پیش‌نمایش '+scene.title;image.loading='eager';
  const heading=document.createElement('h3');heading.textContent='صحنه '+(index+1)+' — '+scene.title;
@@ -695,6 +696,30 @@ async function renderStoryboardBaseWithRetry(basePrompt,auth){
  }
  throw new Error('تصویر پایه پس از 3 تلاش ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
 }
+async function renderStoryboardCharacterLayers(basePrompt,plan,auth){
+ const planText=JSON.stringify(compactCanvasPlan(plan,85));
+ async function makeLayer(kind){
+  const character=kind==='character';
+  const instruction=[
+   'یک لایه مستقل و شفاف Canvas در اندازه 1000×1000 تولید کن. فقط JavaScript اجرایی برگردان؛ ctx، canvas، width و height آماده‌اند.',
+   character
+    ? 'فقط همان آشپز/شخصیت انسانی موجود در نقشه را با تمام اجزای بدن، لباس، مو و سایه تماس خودش رسم کن. پس‌زمینه کاملاً شفاف بماند. مختصات، اندازه و جای شخصیت با تصویر پایه یکسان باشد. هیچ آشپزخانه، کابینت، اجاق، ماهیتابه یا وسیله‌ای را رسم نکن.'
+    : 'فقط محیط و اشیای غیرانسانی صحنه را رسم کن: آشپزخانه، کابینت، پنجره، سینک، پیشخوان، اجاق و ماهیتابه. آشپز و هر عضو بدن یا لباس انسان را مطلقاً رسم نکن. ناحیه پشت محل ایستادن آشپز را با ادامه طبیعی محیط کامل کن تا با جابه‌جایی چندپیکسلی شخصیت حفره ایجاد نشود.',
+   'این دو لایه هنگام ترکیب باید تصویر پایه را بازسازی کنند. نقشه معنایی: '+planText,
+   'شرح پایه: '+String(basePrompt||'').slice(0,900),
+   'از Canvas API و منحنی‌های Bézier استفاده کن؛ از SVG، تصویر خارجی، شبکه، window و document استفاده نکن. فقط JavaScript اجرایی برگردان.'
+  ].join('\\n\\n');
+  const code=await requestCanvasCode(instruction,auth);
+  const layer=document.createElement('canvas');layer.width=1000;layer.height=1000;
+  await window.NavaCanvasCodeSandbox.render(code,layer);
+  const data=layer.getContext('2d').getImageData(0,0,1000,1000).data;
+  let count=0;for(let i=3;i<data.length;i+=64)if(data[i]>8)count++;
+  if(count<90)throw new Error(character?'لایه آشپز تقریباً خالی است.':'لایه پس‌زمینه تقریباً خالی است.');
+  return layer;
+ }
+ const [background,character]=await Promise.all([makeLayer('background'),makeLayer('character')]);
+ return {background,character};
+}
 function makeStoryboardOverlayAnalysisPrompt(scenePrompt,basePlan){
  const anchors=(basePlan.entities||[]).map(entity=>({id:entity.id,name:entity.name,position:entity.position,depth:entity.depth,visualDescription:entity.visualDescription}));
  return [
@@ -759,11 +784,11 @@ async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth
    await window.NavaCanvasCodeSandbox.render(code,isolatedCanvas);
    const composedCanvas=document.createElement('canvas');composedCanvas.width=1000;composedCanvas.height=1000;
    const composedContext=composedCanvas.getContext('2d');
-   composedContext.drawImage(baseCanvas,0,0);
+   if(storyboardBackgroundCanvas&&storyboardCharacterCanvas){composedContext.drawImage(storyboardBackgroundCanvas,0,0);composedContext.drawImage(storyboardCharacterCanvas,0,0)}else composedContext.drawImage(baseCanvas,0,0);
    composedContext.drawImage(isolatedCanvas,0,0);
    const imageUrl=composedCanvas.toDataURL('image/png');
    if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر ترکیبی این صحنه خالی تولید شد.');
-   addStoryboardFrame(scene,index,imageUrl);
+   addStoryboardFrame(scene,index,imageUrl,isolatedCanvas.toDataURL('image/png'));
    return true;
   }catch(error){
    lastError=error;
@@ -776,7 +801,7 @@ buildStoryboard.addEventListener('click',async()=>{
  const userPrompt=storyPromptEl.value.trim();
  if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
- buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;downloadStoryboardMotionVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=null;
+ buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBackgroundCanvas=null;storyboardCharacterCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;downloadStoryboardMotionVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=null;
  if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=null;
  setStoryboardMotionStatus('ابتدا صحنه‌ها را بساز و ویدیوی نهایی را ترکیب کن.');
  try{
@@ -797,8 +822,13 @@ buildStoryboard.addEventListener('click',async()=>{
   ].join('\\n\\n');
   const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth);
   storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan;
-  storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;
-  setStoryboardMotionStatus('تصویر پایه آماده است؛ حرکت دست پس از ساخت ویدیوی یکپارچه آماده‌سازی می‌شود.');  storyboardBasePreview.src=baseAsset.imageUrl;storyboardBasePreview.hidden=false;
+  setStoryboardStatus('در حال جداسازی آشپز از آشپزخانه برای حرکت مستقل...');
+  const separated=await renderStoryboardCharacterLayers(basePrompt,baseAsset.plan,auth);
+  storyboardBackgroundCanvas=separated.background;storyboardCharacterCanvas=separated.character;
+  const separatedPreview=document.createElement('canvas');separatedPreview.width=1000;separatedPreview.height=1000;
+  const separatedContext=separatedPreview.getContext('2d');separatedContext.drawImage(storyboardBackgroundCanvas,0,0);separatedContext.drawImage(storyboardCharacterCanvas,0,0);
+  storyboardBaseCanvas=separatedPreview;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;
+  setStoryboardMotionStatus('پس از ساخت ویدیوی اصلی، حرکت ملایم آشپز آماده است.');storyboardBasePreview.src=separatedPreview.toDataURL('image/png');storyboardBasePreview.hidden=false;
   const failedScenes=[];
   for(let index=0;index<story.scenes.length;index++){
    const scene=story.scenes[index];
