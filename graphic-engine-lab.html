@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمایش موتور مستقل تصویرسازی NAVA</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f1e9;--panel:#fffdf8;--ink:#202a35;--muted:#69727b;--line:#ded8cb;--accent:#176b45}
+@media(prefers-color-scheme:dark){:root{--bg:#171b1a;--panel:#222927;--ink:#f3f0e8;--muted:#b6beb8;--line:#3a4540;--accent:#75c99a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;padding:22px}
+main{max-width:980px;margin:auto}.top{margin:0 0 18px}.top h1{font-size:clamp(22px,4vw,32px);margin:0 0 8px}.top p{color:var(--muted);line-height:1.9;margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 12px 35px #0000000c}
+label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-height:84px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:13px;background:transparent;color:var(--ink);font:inherit;font-size:16px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}button{border:0;border-radius:11px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:white}button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.canvas-wrap{margin-top:16px;background:#e8e1d2;border-radius:16px;overflow:hidden;border:1px solid var(--line)}canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}
+.status{min-height:32px;color:var(--muted);line-height:1.8;margin-top:10px}.note{font-size:13px;color:var(--muted);line-height:1.9;margin-top:14px}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:14px}
+</style></head>
+<body><main>
+<header class="top"><h1>موتور مستقل تصویرسازی NAVA</h1><p>این آزمایش NAVI، شبکه، مدل زبانی، تصویر آماده و SVG را به کار نمی‌گیرد. ورودی متن مستقیماً به موتور محلی Canvas می‌رود.</p></header>
+<section class="panel">
+<label for="topic">موضوع تصویر</label><textarea id="topic" maxlength="160" placeholder="مثلاً: کتاب سبز یا کوهستان برفی">کتاب سبز</textarea>
+<div class="examples"><button class="alt" data-example="کتاب سبز">کتاب سبز</button><button class="alt" data-example="کوهستان برفی هنگام طلوع">کوهستان برفی</button><button class="alt" data-example="کتاب باز روی میز">کتاب باز</button></div>
+<div class="actions"><button id="draw">طراحی تصویر</button><button class="alt" id="download">ذخیره PNG</button></div>
+<div class="canvas-wrap"><canvas id="art" width="1000" height="1000" aria-label="پیش‌نمایش تصویر تولیدشده"></canvas></div>
+<div class="status" id="status" aria-live="polite">آمادهٔ طراحی؛ یک موضوع وارد کن.</div>
+<p class="note">محدودهٔ این نمونهٔ اولیه عمداً محدود است: فعلاً کتاب و کوهستان را می‌شناسد. برای موضوع ناشناخته، به‌جای ساختن شکل‌های بی‌ربط پیام عدم پشتیبانی می‌دهد. این یک موتور قاعده‌محور اولیه است، نه ادعای فهم عمومی همهٔ اشیای جهان.</p>
+</section></main>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),input=document.getElementById('topic'),status=document.getElementById('status');
+const W=1000,H=1000;
+function bg(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f8f2e4');g.addColorStop(1,'#e4d7bb');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.save();ctx.globalAlpha=.12;for(let i=0;i<18;i++){ctx.strokeStyle='#a18d69';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(60+i*54,0);ctx.lineTo(60+i*54,H);ctx.stroke()}ctx.restore()}
+function path(points,fill,stroke=null,width=3){ctx.beginPath();points(ctx);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function shadow(x,y,rx,ry,alpha=.2){ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,rx*.08,0,0,rx);g.addColorStop(0,'rgba(30,27,19,'+alpha+')');g.addColorStop(1,'rgba(30,27,19,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.fill();ctx.restore()}
+function book(green=true,open=false){bg();shadow(520,760,330,75,.25);
+if(open){
+const cover=green?'#17683f':'#315c45',edge='#c7b98f',paper='#f6edcf';
+ctx.save();ctx.shadowColor='#40331e66';ctx.shadowBlur=42;ctx.shadowOffsetY=25;
+path(p=>{p.moveTo(160,355);p.quadraticCurveTo(320,270,500,365);p.quadraticCurveTo(690,270,840,355);p.lineTo(820,735);p.quadraticCurveTo(650,665,500,760);p.quadraticCurveTo(340,665,180,735);p.closePath()},cover);ctx.restore();
+path(p=>{p.moveTo(190,375);p.quadraticCurveTo(340,315,492,400);p.lineTo(492,720);p.quadraticCurveTo(340,645,205,690);p.closePath()},edge);
+path(p=>{p.moveTo(508,400);p.quadraticCurveTo(660,315,810,375);p.lineTo(795,690);p.quadraticCurveTo(655,645,508,720);p.closePath()},edge);
+path(p=>{p.moveTo(205,370);p.quadraticCurveTo(345,305,492,390);p.lineTo(492,695);p.quadraticCurveTo(345,625,210,670);p.closePath()},paper);
+path(p=>{p.moveTo(508,390);p.quadraticCurveTo(655,305,795,370);p.lineTo(790,670);p.quadraticCurveTo(655,625,508,695);p.closePath()},'#fff7dc');
+ctx.strokeStyle='#c9bd9c';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(500,390);ctx.quadraticCurveTo(480,545,500,720);ctx.stroke();
+for(let side=0;side<2;side++){const x=side?570:260;ctx.strokeStyle='#c5b994';ctx.lineWidth=5;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(x,455+i*32);ctx.quadraticCurveTo(x+70,440+i*32,x+145,455+i*32);ctx.stroke()}}
+ctx.strokeStyle='#0c472d';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(175,720);ctx.quadraticCurveTo(340,785,500,745);ctx.quadraticCurveTo(665,785,825,720);ctx.stroke();
+}else{
+ctx.save();ctx.translate(500,520);ctx.rotate(-.11);ctx.shadowColor='#251d1266';ctx.shadowBlur=48;ctx.shadowOffsetX=18;ctx.shadowOffsetY=35;
+path(p=>{p.moveTo(-265,-310);p.quadraticCurveTo(-270,-335,-240,-330);p.lineTo(235,-270);p.quadraticCurveTo(270,-265,270,-230);p.lineTo(240,320);p.quadraticCurveTo(235,350,205,340);p.lineTo(-235,285);p.quadraticCurveTo(-270,280,-270,250);p.closePath()},'#0d5938');ctx.restore();
+path(p=>{p.moveTo(260,240);p.lineTo(735,300);p.lineTo(705,790);p.lineTo(235,730);p.closePath()},'#0b472f');
+const cover=ctx.createLinearGradient(250,300,740,780);cover.addColorStop(0,'#39a568');cover.addColorStop(.48,'#16804b');cover.addColorStop(1,'#07502f');
+path(p=>{p.moveTo(270,220);p.quadraticCurveTo(270,190,300,195);p.lineTo(745,260);p.quadraticCurveTo(770,265,765,295);p.lineTo(730,745);p.quadraticCurveTo(725,770,695,760);p.lineTo(250,695);p.quadraticCurveTo(225,690,230,660);p.closePath()},cover);
+path(p=>{p.moveTo(285,225);p.lineTo(725,290);p.lineTo(710,330);p.lineTo(275,265);p.closePath()},'#65c58b');
+ctx.strokeStyle='#b8edc9';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(290,280);ctx.quadraticCurveTo(275,470,260,660);ctx.stroke();
+ctx.strokeStyle='#073e29';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(260,695);ctx.quadraticCurveTo(485,745,730,760);ctx.stroke();
+ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#c7f0d4';ctx.lineWidth=3;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(335,380+i*58);ctx.lineTo(650,425+i*58);ctx.stroke()}ctx.restore();
+ctx.save();ctx.translate(500,500);ctx.rotate(-.11);const grad=ctx.createLinearGradient(-230,-280,210,280);grad.addColorStop(0,'#ffffff38');grad.addColorStop(1,'#001d1030');ctx.fillStyle=grad;ctx.fillRect(-220,-270,440,540);ctx.restore();
+}}
+function mountain(snow=true){bg();const sky=ctx.createLinearGradient(0,0,0,650);sky.addColorStop(0,'#e98e61');sky.addColorStop(.45,'#f3c58a');sky.addColorStop(1,'#f4dfb8');ctx.fillStyle=sky;ctx.fillRect(0,0,W,680);
+const sun=ctx.createRadialGradient(730,250,15,730,250,145);sun.addColorStop(0,'#fff7c9');sun.addColorStop(1,'#ffd77b00');ctx.fillStyle=sun;ctx.beginPath();ctx.arc(730,250,145,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#f9e6ae';ctx.beginPath();ctx.arc(730,250,65,0,Math.PI*2);ctx.fill();
+path(p=>{p.moveTo(0,700);p.lineTo(170,470);p.lineTo(280,555);p.lineTo(500,225);p.lineTo(760,590);p.lineTo(875,430);p.lineTo(1000,570);p.lineTo(1000,1000);p.lineTo(0,1000);p.closePath()},'#657f72');
+path(p=>{p.moveTo(500,225);p.lineTo(425,340);p.lineTo(490,320);p.lineTo(530,365);p.lineTo(575,330);p.lineTo(760,590);p.closePath()},'#435e55');
+if(snow){path(p=>{p.moveTo(500,225);p.lineTo(453,295);p.lineTo(490,283);p.lineTo(510,310);p.lineTo(530,278);p.lineTo(560,320);p.closePath()},'#fff8e8');path(p=>{p.moveTo(170,470);p.lineTo(135,515);p.lineTo(175,505);p.lineTo(205,530);p.lineTo(230,510);p.closePath()},'#f8f1df')}
+path(p=>{p.moveTo(0,700);p.quadraticCurveTo(260,600,480,740);p.quadraticCurveTo(720,650,1000,730);p.lineTo(1000,1000);p.lineTo(0,1000);p.closePath()},'#244d43');
+path(p=>{p.moveTo(0,840);p.quadraticCurveTo(250,760,480,855);p.quadraticCurveTo(720,780,1000,850);p.lineTo(1000,1000);p.lineTo(0,1000);p.closePath()},'#183c36');
+for(let i=0;i<16;i++){const x=35+i*62,y=760+(i%4)*35;ctx.fillStyle=i%2?'#315f4c':'#3e7054';ctx.beginPath();ctx.moveTo(x,y+70);ctx.lineTo(x+28,y-20-(i%3)*12);ctx.lineTo(x+56,y+70);ctx.closePath();ctx.fill()}
+}
+function render(){const t=input.value.trim();if(!t){status.textContent='ابتدا موضوع را بنویس.';return}
+ctx.clearRect(0,0,W,H);
+if(/کتاب/.test(t)){book(true,/باز|گشوده|صفحه/.test(t));status.textContent='طراحی مستقل Canvas انجام شد: ساختار کتاب از قواعد هندسی موتور ساخته شد؛ NAVI و مدل بیرونی دخالت نداشتند.';return}
+if(/کوه|کوهستان|قله|mountain/i.test(t)){mountain(/برف|برفی|یخ|snow/i.test(t));status.textContent='طراحی مستقل Canvas انجام شد: منظرهٔ کوهستان از لایه‌های زمین، قله، برف و نور ساخته شد.';return}
+bg();status.textContent='این موضوع هنوز در واژگان بصری موتور تعریف نشده است. برای جلوگیری از نمایش شکل بی‌ربط، تصویری ساخته نشد.';
+}
+document.getElementById('draw').addEventListener('click',render);
+document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.example;render()}));
+input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')render()});
+document.getElementById('download').addEventListener('click',()=>{const a=document.createElement('a');a.download='nava-independent-canvas.png';a.href=canvas.toDataURL('image/png');a.click()});
+render();
+})();</script></body></html>
