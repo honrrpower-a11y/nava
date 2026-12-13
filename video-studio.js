@@ -1912,7 +1912,7 @@
           "فقط JSON کامل معتبر با schema nava.video.scene-plan.v1 و دقیقاً یک صحنه برگردان.",
           "طرح قبلی برای اصلاح:",
           raw
-        ].join("\\n");
+        ].join("\n");
         const sent=window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:[],graphicTest:true});
         if(sent){
           if(graphicTestTimeout)clearTimeout(graphicTestTimeout);
