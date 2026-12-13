@@ -247,14 +247,14 @@ function extractVisualPlan(value,depth=0){
   return null;
  }
  if(typeof value!=='string')return null;
- const source=value.trim().replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'');
+ const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
  try{const parsed=JSON.parse(source);if(parsed?.schema==='nava.visual.scene-plan.v1')return parsed;const nested=extractVisualPlan(parsed,depth+1);if(nested)return nested}catch(_){}
  for(let start=0;start<source.length;start++){
   if(source[start]!=='{')continue;
   let level=0,inString=false,escaped=false;
   for(let i=start;i<source.length;i++){
    const ch=source[i];
-   if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue}
+   if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue}
    if(ch==='"'){inString=true;continue}
    if(ch==='{')level++;
    else if(ch==='}'&&--level===0){try{const parsed=JSON.parse(source.slice(start,i+1));if(parsed?.schema==='nava.visual.scene-plan.v1')return parsed}catch(_){}break}
