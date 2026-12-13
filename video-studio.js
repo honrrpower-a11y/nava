@@ -11,7 +11,7 @@
   const wordMotionInput=$("navaVideoWordMotion"),wordSpeedInput=$("navaVideoWordSpeed");
   let scenes=[],referenceVisionImages=[],referenceSummary="",musicUrl="",musicFile=null,musicElement=null,audioContext=null,audioSource=null,audioDestination=null,musicGain=null,previewMasterGain=null,previewMuted=false,previewFrame=0,recorder=null,chunks=[],recording=false,startedAt=0,previewing=false,previewOffset=0,outputUrl="",lowPowerRender=false;
   let previewLoopIndex=0,previewStoryForLoop=[],activeNaviRequestedDuration=null,activeNaviCreativeDefaults={photoText:true,imageSound:true};
-  let bookTestMode=false,naviGraphicTestMode=false,graphicTestTimeout=null;
+  let bookTestMode=false,naviGraphicTestMode=false,graphicTestTimeout=null,graphicTestRepairAttempted=false;
   // Conservative capability-based profiles keep weaker phones responsive.
   const deviceProfile=(()=>{
     const memory=Number(navigator.deviceMemory)||0,cores=Number(navigator.hardwareConcurrency)||0;
@@ -1899,7 +1899,29 @@
       if(plan)break;
     }
     const error=validateNaviGraphicTestPlan(plan);
-    if(error){finishNaviGraphicTest("طرح آزمایشی پذیرفته نشد: "+error);return false;}
+    if(error){
+      if(!graphicTestRepairAttempted&&/مسیر باید با فرمان M شروع شود/.test(error)&&typeof window.navaVideoNaviRequest==="function"){
+        graphicTestRepairAttempted=true;
+        resultStatusNavi("یکی از مسیرها قالب Canvas را رعایت نکرد؛ NAVI فقط همان مسیرها را اصلاح می‌کند…");
+        const repairPrompt=[
+          "این یک اصلاح محدود برای آزمایش مستقل گرافیک Canvas است.",
+          "فقط آرایه graphicElements را اصلاح کن؛ موضوع، ترکیب‌بندی و سایر داده‌های طرح را حفظ کن.",
+          "هر عنصر باید type=path داشته باشد و commands آن آرایه‌ای از حداقل دو فرمان باشد.",
+          "اولین فرمان هر commands دقیقاً {op:\"M\",x:number,y:number} باشد؛ پس از آن حداقل یک فرمان معتبر L یا Q یا C یا Z یا E قرار بده.",
+          "تمام مختصات عددی و در بازه -1 تا 1 باشند. هیچ SVG یا JavaScript تولید نکن.",
+          "فقط JSON کامل معتبر با schema nava.video.scene-plan.v1 و دقیقاً یک صحنه برگردان.",
+          "طرح قبلی برای اصلاح:",
+          raw
+        ].join("\n");
+        const sent=window.navaVideoNaviRequest({message:repairPrompt,videoPlan:true,images:[],graphicTest:true});
+        if(sent){
+          if(graphicTestTimeout)clearTimeout(graphicTestTimeout);
+          graphicTestTimeout=setTimeout(()=>finishNaviGraphicTest("اصلاح مسیرهای Canvas در زمان مجاز نرسید؛ دوباره آزمایش کن."),115000);
+          return false;
+        }
+      }
+      finishNaviGraphicTest("طرح آزمایشی پذیرفته نشد: "+error);return false;
+    }
     try{showNaviGraphicTest(plan);}catch(error){finishNaviGraphicTest("نمایش مستقل طرح ناموفق بود: "+String(error.message||"خطای Canvas"));return false;}
     const providerLabel=provider?.name==="openrouter"
       ? "؛ منبع واقعی پاسخ: OpenRouter"+(provider.model?" — "+String(provider.model).slice(0,100):"")
@@ -1914,7 +1936,7 @@
     const topic=(briefInput?.value||"").trim();
     if(!topic){resultStatusNavi("موضوع یا توضیح تصویری را در کادر NAVI بنویس.");briefInput?.focus();return;}
     if(typeof window.navaVideoNaviRequest!=="function"){resultStatusNavi("اتصال NAVI در دسترس نیست.");return;}
-    naviGraphicTestMode=true;naviGraphicTestBtn.disabled=true;
+    naviGraphicTestMode=true;graphicTestRepairAttempted=false;naviGraphicTestBtn.disabled=true;
     const prompt=[
       "فقط طراح تصویرسازی مستقل Canvas هستی؛ هیچ درخواست ساخت ویدئو، سناریو، بریف، روایت، زمان‌بندی، تدوین یا تغییر صحنه‌های پروژه وجود ندارد.",
       "موضوع کاربر: "+topic,
