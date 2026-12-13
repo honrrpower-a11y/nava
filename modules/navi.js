@@ -3107,17 +3107,19 @@ export async function requestGemini({
   if (!apiKey) {
     if (!openRouterApiKey) throw new Error("No AI provider API key is configured.");
     console.info("[NAVI] Gemini key unavailable; using OpenRouter fallback", { model: openRouterModel });
-    return requestOpenRouterModel({
+    const result = await requestOpenRouterModel({
       ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
     });
+    return { ...result, provider: { name: "openrouter", model: openRouterModel } };
   }
 
   try {
-    return await requestGeminiModel({
+    const result = await requestGeminiModel({
       model: GEMINI_MODEL,
       apiKey,
       ...requestOptions
     });
+    return { ...result, provider: { name: "gemini", model: GEMINI_MODEL } };
   } catch (primaryError) {
     if (!shouldUseNaviGeminiFallback(primaryError)) throw primaryError;
 
@@ -3141,7 +3143,7 @@ export async function requestGemini({
           primaryModel: GEMINI_MODEL,
           fallbackModel
         });
-        return result;
+        return { ...result, provider: { name: "gemini-fallback", model: fallbackModel } };
       } catch (fallbackError) {
         fallbackErrors.push(fallbackError);
         if (Number(fallbackError.httpStatus) === 404) {
@@ -3182,7 +3184,7 @@ export async function requestGemini({
           model: openRouterModel
         });
         console.info("[NAVI] OpenRouter fallback succeeded", { model: openRouterModel });
-        return result;
+        return { ...result, provider: { name: "openrouter", model: openRouterModel } };
       } catch (openRouterError) {
         openRouterError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
         openRouterError.fallbackModelsTried = fallbackErrors.length;
@@ -4298,6 +4300,11 @@ async function handleChat({
     storyPlan: isStoryPlanRequest && isObject(parsed.storyPlan) ? parsed.storyPlan : null,
     officeAction,
     navigation: page === "homePage" ? parsed.navigation : null,
+    // Provider diagnostics are visible only to the owner account; never expose keys or raw upstream errors.
+    provider: auth.user.role === "owner" && isObject(parsed.provider) ? {
+      name: ["gemini", "gemini-fallback", "openrouter"].includes(parsed.provider.name) ? parsed.provider.name : "unknown",
+      model: safeNaviText(parsed.provider.model || "", 100)
+    } : undefined,
     assistant: "NAVI",
     version: NAVI_VERSION,
 
