@@ -12,6 +12,8 @@ test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
   assert.ok(mainScript.includes('canvasCode:false'));
   assert.ok(mainScript.includes('nava.visual.scene-plan.v1'));
   assert.ok(mainScript.includes('validateVisualPlan'));
+  assert.ok(mainScript.includes('نقشهٔ معنایی هیچ رابطهٔ مکانی بین اجزاء ندارد.'));
+  assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
   assert.ok(mainScript.includes('requestCanvasCode(makeInstruction(userPrompt,plan),auth)'));
 });
 
