@@ -2771,7 +2771,7 @@ export function classifyNaviGeminiError(error) {
   if (error?.provider === "openrouter") {
     if (error?.providerCode === "NON_JSON_RESPONSE" || error?.providerCode === "UNREADABLE_RESPONSE_BODY") return {
       code: "OPENROUTER_INVALID_RESPONSE",
-      message: "پاسخ OpenRouter قابل‌خواندن نبود" + (status ? " (HTTP " + status + ")" : "") + "؛ نوع پاسخ: " + safeNaviText(error.providerResponseFormat || "نامشخص", 100) + ". این پیام به‌تنهایی نشانهٔ خرابی کلید دسترسی نیست."
+      message: "خواندن پاسخ OpenRouter ناموفق بود" + (status ? " (HTTP " + status + ")" : "") + "؛ علت فنی: " + safeNaviText(error.providerReadErrorName || "نامشخص", 60) + ": " + safeNaviText(error.providerReadErrorMessage || "جزئیات ثبت نشده", 180) + "؛ نوع پاسخ: " + safeNaviText(error.providerResponseFormat || "نامشخص", 100) + ". این خطا به‌تنهایی نشانهٔ خرابی کلید دسترسی نیست."
     };
     if (error?.providerFinishReason === "length") return {
       code: "OPENROUTER_REASONING_BUDGET",
@@ -3071,16 +3071,25 @@ async function requestOpenRouterModel({
     let rawBody = "";
     try {
       rawBody = await response.text();
-    } catch {
-      const error = new Error("OpenRouter response body could not be read.");
+    } catch (readError) {
+      const responseContentType = safeNaviText(response.headers.get("Content-Type") || "", 100);
+      const readErrorName = safeNaviText(readError?.name || "Error", 60);
+      const readErrorMessage = safeNaviText(readError?.message || String(readError || "Unknown stream error"), 220);
+      const error = new Error("OpenRouter response body could not be read: " + readErrorName + ": " + readErrorMessage);
       error.provider = "openrouter";
       error.httpStatus = response.status || null;
       error.providerCode = "UNREADABLE_RESPONSE_BODY";
-      error.providerMessage = "OpenRouter response body could not be read.";
+      error.providerMessage = "خواندن بدنه پاسخ ناموفق بود: " + readErrorName + ": " + readErrorMessage;
+      error.providerReadErrorName = readErrorName;
+      error.providerReadErrorMessage = readErrorMessage;
+      error.providerResponseFormat = responseContentType || "unknown";
+      error.providerResponseBodyUsed = Boolean(response.bodyUsed);
+      error.providerResponseStatusText = safeNaviText(response.statusText || "", 80);
       error.providerRequestId = safeNaviText(
         response.headers.get("x-generation-id") || response.headers.get("x-request-id") || "",
         120
       );
+      error.retryable = true;
       throw error;
     }
     let data = null;
@@ -3197,7 +3206,8 @@ export async function requestGemini({
       // without creating an unbounded retry loop or hiding permanent errors.
       const transientStatus = [408, 425, 429, 500, 502, 503, 504].includes(Number(firstError?.httpStatus));
       const transientNetwork = firstError?.name === "AbortError" || firstError instanceof TypeError;
-      if (!transientStatus && !transientNetwork) throw firstError;
+      const transientBodyRead = firstError?.providerCode === "UNREADABLE_RESPONSE_BODY" && firstError?.retryable === true;
+      if (!transientStatus && !transientNetwork && !transientBodyRead) throw firstError;
       await new Promise(resolve => setTimeout(resolve, 700));
       result = await requestOpenRouterModel({
         ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
@@ -3968,7 +3978,11 @@ async function handleChat({
           completionTokens: Number(error.providerCompletionTokens) || 0,
           reasoningTokens: Number(error.providerReasoningTokens) || 0,
           generationId: safeNaviText(error.providerRequestId || "", 120),
-          responseFormat: safeNaviText(error.providerResponseFormat || "", 100)
+          responseFormat: safeNaviText(error.providerResponseFormat || "", 100),
+          readErrorName: safeNaviText(error.providerReadErrorName || "", 60),
+          readErrorMessage: safeNaviText(error.providerReadErrorMessage || "", 220),
+          responseBodyUsed: Boolean(error.providerResponseBodyUsed),
+          responseStatusText: safeNaviText(error.providerResponseStatusText || "", 80)
         } : null
       }
     );
