@@ -22,7 +22,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <div class="actions"><button id="design">طراحی با NAVI</button><button class="secondary" id="download" disabled>ذخیره تصویر PNG</button></div>
 <div id="status" class="status" aria-live="polite">برای شروع وارد حساب NAVA شو و یک موضوع بنویس.</div>
 <p class="small">این بخش از نشست ورود فعلی NAVA استفاده می‌کند. درخواست طراحی در زمینه‌ای مستقل ارسال می‌شود و به تاریخچهٔ گفت‌وگوی استودیوهای دیگر وصل نیست.</p></section>
-<section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">قرارداد تصویری NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
+<section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">کد مستقیم طراحی NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
 </div>
 <section class="panel video-test">
  <h2>۳. آزمایش تبدیل تصویر به ویدیو</h2>
@@ -40,6 +40,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
 <script src="canvas-composition-brain.js"></script>
+<script src="canvas-code-sandbox.js"></script>
 <script>
 (()=>{'use strict';
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
@@ -49,8 +50,8 @@ const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=docume
 let videoObjectUrl=null,currentPlan=null;
 function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
 async function renderCanvasVideo(animateParts=false){
- if(!download||download.disabled||!currentPlan){videoMessage('ابتدا تصویر را با NAVI طراحی کن.','error');return}
- if(animateParts&&!countMotionGroups(currentPlan.scene.objects)){videoMessage('در طرح فعلی گروه متحرک وجود ندارد. یک درخت تازه طراحی کن تا NAVI گروه شاخه‌ها و برگ‌ها را با محور حرکت مشخص بسازد.','error');return}
+ if(!download||download.disabled){videoMessage('ابتدا تصویر را با NAVI طراحی کن.','error');return}
+ if(animateParts&&(!currentPlan||!countMotionGroups(currentPlan.scene.objects))){videoMessage('در طرح فعلی گروه متحرک وجود ندارد. یک درخت تازه طراحی کن تا NAVI گروه شاخه‌ها و برگ‌ها را با محور حرکت مشخص بسازد.','error');return}
  const MB=window.Mediabunny;
  if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){videoMessage('موتور رمزگذاری ویدیو بارگذاری نشده است. صفحه را تازه‌سازی کن و دوباره امتحان کن.','error');return}
  makeVideo.disabled=true;makePartsVideo.disabled=true;videoDownload.hidden=true;videoPreview.hidden=true;
@@ -96,7 +97,7 @@ async function renderCanvasVideo(animateParts=false){
   try{source?.close()}catch(_){}
   try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
   videoMessage(error.message||'ساخت ویدیو ناموفق بود.','error');
- }finally{makeVideo.disabled=false;makePartsVideo.disabled=false}
+ }finally{makeVideo.disabled=false;makePartsVideo.disabled=!currentPlan}
 }
 makeVideo.addEventListener('click',()=>renderCanvasVideo(false));
 makePartsVideo.addEventListener('click',()=>renderCanvasVideo(true));
@@ -158,82 +159,54 @@ function extractJson(value){
  }
  return null;
 }
-function paint(plan){currentPlan=plan;const scene=plan.scene;const check=window.NavaCanvasSceneEngine.validate(scene);if(!check.ok)throw new Error(check.errors.join(' '));ctx.clearRect(0,0,1000,1000);ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);window.NavaCanvasSceneEngine.render(ctx,scene);download.disabled=false;makeVideo.disabled=false;makePartsVideo.disabled=false;videoMessage('تصویر آماده است؛ می‌توانی ویدیوی آزمایشی بسازی.','good')}
-function isHumanPrompt(value){return /انسان|آدم|مرد|زن|دختر|پسر|کودک|مردم|شخص|بدن|پیکره|human|person|people|man|woman|child|body|figure|cyclist|climber/i.test(String(value||''))}
+async function paintCode(code){
+ currentPlan=null;
+ await window.NavaCanvasCodeSandbox.render(code,canvas);
+ download.disabled=false;
+ makeVideo.disabled=false;
+ makePartsVideo.disabled=true;
+ videoMessage('تصویر با اجرای مستقیم کد Canvas آماده شد؛ می‌توانی نسخه ثابت را به ویدیوی آزمایشی تبدیل کنی.','good');
+}
 function makeInstruction(userPrompt){return [
-'تو طراح تصویر و کارگردان هنری هستی. خروجی تو باید یک تصویرسازی کامل، منسجم و فوراً قابل‌شناسایی باشد؛ نه مجموعه‌ای از شکل‌های تزئینی.',
-'فرایند طراحی را در ذهن خود در سه مرحله انجام بده و فقط نتیجه نهایی را برگردان: (۱) تحلیل سوژه و اجزای واقعی آن، (۲) ساخت ترکیب‌بندی و هندسه، (۳) بازبینی انتقادی و اصلاح تناسبات، اتصال‌ها، رنگ و خوانایی.',
-'ابتدا سوژهٔ اصلی را به اجزای سازندهٔ واقعی تقسیم کن. برای هر جزء جایگاه، اندازه، شکل، رنگ، عمق و رابطه‌اش با اجزای دیگر را مشخص کن. سپس اجزای مرتبط را در گروه‌های سلسله‌مراتبی قرار بده؛ قطعاتی که به یک شیء تعلق دارند باید داخل یک group باشند، نه به‌صورت شکل‌های پراکنده در سطح صحنه.',
-'از گروه‌ها برای ساخت اجسام مرکب استفاده کن. هر group دارای id، type:"group"، نقش معنایی role، و children است. مختصات فرزندان در فضای محلی همان گروه هستند. transform اختیاری گروه شامل x,y,scaleX,scaleY,rotation است. گروه‌ها می‌توانند گروه فرزند داشته باشند. برای پس‌زمینه، محیط، سوژهٔ اصلی و جزئیات پیش‌زمینه لایه‌های جدا بساز.',
-'برای فرم اصلی سوژه از مسیرهای منحنی و سیلوئت‌های بسته استفاده کن؛ جزئیات را روی فرم اصلی سوار کن. برای سطح‌های مختلف از رنگ‌های جدا، گرادیان خطی یا شعاعی، سایهٔ نرم، خط دور کنترل‌شده و هم‌پوشانی لایه‌ها استفاده کن. نور و سایه باید حجم اجسام را نشان دهد، نه اینکه صرفاً تزئین باشند.',
-'قابلیت ساخت حجم (volume) را برای هر جسم جامد به‌کار ببر، نه فقط برای کوه: به‌جای یک چندضلعی تخت، سیلوئت اصلی را با type:"volume" بساز. هر volume دارای points برای مرز سطح جلویی، depth:{x,y} برای بردار ضخامت/عمق، frontFill برای سطح رو به دوربین، sideFill برای پهلو یا پشتِ قابل‌دیدن، و facets برای صفحه‌های نور و سایه است. هر facet یک points و fill دارد و داخل مرز سیلوئت بریده می‌شود. جهت بردار عمق و رنگ سطح جانبی باید با پرسپکتیو و نور صحنه سازگار باشد. حداقل دو صفحهٔ نور/سایهٔ معنادار برای اجسام اصلی بساز؛ وجه روشن در سمت نور و وجه تیره در سمت مخالف. از خطوط تزئینی به‌جای سطوح حجمی استفاده نکن.',
-'برای کوهستان، هر قلهٔ اصلی باید حجم مستقل داشته باشد: بدنهٔ سنگی تیره، سطح‌های شکستهٔ روشن و تیره در دو سمت قله، و کلاهک‌های برفیِ چندوجهی که روی شیب واقعی کوه قرار گرفته‌اند. برف باید سطح قابل‌توجه و پیوسته روی تاج و شانه‌های قله بسازد، نه چند لکهٔ کوچک شناور. برای قله‌های دوردست حجم و کنتراست کمتر و برای کوه‌های نزدیک حجم، سایه و جزئیات بیشتر بساز. نور طلوع باید جهت ثابتی داشته باشد و تمام وجه‌ها از همان منطق نور پیروی کنند.',
-'برای اشیای غیرکوهستانی نیز همین منطق عمومی را متناسب با شکل جسم اعمال کن: بدنه، پهلو، سطح نورگیر، سطح سایه‌دار و جزئیات متصل. volume ابزار ساخت حجم است، نه قالب موضوعی؛ شکل و تعداد وجه‌ها را از هندسهٔ همان سوژه استخراج کن.',
-'برای انسان و حیوان، سیلوئت و تناسب اندام را یکپارچه بساز؛ مفصل‌ها و جهت اندام‌ها باید طبیعی باشند. برای ابزار و سازه‌ها، بدنه، پایه‌ها، محور‌ها، اتصالات و بخش‌های عملکردی را دقیق و متصل طراحی کن. برای طبیعت، مرز واقعی سطوح مانند برف و سنگ، آب و ساحل یا برگ و ساقه را با شکل و رنگ مجزا نشان بده.',
-'اگر سوژه با شیء دیگری تعامل دارد، نقاط تماس واقعی را بساز: دست باید به محل گرفتن ابزار برسد، پا روی سطح اتکا قرار بگیرد، اجزای مکانیکی به محور مربوط وصل شوند. اجزا نباید شناور یا صرفاً نزدیک یکدیگر باشند.',
-'نمونهٔ توضیحی و نه قالب ثابت: در دوچرخه‌سوار، گروه دوچرخه باید چرخ‌ها، قاب متصل به محورها، زین، فرمان، پدال و زنجیر را در تناسب درست داشته باشد؛ گروه انسان باید تنه، سر، بازوها و پاها را با حالت رکاب‌زدن بسازد و نقاط تماس دست و پا با دوچرخه را رعایت کند. برای هر موضوع، ساختار مختص همان موضوع را استخراج کن و مثال را به موضوعات دیگر تعمیم ظاهری نده.',
-'سوژهٔ اصلی باید بخش غالب تصویر باشد و از فاصلهٔ کوچک هم قابل تشخیص بماند. اول فرم بزرگ و سیلوئت، بعد اجزای میانی، سپس جزئیات. از شکل‌های هندسی بی‌ربط برای پر کردن تعداد اجزا استفاده نکن. جزئیات کم اما درست بهتر از جزئیات زیاد و نادرست است.',
-'پس از ساخت پیش‌نویس، آن را از نظر کامل بودن اجزای ضروری، اتصال قطعات، تناسب، تعادل ترکیب‌بندی، خوانایی سیلوئت، تضاد رنگی و جهت نور بررسی کن. هر نقصی را پیش از پاسخ اصلاح کن. اگر یک جزء حیاتی جا افتاده، خروجی را نهایی نکن.',
-'خروجی فقط یک JSON معتبر و بدون Markdown باشد و از قرارداد زیر پیروی کند:',
-'{"schema":"nava.canvas.scene.v1","title":"عنوان کوتاه","analysis":{"subject":"سوژه اصلی","composition":"ترکیب‌بندی","style":"سبک بصری","entities":[{"id":"entity-1","label":"نام جزء یا شیء","role":"نقش در تصویر","parts":["اجزای سازنده"]}],"relations":[{"from":"entity-1","to":"entity-2","type":"attached|supports|contacts|inside|behind|overlaps"}]},"scene":{"id":"scene-1","objects":[...]}}',
-'Canvas برابر 1000 در 1000 است. از 3 تا 8 گروه معنایی برای محیط، سوژه‌ها و اجزای مرتبط استفاده کن. در مجموع حدود 20 تا 45 شکل قابل‌رسم تولید کن؛ تعداد را با پیچیدگی واقعی موضوع تنظیم کن، نه با تزئینات اضافی. گروه‌ها و اجزای داخل گروه شناسه یکتا داشته باشند. هر شکل z برای ترتیب لایه داشته باشد.',
-'نوع‌های مجاز: group, rect, roundRect, ellipse, circle, line, polygon, path, text, volume. برای group از id,type,role,transform,opacity,z,children استفاده کن و در صورت نیاز به حرکت طبیعی، motion را نیز اضافه کن. transform با مختصات محلی گروه کار می‌کند. volume با id,type:"volume",points:[{x,y},...],depth:{x,y},frontFill,sideFill,facets:[{points:[{x,y},...],fill}],stroke,lineWidth,opacity,z ساخته می‌شود؛ حداقل سه نقطه برای سیلوئت و هر facet لازم است.',
-'برای انسان و ساختارهای منشعب طبیعت از primitive نوع taperedPath استفاده کن. این نوع یک منحنی مکعبی با points دقیقاً چهار نقطه دارد: ابتدا، کنترل اول، کنترل دوم و انتها؛ startWidth ضخامت ابتدا و endWidth ضخامت انتها است؛ fill رنگ فرم است. موتور آن را به یک نوار منحنیِ پرشده با ضخامت متغیر تبدیل می‌کند. برای دست‌ها و پاها هر قطعهٔ اندام را از مرکز مفصل تا مرکز مفصل بعدی با ضخامت متناسب بساز؛ قطعات باید در مفصل‌ها به هم برسند یا کمی هم‌پوشانی داشته باشند. برای انگشت‌ها و شاخه‌های باریک، endWidth را کمتر از startWidth قرار بده. این primitive جایگزین بیضی‌های جداگانه و خط‌های بدون ضخامت است.',
-(isHumanPrompt(userPrompt) ? 'راهنمای سخت‌گیرانهٔ طراحی انسان (این قواعد را اجرا کن، نه اینکه فقط در analysis تکرار کنی): انسان را به شکل آدمک، آیکون یا پیکتوگرام نساز. سر نباید یک دایرهٔ ساده باشد؛ با path بسته، پیشانی، گونه، فک و چانه را در یک سیلوئت طبیعی شکل بده و گوش و گردن را به آن متصل کن. تنه نباید مستطیل باشد؛ قفسهٔ سینه، باریک‌شدن کمر و لگن را در یک یا چند path منحنیِ پیوسته بساز. شانه‌ها باید از تنه بیرون بیایند و به بازو وصل شوند. هر بازو و هر پا از قطعات حجمی taperedPath با ضخامت متناسب ساخته شود؛ برای بازو، ساعد، ران و ساق قطعه‌های جدا اما هم‌پوشان بساز تا آرنج و زانو اتصال طبیعی داشته باشند. از line برای هیچ اندام یا استخوانی استفاده نکن. کف دست باید پهنای مشخص داشته باشد و انگشتان کوتاه و متناسب با کف دست، جدا و قابل تشخیص باشند؛ دست را به یک خط یا دایره تقلیل نده. پاها باید ران، زانو، ساق و کف/پنجه داشته باشند. لباس را با سیلوئت‌های منحنی و لایه‌های رنگی روی فرم بدن بساز؛ سایهٔ روشن و تیره برای جدا کردن حجم‌ها استفاده کن. حداقل ساختار سوژهٔ انسان: یک گروه اصلی main-subject؛ گروه‌های مستقل head، torso، arm-left، arm-right، leg-left، leg-right؛ حداقل ۶ taperedPath برای اندام‌ها و حداقل ۲ path برای فرم سر و تنه. اجزای بدن باید در مفصل‌ها کمی هم‌پوشانی داشته باشند، نه اینکه فقط انتهایشان به هم مماس یا از هم جدا باشد. نسبت سر به کل قد تقریباً ۱ به ۷ تا ۱ به ۸، عرض شانه حدود ۲ تا ۲.۵ برابر عرض سر، طول بازو و پا متناسب با اسکلت انسان باشد. اگر حالت کاربر دست تکان دادن است، فقط بازوی انتخاب‌شده متحرک باشد اما طراحی کل بدن همچنان کامل و خوش‌تناسب بماند.' : 'برای سوژه‌های غیرانسانی، ساختار اجزا را فقط از ماهیت همان شیء استخراج کن و هیچ اندام انسانی بی‌دلیل اضافه نکن.'),
-(userPrompt.match(/درخت|شاخه|برگ|جنگل/) ? 'راهنمای حرکت درخت: تنه و ریشه‌ها کاملاً ثابت باشند. هر شاخهٔ اصلی، فرعی و خوشهٔ برگ را در گروه معنایی مستقل قرار بده. فقط شاخه‌ها و برگ‌ها حرکت کنند. برای شاخه‌های اصلی دامنهٔ 3.5 تا 4 درجه، شاخه‌های فرعی 4 تا 4.8 و برگ‌های انتهایی 4.5 تا 5.2 درجه باشد. برای هر گروه motion:{type:"sway",pivot:{x,y},amplitude:4,period:3.8,phase:0} تعریف کن. pivot دقیقاً محل اتصال به شاخهٔ مادر و در مختصات محلی گروه باشد. دوره و phase گروه‌ها کمی متفاوت باشد. حرکت واضح اما نرم باشد؛ تنه ثابت بماند و هیچ اتصالی از هم جدا نشود.' : userPrompt.match(/دست|بازو|موج|인사|손/) ? 'راهنمای حرکت دست انسان: یک انسان با دست و بازوی کاملاً قابل‌شناسایی در حال دست تکان دادن طراحی کن. شانه، بازو، آرنج، ساعد، مچ و کف دست باید از نظر آناتومی درست و به هم متصل باشند؛ انگشتان در سیلوئت کف دست مشخص باشند. تنه، سر و بازوی مقابل ثابت بمانند. بازوی متحرک را در گروه مستقل قرار بده و یک گروه فرزند برای ساعد و دست بساز. گروه بازو از شانه و گروه ساعد/دست از آرنج pivot بگیرد؛ pivotها دقیقاً روی مفصل و در مختصات محلی گروه باشند. هر دو گروه motion:{type:"sway",pivot:{x,y},amplitude:5.5,period:1.6,phase:0} داشته باشند؛ حرکت بازو حدود 5.5 درجه و ساعد/دست حداکثر 6.2 درجه باشد، با phase متفاوت و حرکت نرم رفت‌وبرگشتی شبیه سلام‌دادن. تنه و شانه ثابت بمانند؛ مفصل‌ها نباید باز شوند و دست نباید از ساعد جدا شود. فقط همین اندام متحرک باشد.' : 'راهنمای حرکت اجزا: سوژهٔ اصلی را به اجزای واقعی و مستقل تقسیم کن. اگر کاربر حرکت یک عضو را خواسته، فقط همان عضو و مفصل‌های لازم را در گروه‌های جدا با pivot دقیق قرار بده؛ بقیهٔ سوژه ثابت بماند. حرکت باید محدود، طبیعی و بدون جداشدن اتصال‌ها باشد.'),
-'برای path از commands با دستورهای M,L,Q,C,Z استفاده کن؛ آرایهٔ p به‌ترتیب مختصات لازم را دارد: M/L دو عدد، Q چهار عدد، C شش عدد، Z آرایه خالی. هر مسیر حداکثر 36 دستور داشته باشد. برای polygon از points با نقاط {x,y} استفاده کن. بیضی با x,y,radiusX,radiusY و دایره با x,y,radius ساخته می‌شود.',
-'fill می‌تواند رنگ CSS باشد یا گرادیان: {"type":"linear","x0":0,"y0":0,"x1":100,"y1":100,"stops":[{"offset":0,"color":"#fff"},{"offset":1,"color":"#000"}]} یا نوع radial با x0,y0,r0,x1,y1,r1 و stops. سایه به شکل shadow:{"color":"rgba(0,0,0,.2)","blur":18,"x":0,"y":8} است. stroke,lineWidth,opacity و rotation هم قابل استفاده‌اند.',
-'مختصات باید معقول و در محدودهٔ Canvas باشند. هیچ تصویر آماده، عکس، SVG، URL، JavaScript یا متن توضیحی در تصویر قرار نده مگر کاربر صریحاً درخواست کند. از شکل‌های تزئینی بی‌معنا پرهیز کن.',
-'موضوع کاربر: '+userPrompt
+ 'تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. خروجی تو باید کد واقعی نقاشی مستقیم روی Canvas باشد، نه JSON و نه فهرست شکل‌ها.',
+ 'فقط بدنه JavaScript را برگردان؛ بدون Markdown، code fence، توضیح یا JSON. کد داخل تابع async از پیش ساخته‌شده اجرا می‌شود و متغیرهای ctx، canvas، width و height در دسترس هستند.',
+ 'با CanvasRenderingContext2D مستقیماً نقاشی کن. از مسیرهای Bézier، منحنی‌های بسته، گرادیان‌های چندمرحله‌ای، سایه نرم، نور جهت‌دار، چند لایه رنگ، پرسپکتیو و هم‌پوشانی واقعی استفاده کن. شکل‌های اصلی باید سیلوئت دقیق و حجم قابل‌باور داشته باشند.',
+ 'ابتدا پس‌زمینه کامل؛ سپس سوژه اصلی بزرگ و قابل تشخیص؛ بعد اجزای واقعی، سطوح نور و سایه و جزئیات. هیچ شیء را با چند مستطیل، دایره، مثلث یا خط تزئینی جایگزین نکن.',
+ 'ساختار را متناسب با موضوع از صفر استخراج کن. کتاب باید جلد، صفحات خمیده، عطف، ضخامت ورق و سایه داشته باشد؛ کوه باید خط‌الرأس طبیعی، سنگ، برف متصل به شیب، وجه روشن و سایه‌دار داشته باشد؛ انسان باید تناسب بدن، مفصل‌های متصل و دست قابل تشخیص داشته باشد. این‌ها مثال‌اند، نه قالب ثابت.',
+ 'فقط از ctx و canvas استفاده کن. به window، document، DOM، شبکه، storage، فایل، SVG یا منابع خارجی دسترسی نخواهی داشت و نباید تلاش کنی.',
+ 'اندازه Canvas برابر 1000×1000 است. تمام اجزا را در محدوده تصویر قرار بده. پس‌زمینه را خودت کامل رنگ کن. هیچ نوشته‌ای روی تصویر نگذار مگر کاربر خواسته باشد.',
+ 'قبل از پایان، کد را از نظر کامل بودن سوژه، تناسب، اتصال اجزا، نور، سایه، تعادل رنگ و خوانایی بصری بازبینی کن و همان‌جا اصلاح کن.',
+ 'موضوع درخواستی کاربر: '+userPrompt
 ].join('\n\n')}
-
-async function requestPlan(message,auth){
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false})});
+async function requestCanvasCode(message,auth){
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست طرح را تولید کند.');
- const plan=extractJson(data.reply||data);
- if(!plan)throw new Error('پاسخ NAVI به قرارداد Canvas معتبر تبدیل نشد.');
- if(!plan.scene||!Array.isArray(plan.scene.objects))throw new Error('ساختار صحنه در پاسخ NAVI ناقص است.');
- return plan;
+ if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست کد طراحی را تولید کند.');
+ let code=String(data.reply||'').trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
+ if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('پاسخ NAVI کد JavaScript مستقیم و قابل اجرا نبود.');
+ return code;
 }
-function makeRevisionInstruction(userPrompt,plan,review){
- return [
-  'تو در مرحله دوم یک فرایند طراحی هستی. طرح JSON اولیه را با حفظ قسمت‌های درست آن اصلاح کن؛ از نو و بدون دلیل همه‌چیز را عوض نکن.',
-  'بازبینی مستقل موتور ترکیب‌بندی این ایرادهای ساختاری را پیدا کرده است:',
-  review.issues.map((issue,i)=>(i+1)+'. '+issue).join('\n'),
-  'اصلاح باید در هندسه و ساختار واقعی scene انجام شود، نه فقط در متن analysis. سوژه اصلی باید در یک گروه معنایی role:"main-subject" قرار گیرد؛ اجزای سازنده باید به اندازه کافی کامل و در تناسب باشند؛ فضای اشغال‌شده سوژه در قاب باید مناسب باشد. پس‌زمینه و محیط را از سوژه جدا نگه دار. شکل تزئینی بی‌ربط اضافه نکن.',
-  ...(review.human?['بازبینی سخت‌گیرانهٔ آناتومی انسان: سر دایره‌ای ساده، تنه مستطیلی، دست‌وپاهای خطی و اندام‌های بدون ضخامت مردود هستند. سر و تنه را با pathهای منحنی و سیلوئت طبیعی بازسازی کن؛ بازو، ساعد، ران و ساق را با taperedPath حجمی و ضخامت متناسب بساز؛ کف دست و انگشتان را جدا و واضح طراحی کن؛ شانه، آرنج، مچ، لگن و زانو باید اتصال و هم‌پوشانی واقعی داشته باشند. حداقل ۶ taperedPath برای اندام‌ها و ۲ path برای سر و تنه لازم است و هیچ lineای نباید نقش اندام داشته باشد. نسبت‌های بدن انسان را رعایت کن. حرکت دست را حفظ کن اما کیفیت طراحی کل پیکره را اصلاح کن.']:[]),
-  'در صورت نیاز به تغییر مختصات گروه، transform گروه را اصلاح کن و مختصات محلی فرزندان را سازگار نگه دار. تمام idها یکتا، تمام primitiveها معتبر و خروجی مطابق schema نava.canvas.scene.v1 باشد.',
-  'در پاسخ فقط JSON کامل و معتبر طرح اصلاح‌شده را برگردان؛ بدون Markdown و توضیح.',
-  'درخواست اصلی کاربر: '+userPrompt,
-  'طرح اولیه برای اصلاح: '+JSON.stringify(plan)
- ].join('\n\n');
+async function repairCanvasCode(userPrompt,code,error,auth){
+ return requestCanvasCode('کد طراحی قبلی هنگام اجرا خطا داد. فقط کد کامل JavaScript اصلاح‌شده را برگردان؛ هیچ JSON یا توضیحی ننویس. خطا: '+String(error.message||error).slice(0,500)+'\nموضوع اصلی: '+userPrompt+'\nکد قبلی برای اصلاح:\n'+code,auth);
 }
 design.addEventListener('click',async()=>{
  const userPrompt=promptEl.value.trim();
  if(!userPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
  const auth=token();
  if(!auth){setStatus('نشست ورود پیدا نشد یا منقضی شده است. ابتدا در NAVA وارد حساب شو و این صفحه را دوباره باز کن.','error');return}
- design.disabled=true;download.disabled=true;setStatus('NAVI در حال تحلیل موضوع و ساخت قرارداد تصویری است...');contract.textContent='در انتظار پاسخ NAVI...';
+ design.disabled=true;download.disabled=true;makeVideo.disabled=true;makePartsVideo.disabled=true;
+ setStatus('NAVI در حال نوشتن کد مستقیم طراحی Canvas است...');contract.textContent='در انتظار کد JavaScript از NAVI...';
  try{
-  const humanRequest=isHumanPrompt(userPrompt);
-  let plan=await requestPlan(makeInstruction(userPrompt),auth);
-  let review=window.NavaCanvasCompositionBrain.assess(plan,{human:humanRequest});
-  let reviewNote='ارزیابی ترکیب‌بندی: '+review.score+'/100\n'+(review.issues.length?review.issues.map((x,i)=>(i+1)+'. '+x).join('\n'):'ایراد ساختاری مهمی شناسایی نشد.');
-  if(review.shouldRevise){
-   setStatus('طرح اولیه آماده شد؛ NAVI در حال اصلاح یک‌مرحله‌ای بر اساس ارزیابی ترکیب‌بندی است...');
-   try{
-    const revised=await requestPlan(makeRevisionInstruction(userPrompt,plan,review),auth);
-    const revisedReview=window.NavaCanvasCompositionBrain.assess(revised,{human:humanRequest});
-    if(revisedReview.score>review.score){plan=revised;review=revisedReview;reviewNote='نسخه اصلاح‌شده انتخاب شد.\n';}
-    else{reviewNote='نسخه اولیه حفظ شد؛ نسخه اصلاحی امتیاز ساختاری بهتری نگرفت.\n';}
-    reviewNote+='ارزیابی نهایی: '+review.score+'/100\n'+(review.issues.length?review.issues.map((x,i)=>(i+1)+'. '+x).join('\n'):'ایراد ساختاری مهمی شناسایی نشد.');
-   }catch(revisionError){reviewNote+='\nاصلاح خودکار انجام نشد: '+(revisionError.message||'خطای نامشخص')+'؛ نسخه اولیه حفظ شد.';}
+  let code=await requestCanvasCode(makeInstruction(userPrompt),auth);
+  try{await paintCode(code)}
+  catch(firstError){
+   setStatus('کد اولیه خطای اجرایی داشت؛ NAVI در حال اصلاح همان کد است...');
+   code=await repairCanvasCode(userPrompt,code,firstError,auth);
+   await paintCode(code);
   }
-  paint(plan);
-  contract.textContent=JSON.stringify(plan,null,2)+'\n\n--- ارزیابی موتور ترکیب‌بندی ---\n'+reviewNote;
-  setStatus('طرح NAVI رسم شد. تعداد اجزا: '+plan.scene.objects.length+' | ارزیابی ساختاری: '+review.score+'/100','good');
+  contract.textContent=code;
+  setStatus('کد JavaScript تولیدشده توسط NAVI مستقیماً روی Canvas اجرا شد.','good');
  }catch(error){setStatus(error.message||'خطای نامشخص در طراحی.','error')}
  finally{design.disabled=false}
 });
