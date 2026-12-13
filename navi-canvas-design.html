@@ -42,10 +42,9 @@ function extractJson(value){
   return null;
  }
  if(typeof value!=='string')return null;
- const s=value.trim().replace(/^\\uFEFF/,'').replace(/^\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\x60{3}$/,'');
+ const s=value.trim().replace(/^\uFEFF/,'').replace(new RegExp('^\\x60{3}(?:json)?\\s*','i'),'').replace(new RegExp('\\s*\\x60{3}$'),'');
  try{const parsed=JSON.parse(s);if(parsed?.schema==='nava.canvas.scene.v1')return parsed;const nested=extractJson(parsed);if(nested)return nested}catch(_){}
- // Scan every complete JSON object, not just the first opening brace. NAVI may
- // wrap the contract in explanatory text or another JSON envelope.
+ // Scan every complete JSON object, not just the first opening brace.
  for(let start=0;start<s.length;start++){
   if(s[start]!=='{')continue;
   let depth=0,inString=false,escaped=false;
@@ -57,11 +56,7 @@ function extractJson(value){
    else if(ch==='}'){
     depth--;
     if(depth===0){
-     try{
-      const parsed=JSON.parse(s.slice(start,i+1));
-      if(parsed?.schema==='nava.canvas.scene.v1')return parsed;
-      const nested=extractJson(parsed);if(nested)return nested;
-     }catch(_){}
+     try{const parsed=JSON.parse(s.slice(start,i+1));if(parsed?.schema==='nava.canvas.scene.v1')return parsed;const nested=extractJson(parsed);if(nested)return nested}catch(_){}
      break;
     }
    }
