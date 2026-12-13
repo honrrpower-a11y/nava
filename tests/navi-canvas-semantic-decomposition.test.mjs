@@ -33,7 +33,7 @@ test('storyboard mode splits a narrative into validated sequential scenes with c
   assert.ok(mainScript.includes('function validateStoryboard'));
   assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
   assert.ok(mainScript.includes('قفل تداوم بصری برای تمام صحنه‌ها'));
-  assert.ok(mainScript.includes('همان شخصیت‌های قبلی را با همان چهره'));
+  assert.ok(mainScript.includes('همین آشپز و همین محیط فقط یک‌بار طراحی می‌شوند'));
 });
 
 test('storyboard defines a stable character identity bible across scenes', () => {
@@ -69,16 +69,37 @@ test('storyboard retries a failed scene in isolation and continues with remainin
   assert.ok(mainScript.includes('async function renderStoryboardSceneWithRetry'));
   assert.ok(mainScript.includes('for(let attempt=0;attempt<3;attempt++)'));
   assert.ok(mainScript.includes('اصلاح خودکار صحنه'));
-  assert.ok(mainScript.includes('همین صحنه را از نو و مستقل اصلاح کن'));
+  assert.ok(mainScript.includes('فقط همان لایه متغیر را اصلاح کن'));
   assert.ok(mainScript.includes('const isolatedCanvas=document.createElement(\'canvas\')'));
   assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,isolatedCanvas)'));
-  assert.ok(mainScript.includes('isolatedCanvas.toDataURL(\'image/png\')'));
-  assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity)'));
+  assert.ok(mainScript.includes('composedCanvas.toDataURL(\'image/png\')'));
+  assert.ok(handler.includes('const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth)'));
+  assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas)'));
   assert.ok(handler.includes('failedScenes.push'));
   assert.ok(handler.includes('بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند'));
   assert.ok(handler.includes('storyboardImageFrames.length>=2'));
   assert.ok(!handler.includes('renderCanvasVideo'));
   assert.ok(!handler.includes('video-studio.js'));
+});
+
+test('storyboard creates one immutable character/environment base and renders only per-scene transparent action overlays', () => {
+  assert.ok(html.includes('id="storyboardBasePreview"'));
+  assert.ok(mainScript.includes('async function renderStoryboardBaseWithRetry'));
+  assert.ok(mainScript.includes('function makeStoryboardOverlayAnalysisPrompt'));
+  assert.ok(mainScript.includes('function makeStoryboardOverlayInstruction'));
+  assert.ok(mainScript.includes('فقط یک‌بار تولید می‌شود'));
+  assert.ok(mainScript.includes('لایه اتفاق متغیر'));
+  assert.ok(mainScript.includes('بوم 1000×1000 و کاملاً شفاف است'));
+  assert.ok(mainScript.includes('مطلقاً آشپز، سر و صورت، بدن، دست‌ها، لباس، آشپزخانه'));
+  assert.ok(mainScript.includes('مختصات دقیق و تغییرناپذیر'));
+  assert.ok(mainScript.includes('composedContext.drawImage(baseCanvas,0,0)'));
+  assert.ok(mainScript.includes('composedContext.drawImage(isolatedCanvas,0,0)'));
+  const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
+  const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
+  const handler = mainScript.slice(start, end);
+  assert.equal((handler.match(/renderStoryboardBaseWithRetry\(basePrompt,auth\)/g)||[]).length, 1);
+  assert.ok(handler.indexOf('renderStoryboardBaseWithRetry(basePrompt,auth)') < handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
+  assert.ok(handler.includes('baseAsset.plan,baseAsset.canvas'));
 });
 
 test('the Canvas page script remains syntactically valid', () => {
@@ -141,7 +162,7 @@ test('storyboard locks the environment bible and requires complete full-body hum
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
   assert.ok(mainScript.includes('توصیف کامل محیط ENVIRONMENT_BIBLE را عیناً و بدون بازنویسی'));
   assert.ok(mainScript.includes('موقعیت نسبی اجاق، کابینت، پنجره، سینک و پیشخوان در تمام صحنه‌ها ثابت بماند'));
-  assert.ok(mainScript.includes('شخصیت انسانی باید تمام‌قد و با هر دو پای کامل در کادر باشد'));
+  assert.ok(mainScript.includes('آشپز باید تمام‌قد، با دو دست و دو پای متصل و طبیعی دیده شود'));
   assert.ok(mainScript.includes('دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو کف پا/کفش'));
   assert.ok(mainScript.includes('هر دو پا باید از لگن به ران، زانو، ساق، مچ و کف پا اتصال پیوسته داشته باشند'));
   assert.ok(mainScript.includes('سر تا کف هر دو پا را در تصویر جا بده'));
