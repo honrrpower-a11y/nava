@@ -364,7 +364,7 @@ function humanizeInternalVideoPlanReply(value, ordinaryChat = false) {
     : "NAVI به‌جای پاسخ گفت‌وگویی، دادهٔ داخلی طراحی ویدئو تولید کرد. این داده برای گفت‌وگوی عادی قابل نمایش نیست؛ درخواستت را دوباره بفرست.";
 }
 
-export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false, ordinaryChat = false } = {}) {
+export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false, canvasCode = false, ordinaryChat = false } = {}) {
   const text = String(rawText || "").trim();
 
   if (!text) {
@@ -2964,7 +2964,7 @@ async function requestGeminiModel({
         throw error;
       }
 
-      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan, ordinaryChat });
+      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan, canvasCode, ordinaryChat });
     } catch (error) {
       lastError = error;
       const retryable = error.retryable === true || shouldRetryNaviGeminiError(error);
@@ -3168,7 +3168,7 @@ async function requestOpenRouterModel({
       throw error;
     }
     return parseNaviGeminiResponse(rawText, {
-      storyPlan, seoStrategy, videoPlan, ordinaryChat
+      storyPlan, seoStrategy, videoPlan, canvasCode, ordinaryChat
     });
   } catch (error) {
     if (!error.provider) error.provider = "openrouter";
@@ -3644,7 +3644,7 @@ async function handleChat({
         "از گرادیان‌های چندمرحله‌ای، سایه نرم، پرسپکتیو، هم‌پوشانی، highlight و ambient shading استفاده کن. جهت نور در تمام سطح‌ها ثابت باشد. سوژه اصلی باید بزرگ و از فاصله کوچک قابل تشخیص باشد.",
         "هیچ SVG، عکس، تصویر آماده، emoji، فونت یا منبع بیرونی فراخوانی نکن. هیچ fetch، XMLHttpRequest، WebSocket، import، importScripts، storage، DOM، window یا parent استفاده نکن. فقط روی ctx و canvas رسم کن.",
         "تمام تصویر را در محدوده 0..1000 رسم کن. Canvas از قبل 1000×1000 است؛ پس‌زمینه را کامل بپوشان. خروجی باید مستقیماً با Canvas API رسم شود؛ نه JSON، نه schema و نه فهرست primitiveها."
-      ].join("\\n")
+      ].join("\n")
     : isGraphicTestRequest
     ? [
         "این یک آزمایش مستقل تصویرسازی Canvas است؛ نه ساخت ویدئو، نه تدوین و نه تولید چندصحنه‌ای.",
