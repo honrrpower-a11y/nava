@@ -16,16 +16,16 @@ label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-he
 .examples{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:14px}
 </style></head>
 <body><main>
-<header class="top"><h1>موتور مستقل تصویرسازی NAVA</h1><p>این آزمایش NAVI، شبکه، مدل زبانی، تصویر آماده و SVG را به کار نمی‌گیرد. ورودی متن مستقیماً به موتور محلی Canvas می‌رود.</p></header>
+<header class="top"><h1>موتور مستقل تصویرسازی NAVA</h1><p>این آزمایش محلی و بدون NAVI یا سرویس تصویر است. طراح خودکار فعلاً یک مفهوم را تحلیل می‌کند، قرارداد صحنه می‌سازد و آن را به Canvas می‌دهد.</p></header>
 <section class="panel">
 <label for="topic">موضوع تصویر</label><textarea id="topic" maxlength="160" placeholder="مثلاً: کتاب سبز یا کوهستان برفی">کتاب سبز</textarea>
-<div class="examples"><button class="alt" data-example="کتاب سبز">کتاب سبز</button><button class="alt" data-example="کوهستان برفی هنگام طلوع">کوهستان برفی</button><button class="alt" data-example="کتاب باز روی میز">کتاب باز</button><button class="alt" data-example="تخم‌مرغ نیمرو در ماهیتابه روی اجاق">نیمرو در ماهیتابه</button><button class="alt" id="contractDemo">آزمون قرارداد عمومی: چراغ مطالعه</button></div>
+<div class="examples"><button class="alt" data-example="کتاب سبز">کتاب سبز</button><button class="alt" data-example="کوهستان برفی هنگام طلوع">کوهستان برفی</button><button class="alt" data-example="کتاب باز روی میز">کتاب باز</button><button class="alt" data-example="تخم‌مرغ نیمرو در ماهیتابه روی اجاق">نیمرو در ماهیتابه</button><button class="alt" id="contractDemo">آزمون قرارداد عمومی: چراغ مطالعه</button><button class="alt" id="autoPlanDemo">طراح خودکار: چراغ مطالعه</button></div>
 <div class="actions"><button id="draw">طراحی تصویر</button><button class="alt" id="download">ذخیره PNG</button></div>
 <div class="canvas-wrap"><canvas id="art" width="1000" height="1000" aria-label="پیش‌نمایش تصویر تولیدشده"></canvas></div>
-<div class="status" id="status" aria-live="polite">آمادهٔ طراحی؛ یک موضوع وارد کن.</div>
-<p class="note">محدودهٔ این نمونهٔ اولیه عمداً محدود است: فعلاً کتاب، کوهستان و صحنهٔ نیمرو در ماهیتابه را می‌شناسد. برای موضوع ناشناخته، به‌جای ساختن شکل‌های بی‌ربط پیام عدم پشتیبانی می‌دهد. این یک موتور قاعده‌محور اولیه است، نه ادعای فهم عمومی همهٔ اشیای جهان.</p>
+<div class="status" id="status" aria-live="polite">آمادهٔ طراحی؛ یک موضوع وارد کن.</div><pre id="contractOutput" dir="ltr" style="white-space:pre-wrap;overflow:auto;max-height:260px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#00000008;font:12px/1.6 monospace;display:none"></pre>
+<p class="note">محدودهٔ این نمونهٔ اولیه عمداً محدود است: نمونه‌های کتاب، کوهستان و نیمرو قاعده‌محورند؛ طراح خودکار قرارداد فعلاً چراغ مطالعه را تحلیل می‌کند. برای موضوع ناشناخته، به‌جای ساختن شکل‌های بی‌ربط پیام عدم پشتیبانی می‌دهد. این یک موتور قاعده‌محور اولیه است، نه ادعای فهم عمومی همهٔ اشیای جهان.</p>
 </section></main>
-<script src="canvas-scene-engine.js"></script>
+<script src="canvas-scene-engine.js"></script><script src="canvas-scene-planner.js"></script>
 <script>
 (()=>{'use strict';
 const canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),input=document.getElementById('topic'),status=document.getElementById('status');
@@ -127,6 +127,23 @@ function contractLamp(){
  catch(e){status.textContent='خطای قرارداد طراحی: '+e.message}
 }
 document.getElementById('contractDemo').addEventListener('click',()=>{input.value='چراغ مطالعه روی میز — نمایش قرارداد عمومی';contractLamp()});
+
+
+function automaticPlan(){
+ const result=window.NavaCanvasScenePlanner.plan(input.value);
+ const output=document.getElementById('contractOutput');
+ output.style.display='block';
+ if(!result.ok){output.textContent=result.error;status.textContent='طراح خودکار نتوانست این موضوع را تحلیل کند.';return}
+ try{
+  const validation=window.NavaCanvasSceneEngine.validate(result.scene);
+  if(!validation.ok)throw new Error(validation.errors.join(' '));
+  ctx.clearRect(0,0,W,H);
+  const rendered=window.NavaCanvasSceneEngine.render(ctx,result.scene);
+  output.textContent=JSON.stringify({analysis:result.analysis,scene:result.scene},null,2);
+  status.textContent='طراح خودکار موضوع را تحلیل کرد، '+rendered.rendered+' جزء ساخت و قرارداد را اعتبارسنجی و اجرا کرد.';
+ }catch(error){output.textContent='خطای اعتبارسنجی/اجرا: '+error.message;status.textContent='طرح اجرا نشد.'}
+}
+document.getElementById('autoPlanDemo').addEventListener('click',()=>{input.value='چراغ مطالعه فلزی روی میز چوبی';automaticPlan()});
 
 function render(){const t=input.value.trim();if(!t){status.textContent='ابتدا موضوع را بنویس.';return}
 ctx.clearRect(0,0,W,H);
