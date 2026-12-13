@@ -43,6 +43,15 @@ test('storyboard defines a stable character identity bible across scenes', () =>
   assert.ok(mainScript.includes('هیچ شخصیت جدید یا نسخه جایگزین نساز'));
 });
 
+test('NAVI storyboard prompts enforce exactly two connected human hands and assign each a scene role', () => {
+  assert.ok(mainScript.includes('دقیقاً دو بازو و دو دست متعلق به همان بدن بساز'));
+  assert.ok(mainScript.includes('هیچ دست اضافه، دست تکراری، دست شناور یا عضو جداافتاده مطلقاً ممنوع است'));
+  assert.ok(mainScript.includes('هر دست باید پیوسته به مچ، ساعد، آرنج، بازو و شانه همان سمت وصل باشد'));
+  assert.ok(mainScript.includes('قانون قطعی آناتومی برای هر شخصیت انسانی'));
+  assert.ok(mainScript.includes('جای دقیق دست چپ و دست راست را جداگانه تعیین کن'));
+  assert.ok(mainScript.includes('برای هرکدام فقط یک وظیفه روشن بنویس'));
+});
+
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
   assert.ok(html.includes('id="makeStoryboardVideo"'));
   assert.ok(html.includes('id="storyboardVideoPreview"'));
