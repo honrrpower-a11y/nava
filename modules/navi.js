@@ -471,7 +471,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       }
 
       return {
-        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, ordinaryChat), videoPlan ? 120000 : 20000),
+        reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, ordinaryChat), videoPlan ? 120000 : canvasCode ? 30000 : 20000),
         storyPlan: validStoryPlan ? parsed.storyPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
@@ -2862,6 +2862,7 @@ async function requestGeminiModel({
   systemInstruction,
   contents,
   videoPlan = false,
+  canvasCode = false,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -2875,7 +2876,7 @@ async function requestGeminiModel({
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
-      videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT
+      videoPlan || canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT
     );
 
     try {
@@ -2895,7 +2896,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
+              maxOutputTokens: videoPlan ? 16384 : canvasCode ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: "application/json"
             }
           }),
@@ -3030,6 +3031,7 @@ async function requestOpenRouterModel({
   systemInstruction,
   contents,
   videoPlan = false,
+  canvasCode = false,
   graphicTest = false,
   storyPlan = false,
   seoStrategy = false,
@@ -3040,7 +3042,7 @@ async function requestOpenRouterModel({
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(),
-    graphicTest ? 100000 : videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT
+    graphicTest ? 100000 : videoPlan || canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT
   );
   try {
     const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
@@ -3062,7 +3064,7 @@ async function requestOpenRouterModel({
         ...(graphicTest && String(model).toLowerCase().startsWith("nvidia/nemotron")
           ? { reasoning: { enabled: false } }
           : graphicTest ? { reasoning: { effort: "low" } } : {}),
-        max_tokens: graphicTest ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+        max_tokens: graphicTest || canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
     });
@@ -3183,6 +3185,7 @@ export async function requestGemini({
   systemInstruction,
   contents,
   videoPlan = false,
+  canvasCode = false,
   graphicTest = false,
   storyPlan = false,
   seoStrategy = false,
@@ -3191,7 +3194,7 @@ export async function requestGemini({
   fetchImpl = fetch
 }) {
   const requestOptions = {
-    systemInstruction, contents, videoPlan, graphicTest, storyPlan, seoStrategy,
+    systemInstruction, contents, videoPlan, canvasCode, graphicTest, storyPlan, seoStrategy,
     compositionNavi, ordinaryChat, fetchImpl
   };
   if (graphicTest) {
@@ -3597,9 +3600,10 @@ async function handleChat({
   const knownPages = new Set([
     "homePage", "logoPage", "brandPage", "contentPage", "storyPage",
     "articlePage", "officePage", "composePage", "avPage", "seoPage",
-    "adsPage", "bizPage", "musicPage"
+    "adsPage", "bizPage", "musicPage", "graphicDesignPage"
   ]);
   const page = knownPages.has(requestedPage) ? requestedPage : "homePage";
+  const isCanvasCodeRequest = input.canvasCode === true && page === "graphicDesignPage";
   const isGraphicTestRequest = input.graphicTest === true &&
     input.videoPlan === true && page === "avPage" && auth.user.role === "owner";
   if (input.graphicTest === true && !isGraphicTestRequest) {
@@ -3628,7 +3632,20 @@ async function handleChat({
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
-  const pageContext = isGraphicTestRequest
+  const pageContext = isCanvasCodeRequest
+    ? [
+        "استودیوی مستقل طراحی Canvas؛ فقط تصویر ثابت و کدنویسی مستقیم Canvas. این مسیر با استودیوی اصلی ویدیو ارتباطی ندارد.",
+        "تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. به‌جای JSON صحنه یا فهرست شکل‌های محدود، کد اجرایی JavaScript برای Canvas 2D تولید کن.",
+        "مقدار reply باید فقط کد JavaScript خام باشد؛ بدون Markdown، code fence، JSON داخلی یا توضیح. پاکت بیرونی پروتکل NAVI صرفاً برای انتقال reply است؛ محتوای طراحی یک برنامه JavaScript مستقیم است.",
+        "کد داخل Web Worker ایزوله اجرا می‌شود. فقط ctx (CanvasRenderingContext2D)، canvas (OffscreenCanvas)، width=1000 و height=1000 را دریافت می‌کنی. تابع اجرا از قبل ساخته شده است؛ فقط بدنه کد را بنویس. از window و document استفاده نکن.",
+        "از Canvas 2D مستقیم استفاده کن: beginPath, moveTo, lineTo, bezierCurveTo, quadraticCurveTo, arc, ellipse, roundRect, fill, stroke, clip, save, restore, translate, rotate, scale, createLinearGradient, createRadialGradient, shadowBlur, globalAlpha, lineCap و lineJoin. توابع کمکی و آرایه‌های نقاط را در کد تعریف کن.",
+        "تصویرسازی کامل بساز: پس‌زمینه و نور محیط؛ سیلوئت بزرگ سوژه؛ حجم‌های اصلی و سطوح جلو/کنار/پشت؛ سایه و نور جهت‌دار؛ اجزای عملکردی و جزئیات شاخص. از منحنی‌های Bézier و مسیرهای بسته برای فرم‌های ارگانیک استفاده کن. چند سطح رنگی و هم‌پوشانی واقعی بساز؛ جسم را با خطوط تنها یا چند شکل ساده جایگزین نکن.",
+        "ساختار بصری واقعی موضوع را از صفر استخراج کن. کتاب باید جلد، صفحات خمیده، عطف، ضخامت ورق‌ها و سایه داشته باشد؛ کوه باید خط‌الرأس نامنظم، سطح سنگ، برف متصل به شیب و وجه روشن/سایه‌دار داشته باشد؛ انسان باید سیلوئت و تناسب اندام، مفصل‌های متصل و دست قابل تشخیص داشته باشد. این‌ها مثال‌اند، نه قالب ثابت.",
+        "از گرادیان‌های چندمرحله‌ای، سایه نرم، پرسپکتیو، هم‌پوشانی، highlight و ambient shading استفاده کن. جهت نور در تمام سطح‌ها ثابت باشد. سوژه اصلی باید بزرگ و از فاصله کوچک قابل تشخیص باشد.",
+        "هیچ SVG، عکس، تصویر آماده، emoji، فونت یا منبع بیرونی فراخوانی نکن. هیچ fetch، XMLHttpRequest، WebSocket، import، importScripts، storage، DOM، window یا parent استفاده نکن. فقط روی ctx و canvas رسم کن.",
+        "تمام تصویر را در محدوده 0..1000 رسم کن. Canvas از قبل 1000×1000 است؛ پس‌زمینه را کامل بپوشان. خروجی باید مستقیماً با Canvas API رسم شود؛ نه JSON، نه schema و نه فهرست primitiveها."
+      ].join("\\n")
+    : isGraphicTestRequest
     ? [
         "این یک آزمایش مستقل تصویرسازی Canvas است؛ نه ساخت ویدئو، نه تدوین و نه تولید چندصحنه‌ای.",
         "فقط موضوع تصویری موجود در پیام کاربر را تحلیل کن و یک تصویر واحد، بزرگ، رنگی و قابل‌شناسایی را با مسیرهای Canvas طراحی کن.",
@@ -3802,7 +3819,7 @@ async function handleChat({
   try {
     await ensureNaviMainThread(env.NAVA_DB, userId);
 
-    if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
+    if (!isVideoPlanRequest && !isCanvasCodeRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
       const [
         historyResult,
         memoryResult
@@ -3924,11 +3941,12 @@ async function handleChat({
       systemInstruction,
       contents,
       videoPlan: isVideoPlanRequest,
+      canvasCode: isCanvasCodeRequest,
       graphicTest: isGraphicTestRequest,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
-      ordinaryChat: !isVideoPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
+      ordinaryChat: !isVideoPlanRequest && !isCanvasCodeRequest && !isStoryPlanRequest && !isCompositionNaviRequest
     });
 
   } catch (error) {
