@@ -208,6 +208,17 @@ test('hand-motion patch removes the complete original hand silhouette and both v
   assert.ok(!motionPanel.includes('id="storyboardMotionVideoPreview"'));
 });
 
+test('storyboard repairs each incomplete scene independently before final validation', () => {
+  assert.ok(mainScript.includes('async function repairInvalidStoryboardScenes'));
+  assert.ok(mainScript.includes('function storyboardSceneIssue'));
+  assert.ok(mainScript.includes('function extractStoryboardRepairObject'));
+  assert.ok(mainScript.includes('اصلاح خودکار صحنه'));
+  assert.ok(mainScript.includes('فقط همین صحنه را با حفظ ترتیب علت‌ومعلولی'));
+  assert.ok(mainScript.includes('visualPrompt.trim().length<30'));
+  assert.ok(mainScript.includes('await repairInvalidStoryboardScenes(userPrompt,story,auth)'));
+  assert.ok(mainScript.includes('شناسه‌های رزروشده و غیرقابل استفاده'));
+});
+
 test('storyboard outline uses isolated structured graphic routing and repairs missing continuity', () => {
   assert.ok(mainScript.includes('graphicDesignPlan:true'));
   assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
