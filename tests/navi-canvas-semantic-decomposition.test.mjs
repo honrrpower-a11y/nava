@@ -168,6 +168,13 @@ test('semantic human and animal subjects require their dedicated renderer calls'
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
 });
 
+test('custom human poses cannot detach shoulders or hips from the renderer anatomy', () => {
+  assert.ok(humanRenderer.includes('const articulated=(value,base,max1,max2)=>'));
+  assert.ok(humanRenderer.includes('return [base[0],elbow,wrist]'));
+  assert.ok(humanRenderer.includes('P.armL=articulated(options.leftArm,P.armL,132,112)'));
+  assert.ok(humanRenderer.includes('P.legR=articulated(options.rightLeg,P.legR,145,125)'));
+  assert.ok(humanRenderer.includes('const anchorX=Number.isFinite(Number(options.x))'));
+});
 test('human renderer defaults to a stable standing pose instead of an arbitrary running pose', () => {
   assert.ok(humanRenderer.includes("?options.pose:'stand'"));
 });
