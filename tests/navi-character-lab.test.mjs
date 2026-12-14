@@ -206,4 +206,6 @@ test('explicit Persian accessory commands support both adding and removing indiv
   assert.deepEqual(parse('پزشک بدون عینک و بدون گوشی پزشکی و بدون کلاه'), {
     clothing: 'doctor', hat: false, stethoscope: false, glasses: false
   });
+  assert.deepEqual(parse('گوشی پزشکی بذار'), { stethoscope: true });
+  assert.deepEqual(parse('گوشی پزشکی را بردار'), { stethoscope: false });
 });
