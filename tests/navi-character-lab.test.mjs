@@ -73,7 +73,7 @@ test('shirt and trouser colors apply consistently to both sides of the body', ()
   assert.ok(script.includes("leg('l',lh,lk,cfg.pants,false);leg('r',rh,rk,cfg.pants,true)"));
   assert.ok(script.includes("arm(shoulderL,la,le,garmentColor)"));
   assert.ok(script.includes("arm(shoulderR,ra,re,garmentColor)"));
-  assert.ok(script.includes("const garmentColor=isDoctor?cfg.coatColor:cfg.shirt;"));
+  assert.ok(script.includes("const garmentColor=isDoctor||isChef?cfg.coatColor:cfg.shirt;"));
   assert.ok(script.includes("ctx.fillStyle=cfg.coatColor;"));
   assert.ok(!script.includes("arm(shoulderL,la,le,'#26799c')"));
   assert.ok(!script.includes("leg('l',lh,lk,'#243b68',false)"));
