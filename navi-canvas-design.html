@@ -31,7 +31,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <div class="examples"><button class="secondary" data-story-prompt="یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد." >کاشت نهال</button></div>
  <div class="actions"><button id="buildStoryboard">ساخت صحنه‌ها با NAVI</button></div>
  <div class="story-video"><h3 class="video-output-title">پیش‌نمایش خروجی ویدیو</h3><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی اصلی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video><div id="motionOutputBlock" class="motion-output-block"><h4>نسخه دوم: حرکت ملایم سوژه اصلی</h4><div id="storyboardMotionStatus" class="status" aria-live="polite">ابتدا ویدیوی اصلی را بساز؛ سپس حرکت ملایم سوژه اصلی را بساز.</div><video id="storyboardMotionVideoPreview" controls playsinline hidden></video><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div></div>
- <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
+ <div id="storyboardStatus" class="status" aria-live="polite">موضوع یا اتفاق چندمرحله‌ای دلخواهت را بنویس.</div>
  <div class="storyboard-base"><p class="small">تصویر پایه مشترک سوژه‌ها و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه سوژه‌ها و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
   <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
 </section>
@@ -662,7 +662,7 @@ async function requestStoryboardOutline(userPrompt,auth){
  ].join('\\n\\n');
  let lastError=null;
  for(let attempt=0;attempt<2;attempt++){
-  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی فیلد continuity غیرخالی نداشت. کل JSON را از نو بساز و حتماً کلید continuity را در ریشه قرار بده؛ این فیلد باید دفترچه هویت شخصیت، محیط ثابت و سبک بصری را توصیف کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500);
+  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی فیلد continuity غیرخالی نداشت. کل JSON را از نو بساز و حتماً کلید continuity را در ریشه قرار بده؛ این فیلد باید سوژه‌های تکرارشونده، محیط ثابت و سبک بصری متناسب با موضوع را توصیف کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500);
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction+repair,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
