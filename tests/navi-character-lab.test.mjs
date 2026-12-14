@@ -143,7 +143,7 @@ test('female identity reverses hair placement independently from facial orientat
 test('explicit elderly male identity applies gray hair and beard colors through the color sanitizer', () => {
   assert.ok(script.includes("if(!/ریش|سبیل/.test(value))next.facialHairColor='#d7d2c8'"));
   assert.ok(script.includes("if(!/مو|موی/.test(value))next.hair='#a9a69f'"));
-  assert.ok(script.includes("if(['skin','hair','shirt','pants','shoes','facialHairColor'].includes(k)&&!(typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)))continue"));
+  assert.ok(script.includes("if(typeof value[key]==='string'&&/^#[0-9a-f]{6}$/i.test(value[key]))out[key]=value[key]"));
 });
 
 test('chef role descriptions produce a recognizable chef hat and preserve the role for the renderer', () => {
@@ -155,7 +155,7 @@ test('chef role descriptions produce a recognizable chef hat and preserve the ro
 
 
 test('explicit role accessories are parsed, persisted, and rendered by the Canvas character engine', () => {
-  for (const token of ["if(/پزشک(?:\\s|$)|دکتر|doctor/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "hat:['boolean'],stethoscope:['boolean']", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(-19,-13,17,16,5)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
+  for (const token of ["if(/پزشک(?:\\s|$)|دکتر|doctor/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "if(typeof value.hat==='boolean')out.hat=value.hat;", "if(typeof value.stethoscope==='boolean')out.stethoscope=value.stethoscope;", "if(typeof value.glasses==='boolean')out.glasses=value.glasses;", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(-19*k,-13*k,17*k,16*k,5*k)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
 });
 
 test('role accessory language parsing produces the exact flags before any NAVI response', () => {
@@ -176,10 +176,10 @@ test('direct NAVI assignments preserve accessory flags and glasses render as a f
   assert.ok(script.includes('(glasses|hat|stethoscope)'));
   assert.ok(script.includes("setCharacterFlag(\"'+boolKey+'\", '+boolValue+"));
   assert.ok(script.includes('function drawGlasses(rx,ry)'));
-  const hairRestore = script.indexOf("if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}");
-  assert.ok(hairRestore >= 0, 'glasses must render before restoring the head transform');
-  assert.ok(script.includes("ctx.roundRect(-19,-13,17,16,5)"));
-  assert.ok(script.includes("ctx.roundRect(2,-13,17,16,5)"));
+  const hairRestore = script.indexOf("ctx.restore();if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}");
+  assert.ok(hairRestore >= 0, 'glasses must render after restoring the hair-direction transform');
+  assert.ok(script.includes("ctx.roundRect(-19*k,-13*k,17*k,16*k,5*k)"));
+  assert.ok(script.includes("ctx.roundRect(2*k,-13*k,17*k,16*k,5*k)"));
 });
 
 test('medical hat and stethoscope use visible foreground geometry without changing the base character', () => {
@@ -197,7 +197,7 @@ test('explicit Persian accessory commands support both adding and removing indiv
   const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
   assert.ok(match);
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
-  assert.deepEqual(parse('پزشک با عینک و کلاه پزشکی و گوشی پزشکی'), {
+  assert.deepEqual(parse('پزشک با روپوش سفید، عینک، کلاه پزشکی و گوشی پزشکی'), {
     clothing: 'doctor', hat: true, stethoscope: true, glasses: true
   });
   assert.deepEqual(parse('عینک بردار، کلاه را حذف کن و گوشی پزشکی را بردار'), {
@@ -210,24 +210,36 @@ test('explicit Persian accessory commands support both adding and removing indiv
   assert.deepEqual(parse('گوشی پزشکی را بردار'), { stethoscope: false });
 });
 
-test('applyConfig accepts boolean accessory flags and numeric head scale by type', () => {
-  const match = script.match(/function applyConfig\\(next\\)\\{[\\s\\S]*?\\nfunction applyManualColorControl/);
-  assert.ok(match, 'applyConfig must be extractable for behavioral tests');
-  const source = match[0].replace(/\\nfunction applyManualColorControl$/, '');
-  const cfg = {};
-  const apply = new Function('cfg', 'updateView', 'clamp', source + '; return applyConfig;')(
-    cfg,
-    () => {},
-    (value, min, max) => Math.max(min, Math.min(max, value))
-  );
-  apply({ glasses: true, hat: true, stethoscope: true, headScale: 1.12, clothing: 'doctor' });
-  assert.equal(cfg.glasses, true);
-  assert.equal(cfg.hat, true);
-  assert.equal(cfg.stethoscope, true);
-  assert.equal(cfg.headScale, 1.12);
-  assert.equal(cfg.clothing, 'doctor');
-  apply({ glasses: false, hat: false, stethoscope: false });
-  assert.equal(cfg.glasses, false);
-  assert.equal(cfg.hat, false);
-  assert.equal(cfg.stethoscope, false);
+test('applyConfig accepts boolean accessory flags and preserves untouched base character settings', () => {
+  const sanitizeMatch = script.match(/function sanitizeCharacterConfig\(value\)\{[\s\S]*?\nfunction loadCharacterLibrary/);
+  assert.ok(sanitizeMatch, 'character config sanitizer must be extractable');
+  const sanitizeSource = sanitizeMatch[0].replace(/\nfunction loadCharacterLibrary$/, '');
+  const defaults = { skin:'#d99b70', hair:'#26313b', shirt:'#2d91b9', pants:'#263f70', shoes:'#f5f1e8', age:'adult', gender:'androgynous', body:'average', stature:'average', faceShape:'oval', hairStyle:'short', facialHair:'none', facialHairColor:'#26313b', hat:false, stethoscope:false, hairDirection:'normal', clothing:'casual', expression:'friendly', glasses:false, headScale:1 };
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const sanitize = new Function('defaults', 'clamp', sanitizeSource + '; return sanitizeCharacterConfig;')({...defaults}, clamp);
+  const applyMatch = script.match(/function applyConfig\(next\)\{[^\n]*\}/);
+  assert.ok(applyMatch, 'applyConfig must be extractable');
+  const factory = new Function('initialCfg', 'sanitizeCharacterConfig', 'updateView', 'clamp', 'defaults',
+    'let cfg = initialCfg; ' + applyMatch[0] + '; return { applyConfig, getConfig: () => cfg };');
+  const harness = factory({...defaults}, sanitize, () => {}, clamp, defaults);
+  harness.applyConfig({ glasses:true, hat:true, stethoscope:true, headScale:1.12, clothing:'doctor' });
+  let actual = harness.getConfig();
+  assert.equal(actual.glasses, true);
+  assert.equal(actual.hat, true);
+  assert.equal(actual.stethoscope, true);
+  assert.equal(actual.headScale, 1.12);
+  assert.equal(actual.clothing, 'doctor');
+  assert.equal(actual.skin, defaults.skin);
+  assert.equal(actual.hair, defaults.hair);
+  harness.applyConfig({ glasses:false, hat:false, stethoscope:false });
+  actual = harness.getConfig();
+  assert.equal(actual.glasses, false);
+  assert.equal(actual.hat, false);
+  assert.equal(actual.stethoscope, false);
+  assert.equal(actual.clothing, 'doctor');
+});
+
+test('glasses are rendered after the hair-direction transform is restored but before the face transform closes', () => {
+  assert.ok(script.includes("ctx.restore();if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}"));
+  assert.ok(script.includes('const k=rx/29'));
 });
