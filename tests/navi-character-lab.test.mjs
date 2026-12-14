@@ -94,5 +94,5 @@ test('character face and eyes are mirrored toward the intended left-facing direc
   assert.ok(script.includes('هیچ دستور دیگری، فراخوانی تابع دیگر'));
   assert.ok(!script.includes('new Function(aiCode)'));
   assert.ok(!script.includes('eval('));
-  assert.ok(script.includes('Math.floor(t*1.1)%37<2,lean,-1)'));
+  assert.ok(script.includes('Math.floor(t*1.1)%37<2,lean,1)'));
 });
