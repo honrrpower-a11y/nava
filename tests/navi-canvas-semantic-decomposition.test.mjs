@@ -180,17 +180,17 @@ test('animal renderer is loaded and injected into the isolated drawing worker', 
   assert.ok(animalRenderer.includes('const feline='));
   assert.ok(sandbox.includes('animalRenderer:event.data.animalRenderer'));
   assert.ok(sandbox.includes('root.NavaAnimalFigureRenderer.toString()'));
-  assert.ok(!mainScript.includes('drawAnimalFigure(ctx, options)'));
+  assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
 });
 
-test('NAVI prompts require recognizable connected human and species-specific animal anatomy', () => {
-  assert.ok(mainScript.includes('سر دایره‌ای روی تنه مستطیلی و اندام‌های خطی ممنوع است'));
-  assert.ok(mainScript.includes('حداقل دو چشم متناسب با زاویه دید'));
-  assert.ok(mainScript.includes('چشم را حذف نکن و صورت خالی تحویل نده'));
-  assert.ok(mainScript.includes('ترسیم مستقل و اختصاصی'));
-  assert.ok(mainScript.includes('reviewAndImproveCanvasCode'));
-  assert.ok(mainScript.includes('فرم پوزه، گوش، دم و پنجه/سم'));
-  assert.ok(mainScript.includes('شانه، آرنج، مچ، کف دست و انگشتان'));
+test('NAVI routes character anatomy through the dedicated human and species-aware animal renderers', () => {
+  assert.ok(mainScript.includes('characterRendererContract()'));
+  assert.ok(mainScript.includes('drawHumanFigure(ctx, options)'));
+  assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
+  assert.ok(mainScript.includes('آرایه‌های سه‌نقطه‌ای leftArm, rightArm, leftLeg, rightLeg'));
+  assert.ok(mainScript.includes('species را از نام گونه واقعی موجودیت بگیر'));
+  assert.ok(mainScript.includes('آناتومی را دستی نساز'));
+  assert.ok(animalRenderer.includes('Head and muzzle proportions vary by family'));
 });
 
 test('new figure renderers and isolated sandbox remain syntactically valid', () => {
