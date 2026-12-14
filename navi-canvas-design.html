@@ -622,7 +622,7 @@ function validateStoryboard(story){
  if(!story||story.schema!=='nava.visual.storyboard.v1'||!Array.isArray(story.scenes)||story.scenes.length<2||story.scenes.length>4)throw new Error('NAVI باید داستان را به ۲ تا ۴ صحنه تقسیم کند.');
  if(typeof story.title!=='string'||!story.title.trim())throw new Error('عنوان توالی صحنه‌ها مشخص نیست.');
  story.continuity=normalizeStoryboardContinuity(story);
- if(story.continuity.length<80)throw new Error('توصیف ثابت شخصیت‌ها و سبک بصری در نقشه داستانی وجود ندارد.');
+ if(story.continuity.length<80)throw new Error('توصیف سوژه‌های ثابت، محیط و سبک بصری در نقشه داستانی وجود ندارد.');
  const ids=new Set();
  for(const scene of story.scenes){
   if(!scene||typeof scene.id!=='string'||!scene.id.trim()||ids.has(scene.id)||typeof scene.title!=='string'||!scene.title.trim()||typeof scene.action!=='string'||!scene.action.trim()||typeof scene.visualPrompt!=='string'||!scene.visualPrompt.trim())throw new Error('یکی از صحنه‌ها شناسه، کنش یا توصیف بصری معتبر ندارد.');
@@ -634,7 +634,7 @@ async function requestStoryboardContinuity(userPrompt,story,auth){
  const sceneContext=(story.scenes||[]).map((scene,index)=>({scene:index+1,title:scene.title,action:scene.action,visualPrompt:scene.visualPrompt})).slice(0,4);
  const instruction=[
   'برای نقشه داستانی زیر فقط دفترچه تداوم تصویری را تکمیل کن؛ صحنه‌ها را بازنویسی نکن و تصویر یا کد Canvas نساز.',
-  'فقط یک JSON معتبر و بدون Markdown با ساختار دقیق {"continuity":"..."} برگردان. مقدار continuity باید حداقل ۳ بخش روشن داشته باشد: CHARACTER_BIBLE، ENVIRONMENT_BIBLE و VISUAL_STYLE.',
+  'فقط یک JSON معتبر و بدون Markdown با ساختار دقیق {"continuity":"..."} برگردان. مقدار continuity باید حداقل ۳ بخش روشن داشته باشد: SUBJECT_BIBLE، ENVIRONMENT_BIBLE و VISUAL_STYLE.',
   'SUBJECT_BIBLE: سوژه‌های اصلی و تکرارشونده را از موضوع استخراج کن؛ ممکن است انسان، حیوان، شیء، وسیله، وسیله نقلیه یا پدیده طبیعی باشند. برای هرکدام شناسه ثابت و مشخصات ظاهری ثبت کن. اگر شخصیت انسانی در داستان نیست، NONE بنویس و انسان نساز.',
   'ENVIRONMENT_BIBLE: مکان واقعی و متناسب با موضوع، چیدمان، ۳ تا ۵ نشانه ثابت و جای نسبی آن‌ها را تعریف کن. هیچ الگوی محیطی از موضوعات دیگر را تحمیل نکن.',
   'VISUAL_STYLE: سبک تصویرسازی، میزان واقع‌گرایی، جنس بافت، پالت رنگ، نور، زاویه و فاصله دوربین را دقیق و ثابت تعریف کن.',
@@ -648,7 +648,7 @@ async function requestStoryboardContinuity(userPrompt,story,auth){
  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست دفترچه تداوم تصویری را تکمیل کند.');
  const continuity=extractStoryboardContinuity(data);
- if(continuity.length<80)throw new Error('NAVI در پاسخ تکمیلی هم دفترچه شخصیت، محیط و سبک را کامل نکرد.');
+ if(continuity.length<80)throw new Error('NAVI در پاسخ تکمیلی هم دفترچه سوژه‌ها، محیط و سبک را کامل نکرد.');
  return continuity;
 }
 async function requestStoryboardOutline(userPrompt,auth){
