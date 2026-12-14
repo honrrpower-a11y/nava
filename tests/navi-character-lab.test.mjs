@@ -71,8 +71,9 @@ test('character lab asks NAVI for direct JavaScript commands, never a JSON confi
 
 test('shirt and trouser colors apply consistently to both sides of the body', () => {
   assert.ok(script.includes("leg('l',lh,lk,cfg.pants,false);leg('r',rh,rk,cfg.pants,true)"));
-  assert.ok(script.includes("arm(shoulderL,la,le,cfg.shirt)"));
-  assert.ok(script.includes("arm(shoulderR,ra,re,cfg.shirt)"));
+  assert.ok(script.includes("arm(shoulderL,la,le,garmentColor)"));
+  assert.ok(script.includes("arm(shoulderR,ra,re,garmentColor)"));
+  assert.ok(script.includes("const garmentColor=isDoctor?'#f7f8f4':isTeacher?'#536b7b':cfg.shirt"));
   assert.ok(!script.includes("arm(shoulderL,la,le,'#26799c')"));
   assert.ok(!script.includes("leg('l',lh,lk,'#243b68',false)"));
 });
@@ -101,6 +102,8 @@ test('character face and eyes are mirrored toward the intended left-facing direc
   assert.ok(script.includes("for(const key of ['skin','hair','shirt','pants'])$(key).addEventListener('input',e=>{cfg[key]=e.target.value;updateView()})"));
   assert.ok(script.includes('function applyManualColorChanges(changes)'));
   assert.ok(script.includes('if(Object.keys(explicit).length)applyConfig(explicit)'));
+  assert.ok(script.includes('ظاهر معلم و عینک بدون وابستگی به سرویس آنلاین اعمال شد.'));
+  assert.ok(script.includes('ارتباط با سرویس NAVI برقرار نشد'));
   assert.ok(script.includes("['زرد','#f4d03f']"));
   assert.ok(script.includes('if(hair)next.hair=color[1]'));
   assert.ok(script.includes('if(shirt)next.shirt=color[1]'));
@@ -148,6 +151,7 @@ test('explicit elderly male identity applies gray hair and beard colors through 
 
 test('chef role descriptions produce a recognizable chef hat and preserve the role for the renderer', () => {
   assert.ok(script.includes("if(/آشپز|سرآشپز|chef|لباس آشپزی/.test(value))next.clothing='chef';"));
+  assert.ok(script.includes("if(/معلم|آموزگار|teacher/.test(value))next.clothing='teacher';"));
   assert.ok(script.includes('function drawChefHat(x,y)'));
   assert.ok(script.includes("if(/chef|آشپز|سرآشپز/.test(outfit))drawChefHat(head.x,head.y)"));
   assert.ok(script.includes('نقش شغلی را از توصیف حذف نکن'));
@@ -164,6 +168,7 @@ test('role accessory language parsing produces the exact flags before any NAVI r
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
   const teacher = parse('معلم با عینک');
   assert.equal(teacher.glasses, true);
+  assert.equal(teacher.clothing, 'teacher');
   const doctor = parse('پزشک با روپوش سفید و گوشی پزشکی');
   assert.equal(doctor.clothing, 'doctor');
   assert.equal(doctor.hat, true);
@@ -198,7 +203,7 @@ test('explicit Persian accessory commands support both adding and removing indiv
   assert.ok(match);
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
   assert.deepEqual(parse('پزشک با روپوش سفید، عینک، کلاه پزشکی و گوشی پزشکی'), {
-    clothing: 'doctor', hat: true, stethoscope: true, glasses: true
+    shirt: '#f4f0e5', clothing: 'doctor', hat: true, stethoscope: true, glasses: true
   });
   assert.deepEqual(parse('عینک بردار، کلاه را حذف کن و گوشی پزشکی را بردار'), {
     glasses: false, hat: false, stethoscope: false
