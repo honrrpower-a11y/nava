@@ -73,7 +73,8 @@ test('shirt and trouser colors apply consistently to both sides of the body', ()
   assert.ok(script.includes("leg('l',lh,lk,cfg.pants,false);leg('r',rh,rk,cfg.pants,true)"));
   assert.ok(script.includes("arm(shoulderL,la,le,garmentColor)"));
   assert.ok(script.includes("arm(shoulderR,ra,re,garmentColor)"));
-  assert.ok(script.includes("const garmentColor=cfg.shirt;"));
+  assert.ok(script.includes("const garmentColor=isDoctor?cfg.coatColor:cfg.shirt;"));
+  assert.ok(script.includes("ctx.fillStyle=cfg.coatColor;"));
   assert.ok(!script.includes("arm(shoulderL,la,le,'#26799c')"));
   assert.ok(!script.includes("leg('l',lh,lk,'#243b68',false)"));
 });
@@ -99,14 +100,14 @@ test('character face and eyes are mirrored toward the intended left-facing direc
   assert.ok(script.includes('function parseExplicitCommand(command)'));
   assert.ok(script.includes('function applyManualColorControl(key,color)'));
   assert.ok(script.includes("input.dispatchEvent(new Event('input',{bubbles:true}))"));
-  assert.ok(script.includes("for(const key of ['skin','hair','shirt','pants'])$(key).addEventListener('input',e=>{cfg[key]=e.target.value;updateView()})"));
+  assert.ok(script.includes("for(const key of ['skin','hair','shirt','pants','coatColor'])$(key).addEventListener('input',e=>{cfg[key]=e.target.value;updateView()})"));
   assert.ok(script.includes('function applyManualColorChanges(changes)'));
   assert.ok(script.includes('if(Object.keys(explicit).length)applyConfig(explicit)'));
   assert.ok(script.includes('ظاهر معلم و عینک بدون وابستگی به سرویس آنلاین اعمال شد.'));
   assert.ok(script.includes('ارتباط با سرویس NAVI برقرار نشد'));
   assert.ok(script.includes("['زرد','#f4d03f']"));
   assert.ok(script.includes('if(hair)next.hair=color[1]'));
-  assert.ok(script.includes('if(shirt)next.shirt=color[1]'));
+  assert.ok(script.includes('if(coat)next.coatColor=color[1];else if(shirt)next.shirt=color[1]'));
 });
 
 test('character library supports multiple independent editable profiles with account-scoped persistence', () => {
@@ -203,7 +204,7 @@ test('explicit Persian accessory commands support both adding and removing indiv
   assert.ok(match);
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
   assert.deepEqual(parse('پزشک با روپوش سفید، عینک، کلاه پزشکی و گوشی پزشکی'), {
-    shirt: '#f4f0e5', clothing: 'doctor', hat: true, stethoscope: true, glasses: true
+    coatColor: '#f4f0e5', clothing: 'doctor', hat: true, stethoscope: true, glasses: true
   });
   assert.deepEqual(parse('عینک بردار، کلاه را حذف کن و گوشی پزشکی را بردار'), {
     glasses: false, hat: false, stethoscope: false
