@@ -1787,10 +1787,25 @@
     }))).then(items=>{
       scenes=items;resize();renderSceneList();refreshScenePhotoOptions();if(activeBuildMode()==="navi"&&storyCards().length){const card=storyCards()[0],gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=scenes.map(photoId).join(",");const mode=card.querySelector("[data-scene-content-mode]");if(mode)mode.value=card.querySelector("[data-layer-text]")?.value.trim()?"mixed":"image";refreshScenePhotoOptions();const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=scenes.length+" تصویر و GIF آماده شد.";}drawFrame(0);updateReady();
       saveModeState(activeBuildMode());say(items.length+" تصویر و GIF بارگذاری شد؛ حالا می‌توانی آن‌ها را به صحنه‌ها اضافه کنی.");
-      if(activeBuildMode()==="navi")analyzeNaviVideoImages(items).then(()=>{if(activeBuildMode()==="navi"&&scenes===items)saveModeState("navi");say(items.length+" تصویر/گیف جداگانه تحلیل شد؛ گزارش و پالت رنگ هر مورد آماده است.");}).catch(error=>{naviVideoAnalysisReady=false;naviVisionImages=[];const panel=ensureNaviImageAnalysisPanel();if(panel){panel.hidden=false;const failure=document.createElement("p");failure.className="nava-video-analysis-error";failure.textContent=error.message+" عکس‌ها را دوباره انتخاب کن تا تحلیل تکرار شود.";panel.append(failure);}say(error.message||"تحلیل عکس‌ها ناموفق بود.");});
+      if(activeBuildMode()==="navi"&&!skipNaviAnalysis)analyzeNaviVideoImages(items).then(()=>{if(activeBuildMode()==="navi"&&scenes===items)saveModeState("navi");say(items.length+" تصویر/گیف جداگانه تحلیل شد؛ گزارش و پالت رنگ هر مورد آماده است.");}).catch(error=>{naviVideoAnalysisReady=false;naviVisionImages=[];const panel=ensureNaviImageAnalysisPanel();if(panel){panel.hidden=false;const failure=document.createElement("p");failure.className="nava-video-analysis-error";failure.textContent=error.message+" عکس‌ها را دوباره انتخاب کن تا تحلیل تکرار شود.";panel.append(failure);}say(error.message||"تحلیل عکس‌ها ناموفق بود.");});
     }).catch(e=>{sceneList.textContent="بارگذاری عکس ناموفق بود؛ دوباره انتخاب کن.";say(e.message||"خواندن عکس‌ها ناموفق بود.");});
   };
   imageInput.addEventListener("change",()=>handleImageSelection(imageInput));gifInput?.addEventListener("change",()=>handleImageSelection(gifInput));
+  // A Canvas Lab handoff is a single still image. Reuse the normal scene-import
+  // pipeline, but skip redundant NAVI vision analysis for an image already drawn locally.
+  try{
+    const pendingCanvasImage=sessionStorage.getItem("nava_canvas_video_import_v1");
+    if(pendingCanvasImage){
+      sessionStorage.removeItem("nava_canvas_video_import_v1");
+      fetch(pendingCanvasImage).then(response=>{if(!response.ok)throw new Error("خواندن تصویر طراحی‌شده ناموفق بود.");return response.blob();}).then(blob=>{
+        if(!blob.type.startsWith("image/"))throw new Error("فایل منتقل‌شده تصویر معتبر نیست.");
+        const file=new File([blob],"nava-canvas-design."+(blob.type==="image/jpeg"?"jpg":"png"),{type:blob.type});
+        handleImageSelection({files:[file],value:"",skipNaviAnalysis:true});
+        say("تصویر Canvas به ورودی استودیوی ویدیو منتقل شد؛ حالا می‌توانی آن را در صحنه‌ها استفاده کنی.");
+      }).catch(error=>{console.warn("NAVA Canvas-to-video import:",error);say(error.message||"انتقال تصویر Canvas به ویدیو ناموفق بود.");});
+    }
+  }catch(error){console.warn("NAVA Canvas-to-video handoff unavailable:",error);}
+
   musicInput.addEventListener("change",()=>{const file=musicInput.files&&musicInput.files[0];if(!file)return;if(!file.type.startsWith("audio/")){say("فایل صوتی معتبر انتخاب کن.");musicInput.value="";return;}if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(file);musicFile=file;if(!musicElement){musicElement=new Audio();musicElement.preload="auto";musicElement.loop=false;}musicElement.src=musicUrl;if(activeBuildMode()==="navi"){const label=$("navaVideoNaviMusicLabel");if(label)label.textContent="موسیقی انتخاب شد: "+file.name;}saveModeState(activeBuildMode());say("موسیقی آماده است.");});
   [titleInput,subtitleInput,formatInput,motionInput,textInput,wordMotionInput,wordSpeedInput,durationInput].filter(Boolean).forEach(el=>el.addEventListener("input",()=>{resize();drawFrame(0);updateReady();}));
   previewBtn.addEventListener("click",preview);
