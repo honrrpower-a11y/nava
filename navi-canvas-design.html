@@ -687,10 +687,12 @@ function storyboardSceneIssue(scene,usedIds){
 }
 async function repairInvalidStoryboardScenes(userPrompt,story,auth){
  if(!Array.isArray(story?.scenes))return story;
- const usedIds=new Set();
+ const usedIds=new Set(),reservedIds=new Set(story.scenes.map(scene=>scene?.id).filter(id=>typeof id==='string'&&id.trim()));
  for(let index=0;index<story.scenes.length;index++){
   const scene=story.scenes[index];
-  const issue=storyboardSceneIssue(scene,usedIds);
+  if(typeof scene?.id==='string')reservedIds.delete(scene.id);
+  const blockedIds=new Set([...usedIds,...reservedIds]);
+  const issue=storyboardSceneIssue(scene,blockedIds);
   if(!issue){usedIds.add(scene.id);continue}
   let lastError=issue,repaired=null;
   for(let attempt=0;attempt<2;attempt++){
@@ -706,7 +708,7 @@ async function repairInvalidStoryboardScenes(userPrompt,story,auth){
     'مشکل اعتبارسنجی: '+lastError,
     'صحنه قبل: '+JSON.stringify(story.scenes[index-1]||null).slice(0,900),
     'صحنه بعد: '+JSON.stringify(story.scenes[index+1]||null).slice(0,900),
-    'شناسه‌های رزروشده و غیرقابل استفاده: '+JSON.stringify([...usedIds]),
+    'شناسه‌های رزروشده و غیرقابل استفاده: '+JSON.stringify([...usedIds,...reservedIds]),
     'فقط همین صحنه را با حفظ ترتیب علت‌ومعلولی و موضوع اصلی کامل کن. سوژه، وسیله یا محیط نامرتبط اختراع نکن؛ اگر انسان در داستان نیست، انسان اضافه نکن.'
    ].join('\n\n');
    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
@@ -714,7 +716,7 @@ async function repairInvalidStoryboardScenes(userPrompt,story,auth){
    if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
    if(!response.ok||!data.success){lastError=data.error||data.diagnostic||'NAVI نتوانست صحنه ناقص را اصلاح کند';continue}
    const candidate=extractStoryboardRepairObject(data);
-   const validation=storyboardSceneIssue(candidate,usedIds);
+   const validation=storyboardSceneIssue(candidate,new Set([...usedIds,...reservedIds]));
    if(!validation){repaired=candidate;break}
    lastError=validation||'پاسخ اصلاح‌شده ساختار صحنه معتبر ندارد';
   }
