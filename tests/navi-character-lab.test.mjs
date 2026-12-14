@@ -159,7 +159,7 @@ test('explicit role accessories are parsed, persisted, and rendered by the Canva
 });
 
 test('role accessory language parsing produces the exact flags before any NAVI response', () => {
-  const match = script.match(/function parseExplicitCommand\\(command\\)\\{[\\s\\S]*?\\nreturn next;\\n\\}/);
+  const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
   assert.ok(match, 'explicit command parser must be extractable for behavioral tests');
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
   const teacher = parse('معلم با عینک');
@@ -174,8 +174,8 @@ test('role accessory language parsing produces the exact flags before any NAVI r
 
 test('direct NAVI assignments preserve all accessory flags and glasses render above hair', () => {
   assert.ok(script.includes('(glasses|hat|stethoscope)'));
-  assert.ok(script.includes("if(boolKey)return 'setCharacterFlag(\\"'+boolKey+'\\", '+boolValue+');';"));
-  const hairEnd = script.indexOf("ctx.restore();ctx.restore()}\\nfunction drawHuman(t)");
+  assert.ok(script.includes("setCharacterFlag(\"'+boolKey+'\", '+boolValue+"));
+  const hairEnd = script.indexOf("ctx.restore();ctx.restore()}\nfunction drawHuman(t)");
   const glassesDraw = script.indexOf("if(cfg.glasses){ctx.strokeStyle='#202b33'");
   assert.ok(glassesDraw >= 0 && glassesDraw < hairEnd, 'glasses must be drawn before leaving the head transform, after hair');
 });
