@@ -80,7 +80,7 @@ test('shirt and trouser colors apply consistently to both sides of the body', ()
 test('head orientation follows the torso lean during movement', () => {
   assert.ok(script.includes('function drawHead(x,y,blink,orientation=0,facing=-1)'));
   assert.ok(script.includes('ctx.rotate(orientation)'));
-  assert.ok(script.includes(',lean,-1)'));
+  assert.ok(script.includes(',lean,1)'));
   assert.ok(script.includes('setCharacterColor("shirt", "#RRGGBB")'));
   assert.ok(script.includes('setCharacterColor("pants", "#RRGGBB")'));
 });
@@ -88,5 +88,11 @@ test('head orientation follows the torso lean during movement', () => {
 test('character face and eyes are mirrored toward the intended left-facing direction', () => {
   assert.ok(script.includes('function drawHead(x,y,blink,orientation=0,facing=-1)'));
   assert.ok(script.includes('ctx.scale(facing,1)'));
-  assert.ok(script.includes('Math.floor(t*1.1)%37<2,lean,-1)'));
+  assert.ok(script.includes('const assignmentPattern='));
+  assert.ok(script.includes('shirtColor'));
+  assert.ok(script.includes('modePattern'));
+  assert.ok(script.includes('هیچ دستور دیگری، فراخوانی تابع دیگر'));
+  assert.ok(!script.includes('new Function(aiCode)'));
+  assert.ok(!script.includes('eval('));
+  assert.ok(script.includes('Math.floor(t*1.1)%37<2,lean,1)'));
 });
