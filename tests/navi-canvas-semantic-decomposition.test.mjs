@@ -179,11 +179,15 @@ test('human renderer defaults to a stable standing pose instead of an arbitrary 
   assert.ok(humanRenderer.includes("?options.pose:'stand'"));
 });
 
-test('Canvas sandbox rejects human renderer calls that produce no visible figure', () => {
+test('Canvas sandbox rejects partial human bodies and missing animal renders', () => {
   assert.ok(sandbox.includes('let humanRenderCalls=0'));
   assert.ok(sandbox.includes('const rawDrawHumanFigure='));
-  assert.ok(sandbox.includes('شخصیت انسانی در بوم قابل مشاهده نیست'));
-  assert.ok(sandbox.includes('humanRenderCalls===0'));
+  assert.ok(sandbox.includes('بدن انسان کامل و قابل مشاهده نیست'));
+  assert.ok(sandbox.includes('bounds.height<300*scale'));
+  assert.ok(sandbox.includes('let animalRenderCalls=0'));
+  assert.ok(sandbox.includes('بدن کامل حیوان روی بوم دیده نمی‌شود'));
+  assert.ok(sandbox.includes('bounds.width<220*scale'));
+  assert.ok(sandbox.includes('animalRenderCalls===0'));
 });
 test('animal renderer is loaded and injected into the isolated drawing worker', () => {
   assert.ok(html.includes('canvas-animal-figure.js'));
@@ -200,7 +204,7 @@ test('NAVI routes character anatomy through the dedicated human and species-awar
   assert.ok(mainScript.includes('characterRendererContract()'));
   assert.ok(mainScript.includes('drawHumanFigure(ctx, options)'));
   assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
-  assert.ok(mainScript.includes('آرایه‌های سه‌نقطه‌ای leftArm, rightArm, leftLeg, rightLeg'));
+  assert.ok(mainScript.includes('هرگز leftArm, rightArm, leftLeg یا rightLeg را ارسال نکن'));
   assert.ok(mainScript.includes('species را از نام گونه واقعی موجودیت بگیر'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
   assert.ok(animalRenderer.includes('Head and muzzle proportions vary by family'));
