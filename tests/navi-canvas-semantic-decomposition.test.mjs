@@ -159,6 +159,15 @@ test('human figures support NAVI-authored articulated poses without changing pre
   assert.ok(!mainScript.includes('خودت کد ترسیم آناتومی همین صحنه را بنویس'));
 });
 
+test('semantic human and animal subjects require their dedicated renderer calls', () => {
+  assert.ok(mainScript.includes('function characterRendererRequirements(plan)'));
+  assert.ok(mainScript.includes('function validateCharacterRendererUsage(code,plan)'));
+  assert.ok(mainScript.includes('validateCharacterRendererUsage(code,plan)'));
+  assert.ok(mainScript.includes('drawHumanFigure\\s*\\('));
+  assert.ok(mainScript.includes('drawAnimalFigure\\s*\\('));
+  assert.ok(mainScript.includes('آناتومی را دستی نساز'));
+});
+
 test('human renderer defaults to a stable standing pose instead of an arbitrary running pose', () => {
   assert.ok(humanRenderer.includes("?options.pose:'stand'"));
 });
