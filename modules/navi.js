@@ -2783,7 +2783,7 @@ export function shouldRetryNaviGeminiError(error) {
   return NAVI_GEMINI_RETRYABLE_STATUSES.has(Number(error.httpStatus));
 }
 
-export function classifyNaviGeminiError(error) {
+export function classifyNaviGeminiError(error, { graphicRequest = false } = {}) {
   const status = Number(error?.httpStatus) || null;
   if (error?.provider === "openrouter") {
     if (error?.providerCode === "NON_JSON_RESPONSE" || error?.providerCode === "UNREADABLE_RESPONSE_BODY") return {
@@ -2792,7 +2792,9 @@ export function classifyNaviGeminiError(error) {
     };
     if (error?.providerFinishReason === "length") return {
       code: "OPENROUTER_REASONING_BUDGET",
-      message: "مدل جایگزین بخش عمده بودجه خروجی را صرف استدلال کرد و طرح گرافیکی نساخت؛ این خطا به‌تنهایی نشانه خرابی کلید یا دسترسی OpenRouter نیست."
+      message: graphicRequest
+        ? "مدل جایگزین پیش از تولید طرح گرافیکی، بودجه خروجی را مصرف کرد؛ این خطا به‌تنهایی نشانه خرابی کلید یا دسترسی OpenRouter نیست."
+        : "مدل جایگزین پیش از تولید پاسخ قابل‌نمایش، بودجه خروجی را مصرف کرد؛ لطفاً دوباره تلاش کن. این خطا به‌تنهایی نشانه خرابی کلید یا دسترسی OpenRouter نیست."
     };
     if (status === 401 || status === 403) return { code: "OPENROUTER_AUTH_CONFIG", message: "اتصال جایگزین NAVI به OpenRouter نیاز به بررسی کلید دسترسی دارد." };
     if (status === 429) return { code: "OPENROUTER_RATE_LIMIT", message: "سهمیه یا محدودیت درخواست OpenRouter نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن." };
@@ -3076,11 +3078,9 @@ async function requestOpenRouterModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        // Graphic contracts are machine-readable deliverables, not reasoning tasks.
-        // Disable hidden reasoning for every OpenRouter model in this isolated
-        // path; a low-effort hint still lets some routed free models consume the
-        // completion budget before emitting any visible JSON.
-        ...(graphicTest ? { reasoning: { enabled: false } } : {}),
+        // Keep hidden reasoning from consuming the visible completion budget
+        // for graphic contracts and ordinary user-facing chat responses.
+        ...(graphicTest || ordinaryChat ? { reasoning: { enabled: false } } : {}),
         max_tokens: graphicTest || canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
@@ -3981,7 +3981,9 @@ async function handleChat({
 
   } catch (error) {
     const requestId = crypto.randomUUID();
-    const failure = classifyNaviGeminiError(error);
+    const failure = classifyNaviGeminiError(error, {
+      graphicRequest: isGraphicTestRequest || isGraphicDesignPlanRequest
+    });
 
     // Keep diagnostics useful without logging user prompts, model output or secrets.
     console.error("[NAVI] Gemini request failed", {
