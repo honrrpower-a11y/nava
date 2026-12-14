@@ -1,5 +1,5 @@
 /* Deterministic anatomical figure renderer for NAVI Canvas.
- * Coordinates are normalized to a 260 x 440 figure; x/y is the foot baseline.
+ * Coordinates are normalized to a 260 x 414 figure; x/y is the foot baseline.
  * Supported poses: run, walk, stand, wave. No external assets or SVG.
  */
 (function(root){
@@ -28,13 +28,22 @@ function drawHumanFigure(ctx, options){
   armL:[[103,145],[83,208],[78,267]],armR:[[155,145],[195,115],[207,68]],
   legL:[[116,258],[110,335],[108,397]],legR:[[148,258],[154,335],[158,397]]}
  }[pose];
- // NAVI may provide articulated joint coordinates for actions not covered by the presets.
- // Coordinates remain local to the same 260 x 440 anatomical figure.
- const validLimb=value=>Array.isArray(value)&&value.length===3&&value.every(point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite));
- if(validLimb(options.leftArm))P.armL=options.leftArm;
- if(validLimb(options.rightArm))P.armR=options.rightArm;
- if(validLimb(options.leftLeg))P.legL=options.leftLeg;
- if(validLimb(options.rightLeg))P.legR=options.rightLeg;
+ // NAVI may animate joints, but it must never detach a limb from the torso or pelvis.
+ // Shoulder and hip anchors are owned by this renderer; only elbow/knee and wrist/ankle may vary.
+ // All custom joints stay inside the local 260 x 414 figure and within plausible segment lengths.
+ const validJoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=18&&p[0]<=242&&p[1]>=18&&p[1]<=410;
+ const validSegment=(a,b,max)=>validJoint(b)&&Math.hypot(b[0]-a[0],b[1]-a[1])<=max;
+ const articulated=(value,base,max1,max2)=>{
+  if(!Array.isArray(value)||value.length!==3)return base;
+  const [anchor,elbow,wrist]=value;
+  if(!validJoint(anchor)||Math.hypot(anchor[0]-base[0][0],anchor[1]-base[0][1])>3)return base;
+  if(!validSegment(base[0],elbow,max1)||!validSegment(elbow,wrist,max2))return base;
+  return [base[0],elbow,wrist];
+ };
+ P.armL=articulated(options.leftArm,P.armL,132,112);
+ P.armR=articulated(options.rightArm,P.armR,132,112);
+ P.legL=articulated(options.leftLeg,P.legL,145,125);
+ P.legR=articulated(options.rightLeg,P.legR,145,125);
  const mirror=p=>[130+(p[0]-130)*facing,p[1]];
  const pt=p=>mirror(p);
  const limb=(a,b,w1,w2,color,highlight)=>{
@@ -61,7 +70,10 @@ function drawHumanFigure(ctx, options){
   ctx.fillStyle=fist;ctx.fill();ctx.strokeStyle=outline;ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
  };
  // Anchor x at the figure's horizontal center and y at its foot baseline.
- ctx.save();ctx.translate((Number(options.x)||500)-130*scale,(Number(options.y)||850)-414*scale);ctx.scale(scale,scale);
+ // Use finite checks rather than || so valid zero coordinates are preserved.
+ const anchorX=Number.isFinite(Number(options.x))?Number(options.x):500;
+ const anchorY=Number.isFinite(Number(options.y))?Number(options.y):850;
+ ctx.save();ctx.translate(anchorX-130*scale,anchorY-414*scale);ctx.scale(scale,scale);
  ctx.save();
  // Soft contact shadow
  ctx.beginPath();ctx.ellipse(130,414,105,13,0,0,Math.PI*2);ctx.fillStyle='rgba(25,27,30,.18)';ctx.fill();
