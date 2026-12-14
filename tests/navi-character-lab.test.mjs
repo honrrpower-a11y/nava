@@ -209,3 +209,25 @@ test('explicit Persian accessory commands support both adding and removing indiv
   assert.deepEqual(parse('گوشی پزشکی بذار'), { stethoscope: true });
   assert.deepEqual(parse('گوشی پزشکی را بردار'), { stethoscope: false });
 });
+
+test('applyConfig accepts boolean accessory flags and numeric head scale by type', () => {
+  const match = script.match(/function applyConfig\\(next\\)\\{[\\s\\S]*?\\nfunction applyManualColorControl/);
+  assert.ok(match, 'applyConfig must be extractable for behavioral tests');
+  const source = match[0].replace(/\\nfunction applyManualColorControl$/, '');
+  const cfg = {};
+  const apply = new Function('cfg', 'updateView', 'clamp', source + '; return applyConfig;')(
+    cfg,
+    () => {},
+    (value, min, max) => Math.max(min, Math.min(max, value))
+  );
+  apply({ glasses: true, hat: true, stethoscope: true, headScale: 1.12, clothing: 'doctor' });
+  assert.equal(cfg.glasses, true);
+  assert.equal(cfg.hat, true);
+  assert.equal(cfg.stethoscope, true);
+  assert.equal(cfg.headScale, 1.12);
+  assert.equal(cfg.clothing, 'doctor');
+  apply({ glasses: false, hat: false, stethoscope: false });
+  assert.equal(cfg.glasses, false);
+  assert.equal(cfg.hat, false);
+  assert.equal(cfg.stethoscope, false);
+});
