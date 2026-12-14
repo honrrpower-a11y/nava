@@ -151,8 +151,16 @@ test('human figures support NAVI-authored articulated poses without changing pre
   assert.ok(humanRenderer.includes('options.leftLeg'));
   assert.ok(humanRenderer.includes('options.rightLeg'));
   assert.ok(html.includes('canvas-human-figure.js'));
-  assert.ok(mainScript.includes('برای انسان و حیوان، خودت کد ترسیم آناتومی همین صحنه را بنویس'));
-  assert.ok(!mainScript.includes('drawHumanFigure(ctx, options)'));
+  assert.ok(mainScript.includes('drawHumanFigure(ctx, options)'));
+  assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
+  assert.ok(mainScript.includes('مختصات محلی 260×414'));
+  assert.ok(mainScript.includes('مختصات محلی 420×280'));
+  assert.ok(mainScript.includes('characterRendererContract()'));
+  assert.ok(!mainScript.includes('خودت کد ترسیم آناتومی همین صحنه را بنویس'));
+});
+
+test('human renderer defaults to a stable standing pose instead of an arbitrary running pose', () => {
+  assert.ok(humanRenderer.includes("?options.pose:'stand'"));
 });
 
 test('animal renderer is loaded and injected into the isolated drawing worker', () => {
