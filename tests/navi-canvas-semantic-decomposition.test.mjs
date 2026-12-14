@@ -151,7 +151,7 @@ test('human figures support NAVI-authored articulated poses without changing pre
   assert.ok(humanRenderer.includes('options.leftLeg'));
   assert.ok(humanRenderer.includes('options.rightLeg'));
   assert.ok(html.includes('canvas-human-figure.js'));
-  assert.ok(mainScript.includes('drawHumanFigure(ctx, options)'));
+  assert.ok(mainScript.includes('drawHumanCharacter(ctx, options)'));
   assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
   assert.ok(mainScript.includes('مختصات محلی 260×414'));
   assert.ok(mainScript.includes('مختصات محلی 420×280'));
@@ -163,7 +163,7 @@ test('semantic human and animal subjects require their dedicated renderer calls'
   assert.ok(mainScript.includes('function characterRendererRequirements(plan)'));
   assert.ok(mainScript.includes('function validateCharacterRendererUsage(code,plan)'));
   assert.ok(mainScript.includes('validateCharacterRendererUsage(code,plan)'));
-  assert.ok(mainScript.includes('drawHumanFigure\\s*\\('));
+  assert.ok(mainScript.includes('drawHumanCharacter\\s*\\('));
   assert.ok(mainScript.includes('drawAnimalFigure\\s*\\('));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
 });
@@ -182,6 +182,8 @@ test('human renderer defaults to a stable standing pose instead of an arbitrary 
 test('Canvas sandbox rejects partial human bodies and missing animal renders', () => {
   assert.ok(sandbox.includes('let humanRenderCalls=0'));
   assert.ok(sandbox.includes('const rawDrawHumanFigure='));
+  assert.ok(sandbox.includes('const rawDrawHumanCharacter='));
+  assert.ok(sandbox.includes('humanCharacterRenderer:root.NavaHumanCharacterRenderer.toString()'));
   assert.ok(sandbox.includes('بدن انسان کامل و قابل مشاهده نیست'));
   assert.ok(sandbox.includes('bounds.height<300*scale'));
   assert.ok(sandbox.includes('let animalRenderCalls=0'));
@@ -202,9 +204,9 @@ test('animal renderer is loaded and injected into the isolated drawing worker', 
 
 test('NAVI routes character anatomy through the dedicated human and species-aware animal renderers', () => {
   assert.ok(mainScript.includes('characterRendererContract()'));
-  assert.ok(mainScript.includes('drawHumanFigure(ctx, options)'));
+  assert.ok(mainScript.includes('drawHumanCharacter(ctx, options)'));
   assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
-  assert.ok(mainScript.includes('هرگز leftArm, rightArm, leftLeg یا rightLeg را ارسال نکن'));
+  assert.ok(mainScript.includes('مشخصات واقعی شخصیت را از نقشه استخراج کن'));
   assert.ok(mainScript.includes('species را از نام گونه واقعی موجودیت بگیر'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
   assert.ok(animalRenderer.includes('Head and muzzle proportions vary by family'));
@@ -213,6 +215,8 @@ test('NAVI routes character anatomy through the dedicated human and species-awar
 test('new figure renderers and isolated sandbox remain syntactically valid', () => {
   assert.doesNotThrow(() => new Function(humanRenderer));
   assert.doesNotThrow(() => new Function(animalRenderer));
+  const characterRenderer = readFileSync(new URL('../canvas-human-character.js', import.meta.url), 'utf8');
+  assert.doesNotThrow(() => new Function(characterRenderer));
   assert.doesNotThrow(() => new Function(sandbox));
 });
 
