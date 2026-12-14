@@ -562,7 +562,7 @@ test("isolated graphic tests bypass Gemini and use the configured OpenRouter mod
   assert.deepEqual(urls, ["https://openrouter.ai/api/v1/chat/completions"]);
   assert.equal(payload.model, "openrouter/free");
   assert.equal(payload.max_tokens, 12000);
-  assert.deepEqual(payload.reasoning, { effort: "low" });
+  assert.deepEqual(payload.reasoning, { enabled: false });
   assert.equal(JSON.parse(result.reply).schema, "nava.video.scene-plan.v1");
   assert.deepEqual(result.provider, { name: "openrouter", model: "openrouter/free" });
 });
@@ -646,7 +646,7 @@ test("isolated graphic test reports OpenRouter empty-output diagnostics", async 
     }
   );
   assert.equal(payload.max_tokens, 12000);
-  assert.deepEqual(payload.reasoning, { effort: "low" });
+  assert.deepEqual(payload.reasoning, { enabled: false });
 });
 
 test("isolated graphic test retries one transient non-JSON gateway failure", async () => {
