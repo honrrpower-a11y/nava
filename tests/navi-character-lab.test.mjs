@@ -179,7 +179,7 @@ test('direct NAVI assignments preserve accessory flags and glasses render as a f
   const hairRestore = script.indexOf("ctx.restore();if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}");
   assert.ok(hairRestore >= 0, 'glasses must render after restoring the hair-direction transform');
   assert.ok(script.includes("ctx.roundRect(-19*k,-13*k,17*k,16*k,5*k)"));
-  assert.ok(script.includes("ctx.roundRect(2,-13,17,16,5)"));
+  assert.ok(script.includes("ctx.roundRect(2*k,-13*k,17*k,16*k,5*k)"));
 });
 
 test('medical hat and stethoscope use visible foreground geometry without changing the base character', () => {
