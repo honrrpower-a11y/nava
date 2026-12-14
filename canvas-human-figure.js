@@ -6,7 +6,7 @@
 'use strict';
 function drawHumanFigure(ctx, options){
  options=options||{};
- const pose=['run','walk','stand','wave'].includes(options.pose)?options.pose:'run';
+ const pose=['run','walk','stand','wave'].includes(options.pose)?options.pose:'stand';
  const facing=options.facing==='left'?-1:1;
  const scale=Math.max(.35,Math.min(2.4,Number(options.scale)||1));
  const skin=options.skin||'#bd8061',skinLight=options.skinLight||'#e3aa83';
