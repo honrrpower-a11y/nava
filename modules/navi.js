@@ -3076,13 +3076,11 @@ async function requestOpenRouterModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        // OpenRouter normalizes reasoning controls across providers.
-        // Nemotron 3.5 Lightning thinks by default; disable it through the
-        // OpenRouter request contract so graphic JSON receives the output
-        // budget. The provider.options nesting does not configure this model.
-        ...(graphicTest && String(model).toLowerCase().startsWith("nvidia/nemotron")
-          ? { reasoning: { enabled: false } }
-          : graphicTest ? { reasoning: { effort: "low" } } : {}),
+        // Graphic contracts are machine-readable deliverables, not reasoning tasks.
+        // Disable hidden reasoning for every OpenRouter model in this isolated
+        // path; a low-effort hint still lets some routed free models consume the
+        // completion budget before emitting any visible JSON.
+        ...(graphicTest ? { reasoning: { enabled: false } } : {}),
         max_tokens: graphicTest || canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
