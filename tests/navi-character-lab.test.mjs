@@ -174,7 +174,7 @@ test('role accessory language parsing produces the exact flags before any NAVI r
 
 test('direct NAVI assignments preserve accessory flags and glasses render as a foreground face overlay', () => {
   assert.ok(script.includes('(glasses|hat|stethoscope)'));
-  assert.ok(script.includes("setCharacterFlag(\\\"'+boolKey+'\\\", '+boolValue+"));
+  assert.ok(script.includes("setCharacterFlag(\"'+boolKey+'\", '+boolValue+"));
   assert.ok(script.includes('function drawGlasses(rx,ry)'));
   const hairRestore = script.indexOf("ctx.restore();if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}");
   assert.ok(hairRestore >= 0, 'glasses must render after restoring the hair-direction transform');
