@@ -132,3 +132,16 @@ test('Persian identity descriptors are deterministically mapped to full characte
   assert.ok(script.includes("if(cfg.age==='older')"));
   assert.ok(script.includes("applyNaviCode(code);if(Object.keys(explicit).length)applyConfig(explicit)"));
 });
+
+
+test('female identity reverses hair placement independently from facial orientation', () => {
+  assert.ok(script.includes("next.hairDirection='reverse'"));
+  assert.ok(script.includes("ctx.scale(cfg.hairDirection==='reverse'?-1:1,1)"));
+  assert.ok(script.includes("hairDirection:['normal','reverse']"));
+});
+
+test('explicit elderly male identity applies gray hair and beard colors through the color sanitizer', () => {
+  assert.ok(script.includes("if(!/ریش|سبیل/.test(value))next.facialHairColor='#d7d2c8'"));
+  assert.ok(script.includes("if(!/مو|موی/.test(value))next.hair='#a9a69f'"));
+  assert.ok(script.includes("if(['skin','hair','shirt','pants','shoes','facialHairColor'].includes(k)&&!(typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)))continue"));
+});
