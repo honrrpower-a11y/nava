@@ -204,7 +204,7 @@ test('NAVI routes character anatomy through the dedicated human and species-awar
   assert.ok(mainScript.includes('characterRendererContract()'));
   assert.ok(mainScript.includes('drawHumanFigure(ctx, options)'));
   assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
-  assert.ok(mainScript.includes('آرایه‌های سه‌نقطه‌ای leftArm, rightArm, leftLeg, rightLeg'));
+  assert.ok(mainScript.includes('هرگز leftArm, rightArm, leftLeg یا rightLeg را ارسال نکن'));
   assert.ok(mainScript.includes('species را از نام گونه واقعی موجودیت بگیر'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
   assert.ok(animalRenderer.includes('Head and muzzle proportions vary by family'));
