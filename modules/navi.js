@@ -3078,10 +3078,8 @@ async function requestOpenRouterModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        // Graphic contracts are machine-readable deliverables, not reasoning tasks.
-        // Disable hidden reasoning for every OpenRouter model in this isolated
-        // path; a low-effort hint still lets some routed free models consume the
-        // completion budget before emitting any visible JSON.
+        // Keep hidden reasoning from consuming the visible completion budget
+        // for graphic contracts and ordinary user-facing chat responses.
         ...(graphicTest || ordinaryChat ? { reasoning: { enabled: false } } : {}),
         max_tokens: graphicTest || canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
