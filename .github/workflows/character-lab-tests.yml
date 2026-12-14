@@ -1,0 +1,25 @@
+name: Character Lab tests
+
+on:
+  pull_request:
+    paths:
+      - "navi-character-lab.html"
+      - "tests/navi-character-lab.test.mjs"
+      - ".github/workflows/character-lab-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "navi-character-lab.html"
+      - "tests/navi-character-lab.test.mjs"
+
+jobs:
+  character-lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Character Lab regression tests
+        run: node --test tests/navi-character-lab.test.mjs
