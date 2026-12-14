@@ -28,11 +28,11 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <h2>۳. ساخت توالی صحنه‌ها</h2>
  <p class="hint">یک اتفاق چندمرحله‌ای بنویس. NAVI ابتدا آشپز و محیط ثابت را فقط یک‌بار می‌سازد؛ سپس برای هر صحنه فقط لایه اتفاق جدید را طراحی می‌کند و روی همان تصویر پایه می‌گذارد. این آزمایش مستقل است و به استودیوی ویدیوی اصلی وصل نیست.</p>
  <textarea id="storyPrompt" maxlength="1800" placeholder="مثلاً: یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد."></textarea>
- <div class="examples"><button class="secondary" data-story-prompt="یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد.">آماده کردن نیمرو</button></div>
+ <div class="examples"><button class="secondary" data-story-prompt="یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد." >کاشت نهال</button></div>
  <div class="actions"><button id="buildStoryboard">ساخت صحنه‌ها با NAVI</button></div>
- <div class="story-video"><h3 class="video-output-title">پیش‌نمایش خروجی ویدیو</h3><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی اصلی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video><div id="motionOutputBlock" class="motion-output-block"><h4>نسخه دوم: حرکت ملایم سوژه اصلی</h4><div id="storyboardMotionStatus" class="status" aria-live="polite">ابتدا ویدیوی اصلی را بساز؛ سپس حرکت ملایم آشپز را بساز.</div><video id="storyboardMotionVideoPreview" controls playsinline hidden></video><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div></div>
+ <div class="story-video"><h3 class="video-output-title">پیش‌نمایش خروجی ویدیو</h3><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی اصلی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video><div id="motionOutputBlock" class="motion-output-block"><h4>نسخه دوم: حرکت ملایم سوژه اصلی</h4><div id="storyboardMotionStatus" class="status" aria-live="polite">ابتدا ویدیوی اصلی را بساز؛ سپس حرکت ملایم سوژه اصلی را بساز.</div><video id="storyboardMotionVideoPreview" controls playsinline hidden></video><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div></div>
  <div id="storyboardStatus" class="status" aria-live="polite">برای شروع، یک اتفاق چندمرحله‌ای بنویس.</div>
- <div class="storyboard-base"><p class="small">تصویر پایه مشترک سوژه‌ها و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه شخصیت و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
+ <div class="storyboard-base"><p class="small">تصویر پایه مشترک سوژه‌ها و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه سوژه‌ها و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
   <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
 </section>
 <section class="panel video-test">
@@ -45,7 +45,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <section class="panel motion-test">
  <h2>۴. حرکت ملایم سوژه اصلی روی ویدیوی ساخته‌شده</h2>
  <p class="hint">پس از ساخت ویدیوی اصلی، فقط لایه مستقل سوژه اصلی حداکثر ۴ پیکسل به چپ و راست حرکت می‌کند؛ محیط ثابت می‌ماند و خروجی اصلی محفوظ است.</p>
- <div class="actions"><button id="makePartsVideo" disabled>ساخت نسخه با حرکت ملایم آشپز</button><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div>
+ <div class="actions"><button id="makePartsVideo" disabled>ساخت نسخه با حرکت ملایم سوژه اصلی</button><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div>
  <p class="small">حرکت دست و مفصل جداگانه تولید نمی‌شود؛ فقط کل لایه سوژه اصلی اندکی جابه‌جا می‌شود.</p>
 </section></main>
 <script>
@@ -262,9 +262,9 @@ function makeAnalysisInstruction(userPrompt,correction=''){return [
  'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...]}],relations:[{subject,relation,object,meaning}]}',
  'موضوع را به ۲ تا ۱۰ موجودیت تصویری مستقل و ضروری تقسیم کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. parts برای انسان و حیوان اجباری است و باید اجزای واقعی و نقاط اتصال را نام ببرد. برای انسان: فرم سر و صورت شامل چشم‌ها، ابرو/پلک، بینی، دهان و گوش؛ گردن، شانه، آرنج، مچ، کف دست و انگشتان، قفسه سینه، کمر، لگن، زانو و مچ پا را شرح بده. برای حیوان: گونه، ستون فقرات، شانه، لگن، مفاصل، نوع پنجه/سم، پوزه، گوش، چشم و دم را دقیق توصیف کن. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن. parts را صرفاً واژه‌های کلی ننویس؛ فرم، جایگاه نسبی و اتصال هر بخش را مشخص کن.',
  'برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
- 'ترکیب‌بندی را مثل یک صحنه واقعی طراحی کن، نه چیدن کارت‌ها در یک ردیف یا شبکه: یک سوژه اصلی با بیشترین وزن بصری و نقطه تمرکز روشن تعیین کن؛ اندازه اجزای فرعی را متناسب با نقش و فاصله‌شان انتخاب کن؛ اجزای مرتبط را به‌صورت خوشه طبیعی بچین؛ فضای خالی متعادل و حاشیه امن اطراف سوژه نگه دار؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. خط زمین/سطح اتکا و مقیاس اشیا باید با هم سازگار باشند. قانون خوانایی صحنه: هر موجودیت ضروری که در action یا relations نقش دارد باید در تصویر نهایی به‌وضوح قابل مشاهده بماند؛ بدن سوژه انسانی نباید جلوی شیء هدف، ابزار کار یا محل انجام کنش را بپوشاند. اگر انسان با وسیله‌ای کار می‌کند، بدن او را در یک سمت وسیله و با زاویه سه‌ربع/جانبی قرار بده؛ فضای کار و دستِ در حال تعامل باید در فضای باز بین انسان و وسیله دیده شود. هرگز انسان را در پیش‌زمینهٔ مرکزیِ پوشانندهٔ وسیله قرار نده. برای صحنه آشپزی، آشپز کنار اجاق بایستد؛ بدنه و شعله‌های اجاق، ماهیتابه روی شعله و تخم‌مرغ داخل ماهیتابه همگی باید هم‌زمان قابل مشاهده باشند؛ تنه و بازوها نباید این سه عنصر را بپوشانند. این نمونه فقط توضیح رابطهٔ دیداری است، نه مختصات ثابت یا قالب اجباری.',
+ 'ترکیب‌بندی را مثل یک صحنه واقعی طراحی کن، نه چیدن کارت‌ها در یک ردیف یا شبکه: یک سوژه اصلی با بیشترین وزن بصری و نقطه تمرکز روشن تعیین کن؛ اندازه اجزای فرعی را متناسب با نقش و فاصله‌شان انتخاب کن؛ اجزای مرتبط را به‌صورت خوشه طبیعی بچین؛ فضای خالی متعادل و حاشیه امن اطراف سوژه نگه دار؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. خط زمین/سطح اتکا و مقیاس اشیا باید با هم سازگار باشند. قانون خوانایی صحنه: هر موجودیت ضروری که در action یا relations نقش دارد باید در تصویر نهایی به‌وضوح قابل مشاهده بماند؛ بدن سوژه انسانی نباید جلوی شیء هدف، ابزار کار یا محل انجام کنش را بپوشاند. اگر انسان با وسیله‌ای کار می‌کند، بدن او را در یک سمت وسیله و با زاویه سه‌ربع/جانبی قرار بده؛ فضای کار و دستِ در حال تعامل باید در فضای باز بین انسان و وسیله دیده شود. هرگز انسان را در پیش‌زمینهٔ مرکزیِ پوشانندهٔ وسیله قرار نده. اگر سوژه‌ای با ابزار یا شیء دیگری تعامل دارد، هر دو و نقطه تماس یا رابطه آن‌ها باید هم‌زمان واضح دیده شوند؛ سوژه نباید هدف کنش را بپوشاند. این توضیح فقط برای روشن کردن اصل خوانایی و عدم انسداد است؛ هیچ نوع سوژه، وسیله یا محیط خاصی را به موضوع تحمیل نکن.',
  'مختصات موجودیت‌ها باید روابط را واقعاً نشان دهند: «داخل» یعنی قاب و مرکز جزء داخلی در محدوده ظرف/محفظه باشد؛ «روی» یعنی دو جزء در سطح تماس قرار گیرند و کمی هم‌پوشانی طبیعی داشته باشند؛ «کنار» یعنی فاصله کوتاه و جهت منطقی داشته باشند؛ «پشت» یعنی جزء عقب‌تر هم از نظر عمق و هم از نظر هم‌پوشانی پشت سوژه باشد؛ «جلوی» یعنی در لایه نزدیک‌تر و پایین‌تر/جلوتر قرار گیرد. برای رابطه‌های عمودی، تماس و تکیه‌گاه را مشخص کن؛ اشیا نباید معلق بمانند مگر موضوع چنین چیزی بخواهد.',
- 'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. در فیلدهای subject و object روابط، فقط id دقیق موجودیت‌ها را بنویس. برای مثال در «آشپز در حال درست کردن نیمرو»، آشپز کنار اجاق، ماهیتابه روی شعله/اجاق و تخم‌مرغ داخل ماهیتابه است؛ ابزار یا دست باید به کنش آشپزی مرتبط باشد.',
+ 'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. در فیلدهای subject و object روابط، فقط id دقیق موجودیت‌ها را بنویس. برای هر موضوع، رابطه‌ها را فقط از کنش واقعی کاربر استخراج کن؛ ابزار، دست یا جزء کمکی باید به همان کنش مرتبط باشد و هیچ رابطه نمونه‌ای را از موضوع دیگری کپی نکن.',
  'هر چیزی را که برای فهم موضوع ضروری است وارد کن، اما اجزای تزئینی بی‌ربط نساز. اگر کاربر سبک یا زاویه‌ای نگفته، بهترین انتخاب را خودت انجام بده. پس‌زمینه را هم به‌عنوان موجودیت محیطی مستقل لحاظ کن.',
  'هیچ کد JavaScript، تابع Canvas، توضیح یا متن بیرون از JSON ننویس. تمام مختصات و ابعاد باید عددی و در محدوده ۰ تا ۱۰۰۰ باشند.',
  'درخواست کاربر: '+userPrompt,
@@ -891,7 +891,7 @@ buildStoryboard.addEventListener('click',async()=>{
   const separatedPreview=document.createElement('canvas');separatedPreview.width=1000;separatedPreview.height=1000;
   const separatedContext=separatedPreview.getContext('2d');separatedContext.drawImage(storyboardBackgroundCanvas,0,0);separatedContext.drawImage(storyboardCharacterCanvas,0,0);
   storyboardBaseCanvas=separatedPreview;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;
-  setStoryboardMotionStatus('پس از ساخت ویدیوی اصلی، حرکت ملایم آشپز آماده است.');storyboardBasePreview.src=separatedPreview.toDataURL('image/png');storyboardBasePreview.hidden=false;
+  setStoryboardMotionStatus('پس از ساخت ویدیوی اصلی، حرکت ملایم سوژه اصلی آماده است.');storyboardBasePreview.src=separatedPreview.toDataURL('image/png');storyboardBasePreview.hidden=false;
   const failedScenes=[];
   for(let index=0;index<story.scenes.length;index++){
    const scene=story.scenes[index];
@@ -902,8 +902,8 @@ buildStoryboard.addEventListener('click',async()=>{
     'کنش دقیق این لحظه: '+scene.action,
     'شرح بصری کنش: '+scene.visualPrompt,
     'دفترچه هویت ثابت: '+continuity,
-    'تصویر پایه همین حالا ساخته شده و شامل همان آشپز، چهره، بدن، لباس، آشپزخانه، اجاق و ماهیتابه خالی است. این دارایی‌ها را دوباره نساز و بازتولید نکن.',
-    'فقط تغییرات دیداری مربوط به این لحظه را مشخص کن؛ حالت تخم‌مرغ، پوسته، زرده/سفیده و وضعیت پخت. دست و بدن آشپز در تصویر پایه ثابت هستند و نباید نسخه دیگری از آن‌ها رسم شود.'
+    'تصویر پایه همین حالا ساخته شده و شامل سوژه‌های ثابت و محیط اصلی داستان است. این دارایی‌ها را دوباره نساز و بازتولید نکن.',
+    'فقط تغییرات دیداری مربوط به همین لحظه را مشخص کن؛ اشیاء یا اجزایی که وارد صحنه می‌شوند، جابه‌جا می‌شوند یا وضعیتشان تغییر می‌کند. سوژه‌ها و عناصر ثابت تصویر پایه را دوباره رسم نکن.'
    ].join('\\n\\n');
    try{
     await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas);
