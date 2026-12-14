@@ -179,6 +179,12 @@ test('human renderer defaults to a stable standing pose instead of an arbitrary 
   assert.ok(humanRenderer.includes("?options.pose:'stand'"));
 });
 
+test('Canvas sandbox rejects human renderer calls that produce no visible figure', () => {
+  assert.ok(sandbox.includes('let humanRenderCalls=0'));
+  assert.ok(sandbox.includes('const rawDrawHumanFigure='));
+  assert.ok(sandbox.includes('شخصیت انسانی در بوم قابل مشاهده نیست'));
+  assert.ok(sandbox.includes('humanRenderCalls===0'));
+});
 test('animal renderer is loaded and injected into the isolated drawing worker', () => {
   assert.ok(html.includes('canvas-animal-figure.js'));
   assert.ok(animalRenderer.includes('root.NavaAnimalFigureRenderer=drawAnimalFigure'));
