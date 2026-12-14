@@ -54,3 +54,12 @@ test('character identity supports gender, face shapes, hairstyle variety, detail
   }
   assert.ok(script.includes('gender یکی از female/male/androgynous'));
 });
+
+test('character config request follows NAVI generic reply envelope and extracts nested contract', () => {
+  assert.ok(script.includes('قالب عمومی پاسخ NAVI'));
+  assert.ok(script.includes('کلیدهای reply، officeAction، navigation، memoryProposals'));
+  assert.ok(script.includes('nava.character.config.v1'));
+  assert.ok(script.includes("['reply','content','text','data','result','output','response','config','settings','payload']"));
+  assert.ok(script.includes('function findConfig(value,depth=0)'));
+  assert.ok(script.includes("value.changes&&typeof value.changes==='object'"));
+});
