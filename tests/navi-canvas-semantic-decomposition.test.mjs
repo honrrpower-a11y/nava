@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../navi-canvas-design.html', import.meta.url), 'utf8');
 const inlineScripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
+const worker = readFileSync(new URL('../modules/navi.js', import.meta.url), 'utf8');
 const mainScript = inlineScripts.at(-1);
 
 test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
@@ -207,4 +208,13 @@ test('hand-motion patch removes the complete original hand silhouette and both v
   assert.ok(outputArea.includes('id="storyboardMotionStatus"'));
   const motionPanel = html.slice(html.indexOf('<section class="panel motion-test">'));
   assert.ok(!motionPanel.includes('id="storyboardMotionVideoPreview"'));
+});
+
+test('storyboard outline uses isolated structured graphic routing and repairs missing continuity', () => {
+  assert.ok(mainScript.includes('graphicDesignPlan:true'));
+  assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
+  assert.ok(mainScript.includes('فیلد continuity غیرخالی'));
+  assert.ok(worker.includes('const isGraphicDesignPlanRequest = input.graphicDesignPlan === true'));
+  assert.ok(worker.includes('page === "graphicDesignPage" && auth.user.role === "owner"'));
+  assert.ok(worker.includes('graphicTest: isGraphicTestRequest || isGraphicDesignPlanRequest'));
 });
