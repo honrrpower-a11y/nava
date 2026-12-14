@@ -55,6 +55,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-scene-engine.js"></script>
 <script src="canvas-composition-brain.js"></script>
 <script src="canvas-human-figure.js"></script>
+<script src="canvas-human-character.js"></script>
 <script src="canvas-animal-figure.js"></script>
 <script src="canvas-code-sandbox.js"></script>
 <script>
@@ -355,8 +356,8 @@ function compactCanvasPlan(plan,maxString=120){
 }
 function characterRendererContract(){
  return [
-  'موتور شخصیت‌سازی آماده و اجباری است؛ این دو تابع از قبل به کد تو تزریق شده‌اند و باید مستقیماً استفاده شوند: drawHumanFigure(ctx, options) و drawAnimalFigure(ctx, options). نام آن‌ها را تغییر نده و بدن انسان/حیوان را از صفر با دایره، مستطیل، خط یا مسیرهای دستی بازسازی نکن.',
-  'برای انسان: drawHumanFigure روی context لایه شفاف همان موجودیت اجرا می‌شود. مختصات محلی موتور 260×414 است؛ ژست‌ها در مختصات محلی 260×414 تعریف شده‌اند؛ x مرکز افقی و y خط مبنای کف پا در بوم 1000×1000 است. scale را برابر min(entity.position.width/260, entity.position.height/414) بگیر؛ x=entity.position.x+entity.position.width/2 و y=entity.position.y+entity.position.height. pose فقط run, walk, stand, wave است؛ برای حفظ بدن یکپارچه فقط از همین ژست‌های داخلی استفاده کن. هرگز leftArm, rightArm, leftLeg یا rightLeg را ارسال نکن و مفاصل یا اندام‌ها را با مختصات سفارشی جابه‌جا نکن. رنگ لباس، پوست، مو و کفش را با skin, shirt, pants, shoes, hair تعیین کن.',
+  'موتور شخصیت‌سازی آماده و اجباری است؛ برای انسان از drawHumanCharacter(ctx, options) و برای حیوان از drawAnimalFigure(ctx, options) استفاده کن. بدن انسان/حیوان را از صفر با دایره، مستطیل، خط یا مسیرهای دستی بازسازی نکن. drawHumanCharacter از فرم آناتومیک پایه استفاده می‌کند اما هویت، تناسبات و پوشش را از مشخصات شخصیت می‌سازد.',
+  'برای انسان: drawHumanCharacter روی context لایه شفاف همان موجودیت اجرا می‌شود. مختصات محلی 260×414 است؛ x مرکز افقی و y خط مبنای کف پا. scale=min(entity.position.width/260,entity.position.height/414)، x=entity.position.x+entity.position.width/2 و y=entity.position.y+entity.position.height. pose فقط run, walk, stand, wave. هرگز اندام یا مفصل سفارشی ارسال نکن. حتماً مشخصات واقعی شخصیت را از نقشه استخراج کن و در character بفرست: body یکی از slim, average, athletic, broad, heavy؛ stature یکی از short, average, tall؛ age یکی از child, adult, older؛ hairStyle یکی از short, long, curly, bun, ponytail؛ facialHair یکی از none, mustache, beard؛ clothing را با نقش واقعی شخصیت (مثلاً chef, doctor یا نام پوشش دیگر) مشخص کن. رنگ‌ها را با skin, shirt, pants, shoes, hair تعیین کن. نمونه: drawHumanCharacter(layer,{x,y,scale,pose,skin,shirt,pants,shoes,hair,character:{body:"athletic",stature:"average",age:"adult",hairStyle:"short",facialHair:"none",clothing:"chef"}}). شخصیت‌های متفاوت را با ظاهر، تناسبات و لباس متفاوت بساز؛ یک هویت ثابت را برای همه تکرار نکن.',
   'برای حیوان: drawAnimalFigure روی context لایه شفاف همان موجودیت اجرا می‌شود. species را از نام گونه واقعی موجودیت بگیر؛ نام فارسی یا انگلیسی قابل قبول است. مختصات محلی 420×280 است؛ scale=min(entity.position.width/420,entity.position.height/280)، x=entity.position.x+entity.position.width/2 و y=entity.position.y+145*scale. pose فقط stand, walk, run, leap است. رنگ خز و ویژگی‌های گونه را با fur, light, dark, belly, muzzle, tailColor و outline تنظیم کن. تابع باید دقیقاً اجرا شود؛ صرف اشاره به نام آن کافی نیست.',
   'هر فراخوانی را با ctx.save() و ctx.restore() محصور کن. helper خودش تناسبات، اتصال اندام‌ها، فرم سر/تنه و جزئیات پایه را می‌سازد. برای تعامل با ابزار فقط خود ابزار و نقطه تماس را نزدیک مچِ همان دست رسم کن؛ دست یا اندام دوم نساز. هیچ شخصیت ثابت را در لایه‌های متغیر storyboard دوباره رسم نکن.'
  ].join('\\n\\n');
@@ -372,7 +373,7 @@ function characterRendererRequirements(plan){
 }
 function validateCharacterRendererUsage(code,plan){
  const required=characterRendererRequirements(plan);
- if(required.human&&!/\bdrawHumanFigure\s*\(/.test(String(code||'')))throw new Error('سوژه انسانی در نقشه وجود دارد اما کد از drawHumanFigure استفاده نکرده است؛ آناتومی را دستی نساز.');
+ if(required.human&&!/\bdrawHumanCharacter\s*\(/.test(String(code||'')))throw new Error('سوژه انسانی در نقشه وجود دارد اما کد از drawHumanCharacter استفاده نکرده است؛ شخصیت‌ساز هویت‌محور الزامی است.');
  if(required.animal&&!/\bdrawAnimalFigure\s*\(/.test(String(code||'')))throw new Error('سوژه حیوانی در نقشه وجود دارد اما کد از drawAnimalFigure استفاده نکرده است؛ رندر گونه‌محور الزامی است.');
  return required;
 }
@@ -427,7 +428,7 @@ async function repairCanvasCode(userPrompt,code,error,auth,plan){
  const message=[
   'طرح قبلی هنگام اجرای Canvas با این خطا روبه‌رو شد: '+String(error.message||error).slice(0,350),
   'بر اساس نقشهٔ معنایی زیر، کد کامل JavaScript تازه و اصلاح‌شده بساز. همهٔ اشیاء، روابط مکانی، لایه‌های مستقل و ترکیب‌بندی قابل مشاهده را حفظ کن. فقط کد اجرایی برگردان.',
-  'اگر نقشه انسان یا حیوان دارد، حتماً از drawHumanFigure(ctx, options) یا drawAnimalFigure(ctx, options) استفاده کن؛ طراحی دستی بدن یا اندام جایگزین نیست.',
+  'اگر نقشه انسان دارد، حتماً از drawHumanCharacter(ctx, options) استفاده کن؛ اگر حیوان دارد از drawAnimalFigure(ctx, options). طراحی دستی بدن یا اندام جایگزین نیست.',
   'نقشه: '+JSON.stringify(compact),
   'موضوع: '+String(userPrompt||'').slice(0,500)
  ].join('\\n\\n');
