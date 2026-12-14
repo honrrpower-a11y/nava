@@ -361,6 +361,21 @@ function characterRendererContract(){
   'هر فراخوانی را با ctx.save() و ctx.restore() محصور کن. helper خودش تناسبات، اتصال اندام‌ها، فرم سر/تنه و جزئیات پایه را می‌سازد. برای تعامل با ابزار فقط خود ابزار و نقطه تماس را نزدیک مچِ همان دست رسم کن؛ دست یا اندام دوم نساز. هیچ شخصیت ثابت را در لایه‌های متغیر storyboard دوباره رسم نکن.'
  ].join('\\n\\n');
 }
+function characterRendererRequirements(plan){
+ const entities=Array.isArray(plan?.entities)?plan.entities:[];
+ const humanPattern=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|کودک|آشپز|مردم|شخصیت انسانی/i;
+ const animalPattern=/animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
+ return {
+  human:entities.some(e=>humanPattern.test([e?.kind,e?.name,e?.visualDescription].filter(Boolean).join(' '))),
+  animal:entities.some(e=>animalPattern.test([e?.kind,e?.name,e?.visualDescription].filter(Boolean).join(' ')))
+ };
+}
+function validateCharacterRendererUsage(code,plan){
+ const required=characterRendererRequirements(plan);
+ if(required.human&&!/\bdrawHumanFigure\s*\(/.test(String(code||'')))throw new Error('سوژه انسانی در نقشه وجود دارد اما کد از drawHumanFigure استفاده نکرده است؛ آناتومی را دستی نساز.');
+ if(required.animal&&!/\bdrawAnimalFigure\s*\(/.test(String(code||'')))throw new Error('سوژه حیوانی در نقشه وجود دارد اما کد از drawAnimalFigure استفاده نکرده است؛ رندر گونه‌محور الزامی است.');
+ return required;
+}
 function makeInstruction(userPrompt,plan){
  let compact=compactCanvasPlan(plan,150);
  let planText=JSON.stringify(compact);
@@ -412,6 +427,7 @@ async function repairCanvasCode(userPrompt,code,error,auth,plan){
  const message=[
   'طرح قبلی هنگام اجرای Canvas با این خطا روبه‌رو شد: '+String(error.message||error).slice(0,350),
   'بر اساس نقشهٔ معنایی زیر، کد کامل JavaScript تازه و اصلاح‌شده بساز. همهٔ اشیاء، روابط مکانی، لایه‌های مستقل و ترکیب‌بندی قابل مشاهده را حفظ کن. فقط کد اجرایی برگردان.',
+  'اگر نقشه انسان یا حیوان دارد، حتماً از drawHumanFigure(ctx, options) یا drawAnimalFigure(ctx, options) استفاده کن؛ طراحی دستی بدن یا اندام جایگزین نیست.',
   'نقشه: '+JSON.stringify(compact),
   'موضوع: '+String(userPrompt||'').slice(0,500)
  ].join('\\n\\n');
@@ -834,6 +850,7 @@ async function renderStoryboardBaseWithRetry(basePrompt,auth){
   try{
    const plan=await requestNaviAnalysis(basePrompt,auth);
    const code=await requestCanvasCode(makeInstruction(basePrompt,plan),auth);
+   validateCharacterRendererUsage(code,plan);
    await window.NavaCanvasCodeSandbox.render(code,baseCanvas);
    const imageUrl=baseCanvas.toDataURL('image/png');
    if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر پایه شخصیت و محیط خالی است.');
@@ -860,6 +877,7 @@ async function renderStoryboardCharacterLayers(basePrompt,plan,auth){
    'از Canvas API و منحنی‌های Bézier استفاده کن؛ از SVG، تصویر خارجی، شبکه، window و document استفاده نکن. فقط JavaScript اجرایی برگردان.'
   ].join('\\n\\n');
   const code=await requestCanvasCode(instruction,auth);
+  if(foreground)validateCharacterRendererUsage(code,plan);
   const layer=document.createElement('canvas');layer.width=1000;layer.height=1000;
   await window.NavaCanvasCodeSandbox.render(code,layer);
   const data=layer.getContext('2d').getImageData(0,0,1000,1000).data;
@@ -933,6 +951,7 @@ async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth
    const overlayPrompt=makeStoryboardOverlayAnalysisPrompt(prompt,basePlan);
    const overlayPlan=await requestNaviAnalysis(overlayPrompt,auth);
    const code=await requestCanvasCode(makeStoryboardOverlayInstruction(prompt,overlayPlan,basePlan),auth);
+   validateCharacterRendererUsage(code,overlayPlan);
    await window.NavaCanvasCodeSandbox.render(code,isolatedCanvas);
    const composedCanvas=document.createElement('canvas');composedCanvas.width=1000;composedCanvas.height=1000;
    const composedContext=composedCanvas.getContext('2d');
@@ -1025,6 +1044,8 @@ design.addEventListener('click',async()=>{
   contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nدر انتظار کد ترسیم مستقل هر جزء...';
   setStatus('NAVI تعداد '+plan.entities.length+' جزء مستقل را شناسایی کرد؛ مرحلهٔ ۲: طراحی جداگانهٔ اجزاء و ترکیب صحنه...');
   let code=await requestCanvasCode(makeInstruction(userPrompt,plan),auth);
+  // A semantic human/animal cannot silently fall back to improvised primitives.
+  validateCharacterRendererUsage(code,plan);
   // Execute the first NAVI-authored drawing directly. A second model pass cannot inspect the rendered image and may degrade valid geometry.
   try{await paintCode(code)}
   catch(firstError){
