@@ -52,7 +52,7 @@ test('character controls and PNG export are wired to the live renderer', () => {
 });
 
 test('character identity supports gender, face shapes, hairstyle variety, detailed hands, and outfit silhouettes', () => {
-  for (const token of ["gender:['female','male','androgynous']", "faceShape:['oval','round','angular','heart']", "'braid'", "'bob'", "const drawHand=", "shoulderWidth=", "hipWidth=", "/suit|formal|کت.?شلوار/", "/dress|لباس.?مجلسی|پیراهن.?زنانه/", "/coat|lab|پزشک|آزمایشگاه/"]) {
+  for (const token of ["gender:['female','male','androgynous']", "faceShape:['oval','round','angular','heart']", "'braid'", "'bob'", "const drawHand=", "shoulderWidth=", "hipWidth=", "/suit|formal|کت.?شلوار/", "/dress|لباس.?مجلسی|پیراهن.?زنانه/", "/doctor|پزشک|دکتر|coat|lab|آزمایشگاه/"]) {
     assert.ok(script.includes(token), 'missing character identity feature: ' + token);
   }
   assert.ok(script.includes('setCharacter("gender", "female|male|androgynous")'));
@@ -151,4 +151,9 @@ test('chef role descriptions produce a recognizable chef hat and preserve the ro
   assert.ok(script.includes('function drawChefHat(x,y)'));
   assert.ok(script.includes("if(/chef|آشپز|سرآشپز/.test(outfit))drawChefHat(head.x,head.y)"));
   assert.ok(script.includes('نقش شغلی را از توصیف حذف نکن'));
+});
+
+
+test('explicit role accessories are parsed, persisted, and rendered by the Canvas character engine', () => {
+  for (const token of ["if(/پزشک|دکتر|doctor|گوشی پزشکی|استتوسکوپ/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "hat:['boolean'],stethoscope:['boolean']", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(4,-12,17,16,4)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
 });
