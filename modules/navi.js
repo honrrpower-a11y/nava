@@ -3623,8 +3623,13 @@ async function handleChat({
   const isCanvasCodeRequest = input.canvasCode === true && page === "graphicDesignPage";
   const isGraphicTestRequest = input.graphicTest === true &&
     input.videoPlan === true && page === "avPage" && auth.user.role === "owner";
+  const isGraphicDesignPlanRequest = input.graphicDesignPlan === true &&
+    page === "graphicDesignPage" && auth.user.role === "owner";
   if (input.graphicTest === true && !isGraphicTestRequest) {
     return errorResponse("آزمایش مستقل گرافیک فقط از مسیر مجاز مالک در استودیوی ویدئو قابل اجراست.", 403, corsOrigin);
+  }
+  if (input.graphicDesignPlan === true && !isGraphicDesignPlanRequest) {
+    return errorResponse("درخواست نقشه گرافیکی مستقل فقط از مسیر مجاز مالک در استودیوی طراحی قابل اجراست.", 403, corsOrigin);
   }
   const requestedBusinessTab = safeNaviText(input.pageTab || "", 40);
   const knownBusinessTabs = new Set([
@@ -3662,6 +3667,12 @@ async function handleChat({
         "هیچ SVG، عکس، تصویر آماده، emoji، فونت یا منبع بیرونی فراخوانی نکن. هیچ fetch، XMLHttpRequest، WebSocket، import، importScripts، storage، DOM، window یا parent استفاده نکن. فقط روی ctx و canvas رسم کن.",
         "تمام تصویر را در محدوده 0..1000 رسم کن. Canvas از قبل 1000×1000 است؛ پس‌زمینه را کامل بپوشان. خروجی باید مستقیماً با Canvas API رسم شود؛ نه JSON، نه schema و نه فهرست primitiveها."
       ].join("\n")
+    : isGraphicDesignPlanRequest
+    ? [
+        "این درخواست فقط برای ساخت نقشه داستانی ساختاریافته استودیوی طراحی مستقل NAVI است؛ نه گفت‌وگوی عمومی و نه تولید کد یا تصویر.",
+        "خروجی فقط JSON معتبر با schema=nava.visual.storyboard.v1 و کلیدهای ریشه schema,title,continuity,scenes باشد. continuity اجباری و غیرخالی است و دفترچه هویت شخصیت، محیط ثابت و سبک بصری را توصیف می‌کند.",
+        "در این مرحله فقط ۲ تا ۴ صحنه، عنوان، کنش و visualPrompt بساز؛ هیچ تصویر یا کد Canvas تولید نکن. هیچ فیلد اجباری را حذف نکن."
+      ].join("\\n")
     : isGraphicTestRequest
     ? [
         "این یک آزمایش مستقل تصویرسازی Canvas است؛ نه ساخت ویدئو، نه تدوین و نه تولید چندصحنه‌ای.",
@@ -3961,7 +3972,7 @@ async function handleChat({
       contents,
       videoPlan: isVideoPlanRequest,
       canvasCode: isCanvasCodeRequest,
-      graphicTest: isGraphicTestRequest,
+      graphicTest: isGraphicTestRequest || isGraphicDesignPlanRequest,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
@@ -4005,7 +4016,7 @@ async function handleChat({
         } : null,
         retryAfter: safeNaviText(error.retryAfter || "", 40),
         fallbackModelsTried: Number(error.fallbackModelsTried) || 0,
-        providerDiagnostic: isGraphicTestRequest && error?.provider === "openrouter" ? {
+        providerDiagnostic: (isGraphicTestRequest || isGraphicDesignPlanRequest) && error?.provider === "openrouter" ? {
           status: Number(error.httpStatus) || null,
           code: safeNaviText(error.providerCode || "", 80),
           message: safeNaviText(error.providerMessage || error.message || "", 240),
