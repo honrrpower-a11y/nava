@@ -25,7 +25,7 @@ test('each semantic entity is instructed to render on an independent transparent
   assert.ok(mainScript.includes('روابط داخل/روی/کنار'));
 });
 
-test('storyboard mode splits a narrative into validated sequential scenes with continuity constraints', () => {
+test('storyboard mode splits a narrative into validated sequential scenes with topic-driven continuity', () => {
   assert.ok(html.includes('id="storyPrompt"'));
   assert.ok(html.includes('id="buildStoryboard"'));
   assert.ok(html.includes('id="storyboardFrames"'));
@@ -34,23 +34,24 @@ test('storyboard mode splits a narrative into validated sequential scenes with c
   assert.ok(mainScript.includes('function validateStoryboard'));
   assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
   assert.ok(mainScript.includes('قفل تداوم بصری برای تمام صحنه‌ها'));
-  assert.ok(mainScript.includes('همین آشپز و همین محیط فقط یک‌بار طراحی می‌شوند'));
+  assert.ok(mainScript.includes('تمام سوژه‌های ثابت و محیط فقط یک‌بار طراحی می‌شوند'));
+  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
 });
 
-test('storyboard defines a stable character identity bible across scenes', () => {
-  assert.ok(mainScript.includes('دفترچه هویت شخصیت'));
-  assert.ok(mainScript.includes('شناسه ثابت مانند CHARACTER_01'));
-  assert.ok(mainScript.includes('مرجع هویت ثابت و غیرقابل‌تغییر شخصیت‌ها'));
-  assert.ok(mainScript.includes('هیچ شخصیت جدید یا نسخه جایگزین نساز'));
+test('storyboard defines stable recurring-subject and environment bibles without inventing people', () => {
+  assert.ok(mainScript.includes('SUBJECT_BIBLE'));
+  assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
+  assert.ok(mainScript.includes('شناسه ثابت'));
+  assert.ok(mainScript.includes('اگر شخصیت انسانی در داستان نیست، NONE بنویس و انسان نساز'));
+  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
 });
 
-test('NAVI storyboard prompts enforce exactly two connected human hands and assign each a scene role', () => {
-  assert.ok(mainScript.includes('دقیقاً دو بازو و دو دست متعلق به همان بدن بساز'));
+test('NAVI storyboard applies full human anatomy only when the story contains a human', () => {
+  assert.ok(mainScript.includes('دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو پای متصل'));
   assert.ok(mainScript.includes('هیچ دست اضافه، تکراری، شناور یا جدا از بدن نساز'));
   assert.ok(mainScript.includes('مسیر اتصال هر دست باید بدون گسست از شانه به بازو، آرنج، ساعد، مچ و کف دست ادامه داشته باشد'));
-  assert.ok(mainScript.includes('قانون قطعی آناتومی برای هر شخصیت انسانی'));
-  assert.ok(mainScript.includes('جای دقیق دست چپ و دست راست را جداگانه تعیین کن'));
-  assert.ok(mainScript.includes('برای هرکدام فقط یک وظیفه روشن بنویس'));
+  assert.ok(mainScript.includes('اگر شخصیت انسانی وجود دارد'));
+  assert.ok(mainScript.includes('اگر انسان وجود ندارد هیچ بدن انسانی نساز'));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -83,7 +84,7 @@ test('storyboard retries a failed scene in isolation and continues with remainin
   assert.ok(!handler.includes('video-studio.js'));
 });
 
-test('storyboard creates one immutable character/environment base and renders only per-scene transparent action overlays', () => {
+test('storyboard creates one immutable topic-driven subject/environment base and transparent action overlays', () => {
   assert.ok(html.includes('id="storyboardBasePreview"'));
   assert.ok(mainScript.includes('async function renderStoryboardBaseWithRetry'));
   assert.ok(mainScript.includes('function makeStoryboardOverlayAnalysisPrompt'));
@@ -91,7 +92,7 @@ test('storyboard creates one immutable character/environment base and renders on
   assert.ok(mainScript.includes('فقط یک‌بار تولید می‌شود'));
   assert.ok(mainScript.includes('لایه اتفاق متغیر'));
   assert.ok(mainScript.includes('بوم 1000×1000 و کاملاً شفاف است'));
-  assert.ok(mainScript.includes('مطلقاً آشپز، سر و صورت، بدن، دست‌ها، لباس، آشپزخانه'));
+  assert.ok(mainScript.includes('هیچ سوژه تکرارشونده، شخصیت، شیء ثابت یا عنصر محیطی موجود در تصویر پایه را دوباره رسم نکن'));
   assert.ok(mainScript.includes('مختصات دقیق و تغییرناپذیر'));
   assert.ok(mainScript.includes('composedContext.drawImage(baseCanvas,0,0)'));
   assert.ok(mainScript.includes('composedContext.drawImage(isolatedCanvas,0,0)'));
@@ -103,14 +104,13 @@ test('storyboard creates one immutable character/environment base and renders on
   assert.ok(handler.includes('baseAsset.plan,baseAsset.canvas'));
 });
 
-
-test('chef drift is rendered from separate character and kitchen layers after the original storyboard', () => {
+test('storyboard separates generic foreground subjects from the environment for motion', () => {
   assert.ok(html.includes('id="makePartsVideo"'));
-  assert.ok(html.includes('ساخت نسخه با حرکت ملایم آشپز'));
+  assert.ok(html.includes('ساخت نسخه با حرکت ملایم سوژه اصلی'));
   assert.ok(html.includes('id="storyboardMotionVideoPreview"'));
-  assert.ok(html.includes('async function renderStoryboardCharacterLayers'));
-  assert.ok(mainScript.includes('فقط همان آشپز/شخصیت انسانی'));
-  assert.ok(mainScript.includes('فقط محیط و اشیای غیرانسانی'));
+  assert.ok(mainScript.includes('async function renderStoryboardCharacterLayers'));
+  assert.ok(mainScript.includes('فقط سوژه‌های اصلی و تکرارشونده پیش‌زمینه را مطابق نقشه معنایی رسم کن'));
+  assert.ok(mainScript.includes('فقط محیط و عناصر ثابت پس‌زمینه را مطابق نقشه معنایی بازسازی کن'));
   assert.ok(mainScript.includes('storyboardBackgroundCanvas'));
   assert.ok(mainScript.includes('storyboardCharacterCanvas'));
   assert.ok(mainScript.includes('addStoryboardFrame(scene,index,imageUrl,overlayUrl)'));
@@ -182,16 +182,14 @@ test('new figure renderers and isolated sandbox remain syntactically valid', () 
   assert.doesNotThrow(() => new Function(sandbox));
 });
 
-test('storyboard locks the environment bible and requires complete full-body human anatomy', () => {
+test('storyboard locks topic-derived environment continuity and conditionally requires complete human anatomy', () => {
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
-  assert.ok(mainScript.includes('توصیف کامل محیط ENVIRONMENT_BIBLE را عیناً و بدون بازنویسی'));
-  assert.ok(mainScript.includes('موقعیت نسبی اجاق، کابینت، پنجره، سینک و پیشخوان در تمام صحنه‌ها ثابت بماند'));
-  assert.ok(mainScript.includes('آشپز باید تمام‌قد، با دو دست و دو پای متصل و طبیعی دیده شود'));
-  assert.ok(mainScript.includes('دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو کف پا/کفش'));
-  assert.ok(mainScript.includes('هر دو پا باید از لگن به ران، زانو، ساق، مچ و کف پا اتصال پیوسته داشته باشند'));
-  assert.ok(mainScript.includes('سر تا کف هر دو پا را در تصویر جا بده'));
+  assert.ok(mainScript.includes('محیط را فقط از موضوع واقعی استخراج کن'));
+  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
+  assert.ok(mainScript.includes('اگر شخصیت انسانی وجود دارد، دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو پای متصل بساز'));
+  assert.ok(mainScript.includes('هر دو پا، هر دو ساق و هر دو کفش/پا باید به همان بدن متصل باشند'));
+  assert.ok(mainScript.includes('اگر انسان وجود ندارد هیچ بدن انسانی نساز'));
 });
-
 
 test('hand-motion patch removes the complete original hand silhouette and both video previews share a dedicated output area', () => {
   const patchStart = mainScript.indexOf('function handMotionPatchInstruction');
