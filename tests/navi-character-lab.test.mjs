@@ -49,7 +49,7 @@ test('character controls and PNG export are wired to the live renderer', () => {
 });
 
 test('character identity supports gender, face shapes, hairstyle variety, detailed hands, and outfit silhouettes', () => {
-  for (const token of ["gender:['female','male','androgynous']", "faceShape:['oval','round','angular','heart']", "'braid'", "'bob'", "function drawHand(", "shoulderWidth=", "hipWidth=", "/suit|formal|کت.?شلوار/", "/dress|لباس.?مجلسی|پیراهن.?زنانه/", "/coat|lab|پزشک|آزمایشگاه/"]) {
+  for (const token of ["gender:['female','male','androgynous']", "faceShape:['oval','round','angular','heart']", "'braid'", "'bob'", "const drawHand=", "shoulderWidth=", "hipWidth=", "/suit|formal|کت.?شلوار/", "/dress|لباس.?مجلسی|پیراهن.?زنانه/", "/coat|lab|پزشک|آزمایشگاه/"]) {
     assert.ok(script.includes(token), 'missing character identity feature: ' + token);
   }
   assert.ok(script.includes('gender یکی از female/male/androgynous'));
