@@ -80,7 +80,7 @@ test('shirt and trouser colors apply consistently to both sides of the body', ()
 test('head orientation follows the torso lean during movement', () => {
   assert.ok(script.includes('function drawHead(x,y,blink,orientation=0,facing=-1)'));
   assert.ok(script.includes('ctx.rotate(orientation)'));
-  assert.ok(script.includes(',lean)'));
+  assert.ok(script.includes(',lean,-1)'));
   assert.ok(script.includes('setCharacterColor("shirt", "#RRGGBB")'));
   assert.ok(script.includes('setCharacterColor("pants", "#RRGGBB")'));
 });
