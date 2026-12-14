@@ -119,3 +119,16 @@ test('character library supports multiple independent editable profiles with acc
   assert.ok(script.includes('loadCharacterLibrary();wireCharacterLibrary();updateView()'));
   assert.ok(!script.includes('localStorage.setItem(TOKEN_KEY'));
 });
+
+test('Persian identity descriptors are deterministically mapped to full character traits', () => {
+  assert.ok(script.includes(/دختر|خانم|زن(?:انه)?/.source));
+  assert.ok(script.includes("next.gender='female'"));
+  assert.ok(script.includes("next.hairStyle='long'"));
+  assert.ok(script.includes("next.clothing='dress'"));
+  assert.ok(script.includes("next.age='older'"));
+  assert.ok(script.includes("next.facialHairColor='#d7d2c8'"));
+  assert.ok(script.includes("next.hair='#a9a69f'"));
+  assert.ok(script.includes("ctx.fillStyle=cfg.facialHairColor||cfg.hair"));
+  assert.ok(script.includes("if(cfg.age==='older')"));
+  assert.ok(script.includes("applyNaviCode(code);if(Object.keys(explicit).length)applyConfig(explicit)"));
+});
