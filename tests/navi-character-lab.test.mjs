@@ -155,7 +155,7 @@ test('chef role descriptions produce a recognizable chef hat and preserve the ro
 
 
 test('explicit role accessories are parsed, persisted, and rendered by the Canvas character engine', () => {
-  for (const token of ["if(/پزشک|دکتر|doctor|گوشی پزشکی|استتوسکوپ/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "hat:['boolean'],stethoscope:['boolean']", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(4,-12,17,16,4)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
+  for (const token of ["if(/پزشک(?:\\s|$)|دکتر|doctor/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "hat:['boolean'],stethoscope:['boolean']", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(-19,-13,17,16,5)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
 });
 
 test('role accessory language parsing produces the exact flags before any NAVI response', () => {
@@ -172,11 +172,40 @@ test('role accessory language parsing produces the exact flags before any NAVI r
   assert.equal(cap.hat, true);
 });
 
-test('direct NAVI assignments preserve all accessory flags and glasses render above hair', () => {
+test('direct NAVI assignments preserve accessory flags and glasses render as a foreground face overlay', () => {
   assert.ok(script.includes('(glasses|hat|stethoscope)'));
   assert.ok(script.includes("setCharacterFlag(\"'+boolKey+'\", '+boolValue+"));
-  const hairStart = script.indexOf("ctx.scale(cfg.hairDirection==='reverse'?-1:1,1)");
-  const hairEnd = script.indexOf("ctx.restore();ctx.restore()}\nfunction drawHuman(t)");
-  const glassesDraw = script.indexOf("if(cfg.glasses){ctx.strokeStyle='#202b33'");
-  assert.ok(glassesDraw > hairStart && glassesDraw < hairEnd, 'glasses must be drawn after hair and before leaving the head transform');
+  assert.ok(script.includes('function drawGlasses(rx,ry)'));
+  const hairRestore = script.indexOf("ctx.restore();if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}");
+  assert.ok(hairRestore >= 0, 'glasses must render after restoring the hair-direction transform');
+  assert.ok(script.includes("ctx.roundRect(-19,-13,17,16,5)"));
+  assert.ok(script.includes("ctx.roundRect(2,-13,17,16,5)"));
+});
+
+test('medical hat and stethoscope use visible foreground geometry without changing the base character', () => {
+  assert.ok(script.includes('function drawRoleHat(x,y,medical=false)'));
+  assert.ok(script.includes('ctx.translate(x,y-33*k)'));
+  assert.ok(script.includes('ctx.fillRect(-7.5*k,-12*k,15*k,5*k)'));
+  assert.ok(script.includes('function drawStethoscope(shoulder,hip)'));
+  assert.ok(script.includes('ctx.quadraticCurveTo(sx+18,sy+53,sx+16,sy+66)'));
+  assert.ok(script.includes('if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit))'));
+  assert.ok(script.includes('if(cfg.stethoscope)drawStethoscope(shoulder,hip)'));
+  assert.ok(script.includes('const base={x:570,y:458}'), 'base character geometry must remain unchanged');
+});
+
+test('explicit Persian accessory commands support both adding and removing individual accessories', () => {
+  const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
+  assert.ok(match);
+  const parse = new Function(match[0] + '; return parseExplicitCommand;')();
+  assert.deepEqual(parse('پزشک با عینک و کلاه پزشکی و گوشی پزشکی'), {
+    clothing: 'doctor', hat: true, stethoscope: true, glasses: true
+  });
+  assert.deepEqual(parse('عینک بردار، کلاه را حذف کن و گوشی پزشکی را بردار'), {
+    glasses: false, hat: false, stethoscope: false
+  });
+  assert.deepEqual(parse('پزشک بدون عینک و بدون گوشی پزشکی و بدون کلاه'), {
+    clothing: 'doctor', hat: false, stethoscope: false, glasses: false
+  });
+  assert.deepEqual(parse('گوشی پزشکی بذار'), { stethoscope: true });
+  assert.deepEqual(parse('گوشی پزشکی را بردار'), { stethoscope: false });
 });
