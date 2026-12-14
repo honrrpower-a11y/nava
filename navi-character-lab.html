@@ -102,7 +102,6 @@ const value=String(command||'').replace(/[ي]/g,'ی').replace(/[ك]/g,'ک').repl
 const colors=[['خاکستری روشن','#bfc5c9'],['قهوه ای','#8b5a2b'],['قهوه‌ای','#8b5a2b'],['طلایی','#d4af37'],['نارنجی','#e67e22'],['بنفش','#8e44ad'],['صورتی','#e8a0bf'],['خاکستری','#808080'],['مشکی','#26313b'],['سیاه','#26313b'],['سفید','#f4f0e5'],['زرد','#f4d03f'],['سبز','#22c55e'],['قرمز','#e74c3c'],['آبی','#2d91b9']];
 const color=colors.find(([name])=>value.includes(name));
 const next={};
-if(/آشپز|سرآشپز|chef|لباس آشپزی/.test(value)){next.clothing='chef';}
 if(color){const hair=/مو|موی/.test(value),beard=/ریش|سبیل/.test(value),pants=/شلوار/.test(value),shirt=/پیراهن|لباس|تیشرت|تی شرت|کت/.test(value);if(hair)next.hair=color[1];if(beard)next.facialHairColor=color[1];if(pants)next.pants=color[1];if(shirt)next.shirt=color[1];}
 if(/دختر|خانم|زن(?:انه)?/.test(value)){next.gender='female';next.hairDirection='reverse';if(!/مو|موی|کوتاه|بلند|فر|مجعد|دم.?اسبی|بافته/.test(value))next.hairStyle='long';if(!/لباس|پیراهن|مانتو|دامن|چادر/.test(value))next.clothing='dress';next.facialHair='none';}
 else if(/پسر|آقا|مرد(?:انه)?/.test(value))next.gender='male';
@@ -112,6 +111,7 @@ else if(/جوان|جوانی/.test(value))next.age='adult';
 if(/ریش سفید|ریش خاکستری|ریش جوگندمی/.test(value))next.facialHairColor='#d7d2c8';
 if(/موی سفید|مو سفید|موهای سفید|موی خاکستری|موهای خاکستری|مو جوگندمی/.test(value))next.hair='#d7d2c8';
 if(/بدون ریش|بی ریش/.test(value))next.facialHair='none';
+if(/آشپز|سرآشپز|chef|لباس آشپزی/.test(value))next.clothing='chef';
 return next;
 }
 function makeInstruction(command){return [
