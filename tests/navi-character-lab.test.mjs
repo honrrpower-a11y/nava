@@ -99,7 +99,7 @@ test('character face and eyes are mirrored toward the intended left-facing direc
   assert.ok(script.includes('function applyManualColorControl(key,color)'));
   assert.ok(script.includes("input.dispatchEvent(new Event('input',{bubbles:true}))"));
   assert.ok(script.includes("for(const key of ['skin','hair','shirt','pants'])$(key).addEventListener('input',e=>{cfg[key]=e.target.value;updateView()})"));
-  assert.ok(script.includes('applyManualColorChanges(explicit)'));
+  assert.ok(script.includes('function applyManualColorChanges(changes)'));
   assert.ok(script.includes('if(Object.keys(explicit).length)applyConfig(explicit)'));
   assert.ok(script.includes("['زرد','#f4d03f']"));
   assert.ok(script.includes('if(hair)next.hair=color[1]'));
