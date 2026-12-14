@@ -194,7 +194,7 @@ test('medical hat and stethoscope use visible foreground geometry without changi
 });
 
 test('explicit Persian accessory commands support both adding and removing individual accessories', () => {
-  const match = script.match(/function parseExplicitCommand\\(command\\)\\{[\\s\\S]*?\\nreturn next;\\n\\}/);
+  const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
   assert.ok(match);
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
   assert.deepEqual(parse('پزشک با عینک و کلاه پزشکی و گوشی پزشکی'), {
