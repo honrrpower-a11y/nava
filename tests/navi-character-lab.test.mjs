@@ -73,7 +73,7 @@ test('shirt and trouser colors apply consistently to both sides of the body', ()
   assert.ok(script.includes("leg('l',lh,lk,cfg.pants,false);leg('r',rh,rk,cfg.pants,true)"));
   assert.ok(script.includes("arm(shoulderL,la,le,garmentColor)"));
   assert.ok(script.includes("arm(shoulderR,ra,re,garmentColor)"));
-  assert.ok(script.includes("const garmentColor=isDoctor?cfg.coatColor:cfg.shirt;"));
+  assert.ok(script.includes("const garmentColor=isDoctor||isChef?cfg.coatColor:cfg.shirt;"));
   assert.ok(script.includes("ctx.fillStyle=cfg.coatColor;"));
   assert.ok(!script.includes("arm(shoulderL,la,le,'#26799c')"));
   assert.ok(!script.includes("leg('l',lh,lk,'#243b68',false)"));
@@ -248,4 +248,22 @@ test('applyConfig accepts boolean accessory flags and preserves untouched base c
 test('glasses are rendered after the hair-direction transform is restored but before the face transform closes', () => {
   assert.ok(script.includes("ctx.restore();if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}"));
   assert.ok(script.includes('const k=rx/29'));
+});
+
+test('chef coat color is applied uniformly to the chef jacket and apron', () => {
+  assert.ok(script.includes("isChef=/chef|آشپز|سرآشپز/.test(outfit)"));
+  assert.ok(script.includes("const garmentColor=isDoctor||isChef?cfg.coatColor:cfg.shirt;"));
+  assert.ok(script.includes("ctx.fillStyle=cfg.coatColor;ctx.beginPath();ctx.moveTo(shoulder.x-12,shoulder.y+12);"));
+  const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
+  assert.ok(match);
+  const parse = new Function(match[0] + '; return parseExplicitCommand;')();
+  assert.deepEqual(parse('آشپز با روپوش سبز'), { coatColor: '#22c55e', clothing: 'chef', hat: false, stethoscope: false });
+});
+
+test('male identity clears incompatible long-hair direction and applies locally without NAVI', () => {
+  const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
+  assert.ok(match);
+  const parse = new Function(match[0] + '; return parseExplicitCommand;')();
+  assert.deepEqual(parse('مرد'), { gender: 'male', hat: false, stethoscope: false, clothing: 'casual', hairDirection: 'normal', hairStyle: 'short' });
+  assert.ok(script.includes('ویژگی‌های پایه مرد بدون وابستگی به سرویس آنلاین اعمال شد.'));
 });
