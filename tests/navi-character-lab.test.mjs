@@ -143,7 +143,7 @@ test('female identity reverses hair placement independently from facial orientat
 test('explicit elderly male identity applies gray hair and beard colors through the color sanitizer', () => {
   assert.ok(script.includes("if(!/ریش|سبیل/.test(value))next.facialHairColor='#d7d2c8'"));
   assert.ok(script.includes("if(!/مو|موی/.test(value))next.hair='#a9a69f'"));
-  assert.ok(script.includes("if(['skin','hair','shirt','pants','shoes','facialHairColor'].includes(k)&&!(typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)))continue"));
+  assert.ok(script.includes("if(typeof value[key]==='string'&&/^#[0-9a-f]{6}$/i.test(value[key]))out[key]=value[key]"));
 });
 
 test('chef role descriptions produce a recognizable chef hat and preserve the role for the renderer', () => {
@@ -155,7 +155,7 @@ test('chef role descriptions produce a recognizable chef hat and preserve the ro
 
 
 test('explicit role accessories are parsed, persisted, and rendered by the Canvas character engine', () => {
-  for (const token of ["if(/پزشک(?:\\s|$)|دکتر|doctor/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "hat:['boolean'],stethoscope:['boolean']", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(-19,-13,17,16,5)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
+  for (const token of ["if(/پزشک(?:\\s|$)|دکتر|doctor/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "if(typeof value.hat==='boolean')out.hat=value.hat;", "if(typeof value.stethoscope==='boolean')out.stethoscope=value.stethoscope;", "if(typeof value.glasses==='boolean')out.glasses=value.glasses;", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(-19,-13,17,16,5)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
 });
 
 test('role accessory language parsing produces the exact flags before any NAVI response', () => {
