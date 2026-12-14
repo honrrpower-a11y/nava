@@ -66,3 +66,19 @@ test('character lab asks NAVI for direct JavaScript commands, never a JSON confi
   assert.ok(!script.includes('function findConfig('));
   assert.ok(script.includes('applyNaviCode(code)'));
 });
+
+test('shirt and trouser colors apply consistently to both sides of the body', () => {
+  assert.ok(script.includes("leg('l',lh,lk,cfg.pants,false);leg('r',rh,rk,cfg.pants,true)"));
+  assert.ok(script.includes("arm(shoulderL,la,le,cfg.shirt)"));
+  assert.ok(script.includes("arm(shoulderR,ra,re,cfg.shirt)"));
+  assert.ok(!script.includes("arm(shoulderL,la,le,'#26799c')"));
+  assert.ok(!script.includes("leg('l',lh,lk,'#243b68',false)"));
+});
+
+test('head orientation follows the torso lean during movement', () => {
+  assert.ok(script.includes('function drawHead(x,y,blink,orientation=0)'));
+  assert.ok(script.includes('ctx.rotate(orientation)'));
+  assert.ok(script.includes(',lean)'));
+  assert.ok(script.includes('setCharacterColor("shirt", "#RRGGBB")'));
+  assert.ok(script.includes('setCharacterColor("pants", "#RRGGBB")'));
+});
