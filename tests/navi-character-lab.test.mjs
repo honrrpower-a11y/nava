@@ -178,7 +178,7 @@ test('direct NAVI assignments preserve accessory flags and glasses render as a f
   assert.ok(script.includes('function drawGlasses(rx,ry)'));
   const hairRestore = script.indexOf("ctx.restore();if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}");
   assert.ok(hairRestore >= 0, 'glasses must render after restoring the hair-direction transform');
-  assert.ok(script.includes("ctx.roundRect(-19,-13,17,16,5)"));
+  assert.ok(script.includes("ctx.roundRect(-19*k,-13*k,17*k,16*k,5*k)"));
   assert.ok(script.includes("ctx.roundRect(2,-13,17,16,5)"));
 });
 
@@ -211,13 +211,13 @@ test('explicit Persian accessory commands support both adding and removing indiv
 });
 
 test('applyConfig accepts boolean accessory flags and preserves untouched base character settings', () => {
-  const sanitizeMatch = script.match(/function sanitizeCharacterConfig\\(value\\)\\{[\\s\\S]*?\\nfunction loadCharacterLibrary/);
+  const sanitizeMatch = script.match(/function sanitizeCharacterConfig\(value\)\{[\s\S]*?\nfunction loadCharacterLibrary/);
   assert.ok(sanitizeMatch, 'character config sanitizer must be extractable');
-  const sanitizeSource = sanitizeMatch[0].replace(/\\nfunction loadCharacterLibrary$/, '');
+  const sanitizeSource = sanitizeMatch[0].replace(/\nfunction loadCharacterLibrary$/, '');
   const defaults = { skin:'#d99b70', hair:'#26313b', shirt:'#2d91b9', pants:'#263f70', shoes:'#f5f1e8', age:'adult', gender:'androgynous', body:'average', stature:'average', faceShape:'oval', hairStyle:'short', facialHair:'none', facialHairColor:'#26313b', hat:false, stethoscope:false, hairDirection:'normal', clothing:'casual', expression:'friendly', glasses:false, headScale:1 };
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const sanitize = new Function('defaults', 'clamp', sanitizeSource + '; return sanitizeCharacterConfig;')({...defaults}, clamp);
-  const applyMatch = script.match(/function applyConfig\\(next\\)\\{[^\\n]*\\}/);
+  const applyMatch = script.match(/function applyConfig\(next\)\{[^\n]*\}/);
   assert.ok(applyMatch, 'applyConfig must be extractable');
   const factory = new Function('initialCfg', 'sanitizeCharacterConfig', 'updateView', 'clamp', 'defaults',
     'let cfg = initialCfg; ' + applyMatch[0] + '; return { applyConfig, getConfig: () => cfg };');
