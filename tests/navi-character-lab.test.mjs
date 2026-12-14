@@ -151,7 +151,7 @@ test('explicit elderly male identity applies gray hair and beard colors through 
 
 test('chef role descriptions produce a recognizable chef hat and preserve the role for the renderer', () => {
   assert.ok(script.includes("if(/آشپز|سرآشپز|chef|لباس آشپزی/.test(value)){next.clothing='chef';next.hat=false;next.stethoscope=false;}"));
-  assert.ok(script.includes("if(/معلم|آموزگار|teacher/.test(value))next.clothing='teacher';"));
+  assert.ok(script.includes("if(/معلم|آموزگار|teacher/.test(value)){next.clothing='teacher';next.hat=false;next.stethoscope=false;}"));
   assert.ok(script.includes('function drawChefHat(x,y)'));
   assert.ok(script.includes("if(/chef|آشپز|سرآشپز/.test(outfit))drawChefHat(head.x,head.y)"));
   assert.ok(script.includes('نقش شغلی را از توصیف حذف نکن'));
