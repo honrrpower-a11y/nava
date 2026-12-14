@@ -176,8 +176,8 @@ test('direct NAVI assignments preserve accessory flags and glasses render as a f
   assert.ok(script.includes('(glasses|hat|stethoscope)'));
   assert.ok(script.includes("setCharacterFlag(\"'+boolKey+'\", '+boolValue+"));
   assert.ok(script.includes('function drawGlasses(rx,ry)'));
-  const hairRestore = script.indexOf("ctx.restore();if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}");
-  assert.ok(hairRestore >= 0, 'glasses must render after restoring the hair-direction transform');
+  const hairRestore = script.indexOf("if(cfg.glasses)drawGlasses(rx,ry);ctx.restore()}");
+  assert.ok(hairRestore >= 0, 'glasses must render before restoring the head transform');
   assert.ok(script.includes("ctx.roundRect(-19,-13,17,16,5)"));
   assert.ok(script.includes("ctx.roundRect(2,-13,17,16,5)"));
 });
