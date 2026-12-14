@@ -1044,13 +1044,14 @@ design.addEventListener('click',async()=>{
   contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nدر انتظار کد ترسیم مستقل هر جزء...';
   setStatus('NAVI تعداد '+plan.entities.length+' جزء مستقل را شناسایی کرد؛ مرحلهٔ ۲: طراحی جداگانهٔ اجزاء و ترکیب صحنه...');
   let code=await requestCanvasCode(makeInstruction(userPrompt,plan),auth);
-  // A semantic human/animal cannot silently fall back to improvised primitives.
-  validateCharacterRendererUsage(code,plan);
   // Execute the first NAVI-authored drawing directly. A second model pass cannot inspect the rendered image and may degrade valid geometry.
-  try{await paintCode(code)}
-  catch(firstError){
-   setStatus('یکی از لایه‌های ترسیم خطا داشت؛ NAVI در حال اصلاح کد همان صحنه است...');
+  try{
+   validateCharacterRendererUsage(code,plan);
+   await paintCode(code);
+  }catch(firstError){
+   setStatus('کد شخصیت با موتور آناتومی سازگار نبود یا یکی از لایه‌ها خطا داشت؛ NAVI در حال اصلاح همان طرح است...');
    code=await repairCanvasCode(userPrompt,code,firstError,auth,plan);
+   validateCharacterRendererUsage(code,plan);
    await paintCode(code);
   }
   contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nکد ترسیم تولیدشده توسط NAVI:\n'+code;
