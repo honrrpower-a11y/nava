@@ -587,16 +587,69 @@ function extractStoryboard(value,depth=0){
  }
  return null;
 }
+function normalizeStoryboardContinuity(story){
+ if(!story||typeof story!=='object')return '';
+ const sections=[];
+ const add=(label,value)=>{
+  if(value==null)return;
+  const text=typeof value==='string'?value.trim():Array.isArray(value)?value.map(item=>typeof item==='string'?item:JSON.stringify(item)).join('\\n'):JSON.stringify(value);
+  if(text&&text!=='{}'&&text!=='[]')sections.push(label+': '+text);
+ };
+ if(typeof story.continuity==='string')add('دفترچه تداوم',story.continuity);
+ else if(story.continuity&&typeof story.continuity==='object')add('دفترچه تداوم',story.continuity);
+ for(const key of ['characterBible','character_bible','characters','characterDescriptions','character_descriptions'])add('دفترچه شخصیت‌ها',story[key]);
+ for(const key of ['environmentBible','environment_bible','environment','settingBible','setting_bible'])add('دفترچه محیط ثابت',story[key]);
+ for(const key of ['visualStyle','visual_style','styleGuide','style_guide','renderStyle','render_style','style'])add('سبک بصری ثابت',story[key]);
+ return [...new Set(sections)].join('\\n\\n').slice(0,9000);
+}
+function extractStoryboardContinuity(value,depth=0){
+ if(depth>6||value==null)return '';
+ if(typeof value==='object'){
+  const direct=normalizeStoryboardContinuity(value);
+  if(direct)return direct;
+  for(const key of ['reply','content','text','data','result','output','response']){
+   const found=extractStoryboardContinuity(value[key],depth+1);if(found)return found;
+  }
+  if(Array.isArray(value))for(const item of value){const found=extractStoryboardContinuity(item,depth+1);if(found)return found}
+  return '';
+ }
+ if(typeof value!=='string')return '';
+ const source=value.trim().replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'');
+ try{return extractStoryboardContinuity(JSON.parse(source),depth+1)}catch(_){}
+ return source.length>=80&&!source.startsWith('{')?source:'';
+}
 function validateStoryboard(story){
  if(!story||story.schema!=='nava.visual.storyboard.v1'||!Array.isArray(story.scenes)||story.scenes.length<2||story.scenes.length>4)throw new Error('NAVI باید داستان را به ۲ تا ۴ صحنه تقسیم کند.');
  if(typeof story.title!=='string'||!story.title.trim())throw new Error('عنوان توالی صحنه‌ها مشخص نیست.');
- if(typeof story.continuity!=='string'||!story.continuity.trim())throw new Error('توصیف ثابت شخصیت‌ها و سبک بصری در نقشه داستانی وجود ندارد.');
+ story.continuity=normalizeStoryboardContinuity(story);
+ if(story.continuity.length<80)throw new Error('توصیف ثابت شخصیت‌ها و سبک بصری در نقشه داستانی وجود ندارد.');
  const ids=new Set();
  for(const scene of story.scenes){
   if(!scene||typeof scene.id!=='string'||!scene.id.trim()||ids.has(scene.id)||typeof scene.title!=='string'||!scene.title.trim()||typeof scene.action!=='string'||!scene.action.trim()||typeof scene.visualPrompt!=='string'||!scene.visualPrompt.trim())throw new Error('یکی از صحنه‌ها شناسه، کنش یا توصیف بصری معتبر ندارد.');
   ids.add(scene.id);
  }
  return story;
+}
+async function requestStoryboardContinuity(userPrompt,story,auth){
+ const sceneContext=(story.scenes||[]).map((scene,index)=>({scene:index+1,title:scene.title,action:scene.action,visualPrompt:scene.visualPrompt})).slice(0,4);
+ const instruction=[
+  'برای نقشه داستانی زیر فقط دفترچه تداوم تصویری را تکمیل کن؛ صحنه‌ها را بازنویسی نکن و تصویر یا کد Canvas نساز.',
+  'فقط یک JSON معتبر و بدون Markdown با ساختار دقیق {"continuity":"..."} برگردان. مقدار continuity باید حداقل ۳ بخش روشن داشته باشد: CHARACTER_BIBLE، ENVIRONMENT_BIBLE و VISUAL_STYLE.',
+  'CHARACTER_BIBLE: برای هر شخصیت تکرارشونده شناسه ثابت و ویژگی‌های قابل مشاهده و مشخص چهره، مو، سن ظاهری، تناسب اندام و لباس/رنگ لباس را تعریف کن. اگر کاربر ویژگی ظاهری نداده، یک طراحی ساده و معقول انتخاب کن و همان را در تمام صحنه‌ها ثابت نگه دار.',
+  'ENVIRONMENT_BIBLE: مکان، چیدمان و ۳ تا ۵ نشانه مکانی ثابت و جای نسبی آن‌ها را تعریف کن؛ فقط عناصری را انتخاب کن که با موضوع و صحنه‌ها سازگارند.',
+  'VISUAL_STYLE: سبک تصویرسازی، میزان واقع‌گرایی، جنس بافت، پالت رنگ، نور، زاویه و فاصله دوربین را دقیق و ثابت تعریف کن.',
+  'این دفترچه باید مستقل و قابل استفاده برای تمام صحنه‌ها باشد؛ فقط متن داخل مقدار continuity قرار بگیرد.',
+  'موضوع کاربر: '+String(userPrompt||'').slice(0,1200),
+  'عنوان داستان: '+String(story.title||'').slice(0,300),
+  'صحنه‌ها: '+JSON.stringify(sceneContext).slice(0,6500)
+ ].join('\\n\\n');
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+ let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تکمیلی دفترچه تداوم قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست دفترچه تداوم تصویری را تکمیل کند.');
+ const continuity=extractStoryboardContinuity(data);
+ if(continuity.length<80)throw new Error('NAVI در پاسخ تکمیلی هم دفترچه شخصیت، محیط و سبک را کامل نکرد.');
+ return continuity;
 }
 async function requestStoryboardOutline(userPrompt,auth){
  const instruction=[
@@ -614,8 +667,15 @@ async function requestStoryboardOutline(userPrompt,auth){
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
-  try{return validateStoryboard(extractStoryboard(data));}
-  catch(error){lastError={message:error.message,rawReply:data.reply||data.result||''};}
+  try{
+   const story=extractStoryboard(data);
+   if(!story)throw new Error('ساختار نقشه داستانی NAVI قابل استخراج نیست.');
+   story.continuity=normalizeStoryboardContinuity(story);
+   if(story.continuity.length<80){
+    story.continuity=await requestStoryboardContinuity(userPrompt,story,auth);
+   }
+   return validateStoryboard(story);
+  }catch(error){lastError={message:error.message,rawReply:data.reply||data.result||''};}
  }
  throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
 }
