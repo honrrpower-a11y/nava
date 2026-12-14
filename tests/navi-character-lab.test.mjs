@@ -73,7 +73,7 @@ test('shirt and trouser colors apply consistently to both sides of the body', ()
   assert.ok(script.includes("leg('l',lh,lk,cfg.pants,false);leg('r',rh,rk,cfg.pants,true)"));
   assert.ok(script.includes("arm(shoulderL,la,le,garmentColor)"));
   assert.ok(script.includes("arm(shoulderR,ra,re,garmentColor)"));
-  assert.ok(script.includes("const garmentColor=isDoctor?'#f7f8f4':isTeacher?'#536b7b':cfg.shirt"));
+  assert.ok(script.includes("const garmentColor=cfg.shirt;"));
   assert.ok(!script.includes("arm(shoulderL,la,le,'#26799c')"));
   assert.ok(!script.includes("leg('l',lh,lk,'#243b68',false)"));
 });
@@ -150,7 +150,7 @@ test('explicit elderly male identity applies gray hair and beard colors through 
 });
 
 test('chef role descriptions produce a recognizable chef hat and preserve the role for the renderer', () => {
-  assert.ok(script.includes("if(/آشپز|سرآشپز|chef|لباس آشپزی/.test(value))next.clothing='chef';"));
+  assert.ok(script.includes("if(/آشپز|سرآشپز|chef|لباس آشپزی/.test(value)){next.clothing='chef';next.hat=false;next.stethoscope=false;}"));
   assert.ok(script.includes("if(/معلم|آموزگار|teacher/.test(value))next.clothing='teacher';"));
   assert.ok(script.includes('function drawChefHat(x,y)'));
   assert.ok(script.includes("if(/chef|آشپز|سرآشپز/.test(outfit))drawChefHat(head.x,head.y)"));
