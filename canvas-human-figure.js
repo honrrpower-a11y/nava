@@ -35,8 +35,8 @@ function drawHumanFigure(ctx, options){
  const validSegment=(a,b,max)=>validJoint(b)&&Math.hypot(b[0]-a[0],b[1]-a[1])<=max;
  const articulated=(value,base,max1,max2)=>{
   if(!Array.isArray(value)||value.length!==3)return base;
-  const [anchor,elbow,wrist]=value;
-  if(!validJoint(anchor)||Math.hypot(anchor[0]-base[0][0],anchor[1]-base[0][1])>3)return base;
+  const [,elbow,wrist]=value;
+  // Ignore NAVI's proposed shoulder/hip: the anatomical anchor always comes from the body preset.
   if(!validSegment(base[0],elbow,max1)||!validSegment(elbow,wrist,max2))return base;
   return [base[0],elbow,wrist];
  };
