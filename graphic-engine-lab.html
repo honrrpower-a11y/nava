@@ -20,7 +20,7 @@ label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-he
 <section class="panel">
 <label for="topic">موضوع تصویر</label><textarea id="topic" maxlength="160" placeholder="مثلاً: کتاب سبز یا کوهستان برفی">کتاب سبز</textarea>
 <div class="examples"><button class="alt" data-example="کتاب سبز">کتاب سبز</button><button class="alt" data-example="کوهستان برفی هنگام طلوع">کوهستان برفی</button><button class="alt" data-example="کتاب باز روی میز">کتاب باز</button><button class="alt" data-example="تخم‌مرغ نیمرو در ماهیتابه روی اجاق">نیمرو در ماهیتابه</button><button class="alt" id="contractDemo">آزمون قرارداد عمومی: چراغ مطالعه</button><button class="alt" id="autoPlanDemo">طراح خودکار: چراغ مطالعه</button></div>
-<div class="actions"><button id="draw">طراحی تصویر</button><button class="alt" id="download">ذخیره PNG</button></div>
+<div class="actions"><button id="draw">طراحی تصویر</button><button class="alt" id="download">ذخیره PNG</button><button id="sendToVideo" disabled>ارسال تصویر به استودیوی ویدیو</button></div>
 <div class="canvas-wrap"><canvas id="art" width="1000" height="1000" aria-label="پیش‌نمایش تصویر تولیدشده"></canvas></div>
 <div class="status" id="status" aria-live="polite">آمادهٔ طراحی؛ یک موضوع وارد کن.</div><pre id="contractOutput" dir="ltr" style="white-space:pre-wrap;overflow:auto;max-height:260px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#00000008;font:12px/1.6 monospace;display:none"></pre>
 <p class="note">محدودهٔ این نمونهٔ اولیه عمداً محدود است: نمونه‌های کتاب، کوهستان و نیمرو قاعده‌محورند؛ طراح خودکار قرارداد فعلاً چراغ مطالعه را تحلیل می‌کند. برای موضوع ناشناخته، به‌جای ساختن شکل‌های بی‌ربط پیام عدم پشتیبانی می‌دهد. این یک موتور قاعده‌محور اولیه است، نه ادعای فهم عمومی همهٔ اشیای جهان.</p>
@@ -29,7 +29,9 @@ label{display:block;font-weight:700;margin-bottom:8px}textarea{width:100%;min-he
 <script>
 (()=>{'use strict';
 const canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),input=document.getElementById('topic'),status=document.getElementById('status');
-const W=1000,H=1000;
+const W=1000,H=1000,sendToVideoButton=document.getElementById('sendToVideo');
+let exportReady=false;
+function setExportReady(ready){exportReady=!!ready;if(sendToVideoButton)sendToVideoButton.disabled=!exportReady;}
 function bg(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f8f2e4');g.addColorStop(1,'#e4d7bb');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.save();ctx.globalAlpha=.12;for(let i=0;i<18;i++){ctx.strokeStyle='#a18d69';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(60+i*54,0);ctx.lineTo(60+i*54,H);ctx.stroke()}ctx.restore()}
 function path(points,fill,stroke=null,width=3){ctx.beginPath();points(ctx);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 function shadow(x,y,rx,ry,alpha=.2){ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,rx*.08,0,0,rx);g.addColorStop(0,'rgba(30,27,19,'+alpha+')');g.addColorStop(1,'rgba(30,27,19,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.fill();ctx.restore()}
@@ -147,14 +149,30 @@ document.getElementById('autoPlanDemo').addEventListener('click',()=>{input.valu
 
 function render(){const t=input.value.trim();if(!t){status.textContent='ابتدا موضوع را بنویس.';return}
 ctx.clearRect(0,0,W,H);
-if(/کتاب/.test(t)){book(true,/باز|گشوده|صفحه/.test(t));status.textContent='طراحی مستقل Canvas انجام شد: ساختار کتاب از قواعد هندسی موتور ساخته شد؛ NAVI و مدل بیرونی دخالت نداشتند.';return}
-if(/تخم.?مرغ|نیمرو|املت|ماهیتابه|تابه|eggs?|omelet/i.test(t)){friedEgg();status.textContent='طراحی مستقل Canvas انجام شد: تخم‌مرغ، زرده، ماهیتابه و اجاق با اجزای معنایی مستقل رسم شدند.';return}
-if(/کوه|کوهستان|قله|mountain/i.test(t)){mountain(/برف|برفی|یخ|snow/i.test(t));status.textContent='طراحی مستقل Canvas انجام شد: منظرهٔ کوهستان از لایه‌های زمین، قله، برف و نور ساخته شد.';return}
-bg();status.textContent='این موضوع هنوز در واژگان بصری موتور تعریف نشده است. برای جلوگیری از نمایش شکل بی‌ربط، تصویری ساخته نشد.';
+if(/کتاب/.test(t)){book(true,/باز|گشوده|صفحه/.test(t));setExportReady(true);status.textContent='طراحی مستقل Canvas انجام شد: ساختار کتاب از قواعد هندسی موتور ساخته شد؛ NAVI و مدل بیرونی دخالت نداشتند.';return}
+if(/تخم.?مرغ|نیمرو|املت|ماهیتابه|تابه|eggs?|omelet/i.test(t)){friedEgg();setExportReady(true);status.textContent='طراحی مستقل Canvas انجام شد: تخم‌مرغ، زرده، ماهیتابه و اجاق با اجزای معنایی مستقل رسم شدند.';return}
+if(/کوه|کوهستان|قله|mountain/i.test(t)){mountain(/برف|برفی|یخ|snow/i.test(t));setExportReady(true);status.textContent='طراحی مستقل Canvas انجام شد: منظرهٔ کوهستان از لایه‌های زمین، قله، برف و نور ساخته شد.';return}
+bg();setExportReady(false);status.textContent='این موضوع هنوز در واژگان بصری موتور تعریف نشده است. برای جلوگیری از نمایش شکل بی‌ربط، تصویری ساخته نشد.';
 }
 document.getElementById('draw').addEventListener('click',render);
 document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.example;render()}));
 input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')render()});
 document.getElementById('download').addEventListener('click',()=>{const a=document.createElement('a');a.download='nava-independent-canvas.png';a.href=canvas.toDataURL('image/png');a.click()});
+sendToVideoButton.addEventListener('click',async()=>{
+ if(!exportReady){status.textContent='ابتدا یک تصویر معتبر طراحی کن.';return}
+ sendToVideoButton.disabled=true;
+ try{
+  const makeBlob=type=>new Promise(resolve=>canvas.toBlob(resolve,type,type==='image/jpeg'?.94:undefined));
+  let blob=await makeBlob('image/png'),extension='png';
+  if(!blob)throw new Error('ساخت فایل تصویر ناموفق بود.');
+  if(blob.size>2800000){blob=await makeBlob('image/jpeg');extension='jpg';}
+  if(!blob||blob.size>3800000)throw new Error('حجم تصویر برای انتقال امن بین صفحات زیاد است؛ ابتدا تصویر را ذخیره و در استودیوی ویدیو دستی وارد کن.');
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('خواندن تصویر ناموفق بود.'));reader.readAsDataURL(blob)});
+  sessionStorage.setItem('nava_canvas_video_import_v1',dataUrl);
+  localStorage.setItem('nava_active_page_v1','avPage');
+  status.textContent='تصویر آماده شد؛ در حال بازکردن استودیوی ویدیو…';
+  window.location.href='index.html';
+ }catch(error){status.textContent=error.message||'انتقال تصویر به استودیوی ویدیو ناموفق بود.';sendToVideoButton.disabled=!exportReady;}
+});
 render();
 })();</script></body></html>
