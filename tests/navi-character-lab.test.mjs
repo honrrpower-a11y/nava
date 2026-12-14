@@ -157,3 +157,25 @@ test('chef role descriptions produce a recognizable chef hat and preserve the ro
 test('explicit role accessories are parsed, persisted, and rendered by the Canvas character engine', () => {
   for (const token of ["if(/پزشک|دکتر|doctor|گوشی پزشکی|استتوسکوپ/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "hat:['boolean'],stethoscope:['boolean']", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(4,-12,17,16,4)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
 });
+
+test('role accessory language parsing produces the exact flags before any NAVI response', () => {
+  const match = script.match(/function parseExplicitCommand\\(command\\)\\{[\\s\\S]*?\\nreturn next;\\n\\}/);
+  assert.ok(match, 'explicit command parser must be extractable for behavioral tests');
+  const parse = new Function(match[0] + '; return parseExplicitCommand;')();
+  const teacher = parse('معلم با عینک');
+  assert.equal(teacher.glasses, true);
+  const doctor = parse('پزشک با روپوش سفید و گوشی پزشکی');
+  assert.equal(doctor.clothing, 'doctor');
+  assert.equal(doctor.hat, true);
+  assert.equal(doctor.stethoscope, true);
+  const cap = parse('پزشک با کلاه پزشکی');
+  assert.equal(cap.hat, true);
+});
+
+test('direct NAVI assignments preserve all accessory flags and glasses render above hair', () => {
+  assert.ok(script.includes('(glasses|hat|stethoscope)'));
+  assert.ok(script.includes("if(boolKey)return 'setCharacterFlag(\\"'+boolKey+'\\", '+boolValue+');';"));
+  const hairEnd = script.indexOf("ctx.restore();ctx.restore()}\\nfunction drawHuman(t)");
+  const glassesDraw = script.indexOf("if(cfg.glasses){ctx.strokeStyle='#202b33'");
+  assert.ok(glassesDraw >= 0 && glassesDraw < hairEnd, 'glasses must be drawn before leaving the head transform, after hair');
+});
