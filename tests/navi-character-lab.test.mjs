@@ -15,15 +15,16 @@ test('standalone NAVI character lab is syntactically valid and isolated from Vid
   assert.ok(!html.includes('navi-canvas-design.html</script>'));
 });
 
-test('NAVI text instructions produce constrained incremental character config changes', () => {
-  assert.ok(script.includes('nava.character.config.v1'));
-  assert.ok(script.includes('فقط ویژگی‌هایی را تغییر بده که کاربر گفته'));
+test('NAVI natural-language instructions produce constrained incremental JavaScript character commands', () => {
+  assert.ok(script.includes('فقط ویژگی‌هایی را تغییر بده که کاربر صریحاً خواسته است'));
+  assert.ok(script.includes('هیچ JSON، شیء تنظیمات، Markdown'));
+  assert.ok(script.includes('setCharacter("gender"'));
+  assert.ok(script.includes('setCharacterColor'));
   assert.ok(script.includes('isolatedContext:true'));
   assert.ok(script.includes('history:[]'));
   assert.ok(script.includes('saveToMemory:false'));
-  assert.ok(script.includes('applyConfig(result.changes)'));
+  assert.ok(script.includes('applyNaviCode(code)'));
 });
-
 test('character renderer applies body identity, clothing, face, and appearance settings', () => {
   for (const token of ['cfg.stature', 'cfg.body', 'cfg.age', 'cfg.hairStyle', 'cfg.facialHair', 'cfg.clothing', 'cfg.expression', 'cfg.glasses', 'cfg.headScale']) {
     assert.ok(script.includes(token), 'missing renderer support for ' + token);
@@ -52,7 +53,7 @@ test('character identity supports gender, face shapes, hairstyle variety, detail
   for (const token of ["gender:['female','male','androgynous']", "faceShape:['oval','round','angular','heart']", "'braid'", "'bob'", "const drawHand=", "shoulderWidth=", "hipWidth=", "/suit|formal|کت.?شلوار/", "/dress|لباس.?مجلسی|پیراهن.?زنانه/", "/coat|lab|پزشک|آزمایشگاه/"]) {
     assert.ok(script.includes(token), 'missing character identity feature: ' + token);
   }
-  assert.ok(script.includes('gender یکی از female/male/androgynous'));
+  assert.ok(script.includes('setCharacter("gender", "female|male|androgynous")'));
 });
 
 test('character lab asks NAVI for direct JavaScript commands, never a JSON config contract', () => {
