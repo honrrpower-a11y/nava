@@ -26,7 +26,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </div>
 <section class="panel storyboard">
  <h2>۳. ساخت توالی صحنه‌ها</h2>
- <p class="hint">یک اتفاق چندمرحله‌ای بنویس. NAVI ابتدا آشپز و محیط ثابت را فقط یک‌بار می‌سازد؛ سپس برای هر صحنه فقط لایه اتفاق جدید را طراحی می‌کند و روی همان تصویر پایه می‌گذارد. این آزمایش مستقل است و به استودیوی ویدیوی اصلی وصل نیست.</p>
+ <p class="hint">یک اتفاق چندمرحله‌ای بنویس. NAVI ابتدا سوژه‌ها و محیط ثابت را از موضوع تشخیص می‌دهد و فقط یک‌بار می‌سازد؛ سپس تغییرات هر صحنه را جداگانه طراحی می‌کند و روی همان تصویر پایه می‌گذارد. این آزمایش مستقل است و به استودیوی ویدیوی اصلی وصل نیست.</p>
  <textarea id="storyPrompt" maxlength="1800" placeholder="مثلاً: یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد."></textarea>
  <div class="examples"><button class="secondary" data-story-prompt="یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد." >کاشت نهال</button></div>
  <div class="actions"><button id="buildStoryboard">ساخت صحنه‌ها با NAVI</button></div>
@@ -79,7 +79,7 @@ async function renderCanvasVideo(animateParts=false){
  }
  const storyboardMotionReady=!!(storyboardBaseCanvas&&storyboardMotionPlan&&storyboardMotionPatchCanvas);
  const directMotionReady=!!(currentPlan&&countMotionGroups(currentPlan.scene.objects));
- if(animateParts?!storyboardMotionReady&&!directMotionReady:(!download||download.disabled)){videoMessage(animateParts?'ابتدا داستان آشپز را بساز تا تصویر پایه و گروه‌های متحرک آماده شوند.':'ابتدا تصویر را با NAVI طراحی کن.','error');return}
+ if(animateParts?!storyboardMotionReady&&!directMotionReady:(!download||download.disabled)){videoMessage(animateParts?'ابتدا داستان را بساز تا تصویر پایه و گروه‌های متحرک آماده شوند.':'ابتدا تصویر را با NAVI طراحی کن.','error');return}
  if(animateParts&&!storyboardMotionReady&&!directMotionReady){videoMessage('در طرح فعلی گروه متحرک معتبری وجود ندارد.','error');return}
  const MB=window.Mediabunny;
  if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){videoMessage('موتور رمزگذاری ویدیو بارگذاری نشده است. صفحه را تازه‌سازی کن و دوباره امتحان کن.','error');return}
@@ -809,7 +809,7 @@ function makeStoryboardOverlayInstruction(scenePrompt,overlayPlan,basePlan){
   'فقط اجزاء متغیر و تازه همین لحظه را مطابق نقشه معنایی رسم کن؛ جای آن‌ها را نسبت به لنگرهای ثابت تصویر پایه تعیین کن.',
   'هیچ سوژه تکرارشونده، شخصیت، شیء ثابت یا عنصر محیطی موجود در تصویر پایه را دوباره رسم نکن؛ این پیکسل‌ها از قبل وجود دارند و تکرارشان باعث دوگانگی می‌شود.',
   'پس‌زمینه را رنگ‌آمیزی نکن و هیچ مستطیل یا سطح پوشاننده‌ای نکش. فقط اشیای متغیر را با آلفای طبیعی روی بوم شفاف رسم کن تا بعداً روی تصویر پایه ترکیب شوند.',
-  'فرم واقعی و قابل‌شناسایی اشیاء، حجم، رنگ، نور و سایه را با Canvas API و منحنی‌های Bézier بساز؛ از نمادهای هندسی ساده به‌جای تخم‌مرغ یا غذا استفاده نکن. تمام اجزا باید داخل قاب باشند.',
+  'فرم واقعی و قابل‌شناسایی اشیاء، حجم، رنگ، نور و سایه را با Canvas API و منحنی‌های Bézier بساز؛ از نمادهای هندسی ساده به‌جای سوژه واقعی استفاده نکن. تمام اجزا باید داخل قاب باشند.',
   'اتفاق دقیق این لایه: '+String(scenePrompt||'').slice(0,1600)
  ].join('\\n\\n');
  if(instruction.length>10800){
