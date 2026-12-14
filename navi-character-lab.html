@@ -139,7 +139,7 @@ if(/ریش سفید|ریش خاکستری|ریش جوگندمی/.test(value))nex
 if(/موی سفید|مو سفید|موهای سفید|موی خاکستری|موهای خاکستری|مو جوگندمی/.test(value))next.hair='#d7d2c8';
 if(/بدون ریش|بی ریش/.test(value))next.facialHair='none';
 if(/آشپز|سرآشپز|chef|لباس آشپزی/.test(value))next.clothing='chef';
-if(/پزشک(?:\\s|$)|دکتر|doctor/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}
+if(/پزشک(?:\s|$)|دکتر|doctor/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}
 if(/کلاه پزشکی|کلاه دکتر|کلاه جراحی/.test(value)){next.clothing='doctor';next.hat=true;}
 if(/عینک/.test(value))next.glasses=true;
 if(/کلاه/.test(value))next.hat=true;
