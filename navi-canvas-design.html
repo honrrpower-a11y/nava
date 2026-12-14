@@ -607,11 +607,17 @@ async function requestStoryboardOutline(userPrompt,auth){
   'هر visualPrompt باید به‌تنهایی قابل فهم باشد و توصیف کامل محیط ENVIRONMENT_BIBLE را عیناً و بدون بازنویسی در خود داشته باشد؛ موقعیت نسبی اجاق، کابینت، پنجره، سینک و پیشخوان در تمام صحنه‌ها ثابت بماند. سپس شناسه شخصیت و تمام مشخصات چهره/لباس را از continuity عیناً تکرار کن. فقط کنش و ژست تغییر کند؛ محیط، چیدمان، پالت، نور و زاویه/فاصله دوربین تغییر نکنند. شخصیت انسانی باید تمام‌قد و با هر دو پای کامل در کادر باشد؛ سر، تنه، دو بازو، دو دست، دو ران، دو زانو، دو ساق و دو پا/کفش همگی قابل تشخیص و متصل به یک بدن باشند. هیچ پا یا کفشی حذف، ادغام، تکرار یا خارج از کادر نشود. اگر بخشی به‌علت زاویه یا وسیله پوشیده می‌شود، همان بخش پشت مانع بماند و عضو دیگری جای آن ساخته نشود.',
   'هیچ کد، توضیح یا متن بیرون از JSON ننویس. درخواست کاربر: '+String(userPrompt||'').slice(0,1400)
  ].join('\\n\\n');
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
- let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
- if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
- return validateStoryboard(extractStoryboard(data));
+ let lastError=null;
+ for(let attempt=0;attempt<2;attempt++){
+  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی فیلد continuity غیرخالی نداشت. کل JSON را از نو بساز و حتماً کلید continuity را در ریشه قرار بده؛ این فیلد باید دفترچه هویت شخصیت، محیط ثابت و سبک بصری را توصیف کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500);
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction+repair,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
+  try{return validateStoryboard(extractStoryboard(data));}
+  catch(error){lastError={message:error.message,rawReply:data.reply||data.result||''};}
+ }
+ throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
 }
 function addStoryboardFrame(scene,index,imageUrl,overlayUrl){
  storyboardImageFrames.push({scene,index,imageUrl,overlayUrl});
