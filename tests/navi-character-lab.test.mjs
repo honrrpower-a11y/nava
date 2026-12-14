@@ -175,7 +175,8 @@ test('role accessory language parsing produces the exact flags before any NAVI r
 test('direct NAVI assignments preserve all accessory flags and glasses render above hair', () => {
   assert.ok(script.includes('(glasses|hat|stethoscope)'));
   assert.ok(script.includes("setCharacterFlag(\"'+boolKey+'\", '+boolValue+"));
+  const hairStart = script.indexOf("ctx.scale(cfg.hairDirection==='reverse'?-1:1,1)");
   const hairEnd = script.indexOf("ctx.restore();ctx.restore()}\nfunction drawHuman(t)");
   const glassesDraw = script.indexOf("if(cfg.glasses){ctx.strokeStyle='#202b33'");
-  assert.ok(glassesDraw >= 0 && glassesDraw < hairEnd, 'glasses must be drawn before leaving the head transform, after hair');
+  assert.ok(glassesDraw > hairStart && glassesDraw < hairEnd, 'glasses must be drawn after hair and before leaving the head transform');
 });
