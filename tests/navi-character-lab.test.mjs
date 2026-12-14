@@ -105,3 +105,17 @@ test('character face and eyes are mirrored toward the intended left-facing direc
   assert.ok(script.includes('if(hair)next.hair=color[1]'));
   assert.ok(script.includes('if(shirt)next.shirt=color[1]'));
 });
+
+test('character library supports multiple independent editable profiles with account-scoped persistence', () => {
+  for (const token of ['id="characterSelect"', 'id="newCharacter"', 'id="duplicateCharacter"', 'id="deleteCharacter"', 'id="saveCharacter"', 'id="characterName"']) {
+    assert.ok(html.includes(token), 'missing character library control: ' + token);
+  }
+  for (const token of ['function accountScope()', 'nava_character_library_v1:', 'function sanitizeCharacterConfig(value)', 'function loadCharacterLibrary()', 'function persistCharacterLibrary()', 'characters.length>=30', 'active.config={...cfg}']) {
+    assert.ok(script.includes(token), 'missing isolated character library behavior: ' + token);
+  }
+  assert.ok(script.includes('function wireCharacterLibrary()'));
+  assert.ok(script.includes('activeCharacterId=chosen.id'));
+  assert.ok(script.includes('config:{...cfg}'));
+  assert.ok(script.includes('loadCharacterLibrary();wireCharacterLibrary();updateView()'));
+  assert.ok(!script.includes('localStorage.setItem(TOKEN_KEY'));
+});
