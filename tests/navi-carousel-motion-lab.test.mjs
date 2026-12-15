@@ -32,6 +32,9 @@ test('the same slide renderer powers PNG export and animated video capture',()=>
   assert.match(html,/canvas\.captureStream\(30\)/);
   assert.match(html,/new MediaRecorder\(stream/);
   assert.match(html,/function drawAt\(elapsed,canvas\)/);
+  assert.match(html,/<canvas id="animationCanvas"/);
+  assert.match(html,/const canvas=\$\('animationCanvas'\)/);
+  assert.match(html,/canvas\.hidden=false/);
   assert.match(html,/video\/webm/);
 });
 
