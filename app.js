@@ -310,7 +310,13 @@ function collectNaviStudioContext(pageId) {
     avPage: {
       task: selected("studioTask-av"),
       audience: value("studioAudience-av"),
-      brief: value("studioBrief-av")
+      brief: value("studioBrief-av"),
+      imagePrompt: value("navaImagePrompt"),
+      imageDetails: value("navaImageSubtitle"),
+      imageStyle: selected("navaImageStyle"),
+      imageFormat: selected("navaImageAspect"),
+      imagePalette: selected("navaImagePalette"),
+      hasReferenceImage: Boolean(document.getElementById("navaImageReference")?.files?.length)
     },
     seoPage: {
       task: selected("studioTask-seo"),
@@ -422,6 +428,7 @@ function syncNaviWidgetPlacement(pageId) {
 }
 
 function showPage(pageId) {
+  if (pageId === "imagePage") pageId = "avPage";
   if (!Array.from(pages).some(page => page.id === pageId)) return;
   if (navaAccessGateActive && pageId !== "homePage") return;
   const previousPageId = document.querySelector(".page.active")?.id || "";
@@ -434,12 +441,12 @@ function showPage(pageId) {
 
   const studioByPage = {
     logoPage: "طراحی لوگو", brandPage: "برندینگ",
-    contentPage: "تولید محتوا", socialPage: "مدیریت شبکه‌های اجتماعی", storyPage: "استوری‌ساز", imagePage: "استودیوی تصویر",
+    contentPage: "تولید محتوا", socialPage: "مدیریت شبکه‌های اجتماعی", storyPage: "استوری‌ساز",
     musicPage: "تولید موسیقی",
     articlePage: "مقاله و وبلاگ",
     officePage: "کارهای اداری و آفیس",
     composePage: "آهنگ‌سازی و نت‌نویسی",
-    avPage: "ویدئو و صدا",
+    avPage: "رسانه",
     seoPage: "سئو",
     adsPage: "تبلیغات",
     bizPage: "ابزارهای کسب‌وکار"
@@ -466,6 +473,31 @@ function showPage(pageId) {
     });
   }
 }
+
+function setNavaMediaTab(tabName) {
+  const tabs = Array.from(document.querySelectorAll("#avPage [data-media-tab]"));
+  const panels = Array.from(document.querySelectorAll("#avPage [data-media-panel]"));
+  if (!tabs.some(tab => tab.dataset.mediaTab === tabName)) return;
+  tabs.forEach(tab => {
+    const active = tab.dataset.mediaTab === tabName;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  panels.forEach(panel => {
+    panel.hidden = panel.dataset.mediaPanel !== tabName;
+  });
+}
+document.querySelectorAll("#avPage [data-media-tab]").forEach((tab, index, tabs) => {
+  tab.addEventListener("click", () => setNavaMediaTab(tab.dataset.mediaTab));
+  tab.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next = tabs[(index + (event.key === "ArrowLeft" ? 1 : -1) + tabs.length) % tabs.length];
+    next.focus();
+    setNavaMediaTab(next.dataset.mediaTab);
+  });
+});
 
 let naviStudioConversationSwitchVersion = 0;
 function naviStudioThreadStorageKey(pageId) {
@@ -5685,7 +5717,7 @@ improveStoryWithNavi?.addEventListener("click",()=>{
     setNaviWidgetOpen(false);
     if (naviWelcomeBubble) naviWelcomeBubble.hidden = true;
     const requestedStudio = new URLSearchParams(window.location.search).get("studio");
-    const studioPageIds = new Set(["logoPage", "brandPage", "contentPage", "composePage", "seoPage", "imagePage"]);
+    const studioPageIds = new Set(["logoPage", "brandPage", "contentPage", "composePage", "seoPage", "avPage", "imagePage"]);
     if (requestedStudio && studioPageIds.has(requestedStudio)) {
       showPage(requestedStudio);
       const cleanUrl = new URL(window.location.href);
