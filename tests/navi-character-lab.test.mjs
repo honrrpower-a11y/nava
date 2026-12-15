@@ -289,3 +289,16 @@ test('heavy body has a visibly expanded torso, limbs, belly contour, and chef ap
   assert.ok(script.includes('ctx.bezierCurveTo(shoulder.x+waistWidth*1.65'));
   assert.ok(script.includes("cfg.body==='heavy'?31:cfg.body==='broad'?25:17"));
 });
+
+
+test('long hairstyles render rear locks behind the face and keep the front hair cap above facial features', () => {
+  const head = script.slice(script.indexOf('function drawHead('), script.indexOf('function drawHuman('));
+  assert.ok(head.includes("const hasLongHair=['long','ponytail','braid','bob'].includes(cfg.hairStyle)"));
+  const rearLayer = head.indexOf('const hasLongHair=');
+  const faceLayer = head.indexOf('ctx.fillStyle=cfg.skin;');
+  const frontHairLayer = head.indexOf("else if(cfg.hairStyle==='long'");
+  assert.ok(rearLayer >= 0 && rearLayer < faceLayer, 'long side locks must be painted before the face');
+  assert.ok(frontHairLayer > faceLayer, 'front hair cap must remain above the face');
+  assert.ok(head.includes('rx-13,-ry*.34'), 'front cap should stay on the upper forehead, not descend over the face');
+  assert.ok(head.includes('ry+19'), 'long hair should extend behind the jawline');
+});
