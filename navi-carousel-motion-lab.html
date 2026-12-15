@@ -55,7 +55,7 @@ async function requestContent(userText){
  const auth=getToken();if(!auth)throw new Error('نشست ورود NAVI پیدا نشد یا منقضی شده است؛ ابتدا وارد NAVA شو.');
  let lastError=null;
  for(let attempt=0;attempt<2;attempt++){
-  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction(userText,attempt?'خروجی قبلی معتبر نبود: '+lastError+'. فقط JSON مطابق ساختار خواسته‌شده برگردان.':''),page:'carouselMotionStudio',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction(userText,attempt?'خروجی قبلی معتبر نبود: '+lastError+'. فقط JSON مطابق ساختار خواسته‌شده برگردان.':''),page:'contentPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
   const data=await response.json().catch(()=>({}));if(response.status===401||response.status===403)throw new Error('نشست NAVI معتبر نیست؛ دوباره وارد NAVA شو.');if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'دریافت محتوا از NAVI ناموفق بود.');
   try{const parsed=extractJson(data);if(!parsed)throw new Error('پاسخ NAVI به JSON اسلایدها تبدیل نشد.');return validateContent(parsed)}catch(error){lastError=error.message}
  }throw new Error(lastError||'ساخت محتوای کاروسل ناموفق بود.')
