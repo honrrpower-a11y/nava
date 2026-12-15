@@ -15,7 +15,7 @@ function extractPlan(value,depth=0){
  for(let start=0;start<s.length;start++){if(s[start]!=='{')continue;let level=0,q=false,e=false;for(let i=start;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}if(c==='"'){q=true;continue}if(c==='{')level++;else if(c==='}'&&--level===0){try{const p=JSON.parse(s.slice(start,i+1));if(p?.schema==='nava.visual.scene-plan.v1')return p}catch(_){}break}}}
  return null;
 }
-function validatePlan(p){
+function validatePlan(p,slide){
  if(!p||p.schema!=='nava.visual.scene-plan.v1'||!Array.isArray(p.entities)||p.entities.length<3||p.entities.length>10)throw new Error('تحلیل تصویر باید ۳ تا ۱۰ جزء واقعی و مستقل داشته باشد.');
  if(!Array.isArray(p.relations)||!p.relations.length)throw new Error('روابط مکانی اجزای تصویر مشخص نشده است.');
  if(!Array.isArray(p.itemMappings)||p.itemMappings.length!==slide.items.length)throw new Error('ارتباط تصویر با تک‌تک نکته‌های اسلاید مشخص نشده است.');
@@ -72,7 +72,7 @@ async function build(slide,auth,onProgress){
  let plan=null,lastError=null;
  for(let attempt=0;attempt<2;attempt++){
   const data=await post(analysisPrompt(slide)+(attempt?'\n\nاصلاح: '+lastError+'. فقط نقشه JSON معتبر را برگردان.':''),auth,false);
-  try{plan=validatePlan(extractPlan(data));break}catch(error){lastError=error.message;if(attempt===1)throw error}
+  try{plan=validatePlan(extractPlan(data),slide);break}catch(error){lastError=error.message;if(attempt===1)throw error}
  }
  if(onProgress)onProgress('رسم '+plan.entities.length+' جزء واقعی');
  let codeData=await post(codePrompt(slide,plan),auth,true);
