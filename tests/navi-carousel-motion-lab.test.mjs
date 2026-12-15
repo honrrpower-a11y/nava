@@ -110,3 +110,29 @@ test('visual animation starts independently of asynchronous audio initialization
   assert.doesNotMatch(body,/await\s+ensureAudio\(/);
   assert.match(body,/catch\(error\).*اجرای انیمیشن متوقف شد/s);
 });
+
+test('carousel slides reuse the semantic Canvas scene pipeline instead of relying only on a fixed icon catalog',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  for(const src of ['canvas-scene-engine.js','canvas-composition-brain.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-carousel-artwork.js'])assert.match(html,new RegExp('<script src="'+src.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"'));
+  assert.match(helper,/nava\.visual\.scene-plan\.v1/);
+  assert.match(helper,/۳ تا ۱۰ جزء واقعی و مستقل/);
+  assert.match(helper,/روابط مکانی/);
+  assert.match(helper,/canvasCode:\!\!canvasCode/);
+  assert.match(helper,/NavaCanvasCodeSandbox\.render\(code,artwork\)/);
+  assert.match(html,/NavaCarouselArtwork\.build\(slides\[i\],getToken\(\)/);
+  assert.match(html,/slide\.artwork/);
+  assert.match(html,/ctx\.drawImage\(slide\.artwork,artX,artY,artSize,artSize\)/);
+  assert.match(helper,/رنگ هر شیء باید طبیعی و مستقل از تم رابط باشد/);
+});
+test('food object colors remain semantic rather than inheriting the selected UI palette',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  assert.match(html,/ctx\.fillStyle='#E53935';ctx\.beginPath\(\);ctx\.ellipse\(0,s\*\.04/);
+  assert.match(html,/ctx\.fillStyle='#2F7D32'/);
+  assert.match(helper,/گوجه باید قرمز/);
+  assert.match(helper,/رنگ‌ها طبیعی و ثابت باشند و به تم رابط وابسته نباشند/);
+});
+
+test('semantic carousel artwork bridge has valid standalone JavaScript',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  assert.doesNotThrow(()=>new vm.Script(helper));
+});
