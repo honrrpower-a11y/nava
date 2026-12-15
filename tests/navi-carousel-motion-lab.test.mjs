@@ -45,3 +45,32 @@ test('NAVI output is validated before it is rendered',()=>{
   assert.match(html,/data\.slides\.length<3\|\|data\.slides\.length>7/);
   assert.match(html,/items\.length<2\|\|items\.length>4/);
 });
+
+test('mint green palette replaces the old forest-green option',()=>{
+  assert.match(html,/aria-label="سبز نعنایی"/);
+  assert.match(html,/data-bg1="#123d32" data-bg2="#176b55" data-accent="#a7f3d0"/);
+  assert.doesNotMatch(html,/aria-label="سبز جنگلی"/);
+});
+
+test('NAVI must return a semantic Canvas illustration for each content card',()=>{
+  assert.match(html,/itemVisuals/);
+  assert.match(html,/تصویرسازی‌های اسلاید/);
+  assert.match(html,/برای هر نکته دقیقاً یک یا دو تصویرسازی/);
+  assert.match(html,/function drawVisual\(ctx,visual,x,y,s\)/);
+  assert.match(html,/case 'word':case 'document':drawWordIcon/);
+  assert.match(html,/case 'chart':case 'graph':drawChartIcon/);
+  assert.match(html,/case 'egg':drawEggIcon/);
+  assert.match(html,/case 'tomato':drawTomatoIcon/);
+  assert.match(html,/case 'pan':drawPanIcon/);
+  assert.match(html,/case 'omelet':drawOmeletIcon/);
+  assert.match(html,/drawCardVisuals\(ctx,slide\.itemVisuals\[itemIndex\]/);
+});
+
+test('each card entrance plays a synthesized sound and video records the audio track',()=>{
+  assert.match(html,/async function ensureAudio\(\)/);
+  assert.match(html,/function playCardSound\(index\)/);
+  assert.match(html,/function triggerCardSounds\(elapsed,sounded\)/);
+  assert.match(html,/audio\.destination\.stream\.getAudioTracks\(\)/);
+  assert.match(html,/stream\.addTrack\(audioTrack\)/);
+  assert.match(html,/triggerCardSounds\(elapsed,sounded\)/);
+});
