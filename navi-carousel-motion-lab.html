@@ -60,11 +60,12 @@ function validateContent(data){
   const title=String(slide.title||'').trim(),tag=String(slide.tag||'').trim(),items=Array.isArray(slide.items)?slide.items.map(x=>String(x||'').trim()).filter(Boolean):[];
   if(!title||!tag||items.length<3||items.length>5)throw new Error('عنوان، برچسب یا نکته‌های اسلاید '+(index+1)+' ناقص است.');
   if(title.length>110||tag.length>48||items.some(x=>x.length>150))throw new Error('متن اسلاید '+(index+1)+' بیش از اندازه طولانی است.');
-  if(!Array.isArray(slide.itemVisuals)||slide.itemVisuals.length!==items.length)throw new Error('تصویرسازی‌های اسلاید '+(index+1)+' باید برای تک‌تک نکته‌ها مشخص شوند.');
-  const itemVisuals=slide.itemVisuals.map((group,itemIndex)=>{
+  // itemVisuals is only a legacy fallback icon layer. It must never block the
+  // semantic Canvas scene pipeline when NAVI omits it or names a richer object.
+  const rawVisuals=Array.isArray(slide.itemVisuals)&&slide.itemVisuals.length===items.length?slide.itemVisuals:items.map(()=>[]);
+  const itemVisuals=rawVisuals.map(group=>{
    const list=Array.isArray(group)?group:[group];
-   if(list.length>2)throw new Error('برای هر کارت حداکثر دو تصویر مرتبط مجاز است.');
-   return list.map(v=>{const kind=String(typeof v==='string'?v:v&&v.kind||'').toLowerCase().trim(),label=String(v&&v.label||'').trim();if(!supported.has(kind))throw new Error('نوع تصویرسازی پشتیبانی نمی‌شود: '+kind);return {kind,label:label.slice(0,32)}})
+   return list.slice(0,2).map(v=>{const kind=String(typeof v==='string'?v:v&&v.kind||'').toLowerCase().trim(),label=String(v&&v.label||'').trim();return supported.has(kind)?{kind,label:label.slice(0,32)}:null}).filter(Boolean)
   });
   return {tag,title,items,itemVisuals}
  });
@@ -75,7 +76,7 @@ function instruction(userText,correction){return [
 'درخواست کاربر: '+userText,
 'خروجی فقط یک JSON معتبر و بدون Markdown باشد: {"title":"عنوان کلی","slides":[{"tag":"برچسب کوتاه","title":"عنوان اسلاید","items":["نکته اول","نکته دوم"],"itemVisuals":[[{"kind":"word","label":"Word"}],[]]}]}',
 'بین ۳ تا ۷ اسلاید بساز. هر اسلاید ۳ تا ۵ نکته کوتاه، دقیق، مرتبط و غیرتکراری داشته باشد. ترتیب اسلایدها روایت منطقی داشته باشد: شروع، آموزش یا مراحل، جمع‌بندی یا اقدام بعدی.',
-'برای هر نکته در itemVisuals یک آرایه متناظر بساز؛ فقط وقتی شکل Canvas واقعاً قابل‌شناسایی و مرتبط است یک یا دو تصویر داخل آرایه قرار بده، و اگر شکل دقیق و قابل‌تشخیص نداری آرایه خالی [] بگذار. هر تصویر یک شیء با kind و label کوتاه باشد. kind فقط یکی از شناسه‌های دارای تصویرساز واقعی باشد: word, chart, table, document, spreadsheet, egg, tomato, pan, omelet, dizi, bowl, graph. هرگز حروف ناقص، مخفف، سه حرف اول عنوان یا نوشته تزئینی را به‌جای تصویر نساز.',
+'itemVisuals فقط لایهٔ اختیاریِ آیکون‌های ساده و قدیمی است و مبنای تشخیص یا ساخت تصویر اصلی نیست. اگر برای نکته یکی از نمادهای آمادهٔ word, chart, table, document, spreadsheet, egg, tomato, pan, omelet, dizi, bowl, graph مناسب بود حداکثر دو مورد بده؛ در غیر این صورت [] بگذار. هرگز به‌خاطر نبودن نماد آماده، سوژهٔ اصلی را حذف نکن یا درخواست را فاقد تصویر ندان. تصویر اصلی در مرحلهٔ جداگانه با تحلیل معنایی و Canvas از اجزای واقعی موضوع ساخته می‌شود.',
 'تصویر باید خودِ مفهوم همان نکته را نشان دهد، نه تزئین تصادفی. مثال: آموزش Word از word و table؛ گزارش آماری از chart و graph؛ آموزش املت از egg و tomato و pan و omelet؛ معرفی دیزی از dizi یا bowl. تصویرسازی‌ها باید شیء واقعی را نشان دهند، نه حروف. اگر برای نکته شکل مناسب و قابل‌شناسایی نداری، آرایه همان نکته را خالی بگذار؛ هیچ آیکون عمومی یا حرف ناقصی جای آن نساز. هرگز برای موضوع نامرتبط تخم‌مرغ یا ماهیتابه نساز. شناسه kind انگلیسی باشد و label فارسی یا نام رایج کوتاه باشد.',
 
 'زبان فارسی روان باشد مگر کاربر زبان دیگری خواسته باشد. از ادعاهای ساختگی و اطلاعات بی‌پشتوانه پرهیز کن. اگر موضوع غیرآموزشی است، ساختار را متناسب با هدف کاربر تغییر بده.',
