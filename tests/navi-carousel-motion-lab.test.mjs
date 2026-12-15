@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html=fs.readFileSync(new URL('../navi-carousel-motion-lab.html',import.meta.url),'utf8');
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
+
+test('carousel motion lab has valid standalone JavaScript',()=>{
+  assert.equal(scripts.length,1,'expected one inline application script');
+  assert.doesNotThrow(()=>new vm.Script(scripts[0]));
+});
+
+test('content is generated from the current user request through isolated NAVI context',()=>{
+  assert.match(html,/id="topic"/);
+  assert.match(html,/page:'carouselMotionStudio',isolatedContext:true,history:\[\],saveToMemory:false,canvasCode:false/);
+  assert.match(html,/function instruction\(userText,correction\)/);
+  assert.match(html,/درخواست کاربر: '\+userText/);
+  assert.doesNotMatch(html,/آموزش رسم جدول در word/);
+});
+
+test('background palettes and custom color are applied to rendered slides',()=>{
+  assert.ok((html.match(/class="swatch/g)||[]).length>=5);
+  assert.match(html,/id="customColor"/);
+  assert.match(html,/gradient.addColorStop\(0,theme.bg1\)/);
+  assert.match(html,/gradient.addColorStop\(1,theme.bg2\)/);
+});
+
+test('the same slide renderer powers PNG export and animated video capture',()=>{
+  assert.match(html,/renderSlide\(canvas,slide,index,slides.length,1\)/);
+  assert.match(html,/downloadCanvas\(canvas,'navi-slide-/);
+  assert.match(html,/canvas\.captureStream\(30\)/);
+  assert.match(html,/new MediaRecorder\(stream/);
+  assert.match(html,/function drawAt\(elapsed,canvas\)/);
+  assert.match(html,/video\/webm/);
+});
+
+test('NAVI output is validated before it is rendered',()=>{
+  assert.match(html,/function validateContent\(data\)/);
+  assert.match(html,/data\.slides\.length<3\|\|data\.slides\.length>7/);
+  assert.match(html,/items\.length<2\|\|items\.length>4/);
+});
