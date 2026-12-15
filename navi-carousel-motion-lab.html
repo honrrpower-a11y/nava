@@ -270,7 +270,7 @@ async function exportMp4(){
  try{
   const profile=chooseExportProfile(),canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,Quality}=await import('https://esm.sh/mediabunny');
-  source=new CanvasSource(canvas,{codec:'avc',quality:new Quality({bitrate:profile.bitrate}),transform:{width:profile.width,height:profile.height,frameRate:profile.fps}});
+  source=new CanvasSource(canvas,{codec:'avc',quality:new Quality({bitrate:profile.bitrate}),transform:{width:profile.width,height:profile.height,fit:'contain',frameRate:profile.fps}});
   const total=slides.length*DURATION,frameCount=Math.ceil(total*profile.fps);
   const audioBuffer=await buildCarouselAudio(total);
   const audioSource=new AudioBufferSource({codec:'aac',quality:new Quality({bitrate:96000}),transform:{numberOfChannels:1,sampleRate:24000}});
