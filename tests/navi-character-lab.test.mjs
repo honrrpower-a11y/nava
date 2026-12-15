@@ -106,8 +106,8 @@ test('character face and eyes are mirrored toward the intended left-facing direc
   assert.ok(script.includes('ظاهر معلم و عینک بدون وابستگی به سرویس آنلاین اعمال شد.'));
   assert.ok(script.includes('ارتباط با سرویس NAVI برقرار نشد'));
   assert.ok(script.includes("['زرد','#f4d03f']"));
-  assert.ok(script.includes('if(hair)next.hair=color[1]'));
-  assert.ok(script.includes('if(coat)next.coatColor=color[1];else if(shirt)next.shirt=color[1]'));
+  assert.ok(script.includes('if(hairColor)next.hair=hairColor'));
+  assert.ok(script.includes('if(coatColor)next.coatColor=coatColor;'));
 });
 
 test('character library supports multiple independent editable profiles with account-scoped persistence', () => {
