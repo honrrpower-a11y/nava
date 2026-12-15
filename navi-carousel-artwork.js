@@ -75,15 +75,23 @@ async function build(slide,auth,onProgress){
   try{plan=validatePlan(extractPlan(data),slide);break}catch(error){lastError=error.message;if(attempt===1)throw error}
  }
  if(onProgress)onProgress('رسم '+plan.entities.length+' جزء واقعی');
- let codeData=await post(codePrompt(slide,plan),auth,true);
- let code=String(codeData.reply||'').trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
- if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('NAVI کد مستقیم Canvas معتبر برنگرداند.');
  const human=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|آشپز/i.test(JSON.stringify(plan.entities));
  const animal=/animal|bird|cat|dog|wolf|horse|حیوان|پرنده|گربه|سگ|گرگ|اسب/i.test(JSON.stringify(plan.entities));
- if(human&&!/\bdrawHumanCharacter\s*\(/.test(code))throw new Error('تصویر آشپز/شخصیت باید از رندر آناتومی انسان استفاده کند.');
- if(animal&&!/\bdrawAnimalFigure\s*\(/.test(code))throw new Error('تصویر حیوان باید از رندر گونه‌محور استفاده کند.');
  const artwork=document.createElement('canvas');artwork.width=1000;artwork.height=1000;
- await window.NavaCanvasCodeSandbox.render(code,artwork);
+ let code='',rendered=false,lastRenderError='';
+ for(let attempt=0;attempt<2;attempt++){
+  if(onProgress)onProgress(attempt?'بازسازی همان صحنه؛ خروجی قبلی خالی یا کم‌جزئیات بود':'تولید تصویر Canvas');
+  const repair=attempt?'\n\nاصلاح اجباری: خروجی قبلی تقریباً خالی یا فقط پس‌زمینه بود و سوژه قابل مشاهده نداشت. همین صحنه و همان نقشه را دوباره رسم کن؛ سوژه اصلی را بزرگ و کامل در مرکز قاب قرار بده، چند جزء ضروری را با رنگ و مرز واضح رسم کن، از پس‌زمینه سفید/یکدست به‌تنهایی خودداری کن و حتماً جزئیات واقعی قابل مشاهده داشته باش.':'';
+  const codeData=await post(codePrompt(slide,plan)+repair,auth,true);
+  code=String(codeData.reply||'').trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
+  try{
+   if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('NAVI کد مستقیم Canvas معتبر برنگرداند.');
+   if(human&&!/\bdrawHumanCharacter\s*\(/.test(code))throw new Error('تصویر آشپز/شخصیت باید از رندر آناتومی انسان استفاده کند.');
+   if(animal&&!/\bdrawAnimalFigure\s*\(/.test(code))throw new Error('تصویر حیوان باید از رندر گونه‌محور استفاده کند.');
+   await window.NavaCanvasCodeSandbox.render(code,artwork);rendered=true;break;
+  }catch(error){lastRenderError=error.message||String(error);if(attempt===1)throw new Error('بازسازی همین صحنه هم ناموفق بود: '+lastRenderError)}
+ }
+ if(!rendered)throw new Error('تصویر قابل‌نمایش از صحنه ساخته نشد: '+lastRenderError);
  const itemArtworks=plan.itemMappings.map(mapping=>{
   const selected=plan.entities.filter(entity=>mapping.entityIds.includes(entity.id));
   const left=Math.max(0,Math.min(...selected.map(e=>e.position.x))-24),top=Math.max(0,Math.min(...selected.map(e=>e.position.y))-24);
