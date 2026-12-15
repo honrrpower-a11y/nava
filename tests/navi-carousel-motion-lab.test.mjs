@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const html=fs.readFileSync(new URL('../navi-carousel-motion-lab.html',import.meta.url),'utf8');
+const worker=fs.readFileSync(new URL('../modules/navi.js',import.meta.url),'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
 
 test('carousel motion lab has valid standalone JavaScript',()=>{
@@ -13,7 +14,8 @@ test('carousel motion lab has valid standalone JavaScript',()=>{
 
 test('content is generated from the current user request through isolated NAVI context',()=>{
   assert.match(html,/id="topic"/);
-  assert.match(html,/page:'carouselMotionStudio',isolatedContext:true,history:\[\],saveToMemory:false,canvasCode:false/);
+  assert.match(html,/page:'contentPage',isolatedContext:true,history:\[\],saveToMemory:false,canvasCode:false/);
+  assert.match(worker,/"contentPage"/);
   assert.match(html,/function instruction\(userText,correction\)/);
   assert.match(html,/درخواست کاربر: '\+userText/);
   assert.doesNotMatch(html,/آموزش رسم جدول در word/);
