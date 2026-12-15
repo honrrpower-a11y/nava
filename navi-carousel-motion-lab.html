@@ -28,7 +28,7 @@
 <script>
 (()=>{'use strict';
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',$=id=>document.getElementById(id),topic=$('topic'),status=$('status'),slidesRoot=$('slides'),videoStatus=$('videoStatus');
-let theme={bg1:'#0f172a',bg2:'#1e3a8a',accent:'#38bdf8'},slides=[],animationId=0,videoUrl='';
+let theme={bg1:'#0f172a',bg2:'#1e3a8a',accent:'#38bdf8'},slides=[],animationId=0,videoUrl='',audioContext=null,audioMaster=null,audioDestination=null;
 const W=1080,H=1350,DURATION=4.2;
 function setStatus(m,k){status.textContent=m;status.className='status '+(k||'')}function setVideoStatus(m,k){videoStatus.textContent=m;videoStatus.className='status '+(k||'')}
 function getToken(){for(const store of [localStorage,sessionStorage]){try{const value=store.getItem('nava_navi_session'),expiry=Number(store.getItem('nava_navi_expiry'));if(value&&Number.isFinite(expiry)&&expiry>Date.now())return value}catch(_){}}return null}
@@ -135,13 +135,34 @@ function renderAll(){
  $('slideCount').textContent=slides.length+' اسلاید آماده شد';$('play').disabled=false;$('record').disabled=false
 }
 function drawAt(elapsed,canvas){const total=slides.length*DURATION,t=Math.min(elapsed,total-.001),index=Math.min(Math.floor(t/DURATION),slides.length-1),local=t-index*DURATION;renderSlide(canvas,slides[index],index,slides.length,local/DURATION);return elapsed>=total}
-function playAnimation(shouldRecord){
- if(!slides.length)return;if(animationId)cancelAnimationFrame(animationId);const oldVideo=$('videoPreview');oldVideo.pause();oldVideo.hidden=true;$('videoDownload').hidden=true;
+async function ensureAudio(){
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return null;
+ try{
+  if(!audioContext){audioContext=new AudioCtor();audioMaster=audioContext.createGain();audioMaster.gain.value=.28;audioDestination=audioContext.createMediaStreamDestination();audioMaster.connect(audioContext.destination);audioMaster.connect(audioDestination)}
+  if(audioContext.state==='suspended')await audioContext.resume();
+  return {context:audioContext,output:audioMaster,destination:audioDestination}
+ }catch(_){return null}
+}
+function playCardSound(index){
+ if(!audioContext||!audioMaster||audioContext.state!=='running')return;
+ const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(560+((index%4)*75),now);osc.frequency.exponentialRampToValueAtTime(260+((index%3)*35),now+.13);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.22,now+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+.19);
+ osc.connect(gain);gain.connect(audioMaster);osc.start(now);osc.stop(now+.2)
+}
+function triggerCardSounds(elapsed,sounded){
+ slides.forEach((slide,slideIndex)=>slide.items.forEach((_,itemIndex)=>{
+  const key=slideIndex+':'+itemIndex,at=slideIndex*DURATION+.55+itemIndex*.28;
+  if(elapsed>=at&&!sounded.has(key)){sounded.add(key);playCardSound(itemIndex)}
+ }))
+}
+async function playAnimation(shouldRecord){
+ if(!slides.length)return;if(animationId)cancelAnimationFrame(animationId);const audio=await ensureAudio();const oldVideo=$('videoPreview');oldVideo.pause();oldVideo.hidden=true;$('videoDownload').hidden=true;
  const canvas=$('animationCanvas');canvas.width=W;canvas.height=H;canvas.hidden=false;const total=slides.length*DURATION,start=performance.now();let recorder=null,chunks=[],stream=null;
- if(shouldRecord){if(!canvas.captureStream||typeof MediaRecorder==='undefined'){setVideoStatus('ضبط ویدیو در این مرورگر پشتیبانی نمی‌شود.','error');return}stream=canvas.captureStream(30);const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));try{recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(error){stream.getTracks().forEach(t=>t.stop());setVideoStatus('ساخت ضبط‌کننده ویدیو ممکن نشد: '+error.message,'error');return}
-  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onerror=()=>setVideoStatus('ضبط ویدیو با خطا متوقف شد.','error');recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);oldVideo.src=videoUrl;oldVideo.hidden=false;canvas.hidden=true;$('videoDownload').href=videoUrl;$('videoDownload').hidden=false;setVideoStatus('ویدیو آماده شد؛ می‌توانی پیش‌نمایش یا دانلودش کنی.','good')};recorder.start(250);setVideoStatus('در حال ضبط ویدیوی '+Math.round(total)+' ثانیه‌ای...')
+ if(shouldRecord){if(!canvas.captureStream||typeof MediaRecorder==='undefined'){setVideoStatus('ضبط ویدیو در این مرورگر پشتیبانی نمی‌شود.','error');return}stream=canvas.captureStream(30);if(audio&&audio.destination&&audio.destination.stream){const audioTrack=audio.destination.stream.getAudioTracks()[0];if(audioTrack)stream.addTrack(audioTrack)}const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));try{recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(error){stream.getVideoTracks().forEach(t=>t.stop());setVideoStatus('ساخت ضبط‌کننده ویدیو ممکن نشد: '+error.message,'error');return}
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onerror=()=>setVideoStatus('ضبط ویدیو با خطا متوقف شد.','error');recorder.onstop=()=>{stream.getVideoTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);oldVideo.src=videoUrl;oldVideo.hidden=false;canvas.hidden=true;$('videoDownload').href=videoUrl;$('videoDownload').hidden=false;setVideoStatus('ویدیو آماده شد؛ می‌توانی پیش‌نمایش یا دانلودش کنی.','good')};recorder.start(250);setVideoStatus('در حال ضبط ویدیوی '+Math.round(total)+' ثانیه‌ای...')
  }else setVideoStatus('در حال پخش انیمیشن...');
- function frame(now){const elapsed=(now-start)/1000,finished=drawAt(elapsed,canvas);if(finished){if(recorder&&recorder.state==='recording')recorder.stop();else setVideoStatus('پیش‌نمایش انیمیشن تمام شد.','good');animationId=0;return}animationId=requestAnimationFrame(frame)}
+ const sounded=new Set();function frame(now){const elapsed=(now-start)/1000;triggerCardSounds(elapsed,sounded);const finished=drawAt(elapsed,canvas);if(finished){if(recorder&&recorder.state==='recording')recorder.stop();else setVideoStatus('پیش‌نمایش انیمیشن تمام شد.','good');animationId=0;return}animationId=requestAnimationFrame(frame)}
  animationId=requestAnimationFrame(frame)
 }
 $('generate').addEventListener('click',async()=>{const request=topic.value.trim();if(!request){setStatus('ابتدا موضوع یا درخواستت را بنویس.','error');return}const button=$('generate');button.disabled=true;setStatus('NAVI در حال تحلیل درخواست و ساخت محتوای اختصاصی است...');try{await document.fonts.ready;const result=await requestContent(request);slides=result.slides;renderAll();setStatus('محتوا بر اساس درخواستت ساخته شد. حالا می‌توانی PNG بگیری یا همان اسلایدها را به ویدیو تبدیل کنی.','good')}catch(error){setStatus(error.message||'ساخت محتوا ناموفق بود.','error')}finally{button.disabled=false}});
@@ -150,6 +171,6 @@ $('themes').querySelectorAll('.swatch').forEach(button=>button.addEventListener(
 function shade(hex,amount){const v=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,((v>>16)&255)+Math.round(255*amount))),g=Math.max(0,Math.min(255,((v>>8)&255)+Math.round(255*amount))),b=Math.max(0,Math.min(255,(v&255)+Math.round(255*amount)));return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
 $('customColor').addEventListener('input',e=>{const color=e.target.value;theme={bg1:color,bg2:shade(color,-.42),accent:shade(color,.48)};$('themes').querySelectorAll('.swatch').forEach(item=>item.classList.remove('active'));if(slides.length)renderAll()});
 $('play').addEventListener('click',()=>playAnimation(false));$('record').addEventListener('click',()=>playAnimation(true));
-window.addEventListener('beforeunload',()=>{if(animationId)cancelAnimationFrame(animationId);if(videoUrl)URL.revokeObjectURL(videoUrl)});
+window.addEventListener('beforeunload',()=>{if(animationId)cancelAnimationFrame(animationId);if(videoUrl)URL.revokeObjectURL(videoUrl);if(audioContext)audioContext.close()});
 })();
 </script></body></html>
