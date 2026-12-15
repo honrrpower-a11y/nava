@@ -70,7 +70,7 @@ test('each card entrance plays a synthesized sound and video records the audio t
   assert.match(html,/async function ensureAudio\(\)/);
   assert.match(html,/function playCardSound\(index\)/);
   assert.match(html,/function triggerCardSounds\(elapsed,sounded\)/);
-  assert.match(html,/audio\.destination\.stream\.getAudioTracks\(\)/);
+  assert.match(html,/audioDestination\.stream\.getAudioTracks\(\)/);
   assert.match(html,/stream\.addTrack\(audioTrack\)/);
   assert.match(html,/triggerCardSounds\(elapsed,sounded\)/);
 });
