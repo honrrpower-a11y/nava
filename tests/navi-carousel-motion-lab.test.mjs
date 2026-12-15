@@ -85,3 +85,13 @@ test('visual animation starts independently of asynchronous audio initialization
   assert.ok(body.indexOf('animationId=requestAnimationFrame(frame)')>body.indexOf('const audioReady=ensureAudio()'));
   assert.match(body,/catch\(error\).*اجرای انیمیشن متوقف شد/s);
 });
+
+
+test('animation progress reads the browser clock inside each frame and paints an initial frame',()=>{
+  const start=html.indexOf('function playAnimation(shouldRecord)');
+  const end=html.indexOf("$('generate').addEventListener",start);
+  const body=html.slice(start,end);
+  assert.match(body,/function frame\(\).*performance\.now\(\)-start/s);
+  assert.doesNotMatch(body,/function frame\(now\)/);
+  assert.match(body,/drawAt\(0,canvas\);\s*animationId=requestAnimationFrame\(frame\)/);
+});
