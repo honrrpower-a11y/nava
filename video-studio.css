@@ -386,3 +386,29 @@ body.light .nava-video-frame-tools{background:#fffdf8}
 .nava-video-book-test label{display:block;margin:8px 0 6px;color:#dce7f8;font-size:.88rem}
 .nava-video-book-test input{width:100%;box-sizing:border-box;border:1px solid rgba(145,170,210,.3);border-radius:10px;padding:11px 12px;background:#0d192b;color:#fff;font:inherit;direction:ltr;text-align:left}
 .nava-video-book-test .nava-video-actions{margin-top:10px}
+
+
+/* Unified NAVA Media Studio: shared image/video workspace and theme-aware controls. */
+#avPage>.studio-workspace{max-width:1240px;margin:0 auto}
+#avPage .studio-workspace-head{margin-bottom:18px}
+.nava-media-tabs{display:flex;gap:8px;align-items:center;margin:0 0 16px;padding:6px;border:1px solid var(--border);border-radius:14px;background:var(--panel2)}
+.nava-media-tab{flex:1;min-width:0;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-weight:800;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.nava-media-tab.is-active{background:var(--panel);color:var(--text);border-color:var(--border);box-shadow:var(--shadow)}
+.nava-media-tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nava-media-panel[hidden]{display:none!important}
+.nava-media-panel-heading{margin:0 0 14px;padding:0 2px}
+.nava-media-panel-heading h2{margin:0 0 5px;color:var(--text);font-size:clamp(18px,2.4vw,23px)}
+.nava-media-panel-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.85}
+.nava-media-test-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:42px}
+#avPage .nava-video-engine{margin-top:0;padding:clamp(14px,2vw,22px);background:var(--panel);border-color:var(--border);color:var(--text);box-shadow:var(--shadow)}
+#avPage .nava-video-engine p{color:var(--muted)}
+#avPage .nava-video-controls label,#avPage .nava-video-panel>label{color:var(--text)}
+#avPage .nava-video-controls input[type=file],#avPage .nava-video-controls input[type=text],#avPage .nava-video-controls select,#avPage .nava-video-panel textarea{background:var(--panel2);color:var(--text);border-color:var(--border);font:inherit}
+#avPage .nava-video-controls input::placeholder,#avPage .nava-video-panel textarea::placeholder{color:var(--muted)}
+#avPage .nava-video-work-actions,#avPage .nava-video-navi-result,#avPage .nava-video-result{border-color:var(--border)}
+#avPage .image-studio-layout{margin:0 0 28px;gap:clamp(12px,2vw,20px)}
+#avPage .image-studio-controls,#avPage .image-studio-preview-panel{padding:clamp(14px,2vw,22px);border-radius:16px}
+#avPage .image-studio-preview-panel{position:static}
+#avPage .image-studio-controls textarea,#avPage .image-studio-controls select,#avPage .image-studio-controls input{font:inherit}
+@media(max-width:850px){#avPage .image-studio-layout{grid-template-columns:1fr}#avPage .image-studio-preview-panel{grid-row:1}#avPage .image-studio-controls{grid-row:2}}
+@media(max-width:520px){.nava-media-tabs{gap:5px;padding:4px}.nava-media-tab{min-height:42px;padding:9px 10px;font-size:13px}#avPage .studio-workspace-head{align-items:flex-start}}
