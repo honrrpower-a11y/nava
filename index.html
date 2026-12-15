@@ -71,14 +71,14 @@
   <link rel="stylesheet" href="office-navi-guide.css?v=office-two-tabs-20261118-1">
   <link rel="stylesheet" href="office-workspace.css?v=office-back-to-top-20261118-1">
   <script src="navi-image-analysis.js?v=navi-hybrid-vision-20261124-1" defer></script>
-  <script src="app.js?v=image-orbit-fix-20261203-3" defer></script>
+  <script src="app.js?v=media-studio-unified-20261215-1" defer></script>
   <script src="seo-studio.js?v=seo-roadmap-quality-20261202-1" defer></script>
   <script src="seo-managed-sites.js?v=managed-sites-foundation-20261201-1" defer></script>
   <script src="office-navi-guide.js?v=office-back-to-top-20261118-1" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="logo-renderer.js?v=logo-persian-native-text-20261121-1" defer></script>
   <script src="logo-studio.js?v=logo-per-concept-visual-review-20261121-1" defer></script>
-  <link rel="stylesheet" href="video-studio.css?v=video-editor-final-export-20261125-1">
+  <link rel="stylesheet" href="video-studio.css?v=media-studio-unified-20261215-1">
   <link rel="stylesheet" href="video-editor.css?v=video-editor-text-overlay-20261125-1">
   <link rel="stylesheet" href="video-editor-effects.css?v=video-editor-effects-mix-20261126-1">
   <link rel="stylesheet" href="video-editor-guide.css?v=navi-video-editor-guide-20261126-1">
@@ -131,7 +131,7 @@
         <span class="nava-home-eyebrow">NAVA CREATIVE UNIVERSE</span>
         <h1>یک جهان، <span>بی‌نهایت ایده</span></h1>
         <p>به دنیای خلاق نوا خوش آمدی؛ مسیرت را انتخاب کن و ایده‌ات را به واقعیت نزدیک‌تر کن.</p>
-        <a href="navi-canvas-design.html" class="nava-canvas-design-entry" style="display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:12px 18px;border:1px solid rgba(101,201,155,.55);border-radius:14px;color:var(--text-color,#eaf5ef);background:rgba(35,104,77,.18);text-decoration:none;font-weight:700">✦ آزمایشگاه طراحی هوشمند NAVI <span style="font-size:12px;opacity:.75;font-weight:500">طراحی مستقل با Canvas</span></a>
+        
       </div>
 
       <div class="nava-orbit-stage" aria-label="مسیرهای اصلی استودیوی نوا">
@@ -194,10 +194,8 @@
         <div class="nava-orbit-item nava-orbit-item--story">
           <button class="nava-orbit-button" type="button" onclick="showPage('storyPage')" aria-label="ورود به استوری‌ساز"><span class="nava-orbit-icon" aria-hidden="true">▧</span><span class="nava-orbit-title">استوری‌ساز</span><span class="nava-orbit-caption">روایت تصویری</span></button>
         </div>
-        <div class="nava-orbit-item nava-orbit-item--image"><button class="nava-orbit-button" type="button" onclick="showPage('imagePage')" aria-label="ورود به استودیوی تصویر"><span class="nava-orbit-icon" aria-hidden="true">▣</span><span class="nava-orbit-title">استودیوی تصویر</span><span class="nava-orbit-caption">طراحی و ویرایش گرافیکی</span></button></div>
-        <div class="nava-orbit-item nava-orbit-item--media">
-          <button class="nava-orbit-button" type="button" onclick="showPage('avPage')" aria-label="ورود به استودیوی ویدئو و صدا"><span class="nava-orbit-icon" aria-hidden="true">▶</span><span class="nava-orbit-title">ویدئو و صدا</span><span class="nava-orbit-caption">تدوین، زیرنویس و صوت</span></button>
-        </div>
+        <div class="nava-orbit-item nava-orbit-item--media"><button class="nava-orbit-button" type="button" onclick="showPage('avPage')" aria-label="ورود به استودیوی رسانه"><span class="nava-orbit-icon" aria-hidden="true">▣</span><span class="nava-orbit-title">رسانه</span><span class="nava-orbit-caption">ساخت تصویر، انیمیشن و ویدیو</span></button></div>
+        
         <div class="nava-orbit-item nava-orbit-item--seo">
           <button class="nava-orbit-button" type="button" onclick="showPage('seoPage')" aria-label="ورود به استودیوی سئو"><span class="nava-orbit-icon" aria-hidden="true">⌕</span><span class="nava-orbit-title">سئو</span><span class="nava-orbit-caption">رشد در جست‌وجو</span></button>
         </div>
@@ -403,26 +401,6 @@
     </div>
   </section>
 
-<section class="page nava-studio-page" id="imagePage" data-studio-service="استودیوی تصویر">
-  <div class="studio-workspace image-studio-workspace">
-    <div class="studio-workspace-head"><div><span class="studio-kicker">NAVA IMAGE LAB / AI GENERATION</span><h1>استودیوی تصویر نوا</h1><p>تولید تصویر با هوش مصنوعی از توضیح متنی یا عکس مرجع؛ خروجی قابل دریافت با کیفیت بالا.</p></div><button class="btn-secondary" type="button" onclick="showPage('homePage')">بازگشت به استودیوها</button></div>
-    <div class="image-studio-layout">
-      <form id="navaImageForm" class="image-studio-controls">
-        <h2>تولید تصویر با هوش مصنوعی</h2>
-        <label for="navaImagePrompt">شرح دقیق تصویر موردنظر</label><textarea id="navaImagePrompt" rows="3" placeholder="مثلاً: یک تصویر تبلیغاتی واقع‌گرایانه از محصول روی میز چوبی، نور طبیعی پنجره، ترکیب‌بندی مینیمال و فضای خالی برای تیتر فارسی" required></textarea>
-        <label for="navaImageSubtitle">جزئیات تکمیلی (اختیاری)</label><textarea id="navaImageSubtitle" rows="2" placeholder="متن کوتاه، نکته آموزشی یا دعوت به اقدام"></textarea>
-        <label for="navaImageStyle">قالب طراحی</label><select id="navaImageStyle"><option value="poster">پوستر</option><option value="educational">آموزشی</option><option value="infographic">اینفوگرافیک</option><option value="product">معرفی محصول</option><option value="social">پست شبکه اجتماعی</option><option value="minimal">مینیمال</option><option value="editorial">مجله‌ای</option><option value="photographic">عکاسی واقع‌گرا</option><option value="bold">گرافیکی جسورانه</option></select>
-        <div class="image-studio-two-fields"><div><label for="navaImageAspect">ابعاد خروجی</label><select id="navaImageAspect"><option value="1:1">مربع ۱:۱</option><option value="9:16">استوری ۹:۱۶</option><option value="16:9">واید ۱۶:۹</option><option value="3:4">عمودی ۳:۴</option><option value="4:3">افقی ۴:۳</option><option value="3:2">عکاسی ۳:۲</option><option value="2:3">پوستر عمودی ۲:۳</option></select></div><div><label for="navaImagePalette">رنگ‌بندی</label><select id="navaImagePalette"><option value="nava">طلایی و آبی نوا</option><option value="warm">گرم و انرژی‌بخش</option><option value="cool">آبی و فیروزه‌ای</option><option value="mono">تک‌رنگ</option><option value="nature">طبیعت</option></select></div></div>
-        <label for="navaImageReference">عکس مرجع برای هدایت سبک یا ویرایش (اختیاری)</label><input id="navaImageReference" type="file" accept="image/jpeg,image/png,image/webp">
-        <div class="image-studio-two-fields"><div><label for="navaImageImageFit">نحوه استفاده از مرجع</label><select id="navaImageImageFit"><option value="reference">الهام بصری و حفظ جزئیات مهم</option><option value="edit">ویرایش بر اساس تصویر مرجع</option></select></div><div><label for="navaImageOverlay">تأکید خروجی</label><select id="navaImageOverlay"><option value="medium">تعادل و خوانایی</option><option value="light">جزئیات بصری بیشتر</option><option value="strong">کنتراست قوی</option></select></div></div>
-        <div class="image-studio-actions"><button class="btn-primary" id="navaImageGenerate" type="submit">تولید تصویر</button><button class="btn-secondary" id="navaImageReset" type="button">بازنشانی</button></div>
-        <div id="navaImageStatus" role="status" aria-live="polite">شرح تصویر را بنویس و تولید را بزن؛ برای نتیجه دقیق‌تر، جزئیات و عکس مرجع اضافه کن.</div>
-        <a id="navaImageDownload" class="btn-primary image-studio-download" hidden download="nava-design.png">دریافت تصویر نهایی</a>
-      </form>
-      <div class="image-studio-preview-panel"><div class="image-studio-preview-heading"><strong>پیش‌نمایش خروجی</strong><span>تصویر تولیدشده با هوش مصنوعی</span></div><div class="image-studio-canvas-wrap"><canvas id="navaImageCanvas" width="1080" height="1080" aria-label="پیش‌نمایش طرح"></canvas></div><p class="image-studio-note">NAVI شرح درخواست و عکس مرجع را به موتور تولید تصویر می‌فرستد. تصویر نهایی پس از دریافت پاسخ نمایش داده می‌شود؛ اگر سرویس در دسترس نباشد، خطای دقیق نمایش داده خواهد شد.</p></div>
-    </div>
-  </div>
-</section>
 <section class="page nava-studio-page" id="storyPage">
     <div class="studio-workspace">
       <div class="studio-workspace-head"><div><span class="studio-kicker">NAVA WORKSPACE / STUDIO</span><h1>استوری‌ساز نوا</h1><p>متن استوری را آماده کن، پیش‌نمایش بگیر و با کمک NAVI آن را بهبود بده.</p></div><button class="btn-secondary" type="button" onclick="showPage('homePage')">بازگشت به استودیوها</button></div>
@@ -705,14 +683,19 @@
       </div>
     </div>
   </section>
-  <section class="page nava-studio-page" id="avPage" data-studio-service="ویدئو و صدا">
+  <section class="page nava-studio-page" id="avPage" data-studio-service="رسانه">
     <div class="studio-workspace">
       <div class="studio-workspace-head">
-        <div><span class="studio-kicker">NAVA WORKSPACE / STUDIO</span><h1>استودیوی ویدئو و صدا</h1><p>برای طراحی سناریو، تدوین طرح تولید، متن گویندگی و برنامه‌ریزی پروژه‌های صوتی‌تصویری.</p></div>
+        <div><span class="studio-kicker">NAVA WORKSPACE / STUDIO</span><h1>استودیوی رسانه</h1><p>ساخت تصویر، انیمیشن و ویدیو با همراهی NAVI؛ از طراحی تا خروجی نهایی.</p></div>
         <button class="btn-secondary" type="button" onclick="showPage('homePage')">بازگشت به استودیوها</button>
       </div>
+      <div class="nava-media-tabs" role="tablist" aria-label="ابزارهای استودیوی رسانه">
+        <button class="nava-media-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="navaMediaVideoPanel" data-media-tab="video">ویدیو</button>
+        <button class="nava-media-tab" type="button" role="tab" aria-selected="false" aria-controls="imagePage" data-media-tab="image">تصویر</button>
+      </div>
+      <div id="navaMediaVideoPanel" class="nava-media-panel nava-media-video-panel" data-media-panel="video">
       <section class="nava-video-engine" id="navaVideoEngine" aria-labelledby="navaVideoEngineTitle">
-        <span class="studio-step">NAVA VIDEO WORKSPACE</span>
+        <span class="studio-step">ساخت و تدوین ویدیو</span>
         <h2 id="navaVideoEngineTitle">استودیوی ساخت و تدوین ویدئو</h2>
         <p>چند عکس و موسیقی خودت را وارد کن؛ NAVI سناریو و ترتیب پیشنهادی را طراحی می‌کند و موتور تدوین، پیش‌نمایش و خروجی را می‌سازد.</p>
 <div class="nava-video-tabs" role="tablist" aria-label="بخش‌های استودیوی ویدئو">
@@ -730,7 +713,7 @@
 <button type="button" class="nava-video-build-tab is-active" role="tab" aria-selected="true" data-build-mode="navi">ساخت با ناوی</button>
 <button type="button" class="nava-video-build-tab" role="tab" aria-selected="false" data-build-mode="manual">ساخت دستی</button>
 </div>
-<section class="nava-video-build-panel nava-video-navi-simple" data-build-panel="navi" role="tabpanel"><h3>استودیوی خلاقیت با NAVI</h3><p>فقط خواسته‌ات را بنویس؛ NAVI خودش روایت، سبک بصری، تعداد صحنه‌ها و طراحی را انتخاب می‌کند. عکس و موسیقی کاملاً اختیاری‌اند.</p><label for="navaVideoBrief">چه چیزی می‌خواهی بسازی؟</label><textarea id="navaVideoBrief" rows="4" maxlength="2400" placeholder="مثلاً: یک آموزش جذاب و مرحله‌به‌مرحله برای تهیه کیک خامه‌ای بساز..."></textarea><div class="nava-video-navi-media"><div><button class="nava-video-secondary" id="navaVideoNaviChoosePhotos" type="button">＋ افزودن عکس (اختیاری)</button><input id="navaVideoImage" type="file" accept="image/*" multiple hidden><button class="nava-video-secondary" id="navaVideoNaviChooseGif" type="button">＋ افزودن فایل GIF</button><input id="navaVideoGif" type="file" multiple hidden><span id="navaVideoNaviPhotosLabel">عکس‌ها و GIFهای اصلی که باید در ویدئو استفاده شوند.</span></div><div><button class="nava-video-secondary" id="navaVideoNaviChooseReference" type="button">＋ افزودن نمونه تصویری/ویدئویی (اختیاری)</button><input id="navaVideoReferenceMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden><span id="navaVideoReferenceStatus">برای الگوبرداری از سبک، ترکیب‌بندی و ریتم؛ جدا از عکس‌های اصلی ویدئو.</span></div><div><button class="nava-video-secondary" id="navaVideoNaviChooseMusic" type="button">♫ افزودن موسیقی (اختیاری)</button><input id="navaVideoMusic" type="file" accept="audio/*" hidden><span id="navaVideoNaviMusicLabel">اگر موسیقی انتخاب نکنی، ویدئو بدون موسیقی ساخته می‌شود.</span></div></div><div class="nava-video-actions"><button class="nava-video-primary" id="navaVideoAskNavi" type="button">طراحی و ساخت با NAVI</button><button class="nava-video-secondary" id="navaVideoGraphicTest" type="button">آزمایش گرافیک با NAVI</button><a class="nava-video-secondary" href="graphic-engine-lab.html" target="_blank" rel="noopener">آزمایش موتور مستقل Canvas</a></div><div class="nava-video-navi-result" id="navaVideoNaviResult" aria-live="polite">NAVI درخواستت را تحلیل می‌کند و مناسب‌ترین خروجی را طراحی می‌کند.</div></section>
+<section class="nava-video-build-panel nava-video-navi-simple" data-build-panel="navi" role="tabpanel"><h3>استودیوی خلاقیت با NAVI</h3><p>فقط خواسته‌ات را بنویس؛ NAVI خودش روایت، سبک بصری، تعداد صحنه‌ها و طراحی را انتخاب می‌کند. عکس و موسیقی کاملاً اختیاری‌اند.</p><label for="navaVideoBrief">چه چیزی می‌خواهی بسازی؟</label><textarea id="navaVideoBrief" rows="4" maxlength="2400" placeholder="مثلاً: یک آموزش جذاب و مرحله‌به‌مرحله برای تهیه کیک خامه‌ای بساز..."></textarea><div class="nava-video-navi-media"><div><button class="nava-video-secondary" id="navaVideoNaviChoosePhotos" type="button">＋ افزودن عکس (اختیاری)</button><input id="navaVideoImage" type="file" accept="image/*" multiple hidden><button class="nava-video-secondary" id="navaVideoNaviChooseGif" type="button">＋ افزودن فایل GIF</button><input id="navaVideoGif" type="file" multiple hidden><span id="navaVideoNaviPhotosLabel">عکس‌ها و GIFهای اصلی که باید در ویدئو استفاده شوند.</span></div><div><button class="nava-video-secondary" id="navaVideoNaviChooseReference" type="button">＋ افزودن نمونه تصویری/ویدئویی (اختیاری)</button><input id="navaVideoReferenceMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden><span id="navaVideoReferenceStatus">برای الگوبرداری از سبک، ترکیب‌بندی و ریتم؛ جدا از عکس‌های اصلی ویدئو.</span></div><div><button class="nava-video-secondary" id="navaVideoNaviChooseMusic" type="button">♫ افزودن موسیقی (اختیاری)</button><input id="navaVideoMusic" type="file" accept="audio/*" hidden><span id="navaVideoNaviMusicLabel">اگر موسیقی انتخاب نکنی، ویدئو بدون موسیقی ساخته می‌شود.</span></div></div><div class="nava-video-actions"><button class="nava-video-primary" id="navaVideoAskNavi" type="button">طراحی و ساخت با NAVI</button><a class="nava-video-secondary nava-media-test-link" href="navi-canvas-design.html">صفحه آزمایشی طراحی</a></div><div class="nava-video-navi-result" id="navaVideoNaviResult" aria-live="polite">NAVI درخواستت را تحلیل می‌کند و مناسب‌ترین خروجی را طراحی می‌کند.</div></section>
 <section class="nava-video-build-panel" data-build-panel="manual" role="tabpanel" hidden><h3>کنترل کامل ساخت ویدئو</h3><p>تنظیمات را خودت انتخاب کن؛ این مسیر کاملاً دستی است و ناوی تنظیمات را تغییر نمی‌دهد.</p><div id="navaVideoManualSettings" class="nava-video-manual-settings"><div class="nava-video-controls"><div><label for="navaVideoManualMotion">حرکت پیش‌فرض نوشته</label><select id="navaVideoManualMotion"><option value="cinematic">حرکت سینمایی چندلایه</option><option value="rise">ورود از پایین</option><option value="fade">محو و ظاهر شدن</option><option value="slide-right">ورود از راست</option><option value="slide-left">ورود از چپ</option><option value="type">نمایش مرحله‌ای</option><option value="none">بدون حرکت</option></select></div><div><label for="navaVideoFont">فونت نوشته</label><select id="navaVideoFont"><option value="Vazirmatn" selected>وزیرمتن — خوانا</option><option value="Noto Naskh Arabic">نسخ — کلاسیک</option><option value="Gulzar">گلزار — هنری</option><option value="IranNastaliq">ایران نستعلیق — شاعرانه</option><option value="Dima Shekasteh">دیما شکسته — نمایشی</option><option value="Tahoma, sans-serif">تاهوما — ساده</option></select></div></div></div><label for="navaVideoManualBrief">دستورهای دستی (اختیاری)</label><textarea id="navaVideoManualBrief" rows="3" maxlength="1200" placeholder="فرمان‌های قابل‌اعمال را وارد کن..."></textarea><button class="nava-video-secondary" id="navaVideoApplyBrief" type="button">اعمال دستورهای دستی</button></section>
 </section>
             </div>
@@ -770,14 +753,7 @@
           <p class="nava-video-hint" data-navi-hide>برای چند متن زیر هم، «افزودن لایه متن» را بزن؛ لایه‌های بعدی به‌طور خودکار کمی پایین‌تر و با یک ثانیه تأخیر اضافه می‌شوند. از «فاصله عمودی» و «تأخیر شروع» می‌توانی چیدمان و زمان را تغییر بدهی. اگر متن قبلی باید هنگام ورود متن بعدی ناپدید شود، در تنظیمات همان لایه «خروج هنگام ورود متن بعدی» را انتخاب کن. ترتیب کارت‌ها، ترتیب پخش صحنه‌هاست. هر صحنه می‌تواند فقط متن، فقط عکس یا ترکیبی از هر دو باشد.</p>
           <div class="nava-video-shared-output"><h3 class="nava-video-preview-heading"><span class="nava-video-step-number">۵</span> پیش‌نمایش و دریافت ویدئو</h3>
             <div class="nava-video-preview"><div class="nava-video-canvas-wrap"><canvas id="navaVideoCanvas" width="720" height="1280" aria-label="پیش‌نمایش گرافیک و ترکیب عکس و متن"></canvas></div></div>
-            <section class="nava-video-book-test" aria-label="آزمایش مستقل رسم گرگ">
-              <strong>آزمایش مستقیم تصویر در پیش‌نمایش</strong>
-              <p>با زدن دکمه، تصویر گرگ مستقیماً با Canvas رسم می‌شود؛ بدون NAVI و بدون تصویر آماده.</p>
-              <div class="nava-video-actions">
-                <button class="nava-video-primary" id="navaVideoBookTestRun" type="button">رسم مستقیم گرگ</button>
-                <button class="nava-video-secondary" id="navaVideoBookTestExit" type="button" hidden>خروج از تست</button>
-              </div>
-            </section>
+            
             <div class="nava-video-work-actions nava-video-text-actions">
               <div class="nava-video-actions"><button class="nava-video-secondary" id="navaVideoPreview" type="button" disabled>پیش‌نمایش</button><button class="nava-video-secondary" id="navaVideoPreviewMute" type="button" aria-pressed="false" aria-label="قطع صدای پیش‌نمایش">قطع صدا</button><button class="nava-video-primary" id="navaVideoRender" type="button" disabled>ساخت ویدئو</button></div>
               <div class="nava-video-status" id="navaVideoStatus" role="status" aria-live="polite">ابتدا متن صحنه‌ها یا عکس‌ها را وارد کن.</div>
@@ -857,7 +833,29 @@
 
       </section>
     </div>
-  </section>
+  
+      </div>
+<section id="imagePage" class="nava-media-panel nava-media-image-panel" data-media-panel="image" hidden aria-labelledby="navaMediaImageTitle">
+  <div class="studio-workspace image-studio-workspace">
+    <div class="nava-media-panel-heading"><h2 id="navaMediaImageTitle">طراحی تصویر</h2><p>ساخت تصویر از توضیح متنی یا عکس مرجع و دریافت خروجی باکیفیت.</p></div>
+    <div class="image-studio-layout">
+      <form id="navaImageForm" class="image-studio-controls">
+        <h2>تولید تصویر با هوش مصنوعی</h2>
+        <label for="navaImagePrompt">شرح دقیق تصویر موردنظر</label><textarea id="navaImagePrompt" rows="3" placeholder="مثلاً: یک تصویر تبلیغاتی واقع‌گرایانه از محصول روی میز چوبی، نور طبیعی پنجره، ترکیب‌بندی مینیمال و فضای خالی برای تیتر فارسی" required></textarea>
+        <label for="navaImageSubtitle">جزئیات تکمیلی (اختیاری)</label><textarea id="navaImageSubtitle" rows="2" placeholder="متن کوتاه، نکته آموزشی یا دعوت به اقدام"></textarea>
+        <label for="navaImageStyle">قالب طراحی</label><select id="navaImageStyle"><option value="poster">پوستر</option><option value="educational">آموزشی</option><option value="infographic">اینفوگرافیک</option><option value="product">معرفی محصول</option><option value="social">پست شبکه اجتماعی</option><option value="minimal">مینیمال</option><option value="editorial">مجله‌ای</option><option value="photographic">عکاسی واقع‌گرا</option><option value="bold">گرافیکی جسورانه</option></select>
+        <div class="image-studio-two-fields"><div><label for="navaImageAspect">ابعاد خروجی</label><select id="navaImageAspect"><option value="1:1">مربع ۱:۱</option><option value="9:16">استوری ۹:۱۶</option><option value="16:9">واید ۱۶:۹</option><option value="3:4">عمودی ۳:۴</option><option value="4:3">افقی ۴:۳</option><option value="3:2">عکاسی ۳:۲</option><option value="2:3">پوستر عمودی ۲:۳</option></select></div><div><label for="navaImagePalette">رنگ‌بندی</label><select id="navaImagePalette"><option value="nava">طلایی و آبی نوا</option><option value="warm">گرم و انرژی‌بخش</option><option value="cool">آبی و فیروزه‌ای</option><option value="mono">تک‌رنگ</option><option value="nature">طبیعت</option></select></div></div>
+        <label for="navaImageReference">عکس مرجع برای هدایت سبک یا ویرایش (اختیاری)</label><input id="navaImageReference" type="file" accept="image/jpeg,image/png,image/webp">
+        <div class="image-studio-two-fields"><div><label for="navaImageImageFit">نحوه استفاده از مرجع</label><select id="navaImageImageFit"><option value="reference">الهام بصری و حفظ جزئیات مهم</option><option value="edit">ویرایش بر اساس تصویر مرجع</option></select></div><div><label for="navaImageOverlay">تأکید خروجی</label><select id="navaImageOverlay"><option value="medium">تعادل و خوانایی</option><option value="light">جزئیات بصری بیشتر</option><option value="strong">کنتراست قوی</option></select></div></div>
+        <div class="image-studio-actions"><button class="btn-primary" id="navaImageGenerate" type="submit">تولید تصویر</button><button class="btn-secondary" id="navaImageReset" type="button">بازنشانی</button></div>
+        <div id="navaImageStatus" role="status" aria-live="polite">شرح تصویر را بنویس و تولید را بزن؛ برای نتیجه دقیق‌تر، جزئیات و عکس مرجع اضافه کن.</div>
+        <a id="navaImageDownload" class="btn-primary image-studio-download" hidden download="nava-design.png">دریافت تصویر نهایی</a>
+      </form>
+      <div class="image-studio-preview-panel"><div class="image-studio-preview-heading"><strong>پیش‌نمایش خروجی</strong><span>تصویر تولیدشده با هوش مصنوعی</span></div><div class="image-studio-canvas-wrap"><canvas id="navaImageCanvas" width="1080" height="1080" aria-label="پیش‌نمایش طرح"></canvas></div><p class="image-studio-note">NAVI شرح درخواست و عکس مرجع را به موتور تولید تصویر می‌فرستد. تصویر نهایی پس از دریافت پاسخ نمایش داده می‌شود؛ اگر سرویس در دسترس نباشد، خطای دقیق نمایش داده خواهد شد.</p></div>
+    </div>
+  </div>
+</section>
+</section>
   <section class="page nava-studio-page" id="seoPage" data-studio-service="سئو">
     <div class="studio-workspace seo-shell">
       <div class="studio-workspace-head">
@@ -1999,7 +1997,7 @@
             <option value="کارهای اداری و آفیس">کارهای اداری و آفیس</option>
             <option value="تولید موسیقی">تولید موسیقی</option>
             <option value="آهنگ‌سازی و نت‌نویسی">آهنگ‌سازی و نت‌نویسی</option>
-            <option value="ویدئو و صدا">ویدئو و صدا</option>
+            <option value="رسانه">رسانه</option>
             <option value="استوری‌ساز">استوری‌ساز</option>
             <option value="سئو">سئو</option>
             <option value="تبلیغات">تبلیغات</option>
