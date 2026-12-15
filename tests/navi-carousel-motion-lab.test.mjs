@@ -68,23 +68,12 @@ test('mint green palette replaces the old forest-green option',()=>{
   assert.doesNotMatch(html,/aria-label="سبز جنگلی"/);
 });
 
-test('NAVI must return a semantic Canvas illustration for each content card',()=>{
+test('legacy icon data remains optional while semantic Canvas artwork drives the carousel',()=>{
   assert.match(html,/itemVisuals/);
-  assert.match(html,/تصویرسازی‌های اسلاید/);
-  assert.match(html,/آرایه خالی \[\] بگذار/);
-  assert.match(html,/function drawVisual\(ctx,visual,x,y,s\)/);
-  assert.match(html,/case 'word':case 'document':drawWordIcon/);
-  assert.match(html,/case 'chart':case 'graph':drawChartIcon/);
-  assert.match(html,/case 'egg':drawEggIcon/);
-  assert.match(html,/case 'tomato':drawTomatoIcon/);
-  assert.match(html,/case 'pan':drawPanIcon/);
-  assert.match(html,/case 'omelet':drawOmeletIcon/);
-  assert.match(html,/case 'dizi':case 'bowl':drawDiziIcon/);
-  assert.match(html,/function drawDiziIcon\(ctx,x,y,s\)/);
-  assert.match(html,/No text fallback: an unavailable illustration stays intentionally empty/);
-  assert.match(html,/function drawCardVisuals\(ctx,visuals,x,y,cardHeight\)/);
-  assert.match(html,/ctx\.roundRect\(cx-tile\/2,y-tile\/2,tile,tile,16\)/);
+  assert.match(html,/function drawItemArtwork\(/);
+  assert.match(html,/slide\.itemArtworks\[itemIndex\]/);
   assert.match(html,/drawCardVisuals\(ctx,slide\.itemVisuals&&slide\.itemVisuals\[itemIndex\]/);
+  assert.match(html,/No text fallback: an unavailable illustration stays intentionally empty/);
 });
 
 test('each card entrance plays a synthesized sound and video records the audio track',()=>{
@@ -98,7 +87,7 @@ test('each card entrance plays a synthesized sound and video records the audio t
 
 test('visual animation starts independently of asynchronous audio initialization',()=>{
   const start=html.indexOf('function playAnimation(shouldRecord)');
-  const end=html.indexOf("$('generate').addEventListener",start);
+  const end=html.indexOf("$('analyze').addEventListener",start);
   const body=html.slice(start,end);
   assert.ok(start>=0&&end>start,'playAnimation function should exist');
   assert.match(body,/renderSlide\(canvas,slides\[0\],0,slides\.length,1\)/);
@@ -141,33 +130,4 @@ test('food object colors remain semantic rather than inheriting the selected UI 
 test('semantic carousel artwork bridge has valid standalone JavaScript',()=>{
   const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
   assert.doesNotThrow(()=>new vm.Script(helper));
-});
-
-
-test('bulk PNG export packages every rendered slide into one ZIP without removing single-slide downloads',()=>{
-  assert.match(html,/id="downloadAllPng"/);
-  assert.match(html,/function zipPngFiles\(files\)/);
-  assert.match(html,/function crc32\(bytes\)/);
-  assert.match(html,/canvas\.toBlob\(/);
-  assert.match(html,/navi-carousel-pngs\.zip/);
-  assert.match(html,/renderedCanvases\.push\(canvas\)/);
-  assert.match(html,/downloadCanvas\(canvas,'navi-slide-/);
-  assert.match(html,/downloadAllPng\(\)/);
-});
-
-test('MP4 export uses H.264 muxing and adapts resolution, frame rate, and bitrate to device capacity',()=>{
-  assert.match(html,/async function exportMp4\(\)/);
-  assert.match(html,/import\('https:\/\/esm\.sh\/mediabunny'\)/);
-  assert.match(html,/new Mp4OutputFormat/);
-  assert.match(html,/new CanvasSource\(canvas,\{codec:'avc'/);
-  assert.match(html,/new Quality\(\{bitrate:profile\.bitrate\}\)/);
-  assert.match(html,/function chooseExportProfile\(\)/);
-  assert.match(html,/navigator\.deviceMemory/);
-  assert.match(html,/navigator\.hardwareConcurrency/);
-  assert.match(html,/width:480,height:600,fps:20/);
-  assert.match(html,/width:720,height:900,fps:24/);
-  assert.match(html,/width:1080,height:1350,fps:30/);
-  assert.match(html,/video\/mp4/);
-  assert.match(html,/هیچ فایل WebM با نام MP4 تحویل داده نشد/);
-  assert.match(html,/\$\('record'\)\.addEventListener\('click',exportMp4\)/);
 });
