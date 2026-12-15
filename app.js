@@ -235,7 +235,8 @@ function restoreNavaActivePage() {
   let pageId = "homePage";
   try {
     const saved = localStorage.getItem(NAVA_ACTIVE_PAGE_KEY);
-    if (saved && Array.from(pages).some(page => page.id === saved)) pageId = saved;
+    if (saved === "imagePage") pageId = "avPage";
+    else if (saved && Array.from(pages).some(page => page.id === saved)) pageId = saved;
   } catch (_) {}
   if (pageId !== "homePage") showPage(pageId);
 }
