@@ -164,7 +164,7 @@ test('explicit role accessories are parsed, persisted, and rendered by the Canva
 });
 
 test('hair and coat colors are parsed independently from multi-color Persian instructions', () => {
-  const match = script.match(/function parseExplicitCommand\\(command\\)\\{[\\s\\S]*?\\nreturn next;\\n\\}/);
+  const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
   assert.ok(match);
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
   assert.deepEqual(parse('موهاش رو مشکی کن و روپوشش رو سفید کن'), { hair:'#26313b', coatColor:'#f4f0e5' });
