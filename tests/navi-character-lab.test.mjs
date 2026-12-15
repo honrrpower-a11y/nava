@@ -270,7 +270,7 @@ test('male identity clears incompatible long-hair direction and applies locally 
 
 
 test('Persian body-build descriptors deterministically select heavy, slim, broad, and athletic body types', () => {
-  const match = script.match(/function parseExplicitCommand\\(command\\)\\{[\\s\\S]*?\\nreturn next;\\n\\}/);
+  const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
   assert.ok(match, 'explicit command parser must be extractable');
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
   assert.equal(parse('آشپز چاق').body, 'heavy');
