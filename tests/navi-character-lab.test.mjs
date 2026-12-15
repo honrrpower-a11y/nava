@@ -106,8 +106,8 @@ test('character face and eyes are mirrored toward the intended left-facing direc
   assert.ok(script.includes('ظاهر معلم و عینک بدون وابستگی به سرویس آنلاین اعمال شد.'));
   assert.ok(script.includes('ارتباط با سرویس NAVI برقرار نشد'));
   assert.ok(script.includes("['زرد','#f4d03f']"));
-  assert.ok(script.includes('if(hair)next.hair=color[1]'));
-  assert.ok(script.includes('if(coat)next.coatColor=color[1];else if(shirt)next.shirt=color[1]'));
+  assert.ok(script.includes('if(hairColor)next.hair=hairColor'));
+  assert.ok(script.includes('if(coatColor)next.coatColor=coatColor;'));
 });
 
 test('character library supports multiple independent editable profiles with account-scoped persistence', () => {
@@ -161,6 +161,16 @@ test('chef role descriptions produce a recognizable chef hat and preserve the ro
 
 test('explicit role accessories are parsed, persisted, and rendered by the Canvas character engine', () => {
   for (const token of ["if(/پزشک(?:\\s|$)|دکتر|doctor/.test(value)){next.clothing='doctor';next.hat=true;next.stethoscope=true;}", "if(/عینک/.test(value))next.glasses=true;", "if(/کلاه/.test(value))next.hat=true;", "if(typeof value.hat==='boolean')out.hat=value.hat;", "if(typeof value.stethoscope==='boolean')out.stethoscope=value.stethoscope;", "if(typeof value.glasses==='boolean')out.glasses=value.glasses;", "function drawRoleHat(x,y,medical=false)", "function drawStethoscope(shoulder,hip)", "if(cfg.hat)drawRoleHat(head.x,head.y,/doctor|پزشک|دکتر/.test(outfit));", "if(cfg.stethoscope)drawStethoscope(shoulder,hip)", "ctx.roundRect(-19*k,-13*k,17*k,16*k,5*k)"]) assert.ok(script.includes(token), 'missing role accessory support: '+token);
+});
+
+test('hair and coat colors are parsed independently from multi-color Persian instructions', () => {
+  const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
+  assert.ok(match);
+  const parse = new Function(match[0] + '; return parseExplicitCommand;')();
+  assert.deepEqual(parse('موهاش رو مشکی کن و روپوشش رو سفید کن'), { hair:'#26313b', coatColor:'#f4f0e5' });
+  assert.deepEqual(parse('روپوشش رو سبز کن و موهاش رو قهوه‌ای کن'), { hair:'#8b5a2b', coatColor:'#22c55e' });
+  assert.deepEqual(parse('موها و روپوشش رو آبی کن'), { hair:'#2d91b9', coatColor:'#2d91b9' });
+  assert.deepEqual(parse('پیراهن رو زرد کن و موها رو مشکی کن'), { hair:'#26313b', shirt:'#f4d03f' });
 });
 
 test('role accessory language parsing produces the exact flags before any NAVI response', () => {
