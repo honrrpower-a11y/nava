@@ -850,24 +850,30 @@ async function requestChefArmMotionPlan(basePlan,auth){
 
 const storyboardBasePreview=document.getElementById('storyboardBasePreview');
 async function renderStoryboardBaseWithRetry(basePrompt,auth){
- let lastError=null;
+ let lastError=null,basePlan=null,lastStage='تحلیل معنایی';
  for(let attempt=0;attempt<3;attempt++){
   setStoryboardStatus('در حال ساخت یک‌باره سوژه‌ها و محیط ثابت'+(attempt?' — تلاش '+(attempt+1)+' از 3':'')+'...');
   const baseCanvas=document.createElement('canvas');baseCanvas.width=1000;baseCanvas.height=1000;
   try{
-   const plan=await requestNaviAnalysis(basePrompt,auth);
-   const code=await requestCanvasCode(makeInstruction(basePrompt,plan),auth);
-   validateCharacterRendererUsage(code,plan);
+   if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=await requestNaviAnalysis(basePrompt,auth);}
+   lastStage='تولید کد تصویر پایه';
+   const code=await requestCanvasCode(makeInstruction(basePrompt,basePlan),auth);
+   lastStage='اجرای کد و رسم تصویر پایه';
+   validateCharacterRendererUsage(code,basePlan);
    await window.NavaCanvasCodeSandbox.render(code,baseCanvas);
    const imageUrl=baseCanvas.toDataURL('image/png');
    if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر پایه شخصیت و محیط خالی است.');
-   return {plan,canvas:baseCanvas,imageUrl};
+   return {plan:basePlan,canvas:baseCanvas,imageUrl};
   }catch(error){
    lastError=error;
-   if(attempt<2)setStoryboardStatus('ساخت تصویر پایه خطا داشت؛ NAVI آن را از نو اصلاح می‌کند ('+(attempt+1)+' از 2)...');
+   if(attempt<2){
+    const delay=900*(attempt+1);
+    setStoryboardStatus('مرحله «'+lastStage+'» خطا داشت؛ همان مرحله پس از مکث کوتاه دوباره اجرا می‌شود ('+(attempt+1)+' از 2)...');
+    await new Promise(resolve=>setTimeout(resolve,delay));
+   }
   }
  }
- throw new Error('تصویر پایه پس از 3 تلاش ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
+ throw new Error('تصویر پایه در مرحله «'+lastStage+'» پس از 3 تلاش ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
 }
 async function renderStoryboardCharacterLayers(basePrompt,plan,auth){
  const planText=JSON.stringify(compactCanvasPlan(plan,85));

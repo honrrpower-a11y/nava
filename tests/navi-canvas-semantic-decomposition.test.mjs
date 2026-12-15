@@ -87,6 +87,10 @@ test('storyboard retries a failed scene in isolation and continues with remainin
 test('storyboard creates one immutable topic-driven subject/environment base and transparent action overlays', () => {
   assert.ok(html.includes('id="storyboardBasePreview"'));
   assert.ok(mainScript.includes('async function renderStoryboardBaseWithRetry'));
+  assert.ok(mainScript.includes('if(!basePlan){lastStage='));
+  assert.ok(mainScript.includes('const delay=900*(attempt+1)'));
+  assert.ok(mainScript.includes('مرحله «'));
+  assert.ok(mainScript.includes('پس از 3 تلاش ساخته نشد'));
   assert.ok(mainScript.includes('function makeStoryboardOverlayAnalysisPrompt'));
   assert.ok(mainScript.includes('function makeStoryboardOverlayInstruction'));
   assert.ok(mainScript.includes('فقط یک‌بار تولید می‌شود'));
