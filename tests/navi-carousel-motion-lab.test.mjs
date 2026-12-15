@@ -131,3 +131,32 @@ test('semantic carousel artwork bridge has valid standalone JavaScript',()=>{
   const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
   assert.doesNotThrow(()=>new vm.Script(helper));
 });
+
+
+test('bulk PNG export packages every rendered slide into one ZIP without removing single-slide downloads',()=>{
+  assert.match(html,/id="downloadAllPng"/);
+  assert.match(html,/function zipPngFiles\(files\)/);
+  assert.match(html,/function crc32\(bytes\)/);
+  assert.match(html,/canvas\.toBlob\(/);
+  assert.match(html,/navi-carousel-pngs\.zip/);
+  assert.match(html,/renderedCanvases\.push\(canvas\)/);
+  assert.match(html,/downloadCanvas\(canvas,'navi-slide-/);
+  assert.match(html,/downloadAllPng\(\)/);
+});
+
+test('MP4 export uses H.264 muxing and adapts resolution, frame rate, and bitrate to device capacity',()=>{
+  assert.match(html,/async function exportMp4\(\)/);
+  assert.match(html,/import\('https:\/\/esm\.sh\/mediabunny'\)/);
+  assert.match(html,/new Mp4OutputFormat/);
+  assert.match(html,/new CanvasSource\(canvas,\{codec:'avc'/);
+  assert.match(html,/new Quality\(\{bitrate:profile\.bitrate\}\)/);
+  assert.match(html,/function chooseExportProfile\(\)/);
+  assert.match(html,/navigator\.deviceMemory/);
+  assert.match(html,/navigator\.hardwareConcurrency/);
+  assert.match(html,/width:480,height:600,fps:20/);
+  assert.match(html,/width:720,height:900,fps:24/);
+  assert.match(html,/width:1080,height:1350,fps:30/);
+  assert.match(html,/video\/mp4/);
+  assert.match(html,/هیچ فایل WebM با نام MP4 تحویل داده نشد/);
+  assert.match(html,/\$\('record'\)\.addEventListener\('click',exportMp4\)/);
+});
