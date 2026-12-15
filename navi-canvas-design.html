@@ -19,6 +19,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
 <textarea id="prompt" maxlength="1800" placeholder="مثلاً: یک دوچرخه‌سوار با کلاه ایمنی در حال بالا رفتن از مسیر سنگی کوهستان؛ قله‌های برفی در دوردست، نور صبحگاهی و حس حرکت..."></textarea>
 <div class="examples"><button class="secondary" data-prompt="یک کتاب قدیمی باز روی میز چوبی، صفحات کمی خمیده، نور گرم از پنجره و چند برگ یادداشت کنار آن">کتاب روی میز</button><button class="secondary" data-prompt="یک گرگ خاکستری بالغ در حال دویدن در جنگل؛ تمام بدن گرگ از نمای جانبی سه‌ربع، با پوزه کشیده، چهار پا، دم پُرپشت و آناتومی طبیعی؛ نور صبحگاهی و پس‌زمینه جنگلی.">گرگ در حال دویدن</button><button class="secondary" data-prompt="یک دونده بزرگسال در میانه گام سرعتی، تمام‌قد و از نمای سه‌ربع جانبی؛ تنه کمی به جلو متمایل، یک زانو بالا و پای دیگر در حال عقب‌رانش، آرنج‌ها خم و دست‌ها طبیعی؛ لباس ورزشی پارچه‌ای با چین و سایه، کفش دویدن، عضلات و مفصل‌های متناسب و قابل‌تشخیص؛ مسیر پارک در سپیده‌دم، نور جهت‌دار و سایه تماس روی زمین. سوژه اصلی بزرگ و کامل در مرکز کادر باشد.">انسان در حال دویدن</button><button class="secondary" data-prompt="یک کامپیوتر رومیزی مدرن روی میز کار، مانیتور روشن، صفحه‌کلید و نور آبی ملایم">کامپیوتر رومیزی</button></div>
+<div class="actions"><button id="importCharacterProfile" class="secondary" type="button">دریافت شخصیت از آزمایشگاه</button><span id="characterProfileStatus" class="small" aria-live="polite">هنوز شخصیتی وارد نشده است.</span></div>
 <div class="actions"><button id="design">طراحی با NAVI</button><button class="secondary" id="download" disabled>ذخیره تصویر PNG</button></div>
 <div id="status" class="status" aria-live="polite">در حال بررسی نشست ورود NAVA...</div>
 <p class="small">این بخش از نشست ورود فعلی NAVA استفاده می‌کند. درخواست طراحی در زمینه‌ای مستقل ارسال می‌شود و به تاریخچهٔ گفت‌وگوی استودیوهای دیگر وصل نیست.</p></section>
@@ -64,6 +65,7 @@ const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
+let activeCharacterProfile=null;
 let videoObjectUrl=null,currentPlan=null,storyboardImageFrames=[],storyboardBaseCanvas=null,storyboardBasePlan=null,storyboardMotionPlan=null,storyboardMotionPatchCanvas=null;
 function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
 async function renderCanvasVideo(animateParts=false){
@@ -195,6 +197,10 @@ function token(){
  }
  return null;
 }
+function characterProfileStorageKey(){const auth=token();if(!auth)return '';try{const part=auth.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');const payload=JSON.parse(atob(part+'='.repeat((4-part.length%4)%4)));return typeof payload.sub==='string'?'nava_character_canvas_profile_v1:'+encodeURIComponent(payload.sub):''}catch(_){return ''}}
+function importCharacterProfile(){const key=characterProfileStorageKey(),label=document.getElementById('characterProfileStatus');if(!key){label.textContent='برای دریافت شخصیت باید وارد همان حساب NAVA شوی.';return false}try{const raw=localStorage.getItem(key);if(!raw)throw new Error('پروفایل ذخیره‌شده‌ای از آزمایشگاه پیدا نشد.');const parsed=JSON.parse(raw);if(!parsed||parsed.version!==1||!parsed.config||typeof parsed.config!=='object')throw new Error('ساختار پروفایل شخصیت معتبر نیست.');const config=parsed.config;const colors=['skin','hair','shirt','pants','shoes','coatColor','facialHairColor'];for(const keyName of colors)if(config[keyName]!==undefined&&!/^#[0-9a-f]{6}$/i.test(String(config[keyName])))throw new Error('رنگ '+keyName+' در پروفایل معتبر نیست.');const enums={age:['child','adult','older'],gender:['female','male','androgynous'],body:['slim','average','athletic','broad','heavy'],stature:['short','average','tall'],faceShape:['oval','round','angular','heart'],hairStyle:['short','long','bob','curly','bun','braid','ponytail','bald'],facialHair:['none','mustache','beard'],expression:['friendly','happy','serious','surprised']};for(const [name,allowed] of Object.entries(enums))if(config[name]!==undefined&&!allowed.includes(config[name]))throw new Error('ویژگی '+name+' در پروفایل معتبر نیست.');activeCharacterProfile={name:String(parsed.name||'شخصیت واردشده').slice(0,48),config};label.textContent='شخصیت «'+activeCharacterProfile.name+'» دریافت شد؛ هویت آن به درخواست‌های انسانی اضافه می‌شود.';label.className='small status good';return true}catch(error){activeCharacterProfile=null;label.textContent=error.message||'دریافت شخصیت ناموفق بود.';label.className='small status error';return false}}
+function withCharacterIdentity(prompt){if(!activeCharacterProfile)return prompt;const c=activeCharacterProfile.config;const identity={name:activeCharacterProfile.name,skin:c.skin,hair:c.hair,shirt:c.shirt,coatColor:c.coatColor,pants:c.pants,shoes:c.shoes,facialHairColor:c.facialHairColor,age:c.age,gender:c.gender,body:c.body,stature:c.stature,faceShape:c.faceShape,hairStyle:c.hairStyle,facialHair:c.facialHair,clothing:c.clothing,expression:c.expression,glasses:c.glasses,hat:c.hat,stethoscope:c.stethoscope,hairDirection:c.hairDirection,headScale:c.headScale};return String(prompt)+'\n\nقفل هویت شخصیت واردشده از Character Lab (اولویت قطعی بر توصیف‌های عمومی): '+JSON.stringify(identity)+'\nاین شخصیت باید همان فرد با همین رنگ‌ها، مو، چهره، تناسب بدن و پوشش باشد؛ ویژگی‌های واردشده را عیناً در character و گزینه‌های رنگی drawHumanCharacter استفاده کن. لباس، مو یا چهره را از نو تفسیر نکن و شخصیت جایگزین نساز. در صحنه‌های بعدی همین هویت را بدون تغییر حفظ کن.'}
+document.getElementById('importCharacterProfile').addEventListener('click',importCharacterProfile);
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
 function sessionDiagnostics(){
  const local=inspectStorage(localStorage),temporary=inspectStorage(sessionStorage);
@@ -970,8 +976,9 @@ async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth
  throw new Error('پس از 3 تلاش، لایه صحنه '+(index+1)+' ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
 }
 buildStoryboard.addEventListener('click',async()=>{
- const userPrompt=storyPromptEl.value.trim();
- if(!userPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
+ const rawPrompt=storyPromptEl.value.trim();
+ if(!rawPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
+ const userPrompt=withCharacterIdentity(rawPrompt);
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
  buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBackgroundCanvas=null;storyboardCharacterCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;downloadStoryboardMotionVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=null;
  if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=null;
@@ -1033,8 +1040,9 @@ buildStoryboard.addEventListener('click',async()=>{
 });
 document.querySelectorAll('[data-story-prompt]').forEach(button=>button.addEventListener('click',()=>{storyPromptEl.value=button.dataset.storyPrompt}));
 design.addEventListener('click',async()=>{
- const userPrompt=promptEl.value.trim();
- if(!userPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
+ const rawPrompt=promptEl.value.trim();
+ if(!rawPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
+ const userPrompt=withCharacterIdentity(rawPrompt);
  const auth=token();
  if(!auth){refreshCanvasSession();return}
  design.disabled=true;download.disabled=true;makeVideo.disabled=true;makePartsVideo.disabled=true;
