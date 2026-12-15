@@ -44,7 +44,6 @@ test('NAVI output is validated before it is rendered',()=>{
   assert.match(html,/function validateContent\(data\)/);
   assert.match(html,/data\.slides\.length<3\|\|data\.slides\.length>7/);
   assert.match(html,/items\.length<3\|\|items\.length>5/);
-  assert.match(html,/items\.length<3\|\|items\.length>5/);
 });
 
 test('mint green palette replaces the old forest-green option',()=>{
@@ -85,7 +84,7 @@ test('NAVI must return a semantic Canvas illustration for each content card',()=
   assert.match(html,/No text fallback: an unavailable illustration stays intentionally empty/);
   assert.match(html,/function drawCardVisuals\(ctx,visuals,x,y,cardHeight\)/);
   assert.match(html,/ctx\.roundRect\(cx-tile\/2,y-tile\/2,tile,tile,16\)/);
-  assert.match(html,/drawCardVisuals\(ctx,slide\.itemVisuals\[itemIndex\]/);
+  assert.match(html,/drawCardVisuals\(ctx,slide\.itemVisuals&&slide\.itemVisuals\[itemIndex\]/);
 });
 
 test('each card entrance plays a synthesized sound and video records the audio track',()=>{
