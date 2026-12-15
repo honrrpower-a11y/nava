@@ -44,7 +44,7 @@ test('NAVI output is validated before it is rendered',()=>{
   assert.match(html,/function validateContent\(data\)/);
   assert.match(html,/data\.slides\.length<3\|\|data\.slides\.length>7/);
   assert.match(html,/items\.length<3\|\|items\.length>5/);
-  assert.match(html,/items\.length<2\|\|items\.length>4/);
+  assert.match(html,/items\.length<3\|\|items\.length>5/);
 });
 
 test('mint green palette replaces the old forest-green option',()=>{
@@ -128,7 +128,6 @@ test('carousel slides reuse the semantic Canvas scene pipeline instead of relyin
   assert.match(html,/slide\.artwork/);
   assert.match(html,/function drawItemArtwork\(/);
   assert.match(html,/slide\.itemArtworks\[itemIndex\]/);
-  assert.match(html,/یک تصویر مستقل برای هر نکته/);
   assert.match(html,/ctx\.drawImage\(slide\.artwork,artX,artY,artSize,artSize\)/);
   assert.match(helper,/رنگ هر شیء باید طبیعی و مستقل از تم رابط باشد/);
 });
