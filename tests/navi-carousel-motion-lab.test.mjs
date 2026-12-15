@@ -22,10 +22,10 @@ test('content is generated from the current user request through isolated NAVI c
 });
 
 test('background palettes and custom color are applied to rendered slides',()=>{
-  assert.ok((html.match(/class="swatch/g)||[]).length>=5);
+  assert.ok((html.match(/class="swatch/g)||[]).length>=4);
   assert.match(html,/id="customColor"/);
-  assert.match(html,/gradient.addColorStop\(0,theme.bg1\)/);
-  assert.match(html,/gradient.addColorStop\(1,theme.bg2\)/);
+  assert.match(html,/gradient.addColorStop\(0,theme.bgTop\)/);
+  assert.match(html,/gradient.addColorStop\(1,theme.bgBot\)/);
 });
 
 test('the same slide renderer powers PNG export and animated video capture',()=>{
@@ -47,8 +47,24 @@ test('NAVI output is validated before it is rendered',()=>{
 });
 
 test('mint green palette replaces the old forest-green option',()=>{
-  assert.match(html,/aria-label="سبز نعنایی"/);
-  assert.match(html,/data-bg1="#123d32" data-bg2="#176b55" data-accent="#a7f3d0"/);
+  assert.match(html,/aria-label="سبز نعنایی"[^>]*data-theme="mint"/);
+  assert.match(html,/id:'mint',bgTop:'#D8F9EC',bgBot:'#98F5D0'/);
+  assert.match(html,/id:'lavender',bgTop:'#E4DEFF',bgBot:'#C4B5FD'/);
+  assert.match(html,/id:'peach',bgTop:'#FFF1E6',bgBot:'#FED7AA'/);
+  assert.match(html,/id:'sky',bgTop:'#E0F2FE',bgBot:'#BAE6FD'/);
+  assert.match(html,/waveTop:/);
+  assert.match(html,/pillBg:/);
+  assert.match(html,/titleCol:/);
+  assert.match(html,/footerText:/);
+  assert.match(html,/monitorFrame:/);
+  assert.match(html,/monitorScreen:/);
+  assert.match(html,/clayPrimary:/);
+  assert.match(html,/claySecondary:/);
+  assert.match(html,/clayAccent:/);
+  assert.match(html,/ctx\.fillStyle=theme\.clayPrimary/);
+  assert.match(html,/ctx\.fillStyle=theme\.titleCol/);
+  assert.match(html,/ctx\.fillStyle=theme\.subCol/);
+  assert.match(html,/ctx\.fillStyle=theme\.footerText/);
   assert.doesNotMatch(html,/aria-label="سبز جنگلی"/);
 });
 
