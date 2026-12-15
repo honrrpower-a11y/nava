@@ -282,7 +282,7 @@ async function exportMp4(){
   const total=slides.length*DURATION,frameCount=Math.ceil(total*profile.fps);
   const audioBuffer=await buildCarouselAudio(total);
   const audioSource=new AudioBufferSource({codec:'aac',quality:audioQuality,transform:{numberOfChannels:1,sampleRate:24000}});
-  output=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget()});
+  output=new Output({format:new Mp4OutputFormat({fastStart:false}),target:new BufferTarget()});
   output.addVideoTrack(source,{frameRate:profile.fps});
   output.addAudioTrack(audioSource);
   await output.start();
