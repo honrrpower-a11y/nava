@@ -43,7 +43,7 @@ test('the same slide renderer powers PNG export and animated video capture',()=>
 test('NAVI output is validated before it is rendered',()=>{
   assert.match(html,/function validateContent\(data\)/);
   assert.match(html,/data\.slides\.length<3\|\|data\.slides\.length>7/);
-  assert.match(html,/items\.length<2\|\|items\.length>4/);
+  assert.match(html,/items\.length<3\|\|items\.length>5/);
 });
 
 test('mint green palette replaces the old forest-green option',()=>{
@@ -84,7 +84,7 @@ test('NAVI must return a semantic Canvas illustration for each content card',()=
   assert.match(html,/No text fallback: an unavailable illustration stays intentionally empty/);
   assert.match(html,/function drawCardVisuals\(ctx,visuals,x,y,cardHeight\)/);
   assert.match(html,/ctx\.roundRect\(cx-tile\/2,y-tile\/2,tile,tile,16\)/);
-  assert.match(html,/drawCardVisuals\(ctx,slide\.itemVisuals\[itemIndex\]/);
+  assert.match(html,/drawCardVisuals\(ctx,slide\.itemVisuals&&slide\.itemVisuals\[itemIndex\]/);
 });
 
 test('each card entrance plays a synthesized sound and video records the audio track',()=>{
@@ -116,11 +116,17 @@ test('carousel slides reuse the semantic Canvas scene pipeline instead of relyin
   for(const src of ['canvas-scene-engine.js','canvas-composition-brain.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-carousel-artwork.js'])assert.match(html,new RegExp('<script src="'+src.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"'));
   assert.match(helper,/nava\.visual\.scene-plan\.v1/);
   assert.match(helper,/۳ تا ۱۰ جزء واقعی و مستقل/);
+  assert.match(helper,/itemMappings/);
+  assert.match(helper,/ارتباط تصویر با تک‌تک نکته‌های اسلاید/);
+  assert.match(helper,/const itemArtworks=plan\.itemMappings\.map/);
+  assert.match(helper,/return \{canvas:artwork,plan,itemArtworks\}/);
   assert.match(helper,/روابط مکانی/);
   assert.match(helper,/canvasCode:\!\!canvasCode/);
   assert.match(helper,/NavaCanvasCodeSandbox\.render\(code,artwork\)/);
   assert.match(html,/NavaCarouselArtwork\.build\(slides\[i\],getToken\(\)/);
   assert.match(html,/slide\.artwork/);
+  assert.match(html,/function drawItemArtwork\(/);
+  assert.match(html,/slide\.itemArtworks\[itemIndex\]/);
   assert.match(html,/ctx\.drawImage\(slide\.artwork,artX,artY,artSize,artSize\)/);
   assert.match(helper,/رنگ هر شیء باید طبیعی و مستقل از تم رابط باشد/);
 });

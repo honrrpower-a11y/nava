@@ -15,30 +15,32 @@ function extractPlan(value,depth=0){
  for(let start=0;start<s.length;start++){if(s[start]!=='{')continue;let level=0,q=false,e=false;for(let i=start;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}if(c==='"'){q=true;continue}if(c==='{')level++;else if(c==='}'&&--level===0){try{const p=JSON.parse(s.slice(start,i+1));if(p?.schema==='nava.visual.scene-plan.v1')return p}catch(_){}break}}}
  return null;
 }
-function validatePlan(p){
+function validatePlan(p,slide){
  if(!p||p.schema!=='nava.visual.scene-plan.v1'||!Array.isArray(p.entities)||p.entities.length<3||p.entities.length>10)throw new Error('تحلیل تصویر باید ۳ تا ۱۰ جزء واقعی و مستقل داشته باشد.');
  if(!Array.isArray(p.relations)||!p.relations.length)throw new Error('روابط مکانی اجزای تصویر مشخص نشده است.');
+ if(!Array.isArray(p.itemMappings)||p.itemMappings.length!==slide.items.length)throw new Error('ارتباط تصویر با تک‌تک نکته‌های اسلاید مشخص نشده است.');
  const ids=new Set();
  for(const e of p.entities){if(!e||!e.id||!e.name||!e.visualDescription||ids.has(e.id))throw new Error('یکی از اجزای تصویر نام یا توصیف معتبر ندارد.');ids.add(e.id);const a=e.position;if(!a||!['x','y','width','height'].every(k=>Number.isFinite(a[k]))||a.x<0||a.y<0||a.width<=0||a.height<=0||a.x+a.width>1000||a.y+a.height>1000)throw new Error('جایگاه یکی از اجزای تصویر معتبر نیست.');if(!['background','back','middle','front'].includes(e.depth))throw new Error('عمق یکی از اجزای تصویر مشخص نیست.')}
  for(const r of p.relations)if(!ids.has(r.subject)||!ids.has(r.object)||!r.relation)throw new Error('یکی از روابط مکانی به اجزای معتبر متصل نیست.');
+ const mapped=new Set();for(const m of p.itemMappings){if(!m||!Number.isInteger(m.itemIndex)||m.itemIndex<0||m.itemIndex>=slide.items.length||mapped.has(m.itemIndex)||!Array.isArray(m.entityIds)||!m.entityIds.length||m.entityIds.some(id=>!ids.has(id)))throw new Error('نماد یکی از نکته‌ها به اجزای واقعی صحنه متصل نیست.');mapped.add(m.itemIndex)}
  return p;
 }
 function analysisPrompt(slide){
  const topic=[slide.tag,slide.title,...slide.items].filter(Boolean).join('؛ ');
  return [
  'تو کارگردان هنری و تحلیل‌گر بصری هستی. موضوع این اسلاید را به یک صحنه واقعی و قابل‌فهم تجزیه کن؛ هنوز هیچ کد یا تصویر تولید نکن.',
- 'فقط JSON معتبر با schema nava.visual.scene-plan.v1 برگردان: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...]}],relations:[{subject,relation,object,meaning}]}',
+ 'فقط JSON معتبر با schema nava.visual.scene-plan.v1 برگردان: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...]}],relations:[{subject,relation,object,meaning}],itemMappings:[{itemIndex,entityIds,meaning}]}. برای تک‌تک نکته‌های اسلاید دقیقاً یک itemMapping بساز و شناسه جزء یا اجزایی را بده که همان نکته را به‌صورت تصویری نمایش می‌دهند.',
  '۳ تا ۱۰ جزء واقعی و ضروری را شناسایی کن؛ ابزارهای مرتبط با کنش، مواد اولیه، ظرف، سطح کار و محیط را در صورت نیاز بیاور. برای موضوع آشپزی فقط غذای نهایی را نشان نده: مواد و ابزارهای واقعیِ مرتبط را هم تشخیص بده؛ مثلاً نمکدان فقط وقتی به روند یا محتوای همین اسلاید مربوط است. مثال‌ها را به موضوعات دیگر تحمیل نکن.',
  'هر جزء باید توصیف بصری دقیق، اندازه و جایگاه ۰ تا ۱۰۰۰ داشته باشد. رابطه‌های داخل، روی، کنار، در دست، پشت و زیر را با شناسه‌های دقیق ثبت کن. تصویر یک ترکیب‌بندی واحد و طبیعی باشد، نه شبکه‌ای از آیکون‌ها.',
  'رنگ هر شیء باید طبیعی و مستقل از تم رابط باشد: گوجه قرمز واقعی، سبزی سبز، گوشت با رنگ طبیعی، فلز و سرامیک با رنگ متناسب. پالت تم فقط برای رابط کاربری است و نباید رنگ اشیای واقعی را تغییر دهد.',
- 'اجزای اصلی بزرگ، واضح و قابل‌شناسایی باشند؛ از شکل‌های تزئینی، حروف، آیکون‌های عمومی و اشیای نامرتبط خودداری کن. پس‌زمینه را متناسب با موضوع انتخاب کن.',
+ 'اجزای اصلی بزرگ، واضح و قابل‌شناسایی باشند؛ از شکل‌های تزئینی، حروف، آیکون‌های عمومی و اشیای نامرتبط خودداری کن. پس‌زمینه را متناسب با موضوع انتخاب کن. مختصات position مرز واقعی هر جزء در بوم ۱۰۰۰×۱۰۰۰ است؛ اجزا را داخل همین محدوده‌ها رسم کن، از هم‌پوشانی غیرضروری پرهیز کن و هر جزء را طوری واضح بکش که بتوان آن را جداگانه برای نماد همان نکته برش داد.',
  'موضوع اسلاید: '+topic,
  'متن نکته‌ها: '+slide.items.join(' | ')
  ].join('\n\n');
 }
 function compactPlan(plan){
  const entities=plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,visualDescription:String(e.visualDescription).slice(0,170),position:e.position,depth:e.depth,parts:Array.isArray(e.parts)?e.parts.slice(0,12):[]}));
- return {schema:plan.schema,subject:plan.subject,action:plan.action,composition:plan.composition,entities,relations:plan.relations};
+ return {schema:plan.schema,subject:plan.subject,action:plan.action,composition:plan.composition,entities,relations:plan.relations,itemMappings:plan.itemMappings};
 }
 function codePrompt(slide,plan){
  const p=JSON.stringify(compactPlan(plan));
@@ -48,7 +50,7 @@ function codePrompt(slide,plan){
  'تو تصویرگر حرفه‌ای هستی. نقشه معنایی زیر را به یک تصویر Canvas باکیفیت و واقع‌گرایانه تبدیل کن.',
  'فقط JavaScript اجرایی برگردان؛ بدون Markdown، JSON یا توضیح. ctx، canvas، width و height آماده‌اند و بوم ۱۰۰۰×۱۰۰۰ است.',
  'نقشه اجزا و روابط را حفظ کن: '+p,
- 'هر موجودیت را جداگانه روی OffscreenCanvas شفاف رسم و سپس با drawImage ترکیب کن. فرم واقعی، حجم، منحنی Bézier، نور، سایه تماس، بافت و جزئیات ضروری را به‌کار ببر. اشیای واقعی را با چند دایره و مستطیل ساده یا آیکون جایگزین نکن. رابطه مکانی و هم‌پوشانی طبیعی دقیق باشد.',
+ 'هر موجودیت را جداگانه روی OffscreenCanvas شفاف رسم و سپس با drawImage ترکیب کن. فرم واقعی، حجم، منحنی Bézier، نور، سایه تماس، بافت و جزئیات ضروری را به‌کار ببر. اشیای واقعی را با چند دایره و مستطیل ساده یا آیکون جایگزین نکن. رابطه مکانی و هم‌پوشانی طبیعی دقیق باشد. هر جزء باید داخل position ثبت‌شده خودش بماند و برای برش مستقل، به‌اندازه کافی واضح و کامل باشد.',
  'رنگ‌ها طبیعی و ثابت باشند و به تم رابط وابسته نباشند. گوجه باید قرمز، برگ سبز، تخم‌مرغ با پوسته طبیعی، ماهیتابه فلزی و مواد غذایی با رنگ واقعی خودشان باشند. از رنگ‌های تم برای رنگ‌کردن اشیای واقعی استفاده نکن.',
  'همه اجزای ضروری نقشه در قاب و واضح باشند؛ هیچ شیء نامرتبطی اضافه نکن. تصویر نهایی یک صحنه ترکیبی منسجم باشد.',
  human?'برای انسان حتماً از drawHumanCharacter(ctx,{x,y,scale,pose,skin,shirt,pants,shoes,hair,character:{body:"average",stature:"average",age:"adult",hairStyle:"short",facialHair:"none",clothing:"chef"}}) استفاده کن. مختصات محلی 260×414 است؛ x مرکز موجودیت و y خط مبنای کف پا و scale متناسب با قاب است. بدن را دستی یا با شکل هندسی نساز.':'اگر انسان در نقشه نیست، انسان اضافه نکن.',
@@ -70,7 +72,7 @@ async function build(slide,auth,onProgress){
  let plan=null,lastError=null;
  for(let attempt=0;attempt<2;attempt++){
   const data=await post(analysisPrompt(slide)+(attempt?'\n\nاصلاح: '+lastError+'. فقط نقشه JSON معتبر را برگردان.':''),auth,false);
-  try{plan=validatePlan(extractPlan(data));break}catch(error){lastError=error.message;if(attempt===1)throw error}
+  try{plan=validatePlan(extractPlan(data),slide);break}catch(error){lastError=error.message;if(attempt===1)throw error}
  }
  if(onProgress)onProgress('رسم '+plan.entities.length+' جزء واقعی');
  let codeData=await post(codePrompt(slide,plan),auth,true);
@@ -82,7 +84,14 @@ async function build(slide,auth,onProgress){
  if(animal&&!/\bdrawAnimalFigure\s*\(/.test(code))throw new Error('تصویر حیوان باید از رندر گونه‌محور استفاده کند.');
  const artwork=document.createElement('canvas');artwork.width=1000;artwork.height=1000;
  await window.NavaCanvasCodeSandbox.render(code,artwork);
- return {canvas:artwork,plan};
+ const itemArtworks=plan.itemMappings.map(mapping=>{
+  const selected=plan.entities.filter(entity=>mapping.entityIds.includes(entity.id));
+  const left=Math.max(0,Math.min(...selected.map(e=>e.position.x))-24),top=Math.max(0,Math.min(...selected.map(e=>e.position.y))-24);
+  const right=Math.min(1000,Math.max(...selected.map(e=>e.position.x+e.position.width))+24),bottom=Math.min(1000,Math.max(...selected.map(e=>e.position.y+e.position.height))+24);
+  const side=Math.max(right-left,bottom-top),cx=(left+right)/2,cy=(top+bottom)/2,sx=Math.max(0,Math.min(1000-side,cx-side/2)),sy=Math.max(0,Math.min(1000-side,cy-side/2));
+  const tile=document.createElement('canvas');tile.width=320;tile.height=320;const tileCtx=tile.getContext('2d');tileCtx.clearRect(0,0,320,320);tileCtx.drawImage(artwork,sx,sy,side,side,12,12,296,296);return tile;
+ });
+ return {canvas:artwork,plan,itemArtworks};
 }
 window.NavaCarouselArtwork=Object.freeze({build});
 })();

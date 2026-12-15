@@ -56,7 +56,7 @@ function validateContent(data){
  const clean=data.slides.map((slide,index)=>{
   if(!slide||typeof slide!=='object')throw new Error('ساختار اسلاید '+(index+1)+' معتبر نیست.');
   const title=String(slide.title||'').trim(),tag=String(slide.tag||'').trim(),items=Array.isArray(slide.items)?slide.items.map(x=>String(x||'').trim()).filter(Boolean):[];
-  if(!title||!tag||items.length<2||items.length>4)throw new Error('عنوان، برچسب یا نکته‌های اسلاید '+(index+1)+' ناقص است.');
+  if(!title||!tag||items.length<3||items.length>5)throw new Error('عنوان، برچسب یا نکته‌های اسلاید '+(index+1)+' ناقص است.');
   if(title.length>110||tag.length>48||items.some(x=>x.length>150))throw new Error('متن اسلاید '+(index+1)+' بیش از اندازه طولانی است.');
   if(!Array.isArray(slide.itemVisuals)||slide.itemVisuals.length!==items.length)throw new Error('تصویرسازی‌های اسلاید '+(index+1)+' باید برای تک‌تک نکته‌ها مشخص شوند.');
   const itemVisuals=slide.itemVisuals.map((group,itemIndex)=>{
@@ -72,7 +72,7 @@ function instruction(userText,correction){return [
 'تو طراح محتوای آموزشی و سردبیر کاروسل فارسی هستی. فقط بر اساس درخواست واقعی کاربر محتوا بساز؛ از موضوع نمونه یا متن عمومی و تکراری استفاده نکن.',
 'درخواست کاربر: '+userText,
 'خروجی فقط یک JSON معتبر و بدون Markdown باشد: {"title":"عنوان کلی","slides":[{"tag":"برچسب کوتاه","title":"عنوان اسلاید","items":["نکته اول","نکته دوم"],"itemVisuals":[[{"kind":"word","label":"Word"}],[]]}]}',
-'بین ۳ تا ۷ اسلاید بساز. هر اسلاید ۲ تا ۴ نکته کوتاه، دقیق، مرتبط و غیرتکراری داشته باشد. ترتیب اسلایدها روایت منطقی داشته باشد: شروع، آموزش یا مراحل، جمع‌بندی یا اقدام بعدی.',
+'بین ۳ تا ۷ اسلاید بساز. هر اسلاید ۳ تا ۵ نکته کوتاه، دقیق، مرتبط و غیرتکراری داشته باشد. ترتیب اسلایدها روایت منطقی داشته باشد: شروع، آموزش یا مراحل، جمع‌بندی یا اقدام بعدی.',
 'برای هر نکته در itemVisuals یک آرایه متناظر بساز؛ فقط وقتی شکل Canvas واقعاً قابل‌شناسایی و مرتبط است یک یا دو تصویر داخل آرایه قرار بده، و اگر شکل دقیق و قابل‌تشخیص نداری آرایه خالی [] بگذار. هر تصویر یک شیء با kind و label کوتاه باشد. kind فقط یکی از شناسه‌های دارای تصویرساز واقعی باشد: word, chart, table, document, spreadsheet, egg, tomato, pan, omelet, dizi, bowl, graph. هرگز حروف ناقص، مخفف، سه حرف اول عنوان یا نوشته تزئینی را به‌جای تصویر نساز.',
 'تصویر باید خودِ مفهوم همان نکته را نشان دهد، نه تزئین تصادفی. مثال: آموزش Word از word و table؛ گزارش آماری از chart و graph؛ آموزش املت از egg و tomato و pan و omelet؛ معرفی دیزی از dizi یا bowl. تصویرسازی‌ها باید شیء واقعی را نشان دهند، نه حروف. اگر برای نکته شکل مناسب و قابل‌شناسایی نداری، آرایه همان نکته را خالی بگذار؛ هیچ آیکون عمومی یا حرف ناقصی جای آن نساز. هرگز برای موضوع نامرتبط تخم‌مرغ یا ماهیتابه نساز. شناسه kind انگلیسی باشد و label فارسی یا نام رایج کوتاه باشد.',
 
@@ -156,6 +156,14 @@ function drawCardVisuals(ctx,visuals,x,y,cardHeight){
  })
 }
 
+function drawItemArtwork(ctx,artwork,x,y,size){
+ if(!artwork)return false;
+ ctx.save();ctx.shadowColor='rgba(15,23,42,.16)';ctx.shadowBlur=14;ctx.shadowOffsetY=5;
+ ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.roundRect(x-size/2,y-size/2,size,size,20);ctx.fill();
+ ctx.shadowColor='transparent';ctx.strokeStyle=theme.claySecondary;ctx.globalAlpha=.35;ctx.lineWidth=2;ctx.stroke();
+ ctx.restore();
+ ctx.save();ctx.beginPath();ctx.roundRect(x-size/2+5,y-size/2+5,size-10,size-10,16);ctx.clip();ctx.drawImage(artwork,x-size/2+5,y-size/2+5,size-10,size-10);ctx.restore();return true
+}
 function renderSlide(canvas,slide,index,total,progress){
  const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,p=Math.max(0,Math.min(1,progress===undefined?1:progress)),gradient=ctx.createLinearGradient(0,0,w,h);
  gradient.addColorStop(0,theme.bgTop);gradient.addColorStop(1,theme.bgBot);ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
@@ -165,16 +173,35 @@ function renderSlide(canvas,slide,index,total,progress){
  ctx.fillStyle=theme.pillBg;rounded(ctx,72,65,155,54,27);ctx.fillStyle=theme.pillText;ctx.font='700 25px Vazirmatn';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText((index+1)+' / '+total,149,101);
  ctx.fillStyle=theme.clayAccent;ctx.textAlign='right';ctx.font='800 31px Vazirmatn';ctx.fillText(slide.tag,w-76,205);
  const titleProgress=ease((p*DURATION)/.65);ctx.save();ctx.globalAlpha=titleProgress;ctx.translate(0,(1-titleProgress)*42);ctx.fillStyle=theme.titleCol;ctx.font='900 62px Vazirmatn';const titleHeight=wrapText(ctx,slide.title,w-78,300,w-156,82,2);ctx.restore();
- let y=350+titleHeight;
  if(slide.artwork){
-  const artSize=290,artX=(w-artSize)/2,artY=y+8;
-  ctx.save();ctx.shadowColor='rgba(15,23,42,.22)';ctx.shadowBlur=22;ctx.shadowOffsetY=8;
-  ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.roundRect(artX-14,artY-14,artSize+28,artSize+28,24);ctx.fill();
-  ctx.restore();ctx.drawImage(slide.artwork,artX,artY,artSize,artSize);
-  y=artY+artSize+42;
+  // Reference composition: one large scene on the right, one independent image per bullet on the left.
+  const listTop=Math.max(385,340+titleHeight),listBottom=1165,rowGap=(listBottom-listTop)/slide.items.length;
+  const artSize=455,artX=590,artY=Math.min(690,listTop+Math.max(0,(listBottom-listTop-artSize)/2));
+  ctx.save();ctx.shadowColor='rgba(15,23,42,.2)';ctx.shadowBlur=24;ctx.shadowOffsetY=9;ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.roundRect(artX-16,artY-16,artSize+32,artSize+32,28);ctx.fill();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.roundRect(artX,artY,artSize,artSize,18);ctx.clip();ctx.drawImage(slide.artwork,artX,artY,artSize,artSize);ctx.restore();
+  slide.items.forEach((item,itemIndex)=>{
+   const rowY=listTop+rowGap*(itemIndex+.5),amount=ease(((p*DURATION)-(.45+itemIndex*.22))/.5);
+   ctx.save();ctx.globalAlpha=amount;ctx.translate(-(1-amount)*48,0);
+   const itemArt=slide.itemArtworks&&slide.itemArtworks[itemIndex];
+   const iconDrawn=drawItemArtwork(ctx,itemArt,112,rowY,Math.min(104,rowGap*.72));
+   if(!iconDrawn)drawCardVisuals(ctx,slide.itemVisuals&&slide.itemVisuals[itemIndex],112,rowY,Math.min(104,rowGap*.72));
+   ctx.fillStyle=theme.subCol;ctx.textAlign='right';ctx.textBaseline='middle';ctx.direction='rtl';ctx.font='700 29px Vazirmatn';
+   const lines=wrapText(ctx,item,535,rowY-25,330,42,2);
+   if(!lines) { ctx.font='600 25px Vazirmatn';wrapText(ctx,item,535,rowY-20,330,38,2); }
+   ctx.restore();
+  });
+ }else{
+  let y=350+titleHeight;
+  const available=H-y-90,gap=20,cardH=Math.max(105,Math.min(205,(available-gap*(slide.items.length-1))/slide.items.length));
+  slide.items.forEach((item,itemIndex)=>{
+   const amount=ease(((p*DURATION)-(.55+itemIndex*.28))/.55);ctx.save();ctx.globalAlpha=amount;ctx.translate((1-amount)*105,0);
+   ctx.fillStyle=theme.monitorScreen;rounded(ctx,72,y,w-144,cardH,24);
+   const itemArt=slide.itemArtworks&&slide.itemArtworks[itemIndex];
+   if(!drawItemArtwork(ctx,itemArt,175,y+cardH/2,92))drawCardVisuals(ctx,slide.itemVisuals&&slide.itemVisuals[itemIndex],175,y+cardH/2,cardH);
+   ctx.fillStyle=theme.clayPrimary;ctx.beginPath();ctx.arc(w-132,y+cardH/2,31,0,Math.PI*2);ctx.fill();ctx.fillStyle='#FFFFFF';ctx.font='800 28px Vazirmatn';ctx.textAlign='center';ctx.fillText(String(itemIndex+1),w-132,y+cardH/2+10);
+   ctx.fillStyle=theme.subCol;ctx.textAlign='right';ctx.font='600 30px Vazirmatn';ctx.direction='rtl';wrapText(ctx,item,w-190,y+cardH/2-12,w-430,42,2);ctx.restore();y+=cardH+gap;
+  });
  }
- const available=H-y-90,gap=slide.artwork?12:20,cardH=Math.max(88,Math.min(slide.artwork?142:205,(available-gap*(slide.items.length-1))/slide.items.length));
- slide.items.forEach((item,itemIndex)=>{const amount=ease(((p*DURATION)-(.55+itemIndex*.28))/.55);ctx.save();ctx.globalAlpha=amount;ctx.translate((1-amount)*105,0);ctx.fillStyle=theme.monitorScreen;rounded(ctx,72,y,w-144,cardH,24);ctx.fillStyle=theme.clayPrimary;ctx.beginPath();ctx.arc(w-132,y+cardH/2,31,0,Math.PI*2);ctx.fill();ctx.fillStyle='#FFFFFF';ctx.font='800 28px Vazirmatn';ctx.textAlign='center';ctx.fillText(String(itemIndex+1),w-132,y+cardH/2+10);if(!slide.artwork)drawCardVisuals(ctx,slide.itemVisuals[itemIndex],175+(Math.max(0,2-(slide.itemVisuals[itemIndex]||[]).length)*45),y+cardH/2,cardH);ctx.fillStyle=theme.subCol;ctx.textAlign='right';ctx.font='600 '+(slide.artwork?29:32)+'px Vazirmatn';ctx.direction='rtl';const lines=Math.max(1,Math.floor((cardH-42)/42));wrapText(ctx,item,w-190,y+cardH/2-((Math.min(lines,2)-1)*21)+10,w-430,42,2);ctx.restore();y+=cardH+gap});
  ctx.fillStyle=theme.footerText;ctx.font='700 18px Vazirmatn';ctx.textAlign='left';ctx.fillText('NAVA • NAVI',72,H-58);ctx.fillStyle=theme.waveTop;ctx.fillRect(72,H-38,w-144,5);ctx.fillStyle=theme.clayPrimary;ctx.fillRect(72,H-38,(w-144)*p,5)
 }
 function downloadCanvas(canvas,name){const a=document.createElement('a');a.download=name;a.href=canvas.toDataURL('image/png');a.click()}
@@ -260,7 +287,7 @@ $('generate').addEventListener('click',async()=>{const request=topic.value.trim(
   try{
    setStatus('در حال ساخت تصویر مستقل اسلاید '+(i+1)+' از '+slides.length+'؛ NAVI اجزای واقعی را تحلیل و Canvas را رسم می‌کند...');
    const built=await window.NavaCarouselArtwork.build(slides[i],getToken(),phase=>setStatus('اسلاید '+(i+1)+' از '+slides.length+' — '+phase+'...'));
-   slides[i].artwork=built.canvas;slides[i].visualPlan=built.plan;artworkCount++;
+   slides[i].artwork=built.canvas;slides[i].visualPlan=built.plan;slides[i].itemArtworks=built.itemArtworks;artworkCount++;
   }catch(artError){
    slides[i].artwork=null;
    setStatus('تصویر اسلاید '+(i+1)+' ساخته نشد؛ متن اسلاید حفظ می‌شود. '+(artError.message||artError),'error');
