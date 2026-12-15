@@ -130,3 +130,8 @@ test('food object colors remain semantic rather than inheriting the selected UI 
   assert.match(helper,/گوجه باید قرمز/);
   assert.match(helper,/رنگ‌ها طبیعی و ثابت باشند و به تم رابط وابسته نباشند/);
 });
+
+test('semantic carousel artwork bridge has valid standalone JavaScript',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  assert.doesNotThrow(()=>new vm.Script(helper));
+});
