@@ -133,7 +133,10 @@ const color=colors.find(([name])=>value.includes(name));
 const next={};
 if(color){const hair=/مو|موی/.test(value),beard=/ریش|سبیل/.test(value),pants=/شلوار/.test(value),coat=/روپوش/.test(value),shirt=/پیراهن|لباس|تیشرت|تی شرت|کت/.test(value);if(hair)next.hair=color[1];if(beard)next.facialHairColor=color[1];if(pants)next.pants=color[1];if(coat)next.coatColor=color[1];else if(shirt)next.shirt=color[1];}
 if(/چاق(?:تر|الو)?|تپل|فربه|اضافه\s*وزن|درشت\s*هیکل|هیکل\s*درشت/.test(value))next.body='heavy';
- if(/لاغر|نحیف|باریک\s*اندام/.test(value))next.body='slim';\n if(/چهارشانه|پهن\s*هیکل|هیکل\s*پهن/.test(value))next.body='broad';\n if(/ورزشکار|عضلانی|ماهیچه\s*ای/.test(value))next.body='athletic';\n if(/دختر|خانم|زن(?:انه)?/.test(value)){next.gender='female';next.hairDirection='reverse';next.hat=false;next.stethoscope=false;next.clothing='dress';if(!/مو|موی|کوتاه|بلند|فر|مجعد|دم.?اسبی|بافته/.test(value))next.hairStyle='long';if(!/لباس|پیراهن|مانتو|دامن|چادر/.test(value))next.clothing='dress';next.facialHair='none';}
+ if(/لاغر|نحیف|باریک\s*اندام/.test(value))next.body='slim';
+ if(/چهارشانه|پهن\s*هیکل|هیکل\s*پهن/.test(value))next.body='broad';
+ if(/ورزشکار|عضلانی|ماهیچه\s*ای/.test(value))next.body='athletic';
+ if(/دختر|خانم|زن(?:انه)?/.test(value)){next.gender='female';next.hairDirection='reverse';next.hat=false;next.stethoscope=false;next.clothing='dress';if(!/مو|موی|کوتاه|بلند|فر|مجعد|دم.?اسبی|بافته/.test(value))next.hairStyle='long';if(!/لباس|پیراهن|مانتو|دامن|چادر/.test(value))next.clothing='dress';next.facialHair='none';}
 else if(/پسر|آقا|مرد(?:انه)?/.test(value)){next.gender='male';next.hat=false;next.stethoscope=false;next.clothing='casual';next.hairDirection='normal';if(!/مو|موی|کچل|طاس/.test(value))next.hairStyle='short';}
 if(/پیرمرد|پیرزن|سالمند|مسن|پیر\b/.test(value)){next.age='older';if(/مرد|آقا/.test(value)){next.gender='male';if(!/ریش|سبیل/.test(value))next.facialHair='beard';if(!/ریش|سبیل/.test(value))next.facialHairColor='#d7d2c8';if(!/مو|موی/.test(value))next.hair='#a9a69f';}if(/زن|خانم/.test(value))next.gender='female';}
 else if(/کودک|بچه|دختر بچه|پسر بچه/.test(value))next.age='child';
