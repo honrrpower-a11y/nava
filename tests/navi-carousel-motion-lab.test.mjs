@@ -74,3 +74,14 @@ test('each card entrance plays a synthesized sound and video records the audio t
   assert.match(html,/stream\.addTrack\(audioTrack\)/);
   assert.match(html,/triggerCardSounds\(elapsed,sounded\)/);
 });
+
+test('visual animation starts independently of asynchronous audio initialization',()=>{
+  const start=html.indexOf('function playAnimation(shouldRecord)');
+  const end=html.indexOf("$('generate').addEventListener",start);
+  const body=html.slice(start,end);
+  assert.ok(start>=0&&end>start,'playAnimation function should exist');
+  assert.match(body,/const audioReady=ensureAudio\(\)/);
+  assert.doesNotMatch(body,/await\s+ensureAudio\(/);
+  assert.ok(body.indexOf('animationId=requestAnimationFrame(frame)')>body.indexOf('const audioReady=ensureAudio()'));
+  assert.match(body,/catch\(error\).*اجرای انیمیشن متوقف شد/s);
+});
