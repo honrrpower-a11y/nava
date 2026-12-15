@@ -125,6 +125,7 @@ test('carousel slides reuse the semantic Canvas scene pipeline instead of relyin
   assert.match(helper,/رنگ هر شیء باید طبیعی و مستقل از تم رابط باشد/);
 });
 test('food object colors remain semantic rather than inheriting the selected UI palette',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
   assert.match(html,/ctx\.fillStyle='#E53935';ctx\.beginPath\(\);ctx\.ellipse\(0,s\*\.04/);
   assert.match(html,/ctx\.fillStyle='#2F7D32'/);
   assert.match(helper,/گوجه باید قرمز/);
