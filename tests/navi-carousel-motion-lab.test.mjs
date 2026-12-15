@@ -80,8 +80,12 @@ test('visual animation starts independently of asynchronous audio initialization
   const end=html.indexOf("$('generate').addEventListener",start);
   const body=html.slice(start,end);
   assert.ok(start>=0&&end>start,'playAnimation function should exist');
-  assert.match(body,/const audioReady=ensureAudio\(\)/);
+  assert.match(body,/renderSlide\(canvas,slides\[0\],0,slides\.length,1\)/);
+  assert.match(body,/canvas\.style\.display='block'/);
+  assert.match(body,/const schedule=typeof window\.requestAnimationFrame==='function'/);
+  assert.match(body,/window\.setTimeout\(\(\)=>callback\(\),16\)/);
+  assert.match(body,/performance\.now\(\)-start/);
+  assert.ok(body.indexOf('animationId=schedule(frame)')<body.indexOf('ensureAudio().catch'));
   assert.doesNotMatch(body,/await\s+ensureAudio\(/);
-  assert.ok(body.indexOf('animationId=requestAnimationFrame(frame)')>body.indexOf('const audioReady=ensureAudio()'));
   assert.match(body,/catch\(error\).*اجرای انیمیشن متوقف شد/s);
 });
