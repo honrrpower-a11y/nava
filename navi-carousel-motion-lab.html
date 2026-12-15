@@ -45,7 +45,7 @@ function extractJson(value){
 }
 function validateContent(data){
  if(!data||!Array.isArray(data.slides)||data.slides.length<3||data.slides.length>7)throw new Error('NAVI باید بین ۳ تا ۷ اسلاید متناسب با درخواست بسازد.');
- const supported=new Set(['word','chart','table','document','laptop','computer','spreadsheet','presentation','egg','tomato','pan','omelet','chef','plate','money','calculator','clock','checklist','lightbulb','target','warning','check','phone','house','book','person','heart','leaf','car','coffee','calendar','gear','lock','graph','folder','magnifier','pencil','globe','shield','arrow']);
+ const supported=new Set(['word','chart','table','document','spreadsheet','egg','tomato','pan','omelet','dizi','bowl','graph']);
  const clean=data.slides.map((slide,index)=>{
   if(!slide||typeof slide!=='object')throw new Error('ساختار اسلاید '+(index+1)+' معتبر نیست.');
   const title=String(slide.title||'').trim(),tag=String(slide.tag||'').trim(),items=Array.isArray(slide.items)?slide.items.map(x=>String(x||'').trim()).filter(Boolean):[];
@@ -54,7 +54,7 @@ function validateContent(data){
   if(!Array.isArray(slide.itemVisuals)||slide.itemVisuals.length!==items.length)throw new Error('تصویرسازی‌های اسلاید '+(index+1)+' باید برای تک‌تک نکته‌ها مشخص شوند.');
   const itemVisuals=slide.itemVisuals.map((group,itemIndex)=>{
    const list=Array.isArray(group)?group:[group];
-   if(!list.length||list.length>2)throw new Error('برای هر کارت یک یا دو تصویر مرتبط لازم است.');
+   if(list.length>2)throw new Error('برای هر کارت حداکثر دو تصویر مرتبط مجاز است.');
    return list.map(v=>{const kind=String(typeof v==='string'?v:v&&v.kind||'').toLowerCase().trim(),label=String(v&&v.label||'').trim();if(!supported.has(kind))throw new Error('نوع تصویرسازی پشتیبانی نمی‌شود: '+kind);return {kind,label:label.slice(0,32)}})
   });
   return {tag,title,items,itemVisuals}
@@ -64,10 +64,10 @@ function validateContent(data){
 function instruction(userText,correction){return [
 'تو طراح محتوای آموزشی و سردبیر کاروسل فارسی هستی. فقط بر اساس درخواست واقعی کاربر محتوا بساز؛ از موضوع نمونه یا متن عمومی و تکراری استفاده نکن.',
 'درخواست کاربر: '+userText,
-'خروجی فقط یک JSON معتبر و بدون Markdown باشد: {"title":"عنوان کلی","slides":[{"tag":"برچسب کوتاه","title":"عنوان اسلاید","items":["نکته اول","نکته دوم"],"itemVisuals":[[{"kind":"word","label":"Word"}],[{"kind":"chart","label":"نمودار"}]]}]}',
+'خروجی فقط یک JSON معتبر و بدون Markdown باشد: {"title":"عنوان کلی","slides":[{"tag":"برچسب کوتاه","title":"عنوان اسلاید","items":["نکته اول","نکته دوم"],"itemVisuals":[[{"kind":"word","label":"Word"}],[]]}]}',
 'بین ۳ تا ۷ اسلاید بساز. هر اسلاید ۲ تا ۴ نکته کوتاه، دقیق، مرتبط و غیرتکراری داشته باشد. ترتیب اسلایدها روایت منطقی داشته باشد: شروع، آموزش یا مراحل، جمع‌بندی یا اقدام بعدی.',
-'برای هر نکته دقیقاً یک یا دو تصویرسازی در itemVisuals و به همان ترتیب items بساز. هر تصویر یک شیء با kind و label کوتاه باشد. kind فقط یکی از این شناسه‌ها باشد: word, chart, table, document, laptop, computer, spreadsheet, presentation, egg, tomato, pan, omelet, chef, plate, money, calculator, clock, checklist, lightbulb, target, warning, check, phone, house, book, person, heart, leaf, car, coffee, calendar, gear, lock, graph, folder, magnifier, pencil, globe, shield, arrow.',
-'تصویر باید خودِ مفهوم همان نکته را نشان دهد، نه تزئین تصادفی. مثال: آموزش Word از word و table؛ گزارش آماری از chart و graph؛ آموزش املت از egg و tomato و pan و omelet. اگر چند شیء لازم است، حداکثر دو مورد نزدیک و مکمل را کنار هم قرار بده. برای مفاهیم انتزاعی از target/checklist/lightbulb/shield استفاده کن. هرگز برای موضوع نامرتبط تخم‌مرغ یا ماهیتابه نساز. شناسه kind انگلیسی باشد و label فارسی یا نام رایج کوتاه باشد.',
+'برای هر نکته در itemVisuals یک آرایه متناظر بساز؛ فقط وقتی شکل Canvas واقعاً قابل‌شناسایی و مرتبط است یک یا دو تصویر داخل آرایه قرار بده، و اگر شکل دقیق و قابل‌تشخیص نداری آرایه خالی [] بگذار. هر تصویر یک شیء با kind و label کوتاه باشد. kind فقط یکی از شناسه‌های دارای تصویرساز واقعی باشد: word, chart, table, document, spreadsheet, egg, tomato, pan, omelet, dizi, bowl, graph. هرگز حروف ناقص، مخفف، سه حرف اول عنوان یا نوشته تزئینی را به‌جای تصویر نساز.',
+'تصویر باید خودِ مفهوم همان نکته را نشان دهد، نه تزئین تصادفی. مثال: آموزش Word از word و table؛ گزارش آماری از chart و graph؛ آموزش املت از egg و tomato و pan و omelet؛ معرفی دیزی از dizi یا bowl. تصویرسازی‌ها باید شیء واقعی را نشان دهند، نه حروف. اگر برای نکته شکل مناسب و قابل‌شناسایی نداری، آرایه همان نکته را خالی بگذار؛ هیچ آیکون عمومی یا حرف ناقصی جای آن نساز. هرگز برای موضوع نامرتبط تخم‌مرغ یا ماهیتابه نساز. شناسه kind انگلیسی باشد و label فارسی یا نام رایج کوتاه باشد.',
 
 'زبان فارسی روان باشد مگر کاربر زبان دیگری خواسته باشد. از ادعاهای ساختگی و اطلاعات بی‌پشتوانه پرهیز کن. اگر موضوع غیرآموزشی است، ساختار را متناسب با هدف کاربر تغییر بده.',
 'هیچ توضیحی بیرون از JSON ننویس. '+(correction||'')
@@ -103,8 +103,25 @@ function drawPanIcon(ctx,x,y,s,withOmelet){
 function drawOmeletIcon(ctx,x,y,s){
  ctx.save();ctx.translate(x,y);ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.ellipse(0,s*.12,s*.44,s*.28,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#94a3b8';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.ellipse(0,s*.08,s*.31,s*.19,-.12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ef4444';[[-.15,.02],[.08,.12],[.2,.01]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(s*a,s*b,s*.035,0,Math.PI*2);ctx.fill()});ctx.restore()
 }
+function drawDiziIcon(ctx,x,y,s){
+ ctx.save();ctx.translate(x,y);
+ // ظرف سفالی و آبِ دیزی
+ ctx.fillStyle='#D8B58A';ctx.beginPath();ctx.ellipse(0,s*.18,s*.43,s*.29,0,0,Math.PI);ctx.lineTo(-s*.43,s*.02);ctx.quadraticCurveTo(0,s*.22,s*.43,s*.02);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#A85E2A';ctx.beginPath();ctx.ellipse(0,s*.02,s*.39,s*.19,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#E8B94F';ctx.beginPath();ctx.ellipse(0,s*.005,s*.32,s*.13,0,0,Math.PI*2);ctx.fill();
+ // تکه‌های گوشت، نخود و سیب‌زمینی
+ ctx.fillStyle='#8B4328';[[-.18,-.025],[.12,.035],[.02,-.075]].forEach(([a,b])=>{ctx.beginPath();ctx.roundRect(s*a-s*.065,s*b-s*.045,s*.13,s*.09,5);ctx.fill()});
+ ctx.fillStyle='#F4E4B8';[[-.27,.015],[.24,-.035],[.18,.09],[-.04,.085]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(s*a,s*b,s*.035,0,Math.PI*2);ctx.fill()});
+ ctx.fillStyle='#E9C989';ctx.beginPath();ctx.arc(-s*.12,s*.025,s*.065,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#D85B45';ctx.beginPath();ctx.arc(s*.25,s*.045,s*.045,0,Math.PI*2);ctx.fill();
+ // بخار ملایم
+ ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=Math.max(2,s*.025);ctx.lineCap='round';
+ [-.16,0,.16].forEach((a,i)=>{ctx.beginPath();ctx.moveTo(s*a,-s*.2);ctx.quadraticCurveTo(s*(a-.07),-s*.31,s*a,-s*(.38+i*.015));ctx.stroke()});
+ ctx.restore()
+}
 function drawGenericIcon(ctx,visual,x,y,s){
- const label=visual.label||visual.kind;ctx.save();ctx.translate(x,y);ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.roundRect(-s*.43,-s*.43,s*.86,s*.86,s*.16);ctx.fill();ctx.fillStyle=theme.clayPrimary;ctx.font='800 '+(s*.3)+'px Vazirmatn';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label.slice(0,3),0,0);ctx.restore()
+ // No text fallback: an unavailable illustration stays intentionally empty.
+ return;
 }
 function drawVisual(ctx,visual,x,y,s){
  switch(visual.kind){
@@ -115,12 +132,21 @@ function drawVisual(ctx,visual,x,y,s){
   case 'tomato':drawTomatoIcon(ctx,x,y,s);break;
   case 'pan':drawPanIcon(ctx,x,y,s,true);break;
   case 'omelet':drawOmeletIcon(ctx,x,y,s);break;
+  case 'dizi':case 'bowl':drawDiziIcon(ctx,x,y,s);break;
   default:drawGenericIcon(ctx,visual,x,y,s)
  }
 }
 function drawCardVisuals(ctx,visuals,x,y,cardHeight){
- const list=Array.isArray(visuals)?visuals:[],count=Math.min(list.length,2),size=count===2?78:94,spacing=96;
- list.slice(0,2).forEach((visual,i)=>drawVisual(ctx,visual,x+(i-(count-1)/2)*spacing,y,size))
+ const list=Array.isArray(visuals)?visuals:[],count=Math.min(list.length,2);
+ if(!count)return;
+ const tile=count===2?76:90,size=count===2?58:70,spacing=count===2?88:0;
+ list.slice(0,2).forEach((visual,i)=>{
+  const cx=x+(i-(count-1)/2)*spacing;
+  ctx.save();ctx.shadowColor='rgba(15,23,42,.12)';ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+  ctx.fillStyle=theme.bgTop;ctx.beginPath();ctx.roundRect(cx-tile/2,y-tile/2,tile,tile,16);ctx.fill();
+  ctx.shadowColor='transparent';ctx.strokeStyle=theme.claySecondary;ctx.globalAlpha=.5;ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();drawVisual(ctx,visual,cx,y,size)
+ })
 }
 
 function renderSlide(canvas,slide,index,total,progress){

@@ -71,7 +71,7 @@ test('mint green palette replaces the old forest-green option',()=>{
 test('NAVI must return a semantic Canvas illustration for each content card',()=>{
   assert.match(html,/itemVisuals/);
   assert.match(html,/تصویرسازی‌های اسلاید/);
-  assert.match(html,/برای هر نکته دقیقاً یک یا دو تصویرسازی/);
+  assert.match(html,/آرایه خالی \[\] بگذار/);
   assert.match(html,/function drawVisual\(ctx,visual,x,y,s\)/);
   assert.match(html,/case 'word':case 'document':drawWordIcon/);
   assert.match(html,/case 'chart':case 'graph':drawChartIcon/);
@@ -79,6 +79,11 @@ test('NAVI must return a semantic Canvas illustration for each content card',()=
   assert.match(html,/case 'tomato':drawTomatoIcon/);
   assert.match(html,/case 'pan':drawPanIcon/);
   assert.match(html,/case 'omelet':drawOmeletIcon/);
+  assert.match(html,/case 'dizi':case 'bowl':drawDiziIcon/);
+  assert.match(html,/function drawDiziIcon\(ctx,x,y,s\)/);
+  assert.match(html,/No text fallback: an unavailable illustration stays intentionally empty/);
+  assert.match(html,/function drawCardVisuals\(ctx,visuals,x,y,cardHeight\)/);
+  assert.match(html,/ctx\.roundRect\(cx-tile\/2,y-tile\/2,tile,tile,16\)/);
   assert.match(html,/drawCardVisuals\(ctx,slide\.itemVisuals\[itemIndex\]/);
 });
 
