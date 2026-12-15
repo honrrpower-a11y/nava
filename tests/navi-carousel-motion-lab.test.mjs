@@ -78,9 +78,9 @@ test('legacy icon data remains optional while semantic Canvas artwork drives the
 
 test('each card entrance plays a synthesized sound and video records the audio track',()=>{
   assert.match(html,/async function ensureAudio\(\)/);
-  assert.match(html,/function playCardSound\(index\)/);
+  assert.match(html,/const SOUND_PALETTE=\['pop','click','chime','wood','pluck','bubble','swoosh','thump','soft','sparkle'\]/);\n  assert.match(html,/function playCardSound\(slideIndex,itemIndex\)/);\n  assert.match(html,/function buildCarouselAudio\(duration\)/);
   assert.match(html,/function triggerCardSounds\(elapsed,sounded\)/);
-  assert.match(html,/audioDestination\.stream\.getAudioTracks\(\)/);
+  assert.match(html,/audioDestination\.stream\.getAudioTracks\(\)/);\n  assert.match(html,/new AudioBufferSource\(\{codec:'aac'/);\n  assert.match(html,/output\.addAudioTrack\(audioSource\)/);\n  assert.match(html,/audioSource\.add\(audioBuffer\)/);
   assert.match(html,/stream\.addTrack\(audioTrack\)/);
   assert.match(html,/triggerCardSounds\(elapsed,sounded\)/);
 });

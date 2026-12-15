@@ -269,18 +269,22 @@ async function exportMp4(){
  let output=null,source=null;
  try{
   const profile=chooseExportProfile(),canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
-  const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,Quality}=await import('https://esm.sh/mediabunny');
+  const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,Quality}=await import('https://esm.sh/mediabunny');
   source=new CanvasSource(canvas,{codec:'avc',quality:new Quality({bitrate:profile.bitrate}),transform:{width:profile.width,height:profile.height,frameRate:profile.fps}});
+  const total=slides.length*DURATION,frameCount=Math.ceil(total*profile.fps);
+  const audioBuffer=await buildCarouselAudio(total);
+  const audioSource=new AudioBufferSource({codec:'aac',quality:new Quality({bitrate:96000}),transform:{numberOfChannels:1,sampleRate:24000}});
   output=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget()});
   output.addVideoTrack(source,{frameRate:profile.fps});
+  output.addAudioTrack(audioSource);
   await output.start();
-  const total=slides.length*DURATION,frameCount=Math.ceil(total*profile.fps);
-  setVideoStatus('ساخت MP4 واقعی با H.264 — کیفیت '+profile.tier+' ('+profile.width+'×'+profile.height+'، '+profile.fps+' FPS)...');
+  setVideoStatus('ساخت MP4 واقعی با تصویر و افکت‌های صوتی متنوع — کیفیت '+profile.tier+' ('+profile.width+'×'+profile.height+'، '+profile.fps+' FPS)...');
+  const audioTask=audioSource.add(audioBuffer).then(()=>audioSource.close());
   for(let frame=0;frame<frameCount;frame++){
    const timestamp=frame/profile.fps;drawAt(timestamp,canvas);await source.add(timestamp,1/profile.fps);
-   if(frame%Math.max(1,Math.floor(profile.fps/2))===0)setVideoStatus('در حال رمزگذاری MP4: '+Math.round((frame+1)/frameCount*100)+'٪ — '+profile.tier);
+   if(frame%Math.max(1,Math.floor(profile.fps/2))===0)setVideoStatus('در حال رمزگذاری MP4 تصویری و صوتی: '+Math.round((frame+1)/frameCount*100)+'٪ — '+profile.tier);
   }
-  source.close();await output.finalize();
+  source.close();await audioTask;await output.finalize();
   const blob=new Blob([output.target.buffer],{type:'video/mp4'});if(!blob.size)throw new Error('فایل MP4 خالی ساخته شد.');
   if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);
   const video=$('videoPreview');video.src=videoUrl;video.hidden=false;$('animationCanvas').hidden=true;
@@ -300,17 +304,47 @@ async function ensureAudio(){
   return {context:audioContext,output:audioMaster,destination:audioDestination}
  }catch(_){return null}
 }
-function playCardSound(index){
+const SOUND_PALETTE=['pop','click','chime','wood','pluck','bubble','swoosh','thump','soft','sparkle'];
+function soundKind(slideIndex,itemIndex){return SOUND_PALETTE[(slideIndex*5+itemIndex*3)%SOUND_PALETTE.length]}
+function scheduleCardSound(ctx,destination,when,kind){
+ const master=ctx.createGain();master.gain.setValueAtTime(.0001,when);master.gain.linearRampToValueAtTime(.62,when+.012);master.gain.exponentialRampToValueAtTime(.0001,when+.28);master.connect(destination);
+ const tone=(type,start,end,duration,volume=1)=>{
+  const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(start,when);osc.frequency.exponentialRampToValueAtTime(Math.max(20,end),when+duration);gain.gain.setValueAtTime(volume,when);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);osc.connect(gain);gain.connect(master);osc.start(when);osc.stop(when+duration+.01)
+ };
+ if(kind==='pop'){tone('sine',760,210,.16,.85)}
+ else if(kind==='click'){tone('square',1650,520,.045,.18)}
+ else if(kind==='chime'){tone('sine',1046,784,.24,.42);tone('sine',1568,1174,.2,.16)}
+ else if(kind==='wood'){tone('triangle',390,125,.12,.55)}
+ else if(kind==='pluck'){tone('triangle',660,185,.2,.55)}
+ else if(kind==='bubble'){tone('sine',260,720,.22,.5)}
+ else if(kind==='thump'){tone('sine',125,42,.19,.95)}
+ else if(kind==='soft'){tone('sine',520,390,.17,.35)}
+ else if(kind==='sparkle'){tone('sine',1320,990,.12,.2);tone('sine',1760,1320,.16,.16);tone('sine',2200,1650,.2,.1)}
+ else if(kind==='swoosh'){
+  const length=Math.max(1,Math.ceil(ctx.sampleRate*.22)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+  const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(1500,when);filter.frequency.exponentialRampToValueAtTime(260,when+.2);gain.gain.setValueAtTime(.24,when);gain.gain.exponentialRampToValueAtTime(.0001,when+.22);noise.connect(filter);filter.connect(gain);gain.connect(master);noise.start(when);noise.stop(when+.23)
+ }
+}
+function playCardSound(slideIndex,itemIndex){
  if(!audioContext||!audioMaster||audioContext.state!=='running')return;
- const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
- osc.type='sine';osc.frequency.setValueAtTime(560+((index%4)*75),now);osc.frequency.exponentialRampToValueAtTime(260+((index%3)*35),now+.13);
- gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.22,now+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+.19);
- osc.connect(gain);gain.connect(audioMaster);osc.start(now);osc.stop(now+.2)
+ scheduleCardSound(audioContext,audioMaster,audioContext.currentTime,soundKind(slideIndex,itemIndex))
+}
+async function buildCarouselAudio(duration){
+ const OfflineCtor=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ if(!OfflineCtor)throw new Error('این مرورگر امکان ساخت صدای MP4 را ندارد؛ خروجی صوتی ساخته نشد.');
+ const sampleRate=24000,offline=new OfflineCtor(1,Math.ceil(duration*sampleRate),sampleRate),master=offline.createGain();
+ master.gain.value=.22;master.connect(offline.destination);
+ slides.forEach((slide,slideIndex)=>slide.items.forEach((_,itemIndex)=>{
+  const at=slideIndex*DURATION+.55+itemIndex*.28;
+  scheduleCardSound(offline,master,at,soundKind(slideIndex,itemIndex))
+ }));
+ return offline.startRendering()
 }
 function triggerCardSounds(elapsed,sounded){
  slides.forEach((slide,slideIndex)=>slide.items.forEach((_,itemIndex)=>{
   const key=slideIndex+':'+itemIndex,at=slideIndex*DURATION+.55+itemIndex*.28;
-  if(elapsed>=at&&!sounded.has(key)){sounded.add(key);playCardSound(itemIndex)}
+  if(elapsed>=at&&!sounded.has(key)){sounded.add(key);playCardSound(slideIndex,itemIndex)}
  }))
 }
 function playAnimation(shouldRecord){
