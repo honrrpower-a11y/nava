@@ -81,16 +81,10 @@ test("general Persian education requests require explanatory layers, not title-o
 });
 
 
-test("direct wolf preview draws a recognizable hand-authored animal with Canvas and no image assets", () => {
-  assert.match(video, /function drawWolfTestFrame\(w,h\)/);
-  assert.match(video, /Rear legs first: bent, powerful hocks and paws/);
-  assert.match(video, /Main torso silhouette: deep chest, tucked waist, strong shoulder and rump/);
-  assert.match(video, /Head, wedge-shaped skull, long muzzle and black nose facing right/);
-  assert.match(video, /Ears, dark backs and warm inner planes/);
-  assert.match(video, /Directional fur strokes across the back, shoulder and cheek/);
-  assert.match(video, /drawWolfTestFrame\(w,h\)/);
-  assert.match(html, /رسم مستقیم گرگ/);
-  assert.doesNotMatch(video.slice(video.indexOf("function drawWolfTestFrame"), video.indexOf("  function drawFrame", video.indexOf("function drawWolfTestFrame"))), /new Image/);
+test("the unified Media Studio exposes one Canvas test entry and removes redundant in-video test controls", () => {
+  assert.match(html, /href="navi-canvas-design\\.html"/);
+  assert.equal((html.match(/href="navi-canvas-design\\.html"/g) || []).length, 1);
+  assert.doesNotMatch(html, /رسم مستقیم گرگ|navaVideoBookTestRun|navaVideoGraphicTest|graphic-engine-lab\\.html/);
 });
 
 test("graphic-only NAVI scenes survive story filtering and reach Canvas drawing", () => {
