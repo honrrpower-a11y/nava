@@ -20,11 +20,11 @@
 </section>
 <section class="panel preview-wrap"><div class="preview-head"><h2>۳. پیش‌نمایش نمادهای تحلیل NAVI</h2><span id="analysisCount">هنوز تحلیلی انجام نشده</span></div>
 <div class="analysis-grid" id="analysisPreview"><div class="empty" style="grid-column:1/-1">پس از تحلیل درخواست، صحنه‌ها و نمادهای استخراج‌شده از اینجا قابل بررسی هستند.</div></div>
-<h2 class="stage-title">۴. پیش‌نمایش کاروسل ساخته‌شده</h2><div class="preview-head"><span id="slideCount">هنوز کاروسلی ساخته نشده</span></div>
+<h2 class="stage-title">۴. پیش‌نمایش کاروسل ساخته‌شده</h2><div class="preview-head"><span id="slideCount">هنوز کاروسلی ساخته نشده</span><button id="downloadAllPng" class="secondary" disabled>⬇ دانلود همه PNGها (ZIP)</button></div>
 <div class="slides" id="slides"><div class="empty" style="grid-column:1/-1">پس از تأیید نمادها، روی «ساخت کاروسل» بزن.</div></div>
-<div class="video-box"><h2>۵. تبدیل همان اسلایدها به ویدیو</h2><p class="hint">همراه هر نکته، تصویرسازی Canvas متناسب با موضوع نمایش داده می‌شود. با ورود هر کارت، افکت صوتی کوتاه پخش می‌شود و در صورت پشتیبانی مرورگر داخل ویدیوی WebM هم ضبط خواهد شد.</p>
-<div class="actions"><button id="play" class="secondary" disabled>▶ پیش‌نمایش انیمیشن</button><button id="record" class="danger" disabled>⏺ ضبط و دانلود ویدیو</button></div>
-<canvas id="animationCanvas" width="1080" height="1350" hidden></canvas><video id="videoPreview" controls playsinline hidden></video><a id="videoDownload" hidden download="navi-carousel-animation.webm">دانلود ویدیو</a><div class="status" id="videoStatus" role="status" aria-live="polite">ابتدا اسلایدها را تولید کن.</div></div>
+<div class="video-box"><h2>۵. تبدیل همان اسلایدها به ویدیو</h2><p class="hint">همان اسلایدها به MP4 واقعی با کدک H.264 تبدیل می‌شوند. رزولوشن، نرخ فریم و نرخ بیت با توجه به توان دستگاه تنظیم خواهد شد.</p>
+<div class="actions"><button id="play" class="secondary" disabled>▶ پیش‌نمایش انیمیشن</button><button id="record" class="danger" disabled>⏺ ساخت و دانلود MP4</button></div>
+<canvas id="animationCanvas" width="1080" height="1350" hidden></canvas><video id="videoPreview" controls playsinline hidden></video><a id="videoDownload" hidden download="navi-carousel-animation.mp4">دانلود MP4</a><div class="status" id="videoStatus" role="status" aria-live="polite">ابتدا اسلایدها را تولید کن.</div></div>
 </section></div></main>
 <script src="canvas-scene-engine.js"></script>
 <script src="canvas-composition-brain.js"></script>
@@ -42,7 +42,7 @@ const THEMES={
  peach:{id:'peach',bgTop:'#FFF1E6',bgBot:'#FED7AA',waveTop:'rgba(253,186,116,.5)',waveBot:'#FDBA74',pillBg:'#431407',pillText:'#FFFFFF',titleCol:'#7C2D12',subCol:'#9A3412',footerText:'#431407',monitorFrame:'#C2410C',monitorScreen:'#FFF7ED',clayPrimary:'#F97316',claySecondary:'#9A3412',clayAccent:'#E11D48'},
  sky:{id:'sky',bgTop:'#E0F2FE',bgBot:'#BAE6FD',waveTop:'rgba(125,211,252,.5)',waveBot:'#7DD3FC',pillBg:'#0C4A6E',pillText:'#FFFFFF',titleCol:'#0C4A6E',subCol:'#0369A1',footerText:'#0C4A6E',monitorFrame:'#0284C7',monitorScreen:'#F0F9FF',clayPrimary:'#0EA5E9',claySecondary:'#0369A1',clayAccent:'#6366F1'}
 };
-let theme={...THEMES.mint},slides=[],analysisReady=false,carouselBuilt=false,animationId=0,videoUrl='',audioContext=null,audioMaster=null,audioDestination=null;
+let theme={...THEMES.mint},slides=[],renderedCanvases=[],analysisReady=false,carouselBuilt=false,animationId=0,videoUrl='',audioContext=null,audioMaster=null,audioDestination=null;
 const W=1080,H=1350,DURATION=4.2;
 function setStatus(m,k){status.textContent=m;status.className='status '+(k||'')}function setVideoStatus(m,k){videoStatus.textContent=m;videoStatus.className='status '+(k||'')}
 function getToken(){for(const store of [localStorage,sessionStorage]){try{const value=store.getItem('nava_navi_session'),expiry=Number(store.getItem('nava_navi_expiry'));if(value&&Number.isFinite(expiry)&&expiry>Date.now())return value}catch(_){}}return null}
@@ -208,6 +208,29 @@ function renderSlide(canvas,slide,index,total,progress){
  ctx.fillStyle=theme.footerText;ctx.font='700 18px Vazirmatn';ctx.textAlign='left';ctx.fillText('NAVA • NAVI',72,H-58);ctx.fillStyle=theme.waveTop;ctx.fillRect(72,H-38,w-144,5);ctx.fillStyle=theme.clayPrimary;ctx.fillRect(72,H-38,(w-144)*p,5)
 }
 function downloadCanvas(canvas,name){const a=document.createElement('a');a.download=name;a.href=canvas.toDataURL('image/png');a.click()}
+function crc32(bytes){let crc=-1;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xEDB88320:0)}return (crc^(-1))>>>0}
+function zipPngFiles(files){
+ const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;
+ for(const file of files){
+  const name=enc.encode(file.name),data=new Uint8Array(file.bytes),crc=crc32(data);
+  const local=new Uint8Array(30+name.length),lv=new DataView(local.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(8,0,true);lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);local.set(name,30);locals.push(local,data);
+  const central=new Uint8Array(46+name.length),cv=new DataView(central.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(10,0,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);central.set(name,46);centrals.push(central);offset+=local.length+data.length;
+ }
+ const centralSize=centrals.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+ return new Blob([...locals,...centrals,end],{type:'application/zip'});
+}
+async function downloadAllPng(){
+ if(!renderedCanvases.length)return;
+ const button=$('downloadAllPng');button.disabled=true;button.textContent='در حال آماده‌سازی ZIP...';
+ try{
+  const files=await Promise.all(renderedCanvases.map((canvas,index)=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?blob.arrayBuffer().then(bytes=>resolve({name:'navi-slide-'+String(index+1).padStart(2,'0')+'.png',bytes})).catch(reject):reject(new Error('ساخت PNG اسلاید '+(index+1)+' ناموفق بود.')),'image/png'))));
+  const blob=zipPngFiles(files),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='navi-carousel-pngs.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);setVideoStatus(files.length+' تصویر PNG در یک فایل ZIP آماده دانلود شد.','good');
+ }catch(error){setVideoStatus('ساخت فایل ZIP ناموفق بود: '+(error.message||error),'error')}
+ finally{button.disabled=false;button.textContent='⬇ دانلود همه PNGها (ZIP)'}
+}
 function renderAnalysisPreview(){
  analysisRoot.innerHTML='';
  let sceneCount=0,symbolCount=0;
@@ -230,10 +253,45 @@ function renderAnalysisPreview(){
  if(!sceneCount)analysisRoot.innerHTML='<div class="empty" style="grid-column:1/-1">NAVI هنوز تصویر قابل‌نمایشی نساخته است.</div>';
 }
 function renderAll(){
- slidesRoot.innerHTML='';slides.forEach((slide,index)=>{const card=document.createElement('article');card.className='slide-card';const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;renderSlide(canvas,slide,index,slides.length,1);const button=document.createElement('button');button.className='secondary';button.textContent='دانلود PNG اسلاید '+(index+1);button.addEventListener('click',()=>downloadCanvas(canvas,'navi-slide-'+(index+1)+'.png'));card.append(canvas,button);slidesRoot.append(card)});
- $('slideCount').textContent=slides.length+' اسلاید آماده شد';$('play').disabled=false;$('record').disabled=false
+ slidesRoot.innerHTML='';renderedCanvases=[];slides.forEach((slide,index)=>{const card=document.createElement('article');card.className='slide-card';const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;renderSlide(canvas,slide,index,slides.length,1);renderedCanvases.push(canvas);const button=document.createElement('button');button.className='secondary';button.textContent='دانلود PNG اسلاید '+(index+1);button.addEventListener('click',()=>downloadCanvas(canvas,'navi-slide-'+(index+1)+'.png'));card.append(canvas,button);slidesRoot.append(card)});
+ $('slideCount').textContent=slides.length+' اسلاید آماده شد';$('play').disabled=false;$('record').disabled=false;$('downloadAllPng').disabled=false
 }
 function drawAt(elapsed,canvas){const total=slides.length*DURATION,t=Math.min(elapsed,total-.001),index=Math.min(Math.floor(t/DURATION),slides.length-1),local=t-index*DURATION;renderSlide(canvas,slides[index],index,slides.length,local/DURATION);return elapsed>=total}
+function chooseExportProfile(){
+ const memory=Number(navigator.deviceMemory)||4,cores=Number(navigator.hardwareConcurrency)||4;
+ if(memory<=4||cores<=4)return {tier:'اقتصادی',width:480,height:600,fps:20,bitrate:900000};
+ if(memory<=8||cores<=8)return {tier:'استاندارد',width:720,height:900,fps:24,bitrate:2200000};
+ return {tier:'قوی',width:1080,height:1350,fps:30,bitrate:5000000};
+}
+async function exportMp4(){
+ if(!slides.length)return;
+ const button=$('record'),original=button.textContent;button.disabled=true;button.textContent='در حال ساخت MP4...';
+ let output=null,source=null;
+ try{
+  const profile=chooseExportProfile(),canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,Quality}=await import('https://esm.sh/mediabunny');
+  source=new CanvasSource(canvas,{codec:'avc',quality:new Quality({bitrate:profile.bitrate}),transform:{width:profile.width,height:profile.height,frameRate:profile.fps}});
+  output=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget()});
+  output.addVideoTrack(source,{frameRate:profile.fps});
+  await output.start();
+  const total=slides.length*DURATION,frameCount=Math.ceil(total*profile.fps);
+  setVideoStatus('ساخت MP4 واقعی با H.264 — کیفیت '+profile.tier+' ('+profile.width+'×'+profile.height+'، '+profile.fps+' FPS)...');
+  for(let frame=0;frame<frameCount;frame++){
+   const timestamp=frame/profile.fps;drawAt(timestamp,canvas);await source.add(timestamp,1/profile.fps);
+   if(frame%Math.max(1,Math.floor(profile.fps/2))===0)setVideoStatus('در حال رمزگذاری MP4: '+Math.round((frame+1)/frameCount*100)+'٪ — '+profile.tier);
+  }
+  source.close();await output.finalize();
+  const blob=new Blob([output.target.buffer],{type:'video/mp4'});if(!blob.size)throw new Error('فایل MP4 خالی ساخته شد.');
+  if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);
+  const video=$('videoPreview');video.src=videoUrl;video.hidden=false;$('animationCanvas').hidden=true;
+  const link=$('videoDownload');link.href=videoUrl;link.download='navi-carousel-animation.mp4';link.textContent='دانلود MP4';link.hidden=false;
+  setVideoStatus('MP4 واقعی آماده شد: '+profile.width+'×'+profile.height+'، '+profile.fps+' FPS، H.264 — '+(blob.size/1048576).toFixed(1)+' مگابایت.','good');
+ }catch(error){
+  if(source)try{source.close()}catch(_){}
+  if(output)try{await output.cancel()}catch(_){}
+  setVideoStatus('ساخت MP4 در این مرورگر/دستگاه ممکن نشد. هیچ فایل WebM با نام MP4 تحویل داده نشد. جزئیات: '+(error&&error.message||error),'error');
+ }finally{button.disabled=false;button.textContent=original}
+}
 async function ensureAudio(){
  const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return null;
  try{
@@ -307,7 +365,7 @@ function playAnimation(shouldRecord){
 }
 $('analyze').addEventListener('click',async()=>{
  const request=topic.value.trim();if(!request){setStatus('ابتدا موضوع یا درخواستت را بنویس.','error');return}
- const button=$('analyze');button.disabled=true;$('buildCarousel').disabled=true;analysisReady=false;carouselBuilt=false;slides=[];slidesRoot.innerHTML='<div class="empty" style="grid-column:1/-1">پس از تأیید نمادها، روی «ساخت کاروسل» بزن.</div>';analysisRoot.innerHTML='<div class="empty" style="grid-column:1/-1">NAVI در حال تحلیل و رسم نمادهاست...</div>';$('slideCount').textContent='هنوز کاروسلی ساخته نشده';$('play').disabled=true;$('record').disabled=true;
+ const button=$('analyze');button.disabled=true;$('buildCarousel').disabled=true;analysisReady=false;carouselBuilt=false;slides=[];renderedCanvases=[];$('downloadAllPng').disabled=true;slidesRoot.innerHTML='<div class="empty" style="grid-column:1/-1">پس از تأیید نمادها، روی «ساخت کاروسل» بزن.</div>';analysisRoot.innerHTML='<div class="empty" style="grid-column:1/-1">NAVI در حال تحلیل و رسم نمادهاست...</div>';$('slideCount').textContent='هنوز کاروسلی ساخته نشده';$('play').disabled=true;$('record').disabled=true;
  setStatus('مرحله ۱ از ۲: NAVI درخواست را تحلیل و اجزای تصویری را استخراج می‌کند...');
  try{
   await document.fonts.ready;
@@ -334,7 +392,7 @@ $('buildCarousel').addEventListener('click',()=>{
 });
 topic.addEventListener('input',()=>{
  if(!analysisReady&&!carouselBuilt)return;
- analysisReady=false;carouselBuilt=false;slides=[];$('buildCarousel').disabled=true;
+ analysisReady=false;carouselBuilt=false;slides=[];renderedCanvases=[];$('downloadAllPng').disabled=true;$('buildCarousel').disabled=true;
  analysisRoot.innerHTML='<div class="empty" style="grid-column:1/-1">درخواست تغییر کرد؛ برای جلوگیری از استفاده از نمادهای درخواست قبلی، دوباره تحلیل NAVI را اجرا کن.</div>';
  slidesRoot.innerHTML='<div class="empty" style="grid-column:1/-1">پس از تحلیل و تأیید نمادها، کاروسل ساخته می‌شود.</div>';
  $('analysisCount').textContent='نیازمند تحلیل مجدد';$('slideCount').textContent='هنوز کاروسلی ساخته نشده';$('play').disabled=true;$('record').disabled=true;
@@ -344,7 +402,7 @@ $('themes').querySelectorAll('.swatch').forEach(button=>button.addEventListener(
 function shade(hex,amount){const v=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,((v>>16)&255)+Math.round(255*amount))),g=Math.max(0,Math.min(255,((v>>8)&255)+Math.round(255*amount))),b=Math.max(0,Math.min(255,(v&255)+Math.round(255*amount)));return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function customTheme(color){return {id:'custom',bgTop:shade(color,.34),bgBot:color,waveTop:'rgba(255,255,255,.42)',waveBot:shade(color,-.12),pillBg:'#253D3A',pillText:'#FFFFFF',titleCol:'#183B39',subCol:'#276962',footerText:'#183B39',monitorFrame:shade(color,-.28),monitorScreen:'#FFFFFF',clayPrimary:shade(color,-.18),claySecondary:shade(color,-.36),clayAccent:'#6C63FF'}}
 $('customColor').addEventListener('input',e=>{theme=customTheme(e.target.value);$('themes').querySelectorAll('.swatch').forEach(item=>item.classList.remove('active'));if(carouselBuilt)renderAll()});
-$('play').addEventListener('click',()=>playAnimation(false));$('record').addEventListener('click',()=>playAnimation(true));
+$('play').addEventListener('click',()=>playAnimation(false));$('record').addEventListener('click',exportMp4);$('downloadAllPng').addEventListener('click',downloadAllPng);
 window.addEventListener('beforeunload',()=>{if(animationId)cancelAnimationFrame(animationId);if(videoUrl)URL.revokeObjectURL(videoUrl);if(audioContext)audioContext.close()});
 })();
 </script></body></html>
