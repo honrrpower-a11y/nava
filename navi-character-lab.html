@@ -130,9 +130,20 @@ for(const [key,color] of Object.entries(changes||{}))applyManualColorControl(key
 function parseExplicitCommand(command){
 const value=String(command||'').replace(/[ي]/g,'ی').replace(/[ك]/g,'ک').replace(/\u200c/g,' ').toLowerCase();
 const colors=[['خاکستری روشن','#bfc5c9'],['قهوه ای','#8b5a2b'],['قهوه‌ای','#8b5a2b'],['طلایی','#d4af37'],['نارنجی','#e67e22'],['بنفش','#8e44ad'],['صورتی','#e8a0bf'],['خاکستری','#808080'],['مشکی','#26313b'],['سیاه','#26313b'],['سفید','#f4f0e5'],['زرد','#f4d03f'],['سبز','#22c55e'],['قرمز','#e74c3c'],['آبی','#2d91b9']];
-const color=colors.find(([name])=>value.includes(name));
+const colorMatches=[];
+for(const [name,hex] of colors){let from=0,index;while((index=value.indexOf(name,from))!==-1){colorMatches.push({index,end:index+name.length,hex});from=index+name.length;}}
+const colorNear=pattern=>{const match=pattern.exec(value);if(!match||!colorMatches.length)return null;const target=match.index+Math.floor(match[0].length/2);const nearest=colorMatches.reduce((best,item)=>Math.abs(item.index-target)<Math.abs(best.index-target)?item:best);return Math.abs(nearest.index-target)<=64?nearest.hex:null;};
 const next={};
-if(color){const hair=/مو|موی/.test(value),beard=/ریش|سبیل/.test(value),pants=/شلوار/.test(value),coat=/روپوش/.test(value),shirt=/پیراهن|لباس|تیشرت|تی شرت|کت/.test(value);if(hair)next.hair=color[1];if(beard)next.facialHairColor=color[1];if(pants)next.pants=color[1];if(coat)next.coatColor=color[1];else if(shirt)next.shirt=color[1];}
+const hairColor=colorNear(/مو(?:ها|های|ی)?/);
+const beardColor=colorNear(/ریش|سبیل/);
+const pantsColor=colorNear(/شلوار/);
+const coatColor=colorNear(/روپوش/);
+const shirtColor=colorNear(/پیراهن|لباس زیر|تیشرت|تی شرت|کت|لباس(?!\s*زیر)/);
+if(hairColor)next.hair=hairColor;
+if(beardColor)next.facialHairColor=beardColor;
+if(pantsColor)next.pants=pantsColor;
+if(coatColor)next.coatColor=coatColor;
+else if(shirtColor)next.shirt=shirtColor;
 if(/چاق(?:تر|الو)?|تپل|فربه|اضافه\s*وزن|درشت\s*هیکل|هیکل\s*درشت/.test(value))next.body='heavy';
  if(/لاغر|نحیف|باریک\s*اندام/.test(value))next.body='slim';
  if(/چهارشانه|پهن\s*هیکل|هیکل\s*پهن/.test(value))next.body='broad';
