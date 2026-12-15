@@ -67,10 +67,10 @@ test('NAVI must return a semantic Canvas illustration for each content card',()=
 });
 
 test('each card entrance plays a synthesized sound and video records the audio track',()=>{
-  assert.match(html,/async function ensureAudio\\(\\)/);
-  assert.match(html,/function playCardSound\\(index\\)/);
-  assert.match(html,/function triggerCardSounds\\(elapsed,sounded\\)/);
-  assert.match(html,/audio\\.destination\\.stream\\.getAudioTracks\\(\\)/);
-  assert.match(html,/stream\\.addTrack\\(audioTrack\\)/);
-  assert.match(html,/triggerCardSounds\\(elapsed,sounded\\)/);
+  assert.match(html,/async function ensureAudio\(\)/);
+  assert.match(html,/function playCardSound\(index\)/);
+  assert.match(html,/function triggerCardSounds\(elapsed,sounded\)/);
+  assert.match(html,/audio\.destination\.stream\.getAudioTracks\(\)/);
+  assert.match(html,/stream\.addTrack\(audioTrack\)/);
+  assert.match(html,/triggerCardSounds\(elapsed,sounded\)/);
 });
