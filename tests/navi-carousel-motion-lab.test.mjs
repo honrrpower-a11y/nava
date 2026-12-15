@@ -56,14 +56,14 @@ test('NAVI must return a semantic Canvas illustration for each content card',()=
   assert.match(html,/itemVisuals/);
   assert.match(html,/تصویرسازی‌های اسلاید/);
   assert.match(html,/برای هر نکته دقیقاً یک یا دو تصویرسازی/);
-  assert.match(html,/function drawVisual\\(ctx,visual,x,y,s\\)/);
+  assert.match(html,/function drawVisual\(ctx,visual,x,y,s\)/);
   assert.match(html,/case 'word':case 'document':drawWordIcon/);
   assert.match(html,/case 'chart':case 'graph':drawChartIcon/);
   assert.match(html,/case 'egg':drawEggIcon/);
   assert.match(html,/case 'tomato':drawTomatoIcon/);
   assert.match(html,/case 'pan':drawPanIcon/);
   assert.match(html,/case 'omelet':drawOmeletIcon/);
-  assert.match(html,/drawCardVisuals\\(ctx,slide\\.itemVisuals\\[itemIndex\\]/);
+  assert.match(html,/drawCardVisuals\(ctx,slide\.itemVisuals\[itemIndex\]/);
 });
 
 test('each card entrance plays a synthesized sound and video records the audio track',()=>{
