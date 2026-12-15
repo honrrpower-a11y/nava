@@ -82,9 +82,12 @@ test("general Persian education requests require explanatory layers, not title-o
 
 
 test("the unified Media Studio exposes one Canvas test entry and removes redundant in-video test controls", () => {
-  assert.match(html, /href="navi-canvas-design\\.html"/);
-  assert.equal((html.match(/href="navi-canvas-design\\.html"/g) || []).length, 1);
-  assert.doesNotMatch(html, /رسم مستقیم گرگ|navaVideoBookTestRun|navaVideoGraphicTest|graphic-engine-lab\\.html/);
+  assert.ok(html.includes('href="navi-canvas-design.html"'));
+  assert.equal(html.split('href="navi-canvas-design.html"').length - 1, 1);
+  assert.ok(!html.includes("رسم مستقیم گرگ"));
+  assert.ok(!html.includes("navaVideoBookTestRun"));
+  assert.ok(!html.includes("navaVideoGraphicTest"));
+  assert.ok(!html.includes("graphic-engine-lab.html"));
 });
 
 test("graphic-only NAVI scenes survive story filtering and reach Canvas drawing", () => {
