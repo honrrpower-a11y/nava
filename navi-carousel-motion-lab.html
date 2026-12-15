@@ -24,6 +24,13 @@
 <div class="actions"><button id="play" class="secondary" disabled>▶ پیش‌نمایش انیمیشن</button><button id="record" class="danger" disabled>⏺ ضبط و دانلود ویدیو</button></div>
 <canvas id="animationCanvas" width="1080" height="1350" hidden></canvas><video id="videoPreview" controls playsinline hidden></video><a id="videoDownload" hidden download="navi-carousel-animation.webm">دانلود ویدیو</a><div class="status" id="videoStatus" role="status" aria-live="polite">ابتدا اسلایدها را تولید کن.</div></div>
 </section></div></main>
+<script src="canvas-scene-engine.js"></script>
+<script src="canvas-composition-brain.js"></script>
+<script src="canvas-human-figure.js"></script>
+<script src="canvas-human-character.js"></script>
+<script src="canvas-animal-figure.js"></script>
+<script src="canvas-code-sandbox.js"></script>
+<script src="navi-carousel-artwork.js"></script>
 <script>
 (()=>{'use strict';
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',$=id=>document.getElementById(id),topic=$('topic'),status=$('status'),slidesRoot=$('slides'),videoStatus=$('videoStatus');
@@ -95,13 +102,13 @@ function drawEggIcon(ctx,x,y,s){
  ctx.save();ctx.translate(x,y);ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.ellipse(0,0,s*.34,s*.46,-.18,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e2e8f0';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=theme.clayAccent;ctx.beginPath();ctx.arc(s*.035,s*.08,s*.17,0,Math.PI*2);ctx.fill();ctx.restore()
 }
 function drawTomatoIcon(ctx,x,y,s){
- ctx.save();ctx.translate(x,y);ctx.fillStyle=theme.clayPrimary;ctx.beginPath();ctx.ellipse(0,s*.04,s*.39,s*.34,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=theme.claySecondary;ctx.beginPath();for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;ctx.lineTo(Math.cos(a)*s*.23,Math.sin(a)*s*.23-s*.2);ctx.lineTo(Math.cos(a+.35)*s*.08,Math.sin(a+.35)*s*.08-s*.18)}ctx.closePath();ctx.fill();ctx.restore()
+ ctx.save();ctx.translate(x,y);ctx.fillStyle='#E53935';ctx.beginPath();ctx.ellipse(0,s*.04,s*.39,s*.34,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#2F7D32';ctx.beginPath();for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;ctx.lineTo(Math.cos(a)*s*.23,Math.sin(a)*s*.23-s*.2);ctx.lineTo(Math.cos(a+.35)*s*.08,Math.sin(a+.35)*s*.08-s*.18)}ctx.closePath();ctx.fill();ctx.restore()
 }
 function drawPanIcon(ctx,x,y,s,withOmelet){
  ctx.save();ctx.translate(x,y);ctx.strokeStyle='#64748b';ctx.lineWidth=s*.13;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(s*.2,s*.12);ctx.lineTo(s*.56,s*.12);ctx.stroke();ctx.fillStyle=theme.monitorFrame;ctx.beginPath();ctx.ellipse(-s*.12,s*.1,s*.38,s*.24,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=theme.claySecondary;ctx.lineWidth=3;ctx.stroke();if(withOmelet){ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.ellipse(-s*.14,s*.06,s*.28,s*.16,-.15,0,Math.PI*2);ctx.fill();ctx.fillStyle=theme.clayPrimary;ctx.beginPath();ctx.arc(-s*.2,s*.02,s*.035,0,Math.PI*2);ctx.arc(-s*.04,s*.11,s*.03,0,Math.PI*2);ctx.fill()}ctx.restore()
 }
 function drawOmeletIcon(ctx,x,y,s){
- ctx.save();ctx.translate(x,y);ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.ellipse(0,s*.12,s*.44,s*.28,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#94a3b8';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.ellipse(0,s*.08,s*.31,s*.19,-.12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ef4444';[[-.15,.02],[.08,.12],[.2,.01]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(s*a,s*b,s*.035,0,Math.PI*2);ctx.fill()});ctx.restore()
+ ctx.save();ctx.translate(x,y);ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.ellipse(0,s*.12,s*.44,s*.28,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#94a3b8';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.ellipse(0,s*.08,s*.31,s*.19,-.12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#E53935';[[-.15,.02],[.08,.12],[.2,.01]].forEach(([a,b])=>{ctx.beginPath();ctx.arc(s*a,s*b,s*.035,0,Math.PI*2);ctx.fill()});ctx.restore()
 }
 function drawDiziIcon(ctx,x,y,s){
  ctx.save();ctx.translate(x,y);
@@ -158,8 +165,16 @@ function renderSlide(canvas,slide,index,total,progress){
  ctx.fillStyle=theme.pillBg;rounded(ctx,72,65,155,54,27);ctx.fillStyle=theme.pillText;ctx.font='700 25px Vazirmatn';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText((index+1)+' / '+total,149,101);
  ctx.fillStyle=theme.clayAccent;ctx.textAlign='right';ctx.font='800 31px Vazirmatn';ctx.fillText(slide.tag,w-76,205);
  const titleProgress=ease((p*DURATION)/.65);ctx.save();ctx.globalAlpha=titleProgress;ctx.translate(0,(1-titleProgress)*42);ctx.fillStyle=theme.titleCol;ctx.font='900 62px Vazirmatn';const titleHeight=wrapText(ctx,slide.title,w-78,300,w-156,82,2);ctx.restore();
- let y=350+titleHeight;const available=H-y-90,gap=20,cardH=Math.max(132,Math.min(205,(available-gap*(slide.items.length-1))/slide.items.length));
- slide.items.forEach((item,itemIndex)=>{const amount=ease(((p*DURATION)-(.55+itemIndex*.28))/.55);ctx.save();ctx.globalAlpha=amount;ctx.translate((1-amount)*105,0);ctx.fillStyle=theme.monitorScreen;rounded(ctx,72,y,w-144,cardH,24);ctx.fillStyle=theme.clayPrimary;ctx.beginPath();ctx.arc(w-132,y+cardH/2,31,0,Math.PI*2);ctx.fill();ctx.fillStyle='#FFFFFF';ctx.font='800 28px Vazirmatn';ctx.textAlign='center';ctx.fillText(String(itemIndex+1),w-132,y+cardH/2+10);drawCardVisuals(ctx,slide.itemVisuals[itemIndex],175+(Math.max(0,2-(slide.itemVisuals[itemIndex]||[]).length)*45),y+cardH/2,cardH);ctx.fillStyle=theme.subCol;ctx.textAlign='right';ctx.font='600 32px Vazirmatn';ctx.direction='rtl';const lines=Math.max(1,Math.floor((cardH-42)/42));wrapText(ctx,item,w-190,y+cardH/2-((Math.min(lines,2)-1)*21)+10,w-430,42,2);ctx.restore();y+=cardH+gap});
+ let y=350+titleHeight;
+ if(slide.artwork){
+  const artSize=290,artX=(w-artSize)/2,artY=y+8;
+  ctx.save();ctx.shadowColor='rgba(15,23,42,.22)';ctx.shadowBlur=22;ctx.shadowOffsetY=8;
+  ctx.fillStyle=theme.monitorScreen;ctx.beginPath();ctx.roundRect(artX-14,artY-14,artSize+28,artSize+28,24);ctx.fill();
+  ctx.restore();ctx.drawImage(slide.artwork,artX,artY,artSize,artSize);
+  y=artY+artSize+42;
+ }
+ const available=H-y-90,gap=slide.artwork?12:20,cardH=Math.max(88,Math.min(slide.artwork?142:205,(available-gap*(slide.items.length-1))/slide.items.length));
+ slide.items.forEach((item,itemIndex)=>{const amount=ease(((p*DURATION)-(.55+itemIndex*.28))/.55);ctx.save();ctx.globalAlpha=amount;ctx.translate((1-amount)*105,0);ctx.fillStyle=theme.monitorScreen;rounded(ctx,72,y,w-144,cardH,24);ctx.fillStyle=theme.clayPrimary;ctx.beginPath();ctx.arc(w-132,y+cardH/2,31,0,Math.PI*2);ctx.fill();ctx.fillStyle='#FFFFFF';ctx.font='800 28px Vazirmatn';ctx.textAlign='center';ctx.fillText(String(itemIndex+1),w-132,y+cardH/2+10);if(!slide.artwork)drawCardVisuals(ctx,slide.itemVisuals[itemIndex],175+(Math.max(0,2-(slide.itemVisuals[itemIndex]||[]).length)*45),y+cardH/2,cardH);ctx.fillStyle=theme.subCol;ctx.textAlign='right';ctx.font='600 '+(slide.artwork?29:32)+'px Vazirmatn';ctx.direction='rtl';const lines=Math.max(1,Math.floor((cardH-42)/42));wrapText(ctx,item,w-190,y+cardH/2-((Math.min(lines,2)-1)*21)+10,w-430,42,2);ctx.restore();y+=cardH+gap});
  ctx.fillStyle=theme.footerText;ctx.font='700 18px Vazirmatn';ctx.textAlign='left';ctx.fillText('NAVA • NAVI',72,H-58);ctx.fillStyle=theme.waveTop;ctx.fillRect(72,H-38,w-144,5);ctx.fillStyle=theme.clayPrimary;ctx.fillRect(72,H-38,(w-144)*p,5)
 }
 function downloadCanvas(canvas,name){const a=document.createElement('a');a.download=name;a.href=canvas.toDataURL('image/png');a.click()}
@@ -239,7 +254,21 @@ function playAnimation(shouldRecord){
  // Start visuals first. Audio remains optional and cannot prevent frame scheduling.
  ensureAudio().catch(()=>{});
 }
-$('generate').addEventListener('click',async()=>{const request=topic.value.trim();if(!request){setStatus('ابتدا موضوع یا درخواستت را بنویس.','error');return}const button=$('generate');button.disabled=true;setStatus('NAVI در حال تحلیل درخواست و ساخت محتوای اختصاصی است...');try{await document.fonts.ready;const result=await requestContent(request);slides=result.slides;renderAll();setStatus('محتوا بر اساس درخواستت ساخته شد. حالا می‌توانی PNG بگیری یا همان اسلایدها را به ویدیو تبدیل کنی.','good')}catch(error){setStatus(error.message||'ساخت محتوا ناموفق بود.','error')}finally{button.disabled=false}});
+$('generate').addEventListener('click',async()=>{const request=topic.value.trim();if(!request){setStatus('ابتدا موضوع یا درخواستت را بنویس.','error');return}const button=$('generate');button.disabled=true;setStatus('NAVI در حال تحلیل درخواست و ساخت محتوای اختصاصی است...');try{await document.fonts.ready;const result=await requestContent(request);slides=result.slides;
+ let artworkCount=0;
+ for(let i=0;i<slides.length;i++){
+  try{
+   setStatus('در حال ساخت تصویر مستقل اسلاید '+(i+1)+' از '+slides.length+'؛ NAVI اجزای واقعی را تحلیل و Canvas را رسم می‌کند...');
+   const built=await window.NavaCarouselArtwork.build(slides[i],getToken(),phase=>setStatus('اسلاید '+(i+1)+' از '+slides.length+' — '+phase+'...'));
+   slides[i].artwork=built.canvas;slides[i].visualPlan=built.plan;artworkCount++;
+  }catch(artError){
+   slides[i].artwork=null;
+   setStatus('تصویر اسلاید '+(i+1)+' ساخته نشد؛ متن اسلاید حفظ می‌شود. '+(artError.message||artError),'error');
+  }
+ }
+ renderAll();
+ if(artworkCount===slides.length)setStatus('محتوا و تصویرسازی Canvas برای همه اسلایدها آماده شد؛ اشیاء با رنگ طبیعی و مستقل از تم رسم شده‌اند.','good');
+ else setStatus(artworkCount+' تصویر از '+slides.length+' اسلاید ساخته شد؛ اسلایدهای ناموفق با متن سالم باقی مانده‌اند.','error')}catch(error){setStatus(error.message||'ساخت محتوا ناموفق بود.','error')}finally{button.disabled=false}});
 $('clear').addEventListener('click',()=>{topic.value='';slides=[];slidesRoot.innerHTML='<div class="empty" style="grid-column:1/-1">پس از تولید محتوا، اسلایدها اینجا نمایش داده می‌شوند.</div>';$('slideCount').textContent='هنوز محتوایی ساخته نشده';$('play').disabled=true;$('record').disabled=true;setStatus('درخواست پاک شد.')});
 $('themes').querySelectorAll('.swatch').forEach(button=>button.addEventListener('click',()=>{const selected=THEMES[button.dataset.theme];if(!selected)return;theme={...selected};$('themes').querySelectorAll('.swatch').forEach(item=>item.classList.remove('active'));button.classList.add('active');if(slides.length)renderAll()}));
 function shade(hex,amount){const v=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,((v>>16)&255)+Math.round(255*amount))),g=Math.max(0,Math.min(255,((v>>8)&255)+Math.round(255*amount))),b=Math.max(0,Math.min(255,(v&255)+Math.round(255*amount)));return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
