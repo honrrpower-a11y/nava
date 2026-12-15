@@ -253,7 +253,7 @@ test('glasses are rendered after the hair-direction transform is restored but be
 test('chef coat color is applied uniformly to the chef jacket and apron', () => {
   assert.ok(script.includes("isChef=/chef|آشپز|سرآشپز/.test(outfit)"));
   assert.ok(script.includes("const garmentColor=isDoctor||isChef?cfg.coatColor:cfg.shirt;"));
-  assert.ok(script.includes("ctx.fillStyle=cfg.coatColor;ctx.beginPath();ctx.moveTo(shoulder.x-12,shoulder.y+12);"));
+  assert.ok(script.includes("const apronWidth=cfg.body==='heavy'?31:cfg.body==='broad'?25:17;ctx.fillStyle=cfg.coatColor;"));
   const match = script.match(/function parseExplicitCommand\(command\)\{[\s\S]*?\nreturn next;\n\}/);
   assert.ok(match);
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
@@ -266,4 +266,26 @@ test('male identity clears incompatible long-hair direction and applies locally 
   const parse = new Function(match[0] + '; return parseExplicitCommand;')();
   assert.deepEqual(parse('مرد'), { gender: 'male', hat: false, stethoscope: false, clothing: 'casual', hairDirection: 'normal', hairStyle: 'short' });
   assert.ok(script.includes('ویژگی‌های پایه مرد بدون وابستگی به سرویس آنلاین اعمال شد.'));
+});
+
+
+test('Persian body-build descriptors deterministically select heavy, slim, broad, and athletic body types', () => {
+  const match = script.match(/function parseExplicitCommand\\(command\\)\\{[\\s\\S]*?\\nreturn next;\\n\\}/);
+  assert.ok(match, 'explicit command parser must be extractable');
+  const parse = new Function(match[0] + '; return parseExplicitCommand;')();
+  assert.equal(parse('آشپز چاق').body, 'heavy');
+  assert.equal(parse('مرد تپل با سبیل').body, 'heavy');
+  assert.equal(parse('آشپز فربه').body, 'heavy');
+  assert.equal(parse('مرد لاغر').body, 'slim');
+  assert.equal(parse('مرد چهارشانه').body, 'broad');
+  assert.equal(parse('مرد ورزشکار').body, 'athletic');
+  assert.equal(parse('آشپز چاق').clothing, 'chef');
+});
+
+test('heavy body has a visibly expanded torso, limbs, belly contour, and chef apron', () => {
+  assert.ok(script.includes("cfg.body==='heavy'?1.55"));
+  assert.ok(script.includes("isHeavy?1.95:isBroad?1.45:bodyFactor"));
+  assert.ok(script.includes('bellyDepth=isHeavy?22:isBroad?9:0'));
+  assert.ok(script.includes('ctx.bezierCurveTo(shoulder.x+waistWidth*1.65'));
+  assert.ok(script.includes("cfg.body==='heavy'?31:cfg.body==='broad'?25:17"));
 });
