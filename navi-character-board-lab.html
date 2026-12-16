@@ -990,25 +990,35 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     const hipY = bodyY + 105;
+    const gaitRate = move === 'run' ? 13 : 7;
     for (const side of [-1, 1]) {
-      const phase = side === -1 ? 1 : -1;
-      const swing = legSwing * phase;
-      const lift = walking ? Math.max(0, Math.cos(t * (move === 'run' ? 13 : 7) + (side === -1 ? 0 : Math.PI))) * kneeLift : 0;
+      // دو پا نیم‌چرخه اختلاف دارند؛ کف پای در حال اتکا نزدیک زمین می‌ماند
+      // و پای تاب‌خورده با خم‌شدن زانو از زمین جدا می‌شود.
+      const legPhase = t * gaitRate + (side === -1 ? 0 : Math.PI);
+      const cycle = Math.sin(legPhase);
+      const swing = walking ? cycle * (move === 'run' ? 37 : 27) : 0;
+      const lift = walking ? Math.max(0, Math.cos(legPhase)) * (move === 'run' ? 34 : 19) : 0;
       const hipX = cx + side * 22;
-      const kneeX = hipX + swing * 0.55;
-      const kneeY = baseY - 55 - lift;
-      const footX = hipX - swing * 0.55;
-      const footY = baseY - lift * 0.25;
+      const hipYLocal = hipY + (walking ? Math.abs(cycle) * (move === 'run' ? 3 : 1.5) : 0);
+      const kneeX = hipX + swing * 0.48;
+      const kneeY = baseY - 55 - lift * 0.62;
+      const footX = hipX - swing * 0.62 + (walking ? (cycle > 0 ? 8 : -4) : 0);
+      const footY = baseY - lift;
       ctx.beginPath();
-      ctx.moveTo(hipX, hipY);
+      ctx.moveTo(hipX, hipYLocal);
       ctx.lineTo(kneeX, kneeY);
       ctx.lineTo(footX, footY);
       ctx.stroke();
+      // کفش با زاویه متناسب با جهت تاب‌خوردن پا می‌چرخد.
+      ctx.save();
+      ctx.translate(footX + 9, footY + 2);
+      ctx.rotate(walking ? -cycle * (move === 'run' ? 0.24 : 0.16) : 0);
       ctx.lineWidth = 13;
       ctx.beginPath();
-      ctx.moveTo(footX - 2, footY + 3);
-      ctx.lineTo(footX + 23, footY + 3);
+      ctx.moveTo(-11, 0);
+      ctx.lineTo(14, 0);
       ctx.stroke();
+      ctx.restore();
       ctx.lineWidth = 24;
     }
     ctx.restore();
