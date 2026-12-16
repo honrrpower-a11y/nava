@@ -231,8 +231,23 @@ async function createFromPrompt(){
   const data=await response.json().catch(()=>({}));
   if(response.status===401||response.status===403)throw new Error("نشست NAVI منقضی شده؛ دوباره وارد NAVA شو.");
   if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||"پاسخ NAVI ناموفق بود.");
-  const plan=findPayload(data,"nava.visual.motion-steps.v1");
+  let plan=findPayload(data,"nava.visual.motion-steps.v1");
   if(!plan||!plan.title||!plan.subtitle||!Array.isArray(plan.steps)||plan.steps.length<3||plan.steps.length>7||plan.steps.some(x=>!x.title||!x.description))throw new Error("سناریوی NAVI ناقص بود؛ دوباره تحلیل کن.");
+  status.textContent="NAVI در حال بازبینی ارتباط همه جمله‌ها با موضوع شماست…";
+  const reviewPrompt=[
+   "تو ویراستار کنترل کیفیت محتوا هستی. موضوع اصلی کاربر را با تک‌تک بخش‌های سناریو مقایسه کن و هر مورد نامرتبط، اشتباه یا خارج از حوزه را اصلاح کن.",
+   "موضوع دقیق کاربر: "+topic,
+   "سناریوی تولیدشده (JSON): "+JSON.stringify(plan),
+   "قانون قطعی: تمام title و description و lines و caption و hashtags باید فقط درباره موضوع اصلی باشند. هیچ ماده، ابزار، خوراکی، فعالیت یا حوزه نامرتبطی اضافه نکن. مثلاً برای «کیک یزدی» نباید سبزیجات، دیوارسازی یا ابزار ساختمان ظاهر شود. اگر موضوع یک غذای مشخص است، محتوای آن را به همان غذا و مواد و مراحل مرتبط محدود کن. اگر درباره جزئیاتی مطمئن نیستی، حذفش کن؛ حدس نزن.",
+   "محتوا را با موضوع تطبیق بده، نه اینکه موضوع کاربر را به موضوع دیگری تغییر بدهی. عنوان و تعداد مراحل را حفظ کن مگر اینکه خودشان نامرتبط باشند. متن فارسی طبیعی و روان باشد. خطوط LIVE OUTPUT باید نکته‌های واقعی همان مرحله باشند.",
+   "فقط JSON معتبر با همان schema nava.visual.motion-steps.v1 و همین ساختار برگردان: {schema,title,subtitle,steps:[{title,description,lines:[...]}],cta,caption,hashtags}. هیچ توضیح اضافه‌ای ننویس."
+  ].join("\\n\\n");
+  const reviewResponse=await fetch(NAVI_API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:reviewPrompt,page:"graphicDesignPage",canvasCode:false,isolatedContext:true,history:[],saveToMemory:false,graphicDesignPlan:true})});
+  const reviewData=await reviewResponse.json().catch(()=>({}));
+  if(!reviewResponse.ok||!reviewData.success)throw new Error("بازبینی ارتباط محتوا با موضوع انجام نشد؛ برای جلوگیری از نمایش متن نامرتبط، سناریو بارگذاری نشد.");
+  const reviewed=findPayload(reviewData,"nava.visual.motion-steps.v1");
+  if(!reviewed||!reviewed.title||!reviewed.subtitle||!Array.isArray(reviewed.steps)||reviewed.steps.length<3||reviewed.steps.length>7||reviewed.steps.some(x=>!x.title||!x.description))throw new Error("بازبینی NAVI خروجی معتبر نداد؛ دوباره تحلیل کن.");
+  plan=reviewed;
   $("title").value=plan.title;$("subtitle").value=plan.subtitle;
   $("steps").value=plan.steps.map(x=>x.title+" | "+x.description+"\t"+JSON.stringify(Array.isArray(x.lines)?x.lines:[])).join("\n");
   $("cta").value=plan.cta||"نظر شما چیست؟";
