@@ -45,7 +45,7 @@ GEMINI WORKSPACE | هوش مصنوعی در جیمیل و داکس</textarea></d
 <div class="sub"><div class="sub-title"><span>کپشن و هشتگ پیشنهادی</span><label><input id="limit" type="checkbox" checked> حداکثر ۵ هشتگ</label></div><textarea id="caption" class="caption" readonly></textarea><div class="caption-footer"><button class="copy" id="copy">📋 کپی کپشن و هشتگ</button><span id="copyStatus" style="font-size:11px;color:#98f5d0"></span></div></div>
 <button class="primary" id="update">↻ به‌روزرسانی پیش‌نمایش پس از ویرایش</button>
 </aside>
-<section class="panel preview-panel"><div class="transport"><button class="play" id="play">▶️ پخش پیش‌نمایش با صدا</button><button class="record" id="record">⏺ ضبط و دانلود ویدیو (WebM)</button><button class="stop" id="stop">⏹ توقف</button></div><div class="time" id="clock">00:00 / 00:00</div><canvas id="videoCanvas" width="720" height="1280"></canvas><div class="status" id="status">آماده پخش — پیش‌نمایش زنده یا ضبط ویدیو را انتخاب کنید.</div><div class="export" id="export"><strong style="color:#98f5d0;font-size:12px">ویدیوی آماده دانلود</strong><a id="download" class="download" download="nava-step-by-step.webm">⬇️ دانلود WebM</a><video id="result" controls playsinline loop></video></div></section>
+<section class="panel preview-panel"><div class="transport"><button class="play" id="play">▶️ پخش پیش‌نمایش با صدا</button><button class="record" id="record">⏺ ساخت و دانلود ویدیو (MP4)</button><button class="stop" id="stop">⏹ توقف</button></div><div class="time" id="clock">00:00 / 00:00</div><canvas id="videoCanvas" width="720" height="1280"></canvas><div class="status" id="status">آماده پخش — پیش‌نمایش زنده یا ضبط ویدیو را انتخاب کنید.</div><div class="export" id="export"><strong style="color:#98f5d0;font-size:12px">ویدیوی آماده دانلود</strong><a id="download" class="download" download="nava-step-by-step.mp4">⬇️ دانلود MP4</a><video id="result" controls playsinline loop></video></div></section>
 </div></div>
 <script>
 const $=id=>document.getElementById(id), presets={
@@ -158,7 +158,49 @@ function refresh(){parse();caption();buildSoundEvents();elapsed=0;draw(0);$("clo
 $("update").onclick=refresh;
 $("play").onclick=async()=>{stop();try{if($("audio").value!=="mute"||$("sfx").value==="on")await ensureAudio();elapsed=0;buildSoundEvents();playing=true;startMusic();$("status").textContent="در حال پخش پیش‌نمایش همراه موسیقی و افکت‌های هماهنگ...";raf=requestAnimationFrame(frame)}catch(error){$("status").textContent="خطای فعال‌سازی صدا: "+error.message}};
 $("stop").onclick=stop;
-$("record").onclick=async()=>{stop();if(!canvas.captureStream||!window.MediaRecorder){$("status").textContent="ضبط ویدیو در این مرورگر پشتیبانی نمی‌شود.";return}try{if($("audio").value!=="mute"||$("sfx").value==="on")await ensureAudio();elapsed=0;buildSoundEvents();draw(0);let stream=canvas.captureStream(30);if($("audio").value!=="mute"||$("sfx").value==="on"){let tracks=audioStreamDest?.stream.getAudioTracks()||[];if(!tracks.length)throw new Error("مسیر صدای خروجی ساخته نشد");tracks.forEach(track=>stream.addTrack(track))}let mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")?"video/webm;codecs=vp9,opus":"video/webm";recorder=new MediaRecorder(stream,{mimeType:mime});chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{let blob=new Blob(chunks,{type:"video/webm"}),url=URL.createObjectURL(blob);$("download").href=url;$("result").src=url;$("export").classList.add("show");$("status").textContent="ضبط تمام شد؛ ویدیو همراه صدای موسیقی آماده دانلود است."};recorder.start();playing=true;startMusic();if($("audio").value!=="mute"&&!musicTimer)throw new Error("موسیقی شروع نشد؛ حالت بی‌صدا را بررسی کنید");let start=performance.now();function recFrame(now){if(!playing)return;elapsed=Math.min(total(),(now-start)/1000);triggerSoundEvents(elapsed);draw(elapsed);$("clock").textContent=clock(elapsed)+" / "+clock(total());if(elapsed>=total()){playing=false;stopMusic();recorder.stop();return}raf=requestAnimationFrame(recFrame)}raf=requestAnimationFrame(recFrame);$("status").textContent="در حال ضبط تصویر و صدای موسیقی..."}catch(error){playing=false;stopMusic();if(recorder&&recorder.state==="recording")recorder.stop();$("status").textContent="خطای ضبط صدا: "+error.message}}
+async function makeMp4(){
+ const button=$("record");button.disabled=true;stop();let output=null,source=null,audioSource=null;
+ try{
+  const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,Quality,canEncodeAudio}=await import("https://esm.sh/mediabunny@1.66.7");
+  const fps=24,bitrate=2200000,duration=total(),audioQuality=new Quality({bitrate:128000});
+  if(!(await canEncodeAudio("aac",{numberOfChannels:2,sampleRate:48000,quality:audioQuality}))){
+   $("status").textContent="در حال آماده‌سازی رمزگذار AAC…";
+   const {registerAacEncoder}=await import("https://esm.sh/@mediabunny/aac-encoder@1.66.7?deps=mediabunny@1.66.7");registerAacEncoder();
+  }
+  const offline=new OfflineAudioContext(2,Math.ceil(duration*48000),48000),master=offline.createGain();master.gain.value=.72;master.connect(offline.destination);
+  if($("audio").value!=="mute"){
+   const notes=$("audio").value==="beat"?[293.66,369.99,440,587.33]:[261.63,329.63,392,523.25],beat=$("audio").value==="beat"?.31:.45;
+   for(let t=0,n=0;t<duration;t+=beat,n++){const o=offline.createOscillator(),g=offline.createGain(),now=t;o.type=$("audio").value==="beat"?"triangle":"sine";o.frequency.value=notes[n%notes.length];g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.12,now+.03);g.gain.exponentialRampToValueAtTime(.0001,now+.3);o.connect(g);g.connect(master);o.start(now);o.stop(now+.32)}
+  }
+  if($("sfx").value==="on"){
+   const addTone=(type,t)=>{
+    const o=offline.createOscillator(),g=offline.createGain();o.type=type==="success"?"sine":type==="whoosh"?"sawtooth":"triangle";
+    const freq=type==="whoosh"?190:type==="type"?1050:type==="success"?660:880;o.frequency.setValueAtTime(freq,t);
+    if(type==="whoosh")o.frequency.exponentialRampToValueAtTime(720,t+.22);if(type==="success")o.frequency.exponentialRampToValueAtTime(990,t+.16);
+    const peak=type==="whoosh"?.075:type==="type"?.035:.07,span=type==="whoosh"?.28:type==="success"?.22:type==="type"?.075:.075;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+span);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+span+.02);
+   };
+   const events=[{t:.18,type:"whoosh"},{t:1.05,type:"ping"}],intro=2.2,dur=+$("duration").value;
+   items.forEach((it,i)=>{const b=intro+i*dur;events.push({t:b+.12,type:"whoosh"},{t:b+.72,type:"ping"},{t:b+1.02,type:"type"},{t:b+1.34,type:"type"},{t:b+1.66,type:"type"})});
+   events.push({t:intro+items.length*dur+.18,type:"whoosh"},{t:intro+items.length*dur+1.05,type:"success"});
+   events.forEach(e=>addTone(e.type,e.t));
+  }
+  $("status").textContent="در حال آماده‌سازی صدای نهایی و AAC…";
+  const audioBuffer=await offline.startRendering();
+  output=new Output({format:new Mp4OutputFormat({fastStart:true}),target:new BufferTarget()});
+  source=new CanvasSource(canvas,{codec:"avc",bitrate,transform:{width:720,height:1280,fit:"contain",frameRate:fps}});
+  audioSource=new AudioBufferSource({codec:"aac",quality:audioQuality,transform:{numberOfChannels:2,sampleRate:48000}});
+  output.addVideoTrack(source,{frameRate:fps});output.addAudioTrack(audioSource);await output.start();
+  const audioTask=audioSource.add(audioBuffer).then(()=>audioSource.close()),count=Math.ceil(duration*fps);
+  for(let i=0;i<count;i++){draw(i/fps);await source.add(i/fps,1/fps,{keyFrame:i===0});if(i%12===0){$("status").textContent="در حال ساخت MP4: "+Math.round((i+1)/count*90)+"٪";await new Promise(r=>setTimeout(r,0))}}
+  source.close();await audioTask;$("status").textContent="در حال نهایی‌سازی فایل MP4…";await output.finalize();
+  const blob=new Blob([output.target.buffer],{type:"video/mp4"});if(!blob.size)throw new Error("فایل خروجی خالی است.");
+  const url=URL.createObjectURL(blob);$("download").href=url;$("download").download="nava-prompt-motion-video.mp4";$("result").src=url;$("export").classList.add("show");$("status").textContent="ویدیوی MP4 همراه موسیقی و افکت‌های هماهنگ آماده دانلود است.";
+ }catch(error){try{source?.close()}catch(_){}try{audioSource?.close()}catch(_){}try{if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel()}catch(_){}$("status").textContent="ساخت MP4 ناموفق بود: "+(error.message||error)}
+ finally{button.disabled=false}
+}
+$("record").onclick=makeMp4;
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("caption").value);$("copyStatus").textContent="کپی شد"}catch{$("copyStatus").textContent="کپی خودکار در دسترس نیست"}};
 document.querySelectorAll(".swatch").forEach(btn=>btn.onclick=()=>{document.querySelectorAll(".swatch").forEach(x=>x.classList.remove("active"));btn.classList.add("active");pal={...presets[btn.dataset.preset]};$("paletteLabel").textContent=pal.name+" ("+($("bgMode").value==="solid"?"تک‌رنگ":"گرادیان")+")";draw(elapsed)});
 $("custom").oninput=e=>{let c=e.target.value;pal={name:"رنگ سفارشی",top:c,bottom:c,accent:"#0D9488",ink:"#0F172A",muted:"#334155"};$("paletteLabel").textContent="رنگ سفارشی";draw(elapsed)};
