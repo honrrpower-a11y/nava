@@ -118,13 +118,13 @@ function draw(t){
     if(typing<=0)return;
     const lineY=lineStart+j*lineGap,availableWidth=fw-150,fontSize=18;
     ctx.font="normal "+fontSize+"px Tahoma,Arial";
-    const words=String(raw||"").split(/\\s+/),wrapped=[];let current="";
+    const words=String(raw||"").split(/\s+/),wrapped=[];let current="";
     for(const word of words){
       const candidate=current?current+" "+word:word;
       if(ctx.measureText(candidate).width>availableWidth&&current){wrapped.push(current);current=word}else current=candidate;
     }
     if(current)wrapped.push(current);
-    const safeLines=wrapped.slice(0,2),full=safeLines.join("\\n"),count=Math.max(1,Math.floor(full.length*ease(typing)));
+    const safeLines=wrapped.slice(0,2),full=safeLines.join("\n"),count=Math.max(1,Math.floor(full.length*ease(typing)));
     let remaining=count;const visibleLines=safeLines.map(line=>{const part=line.slice(0,remaining);remaining-=part.length+1;return part});
     ctx.save();ctx.globalAlpha=ease(typing);
     const drawP=ease((p-start)/.20);ctx.strokeStyle=j%2?pal.muted:pal.accent;ctx.lineWidth=4;ctx.lineCap="round";
