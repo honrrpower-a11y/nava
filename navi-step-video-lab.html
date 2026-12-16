@@ -48,7 +48,7 @@ function extract(value,schema,depth=0){
  if(depth>6||value==null)return null;
  if(typeof value==='object'){if(value.schema===schema)return value;for(const k of ['reply','content','text','data','result','output','response']){const x=extract(value[k],schema,depth+1);if(x)return x}if(Array.isArray(value))for(const v of value){const x=extract(v,schema,depth+1);if(x)return x}return null}
  if(typeof value!=='string')return null;
- const s=value.trim().replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'');
+ const s=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
  try{const x=JSON.parse(s);const found=extract(x,schema,depth+1);if(found)return found}catch(_){}
  for(let start=0;start<s.length;start++){if(s[start]!=='{')continue;let d=0,q=false,e=false;for(let i=start;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\\\')e=true;else if(c==='"')q=false;continue}if(c==='"'){q=true;continue}if(c==='{')d++;else if(c==='}'&&--d===0){try{const x=JSON.parse(s.slice(start,i+1));if(x.schema===schema)return x}catch(_){}break}}}
  return null;
@@ -62,7 +62,7 @@ function outlinePrompt(input,correction=''){
  'مقدمه کوتاه و پایان‌بندی مرتبط با درخواست بساز. کپشن فارسی کاربردی و هشتگ‌ها مرتبط باشند. هیچ ادعای بی‌پشتوانه‌ای اضافه نکن.',
  'درخواست کاربر: '+input,
  correction
- ].join('\\n\\n');
+ ].join('\n\n');
 }
 function validateStory(s){
  if(!s||s.schema!=='nava.visual.step-video.v1'||!Array.isArray(s.scenes)||s.scenes.length<3||s.scenes.length>6)throw new Error('NAVI باید ۳ تا ۶ صحنهٔ مرحله‌ای معتبر بسازد.');
@@ -99,7 +99,7 @@ async function buildFrames(){
  try{
   for(let i=frames.length;i<story.scenes.length;i++){
    const scene=story.scenes[i];say('در حال تصویرسازی مرحله '+(i+1)+' از '+story.scenes.length+': '+scene.title);
-   const slide={tag:story.continuity+' | '+story.visualStyle,title:scene.title+' — '+scene.action,items:[scene.visualPrompt+'\\n\\nتداوم الزامی: '+story.continuity+'\\nسبک ثابت: '+story.visualStyle]};
+   const slide={tag:story.continuity+' | '+story.visualStyle,title:scene.title+' — '+scene.action,items:[scene.visualPrompt+'\n\nتداوم الزامی: '+story.continuity+'\nسبک ثابت: '+story.visualStyle]};
    let result=null,lastError=null;
    for(let attempt=0;attempt<2;attempt++){
     try{result=await window.NavaCarouselArtwork.build(slide,auth,msg=>say('مرحله '+(i+1)+' از '+story.scenes.length+' — '+msg));break}
@@ -119,7 +119,7 @@ function gradient(t){
 }
 function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function textLines(text,x,y,maxWidth,lineHeight,maxLines=3){
- const words=String(text||'').split(/\\s+/);let line='',lines=[];
+ const words=String(text||'').split(/\s+/);let line='',lines=[];
  for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}
  if(line)lines.push(line);lines=lines.slice(0,maxLines);lines.forEach((v,i)=>ctx.fillText(v,x,y+i*lineHeight));
 }
