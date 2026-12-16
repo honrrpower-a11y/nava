@@ -1,80 +1,45 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>آزمایشگاه یکپارچه رسانه NAVI | NAVA</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b1420;--panel:#111f2e;--panel2:#17283a;--line:#294057;--ink:#f4f8fc;--muted:#a8b7c8;--accent:#69d5ad;--accent2:#53b8e8}
-*{box-sizing:border-box}
-body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.75}
-.shell{max-width:1500px;margin:auto}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(125deg,#142b3c,#123c39)}
-h1{font-size:clamp(20px,3vw,28px);margin:0 0 4px;font-weight:900}
-header p{margin:0;color:#c5d8e2;font-size:13px}
-.home{color:var(--ink);text-decoration:none;border:1px solid #6c9c99;border-radius:11px;padding:8px 13px;white-space:nowrap;font-size:13px}
-.intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 2px}
-.intro strong{font-size:15px}.intro span{font-size:12px;color:var(--muted)}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.tab,.reload{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:11px;padding:10px 13px;background:var(--panel);color:var(--muted);cursor:pointer;transition:.18s}
-.tab:hover,.reload:hover{border-color:var(--accent);color:var(--ink)}
-.tab[aria-selected=true]{background:linear-gradient(120deg,#12664f,#145b65);border-color:#65d5b0;color:#fff}
-.workspace{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);box-shadow:0 16px 42px #0005}
-.workspace-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#101c29}
-#activeTitle{font-size:13px;font-weight:800}
-.reload{padding:6px 11px;font-size:12px}
-iframe{display:block;width:100%;height:calc(100vh - 245px);min-height:640px;border:0;background:#0b1420}
-.note{font-size:12px;color:var(--muted);margin:12px 3px 0}
-@media(max-width:650px){body{padding:10px}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tab{padding:9px 7px;font-size:12px}header{padding:14px}.home{width:100%;text-align:center}iframe{height:calc(100vh - 315px);min-height:580px}.workspace-head{padding:8px 10px}}
-</style>
-</head>
-<body>
-<div class="shell">
-<header>
-<div><h1>آزمایشگاه یکپارچه رسانه NAVI</h1><p>یک ورودی برای آزمایش طراحی، شخصیت، تصویر، حرکت، کاروسل و ویدیو؛ بدون ادغام یا تغییر موتورهای مستقل.</p></div>
-<a class="home" href="./">بازگشت به NAVA</a>
-</header>
-<div class="intro"><strong>محیط آزمایش را انتخاب کن</strong><span>با جابه‌جایی بین بخش‌ها، همان صفحه آزمایشی در همین محیط بارگذاری می‌شود.</span></div>
-<nav class="tabs" role="tablist" aria-label="آزمایش‌های رسانه NAVI">
-<button class="tab" type="button" role="tab" aria-selected="true" data-page="navi-canvas-design.html" data-title="طراحی هوشمند Canvas">🎨 طراحی هوشمند Canvas</button>
+:root{color-scheme:dark;--bg:#0b1420;--panel:#111f2e;--line:#294057;--ink:#f4f8fc;--muted:#a8b7c8;--accent:#69d5ad}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.75}.shell{max-width:1500px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:17px 19px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(125deg,#142b3c,#123c39)}
+h1{font-size:clamp(20px,3vw,27px);margin:0 0 4px;font-weight:900}header p{margin:0;color:#c5d8e2;font-size:13px}.home{color:var(--ink);text-decoration:none;border:1px solid #6c9c99;border-radius:11px;padding:8px 13px;white-space:nowrap;font-size:13px}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 2px}.intro strong{font-size:15px}.intro span,.hint{font-size:12px;color:var(--muted)}
+.group{margin:12px 0 15px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0e1a29}.group-title{font-size:12px;color:#a8c9c1;font-weight:800;margin:0 0 9px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab,.reload{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--panel);color:var(--muted);cursor:pointer;transition:.18s}.tab:hover,.reload:hover{border-color:var(--accent);color:var(--ink)}.tab[aria-selected=true]{background:linear-gradient(120deg,#12664f,#145b65);border-color:#65d5b0;color:#fff}
+.workspace{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);box-shadow:0 16px 42px #0005}.workspace-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#101c29}#activeTitle{font-size:13px;font-weight:800}.reload{padding:6px 11px;font-size:12px}
+iframe{display:block;width:100%;height:calc(100vh - 300px);min-height:650px;border:0;background:#0b1420}.note{font-size:12px;color:var(--muted);margin:10px 3px 0}
+@media(max-width:650px){body{padding:9px}.group{padding:9px}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tab{padding:9px 6px;font-size:11px}header{padding:13px}.home{width:100%;text-align:center}iframe{height:calc(100vh - 390px);min-height:600px}.workspace-head{padding:8px 10px}}
+</style></head>
+<body><div class="shell">
+<header><div><h1>آزمایشگاه یکپارچه رسانه NAVI</h1><p>یک درگاه برای تمام آزمایش‌های تصویر، شخصیت، صحنه و ویدیو؛ موتورهای آزمایشی فعلاً مستقل می‌مانند.</p></div><a class="home" href="./">بازگشت به NAVA</a></header>
+<div class="intro"><strong>بخش موردنظر را انتخاب کن</strong><span>همه آزمایش‌ها از همین صفحه باز می‌شوند؛ صفحه‌های جداگانه را لازم نیست از فهرست سایت پیدا کنی.</span></div>
+<section class="group" aria-label="طراحی تصویر و صحنه"><div class="group-title">۱. طراحی تصویر و صحنه</div><nav class="tabs" role="tablist" aria-label="آزمایش‌های طراحی تصویر">
+<button class="tab" type="button" role="tab" aria-selected="true" data-page="navi-topic-visual-scene-lab.html" data-title="طراحی صحنه موضوع‌محور">🧩 طراحی صحنه موضوع‌محور</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-page="navi-canvas-design.html" data-title="طراحی هوشمند Canvas">🎨 طراحی هوشمند Canvas</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-page="graphic-engine-lab.html" data-title="موتور مستقل تصویرسازی">موتور تصویرسازی</button>
 <button class="tab" type="button" role="tab" aria-selected="false" data-page="navi-character-lab.html" data-title="شخصیت‌سازی و ثبات کاراکتر">🧑‍🎨 شخصیت‌سازی</button>
-<button class="tab" type="button" role="tab" aria-selected="false" data-page="graphic-engine-lab.html" data-title="موتور مستقل تصویرسازی">🧩 موتور تصویرسازی</button>
-<button class="tab" type="button" role="tab" aria-selected="false" data-page="navi-prompt-motion-video-lab.html" data-title="ویدیو از دستور متنی">🎬 ویدیو از متن</button>
-<button class="tab" type="button" role="tab" aria-selected="false" data-page="navi-step-video-lab.html" data-title="ویدیوی انیمیشنی مرحله‌ای">📽️ ویدیوی مرحله‌ای</button>
+</nav></section>
+<section class="group" aria-label="ساخت ویدیو و حرکت"><div class="group-title">۲. ساخت ویدیو و حرکت</div><nav class="tabs" role="tablist" aria-label="آزمایش‌های ویدیو">
+<button class="tab" type="button" role="tab" aria-selected="false" data-page="navi-prompt-motion-video-lab.html" data-title="ویدیوساز خودکار از درخواست">🎬 ویدیوساز از درخواست</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-page="navi-step-video-lab.html" data-title="ویدیوی داستانی مرحله‌ای">📽️ ویدیوی داستانی</button>
 <button class="tab" type="button" role="tab" aria-selected="false" data-page="navi-carousel-motion-lab.html" data-title="کاروسل و انیمیشن">🌀 کاروسل و انیمیشن</button>
-</nav>
-<section class="workspace" aria-label="فضای اجرای آزمایش">
-<div class="workspace-head"><span id="activeTitle">طراحی هوشمند Canvas</span><button class="reload" id="reload" type="button">↻ بارگذاری دوباره همین آزمایش</button></div>
-<iframe id="labFrame" title="محیط آزمایش رسانه NAVI" src="navi-canvas-design.html"></iframe>
-</section>
-<p class="note">این صفحه فقط پوسته و مسیر دسترسی آزمایش‌ها را یکپارچه می‌کند. فایل‌ها، منطق NAVI، داده‌های هر آزمایش و موتورهای Canvas و ویدیو دست‌نخورده باقی می‌مانند.</p>
+<button class="tab" type="button" role="tab" aria-selected="false" data-page="navi-step-video-classic-lab.html" data-title="ویدیوی مرحله‌ای کلاسیک؛ نسخه مقایسه‌ای">نسخه کلاسیک (مقایسه)</button>
+</nav></section>
+<section class="workspace" aria-label="فضای اجرای آزمایش"><div class="workspace-head"><span id="activeTitle">طراحی صحنه موضوع‌محور</span><button class="reload" id="reload" type="button">↻ بارگذاری دوباره</button></div><iframe id="labFrame" title="محیط آزمایش رسانه NAVI" src="navi-topic-visual-scene-lab.html"></iframe></section>
+<p class="note">این صفحه، درگاه یکپارچه است؛ کد موتورهای موجود را فعلاً در هم ادغام نمی‌کند تا قابلیت‌های سالم آسیب نبینند. نسخه کلاسیک فقط برای مقایسه نگه داشته شده و مسیر اصلی ویدیوسازی نیست.</p>
 </div>
 <script>
-(()=>{
- const frame=document.getElementById('labFrame');
- const title=document.getElementById('activeTitle');
- const tabs=[...document.querySelectorAll('.tab')];
- let active=tabs[0];
- function select(tab){
-  if(!tab)return;
-  active.setAttribute('aria-selected','false');
-  active=tab;
-  active.setAttribute('aria-selected','true');
-  title.textContent=tab.dataset.title;
-  frame.title='آزمایش: '+tab.dataset.title;
-  frame.src=tab.dataset.page;
- }
- tabs.forEach(tab=>tab.addEventListener('click',()=>select(tab)));
- document.getElementById('reload').addEventListener('click',()=>{
-  const current=active.dataset.page;
-  frame.src='about:blank';
-  requestAnimationFrame(()=>{frame.src=current});
- });
+(()=>{const frame=document.getElementById('labFrame'),title=document.getElementById('activeTitle'),tabs=[...document.querySelectorAll('.tab')];let active=tabs[0];
+function select(tab){if(!tab||tab===active)return;active.setAttribute('aria-selected','false');active=tab;active.setAttribute('aria-selected','true');title.textContent=tab.dataset.title;frame.title='آزمایش: '+tab.dataset.title;frame.src=tab.dataset.page;}
+tabs.forEach(tab=>tab.addEventListener('click',()=>select(tab)));
+document.getElementById('reload').addEventListener('click',()=>{const current=active.dataset.page;frame.src='about:blank';requestAnimationFrame(()=>{frame.src=current})});
 })();
-</script>
-</body>
-</html>
+</script></body></html>
