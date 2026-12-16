@@ -58,7 +58,11 @@ function draw(plan,progress=1){
  ctx.fillStyle="#10251f";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 29px Tahoma";ctx.fillText(String(plan.title||"").slice(0,55),W/2,76,630);
  ctx.fillStyle="#38564d";ctx.font="normal 17px Tahoma";ctx.fillText(String(plan.subtitle||"").slice(0,80),W/2,125,630);
  const objects=Array.isArray(plan.objects)?plan.objects:[];
- objects.forEach((o,i)=>{
+ // Painter's order must be semantic, not the arbitrary order returned by the model.
+ const depth={background:0,support:10,container:20,liner:25,prop:30,environment:35,subject:50,character:50,garnish:70,foreground:80,detail:90};
+ const orderedObjects=objects.map((o,i)=>({o,i,depth:depth[String(o.role||"").toLowerCase()]??40}))
+  .sort((a,b)=>a.depth-b.depth||a.i-b.i).map(x=>x.o);
+ orderedObjects.forEach((o,i)=>{
   const b={x:num(o.x,0,850)/1000*W,y:num(o.y,0,820)/1000*H,w:num(o.w,80,900)/1000*W,h:num(o.h,80,900)/1000*H,scale:Math.min(W,H)/720};
   const delay=i*.10,appear=Math.max(0,Math.min(1,(progress-delay)/.45)),ease=1-Math.pow(1-appear,3);
   if(!ease)return;ctx.save();ctx.globalAlpha=ease;ctx.translate(0,(1-ease)*32);
@@ -157,7 +161,7 @@ async function generate(){
   const normalizedCount=normalizeCoordinates(p);
   const err=validate(p);if(err){$("diagnostics").textContent=err;throw new Error(err)}
   draw(p,1);showPlan(p);
-  $("status").textContent="صحنه رسم شد؛ "+(normalizedCount?normalizedCount+" گروه مختصاتِ نرمال‌شده به مقیاس Canvas تبدیل شد. ":"")+"اعتبار هندسه به‌تنهایی تضمین‌کننده شباهت بصری نیست.";
+  $("status").textContent="صحنه رسم شد؛ "+(normalizedCount?normalizedCount+" گروه مختصاتِ نرمال‌شده به مقیاس Canvas تبدیل شد. ":"")+"اجزا بر اساس نقش بصری و عمق صحنه مرتب شدند؛ اعتبار هندسه به‌تنهایی تضمین‌کننده شباهت بصری نیست.";
  }catch(e){$("status").textContent="طراحی صحنه ناموفق بود: "+(e.message||e)}
  finally{btn.disabled=false}
 }
