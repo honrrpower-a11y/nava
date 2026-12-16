@@ -7,7 +7,7 @@
 :root{--bg:#08121e;--panel:#101d30;--card:#172841;--line:#263d5e;--ink:#f8fafc;--muted:#94a3b8;--mint:#98f5d0}
 *{box-sizing:border-box}body{margin:0;padding:16px;background:radial-gradient(circle at top,#172b46,var(--bg) 72%);color:var(--ink);font:14px Tahoma,Arial;line-height:1.8}
 main{max-width:1180px;margin:auto;display:grid;gap:16px}.head,.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.head h1{font-size:18px;margin:0}.head p{font-size:12px;color:var(--muted);margin:2px 0}.pill{border:1px solid #98f5d055;color:var(--mint);border-radius:30px;padding:4px 12px;font-size:12px}
-.layout{display:grid;grid-template-columns:minmax(280px,390px) 1fr;gap:16px;align-items:start}.panel{display:grid;gap:12px;min-width:0}label{font-weight:bold;font-size:12px;color:#dbeafe}textarea{width:100%;min-height:110px;resize:vertical;background:#080f1a;border:1px solid var(--line);border-radius:12px;padding:12px;color:white;font:14px Tahoma;line-height:1.8}button{border:0;border-radius:12px;padding:11px 14px;font:bold 13px Tahoma;cursor:pointer;background:linear-gradient(135deg,#98f5d0,#0d9488);color:#06221c}button:disabled{opacity:.55;cursor:wait}.muted{color:var(--muted);font-size:12px}.status{background:#080f1a;border:1px solid var(--line);padding:10px 12px;border-radius:12px;font-size:12px;min-height:44px}.stage{display:grid;justify-items:center;gap:12px}.canvas-wrap{width:min(100%,390px);border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#d9e7df;box-shadow:0 18px 50px #0007}canvas{width:100%;height:auto;display:block;aspect-ratio:9/16}.legend{display:flex;flex-wrap:wrap;gap:7px}.tag{border:1px solid var(--line);border-radius:30px;padding:3px 9px;color:#cbd5e1;font-size:11px}.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fact{background:#0b1727;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:11px}.fact b{color:var(--mint);display:block}.note{font-size:12px;color:#cbd5e1;background:#0b1727;border-right:3px solid var(--mint);padding:10px;border-radius:8px}
+.layout{display:grid;grid-template-columns:minmax(280px,390px) 1fr;gap:16px;align-items:start}.panel{display:grid;gap:12px;min-width:0}label{font-weight:bold;font-size:12px;color:#dbeafe}textarea{width:100%;min-height:110px;resize:vertical;background:#080f1a;border:1px solid var(--line);border-radius:12px;padding:12px;color:white;font:14px Tahoma;line-height:1.8}button{border:0;border-radius:12px;padding:11px 14px;font:bold 13px Tahoma;cursor:pointer;background:linear-gradient(135deg,#98f5d0,#0d9488);color:#06221c}button:disabled{opacity:.55;cursor:wait}.muted{color:var(--muted);font-size:12px}.status{background:#080f1a;border:1px solid var(--line);padding:10px 12px;border-radius:12px;font-size:12px;min-height:44px}.stage{display:grid;justify-items:center;gap:12px}.canvas-wrap{width:min(100%,390px);border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#d9e7df;box-shadow:0 18px 50px #0007}canvas{width:100%;height:auto;display:block;aspect-ratio:9/16}.legend{display:flex;flex-wrap:wrap;gap:7px}.tag{border:1px solid var(--line);border-radius:30px;padding:3px 9px;color:#cbd5e1;font-size:11px}.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fact{background:#0b1727;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:11px}.fact b{color:var(--mint);display:block}.note{font-size:12px;color:#cbd5e1;background:#0b1727;border-right:3px solid var(--mint);padding:10px;border-radius:8px}details.debug{background:#080f1a;border:1px solid var(--line);border-radius:12px;padding:10px}details.debug summary{cursor:pointer;color:var(--mint);font-size:12px;font-weight:bold}pre#rawScene{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;max-height:420px;overflow:auto;color:#dbeafe;font:11px/1.6 monospace;margin:10px 0 0}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.stage{order:-1}.canvas-wrap{width:min(100%,320px)}}
 </style>
 </head>
@@ -24,7 +24,7 @@ main{max-width:1180px;margin:auto;display:grid;gap:16px}.head,.panel{background:
 <div><b>نقشه اجزای صحنه</b><p class="muted">این فهرست از پاسخ NAVI ساخته می‌شود؛ هیچ شیء نمونه‌ای از قبل در صفحه قرار ندارد.</p></div>
 <div id="objectList" class="facts"><div class="fact">هنوز صحنه‌ای طراحی نشده است.</div></div>
 <div><b>روابط فضایی</b><div id="relations" class="legend"><span class="tag">پس از تحلیل نمایش داده می‌شود</span></div></div>
-<div class="note">اعتبار هر لایه هندسی جداگانه بررسی می‌شود. اگر شیئی مختصات یا اندازه ناقص داشته باشد، پیش‌نمایش با پیام خطای همان شیء متوقف می‌شود؛ تعداد لایه به‌تنهایی معیار موفقیت نیست.</div><div id="diagnostics" class="facts"><div class="fact">گزارش هندسه پس از تحلیل نمایش داده می‌شود.</div></div>
+<div class="note">اعتبار هر لایه هندسی جداگانه بررسی می‌شود. اگر شیئی مختصات یا اندازه ناقص داشته باشد، پیش‌نمایش با پیام خطای همان شیء متوقف می‌شود؛ تعداد لایه به‌تنهایی معیار موفقیت نیست.</div><div id="diagnostics" class="facts"><div class="fact">گزارش هندسه پس از تحلیل نمایش داده می‌شود.</div></div><details class="debug"><summary>گزارش فنی پاسخ NAVI (برای عیب‌یابی)</summary><pre id="rawScene">پس از تحلیل، داده واقعی اجزا و لایه‌ها اینجا نمایش داده می‌شود.</pre></details>
 </section>
 <section class="panel stage">
 <div class="canvas-wrap"><canvas id="scene" width="720" height="1280"></canvas></div>
@@ -39,15 +39,15 @@ function token(){for(const s of [localStorage,sessionStorage]){try{const t=s.get
 function find(v,schema,d=0){if(d>8||v==null)return null;if(typeof v==="object"){if(v.schema===schema)return v;for(const k of ["reply","content","text","data","result","output","response"]){const q=find(v[k],schema,d+1);if(q)return q}if(Array.isArray(v))for(const x of v){const q=find(x,schema,d+1);if(q)return q}}if(typeof v==="string"){let z=v.trim().replace(/^\uFEFF/,"").replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");try{const q=JSON.parse(z);return find(q,schema,d+1)|| (q.schema===schema?q:null)}catch(_){const a=z.indexOf("{"),b=z.lastIndexOf("}");if(a>=0&&b>a)try{const q=JSON.parse(z.slice(a,b+1));if(q.schema===schema)return q}catch(__){}}}return null}
 function validColor(c){return typeof c==="string"&&/^#[0-9a-fA-F]{6}$/.test(c)}
 function num(v,lo=0,hi=1000){return Number.isFinite(+v)?Math.max(lo,Math.min(hi,+v)):0}
-function rounded(x,y,w,h,r,fill,stroke,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill||"#888";ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
+function rounded(x,y,w,h,r,fill,stroke,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
 function drawPrimitive(p,b){
  const x=b.x+p.x/1000*b.w,y=b.y+p.y/1000*b.h,w=(p.w||0)/1000*b.w,h=(p.h||0)/1000*b.h;
  const fill=validColor(p.fill)?p.fill:null,stroke=validColor(p.stroke)?p.stroke:null,lw=Math.max(1,Math.min(18,+p.lineWidth||3))*b.scale;
  if(!fill&&!stroke)throw new Error("لایه بدون رنگ معتبر است.");
  ctx.fillStyle=fill;ctx.strokeStyle=stroke||fill;ctx.lineWidth=lw;ctx.lineCap="round";ctx.lineJoin="round";
- if(p.type==="ellipse"){ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,Math.max(1,w/2),Math.max(1,h/2),0,0,Math.PI*2);ctx.fill();if(stroke)ctx.stroke()}
- else if(p.type==="rect"){if(p.radius)rounded(x,y,w,h,Math.min(40,+p.radius*b.scale),fill,stroke,lw);else{ctx.fillRect(x,y,w,h);if(stroke)ctx.strokeRect(x,y,w,h)}}
- else if(p.type==="polygon"&&Array.isArray(p.points)&&p.points.length>=3){ctx.beginPath();p.points.slice(0,40).forEach((pt,i)=>{const px=b.x+num(pt.x,0,1000)/1000*b.w,py=b.y+num(pt.y,0,1000)/1000*b.h;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.closePath();ctx.fill();if(stroke)ctx.stroke()}
+ if(p.type==="ellipse"){ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,Math.max(1,w/2),Math.max(1,h/2),0,0,Math.PI*2);if(fill)ctx.fill();if(stroke)ctx.stroke()}
+ else if(p.type==="rect"){if(p.radius)rounded(x,y,w,h,Math.min(40,+p.radius*b.scale),fill,stroke,lw);else{if(fill)ctx.fillRect(x,y,w,h);if(stroke)ctx.strokeRect(x,y,w,h)}}
+ else if(p.type==="polygon"&&Array.isArray(p.points)&&p.points.length>=3){ctx.beginPath();p.points.slice(0,40).forEach((pt,i)=>{const px=b.x+num(pt.x,0,1000)/1000*b.w,py=b.y+num(pt.y,0,1000)/1000*b.h;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.closePath();if(fill)ctx.fill();if(stroke)ctx.stroke()}
  else if(p.type==="line"&&Array.isArray(p.points)&&p.points.length>=2){ctx.beginPath();p.points.slice(0,20).forEach((pt,i)=>{const px=b.x+num(pt.x,0,1000)/1000*b.w,py=b.y+num(pt.y,0,1000)/1000*b.h;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.strokeStyle=stroke||fill;ctx.stroke()}
  else if(p.type==="arc"){ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,Math.max(1,w/2),Math.max(1,h/2),0,(+p.startAngle||0)*Math.PI/180,(+p.endAngle||180)*Math.PI/180);ctx.strokeStyle=stroke||fill;ctx.stroke()}
 }
@@ -67,15 +67,11 @@ function draw(plan,progress=1){
   ctx.restore();
   if(o.label){ctx.fillStyle="#16342d";ctx.font="bold 18px Tahoma";ctx.textAlign="center";ctx.fillText(String(o.label).slice(0,35),b.x+b.w/2,Math.min(H-70,b.y+b.h+28),b.w+40)}
  });
- // Relations are drawn only when explicitly returned by NAVI
- (Array.isArray(plan.relations)?plan.relations:[]).slice(0,8).forEach((r,i)=>{
-  const a=objects.find(o=>o.id===r.from),b=objects.find(o=>o.id===r.to);if(!a||!b)return;
-  const ax=(num(a.x)+num(a.w)/2)/1000*W,ay=(num(a.y)+num(a.h)/2)/1000*H,bx=(num(b.x)+num(b.w)/2)/1000*W,by=(num(b.y)+num(b.h)/2)/1000*H;
-  ctx.save();ctx.strokeStyle="#315b50aa";ctx.lineWidth=2;ctx.setLineDash([7,7]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+bx)/2,Math.min(ay,by)-28,bx,by);ctx.stroke();ctx.restore();
- });
+ // Spatial relations are metadata, not visible guide lines; connectors obscured the artwork.
  ctx.fillStyle="#34584f";ctx.font="12px Tahoma";ctx.textAlign="center";ctx.fillText("NAVA • NAVI SCENE STUDY",W/2,H-28);
 }
 function showPlan(p){
+ $("rawScene").textContent=JSON.stringify(p,null,2);
  $("objectList").innerHTML="";p.objects.forEach(o=>{const el=document.createElement("div");el.className="fact";const b=document.createElement("b");b.textContent=o.label||o.name||o.id;const span=document.createElement("span");span.textContent=(o.role||"جزء صحنه")+" · "+o.parts.length+" لایه ترسیمی";el.append(b,span);$("objectList").append(el)});
  $("relations").innerHTML="";(p.relations||[]).forEach(r=>{const el=document.createElement("span");el.className="tag";const a=p.objects.find(o=>o.id===r.from),b=p.objects.find(o=>o.id===r.to);el.textContent=(a?.label||r.from)+" "+(r.label||"مرتبط با")+" "+(b?.label||r.to);$("relations").append(el)});
  if(!(p.relations||[]).length)$("relations").textContent="NAVI رابطه مکانی مشخصی تعریف نکرده است.";
@@ -137,7 +133,7 @@ function geometryReport(p){
   const counts={ellipse:0,rect:0,polygon:0,line:0,arc:0};
   (o.parts||[]).forEach(q=>counts[q.type]=(counts[q.type]||0)+1);
   const kinds=Object.entries(counts).filter(([,n])=>n).map(([k,n])=>k+":"+n).join("، ");
-  return {label:o.label||o.id,count:o.parts.length,kinds};
+  return {label:(o.label||o.id)+" · محدوده "+[o.x,o.y,o.w,o.h].map(v=>Number(v).toFixed(1)).join("/"),count:o.parts.length,kinds};
  });
 }
 async function generate(){
