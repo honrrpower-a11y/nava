@@ -336,13 +336,33 @@
 
   let audioCtx = null;
   let activeRecorder = null;
+  let audioWarningShown = false;
+
+  async function unlockAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error('Web Audio API در این مرورگر پشتیبانی نمی‌شود.');
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state !== 'running') await audioCtx.resume();
+      if (audioCtx.state !== 'running') throw new Error('مرورگر اجازه فعال‌سازی صدا را نداد.');
+      audioWarningShown = false;
+      return true;
+    } catch (e) {
+      if (!audioWarningShown) {
+        const bar = document.getElementById('statusBar');
+        if (bar) bar.textContent = '⚠️ صدای نوشتن فعال نشد؛ یک‌بار دیگر روی دکمه «بنویس» بزنید و صدای دستگاه را بررسی کنید.';
+        audioWarningShown = true;
+      }
+      return false;
+    }
+  }
 
   function playPop(freq = 440, dur = 0.11, type = 'triangle', vol = 0.16) {
+    if (!audioCtx || audioCtx.state !== 'running') {
+      unlockAudio().then(ok => { if (ok) playPop(freq, dur, type, vol); });
+      return;
+    }
     try {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AC();
-      }
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -355,21 +375,29 @@
       gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + dur + 0.02);
-    } catch (e) {}
+    } catch (e) {
+      if (!audioWarningShown) {
+        const bar = document.getElementById('statusBar');
+        if (bar) bar.textContent = '⚠️ هنگام پخش صدای نوشتن خطایی رخ داد.';
+        audioWarningShown = true;
+      }
+    }
   }
 
   function startBoardWriting(customText) {
     const input = document.getElementById('boardInput');
     const txt = (typeof customText === 'string' ? customText : input.value).trim();
     if (!txt) return;
-    state.boardText = txt;
-    input.value = txt;
-    state.writeProgress = 0;
-    state.isWriting = true;
-    state.lastTickCharCount = 0;
-    state.speechText = 'دارم می‌نویسم... ✍️';
-    state.speechTimer = 3.0;
-    document.getElementById('statusBar').textContent = `✍️ در حال نوشتن روی تخته: «${txt}»`;
+    unlockAudio().then(() => {
+      state.boardText = txt;
+      input.value = txt;
+      state.writeProgress = 0;
+      state.isWriting = true;
+      state.lastTickCharCount = 0;
+      state.speechText = 'دارم می‌نویسم... ✍️';
+      state.speechTimer = 3.0;
+      document.getElementById('statusBar').textContent = `✍️ در حال نوشتن روی تخته: «${txt}»`;
+    });
   }
 
   function quickWrite(txt) {
@@ -504,6 +532,7 @@
   }
 
   function startVoiceCommand() {
+    unlockAudio();
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
       document.getElementById('statusBar').textContent = '⚠️ مرورگر شما از تشخیص گفتار پشتیبانی نمی‌کند؛ از کادر متنی استفاده کنید.';
@@ -558,11 +587,13 @@
     document.getElementById('statusBar').textContent = '📸 تصویر صحنه با کیفیت بالا ذخیره شد!';
   }
 
-  function recordWritingClip() {
+  async function recordWritingClip() {
     if (activeRecorder && activeRecorder.state === 'recording') {
       activeRecorder.stop();
       return;
     }
+    const audioReady = await unlockAudio();
+    if (!audioReady) return;
     startBoardWriting(state.boardText);
     const stream = canvas.captureStream(30);
     const chunks = [];
@@ -991,7 +1022,8 @@
     requestAnimationFrame(loop);
   }
 
-  startBoardWriting(state.boardText);
+  // نوشتن خودکار در بارگذاری حذف شد؛ مرورگر تا اولین تعامل کاربر صدا را مسدود می‌کند.
+  // کاربر با دکمه «بنویس» صدا را فعال می‌کند و سپس نوشتن همراه صدا آغاز می‌شود.
   requestAnimationFrame(loop);
 </script>
 
