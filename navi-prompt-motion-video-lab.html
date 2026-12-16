@@ -27,19 +27,12 @@ button{border:0;border-radius:12px;padding:10px 15px;font: bold 13px Tahoma,Aria
 </head>
 <body><div class="container">
 <header class="header"><div class="brand"><div class="brand-badge">✦</div><div><h1>استودیو ویدیوی انیمیشنی مرحله‌به‌مرحله</h1><p>تولید خودکار ویدیوی مرحله‌ای از یک درخواست ساده</p></div></div><span class="pill">۷۲۰×۱۲۸۰ • ۹:۱۶ • WebAudio + WebM</span></header>
-<section class="panel" style="margin-bottom:18px"><div class="field"><label for="topic">موضوع ویدیو را بنویس:</label><textarea id="topic" style="min-height:92px" placeholder="مثلاً: ۸ ابزار کاربردی هوش مصنوعی گوگل و کاربرد هرکدام"></textarea></div><button class="primary" id="analyze">✨ تحلیل NAVI و ساخت خودکار سناریو</button><div class="status" id="naviStatus" aria-live="polite">فقط موضوع را وارد کن؛ NAVI عنوان، مراحل، توضیحات و دعوت پایانی را می‌سازد.</div></section><div class="grid">
+<section class="panel" style="margin-bottom:18px"><div class="field"><label for="topic">موضوع ویدیو را بنویس:</label><textarea id="topic" style="min-height:92px" placeholder=""></textarea></div><button class="primary" id="analyze">✨ تحلیل NAVI و ساخت خودکار سناریو</button><div class="status" id="naviStatus" aria-live="polite">فقط موضوع را وارد کن؛ NAVI عنوان، مراحل، توضیحات و دعوت پایانی را می‌سازد.</div></section><div class="grid">
 <aside class="panel">
-<div class="field"><label for="title">عنوان ساخته‌شده توسط NAVI:</label><input id="title" type="text" value="اکوسیستم هوش مصنوعی گوگل"></div>
-<div class="field"><label for="subtitle">زیرعنوان توضیحی:</label><input id="subtitle" type="text" value="۸ ابزار کاربردی فراتر از چت ساده"></div>
-<div class="field"><label for="steps">مراحل ساخته‌شده توسط NAVI (قابل ویرایش):</label><textarea id="steps">OPAL | ساخت مینی‌اپ بدون کدنویسی
-NOTEBOOKLM | خلاصه PDF و گفتگوی صوتی
-STITCH | طراحی رابط کاربری از ایده
-WHISK | ترکیب سوژه، صحنه و سبک
-FLOW | ساخت شات‌های سینمایی با هوش مصنوعی
-GOOGLE VIDS | ویدیوهای آموزشی و معرفی محصول
-AI STUDIO | آزمایش مدل‌ها و ساخت سریع
-GEMINI WORKSPACE | هوش مصنوعی در جیمیل و داکس</textarea></div>
-<div class="two"><div class="field"><label for="handle">آیدی یا نام صفحه:</label><input id="handle" type="text" value="@your.studio" dir="ltr"></div><div class="field"><label for="cta">متن دعوت به اقدام پایانی:</label><input id="cta" type="text" value="کدوم ابزار بیشتر نظرت رو جلب کرد؟"></div></div>
+<div class="field"><label for="title">عنوان ساخته‌شده توسط NAVI:</label><input id="title" type="text" value=""></div>
+<div class="field"><label for="subtitle">زیرعنوان توضیحی:</label><input id="subtitle" type="text" value=""></div>
+<div class="field"><label for="steps">مراحل ساخته‌شده توسط NAVI (قابل ویرایش):</label><textarea id="steps"></textarea></div>
+<div class="two"><div class="field"><label for="handle">آیدی یا نام صفحه:</label><input id="handle" type="text" value="" dir="ltr"></div><div class="field"><label for="cta">متن دعوت به اقدام پایانی:</label><input id="cta" type="text" value=""></div></div>
 <div class="sub"><div class="sub-title"><span>رنگ پس‌زمینه و کنتراست خودکار</span><span id="paletteLabel">سبز نعنایی (گرادیان)</span></div><div class="swatches"><button class="swatch active" data-preset="mint" style="background:linear-gradient(135deg,#D8F9EC,#98F5D0)" title="سبز نعنایی"></button><button class="swatch" data-preset="lavender" style="background:linear-gradient(135deg,#DCE6FC,#F5EFE8)" title="یاسی و آبی"></button><button class="swatch" data-preset="violet" style="background:linear-gradient(135deg,#EDE9FE,#FCE7F3)" title="یاسی و صورتی"></button><button class="swatch" data-preset="cream" style="background:linear-gradient(135deg,#FFFBEB,#E0F2FE)" title="کرم و آبی"></button><input id="custom" type="color" value="#D8F9EC" title="رنگ دلخواه"></div><div class="two"><div class="field"><label for="bgMode">حالت پس‌زمینه:</label><select id="bgMode"><option value="gradient">گرادیان نرم</option><option value="solid">تک‌رنگ یکدست</option></select></div><div class="field"><label for="duration">مدت زمان هر مرحله:</label><select id="duration"><option value="3">۳ ثانیه</option><option value="4" selected>۴ ثانیه</option><option value="5">۵ ثانیه</option></select></div></div></div>
 <div class="two"><div class="field"><label for="audio">موسیقی پس‌زمینه:</label><select id="audio"><option value="soft">ملایم و آرام</option><option value="beat">ریتمیک و پویا</option><option value="mute">بی‌صدا</option></select></div><div class="field"><label for="sfx">افکت‌های هماهنگ با تصویر:</label><select id="sfx"><option value="on">فعال</option><option value="off">خاموش</option></select></div></div>
 <div class="sub"><div class="sub-title"><span>کپشن و هشتگ پیشنهادی</span><label><input id="limit" type="checkbox" checked> حداکثر ۵ هشتگ</label></div><textarea id="caption" class="caption" readonly></textarea><div class="caption-footer"><button class="copy" id="copy">📋 کپی کپشن و هشتگ</button><span id="copyStatus" style="font-size:11px;color:#98f5d0"></span></div></div>
