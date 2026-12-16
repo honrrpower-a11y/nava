@@ -24,7 +24,7 @@ main{max-width:1180px;margin:auto;display:grid;gap:16px}.head,.panel{background:
 <div><b>نقشه اجزای صحنه</b><p class="muted">این فهرست از پاسخ NAVI ساخته می‌شود؛ هیچ شیء نمونه‌ای از قبل در صفحه قرار ندارد.</p></div>
 <div id="objectList" class="facts"><div class="fact">هنوز صحنه‌ای طراحی نشده است.</div></div>
 <div><b>روابط فضایی</b><div id="relations" class="legend"><span class="tag">پس از تحلیل نمایش داده می‌شود</span></div></div>
-<div class="note">در این آزمایش، NAVI باید برای هر شیء چند لایه ترسیمی معنادار پیشنهاد کند. Canvas فقط همان نقشه را با شکل‌های پایه اجرا می‌کند؛ اگر خروجی شبیه نمادهای ساده یا شکل‌های بی‌ربط شد، یعنی خود نقشه بصری NAVI هنوز کافی نیست.</div>
+<div class="note">اعتبار هر لایه هندسی جداگانه بررسی می‌شود. اگر شیئی مختصات یا اندازه ناقص داشته باشد، پیش‌نمایش با پیام خطای همان شیء متوقف می‌شود؛ تعداد لایه به‌تنهایی معیار موفقیت نیست.</div><div id="diagnostics" class="facts"><div class="fact">گزارش هندسه پس از تحلیل نمایش داده می‌شود.</div></div>
 </section>
 <section class="panel stage">
 <div class="canvas-wrap"><canvas id="scene" width="720" height="1280"></canvas></div>
@@ -41,8 +41,9 @@ function validColor(c){return typeof c==="string"&&/^#[0-9a-fA-F]{6}$/.test(c)}
 function num(v,lo=0,hi=1000){return Number.isFinite(+v)?Math.max(lo,Math.min(hi,+v)):0}
 function rounded(x,y,w,h,r,fill,stroke,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill||"#888";ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
 function drawPrimitive(p,b){
- const x=b.x+num(p.x,0,1000)/1000*b.w,y=b.y+num(p.y,0,1000)/1000*b.h,w=num(p.w,0,1000)/1000*b.w,h=num(p.h,0,1000)/1000*b.h;
- const fill=validColor(p.fill)?p.fill:"#888888",stroke=validColor(p.stroke)?p.stroke:null,lw=Math.max(1,Math.min(18,+p.lineWidth||3))*b.scale;
+ const x=b.x+p.x/1000*b.w,y=b.y+p.y/1000*b.h,w=(p.w||0)/1000*b.w,h=(p.h||0)/1000*b.h;
+ const fill=validColor(p.fill)?p.fill:null,stroke=validColor(p.stroke)?p.stroke:null,lw=Math.max(1,Math.min(18,+p.lineWidth||3))*b.scale;
+ if(!fill&&!stroke)throw new Error("لایه بدون رنگ معتبر است.");
  ctx.fillStyle=fill;ctx.strokeStyle=stroke||fill;ctx.lineWidth=lw;ctx.lineCap="round";ctx.lineJoin="round";
  if(p.type==="ellipse"){ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,Math.max(1,w/2),Math.max(1,h/2),0,0,Math.PI*2);ctx.fill();if(stroke)ctx.stroke()}
  else if(p.type==="rect"){if(p.radius)rounded(x,y,w,h,Math.min(40,+p.radius*b.scale),fill,stroke,lw);else{ctx.fillRect(x,y,w,h);if(stroke)ctx.strokeRect(x,y,w,h)}}
@@ -75,16 +76,44 @@ function draw(plan,progress=1){
  ctx.fillStyle="#34584f";ctx.font="12px Tahoma";ctx.textAlign="center";ctx.fillText("NAVA • NAVI SCENE STUDY",W/2,H-28);
 }
 function showPlan(p){
- $("objectList").innerHTML="";p.objects.forEach(o=>{const el=document.createElement("div");el.className="fact";const b=document.createElement("b");b.textContent=o.label||o.name||o.id;const span=document.createElement("span");span.textContent=(o.role||"جزء صحنه")+" · "+(Array.isArray(o.parts)?o.parts.length:0)+" لایه ترسیمی";el.append(b,span);$("objectList").append(el)});
+ $("objectList").innerHTML="";p.objects.forEach(o=>{const el=document.createElement("div");el.className="fact";const b=document.createElement("b");b.textContent=o.label||o.name||o.id;const span=document.createElement("span");span.textContent=(o.role||"جزء صحنه")+" · "+o.parts.length+" لایه ترسیمی";el.append(b,span);$("objectList").append(el)});
  $("relations").innerHTML="";(p.relations||[]).forEach(r=>{const el=document.createElement("span");el.className="tag";const a=p.objects.find(o=>o.id===r.from),b=p.objects.find(o=>o.id===r.to);el.textContent=(a?.label||r.from)+" "+(r.label||"مرتبط با")+" "+(b?.label||r.to);$("relations").append(el)});
  if(!(p.relations||[]).length)$("relations").textContent="NAVI رابطه مکانی مشخصی تعریف نکرده است.";
+ $("diagnostics").innerHTML="";geometryReport(p).forEach(item=>{const el=document.createElement("div");el.className="fact";const b=document.createElement("b");b.textContent=item.label;const span=document.createElement("span");span.textContent=item.count+" لایه · "+item.kinds;el.append(b,span);$("diagnostics").append(el)});
  $("sceneCaption").textContent=p.objects.length+" جزء بصری · "+(p.relations||[]).length+" رابطه مکانی · "+p.title;
 }
+function finiteRange(v,min=0,max=1000){return Number.isFinite(v)&&v>=min&&v<=max}
 function validate(p){
  if(!p||p.schema!=="nava.visual.scene.v1"||!p.title||!p.subtitle||!Array.isArray(p.objects)||p.objects.length<2||p.objects.length>10)return "نقشه صحنه معتبر نیست یا تعداد اجزا کافی نیست.";
  const ids=new Set();
- for(const o of p.objects){if(!o.id||ids.has(o.id)||!o.label||!Number.isFinite(+o.x)||!Number.isFinite(+o.y)||!Number.isFinite(+o.w)||!Number.isFinite(+o.h)||!Array.isArray(o.parts)||o.parts.length<3||o.parts.length>40)return "یکی از اشیای صحنه اطلاعات یا لایه‌های ترسیمی کافی ندارد.";ids.add(o.id);for(const q of o.parts){if(!["ellipse","rect","polygon","line","arc"].includes(q.type))return "نوعی از شکل ترسیمی پشتیبانی نمی‌شود.";if(!validColor(q.fill)&&!validColor(q.stroke))return "رنگ یکی از اجزای ترسیمی معتبر نیست.";if(q.type==="polygon"&&(!Array.isArray(q.points)||q.points.length<3))return "چندضلعی ناقص است.";}}
+ for(const o of p.objects){
+  if(!o.id||ids.has(o.id)||!o.label||![o.x,o.y,o.w,o.h].every(v=>Number.isFinite(v))||!finiteRange(o.x)||!finiteRange(o.y)||!finiteRange(o.w,1,1000)||!finiteRange(o.h,1,1000)||o.x+o.w>1000||o.y+o.h>1000||!Array.isArray(o.parts)||o.parts.length<3||o.parts.length>40)return "اطلاعات محدوده یا لایه‌های یکی از اشیا ناقص است: "+(o.label||o.id||"شیء ناشناس");
+  ids.add(o.id);
+  for(let i=0;i<o.parts.length;i++){
+   const q=o.parts[i],prefix=(o.label||o.id)+"، لایه "+(i+1)+": ";
+   if(!["ellipse","rect","polygon","line","arc"].includes(q.type))return prefix+"نوع شکل پشتیبانی نمی‌شود.";
+   if(!validColor(q.fill)&&!validColor(q.stroke))return prefix+"رنگ معتبر ندارد.";
+   if(["ellipse","rect","arc"].includes(q.type)){
+    if(![q.x,q.y,q.w,q.h].every(v=>Number.isFinite(v))||!finiteRange(q.x)||!finiteRange(q.y)||!finiteRange(q.w,1,1000)||!finiteRange(q.h,1,1000)||q.x+q.w>1000||q.y+q.h>1000)return prefix+"مختصات یا ابعاد ناقص/خارج از محدوده است.";
+   }
+   if(q.type==="polygon"||q.type==="line"){
+    const min=q.type==="polygon"?3:2;
+    if(!Array.isArray(q.points)||q.points.length<min||q.points.length>40||q.points.some(pt=>!pt||!finiteRange(pt.x)||!finiteRange(pt.y)))return prefix+"نقاط هندسی ناقص یا خارج از محدوده‌اند.";
+   }
+   if(q.type==="line"&&!validColor(q.stroke))return prefix+"خط باید رنگ stroke داشته باشد.";
+   if(q.type==="arc"&&(!Number.isFinite(+q.startAngle)||!Number.isFinite(+q.endAngle)))return prefix+"زاویه‌های کمان مشخص نیستند.";
+  }
+ }
+ if(Array.isArray(p.relations)&&p.relations.some(r=>!ids.has(r.from)||!ids.has(r.to)))return "یکی از روابط فضایی به شیء تعریف‌نشده اشاره می‌کند.";
  return "";
+}
+function geometryReport(p){
+ return p.objects.map(o=>{
+  const counts={ellipse:0,rect:0,polygon:0,line:0,arc:0};
+  (o.parts||[]).forEach(q=>counts[q.type]=(counts[q.type]||0)+1);
+  const kinds=Object.entries(counts).filter(([,n])=>n).map(([k,n])=>k+":"+n).join("، ");
+  return {label:o.label||o.id,count:o.parts.length,kinds};
+ });
 }
 async function generate(){
  const topic=$("topic").value.trim();if(!topic){$("status").textContent="اول موضوع صحنه را بنویس.";return}
@@ -96,15 +125,15 @@ async function generate(){
    "سوژه اصلی باید بزرگ، واضح، قابل‌شناسایی و مرکز توجه باشد. موضوع را به ۲ تا ۱۰ شیء واقعی و ضروری تجزیه کن. روابط مکانی را دقیق تعیین کن (روی، داخل، کنار، پشت، جلوی، زیر). هر شیء باید از چند لایه ترسیمی معنادار تشکیل شود؛ از سایه، سطح اصلی، لبه، هایلایت، بافت یا جزئیات اختصاصی خود آن شیء استفاده کن تا شبیه آیکون هندسی خام نشود. از دایره و مستطیل تزئینی به‌جای خود سوژه استفاده نکن.",
    "نقشه باید مستقل از موضوع باشد: برای هر موضوع، خودت اشیاء و شکل‌های مناسب همان موضوع را انتخاب کن. قالب تکراری یا آبجکت‌های ثابت برای همه موضوعات نساز. اگر موضوع کیک یزدی است، باید خود شیرینی قابل تشخیص باشد، با فرم پف‌کرده و چین‌های کاغذی/سطح طلایی و جزئیات متناسب؛ اشیای پیرامونی فقط اگر به درخواست مربوط‌اند. برای موضوعات دیگر، فرم واقعی همان اشیا را طراحی کن.",
    "فقط از Canvas primitives استفاده کن، نه SVG، نه HTML، نه کد JavaScript، نه تصویر تولیدشده. خروجی فقط JSON معتبر با schema nava.visual.scene.v1 باشد: {schema,title,subtitle,background:{top,bottom},objects:[{id,label,role,x,y,w,h,shadow,parts:[{type,x,y,w,h,fill,stroke,lineWidth,radius,points:[{x,y}],startAngle,endAngle}]}],relations:[{from,to,label}]}",
-   "مختصات x,y,w,h و نقاط در مقیاس ۰ تا ۱۰۰۰ هستند. x,y جای گوشه بالا-چپ محدوده شیء و w,h اندازه آن است. هر part مختصات محلی ۰ تا ۱۰۰۰ درون محدوده همان شیء دارد. انواع مجاز: ellipse، rect، polygon، line، arc. برای ellipse و rect، x,y,w,h بده. برای polygon و line، points بده. برای هر part حداقل یکی از fill یا stroke را با رنگ HEX شش‌رقمی تعیین کن. برای خط‌ها stroke و lineWidth تعیین کن. تعداد لایه‌های هر شیء حداقل ۳ و حداکثر ۴۰ باشد. اشیای مهم باید بزرگ و با جزئیات کافی باشند.",
+   "برای هر شیء، محدوده کلی x,y,w,h را در مختصات صحنه و بین ۰ تا ۱۰۰۰ بده؛ هیچ شیئی را با محدوده صفر یا خارج از کادر تعریف نکن. هر part باید هندسه کامل داشته باشد: برای ellipse و rect و arc حتماً x,y,w,h محلیِ معتبر و بزرگ‌تر از صفر بده؛ برای polygon حداقل ۳ نقطه و برای line حداقل ۲ نقطه محلی بده. مختصات نقاط نیز بین ۰ تا ۱۰۰۰ باشند. هر part حداقل یک رنگ HEX شش‌رقمی داشته باشد؛ line حتماً stroke داشته باشد؛ arc حتماً startAngle و endAngle عددی داشته باشد. شکل‌های اصلی باید چند لایه با اندازه‌های متفاوت و هم‌پوشانی هدفمند داشته باشند، نه چند شکل کوچک و پراکنده. لایه‌های بافت و هایلایت باید روی سطح شیء قرار بگیرند. تعداد لایه‌های هر شیء حداقل ۳ و حداکثر ۴۰ باشد. قبل از خروجی، تمام x,y,w,h و points هر لایه را کنترل کن و هیچ مقدار هندسی را حذف نکن.",
    "چیدمان را در کادر عمودی ۹:۱۶ بساز؛ محدوده بالایی برای عنوان و زیرعنوان خالی بماند، سوژه اصلی در بخش میانی بزرگ باشد و حاشیه پایین خلوت بماند. حداکثر ۱۰ شیء و ۸ رابطه. نام و نقش هر شیء دقیق باشد. از متن داخل نقاشی پرهیز کن.",
    "موضوع دقیق کاربر: "+topic,
    "قبل از پاسخ، کنترل کن که هر شیء واقعاً به همین موضوع مربوط باشد، سوژه اصلی از نظر اندازه غالب باشد و شکل‌های انتخابی بتوانند آن را برای انسان قابل‌شناسایی کنند. هیچ عنصر نامرتبطی اضافه نکن. اگر جزئیاتی را نمی‌دانی حذف کن."
   ].join("\n\n");
   const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify({message:prompt,page:"graphicDesignPage",canvasCode:false,isolatedContext:true,history:[],saveToMemory:false,graphicDesignPlan:true})});
   const data=await res.json().catch(()=>({}));if(res.status===401||res.status===403)throw new Error("نشست NAVI منقضی شده است.");if(!res.ok||!data.success)throw new Error(data.error||data.diagnostic||"پاسخ NAVI ناموفق بود.");
-  const p=find(data,"nava.visual.scene.v1");const err=validate(p);if(err)throw new Error(err);
-  showPlan(p);draw(p,1);$("status").textContent="صحنه ساخته شد. بررسی کن که سوژه اصلی واقعاً شبیه موضوع باشد و اجزای پیرامونی با آن تناسب داشته باشند.";
+  const p=find(data,"nava.visual.scene.v1");const err=validate(p);if(err){$("diagnostics").textContent=err;throw new Error(err)}
+  showPlan(p);draw(p,1);$("status").textContent="هندسه همه اجزا معتبر است و Canvas آن‌ها را رسم کرد. حالا قابل‌شناسایی بودن خود سوژه را بررسی کن؛ اعتبار هندسه به‌تنهایی تضمین‌کننده شباهت بصری نیست.";
  }catch(e){$("status").textContent="طراحی صحنه ناموفق بود: "+(e.message||e)}
  finally{btn.disabled=false}
 }
