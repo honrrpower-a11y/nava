@@ -40,7 +40,7 @@ GOOGLE VIDS | ویدیوهای آموزشی و معرفی محصول
 AI STUDIO | آزمایش مدل‌ها و ساخت سریع
 GEMINI WORKSPACE | هوش مصنوعی در جیمیل و داکس</textarea></div>
 <div class="two"><div class="field"><label for="handle">آیدی یا نام صفحه:</label><input id="handle" type="text" value="@your.studio" dir="ltr"></div><div class="field"><label for="cta">متن دعوت به اقدام پایانی:</label><input id="cta" type="text" value="کدوم ابزار بیشتر نظرت رو جلب کرد؟"></div></div>
-<div class="sub"><div class="sub-title"><span>رنگ پس‌زمینه و کنتراست خودکار</span><span id="paletteLabel">سبز نعنایی (گرادیان)</span></div><div class="swatches"><button class="swatch active" data-preset="mint" style="background:linear-gradient(135deg,#D8F9EC,#98F5D0)" title="سبز نعنایی"></button><button class="swatch" data-preset="lavender" style="background:linear-gradient(135deg,#DCE6FC,#F5EFE8)" title="یاسی و آبی"></button><button class="swatch" data-preset="violet" style="background:linear-gradient(135deg,#EDE9FE,#FCE7F3)" title="یاسی و صورتی"></button><button class="swatch" data-preset="cream" style="background:linear-gradient(135deg,#FFFBEB,#E0F2FE)" title="کرم و آبی"></button><input id="custom" type="color" value="#D8F9EC" title="رنگ دلخواه"></div><div class="two"><div class="field"><label for="bgMode">حالت پس‌زمینه:</label><select id="bgMode"><option value="gradient">گرادیان نرم</option><option value="solid">تک‌رنگ یکدست</option></select></div><div class="field"><label for="duration">مدت زمان هر مرحله:</label><select id="duration"><option value="2">۲ ثانیه</option><option value="2.5" selected>۲.۵ ثانیه</option><option value="3">۳ ثانیه</option></select></div></div></div>
+<div class="sub"><div class="sub-title"><span>رنگ پس‌زمینه و کنتراست خودکار</span><span id="paletteLabel">سبز نعنایی (گرادیان)</span></div><div class="swatches"><button class="swatch active" data-preset="mint" style="background:linear-gradient(135deg,#D8F9EC,#98F5D0)" title="سبز نعنایی"></button><button class="swatch" data-preset="lavender" style="background:linear-gradient(135deg,#DCE6FC,#F5EFE8)" title="یاسی و آبی"></button><button class="swatch" data-preset="violet" style="background:linear-gradient(135deg,#EDE9FE,#FCE7F3)" title="یاسی و صورتی"></button><button class="swatch" data-preset="cream" style="background:linear-gradient(135deg,#FFFBEB,#E0F2FE)" title="کرم و آبی"></button><input id="custom" type="color" value="#D8F9EC" title="رنگ دلخواه"></div><div class="two"><div class="field"><label for="bgMode">حالت پس‌زمینه:</label><select id="bgMode"><option value="gradient">گرادیان نرم</option><option value="solid">تک‌رنگ یکدست</option></select></div><div class="field"><label for="duration">مدت زمان هر مرحله:</label><select id="duration"><option value="3">۳ ثانیه</option><option value="4" selected>۴ ثانیه</option><option value="5">۵ ثانیه</option></select></div></div></div>
 <div class="field"><label for="audio">موسیقی پس‌زمینه:</label><select id="audio"><option value="soft">ملایم و آرام</option><option value="beat">ریتمیک و پویا</option><option value="mute">بی‌صدا</option></select></div>
 <div class="sub"><div class="sub-title"><span>کپشن و هشتگ پیشنهادی</span><label><input id="limit" type="checkbox" checked> حداکثر ۵ هشتگ</label></div><textarea id="caption" class="caption" readonly></textarea><div class="caption-footer"><button class="copy" id="copy">📋 کپی کپشن و هشتگ</button><span id="copyStatus" style="font-size:11px;color:#98f5d0"></span></div></div>
 <button class="primary" id="update">↻ به‌روزرسانی پیش‌نمایش پس از ویرایش</button>
@@ -55,19 +55,48 @@ violet:{name:"یاسی و صورتی پاستلی",top:"#EDE9FE",bottom:"#FCE7F3
 cream:{name:"کرم و آبی آسمانی",top:"#FFFBEB",bottom:"#E0F2FE",accent:"#0284C7",ink:"#0F172A",muted:"#334155"}};
 let pal={...presets.mint},items=[],elapsed=0,playing=false,raf=0,last=0,recorder=null,chunks=[],audioCtx=null,musicTimer=null,audioMaster=null,audioStreamDest=null;
 const canvas=$("videoCanvas"),ctx=canvas.getContext("2d"),W=720,H=1280;
-function parse(){items=$("steps").value.split(/\n+/).map(x=>x.trim()).filter(Boolean).map((line,i)=>{let p=line.split("|");return {code:String(i+1).padStart(2,"0"),name:p[0].trim(),desc:(p.slice(1).join("|").trim()||"نکته کاربردی مرحله‌به‌مرحله")}});if(!items.length)items=[{code:"01",name:"گام اول",desc:"توضیح مرحله اول"}]}
+function parse(){items=$("steps").value.split(/\n+/).map(x=>x.trim()).filter(Boolean).map((line,i)=>{let parts=line.split("\t"),p=parts[0].split("|"),lines=[];try{lines=JSON.parse(parts.slice(1).join("\t")||"[]")}catch(_){}return {code:String(i+1).padStart(2,"0"),name:p[0].trim(),desc:(p.slice(1).join("|").trim()||"نکته کاربردی مرحله‌به‌مرحله"),lines:Array.isArray(lines)?lines.filter(Boolean).slice(0,4):[]}});if(!items.length)items=[{code:"01",name:"گام اول",desc:"توضیح مرحله اول",lines:[]}]}
 function total(){return 1.8+items.length*(+$("duration").value)+3.2}
 function ease(t){t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3)}
 function clock(t){let s=Math.floor(t);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function caption(){let title=$("title").value.trim(),summary=items.slice(0,8).map(x=>"• "+x.name+": "+x.desc).join("\n"),tags=[title,...items.map(x=>x.name),"آموزش","تولید محتوا"].map(x=>"#"+x.replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g,"").trim().split(/\s+/).slice(0,2).join("_")).filter(x=>x!=="#");$("caption").value=[title+($("subtitle").value?" — "+$("subtitle").value:""),"",summary,"",$("cta").value,$("handle").value?"صفحه: "+$("handle").value:"","",Array.from(new Set(tags)).slice(0,$("limit").checked?5:10).join(" ")].filter(Boolean).join("\n")}
 function round(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
 function text(str,x,y,size,color,align="center",weight="bold"){ctx.fillStyle=color;ctx.font=weight+" "+size+"px Tahoma,Arial";ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(str,x,y,560)}
-function draw(t){let intro=1.8,dur=+$("duration").value,stepTotal=items.length*dur,outro=3.2,idx=Math.floor((t-intro)/dur),isIntro=t<intro,isOutro=t>=intro+stepTotal,local=isIntro?t/intro:isOutro?(t-intro-stepTotal)/outro:((t-intro)%dur)/dur;let grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,pal.top);grad.addColorStop(1,$("bgMode").value==="solid"?pal.top:pal.bottom);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-ctx.save();ctx.globalAlpha=.45;ctx.fillStyle=pal.accent;for(let i=0;i<7;i++){let x=65+(i*113)%590,y=150+(i*197+t*22)%990;ctx.beginPath();ctx.arc(x,y,16+(i%3)*8,0,Math.PI*2);ctx.fill()}ctx.restore();
-if(isIntro){let p=ease(local);text($("title").value,W/2,440,42,pal.ink);round(210,505,300*p,8,4,pal.accent);text($("subtitle").value,W/2,570,25,pal.muted);round(120,700,480,190,28,"#ffffffdd","#ffffff");text("مرحله‌به‌مرحله",W/2,790,32,pal.accent)}
-else if(isOutro){let p=ease(local);ctx.globalAlpha=p;text($("cta").value||"نظر شما چیست؟",W/2,390,34,pal.ink);round(90,500,540,300,28,"#ffffffdf","#ffffff");text("خلاصه مسیر",W/2,570,25,pal.accent);text(items.length+" مرحله تکمیل شد",W/2,660,28,pal.ink);text($("handle").value,W/2,730,22,pal.muted);ctx.globalAlpha=1}
-else{let it=items[Math.max(0,Math.min(items.length-1,idx))],p=ease(local);text($("title").value,W/2,120,27,pal.ink);round(70,190,580,95,20,"#ffffffdc","#ffffff");text("مرحله "+it.code,W/2,238,23,pal.accent);ctx.globalAlpha=p;round(55,340,610,210,25,"#ffffffed","#ffffff");text(it.name,W/2,415,36,pal.ink);text(it.desc,W/2,475,22,pal.muted,"center","normal");round(55,610,610,280,28,"#ffffffd9","#ffffff");text("LIVE OUTPUT",W/2,680,23,pal.accent);for(let j=0;j<3;j++){round(115,740+j*48,490,17,9,"#dbe5e7");round(115,740+j*48,(490*(.9-j*.18))*ease((local-.3-j*.12)*2),17,9,j===0?pal.accent:pal.muted)}text("خروجی آماده برای "+it.name,W/2,880,20,pal.ink);ctx.globalAlpha=1;round(80,1000,560,7,4,"#ffffff99");round(80,1000,560*Math.min(1,(idx+1)/items.length),7,4,pal.accent);text((idx+1)+" / "+items.length,W/2,1060,20,pal.muted)}
-text(clock(t)+" / "+clock(total()),W/2,1190,18,pal.ink,"center","normal");ctx.restore()}
+function wrapLines(str,maxChars=23,maxLines=2){
+ const words=String(str||"").split(/\s+/),lines=[];let line="";
+ for(const word of words){const next=line?line+" "+word:word;if(next.length>maxChars&&line){lines.push(line);line=word}else line=next}
+ if(line)lines.push(line);return lines.slice(0,maxLines)
+}
+function draw(t){
+ const intro=2.2,dur=+$("duration").value,stepTotal=items.length*dur,outro=3.4,idx=Math.floor((t-intro)/dur);
+ const isIntro=t<intro,isOutro=t>=intro+stepTotal,local=isIntro?t/intro:isOutro?(t-intro-stepTotal)/outro:((t-intro)%dur)/dur;
+ const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,pal.top);grad.addColorStop(1,$("bgMode").value==="solid"?pal.top:pal.bottom);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.globalAlpha=.16;ctx.fillStyle=pal.accent;
+ for(let i=0;i<5;i++){const x=55+i*155+Math.sin(t*.8+i)*12,y=150+(i%2)*850+Math.cos(t*.65+i)*18;ctx.beginPath();ctx.arc(x,y,28+(i%3)*9,0,Math.PI*2);ctx.fill()}ctx.restore();
+ round(0,0,720,8,0,"#ffffff55");round(0,0,720*Math.min(1,t/total()),8,0,pal.accent);
+ if(isIntro){
+  const p=ease(local/.55);ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*65);text($("title").value,W/2,300,42,pal.ink);ctx.restore();
+  round(205,365,310*ease((local-.18)/.5),7,4,pal.accent);ctx.save();ctx.globalAlpha=ease((local-.25)/.5);text($("subtitle").value,W/2,425,24,pal.muted);ctx.restore();
+  const shown=Math.min(items.length,Math.ceil(local*items.length*1.35)),cw=286,ch=112,gap=22,sx=63,sy=535;
+  for(let i=0;i<shown;i++){const col=i%2,row=Math.floor(i/2),x=sx+col*(cw+gap),y=sy+row*132,ip=ease((local-i*.055)/.34);ctx.save();ctx.globalAlpha=ip;ctx.translate((1-ip)*(col===0?-55:55),0);round(x,y,cw,ch,20,"#ffffffdf","#ffffff");text(items[i].code,x+cw-20,y+31,17,pal.accent,"right");text(items[i].name,x+cw/2,y+67,20,pal.ink);ctx.restore()}
+  text("مراحل این ویدیو",W/2,1130,20,pal.muted);
+ }else if(isOutro){
+  const p=ease(local/.55);ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*35);text($("cta").value||"نظر شما چیست؟",W/2,280,34,pal.ink);round(70,365,580,520,28,"#ffffffdf","#ffffff");text("خلاصه مسیر",W/2,425,25,pal.accent);
+  items.slice(0,7).forEach((it,i)=>{const y=500+i*52;round(105,y-16,38,34,12,pal.accent);text(it.code,124,y,14,"#ffffff");text(it.name,620,y,19,pal.ink,"right","bold")});
+  text($("handle").value,W/2,990,23,pal.muted);ctx.restore();
+ }else{
+  const it=items[Math.max(0,Math.min(items.length-1,idx))],p=Math.max(0,Math.min(1,local));
+  ctx.save();const head=ease(p/.22);ctx.globalAlpha=head;ctx.translate((1-head)*70,0);text($("title").value,W/2,88,23,pal.muted);round(520,125,145,44,22,pal.accent);text("مرحله "+it.code,592,147,17,"#ffffff");text(it.name,W/2,225,34,pal.ink);ctx.restore();
+  const fx=48,fy=330,fw=330,fh=520,panelP=ease((p-.08)/.25);ctx.save();ctx.globalAlpha=panelP;ctx.translate(0,(1-panelP)*32);round(fx,fy,fw,fh,24,"#ffffffeb","#ffffff");text("نقشه اجرای مرحله",fx+fw/2,fy+42,18,pal.accent);
+  const notes=Array.isArray(it.lines)&&it.lines.length?it.lines.slice(0,4):[it.desc,"جزء اصلی: "+it.name,"نتیجه: "+it.name],rowTop=fy+112,rowGap=91;
+  notes.forEach((note,j)=>{const q=ease((p-(.22+j*.17))/.22),yy=rowTop+j*rowGap;if(q<=0)return;ctx.save();ctx.globalAlpha=q;ctx.strokeStyle=j%2?pal.muted:pal.accent;ctx.lineWidth=7;ctx.lineCap="round";const x1=fx+42,x2=x1+220*q;ctx.beginPath();ctx.moveTo(x1,yy);ctx.lineTo(x2,yy);ctx.stroke();ctx.fillStyle=pal.accent;ctx.beginPath();ctx.arc(x2,yy,8,0,Math.PI*2);ctx.fill();round(fx+fw-58,yy-17,34,34,12,pal.accent);text(String(j+1),fx+fw-41,yy,15,"#ffffff");ctx.restore()});
+  ctx.restore();
+  notes.forEach((note,j)=>{const q=ease((p-(.22+j*.17))/.22),yy=fy+112+j*rowGap;if(q<=0)return;ctx.save();ctx.globalAlpha=q;round(405,yy-34,265,68,15,"#ffffffd9","#ffffff");round(420,yy-15,28,28,10,pal.accent);text(String(j+1),434,yy,13,"#ffffff");wrapLines(note,22,2).forEach((line,k)=>text(line,650,yy-10+k*23,16,pal.ink,"right","normal"));ctx.restore()});
+  const descP=ease((p-.68)/.2);ctx.save();ctx.globalAlpha=descP;round(48,900,624,112,22,"#ffffffdf","#ffffff");wrapLines(it.desc,57,2).forEach((line,k)=>text(line,W/2,940+k*30,20,pal.muted,"center","normal"));ctx.restore();
+  round(70,1065,580,9,5,"#ffffff99");round(70,1065,580*p,9,5,pal.accent);text((idx+1)+" / "+items.length,W/2,1120,20,pal.muted);
+ }
+ text(clock(t)+" / "+clock(total()),W/2,1210,17,pal.ink,"center","normal");
+}
 function frame(now){if(!playing)return;if(!last)last=now;elapsed=Math.min(total(),elapsed+(now-last)/1000);last=now;draw(elapsed);$("clock").textContent=clock(elapsed)+" / "+clock(total());if(elapsed>=total()){stop();return}raf=requestAnimationFrame(frame)}
 function stop(){playing=false;cancelAnimationFrame(raf);last=0;stopMusic();if(recorder&&recorder.state==="recording")recorder.stop();$("status").textContent="پخش متوقف شد."}
 async function ensureAudio(){let AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("مرورگر از Web Audio پشتیبانی نمی‌کند");if(!audioCtx){audioCtx=new AC();audioMaster=audioCtx.createGain();audioMaster.gain.value=.7;audioMaster.connect(audioCtx.destination);audioStreamDest=audioCtx.createMediaStreamDestination();audioMaster.connect(audioStreamDest)}if(audioCtx.state!=="running")await audioCtx.resume();if(audioCtx.state!=="running")throw new Error("صدای مرورگر فعال نشد");return audioCtx}
@@ -105,7 +134,7 @@ async function createFromPrompt(){
   const prompt=[
    "نقش تو نویسنده و کارگردان ویدیوی موشن‌گرافیک آموزشی مرحله‌ای هستی. موضوع کاربر را به ویدیویی با سبک گرافیکی مرجع تبدیل کن: عمودی ۹:۱۶، مقدمه عنوان‌محور، کارت‌های روشن با گوشه‌های گرد، تایپوگرافی خوانا، نشانگر شماره مرحله، خط پیشرفت، نوارهای پردازش متحرک، انتقال نرم بین مراحل و پایان‌بندی با دعوت به اقدام. پس‌زمینه رنگی هماهنگ و تزئینات بسیار محدود؛ کارت‌ها و اطلاعات اصلی قهرمان تصویر باشند.",
    "فقط JSON معتبر بدون Markdown با schema دقیق nava.visual.motion-steps.v1 برگردان: {schema,title,subtitle,steps:[{title,description}],cta,caption,hashtags}.",
-   "برای موضوع آموزشی یا فهرستی ۴ تا ۷ مرحله بساز؛ برای موضوع کوتاه‌تر تعداد کمتر ولی حداقل ۳ مرحله. مراحل باید از درخواست کاربر استخراج شوند، نه اطلاعات ساختگی. هر عنوان کوتاه و هر توضیح حداکثر یک جمله و مناسب نمایش روی ویدیو باشد. ترتیب منطقی داشته باشند. title حداکثر ۷۰ نویسه، subtitle حداکثر ۹۰ نویسه، cta کوتاه و مرتبط. caption فارسی و hashtags آرایه‌ای از ۳ تا ۶ هشتگ مرتبط باشد.",
+   "برای موضوع آموزشی یا فهرستی ۴ تا ۷ مرحله بساز؛ برای موضوع کوتاه‌تر تعداد کمتر ولی حداقل ۳ مرحله. مراحل باید از درخواست کاربر استخراج شوند، نه اطلاعات ساختگی. هر عنوان کوتاه و هر توضیح حداکثر یک جمله و مناسب نمایش روی ویدیو باشد. برای هر مرحله فیلد lines با 3 یا 4 توضیح کوتاه و مستقل تولید کن؛ هر توضیح باید به یک خط یا جزء بصری مشخص داخل کادر مستطیلی اشاره کند و متن همان خط در حاشیه راست کادر نمایش داده می‌شود. از تکرار عنوان یا توضیح اصلی خودداری کن. ترتیب منطقی داشته باشند. title حداکثر ۷۰ نویسه، subtitle حداکثر ۹۰ نویسه، cta کوتاه و مرتبط. caption فارسی و hashtags آرایه‌ای از ۳ تا ۶ هشتگ مرتبط باشد.",
    "هیچ تصویر یا کد برنامه‌نویسی تولید نکن؛ فقط داده‌های سناریو را برگردان.",
    "موضوع کاربر: "+topic
   ].join("\n\n");
@@ -116,7 +145,7 @@ async function createFromPrompt(){
   const plan=findPayload(data,"nava.visual.motion-steps.v1");
   if(!plan||!plan.title||!plan.subtitle||!Array.isArray(plan.steps)||plan.steps.length<3||plan.steps.length>7||plan.steps.some(x=>!x.title||!x.description))throw new Error("سناریوی NAVI ناقص بود؛ دوباره تحلیل کن.");
   $("title").value=plan.title;$("subtitle").value=plan.subtitle;
-  $("steps").value=plan.steps.map(x=>x.title+" | "+x.description).join("\n");
+  $("steps").value=plan.steps.map(x=>x.title+" | "+x.description+"\t"+JSON.stringify(Array.isArray(x.lines)?x.lines:[])).join("\n");
   $("cta").value=plan.cta||"نظر شما چیست؟";
   if(plan.caption){$("caption").value=plan.caption+(Array.isArray(plan.hashtags)&&plan.hashtags.length?"\n\n"+plan.hashtags.join(" "):"")}
   refresh();status.textContent="سناریو آماده شد؛ "+plan.steps.length+" مرحله ساخته شد. پیش‌نمایش را پخش یا ویدیو را ضبط کن.";status.style.color="#98f5d0";
