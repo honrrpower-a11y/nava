@@ -50,6 +50,12 @@ function drawPrimitive(p,b){
  else if(p.type==="polygon"&&Array.isArray(p.points)&&p.points.length>=3){ctx.beginPath();p.points.slice(0,40).forEach((pt,i)=>{const px=b.x+num(pt.x,0,1000)/1000*b.w,py=b.y+num(pt.y,0,1000)/1000*b.h;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.closePath();if(fill)ctx.fill();if(stroke)ctx.stroke()}
  else if(p.type==="line"&&Array.isArray(p.points)&&p.points.length>=2){ctx.beginPath();p.points.slice(0,20).forEach((pt,i)=>{const px=b.x+num(pt.x,0,1000)/1000*b.w,py=b.y+num(pt.y,0,1000)/1000*b.h;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.strokeStyle=stroke||fill;ctx.stroke()}
  else if(p.type==="arc"){ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,Math.max(1,w/2),Math.max(1,h/2),0,(+p.startAngle||0)*Math.PI/180,(+p.endAngle||180)*Math.PI/180);ctx.strokeStyle=stroke||fill;ctx.stroke()}
+ else if(p.type==="organic"&&Array.isArray(p.points)&&p.points.length>=5){
+  const pts=p.points.slice(0,40).map(pt=>({x:b.x+num(pt.x,0,1000)/1000*b.w,y:b.y+num(pt.y,0,1000)/1000*b.h}));
+  ctx.beginPath();const first={x:(pts[pts.length-1].x+pts[0].x)/2,y:(pts[pts.length-1].y+pts[0].y)/2};ctx.moveTo(first.x,first.y);
+  for(let i=0;i<pts.length;i++){const a=pts[i],n=pts[(i+1)%pts.length],m={x:(a.x+n.x)/2,y:(a.y+n.y)/2};ctx.quadraticCurveTo(a.x,a.y,m.x,m.y)}
+  ctx.closePath();if(fill)ctx.fill();if(stroke)ctx.stroke();
+ }
 }
 function draw(plan,progress=1){
  const bg=plan.background||{},top=validColor(bg.top)?bg.top:"#e8eee8",bottom=validColor(bg.bottom)?bg.bottom:"#c9d8cd";
@@ -58,7 +64,12 @@ function draw(plan,progress=1){
  ctx.fillStyle="#10251f";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 29px Tahoma";ctx.fillText(String(plan.title||"").slice(0,55),W/2,76,630);
  ctx.fillStyle="#38564d";ctx.font="normal 17px Tahoma";ctx.fillText(String(plan.subtitle||"").slice(0,80),W/2,125,630);
  const objects=Array.isArray(plan.objects)?plan.objects:[];
- // Painter's order must be semantic, not the arbitrary order returned by the model.
+ // Fit the complete composition into the usable artwork area.
+ const bounds=objects.reduce((r,o)=>({minX:Math.min(r.minX,num(o.x)),minY:Math.min(r.minY,num(o.y)),maxX:Math.max(r.maxX,num(o.x)+num(o.w)),maxY:Math.max(r.maxY,num(o.y)+num(o.h))}),{minX:1000,minY:1000,maxX:0,maxY:0});
+ const bw=Math.max(1,(bounds.maxX-bounds.minX)/1000*W),bh=Math.max(1,(bounds.maxY-bounds.minY)/1000*H);
+ const fit=Math.min(600/bw,790/bh,1.35),cx=(bounds.minX+bounds.maxX)/2000*W,cy=(bounds.minY+bounds.maxY)/2000*H;
+ ctx.save();ctx.translate(W/2-cx*fit,650-cy*fit);ctx.scale(fit,fit);
+ // Draw objects in semantic depth order.
  const depth={background:0,support:10,container:20,liner:25,prop:30,environment:35,subject:50,character:50,garnish:70,foreground:80,detail:90};
  const orderedObjects=objects.map((o,i)=>({o,i,depth:depth[String(o.role||"").toLowerCase()]??40}))
   .sort((a,b)=>a.depth-b.depth||a.i-b.i).map(x=>x.o);
@@ -68,9 +79,9 @@ function draw(plan,progress=1){
   if(!ease)return;ctx.save();ctx.globalAlpha=ease;ctx.translate(0,(1-ease)*32);
   if(o.shadow!==false){ctx.save();ctx.globalAlpha*=.12;ctx.fillStyle="#14231d";ctx.beginPath();ctx.ellipse(b.x+b.w*.5,b.y+b.h*.92,b.w*.46,b.h*.07,0,0,Math.PI*2);ctx.fill();ctx.restore()}
   (Array.isArray(o.parts)?o.parts:[]).slice(0,40).forEach(p=>drawPrimitive(p,b));
-  ctx.restore();
-  if(o.label){ctx.fillStyle="#16342d";ctx.font="bold 18px Tahoma";ctx.textAlign="center";ctx.fillText(String(o.label).slice(0,35),b.x+b.w/2,Math.min(H-70,b.y+b.h+28),b.w+40)}
  });
+ ctx.restore();
+ // Object names stay in the inventory; painting them over artwork obscures the subject.
  // Spatial relations are metadata, not visible guide lines; connectors obscured the artwork.
  ctx.fillStyle="#34584f";ctx.font="12px Tahoma";ctx.textAlign="center";ctx.fillText("NAVA • NAVI SCENE STUDY",W/2,H-28);
 }
@@ -116,13 +127,13 @@ function validate(p){
   ids.add(o.id);
   for(let i=0;i<o.parts.length;i++){
    const q=o.parts[i],prefix=(o.label||o.id)+"، لایه "+(i+1)+": ";
-   if(!["ellipse","rect","polygon","line","arc"].includes(q.type))return prefix+"نوع شکل پشتیبانی نمی‌شود.";
+   if(!["ellipse","rect","polygon","line","arc","organic"].includes(q.type))return prefix+"نوع شکل پشتیبانی نمی‌شود.";
    if(!validColor(q.fill)&&!validColor(q.stroke))return prefix+"رنگ معتبر ندارد.";
    if(["ellipse","rect","arc"].includes(q.type)){
     if(![q.x,q.y,q.w,q.h].every(v=>Number.isFinite(v))||!finiteRange(q.x)||!finiteRange(q.y)||!finiteRange(q.w,1,1000)||!finiteRange(q.h,1,1000)||q.x+q.w>1000||q.y+q.h>1000)return prefix+"مختصات یا ابعاد ناقص/خارج از محدوده است.";
    }
-   if(q.type==="polygon"||q.type==="line"){
-    const min=q.type==="polygon"?3:2;
+   if(q.type==="polygon"||q.type==="line"||q.type==="organic"){
+    const min=q.type==="polygon"?3:q.type==="line"?2:5;
     if(!Array.isArray(q.points)||q.points.length<min||q.points.length>40||q.points.some(pt=>!pt||!finiteRange(pt.x)||!finiteRange(pt.y)))return prefix+"نقاط هندسی ناقص یا خارج از محدوده‌اند.";
    }
    if(q.type==="line"&&!validColor(q.stroke))return prefix+"خط باید رنگ stroke داشته باشد.";
@@ -134,7 +145,7 @@ function validate(p){
 }
 function geometryReport(p){
  return p.objects.map(o=>{
-  const counts={ellipse:0,rect:0,polygon:0,line:0,arc:0};
+  const counts={ellipse:0,rect:0,polygon:0,line:0,arc:0,organic:0};
   (o.parts||[]).forEach(q=>counts[q.type]=(counts[q.type]||0)+1);
   const kinds=Object.entries(counts).filter(([,n])=>n).map(([k,n])=>k+":"+n).join("، ");
   return {label:(o.label||o.id)+" · محدوده "+[o.x,o.y,o.w,o.h].map(v=>Number(v).toFixed(1)).join("/"),count:o.parts.length,kinds};
@@ -147,11 +158,11 @@ async function generate(){
  try{
   const prompt=[
    "تو کارگردان هنری و طراح صحنه دوبعدی هستی. فقط برای موضوع دقیق کاربر یک نقشه صحنه بصری بساز. این یک آزمایش طراحی یک صحنه است، نه ساخت سناریوی چندمرحله‌ای.",
-   "سوژه اصلی باید بزرگ، واضح، قابل‌شناسایی و مرکز توجه باشد. موضوع را به ۲ تا ۱۰ شیء واقعی و ضروری تجزیه کن. روابط مکانی را دقیق تعیین کن (روی، داخل، کنار، پشت، جلوی، زیر). هر شیء باید از چند لایه ترسیمی معنادار تشکیل شود؛ از سایه، سطح اصلی، لبه، هایلایت، بافت یا جزئیات اختصاصی خود آن شیء استفاده کن تا شبیه آیکون هندسی خام نشود. از دایره و مستطیل تزئینی به‌جای خود سوژه استفاده نکن.",
+   "سوژه اصلی باید بزرگ، واضح، قابل‌شناسایی و مرکز توجه باشد. موضوع را به ۲ تا ۱۰ شیء واقعی و ضروری تجزیه کن. روابط مکانی را دقیق تعیین کن (روی، داخل، کنار، پشت، جلوی، زیر). هر شیء باید از چند لایه ترسیمی معنادار تشکیل شود؛ از سایه، سطح اصلی، لبه، هایلایت، بافت یا جزئیات اختصاصی خود آن شیء استفاده کن تا شبیه آیکون هندسی خام نشود. از دایره و مستطیل تزئینی به‌جای خود سوژه استفاده نکن. برای فرم‌های طبیعی و غیرهندسی از primitive نوع organic با ۵ تا ۲۴ نقطه پیرامونی استفاده کن؛ نقاط باید دورخط واقعی و نامتقارن سوژه را بسازند و به‌صورت نرم بسته شوند.",
    "نقشه باید مستقل از موضوع باشد: برای هر موضوع، خودت اشیاء و شکل‌های مناسب همان موضوع را انتخاب کن. قالب تکراری یا آبجکت‌های ثابت برای همه موضوعات نساز. اگر موضوع کیک یزدی است، باید خود شیرینی قابل تشخیص باشد، با فرم پف‌کرده و چین‌های کاغذی/سطح طلایی و جزئیات متناسب؛ اشیای پیرامونی فقط اگر به درخواست مربوط‌اند. برای موضوعات دیگر، فرم واقعی همان اشیا را طراحی کن.",
-   "جزئیات خطی مانند خط برش، خط چین یا خط تزئینی را به‌صورت یک شیء مستقل نساز؛ آن‌ها را در parts شیء مربوط (مثلاً کیک) قرار بده. اگر واقعاً شیء مستقلی فقط خطی لازم است، محدوده کلی معتبر و حداقل یک part از نوع line با نقاط و stroke معتبر بده. " + "فقط از Canvas primitives استفاده کن، نه SVG، نه HTML، نه کد JavaScript، نه تصویر تولیدشده. خروجی فقط JSON معتبر با schema nava.visual.scene.v1 باشد: {schema,title,subtitle,background:{top,bottom},objects:[{id,label,role,x,y,w,h,shadow,parts:[{type,x,y,w,h,fill,stroke,lineWidth,radius,points:[{x,y}],startAngle,endAngle}]}],relations:[{from,to,label}]}",
-   "برای هر شیء، محدوده کلی x,y,w,h را در مختصات صحنه و بین ۰ تا ۱۰۰۰ بده؛ هیچ شیئی را با محدوده صفر یا خارج از کادر تعریف نکن. هر part باید هندسه کامل داشته باشد: برای ellipse و rect و arc حتماً x,y,w,h محلیِ معتبر و بزرگ‌تر از صفر بده؛ برای polygon حداقل ۳ نقطه و برای line حداقل ۲ نقطه محلی بده. مختصات نقاط نیز بین ۰ تا ۱۰۰۰ باشند. هر part حداقل یک رنگ HEX شش‌رقمی داشته باشد؛ line حتماً stroke داشته باشد؛ arc حتماً startAngle و endAngle عددی داشته باشد. شکل‌های اصلی باید چند لایه با اندازه‌های متفاوت و هم‌پوشانی هدفمند داشته باشند، نه چند شکل کوچک و پراکنده. لایه‌های بافت و هایلایت باید روی سطح شیء قرار بگیرند. برای اشیای اصلی ۳ تا ۴۰ لایه بده؛ شیء مستقلِ صرفاً خطی می‌تواند یک لایه داشته باشد. مختصات را حتماً در مقیاس ۰ تا ۱۰۰۰ و نه بین ۰ تا ۱ بده. قبل از خروجی، تمام x,y,w,h و points هر لایه را کنترل کن و هیچ مقدار هندسی را حذف نکن.",
-   "چیدمان را در کادر عمودی ۹:۱۶ بساز؛ محدوده بالایی برای عنوان و زیرعنوان خالی بماند، سوژه اصلی در بخش میانی بزرگ باشد و حاشیه پایین خلوت بماند. حداکثر ۱۰ شیء و ۸ رابطه. نام و نقش هر شیء دقیق باشد. از متن داخل نقاشی پرهیز کن.",
+   "جزئیات خطی مانند خط برش، خط چین یا خط تزئینی را به‌صورت یک شیء مستقل نساز؛ آن‌ها را در parts شیء مربوط (مثلاً کیک) قرار بده. اگر واقعاً شیء مستقلی فقط خطی لازم است، محدوده کلی معتبر و حداقل یک part از نوع line با نقاط و stroke معتبر بده. " + "از primitiveهای ellipse, rect, polygon, line, arc و organic استفاده کن. organic دورخط بسته و نرم با منحنی‌های quadratic بومی Canvas است؛ برای فرم اصلی اشیای طبیعی ترجیحاً از آن استفاده کن. فقط از Canvas استفاده کن، نه SVG، نه HTML، نه کد JavaScript، نه تصویر تولیدشده. خروجی فقط JSON معتبر با schema nava.visual.scene.v1 باشد: {schema,title,subtitle,background:{top,bottom},objects:[{id,label,role,x,y,w,h,shadow,parts:[{type,x,y,w,h,fill,stroke,lineWidth,radius,points:[{x,y}],startAngle,endAngle}]}],relations:[{from,to,label}]}",
+   "برای هر شیء، محدوده کلی x,y,w,h را در مختصات صحنه و بین ۰ تا ۱۰۰۰ بده؛ هیچ شیئی را با محدوده صفر یا خارج از کادر تعریف نکن. هر part باید هندسه کامل داشته باشد: برای ellipse و rect و arc حتماً x,y,w,h محلیِ معتبر و بزرگ‌تر از صفر بده؛ برای polygon حداقل ۳ نقطه، line حداقل ۲ نقطه و organic حداقل ۵ نقطه محلی بده. نقاط organic باید دور فرم واقعی شیء را دنبال کنند. مختصات نقاط نیز بین ۰ تا ۱۰۰۰ باشند. هر part حداقل یک رنگ HEX شش‌رقمی داشته باشد؛ line حتماً stroke داشته باشد؛ arc حتماً startAngle و endAngle عددی داشته باشد. شکل‌های اصلی باید چند لایه با اندازه‌های متفاوت و هم‌پوشانی هدفمند داشته باشند، نه چند شکل کوچک و پراکنده. لایه‌های بافت و هایلایت باید روی سطح شیء قرار بگیرند. برای اشیای اصلی ۳ تا ۴۰ لایه بده؛ شیء مستقلِ صرفاً خطی می‌تواند یک لایه داشته باشد. مختصات را حتماً در مقیاس ۰ تا ۱۰۰۰ و نه بین ۰ تا ۱ بده. قبل از خروجی، تمام x,y,w,h و points هر لایه را کنترل کن و هیچ مقدار هندسی را حذف نکن.",
+   "چیدمان را در کادر عمودی ۹:۱۶ بساز؛ محدوده بالایی برای عنوان و زیرعنوان خالی بماند، سوژه اصلی در بخش میانی بزرگ باشد و حاشیه پایین خلوت بماند. حداکثر ۱۰ شیء و ۸ رابطه. نام و نقش هر شیء دقیق باشد. متن نام اشیا را داخل نقاشی قرار نده؛ برچسب‌ها فقط در فهرست کناری نمایش داده می‌شوند.",
    "موضوع دقیق کاربر: "+topic,
    "قبل از پاسخ، کنترل کن که هر شیء واقعاً به همین موضوع مربوط باشد، سوژه اصلی از نظر اندازه غالب باشد و شکل‌های انتخابی بتوانند آن را برای انسان قابل‌شناسایی کنند. هیچ عنصر نامرتبطی اضافه نکن. اگر جزئیاتی را نمی‌دانی حذف کن."
   ].join("\n\n");
