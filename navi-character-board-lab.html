@@ -279,12 +279,9 @@
 
     <div class="grid2">
       <div>
-        <label for="sceneSelect">پس‌زمینه صحنه:</label>
-        <select id="sceneSelect" onchange="syncFromControls()">
-          <option value="studio">استودیو مدرن</option>
-          <option value="park">پارک و طبیعت</option>
-          <option value="clinic">مطب و کلینیک</option>
-        </select>
+        <label for="scenePrompt">صحنه دلخواهت را توصیف کن:</label>
+        <input id="scenePrompt" type="text" placeholder="مثلاً آشپزخانه با اجاق و کابینت چوبی...">
+        <button class="btn-export" id="sceneBtn" onclick="generateUserScene()">ساخت صحنه با NAVI</button>
       </div>
       <div>
         <label for="shirtColorSelect">رنگ لباس:</label>
@@ -310,7 +307,11 @@
   </main>
 </div>
 
+<script src="canvas-code-sandbox.js"></script>
 <script>
+  const API = "https://nava-music-api.honrrpower.workers.dev/navi-chat";
+  const TOKEN_KEY = "nava_navi_session";
+  const EXPIRY_KEY = "nava_navi_expiry";
   const canvas = document.getElementById('charCanvas');
   const ctx = canvas.getContext('2d');
 
@@ -321,7 +322,8 @@
     glasses: 'none',
     stethoscope: false,
     shirtColor: '#0284c7',
-    scene: 'studio',
+    scene: 'custom',
+    sceneCanvas: null,
     waveTimer: 0,
     dogJumpTimer: 0,
     speechText: 'می‌نویسم! نگاه کن ✏️',
@@ -519,7 +521,6 @@
     document.getElementById('hatSelect').value = state.hat;
     document.getElementById('glassesSelect').value = state.glasses;
     document.getElementById('stethSelect').value = state.stethoscope ? 'on' : 'off';
-    document.getElementById('sceneSelect').value = state.scene;
     document.getElementById('shirtColorSelect').value = state.shirtColor;
   }
 
@@ -528,7 +529,6 @@
     state.hat = document.getElementById('hatSelect').value;
     state.glasses = document.getElementById('glassesSelect').value;
     state.stethoscope = document.getElementById('stethSelect').value === 'on';
-    state.scene = document.getElementById('sceneSelect').value;
     state.shirtColor = document.getElementById('shirtColorSelect').value;
     playPop(420, 0.1);
   }
@@ -714,41 +714,63 @@
   // رسم صحنه، تخته نوشتاری، کاراکتر انسانی و سگ همراه
   // =========================================================
   function drawScene(t) {
-    const w = canvas.width;
-    const h = canvas.height;
+    if (state.sceneCanvas) {
+      ctx.drawImage(state.sceneCanvas, 0, 0, canvas.width, canvas.height);
+      return;
+    }
+    const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    bg.addColorStop(0, '#dbeafe');
+    bg.addColorStop(1, '#d1fae5');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
 
-    if (state.scene === 'park') {
-      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.75);
-      sky.addColorStop(0, '#bae6fd');
-      sky.addColorStop(1, '#e0f2fe');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h);
 
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(710, 85, 38, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#4ade80';
-      ctx.beginPath();
-      ctx.ellipse(w / 2, h + 40, 560, 210, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (state.scene === 'clinic') {
-      ctx.fillStyle = '#ecfeff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#cffafe';
-      ctx.fillRect(0, h - 135, w, 135);
-    } else {
-      const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, '#d8f9ec');
-      bg.addColorStop(1, '#a7f3d0');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.fillStyle = 'rgba(15, 118, 110, 0.12)';
-      ctx.beginPath();
-      ctx.ellipse(w / 2, h - 92, 340, 38, 0, 0, Math.PI * 2);
-      ctx.fill();
+  function getNavaToken() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const expiry = Number(localStorage.getItem(EXPIRY_KEY));
+    if (!token || !Number.isFinite(expiry) || expiry <= Date.now()) return "";
+    return token;
+  }
+  async function generateUserScene() {
+    const prompt = document.getElementById("scenePrompt").value.trim();
+    const status = document.getElementById("statusBar");
+    const button = document.getElementById("sceneBtn");
+    const token = getNavaToken();
+    if (!prompt) { status.textContent = "ابتدا صحنه دلخواهت را توصیف کن."; return; }
+    if (!token) { status.textContent = "برای ساخت صحنه باید دوباره وارد NAVA شوی."; return; }
+    button.disabled = true;
+    status.textContent = "NAVI در حال طراحی محیطی است که توصیف کردی...";
+    try {
+      const message = [
+        "فقط محیط پس‌زمینه را طراحی کن. هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش؛ این عناصر جداگانه روی صحنه موجود هستند.",
+        "فقط کد JavaScript مستقیم برای Canvas 2D برگردان. متغیرهای ctx و canvas آماده‌اند؛ ابعاد بوم 800 در 600 است.",
+        "محیط باید قابل تشخیص، کامل و پرجزئیات باشد؛ از عمق، پرسپکتیو، نور، سایه، منحنی‌های Bézier و گرادیان استفاده کن. چند شکل هندسی ساده کافی نیست.",
+        "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن.",
+        "شرح صحنه کاربر: " + prompt
+      ].join("\n\n");
+      const response = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ message: message, page: "graphicDesignPage", canvasCode: true, isolatedContext: true, history: [], saveToMemory: false })
+      });
+      const data = await response.json();
+      if (response.status === 401 || response.status === 403) throw new Error("نشست ورود منقضی شده است.");
+      if (!response.ok || !data.success) throw new Error(data.error || data.diagnostic || "تولید صحنه ناموفق بود.");
+      let code = String(data.reply || "").trim();
+      code = code.replace(/^\uFEFF/, "").replace(/^\x60{3}(?:javascript|js)?\s*/i, "").replace(/\s*\x60{3}$/, "").trim();
+      if (!code || code.length > 28000 || /^\s*\{/.test(code)) throw new Error("پاسخ NAVI کد Canvas معتبر نبود.");
+      const scene = document.createElement("canvas");
+      scene.width = 800;
+      scene.height = 600;
+      await window.NavaCanvasCodeSandbox.render(code, scene);
+      state.sceneCanvas = scene;
+      state.scene = "custom";
+      status.textContent = "محیط ساخته شد؛ شخصیت متحرک، تخته و صدای نوشتن حفظ شدند.";
+    } catch (error) {
+      status.textContent = "ساخت صحنه انجام نشد: " + (error.message || error);
+    } finally {
+      button.disabled = false;
     }
   }
 
