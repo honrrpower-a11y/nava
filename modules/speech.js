@@ -48,7 +48,9 @@ export async function handleSpeechRoute({ request, env, url, corsOrigin }) {
     });
 
     const audioUrl = generated?.result?.audio || generated?.audio;
-    if (typeof audioUrl !== "string" || !/^https:\/\//i.test(audioUrl)) {
+    let audioHost = "";
+    try { audioHost = new URL(audioUrl).hostname; } catch {}
+    if (typeof audioUrl !== "string" || !/^https:\/\//i.test(audioUrl) || !audioHost.endsWith(".r2.dev")) {
       console.error("[TTS] Provider returned no audio URL", generated?.state || "unknown");
       return json({ success: false, error: "سرویس گفتار فایل صوتی برنگرداند." }, 502, corsOrigin);
     }
