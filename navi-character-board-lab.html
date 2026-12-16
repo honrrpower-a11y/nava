@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استودیو کاراکتر و همراه متحرک با قابلیت نوشتن روی تخته</title>
+  <style>
+    :root {
+      --bg: #08121e;
+      --panel: #101e30;
+      --card: #162942;
+      --border: #27446b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --accent: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Tahoma, 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      line-height: 1.65;
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .app { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+    }
+
+    h1 {
+      font-size: 17px;
+      color: #6ee7b7;
+      margin-bottom: 10px;
+    }
+
+    .desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+
+    .cmd-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      background: #08121e;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+      color: #fff;
+    }
+
+    .btn-run {
+      background: var(--primary);
+      color: #042f2e;
+      white-space: nowrap;
+    }
+
+    .btn-run:hover { background: #34d399; }
+
+    .btn-write {
+      background: #059669;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .btn-write:hover { background: #10b981; }
+
+    .btn-mic {
+      background: #0284c7;
+      width: 100%;
+      margin-bottom: 14px;
+    }
+
+    .btn-mic.listening {
+      background: var(--danger);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      border-color: #6ee7b7;
+      color: #6ee7b7;
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-export {
+      background: #10b981;
+      color: #042f2e;
+    }
+
+    .btn-rec {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 4 / 3;
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+      cursor: pointer;
+    }
+
+    .status {
+      background: #08121e;
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #a7f3d0;
+      width: 100%;
+      max-width: 720px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- پنل کنترل و فرمان متنی/صوتی -->
+  <aside class="panel">
+    <h1>🧑‍⚕️🐶 استودیو کاراکتر و تخته نوشتاری</h1>
+    <p class="desc">
+      متنی بنویسید تا کاراکتر روی تخته سفید بنویسد، یا با فرمان متنی/صوتی ظاهر کاراکتر، سگ همراه و صحنه را تغییر دهید.
+    </p>
+
+    <label for="boardInput">✍️ متن برای نوشتن روی تخته:</label>
+    <div class="cmd-box">
+      <input type="text" id="boardInput" value="امروز یک قدم کوچک برای سلامتی بردار!" placeholder="متن دلخواه را بنویسید..." onkeydown="if(event.key==='Enter') startBoardWriting()" />
+      <button class="btn-write" onclick="startBoardWriting()">بنویس ✏️</button>
+    </div>
+
+    <label for="cmdInput">فرمان متنی هوشمند (ظاهر، حرکت یا «بنویس: ...»):</label>
+    <div class="cmd-box">
+      <input type="text" id="cmdInput" placeholder="مثلاً: عینک و گوشی پزشکی بپوش یا بنویس: خوش آمدید" onkeydown="if(event.key==='Enter') applyCommand()" />
+      <button class="btn-run" onclick="applyCommand()">اجرا ✨</button>
+    </div>
+
+    <button class="btn-mic" id="micBtn" onclick="startVoiceCommand()">🎙️ فرمان صوتی فارسی (میکروفون)</button>
+
+    <label>دستورهای آماده سریع (کلیک کنید):</label>
+    <div class="chips">
+      <span class="chip" onclick="quickWrite('تمرین امروز: ۲۰ اسکات + کشش شانه')">📝 نوشتن برنامه تمرین</span>
+      <span class="chip" onclick="quickWrite('خوش آمدید! همراه ما بمانید')">📝 نوشتن خوش‌آمدگویی</span>
+      <span class="chip" onclick="runQuick('عینک و گوشی پزشکی بپوش')">🩺 حالت پزشک</span>
+      <span class="chip" onclick="runQuick('کلاه جادوگری بگذار و موها را بلند و فرفری کن')">🎩 کلاه جادوگری + موی فرفری</span>
+      <span class="chip" onclick="runQuick('سگ بپرد و پارس کند')">🐕 پرش سگ</span>
+      <span class="chip" onclick="runQuick('محیط پارک و آفتابی')">🌳 صحنه پارک</span>
+      <span class="chip" onclick="runQuick('سلام کن و دست تکان بده')">👋 دست تکان دادن</span>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label for="hairSelect">مدل مو:</label>
+        <select id="hairSelect" onchange="syncFromControls()">
+          <option value="short">کوتاه کلاسیک</option>
+          <option value="curly">بلند و فرفری</option>
+          <option value="spiky">مدل مدرن</option>
+        </select>
+      </div>
+      <div>
+        <label for="hatSelect">کلاه:</label>
+        <select id="hatSelect" onchange="syncFromControls()">
+          <option value="none">بدون کلاه</option>
+          <option value="cap">کلاه نقاب‌دار</option>
+          <option value="wizard">کلاه جادوگری</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label for="glassesSelect">عینک:</label>
+        <select id="glassesSelect" onchange="syncFromControls()">
+          <option value="none">بدون عینک</option>
+          <option value="round">عینک گرد</option>
+          <option value="sun">عینک آفتابی</option>
+        </select>
+      </div>
+      <div>
+        <label for="stethSelect">گوشی پزشکی:</label>
+        <select id="stethSelect" onchange="syncFromControls()">
+          <option value="off">ندارد</option>
+          <option value="on">فعال روی گردن</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label for="sceneSelect">پس‌زمینه صحنه:</label>
+        <select id="sceneSelect" onchange="syncFromControls()">
+          <option value="studio">استودیو مدرن</option>
+          <option value="park">پارک و طبیعت</option>
+          <option value="clinic">مطب و کلینیک</option>
+        </select>
+      </div>
+      <div>
+        <label for="shirtColorSelect">رنگ لباس:</label>
+        <select id="shirtColorSelect" onchange="syncFromControls()">
+          <option value="#0284c7">آبی آسمانی</option>
+          <option value="#10b981">سبز زمردی</option>
+          <option value="#f8fafc">روپوش سفید پزشکی</option>
+          <option value="#f59e0b">نارنجی گرم</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="export-row">
+      <button class="btn-export" onclick="exportSnapshot()">📸 عکس PNG</button>
+      <button class="btn-rec" id="recBtn" onclick="recordWritingClip()">⏺ ضبط ویدیو</button>
+    </div>
+  </aside>
+
+  <!-- بوم نمایش زنده -->
+  <main class="panel stage">
+    <canvas id="charCanvas" width="800" height="600"></canvas>
+    <div class="status" id="statusBar">💡 روی تخته کلیک کنید تا متن دوباره نوشته شود؛ روی کاراکتر یا سگ بزنید تا واکنش دهند.</div>
+  </main>
+</div>
+
+<script>
+  const canvas = document.getElementById('charCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const state = {
+    hair: 'short',
+    hairColor: '#1e293b',
+    hat: 'none',
+    glasses: 'none',
+    stethoscope: false,
+    shirtColor: '#0284c7',
+    scene: 'studio',
+    waveTimer: 0,
+    dogJumpTimer: 0,
+    speechText: 'می‌نویسم! نگاه کن ✏️',
+    speechTimer: 3.5,
+    dogBarkTimer: 0,
+    // وضعیت نوشتن روی تخته
+    boardText: 'امروز یک قدم کوچک برای سلامتی بردار!',
+    writeProgress: 1, // بین 0 تا 1
+    isWriting: false,
+    lastTickCharCount: 0
+  };
+
+  let audioCtx = null;
+  let activeRecorder = null;
+
+  function playPop(freq = 440, dur = 0.11, type = 'triangle', vol = 0.16) {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+
+  function startBoardWriting(customText) {
+    const input = document.getElementById('boardInput');
+    const txt = (typeof customText === 'string' ? customText : input.value).trim();
+    if (!txt) return;
+    state.boardText = txt;
+    input.value = txt;
+    state.writeProgress = 0;
+    state.isWriting = true;
+    state.lastTickCharCount = 0;
+    state.speechText = 'دارم می‌نویسم... ✍️';
+    state.speechTimer = 3.0;
+    document.getElementById('statusBar').textContent = `✍️ در حال نوشتن روی تخته: «${txt}»`;
+  }
+
+  function quickWrite(txt) {
+    startBoardWriting(txt);
+  }
+
+  function runQuick(text) {
+    document.getElementById('cmdInput').value = text;
+    applyCommand();
+  }
+
+  function applyCommand() {
+    const raw = document.getElementById('cmdInput').value.trim();
+    if (!raw) return;
+    const t = raw.replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+    let changes = [];
+
+    // اگر دستور با «بنویس» شروع شود
+    const writeMatch = raw.match(/^(?:بنویس|روی تخته بنویس|بنویس روی تخته)\s*[:：]?\s*(.+)$/);
+    if (writeMatch && writeMatch[1]) {
+      startBoardWriting(writeMatch[1].trim());
+      return;
+    }
+
+    if (t.includes('فرفری') || t.includes('بلند')) {
+      state.hair = 'curly';
+      changes.push('موی فرفری');
+    } else if (t.includes('کوتاه') || t.includes('مرتب')) {
+      state.hair = 'short';
+      changes.push('موی کوتاه');
+    } else if (t.includes('مدرن') || t.includes('سیخ')) {
+      state.hair = 'spiky';
+      changes.push('موی مدرن');
+    }
+
+    if (t.includes('قهوه ای') || t.includes('قهوه‌ای')) state.hairColor = '#5c3a21';
+    if (t.includes('مشکی') || t.includes('سیاه')) state.hairColor = '#1e293b';
+    if (t.includes('طلایی') || t.includes('بلوند')) state.hairColor = '#d97706';
+
+    if (t.includes('بدون عینک') || t.includes('عینک را بردار') || t.includes('عینک بردار')) {
+      state.glasses = 'none';
+      changes.push('حذف عینک');
+    } else if (t.includes('عینک آفتابی') || t.includes('آفتابی')) {
+      state.glasses = 'sun';
+      changes.push('عینک آفتابی');
+    } else if (t.includes('عینک')) {
+      state.glasses = 'round';
+      changes.push('عینک');
+    }
+
+    if (t.includes('بدون کلاه') || t.includes('کلاه را بردار')) {
+      state.hat = 'none';
+      changes.push('حذف کلاه');
+    } else if (t.includes('جادوگر')) {
+      state.hat = 'wizard';
+      changes.push('کلاه جادوگری');
+    } else if (t.includes('کلاه')) {
+      state.hat = 'cap';
+      changes.push('کلاه نقاب‌دار');
+    }
+
+    if (t.includes('بدون گوشی') || t.includes('گوشی را بردار')) {
+      state.stethoscope = false;
+      changes.push('حذف گوشی پزشکی');
+    } else if (t.includes('گوشی') || t.includes('پزشک') || t.includes('دکتر')) {
+      state.stethoscope = true;
+      if (t.includes('پزشک') || t.includes('دکتر')) state.shirtColor = '#f8fafc';
+      changes.push('گوشی پزشکی');
+    }
+
+    if (t.includes('سبز')) state.shirtColor = '#10b981';
+    if (t.includes('آبی')) state.shirtColor = '#0284c7';
+    if (t.includes('نارنجی')) state.shirtColor = '#f59e0b';
+    if (t.includes('سفید')) state.shirtColor = '#f8fafc';
+
+    if (t.includes('پارک') || t.includes('طبیعت')) {
+      state.scene = 'park';
+      changes.push('صحنه پارک');
+    } else if (t.includes('مطب') || t.includes('کلینیک') || t.includes('بیمارستان')) {
+      state.scene = 'clinic';
+      changes.push('صحنه کلینیک');
+    } else if (t.includes('استودیو')) {
+      state.scene = 'studio';
+      changes.push('صحنه استودیو');
+    }
+
+    if (t.includes('سلام') || t.includes('دست')) {
+      state.waveTimer = 2.6;
+      state.speechText = 'سلام! خوش آمدید 👋';
+      state.speechTimer = 3.2;
+      changes.push('دست تکان دادن');
+    }
+
+    if (t.includes('سگ') || t.includes('بپر') || t.includes('پارس')) {
+      state.dogJumpTimer = 1.6;
+      state.dogBarkTimer = 2.2;
+      playPop(580, 0.14);
+      changes.push('واکنش سگ');
+    }
+
+    if (changes.length > 0) {
+      if (!t.includes('سلام')) {
+        state.speechText = `انجام شد: ${changes.join('، ')}`;
+        state.speechTimer = 3.2;
+      }
+      playPop(480, 0.13);
+      document.getElementById('statusBar').textContent = `✅ فرمان اجرا شد: ${changes.join(' | ')}`;
+    } else {
+      startBoardWriting(raw);
+    }
+
+    syncControlsFromState();
+  }
+
+  function syncControlsFromState() {
+    document.getElementById('hairSelect').value = state.hair;
+    document.getElementById('hatSelect').value = state.hat;
+    document.getElementById('glassesSelect').value = state.glasses;
+    document.getElementById('stethSelect').value = state.stethoscope ? 'on' : 'off';
+    document.getElementById('sceneSelect').value = state.scene;
+    document.getElementById('shirtColorSelect').value = state.shirtColor;
+  }
+
+  function syncFromControls() {
+    state.hair = document.getElementById('hairSelect').value;
+    state.hat = document.getElementById('hatSelect').value;
+    state.glasses = document.getElementById('glassesSelect').value;
+    state.stethoscope = document.getElementById('stethSelect').value === 'on';
+    state.scene = document.getElementById('sceneSelect').value;
+    state.shirtColor = document.getElementById('shirtColorSelect').value;
+    playPop(420, 0.1);
+  }
+
+  function startVoiceCommand() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      document.getElementById('statusBar').textContent = '⚠️ مرورگر شما از تشخیص گفتار پشتیبانی نمی‌کند؛ از کادر متنی استفاده کنید.';
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = 'fa-IR';
+    const btn = document.getElementById('micBtn');
+    btn.classList.add('listening');
+    btn.textContent = '🔴 در حال گوش دادن... صحبت کنید';
+
+    rec.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      document.getElementById('cmdInput').value = transcript;
+      applyCommand();
+    };
+    rec.onerror = () => {
+      document.getElementById('statusBar').textContent = '⚠️ صدایی دریافت نشد؛ دوباره امتحان کنید.';
+    };
+    rec.onend = () => {
+      btn.classList.remove('listening');
+      btn.textContent = '🎙️ فرمان صوتی فارسی (میکروفون)';
+    };
+    rec.start();
+  }
+
+  // کلیک مستقیم روی تخته، کاراکتر یا سگ در بوم
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+    if (x >= 70 && x <= 440 && y >= 95 && y <= 345) {
+      startBoardWriting(state.boardText);
+    } else if (x > 580) {
+      state.dogJumpTimer = 1.5;
+      state.dogBarkTimer = 2.0;
+      playPop(620, 0.14);
+    } else {
+      state.waveTimer = 2.4;
+      state.speechText = 'در خدمتم! چه بنویسم؟';
+      state.speechTimer = 3.0;
+      playPop(460, 0.12);
+    }
+  });
+
+  function exportSnapshot() {
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = 'character-board-scene.png';
+    a.click();
+    document.getElementById('statusBar').textContent = '📸 تصویر صحنه با کیفیت بالا ذخیره شد!';
+  }
+
+  function recordWritingClip() {
+    if (activeRecorder && activeRecorder.state === 'recording') {
+      activeRecorder.stop();
+      return;
+    }
+    startBoardWriting(state.boardText);
+    const stream = canvas.captureStream(30);
+    const chunks = [];
+    const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    activeRecorder = rec;
+    const btn = document.getElementById('recBtn');
+    btn.textContent = '⏹ توقف ضبط';
+
+    rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    rec.onstop = () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'character-writing.webm';
+      a.click();
+      btn.textContent = '⏺ ضبط ویدیو';
+      activeRecorder = null;
+      document.getElementById('statusBar').textContent = '✅ ویدیوی نوشتن کاراکتر دانلود شد!';
+    };
+
+    rec.start();
+    document.getElementById('statusBar').textContent = '🔴 در حال ضبط ویدیوی نوشتن کاراکتر...';
+    setTimeout(() => {
+      if (rec.state === 'recording') rec.stop();
+    }, 4500);
+  }
+
+  // =========================================================
+  // رسم صحنه، تخته نوشتاری، کاراکتر انسانی و سگ همراه
+  // =========================================================
+  function drawScene(t) {
+    const w = canvas.width;
+    const h = canvas.height;
+
+    if (state.scene === 'park') {
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.75);
+      sky.addColorStop(0, '#bae6fd');
+      sky.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(710, 85, 38, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h + 40, 560, 210, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (state.scene === 'clinic') {
+      ctx.fillStyle = '#ecfeff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#cffafe';
+      ctx.fillRect(0, h - 135, w, 135);
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#d8f9ec');
+      bg.addColorStop(1, '#a7f3d0');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = 'rgba(15, 118, 110, 0.12)';
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h - 92, 340, 38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function wrapLines(text, maxWidth, font) {
+    ctx.save();
+    ctx.font = font;
+    const words = text.split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = words[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    ctx.restore();
+    return lines.slice(0, 4);
+  }
+
+  function drawWhiteboard(dt) {
+    const bx = 75;
+    const by = 100;
+    const bw = 350;
+    const bh = 230;
+
+    if (state.isWriting) {
+      const speed = Math.max(0.28, 1.35 / Math.max(8, state.boardText.length * 0.05));
+      state.writeProgress += dt * speed;
+      if (state.writeProgress >= 1) {
+        state.writeProgress = 1;
+        state.isWriting = false;
+        state.speechText = 'تمام شد! چطوره؟ ✅';
+        state.speechTimer = 3.0;
+        document.getElementById('statusBar').textContent = '✅ نوشتن متن روی تخته کامل شد.';
+      }
+    }
+
+    // پایه‌های سه‌پایه تخته
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx + 70, by + bh);
+    ctx.lineTo(bx + 35, 505);
+    ctx.moveTo(bx + bw - 70, by + bh);
+    ctx.lineTo(bx + bw - 35, 505);
+    ctx.moveTo(bx + bw / 2, by + bh);
+    ctx.lineTo(bx + bw / 2, 485);
+    ctx.stroke();
+
+    // قاب و صفحه تخته سفید
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#0f766e';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // محاسبه متن ظاهرشده به صورت حرف‌به‌حرف
+    const totalChars = state.boardText.length;
+    const visibleChars = Math.floor(totalChars * state.writeProgress);
+    if (state.isWriting && visibleChars > state.lastTickCharCount) {
+      state.lastTickCharCount = visibleChars;
+      playPop(340 + (visibleChars % 5) * 35, 0.05, 'sine', 0.08);
+    }
+
+    const visibleText = state.boardText.slice(0, visibleChars);
+    const font = 'bold 24px Tahoma';
+    const lines = wrapLines(visibleText, bw - 44, font);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = font;
+    ctx.textAlign = 'right';
+    lines.forEach((ln, idx) => {
+      ctx.fillText(ln, bx + bw - 22, by + 56 + idx * 42);
+    });
+
+    // مختصات تقریبی نوک قلم روی تخته هنگام نوشتن
+    const activeLineIdx = Math.max(0, lines.length - 1);
+    const penTipX = bx + bw - 22 - Math.min(bw - 50, (lines[activeLineIdx] || '').length * 13);
+    const penTipY = by + 48 + activeLineIdx * 42;
+    return { penTipX, penTipY };
+  }
+
+  function drawHuman(t, dt, penTip) {
+    const cx = 485;
+    const baseY = 495;
+    const breathe = Math.sin(t * 2.6) * 3;
+    const blink = Math.sin(t * 3.1) > 0.97;
+
+    if (state.waveTimer > 0) state.waveTimer -= dt;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.15)';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 12, 70, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // پاها
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(cx - 34, baseY - 102, 26, 106, 12);
+    ctx.roundRect(cx + 8, baseY - 102, 26, 106, 12);
+    ctx.fill();
+
+    // تنه / لباس
+    const bodyY = baseY - 220 + breathe;
+    ctx.fillStyle = state.shirtColor;
+    ctx.beginPath();
+    ctx.roundRect(cx - 54, bodyY, 108, 126, 30);
+    ctx.fill();
+
+    if (state.shirtColor === '#f8fafc') {
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // گوشی پزشکی
+    if (state.stethoscope) {
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.arc(cx, bodyY + 18, 32, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+
+    // دست چپ (دست نویسنده که ماژیک را روی تخته حرکت می‌دهد)
+    ctx.strokeStyle = '#fed7aa';
+    ctx.lineWidth = 19;
+    ctx.lineCap = 'round';
+    let handX = cx - 82;
+    let handY = bodyY + 88;
+
+    if (state.isWriting) {
+      const scribbleX = Math.sin(t * 26) * 14;
+      const scribbleY = Math.cos(t * 22) * 8;
+      handX = penTip.penTipX + 26 + scribbleX;
+      handY = penTip.penTipY + 14 + scribbleY;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(cx - 52, bodyY + 24);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+
+    // ماژیک در دست کاراکتر هنگام نوشتن
+    if (state.isWriting) {
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(handX, handY);
+      ctx.lineTo(handX - 24, handY - 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // دست راست
+    ctx.strokeStyle = '#fed7aa';
+    ctx.lineWidth = 19;
+    ctx.beginPath();
+    ctx.moveTo(cx + 52, bodyY + 24);
+    if (state.waveTimer > 0) {
+      ctx.lineTo(cx + 102, bodyY - 26 + Math.sin(t * 14) * 20);
+    } else {
+      ctx.lineTo(cx + 78, bodyY + 90);
+    }
+    ctx.stroke();
+
+    // سر
+    const headY = bodyY - 56;
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath();
+    ctx.arc(cx, headY, 52, 0, Math.PI * 2);
+    ctx.fill();
+
+    // مدل مو
+    ctx.fillStyle = state.hairColor;
+    if (state.hair === 'curly') {
+      for (let a = -0.2; a <= Math.PI + 0.2; a += 0.35) {
+        const hx = cx - Math.cos(a) * 50;
+        const hy = headY - 8 - Math.sin(a) * 46;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (state.hair === 'spiky') {
+      ctx.beginPath();
+      ctx.moveTo(cx - 50, headY - 12);
+      ctx.lineTo(cx - 30, headY - 64);
+      ctx.lineTo(cx, headY - 44);
+      ctx.lineTo(cx + 26, headY - 68);
+      ctx.lineTo(cx + 50, headY - 12);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, headY - 12, 52, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // چشم‌ها (هنگام نوشتن کمی به سمت تخته متمایل می‌شوند)
+    const lookShiftX = state.isWriting ? -6 : 0;
+    ctx.fillStyle = '#0f172a';
+    if (blink) {
+      ctx.fillRect(cx - 25 + lookShiftX, headY - 4, 13, 3);
+      ctx.fillRect(cx + 12 + lookShiftX, headY - 4, 13, 3);
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx - 18 + lookShiftX, headY - 4, 5, 0, Math.PI * 2);
+      ctx.arc(cx + 18 + lookShiftX, headY - 4, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // لبخند
+    ctx.strokeStyle = '#9a3412';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(cx + lookShiftX * 0.5, headY + 12, 15, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // عینک
+    if (state.glasses !== 'none') {
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.5;
+      ctx.fillStyle = state.glasses === 'sun' ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.25)';
+      ctx.beginPath();
+      ctx.arc(cx - 18 + lookShiftX, headY - 4, 13.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx + 18 + lookShiftX, headY - 4, 13.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // کلاه
+    if (state.hat === 'cap') {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx, headY - 32, 46, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(cx - 56, headY - 38, 68, 9);
+    } else if (state.hat === 'wizard') {
+      ctx.fillStyle = '#6d28d9';
+      ctx.beginPath();
+      ctx.moveTo(cx - 60, headY - 34);
+      ctx.lineTo(cx + 60, headY - 34);
+      ctx.lineTo(cx + 4, headY - 120);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // حباب گفتگو
+    if (state.speechTimer > 0) {
+      state.speechTimer -= dt;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - 140, headY - 148, 280, 48, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 15px Tahoma';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.speechText, cx, headY - 118);
+      ctx.restore();
+    }
+  }
+
+  function drawDog(t, dt) {
+    const dx = 665;
+    let jumpOffset = 0;
+    if (state.dogJumpTimer > 0) {
+      state.dogJumpTimer -= dt;
+      jumpOffset = Math.abs(Math.sin(state.dogJumpTimer * 8)) * 38;
+    }
+    const dy = 498 - jumpOffset;
+    const tailWag = Math.sin(t * 12) * 12;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.15)';
+    ctx.beginPath();
+    ctx.ellipse(dx, 508, 46, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(dx + 34, dy - 38);
+    ctx.lineTo(dx + 60, dy - 64 + tailWag);
+    ctx.stroke();
+
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.roundRect(dx - 28, dy - 32, 13, 35, 6);
+    ctx.roundRect(dx + 15, dy - 32, 13, 35, 6);
+    ctx.fill();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.roundRect(dx - 38, dy - 62, 78, 40, 18);
+    ctx.fill();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(dx - 30, dy - 78, 25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.ellipse(dx - 14, dy - 74, 8, 16, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(dx - 38, dy - 82, 3.8, 0, Math.PI * 2);
+    ctx.arc(dx - 52, dy - 75, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (state.dogBarkTimer > 0) {
+      state.dogBarkTimer -= dt;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(dx - 88, dy - 142, 86, 32, 12);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 13px Tahoma';
+      ctx.textAlign = 'center';
+      ctx.fillText('هاپ هاپ! 🐾', dx - 45, dy - 121);
+    }
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const t = now / 1000;
+
+    drawScene(t);
+    const penTip = drawWhiteboard(dt);
+    drawHuman(t, dt, penTip);
+    drawDog(t, dt);
+
+    requestAnimationFrame(loop);
+  }
+
+  startBoardWriting(state.boardText);
+  requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
