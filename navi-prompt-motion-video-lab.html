@@ -241,7 +241,7 @@ async function createFromPrompt(){
    "قانون قطعی: تمام title و description و lines و caption و hashtags باید فقط درباره موضوع اصلی باشند. هیچ ماده، ابزار، خوراکی، فعالیت یا حوزه نامرتبطی اضافه نکن. مثلاً برای «کیک یزدی» نباید سبزیجات، دیوارسازی یا ابزار ساختمان ظاهر شود. اگر موضوع یک غذای مشخص است، محتوای آن را به همان غذا و مواد و مراحل مرتبط محدود کن. اگر درباره جزئیاتی مطمئن نیستی، حذفش کن؛ حدس نزن.",
    "محتوا را با موضوع تطبیق بده، نه اینکه موضوع کاربر را به موضوع دیگری تغییر بدهی. عنوان و تعداد مراحل را حفظ کن مگر اینکه خودشان نامرتبط باشند. متن فارسی طبیعی و روان باشد. خطوط LIVE OUTPUT باید نکته‌های واقعی همان مرحله باشند.",
    "فقط JSON معتبر با همان schema nava.visual.motion-steps.v1 و همین ساختار برگردان: {schema,title,subtitle,steps:[{title,description,lines:[...]}],cta,caption,hashtags}. هیچ توضیح اضافه‌ای ننویس."
-  ].join("\\n\\n");
+  ].join("\n\n");
   const reviewResponse=await fetch(NAVI_API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:reviewPrompt,page:"graphicDesignPage",canvasCode:false,isolatedContext:true,history:[],saveToMemory:false,graphicDesignPlan:true})});
   const reviewData=await reviewResponse.json().catch(()=>({}));
   if(!reviewResponse.ok||!reviewData.success)throw new Error("بازبینی ارتباط محتوا با موضوع انجام نشد؛ برای جلوگیری از نمایش متن نامرتبط، سناریو بارگذاری نشد.");
