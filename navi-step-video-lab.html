@@ -79,6 +79,7 @@ async function post(message,auth,canvasCode=false){
  return data;
 }
 async function analyze(){
+ try{
  const input=topic.value.trim();if(!input)throw new Error('ابتدا موضوع ویدیوت را بنویس.');
  const auth=authToken();if(!auth)throw new Error('نشست ورود NAVI پیدا نشد؛ ابتدا وارد NAVA شو.');
  $('analyze').disabled=true;$('build').disabled=true;frames=[];story=null;stagesRoot.innerHTML='';say('NAVI در حال استخراج مقدمه، مراحل و دفترچهٔ تداوم بصری است…');
@@ -94,9 +95,9 @@ async function analyze(){
 async function buildFrames(){
  if(!story)throw new Error('ابتدا تحلیل NAVI را اجرا کن.');
  const auth=authToken();if(!auth)throw new Error('نشست ورود NAVI معتبر نیست.');
- $('build').disabled=true;$('analyze').disabled=true;frames=[];
+ $('build').disabled=true;$('analyze').disabled=true;
  try{
-  for(let i=0;i<story.scenes.length;i++){
+  for(let i=frames.length;i<story.scenes.length;i++){
    const scene=story.scenes[i];say('در حال تصویرسازی مرحله '+(i+1)+' از '+story.scenes.length+': '+scene.title);
    const slide={tag:story.continuity+' | '+story.visualStyle,title:scene.title+' — '+scene.action,items:[scene.visualPrompt+'\\n\\nتداوم الزامی: '+story.continuity+'\\nسبک ثابت: '+story.visualStyle]};
    let result=null,lastError=null;
