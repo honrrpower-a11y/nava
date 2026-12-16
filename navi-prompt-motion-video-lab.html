@@ -88,14 +88,14 @@ function draw(t){
   const it=items[Math.max(0,Math.min(items.length-1,idx))],p=Math.max(0,Math.min(1,local));
   // عنوان و توضیح مرحله با ورود نرم
   const head=ease(p/.18);ctx.save();ctx.globalAlpha=head;ctx.translate(0,(1-head)*24);
-  text($("#title").value,W/2,78,22,pal.muted);
+  text($("title").value,W/2,78,22,pal.muted);
   round(520,112,145,42,21,pal.accent);text("مرحله "+it.code,592,133,16,"#ffffff");
   text(it.name,W/2,205,36,pal.ink);
   const descLines=wrapLines(it.desc,48,2);descLines.forEach((line,k)=>text(line,W/2,254+k*29,21,pal.muted,"center","normal"));
   ctx.restore();
   // خط ارتباطی منحنی از تیتر به توضیح و خروجی
   const conn=ease((p-.16)/.30);ctx.save();ctx.strokeStyle=pal.accent;ctx.lineWidth=5;ctx.lineCap="round";ctx.globalAlpha=.95;
-  ctx.beginPath();ctx.moveTo(W/2,292);const endY=350+105*conn;ctx.bezierCurveTo(W/2,318,W/2,330,W/2,endY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(W/2,292);const endY=292+163*conn;ctx.bezierCurveTo(W/2,292+26*conn,W/2,292+112*conn,W/2,endY);ctx.stroke();
   ctx.fillStyle=pal.accent;ctx.beginPath();ctx.arc(W/2,endY,7,0,Math.PI*2);ctx.fill();ctx.restore();
   // LIVE OUTPUT: متن داخل کادر به‌صورت تایپ زنده و ردیف‌به‌ردیف ظاهر می‌شود
   const fx=54,fy=470,fw=612,fh=480,panelP=ease((p-.24)/.22);
