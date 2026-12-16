@@ -87,7 +87,11 @@ function validate(p){
  if(!p||p.schema!=="nava.visual.scene.v1"||!p.title||!p.subtitle||!Array.isArray(p.objects)||p.objects.length<2||p.objects.length>10)return "نقشه صحنه معتبر نیست یا تعداد اجزا کافی نیست.";
  const ids=new Set();
  for(const o of p.objects){
-  if(!o.id||ids.has(o.id)||!o.label)return "شناسه یا عنوان یکی از اشیا ناقص است: "+(o.label||o.id||"شیء ناشناس");\n   if(![o.x,o.y,o.w,o.h].every(v=>Number.isFinite(v))||!finiteRange(o.x)||!finiteRange(o.y)||!finiteRange(o.w,1,1000)||!finiteRange(o.h,1,1000)||o.x+o.w>1000||o.y+o.h>1000)return "محدوده شیء «"+o.label+"» ناقص یا خارج از کادر است.";\n   if(!Array.isArray(o.parts)||o.parts.length<1||o.parts.length>40)return "لایه‌های شیء «"+o.label+"» معتبر نیستند.";\n   const lineOnly=o.parts.every(part=>part&&part.type==="line");\n   if(o.parts.length<3&&!lineOnly)return "شیء «"+o.label+"» کمتر از ۳ لایه دارد؛ جزئیات خطی مستقل می‌تواند یک لایه داشته باشد، اما اشیای اصلی باید حداقل ۳ لایه داشته باشند.";
+  if(!o.id||ids.has(o.id)||!o.label)return "شناسه یا عنوان یکی از اشیا ناقص است: "+(o.label||o.id||"شیء ناشناس");
+   if(![o.x,o.y,o.w,o.h].every(v=>Number.isFinite(v))||!finiteRange(o.x)||!finiteRange(o.y)||!finiteRange(o.w,1,1000)||!finiteRange(o.h,1,1000)||o.x+o.w>1000||o.y+o.h>1000)return "محدوده شیء «"+o.label+"» ناقص یا خارج از کادر است.";
+   if(!Array.isArray(o.parts)||o.parts.length<1||o.parts.length>40)return "لایه‌های شیء «"+o.label+"» معتبر نیستند.";
+   const lineOnly=o.parts.every(part=>part&&part.type==="line");
+   if(o.parts.length<3&&!lineOnly)return "شیء «"+o.label+"» کمتر از ۳ لایه دارد؛ جزئیات خطی مستقل می‌تواند یک لایه داشته باشد، اما اشیای اصلی باید حداقل ۳ لایه داشته باشند.";
   ids.add(o.id);
   for(let i=0;i<o.parts.length;i++){
    const q=o.parts[i],prefix=(o.label||o.id)+"، لایه "+(i+1)+": ";
