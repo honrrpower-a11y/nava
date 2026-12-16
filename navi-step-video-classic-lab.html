@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08121e"><title>استودیو ویدیوی انیمیشنی کلاسیک | NAVA</title>
+<style>
+:root{--bg-app:#08121e;--bg-panel:#101d30;--bg-card:#172841;--border:#263d5e;--text-main:#f8fafc;--text-muted:#94a3b8;--mint:#98f5d0;--accent:#0d9488}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:radial-gradient(circle at top,#13263f 0%,var(--bg-app) 72%);color:var(--text-main);line-height:1.65;padding:18px;min-height:100vh}
+.container{max-width:1320px;margin:auto;display:flex;flex-direction:column;gap:18px}
+.header{background:var(--bg-panel);border:1px solid var(--border);border-radius:18px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 12px 28px #0006}
+.brand{display:flex;align-items:center;gap:12px}.brand-badge{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#98f5d0,#0d9488);color:#06221c;font-size:21px;font-weight:bold;display:grid;place-items:center}.header h1{font-size:18px}.header p{font-size:12px;color:var(--text-muted)}.pill{background:#98f5d022;border:1px solid #98f5d055;color:var(--mint);padding:6px 12px;border-radius:999px;font-size:12px;font-weight:bold}
+.grid{display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px;align-items:start}
+.panel{min-width:0;background:var(--bg-panel);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 12px 30px #0006;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}label{font-size:12px;font-weight:bold;color:#cbd5e1}
+input[type=text],textarea,select{width:100%;background:#080f1a;border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:white;font:13px Tahoma,Arial,sans-serif}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--mint)}textarea{min-height:155px;resize:vertical;line-height:1.8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sub{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}.sub-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:bold;color:#d8f9ec}.swatches{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.swatch{width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0;min-width:30px}.swatch.active{border-color:white;transform:scale(1.12)}input[type=color]{width:38px;height:32px;padding:2px;background:#080f1a;border:1px solid var(--border);border-radius:8px}
+button{border:0;border-radius:12px;padding:10px 15px;font: bold 13px Tahoma,Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}button:disabled{opacity:.5;cursor:not-allowed}.primary{background:linear-gradient(135deg,#98f5d0,#0d9488);color:#06221c;width:100%}.play{background:#10b981;color:#052e16}.record{background:#ef4444;color:white}.stop{background:#334155;color:white}.copy{background:#1e3a5f;color:#bae6fd;padding:7px 12px;font-size:12px}
+.preview-panel{align-items:center}.transport{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}.time{font: bold 13px monospace;color:var(--mint);background:#080f1a;border:1px solid var(--border);padding:5px 14px;border-radius:999px}
+#videoCanvas{display:block;width:100%;max-width:340px;height:auto;aspect-ratio:9/16;border-radius:20px;border:2px solid var(--border);box-shadow:0 20px 46px #0009;background:#d8f9ec}
+.status{width:100%;max-width:440px;background:#080f1a;border:1px solid var(--border);border-radius:12px;padding:9px 14px;font-size:12px;color:#e2e8f0;text-align:center;min-height:40px}
+.caption{width:100%;min-height:120px;background:#080f1a;border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:#e2e8f0;font:12px Tahoma;line-height:1.8;resize:vertical}
+.caption-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.export{display:none;width:100%;max-width:360px;background:#080f1a;border:1px solid #98f5d077;border-radius:16px;padding:12px;flex-direction:column;gap:10px}.export.show{display:flex}.export video{width:100%;border-radius:12px;background:black}.download{color:#98f5d0;font-size:12px;font-weight:bold}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}@media(max-width:520px){body{padding:10px}.two{grid-template-columns:1fr}.panel{padding:13px}}
+</style>
+</head>
+<body><div class="container">
+<header class="header"><div class="brand"><div class="brand-badge">✦</div><div><h1>استودیو ویدیوی انیمیشنی مرحله‌به‌مرحله</h1><p>نسخه مستقل با چیدمان و کنترل‌های فایل مرجع شما</p></div></div><span class="pill">۷۲۰×۱۲۸۰ • ۹:۱۶ • WebAudio + WebM</span></header>
+<div class="grid">
+<aside class="panel">
+<div class="field"><label for="title">عنوان اصلی ویدیو:</label><input id="title" type="text" value="اکوسیستم هوش مصنوعی گوگل"></div>
+<div class="field"><label for="subtitle">زیرعنوان توضیحی:</label><input id="subtitle" type="text" value="۸ ابزار کاربردی فراتر از چت ساده"></div>
+<div class="field"><label for="steps">آیتم‌ها (هر خط: عنوان | توضیح کوتاه یا متن ساده):</label><textarea id="steps">OPAL | ساخت مینی‌اپ بدون کدنویسی
+NOTEBOOKLM | خلاصه PDF و گفتگوی صوتی
+STITCH | طراحی رابط کاربری از ایده
+WHISK | ترکیب سوژه، صحنه و سبک
+FLOW | ساخت شات‌های سینمایی با هوش مصنوعی
+GOOGLE VIDS | ویدیوهای آموزشی و معرفی محصول
+AI STUDIO | آزمایش مدل‌ها و ساخت سریع
+GEMINI WORKSPACE | هوش مصنوعی در جیمیل و داکس</textarea></div>
+<div class="two"><div class="field"><label for="handle">آیدی یا نام صفحه:</label><input id="handle" type="text" value="@your.studio" dir="ltr"></div><div class="field"><label for="cta">متن دعوت به اقدام پایانی:</label><input id="cta" type="text" value="کدوم ابزار بیشتر نظرت رو جلب کرد؟"></div></div>
+<div class="sub"><div class="sub-title"><span>رنگ پس‌زمینه و کنتراست خودکار</span><span id="paletteLabel">سبز نعنایی (گرادیان)</span></div><div class="swatches"><button class="swatch active" data-preset="mint" style="background:linear-gradient(135deg,#D8F9EC,#98F5D0)" title="سبز نعنایی"></button><button class="swatch" data-preset="lavender" style="background:linear-gradient(135deg,#DCE6FC,#F5EFE8)" title="یاسی و آبی"></button><button class="swatch" data-preset="violet" style="background:linear-gradient(135deg,#EDE9FE,#FCE7F3)" title="یاسی و صورتی"></button><button class="swatch" data-preset="cream" style="background:linear-gradient(135deg,#FFFBEB,#E0F2FE)" title="کرم و آبی"></button><input id="custom" type="color" value="#D8F9EC" title="رنگ دلخواه"></div><div class="two"><div class="field"><label for="bgMode">حالت پس‌زمینه:</label><select id="bgMode"><option value="gradient">گرادیان نرم</option><option value="solid">تک‌رنگ یکدست</option></select></div><div class="field"><label for="duration">مدت زمان هر مرحله:</label><select id="duration"><option value="2">۲ ثانیه</option><option value="2.5" selected>۲.۵ ثانیه</option><option value="3">۳ ثانیه</option></select></div></div></div>
+<div class="field"><label for="audio">موسیقی پس‌زمینه:</label><select id="audio"><option value="soft">ملایم و آرام</option><option value="beat">ریتمیک و پویا</option><option value="mute">بی‌صدا</option></select></div>
+<div class="sub"><div class="sub-title"><span>کپشن و هشتگ پیشنهادی</span><label><input id="limit" type="checkbox" checked> حداکثر ۵ هشتگ</label></div><textarea id="caption" class="caption" readonly></textarea><div class="caption-footer"><button class="copy" id="copy">📋 کپی کپشن و هشتگ</button><span id="copyStatus" style="font-size:11px;color:#98f5d0"></span></div></div>
+<button class="primary" id="update">✨ به‌روزرسانی صحنه و کپشن</button>
+</aside>
+<section class="panel preview-panel"><div class="transport"><button class="play" id="play">▶️ پخش پیش‌نمایش با صدا</button><button class="record" id="record">⏺ ضبط و دانلود ویدیو (WebM)</button><button class="stop" id="stop">⏹ توقف</button></div><div class="time" id="clock">00:00 / 00:00</div><canvas id="videoCanvas" width="720" height="1280"></canvas><div class="status" id="status">آماده پخش — پیش‌نمایش زنده یا ضبط ویدیو را انتخاب کنید.</div><div class="export" id="export"><strong style="color:#98f5d0;font-size:12px">ویدیوی آماده دانلود</strong><a id="download" class="download" download="nava-step-by-step.webm">⬇️ دانلود WebM</a><video id="result" controls playsinline loop></video></div></section>
+</div></div>
+<script>
+const $=id=>document.getElementById(id), presets={
+mint:{name:"سبز نعنایی",top:"#D8F9EC",bottom:"#98F5D0",accent:"#0D9488",ink:"#0F172A",muted:"#1E4D47"},
+lavender:{name:"یاسی و آبی ملایم",top:"#DCE6FC",bottom:"#F5EFE8",accent:"#EA580C",ink:"#0F172A",muted:"#475569"},
+violet:{name:"یاسی و صورتی پاستلی",top:"#EDE9FE",bottom:"#FCE7F3",accent:"#7C3AED",ink:"#1E1B4B",muted:"#4C1D95"},
+cream:{name:"کرم و آبی آسمانی",top:"#FFFBEB",bottom:"#E0F2FE",accent:"#0284C7",ink:"#0F172A",muted:"#334155"}};
+let pal={...presets.mint},items=[],elapsed=0,playing=false,raf=0,last=0,recorder=null,chunks=[],audioCtx=null,musicTimer=null,audioMaster=null,audioStreamDest=null;
+const canvas=$("videoCanvas"),ctx=canvas.getContext("2d"),W=720,H=1280;
+function parse(){items=$("steps").value.split(/\n+/).map(x=>x.trim()).filter(Boolean).map((line,i)=>{let p=line.split("|");return {code:String(i+1).padStart(2,"0"),name:p[0].trim(),desc:(p.slice(1).join("|").trim()||"نکته کاربردی مرحله‌به‌مرحله")}});if(!items.length)items=[{code:"01",name:"گام اول",desc:"توضیح مرحله اول"}]}
+function total(){return 1.8+items.length*(+$("duration").value)+3.2}
+function ease(t){t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3)}
+function clock(t){let s=Math.floor(t);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function caption(){let title=$("title").value.trim(),summary=items.slice(0,8).map(x=>"• "+x.name+": "+x.desc).join("\n"),tags=[title,...items.map(x=>x.name),"آموزش","تولید محتوا"].map(x=>"#"+x.replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g,"").trim().split(/\s+/).slice(0,2).join("_")).filter(x=>x!=="#");$("caption").value=[title+($("subtitle").value?" — "+$("subtitle").value:""),"",summary,"",$("cta").value,$("handle").value?"صفحه: "+$("handle").value:"","",Array.from(new Set(tags)).slice(0,$("limit").checked?5:10).join(" ")].filter(Boolean).join("\n")}
+function round(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function text(str,x,y,size,color,align="center",weight="bold"){ctx.fillStyle=color;ctx.font=weight+" "+size+"px Tahoma,Arial";ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(str,x,y,560)}
+function draw(t){let intro=1.8,dur=+$("duration").value,stepTotal=items.length*dur,outro=3.2,idx=Math.floor((t-intro)/dur),isIntro=t<intro,isOutro=t>=intro+stepTotal,local=isIntro?t/intro:isOutro?(t-intro-stepTotal)/outro:((t-intro)%dur)/dur;let grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,pal.top);grad.addColorStop(1,$("bgMode").value==="solid"?pal.top:pal.bottom);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ctx.save();ctx.globalAlpha=.45;ctx.fillStyle=pal.accent;for(let i=0;i<7;i++){let x=65+(i*113)%590,y=150+(i*197+t*22)%990;ctx.beginPath();ctx.arc(x,y,16+(i%3)*8,0,Math.PI*2);ctx.fill()}ctx.restore();
+if(isIntro){let p=ease(local);text($("title").value,W/2,440,42,pal.ink);round(210,505,300*p,8,4,pal.accent);text($("subtitle").value,W/2,570,25,pal.muted);round(120,700,480,190,28,"#ffffffdd","#ffffff");text("مرحله‌به‌مرحله",W/2,790,32,pal.accent)}
+else if(isOutro){let p=ease(local);ctx.globalAlpha=p;text($("cta").value||"نظر شما چیست؟",W/2,390,34,pal.ink);round(90,500,540,300,28,"#ffffffdf","#ffffff");text("خلاصه مسیر",W/2,570,25,pal.accent);text(items.length+" مرحله تکمیل شد",W/2,660,28,pal.ink);text($("handle").value,W/2,730,22,pal.muted);ctx.globalAlpha=1}
+else{let it=items[Math.max(0,Math.min(items.length-1,idx))],p=ease(local);text($("title").value,W/2,120,27,pal.ink);round(70,190,580,95,20,"#ffffffdc","#ffffff");text("مرحله "+it.code,W/2,238,23,pal.accent);ctx.globalAlpha=p;round(55,340,610,210,25,"#ffffffed","#ffffff");text(it.name,W/2,415,36,pal.ink);text(it.desc,W/2,475,22,pal.muted,"center","normal");round(55,610,610,280,28,"#ffffffd9","#ffffff");text("LIVE OUTPUT",W/2,680,23,pal.accent);for(let j=0;j<3;j++){round(115,740+j*48,490,17,9,"#dbe5e7");round(115,740+j*48,(490*(.9-j*.18))*ease((local-.3-j*.12)*2),17,9,j===0?pal.accent:pal.muted)}text("خروجی آماده برای "+it.name,W/2,880,20,pal.ink);ctx.globalAlpha=1;round(80,1000,560,7,4,"#ffffff99");round(80,1000,560*Math.min(1,(idx+1)/items.length),7,4,pal.accent);text((idx+1)+" / "+items.length,W/2,1060,20,pal.muted)}
+text(clock(t)+" / "+clock(total()),W/2,1190,18,pal.ink,"center","normal");ctx.restore()}
+function frame(now){if(!playing)return;if(!last)last=now;elapsed=Math.min(total(),elapsed+(now-last)/1000);last=now;draw(elapsed);$("clock").textContent=clock(elapsed)+" / "+clock(total());if(elapsed>=total()){stop();return}raf=requestAnimationFrame(frame)}
+function stop(){playing=false;cancelAnimationFrame(raf);last=0;stopMusic();if(recorder&&recorder.state==="recording")recorder.stop();$("status").textContent="پخش متوقف شد."}
+function ensureAudio(){let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioCtx){audioCtx=new AC();audioMaster=audioCtx.createGain();audioMaster.gain.value=.22;audioMaster.connect(audioCtx.destination);audioStreamDest=audioCtx.createMediaStreamDestination();audioMaster.connect(audioStreamDest)}if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx}
+function startMusic(){stopMusic();if($("audio").value==="mute")return;if(!ensureAudio())return;let seq=$("audio").value==="beat"?[293.66,369.99,440,587.33]:[261.63,329.63,392,523.25],n=0;function note(){if(!playing||!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain(),now=audioCtx.currentTime;o.type=$("audio").value==="beat"?"triangle":"sine";o.frequency.value=seq[n++%seq.length];g.gain.setValueAtTime(.001,now);g.gain.linearRampToValueAtTime(.12,now+.03);g.gain.exponentialRampToValueAtTime(.001,now+.3);o.connect(g);g.connect(audioMaster);o.start();o.stop(now+.32)}note();musicTimer=setInterval(note,$("audio").value==="beat"?310:450)}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
+function refresh(){parse();caption();elapsed=0;draw(0);$("clock").textContent="00:00 / "+clock(total());$("status").textContent="صحنه و کپشن به‌روزرسانی شد."}
+$("update").onclick=refresh;
+$("play").onclick=()=>{stop();elapsed=0;playing=true;startMusic();$("status").textContent="در حال پخش پیش‌نمایش...";raf=requestAnimationFrame(frame)};
+$("stop").onclick=stop;
+$("record").onclick=()=>{stop();if(!canvas.captureStream||!window.MediaRecorder){$("status").textContent="ضبط ویدیو در این مرورگر پشتیبانی نمی‌شود.";return}elapsed=0;draw(0);let stream=canvas.captureStream(30);if($("audio").value!=="mute"){ensureAudio();audioStreamDest?.stream.getAudioTracks().forEach(track=>stream.addTrack(track))}let mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")?"video/webm;codecs=vp9,opus":"video/webm";recorder=new MediaRecorder(stream,{mimeType:mime});chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{let blob=new Blob(chunks,{type:"video/webm"}),url=URL.createObjectURL(blob);$("download").href=url;$("result").src=url;$("export").classList.add("show");$("status").textContent="ضبط تمام شد؛ ویدیو آماده دانلود است."};recorder.start();playing=true;startMusic();let start=performance.now();function recFrame(now){if(!playing)return;elapsed=Math.min(total(),(now-start)/1000);draw(elapsed);$("clock").textContent=clock(elapsed)+" / "+clock(total());if(elapsed>=total()){playing=false;stopMusic();recorder.stop();return}raf=requestAnimationFrame(recFrame)}raf=requestAnimationFrame(recFrame);$("status").textContent="در حال ضبط ویدیو..."}
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("caption").value);$("copyStatus").textContent="کپی شد"}catch{$("copyStatus").textContent="کپی خودکار در دسترس نیست"}};
+document.querySelectorAll(".swatch").forEach(btn=>btn.onclick=()=>{document.querySelectorAll(".swatch").forEach(x=>x.classList.remove("active"));btn.classList.add("active");pal={...presets[btn.dataset.preset]};$("paletteLabel").textContent=pal.name+" ("+($("bgMode").value==="solid"?"تک‌رنگ":"گرادیان")+")";draw(elapsed)});
+$("custom").oninput=e=>{let c=e.target.value;pal={name:"رنگ سفارشی",top:c,bottom:c,accent:"#0D9488",ink:"#0F172A",muted:"#334155"};$("paletteLabel").textContent="رنگ سفارشی";draw(elapsed)};
+$("bgMode").onchange=()=>{let l=$("paletteLabel").textContent.split(" (")[0];$("paletteLabel").textContent=l+" ("+($("bgMode").value==="solid"?"تک‌رنگ":"گرادیان")+")";draw(elapsed)};
+["duration","steps","title","subtitle","cta","handle","limit"].forEach(id=>$(id).addEventListener("change",refresh));
+refresh();
+</script></body></html>
