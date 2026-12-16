@@ -16,7 +16,7 @@ main{max-width:1180px;margin:auto;display:grid;gap:16px}.head,.panel{background:
 <section class="panel">
 <label for="topic">موضوع صحنه را بنویس</label>
 <textarea id="topic" placeholder="مثلاً: نمای نزدیک یک کیک یزدی تازه و طلایی روی بشقاب، با چند خلال پسته کنار آن"></textarea>
-<button id="generate">تحلیل موضوع و طراحی صحنه با NAVI</button>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="generate">طراحی صحنه با NAVI</button><button id="saveReference" type="button" disabled>ثبت طرح فعلی به‌عنوان مرجع</button><button id="continueReference" type="button" disabled>صحنه بعدی با حفظ شخصیت مرجع</button><button id="replayReference" type="button" disabled>اجرای دوباره نسخه مرجع</button></div>
 <div class="status" id="status">موضوع را بنویس. NAVI باید سوژه‌های واقعی، اجزای سازنده و رابطه مکانی آن‌ها را مشخص کند؛ سپس Canvas آن‌ها را رسم می‌کند.</div>
 </section>
 <div class="layout">
@@ -40,7 +40,7 @@ main{max-width:1180px;margin:auto;display:grid;gap:16px}.head,.panel{background:
 <script src="./canvas-code-sandbox.js"></script>
 <script>
 const $=id=>document.getElementById(id),canvas=$("scene");
-const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
+const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";\nconst REFERENCE_KEY="nava_scene_character_reference_v1";\nlet lastSuccessfulCode="",referenceCode="";\ntry{referenceCode=localStorage.getItem(REFERENCE_KEY)||""}catch(_){}\nfunction syncReferenceButtons(){ $("saveReference").disabled=!lastSuccessfulCode; $("continueReference").disabled=!referenceCode; $("replayReference").disabled=!referenceCode; }\nsyncReferenceButtons();
 function token(){for(const s of [localStorage,sessionStorage]){try{const t=s.getItem("nava_navi_session"),e=Number(s.getItem("nava_navi_expiry"));if(t&&Number.isFinite(e)&&e>Date.now())return t}catch(_){}}return ""}
 function extractCode(reply){
  let code=String(reply||"").trim().replace(/^\uFEFF/,"");
@@ -55,7 +55,7 @@ async function requestCode(message,auth){
  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||"پاسخ NAVI ناموفق بود.");
  return extractCode(data.reply);
 }
-function makePrompt(topic){
+function makePrompt(topic,reference=""){
  return [
  "تو یک طراح و تصویرگر حرفه‌ای هستی. وظیفه‌ات طراحی یک تصویر کامل و قابل‌شناسایی از موضوع کاربر با JavaScript Canvas API است.",
  "مهم: هیچ JSON، schema، فهرست اشیا، مختصات قراردادی یا توضیح متنی تولید نکن. فقط کد اجرایی JavaScript برگردان که مستقیماً روی ctx رسم کند. محیط اجرا از قبل این متغیرها را فراهم کرده است: ctx، canvas، width=1000، height=1000. canvas یک OffscreenCanvas است.",
@@ -63,7 +63,7 @@ function makePrompt(topic){
  "سوژه اصلی باید بزرگ و غالب باشد و از فاصله قابل تشخیص بماند. فرم واقعی موضوع را تحلیل کن؛ از هندسه متناسب با همان سوژه استفاده کن. از تکرار بیضی و مستطیل به‌عنوان جایگزین فرم واقعی پرهیز کن. اگر موضوع خوراکی است، فرم پخته‌شده، حجم، پوسته، بافت و تزئینات طبیعی را بساز؛ اگر انسان یا حیوان است، آناتومی کامل و متناسب را با اجزای متصل و قابل‌شناسایی ترسیم کن؛ اگر شیء است، ساختار سه‌بعدی‌نما و جزئیات متمایز آن را بساز.",
  "هیچ تصویر خارجی، فایل، SVG، HTML، DOM، شبکه، fetch، import یا کتابخانه‌ای استفاده نکن. فقط Canvas API و JavaScript خالص. کد باید مستقل باشد، خطا ندهد و در پایان رسم را کامل کرده باشد. از ctx و canvas و width و height استفاده کن؛ هیچ متغیر سراسری دیگری فرض نکن.",
  "از کل بوم 1000×1000 استفاده کن. سوژه را کوچک و تنها در مرکز رها نکن. پس‌زمینه و عناصر فرعی باید به سوژه خدمت کنند و کنتراست کافی داشته باشند. متن و برچسب داخل تصویر ننویس مگر کاربر صریحاً درخواست کند.",
- "موضوع دقیق کاربر: "+topic,
+ ...(reference?[ "این کد، طراحی مرجع تأییدشده شخصیت/صحنه قبلی است. آن را از صفر بازطراحی نکن. هویت شخصیت را قفل کن: تناسب سر و صورت، مدل مو، رنگ پوست، لباس، اکسسوری‌ها، سبک خطوط، پالت رنگ و نسبت‌های بدن باید ثابت بمانند. فقط ژست و کنش لازم برای صحنه جدید را با کمترین تغییر ممکن اصلاح کن. پس‌زمینه و اشیای صحنه را می‌توانی متناسب با درخواست جدید تغییر بدهی. کد مرجع:\\n"+reference ]:[]),\n "موضوع دقیق کاربر: "+topic,
  "فقط کد JavaScript نهایی را برگردان؛ بدون Markdown، بدون JSON، بدون توضیح."
  ].join("\n\n");
 }
@@ -73,12 +73,12 @@ function showCode(code){
  $("relations").innerHTML='<span class="tag">Canvas API مستقیم</span><span class="tag">بدون SVG</span><span class="tag">بدون تصویر AI</span>';
  $("sceneCaption").textContent="تصویر با اجرای مستقیم کد NAVI ساخته شد.";
 }
-async function generate(){
+async function generate(mode="new"){
  const topic=$("topic").value.trim();if(!topic){$("status").textContent="اول موضوع صحنه را بنویس.";return}
  const auth=token();if(!auth){$("status").textContent="نشست NAVI پیدا نشد؛ ابتدا وارد NAVA شو.";return}
- const btn=$("generate");btn.disabled=true;$("status").textContent="NAVI در حال طراحی مستقیم تصویر با Canvas است؛ این بار قرارداد JSON در کار نیست.";
+ const btn=$("generate");btn.disabled=true;$("continueReference").disabled=true;$("replayReference").disabled=true;$("status").textContent="NAVI در حال طراحی مستقیم تصویر با Canvas است؛ این بار قرارداد JSON در کار نیست.";
  try{
-  let code=await requestCode(makePrompt(topic),auth);
+  let code;if(mode==="replay"){if(!referenceCode)throw new Error("هنوز طرح مرجعی ثبت نشده است.");code=referenceCode;}else{const base=mode==="continue"?referenceCode:"";if(mode==="continue"&&!base)throw new Error("ابتدا یک طراحی موفق را به‌عنوان مرجع ثبت کن.");code=await requestCode(makePrompt(topic,base),auth);}
   try{await window.NavaCanvasCodeSandbox.render(code,canvas)}
   catch(firstError){
    $("status").textContent="کد Canvas خطای اجرایی داشت؛ NAVI در حال اصلاح مستقیم همان کد است…";
@@ -86,7 +86,7 @@ async function generate(){
    code=await requestCode(repair,auth);
    await window.NavaCanvasCodeSandbox.render(code,canvas);
   }
-  showCode(code);$("status").textContent="تصویر با اجرای مستقیم کد NAVI ساخته شد؛ هیچ JSON واسطه‌ای تولید یا تفسیر نشد.";
+  showCode(code);lastSuccessfulCode=code;syncReferenceButtons();$("status").textContent=mode==="replay"?"نسخه مرجع بدون تولید مجدد اجرا شد؛ کد و هویت بصری دقیقاً همان نسخه ذخیره‌شده است.":"تصویر با اجرای مستقیم کد NAVI ساخته شد؛ هیچ JSON واسطه‌ای تولید یا تفسیر نشد.";
  }catch(e){$("status").textContent="طراحی ناموفق بود: "+(e.message||e)}
  finally{btn.disabled=false}
 }
