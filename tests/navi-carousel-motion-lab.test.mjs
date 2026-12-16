@@ -151,7 +151,7 @@ test('bulk PNG export packages every rendered slide into one ZIP without removin
 
 test('MP4 export uses H.264 muxing and adapts resolution, frame rate, and bitrate to device capacity',()=>{
   assert.match(html,/async function exportMp4\(\)/);
-  assert.match(html,/import\('https:\/\/esm\.sh\/mediabunny'\)/);
+  assert.match(html,/import\('https:\/\/esm\.sh\/mediabunny(?:@[^']+)?'\)/);
   assert.match(html,/new Mp4OutputFormat/);
   assert.match(html,/new CanvasSource\(canvas,\{codec:'avc'/);
   assert.match(html,/new Quality\(\{bitrate:profile\.bitrate\}\)/);
