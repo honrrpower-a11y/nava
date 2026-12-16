@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>آزمایش ویدیوی انیمیشنی مرحله‌ای | NAVA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--ink:#f4f7fb;--muted:#a9b7cb;--line:#30415c;--accent:#6ee7c8}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:radial-gradient(circle at 15% 0,#173b3c 0,#0b1420 48%,#050a11 100%);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif}
+main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;gap:16px;align-items:start;margin-bottom:18px}.eyebrow{font-size:12px;letter-spacing:1px;color:var(--accent);font-weight:900}.top h1{font-size:clamp(23px,4vw,34px);margin:7px 0}.top p,.hint{color:var(--muted);line-height:2;font-size:13px;margin:0}.back{color:#a7f3d0;text-decoration:none;border:1px solid #6ee7c844;border-radius:12px;padding:9px 13px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(0,1.2fr);gap:15px}.panel{min-width:0;padding:17px;border-radius:19px;background:#0e1b27eF;border:1px solid #6ee7c82a;box-shadow:0 12px 34px #0005}.panel h2{font-size:16px;margin:0 0 8px}
+textarea{width:100%;min-height:150px;resize:vertical;margin-top:10px;padding:12px;border:1px solid #465b78;border-radius:12px;background:#091321;color:var(--ink);font:inherit;line-height:1.9}
+button{border:0;border-radius:11px;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer;background:var(--accent);color:#08231d}button:disabled{opacity:.48;cursor:wait}.secondary{background:#6ee7c812;color:var(--ink);border:1px solid #6ee7c833}.danger{background:#b94e5c;color:white}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.status{min-height:42px;margin-top:12px;color:var(--muted);font-size:13px;line-height:1.9}.status.error{color:#ffaaa5}.status.good{color:#8ee0b1}
+.stage-list{display:grid;gap:8px;margin-top:12px}.stage{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;background:#111f2e;border:1px solid var(--line);padding:8px;border-radius:12px}.stage canvas{width:62px;height:62px;object-fit:cover;border-radius:8px;background:#1a2939}.stage strong{font-size:13px}.stage small{display:block;color:var(--muted);font-size:11px;line-height:1.7;margin-top:3px}
+.preview{display:flex;justify-content:center;align-items:start;min-height:300px;padding:12px;background:#08111c;border-radius:15px;border:1px solid var(--line)}#previewCanvas{width:min(100%,340px);height:auto;aspect-ratio:9/16;background:#0b1420;border-radius:12px;box-shadow:0 15px 35px #0008}video{display:block;width:min(100%,340px);max-height:620px;aspect-ratio:9/16;object-fit:contain;margin:12px auto;background:#050914;border-radius:12px}a.download{display:inline-block;color:#b8f5df;font-weight:800;margin-top:10px}
+.note{font-size:12px;color:var(--muted);line-height:1.9;margin-top:10px}
+@media(max-width:800px){body{padding:12px}.top{display:block}.back{display:inline-block;margin-top:10px}.layout{grid-template-columns:1fr}.panel{padding:14px}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="eyebrow">NAVA / NAVI VIDEO LAB</div><h1>ویدیوی انیمیشنی مرحله‌به‌مرحله</h1><p>یک سبک مستقل برای روایت پیوستهٔ آموزش یا داستان؛ NAVI مراحل و صحنه‌های واقعی را می‌سازد، بعد آن‌ها به ویدیوی عمودی متحرک تبدیل می‌شوند.</p></div><a class="back" href="./">بازگشت به NAVA</a></header>
+<div class="layout">
+<section class="panel">
+<h2>۱. موضوع یا سناریو</h2><p class="hint">فقط موضوع را بنویس. ترتیب مراحل، مقدمه، پایان و توصیف صحنه‌ها را NAVI استخراج می‌کند.</p>
+<textarea id="topic" maxlength="1800" placeholder="مثلاً: آموزش درست کردن نیمرو؛ از آماده کردن مواد تا شکستن تخم‌مرغ، پختن و سرو کردن."></textarea>
+<div class="actions"><button id="analyze">تحلیل NAVI و طراحی صحنه‌ها</button><button id="build" class="secondary" disabled>ساخت تصاویر مراحل</button><button id="clear" class="secondary">پاک کردن</button></div>
+<div class="status" id="status" role="status" aria-live="polite">ابتدا تحلیل NAVI را اجرا کن. برای استفاده از NAVI باید وارد حساب NAVA شده باشی.</div>
+<div class="note">هر مرحله جداگانه تصویرسازی می‌شود؛ اگر یک صحنه خطا بدهد، فقط همان صحنه دوباره ساخته می‌شود. این صفحه مستقل است و موتور کاروسل فعلی را تغییر نمی‌دهد.</div>
+</section>
+<section class="panel">
+<h2>۲. پیش‌نمایش عمودی ۹:۱۶</h2><div class="preview"><canvas id="previewCanvas" width="720" height="1280"></canvas></div>
+<div class="actions"><button id="play" class="secondary" disabled>▶ پخش پیش‌نمایش</button><button id="export" class="danger" disabled>ساخت و دانلود MP4</button></div>
+<video id="video" controls playsinline hidden></video><a id="download" class="download" hidden>دریافت MP4</a>
+<div class="status" id="videoStatus" role="status" aria-live="polite">پس از ساخت تصاویر مراحل، پیش‌نمایش و خروجی فعال می‌شوند.</div>
+<div class="stage-list" id="stages"></div>
+</section></div></main>
+<script src="canvas-scene-engine.js"></script><script src="canvas-composition-brain.js"></script><script src="canvas-human-figure.js"></script><script src="canvas-human-character.js"></script><script src="canvas-animal-figure.js"></script><script src="canvas-code-sandbox.js"></script><script src="navi-carousel-artwork.js"></script>
+<script>
+(()=>{'use strict';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat', $=id=>document.getElementById(id);
+const topic=$('topic'),status=$('status'),videoStatus=$('videoStatus'),canvas=$('previewCanvas'),ctx=canvas.getContext('2d'),stagesRoot=$('stages');
+const TOKEN='nava_navi_session',EXPIRY='nava_navi_expiry';
+let story=null,frames=[],playId=0,videoUrl='',busy=false;
+const INTRO=1.7,OUTRO=2.4,STEP=2.8,TRANSITION=.42;
+function say(message,kind=''){status.textContent=message;status.className='status '+kind}
+function videoSay(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
+function authToken(){for(const store of [localStorage,sessionStorage]){try{const v=store.getItem(TOKEN),e=Number(store.getItem(EXPIRY));if(v&&Number.isFinite(e)&&e>Date.now())return v}catch(_){}}return ''}
+function extract(value,schema,depth=0){
+ if(depth>6||value==null)return null;
+ if(typeof value==='object'){if(value.schema===schema)return value;for(const k of ['reply','content','text','data','result','output','response']){const x=extract(value[k],schema,depth+1);if(x)return x}if(Array.isArray(value))for(const v of value){const x=extract(v,schema,depth+1);if(x)return x}return null}
+ if(typeof value!=='string')return null;
+ const s=value.trim().replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'');
+ try{const x=JSON.parse(s);const found=extract(x,schema,depth+1);if(found)return found}catch(_){}
+ for(let start=0;start<s.length;start++){if(s[start]!=='{')continue;let d=0,q=false,e=false;for(let i=start;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\\\')e=true;else if(c==='"')q=false;continue}if(c==='"'){q=true;continue}if(c==='{')d++;else if(c==='}'&&--d===0){try{const x=JSON.parse(s.slice(start,i+1));if(x.schema===schema)return x}catch(_){}break}}}
+ return null;
+}
+function outlinePrompt(input,correction=''){
+ return [
+ 'تو کارگردان هنری و طراح ویدیوی آموزشی/روایی هستی. درخواست کاربر را به یک روایت تصویری مرحله‌به‌مرحله تبدیل کن؛ هنوز تصویر یا کد ترسیم تولید نکن.',
+ 'فقط JSON معتبر و بدون Markdown با schema برابر nava.visual.step-video.v1 برگردان: {"schema":"nava.visual.step-video.v1","title":"...","intro":"...","continuity":"...","visualStyle":"...","scenes":[{"id":"scene-1","title":"...","action":"...","visualPrompt":"...","duration":2.8}],"outro":"...","caption":"...","hashtags":["..."]}',
+ 'بین ۳ تا ۶ صحنهٔ متوالی بساز. هر صحنه یک کنش واقعی و قابل مشاهده داشته باشد و ترتیب علت‌ومعلولی حفظ شود. صحنه‌ها باید از نظر سوژه، محیط، ابزار، لباس، رنگ و سبک بصری تداوم داشته باشند. continuity باید مشخصات دقیق شخصیت/سوژه تکرارشونده و محیط ثابت را تعریف کند؛ اگر شخصیت وجود ندارد انسان اختراع نکن.',
+ 'هر visualPrompt مستقل و کامل باشد و سوژه، کنش، اشیای ضروری، محیط، زاویه دید، ترکیب‌بندی و نور را توصیف کند. ویژگی‌های ثابت continuity را در همه صحنه‌ها تکرار کن؛ فقط کنش و وضعیت لازم تغییر کند. اجزای واقعی و قابل‌شناسایی مهم‌تر از تزئین هستند.',
+ 'مقدمه کوتاه و پایان‌بندی مرتبط با درخواست بساز. کپشن فارسی کاربردی و هشتگ‌ها مرتبط باشند. هیچ ادعای بی‌پشتوانه‌ای اضافه نکن.',
+ 'درخواست کاربر: '+input,
+ correction
+ ].join('\\n\\n');
+}
+function validateStory(s){
+ if(!s||s.schema!=='nava.visual.step-video.v1'||!Array.isArray(s.scenes)||s.scenes.length<3||s.scenes.length>6)throw new Error('NAVI باید ۳ تا ۶ صحنهٔ مرحله‌ای معتبر بسازد.');
+ if(!s.title||!s.intro||!s.outro||!s.continuity||!s.visualStyle)throw new Error('مقدمه، پایان یا دفترچهٔ تداوم بصری ناقص است.');
+ const ids=new Set();
+ s.scenes.forEach((x,i)=>{if(!x||!x.id||ids.has(x.id)||!x.title||!x.action||!x.visualPrompt||x.visualPrompt.length<35)throw new Error('توصیف صحنهٔ '+(i+1)+' کامل یا یکتا نیست.');ids.add(x.id)});
+ return s;
+}
+async function post(message,auth,canvasCode=false){
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode,isolatedContext:true,history:[],saveToMemory:false,graphicDesignPlan:!canvasCode})});
+ const data=await response.json().catch(()=>({}));
+ if(response.status===401||response.status===403)throw new Error('نشست NAVI منقضی شده است؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'پاسخ NAVI ناموفق بود.');
+ return data;
+}
+async function analyze(){
+ const input=topic.value.trim();if(!input)throw new Error('ابتدا موضوع ویدیوت را بنویس.');
+ const auth=authToken();if(!auth)throw new Error('نشست ورود NAVI پیدا نشد؛ ابتدا وارد NAVA شو.');
+ $('analyze').disabled=true;$('build').disabled=true;frames=[];story=null;stagesRoot.innerHTML='';say('NAVI در حال استخراج مقدمه، مراحل و دفترچهٔ تداوم بصری است…');
+ let last='';
+ for(let attempt=0;attempt<2;attempt++){
+  const data=await post(outlinePrompt(input,attempt?'اصلاح اجباری: '+last+'. فقط JSON کامل با schema دقیق را برگردان.':'') ,auth,false);
+  try{story=validateStory(extract(data,'nava.visual.step-video.v1'));break}catch(e){last=e.message;if(attempt===1)throw e}
+ }
+ say('طرح داستانی آماده شد: '+story.scenes.length+' مرحله. حالا ساخت تصاویر را اجرا کن.','good');
+ $('build').disabled=false;
+}catch(e){say(e.message||'تحلیل NAVI ناموفق بود.','error')}finally{$('analyze').disabled=false}
+}
+async function buildFrames(){
+ if(!story)throw new Error('ابتدا تحلیل NAVI را اجرا کن.');
+ const auth=authToken();if(!auth)throw new Error('نشست ورود NAVI معتبر نیست.');
+ $('build').disabled=true;$('analyze').disabled=true;frames=[];
+ try{
+  for(let i=0;i<story.scenes.length;i++){
+   const scene=story.scenes[i];say('در حال تصویرسازی مرحله '+(i+1)+' از '+story.scenes.length+': '+scene.title);
+   const slide={tag:story.continuity+' | '+story.visualStyle,title:scene.title+' — '+scene.action,items:[scene.visualPrompt+'\\n\\nتداوم الزامی: '+story.continuity+'\\nسبک ثابت: '+story.visualStyle]};
+   let result=null,lastError=null;
+   for(let attempt=0;attempt<2;attempt++){
+    try{result=await window.NavaCarouselArtwork.build(slide,auth,msg=>say('مرحله '+(i+1)+' از '+story.scenes.length+' — '+msg));break}
+    catch(e){lastError=e;if(attempt===0)say('فقط مرحله '+(i+1)+' خطا داشت؛ همان مرحله دوباره ساخته می‌شود…')}
+   }
+   if(!result)throw new Error('ساخت مرحله '+(i+1)+' ناموفق بود: '+(lastError?.message||lastError));
+   frames.push({scene,canvas:result.canvas});
+   const card=document.createElement('div');card.className='stage';const thumb=document.createElement('canvas');thumb.width=100;thumb.height=100;thumb.getContext('2d').drawImage(result.canvas,0,0,100,100);const label=document.createElement('div');label.innerHTML='<strong></strong><small></small>';label.querySelector('strong').textContent=(i+1)+'. '+scene.title;label.querySelector('small').textContent=scene.action;card.append(thumb,label);stagesRoot.append(card);
+  }
+  $('play').disabled=false;$('export').disabled=false;drawTime(0);say('تصاویر '+frames.length+' مرحله آماده شد. پیش‌نمایش را بررسی کن.','good');
+ }finally{$('build').disabled=false;$('analyze').disabled=false}
+}
+function totalDuration(){return INTRO+frames.length*STEP+OUTRO}
+function gradient(t){
+ const g=ctx.createLinearGradient(0,0,720,1280);g.addColorStop(0,'#102c32');g.addColorStop(.52,'#122338');g.addColorStop(1,'#08111d');ctx.fillStyle=g;ctx.fillRect(0,0,720,1280);
+ ctx.globalAlpha=.12;ctx.fillStyle='#6ee7c8';ctx.beginPath();ctx.arc(620+Math.sin(t*.7)*18,160,170,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+}
+function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function textLines(text,x,y,maxWidth,lineHeight,maxLines=3){
+ const words=String(text||'').split(/\\s+/);let line='',lines=[];
+ for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}
+ if(line)lines.push(line);lines=lines.slice(0,maxLines);lines.forEach((v,i)=>ctx.fillText(v,x,y+i*lineHeight));
+}
+function drawImageFit(image,x,y,w,h,scale=1){
+ const size=Math.min(w/image.width,h/image.height)*scale,iw=image.width*size,ih=image.height*size;
+ ctx.drawImage(image,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
+}
+function drawTime(time){
+ gradient(time);
+ const intro=time<INTRO;
+ if(intro){
+  ctx.textAlign='center';ctx.fillStyle='#8af0d2';ctx.font='800 24px Vazirmatn';ctx.fillText('NAVA  •  NAVI',360,220);
+  ctx.fillStyle='#fff';ctx.font='900 48px Vazirmatn';textLines(story?.title||'ویدیوی مرحله‌ای',360,410,590,70,3);
+  ctx.fillStyle='#b9c9d8';ctx.font='500 25px Vazirmatn';textLines(story?.intro||'',360,620,560,46,4);
+  ctx.fillStyle='#6ee7c8';rounded(205,900,310,9,5);ctx.fill();
+  ctx.textAlign='center';ctx.fillStyle='#dce9f4';ctx.font='700 20px Vazirmatn';ctx.fillText('شروع مراحل',360,970);return;
+ }
+ const contentEnd=INTRO+frames.length*STEP;
+ if(time>=contentEnd){
+  ctx.textAlign='center';ctx.fillStyle='#8af0d2';ctx.font='800 25px Vazirmatn';ctx.fillText('جمع‌بندی',360,230);
+  ctx.fillStyle='#fff';ctx.font='900 43px Vazirmatn';textLines(story.outro,360,420,580,66,4);
+  ctx.fillStyle='#b9c9d8';ctx.font='500 20px Vazirmatn';textLines(story.caption||'',360,760,560,38,5);
+  ctx.fillStyle='#6ee7c8';ctx.font='700 19px Vazirmatn';ctx.fillText((story.hashtags||[]).slice(0,5).join('  '),360,1050);return;
+ }
+ const local=time-INTRO,index=Math.min(frames.length-1,Math.floor(local/STEP)),within=local-index*STEP,frame=frames[index];
+ const progress=Math.max(0,Math.min(1,within/STEP)),ease=progress*progress*(3-2*progress);
+ ctx.textAlign='right';ctx.fillStyle='#8af0d2';ctx.font='800 20px Vazirmatn';ctx.fillText('مرحله '+(index+1)+' از '+frames.length,650,92);
+ ctx.fillStyle='#fff';ctx.font='900 35px Vazirmatn';textLines(frame.scene.title,650,160,600,52,2);
+ ctx.save();rounded(34,245,652,760,26);ctx.clip();ctx.fillStyle='#e9e4d8';ctx.fillRect(34,245,652,760);
+ const zoom=1+.055*ease,panX=Math.sin(progress*Math.PI)*10,panY=-6*ease;
+ const iw=652*zoom,ih=652*zoom;
+ ctx.drawImage(frame.canvas,(652-iw)/2+34+panX,(760-ih)/2+245+panY,iw,ih);
+ ctx.restore();
+ ctx.fillStyle='#142536';rounded(34,1035,652,145,20);ctx.fill();
+ ctx.textAlign='right';ctx.fillStyle='#eaf5f3';ctx.font='600 22px Vazirmatn';textLines(frame.scene.action,650,1090,590,36,2);
+ ctx.fillStyle='#6ee7c8';rounded(34,1210,652,7,4);ctx.fill();ctx.fillStyle='#f5faf9';rounded(34,1210,652*progress,7,4);ctx.fill();
+ if(index<frames.length-1&&within>STEP-TRANSITION){const a=(within-(STEP-TRANSITION))/TRANSITION;ctx.fillStyle='rgba(8,17,29,'+Math.min(.88,a)+')';ctx.fillRect(0,0,720,1280)}
+}
+function drawAt(t){const total=totalDuration();drawTime(Math.min(total-.001,Math.max(0,t)))}
+function preview(){
+ if(!frames.length)return;cancelAnimationFrame(playId);const start=performance.now(),duration=totalDuration()*1000;
+ const tick=now=>{const elapsed=now-start;drawAt(elapsed/1000);if(elapsed<duration)playId=requestAnimationFrame(tick);else drawAt(duration-.01)};
+ playId=requestAnimationFrame(tick);
+}
+function exportProfile(){const memory=Number(navigator.deviceMemory)||4,cores=Number(navigator.hardwareConcurrency)||4;if(memory<=4||cores<=4)return {width:480,height:854,fps:20,bitrate:1000000};if(memory<=8||cores<=8)return {width:720,height:1280,fps:24,bitrate:2200000};return {width:720,height:1280,fps:24,bitrate:3000000}}
+async function makeMp4(){
+ if(!frames.length)return;const button=$('export');button.disabled=true;let output=null,source=null,audioSource=null;
+ try{
+  const p=exportProfile(),outCanvas=document.createElement('canvas');outCanvas.width=720;outCanvas.height=1280;
+  const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,Quality,canEncodeAudio}=await import('https://esm.sh/mediabunny@1.66.7');
+  const audioQuality=new Quality({bitrate:96000});
+  if(!(await canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,quality:audioQuality}))){videoSay('در حال آماده‌سازی رمزگذار AAC…');const {registerAacEncoder}=await import('https://esm.sh/@mediabunny/aac-encoder@1.66.7?deps=mediabunny@1.66.7');registerAacEncoder()}
+  const offline=new OfflineAudioContext(2,Math.ceil(totalDuration()*48000),48000),master=offline.createGain();master.gain.value=.055;master.connect(offline.destination);
+  const notes=[261.63,329.63,392,523.25,392,329.63,293.66,349.23];const beat=.42;
+  for(let t=0,n=0;t<totalDuration();t+=beat,n++){const osc=offline.createOscillator(),gain=offline.createGain();osc.type='sine';osc.frequency.value=notes[n%notes.length];gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.22,t+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+.3);osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.32)}
+  const audioBuffer=await offline.startRendering();
+  output=new Output({format:new Mp4OutputFormat({fastStart:false}),target:new BufferTarget()});
+  source=new CanvasSource(outCanvas,{codec:'avc',quality:new Quality({bitrate:p.bitrate}),transform:{width:p.width,height:p.height,fit:'contain',frameRate:p.fps}});
+  audioSource=new AudioBufferSource({codec:'aac',quality:audioQuality,transform:{numberOfChannels:2,sampleRate:48000}});
+  output.addVideoTrack(source,{frameRate:p.fps});output.addAudioTrack(audioSource);await output.start();
+  videoSay('در حال رمزگذاری صدای AAC…');const audioTask=audioSource.add(audioBuffer).then(()=>audioSource.close());
+  const count=Math.ceil(totalDuration()*p.fps);
+  for(let i=0;i<count;i++){drawAt(i/p.fps);await source.add(i/p.fps,1/p.fps,{keyFrame:i===0});if(i%Math.max(1,Math.floor(p.fps/2))===0){videoSay('در حال ساخت فریم‌های ویدیو: '+Math.round((i+1)/count*90)+'٪');await new Promise(r=>setTimeout(r,0))}}
+  source.close();await audioTask;videoSay('در حال نهایی‌سازی MP4…');await output.finalize();
+  const blob=new Blob([output.target.buffer],{type:'video/mp4'});if(!blob.size)throw new Error('فایل MP4 خالی ساخته شد.');
+  if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);$('video').src=videoUrl;$('video').hidden=false;$('download').href=videoUrl;$('download').download='navi-step-by-step-video.mp4';$('download').hidden=false;videoSay('MP4 آماده شد ('+(blob.size/1048576).toFixed(1)+' مگابایت).','good');
+ }catch(e){try{source?.close()}catch(_){}try{audioSource?.close()}catch(_){}try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}videoSay('ساخت MP4 ناموفق بود: '+(e.message||e),'error')}
+ finally{button.disabled=false}
+}
+$('analyze').addEventListener('click',analyze);
+$('build').addEventListener('click',async()=>{try{await buildFrames()}catch(e){say(e.message||'ساخت صحنه‌ها ناموفق بود.','error')}});
+$('play').addEventListener('click',preview);$('export').addEventListener('click',makeMp4);
+$('clear').addEventListener('click',()=>{cancelAnimationFrame(playId);story=null;frames=[];topic.value='';stagesRoot.innerHTML='';ctx.clearRect(0,0,720,1280);$('build').disabled=true;$('play').disabled=true;$('export').disabled=true;$('video').hidden=true;$('download').hidden=true;say('آمادهٔ درخواست تازه هستیم.');videoSay('پس از ساخت تصاویر مراحل، پیش‌نمایش و خروجی فعال می‌شوند.')});
+})();
+</script></body></html>
