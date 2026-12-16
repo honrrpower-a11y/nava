@@ -188,7 +188,7 @@ async function makeMp4(){
   }
   $("status").textContent="در حال آماده‌سازی صدای نهایی و AAC…";
   const audioBuffer=await offline.startRendering();
-  output=new Output({format:new Mp4OutputFormat({fastStart:true}),target:new BufferTarget()});
+  output=new Output({format:new Mp4OutputFormat({fastStart:false}),target:new BufferTarget()});
   source=new CanvasSource(canvas,{codec:"avc",bitrate,transform:{width:720,height:1280,fit:"contain",frameRate:fps}});
   audioSource=new AudioBufferSource({codec:"aac",quality:audioQuality,transform:{numberOfChannels:2,sampleRate:48000}});
   output.addVideoTrack(source,{frameRate:fps});output.addAudioTrack(audioSource);await output.start();
