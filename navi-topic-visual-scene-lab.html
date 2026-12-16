@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08121e"><title>آزمایش طراحی صحنه موضوع‌محور NAVI | NAVA</title>
+<style>
+:root{--bg:#08121e;--panel:#101d30;--card:#172841;--line:#263d5e;--ink:#f8fafc;--muted:#94a3b8;--mint:#98f5d0}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:radial-gradient(circle at top,#172b46,var(--bg) 72%);color:var(--ink);font:14px Tahoma,Arial;line-height:1.8}
+main{max-width:1180px;margin:auto;display:grid;gap:16px}.head,.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.head h1{font-size:18px;margin:0}.head p{font-size:12px;color:var(--muted);margin:2px 0}.pill{border:1px solid #98f5d055;color:var(--mint);border-radius:30px;padding:4px 12px;font-size:12px}
+.layout{display:grid;grid-template-columns:minmax(280px,390px) 1fr;gap:16px;align-items:start}.panel{display:grid;gap:12px;min-width:0}label{font-weight:bold;font-size:12px;color:#dbeafe}textarea{width:100%;min-height:110px;resize:vertical;background:#080f1a;border:1px solid var(--line);border-radius:12px;padding:12px;color:white;font:14px Tahoma;line-height:1.8}button{border:0;border-radius:12px;padding:11px 14px;font:bold 13px Tahoma;cursor:pointer;background:linear-gradient(135deg,#98f5d0,#0d9488);color:#06221c}button:disabled{opacity:.55;cursor:wait}.muted{color:var(--muted);font-size:12px}.status{background:#080f1a;border:1px solid var(--line);padding:10px 12px;border-radius:12px;font-size:12px;min-height:44px}.stage{display:grid;justify-items:center;gap:12px}.canvas-wrap{width:min(100%,390px);border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#d9e7df;box-shadow:0 18px 50px #0007}canvas{width:100%;height:auto;display:block;aspect-ratio:9/16}.legend{display:flex;flex-wrap:wrap;gap:7px}.tag{border:1px solid var(--line);border-radius:30px;padding:3px 9px;color:#cbd5e1;font-size:11px}.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fact{background:#0b1727;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:11px}.fact b{color:var(--mint);display:block}.note{font-size:12px;color:#cbd5e1;background:#0b1727;border-right:3px solid var(--mint);padding:10px;border-radius:8px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.stage{order:-1}.canvas-wrap{width:min(100%,320px)}}
+</style>
+</head>
+<body><main>
+<header class="head"><div><h1>آزمایشگاه طراحی صحنه موضوع‌محور NAVI</h1><p>یک صحنه مستقل؛ طراحی اجزای واقعی موضوع با Canvas و بدون SVG یا تولید تصویر هوش مصنوعی</p></div><span class="pill">Scene Lab • 9:16 • Canvas</span></header>
+<section class="panel">
+<label for="topic">موضوع صحنه را بنویس</label>
+<textarea id="topic" placeholder="مثلاً: نمای نزدیک یک کیک یزدی تازه و طلایی روی بشقاب، با چند خلال پسته کنار آن"></textarea>
+<button id="generate">تحلیل موضوع و طراحی صحنه با NAVI</button>
+<div class="status" id="status">موضوع را بنویس. NAVI باید سوژه‌های واقعی، اجزای سازنده و رابطه مکانی آن‌ها را مشخص کند؛ سپس Canvas آن‌ها را رسم می‌کند.</div>
+</section>
+<div class="layout">
+<section class="panel">
+<div><b>نقشه اجزای صحنه</b><p class="muted">این فهرست از پاسخ NAVI ساخته می‌شود؛ هیچ شیء نمونه‌ای از قبل در صفحه قرار ندارد.</p></div>
+<div id="objectList" class="facts"><div class="fact">هنوز صحنه‌ای طراحی نشده است.</div></div>
+<div><b>روابط فضایی</b><div id="relations" class="legend"><span class="tag">پس از تحلیل نمایش داده می‌شود</span></div></div>
+<div class="note">در این آزمایش، NAVI باید برای هر شیء چند لایه ترسیمی معنادار پیشنهاد کند. Canvas فقط همان نقشه را با شکل‌های پایه اجرا می‌کند؛ اگر خروجی شبیه نمادهای ساده یا شکل‌های بی‌ربط شد، یعنی خود نقشه بصری NAVI هنوز کافی نیست.</div>
+</section>
+<section class="panel stage">
+<div class="canvas-wrap"><canvas id="scene" width="720" height="1280"></canvas></div>
+<div class="muted" id="sceneCaption">پیش‌نمایش یک صحنه ۹:۱۶</div>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), canvas=$("scene"),ctx=canvas.getContext("2d"),W=720,H=1280;
+const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
+function token(){for(const s of [localStorage,sessionStorage]){try{const t=s.getItem("nava_navi_session"),e=Number(s.getItem("nava_navi_expiry"));if(t&&Number.isFinite(e)&&e>Date.now())return t}catch(_){}}return ""}
+function find(v,schema,d=0){if(d>8||v==null)return null;if(typeof v==="object"){if(v.schema===schema)return v;for(const k of ["reply","content","text","data","result","output","response"]){const q=find(v[k],schema,d+1);if(q)return q}if(Array.isArray(v))for(const x of v){const q=find(x,schema,d+1);if(q)return q}}if(typeof v==="string"){let z=v.trim().replace(/^\uFEFF/,"").replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");try{const q=JSON.parse(z);return find(q,schema,d+1)|| (q.schema===schema?q:null)}catch(_){const a=z.indexOf("{"),b=z.lastIndexOf("}");if(a>=0&&b>a)try{const q=JSON.parse(z.slice(a,b+1));if(q.schema===schema)return q}catch(__){}}}return null}
+function validColor(c){return typeof c==="string"&&/^#[0-9a-fA-F]{6}$/.test(c)}
+function num(v,lo=0,hi=1000){return Number.isFinite(+v)?Math.max(lo,Math.min(hi,+v)):0}
+function rounded(x,y,w,h,r,fill,stroke,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill||"#888";ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
+function drawPrimitive(p,b){
+ const x=b.x+num(p.x,0,1000)/1000*b.w,y=b.y+num(p.y,0,1000)/1000*b.h,w=num(p.w,0,1000)/1000*b.w,h=num(p.h,0,1000)/1000*b.h;
+ const fill=validColor(p.fill)?p.fill:"#888888",stroke=validColor(p.stroke)?p.stroke:null,lw=Math.max(1,Math.min(18,+p.lineWidth||3))*b.scale;
+ ctx.fillStyle=fill;ctx.strokeStyle=stroke||fill;ctx.lineWidth=lw;ctx.lineCap="round";ctx.lineJoin="round";
+ if(p.type==="ellipse"){ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,Math.max(1,w/2),Math.max(1,h/2),0,0,Math.PI*2);ctx.fill();if(stroke)ctx.stroke()}
+ else if(p.type==="rect"){if(p.radius)rounded(x,y,w,h,Math.min(40,+p.radius*b.scale),fill,stroke,lw);else{ctx.fillRect(x,y,w,h);if(stroke)ctx.strokeRect(x,y,w,h)}}
+ else if(p.type==="polygon"&&Array.isArray(p.points)&&p.points.length>=3){ctx.beginPath();p.points.slice(0,40).forEach((pt,i)=>{const px=b.x+num(pt.x,0,1000)/1000*b.w,py=b.y+num(pt.y,0,1000)/1000*b.h;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.closePath();ctx.fill();if(stroke)ctx.stroke()}
+ else if(p.type==="line"&&Array.isArray(p.points)&&p.points.length>=2){ctx.beginPath();p.points.slice(0,20).forEach((pt,i)=>{const px=b.x+num(pt.x,0,1000)/1000*b.w,py=b.y+num(pt.y,0,1000)/1000*b.h;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.strokeStyle=stroke||fill;ctx.stroke()}
+ else if(p.type==="arc"){ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,Math.max(1,w/2),Math.max(1,h/2),0,(+p.startAngle||0)*Math.PI/180,(+p.endAngle||180)*Math.PI/180);ctx.strokeStyle=stroke||fill;ctx.stroke()}
+}
+function draw(plan,progress=1){
+ const bg=plan.background||{},top=validColor(bg.top)?bg.top:"#e8eee8",bottom=validColor(bg.bottom)?bg.bottom:"#c9d8cd";
+ const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,top);g.addColorStop(1,bottom);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // Stage heading and a restrained editorial frame
+ ctx.fillStyle="#10251f";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 29px Tahoma";ctx.fillText(String(plan.title||"").slice(0,55),W/2,76,630);
+ ctx.fillStyle="#38564d";ctx.font="normal 17px Tahoma";ctx.fillText(String(plan.subtitle||"").slice(0,80),W/2,125,630);
+ const objects=Array.isArray(plan.objects)?plan.objects:[];
+ objects.forEach((o,i)=>{
+  const b={x:num(o.x,0,850)/1000*W,y:num(o.y,0,820)/1000*H,w:num(o.w,80,900)/1000*W,h:num(o.h,80,900)/1000*H,scale:Math.min(W,H)/720};
+  const delay=i*.10,appear=Math.max(0,Math.min(1,(progress-delay)/.45)),ease=1-Math.pow(1-appear,3);
+  if(!ease)return;ctx.save();ctx.globalAlpha=ease;ctx.translate(0,(1-ease)*32);
+  if(o.shadow!==false){ctx.save();ctx.globalAlpha*=.12;ctx.fillStyle="#14231d";ctx.beginPath();ctx.ellipse(b.x+b.w*.5,b.y+b.h*.92,b.w*.46,b.h*.07,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+  (Array.isArray(o.parts)?o.parts:[]).slice(0,40).forEach(p=>drawPrimitive(p,b));
+  ctx.restore();
+  if(o.label){ctx.fillStyle="#16342d";ctx.font="bold 18px Tahoma";ctx.textAlign="center";ctx.fillText(String(o.label).slice(0,35),b.x+b.w/2,Math.min(H-70,b.y+b.h+28),b.w+40)}
+ });
+ // Relations are drawn only when explicitly returned by NAVI
+ (Array.isArray(plan.relations)?plan.relations:[]).slice(0,8).forEach((r,i)=>{
+  const a=objects.find(o=>o.id===r.from),b=objects.find(o=>o.id===r.to);if(!a||!b)return;
+  const ax=(num(a.x)+num(a.w)/2)/1000*W,ay=(num(a.y)+num(a.h)/2)/1000*H,bx=(num(b.x)+num(b.w)/2)/1000*W,by=(num(b.y)+num(b.h)/2)/1000*H;
+  ctx.save();ctx.strokeStyle="#315b50aa";ctx.lineWidth=2;ctx.setLineDash([7,7]);ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+bx)/2,Math.min(ay,by)-28,bx,by);ctx.stroke();ctx.restore();
+ });
+ ctx.fillStyle="#34584f";ctx.font="12px Tahoma";ctx.textAlign="center";ctx.fillText("NAVA • NAVI SCENE STUDY",W/2,H-28);
+}
+function showPlan(p){
+ $("objectList").innerHTML="";p.objects.forEach(o=>{const el=document.createElement("div");el.className="fact";const b=document.createElement("b");b.textContent=o.label||o.name||o.id;const span=document.createElement("span");span.textContent=(o.role||"جزء صحنه")+" · "+(Array.isArray(o.parts)?o.parts.length:0)+" لایه ترسیمی";el.append(b,span);$("objectList").append(el)});
+ $("relations").innerHTML="";(p.relations||[]).forEach(r=>{const el=document.createElement("span");el.className="tag";const a=p.objects.find(o=>o.id===r.from),b=p.objects.find(o=>o.id===r.to);el.textContent=(a?.label||r.from)+" "+(r.label||"مرتبط با")+" "+(b?.label||r.to);$("relations").append(el)});
+ if(!(p.relations||[]).length)$("relations").textContent="NAVI رابطه مکانی مشخصی تعریف نکرده است.";
+ $("sceneCaption").textContent=p.objects.length+" جزء بصری · "+(p.relations||[]).length+" رابطه مکانی · "+p.title;
+}
+function validate(p){
+ if(!p||p.schema!=="nava.visual.scene.v1"||!p.title||!p.subtitle||!Array.isArray(p.objects)||p.objects.length<2||p.objects.length>10)return "نقشه صحنه معتبر نیست یا تعداد اجزا کافی نیست.";
+ const ids=new Set();
+ for(const o of p.objects){if(!o.id||ids.has(o.id)||!o.label||!Number.isFinite(+o.x)||!Number.isFinite(+o.y)||!Number.isFinite(+o.w)||!Number.isFinite(+o.h)||!Array.isArray(o.parts)||o.parts.length<3||o.parts.length>40)return "یکی از اشیای صحنه اطلاعات یا لایه‌های ترسیمی کافی ندارد.";ids.add(o.id);for(const q of o.parts){if(!["ellipse","rect","polygon","line","arc"].includes(q.type))return "نوعی از شکل ترسیمی پشتیبانی نمی‌شود.";if(!validColor(q.fill)&&!validColor(q.stroke))return "رنگ یکی از اجزای ترسیمی معتبر نیست.";if(q.type==="polygon"&&(!Array.isArray(q.points)||q.points.length<3))return "چندضلعی ناقص است.";}}
+ return "";
+}
+async function generate(){
+ const topic=$("topic").value.trim();if(!topic){$("status").textContent="اول موضوع صحنه را بنویس.";return}
+ const t=token();if(!t){$("status").textContent="نشست NAVI پیدا نشد؛ ابتدا وارد NAVA شو.";return}
+ const btn=$("generate");btn.disabled=true;$("status").textContent="NAVI در حال تحلیل موضوع و تجزیه آن به اجزای بصری است…";
+ try{
+  const prompt=[
+   "تو کارگردان هنری و طراح صحنه دوبعدی هستی. فقط برای موضوع دقیق کاربر یک نقشه صحنه بصری بساز. این یک آزمایش طراحی یک صحنه است، نه ساخت سناریوی چندمرحله‌ای.",
+   "سوژه اصلی باید بزرگ، واضح، قابل‌شناسایی و مرکز توجه باشد. موضوع را به ۲ تا ۱۰ شیء واقعی و ضروری تجزیه کن. روابط مکانی را دقیق تعیین کن (روی، داخل، کنار، پشت، جلوی، زیر). هر شیء باید از چند لایه ترسیمی معنادار تشکیل شود؛ از سایه، سطح اصلی، لبه، هایلایت، بافت یا جزئیات اختصاصی خود آن شیء استفاده کن تا شبیه آیکون هندسی خام نشود. از دایره و مستطیل تزئینی به‌جای خود سوژه استفاده نکن.",
+   "نقشه باید مستقل از موضوع باشد: برای هر موضوع، خودت اشیاء و شکل‌های مناسب همان موضوع را انتخاب کن. قالب تکراری یا آبجکت‌های ثابت برای همه موضوعات نساز. اگر موضوع کیک یزدی است، باید خود شیرینی قابل تشخیص باشد، با فرم پف‌کرده و چین‌های کاغذی/سطح طلایی و جزئیات متناسب؛ اشیای پیرامونی فقط اگر به درخواست مربوط‌اند. برای موضوعات دیگر، فرم واقعی همان اشیا را طراحی کن.",
+   "فقط از Canvas primitives استفاده کن، نه SVG، نه HTML، نه کد JavaScript، نه تصویر تولیدشده. خروجی فقط JSON معتبر با schema nava.visual.scene.v1 باشد: {schema,title,subtitle,background:{top,bottom},objects:[{id,label,role,x,y,w,h,shadow,parts:[{type,x,y,w,h,fill,stroke,lineWidth,radius,points:[{x,y}],startAngle,endAngle}]}],relations:[{from,to,label}]}",
+   "مختصات x,y,w,h و نقاط در مقیاس ۰ تا ۱۰۰۰ هستند. x,y جای گوشه بالا-چپ محدوده شیء و w,h اندازه آن است. هر part مختصات محلی ۰ تا ۱۰۰۰ درون محدوده همان شیء دارد. انواع مجاز: ellipse، rect، polygon، line، arc. برای ellipse و rect، x,y,w,h بده. برای polygon و line، points بده. برای هر part حداقل یکی از fill یا stroke را با رنگ HEX شش‌رقمی تعیین کن. برای خط‌ها stroke و lineWidth تعیین کن. تعداد لایه‌های هر شیء حداقل ۳ و حداکثر ۴۰ باشد. اشیای مهم باید بزرگ و با جزئیات کافی باشند.",
+   "چیدمان را در کادر عمودی ۹:۱۶ بساز؛ محدوده بالایی برای عنوان و زیرعنوان خالی بماند، سوژه اصلی در بخش میانی بزرگ باشد و حاشیه پایین خلوت بماند. حداکثر ۱۰ شیء و ۸ رابطه. نام و نقش هر شیء دقیق باشد. از متن داخل نقاشی پرهیز کن.",
+   "موضوع دقیق کاربر: "+topic,
+   "قبل از پاسخ، کنترل کن که هر شیء واقعاً به همین موضوع مربوط باشد، سوژه اصلی از نظر اندازه غالب باشد و شکل‌های انتخابی بتوانند آن را برای انسان قابل‌شناسایی کنند. هیچ عنصر نامرتبطی اضافه نکن. اگر جزئیاتی را نمی‌دانی حذف کن."
+  ].join("\n\n");
+  const res=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify({message:prompt,page:"graphicDesignPage",canvasCode:false,isolatedContext:true,history:[],saveToMemory:false,graphicDesignPlan:true})});
+  const data=await res.json().catch(()=>({}));if(res.status===401||res.status===403)throw new Error("نشست NAVI منقضی شده است.");if(!res.ok||!data.success)throw new Error(data.error||data.diagnostic||"پاسخ NAVI ناموفق بود.");
+  const p=find(data,"nava.visual.scene.v1");const err=validate(p);if(err)throw new Error(err);
+  showPlan(p);draw(p,1);$("status").textContent="صحنه ساخته شد. بررسی کن که سوژه اصلی واقعاً شبیه موضوع باشد و اجزای پیرامونی با آن تناسب داشته باشند.";
+ }catch(e){$("status").textContent="طراحی صحنه ناموفق بود: "+(e.message||e)}
+ finally{btn.disabled=false}
+}
+$("generate").onclick=generate;
+draw({title:"",subtitle:"",background:{top:"#e8eee8",bottom:"#c9d8cd"},objects:[],relations:[]});
+</script></body></html>
