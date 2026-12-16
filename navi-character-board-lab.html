@@ -231,7 +231,7 @@
 
     <label for="speechTextInput">متنی که کاراکتر یا راوی بخواند:</label>
     <textarea id="speechTextInput" rows="3" maxlength="700" placeholder="متن گفتار را بنویس...">سلام! به برنامه امروز خوش آمدید.</textarea>
-    <div class="grid2"><div><label for="speechMode">نوع گفتار:</label><select id="speechMode"><option value="character">صدای خود کاراکتر</option><option value="narrator">صدای راوی</option></select></div><div><label for="movementMode">حرکت هم‌زمان:</label><select id="movementMode"><option value="stand">ایستادن</option><option value="walk">راه‌رفتن</option><option value="run">دویدن</option><option value="jump">پریدن</option><option value="wave">دست تکان دادن</option></select></div></div>
+    <div class="grid2"><div><label for="speechVoice">صدای فارسی:</label><select id="speechVoice"><option value="Persian_female_1_v1">صدای زن</option><option value="Persian_male_1_v1">صدای مرد</option></select></div><div><label for="speechMode">نوع گفتار:</label><select id="speechMode"><option value="character">صدای خود کاراکتر</option><option value="narrator">صدای راوی</option></select></div><div><label for="movementMode">حرکت هم‌زمان:</label><select id="movementMode"><option value="stand">ایستادن</option><option value="walk">راه‌رفتن</option><option value="run">دویدن</option><option value="jump">پریدن</option><option value="wave">دست تکان دادن</option></select></div></div>
     <div class="grid2"><button class="btn-write" onclick="speakCharacterText()">▶️ پخش گفتار</button><button class="btn-run" onclick="stopCharacterSpeech()">⏹ توقف گفتار</button></div>
     <button class="btn-export" style="width:100%;margin-bottom:12px" onclick="loadSavedCharacterProfile()">دریافت شخصیت ذخیره‌شده از شخصیت‌ساز</button>
 
@@ -398,31 +398,66 @@
     }
   }
 
+  let activeSpeechSource = null;
+  let speechRequestId = 0;
+
   function stopCharacterSpeech() {
-    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
-    state.speaking = false; clearInterval(speechWatchdog); state.speechTimer = 0;
+    speechRequestId += 1;
+    try { if (activeSpeechSource) activeSpeechSource.stop(); } catch (_) {}
+    activeSpeechSource = null;
+    state.speaking = false; state.speechTimer = 0;
     document.getElementById('statusBar').textContent = 'گفتار متوقف شد.';
   }
 
-  function speakCharacterText() {
+  async function speakCharacterText() {
     const text = document.getElementById('speechTextInput').value.trim();
     if (!text) { document.getElementById('statusBar').textContent = 'ابتدا متن گفتار را وارد کن.'; return; }
-    if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) { document.getElementById('statusBar').textContent = 'مرورگر از خواندن متن پشتیبانی نمی‌کند.'; return; }
+    if (!(await unlockAudio())) return;
     stopCharacterSpeech();
+    const requestId = ++speechRequestId;
     const mode = document.getElementById('speechMode').value;
     const movement = document.getElementById('movementMode').value;
-    const utterance = new SpeechSynthesisUtterance(text);
-    const voices = speechSynthesis.getVoices();
-    const voice = voices.find(v => /^fa([-_]|$)/i.test(v.lang)) || voices.find(v => /persian|farsi|فارسی/i.test(v.name));
-    if (voice) utterance.voice = voice;
-    utterance.lang = voice ? voice.lang : 'fa-IR'; utterance.rate = 0.92;
+    const voice = document.getElementById('speechVoice')?.value || 'Persian_female_1_v1';
     state.speaking = true; state.speechMode = mode; state.movementMode = movement;
     state.speechText = text.length > 27 ? text.slice(0,27) + '…' : text; state.speechTimer = 3600;
-    utterance.onend = () => { state.speaking = false; state.speechTimer = 2.5; clearInterval(speechWatchdog); document.getElementById('statusBar').textContent = 'گفتار تمام شد.'; };
-    utterance.onerror = e => { state.speaking = false; clearInterval(speechWatchdog); document.getElementById('statusBar').textContent = 'خطای گفتار: ' + e.error; };
-    speechSynthesis.speak(utterance);
-    speechWatchdog = setInterval(() => { if (state.speaking && speechSynthesis.speaking) speechSynthesis.resume(); }, 9000);
-    document.getElementById('statusBar').textContent = voice ? 'در حال خواندن متن با صدای فارسی و حرکت هماهنگ.' : 'صدای فارسی دستگاه پیدا نشد؛ صدای پیش‌فرض استفاده می‌شود.';
+    document.getElementById('statusBar').textContent = 'در حال ساخت صدای فارسی…';
+    try {
+      const token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+      if (!token) throw new Error('ابتدا وارد حساب NAVA شو.');
+      const response = await fetch(API.replace('/navi-chat', '/speech/tts'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ text, voice, speed: 0.95, emotion: 'fluent' })
+      });
+      if (!response.ok) {
+        let detail = {};
+        try { detail = await response.json(); } catch (_) {}
+        throw new Error(detail.error || 'سرویس تولید گفتار پاسخ نداد.');
+      }
+      const audioBytes = await response.arrayBuffer();
+      if (requestId !== speechRequestId) return;
+      const audioBuffer = await audioCtx.decodeAudioData(audioBytes.slice(0));
+      if (requestId !== speechRequestId) return;
+      const source = audioCtx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioCtx.destination);
+      if (audioRecordingDestination) source.connect(audioRecordingDestination);
+      activeSpeechSource = source;
+      source.onended = () => {
+        if (requestId !== speechRequestId) return;
+        activeSpeechSource = null;
+        state.speaking = false; state.speechTimer = 2.5;
+        document.getElementById('statusBar').textContent = 'گفتار تمام شد.';
+      };
+      source.start();
+      document.getElementById('statusBar').textContent = mode === 'character'
+        ? 'کاراکتر در حال صحبت است؛ صدای تولیدشده هم‌زمان در ضبط MP4 ثبت می‌شود.'
+        : 'صدای راوی در حال پخش است؛ کاراکتر هم‌زمان حرکت می‌کند.';
+    } catch (error) {
+      if (requestId !== speechRequestId) return;
+      state.speaking = false; state.speechTimer = 0;
+      document.getElementById('statusBar').textContent = 'خطای تولید گفتار: ' + (error.message || 'نامشخص');
+    }
   }
 
   function loadSavedCharacterProfile() {
@@ -723,6 +758,8 @@
     }
     activeRecorder = rec;
     btn.textContent = '⏹ توقف ضبط';
+    // Speak after recording starts so the generated voice is included in the MP4 audio track.
+    speakCharacterText();
     btn.disabled = false;
 
     rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
