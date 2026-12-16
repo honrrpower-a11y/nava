@@ -40,7 +40,12 @@ main{max-width:1180px;margin:auto;display:grid;gap:16px}.head,.panel{background:
 <script src="./canvas-code-sandbox.js"></script>
 <script>
 const $=id=>document.getElementById(id),canvas=$("scene");
-const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";\nconst REFERENCE_KEY="nava_scene_character_reference_v1";\nlet lastSuccessfulCode="",referenceCode="";\ntry{referenceCode=localStorage.getItem(REFERENCE_KEY)||""}catch(_){}\nfunction syncReferenceButtons(){ $("saveReference").disabled=!lastSuccessfulCode; $("continueReference").disabled=!referenceCode; $("replayReference").disabled=!referenceCode; }\nsyncReferenceButtons();
+const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
+const REFERENCE_KEY="nava_scene_character_reference_v1";
+let lastSuccessfulCode="",referenceCode="";
+try{referenceCode=localStorage.getItem(REFERENCE_KEY)||""}catch(_){}
+function syncReferenceButtons(){ $("saveReference").disabled=!lastSuccessfulCode; $("continueReference").disabled=!referenceCode; $("replayReference").disabled=!referenceCode; }
+syncReferenceButtons();
 function token(){for(const s of [localStorage,sessionStorage]){try{const t=s.getItem("nava_navi_session"),e=Number(s.getItem("nava_navi_expiry"));if(t&&Number.isFinite(e)&&e>Date.now())return t}catch(_){}}return ""}
 function extractCode(reply){
  let code=String(reply||"").trim().replace(/^\uFEFF/,"");
@@ -63,9 +68,13 @@ function makePrompt(topic,reference=""){
  "سوژه اصلی باید بزرگ و غالب باشد و از فاصله قابل تشخیص بماند. فرم واقعی موضوع را تحلیل کن؛ از هندسه متناسب با همان سوژه استفاده کن. از تکرار بیضی و مستطیل به‌عنوان جایگزین فرم واقعی پرهیز کن. اگر موضوع خوراکی است، فرم پخته‌شده، حجم، پوسته، بافت و تزئینات طبیعی را بساز؛ اگر انسان یا حیوان است، آناتومی کامل و متناسب را با اجزای متصل و قابل‌شناسایی ترسیم کن؛ اگر شیء است، ساختار سه‌بعدی‌نما و جزئیات متمایز آن را بساز.",
  "هیچ تصویر خارجی، فایل، SVG، HTML، DOM، شبکه، fetch، import یا کتابخانه‌ای استفاده نکن. فقط Canvas API و JavaScript خالص. کد باید مستقل باشد، خطا ندهد و در پایان رسم را کامل کرده باشد. از ctx و canvas و width و height استفاده کن؛ هیچ متغیر سراسری دیگری فرض نکن.",
  "از کل بوم 1000×1000 استفاده کن. سوژه را کوچک و تنها در مرکز رها نکن. پس‌زمینه و عناصر فرعی باید به سوژه خدمت کنند و کنتراست کافی داشته باشند. متن و برچسب داخل تصویر ننویس مگر کاربر صریحاً درخواست کند.",
- ...(reference?[ "این کد، طراحی مرجع تأییدشده شخصیت/صحنه قبلی است. آن را از صفر بازطراحی نکن. هویت شخصیت را قفل کن: تناسب سر و صورت، مدل مو، رنگ پوست، لباس، اکسسوری‌ها، سبک خطوط، پالت رنگ و نسبت‌های بدن باید ثابت بمانند. فقط ژست و کنش لازم برای صحنه جدید را با کمترین تغییر ممکن اصلاح کن. پس‌زمینه و اشیای صحنه را می‌توانی متناسب با درخواست جدید تغییر بدهی. کد مرجع:\n"+reference ]:[]),\n "موضوع دقیق کاربر: "+topic,
+ ...(reference?[ "این کد، طراحی مرجع تأییدشده شخصیت/صحنه قبلی است. آن را از صفر بازطراحی نکن. هویت شخصیت را قفل کن: تناسب سر و صورت، مدل مو، رنگ پوست، لباس، اکسسوری‌ها، سبک خطوط، پالت رنگ و نسبت‌های بدن باید ثابت بمانند. فقط ژست و کنش لازم برای صحنه جدید را با کمترین تغییر ممکن اصلاح کن. پس‌زمینه و اشیای صحنه را می‌توانی متناسب با درخواست جدید تغییر بدهی. کد مرجع:
+"+reference ]:[]),
+ "موضوع دقیق کاربر: "+topic,
  "فقط کد JavaScript نهایی را برگردان؛ بدون Markdown، بدون JSON، بدون توضیح."
- ].join("\n\n");
+ ].join("
+
+");
 }
 function showCode(code){
  $("rawScene").textContent=code;
@@ -82,7 +91,10 @@ async function generate(mode="new"){
   try{await window.NavaCanvasCodeSandbox.render(code,canvas)}
   catch(firstError){
    $("status").textContent="کد Canvas خطای اجرایی داشت؛ NAVI در حال اصلاح مستقیم همان کد است…";
-   const repair=["کد JavaScript Canvas قبلی هنگام اجرا این خطا را داد: "+String(firstError.message||firstError).slice(0,500),"کد کامل را از ابتدا اصلاح کن و فقط JavaScript اجرایی برگردان. هیچ JSON یا توضیحی نده.","موضوع: "+topic,"کد قبلی:\n"+code].join("\n\n");
+   const repair=["کد JavaScript Canvas قبلی هنگام اجرا این خطا را داد: "+String(firstError.message||firstError).slice(0,500),"کد کامل را از ابتدا اصلاح کن و فقط JavaScript اجرایی برگردان. هیچ JSON یا توضیحی نده.","موضوع: "+topic,"کد قبلی:
+"+code].join("
+
+");
    code=await requestCode(repair,auth);
    await window.NavaCanvasCodeSandbox.render(code,canvas);
   }
