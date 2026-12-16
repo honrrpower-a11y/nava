@@ -229,6 +229,12 @@
 
     <button class="btn-mic" id="micBtn" onclick="startVoiceCommand()">🎙️ فرمان صوتی فارسی (میکروفون)</button>
 
+    <label for="speechTextInput">متنی که کاراکتر یا راوی بخواند:</label>
+    <textarea id="speechTextInput" rows="3" maxlength="700" placeholder="متن گفتار را بنویس...">سلام! به برنامه امروز خوش آمدید.</textarea>
+    <div class="grid2"><div><label for="speechMode">نوع گفتار:</label><select id="speechMode"><option value="character">صدای خود کاراکتر</option><option value="narrator">صدای راوی</option></select></div><div><label for="movementMode">حرکت هم‌زمان:</label><select id="movementMode"><option value="stand">ایستادن</option><option value="walk">راه‌رفتن</option><option value="run">دویدن</option><option value="jump">پریدن</option><option value="wave">دست تکان دادن</option></select></div></div>
+    <div class="grid2"><button class="btn-write" onclick="speakCharacterText()">▶️ پخش گفتار</button><button class="btn-run" onclick="stopCharacterSpeech()">⏹ توقف گفتار</button></div>
+    <button class="btn-export" style="width:100%;margin-bottom:12px" onclick="loadSavedCharacterProfile()">دریافت شخصیت ذخیره‌شده از شخصیت‌ساز</button>
+
     <label>دستورهای آماده سریع (کلیک کنید):</label>
     <div class="chips">
       <span class="chip" onclick="quickWrite('تمرین امروز: ۲۰ اسکات + کشش شانه')">📝 نوشتن برنامه تمرین</span>
@@ -333,9 +339,13 @@
     boardText: 'امروز یک قدم کوچک برای سلامتی بردار!',
     writeProgress: 1, // بین 0 تا 1
     isWriting: false,
-    lastTickCharCount: 0
+    lastTickCharCount: 0,
+    speaking: false,
+    speechMode: 'character',
+    movementMode: 'stand'
   };
 
+  let speechWatchdog = 0;
   let audioCtx = null;
   let audioRecordingDestination = null;
   let activeRecorder = null;
@@ -386,6 +396,52 @@
         audioWarningShown = true;
       }
     }
+  }
+
+  function stopCharacterSpeech() {
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    state.speaking = false; clearInterval(speechWatchdog); state.speechTimer = 0;
+    document.getElementById('statusBar').textContent = 'گفتار متوقف شد.';
+  }
+
+  function speakCharacterText() {
+    const text = document.getElementById('speechTextInput').value.trim();
+    if (!text) { document.getElementById('statusBar').textContent = 'ابتدا متن گفتار را وارد کن.'; return; }
+    if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) { document.getElementById('statusBar').textContent = 'مرورگر از خواندن متن پشتیبانی نمی‌کند.'; return; }
+    stopCharacterSpeech();
+    const mode = document.getElementById('speechMode').value;
+    const movement = document.getElementById('movementMode').value;
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = speechSynthesis.getVoices();
+    const voice = voices.find(v => /^fa([-_]|$)/i.test(v.lang)) || voices.find(v => /persian|farsi|فارسی/i.test(v.name));
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice ? voice.lang : 'fa-IR'; utterance.rate = 0.92;
+    state.speaking = true; state.speechMode = mode; state.movementMode = movement;
+    state.speechText = text.length > 27 ? text.slice(0,27) + '…' : text; state.speechTimer = 3600;
+    utterance.onend = () => { state.speaking = false; state.speechTimer = 2.5; clearInterval(speechWatchdog); document.getElementById('statusBar').textContent = 'گفتار تمام شد.'; };
+    utterance.onerror = e => { state.speaking = false; clearInterval(speechWatchdog); document.getElementById('statusBar').textContent = 'خطای گفتار: ' + e.error; };
+    speechSynthesis.speak(utterance);
+    speechWatchdog = setInterval(() => { if (state.speaking && speechSynthesis.speaking) speechSynthesis.resume(); }, 9000);
+    document.getElementById('statusBar').textContent = voice ? 'در حال خواندن متن با صدای فارسی و حرکت هماهنگ.' : 'صدای فارسی دستگاه پیدا نشد؛ صدای پیش‌فرض استفاده می‌شود.';
+  }
+
+  function loadSavedCharacterProfile() {
+    try {
+      const token = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+      if (!token) throw new Error('ابتدا وارد حساب NAVA شو.');
+      const part = token.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');
+      const payload = JSON.parse(atob(part + '='.repeat((4-part.length%4)%4)));
+      if (!payload.sub) throw new Error('شناسه حساب در نشست پیدا نشد.');
+      const profile = JSON.parse(localStorage.getItem('nava_character_canvas_profile_v1:' + encodeURIComponent(payload.sub)) || 'null');
+      if (!profile || !profile.config) throw new Error('پروفایل ذخیره‌شده‌ای پیدا نشد؛ ابتدا از شخصیت‌ساز آن را به Canvas بفرست.');
+      const c = profile.config;
+      state.hairColor = c.hair || state.hairColor;
+      state.shirtColor = c.stethoscope ? (c.coatColor || '#f8fafc') : (c.shirt || state.shirtColor);
+      state.stethoscope = !!c.stethoscope; state.glasses = c.glasses ? 'round' : 'none'; state.hat = c.hat ? 'cap' : 'none';
+      state.hair = ['curly','long','braid','ponytail'].includes(c.hairStyle) ? 'curly' : 'short';
+      syncControlsFromState();
+      document.getElementById('statusBar').textContent = 'پروفایل «' + (profile.name || 'شخصیت') + '» بارگذاری شد؛ ویژگی‌های پشتیبانی‌شده اعمال شدند.';
+    } catch (e) { document.getElementById('statusBar').textContent = e.message || 'بارگذاری پروفایل ناموفق بود.'; }
   }
 
   function startBoardWriting(customText) {
@@ -868,7 +924,10 @@
   function drawHuman(t, dt, penTip) {
     const cx = 485;
     const baseY = 495;
-    const breathe = Math.sin(t * 2.6) * 3;
+    const move = state.speaking ? state.movementMode : 'stand';
+    const stride = Math.sin(t * (move === 'run' ? 13 : 7));
+    const jump = move === 'jump' && state.speaking ? Math.abs(Math.sin(t * 5.2)) * 30 : 0;
+    const breathe = Math.sin(t * 2.6) * 3 - jump + ((move === 'walk' || move === 'run') ? Math.abs(stride) * 3 : 0);
     const blink = Math.sin(t * 3.1) > 0.97;
 
     if (state.waveTimer > 0) state.waveTimer -= dt;
@@ -943,8 +1002,10 @@
     ctx.lineWidth = 19;
     ctx.beginPath();
     ctx.moveTo(cx + 52, bodyY + 24);
-    if (state.waveTimer > 0) {
+    if (state.waveTimer > 0 || (state.speaking && move === 'wave')) {
       ctx.lineTo(cx + 102, bodyY - 26 + Math.sin(t * 14) * 20);
+    } else if (state.speaking && (move === 'walk' || move === 'run')) {
+      ctx.lineTo(cx + 78, bodyY + 45 + stride * 14);
     } else {
       ctx.lineTo(cx + 78, bodyY + 90);
     }
@@ -995,12 +1056,16 @@
       ctx.fill();
     }
 
-    // لبخند
-    ctx.strokeStyle = '#9a3412';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.arc(cx + lookShiftX * 0.5, headY + 12, 15, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
+    // هم‌زمان‌سازی دیداری دهان با گفتار کاراکتر
+    if (state.speaking && state.speechMode === 'character') {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.ellipse(cx + lookShiftX * 0.5, headY + 13, 8, 3 + Math.abs(Math.sin(t * 17)) * 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 3.5; ctx.beginPath();
+      ctx.arc(cx + lookShiftX * 0.5, headY + 12, 15, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    }
 
     // عینک
     if (state.glasses !== 'none') {
