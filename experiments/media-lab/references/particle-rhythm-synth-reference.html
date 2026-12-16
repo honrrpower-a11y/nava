@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>آزمایشگاه هنری ذرات و پد ریتم و سینث‌سایزر لمسی</title>
+  <style>
+    :root {
+      --bg-app: #050b12;
+      --bg-panel: rgba(13, 25, 38, 0.86);
+      --bg-card: rgba(20, 38, 56, 0.78);
+      --border: rgba(56, 189, 248, 0.24);
+      --text-main: #ecfdf5;
+      --text-muted: #94d2bd;
+      --accent: #10b981;
+      --accent-hover: #34d399;
+      --cyan: #38bdf8;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+        var(--bg-app);
+      color: var(--text-main);
+      padding: 16px;
+      min-height: 100vh;
+      line-height: 1.65;
+    }
+
+    .app-shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header-bar {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #042f2e;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-bar h1 {
+      font-size: 16.5px;
+      color: #a7f3d0;
+    }
+
+    .header-bar p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .badge-status {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #6ee7b7;
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    select,
+    input[type="range"] {
+      width: 100%;
+      background: #060e17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      padding: 4px 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    button {
+      border: none;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #042f2e;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary.playing {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-secondary {
+      background: #16304a;
+      color: #e0f2fe;
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #1e4163;
+    }
+
+    .btn-secondary.active-toggle {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-danger.recording {
+      animation: pulseRec 1s infinite;
+    }
+
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+
+    .zone-guide {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 11px;
+      color: #d1fae5;
+    }
+
+    .zone-pill {
+      background: rgba(6, 14, 23, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .stage-panel {
+      align-items: center;
+    }
+
+    #studioCanvas {
+      display: block;
+      width: 100%;
+      max-width: 660px;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      border: 2px solid var(--border);
+      background: #040910;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .hint-strip {
+      width: 100%;
+      max-width: 660px;
+      background: #060e17;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #6ee7b7;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header-bar">
+      <div class="brand">
+        <div class="brand-icon">🎹</div>
+        <div>
+          <h1>آزمایشگاه هنری ذرات و پد ریتم و سینث‌سایزر لمسی</h1>
+          <p>لمس یا کشیدن انگشت/موس روی پد دایره‌ای = تولید هم‌زمان ملودی سینث‌سایزر، ضرب درام و نقاشی ذرات نئونی</p>
+        </div>
+      </div>
+      <span class="badge-status" id="audioBadge">🔊 موتور صوتی آماده</span>
+    </header>
+
+    <div class="workspace">
+      <aside class="panel">
+        <div class="card-box">
+          <span class="section-title">🥁 لوپ ریتم الکترونیک و ضرب‌آهنگ:</span>
+          <button type="button" class="btn-primary" id="loopToggleBtn">▶️ شروع لوپ ریتم الکترونیک</button>
+          <div class="field">
+            <label for="bpmSlider">
+              <span>سرعت ضرب‌آهنگ (BPM):</span>
+              <strong id="bpmValue">120</strong>
+            </label>
+            <input type="range" id="bpmSlider" min="90" max="150" value="120" />
+          </div>
+        </div>
+
+        <div class="card-box">
+          <span class="section-title">🎛️ تنظیمات صدا و پالت ذرات نورانی:</span>
+          <div class="grid-2">
+            <div class="field">
+              <label for="waveformSelect">شکل موج سینث‌سایزر:</label>
+              <select id="waveformSelect">
+                <option value="triangle">نرم و فضایی (Triangle)</option>
+                <option value="sine">کریستالی خالص (Sine)</option>
+                <option value="sawtooth">پرانرژی و مدرن (Sawtooth)</option>
+                <option value="square">رترو و کلاسیک (Square)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="paletteSelect">پالت رنگ ذرات:</label>
+              <select id="paletteSelect">
+                <option value="emeraldMint">نعنایی و زمردی (Emerald Mint)</option>
+                <option value="cyberpunkNeon">نئون سایبرپانک (Cyberpunk)</option>
+                <option value="sunsetGold">غروب طلایی (Sunset Gold)</option>
+                <option value="oceanIce">یخ و اقیانوس (Ocean Ice)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <button type="button" class="btn-secondary active-toggle" id="kaleidoscopeBtn">❄️ تقارن ۶ پره: روشن</button>
+            <button type="button" class="btn-secondary" id="clearBtn">🧹 پاک‌سازی بوم</button>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <span class="section-title">🗺️ نواحی سه‌گانه پد دایره‌ای:</span>
+          <div class="zone-guide">
+            <div class="zone-pill"><span class="dot" style="background:#ef4444;"></span> هسته مرکز: کیک باس (Kick)</div>
+            <div class="zone-pill"><span class="dot" style="background:#f59e0b;"></span> حلقه میانی: اسنیر و پرکاشن</div>
+            <div class="zone-pill"><span class="dot" style="background:#10b981;"></span> ۸ بخش بیرونی: گام پنتاتونیک</div>
+            <div class="zone-pill"><span class="dot" style="background:#38bdf8;"></span> کشیدن روی بوم: روبان نور</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <button type="button" class="btn-secondary" id="exportPngBtn">📸 ذخیره تصویر PNG</button>
+          <button type="button" class="btn-danger" id="recordWebmBtn">⏺ ضبط ویدیو + صدا</button>
+        </div>
+      </aside>
+
+      <main class="panel stage-panel">
+        <canvas id="studioCanvas" width="720" height="720"></canvas>
+        <div class="hint-strip" id="statusStrip">
+          ✨ روی بخش‌های دایره‌ای کلیک کنید یا انگشت/موس را روی بوم بکشید تا موسیقی و نقاشی نئونی بسازید!
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("studioCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const palettes = {
+      emeraldMint: ["#10b981", "#34d399", "#2dd4bf", "#6ee7b7", "#06b6d4"],
+      cyberpunkNeon: ["#f43f5e", "#d946ef", "#8b5cf6", "#06b6d4", "#22d3ee"],
+      sunsetGold: ["#f59e0b", "#f97316", "#ef4444", "#fde047", "#fb7185"],
+      oceanIce: ["#38bdf8", "#0284c7", "#818cf8", "#bae6fd", "#2dd4bf"]
+    };
+
+    const scaleNotes = [
+      { freq: 261.63, label: "دو (C4)" },
+      { freq: 311.13, label: "می♭ (Eb4)" },
+      { freq: 349.23, label: "فا (F4)" },
+      { freq: 392.00, label: "سل (G4)" },
+      { freq: 466.16, label: "سی♭ (Bb4)" },
+      { freq: 523.25, label: "دو۲ (C5)" },
+      { freq: 622.25, label: "می♭۲ (Eb5)" },
+      { freq: 783.99, label: "سل۲ (G5)" }
+    ];
+
+    const state = {
+      waveform: "triangle",
+      paletteKey: "emeraldMint",
+      kaleidoscope: true,
+      loopRunning: false,
+      bpm: 120,
+      beatStep: 0,
+      loopTimerId: null,
+      pointerDown: false,
+      prevX: 360,
+      prevY: 360,
+      hoverSector: -1,
+      hoverRing: -1,
+      activeSector: -1,
+      activeRing: -1,
+      kickPulse: 0,
+      snarePulse: 0,
+      lastDragSynthTime: 0
+    };
+
+    let particles = [];
+    let ribbons = [];
+    let shockwaves = [];
+    let lastFrameTime = performance.now();
+
+    let audioCtx = null;
+    let masterGain = null;
+    let streamDest = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.65, audioCtx.currentTime);
+        masterGain.connect(audioCtx.destination);
+
+        if (typeof audioCtx.createMediaStreamDestination === "function") {
+          streamDest = audioCtx.createMediaStreamDestination();
+          masterGain.connect(streamDest);
+        }
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      document.getElementById("audioBadge").textContent = "🔊 صدای زنده فعال است";
+      return audioCtx;
+    }
+
+    function playKick() {
+      const ac = initAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(40, now + 0.18);
+
+      gain.gain.setValueAtTime(0.8, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.26);
+
+      state.kickPulse = 1;
+    }
+
+    function playSnare(isFullSnare = true) {
+      const ac = initAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const dur = isFullSnare ? 0.15 : 0.055;
+      const bufferSize = Math.floor(ac.sampleRate * dur);
+      const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+      const channel = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        channel[i] = Math.random() * 2 - 1;
+      }
+
+      const noise = ac.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ac.createBiquadFilter();
+      filter.type = isFullSnare ? "bandpass" : "highpass";
+      filter.frequency.setValueAtTime(isFullSnare ? 1350 : 6800, now);
+
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(isFullSnare ? 0.34 : 0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      noise.start(now);
+
+      if (isFullSnare) {
+        state.snarePulse = 1;
+      }
+    }
+
+    function playSynth(freq, duration = 0.35, volume = 0.24) {
+      const ac = initAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+
+      const osc1 = ac.createOscillator();
+      const osc2 = ac.createOscillator();
+      const filter = ac.createBiquadFilter();
+      const gain = ac.createGain();
+
+      osc1.type = state.waveform;
+      osc1.frequency.setValueAtTime(freq, now);
+
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(freq * 0.5, now);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(2400, now);
+      filter.frequency.exponentialRampToValueAtTime(600, now + duration);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + duration + 0.03);
+      osc2.stop(now + duration + 0.03);
+    }
+
+    function pickColor(seed = 0) {
+      const list = palettes[state.paletteKey] || palettes.emeraldMint;
+      return list[Math.abs(Math.floor(seed)) % list.length];
+    }
+
+    function addParticleBurst(x, y, count = 18, speedScale = 160, forcedColor = null) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const dx = x - cx;
+      const dy = y - cy;
+      const folds = state.kaleidoscope ? 6 : 1;
+
+      for (let f = 0; f < folds; f++) {
+        const theta = (f * Math.PI * 2) / folds;
+        const cos = Math.cos(theta);
+        const sin = Math.sin(theta);
+        const rx = cx + dx * cos - dy * sin;
+        const ry = cy + dx * sin + dy * cos;
+
+        for (let i = 0; i < count; i++) {
+          const dir = Math.random() * Math.PI * 2;
+          const spd = (0.25 + Math.random() * 0.85) * speedScale;
+          particles.push({
+            x: rx,
+            y: ry,
+            vx: Math.cos(dir) * spd,
+            vy: Math.sin(dir) * spd,
+            radius: 2.2 + Math.random() * 4.2,
+            life: 1,
+            decay: 0.65 + Math.random() * 0.6,
+            color: forcedColor || pickColor(i + f)
+          });
+        }
+      }
+
+      if (particles.length > 1000) {
+        particles.splice(0, particles.length - 1000);
+      }
+    }
+
+    function addRibbonSegment(x1, y1, x2, y2, color) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const folds = state.kaleidoscope ? 6 : 1;
+
+      for (let f = 0; f < folds; f++) {
+        const theta = (f * Math.PI * 2) / folds;
+        const cos = Math.cos(theta);
+        const sin = Math.sin(theta);
+
+        const rx1 = cx + (x1 - cx) * cos - (y1 - cy) * sin;
+        const ry1 = cy + (x1 - cx) * sin + (y1 - cy) * cos;
+        const rx2 = cx + (x2 - cx) * cos - (y2 - cy) * sin;
+        const ry2 = cy + (x2 - cx) * sin + (y2 - cy) * cos;
+
+        ribbons.push({
+          x1: rx1,
+          y1: ry1,
+          x2: rx2,
+          y2: ry2,
+          life: 1,
+          color
+        });
+      }
+
+      if (ribbons.length > 450) {
+        ribbons.splice(0, ribbons.length - 450);
+      }
+    }
+
+    function addShockwave(x, y, maxRadius = 180, color = "#34d399") {
+      shockwaves.push({
+        x,
+        y,
+        radius: 14,
+        maxRadius,
+        alpha: 0.9,
+        color
+      });
+    }
+
+    function executeBeatTick() {
+      const step = state.beatStep % 8;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      if (step === 0 || step === 4) {
+        playKick();
+        addShockwave(cx, cy, 295, pickColor(0));
+        addParticleBurst(cx, cy, 12, 195, pickColor(0));
+      } else if (step === 2 || step === 6) {
+        playSnare(true);
+        addShockwave(cx, cy, 195, pickColor(2));
+      } else {
+        playSnare(false);
+      }
+
+      if (step === 0 || step === 3 || step === 6) {
+        playSynth(step === 3 ? 155.56 : 130.81, 0.24, 0.14);
+      }
+
+      state.beatStep++;
+    }
+
+    function toggleDrumLoop() {
+      const btn = document.getElementById("loopToggleBtn");
+      if (state.loopRunning) {
+        state.loopRunning = false;
+        clearInterval(state.loopTimerId);
+        state.loopTimerId = null;
+        btn.classList.remove("playing");
+        btn.textContent = "▶️ شروع لوپ ریتم الکترونیک";
+      } else {
+        initAudio();
+        state.loopRunning = true;
+        state.beatStep = 0;
+        btn.classList.add("playing");
+        btn.textContent = "⏹ توقف لوپ ریتم";
+        executeBeatTick();
+        const intervalMs = (60 / state.bpm / 2) * 1000;
+        state.loopTimerId = setInterval(executeBeatTick, intervalMs);
+      }
+    }
+
+    function getCanvasPoint(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height
+      };
+    }
+
+    function analyzeZone(x, y) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const dx = x - cx;
+      const dy = y - cy;
+      const dist = Math.hypot(dx, dy);
+
+      let angle = Math.atan2(dy, dx);
+      if (angle < 0) angle += Math.PI * 2;
+      const sector = Math.floor((angle / (Math.PI * 2)) * 8) % 8;
+
+      if (dist < 78) return { ring: 0, sector };
+      if (dist < 165) return { ring: 1, sector };
+      return { ring: 2, sector };
+    }
+
+    function handlePadHit(x, y, isDrag = false) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const { ring, sector } = analyzeZone(x, y);
+
+      state.activeRing = ring;
+      state.activeSector = sector;
+
+      if (ring === 0) {
+        if (!isDrag) {
+          playKick();
+          addShockwave(cx, cy, 285, "#ef4444");
+          addParticleBurst(x, y, 24, 210, "#ef4444");
+        } else {
+          addRibbonSegment(state.prevX, state.prevY, x, y, "#ef4444");
+        }
+      } else if (ring === 1) {
+        if (!isDrag) {
+          playSnare(sector % 2 === 0);
+          addShockwave(x, y, 155, "#f59e0b");
+          addParticleBurst(x, y, 18, 165, "#f59e0b");
+        } else {
+          addRibbonSegment(state.prevX, state.prevY, x, y, "#f59e0b");
+        }
+      } else {
+        const noteObj = scaleNotes[sector];
+        const color = pickColor(sector);
+        if (!isDrag) {
+          playSynth(noteObj.freq, 0.38, 0.25);
+          addShockwave(x, y, 175, color);
+          addParticleBurst(x, y, 20, 175, color);
+        } else {
+          const now = performance.now();
+          if (now - state.lastDragSynthTime > 110) {
+            state.lastDragSynthTime = now;
+            playSynth(noteObj.freq, 0.24, 0.16);
+          }
+          addRibbonSegment(state.prevX, state.prevY, x, y, color);
+          addParticleBurst(x, y, 4, 100, color);
+        }
+      }
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      state.pointerDown = true;
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      state.prevX = pt.x;
+      state.prevY = pt.y;
+      handlePadHit(pt.x, pt.y, false);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      const pt = getCanvasPoint(e.clientX, e.clientY);
+      const zone = analyzeZone(pt.x, pt.y);
+      state.hoverRing = zone.ring;
+      state.hoverSector = zone.sector;
+
+      if (state.pointerDown) {
+        handlePadHit(pt.x, pt.y, true);
+        state.prevX = pt.x;
+        state.prevY = pt.y;
+      }
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      state.pointerDown = false;
+      state.activeRing = -1;
+      state.activeSector = -1;
+    });
+
+    canvas.addEventListener("pointerleave", () => {
+      state.hoverRing = -1;
+      state.hoverSector = -1;
+    });
+
+    function renderFrame(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.fillStyle = "rgba(4, 9, 16, 0.17)";
+      ctx.fillRect(0, 0, w, h);
+
+      const outerR = 305;
+      const midR = 165;
+      const innerR = 78;
+
+      for (let s = 0; s < 8; s++) {
+        const a0 = (s * Math.PI * 2) / 8;
+        const a1 = ((s + 1) * Math.PI * 2) / 8;
+        const isActive = state.activeRing === 2 && state.activeSector === s;
+        const isHover = state.hoverRing === 2 && state.hoverSector === s;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, a0 + 0.018, a1 - 0.018);
+        ctx.arc(cx, cy, midR + 5, a1 - 0.018, a0 + 0.018, true);
+        ctx.closePath();
+
+        if (isActive) {
+          ctx.fillStyle = "rgba(52, 211, 153, 0.34)";
+        } else if (isHover) {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+        } else {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.05)";
+        }
+        ctx.fill();
+
+        ctx.strokeStyle = isActive
+          ? "#6ee7b7"
+          : isHover
+          ? "rgba(125, 211, 252, 0.55)"
+          : "rgba(56, 189, 248, 0.2)";
+        ctx.lineWidth = isActive ? 2.8 : 1.3;
+        ctx.stroke();
+
+        const midA = (a0 + a1) / 2;
+        const lx = cx + Math.cos(midA) * 236;
+        const ly = cy + Math.sin(midA) * 236;
+
+        ctx.fillStyle = isActive ? "#ffffff" : "rgba(167, 243, 208, 0.72)";
+        ctx.font = "bold 13px Tahoma, Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(scaleNotes[s].label, lx, ly);
+        ctx.restore();
+      }
+
+      if (state.snarePulse > 0) {
+        state.snarePulse = Math.max(0, state.snarePulse - dt * 4.5);
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, midR + state.snarePulse * 6, 0, Math.PI * 2);
+      ctx.fillStyle =
+        state.activeRing === 1 || state.snarePulse > 0.2
+          ? "rgba(245, 158, 11, 0.28)"
+          : state.hoverRing === 1
+          ? "rgba(245, 158, 11, 0.14)"
+          : "rgba(13, 25, 38, 0.52)";
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(253, 230, 138, 0.75)";
+      ctx.font = "bold 12px Tahoma, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("پرکاشن و اسنیر", cx, cy - 118);
+      ctx.restore();
+
+      if (state.kickPulse > 0) {
+        state.kickPulse = Math.max(0, state.kickPulse - dt * 4.2);
+      }
+      const coreR = innerR + state.kickPulse * 16;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+      ctx.fillStyle =
+        state.activeRing === 0 || state.kickPulse > 0.2
+          ? "rgba(239, 68, 68, 0.52)"
+          : state.hoverRing === 0
+          ? "rgba(239, 68, 68, 0.26)"
+          : "rgba(239, 68, 68, 0.16)";
+      ctx.fill();
+
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      ctx.fillStyle = "#fecaca";
+      ctx.font = "bold 15px Tahoma, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("کیک باس", cx, cy);
+      ctx.restore();
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.radius += dt * 340;
+        sw.alpha -= dt * 1.35;
+        if (sw.alpha <= 0 || sw.radius >= sw.maxRadius) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = ribbons.length - 1; i >= 0; i--) {
+        const rb = ribbons[i];
+        rb.life -= dt * 0.85;
+        if (rb.life <= 0) {
+          ribbons.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.strokeStyle = rb.color;
+        ctx.shadowColor = rb.color;
+        ctx.shadowBlur = 14;
+        ctx.globalAlpha = Math.max(0, rb.life);
+        ctx.lineWidth = 5 * rb.life;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(rb.x1, rb.y1);
+        ctx.lineTo(rb.x2, rb.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.968;
+        p.vy *= 0.968;
+        p.life -= p.decay * dt;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 12;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * p.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    document.getElementById("loopToggleBtn").addEventListener("click", toggleDrumLoop);
+
+    document.getElementById("bpmSlider").addEventListener("input", (e) => {
+      state.bpm = Number(e.target.value);
+      document.getElementById("bpmValue").textContent = state.bpm;
+      if (state.loopRunning) {
+        clearInterval(state.loopTimerId);
+        const intervalMs = (60 / state.bpm / 2) * 1000;
+        state.loopTimerId = setInterval(executeBeatTick, intervalMs);
+      }
+    });
+
+    document.getElementById("waveformSelect").addEventListener("change", (e) => {
+      state.waveform = e.target.value;
+      playSynth(523.25, 0.28, 0.22);
+    });
+
+    document.getElementById("paletteSelect").addEventListener("change", (e) => {
+      state.paletteKey = e.target.value;
+      addParticleBurst(360, 360, 32, 230);
+    });
+
+    document.getElementById("kaleidoscopeBtn").addEventListener("click", (e) => {
+      state.kaleidoscope = !state.kaleidoscope;
+      e.target.classList.toggle("active-toggle", state.kaleidoscope);
+      e.target.textContent = state.kaleidoscope
+        ? "❄️ تقارن ۶ پره: روشن"
+        : "❄️ تقارن ۶ پره: خاموش";
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      particles = [];
+      ribbons = [];
+      shockwaves = [];
+      ctx.fillStyle = "#040910";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    });
+
+    document.getElementById("exportPngBtn").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "particle-synth-art.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      document.getElementById("statusStrip").textContent = "📸 تصویر هنری با فرمت PNG ذخیره شد!";
+    });
+
+    document.getElementById("recordWebmBtn").addEventListener("click", () => {
+      const recBtn = document.getElementById("recordWebmBtn");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+
+      initAudio();
+      if (typeof MediaRecorder === "undefined" || typeof canvas.captureStream !== "function") {
+        document.getElementById("statusStrip").textContent = "⚠️ مرورگر شما از ضبط ویدیو پشتیبانی نمی‌کند.";
+        return;
+      }
+
+      const canvasStream = canvas.captureStream(30);
+      const tracks = [...canvasStream.getVideoTracks()];
+      if (streamDest && streamDest.stream.getAudioTracks().length > 0) {
+        tracks.push(...streamDest.stream.getAudioTracks());
+      }
+      const combinedStream = new MediaStream(tracks);
+
+      recordedChunks = [];
+      try {
+        mediaRecorder = new MediaRecorder(combinedStream, { mimeType: "video/webm" });
+      } catch (err) {
+        mediaRecorder = new MediaRecorder(combinedStream);
+      }
+
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        recBtn.classList.remove("recording");
+        recBtn.textContent = "⏺ ضبط ویدیو + صدا";
+        const blob = new Blob(recordedChunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "particle-synth-performance.webm";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        document.getElementById("statusStrip").textContent = "✅ ویدیوی اجرا همراه با صدای زنده دانلود شد!";
+      };
+
+      mediaRecorder.start();
+      recBtn.classList.add("recording");
+      recBtn.textContent = "⏹ پایان ضبط و دانلود";
+      document.getElementById("statusStrip").textContent = "🔴 در حال ضبط تصویر و صدای سینث‌سایزر... روی پد بنوازید!";
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      ctx.fillStyle = "#040910";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      addParticleBurst(360, 360, 32, 200);
+      requestAnimationFrame(renderFrame);
+    });
+  </script>
+</body>
+</html>
