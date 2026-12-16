@@ -335,6 +335,7 @@
   };
 
   let audioCtx = null;
+  let audioRecordingDestination = null;
   let activeRecorder = null;
   let audioWarningShown = false;
 
@@ -373,6 +374,7 @@
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
+      if (audioRecordingDestination) gain.connect(audioRecordingDestination);
       osc.start(now);
       osc.stop(now + dur + 0.02);
     } catch (e) {
@@ -587,6 +589,50 @@
     document.getElementById('statusBar').textContent = '📸 تصویر صحنه با کیفیت بالا ذخیره شد!';
   }
 
+  let ffmpegLoaderPromise = null;
+
+  async function loadFFmpeg() {
+    if (window.FFmpeg && window.FFmpeg.createFFmpeg) return window.FFmpeg;
+    if (!ffmpegLoaderPromise) {
+      ffmpegLoaderPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js';
+        script.onload = () => window.FFmpeg ? resolve(window.FFmpeg) : reject(new Error('کتابخانه تبدیل MP4 بارگذاری نشد.'));
+        script.onerror = () => reject(new Error('دریافت ابزار تبدیل MP4 ناموفق بود؛ اتصال اینترنت را بررسی کنید.'));
+        document.head.appendChild(script);
+      });
+    }
+    return ffmpegLoaderPromise;
+  }
+
+  async function convertWebMToMP4(webmBlob) {
+    const bar = document.getElementById('statusBar');
+    bar.textContent = '⏳ در حال آماده‌سازی تبدیل MP4؛ این مرحله ممکن است در اولین اجرا کمی طول بکشد...';
+    const FFmpeg = await loadFFmpeg();
+    const ffmpeg = FFmpeg.createFFmpeg({
+      log: false,
+      corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
+    });
+    if (!ffmpeg.isLoaded()) await ffmpeg.load();
+    ffmpeg.FS('writeFile', 'character-writing.webm', new Uint8Array(await webmBlob.arrayBuffer()));
+    await ffmpeg.run(
+      '-i', 'character-writing.webm',
+      '-c:v', 'libx264',
+      '-pix_fmt', 'yuv420p',
+      '-movflags', '+faststart',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      'character-writing.mp4'
+    );
+    const data = ffmpeg.FS('readFile', 'character-writing.mp4');
+    const mp4Blob = new Blob([data.buffer], { type: 'video/mp4' });
+    try {
+      ffmpeg.FS('unlink', 'character-writing.webm');
+      ffmpeg.FS('unlink', 'character-writing.mp4');
+    } catch (_) {}
+    return mp4Blob;
+  }
+
   async function recordWritingClip() {
     if (activeRecorder && activeRecorder.state === 'recording') {
       activeRecorder.stop();
@@ -594,29 +640,71 @@
     }
     const audioReady = await unlockAudio();
     if (!audioReady) return;
-    startBoardWriting(state.boardText);
-    const stream = canvas.captureStream(30);
-    const chunks = [];
-    const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
-    activeRecorder = rec;
-    const btn = document.getElementById('recBtn');
-    btn.textContent = '⏹ توقف ضبط';
 
-    rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-    rec.onstop = () => {
-      const blob = new Blob(chunks, { type: 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'character-writing.webm';
-      a.click();
+    const btn = document.getElementById('recBtn');
+    const bar = document.getElementById('statusBar');
+    const mp4Supported = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2') ||
+      MediaRecorder.isTypeSupported('video/mp4');
+    const mimeType = mp4Supported
+      ? (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2') ? 'video/mp4;codecs=avc1.42E01E,mp4a.40.2' : 'video/mp4')
+      : 'video/webm;codecs=vp8,opus';
+
+    startBoardWriting(state.boardText);
+    audioRecordingDestination = audioCtx.createMediaStreamDestination();
+    const videoStream = canvas.captureStream(30);
+    const stream = new MediaStream([
+      ...videoStream.getVideoTracks(),
+      ...audioRecordingDestination.stream.getAudioTracks()
+    ]);
+    const chunks = [];
+    let rec;
+    try {
+      rec = new MediaRecorder(stream, { mimeType });
+    } catch (error) {
+      audioRecordingDestination = null;
+      bar.textContent = '⚠️ مرورگر ضبط ویدیو را پشتیبانی نمی‌کند.';
+      return;
+    }
+    activeRecorder = rec;
+    btn.textContent = '⏹ توقف ضبط';
+    btn.disabled = false;
+
+    rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    rec.onerror = () => {
+      bar.textContent = '⚠️ هنگام ضبط ویدیو خطایی رخ داد.';
       btn.textContent = '⏺ ضبط ویدیو';
       activeRecorder = null;
-      document.getElementById('statusBar').textContent = '✅ ویدیوی نوشتن کاراکتر دانلود شد!';
+      audioRecordingDestination = null;
+    };
+    rec.onstop = async () => {
+      const sourceBlob = new Blob(chunks, { type: rec.mimeType || mimeType });
+      const recordedAsMp4 = (rec.mimeType || mimeType).toLowerCase().includes('mp4');
+      try {
+        let outputBlob = sourceBlob;
+        if (!recordedAsMp4) outputBlob = await convertWebMToMP4(sourceBlob);
+        const url = URL.createObjectURL(outputBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'character-writing.mp4';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        bar.textContent = '✅ ویدیوی MP4 همراه با صدای نوشتن دانلود شد.';
+      } catch (error) {
+        console.error('MP4 conversion failed:', error);
+        bar.textContent = '⚠️ تبدیل به MP4 انجام نشد. ' + (error && error.message ? error.message : 'لطفاً دوباره تلاش کنید.');
+      } finally {
+        videoStream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach(track => track.stop());
+        btn.textContent = '⏺ ضبط ویدیو';
+        activeRecorder = null;
+        audioRecordingDestination = null;
+      }
     };
 
     rec.start();
-    document.getElementById('statusBar').textContent = '🔴 در حال ضبط ویدیوی نوشتن کاراکتر...';
+    bar.textContent = '🔴 در حال ضبط ویدیوی کاراکتر و صدای نوشتن...';
     setTimeout(() => {
       if (rec.state === 'recording') rec.stop();
     }, 4500);
