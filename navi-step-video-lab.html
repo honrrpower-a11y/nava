@@ -168,7 +168,7 @@ function exportProfile(){const memory=Number(navigator.deviceMemory)||4,cores=Nu
 async function makeMp4(){
  if(!frames.length)return;const button=$('export');button.disabled=true;let output=null,source=null,audioSource=null;
  try{
-  const p=exportProfile(),outCanvas=document.createElement('canvas');outCanvas.width=720;outCanvas.height=1280;
+  const p=exportProfile();
   const {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,Quality,canEncodeAudio}=await import('https://esm.sh/mediabunny@1.66.7');
   const audioQuality=new Quality({bitrate:96000});
   if(!(await canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,quality:audioQuality}))){videoSay('در حال آماده‌سازی رمزگذار AAC…');const {registerAacEncoder}=await import('https://esm.sh/@mediabunny/aac-encoder@1.66.7?deps=mediabunny@1.66.7');registerAacEncoder()}
@@ -177,7 +177,7 @@ async function makeMp4(){
   for(let t=0,n=0;t<totalDuration();t+=beat,n++){const osc=offline.createOscillator(),gain=offline.createGain();osc.type='sine';osc.frequency.value=notes[n%notes.length];gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.22,t+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+.3);osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.32)}
   const audioBuffer=await offline.startRendering();
   output=new Output({format:new Mp4OutputFormat({fastStart:false}),target:new BufferTarget()});
-  source=new CanvasSource(outCanvas,{codec:'avc',quality:new Quality({bitrate:p.bitrate}),transform:{width:p.width,height:p.height,fit:'contain',frameRate:p.fps}});
+  source=new CanvasSource(canvas,{codec:'avc',quality:new Quality({bitrate:p.bitrate}),transform:{width:p.width,height:p.height,fit:'contain',frameRate:p.fps}});
   audioSource=new AudioBufferSource({codec:'aac',quality:audioQuality,transform:{numberOfChannels:2,sampleRate:48000}});
   output.addVideoTrack(source,{frameRate:p.fps});output.addAudioTrack(audioSource);await output.start();
   videoSay('در حال رمزگذاری صدای AAC…');const audioTask=audioSource.add(audioBuffer).then(()=>audioSource.close());
