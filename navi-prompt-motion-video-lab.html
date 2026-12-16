@@ -86,13 +86,39 @@ function draw(t){
   text($("handle").value,W/2,990,23,pal.muted);ctx.restore();
  }else{
   const it=items[Math.max(0,Math.min(items.length-1,idx))],p=Math.max(0,Math.min(1,local));
-  ctx.save();const head=ease(p/.22);ctx.globalAlpha=head;ctx.translate((1-head)*70,0);text($("title").value,W/2,88,23,pal.muted);round(520,125,145,44,22,pal.accent);text("مرحله "+it.code,592,147,17,"#ffffff");text(it.name,W/2,225,34,pal.ink);ctx.restore();
-  const fx=48,fy=330,fw=330,fh=520,panelP=ease((p-.08)/.25);ctx.save();ctx.globalAlpha=panelP;ctx.translate(0,(1-panelP)*32);round(fx,fy,fw,fh,24,"#ffffffeb","#ffffff");text("نقشه اجرای مرحله",fx+fw/2,fy+42,18,pal.accent);
-  const notes=Array.isArray(it.lines)&&it.lines.length?it.lines.slice(0,4):[it.desc,"جزء اصلی: "+it.name,"نتیجه: "+it.name],rowTop=fy+112,rowGap=91;
-  notes.forEach((note,j)=>{const q=ease((p-(.22+j*.17))/.22),yy=rowTop+j*rowGap;if(q<=0)return;ctx.save();ctx.globalAlpha=q;ctx.strokeStyle=j%2?pal.muted:pal.accent;ctx.lineWidth=7;ctx.lineCap="round";const x1=fx+42,x2=x1+220*q;ctx.beginPath();ctx.moveTo(x1,yy);ctx.lineTo(x2,yy);ctx.stroke();ctx.fillStyle=pal.accent;ctx.beginPath();ctx.arc(x2,yy,8,0,Math.PI*2);ctx.fill();round(fx+fw-58,yy-17,34,34,12,pal.accent);text(String(j+1),fx+fw-41,yy,15,"#ffffff");ctx.restore()});
+  // عنوان و توضیح مرحله با ورود نرم
+  const head=ease(p/.18);ctx.save();ctx.globalAlpha=head;ctx.translate(0,(1-head)*24);
+  text($("#title").value,W/2,78,22,pal.muted);
+  round(520,112,145,42,21,pal.accent);text("مرحله "+it.code,592,133,16,"#ffffff");
+  text(it.name,W/2,205,36,pal.ink);
+  const descLines=wrapLines(it.desc,48,2);descLines.forEach((line,k)=>text(line,W/2,254+k*29,21,pal.muted,"center","normal"));
   ctx.restore();
-  notes.forEach((note,j)=>{const q=ease((p-(.22+j*.17))/.22),yy=fy+112+j*rowGap;if(q<=0)return;ctx.save();ctx.globalAlpha=q;round(405,yy-34,265,68,15,"#ffffffd9","#ffffff");round(420,yy-15,28,28,10,pal.accent);text(String(j+1),434,yy,13,"#ffffff");wrapLines(note,22,2).forEach((line,k)=>text(line,650,yy-10+k*23,16,pal.ink,"right","normal",220));ctx.restore()});
-  const descP=ease((p-.68)/.2);ctx.save();ctx.globalAlpha=descP;round(48,900,624,112,22,"#ffffffdf","#ffffff");wrapLines(it.desc,57,2).forEach((line,k)=>text(line,W/2,940+k*30,20,pal.muted,"center","normal"));ctx.restore();
+  // خط ارتباطی منحنی از تیتر به توضیح و خروجی
+  const conn=ease((p-.16)/.30);ctx.save();ctx.strokeStyle=pal.accent;ctx.lineWidth=5;ctx.lineCap="round";ctx.globalAlpha=.95;
+  ctx.beginPath();ctx.moveTo(W/2,292);const endY=350+105*conn;ctx.bezierCurveTo(W/2,318,W/2,330,W/2,endY);ctx.stroke();
+  ctx.fillStyle=pal.accent;ctx.beginPath();ctx.arc(W/2,endY,7,0,Math.PI*2);ctx.fill();ctx.restore();
+  // LIVE OUTPUT: متن داخل کادر به‌صورت تایپ زنده و ردیف‌به‌ردیف ظاهر می‌شود
+  const fx=54,fy=470,fw=612,fh=480,panelP=ease((p-.24)/.22);
+  ctx.save();ctx.globalAlpha=panelP;ctx.translate(0,(1-panelP)*26);round(fx,fy,fw,fh,26,"#ffffffeb","#ffffff");
+  round(fx+28,fy+25,172,38,19,pal.accent);text("LIVE OUTPUT",fx+114,fy+44,17,"#ffffff");
+  text("خروجی مرحله "+it.code,fx+fw-30,fy+44,19,pal.muted,"right");
+  const outputLines=(Array.isArray(it.lines)&&it.lines.length?it.lines:descLines).slice(0,4);
+  const lineStart=fy+112,lineGap=82;
+  outputLines.forEach((raw,j)=>{
+    const start=.38+j*.13,typing=Math.max(0,Math.min(1,(p-start)/.25));
+    if(typing<=0)return;
+    const wrapped=wrapLines(raw,49,2),full=wrapped.join(" ");
+    const count=Math.max(1,Math.floor(full.length*ease(typing)));
+    const visible=full.slice(0,count),lineY=lineStart+j*lineGap;
+    ctx.save();ctx.globalAlpha=ease(typing);
+    const drawP=ease((p-start)/.20);ctx.strokeStyle=j%2?pal.muted:pal.accent;ctx.lineWidth=4;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(fx+42,lineY-25);ctx.lineTo(fx+42+500*drawP,lineY-25);ctx.stroke();
+    round(fx+fw-76,lineY-12,32,32,11,pal.accent);text(String(j+1),fx+fw-60,lineY+4,15,"#ffffff");
+    text(visible,fx+fw-98,lineY+4,19,pal.ink,"right","normal",480);
+    if(typing<1){const measured=ctx.measureText(visible).width;ctx.fillStyle=pal.accent;ctx.fillRect(fx+fw-105-measured,lineY-10,3,28)}
+    ctx.restore();
+  });
+  ctx.restore();
   round(70,1065,580,9,5,"#ffffff99");round(70,1065,580*p,9,5,pal.accent);text((idx+1)+" / "+items.length,W/2,1120,20,pal.muted);
  }
  text(clock(t)+" / "+clock(total()),W/2,1210,17,pal.ink,"center","normal");
