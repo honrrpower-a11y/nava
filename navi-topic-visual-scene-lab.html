@@ -106,7 +106,7 @@ function normalizeCoordinates(plan){
     const dims=[p.x,p.y,p.w,p.h].filter(v=>v!==undefined);
     if(dims.length===4&&isUnitSpace(dims)){for(const k of ["x","y","w","h"])p[k]*=1000;converted++}
    }
-   if(["polygon","line"].includes(p.type)&&Array.isArray(p.points)){
+   if(["polygon","line","organic"].includes(p.type)&&Array.isArray(p.points)){
     const coords=p.points.flatMap(pt=>[pt.x,pt.y]);
     if(coords.length&&isUnitSpace(coords)){p.points.forEach(pt=>{pt.x*=1000;pt.y*=1000});converted++}
    }
