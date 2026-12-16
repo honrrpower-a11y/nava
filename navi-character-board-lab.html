@@ -959,10 +959,16 @@
   }
 
   function drawHuman(t, dt, penTip) {
-    const cx = 485;
     const baseY = 495;
     const move = state.speaking ? state.movementMode : 'stand';
+    const walking = state.speaking && (move === 'walk' || move === 'run');
     const stride = Math.sin(t * (move === 'run' ? 13 : 7));
+    // حرکت افقی کل شخصیت؛ راه‌رفتن و دویدن نباید فقط به تکان پا محدود بماند.
+    // مسیر رفت‌وبرگشت نرم، شخصیت را در محدوده امن صحنه نگه می‌دارد.
+    const travel = walking
+      ? Math.sin(t * (move === 'run' ? 1.65 : 0.95)) * (move === 'run' ? 112 : 82)
+      : 0;
+    const cx = 485 + travel;
     const jump = move === 'jump' && state.speaking ? Math.abs(Math.sin(t * 5.2)) * 30 : 0;
     const breathe = Math.sin(t * 2.6) * 3 - jump + ((move === 'walk' || move === 'run') ? Math.abs(stride) * 3 : 0);
     const blink = Math.sin(t * 3.1) > 0.97;
@@ -976,7 +982,6 @@
 
     // تنه و مفصل‌های پا؛ راه‌رفتن و دویدن با حرکت متناوب زانو و کف پا
     const bodyY = baseY - 220 + breathe;
-    const walking = state.speaking && (move === 'walk' || move === 'run');
     const legSwing = walking ? stride * (move === 'run' ? 34 : 23) : 0;
     const kneeLift = walking ? Math.max(0, Math.cos(t * (move === 'run' ? 13 : 7))) * (move === 'run' ? 24 : 12) : 0;
     ctx.save();
@@ -1033,8 +1038,8 @@
     ctx.strokeStyle = '#fed7aa';
     ctx.lineWidth = 19;
     ctx.lineCap = 'round';
-    let handX = cx - 82;
-    let handY = bodyY + 88;
+    let handX = cx - 82 - (walking ? stride * 12 : 0);
+    let handY = bodyY + 88 + (walking ? stride * 13 : 0);
 
     if (state.isWriting) {
       const scribbleX = Math.sin(t * 26) * 14;
