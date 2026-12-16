@@ -273,15 +273,16 @@ async function exportMp4(){
   // Android/Chromium builds may not expose a native AAC encoder. Check the exact
   // output profile first, then register Mediabunny's AAC-LC WASM fallback.
   const audioQuality=new Quality({bitrate:96000});
-  if(!(await canEncodeAudio('aac',{numberOfChannels:1,sampleRate:24000,quality:audioQuality}))){
+  if(!(await canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,quality:audioQuality}))){
    setVideoStatus('در حال آماده‌سازی رمزگذار صوتی سازگار برای MP4...');
    const {registerAacEncoder}=await import('https://esm.sh/@mediabunny/aac-encoder@1.66.7?deps=mediabunny@1.66.7');
    registerAacEncoder();
   }
   source=new CanvasSource(canvas,{codec:'avc',quality:new Quality({bitrate:profile.bitrate}),transform:{width:profile.width,height:profile.height,fit:'contain',frameRate:profile.fps}});
   const total=slides.length*DURATION,frameCount=Math.ceil(total*profile.fps);
+  setVideoStatus('در حال آماده‌سازی صدای استریو برای MP4...');
   const audioBuffer=await buildCarouselAudio(total);
-  const audioSource=new AudioBufferSource({codec:'aac',quality:audioQuality,transform:{numberOfChannels:1,sampleRate:24000}});
+  const audioSource=new AudioBufferSource({codec:'aac',quality:audioQuality,transform:{numberOfChannels:2,sampleRate:48000}});
   output=new Output({format:new Mp4OutputFormat({fastStart:false}),target:new BufferTarget()});
   output.addVideoTrack(source,{frameRate:profile.fps});
   output.addAudioTrack(audioSource);
@@ -290,9 +291,13 @@ async function exportMp4(){
   const audioTask=audioSource.add(audioBuffer).then(()=>audioSource.close());
   for(let frame=0;frame<frameCount;frame++){
    const timestamp=frame/profile.fps;drawAt(timestamp,canvas);await source.add(timestamp,1/profile.fps);
-   if(frame%Math.max(1,Math.floor(profile.fps/2))===0)setVideoStatus('در حال رمزگذاری MP4 تصویری و صوتی: '+Math.round((frame+1)/frameCount*100)+'٪ — '+profile.tier);
+   if(frame%Math.max(1,Math.floor(profile.fps/2))===0)setVideoStatus('در حال رمزگذاری تصویر MP4: '+Math.round((frame+1)/frameCount*94)+'٪ — '+profile.tier);
   }
-  source.close();await audioTask;await output.finalize();
+  source.close();
+  setVideoStatus('تصویر آماده شد؛ در حال رمزگذاری و بستن صدای AAC...');
+  await audioTask;
+  setVideoStatus('صدا آماده شد؛ در حال نهایی‌سازی و بستن فایل MP4...');
+  await output.finalize();
   const blob=new Blob([output.target.buffer],{type:'video/mp4'});if(!blob.size)throw new Error('فایل MP4 خالی ساخته شد.');
   if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);
   const video=$('videoPreview');video.src=videoUrl;video.hidden=false;$('animationCanvas').hidden=true;
@@ -341,7 +346,7 @@ function playCardSound(slideIndex,itemIndex){
 async function buildCarouselAudio(duration){
  const OfflineCtor=window.OfflineAudioContext||window.webkitOfflineAudioContext;
  if(!OfflineCtor)throw new Error('این مرورگر امکان ساخت صدای MP4 را ندارد؛ خروجی صوتی ساخته نشد.');
- const sampleRate=24000,offline=new OfflineCtor(1,Math.ceil(duration*sampleRate),sampleRate),master=offline.createGain();
+ const sampleRate=48000,offline=new OfflineCtor(2,Math.ceil(duration*sampleRate),sampleRate),master=offline.createGain();
  master.gain.value=.22;master.connect(offline.destination);
  slides.forEach((slide,slideIndex)=>slide.items.forEach((_,itemIndex)=>{
   const at=slideIndex*DURATION+.55+itemIndex*.28;
