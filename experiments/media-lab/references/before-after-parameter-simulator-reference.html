@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>گزینه ۵: مقایسه‌گر تعاملی «قبل و بعد» و شبیه‌ساز زنده پارامترها</title>
+  <style>
+    :root {
+      --bg-app: #07111a; --bg-panel: #0f1e2e; --bg-card: #16293d;
+      --border: #264361; --text-main: #f1f5f9; --text-muted: #94a3b8;
+      --emerald: #10b981; --emerald-hover: #34d399; --cyan: #38bdf8; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Tahoma, "Segoe UI", Arial, sans-serif; background: radial-gradient(circle at top, #0d2336 0%, var(--bg-app) 78%); color: var(--text-main); padding: 16px; min-height: 100vh; line-height: 1.65; }
+    .app-shell { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .topbar { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 18px; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.38); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg,#10b981,#0d9488); color: #042f2e; font-size: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .brand h1 { font-size: 16px; color: #a7f3d0; } .brand p { font-size: 12px; color: var(--text-muted); }
+    .mode-tabs { display: flex; gap: 8px; background: #08131e; padding: 5px; border-radius: 14px; border: 1px solid var(--border); flex-wrap: wrap; }
+    .mode-tab { border: none; border-radius: 10px; padding: 9px 14px; font-family: inherit; font-size: 12.5px; font-weight: bold; cursor: pointer; color: var(--text-muted); background: transparent; transition: all .2s ease; }
+    .mode-tab:hover { color: #fff; } .mode-tab.active { background: linear-gradient(135deg,#10b981,#059669); color: #042f2e; box-shadow: 0 4px 14px rgba(16,185,129,.32); }
+    .workspace { display: grid; grid-template-columns: 400px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
+    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: 0 14px 34px rgba(0,0,0,.42); display: flex; flex-direction: column; gap: 14px; }
+    .card-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .section-title { font-size: 12.5px; font-weight: bold; color: #6ee7b7; display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+    input[type="text"], select { width: 100%; background: #08131e; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; color: #fff; font-family: inherit; font-size: 12.5px; }
+    input[type="text"]:focus, select:focus { outline: none; border-color: var(--emerald-hover); }
+    input[type="range"] { width: 100%; accent-color: var(--emerald); cursor: pointer; }
+    button { border: none; border-radius: 11px; padding: 10px 12px; font-family: inherit; font-size: 12.5px; font-weight: bold; cursor: pointer; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all .18s ease; }
+    button:active { transform: scale(.98); } .btn-primary { background: var(--emerald); color: #042f2e; } .btn-primary:hover { background: var(--emerald-hover); }
+    .btn-primary.active-sweep { background: linear-gradient(135deg,#f59e0b,#ea580c); color: #fff; }
+    .btn-secondary { background: #1e3a5f; color: #e0f2fe; } .btn-secondary:hover { background: #274c7a; }
+    .btn-danger { background: var(--danger); color: #fff; } .btn-danger.recording { animation: pulseRec 1s infinite; }
+    @keyframes pulseRec { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.55); } 50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
+    .chips-col { display: flex; flex-direction: column; gap: 6px; }
+    .scene-chip { background: #0b1927; border: 1px solid var(--border); color: #e2e8f0; padding: 9px 12px; border-radius: 11px; font-size: 12px; justify-content: flex-start; text-align: right; }
+    .scene-chip:hover { border-color: #6ee7b7; background: #13283d; } .scene-chip.selected { background: rgba(16,185,129,.16); border-color: #34d399; color: #a7f3d0; }
+    .stage-panel { align-items: center; }
+    #studioCanvas { display: block; width: 100%; max-width: 800px; height: auto; aspect-ratio: 4 / 3; border-radius: 20px; border: 2px solid var(--border); background: #08131e; box-shadow: 0 20px 50px rgba(0,0,0,.55); cursor: ew-resize; touch-action: none; }
+    .stage-hint { width: 100%; max-width: 800px; background: #08131e; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-size: 12px; color: #6ee7b7; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-icon">⚖️</div><div><h1>گزینه ۵: مقایسه‌گر تعاملی «قبل و بعد» و شبیه‌ساز زنده پارامترها</h1><p>مقایسه دوحالتی با اسلایدر کشیدنی روی بوم یا تنظیم بلادرنگ نور، سرعت، تراکم و رنگ با خروجی PNG و WebM</p></div></div>
+      <div class="mode-tabs"><button type="button" class="mode-tab active" id="tabBeforeAfter">↔️ مقایسه‌گر تعاملی «قبل و بعد»</button><button type="button" class="mode-tab" id="tabParamSim">🎛️ شبیه‌ساز زنده پارامترها و نتیجه</button></div>
+    </header>
+    <div class="workspace">
+      <aside class="panel">
+        <div id="beforeAfterControls" style="display:flex;flex-direction:column;gap:12px">
+          <div class="card-box"><span class="section-title">🎬 انتخاب سناریوی مقایسه بصری:</span><div class="chips-col">
+            <button type="button" class="scene-chip selected" data-scene="posture">🪑 ۱. وضعیت بدنی و ارگونومی پشت میز (قوز گردن در برابر ستون فقرات صاف)</button>
+            <button type="button" class="scene-chip" data-scene="layout">🌱 ۲. چیدمان و بهینه‌سازی فضای کار / مزرعه (نامنظم در برابر مهندسی‌شده)</button>
+            <button type="button" class="scene-chip" data-scene="lighting">📸 ۳. نورپردازی و کادربندی عکاسی محصول (نور تخت خام در برابر نور استودیویی)</button>
+          </div></div>
+          <div class="card-box"><span class="section-title">🏷️ برچسب‌های سفارشی روی بوم:</span><div class="grid-2"><div class="field"><label for="beforeLabelInput">برچسب قبل:</label><input type="text" id="beforeLabelInput" value="قبل: وضعیت اصلاح‌نشده"></div><div class="field"><label for="afterLabelInput">برچسب بعد:</label><input type="text" id="afterLabelInput" value="بعد: وضعیت استاندارد"></div></div>
+            <div class="field"><label for="splitRangeSlider"><span>موقعیت خط جداکننده:</span><strong id="splitPercentText">50%</strong></label><input type="range" id="splitRangeSlider" min="5" max="95" value="50"></div>
+            <div class="grid-2"><button type="button" class="btn-primary" id="autoSweepBtn">▶️ پویش خودکار رفت‌وبرگشتی</button><button type="button" class="btn-secondary" id="centerSplitBtn">🎯 تراز وسط (۵۰٪)</button></div>
+          </div>
+        </div>
+        <div id="paramSimControls" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+          <div class="card-box"><span class="section-title">🎛️ تنظیم بلادرنگ پارامترهای صحنه:</span>
+            <div class="field"><label for="lightAngleSlider"><span>زاویه / شدت نور (Light & Glow Angle):</span><strong id="lightAngleVal">45°</strong></label><input type="range" id="lightAngleSlider" min="0" max="100" value="45"></div>
+            <div class="field"><label for="motionTempoSlider"><span>سرعت / ریتم حرکت (Motion Tempo):</span><strong id="motionTempoVal">1.2x</strong></label><input type="range" id="motionTempoSlider" min="10" max="250" value="120"></div>
+            <div class="field"><label for="densitySlider"><span>تراکم عناصر / جزئیات (Element Density):</span><strong id="densityVal">24</strong></label><input type="range" id="densitySlider" min="6" max="54" value="24"></div>
+            <div class="field"><label for="simPaletteSelect">پالت رنگی شبیه‌ساز:</label><select id="simPaletteSelect"><option value="mint">سبز نعنایی و زمردی (Mint Emerald)</option><option value="sunset">غروب گرم و طلایی (Warm Sunset)</option><option value="ocean">اقیانوس عمیق (Deep Ocean)</option></select></div>
+            <button type="button" class="btn-secondary" id="resetSimParamsBtn">🔄 بازنشانی پارامترها به حالت تعادل</button>
+          </div>
+        </div>
+        <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center"><span class="section-title">📤 خروجی و بازخورد صوتی:</span><button type="button" class="btn-secondary" id="muteToggleBtn" style="padding:5px 10px;font-size:11px">🔊 صدا: روشن</button></div>
+          <div class="grid-2"><button type="button" class="btn-secondary" id="exportPngBtn">📸 دانلود تصویر (PNG)</button><button type="button" class="btn-danger" id="recordWebmBtn">⏺ ضبط ویدیو مقایسه (WebM)</button></div>
+        </div>
+      </aside>
+      <main class="panel stage-panel"><canvas id="studioCanvas" width="800" height="600"></canvas><div class="stage-hint"><span id="stageHintText">↔️ دستگیره وسط بوم را به چپ و راست بکشید تا تفاوت «قبل» و «بعد» را به‌صورت زنده مقایسه کنید.</span><span id="hudBadge" style="color:#94a3b8">800×600 • Vector Canvas</span></div></main>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("studioCanvas");
+    const ctx = canvas.getContext("2d");
+    const state = { mode:"beforeAfter", sceneKey:"posture", splitRatio:.5, isDraggingSplit:false, autoSweep:false, sweepPhase:0, beforeLabel:"قبل: وضعیت اصلاح‌نشده", afterLabel:"بعد: وضعیت استاندارد", lastCenterCrossed:false, lightIntensity:45, motionTempo:1.2, elementDensity:24, simPalette:"mint", simClock:0, soundEnabled:true };
+    let audioCtx=null, lastTime=performance.now(), mediaRecorder=null, recordedChunks=[];
+    function playSoftTick(freq=540,gainLevel=.08) {
+      if(!state.soundEnabled)return;
+      try { if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC()} if(!audioCtx)return;if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});
+        const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type="sine";osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(freq*1.25,now+.045);gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(gainLevel,now+.01);gain.gain.exponentialRampToValueAtTime(.001,now+.065);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.07);
+      } catch(err){}
+    }
+    function renderPostureScene(isAfter,t) {
+      const w=canvas.width,h=canvas.height,pulse=Math.sin(t*4)*.5+.5;
+      const bg=ctx.createLinearGradient(0,0,0,h);if(isAfter){bg.addColorStop(0,"#0b2926");bg.addColorStop(1,"#0f1e2e")}else{bg.addColorStop(0,"#26141a");bg.addColorStop(1,"#141824")}ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle=isAfter?"rgba(16,185,129,.12)":"rgba(239,68,68,.1)";ctx.lineWidth=1;for(let x=40;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=40;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+      ctx.fillStyle="#1e293b";ctx.fillRect(140,390,290,18);ctx.fillRect(170,408,18,140);ctx.fillRect(380,408,18,140);
+      const monitorY=isAfter?215:285;ctx.fillStyle="#475569";ctx.fillRect(225,monitorY+85,16,390-(monitorY+85));ctx.fillRect(195,382,76,8);
+      ctx.fillStyle="#0f172a";ctx.strokeStyle=isAfter?"#34d399":"#f87171";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(185,monitorY,96,86,10);ctx.fill();ctx.stroke();
+      ctx.save();ctx.setLineDash([7,6]);ctx.strokeStyle=isAfter?"#34d399":"#f87171";ctx.lineWidth=2.5;ctx.beginPath();if(isAfter){ctx.moveTo(468,225);ctx.lineTo(281,245)}else{ctx.moveTo(410,272);ctx.lineTo(281,325)}ctx.stroke();ctx.restore();
+      ctx.fillStyle="#334155";ctx.beginPath();ctx.roundRect(435,415,115,20,9);ctx.fill();ctx.fillRect(485,435,16,105);ctx.fillRect(445,535,96,12);
+      ctx.fillStyle=isAfter?"#0d9488":"#475569";ctx.beginPath();ctx.roundRect(525,260,22,165,10);ctx.fill();
+      ctx.save();ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#38bdf8";ctx.lineWidth=22;ctx.beginPath();ctx.moveTo(485,405);ctx.lineTo(395,405);ctx.lineTo(395,525);ctx.stroke();
+      if(isAfter){ctx.strokeStyle="#10b981";ctx.lineWidth=28;ctx.beginPath();ctx.moveTo(485,402);ctx.lineTo(485,280);ctx.stroke();ctx.fillStyle="#f5d0b5";ctx.beginPath();ctx.arc(482,225,32,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#6ee7b7";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(485,175);ctx.lineTo(485,430);ctx.stroke();ctx.strokeStyle="#34d399";ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(482,295);ctx.lineTo(465,375);ctx.lineTo(360,382);ctx.stroke();ctx.fillStyle="rgba(16,185,129,.25)";ctx.beginPath();ctx.arc(485,265,22+pulse*6,0,Math.PI*2);ctx.fill()}
+      else{ctx.strokeStyle="#ef4444";ctx.lineWidth=28;ctx.beginPath();ctx.moveTo(485,402);ctx.quadraticCurveTo(518,330,442,292);ctx.stroke();ctx.fillStyle="#f5d0b5";ctx.beginPath();ctx.arc(415,270,32,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#f87171";ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(445,305);ctx.lineTo(390,365);ctx.lineTo(335,382);ctx.stroke();ctx.strokeStyle=`rgba(239,68,68,${.55+pulse*.45})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(432,286,18+pulse*10,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(498,355,20+pulse*10,0,Math.PI*2);ctx.stroke()}ctx.restore();
+      ctx.fillStyle="rgba(8,19,30,.88)";ctx.beginPath();ctx.roundRect(140,548,520,38,12);ctx.fill();ctx.fillStyle=isAfter?"#6ee7b7":"#fca5a5";ctx.font="bold 14px Tahoma,Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(isAfter?"✅ زاویه ۹۰ درجه آرنج و زانو • مانیتور هم‌سطح چشم • کاهش ۶۵٪ فشار گردن":"⚠️ خمیدگی سر به جلو (۱۲ کیلوگرم فشار اضافه روی مهره‌های گردن) و قوز کمر",400,567);
+    }
+    function renderLayoutScene(isAfter,t) {
+      const w=canvas.width,h=canvas.height,bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,isAfter?"#082923":"#221a16");bg.addColorStop(1,"#0b1724");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=isAfter?"#0f2e28":"#29201b";ctx.strokeStyle=isAfter?"#10b981":"#78716c";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(90,95,620,420,20);ctx.fill();ctx.stroke();
+      if(isAfter){ctx.strokeStyle="rgba(56,189,248,.5)";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(120,305);ctx.lineTo(680,305);ctx.stroke();const offset=t*45%60;ctx.fillStyle="#38bdf8";for(let x=140+offset;x<660;x+=60){ctx.beginPath();ctx.moveTo(x,305);ctx.lineTo(x-10,299);ctx.lineTo(x-10,311);ctx.closePath();ctx.fill()}
+        for(let row=0;row<2;row++){const y=row===0?125:335;for(let col=0;col<5;col++){const x=122+col*114;ctx.fillStyle="#059669";ctx.beginPath();ctx.roundRect(x,y,96,145,12);ctx.fill();ctx.fillStyle="#6ee7b7";for(let dy=y+22;dy<y+135;dy+=26)for(let dx=x+20;dx<x+85;dx+=26){ctx.beginPath();ctx.arc(dx,dy,6,0,Math.PI*2);ctx.fill()}}}
+      }else{const blocks=[{x:130,y:130,w:140,h:95,rot:-.14},{x:310,y:150,w:110,h:130,rot:.22},{x:470,y:120,w:170,h:85,rot:-.08},{x:150,y:290,w:180,h:110,rot:.16},{x:385,y:325,w:135,h:145,rot:-.24},{x:545,y:270,w:120,h:175,rot:.11}];blocks.forEach(b=>{ctx.save();ctx.translate(b.x+b.w/2,b.y+b.h/2);ctx.rotate(b.rot);ctx.fillStyle="#57534e";ctx.beginPath();ctx.roundRect(-b.w/2,-b.h/2,b.w,b.h,10);ctx.fill();ctx.restore()});
+        [[285,235],[455,275],[355,415]].forEach(([x,y])=>{ctx.fillStyle="rgba(239,68,68,.35)";ctx.beginPath();ctx.arc(x,y,28+Math.sin(t*5)*4,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fca5a5";ctx.font="bold 16px Tahoma";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",x,y)})}
+      ctx.fillStyle="rgba(8,19,30,.88)";ctx.beginPath();ctx.roundRect(140,540,520,38,12);ctx.fill();ctx.fillStyle=isAfter?"#6ee7b7":"#fca5a5";ctx.font="bold 14px Tahoma,Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(isAfter?"✅ ردیف‌بندی استاندارد + مسیر دسترسی مستقیم + افزایش ۳۸٪ بهره‌وری فضا":"⚠️ تداخل مسیرها، فضای پرت زیاد و نبود خط جریان منظم",400,559);
+    }
+    function renderLightingScene(isAfter,t) {
+      const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2+20;
+      if(isAfter){const rad=ctx.createRadialGradient(cx,cy-30,30,cx,cy,420);rad.addColorStop(0,"#134e4a");rad.addColorStop(.55,"#0f172a");rad.addColorStop(1,"#050b12");ctx.fillStyle=rad;ctx.fillRect(0,0,w,h);ctx.fillStyle="rgba(253,224,71,.08)";ctx.beginPath();ctx.moveTo(cx-80,60);ctx.lineTo(cx+80,60);ctx.lineTo(cx+250,480);ctx.lineTo(cx-250,480);ctx.closePath();ctx.fill();ctx.fillStyle="#1e293b";ctx.beginPath();ctx.ellipse(cx,cy+125,195,36,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#34d399";ctx.lineWidth=2.5;ctx.stroke();
+        const g=ctx.createLinearGradient(cx-65,cy-110,cx+65,cy+110);g.addColorStop(0,"#34d399");g.addColorStop(.5,"#0d9488");g.addColorStop(1,"#064e3b");ctx.save();ctx.shadowColor="rgba(52,211,153,.45)";ctx.shadowBlur=28;ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(cx-62,cy-95,124,210,34);ctx.fill();ctx.restore();ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.roundRect(cx-34,cy-132,68,36,10);ctx.fill();ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx-42,cy-75);ctx.lineTo(cx-42,cy+92);ctx.stroke();for(let i=0;i<8;i++){const x=cx-220+i*62,y=180+Math.sin(t*2+i)*28;ctx.fillStyle="rgba(253,224,71,.25)";ctx.beginPath();ctx.arc(x,y,7+(i%3)*4,0,Math.PI*2);ctx.fill()}
+      }else{ctx.fillStyle="#334155";ctx.fillRect(0,0,w,h);ctx.fillStyle="#475569";ctx.fillRect(0,cy+115,w,h-(cy+115));ctx.fillStyle="#64748b";ctx.beginPath();ctx.roundRect(cx-62,cy-95,124,210,34);ctx.fill();ctx.fillStyle="#94a3b8";ctx.beginPath();ctx.roundRect(cx-34,cy-132,68,36,10);ctx.fill()}
+      ctx.fillStyle=isAfter?"#ecfdf5":"#cbd5e1";ctx.font="bold 17px Tahoma,Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("اکسیر انرژی",cx,cy+5);ctx.fillStyle="rgba(8,19,30,.88)";ctx.beginPath();ctx.roundRect(140,540,520,38,12);ctx.fill();ctx.fillStyle=isAfter?"#6ee7b7":"#fca5a5";ctx.font="bold 14px Tahoma,Arial,sans-serif";ctx.fillText(isAfter?"✅ نور کلیدی + نور لبه‌ای (Rim Light) + عمق میدان و بوکه استودیویی":"⚠️ نور محیطی تخت، بدون کنتراست و فاقد تفکیک پس‌زمینه",400,559);
+    }
+    function drawCurrentComparisonLayer(isAfter,t){if(state.sceneKey==="posture")renderPostureScene(isAfter,t);else if(state.sceneKey==="layout")renderLayoutScene(isAfter,t);else renderLightingScene(isAfter,t)}
+    function renderBeforeAfterMode(nowSec) {
+      const w=canvas.width,h=canvas.height,splitX=Math.round(w*state.splitRatio);
+      ctx.save();ctx.beginPath();ctx.rect(splitX,0,w-splitX,h);ctx.clip();drawCurrentComparisonLayer(false,nowSec);ctx.restore();
+      ctx.save();ctx.beginPath();ctx.rect(0,0,splitX,h);ctx.clip();drawCurrentComparisonLayer(true,nowSec);ctx.restore();
+      ctx.save();ctx.font="bold 14px Tahoma,Arial,sans-serif";
+      const afterW=Math.max(150,ctx.measureText(state.afterLabel).width+28);ctx.fillStyle="rgba(6,78,59,.9)";ctx.strokeStyle="#34d399";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(22,20,afterW,38,12);ctx.fill();ctx.stroke();ctx.fillStyle="#a7f3d0";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(state.afterLabel,22+afterW/2,39);
+      const beforeW=Math.max(150,ctx.measureText(state.beforeLabel).width+28);ctx.fillStyle="rgba(127,29,29,.9)";ctx.strokeStyle="#f87171";ctx.beginPath();ctx.roundRect(w-beforeW-22,20,beforeW,38,12);ctx.fill();ctx.stroke();ctx.fillStyle="#fecaca";ctx.fillText(state.beforeLabel,w-beforeW/2-22,39);ctx.restore();
+      ctx.save();ctx.shadowColor="rgba(52,211,153,.85)";ctx.shadowBlur=16;ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(splitX,0);ctx.lineTo(splitX,h);ctx.stroke();ctx.fillStyle="#10b981";ctx.strokeStyle="#fff";ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(splitX,h/2,24,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.shadowColor="transparent";ctx.fillStyle="#042f2e";ctx.font="bold 16px Arial,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("◀▶",splitX,h/2+1);ctx.restore();
+    }
+    function renderParameterSimulatorMode(dt) {
+      const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2+10;state.simClock+=dt*state.motionTempo;const t=state.simClock;
+      const themes={mint:{bgTop:"#06211e",bgBot:"#08131e",primary:"#10b981",secondary:"#34d399",glow:"rgba(52,211,153,.35)"},sunset:{bgTop:"#2b1318",bgBot:"#120c18",primary:"#f59e0b",secondary:"#fb7185",glow:"rgba(245,158,11,.35)"},ocean:{bgTop:"#0a223d",bgBot:"#06101f",primary:"#38bdf8",secondary:"#818cf8",glow:"rgba(56,189,248,.35)"}};
+      const pal=themes[state.simPalette]||themes.mint,bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,pal.bgTop);bg.addColorStop(1,pal.bgBot);ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+      const n=state.lightIntensity/100,lx=140+n*(w-280),ly=120+Math.sin(n*Math.PI)*-45,glow=ctx.createRadialGradient(lx,ly,10,lx,ly,260+n*180);glow.addColorStop(0,pal.glow);glow.addColorStop(1,"transparent");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);ctx.fillStyle=pal.secondary;ctx.beginPath();ctx.arc(lx,ly,14+n*10,0,Math.PI*2);ctx.fill();
+      for(let i=0;i<state.elementDensity;i++){const ratio=i/state.elementDensity,a=ratio*Math.PI*2+t*.7,r=75+(i%4)*44+Math.sin(t*2+i)*14,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*(r*.62),size=5+(i%3)*3+n*3;ctx.strokeStyle=pal.glow;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle=i%2===0?pal.primary:pal.secondary;ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill()}
+      const pulse=42+Math.sin(t*3)*8+n*14;ctx.save();ctx.shadowColor=pal.primary;ctx.shadowBlur=24;ctx.fillStyle=pal.primary;ctx.beginPath();ctx.arc(cx,cy,pulse,0,Math.PI*2);ctx.fill();ctx.restore();
+      const score=Math.min(99,Math.round(42+n*24+(state.elementDensity/54)*20+Math.min(13,state.motionTempo*6)));ctx.save();ctx.fillStyle="rgba(8,19,30,.86)";ctx.strokeStyle=pal.primary;ctx.lineWidth=1.8;ctx.beginPath();ctx.roundRect(22,20,w-44,54,14);ctx.fill();ctx.stroke();ctx.fillStyle="#f8fafc";ctx.font="bold 13px Tahoma,Arial,sans-serif";ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(`📊 شاخص خروجی زنده: ${score}٪  |  نور: ${state.lightIntensity}٪  |  سرعت: ${state.motionTempo.toFixed(1)}x  |  تراکم: ${state.elementDensity} عنصر`,w-40,47);ctx.restore();
+    }
+    function mainLoop(now) {const dt=Math.min(.1,(now-lastTime)/1000);lastTime=now;const sec=now/1000;if(state.mode==="beforeAfter"){if(state.autoSweep){state.sweepPhase+=dt*1.45;state.splitRatio=.5+Math.sin(state.sweepPhase)*.42;const pct=Math.round(state.splitRatio*100);document.getElementById("splitRangeSlider").value=pct;document.getElementById("splitPercentText").textContent=`${pct}%`}renderBeforeAfterMode(sec)}else renderParameterSimulatorMode(dt);requestAnimationFrame(mainLoop)}
+    function updateSplitFromPointer(clientX) {const r=canvas.getBoundingClientRect(),x=(clientX-r.left)/r.width;state.splitRatio=Math.max(.05,Math.min(.95,x));const pct=Math.round(state.splitRatio*100);document.getElementById("splitRangeSlider").value=pct;document.getElementById("splitPercentText").textContent=`${pct}%`;const near=Math.abs(pct-50)<=1;if(near&&!state.lastCenterCrossed)playSoftTick(680,.09);state.lastCenterCrossed=near}
+    canvas.addEventListener("pointerdown",e=>{if(state.mode!=="beforeAfter")return;canvas.setPointerCapture(e.pointerId);state.isDraggingSplit=true;if(state.autoSweep){state.autoSweep=false;const b=document.getElementById("autoSweepBtn");b.classList.remove("active-sweep");b.textContent="▶️ پویش خودکار رفت‌وبرگشتی"}updateSplitFromPointer(e.clientX);playSoftTick(480,.06)});
+    canvas.addEventListener("pointermove",e=>{if(state.mode==="beforeAfter"&&state.isDraggingSplit)updateSplitFromPointer(e.clientX)});canvas.addEventListener("pointerup",()=>state.isDraggingSplit=false);canvas.addEventListener("pointercancel",()=>state.isDraggingSplit=false);
+    function switchMode(mode) {state.mode=mode;const a=document.getElementById("tabBeforeAfter"),b=document.getElementById("tabParamSim"),ca=document.getElementById("beforeAfterControls"),cb=document.getElementById("paramSimControls"),hint=document.getElementById("stageHintText");if(mode==="beforeAfter"){a.classList.add("active");b.classList.remove("active");ca.classList.remove("hidden");cb.classList.add("hidden");canvas.style.cursor="ew-resize";hint.textContent="↔️ دستگیره وسط بوم را به چپ و راست بکشید تا تفاوت «قبل» و «بعد» را به‌صورت زنده مقایسه کنید."}else{b.classList.add("active");a.classList.remove("active");cb.classList.remove("hidden");ca.classList.add("hidden");canvas.style.cursor="default";hint.textContent="🎛️ اسلایدرهای نور، سرعت و تراکم را در پنل سمت راست تغییر دهید تا خروجی زنده روی بوم بازسازی شود."}playSoftTick(560,.08)}
+    document.getElementById("tabBeforeAfter").addEventListener("click",()=>switchMode("beforeAfter"));document.getElementById("tabParamSim").addEventListener("click",()=>switchMode("paramSim"));
+    document.querySelectorAll(".scene-chip").forEach(chip=>chip.addEventListener("click",()=>{document.querySelectorAll(".scene-chip").forEach(c=>c.classList.remove("selected"));chip.classList.add("selected");state.sceneKey=chip.dataset.scene;playSoftTick(600,.08)}));
+    document.getElementById("beforeLabelInput").addEventListener("input",e=>state.beforeLabel=e.target.value||"قبل");document.getElementById("afterLabelInput").addEventListener("input",e=>state.afterLabel=e.target.value||"بعد");
+    document.getElementById("splitRangeSlider").addEventListener("input",e=>{const p=Number(e.target.value);state.splitRatio=p/100;document.getElementById("splitPercentText").textContent=`${p}%`});
+    document.getElementById("autoSweepBtn").addEventListener("click",e=>{state.autoSweep=!state.autoSweep;e.target.classList.toggle("active-sweep",state.autoSweep);e.target.textContent=state.autoSweep?"⏹ توقف پویش خودکار":"▶️ پویش خودکار رفت‌وبرگشتی";playSoftTick(620,.08)});
+    document.getElementById("centerSplitBtn").addEventListener("click",()=>{state.autoSweep=false;const b=document.getElementById("autoSweepBtn");b.classList.remove("active-sweep");b.textContent="▶️ پویش خودکار رفت‌وبرگشتی";state.splitRatio=.5;document.getElementById("splitRangeSlider").value=50;document.getElementById("splitPercentText").textContent="50%";playSoftTick(680,.09)});
+    document.getElementById("lightAngleSlider").addEventListener("input",e=>{state.lightIntensity=Number(e.target.value);document.getElementById("lightAngleVal").textContent=`${state.lightIntensity}°`;playSoftTick(450+state.lightIntensity*2,.04)});
+    document.getElementById("motionTempoSlider").addEventListener("input",e=>{state.motionTempo=Number(e.target.value)/100;document.getElementById("motionTempoVal").textContent=`${state.motionTempo.toFixed(1)}x`});
+    document.getElementById("densitySlider").addEventListener("input",e=>{state.elementDensity=Number(e.target.value);document.getElementById("densityVal").textContent=`${state.elementDensity}`;playSoftTick(520,.04)});
+    document.getElementById("simPaletteSelect").addEventListener("change",e=>{state.simPalette=e.target.value;playSoftTick(600,.07)});
+    document.getElementById("resetSimParamsBtn").addEventListener("click",()=>{Object.assign(state,{lightIntensity:45,motionTempo:1.2,elementDensity:24,simPalette:"mint"});document.getElementById("lightAngleSlider").value=45;document.getElementById("lightAngleVal").textContent="45°";document.getElementById("motionTempoSlider").value=120;document.getElementById("motionTempoVal").textContent="1.2x";document.getElementById("densitySlider").value=24;document.getElementById("densityVal").textContent="24";document.getElementById("simPaletteSelect").value="mint";playSoftTick(650,.08)});
+    document.getElementById("muteToggleBtn").addEventListener("click",e=>{state.soundEnabled=!state.soundEnabled;e.target.textContent=state.soundEnabled?"🔊 صدا: روشن":"🔇 صدا: بی‌صدا"});
+    document.getElementById("exportPngBtn").addEventListener("click",()=>{const a=document.createElement("a");a.download=state.mode==="beforeAfter"?"before-after-comparison.png":"parameter-simulation.png";a.href=canvas.toDataURL("image/png");a.click()});
+    document.getElementById("recordWebmBtn").addEventListener("click",()=>{const btn=document.getElementById("recordWebmBtn");if(mediaRecorder&&mediaRecorder.state==="recording"){mediaRecorder.stop();return}if(typeof MediaRecorder==="undefined"||typeof canvas.captureStream!=="function"){document.getElementById("stageHintText").textContent="⚠️ مرورگر شما از ضبط ویدیو پشتیبانی نمی‌کند.";return}const stream=canvas.captureStream(30);recordedChunks=[];try{mediaRecorder=new MediaRecorder(stream,{mimeType:"video/webm"})}catch(err){mediaRecorder=new MediaRecorder(stream)}mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size>0)recordedChunks.push(e.data)};mediaRecorder.onstop=()=>{btn.classList.remove("recording");btn.textContent="⏺ ضبط ویدیو مقایسه (WebM)";const blob=new Blob(recordedChunks,{type:"video/webm"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=state.mode==="beforeAfter"?"before-after-sweep.webm":"parameter-simulator.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)};mediaRecorder.start();btn.classList.add("recording");btn.textContent="⏹ پایان ضبط و دانلود"});
+    window.addEventListener("DOMContentLoaded",()=>requestAnimationFrame(mainLoop));
+  </script>
+</body>
+</html>
