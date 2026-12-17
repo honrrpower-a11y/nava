@@ -387,7 +387,7 @@ function animalRenderSpecs(plan){
  const speciesOf=value=>{
   const s=String(value||'').toLowerCase();
   const map=[[/\\b(cat|گربه)\\b/,'cat'],[/\\b(dog|سگ)\\b/,'dog'],[/\\b(wolf|گرگ)\\b/,'wolf'],[/\\b(fox|روباه)\\b/,'fox'],[/\\b(horse|اسب)\\b/,'horse'],[/\\b(bear|خرس)\\b/,'bear'],[/\\b(rabbit|خرگوش)\\b/,'rabbit'],[/\\b(lion|شیر)\\b/,'lion'],[/\\b(sheep|گوسفند)\\b/,'sheep'],[/\\b(chicken|hen|مرغ)\\b/,'chicken'],[/\\b(snake|مار)\\b/,'snake'],[/\\b(turtle|لاک‌پشت)\\b/,'turtle'],[/\\b(eagle|عقاب)\\b/,'eagle'],[/\\b(bird|پرنده)\\b/,'bird']];
-  return (map.find(([re])=>re.test(s))||[])[1]||'dog';
+  const match=map.find(([re])=>re.test(s));if(match)return match[1];const fa=[['گربه','cat'],['سگ','dog'],['گرگ','wolf'],['روباه','fox'],['اسب','horse'],['خرس','bear'],['خرگوش','rabbit'],['شیر','lion'],['گوسفند','sheep'],['مرغ','chicken'],['مار','snake'],['لاک‌پشت','turtle'],['عقاب','eagle'],['پرنده','bird']].find(([name])=>s.includes(name));return fa?fa[1]:'dog';
  };
  return (Array.isArray(plan&&plan.entities)?plan.entities:[]).filter(e=>pattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' '))).map((e,index)=>{
   const p=e.position||{},x=Number(p.x)||0,y=Number(p.y)||0,w=Number(p.width)||220,h=Number(p.height)||180;
