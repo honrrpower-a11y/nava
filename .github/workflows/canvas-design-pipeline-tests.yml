@@ -7,6 +7,7 @@ on:
       - 'canvas-composition-brain.js'
       - 'navi-canvas-design.html'
       - 'tests/canvas-design-pipeline.test.cjs'
+      - 'tests/navi-animal-renderer-contract.test.cjs'
       - '.github/workflows/canvas-design-pipeline-tests.yml'
   push:
     branches: [main]
@@ -35,4 +36,4 @@ jobs:
           node --check canvas-animal-figure.js
           node --check canvas-code-sandbox.js
       - name: Run unified pipeline tests
-        run: node --test tests/canvas-design-pipeline.test.cjs
+        run: node --test tests/canvas-design-pipeline.test.cjs tests/navi-animal-renderer-contract.test.cjs
