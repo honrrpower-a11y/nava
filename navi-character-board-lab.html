@@ -305,7 +305,7 @@
           <option value="street">خیابان</option>
           <option value="alley">کوچه</option>
           <option value="clinic">مطب</option>
-          <option value="studio">استودیو</option>
+          <option value="studio" selected>استودیو</option>
           <option value="classroom">کلاس درس</option>
           <option value="custom">صحنه ساخته‌شده با NAVI</option>
         </select>
@@ -1029,7 +1029,7 @@
     const gradient=(x,y,w,h,top,bottom)=>{const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,top);g.addColorStop(1,bottom);ctx.fillStyle=g;ctx.fillRect(x,y,w,h);};
     const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
     const line=(x1,y1,x2,y2,c,width=2)=>{ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
-    const ellipse=(x,y,rx,ry,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();};
+    const ellipse=(x,y,rx,ry,c,stroke)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}};
     const rounded=(x,y,w,h,r,c,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}};
     const windowBox=(x,y,w,h)=>{rounded(x,y,w,h,3,'#b9e2f2','#475569');rect(x+w/2-2,y,4,h,'#64748b');rect(x,y+h/2-2,w,4,'#64748b');};
     const cloud=(x,y,s=1)=>{ellipse(x,y,25*s,13*s,'rgba(255,255,255,.92)');ellipse(x-18*s,y+4*s,17*s,10*s,'rgba(255,255,255,.92)');ellipse(x+17*s,y+4*s,19*s,11*s,'rgba(255,255,255,.92)');};
