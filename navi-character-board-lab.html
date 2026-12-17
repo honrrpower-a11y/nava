@@ -362,13 +362,6 @@
           <option value="athlete">ورزشکار</option>
           <option value="woman">شخصیت زن</option>
           <option value="older">شخصیت سالمند</option>
-          <optgroup label="حیوانات جنگل و مزرعه">
-            <option value="fox">🦊 روباه</option><option value="wolf">🐺 گرگ</option><option value="lion">🦁 شیر</option>
-            <option value="bear">🐻 خرس</option><option value="snake">🐍 مار</option><option value="turtle">🐢 لاک‌پشت</option>
-            <option value="eagle">🦅 عقاب</option><option value="bird">🐦 پرنده</option><option value="dog">🐕 سگ</option>
-            <option value="cat">🐈 گربه</option><option value="horse">🐎 اسب</option><option value="rabbit">🐇 خرگوش</option>
-            <option value="sheep">🐑 گوسفند</option><option value="chicken">🐔 مرغ</option>
-          </optgroup>
         </select>
         <button class="btn-write" type="button" onclick="addStageActor()">افزودن به صحنه +</button>
       </div>
@@ -386,19 +379,6 @@
       <div class="grid2">
         <button class="btn-run" type="button" onclick="applyStageActorAction()">اجرای حرکت</button>
         <button class="btn-rec" type="button" onclick="removeStageActor()">حذف کاراکتر انتخاب‌شده</button>
-      </div>
-      <div class="panel" style="margin-top:12px;background:#102235;border-color:#37627d">
-        <label style="color:#a7f3d0;font-weight:bold">🐾 تنظیمات حیوان انتخاب‌شده</label>
-        <div class="grid2">
-          <div><label for="animalSpeed">سرعت حرکت: <output id="animalSpeedValue">۱۰۰٪</output></label><input id="animalSpeed" type="range" min="0" max="220" value="100" step="5"></div>
-          <div><label for="animalBodyColor">رنگ اصلی بدن</label><input id="animalBodyColor" type="color" value="#ea580c" style="width:100%;height:34px"></div>
-          <div><label for="animalAccentColor">رنگ تکمیلی / شکم / یال</label><input id="animalAccentColor" type="color" value="#fff7ed" style="width:100%;height:34px"></div>
-        </div>
-        <div class="grid2" style="margin-top:8px">
-          <button class="btn-run" type="button" onclick="playSelectedAnimalSound()">🔊 صدای حیوان انتخاب‌شده</button>
-          <button class="btn-write" type="button" onclick="spaceAnimalsEvenly()">📏 مرتب‌سازی فاصله‌ها</button>
-        </div>
-        <p class="desc" style="margin:4px 0 0">زاویه، حالت رفتاری، اندازه و جایگاه از کنترل‌های بالا تنظیم می‌شوند. رنگ‌ها و سرعت برای هر حیوان مستقل‌اند.</p>
       </div>
       <p class="desc" style="margin:4px 0 0">شخصیت‌ها با چهره، پوشش و تجهیزات متناسب ساخته می‌شوند؛ حرکتشان مستقل از گفتار است.</p>
 
@@ -441,6 +421,43 @@
           <div><label for="actorStethoscope">گوشی پزشکی</label><select id="actorStethoscope" onchange="syncSelectedActorControls()"><option value="off">ندارد</option><option value="on">دارد</option></select></div>
         </div>
         <p class="desc" style="margin:4px 0 0">این تنظیمات فقط روی کاراکتر انتخاب‌شده اعمال می‌شوند. قد و وزن، تناسب اندام را تغییر می‌دهند و موقعیت، جای کاراکتر را روی صحنه جابه‌جا می‌کند.</p>
+      </div>
+
+      <div class="panel" style="margin-top:14px;background:#0b1828;border-color:#3b665d">
+        <label style="color:#a7f3d0;font-weight:bold">🐾 استودیوی مستقل حیوانات</label>
+        <div class="grid2">
+          <select id="animalType">
+            <option value="fox">🦊 روباه</option><option value="wolf">🐺 گرگ</option><option value="lion">🦁 شیر</option><option value="bear">🐻 خرس</option>
+            <option value="snake">🐍 مار</option><option value="turtle">🐢 لاک‌پشت</option><option value="eagle">🦅 عقاب</option><option value="bird">🐦 پرنده</option>
+            <option value="dog">🐕 سگ</option><option value="cat">🐈 گربه</option><option value="horse">🐎 اسب</option><option value="rabbit">🐇 خرگوش</option>
+            <option value="sheep">🐑 گوسفند</option><option value="chicken">🐔 مرغ</option>
+          </select>
+          <button class="btn-write" type="button" onclick="addStageAnimal()">افزودن حیوان +</button>
+        </div>
+        <label for="animalActorSelect">انتخاب حیوان برای تنظیم</label>
+        <div class="grid2">
+          <select id="animalActorSelect"><option value="">هنوز حیوانی اضافه نشده</option></select>
+          <select id="animalAction"><option value="stand">ایستادن</option><option value="walk">راه‌رفتن</option><option value="run">دویدن</option><option value="jump">پریدن</option></select>
+        </div>
+        <div class="grid2">
+          <button class="btn-run" type="button" onclick="applyAnimalActorAction()">اجرای حرکت حیوان</button>
+          <button class="btn-rec" type="button" onclick="removeSelectedAnimal()">حذف حیوان انتخاب‌شده</button>
+        </div>
+        <div class="grid2">
+          <div><label for="animalProfile">زاویه نمایش</label><select id="animalProfile"><option value="right">نیم‌رخ راست</option><option value="left">نیم‌رخ چپ</option><option value="front">تمام‌رخ</option></select></div>
+          <div><label for="animalMood">حالت رفتاری</label><select id="animalMood"><option value="calm">آرام</option><option value="happy">خوشحال</option><option value="alert">هوشیار</option><option value="curious">کنجکاو</option><option value="playful">بازیگوش</option></select></div>
+          <div><label for="animalPosition">موقعیت افقی</label><input id="animalPosition" type="range" min="45" max="755" value="485"></div>
+          <div><label for="animalVertical">موقعیت عمودی</label><input id="animalVertical" type="range" min="180" max="520" value="495"></div>
+          <div><label for="animalScale">اندازه: <output id="animalScaleValue">۱۰۰٪</output></label><input id="animalScale" type="range" min="65" max="220" value="100"></div>
+          <div><label for="animalSpeed">سرعت: <output id="animalSpeedValue">۱۰۰٪</output></label><input id="animalSpeed" type="range" min="0" max="220" value="100" step="5"></div>
+          <div><label for="animalBodyColor">رنگ اصلی بدن</label><input id="animalBodyColor" type="color" value="#ea580c" style="width:100%;height:34px"></div>
+          <div><label for="animalAccentColor">رنگ تکمیلی</label><input id="animalAccentColor" type="color" value="#fff7ed" style="width:100%;height:34px"></div>
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <button class="btn-run" type="button" onclick="playSelectedAnimalSound()">🔊 صدای حیوان</button>
+          <button class="btn-write" type="button" onclick="spaceAnimalsEvenly()">📏 مرتب‌سازی فاصله‌ها</button>
+        </div>
+        <p class="desc" style="margin:4px 0 0">انتخاب و تنظیم حیوانات در این کادر مستقل است و با کنترل‌های شخصیت‌های انسانی تداخلی ندارد.</p>
       </div>
 
     </div>
