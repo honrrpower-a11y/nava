@@ -5,7 +5,7 @@
 (function(root){
 'use strict';
 function drawAnimalFigure(ctx,o){
- o=o||{};const species=o.species||'dog',s=Math.max(.45,Math.min(2.2,Number(o.scale)||1));
+ o=o||{};const species=o.species||'dog';\n const bird=species==='bird'||species==='eagle'||species==='chicken';\n const horse=species==='horse';\n const feline=species==='cat'||species==='lion';\n const s=Math.max(.45,Math.min(2.2,Number(o.scale)||1));
  const front=o.facing==='front',dir=o.facing==='left'?-1:1,body=o.bodyColor||o.fur||'#b7793b',accent=o.accentColor||'#f5e6cf';
  const mood=o.mood||'calm',phase=Number(o.phase)||0,pose=o.pose||'stand';
  const walk=pose==='walk'||pose==='run',step=walk?Math.sin(phase)*(pose==='run'?13:7):0;
@@ -43,7 +43,7 @@ function drawAnimalFigure(ctx,o){
   if(species==='eagle')path([[-22,by-3],[-42,by-18],[-38,by+7]],'#5b4636');
   if(species==='chicken'){ell(18,by-33,5,8,'#dc2626');ell(26,by-33,5,8,'#dc2626');}
  }else{
-  const horse=species==='horse',bear=species==='bear',lion=species==='lion',rabbit=species==='rabbit',sheep=species==='sheep';
+  // Head and muzzle proportions vary by family; silhouettes are specialized by species.\n  const bear=species==='bear',lion=species==='lion',rabbit=species==='rabbit',sheep=species==='sheep';
   const bodyW=horse?72:bear||lion?65:55,bodyH=bear?43:horse?34:35;
   if(species==='fox'||species==='wolf'){line(-bodyW*.45,-27,-bodyW*.9,-48,body,16);ell(-bodyW*.94,-49,12,10,accent);}
   else if(species==='cat'){ctx.strokeStyle=body;ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-bodyW*.48,-27);ctx.quadraticCurveTo(-75,-55,-57,-72);ctx.stroke();}
