@@ -21,9 +21,20 @@
    older:{label:'شخصیت سالمند',height:.98,weight:1.02,profile:'front',mood:'friendly',eyeStyle:'narrow',hairStyle:'short',skinColor:'#d8ad91',hairColor:'#a1a1aa',shirtColor:'#64748b',pantsColor:'#334155',glasses:true,hat:false,stethoscope:false}
   };
   const animalPresets={
-   dog:{kind:'animal',species:'dog',label:'سگ',x:W*.78,y:FLOOR,scale:1.2,fur:'#c17b35',pose:'stand',facing:'left'},
-   cat:{kind:'animal',species:'cat',label:'گربه',x:W*.78,y:FLOOR,scale:1.15,fur:'#bd985f',pose:'stand',facing:'left'},
-   bird:{kind:'animal',species:'bird',label:'پرنده',x:W*.78,y:FLOOR-95,scale:.95,fur:'#4f91b8',pose:'stand',facing:'left'}
+   fox:{kind:'animal',species:'fox',label:'روباه',x:W*.78,y:FLOOR,scale:1.05,bodyColor:'#ea580c',accentColor:'#fff7ed',pose:'stand',facing:'right',mood:'curious',speed:1},
+   wolf:{kind:'animal',species:'wolf',label:'گرگ',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#64748b',accentColor:'#cbd5e1',pose:'stand',facing:'right',mood:'alert',speed:1},
+   lion:{kind:'animal',species:'lion',label:'شیر',x:W*.78,y:FLOOR,scale:1.18,bodyColor:'#eab308',accentColor:'#78350f',pose:'stand',facing:'right',mood:'calm',speed:1},
+   bear:{kind:'animal',species:'bear',label:'خرس',x:W*.78,y:FLOOR,scale:1.2,bodyColor:'#78350f',accentColor:'#b45309',pose:'stand',facing:'right',mood:'calm',speed:1},
+   snake:{kind:'animal',species:'snake',label:'مار',x:W*.78,y:FLOOR,scale:1,bodyColor:'#16a34a',accentColor:'#bef264',pose:'stand',facing:'right',mood:'alert',speed:1},
+   turtle:{kind:'animal',species:'turtle',label:'لاک‌پشت',x:W*.78,y:FLOOR,scale:1.05,bodyColor:'#15803d',accentColor:'#65a30d',pose:'walk',facing:'right',mood:'calm',speed:.6},
+   eagle:{kind:'animal',species:'eagle',label:'عقاب',x:W*.78,y:FLOOR-95,scale:1.12,bodyColor:'#5c3a21',accentColor:'#fef08a',pose:'fly',facing:'right',mood:'alert',speed:1},
+   bird:{kind:'animal',species:'bird',label:'پرنده',x:W*.78,y:FLOOR-75,scale:.92,bodyColor:'#0284c7',accentColor:'#fde047',pose:'fly',facing:'right',mood:'happy',speed:1},
+   dog:{kind:'animal',species:'dog',label:'سگ',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#d97706',accentColor:'#fef3c7',pose:'stand',facing:'right',mood:'happy',speed:1},
+   cat:{kind:'animal',species:'cat',label:'گربه',x:W*.78,y:FLOOR,scale:1.02,bodyColor:'#f97316',accentColor:'#ffedd5',pose:'stand',facing:'right',mood:'curious',speed:1},
+   horse:{kind:'animal',species:'horse',label:'اسب',x:W*.78,y:FLOOR,scale:1.24,bodyColor:'#854d0e',accentColor:'#292524',pose:'stand',facing:'right',mood:'calm',speed:1},
+   rabbit:{kind:'animal',species:'rabbit',label:'خرگوش',x:W*.78,y:FLOOR,scale:.98,bodyColor:'#f1f5f9',accentColor:'#fbcfe8',pose:'stand',facing:'right',mood:'curious',speed:1},
+   sheep:{kind:'animal',species:'sheep',label:'گوسفند',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#f8fafc',accentColor:'#cbd5e1',pose:'stand',facing:'right',mood:'calm',speed:1},
+   chicken:{kind:'animal',species:'chicken',label:'مرغ',x:W*.78,y:FLOOR,scale:.95,bodyColor:'#fef9c3',accentColor:'#dc2626',pose:'stand',facing:'right',mood:'alert',speed:1}
   };
   function add(type){
    const p=animalPresets[type]||presets[type]||presets.human;
@@ -37,7 +48,7 @@
   function update(id,patch){
    const a=actors.find(x=>x.id===Number(id)); if(!a)return false;
    if(patch.action){a.pose=patch.action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','profile','mood','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location']) if(patch[k]!==undefined)a[k]=patch[k];
    if(patch.character)Object.assign(a,patch.character);
    return true;
   }
@@ -133,19 +144,20 @@
    ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';
   }
   function drawAnimal(a,t){
-   if(typeof root.NavaAnimalFigureRenderer==='function'){root.NavaAnimalFigureRenderer(ctx,{x:a.x,y:a.y,scale:a.scale||.65,pose:a.pose==='jump'?'leap':a.pose,facing:a.facing||'left',species:a.species,fur:a.fur||'#b87932'});return;}
-   const x=a.x,y=a.y,sc=a.scale||.65;ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.fillStyle=a.fur||'#b87932';
-   ctx.beginPath();ctx.ellipse(0,-25,28,17,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(24,-48,15,0,Math.PI*2);ctx.fill();
-   ctx.beginPath();ctx.moveTo(14,-59);ctx.lineTo(15,-78);ctx.lineTo(26,-61);ctx.fill();ctx.beginPath();ctx.moveTo(29,-60);ctx.lineTo(42,-76);ctx.lineTo(40,-55);ctx.fill();
-   ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(29,-50,2.4,0,Math.PI*2);ctx.fill();ctx.strokeStyle=a.fur||'#b87932';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-24,-29);ctx.quadraticCurveTo(-48,-54,-40,-67+Math.sin(t*8)*5);ctx.stroke();ctx.restore();
+   if(typeof root.NavaAnimalFigureRenderer==='function'){
+    root.NavaAnimalFigureRenderer(ctx,{x:a.x,y:a.y,scale:a.scale||1,pose:a.pose==='jump'?'leap':a.pose,facing:a.facing||'right',species:a.species,bodyColor:a.bodyColor||a.fur,accentColor:a.accentColor,mood:a.mood,phase:a.phase||t*4});
+   }
+   ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';
+   rounded(a.x-31,(a.y||FLOOR)-103,62,17,6,'rgba(15,23,42,.78)');
+   ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'حیوان',a.x,(a.y||FLOOR)-91);ctx.textAlign='start';
   }
   function draw(t,dt){
    // Paint rear actors first and foreground actors last, based on their floor position.
    for(const a of [...actors].sort((left,right)=>(left.y??FLOOR)-(right.y??FLOOR))){
-    const moving=a.pose==='walk'||a.pose==='run', rate=a.pose==='run'?8.5:4.2;
+    const moving=a.pose==='walk'||a.pose==='run', rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
     const original=a.x; if(moving)a.x=original+travel;
-    if(a.kind==='animal')drawAnimal(a,t);else drawHuman(a,t);
+    if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(3.5+(a.speed||1)*3);drawAnimal(a,t);}else drawHuman(a,t);
     a.x=original;
    }
   }
