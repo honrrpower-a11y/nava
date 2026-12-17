@@ -198,9 +198,9 @@ test('Canvas sandbox rejects partial human bodies and missing animal renders', (
 test('animal renderer is loaded and injected into the isolated drawing worker', () => {
   assert.ok(html.includes('canvas-animal-figure.js'));
   assert.ok(animalRenderer.includes('root.NavaAnimalFigureRenderer=drawAnimalFigure'));
-  assert.ok(animalRenderer.includes('const bird='));
-  assert.ok(animalRenderer.includes('const horse='));
-  assert.ok(animalRenderer.includes('const feline='));
+  assert.ok(animalRenderer.includes('function drawTail(ctx,a,x,y,dir,s,t)'));
+  assert.ok(animalRenderer.includes('function drawHeadAndProfileDetails(ctx,a,headX,headY,headR,dir,isProfile,s)'));
+  assert.ok(animalRenderer.includes('function drawAnimalFigure(ctx,o)'));
   assert.ok(sandbox.includes('animalRenderer:event.data.animalRenderer'));
   assert.ok(sandbox.includes('root.NavaAnimalFigureRenderer.toString()'));
   assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
@@ -213,7 +213,10 @@ test('NAVI routes character anatomy through the dedicated human and species-awar
   assert.ok(mainScript.includes('مشخصات واقعی شخصیت را از نقشه استخراج کن'));
   assert.ok(mainScript.includes('species را از نام گونه واقعی موجودیت بگیر'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
-  assert.ok(animalRenderer.includes('Head and muzzle proportions vary by family'));
+  assert.ok(animalRenderer.includes('function drawHeadAndProfileDetails'));
+  assert.ok(animalRenderer.includes("a.species==='fox'||a.species==='wolf'"));
+  assert.ok(animalRenderer.includes('quadraticCurveTo'));
+  assert.ok(animalRenderer.includes('drawTail(ctx,a'));
 });
 
 test('new figure renderers and isolated sandbox remain syntactically valid', () => {
