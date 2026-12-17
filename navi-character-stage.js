@@ -35,7 +35,7 @@
   function update(id,patch){
    const a=actors.find(x=>x.id===Number(id)); if(!a)return false;
    if(patch.action){a.pose=patch.action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','profile','mood','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','stethoscope','height','weight']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','profile','mood','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight']) if(patch[k]!==undefined)a[k]=patch[k];
    if(patch.character)Object.assign(a,patch.character);
    return true;
   }
@@ -110,7 +110,7 @@
     else{for(const ex of eyes)rounded(ex-6*w,eyeY-5*w,12*w,10*w,3*w,ctx.fillStyle,ctx.strokeStyle);ctx.beginPath();ctx.moveTo(x-3*w,eyeY);ctx.lineTo(x+3*w,eyeY);ctx.stroke();}
    }
    // Hats.
-   if(a.hat){if(a.label==='آشپز'||a.label==='سرآشپز'){rounded(x-head*.7,headY-head*1.7,head*1.4,head*.72,9,'#fff','#cbd5e1');rounded(x-head*.82,headY-head*.98,head*1.64,7,3,'#fff','#cbd5e1');}
+   if(a.hat){if(a.hatStyle==='chef'||a.label==='آشپز'||a.label==='سرآشپز'){rounded(x-head*.7,headY-head*1.7,head*1.4,head*.72,9,'#fff','#cbd5e1');rounded(x-head*.82,headY-head*.98,head*1.64,7,3,'#fff','#cbd5e1');}
     else{ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(x,headY-head*.55,head*.86,Math.PI,Math.PI*2);ctx.fill();rounded(x-head*.9,headY-head*.62,head*1.8,6,3,'#dc2626');}}
    // Character label.
    ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';
@@ -131,7 +131,7 @@
     a.x=original;
    }
   }
-  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,pose:a.pose}));}
+  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,pose:a.pose,x:a.x,y:a.y,profile:a.profile,height:a.height,weight:a.weight,mood:a.mood,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
   return Object.freeze({add,remove,update,draw,list});
  }
  root.NavaCharacterStage=Object.freeze({create});

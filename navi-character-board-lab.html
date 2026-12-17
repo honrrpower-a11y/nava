@@ -334,6 +334,40 @@
         <button class="btn-rec" type="button" onclick="removeStageActor()">حذف کاراکتر انتخاب‌شده</button>
       </div>
       <p class="desc" style="margin:4px 0 0">شخصیت‌ها با چهره، پوشش و تجهیزات متناسب ساخته می‌شوند؛ حرکتشان مستقل از گفتار است.</p>
+
+      <div class="panel" style="margin-top:12px;background:#0b1828;border-color:#315477">
+        <label>تنظیمات کامل کاراکتر انتخاب‌شده</label>
+        <div class="grid2">
+          <div><label for="actorProfile">زاویه نمایش</label><select id="actorProfile" onchange="syncSelectedActorControls()"><option value="front">تمام‌رخ</option><option value="left">نیم‌رخ چپ</option><option value="right">نیم‌رخ راست</option></select></div>
+          <div><label for="actorMood">حالت چهره</label><select id="actorMood" onchange="syncSelectedActorControls()"><option value="neutral">عادی</option><option value="happy">خوشحال</option><option value="friendly">مهربان</option><option value="serious">جدی</option><option value="focused">متمرکز</option><option value="excited">هیجان‌زده</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label for="actorPosition">موقعیت افقی صحنه</label><input id="actorPosition" type="range" min="40" max="760" value="400" oninput="syncSelectedActorControls()"></div>
+          <div><label for="actorHeight">قد: <output id="actorHeightValue">100٪</output></label><input id="actorHeight" type="range" min="65" max="145" value="100" oninput="syncSelectedActorControls()"></div>
+        </div>
+        <div class="grid2">
+          <div><label for="actorWeight">وزن/پهنای اندام: <output id="actorWeightValue">100٪</output></label><input id="actorWeight" type="range" min="65" max="155" value="100" oninput="syncSelectedActorControls()"></div>
+          <div><label for="actorHairStyle">مدل مو</label><select id="actorHairStyle" onchange="syncSelectedActorControls()"><option value="short">کوتاه</option><option value="long">بلند</option><option value="curly">فرفری</option><option value="spiky">سیخ</option><option value="bun">جمع‌شده</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label for="actorHairColor">رنگ مو</label><input id="actorHairColor" type="color" value="#292524" oninput="syncSelectedActorControls()"></div>
+          <div><label for="actorSkinColor">رنگ پوست</label><input id="actorSkinColor" type="color" value="#e8b99a" oninput="syncSelectedActorControls()"></div>
+        </div>
+        <div class="grid2">
+          <div><label for="actorShirtColor">رنگ لباس بالا</label><input id="actorShirtColor" type="color" value="#287b72" oninput="syncSelectedActorControls()"></div>
+          <div><label for="actorPantsColor">رنگ شلوار</label><input id="actorPantsColor" type="color" value="#263449" oninput="syncSelectedActorControls()"></div>
+        </div>
+        <div class="grid2">
+          <div><label for="actorEyeStyle">چشم‌ها</label><select id="actorEyeStyle" onchange="syncSelectedActorControls()"><option value="normal">معمولی</option><option value="big">درشت</option><option value="narrow">باریک</option><option value="happy">خندان</option><option value="sunglasses">عینک آفتابی</option></select></div>
+          <div><label for="actorGlasses">عینک</label><select id="actorGlasses" onchange="syncSelectedActorControls()"><option value="none">بدون عینک</option><option value="round">گرد</option><option value="sun">آفتابی</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label for="actorHat">کلاه</label><select id="actorHat" onchange="syncSelectedActorControls()"><option value="none">بدون کلاه</option><option value="cap">نقاب‌دار</option><option value="chef">آشپزی</option></select></div>
+          <div><label for="actorStethoscope">گوشی پزشکی</label><select id="actorStethoscope" onchange="syncSelectedActorControls()"><option value="off">ندارد</option><option value="on">دارد</option></select></div>
+        </div>
+        <p class="desc" style="margin:4px 0 0">این تنظیمات فقط روی کاراکتر انتخاب‌شده اعمال می‌شوند. قد و وزن، تناسب اندام را تغییر می‌دهند و موقعیت، جای کاراکتر را روی صحنه جابه‌جا می‌کند.</p>
+      </div>
+
     </div>
 
     <div class="export-row">
@@ -369,12 +403,54 @@
     actors.forEach(a=>{const option=document.createElement('option');option.value=a.id;option.textContent=a.label+' #'+a.id;select.appendChild(option);});
     if(actors.some(a=>String(a.id)===previous))select.value=previous;
   }
+
+  function syncSelectedActorControls(){
+    const id=document.getElementById('actorSelect').value;if(!id)return;
+    const value=(key)=>document.getElementById(key).value;
+    const patch={
+      profile:value('actorProfile'),
+      x:Number(value('actorPosition')),
+      height:Number(value('actorHeight'))/100,
+      weight:Number(value('actorWeight'))/100,
+      mood:value('actorMood'),
+      hairStyle:value('actorHairStyle'),
+      hairColor:value('actorHairColor'),
+      skinColor:value('actorSkinColor'),
+      shirtColor:value('actorShirtColor'),
+      pantsColor:value('actorPantsColor'),
+      eyeStyle:value('actorEyeStyle'),
+      glasses:value('actorGlasses')!=='none',
+      hat:value('actorHat')!=='none',
+      hatStyle:value('actorHat'),
+      stethoscope:value('actorStethoscope')==='on'
+    };
+    characterStage.update(id,patch);
+    document.getElementById('actorHeightValue').textContent=value('actorHeight')+'٪';
+    document.getElementById('actorWeightValue').textContent=value('actorWeight')+'٪';
+  }
+  function loadSelectedActorControls(){
+    const id=document.getElementById('actorSelect').value;
+    if(!id)return;
+    const actor=characterStage.list().find(a=>String(a.id)===String(id));if(!actor)return;
+    const set=(key,v)=>{const el=document.getElementById(key);if(el&&v!==undefined&&v!==null)el.value=v;};
+    set('actorProfile',actor.profile||'front');set('actorPosition',Math.round(actor.x||400));
+    set('actorHeight',Math.round((actor.height||1)*100));set('actorWeight',Math.round((actor.weight||1)*100));
+    set('actorMood',actor.mood||'neutral');set('actorHairStyle',actor.hairStyle||'short');
+    set('actorHairColor',actor.hairColor||'#292524');set('actorSkinColor',actor.skinColor||'#e8b99a');
+    set('actorShirtColor',actor.shirtColor||'#287b72');set('actorPantsColor',actor.pantsColor||'#263449');
+    set('actorEyeStyle',actor.eyeStyle||'normal');set('actorGlasses',actor.glasses?'round':'none');
+    set('actorHat',actor.hat?(actor.hatStyle||'cap'):'none');set('actorStethoscope',actor.stethoscope?'on':'off');
+    document.getElementById('actorHeightValue').textContent=document.getElementById('actorHeight').value+'٪';
+    document.getElementById('actorWeightValue').textContent=document.getElementById('actorWeight').value+'٪';
+  }
+
   function addStageActor(){
-    try{const id=characterStage.add(document.getElementById('actorType').value);refreshStageActorSelect();document.getElementById('actorSelect').value=String(id);document.getElementById('statusBar').textContent='کاراکتر جدید به صحنه اضافه شد؛ حرکتش مستقل است.';}
+    try{const id=characterStage.add(document.getElementById('actorType').value);refreshStageActorSelect();document.getElementById('actorSelect').value=String(id);loadSelectedActorControls();document.getElementById('statusBar').textContent='کاراکتر جدید به صحنه اضافه شد؛ حرکتش مستقل است.';}
     catch(e){document.getElementById('statusBar').textContent=e.message||'افزودن کاراکتر ناموفق بود.';}
   }
+  document.getElementById('actorSelect').addEventListener('change',loadSelectedActorControls);
   function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.update(id,{action:document.getElementById('actorAction').value});}
-  function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();}
+  function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();loadSelectedActorControls();}
 
   const state = {
     hair: 'short',
