@@ -56,17 +56,17 @@
     const earBaseY=headY-headR*.55;
     // Species-specific ears: floppy dog, pointed cat/wolf/fox, upright horse.
     if(species==='dog'){
+      // Low-set floppy ears, unlike the pointed upright wolf and cat ears.
       const side=isProfile?[-dir]:[-1,1];
-      side.forEach((v)=>{
-        ctx.fillStyle=a.bodyColor;
-        ctx.beginPath();
-        ctx.ellipse(headX+v*headR*.78,headY-headR*.05,headR*.30,headR*.58,v*.25,0,Math.PI*2);
-        ctx.fill();
-        ctx.fillStyle=a.accentColor;
-        ctx.beginPath();
-        ctx.ellipse(headX+v*headR*.78,headY+headR*.02,headR*.14,headR*.38,v*.25,0,Math.PI*2);
-        ctx.fill();
+      side.forEach(v=>{
+        ctx.fillStyle=a.bodyColor;ctx.beginPath();
+        ctx.ellipse(headX+v*headR*.88,headY+headR*.12,headR*.34,headR*.62,v*.38,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=a.accentColor;ctx.beginPath();
+        ctx.ellipse(headX+v*headR*.88,headY+headR*.20,headR*.16,headR*.40,v*.38,0,Math.PI*2);ctx.fill();
       });
+    }else if(species==='bear'){
+      const ears=isProfile?[headX-dir*headR*.62]:[headX-headR*.68,headX+headR*.68];
+      ears.forEach(ex=>{ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.arc(ex,earBaseY,headR*.30,0,Math.PI*2);ctx.fill();ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.arc(ex,earBaseY,headR*.16,0,Math.PI*2);ctx.fill();});
     }else if(species==='horse'){
       const ears=isProfile?[headX-dir*5*s]:[headX-8*s,headX+8*s];
       ears.forEach((ex,i)=>{
@@ -240,8 +240,18 @@
         ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(0,bodyY,bodyW*.49,bodyH*.62,0,0,Math.PI*2);ctx.fill();
         ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.ellipse(0,bodyY+bodyH*.35,bodyW*.22,bodyH*.18,0,0,Math.PI*2);ctx.fill();
       }else if(species==='wolf'){
-        ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(0,bodyY,bodyW*.5,bodyH*.47,0,0,Math.PI*2);ctx.fill();
-        ctx.beginPath();ctx.moveTo(dir*bodyW*.2,bodyY-bodyH*.5);ctx.lineTo(dir*bodyW*.52,bodyY-bodyH*1.0);ctx.lineTo(dir*bodyW*.62,bodyY-bodyH*.1);ctx.closePath();ctx.fill();
+        // Lean, deep-chested runner with a raised shoulder and angular haunch.
+        ctx.fillStyle=a.bodyColor;ctx.beginPath();
+        ctx.moveTo(-bodyW*.52,bodyY+2);ctx.quadraticCurveTo(-bodyW*.48,bodyY-bodyH*.55,-bodyW*.12,bodyY-bodyH*.48);
+        ctx.lineTo(bodyW*.22,bodyY-bodyH*.78);ctx.lineTo(bodyW*.48,bodyY-bodyH*.38);
+        ctx.quadraticCurveTo(bodyW*.58,bodyY+bodyH*.12,bodyW*.28,bodyY+bodyH*.48);
+        ctx.lineTo(-bodyW*.30,bodyY+bodyH*.38);ctx.closePath();ctx.fill();
+        ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.ellipse(dir*bodyW*.27,bodyY+bodyH*.10,bodyW*.16,bodyH*.36,0,0,Math.PI*2);ctx.fill();
+      }else if(species==='bear'){
+        // Bear: barrel-shaped torso, high shoulder hump and short heavy limbs.
+        ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(0,bodyY,bodyW*.56,bodyH*.58,0,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.ellipse(-dir*bodyW*.18,bodyY-bodyH*.30,bodyW*.34,bodyH*.36,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.ellipse(dir*bodyW*.42,bodyY+bodyH*.12,bodyW*.16,bodyH*.20,0,0,Math.PI*2);ctx.fill();
       }
       ctx.strokeStyle=a.bodyColor;ctx.lineCap='round';
       const legBaseY=-2;
