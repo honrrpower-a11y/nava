@@ -55,7 +55,13 @@
     const species=a.species;
     const earBaseY=headY-headR*.55;
     // Species-specific ears: floppy dog, pointed cat/wolf/fox, upright horse.
-    if(species==='dog'){
+    if(species==='rabbit'){
+      const ears=isProfile?[headX-dir*3*s]:[headX-5*s,headX+5*s];
+      ears.forEach((ex,i)=>{const tilt=isProfile?-dir:(i===0?-.12:.12);ctx.save();ctx.translate(ex,earBaseY-8*s);ctx.rotate(tilt);ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(0,-17*s,6*s,22*s,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.ellipse(0,-17*s,2.7*s,15*s,0,0,Math.PI*2);ctx.fill();ctx.restore();});
+    }else if(species==='sheep'){
+      const ears=isProfile?[headX-dir*headR*.72]:[headX-headR*.78,headX+headR*.78];
+      ears.forEach(ex=>{ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(ex,earBaseY+5*s,8*s,4*s,0,0,Math.PI*2);ctx.fill();});
+    }else if(species==='dog'){
       // Low-set floppy ears, unlike the pointed upright wolf and cat ears.
       const side=isProfile?[-dir]:[-1,1];
       side.forEach(v=>{
@@ -110,9 +116,9 @@
     ctx.fill();
 
     // Muzzle is visible in both profile and front views.
-    if(['fox','wolf','lion','bear','dog','horse','cat'].includes(species)){
-      const len=(species==='horse'?27:species==='wolf'?23:species==='fox'?21:species==='dog'?18:species==='cat'?13:15)*s;
-      const mh=(species==='horse'?13:species==='dog'?15:species==='bear'?14:10)*s;
+    if(['fox','wolf','lion','bear','dog','horse','cat','sheep'].includes(species)){
+      const len=(species==='horse'?27:species==='wolf'?23:species==='fox'?21:species==='dog'?18:species==='cat'?13:species==='sheep'?11:15)*s;
+      const mh=(species==='horse'?13:species==='dog'?15:species==='bear'?14:species==='sheep'?9:10)*s;
       const muzzleY=headY+(species==='horse'?headR*.25:headR*.12);
       let mx;
       if(isProfile)mx=dir>0?headX+headR*.35:headX-headR*.35-len;
@@ -199,6 +205,16 @@
       ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(hx+dir*5,hy-3,1.8,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#ef4444';ctx.lineWidth=2;ctx.beginPath();
       ctx.moveTo(hx+dir*15,hy+2);ctx.lineTo(hx+dir*26,hy+2+Math.sin(t*16)*3);ctx.stroke();
+    }else if(species==='chicken'){
+      // Grounded chicken: compact feathered body, folded wing, comb, beak and legs.
+      ctx.strokeStyle='#d97706';ctx.lineWidth=4;ctx.lineCap='round';
+      for(const lx of [-9,9]){ctx.beginPath();ctx.moveTo(lx,-7);ctx.lineTo(lx+(lx<0?-2:2),-1);ctx.lineTo(lx+(lx<0?-7:7),1);ctx.moveTo(lx+(lx<0?-2:2),-1);ctx.lineTo(lx+(lx<0?4:-4),1);ctx.stroke();}
+      ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(0,-27,31,23,-.08,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.ellipse(-dir*5,-28,17,12,-.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.moveTo(dir*12,-42);ctx.quadraticCurveTo(dir*23,-57,dir*29,-48);ctx.lineTo(dir*22,-32);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(dir*23,-56,5,0,Math.PI*2);ctx.arc(dir*29,-53,4,0,Math.PI*2);ctx.arc(dir*17,-52,4,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.moveTo(dir*34,-43);ctx.lineTo(dir*47,-38);ctx.lineTo(dir*34,-34);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(dir*27,-45,2.5,0,Math.PI*2);ctx.fill();
     }else if(species==='eagle'||species==='bird'){
       const hoverY=-(species==='eagle'?54:36)+Math.sin(a.phase)*4;
       ctx.strokeStyle='#f59e0b';ctx.lineWidth=3.5;ctx.beginPath();
@@ -223,8 +239,8 @@
       ctx.fillStyle=a.accentColor;ctx.strokeStyle='#14532d';ctx.lineWidth=2.5;
       ctx.beginPath();ctx.arc(0,-12,28,Math.PI,Math.PI*2);ctx.closePath();ctx.fill();ctx.stroke();
     }else{
-      const bodyW=species==='horse'?78:species==='wolf'?67:species==='dog'?62:species==='cat'?48:species==='bear'?68:species==='lion'?68:54;
-      const bodyH=species==='horse'?31:species==='wolf'?31:species==='dog'?39:species==='cat'?25:species==='bear'?46:species==='lion'?39:34;
+      const bodyW=species==='horse'?78:species==='wolf'?67:species==='dog'?62:species==='cat'?48:species==='bear'?68:species==='lion'?68:species==='rabbit'?43:species==='sheep'?64:54;
+      const bodyH=species==='horse'?31:species==='wolf'?31:species==='dog'?39:species==='cat'?25:species==='bear'?46:species==='lion'?39:species==='rabbit'?27:species==='sheep'?43:34;
       const bodyY=-24-bodyH/2+Math.abs(Math.sin(a.phase))*2.5;
       drawTail(ctx,a,-dir*(bodyW/2-2),bodyY,dir,1,t);
 
@@ -241,6 +257,13 @@
       }else if(species==='dog'){
         ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(0,bodyY,bodyW*.49,bodyH*.62,0,0,Math.PI*2);ctx.fill();
         ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.ellipse(0,bodyY+bodyH*.35,bodyW*.22,bodyH*.18,0,0,Math.PI*2);ctx.fill();
+      }else if(species==='rabbit'){
+        ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(-dir*bodyW*.08,bodyY,bodyW*.52,bodyH*.58,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.ellipse(-dir*bodyW*.42,bodyY+bodyH*.38,bodyW*.23,bodyH*.23,0,0,Math.PI*2);ctx.fill();
+      }else if(species==='sheep'){
+        ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(0,bodyY,bodyW*.55,bodyH*.58,0,0,Math.PI*2);ctx.fill();
+        for(let i=0;i<9;i++){const ang=Math.PI*2*i/9;ctx.beginPath();ctx.arc(Math.cos(ang)*bodyW*.43,bodyY+Math.sin(ang)*bodyH*.40,10,0,Math.PI*2);ctx.fill();}
+        ctx.fillStyle=a.accentColor;ctx.beginPath();ctx.ellipse(dir*bodyW*.43,bodyY-bodyH*.22,bodyW*.18,bodyH*.34,dir*.15,0,Math.PI*2);ctx.fill();
       }else if(species==='wolf'){
         // Lean, deep-chested runner with a raised shoulder and angular haunch.
         ctx.fillStyle=a.bodyColor;ctx.beginPath();
@@ -276,8 +299,8 @@
       else if(species!=='dog')rRect(ctx,-bodyW/2,bodyY-bodyH/2,bodyW,bodyH,16);
       if(species!=='dog')ctx.fill();
       const headX=isProfile?dir*(bodyW*(species==='horse'?.45:.45)):0;
-      const headY=bodyY-(species==='horse'?bodyH*.7:bodyH*.42);
-      const headR=species==='horse'?17:species==='cat'?16:species==='wolf'?19:species==='dog'?18:19;
+      const headY=bodyY-(species==='horse'?bodyH*.7:species==='sheep'?bodyH*.50:bodyH*.42);
+      const headR=species==='horse'?17:species==='cat'?16:species==='wolf'?19:species==='dog'?18:species==='rabbit'?15:species==='sheep'?16:19;
       drawHeadAndProfileDetails(ctx,a,headX,headY,headR,dir,isProfile,1);
     }
 
