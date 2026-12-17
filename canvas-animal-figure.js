@@ -122,6 +122,8 @@
       if(species==='horse'){
         ctx.moveTo(mx+len*.18,muzzleY-mh*.35);ctx.quadraticCurveTo(mx+len*.55,muzzleY-mh*.72,mx+len,muzzleY-mh*.15);
         ctx.lineTo(mx+len,muzzleY+mh*.42);ctx.quadraticCurveTo(mx+len*.48,muzzleY+mh*.72,mx,muzzleY+mh*.25);ctx.closePath();
+      }else if(species==='bear'){
+        ctx.ellipse(mx+len*.48,muzzleY,len*.58,mh*.78,0,0,Math.PI*2);
       }else if(species==='cat'||species==='wolf'||species==='fox'){
         ctx.moveTo(mx,muzzleY-mh*.35);ctx.quadraticCurveTo(mx+len*.55,muzzleY-mh*.85,mx+len,muzzleY);
         ctx.quadraticCurveTo(mx+len*.55,muzzleY+mh*.5,mx,muzzleY+mh*.25);ctx.closePath();
@@ -256,12 +258,12 @@
       ctx.strokeStyle=a.bodyColor;ctx.lineCap='round';
       const legBaseY=-2;
       const legXs=species==='horse'?[-.34,-.2,.22,.36]:[-.34,-.17,.16,.34];
-      const legWidth=species==='horse'?6:species==='cat'?5:species==='dog'?10:species==='wolf'?7:8;
+      const legWidth=species==='horse'?6:species==='cat'?4:species==='dog'?11:species==='wolf'?6:species==='bear'?14:8;
       ctx.lineWidth=legWidth;
       legXs.forEach((offsetRatio,idx)=>{
         const lx=bodyW*offsetRatio;
         const swing=(idx%2===0?1:-1)*step*(species==='horse'?1.25:1);
-        const kneeY=species==='horse'?-19:species==='cat'?-13:-10;
+        const kneeY=species==='horse'?-19:species==='cat'?-15:species==='bear'?-7:species==='wolf'?-13:-10;
         ctx.beginPath();ctx.moveTo(lx,bodyY+bodyH*.25);
         ctx.lineTo(lx+swing*.55,kneeY);ctx.lineTo(lx+swing,legBaseY);ctx.stroke();
         ctx.fillStyle=species==='horse'?'#292524':a.bodyColor;
