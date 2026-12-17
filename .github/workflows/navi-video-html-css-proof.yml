@@ -1,0 +1,41 @@
+name: NAVI HTML CSS Browser Proof
+
+on:
+  pull_request:
+    paths:
+      - "video-engine/navi-studio/**"
+      - "tests/navi-video-html-css.browser.test.mjs"
+      - "tests/navi-video-subject-graphics.browser.test.mjs"
+      - ".github/workflows/navi-video-html-css-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  html-css-browser-proof:
+    name: Render and inspect the 1080x1920 HTML/CSS scene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NAVA_GRAPHICS_PROOF_DIR: /tmp/nava-graphics-proof
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run real Chromium render proof
+        run: node --test tests/*.browser.test.mjs
+      - name: Upload rendered scene and browser metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: navi-html-css-and-subject-graphics-browser-proof
+          path: /tmp/nava-graphics-proof/*
+          if-no-files-found: error
+          retention-days: 14
