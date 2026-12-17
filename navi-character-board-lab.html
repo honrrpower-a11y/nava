@@ -215,6 +215,13 @@
       متنی بنویسید تا کاراکتر روی تخته سفید بنویسد، یا با فرمان متنی/صوتی ظاهر کاراکتر، سگ همراه و صحنه را تغییر دهید.
     </p>
 
+    <label for="boardMode">حالت تخته سفید:</label>
+    <select id="boardMode" onchange="setBoardMode(this.value)">
+      <option value="write">نوشتن روی تخته</option>
+      <option value="select">انتخاب و جابه‌جایی تخته</option>
+      <option value="view">فقط نمایش</option>
+    </select>
+    <p class="desc" id="boardModeHint">در حالت نوشتن، روی تخته بزن تا متن نمایش داده شود.</p>
     <label for="boardInput">✍️ متن برای نوشتن روی تخته:</label>
     <div class="cmd-box">
       <input type="text" id="boardInput" value="امروز یک قدم کوچک برای سلامتی بردار!" placeholder="متن دلخواه را بنویسید..." onkeydown="if(event.key==='Enter') startBoardWriting()" />
