@@ -382,6 +382,19 @@ function characterRendererRequirements(plan){
   animal:entities.some(e=>animalPattern.test([e?.kind,e?.name,e?.visualDescription].filter(Boolean).join(' ')))
  };
 }
+function animalRenderSpecs(plan){
+ const pattern=/animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
+ const speciesOf=value=>{
+  const s=String(value||'').toLowerCase();
+  const map=[[/\\b(cat|گربه)\\b/,'cat'],[/\\b(dog|سگ)\\b/,'dog'],[/\\b(wolf|گرگ)\\b/,'wolf'],[/\\b(fox|روباه)\\b/,'fox'],[/\\b(horse|اسب)\\b/,'horse'],[/\\b(bear|خرس)\\b/,'bear'],[/\\b(rabbit|خرگوش)\\b/,'rabbit'],[/\\b(lion|شیر)\\b/,'lion'],[/\\b(sheep|گوسفند)\\b/,'sheep'],[/\\b(chicken|hen|مرغ)\\b/,'chicken'],[/\\b(snake|مار)\\b/,'snake'],[/\\b(turtle|لاک‌پشت)\\b/,'turtle'],[/\\b(eagle|عقاب)\\b/,'eagle'],[/\\b(bird|پرنده)\\b/,'bird']];
+  return (map.find(([re])=>re.test(s))||[])[1]||'dog';
+ };
+ return (Array.isArray(plan&&plan.entities)?plan.entities:[]).filter(e=>pattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' '))).map((e,index)=>{
+  const p=e.position||{},x=Number(p.x)||0,y=Number(p.y)||0,w=Number(p.width)||220,h=Number(p.height)||180;
+  const scale=Math.max(.45,Math.min(2.2,Math.min(w/105,h/92)));
+  return {x:Number((x+w/2).toFixed(2)),y:Number((y+h*.78).toFixed(2)),scale:Number(scale.toFixed(3)),species:speciesOf([e.kind,e.name,e.visualDescription].join(' ')),pose:'stand',facing:'right',fur:'#9b7653'};
+ });
+}
 function animalRendererInstruction(plan){
  const entities=Array.isArray(plan&&plan.entities)?plan.entities:[];
  const pattern=/animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
@@ -459,7 +472,7 @@ async function repairCanvasCode(userPrompt,code,error,auth,plan){
   'طرح قبلی هنگام اجرای Canvas با این خطا روبه‌رو شد: '+String(error.message||error).slice(0,350),
   'بر اساس نقشهٔ معنایی زیر، کد کامل JavaScript تازه و اصلاح‌شده بساز. همهٔ اشیاء، روابط مکانی، لایه‌های مستقل و ترکیب‌بندی قابل مشاهده را حفظ کن. فقط کد اجرایی برگردان.',
   'اگر نقشه انسان دارد، حتماً از drawHumanCharacter(ctx, options) استفاده کن؛ اگر حیوان دارد از drawAnimalFigure(ctx, options). طراحی دستی بدن یا اندام جایگزین نیست.',
-  animalRendererInstruction(plan),
+  'رندر حیوان‌ها پس از اجرای کد توسط Sandbox و بر اساس نقشه اجرا می‌شود؛ drawAnimalFigure را مستقیماً فراخوانی نکن.',
   'نقشه: '+JSON.stringify(compact),
   'موضوع: '+String(userPrompt||'').slice(0,500)
  ].join('\\n\\n');
@@ -883,7 +896,7 @@ async function renderStoryboardBaseWithRetry(basePrompt,auth){
    if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=await requestNaviAnalysis(basePrompt,auth);}
    lastStage='تولید کد تصویر پایه';
    lastStage='تولید و رسم تصویر پایه از مسیر یکپارچه';
-    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeInstruction(basePrompt,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas)});
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeInstruction(basePrompt,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:animalRenderSpecs(basePlan)})});
    const imageUrl=baseCanvas.toDataURL('image/png');
    if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر پایه شخصیت و محیط خالی است.');
    return {plan:basePlan,canvas:baseCanvas,imageUrl};
@@ -908,12 +921,12 @@ async function renderStoryboardCharacterLayers(basePrompt,plan,auth){
     ? 'فقط سوژه‌های اصلی و تکرارشونده پیش‌زمینه را مطابق نقشه معنایی رسم کن؛ اگر سوژه پیش‌زمینه‌ای برای جداسازی وجود ندارد، لایه را کاملاً شفاف و خالی برگردان. محیط را رسم نکن.'
     : 'فقط محیط و عناصر ثابت پس‌زمینه را مطابق نقشه معنایی بازسازی کن؛ سوژه‌های پیش‌زمینه را رسم نکن. ناحیه پشت سوژه‌ها را با ادامه طبیعی محیط کامل کن تا با جابه‌جایی لایه پیش‌زمینه حفره ایجاد نشود.',
    'ترکیب این دو لایه باید تصویر پایه را بازسازی کند. مختصات، اندازه، رنگ و جای اجزا با تصویر پایه یکسان باشد. نقشه معنایی: '+planText,
-   foreground?[characterRendererContract(),animalRendererInstruction(plan)].join('\\n\\n'):'لایه پس‌زمینه شامل شخصیت انسانی یا حیوانی نیست؛ اگر در نقشه چنین موجودی به‌عنوان محیط وجود دارد، از renderer گونه‌محور استفاده کن و فرم آن را با اشکال هندسی جایگزین نکن.',
+   foreground?characterRendererContract()+'\\n\\nرندر حیوان‌ها پس از اجرای کد توسط Sandbox و بر اساس نقشه اجرا می‌شود؛ drawAnimalFigure را مستقیماً فراخوانی نکن.':'لایه پس‌زمینه شامل شخصیت انسانی یا حیوانی نیست؛ اگر در نقشه چنین موجودی به‌عنوان محیط وجود دارد، از renderer گونه‌محور استفاده کن و فرم آن را با اشکال هندسی جایگزین نکن.':'لایه پس‌زمینه شامل شخصیت انسانی یا حیوانی نیست؛ اگر در نقشه چنین موجودی به‌عنوان محیط وجود دارد، از renderer گونه‌محور استفاده کن و فرم آن را با اشکال هندسی جایگزین نکن.',
    'شرح پایه: '+String(basePrompt||'').slice(0,1200),
    'از Canvas API و منحنی‌های Bézier استفاده کن؛ از SVG، تصویر خارجی، شبکه، window و document استفاده نکن. فقط JavaScript اجرایی برگردان.'
   ].join('\\n\\n');
   const layer=document.createElement('canvas');layer.width=1000;layer.height=1000;
-   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(instruction,auth),validate:code=>{if(foreground)validateCharacterRendererUsage(code,plan)},render:code=>window.NavaCanvasCodeSandbox.render(code,layer)});
+   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(instruction,auth),validate:code=>{if(foreground)validateCharacterRendererUsage(code,plan)},render:code=>window.NavaCanvasCodeSandbox.render(code,layer,{animalEntities:foreground?animalRenderSpecs(plan):[]})});
   const data=layer.getContext('2d').getImageData(0,0,1000,1000).data;
   let count=0;for(let i=3;i<data.length;i+=64)if(data[i]>8)count++;
   if(count<90&&!foreground)throw new Error('لایه محیط و پس‌زمینه تقریباً خالی است.');
@@ -1080,7 +1093,7 @@ design.addEventListener('click',async()=>{
    assess:plan=>window.NavaCanvasCompositionBrain.assessVisualPlan(plan),
    compose:(prompt,plan,session)=>requestCanvasCode(makeInstruction(prompt,plan),session),
    validate:(code,plan)=>validateCharacterRendererUsage(code,plan),
-   render:async code=>{await window.NavaCanvasCodeSandbox.render(code,canvas);currentPlan=null;},
+   render:async (code,plan)=>{await window.NavaCanvasCodeSandbox.render(code,canvas,{animalEntities:animalRenderSpecs(plan)});currentPlan=null;},
    repair:repairCanvasCode,
    onStage:stage=>{
     if(stage==='analysis')setStatus('مرحله ۱: NAVI در حال فهم موضوع، سوژه‌ها و روابط واقعی است...');
