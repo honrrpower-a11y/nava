@@ -215,6 +215,13 @@
       متنی بنویسید تا کاراکتر روی تخته سفید بنویسد، یا با فرمان متنی/صوتی ظاهر کاراکتر، سگ همراه و صحنه را تغییر دهید.
     </p>
 
+    <label for="boardMode">حالت تخته سفید:</label>
+    <select id="boardMode" onchange="setBoardMode(this.value)">
+      <option value="write">نوشتن روی تخته</option>
+      <option value="select">انتخاب و جابه‌جایی تخته</option>
+      <option value="view">فقط نمایش</option>
+    </select>
+    <p class="desc" id="boardModeHint">در حالت نوشتن، روی تخته بزن تا متن نمایش داده شود.</p>
     <label for="boardInput">✍️ متن برای نوشتن روی تخته:</label>
     <div class="cmd-box">
       <input type="text" id="boardInput" value="امروز یک قدم کوچک برای سلامتی بردار!" placeholder="متن دلخواه را بنویسید..." onkeydown="if(event.key==='Enter') startBoardWriting()" />
@@ -347,6 +354,7 @@
         </div>
         <div class="grid2">
           <div><label for="actorWeight">وزن/پهنای اندام: <output id="actorWeightValue">100٪</output></label><input id="actorWeight" type="range" min="65" max="155" value="100" oninput="syncSelectedActorControls()"></div>
+          <div><label for="actorScale">اندازه کلی شخصیت: <output id="actorScaleValue">۱۰۰٪</output></label><input id="actorScale" type="range" min="75" max="155" value="100" oninput="syncSelectedActorControls()"></div>
           <div><label for="actorHairStyle">مدل مو</label><select id="actorHairStyle" onchange="syncSelectedActorControls()"><option value="short">کوتاه</option><option value="long">بلند</option><option value="curly">فرفری</option><option value="spiky">سیخ</option><option value="bun">جمع‌شده</option></select></div>
         </div>
         <div class="grid2">
@@ -411,6 +419,7 @@
       profile:value('actorProfile'),
       x:Number(value('actorPosition')),
       height:Number(value('actorHeight'))/100,
+      scale:Number(value('actorScale'))/100,
       weight:Number(value('actorWeight'))/100,
       mood:value('actorMood'),
       hairStyle:value('actorHairStyle'),
@@ -427,6 +436,7 @@
     characterStage.update(id,patch);
     document.getElementById('actorHeightValue').textContent=value('actorHeight')+'٪';
     document.getElementById('actorWeightValue').textContent=value('actorWeight')+'٪';
+    document.getElementById('actorScaleValue').textContent=value('actorScale')+'٪';
   }
   function loadSelectedActorControls(){
     const id=document.getElementById('actorSelect').value;
@@ -434,7 +444,7 @@
     const actor=characterStage.list().find(a=>String(a.id)===String(id));if(!actor)return;
     const set=(key,v)=>{const el=document.getElementById(key);if(el&&v!==undefined&&v!==null)el.value=v;};
     set('actorProfile',actor.profile||'front');set('actorPosition',Math.round(actor.x||400));
-    set('actorHeight',Math.round((actor.height||1)*100));set('actorWeight',Math.round((actor.weight||1)*100));
+    set('actorHeight',Math.round((actor.height||1)*100));set('actorWeight',Math.round((actor.weight||1)*100));set('actorScale',Math.round((actor.scale||1)*100));
     set('actorMood',actor.mood||'neutral');set('actorHairStyle',actor.hairStyle||'short');
     set('actorHairColor',actor.hairColor||'#292524');set('actorSkinColor',actor.skinColor||'#e8b99a');
     set('actorShirtColor',actor.shirtColor||'#287b72');set('actorPantsColor',actor.pantsColor||'#263449');
@@ -442,6 +452,7 @@
     set('actorHat',actor.hat?(actor.hatStyle||'cap'):'none');set('actorStethoscope',actor.stethoscope?'on':'off');
     document.getElementById('actorHeightValue').textContent=document.getElementById('actorHeight').value+'٪';
     document.getElementById('actorWeightValue').textContent=document.getElementById('actorWeight').value+'٪';
+    document.getElementById('actorScaleValue').textContent=document.getElementById('actorScale').value+'٪';
   }
 
   function addStageActor(){
@@ -451,6 +462,14 @@
   document.getElementById('actorSelect').addEventListener('change',loadSelectedActorControls);
   function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.update(id,{action:document.getElementById('actorAction').value});}
   function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();loadSelectedActorControls();}
+
+  const boardInteraction = { mode:'write', selected:false, dragging:false, pointerId:null, offsetX:0, offsetY:0, x:75, y:100 };
+  function setBoardMode(mode){
+    boardInteraction.mode=mode;boardInteraction.selected=false;
+    const hint=document.getElementById('boardModeHint');
+    hint.textContent=mode==='select'?'تخته را لمس کن و بکش تا جابه‌جا شود.':mode==='view'?'تخته فقط نمایش داده می‌شود و تعاملی نیست.':'روی تخته بزن تا متن نوشته شود.';
+    canvas.style.cursor=mode==='select'?'grab':mode==='view'?'default':'pointer';
+  }
 
   const state = {
     hair: 'short',
@@ -783,13 +802,32 @@
     rec.start();
   }
 
+  // Whiteboard selection/drag is isolated from character interactions.
+  canvas.addEventListener('pointerdown',(e)=>{
+    if(boardInteraction.mode!=='select')return;
+    const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;
+    if(x>=boardInteraction.x&&x<=boardInteraction.x+350&&y>=boardInteraction.y&&y<=boardInteraction.y+230){
+      boardInteraction.selected=true;boardInteraction.dragging=true;boardInteraction.pointerId=e.pointerId;
+      boardInteraction.offsetX=x-boardInteraction.x;boardInteraction.offsetY=y-boardInteraction.y;
+      canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';e.preventDefault();
+    }else{boardInteraction.selected=false;}
+  });
+  canvas.addEventListener('pointermove',(e)=>{
+    if(!boardInteraction.dragging||boardInteraction.pointerId!==e.pointerId)return;
+    const r=canvas.getBoundingClientRect();boardInteraction.x=Math.max(0,Math.min(canvas.width-350,(e.clientX-r.left)*canvas.width/r.width-boardInteraction.offsetX));
+    boardInteraction.y=Math.max(0,Math.min(canvas.height-260,(e.clientY-r.top)*canvas.height/r.height-boardInteraction.offsetY));
+  });
+  function stopBoardDrag(e){if(boardInteraction.pointerId===e.pointerId){boardInteraction.dragging=false;boardInteraction.pointerId=null;canvas.style.cursor='grab';}}
+  canvas.addEventListener('pointerup',stopBoardDrag);canvas.addEventListener('pointercancel',stopBoardDrag);
+
   // کلیک مستقیم روی تخته، کاراکتر یا سگ در بوم
   canvas.addEventListener('click', (e) => {
+    if(boardInteraction.mode==='select'||boardInteraction.mode==='view')return;
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (canvas.width / rect.width);
     const y = (e.clientY - rect.top) * (canvas.height / rect.height);
 
-    if (x >= 70 && x <= 440 && y >= 95 && y <= 345) {
+    if (x >= boardInteraction.x && x <= boardInteraction.x+350 && y >= boardInteraction.y && y <= boardInteraction.y+230) {
       startBoardWriting(state.boardText);
     } else if (x > 580) {
       state.dogJumpTimer = 1.5;
@@ -1019,8 +1057,8 @@
   }
 
   function drawWhiteboard(dt) {
-    const bx = 75;
-    const by = 100;
+    const bx = boardInteraction.x;
+    const by = boardInteraction.y;
     const bw = 350;
     const bh = 230;
 
@@ -1062,6 +1100,9 @@
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+    if(boardInteraction.selected&&boardInteraction.mode==='select'){
+      ctx.save();ctx.strokeStyle='#f59e0b';ctx.lineWidth=4;ctx.setLineDash([9,5]);ctx.strokeRect(bx-7,by-7,bw+14,bh+14);ctx.setLineDash([]);ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(bx+bw,by,7,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
 
     // محاسبه متن ظاهرشده به صورت حرف‌به‌حرف
     const totalChars = state.boardText.length;
