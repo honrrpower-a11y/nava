@@ -96,7 +96,7 @@ function assessVisualPlan(plan){
  const people=entities.filter(e=>/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|کودک|آشپز/i.test([e.kind,e.name,e.visualDescription].filter(Boolean).join(' ')));
  const incompletePeople=people.filter(e=>!Array.isArray(e.parts)||e.parts.length<6);
  if(incompletePeople.length){issues.push('برای '+incompletePeople.map(e=>e.name).join('، ')+' اجزای بدن و نقاط اتصال به‌اندازه کافی توصیف نشده است.');score-=Math.min(18,incompletePeople.length*9)}
- const shouldRevise=!primary||subjectRatio<0.035||relations.length<1;
+ const shouldRevise=!primary||subjectRatio<0.035||relations.length<1||incompletePeople.length>0;
  const correction=shouldRevise?'بازبینی کیفیت ترکیب‌بندی: '+issues.join(' ')+' سوژه اصلی را بزرگ و خوانا قرار بده، محیط را از سوژه جدا کن، و روابط مکانی واقعی و قابل مشاهده را حفظ کن. همان موضوع کاربر را اصلاح کن و فقط نقشه JSON معتبر را برگردان.':'';
  return {score:clamp(score,0,100),issues,shouldRevise,subjectEntityId:primary&&primary.id||null,subjectRatio:Number(subjectRatio.toFixed(3)),entityCount:entities.length,relationCount:relations.length,correction};
 }
