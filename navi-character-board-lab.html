@@ -246,6 +246,97 @@
       max-width: 560px;
       text-align: center;
     }
+
+    /* Final mobile overrides: keep these AFTER base component styles. */
+    @media (max-width: 650px) {
+      html, body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
+      }
+
+      body { padding: 8px; }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+        gap: 10px;
+      }
+
+      .app > .panel,
+      .app > .stage {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .panel { padding: 10px; border-radius: 12px; }
+
+      .grid2,
+      .export-row {
+        display: grid;
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .grid2 > *,
+      .export-row > * {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .cmd-box {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        min-width: 0;
+        gap: 6px;
+      }
+
+      .cmd-box input,
+      .cmd-box textarea,
+      .cmd-box select {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        flex: 1 1 100%;
+      }
+
+      .cmd-box button {
+        max-width: 100%;
+        white-space: normal;
+      }
+
+      .chips {
+        width: 100%;
+        max-width: 100%;
+        flex-wrap: wrap;
+      }
+
+      .chip {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      .stage {
+        width: 100%;
+        min-width: 0;
+        align-items: stretch;
+      }
+
+      canvas,
+      .status {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      canvas { height: auto; }
+    }
   </style>
 </head>
 <body>
