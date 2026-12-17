@@ -1,0 +1,40 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+global.window = {};
+require('../canvas-code-sandbox.js');
+require('../canvas-animal-figure.js');
+
+test('CanvasGradient.fill() is normalized to ctx.fillStyle plus ctx.fill()', () => {
+  const input = 'const innerGrad = ctx.createRadialGradient(0,0,1,0,0,20); ctx.beginPath(); ctx.arc(0,0,20,0,Math.PI*2); innerGrad.fill();';
+  const output = window.NavaCanvasCodeSandbox.normalizeCanvasGradientFillCalls(input);
+  assert.match(output, /ctx\.fillStyle=innerGrad;ctx\.fill\(\)/);
+  assert.doesNotMatch(output, /innerGrad\.fill\s*\(/);
+});
+
+test('ordinary path and context fill calls are not rewritten', () => {
+  const input = 'ctx.fill(); path.fill(); const gradient=ctx.createLinearGradient(0,0,1,1); gradient.fill();';
+  const output = window.NavaCanvasCodeSandbox.normalizeCanvasGradientFillCalls(input);
+  assert.match(output, /ctx\.fill\(\)/);
+  assert.match(output, /path\.fill\(\)/);
+  assert.match(output, /ctx\.fillStyle=gradient;ctx\.fill\(\)/);
+});
+
+test('animal renderer bundle includes its lexical helpers and can be evaluated', () => {
+  const bundle = window.NavaAnimalFigureRendererBundle;
+  assert.equal(typeof bundle, 'string');
+  assert.match(bundle, /function drawTail/);
+  assert.match(bundle, /function drawHeadAndProfileDetails/);
+  assert.match(bundle, /function rRect/);
+  const renderer = new Function(bundle)();
+  assert.equal(typeof renderer, 'function');
+  assert.equal(renderer.name, 'drawAnimalFigure');
+});
+
+test('sandbox distinguishes attempted animal calls from missing calls', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
+  assert.match(source, /animalRenderAttempts\+\+/);
+  assert.match(source, /animalRenderAttempts===0/);
+  assert.match(source, /new Function\(event\.data\.animalRendererBundle\)/);
+});
