@@ -344,6 +344,13 @@
           <option value="athlete">ورزشکار</option>
           <option value="woman">شخصیت زن</option>
           <option value="older">شخصیت سالمند</option>
+          <optgroup label="حیوانات جنگل و مزرعه">
+            <option value="fox">🦊 روباه</option><option value="wolf">🐺 گرگ</option><option value="lion">🦁 شیر</option>
+            <option value="bear">🐻 خرس</option><option value="snake">🐍 مار</option><option value="turtle">🐢 لاک‌پشت</option>
+            <option value="eagle">🦅 عقاب</option><option value="bird">🐦 پرنده</option><option value="dog">🐕 سگ</option>
+            <option value="cat">🐈 گربه</option><option value="horse">🐎 اسب</option><option value="rabbit">🐇 خرگوش</option>
+            <option value="sheep">🐑 گوسفند</option><option value="chicken">🐔 مرغ</option>
+          </optgroup>
         </select>
         <button class="btn-write" type="button" onclick="addStageActor()">افزودن به صحنه +</button>
       </div>
@@ -361,6 +368,15 @@
       <div class="grid2">
         <button class="btn-run" type="button" onclick="applyStageActorAction()">اجرای حرکت</button>
         <button class="btn-rec" type="button" onclick="removeStageActor()">حذف کاراکتر انتخاب‌شده</button>
+      </div>
+      <div class="panel" style="margin-top:12px;background:#102235;border-color:#37627d">
+        <label style="color:#a7f3d0;font-weight:bold">🐾 تنظیمات حیوان انتخاب‌شده</label>
+        <div class="grid2">
+          <div><label for="animalSpeed">سرعت حرکت: <output id="animalSpeedValue">۱۰۰٪</output></label><input id="animalSpeed" type="range" min="0" max="220" value="100" step="5"></div>
+          <div><label for="animalBodyColor">رنگ اصلی بدن</label><input id="animalBodyColor" type="color" value="#ea580c" style="width:100%;height:34px"></div>
+          <div><label for="animalAccentColor">رنگ تکمیلی / شکم / یال</label><input id="animalAccentColor" type="color" value="#fff7ed" style="width:100%;height:34px"></div>
+        </div>
+        <p class="desc" style="margin:4px 0 0">زاویه، حالت رفتاری، اندازه و جایگاه از کنترل‌های بالا تنظیم می‌شوند. رنگ‌ها و سرعت برای هر حیوان مستقل‌اند.</p>
       </div>
       <p class="desc" style="margin:4px 0 0">شخصیت‌ها با چهره، پوشش و تجهیزات متناسب ساخته می‌شوند؛ حرکتشان مستقل از گفتار است.</p>
 
@@ -444,25 +460,19 @@
   function syncSelectedActorControls(){
     const id=document.getElementById('actorSelect').value;if(!id)return;
     const value=(key)=>document.getElementById(key).value;
+    const selected=characterStage.list().find(a=>String(a.id)===String(id));if(!selected)return;
+    if(selected.kind==='animal'){
+      characterStage.update(id,{profile:value('actorProfile'),facing:value('actorProfile'),x:Number(value('actorPosition')),y:Number(value('actorVertical')),location:value('actorLocation'),scale:Number(value('actorScale'))/100,mood:value('actorMood'),speed:Number(value('animalSpeed'))/100,bodyColor:value('animalBodyColor'),accentColor:value('animalAccentColor')});
+      document.getElementById('actorScaleValue').textContent=value('actorScale')+'٪';
+      document.getElementById('animalSpeedValue').textContent=value('animalSpeed')+'٪';
+      return;
+    }
     const patch={
-      profile:value('actorProfile'),
-      x:Number(value('actorPosition')),
-      y:Number(value('actorVertical')),
-      location:value('actorLocation'),
-      height:Number(value('actorHeight'))/100,
-      scale:Number(value('actorScale'))/100,
-      weight:Number(value('actorWeight'))/100,
-      mood:value('actorMood'),
-      hairStyle:value('actorHairStyle'),
-      hairColor:value('actorHairColor'),
-      skinColor:value('actorSkinColor'),
-      shirtColor:value('actorShirtColor'),
-      pantsColor:value('actorPantsColor'),
-      eyeStyle:value('actorEyeStyle'),
-      glasses:value('actorGlasses')!=='none',
-      hat:value('actorHat')!=='none',
-      hatStyle:value('actorHat'),
-      stethoscope:value('actorStethoscope')==='on'
+      profile:value('actorProfile'),x:Number(value('actorPosition')),y:Number(value('actorVertical')),location:value('actorLocation'),
+      height:Number(value('actorHeight'))/100,scale:Number(value('actorScale'))/100,weight:Number(value('actorWeight'))/100,
+      mood:value('actorMood'),hairStyle:value('actorHairStyle'),hairColor:value('actorHairColor'),skinColor:value('actorSkinColor'),
+      shirtColor:value('actorShirtColor'),pantsColor:value('actorPantsColor'),eyeStyle:value('actorEyeStyle'),
+      glasses:value('actorGlasses')!=='none',hat:value('actorHat')!=='none',hatStyle:value('actorHat'),stethoscope:value('actorStethoscope')==='on'
     };
     characterStage.update(id,patch);
     document.getElementById('actorHeightValue').textContent=value('actorHeight')+'٪';
@@ -474,6 +484,14 @@
     if(!id)return;
     const actor=characterStage.list().find(a=>String(a.id)===String(id));if(!actor)return;
     const set=(key,v)=>{const el=document.getElementById(key);if(el&&v!==undefined&&v!==null)el.value=v;};
+    if(actor.kind==='animal'){
+      set('actorProfile',actor.facing||actor.profile||'right');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
+      set('actorScale',Math.round((actor.scale||1)*100));set('actorMood',actor.mood||'calm');
+      set('animalSpeed',Math.round((actor.speed??1)*100));set('animalBodyColor',actor.bodyColor||actor.fur||'#ea580c');set('animalAccentColor',actor.accentColor||'#fff7ed');
+      document.getElementById('actorScaleValue').textContent=document.getElementById('actorScale').value+'٪';
+      document.getElementById('animalSpeedValue').textContent=document.getElementById('animalSpeed').value+'٪';
+      return;
+    }
     set('actorProfile',actor.profile||'front');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
     set('actorHeight',Math.round((actor.height||1)*100));set('actorWeight',Math.round((actor.weight||1)*100));set('actorScale',Math.round((actor.scale||1)*100));
     set('actorMood',actor.mood||'neutral');set('actorHairStyle',actor.hairStyle||'short');
@@ -512,6 +530,7 @@
     catch(e){document.getElementById('statusBar').textContent=e.message||'افزودن کاراکتر ناموفق بود.';}
   }
   document.getElementById('actorSelect').addEventListener('change',loadSelectedActorControls);
+  ['animalSpeed','animalBodyColor','animalAccentColor'].forEach(id=>document.getElementById(id).addEventListener('input',syncSelectedActorControls));
   function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.update(id,{action:document.getElementById('actorAction').value});}
   function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();loadSelectedActorControls();}
 
