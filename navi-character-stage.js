@@ -146,7 +146,7 @@
   }
   function drawAnimal(a,t){
    if(typeof root.NavaAnimalFigureRenderer==='function'){
-    root.NavaAnimalFigureRenderer(ctx,{x:a.x,y:a.y,scale:a.scale||1,pose:a.pose==='jump'?'leap':a.pose,facing:a.facing||'right',species:a.species,bodyColor:a.bodyColor||a.fur,accentColor:a.accentColor,mood:a.mood,phase:a.phase||t*4});
+    root.NavaAnimalFigureRenderer(ctx,{x:a.x,y:a.y,scale:a.scale||1,pose:a.pose==='jump'?'leap':a.pose,facing:a.facing||'right',species:a.species,bodyColor:a.bodyColor||a.fur,accentColor:a.accentColor,mood:a.mood,phase:a.phase||t*4,time:t});
    }
    ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';
    rounded(a.x-31,(a.y||FLOOR)-103,62,17,6,'rgba(15,23,42,.78)');
