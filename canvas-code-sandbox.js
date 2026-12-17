@@ -32,7 +32,7 @@ async function render(code,targetCanvas,renderOptions){
   'workerUrl=URL.createObjectURL(new Blob([workerSource],{type:"text/javascript"}));worker=new Worker(workerUrl);',
   'worker.onmessage=event=>{const data=event.data||{};if(data.type==="rendered"&&data.bitmap){parent.postMessage({type:"navi-canvas-rendered",nonce,bitmap:data.bitmap},"*",[data.bitmap]);worker.terminate();URL.revokeObjectURL(workerUrl);worker=null;}else if(data.type==="error"){parent.postMessage({type:"navi-canvas-error",nonce,message:data.message},"*");worker.terminate();URL.revokeObjectURL(workerUrl);worker=null;}};',
   'worker.onerror=event=>{parent.postMessage({type:"navi-canvas-error",nonce,message:event.message||"Worker error"},"*");if(worker)worker.terminate();};',
-  'addEventListener("message",event=>{if(event.source!==parent||event.data?.nonce!==nonce)return;worker.postMessage({code:event.data.code,humanRenderer:event.data.humanRenderer,animalRendererBundle:event.data.animalRendererBundle});},{once:true});',
+  'addEventListener("message",event=>{if(event.source!==parent||event.data?.nonce!==nonce)return;worker.postMessage({code:event.data.code,animalEntities:event.data.animalEntities,humanRenderer:event.data.humanRenderer,animalRendererBundle:event.data.animalRendererBundle});},{once:true});',
   'setTimeout(()=>{if(worker){worker.terminate();worker=null;parent.postMessage({type:"navi-canvas-error",nonce,message:"زمان اجرای کد بیش از ۱۰ ثانیه شد."},"*");}},10000);',
   '}catch(error){parent.postMessage({type:"navi-canvas-error",nonce,message:String(error&&error.message||error)},"*");}})();'
  ].join('');
