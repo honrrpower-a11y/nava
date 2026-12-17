@@ -58,7 +58,27 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <iframe id="characterBoardFrame" src="./navi-character-board-lab.html" title="استودیوی کاراکتر و تخته سفید" loading="lazy"></iframe>
 </section></main>
 <script>
-(()=>{const status=document.getElementById('status');if(!status)return;status.textContent='صفحه Canvas بارگذاری شد؛ در حال راه‌اندازی اسکریپت‌ها...';window.addEventListener('error',event=>{status.textContent='خطای اجرای صفحه: '+(event.message||'خطای JavaScript')+' | فایل: '+(event.filename||'نامشخص')+' | خط: '+(event.lineno||'?');status.className='status error'});window.addEventListener('unhandledrejection',event=>{const reason=event.reason;status.textContent='خطای راه‌اندازی: '+(reason&&reason.message?reason.message:String(reason||'وعده ناموفق'));status.className='status error'});})();
+(()=>{const status=document.getElementById('status');if(!status)return;status.textContent='صفحه Canvas بارگذاری شد؛ در حال راه‌اندازی اسکریپت‌ها...';window.addEventListener('error',event=>{status.textContent='خطای اجرای صفحه: '+(event.message||'خطای JavaScript')+' | فایل: '+(event.filename||'نامشخص')+' | خط: '+(event.lineno||'?');status.className='status error'});window.addEventListener('unhandledrejection',event=>{const reason=event.reason;status.textContent='خطای راه‌اندازی: '+(reason&&reason.message?reason.message:String(reason||'وعده ناموفق'));status.className='status error'});
+ const frame=document.getElementById("characterBoardFrame");
+ if(frame){
+  const resize=()=>{
+   try{
+    const doc=frame.contentDocument;
+    if(doc)frame.style.height=Math.max(900,doc.documentElement.scrollHeight+24)+"px";
+   }catch(_){}
+  };
+  frame.addEventListener("load",()=>{
+   resize();
+   try{
+    frame.contentWindow.addEventListener("resize",resize);
+    if(frame.contentWindow.ResizeObserver){
+     const observer=new frame.contentWindow.ResizeObserver(resize);
+     observer.observe(frame.contentDocument.documentElement);
+    }
+   }catch(_){}
+  });
+ }
+})();
 </script>
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
@@ -1085,28 +1105,5 @@ design.addEventListener('click',async()=>{
 document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>{promptEl.value=button.dataset.prompt}));
 download.addEventListener('click',()=>{const a=document.createElement('a');a.download='navi-canvas-design.png';a.href=canvas.toDataURL('image/png');a.click()});
 ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);ctx.fillStyle='#6b716b';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('پیش‌نمایش طراحی NAVI',500,500);
-})();
-</script>
-<script>
-(()=>{
- const frame=document.getElementById("characterBoardFrame");
- if(!frame)return;
- const resize=()=>{
-  try{
-   const doc=frame.contentDocument;
-   if(!doc)return;
-   frame.style.height=Math.max(900,doc.documentElement.scrollHeight+24)+"px";
-  }catch(_){/* same-origin frame is expected; keep the safe CSS height if unavailable */}
- };
- frame.addEventListener("load",()=>{
-  resize();
-  try{
-   frame.contentWindow.addEventListener("resize",resize);
-   if(frame.contentWindow.ResizeObserver){
-    const observer=new frame.contentWindow.ResizeObserver(resize);
-    observer.observe(frame.contentDocument.documentElement);
-   }
-  }catch(_){}
- });
 })();
 </script></body></html>
