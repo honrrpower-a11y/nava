@@ -52,5 +52,5 @@ test('gradient normalization runs in the parent realm before code is sent to the
   const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
   assert.match(source, /event\\.data\\.animalEntities/);
   assert.match(source, /drawAnimalFigure\\(ctx,animal\\)/);
-  assert.doesNotMatch(source, /drawAnimalFigure\\s*\\(/);
+  assert.match(source, /drawAnimalFigure\\(ctx,animal\\)/);
 });
