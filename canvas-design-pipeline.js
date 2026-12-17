@@ -16,7 +16,7 @@ async function createStill(options){
  let plan=await o.analyze(o.prompt,o.auth),assessment=o.assess(plan);
  if(assessment&&assessment.shouldRevise&&assessment.correction){if(typeof o.onStage==='function')o.onStage('quality-review',assessment);plan=await o.analyze(o.prompt,o.auth,assessment.correction);assessment=o.assess(plan)}
  if(typeof o.onStage==='function')o.onStage('composition',assessment);
- const code=await renderLayer({generate:()=>o.compose(o.prompt,plan,o.auth),validate:value=>o.validate(value,plan),render:o.render,repair:(value,error)=>o.repair(o.prompt,value,error,o.auth,plan),onStage:o.onStage});
+ const code=await renderLayer({generate:()=>o.compose(o.prompt,plan,o.auth),validate:value=>o.validate(value,plan),render:(value)=>o.render(value,plan),repair:(value,error)=>o.repair(o.prompt,value,error,o.auth,plan),onStage:o.onStage});
  return {plan,code,assessment};
 }
 root.NavaCanvasDesignPipeline=Object.freeze({version:'1.0.0',renderLayer,createStill});
