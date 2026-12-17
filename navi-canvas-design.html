@@ -1059,7 +1059,7 @@ design.addEventListener('click',async()=>{
    assess:plan=>window.NavaCanvasCompositionBrain.assessVisualPlan(plan),
    compose:(prompt,plan,session)=>requestCanvasCode(makeInstruction(prompt,plan),session),
    validate:(code,plan)=>validateCharacterRendererUsage(code,plan),
-   render:code=>window.NavaCanvasCodeSandbox.render(code,canvas),
+   render:async code=>{await window.NavaCanvasCodeSandbox.render(code,canvas);currentPlan=null;},
    repair:repairCanvasCode,
    onStage:stage=>{
     if(stage==='analysis')setStatus('مرحله ۱: NAVI در حال فهم موضوع، سوژه‌ها و روابط واقعی است...');
