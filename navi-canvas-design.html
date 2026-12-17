@@ -382,6 +382,24 @@ function characterRendererRequirements(plan){
   animal:entities.some(e=>animalPattern.test([e?.kind,e?.name,e?.visualDescription].filter(Boolean).join(' ')))
  };
 }
+function animalRendererInstruction(plan){
+ const entities=Array.isArray(plan&&plan.entities)?plan.entities:[];
+ const pattern=/animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
+ const animals=entities.filter(e=>pattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' ')));
+ if(!animals.length)return '';
+ const calls=animals.map((e,index)=>{
+  const p=e.position||{},x=Number(p.x)||0,y=Number(p.y)||0,w=Number(p.width)||420,h=Number(p.height)||280;
+  const species=String(e.species||e.name||e.kind||'animal').slice(0,80);
+  return 'موجودیت '+String(e.id||('animal-'+(index+1)))+' ('+species+'): drawAnimalFigure(ctx,{x:'+Number((x+w/2).toFixed(2))+',y:'+Number((y+h).toFixed(2))+',scale:'+Number(Math.max(.45,Math.min(2.2,Math.min(w/420,h/280))).toFixed(3))+',species:'+JSON.stringify(species)+',pose:"stand",facing:"right",fur:"#9b7653"});';
+ });
+ return [
+  'الزام اجرایی حیوانات — این بخش بر هر دستور عمومی اولویت دارد.',
+  'نقشه شامل '+animals.length+' موجودیت حیوانی است. برای هر موجودیت، فراخوانی drawAnimalFigure باید در کد نهایی واقعاً اجرا شود؛ ذکر نام تابع در توضیح یا کامنت کافی نیست.',
+  'از context با نام ctx استفاده کن، نه canvas و نه layer. مختصات x و y، مقیاس و گونه را مطابق هر موجودیت تنظیم کن.',
+  calls.join('\\n'),
+  'این فراخوانی‌ها را در جریان اصلی رسم قرار بده و حیوان را با شکل‌های دستی جایگزین نکن. اگر حیوانی در نقشه هست، حذف آن یا رسم عمومی آن قابل قبول نیست.'
+ ].join('\\n\\n');
+}
 function validateCharacterRendererUsage(code,plan){
  const required=characterRendererRequirements(plan);
  if(required.human&&!/\bdrawHumanCharacter\s*\(/.test(String(code||'')))throw new Error('سوژه انسانی در نقشه وجود دارد اما کد از drawHumanCharacter استفاده نکرده است؛ شخصیت‌ساز هویت‌محور الزامی است.');
@@ -401,6 +419,7 @@ function makeInstruction(userPrompt,plan){
   'روابط داخل/روی/کنار و behind/front را دقیق اجرا کن؛ تماس با سطح واقعی باشد. یک سوژه اصلی متناسب با موضوع با بیشترین وزن بصری و گروه‌بندی طبیعی بساز؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. قواعد کارگردانی صحنه: اشیای ضروری هم‌زمان واضح و بدون انسداد دیده شوند؛ سوژه‌ها نباید یکدیگر یا عنصر اصلی کنش را بپوشانند.',
   'نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن؛ سایه تماس زیر اشیا، نور و حجم طبیعی ایجاد کن. اشیا شناور یا بریده نباشند.',
    characterRendererContract(),
+  animalRendererInstruction(plan),
   'از Canvas API، منحنی Bézier، گرادیان و سایه برای حجم استفاده کن. از window، document، SVG، شبکه و منابع خارجی استفاده نکن. مختصات را طبیعی و مطابق نقشه انتخاب کن؛ قانون مختصاتی ثابت تحمیل نکن.',
   'موضوع کاربر: '+String(userPrompt||'').slice(0,700)
  ].join('\\n\\n');
@@ -440,6 +459,7 @@ async function repairCanvasCode(userPrompt,code,error,auth,plan){
   'طرح قبلی هنگام اجرای Canvas با این خطا روبه‌رو شد: '+String(error.message||error).slice(0,350),
   'بر اساس نقشهٔ معنایی زیر، کد کامل JavaScript تازه و اصلاح‌شده بساز. همهٔ اشیاء، روابط مکانی، لایه‌های مستقل و ترکیب‌بندی قابل مشاهده را حفظ کن. فقط کد اجرایی برگردان.',
   'اگر نقشه انسان دارد، حتماً از drawHumanCharacter(ctx, options) استفاده کن؛ اگر حیوان دارد از drawAnimalFigure(ctx, options). طراحی دستی بدن یا اندام جایگزین نیست.',
+  animalRendererInstruction(plan),
   'نقشه: '+JSON.stringify(compact),
   'موضوع: '+String(userPrompt||'').slice(0,500)
  ].join('\\n\\n');
@@ -928,6 +948,7 @@ function makeStoryboardOverlayInstruction(scenePrompt,overlayPlan,basePlan){
   'پس‌زمینه را رنگ‌آمیزی نکن و هیچ مستطیل یا سطح پوشاننده‌ای نکش. فقط اشیای متغیر را با آلفای طبیعی روی بوم شفاف رسم کن تا بعداً روی تصویر پایه ترکیب شوند.',
   'فرم واقعی و قابل‌شناسایی اشیاء، حجم، رنگ، نور و سایه را با Canvas API و منحنی‌های Bézier بساز؛ از نمادهای هندسی ساده به‌جای سوژه واقعی استفاده نکن. تمام اجزا باید داخل قاب باشند.',
   characterRendererContract(),
+  animalRendererInstruction(overlayPlan),
   'اتفاق دقیق این لایه: '+String(scenePrompt||'').slice(0,1600)
  ].join('\\n\\n');
  if(instruction.length>10800){
