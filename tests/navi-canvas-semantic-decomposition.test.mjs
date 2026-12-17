@@ -192,10 +192,12 @@ test('Canvas sandbox rejects partial human bodies and missing animal renders', (
   assert.ok(sandbox.includes('humanCharacterRenderer:root.NavaHumanCharacterRenderer.toString()'));
   assert.ok(sandbox.includes('بدن انسان کامل و قابل مشاهده نیست'));
   assert.ok(sandbox.includes('bounds.height<300*scale'));
-  assert.ok(sandbox.includes('let animalRenderCalls=0'));
+  assert.ok(sandbox.includes('animalRenderAttempts=0,animalRenderCalls=0'));
   assert.ok(sandbox.includes('بدن کامل حیوان روی بوم دیده نمی‌شود'));
-  assert.ok(sandbox.includes('bounds.width<220*scale'));
-  assert.ok(sandbox.includes('animalRenderCalls===0'));
+  assert.ok(sandbox.includes('bounds.width<100*scale'));
+  assert.ok(sandbox.includes('bounds.height<70*scale'));
+  assert.ok(sandbox.includes('animalRenderAttempts===0'));
+  assert.ok(sandbox.includes('animalRenderCalls++'));
 });
 test('animal renderer is loaded and injected into the isolated drawing worker', () => {
   assert.ok(html.includes('canvas-animal-figure.js'));
@@ -203,8 +205,9 @@ test('animal renderer is loaded and injected into the isolated drawing worker', 
   assert.ok(animalRenderer.includes('function drawTail(ctx,a,x,y,dir,s,t)'));
   assert.ok(animalRenderer.includes('function drawHeadAndProfileDetails(ctx,a,headX,headY,headR,dir,isProfile,s)'));
   assert.ok(animalRenderer.includes('function drawAnimalFigure(ctx,o)'));
-  assert.ok(sandbox.includes('animalRenderer:event.data.animalRenderer'));
-  assert.ok(sandbox.includes('root.NavaAnimalFigureRenderer.toString()'));
+  assert.ok(sandbox.includes('animalRendererBundle:event.data.animalRendererBundle'));
+  assert.ok(sandbox.includes('root.NavaAnimalFigureRendererBundle'));
+  assert.ok(animalRenderer.includes('root.NavaAnimalFigureRendererBundle='));
   assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
 });
 
