@@ -350,8 +350,14 @@
           <div><label for="actorMood">حالت چهره</label><select id="actorMood" onchange="syncSelectedActorControls()"><option value="neutral">عادی</option><option value="happy">خوشحال</option><option value="friendly">مهربان</option><option value="serious">جدی</option><option value="focused">متمرکز</option><option value="excited">هیجان‌زده</option><option value="sad">غمگین</option><option value="surprised">متعجب</option></select></div>
         </div>
         <div class="grid2">
-          <div><label for="actorPosition">موقعیت افقی (چپ تا راست)</label><input id="actorPosition" type="range" min="45" max="755" value="485" oninput="syncSelectedActorControls()"></div>
-          <div><label for="actorVertical">موقعیت عمودی (بالا تا پایین)</label><input id="actorVertical" type="range" min="180" max="520" value="495" oninput="syncSelectedActorControls()"></div>
+          <div><label for="actorLocation">جایگاه آماده در صحنه</label><select id="actorLocation" onchange="applyActorLocation()">
+            <option value="back-left">عقبِ چپ</option><option value="back-center">عقبِ مرکز</option><option value="back-right">عقبِ راست</option>
+            <option value="left">چپ صحنه</option><option value="center" selected>مرکز صحنه</option><option value="right">راست صحنه</option>
+            <option value="front-left">جلوِ چپ</option><option value="front-center">جلوِ مرکز</option><option value="front-right">جلوِ راست</option>
+            <option value="custom">موقعیت دستی</option>
+          </select></div>
+          <div><label for="actorPosition">موقعیت افقی (چپ تا راست)</label><input id="actorPosition" type="range" min="45" max="755" value="485" oninput="markActorPositionCustom();syncSelectedActorControls()"></div>
+          <div><label for="actorVertical">موقعیت عمودی (بالا تا پایین)</label><input id="actorVertical" type="range" min="180" max="520" value="495" oninput="markActorPositionCustom();syncSelectedActorControls()"></div>
           <div><label for="actorHeight">قد: <output id="actorHeightValue">100٪</output></label><input id="actorHeight" type="range" min="65" max="145" value="100" oninput="syncSelectedActorControls()"></div>
         </div>
         <div class="grid2">
@@ -421,6 +427,7 @@
       profile:value('actorProfile'),
       x:Number(value('actorPosition')),
       y:Number(value('actorVertical')),
+      location:value('actorLocation'),
       height:Number(value('actorHeight'))/100,
       scale:Number(value('actorScale'))/100,
       weight:Number(value('actorWeight'))/100,
@@ -446,7 +453,7 @@
     if(!id)return;
     const actor=characterStage.list().find(a=>String(a.id)===String(id));if(!actor)return;
     const set=(key,v)=>{const el=document.getElementById(key);if(el&&v!==undefined&&v!==null)el.value=v;};
-    set('actorProfile',actor.profile||'front');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));
+    set('actorProfile',actor.profile||'front');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
     set('actorHeight',Math.round((actor.height||1)*100));set('actorWeight',Math.round((actor.weight||1)*100));set('actorScale',Math.round((actor.scale||1)*100));
     set('actorMood',actor.mood||'neutral');set('actorHairStyle',actor.hairStyle||'short');
     set('actorHairColor',actor.hairColor||'#292524');set('actorSkinColor',actor.skinColor||'#e8b99a');
@@ -456,6 +463,27 @@
     document.getElementById('actorHeightValue').textContent=document.getElementById('actorHeight').value+'٪';
     document.getElementById('actorWeightValue').textContent=document.getElementById('actorWeight').value+'٪';
     document.getElementById('actorScaleValue').textContent=document.getElementById('actorScale').value+'٪';
+  }
+
+  const ACTOR_LOCATION_PRESETS = {
+    'back-left':{x:170,y:435,scale:1.32},'back-center':{x:400,y:435,scale:1.32},'back-right':{x:630,y:435,scale:1.32},
+    left:{x:170,y:495,scale:1.65},center:{x:400,y:495,scale:1.65},right:{x:630,y:495,scale:1.65},
+    'front-left':{x:170,y:520,scale:1.9},'front-center':{x:400,y:520,scale:1.9},'front-right':{x:630,y:520,scale:1.9}
+  };
+  function applyActorLocation(){
+    const id=document.getElementById('actorSelect').value;
+    if(!id)return;
+    const location=document.getElementById('actorLocation').value;
+    const preset=ACTOR_LOCATION_PRESETS[location];
+    if(!preset)return;
+    document.getElementById('actorPosition').value=preset.x;
+    document.getElementById('actorVertical').value=preset.y;
+    document.getElementById('actorScale').value=Math.round(preset.scale*100);
+    syncSelectedActorControls();
+  }
+  function markActorPositionCustom(){
+    const location=document.getElementById('actorLocation');
+    if(location.value!=='custom')location.value='custom';
   }
 
   function addStageActor(){
@@ -469,9 +497,16 @@
   const boardInteraction = { visible:true, x:75, y:100 };
   function setBoardVisible(value){
     boardInteraction.visible=value==='on';
+    const input=document.getElementById('boardInput');
+    const writeButton=document.querySelector('.btn-write');
+    input.disabled=!boardInteraction.visible;
+    writeButton.disabled=!boardInteraction.visible;
+    input.placeholder=boardInteraction.visible?'متن دلخواه را بنویسید...':'برای نوشتن، ابتدا تخته را نمایش بده.';
+    if(!boardInteraction.visible){state.isWriting=false;state.writeProgress=1;}
     document.getElementById('boardModeHint').textContent=boardInteraction.visible
-      ? 'تخته در صحنه نمایش داده می‌شود.'
-      : 'تخته از صحنه حذف شده است؛ هر زمان خواستی دوباره نمایش بده.';
+      ? 'تخته در صحنه حضور دارد و امکان نوشتن روی آن فعال است.'
+      : 'تخته کاملاً از صحنه حذف شده؛ کنترل‌های شخصیت و حرکت همچنان فعال‌اند.';
+    document.getElementById('statusBar').textContent=boardInteraction.visible?'تخته به صحنه اضافه شد.':'تخته از صحنه حذف شد.';
   }
 
   const state = {
@@ -633,6 +668,7 @@
   }
 
   function startBoardWriting(customText) {
+    if(!boardInteraction.visible){document.getElementById('statusBar').textContent='برای نوشتن، ابتدا تخته را نمایش بده.';return;}
     const input = document.getElementById('boardInput');
     const txt = (typeof customText === 'string' ? customText : input.value).trim();
     if (!txt) return;
@@ -807,7 +843,6 @@
 
   // کلیک مستقیم روی تخته، کاراکتر یا سگ در بوم
   canvas.addEventListener('click', (e) => {
-    if(!boardInteraction.visible)return;
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (canvas.width / rect.width);
     const y = (e.clientY - rect.top) * (canvas.height / rect.height);
@@ -894,7 +929,7 @@
       ? (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2') ? 'video/mp4;codecs=avc1.42E01E,mp4a.40.2' : 'video/mp4')
       : 'video/webm;codecs=vp8,opus';
 
-    startBoardWriting(state.boardText);
+    if(boardInteraction.visible)startBoardWriting(state.boardText);
     audioRecordingDestination = audioCtx.createMediaStreamDestination();
     const videoStream = canvas.captureStream(30);
     const stream = new MediaStream([

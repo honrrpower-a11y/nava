@@ -37,7 +37,7 @@
   function update(id,patch){
    const a=actors.find(x=>x.id===Number(id)); if(!a)return false;
    if(patch.action){a.pose=patch.action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','profile','mood','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','profile','mood','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location']) if(patch[k]!==undefined)a[k]=patch[k];
    if(patch.character)Object.assign(a,patch.character);
    return true;
   }
@@ -49,11 +49,18 @@
    ctx.fillStyle=a.hairColor||a.hair||'#292524';
    if(profile){
     const back=-dir;
-    ctx.beginPath();ctx.arc(x+back*r*.14,y-r*.14,r*1.03,Math.PI*.65,Math.PI*1.85);ctx.closePath();ctx.fill();
-    if(a.hairStyle==='curly'){for(let i=0;i<6;i++){const ang=Math.PI*.7+i*.34;ctx.beginPath();ctx.arc(x+Math.cos(ang)*r*1.05+back*5,y+Math.sin(ang)*r*.9-4,r*.25,0,Math.PI*2);ctx.fill();}}
-    if(a.hairStyle==='long'){rounded(x+back*r*.9-(back<0?14:0),y-r*.25,16,r*1.9,8,a.hairColor||a.hair);}
-    if(a.hairStyle==='bun'){ctx.beginPath();ctx.arc(x+back*r*.9,y-r*.55,r*.35,0,Math.PI*2);ctx.fill();}
-    ctx.beginPath();ctx.moveTo(x+back*r*.4,y-r*.98);ctx.quadraticCurveTo(x+dir*r*.55,y-r*1.04,x+dir*r*.78,y-r*.48);ctx.lineTo(x+dir*r*.5,y-r*.52);ctx.quadraticCurveTo(x+dir*r*.12,y-r*.72,x+back*r*.4,y-r*.75);ctx.closePath();ctx.fill();
+    // Profile hair is a rear silhouette only. The face is painted afterward,
+    // so the hair cannot cover the eye, nose, or facial outline.
+    ctx.beginPath();
+    ctx.moveTo(x+dir*r*.42,y-r*.88);
+    ctx.quadraticCurveTo(x+back*r*1.22,y-r*1.12,x+back*r*1.08,y-r*.05);
+    ctx.quadraticCurveTo(x+back*r*1.12,y+r*.82,x+back*r*.48,y+r*.72);
+    ctx.lineTo(x+back*r*.22,y+r*.36);
+    ctx.quadraticCurveTo(x+back*r*.55,y-r*.02,x+dir*r*.42,y-r*.88);
+    ctx.closePath();ctx.fill();
+    if(a.hairStyle==='curly'){for(let i=0;i<6;i++){const ang=Math.PI*.62+i*.34;ctx.beginPath();ctx.arc(x+Math.cos(ang)*r*.92+back*5,y+Math.sin(ang)*r*.82-5,r*.24,0,Math.PI*2);ctx.fill();}}
+    if(a.hairStyle==='long'){rounded(x+back*r*.82-(back<0?14:0),y-r*.2,16,r*1.85,8,a.hairColor||a.hair);}
+    if(a.hairStyle==='bun'){ctx.beginPath();ctx.arc(x+back*r*.88,y-r*.55,r*.35,0,Math.PI*2);ctx.fill();}
    }else if(a.hairStyle==='curly'){
     for(let i=0;i<8;i++){const ang=Math.PI*1.04+i/7*Math.PI*.92;ctx.beginPath();ctx.arc(x+Math.cos(ang)*r*.91,y+Math.sin(ang)*r*.84,r*.27,0,Math.PI*2);ctx.fill();}
    }else if(a.hairStyle==='spiky'){
@@ -92,7 +99,7 @@
    ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';ctx.strokeStyle='#30343b';ctx.lineWidth=1.6;
    ctx.beginPath();ctx.ellipse(x,headY,head*.91,head,0,0,Math.PI*2);ctx.fill();ctx.stroke();
    if(profile){ctx.beginPath();ctx.moveTo(x+dir*head*.78,headY-3);ctx.lineTo(x+dir*head*1.12,headY+4);ctx.lineTo(x+dir*head*.78,headY+8);ctx.closePath();ctx.fill();ctx.stroke();}
-   drawHair(a,x,headY,head,profile,dir);
+   if(!profile)drawHair(a,x,headY,head,false,dir);
    // Eyes, brows and expression.
    const eyeY=headY-3, blink=Math.sin(t*2.7+a.phase)>0.994, eyeX=profile?x+dir*head*.4:x;
    const eyes=profile?[eyeX]:[x-9*w,x+9*w];
@@ -133,7 +140,8 @@
    ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(29,-50,2.4,0,Math.PI*2);ctx.fill();ctx.strokeStyle=a.fur||'#b87932';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-24,-29);ctx.quadraticCurveTo(-48,-54,-40,-67+Math.sin(t*8)*5);ctx.stroke();ctx.restore();
   }
   function draw(t,dt){
-   for(const a of actors){
+   // Paint rear actors first and foreground actors last, based on their floor position.
+   for(const a of [...actors].sort((left,right)=>(left.y??FLOOR)-(right.y??FLOOR))){
     const moving=a.pose==='walk'||a.pose==='run', rate=a.pose==='run'?8.5:4.2;
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
     const original=a.x; if(moving)a.x=original+travel;
@@ -141,7 +149,7 @@
     a.x=original;
    }
   }
-  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,pose:a.pose,x:a.x,y:a.y,scale:a.scale,profile:a.profile,height:a.height,weight:a.weight,mood:a.mood,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
+  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,pose:a.pose,x:a.x,y:a.y,scale:a.scale,profile:a.profile,height:a.height,weight:a.weight,mood:a.mood,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,location:a.location,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
   return Object.freeze({add,remove,update,draw,list});
  }
  root.NavaCharacterStage=Object.freeze({create});
