@@ -127,7 +127,7 @@
 
     ctx.save();
     ctx.translate(Number(o.x)||400,Number(o.y)||490);
-    ctx.scale(s,1);
+    ctx.scale(s,s);
     ctx.fillStyle='rgba(15,23,42,.25)';
     ctx.beginPath();ctx.ellipse(baseX,baseY+3,48,9,0,0,Math.PI*2);ctx.fill();
 
