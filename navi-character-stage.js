@@ -9,9 +9,14 @@
   const actors=[];
   let nextId=1;
   const presets={
+   child:{kind:'human',label:'کودک',x:520,y:535,scale:.52,pose:'stand',facing:'right',shirt:'#e6a23c',hair:'#302a28',skin:'#d39a78',character:{body:'petite',stature:'short',age:'child',hairStyle:'short',clothing:'casual',mood:'happy'}},
+   doctor:{kind:'human',label:'پزشک',x:520,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#f2f1e9',hair:'#302a28',skin:'#bd8061',character:{body:'average',stature:'average',age:'adult',hairStyle:'short',clothing:'doctor',hat:'doctor',glasses:'round',stethoscope:true,mood:'friendly'}},
+   mechanic:{kind:'human',label:'مکانیک',x:520,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#d28a35',hair:'#302a28',skin:'#bd8061',character:{body:'athletic',stature:'average',age:'adult',hairStyle:'short',clothing:'mechanic',hat:'cap',mood:'serious'}},
+   chef:{kind:'human',label:'آشپز',x:520,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#eeeae1',hair:'#302a28',skin:'#bd8061',character:{body:'average',stature:'average',age:'adult',hairStyle:'short',clothing:'chef',hat:'chef',mood:'friendly'}},
+   athlete:{kind:'human',label:'ورزشکار',x:520,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#e45b43',hair:'#302a28',skin:'#bd8061',character:{body:'athletic',stature:'average',age:'adult',hairStyle:'short',clothing:'athlete',mood:'happy'}},
    human:{kind:'human',label:'شخصیت انسانی',x:520,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#287b72',hair:'#302a28',skin:'#bd8061',character:{body:'average',stature:'average',age:'adult',hairStyle:'short',clothing:'casual'}},
-   woman:{kind:'human',label:'شخصیت زن',x:350,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#9b6bb3',hair:'#302a28',skin:'#bd8061',character:{body:'average',stature:'average',age:'adult',hairStyle:'long',clothing:'casual'}},
-   older:{kind:'human',label:'شخصیت سالمند',x:350,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#64748b',hair:'#a1a1aa',skin:'#bd8061',character:{body:'average',stature:'average',age:'older',hairStyle:'short',facialHair:'beard',clothing:'casual'}},
+   woman:{kind:'human',label:'شخصیت زن',x:350,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#9b6bb3',hair:'#302a28',skin:'#bd8061',character:{body:'average',stature:'average',age:'adult',hairStyle:'long',clothing:'casual',mood:'friendly',eyeStyle:'natural'}},
+   older:{kind:'human',label:'شخصیت سالمند',x:350,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#64748b',hair:'#a1a1aa',skin:'#bd8061',character:{body:'average',stature:'average',age:'older',hairStyle:'short',facialHair:'beard',clothing:'casual',mood:'friendly'}},
    dog:{kind:'animal',species:'dog',label:'سگ',x:680,y:520,scale:.62,pose:'stand',facing:'left',fur:'#b87932'},
    cat:{kind:'animal',species:'cat',label:'گربه',x:680,y:520,scale:.62,pose:'stand',facing:'left',fur:'#bd985f'},
    bird:{kind:'animal',species:'bird',label:'پرنده',x:680,y:400,scale:.48,pose:'stand',facing:'left',fur:'#4f91b8'}
