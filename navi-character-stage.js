@@ -35,7 +35,7 @@
   function update(id,patch){
    const a=actors.find(x=>x.id===Number(id)); if(!a)return false;
    if(patch.action){a.pose=patch.action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','profile','mood','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','stethoscope','height','weight']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','profile','mood','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight']) if(patch[k]!==undefined)a[k]=patch[k];
    if(patch.character)Object.assign(a,patch.character);
    return true;
   }
