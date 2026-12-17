@@ -1319,8 +1319,12 @@
 
     drawScene(t);
     const penTip = drawWhiteboard(dt);
-    drawHuman(t, dt, penTip);
-    drawDog(t, dt);
+    // Keep the legacy demo visible until the first stage actor is added.
+    // Once the multi-actor stage is in use, avoid drawing duplicate legacy figures.
+    if (characterStage.list().length === 0) {
+      drawHuman(t, dt, penTip);
+      drawDog(t, dt);
+    }
     characterStage.draw(t, dt);
 
     requestAnimationFrame(loop);
