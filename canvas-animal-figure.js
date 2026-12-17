@@ -6,7 +6,7 @@
 'use strict';
 function drawAnimalFigure(ctx,o){
  o=o||{};const species=o.species||'dog',s=Math.max(.45,Math.min(2.2,Number(o.scale)||1));
- const dir=o.facing==='left'?-1:1,body=o.bodyColor||o.fur||'#b7793b',accent=o.accentColor||'#f5e6cf';
+ const front=o.facing==='front',dir=o.facing==='left'?-1:1,body=o.bodyColor||o.fur||'#b7793b',accent=o.accentColor||'#f5e6cf';
  const mood=o.mood||'calm',phase=Number(o.phase)||0,pose=o.pose||'stand';
  const walk=pose==='walk'||pose==='run',step=walk?Math.sin(phase)*(pose==='run'?13:7):0;
  const flap=Math.sin(phase*1.4)*12,slither=Math.sin(phase*1.3)*8;
@@ -15,11 +15,13 @@ function drawAnimalFigure(ctx,o){
  const line=(x1,y1,x2,y2,c,w=5)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
  const path=(pts,c)=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();};
  const face=(hx,hy,r,muzzle=accent)=>{
-  ell(hx,hy,r,r*.9,body);if(muzzle)ell(hx+dir*r*.48,hy+r*.25,r*.52,r*.34,muzzle);
-  const ex=hx+dir*r*.27,ey=hy-r*.12;ell(ex,ey,3.2,3.8,mood==='sleepy'?'#6b5548':'#171717');
+  ell(hx,hy,r,r*.9,body);if(muzzle)ell(front?hx:hx+dir*r*.48,hy+r*.25,front?r*.52:r*.52,r*.34,muzzle);
+  const ex=hx+dir*r*.27,ey=hy-r*.12;
+  if(front){ell(hx-r*.34,ey,3.2,3.8,'#171717');ell(hx+r*.34,ey,3.2,3.8,'#171717');}
+  else ell(ex,ey,3.2,3.8,mood==='sleepy'?'#6b5548':'#171717');
   if(mood==='happy'){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.beginPath();ctx.arc(hx+dir*r*.52,hy+r*.55,5,0,Math.PI);ctx.stroke();}
   else if(mood==='alert'||mood==='curious'){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.beginPath();ctx.arc(ex,ey-5,5,Math.PI,Math.PI*2);ctx.stroke();}
-  ell(hx+dir*r*.91,hy+r*.27,3.8,2.8,'#30231d');
+  ell(front?hx:hx+dir*r*.91,hy+r*.27,3.8,2.8,'#30231d');
  };
  ctx.save();ctx.translate(Number(o.x)||400,Number(o.y)||490);ctx.scale(s*dir,s);
  ctx.fillStyle='rgba(15,23,42,.18)';ctx.beginPath();ctx.ellipse(0,4,58,9,0,0,Math.PI*2);ctx.fill();
