@@ -39,7 +39,7 @@
   function add(type){
    const p=animalPresets[type]||presets[type]||presets.human;
    const humanSlots=[W*.61,W*.82,W*.39,W*.91,W*.25];
-   const defaultX=p.x??humanSlots[actors.length%humanSlots.length];
+   const animalCount=actors.filter(item=>item.kind==='animal').length;\n   const defaultX=p.kind==='animal'?W*(.18+.64*((animalCount%5)/4)):(p.x??humanSlots[actors.length%humanSlots.length]);
    const actor={...p,id:nextId++,x:defaultX,y:p.y??FLOOR,targetX:defaultX,scale:p.scale??1.65,pose:p.pose||'stand',facing:p.facing||p.profile||'right',phase:Math.random()*Math.PI*2,actionStarted:performance.now()/1000,character:{},...(p.kind==='animal'?{}:{kind:'human'})};
    if(actor.kind!=='animal'){actor.character={...p};}
    actors.push(actor); return actor.id;
@@ -161,7 +161,7 @@
     a.x=original;
    }
   }
-  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,pose:a.pose,x:a.x,y:a.y,scale:a.scale,profile:a.profile,height:a.height,weight:a.weight,mood:a.mood,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,location:a.location,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
+  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,species:a.species,pose:a.pose,x:a.x,y:a.y,targetX:a.targetX,scale:a.scale,profile:a.profile,facing:a.facing,height:a.height,weight:a.weight,mood:a.mood,speed:a.speed,bodyColor:a.bodyColor,accentColor:a.accentColor,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,location:a.location,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
   return Object.freeze({add,remove,update,draw,list});
  }
  root.NavaCharacterStage=Object.freeze({create});
