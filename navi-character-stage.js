@@ -27,7 +27,7 @@
   };
   function add(type){
    const p=animalPresets[type]||presets[type]||presets.human;
-   const actor={...p,id:nextId++,x:p.x??W*(.7-(actors.length%3)*.18),y:p.y??FLOOR,targetX:p.x??W*(.35+(actors.length%3)*.14),pose:p.pose||'stand',facing:p.facing||p.profile||'right',phase:Math.random()*Math.PI*2,actionStarted:performance.now()/1000,character:{},...(p.kind==='animal'?{}:{kind:'human'})};
+   const actor={...p,id:nextId++,x:p.x??W*(.7-(actors.length%3)*.18),y:p.y??FLOOR,targetX:p.x??W*(.7-(actors.length%3)*.18),pose:p.pose||'stand',facing:p.facing||p.profile||'right',phase:Math.random()*Math.PI*2,actionStarted:performance.now()/1000,character:{},...(p.kind==='animal'?{}:{kind:'human'})};
    if(actor.kind!=='animal'){actor.character={...p};}
    actors.push(actor); return actor.id;
   }
@@ -64,7 +64,7 @@
    const x=a.x, floor=a.y??FLOOR, moving=a.pose==='walk'||a.pose==='run';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
    const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5);
-   const leg=57*h, torso=78*h, body=45*w, head=29*Math.min(1.12,Math.max(.88,Math.sqrt(h*w)));
+   const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))));
    const hip=floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
    ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x,floor+2,29*w,7,0,0,Math.PI*2);ctx.fill();
