@@ -490,49 +490,38 @@
   const ctx = canvas.getContext('2d');
   const characterStage = window.NavaCharacterStage.create(canvas);
   function refreshStageActorSelect(){
-    const select=document.getElementById('actorSelect');
-    const previous=select.value;
-    const actors=characterStage.list();
-    select.innerHTML=actors.length?'':'<option value="">ابتدا کاراکتر اضافه کن</option>';
+    const select=document.getElementById('actorSelect'),previous=select.value;
+    const actors=characterStage.list().filter(a=>a.kind!=='animal');
+    select.innerHTML=actors.length?'':'<option value="">هنوز شخصیتی اضافه نشده</option>';
     actors.forEach(a=>{const option=document.createElement('option');option.value=a.id;option.textContent=a.label+' #'+a.id;select.appendChild(option);});
     if(actors.some(a=>String(a.id)===previous))select.value=previous;
   }
-
+  function refreshAnimalActorSelect(){
+    const select=document.getElementById('animalActorSelect'),previous=select.value;
+    const animals=characterStage.list().filter(a=>a.kind==='animal');
+    select.innerHTML=animals.length?'':'<option value="">هنوز حیوانی اضافه نشده</option>';
+    animals.forEach(a=>{const option=document.createElement('option');option.value=a.id;option.textContent=a.label+' #'+a.id;select.appendChild(option);});
+    if(animals.some(a=>String(a.id)===previous))select.value=previous;
+  }
   function syncSelectedActorControls(){
     const id=document.getElementById('actorSelect').value;if(!id)return;
-    const value=(key)=>document.getElementById(key).value;
-    const selected=characterStage.list().find(a=>String(a.id)===String(id));if(!selected)return;
-    if(selected.kind==='animal'){
-      characterStage.update(id,{profile:value('actorProfile'),facing:value('actorProfile'),x:Number(value('actorPosition')),y:Number(value('actorVertical')),location:value('actorLocation'),scale:Number(value('actorScale'))/100,mood:value('actorMood'),speed:Number(value('animalSpeed'))/100,bodyColor:value('animalBodyColor'),accentColor:value('animalAccentColor')});
-      document.getElementById('actorScaleValue').textContent=value('actorScale')+'٪';
-      document.getElementById('animalSpeedValue').textContent=value('animalSpeed')+'٪';
-      return;
-    }
-    const patch={
+    const value=key=>document.getElementById(key).value;
+    const actor=characterStage.list().find(a=>String(a.id)===String(id)&&a.kind!=='animal');if(!actor)return;
+    characterStage.update(id,{
       profile:value('actorProfile'),x:Number(value('actorPosition')),y:Number(value('actorVertical')),location:value('actorLocation'),
       height:Number(value('actorHeight'))/100,scale:Number(value('actorScale'))/100,weight:Number(value('actorWeight'))/100,
       mood:value('actorMood'),hairStyle:value('actorHairStyle'),hairColor:value('actorHairColor'),skinColor:value('actorSkinColor'),
       shirtColor:value('actorShirtColor'),pantsColor:value('actorPantsColor'),eyeStyle:value('actorEyeStyle'),
       glasses:value('actorGlasses')!=='none',hat:value('actorHat')!=='none',hatStyle:value('actorHat'),stethoscope:value('actorStethoscope')==='on'
-    };
-    characterStage.update(id,patch);
+    });
     document.getElementById('actorHeightValue').textContent=value('actorHeight')+'٪';
     document.getElementById('actorWeightValue').textContent=value('actorWeight')+'٪';
     document.getElementById('actorScaleValue').textContent=value('actorScale')+'٪';
   }
   function loadSelectedActorControls(){
-    const id=document.getElementById('actorSelect').value;
-    if(!id)return;
-    const actor=characterStage.list().find(a=>String(a.id)===String(id));if(!actor)return;
+    const id=document.getElementById('actorSelect').value;if(!id)return;
+    const actor=characterStage.list().find(a=>String(a.id)===String(id)&&a.kind!=='animal');if(!actor)return;
     const set=(key,v)=>{const el=document.getElementById(key);if(el&&v!==undefined&&v!==null)el.value=v;};
-    if(actor.kind==='animal'){
-      set('actorProfile',actor.facing||actor.profile||'right');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
-      set('actorScale',Math.round((actor.scale||1)*100));set('actorMood',actor.mood||'calm');
-      set('animalSpeed',Math.round((actor.speed??1)*100));set('animalBodyColor',actor.bodyColor||actor.fur||'#ea580c');set('animalAccentColor',actor.accentColor||'#fff7ed');
-      document.getElementById('actorScaleValue').textContent=document.getElementById('actorScale').value+'٪';
-      document.getElementById('animalSpeedValue').textContent=document.getElementById('animalSpeed').value+'٪';
-      return;
-    }
     set('actorProfile',actor.profile||'front');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
     set('actorHeight',Math.round((actor.height||1)*100));set('actorWeight',Math.round((actor.weight||1)*100));set('actorScale',Math.round((actor.scale||1)*100));
     set('actorMood',actor.mood||'neutral');set('actorHairStyle',actor.hairStyle||'short');
@@ -544,37 +533,59 @@
     document.getElementById('actorWeightValue').textContent=document.getElementById('actorWeight').value+'٪';
     document.getElementById('actorScaleValue').textContent=document.getElementById('actorScale').value+'٪';
   }
-
-  const ACTOR_LOCATION_PRESETS = {
+  function syncSelectedAnimalControls(){
+    const id=document.getElementById('animalActorSelect').value;if(!id)return;
+    const value=key=>document.getElementById(key).value;
+    const actor=characterStage.list().find(a=>String(a.id)===String(id)&&a.kind==='animal');if(!actor)return;
+    characterStage.update(id,{
+      profile:value('animalProfile'),facing:value('animalProfile'),mood:value('animalMood'),
+      x:Number(value('animalPosition')),y:Number(value('animalVertical')),scale:Number(value('animalScale'))/100,
+      speed:Number(value('animalSpeed'))/100,bodyColor:value('animalBodyColor'),accentColor:value('animalAccentColor')
+    });
+    document.getElementById('animalSpeedValue').textContent=value('animalSpeed')+'٪';
+    document.getElementById('animalScaleValue').textContent=value('animalScale')+'٪';
+  }
+  function loadSelectedAnimalControls(){
+    const id=document.getElementById('animalActorSelect').value;if(!id)return;
+    const actor=characterStage.list().find(a=>String(a.id)===String(id)&&a.kind==='animal');if(!actor)return;
+    const set=(key,v)=>{const el=document.getElementById(key);if(el&&v!==undefined&&v!==null)el.value=v;};
+    set('animalProfile',actor.facing||actor.profile||'right');set('animalMood',actor.mood||'calm');
+    set('animalPosition',Math.round(actor.x||485));set('animalVertical',Math.round(actor.y||495));
+    set('animalScale',Math.round((actor.scale||1)*100));set('animalSpeed',Math.round((actor.speed??1)*100));
+    set('animalBodyColor',actor.bodyColor||actor.fur||'#ea580c');set('animalAccentColor',actor.accentColor||'#fff7ed');
+    document.getElementById('animalScaleValue').textContent=document.getElementById('animalScale').value+'٪';
+    document.getElementById('animalSpeedValue').textContent=document.getElementById('animalSpeed').value+'٪';
+  }
+  const ACTOR_LOCATION_PRESETS={
     'back-left':{x:170,y:435,scale:1.32},'back-center':{x:400,y:435,scale:1.32},'back-right':{x:630,y:435,scale:1.32},
     left:{x:170,y:495,scale:1.65},center:{x:400,y:495,scale:1.65},right:{x:630,y:495,scale:1.65},
     'front-left':{x:170,y:520,scale:1.9},'front-center':{x:400,y:520,scale:1.9},'front-right':{x:630,y:520,scale:1.9}
   };
   function applyActorLocation(){
-    const id=document.getElementById('actorSelect').value;
-    if(!id)return;
-    const location=document.getElementById('actorLocation').value;
-    const preset=ACTOR_LOCATION_PRESETS[location];
-    if(!preset)return;
-    document.getElementById('actorPosition').value=preset.x;
-    document.getElementById('actorVertical').value=preset.y;
-    document.getElementById('actorScale').value=Math.round(preset.scale*100);
-    syncSelectedActorControls();
+    if(!document.getElementById('actorSelect').value)return;
+    const preset=ACTOR_LOCATION_PRESETS[document.getElementById('actorLocation').value];if(!preset)return;
+    document.getElementById('actorPosition').value=preset.x;document.getElementById('actorVertical').value=preset.y;
+    document.getElementById('actorScale').value=Math.round(preset.scale*100);syncSelectedActorControls();
   }
-  function markActorPositionCustom(){
-    const location=document.getElementById('actorLocation');
-    if(location.value!=='custom')location.value='custom';
-  }
-
+  function markActorPositionCustom(){const location=document.getElementById('actorLocation');if(location.value!=='custom')location.value='custom';}
   function addStageActor(){
-    try{const id=characterStage.add(document.getElementById('actorType').value);refreshStageActorSelect();document.getElementById('actorSelect').value=String(id);loadSelectedActorControls();document.getElementById('statusBar').textContent='کاراکتر جدید به صحنه اضافه شد؛ حرکتش مستقل است.';}
-    catch(e){document.getElementById('statusBar').textContent=e.message||'افزودن کاراکتر ناموفق بود.';}
+    try{const id=characterStage.add(document.getElementById('actorType').value);refreshStageActorSelect();document.getElementById('actorSelect').value=String(id);loadSelectedActorControls();document.getElementById('statusBar').textContent='شخصیت انسانی به صحنه اضافه شد.';}
+    catch(e){document.getElementById('statusBar').textContent=e.message||'افزودن شخصیت ناموفق بود.';}
+  }
+  function addStageAnimal(){
+    try{const id=characterStage.add(document.getElementById('animalType').value);refreshAnimalActorSelect();document.getElementById('animalActorSelect').value=String(id);loadSelectedAnimalControls();document.getElementById('statusBar').textContent='حیوان به صحنه اضافه شد.';}
+    catch(e){document.getElementById('statusBar').textContent=e.message||'افزودن حیوان ناموفق بود.';}
   }
   document.getElementById('actorSelect').addEventListener('change',loadSelectedActorControls);
-  ['animalSpeed','animalBodyColor','animalAccentColor'].forEach(id=>document.getElementById(id).addEventListener('input',syncSelectedActorControls));
-  function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.update(id,{action:document.getElementById('actorAction').value});}
+  document.getElementById('animalActorSelect').addEventListener('change',loadSelectedAnimalControls);
+  ['animalProfile','animalMood','animalPosition','animalVertical','animalScale','animalSpeed','animalBodyColor','animalAccentColor'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',syncSelectedAnimalControls);
+    document.getElementById(id).addEventListener('change',syncSelectedAnimalControls);
+  });
+  function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('actorAction').value});}
+  function applyAnimalActorAction(){const id=document.getElementById('animalActorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('animalAction').value});}
   function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();loadSelectedActorControls();}
-
+  function removeSelectedAnimal(){const id=document.getElementById('animalActorSelect').value;if(!id)return;characterStage.remove(id);refreshAnimalActorSelect();loadSelectedAnimalControls();}
   const boardInteraction = { visible:true, x:75, y:100 };
   function setBoardVisible(value){
     boardInteraction.visible=value==='on';
