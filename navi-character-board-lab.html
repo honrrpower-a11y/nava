@@ -39,7 +39,48 @@
     }
 
     @media (max-width: 960px) {
-      .app { grid-template-columns: 1fr; }
+      .app { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Keep every embedded workspace child inside the iframe viewport. */
+    .app,
+    .app > *,
+    .panel,
+    .stage,
+    .grid2,
+    .export-row,
+    .cmd-box {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .grid2,
+    .export-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cmd-box input,
+    .cmd-box textarea,
+    .cmd-box select {
+      min-width: 0;
+      flex: 1 1 0;
+    }
+
+    textarea {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 8px; }
+      .app { width: 100%; gap: 10px; }
+      .panel { padding: 10px; border-radius: 12px; }
+      .grid2,
+      .export-row { grid-template-columns: minmax(0, 1fr); }
+      .cmd-box { gap: 6px; }
+      .cmd-box button { flex: 0 0 auto; padding-inline: 9px; }
+      canvas { width: 100%; max-width: 100%; height: auto; }
+      .status { width: 100%; max-width: 100%; padding-inline: 8px; }
     }
 
     .panel {
