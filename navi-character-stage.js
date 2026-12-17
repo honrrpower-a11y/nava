@@ -12,7 +12,7 @@
    human:{kind:'human',label:'شخصیت انسانی',x:520,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#287b72',hair:'#302a28',skin:'#bd8061',character:{body:'average',stature:'average',age:'adult',hairStyle:'short',clothing:'casual'}},
    woman:{kind:'human',label:'شخصیت زن',x:350,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#9b6bb3',hair:'#302a28',skin:'#bd8061',character:{body:'average',stature:'average',age:'adult',hairStyle:'long',clothing:'casual'}},
    older:{kind:'human',label:'شخصیت سالمند',x:350,y:535,scale:.62,pose:'stand',facing:'right',shirt:'#64748b',hair:'#a1a1aa',skin:'#bd8061',character:{body:'average',stature:'average',age:'older',hairStyle:'short',facialHair:'beard',clothing:'casual'}},
-   dog:{kind:'animal',species:'wolf',label:'سگ',x:680,y:520,scale:.62,pose:'stand',facing:'left',fur:'#b87932'},
+   dog:{kind:'animal',species:'dog',label:'سگ',x:680,y:520,scale:.62,pose:'stand',facing:'left',fur:'#b87932'},
    cat:{kind:'animal',species:'cat',label:'گربه',x:680,y:520,scale:.62,pose:'stand',facing:'left',fur:'#bd985f'},
    bird:{kind:'animal',species:'bird',label:'پرنده',x:680,y:400,scale:.48,pose:'stand',facing:'left',fur:'#4f91b8'}
   };
