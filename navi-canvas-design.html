@@ -59,6 +59,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
 <script src="canvas-composition-brain.js"></script>
+<script src="canvas-design-pipeline.js"></script>
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
 <script src="canvas-animal-figure.js"></script>
@@ -325,8 +326,8 @@ function validateVisualPlan(plan){
  if(!plan.composition||typeof plan.composition!=='object')throw new Error('راهبرد ترکیب‌بندی NAVI ناقص است.');
  return plan;
 }
-async function requestNaviAnalysis(userPrompt,auth){
- let correction='';
+async function requestNaviAnalysis(userPrompt,auth,qualityCorrection=''){
+ let correction=String(qualityCorrection||'');
  for(let attempt=0;attempt<2;attempt++){
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:makeAnalysisInstruction(userPrompt,correction),page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل NAVI قابل خواندن نیست.')}
@@ -861,10 +862,8 @@ async function renderStoryboardBaseWithRetry(basePrompt,auth){
   try{
    if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=await requestNaviAnalysis(basePrompt,auth);}
    lastStage='تولید کد تصویر پایه';
-   const code=await requestCanvasCode(makeInstruction(basePrompt,basePlan),auth);
-   lastStage='اجرای کد و رسم تصویر پایه';
-   validateCharacterRendererUsage(code,basePlan);
-   await window.NavaCanvasCodeSandbox.render(code,baseCanvas);
+   lastStage='تولید و رسم تصویر پایه از مسیر یکپارچه';
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeInstruction(basePrompt,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas)});
    const imageUrl=baseCanvas.toDataURL('image/png');
    if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر پایه شخصیت و محیط خالی است.');
    return {plan:basePlan,canvas:baseCanvas,imageUrl};
@@ -893,10 +892,8 @@ async function renderStoryboardCharacterLayers(basePrompt,plan,auth){
    'شرح پایه: '+String(basePrompt||'').slice(0,1200),
    'از Canvas API و منحنی‌های Bézier استفاده کن؛ از SVG، تصویر خارجی، شبکه، window و document استفاده نکن. فقط JavaScript اجرایی برگردان.'
   ].join('\\n\\n');
-  const code=await requestCanvasCode(instruction,auth);
-  if(foreground)validateCharacterRendererUsage(code,plan);
   const layer=document.createElement('canvas');layer.width=1000;layer.height=1000;
-  await window.NavaCanvasCodeSandbox.render(code,layer);
+   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(instruction,auth),validate:code=>{if(foreground)validateCharacterRendererUsage(code,plan)},render:code=>window.NavaCanvasCodeSandbox.render(code,layer)});
   const data=layer.getContext('2d').getImageData(0,0,1000,1000).data;
   let count=0;for(let i=3;i<data.length;i+=64)if(data[i]>8)count++;
   if(count<90&&!foreground)throw new Error('لایه محیط و پس‌زمینه تقریباً خالی است.');
@@ -967,9 +964,7 @@ async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth
    }
    const overlayPrompt=makeStoryboardOverlayAnalysisPrompt(prompt,basePlan);
    const overlayPlan=await requestNaviAnalysis(overlayPrompt,auth);
-   const code=await requestCanvasCode(makeStoryboardOverlayInstruction(prompt,overlayPlan,basePlan),auth);
-   validateCharacterRendererUsage(code,overlayPlan);
-   await window.NavaCanvasCodeSandbox.render(code,isolatedCanvas);
+   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardOverlayInstruction(prompt,overlayPlan,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,overlayPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,isolatedCanvas)});
    const composedCanvas=document.createElement('canvas');composedCanvas.width=1000;composedCanvas.height=1000;
    const composedContext=composedCanvas.getContext('2d');
    if(storyboardBackgroundCanvas&&storyboardCharacterCanvas){composedContext.drawImage(storyboardBackgroundCanvas,0,0);composedContext.drawImage(storyboardCharacterCanvas,0,0)}else composedContext.drawImage(baseCanvas,0,0);
@@ -1058,23 +1053,27 @@ design.addEventListener('click',async()=>{
  design.disabled=true;download.disabled=true;makeVideo.disabled=true;makePartsVideo.disabled=true;
  setStatus('NAVI ابتدا موضوع را تجزیه می‌کند و سپس اجزای مستقل را طراحی می‌کند...');contract.textContent='در انتظار نقشهٔ معنایی NAVI...';
  try{
-  setStatus('مرحلهٔ ۱ از ۲: NAVI در حال تجزیهٔ موضوع و تعیین اشیاء مستقل و روابط مکانی است...');
-  const plan=await requestNaviAnalysis(userPrompt,auth);
-  contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nدر انتظار کد ترسیم مستقل هر جزء...';
-  setStatus('NAVI تعداد '+plan.entities.length+' جزء مستقل را شناسایی کرد؛ مرحلهٔ ۲: طراحی جداگانهٔ اجزاء و ترکیب صحنه...');
-  let code=await requestCanvasCode(makeInstruction(userPrompt,plan),auth);
-  // Execute the first NAVI-authored drawing directly. A second model pass cannot inspect the rendered image and may degrade valid geometry.
-  try{
-   validateCharacterRendererUsage(code,plan);
-   await paintCode(code);
-  }catch(firstError){
-   setStatus('کد شخصیت با موتور آناتومی سازگار نبود یا یکی از لایه‌ها خطا داشت؛ NAVI در حال اصلاح همان طرح است...');
-   code=await repairCanvasCode(userPrompt,code,firstError,auth,plan);
-   validateCharacterRendererUsage(code,plan);
-   await paintCode(code);
-  }
-  contract.textContent='نقشهٔ معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nکد ترسیم تولیدشده توسط NAVI:\n'+code;
-  setStatus('NAVI موضوع را تجزیه کرد، '+plan.entities.length+' جزء را جداگانه طراحی کرد و لایه‌ها را روی Canvas ترکیب کرد.','good');
+
+  const result=await window.NavaCanvasDesignPipeline.createStill({
+   prompt:userPrompt,auth,analyze:requestNaviAnalysis,
+   assess:plan=>window.NavaCanvasCompositionBrain.assessVisualPlan(plan),
+   compose:(prompt,plan,session)=>requestCanvasCode(makeInstruction(prompt,plan),session),
+   validate:(code,plan)=>validateCharacterRendererUsage(code,plan),
+   render:async code=>{await window.NavaCanvasCodeSandbox.render(code,canvas);currentPlan=null;},
+   repair:repairCanvasCode,
+   onStage:stage=>{
+    if(stage==='analysis')setStatus('مرحله ۱: NAVI در حال فهم موضوع، سوژه‌ها و روابط واقعی است...');
+    else if(stage==='quality-review')setStatus('کنترل ترکیب‌بندی ایراد مهمی پیدا کرد؛ NAVI در حال اصلاح نقشه پیش از رسم است...');
+    else if(stage==='composition')setStatus('مرحله ۲: موتورهای تخصصی در حال ساخت و ترکیب اجزای صحنه هستند...');
+    else if(stage==='repair')setStatus('یک بخش از طراحی با قرارداد سازگار نبود؛ همان خروجی در حال اصلاح است...');
+   }
+  });
+  const {plan,code,assessment}=result;
+  download.disabled=false;makeVideo.disabled=false;makePartsVideo.disabled=true;
+  videoMessage('تصویر با مسیر یکپارچه Canvas آماده شد؛ می‌توانی نسخه ثابت را به ویدیوی آزمایشی تبدیل کنی.','good');
+  contract.textContent='نقشه معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nگزارش کنترل ترکیب‌بندی:\n'+JSON.stringify(assessment,null,2)+'\n\nکد ترسیم تولیدشده توسط NAVI:\n'+code;
+  const qualityNote=assessment&&assessment.issues&&assessment.issues.length?' نکته‌های کنترل کیفیت: '+assessment.issues.join('؛ '):'';
+  setStatus('طراحی یکپارچه کامل شد: '+plan.entities.length+' جزء تحلیل شد؛ شخصیت‌ساز، موتور رسم و کنترل ترکیب‌بندی در یک مسیر هماهنگ اجرا شدند.'+qualityNote,'good');
  }catch(error){setStatus(error.message||'خطای نامشخص در طراحی.','error')}
  finally{design.disabled=false}
 });

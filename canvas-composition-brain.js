@@ -79,5 +79,27 @@ function assess(plan,options={}){
  score=clamp(score,0,100);
  return {score,issues,shouldRevise:!subject||subjectLeaves<3||subjectRatio<0.045||humanNeedsRevision,subjectRatio:Number(subjectRatio.toFixed(3)),subjectLeaves,human:!!options.human,humanNeedsRevision,humanStats};
 }
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.0.0',assess});
+
+function assessVisualPlan(plan){
+ const issues=[];let score=100;const entities=Array.isArray(plan&&plan.entities)?plan.entities:[];
+ const foreground=entities.filter(e=>e&&e.depth!=='background'&&!/background|environment|پس.?زمینه|محیط/i.test(String(e.kind||'')));
+ const actor=String(plan&&plan.action&&plan.action.actor||'').trim().toLowerCase(),subject=String(plan&&plan.subject||'').trim().toLowerCase();
+ const matches=e=>{const name=String(e&&e.name||'').toLowerCase(),id=String(e&&e.id||'').toLowerCase();return (actor&&(name.includes(actor)||actor.includes(name)||id===actor))||(subject&&(name.includes(subject)||subject.includes(name)))};
+ const matched=foreground.find(matches),ranked=foreground.slice().sort((a,b)=>(Number(b.position&&b.position.width)||0)*(Number(b.position&&b.position.height)||0)-(Number(a.position&&a.position.width)||0)*(Number(a.position&&a.position.height)||0));
+ const primary=matched||ranked[0]||null,area=e=>e&&e.position?Math.max(0,Number(e.position.width)||0)*Math.max(0,Number(e.position.height)||0)/1000000:0,subjectRatio=primary?area(primary):0;
+ if(!primary){issues.push('سوژه اصلی از اجزای پیش‌زمینه قابل تشخیص نیست.');score-=35}
+ else if(subjectRatio<0.035){issues.push('کادر سوژه اصلی کوچک است؛ سوژه باید وزن بصری بیشتری در تصویر داشته باشد.');score-=24}
+ else if(subjectRatio>0.88){issues.push('کادر سوژه اصلی بیش از حد بزرگ است و فضای کافی برای محیط و روابط باقی نمی‌گذارد.');score-=10}
+ if(!entities.some(e=>e&&e.depth==='background')){issues.push('محیط یا پس‌زمینه به‌صورت لایه مستقل مشخص نشده است.');score-=8}
+ const relations=Array.isArray(plan&&plan.relations)?plan.relations:[];
+ if(relations.length<1){issues.push('روابط مکانی میان اجزای صحنه تعریف نشده است.');score-=18}
+ const people=entities.filter(e=>/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|کودک|آشپز/i.test([e.kind,e.name,e.visualDescription].filter(Boolean).join(' ')));
+ const incompletePeople=people.filter(e=>!Array.isArray(e.parts)||e.parts.length<6);
+ if(incompletePeople.length){issues.push('برای '+incompletePeople.map(e=>e.name).join('، ')+' اجزای بدن و نقاط اتصال به‌اندازه کافی توصیف نشده است.');score-=Math.min(18,incompletePeople.length*9)}
+ const shouldRevise=!primary||subjectRatio<0.035||relations.length<1||incompletePeople.length>0;
+ const correction=shouldRevise?'بازبینی کیفیت ترکیب‌بندی: '+issues.join(' ')+' سوژه اصلی را بزرگ و خوانا قرار بده، محیط را از سوژه جدا کن، و روابط مکانی واقعی و قابل مشاهده را حفظ کن. همان موضوع کاربر را اصلاح کن و فقط نقشه JSON معتبر را برگردان.':'';
+ return {score:clamp(score,0,100),issues,shouldRevise,subjectEntityId:primary&&primary.id||null,subjectRatio:Number(subjectRatio.toFixed(3)),entityCount:entities.length,relationCount:relations.length,correction};
+}
+
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.1.0',assess,assessVisualPlan});
 })(window);

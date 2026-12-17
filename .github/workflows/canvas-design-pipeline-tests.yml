@@ -1,0 +1,38 @@
+name: Canvas unified design pipeline tests
+
+on:
+  pull_request:
+    paths:
+      - 'canvas-design-pipeline.js'
+      - 'canvas-composition-brain.js'
+      - 'navi-canvas-design.html'
+      - 'tests/canvas-design-pipeline.test.cjs'
+      - '.github/workflows/canvas-design-pipeline-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'canvas-design-pipeline.js'
+      - 'canvas-composition-brain.js'
+      - 'navi-canvas-design.html'
+      - 'tests/canvas-design-pipeline.test.cjs'
+      - '.github/workflows/canvas-design-pipeline-tests.yml'
+
+jobs:
+  canvas-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check Canvas modules
+        run: |
+          node --check canvas-design-pipeline.js
+          node --check canvas-composition-brain.js
+          node --check canvas-scene-engine.js
+          node --check canvas-human-figure.js
+          node --check canvas-human-character.js
+          node --check canvas-animal-figure.js
+          node --check canvas-code-sandbox.js
+      - name: Run unified pipeline tests
+        run: node --test tests/canvas-design-pipeline.test.cjs

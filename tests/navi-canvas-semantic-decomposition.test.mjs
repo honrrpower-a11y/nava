@@ -15,7 +15,9 @@ test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
   assert.ok(mainScript.includes('validateVisualPlan'));
   assert.ok(mainScript.includes('نقشهٔ معنایی هیچ رابطهٔ مکانی بین اجزاء ندارد.'));
   assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
-  assert.ok(mainScript.includes('requestCanvasCode(makeInstruction(userPrompt,plan),auth)'));
+  assert.ok(mainScript.includes('NavaCanvasDesignPipeline.createStill'));
+  assert.ok(mainScript.includes('compose:(prompt,plan,session)=>requestCanvasCode(makeInstruction(prompt,plan),session)'));
+  assert.ok(mainScript.includes('NavaCanvasCompositionBrain.assessVisualPlan(plan)'));
 });
 
 test('each semantic entity is instructed to render on an independent transparent layer', () => {
