@@ -240,7 +240,19 @@
     <label for="speechTextInput">متنی که کاراکتر یا راوی بخواند:</label>
     <textarea id="speechTextInput" rows="3" maxlength="700" placeholder="متن گفتار را بنویس...">سلام! به برنامه امروز خوش آمدید.</textarea>
     <div class="grid2"><div><label for="speechVoice">صدای فارسی:</label><select id="speechVoice"><option value="Persian_female_1_v1">صدای زن</option><option value="Persian_male_1_v1">صدای مرد</option></select></div><div><label for="speechMode">نوع گفتار:</label><select id="speechMode"><option value="character">صدای خود کاراکتر</option><option value="narrator">صدای راوی</option></select></div><div><label for="movementMode">حرکت هم‌زمان:</label><select id="movementMode"><option value="stand">ایستادن</option><option value="walk">راه‌رفتن</option><option value="run">دویدن</option><option value="jump">پریدن</option><option value="wave">دست تکان دادن</option></select></div></div>
-    <div class="grid2"><button class="btn-write" onclick="speakCharacterText()">▶️ پخش گفتار</button><button class="btn-run" onclick="stopCharacterSpeech()">⏹ توقف گفتار</button></div>
+    <div class="grid2"><button class="btn-write" onclick="speakCharacterText()">▶️ پخش گفتار NAVA</button><button class="btn-run" onclick="stopCharacterSpeech()">⏹ توقف گفتار NAVA</button></div>
+    <div class="panel" style="margin:10px 0 12px;background:#0b1828;border-color:#315477">
+      <label for="animalNarratorLang">🗣️ راوی چندزبانه حیوانات</label>
+      <select id="animalNarratorLang" style="width:100%;margin-bottom:8px">
+        <option value="fa-IR" selected>فارسی</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="ar-SA">العربية</option><option value="ur-PK">اردو</option>
+      </select>
+      <textarea id="animalNarratorText" rows="2" maxlength="700" style="width:100%;background:#08121e;border:1px solid #27446b;color:#fff;border-radius:10px;padding:9px;font:inherit" placeholder="متن راوی را بنویس...">در جنگل، هر حیوان رفتار و صدای مخصوص خودش را دارد.</textarea>
+      <div class="grid2" style="margin:8px 0 0">
+        <button class="btn-run" type="button" onclick="speakAnimalNarrator()">▶️ پخش راوی</button>
+        <button class="btn-rec" type="button" onclick="stopAnimalNarrator()">⏹ توقف راوی</button>
+      </div>
+      <p class="desc" style="margin:7px 0 0">صدای راوی از قابلیت گفتار مرورگر استفاده می‌کند؛ در دسترس بودن هر زبان به صداهای نصب‌شده روی دستگاه بستگی دارد.</p>
+    </div>
     <button class="btn-export" style="width:100%;margin-bottom:12px" onclick="loadSavedCharacterProfile()">دریافت شخصیت ذخیره‌شده از شخصیت‌ساز</button>
 
     <label>دستورهای آماده سریع (کلیک کنید):</label>
@@ -250,6 +262,9 @@
       <span class="chip" onclick="runQuick('عینک و گوشی پزشکی بپوش')">🩺 حالت پزشک</span>
       <span class="chip" onclick="runQuick('کلاه جادوگری بگذار و موها را بلند و فرفری کن')">🎩 کلاه جادوگری + موی فرفری</span>
       <span class="chip" onclick="setScenePreset('park')">🌳 پارک</span>
+      <span class="chip" onclick="setScenePreset('forest')">🌲 جنگل</span>
+      <span class="chip" onclick="setScenePreset('farm')">🌾 مزرعه</span>
+      <span class="chip" onclick="setScenePreset('meadow')">🌿 چمنزار</span>
       <span class="chip" onclick="setScenePreset('mechanic')">🔧 تعمیرگاه</span>
       <span class="chip" onclick="setScenePreset('street')">🚦 خیابان</span>
       <span class="chip" onclick="setScenePreset('alley')">🏘️ کوچه</span>
@@ -301,6 +316,9 @@
         <label for="scenePreset">محیط صحنه</label>
         <select id="scenePreset" onchange="setScenePreset(this.value)">
           <option value="park">پارک</option>
+          <option value="forest">جنگل</option>
+          <option value="farm">مزرعه</option>
+          <option value="meadow">دشت و چمنزار</option>
           <option value="mechanic">تعمیرگاه مکانیکی</option>
           <option value="street">خیابان</option>
           <option value="alley">کوچه</option>
@@ -376,6 +394,10 @@
           <div><label for="animalBodyColor">رنگ اصلی بدن</label><input id="animalBodyColor" type="color" value="#ea580c" style="width:100%;height:34px"></div>
           <div><label for="animalAccentColor">رنگ تکمیلی / شکم / یال</label><input id="animalAccentColor" type="color" value="#fff7ed" style="width:100%;height:34px"></div>
         </div>
+        <div class="grid2" style="margin-top:8px">
+          <button class="btn-run" type="button" onclick="playSelectedAnimalSound()">🔊 صدای حیوان انتخاب‌شده</button>
+          <button class="btn-write" type="button" onclick="spaceAnimalsEvenly()">📏 مرتب‌سازی فاصله‌ها</button>
+        </div>
         <p class="desc" style="margin:4px 0 0">زاویه، حالت رفتاری، اندازه و جایگاه از کنترل‌های بالا تنظیم می‌شوند. رنگ‌ها و سرعت برای هر حیوان مستقل‌اند.</p>
       </div>
       <p class="desc" style="margin:4px 0 0">شخصیت‌ها با چهره، پوشش و تجهیزات متناسب ساخته می‌شوند؛ حرکتشان مستقل از گفتار است.</p>
@@ -424,8 +446,10 @@
     </div>
 
     <div class="export-row">
+      <button class="btn-export" type="button" onclick="runAnimalStudioDemo()">🎬 دمو حیوانات</button>
       <button class="btn-export" onclick="exportSnapshot()">📸 عکس PNG</button>
-      <button class="btn-rec" id="recBtn" onclick="recordWritingClip()">⏺ ضبط ویدیو</button>
+      <button class="btn-rec" id="recBtn" onclick="recordWritingClip()">⏺ ضبط ویدیو MP4</button>
+      <button class="btn-rec" id="animalWebmBtn" type="button" onclick="toggleAnimalWebmRecording()">🎥 ضبط WebM</button>
     </div>
   </aside>
 
@@ -1035,7 +1059,7 @@
     state.sceneCanvas = null;
     const select=document.getElementById('scenePreset');
     if(select)select.value=scene;
-    const labels={park:'پارک',mechanic:'تعمیرگاه مکانیکی',street:'خیابان',alley:'کوچه',clinic:'مطب',studio:'استودیو',classroom:'کلاس درس'};
+    const labels={park:'پارک',forest:'جنگل',farm:'مزرعه',meadow:'دشت و چمنزار',mechanic:'تعمیرگاه مکانیکی',street:'خیابان',alley:'کوچه',clinic:'مطب',studio:'استودیو',classroom:'کلاس درس'};
     const label=labels[scene]||'محیط';
     const hint=document.getElementById('scenePresetHint');
     if(hint)hint.textContent='محیط '+label+' انتخاب شد؛ شخصیت‌ها روی این پس‌زمینه قرار می‌گیرند.';
@@ -1053,6 +1077,47 @@
     const windowBox=(x,y,w,h)=>{rounded(x,y,w,h,3,'#b9e2f2','#475569');rect(x+w/2-2,y,4,h,'#64748b');rect(x,y+h/2-2,w,4,'#64748b');};
     const cloud=(x,y,s=1)=>{ellipse(x,y,25*s,13*s,'rgba(255,255,255,.92)');ellipse(x-18*s,y+4*s,17*s,10*s,'rgba(255,255,255,.92)');ellipse(x+17*s,y+4*s,19*s,11*s,'rgba(255,255,255,.92)');};
 
+    if(kind==='forest'){
+      gradient(0,0,W, H,'#83c9e8','#e5f4ce');
+      ellipse(690,92,38,38,'#ffe29a');
+      // Layered distant forest canopy creates depth behind the actors.
+      for(let i=0;i<8;i++){
+        const x=i*118-24, y=300+(i%3)*22, r=72+(i%2)*18;
+        rect(x-9,y,18,235,'#76513a');
+        ellipse(x,y-20,r,r*.9,i%2?'#2f855a':'#26734d');
+        ellipse(x-r*.48,y+8,r*.62,r*.58,'#358b5c');
+        ellipse(x+r*.48,y+5,r*.64,r*.6,'#246b49');
+      }
+      ellipse(180,420,245,80,'#8bc77a');ellipse(600,405,310,95,'#78b96d');
+      rect(0,485,W,115,'#4d9656');
+      // Foreground grass tufts and small flowers.
+      for(let i=0;i<42;i++){const x=(i*67+13)%W,y=500+(i%4)*22;line(x,y,x-4,y-12-(i%3)*3,'#267343',2);line(x,y,x+5,y-10,'#267343',2);if(i%5===0)ellipse(x+3,y-13,3,3,'#f9d56e');}
+      return;
+    }
+    if(kind==='farm'){
+      gradient(0,0,W,H,'#8fd2f1','#f5e6b2');
+      ellipse(690,92,39,39,'#ffd77b');
+      // Distant hills and a barn.
+      ellipse(170,365,235,95,'#9cc77d');ellipse(620,350,300,110,'#82b66c');
+      rounded(500,225,205,185,7,'#b84c3b','#74372e');
+      ctx.beginPath();ctx.moveTo(480,230);ctx.lineTo(600,145);ctx.lineTo(725,230);ctx.closePath();ctx.fillStyle='#74372e';ctx.fill();
+      rounded(570,305,62,105,4,'#563c35','#e7c7a2');
+      for(const x of [70,180,290,400]){line(x,365,x,490,'#80512f',5);line(x+58,365,x+58,490,'#80512f',5);line(x,390,x+58,390,'#a87945',4);line(x,445,x+58,445,'#a87945',4);}
+      rect(0,490,W,110,'#c9a34b');
+      // Crop rows converge toward the horizon.
+      for(let i=0;i<13;i++){const x=i*72-20;line(400,495,x,600,'#8c6b2f',3);for(let j=0;j<5;j++){const px=400+(x-400)*(j+1)/6,py=495+(j+1)*17;line(px,py,px-8,py-10,'#5e8b3c',2);line(px,py,px+8,py-11,'#719e42',2);}}
+      return;
+    }
+    if(kind==='meadow'){
+      gradient(0,0,W,H,'#8bd4f4','#e7f6d5');
+      ellipse(680,88,40,40,'#ffdf91');
+      cloud(145,108,1.05);cloud(380,78,.78);
+      ellipse(160,390,250,105,'#9bcf83');ellipse(570,370,350,125,'#7fbd76');
+      rect(0,470,W,130,'#65ad5d');
+      // Perspective flower patches and layered grass.
+      for(let i=0;i<70;i++){const x=(i*53+19)%W,y=480+(i%7)*17;line(x,y,x-3,y-8-(i%3)*3,'#347d42',1.8);if(i%3===0){ellipse(x+4,y-8,3,3,'#f7d66a');ellipse(x-2,y-9,3,3,'#f6a8c8');}}
+      return;
+    }
     if(kind==='park'){
       gradient(0,0,W,H,'#8bd2f2','#e7f6d2');ellipse(690,90,42,42,'#ffd166');cloud(145,105,1.1);cloud(380,75,.8);
       ellipse(150,365,245,120,'#82bd79');ellipse(560,350,330,145,'#6fae70');
@@ -1601,6 +1666,150 @@
       ctx.textAlign = 'center';
       ctx.fillText('هاپ هاپ! 🐾', dx - 45, dy - 121);
     }
+  }
+
+  // ---------------------------------------------------------
+  // افزونه‌های استودیوی حیوانات: راوی چندزبانه، صدای گونه‌ها،
+  // فاصله‌گذاری متناسب با اندازه و ضبط WebM مستقل.
+  // ---------------------------------------------------------
+  const ANIMAL_NARRATOR_LANGS = {
+    'fa-IR': {name:'فارسی', sample:'در جنگل، هر حیوان رفتار و صدای مخصوص خودش را دارد.'},
+    'en-US': {name:'انگلیسی', sample:'Each animal has its own behavior, movement, and sound.'},
+    'tr-TR': {name:'ترکی', sample:'Her hayvanın kendine özgü davranışı, hareketi ve sesi vardır.'},
+    'ar-SA': {name:'عربی', sample:'لكل حيوان سلوكه وحركته وصوته الخاص.'},
+    'ur-PK': {name:'اردو', sample:'ہر جانور کا اپنا انداز، حرکت اور آواز ہوتی ہے۔'}
+  };
+  let animalNarratorUtterance = null;
+  let animalWebmRecorder = null;
+  let animalWebmChunks = [];
+
+  function speakAnimalNarrator(){
+    const text=(document.getElementById('animalNarratorText')?.value||'').trim();
+    const lang=document.getElementById('animalNarratorLang')?.value||'fa-IR';
+    const info=ANIMAL_NARRATOR_LANGS[lang]||ANIMAL_NARRATOR_LANGS['fa-IR'];
+    if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+      document.getElementById('statusBar').textContent='گفتار چندزبانه در این مرورگر پشتیبانی نمی‌شود.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    animalNarratorUtterance=new SpeechSynthesisUtterance(text||info.sample);
+    animalNarratorUtterance.lang=lang;
+    animalNarratorUtterance.rate=0.95;
+    animalNarratorUtterance.pitch=1;
+    const voices=window.speechSynthesis.getVoices()||[];
+    const prefix=lang.split('-')[0].toLowerCase();
+    const voice=voices.find(v=>v.lang&&v.lang.toLowerCase()===lang.toLowerCase())||
+      voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(prefix+'-'));
+    if(voice)animalNarratorUtterance.voice=voice;
+    animalNarratorUtterance.onstart=()=>{document.getElementById('statusBar').textContent='راوی '+info.name+' در حال صحبت است.';};
+    animalNarratorUtterance.onend=()=>{document.getElementById('statusBar').textContent='گفتار راوی تمام شد.';animalNarratorUtterance=null;};
+    animalNarratorUtterance.onerror=()=>{document.getElementById('statusBar').textContent='پخش صدای راوی ممکن نشد؛ صدای زبان انتخاب‌شده را در دستگاه بررسی کن.';animalNarratorUtterance=null;};
+    window.speechSynthesis.speak(animalNarratorUtterance);
+  }
+  function stopAnimalNarrator(){
+    if('speechSynthesis' in window)window.speechSynthesis.cancel();
+    animalNarratorUtterance=null;
+    document.getElementById('statusBar').textContent='پخش راوی متوقف شد.';
+  }
+  function playAnimalSpeciesSound(species){
+    const profiles={
+      fox:{type:'triangle',from:540,to:810,duration:.25},wolf:{type:'sawtooth',from:270,to:440,duration:.65},
+      lion:{type:'sawtooth',from:145,to:85,duration:.55},bear:{type:'sawtooth',from:120,to:92,duration:.45},
+      snake:{type:'sine',from:1950,to:2450,duration:.35},turtle:{type:'sine',from:230,to:205,duration:.2},
+      eagle:{type:'sawtooth',from:1250,to:910,duration:.4},bird:{type:'sine',from:1600,to:2200,duration:.18},
+      dog:{type:'square',from:310,to:210,duration:.22},cat:{type:'triangle',from:660,to:510,duration:.35},
+      horse:{type:'sawtooth',from:420,to:290,duration:.45},rabbit:{type:'sine',from:480,to:520,duration:.14},
+      sheep:{type:'sawtooth',from:360,to:330,duration:.4},chicken:{type:'square',from:720,to:920,duration:.2}
+    };
+    const p=profiles[species];if(!p)return;
+    unlockAudio().then(ok=>{
+      if(!ok||!audioCtx)return;
+      try{
+        const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+        osc.type=p.type;osc.frequency.setValueAtTime(p.from,now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(1,p.to),now+p.duration);
+        gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.025);
+        gain.gain.exponentialRampToValueAtTime(.001,now+p.duration);
+        osc.connect(gain);gain.connect(audioCtx.destination);
+        if(audioRecordingDestination)gain.connect(audioRecordingDestination);
+        osc.start(now);osc.stop(now+p.duration+.02);
+      }catch(_){}
+    });
+  }
+  function playSelectedAnimalSound(){
+    const id=document.getElementById('actorSelect').value;
+    const actor=characterStage.list().find(a=>String(a.id)===String(id));
+    if(!actor||actor.kind!=='animal'){document.getElementById('statusBar').textContent='ابتدا یک حیوان را از فهرست کاراکترها انتخاب کن.';return;}
+    playAnimalSpeciesSound(actor.species);
+    document.getElementById('statusBar').textContent='صدای ترکیبی '+actor.label+' پخش شد؛ این صدا شبیه‌سازی صوتی است، نه صدای ضبط‌شده واقعی حیوان.';
+  }
+  function spaceAnimalsEvenly(){
+    const animals=characterStage.list().filter(a=>a.kind==='animal').sort((a,b)=>a.x-b.x);
+    if(!animals.length){document.getElementById('statusBar').textContent='هنوز حیوانی به صحنه اضافه نشده است.';return;}
+    const left=55,right=745,available=right-left;
+    const widthFor=a=>{
+      const base={snake:78,turtle:48,eagle:55,bird:48,horse:74,bear:70,lion:72,rabbit:54,sheep:62,chicken:48}[a.species]||62;
+      return Math.max(28,base*(a.scale||1));
+    };
+    const widths=animals.map(widthFor);
+    const total=widths.reduce((sum,w)=>sum+w,0);
+    const shrink=total>available*.88?Math.max(.58,(available*.88)/total):1;
+    const adjusted=widths.map(w=>w*shrink);
+    const used=adjusted.reduce((sum,w)=>sum+w,0);
+    const gap=Math.max(5,(available-used)/(animals.length+1));
+    let cursor=left+gap;
+    animals.forEach((a,i)=>{
+      const center=cursor+adjusted[i]/2;
+      const patch={x:center,targetX:center};
+      if(shrink<1)patch.scale=Math.max(.58,(a.scale||1)*shrink);
+      characterStage.update(a.id,patch);
+      cursor+=adjusted[i]+gap;
+    });
+    refreshStageActorSelect();
+    document.getElementById('actorSelect').value=String(animals[0].id);
+    loadSelectedActorControls();
+    document.getElementById('statusBar').textContent='حیوانات با توجه به اندازه‌شان مرتب شدند؛ در صورت زیاد بودن تعداد، اندازه‌ها فقط به اندازه لازم کوچک شده‌اند.';
+  }
+  function runAnimalStudioDemo(){
+    setScenePreset('forest');
+    setBoardVisible('on');
+    const existing=characterStage.list().filter(a=>a.kind==='animal');
+    if(!existing.length){
+      ['fox','wolf','lion','bear'].forEach(kind=>characterStage.add(kind));
+      refreshStageActorSelect();
+    }
+    document.getElementById('animalNarratorLang').value='fa-IR';
+    document.getElementById('animalNarratorText').value=ANIMAL_NARRATOR_LANGS['fa-IR'].sample;
+    document.getElementById('boardInput').value='به دنیای حیوانات خوش آمدید!';
+    startBoardWriting('به دنیای حیوانات خوش آمدید!');
+    spaceAnimalsEvenly();
+    speakAnimalNarrator();
+  }
+  function toggleAnimalWebmRecording(){
+    const button=document.getElementById('animalWebmBtn');
+    if(animalWebmRecorder&&animalWebmRecorder.state==='recording'){animalWebmRecorder.stop();return;}
+    if(!window.MediaRecorder||!canvas.captureStream){document.getElementById('statusBar').textContent='ضبط WebM در این مرورگر پشتیبانی نمی‌شود.';return;}
+    try{
+      const stream=canvas.captureStream(30);
+      const mimeType=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':
+        MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?'video/webm;codecs=vp8':'video/webm';
+      animalWebmChunks=[];
+      animalWebmRecorder=new MediaRecorder(stream,{mimeType});
+      animalWebmRecorder.ondataavailable=e=>{if(e.data&&e.data.size)animalWebmChunks.push(e.data);};
+      animalWebmRecorder.onerror=()=>{button.textContent='🎥 ضبط WebM';document.getElementById('statusBar').textContent='ضبط WebM با خطا متوقف شد.';animalWebmRecorder=null;};
+      animalWebmRecorder.onstop=()=>{
+        const blob=new Blob(animalWebmChunks,{type:'video/webm'});
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download='nava-animal-scene.webm';link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        button.textContent='🎥 ضبط WebM';document.getElementById('statusBar').textContent='ویدیوی WebM ذخیره شد.';
+        animalWebmRecorder=null;animalWebmChunks=[];
+        stream.getTracks().forEach(track=>track.stop());
+      };
+      animalWebmRecorder.start(250);
+      button.textContent='⏹ توقف WebM';
+      document.getElementById('statusBar').textContent='در حال ضبط تصویر متحرک صحنه با WebM؛ صدای راوی مرورگر در این فایل ثبت نمی‌شود.';
+    }catch(error){document.getElementById('statusBar').textContent='شروع ضبط WebM ممکن نشد: '+(error.message||'خطای مرورگر');}
   }
 
   let lastTime = performance.now();
