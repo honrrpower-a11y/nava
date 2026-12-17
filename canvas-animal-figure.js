@@ -310,5 +310,5 @@
   // The sandbox worker evaluates this self-contained bundle; serializing only the
   // outer function would lose its lexical helpers (drawTail / head details / rRect).
   root.NavaAnimalFigureRenderer=drawAnimalFigure;
-  root.NavaAnimalFigureRendererBundle=[rRect.toString(),drawTail.toString(),drawHeadAndProfileDetails.toString(),drawAnimalFigure.toString(),'return drawAnimalFigure;'].join('\\n\\n');
+  root.NavaAnimalFigureRendererBundle=[rRect.toString(),drawTail.toString(),drawHeadAndProfileDetails.toString(),drawAnimalFigure.toString(),'return drawAnimalFigure;'].join('\n\n');
 })(window);
