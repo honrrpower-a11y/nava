@@ -39,7 +39,8 @@
   function add(type){
    const p=animalPresets[type]||presets[type]||presets.human;
    const humanSlots=[W*.61,W*.82,W*.39,W*.91,W*.25];
-   const animalCount=actors.filter(item=>item.kind==='animal').length;\n   const defaultX=p.kind==='animal'?W*(.18+.64*((animalCount%5)/4)):(p.x??humanSlots[actors.length%humanSlots.length]);
+   const animalCount=actors.filter(item=>item.kind==='animal').length;
+   const defaultX=p.kind==='animal'?W*(.18+.64*((animalCount%5)/4)):(p.x??humanSlots[actors.length%humanSlots.length]);
    const actor={...p,id:nextId++,x:defaultX,y:p.y??FLOOR,targetX:defaultX,scale:p.scale??1.65,pose:p.pose||'stand',facing:p.facing||p.profile||'right',phase:Math.random()*Math.PI*2,actionStarted:performance.now()/1000,character:{},...(p.kind==='animal'?{}:{kind:'human'})};
    if(actor.kind!=='animal'){actor.character={...p};}
    actors.push(actor); return actor.id;
