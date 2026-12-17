@@ -158,7 +158,7 @@
     const moving=a.pose==='walk'||a.pose==='run', rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
     const original=a.x; if(moving)a.x=original+travel;
-    if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(3.5+(a.speed||1)*3);drawAnimal(a,t);}else drawHuman(a,t);
+    if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(a.speed||0)*6;drawAnimal(a,t);}else drawHuman(a,t);
     a.x=original;
    }
   }
