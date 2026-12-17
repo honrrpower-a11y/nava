@@ -12,9 +12,12 @@
 main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}.top-links{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.character-link{border-color:var(--accent);background:rgba(101,201,155,.08);font-weight:700}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
 .storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.storyboard .status{margin-top:10px}.story-video{margin-top:14px}.story-video video{display:block;width:100%;max-width:760px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.story-video a{color:var(--accent);font-weight:700}.story-video a[hidden]{display:none}.video-output-title{font-size:16px;margin:12px 0;color:var(--accent2)}.motion-output-block{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.motion-output-block h4{font-size:14px;margin:0 0 8px;color:var(--ink)}.motion-output-block video{border:1px solid var(--accent)}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.top-links{justify-content:flex-start;margin-top:12px}.back{display:inline-block;margin-top:0}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
-.hand-motion-test{margin-top:18px}.hand-motion-test .hint{max-width:900px}.hand-motion-test .storyboard-grid{margin-top:12px}.storyboard-base img{display:block;width:100%;max-width:360px;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:12px;margin:10px auto}\n</style></head>
+.hand-motion-test{margin-top:18px}.hand-motion-test .hint{max-width:900px}.hand-motion-test .storyboard-grid{margin-top:12px}.storyboard-base img{display:block;width:100%;max-width:360px;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:12px;margin:10px auto}\n
+.embedded-studio{margin-top:18px}.embedded-studio iframe{display:block;width:100%;min-height:900px;height:1200px;border:1px solid var(--line);border-radius:16px;background:#08121e}
+@media(max-width:780px){.embedded-studio iframe{min-height:1800px}}
+</style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back character-link" href="./navi-character-lab.html">آزمایشگاه شخصیت‌سازی</a><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back character-link" href="#character-board">کاراکتر و تخته سفید</a><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
 <textarea id="prompt" maxlength="1800" placeholder="مثلاً: یک دوچرخه‌سوار با کلاه ایمنی در حال بالا رفتن از مسیر سنگی کوهستان؛ قله‌های برفی در دوردست، نور صبحگاهی و حس حرکت..."></textarea>
@@ -48,6 +51,11 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
  <p class="hint">پس از ساخت ویدیوی اصلی، فقط لایه مستقل سوژه اصلی حداکثر ۴ پیکسل به چپ و راست حرکت می‌کند؛ محیط ثابت می‌ماند و خروجی اصلی محفوظ است.</p>
  <div class="actions"><button id="makePartsVideo" disabled>ساخت نسخه با حرکت ملایم سوژه اصلی</button><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div>
  <p class="small">حرکت دست و مفصل جداگانه تولید نمی‌شود؛ فقط کل لایه سوژه اصلی اندکی جابه‌جا می‌شود.</p>
+</section>
+<section id="character-board" class="panel embedded-studio">
+ <h2>۵. استودیوی کاراکتر و تخته سفید</h2>
+ <p class="hint">همان استودیوی مستقل کاراکترها، حیوانات، محیط‌ها، تخته نوشتاری، راوی و خروجی تصویر و ویدیو؛ اکنون در همین آزمایشگاه Canvas در دسترس است.</p>
+ <iframe id="characterBoardFrame" src="./navi-character-board-lab.html" title="استودیوی کاراکتر و تخته سفید" loading="lazy"></iframe>
 </section></main>
 <script>
 (()=>{const status=document.getElementById('status');if(!status)return;status.textContent='صفحه Canvas بارگذاری شد؛ در حال راه‌اندازی اسکریپت‌ها...';window.addEventListener('error',event=>{status.textContent='خطای اجرای صفحه: '+(event.message||'خطای JavaScript')+' | فایل: '+(event.filename||'نامشخص')+' | خط: '+(event.lineno||'?');status.className='status error'});window.addEventListener('unhandledrejection',event=>{const reason=event.reason;status.textContent='خطای راه‌اندازی: '+(reason&&reason.message?reason.message:String(reason||'وعده ناموفق'));status.className='status error'});})();
@@ -1077,5 +1085,28 @@ design.addEventListener('click',async()=>{
 document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>{promptEl.value=button.dataset.prompt}));
 download.addEventListener('click',()=>{const a=document.createElement('a');a.download='navi-canvas-design.png';a.href=canvas.toDataURL('image/png');a.click()});
 ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);ctx.fillStyle='#6b716b';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('پیش‌نمایش طراحی NAVI',500,500);
+})();
+</script>
+<script>
+(()=>{
+ const frame=document.getElementById("characterBoardFrame");
+ if(!frame)return;
+ const resize=()=>{
+  try{
+   const doc=frame.contentDocument;
+   if(!doc)return;
+   frame.style.height=Math.max(900,doc.documentElement.scrollHeight+24)+"px";
+  }catch(_){/* same-origin frame is expected; keep the safe CSS height if unavailable */}
+ };
+ frame.addEventListener("load",()=>{
+  resize();
+  try{
+   frame.contentWindow.addEventListener("resize",resize);
+   if(frame.contentWindow.ResizeObserver){
+    const observer=new frame.contentWindow.ResizeObserver(resize);
+    observer.observe(frame.contentDocument.documentElement);
+   }
+  }catch(_){}
+ });
 })();
 </script></body></html>
