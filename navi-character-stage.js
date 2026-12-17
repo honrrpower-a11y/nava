@@ -21,13 +21,13 @@
    older:{label:'شخصیت سالمند',height:.98,weight:1.02,profile:'front',mood:'friendly',eyeStyle:'narrow',hairStyle:'short',skinColor:'#d8ad91',hairColor:'#a1a1aa',shirtColor:'#64748b',pantsColor:'#334155',glasses:true,hat:false,stethoscope:false}
   };
   const animalPresets={
-   dog:{kind:'animal',species:'dog',label:'سگ',x:W*.78,y:FLOOR,scale:.7,fur:'#c17b35',pose:'stand',facing:'left'},
-   cat:{kind:'animal',species:'cat',label:'گربه',x:W*.78,y:FLOOR,scale:.65,fur:'#bd985f',pose:'stand',facing:'left'},
-   bird:{kind:'animal',species:'bird',label:'پرنده',x:W*.78,y:FLOOR-95,scale:.55,fur:'#4f91b8',pose:'stand',facing:'left'}
+   dog:{kind:'animal',species:'dog',label:'سگ',x:W*.78,y:FLOOR,scale:.9,fur:'#c17b35',pose:'stand',facing:'left'},
+   cat:{kind:'animal',species:'cat',label:'گربه',x:W*.78,y:FLOOR,scale:.85,fur:'#bd985f',pose:'stand',facing:'left'},
+   bird:{kind:'animal',species:'bird',label:'پرنده',x:W*.78,y:FLOOR-95,scale:.72,fur:'#4f91b8',pose:'stand',facing:'left'}
   };
   function add(type){
    const p=animalPresets[type]||presets[type]||presets.human;
-   const actor={...p,id:nextId++,x:p.x??W*(.35+(actors.length%3)*.14),y:p.y??FLOOR,targetX:p.x??W*(.35+(actors.length%3)*.14),pose:p.pose||'stand',facing:p.facing||p.profile||'right',phase:Math.random()*Math.PI*2,actionStarted:performance.now()/1000,character:{},...(p.kind==='animal'?{}:{kind:'human'})};
+   const actor={...p,id:nextId++,x:p.x??W*(.7-(actors.length%3)*.18),y:p.y??FLOOR,targetX:p.x??W*(.35+(actors.length%3)*.14),pose:p.pose||'stand',facing:p.facing||p.profile||'right',phase:Math.random()*Math.PI*2,actionStarted:performance.now()/1000,character:{},...(p.kind==='animal'?{}:{kind:'human'})};
    if(actor.kind!=='animal'){actor.character={...p};}
    actors.push(actor); return actor.id;
   }
@@ -60,7 +60,7 @@
    else{ctx.beginPath();ctx.arc(x,y-r*.12,r*1.03,Math.PI*1.02,Math.PI*1.98);ctx.closePath();ctx.fill();}
   }
   function drawHuman(a,t){
-   const s=a.scale||.62, h=(a.height||1)*s, w=(a.weight||1)*s;
+   const s=a.scale||1.0, h=(a.height||1)*s, w=(a.weight||1)*s;
    const x=a.x, floor=a.y??FLOOR, moving=a.pose==='walk'||a.pose==='run';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
    const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5);
@@ -131,7 +131,7 @@
     a.x=original;
    }
   }
-  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,pose:a.pose,x:a.x,y:a.y,profile:a.profile,height:a.height,weight:a.weight,mood:a.mood,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
+  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,pose:a.pose,x:a.x,y:a.y,scale:a.scale,profile:a.profile,height:a.height,weight:a.weight,mood:a.mood,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
   return Object.freeze({add,remove,update,draw,list});
  }
  root.NavaCharacterStage=Object.freeze({create});
