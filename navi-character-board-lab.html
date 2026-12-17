@@ -1765,9 +1765,9 @@
     });
   }
   function playSelectedAnimalSound(){
-    const id=document.getElementById('actorSelect').value;
-    const actor=characterStage.list().find(a=>String(a.id)===String(id));
-    if(!actor||actor.kind!=='animal'){document.getElementById('statusBar').textContent='ابتدا یک حیوان را از فهرست کاراکترها انتخاب کن.';return;}
+    const id=document.getElementById('animalActorSelect').value;
+    const actor=characterStage.list().find(a=>String(a.id)===String(id)&&a.kind==='animal');
+    if(!actor){document.getElementById('statusBar').textContent='ابتدا حیوانی را از کادر حیوانات انتخاب کن.';return;}
     playAnimalSpeciesSound(actor.species);
     document.getElementById('statusBar').textContent='صدای ترکیبی '+actor.label+' پخش شد؛ این صدا شبیه‌سازی صوتی است، نه صدای ضبط‌شده واقعی حیوان.';
   }
@@ -1793,9 +1793,9 @@
       characterStage.update(a.id,patch);
       cursor+=adjusted[i]+gap;
     });
-    refreshStageActorSelect();
-    document.getElementById('actorSelect').value=String(animals[0].id);
-    loadSelectedActorControls();
+    refreshAnimalActorSelect();
+    document.getElementById('animalActorSelect').value=String(animals[0].id);
+    loadSelectedAnimalControls();
     document.getElementById('statusBar').textContent='حیوانات با توجه به اندازه‌شان مرتب شدند؛ در صورت زیاد بودن تعداد، اندازه‌ها فقط به اندازه لازم کوچک شده‌اند.';
   }
   function runAnimalStudioDemo(){
@@ -1804,8 +1804,12 @@
     const existing=characterStage.list().filter(a=>a.kind==='animal');
     if(!existing.length){
       ['fox','wolf','lion','bear'].forEach(kind=>characterStage.add(kind));
-      refreshStageActorSelect();
+      refreshAnimalActorSelect();
+    }else{
+      refreshAnimalActorSelect();
     }
+    document.getElementById('animalActorSelect').value=String((existing[0]||characterStage.list().find(a=>a.kind==='animal')||{}).id||'');
+    loadSelectedAnimalControls();
     document.getElementById('animalNarratorLang').value='fa-IR';
     document.getElementById('animalNarratorText').value=ANIMAL_NARRATOR_LANGS['fa-IR'].sample;
     document.getElementById('boardInput').value='به دنیای حیوانات خوش آمدید!';
