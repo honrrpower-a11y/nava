@@ -300,6 +300,37 @@
       </div>
     </div>
 
+    <div class="panel" style="margin-top:12px;background:#0b1828;border-color:#315477">
+      <label for="actorType">شخصیت‌های مستقل صحنه:</label>
+      <div class="grid2">
+        <select id="actorType">
+          <option value="human">شخصیت انسانی</option>
+          <option value="woman">شخصیت زن</option>
+          <option value="older">شخصیت سالمند</option>
+          <option value="dog">سگ</option>
+          <option value="cat">گربه</option>
+          <option value="bird">پرنده</option>
+        </select>
+        <button class="btn-write" type="button" onclick="addStageActor()">افزودن به صحنه +</button>
+      </div>
+      <label for="actorSelect">انتخاب کاراکتر برای تغییر حرکت:</label>
+      <div class="grid2">
+        <select id="actorSelect"><option value="">ابتدا کاراکتر اضافه کن</option></select>
+        <select id="actorAction">
+          <option value="stand">ایستادن</option>
+          <option value="walk">راه‌رفتن</option>
+          <option value="run">دویدن</option>
+          <option value="jump">پریدن</option>
+          <option value="wave">دست تکان دادن</option>
+        </select>
+      </div>
+      <div class="grid2">
+        <button class="btn-run" type="button" onclick="applyStageActorAction()">اجرای حرکت</button>
+        <button class="btn-rec" type="button" onclick="removeStageActor()">حذف کاراکتر انتخاب‌شده</button>
+      </div>
+      <p class="desc" style="margin:4px 0 0">حرکت این کاراکترها مستقل از گفتار اصلی است؛ تخته سفید و کاراکتر قدیمی نیز حفظ می‌شوند.</p>
+    </div>
+
     <div class="export-row">
       <button class="btn-export" onclick="exportSnapshot()">📸 عکس PNG</button>
       <button class="btn-rec" id="recBtn" onclick="recordWritingClip()">⏺ ضبط ویدیو</button>
@@ -313,13 +344,32 @@
   </main>
 </div>
 
+<script src="canvas-human-figure.js"></script>
+<script src="canvas-human-character.js"></script>
+<script src="canvas-animal-figure.js"></script>
 <script src="canvas-code-sandbox.js"></script>
+<script src="navi-character-stage.js"></script>
 <script>
   const API = "https://nava-music-api.honrrpower.workers.dev/navi-chat";
   const TOKEN_KEY = "nava_navi_session";
   const EXPIRY_KEY = "nava_navi_expiry";
   const canvas = document.getElementById('charCanvas');
   const ctx = canvas.getContext('2d');
+  const characterStage = window.NavaCharacterStage.create(canvas);
+  function refreshStageActorSelect(){
+    const select=document.getElementById('actorSelect');
+    const previous=select.value;
+    const actors=characterStage.list();
+    select.innerHTML=actors.length?'':'<option value="">ابتدا کاراکتر اضافه کن</option>';
+    actors.forEach(a=>{const option=document.createElement('option');option.value=a.id;option.textContent=a.label+' #'+a.id;select.appendChild(option);});
+    if(actors.some(a=>String(a.id)===previous))select.value=previous;
+  }
+  function addStageActor(){
+    try{const id=characterStage.add(document.getElementById('actorType').value);refreshStageActorSelect();document.getElementById('actorSelect').value=String(id);document.getElementById('statusBar').textContent='کاراکتر جدید به صحنه اضافه شد؛ حرکتش مستقل است.';}
+    catch(e){document.getElementById('statusBar').textContent=e.message||'افزودن کاراکتر ناموفق بود.';}
+  }
+  function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.update(id,{action:document.getElementById('actorAction').value});}
+  function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();}
 
   const state = {
     hair: 'short',
@@ -1271,6 +1321,7 @@
     const penTip = drawWhiteboard(dt);
     drawHuman(t, dt, penTip);
     drawDog(t, dt);
+    characterStage.draw(t, dt);
 
     requestAnimationFrame(loop);
   }
