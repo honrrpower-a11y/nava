@@ -46,3 +46,11 @@ test('gradient normalization runs in the parent realm before code is sent to the
   assert.match(source, /const executableCode=event\.data\.code/);
   assert.doesNotMatch(source, /const executableCode=normalizeCanvasGradientFillCalls\(event\.data\.code\)/);
 });
+
+\ntest('animal declarations are not mistaken for execution; plan entities are rendered by sandbox wrapper', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
+  assert.match(source, /event\\.data\\.animalEntities/);
+  assert.match(source, /drawAnimalFigure\\(ctx,animal\\)/);
+  assert.doesNotMatch(source, /drawAnimalFigure\\s*\\(/);
+});
