@@ -6,7 +6,7 @@ test('animal entities receive explicit executable species-renderer instructions 
   const html = fs.readFileSync('navi-canvas-design.html', 'utf8');
   assert.match(html, /function animalRendererInstruction\(plan\)/);
   assert.match(html, /drawAnimalFigure\(ctx,\{/);
-  assert.match(html, /species:\+JSON\.stringify\(species\)/);
+  assert.match(html, /species:'\+JSON\.stringify\(species\)/);
   assert.match(html, /برای هر موجودیت، فراخوانی drawAnimalFigure باید در کد نهایی واقعاً اجرا شود/);
   assert.match(html, /animalRendererInstruction\(plan\),/); // still image + repair + storyboard foreground
   assert.match(html, /animalRendererInstruction\(overlayPlan\),/); // changing storyboard layers
