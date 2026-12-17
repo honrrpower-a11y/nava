@@ -326,8 +326,8 @@ function validateVisualPlan(plan){
  if(!plan.composition||typeof plan.composition!=='object')throw new Error('راهبرد ترکیب‌بندی NAVI ناقص است.');
  return plan;
 }
-async function requestNaviAnalysis(userPrompt,auth){
- let correction='';
+async function requestNaviAnalysis(userPrompt,auth,qualityCorrection=''){
+ let correction=String(qualityCorrection||'');
  for(let attempt=0;attempt<2;attempt++){
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:makeAnalysisInstruction(userPrompt,correction),page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل NAVI قابل خواندن نیست.')}
