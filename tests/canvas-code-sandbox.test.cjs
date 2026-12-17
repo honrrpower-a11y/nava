@@ -38,3 +38,11 @@ test('sandbox distinguishes attempted animal calls from missing calls', () => {
   assert.match(source, /animalRenderAttempts===0/);
   assert.match(source, /new Function\(event\.data\.animalRendererBundle\)/);
 });
+
+test('gradient normalization runs in the parent realm before code is sent to the isolated worker', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
+  assert.match(source, /code:normalizeCanvasGradientFillCalls\(code\)/);
+  assert.match(source, /const executableCode=event\.data\.code/);
+  assert.doesNotMatch(source, /const executableCode=normalizeCanvasGradientFillCalls\(event\.data\.code\)/);
+});
