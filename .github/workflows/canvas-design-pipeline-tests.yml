@@ -4,18 +4,25 @@ on:
   pull_request:
     paths:
       - 'canvas-design-pipeline.js'
+      - 'canvas-code-sandbox.js'
+      - 'canvas-animal-figure.js'
       - 'canvas-composition-brain.js'
       - 'navi-canvas-design.html'
       - 'tests/canvas-design-pipeline.test.cjs'
       - 'tests/navi-animal-renderer-contract.test.cjs'
+      - 'tests/canvas-code-sandbox.test.cjs'
       - '.github/workflows/canvas-design-pipeline-tests.yml'
   push:
     branches: [main]
     paths:
       - 'canvas-design-pipeline.js'
+      - 'canvas-code-sandbox.js'
+      - 'canvas-animal-figure.js'
       - 'canvas-composition-brain.js'
       - 'navi-canvas-design.html'
       - 'tests/canvas-design-pipeline.test.cjs'
+      - 'tests/navi-animal-renderer-contract.test.cjs'
+      - 'tests/canvas-code-sandbox.test.cjs'
       - '.github/workflows/canvas-design-pipeline-tests.yml'
 
 jobs:
@@ -36,4 +43,4 @@ jobs:
           node --check canvas-animal-figure.js
           node --check canvas-code-sandbox.js
       - name: Run unified pipeline tests
-        run: node --test tests/canvas-design-pipeline.test.cjs tests/navi-animal-renderer-contract.test.cjs
+        run: node --test tests/canvas-design-pipeline.test.cjs tests/navi-animal-renderer-contract.test.cjs tests/canvas-code-sandbox.test.cjs

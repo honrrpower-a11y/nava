@@ -420,7 +420,7 @@ function makeInstruction(userPrompt,plan){
   'نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن؛ سایه تماس زیر اشیا، نور و حجم طبیعی ایجاد کن. اشیا شناور یا بریده نباشند.',
    characterRendererContract(),
   animalRendererInstruction(plan),
-  'از Canvas API، منحنی Bézier، گرادیان و سایه برای حجم استفاده کن. از window، document، SVG، شبکه و منابع خارجی استفاده نکن. مختصات را طبیعی و مطابق نقشه انتخاب کن؛ قانون مختصاتی ثابت تحمیل نکن.',
+  'از Canvas API، منحنی Bézier، گرادیان و سایه برای حجم استفاده کن. CanvasGradient متد fill ندارد: گرادیان را با ctx.fillStyle=gradient تنظیم کن و سپس ctx.fill() را اجرا کن؛ هرگز gradient.fill() ننویس. از window، document، SVG، شبکه و منابع خارجی استفاده نکن. مختصات را طبیعی و مطابق نقشه انتخاب کن؛ قانون مختصاتی ثابت تحمیل نکن.',
   'موضوع کاربر: '+String(userPrompt||'').slice(0,700)
  ].join('\\n\\n');
  if(instruction.length>10800)throw new Error('نقشهٔ صحنه بیش از حد حجیم است؛ NAVI باید اجزای غیرضروری نقشه را خلاصه کند.');
