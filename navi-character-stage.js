@@ -140,7 +140,8 @@
    ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(29,-50,2.4,0,Math.PI*2);ctx.fill();ctx.strokeStyle=a.fur||'#b87932';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-24,-29);ctx.quadraticCurveTo(-48,-54,-40,-67+Math.sin(t*8)*5);ctx.stroke();ctx.restore();
   }
   function draw(t,dt){
-   for(const a of actors){
+   // Paint rear actors first and foreground actors last, based on their floor position.
+   for(const a of [...actors].sort((left,right)=>(left.y??FLOOR)-(right.y??FLOOR))){
     const moving=a.pose==='walk'||a.pose==='run', rate=a.pose==='run'?8.5:4.2;
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
     const original=a.x; if(moving)a.x=original+travel;
