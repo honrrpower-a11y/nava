@@ -38,3 +38,33 @@ test("SEA-LION propagates HTTP status for controlled error handling", async () =
     fetchImpl: async () => new Response(JSON.stringify({ error: { message: "private upstream detail" } }), { status: 429 })
   }), error => error.httpStatus === 429);
 });
+
+
+test("SEA-LION preserves safe provider diagnostics for an empty response", async () => {
+  await assert.rejects(() => requestSeaLionModel({
+    apiKey: "test-secret", mode: "canvas", prompt: "گربه",
+    fetchImpl: async () => new Response(JSON.stringify({
+      choices: [{ finish_reason: "length", message: { reasoning: "thinking", content: "" } }]
+    }), { status: 200 })
+  }), error => {
+    assert.equal(error.httpStatus, 502);
+    assert.equal(error.finishReason, "length");
+    assert.match(error.responseShape, /messageKeys=reasoning,content/);
+    return true;
+  });
+});
+
+test("SEA-LION preserves provider HTTP error details without logging the key", async () => {
+  await assert.rejects(() => requestSeaLionModel({
+    apiKey: "test-secret", prompt: "سلام",
+    fetchImpl: async () => new Response(JSON.stringify({
+      error: { code: "model_not_available", message: "requested model unavailable" }
+    }), { status: 404 })
+  }), error => {
+    assert.equal(error.httpStatus, 404);
+    assert.equal(error.providerCode, "model_not_available");
+    assert.equal(error.providerMessage, "requested model unavailable");
+    assert.doesNotMatch(JSON.stringify(error), /test-secret/);
+    return true;
+  });
+});
