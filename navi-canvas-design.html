@@ -376,7 +376,7 @@ function characterRendererContract(){
 function characterRendererRequirements(plan){
  const entities=Array.isArray(plan?.entities)?plan.entities:[];
  const humanPattern=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|کودک|آشپز|مردم|شخصیت انسانی/i;
- const animalPattern=/\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|fish)\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
+ const animalPattern=/\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|bear|rabbit|lion|sheep|snake|turtle|hen|chicken|eagle)\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|خرس|خرگوش|شیر|گوسفند|مار|لاک.?پشت|عقاب|مرغ/i;
  return {
   human:entities.some(e=>humanPattern.test([e?.kind,e?.name,e?.visualDescription].filter(Boolean).join(' '))),
   animal:entities.some(e=>animalPattern.test([e?.kind,e?.name,e?.visualDescription].filter(Boolean).join(' ')))
