@@ -399,7 +399,7 @@ function animalRenderSpecs(plan,userPrompt){
  };
  const requestedText=String(userPrompt||'').toLowerCase();
   const requestedSpecies=species.find(([re])=>re.test(requestedText));
-  const requestedCountMatch=requestedText.match(/(?:\\b(2|3|4|5|two|three|four|five)\\b|([۲۳۴۵]))/);
+  const requestedCountMatch=requestedText.match(/(2|3|4|5|two|three|four|five|دو|سه|چهار|پنج|[۲۳۴۵])/);
   const requestedCount=requestedCountMatch?({two:2,three:3,four:4,five:5,'دو':2,'سه':3,'چهار':4,'پنج':5,'۲':2,'۳':3,'۴':4,'۵':5}[requestedCountMatch[1]||requestedCountMatch[2]]||Number(requestedCountMatch[1])||1):1;
   let specs=(Array.isArray(plan&&plan.entities)?plan.entities:[]).filter(e=>pattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' '))).map(e=>{
   const p=e.position||{},x=Number(p.x)||0,y=Number(p.y)||0,w=Number(p.width)||220,h=Number(p.height)||180;
