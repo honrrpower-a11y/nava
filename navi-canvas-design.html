@@ -369,7 +369,7 @@ function characterRendererContract(){
  return [
   'موتور شخصیت‌سازی آماده و اجباری است؛ برای انسان از drawHumanCharacter(ctx, options) استفاده کن. حیوان‌ها را مستقیماً فراخوانی نکن؛ Sandbox آن‌ها را از نقشه معنایی اجرا می‌کند. آناتومی را دستی نساز و بدن انسان/حیوان را از صفر با دایره، مستطیل، خط یا مسیرهای دستی بازسازی نکن. drawHumanCharacter از فرم آناتومیک پایه استفاده می‌کند اما هویت، تناسبات و پوشش را از مشخصات شخصیت می‌سازد.',
   'برای انسان: drawHumanCharacter روی context لایه شفاف همان موجودیت اجرا می‌شود. مختصات محلی 260×414 است؛ x مرکز افقی و y خط مبنای کف پا. scale=min(entity.position.width/260,entity.position.height/414)، x=entity.position.x+entity.position.width/2 و y=entity.position.y+entity.position.height. pose فقط run, walk, stand, wave. هرگز اندام یا مفصل سفارشی ارسال نکن. حتماً مشخصات واقعی شخصیت را از نقشه استخراج کن و در character بفرست: body یکی از slim, average, athletic, broad, heavy؛ stature یکی از short, average, tall؛ age یکی از child, adult, older؛ hairStyle یکی از short, long, curly, bun, ponytail؛ facialHair یکی از none, mustache, beard؛ clothing را با نقش واقعی شخصیت (مثلاً chef, doctor یا نام پوشش دیگر) مشخص کن. رنگ‌ها را با skin, shirt, pants, shoes, hair تعیین کن. نمونه: drawHumanCharacter(layer,{x,y,scale,pose,skin,shirt,pants,shoes,hair,character:{body:"athletic",stature:"average",age:"adult",hairStyle:"short",facialHair:"none",clothing:"chef"}}). شخصیت‌های متفاوت را با ظاهر، تناسبات و لباس متفاوت بساز؛ یک هویت ثابت را برای همه تکرار نکن.',
-  'برای حیوان: drawAnimalFigure روی context لایه شفاف همان موجودیت اجرا می‌شود. species را از نام گونه واقعی موجودیت بگیر؛ نام فارسی یا انگلیسی قابل قبول است. مختصات محلی 420×280 است؛ scale=min(entity.position.width/420,entity.position.height/280)، x=entity.position.x+entity.position.width/2 و y=entity.position.y+145*scale. pose فقط stand, walk, run, leap است. رنگ خز و ویژگی‌های گونه را با fur, light, dark, belly, muzzle, tailColor و outline تنظیم کن. تابع باید دقیقاً اجرا شود؛ صرف اشاره به نام آن کافی نیست.',
+  'حیوان‌ها را در کد مدل رسم نکن و drawAnimalFigure را فراخوانی نکن. Sandbox پس از اجرای کد، برای هر حیوان موجود در نقشه معنایی، رندرر گونه‌محور را با مشخصات همان موجودیت اجرا می‌کند. کد مدل نباید حیوان را دوباره رسم کند.',
   'هر فراخوانی را با ctx.save() و ctx.restore() محصور کن. helper خودش تناسبات، اتصال اندام‌ها، فرم سر/تنه و جزئیات پایه را می‌سازد. برای تعامل با ابزار فقط خود ابزار و نقطه تماس را نزدیک مچِ همان دست رسم کن؛ دست یا اندام دوم نساز. هیچ شخصیت ثابت را در لایه‌های متغیر storyboard دوباره رسم نکن.'
  ].join('\\n\\n');
 }
@@ -424,7 +424,7 @@ function animalRendererInstruction(plan){
 function validateCharacterRendererUsage(code,plan){
  const required=characterRendererRequirements(plan);
  if(required.human&&!/\bdrawHumanCharacter\s*\(/.test(String(code||'')))throw new Error('سوژه انسانی در نقشه وجود دارد اما کد از drawHumanCharacter استفاده نکرده است؛ شخصیت‌ساز هویت‌محور الزامی است.');
- if(required.animal&&!/\bdrawAnimalFigure\s*\(/.test(String(code||'')))throw new Error('سوژه حیوانی در نقشه وجود دارد اما کد از drawAnimalFigure استفاده نکرده است؛ رندر گونه‌محور الزامی است.');
+ // Animal entities are rendered structurally by the Sandbox after model code runs; do not require model-authored calls.
  return required;
 }
 function makeInstruction(userPrompt,plan){
@@ -440,7 +440,6 @@ function makeInstruction(userPrompt,plan){
   'روابط داخل/روی/کنار و behind/front را دقیق اجرا کن؛ تماس با سطح واقعی باشد. یک سوژه اصلی متناسب با موضوع با بیشترین وزن بصری و گروه‌بندی طبیعی بساز؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. قواعد کارگردانی صحنه: اشیای ضروری هم‌زمان واضح و بدون انسداد دیده شوند؛ سوژه‌ها نباید یکدیگر یا عنصر اصلی کنش را بپوشانند.',
   'نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن؛ سایه تماس زیر اشیا، نور و حجم طبیعی ایجاد کن. اشیا شناور یا بریده نباشند.',
    characterRendererContract(),
-  animalRendererInstruction(plan),
   'از Canvas API، منحنی Bézier، گرادیان و سایه برای حجم استفاده کن. CanvasGradient متد fill ندارد: گرادیان را با ctx.fillStyle=gradient تنظیم کن و سپس ctx.fill() را اجرا کن؛ هرگز gradient.fill() ننویس. از window، document، SVG، شبکه و منابع خارجی استفاده نکن. مختصات را طبیعی و مطابق نقشه انتخاب کن؛ قانون مختصاتی ثابت تحمیل نکن.',
   'موضوع کاربر: '+String(userPrompt||'').slice(0,700)
  ].join('\\n\\n');
@@ -1006,7 +1005,7 @@ async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth
    }
    const overlayPrompt=makeStoryboardOverlayAnalysisPrompt(prompt,basePlan);
    const overlayPlan=await requestNaviAnalysis(overlayPrompt,auth);
-   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardOverlayInstruction(prompt,overlayPlan,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,overlayPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,isolatedCanvas)});
+   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardOverlayInstruction(prompt,overlayPlan,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,overlayPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,isolatedCanvas,{animalEntities:animalRenderSpecs(overlayPlan)})});
    const composedCanvas=document.createElement('canvas');composedCanvas.width=1000;composedCanvas.height=1000;
    const composedContext=composedCanvas.getContext('2d');
    if(storyboardBackgroundCanvas&&storyboardCharacterCanvas){composedContext.drawImage(storyboardBackgroundCanvas,0,0);composedContext.drawImage(storyboardCharacterCanvas,0,0)}else composedContext.drawImage(baseCanvas,0,0);
