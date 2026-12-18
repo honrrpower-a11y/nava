@@ -391,7 +391,7 @@ function animalRenderSpecs(plan){
    [/\bfox\b|روباه/,'fox'],[/\bhorse\b|اسب/,'horse'],[/\bbear\b|خرس/,'bear'],
    [/\brabbit\b|خرگوش/,'rabbit'],[/\blion\b|شیر/,'lion'],[/\bsheep\b|گوسفند/,'sheep'],
    [/\b(chicken|hen)\b|مرغ/,'chicken'],[/\bsnake\b|مار/,'snake'],[/\bturtle\b|لاک.?پشت/,'turtle'],
-   [/\beagle\b|عقاب/,'eagle'],[/\bbird\b|پرنده/,'bird'],[/\bsnake\b|مار/,'snake'],[/\bturtle\b|لاک.?پشت/,'turtle']
+   [/\beagle\b|عقاب/,'eagle'],[/\bbird\b|پرنده/,'bird'],
   ];
   const match=species.find(([re])=>re.test(s));
   if(match)return match[1];
