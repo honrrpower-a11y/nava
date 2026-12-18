@@ -9,7 +9,7 @@ on:
       - "tests/navi-gemini-retry.test.mjs"
       - "tests/navi-ollama-fallback.test.mjs"
       - "tests/navi-sealion-isolated.test.mjs"
-      - "tests/navi-sealion-isolated.test.mjs"
+      - "tests/navi-orcarouter-isolated.test.mjs"
       - "tests/navi-video-plan-message-limit.test.mjs"
       - "tests/navi-composition-message-limit.test.mjs"
       - "navi-image-analysis.js"
@@ -23,6 +23,9 @@ on:
       - "modules/config.js"
       - "tests/navi-gemini-retry.test.mjs"
       - "tests/navi-ollama-fallback.test.mjs"
+      - "tests/navi-sealion-isolated.test.mjs"
+      - "tests/navi-orcarouter-isolated.test.mjs"
+      - "tests/navi-video-plan-message-limit.test.mjs"
       - "tests/navi-composition-message-limit.test.mjs"
       - "navi-image-analysis.js"
       - "tests/navi-image-analysis.test.mjs"
@@ -47,8 +50,9 @@ jobs:
         run: |
           node --experimental-default-type=module --check modules/navi.js
           node --experimental-default-type=module --check tests/navi-sealion-isolated.test.mjs
+          node --experimental-default-type=module --check tests/navi-orcarouter-isolated.test.mjs
           node --experimental-default-type=module --check modules/navi-image.js
           node --check navi-image-analysis.js
           node --check app.js
       - name: Test Gemini resilience and local image analysis
-        run: node --experimental-default-type=module --test tests/navi-gemini-retry.test.mjs tests/navi-ollama-fallback.test.mjs tests/navi-sealion-isolated.test.mjs tests/navi-video-plan-message-limit.test.mjs tests/navi-composition-message-limit.test.mjs tests/navi-image-analysis.test.mjs tests/navi-image-multi.test.mjs
+        run: node --experimental-default-type=module --test tests/navi-gemini-retry.test.mjs tests/navi-ollama-fallback.test.mjs tests/navi-sealion-isolated.test.mjs tests/navi-orcarouter-isolated.test.mjs tests/navi-video-plan-message-limit.test.mjs tests/navi-composition-message-limit.test.mjs tests/navi-image-analysis.test.mjs tests/navi-image-multi.test.mjs

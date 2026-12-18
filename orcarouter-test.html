@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark"><title>آزمایشگاه OrcaRouter | NAVA</title>
+  <style>
+    :root{font-family:Vazirmatn,Tahoma,Arial,sans-serif;color-scheme:light dark}*{box-sizing:border-box}
+    body{margin:0;background:Canvas;color:CanvasText;min-height:100vh;padding:24px}main{max-width:850px;margin:0 auto}
+    header{margin:10px 0 24px}h1{font-size:clamp(22px,4vw,32px);margin:0 0 8px}p{line-height:1.9;color:GrayText}
+    .panel{border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:18px;padding:18px;margin:16px 0}
+    label{display:block;font-weight:700;margin:12px 0 8px}select,input,textarea,button{font:inherit;width:100%;border-radius:12px;padding:12px;border:1px solid color-mix(in srgb,CanvasText 22%,transparent);background:Canvas;color:CanvasText}
+    textarea{min-height:150px;resize:vertical;line-height:1.9}button{cursor:pointer;background:#2563eb;color:white;border:0;font-weight:700;margin-top:14px}
+    button:disabled{opacity:.55;cursor:wait}pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;text-align:left;background:color-mix(in srgb,CanvasText 7%,Canvas);border-radius:12px;padding:14px;min-height:100px;line-height:1.6}
+    .muted{font-size:13px;color:GrayText}.status{font-weight:700;min-height:26px;margin-top:12px}
+  </style>
+</head>
+<body><main>
+  <header><h1>آزمایشگاه مستقل OrcaRouter</h1><p>این آزمایش از NAVI اصلی جداست؛ هیچ درخواستی به Gemini، OpenRouter، Groq، Ollama یا SEA-LION نمی‌فرستد و پاسخ‌ها در تاریخچه ذخیره نمی‌شوند.</p></header>
+  <section class="panel">
+    <label for="mode">نوع آزمایش</label><select id="mode"><option value="text">پاسخ فارسی و درک دستور</option><option value="canvas">تولید کد JavaScript برای Canvas (بدون اجرا)</option></select>
+    <label for="model">شناسه مدل OrcaRouter</label><input id="model" value="orcarouter/free" spellcheck="false" dir="ltr">
+    <p class="muted">برای آزمایش بدون هزینه توکن از orcarouter/free استفاده کن؛ این مسیر محدودیت نرخ دارد.</p>
+    <label for="prompt">درخواست آزمایشی</label><textarea id="prompt">به فارسی توضیح بده چرا حفظ ثبات شخصیت در چند صحنه دشوار است و سه راهکار فنی پیشنهاد کن.</textarea>
+    <button id="run">اجرای آزمایش OrcaRouter</button><div id="status" class="status" role="status"></div><div class="muted" id="meta"></div>
+  </section>
+  <section class="panel"><label for="result">پاسخ مدل</label><pre id="result">هنوز آزمایشی اجرا نشده است.</pre></section>
+  <p class="muted">کلید API فقط در Worker نگهداری می‌شود. حالت Canvas فقط کد را نمایش می‌دهد و آن را اجرا نمی‌کند. مدل‌های پولی ممکن است هزینه توکن داشته باشند.</p>
+</main>
+<script>
+(() => {
+  const API = "https://nava-music-api.honrrpower.workers.dev/navi-orcarouter-test";
+  const button = document.getElementById("run"), status = document.getElementById("status");
+  const result = document.getElementById("result"), meta = document.getElementById("meta");
+  button.addEventListener("click", async () => {
+    const token = localStorage.getItem("nava_navi_session") || sessionStorage.getItem("nava_navi_session");
+    const expiry = Number(localStorage.getItem("nava_navi_expiry") || sessionStorage.getItem("nava_navi_expiry") || 0);
+    if (!token || !expiry || Date.now() >= expiry) { status.textContent = "ابتدا در سایت NAVA وارد حساب مالک شو، سپس این صفحه را دوباره باز کن."; return; }
+    const prompt = document.getElementById("prompt").value.trim(), model = document.getElementById("model").value.trim();
+    if (!prompt || !model) { status.textContent = "درخواست و شناسه مدل را وارد کن."; return; }
+    button.disabled = true; status.textContent = "در حال دریافت پاسخ از OrcaRouter…"; result.textContent = ""; meta.textContent = "";
+    try {
+      const response = await fetch(API, { method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({prompt,model,mode:document.getElementById("mode").value}) });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        const diagnostic = data.diagnostic ? "\\nجزئیات فنی: " + JSON.stringify(data.diagnostic) : "";
+        throw new Error((data.error || "درخواست ناموفق بود.") + diagnostic);
+      }
+      result.textContent = data.reply || "مدل پاسخ متنی برنگرداند.";
+      meta.textContent = "Provider: " + data.provider.name + " | Model: " + data.provider.model; status.textContent = "پاسخ دریافت شد.";
+    } catch (error) { status.textContent = error.message || "خطا در اتصال به OrcaRouter."; }
+    finally { button.disabled = false; }
+  });
+})();
+</script></body></html>
