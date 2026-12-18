@@ -3362,11 +3362,6 @@ export async function requestGemini({
       });
       throw new Error("درخواست شامل تصویر است، اما هیچ مسیر جایگزینِ دارای قابلیت تحلیل تصویر در دسترس نیست. Groq فعلی فقط برای درخواست‌های متنی فعال شده است.");
     }
-    if (groqApiKey && hasNaviImageInput(contents)) {
-      console.warn("[NAVI] Groq fallback skipped after Gemini fallback chain: image input requires a verified vision-capable model.", {
-        model: groqModel
-      });
-    }
     if (groqApiKey && !hasNaviImageInput(contents)) {
       const result = await requestGroqModel({
         ...requestOptions, apiKey: groqApiKey, model: groqModel
@@ -3481,6 +3476,11 @@ export async function requestGemini({
         openRouterError.fallbackModel = openRouterModel;
         throw openRouterError;
       }
+    }
+    if (groqApiKey && hasNaviImageInput(contents)) {
+      console.warn("[NAVI] Groq fallback skipped after Gemini fallback chain: image input requires a verified vision-capable model.", {
+        model: groqModel
+      });
     }
     if (groqApiKey && !hasNaviImageInput(contents)) {
       const result = await requestGroqModel({
