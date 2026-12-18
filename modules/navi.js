@@ -3939,6 +3939,94 @@ export async function requestSeaLionModel({
   }
 }
 
+
+export async function requestOrcaRouterModel({
+  apiKey, model = "orcarouter/free", prompt, mode = "text", fetchImpl = fetch
+}) {
+  if (!apiKey) throw Object.assign(new Error("OrcaRouter API key is missing."), { httpStatus: 503 });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  try {
+    const system = mode === "canvas"
+      ? "You are a professional JavaScript Canvas 2D illustrator. Return only complete vanilla JavaScript source for CanvasRenderingContext2D. Do not return SVG, HTML, JSON, Markdown fences, explanations, or external assets. Create a detailed, recognizable illustration of the requested subject with coherent anatomy, spatial relationships, deliberate composition, rich color, lighting, shading and texture. Use the existing ctx, W and H variables. Do not call eval, fetch, or access the DOM."
+      : "به فارسی روان، دقیق و طبیعی پاسخ بده. درخواست را کامل بفهم و پاسخ کاربردی و منظم ارائه کن.";
+    const response = await fetchImpl("https://api.orcarouter.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        model, messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+        temperature: mode === "canvas" ? 0.35 : 0.55,
+        max_tokens: mode === "canvas" ? 8000 : 2048, stream: false
+      }),
+      signal: controller.signal
+    });
+    const raw = await response.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch {}
+    if (!response.ok) {
+      const providerError = data?.error || data?.detail || {};
+      const providerMessage = typeof providerError === "string" ? providerError : providerError?.message || providerError?.detail || "";
+      throw Object.assign(new Error("OrcaRouter request failed."), {
+        httpStatus: response.status, providerCode: providerError?.code || providerError?.type || "",
+        providerMessage: String(providerMessage).slice(0, 500)
+      });
+    }
+    const choice = data?.choices?.[0] || {}, messageObject = choice?.message || {}, message = messageObject.content;
+    const reply = Array.isArray(message)
+      ? message.map(part => typeof part === "string" ? part : part?.text || "").join("").trim()
+      : String(message || "").trim();
+    if (!reply) throw Object.assign(new Error("OrcaRouter returned an empty response."), {
+      httpStatus: 502, finishReason: choice?.finish_reason || "",
+      responseShape: "choiceKeys=" + Object.keys(choice || {}).join(",") +
+        ";messageKeys=" + Object.keys(messageObject || {}).join(",") +
+        ";contentType=" + typeof message + ";contentLength=" + String(message || "").length
+    });
+    return {
+      reply: mode === "canvas" ? reply.replace(/^\s*```(?:javascript|js)?\s*/i, "").replace(/\s*```\s*$/, "").trim() : reply,
+      model
+    };
+  } finally { clearTimeout(timeout); }
+}
+
+async function handleOrcaRouterTest({ request, env, origin, corsOrigin }) {
+  const auth = await authorize(request, env, origin, corsOrigin);
+  if (!auth.valid) return auth.response;
+  if (auth.user.role !== "owner") return errorResponse("این آزمایش فقط برای مالک NAVA فعال است.", 403, corsOrigin);
+  if (!env.ORCAROUTER_API_KEY) return errorResponse("کلید OrcaRouter در Worker تنظیم نشده است.", 503, corsOrigin);
+  let input;
+  try { input = await request.json(); } catch { return errorResponse("درخواست آزمایش معتبر نیست.", 400, corsOrigin); }
+  const prompt = safeNaviText(input?.prompt || "", 5000).trim();
+  const mode = input?.mode === "canvas" ? "canvas" : "text";
+  const model = safeNaviText(input?.model || env.ORCAROUTER_MODEL || "orcarouter/free", 160).trim();
+  if (!/^[a-zA-Z0-9._/-]+$/.test(model)) return errorResponse("شناسه مدل معتبر نیست.", 400, corsOrigin);
+  if (!prompt) return errorResponse("متن آزمایش را وارد کن.", 400, corsOrigin);
+  try {
+    const result = await requestOrcaRouterModel({ apiKey: env.ORCAROUTER_API_KEY, model, prompt, mode });
+    return successResponse({ reply: result.reply, provider: { name: "orcarouter", model: result.model }, mode }, corsOrigin);
+  } catch (error) {
+    const status = Number(error?.httpStatus) || 502;
+    const message = status === 401 || status === 403
+      ? "OrcaRouter کلید یا مجوز دسترسی را نپذیرفت؛ Secret و وضعیت کلید را بررسی کن."
+      : status === 429
+        ? "محدودیت درخواست OrcaRouter فعال شده است؛ کمی بعد دوباره امتحان کن."
+        : status === 402
+          ? "این مدل رایگان نیست یا اعتبار حساب کافی نیست؛ مدل رایگان دیگری انتخاب کن."
+          : status === 400 || status === 404
+            ? "OrcaRouter مدل یا ساختار درخواست را نپذیرفت؛ شناسه مدل را بررسی کن."
+            : "OrcaRouter پاسخ معتبر نداد.";
+    return errorResponse(message, 502, corsOrigin, {
+      code: status === 401 || status === 403 ? "ORCAROUTER_AUTH" : status === 429 ? "ORCAROUTER_RATE_LIMIT" : "ORCAROUTER_PROVIDER_ERROR",
+      httpStatus: status,
+      diagnostic: {
+        providerMessage: safeNaviText(error?.providerMessage || "", 240),
+        providerCode: safeNaviText(error?.providerCode || "", 80),
+        finishReason: safeNaviText(error?.finishReason || "", 40),
+        responseShape: safeNaviText(error?.responseShape || "", 160)
+      }
+    });
+  }
+}
+
 async function handleChat({
   request,
   env,
@@ -5214,6 +5302,10 @@ export async function handleNaviRoute({
 
     if (url.pathname === "/navi-sealion-test" && request.method === "POST") {
       return await handleSeaLionTest({ request, env, origin, corsOrigin });
+    }
+    
+    if (url.pathname === "/navi-orcarouter-test" && request.method === "POST") {
+      return await handleOrcaRouterTest({ request, env, origin, corsOrigin });
     }
 
     if (
