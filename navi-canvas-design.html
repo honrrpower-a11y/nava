@@ -1111,7 +1111,7 @@ design.addEventListener('click',async()=>{
    assess:plan=>window.NavaCanvasCompositionBrain.assessVisualPlan(plan),
    compose:(prompt,plan,session)=>requestCanvasCode(makeInstruction(prompt,plan),session),
    validate:(code,plan)=>validateCharacterRendererUsage(code,plan),
-   render:async (code,plan)=>{await window.NavaCanvasCodeSandbox.render(code,canvas,{animalEntities:animalRenderSpecs(plan)});currentPlan=null;},
+   render:async (code,plan)=>{await window.NavaCanvasCodeSandbox.render(code,canvas,{animalEntities:animalRenderSpecs(plan,prompt)});currentPlan=null;},
    repair:repairCanvasCode,
    onStage:stage=>{
     if(stage==='analysis')setStatus('مرحله ۱: NAVI در حال فهم موضوع، سوژه‌ها و روابط واقعی است...');
