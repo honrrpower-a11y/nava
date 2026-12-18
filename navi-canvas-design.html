@@ -376,23 +376,23 @@ function characterRendererContract(){
 function characterRendererRequirements(plan){
  const entities=Array.isArray(plan?.entities)?plan.entities:[];
  const humanPattern=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|کودک|آشپز|مردم|شخصیت انسانی/i;
- const animalPattern=/\\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|fish)\\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
+ const animalPattern=/\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|fish)\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
  return {
   human:entities.some(e=>humanPattern.test([e?.kind,e?.name,e?.visualDescription].filter(Boolean).join(' '))),
   animal:entities.some(e=>animalPattern.test([e?.kind,e?.name,e?.visualDescription].filter(Boolean).join(' ')))
  };
 }
 function animalRenderSpecs(plan){
- const pattern=/\\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|fish)\\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
+ const pattern=/\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|fish)\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
  const speciesOf=value=>{
   const s=String(value||'').toLowerCase();
   const species=[
-   [/\\bcat\\b|گربه/,'cat'],[/\\bdog\\b|سگ/,'dog'],[/\\bwolf\\b|گرگ/,'wolf'],
-   [/\\bfox\\b|روباه/,'fox'],[/\\bhorse\\b|اسب/,'horse'],[/\\bbear\\b|خرس/,'bear'],
-   [/\\brabbit\\b|خرگوش/,'rabbit'],[/\\blion\\b|شیر/,'lion'],[/\\bsheep\\b|گوسفند/,'sheep'],
-   [/\\b(chicken|hen)\\b|مرغ/,'chicken'],[/\\bsnake\\b|مار/,'snake'],[/\\bturtle\\b|لاک.?پشت/,'turtle'],
-   [/\\beagle\\b|عقاب/,'eagle'],[/\\bbird\\b|پرنده/,'bird'],
-   [/\\btiger\\b|ببر/,'tiger'],[/\\bdeer\\b|گوزن|آهو/,'deer'],[/\\bduck\\b|اردک/,'duck']
+   [/\bcat\b|گربه/,'cat'],[/\bdog\b|سگ/,'dog'],[/\bwolf\b|گرگ/,'wolf'],
+   [/\bfox\b|روباه/,'fox'],[/\bhorse\b|اسب/,'horse'],[/\bbear\b|خرس/,'bear'],
+   [/\brabbit\b|خرگوش/,'rabbit'],[/\blion\b|شیر/,'lion'],[/\bsheep\b|گوسفند/,'sheep'],
+   [/\b(chicken|hen)\b|مرغ/,'chicken'],[/\bsnake\b|مار/,'snake'],[/\bturtle\b|لاک.?پشت/,'turtle'],
+   [/\beagle\b|عقاب/,'eagle'],[/\bbird\b|پرنده/,'bird'],
+   [/\btiger\b|ببر/,'tiger'],[/\bdeer\b|گوزن|آهو/,'deer'],[/\bduck\b|اردک/,'duck']
   ];
   const match=species.find(([re])=>re.test(s));
   if(match)return match[1];
@@ -407,7 +407,7 @@ function animalRenderSpecs(plan){
 }
 function animalRendererInstruction(plan){
  const entities=Array.isArray(plan&&plan.entities)?plan.entities:[];
- const pattern=/\\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|fish)\\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
+ const pattern=/\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|fish)\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
  const animals=entities.filter(e=>pattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' ')));
  if(!animals.length)return '';
  const calls=animals.map((e,index)=>{
