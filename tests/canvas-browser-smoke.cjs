@@ -67,6 +67,21 @@ async function main(){
   assert.ok(await changed(730,290,240,490)>4000);
   await run('یک مار و یک لاک‌پشت',[plan(entity('snake','snake',150,460,340,270),entity('turtle','turtle',550,460,340,270))],background+'ctx.translate(900,900);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();',['snake','turtle']);
   assert.ok(await changed(150,460,340,270)>2000 && await changed(550,460,340,270)>2000);
+  // Deliberately tiny and portrait-shaped animal boxes from the provider.
+  // Check the actual body pixels at canvas size, not merely the semantic box.
+  const bodyBounds=async color=>evaluate(`(()=>{const hex='${color}',r0=parseInt(hex.slice(1,3),16),g0=parseInt(hex.slice(3,5),16),b0=parseInt(hex.slice(5,7),16);const p=document.querySelector('#art').getContext('2d').getImageData(0,0,1000,1000).data;let l=1000,t=1000,r=-1,b=-1,count=0;for(let y=0;y<1000;y++)for(let x=0;x<1000;x++){const i=(y*1000+x)*4;if(p[i]===r0&&p[i+1]===g0&&p[i+2]===b0&&p[i+3]===255){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);count++;}}return {x:l,y:t,w:r-l+1,h:b-t+1,count};})()`);
+  const mini=(id,name,x=450,y=640,width=75,height=65,bodyColor='#1234ab')=>({...entity(id,name,x,y,width,height),bodyColor});
+  for(const [name,prompt] of [['dog','یک سگ'],['bird','یک پرنده'],['turtle','یک لاک پشت'],['snake','یک مار']]){
+   const actor=mini('mini',name,450,name==='snake'?300:640,75,name==='snake'?400:65);
+   await run(prompt,[plan(actor)],background,['mini']);
+   const bounds=await bodyBounds('#1234ab');
+   assert.ok(Math.max(bounds.w,bounds.h)>=430&&bounds.count>10000,name+': '+JSON.stringify(bounds));
+   console.log('PASS real browser: enlarged visible '+name+' body',bounds);
+  }
+  await run('دو سگ',[plan(mini('left','dog',195,660),mini('right','dog',740,660,75,65,'#ab3412'))],background,['left','right']);
+  const leftDog=await bodyBounds('#1234ab'),rightDog=await bodyBounds('#ab3412');
+  assert.ok(leftDog.w>=350&&rightDog.w>=350&&leftDog.x+leftDog.w<=rightDog.x+5,JSON.stringify({leftDog,rightDog}));
+  console.log('PASS real browser: two enlarged dogs remain separate',{leftDog,rightDog});
   await run('یک زن در باغ',[plan(person)],background,['person']);
   const athlete={...entity('athlete','runner',100,160,280,660,'person'),character:{preset:'athlete',pose:'run',profile:'left',shirtColor:'#00aa00'}};
   const chef={...entity('chef','chef',650,160,280,660,'person'),character:{preset:'chef',pose:'wave',shirtColor:'#ff0000'}};
