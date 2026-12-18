@@ -4281,7 +4281,7 @@ async function handleChat({
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
           ollamaApiKey: env.OLLAMA_API_KEY,
-          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",\n          ollamaApiKey: env.OLLAMA_API_KEY,\n          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
       systemInstruction,
