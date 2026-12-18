@@ -54,8 +54,8 @@ test('gradient normalization runs in the parent realm before code is sent to the
 test('English and Persian species are mapped without silently converting unknown animals to dogs', () => {
   const fs = require('node:fs');
   const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
-  assert.match(source, /\\\\bcat\\\\b|گربه/);
-  assert.match(source, /\\\\bwolf\\\\b|گرگ/);
+  assert.match(source, /\\bcat\\b|گربه/);
+  assert.match(source, /\\bwolf\\b|گرگ/);
   assert.match(source, /return cleaned\\|\\|'animal'/);
   assert.doesNotMatch(source, /return fa\\?fa\\[1\\]:'dog'/);
 });
