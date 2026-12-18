@@ -2798,6 +2798,12 @@ export function classifyNaviGeminiError(error, { graphicRequest = false } = {}) 
     if (status === 400 || status === 404) return { code: "GROQ_REQUEST_CONFIG", message: "Groq درخواست یا مدل انتخابی را نپذیرفت؛ تنظیمات و دسترسی مدل را بررسی کن." };
     return { code: "GROQ_PROVIDER_ERROR", message: "مدل جایگزین Groq پاسخ معتبر نداد؛ کمی بعد دوباره تلاش کن." };
   }
+  if (error?.provider === "ollama") {
+    if (status === 401 || status === 403) return { code: "OLLAMA_AUTH_CONFIG", message: "دسترسی NAVI به Ollama Cloud نیاز به بررسی کلید API دارد." };
+    if (status === 429) return { code: "OLLAMA_RATE_LIMIT", message: "محدودیت مصرف یا درخواست Ollama Cloud فعال شده است؛ کمی بعد دوباره تلاش کن." };
+    if (status === 400 || status === 404) return { code: "OLLAMA_REQUEST_CONFIG", message: "Ollama مدل یا ساختار درخواست NAVI را نپذیرفت؛ نام مدل و دسترسی آن باید بررسی شود." };
+    return { code: "OLLAMA_PROVIDER_ERROR", message: "Ollama Cloud پاسخ معتبر نداد؛ اتصال یا دسترسی مدل باید بررسی شود." };
+  }
   if (error?.provider === "openrouter") {
     if (error?.providerCode === "NON_JSON_RESPONSE" || error?.providerCode === "UNREADABLE_RESPONSE_BODY") return {
       code: "OPENROUTER_INVALID_RESPONSE",
@@ -3316,6 +3322,90 @@ async function requestGroqModel({
   }
 }
 
+async function requestOllamaModel({
+  apiKey,
+  model = "deepseek-v4.1-flash",
+  systemInstruction,
+  contents,
+  videoPlan = false,
+  canvasCode = false,
+  graphicDesignPlan = false,
+  storyPlan = false,
+  seoStrategy = false,
+  compositionNavi = false,
+  ordinaryChat = false,
+  fetchImpl = fetch
+}) {
+  const controller = new AbortController();
+  const timeoutMs = videoPlan || canvasCode || graphicDesignPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl("https://ollama.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model,
+        messages: toOpenRouterMessages(systemInstruction, contents),
+        temperature: 0.65,
+        max_tokens: canvasCode || graphicDesignPlan ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+      }),
+      signal: controller.signal
+    });
+    let rawBody = "";
+    try {
+      rawBody = await response.text();
+    } catch (readError) {
+      const error = new Error("Ollama response body could not be read.");
+      error.provider = "ollama";
+      error.httpStatus = response.status || null;
+      error.providerCode = "UNREADABLE_RESPONSE_BODY";
+      error.providerMessage = safeNaviText(readError?.message || String(readError || ""), 240);
+      error.retryable = true;
+      throw error;
+    }
+    let data = null;
+    try { data = rawBody.trim() ? JSON.parse(rawBody) : null; } catch {}
+    if (!response.ok) {
+      const error = new Error("Ollama request failed.");
+      error.provider = "ollama";
+      error.httpStatus = response.status;
+      error.providerCode = safeNaviText(data?.error?.code || data?.error?.type || "", 80);
+      error.providerMessage = safeNaviText(data?.error?.message || data?.error || "Ollama returned an HTTP error.", 300);
+      error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
+      error.retryAfter = response.headers.get("Retry-After") || "";
+      error.retryable = [408, 425, 429, 500, 502, 503, 504].includes(response.status);
+      throw error;
+    }
+    const choice = data?.choices?.[0];
+    const rawText = typeof choice?.message?.content === "string" ? choice.message.content.trim() : "";
+    if (!rawText) {
+      const error = new Error("Ollama returned no visible assistant content.");
+      error.provider = "ollama";
+      error.httpStatus = response.status;
+      error.providerCode = "EMPTY_RESPONSE";
+      throw error;
+    }
+    if (choice?.finish_reason === "length" && (videoPlan || canvasCode || graphicDesignPlan)) {
+      const error = new Error("Ollama output was truncated.");
+      error.provider = "ollama";
+      error.httpStatus = response.status;
+      error.providerCode = "OUTPUT_TRUNCATED";
+      throw error;
+    }
+    return parseNaviGeminiResponse(rawText, {
+      storyPlan, seoStrategy, videoPlan, canvasCode, graphicDesignPlan, ordinaryChat
+    });
+  } catch (error) {
+    if (!error.provider) error.provider = "ollama";
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function requestGemini({
   apiKey,
   openRouterApiKey = "",
@@ -3323,6 +3413,8 @@ export async function requestGemini({
   groqApiKey = "",
   groqModel = "openai/gpt-oss-120b",
   groqVisionModel = NAVI_GROQ_VISION_MODEL,
+  ollamaApiKey = "",
+  ollamaModel = "deepseek-v4.1-flash",
   systemInstruction,
   contents,
   videoPlan = false,
@@ -3342,6 +3434,8 @@ export async function requestGemini({
   const imageCount = countNaviImageInputs(contents);
   const selectedGroqModel = imageCount ? groqVisionModel : groqModel;
   const groqAvailable = Boolean(groqApiKey && (!imageCount || groqVisionModel === NAVI_GROQ_VISION_MODEL));
+  // Ollama Cloud is currently a text-only fallback here; never drop image inputs.
+  const ollamaAvailable = Boolean(ollamaApiKey && imageCount === 0);
   const useGroq = async () => {
     if (imageCount > NAVI_GROQ_MAX_IMAGES) {
       throw groqVisionError("VISION_IMAGE_LIMIT", "Groq vision supports at most three images per request.");
@@ -3350,6 +3444,12 @@ export async function requestGemini({
       ...requestOptions, apiKey: groqApiKey, model: selectedGroqModel
     });
     return { ...result, provider: { name: "groq", model: selectedGroqModel } };
+  };
+  const useOllama = async () => {
+    const result = await requestOllamaModel({
+      ...requestOptions, apiKey: ollamaApiKey, model: ollamaModel
+    });
+    return { ...result, provider: { name: "ollama", model: ollamaModel } };
   };
   if (graphicTest) {
     if (!openRouterApiKey) throw new Error("OpenRouter is required for the isolated NAVI graphic test but is not configured.");
@@ -3381,14 +3481,32 @@ export async function requestGemini({
         });
         return { ...result, provider: { name: "openrouter", model: openRouterModel } };
       } catch (openRouterError) {
-        if (!groqAvailable) throw openRouterError;
-        console.warn("[NAVI] OpenRouter unavailable; trying Groq fallback", {
-          model: selectedGroqModel, httpStatus: Number(openRouterError.httpStatus) || null
-        });
-        return await useGroq();
+        if (groqAvailable) {
+          console.warn("[NAVI] OpenRouter unavailable; trying Groq fallback", {
+            model: selectedGroqModel, httpStatus: Number(openRouterError.httpStatus) || null
+          });
+          try {
+            return await useGroq();
+          } catch (groqError) {
+            if (ollamaAvailable) {
+              console.warn("[NAVI] Groq unavailable; trying Ollama Cloud fallback", { model: ollamaModel });
+              return await useOllama();
+            }
+            throw groqError;
+          }
+        }
+        if (ollamaAvailable) return await useOllama();
+        throw openRouterError;
       }
     }
-    if (groqAvailable) return await useGroq();
+    if (groqAvailable) {
+      try { return await useGroq(); }
+      catch (groqError) {
+        if (ollamaAvailable) return await useOllama();
+        throw groqError;
+      }
+    }
+    if (ollamaAvailable) return await useOllama();
     if (groqApiKey && imageCount) {
       throw groqVisionError("VISION_MODEL_UNAVAILABLE", "درخواست شامل تصویر است، اما هیچ مسیر جایگزینِ دارای قابلیت تحلیل تصویر در دسترس نیست.");
     }
@@ -3477,10 +3595,29 @@ export async function requestGemini({
             });
             return await useGroq();
           } catch (groqError) {
+            if (ollamaAvailable) {
+              console.warn("[NAVI] Groq unavailable; trying Ollama Cloud fallback", { model: ollamaModel });
+              try { return await useOllama(); }
+              catch (ollamaError) {
+                ollamaError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
+                ollamaError.fallbackModelsTried = fallbackErrors.length;
+                ollamaError.fallbackModel = ollamaModel;
+                throw ollamaError;
+              }
+            }
             groqError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
             groqError.fallbackModelsTried = fallbackErrors.length;
             groqError.fallbackModel = selectedGroqModel;
             throw groqError;
+          }
+        }
+        if (ollamaAvailable) {
+          try { return await useOllama(); }
+          catch (ollamaError) {
+            ollamaError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
+            ollamaError.fallbackModelsTried = fallbackErrors.length;
+            ollamaError.fallbackModel = ollamaModel;
+            throw ollamaError;
           }
         }
         openRouterError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
@@ -3489,7 +3626,14 @@ export async function requestGemini({
         throw openRouterError;
       }
     }
-    if (groqAvailable) return await useGroq();
+    if (groqAvailable) {
+      try { return await useGroq(); }
+      catch (groqError) {
+        if (ollamaAvailable) return await useOllama();
+        throw groqError;
+      }
+    }
+    if (ollamaAvailable) return await useOllama();
     throw finalError;
   }
 }
@@ -3710,7 +3854,7 @@ async function handleChat({
   if (!auth.valid) return auth.response;
   const userId = auth.user.id;
 
-  if (!env.GEMINI_API_KEY && !env.OPENROUTER_API_KEY && !env.GROQ_API_KEY) {
+  if (!env.GEMINI_API_KEY && !env.OPENROUTER_API_KEY && !env.GROQ_API_KEY && !env.OLLAMA_API_KEY) {
     return errorResponse(
       "سرویس هوشمند NAVI در حال حاضر در دسترس نیست.",
       500,
@@ -4136,6 +4280,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
       systemInstruction,
@@ -4234,6 +4380,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nخروجی قبلی قرارداد ساختاریافته را نقض کرد (" + checked.reason + "). همان ایده را دوباره بساز و فقط قرارداد دقیق JSON آهنگ‌سازی را برگردان. reply باید رشته‌ای شامل JSON با kind=nava-composition-proposal و proposal کامل، keyRoot، mode، bpm، melody و chords باشد. هیچ متن توضیحی بیرون JSON ننویس.",
@@ -4272,6 +4420,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
             systemInstruction: systemInstruction + "\n\nSEO ACTION SUPPLEMENT: Return only eight concrete, distinct, numbered SEO implementation actions. Do not summarize or repeat the strategy. Each action must have its own explicit A-01 through A-08 identifier and all required labeled fields.",
@@ -4323,6 +4473,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nSEO FOUNDATION SUPPLEMENT: Return only the missing competitor hypotheses, keyword clusters, proposed page targets, and internal-link paths. Use the actual website evidence in the conversation. Never invent named companies, search volumes, rankings, or existing URLs. Clearly label unverified items as hypotheses or proposed pages. Do not repeat the roadmap actions.",
@@ -4415,6 +4567,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nFINAL QUALITY GATE: Return a complete, detailed Persian SEO strategy. Never return a generic six-point SEO checklist. Explicit IDs and all per-action fields are mandatory.",
