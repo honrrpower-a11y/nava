@@ -4,12 +4,12 @@ const fs = require('node:fs');
 
 test('animal entities are rendered only by the sandbox using the requested species and count', () => {
   const html = fs.readFileSync('navi-canvas-design.html', 'utf8');
-  assert.match(html, /function animalRenderSpecs\\(plan,userPrompt\\)/);
-  assert.match(html, /function planForModelRendering\\(plan\\)/);
-  assert.match(html, /drawAnimalFigure\\(ctx,animal\\)/);
+  assert.match(html, /function animalRenderSpecs\(plan,userPrompt\)/);
+  assert.match(html, /function planForModelRendering\(plan\)/);
+  assert.match(html, /drawAnimalFigure\(ctx,animal\)/);
   assert.match(html, /requestedText\.match/);
-  assert.match(html, /return specs\.slice\\(0,requestedCount\\)/);
-  assert.match(html, /animalEntities:animalRenderSpecs\\(plan,prompt\\)/);
+  assert.match(html, /return specs\.slice\(0,requestedCount\)/);
+  assert.match(html, /animalEntities:animalRenderSpecs\(plan,prompt\)/);
   assert.match(html, /حیوان‌ها را در کد مدل رسم نکن/);
 });
 
