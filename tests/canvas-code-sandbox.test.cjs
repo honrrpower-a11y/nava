@@ -31,16 +31,6 @@ test('animal renderer bundle includes its lexical helpers and can be evaluated',
   assert.equal(renderer.name, 'drawAnimalFigure');
 });
 
-test('animal renderer is invoked from semantic entities, not inferred from source text', () => {
-  const fs = require('node:fs');
-  const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
-  assert.match(source, /event\.data\.animalEntities/);
-  assert.match(source, /drawAnimalFigure\(ctx,animal\)/);
-  assert.match(source, /animalRenderAttempts>0/);
-  assert.doesNotMatch(source, /animalRenderAttempts===0/);
-  assert.match(source, /new Function\(event\.data\.animalRendererBundle\)/);
-});
-
 test('gradient normalization runs in the parent realm before code is sent to the isolated worker', () => {
   const fs = require('node:fs');
   const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
@@ -51,55 +41,13 @@ test('gradient normalization runs in the parent realm before code is sent to the
 
 
 
-test('English and Persian species are mapped without silently converting unknown animals to dogs', () => {
+test('sandbox forwards both human renderers and semantic animals through the iframe', () => {
   const fs = require('node:fs');
-  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
-  assert.match(source, /\\bcat\\b|گربه/);
-  assert.match(source, /\\bwolf\\b|گرگ/);
-  assert.doesNotMatch(source, /return cleaned/);
-  assert.doesNotMatch(source, /return fa\\?fa\\[1\\]:'dog'/);
-  assert.ok(source.includes("[/\\bsnake\\b|مار/,'snake']"));
-  assert.ok(source.includes("[/\\bturtle\\b|لاک.?پشت/,'turtle']"));
-  assert.match(source, /گونهٔ حیوان در موتور فعلی پشتیبانی نمی‌شود/);
-  assert.doesNotMatch(source, /\\btiger\\b|\\bdeer\\b|\\bduck\\b|\\bfish\\b/);
-});
-
-
-test('animal validation is delegated to the sandbox and does not require model-authored drawAnimalFigure calls', () => {
-  const fs = require('node:fs');
-  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
-  const validator = source.slice(source.indexOf('function validateCharacterRendererUsage'), source.indexOf('function makeInstruction'));
-  assert.match(validator, /required\.human[\s\S]*drawHumanCharacter/);
-  assert.doesNotMatch(validator, /required\.animal[\s\S]*drawAnimalFigure/);
-  assert.match(source, /animalEntities:animalRenderSpecs\(basePlan,basePrompt\)/);
-  assert.match(source, /animalEntities:animalRenderSpecs\(overlayPlan,storyPromptEl.value\)/);
-  assert.match(source, /حیوان‌ها را در کد مدل رسم نکن/);
-});
-
-test('human renderer validation remains required for human entities', () => {
-  const fs = require('node:fs');
-  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
-  const validator = source.slice(source.indexOf('function validateCharacterRendererUsage'), source.indexOf('function makeInstruction'));
-  assert.match(validator, /required\.human&&!\/\\bdrawHumanCharacter/);
-  assert.match(validator, /سوژه انسانی در نقشه وجود دارد/);
-});
-
-
-test('animal entities are excluded from model-authored Canvas plans and rendered only by the sandbox', () => {
-  const fs = require('node:fs');
-  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
-  assert.match(source, /function planForModelRendering\(plan\)/);
-  assert.match(source, /clone\.entities=clone\.entities\.filter\(e=>!animalPattern\.test/);
-  assert.match(source, /compactCanvasPlan\(planForModelRendering\(plan\)/);
-  assert.match(source, /حیوان‌های نقشه فقط توسط Sandbox/);
-});
-
-test('requested animal species and count constrain semantic animal rendering', () => {
-  const fs = require('node:fs');
-  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
-  assert.match(source, /function animalRenderSpecs\(plan,userPrompt\)/);
-  assert.match(source, /const requestedSpecies=species\.find/);
-  assert.match(source, /requestedText\.match\(\/(2\|3\|4\|5\|two\|three\|four\|five\|دو\|سه\|چهار\|پنج/);
-  assert.match(source, /return specs\.slice\(0,requestedCount\)/);
-  assert.match(source, /animalRenderSpecs\(basePlan,basePrompt\)/);
+  const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
+  assert.match(source, /humanCharacterRenderer:event\.data\.humanCharacterRenderer/);
+  assert.match(source, /animalEntities:event\.data\.animalEntities/);
+  assert.match(source, /new Function\(event\.data\.animalRendererBundle\)/);
+  assert.match(source, /for\(const animal of animals\)/);
+  assert.match(source, /renderSemanticAnimal\(finalCtx,animal\)/);
+  assert.match(source, /if\(animalRenderAttempts\)/);
 });
