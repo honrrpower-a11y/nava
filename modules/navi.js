@@ -3339,7 +3339,14 @@ export async function requestGemini({
         });
         return { ...result, provider: { name: "openrouter", model: openRouterModel } };
       } catch (openRouterError) {
-        if (!groqApiKey || hasNaviImageInput(contents)) throw openRouterError;
+        if (!groqApiKey) throw openRouterError;
+        if (hasNaviImageInput(contents)) {
+          console.warn("[NAVI] Groq fallback skipped: request contains image input and the configured Groq model is not approved for vision.", {
+            model: groqModel,
+            openRouterHttpStatus: Number(openRouterError.httpStatus) || null
+          });
+          throw openRouterError;
+        }
         console.warn("[NAVI] OpenRouter unavailable; trying Groq fallback", {
           model: groqModel, httpStatus: Number(openRouterError.httpStatus) || null
         });
@@ -3348,6 +3355,17 @@ export async function requestGemini({
         });
         return { ...result, provider: { name: "groq", model: groqModel } };
       }
+    }
+    if (groqApiKey && hasNaviImageInput(contents)) {
+      console.warn("[NAVI] Groq fallback skipped: image input requires a verified vision-capable provider.", {
+        model: groqModel
+      });
+      throw new Error("درخواست شامل تصویر است، اما هیچ مسیر جایگزینِ دارای قابلیت تحلیل تصویر در دسترس نیست. Groq فعلی فقط برای درخواست‌های متنی فعال شده است.");
+    }
+    if (groqApiKey && hasNaviImageInput(contents)) {
+      console.warn("[NAVI] Groq fallback skipped after Gemini fallback chain: image input requires a verified vision-capable model.", {
+        model: groqModel
+      });
     }
     if (groqApiKey && !hasNaviImageInput(contents)) {
       const result = await requestGroqModel({
@@ -3431,6 +3449,12 @@ export async function requestGemini({
         console.info("[NAVI] OpenRouter fallback succeeded", { model: openRouterModel });
         return { ...result, provider: { name: "openrouter", model: openRouterModel } };
       } catch (openRouterError) {
+        if (groqApiKey && hasNaviImageInput(contents)) {
+          console.warn("[NAVI] Groq fallback skipped after OpenRouter failure: image input requires a verified vision-capable model.", {
+            model: groqModel,
+            openRouterHttpStatus: Number(openRouterError.httpStatus) || null
+          });
+        }
         if (groqApiKey && !hasNaviImageInput(contents)) {
           try {
             console.warn("[NAVI] OpenRouter unavailable; trying Groq fallback", {
