@@ -8,9 +8,10 @@ test('animal entities receive explicit executable species-renderer instructions 
   assert.match(html, /drawAnimalFigure\(ctx,\{/);
   assert.match(html, /species:'\+JSON\.stringify\(species\)/);
   assert.match(html, /برای هر موجودیت، فراخوانی drawAnimalFigure باید در کد نهایی واقعاً اجرا شود/);
-  assert.match(html, /animalRendererInstruction\(plan\),/); // still image + repair + storyboard foreground
-  assert.match(html, /animalRendererInstruction\(overlayPlan\),/); // changing storyboard layers
-  assert.match(html, /foreground\?\[characterRendererContract\(\),animalRendererInstruction\(plan\)\]/);
+  assert.match(html, /function animalRenderSpecs\(plan\)/);
+  assert.match(html, /animalEntities:animalRenderSpecs\(plan\)/);
+  assert.match(html, /drawAnimalFigure را مستقیماً فراخوانی نکن/);
+  assert.match(html, /foreground\?characterRendererContract\(\)/);
 });
 
 test('animal renderer helper is loaded before the isolated Canvas sandbox', () => {
