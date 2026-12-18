@@ -68,3 +68,34 @@ test("SEA-LION preserves provider HTTP error details without logging the key", a
     return true;
   });
 });
+
+
+test("SEA-LION exposes transport diagnostics when the upstream fetch fails", async () => {
+  await assert.rejects(() => requestSeaLionModel({
+    apiKey: "test-secret", mode: "canvas", prompt: "گربه",
+    fetchImpl: async () => { throw new TypeError("fetch failed"); }
+  }), error => {
+    assert.equal(error.httpStatus, 502);
+    assert.equal(error.providerCode, "SEALION_NETWORK_ERROR");
+    assert.match(error.providerMessage, /fetch failed/);
+    assert.match(error.responseShape, /transport=network_error;elapsedMs=/);
+    assert.doesNotMatch(JSON.stringify(error), /test-secret/);
+    return true;
+  });
+});
+
+test("SEA-LION identifies upstream timeouts distinctly", async () => {
+  await assert.rejects(() => requestSeaLionModel({
+    apiKey: "test-secret", mode: "canvas", prompt: "گربه",
+    fetchImpl: async () => {
+      const error = new Error("aborted");
+      error.name = "AbortError";
+      throw error;
+    }
+  }), error => {
+    assert.equal(error.httpStatus, 504);
+    assert.equal(error.providerCode, "SEALION_TIMEOUT");
+    assert.match(error.responseShape, /transport=timeout;elapsedMs=/);
+    return true;
+  });
+});

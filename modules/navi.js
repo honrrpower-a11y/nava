@@ -3862,9 +3862,11 @@ async function handleSeaLionTest({ request, env, origin, corsOrigin }) {
       ? "SEA-LION کلید یا مجوز دسترسی را نپذیرفت؛ مقدار Secret و وضعیت Trial Key را بررسی کن."
       : status === 429
         ? "سهمیه آزمایشی SEA-LION به محدودیت درخواست رسیده است؛ کمی بعد دوباره امتحان کن."
-        : status === 400 || status === 404
-          ? "SEA-LION مدل یا ساختار درخواست را نپذیرفت؛ نام مدل را بررسی می‌کنیم."
-          : "اتصال آزمایشی SEA-LION پاسخ معتبر نداد.";
+        : status === 504
+          ? "پاسخ SEA-LION بیش از ۶۰ ثانیه طول کشید و درخواست Timeout شد."
+          : status === 400 || status === 404
+            ? "SEA-LION مدل یا ساختار درخواست را نپذیرفت؛ نام مدل را بررسی می‌کنیم."
+            : "اتصال آزمایشی SEA-LION پاسخ معتبر نداد.";
     return errorResponse(message, 502, corsOrigin, {
       code: status === 401 || status === 403 ? "SEALION_AUTH" : status === 429 ? "SEALION_RATE_LIMIT" : "SEALION_PROVIDER_ERROR",
       httpStatus: status,
@@ -3888,18 +3890,33 @@ export async function requestSeaLionModel({
     const system = mode === "canvas"
       ? "You are a JavaScript Canvas graphics engineer. Return only executable vanilla JavaScript source for a 2D CanvasRenderingContext2D. Do not return SVG, HTML, JSON, Markdown fences, explanations, or external assets. Draw a complete, visually meaningful composition with clear subject, spatial relationships, color, shading, and detail. Use the existing canvas context named ctx and dimensions W and H. Do not call eval, fetch, or access the DOM."
       : "به فارسی روان و دقیق پاسخ بده. اگر درخواست نیازمند کدنویسی است، راه‌حل را روشن و قابل اجرا توضیح بده.";
-    const response = await fetchImpl("https://api.sea-lion.ai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
-        temperature: mode === "canvas" ? 0.35 : 0.55,
-        max_tokens: mode === "canvas" ? 8000 : 2048,
-        stream: false
-      }),
-      signal: controller.signal
-    });
+    const startedAt = Date.now();
+    let response;
+    try {
+      response = await fetchImpl("https://api.sea-lion.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+          temperature: mode === "canvas" ? 0.35 : 0.55,
+          max_tokens: mode === "canvas" ? 8000 : 2048,
+          stream: false
+        }),
+        signal: controller.signal
+      });
+    } catch (error) {
+      const timedOut = controller.signal.aborted || error?.name === "AbortError";
+      const elapsedMs = Date.now() - startedAt;
+      throw Object.assign(new Error(timedOut ? "SEA-LION request timed out." : "SEA-LION transport failed."), {
+        httpStatus: timedOut ? 504 : 502,
+        providerCode: timedOut ? "SEALION_TIMEOUT" : "SEALION_NETWORK_ERROR",
+        providerMessage: timedOut
+          ? "Upstream request exceeded the 60000ms timeout."
+          : String(error?.message || error || "Unknown network error").slice(0, 240),
+        responseShape: "transport=" + (timedOut ? "timeout" : "network_error") + ";elapsedMs=" + elapsedMs
+      });
+    }
     const raw = await response.text();
     let data = null;
     try { data = raw ? JSON.parse(raw) : null; } catch {}
