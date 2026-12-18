@@ -83,3 +83,23 @@ test('human renderer validation remains required for human entities', () => {
   assert.match(validator, /required\.human&&!\/\\bdrawHumanCharacter/);
   assert.match(validator, /سوژه انسانی در نقشه وجود دارد/);
 });
+
+
+test('animal entities are excluded from model-authored Canvas plans and rendered only by the sandbox', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
+  assert.match(source, /function planForModelRendering\(plan\)/);
+  assert.match(source, /clone\.entities=clone\.entities\.filter\(e=>!animalPattern\.test/);
+  assert.match(source, /compactCanvasPlan\(planForModelRendering\(plan\)/);
+  assert.match(source, /حیوان‌های نقشه فقط توسط Sandbox/);
+});
+
+test('requested animal species and count constrain semantic animal rendering', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
+  assert.match(source, /function animalRenderSpecs\(plan,userPrompt\)/);
+  assert.match(source, /const requestedSpecies=species\.find/);
+  assert.match(source, /requestedText\.match\(\/(2\|3\|4\|5\|two\|three\|four\|five\|دو\|سه\|چهار\|پنج/);
+  assert.match(source, /return specs\.slice\(0,requestedCount\)/);
+  assert.match(source, /animalRenderSpecs\(basePlan,basePrompt\)/);
+});
