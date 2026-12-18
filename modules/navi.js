@@ -3867,7 +3867,13 @@ async function handleSeaLionTest({ request, env, origin, corsOrigin }) {
           : "اتصال آزمایشی SEA-LION پاسخ معتبر نداد.";
     return errorResponse(message, 502, corsOrigin, {
       code: status === 401 || status === 403 ? "SEALION_AUTH" : status === 429 ? "SEALION_RATE_LIMIT" : "SEALION_PROVIDER_ERROR",
-      httpStatus: status
+      httpStatus: status,
+      diagnostic: {
+        providerMessage: safeNaviText(error?.providerMessage || "", 240),
+        providerCode: safeNaviText(error?.providerCode || "", 80),
+        finishReason: safeNaviText(error?.finishReason || "", 40),
+        responseShape: safeNaviText(error?.responseShape || "", 160)
+      }
     });
   }
 }
@@ -3897,12 +3903,31 @@ export async function requestSeaLionModel({
     const raw = await response.text();
     let data = null;
     try { data = raw ? JSON.parse(raw) : null; } catch {}
-    if (!response.ok) throw Object.assign(new Error("SEA-LION request failed."), { httpStatus: response.status });
-    const message = data?.choices?.[0]?.message?.content;
+    if (!response.ok) {
+      const providerError = data?.error || data?.detail || {};
+      const providerMessage = typeof providerError === "string"
+        ? providerError
+        : providerError?.message || providerError?.detail || "";
+      throw Object.assign(new Error("SEA-LION request failed."), {
+        httpStatus: response.status,
+        providerCode: providerError?.code || providerError?.type || "",
+        providerMessage: String(providerMessage).slice(0, 500)
+      });
+    }
+    const choice = data?.choices?.[0] || {};
+    const messageObject = choice?.message || {};
+    const message = messageObject.content;
     const reply = Array.isArray(message)
       ? message.map(part => typeof part === "string" ? part : part?.text || "").join("").trim()
       : String(message || "").trim();
-    if (!reply) throw Object.assign(new Error("SEA-LION returned an empty response."), { httpStatus: 502 });
+    if (!reply) throw Object.assign(new Error("SEA-LION returned an empty response."), {
+      httpStatus: 502,
+      finishReason: choice?.finish_reason || "",
+      responseShape: "choiceKeys=" + Object.keys(choice || {}).join(",") +
+        ";messageKeys=" + Object.keys(messageObject || {}).join(",") +
+        ";contentType=" + typeof message +
+        ";contentLength=" + String(message || "").length
+    });
     return {
       reply: mode === "canvas"
         ? reply.replace(/^\s*```(?:javascript|js)?\s*/i, "").replace(/\s*```\s*$/, "").trim()
