@@ -3195,10 +3195,104 @@ async function requestOpenRouterModel({
   }
 }
 
+function hasNaviImageInput(contents) {
+  return (Array.isArray(contents) ? contents : []).some(item =>
+    (Array.isArray(item?.parts) ? item.parts : []).some(part =>
+      Boolean(part?.inlineData?.data || part?.inline_data?.data)
+    )
+  );
+}
+
+async function requestGroqModel({
+  apiKey,
+  model = "openai/gpt-oss-120b",
+  systemInstruction,
+  contents,
+  videoPlan = false,
+  canvasCode = false,
+  storyPlan = false,
+  seoStrategy = false,
+  compositionNavi = false,
+  ordinaryChat = false,
+  fetchImpl = fetch
+}) {
+  const controller = new AbortController();
+  const timeoutMs = videoPlan || canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model,
+        messages: toOpenRouterMessages(systemInstruction, contents),
+        max_tokens: canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+      }),
+      signal: controller.signal
+    });
+
+    let rawBody = "";
+    try {
+      rawBody = await response.text();
+    } catch (readError) {
+      const error = new Error("Groq response body could not be read.");
+      error.provider = "groq";
+      error.httpStatus = response.status || null;
+      error.providerCode = "UNREADABLE_RESPONSE_BODY";
+      error.providerMessage = safeNaviText(readError?.message || String(readError || ""), 240);
+      error.retryable = true;
+      throw error;
+    }
+
+    let data = null;
+    try { data = rawBody.trim() ? JSON.parse(rawBody) : null; } catch {}
+    if (!response.ok) {
+      const error = new Error("Groq request failed.");
+      error.provider = "groq";
+      error.httpStatus = response.status;
+      error.providerCode = safeNaviText(data?.error?.code || data?.error?.type || "", 80);
+      error.providerMessage = safeNaviText(data?.error?.message || "Groq returned an HTTP error.", 300);
+      error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
+      error.retryAfter = response.headers.get("Retry-After") || "";
+      error.retryable = [408, 425, 429, 500, 502, 503, 504].includes(response.status);
+      throw error;
+    }
+
+    const choice = data?.choices?.[0];
+    const message = choice?.message?.content;
+    const rawText = Array.isArray(message)
+      ? message.map(part => typeof part === "string" ? part : part?.text || "").join("")
+      : String(message || "");
+    if (!rawText.trim()) {
+      const error = new Error("Groq returned an empty response.");
+      error.provider = "groq";
+      error.providerCode = safeNaviText(choice?.finish_reason || "EMPTY_RESPONSE", 80);
+      error.providerMessage = "مدل Groq پاسخ متنی قابل‌استفاده‌ای برنگرداند.";
+      error.providerRequestId = safeNaviText(data?.id || response.headers.get("x-request-id") || "", 120);
+      error.retryable = choice?.finish_reason !== "length";
+      throw error;
+    }
+
+    return parseNaviGeminiResponse(rawText, {
+      storyPlan, seoStrategy, videoPlan, canvasCode, ordinaryChat
+    });
+  } catch (error) {
+    if (!error.provider) error.provider = "groq";
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function requestGemini({
   apiKey,
   openRouterApiKey = "",
   openRouterModel = "openrouter/free",
+  groqApiKey = "",
+  groqModel = "openai/gpt-oss-120b",
   systemInstruction,
   contents,
   videoPlan = false,
@@ -3236,12 +3330,31 @@ export async function requestGemini({
     return { ...result, provider: { name: "openrouter", model: openRouterModel } };
   }
   if (!apiKey) {
-    if (!openRouterApiKey) throw new Error("No AI provider API key is configured.");
-    console.info("[NAVI] Gemini key unavailable; using OpenRouter fallback", { model: openRouterModel });
-    const result = await requestOpenRouterModel({
-      ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
-    });
-    return { ...result, provider: { name: "openrouter", model: openRouterModel } };
+    if (openRouterApiKey) {
+      try {
+        console.info("[NAVI] Gemini key unavailable; using OpenRouter fallback", { model: openRouterModel });
+        const result = await requestOpenRouterModel({
+          ...requestOptions, apiKey: openRouterApiKey, model: openRouterModel
+        });
+        return { ...result, provider: { name: "openrouter", model: openRouterModel } };
+      } catch (openRouterError) {
+        if (!groqApiKey || hasNaviImageInput(contents)) throw openRouterError;
+        console.warn("[NAVI] OpenRouter unavailable; trying Groq fallback", {
+          model: groqModel, httpStatus: Number(openRouterError.httpStatus) || null
+        });
+        const result = await requestGroqModel({
+          ...requestOptions, apiKey: groqApiKey, model: groqModel
+        });
+        return { ...result, provider: { name: "groq", model: groqModel } };
+      }
+    }
+    if (groqApiKey && !hasNaviImageInput(contents)) {
+      const result = await requestGroqModel({
+        ...requestOptions, apiKey: groqApiKey, model: groqModel
+      });
+      return { ...result, provider: { name: "groq", model: groqModel } };
+    }
+    throw new Error("No compatible AI provider API key is configured.");
   }
 
   try {
@@ -3317,11 +3430,40 @@ export async function requestGemini({
         console.info("[NAVI] OpenRouter fallback succeeded", { model: openRouterModel });
         return { ...result, provider: { name: "openrouter", model: openRouterModel } };
       } catch (openRouterError) {
+        if (groqApiKey && !hasNaviImageInput(contents)) {
+          try {
+            console.warn("[NAVI] OpenRouter unavailable; trying Groq fallback", {
+              model: groqModel,
+              primaryHttpStatus: Number(primaryError.httpStatus) || null,
+              openRouterHttpStatus: Number(openRouterError.httpStatus) || null
+            });
+            const result = await requestGroqModel({
+              ...requestOptions,
+              apiKey: groqApiKey,
+              model: groqModel
+            });
+            console.info("[NAVI] Groq fallback succeeded", { model: groqModel });
+            return { ...result, provider: { name: "groq", model: groqModel } };
+          } catch (groqError) {
+            groqError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
+            groqError.fallbackModelsTried = fallbackErrors.length;
+            groqError.fallbackModel = groqModel;
+            throw groqError;
+          }
+        }
         openRouterError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
         openRouterError.fallbackModelsTried = fallbackErrors.length;
         openRouterError.fallbackModel = openRouterModel;
         throw openRouterError;
       }
+    }
+    if (groqApiKey && !hasNaviImageInput(contents)) {
+      const result = await requestGroqModel({
+        ...requestOptions,
+        apiKey: groqApiKey,
+        model: groqModel
+      });
+      return { ...result, provider: { name: "groq", model: groqModel } };
     }
     throw finalError;
   }
@@ -3543,7 +3685,7 @@ async function handleChat({
   if (!auth.valid) return auth.response;
   const userId = auth.user.id;
 
-  if (!env.GEMINI_API_KEY && !env.OPENROUTER_API_KEY) {
+  if (!env.GEMINI_API_KEY && !env.OPENROUTER_API_KEY && !env.GROQ_API_KEY) {
     return errorResponse(
       "سرویس هوشمند NAVI در حال حاضر در دسترس نیست.",
       500,
@@ -3968,6 +4110,8 @@ async function handleChat({
       apiKey: env.GEMINI_API_KEY,
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
+          groqApiKey: env.GROQ_API_KEY,
+          groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
       systemInstruction,
       contents,
       videoPlan: isVideoPlanRequest,
@@ -4062,6 +4206,8 @@ async function handleChat({
           apiKey: env.GEMINI_API_KEY,
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
+          groqApiKey: env.GROQ_API_KEY,
+          groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           systemInstruction: systemInstruction + "\n\nخروجی قبلی قرارداد ساختاریافته را نقض کرد (" + checked.reason + "). همان ایده را دوباره بساز و فقط قرارداد دقیق JSON آهنگ‌سازی را برگردان. reply باید رشته‌ای شامل JSON با kind=nava-composition-proposal و proposal کامل، keyRoot، mode، bpm، melody و chords باشد. هیچ متن توضیحی بیرون JSON ننویس.",
           contents,
           compositionNavi: true,
@@ -4097,6 +4243,8 @@ async function handleChat({
             apiKey: env.GEMINI_API_KEY,
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
+          groqApiKey: env.GROQ_API_KEY,
+          groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
             systemInstruction: systemInstruction + "\n\nSEO ACTION SUPPLEMENT: Return only eight concrete, distinct, numbered SEO implementation actions. Do not summarize or repeat the strategy. Each action must have its own explicit A-01 through A-08 identifier and all required labeled fields.",
             contents: [
               ...contents,
@@ -4145,6 +4293,8 @@ async function handleChat({
           apiKey: env.GEMINI_API_KEY,
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
+          groqApiKey: env.GROQ_API_KEY,
+          groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           systemInstruction: systemInstruction + "\n\nSEO FOUNDATION SUPPLEMENT: Return only the missing competitor hypotheses, keyword clusters, proposed page targets, and internal-link paths. Use the actual website evidence in the conversation. Never invent named companies, search volumes, rankings, or existing URLs. Clearly label unverified items as hypotheses or proposed pages. Do not repeat the roadmap actions.",
           contents: [
             ...contents,
@@ -4234,6 +4384,8 @@ async function handleChat({
           apiKey: env.GEMINI_API_KEY,
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
+          groqApiKey: env.GROQ_API_KEY,
+          groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           systemInstruction: systemInstruction + "\n\nFINAL QUALITY GATE: Return a complete, detailed Persian SEO strategy. Never return a generic six-point SEO checklist. Explicit IDs and all per-action fields are mandatory.",
           contents: repairContents,
           seoStrategy: true
@@ -4498,7 +4650,7 @@ async function handleChat({
     navigation: page === "homePage" ? parsed.navigation : null,
     // Provider diagnostics are visible only to the owner account; never expose keys or raw upstream errors.
     provider: auth.user.role === "owner" && isObject(parsed.provider) ? {
-      name: ["gemini", "gemini-fallback", "openrouter"].includes(parsed.provider.name) ? parsed.provider.name : "unknown",
+      name: ["gemini", "gemini-fallback", "openrouter", "groq"].includes(parsed.provider.name) ? parsed.provider.name : "unknown",
       model: safeNaviText(parsed.provider.model || "", 100)
     } : undefined,
     assistant: "NAVI",
