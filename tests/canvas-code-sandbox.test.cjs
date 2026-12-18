@@ -58,8 +58,8 @@ test('English and Persian species are mapped without silently converting unknown
   assert.match(source, /\\bwolf\\b|گرگ/);
   assert.doesNotMatch(source, /return cleaned/);
   assert.doesNotMatch(source, /return fa\\?fa\\[1\\]:'dog'/);
-  assert.match(source, /\\bsnake\\b\\|مار/);
-  assert.match(source, /\\bturtle\\b\\|لاک\\.\?پشت/);
+  assert.ok(source.includes("[/\\\\bsnake\\\\b|مار/,'snake']"));
+  assert.ok(source.includes("[/\\\\bturtle\\\\b|لاک.?پشت/,'turtle']"));
   assert.match(source, /گونهٔ حیوان در موتور فعلی پشتیبانی نمی‌شود/);
   assert.doesNotMatch(source, /\\btiger\\b|\\bdeer\\b|\\bduck\\b|\\bfish\\b/);
 });
