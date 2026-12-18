@@ -869,6 +869,7 @@ test("NAVI never sends image inputs to the unverified Groq text fallback", async
     requestGemini({
       openRouterApiKey: "openrouter-test-key",
       groqApiKey: "groq-test-key",
+      groqVisionModel: "",
       groqModel: "openai/gpt-oss-120b",
       systemInstruction: "Return JSON.",
       contents: [{
@@ -894,6 +895,7 @@ test("NAVI reports when Groq is the only configured provider but the request con
   await assert.rejects(
     requestGemini({
       groqApiKey: "groq-test-key",
+      groqVisionModel: "",
       systemInstruction: "Return JSON.",
       contents: [{
         role: "user",
@@ -907,4 +909,130 @@ test("NAVI reports when Groq is the only configured provider but the request con
     /درخواست شامل تصویر است، اما هیچ مسیر جایگزین/
   );
   assert.equal(called, false);
+});
+
+const visionParts = [
+  { text: "تصویر را بررسی کن" },
+  { inlineData: { mimeType: "image/jpeg", data: "aGVsbG8=" } }
+];
+const providerReply = value => new Response(JSON.stringify({
+  choices: [{ message: { content: JSON.stringify(value) }, finish_reason: "stop" }]
+}), { status: 200, headers: { "Content-Type": "application/json" } });
+const quotaReply = () => new Response(JSON.stringify({
+  error: { code: 429, message: "Quota unavailable", status: "RESOURCE_EXHAUSTED",
+    details: [{ "@type": "type.googleapis.com/google.rpc.QuotaFailure", violations: [{ quotaId: "GenerateRequestsPerDay" }] }] }
+}), { status: 429, headers: { "Content-Type": "application/json" } });
+
+test("Groq uses the verified Qwen vision model after OpenRouter quota failure", async () => {
+  const calls = [];
+  const result = await requestGemini({
+    openRouterApiKey: "openrouter-test", groqApiKey: "groq-test",
+    systemInstruction: "Return JSON", contents: [{role:"user", parts: visionParts}],
+    fetchImpl: async (url, init) => {
+      const body = JSON.parse(init.body);
+      calls.push({url: String(url), body});
+      return String(url).includes("openrouter") ? quotaReply() : providerReply({reply:"تحلیل تصویر"});
+    }
+  });
+  assert.equal(result.reply, "تحلیل تصویر");
+  assert.deepEqual(result.provider, {name:"groq",model:"qwen/qwen3.8-27b"});
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].body.model, "qwen/qwen3.8-27b");
+  assert.equal(calls[1].body.reasoning_effort, "none");
+  assert.equal(calls[1].body.messages[1].content[1].image_url.url, "data:image/jpeg;base64,aGVsbG8=");
+});
+
+test("Groq vision is reachable with only the Groq key and preserves all three images", async () => {
+  let payload;
+  const result = await requestGemini({
+    groqApiKey: "groq-test",
+    systemInstruction: "Return JSON", contents: [{role:"user", parts:[visionParts[0], ...Array(3).fill(visionParts[1])]}],
+    fetchImpl: async (_url, init) => {
+      payload=JSON.parse(init.body); return providerReply({reply:"سه تصویر"});
+    }
+  });
+  assert.equal(result.provider.model,"qwen/qwen3.8-27b");
+  assert.equal(payload.messages[1].content.filter(p=>p.type==="image_url").length,3);
+});
+
+test("Groq rejects more than three images without dropping them or sending a request", async () => {
+  let calls=0;
+  await assert.rejects(requestGemini({
+    groqApiKey:"groq-test", systemInstruction:"Return JSON",
+    contents:[{role:"user",parts:[visionParts[0],...Array(4).fill(visionParts[1])]}],
+    fetchImpl:async()=>{calls++;throw new Error("unexpected request");}
+  }), error => classifyNaviGeminiError(error).code === "GROQ_VISION_IMAGE_LIMIT");
+  assert.equal(calls,0);
+});
+
+test("Unapproved Groq vision model is not used for image inputs", async () => {
+  let calls=0;
+  await assert.rejects(requestGemini({
+    groqApiKey:"groq-test", groqVisionModel:"openai/gpt-oss-120b", systemInstruction:"Return JSON",
+    contents:[{role:"user",parts:visionParts}],
+    fetchImpl:async()=>{calls++;throw new Error("unexpected request");}
+  }), error=>classifyNaviGeminiError(error).code==="GROQ_VISION_MODEL_UNAVAILABLE");
+  assert.equal(calls,0);
+});
+
+test("Production storyboard uses Gemini first and preserves a direct JSON plan", async () => {
+  const story={schema:"nava.visual.storyboard.v1",title:"آشپز",continuity:"same chef",scenes:[{id:"scene-1"}]};
+  const calls=[];
+  const result=await requestGemini({
+    apiKey:"gemini-test",openRouterApiKey:"or-test",groqApiKey:"groq-test",
+    graphicDesignPlan:true, systemInstruction:"Return JSON",contents:[{role:"user",parts:[{text:"Outline"}]}],
+    fetchImpl:async(url,init)=>{
+      calls.push({url:String(url),body:JSON.parse(init.body)});
+      return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(story)}]}}]}));
+    }
+  });
+  assert.equal(calls.length,1);
+  assert.match(calls[0].url,/generativelanguage/);
+  assert.equal(calls[0].body.generationConfig.maxOutputTokens,12000);
+  assert.deepEqual(JSON.parse(result.reply),story);
+});
+
+test("Production storyboard falls through Gemini and OpenRouter to Groq with the design token budget", async () => {
+  const calls=[];
+  const repair={scene:{id:"scene-1",title:"صحنه",action:"کنش",visualPrompt:"آشپز در آشپزخانه"}};
+  const result=await requestGemini({
+    apiKey:"gemini-test",openRouterApiKey:"or-test",groqApiKey:"groq-test",
+    graphicDesignPlan:true, systemInstruction:"Return JSON",contents:[{role:"user",parts:[{text:"Repair scene"}]}],
+    fetchImpl:async(url,init)=>{
+      calls.push({url:String(url),body:JSON.parse(init.body)});
+      return String(url).includes("api.groq.com") ? providerReply(repair) : quotaReply();
+    }
+  });
+  assert.equal(result.provider.model,"openai/gpt-oss-120b");
+  assert.deepEqual(JSON.parse(result.reply),repair);
+  const openRouter=calls.find(item=>item.url.includes("openrouter"));
+  assert.ok(openRouter);
+  assert.equal(openRouter.body.max_tokens,12000);
+  assert.equal(openRouter.body.reasoning.enabled,false);
+  assert.equal(calls.at(-1).body.max_completion_tokens,12000);
+});
+
+test("Full provider fallback selects Groq vision and preserves image parts", async () => {
+  const calls=[];
+  const result=await requestGemini({
+    apiKey:"gemini-test",openRouterApiKey:"or-test",groqApiKey:"groq-test",
+    systemInstruction:"Return JSON",contents:[{role:"user",parts:visionParts}],
+    fetchImpl:async(url,init)=>{
+      calls.push({url:String(url),body:JSON.parse(init.body)});
+      return String(url).includes("api.groq.com") ? providerReply({reply:"Vision"}) : quotaReply();
+    }
+  });
+  assert.equal(result.provider.model,"qwen/qwen3.8-27b");
+  assert.ok(calls.some(item=>item.url.includes("openrouter")));
+  assert.equal(calls.at(-1).body.messages[1].content[1].type,"image_url");
+});
+
+test("Groq identifies its own quota and incomplete design errors", async () => {
+  const common={groqApiKey:"groq-test",graphicDesignPlan:true,systemInstruction:"Return JSON",
+    contents:[{role:"user",parts:[{text:"Design"}]}]};
+  await assert.rejects(requestGemini({...common,fetchImpl:async()=>quotaReply()}),
+    error=>classifyNaviGeminiError(error).code==="GROQ_RATE_LIMIT");
+  await assert.rejects(requestGemini({...common,fetchImpl:async()=>new Response(JSON.stringify({
+    choices:[{message:{content:"{\"schema\":"},finish_reason:"length"}]
+  }))}),error=>classifyNaviGeminiError(error).code==="GROQ_OUTPUT_TRUNCATED");
 });

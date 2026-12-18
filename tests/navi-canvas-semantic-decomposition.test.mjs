@@ -277,5 +277,7 @@ test('storyboard outline uses isolated structured graphic routing and repairs mi
   assert.ok(mainScript.includes('فیلد continuity غیرخالی'));
   assert.ok(worker.includes('const isGraphicDesignPlanRequest = input.graphicDesignPlan === true'));
   assert.ok(worker.includes('page === "graphicDesignPage" && auth.user.role === "owner"'));
-  assert.ok(worker.includes('graphicTest: isGraphicTestRequest || isGraphicDesignPlanRequest'));
+  assert.ok(worker.includes('graphicTest: isGraphicTestRequest,'));
+  assert.ok(worker.includes('graphicDesignPlan: isGraphicDesignPlanRequest,'));
+  assert.ok(!worker.includes('graphicTest: isGraphicTestRequest || isGraphicDesignPlanRequest'));
 });

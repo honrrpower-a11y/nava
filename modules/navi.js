@@ -364,7 +364,7 @@ function humanizeInternalVideoPlanReply(value, ordinaryChat = false) {
     : "NAVI به‌جای پاسخ گفت‌وگویی، دادهٔ داخلی طراحی ویدئو تولید کرد. این داده برای گفت‌وگوی عادی قابل نمایش نیست؛ درخواستت را دوباره بفرست.";
 }
 
-export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false, canvasCode = false, ordinaryChat = false } = {}) {
+export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrategy = false, videoPlan = false, canvasCode = false, graphicDesignPlan = false, ordinaryChat = false } = {}) {
   if (canvasCode) {
     let code = String(rawText || "").trim().replace(/^\uFEFF/, "");
     try {
@@ -451,6 +451,10 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       // Some model responses return the scene-plan object directly or nest it
       // under a gateway envelope instead of serializing it into the reply field.
       const extractedVideoPlan = videoPlan ? findVideoScenePlan(parsed) : null;
+      if (graphicDesignPlan) {
+        const payload = typeof parsed.reply === "string" ? parsed.reply : JSON.stringify(parsed);
+        return { reply: safeNaviText(payload, 120000), memoryProposals: [], officeAction: null, navigation: null, structured: true };
+      }
       if (typeof parsed.reply !== "string" && !validStoryPlan && !extractedVideoPlan) continue;
 
       let replyText = extractedVideoPlan
@@ -503,7 +507,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
   // Plain-text fallback remains a user-visible answer, but cannot create
   // memory proposals because no structured proposal data was supplied.
   return {
-    reply: safeNaviText(humanizeInternalVideoPlanReply(unfenced, ordinaryChat), videoPlan ? 50000 : 20000),
+    reply: safeNaviText(humanizeInternalVideoPlanReply(unfenced, ordinaryChat), graphicDesignPlan ? 120000 : videoPlan ? 50000 : 20000),
     memoryProposals: [],
     navigation: null,
     structured: false
@@ -2785,6 +2789,15 @@ export function shouldRetryNaviGeminiError(error) {
 
 export function classifyNaviGeminiError(error, { graphicRequest = false } = {}) {
   const status = Number(error?.httpStatus) || null;
+  if (error?.provider === "groq") {
+    if (error.providerCode === "VISION_IMAGE_LIMIT") return { code: "GROQ_VISION_IMAGE_LIMIT", message: "مسیر جایگزین Groq حداکثر ۳ تصویر در هر درخواست می‌پذیرد؛ تعداد تصاویر را کاهش بده." };
+    if (error.providerCode === "VISION_MODEL_UNAVAILABLE") return { code: "GROQ_VISION_MODEL_UNAVAILABLE", message: "مدل تحلیل تصویر Groq فعال نیست؛ تنظیمات مدل تصویری را بررسی کن." };
+    if (error.providerCode === "OUTPUT_TRUNCATED") return { code: "GROQ_OUTPUT_TRUNCATED", message: "خروجی طرح Groq ناقص ماند؛ طرح ناقص به رندرر ارسال نشد." };
+    if (status === 429) return { code: "GROQ_RATE_LIMIT", message: "سهمیه یا محدودیت درخواست Groq نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن." };
+    if (status === 401 || status === 403) return { code: "GROQ_AUTH_CONFIG", message: "دسترسی NAVI به Groq نیاز به بررسی کلید یا مجوز مدل دارد." };
+    if (status === 400 || status === 404) return { code: "GROQ_REQUEST_CONFIG", message: "Groq درخواست یا مدل انتخابی را نپذیرفت؛ تنظیمات و دسترسی مدل را بررسی کن." };
+    return { code: "GROQ_PROVIDER_ERROR", message: "مدل جایگزین Groq پاسخ معتبر نداد؛ کمی بعد دوباره تلاش کن." };
+  }
   if (error?.provider === "openrouter") {
     if (error?.providerCode === "NON_JSON_RESPONSE" || error?.providerCode === "UNREADABLE_RESPONSE_BODY") return {
       code: "OPENROUTER_INVALID_RESPONSE",
@@ -2882,6 +2895,7 @@ async function requestGeminiModel({
   contents,
   videoPlan = false,
   canvasCode = false,
+  graphicDesignPlan = false,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -2896,7 +2910,7 @@ async function requestGeminiModel({
     const timeoutMs = videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
-      canvasCode ? Math.max(timeoutMs, 90000) : timeoutMs
+      (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
     );
 
     try {
@@ -2916,7 +2930,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan ? 16384 : canvasCode ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
+              maxOutputTokens: videoPlan ? 16384 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: canvasCode ? "text/plain" : "application/json"
             }
           }),
@@ -2965,7 +2979,7 @@ async function requestGeminiModel({
       }
 
       const finishReason = String(data.candidates?.[0]?.finishReason || "");
-      if ((videoPlan || canvasCode) && ["MAX_TOKENS", "MAX_OUTPUT_TOKENS"].includes(finishReason)) {
+      if ((videoPlan || canvasCode || graphicDesignPlan) && ["MAX_TOKENS", "MAX_OUTPUT_TOKENS"].includes(finishReason)) {
         const error = new Error(canvasCode ? "کد طراحی به سقف خروجی مدل رسید و ناقص ماند؛ کد ناقص اجرا نشد." : "پاسخ طرح ویدئو به سقف خروجی مدل رسید و ناقص ماند؛ طرح ناقص به رندرر تحویل داده نشد.");
         error.code = canvasCode ? "CANVAS_CODE_OUTPUT_TRUNCATED" : "VIDEO_PLAN_OUTPUT_TRUNCATED";
         throw error;
@@ -2984,7 +2998,7 @@ async function requestGeminiModel({
         throw error;
       }
 
-      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan, canvasCode, ordinaryChat });
+      return parseNaviGeminiResponse(rawText, { storyPlan, seoStrategy, videoPlan, canvasCode, graphicDesignPlan, ordinaryChat });
     } catch (error) {
       lastError = error;
       const retryable = error.retryable === true || shouldRetryNaviGeminiError(error);
@@ -3053,6 +3067,7 @@ async function requestOpenRouterModel({
   videoPlan = false,
   canvasCode = false,
   graphicTest = false,
+  graphicDesignPlan = false,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -3063,7 +3078,7 @@ async function requestOpenRouterModel({
   const timeoutMs = videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(
     () => controller.abort(),
-    graphicTest ? 100000 : canvasCode ? Math.max(timeoutMs, 90000) : timeoutMs
+    graphicTest ? 100000 : (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
   );
   try {
     const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
@@ -3080,8 +3095,8 @@ async function requestOpenRouterModel({
         temperature: 0.65,
         // Keep hidden reasoning from consuming the visible completion budget
         // for graphic contracts and ordinary user-facing chat responses.
-        ...(graphicTest || ordinaryChat ? { reasoning: { enabled: false } } : {}),
-        max_tokens: graphicTest || canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+        ...(graphicTest || graphicDesignPlan || ordinaryChat ? { reasoning: { enabled: false } } : {}),
+        max_tokens: graphicTest || graphicDesignPlan || canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
     });
@@ -3185,7 +3200,7 @@ async function requestOpenRouterModel({
       throw error;
     }
     return parseNaviGeminiResponse(rawText, {
-      storyPlan, seoStrategy, videoPlan, canvasCode, ordinaryChat
+      storyPlan, seoStrategy, videoPlan, canvasCode, graphicDesignPlan, ordinaryChat
     });
   } catch (error) {
     if (!error.provider) error.provider = "openrouter";
@@ -3195,12 +3210,20 @@ async function requestOpenRouterModel({
   }
 }
 
-function hasNaviImageInput(contents) {
-  return (Array.isArray(contents) ? contents : []).some(item =>
-    (Array.isArray(item?.parts) ? item.parts : []).some(part =>
+// Groq vision model and request limits documented at https://console.groq.com/docs/vision.
+const NAVI_GROQ_VISION_MODEL = "qwen/qwen3.8-27b";
+const NAVI_GROQ_MAX_IMAGES = 3;
+
+function countNaviImageInputs(contents) {
+  return (Array.isArray(contents) ? contents : []).reduce((count, item) =>
+    count + (Array.isArray(item?.parts) ? item.parts : []).filter(part =>
       Boolean(part?.inlineData?.data || part?.inline_data?.data)
-    )
+    ).length, 0
   );
+}
+
+function groqVisionError(code, message) {
+  return Object.assign(new Error(message), { provider: "groq", providerCode: code });
 }
 
 async function requestGroqModel({
@@ -3210,6 +3233,7 @@ async function requestGroqModel({
   contents,
   videoPlan = false,
   canvasCode = false,
+  graphicDesignPlan = false,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -3217,7 +3241,7 @@ async function requestGroqModel({
   fetchImpl = fetch
 }) {
   const controller = new AbortController();
-  const timeoutMs = videoPlan || canvasCode ? 90000 : NAVI_GEMINI_TIMEOUT;
+  const timeoutMs = videoPlan || canvasCode || graphicDesignPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
@@ -3230,7 +3254,8 @@ async function requestGroqModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        max_completion_tokens: canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+        ...(model === NAVI_GROQ_VISION_MODEL ? { reasoning_effort: "none" } : {}),
+        max_completion_tokens: canvasCode || graphicDesignPlan ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
     });
@@ -3263,6 +3288,9 @@ async function requestGroqModel({
     }
 
     const choice = data?.choices?.[0];
+    if (choice?.finish_reason === "length" && (videoPlan || canvasCode || graphicDesignPlan)) {
+      throw groqVisionError("OUTPUT_TRUNCATED", "Groq returned an incomplete creative plan.");
+    }
     const message = choice?.message?.content;
     const rawText = Array.isArray(message)
       ? message.map(part => typeof part === "string" ? part : part?.text || "").join("")
@@ -3278,7 +3306,7 @@ async function requestGroqModel({
     }
 
     return parseNaviGeminiResponse(rawText, {
-      storyPlan, seoStrategy, videoPlan, canvasCode, ordinaryChat
+      storyPlan, seoStrategy, videoPlan, canvasCode, graphicDesignPlan, ordinaryChat
     });
   } catch (error) {
     if (!error.provider) error.provider = "groq";
@@ -3294,11 +3322,13 @@ export async function requestGemini({
   openRouterModel = "openrouter/free",
   groqApiKey = "",
   groqModel = "openai/gpt-oss-120b",
+  groqVisionModel = NAVI_GROQ_VISION_MODEL,
   systemInstruction,
   contents,
   videoPlan = false,
   canvasCode = false,
   graphicTest = false,
+  graphicDesignPlan = false,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -3306,8 +3336,20 @@ export async function requestGemini({
   fetchImpl = fetch
 }) {
   const requestOptions = {
-    systemInstruction, contents, videoPlan, canvasCode, graphicTest, storyPlan, seoStrategy,
+    systemInstruction, contents, videoPlan, canvasCode, graphicTest, graphicDesignPlan, storyPlan, seoStrategy,
     compositionNavi, ordinaryChat, fetchImpl
+  };
+  const imageCount = countNaviImageInputs(contents);
+  const selectedGroqModel = imageCount ? groqVisionModel : groqModel;
+  const groqAvailable = Boolean(groqApiKey && (!imageCount || groqVisionModel === NAVI_GROQ_VISION_MODEL));
+  const useGroq = async () => {
+    if (imageCount > NAVI_GROQ_MAX_IMAGES) {
+      throw groqVisionError("VISION_IMAGE_LIMIT", "Groq vision supports at most three images per request.");
+    }
+    const result = await requestGroqModel({
+      ...requestOptions, apiKey: groqApiKey, model: selectedGroqModel
+    });
+    return { ...result, provider: { name: "groq", model: selectedGroqModel } };
   };
   if (graphicTest) {
     if (!openRouterApiKey) throw new Error("OpenRouter is required for the isolated NAVI graphic test but is not configured.");
@@ -3339,34 +3381,16 @@ export async function requestGemini({
         });
         return { ...result, provider: { name: "openrouter", model: openRouterModel } };
       } catch (openRouterError) {
-        if (!groqApiKey) throw openRouterError;
-        if (hasNaviImageInput(contents)) {
-          console.warn("[NAVI] Groq fallback skipped: request contains image input and the configured Groq model is not approved for vision.", {
-            model: groqModel,
-            openRouterHttpStatus: Number(openRouterError.httpStatus) || null
-          });
-          throw openRouterError;
-        }
+        if (!groqAvailable) throw openRouterError;
         console.warn("[NAVI] OpenRouter unavailable; trying Groq fallback", {
-          model: groqModel, httpStatus: Number(openRouterError.httpStatus) || null
+          model: selectedGroqModel, httpStatus: Number(openRouterError.httpStatus) || null
         });
-        const result = await requestGroqModel({
-          ...requestOptions, apiKey: groqApiKey, model: groqModel
-        });
-        return { ...result, provider: { name: "groq", model: groqModel } };
+        return await useGroq();
       }
     }
-    if (groqApiKey && hasNaviImageInput(contents)) {
-      console.warn("[NAVI] Groq fallback skipped: image input requires a verified vision-capable provider.", {
-        model: groqModel
-      });
-      throw new Error("درخواست شامل تصویر است، اما هیچ مسیر جایگزینِ دارای قابلیت تحلیل تصویر در دسترس نیست. Groq فعلی فقط برای درخواست‌های متنی فعال شده است.");
-    }
-    if (groqApiKey && !hasNaviImageInput(contents)) {
-      const result = await requestGroqModel({
-        ...requestOptions, apiKey: groqApiKey, model: groqModel
-      });
-      return { ...result, provider: { name: "groq", model: groqModel } };
+    if (groqAvailable) return await useGroq();
+    if (groqApiKey && imageCount) {
+      throw groqVisionError("VISION_MODEL_UNAVAILABLE", "درخواست شامل تصویر است، اما هیچ مسیر جایگزینِ دارای قابلیت تحلیل تصویر در دسترس نیست.");
     }
     throw new Error("No compatible AI provider API key is configured.");
   }
@@ -3444,30 +3468,18 @@ export async function requestGemini({
         console.info("[NAVI] OpenRouter fallback succeeded", { model: openRouterModel });
         return { ...result, provider: { name: "openrouter", model: openRouterModel } };
       } catch (openRouterError) {
-        if (groqApiKey && hasNaviImageInput(contents)) {
-          console.warn("[NAVI] Groq fallback skipped after OpenRouter failure: image input requires a verified vision-capable model.", {
-            model: groqModel,
-            openRouterHttpStatus: Number(openRouterError.httpStatus) || null
-          });
-        }
-        if (groqApiKey && !hasNaviImageInput(contents)) {
+        if (groqAvailable) {
           try {
             console.warn("[NAVI] OpenRouter unavailable; trying Groq fallback", {
-              model: groqModel,
+              model: selectedGroqModel,
               primaryHttpStatus: Number(primaryError.httpStatus) || null,
               openRouterHttpStatus: Number(openRouterError.httpStatus) || null
             });
-            const result = await requestGroqModel({
-              ...requestOptions,
-              apiKey: groqApiKey,
-              model: groqModel
-            });
-            console.info("[NAVI] Groq fallback succeeded", { model: groqModel });
-            return { ...result, provider: { name: "groq", model: groqModel } };
+            return await useGroq();
           } catch (groqError) {
             groqError.primaryHttpStatus = Number(primaryError.httpStatus) || null;
             groqError.fallbackModelsTried = fallbackErrors.length;
-            groqError.fallbackModel = groqModel;
+            groqError.fallbackModel = selectedGroqModel;
             throw groqError;
           }
         }
@@ -3477,19 +3489,7 @@ export async function requestGemini({
         throw openRouterError;
       }
     }
-    if (groqApiKey && hasNaviImageInput(contents)) {
-      console.warn("[NAVI] Groq fallback skipped after Gemini fallback chain: image input requires a verified vision-capable model.", {
-        model: groqModel
-      });
-    }
-    if (groqApiKey && !hasNaviImageInput(contents)) {
-      const result = await requestGroqModel({
-        ...requestOptions,
-        apiKey: groqApiKey,
-        model: groqModel
-      });
-      return { ...result, provider: { name: "groq", model: groqModel } };
-    }
+    if (groqAvailable) return await useGroq();
     throw finalError;
   }
 }
@@ -3837,8 +3837,8 @@ async function handleChat({
     : isGraphicDesignPlanRequest
     ? [
         "این درخواست فقط برای ساخت نقشه داستانی ساختاریافته استودیوی طراحی مستقل NAVI است؛ نه گفت‌وگوی عمومی و نه تولید کد یا تصویر.",
-        "خروجی فقط JSON معتبر با schema=nava.visual.storyboard.v1 و کلیدهای ریشه schema,title,continuity,scenes باشد. continuity اجباری و غیرخالی است و دفترچه هویت شخصیت، محیط ثابت و سبک بصری را توصیف می‌کند.",
-        "در این مرحله فقط ۲ تا ۴ صحنه، عنوان، کنش و visualPrompt بساز؛ هیچ تصویر یا کد Canvas تولید نکن. هیچ فیلد اجباری را حذف نکن."
+        "فقط JSON معتبر و بدون متن اضافه، طبق ساختار دقیق مرحله درخواست‌شده برگردان: برای نقشه اصلی schema=nava.visual.storyboard.v1 و کلیدهای schema,title,continuity,scenes؛ برای تکمیل دفترچه، فقط {continuity}؛ برای اصلاح صحنه، فقط {scene}. در نقشه اصلی continuity اجباری و غیرخالی است و هویت سوژه، محیط ثابت و سبک بصری را توصیف می‌کند.",
+        "برای نقشه اصلی فقط ۲ تا ۴ صحنه، عنوان، کنش و visualPrompt بساز؛ در مرحله تکمیل یا اصلاح فقط همان فیلد یا صحنه درخواست‌شده را برگردان. هیچ تصویر یا کد Canvas تولید نکن. هیچ فیلد اجباری را حذف نکن."
       ].join("\\n")
     : isGraphicTestRequest
     ? [
@@ -4014,7 +4014,7 @@ async function handleChat({
   try {
     await ensureNaviMainThread(env.NAVA_DB, userId);
 
-    if (!isCanvasCodeRequest) {
+    if (!isCanvasCodeRequest && !isGraphicDesignPlanRequest) {
       if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
       const [
         historyResult,
@@ -4137,15 +4137,17 @@ async function handleChat({
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
+          groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
       systemInstruction,
       contents,
       videoPlan: isVideoPlanRequest,
       canvasCode: isCanvasCodeRequest,
-      graphicTest: isGraphicTestRequest || isGraphicDesignPlanRequest,
+      graphicTest: isGraphicTestRequest,
+      graphicDesignPlan: isGraphicDesignPlanRequest,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
-      ordinaryChat: !isVideoPlanRequest && !isCanvasCodeRequest && !isStoryPlanRequest && !isCompositionNaviRequest
+      ordinaryChat: !isVideoPlanRequest && !isCanvasCodeRequest && !isGraphicDesignPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
     });
 
   } catch (error) {
@@ -4233,6 +4235,7 @@ async function handleChat({
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
+          groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nخروجی قبلی قرارداد ساختاریافته را نقض کرد (" + checked.reason + "). همان ایده را دوباره بساز و فقط قرارداد دقیق JSON آهنگ‌سازی را برگردان. reply باید رشته‌ای شامل JSON با kind=nava-composition-proposal و proposal کامل، keyRoot، mode، bpm، melody و chords باشد. هیچ متن توضیحی بیرون JSON ننویس.",
           contents,
           compositionNavi: true,
@@ -4270,6 +4273,7 @@ async function handleChat({
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
+          groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
             systemInstruction: systemInstruction + "\n\nSEO ACTION SUPPLEMENT: Return only eight concrete, distinct, numbered SEO implementation actions. Do not summarize or repeat the strategy. Each action must have its own explicit A-01 through A-08 identifier and all required labeled fields.",
             contents: [
               ...contents,
@@ -4320,6 +4324,7 @@ async function handleChat({
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
+          groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nSEO FOUNDATION SUPPLEMENT: Return only the missing competitor hypotheses, keyword clusters, proposed page targets, and internal-link paths. Use the actual website evidence in the conversation. Never invent named companies, search volumes, rankings, or existing URLs. Clearly label unverified items as hypotheses or proposed pages. Do not repeat the roadmap actions.",
           contents: [
             ...contents,
@@ -4411,6 +4416,7 @@ async function handleChat({
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
+          groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nFINAL QUALITY GATE: Return a complete, detailed Persian SEO strategy. Never return a generic six-point SEO checklist. Explicit IDs and all per-action fields are mandatory.",
           contents: repairContents,
           seoStrategy: true
