@@ -20,6 +20,21 @@
    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
    if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
   }
+  // Long front-facing hair has two layers: a tapered silhouette behind the
+  // torso/face and a small crown in front. Never paint a rectangle over skin.
+  function drawFrontLongHairBack(a,x,y,r){
+   ctx.fillStyle=a.hairColor||a.hair||'#292524';
+   ctx.beginPath();
+   ctx.moveTo(x,y-r*1.10);
+   ctx.bezierCurveTo(x-r*.83,y-r*1.18,x-r*1.16,y-r*.57,x-r*1.12,y+r*.24);
+   ctx.bezierCurveTo(x-r*1.10,y+r*.88,x-r*1.28,y+r*1.42,x-r*.93,y+r*1.70);
+   ctx.quadraticCurveTo(x-r*.74,y+r*1.82,x-r*.54,y+r*1.60);
+   ctx.quadraticCurveTo(x,y+r*1.42,x+r*.54,y+r*1.60);
+   ctx.quadraticCurveTo(x+r*.74,y+r*1.82,x+r*.93,y+r*1.70);
+   ctx.bezierCurveTo(x+r*1.28,y+r*1.42,x+r*1.10,y+r*.88,x+r*1.12,y+r*.24);
+   ctx.bezierCurveTo(x+r*1.16,y-r*.57,x+r*.83,y-r*1.18,x,y-r*1.10);
+   ctx.closePath();ctx.fill();
+  }
   function drawHair(a,x,y,r,profile,dir){
    ctx.fillStyle=a.hairColor||a.hair||'#292524';
    if(profile){
@@ -40,7 +55,18 @@
     for(let i=0;i<8;i++){const ang=Math.PI*1.04+i/7*Math.PI*.92;ctx.beginPath();ctx.arc(x+Math.cos(ang)*r*.91,y+Math.sin(ang)*r*.84,r*.27,0,Math.PI*2);ctx.fill();}
    }else if(a.hairStyle==='spiky'){
     for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(x+i*10-8,y-r*.65);ctx.lineTo(x+i*13,y-r*1.35);ctx.lineTo(x+i*10+8,y-r*.65);ctx.closePath();ctx.fill();}
-   }else if(a.hairStyle==='long'){rounded(x-r*1.02,y-r*.78,r*2.04,r*2.1,14,a.hairColor||a.hair);}
+   }else if(a.hairStyle==='long'){
+    // A parted crown follows the head, ending at the temples. The eyes,
+    // cheeks, nose and mouth remain on uncovered skin.
+    ctx.beginPath();
+    ctx.moveTo(x-r*.93,y-r*.14);
+    ctx.bezierCurveTo(x-r*1.09,y-r*.81,x-r*.62,y-r*1.12,x,y-r*1.10);
+    ctx.bezierCurveTo(x+r*.62,y-r*1.12,x+r*1.09,y-r*.81,x+r*.93,y-r*.14);
+    ctx.quadraticCurveTo(x+r*.70,y-r*.53,x+r*.23,y-r*.55);
+    ctx.quadraticCurveTo(x+r*.03,y-r*.58,x-r*.05,y-r*.76);
+    ctx.quadraticCurveTo(x-r*.35,y-r*.49,x-r*.93,y-r*.14);
+    ctx.closePath();ctx.fill();
+   }
    else{ctx.beginPath();ctx.arc(x,y-r*.12,r*1.03,Math.PI*1.02,Math.PI*1.98);ctx.closePath();ctx.fill();}
   }
 
@@ -83,6 +109,7 @@
     ctx.beginPath();ctx.moveTo(hx,hip);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
     ctx.fillStyle='#172033';rounded(footX-7,footY-3,19*w,9*w,4,'#172033');
    }
+   if(!profile&&a.hairStyle==='long')drawFrontLongHairBack(a,x,headY,head);
    // Torso, neck and medical accessory.
    rounded(x-body/2,shoulder,body,torso,13*w,a.shirtColor||a.shirt||'#287b72','rgba(15,23,42,.22)');
    ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';rounded(x-6*w,shoulder-11*w,12*w,14*w,4,a.skinColor||a.skin||'#e8b99a');
