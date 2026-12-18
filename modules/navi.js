@@ -3838,6 +3838,82 @@ export function normalizeNaviStoryBrief(value) {
 // CHAT
 // ======================================
 
+
+async function handleSeaLionTest({ request, env, origin, corsOrigin }) {
+  const auth = await authorize(request, env, origin, corsOrigin);
+  if (!auth.valid) return auth.response;
+  if (auth.user.role !== "owner") return errorResponse("این آزمایش فقط برای مالک NAVA فعال است.", 403, corsOrigin);
+  if (!env.SEALION_API_KEY) return errorResponse("کلید SEA-LION در Worker تنظیم نشده است.", 503, corsOrigin);
+  let input;
+  try { input = await request.json(); } catch { return errorResponse("درخواست آزمایش معتبر نیست.", 400, corsOrigin); }
+  const prompt = safeNaviText(input?.prompt || "", 5000).trim();
+  const mode = input?.mode === "canvas" ? "canvas" : "text";
+  if (!prompt) return errorResponse("متن آزمایش را وارد کن.", 400, corsOrigin);
+  try {
+    const result = await requestSeaLionModel({
+      apiKey: env.SEALION_API_KEY,
+      model: env.SEALION_MODEL || "aisingapore/Qwen-SEA-LION-v4.5-27B-IT",
+      prompt, mode
+    });
+    return successResponse({ reply: result.reply, provider: { name: "sea-lion", model: result.model }, mode }, corsOrigin);
+  } catch (error) {
+    const status = Number(error?.httpStatus) || 502;
+    const message = status === 401 || status === 403
+      ? "SEA-LION کلید یا مجوز دسترسی را نپذیرفت؛ مقدار Secret و وضعیت Trial Key را بررسی کن."
+      : status === 429
+        ? "سهمیه آزمایشی SEA-LION به محدودیت درخواست رسیده است؛ کمی بعد دوباره امتحان کن."
+        : status === 400 || status === 404
+          ? "SEA-LION مدل یا ساختار درخواست را نپذیرفت؛ نام مدل را بررسی می‌کنیم."
+          : "اتصال آزمایشی SEA-LION پاسخ معتبر نداد.";
+    return errorResponse(message, 502, corsOrigin, {
+      code: status === 401 || status === 403 ? "SEALION_AUTH" : status === 429 ? "SEALION_RATE_LIMIT" : "SEALION_PROVIDER_ERROR",
+      httpStatus: status
+    });
+  }
+}
+
+export async function requestSeaLionModel({
+  apiKey, model = "aisingapore/Qwen-SEA-LION-v4.5-27B-IT", prompt, mode = "text", fetchImpl = fetch
+}) {
+  if (!apiKey) throw Object.assign(new Error("SEA-LION API key is missing."), { httpStatus: 503 });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  try {
+    const system = mode === "canvas"
+      ? "You are a JavaScript Canvas graphics engineer. Return only executable vanilla JavaScript source for a 2D CanvasRenderingContext2D. Do not return SVG, HTML, JSON, Markdown fences, explanations, or external assets. Draw a complete, visually meaningful composition with clear subject, spatial relationships, color, shading, and detail. Use the existing canvas context named ctx and dimensions W and H. Do not call eval, fetch, or access the DOM."
+      : "به فارسی روان و دقیق پاسخ بده. اگر درخواست نیازمند کدنویسی است، راه‌حل را روشن و قابل اجرا توضیح بده.";
+    const response = await fetchImpl("https://api.sea-lion.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+        temperature: mode === "canvas" ? 0.35 : 0.55,
+        max_tokens: mode === "canvas" ? 8000 : 2048,
+        stream: false
+      }),
+      signal: controller.signal
+    });
+    const raw = await response.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch {}
+    if (!response.ok) throw Object.assign(new Error("SEA-LION request failed."), { httpStatus: response.status });
+    const message = data?.choices?.[0]?.message?.content;
+    const reply = Array.isArray(message)
+      ? message.map(part => typeof part === "string" ? part : part?.text || "").join("").trim()
+      : String(message || "").trim();
+    if (!reply) throw Object.assign(new Error("SEA-LION returned an empty response."), { httpStatus: 502 });
+    return {
+      reply: mode === "canvas"
+        ? reply.replace(/^\s*```(?:javascript|js)?\s*/i, "").replace(/\s*```\s*$/, "").trim()
+        : reply,
+      model
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function handleChat({
   request,
   env,
@@ -5109,6 +5185,10 @@ export async function handleNaviRoute({
         corsOrigin,
         url
       });
+    }
+
+    if (url.pathname === "/navi-sealion-test" && request.method === "POST") {
+      return await handleSeaLionTest({ request, env, origin, corsOrigin });
     }
 
     if (
