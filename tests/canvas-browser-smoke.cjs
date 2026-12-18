@@ -101,6 +101,59 @@ async function main(){
   assert.ok(poses.chair.legWidth>poses.standing.legWidth*1.3 && poses.chair.legHeight<poses.standing.legHeight,JSON.stringify(poses));
   assert.ok(poses.lying.width>poses.lying.height*2 && poses.asleep.width>poses.asleep.height*2 && poses.eyeDiff>100,JSON.stringify(poses));
   console.log('PASS real browser: bent knees, sitting heights, horizontal bodies and sleeping eyes',poses);
+  // Front long hair previously painted a brown rounded rectangle OVER the
+  // face. Verify skin and hair pixels, not merely the requested hair enum.
+  const hairFaces=await evaluate(`(()=>{
+   const results=[];
+   const skin=[237,195,165],hair=[56,37,30],s=1.65,r=29*s;
+   const pixels=(p,x,y,color)=>{const u=Math.round(x*2),v=Math.round(y*2);if(u<0||u>=1000||v<0||v>=1000)return false;const i=(v*1000+u)*4;return p[i]===color[0]&&p[i+1]===color[1]&&p[i+2]===color[2]&&p[i+3]===255;};
+   for(const [pose,seat] of [['stand'],['sit','chair'],['sit','ground'],['walk'],['run'],['lie'],['sleep']]){
+    for(const profile of ['front','left','right']){
+     const pair={pose,seat,profile};
+     for(const hairStyle of ['curly','long']){
+      const c=new OffscreenCanvas(1000,1000),ctx=c.getContext('2d');ctx.scale(2,2);
+      const actor={...NavaStageHumanPresets.woman,pose,seat,profile,hairStyle,mood:'neutral',eyeStyle:'normal',x:250,y:440,scale:s,phase:0,actionStarted:0};
+      NavaStageHumanRenderer(ctx,actor,0,false);
+      const p=ctx.getImageData(0,0,1000,1000).data;
+      const leg=57*s,torso=78*s,body=45*s,lying=pose==='lie'||pose==='sleep';
+      const floor=lying?(leg+torso+2*r+8)/2:440;
+      const hip=pose==='sit'?floor-(seat==='ground'?12:32)*s:floor-leg;
+      const headY=hip-torso-r-8;
+      const clearance=Math.max(r*1.08,body*.72,32*s);
+      const point=(u,v)=>lying?[250+headY+v*r,440-clearance-u*r]:[250+u*r,headY+v*r];
+      let faceSkin=0,faceHair=0,locks=0;
+      for(let u=-.60;u<=.60;u+=.025)for(let v=-.16;v<=.64;v+=.025){
+       const [x,y]=point(u,v);
+       if(pixels(p,x,y,skin))faceSkin++;
+       if(pixels(p,x,y,hair))faceHair++;
+      }
+      for(const side of [-1,1])for(let u=.82;u<=1.12;u+=.025)for(let v=1.02;v<=1.62;v+=.025){
+       const [x,y]=point(side*u,v);if(pixels(p,x,y,hair))locks++;
+      }
+      pair[hairStyle]={faceSkin,faceHair,locks};
+     }
+     results.push(pair);
+    }
+   }
+   return results;
+  })()`);
+  for(const entry of hairFaces){
+   assert.ok(entry.curly.faceSkin>600,JSON.stringify(entry));
+   assert.ok(entry.long.faceSkin>=entry.curly.faceSkin*.94,JSON.stringify(entry));
+   assert.ok(entry.long.faceHair<=entry.curly.faceHair+12,JSON.stringify(entry));
+   if(entry.profile==='front')assert.ok(entry.long.locks>20,JSON.stringify(entry));
+  }
+  console.log('PASS real browser: uncovered faces and visible long locks in '+hairFaces.length+' posture/view combinations');
+  for(const [furniture,prompt] of [['chair','یک زن با موی بلند نشسته روی صندلی'],['sofa','یک زن با موی بلند نشسته روی مبل']]){
+   const woman={...entity('longHairWoman','woman',350,150,300,620,'person'),character:{preset:'woman',pose:'sit',seat:'chair',profile:'front',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e'}};
+   const seat=entity('furniture',furniture,250,390,500,390,'object');
+   const scene=plan(woman,seat);
+   scene.relations.push({subject:'longHairWoman',object:'furniture',relation:'on'});
+   await run(prompt,[scene],background+'ctx.fillStyle="#956c4d";ctx.fillRect(250,390,500,300);ctx.fillStyle="#704a34";ctx.fillRect(250,675,500,50);',['longHairWoman','furniture']);
+   const faceSkin=await evaluate(`(()=>{const p=document.querySelector('#art').getContext('2d').getImageData(350,150,300,225).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i]===237&&p[i+1]===195&&p[i+2]===165&&p[i+3]===255)n++;return n})()`);
+   assert.ok(faceSkin>3000,furniture+': '+faceSkin+' face skin pixels');
+   console.log('PASS real browser: long-haired woman on '+furniture+', visible face pixels: '+faceSkin);
+  }
   const parity=await evaluate(`(async()=>{
    const actor={...NavaStageHumanPresets.doctor,pose:'stand',phase:0,actionStarted:0,x:250,y:440,scale:1.65};
    const source=new OffscreenCanvas(1000,1000),sc=source.getContext('2d');sc.scale(2,2);
