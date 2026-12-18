@@ -829,3 +829,82 @@ test("OpenRouter fallback preserves structured video plans and attached image pa
   assert.equal(userContent[1].image_url.url, "data:image/jpeg;base64,aGVsbG8=");
   assert.equal(payload.max_tokens, 16384);
 });
+
+
+test("NAVI uses Groq as a text-only fallback when Gemini and OpenRouter are unavailable", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: JSON.stringify({ reply: "پاسخ از Groq" }) } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  const result = await requestGemini({
+    groqApiKey: "groq-test-key",
+    groqModel: "openai/gpt-oss-120b",
+    systemInstruction: "Return JSON.",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl
+  });
+  assert.equal(result.reply, "پاسخ از Groq");
+  assert.deepEqual(result.provider, { name: "groq", model: "openai/gpt-oss-120b" });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /api\.groq\.com\/openai\/v1\/chat\/completions$/);
+  assert.equal(calls[0].body.model, "openai/gpt-oss-120b");
+  assert.equal(calls[0].body.messages[1].content[0].text, "سلام");
+});
+
+test("NAVI never sends image inputs to the unverified Groq text fallback", async () => {
+  let groqCalled = false;
+  const fetchImpl = async (url) => {
+    if (String(url).includes("api.groq.com")) {
+      groqCalled = true;
+      throw new Error("Groq must not receive image input");
+    }
+    return new Response(JSON.stringify({
+      error: { code: 429, status: "RESOURCE_EXHAUSTED", message: "provider unavailable" }
+    }), { status: 429, headers: { "Content-Type": "application/json" } });
+  };
+  await assert.rejects(
+    requestGemini({
+      openRouterApiKey: "openrouter-test-key",
+      groqApiKey: "groq-test-key",
+      groqModel: "openai/gpt-oss-120b",
+      systemInstruction: "Return JSON.",
+      contents: [{
+        role: "user",
+        parts: [
+          { text: "این تصویر را تحلیل کن." },
+          { inlineData: { mimeType: "image/jpeg", data: "aGVsbG8=" } }
+        ]
+      }],
+      fetchImpl
+    }),
+    error => {
+      assert.equal(error.provider, "openrouter");
+      assert.equal(error.httpStatus, 429);
+      return true;
+    }
+  );
+  assert.equal(groqCalled, false);
+});
+
+test("NAVI reports when Groq is the only configured provider but the request contains an image", async () => {
+  let called = false;
+  await assert.rejects(
+    requestGemini({
+      groqApiKey: "groq-test-key",
+      systemInstruction: "Return JSON.",
+      contents: [{
+        role: "user",
+        parts: [
+          { text: "این تصویر را تحلیل کن." },
+          { inlineData: { mimeType: "image/jpeg", data: "aGVsbG8=" } }
+        ]
+      }],
+      fetchImpl: async () => { called = true; throw new Error("No provider should be called"); }
+    }),
+    /درخواست شامل تصویر است، اما هیچ مسیر جایگزین/
+  );
+  assert.equal(called, false);
+});
