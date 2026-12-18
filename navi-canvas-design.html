@@ -386,10 +386,20 @@ function animalRenderSpecs(plan){
  const pattern=/animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
  const speciesOf=value=>{
   const s=String(value||'').toLowerCase();
-  const map=[[/\\b(cat|گربه)\\b/,'cat'],[/\\b(dog|سگ)\\b/,'dog'],[/\\b(wolf|گرگ)\\b/,'wolf'],[/\\b(fox|روباه)\\b/,'fox'],[/\\b(horse|اسب)\\b/,'horse'],[/\\b(bear|خرس)\\b/,'bear'],[/\\b(rabbit|خرگوش)\\b/,'rabbit'],[/\\b(lion|شیر)\\b/,'lion'],[/\\b(sheep|گوسفند)\\b/,'sheep'],[/\\b(chicken|hen|مرغ)\\b/,'chicken'],[/\\b(snake|مار)\\b/,'snake'],[/\\b(turtle|لاک‌پشت)\\b/,'turtle'],[/\\b(eagle|عقاب)\\b/,'eagle'],[/\\b(bird|پرنده)\\b/,'bird']];
-  const match=map.find(([re])=>re.test(s));if(match)return match[1];const fa=[['گربه','cat'],['سگ','dog'],['گرگ','wolf'],['روباه','fox'],['اسب','horse'],['خرس','bear'],['خرگوش','rabbit'],['شیر','lion'],['گوسفند','sheep'],['مرغ','chicken'],['مار','snake'],['لاک‌پشت','turtle'],['عقاب','eagle'],['پرنده','bird']].find(([name])=>s.includes(name));return fa?fa[1]:'dog';
+  const species=[
+   [/\\bcat\\b|گربه/,'cat'],[/\\bdog\\b|سگ/,'dog'],[/\\bwolf\\b|گرگ/,'wolf'],
+   [/\\bfox\\b|روباه/,'fox'],[/\\bhorse\\b|اسب/,'horse'],[/\\bbear\\b|خرس/,'bear'],
+   [/\\brabbit\\b|خرگوش/,'rabbit'],[/\\blion\\b|شیر/,'lion'],[/\\bsheep\\b|گوسفند/,'sheep'],
+   [/\\b(chicken|hen)\\b|مرغ/,'chicken'],[/\\bsnake\\b|مار/,'snake'],[/\\bturtle\\b|لاک.?پشت/,'turtle'],
+   [/\\beagle\\b|عقاب/,'eagle'],[/\\bbird\\b|پرنده/,'bird'],
+   [/\\btiger\\b|ببر/,'tiger'],[/\\bdeer\\b|گوزن|آهو/,'deer'],[/\\bduck\\b|اردک/,'duck']
+  ];
+  const match=species.find(([re])=>re.test(s));
+  if(match)return match[1];
+  const cleaned=s.trim();
+  return cleaned||'animal';
  };
- return (Array.isArray(plan&&plan.entities)?plan.entities:[]).filter(e=>pattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' '))).map((e,index)=>{
+ return (Array.isArray(plan&&plan.entities)?plan.entities:[]).filter(e=>pattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' '))).map(e=>{
   const p=e.position||{},x=Number(p.x)||0,y=Number(p.y)||0,w=Number(p.width)||220,h=Number(p.height)||180;
   const scale=Math.max(.45,Math.min(2.2,Math.min(w/105,h/92)));
   return {x:Number((x+w/2).toFixed(2)),y:Number((y+h*.78).toFixed(2)),scale:Number(scale.toFixed(3)),species:speciesOf([e.kind,e.name,e.visualDescription].join(' ')),pose:'stand',facing:'right',fur:'#9b7653'};
