@@ -3229,6 +3229,7 @@ async function requestGroqModel({
       body: JSON.stringify({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
+        temperature: 0.65,
         max_completion_tokens: canvasCode ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
