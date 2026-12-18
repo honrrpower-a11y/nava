@@ -72,6 +72,35 @@ async function main(){
   const chef={...entity('chef','chef',650,160,280,660,'person'),character:{preset:'chef',pose:'wave',shirtColor:'#ff0000'}};
   await run('یک دونده و یک آشپز',[plan(athlete,chef)],background,['athlete','chef']);
   assert.ok(await changed(100,160,280,660)>4000 && await changed(650,160,280,660)>4000);
+  // Deliberately stale provider responses: a portrait box and stand pose.
+  // The actual user prompt must win for a single human in a resting pose.
+  const stale={...entity('rest','person',350,150,230,620,'person'),character:{pose:'stand',shirtColor:'#1234ab'}};
+  const shirtBounds=async()=>evaluate(`(()=>{const p=document.querySelector('#art').getContext('2d').getImageData(0,0,1000,1000).data;let l=1000,t=1000,r=-1,b=-1,count=0;for(let y=0;y<1000;y++)for(let x=0;x<1000;x++){let i=(y*1000+x)*4;if(p[i]===18&&p[i+1]===52&&p[i+2]===171){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);count++;}}return {w:r-l+1,h:b-t+1,count};})()`);
+  for(const [prompt,pose] of [['یک انسان خوابیده','sleep'],['یک انسان دراز کشیده','lie'],['یک انسان نشسته روی زمین','sit']]){
+   const contract=await run(prompt,[plan(stale)],background,['rest']);
+   assert.ok(contract.includes('"pose": "'+pose+'"'),contract.slice(0,1500));
+   const b=await shirtBounds();assert.ok(b.count>1000,JSON.stringify(b));
+   if(pose!=='sit')assert.ok(b.w>b.h*1.35,JSON.stringify(b));
+   console.log('PASS corrected resting pose:',pose,b);
+  }
+  // Inspect the actual shared painter, not just its selected pose string.
+  const poses=await evaluate(`(()=>{
+   const results={},images={};
+   for(const [name,pose,seat] of [['standing','stand'],['chair','sit','chair'],['ground','sit','ground'],['lying','lie'],['asleep','sleep']]){
+    const c=new OffscreenCanvas(1000,1000),ctx=c.getContext('2d');ctx.scale(2,2);
+    NavaStageHumanRenderer(ctx,{...NavaStageHumanPresets.human,profile:'right',pose,seat,x:250,y:440,scale:1.65,phase:0,actionStarted:0},0,false);
+    const p=ctx.getImageData(0,0,1000,1000).data;images[name]=p;
+    let l=1000,t=1000,r=-1,b=-1,pl=1000,pt=1000,pr=-1,pb=-1;
+    for(let y=0;y<1000;y++)for(let x=0;x<1000;x++){const i=(y*1000+x)*4;if(p[i+3]){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);}if(p[i]===38&&p[i+1]===52&&p[i+2]===73&&p[i+3]===255){pl=Math.min(pl,x);pt=Math.min(pt,y);pr=Math.max(pr,x);pb=Math.max(pb,y);}}
+    results[name]={width:r-l+1,height:b-t+1,legWidth:pr-pl+1,legHeight:pb-pt+1};
+   }
+   let eyeDiff=0;for(let i=0;i<images.lying.length;i+=4)if(images.lying[i]!==images.asleep[i]||images.lying[i+1]!==images.asleep[i+1]||images.lying[i+2]!==images.asleep[i+2]||images.lying[i+3]!==images.asleep[i+3])eyeDiff++;
+   return {...results,eyeDiff};
+  })()`);
+  assert.ok(poses.chair.height<poses.standing.height*.93 && poses.ground.height<poses.chair.height*.95,JSON.stringify(poses));
+  assert.ok(poses.chair.legWidth>poses.standing.legWidth*1.3 && poses.chair.legHeight<poses.standing.legHeight,JSON.stringify(poses));
+  assert.ok(poses.lying.width>poses.lying.height*2 && poses.asleep.width>poses.asleep.height*2 && poses.eyeDiff>100,JSON.stringify(poses));
+  console.log('PASS real browser: bent knees, sitting heights, horizontal bodies and sleeping eyes',poses);
   const parity=await evaluate(`(async()=>{
    const actor={...NavaStageHumanPresets.doctor,pose:'stand',phase:0,actionStarted:0,x:250,y:440,scale:1.65};
    const source=new OffscreenCanvas(1000,1000),sc=source.getContext('2d');sc.scale(2,2);

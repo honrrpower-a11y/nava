@@ -274,7 +274,9 @@ function makeAnalysisInstruction(userPrompt,correction=''){return [
  'تو کارگردان هنری و تحلیل‌گر بصری هستی. پیش از هرگونه نقاشی، موضوع کاربر را واقعاً تجزیه کن. هنوز تصویر یا کد ترسیم تولید نکن.',
  'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...],character:{...}}],relations:[{subject,relation,object,meaning}]}',
  'موضوع را به ۲ تا ۱۰ موجودیت تصویری مستقل و ضروری تقسیم کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. parts برای انسان و حیوان اجباری است و باید اجزای واقعی و نقاط اتصال را نام ببرد. برای انسان: فرم سر و صورت شامل چشم‌ها، ابرو/پلک، بینی، دهان و گوش؛ گردن، شانه، آرنج، مچ، کف دست و انگشتان، قفسه سینه، کمر، لگن، زانو و مچ پا را شرح بده. برای حیوان: گونه، ستون فقرات، شانه، لگن، مفاصل، نوع پنجه/سم، پوزه، گوش، چشم و دم را دقیق توصیف کن. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن. parts را صرفاً واژه‌های کلی ننویس؛ فرم، جایگاه نسبی و اتصال هر بخش را مشخص کن.',
- 'برای هر انسان یک entity مستقل با kind="person" و id یکتا بساز؛ position باید کل بدن از سر تا کف پا را دربرگیرد. فیلد character شامل preset (human,child,doctor,mechanic,chef,athlete,woman,older)، profile (front,left,right)، pose (stand,walk,run,jump,wave)، mood (neutral,happy,sad,serious,focused,excited,friendly,surprised)، height و weight (ضریب تناسب بدن)، hairStyle (short,long,curly,bun,spiky)، eyeStyle (normal,big,narrow,happy,closed,sunglasses)، skinColor,hairColor,shirtColor,pantsColor (رنگ hex)، glasses,hat,hatStyle,stethoscope باشد. شخصیت را مطابق درخواست متمایز کن؛ هر انسان را جداگانه تحلیل کن.',
+ 'برای هر انسان یک entity مستقل با kind="person" و id یکتا بساز؛ position باید کل بدن از سر تا کف پا را دربرگیرد. فیلد character شامل preset (human,child,doctor,mechanic,chef,athlete,woman,older)، profile (front,left,right)، pose (stand,walk,run,jump,wave,sit,lie,sleep)، seat (ground,chair؛ فقط برای sit)، headSide (left,right؛ برای lie و sleep)، mood (neutral,happy,sad,serious,focused,excited,friendly,surprised)، height و weight (ضریب تناسب بدن)، hairStyle (short,long,curly,bun,spiky)، eyeStyle (normal,big,narrow,happy,closed,sunglasses)، skinColor,hairColor,shirtColor,pantsColor (رنگ hex)، glasses,hat,hatStyle,stethoscope باشد. شخصیت را مطابق درخواست متمایز کن؛ هر انسان را جداگانه تحلیل کن.',
+ 'حالت بدن الزام است: نشسته = sit (ران و زانو خم، محل نشستن روی زمین یا صندلی)، درازکش و لم‌داده = lie (بدن افقی، چشم باز)، خوابیده و در حال خواب = sleep (بدن افقی و چشم بسته). این‌ها را stand نکن. برای lie و sleep کادر افقی با width حداقل ۱٫۵ برابر height تعیین کن و اگر تخت/مبل وجود دارد بدن را روی سطح آن قرار بده. برای sit کادر کوتاه‌تر از قامت ایستاده تعیین کن؛ صندلی/مبل را به‌عنوان شیء جداگانه در صورت نیاز وارد نقشه کن. جهت سر و جای کف پا و سطح تماس را دقیق نگه دار.',
+
  'برای هر حیوان دقیقاً یک entity مستقل با id یکتا، kind="animal" و species دقیق انگلیسی بنویس؛ تعداد و گونه باید دقیقاً با درخواست کاربر یکسان باشد. چند حیوان را در یک entity گروه‌بندی نکن. برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
  'ترکیب‌بندی را مثل یک صحنه واقعی طراحی کن، نه چیدن کارت‌ها در یک ردیف یا شبکه: یک سوژه اصلی با بیشترین وزن بصری و نقطه تمرکز روشن تعیین کن؛ اندازه اجزای فرعی را متناسب با نقش و فاصله‌شان انتخاب کن؛ اجزای مرتبط را به‌صورت خوشه طبیعی بچین؛ فضای خالی متعادل و حاشیه امن اطراف سوژه نگه دار؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. خط زمین/سطح اتکا و مقیاس اشیا باید با هم سازگار باشند. قانون خوانایی صحنه: هر موجودیت ضروری که در action یا relations نقش دارد باید در تصویر نهایی به‌وضوح قابل مشاهده بماند؛ بدن سوژه انسانی نباید جلوی شیء هدف، ابزار کار یا محل انجام کنش را بپوشاند. اگر انسان با وسیله‌ای کار می‌کند، بدن او را در یک سمت وسیله و با زاویه سه‌ربع/جانبی قرار بده؛ فضای کار و دستِ در حال تعامل باید در فضای باز بین انسان و وسیله دیده شود. هرگز انسان را در پیش‌زمینهٔ مرکزیِ پوشانندهٔ وسیله قرار نده. اگر سوژه‌ای با ابزار یا شیء دیگری تعامل دارد، هر دو و نقطه تماس یا رابطه آن‌ها باید هم‌زمان واضح دیده شوند؛ سوژه نباید هدف کنش را بپوشاند. این توضیح فقط برای روشن کردن اصل خوانایی و عدم انسداد است؛ هیچ نوع سوژه، وسیله یا محیط خاصی را به موضوع تحمیل نکن.',
  'مختصات موجودیت‌ها باید روابط را واقعاً نشان دهند: «داخل» یعنی قاب و مرکز جزء داخلی در محدوده ظرف/محفظه باشد؛ «روی» یعنی دو جزء در سطح تماس قرار گیرند و کمی هم‌پوشانی طبیعی داشته باشند؛ «کنار» یعنی فاصله کوتاه و جهت منطقی داشته باشند؛ «پشت» یعنی جزء عقب‌تر هم از نظر عمق و هم از نظر هم‌پوشانی پشت سوژه باشد؛ «جلوی» یعنی در لایه نزدیک‌تر و پایین‌تر/جلوتر قرار گیرد. برای رابطه‌های عمودی، تماس و تکیه‌گاه را مشخص کن؛ اشیا نباید معلق بمانند مگر موضوع چنین چیزی بخواهد.',
@@ -339,7 +341,7 @@ async function requestNaviAnalysis(userPrompt,auth,qualityCorrection='',animalPr
    const plan=extractVisualPlan(data);
    if(!plan)throw new Error('NAVI به‌جای نقشهٔ اجزای صحنه، JSON معتبر تحویل نداد.');
    const validated=validateVisualPlan(plan);
-   return animalPrompt===null?validated:reconcileAnimalPlan(validated,animalPrompt);
+   return reconcileHumanPoses(animalPrompt===null?validated:reconcileAnimalPlan(validated,animalPrompt),animalPrompt);
   }catch(error){
    if(attempt===1)throw error;
    correction='خروجی قبلی به این دلیل رد شد: '+String(error.message||error)+'. همان موضوع را دوباره تحلیل کن؛ روابط مکانی را با id دقیق اجزاء بنویس، برای هر جزء مختصات و عمق بده و فقط یک JSON کامل با schema خواسته‌شده برگردان.';
@@ -445,12 +447,78 @@ function isHumanEntity(entity){
  if(!entity||isAnimalEntity(entity))return false;
  const kind=normalizeAnimalText(entity.kind).trim();
  if(/^(?:background|environment|sky|landscape|object|prop|food|plant|building|animal|creature|محیط|پس.?زمینه|شیء|حیوان|جانور)$/.test(kind))return false;
- const humanPattern=/(?<![\p{L}\p{N}])(?:human|person|people|man|woman|boy|girl|chef|cook|child|doctor|mechanic|athlete|runner|teacher|gardener|worker|older|انسان|مرد|زن|دختر|پسر|کودک|آشپز|پزشک|مکانیک|ورزشکار|دونده|معلم|باغبان|کارگر|سالمند|مردم|شخص|شخصیت)(?![\p{L}\p{N}])/iu;
+ const humanPattern=/(?<![\p{L}\p{N}])(?:human|person|people|man|woman|boy|girl|chef|cook|child|doctor|mechanic|athlete|runner|teacher|gardener|worker|older|انسان|مرد|زن|دختر|پسر|کودک|آشپز|پزشک|مکانیک|ورزشکار|دونده|معلم|باغبان|کارگر|سالمند|مردم|آدم|فرد|نفر|شخص|شخصیت)(?![\p{L}\p{N}])/iu;
  return humanPattern.test([kind,normalizeAnimalText(entity.name)].join(' '));
 }
 function characterRendererRequirements(plan){
  const entities=Array.isArray(plan?.entities)?plan.entities:[];
  return {human:entities.some(isHumanEntity),animal:entities.some(isAnimalEntity)};
+}
+// Detect pose words, not substrings of unrelated objects (e.g. bedroom).
+function humanPoseFromText(value){
+ const t=normalizeAnimalText(value).replace(/[_-]/g,' ').trim();
+ if(!t)return null;
+ const matches=[
+  ['sleep',/\b(?:sleep|sleeps|sleeping|asleep|slept|napping)\b|در حال خواب|خوابیده|خوابیدن|خواب است|خواب می بیند|می خوابد|چرت می زند/],
+  ['lie',/\b(?:lie|lies|lying|laying|recline|reclining|reclined|supine|prone)\b|دراز\s*کش(?:یده|یدن)?|لم\s*داده|بدن افقی/],
+  ['sit',/\b(?:sit|sits|sitting|seated|sat)\b|نشسته|نشستن|می نشیند|نشین(?:د|دگان)?/],
+  ['stand',/\b(?:stand|stands|standing|upright|stood)\b|ایستاده|ایستادن|می ایستد/],
+  ['walk',/\b(?:walk|walks|walking)\b|راه رفتن|راه می رود|قدم زدن/],
+  ['run',/\b(?:run|runs|running)\b|دویدن|می دود|در حال دو/],
+  ['jump',/\b(?:jump|jumps|jumping)\b|پرش|پریدن|می پرد/],
+  ['wave',/\b(?:wave|waves|waving)\b|دست تکان/]
+ ].filter(([,pattern])=>pattern.test(t)).map(([pose])=>pose);
+ // Sleep can also be described as lying down; it is the closed-eye variant.
+ if(matches.includes('sleep')&&matches.includes('lie'))matches.splice(matches.indexOf('lie'),1);
+ return matches.length===1?matches[0]:null;
+}
+function restingPose(pose){return ['sit','lie','sleep'].includes(pose);}
+function resolveHumanPose(entity,plan){
+ const c=entity.character||{};
+ const explicit=humanPoseFromText(c.pose)||humanPoseFromText(entity.pose);
+ const humans=(plan?.entities||[]).filter(isHumanEntity);
+ const actor=normalizeAnimalText(plan?.action?.actor).trim();
+ const actorMatch=[entity.id,entity.name].some(v=>actor&&normalizeAnimalText(v)===actor)||(!actor&&humans.length===1);
+ const action=actorMatch?humanPoseFromText(plan?.action?.verb):null;
+ const description=humanPoseFromText(entity.name)||humanPoseFromText(entity.visualDescription);
+ if(restingPose(explicit))return explicit;
+ // A default/legacy stand must not override a specified rest posture.
+ if(restingPose(action))return action;
+ if(restingPose(description))return description;
+ return explicit||action||description||'stand';
+}
+function restingHumanBox(box,pose){
+ if(!box||!['x','y','width','height'].every(k=>Number.isFinite(box[k]))||!['lie','sleep'].includes(pose)||box.width>=box.height*1.5)return box;
+ // Keep the intended horizontal centre and lower contact edge. Correct stale
+ // portrait-shaped plans rather than squeezing a lying person into a tall slot.
+ const width=Math.min(1000,Math.max(box.width,box.height,box.width*1.5));
+ const height=Math.min(box.height,width/1.8);
+ return {...box,x:Math.max(0,Math.min(1000-width,box.x+box.width/2-width/2)),y:Math.max(0,box.y+box.height-height),width,height};
+}
+function humanSeat(entity,plan,rawPrompt){
+ const c=entity.character||{};
+ const requested=normalizeAnimalText(rawPrompt);
+ if(/روی زمین|روی چمن|کف اتاق|روی کف|\b(?:on the ground|on the floor|cross legged)\b/.test(requested))return 'ground';
+ if(/روی صندلی|روی مبل|روی نیمکت|\b(?:on a chair|in a chair|on a sofa|on a bench)\b/.test(requested))return 'chair';
+ if(c.seat==='ground'||c.seat==='chair')return c.seat;
+ const related=(plan.relations||[]).filter(r=>r.subject===entity.id&&/on|روی|نشسته/i.test(r.relation)).map(r=>(plan.entities||[]).find(e=>e.id===r.object)?.name||'');
+ const description=normalizeAnimalText([entity.name,entity.visualDescription,...related,rawPrompt].filter(Boolean).join(' '));
+ return /\b(?:chair|seat|sofa|couch|bench|stool)\b|صندلی|مبل|نیمکت|چهارپایه/.test(description)?'chair':'ground';
+}
+function reconcileHumanPoses(plan,rawPrompt=null){
+ const people=(plan?.entities||[]).filter(isHumanEntity);
+ if(!people.length)return plan;
+ // Only a single human in a non-animal scene can inherit a global request.
+ // With multiple subjects, respect each actor's own description and pose.
+ const prompt=people.length===1&&!plan.entities.some(isAnimalEntity)&&rawPrompt&&!/\b(?:not|without|instead of)\b|بدون|نه\s|نباش|نخواب|ننشین/i.test(rawPrompt)?rawPrompt:null;
+ const requested=humanPoseFromText(prompt);
+ return {...plan,entities:plan.entities.map(e=>{
+  if(!isHumanEntity(e))return e;
+  const pose=restingPose(requested)?requested:resolveHumanPose(e,plan);
+  const c={...(e.character||{}),pose};
+  if(pose==='sit')c.seat=humanSeat(e,plan,prompt);
+  return {...e,position:restingHumanBox(e.position,pose),character:c};
+ })};
 }
 function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typeof activeCharacterProfile==='undefined'?null:activeCharacterProfile){
  const people=(plan?.entities||[]).filter(isHumanEntity);
@@ -462,7 +530,8 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
  const color=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
  const number=(value,fallback,min,max)=>typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
  return people.map(e=>{
-  const box=e.position;
+  const pose=resolveHumanPose(e,plan);
+  const box=restingHumanBox(e.position,pose);
   if(!box||!['x','y','width','height'].every(k=>Number.isFinite(box[k]))||box.width<=0||box.height<=0||box.x<0||box.y<0||box.x+box.width>1000||box.y+box.height>1000)throw new Error('کادر انسان معتبر نیست: '+e.name);
   const c={...(e.character||{})};
   const imported=e.id===identityId?identity.config:null;
@@ -471,17 +540,14 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   const types=[['child',/child|boy|girl|کودک|پسر بچه|دختر بچه/],['doctor',/doctor|پزشک/],['chef',/chef|cook|آشپز/],['mechanic',/mechanic|مکانیک/],['athlete',/athlete|runner|ورزشکار|دونده/],['older',/older|elderly|سالمند/],['woman',/woman|female|زن|دختر/]];
   const preset=Object.hasOwn(presets,c.preset)&&!imported?c.preset:types.find(([,pattern])=>pattern.test(role))?.[0]||'human';
   const base=presets[preset];
-  const actorMatch=[e.id,e.name].some(v=>normalizeAnimalText(v)===normalizeAnimalText(plan.action?.actor));
-  const action=normalizeAnimalText(actorMatch?plan.action?.verb:'');
-  const pose=enumValue(c.pose||e.pose,['stand','walk','run','jump','wave'],/run|دویدن|می دود/.test(action)?'run':/walk|راه رفتن|قدم/.test(action)?'walk':/jump|پرش/.test(action)?'jump':/wave|دست تکان/.test(action)?'wave':'stand');
-  const profile=enumValue(c.profile||e.facing,['front','left','right'],base.profile);
+  const profile=enumValue(c.profile||e.facing,['front','left','right'],pose==='sit'?'right':base.profile);
   const hairStyle=enumValue(({bob:'long',braid:'long',ponytail:'bun'})[c.hairStyle]||c.hairStyle,['short','long','curly','bun','spiky'],base.hairStyle);
   const stature={short:.87,average:1,tall:1.13}[c.stature]??1;
   const body={slim:.83,average:1,athletic:1.12,broad:1.22,heavy:1.28}[c.body]??1;
   const height=number(c.height,base.height*stature,.65,1.3),weight=number(c.weight,base.weight*body,.7,1.45);
-  return {id:e.id,box:{...box},depth:e.depth,actor:{...base,label:e.name,profile,pose,hairStyle,height,weight,
+  return {id:e.id,box:{...box},depth:e.depth,actor:{...base,label:e.name,profile,pose,seat:pose==='sit'?humanSeat(e,plan,null):undefined,headSide:enumValue(c.headSide,['left','right'],'left'),hairStyle,height,weight,
    mood:enumValue(c.mood||c.expression,['neutral','happy','sad','serious','focused','excited','friendly','surprised'],base.mood),
-   eyeStyle:enumValue(c.eyeStyle,['normal','big','narrow','happy','closed','sunglasses'],base.eyeStyle),
+   eyeStyle:pose==='sleep'?'closed':enumValue(c.eyeStyle,['normal','big','narrow','happy','closed','sunglasses'],base.eyeStyle),
    skinColor:color(c.skinColor||c.skin,base.skinColor),hairColor:color(c.hairColor||c.hair,base.hairColor),
    shirtColor:color(c.shirtColor||c.shirt,base.shirtColor),pantsColor:color(c.pantsColor||c.pants,base.pantsColor),
    glasses:typeof c.glasses==='boolean'?c.glasses:base.glasses,hat:typeof c.hat==='boolean'?c.hat:base.hat,
