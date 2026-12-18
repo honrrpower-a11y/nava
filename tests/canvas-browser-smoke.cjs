@@ -82,6 +82,16 @@ async function main(){
   const leftDog=await bodyBounds('#1234ab'),rightDog=await bodyBounds('#ab3412');
   assert.ok(leftDog.w>=350&&rightDog.w>=350&&leftDog.x+leftDog.w<=rightDog.x+5,JSON.stringify({leftDog,rightDog}));
   console.log('PASS real browser: two enlarged dogs remain separate',{leftDog,rightDog});
+  // A stale tiny background animal and stale brown provider palette must not win.
+  const distantDog={...mini('distant','dog',450,120,75,65,'#9b7653'),depth:'back',visualDescription:'distant small brown dog'};
+  const forest=entity('forest','forest',0,0,1000,1000,'object');
+  const forestPlan=plan(distantDog,forest);forestPlan.relations.push({subject:'distant',object:'forest',relation:'inside'});
+  await run('یک سگ سیاه در جنگل',[forestPlan],background,['distant','forest']);
+  const blackDog=await bodyBounds('#24242a');
+  assert.ok(blackDog.w>=650&&blackDog.count>20000,JSON.stringify(blackDog));
+  await run('یک سگ آبی',[plan(distantDog)],background,['distant']);
+  const blueDog=await bodyBounds('#347bc5');assert.ok(blueDog.w>=650&&blueDog.count>20000,JSON.stringify(blueDog));
+  console.log('PASS real browser: Persian colors and full-size foreground animal',{blackDog,blueDog});
   await run('یک زن در باغ',[plan(person)],background,['person']);
   const athlete={...entity('athlete','runner',100,160,280,660,'person'),character:{preset:'athlete',pose:'run',profile:'left',shirtColor:'#00aa00'}};
   const chef={...entity('chef','chef',650,160,280,660,'person'),character:{preset:'chef',pose:'wave',shirtColor:'#ff0000'}};
@@ -169,6 +179,22 @@ async function main(){
    assert.ok(faceSkin>3000,furniture+': '+faceSkin+' face skin pixels');
    console.log('PASS real browser: long-haired woman on '+furniture+', visible face pixels: '+faceSkin);
   }
+  const wrongWoman={...entity('elder','woman',350,150,300,620,'person'),character:{preset:'woman',gender:'female',age:'adult',hairStyle:'long',faceShape:'oval',hairColor:'#38251e'}};
+  const elderContract=await run('یک پیرمرد نشسته',[plan(wrongWoman)],background,['elder']);
+  assert.match(elderContract,/"gender": "male"/);assert.match(elderContract,/"age": "older"/);
+  const oldHair=await bodyBounds('#b4b4ba');assert.ok(oldHair.count>100,JSON.stringify(oldHair));
+  const distinctFaces=await evaluate(`(()=>{
+   const images=[];
+   for(const faceShape of ['angular','round','long','oval']){
+    const c=new OffscreenCanvas(1000,1000),ctx=c.getContext('2d');ctx.scale(2,2);
+    NavaStageHumanRenderer(ctx,{...NavaStageHumanPresets.human,profile:'front',pose:'stand',faceShape,hairStyle:'bald',x:250,y:440,scale:1.65,phase:0,actionStarted:0},0,false);
+    images.push(ctx.getImageData(350,180,300,260).data);
+   }
+   const diffs=[];for(let j=1;j<images.length;j++){let n=0;for(let i=0;i<images[0].length;i+=4)if(images[0][i+3]!==images[j][i+3])n++;diffs.push(n);}
+   return diffs;
+  })()`);
+  assert.ok(distinctFaces.every(n=>n>500),JSON.stringify(distinctFaces));
+  console.log('PASS real browser: distinct face silhouettes and elderly male identity',distinctFaces);
   const parity=await evaluate(`(async()=>{
    const actor={...NavaStageHumanPresets.doctor,pose:'stand',phase:0,actionStarted:0,x:250,y:440,scale:1.65};
    const source=new OffscreenCanvas(1000,1000),sc=source.getContext('2d');sc.scale(2,2);

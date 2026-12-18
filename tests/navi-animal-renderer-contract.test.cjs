@@ -5,7 +5,7 @@ const html = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf
 const helpers = html.slice(html.indexOf('function normalizeAnimalText'),html.indexOf('function makeInstruction'));
 global.window={};
 require('../navi-character-stage.js');
-const {enlargeAnimalBoxes,humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage} = new Function(helpers+';return {enlargeAnimalBoxes,humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage};')();
+const {enlargeAnimalBoxes,reconcileAnimalAppearance,reconcileHumanIdentity,humanIdentityHints,humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage} = new Function(helpers+';return {enlargeAnimalBoxes,reconcileAnimalAppearance,reconcileHumanIdentity,humanIdentityHints,humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage};')();
 const entity=(id,name,kind='animal',x=0)=>({id,name,kind,position:{x,y:200,width:200,height:200},depth:'front'});
 const background={...entity('bg','garden','environment'),visualDescription:'A park where a dog, a cat and people could play'};
 const human=entity('human','woman','person',700);
@@ -134,7 +134,7 @@ test('main animal grows from a miniature box to a readable close-up while retain
   assert.ok(span(animal)>=625,species+': '+JSON.stringify(p));
   assert.equal(original.entities[1].position.width,75);
   assert.ok(p.x>=0&&p.y>=0&&p.x+p.width<=1000&&p.y+p.height<=1000,species);
-  if(!['bird','eagle'].includes(species))assert.equal(p.y+p.height,705,species);
+  if(!['bird','eagle'].includes(species)&&p.height<=670)assert.equal(p.y+p.height,705,species);
   assert.equal(planForModelRendering(result).rendererAnchors[0].position.width,p.width);
  }
  const snake={...tiny('s','snake'),position:{x:470,y:300,width:60,height:400}};
@@ -158,11 +158,39 @@ test('distant, held and contained animals retain intentional sizes and already-l
  const far=sizePlan({...bird,depth:'back'});
  assert.deepEqual(enlargeAnimalBoxes(far,'پرنده در نمای دور'),far);
  const distant=sizePlan({...bird,visualDescription:'a distant bird in the distance'});
- assert.deepEqual(enlargeAnimalBoxes(distant,'یک پرنده'),distant);
+ assert.ok(span(enlargeAnimalBoxes(distant,'یک پرنده').entities[1])>=750);
  const held=sizePlan(human,bird);
  held.relations.push({subject:'human',object:'bird',relation:'held in hand'});
  assert.deepEqual(enlargeAnimalBoxes(held,'زن با پرنده در دست'),held);
  const large={...tiny('dog','dog'),position:{x:120,y:200,width:760,height:520}};
  assert.deepEqual(enlargeAnimalBoxes(sizePlan(large),'یک سگ'),sizePlan(large));
  assert.equal(enlargeAnimalBoxes({entities:[background,human]},'زن در باغ').entities[1],human);
+});
+
+test('foreground animal does not inherit invented distance or get blocked by forest and grass',()=>{
+ const dog={...tiny('d','dog',450,120,'back'),visualDescription:'distant small brown dog'};
+ const forest={...entity('forest','forest','object',0),position:{x:0,y:0,width:1000,height:1000}};
+ const plan=sizePlan(dog,forest);plan.relations.push({subject:'d',object:'forest',relation:'inside'});
+ const fixed=enlargeAnimalBoxes(plan,'یک سگ سیاه در جنگل').entities[1];
+ assert.ok(span(fixed)>=750,JSON.stringify(fixed));assert.equal(fixed.depth,'front');
+ assert.ok(fixed.position.y+fixed.position.height<=1000);
+});
+test('explicit Persian colors override stale names, and repeated animals can have distinct colors',()=>{
+ const dog={...tiny('d','dog'),name:'brown dog',bodyColor:'#9b7653'};
+ for(const [prompt,color] of [['یک سگ سیاه','#24242a'],['یک سگ آبی','#347bc5'],['یک سگ سفید','#f7f5ef'],['یک سگ قرمز کنار درخت سبز','#cc303f']]){
+  assert.equal(animalRenderSpecs(reconcileAnimalAppearance(sizePlan(dog),prompt))[0].bodyColor,color,prompt);
+ }
+ const pair=sizePlan(dog,{...dog,id:'d2'});
+ assert.deepEqual(animalRenderSpecs(reconcileAnimalAppearance(pair,'دو سگ یکی سیاه و یکی سفید')).map(a=>a.bodyColor),['#24242a','#f7f5ef']);
+ const generic=sizePlan({...dog,name:'dog'},{...tiny('c','cat'),bodyColor:'#9b7653'});
+ assert.equal(new Set(animalRenderSpecs(reconcileAnimalAppearance(generic,'سگ و گربه')).map(a=>a.bodyColor)).size,2);
+});
+test('old man rejects stale woman identity and facial geometry differs across age and gender',()=>{
+ const stale={...human,character:{preset:'woman',gender:'female',age:'adult',hairStyle:'long',hairColor:'#38251e',faceShape:'oval'}};
+ const elder=humanRenderSpecs(reconcileHumanIdentity(sizePlan(stale),'یک پیرمرد نشسته'))[0].actor;
+ assert.equal(elder.gender,'male');assert.equal(elder.age,'older');assert.equal(elder.faceShape,'long');assert.equal(elder.hairStyle,'receding');
+ assert.equal(elder.facialHair,'mustache');assert.equal(elder.hairColor,'#b4b4ba');
+ assert.equal(humanIdentityHints('پیرزن').gender,'female');
+ const actors=humanRenderSpecs(reconcileHumanIdentity(sizePlan({...human,name:'man'},{...human,id:'woman',name:'woman'},{...human,id:'child',name:'child'},{...human,id:'old',name:'پیرمرد'}),'چهار نفر')).map(s=>s.actor);
+ assert.equal(new Set(actors.map(a=>a.faceShape)).size,4,JSON.stringify(actors.map(a=>a.faceShape)));
 });
