@@ -63,3 +63,23 @@ test('English and Persian species are mapped without silently converting unknown
   assert.match(source, /گونهٔ حیوان در موتور فعلی پشتیبانی نمی‌شود/);
   assert.doesNotMatch(source, /\\btiger\\b|\\bdeer\\b|\\bduck\\b|\\bfish\\b/);
 });
+
+
+test('animal validation is delegated to the sandbox and does not require model-authored drawAnimalFigure calls', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
+  const validator = source.slice(source.indexOf('function validateCharacterRendererUsage'), source.indexOf('function makeInstruction'));
+  assert.match(validator, /required\.human[\s\S]*drawHumanCharacter/);
+  assert.doesNotMatch(validator, /required\.animal[\s\S]*drawAnimalFigure/);
+  assert.match(source, /animalEntities:animalRenderSpecs\(basePlan\)/);
+  assert.match(source, /animalEntities:animalRenderSpecs\(overlayPlan\)/);
+  assert.match(source, /حیوان‌ها را در کد مدل رسم نکن/);
+});
+
+test('human renderer validation remains required for human entities', () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
+  const validator = source.slice(source.indexOf('function validateCharacterRendererUsage'), source.indexOf('function makeInstruction'));
+  assert.match(validator, /required\.human&&!\/\\bdrawHumanCharacter/);
+  assert.match(validator, /سوژه انسانی در نقشه وجود دارد/);
+});
