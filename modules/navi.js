@@ -3413,6 +3413,8 @@ export async function requestGemini({
   groqApiKey = "",
   groqModel = "openai/gpt-oss-120b",
   groqVisionModel = NAVI_GROQ_VISION_MODEL,
+  ollamaApiKey = "",
+  ollamaModel = "deepseek-v4.1-flash",
   systemInstruction,
   contents,
   videoPlan = false,
@@ -3431,7 +3433,8 @@ export async function requestGemini({
   };
   const imageCount = countNaviImageInputs(contents);
   const selectedGroqModel = imageCount ? groqVisionModel : groqModel;
-  const groqAvailable = Boolean(groqApiKey && (!imageCount || groqVisionModel === NAVI_GROQ_VISION_MODEL));\n  // Ollama Cloud is currently a text-only fallback here; never drop image inputs.\n  const ollamaAvailable = Boolean(ollamaApiKey && imageCount === 0);
+  const groqAvailable = Boolean(groqApiKey && (!imageCount || groqVisionModel === NAVI_GROQ_VISION_MODEL));
+  // Ollama Cloud is currently a text-only fallback here; never drop image inputs.\n  const ollamaAvailable = Boolean(ollamaApiKey && imageCount === 0);
   const useGroq = async () => {
     if (imageCount > NAVI_GROQ_MAX_IMAGES) {
       throw groqVisionError("VISION_IMAGE_LIMIT", "Groq vision supports at most three images per request.");
@@ -4275,7 +4278,9 @@ async function handleChat({
       apiKey: env.GEMINI_API_KEY,
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
-          groqApiKey: env.GROQ_API_KEY,\n          ollamaApiKey: env.OLLAMA_API_KEY,\n          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
+          groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",\n          ollamaApiKey: env.OLLAMA_API_KEY,\n          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
       systemInstruction,
@@ -4374,6 +4379,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nخروجی قبلی قرارداد ساختاریافته را نقض کرد (" + checked.reason + "). همان ایده را دوباره بساز و فقط قرارداد دقیق JSON آهنگ‌سازی را برگردان. reply باید رشته‌ای شامل JSON با kind=nava-composition-proposal و proposal کامل، keyRoot، mode، bpm، melody و chords باشد. هیچ متن توضیحی بیرون JSON ننویس.",
@@ -4412,6 +4419,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
             systemInstruction: systemInstruction + "\n\nSEO ACTION SUPPLEMENT: Return only eight concrete, distinct, numbered SEO implementation actions. Do not summarize or repeat the strategy. Each action must have its own explicit A-01 through A-08 identifier and all required labeled fields.",
@@ -4463,6 +4472,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nSEO FOUNDATION SUPPLEMENT: Return only the missing competitor hypotheses, keyword clusters, proposed page targets, and internal-link paths. Use the actual website evidence in the conversation. Never invent named companies, search volumes, rankings, or existing URLs. Clearly label unverified items as hypotheses or proposed pages. Do not repeat the roadmap actions.",
@@ -4555,6 +4566,8 @@ async function handleChat({
           openRouterApiKey: env.OPENROUTER_API_KEY,
           openRouterModel: env.OPENROUTER_MODEL || "openrouter/free",
           groqApiKey: env.GROQ_API_KEY,
+          ollamaApiKey: env.OLLAMA_API_KEY,
+          ollamaModel: env.OLLAMA_MODEL || "deepseek-v4.1-flash",
           groqModel: env.GROQ_MODEL || "openai/gpt-oss-120b",
           groqVisionModel: env.GROQ_VISION_MODEL ?? NAVI_GROQ_VISION_MODEL,
           systemInstruction: systemInstruction + "\n\nFINAL QUALITY GATE: Return a complete, detailed Persian SEO strategy. Never return a generic six-point SEO checklist. Explicit IDs and all per-action fields are mandatory.",
