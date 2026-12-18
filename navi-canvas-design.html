@@ -383,7 +383,7 @@ function characterRendererRequirements(plan){
  };
 }
 function animalRenderSpecs(plan){
- const pattern=/\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|deer|bear|rabbit|lion|tiger|duck|hen|chicken|fish)\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|گوزن|آهو|خرس|خرگوش|شیر|ببر|اردک|مرغ|ماهی/i;
+ const pattern=/\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|bear|rabbit|lion|sheep|snake|turtle|hen|chicken|eagle)\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|خرس|خرگوش|شیر|گوسفند|مار|لاک.?پشت|عقاب|مرغ/i;
  const speciesOf=value=>{
   const s=String(value||'').toLowerCase();
   const species=[
@@ -391,13 +391,11 @@ function animalRenderSpecs(plan){
    [/\bfox\b|روباه/,'fox'],[/\bhorse\b|اسب/,'horse'],[/\bbear\b|خرس/,'bear'],
    [/\brabbit\b|خرگوش/,'rabbit'],[/\blion\b|شیر/,'lion'],[/\bsheep\b|گوسفند/,'sheep'],
    [/\b(chicken|hen)\b|مرغ/,'chicken'],[/\bsnake\b|مار/,'snake'],[/\bturtle\b|لاک.?پشت/,'turtle'],
-   [/\beagle\b|عقاب/,'eagle'],[/\bbird\b|پرنده/,'bird'],
-   [/\btiger\b|ببر/,'tiger'],[/\bdeer\b|گوزن|آهو/,'deer'],[/\bduck\b|اردک/,'duck']
+   [/\beagle\b|عقاب/,'eagle'],[/\bbird\b|پرنده/,'bird'],[/\bsnake\b|مار/,'snake'],[/\bturtle\b|لاک.?پشت/,'turtle']
   ];
   const match=species.find(([re])=>re.test(s));
   if(match)return match[1];
-  const cleaned=s.trim();
-  return cleaned||'animal';
+  throw new Error('گونهٔ حیوان در موتور فعلی پشتیبانی نمی‌شود: '+(s||'نامشخص')+'؛ برای جلوگیری از نمایش سیلوئت اشتباه، این گونه باید به رندرر تخصصی اضافه شود.');
  };
  return (Array.isArray(plan&&plan.entities)?plan.entities:[]).filter(e=>pattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' '))).map(e=>{
   const p=e.position||{},x=Number(p.x)||0,y=Number(p.y)||0,w=Number(p.width)||220,h=Number(p.height)||180;
