@@ -31,11 +31,13 @@ test('animal renderer bundle includes its lexical helpers and can be evaluated',
   assert.equal(renderer.name, 'drawAnimalFigure');
 });
 
-test('sandbox distinguishes attempted animal calls from missing calls', () => {
+test('animal renderer is invoked from semantic entities, not inferred from source text', () => {
   const fs = require('node:fs');
   const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
-  assert.match(source, /animalRenderAttempts\+\+/);
-  assert.match(source, /animalRenderAttempts===0/);
+  assert.match(source, /event\.data\.animalEntities/);
+  assert.match(source, /drawAnimalFigure\(ctx,animal\)/);
+  assert.match(source, /animalRenderAttempts>0/);
+  assert.doesNotMatch(source, /animalRenderAttempts===0/);
   assert.match(source, /new Function\(event\.data\.animalRendererBundle\)/);
 });
 
@@ -47,10 +49,13 @@ test('gradient normalization runs in the parent realm before code is sent to the
   assert.doesNotMatch(source, /const executableCode=normalizeCanvasGradientFillCalls\(event\.data\.code\)/);
 });
 
-\ntest('animal declarations are not mistaken for execution; plan entities are rendered by sandbox wrapper', () => {
+
+
+test('English and Persian species are mapped without silently converting unknown animals to dogs', () => {
   const fs = require('node:fs');
-  const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
-  assert.match(source, /event\\.data\\.animalEntities/);
-  assert.match(source, /drawAnimalFigure\\(ctx,animal\\)/);
-  assert.match(source, /drawAnimalFigure\\(ctx,animal\\)/);
+  const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
+  assert.match(source, /\\\\bcat\\\\b\\|گربه/);
+  assert.match(source, /\\\\bwolf\\\\b\\|گرگ/);
+  assert.match(source, /return cleaned\\|\\|'animal'/);
+  assert.doesNotMatch(source, /return fa\\?fa\\[1\\]:'dog'/);
 });
