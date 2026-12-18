@@ -56,7 +56,7 @@ test('English and Persian species are mapped without silently converting unknown
   const source = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
   assert.match(source, /\\bcat\\b|گربه/);
   assert.match(source, /\\bwolf\\b|گرگ/);
-  assert.match(source, /return cleaned\\|\\|'animal'/);
+  assert.doesNotMatch(source, /return cleaned/);
   assert.doesNotMatch(source, /return fa\\?fa\\[1\\]:'dog'/);
   assert.match(source, /\\bsnake\\b\\|مار/);
   assert.match(source, /\\bturtle\\b\\|لاک\\.\?پشت/);
