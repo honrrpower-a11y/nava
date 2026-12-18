@@ -8,12 +8,12 @@ const path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const root=path.resolve(__dirname,'..');
-const files=new Set(['navi-canvas-design.html','canvas-scene-engine.js','canvas-composition-brain.js','canvas-design-pipeline.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js']);
+const files=new Set(['navi-canvas-design.html','canvas-scene-engine.js','canvas-composition-brain.js','canvas-design-pipeline.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-character-stage.js']);
 const bg={id:'bg',kind:'environment',name:'garden',visualDescription:'An open garden',position:{x:0,y:0,width:1000,height:1000},depth:'background',parts:[]};
 const entity=(id,name,x,y,width,height,kind='animal')=>({id,kind,name,species:kind==='animal'?name:'',visualDescription:name,position:{x,y,width,height},depth:'front',parts:['head','eyes','body','legs','hands','feet','neck','shoulders']});
 const plan=(...entities)=>({schema:'nava.visual.scene-plan.v1',subject:entities[0].name,action:{actor:entities[0].name,verb:'stand'},composition:{background:'garden'},entities:[bg,...entities],relations:entities.map(e=>({subject:e.id,object:'bg',relation:'inside'}))});
 const background='ctx.fillStyle="#eee8d7";ctx.fillRect(0,0,1000,1000);ctx.fillStyle="#8296ad";ctx.fillRect(0,0,1000,120);ctx.fillStyle="#bdceac";ctx.fillRect(0,820,1000,180);ctx.fillStyle="#3b7653";ctx.fillRect(20,140,80,600);';
-const human='drawHumanCharacter(ctx,{x:780,y:790,scale:1.15,pose:"stand",skin:"#bd8061",shirt:"#285bb1",pants:"#273441",character:{body:"average",hairStyle:"short"}});';
+
 async function waitFor(fn,timeout=30000){const until=Date.now()+timeout;while(Date.now()<until){const v=await fn();if(v)return v;await delay(100);}throw new Error('Timed out waiting for browser state');}
 async function main(){
  const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-browser'].find(x=>spawnSync(x,['--version'],{stdio:'ignore'}).status===0);
@@ -59,7 +59,7 @@ async function main(){
   };
   const changed=async(x,y,w,h)=>evaluate(`(()=>{const p=document.querySelector("#art").getContext("2d").getImageData(${x},${y},${w},${h}).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i]!==238||p[i+1]!==232||p[i+2]!==215)n++;return n})()`);
   const d1=entity('d1','dog',140,380,270,380),d2=entity('d2','dog',440,380,270,380),d3=entity('d3','dog',720,380,260,380),person=entity('person','woman',720,200,260,600,'person');
-  const contract=await run('دو سگ با یک زن',[plan(d1),plan(d1,d2,d3,person)],background+human,['d1','d2','person']);
+  const contract=await run('دو سگ با یک زن',[plan(d1),plan(d1,d2,d3,person)],background,['d1','d2','person']);
   assert.ok(await evaluate('window.analysisCalls')>=2,'missing count must retry analysis');
   assert.ok(!contract.includes('"id": "d3"'));
   assert.ok(await changed(140,380,270,380)>4000);
@@ -67,7 +67,32 @@ async function main(){
   assert.ok(await changed(730,290,240,490)>4000);
   await run('یک مار و یک لاک‌پشت',[plan(entity('snake','snake',150,460,340,270),entity('turtle','turtle',550,460,340,270))],background+'ctx.translate(900,900);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();',['snake','turtle']);
   assert.ok(await changed(150,460,340,270)>2000 && await changed(550,460,340,270)>2000);
-  await run('یک زن در باغ',[plan(person)],background+human,['person']);
+  await run('یک زن در باغ',[plan(person)],background,['person']);
+  const athlete={...entity('athlete','runner',100,160,280,660,'person'),character:{preset:'athlete',pose:'run',profile:'left',shirtColor:'#00aa00'}};
+  const chef={...entity('chef','chef',650,160,280,660,'person'),character:{preset:'chef',pose:'wave',shirtColor:'#ff0000'}};
+  await run('یک دونده و یک آشپز',[plan(athlete,chef)],background,['athlete','chef']);
+  assert.ok(await changed(100,160,280,660)>4000 && await changed(650,160,280,660)>4000);
+  const parity=await evaluate(`(async()=>{
+   const actor={...NavaStageHumanPresets.doctor,pose:'stand',phase:0,actionStarted:0,x:250,y:440,scale:1.65};
+   const source=new OffscreenCanvas(1000,1000),sc=source.getContext('2d');sc.scale(2,2);
+   NavaStageHumanRenderer(sc,actor,0,false);
+   const p=sc.getImageData(0,0,1000,1000).data;
+   let left=1000,top=1000,right=-1,bottom=-1;
+   for(let y=0;y<1000;y++)for(let x=0;x<1000;x++)if(p[(y*1000+x)*4+3]){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}
+   const w=right-left+1,h=bottom-top+1,box={x:100,y:100,width:w,height:h};
+   const expected=new OffscreenCanvas(1000,1000),ec=expected.getContext('2d');
+   ec.drawImage(source,left,top,w,h,100,100,w,h);
+   const output=document.createElement('canvas');output.width=output.height=1000;
+   await NavaCanvasCodeSandbox.render('ctx.clearRect(0,0,1000,1000)',output,{humanEntities:[{id:'doctor',actor,box}]});
+   const actual=output.getContext('2d').getImageData(0,0,1000,1000).data,ref=ec.getImageData(0,0,1000,1000).data;
+   let diff=0,ink=0;for(let i=0;i<actual.length;i+=4){if(actual[i+3])ink++;if(Math.abs(actual[i]-ref[i])+Math.abs(actual[i+1]-ref[i+1])+Math.abs(actual[i+2]-ref[i+2])+Math.abs(actual[i+3]-ref[i+3])>12)diff++;}
+   return {diff,ink,w,h};
+  })()`);
+  assert.ok(parity.ink>10000 && parity.h>400 && parity.diff<100,JSON.stringify(parity));
+  console.log('PASS real browser: pixel parity with shared Character & Whiteboard painter',parity);
+  const duplicateHuman=await evaluate(`(async()=>{const c=document.createElement('canvas');c.width=c.height=1000;try{await NavaCanvasCodeSandbox.render('try{drawHumanCharacter(ctx,{})}catch(e){}',c,{humanEntities:[]});return 'unexpected success'}catch(e){return String(e.message)}})()`);
+  assert.match(duplicateHuman,/مجاز نیست/);
+  console.log('PASS real browser: direct duplicate human renderer rejected');
   const rejected=await evaluate(`(async()=>{const c=document.createElement("canvas");c.width=c.height=1000;try{await NavaCanvasCodeSandbox.render('try{drawAnimalFigure(ctx,{species:"dog"})}catch(e){}',c,{animalEntities:[{id:"a",species:"dog",box:{x:50,y:50,width:300,height:300}}]});return "unexpected success"}catch(e){return String(e.message)}})()`);
   assert.match(rejected,/مجاز نیست/);
   console.log('PASS real browser: direct duplicate animal draw rejected');

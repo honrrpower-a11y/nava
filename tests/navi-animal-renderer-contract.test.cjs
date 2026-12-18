@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf8');
 const helpers = html.slice(html.indexOf('function normalizeAnimalText'),html.indexOf('function makeInstruction'));
-const {requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage} = new Function(helpers+';return {requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage};')();
+global.window={};
+require('../navi-character-stage.js');
+const {humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage} = new Function(helpers+';return {humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage};')();
 const entity=(id,name,kind='animal',x=0)=>({id,name,kind,position:{x,y:200,width:200,height:200},depth:'front'});
 const background={...entity('bg','garden','environment'),visualDescription:'A park where a dog, a cat and people could play'};
 const human=entity('human','woman','person',700);
@@ -37,22 +39,44 @@ test('ordinary scenes and words containing animal names do not create animals',(
     assert.equal(requestedAnimalCounts(prompt).size,0);
     assert.deepEqual(species(reconcileAnimalPlan(makePlan(),prompt)),[]);
   }
-  assert.deepEqual(planForModelRendering(makePlan()).entities.map(e=>e.id),['bg','human']);
+  assert.deepEqual(planForModelRendering(makePlan()).entities.map(e=>e.id),['bg']);
 });
 test('species-specific semantic specs retain geometry and unsupported animals cannot silently turn into dogs',()=>{
   const plan=makePlan(entity('s','مار','animal',0),entity('t','لاک‌پشت','animal',250),entity('e','eagle','animal',500));
   assert.deepEqual(species(plan),['snake','turtle','eagle']);
   assert.deepEqual(animalRenderSpecs(plan)[0].box,plan.entities[2].position);
   assert.throws(()=>animalRenderSpecs(makePlan(entity('x','tiger'))),/پشتیبانی نمی‌شود/);
-  assert.deepEqual(planForModelRendering(plan).entities.map(e=>e.id),['bg','human']);
-  assert.equal(planForModelRendering(plan).rendererAnchors.length,3);
+  assert.deepEqual(planForModelRendering(plan).entities.map(e=>e.id),['bg']);
+  assert.equal(planForModelRendering(plan).rendererAnchors.length,4);
   assert.equal(plan.entities.length,5);
 });
-test('human rendering remains necessary while model-authored animal renderer calls are rejected',()=>{
+test('humans and animals are both reserved to the dedicated engines, not model code',()=>{
   const plan=makePlan(dogs[0]);
-  assert.throws(()=>validateCharacterRendererUsage('ctx.fillRect(0,0,100,100)',plan),/سوژه انسانی/);
-  assert.throws(()=>validateCharacterRendererUsage('drawHumanCharacter(ctx,{});drawAnimalFigure(ctx,{})',plan),/حیوان‌ها/);
-  assert.equal(validateCharacterRendererUsage('drawHumanCharacter(ctx,{})',plan).human,true);
+  assert.equal(validateCharacterRendererUsage('ctx.fillRect(0,0,100,100)',plan).human,true);
+  assert.throws(()=>validateCharacterRendererUsage('drawHumanCharacter(ctx,{})',plan),/موتور Character/);
+  assert.throws(()=>validateCharacterRendererUsage('drawHumanFigure(ctx,{})',plan),/موتور Character/);
+  assert.throws(()=>validateCharacterRendererUsage('drawAnimalFigure(ctx,{})',plan),/حیوان‌ها/);
+  assert.deepEqual(planForModelRendering(plan).rendererAnchors.map(e=>e.id),['human','d1']);
+});
+test('humans use shared stage presets and validated distinct per-actor appearance, not background description',()=>{
+  const runner={...entity('runner','دونده','person',450),character:{preset:'athlete',pose:'run',profile:'left',shirtColor:'#123456',height:1.08}};
+  const doctor={...entity('doctor','پزشک','doctor',200),character:{profile:'front',eyeStyle:'narrow'}};
+  const statue=entity('statue','human statue','object',0);
+  const plan=makePlan(runner,doctor,statue,dogs[0]);
+  const specs=humanRenderSpecs(plan);
+  assert.deepEqual(specs.map(e=>e.id),['human','runner','doctor']);
+  const [woman,athlete,physician]=specs.map(e=>e.actor);
+  assert.equal(woman.hairStyle,'long');
+  assert.equal(athlete.pose,'run');
+  assert.equal(athlete.shirtColor,'#123456');
+  assert.equal(athlete.profile,'left');
+  assert.equal(physician.stethoscope,true);
+  assert.deepEqual(planForModelRendering(plan).entities.map(e=>e.id),['bg','statue']);
+  assert.deepEqual(humanRenderSpecs({entities:[background,statue,dogs[0]]}),[]);
+  const locked=humanRenderSpecs(plan,window.NavaStageHumanPresets,{name:'woman',config:{hair:'\#123456',shirt:'\#ff0000',hairStyle:'curly'}})[0].actor;
+  assert.equal(locked.hairColor,'#123456');
+  assert.equal(locked.shirtColor,'#ff0000');
+  assert.equal(locked.hairStyle,'curly');
 });
 test('animal renderer is loaded before sandbox; still analysis receives raw user prompt and overlay uses only overlay entities',()=>{
   const animal=html.indexOf('<script src="canvas-animal-figure.js"></script>');

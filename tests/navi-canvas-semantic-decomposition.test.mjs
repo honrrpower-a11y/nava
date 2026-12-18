@@ -151,25 +151,25 @@ const humanRenderer = readFileSync(new URL('../canvas-human-figure.js', import.m
 const animalRenderer = readFileSync(new URL('../canvas-animal-figure.js', import.meta.url), 'utf8');
 const sandbox = readFileSync(new URL('../canvas-code-sandbox.js', import.meta.url), 'utf8');
 
-test('human figures support NAVI-authored articulated poses without changing preset poses', () => {
+test('legacy figure helper preserves articulated poses while Canvas uses the shared stage renderer', () => {
   assert.ok(humanRenderer.includes('options.leftArm'));
   assert.ok(humanRenderer.includes('options.rightArm'));
   assert.ok(humanRenderer.includes('options.leftLeg'));
   assert.ok(humanRenderer.includes('options.rightLeg'));
   assert.ok(html.includes('canvas-human-figure.js'));
-  assert.ok(mainScript.includes('drawHumanCharacter(ctx, options)'));
+  assert.ok(mainScript.includes('humanRenderSpecs(plan)'));
   assert.ok(mainScript.includes('حیوان‌ها را در کد مدل رسم نکن'));
-  assert.ok(mainScript.includes('مختصات محلی 260×414'));
+  assert.ok(html.includes('navi-character-stage.js'));
   assert.ok(mainScript.includes('animalRenderSpecs(plan)'));
   assert.ok(mainScript.includes('characterRendererContract()'));
   assert.ok(!mainScript.includes('خودت کد ترسیم آناتومی همین صحنه را بنویس'));
 });
 
-test('semantic human subjects require model renderer calls and animals prohibit direct calls', () => {
+test('semantic human and animal subjects prohibit direct model renderer calls', () => {
   assert.ok(mainScript.includes('function characterRendererRequirements(plan)'));
   assert.ok(mainScript.includes('function validateCharacterRendererUsage(code,plan)'));
   assert.ok(mainScript.includes('validateCharacterRendererUsage(code,plan)'));
-  assert.ok(mainScript.includes('drawHumanCharacter\\s*\\('));
+  assert.ok(mainScript.includes('drawHuman(?:Figure|Character)\\s*\\('));
   assert.ok(mainScript.includes('drawAnimalFigure\\s*\\('));
   assert.ok(mainScript.includes('Sandbox تنها رندرر حیوان است'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
@@ -214,7 +214,7 @@ test('animal renderer is loaded and injected into the isolated drawing worker', 
 
 test('NAVI routes character anatomy through the dedicated human and species-aware animal renderers', () => {
   assert.ok(mainScript.includes('characterRendererContract()'));
-  assert.ok(mainScript.includes('drawHumanCharacter(ctx, options)'));
+  assert.ok(mainScript.includes('humanRenderSpecs(plan)'));
   assert.ok(mainScript.includes('حیوان‌ها را در کد مدل رسم نکن'));
   assert.ok(mainScript.includes('مشخصات واقعی شخصیت را از نقشه استخراج کن'));
   assert.ok(mainScript.includes('species دقیق انگلیسی'));
