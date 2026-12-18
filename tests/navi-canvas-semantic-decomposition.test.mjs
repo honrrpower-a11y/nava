@@ -196,7 +196,9 @@ test('Canvas sandbox rejects partial human bodies and missing animal renders', (
   assert.ok(sandbox.includes('بدن کامل حیوان روی بوم دیده نمی‌شود'));
   assert.ok(sandbox.includes('bounds.width<100*scale'));
   assert.ok(sandbox.includes('bounds.height<70*scale'));
-  assert.ok(sandbox.includes('animalRenderAttempts===0'));
+  assert.ok(sandbox.includes('if(animalRenderAttempts>0)'));
+  assert.ok(sandbox.includes('for(const animal of event.data.animalEntities)'));
+  assert.ok(sandbox.includes('drawAnimalFigure(ctx,animal)'));
   assert.ok(sandbox.includes('animalRenderCalls++'));
 });
 test('animal renderer is loaded and injected into the isolated drawing worker', () => {
