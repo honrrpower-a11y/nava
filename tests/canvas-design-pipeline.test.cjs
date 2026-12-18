@@ -75,7 +75,8 @@ test('HTML loads the coordinator and routes still and storyboard layers through 
   const html = fs.readFileSync('navi-canvas-design.html', 'utf8');
   assert.match(html, /<script src="canvas-design-pipeline\.js"><\/script>/);
   assert.match(html, /NavaCanvasDesignPipeline\.createStill/);
-  assert.ok((html.match(/NavaCanvasDesignPipeline\.renderLayer/g) || []).length >= 3);
+  assert.ok((html.match(/NavaCanvasDesignPipeline\.renderLayer/g) || []).length >= 2);
+  assert.match(html,/canvas-storyboard-motion\.js/);
   const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).filter(source => source.trim());
   inlineScripts.forEach((source, index) => new vm.Script(source, { filename: 'inline-script-' + index }));

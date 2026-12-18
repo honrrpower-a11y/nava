@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'canvas-design-pipeline.js'
+      - 'canvas-storyboard-motion.js'
+      - 'tests/canvas-storyboard-motion.test.cjs'
       - 'canvas-code-sandbox.js'
       - 'canvas-animal-figure.js'
       - 'canvas-human-figure.js'
@@ -21,6 +23,8 @@ on:
     branches: [main]
     paths:
       - 'canvas-design-pipeline.js'
+      - 'canvas-storyboard-motion.js'
+      - 'tests/canvas-storyboard-motion.test.cjs'
       - 'canvas-code-sandbox.js'
       - 'canvas-animal-figure.js'
       - 'canvas-human-figure.js'
@@ -46,6 +50,7 @@ jobs:
       - name: Syntax-check Canvas modules
         run: |
           node --check canvas-design-pipeline.js
+          node --check canvas-storyboard-motion.js
           node --check canvas-composition-brain.js
           node --check canvas-scene-engine.js
           node --check canvas-human-figure.js
@@ -54,6 +59,6 @@ jobs:
           node --check canvas-animal-figure.js
           node --check canvas-code-sandbox.js
       - name: Run unified pipeline tests
-        run: node --test tests/canvas-design-pipeline.test.cjs tests/navi-animal-renderer-contract.test.cjs tests/canvas-code-sandbox.test.cjs
+        run: node --test tests/canvas-design-pipeline.test.cjs tests/navi-animal-renderer-contract.test.cjs tests/canvas-code-sandbox.test.cjs tests/canvas-storyboard-motion.test.cjs
       - name: Run real Chromium Canvas smoke test
         run: node tests/canvas-browser-smoke.cjs
