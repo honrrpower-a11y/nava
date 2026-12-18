@@ -76,7 +76,12 @@
         body: JSON.stringify({ prompt, mode: document.getElementById("mode").value })
       });
       const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || "درخواست ناموفق بود.");
+      if (!response.ok || !data.success) {
+        const diagnostic = data.diagnostic
+          ? "\\nجزئیات فنی: " + JSON.stringify(data.diagnostic)
+          : "";
+        throw new Error((data.error || "درخواست ناموفق بود.") + diagnostic);
+      }
       result.textContent = data.reply || "مدل پاسخ متنی برنگرداند.";
       meta.textContent = "Provider: " + data.provider.name + " | Model: " + data.provider.model;
       status.textContent = "پاسخ دریافت شد.";
