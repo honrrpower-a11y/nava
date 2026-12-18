@@ -25,7 +25,7 @@ test("Ollama Cloud is used as a text-only provider when primary keys are absent"
   assert.equal(calls[0].init.headers.Authorization, "Bearer ollama-test-key");
   const body = JSON.parse(calls[0].init.body);
   assert.equal(body.model, "deepseek-v4.1-flash");
-  assert.equal(body.messages.at(-1).content, "سلام");
+  assert.equal(body.messages.at(-1).content[0].text, "سلام");
 });
 
 test("Ollama is not used as a fallback for image requests", async () => {
