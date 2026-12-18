@@ -6,14 +6,14 @@
 (function(root){
  'use strict';
  const presets={
-   human:{label:'شخصیت انسانی',height:1,weight:1,profile:'front',mood:'neutral',eyeStyle:'normal',hairStyle:'short',skinColor:'#e8b99a',hairColor:'#292524',shirtColor:'#287b72',pantsColor:'#263449',glasses:false,hat:false,stethoscope:false},
-   child:{label:'کودک',height:.76,weight:.9,profile:'right',mood:'happy',eyeStyle:'big',hairStyle:'curly',skinColor:'#f0c7a8',hairColor:'#65452f',shirtColor:'#f59e0b',pantsColor:'#2563eb',glasses:false,hat:false,stethoscope:false},
-   doctor:{label:'پزشک',height:1.04,weight:1,profile:'front',mood:'serious',eyeStyle:'normal',hairStyle:'short',skinColor:'#e8b99a',hairColor:'#3f3f46',shirtColor:'#f8fafc',pantsColor:'#172033',glasses:true,hat:false,stethoscope:true},
-   mechanic:{label:'مکانیک',height:1.02,weight:1.12,profile:'front',mood:'focused',eyeStyle:'normal',hairStyle:'short',skinColor:'#d9a77f',hairColor:'#211c1a',shirtColor:'#ea580c',pantsColor:'#263449',glasses:false,hat:true,stethoscope:false},
-   chef:{label:'آشپز',height:1,weight:1.08,profile:'front',mood:'happy',eyeStyle:'happy',hairStyle:'short',skinColor:'#efc3a3',hairColor:'#292524',shirtColor:'#fffdf8',pantsColor:'#292524',glasses:false,hat:true,stethoscope:false},
-   athlete:{label:'ورزشکار',height:1.08,weight:1.1,profile:'left',mood:'excited',eyeStyle:'normal',hairStyle:'spiky',skinColor:'#dca985',hairColor:'#171717',shirtColor:'#10b981',pantsColor:'#111827',glasses:false,hat:false,stethoscope:false},
-   woman:{label:'شخصیت زن',height:1,weight:1,profile:'front',mood:'happy',eyeStyle:'normal',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e',shirtColor:'#a56bb5',pantsColor:'#30334b',glasses:false,hat:false,stethoscope:false},
-   older:{label:'شخصیت سالمند',height:.98,weight:1.02,profile:'front',mood:'friendly',eyeStyle:'narrow',hairStyle:'short',skinColor:'#d8ad91',hairColor:'#a1a1aa',shirtColor:'#64748b',pantsColor:'#334155',glasses:true,hat:false,stethoscope:false}
+   human:{label:'شخصیت انسانی',age:'adult',gender:'androgynous',faceShape:'angular',noseStyle:'straight',browStyle:'normal',mouthStyle:'normal',height:1,weight:1,profile:'front',mood:'neutral',eyeStyle:'normal',hairStyle:'short',skinColor:'#e8b99a',hairColor:'#292524',shirtColor:'#287b72',pantsColor:'#263449',glasses:false,hat:false,stethoscope:false},
+   child:{label:'کودک',age:'child',gender:'androgynous',faceShape:'round',noseStyle:'small',browStyle:'thin',mouthStyle:'small',height:.76,weight:.9,profile:'right',mood:'happy',eyeStyle:'big',hairStyle:'curly',skinColor:'#f0c7a8',hairColor:'#65452f',shirtColor:'#f59e0b',pantsColor:'#2563eb',glasses:false,hat:false,stethoscope:false},
+   doctor:{label:'پزشک',age:'adult',gender:'androgynous',faceShape:'long',noseStyle:'straight',browStyle:'normal',mouthStyle:'small',height:1.04,weight:1,profile:'front',mood:'serious',eyeStyle:'normal',hairStyle:'short',skinColor:'#e8b99a',hairColor:'#3f3f46',shirtColor:'#f8fafc',pantsColor:'#172033',glasses:true,hat:false,stethoscope:true},
+   mechanic:{label:'مکانیک',age:'adult',gender:'androgynous',faceShape:'angular',noseStyle:'broad',browStyle:'bushy',mouthStyle:'normal',height:1.02,weight:1.12,profile:'front',mood:'focused',eyeStyle:'normal',hairStyle:'short',skinColor:'#d9a77f',hairColor:'#211c1a',shirtColor:'#ea580c',pantsColor:'#263449',glasses:false,hat:true,stethoscope:false},
+   chef:{label:'آشپز',age:'adult',gender:'androgynous',faceShape:'round',noseStyle:'broad',browStyle:'normal',mouthStyle:'wide',height:1,weight:1.08,profile:'front',mood:'happy',eyeStyle:'happy',hairStyle:'short',skinColor:'#efc3a3',hairColor:'#292524',shirtColor:'#fffdf8',pantsColor:'#292524',glasses:false,hat:true,stethoscope:false},
+   athlete:{label:'ورزشکار',age:'adult',gender:'androgynous',faceShape:'angular',noseStyle:'straight',browStyle:'normal',mouthStyle:'wide',height:1.08,weight:1.1,profile:'left',mood:'excited',eyeStyle:'normal',hairStyle:'spiky',skinColor:'#dca985',hairColor:'#171717',shirtColor:'#10b981',pantsColor:'#111827',glasses:false,hat:false,stethoscope:false},
+   woman:{label:'شخصیت زن',age:'adult',gender:'female',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'normal',height:1,weight:1,profile:'front',mood:'happy',eyeStyle:'normal',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e',shirtColor:'#a56bb5',pantsColor:'#30334b',glasses:false,hat:false,stethoscope:false},
+   older:{label:'شخصیت سالمند',age:'older',gender:'androgynous',faceShape:'long',noseStyle:'long',browStyle:'bushy',mouthStyle:'small',height:.98,weight:1.02,profile:'front',mood:'friendly',eyeStyle:'narrow',hairStyle:'receding',skinColor:'#d8ad91',hairColor:'#a1a1aa',shirtColor:'#64748b',pantsColor:'#334155',glasses:true,hat:false,stethoscope:false}
   };
   function drawStageHuman(ctx,a,t,showLabel=true,suppressShadow=false){
   function rounded(x,y,w,h,r,fill,stroke){
@@ -36,9 +36,16 @@
    ctx.closePath();ctx.fill();
   }
   function drawHair(a,x,y,r,profile,dir){
+   if(a.hairStyle==='bald')return;
    ctx.fillStyle=a.hairColor||a.hair||'#292524';
    if(profile){
     const back=-dir;
+    if(a.hairStyle==='receding'){
+     ctx.beginPath();ctx.moveTo(x+back*r*.20,y-r*.62);
+     ctx.quadraticCurveTo(x+back*r*1.18,y-r*.84,x+back*r*1.10,y+r*.13);
+     ctx.quadraticCurveTo(x+back*r*.92,y+r*.64,x+back*r*.62,y+r*.48);
+     ctx.lineTo(x+back*r*.34,y+r*.18);ctx.closePath();ctx.fill();return;
+    }
     // Profile hair is a rear silhouette only. The face is painted afterward,
     // so the hair cannot cover the eye, nose, or facial outline.
     ctx.beginPath();
@@ -51,6 +58,15 @@
     if(a.hairStyle==='curly'){for(let i=0;i<6;i++){const ang=Math.PI*.62+i*.34;ctx.beginPath();ctx.arc(x+Math.cos(ang)*r*.92+back*5,y+Math.sin(ang)*r*.82-5,r*.24,0,Math.PI*2);ctx.fill();}}
     if(a.hairStyle==='long'){rounded(x+back*r*.82-(back<0?14:0),y-r*.2,16,r*1.85,8,a.hairColor||a.hair);}
     if(a.hairStyle==='bun'){ctx.beginPath();ctx.arc(x+back*r*.88,y-r*.55,r*.35,0,Math.PI*2);ctx.fill();}
+   }else if(a.hairStyle==='receding'){
+    // Receding hair follows both temples and leaves the crown visibly open.
+    for(const side of [-1,1]){
+     ctx.beginPath();ctx.moveTo(x+side*r*.93,y-r*.12);
+     ctx.quadraticCurveTo(x+side*r*1.07,y-r*.63,x+side*r*.64,y-r*.91);
+     ctx.quadraticCurveTo(x+side*r*.47,y-r*.67,x+side*r*.73,y-r*.43);
+     ctx.quadraticCurveTo(x+side*r*.64,y-r*.17,x+side*r*.93,y-r*.12);
+     ctx.closePath();ctx.fill();
+    }
    }else if(a.hairStyle==='curly'){
     for(let i=0;i<8;i++){const ang=Math.PI*1.04+i/7*Math.PI*.92;ctx.beginPath();ctx.arc(x+Math.cos(ang)*r*.91,y+Math.sin(ang)*r*.84,r*.27,0,Math.PI*2);ctx.fill();}
    }else if(a.hairStyle==='spiky'){
@@ -70,11 +86,69 @@
    else{ctx.beginPath();ctx.arc(x,y-r*.12,r*1.03,Math.PI*1.02,Math.PI*1.98);ctx.closePath();ctx.fill();}
   }
 
+  function facePath(x,y,r,shape){
+   ctx.beginPath();
+   if(shape==='round'){ctx.ellipse(x,y,r*.99,r*.93,0,0,Math.PI*2);return;}
+   if(shape==='long'){ctx.ellipse(x,y,r*.83,r*1.06,0,0,Math.PI*2);return;}
+   if(shape==='angular'||shape==='heart'){
+    const jaw=shape==='heart'?.48:.73,cheek=shape==='heart'?.98:.89;
+    ctx.moveTo(x,y-r);
+    ctx.bezierCurveTo(x-r*.70,y-r*1.02,x-r*cheek,y-r*.60,x-r*cheek,y+r*.14);
+    ctx.quadraticCurveTo(x-r*jaw,y+r*.68,x-r*.23,y+r*.94);
+    ctx.quadraticCurveTo(x,y+r*1.02,x+r*.23,y+r*.94);
+    ctx.quadraticCurveTo(x+r*jaw,y+r*.68,x+r*cheek,y+r*.14);
+    ctx.bezierCurveTo(x+r*cheek,y-r*.60,x+r*.70,y-r*1.02,x,y-r);
+    ctx.closePath();return;
+   }
+   ctx.ellipse(x,y,r*.91,r,0,0,Math.PI*2);
+  }
+  function drawFrontNose(a,x,y,r){
+   const style=a.noseStyle||'straight';
+   const length=style==='long'?.39:style==='small'?.17:.27,breadth=style==='broad'?.15:style==='small'?.075:.10;
+   ctx.save();ctx.strokeStyle='rgba(104,62,47,.70)';ctx.lineWidth=Math.max(1.1,r*.03);ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(x-r*.025,y-r*.10);ctx.quadraticCurveTo(x-r*.07,y+r*length*.4,x-r*breadth,y+r*length);
+   ctx.quadraticCurveTo(x,y+r*(length+.07),x+r*breadth,y+r*length);ctx.stroke();ctx.restore();
+  }
+  function drawAgeDetails(a,x,y,r,profile,dir){
+   if(a.age!=='older')return;
+   ctx.save();ctx.strokeStyle='rgba(105,65,56,.50)';ctx.lineWidth=Math.max(1,r*.029);ctx.lineCap='round';
+   for(const v of [-.50,-.40]){
+    ctx.beginPath();ctx.moveTo(x-r*.24,y+r*v);ctx.quadraticCurveTo(x,y+r*(v-.035),x+r*.24,y+r*v);ctx.stroke();
+   }
+   const sides=profile?[dir]:[-1,1];
+   for(const side of sides){
+    const ex=x+side*r*.46;
+    ctx.beginPath();ctx.moveTo(ex-r*.10,y+r*.15);ctx.quadraticCurveTo(ex,y+r*.23,ex+r*.10,y+r*.15);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+side*r*.57,y+r*.38);ctx.quadraticCurveTo(x+side*r*.63,y+r*.51,x+side*r*.54,y+r*.58);ctx.stroke();
+   }
+   ctx.restore();
+  }
+  function drawFacialHair(a,x,y,r,profile,dir,shape){
+   if(a.facialHair!=='beard'&&a.facialHair!=='mustache')return;
+   const color=a.facialHairColor||a.hairColor||'#4b3b32',cx=profile?x+dir*r*.43:x;
+   ctx.save();facePath(x,y,r,shape);ctx.clip();ctx.fillStyle=color;
+   if(a.facialHair==='beard'){
+    ctx.beginPath();ctx.moveTo(x-r*.77,y+r*.14);
+    ctx.quadraticCurveTo(x-r*.65,y+r*.62,x-r*.30,y+r*.96);
+    ctx.quadraticCurveTo(x,y+r*1.10,x+r*.30,y+r*.96);
+    ctx.quadraticCurveTo(x+r*.65,y+r*.62,x+r*.77,y+r*.14);
+    ctx.quadraticCurveTo(x+r*.48,y+r*.46,x,y+r*.56);
+    ctx.quadraticCurveTo(x-r*.48,y+r*.46,x-r*.77,y+r*.14);ctx.closePath();ctx.fill();
+   }
+   // Curved whiskers below the nose, with the lips left visible.
+   const width=profile?r*.18:r*.30,top=y+r*.29;
+   ctx.beginPath();ctx.moveTo(cx,top+r*.015);
+   ctx.quadraticCurveTo(cx-width*.48,top-r*.075,cx-width,top+r*.14);
+   ctx.quadraticCurveTo(cx-width*.55,top+r*.19,cx,top+r*.08);
+   ctx.quadraticCurveTo(cx+width*.55,top+r*.19,cx+width,top+r*.14);
+   ctx.quadraticCurveTo(cx+width*.48,top-r*.075,cx,top+r*.015);ctx.closePath();ctx.fill();ctx.restore();
+  }
+
    const s=a.scale||1.0, h=(a.height||1)*s, w=(a.weight||1)*s;
    const x=a.x, floor=a.y??(ctx.canvas.height-105), moving=a.pose==='walk'||a.pose==='run';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
    const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5);
-   const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))));
+   const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const seated=a.pose==='sit', groundSeat=seated&&a.seat==='ground';
    const lying=a.pose==='lie'||a.pose==='sleep';
    if(lying){
@@ -131,30 +205,39 @@
    // Back hair layer, head and profile nose.
    if(profile)drawHair(a,x,headY,head,true,dir);
    ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';ctx.strokeStyle='#30343b';ctx.lineWidth=1.6;
-   ctx.beginPath();ctx.ellipse(x,headY,head*.91,head,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-   if(profile){ctx.beginPath();ctx.moveTo(x+dir*head*.78,headY-3);ctx.lineTo(x+dir*head*1.12,headY+4);ctx.lineTo(x+dir*head*.78,headY+8);ctx.closePath();ctx.fill();ctx.stroke();}
+   const faceShape=a.faceShape||'oval';
+   facePath(x,headY,head,faceShape);ctx.fill();ctx.stroke();
+   if(profile){
+    const noseTip=a.noseStyle==='long'?1.23:a.noseStyle==='small'?1.04:a.noseStyle==='broad'?1.16:1.12;
+    const noseBase=faceShape==='long'?.72:.78;
+    ctx.beginPath();ctx.moveTo(x+dir*head*noseBase,headY-head*.10);ctx.quadraticCurveTo(x+dir*head*noseTip,headY+head*.04,x+dir*head*(noseTip-.035),headY+head*.15);ctx.lineTo(x+dir*head*noseBase,headY+head*.21);ctx.closePath();ctx.fill();ctx.stroke();
+   }
    if(!profile)drawHair(a,x,headY,head,false,dir);
+   drawAgeDetails(a,x,headY,head,profile,dir);
+   if(!profile)drawFrontNose(a,x,headY,head);
+   drawFacialHair(a,x,headY,head,profile,dir,faceShape);
    // Eyes, brows and expression.
    const eyeY=headY-3, blink=Math.sin(t*2.7+a.phase)>0.994, eyeX=profile?x+dir*head*.4:x;
    const eyes=profile?[eyeX]:[x-9*w,x+9*w];
    for(const ex of eyes){
     if(blink||a.eyeStyle==='closed'){ctx.strokeStyle='#263449';ctx.lineWidth=2.2*w;ctx.beginPath();ctx.moveTo(ex-4*w,eyeY);ctx.quadraticCurveTo(ex,eyeY+(a.mood==='sad'?2:0),ex+4*w,eyeY);ctx.stroke();}
     else if(a.eyeStyle==='happy'||a.mood==='happy'){ctx.strokeStyle='#263449';ctx.lineWidth=2.2*w;ctx.beginPath();ctx.arc(ex,eyeY+2,5*w,Math.PI*1.1,Math.PI*1.9);ctx.stroke();}
-    else{const rx=a.eyeStyle==='big'?6*w:5*w, ry=a.eyeStyle==='narrow'?2.8*w:4.7*w;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#263449';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,2.4*w,0,Math.PI*2);ctx.fill();}
-    ctx.strokeStyle=a.hairColor||'#292524';ctx.lineWidth=a.mood==='serious'||a.mood==='focused'?2.8:1.8;ctx.beginPath();
+    else{const rx=a.eyeStyle==='big'?6*w:5*w, ry=a.eyeStyle==='narrow'?2.8*w:4.7*w;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#263449';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=a.eyeColor||'#4b3b32';ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,2.7*w,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,1.55*w,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle=a.hairColor||'#292524';ctx.lineWidth=a.browStyle==='bushy'?3.3:a.browStyle==='thin'?1.3:a.mood==='serious'||a.mood==='focused'?2.8:1.8;ctx.beginPath();
     if(a.mood==='serious'||a.mood==='focused'){ctx.moveTo(ex-5*w,eyeY-8*w);ctx.lineTo(ex+5*w,eyeY-5*w);}
     else if(a.mood==='sad'){ctx.moveTo(ex-5*w,eyeY-5*w);ctx.lineTo(ex+5*w,eyeY-8*w);}
+    else if(a.browStyle==='arched'){ctx.moveTo(ex-5*w,eyeY-6*w);ctx.quadraticCurveTo(ex,eyeY-11*w,ex+5*w,eyeY-7*w);}
     else{ctx.moveTo(ex-5*w,eyeY-7*w);ctx.lineTo(ex+5*w,eyeY-8*w);}
     ctx.stroke();
    }
    // Mouth animates for the active speaker.
-   const talking=!!a.talking||!!a.speaking, mouthX=profile?x+dir*head*.52:x, mouthY=headY+13*w;
+   const talking=!!a.talking||!!a.speaking, mouthX=profile?x+dir*head*.52:x, mouthY=headY+13*w,mouthW=(a.mouthStyle==='small'?3.8:a.mouthStyle==='wide'?6.5:5)*w;
    if(talking){ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.ellipse(mouthX,mouthY,profile?3.5*w:6*w,2*w+Math.abs(Math.sin(t*15))*4*w,0,0,Math.PI*2);ctx.fill();}
    else{ctx.strokeStyle='#7c2d12';ctx.lineWidth=1.8;ctx.beginPath();
-    if(a.mood==='happy'||a.mood==='excited'||a.mood==='friendly')ctx.arc(mouthX,mouthY-2*w,5*w,.12*Math.PI,.88*Math.PI);
-    else if(a.mood==='sad')ctx.arc(mouthX,mouthY+3*w,5*w,1.12*Math.PI,1.88*Math.PI);
+    if(a.mood==='happy'||a.mood==='excited'||a.mood==='friendly')ctx.arc(mouthX,mouthY-2*w,mouthW,.12*Math.PI,.88*Math.PI);
+    else if(a.mood==='sad')ctx.arc(mouthX,mouthY+3*w,mouthW,1.12*Math.PI,1.88*Math.PI);
     else if(a.mood==='surprised'){ctx.fillStyle='#7f1d1d';ctx.ellipse(mouthX,mouthY,3.8*w,5*w,0,0,Math.PI*2);ctx.fill();}
-    else{ctx.moveTo(mouthX-5*w,mouthY);ctx.lineTo(mouthX+5*w,mouthY);}ctx.stroke();}
+    else{ctx.moveTo(mouthX-mouthW,mouthY);ctx.lineTo(mouthX+mouthW,mouthY);}ctx.stroke();}
    // Glasses.
    if(a.glasses||a.eyeStyle==='sunglasses'){ctx.strokeStyle='#263449';ctx.fillStyle=a.eyeStyle==='sunglasses'?'rgba(15,23,42,.88)':'rgba(255,255,255,.12)';ctx.lineWidth=1.7*w;
     if(profile){rounded(eyeX-6*w,eyeY-5*w,13*w,10*w,3*w,ctx.fillStyle,ctx.strokeStyle);}
@@ -200,7 +283,7 @@
   function update(id,patch){
    const a=actors.find(x=>x.id===Number(id)); if(!a)return false;
    if(patch.action){a.pose=patch.action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale']) if(patch[k]!==undefined)a[k]=patch[k];
    if(patch.character)Object.assign(a,patch.character);
    return true;
   }

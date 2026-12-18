@@ -22,7 +22,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
 <textarea id="prompt" maxlength="1800" placeholder="مثلاً: یک دوچرخه‌سوار با کلاه ایمنی در حال بالا رفتن از مسیر سنگی کوهستان؛ قله‌های برفی در دوردست، نور صبحگاهی و حس حرکت..."></textarea>
 <div class="examples"><button class="secondary" data-prompt="یک کتاب قدیمی باز روی میز چوبی، صفحات کمی خمیده، نور گرم از پنجره و چند برگ یادداشت کنار آن">کتاب روی میز</button><button class="secondary" data-prompt="یک گرگ خاکستری بالغ در حال دویدن در جنگل؛ تمام بدن گرگ از نمای جانبی سه‌ربع، با پوزه کشیده، چهار پا، دم پُرپشت و آناتومی طبیعی؛ نور صبحگاهی و پس‌زمینه جنگلی.">گرگ در حال دویدن</button><button class="secondary" data-prompt="یک دونده بزرگسال در میانه گام سرعتی، تمام‌قد و از نمای سه‌ربع جانبی؛ تنه کمی به جلو متمایل، یک زانو بالا و پای دیگر در حال عقب‌رانش، آرنج‌ها خم و دست‌ها طبیعی؛ لباس ورزشی پارچه‌ای با چین و سایه، کفش دویدن، عضلات و مفصل‌های متناسب و قابل‌تشخیص؛ مسیر پارک در سپیده‌دم، نور جهت‌دار و سایه تماس روی زمین. سوژه اصلی بزرگ و کامل در مرکز کادر باشد.">انسان در حال دویدن</button><button class="secondary" data-prompt="یک کامپیوتر رومیزی مدرن روی میز کار، مانیتور روشن، صفحه‌کلید و نور آبی ملایم">کامپیوتر رومیزی</button></div>
-<div class="actions"><button id="importCharacterProfile" class="secondary" type="button">دریافت شخصیت از آزمایشگاه</button><span id="characterProfileStatus" class="small" aria-live="polite">هنوز شخصیتی وارد نشده است.</span></div>
+<div class="actions"><button id="importCharacterProfile" class="secondary" type="button">دریافت شخصیت از آزمایشگاه</button><button id="clearCharacterProfile" class="secondary" type="button">لغو قفل شخصیت</button><span id="characterProfileStatus" class="small" aria-live="polite">هنوز شخصیتی وارد نشده است.</span></div>
 <div class="actions"><button id="design">طراحی با NAVI</button><button class="secondary" id="download" disabled>ذخیره تصویر PNG</button></div>
 <div id="status" class="status" aria-live="polite">در حال بررسی نشست ورود NAVA...</div>
 <p class="small">این بخش از نشست ورود فعلی NAVA استفاده می‌کند. درخواست طراحی در زمینه‌ای مستقل ارسال می‌شود و به تاریخچهٔ گفت‌وگوی استودیوهای دیگر وصل نیست.</p></section>
@@ -205,8 +205,9 @@ function token(){
 }
 function characterProfileStorageKey(){const auth=token();if(!auth)return '';try{const part=auth.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');const payload=JSON.parse(atob(part+'='.repeat((4-part.length%4)%4)));return typeof payload.sub==='string'?'nava_character_canvas_profile_v1:'+encodeURIComponent(payload.sub):''}catch(_){return ''}}
 function importCharacterProfile(){const key=characterProfileStorageKey(),label=document.getElementById('characterProfileStatus');if(!key){label.textContent='برای دریافت شخصیت باید وارد همان حساب NAVA شوی.';return false}try{const raw=localStorage.getItem(key);if(!raw)throw new Error('پروفایل ذخیره‌شده‌ای از آزمایشگاه پیدا نشد.');const parsed=JSON.parse(raw);if(!parsed||parsed.version!==1||!parsed.config||typeof parsed.config!=='object')throw new Error('ساختار پروفایل شخصیت معتبر نیست.');const config=parsed.config;const colors=['skin','hair','shirt','pants','shoes','coatColor','facialHairColor'];for(const keyName of colors)if(config[keyName]!==undefined&&!/^#[0-9a-f]{6}$/i.test(String(config[keyName])))throw new Error('رنگ '+keyName+' در پروفایل معتبر نیست.');const enums={age:['child','adult','older'],gender:['female','male','androgynous'],body:['slim','average','athletic','broad','heavy'],stature:['short','average','tall'],faceShape:['oval','round','angular','heart'],hairStyle:['short','long','bob','curly','bun','braid','ponytail','bald'],facialHair:['none','mustache','beard'],expression:['friendly','happy','serious','surprised']};for(const [name,allowed] of Object.entries(enums))if(config[name]!==undefined&&!allowed.includes(config[name]))throw new Error('ویژگی '+name+' در پروفایل معتبر نیست.');activeCharacterProfile={name:String(parsed.name||'شخصیت واردشده').slice(0,48),config};label.textContent='شخصیت «'+activeCharacterProfile.name+'» دریافت شد؛ هویت آن به درخواست‌های انسانی اضافه می‌شود.';label.className='small status good';return true}catch(error){activeCharacterProfile=null;label.textContent=error.message||'دریافت شخصیت ناموفق بود.';label.className='small status error';return false}}
-function withCharacterIdentity(prompt){if(!activeCharacterProfile)return prompt;const c=activeCharacterProfile.config;const identity={name:activeCharacterProfile.name,skin:c.skin,hair:c.hair,shirt:c.shirt,coatColor:c.coatColor,pants:c.pants,shoes:c.shoes,facialHairColor:c.facialHairColor,age:c.age,gender:c.gender,body:c.body,stature:c.stature,faceShape:c.faceShape,hairStyle:c.hairStyle,facialHair:c.facialHair,clothing:c.clothing,expression:c.expression,glasses:c.glasses,hat:c.hat,stethoscope:c.stethoscope,hairDirection:c.hairDirection,headScale:c.headScale};return String(prompt)+'\n\nقفل هویت شخصیت واردشده از Character Lab (اولویت قطعی بر توصیف‌های عمومی): '+JSON.stringify(identity)+'\nاین شخصیت باید همان فرد با همین رنگ‌ها، مو، چهره، تناسب بدن و پوشش باشد؛ ویژگی‌های واردشده را عیناً در فیلد character نقشه معنایی استفاده کن. لباس، مو یا چهره را از نو تفسیر نکن و شخصیت جایگزین نساز. در صحنه‌های بعدی همین هویت را بدون تغییر حفظ کن.'}
+function withCharacterIdentity(prompt){if(!activeCharacterProfile||requestedProfileConflict(prompt,activeCharacterProfile))return prompt;const c=activeCharacterProfile.config;const identity={name:activeCharacterProfile.name,skin:c.skin,hair:c.hair,shirt:c.shirt,coatColor:c.coatColor,pants:c.pants,shoes:c.shoes,facialHairColor:c.facialHairColor,age:c.age,gender:c.gender,body:c.body,stature:c.stature,faceShape:c.faceShape,hairStyle:c.hairStyle,facialHair:c.facialHair,clothing:c.clothing,expression:c.expression,glasses:c.glasses,hat:c.hat,stethoscope:c.stethoscope,hairDirection:c.hairDirection,headScale:c.headScale};return String(prompt)+'\n\nقفل هویت شخصیت واردشده از Character Lab (اولویت قطعی بر توصیف‌های عمومی): '+JSON.stringify(identity)+'\nاین شخصیت باید همان فرد با همین رنگ‌ها، مو، چهره، تناسب بدن و پوشش باشد؛ ویژگی‌های واردشده را عیناً در فیلد character نقشه معنایی استفاده کن. لباس، مو یا چهره را از نو تفسیر نکن و شخصیت جایگزین نساز. در صحنه‌های بعدی همین هویت را بدون تغییر حفظ کن.'}
 document.getElementById('importCharacterProfile').addEventListener('click',importCharacterProfile);
+document.getElementById('clearCharacterProfile').addEventListener('click',()=>{activeCharacterProfile=null;const label=document.getElementById('characterProfileStatus');label.textContent='قفل شخصیت لغو شد؛ شخصیت جدید از درخواست ساخته می‌شود.';label.className='small status good';});
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
 function sessionDiagnostics(){
  const local=inspectStorage(localStorage),temporary=inspectStorage(sessionStorage);
@@ -274,11 +275,11 @@ function makeAnalysisInstruction(userPrompt,correction=''){return [
  'تو کارگردان هنری و تحلیل‌گر بصری هستی. پیش از هرگونه نقاشی، موضوع کاربر را واقعاً تجزیه کن. هنوز تصویر یا کد ترسیم تولید نکن.',
  'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...],character:{...}}],relations:[{subject,relation,object,meaning}]}',
  'موضوع را به ۲ تا ۱۰ موجودیت تصویری مستقل و ضروری تقسیم کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. parts برای انسان و حیوان اجباری است و باید اجزای واقعی و نقاط اتصال را نام ببرد. برای انسان: فرم سر و صورت شامل چشم‌ها، ابرو/پلک، بینی، دهان و گوش؛ گردن، شانه، آرنج، مچ، کف دست و انگشتان، قفسه سینه، کمر، لگن، زانو و مچ پا را شرح بده. برای حیوان: گونه، ستون فقرات، شانه، لگن، مفاصل، نوع پنجه/سم، پوزه، گوش، چشم و دم را دقیق توصیف کن. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن. parts را صرفاً واژه‌های کلی ننویس؛ فرم، جایگاه نسبی و اتصال هر بخش را مشخص کن.',
- 'برای هر انسان یک entity مستقل با kind="person" و id یکتا بساز؛ position باید کل بدن از سر تا کف پا را دربرگیرد. فیلد character شامل preset (human,child,doctor,mechanic,chef,athlete,woman,older)، profile (front,left,right)، pose (stand,walk,run,jump,wave,sit,lie,sleep)، seat (ground,chair؛ فقط برای sit)، headSide (left,right؛ برای lie و sleep)، mood (neutral,happy,sad,serious,focused,excited,friendly,surprised)، height و weight (ضریب تناسب بدن)، hairStyle (short,long,curly,bun,spiky)، eyeStyle (normal,big,narrow,happy,closed,sunglasses)، skinColor,hairColor,shirtColor,pantsColor (رنگ hex)، glasses,hat,hatStyle,stethoscope باشد. شخصیت را مطابق درخواست متمایز کن؛ هر انسان را جداگانه تحلیل کن.',
+ 'برای هر انسان یک entity مستقل با kind="person" و id یکتا بساز؛ position باید کل بدن از سر تا کف پا را دربرگیرد. فیلد character شامل preset (human,child,doctor,mechanic,chef,athlete,woman,older)، profile (front,left,right)، pose (stand,walk,run,jump,wave,sit,lie,sleep)، seat (ground,chair؛ فقط برای sit)، headSide (left,right؛ برای lie و sleep)، mood (neutral,happy,sad,serious,focused,excited,friendly,surprised)، height و weight (ضریب تناسب بدن)، age (child,adult,older)، gender (male,female,androgynous)، faceShape (oval,round,angular,long,heart)، facialHair (none,mustache,beard)، noseStyle (small,straight,broad,long)، browStyle (thin,normal,bushy,arched)، mouthStyle (small,normal,wide)، hairStyle (short,long,curly,bun,spiky,bald,receding)، eyeColor (hex)، eyeStyle (normal,big,narrow,happy,closed,sunglasses)، skinColor,hairColor,shirtColor,pantsColor (رنگ hex)، glasses,hat,hatStyle,stethoscope باشد. شخصیت را مطابق درخواست متمایز کن؛ هر انسان را جداگانه تحلیل کن. پیرمرد مرد سالمند با صورت متمایز، موی خاکستری یا ویژگی درخواستی و خط‌های سن است؛ پیرزن و کودک و جوان فرم‌های مستقل چهره دارند. جنسیت، سن، فرم بینی و فک و چشم و مو را عین درخواست تعیین کن؛ برای چند انسان یک چهره یا preset یکسان را تکرار نکن.',
  'حالت بدن الزام است: نشسته = sit (ران و زانو خم، محل نشستن روی زمین یا صندلی)، درازکش و لم‌داده = lie (بدن افقی، چشم باز)، خوابیده و در حال خواب = sleep (بدن افقی و چشم بسته). این‌ها را stand نکن. برای lie و sleep کادر افقی با width حداقل ۱٫۵ برابر height تعیین کن و اگر تخت/مبل وجود دارد بدن را روی سطح آن قرار بده. برای sit کادر کوتاه‌تر از قامت ایستاده تعیین کن؛ صندلی/مبل را به‌عنوان شیء جداگانه در صورت نیاز وارد نقشه کن. جهت سر و جای کف پا و سطح تماس را دقیق نگه دار.',
 
- 'برای هر حیوان دقیقاً یک entity مستقل با id یکتا، kind="animal" و species دقیق انگلیسی بنویس؛ تعداد و گونه باید دقیقاً با درخواست کاربر یکسان باشد. چند حیوان را در یک entity گروه‌بندی نکن. برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
- 'حیوان را با کادر واقعیِ کل بدن (از نوک پوزه تا دم و پاها/بال‌ها) تحلیل کن. اگر یک حیوان سوژه اصلی تصویر است و کاربر نمای دور نخواسته، ضلع بلند بدن حدود ۵۵ تا ۷۰ درصد قاب باشد، نه یک شکل ریز در محیط. کادر حیوان کشیده مثل مار افقی، و برای هر گونه متناسب با سیلوئت واقعی باشد. برای چند حیوان فضای کافی و اندازه‌های متناسب با گونه و فاصله بده؛ هر سوژه ضروری واضح باشد. کنار انسان، اندازه نسبی طبیعی و سطح اتکا را حفظ کن؛ حیوان در دست، قفس یا دوردست را بی‌دلیل بزرگ نکن.',
+ 'برای هر حیوان دقیقاً یک entity مستقل با id یکتا، kind="animal" و species دقیق انگلیسی، bodyColor و accentColor (رنگ hex مطابق درخواست؛ رنگ اصلی بدن و رنگ بخش‌های فرعی) بنویس؛ تعداد و گونه باید دقیقاً با درخواست کاربر یکسان باشد. چند حیوان را در یک entity گروه‌بندی نکن. برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
+ 'حیوان را با کادر واقعیِ کل بدن (از نوک پوزه تا دم و پاها/بال‌ها) تحلیل کن. اگر یک حیوان سوژه اصلی تصویر است و کاربر نمای دور نخواسته، ضلع بلند بدن حدود ۷۰ تا ۸۰ درصد قاب باشد، نه یک شکل ریز در محیط. کادر حیوان کشیده مثل مار افقی، و برای هر گونه متناسب با سیلوئت واقعی باشد. برای چند حیوان فضای کافی و اندازه‌های متناسب با گونه و فاصله بده؛ هر سوژه ضروری واضح باشد. کنار انسان، اندازه نسبی طبیعی و سطح اتکا را حفظ کن؛ حیوان در دست، قفس یا دوردست را بی‌دلیل بزرگ نکن.',
  'ترکیب‌بندی را مثل یک صحنه واقعی طراحی کن، نه چیدن کارت‌ها در یک ردیف یا شبکه: یک سوژه اصلی با بیشترین وزن بصری و نقطه تمرکز روشن تعیین کن؛ اندازه اجزای فرعی را متناسب با نقش و فاصله‌شان انتخاب کن؛ اجزای مرتبط را به‌صورت خوشه طبیعی بچین؛ فضای خالی متعادل و حاشیه امن اطراف سوژه نگه دار؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. خط زمین/سطح اتکا و مقیاس اشیا باید با هم سازگار باشند. قانون خوانایی صحنه: هر موجودیت ضروری که در action یا relations نقش دارد باید در تصویر نهایی به‌وضوح قابل مشاهده بماند؛ بدن سوژه انسانی نباید جلوی شیء هدف، ابزار کار یا محل انجام کنش را بپوشاند. اگر انسان با وسیله‌ای کار می‌کند، بدن او را در یک سمت وسیله و با زاویه سه‌ربع/جانبی قرار بده؛ فضای کار و دستِ در حال تعامل باید در فضای باز بین انسان و وسیله دیده شود. هرگز انسان را در پیش‌زمینهٔ مرکزیِ پوشانندهٔ وسیله قرار نده. اگر سوژه‌ای با ابزار یا شیء دیگری تعامل دارد، هر دو و نقطه تماس یا رابطه آن‌ها باید هم‌زمان واضح دیده شوند؛ سوژه نباید هدف کنش را بپوشاند. این توضیح فقط برای روشن کردن اصل خوانایی و عدم انسداد است؛ هیچ نوع سوژه، وسیله یا محیط خاصی را به موضوع تحمیل نکن.',
  'مختصات موجودیت‌ها باید روابط را واقعاً نشان دهند: «داخل» یعنی قاب و مرکز جزء داخلی در محدوده ظرف/محفظه باشد؛ «روی» یعنی دو جزء در سطح تماس قرار گیرند و کمی هم‌پوشانی طبیعی داشته باشند؛ «کنار» یعنی فاصله کوتاه و جهت منطقی داشته باشند؛ «پشت» یعنی جزء عقب‌تر هم از نظر عمق و هم از نظر هم‌پوشانی پشت سوژه باشد؛ «جلوی» یعنی در لایه نزدیک‌تر و پایین‌تر/جلوتر قرار گیرد. برای رابطه‌های عمودی، تماس و تکیه‌گاه را مشخص کن؛ اشیا نباید معلق بمانند مگر موضوع چنین چیزی بخواهد.',
  'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. در فیلدهای subject و object روابط، فقط id دقیق موجودیت‌ها را بنویس. برای هر موضوع، رابطه‌ها را فقط از کنش واقعی کاربر استخراج کن؛ ابزار، دست یا جزء کمکی باید به همان کنش مرتبط باشد و هیچ رابطه نمونه‌ای را از موضوع دیگری کپی نکن.',
@@ -342,8 +343,8 @@ async function requestNaviAnalysis(userPrompt,auth,qualityCorrection='',animalPr
    const plan=extractVisualPlan(data);
    if(!plan)throw new Error('NAVI به‌جای نقشهٔ اجزای صحنه، JSON معتبر تحویل نداد.');
    const validated=validateVisualPlan(plan);
-   const posed=reconcileHumanPoses(animalPrompt===null?validated:reconcileAnimalPlan(validated,animalPrompt),animalPrompt);
-   return animalPrompt===null?posed:enlargeAnimalBoxes(posed,animalPrompt);
+   const posed=reconcileHumanIdentity(reconcileHumanPoses(animalPrompt===null?validated:reconcileAnimalPlan(validated,animalPrompt),animalPrompt),animalPrompt);
+   return animalPrompt===null?reconcileAnimalAppearance(posed):enlargeAnimalBoxes(reconcileAnimalAppearance(posed,animalPrompt),animalPrompt);
   }catch(error){
    if(attempt===1)throw error;
    correction='خروجی قبلی به این دلیل رد شد: '+String(error.message||error)+'. همان موضوع را دوباره تحلیل کن؛ روابط مکانی را با id دقیق اجزاء بنویس، برای هر جزء مختصات و عمق بده و فقط یک JSON کامل با schema خواسته‌شده برگردان.';
@@ -449,7 +450,7 @@ function isHumanEntity(entity){
  if(!entity||isAnimalEntity(entity))return false;
  const kind=normalizeAnimalText(entity.kind).trim();
  if(/^(?:background|environment|sky|landscape|object|prop|food|plant|building|animal|creature|محیط|پس.?زمینه|شیء|حیوان|جانور)$/.test(kind))return false;
- const humanPattern=/(?<![\p{L}\p{N}])(?:human|person|people|man|woman|boy|girl|chef|cook|child|doctor|mechanic|athlete|runner|teacher|gardener|worker|older|انسان|مرد|زن|دختر|پسر|کودک|آشپز|پزشک|مکانیک|ورزشکار|دونده|معلم|باغبان|کارگر|سالمند|مردم|آدم|فرد|نفر|شخص|شخصیت)(?![\p{L}\p{N}])/iu;
+ const humanPattern=/(?<![\p{L}\p{N}])(?:human|person|people|man|woman|boy|girl|elderly|grandfather|grandmother|chef|cook|child|doctor|mechanic|athlete|runner|teacher|gardener|worker|older|انسان|مرد|زن|پیرمرد|پیرزن|پدربزرگ|مادربزرگ|دختر|پسر|کودک|آشپز|پزشک|مکانیک|ورزشکار|دونده|معلم|باغبان|کارگر|سالمند|مردم|آدم|فرد|نفر|شخص|شخصیت)(?![\p{L}\p{N}])/iu;
  return humanPattern.test([kind,normalizeAnimalText(entity.name)].join(' '));
 }
 function characterRendererRequirements(plan){
@@ -522,6 +523,57 @@ function reconcileHumanPoses(plan,rawPrompt=null){
   return {...e,position:restingHumanBox(e.position,pose),character:c};
  })};
 }
+function humanIdentityHints(value){
+ const t=normalizeAnimalText(value);
+ const older=/\b(?:elderly|older|old man|old woman|senior|grandfather|grandmother|aged)\b|پیر\s*مرد|پیر\s*زن|سالمند|سالخورده|پدربزرگ|مادربزرگ|پدر بزرگ|مادر بزرگ/.test(t);
+ const child=/\b(?:child|kid|little boy|little girl|boy|girl|toddler|baby)\b|کودک|نوزاد|بچه|دختر بچه|پسر بچه/.test(t);
+ const adult=/\b(?:adult|young man|young woman)\b|بزرگسال|جوان/.test(t);
+ const male=/\b(?:male|man|boy|grandfather|father)\b|پیر\s*مرد|پدر\s*بزرگ|(?<![\p{L}\p{N}])(?:مرد|پسر|آقا|پدر)(?![\p{L}\p{N}])/u.test(t);
+ const female=/\b(?:female|woman|girl|grandmother|mother)\b|پیر\s*زن|مادر\s*بزرگ|(?<![\p{L}\p{N}])(?:زن|دختر|خانم|مادر)(?![\p{L}\p{N}])/u.test(t);
+ const shape=/صورت\s*(?:گرد|دایره ای)|\bround face\b/.test(t)?'round':/صورت\s*(?:کشیده|دراز)|\blong face\b/.test(t)?'long':/صورت\s*(?:بیضی)|\boval face\b/.test(t)?'oval':/صورت\s*(?:زاویه دار|چهارگوش|مربعی)|\b(?:angular|square) face\b/.test(t)?'angular':/صورت\s*قلبی|\bheart shaped face\b/.test(t)?'heart':null;
+ const hairStyle=/\b(?:bald|shaved head)\b|کچل|طاس|سر تراشیده/.test(t)?'bald':/\b(?:curly hair|curly)\b|مو(?:ی|های)?\s*فرفری|فرفری/.test(t)?'curly':/\b(?:long hair|long haired)\b|مو(?:ی|های)?\s*بلند/.test(t)?'long':/\b(?:short hair|short haired)\b|مو(?:ی|های)?\s*کوتاه/.test(t)?'short':/\b(?:hair bun|bun)\b|موی بسته|موهای بسته/.test(t)?'bun':null;
+ const facialHair=/\b(?:clean shaven|no beard|without beard|without mustache)\b|بدون ریش|بی ریش|بدون سبیل|صورت تراشیده/.test(t)?'none':/\b(?:beard|bearded)\b|ریش(?:\s*دار)?/.test(t)?'beard':/\b(?:mustache|moustache)\b|سبیل/.test(t)?'mustache':null;
+ const hairMatch=t.match(/(?:موی|موهای|مو|hair color|hair)\s*(?:به رنگ|رنگ)?\s*(#[0-9a-f]{6}|سیاه|مشکی|سفید|خاکستری|طوسی|قهوه ای|نقره ای|طلایی|بلوند|قرمز|black|white|grey|gray|brown|blond|blonde|red)/i)||t.match(/(black|white|grey|gray|brown|blond|blonde|red)\s+hair\b/i);
+ const hairColor=hairMatch?(colorHex(hairMatch[1])||(/بلوند|blond/i.test(hairMatch[1])?'#d8b15c':null)):null;
+ return {gender:male===female?null:male?'male':'female',age:older?'older':adult?'adult':child?'child':null,faceShape:shape,hairStyle,facialHair,hairColor};
+}
+function requestedProfileConflict(prompt,profile){
+ if(!profile?.config)return false;
+ const hints=humanIdentityHints(prompt),c=profile.config;
+ const sameName=profile.name&&normalizeAnimalText(prompt).includes(normalizeAnimalText(profile.name));
+ return !sameName&&((hints.gender&&c.gender&&hints.gender!==c.gender)||(hints.age&&c.age&&hints.age!==c.age));
+}
+function reconcileHumanIdentity(plan,rawPrompt=null){
+ const people=(plan?.entities||[]).filter(isHumanEntity);
+ if(!people.length)return plan;
+ const raw=people.length===1&&rawPrompt?humanIdentityHints(rawPrompt):null;
+ const imported=typeof activeCharacterProfile==='undefined'?null:activeCharacterProfile;
+ const skip=people.length===1&&rawPrompt&&requestedProfileConflict(rawPrompt,imported);
+ return {...plan,entities:plan.entities.map(e=>{
+  if(!isHumanEntity(e))return e;
+  const name=humanIdentityHints(e.name),desc=humanIdentityHints(e.visualDescription),c={...(e.character||{})};
+  const formerGender=c.gender||(c.preset==='woman'?'female':null)||name.gender||desc.gender;
+  const formerAge=c.age||(c.preset==='child'?'child':c.preset==='older'?'older':null)||name.age||desc.age;
+  const gender=raw?.gender||name.gender||desc.gender||formerGender;
+  const age=raw?.age||name.age||desc.age||formerAge;
+  const conflict=(gender&&formerGender&&gender!==formerGender)||(age&&formerAge&&age!==formerAge);
+  if(conflict){
+   // A stale woman/child preset cannot carry the wrong hair and face into
+   // a requested elderly man. Retain the requested role/clothes/pose.
+   if(['human','woman','child','older'].includes(c.preset))delete c.preset;
+   for(const k of ['faceShape','hairStyle','hairColor','hair','eyeStyle','noseStyle','browStyle','mouthStyle','facialHair','facialHairColor','headScale'])delete c[k];
+  }
+  if(gender)c.gender=gender;if(age)c.age=age;
+  for(const k of ['faceShape','hairStyle','facialHair','hairColor']){
+   const value=raw?.[k]||(!conflict?(name[k]||desc[k]):null);
+   if(value)c[k]=value;
+  }
+  if(age==='older'&&!raw?.hairColor&&!name.hairColor&&(!desc.hairColor||conflict)&&(!c.hairColor||conflict||raw?.age==='older'))c.hairColor='#b4b4ba';
+  if(skip)c.skipImportedIdentity=true;
+  c.identityResolved=true;if(conflict)c.identityCorrected=true;
+  return {...e,character:c};
+ })};
+}
 function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typeof activeCharacterProfile==='undefined'?null:activeCharacterProfile){
  const people=(plan?.entities||[]).filter(isHumanEntity);
  if(!people.length)return [];
@@ -531,26 +583,43 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
  const enumValue=(value,allowed,fallback)=>allowed.includes(value)?value:fallback;
  const color=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
  const number=(value,fallback,min,max)=>typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
- return people.map(e=>{
+ return people.map((e,index)=>{
   const pose=resolveHumanPose(e,plan);
   const box=restingHumanBox(e.position,pose);
   if(!box||!['x','y','width','height'].every(k=>Number.isFinite(box[k]))||box.width<=0||box.height<=0||box.x<0||box.y<0||box.x+box.width>1000||box.y+box.height>1000)throw new Error('کادر انسان معتبر نیست: '+e.name);
   const c={...(e.character||{})};
-  const imported=e.id===identityId?identity.config:null;
+  const imported=e.id===identityId&&!c.skipImportedIdentity?identity.config:null;
   if(imported)Object.assign(c,imported,{skinColor:imported.skin,hairColor:imported.hair,shirtColor:imported.shirt,pantsColor:imported.pants,mood:imported.expression});
-  const role=normalizeAnimalText([e.kind,e.name,c.preset,c.clothing,c.age,c.gender].join(' '));
-  const types=[['child',/child|boy|girl|کودک|پسر بچه|دختر بچه/],['doctor',/doctor|پزشک/],['chef',/chef|cook|آشپز/],['mechanic',/mechanic|مکانیک/],['athlete',/athlete|runner|ورزشکار|دونده/],['older',/older|elderly|سالمند/],['woman',/woman|female|زن|دختر/]];
-  const preset=Object.hasOwn(presets,c.preset)&&!imported?c.preset:types.find(([,pattern])=>pattern.test(role))?.[0]||'human';
-  const base=presets[preset];
+  const named=humanIdentityHints(e.name),desc=humanIdentityHints(e.visualDescription);
+  const age=enumValue(imported?.age||(c.identityResolved?c.age:null)||named.age||c.age||desc.age,['child','adult','older'],c.preset==='child'?'child':c.preset==='older'?'older':'adult');
+  const gender=enumValue(imported?.gender||(c.identityResolved?c.gender:null)||named.gender||c.gender||desc.gender,['male','female','androgynous'],c.preset==='woman'?'female':'androgynous');
+  const role=normalizeAnimalText([e.kind,e.name,c.clothing,c.preset].join(' '));
+  const jobs=[['doctor',/\bdoctor\b|پزشک/],['chef',/\b(?:chef|cook)\b|آشپز/],['mechanic',/\bmechanic\b|مکانیک/],['athlete',/\b(?:athlete|runner)\b|ورزشکار|دونده/]];
+  const job=jobs.find(([,pattern])=>pattern.test(role))?.[0];
+  const preset=age==='child'?'child':job||(age==='older'?'older':gender==='female'?'woman':'human');
+  const base=presets[preset]||presets.human;
   const profile=enumValue(c.profile||e.facing,['front','left','right'],pose==='sit'?'right':base.profile);
-  const hairStyle=enumValue(({bob:'long',braid:'long',ponytail:'bun'})[c.hairStyle]||c.hairStyle,['short','long','curly','bun','spiky'],base.hairStyle);
+  const incompatiblePreset=!imported&&((gender==='male'&&c.preset==='woman')||(age==='older'&&c.preset==='child'))&&!c.identityResolved;
+  const hash=Array.from(String(e.id)+'|'+String(e.name)).reduce((h,ch)=>(Math.imul(h,31)+ch.codePointAt(0))>>>0,2166136261);
+  const variation=index>0&&people.length>1&&(gender==='androgynous'||people.slice(0,index).some(p=>{const h=humanIdentityHints(p.name);return (p.character?.gender||h.gender||'androgynous')===gender&&(p.character?.age||h.age||'adult')===age;}));
+  const defaultShape=age==='child'?'round':age==='older'?(gender==='female'?'oval':'long'):base.faceShape||(gender==='male'?'angular':'oval');
+  const shapes=['oval','round','angular','long','heart'];
+  const faceShape=enumValue(imported?.faceShape||(c.identityResolved?c.faceShape:null)||(!c.identityCorrected?named.faceShape:null)||(!incompatiblePreset?c.faceShape:null)||(!c.identityCorrected?desc.faceShape:null),shapes,variation&&age==='adult'?shapes[hash%shapes.length]:defaultShape);
+  const defaultHair=age==='older'?(gender==='female'?'bun':'receding'):base.hairStyle;
+  const chosenHair=imported?.hairStyle||(c.identityResolved?c.hairStyle:null)||(!c.identityCorrected?named.hairStyle:null)||(!incompatiblePreset?c.hairStyle:null)||(!c.identityCorrected?desc.hairStyle:null);
+  const hairStyle=enumValue(({bob:'long',braid:'long',ponytail:'bun'})[chosenHair]||chosenHair,['short','long','curly','bun','spiky','bald','receding'],defaultHair);
+  const facialHair=enumValue(imported?.facialHair||(c.identityResolved?c.facialHair:null)||(!c.identityCorrected?named.facialHair:null)||(!incompatiblePreset?c.facialHair:null)||(!c.identityCorrected?desc.facialHair:null),['none','mustache','beard'],age==='older'&&gender==='male'?'mustache':'none');
+  const noseStyle=enumValue(c.noseStyle,['small','straight','broad','long'],age==='child'?'small':age==='older'?'long':variation?['straight','small','broad'][hash%3]:base.noseStyle||'straight');
+  const browStyle=enumValue(c.browStyle,['thin','normal','bushy','arched'],age==='older'?'bushy':variation?['normal','thin','arched'][hash%3]:base.browStyle||'normal');
+  const mouthStyle=enumValue(c.mouthStyle,['small','normal','wide'],age==='child'?'small':variation?['small','normal','wide'][hash%3]:base.mouthStyle||'normal');
   const stature={short:.87,average:1,tall:1.13}[c.stature]??1;
   const body={slim:.83,average:1,athletic:1.12,broad:1.22,heavy:1.28}[c.body]??1;
   const height=number(c.height,base.height*stature,.65,1.3),weight=number(c.weight,base.weight*body,.7,1.45);
-  return {id:e.id,box:{...box},depth:e.depth,actor:{...base,label:e.name,profile,pose,seat:pose==='sit'?humanSeat(e,plan,null):undefined,headSide:enumValue(c.headSide,['left','right'],'left'),hairStyle,height,weight,
+  return {id:e.id,box:{...box},depth:e.depth,actor:{...base,label:e.name,profile,pose,age,gender,faceShape,facialHair,noseStyle,browStyle,mouthStyle,headScale:number(c.headScale,1,.85,1.15),seat:pose==='sit'?humanSeat(e,plan,null):undefined,headSide:enumValue(c.headSide,['left','right'],'left'),hairStyle,height,weight,
    mood:enumValue(c.mood||c.expression,['neutral','happy','sad','serious','focused','excited','friendly','surprised'],base.mood),
-   eyeStyle:pose==='sleep'?'closed':enumValue(c.eyeStyle,['normal','big','narrow','happy','closed','sunglasses'],base.eyeStyle),
-   skinColor:color(c.skinColor||c.skin,base.skinColor),hairColor:color(c.hairColor||c.hair,base.hairColor),
+   eyeStyle:pose==='sleep'?'closed':enumValue(!incompatiblePreset?c.eyeStyle:null,['normal','big','narrow','happy','closed','sunglasses'],age==='older'?'narrow':age==='child'?'big':variation?['normal','big','narrow'][hash%3]:base.eyeStyle),
+   eyeColor:color(c.eyeColor,base.eyeColor||'#4b3b32'),facialHairColor:color(c.facialHairColor,age==='older'?'#a0a0a6':color(c.hairColor||c.hair,base.hairColor)),
+   skinColor:color(c.skinColor||c.skin,base.skinColor),hairColor:color(imported?.hair||(c.identityResolved?c.hairColor:null)||(!c.identityCorrected?named.hairColor:null)||(!incompatiblePreset?(c.hairColor||c.hair):null),age==='older'?'#b4b4ba':base.hairColor),
    shirtColor:color(c.shirtColor||c.shirt,base.shirtColor),pantsColor:color(c.pantsColor||c.pants,base.pantsColor),
    glasses:typeof c.glasses==='boolean'?c.glasses:base.glasses,hat:typeof c.hat==='boolean'?c.hat:base.hat,
    hatStyle:enumValue(c.hatStyle,['chef','cap'],preset==='chef'?'chef':'cap'),
@@ -582,7 +651,7 @@ function enlargeAnimalBoxes(plan,rawPrompt=''){
  const prompt=normalizeAnimalText(rawPrompt);
  const explicitlyDistant=/\b(?:wide shot|long shot|panorama|tiny in the distance|far in the distance|distant animals?)\b|نمای دور|نمای باز از دور|دور دست|دوردست|در فاصله زیاد|در افق|حیوانات خیلی کوچک در/.test(prompt);
  if(explicitlyDistant)return plan;
- const environment=e=>!isAnimalEntity(e)&&!isHumanEntity(e)&&(e.depth==='background'||/^(?:background|environment|sky|landscape|ground|terrain|scenery|محیط|پس.?زمینه|زمین|آسمان)$/.test(normalizeAnimalText(e.kind).trim())||/^(?:ground|grass|terrain|floor|sky|زمین|چمن|کف|آسمان)$/.test(normalizeAnimalText(e.name).trim()));
+ const environment=e=>!isAnimalEntity(e)&&!isHumanEntity(e)&&(e.depth==='background'||/^(?:background|environment|sky|landscape|ground|terrain|scenery|plant|nature|vegetation|محیط|پس.?زمینه|زمین|آسمان|گیاه|طبیعت)$/.test(normalizeAnimalText(e.kind).trim())||/\b(?:ground|grass|terrain|floor|sky|forest|woods|jungle|meadow|field|mountains?|hills?|trees?|clouds?|river|lake|landscape|background|garden|park|room)\b|زمین|چمن|کف|آسمان|جنگل|درخت|کوه|تپه|ابر|رودخانه|دریاچه|باغ|پارک|منظره|محیط|اتاق/.test(normalizeAnimalText(e.name)));
  const validBox=p=>p&&['x','y','width','height'].every(k=>Number.isFinite(p[k]))&&p.width>0&&p.height>0;
  const people=entities.filter(isHumanEntity);
  const sizeRef=Math.max(0,...people.filter(e=>validBox(e.position)).map(e=>Math.max(e.position.width,e.position.height)));
@@ -590,22 +659,29 @@ function enlargeAnimalBoxes(plan,rawPrompt=''){
  if(!relevant.length)return plan;
  const largest=Math.max(...relevant.map(e=>animalSceneScale[animalEntitySpecies(e)]));
  const n=relevant.length;
- const groupSpan=n===1?640:n===2?430:n===3?360:n===4?300:Math.max(180,Math.min(280,850/Math.ceil(n/2)));
+ const groupSpan=n===1?780:n===2?470:n===3?390:n===4?335:Math.max(180,Math.min(280,850/Math.ceil(n/2)));
  const positions=new Map(entities.filter(e=>validBox(e.position)).map(e=>[e.id,e.position]));
  const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
  const holdingOrContainer=e=>(plan.relations||[]).some(r=>{
   if(r.subject!==e.id&&r.object!==e.id)return false;
   const other=entities.find(x=>x.id===(r.subject===e.id?r.object:r.subject));
-  if(!other||environment(other))return false;
-  const label=normalizeAnimalText([r.relation,r.meaning,other.name].join(' '));
-  // Respect exact support, cage, hand, branch, saddle and other constrained locations.
-  return /\b(?:held|holding|in hand|inside|contained|cage|perched|branch|shoulder|on top of|on|under|above|attached|riding|ride|lap|saddle)\b|در دست|دست گرفته|درون|داخل|قفس|شاخه|شانه|روی|زیر|متصل|بر فراز|سوار|بغل/.test(label);
+  if(!other)return false;
+  const relation=normalizeAnimalText(r.relation),meaning=normalizeAnimalText(r.meaning),name=normalizeAnimalText(other.name);
+  // Ordinary "on grass", "inside a forest", and "near a tree" must not lock
+  // a tiny subject. Only real physical constraints, with specific supports.
+  const held=/\b(?:held|holding|in hand|on shoulder|in arms|on lap|riding|ride|attached)\b|در دست|دست گرفته|روی شانه|در بغل|بغل کرده|سوار|متصل/;
+  if(held.test(relation)||isHumanEntity(other)&&held.test(meaning))return true;
+  const container=/\b(?:cage|basket|aquarium|tank|box|carrier|terrarium|nest)\b|قفس|سبد|آکواریوم|جعبه|لانه|تراریوم/;
+  if(container.test(name)&&/\b(?:inside|in|contained|within|on)\b|داخل|درون|روی/.test(relation+' '+meaning))return true;
+  const support=/\b(?:branch|perch|saddle|chair|table|shelf|hand|shoulder|stool|bench|nest)\b|شاخه|نشیمن|زین|صندلی|میز|قفسه|دست|شانه|نیمکت|لانه/;
+  return support.test(name)&&/\b(?:on|perched|above|under|attached)\b|روی|زیر|متصل|بر فراز/.test(relation+' '+meaning);
  });
  // Preserve existing population, perspective, human scale and any deliberate contact.
  // Correct the width/height before NAVI composes the remaining environment.
  for(const e of relevant){
   const species=animalEntitySpecies(e),p=positions.get(e.id);
-  if(holdingOrContainer(e)||/\b(?:far away|in the distance|distant|far background)\b|دوردست|دور دست|در فاصله زیاد|در افق/.test(normalizeAnimalText(e.visualDescription)))continue;
+  const focus=n===1&&!sizeRef;
+  if(holdingOrContainer(e)||(!focus&&/\b(?:far away|in the distance|distant|far background)\b|دوردست|دور دست|در فاصله زیاد|در افق/.test(normalizeAnimalText(e.visualDescription))))continue;
   const aspect=animalSizingAspect(species,e.facing==='left'?'left':'right');
   const unitW=Math.min(1,aspect),unitH=Math.min(1,1/aspect);
   const oldSpan=Math.min(p.width/unitW,p.height/unitH);
@@ -628,14 +704,14 @@ function enlargeAnimalBoxes(plan,rawPrompt=''){
    const permitted=overlap(p,otherBox)+.025*Math.min(p.width*p.height,otherBox.width*otherBox.height);
    return overlap(candidate,otherBox)<=permitted+.1;
   });
-  const upper=Math.min(desired,950/unitW,(flying?950:base)/unitH);
+  const upper=Math.min(desired,950/unitW,(flying||focus?950:base)/unitH);
   let chosen=null;
   for(let span=upper;span>oldSpan*1.08&&!chosen;span*=.90){
    const width=Math.max(1,Math.floor(span*unitW)),height=Math.max(1,Math.floor(span*unitH));
    // Keep the original ground contact. Airborne birds can retain their centre.
-   const y=flying?Math.max(0,Math.min(1000-height,Math.round(centerY-height/2))):Math.max(0,Math.round(base-height));
+   const y=flying?Math.max(30,Math.min(970-height,Math.round(centerY-height/2))):focus?Math.max(35,Math.min(965-height,Math.round(base-height))):Math.max(0,Math.round(base-height));
    const drift=Math.min(180,Math.max(36,(width-p.width)/2));
-   for(const shift of [0,-drift*.5,drift*.5,-drift,drift]){
+   for(const shift of focus?[0,-drift*.5,drift*.5,-drift,drift,500-center,100-center,900-center]:[0,-drift*.5,drift*.5,-drift,drift]){
     const x=Math.max(0,Math.min(1000-width,Math.round(center-width/2+shift)));
     const candidate={x,y:Math.min(1000-height,y),width,height};
     if(fits(candidate)){chosen=candidate;break;}
@@ -643,7 +719,105 @@ function enlargeAnimalBoxes(plan,rawPrompt=''){
   }
   if(chosen)positions.set(e.id,chosen);
  }
- return {...plan,entities:entities.map(e=>positions.get(e.id)&&positions.get(e.id)!==e.position?{...e,position:positions.get(e.id),depth:e.depth==='background'&&n===1&&!sizeRef?'front':e.depth}:e)};
+ return {...plan,entities:entities.map(e=>positions.get(e.id)&&positions.get(e.id)!==e.position?{...e,position:positions.get(e.id),depth:n===1&&!sizeRef?'front':e.depth}:e)};
+}
+// Color words from the actual request take precedence over a stale model
+// palette. The renderer accepts only normalized, safe six-digit hex.
+const sceneColorNames={
+ 'سیاه':'#24242a','مشکی':'#202124','black':'#202124','سفید':'#f7f5ef','white':'#f7f5ef',
+ 'قهوه ای':'#895638','قهوه‌ای':'#895638','brown':'#895638','خرمایی':'#a46638','chestnut':'#a46638',
+ 'خاکستری':'#818995','طوسی':'#818995','gray':'#818995','grey':'#818995','نقره ای':'#b5bec9','silver':'#b5bec9',
+ 'قرمز':'#cc303f','سرخ':'#cc303f','red':'#cc303f','آبی':'#347bc5','blue':'#347bc5','سرمه ای':'#263e73','navy':'#263e73',
+ 'سبز':'#43964c','green':'#43964c','زرد':'#e5bf38','yellow':'#e5bf38','طلایی':'#d6a33b','golden':'#d6a33b','gold':'#d6a33b',
+ 'نارنجی':'#e5802f','orange':'#e5802f','بنفش':'#9360ba','purple':'#9360ba','صورتی':'#e381ad','pink':'#e381ad',
+ 'کرم':'#e8d4af','cream':'#e8d4af','بژ':'#d2ba92','beige':'#d2ba92','فیروزه ای':'#39a7a5','turquoise':'#39a7a5',
+ 'تیره':'#34343d','روشن':'#e9dfd0'
+};
+const colorTokenPattern=new RegExp('(?:#[0-9a-f]{6}(?![0-9a-f])|#[0-9a-f]{3}(?![0-9a-f])|(?<![\\p{L}\\p{N}])(?:'+Object.keys(sceneColorNames).sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}\\p{N}]))','giu');
+function colorHex(value){
+ const t=normalizeAnimalText(value).trim();
+ if(/^#[0-9a-f]{6}$/.test(t))return t;
+ if(/^#[0-9a-f]{3}$/.test(t))return '#'+[...t.slice(1)].map(ch=>ch+ch).join('');
+ return sceneColorNames[t]||null;
+}
+function colorMentions(value){
+ const t=normalizeAnimalText(value);
+ return Array.from(t.matchAll(colorTokenPattern),m=>({index:m.index,end:m.index+m[0].length,hex:colorHex(m[0])})).filter(c=>c.hex);
+}
+function adjacentAnimalColorRequests(text){
+ const t=normalizeAnimalText(text),mentions=speciesMatches(t),colors=colorMentions(t),out=new Map();
+ for(let i=0;i<mentions.length;i++){
+  const m=mentions[i],end=m.index+m.text.length,limit=mentions[i+1]?.index??t.length,prev=mentions[i-1];
+  const before=colors.filter(c=>c.end<=m.index&&c.index>=(prev?prev.index+prev.text.length:0)).at(-1);
+  const after=colors.find(c=>c.index>=end&&c.index<limit);
+  const prefix=before&&/^\s*(?:(?:small|large|big|little|young|adult|fluffy|spotted|striped|رنگ|رنگی|کوچک|بزرگ|پشمالو)\s*){0,3}$/i.test(t.slice(before.end,m.index));
+  const suffix=after&&/^\s*(?:(?:به رنگ|با رنگ|رنگ|به رنگ بدن|با موهای|با پوست|با پرهای|با پشم|که رنگش|دارای رنگ|of color|colored|coloured|with|fur|coat|feathers|body|is|a|the|small|large|big|کوچک|بزرگ|پشمالو)\s*){0,5}$/i.test(t.slice(end,after.index));
+  const chosen=suffix?after:prefix?before:null;
+  if(chosen){
+   const next=colors.find(c=>c.index>=chosen.end&&c.index<limit);
+   const accent=next&&/^\s*(?:و|and|with|با لکه های|با لکه|با راه راه)\s*$/i.test(t.slice(chosen.end,next.index))?next.hex:null;
+   const entries=out.get(m.species)||[];entries.push({bodyColor:chosen.hex,accentColor:accent});out.set(m.species,entries);
+  }
+ }
+ // "دو سگ، یکی سفید و یکی سیاه" applies distinct colors to the same species.
+ if(mentions.length&&new Set(mentions.map(m=>m.species)).size===1&&/(?:یکی|اولی|دومی|\bone\b|\bfirst\b|\bsecond\b)/i.test(t)){
+  const [m]=mentions,tail=t.slice(m.index+m.text.length);
+  const listed=tail.split(/(?:یکی|اولی|دومی|\bone\b|\bfirst\b|\bsecond\b)/i).slice(1).map(part=>colorMentions(part)[0]).filter(Boolean);
+  if(listed.length>=2)out.set(m.species,listed.map(c=>({bodyColor:c.hex,accentColor:null})));
+ }
+ return out;
+}
+const animalPalettes={
+ cat:[['#c68147','#fae6ca'],['#59616d','#e4e6eb'],['#e3cfb6','#985f40']],
+ dog:[['#a66c3f','#f2dbb9'],['#484b53','#d5d9de'],['#ceaa75','#f9f2df']],
+ wolf:[['#657787','#c4d2da'],['#9b9187','#dbd0c4']],
+ fox:[['#db732e','#fff1d6'],['#b95d34','#ead9cc']],
+ horse:[['#795036','#382720'],['#d8c8a9','#8c7764'],['#514842','#d1b8a2']],
+ bear:[['#73513b','#bfa283'],['#51443e','#d1c6b8']],
+ rabbit:[['#e1dfdb','#e5a0ac'],['#b69173','#f6e1d5'],['#8d929c','#e4b7c3']],
+ lion:[['#d4a348','#754526'],['#c58a38','#59351f']],
+ sheep:[['#efeadf','#817a72'],['#988c83','#e0d4c6']],
+ chicken:[['#e9e3ce','#b38b62'],['#a45e37','#f5d6a2']],
+ snake:[['#4c925d','#c7d67b'],['#936c46','#e1b979']],
+ turtle:[['#467c51','#8bb660'],['#65784c','#c3bb6c']],
+ eagle:[['#77513a','#e8c991'],['#584435','#c7ad82']],
+ bird:[['#4387c7','#95c9ed'],['#d4a43c','#edda97'],['#589658','#bed9a4']]
+};
+function animalEntityAppearance(e,species,index,explicit){
+ const c=e.character||{},a=e.appearance||{},palette=animalPalettes[species]||[['#a66c3f','#f0dfc2']];
+ const [defaultBody,defaultAccent]=palette[index%palette.length];
+ const named=adjacentAnimalColorRequests(e.name).get(species)?.[0];
+ const described=adjacentAnimalColorRequests(e.visualDescription).get(species)?.[0];
+ const body=explicit?.bodyColor||named?.bodyColor||colorHex(e.bodyColor)||colorHex(e.fur)||colorHex(c.bodyColor)||colorHex(a.bodyColor)||colorHex(e.color)||colorHex(c.color)||colorHex(a.color)||described?.bodyColor||defaultBody;
+ const accent=explicit?.accentColor||named?.accentColor||colorHex(e.accentColor)||colorHex(c.accentColor)||colorHex(a.accentColor)||described?.accentColor||
+  (body===defaultBody?defaultAccent:body==='#f7f5ef'?'#d1d1cb':body==='#202124'||body==='#24242a'?'#6a6e78':defaultAccent);
+ return {bodyColor:body,accentColor:accent};
+}
+function reconcileAnimalAppearance(plan,rawPrompt=''){
+ const entities=plan?.entities||[],requests=adjacentAnimalColorRequests(rawPrompt),indices=new Map();
+ const animals=entities.filter(isAnimalEntity);
+ if(!animals.length)return plan;
+ const rawColors=colorMentions(rawPrompt),sharedColor=/(?:همه|تمام|\ball\b|\bboth\b)/i.test(rawPrompt)&&rawColors.length===1?{bodyColor:rawColors[0].hex}:null;
+ const seen=new Map();
+ return {...plan,entities:entities.map(e=>{
+  if(!isAnimalEntity(e))return e;
+  const species=animalEntitySpecies(e);if(!species)return e;
+  const index=indices.get(species)||0;indices.set(species,index+1);
+  const requested=requests.get(species)||[],explicit=(requested.length===1?requested[0]:requested[index])||sharedColor;
+  let appearance=animalEntityAppearance(e,species,index,explicit);
+  // A repeated generic provider palette is not a request for identical colors.
+  // Preserve explicit colors and intentionally matching animals.
+  if(!explicit&&!rawColors.length&&seen.has(appearance.bodyColor)){
+   appearance=animalEntityAppearance({},species,index,null);
+   const palette=animalPalettes[species]||[];
+   if(seen.has(appearance.bodyColor)&&palette.length>1){
+    const variant=palette.find(([body])=>!seen.has(body));
+    if(variant)appearance={bodyColor:variant[0],accentColor:variant[1]};
+   }
+  }
+  seen.set(appearance.bodyColor,species);
+  return {...e,...appearance,animalAppearanceResolved:true};
+ })};
 }
 function animalRenderSpecs(plan){
  return (plan?.entities||[]).filter(isAnimalEntity).map(e=>{
@@ -651,9 +825,8 @@ function animalRenderSpecs(plan){
   if(!species)throw new Error('گونهٔ حیوان در موتور فعلی پشتیبانی نمی‌شود: '+(e.species||e.name||e.kind||'نامشخص'));
   const box=e.position;
   if(!box||!['x','y','width','height'].every(k=>Number.isFinite(box[k]))||box.width<=0||box.height<=0||box.x<0||box.y<0||box.x+box.width>1000||box.y+box.height>1000)throw new Error('کادر حیوان معتبر نیست: '+e.name);
-  const colors={wolf:'#777d83',fox:'#ca672c',lion:'#c38a43',sheep:'#e4ded2',snake:'#517946',turtle:'#52783b',eagle:'#694c37',bird:'#6e91b1'};
-  const color=/^#[0-9a-f]{6}$/i.test(e.fur||e.bodyColor||'')?(e.fur||e.bodyColor):colors[species]||'#9b7653';
-  return {id:e.id,box:{...box},species,facing:e.facing==='left'?'left':'right',fur:color};
+  const appearance=e.animalAppearanceResolved&&colorHex(e.bodyColor)&&colorHex(e.accentColor)?{bodyColor:colorHex(e.bodyColor),accentColor:colorHex(e.accentColor)}:animalEntityAppearance(e,species,0,null);
+  return {id:e.id,box:{...box},species,facing:e.facing==='left'?'left':'right',fur:appearance.bodyColor,bodyColor:appearance.bodyColor,accentColor:appearance.accentColor};
  });
 }
 function validateCharacterRendererUsage(code,plan){
@@ -1141,7 +1314,7 @@ async function renderStoryboardBaseWithRetry(basePrompt,auth){
   setStoryboardStatus('در حال ساخت یک‌باره سوژه‌ها و محیط ثابت'+(attempt?' — تلاش '+(attempt+1)+' از 3':'')+'...');
   const baseCanvas=document.createElement('canvas');baseCanvas.width=1000;baseCanvas.height=1000;
   try{
-   if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=enlargeAnimalBoxes(await requestNaviAnalysis(basePrompt,auth),basePrompt);}
+   if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=enlargeAnimalBoxes(reconcileAnimalAppearance(await requestNaviAnalysis(basePrompt,auth),basePrompt),basePrompt);}
    lastStage='تولید کد تصویر پایه';
    lastStage='تولید و رسم تصویر پایه از مسیر یکپارچه';
     await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeInstruction(basePrompt,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:animalRenderSpecs(basePlan),humanEntities:humanRenderSpecs(basePlan)})});
