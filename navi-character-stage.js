@@ -5,12 +5,7 @@
  */
 (function(root){
  'use strict';
- function create(canvas){
-  const ctx=canvas.getContext('2d');
-  if(!ctx) throw new Error('Canvas 2D در دسترس نیست.');
-  const W=canvas.width, H=canvas.height, FLOOR=H-105;
-  const actors=[]; let nextId=1;
-  const presets={
+ const presets={
    human:{label:'شخصیت انسانی',height:1,weight:1,profile:'front',mood:'neutral',eyeStyle:'normal',hairStyle:'short',skinColor:'#e8b99a',hairColor:'#292524',shirtColor:'#287b72',pantsColor:'#263449',glasses:false,hat:false,stethoscope:false},
    child:{label:'کودک',height:.76,weight:.9,profile:'right',mood:'happy',eyeStyle:'big',hairStyle:'curly',skinColor:'#f0c7a8',hairColor:'#65452f',shirtColor:'#f59e0b',pantsColor:'#2563eb',glasses:false,hat:false,stethoscope:false},
    doctor:{label:'پزشک',height:1.04,weight:1,profile:'front',mood:'serious',eyeStyle:'normal',hairStyle:'short',skinColor:'#e8b99a',hairColor:'#3f3f46',shirtColor:'#f8fafc',pantsColor:'#172033',glasses:true,hat:false,stethoscope:true},
@@ -20,39 +15,7 @@
    woman:{label:'شخصیت زن',height:1,weight:1,profile:'front',mood:'happy',eyeStyle:'normal',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e',shirtColor:'#a56bb5',pantsColor:'#30334b',glasses:false,hat:false,stethoscope:false},
    older:{label:'شخصیت سالمند',height:.98,weight:1.02,profile:'front',mood:'friendly',eyeStyle:'narrow',hairStyle:'short',skinColor:'#d8ad91',hairColor:'#a1a1aa',shirtColor:'#64748b',pantsColor:'#334155',glasses:true,hat:false,stethoscope:false}
   };
-  const animalPresets={
-   fox:{kind:'animal',species:'fox',label:'روباه',x:W*.78,y:FLOOR,scale:1.05,bodyColor:'#ea580c',accentColor:'#fff7ed',pose:'stand',facing:'right',mood:'curious',speed:1},
-   wolf:{kind:'animal',species:'wolf',label:'گرگ',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#64748b',accentColor:'#cbd5e1',pose:'stand',facing:'right',mood:'alert',speed:1},
-   lion:{kind:'animal',species:'lion',label:'شیر',x:W*.78,y:FLOOR,scale:1.18,bodyColor:'#eab308',accentColor:'#78350f',pose:'stand',facing:'right',mood:'calm',speed:1},
-   bear:{kind:'animal',species:'bear',label:'خرس',x:W*.78,y:FLOOR,scale:1.2,bodyColor:'#78350f',accentColor:'#b45309',pose:'stand',facing:'right',mood:'calm',speed:1},
-   snake:{kind:'animal',species:'snake',label:'مار',x:W*.78,y:FLOOR,scale:1,bodyColor:'#16a34a',accentColor:'#bef264',pose:'stand',facing:'right',mood:'alert',speed:1},
-   turtle:{kind:'animal',species:'turtle',label:'لاک‌پشت',x:W*.78,y:FLOOR,scale:1.05,bodyColor:'#15803d',accentColor:'#65a30d',pose:'walk',facing:'right',mood:'calm',speed:.6},
-   eagle:{kind:'animal',species:'eagle',label:'عقاب',x:W*.78,y:FLOOR-95,scale:1.12,bodyColor:'#5c3a21',accentColor:'#fef08a',pose:'fly',facing:'right',mood:'alert',speed:1},
-   bird:{kind:'animal',species:'bird',label:'پرنده',x:W*.78,y:FLOOR-75,scale:.92,bodyColor:'#0284c7',accentColor:'#fde047',pose:'fly',facing:'right',mood:'happy',speed:1},
-   dog:{kind:'animal',species:'dog',label:'سگ',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#d97706',accentColor:'#fef3c7',pose:'stand',facing:'right',mood:'happy',speed:1},
-   cat:{kind:'animal',species:'cat',label:'گربه',x:W*.78,y:FLOOR,scale:1.02,bodyColor:'#f97316',accentColor:'#ffedd5',pose:'stand',facing:'right',mood:'curious',speed:1},
-   horse:{kind:'animal',species:'horse',label:'اسب',x:W*.78,y:FLOOR,scale:1.24,bodyColor:'#854d0e',accentColor:'#292524',pose:'stand',facing:'right',mood:'calm',speed:1},
-   rabbit:{kind:'animal',species:'rabbit',label:'خرگوش',x:W*.78,y:FLOOR,scale:.98,bodyColor:'#f1f5f9',accentColor:'#fbcfe8',pose:'stand',facing:'right',mood:'curious',speed:1},
-   sheep:{kind:'animal',species:'sheep',label:'گوسفند',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#f8fafc',accentColor:'#cbd5e1',pose:'stand',facing:'right',mood:'calm',speed:1},
-   chicken:{kind:'animal',species:'chicken',label:'مرغ',x:W*.78,y:FLOOR,scale:.95,bodyColor:'#fef9c3',accentColor:'#dc2626',pose:'stand',facing:'right',mood:'alert',speed:1}
-  };
-  function add(type){
-   const p=animalPresets[type]||presets[type]||presets.human;
-   const humanSlots=[W*.61,W*.82,W*.39,W*.91,W*.25];
-   const animalCount=actors.filter(item=>item.kind==='animal').length;
-   const defaultX=p.kind==='animal'?W*(.18+.64*((animalCount%5)/4)):(p.x??humanSlots[actors.length%humanSlots.length]);
-   const actor={...p,id:nextId++,x:defaultX,y:p.y??FLOOR,targetX:defaultX,scale:p.scale??1.65,pose:p.pose||'stand',facing:p.facing||p.profile||'right',phase:Math.random()*Math.PI*2,actionStarted:performance.now()/1000,character:{},...(p.kind==='animal'?{}:{kind:'human'})};
-   if(actor.kind!=='animal'){actor.character={...p};}
-   actors.push(actor); return actor.id;
-  }
-  function remove(id){const i=actors.findIndex(a=>a.id===Number(id));if(i>=0)actors.splice(i,1);}
-  function update(id,patch){
-   const a=actors.find(x=>x.id===Number(id)); if(!a)return false;
-   if(patch.action){a.pose=patch.action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location']) if(patch[k]!==undefined)a[k]=patch[k];
-   if(patch.character)Object.assign(a,patch.character);
-   return true;
-  }
+  function drawStageHuman(ctx,a,t,showLabel=true){
   function rounded(x,y,w,h,r,fill,stroke){
    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
    if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
@@ -80,9 +43,9 @@
    }else if(a.hairStyle==='long'){rounded(x-r*1.02,y-r*.78,r*2.04,r*2.1,14,a.hairColor||a.hair);}
    else{ctx.beginPath();ctx.arc(x,y-r*.12,r*1.03,Math.PI*1.02,Math.PI*1.98);ctx.closePath();ctx.fill();}
   }
-  function drawHuman(a,t){
+
    const s=a.scale||1.0, h=(a.height||1)*s, w=(a.weight||1)*s;
-   const x=a.x, floor=a.y??FLOOR, moving=a.pose==='walk'||a.pose==='run';
+   const x=a.x, floor=a.y??(ctx.canvas.height-105), moving=a.pose==='walk'||a.pose==='run';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
    const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5);
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))));
@@ -142,7 +105,49 @@
    if(a.hat){if(a.hatStyle==='chef'||a.label==='آشپز'||a.label==='سرآشپز'){rounded(x-head*.7,headY-head*1.7,head*1.4,head*.72,9,'#fff','#cbd5e1');rounded(x-head*.82,headY-head*.98,head*1.64,7,3,'#fff','#cbd5e1');}
     else{ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(x,headY-head*.55,head*.86,Math.PI,Math.PI*2);ctx.fill();rounded(x-head*.9,headY-head*.62,head*1.8,6,3,'#dc2626');}}
    // Character label.
-   ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';
+   if(showLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';}
+  }
+ function create(canvas){
+  const ctx=canvas.getContext('2d');
+  if(!ctx) throw new Error('Canvas 2D در دسترس نیست.');
+  const W=canvas.width, H=canvas.height, FLOOR=H-105;
+  const actors=[]; let nextId=1;
+  const animalPresets={
+   fox:{kind:'animal',species:'fox',label:'روباه',x:W*.78,y:FLOOR,scale:1.05,bodyColor:'#ea580c',accentColor:'#fff7ed',pose:'stand',facing:'right',mood:'curious',speed:1},
+   wolf:{kind:'animal',species:'wolf',label:'گرگ',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#64748b',accentColor:'#cbd5e1',pose:'stand',facing:'right',mood:'alert',speed:1},
+   lion:{kind:'animal',species:'lion',label:'شیر',x:W*.78,y:FLOOR,scale:1.18,bodyColor:'#eab308',accentColor:'#78350f',pose:'stand',facing:'right',mood:'calm',speed:1},
+   bear:{kind:'animal',species:'bear',label:'خرس',x:W*.78,y:FLOOR,scale:1.2,bodyColor:'#78350f',accentColor:'#b45309',pose:'stand',facing:'right',mood:'calm',speed:1},
+   snake:{kind:'animal',species:'snake',label:'مار',x:W*.78,y:FLOOR,scale:1,bodyColor:'#16a34a',accentColor:'#bef264',pose:'stand',facing:'right',mood:'alert',speed:1},
+   turtle:{kind:'animal',species:'turtle',label:'لاک‌پشت',x:W*.78,y:FLOOR,scale:1.05,bodyColor:'#15803d',accentColor:'#65a30d',pose:'walk',facing:'right',mood:'calm',speed:.6},
+   eagle:{kind:'animal',species:'eagle',label:'عقاب',x:W*.78,y:FLOOR-95,scale:1.12,bodyColor:'#5c3a21',accentColor:'#fef08a',pose:'fly',facing:'right',mood:'alert',speed:1},
+   bird:{kind:'animal',species:'bird',label:'پرنده',x:W*.78,y:FLOOR-75,scale:.92,bodyColor:'#0284c7',accentColor:'#fde047',pose:'fly',facing:'right',mood:'happy',speed:1},
+   dog:{kind:'animal',species:'dog',label:'سگ',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#d97706',accentColor:'#fef3c7',pose:'stand',facing:'right',mood:'happy',speed:1},
+   cat:{kind:'animal',species:'cat',label:'گربه',x:W*.78,y:FLOOR,scale:1.02,bodyColor:'#f97316',accentColor:'#ffedd5',pose:'stand',facing:'right',mood:'curious',speed:1},
+   horse:{kind:'animal',species:'horse',label:'اسب',x:W*.78,y:FLOOR,scale:1.24,bodyColor:'#854d0e',accentColor:'#292524',pose:'stand',facing:'right',mood:'calm',speed:1},
+   rabbit:{kind:'animal',species:'rabbit',label:'خرگوش',x:W*.78,y:FLOOR,scale:.98,bodyColor:'#f1f5f9',accentColor:'#fbcfe8',pose:'stand',facing:'right',mood:'curious',speed:1},
+   sheep:{kind:'animal',species:'sheep',label:'گوسفند',x:W*.78,y:FLOOR,scale:1.08,bodyColor:'#f8fafc',accentColor:'#cbd5e1',pose:'stand',facing:'right',mood:'calm',speed:1},
+   chicken:{kind:'animal',species:'chicken',label:'مرغ',x:W*.78,y:FLOOR,scale:.95,bodyColor:'#fef9c3',accentColor:'#dc2626',pose:'stand',facing:'right',mood:'alert',speed:1}
+  };
+  function add(type){
+   const p=animalPresets[type]||presets[type]||presets.human;
+   const humanSlots=[W*.61,W*.82,W*.39,W*.91,W*.25];
+   const animalCount=actors.filter(item=>item.kind==='animal').length;
+   const defaultX=p.kind==='animal'?W*(.18+.64*((animalCount%5)/4)):(p.x??humanSlots[actors.length%humanSlots.length]);
+   const actor={...p,id:nextId++,x:defaultX,y:p.y??FLOOR,targetX:defaultX,scale:p.scale??1.65,pose:p.pose||'stand',facing:p.facing||p.profile||'right',phase:Math.random()*Math.PI*2,actionStarted:performance.now()/1000,character:{},...(p.kind==='animal'?{}:{kind:'human'})};
+   if(actor.kind!=='animal'){actor.character={...p};}
+   actors.push(actor); return actor.id;
+  }
+  function remove(id){const i=actors.findIndex(a=>a.id===Number(id));if(i>=0)actors.splice(i,1);}
+  function update(id,patch){
+   const a=actors.find(x=>x.id===Number(id)); if(!a)return false;
+   if(patch.action){a.pose=patch.action;a.actionStarted=performance.now()/1000;}
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location']) if(patch[k]!==undefined)a[k]=patch[k];
+   if(patch.character)Object.assign(a,patch.character);
+   return true;
+  }
+  function rounded(x,y,w,h,r,fill,stroke){
+   ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+   if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
   }
   function drawAnimal(a,t){
    if(typeof root.NavaAnimalFigureRenderer==='function'){
@@ -158,12 +163,14 @@
     const moving=a.pose==='walk'||a.pose==='run', rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
     const original=a.x; if(moving)a.x=original+travel;
-    if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(a.speed||0)*6;drawAnimal(a,t);}else drawHuman(a,t);
+    if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(a.speed||0)*6;drawAnimal(a,t);}else drawStageHuman(ctx,a,t);
     a.x=original;
    }
   }
   function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,species:a.species,pose:a.pose,x:a.x,y:a.y,targetX:a.targetX,scale:a.scale,profile:a.profile,facing:a.facing,height:a.height,weight:a.weight,mood:a.mood,speed:a.speed,bodyColor:a.bodyColor,accentColor:a.accentColor,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,location:a.location,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
   return Object.freeze({add,remove,update,draw,list});
  }
+ root.NavaStageHumanRenderer=drawStageHuman;
+ root.NavaStageHumanPresets=Object.freeze(Object.fromEntries(Object.entries(presets).map(([key,value])=>[key,Object.freeze({...value})])));
  root.NavaCharacterStage=Object.freeze({create});
 })(window);

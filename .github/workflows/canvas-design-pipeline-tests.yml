@@ -8,6 +8,7 @@ on:
       - 'canvas-animal-figure.js'
       - 'canvas-human-figure.js'
       - 'canvas-human-character.js'
+      - 'navi-character-stage.js'
       - 'tests/canvas-browser-smoke.cjs'
       - 'canvas-composition-brain.js'
       - 'navi-canvas-design.html'
@@ -23,6 +24,7 @@ on:
       - 'canvas-animal-figure.js'
       - 'canvas-human-figure.js'
       - 'canvas-human-character.js'
+      - 'navi-character-stage.js'
       - 'tests/canvas-browser-smoke.cjs'
       - 'canvas-composition-brain.js'
       - 'navi-canvas-design.html'
@@ -46,6 +48,7 @@ jobs:
           node --check canvas-scene-engine.js
           node --check canvas-human-figure.js
           node --check canvas-human-character.js
+          node --check navi-character-stage.js
           node --check canvas-animal-figure.js
           node --check canvas-code-sandbox.js
       - name: Run unified pipeline tests

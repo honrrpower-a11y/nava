@@ -51,3 +51,17 @@ test('sandbox forwards both human renderers and semantic animals through the ifr
   assert.match(source, /renderSemanticAnimal\(finalCtx,animal\)/);
   assert.match(source, /if\(animalRenderAttempts\)/);
 });
+
+test('the exact board human renderer can be serialized independently into the worker',()=>{
+ require('../navi-character-stage.js');
+ const shared=window.NavaStageHumanRenderer;
+ const workerRenderer=new Function('return ('+shared.toString()+')')();
+ assert.equal(workerRenderer.name,'drawStageHuman');
+ assert.match(shared.toString(),/function drawHair/);
+ assert.equal(window.NavaStageHumanPresets.chef.hat,true);
+ const source=require('node:fs').readFileSync(require.resolve('../canvas-code-sandbox.js'),'utf8');
+ assert.match(source,/stageHumanRenderer:event.data.stageHumanRenderer/);
+ assert.match(source,/humanEntities:event.data.humanEntities/);
+ assert.match(source,/rawStageHuman\(sc,actor,actor.pose==="jump"\?\.3:0,false\)/);
+ assert.match(source,/if\(humanRenderAttempts\)/);
+});
