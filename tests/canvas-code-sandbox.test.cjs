@@ -71,8 +71,8 @@ test('animal validation is delegated to the sandbox and does not require model-a
   const validator = source.slice(source.indexOf('function validateCharacterRendererUsage'), source.indexOf('function makeInstruction'));
   assert.match(validator, /required\.human[\s\S]*drawHumanCharacter/);
   assert.doesNotMatch(validator, /required\.animal[\s\S]*drawAnimalFigure/);
-  assert.match(source, /animalEntities:animalRenderSpecs\(basePlan\)/);
-  assert.match(source, /animalEntities:animalRenderSpecs\(overlayPlan\)/);
+  assert.match(source, /animalEntities:animalRenderSpecs\(basePlan,basePrompt\)/);
+  assert.match(source, /animalEntities:animalRenderSpecs\(overlayPlan,storyPromptEl.value\)/);
   assert.match(source, /حیوان‌ها را در کد مدل رسم نکن/);
 });
 
