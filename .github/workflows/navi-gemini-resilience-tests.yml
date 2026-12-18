@@ -49,6 +49,7 @@ jobs:
         run: |
           node --experimental-default-type=module --check modules/navi.js
           node --experimental-default-type=module --check tests/navi-sealion-isolated.test.mjs
+          node --experimental-default-type=module --check tests/navi-orcarouter-isolated.test.mjs
           node --experimental-default-type=module --check modules/navi-image.js
           node --check navi-image-analysis.js
           node --check app.js
