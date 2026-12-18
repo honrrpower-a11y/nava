@@ -867,6 +867,7 @@ test("NAVI never sends image inputs to the unverified Groq text fallback", async
   };
   await assert.rejects(
     requestGemini({
+      openRouterApiKey: "openrouter-test-key",
       groqApiKey: "groq-test-key",
       groqModel: "openai/gpt-oss-120b",
       systemInstruction: "Return JSON.",
