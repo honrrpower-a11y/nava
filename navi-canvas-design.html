@@ -435,7 +435,7 @@ function validateCharacterRendererUsage(code,plan){
 }
 function planForModelRendering(plan){
  const clone=JSON.parse(JSON.stringify(plan||{}));
- const animalPattern=/\\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|bear|rabbit|lion|sheep|snake|turtle|hen|chicken|eagle)\\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|خرس|خرگوش|شیر|گوسفند|مار|لاک.?پشت|عقاب|مرغ/i;
+ const animalPattern=/\b(?:animal|creature|bird|mammal|cat|dog|wolf|fox|horse|bear|rabbit|lion|sheep|snake|turtle|hen|chicken|eagle)\b|پرنده|حیوان|گربه|سگ|گرگ|روباه|اسب|خرس|خرگوش|شیر|گوسفند|مار|لاک.?پشت|عقاب|مرغ/i;
  if(Array.isArray(clone.entities))clone.entities=clone.entities.filter(e=>!animalPattern.test([e&&e.kind,e&&e.name,e&&e.visualDescription].filter(Boolean).join(' ')));
  return clone;
 }
