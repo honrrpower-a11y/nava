@@ -278,6 +278,7 @@ function makeAnalysisInstruction(userPrompt,correction=''){return [
  'حالت بدن الزام است: نشسته = sit (ران و زانو خم، محل نشستن روی زمین یا صندلی)، درازکش و لم‌داده = lie (بدن افقی، چشم باز)، خوابیده و در حال خواب = sleep (بدن افقی و چشم بسته). این‌ها را stand نکن. برای lie و sleep کادر افقی با width حداقل ۱٫۵ برابر height تعیین کن و اگر تخت/مبل وجود دارد بدن را روی سطح آن قرار بده. برای sit کادر کوتاه‌تر از قامت ایستاده تعیین کن؛ صندلی/مبل را به‌عنوان شیء جداگانه در صورت نیاز وارد نقشه کن. جهت سر و جای کف پا و سطح تماس را دقیق نگه دار.',
 
  'برای هر حیوان دقیقاً یک entity مستقل با id یکتا، kind="animal" و species دقیق انگلیسی بنویس؛ تعداد و گونه باید دقیقاً با درخواست کاربر یکسان باشد. چند حیوان را در یک entity گروه‌بندی نکن. برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
+ 'حیوان را با کادر واقعیِ کل بدن (از نوک پوزه تا دم و پاها/بال‌ها) تحلیل کن. اگر یک حیوان سوژه اصلی تصویر است و کاربر نمای دور نخواسته، ضلع بلند بدن حدود ۵۵ تا ۷۰ درصد قاب باشد، نه یک شکل ریز در محیط. کادر حیوان کشیده مثل مار افقی، و برای هر گونه متناسب با سیلوئت واقعی باشد. برای چند حیوان فضای کافی و اندازه‌های متناسب با گونه و فاصله بده؛ هر سوژه ضروری واضح باشد. کنار انسان، اندازه نسبی طبیعی و سطح اتکا را حفظ کن؛ حیوان در دست، قفس یا دوردست را بی‌دلیل بزرگ نکن.',
  'ترکیب‌بندی را مثل یک صحنه واقعی طراحی کن، نه چیدن کارت‌ها در یک ردیف یا شبکه: یک سوژه اصلی با بیشترین وزن بصری و نقطه تمرکز روشن تعیین کن؛ اندازه اجزای فرعی را متناسب با نقش و فاصله‌شان انتخاب کن؛ اجزای مرتبط را به‌صورت خوشه طبیعی بچین؛ فضای خالی متعادل و حاشیه امن اطراف سوژه نگه دار؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. خط زمین/سطح اتکا و مقیاس اشیا باید با هم سازگار باشند. قانون خوانایی صحنه: هر موجودیت ضروری که در action یا relations نقش دارد باید در تصویر نهایی به‌وضوح قابل مشاهده بماند؛ بدن سوژه انسانی نباید جلوی شیء هدف، ابزار کار یا محل انجام کنش را بپوشاند. اگر انسان با وسیله‌ای کار می‌کند، بدن او را در یک سمت وسیله و با زاویه سه‌ربع/جانبی قرار بده؛ فضای کار و دستِ در حال تعامل باید در فضای باز بین انسان و وسیله دیده شود. هرگز انسان را در پیش‌زمینهٔ مرکزیِ پوشانندهٔ وسیله قرار نده. اگر سوژه‌ای با ابزار یا شیء دیگری تعامل دارد، هر دو و نقطه تماس یا رابطه آن‌ها باید هم‌زمان واضح دیده شوند؛ سوژه نباید هدف کنش را بپوشاند. این توضیح فقط برای روشن کردن اصل خوانایی و عدم انسداد است؛ هیچ نوع سوژه، وسیله یا محیط خاصی را به موضوع تحمیل نکن.',
  'مختصات موجودیت‌ها باید روابط را واقعاً نشان دهند: «داخل» یعنی قاب و مرکز جزء داخلی در محدوده ظرف/محفظه باشد؛ «روی» یعنی دو جزء در سطح تماس قرار گیرند و کمی هم‌پوشانی طبیعی داشته باشند؛ «کنار» یعنی فاصله کوتاه و جهت منطقی داشته باشند؛ «پشت» یعنی جزء عقب‌تر هم از نظر عمق و هم از نظر هم‌پوشانی پشت سوژه باشد؛ «جلوی» یعنی در لایه نزدیک‌تر و پایین‌تر/جلوتر قرار گیرد. برای رابطه‌های عمودی، تماس و تکیه‌گاه را مشخص کن؛ اشیا نباید معلق بمانند مگر موضوع چنین چیزی بخواهد.',
  'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. در فیلدهای subject و object روابط، فقط id دقیق موجودیت‌ها را بنویس. برای هر موضوع، رابطه‌ها را فقط از کنش واقعی کاربر استخراج کن؛ ابزار، دست یا جزء کمکی باید به همان کنش مرتبط باشد و هیچ رابطه نمونه‌ای را از موضوع دیگری کپی نکن.',
@@ -341,7 +342,8 @@ async function requestNaviAnalysis(userPrompt,auth,qualityCorrection='',animalPr
    const plan=extractVisualPlan(data);
    if(!plan)throw new Error('NAVI به‌جای نقشهٔ اجزای صحنه، JSON معتبر تحویل نداد.');
    const validated=validateVisualPlan(plan);
-   return reconcileHumanPoses(animalPrompt===null?validated:reconcileAnimalPlan(validated,animalPrompt),animalPrompt);
+   const posed=reconcileHumanPoses(animalPrompt===null?validated:reconcileAnimalPlan(validated,animalPrompt),animalPrompt);
+   return animalPrompt===null?posed:enlargeAnimalBoxes(posed,animalPrompt);
   }catch(error){
    if(attempt===1)throw error;
    correction='خروجی قبلی به این دلیل رد شد: '+String(error.message||error)+'. همان موضوع را دوباره تحلیل کن؛ روابط مکانی را با id دقیق اجزاء بنویس، برای هر جزء مختصات و عمق بده و فقط یک JSON کامل با schema خواسته‌شده برگردان.';
@@ -554,6 +556,94 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
    hatStyle:enumValue(c.hatStyle,['chef','cap'],preset==='chef'?'chef':'cap'),
    stethoscope:typeof c.stethoscope==='boolean'?c.stethoscope:base.stethoscope}};
  }).sort((a,b)=>['background','back','middle','front'].indexOf(a.depth)-['background','back','middle','front'].indexOf(b.depth)||a.box.y+a.box.height-b.box.y-b.box.height);
+}
+// The box describes the visible body, not the transparent sprite or shadow.
+const animalAspectCache=new Map();
+const animalAspectDefaults={cat:1.55,dog:1.75,wolf:1.9,fox:1.7,horse:1.20,bear:1.33,rabbit:.93,lion:1.65,sheep:1.18,chicken:1.25,snake:3.85,turtle:2.55,eagle:1.05,bird:1.3};
+const animalSceneScale={horse:1,bear:.94,lion:.88,wolf:.74,sheep:.68,dog:.61,fox:.53,cat:.44,rabbit:.37,chicken:.42,snake:.58,turtle:.36,eagle:.55,bird:.32};
+function animalSizingAspect(species,facing){
+ const key=species+':'+facing;
+ if(animalAspectCache.has(key))return animalAspectCache.get(key);
+ let aspect=animalAspectDefaults[species]||1.5;
+ try{
+  if(typeof OffscreenCanvas!=='undefined'&&typeof window.NavaAnimalFigureRenderer==='function'){
+   const sprite=new OffscreenCanvas(256,256),ctx=sprite.getContext('2d');
+   window.NavaAnimalFigureRenderer(ctx,{species,facing,x:128,y:160,scale:1,showShadow:false});
+   const pixels=ctx.getImageData(0,0,256,256).data;let l=256,t=256,r=-1,b=-1;
+   for(let y=0;y<256;y++)for(let x=0;x<256;x++)if(pixels[(y*256+x)*4+3]>0){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+   if(r>l&&b>t)aspect=(r-l+1)/(b-t+1);
+  }
+ }catch(_){}
+ animalAspectCache.set(key,aspect);return aspect;
+}
+function enlargeAnimalBoxes(plan,rawPrompt=''){
+ const entities=plan?.entities||[],animals=entities.filter(isAnimalEntity);
+ if(!animals.length)return plan;
+ const prompt=normalizeAnimalText(rawPrompt);
+ const explicitlyDistant=/\b(?:wide shot|long shot|panorama|tiny in the distance|far in the distance|distant animals?)\b|نمای دور|نمای باز از دور|دور دست|دوردست|در فاصله زیاد|در افق|حیوانات خیلی کوچک در/.test(prompt);
+ if(explicitlyDistant)return plan;
+ const environment=e=>!isAnimalEntity(e)&&!isHumanEntity(e)&&(e.depth==='background'||/^(?:background|environment|sky|landscape|ground|terrain|scenery|محیط|پس.?زمینه|زمین|آسمان)$/.test(normalizeAnimalText(e.kind).trim())||/^(?:ground|grass|terrain|floor|sky|زمین|چمن|کف|آسمان)$/.test(normalizeAnimalText(e.name).trim()));
+ const validBox=p=>p&&['x','y','width','height'].every(k=>Number.isFinite(p[k]))&&p.width>0&&p.height>0;
+ const people=entities.filter(isHumanEntity);
+ const sizeRef=Math.max(0,...people.filter(e=>validBox(e.position)).map(e=>Math.max(e.position.width,e.position.height)));
+ const relevant=animals.filter(e=>animalSceneScale[animalEntitySpecies(e)]&&validBox(e.position));
+ if(!relevant.length)return plan;
+ const largest=Math.max(...relevant.map(e=>animalSceneScale[animalEntitySpecies(e)]));
+ const n=relevant.length;
+ const groupSpan=n===1?640:n===2?430:n===3?360:n===4?300:Math.max(180,Math.min(280,850/Math.ceil(n/2)));
+ const positions=new Map(entities.filter(e=>validBox(e.position)).map(e=>[e.id,e.position]));
+ const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
+ const holdingOrContainer=e=>(plan.relations||[]).some(r=>{
+  if(r.subject!==e.id&&r.object!==e.id)return false;
+  const other=entities.find(x=>x.id===(r.subject===e.id?r.object:r.subject));
+  if(!other||environment(other))return false;
+  const label=normalizeAnimalText([r.relation,r.meaning,other.name].join(' '));
+  // Respect exact support, cage, hand, branch, saddle and other constrained locations.
+  return /\b(?:held|holding|in hand|inside|contained|cage|perched|branch|shoulder|on top of|on|under|above|attached|riding|ride|lap|saddle)\b|در دست|دست گرفته|درون|داخل|قفس|شاخه|شانه|روی|زیر|متصل|بر فراز|سوار|بغل/.test(label);
+ });
+ // Preserve existing population, perspective, human scale and any deliberate contact.
+ // Correct the width/height before NAVI composes the remaining environment.
+ for(const e of relevant){
+  const species=animalEntitySpecies(e),p=positions.get(e.id);
+  if(holdingOrContainer(e)||/\b(?:far away|in the distance|distant|far background)\b|دوردست|دور دست|در فاصله زیاد|در افق/.test(normalizeAnimalText(e.visualDescription)))continue;
+  const aspect=animalSizingAspect(species,e.facing==='left'?'left':'right');
+  const unitW=Math.min(1,aspect),unitH=Math.min(1,1/aspect);
+  const oldSpan=Math.min(p.width/unitW,p.height/unitH);
+  const depthFactor=e.depth==='background'?.50:e.depth==='back'?.66:e.depth==='middle'?.88:1;
+  let desired;
+  if(sizeRef>0){
+   // A rabbit, bird or cat should not suddenly be larger than an adjacent adult.
+   desired=Math.max(120,Math.min(580,sizeRef*animalSceneScale[species]))*depthFactor;
+  }else{
+   const relative=n===1?1:Math.max(.60,animalSceneScale[species]/largest);
+   desired=groupSpan*relative*(n===1?1:depthFactor);
+  }
+  if(desired<=oldSpan*1.08)continue;
+  const flying=species==='bird'||species==='eagle';
+  const base=p.y+p.height,center=p.x+p.width/2,centerY=p.y+p.height/2;
+  const obstacles=entities.filter(other=>other.id!==e.id&&!environment(other)&&positions.has(other.id));
+  const fits=candidate=>obstacles.every(other=>{
+   const otherBox=positions.get(other.id);
+   // Do not increase occlusion of an already placed human, animal or object.
+   const permitted=overlap(p,otherBox)+.025*Math.min(p.width*p.height,otherBox.width*otherBox.height);
+   return overlap(candidate,otherBox)<=permitted+.1;
+  });
+  const upper=Math.min(desired,950/unitW,(flying?950:base)/unitH);
+  let chosen=null;
+  for(let span=upper;span>oldSpan*1.08&&!chosen;span*=.90){
+   const width=Math.max(1,Math.floor(span*unitW)),height=Math.max(1,Math.floor(span*unitH));
+   // Keep the original ground contact. Airborne birds can retain their centre.
+   const y=flying?Math.max(0,Math.min(1000-height,Math.round(centerY-height/2))):Math.max(0,Math.round(base-height));
+   const drift=Math.min(180,Math.max(36,(width-p.width)/2));
+   for(const shift of [0,-drift*.5,drift*.5,-drift,drift]){
+    const x=Math.max(0,Math.min(1000-width,Math.round(center-width/2+shift)));
+    const candidate={x,y:Math.min(1000-height,y),width,height};
+    if(fits(candidate)){chosen=candidate;break;}
+   }
+  }
+  if(chosen)positions.set(e.id,chosen);
+ }
+ return {...plan,entities:entities.map(e=>positions.get(e.id)&&positions.get(e.id)!==e.position?{...e,position:positions.get(e.id),depth:e.depth==='background'&&n===1&&!sizeRef?'front':e.depth}:e)};
 }
 function animalRenderSpecs(plan){
  return (plan?.entities||[]).filter(isAnimalEntity).map(e=>{
@@ -1051,7 +1141,7 @@ async function renderStoryboardBaseWithRetry(basePrompt,auth){
   setStoryboardStatus('در حال ساخت یک‌باره سوژه‌ها و محیط ثابت'+(attempt?' — تلاش '+(attempt+1)+' از 3':'')+'...');
   const baseCanvas=document.createElement('canvas');baseCanvas.width=1000;baseCanvas.height=1000;
   try{
-   if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=await requestNaviAnalysis(basePrompt,auth);}
+   if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=enlargeAnimalBoxes(await requestNaviAnalysis(basePrompt,auth),basePrompt);}
    lastStage='تولید کد تصویر پایه';
    lastStage='تولید و رسم تصویر پایه از مسیر یکپارچه';
     await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeInstruction(basePrompt,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:animalRenderSpecs(basePlan),humanEntities:humanRenderSpecs(basePlan)})});

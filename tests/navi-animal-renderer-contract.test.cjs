@@ -5,7 +5,7 @@ const html = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf
 const helpers = html.slice(html.indexOf('function normalizeAnimalText'),html.indexOf('function makeInstruction'));
 global.window={};
 require('../navi-character-stage.js');
-const {humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage} = new Function(helpers+';return {humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage};')();
+const {enlargeAnimalBoxes,humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage} = new Function(helpers+';return {enlargeAnimalBoxes,humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage};')();
 const entity=(id,name,kind='animal',x=0)=>({id,name,kind,position:{x,y:200,width:200,height:200},depth:'front'});
 const background={...entity('bg','garden','environment'),visualDescription:'A park where a dog, a cat and people could play'};
 const human=entity('human','woman','person',700);
@@ -120,4 +120,49 @@ test('multiple people retain their own postures and no animal posture is changed
  assert.deepEqual(specs.map(e=>e.actor.pose),['sit','sleep']);
  assert.equal(specs[0].actor.seat,'chair');
  assert.equal(fixed.entities[3],dog);
+});
+
+const tiny=(id,species,x=450,y=640,depth='front')=>({id,name:species,kind:'animal',species,visualDescription:species,depth,position:{x,y,width:75,height:65}});
+const sizePlan=(...actors)=>({subject:actors[0].name,action:{actor:actors[0].id,verb:'stand'},entities:[background,...actors],relations:actors.map(e=>({subject:e.id,object:'bg',relation:'inside'}))});
+const span=e=>Math.max(e.position.width,e.position.height);
+const intersection=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
+test('main animal grows from a miniature box to a readable close-up while retaining its foot anchor',()=>{
+ for(const species of ['dog','horse','cat','snake','turtle','eagle','bird','rabbit','lion','bear','fox','wolf','sheep','chicken']){
+  const original=sizePlan(tiny('animal',species));
+  const result=enlargeAnimalBoxes(original,species);
+  const animal=result.entities[1],p=animal.position;
+  assert.ok(span(animal)>=625,species+': '+JSON.stringify(p));
+  assert.equal(original.entities[1].position.width,75);
+  assert.ok(p.x>=0&&p.y>=0&&p.x+p.width<=1000&&p.y+p.height<=1000,species);
+  if(!['bird','eagle'].includes(species))assert.equal(p.y+p.height,705,species);
+  assert.equal(planForModelRendering(result).rendererAnchors[0].position.width,p.width);
+ }
+ const snake={...tiny('s','snake'),position:{x:470,y:300,width:60,height:400}};
+ const fixed=enlargeAnimalBoxes(sizePlan(snake),'یک مار').entities[1].position;
+ assert.ok(fixed.width>=625&&fixed.width/fixed.height>3);
+});
+test('two miniature animals become individually visible without overlapping; human size is preserved',()=>{
+ const original=sizePlan(tiny('left','dog',195,660),tiny('right','dog',740,660));
+ const fixed=enlargeAnimalBoxes(original,'دو سگ');
+ assert.ok(fixed.entities.slice(1).every(e=>span(e)>=410));
+ assert.equal(intersection(fixed.entities[1].position,fixed.entities[2].position),0);
+ const person={...human,position:{x:60,y:120,width:270,height:680}};
+ const mixed=sizePlan(person,tiny('dog','dog',750,680));
+ const sized=enlargeAnimalBoxes(mixed,'یک زن کنار سگ');
+ assert.equal(sized.entities[1],person);
+ assert.ok(span(sized.entities[2])>=390 && span(sized.entities[2])<span(person));
+ assert.equal(intersection(sized.entities[1].position,sized.entities[2].position),0);
+});
+test('distant, held and contained animals retain intentional sizes and already-large animals are not enlarged',()=>{
+ const bird=tiny('bird','bird');
+ const far=sizePlan({...bird,depth:'back'});
+ assert.deepEqual(enlargeAnimalBoxes(far,'پرنده در نمای دور'),far);
+ const distant=sizePlan({...bird,visualDescription:'a distant bird in the distance'});
+ assert.deepEqual(enlargeAnimalBoxes(distant,'یک پرنده'),distant);
+ const held=sizePlan(human,bird);
+ held.relations.push({subject:'human',object:'bird',relation:'held in hand'});
+ assert.deepEqual(enlargeAnimalBoxes(held,'زن با پرنده در دست'),held);
+ const large={...tiny('dog','dog'),position:{x:120,y:200,width:760,height:520}};
+ assert.deepEqual(enlargeAnimalBoxes(sizePlan(large),'یک سگ'),sizePlan(large));
+ assert.equal(enlargeAnimalBoxes({entities:[background,human]},'زن در باغ').entities[1],human);
 });

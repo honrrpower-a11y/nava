@@ -191,8 +191,12 @@
     ctx.save();
     ctx.translate(Number(o.x)||400,Number(o.y)||490);
     ctx.scale(s,s);
-    ctx.fillStyle='rgba(15,23,42,.25)';
-    ctx.beginPath();ctx.ellipse(baseX,baseY+3,48,9,0,0,Math.PI*2);ctx.fill();
+    // Scene composition measures the body separately from its much wider
+    // translucent ground shadow. The board keeps its original default shadow.
+    if(o.showShadow!==false){
+      ctx.fillStyle='rgba(15,23,42,.25)';
+      ctx.beginPath();ctx.ellipse(baseX,baseY+3,48,9,0,0,Math.PI*2);ctx.fill();
+    }
 
     if(species==='snake'){
       ctx.strokeStyle=a.bodyColor;ctx.lineWidth=18;ctx.lineCap='round';ctx.beginPath();
