@@ -2,16 +2,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-test('animal entities receive explicit executable species-renderer instructions in every design path', () => {
+test('animal entities are rendered only by the sandbox using the requested species and count', () => {
   const html = fs.readFileSync('navi-canvas-design.html', 'utf8');
-  assert.match(html, /function animalRendererInstruction\(plan\)/);
-  assert.match(html, /drawAnimalFigure\(ctx,\{/);
-  assert.match(html, /species:'\+JSON\.stringify\(species\)/);
-  assert.match(html, /برای هر موجودیت، فراخوانی drawAnimalFigure باید در کد نهایی واقعاً اجرا شود/);
-  assert.match(html, /function animalRenderSpecs\(plan\)/);
-  assert.match(html, /animalEntities:animalRenderSpecs\(plan\)/);
-  assert.match(html, /drawAnimalFigure را مستقیماً فراخوانی نکن/);
-  assert.match(html, /foreground\?characterRendererContract\(\)/);
+  assert.match(html, /function animalRenderSpecs\\(plan,userPrompt\\)/);
+  assert.match(html, /function planForModelRendering\\(plan\\)/);
+  assert.match(html, /drawAnimalFigure\\(ctx,animal\\)/);
+  assert.match(html, /requestedText\.match/);
+  assert.match(html, /return specs\.slice\\(0,requestedCount\\)/);
+  assert.match(html, /animalEntities:animalRenderSpecs\\(plan,prompt\\)/);
+  assert.match(html, /حیوان‌ها را در کد مدل رسم نکن/);
 });
 
 test('animal renderer helper is loaded before the isolated Canvas sandbox', () => {
