@@ -255,12 +255,17 @@ async function main(){
    const a=seek(0),b=seek(3.95),c=seek(4),d=seek(11.95);
    const count=(p,x0,y0,x1,y1,r,g,b)=>{let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*1000+x)*4;if(p[i]===r&&p[i+1]===g&&p[i+2]===b)n++;}return n};
    const diff=(p,q,x0,y0,x1,y1)=>{let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*1000+x)*4;if(p[i]!==q[i]||p[i+1]!==q[i+1]||p[i+2]!==q[i+2]||p[i+3]!==q[i+3])n++;}return n};
-   return {old=count(a,120,560,200,640,255,0,170),oldAfter:count(b,120,560,200,640,255,0,170),moved:count(b,230,560,310,640,255,0,170),reused:count(c,230,560,310,640,255,0,170),newState:count(d,465,560,535,640,0,187,85),backgroundDiff:diff(a,d,0,0,110,1000),faceDiff:diff(a,d,430,110,570,290),armDiff:diff(a,b,350,380,600,560),requests:window.requests.length};
+   return {old:count(a,120,560,200,640,255,0,170),oldAfter:count(b,120,560,200,640,255,0,170),moved:count(b,230,560,310,640,255,0,170),reused:count(c,230,560,310,640,255,0,170),newState:count(d,465,560,535,640,0,187,85),backgroundDiff:diff(a,d,0,0,110,1000),faceDiff:diff(a,d,430,110,570,290),armDiff:diff(a,b,350,380,600,560),requests:window.requests.length};
   })()`);
   assert.ok(pixels.old>1000&&pixels.moved>1000&&pixels.reused>1000&&pixels.newState>1000&&pixels.oldAfter===0,JSON.stringify(pixels));
   assert.equal(pixels.backgroundDiff,0,JSON.stringify(pixels));assert.equal(pixels.faceDiff,0,JSON.stringify(pixels));
   assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,7);
   console.log('PASS real browser: locked environment and face, hands and cached props move on a 12-second timeline',storyResult,pixels);
+  await evaluate(`document.querySelector('#makeStoryboardVideo').click()`);
+  await waitFor(()=>evaluate('!document.querySelector("#makeStoryboardVideo").disabled'),30000);
+  const video=await evaluate(`(async()=>{const a=document.querySelector('#downloadStoryboardVideo'),v=document.querySelector('#storyboardVideoPreview');if(a.hidden||v.hidden)return {error:document.querySelector('#storyboardVideoStatus').textContent};const b=await(await fetch(a.href)).blob();return {size:b.size,type:b.type,filename:a.download,requests:window.requests.length}})()`);
+  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===7,JSON.stringify(video));
+  console.log('PASS real browser: locked timeline video export',video);
   // Opening the story while provider-limited stops on the first failure.
   await setupStory(1);
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),10000);

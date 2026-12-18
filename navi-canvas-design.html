@@ -1203,7 +1203,7 @@ async function requestStoryboardContinuity(userPrompt,story,auth){
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تکمیلی دفترچه تداوم قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست دفترچه تداوم تصویری را تکمیل کند.');
+ if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست دفترچه تداوم تصویری را تکمیل کند.');
  const continuity=extractStoryboardContinuity(data);
  if(continuity.length<80)throw new Error('NAVI در پاسخ تکمیلی هم دفترچه سوژه‌ها، محیط و سبک را کامل نکرد.');
  return continuity;
@@ -1271,7 +1271,7 @@ async function repairInvalidStoryboardScenes(userPrompt,story,auth){
    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
    let data;try{data=await response.json()}catch(_){lastError='پاسخ اصلاح صحنه قابل خواندن نیست';continue}
    if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
-   if(!response.ok||!data.success){lastError=data.error||data.diagnostic||'NAVI نتوانست صحنه ناقص را اصلاح کند';continue}
+   if(!response.ok||!data.success){const error=naviRequestError(response,data,'NAVI نتوانست صحنه ناقص را اصلاح کند');if(error.providerLimited)throw error;lastError=error.message;continue}
    const candidate=extractStoryboardRepairObject(data);
    const validation=storyboardSceneIssue(candidate,new Set([...usedIds,...reservedIds]));
    if(!validation){repaired=candidate;break}
@@ -1308,7 +1308,7 @@ async function requestStoryboardOutline(userPrompt,auth){
     story.continuity=await requestStoryboardContinuity(userPrompt,story,auth);
    }
    return validateStoryboard(story);
-  }catch(error){lastError={message:error.message,rawReply:data.reply||data.result||''};}
+  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:data.reply||data.result||''};}
  }
  throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
 }
