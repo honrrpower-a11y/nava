@@ -8,7 +8,7 @@ const path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const root=path.resolve(__dirname,'..');
-const files=new Set(['navi-canvas-design.html','canvas-scene-engine.js','canvas-composition-brain.js','canvas-design-pipeline.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-character-stage.js']);
+const files=new Set(['navi-canvas-design.html','canvas-scene-engine.js','canvas-composition-brain.js','canvas-design-pipeline.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-character-stage.js','canvas-storyboard-motion.js']);
 const bg={id:'bg',kind:'environment',name:'garden',visualDescription:'An open garden',position:{x:0,y:0,width:1000,height:1000},depth:'background',parts:[]};
 const entity=(id,name,x,y,width,height,kind='animal')=>({id,kind,name,species:kind==='animal'?name:'',visualDescription:name,position:{x,y,width,height},depth:'front',parts:['head','eyes','body','legs','hands','feet','neck','shoulders']});
 const plan=(...entities)=>({schema:'nava.visual.scene-plan.v1',subject:entities[0].name,action:{actor:entities[0].name,verb:'stand'},composition:{background:'garden'},entities:[bg,...entities],relations:entities.map(e=>({subject:e.id,object:'bg',relation:'inside'}))});
@@ -43,7 +43,13 @@ async function main(){
   await call('Page.addScriptToEvaluateOnNewDocument',{source:`
    if(location.hostname==='127.0.0.1'){
     localStorage.setItem("nava_navi_session","browser-fixture");localStorage.setItem("nava_navi_expiry",String(Date.now()+1e6));
-    window.fetch=async (url,opt)=>{const body=JSON.parse(opt.body);window.requests.push(body);const out=body.canvasCode?window.fixtureCode:JSON.stringify(window.fixturePlans[Math.min(window.analysisCalls++,window.fixturePlans.length-1)]);return {ok:true,status:200,json:async()=>({success:true,reply:out})};};
+    const originalFetch=window.fetch.bind(window);
+    window.fetch=async (url,opt)=>{
+     if(!opt?.body)return originalFetch(url,opt);
+     const body=JSON.parse(opt.body);window.requests.push(body);
+     if(window.fixtureFailureAt===window.requests.length)return {ok:false,status:502,json:async()=>({success:false,error:"سهمیه یا محدودیت درخواست OpenRouter نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن.",code:"OPENROUTER_RATE_LIMIT",httpStatus:429,requestId:"fixture-429",retryAfter:"60"})};
+     const out=body.canvasCode?(window.fixtureCodeSequence?window.fixtureCodeSequence[Math.min(window.codeCalls++,window.fixtureCodeSequence.length-1)]:window.fixtureCode):JSON.stringify(window.fixturePlans[Math.min(window.analysisCalls++,window.fixturePlans.length-1)]);return {ok:true,status:200,json:async()=>({success:true,reply:out})};
+    };
    }`});
   await call('Page.navigate',{url:origin+'/navi-canvas-design.html'});
   await waitFor(()=>evaluate('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox'));
@@ -219,6 +225,48 @@ async function main(){
   const rejected=await evaluate(`(async()=>{const c=document.createElement("canvas");c.width=c.height=1000;try{await NavaCanvasCodeSandbox.render('try{drawAnimalFigure(ctx,{species:"dog"})}catch(e){}',c,{animalEntities:[{id:"a",species:"dog",box:{x:50,y:50,width:300,height:300}}]});return "unexpected success"}catch(e){return String(e.message)}})()`);
   assert.match(rejected,/مجاز نیست/);
   console.log('PASS real browser: direct duplicate animal draw rejected');
+
+  // Real end-to-end locked storyboard: three explicitly numbered scenes,
+  // one environment request, two reusable prop appearances, attached hands.
+  const gardener={...entity('gardener','gardener',320,100,360,680,'person'),character:{preset:'human',pose:'stand',profile:'front',shirtColor:'#1234ab',hairStyle:'short'}};
+  const fixedPlan=plan(gardener);
+  const delta=(state,x0,x1,actorX)=>({schema:'nava.visual.scene-plan.v1',entities:[{
+   id:'seedling',name:'seedling',kind:'object',visualDescription:'a seedling',visualState:state,
+   position:{x:x0-35,y:570,width:70,height:60},depth:'front',
+   motion:{keyframes:[{t:0,x:x0,y:600,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:600,opacity:1,scale:1,rotation:0}]}
+  }],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:actorX,y:490},{t:1,x:actorX+45,y:540}]}]});
+  const storyPrompt='یک باغبان در باغ\n۱. نهال را برمی‌دارد.\n۲. آن را به سمت باغچه می‌برد.\n۳. آن را می‌کارد.\nشخصیت و محیط ثابت بمانند.';
+  const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(500,500,130,110,0,0,Math.PI*2);ctx.fill();';
+  const plantedCode='ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(500,500,130,110,0,0,Math.PI*2);ctx.fill();';
+  const setupStory=async(failure=null)=>evaluate(`(()=>{
+   window.fixturePlans=${JSON.stringify([fixedPlan,delta('dry',160,270,440),delta('dry',270,360,460),delta('planted',360,500,480)])};
+   window.fixtureCodeSequence=${JSON.stringify([background,atlasCode,plantedCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};
+   document.querySelector('#storyPrompt').value=${JSON.stringify(storyPrompt)};
+   document.querySelector('#buildStoryboard').click();
+  })()`);
+  await setupStory();
+  await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
+  const storyResult=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,frames:document.querySelectorAll('.story-frame').length,total:Number(document.querySelector('#storyboardSeek').max),requests:window.requests.length,codeCalls:window.codeCalls,outlines:window.requests.filter(r=>r.graphicDesignPlan).length,preview:!document.querySelector('#lockedTimeline').hidden}))()`);
+  assert.equal(storyResult.frames,3,JSON.stringify(storyResult));assert.equal(storyResult.total,12);
+  assert.equal(storyResult.requests,7,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,3);assert.equal(storyResult.outlines,0);assert.equal(storyResult.preview,true);
+  const pixels=await evaluate(`(()=>{
+   const slider=document.querySelector('#storyboardSeek'),ctx=document.querySelector('#storyboardLiveCanvas').getContext('2d');
+   const seek=t=>{slider.value=t;slider.dispatchEvent(new Event('input'));return ctx.getImageData(0,0,1000,1000).data};
+   const a=seek(0),b=seek(3.95),c=seek(4),d=seek(11.95);
+   const count=(p,x0,y0,x1,y1,r,g,b)=>{let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*1000+x)*4;if(p[i]===r&&p[i+1]===g&&p[i+2]===b)n++;}return n};
+   const diff=(p,q,x0,y0,x1,y1)=>{let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*1000+x)*4;if(p[i]!==q[i]||p[i+1]!==q[i+1]||p[i+2]!==q[i+2]||p[i+3]!==q[i+3])n++;}return n};
+   return {old=count(a,120,560,200,640,255,0,170),oldAfter:count(b,120,560,200,640,255,0,170),moved:count(b,230,560,310,640,255,0,170),reused:count(c,230,560,310,640,255,0,170),newState:count(d,465,560,535,640,0,187,85),backgroundDiff:diff(a,d,0,0,110,1000),faceDiff:diff(a,d,430,110,570,290),armDiff:diff(a,b,350,380,600,560),requests:window.requests.length};
+  })()`);
+  assert.ok(pixels.old>1000&&pixels.moved>1000&&pixels.reused>1000&&pixels.newState>1000&&pixels.oldAfter===0,JSON.stringify(pixels));
+  assert.equal(pixels.backgroundDiff,0,JSON.stringify(pixels));assert.equal(pixels.faceDiff,0,JSON.stringify(pixels));
+  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,7);
+  console.log('PASS real browser: locked environment and face, hands and cached props move on a 12-second timeline',storyResult,pixels);
+  // Opening the story while provider-limited stops on the first failure.
+  await setupStory(1);
+  await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),10000);
+  const blocked=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,requests:window.requests.length}))()`);
+  assert.equal(blocked.requests,1);assert.match(blocked.status,/fixture-429/);assert.match(blocked.status,/متوقف شدند/);
+  console.log('PASS real browser: provider 429 stops automatic requests',blocked);
   assert.deepEqual(errors,[]);
  }finally{
   ws?.close();proc.kill();await new Promise(resolve=>server.close(resolve));await fs.rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});

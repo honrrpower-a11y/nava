@@ -191,7 +191,26 @@
    // Arms: waving gesture is independent from walking.
    ctx.strokeStyle=a.skinColor||a.skin||'#e8b99a';ctx.lineWidth=9*w;ctx.lineCap='round';
    const wave=a.pose==='wave', armWave=wave?Math.sin(t*12)*.35:0;
-   if(seated){
+   if(a.armTargets){
+    // Only the two attached arms change. Targets are local to the same locked
+    // actor transform; clamp reach and solve a two-segment elbow.
+    for(const side of [-1,1]){
+     const sx=x+side*body*.42,sy=shoulder+12*w;
+     const target=a.armTargets[side<0?'left':'right'];
+     const fallback={x:x+side*body*.58,y:shoulder+43*w};
+     const tx=Number.isFinite(target?.x)?target.x:fallback.x,ty=Number.isFinite(target?.y)?target.y:fallback.y;
+     let dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy);
+     if(dist<.001){dx=side*.001;dy=0;dist=.001;}
+     const upper=torso*.43,fore=torso*.43,reach=Math.max(upper*.12,Math.min(upper+fore-.01,dist));
+     const ux=dx/dist,uy=dy/dist,hx=sx+ux*reach,hy=sy+uy*reach;
+     const bend=Math.sqrt(Math.max(0,upper*upper-reach*reach/4));
+     const ex=sx+ux*reach*.5-uy*bend*side,ey=sy+uy*reach*.5+ux*bend*side;
+     ctx.lineJoin='round';ctx.lineCap='round';
+     ctx.strokeStyle=a.shirtColor||a.shirt||'#287b72';ctx.lineWidth=12*w;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.lineTo(ex+(hx-ex)*.55,ey+(hy-ey)*.55);ctx.stroke();
+     ctx.strokeStyle=a.skinColor||a.skin||'#e8b99a';ctx.lineWidth=8*w;ctx.beginPath();ctx.moveTo(ex+(hx-ex)*.5,ey+(hy-ey)*.5);ctx.lineTo(hx,hy);ctx.stroke();
+     ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';ctx.beginPath();ctx.ellipse(hx,hy,5*w,5.7*w,0,0,Math.PI*2);ctx.fill();
+    }
+   }else if(seated){
     // Elbows bend and wrists land on the lap instead of hanging at the sides.
     for(const side of [-1,1]){
      ctx.beginPath();ctx.moveTo(x+side*body*.42,shoulder+12*w);

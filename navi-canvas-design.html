@@ -11,7 +11,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;padding:22px}
 main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}.top-links{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
-.storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.storyboard .status{margin-top:10px}.story-video{margin-top:14px}.story-video video{display:block;width:100%;max-width:760px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.story-video a{color:var(--accent);font-weight:700}.story-video a[hidden]{display:none}.video-output-title{font-size:16px;margin:12px 0;color:var(--accent2)}.motion-output-block{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.motion-output-block h4{font-size:14px;margin:0 0 8px;color:var(--ink)}.motion-output-block video{border:1px solid var(--accent)}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.top-links{justify-content:flex-start;margin-top:12px}.back{display:inline-block;margin-top:0}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
+.storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.locked-timeline{margin-top:14px}.locked-timeline[hidden]{display:none}.locked-timeline canvas{width:100%;height:auto;aspect-ratio:1/1;display:block;background:#0b141a;border:1px solid var(--line);border-radius:12px}.locked-timeline input[type=range]{width:100%;accent-color:var(--accent);direction:ltr;min-height:28px}.locked-timeline .actions{align-items:center}.locked-timeline output{font-variant-numeric:tabular-nums;color:var(--accent2)}.storyboard .status{margin-top:10px}.story-video{margin-top:14px}.story-video video{display:block;width:100%;max-width:760px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.story-video a{color:var(--accent);font-weight:700}.story-video a[hidden]{display:none}.video-output-title{font-size:16px;margin:12px 0;color:var(--accent2)}.motion-output-block{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.motion-output-block h4{font-size:14px;margin:0 0 8px;color:var(--ink)}.motion-output-block video{border:1px solid var(--accent)}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.top-links{justify-content:flex-start;margin-top:12px}.back{display:inline-block;margin-top:0}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
 .hand-motion-test{margin-top:18px}.hand-motion-test .hint{max-width:900px}.hand-motion-test .storyboard-grid{margin-top:12px}.storyboard-base img{display:block;width:100%;max-width:360px;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:12px;margin:10px auto}
 
 </style></head>
@@ -30,12 +30,17 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </div>
 <section class="panel storyboard">
  <h2>۳. ساخت توالی صحنه‌ها</h2>
- <p class="hint">یک اتفاق چندمرحله‌ای بنویس. NAVI ابتدا سوژه‌ها و محیط ثابت را از موضوع تشخیص می‌دهد و فقط یک‌بار می‌سازد؛ سپس تغییرات هر صحنه را جداگانه طراحی می‌کند و روی همان تصویر پایه می‌گذارد. این آزمایش مستقل است و به استودیوی ویدیوی اصلی وصل نیست.</p>
+ <p class="hint">یک اتفاق چندمرحله‌ای بنویس. NAVI ابتدا سوژه‌ها و محیط ثابت را از موضوع تشخیص می‌دهد و فقط یک‌بار می‌سازد؛ سپس اشیای متغیر و مسیر حرکت دست‌ها را برای هر صحنه چهارثانیه‌ای مشخص می‌کند. پیش‌نمایش و خروجی ویدیو از همان محیط و شخصیت قفل‌شده رسم می‌شوند. این آزمایش مستقل است و به استودیوی ویدیوی اصلی وصل نیست.</p>
  <textarea id="storyPrompt" maxlength="1800" placeholder="مثلاً: یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد."></textarea>
  <div class="examples"><button class="secondary" data-story-prompt="یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد." >کاشت نهال</button></div>
  <div class="actions"><button id="buildStoryboard">ساخت صحنه‌ها با NAVI</button></div>
  <div class="story-video"><h3 class="video-output-title">پیش‌نمایش خروجی ویدیو</h3><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی اصلی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video><div id="motionOutputBlock" class="motion-output-block"><h4>نسخه دوم: حرکت ملایم سوژه اصلی</h4><div id="storyboardMotionStatus" class="status" aria-live="polite">ابتدا ویدیوی اصلی را بساز؛ سپس حرکت ملایم سوژه اصلی را بساز.</div><video id="storyboardMotionVideoPreview" controls playsinline hidden></video><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div></div>
  <div id="storyboardStatus" class="status" aria-live="polite">موضوع یا اتفاق چندمرحله‌ای دلخواهت را بنویس.</div>
+ <div id="lockedTimeline" class="locked-timeline" hidden>
+  <canvas id="storyboardLiveCanvas" width="1000" height="1000" aria-label="پیش‌نمایش متحرک صحنه‌ها"></canvas>
+  <div class="actions"><button id="storyboardPlay" type="button">پخش توالی</button><button id="storyboardRestart" class="secondary" type="button">از ابتدا</button><output id="storyboardClock" aria-live="off"></output></div>
+  <input id="storyboardSeek" type="range" min="0" max="0" value="0" step="0.05" aria-label="زمان صحنه‌ها">
+ </div>
  <div class="storyboard-base"><p class="small">تصویر پایه مشترک سوژه‌ها و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه سوژه‌ها و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
   <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
 </section>
@@ -65,6 +70,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
+<script src="canvas-storyboard-motion.js"></script>
 <script>
 (()=>{'use strict';
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
@@ -332,13 +338,23 @@ function validateVisualPlan(plan){
  if(!plan.composition||typeof plan.composition!=='object')throw new Error('راهبرد ترکیب‌بندی NAVI ناقص است.');
  return plan;
 }
+// Backend returns the provider diagnostic even if its own HTTP status is 502.
+function naviRequestError(response,data,fallback){
+ const d=data?.details||data?.diagnostic||data?.errorDetails||data||{};
+ const code=typeof d.code==='string'?d.code:typeof data?.code==='string'?data.code:'';
+ const status=Number(d.httpStatus||data?.httpStatus||response.status);
+ const message=typeof data?.error==='string'?data.error:typeof data?.diagnostic==='string'?data.diagnostic:fallback;
+ const limited=status===429||/RATE_LIMIT|DAILY_QUOTA|QUOTA_EXHAUSTED/.test(code)||/سهمیه.*(?:پایان|محدودیت)|محدودیت درخواست/.test(message);
+ const err=new Error(message);err.providerLimited=limited;err.code=code;err.requestId=d.requestId||data?.requestId||'';err.retryAfter=d.retryAfter||data?.retryAfter||'';
+ return err;
+}
 async function requestNaviAnalysis(userPrompt,auth,qualityCorrection='',animalPrompt=null){
  let correction=String(qualityCorrection||'');
  for(let attempt=0;attempt<2;attempt++){
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:makeAnalysisInstruction(userPrompt,correction),page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
-  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست موضوع را تجزیه کند.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست موضوع را تجزیه کند.');
   try{
    const plan=extractVisualPlan(data);
    if(!plan)throw new Error('NAVI به‌جای نقشهٔ اجزای صحنه، JSON معتبر تحویل نداد.');
@@ -866,7 +882,7 @@ async function requestCanvasCode(message,auth){
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست کد طراحی را تولید کند.');
+ if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست کد طراحی را تولید کند.');
  let code=String(data.reply||'').trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
  if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('پاسخ NAVI کد JavaScript مستقیم و قابل اجرا نبود.');
  return code;
@@ -904,52 +920,103 @@ function setStoryboardStatus(message,kind=''){storyboardStatus.textContent=messa
 const makeStoryboardVideo=document.getElementById('makeStoryboardVideo'),storyboardVideoStatus=document.getElementById('storyboardVideoStatus'),storyboardVideoPreview=document.getElementById('storyboardVideoPreview'),downloadStoryboardVideo=document.getElementById('downloadStoryboardVideo');
 const storyboardMotionStatus=document.getElementById('storyboardMotionStatus'),storyboardMotionVideoPreview=document.getElementById('storyboardMotionVideoPreview'),downloadStoryboardMotionVideo=document.getElementById('downloadStoryboardMotionVideo');
 let storyboardVideoUrl=null,storyboardMotionVideoUrl=null,storyboardBackgroundCanvas=null,storyboardCharacterCanvas=null;
+const StoryMotion=window.NavaStoryboardMotion;
+let lockedStoryBase=null,storyAssets=new Map(),timelineTime=0,timelinePlaying=false,timelineRAF=0,timelineLast=0,storyboardEncoding=false;
+const timeline=document.getElementById('lockedTimeline'),timelineCanvas=document.getElementById('storyboardLiveCanvas'),timelineCtx=timelineCanvas.getContext('2d'),timelinePlay=document.getElementById('storyboardPlay'),timelineRestart=document.getElementById('storyboardRestart'),timelineSeek=document.getElementById('storyboardSeek'),timelineClock=document.getElementById('storyboardClock');
+function paintStoryboardAt(ctx,seconds,alternate=false){
+ const info=StoryMotion.timeInfo(seconds,storyboardImageFrames.length),frame=storyboardImageFrames[info.index];
+ if(!lockedStoryBase||!frame)return;
+ const drift=alternate&&!frame.props.length&&!frame.actorMotions.length?Math.sin(info.seconds*1.35)*4:0;
+ StoryMotion.drawFrame(ctx,lockedStoryBase,frame,info.progress,drift);
+}
+function updateTimeline(){
+ if(!storyboardImageFrames.length||!lockedStoryBase)return;
+ const info=StoryMotion.timeInfo(timelineTime,storyboardImageFrames.length);
+ timeline.hidden=false;timelineSeek.max=info.total;timelineSeek.value=info.seconds;
+ timelineClock.textContent='صحنه '+(storyboardImageFrames[info.index].index+1)+' | '+info.seconds.toFixed(1)+' / '+info.total+' ثانیه';
+ paintStoryboardAt(timelineCtx,info.seconds);
+}
+function stopTimeline(){timelinePlaying=false;cancelAnimationFrame(timelineRAF);timelineLast=0;timelinePlay.textContent='پخش توالی';}
+function advanceTimeline(now){
+ if(!timelinePlaying)return;
+ if(timelineLast)timelineTime+=Math.min(.1,(now-timelineLast)/1000);
+ timelineLast=now;
+ if(timelineTime>=storyboardImageFrames.length*StoryMotion.SECONDS){timelineTime=storyboardImageFrames.length*StoryMotion.SECONDS;stopTimeline();updateTimeline();return;}
+ updateTimeline();timelineRAF=requestAnimationFrame(advanceTimeline);
+}
+timelinePlay.addEventListener('click',()=>{
+ if(timelinePlaying){stopTimeline();return;}
+ if(timelineTime>=storyboardImageFrames.length*StoryMotion.SECONDS)timelineTime=0;
+ timelinePlaying=true;timelineLast=0;timelinePlay.textContent='توقف';timelineRAF=requestAnimationFrame(advanceTimeline);
+});
+timelineRestart.addEventListener('click',()=>{stopTimeline();timelineTime=0;updateTimeline()});
+timelineSeek.addEventListener('input',()=>{stopTimeline();timelineTime=Number(timelineSeek.value);updateTimeline()});
+function storyLimitMessage(err){
+ const retry=/^\d+$/.test(String(err.retryAfter||''))?' حدود '+err.retryAfter+' ثانیه دیگر تلاش کن.':' کمی بعد دوباره تلاش کن.';
+ return 'سرویس مدل به محدودیت درخواست رسیده است؛ درخواست‌های خودکار متوقف شدند.'+retry+(err.requestId?' شناسه پیگیری: '+err.requestId:'');
+}
+async function exportStoryboardWebM(alternate,progress){
+ const c=document.createElement('canvas');c.width=c.height=540;
+ const cx=c.getContext('2d',{alpha:false});
+ if(typeof c.captureStream!=='function'||typeof MediaRecorder==='undefined')throw Error('مرورگر رمزگذار ویدیویی سازگار ندارد.');
+ const type=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!type)throw Error('مرورگر خروجی WebM را پشتیبانی نمی‌کند.');
+ paintStoryboardAt(cx,0,alternate);
+ const stream=c.captureStream(30),chunks=[],recorder=new MediaRecorder(stream,{mimeType:type});
+ const total=storyboardImageFrames.length*StoryMotion.SECONDS;
+ let timer;
+ try{
+  const result=new Promise((resolve,reject)=>{
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   recorder.onerror=e=>reject(e.error||Error('ضبط ویدیو ناموفق بود.'));
+   recorder.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});blob.size?resolve(blob):reject(Error('فایل ویدیو خالی است.'))};
+   recorder.start();
+   const start=performance.now();
+   timer=setInterval(()=>{try{const seconds=Math.min(total,(performance.now()-start)/1000);paintStoryboardAt(cx,seconds,alternate);progress(seconds/total);if(seconds>=total){clearInterval(timer);recorder.stop()}}catch(error){clearInterval(timer);if(recorder.state!=='inactive')recorder.stop();reject(error)}},1000/30);
+  });
+  return await result;
+ }finally{clearInterval(timer);if(recorder.state!=='inactive')recorder.stop();stream.getTracks().forEach(t=>t.stop());}
+}
 function setStoryboardMotionStatus(message,kind=''){storyboardMotionStatus.textContent=message;storyboardMotionStatus.className='status '+kind}
 function setStoryboardVideoStatus(message,kind=''){storyboardVideoStatus.textContent=message;storyboardVideoStatus.className='status '+kind}
 async function renderStoryboardVideo(animateChef=false){
- if(storyboardImageFrames.length<2){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
- const MB=window.Mediabunny;
- if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){setStoryboardVideoStatus('موتور ساخت ویدیو بارگذاری نشده است؛ صفحه را تازه‌سازی کن.','error');return}
- makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;if(!animateChef){downloadStoryboardVideo.hidden=true;storyboardVideoPreview.hidden=true;}
- let output=null,source=null;
+ if(storyboardImageFrames.length<2||!lockedStoryBase){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
+ if(storyboardEncoding)return;
+ storyboardEncoding=true;stopTimeline();buildStoryboard.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;
+ const statusFn=animateChef?setStoryboardMotionStatus:setStoryboardVideoStatus;
+ const progress=p=>statusFn('در حال ساخت ویدیو: '+Math.round(p*100)+'٪');
+ let output=null,source=null,blob,extension='webm';
  try{
-  if(animateChef)setStoryboardMotionStatus('در حال ساخت نسخه دوم با حرکت ملایم سوژه اصلی...');else setStoryboardVideoStatus('در حال آماده‌سازی تصاویر صحنه‌ها...');
-  const overlays=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از لایه‌های صحنه بارگذاری نشد.'));image.src=frame.overlayUrl})));
-  if(!storyboardBackgroundCanvas||!storyboardCharacterCanvas)throw new Error('لایه‌های مستقل سوژه و محیط آماده نیستند.');
-  const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=storyboardImageFrames.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
-  const quality=new MB.Quality({bitrate:1400000});
-  let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
-  const isMp4=codec==='avc';
-  if(!isMp4)codec=await MB.getFirstEncodableVideoCodec(['vp9'],{width,height,frameRate:fps,quality});
-  if(!codec)throw new Error('این مرورگر رمزگذار ویدیویی سازگار ندارد.');
-  output=new MB.Output({format:isMp4?new MB.Mp4OutputFormat({fastStart:'in-memory'}):new MB.WebMOutputFormat(),target:new MB.BufferTarget()});
-  const frameCanvas=document.createElement('canvas');frameCanvas.width=width;frameCanvas.height=height;
-  const frameCtx=frameCanvas.getContext('2d',{alpha:false});
-  source=new MB.CanvasSource(frameCanvas,{codec,quality,latencyMode:'quality',hardwareAcceleration:'prefer-hardware'});
-  output.addVideoTrack(source,{frameRate:fps});await output.start();
-  const paint=(image,zoom,alpha=1)=>{const drawSize=width*zoom,offset=(width-drawSize)/2;frameCtx.globalAlpha=alpha;frameCtx.drawImage(image,offset,offset,drawSize,drawSize);frameCtx.globalAlpha=1};
-  for(let frame=0;frame<totalFrames;frame++){
-   const seconds=frame/fps,index=Math.min(storyboardImageFrames.length-1,Math.floor(seconds/sceneDuration)),local=seconds-index*sceneDuration;
-   const progress=Math.min(1,local/sceneDuration),zoom=1+.035*progress,drawSize=width*zoom,offset=(width-drawSize)/2;
-   frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);
-   frameCtx.drawImage(storyboardBackgroundCanvas,offset,offset,drawSize,drawSize);
-   const drift=animateChef?Math.sin(seconds*1.35)*4:0;
-   frameCtx.drawImage(storyboardCharacterCanvas,offset+drift,offset,drawSize,drawSize);
-   frameCtx.drawImage(overlays[index],offset,offset,drawSize,drawSize);
-   if(index<overlays.length-1&&local>sceneDuration-transitionDuration){const blend=(local-(sceneDuration-transitionDuration))/transitionDuration;frameCtx.globalAlpha=Math.max(0,Math.min(1,blend));frameCtx.drawImage(overlays[index+1],offset,offset,drawSize,drawSize);frameCtx.globalAlpha=1;}
-   await source.add(frame/fps,1/fps,{keyFrame:frame%fps===0});
-   if(frame%18===0){const progress='در حال ساخت ویدیو: '+Math.round((frame+1)/totalFrames*100)+'٪';if(animateChef)setStoryboardMotionStatus(progress);else setStoryboardVideoStatus(progress);await new Promise(resolve=>setTimeout(resolve,0))}
+  statusFn('در حال ساخت ویدیو از همان تایم‌لاین و لایه‌های قفل‌شده...');
+  const MB=window.Mediabunny,width=540,height=540,fps=24,totalDuration=storyboardImageFrames.length*StoryMotion.SECONDS,totalFrames=totalDuration*fps;
+  if(MB?.Output&&MB?.CanvasSource&&MB?.Mp4OutputFormat&&MB?.BufferTarget){
+   try{
+    const quality=new MB.Quality({bitrate:1400000});
+    let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
+    const isMp4=codec==='avc';
+    if(!isMp4)codec=await MB.getFirstEncodableVideoCodec(['vp9'],{width,height,frameRate:fps,quality});
+    if(!codec)throw Error('رمزگذار آماده نیست.');
+    output=new MB.Output({format:isMp4?new MB.Mp4OutputFormat({fastStart:'in-memory'}):new MB.WebMOutputFormat(),target:new MB.BufferTarget()});
+    const frameCanvas=document.createElement('canvas');frameCanvas.width=width;frameCanvas.height=height;
+    const frameCtx=frameCanvas.getContext('2d',{alpha:false});
+    source=new MB.CanvasSource(frameCanvas,{codec,quality,latencyMode:'quality',hardwareAcceleration:'prefer-hardware'});
+    output.addVideoTrack(source,{frameRate:fps});await output.start();
+    for(let i=0;i<totalFrames;i++){
+     paintStoryboardAt(frameCtx,i/fps,animateChef);
+     await source.add(i/fps,1/fps,{keyFrame:i%fps===0});
+     if(i%fps===0){progress((i+1)/totalFrames);await new Promise(r=>setTimeout(r,0))}
+    }
+    source.close();source=null;await output.finalize();
+    if(!output.target.buffer?.byteLength)throw Error('فایل ویدیو خالی است.');
+    extension=isMp4?'mp4':'webm';blob=new Blob([output.target.buffer],{type:isMp4?'video/mp4':'video/webm'});
+   }catch(error){try{source?.close()}catch(_){}try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}source=null;output=null;}
   }
-  source.close();source=null;await output.finalize();
-  const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('فایل ویدیوی نهایی خالی است.');
-  const extension=isMp4?'mp4':'webm',blob=new Blob([buffer],{type:isMp4?'video/mp4':'video/webm'});
-  if(animateChef){if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;downloadStoryboardMotionVideo.href=storyboardMotionVideoUrl;downloadStoryboardMotionVideo.download='navi-subject-drift.'+extension;downloadStoryboardMotionVideo.textContent='دریافت نسخه با حرکت سوژه ('+extension.toUpperCase()+')';downloadStoryboardMotionVideo.hidden=false;setStoryboardMotionStatus('نسخه دوم با حرکت بسیار ملایم سوژه اصلی آماده شد؛ محیط ثابت است و ویدیوی اصلی محفوظ مانده.','good');}
-  else{if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;setStoryboardVideoStatus('ویدیوی یکپارچه '+storyboardImageFrames.length+' صحنه‌ای آماده شد؛ مدت تقریبی '+totalDuration+' ثانیه.','good');makePartsVideo.disabled=false;setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ حالا نسخه با حرکت ملایم سوژه را بساز.','good');}
- }catch(error){
-  try{source?.close()}catch(_){}
-  try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
-  setStoryboardVideoStatus(error.message||'ساخت ویدیوی صحنه‌ها ناموفق بود.','error');
- }finally{makeStoryboardVideo.disabled=storyboardImageFrames.length<2;makePartsVideo.disabled=storyboardImageFrames.length<2||!storyboardVideoUrl}
+  if(!blob){extension='webm';statusFn('در حال ضبط WebM در مرورگر، بدون درخواست به NAVI...');blob=await exportStoryboardWebM(animateChef,progress);}
+  if(animateChef){if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;downloadStoryboardMotionVideo.href=storyboardMotionVideoUrl;downloadStoryboardMotionVideo.download='navi-subject-motion.'+extension;downloadStoryboardMotionVideo.textContent='دریافت نسخه دوم ('+extension.toUpperCase()+')';downloadStoryboardMotionVideo.hidden=false;}
+  else{if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ نسخه دوم اختیاری است.');}
+  statusFn('ویدیوی '+storyboardImageFrames.length+' صحنه‌ای، '+(storyboardImageFrames.length*StoryMotion.SECONDS)+' ثانیه آماده شد.','good');
+ }catch(error){statusFn(error.message||'ساخت ویدیوی صحنه‌ها ناموفق بود.','error');}
+ finally{storyboardEncoding=false;buildStoryboard.disabled=false;makeStoryboardVideo.disabled=storyboardImageFrames.length<2;makePartsVideo.disabled=storyboardImageFrames.length<2||!storyboardVideoUrl}
 }
 
 function hasMotionGroup(objects){
@@ -1050,7 +1117,7 @@ async function legacyRenderStoryboardMotionVideo(){
   setStoryboardMotionStatus(error.message||'اعمال حرکت دست ناموفق بود.','error');
  }finally{makePartsVideo.disabled=!storyboardVideoUrl}
 }
-makeStoryboardVideo.addEventListener('click',renderStoryboardVideo);
+makeStoryboardVideo.addEventListener('click',()=>renderStoryboardVideo(false));
 function extractStoryboard(value,depth=0){
  if(depth>6||value==null)return null;
  if(typeof value==='object'){
@@ -1231,7 +1298,7 @@ async function requestStoryboardOutline(userPrompt,auth){
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction+repair,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
-  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
   try{
    const story=extractStoryboard(data);
    if(!story)throw new Error('ساختار نقشه داستانی NAVI قابل استخراج نیست.');
@@ -1245,14 +1312,15 @@ async function requestStoryboardOutline(userPrompt,auth){
  }
  throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
 }
-function addStoryboardFrame(scene,index,imageUrl,overlayUrl){
- storyboardImageFrames.push({scene,index,imageUrl,overlayUrl});
+function addStoryboardFrame(scene,index,imageUrl,motionFrame){
+ storyboardImageFrames.push({scene,index,imageUrl,...motionFrame});
  const card=document.createElement('article');card.className='story-frame';
  const image=document.createElement('img');image.src=imageUrl;image.alt='پیش‌نمایش '+scene.title;image.loading='eager';
  const heading=document.createElement('h3');heading.textContent='صحنه '+(index+1)+' — '+scene.title;
  const description=document.createElement('p');description.textContent=scene.action;
  const link=document.createElement('a');link.href=imageUrl;link.download='navi-story-scene-'+(index+1)+'.png';link.textContent='ذخیره این صحنه PNG';
- card.append(image,heading,description,link);storyboardFrames.append(card);
+ const jump=document.createElement('button');jump.className='secondary';jump.type='button';jump.textContent='مشاهده در تایم‌لاین';jump.onclick=()=>{stopTimeline();timelineTime=storyboardImageFrames.findIndex(f=>f.index===index)*StoryMotion.SECONDS;updateTimeline();};
+ card.append(image,heading,description,jump,link);storyboardFrames.append(card);updateTimeline();
 }
 
 function handMotionPlanContext(plan){
@@ -1317,11 +1385,12 @@ async function renderStoryboardBaseWithRetry(basePrompt,auth){
    if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=enlargeAnimalBoxes(reconcileAnimalAppearance(await requestNaviAnalysis(basePrompt,auth),basePrompt),basePrompt);}
    lastStage='تولید کد تصویر پایه';
    lastStage='تولید و رسم تصویر پایه از مسیر یکپارچه';
-    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeInstruction(basePrompt,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:animalRenderSpecs(basePlan),humanEntities:humanRenderSpecs(basePlan)})});
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeInstruction(basePrompt,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:[],humanEntities:[]})});
    const imageUrl=baseCanvas.toDataURL('image/png');
    if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر پایه شخصیت و محیط خالی است.');
    return {plan:basePlan,canvas:baseCanvas,imageUrl};
   }catch(error){
+   if(error.providerLimited)throw error;
    lastError=error;
    if(attempt<2){
     const delay=900*(attempt+1);
@@ -1332,121 +1401,93 @@ async function renderStoryboardBaseWithRetry(basePrompt,auth){
  }
  throw new Error('تصویر پایه در مرحله «'+lastStage+'» پس از 3 تلاش ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
 }
-async function renderStoryboardCharacterLayers(basePrompt,plan,auth){
- const planText=JSON.stringify(compactCanvasPlan(planForModelRendering(plan),85));
- async function makeLayer(kind){
-  const foreground=kind==='foreground';
-  const instruction=[
-   'یک لایه مستقل و شفاف Canvas در اندازه 1000×1000 تولید کن. فقط JavaScript اجرایی برگردان؛ ctx، canvas، width و height آماده‌اند.',
-   foreground
-    ? 'فقط سوژه‌های اصلی و تکرارشونده پیش‌زمینه را مطابق نقشه معنایی رسم کن؛ اگر سوژه پیش‌زمینه‌ای برای جداسازی وجود ندارد، لایه را کاملاً شفاف و خالی برگردان. محیط را رسم نکن.'
-    : 'فقط محیط و عناصر ثابت پس‌زمینه را مطابق نقشه معنایی بازسازی کن؛ سوژه‌های پیش‌زمینه را رسم نکن. ناحیه پشت سوژه‌ها را با ادامه طبیعی محیط کامل کن تا با جابه‌جایی لایه پیش‌زمینه حفره ایجاد نشود.',
-   'ترکیب این دو لایه باید تصویر پایه را بازسازی کند. مختصات، اندازه، رنگ و جای اجزا با تصویر پایه یکسان باشد. نقشه معنایی: '+planText,
-   foreground?characterRendererContract()+'\\n\\nرندر شخصیت‌ها پس از اجرای کد توسط Sandbox و بر اساس نقشه اجرا می‌شود؛ هیچ رندرر انسان یا حیوان را مستقیماً فراخوانی نکن.':'لایه پس‌زمینه شامل شخصیت انسانی یا حیوانی نیست؛ حیوان‌ها فقط در لایه پیش‌زمینه توسط Sandbox رسم می‌شوند؛ هیچ حیوانی را در محیط دوباره نکش.',
-   'شرح پایه: '+String(basePrompt||'').slice(0,1200),
-   'از Canvas API و منحنی‌های Bézier استفاده کن؛ از SVG، تصویر خارجی، شبکه، window و document استفاده نکن. فقط JavaScript اجرایی برگردان.'
-  ].join('\\n\\n');
-  const layer=document.createElement('canvas');layer.width=1000;layer.height=1000;
-   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(instruction,auth),validate:code=>{if(foreground)validateCharacterRendererUsage(code,plan)},render:code=>window.NavaCanvasCodeSandbox.render(code,layer,{animalEntities:foreground?animalRenderSpecs(plan):[],humanEntities:foreground?humanRenderSpecs(plan):[],allowSparse:foreground})});
-  const data=layer.getContext('2d').getImageData(0,0,1000,1000).data;
-  let count=0;for(let i=3;i<data.length;i+=64)if(data[i]>8)count++;
-  if(count<90&&!foreground)throw new Error('لایه محیط و پس‌زمینه تقریباً خالی است.');
-  return layer;
- }
- const [background,foreground]=await Promise.all([makeLayer('background'),makeLayer('foreground')]);
- return {background,character:foreground};
+async function renderStoryboardCharacterLayers(basePrompt,plan,auth,environment){
+ // The model's environment pixels are never requested twice. Character
+ // renderers are deterministic local assets, using the same Canvas identities.
+ const foreground=document.createElement('canvas');foreground.width=foreground.height=1000;
+ const animals=animalRenderSpecs(plan);
+ if(animals.length)await window.NavaCanvasCodeSandbox.render('ctx.clearRect(0,0,width,height)',foreground,{animalEntities:animals,humanEntities:[],allowSparse:true});
+ const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman);
+ return {background:environment,character:foreground,humans};
 }
 function makeStoryboardOverlayAnalysisPrompt(scenePrompt,basePlan){
- const anchors=(basePlan.entities||[]).map(entity=>({id:entity.id,name:entity.name,position:entity.position,depth:entity.depth,visualDescription:entity.visualDescription}));
+ const anchors=(basePlan.entities||[]).map(e=>({id:e.id,name:e.name,position:e.position,kind:e.kind}));
+ const rigs=(lockedStoryBase?.humans||[]).filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(r=>{
+  const a=r.actor,s=a.scale,h=(a.height||1)*s,w=(a.weight||1)*s,torso=78*h,body=45*w;
+  const seated=a.pose==='sit',hip=a.y-(seated?(a.seat==='ground'?12:32)*h:57*h),sy=hip-torso+12*w;
+  const world=(x,y)=>({x:Math.round(r.x+x*r.fit*2),y:Math.round(r.y+y*r.fit*2)});
+  return {actorId:r.id,leftShoulder:world(a.x-body*.42,sy),rightShoulder:world(a.x+body*.42,sy),maxReach:Math.round(torso*.86*r.fit*2),pose:a.pose};
+ });
  return [
-  'برای این صحنه فقط «لایه اتفاق متغیر» را تحلیل کن؛ تصویر پایه از قبل ساخته شده و در اختیار ترکیب‌گر است.',
-  'تصویر پایه از قبل شامل سوژه‌های ثابت و محیط اصلی داستان است. هیچ‌کدام را دوباره طراحی یا در لایه جدید وارد نکن.',
-  'فقط اشیاء، اجزاء یا تغییرات بصری‌ای را به‌عنوان entity برگردان که در همین لحظه وارد صحنه می‌شوند، جابه‌جا می‌شوند، تغییر شکل می‌دهند یا وضعیتشان عوض می‌شود. از خود کنش و موضوع کاربر تشخیص بده چه چیزهایی واقعاً متغیرند؛ هیچ شیء نمونه یا نامرتبطی اضافه نکن.',
-  'مختصات همه چیز در همان بوم 1000×1000 تصویر پایه است. جای سوژه‌ها و نشانه‌های ثابت را از نقشه پایه به‌عنوان لنگر تغییرناپذیر استفاده کن و اجزای متغیر را نسبت به آن‌ها مکان‌یابی کن.',
-  'لنگرهای تصویر پایه: '+JSON.stringify(compactCanvasPlan(anchors,100)),
-  'فقط نقشه معنایی nava.visual.scene-plan.v1 را مطابق قالب معمول تحویل بده.',
-  'اتفاق این صحنه: '+scenePrompt
- ].join('\\n\\n');
+  'فقط نقشه تغییرات همین لحظه روی تصویر پایه قفل‌شده را تولید کن؛ محیط، چهره، بدن، لباس و سوژه‌های ثابت را دوباره طراحی نکن.',
+  'خروجی فقط JSON معتبر: {"schema":"nava.visual.scene-plan.v1","entities":[{"id":"شناسه متغیر ثابت بین صحنه‌ها","name":"نام شیء متغیر","kind":"object","visualState":"وضعیت ظاهری دقیق","visualDescription":"شرح شکل و رنگ","position":{"x":0,"y":0,"width":100,"height":100},"depth":"front","motion":{"keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100,"opacity":1,"scale":1,"rotation":0}]}}],"actorMotions":[{"actorId":"شناسه انسان پایه","leftHand":[{"t":0,"x":100,"y":100},{"t":1,"x":150,"y":110}],"rightHand":[{"t":0,"x":180,"y":100},{"t":1,"x":220,"y":120}]}]}',
+  'مختصات روی بوم 1000×1000 است. position کادر اندازه طبیعی شیء؛ x و y در مسیر motion مرکز شیء است. حداقل ۲ و حداکثر ۸ نقطه با t صعودی 0 تا 1 (چهار ثانیه). برای تغییر وضعیت، ظاهر واقعی هر مرحله را در visualState مشخص کن؛ همان شیء با همان ظاهر را با id و visualState یکسان ثبت کن.',
+  'اگر دست در کنش دخیل است actorMotions را برای شناسه واقعی انسان پایه بده. leftHand و rightHand به سمت چپ و راست صفحه اشاره دارند؛ هر نقطه نزدیک شیء مرتبط و در برد دست از شانه باشد. حرکت دست و شیء را در همان زمان و مختصات هماهنگ کن. هیچ دست، بازو یا بدن را به صورت entity جدید رسم نکن. اگر دست حرکتی ندارد آن مسیر را حذف کن. اگر هیچ انسان وجود ندارد actorMotions خالی است. برای ژست خوابیده دست متحرک تعریف نکن.',
+  'لایه متغیر فقط اشیای تازه یا در حال تغییر را شامل شود؛ نه محیط و نه اشیای ثابت. اگر تنها دست‌ها تغییر می‌کنند entities می‌تواند [] باشد. از موضوع واقعی استفاده کن؛ هیچ موضوع نمونه یا آشپزخانه را تحمیل نکن. هیچ یکی از id یا نام‌های پایه را تکرار نکن.',
+  'لنگرهای ثابت: '+JSON.stringify(anchors),
+  'مفصل‌های واقعی شخصیت‌ها: '+JSON.stringify(rigs),
+  'شرح صحنه: '+String(scenePrompt||'').slice(0,4200)
+ ].join('\n\n');
 }
-function makeStoryboardOverlayInstruction(scenePrompt,overlayPlan,basePlan){
- let dynamicPlan=compactCanvasPlan(planForModelRendering(overlayPlan),110);
- let anchors=compactCanvasPlan((basePlan.entities||[]).map(entity=>({id:entity.id,name:entity.name,position:entity.position,depth:entity.depth,visualDescription:entity.visualDescription})),90);
- let planText=JSON.stringify(dynamicPlan),anchorText=JSON.stringify(anchors);
- const instruction=[
-  'تو طراح لایه‌های مستقل برای یک صحنه داستانی هستی. تصویر پایه قبلاً ساخته شده و نباید دوباره تولید شود.',
-  'فقط JavaScript اجرایی برگردان؛ بدون Markdown و توضیح. ctx، canvas، width و height آماده‌اند؛ بوم 1000×1000 و کاملاً شفاف است.',
-  'نقشه اجزای متغیر این صحنه: '+planText,
-  'لنگرهای مکانی ثابت تصویر پایه (مختصات دقیق و تغییرناپذیر): '+anchorText,
-  'فقط اجزاء متغیر و تازه همین لحظه را مطابق نقشه معنایی رسم کن؛ جای آن‌ها را نسبت به لنگرهای ثابت تصویر پایه تعیین کن.',
-  'هیچ سوژه تکرارشونده، شخصیت، شیء ثابت یا عنصر محیطی موجود در تصویر پایه را دوباره رسم نکن؛ این پیکسل‌ها از قبل وجود دارند و تکرارشان باعث دوگانگی می‌شود.',
-  'پس‌زمینه را رنگ‌آمیزی نکن و هیچ مستطیل یا سطح پوشاننده‌ای نکش. فقط اشیای متغیر را با آلفای طبیعی روی بوم شفاف رسم کن تا بعداً روی تصویر پایه ترکیب شوند.',
-  'فرم واقعی و قابل‌شناسایی اشیاء، حجم، رنگ، نور و سایه را با Canvas API و منحنی‌های Bézier بساز؛ از نمادهای هندسی ساده به‌جای سوژه واقعی استفاده نکن. تمام اجزا باید داخل قاب باشند.',
-  characterRendererContract(),
-  'اتفاق دقیق این لایه: '+String(scenePrompt||'').slice(0,1600)
- ].join('\\n\\n');
- if(instruction.length>10800){
-  dynamicPlan=compactCanvasPlan(planForModelRendering(overlayPlan),65);planText=JSON.stringify(dynamicPlan);
-  anchors=compactCanvasPlan((basePlan.entities||[]).map(entity=>({id:entity.id,name:entity.name,position:entity.position,depth:entity.depth})),55);anchorText=JSON.stringify(anchors);
- }
- const compactInstruction=instruction.length>10800?[
-  'فقط JavaScript اجرایی Canvas برگردان؛ بوم شفاف 1000×1000 است.',
-  'فقط لایه متغیر این صحنه را رسم کن؛ سوژه‌های ثابت و محیط را دوباره نکش.',
-  'نقشه لایه متغیر: '+planText,
-  'مختصات لنگرهای ثابت تصویر پایه: '+anchorText,
-  'فقط عناصر متغیر ضروری را با فرم واقعی و در جای درست نسبت به لنگرهای ثابت رسم کن؛ هیچ مثال یا شیء نامرتبطی اضافه نکن.',
-  characterRendererContract(),
-  'کنش: '+String(scenePrompt||'').slice(0,1000)
- ].join('\\n\\n'):instruction;
- if(compactInstruction.length>11800)throw new Error('لایه متغیر صحنه بیش از ظرفیت پیام NAVI است.');
- return compactInstruction;
+function makeStoryboardOverlayInstruction(slots){
+ return [
+  'یک اطلس اشیای متغیر مستقل و شفاف Canvas در اندازه 1000×1000 تولید کن؛ فقط JavaScript اجرایی برگردان. ctx, canvas, width, height آماده‌اند.',
+  'هر شیء فقط در کادر position خودش (خانه مستقل اطلس) از مرکز و با اندازه مناسب رسم شود. هیچ شیء بیرون کادر، پس‌زمینه، زمین، انسان، دست، بازو یا سایه سراسری نکش. اطلس فقط دارایی مستقل است، نه ترکیب نهایی صحنه. شیء را با فرم طبیعی، جزئیات، رنگ و حجم مطابق توصیف رسم کن.',
+  'گونه‌های انسان/حیوان توسط موتور اختصاصی روی خانه خودشان اضافه می‌شوند؛ در کد مدل رسم نکن.',
+  'فقط این دارایی‌ها: '+JSON.stringify(compactCanvasPlan(planForModelRendering({entities:slots}),150)),
+  characterRendererContract()
+ ].join('\n\n');
+}
+async function requestStoryboardDelta(scenePrompt,basePlan,auth){
+ const message=makeStoryboardOverlayAnalysisPrompt(scenePrompt,basePlan);
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
+ let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه تغییرات خوانده نشد.')}
+ if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw naviRequestError(response,data,'تحلیل تغییرات صحنه ناموفق بود.');
+ const plan=extractVisualPlan(data);
+ return StoryMotion.validateDelta(plan,basePlan,lockedStoryBase.humans.filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(r=>r.id));
 }
 async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth,continuity,basePlan,baseCanvas){
- let lastError=null;
+ let lastError=null,overlayPlan=null;
  for(let attempt=0;attempt<3;attempt++){
-  const attemptLabel=attempt===0?'':(' — تلاش خودکار '+(attempt+1)+' از 3');
-  setStoryboardStatus('در حال ساخت لایه اتفاق صحنه '+(index+1)+' از '+total+' — '+scene.title+attemptLabel);
-  const isolatedCanvas=document.createElement('canvas');
-  isolatedCanvas.width=1000;isolatedCanvas.height=1000;
+  setStoryboardStatus('در حال ساخت حرکت صحنه '+(index+1)+' از '+total+' — '+scene.title+(attempt?' — اصلاح '+attempt:''));
   try{
-   let prompt=scenePrompt;
-   if(lastError){
-    prompt+=[
-     'اصلاح خودکار صحنه '+(index+1)+': تلاش قبلی در تحلیل یا تولید لایه شفاف شکست خورد.',
-     'شرح خطای قبلی: '+String(lastError.message||lastError).slice(0,450),
-     'فقط همان لایه متغیر را اصلاح کن؛ سوژه‌ها و محیط ثابت تصویر پایه را تغییر نده و دوباره رسم نکن.'
-    ].join('\\n\\n');
+   if(!overlayPlan)overlayPlan=await requestStoryboardDelta(scenePrompt+(lastError?'\nاصلاح خودکار صحنه؛ فقط همان لایه متغیر را اصلاح کن: '+lastError.message:''),basePlan,auth);
+   const missing=overlayPlan.entities.filter(e=>!storyAssets.has(StoryMotion.assetKey(e)));
+   if(missing.length){
+    const slots=StoryMotion.atlasLayout(missing).map(({motion,...e})=>e),atlasPlan={entities:slots,relations:[]};
+    const atlas=document.createElement('canvas');atlas.width=atlas.height=1000;
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardOverlayInstruction(slots),auth),validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:humanRenderSpecs(atlasPlan),allowSparse:true})});
+    const sprites=slots.map((slot,i)=>[StoryMotion.assetKey(missing[i]),StoryMotion.cutSprite(atlas,slot)]);
+    for(const [key,image] of sprites)storyAssets.set(key,image);
    }
-   const overlayPrompt=makeStoryboardOverlayAnalysisPrompt(prompt,basePlan);
-   const overlayPlan=await requestNaviAnalysis(overlayPrompt,auth);
-   const fixedIds=new Set(basePlan.entities.map(entity=>entity.id));
-   if(overlayPlan.entities.some(entity=>(isAnimalEntity(entity)||isHumanEntity(entity))&&fixedIds.has(entity.id)))throw new Error('لایه متغیر شخصیت ثابت تصویر پایه را تکرار کرده است.');
-   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardOverlayInstruction(prompt,overlayPlan,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,overlayPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,isolatedCanvas,{animalEntities:animalRenderSpecs(overlayPlan),humanEntities:humanRenderSpecs(overlayPlan),allowSparse:true})});
-   const composedCanvas=document.createElement('canvas');composedCanvas.width=1000;composedCanvas.height=1000;
-   const composedContext=composedCanvas.getContext('2d');
-   if(storyboardBackgroundCanvas&&storyboardCharacterCanvas){composedContext.drawImage(storyboardBackgroundCanvas,0,0);composedContext.drawImage(storyboardCharacterCanvas,0,0)}else composedContext.drawImage(baseCanvas,0,0);
-   composedContext.drawImage(isolatedCanvas,0,0);
-   const imageUrl=composedCanvas.toDataURL('image/png');
-   if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر ترکیبی این صحنه خالی تولید شد.');
-   addStoryboardFrame(scene,index,imageUrl,isolatedCanvas.toDataURL('image/png'));
+   const frame={props:overlayPlan.entities.map(entity=>({entity,image:storyAssets.get(StoryMotion.assetKey(entity))})),actorMotions:overlayPlan.actorMotions};
+   const composedCanvas=document.createElement('canvas');composedCanvas.width=composedCanvas.height=1000;
+   StoryMotion.drawFrame(composedCanvas.getContext('2d'),lockedStoryBase,frame,.65);
+   addStoryboardFrame(scene,index,composedCanvas.toDataURL('image/png'),frame);
    return true;
   }catch(error){
+   if(error.providerLimited)throw error;
    lastError=error;
-   if(attempt<2)setStoryboardStatus('لایه صحنه '+(index+1)+' خطا داشت؛ NAVI همان لایه را خودکار اصلاح می‌کند ('+(attempt+1)+' از 2)...');
+   if(attempt<2)setStoryboardStatus('لایه صحنه '+(index+1)+' خطا داشت؛ NAVI همان لایه را خودکار اصلاح می‌کند.');
   }
  }
  throw new Error('پس از 3 تلاش، لایه صحنه '+(index+1)+' ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
 }
+
 buildStoryboard.addEventListener('click',async()=>{
  const rawPrompt=storyPromptEl.value.trim();
  if(!rawPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
  const userPrompt=withCharacterIdentity(rawPrompt);
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
+ stopTimeline();timeline.hidden=true;timelineTime=0;lockedStoryBase=null;storyAssets=new Map();
  buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBackgroundCanvas=null;storyboardCharacterCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;downloadStoryboardMotionVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=null;
  if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=null;
  setStoryboardMotionStatus('ابتدا صحنه‌ها را بساز و ویدیوی اصلی را ترکیب کن.');
  try{
   setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
-  const story=await requestStoryboardOutline(userPrompt,auth);
+  const localOutline=StoryMotion.explicitOutline(rawPrompt);
+  const story=localOutline?validateStoryboard(localOutline):await requestStoryboardOutline(userPrompt,auth);
   storyboardContract.textContent=JSON.stringify(story,null,2);
   const continuity=story.continuity.slice(0,2200);
   const basePrompt=[
@@ -1460,11 +1501,12 @@ buildStoryboard.addEventListener('click',async()=>{
   ].join('\\n\\n');
   const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth);
   storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan;
-  setStoryboardStatus('در حال جداسازی سوژه‌های پیش‌زمینه از محیط برای حرکت مستقل...');
-  const separated=await renderStoryboardCharacterLayers(basePrompt,baseAsset.plan,auth);
+  setStoryboardStatus('در حال قفل هویت و ساخت لایه‌های مستقل شخصیت...');
+  const separated=await renderStoryboardCharacterLayers(basePrompt,baseAsset.plan,auth,baseAsset.canvas);
+  lockedStoryBase={environment:separated.background,foreground:separated.character,humans:separated.humans};
   storyboardBackgroundCanvas=separated.background;storyboardCharacterCanvas=separated.character;
   const separatedPreview=document.createElement('canvas');separatedPreview.width=1000;separatedPreview.height=1000;
-  const separatedContext=separatedPreview.getContext('2d');separatedContext.drawImage(storyboardBackgroundCanvas,0,0);separatedContext.drawImage(storyboardCharacterCanvas,0,0);
+  const separatedContext=separatedPreview.getContext('2d');StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0);
   storyboardBaseCanvas=separatedPreview;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;
   setStoryboardMotionStatus('پس از ساخت ویدیوی اصلی، حرکت ملایم سوژه اصلی آماده است.');storyboardBasePreview.src=separatedPreview.toDataURL('image/png');storyboardBasePreview.hidden=false;
   const failedScenes=[];
@@ -1483,6 +1525,7 @@ buildStoryboard.addEventListener('click',async()=>{
    try{
     await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas);
    }catch(sceneError){
+    if(sceneError.providerLimited)throw sceneError;
     failedScenes.push({index,title:scene.title,error:sceneError.message||String(sceneError)});
     setStoryboardStatus('لایه صحنه '+(index+1)+' پس از اصلاح خودکار هم ناموفق بود؛ بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند.','error');
    }
@@ -1494,9 +1537,14 @@ buildStoryboard.addEventListener('click',async()=>{
    const failedText=failedScenes.map(item=>'صحنه '+(item.index+1)+' («'+item.title+'»): '+item.error).join(' | ');
    setStoryboardStatus(storyboardImageFrames.length+' صحنه از '+story.scenes.length+' صحنه ساخته شد؛ '+failedScenes.length+' لایه بعد از 3 تلاش ناموفق ماند. '+failedText,'error');
   }else{
-   setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ '+storyboardImageFrames.length+' صحنه روی یک تصویر پایه مشترک ساخته شد.','good');
+   const moving=storyboardImageFrames.filter(f=>f.actorMotions.some(m=>m.leftHand?.length>1||m.rightHand?.length>1)||f.props.some(p=>p.entity.motion.keyframes.length>1)).length;
+   setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ '+storyboardImageFrames.length+' صحنه روی یک تصویر پایه مشترک ساخته شد. '+moving+' صحنه دارای مسیر حرکت است.','good');
   }
- }catch(error){setStoryboardStatus(error.message||'ساخت توالی صحنه‌ها ناموفق بود.','error')}
+ }catch(error){
+  makeStoryboardVideo.disabled=storyboardImageFrames.length<2;
+  const ready=storyboardImageFrames.length?' '+storyboardImageFrames.length+' صحنه ساخته‌شده محفوظ است.':'';
+  setStoryboardStatus((error.providerLimited?storyLimitMessage(error):error.message||'ساخت توالی صحنه‌ها ناموفق بود.')+ready,'error');
+ }
  finally{buildStoryboard.disabled=false;design.disabled=false}
 });
 document.querySelectorAll('[data-story-prompt]').forEach(button=>button.addEventListener('click',()=>{storyPromptEl.value=button.dataset.storyPrompt}));

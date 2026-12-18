@@ -84,7 +84,7 @@ test('animal renderer is loaded before sandbox; still analysis receives raw user
   assert.ok(animal>=0 && sandbox>animal);
   assert.match(html,/requestNaviAnalysis\(prompt,session,correction,rawPrompt\)/);
   assert.match(html,/animalEntities:animalRenderSpecs\(plan\)/);
-  assert.match(html,/animalEntities:animalRenderSpecs\(overlayPlan\)/);
+  assert.match(html,/animalEntities:animalRenderSpecs\(atlasPlan\)/);
 });
 
 test('Persian and English posture aliases do not silently become standing',()=>{
