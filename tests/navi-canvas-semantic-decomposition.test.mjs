@@ -75,7 +75,7 @@ test('storyboard retries a failed scene in isolation and continues with remainin
   assert.ok(mainScript.includes('اصلاح خودکار صحنه'));
   assert.ok(mainScript.includes('فقط همان لایه متغیر را اصلاح کن'));
   assert.ok(mainScript.includes('const isolatedCanvas=document.createElement(\'canvas\')'));
-  assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,isolatedCanvas)'));
+  assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,isolatedCanvas,{animalEntities:animalRenderSpecs(overlayPlan)'));
   assert.ok(mainScript.includes('composedCanvas.toDataURL(\'image/png\')'));
   assert.ok(handler.includes('const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth)'));
   assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas)'));
@@ -158,19 +158,20 @@ test('human figures support NAVI-authored articulated poses without changing pre
   assert.ok(humanRenderer.includes('options.rightLeg'));
   assert.ok(html.includes('canvas-human-figure.js'));
   assert.ok(mainScript.includes('drawHumanCharacter(ctx, options)'));
-  assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
+  assert.ok(mainScript.includes('حیوان‌ها را در کد مدل رسم نکن'));
   assert.ok(mainScript.includes('مختصات محلی 260×414'));
-  assert.ok(mainScript.includes('مختصات محلی 420×280'));
+  assert.ok(mainScript.includes('animalRenderSpecs(plan)'));
   assert.ok(mainScript.includes('characterRendererContract()'));
   assert.ok(!mainScript.includes('خودت کد ترسیم آناتومی همین صحنه را بنویس'));
 });
 
-test('semantic human and animal subjects require their dedicated renderer calls', () => {
+test('semantic human subjects require model renderer calls and animals prohibit direct calls', () => {
   assert.ok(mainScript.includes('function characterRendererRequirements(plan)'));
   assert.ok(mainScript.includes('function validateCharacterRendererUsage(code,plan)'));
   assert.ok(mainScript.includes('validateCharacterRendererUsage(code,plan)'));
   assert.ok(mainScript.includes('drawHumanCharacter\\s*\\('));
   assert.ok(mainScript.includes('drawAnimalFigure\\s*\\('));
+  assert.ok(mainScript.includes('Sandbox تنها رندرر حیوان است'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
 });
 
@@ -192,14 +193,12 @@ test('Canvas sandbox rejects partial human bodies and missing animal renders', (
   assert.ok(sandbox.includes('humanCharacterRenderer:root.NavaHumanCharacterRenderer.toString()'));
   assert.ok(sandbox.includes('بدن انسان کامل و قابل مشاهده نیست'));
   assert.ok(sandbox.includes('bounds.height<300*scale'));
-  assert.ok(sandbox.includes('animalRenderAttempts=0,animalRenderCalls=0'));
-  assert.ok(sandbox.includes('بدن کامل حیوان روی بوم دیده نمی‌شود'));
-  assert.ok(sandbox.includes('bounds.width<100*scale'));
-  assert.ok(sandbox.includes('bounds.height<70*scale'));
-  assert.ok(sandbox.includes('if(animalRenderAttempts>0)'));
-  assert.ok(sandbox.includes('for(const animal of event.data.animalEntities)'));
-  assert.ok(sandbox.includes('drawAnimalFigure(ctx,animal)'));
-  assert.ok(sandbox.includes('animalRenderCalls++'));
+  assert.ok(sandbox.includes('humanCharacterRenderer:event.data.humanCharacterRenderer'));
+  assert.ok(sandbox.includes('رندر گونهٔ حیوان خالی یا ناقص است'));
+  assert.ok(sandbox.includes('if(animalRenderAttempts)'));
+  assert.ok(sandbox.includes('for(const animal of animals)'));
+  assert.ok(sandbox.includes('renderSemanticAnimal(finalCtx,animal)'));
+  assert.ok(sandbox.includes('animalIds.has(animal.id)'));
 });
 test('animal renderer is loaded and injected into the isolated drawing worker', () => {
   assert.ok(html.includes('canvas-animal-figure.js'));
@@ -210,15 +209,15 @@ test('animal renderer is loaded and injected into the isolated drawing worker', 
   assert.ok(sandbox.includes('animalRendererBundle:event.data.animalRendererBundle'));
   assert.ok(sandbox.includes('root.NavaAnimalFigureRendererBundle'));
   assert.ok(animalRenderer.includes('root.NavaAnimalFigureRendererBundle='));
-  assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
+  assert.ok(mainScript.includes('حیوان‌ها را در کد مدل رسم نکن'));
 });
 
 test('NAVI routes character anatomy through the dedicated human and species-aware animal renderers', () => {
   assert.ok(mainScript.includes('characterRendererContract()'));
   assert.ok(mainScript.includes('drawHumanCharacter(ctx, options)'));
-  assert.ok(mainScript.includes('drawAnimalFigure(ctx, options)'));
+  assert.ok(mainScript.includes('حیوان‌ها را در کد مدل رسم نکن'));
   assert.ok(mainScript.includes('مشخصات واقعی شخصیت را از نقشه استخراج کن'));
-  assert.ok(mainScript.includes('species را از نام گونه واقعی موجودیت بگیر'));
+  assert.ok(mainScript.includes('species دقیق انگلیسی'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
   assert.ok(animalRenderer.includes('function drawHeadAndProfileDetails'));
   assert.ok(animalRenderer.includes("a.species==='fox'||a.species==='wolf'"));

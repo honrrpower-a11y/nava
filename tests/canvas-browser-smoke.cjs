@@ -1,0 +1,79 @@
+/* Real Chromium smoke test. All NAVI API responses are deterministic fixtures;
+ * no user session, provider API, or internet access is required. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const http=require('node:http');
+const os=require('node:os');
+const path=require('node:path');
+const {spawn,spawnSync}=require('node:child_process');
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const root=path.resolve(__dirname,'..');
+const files=new Set(['navi-canvas-design.html','canvas-scene-engine.js','canvas-composition-brain.js','canvas-design-pipeline.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js']);
+const bg={id:'bg',kind:'environment',name:'garden',visualDescription:'An open garden',position:{x:0,y:0,width:1000,height:1000},depth:'background',parts:[]};
+const entity=(id,name,x,y,width,height,kind='animal')=>({id,kind,name,species:kind==='animal'?name:'',visualDescription:name,position:{x,y,width,height},depth:'front',parts:['head','eyes','body','legs','hands','feet','neck','shoulders']});
+const plan=(...entities)=>({schema:'nava.visual.scene-plan.v1',subject:entities[0].name,action:{actor:entities[0].name,verb:'stand'},composition:{background:'garden'},entities:[bg,...entities],relations:entities.map(e=>({subject:e.id,object:'bg',relation:'inside'}))});
+const background='ctx.fillStyle="#eee8d7";ctx.fillRect(0,0,1000,1000);ctx.fillStyle="#8296ad";ctx.fillRect(0,0,1000,120);ctx.fillStyle="#bdceac";ctx.fillRect(0,820,1000,180);ctx.fillStyle="#3b7653";ctx.fillRect(20,140,80,600);';
+const human='drawHumanCharacter(ctx,{x:780,y:790,scale:1.15,pose:"stand",skin:"#bd8061",shirt:"#285bb1",pants:"#273441",character:{body:"average",hairStyle:"short"}});';
+async function waitFor(fn,timeout=30000){const until=Date.now()+timeout;while(Date.now()<until){const v=await fn();if(v)return v;await delay(100);}throw new Error('Timed out waiting for browser state');}
+async function main(){
+ const chrome=process.env.CHROME_BIN||['google-chrome','chromium','chromium-browser'].find(x=>spawnSync(x,['--version'],{stdio:'ignore'}).status===0);
+ assert.ok(chrome,'Chromium or Google Chrome is required');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'navi-canvas-test-'));
+ const server=http.createServer(async(req,res)=>{
+  const name=req.url.slice(1).split('?')[0];if(!files.has(name)){res.writeHead(404).end();return;}
+  res.setHeader('content-type',name.endsWith('.html')?'text/html; charset=utf-8':'application/javascript; charset=utf-8');
+  res.end(await fs.readFile(path.join(root,name)));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const proc=spawn(chrome,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore'});
+ let ws;
+ try{
+  const port=await waitFor(async()=>{try{return (await fs.readFile(path.join(dir,'DevToolsActivePort'),'utf8')).split('\n')[0]}catch{return null}});
+  const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+  const target=targets.find(t=>t.type==='page');assert.ok(target);
+  ws=new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+  let id=0;const pending=new Map(),errors=[];
+  ws.addEventListener('message',event=>{const msg=JSON.parse(event.data);if(msg.id&&pending.has(msg.id)){const {resolve,reject}=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(new Error(JSON.stringify(msg.error))):resolve(msg.result);}else if(msg.method==='Runtime.exceptionThrown'){errors.push(msg.params.exceptionDetails.text+' '+(msg.params.exceptionDetails.exception?.description||''));}});
+  const call=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));});
+  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+  await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
+  await call('Network.setBlockedURLs',{urls:['https://*','http://github.com/*']});
+  await call('Page.addScriptToEvaluateOnNewDocument',{source:`
+   if(location.hostname==='127.0.0.1'){
+    localStorage.setItem("nava_navi_session","browser-fixture");localStorage.setItem("nava_navi_expiry",String(Date.now()+1e6));
+    window.fetch=async (url,opt)=>{const body=JSON.parse(opt.body);window.requests.push(body);const out=body.canvasCode?window.fixtureCode:JSON.stringify(window.fixturePlans[Math.min(window.analysisCalls++,window.fixturePlans.length-1)]);return {ok:true,status:200,json:async()=>({success:true,reply:out})};};
+   }`});
+  await call('Page.navigate',{url:origin+'/navi-canvas-design.html'});
+  await waitFor(()=>evaluate('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox'));
+  const run=async(prompt,plans,code,ids)=>{
+   await evaluate(`(()=>{window.fixturePlans=${JSON.stringify(plans)};window.fixtureCode=${JSON.stringify(code)};window.analysisCalls=0;window.requests=[];document.querySelector("#prompt").value=${JSON.stringify(prompt)};document.querySelector("#design").click()})()`);
+   await waitFor(()=>evaluate('!document.querySelector("#design").disabled'),45000);
+   const msg=await evaluate('document.querySelector("#status").textContent');
+   assert.match(msg,/کامل شد/,prompt+': '+msg+'; '+errors.join('; '));
+   const contract=await evaluate('document.querySelector("#contract").textContent');
+   for(const name of ids)assert.ok(contract.includes('"id": "'+name+'"'),name+' not in final plan');
+   console.log('PASS real browser:',prompt);
+   return contract;
+  };
+  const changed=async(x,y,w,h)=>evaluate(`(()=>{const p=document.querySelector("#art").getContext("2d").getImageData(${x},${y},${w},${h}).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i]!==238||p[i+1]!==232||p[i+2]!==215)n++;return n})()`);
+  const d1=entity('d1','dog',140,380,270,380),d2=entity('d2','dog',440,380,270,380),d3=entity('d3','dog',720,380,260,380),person=entity('person','woman',720,200,260,600,'person');
+  const contract=await run('دو سگ با یک زن',[plan(d1),plan(d1,d2,d3,person)],background+human,['d1','d2','person']);
+  assert.ok(await evaluate('window.analysisCalls')>=2,'missing count must retry analysis');
+  assert.ok(!contract.includes('"id": "d3"'));
+  assert.ok(await changed(140,380,270,380)>4000);
+  assert.ok(await changed(440,380,270,380)>4000);
+  assert.ok(await changed(730,290,240,490)>4000);
+  await run('یک مار و یک لاک‌پشت',[plan(entity('snake','snake',150,460,340,270),entity('turtle','turtle',550,460,340,270))],background+'ctx.translate(900,900);ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();',['snake','turtle']);
+  assert.ok(await changed(150,460,340,270)>2000 && await changed(550,460,340,270)>2000);
+  await run('یک زن در باغ',[plan(person)],background+human,['person']);
+  const rejected=await evaluate(`(async()=>{const c=document.createElement("canvas");c.width=c.height=1000;try{await NavaCanvasCodeSandbox.render('try{drawAnimalFigure(ctx,{species:"dog"})}catch(e){}',c,{animalEntities:[{id:"a",species:"dog",box:{x:50,y:50,width:300,height:300}}]});return "unexpected success"}catch(e){return String(e.message)}})()`);
+  assert.match(rejected,/مجاز نیست/);
+  console.log('PASS real browser: direct duplicate animal draw rejected');
+  assert.deepEqual(errors,[]);
+ }finally{
+  ws?.close();proc.kill();await new Promise(resolve=>server.close(resolve));await fs.rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});
+ }
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});
