@@ -5,7 +5,7 @@ const html = fs.readFileSync(require.resolve('../navi-canvas-design.html'), 'utf
 const helpers = html.slice(html.indexOf('function normalizeAnimalText'),html.indexOf('function makeInstruction'));
 global.window={};
 require('../navi-character-stage.js');
-const {humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage} = new Function(helpers+';return {humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage};')();
+const {humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage} = new Function(helpers+';return {humanPoseFromText,reconcileHumanPoses,humanRenderSpecs,requestedAnimalCounts,reconcileAnimalPlan,animalRenderSpecs,planForModelRendering,validateCharacterRendererUsage};')();
 const entity=(id,name,kind='animal',x=0)=>({id,name,kind,position:{x,y:200,width:200,height:200},depth:'front'});
 const background={...entity('bg','garden','environment'),visualDescription:'A park where a dog, a cat and people could play'};
 const human=entity('human','woman','person',700);
@@ -85,4 +85,39 @@ test('animal renderer is loaded before sandbox; still analysis receives raw user
   assert.match(html,/requestNaviAnalysis\(prompt,session,correction,rawPrompt\)/);
   assert.match(html,/animalEntities:animalRenderSpecs\(plan\)/);
   assert.match(html,/animalEntities:animalRenderSpecs\(overlayPlan\)/);
+});
+
+test('Persian and English posture aliases do not silently become standing',()=>{
+ for(const [pose,phrases] of Object.entries({
+  sit:['نشسته','انسان نشسته روی زمین','نشستن','sitting','seated'],
+  lie:['دراز کشیده','درازکشیده','لم داده','lying down','reclining'],
+  sleep:['خوابیده','در حال خواب','می خوابد','asleep','sleeping','lying down asleep']
+ }))for(const phrase of phrases)assert.equal(humanPoseFromText(phrase),pose,phrase);
+ for(const phrase of ['bedroom','خوابگاه','standing and sitting'])assert.equal(humanPoseFromText(phrase),null,phrase);
+});
+test('single-human rest action corrects stale standing model output; lying box fits horizontally',()=>{
+ const original={entities:[background,{...human,position:{x:350,y:180,width:220,height:620},character:{pose:'stand'}}],relations:[],action:{actor:'human',verb:'stand'}};
+ for(const [prompt,pose] of [['مرد دراز کشیده','lie'],['مرد خوابیده','sleep'],['مرد نشسته روی زمین','sit']]){
+  const fixed=reconcileHumanPoses(original,prompt);
+  const spec=humanRenderSpecs(fixed)[0];
+  assert.equal(spec.actor.pose,pose);
+  assert.equal(original.entities[1].character.pose,'stand');
+  if(pose==='sit')assert.equal(spec.actor.seat,'ground');
+  else{assert.ok(spec.box.width>=spec.box.height*1.5);assert.equal(spec.box.y+spec.box.height,800);}
+  if(pose==='sleep')assert.equal(spec.actor.eyeStyle,'closed');
+ }
+ const named={...original,action:{actor:'human',verb:'seated'},entities:[background,{...original.entities[1],visualDescription:'person sitting on a chair'}]};
+ assert.equal(humanRenderSpecs(named)[0].actor.pose,'sit');
+ assert.equal(humanRenderSpecs(named)[0].actor.seat,'chair');
+});
+test('multiple people retain their own postures and no animal posture is changed',()=>{
+ const seated={...human,id:'sit',character:{pose:'sitting',seat:'chair'}};
+ const sleeping={...human,id:'sleep',character:{pose:'sleeping'}};
+ const dog={...dogs[0],pose:'stand'};
+ const plan={entities:[background,seated,sleeping,dog],relations:[]};
+ const fixed=reconcileHumanPoses(plan,'یک نفر خوابیده و فرد دیگر نشسته است');
+ const specs=humanRenderSpecs(fixed);
+ assert.deepEqual(specs.map(e=>e.actor.pose),['sit','sleep']);
+ assert.equal(specs[0].actor.seat,'chair');
+ assert.equal(fixed.entities[3],dog);
 });

@@ -15,7 +15,7 @@
    woman:{label:'شخصیت زن',height:1,weight:1,profile:'front',mood:'happy',eyeStyle:'normal',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e',shirtColor:'#a56bb5',pantsColor:'#30334b',glasses:false,hat:false,stethoscope:false},
    older:{label:'شخصیت سالمند',height:.98,weight:1.02,profile:'front',mood:'friendly',eyeStyle:'narrow',hairStyle:'short',skinColor:'#d8ad91',hairColor:'#a1a1aa',shirtColor:'#64748b',pantsColor:'#334155',glasses:true,hat:false,stethoscope:false}
   };
-  function drawStageHuman(ctx,a,t,showLabel=true){
+  function drawStageHuman(ctx,a,t,showLabel=true,suppressShadow=false){
   function rounded(x,y,w,h,r,fill,stroke){
    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
    if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
@@ -49,14 +49,37 @@
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
    const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5);
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))));
-   const hip=floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
+   const seated=a.pose==='sit', groundSeat=seated&&a.seat==='ground';
+   const lying=a.pose==='lie'||a.pose==='sleep';
+   if(lying){
+    // Use the very same full-body painter and identity, rotated around its centre.
+    // The ground contact is drawn in world coordinates, not rotated with the body.
+    const length=leg+torso+2*head+8, clearance=Math.max(head*1.08,body*.72,32*w);
+    const headRight=a.headSide==='right', sleeping=a.pose==='sleep';
+    ctx.save();
+    ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x,floor+2,length*.5,7,0,0,Math.PI*2);ctx.fill();
+    ctx.translate(x,floor-clearance);ctx.rotate(headRight?Math.PI/2:-Math.PI/2);
+    drawStageHuman(ctx,{...a,x:0,y:length*.5,pose:'stand',phase:0,actionStarted:0,eyeStyle:sleeping?'closed':a.eyeStyle,mood:sleeping?'neutral':a.mood,talking:sleeping?false:a.talking,speaking:sleeping?false:a.speaking},0,false,true);
+    ctx.restore();
+    if(showLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';rounded(x-32,floor-clearance*2-24,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,floor-clearance*2-12);ctx.textAlign='start';}
+    return;
+   }
+   const hip=seated?floor-(groundSeat?12:32)*h:floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
-   ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x,floor+2,29*w,7,0,0,Math.PI*2);ctx.fill();
+   if(!suppressShadow){ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x+(seated&&profile?dir*14*h:0),floor+2,seated?42*w:29*w,7,0,0,Math.PI*2);ctx.fill();}
    // Legs with articulated knees and shoes.
    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=a.pantsColor||'#263449';ctx.lineWidth=12*w;
    for(const side of [-1,1]){
     const p=phase+(side===-1?0:Math.PI), sw=moving?Math.sin(p)*(a.pose==='run'?22:14):0, lift=moving?Math.max(0,Math.cos(p))*(a.pose==='run'?15:8):0;
-    const hx=x+side*7*w, kneeX=hx+sw*.48, kneeY=floor-28*h-lift*.55, footX=hx-sw*.55, footY=floor-4-lift;
+    const hx=x+side*7*w;
+    let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=hx-sw*.55,footY=floor-4-lift;
+    if(seated){
+     if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
+     else if(groundSeat){kneeX=x+side*24*h;kneeY=hip-3*h;footX=x-side*5*w;}
+     else if(profile){kneeX=hx+dir*30*h;kneeY=hip+3*h;footX=kneeX+dir*3*h;}
+     else{kneeX=hx+side*13*h;kneeY=hip+9*h;footX=kneeX;}
+     footY=floor-4;
+    }
     ctx.beginPath();ctx.moveTo(hx,hip);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
     ctx.fillStyle='#172033';rounded(footX-7,footY-3,19*w,9*w,4,'#172033');
    }
@@ -67,8 +90,17 @@
    // Arms: waving gesture is independent from walking.
    ctx.strokeStyle=a.skinColor||a.skin||'#e8b99a';ctx.lineWidth=9*w;ctx.lineCap='round';
    const wave=a.pose==='wave', armWave=wave?Math.sin(t*12)*.35:0;
+   if(seated){
+    // Elbows bend and wrists land on the lap instead of hanging at the sides.
+    for(const side of [-1,1]){
+     ctx.beginPath();ctx.moveTo(x+side*body*.42,shoulder+12*w);
+     ctx.lineTo(x+side*body*.48,shoulder+torso*.53);
+     ctx.lineTo(profile?x+dir*body*.40+side*4*w:x+side*body*.30,hip-7*h);ctx.stroke();
+    }
+   }else{
    ctx.beginPath();ctx.moveTo(x-body*.42,shoulder+12*w);ctx.lineTo(x-body*.55-(moving?swing*10:0),shoulder+43*w+(moving?swing*5:0));ctx.stroke();
    ctx.beginPath();ctx.moveTo(x+body*.42,shoulder+12*w);ctx.lineTo(x+body*.58+(wave?22:0),shoulder+43*w-(wave?25+armWave*18:0));ctx.stroke();
+   }
    // Back hair layer, head and profile nose.
    if(profile)drawHair(a,x,headY,head,true,dir);
    ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';ctx.strokeStyle='#30343b';ctx.lineWidth=1.6;

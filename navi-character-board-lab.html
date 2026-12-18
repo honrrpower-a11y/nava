@@ -508,6 +508,9 @@
           <option value="run">دویدن</option>
           <option value="jump">پریدن</option>
           <option value="wave">دست تکان دادن</option>
+          <option value="sit">نشستن</option>
+          <option value="lie">دراز کشیدن</option>
+          <option value="sleep">خوابیدن</option>
         </select>
       </div>
       <div class="grid2">
@@ -716,7 +719,7 @@
     document.getElementById(id).addEventListener('input',syncSelectedAnimalControls);
     document.getElementById(id).addEventListener('change',syncSelectedAnimalControls);
   });
-  function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('actorAction').value});}
+  function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('actorAction').value,character:{seat:'ground'}});}
   function applyAnimalActorAction(){const id=document.getElementById('animalActorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('animalAction').value});}
   function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();loadSelectedActorControls();}
   function removeSelectedAnimal(){const id=document.getElementById('animalActorSelect').value;if(!id)return;characterStage.remove(id);refreshAnimalActorSelect();loadSelectedAnimalControls();}
