@@ -53,3 +53,21 @@ test('multi-waypoint motion keeps a continuous pass through intermediate points 
  assert.ok(Math.abs(after.x-before.x)<2,'velocity should not collapse to a stop at an interior waypoint');
  assert.ok(Math.abs(Math.abs(at.rotation)-180)<1e-8,'rotation should cross the nearest 180-degree boundary');
 });
+
+test('grip paths approach from rest and return after release when no custom hand path is supplied',()=>{
+ const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
+ const tool={id:'tool',name:'hand tool',kind:'object',depth:'front',position:{x:420,y:520,width:80,height:40},supportId:'surface',visualDescription:'tool'};
+ const material={id:'material',name:'material',kind:'object',depth:'front',position:{x:530,y:520,width:60,height:40},supportId:'surface',visualDescription:'raw material'};
+ const basePlan={entities:[worktop,tool,material],relations:[]};
+ const actor={actorId:'human',leftShoulder:{x:420,y:400},rightShoulder:{x:490,y:400},restHands:{leftHand:{x:390,y:480},rightHand:{x:520,y:480}},maxReach:210};
+ const ids=['first','second','third'];
+ const make=end=>({schema:'nava.visual.storyboard-motion.v1',scenes:[
+  {id:'first',assetMotions:[{id:'tool',keyframes:[{t:0,x:460,y:540},{t:1,x:500,y:480}]}],grips:[{actorId:'human',hand:'rightHand',assetId:'tool',u:-.25,v:0,start:.2,end}]},
+  {id:'second',assetMotions:[]},{id:'third',assetMotions:[]}
+ ]});
+ const compiled=M.validateSequence(make(.7),basePlan,[worktop,tool,material],[actor],ids);
+ const hand=compiled.frames[0].actorMotions.find(x=>x.actorId==='human').rightHand;
+ assert.deepEqual(hand[0],{t:0,x:520,y:480});
+ assert.ok(M.sample(hand,.1).x<520&&M.sample(hand,.1).x>hand[1].x,'hand should approach the tool before grip begins');
+ assert.deepEqual(hand.at(-1),{x:520,y:480,t:1});
+});
