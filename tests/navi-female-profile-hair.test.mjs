@@ -7,7 +7,7 @@ const stage = readFileSync(new URL('../navi-character-stage.js', import.meta.url
 test('profile-facing female characters render a complete front crown over the forehead', () => {
   assert.ok(stage.includes('function drawFemaleProfileCrown(a,x,y,r,dir)'));
   assert.ok(stage.includes("if(profile&&a.gender==='female'&&a.hairStyle!=='bald')drawFemaleProfileCrown(a,x,headY,head,dir)"));
-  const face = stage.indexOf('facePath(x,headY,head,faceShape);ctx.fill();ctx.stroke();');
+  const face = stage.indexOf('ctx.fill();ctx.stroke();', stage.indexOf('const faceShape='));
   const crown = stage.indexOf('drawFemaleProfileCrown(a,x,headY,head,dir)');
   const eyes = stage.indexOf('const eyeY=headY-3');
   assert.ok(face >= 0 && crown > face && eyes > crown, 'crown must be painted after the face and before facial details');
