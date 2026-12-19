@@ -18,3 +18,12 @@ test('female profile eyebrows stay softly arched even when the scene mood is ser
   assert.ok(stage.includes("a.gender==='female'?(a.browStyle==='thin'?1.2:1.55)"));
   assert.ok(stage.includes("if(a.gender==='female'&&a.browStyle==='arched')"));
 });
+
+test('female profile rendering uses a softer side-face silhouette and facial features', () => {
+  assert.ok(stage.includes('function drawFemaleProfileFacePath(x,y,r,dir)'));
+  assert.ok(stage.includes("ctx.strokeStyle=femaleProfile?'rgba(92,65,57,.58)':'#30343b'"));
+  assert.ok(stage.includes("ctx.lineWidth=femaleProfile?1.05:1.6"));
+  assert.ok(stage.includes("ctx.strokeStyle='#a65f62'"));
+  assert.ok(stage.includes("if(femaleProfile){ctx.fillStyle='rgba(211,132,126,.13)'"));
+  assert.ok(stage.includes("ctx.lineWidth=femaleProfile?1.0:"));
+});
