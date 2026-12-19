@@ -393,3 +393,16 @@ test('storyboard enforces camera-facing stove front, horizontal burners, vertica
  assert.ok(mainScript.includes('مشعل‌ها فقط روی صفحه افقی بالای اجاق قرار بگیرند'));
  assert.ok(mainScript.includes('هرگز به سمت دوربین یا روی یک صفحه عمودی'));
 });
+
+
+test('cooking storyboard hard-locks the cooktop to a counter and cookware to burner contact points',()=>{
+ assert.ok(mainScript.includes('function storyboardLayout(plan,userPrompt=\'\')'));
+ assert.ok(mainScript.includes('const isCooking='));
+ assert.ok(mainScript.includes('صحنه آشپزی، صفحه کابینت پیوسته و اجاق مستقل'));
+ assert.ok(mainScript.includes('stove.supportId=cookingSurface.id'));
+ assert.ok(mainScript.includes('pan.supportId=stove.id'));
+ assert.ok(mainScript.includes('e.supportId=cookingSurface.id'));
+ assert.ok(mainScript.includes('اجاق را روی کف اتاق نگذار'));
+ assert.ok(mainScript.includes('فضای خالی زیر اشیا ممنوع'));
+ assert.ok(mainScript.includes('سایه تماس زیر لبه کابینت، اجاق و اشیای روی سطح ضروری است'));
+});
