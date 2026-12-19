@@ -35,18 +35,18 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('async function requestStoryboardOutline'));
   assert.ok(mainScript.includes('function validateStoryboard'));
   assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
-  assert.ok(mainScript.includes('قفل تداوم بصری برای تمام صحنه‌ها'));
+  assert.ok(mainScript.includes('هویت و محیط فقط یک‌بار طراحی شوند'));
   assert.ok(mainScript.includes('نمای تمام‌رخ فقط برای پرتره یا خطاب مستقیم به مخاطب است'));
   assert.ok(mainScript.includes('شخصیت باید به سمت ابزار یا هدف واقعی کنش جهت‌گیری کند'));
   assert.ok(mainScript.includes('GLOBAL STORYBOARD ASSET INVENTORY'));
-  assert.ok(mainScript.includes('همهٔ موجودیت‌های لازم برای هر مرحله باید هم‌زمان در تصویر اول حضور داشته باشند'));
-  assert.ok(mainScript.includes('نسخه دوم یا شیء تودرتو بازسازی نکن'));
+  assert.ok(mainScript.includes('همه ابزار، مواد، ظروف و هدف در قاب آغازین واضح و فقط یک نسخه باشند'));
+  assert.ok(mainScript.includes('هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز'));
   assert.ok(mainScript.includes('character.profile را بر اساس سمت هدف کنش از left یا right انتخاب کن'));
-  assert.ok(mainScript.includes('تمام سوژه‌های ثابت و محیط فقط یک‌بار طراحی می‌شوند'));
+  assert.ok(mainScript.includes('هویت و محیط فقط یک‌بار طراحی شوند'));
   assert.ok(mainScript.includes('چهره زن و مرد را با یک قالب مشترک نساز'));
   assert.ok(mainScript.includes("gender==='female'?'oval':gender==='male'?'angular'"));
   assert.ok(mainScript.includes("gender==='female'?(job==='chef'?'bun':'long')"));
-  assert.ok(mainScript.includes('صفحه مانیتور، سطح کار و ابزار اصلی باید از دید دوربین خوانا و بدون پوشیدگی بمانند'));
+  assert.ok(mainScript.includes('عامل پشت سطح کار یا در سمت عملکردی آن'));
   assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
   assert.ok(mainScript.includes('targetEntity?actionFacing:enumValue(c.profile||e.facing'));
   assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
@@ -80,86 +80,48 @@ test('storyboard scenes can be combined into one encoded video with transitions'
   assert.ok(mainScript.includes('navi-storyboard.'));
 });
 
-test('storyboard retries a failed scene in isolation and continues with remaining scenes', () => {
-  const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
-  const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
-  const handler = mainScript.slice(start, end);
-  assert.ok(mainScript.includes('async function renderStoryboardSceneWithRetry'));
-  assert.ok(mainScript.includes('for(let attempt=0;attempt<3;attempt++)'));
-  assert.ok(mainScript.includes('اصلاح خودکار صحنه'));
-  assert.ok(mainScript.includes('فقط همان لایه متغیر را اصلاح کن'));
-  assert.ok(mainScript.includes('const atlas=document.createElement(\'canvas\')'));
-  assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan)'));
-  assert.ok(mainScript.includes('composedCanvas.toDataURL(\'image/png\')'));
-  assert.ok(handler.includes('const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth)'));
-  assert.ok(handler.includes('await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas)'));
-  assert.ok(handler.includes('failedScenes.push'));
-  assert.ok(handler.includes('بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند'));
-  assert.ok(handler.includes('storyboardImageFrames.length>=2'));
-  assert.ok(!handler.includes('renderCanvasVideo'));
-  assert.ok(!handler.includes('video-studio.js'));
+test('storyboard plans all motion once and renders cached assets locally', () => {
+ const handler = mainScript.slice(mainScript.indexOf("buildStoryboard.addEventListener('click'"), mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')"));
+ assert.equal((handler.match(/requestStoryboardSequence\(story,baseAsset,auth\)/g)||[]).length,1);
+ assert.equal((handler.match(/prepareStoryboardAtlas\(sequence,auth\)/g)||[]).length,1);
+ assert.ok(handler.indexOf('prepareStoryboardAtlas(sequence,auth)')<handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
+ const renderLoop=handler.slice(handler.indexOf('for(let index=0;index<story.scenes.length;index++)'),handler.indexOf('makeStoryboardVideo.disabled=storyboardImageFrames.length<2'));
+ assert.ok(!renderLoop.includes('await '));
+ assert.ok(renderLoop.includes('failedScenes.push'));
+ assert.ok(renderLoop.includes('StoryMotion.drawFrame'));
+ assert.ok(handler.includes('storyboardImageFrames.length>=2'));
+ assert.ok(!handler.includes('renderCanvasVideo'));
+ assert.ok(!handler.includes('video-studio.js'));
 });
 
-test('storyboard first frame inventories every essential asset across the complete sequence', () => {
-  assert.ok(mainScript.includes('function makeStoryboardAssetInventory(story)'));
-  assert.ok(mainScript.includes('GLOBAL STORYBOARD ASSET INVENTORY'));
-  assert.ok(mainScript.includes('اجتماع موجودیت‌های ضروری همهٔ مراحل'));
-  assert.ok(mainScript.includes('همهٔ موجودیت‌های لازم برای هر مرحله باید هم‌زمان در تصویر اول حضور داشته باشند'));
-  assert.ok(mainScript.includes('مواد اولیه/ورودی‌ها باید همگی از ابتدا حاضر و قابل مشاهده باشند'));
-  assert.ok(mainScript.includes('ماده اولیه باید جداگانه در محل آماده‌سازی دیده شود'));
-  assert.ok(mainScript.includes("'توالی کامل مراحل برای استخراج موجودی: '+JSON.stringify(steps)"));
-  const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
-  const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
-  const handler = mainScript.slice(start, end);
-  assert.ok(handler.includes('makeStoryboardAssetInventory(story)'));
-  assert.ok(handler.indexOf('makeStoryboardAssetInventory(story)') < handler.indexOf('renderStoryboardBaseWithRetry(basePrompt,auth)'));
-  assert.ok(handler.indexOf('renderStoryboardBaseWithRetry(basePrompt,auth)') < handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
+test('storyboard base separates environment from all first-frame independent assets', () => {
+ assert.ok(mainScript.includes('GLOBAL STORYBOARD ASSET INVENTORY'));
+ assert.ok(mainScript.includes('storyboardSpriteEntities(plan)'));
+ assert.ok(mainScript.includes('storyboardRole=environment'));
+ assert.ok(mainScript.includes('storyboardRole=sprite'));
+ assert.ok(mainScript.includes('storyboardLayout(validateVisualPlan'));
+ assert.ok(mainScript.includes('supportPoint={x,y}'));
+ assert.ok(mainScript.includes('makeStoryboardEnvironmentInstruction(basePlan,sprites)'));
+ assert.ok(mainScript.includes('lockedStoryBase.props=storyboardFrameAssets(sequence.initial)'));
+ assert.ok(mainScript.includes('StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0)'));
+ assert.ok(mainScript.includes('StoryMotion.drawFrame(composedCanvas.getContext(\'2d\'),lockedStoryBase,frame,.65)'));
 });
 
-test('storyboard creates one immutable topic-driven subject/environment base and transparent action overlays', () => {
-  assert.ok(html.includes('id="storyboardBasePreview"'));
-  assert.ok(mainScript.includes('async function renderStoryboardBaseWithRetry'));
-  assert.ok(mainScript.includes('if(!basePlan){lastStage='));
-  assert.ok(mainScript.includes('const delay=900*(attempt+1)'));
-  assert.ok(mainScript.includes('مرحله «'));
-  assert.ok(mainScript.includes('پس از 3 تلاش ساخته نشد'));
-  assert.ok(mainScript.includes('function makeStoryboardOverlayAnalysisPrompt'));
-  assert.ok(mainScript.includes('function makeStoryboardOverlayInstruction'));
-  assert.ok(mainScript.includes('فقط یک‌بار تولید می‌شود'));
-  assert.ok(mainScript.includes('نقشه تغییرات همین لحظه روی تصویر پایه قفل‌شده'));
-  assert.ok(mainScript.includes('یک اطلس اشیای متغیر مستقل و شفاف Canvas در اندازه 1000×1000'));
-  assert.ok(mainScript.includes('هیچ یکی از id یا نام‌های پایه یا هم‌معنای آن‌ها را تکرار نکن'));
-  assert.ok(mainScript.includes('مفصل‌های واقعی شخصیت‌ها'));
-  assert.ok(mainScript.includes('StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0)'));
-  assert.ok(mainScript.includes('StoryMotion.drawFrame(composedCanvas.getContext(\'2d\'),lockedStoryBase,frame,.65)'));
-  const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
-  const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
-  const handler = mainScript.slice(start, end);
-  assert.equal((handler.match(/renderStoryboardBaseWithRetry\(basePrompt,auth\)/g)||[]).length, 1);
-  assert.ok(handler.indexOf('renderStoryboardBaseWithRetry(basePrompt,auth)') < handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
-  assert.ok(handler.includes('baseAsset.plan,baseAsset.canvas'));
-});
-
-test('storyboard separates generic foreground subjects from the environment for motion', () => {
-  assert.ok(html.includes('id="makePartsVideo"'));
-  assert.ok(html.includes('ساخت نسخه با حرکت ملایم سوژه اصلی'));
-  assert.ok(html.includes('id="storyboardMotionVideoPreview"'));
-  assert.ok(mainScript.includes('async function renderStoryboardCharacterLayers'));
-  assert.ok(mainScript.includes('const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman)'));
-  assert.ok(mainScript.includes('return {background:environment,character:foreground,humans}'));
-  assert.ok(mainScript.includes('storyboardBackgroundCanvas'));
-  assert.ok(mainScript.includes('storyboardCharacterCanvas'));
-  assert.ok(mainScript.includes('addStoryboardFrame(scene,index,imageUrl,motionFrame)'));
-  assert.ok(mainScript.includes('storyAssets.get(StoryMotion.assetKey(entity))'));
-  assert.ok(mainScript.includes('const drift=alternate&&!frame.props.length&&!frame.actorMotions.length'));
-  assert.ok(mainScript.includes('async function renderStoryboardMotionVideo(){return renderStoryboardVideo(true);}'));
-  assert.ok(mainScript.includes('storyboardVideoUrl=URL.createObjectURL(blob)'));
-  assert.ok(mainScript.includes('storyboardMotionVideoUrl=URL.createObjectURL(blob)'));
-  const buildStart = mainScript.indexOf("buildStoryboard.addEventListener('click'");
-  const buildEnd = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", buildStart);
-  const buildHandler = mainScript.slice(buildStart, buildEnd);
-  assert.ok(buildHandler.indexOf('renderStoryboardCharacterLayers(basePrompt,baseAsset.plan,auth,baseAsset.canvas)') < buildHandler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
-  assert.ok(!buildHandler.includes('requestChefArmMotionPlan'));
+test('storyboard batches transparent atlas generation and uses the existing safe worker', () => {
+ assert.ok(mainScript.includes('offset+=8'));
+ assert.ok(mainScript.includes('StoryMotion.assetKey'));
+ assert.ok(mainScript.includes('NavaCanvasCodeSandbox.render(code,atlas'));
+ assert.ok(mainScript.includes('auth,true)'));
+ assert.ok(worker.includes('isCanvasLayerRequest = isCanvasCodeRequest && input.canvasLayer === true'));
+ assert.ok(worker.includes('schema=nava.visual.storyboard-motion.v1'));
+ assert.ok(mainScript.includes('StoryMotion.validateSequence'));
+ assert.ok(mainScript.includes('StoryMotion.rigAnchors'));
+ assert.ok(mainScript.includes('const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman)'));
+ assert.ok(mainScript.includes('storyboardBackgroundCanvas'));
+ assert.ok(mainScript.includes('storyboardCharacterCanvas'));
+ assert.ok(mainScript.includes('async function renderStoryboardMotionVideo(){return renderStoryboardVideo(true);}'));
+ assert.ok(mainScript.includes('storyboardVideoUrl=URL.createObjectURL(blob)'));
+ assert.ok(mainScript.includes('storyboardMotionVideoUrl=URL.createObjectURL(blob)'));
 });
 
 test('the Canvas page script remains syntactically valid', () => {
@@ -272,11 +234,11 @@ test('new figure renderers and isolated sandbox remain syntactically valid', () 
 
 test('storyboard establishes functional spatial blocking and grounded object placement across topics', () => {
   assert.ok(mainScript.includes('FUNCTIONAL SPATIAL BLOCKING'));
-  assert.ok(mainScript.includes('عامل انجام‌دهنده، هدف کنش، ابزار، سطح نگهدارنده و محیط'));
-  assert.ok(mainScript.includes('کاراکتر در سمت مناسبِ کار و پشت/کنار سطح کار'));
-  assert.ok(mainScript.includes('هیچ شیء بدون تکیه‌گاه معلق نباشد'));
-  assert.ok(mainScript.includes('رابطهٔ کاراکتر↔سطح کار↔ابزار↔هدف'));
-  assert.ok(mainScript.includes('اجاق و ماهیتابه در جلوی او روی پایهٔ واقعی خود هستند'));
+  assert.ok(mainScript.includes('سطح کار، ابزار، ماده اولیه و ظرف'));
+  assert.ok(mainScript.includes('عامل پشت سطح کار یا در سمت عملکردی آن'));
+  assert.ok(mainScript.includes('نه ابزار معلق'));
+  assert.ok(mainScript.includes('هدف کار نزدیک شانه و دست'));
+  assert.ok(mainScript.includes('supportPoint={x,y}'));
 });
 
 test('storyboard locks topic-derived environment continuity and conditionally requires complete human anatomy', () => {
@@ -339,4 +301,56 @@ test('resolved female identities reject accidental masculine renderer traits', (
   assert.ok(renderer.includes("enumValue(noseCandidate,['small','straight'],'small')"));
   assert.ok(renderer.includes("enumValue(browCandidate,['thin','normal','arched'],'arched')"));
   assert.ok(renderer.includes('Character Lab imports and explicitly described traits remain authoritative'));
+});
+
+const {default: motionModule}=await import('../canvas-storyboard-motion.js');
+const {validateSequence,assetKey,gripPoint,drawFrame}=motionModule;
+const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
+const tool={id:'tool',name:'hand tool',kind:'object',depth:'front',position:{x:420,y:520,width:80,height:40},supportId:'surface',visualDescription:'tool'};
+const material={id:'material',name:'material',kind:'object',depth:'front',position:{x:530,y:520,width:60,height:40},supportId:'surface',visualDescription:'raw material'};
+const sceneIds=['first','second','third'],basePlan={entities:[worktop,tool,material],relations:[]};
+const actor={actorId:'human',leftShoulder:{x:420,y:400},rightShoulder:{x:490,y:400},maxReach:210};
+const sequenceInput=()=>({schema:'nava.visual.storyboard-motion.v1',scenes:[
+ {id:'first',assetMotions:[{id:'tool',keyframes:[{t:0,x:460,y:540},{t:1,x:500,y:480}]}],grips:[{actorId:'human',hand:'rightHand',assetId:'tool',u:-.25,v:0,start:.2,end:1}]},
+ {id:'second',assetMotions:[{id:'material',visualState:'finished',visualDescription:'finished material',stateAt:.6,keyframes:[{t:0,x:560,y:540},{t:1,x:580,y:530}]}]},
+ {id:'third',assetMotions:[]}
+]});
+const compileSequence=(raw=sequenceInput())=>validateSequence(raw,basePlan,[worktop,tool,material],[actor],sceneIds);
+test('director preserves each asset identity and carries final transforms forward without duplicate sprites',()=>{
+ const seq=compileSequence();
+ assert.equal(seq.initial.length,3);
+ assert.equal(seq.frames.length,3);
+ assert.ok(seq.frames.every(f=>f.entities.length===3&&new Set(f.entities.map(e=>e.id)).size===3));
+ const initial=seq.initial.find(e=>e.id==='tool'),moved=seq.frames[0].entities.find(e=>e.id==='tool'),persistent=seq.frames[1].entities.find(e=>e.id==='tool');
+ assert.equal(assetKey(initial),assetKey(moved));
+ assert.equal(persistent.motion.keyframes[0].x,500);
+ assert.equal(persistent.motion.keyframes[0].y,480);
+ const transformed=seq.frames[1].entities.find(e=>e.id==='material');
+ assert.equal(transformed.stateAt,.6);
+ assert.equal(transformed.previousVisual.visualDescription,'raw material');
+ assert.equal(seq.frames[2].entities.find(e=>e.id==='material').previousVisual,undefined);
+ assert.equal(seq.assets.length,4,'only one new appearance requires additional asset generation');
+});
+test('director grip shares the sampled asset coordinates and rejects unreachable interaction',()=>{
+ const seq=compileSequence(),f=seq.frames[0],g=f.grips[0],e=f.entities.find(e=>e.id==='tool');
+ assert.deepEqual(gripPoint(e,g,1),{x:480,y:480});
+ const invalid=sequenceInput();invalid.scenes[0].assetMotions[0].keyframes[1].x=950;
+ assert.throws(()=>compileSequence(invalid),/خارج از برد دست/);
+ const duplicate=sequenceInput();duplicate.newAssets=[{...tool,id:'duplicate'}];
+ assert.throws(()=>compileSequence(duplicate),/تکراری/);
+ const wrong=sequenceInput();wrong.scenes[1].id='wrong';
+ assert.throws(()=>compileSequence(wrong),/ترتیب/);
+});
+test('director draws support before its dependent prop and switches sprite at the planned time',()=>{
+ const seq=compileSequence(),calls=[],ctx={canvas:{width:1000,height:1000},save(){},restore(){},setTransform(){},clearRect(){},translate(){},rotate(){},drawImage(image){calls.push(image.id)}};
+ const image=id=>({id,width:100,height:100});
+ const base={environment:image('environment'),humans:[],props:[]};
+ const frame={props:seq.frames[1].entities.map(entity=>({entity,image:image(entity.id+'-new'),previousImage:entity.previousVisual?image(entity.id+'-old'):null}))};
+ drawFrame(ctx,base,frame,.3);
+ assert.ok(calls.indexOf('surface-new')<calls.indexOf('tool-new'));
+ assert.ok(calls.includes('material-old'));
+ assert.ok(!calls.includes('material-new'));
+ calls.length=0;drawFrame(ctx,base,frame,.8);
+ assert.ok(calls.includes('material-new'));
+ assert.ok(!calls.includes('material-old'));
 });
