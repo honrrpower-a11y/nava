@@ -27,5 +27,5 @@ test('female profile rendering uses a softer side-face silhouette and facial fea
   assert.ok(stage.includes("ctx.strokeStyle='#a65f62'"));
   assert.ok(stage.includes("if(femaleProfile){ctx.fillStyle='rgba(211,132,126,.13)'"));
   assert.ok(stage.includes("ctx.lineWidth=femaleProfile?1.0:"));
-  assert.ok(stage.includes("ctx.lineWidth=2.2*w"), 'non-female profile eye styling remains syntactically intact');
+  assert.ok(stage.includes("ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2)"), 'non-female profile eyes remain fully drawn and open');
 });
