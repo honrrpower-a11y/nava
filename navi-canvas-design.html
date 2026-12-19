@@ -604,7 +604,6 @@ function storyboardWorkSurface(plan,targetEntity,actorBox){
   const parent=byId.get(current.supportId);
   if(!parent)break;
   current=parent;
-  if(current.position?.width>=actorBox.width*1.2)return current;
  }
  return null;
 }
