@@ -40,14 +40,13 @@ function sample(keys,t){
 function entityNameTokens(value){
  const aliases={'تابه':'ماهیتابه','ماهیتابه':'ماهیتابه','frying':'pan','skillet':'pan','pan':'pan','مانیتور':'نمایشگر','صفحه':'نمایشگر','نمایشگر':'نمایشگر','screen':'display','monitor':'display','display':'display','رایانه':'کامپیوتر','کامپیوتر':'کامپیوتر','computer':'computer','pc':'computer'};
  const modifiers=new Set(['کوچک','بزرگ','خالی','پر','داغ','سرد','تمیز','کثیف','small','large','mini','empty','full','hot','cold','clean','dirty','the','a','an']);
- return String(value||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/).filter(token=>token&&!modifiers.has(token)).map(token=>aliases[token]||token);
+ return Array.from(new Set(String(value||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/).filter(token=>token&&!modifiers.has(token)).map(token=>aliases[token]||token)));
 }
 function sameFixedEntity(candidate,fixed){
  if(!candidate||!fixed)return false;
  const a=entityNameTokens(candidate.name),b=entityNameTokens(fixed.name);
  if(!a.length||!b.length)return false;
- const shared=a.filter(token=>b.includes(token));
- return shared.length>0&&shared.length/Math.min(a.length,b.length)>=.75;
+ return a.length===b.length&&a.every(token=>b.includes(token));
 }
 function validateDelta(plan,basePlan,humanIds){
  if(!plan||plan.schema!=='nava.visual.scene-plan.v1'||!Array.isArray(plan.entities)||plan.entities.length>9)throw Error('نقشه تغییرات صحنه معتبر نیست.');
