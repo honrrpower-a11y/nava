@@ -1452,12 +1452,13 @@ function storyboardLayout(plan,userPrompt=''){
  const cookingSurface=isCooking?entities.find(e=>surfacePattern.test(normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' ')))&&e.position):null;
  const stove=isCooking?entities.find(e=>stovePattern.test(normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' ')))&&e.position):null;
  if(isCooking&&(!cookingSurface||!stove))throw Error('برای صحنه آشپزی، صفحه کابینت پیوسته و اجاق مستقل با جایگاه مشخص لازم است؛ بدون سطح اتکای واقعی صحنه ساخته نمی‌شود.');
+ let pan=null;
  if(isCooking){
   // The cooktop is a built-in counter-height appliance, never a loose floor prop.
   stove.supportId=cookingSurface.id;
   stove.supportPoint={x:Math.max(cookingSurface.position.x+stove.position.width/2,Math.min(cookingSurface.position.x+cookingSurface.position.width-stove.position.width/2,stove.position.x+stove.position.width/2)),y:cookingSurface.position.y};
   stove.visualDescription=[stove.visualDescription,'اجاق صفحه‌ای توکار و هم‌سطح کابینت؛ بدنه و صفحه کاملاً عمودی و قائم، پایه/لبه پایینی دقیقاً روی سطح کابینت، نه روی کف اتاق.'].filter(Boolean).join(' ');
-  const pan=entities.find(e=>e.id!==stove.id&&panPattern.test(normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' ')))&&e.position);
+  pan=entities.find(e=>e.id!==stove.id&&panPattern.test(normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' ')))&&e.position);
   if(pan){
    pan.supportId=stove.id;
    pan.supportPoint={x:Math.max(stove.position.x+stove.position.width*.2,Math.min(stove.position.x+stove.position.width*.8,pan.position.x+pan.position.width/2)),y:stove.position.y+stove.position.height*.16};
@@ -1465,7 +1466,7 @@ function storyboardLayout(plan,userPrompt=''){
   }
   // All remaining physical cooking props rest on the same continuous counter.
   for(const e of entities){
-   if(!e.position||e===cookingSurface||e===stove||e===pan||isHumanEntity(e)||isAnimalEntity(e))continue;
+   if(!e.position||e===cookingSurface||e===stove||e===pan||isHumanEntity(e)||isAnimalEntity(e)||e.storyboardRole==='environment'||e.depth==='background'||surfacePattern.test(normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' '))))continue;
    const label=normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' '));
    if(/(?:steam|smoke|flame|fire|vapor|بخار|دود|شعله|آتش)/i.test(label))continue;
    if(e.supportId==null){
@@ -1498,6 +1499,19 @@ function storyboardLayout(plan,userPrompt=''){
   }
   visiting.delete(e.id);done.add(e.id);
  };
+ if(isCooking){
+  // Resolve support surfaces first, then calculate dependent contact points from their final positions.
+  place(cookingSurface);
+  place(stove);
+  for(const e of entities){
+   if(e.supportId===cookingSurface.id&&e!==stove){
+    e.supportPoint={x:Math.max(cookingSurface.position.x+e.position.width/2,Math.min(cookingSurface.position.x+cookingSurface.position.width-e.position.width/2,e.position.x+e.position.width/2)),y:cookingSurface.position.y};
+   }
+  }
+  if(pan){
+   pan.supportPoint={x:Math.max(stove.position.x+stove.position.width*.2,Math.min(stove.position.x+stove.position.width*.8,pan.position.x+pan.position.width/2)),y:stove.position.y+stove.position.height*.16};
+  }
+ }
  entities.forEach(place);
  return {...plan,entities};
 }
