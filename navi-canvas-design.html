@@ -580,9 +580,11 @@ function reconcileHumanIdentity(plan,rawPrompt=null){
    for(const k of ['faceShape','hairStyle','hairColor','hair','eyeStyle','noseStyle','browStyle','mouthStyle','facialHair','facialHairColor','headScale'])delete c[k];
   }
   if(gender)c.gender=gender;if(age)c.age=age;
+  c.userSpecifiedTraits={...(c.userSpecifiedTraits||{})};
   for(const k of ['faceShape','hairStyle','facialHair','hairColor']){
    const value=raw?.[k]||(!conflict?(name[k]||desc[k]):null);
    if(value)c[k]=value;
+   if(raw?.[k])c.userSpecifiedTraits[k]=true;
   }
   if(age==='older'&&!raw?.hairColor&&!name.hairColor&&(!desc.hairColor||conflict)&&(!c.hairColor||conflict||raw?.age==='older'))c.hairColor='#b4b4ba';
   if(skip)c.skipImportedIdentity=true;
@@ -638,17 +640,17 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   // Model-generated masculine traits must not override a resolved female identity.
   // Character Lab imports and explicitly described traits remain authoritative.
   const femaleDefaults=gender==='female'&&!imported;
-  const requestedFace=imported?.faceShape||(!c.identityCorrected?named.faceShape:null)||(!c.identityCorrected?desc.faceShape:null);
+  const requestedFace=imported?.faceShape||(c.userSpecifiedTraits?.faceShape?c.faceShape:null);
   const faceCandidate=requestedFace||(c.identityResolved?c.faceShape:null)||(!c.identityCorrected?c.faceShape:null);
   const faceShape=femaleDefaults&&!requestedFace
    ?enumValue(faceCandidate,['oval','round','heart'],'oval')
    :enumValue(imported?.faceShape||(c.identityResolved?c.faceShape:null)||(!c.identityCorrected?named.faceShape:null)||(!incompatiblePreset?c.faceShape:null)||(!c.identityCorrected?desc.faceShape:null),shapes,variation&&age==='adult'?shapes[hash%shapes.length]:defaultShape);
   const defaultHair=age==='older'?(gender==='female'?'bun':'receding'):gender==='female'?(job==='chef'?'bun':'long'):base.hairStyle;
-  const requestedHair=imported?.hairStyle||(!c.identityCorrected?named.hairStyle:null)||(!c.identityCorrected?desc.hairStyle:null);
+  const requestedHair=imported?.hairStyle||(c.userSpecifiedTraits?.hairStyle?c.hairStyle:null);
   const chosenHair=femaleDefaults&&!requestedHair?defaultHair:(requestedHair||(c.identityResolved?c.hairStyle:null)||(!c.identityCorrected?c.hairStyle:null)||(!incompatiblePreset?c.hairStyle:null));
   const normalizedHair=femaleDefaults&&!requestedHair&&['bald','receding','spiky','short'].includes(chosenHair)?defaultHair:chosenHair;
   const hairStyle=enumValue(({bob:'long',braid:'long',ponytail:'bun'})[normalizedHair]||normalizedHair,['short','long','curly','bun','spiky','bald','receding'],defaultHair);
-  const requestedFacialHair=imported?.facialHair||(!c.identityCorrected?named.facialHair:null)||(!c.identityCorrected?desc.facialHair:null);
+  const requestedFacialHair=imported?.facialHair||(c.userSpecifiedTraits?.facialHair?c.facialHair:null);
   const facialHair=femaleDefaults&&!requestedFacialHair?'none':enumValue(requestedFacialHair||(c.identityResolved?c.facialHair:null)||(!c.identityCorrected?c.facialHair:null)||(!incompatiblePreset?c.facialHair:null),['none','mustache','beard'],age==='older'&&gender==='male'?'mustache':'none');
   const noseCandidate=c.noseStyle;
   const noseStyle=femaleDefaults&&!requestedFace?enumValue(noseCandidate,['small','straight'],'small'):enumValue(noseCandidate,['small','straight','broad','long'],age==='child'?'small':age==='older'?'long':variation?['straight','small','broad'][hash%3]:gender==='female'?'small':(base.noseStyle||'straight'));
