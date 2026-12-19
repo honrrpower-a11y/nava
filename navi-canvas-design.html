@@ -1479,13 +1479,13 @@ function makeStoryboardEnvironmentInstruction(plan,sprites){
  ].join('\n');
 }
 async function renderStoryboardBaseWithRetry(story,auth,userPrompt){
- let lastError=null,basePlan=null,lastStage='تحلیل معنایی';
+ setStoryboardStatus('در حال تحلیل یک‌باره نقشه و موجودی پایه...');
+ const basePlan=await requestStoryboardBasePlan(story,auth,userPrompt);
+ let lastError=null,lastStage='رسم محیط ثابت';
  for(let attempt=0;attempt<2;attempt++){
-  setStoryboardStatus('در حال ساخت یک‌باره نقشه و محیط ثابت'+(attempt?' — اصلاح':'')+'...');
+  setStoryboardStatus('در حال رسم محیط ثابت'+(attempt?' — اصلاح':'')+'...');
   const baseCanvas=document.createElement('canvas');baseCanvas.width=baseCanvas.height=1000;
   try{
-   if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=await requestStoryboardBasePlan(story,auth,userPrompt);}
-   lastStage='رسم محیط ثابت';
    const sprites=storyboardSpriteEntities(basePlan);
    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardEnvironmentInstruction(basePlan,sprites),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:[],humanEntities:[],allowSparse:true})});
    const pixels=baseCanvas.getContext('2d').getImageData(0,0,1000,1000).data;let opaque=0,total=0;
