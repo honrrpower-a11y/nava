@@ -38,7 +38,8 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('قفل تداوم بصری برای تمام صحنه‌ها'));
   assert.ok(mainScript.includes('نمای تمام‌رخ فقط برای پرتره یا خطاب مستقیم به مخاطب است'));
   assert.ok(mainScript.includes('شخصیت باید به سمت ابزار یا هدف واقعی کنش جهت‌گیری کند'));
-  assert.ok(mainScript.includes('ماهیتابه پیش از ریختن تخم‌مرغ، خالی باشد'));
+  assert.ok(mainScript.includes('GLOBAL STORYBOARD ASSET INVENTORY'));
+  assert.ok(mainScript.includes('همهٔ موجودیت‌های لازم برای هر مرحله باید هم‌زمان در تصویر اول حضور داشته باشند'));
   assert.ok(mainScript.includes('نسخه دوم یا شیء تودرتو بازسازی نکن'));
   assert.ok(mainScript.includes('character.profile را بر اساس سمت هدف کنش از left یا right انتخاب کن'));
   assert.ok(mainScript.includes('تمام سوژه‌های ثابت و محیط فقط یک‌بار طراحی می‌شوند'));
@@ -97,6 +98,22 @@ test('storyboard retries a failed scene in isolation and continues with remainin
   assert.ok(handler.includes('storyboardImageFrames.length>=2'));
   assert.ok(!handler.includes('renderCanvasVideo'));
   assert.ok(!handler.includes('video-studio.js'));
+});
+
+test('storyboard first frame inventories every essential asset across the complete sequence', () => {
+  assert.ok(mainScript.includes('function makeStoryboardAssetInventory(story)'));
+  assert.ok(mainScript.includes('GLOBAL STORYBOARD ASSET INVENTORY'));
+  assert.ok(mainScript.includes('اجتماع موجودیت‌های ضروری همهٔ مراحل'));
+  assert.ok(mainScript.includes('همهٔ موجودیت‌های لازم برای هر مرحله باید هم‌زمان در تصویر اول حضور داشته باشند'));
+  assert.ok(mainScript.includes('مواد اولیه/ورودی‌ها باید همگی از ابتدا حاضر و قابل مشاهده باشند'));
+  assert.ok(mainScript.includes('ماده اولیه باید جداگانه در محل آماده‌سازی دیده شود'));
+  assert.ok(mainScript.includes("'توالی کامل مراحل برای استخراج موجودی: '+JSON.stringify(steps)"));
+  const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
+  const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
+  const handler = mainScript.slice(start, end);
+  assert.ok(handler.includes('makeStoryboardAssetInventory(story)'));
+  assert.ok(handler.indexOf('makeStoryboardAssetInventory(story)') < handler.indexOf('renderStoryboardBaseWithRetry(basePrompt,auth)'));
+  assert.ok(handler.indexOf('renderStoryboardBaseWithRetry(basePrompt,auth)') < handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
 });
 
 test('storyboard creates one immutable topic-driven subject/environment base and transparent action overlays', () => {
