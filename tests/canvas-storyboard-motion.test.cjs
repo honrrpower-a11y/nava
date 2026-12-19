@@ -54,6 +54,14 @@ test('multi-waypoint motion keeps a continuous pass through intermediate points 
  assert.ok(Math.abs(M.sample(keys,.25).rotation)>170,'rotation should stay near the 180-degree boundary instead of taking the long turn through zero');
 });
 
+test('a partial scene map is rejected so it cannot silently render an incomplete sequence',()=>{
+ const ids=['first','second','third'];
+ const incomplete={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[
+  {id:'first',assetMotions:[],actorMotions:[],grips:[]},
+  {id:'third',assetMotions:[],actorMotions:[],grips:[]}
+ ]};
+ assert.throws(()=>M.validateSequence(incomplete,{entities:[],relations:[]},[],[],ids),/همه صحنه‌ها را یک‌جا/);
+});
 test('grip paths approach from rest and return after release when no custom hand path is supplied',()=>{
  const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
  const tool={id:'tool',name:'hand tool',kind:'object',depth:'front',position:{x:420,y:520,width:80,height:40},supportId:'surface',visualDescription:'tool'};
