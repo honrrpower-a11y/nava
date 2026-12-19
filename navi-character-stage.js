@@ -35,6 +35,29 @@
    ctx.bezierCurveTo(x+r*1.16,y-r*.57,x+r*.83,y-r*1.18,x,y-r*1.10);
    ctx.closePath();ctx.fill();
   }
+  // Profile-facing women need a visible front crown as well as the rear hair mass.
+  // The old profile path painted only the back silhouette before the face, leaving
+  // the forehead almost bare and making long-haired women look bald.
+  function drawFemaleProfileCrown(a,x,y,r,dir){
+   ctx.save();
+   ctx.fillStyle=a.hairColor||a.hair||'#292524';
+   ctx.beginPath();
+   ctx.moveTo(x-dir*r*.98,y+r*.10);
+   ctx.bezierCurveTo(x-dir*r*1.10,y-r*.58,x-dir*r*.62,y-r*1.10,x,y-r*1.12);
+   ctx.bezierCurveTo(x+dir*r*.62,y-r*1.10,x+dir*r*1.06,y-r*.56,x+dir*r*.94,y-r*.08);
+   ctx.quadraticCurveTo(x+dir*r*.72,y-r*.27,x+dir*r*.48,y-r*.43);
+   ctx.quadraticCurveTo(x+dir*r*.25,y-r*.63,x+dir*r*.03,y-r*.73);
+   ctx.quadraticCurveTo(x-dir*r*.32,y-r*.61,x-dir*r*.60,y-r*.30);
+   ctx.quadraticCurveTo(x-dir*r*.82,y-r*.08,x-dir*r*.98,y+r*.10);
+   ctx.closePath();ctx.fill();
+   // A narrow swept fringe makes the hairline deliberate without covering the eye.
+   ctx.beginPath();
+   ctx.moveTo(x-dir*r*.18,y-r*.70);
+   ctx.quadraticCurveTo(x+dir*r*.18,y-r*.78,x+dir*r*.48,y-r*.43);
+   ctx.quadraticCurveTo(x+dir*r*.28,y-r*.49,x+dir*r*.08,y-r*.46);
+   ctx.closePath();ctx.fill();
+   ctx.restore();
+  }
   function drawHair(a,x,y,r,profile,dir){
    if(a.hairStyle==='bald')return;
    ctx.fillStyle=a.hairColor||a.hair||'#292524';
@@ -229,6 +252,7 @@
    ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';ctx.strokeStyle='#30343b';ctx.lineWidth=1.6;
    const faceShape=a.faceShape||'oval';
    facePath(x,headY,head,faceShape);ctx.fill();ctx.stroke();
+   if(profile&&a.gender==='female'&&a.hairStyle!=='bald')drawFemaleProfileCrown(a,x,headY,head,dir);
    if(profile){
     const noseTip=a.noseStyle==='long'?1.23:a.noseStyle==='small'?1.04:a.noseStyle==='broad'?1.16:1.12;
     const noseBase=faceShape==='long'?.72:.78;
@@ -245,8 +269,9 @@
     if(blink||a.eyeStyle==='closed'){ctx.strokeStyle='#263449';ctx.lineWidth=2.2*w;ctx.beginPath();ctx.moveTo(ex-4*w,eyeY);ctx.quadraticCurveTo(ex,eyeY+(a.mood==='sad'?2:0),ex+4*w,eyeY);ctx.stroke();}
     else if(a.eyeStyle==='happy'||a.mood==='happy'){ctx.strokeStyle='#263449';ctx.lineWidth=2.2*w;ctx.beginPath();ctx.arc(ex,eyeY+2,5*w,Math.PI*1.1,Math.PI*1.9);ctx.stroke();}
     else{const rx=a.eyeStyle==='big'?6*w:5*w, ry=a.eyeStyle==='narrow'?2.8*w:4.7*w;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#263449';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=a.eyeColor||'#4b3b32';ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,2.7*w,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,1.55*w,0,Math.PI*2);ctx.fill();}
-    ctx.strokeStyle=a.hairColor||'#292524';ctx.lineWidth=a.browStyle==='bushy'?3.3:a.browStyle==='thin'?1.3:a.mood==='serious'||a.mood==='focused'?2.8:1.8;ctx.beginPath();
-    if(a.mood==='serious'||a.mood==='focused'){ctx.moveTo(ex-5*w,eyeY-8*w);ctx.lineTo(ex+5*w,eyeY-5*w);}
+    ctx.strokeStyle=a.hairColor||'#292524';ctx.lineWidth=a.gender==='female'?(a.browStyle==='thin'?1.2:1.55):a.browStyle==='bushy'?3.3:a.browStyle==='thin'?1.3:a.mood==='serious'||a.mood==='focused'?2.8:1.8;ctx.beginPath();
+    if(a.gender==='female'&&a.browStyle==='arched'){ctx.moveTo(ex-5*w,eyeY-6*w);ctx.quadraticCurveTo(ex,eyeY-11*w,ex+5*w,eyeY-7*w);}
+    else if(a.mood==='serious'||a.mood==='focused'){ctx.moveTo(ex-5*w,eyeY-8*w);ctx.lineTo(ex+5*w,eyeY-5*w);}
     else if(a.mood==='sad'){ctx.moveTo(ex-5*w,eyeY-5*w);ctx.lineTo(ex+5*w,eyeY-8*w);}
     else if(a.browStyle==='arched'){ctx.moveTo(ex-5*w,eyeY-6*w);ctx.quadraticCurveTo(ex,eyeY-11*w,ex+5*w,eyeY-7*w);}
     else{ctx.moveTo(ex-5*w,eyeY-7*w);ctx.lineTo(ex+5*w,eyeY-8*w);}
