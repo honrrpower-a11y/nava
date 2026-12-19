@@ -300,3 +300,17 @@ test('storyboard outline uses isolated structured graphic routing and repairs mi
   assert.ok(worker.includes('graphicDesignPlan: isGraphicDesignPlanRequest,'));
   assert.ok(!worker.includes('graphicTest: isGraphicTestRequest || isGraphicDesignPlanRequest'));
 });
+
+
+test('resolved female identities reject accidental masculine renderer traits', () => {
+  const rendererStart = mainScript.indexOf('function humanRenderSpecs');
+  const rendererEnd = mainScript.indexOf('const animalAspectCache', rendererStart);
+  const renderer = mainScript.slice(rendererStart, rendererEnd);
+  assert.ok(renderer.includes("const femaleDefaults=gender==='female'&&!imported"));
+  assert.ok(renderer.includes("enumValue(faceCandidate,['oval','round','heart'],'oval')"));
+  assert.ok(renderer.includes("['bald','receding','spiky','short'].includes(chosenHair)?defaultHair"));
+  assert.ok(renderer.includes("femaleDefaults&&!requestedFacialHair?'none'"));
+  assert.ok(renderer.includes("enumValue(noseCandidate,['small','straight'],'small')"));
+  assert.ok(renderer.includes("enumValue(browCandidate,['thin','normal','arched'],'arched')"));
+  assert.ok(renderer.includes('Character Lab imports and explicitly described traits remain authoritative'));
+});
