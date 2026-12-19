@@ -270,6 +270,15 @@ test('new figure renderers and isolated sandbox remain syntactically valid', () 
   assert.doesNotThrow(() => new Function(sandbox));
 });
 
+test('storyboard establishes functional spatial blocking and grounded object placement across topics', () => {
+  assert.ok(mainScript.includes('FUNCTIONAL SPATIAL BLOCKING'));
+  assert.ok(mainScript.includes('عامل انجام‌دهنده، هدف کنش، ابزار، سطح نگهدارنده و محیط'));
+  assert.ok(mainScript.includes('کاراکتر در سمت مناسبِ کار و پشت/کنار سطح کار'));
+  assert.ok(mainScript.includes('هیچ شیء بدون تکیه‌گاه معلق نباشد'));
+  assert.ok(mainScript.includes('رابطهٔ کاراکتر↔سطح کار↔ابزار↔هدف'));
+  assert.ok(mainScript.includes('اجاق و ماهیتابه در جلوی او روی پایهٔ واقعی خود هستند'));
+});
+
 test('storyboard locks topic-derived environment continuity and conditionally requires complete human anatomy', () => {
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
   assert.ok(mainScript.includes('محیط را فقط از موضوع واقعی استخراج کن'));
