@@ -27,6 +27,8 @@ test('only dynamic entities and known actors can enter an action layer; hand-onl
  assert.equal(M.validateDelta(plan([], [hand]),base,['p']).actorMotions.length,1);
  assert.throws(()=>M.validateDelta(plan([{...prop,id:'p'}]),base,['p']),/تکراری/);
  assert.throws(()=>M.validateDelta(plan([{...prop,name:'garden'}]),base,['p']),/تکراری/);
+ assert.throws(()=>M.validateDelta(plan([{...prop,name:'ماهیتابه کوچک'}]),{entities:[{id:'pan-base',name:'ماهیتابه',kind:'object'}]},['p']),/هم‌معنای/);
+ assert.throws(()=>M.validateDelta(plan([{...prop,name:'small frying pan'}]),{entities:[{id:'pan-base',name:'pan',kind:'object'}]},['p']),/هم‌معنای/);
  assert.throws(()=>M.validateDelta(plan([{...prop,kind:'background'}]),base,['p']),/محیط ثابت/);
  assert.throws(()=>M.validateDelta(plan([], [{...hand,actorId:'unknown'}]),base,['p']),/شناسه/);
  assert.throws(()=>M.validateDelta(plan([], [{...hand,leftHand:[{t:0,x:-1,y:200}]}]),base,['p']),/مختصات/);
