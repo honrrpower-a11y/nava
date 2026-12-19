@@ -608,7 +608,7 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   const sceneEntities=Array.isArray(plan?.entities)?plan.entities:[];
   const targetEntity=sceneEntities.find(item=>item!==e&&!isHumanEntity(item)&&item.position&&targetNorm&&normalizeAnimalText([item.id,item.name,item.visualDescription].join(' ')).includes(targetNorm))
    ||(/مانیتور|نمایشگر|صفحه|monitor|display|screen|computer/i.test(actionTarget)?sceneEntities.find(item=>item!==e&&!isHumanEntity(item)&&item.position&&/مانیتور|نمایشگر|صفحه|monitor|display|screen/i.test(normalizeAnimalText([item.name,item.kind,item.visualDescription].join(' ')))):null);
-  const targetIsDisplay=Boolean(targetEntity&&/مانیتور|نمایشگر|صفحه|monitor|display|screen/i.test(normalizeAnimalText([targetEntity.name,targetEntity.kind,targetEntity.visualDescription].join(' '))));
+  const targetIsDisplay=Boolean(targetEntity&&/مانیتور|نمایشگر|صفحه|monitor|display|screen|computer|pc|کامپیوتر|رایانه/i.test(normalizeAnimalText([targetEntity.name,targetEntity.kind,targetEntity.visualDescription,actionTarget].join(' '))));
   if(targetIsDisplay){
    const tp=targetEntity.position,actorCenter=box.x+box.width/2,targetCenter=tp.x+tp.width/2,gap=Math.max(18,box.width*.06);
    const placeRight=actorCenter>targetCenter,preferred=placeRight?tp.x+tp.width+gap:tp.x-box.width-gap,alternate=placeRight?tp.x-box.width-gap:tp.x+tp.width+gap;
