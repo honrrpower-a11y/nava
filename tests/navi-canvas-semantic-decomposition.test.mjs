@@ -111,7 +111,7 @@ test('storyboard creates one immutable topic-driven subject/environment base and
   assert.ok(mainScript.includes('فقط یک‌بار تولید می‌شود'));
   assert.ok(mainScript.includes('نقشه تغییرات همین لحظه روی تصویر پایه قفل‌شده'));
   assert.ok(mainScript.includes('یک اطلس اشیای متغیر مستقل و شفاف Canvas در اندازه 1000×1000'));
-  assert.ok(mainScript.includes('هیچ یکی از id یا نام‌های پایه را تکرار نکن'));
+  assert.ok(mainScript.includes('هیچ یکی از id یا نام‌های پایه یا هم‌معنای آن‌ها را تکرار نکن'));
   assert.ok(mainScript.includes('مفصل‌های واقعی شخصیت‌ها'));
   assert.ok(mainScript.includes('StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0)'));
   assert.ok(mainScript.includes('StoryMotion.drawFrame(composedCanvas.getContext(\'2d\'),lockedStoryBase,frame,.65)'));
