@@ -36,7 +36,17 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('function validateStoryboard'));
   assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
   assert.ok(mainScript.includes('قفل تداوم بصری برای تمام صحنه‌ها'));
+  assert.ok(mainScript.includes('نمای تمام‌رخ فقط برای پرتره یا خطاب مستقیم به مخاطب است'));
+  assert.ok(mainScript.includes('شخصیت باید به سمت ابزار یا هدف واقعی کنش جهت‌گیری کند'));
+  assert.ok(mainScript.includes('ماهیتابه پیش از ریختن تخم‌مرغ، خالی باشد'));
+  assert.ok(mainScript.includes('نسخه دوم یا شیء تودرتو بازسازی نکن'));
+  assert.ok(mainScript.includes('character.profile را بر اساس سمت هدف کنش از left یا right انتخاب کن'));
   assert.ok(mainScript.includes('تمام سوژه‌های ثابت و محیط فقط یک‌بار طراحی می‌شوند'));
+  assert.ok(mainScript.includes('چهره زن و مرد را با یک قالب مشترک نساز'));
+  assert.ok(mainScript.includes('صفحه مانیتور، سطح کار و ابزار اصلی باید از دید دوربین خوانا و بدون پوشیدگی بمانند'));
+  assert.ok(mainScript.includes('const torsoWidth=profile?body*.68:body'));
+  assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
+  assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
   assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
 });
 
