@@ -887,8 +887,21 @@ function reconcileAnimalAppearance(plan,rawPrompt=''){
   return {...e,...appearance,animalAppearanceResolved:true};
  })};
 }
+function uniqueAnimalRenderEntities(entities,isAnimal){
+ const all=Array.isArray(entities)?entities:[];
+ const used=new Set(all.filter(entity=>!isAnimal(entity)).map(entity=>String(entity?.id||'').trim()).filter(Boolean));
+ let animalIndex=0;
+ return all.filter(isAnimal).map(entity=>{
+  animalIndex++;
+  const base=String(entity?.id||'').trim()||'animal-'+animalIndex;
+  let id=base,suffix=2;
+  while(used.has(id))id=base+'-'+suffix++;
+  used.add(id);
+  return {...entity,id};
+ });
+}
 function animalRenderSpecs(plan){
- return (plan?.entities||[]).filter(isAnimalEntity).map(e=>{
+ return uniqueAnimalRenderEntities(plan?.entities,isAnimalEntity).map(e=>{
   const species=animalEntitySpecies(e);
   if(!species)throw new Error('گونهٔ حیوان در موتور فعلی پشتیبانی نمی‌شود: '+(e.species||e.name||e.kind||'نامشخص'));
   const box=e.position;
