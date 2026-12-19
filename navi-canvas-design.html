@@ -580,9 +580,11 @@ function reconcileHumanIdentity(plan,rawPrompt=null){
    for(const k of ['faceShape','hairStyle','hairColor','hair','eyeStyle','noseStyle','browStyle','mouthStyle','facialHair','facialHairColor','headScale'])delete c[k];
   }
   if(gender)c.gender=gender;if(age)c.age=age;
+  c.userSpecifiedTraits={...(c.userSpecifiedTraits||{})};
   for(const k of ['faceShape','hairStyle','facialHair','hairColor']){
    const value=raw?.[k]||(!conflict?(name[k]||desc[k]):null);
    if(value)c[k]=value;
+   if(raw?.[k])c.userSpecifiedTraits[k]=true;
   }
   if(age==='older'&&!raw?.hairColor&&!name.hairColor&&(!desc.hairColor||conflict)&&(!c.hairColor||conflict||raw?.age==='older'))c.hairColor='#b4b4ba';
   if(skip)c.skipImportedIdentity=true;
@@ -635,13 +637,25 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   const variation=index>0&&people.length>1&&(gender==='androgynous'||people.slice(0,index).some(p=>{const h=humanIdentityHints(p.name);return (p.character?.gender||h.gender||'androgynous')===gender&&(p.character?.age||h.age||'adult')===age;}));
   const defaultShape=age==='child'?'round':age==='older'?(gender==='female'?'oval':'long'):gender==='female'?'oval':gender==='male'?'angular':(base.faceShape||'oval');
   const shapes=['oval','round','angular','long','heart'];
-  const faceShape=enumValue(imported?.faceShape||(c.identityResolved?c.faceShape:null)||(!c.identityCorrected?named.faceShape:null)||(!incompatiblePreset?c.faceShape:null)||(!c.identityCorrected?desc.faceShape:null),shapes,variation&&age==='adult'?shapes[hash%shapes.length]:defaultShape);
+  // Model-generated masculine traits must not override a resolved female identity.
+  // Character Lab imports and explicitly described traits remain authoritative.
+  const femaleDefaults=gender==='female'&&!imported;
+  const requestedFace=imported?.faceShape||(c.userSpecifiedTraits?.faceShape?c.faceShape:null);
+  const faceCandidate=requestedFace||(c.identityResolved?c.faceShape:null)||(!c.identityCorrected?c.faceShape:null);
+  const faceShape=femaleDefaults&&!requestedFace
+   ?enumValue(faceCandidate,['oval','round','heart'],'oval')
+   :enumValue(imported?.faceShape||(c.identityResolved?c.faceShape:null)||(!c.identityCorrected?named.faceShape:null)||(!incompatiblePreset?c.faceShape:null)||(!c.identityCorrected?desc.faceShape:null),shapes,variation&&age==='adult'?shapes[hash%shapes.length]:defaultShape);
   const defaultHair=age==='older'?(gender==='female'?'bun':'receding'):gender==='female'?(job==='chef'?'bun':'long'):base.hairStyle;
-  const chosenHair=imported?.hairStyle||(c.identityResolved?c.hairStyle:null)||(!c.identityCorrected?named.hairStyle:null)||(!incompatiblePreset?c.hairStyle:null)||(!c.identityCorrected?desc.hairStyle:null);
-  const hairStyle=enumValue(({bob:'long',braid:'long',ponytail:'bun'})[chosenHair]||chosenHair,['short','long','curly','bun','spiky','bald','receding'],defaultHair);
-  const facialHair=enumValue(imported?.facialHair||(c.identityResolved?c.facialHair:null)||(!c.identityCorrected?named.facialHair:null)||(!incompatiblePreset?c.facialHair:null)||(!c.identityCorrected?desc.facialHair:null),['none','mustache','beard'],age==='older'&&gender==='male'?'mustache':'none');
-  const noseStyle=enumValue(c.noseStyle,['small','straight','broad','long'],age==='child'?'small':age==='older'?'long':variation?['straight','small','broad'][hash%3]:gender==='female'?'small':(base.noseStyle||'straight'));
-  const browStyle=enumValue(c.browStyle,['thin','normal','bushy','arched'],age==='older'?'bushy':variation?['normal','thin','arched'][hash%3]:gender==='female'?'arched':(base.browStyle||'normal'));
+  const requestedHair=imported?.hairStyle||(c.userSpecifiedTraits?.hairStyle?c.hairStyle:null);
+  const chosenHair=femaleDefaults&&!requestedHair?defaultHair:(requestedHair||(c.identityResolved?c.hairStyle:null)||(!c.identityCorrected?c.hairStyle:null)||(!incompatiblePreset?c.hairStyle:null));
+  const normalizedHair=femaleDefaults&&!requestedHair&&['bald','receding','spiky','short'].includes(chosenHair)?defaultHair:chosenHair;
+  const hairStyle=enumValue(({bob:'long',braid:'long',ponytail:'bun'})[normalizedHair]||normalizedHair,['short','long','curly','bun','spiky','bald','receding'],defaultHair);
+  const requestedFacialHair=imported?.facialHair||(c.userSpecifiedTraits?.facialHair?c.facialHair:null);
+  const facialHair=femaleDefaults&&!requestedFacialHair?'none':enumValue(requestedFacialHair||(c.identityResolved?c.facialHair:null)||(!c.identityCorrected?c.facialHair:null)||(!incompatiblePreset?c.facialHair:null),['none','mustache','beard'],age==='older'&&gender==='male'?'mustache':'none');
+  const noseCandidate=c.noseStyle;
+  const noseStyle=femaleDefaults&&!requestedFace?enumValue(noseCandidate,['small','straight'],'small'):enumValue(noseCandidate,['small','straight','broad','long'],age==='child'?'small':age==='older'?'long':variation?['straight','small','broad'][hash%3]:gender==='female'?'small':(base.noseStyle||'straight'));
+  const browCandidate=c.browStyle;
+  const browStyle=femaleDefaults&&!requestedFace?enumValue(browCandidate,['thin','normal','arched'],'arched'):enumValue(browCandidate,['thin','normal','bushy','arched'],age==='older'?'bushy':variation?['normal','thin','arched'][hash%3]:gender==='female'?'arched':(base.browStyle||'normal'));
   const mouthStyle=enumValue(c.mouthStyle,['small','normal','wide'],age==='child'?'small':variation?['small','normal','wide'][hash%3]:base.mouthStyle||'normal');
   const stature={short:.87,average:1,tall:1.13}[c.stature]??1;
   const body={slim:.83,average:1,athletic:1.12,broad:1.22,heavy:1.28}[c.body]??1;
