@@ -73,12 +73,131 @@ function validateDelta(plan,basePlan,humanIds){
  });
  return {...plan,entities,actorMotions};
 }
+/* One compact director contract for a complete sequence. Base inventory is
+ * immutable; only its pose/state changes, and omitted assets persist. */
+function initialAsset(e,opacity=1){
+ const p=e.position;
+ return {...e,motion:{keyframes:[{t:0,x:p.x+p.width/2,y:p.y+p.height/2,opacity,scale:1,rotation:0}]}};
+}
+function validAssetBox(p){
+ return p&&finite(p.x,0,999)&&finite(p.y,0,999)&&finite(p.width,1,1000-p.x)&&finite(p.height,1,1000-p.y);
+}
+function rigAnchors(r){
+ const a=r.actor,s=a.scale,h=(a.height||1)*s,w=(a.weight||1)*s,torso=78*h,body=45*w;
+ const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
+ const torsoCenter=a.x+(profile?dir*body*.10:0),offset=profile?body*.68*.18:body*.42;
+ const moving=a.pose==='walk'||a.pose==='run',phase=r.time*(a.pose==='run'?11:6.5)+a.phase;
+ const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((r.time-a.actionStarted)*5))*18:Math.sin(r.time*2.5)*1.5);
+ const hip=a.y-(a.pose==='sit'?(a.seat==='ground'?12:32)*h:57*h+bob),sy=hip-torso+12*w;
+ const world=(x,y)=>({x:r.x+x*r.fit*2,y:r.y+y*r.fit*2});
+ return {actorId:r.id,leftShoulder:world(torsoCenter-offset,sy),rightShoulder:world(torsoCenter+offset,sy),maxReach:(torso*.86-.01)*r.fit*2,pose:a.pose,profile:a.profile};
+}
+function clampHand(p,shoulder,reach){
+ const dx=p.x-shoulder.x,dy=p.y-shoulder.y,d=Math.hypot(dx,dy);
+ const ratio=d>reach?reach/d:1;
+ return {...p,x:shoulder.x+dx*ratio,y:shoulder.y+dy*ratio};
+}
+function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
+ if(!raw||raw.schema!=='nava.visual.storyboard-motion.v1'||!Array.isArray(raw.scenes)||raw.scenes.length!==sceneIds.length)throw Error('نقشه حرکت باید همه صحنه‌ها را یک‌جا داشته باشد.');
+ const anchors=new Map(rigs.map(r=>[r.actorId,r])),baseIds=new Set(basePlan.entities.map(e=>e.id));
+ const known=new Map(sprites.map(e=>[e.id,initialAsset(e)])),initial=[...known.values()],all=[...initial];
+ // New assets are reserved for genuinely new matter/effects, initially hidden.
+ const newcomers=raw.newAssets??[];
+ if(!Array.isArray(newcomers)||newcomers.length>6)throw Error('موجودی جدید بیش از ظرفیت نقشه است.');
+ for(const e of newcomers){
+  if(!e||typeof e.id!=='string'||!e.id.trim()||known.has(e.id)||baseIds.has(e.id)||typeof e.name!=='string'||!e.name.trim()||typeof e.visualDescription!=='string'||!e.visualDescription.trim()||!validAssetBox(e.position)||!['object','effect'].includes(e.kind)||!['back','middle','front'].includes(e.depth)||[...basePlan.entities,...known.values()].some(f=>sameFixedEntity(e,f)))throw Error('دارایی تازه نامعتبر یا تکراری است.');
+  const item=initialAsset(e,0);known.set(e.id,item);
+ }
+ const frames=[],priorHands=new Map();
+ for(let index=0;index<sceneIds.length;index++){
+  const scene=raw.scenes[index];
+  if(!scene||scene.id!==sceneIds[index])throw Error('شناسه یا ترتیب صحنه حرکت معتبر نیست.');
+  const changes=scene.assetMotions??[],motions=scene.actorMotions??[],grips=scene.grips??[];
+  if(!Array.isArray(changes)||changes.length>known.size||!Array.isArray(motions)||motions.length>anchors.size||!Array.isArray(grips)||grips.length>anchors.size*2)throw Error('تعداد تغییرات یا مسیرها نامعتبر است.');
+  const touched=new Set();
+  for(const delta of changes){
+   const old=known.get(delta?.id);
+   if(!old||touched.has(delta.id))throw Error('شناسه دارایی متحرک نامعتبر یا تکراری است: '+delta?.id);
+   touched.add(delta.id);
+   const prev=old.motion.keyframes.at(-1),state=delta.visualState??old.visualState;
+   const changed=state!==old.visualState;
+   if(changed&&(typeof state!=='string'||!state.trim()||state.length>100||typeof delta.visualDescription!=='string'||!delta.visualDescription.trim()))throw Error('برای تغییر ظاهر، نام وضعیت و توصیف جدید لازم است: '+old.name);
+   const keys=track(delta.keyframes,{...prev},{x:[0,1000],y:[0,1000],opacity:[0,1],scale:[.25,2],rotation:[-180,180]});
+   // Keep the frame boundary continuous; appearance can change between stages.
+   if(keys[0].t>0)keys.unshift({...prev,t:0});
+   else if(index>0||baseIds.has(old.id))keys[0]={...prev,t:0};
+   const stateAt=delta.stateAt??0;
+   if(changed&&!finite(stateAt,0,1))throw Error('زمان تغییر ظاهر نامعتبر است.');
+   const next={...old,...(changed?{previousVisual:old,stateAt}:{}),visualState:state,visualDescription:changed?delta.visualDescription:old.visualDescription,depth:['back','middle','front'].includes(delta.depth)?delta.depth:old.depth,motion:{keyframes:keys}};
+   known.set(old.id,next);
+  }
+  // No repeated copies: every known asset is represented once, including
+  // stationary/hidden assets. Atlas keys exclude coordinates and keyframes.
+  const entities=[...known.values()].map(e=>touched.has(e.id)?e:{...e,motion:{keyframes:[{...e.motion.keyframes.at(-1),t:0}]}});
+  const byId=new Map(entities.map(e=>[e.id,e]));
+  const actorMotions=new Map(),claimed=new Set();
+  for(const m of motions){
+   const anchor=anchors.get(m?.actorId);
+   if(!anchor||actorMotions.has(m.actorId))throw Error('شناسه حرکت انسان نامعتبر است.');
+   const result={actorId:m.actorId};
+   for(const hand of ['leftHand','rightHand'])if(m[hand]!=null){
+    if(!Array.isArray(m[hand])||m[hand].some(k=>!finite(k?.x,0,1000)||!finite(k?.y,0,1000)))throw Error('مختصات دست نامعتبر است.');
+    const shoulder=anchor[hand==='leftHand'?'leftShoulder':'rightShoulder'];
+    result[hand]=track(m[hand],{x:0,y:0},{x:[0,1000],y:[0,1000]}).map(p=>clampHand(p,shoulder,anchor.maxReach));
+   }
+   actorMotions.set(m.actorId,result);
+  }
+  // A grip samples the very same asset transform as its drawing. The hand
+  // stays on the local grip point even when the object rotates or scales.
+  for(const g of grips){
+   const anchor=anchors.get(g?.actorId),entity=byId.get(g?.assetId),hand=g?.hand,key=g?.actorId+'|'+hand;
+   if(!anchor||!entity||!['leftHand','rightHand'].includes(hand)||claimed.has(key)||!finite(g.u,-.5,.5)||!finite(g.v,-.5,.5))throw Error('اتصال دست به دارایی نامعتبر است.');
+   claimed.add(key);
+   const start=g.start??0,end=g.end??1;
+   if(!finite(start,0,1)||!finite(end,0,1)||end<=start)throw Error('بازه گرفتن ابزار معتبر نیست.');
+   const shoulder=anchor[hand==='leftHand'?'leftShoulder':'rightShoulder'];
+   // Check interpolated transforms, not only endpoints.
+   for(let i=0;i<=24;i++){
+    const p=gripPoint(entity,g,start+(end-start)*i/24);
+    if(p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach+1)throw Error('نقطه گرفتن «'+entity.name+'» خارج از برد دست '+g.actorId+' است؛ مسیر یا نقطه گرفتن را کوتاه کن.');
+   }
+   const result=actorMotions.get(g.actorId)||{actorId:g.actorId};
+   const points=(result[hand]||[]).filter(k=>k.t<start||k.t>end);
+   if(!points.some(k=>k.t<start)&&start>0)points.push({... (priorHands.get(g.actorId)?.[hand]?.at(-1)||clampHand(gripPoint(entity,g,start),shoulder,anchor.maxReach)),t:0});
+   points.push({t:start,...gripPoint(entity,g,start)},{t:end,...gripPoint(entity,g,end)});
+   result[hand]=points.sort((a,b)=>a.t-b.t);
+   actorMotions.set(g.actorId,result);
+  }
+  for(const [id,previous] of priorHands){
+   const result=actorMotions.get(id)||{actorId:id};
+   for(const hand of ['leftHand','rightHand'])if(!result[hand]&&previous[hand])result[hand]=[{...previous[hand].at(-1),t:0}];
+   actorMotions.set(id,result);
+  }
+  priorHands.clear();for(const [id,m] of actorMotions)priorHands.set(id,m);
+  const frame={entities,actorMotions:[...actorMotions.values()],grips};
+  frames.push(frame);
+  for(const e of entities){
+   if(e.motion.keyframes.some(k=>k.opacity>0)){all.push(e);if(e.previousVisual)all.push(e.previousVisual);}
+   const {previousVisual,stateAt,...persistent}=e;known.set(e.id,persistent);
+  }
+ }
+ const unique=new Map(all.map(e=>[assetKey(e),e]));
+ if(unique.size>24)throw Error('تعداد وضعیت‌های تصویری بیش از ظرفیت است؛ تغییرات مشابه را با همان دارایی انجام بده.');
+ return {initial,frames,assets:[...unique.values()]};
+}
+function gripPoint(entity,g,t){
+ const p=sample(entity.motion.keyframes,t),x=g.u*entity.position.width*p.scale,y=g.v*entity.position.height*p.scale,angle=p.rotation*Math.PI/180;
+ return {x:p.x+x*Math.cos(angle)-y*Math.sin(angle),y:p.y+x*Math.sin(angle)+y*Math.cos(angle)};
+}
+
 function atlasLayout(entities){
  if(!entities.length)return [];
  const columns=Math.ceil(Math.sqrt(entities.length)),rows=Math.ceil(entities.length/columns);
  return entities.map((e,i)=>{
   const x=Math.floor(i%columns*SIZE/columns),y=Math.floor(Math.floor(i/columns)*SIZE/rows),r=Math.floor((i%columns+1)*SIZE/columns),b=Math.floor((Math.floor(i/columns)+1)*SIZE/rows);
-  return {...e,position:{x:x+8,y:y+8,width:r-x-16,height:b-y-16}};
+  const ratio=e.position.width/e.position.height,availableW=r-x-16,availableH=b-y-16;
+  const w=Math.max(3,Math.floor(Math.min(availableW,availableH*ratio))),h=Math.max(3,Math.floor(Math.min(availableH,availableW/ratio)));
+  return {...e,position:{x:Math.floor(x+(r-x-w)/2),y:Math.floor(y+(b-y-h)/2),width:w,height:h}};
  });
 }
 function alphaBounds(canvas,box={x:0,y:0,width:canvas.width,height:canvas.height}){
@@ -116,25 +235,49 @@ function drawHuman(ctx,rig,motion,t,drift=0){
 function drawFrame(ctx,base,frame,t,drift=0){
  ctx.save();ctx.setTransform(ctx.canvas.width/SIZE,0,0,ctx.canvas.height/SIZE,0,0);
  ctx.clearRect(0,0,SIZE,SIZE);ctx.drawImage(base.environment,0,0,SIZE,SIZE);
- const actors=base.humans||[],motionById=new Map((frame?.actorMotions||[]).map(m=>[m.actorId,m]));
- // Static animal/other actor layer is rendered only once.
+ const actors=base.humans||[],motionById=new Map((frame?.actorMotions||[]).map(m=>[m.actorId,{...m}]));
+ const props=frame?.props??base.props??[];
+ // Exact held-object contact uses the sampled object transformation.
+ for(const g of frame?.grips||[]){
+  if(t<(g.start??0)||t>(g.end??1))continue;
+  const prop=props.find(p=>p.entity.id===g.assetId);
+  if(!prop)continue;
+  const m=motionById.get(g.actorId)||{actorId:g.actorId};
+  m[g.hand]=[{t:0,...gripPoint(prop.entity,g,t)}];motionById.set(g.actorId,m);
+ }
+ const depth=e=>({background:0,back:1,middle:2,front:3}[e.depth]??2);
+ const ordered=[...props].sort((a,b)=>depth(a.entity)-depth(b.entity)||a.entity.position.y+a.entity.position.height-b.entity.position.y-b.entity.position.height);
+ const sorted=[],visiting=new Set(),done=new Set(),propById=new Map(ordered.map(p=>[p.entity.id,p]));
+ const visit=p=>{
+  if(done.has(p.entity.id)||visiting.has(p.entity.id))return;
+  visiting.add(p.entity.id);
+  const support=propById.get(p.entity.supportId);
+  if(support&&depth(support.entity)===depth(p.entity))visit(support);
+  visiting.delete(p.entity.id);done.add(p.entity.id);sorted.push(p);
+ };
+ ordered.forEach(visit);
+ const drawProp=prop=>{
+  const p=sample(prop.entity.motion.keyframes,t),box=prop.entity.position;
+  const image=prop.previousImage&&t<(prop.entity.stateAt??0)?prop.previousImage:prop.image;
+  if(!p||p.opacity<=0||!image)return;
+  const w=box.width*p.scale,h=box.height*p.scale;
+  ctx.save();ctx.globalAlpha=p.opacity;ctx.translate(p.x,p.y);ctx.rotate(p.rotation*Math.PI/180);
+  // Atlas cells have the original object's aspect; the cropped asset is
+  // mapped to the planned bounds so grip coordinates and pixels agree.
+  const fit=base.props?null:Math.min(w/image.width,h/image.height),dw=fit===null?w:image.width*fit,dh=fit===null?h:image.height*fit;
+  ctx.drawImage(image,-dw/2,-dh/2,dw,dh);ctx.restore();
+ };
+ for(const prop of sorted)if(depth(prop.entity)<2)drawProp(prop);
  if(base.foreground)ctx.drawImage(base.foreground,drift,0,SIZE,SIZE);
  for(const rig of actors)drawHuman(ctx,rig,motionById.get(rig.id),t,drift);
- for(const prop of frame?.props||[]){
-  const p=sample(prop.entity.motion.keyframes,t),box=prop.entity.position;
-  if(!p||p.opacity<=0)continue;
-  const w=box.width*p.scale,h=box.height*p.scale,fit=Math.min(w/prop.image.width,h/prop.image.height);
-  ctx.save();ctx.globalAlpha=p.opacity;ctx.translate(p.x,p.y);ctx.rotate(p.rotation*Math.PI/180);
-  const dw=prop.image.width*fit,dh=prop.image.height*fit;
-  ctx.drawImage(prop.image,-dw/2,-dh/2,dw,dh);ctx.restore();
- }
+ for(const prop of sorted)if(depth(prop.entity)>=2)drawProp(prop);
  ctx.restore();
 }
 function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({explicitOutline,validateDelta,track,sample,atlasLayout,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
+const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,track,sample,atlasLayout,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);

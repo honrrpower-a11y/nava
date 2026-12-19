@@ -632,7 +632,8 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   const base=presets[preset]||presets.human;
   const actorCenter=box.x+box.width/2,targetCenter=targetEntity?.position?targetEntity.position.x+targetEntity.position.width/2:null;
   const actionFacing=Number.isFinite(targetCenter)?(targetCenter<actorCenter?'left':'right'):(pose==='sit'?'right':base.profile);
-  const profile=targetEntity?actionFacing:enumValue(c.profile||e.facing,['front','left','right'],actionFacing);
+  const directlyBehind=plan.storyboard&&targetEntity&&targetEntity.depth==='front'&&Math.abs(targetCenter-actorCenter)<box.width*.35&&c.profile==='front';
+  const profile=directlyBehind?'front':targetEntity?actionFacing:enumValue(c.profile||e.facing,['front','left','right'],actionFacing);
   const incompatiblePreset=!imported&&((gender==='male'&&c.preset==='woman')||(age==='older'&&c.preset==='child'))&&!c.identityResolved;
   const hash=Array.from(String(e.id)+'|'+String(e.name)).reduce((h,ch)=>(Math.imul(h,31)+ch.codePointAt(0))>>>0,2166136261);
   const variation=index>0&&people.length>1&&(gender==='androgynous'||people.slice(0,index).some(p=>{const h=humanIdentityHints(p.name);return (p.character?.gender||h.gender||'androgynous')===gender&&(p.character?.age||h.age||'adult')===age;}));
@@ -907,9 +908,9 @@ function makeInstruction(userPrompt,plan){
  if(instruction.length>10800)throw new Error('نقشهٔ صحنه بیش از حد حجیم است؛ NAVI باید اجزای غیرضروری نقشه را خلاصه کند.');
  return instruction;
 }
-async function requestCanvasCode(message,auth){
+async function requestCanvasCode(message,auth,canvasLayer=false){
  if(String(message||'').length>11800)throw new Error('درخواست طراحی بیش از حد طولانی است؛ NAVI باید پیام کوتاه‌تری بسازد.');
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,canvasLayer,isolatedContext:true,history:[],saveToMemory:false})});
  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
  if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست کد طراحی را تولید کند.');
@@ -956,7 +957,7 @@ const timeline=document.getElementById('lockedTimeline'),timelineCanvas=document
 function paintStoryboardAt(ctx,seconds,alternate=false){
  const info=StoryMotion.timeInfo(seconds,storyboardImageFrames.length),frame=storyboardImageFrames[info.index];
  if(!lockedStoryBase||!frame)return;
- const drift=alternate&&!frame.props.length&&!frame.actorMotions.length?Math.sin(info.seconds*1.35)*4:0;
+ const drift=alternate&&!frame.props.some(p=>p.entity.motion.keyframes.length>1)&&!frame.actorMotions.length?Math.sin(info.seconds*1.35)*4:0;
  StoryMotion.drawFrame(ctx,lockedStoryBase,frame,info.progress,drift);
 }
 function updateTimeline(){
@@ -1406,121 +1407,171 @@ async function requestChefArmMotionPlan(basePlan,auth){
 
 
 const storyboardBasePreview=document.getElementById('storyboardBasePreview');
-function makeStoryboardAssetInventory(story){
- const steps=(story?.scenes||[]).slice(0,4).map((scene,index)=>({
-  step:index+1,title:String(scene.title||'').slice(0,180),
-  action:String(scene.action||'').slice(0,900),
-  visualRequirements:String(scene.visualPrompt||'').slice(0,1300)
- }));
- return [
-  'GLOBAL STORYBOARD ASSET INVENTORY — این دستور برای تمام موضوع‌ها و تمام انواع محتوا الزامی است.',
-  'پیش از طراحی قاب اول، کل مراحل زیر را یک‌جا بررسی کن و اجتماع موجودیت‌های ضروری همهٔ مراحل را استخراج کن: سوژه‌ها، شخصیت‌ها، حیوانات، مواد اولیه/ورودی‌ها، ابزارها، ظروف، دستگاه‌ها، سطوح کار، اهداف کنش و نشانه‌های ثابت محیط.',
-  'قاب اول باید یک نمای معرفی کامل و خوانا از کل صحنه باشد: همهٔ موجودیت‌های لازم برای هر مرحله باید هم‌زمان در تصویر اول حضور داشته باشند؛ نه فقط شیئی که در اولین حرکت استفاده می‌شود. مواردی که نوبت استفاده‌شان بعداً می‌رسد، در محل آماده‌سازی و در کنار سطح کار قرار بگیرند تا از ابتدا دیده شوند.',
-  'برای هر موجودیت دقیقاً یک نمونهٔ قابل تشخیص بساز و جای آن را طوری انتخاب کن که در قاب اول بریده، پوشیده، خیلی کوچک یا خارج از کادر نباشد. اگر تعداد اجزا زیاد است، صحنه را با عمق و خوشه‌بندی طبیعی بازچینی کن؛ هیچ جزء ضروری را حذف نکن و همه را به ردیف کارت یا نمادهای کوچک تبدیل نکن.',
-  'وضعیت قاب اول، وضعیت آغازین واقعی هر جزء است: مواد/ورودی‌ها هنوز استفاده‌نشده و محصول نهایی هنوز تولیدنشده باشد؛ اما مواد و ابزار لازم از ابتدا قابل مشاهده باشند. ظرفی که بعداً چیزی در آن قرار می‌گیرد می‌تواند خالی باشد، ولی خود ماده/ورودی باید جداگانه در قاب اول دیده شود.',
-  'در صحنه‌های بعدی همین موجودیت‌های پایه مرجع قطعی هستند. هویت، شکل، اندازهٔ نسبی و جای کلی آن‌ها را حفظ کن؛ فقط کنش یا وضعیت لازم را تغییر بده. برای ابزار، ظرف، دستگاه یا ماده‌ای که از قبل در قاب اول هست، موجودیت هم‌معنی یا نسخهٔ دوم نساز.',
-  'FUNCTIONAL SPATIAL BLOCKING — چیدمان را از نقش واقعی هر جزء و فعلِ فعالیت استخراج کن، نه از یک قالب ثابت. مشخص کن چه کسی کار می‌کند، روی چه چیزی، با کدام ابزار، و ابزار/مواد روی چه سطح یا تکیه‌گاهی قرار می‌گیرند. برای فعالیت‌های پشت میز/پیشخوان/اجاق/میزکار، سطح کار و ابزار در پیش‌زمینه یا میانهٔ تصویر و کاراکتر در سمت عملیاتیِ پشت آن قرار بگیرد؛ سطح کار نباید بدن یا دست‌های در حال کار را بپوشاند. ابزارها روی سطح کار یا میز آماده‌سازیِ مجاور قرار بگیرند، نه در دستِ بی‌استفاده یا شناور در هوا. اشیای مورد استفاده باید در دسترس دست و در فاصلهٔ طبیعی باشند؛ مسیر دست تا ابزار و نقطهٔ تماس باید واضح باشد. اجزای سنگین مثل اجاق، میز و دستگاه روی زمین/پایهٔ خود بنشینند و ظروف و مواد روی سطح افقی مناسب قرار بگیرند. اگر فعالیت ذاتاً ایستاده، نشسته، روی زمین یا در فضای باز است، چیدمان متناسب همان فعالیت را انتخاب کن؛ قانون «پشت میز» را کورکورانه تحمیل نکن. دوربین باید رابطهٔ کاراکتر↔سطح کار↔ابزار↔هدف را یک‌جا و بدون انسداد نشان دهد. از ژست‌های شعبده‌بازانه، ابزارهای شناور، اشیای بی‌تکیه‌گاه، دست‌های دور از ابزار و قرارگیری شخصیت جلوی هدف جلوگیری کن.',
-  'توالی کامل مراحل برای استخراج موجودی: '+JSON.stringify(steps)
- ].join('\\n\\n');
+function storyboardSpriteEntities(plan){
+ return plan.entities.filter(e=>!isHumanEntity(e)&&(isAnimalEntity(e)||(e.storyboardRole!=='environment'&&
+  (e.storyboardRole==='sprite'||!(/^(background|environment|sky|landscape|room|scene|محیط|پس.?زمینه)$/i.test(String(e.kind))||e.depth==='background')))));
 }
-async function renderStoryboardBaseWithRetry(basePrompt,auth){
- let lastError=null,basePlan=null,lastStage='تحلیل معنایی';
- for(let attempt=0;attempt<3;attempt++){
-  setStoryboardStatus('در حال ساخت یک‌باره سوژه‌ها و محیط ثابت'+(attempt?' — تلاش '+(attempt+1)+' از 3':'')+'...');
-  const baseCanvas=document.createElement('canvas');baseCanvas.width=1000;baseCanvas.height=1000;
+function storyboardLayout(plan){
+ // Contact anchors, artwork bounds and motion share one world coordinate system.
+ const entities=plan.entities.map(e=>({...e,position:{...e.position}})),byId=new Map(entities.map(e=>[e.id,e]));
+ const rank={background:0,back:1,middle:2,front:3},visiting=new Set(),done=new Set();
+ const place=e=>{
+  if(done.has(e.id))return;
+  if(visiting.has(e.id))throw Error('چرخه در روابط تکیه‌گاه: '+e.name);
+  visiting.add(e.id);
+  if(!isHumanEntity(e)&&!isAnimalEntity(e)){
+   // Infer a missing support from an explicit semantic on/rests-on relation.
+   const relation=plan.relations.find(r=>r.subject===e.id&&/^(on|on_top_of|rests_on|supported_by|روی|بر روی)$/i.test(String(r.relation).trim()));
+   if(e.supportId==null&&relation)e.supportId=relation.object;
+   if(e.supportId!=null){
+    const support=byId.get(e.supportId),b=e.position;
+    if(!support||support===e)throw Error('شناسه تکیه‌گاه «'+e.name+'» معتبر نیست.');
+    place(support);
+    const p=support.position,point=e.supportPoint??{x:Math.max(p.x,Math.min(p.x+p.width,b.x+b.width/2)),y:Math.max(p.y,Math.min(p.y+p.height,b.y+b.height))};
+    if(!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<p.x||point.x>p.x+p.width||point.y<p.y||point.y>p.y+p.height)throw Error('لنگر تکیه‌گاه «'+e.name+'» معتبر نیست.');
+    e.supportPoint=point;
+    b.x=Math.max(0,Math.min(1000-b.width,point.x-b.width/2));
+    b.y=Math.max(0,Math.min(1000-b.height,point.y-b.height));
+    if(rank[e.depth]<rank[support.depth]&&support.storyboardRole!=='environment')e.depth=support.depth;
+   }
+  }
+  visiting.delete(e.id);done.add(e.id);
+ };
+ entities.forEach(place);
+ return {...plan,entities};
+}
+function storyboardPlanContext(story){
+ return {title:String(story.title).slice(0,100),continuity:String(story.continuity).slice(0,1400),scenes:story.scenes.map(s=>({id:s.id,title:String(s.title).slice(0,80),action:String(s.action).slice(0,260),visualPrompt:String(s.visualPrompt).slice(0,300)}))};
+}
+async function requestStoryboardBasePlan(story,auth,userPrompt){
+ const instruction=[
+  'فقط نقشه کارگردانی مشترک تمام صحنه‌ها، بدون کد یا متن اضافه، با schema=nava.visual.scene-plan.v1 بساز. ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,storyboardRole,parts,character,supportId,supportPoint}],relations:[{subject,relation,object,meaning}]}.',
+  'GLOBAL STORYBOARD ASSET INVENTORY: ۲ تا ۱۰ موجودیت ضروری جداگانه از کل توالی؛ همه ابزار، مواد، ظروف و هدف در قاب آغازین واضح و فقط یک نسخه باشند. position گوشه بالا-چپ و اندازه روی بوم 1000×1000. depth=background|back|middle|front. محیط ثابت و غیرقابل‌جداسازی storyboardRole=environment؛ هر شیء مستقل، سطح کار، ابزار، ماده اولیه و ظرف حتی اگر فعلاً ثابت باشد storyboardRole=sprite. محیط و همه اشیای مستقل را جدا کن؛ ابزارهای مراحل بعد از ابتدا در حالت اولیه روی سطح واقعی باشند. هر id یکتا، هدف action.target و relations با همان id.',
+  'FUNCTIONAL SPATIAL BLOCKING: عامل پشت سطح کار یا در سمت عملکردی آن و در فاصله طبیعی دست، سطح و ابزار جلو و قابل مشاهده. در کار پشت پیشخوان، میانه بدن پشت سطح آن قرار گیرد؛ سطح در depth=front و ابزار روی آن. برای هر شیء روی تکیه‌گاه، supportId=شناسه تکیه‌گاه و supportPoint={x,y} نقطه تماس پایین-وسط شیء درون کادر تکیه‌گاه. برای مواد قرارگرفته روی سطح، محل واقعی تماس را نزدیک دست و روی سطح قابل مشاهده مشخص کن. اگر شیء وابستگی ندارد این دو فیلد را حذف کن. در relations روابط روی/داخل/پشت/کنار را با شناسه‌ها ثبت کن.',
+  'برای هر انسان kind=person، کادر کل بدن، character:{preset,profile,pose,seat,headSide,mood,height,weight,age,gender,faceShape,facialHair,hairStyle,skinColor,hairColor,shirtColor,pantsColor,eyeColor,glasses,hat,hatStyle}. profile=front|left|right (اگر کاراکتر درست پشت سطح کار و هدف روبه‌روی اوست front مجاز است، کنش باید خوانا باشد)، pose=stand|sit|lie|sleep|walk|run|wave|jump؛ سن، جنسیت و ظاهر طبق داستان. برای حیوان kind=animal، species دقیق انگلیسی، bodyColor,accentColor و کادر کامل. انسان و حیوان parts شامل اجزای بدن. هیچ شخصیت اضافی نساز. هویت و محیط فقط یک‌بار طراحی شوند و در همه صحنه‌ها ثابت بمانند؛ چهره زن و مرد را با یک قالب مشترک نساز.',
+  'چیدمان با مقیاس طبیعی، نور و هویت ثابت. هدف کار نزدیک شانه و دست؛ نه ابزار معلق، نه مانع جلوی ابزار. هر شیء مستقل توصیف کوتاه اما دقیق شکل، جنس، رنگ و وضعیت اولیه. پس‌زمینه را از اشیای مستقل جدا و مطابق محیط توصیف کن.',
+  'موضوع اصلی: '+String(userPrompt).slice(0,900),
+  'طرح داستان: '+JSON.stringify(storyboardPlanContext(story))
+ ].join('\n');
+ let error=null;
+ for(let attempt=0;attempt<2;attempt++){
+  const message=instruction+(error?'\nفقط نقشه را با رفع این خطا اصلاح کن: '+String(error.message).slice(0,350):'');
+  if(message.length>11800)throw Error('نقشه پایه بیش از ظرفیت پیام است.');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+  let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه پایه قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'نقشه پایه NAVI ناموفق بود.');
   try{
-   if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=enlargeAnimalBoxes(reconcileAnimalAppearance(await requestNaviAnalysis(basePrompt,auth),basePrompt),basePrompt);}
-   lastStage='تولید کد تصویر پایه';
-   lastStage='تولید و رسم تصویر پایه از مسیر یکپارچه';
-    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeInstruction(basePrompt,basePlan),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:[],humanEntities:[]})});
-   const imageUrl=baseCanvas.toDataURL('image/png');
-   if(!imageUrl||imageUrl==='data:,')throw new Error('تصویر پایه شخصیت و محیط خالی است.');
-   return {plan:basePlan,canvas:baseCanvas,imageUrl};
+   const plan=storyboardLayout(validateVisualPlan(extractVisualPlan(data)));
+   return {...reconcileHumanIdentity(reconcileHumanPoses(enlargeAnimalBoxes(reconcileAnimalAppearance(plan,userPrompt),userPrompt),userPrompt),userPrompt),storyboard:true};
+  }catch(e){error=e;}
+ }
+ throw Error('نقشه پایه معتبر ساخته نشد: '+error?.message);
+}
+function makeStoryboardEnvironmentInstruction(plan,sprites){
+ const ids=new Set(sprites.map(e=>e.id)),environment=plan.entities.filter(e=>!ids.has(e.id)&&!isHumanEntity(e)&&!isAnimalEntity(e));
+ return [
+  'فقط محیط ثابت و پس‌زمینه 1000×1000 را با Canvas 2D کامل و باکیفیت رسم کن. فقط JavaScript خام. اجزاء مستقل و شخصیت‌ها در لایه دیگری رسم می‌شوند؛ هیچ کدام را اینجا رسم نکن، حتی اگر در شرح محیط آمده‌اند. سایه و نور و پرسپکتیو طبیعی؛ جای خالی مناسب برای دارایی‌های مستقل.',
+  'ترکیب‌بندی: '+JSON.stringify(compactCanvasPlan(plan.composition,150)),
+  'فقط عناصر محیط: '+JSON.stringify(compactCanvasPlan(environment,160)),
+  'این اشیاء و شخصیت‌ها در لایه مستقل هستند؛ رسم نکن: '+JSON.stringify(plan.entities.filter(e=>!environment.includes(e)).map(e=>({id:e.id,name:e.name,position:e.position}))),
+  characterRendererContract()
+ ].join('\n');
+}
+async function renderStoryboardBaseWithRetry(story,auth,userPrompt){
+ setStoryboardStatus('در حال تحلیل یک‌باره نقشه و موجودی پایه...');
+ const basePlan=await requestStoryboardBasePlan(story,auth,userPrompt);
+ let lastError=null,lastStage='رسم محیط ثابت';
+ for(let attempt=0;attempt<2;attempt++){
+  setStoryboardStatus('در حال رسم محیط ثابت'+(attempt?' — اصلاح':'')+'...');
+  const baseCanvas=document.createElement('canvas');baseCanvas.width=baseCanvas.height=1000;
+  try{
+   const sprites=storyboardSpriteEntities(basePlan);
+   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardEnvironmentInstruction(basePlan,sprites),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:[],humanEntities:[],allowSparse:true})});
+   const pixels=baseCanvas.getContext('2d').getImageData(0,0,1000,1000).data;let opaque=0,total=0;
+   for(let y=10;y<1000;y+=25)for(let x=10;x<1000;x+=25){total++;if(pixels[(y*1000+x)*4+3]>245)opaque++;}
+   if(opaque/total<.95)throw Error('لایه محیط کامل و مات نیست.');
+   return {plan:basePlan,canvas:baseCanvas,sprites};
   }catch(error){
    if(error.providerLimited)throw error;
    lastError=error;
-   if(attempt<2){
-    const delay=900*(attempt+1);
-    setStoryboardStatus('مرحله «'+lastStage+'» خطا داشت؛ همان مرحله پس از مکث کوتاه دوباره اجرا می‌شود ('+(attempt+1)+' از 2)...');
-    await new Promise(resolve=>setTimeout(resolve,delay));
-   }
+   if(attempt<1){const delay=900*(attempt+1);setStoryboardStatus('مرحله «'+lastStage+'» نیاز به اصلاح دارد...');await new Promise(resolve=>setTimeout(resolve,delay));}
   }
  }
- throw new Error('تصویر پایه در مرحله «'+lastStage+'» پس از 3 تلاش ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
+ throw Error('تصویر پایه در مرحله «'+lastStage+'» ساخته نشد: '+lastError?.message);
 }
-async function renderStoryboardCharacterLayers(basePrompt,plan,auth,environment){
- // The model's environment pixels are never requested twice. Character
- // renderers are deterministic local assets, using the same Canvas identities.
+async function renderStoryboardCharacterLayers(plan,environment){
  const foreground=document.createElement('canvas');foreground.width=foreground.height=1000;
- const animals=animalRenderSpecs(plan);
- if(animals.length)await window.NavaCanvasCodeSandbox.render('ctx.clearRect(0,0,width,height)',foreground,{animalEntities:animals,humanEntities:[],allowSparse:true});
+ // Animals are independently rendered into the atlas by the species engine.
  const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman);
  return {background:environment,character:foreground,humans};
 }
-function makeStoryboardOverlayAnalysisPrompt(scenePrompt,basePlan){
- const anchors=(basePlan.entities||[]).map(e=>({id:e.id,name:e.name,position:e.position,kind:e.kind,visualState:e.visualState,visualDescription:e.visualDescription,depth:e.depth}));
- const rigs=(lockedStoryBase?.humans||[]).filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(r=>{
-  const a=r.actor,s=a.scale,h=(a.height||1)*s,w=(a.weight||1)*s,torso=78*h,body=45*w;
-  const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1,torsoWidth=profile?body*.68:body,torsoCenter=a.x+(profile?dir*body*.10:0),shoulderOffset=profile?torsoWidth*.18:body*.42;
-  const seated=a.pose==='sit',hip=a.y-(seated?(a.seat==='ground'?12:32)*h:57*h),sy=hip-torso+12*w;
-  const world=(x,y)=>({x:Math.round(r.x+x*r.fit*2),y:Math.round(r.y+y*r.fit*2)});
-  return {actorId:r.id,leftShoulder:world(torsoCenter-shoulderOffset,sy),rightShoulder:world(torsoCenter+shoulderOffset,sy),maxReach:Math.round(torso*.86*r.fit*2),pose:a.pose,profile:a.profile};
- });
+function extractStoryboardMotion(value,depth=0){
+ if(value==null||depth>5)return null;
+ if(typeof value==='string'){try{return extractStoryboardMotion(JSON.parse(value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')),depth+1)}catch(_){return null}}
+ if(typeof value!=='object')return null;
+ if(value.schema==='nava.visual.storyboard-motion.v1')return value;
+ for(const k of ['reply','data','result','content','output','response']){const result=extractStoryboardMotion(value[k],depth+1);if(result)return result;}
+ return null;
+}
+function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
  return [
-  'فقط نقشه تغییرات همین لحظه روی تصویر پایه قفل‌شده را تولید کن؛ محیط، چهره، بدن، لباس و سوژه‌های ثابت را دوباره طراحی نکن.',
-  'خروجی فقط JSON معتبر: {"schema":"nava.visual.scene-plan.v1","entities":[{"id":"شناسه متغیر ثابت بین صحنه‌ها","name":"نام شیء متغیر","kind":"object","visualState":"وضعیت ظاهری دقیق","visualDescription":"شرح شکل و رنگ","position":{"x":0,"y":0,"width":100,"height":100},"depth":"front","motion":{"keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100,"opacity":1,"scale":1,"rotation":0}]}}],"actorMotions":[{"actorId":"شناسه انسان پایه","leftHand":[{"t":0,"x":100,"y":100},{"t":1,"x":150,"y":110}],"rightHand":[{"t":0,"x":180,"y":100},{"t":1,"x":220,"y":120}]}]}',
-  'مختصات روی بوم 1000×1000 است. position کادر اندازه طبیعی شیء؛ x و y در مسیر motion مرکز شیء است. حداقل ۲ و حداکثر ۸ نقطه با t صعودی 0 تا 1 (چهار ثانیه). برای تغییر وضعیت، ظاهر واقعی هر مرحله را در visualState مشخص کن؛ همان شیء با همان ظاهر را با id و visualState یکسان ثبت کن.',
-  'اگر دست در کنش دخیل است actorMotions را برای شناسه واقعی انسان پایه بده. leftHand و rightHand به سمت چپ و راست صفحه اشاره دارند؛ هر نقطه نزدیک شیء مرتبط و در برد دست از شانه باشد. حرکت دست و شیء را در همان زمان و مختصات هماهنگ کن. هیچ دست، بازو یا بدن را به صورت entity جدید رسم نکن. اگر دست حرکتی ندارد آن مسیر را حذف کن. اگر هیچ انسان وجود ندارد actorMotions خالی است. برای ژست خوابیده دست متحرک تعریف نکن.',
-  'دفتر موجودی اشیای پایه مرجع قطعی هویت است. هر شیء پایه فقط یک نسخه دارد؛ اگر همان شیء در مرحله جدید خالی/پر، خام/پخته، باز/بسته یا جابه‌جا می‌شود، آن را با نام دیگر، اندازه کوچک‌تر، نسخه دوم یا شیء تودرتو بازسازی نکن. نام و شناسه معنایی شیء پایه را حفظ کن. اگر ابزار یا ظرف در تصویر پایه وجود دارد، در entities دوباره آن را نفرست؛ فقط ماده/شیء تازه‌ای که واقعاً وارد می‌شود و مسیر دست/کنش را اضافه کن. تغییر وضعیت یک شیء ثابت به معنی ساخت شیء دوم نیست. لایه متغیر فقط اشیای تازه‌وارد واقعی یا اجزای متحرک مستقل را شامل شود؛ نه محیط و نه اشیای ثابت. اگر تنها دست‌ها تغییر می‌کنند entities می‌تواند [] باشد. هیچ یکی از id یا نام‌های پایه یا هم‌معنای آن‌ها را تکرار نکن.',
-  'لنگرهای ثابت: '+JSON.stringify(anchors),
-  'مفصل‌های واقعی شخصیت‌ها: '+JSON.stringify(rigs),
-  'شرح صحنه: '+String(scenePrompt||'').slice(0,4200)
- ].join('\n\n');
+  'تمام صحنه‌ها را در یک نقشه حرکت، نه کد، روی بوم 1000×1000 کارگردانی کن. فقط JSON: {"schema":"nava.visual.storyboard-motion.v1","newAssets":[],"scenes":[{"id":"id مرحله","assetMotions":[{"id":"id دارایی","keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100}],"visualState":"فقط اگر ظاهر تغییر کند","visualDescription":"فقط در صورت تغییر ظاهر، شرح جدید","stateAt":0.5}],"actorMotions":[{"actorId":"id","leftHand":[{"t":0,"x":100,"y":100}]}],"grips":[{"actorId":"id","hand":"rightHand","assetId":"id","u":-0.4,"v":0,"start":0.2,"end":0.9}]}]}',
+  'فقط تغییرات را ثبت کن؛ همه اشیای اولیه از ابتدا حاضر و مستقل هستند و حذف از لیست به معنای باقی ماندن وضعیت نهایی قبلی است. شناسه‌ها را حفظ کن. برای مواد تبدیل‌شده همان id را با visualState جدید استفاده کن؛ برای مصرف یا حذف opacity=0. برای ظاهر جدید شرح شکل و رنگ کوتاه و دقیق و زمان تغییر stateAt بین 0 و 1 بده؛ پیش از آن همان ظاهر قبلی دیده می‌شود. newAssets فقط برای پدیده یا جزء واقعاً تازه که وجود نداشته، با id,name,kind=object|effect,visualDescription,position:{x,y,width,height},depth=back|middle|front؛ در ابتدا پنهان است. هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز.',
+  'هر مسیر ۲ تا ۶ نقطه؛ t صعودی 0 تا 1 (چهار ثانیه)، x,y مرکز شیء، opacity=0..1,scale=.25..2,rotation=-180..180. تغییر موقعیت از موقعیت قبلی شروع شود. ابزار روی سطح باقی بماند مگر واقعاً برداشته شود. در بازه‌ای که ابزار در دست است grip با start,end بین 0 و 1 تعریف کن: u,v مختصات نسبی نقطه گرفتن از مرکز شیء بین -0.5 و 0.5؛ برای زمان گرفتن مسیر جدا لازم نیست؛ مسیر نزدیک شدن و عقب رفتن دست را در actorMotions بنویس. از نقطه گرفتن روی دسته یا محل واقعی گرفتن استفاده کن. همه نقاط گرفتن در برد maxReach شانه باشند. اگر دست در بخشی آزاد است start,end را محدود به زمان واقعی گرفتن کن. مسیر دست در برد شانه باشد. ترتیب مراحل و وضعیت ماده اولیه/نتیجه حفظ شود. اشیای ثابت را در assetMotions تکرار نکن.',
+  'موجودی مستقل: '+JSON.stringify(sprites.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualDescription:String(e.visualDescription).slice(0,95),supportId:e.supportId,supportPoint:e.supportPoint}))),
+  'روابط: '+JSON.stringify(basePlan.relations.map(r=>({subject:r.subject,relation:r.relation,object:r.object}))),
+  'مفصل‌های واقعی شخصیت‌ها: '+JSON.stringify(rigs.map(r=>({...r,leftShoulder:{x:Math.round(r.leftShoulder.x),y:Math.round(r.leftShoulder.y)},rightShoulder:{x:Math.round(r.rightShoulder.x),y:Math.round(r.rightShoulder.y)},maxReach:Math.floor(r.maxReach)}))),
+  'مراحل: '+JSON.stringify(story.scenes.map(s=>({id:s.id,action:String(s.action).slice(0,250),visualPrompt:String(s.visualPrompt).slice(0,330)})))
+ ].join('\n');
+}
+async function requestStoryboardSequence(story,baseAsset,auth){
+ const rigs=lockedStoryBase.humans.filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(StoryMotion.rigAnchors);
+ const instruction=makeStoryboardMotionInstruction(story,baseAsset.sprites,rigs,baseAsset.plan);
+ let error=null;
+ for(let attempt=0;attempt<2;attempt++){
+  const message=instruction+(error?'\nنقشه قبلی رد شد؛ فقط این خطا را اصلاح و کل JSON فشرده را برگردان: '+String(error.message).slice(0,350):'');
+  if(message.length>11800)throw Error('نقشه حرکت بیش از ظرفیت پیام است.');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+  let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه حرکت خوانده نشد.')}
+  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'تحلیل حرکت توالی ناموفق بود.');
+  try{return StoryMotion.validateSequence(extractStoryboardMotion(data),baseAsset.plan,baseAsset.sprites,rigs,story.scenes.map(s=>s.id));}
+  catch(e){error=e;}
+ }
+ throw Error('نقشه حرکت پس از یک اصلاح نامعتبر است: '+error?.message);
 }
 function makeStoryboardOverlayInstruction(slots){
  return [
-  'یک اطلس اشیای متغیر مستقل و شفاف Canvas در اندازه 1000×1000 تولید کن؛ فقط JavaScript اجرایی برگردان. ctx, canvas, width, height آماده‌اند.',
-  'هر شیء فقط در کادر position خودش (خانه مستقل اطلس) از مرکز و با اندازه مناسب رسم شود. هیچ شیء بیرون کادر، پس‌زمینه، زمین، انسان، دست، بازو یا سایه سراسری نکش. اطلس فقط دارایی مستقل است، نه ترکیب نهایی صحنه. شیء را با فرم طبیعی، جزئیات، رنگ و حجم مطابق توصیف رسم کن.',
-  'گونه‌های انسان/حیوان توسط موتور اختصاصی روی خانه خودشان اضافه می‌شوند؛ در کد مدل رسم نکن.',
-  'فقط این دارایی‌ها: '+JSON.stringify(compactCanvasPlan(planForModelRendering({entities:slots}),150)),
-  characterRendererContract()
- ].join('\n\n');
+  'یک اطلس اشیای مستقل و شفاف Canvas در اندازه 1000×1000 تولید کن؛ فقط JavaScript اجرایی برگردان. ctx, canvas, width, height آماده‌اند.',
+  'هر دارایی را فقط داخل کادر position خودش، با همان نسبت طول به عرض و تمام جزئیات شکل و وضعیت بنویس؛ کادر را با پس‌زمینه پر نکن. هیچ زمین، پس‌زمینه، انسان، دست یا بازو نکش. اشیای مشابه با وضعیت متفاوت خانه مستقل دارند. شکل کامل و نامتقارن واقعی، گرادیان و بزیه، جزئیات و نور سازگار. از تمام کادر برای شکل واقعی و تناسب آن استفاده کن.',
+  'فقط دارایی‌ها: '+JSON.stringify(slots.map(({id,name,kind,visualState,visualDescription,position})=>({id,name,kind,visualState,visualDescription:String(visualDescription).slice(0,220),position})))
+ ].join('\n');
 }
-async function requestStoryboardDelta(scenePrompt,basePlan,auth){
- const message=makeStoryboardOverlayAnalysisPrompt(scenePrompt,basePlan);
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
- let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه تغییرات خوانده نشد.')}
- if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw naviRequestError(response,data,'تحلیل تغییرات صحنه ناموفق بود.');
- const plan=extractVisualPlan(data);
- return StoryMotion.validateDelta(plan,basePlan,lockedStoryBase.humans.filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(r=>r.id));
-}
-async function renderStoryboardSceneWithRetry(scene,scenePrompt,index,total,auth,continuity,basePlan,baseCanvas){
- let lastError=null,overlayPlan=null;
- for(let attempt=0;attempt<3;attempt++){
-  setStoryboardStatus('در حال ساخت حرکت صحنه '+(index+1)+' از '+total+' — '+scene.title+(attempt?' — اصلاح '+attempt:''));
-  try{
-   if(!overlayPlan)overlayPlan=await requestStoryboardDelta(scenePrompt+(lastError?'\nاصلاح خودکار صحنه؛ فقط همان لایه متغیر را اصلاح کن: '+lastError.message:''),basePlan,auth);
-   const missing=overlayPlan.entities.filter(e=>!storyAssets.has(StoryMotion.assetKey(e)));
-   if(missing.length){
-    const slots=StoryMotion.atlasLayout(missing).map(({motion,...e})=>e),atlasPlan={entities:slots,relations:[]};
-    const atlas=document.createElement('canvas');atlas.width=atlas.height=1000;
-    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardOverlayInstruction(slots),auth),validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:humanRenderSpecs(atlasPlan),allowSparse:true})});
-    const sprites=slots.map((slot,i)=>[StoryMotion.assetKey(missing[i]),StoryMotion.cutSprite(atlas,slot)]);
-    for(const [key,image] of sprites)storyAssets.set(key,image);
-   }
-   const frame={props:overlayPlan.entities.map(entity=>({entity,image:storyAssets.get(StoryMotion.assetKey(entity))})),actorMotions:overlayPlan.actorMotions};
-   const composedCanvas=document.createElement('canvas');composedCanvas.width=composedCanvas.height=1000;
-   StoryMotion.drawFrame(composedCanvas.getContext('2d'),lockedStoryBase,frame,.65);
-   addStoryboardFrame(scene,index,composedCanvas.toDataURL('image/png'),frame);
-   return true;
-  }catch(error){
-   if(error.providerLimited)throw error;
-   lastError=error;
-   if(attempt<2)setStoryboardStatus('لایه صحنه '+(index+1)+' خطا داشت؛ NAVI همان لایه را خودکار اصلاح می‌کند.');
+async function prepareStoryboardAtlas(sequence,auth){
+ const missing=sequence.assets.filter(e=>!storyAssets.has(StoryMotion.assetKey(e)));
+ for(let offset=0;offset<missing.length;offset+=8){
+  const batch=missing.slice(offset,offset+8),slots=StoryMotion.atlasLayout(batch).map(({motion,...e})=>e);
+  let error=null;
+  for(let attempt=0;attempt<2;attempt++){
+   const atlas=document.createElement('canvas');atlas.width=atlas.height=1000;
+   try{
+    const atlasPlan={entities:slots},objects=slots.filter(e=>!isAnimalEntity(e));
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>objects.length?requestCanvasCode(makeStoryboardOverlayInstruction(objects)+(error?'\nاصلاح اطلس: '+String(error.message).slice(0,240):''),auth,true):'ctx.clearRect(0,0,width,height)',validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:[],allowSparse:true})});
+    const images=slots.map((slot,i)=>[StoryMotion.assetKey(batch[i]),StoryMotion.cutSprite(atlas,slot)]);
+    for(const [key,image] of images)storyAssets.set(key,image);
+    error=null;break;
+   }catch(e){if(e.providerLimited)throw e;error=e;}
   }
+  if(error)throw error;
  }
- throw new Error('پس از 3 تلاش، لایه صحنه '+(index+1)+' ساخته نشد: '+String(lastError?.message||lastError||'خطای نامشخص'));
+}
+function storyboardFrameAssets(entities){
+ return entities.map(entity=>{
+  const image=storyAssets.get(StoryMotion.assetKey(entity)),previousImage=entity.previousVisual?storyAssets.get(StoryMotion.assetKey(entity.previousVisual)):null;
+  if(entity.motion.keyframes.some(k=>k.opacity>0)&&(!image||(entity.previousVisual&&!previousImage)))throw Error('دارایی قابل مشاهده در اطلس موجود نیست: '+entity.name);
+  return {entity,image,previousImage};
+ });
 }
 
 buildStoryboard.addEventListener('click',async()=>{
@@ -1537,56 +1588,37 @@ buildStoryboard.addEventListener('click',async()=>{
   const localOutline=StoryMotion.explicitOutline(rawPrompt);
   const story=localOutline?validateStoryboard(localOutline):await requestStoryboardOutline(userPrompt,auth);
   storyboardContract.textContent=JSON.stringify(story,null,2);
-  const continuity=story.continuity.slice(0,2200);
-  const basePrompt=[
-   'یک تصویر پایه مشترک برای تمام صحنه‌ها بساز؛ این تصویر فقط یک‌بار تولید می‌شود و در همه صحنه‌ها عیناً استفاده خواهد شد.',
-   'قفل تداوم بصری برای تمام صحنه‌ها: تمام سوژه‌های ثابت و محیط فقط یک‌بار طراحی می‌شوند و در همه صحنه‌ها با همان هویت و ویژگی‌ها باقی می‌مانند. سوژه‌های اصلی و تکرارشونده را از SUBJECT_BIBLE استخراج کن. اگر سوژه انسانی وجود دارد، جنسیت، فرم چهره، مو، ریش، لباس و تناسب اندام دقیقاً مطابق دفترچه ثابت بماند؛ چهره زن و مرد را با یک قالب مشترک نساز. جهت بدن و نگاه باید تابع هدف کنش باشد، نه دوربین. اگر انسان وجود ندارد، هیچ انسان یا عضو انسانی اضافه نکن.',
-   'محیط را دقیقاً مطابق ENVIRONMENT_BIBLE بساز؛ فقط مکان و عناصر سازگار با موضوع کاربر را نمایش بده. چیدمان، پالت، نور و زاویه دوربین در تمام صحنه‌ها ثابت بماند. مسدودسازی صحنه را رعایت کن: شخصیتِ در حال کار کنار هدف قرار بگیرد، نه جلوی آن؛ صفحه مانیتور، سطح کار و ابزار اصلی باید از دید دوربین خوانا و بدون پوشیدگی بمانند. اگر کنش با شیء انجام می‌شود، بدن و صورت به همان سمت بچرخند و دست‌ها در مسیر طبیعی به ابزار برسند.',
-   'تمام اجزای ضروریِ کل توالی را از همان قاب اول واضح نشان بده؛ ابزارها، ظروف، دستگاه‌ها و مواد اولیه/ورودی‌ها باید همگی از ابتدا حاضر و قابل مشاهده باشند، حتی اگر در صحنه‌های بعدی استفاده شوند. مواد در وضعیت اولیه و استفاده‌نشده باشند و محصول نهایی زودتر از مرحله خودش ساخته نشود. خالی بودن یک ظرف به معنی حذف ماده اولیه از قاب نیست؛ ماده اولیه باید جداگانه در محل آماده‌سازی دیده شود. هیچ جزء ضروری را به بهانهٔ اینکه در صحنه اول استفاده نمی‌شود حذف نکن.',
-   'هر موجودیت پایه را فقط یک‌بار رسم کن. در قاب اول همهٔ اجزای ضروری باید کامل، خوانا، با اندازه مناسب و بدون پوشیدگی یا خروج از کادر باشند. برای جا دادن همهٔ اجزا، چیدمان و فاصله دوربین را هوشمندانه تنظیم کن؛ اجزا را ریز و نمادین نکن.',
-   'ترکیب‌بندی تصویر پایه باید برای تمام مراحل داستان مناسب باشد و هیچ الگوی موضوعی از پیش تعیین‌شده‌ای را تحمیل نکند.',
-   'قانون blocking عملکردی و عمق صحنه: پیش از رسم، نقش هر موجودیت و رابطهٔ «عامل انجام‌دهنده، هدف کنش، ابزار، سطح نگهدارنده و محیط» را تعیین کن. برای آشپزی و هر فعالیت مشابهِ پشت سطح کار، آشپز پشت اجاق/پیشخوان قرار می‌گیرد؛ اجاق و ماهیتابه در جلوی او روی پایهٔ واقعی خود هستند؛ مواد و ابزارهای لازم روی سطح اجاق یا میز آماده‌سازیِ کنار آن چیده می‌شوند و همگی از دوربین دیده می‌شوند. این فقط یک مثال برای فهم رابطه است، نه قالب ثابت برای موضوعات دیگر. در هر موضوع، تکیه‌گاه واقعی اشیا و جایگاه طبیعی عامل را از خود فعالیت استخراج کن. هیچ شیئی را در هوا، جلوی بدن بدون تکیه‌گاه، یا خارج از دسترس کاراکتر قرار نده. کاراکتر نباید جلوی هدف یا سطح اصلی کار را بپوشاند؛ دست و ابزار باید به نقطهٔ تماس طبیعی برسند. قاب را طوری بساز که رابطهٔ فضایی و علت‌ومعلولی عمل فوراً قابل فهم باشد.',
-   makeStoryboardAssetInventory(story),
-   'دفترچه سوژه‌ها، محیط و سبک بصری: '+continuity,
-   'موضوع داستان: '+userPrompt
-  ].join('\\n\\n');
-  const baseAsset=await renderStoryboardBaseWithRetry(basePrompt,auth);
+  const baseAsset=await renderStoryboardBaseWithRetry(story,auth,userPrompt);
   storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan;
   setStoryboardStatus('در حال قفل هویت و ساخت لایه‌های مستقل شخصیت...');
-  const separated=await renderStoryboardCharacterLayers(basePrompt,baseAsset.plan,auth,baseAsset.canvas);
+  const separated=await renderStoryboardCharacterLayers(baseAsset.plan,baseAsset.canvas);
   lockedStoryBase={environment:separated.background,foreground:separated.character,humans:separated.humans};
   storyboardBackgroundCanvas=separated.background;storyboardCharacterCanvas=separated.character;
+  setStoryboardStatus('در حال کارگردانی یک‌جای حرکت همه صحنه‌ها...');
+  const sequence=await requestStoryboardSequence(story,baseAsset,auth);
+  setStoryboardStatus('در حال رسم یک‌باره دارایی‌های مستقل و وضعیت‌های لازم...');
+  await prepareStoryboardAtlas(sequence,auth);
+  lockedStoryBase.props=storyboardFrameAssets(sequence.initial);
   const separatedPreview=document.createElement('canvas');separatedPreview.width=1000;separatedPreview.height=1000;
   const separatedContext=separatedPreview.getContext('2d');StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0);
   storyboardBaseCanvas=separatedPreview;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;
   setStoryboardMotionStatus('پس از ساخت ویدیوی اصلی، حرکت ملایم سوژه اصلی آماده است.');storyboardBasePreview.src=separatedPreview.toDataURL('image/png');storyboardBasePreview.hidden=false;
   const failedScenes=[];
   for(let index=0;index<story.scenes.length;index++){
-   const scene=story.scenes[index];
-   const scenePrompt=[
-    'داستان اصلی: '+userPrompt,
-    'توالی: '+story.title+' | صحنه '+(index+1)+' از '+story.scenes.length,
-    'عنوان لحظه: '+scene.title,
-    'کنش دقیق این لحظه: '+scene.action,
-    'شرح بصری کنش: '+scene.visualPrompt,
-    'دفترچه هویت ثابت: '+continuity,
-    'تصویر پایه همین حالا ساخته شده و شامل سوژه‌های ثابت و محیط اصلی داستان است. این دارایی‌ها را دوباره نساز و بازتولید نکن.',
-    'فقط تغییرات دیداری مربوط به همین لحظه را مشخص کن؛ اشیاء یا اجزایی که وارد صحنه می‌شوند، جابه‌جا می‌شوند یا وضعیتشان تغییر می‌کند. سوژه‌ها و عناصر ثابت تصویر پایه را دوباره رسم نکن.'
-   ].join('\\n\\n');
+   const scene=story.scenes[index],motion=sequence.frames[index];
+   const frame={props:storyboardFrameAssets(motion.entities),actorMotions:motion.actorMotions,grips:motion.grips};
    try{
-    await renderStoryboardSceneWithRetry(scene,scenePrompt,index,story.scenes.length,auth,continuity,baseAsset.plan,baseAsset.canvas);
-   }catch(sceneError){
-    if(sceneError.providerLimited)throw sceneError;
-    failedScenes.push({index,title:scene.title,error:sceneError.message||String(sceneError)});
-    setStoryboardStatus('لایه صحنه '+(index+1)+' پس از اصلاح خودکار هم ناموفق بود؛ بقیه صحنه‌ها بدون توقف ادامه پیدا می‌کنند.','error');
-   }
+    const composedCanvas=document.createElement('canvas');composedCanvas.width=composedCanvas.height=1000;
+    StoryMotion.drawFrame(composedCanvas.getContext('2d'),lockedStoryBase,frame,.65);
+    addStoryboardFrame(scene,index,composedCanvas.toDataURL('image/png'),frame);
+   }catch(error){failedScenes.push({index,title:scene.title,error:error.message||String(error)});}
   }
   makeStoryboardVideo.disabled=storyboardImageFrames.length<2;
   if(storyboardImageFrames.length>=2)setStoryboardVideoStatus('صحنه‌های موفق با سوژه‌ها و محیط ثابت آماده‌اند؛ می‌توانی آن‌ها را در یک ویدیو ترکیب کنی.','good');
   else setStoryboardVideoStatus('برای ساخت ویدیو حداقل دو صحنه موفق لازم است.','error');
   if(failedScenes.length){
    const failedText=failedScenes.map(item=>'صحنه '+(item.index+1)+' («'+item.title+'»): '+item.error).join(' | ');
-   setStoryboardStatus(storyboardImageFrames.length+' صحنه از '+story.scenes.length+' صحنه ساخته شد؛ '+failedScenes.length+' لایه بعد از 3 تلاش ناموفق ماند. '+failedText,'error');
+   setStoryboardStatus(storyboardImageFrames.length+' صحنه از '+story.scenes.length+' صحنه ساخته شد؛ '+failedScenes.length+' لایه در رندر محلی ناموفق ماند. '+failedText,'error');
   }else{
    const moving=storyboardImageFrames.filter(f=>f.actorMotions.some(m=>m.leftHand?.length>1||m.rightHand?.length>1)||f.props.some(p=>p.entity.motion.keyframes.length>1)).length;
    setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ '+storyboardImageFrames.length+' صحنه روی یک تصویر پایه مشترک ساخته شد. '+moving+' صحنه دارای مسیر حرکت است.','good');

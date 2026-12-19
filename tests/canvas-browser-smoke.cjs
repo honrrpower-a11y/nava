@@ -229,18 +229,19 @@ async function main(){
   // Real end-to-end locked storyboard: three explicitly numbered scenes,
   // one environment request, two reusable prop appearances, attached hands.
   const gardener={...entity('gardener','gardener',320,100,360,680,'person'),character:{preset:'human',pose:'stand',profile:'front',shirtColor:'#1234ab',hairStyle:'short'}};
-  const fixedPlan=plan(gardener);
-  const delta=(state,x0,x1,actorX)=>({schema:'nava.visual.scene-plan.v1',entities:[{
-   id:'seedling',name:'seedling',kind:'object',visualDescription:'a seedling',visualState:state,
-   position:{x:x0-35,y:570,width:70,height:60},depth:'front',
-   motion:{keyframes:[{t:0,x:x0,y:600,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:600,opacity:1,scale:1,rotation:0}]}
-  }],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:actorX,y:490},{t:1,x:actorX+45,y:540}]}]});
+  const seedling={...entity('seedling','seedling',345,480,70,60,'object'),storyboardRole:'sprite',visualDescription:'a seedling',visualState:'dry'};
+  const fixedPlan=plan(gardener,seedling);
+  const movement=(id,x0,x1,extra={})=>({id,assetMotions:[{id:'seedling',keyframes:[{t:0,x:x0,y:510,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:510}],...extra}],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:x0,y:510},{t:1,x:x1,y:510}]}]});
+  const motionPlan={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[
+   {...movement('step-1',380,470),grips:[{actorId:'gardener',hand:'leftHand',assetId:'seedling',u:0,v:0}]},
+   {...movement('step-2',470,560),grips:[{actorId:'gardener',hand:'leftHand',assetId:'seedling',u:0,v:0}]},
+   movement('step-3',560,650,{visualState:'planted',visualDescription:'a planted seedling',stateAt:.65})
+  ]};
   const storyPrompt='یک باغبان در باغ\n۱. نهال را برمی‌دارد.\n۲. آن را به سمت باغچه می‌برد.\n۳. آن را می‌کارد.\nشخصیت و محیط ثابت بمانند.';
-  const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(500,500,130,110,0,0,Math.PI*2);ctx.fill();';
-  const plantedCode='ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(500,500,130,110,0,0,Math.PI*2);ctx.fill();';
+  const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(250,500,130,110,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(750,500,130,110,0,0,Math.PI*2);ctx.fill();';
   const setupStory=async(failure=null)=>evaluate(`(()=>{
-   window.fixturePlans=${JSON.stringify([fixedPlan,delta('dry',160,270,440),delta('dry',270,360,460),delta('planted',360,500,480)])};
-   window.fixtureCodeSequence=${JSON.stringify([background,atlasCode,plantedCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};
+   window.fixturePlans=${JSON.stringify([fixedPlan,motionPlan])};
+   window.fixtureCodeSequence=${JSON.stringify([background,atlasCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};
    document.querySelector('#storyPrompt').value=${JSON.stringify(storyPrompt)};
    document.querySelector('#buildStoryboard').click();
   })()`);
@@ -248,23 +249,23 @@ async function main(){
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
   const storyResult=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,frames:document.querySelectorAll('.story-frame').length,total:Number(document.querySelector('#storyboardSeek').max),requests:window.requests.length,codeCalls:window.codeCalls,outlines:window.requests.filter(r=>r.graphicDesignPlan).length,preview:!document.querySelector('#lockedTimeline').hidden}))()`);
   assert.equal(storyResult.frames,3,JSON.stringify(storyResult));assert.equal(storyResult.total,12);
-  assert.equal(storyResult.requests,7,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,3);assert.equal(storyResult.outlines,0);assert.equal(storyResult.preview,true);
+  assert.equal(storyResult.requests,4,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,2);assert.equal(storyResult.preview,true);
   const pixels=await evaluate(`(()=>{
    const slider=document.querySelector('#storyboardSeek'),ctx=document.querySelector('#storyboardLiveCanvas').getContext('2d');
    const seek=t=>{slider.value=t;slider.dispatchEvent(new Event('input'));return ctx.getImageData(0,0,1000,1000).data};
-   const a=seek(0),b=seek(3.95),c=seek(4),d=seek(11.95);
+   const a=seek(0),b=seek(3.95),c=seek(4),beforeState=seek(9),d=seek(11.95);
    const count=(p,x0,y0,x1,y1,r,g,b)=>{let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*1000+x)*4;if(p[i]===r&&p[i+1]===g&&p[i+2]===b)n++;}return n};
    const diff=(p,q,x0,y0,x1,y1)=>{let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*1000+x)*4;if(p[i]!==q[i]||p[i+1]!==q[i+1]||p[i+2]!==q[i+2]||p[i+3]!==q[i+3])n++;}return n};
-   return {old:count(a,120,560,200,640,255,0,170),oldAfter:count(b,120,560,200,640,255,0,170),moved:count(b,230,560,310,640,255,0,170),reused:count(c,230,560,310,640,255,0,170),newState:count(d,465,560,535,640,0,187,85),backgroundDiff:diff(a,d,0,0,110,1000),faceDiff:diff(a,d,430,110,570,290),armDiff:diff(a,b,350,380,600,560),requests:window.requests.length};
+   return {old:count(a,340,470,420,550,255,0,170),oldAfter:count(b,340,470,420,550,255,0,170),moved:count(b,430,470,510,550,255,0,170),reused:count(c,430,470,510,550,255,0,170),earlyState:count(beforeState,520,470,650,550,255,0,170),newState:count(d,610,470,690,550,0,187,85),backgroundDiff:diff(a,d,0,0,110,1000),faceDiff:diff(a,d,430,110,570,290),armDiff:diff(a,b,350,380,600,560),requests:window.requests.length};
   })()`);
-  assert.ok(pixels.old>1000&&pixels.moved>1000&&pixels.reused>1000&&pixels.newState>1000&&pixels.oldAfter===0,JSON.stringify(pixels));
+  assert.ok(pixels.old>1000&&pixels.moved>1000&&pixels.reused>1000&&pixels.newState>1000&&pixels.earlyState>1000&&pixels.oldAfter===0,JSON.stringify(pixels));
   assert.equal(pixels.backgroundDiff,0,JSON.stringify(pixels));assert.equal(pixels.faceDiff,0,JSON.stringify(pixels));
-  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,7);
+  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,4);
   console.log('PASS real browser: locked environment and face, hands and cached props move on a 12-second timeline',storyResult,pixels);
   await evaluate(`document.querySelector('#makeStoryboardVideo').click()`);
   await waitFor(()=>evaluate('!document.querySelector("#makeStoryboardVideo").disabled'),30000);
   const video=await evaluate(`(async()=>{const a=document.querySelector('#downloadStoryboardVideo'),v=document.querySelector('#storyboardVideoPreview');if(a.hidden||v.hidden)return {error:document.querySelector('#storyboardVideoStatus').textContent};const b=await(await fetch(a.href)).blob();return {size:b.size,type:b.type,filename:a.download,requests:window.requests.length}})()`);
-  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===7,JSON.stringify(video));
+  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===4,JSON.stringify(video));
   console.log('PASS real browser: locked timeline video export',video);
   // Opening the story while provider-limited stops on the first failure.
   await setupStory(1);

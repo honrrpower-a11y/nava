@@ -4138,6 +4138,7 @@ async function handleChat({
   ]);
   const page = knownPages.has(requestedPage) ? requestedPage : "homePage";
   const isCanvasCodeRequest = input.canvasCode === true && page === "graphicDesignPage";
+  const isCanvasLayerRequest = isCanvasCodeRequest && input.canvasLayer === true;
   const isGraphicTestRequest = input.graphicTest === true &&
     input.videoPlan === true && page === "avPage" && auth.user.role === "owner";
   const isGraphicDesignPlanRequest = input.graphicDesignPlan === true &&
@@ -4178,17 +4179,17 @@ async function handleChat({
         "کل پاسخ مدل باید فقط کد JavaScript خام باشد؛ بدون Markdown، code fence، JSON، پاکت JSON یا توضیح. این مسیر عمداً از قالب عمومی JSON خروجی NAVI عبور می‌کند.",
         "کد داخل Web Worker ایزوله اجرا می‌شود. فقط ctx (CanvasRenderingContext2D)، canvas (OffscreenCanvas)، width=1000 و height=1000 را دریافت می‌کنی. تابع اجرا از قبل ساخته شده است؛ فقط بدنه کد را بنویس. از window و document استفاده نکن.",
         "از Canvas 2D مستقیم استفاده کن: beginPath, moveTo, lineTo, bezierCurveTo, quadraticCurveTo, arc, ellipse, roundRect, fill, stroke, clip, save, restore, translate, rotate, scale, createLinearGradient, createRadialGradient, shadowBlur, globalAlpha, lineCap و lineJoin. توابع کمکی و آرایه‌های نقاط را در کد تعریف کن.",
-        "تصویرسازی کامل بساز: پس‌زمینه و نور محیط؛ سیلوئت بزرگ سوژه؛ حجم‌های اصلی و سطوح جلو/کنار/پشت؛ سایه و نور جهت‌دار؛ اجزای عملکردی و جزئیات شاخص. از منحنی‌های Bézier و مسیرهای بسته برای فرم‌های ارگانیک استفاده کن. چند سطح رنگی و هم‌پوشانی واقعی بساز؛ جسم را با خطوط تنها یا چند شکل ساده جایگزین نکن.",
+        isCanvasLayerRequest ? "فقط دارایی‌های مستقل داخل خانه‌های اطلس درخواستی را رسم کن؛ پس‌زمینه باید شفاف بماند، هیچ زمین، شخصیت، کادر یا سایه سراسری رسم نکن. فرم، حجم، جزئیات و نور دارایی را حفظ کن." : "تصویرسازی کامل بساز: پس‌زمینه و نور محیط؛ سیلوئت بزرگ سوژه؛ حجم‌های اصلی و سطوح جلو/کنار/پشت؛ سایه و نور جهت‌دار؛ اجزای عملکردی و جزئیات شاخص. از منحنی‌های Bézier و مسیرهای بسته برای فرم‌های ارگانیک استفاده کن. چند سطح رنگی و هم‌پوشانی واقعی بساز؛ جسم را با خطوط تنها یا چند شکل ساده جایگزین نکن.",
         "ساختار بصری واقعی موضوع را از صفر استخراج کن. کتاب باید جلد، صفحات خمیده، عطف، ضخامت ورق‌ها و سایه داشته باشد؛ کوه باید خط‌الرأس نامنظم، سطح سنگ، برف متصل به شیب و وجه روشن/سایه‌دار داشته باشد؛ انسان باید سیلوئت و تناسب اندام، مفصل‌های متصل و دست قابل تشخیص داشته باشد. این‌ها مثال‌اند، نه قالب ثابت.",
         "از گرادیان‌های چندمرحله‌ای، سایه نرم، پرسپکتیو، هم‌پوشانی، highlight و ambient shading استفاده کن. جهت نور در تمام سطح‌ها ثابت باشد. سوژه اصلی باید بزرگ و از فاصله کوچک قابل تشخیص باشد.",
         "هیچ SVG، عکس، تصویر آماده، emoji، فونت یا منبع بیرونی فراخوانی نکن. هیچ fetch، XMLHttpRequest، WebSocket، import، importScripts، storage، DOM، window یا parent استفاده نکن. فقط روی ctx و canvas رسم کن.",
-        "تمام تصویر را در محدوده 0..1000 رسم کن. Canvas از قبل 1000×1000 است؛ پس‌زمینه را کامل بپوشان. خروجی باید مستقیماً با Canvas API رسم شود؛ نه JSON، نه schema و نه فهرست primitiveها."
+        isCanvasLayerRequest ? "Canvas از قبل 1000×1000 و شفاف است؛ فقط شکل کامل هر دارایی را داخل کادر مستقل آن رسم کن؛ خروجی JavaScript خام، نه JSON." : "تمام تصویر را در محدوده 0..1000 رسم کن. Canvas از قبل 1000×1000 است؛ پس‌زمینه را کامل بپوشان. خروجی باید مستقیماً با Canvas API رسم شود؛ نه JSON، نه schema و نه فهرست primitiveها."
       ].join("\n")
     : isGraphicDesignPlanRequest
     ? [
         "این درخواست فقط برای ساخت نقشه داستانی ساختاریافته استودیوی طراحی مستقل NAVI است؛ نه گفت‌وگوی عمومی و نه تولید کد یا تصویر.",
-        "فقط JSON معتبر و بدون متن اضافه، طبق ساختار دقیق مرحله درخواست‌شده برگردان: برای نقشه اصلی schema=nava.visual.storyboard.v1 و کلیدهای schema,title,continuity,scenes؛ برای تکمیل دفترچه، فقط {continuity}؛ برای اصلاح صحنه، فقط {scene}. در نقشه اصلی continuity اجباری و غیرخالی است و هویت سوژه، محیط ثابت و سبک بصری را توصیف می‌کند.",
-        "برای نقشه اصلی فقط ۲ تا ۴ صحنه، عنوان، کنش و visualPrompt بساز؛ در مرحله تکمیل یا اصلاح فقط همان فیلد یا صحنه درخواست‌شده را برگردان. هیچ تصویر یا کد Canvas تولید نکن. هیچ فیلد اجباری را حذف نکن."
+        "فقط JSON معتبر و بدون متن اضافه، طبق ساختار دقیق مرحله درخواست‌شده برگردان: برای نقشه اصلی schema=nava.visual.storyboard.v1 و کلیدهای schema,title,continuity,scenes؛ برای تکمیل دفترچه، فقط {continuity}؛ برای اصلاح صحنه، فقط {scene}؛ برای نقشه پایه schema=nava.visual.scene-plan.v1؛ برای نقشه حرکت جمعی schema=nava.visual.storyboard-motion.v1. در نقشه اصلی continuity اجباری و غیرخالی است و هویت سوژه، محیط ثابت و سبک بصری را توصیف می‌کند.",
+        "برای نقشه اصلی فقط ۲ تا ۴ صحنه، عنوان، کنش و visualPrompt بساز؛ در مرحله تکمیل یا اصلاح فقط همان فیلد یا صحنه درخواست‌شده را برگردان؛ برای نقشه پایه و حرکت جمعی دقیقاً قرارداد فیلدهای درخواست را اجرا کن. هیچ تصویر یا کد Canvas تولید نکن. هیچ فیلد اجباری را حذف نکن."
       ].join("\\n")
     : isGraphicTestRequest
     ? [
