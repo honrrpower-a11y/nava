@@ -300,8 +300,6 @@
      ctx.fillStyle=a.eyeColor||'#594238';ctx.beginPath();ctx.arc(ex+dir*1.0*w,eyeY,2.05*w,0,Math.PI*2);ctx.fill();
      ctx.fillStyle='#211b1a';ctx.beginPath();ctx.arc(ex+dir*1.15*w,eyeY,1.15*w,0,Math.PI*2);ctx.fill();
      ctx.strokeStyle='#59413d';ctx.lineWidth=1.0;ctx.beginPath();ctx.moveTo(ex-dir*3.8*w,eyeY-1.7*w);ctx.quadraticCurveTo(ex,eyeY-4.0*w,ex+dir*4.1*w,eyeY-1.1*w);ctx.stroke();
-    }else if(a.eyeStyle==='happy'||a.mood==='happy'){
-     ctx.strokeStyle='#263449';ctx.lineWidth=2.2*w;ctx.beginPath();ctx.arc(ex,eyeY+2,5*w,Math.PI*1.1,Math.PI*1.9);ctx.stroke();
     }else{
      const rx=a.eyeStyle==='big'?6*w:5*w, ry=a.eyeStyle==='narrow'?2.8*w:4.7*w;
      ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2);ctx.fill();
