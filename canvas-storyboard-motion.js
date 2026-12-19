@@ -105,7 +105,7 @@ function rigAnchors(r){
  const restHand=(side)=>{
   let x,y;
   if(a.pose==='sit'){x=profile?torsoCenter+dir*body*.30+side*2*w:a.x+side*body*.30;y=hip-7*h;}
-  else{x=profile?a.x+dir*body*(side<0?-.30:.38):a.x+side*body*(side<0?.55:.58);y=sy+43*w;}
+  else{x=profile?a.x+dir*body*(side<0?-.30:.38):a.x+side*body*(side<0?.55:.58);y=sy+31*w;}
   return world(x,y);
  };
  return {actorId:r.id,leftShoulder:world(torsoCenter-offset,sy),rightShoulder:world(torsoCenter+offset,sy),restHands:{leftHand:restHand(-1),rightHand:restHand(1)},maxReach:(torso*.86-.01)*r.fit*2,pose:a.pose,profile:a.profile};
