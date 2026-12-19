@@ -106,7 +106,7 @@ test('storyboard first frame inventories every essential asset across the comple
   assert.ok(mainScript.includes('همهٔ موجودیت‌های لازم برای هر مرحله باید هم‌زمان در تصویر اول حضور داشته باشند'));
   assert.ok(mainScript.includes('مواد اولیه/ورودی‌ها باید همگی از ابتدا حاضر و قابل مشاهده باشند'));
   assert.ok(mainScript.includes('مواد اولیه باید جداگانه در محل آماده‌سازی دیده شود'));
-  assert.ok(mainScript.includes('توالی کامل مراحل برای استخراج موجودی: '+ ' + 'JSON.stringify(steps)'));
+  assert.ok(mainScript.includes("'توالی کامل مراحل برای استخراج موجودی: '+JSON.stringify(steps)"));
   const start = mainScript.indexOf("buildStoryboard.addEventListener('click'");
   const end = mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')", start);
   const handler = mainScript.slice(start, end);
