@@ -406,3 +406,22 @@ test('cooking storyboard hard-locks the cooktop to a counter and cookware to bur
  assert.ok(mainScript.includes('فضای خالی زیر اشیا ممنوع'));
  assert.ok(mainScript.includes('سایه تماس زیر لبه کابینت، اجاق و اشیای روی سطح ضروری است'));
 });
+
+
+test('duplicate animal renderer IDs are repaired deterministically without colliding with human IDs', () => {
+ const match=mainScript.match(/function uniqueAnimalRenderEntities\(entities,isAnimal\)\s*\{[\s\S]*?\n\}/);
+ assert.ok(match,'animal renderer identity normalizer exists');
+ const normalize=new Function(match[0]+'; return uniqueAnimalRenderEntities;')();
+ const entities=[
+  {id:'actor-1',kind:'human'},
+  {id:'wolf-1',kind:'animal',name:'گرگ اول'},
+  {id:'wolf-1',kind:'animal',name:'گرگ دوم'},
+  {id:'wolf-1-2',kind:'animal',name:'روباه'},
+  {id:'',kind:'animal',name:'خرگوش'}
+ ];
+ const animals=normalize(entities,e=>e.kind==='animal');
+ assert.deepEqual(animals.map(e=>e.id),['wolf-1','wolf-1-2','wolf-1-2-2','animal-4']);
+ assert.equal(new Set(animals.map(e=>e.id)).size,animals.length);
+ assert.ok(!animals.some(e=>e.id==='actor-1'));
+ assert.equal(entities[2].id,'wolf-1','source plan remains unchanged');
+});
