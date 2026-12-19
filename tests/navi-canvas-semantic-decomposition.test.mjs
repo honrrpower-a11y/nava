@@ -361,3 +361,19 @@ test('storyboard actor blocking aligns a person behind the related work surface'
  assert.ok(mainScript.includes('box.x=Math.max(0,Math.min(1000-box.width,center-box.width/2))'));
  assert.ok(mainScript.includes('const directlyBehind=Boolean(plan.storyboard&&workSurface&&targetEntity'));
 });
+
+test('storyboard outline inventories every required physical asset and validates exact base-plan coverage',()=>{
+ assert.ok(mainScript.includes('requiredAssets:[{name,kind,reason}]'));
+ assert.ok(mainScript.includes('function validateStoryboardInventory(story,plan)'));
+ assert.ok(mainScript.includes('entity.name برابر نام همان مورد'));
+ assert.ok(mainScript.includes('validateStoryboardInventory(story,rawPlan)'));
+ assert.ok(mainScript.includes('مواد اولیه و خوراکی‌ها'));
+});
+test('storyboard camera defaults to eye-level three-quarter perspective and rejects unrequested overhead views',()=>{
+ assert.ok(mainScript.includes('function validateStoryboardCamera(plan,userPrompt)'));
+ assert.ok(mainScript.includes('topView&&!requestedTopView'));
+ assert.ok(mainScript.includes('سه‌ربع پرسپکتیو و نزدیک سطح چشم'));
+ assert.ok(mainScript.includes('CAMERA AND PERSPECTIVE LOCK'));
+ assert.ok(mainScript.includes('نمای عمودی از بالا ممنوع است'));
+ assert.ok(mainScript.includes('validateStoryboardCamera(rawPlan,userPrompt)'));
+});
