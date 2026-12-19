@@ -1583,19 +1583,30 @@ function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
 }
 async function requestStoryboardSequence(story,baseAsset,auth){
  const rigs=lockedStoryBase.humans.filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(StoryMotion.rigAnchors);
+ const sceneIds=story.scenes.map(s=>s.id);
  const instruction=makeStoryboardMotionInstruction(story,baseAsset.sprites,rigs,baseAsset.plan);
  let error=null;
- for(let attempt=0;attempt<2;attempt++){
-  const message=instruction+(error?'\nنقشه قبلی رد شد؛ فقط این خطا را اصلاح و کل JSON فشرده را برگردان: '+String(error.message).slice(0,350):'');
-  if(message.length>11800)throw Error('نقشه حرکت بیش از ظرفیت پیام است.');
+ // A correction is a complete regeneration, never a one-scene patch. The
+ // validator is the authority: no partial map may reach rendering.
+ for(let attempt=0;attempt<3;attempt++){
+  const repair=attempt===0?'':[
+   'خروجی قبلی از اعتبارسنجی عبور نکرد. این بار نقشه را از ابتدا و به‌صورت کامل بازتولید کن؛ پاسخ اصلاح موضعی، patch یا فقط صحنه مشکل‌دار ممنوع است.',
+   'فیلد scenes باید دقیقاً '+sceneIds.length+' عضو داشته باشد؛ هر شناسه دقیقاً یک‌بار و دقیقاً با همین ترتیب: '+JSON.stringify(sceneIds),
+   'برای تک‌تک صحنه‌ها هر سه آرایه assetMotions و actorMotions و grips را حتی اگر خالی هستند برگردان. شناسه‌ها و ترتیب صحنه‌ها را تغییر نده. همه اشیای ثابت در تمام فریم‌ها حفظ شوند.',
+   'خطای اعتبارسنجی قبلی: '+String(error?.message||'نقشه ناقص بود').slice(0,420),
+   'فقط یک JSON کامل با schema=nava.visual.storyboard-motion.v1 برگردان. هیچ توضیح، Markdown یا متن قبل و بعد از JSON ننویس.'
+  ].join('\n');
+  const message=instruction+(repair?'\n\n'+repair:'');
+  if(message.length>11800)throw Error('دستور بازسازی نقشه حرکت بیش از ظرفیت پیام است.');
+  if(attempt>0)setStoryboardStatus('نقشه حرکت ناقص بود؛ NAVI در حال بازسازی کامل همه '+sceneIds.length+' صحنه از ابتدا ('+attempt+'/2)...');
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه حرکت خوانده نشد.')}
   if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw naviRequestError(response,data,'تحلیل حرکت توالی ناموفق بود.');
-  try{return StoryMotion.validateSequence(extractStoryboardMotion(data),baseAsset.plan,baseAsset.sprites,rigs,story.scenes.map(s=>s.id));}
+  try{return StoryMotion.validateSequence(extractStoryboardMotion(data),baseAsset.plan,baseAsset.sprites,rigs,sceneIds);}
   catch(e){error=e;}
  }
- throw Error('نقشه حرکت پس از یک اصلاح نامعتبر است: '+error?.message);
+ throw Error('NAVI پس از دو بازسازی کامل هنوز نقشه همه صحنه‌ها را معتبر تحویل نداد: '+error?.message);
 }
 function makeStoryboardOverlayInstruction(slots){
  return [
