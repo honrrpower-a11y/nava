@@ -593,6 +593,20 @@ function reconcileHumanIdentity(plan,rawPrompt=null){
   return {...e,character:c};
  })};
 }
+function storyboardWorkSurface(plan,targetEntity,actorBox){
+ if(!plan?.storyboard||!targetEntity?.position)return null;
+ const byId=new Map((plan.entities||[]).map(e=>[e.id,e]));
+ const surfacePattern=/(?:table|desk|counter|countertop|workbench|worktop|work surface|cutting board|میز|میزکار|میز کار|پیشخوان|کانتر|سطح کار|تخته کار)/i;
+ let current=targetEntity;
+ for(let depth=0;current&&depth<5;depth++){
+  const label=normalizeAnimalText([current.name,current.kind,current.visualDescription].join(' '));
+  if(surfacePattern.test(label))return current;
+  const parent=byId.get(current.supportId);
+  if(!parent)break;
+  current=parent;
+ }
+ return null;
+}
 function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typeof activeCharacterProfile==='undefined'?null:activeCharacterProfile){
  const people=(plan?.entities||[]).filter(isHumanEntity);
  if(!people.length)return [];
@@ -611,6 +625,13 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   const sceneEntities=Array.isArray(plan?.entities)?plan.entities:[];
   const targetEntity=sceneEntities.find(item=>item!==e&&!isHumanEntity(item)&&item.position&&targetNorm&&normalizeAnimalText([item.id,item.name,item.visualDescription].join(' ')).includes(targetNorm))
    ||(/مانیتور|نمایشگر|صفحه|monitor|display|screen|computer/i.test(actionTarget)?sceneEntities.find(item=>item!==e&&!isHumanEntity(item)&&item.position&&/مانیتور|نمایشگر|صفحه|monitor|display|screen/i.test(normalizeAnimalText([item.name,item.kind,item.visualDescription].join(' ')))):null);
+  const workSurface=storyboardWorkSurface(plan,targetEntity,box);
+  if(workSurface){
+   const surface=workSurface.position,center=surface.x+surface.width/2,floor=surface.y+surface.height;
+   box.x=Math.max(0,Math.min(1000-box.width,center-box.width/2));
+   box.y=Math.max(0,Math.min(1000-box.height,floor-box.height));
+   if(/\b(?:table|desk|counter|countertop|workbench|worktop|work surface|cutting board|میز|میزکار|میز کار|پیشخوان|کانتر|سطح کار|تخته کار)\b/i.test(normalizeAnimalText([workSurface.name,workSurface.kind,workSurface.visualDescription].join(' ')))&&['background','back'].includes(workSurface.depth))workSurface.depth='front';
+  }
   const targetIsDisplay=Boolean(targetEntity&&/مانیتور|نمایشگر|صفحه|monitor|display|screen|computer|pc|کامپیوتر|رایانه/i.test(normalizeAnimalText([targetEntity.name,targetEntity.kind,targetEntity.visualDescription,actionTarget].join(' '))));
   if(targetIsDisplay){
    const tp=targetEntity.position,actorCenter=box.x+box.width/2,targetCenter=tp.x+tp.width/2,gap=Math.max(18,box.width*.06);
@@ -632,7 +653,7 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   const base=presets[preset]||presets.human;
   const actorCenter=box.x+box.width/2,targetCenter=targetEntity?.position?targetEntity.position.x+targetEntity.position.width/2:null;
   const actionFacing=Number.isFinite(targetCenter)?(targetCenter<actorCenter?'left':'right'):(pose==='sit'?'right':base.profile);
-  const directlyBehind=plan.storyboard&&targetEntity&&targetEntity.depth==='front'&&Math.abs(targetCenter-actorCenter)<box.width*.35&&c.profile==='front';
+  const directlyBehind=Boolean(plan.storyboard&&workSurface&&targetEntity&&targetEntity.depth==='front'&&Math.abs(targetCenter-actorCenter)<box.width*.35);
   const profile=directlyBehind?'front':targetEntity?actionFacing:enumValue(c.profile||e.facing,['front','left','right'],actionFacing);
   const incompatiblePreset=!imported&&((gender==='male'&&c.preset==='woman')||(age==='older'&&c.preset==='child'))&&!c.identityResolved;
   const hash=Array.from(String(e.id)+'|'+String(e.name)).reduce((h,ch)=>(Math.imul(h,31)+ch.codePointAt(0))>>>0,2166136261);
@@ -1518,7 +1539,7 @@ function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
  return [
   'تمام صحنه‌ها را در یک نقشه حرکت، نه کد، روی بوم 1000×1000 کارگردانی کن. فقط JSON: {"schema":"nava.visual.storyboard-motion.v1","newAssets":[],"scenes":[{"id":"id مرحله","assetMotions":[{"id":"id دارایی","keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100}],"visualState":"فقط اگر ظاهر تغییر کند","visualDescription":"فقط در صورت تغییر ظاهر، شرح جدید","stateAt":0.5}],"actorMotions":[{"actorId":"id","leftHand":[{"t":0,"x":100,"y":100}]}],"grips":[{"actorId":"id","hand":"rightHand","assetId":"id","u":-0.4,"v":0,"start":0.2,"end":0.9}]}]}',
   'فقط تغییرات را ثبت کن؛ همه اشیای اولیه از ابتدا حاضر و مستقل هستند و حذف از لیست به معنای باقی ماندن وضعیت نهایی قبلی است. شناسه‌ها را حفظ کن. برای مواد تبدیل‌شده همان id را با visualState جدید استفاده کن؛ برای مصرف یا حذف opacity=0. برای ظاهر جدید شرح شکل و رنگ کوتاه و دقیق و زمان تغییر stateAt بین 0 و 1 بده؛ پیش از آن همان ظاهر قبلی دیده می‌شود. newAssets فقط برای پدیده یا جزء واقعاً تازه که وجود نداشته، با id,name,kind=object|effect,visualDescription,position:{x,y,width,height},depth=back|middle|front؛ در ابتدا پنهان است. هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز.',
-  'هر مسیر ۲ تا ۶ نقطه؛ t صعودی 0 تا 1 (چهار ثانیه)، x,y مرکز شیء، opacity=0..1,scale=.25..2,rotation=-180..180. تغییر موقعیت از موقعیت قبلی شروع شود. ابزار روی سطح باقی بماند مگر واقعاً برداشته شود. در بازه‌ای که ابزار در دست است grip با start,end بین 0 و 1 تعریف کن: u,v مختصات نسبی نقطه گرفتن از مرکز شیء بین -0.5 و 0.5؛ برای زمان گرفتن مسیر جدا لازم نیست؛ مسیر نزدیک شدن و عقب رفتن دست را در actorMotions بنویس. از نقطه گرفتن روی دسته یا محل واقعی گرفتن استفاده کن. همه نقاط گرفتن در برد maxReach شانه باشند. اگر دست در بخشی آزاد است start,end را محدود به زمان واقعی گرفتن کن. مسیر دست در برد شانه باشد. ترتیب مراحل و وضعیت ماده اولیه/نتیجه حفظ شود. اشیای ثابت را در assetMotions تکرار نکن.',
+  'هر مسیر ۲ تا ۶ نقطه؛ t صعودی 0 تا 1 (چهار ثانیه)، x,y مرکز شیء، opacity=0..1,scale=.25..2,rotation=-180..180. مسیر باید کنش واقعی را نشان دهد، نه لرزش تزئینی: نزدیک‌شدن، تماس، انجام کار و عقب‌رفتن را با نقاط زمانی مشخص کن؛ جابه‌جایی معنادار داشته باشد و پرش ناگهانی نداشته باشد. در مسیرهای چندمرحله‌ای از مکث مصنوعی در هر نقطه میانی پرهیز کن. تغییر موقعیت از موقعیت قبلی شروع شود. ابزار روی سطح باقی بماند مگر واقعاً برداشته شود. در بازه‌ای که ابزار در دست است grip با start,end بین 0 و 1 تعریف کن: u,v مختصات نسبی نقطه گرفتن از مرکز شیء بین -0.5 و 0.5؛ برای زمان گرفتن مسیر جدا لازم نیست؛ مسیر نزدیک‌شدن دست تا start و عقب‌رفتن پس از end را در actorMotions بنویس؛ اگر مسیر دست قبل یا بعد از گرفتن را ندادی، موتور دست را از حالت استراحت به نقطه گرفتن می‌برد و برمی‌گرداند. از نقطه گرفتن روی دسته یا محل واقعی گرفتن استفاده کن. همه نقاط گرفتن در برد maxReach شانه باشند. اگر دست در بخشی آزاد است start,end را محدود به زمان واقعی گرفتن کن. مسیر دست در برد شانه باشد. ترتیب مراحل و وضعیت ماده اولیه/نتیجه حفظ شود. اشیای ثابت را در assetMotions تکرار نکن.',
   'موجودی مستقل: '+JSON.stringify(sprites.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualDescription:String(e.visualDescription).slice(0,95),supportId:e.supportId,supportPoint:e.supportPoint}))),
   'روابط: '+JSON.stringify(basePlan.relations.map(r=>({subject:r.subject,relation:r.relation,object:r.object}))),
   'مفصل‌های واقعی شخصیت‌ها: '+JSON.stringify(rigs.map(r=>({...r,leftShoulder:{x:Math.round(r.leftShoulder.x),y:Math.round(r.leftShoulder.y)},rightShoulder:{x:Math.round(r.rightShoulder.x),y:Math.round(r.rightShoulder.y)},maxReach:Math.floor(r.maxReach)}))),
