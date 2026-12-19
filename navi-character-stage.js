@@ -125,6 +125,23 @@
    }
    ctx.ellipse(x,y,r*.91,r,0,0,Math.PI*2);
   }
+  // A female profile uses a continuous, softer facial silhouette rather than
+  // a front-facing oval with a second nose pasted onto its edge.
+  function drawFemaleProfileFacePath(x,y,r,dir){
+   ctx.beginPath();
+   ctx.moveTo(x-dir*r*.38,y-r*.97);
+   ctx.bezierCurveTo(x+dir*r*.22,y-r*1.04,x+dir*r*.70,y-r*.78,x+dir*r*.79,y-r*.43);
+   ctx.quadraticCurveTo(x+dir*r*.84,y-r*.28,x+dir*r*.91,y-r*.19);
+   ctx.quadraticCurveTo(x+dir*r*1.12,y-r*.015,x+dir*r*1.06,y+r*.075);
+   ctx.quadraticCurveTo(x+dir*r*1.00,y+r*.13,x+dir*r*.84,y+r*.16);
+   ctx.quadraticCurveTo(x+dir*r*.91,y+r*.205,x+dir*r*.91,y+r*.235);
+   ctx.quadraticCurveTo(x+dir*r*.88,y+r*.285,x+dir*r*.76,y+r*.30);
+   ctx.quadraticCurveTo(x+dir*r*.70,y+r*.63,x+dir*r*.25,y+r*.91);
+   ctx.quadraticCurveTo(x-dir*r*.30,y+r*.96,x-dir*r*.68,y+r*.48);
+   ctx.quadraticCurveTo(x-dir*r*.94,y+r*.06,x-dir*r*.72,y-r*.56);
+   ctx.quadraticCurveTo(x-dir*r*.58,y-r*.91,x-dir*r*.38,y-r*.97);
+   ctx.closePath();
+  }
   function drawFrontNose(a,x,y,r){
    const style=a.noseStyle||'straight';
    const length=style==='long'?.39:style==='small'?.17:.27,breadth=style==='broad'?.15:style==='small'?.075:.10;
@@ -249,14 +266,23 @@
    }
    // Back hair layer, head and profile nose.
    if(profile)drawHair(a,x,headY,head,true,dir);
-   ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';ctx.strokeStyle='#30343b';ctx.lineWidth=1.6;
+   const femaleProfile=profile&&a.gender==='female';
+   ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';
+   ctx.strokeStyle=femaleProfile?'rgba(92,65,57,.58)':'#30343b';
+   ctx.lineWidth=femaleProfile?1.05:1.6;
    const faceShape=a.faceShape||'oval';
-   facePath(x,headY,head,faceShape);ctx.fill();ctx.stroke();
+   if(femaleProfile)drawFemaleProfileFacePath(x,headY,head,dir);else facePath(x,headY,head,faceShape);
+   ctx.fill();ctx.stroke();
    if(profile&&a.gender==='female'&&a.hairStyle!=='bald')drawFemaleProfileCrown(a,x,headY,head,dir);
    if(profile){
-    const noseTip=a.noseStyle==='long'?1.23:a.noseStyle==='small'?1.04:a.noseStyle==='broad'?1.16:1.12;
-    const noseBase=faceShape==='long'?.72:.78;
-    ctx.beginPath();ctx.moveTo(x+dir*head*noseBase,headY-head*.10);ctx.quadraticCurveTo(x+dir*head*noseTip,headY+head*.04,x+dir*head*(noseTip-.035),headY+head*.15);ctx.lineTo(x+dir*head*noseBase,headY+head*.21);ctx.closePath();ctx.fill();ctx.stroke();
+    if(femaleProfile){
+     ctx.save();ctx.strokeStyle='rgba(105,68,57,.62)';ctx.lineWidth=1.05;ctx.lineCap='round';
+     ctx.beginPath();ctx.moveTo(x+dir*head*.96,headY+head*.13);ctx.quadraticCurveTo(x+dir*head*1.00,headY+head*.17,x+dir*head*.94,headY+head*.18);ctx.stroke();ctx.restore();
+    }else{
+     const noseTip=a.noseStyle==='long'?1.23:a.noseStyle==='small'?1.04:a.noseStyle==='broad'?1.16:1.12;
+     const noseBase=faceShape==='long'?.72:.78;
+     ctx.beginPath();ctx.moveTo(x+dir*head*noseBase,headY-head*.10);ctx.quadraticCurveTo(x+dir*head*noseTip,headY+head*.04,x+dir*head*(noseTip-.035),headY+head*.15);ctx.lineTo(x+dir*head*noseBase,headY+head*.21);ctx.closePath();ctx.fill();ctx.stroke();
+    }
    }
    if(!profile)drawHair(a,x,headY,head,false,dir);
    drawAgeDetails(a,x,headY,head,profile,dir);
@@ -265,21 +291,42 @@
    // Eyes, brows and expression.
    const eyeY=headY-3, blink=Math.sin(t*2.7+a.phase)>0.994, eyeX=profile?x+dir*head*.4:x;
    const eyes=profile?[eyeX]:[x-9*w,x+9*w];
+   if(femaleProfile){ctx.fillStyle='rgba(211,132,126,.13)';ctx.beginPath();ctx.ellipse(x+dir*head*.43,headY+head*.30,head*.15,head*.095,0,0,Math.PI*2);ctx.fill();}
    for(const ex of eyes){
-    if(blink||a.eyeStyle==='closed'){ctx.strokeStyle='#263449';ctx.lineWidth=2.2*w;ctx.beginPath();ctx.moveTo(ex-4*w,eyeY);ctx.quadraticCurveTo(ex,eyeY+(a.mood==='sad'?2:0),ex+4*w,eyeY);ctx.stroke();}
-    else if(a.eyeStyle==='happy'||a.mood==='happy'){ctx.strokeStyle='#263449';ctx.lineWidth=2.2*w;ctx.beginPath();ctx.arc(ex,eyeY+2,5*w,Math.PI*1.1,Math.PI*1.9);ctx.stroke();}
-    else{const rx=a.eyeStyle==='big'?6*w:5*w, ry=a.eyeStyle==='narrow'?2.8*w:4.7*w;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#263449';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=a.eyeColor||'#4b3b32';ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,2.7*w,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,1.55*w,0,Math.PI*2);ctx.fill();}
-    ctx.strokeStyle=a.hairColor||'#292524';ctx.lineWidth=a.gender==='female'?(a.browStyle==='thin'?1.2:1.55):a.browStyle==='bushy'?3.3:a.browStyle==='thin'?1.3:a.mood==='serious'||a.mood==='focused'?2.8:1.8;ctx.beginPath();
-    if(a.gender==='female'&&a.browStyle==='arched'){ctx.moveTo(ex-5*w,eyeY-6*w);ctx.quadraticCurveTo(ex,eyeY-11*w,ex+5*w,eyeY-7*w);}
+    if(blink||a.eyeStyle==='closed'){
+     ctx.strokeStyle=femaleProfile?'#59413d':'#263449';ctx.lineWidth=femaleProfile?1.35:2.2*w;ctx.beginPath();ctx.moveTo(ex-4*w,eyeY);ctx.quadraticCurveTo(ex,eyeY+(a.mood==='sad'?2:0),ex+4*w,eyeY);ctx.stroke();
+    }else if(femaleProfile){
+     ctx.fillStyle='#fffaf6';ctx.beginPath();ctx.ellipse(ex,eyeY,4.0*w,2.9*w,0,0,Math.PI*2);ctx.fill();
+     ctx.fillStyle=a.eyeColor||'#594238';ctx.beginPath();ctx.arc(ex+dir*1.0*w,eyeY,2.05*w,0,Math.PI*2);ctx.fill();
+     ctx.fillStyle='#211b1a';ctx.beginPath();ctx.arc(ex+dir*1.15*w,eyeY,1.15*w,0,Math.PI*2);ctx.fill();
+     ctx.strokeStyle='#59413d';ctx.lineWidth=1.0;ctx.beginPath();ctx.moveTo(ex-dir*3.8*w,eyeY-1.7*w);ctx.quadraticCurveTo(ex,eyeY-4.0*w,ex+dir*4.1*w,eyeY-1.1*w);ctx.stroke();
+    }else if(a.eyeStyle==='happy'||a.mood==='happy'){
+     ctx.strokeStyle='#263449';ctx.lineWidth=2.2*w;ctx.beginPath();ctx.arc(ex,eyeY+2,5*w,Math.PI*1.1,Math.PI*1.9);ctx.stroke();
+    }else{
+     const rx=a.eyeStyle==='big'?6*w:5*w, ry=a.eyeStyle==='narrow'?2.8*w:4.7*w;
+     ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2);ctx.fill();
+     ctx.strokeStyle='#263449';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=a.eyeColor||'#4b3b32';
+     ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,2.7*w,0,Math.PI*2);ctx.fill();
+     ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(ex+(profile?dir:0),eyeY,1.55*w,0,Math.PI*2);ctx.fill();
+    }
+    ctx.strokeStyle=femaleProfile?'rgba(83,57,51,.88)':a.hairColor||'#292524';
+    ctx.lineWidth=femaleProfile?1.0:a.gender==='female'?(a.browStyle==='thin'?1.2:1.55):a.browStyle==='bushy'?3.3:a.browStyle==='thin'?1.3:a.mood==='serious'||a.mood==='focused'?2.8:1.8;
+    ctx.beginPath();
+    if(femaleProfile){ctx.moveTo(ex-dir*4.6*w,eyeY-6.0*w);ctx.quadraticCurveTo(ex-dir*.5*w,eyeY-9.0*w,ex+dir*4.2*w,eyeY-6.1*w);}
+    else if(a.gender==='female'&&a.browStyle==='arched'){ctx.moveTo(ex-5*w,eyeY-6*w);ctx.quadraticCurveTo(ex,eyeY-11*w,ex+5*w,eyeY-7*w);}
     else if(a.mood==='serious'||a.mood==='focused'){ctx.moveTo(ex-5*w,eyeY-8*w);ctx.lineTo(ex+5*w,eyeY-5*w);}
     else if(a.mood==='sad'){ctx.moveTo(ex-5*w,eyeY-5*w);ctx.lineTo(ex+5*w,eyeY-8*w);}
     else if(a.browStyle==='arched'){ctx.moveTo(ex-5*w,eyeY-6*w);ctx.quadraticCurveTo(ex,eyeY-11*w,ex+5*w,eyeY-7*w);}
     else{ctx.moveTo(ex-5*w,eyeY-7*w);ctx.lineTo(ex+5*w,eyeY-8*w);}
     ctx.stroke();
    }
-   // Mouth animates for the active speaker.
    const talking=!!a.talking||!!a.speaking, mouthX=profile?x+dir*head*.52:x, mouthY=headY+13*w,mouthW=(a.mouthStyle==='small'?3.8:a.mouthStyle==='wide'?6.5:5)*w;
-   if(talking){ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.ellipse(mouthX,mouthY,profile?3.5*w:6*w,2*w+Math.abs(Math.sin(t*15))*4*w,0,0,Math.PI*2);ctx.fill();}
+   if(femaleProfile){
+    ctx.save();ctx.strokeStyle='#a65f62';ctx.fillStyle='rgba(177,91,99,.28)';ctx.lineWidth=1.05;
+    if(talking){ctx.beginPath();ctx.ellipse(mouthX,mouthY,2.9*w,1.8*w+Math.abs(Math.sin(t*15))*2.2*w,0,0,Math.PI*2);ctx.fill();ctx.stroke();}
+    else{ctx.beginPath();ctx.moveTo(mouthX-dir*3.0*w,mouthY);ctx.quadraticCurveTo(mouthX-dir*.8*w,mouthY-1.2*w,mouthX,mouthY+.25*w);ctx.quadraticCurveTo(mouthX+dir*2.3*w,mouthY-1.0*w,mouthX+dir*3.1*w,mouthY+.2*w);ctx.stroke();}
+    ctx.restore();
+   }else if(talking){ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.ellipse(mouthX,mouthY,profile?3.5*w:6*w,2*w+Math.abs(Math.sin(t*15))*4*w,0,0,Math.PI*2);ctx.fill();}
    else{ctx.strokeStyle='#7c2d12';ctx.lineWidth=1.8;ctx.beginPath();
     if(a.mood==='happy'||a.mood==='excited'||a.mood==='friendly')ctx.arc(mouthX,mouthY-2*w,mouthW,.12*Math.PI,.88*Math.PI);
     else if(a.mood==='sad')ctx.arc(mouthX,mouthY+3*w,mouthW,1.12*Math.PI,1.88*Math.PI);
