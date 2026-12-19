@@ -354,3 +354,10 @@ test('director draws support before its dependent prop and switches sprite at th
  assert.ok(calls.includes('material-new'));
  assert.ok(!calls.includes('material-old'));
 });
+
+test('storyboard actor blocking aligns a person behind the related work surface',()=>{
+ assert.ok(mainScript.includes('function storyboardWorkSurface(plan,targetEntity,actorBox)'));
+ assert.ok(mainScript.includes('const workSurface=storyboardWorkSurface(plan,targetEntity,box)'));
+ assert.ok(mainScript.includes('box.x=Math.max(0,Math.min(1000-box.width,center-box.width/2))'));
+ assert.ok(mainScript.includes('const directlyBehind=Boolean(plan.storyboard&&workSurface&&targetEntity'));
+});
