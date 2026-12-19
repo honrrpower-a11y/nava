@@ -124,7 +124,7 @@ function fitGripWithinReach(entity,g,shoulder,reach){
   if(d<=limit)return {x:0,y:0};
   const excess=d-limit;
   // Do not teleport an asset across the composition to satisfy a bad plan.
-  if(excess>Math.max(180,reach*1.6))return null;
+  if(excess>Math.max(120,reach*.85))return null;
   return {x:-dx/d*excess,y:-dy/d*excess};
  };
  const atStart=correction(start),atEnd=correction(end);
