@@ -11,7 +11,7 @@ const root=path.resolve(__dirname,'..');
 const files=new Set(['navi-canvas-design.html','canvas-scene-engine.js','canvas-composition-brain.js','canvas-design-pipeline.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-character-stage.js','canvas-storyboard-motion.js']);
 const bg={id:'bg',kind:'environment',name:'garden',visualDescription:'An open garden',position:{x:0,y:0,width:1000,height:1000},depth:'background',parts:[]};
 const entity=(id,name,x,y,width,height,kind='animal')=>({id,kind,name,species:kind==='animal'?name:'',visualDescription:name,position:{x,y,width,height},depth:'front',parts:['head','eyes','body','legs','hands','feet','neck','shoulders']});
-const plan=(...entities)=>({schema:'nava.visual.scene-plan.v1',subject:entities[0].name,action:{actor:entities[0].name,verb:'stand'},composition:{background:'garden'},entities:[bg,...entities],relations:entities.map(e=>({subject:e.id,object:'bg',relation:'inside'}))});
+const plan=(...entities)=>({schema:'nava.visual.scene-plan.v1',subject:entities[0].name,action:{actor:entities[0].name,verb:'stand'},composition:{background:'garden',viewpoint:'three-quarter eye-level perspective'},entities:[bg,...entities],relations:entities.map(e=>({subject:e.id,object:'bg',relation:'inside'}))});
 const background='ctx.fillStyle="#eee8d7";ctx.fillRect(0,0,1000,1000);ctx.fillStyle="#8296ad";ctx.fillRect(0,0,1000,120);ctx.fillStyle="#bdceac";ctx.fillRect(0,820,1000,180);ctx.fillStyle="#3b7653";ctx.fillRect(20,140,80,600);';
 
 async function waitFor(fn,timeout=30000){const until=Date.now()+timeout;while(Date.now()<until){const v=await fn();if(v)return v;await delay(100);}throw new Error('Timed out waiting for browser state');}
@@ -230,7 +230,7 @@ async function main(){
   // one environment request, two reusable prop appearances, attached hands.
   const gardener={...entity('gardener','gardener',320,100,360,680,'person'),character:{preset:'human',pose:'stand',profile:'front',shirtColor:'#1234ab',hairStyle:'short'}};
   const seedling={...entity('seedling','seedling',345,480,70,60,'object'),storyboardRole:'sprite',visualDescription:'a seedling',visualState:'dry'};
-  const fixedPlan=plan(gardener,seedling);
+  const fixedPlan=plan(gardener,seedling);fixedPlan.requiredAssets=[{name:'seedling',kind:'plant',reason:'the seedling is picked up and planted across the sequence'}];
   const movement=(id,x0,x1,extra={})=>({id,assetMotions:[{id:'seedling',keyframes:[{t:0,x:x0,y:510,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:510}],...extra}],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:x0,y:510},{t:1,x:x1,y:510}]}]});
   const motionPlan={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[
    {...movement('step-1',380,470),grips:[{actorId:'gardener',hand:'leftHand',assetId:'seedling',u:0,v:0}]},
