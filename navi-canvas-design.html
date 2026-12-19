@@ -630,7 +630,7 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
    const surface=workSurface.position,center=surface.x+surface.width/2,floor=surface.y+surface.height;
    box.x=Math.max(0,Math.min(1000-box.width,center-box.width/2));
    box.y=Math.max(0,Math.min(1000-box.height,floor-box.height));
-   if(/\b(?:table|desk|counter|countertop|workbench|worktop|work surface|cutting board|میز|میزکار|میز کار|پیشخوان|کانتر|سطح کار|تخته کار)\\b/i.test(normalizeAnimalText([workSurface.name,workSurface.kind,workSurface.visualDescription].join(' ')))&&['background','back'].includes(workSurface.depth))workSurface.depth='front';
+   if(/\b(?:table|desk|counter|countertop|workbench|worktop|work surface|cutting board|میز|میزکار|میز کار|پیشخوان|کانتر|سطح کار|تخته کار)\b/i.test(normalizeAnimalText([workSurface.name,workSurface.kind,workSurface.visualDescription].join(' ')))&&['background','back'].includes(workSurface.depth))workSurface.depth='front';
   }
   const targetIsDisplay=Boolean(targetEntity&&/مانیتور|نمایشگر|صفحه|monitor|display|screen|computer|pc|کامپیوتر|رایانه/i.test(normalizeAnimalText([targetEntity.name,targetEntity.kind,targetEntity.visualDescription,actionTarget].join(' '))));
   if(targetIsDisplay){
