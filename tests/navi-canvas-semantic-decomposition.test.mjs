@@ -44,7 +44,6 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('تمام سوژه‌های ثابت و محیط فقط یک‌بار طراحی می‌شوند'));
   assert.ok(mainScript.includes('چهره زن و مرد را با یک قالب مشترک نساز'));
   assert.ok(mainScript.includes('صفحه مانیتور، سطح کار و ابزار اصلی باید از دید دوربین خوانا و بدون پوشیدگی بمانند'));
-  assert.ok(mainScript.includes('const torsoWidth=profile?body*.68:body'));
   assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
   assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
   assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
@@ -158,6 +157,7 @@ test('NAVI composition prompts enforce hierarchy, natural grouping, spatial cont
   assert.ok(mainScript.includes('کد کامل JavaScript تازه و اصلاح‌شده بساز'));
 });
 
+const stageRenderer = readFileSync(new URL('../navi-character-stage.js', import.meta.url), 'utf8');
 const humanRenderer = readFileSync(new URL('../canvas-human-figure.js', import.meta.url), 'utf8');
 const animalRenderer = readFileSync(new URL('../canvas-animal-figure.js', import.meta.url), 'utf8');
 const sandbox = readFileSync(new URL('../canvas-code-sandbox.js', import.meta.url), 'utf8');
@@ -184,6 +184,12 @@ test('semantic human and animal subjects prohibit direct model renderer calls', 
   assert.ok(mainScript.includes('drawAnimalFigure\\s*\\('));
   assert.ok(mainScript.includes('Sandbox تنها رندرر حیوان است'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
+});
+
+test('profile-facing actors receive a side-oriented torso and shoulder rig', () => {
+  assert.ok(stageRenderer.includes('const torsoWidth=profile?body*.68:body'));
+  assert.ok(stageRenderer.includes('rounded(torsoCenter-torsoWidth/2,shoulder,torsoWidth,torso'));
+  assert.ok(stageRenderer.includes('const sx=torsoCenter+side*shoulderOffset'));
 });
 
 test('custom human poses cannot detach shoulders or hips from the renderer anatomy', () => {
