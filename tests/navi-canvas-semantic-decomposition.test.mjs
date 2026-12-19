@@ -274,7 +274,7 @@ test('storyboard establishes functional spatial blocking and grounded object pla
   assert.ok(mainScript.includes('FUNCTIONAL SPATIAL BLOCKING'));
   assert.ok(mainScript.includes('عامل انجام‌دهنده، هدف کنش، ابزار، سطح نگهدارنده و محیط'));
   assert.ok(mainScript.includes('کاراکتر در سمت مناسبِ کار و پشت/کنار سطح کار'));
-  assert.ok(mainScript.includes('هیچ شیئی بدون تکیه‌گاه معلق نباشد'));
+  assert.ok(mainScript.includes('هیچ شیء بدون تکیه‌گاه معلق نباشد'));
   assert.ok(mainScript.includes('رابطهٔ کاراکتر↔سطح کار↔ابزار↔هدف'));
   assert.ok(mainScript.includes('اجاق و ماهیتابه در جلوی او روی پایهٔ واقعی خود هستند'));
 });
