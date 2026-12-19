@@ -115,6 +115,40 @@ function clampHand(p,shoulder,reach){
  const ratio=d>reach?reach/d:1;
  return {...p,x:shoulder.x+dx*ratio,y:shoulder.y+dy*ratio};
 }
+function fitGripWithinReach(entity,g,shoulder,reach){
+ const original=entity.motion.keyframes;
+ const limit=Math.max(18,reach-8),start=g.start??0,end=g.end??1;
+ const at=(time)=>gripPoint({...entity,motion:{keyframes:original}},g,time);
+ const correction=(time)=>{
+  const p=at(time),dx=p.x-shoulder.x,dy=p.y-shoulder.y,d=Math.hypot(dx,dy);
+  if(d<=limit)return {x:0,y:0};
+  const excess=d-limit;
+  // Do not teleport an asset across the composition to satisfy a bad plan.
+  if(excess>Math.max(180,reach*1.6))return null;
+  return {x:-dx/d*excess,y:-dy/d*excess};
+ };
+ const atStart=correction(start),atEnd=correction(end);
+ if(!atStart||!atEnd)return false;
+ const times=new Set([0,1,start,end,...original.map(k=>k.t)]);
+ for(let i=0;i<=32;i++)times.add(i/32);
+ const ordered=[...times].sort((a,b)=>a-b);
+ const keys=[];
+ for(const time of ordered){
+  let shift;
+  if(time<start){
+   const f=start>0?time/start:1;
+   shift={x:atStart.x*f,y:atStart.y*f};
+  }else if(time<=end){
+   shift=correction(time);
+   if(!shift)return false;
+  }else shift=atEnd;
+  const p=sample(original,time),x=p.x+shift.x,y=p.y+shift.y;
+  if(!finite(x,0,1000)||!finite(y,0,1000))return false;
+  keys.push({...p,t:time,x,y});
+ }
+ entity.motion={keyframes:keys};
+ return true;
+}
 function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
  if(!raw||raw.schema!=='nava.visual.storyboard-motion.v1'||!Array.isArray(raw.scenes)||raw.scenes.length!==sceneIds.length)throw Error('نقشه حرکت باید همه صحنه‌ها را یک‌جا داشته باشد.');
  const anchors=new Map(rigs.map(r=>[r.actorId,r])),baseIds=new Set(basePlan.entities.map(e=>e.id));
@@ -174,10 +208,18 @@ function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
    const start=g.start??0,end=g.end??1;
    if(!finite(start,0,1)||!finite(end,0,1)||end<=start)throw Error('بازه گرفتن ابزار معتبر نیست.');
    const shoulder=anchor[hand==='leftHand'?'leftShoulder':'rightShoulder'];
-   // Check interpolated transforms, not only endpoints.
+   // First repair small/medium reach mismatches deterministically by bringing
+   // the asset toward the actor along a continuous path. Never fake the hand
+   // reach or teleport a distant object across the composition.
+   let reachable=true;
    for(let i=0;i<=24;i++){
     const p=gripPoint(entity,g,start+(end-start)*i/24);
-    if(p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach+1)throw Error('نقطه گرفتن «'+entity.name+'» خارج از برد دست '+g.actorId+' است؛ مسیر یا نقطه گرفتن را کوتاه کن.');
+    if(p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach-8){reachable=false;break;}
+   }
+   if(!reachable&&!fitGripWithinReach(entity,g,shoulder,anchor.maxReach))throw Error('نقطه گرفتن «'+entity.name+'» خارج از برد دست '+g.actorId+' است؛ NAVI باید جای شیء یا مسیر نزدیک‌شدن را در همین صحنه اصلاح کند.');
+   for(let i=0;i<=24;i++){
+    const p=gripPoint(entity,g,start+(end-start)*i/24);
+    if(p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach+1)throw Error('نقطه گرفتن «'+entity.name+'» پس از اصلاح خودکار هنوز خارج از برد دست '+g.actorId+' است.');
    }
    const result=actorMotions.get(g.actorId)||{actorId:g.actorId};
    const points=(result[hand]||[]).filter(k=>k.t<start||k.t>end);
