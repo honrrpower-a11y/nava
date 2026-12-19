@@ -99,7 +99,8 @@ test('storyboard base separates environment from all first-frame independent ass
  assert.ok(mainScript.includes('storyboardSpriteEntities(plan)'));
  assert.ok(mainScript.includes('storyboardRole=environment'));
  assert.ok(mainScript.includes('storyboardRole=sprite'));
- assert.ok(mainScript.includes('storyboardLayout(rawPlan,userPrompt)'));
+ assert.ok(mainScript.includes('storyboardLayout(animalSafePlan,userPrompt)'));
+ assert.ok(mainScript.includes('const animalSafePlan=reconcileAnimalPlan(rawPlan,userPrompt)'));
  assert.ok(mainScript.includes('validateStoryboardInventory(story,rawPlan)'));
  assert.ok(mainScript.includes('supportPoint={x,y}'));
  assert.ok(mainScript.includes('makeStoryboardEnvironmentInstruction(basePlan,sprites)'));
@@ -424,4 +425,44 @@ test('duplicate animal renderer IDs are repaired deterministically without colli
  assert.equal(new Set(animals.map(e=>e.id)).size,animals.length);
  assert.ok(!animals.some(e=>e.id==='actor-1'));
  assert.equal(entities[2].id,'wolf-1','source plan remains unchanged');
+});
+
+
+test('food egg is never classified as a chicken and unrequested animals are removed', () => {
+ const normalizerStart=mainScript.indexOf('function normalizeAnimalText(value)');
+ const aliasesStart=mainScript.indexOf('const animalAliases={',normalizerStart);
+ const speciesStart=mainScript.indexOf('function speciesMatches(value)',aliasesStart);
+ const humanStart=mainScript.indexOf('function isHumanEntity(entity)',speciesStart);
+ assert.ok(normalizerStart>=0&&aliasesStart>normalizerStart&&speciesStart>aliasesStart&&humanStart>speciesStart);
+ const helpers=mainScript.slice(normalizerStart,aliasesStart)+mainScript.slice(aliasesStart,speciesStart)+mainScript.slice(speciesStart,humanStart);
+ const api=new Function(helpers+'; return {speciesMatches,animalEntitySpecies,isAnimalEntity,requestedAnimalCounts,reconcileAnimalPlan};')();
+ assert.equal(api.speciesMatches('تخم مرغ').length,0);
+ assert.equal(api.speciesMatches('سفیده تخم مرغ و زرده تخم مرغ').length,0);
+ assert.equal(api.requestedAnimalCounts('آشپز در حال درست کردن نیمرو').size,0);
+ const plan={
+  entities:[
+   {id:'chef',name:'آشپز',kind:'human'},
+   {id:'egg',name:'تخم مرغ',kind:'ingredient'},
+   {id:'stove',name:'اجاق',kind:'appliance'},
+   {id:'ghost-chicken',name:'مرغ',kind:'animal'}
+  ],
+  relations:[
+   {subject:'chef',object:'stove',relation:'uses'},
+   {subject:'egg',object:'stove',relation:'cooks-on'},
+   {subject:'ghost-chicken',object:'chef',relation:'near'}
+  ]
+ };
+ const clean=api.reconcileAnimalPlan(plan,'آشپز در حال درست کردن نیمرو');
+ assert.deepEqual(clean.entities.map(e=>e.id),['chef','egg','stove']);
+ assert.equal(clean.relations.length,2);
+ assert.equal(plan.entities.length,4,'source plan is not mutated');
+ const requested=api.reconcileAnimalPlan(plan,'آشپز و یک مرغ در آشپزخانه');
+ assert.ok(requested.entities.some(e=>e.id==='ghost-chicken'),'explicitly requested chicken is preserved');
+});
+
+test('animal filtering is applied to both single-frame and storyboard plans', () => {
+ assert.ok(mainScript.includes('reconcileAnimalPlan(validated,animalPrompt===null?userPrompt:animalPrompt)'));
+ assert.ok(mainScript.includes('const animalSafePlan=reconcileAnimalPlan(rawPlan,userPrompt)'));
+ assert.ok(mainScript.includes('حیوان یا جانور را فقط در صورت درخواست صریح کاربر وارد نقشه کن'));
+ assert.ok(mainScript.includes('تخم‌مرغ» مادهٔ غذایی است، نه مرغ زنده'));
 });
