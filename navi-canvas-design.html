@@ -601,8 +601,21 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
  const number=(value,fallback,min,max)=>typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
  return people.map((e,index)=>{
   const pose=resolveHumanPose(e,plan);
-  const box=restingHumanBox(e.position,pose);
+  let box={...restingHumanBox(e.position,pose)};
   if(!box||!['x','y','width','height'].every(k=>Number.isFinite(box[k]))||box.width<=0||box.height<=0||box.x<0||box.y<0||box.x+box.width>1000||box.y+box.height>1000)throw new Error('کادر انسان معتبر نیست: '+e.name);
+  const actionTarget=typeof plan?.action?.target==='string'?plan.action.target:String(plan?.action?.target?.name||plan?.action?.target?.id||'');
+  const targetNorm=normalizeAnimalText(actionTarget);
+  const sceneEntities=Array.isArray(plan?.entities)?plan.entities:[];
+  const targetEntity=sceneEntities.find(item=>item!==e&&!isHumanEntity(item)&&item.position&&targetNorm&&normalizeAnimalText([item.id,item.name,item.visualDescription].join(' ')).includes(targetNorm))
+   ||(/مانیتور|نمایشگر|صفحه|monitor|display|screen|computer/i.test(actionTarget)?sceneEntities.find(item=>item!==e&&!isHumanEntity(item)&&item.position&&/مانیتور|نمایشگر|صفحه|monitor|display|screen/i.test(normalizeAnimalText([item.name,item.kind,item.visualDescription].join(' ')))):null);
+  const targetIsDisplay=Boolean(targetEntity&&/مانیتور|نمایشگر|صفحه|monitor|display|screen/i.test(normalizeAnimalText([targetEntity.name,targetEntity.kind,targetEntity.visualDescription].join(' '))));
+  if(targetIsDisplay){
+   const tp=targetEntity.position,actorCenter=box.x+box.width/2,targetCenter=tp.x+tp.width/2,gap=Math.max(18,box.width*.06);
+   const placeRight=actorCenter>targetCenter,preferred=placeRight?tp.x+tp.width+gap:tp.x-box.width-gap,alternate=placeRight?tp.x-box.width-gap:tp.x+tp.width+gap;
+   const clampX=x=>Math.max(0,Math.min(1000-box.width,x));
+   const overlap=x=>Math.max(0,Math.min(x+box.width,tp.x+tp.width)-Math.max(x,tp.x))*Math.max(0,Math.min(box.y+box.height,tp.y+tp.height)-Math.max(box.y,tp.y));
+   const x1=clampX(preferred),x2=clampX(alternate);box.x=overlap(x1)<=overlap(x2)?x1:x2;
+  }
   const c={...(e.character||{})};
   const imported=e.id===identityId&&!c.skipImportedIdentity?identity.config:null;
   if(imported)Object.assign(c,imported,{skinColor:imported.skin,hairColor:imported.hair,shirtColor:imported.shirt,pantsColor:imported.pants,mood:imported.expression});
@@ -614,7 +627,9 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   const job=jobs.find(([,pattern])=>pattern.test(role))?.[0];
   const preset=age==='child'?'child':job||(age==='older'?'older':gender==='female'?'woman':'human');
   const base=presets[preset]||presets.human;
-  const profile=enumValue(c.profile||e.facing,['front','left','right'],pose==='sit'?'right':base.profile);
+  const actorCenter=box.x+box.width/2,targetCenter=targetEntity?.position?targetEntity.position.x+targetEntity.position.width/2:null;
+  const actionFacing=Number.isFinite(targetCenter)?(targetCenter<actorCenter?'left':'right'):(pose==='sit'?'right':base.profile);
+  const profile=enumValue(c.profile||e.facing,['front','left','right'],actionFacing);
   const incompatiblePreset=!imported&&((gender==='male'&&c.preset==='woman')||(age==='older'&&c.preset==='child'))&&!c.identityResolved;
   const hash=Array.from(String(e.id)+'|'+String(e.name)).reduce((h,ch)=>(Math.imul(h,31)+ch.codePointAt(0))>>>0,2166136261);
   const variation=index>0&&people.length>1&&(gender==='androgynous'||people.slice(0,index).some(p=>{const h=humanIdentityHints(p.name);return (p.character?.gender||h.gender||'androgynous')===gender&&(p.character?.age||h.age||'adult')===age;}));
