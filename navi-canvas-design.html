@@ -1408,8 +1408,8 @@ async function requestChefArmMotionPlan(basePlan,auth){
 
 const storyboardBasePreview=document.getElementById('storyboardBasePreview');
 function storyboardSpriteEntities(plan){
- return plan.entities.filter(e=>!isHumanEntity(e)&&!isAnimalEntity(e)&&e.storyboardRole!=='environment'&&
-  (e.storyboardRole==='sprite'||!(/^(background|environment|sky|landscape|room|scene|محیط|پس.?زمینه)$/i.test(String(e.kind))||e.depth==='background')));
+ return plan.entities.filter(e=>!isHumanEntity(e)&&(isAnimalEntity(e)||(e.storyboardRole!=='environment'&&
+  (e.storyboardRole==='sprite'||!(/^(background|environment|sky|landscape|room|scene|محیط|پس.?زمینه)$/i.test(String(e.kind))||e.depth==='background')))));
 }
 function storyboardLayout(plan){
  // Contact anchors, artwork bounds and motion share one world coordinate system.
@@ -1463,7 +1463,7 @@ async function requestStoryboardBasePlan(story,auth,userPrompt){
   if(!response.ok||!data.success)throw naviRequestError(response,data,'نقشه پایه NAVI ناموفق بود.');
   try{
    const plan=storyboardLayout(validateVisualPlan(extractVisualPlan(data)));
-   return {...reconcileHumanIdentity(reconcileHumanPoses(reconcileAnimalAppearance(plan,userPrompt),userPrompt),userPrompt),storyboard:true};
+   return {...reconcileHumanIdentity(reconcileHumanPoses(enlargeAnimalBoxes(reconcileAnimalAppearance(plan,userPrompt),userPrompt),userPrompt),userPrompt),storyboard:true};
   }catch(e){error=e;}
  }
  throw Error('نقشه پایه معتبر ساخته نشد: '+error?.message);
@@ -1487,7 +1487,10 @@ async function renderStoryboardBaseWithRetry(story,auth,userPrompt){
    if(!basePlan){lastStage='تحلیل معنایی تصویر پایه';basePlan=await requestStoryboardBasePlan(story,auth,userPrompt);}
    lastStage='رسم محیط ثابت';
    const sprites=storyboardSpriteEntities(basePlan);
-   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardEnvironmentInstruction(basePlan,sprites),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:[],humanEntities:[]})});
+   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardEnvironmentInstruction(basePlan,sprites),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:[],humanEntities:[],allowSparse:true})});
+   const pixels=baseCanvas.getContext('2d').getImageData(0,0,1000,1000).data;let opaque=0,total=0;
+   for(let y=10;y<1000;y+=25)for(let x=10;x<1000;x+=25){total++;if(pixels[(y*1000+x)*4+3]>245)opaque++;}
+   if(opaque/total<.95)throw Error('لایه محیط کامل و مات نیست.');
    return {plan:basePlan,canvas:baseCanvas,sprites};
   }catch(error){
    if(error.providerLimited)throw error;
@@ -1499,8 +1502,7 @@ async function renderStoryboardBaseWithRetry(story,auth,userPrompt){
 }
 async function renderStoryboardCharacterLayers(plan,environment){
  const foreground=document.createElement('canvas');foreground.width=foreground.height=1000;
- const animals=animalRenderSpecs(plan);
- if(animals.length)await window.NavaCanvasCodeSandbox.render('ctx.clearRect(0,0,width,height)',foreground,{animalEntities:animals,humanEntities:[],allowSparse:true});
+ // Animals are independently rendered into the atlas by the species engine.
  const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman);
  return {background:environment,character:foreground,humans};
 }
@@ -1554,7 +1556,8 @@ async function prepareStoryboardAtlas(sequence,auth){
   for(let attempt=0;attempt<2;attempt++){
    const atlas=document.createElement('canvas');atlas.width=atlas.height=1000;
    try{
-    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardOverlayInstruction(slots)+(error?'\nاصلاح اطلس: '+String(error.message).slice(0,240):''),auth,true),validate:code=>validateCharacterRendererUsage(code,{entities:slots}),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:[],humanEntities:[],allowSparse:true})});
+    const atlasPlan={entities:slots},objects=slots.filter(e=>!isAnimalEntity(e));
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>objects.length?requestCanvasCode(makeStoryboardOverlayInstruction(objects)+(error?'\nاصلاح اطلس: '+String(error.message).slice(0,240):''),auth,true):'ctx.clearRect(0,0,width,height)',validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:[],allowSparse:true})});
     const images=slots.map((slot,i)=>[StoryMotion.assetKey(batch[i]),StoryMotion.cutSprite(atlas,slot)]);
     for(const [key,image] of images)storyAssets.set(key,image);
     error=null;break;
