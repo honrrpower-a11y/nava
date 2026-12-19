@@ -30,11 +30,23 @@ function track(value,defaults,limits){
   prior=out;return out;
  });
 }
+function angleDelta(from,to){return ((to-from+540)%360)-180;}
 function sample(keys,t){
  if(!keys?.length)return null;
  t=clamp(t,0,1);if(t<=keys[0].t)return {...keys[0]};if(t>=keys.at(-1).t)return {...keys.at(-1)};
- const right=keys.findIndex(k=>k.t>=t),a=keys[right-1],b=keys[right],p=(t-a.t)/(b.t-a.t),ease=p*p*(3-2*p),out={};
- for(const k of Object.keys(a))if(k!=='t')out[k]=a[k]+(b[k]-a[k])*ease;
+ const right=keys.findIndex(k=>k.t>=t),left=right-1,a=keys[left],b=keys[right],before=keys[Math.max(0,left-1)],after=keys[Math.min(keys.length-1,right+1)],dt=b.t-a.t,u=(t-a.t)/dt,u2=u*u,u3=u2*u;
+ const h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2,out={};
+ for(const key of Object.keys(a)){
+  if(key==='t')continue;
+  if(typeof a[key]!=='number'||typeof b[key]!=='number'){out[key]=a[key];continue;}
+  let av=a[key],bv=b[key],pv=before[key]??av,nv=after[key]??bv;
+  if(key==='rotation'){bv=av+angleDelta(av,bv);pv=av-angleDelta(pv,av);nv=bv+angleDelta(b[key],nv);}
+  const m0=left===0?0:(bv-pv)/(b.t-before.t)*dt;
+  const m1=right===keys.length-1?0:(nv-av)/(after.t-a.t)*dt;
+  const value=h00*av+h10*m0+h01*bv+h11*m1;
+  const bounded=clamp(value,Math.min(av,bv),Math.max(av,bv));
+  out[key]=key==='rotation'?((bounded+180)%360+360)%360-180:bounded;
+ }
  return out;
 }
 function entityNameTokens(value){
@@ -90,7 +102,13 @@ function rigAnchors(r){
  const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((r.time-a.actionStarted)*5))*18:Math.sin(r.time*2.5)*1.5);
  const hip=a.y-(a.pose==='sit'?(a.seat==='ground'?12:32)*h:57*h+bob),sy=hip-torso+12*w;
  const world=(x,y)=>({x:r.x+x*r.fit*2,y:r.y+y*r.fit*2});
- return {actorId:r.id,leftShoulder:world(torsoCenter-offset,sy),rightShoulder:world(torsoCenter+offset,sy),maxReach:(torso*.86-.01)*r.fit*2,pose:a.pose,profile:a.profile};
+ const restHand=(side)=>{
+  let x,y;
+  if(a.pose==='sit'){x=profile?torsoCenter+dir*body*.30+side*2*w:a.x+side*body*.30;y=hip-7*h;}
+  else{x=profile?a.x+dir*body*(side<0?-.30:.38):a.x+side*body*(side<0?.55:.58);y=sy+43*w;}
+  return world(x,y);
+ };
+ return {actorId:r.id,leftShoulder:world(torsoCenter-offset,sy),rightShoulder:world(torsoCenter+offset,sy),restHands:{leftHand:restHand(-1),rightHand:restHand(1)},maxReach:(torso*.86-.01)*r.fit*2,pose:a.pose,profile:a.profile};
 }
 function clampHand(p,shoulder,reach){
  const dx=p.x-shoulder.x,dy=p.y-shoulder.y,d=Math.hypot(dx,dy);
@@ -163,8 +181,11 @@ function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
    }
    const result=actorMotions.get(g.actorId)||{actorId:g.actorId};
    const points=(result[hand]||[]).filter(k=>k.t<start||k.t>end);
-   if(!points.some(k=>k.t<start)&&start>0)points.push({... (priorHands.get(g.actorId)?.[hand]?.at(-1)||clampHand(gripPoint(entity,g,start),shoulder,anchor.maxReach)),t:0});
+   const resting=anchor.restHands?.[hand]||clampHand(gripPoint(entity,g,start),shoulder,anchor.maxReach);
+   const previous=priorHands.get(g.actorId)?.[hand]?.at(-1);
+   if(!points.some(k=>k.t<start)&&start>0)points.push({... (previous||resting),t:0});
    points.push({t:start,...gripPoint(entity,g,start)},{t:end,...gripPoint(entity,g,end)});
+   if(end<1&&!points.some(k=>k.t>end))points.push({...resting,t:1});
    result[hand]=points.sort((a,b)=>a.t-b.t);
    actorMotions.set(g.actorId,result);
   }
