@@ -379,3 +379,17 @@ test('storyboard camera defaults to eye-level three-quarter perspective and reje
  assert.ok(mainScript.includes('نمای عمودی از بالا ممنوع است'));
  assert.ok(mainScript.includes('validateStoryboardCamera(rawPlan,userPrompt)'));
 });
+
+
+test('happy expressions keep both eyes fully open instead of rendering as semicircle arcs',()=>{
+ const happyEyeArc="else if(a.eyeStyle==='happy'||a.mood==='happy')";
+ assert.ok(!stageRenderer.includes(happyEyeArc));
+ assert.ok(stageRenderer.includes("ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2)"));
+});
+test('storyboard enforces camera-facing stove front, horizontal burners, vertical flames, and clustered work objects',()=>{
+ assert.ok(mainScript.includes('صفحه شعله‌ها روی سطح افقی بالای اجاق باشد'));
+ assert.ok(mainScript.includes('شعله‌ها عمودی رو به بالا باشند'));
+ assert.ok(mainScript.includes('خوشه کاری منسجم و فشرده پیرامون هدف کنش'));
+ assert.ok(mainScript.includes('مشعل‌ها فقط روی صفحه افقی بالای اجاق قرار بگیرند'));
+ assert.ok(mainScript.includes('هرگز به سمت دوربین یا روی یک صفحه عمودی'));
+});
