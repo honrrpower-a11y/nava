@@ -1455,11 +1455,14 @@ function storyboardLayout(plan,userPrompt=''){
  let pan=null;
  if(isCooking){
   // The cooktop is a built-in counter-height appliance, never a loose floor prop.
+  cookingSurface.storyboardRole='environment';
+  stove.storyboardRole='sprite';
   stove.supportId=cookingSurface.id;
   stove.supportPoint={x:Math.max(cookingSurface.position.x+stove.position.width/2,Math.min(cookingSurface.position.x+cookingSurface.position.width-stove.position.width/2,stove.position.x+stove.position.width/2)),y:cookingSurface.position.y};
   stove.visualDescription=[stove.visualDescription,'اجاق صفحه‌ای توکار و هم‌سطح کابینت؛ بدنه و صفحه کاملاً عمودی و قائم، پایه/لبه پایینی دقیقاً روی سطح کابینت، نه روی کف اتاق.'].filter(Boolean).join(' ');
   pan=entities.find(e=>e.id!==stove.id&&panPattern.test(normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' ')))&&e.position);
   if(pan){
+   pan.storyboardRole='sprite';
    pan.supportId=stove.id;
    pan.supportPoint={x:Math.max(stove.position.x+stove.position.width*.2,Math.min(stove.position.x+stove.position.width*.8,pan.position.x+pan.position.width/2)),y:stove.position.y+stove.position.height*.16};
    pan.visualDescription=[pan.visualDescription,'کف ظرف دقیقاً روی صفحه مشعل اجاق قرار دارد؛ بدون فاصله یا سایه شناور.'].filter(Boolean).join(' ');
@@ -1469,10 +1472,8 @@ function storyboardLayout(plan,userPrompt=''){
    if(!e.position||e===cookingSurface||e===stove||e===pan||isHumanEntity(e)||isAnimalEntity(e)||e.storyboardRole==='environment'||e.depth==='background'||surfacePattern.test(normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' '))))continue;
    const label=normalizeAnimalText([e.name,e.kind,e.visualDescription].join(' '));
    if(/(?:steam|smoke|flame|fire|vapor|بخار|دود|شعله|آتش)/i.test(label))continue;
-   if(e.supportId==null){
-    e.supportId=cookingSurface.id;
-    e.supportPoint={x:Math.max(cookingSurface.position.x+e.position.width/2,Math.min(cookingSurface.position.x+cookingSurface.position.width-e.position.width/2,e.position.x+e.position.width/2)),y:cookingSurface.position.y};
-   }
+   e.supportId=cookingSurface.id;
+   e.supportPoint={x:Math.max(cookingSurface.position.x+e.position.width/2,Math.min(cookingSurface.position.x+cookingSurface.position.width-e.position.width/2,e.position.x+e.position.width/2)),y:cookingSurface.position.y};
    e.visualDescription=[e.visualDescription,'در تماس فیزیکی کامل با سطح کابینت/میز کار؛ لبه پایینی بدون فاصله روی سطح قرار دارد و سایه تماس کوتاه و چسبیده دارد.'].filter(Boolean).join(' ');
   }
  }
