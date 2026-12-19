@@ -99,7 +99,8 @@ test('storyboard base separates environment from all first-frame independent ass
  assert.ok(mainScript.includes('storyboardSpriteEntities(plan)'));
  assert.ok(mainScript.includes('storyboardRole=environment'));
  assert.ok(mainScript.includes('storyboardRole=sprite'));
- assert.ok(mainScript.includes('storyboardLayout(rawPlan,userPrompt)'));
+ assert.ok(mainScript.includes('storyboardLayout(animalSafePlan,userPrompt)'));
+ assert.ok(mainScript.includes('const animalSafePlan=reconcileAnimalPlan(rawPlan,userPrompt)'));
  assert.ok(mainScript.includes('validateStoryboardInventory(story,rawPlan)'));
  assert.ok(mainScript.includes('supportPoint={x,y}'));
  assert.ok(mainScript.includes('makeStoryboardEnvironmentInstruction(basePlan,sprites)'));
