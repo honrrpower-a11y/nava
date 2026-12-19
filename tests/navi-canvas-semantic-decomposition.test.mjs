@@ -99,7 +99,8 @@ test('storyboard base separates environment from all first-frame independent ass
  assert.ok(mainScript.includes('storyboardSpriteEntities(plan)'));
  assert.ok(mainScript.includes('storyboardRole=environment'));
  assert.ok(mainScript.includes('storyboardRole=sprite'));
- assert.ok(mainScript.includes('storyboardLayout(validateVisualPlan'));
+ assert.ok(mainScript.includes('storyboardLayout(rawPlan)'));
+ assert.ok(mainScript.includes('validateStoryboardInventory(story,rawPlan)'));
  assert.ok(mainScript.includes('supportPoint={x,y}'));
  assert.ok(mainScript.includes('makeStoryboardEnvironmentInstruction(basePlan,sprites)'));
  assert.ok(mainScript.includes('lockedStoryBase.props=storyboardFrameAssets(sequence.initial)'));
@@ -281,7 +282,8 @@ test('storyboard repairs each incomplete scene independently before final valida
 test('storyboard outline uses isolated structured graphic routing and repairs missing continuity', () => {
   assert.ok(mainScript.includes('graphicDesignPlan:true'));
   assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
-  assert.ok(mainScript.includes('فیلد continuity غیرخالی'));
+  assert.ok(mainScript.includes('requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند'));
+  assert.ok(mainScript.includes('کلیدهای continuity و requiredAssets'));
   assert.ok(worker.includes('const isGraphicDesignPlanRequest = input.graphicDesignPlan === true'));
   assert.ok(worker.includes('page === "graphicDesignPage" && auth.user.role === "owner"'));
   assert.ok(worker.includes('graphicTest: isGraphicTestRequest,'));
