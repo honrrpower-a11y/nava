@@ -629,7 +629,7 @@ function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typ
   const base=presets[preset]||presets.human;
   const actorCenter=box.x+box.width/2,targetCenter=targetEntity?.position?targetEntity.position.x+targetEntity.position.width/2:null;
   const actionFacing=Number.isFinite(targetCenter)?(targetCenter<actorCenter?'left':'right'):(pose==='sit'?'right':base.profile);
-  const profile=enumValue(c.profile||e.facing,['front','left','right'],actionFacing);
+  const profile=targetEntity?actionFacing:enumValue(c.profile||e.facing,['front','left','right'],actionFacing);
   const incompatiblePreset=!imported&&((gender==='male'&&c.preset==='woman')||(age==='older'&&c.preset==='child'))&&!c.identityResolved;
   const hash=Array.from(String(e.id)+'|'+String(e.name)).reduce((h,ch)=>(Math.imul(h,31)+ch.codePointAt(0))>>>0,2166136261);
   const variation=index>0&&people.length>1&&(gender==='androgynous'||people.slice(0,index).some(p=>{const h=humanIdentityHints(p.name);return (p.character?.gender||h.gender||'androgynous')===gender&&(p.character?.age||h.age||'adult')===age;}));
