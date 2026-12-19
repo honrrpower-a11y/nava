@@ -40,7 +40,7 @@ function sample(keys,t){
 function entityNameTokens(value){
  const aliases={'تابه':'ماهیتابه','ماهیتابه':'ماهیتابه','frying':'pan','skillet':'pan','pan':'pan','مانیتور':'نمایشگر','صفحه':'نمایشگر','نمایشگر':'نمایشگر','screen':'display','monitor':'display','display':'display','رایانه':'کامپیوتر','کامپیوتر':'کامپیوتر','computer':'computer','pc':'computer'};
  const modifiers=new Set(['کوچک','بزرگ','خالی','پر','داغ','سرد','تمیز','کثیف','small','large','mini','empty','full','hot','cold','clean','dirty','the','a','an']);
- return String(value||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim().split(/\\s+/).filter(token=>token&&!modifiers.has(token)).map(token=>aliases[token]||token);
+ return String(value||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/).filter(token=>token&&!modifiers.has(token)).map(token=>aliases[token]||token);
 }
 function sameFixedEntity(candidate,fixed){
  if(!candidate||!fixed)return false;
