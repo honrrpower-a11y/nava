@@ -62,6 +62,20 @@ test('a partial scene map is rejected so it cannot silently render an incomplete
  ]};
  assert.throws(()=>M.validateSequence(incomplete,{entities:[],relations:[]},[],[],ids),/همه صحنه‌ها را یک‌جا/);
 });
+test('out-of-reach grip points are auto-corrected by smoothly moving the asset toward the actor',()=>{
+ const egg={id:'egg',name:'تخم‌مرغ',kind:'object',position:{x:650,y:420,width:44,height:54},motion:{keyframes:[{t:0,x:672,y:447,opacity:1,scale:1,rotation:0},{t:1,x:672,y:447,opacity:1,scale:1,rotation:0}]}};
+ const actor={actorId:'chef',leftShoulder:{x:420,y:400},rightShoulder:{x:455,y:400},restHands:{leftHand:{x:405,y:470},rightHand:{x:470,y:470}},maxReach:150};
+ const raw={schema:'nava.visual.storyboard-motion.v1',scenes:[
+  {id:'one',assetMotions:[],actorMotions:[],grips:[{actorId:'chef',hand:'rightHand',assetId:'egg',u:0,v:0,start:.35,end:.75}]}
+ ]};
+ const compiled=M.validateSequence(raw,{entities:[{id:'egg'}]},[egg],[actor],['one']);
+ const moved=compiled.frames[0].entities.find(e=>e.id==='egg');
+ assert.ok(moved.motion.keyframes.some(k=>k.x<672),'asset should move toward the actor');
+ for(let i=0;i<=24;i++){
+  const p=M.gripPoint(moved,raw.scenes[0].grips[0],.35+.4*i/24);
+  assert.ok(Math.hypot(p.x-actor.rightShoulder.x,p.y-actor.rightShoulder.y)<=actor.maxReach+1);
+ }
+});
 test('grip paths approach from rest and return after release when no custom hand path is supplied',()=>{
  const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
  const tool={id:'tool',name:'hand tool',kind:'object',depth:'front',position:{x:420,y:520,width:80,height:40},supportId:'surface',visualDescription:'tool'};
