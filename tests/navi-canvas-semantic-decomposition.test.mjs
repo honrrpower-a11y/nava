@@ -43,6 +43,8 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('character.profile را بر اساس سمت هدف کنش از left یا right انتخاب کن'));
   assert.ok(mainScript.includes('تمام سوژه‌های ثابت و محیط فقط یک‌بار طراحی می‌شوند'));
   assert.ok(mainScript.includes('چهره زن و مرد را با یک قالب مشترک نساز'));
+  assert.ok(mainScript.includes("gender==='female'?'oval':gender==='male'?'angular'"));
+  assert.ok(mainScript.includes("gender==='female'?(job==='chef'?'bun':'long')"));
   assert.ok(mainScript.includes('صفحه مانیتور، سطح کار و ابزار اصلی باید از دید دوربین خوانا و بدون پوشیدگی بمانند'));
   assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
   assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
