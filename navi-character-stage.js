@@ -166,12 +166,15 @@
    }
    const hip=seated?floor-(groundSeat?12:32)*h:floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
+   // A profile character must read as side-on through the torso and shoulders too,
+   // not merely show a profile face on a front-facing body.
+   const torsoWidth=profile?body*.68:body,torsoCenter=x+(profile?dir*body*.10:0),shoulderOffset=profile?torsoWidth*.18:body*.42;
    if(!suppressShadow){ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x+(seated&&profile?dir*14*h:0),floor+2,seated?42*w:29*w,7,0,0,Math.PI*2);ctx.fill();}
    // Legs with articulated knees and shoes.
    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=a.pantsColor||'#263449';ctx.lineWidth=12*w;
    for(const side of [-1,1]){
     const p=phase+(side===-1?0:Math.PI), sw=moving?Math.sin(p)*(a.pose==='run'?22:14):0, lift=moving?Math.max(0,Math.cos(p))*(a.pose==='run'?15:8):0;
-    const hx=x+side*7*w;
+    const hx=profile?x+dir*side*3*w:x+side*7*w;
     let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=hx-sw*.55,footY=floor-4-lift;
     if(seated){
      if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
@@ -185,7 +188,7 @@
    }
    if(!profile&&a.hairStyle==='long')drawFrontLongHairBack(a,x,headY,head);
    // Torso, neck and medical accessory.
-   rounded(x-body/2,shoulder,body,torso,13*w,a.shirtColor||a.shirt||'#287b72','rgba(15,23,42,.22)');
+   rounded(torsoCenter-torsoWidth/2,shoulder,torsoWidth,torso,13*w,a.shirtColor||a.shirt||'#287b72','rgba(15,23,42,.22)');
    ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';rounded(x-6*w,shoulder-11*w,12*w,14*w,4,a.skinColor||a.skin||'#e8b99a');
    if(a.stethoscope){ctx.strokeStyle='#263449';ctx.lineWidth=2.5*w;ctx.beginPath();ctx.arc(x,shoulder+13*w,13*w,0,Math.PI);ctx.stroke();ctx.beginPath();ctx.arc(x,shoulder+26*w,3*w,0,Math.PI*2);ctx.stroke();}
    // Arms: waving gesture is independent from walking.
@@ -195,7 +198,7 @@
     // Only the two attached arms change. Targets are local to the same locked
     // actor transform; clamp reach and solve a two-segment elbow.
     for(const side of [-1,1]){
-     const sx=x+side*body*.42,sy=shoulder+12*w;
+     const sx=torsoCenter+side*shoulderOffset,sy=shoulder+12*w;
      const target=a.armTargets[side<0?'left':'right'];
      const fallback={x:x+side*body*.58,y:shoulder+43*w};
      const tx=Number.isFinite(target?.x)?target.x:fallback.x,ty=Number.isFinite(target?.y)?target.y:fallback.y;
@@ -213,13 +216,13 @@
    }else if(seated){
     // Elbows bend and wrists land on the lap instead of hanging at the sides.
     for(const side of [-1,1]){
-     ctx.beginPath();ctx.moveTo(x+side*body*.42,shoulder+12*w);
-     ctx.lineTo(x+side*body*.48,shoulder+torso*.53);
-     ctx.lineTo(profile?x+dir*body*.40+side*4*w:x+side*body*.30,hip-7*h);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(torsoCenter+side*shoulderOffset,shoulder+12*w);
+     ctx.lineTo(profile?torsoCenter+dir*body*.30+side*2*w:x+side*body*.48,shoulder+torso*.53);
+     ctx.lineTo(profile?x+dir*body*.40+side*3*w:x+side*body*.30,hip-7*h);ctx.stroke();
     }
    }else{
-   ctx.beginPath();ctx.moveTo(x-body*.42,shoulder+12*w);ctx.lineTo(x-body*.55-(moving?swing*10:0),shoulder+43*w+(moving?swing*5:0));ctx.stroke();
-   ctx.beginPath();ctx.moveTo(x+body*.42,shoulder+12*w);ctx.lineTo(x+body*.58+(wave?22:0),shoulder+43*w-(wave?25+armWave*18:0));ctx.stroke();
+   ctx.beginPath();ctx.moveTo(torsoCenter-shoulderOffset,shoulder+12*w);ctx.lineTo(profile?x-dir*body*.30:x-body*.55-(moving?swing*10:0),shoulder+43*w+(moving?swing*5:0));ctx.stroke();
+   ctx.beginPath();ctx.moveTo(torsoCenter+shoulderOffset,shoulder+12*w);ctx.lineTo(profile?x+dir*body*.38:x+body*.58+(wave?22:0),shoulder+43*w-(wave?25+armWave*18:0));ctx.stroke();
    }
    // Back hair layer, head and profile nose.
    if(profile)drawHair(a,x,headY,head,true,dir);

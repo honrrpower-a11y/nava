@@ -36,7 +36,19 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('function validateStoryboard'));
   assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
   assert.ok(mainScript.includes('قفل تداوم بصری برای تمام صحنه‌ها'));
+  assert.ok(mainScript.includes('نمای تمام‌رخ فقط برای پرتره یا خطاب مستقیم به مخاطب است'));
+  assert.ok(mainScript.includes('شخصیت باید به سمت ابزار یا هدف واقعی کنش جهت‌گیری کند'));
+  assert.ok(mainScript.includes('ماهیتابه پیش از ریختن تخم‌مرغ، خالی باشد'));
+  assert.ok(mainScript.includes('نسخه دوم یا شیء تودرتو بازسازی نکن'));
+  assert.ok(mainScript.includes('character.profile را بر اساس سمت هدف کنش از left یا right انتخاب کن'));
   assert.ok(mainScript.includes('تمام سوژه‌های ثابت و محیط فقط یک‌بار طراحی می‌شوند'));
+  assert.ok(mainScript.includes('چهره زن و مرد را با یک قالب مشترک نساز'));
+  assert.ok(mainScript.includes("gender==='female'?'oval':gender==='male'?'angular'"));
+  assert.ok(mainScript.includes("gender==='female'?(job==='chef'?'bun':'long')"));
+  assert.ok(mainScript.includes('صفحه مانیتور، سطح کار و ابزار اصلی باید از دید دوربین خوانا و بدون پوشیدگی بمانند'));
+  assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
+  assert.ok(mainScript.includes('targetEntity?actionFacing:enumValue(c.profile||e.facing'));
+  assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
   assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
 });
 
@@ -99,7 +111,7 @@ test('storyboard creates one immutable topic-driven subject/environment base and
   assert.ok(mainScript.includes('فقط یک‌بار تولید می‌شود'));
   assert.ok(mainScript.includes('نقشه تغییرات همین لحظه روی تصویر پایه قفل‌شده'));
   assert.ok(mainScript.includes('یک اطلس اشیای متغیر مستقل و شفاف Canvas در اندازه 1000×1000'));
-  assert.ok(mainScript.includes('هیچ یکی از id یا نام‌های پایه را تکرار نکن'));
+  assert.ok(mainScript.includes('هیچ یکی از id یا نام‌های پایه یا هم‌معنای آن‌ها را تکرار نکن'));
   assert.ok(mainScript.includes('مفصل‌های واقعی شخصیت‌ها'));
   assert.ok(mainScript.includes('StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0)'));
   assert.ok(mainScript.includes('StoryMotion.drawFrame(composedCanvas.getContext(\'2d\'),lockedStoryBase,frame,.65)'));
@@ -148,6 +160,7 @@ test('NAVI composition prompts enforce hierarchy, natural grouping, spatial cont
   assert.ok(mainScript.includes('کد کامل JavaScript تازه و اصلاح‌شده بساز'));
 });
 
+const stageRenderer = readFileSync(new URL('../navi-character-stage.js', import.meta.url), 'utf8');
 const humanRenderer = readFileSync(new URL('../canvas-human-figure.js', import.meta.url), 'utf8');
 const animalRenderer = readFileSync(new URL('../canvas-animal-figure.js', import.meta.url), 'utf8');
 const sandbox = readFileSync(new URL('../canvas-code-sandbox.js', import.meta.url), 'utf8');
@@ -174,6 +187,12 @@ test('semantic human and animal subjects prohibit direct model renderer calls', 
   assert.ok(mainScript.includes('drawAnimalFigure\\s*\\('));
   assert.ok(mainScript.includes('Sandbox تنها رندرر حیوان است'));
   assert.ok(mainScript.includes('آناتومی را دستی نساز'));
+});
+
+test('profile-facing actors receive a side-oriented torso and shoulder rig', () => {
+  assert.ok(stageRenderer.includes('const torsoWidth=profile?body*.68:body'));
+  assert.ok(stageRenderer.includes('rounded(torsoCenter-torsoWidth/2,shoulder,torsoWidth,torso'));
+  assert.ok(stageRenderer.includes('const sx=torsoCenter+side*shoulderOffset'));
 });
 
 test('custom human poses cannot detach shoulders or hips from the renderer anatomy', () => {

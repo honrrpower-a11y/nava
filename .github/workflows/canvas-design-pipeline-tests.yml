@@ -6,6 +6,7 @@ on:
       - 'canvas-design-pipeline.js'
       - 'canvas-storyboard-motion.js'
       - 'tests/canvas-storyboard-motion.test.cjs'
+      - 'tests/navi-canvas-semantic-decomposition.test.mjs'
       - 'canvas-code-sandbox.js'
       - 'canvas-animal-figure.js'
       - 'canvas-human-figure.js'
@@ -25,6 +26,7 @@ on:
       - 'canvas-design-pipeline.js'
       - 'canvas-storyboard-motion.js'
       - 'tests/canvas-storyboard-motion.test.cjs'
+      - 'tests/navi-canvas-semantic-decomposition.test.mjs'
       - 'canvas-code-sandbox.js'
       - 'canvas-animal-figure.js'
       - 'canvas-human-figure.js'
@@ -59,6 +61,6 @@ jobs:
           node --check canvas-animal-figure.js
           node --check canvas-code-sandbox.js
       - name: Run unified pipeline tests
-        run: node --test tests/canvas-design-pipeline.test.cjs tests/navi-animal-renderer-contract.test.cjs tests/canvas-code-sandbox.test.cjs tests/canvas-storyboard-motion.test.cjs
+        run: node --test tests/canvas-design-pipeline.test.cjs tests/navi-animal-renderer-contract.test.cjs tests/canvas-code-sandbox.test.cjs tests/canvas-storyboard-motion.test.cjs tests/navi-canvas-semantic-decomposition.test.mjs
       - name: Run real Chromium Canvas smoke test
         run: node tests/canvas-browser-smoke.cjs
