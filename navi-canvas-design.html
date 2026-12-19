@@ -596,7 +596,7 @@ function reconcileHumanIdentity(plan,rawPrompt=null){
 function storyboardWorkSurface(plan,targetEntity,actorBox){
  if(!plan?.storyboard||!targetEntity?.position)return null;
  const byId=new Map((plan.entities||[]).map(e=>[e.id,e]));
- const surfacePattern=/\b(?:table|desk|counter|countertop|workbench|worktop|work surface|cutting board|میز|میزکار|میز کار|پیشخوان|کانتر|سطح کار|تخته کار)\b/i;
+ const surfacePattern=/(?:table|desk|counter|countertop|workbench|worktop|work surface|cutting board|میز|میزکار|میز کار|پیشخوان|کانتر|سطح کار|تخته کار)/i;
  let current=targetEntity;
  for(let depth=0;current&&depth<5;depth++){
   const label=normalizeAnimalText([current.name,current.kind,current.visualDescription].join(' '));
