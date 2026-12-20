@@ -30,6 +30,12 @@ test('storyboard extraction handles provider envelopes, arrays, nested text and 
  assert.equal(recovered.schema,'nava.visual.storyboard.v1');
  assert.equal(recovered.title,'نقشه داستانی');
  assert.equal(recovered.scenes.length,2);
+ const oneScene=extract({reply:JSON.stringify({title:'نیمرو',scenes:[{id:'one',action:'شکستن تخم‌مرغ'}],process:{steps:[]}})});
+ assert.equal(oneScene.scenes.length,1,'incomplete one-scene outlines must reach downstream validation instead of disappearing');
+ const keyed=extract({reply:JSON.stringify({title:'نیمرو',scenes:{scene1:{title:'آماده‌سازی',action:'آماده‌کردن مواد'},scene2:{title:'پخت',action:'پخت تخم‌مرغ'}}})});
+ assert.deepEqual(keyed.scenes.map(scene=>scene.id),['scene1','scene2'],'object-keyed scene collections are normalized without inventing scene content');
+ const encoded=extract({reply:JSON.stringify({title:'نیمرو',scenes:JSON.stringify([{id:'one',action:'آماده‌سازی'},{id:'two',action:'پخت'}])})});
+ assert.equal(encoded.scenes.length,2,'JSON-encoded scene arrays are normalized');
  assert.equal(extract({scenes:[{},{}]}),null,'unrelated objects must not be mistaken for storyboards');
 });
 test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
