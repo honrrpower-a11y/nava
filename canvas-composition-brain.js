@@ -213,7 +213,7 @@ function extractSpatialReview(value,depth=0){
    let level=0,inString=false,escaped=false;
    for(let end=start;end<source.length;end++){
     const ch=source[end];
-    if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue;}
+    if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
     if(ch==='"'){inString=true;continue;}
     if(ch==='{')level++;
     else if(ch==='}'&&--level===0){
