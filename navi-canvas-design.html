@@ -63,7 +63,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </script>
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
-<script src="canvas-composition-brain.js?v=1.6.2"></script>
+<script src="canvas-composition-brain.js?v=1.6.3"></script>
 <script src="canvas-design-pipeline.js"></script>
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1120"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1121';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1122';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -470,7 +470,11 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,
  let data;try{data=await response.json()}catch(_){throw Error('پاسخ بازبینی فضایی قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
  if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی فضایی NAVI ناموفق بود.');
- return window.NavaCanvasCompositionBrain.validateSpatialReview(data);
+ try{return window.NavaCanvasCompositionBrain.validateSpatialReview(data);}
+ catch(error){
+  error.reviewResponse={httpStatus:response.status,keys:Object.keys(data||{}),payload:(()=>{try{return JSON.stringify(data).slice(0,7000)}catch(_){return String(data?.reply??data?.result??'')}})()};
+  throw error;
+ }
 }
 // Repair malformed geometry using the actual rejected map, not a fresh
 // unrelated generation or a hard-coded layout. The model chooses all changes.
