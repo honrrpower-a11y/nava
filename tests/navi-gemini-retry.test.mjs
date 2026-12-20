@@ -1310,6 +1310,6 @@ test("process revision contract keeps actors separate from one-to-one physical i
   const schema = buildNaviProcessRevisionResponseSchema(["s1", "s2", "s3"]);
   assert.equal(schema.properties.requiredAssets.minItems, 1);
   assert.equal(schema.properties.process.properties.actors.minItems, 1);
-  assert.equal(schema.properties.process.properties.actors.uniqueItems, true);
+  assert.equal(schema.properties.process.properties.actors.uniqueItems, undefined, "Gemini responseSchema must omit unsupported uniqueItems; client validation enforces uniqueness");
   assert.equal(schema.properties.process.properties.inputs.minItems, 1);
 });
