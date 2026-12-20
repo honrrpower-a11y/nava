@@ -656,7 +656,7 @@ const scenePlanHelpers=(()=>{
   take('function compactCanvasPlan(', 'function characterRendererContract()')+
   take('function normalizeAnimalText(', 'const animalAliases=')+
   take('function storyboardAssetKey(', 'function validateStoryboardCamera(');
- return new Function('window',code+';return {extractVisualPlan,validateVisualPlan,makePlanRepairInstruction,fitSpatialMessage,validateStoryboardInventory,SCENE_ENTITY_LIMIT,STORYBOARD_ASSET_LIMIT}')( {NavaCanvasCompositionBrain:spatialApi} );
+ return new Function('window',code+';return {extractVisualPlan,validateVisualPlan,makePlanRepairInstruction,fitSpatialMessage,validateStoryboardInventory,storyboardInventoryDiagnostics,storyboardInventoryRepairGuidance,SCENE_ENTITY_LIMIT,STORYBOARD_ASSET_LIMIT}')( {NavaCanvasCompositionBrain:spatialApi} );
 })();
 function structuralFixture(count){
  return {schema:'nava.visual.scene-plan.v1',subject:'workshop',composition:{viewpoint:'three-quarter'},entities:Array.from({length:count},(_,i)=>({id:'entity-'+i,name:'component '+i,kind:'object',visualDescription:'independent physical object',position:{x:50+i*25,y:400,width:100,height:100},depth:'middle',spatial:{placement:'environment',orientation:'horizontal',reason:'fixed'}})),relations:count>=2?[{subject:'entity-1',object:'entity-0',relation:'near'}]:[]};
@@ -689,6 +689,30 @@ test('expanded capacity preserves every required asset independently rather than
  assert.equal(validateVisualPlan(p),p);
  assert.equal(validateStoryboardInventory(story,p),p);
  assert.throws(()=>validateStoryboardInventory(story,{...p,entities:p.entities.slice(0,-1)}),/موجودی پایه ناقص/);
+});
+test('storyboard inventory errors identify bad fields and give NAVI a targeted repair contract',()=>{
+ const {storyboardInventoryDiagnostics,storyboardInventoryRepairGuidance}=scenePlanHelpers;
+ const story={
+  requiredAssets:[
+   {name:'تخم مرغ',kind:'ingredient',reason:'ماده اولیه نیمرو'},
+   {name:'تخم‌مرغ',kind:'ingredient',reason:'برای شکستن در تابه'},
+   {name:'ماهیتابه',kind:'',reason:'برای پخت'},
+   {name:'اجاق گاز',kind:'appliance'}
+  ],
+  process:{inputs:[
+   {name:'تخم مرغ',state:'خام',mobility:'movable',support:'ماهیتابه'},
+   {name:'ماهیتابه',state:'خالی',mobility:'fixed',support:'اجاق گاز'},
+   {name:'اجاق گاز',state:'خاموش',mobility:'fixed',support:null}
+  ]}
+ };
+ const issues=storyboardInventoryDiagnostics(story);
+ assert.equal(issues.length,3);
+ assert.match(issues[0].problem,/تکراری/);
+ assert.match(issues[1].problem,/kind/);
+ assert.match(issues[2].problem,/reason/);
+ const guidance=storyboardInventoryRepairGuidance(story,new Error('موجودی پایه نامعتبر است'));
+ for(const value of ['STORYBOARD_INVENTORY_REPAIR','name و kind و reason','تخم مرغ','ماهیتابه','اجاق گاز','process.inputs','نام تکراری'])assert.ok(guidance.includes(value),value);
+ assert.ok(guidance.length<4200);
 });
 test('full-plan repair sends the actual rejected reply and exact validation issue without losing required inventory',()=>{
  const {makePlanRepairInstruction}=scenePlanHelpers;
