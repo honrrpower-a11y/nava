@@ -233,8 +233,8 @@ function extractSpatialReview(value,depth=0){
  if(!Array.isArray(rawIssues))rawIssues=null;
  const issues=rawIssues?.map(item=>typeof item==='string'?item:(item&&typeof item==='object'?String(item.issue??item.description??item.message??''):String(item))).filter(item=>item.trim())||null;
  if(verdict&&issues){
-  const normalizedIssues=verdict==='revise'&&issues.length===0?[String(value.reason??value.summary??value.message??'بازبینی نیازمند اصلاح است.')]:issues;
-  return {...value,schema:spatialSchema,verdict,issues:normalizedIssues};
+  if(verdict==='revise'&&issues.length===0){const reason=String(value.reason??value.summary??value.message??'').trim();if(!reason)return null;issues.push(reason);}
+  return {...value,schema:spatialSchema,verdict,issues};
  }
  const keys=['reply','content','data','result','output','response','text','message','choices','parts','candidates','output_text','structuredContent','parsed','json','responseText','generated_text','review','spatialReview','spatial_review','payload','body'];
  for(const key of keys){
