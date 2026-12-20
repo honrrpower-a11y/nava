@@ -12,7 +12,7 @@ const processKey=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[يى
 const nonempty=v=>typeof v==='string'&&v.trim().length>0;
 function processRepairGuidance(story,error){
  const p=story?.process||{},allowed=[...(p.actors||[]),...(p.inputs||[]).map(a=>a.name)].filter(nonempty),message=String(error||'');
- const fixedMatch=message.match(/جزء ثابت به عنوان متحرک معرفی شده:\\s*(.+)$/);
+ const fixedMatch=message.match(/جزء ثابت به عنوان متحرک معرفی شده:\s*(.+)$/);
  const fixedName=fixedMatch?.[1]?.trim(),fixedInput=(p.inputs||[]).find(a=>fixedName&&processKey(a.name)===processKey(fixedName));
  const fixedRepair=fixedInput?[
   'FIXED_ENVIRONMENT_REPAIR: خطا مربوط به تناقض یک جزء ثابت است، نه کمبود دارایی.',
