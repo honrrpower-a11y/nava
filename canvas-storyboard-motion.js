@@ -5,6 +5,35 @@
 const SIZE=1000,SECONDS=4,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const surface=(w=SIZE,h=SIZE)=>{const c=new OffscreenCanvas(w,h);return c};
+function ensurePromptAssets(story,prompt){
+ if(!story||typeof story!=='object')throw Error('نقشه داستانی برای تکمیل موجودی معتبر نیست.');
+ const text=String(prompt||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200e\u200f]/g,' ').replace(/\s+/g,' ');
+ const rules=[];
+ // High-confidence semantic guard: a fried-egg task cannot be storyboarded
+ // without its raw ingredient, cooking vessel and heat source.
+ if(/نیمرو|fried\s+egg|sunny[- ]side[- ]up/.test(text)){
+  rules.push(
+   {group:'egg',name:'تخم‌مرغ',kind:'ingredient',reason:'ماده اولیه‌ای که در فرایند پخت به نیمرو تبدیل می‌شود.'},
+   {group:'pan',name:'ماهیتابه',kind:'cookware',reason:'ظرفی که نیمرو در آن پخته می‌شود.'},
+   {group:'stove',name:'اجاق گاز',kind:'appliance',reason:'منبع حرارت لازم برای پخت نیمرو.'}
+  );
+ }
+ if(!rules.length)return story;
+ if(!Array.isArray(story.requiredAssets))story.requiredAssets=[];
+ const groupOf=value=>{
+  const v=String(value||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200e\u200f]/g,'').replace(/[^\p{L}\p{N}]+/gu,'');
+  if(/^(?:تخممرغ|egg|eggs|friedegg|sunny side up)$/.test(v))return 'egg';
+  if(/^(?:ماهیتابه|تابه|pan|skillet|fryingpan)$/.test(v))return 'pan';
+  if(/^(?:اجاقگاز|اجاق|گاز|stove|cooktop|burner)$/.test(v))return 'stove';
+  return '';
+ };
+ for(const rule of rules){
+  if(!story.requiredAssets.some(asset=>groupOf(asset?.name)===rule.group)){
+   story.requiredAssets.push({name:rule.name,kind:rule.kind,reason:rule.reason});
+  }
+ }
+ return story;
+}
 function explicitOutline(prompt){
  const raw=String(prompt||'').trim();
  const norm=raw.replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
@@ -458,7 +487,7 @@ function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
+const api=Object.freeze({ensurePromptAssets,explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);
