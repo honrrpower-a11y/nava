@@ -245,6 +245,37 @@ async function main(){
   assert.match(rejected,/مجاز نیست/);
   console.log('PASS real browser: direct duplicate animal draw rejected');
 
+  // Reproduce reported missing spatial descriptions and bad contacts.
+  // The actual browser must send the rejected geometry back to NAVI, accept
+  // only its corrected map, preserve identity and inventory, and then review.
+  const room={...bg,id:'kitchen_interior',name:'kitchen_interior',visualDescription:'kitchen room'};
+  const counter={...entity('wooden_counter','wooden_counter',200,500,700,400,'object'),depth:'middle',spatial:{placement:'environment',orientation:'horizontal top upward',reason:'fixed counter'}};
+  const egg={...entity('morghaneh','morghaneh',300,450,50,80,'ingredient'),spatial:{placement:'supported',orientation:'upright',reason:'on counter'},supportId:counter.id,supportPoint:{x:325,y:510}};
+  const spatula={...entity('kafگیر','kafگیر',500,440,60,90,'object'),spatial:{placement:'supported',orientation:'flat',reason:'on counter'},supportId:counter.id,supportPoint:{x:530,y:505}};
+  const goodRepair={schema:'nava.visual.scene-plan.v1',subject:'cooking',action:{actor:person.id,verb:'cook',target:egg.id},composition:{viewpoint:'three-quarter'},entities:[room,counter,egg,spatula,person],relations:[{subject:egg.id,relation:'on',object:counter.id},{subject:spatula.id,relation:'on',object:counter.id}],requiredAssets:[{name:egg.name},{name:spatula.name}]};
+  const badRepair=structuredClone(goodRepair);
+  delete badRepair.entities[0].spatial;
+  delete badRepair.entities[1].spatial.reason;
+  badRepair.entities[2].supportPoint={x:990,y:50};
+  badRepair.entities[3].position={x:50,y:150,width:60,height:90};
+  const spatialStory={title:'Cooking',continuity:'same room and actor',requiredAssets:goodRepair.requiredAssets,scenes:[{id:'one',action:'prepare',visualPrompt:'counter'},{id:'two',action:'cook',visualPrompt:'food'}]};
+  const checkRepair=async(story)=>evaluate(`(async()=>{
+   window.fixturePlans=${JSON.stringify([badRepair,goodRepair])};window.analysisCalls=0;window.requests=[];
+   const result=${story?'await requestStoryboardBasePlan('+JSON.stringify(spatialStory)+',"browser-fixture","آشپز در حال درست کردن نیمرو")':'await requestNaviAnalysis("آشپز در حال درست کردن نیمرو","browser-fixture")'};
+   const repair=window.requests.find(r=>r.message.includes('NAVI_SPATIAL_REPAIR:'));
+   const prior=JSON.parse(repair.message.split('نقشه ردشده: ').at(-1));
+   return {approved:result.spatialReviewed,egg:result.entities.find(e=>e.id==='morghaneh').supportPoint,spatula:result.entities.find(e=>e.id==='kafگیر').position,ids:result.entities.map(e=>e.id),inventory:result.requiredAssets,prior:prior.entities.find(e=>e.id==='morghaneh').supportPoint,repair:repair.message,isolated:repair.isolatedContext&&repair.saveToMemory===false,storyMode:!!repair.graphicDesignPlan,calls:window.requests.length,review:window.requests.at(-1).message.includes('NAVI_SPATIAL_REVIEW:')};
+  })()`);
+  for(const story of [false,true]){
+   const recovered=await checkRepair(story);
+   assert.equal(recovered.approved,true);assert.equal(recovered.calls,3);assert.equal(recovered.review,true);
+   assert.deepEqual(recovered.egg,egg.supportPoint);assert.deepEqual(recovered.spatula,spatula.position);
+   assert.deepEqual(recovered.prior,{x:990,y:50});assert.deepEqual(recovered.inventory,goodRepair.requiredAssets);
+   assert.deepEqual(recovered.ids,goodRepair.entities.map(e=>e.id));assert.equal(recovered.isolated,true);assert.equal(recovered.storyMode,story);
+   for(const issue of ['spatial.orientation','spatial.reason','x=[300,350]','بدون اشتراک'])assert.ok(recovered.repair.includes(issue),issue);
+  }
+  console.log('PASS real browser: NAVI repairs same invalid geometry in still and storyboard before independent review');
+
   // Negative review requests a full re-analysis or code repair, and two
   // negative image verdicts leave the download disabled.
   await evaluate('window.fixtureRejectPlan=1;window.stillCodeCalls=0;window.reviewCalls=0');
