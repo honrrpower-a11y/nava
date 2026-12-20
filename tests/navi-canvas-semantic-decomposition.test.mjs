@@ -117,7 +117,7 @@ test('unextractable storyboard replies are normalized before the pipeline fails 
  assert.ok(mainScript.includes('const recoveryMessage=['));
  assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
  assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
- assert.ok(mainScript.includes("DESIGN_BUILD='1133'"));
+ assert.ok(mainScript.includes("DESIGN_BUILD='1134'"));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
