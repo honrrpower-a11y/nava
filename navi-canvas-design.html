@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1123"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1134';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1135';
 document.getElementById('designBuild').textContent='نسخهٔ طراحی '+DESIGN_BUILD;
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
@@ -1693,7 +1693,7 @@ function validateProcessRevision(story,revision){
  if(inputDuplicates.length)fail('نام ورودی فیزیکی خالی یا تکراری است: '+inputDuplicates.join('، '));
  if(assetDuplicates.length)fail('نام دارایی خالی یا تکراری است: '+assetDuplicates.join('، '));
  if(actorInputOverlap.length)fail('بازیگر نباید در موجودی فیزیکی یا inputs تکرار شود: '+[...new Set(actorInputOverlap)].join('، '));
- if(p.inputs.length!==assets.size||inputNames.some(name=>!assets.has(name))||assetNames.some(name=>!names.has(name)))fail('requiredAssets و inputs باید دقیقاً یک‌به‌یک و با نام یکسان متناظر باشند.');
+ if(p.inputs.length!==assets.size||inputNames.some(name=>!assets.has(name))||assetNames.some(name=>!inputNames.includes(name)))fail('requiredAssets و inputs باید دقیقاً یک‌به‌یک و با نام یکسان متناظر باشند؛ بازیگران فقط در actors قرار می‌گیرند.');
  if(p.inputs.some(a=>!a||!assets.has(a.name)||!text(a.state)||!['fixed','movable'].includes(a.mobility)))fail('ورودی‌ها باید دقیقاً با موجودی و وضعیت اولیه منطبق باشند.');
  const supportOK=a=>a&&(a.support===null||(text(a.support)&&names.has(a.support)&&a.support!==a.name));
  if(p.inputs.some(a=>!supportOK(a)))fail('تکیه‌گاه اولیه باید صریح و از موجودی یا بازیگران باشد.');
@@ -1785,7 +1785,7 @@ async function requestStoryboardOutline(userPrompt,auth){
  let lastError=null;
  for(let attempt=0;attempt<2;attempt++){
   const inventoryRepair=lastError?.story?storyboardInventoryRepairGuidance(lastError.story,lastError.message):'';
-  const repair=attempt===0?'':'\n\nاصلاح: JSON کامل را از نو بساز و continuity و requiredAssets و process را در ریشه قرار بده. خطا: '+String(lastError?.message||'ساختار ناقص').slice(0,700)+'. پاسخ قبلی را فقط برای حفظ موضوع به کار ببر: '+String(lastError?.rawReply||'').slice(0,1800)+(inventoryRepair?'\n\n'+inventoryRepair.slice(0,4200):'')+(lastError?.story?'\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message).slice(0,1800):'')
+  const repair=attempt===0?'':'\n\nاصلاح: JSON کامل را از نو بساز و continuity و requiredAssets و process را در ریشه قرار بده. خطا: '+String(lastError?.message||'ساختار ناقص').slice(0,700)+'. پاسخ قبلی را فقط برای حفظ موضوع به کار ببر: '+String(lastError?.rawReply||'').slice(0,1800)+(inventoryRepair?'\n\n'+inventoryRepair.slice(0,4200):'')+(lastError?.story?'\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message).slice(0,5200):'')
   const message=instruction+repair;
   if(message.length>11000)throw Error('درخواست اصلاح داستان از سقف امن طول پیام عبور کرد؛ ادامه خودکار متوقف شد.');
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
