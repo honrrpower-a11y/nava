@@ -1060,6 +1060,21 @@ test("NAVI process review uses the exact Gemini response schema only for that st
   assert.equal(bodies[1].generationConfig.responseSchema, undefined);
 });
 
+test("Groq and OpenRouter receive JSON mode for storyboard base-map requests", async () => {
+  const calls=[];
+  await requestGemini({
+    groqApiKey:"groq-test",
+    contents:[{role:"user",parts:[{text:"schema=nava.visual.scene-plan.v1"}]}],
+    fetchImpl:async(url,init)=>{
+      calls.push({url:String(url),body:JSON.parse(init.body)});
+      return providerReply({reply:"{}"});
+    }
+  });
+  assert.equal(calls.length,1);
+  assert.ok(calls[0].url.includes("api.groq.com"));
+  assert.deepEqual(calls[0].body.response_format,{type:"json_object"});
+});
+
 test("Gemini constrains storyboard base-map requests to the visual scene-plan JSON schema", async () => {
   const { buildNaviVisualScenePlanResponseSchema } = await import("../modules/navi.js");
   const bodies=[];
