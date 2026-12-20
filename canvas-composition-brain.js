@@ -233,20 +233,32 @@ function extractSpatialReview(value,depth=0){
  }
  return null;
 }
+function isStoryboardShape(value){
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ const scenes=value.scenes;
+ if(!Array.isArray(scenes)||scenes.length<2||scenes.length>4)return false;
+ if(typeof value.title!=='string'||!value.title.trim())return false;
+ if(!('continuity'in value||'requiredAssets'in value||'process'in value))return false;
+ return scenes.every(scene=>scene&&typeof scene==='object'&&typeof scene.id==='string'&&scene.id.trim()&&typeof scene.title==='string'&&scene.title.trim()&&typeof scene.action==='string'&&scene.action.trim()&&typeof scene.visualPrompt==='string'&&scene.visualPrompt.trim());
+}
 function extractStoryboard(value,depth=0,seen=new WeakSet(),budget={count:0}){
- if(value==null||depth>12||budget.count++>1200)return null;
+ if(value==null||depth>24||budget.count++>10000)return null;
  if(typeof value==='object'){
   if(seen.has(value))return null;
   seen.add(value);
   if(value.schema==='nava.visual.storyboard.v1')return value;
+  // Some compatible model gateways preserve the full storyboard but omit or
+  // rewrite the schema discriminator. Accept only the complete, unmistakable
+  // storyboard shape; downstream validation still checks every contract field.
+  if(isStoryboardShape(value))return {...value,schema:'nava.visual.storyboard.v1'};
   const preferred=['reply','content','text','data','result','output','response','message','choices','parts','candidates','output_text','storyboard','payload','body','analysis','generated_text'];
-  const keys=Object.keys(value),ordered=[...preferred.filter(k=>Object.prototype.hasOwnProperty.call(value,k)),...keys.filter(k=>!preferred.includes(k))].slice(0,100);
+  const keys=Object.keys(value),ordered=[...preferred.filter(k=>Object.prototype.hasOwnProperty.call(value,k)),...keys.filter(k=>!preferred.includes(k))].slice(0,200);
   for(const key of ordered){const found=extractStoryboard(value[key],depth+1,seen,budget);if(found)return found;}
   return null;
  }
  if(typeof value!=='string')return null;
  const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
- if(!source||source.length>180000)return null;
+ if(!source||source.length>500000)return null;
  try{const parsed=JSON.parse(source);const found=extractStoryboard(parsed,depth+1,seen,budget);if(found)return found;}catch(_){}
  for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
   let level=0,inString=false,escaped=false;
@@ -272,5 +284,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,extractStoryboard,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.1',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,extractStoryboard,validateSpatialReview});
 })(window);
