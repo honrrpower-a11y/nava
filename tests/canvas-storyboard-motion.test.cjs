@@ -80,6 +80,18 @@ test('independent atlas slots do not overlap and sprite cache distinguishes appe
  assert.notEqual(M.assetKey(prop),M.assetKey({...prop,visualState:'planted'}));
 });
 
+test('simple storyboard motion accepts basic keyframes and ignores hand/grip constraints',()=>{
+ const egg={id:'egg',name:'egg',kind:'object',position:{x:400,y:400,width:80,height:60},visualDescription:'egg'};
+ const raw={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[
+  {id:'one',assetMotions:[{id:'egg',keyframes:[{t:0,x:440,y:430},{t:1,x:520,y:430}]}],grips:[{nonsense:true}],actorMotions:[{bad:true}]}
+ ]};
+ const result=M.validateSequence(raw,{entities:[egg]},[egg],[],['one']);
+ const moved=result.frames[0].entities.find(e=>e.id==='egg');
+ assert.equal(M.sample(moved.motion.keyframes,1).x,520);
+ assert.deepEqual(result.frames[0].actorMotions,[]);
+ assert.deepEqual(result.frames[0].grips,[]);
+});
+
 test('multi-waypoint motion keeps a continuous pass through intermediate points and takes the short rotation arc',()=>{
  const keys=[{t:0,x:0,y:0,rotation:170},{t:.5,x:100,y:40,rotation:-170},{t:1,x:200,y:0,rotation:-150}];
  const before=M.sample(keys,.499),at=M.sample(keys,.5),after=M.sample(keys,.501);
@@ -96,38 +108,6 @@ test('a partial scene map is rejected so it cannot silently render an incomplete
  ]};
  assert.throws(()=>M.validateSequence(incomplete,{entities:[],relations:[]},[],[],ids),/همه صحنه‌ها را یک‌جا/);
 });
-test('out-of-reach grip points are auto-corrected by smoothly moving the asset toward the actor',()=>{
- const egg={id:'egg',name:'تخم‌مرغ',kind:'object',position:{x:650,y:420,width:44,height:54},motion:{keyframes:[{t:0,x:672,y:447,opacity:1,scale:1,rotation:0},{t:1,x:672,y:447,opacity:1,scale:1,rotation:0}]}};
- const actor={actorId:'chef',leftShoulder:{x:420,y:400},rightShoulder:{x:455,y:400},restHands:{leftHand:{x:405,y:470},rightHand:{x:470,y:470}},maxReach:150};
- const raw={schema:'nava.visual.storyboard-motion.v1',scenes:[
-  {id:'one',assetMotions:[],actorMotions:[],grips:[{actorId:'chef',hand:'rightHand',assetId:'egg',u:0,v:0,start:.35,end:.75}]}
- ]};
- const compiled=M.validateSequence(raw,{entities:[{id:'egg'}]},[egg],[actor],['one']);
- const moved=compiled.frames[0].entities.find(e=>e.id==='egg');
- assert.ok(moved.motion.keyframes.some(k=>k.x<672),'asset should move toward the actor');
- for(let i=0;i<=24;i++){
-  const p=M.gripPoint(moved,raw.scenes[0].grips[0],.35+.4*i/24);
-  assert.ok(Math.hypot(p.x-actor.rightShoulder.x,p.y-actor.rightShoulder.y)<=actor.maxReach+1);
- }
-});
-test('grip paths approach from rest and return after release when no custom hand path is supplied',()=>{
- const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
- const tool={id:'tool',name:'hand tool',kind:'object',depth:'front',position:{x:420,y:520,width:80,height:40},supportId:'surface',visualDescription:'tool'};
- const material={id:'material',name:'material',kind:'object',depth:'front',position:{x:530,y:520,width:60,height:40},supportId:'surface',visualDescription:'raw material'};
- const basePlan={entities:[worktop,tool,material],relations:[]};
- const actor={actorId:'human',leftShoulder:{x:420,y:400},rightShoulder:{x:490,y:400},restHands:{leftHand:{x:390,y:480},rightHand:{x:520,y:480}},maxReach:210};
- const ids=['first','second','third'];
- const make=end=>({schema:'nava.visual.storyboard-motion.v1',scenes:[
-  {id:'first',assetMotions:[{id:'tool',keyframes:[{t:0,x:460,y:540},{t:1,x:500,y:480}]}],grips:[{actorId:'human',hand:'rightHand',assetId:'tool',u:-.25,v:0,start:.2,end}]},
-  {id:'second',assetMotions:[]},{id:'third',assetMotions:[]}
- ]});
- const compiled=M.validateSequence(make(.7),basePlan,[worktop,tool,material],[actor],ids);
- const hand=compiled.frames[0].actorMotions.find(x=>x.actorId==='human').rightHand;
- assert.deepEqual(hand[0],{t:0,x:520,y:480});
- assert.ok(M.sample(hand,.1).x<520&&M.sample(hand,.1).x>hand[1].x,'hand should approach the tool before grip begins');
- assert.deepEqual(hand.at(-1),{x:520,y:480,t:1});
-});
-
 test('asset cache retains geometry and grip alignment, but invalidates changed artwork',()=>{
  const original={id:'worktop',kind:'object',name:'worktop',visualDescription:'wood grain',position:{x:10,y:20,width:200,height:100},spatial:{orientation:'horizontal'}};
  assert.equal(M.assetKey(original),M.assetKey({...original,position:{...original.position,x:500,y:500}}));
@@ -143,45 +123,6 @@ test('atlas isolation accepts solid rectangular assets but rejects pixels outsid
  assert.equal(M.validateAtlasIsolation(atlas,slots),true);
  pixels[(20*100+9)*4+3]=255;
  assert.throws(()=>M.validateAtlasIsolation(atlas,slots),/اطلس/);
-});
-
-
-test('both hands can hold the same moving object with one shared correction and synchronized contact paths',()=>{
- const egg={id:'egg',name:'تخم‌مرغ',kind:'object',depth:'front',position:{x:650,y:430,width:100,height:70},visualDescription:'egg',motion:{keyframes:[{t:0,x:700,y:465,opacity:1,scale:1,rotation:-12},{t:1,x:740,y:500,opacity:1,scale:1,rotation:38}]}};
- const rig={actorId:'chef',leftShoulder:{x:420,y:400},rightShoulder:{x:580,y:400},restHands:{leftHand:{x:390,y:470},rightHand:{x:610,y:470}},maxReach:180};
- const raw={schema:'nava.visual.storyboard-motion.v1',scenes:[
-  {id:'one',assetMotions:[],actorMotions:[],grips:[
-   {actorId:'chef',hand:'leftHand',assetId:'egg',u:-.25,v:0,start:.25,end:.75},
-   {actorId:'chef',hand:'rightHand',assetId:'egg',u:.25,v:0,start:.25,end:.75}
-  ]}
- ]};
- const result=M.validateSequence(raw,{entities:[]},[egg],[rig],['one']);
- const frame=result.frames[0],moved=frame.entities.find(e=>e.id==='egg');
- for(const g of raw.scenes[0].grips){
-  const shoulder=rig[g.hand==='leftHand'?'leftShoulder':'rightShoulder'];
-  for(let i=0;i<=48;i++){
-   const t=.25+.5*i/48,p=M.gripPoint(moved,g,t);
-   assert.ok(Math.hypot(p.x-shoulder.x,p.y-shoulder.y)<=rig.maxReach+1,g.hand+' out of reach at '+t);
-  }
-  const path=frame.actorMotions.find(x=>x.actorId==='chef')[g.hand];
-  for(const t of [.25,.375,.5,.625,.75]){
-   const hand=M.sample(path,t),contact=M.gripPoint(moved,g,t);
-   assert.ok(Math.hypot(hand.x-contact.x,hand.y-contact.y)<1.5,g.hand+' drifted from contact at '+t);
-  }
- }
- assert.ok(moved.motion.keyframes.some(k=>k.x<700),'shared solver should move the egg into both hands reach');
-});
-
-test('two-hand grip solver rejects physically impossible simultaneous hand positions without corrupting either hand',()=>{
- const egg={id:'egg',name:'egg',kind:'object',depth:'front',position:{x:450,y:430,width:100,height:70},visualDescription:'egg',motion:{keyframes:[{t:0,x:500,y:465,opacity:1,scale:1,rotation:0}]}};
- const rig={actorId:'chef',leftShoulder:{x:120,y:400},rightShoulder:{x:880,y:400},restHands:{leftHand:{x:100,y:470},rightHand:{x:900,y:470}},maxReach:100};
- const raw={schema:'nava.visual.storyboard-motion.v1',scenes:[
-  {id:'one',assetMotions:[],actorMotions:[],grips:[
-   {actorId:'chef',hand:'leftHand',assetId:'egg',u:-.25,v:0,start:.2,end:.8},
-   {actorId:'chef',hand:'rightHand',assetId:'egg',u:.25,v:0,start:.2,end:.8}
-  ]}
- ]};
- assert.throws(()=>M.validateSequence(raw,{entities:[]},[egg],[rig],['one']),/دو دست نمی‌توانند هم‌زمان/);
 });
 
 
