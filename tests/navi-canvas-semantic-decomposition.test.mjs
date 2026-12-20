@@ -106,6 +106,14 @@ test('NAVI storyboard applies full human anatomy only when the story contains a 
   assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
 });
 
+test('unextractable storyboard replies are normalized before the pipeline fails and raw diagnostics are retained',()=>{
+ assert.ok(mainScript.includes('Last-resort format recovery'));
+ assert.ok(mainScript.includes('const recoveryMessage=['));
+ assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
+ assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
+ assert.ok(mainScript.includes("DESIGN_BUILD='1121'"));
+});
+
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
   assert.ok(html.includes('id="makeStoryboardVideo"'));
   assert.ok(html.includes('id="storyboardVideoPreview"'));
