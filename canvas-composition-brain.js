@@ -101,5 +101,68 @@ function assessVisualPlan(plan){
  return {score:clamp(score,0,100),issues,shouldRevise,subjectEntityId:primary&&primary.id||null,subjectRatio:Number(subjectRatio.toFixed(3)),entityCount:entities.length,relationCount:relations.length,correction};
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.1.0',assess,assessVisualPlan});
+
+/* Spatial contract: NAVI chooses the geometry. This validator only rejects
+ * inconsistent declared relationships; it never chooses objects or moves them. */
+const spatialSchema='nava.visual.spatial-review.v1';
+const spatialContract=[
+ 'SPATIAL CONTRACT: خودت از موضوع و عملکرد واقعی موجودیت‌ها نوع قرارگیری، جهت سه‌بعدی و نقاط تماس را استنباط کن؛ هیچ قالب موضوعی یا مختصات از پیش تعیین‌شده وجود ندارد.',
+ 'برای هر entity فیلد spatial:{placement,orientation,reason} را اضافه کن. placement یکی از environment|supported|held|attached|contained|free است. orientation شرح کوتاه جهت واقعی، سطح جلو و بالا و زاویه نسبت به دوربین است؛ reason دلیل واقعی قرارگیری، از جمله علت معلق بودن برای free.',
+ 'برای supported|held|attached|contained حتماً supportId=شناسه تکیه‌گاه/دارنده/محفظه و supportPoint={x,y} نقطه تماس یا اتصال مشترک، در مختصات جهانی ۰ تا ۱۰۰۰، داخل هر دو کادر position بده. برای environment و free این فیلدها را حذف کن. تکیه‌گاه‌ها را خودت از صحنه استنباط و در entities مستقل مشخص کن؛ هیچ جسمی بدون دلیل واقعی آزاد یا معلق نباشد.',
+ 'جهت جاذبه، سطوح افقی و عمودی، خط افق، کوتاه‌شدگی پرسپکتیو، عمق، مقیاس، نقاط تماس واقعی و انسدادهای طبیعی باید در یک دوربین مشترک سازگار باشند. موقعیت‌ها باید خودِ کنش را ممکن کنند؛ صورت، دست، هدف و ابزار لازم دیده شوند. زاویه کاربر را حفظ کن، در غیر این صورت خودت بهترین زاویه را انتخاب کن.',
+ 'برای اجزای عملکردی داخل هر شیء، جهت و سطح اتصال را در parts یا visualDescription مشخص کن. روابط واقعی را با id ثبت کن؛ در روابط تماس و اتکا، subject جسم وابسته و object تکیه‌گاه باشد.'
+].join(' ');
+function spatialPlanIssues(plan){
+ const es=Array.isArray(plan?.entities)?plan.entities:[],ids=new Map(es.map(e=>[e.id,e])),issues=[];
+ const placementKinds=['environment','supported','held','attached','contained','free'];
+ const linked=new Set(['supported','held','attached','contained']);
+ const inBox=(p,b)=>p&&b&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=b.x-2&&p.x<=b.x+b.width+2&&p.y>=b.y-2&&p.y<=b.y+b.height+2;
+ for(const e of es){
+  const s=e.spatial,label=e.name||e.id;
+  if(!s||!placementKinds.includes(s.placement)||typeof s.orientation!=='string'||!s.orientation.trim()||typeof s.reason!=='string'||!s.reason.trim()){issues.push(label+': توضیح جهت و قرارگیری فضایی ناقص است.');continue;}
+  if(linked.has(s.placement)){
+   const support=ids.get(e.supportId);
+   if(!support||support===e){issues.push(label+': تکیه‌گاه/دارنده معتبر نیست.');continue;}
+   if(!inBox(e.supportPoint,e.position)||!inBox(e.supportPoint,support.position))issues.push(label+': نقطه تماس مشترک در هر دو کادر قرار ندارد.');
+  }else if(e.supportId!=null||e.supportPoint!=null)issues.push(label+': نوع قرارگیری با تکیه‌گاه اعلام‌شده ناسازگار است.');
+  const visited=new Set([e.id]);let parent=e;
+  while(parent?.supportId!=null){
+   if(visited.has(parent.supportId)){issues.push(label+': چرخه در زنجیره تکیه‌گاه.');break;}
+   visited.add(parent.supportId);parent=ids.get(parent.supportId);
+  }
+ }
+ for(const r of plan?.relations||[]){
+  const e=ids.get(r.subject),target=ids.get(r.object);
+  if(e&&target&&/^(on|on_top_of|rests_on|supported_by|held_by|attached_to|روی|بر روی|متصل به)$/i.test(String(r.relation).trim())&&e.supportId!==target.id)issues.push(e.name+': رابطه تماس با شناسه تکیه‌گاه همخوان نیست.');
+ }
+ if(!String(plan?.composition?.viewpoint||'').trim())issues.push('زاویه دوربین مشخص نیست.');
+ return [...new Set(issues)];
+}
+function validateSpatialPlan(plan){
+ const issues=spatialPlanIssues(plan);
+ if(issues.length)throw Error('نقشه فضایی نامعتبر است: '+issues.join('؛ '));
+ return plan;
+}
+function extractSpatialReview(value,depth=0){
+ if(value==null||depth>5)return null;
+ if(typeof value==='string'){
+  try{return extractSpatialReview(JSON.parse(value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')),depth+1)}catch(_){return null}
+ }
+ if(typeof value!=='object')return null;
+ if(value.schema===spatialSchema)return value;
+ for(const key of ['reply','content','data','result','output','response']){
+  const result=extractSpatialReview(value[key],depth+1);if(result)return result;
+ }
+ return null;
+}
+function validateSpatialReview(value){
+ const review=extractSpatialReview(value);
+ if(!review||!['pass','revise'].includes(review.verdict)||!Array.isArray(review.issues)||review.issues.some(x=>typeof x!=='string'||!x.trim())||(review.verdict==='pass'&&review.issues.length)||(review.verdict==='revise'&&!review.issues.length)){
+  throw Error('NAVI گزارش معتبر بازبینی فضایی تحویل نداد.');
+ }
+ if(review.verdict==='revise'){const error=Error('بازبینی فضایی NAVI: '+review.issues.slice(0,6).join('؛ '));error.spatialRejected=true;throw error;}
+ return review;
+}
+
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.2.0',assess,assessVisualPlan,spatialContract,validateSpatialPlan,validateSpatialReview});
 })(window);

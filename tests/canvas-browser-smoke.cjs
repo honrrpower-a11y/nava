@@ -9,8 +9,8 @@ const {spawn,spawnSync}=require('node:child_process');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const root=path.resolve(__dirname,'..');
 const files=new Set(['navi-canvas-design.html','canvas-scene-engine.js','canvas-composition-brain.js','canvas-design-pipeline.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-character-stage.js','canvas-storyboard-motion.js']);
-const bg={id:'bg',kind:'environment',name:'garden',visualDescription:'An open garden',position:{x:0,y:0,width:1000,height:1000},depth:'background',parts:[]};
-const entity=(id,name,x,y,width,height,kind='animal')=>({id,kind,name,species:kind==='animal'?name:'',visualDescription:name,position:{x,y,width,height},depth:'front',parts:['head','eyes','body','legs','hands','feet','neck','shoulders']});
+const bg={id:'bg',kind:'environment',name:'garden',visualDescription:'An open garden',position:{x:0,y:0,width:1000,height:1000},depth:'background',parts:[],spatial:{placement:'environment',orientation:'horizontal ground and sky',reason:'fixed background'}};
+const entity=(id,name,x,y,width,height,kind='animal')=>({id,kind,name,species:kind==='animal'?name:'',visualDescription:name,position:{x,y,width,height},depth:'front',parts:['head','eyes','body','legs','hands','feet','neck','shoulders'],spatial:{placement:'free',orientation:'upright',reason:'fixture independent entity'}});
 const plan=(...entities)=>({schema:'nava.visual.scene-plan.v1',subject:entities[0].name,action:{actor:entities[0].name,verb:'stand'},composition:{background:'garden',viewpoint:'three-quarter eye-level perspective'},entities:[bg,...entities],relations:entities.map(e=>({subject:e.id,object:'bg',relation:'inside'}))});
 const background='ctx.fillStyle="#eee8d7";ctx.fillRect(0,0,1000,1000);ctx.fillStyle="#8296ad";ctx.fillRect(0,0,1000,120);ctx.fillStyle="#bdceac";ctx.fillRect(0,820,1000,180);ctx.fillStyle="#3b7653";ctx.fillRect(20,140,80,600);';
 
@@ -48,7 +48,25 @@ async function main(){
      if(!opt?.body)return originalFetch(url,opt);
      const body=JSON.parse(opt.body);window.requests.push(body);
      if(window.fixtureFailureAt===window.requests.length)return {ok:false,status:502,json:async()=>({success:false,error:"سهمیه یا محدودیت درخواست OpenRouter نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن.",code:"OPENROUTER_RATE_LIMIT",httpStatus:429,requestId:"fixture-429",retryAfter:"60"})};
-     const out=body.canvasCode?(window.fixtureCodeSequence?window.fixtureCodeSequence[Math.min(window.codeCalls++,window.fixtureCodeSequence.length-1)]:window.fixtureCode):JSON.stringify(window.fixturePlans[Math.min(window.analysisCalls++,window.fixturePlans.length-1)]);return {ok:true,status:200,json:async()=>({success:true,reply:out})};
+     if(body.message.includes('NAVI_SPATIAL_REVIEW:')){
+      const isVisual=Array.isArray(body.images)&&body.images.length>0;
+      if(!isVisual){
+       const plan=JSON.parse(body.message.split('نقشه: ').at(-1));
+       window.reviewedActorIds=plan.entities.filter(e=>['animal','person','human'].includes(e.kind)).map(e=>e.id);
+      }
+      window.reviewCalls=(window.reviewCalls||0)+1;
+      const reject=isVisual?window.fixtureRejectVisual>0:window.fixtureRejectPlan>0;
+      if(reject){if(isVisual)window.fixtureRejectVisual--;else window.fixtureRejectPlan--;}
+      return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify({schema:'nava.visual.spatial-review.v1',verdict:reject?'revise':'pass',issues:reject?['fixture: object appears suspended']:[]})})};
+     }
+     let out=body.canvasCode?(window.fixtureCodeSequence?window.fixtureCodeSequence[Math.min(window.codeCalls++,window.fixtureCodeSequence.length-1)]:window.fixtureCode):JSON.stringify(window.fixturePlans[Math.min(window.analysisCalls++,window.fixturePlans.length-1)]);
+     if(body.canvasCode&&!window.fixtureCodeSequence){
+      window.stillCodeCalls=(window.stillCodeCalls||0)+1;
+      const actors=(window.reviewedActorIds||[]).map(id=>'placeSceneActor('+JSON.stringify(id)+');').join('');
+      const clipAt=out.indexOf('ctx.translate(900,900)');
+      out=clipAt<0?out+actors:out.slice(0,clipAt)+actors+out.slice(clipAt);
+     }
+     return {ok:true,status:200,json:async()=>({success:true,reply:out})};
     };
    }`});
   await call('Page.navigate',{url:origin+'/navi-canvas-design.html'});
@@ -249,7 +267,7 @@ async function main(){
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
   const storyResult=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,frames:document.querySelectorAll('.story-frame').length,total:Number(document.querySelector('#storyboardSeek').max),requests:window.requests.length,codeCalls:window.codeCalls,outlines:window.requests.filter(r=>r.graphicDesignPlan).length,preview:!document.querySelector('#lockedTimeline').hidden}))()`);
   assert.equal(storyResult.frames,3,JSON.stringify(storyResult));assert.equal(storyResult.total,12);
-  assert.equal(storyResult.requests,4,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,2);assert.equal(storyResult.preview,true);
+  assert.equal(storyResult.requests,6,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,2);assert.equal(storyResult.preview,true);
   const pixels=await evaluate(`(()=>{
    const slider=document.querySelector('#storyboardSeek'),ctx=document.querySelector('#storyboardLiveCanvas').getContext('2d');
    const seek=t=>{slider.value=t;slider.dispatchEvent(new Event('input'));return ctx.getImageData(0,0,1000,1000).data};
@@ -260,12 +278,12 @@ async function main(){
   })()`);
   assert.ok(pixels.old>1000&&pixels.moved>1000&&pixels.reused>1000&&pixels.newState>1000&&pixels.earlyState>1000&&pixels.oldAfter===0,JSON.stringify(pixels));
   assert.equal(pixels.backgroundDiff,0,JSON.stringify(pixels));assert.equal(pixels.faceDiff,0,JSON.stringify(pixels));
-  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,4);
+  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,6);
   console.log('PASS real browser: locked environment and face, hands and cached props move on a 12-second timeline',storyResult,pixels);
   await evaluate(`document.querySelector('#makeStoryboardVideo').click()`);
   await waitFor(()=>evaluate('!document.querySelector("#makeStoryboardVideo").disabled'),30000);
   const video=await evaluate(`(async()=>{const a=document.querySelector('#downloadStoryboardVideo'),v=document.querySelector('#storyboardVideoPreview');if(a.hidden||v.hidden)return {error:document.querySelector('#storyboardVideoStatus').textContent};const b=await(await fetch(a.href)).blob();return {size:b.size,type:b.type,filename:a.download,requests:window.requests.length}})()`);
-  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===4,JSON.stringify(video));
+  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===6,JSON.stringify(video));
   console.log('PASS real browser: locked timeline video export',video);
   // Opening the story while provider-limited stops on the first failure.
   await setupStory(1);
