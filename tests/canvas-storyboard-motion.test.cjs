@@ -150,8 +150,9 @@ test('invalid process supports report the exact rejected name and retry with the
  assert.throws(()=>M.validateProcess(story),error=>error.message.includes('سطح اجاق')&&error.message.includes('piece')&&error.message.includes('bench'));
  const guidance=M.processRepairGuidance(story,'تکیه‌گاه نامعتبر برای piece: سطح اجاق');
  assert.ok(guidance.includes('"piece","bench"'));
- assert.ok(guidance.includes('دقیقاً با یکی از نام‌های مجاز'));
- assert.ok(guidance.includes('شیء والد'));
+ assert.ok(guidance.includes('support غیر null باید دقیقاً نام یک input یا actor باشد'));
+ assert.ok(guidance.includes('دست آشپز'));
+ assert.ok(guidance.includes('نام سطح کاری'));
  assert.ok(guidance.includes('requiredAssets و process.inputs'));
 });
 
