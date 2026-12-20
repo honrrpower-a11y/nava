@@ -483,6 +483,7 @@ test('animal filtering is applied to both single-frame and storyboard plans', ()
 });
 
 
+// Regression coverage for canonical spatial support references across all scene topics.
 test('spatial plan normalization promotes NAVI-declared nested support references', () => {
   const plan = {
     schema: 'nava.visual.scene-plan.v1',
