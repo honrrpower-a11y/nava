@@ -241,9 +241,12 @@ function isStoryboardShape(value){
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  const scenes=value.scenes;
  if(!Array.isArray(scenes)||scenes.length<2||scenes.length>4)return false;
- if(typeof value.title!=='string'||!value.title.trim())return false;
- if(!('continuity'in value||'requiredAssets'in value||'process'in value))return false;
- return scenes.every(scene=>scene&&typeof scene==='object'&&typeof scene.id==='string'&&scene.id.trim()&&typeof scene.title==='string'&&scene.title.trim()&&typeof scene.action==='string'&&scene.action.trim()&&typeof scene.visualPrompt==='string'&&scene.visualPrompt.trim());
+ // Extraction must identify a recognizable storyboard, not validate every
+ // field. The page has dedicated repair steps for missing scene fields,
+ // continuity and process details; rejecting them here made repair unreachable.
+ const hasStoryEvidence=('continuity'in value)||('requiredAssets'in value)||('process'in value)||
+  scenes.some(scene=>scene&&typeof scene==='object'&&['id','title','action','visualPrompt','description'].some(key=>typeof scene[key]==='string'&&scene[key].trim()));
+ return hasStoryEvidence;
 }
 function extractStoryboard(value,depth=0,seen=new WeakSet(),budget={count:0}){
  if(value==null||depth>24||budget.count++>10000)return null;
@@ -254,7 +257,7 @@ function extractStoryboard(value,depth=0,seen=new WeakSet(),budget={count:0}){
   // Some compatible model gateways preserve the full storyboard but omit or
   // rewrite the schema discriminator. Accept only the complete, unmistakable
   // storyboard shape; downstream validation still checks every contract field.
-  if(isStoryboardShape(value))return {...value,schema:'nava.visual.storyboard.v1'};
+  if(isStoryboardShape(value))return {...value,title:typeof value.title==='string'&&value.title.trim()?value.title:'نقشه داستانی',schema:'nava.visual.storyboard.v1'};
   const preferred=['reply','content','text','data','result','output','response','message','choices','parts','candidates','output_text','storyboard','payload','body','analysis','generated_text'];
   const keys=Object.keys(value),ordered=[...preferred.filter(k=>Object.prototype.hasOwnProperty.call(value,k)),...keys.filter(k=>!preferred.includes(k))].slice(0,200);
   for(const key of ordered){const found=extractStoryboard(value[key],depth+1,seen,budget);if(found)return found;}
@@ -288,5 +291,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.1',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,extractStoryboard,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.2',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,extractStoryboard,validateSpatialReview});
 })(window);
