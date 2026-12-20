@@ -58,6 +58,24 @@ function processRepairGuidance(story,error){
  ].join('\\n'):'';
  return ['PROCESS_ANALYSIS_REPAIR: فقط خطای مشخص‌شده را در تحلیل فرایند اصلاح کن؛ نقشه داستانی، صحنه‌ها، هویت موجودیت‌ها و بخش‌های درست را حفظ کن.','خطای اعتبارسنجی دقیق: '+message.slice(0,500),missingEndRepair,creationRepair,fixedRepair,'نام‌های مجاز و دقیق برای فیلد support (فقط همین نام‌ها): '+JSON.stringify(allowed),'هر support غیر null باید دقیقاً با یکی از نام‌های مجاز بالا برابر باشد؛ نام تازه، مترادف، بخش داخلی یا توصیف سطح تماس را به‌عنوان support ننویس. اگر تکیه‌گاه یک سطح/بخشِ متعلق به یک شیء مستقل است و خودش در inputs نیست، نام همان شیء والد را به‌کار ببر. اگر آن سطح واقعاً یک شیء مستقل جداگانه است، آن را هم‌زمان و با همان نام دقیق به requiredAssets و process.inputs اضافه کن. null فقط وقتی مجاز است که واقعاً تکیه‌گاه فیزیکی مستقلی وجود نداشته باشد.','نام هر input باید دقیقاً با یک requiredAssets برابر باشد؛ همه ارجاعات support در inputs، steps.end و outputs باید به همین نام‌های مجاز اشاره کنند. سایر بخش‌های درست تحلیل، ترتیب مراحل و هویت موجودیت‌ها را حفظ کن.','تحلیل قبلی برای اصلاح: '+JSON.stringify({requiredAssets:story?.requiredAssets,process:p})].filter(Boolean).join('\\n');
 }
+function repairMissingFinalOutputEnds(story){
+ const steps=story?.process?.steps,outputs=story?.process?.outputs;
+ if(!Array.isArray(steps)||!steps.length||!Array.isArray(outputs))return [];
+ const final=steps[steps.length-1];
+ if(!Array.isArray(final?.changes)||!Array.isArray(final?.end))return [];
+ const changed=new Set(final.changes.map(processKey)),present=new Set(final.end.map(e=>processKey(e?.name)));
+ const repaired=[];
+ for(const output of outputs){
+  const key=processKey(output?.name);
+  if(!key||!changed.has(key)||present.has(key))continue;
+  // The declared final output is the authoritative end-state contract for the
+  // final stage. Reuse it only when that same entity changes in that stage.
+  final.end.push({...output});
+  present.add(key);
+  repaired.push(output.name);
+ }
+ return repaired;
+}
 function validateProcess(story){
  const p=story?.process;
  if(!p||!nonempty(p.goal)||!Array.isArray(p.actors)||!Array.isArray(p.inputs)||!Array.isArray(p.created)||!Array.isArray(p.steps)||!Array.isArray(p.outputs)||!p.outputs.length)throw Error('تحلیل فرایند NAVI باید هدف، بازیگران، ورودی‌ها، مراحل و خروجی قابل مشاهده را مشخص کند.');
@@ -630,7 +648,7 @@ function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({validateProcess,processRepairGuidance,bindProcessBase,validateProcessSequence,explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
+const api=Object.freeze({validateProcess,processRepairGuidance,repairMissingFinalOutputEnds,bindProcessBase,validateProcessSequence,explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);
