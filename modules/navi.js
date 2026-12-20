@@ -3769,8 +3769,8 @@ export async function requestGemini({
   const imageCount = countNaviImageInputs(contents);
   const selectedGroqModel = imageCount ? groqVisionModel : groqModel;
   const groqAvailable = Boolean(groqApiKey && (!imageCount || groqVisionModel === NAVI_GROQ_VISION_MODEL));
-  // Ollama Cloud is currently a text-only fallback here; never drop image inputs.
-  const ollamaAvailable = Boolean(ollamaApiKey && imageCount === 0);
+  // Ollama Cloud is disabled: its HTTP 402 billing gate must never interrupt NAVI fallback routing.
+  const ollamaAvailable = false;
   const useGroq = async () => {
     if (imageCount > NAVI_GROQ_MAX_IMAGES) {
       throw groqVisionError("VISION_IMAGE_LIMIT", "Groq vision supports at most three images per request.");
