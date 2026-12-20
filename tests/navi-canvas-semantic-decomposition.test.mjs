@@ -117,7 +117,7 @@ test('unextractable storyboard replies are normalized before the pipeline fails 
  assert.ok(mainScript.includes('const recoveryMessage=['));
  assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
  assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
- assert.ok(mainScript.includes("DESIGN_BUILD='1134'"));
+ assert.ok(mainScript.includes("DESIGN_BUILD='1135'"));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -362,6 +362,33 @@ test('resolved female identities reject accidental masculine renderer traits', (
 
 const {default: motionModule}=await import('../canvas-storyboard-motion.js');
 const {validateSequence,assetKey,drawFrame}=motionModule;
+test('storyboard process reports exact requiredAssets/input differences and repair guidance',()=>{
+ const story={
+  requiredAssets:[
+   {name:'ماهیتابه',kind:'tool',reason:'برای پخت'},
+   {name:'اجاق گاز',kind:'appliance',reason:'منبع حرارت'},
+   {name:'آشپز',kind:'person',reason:'انجام‌دهنده کنش'}
+  ],
+  process:{
+   actors:['آشپز'],
+   inputs:[{name:'ماهیتابه',state:'خالی',mobility:'fixed',support:'اجاق گاز'},{name:'میز کار',state:'آماده',mobility:'fixed',support:null}],
+   outputs:[{name:'نیمروی آماده',state:'پخته',visible:true,support:'ماهیتابه'}]
+  }
+ };
+ const diagnostic=motionModule.processInventoryDiagnostics(story);
+ assert.deepEqual(diagnostic.requiredWithoutInput,['اجاق گاز','آشپز']);
+ assert.deepEqual(diagnostic.inputWithoutRequired,['میز کار']);
+ assert.deepEqual(diagnostic.duplicateRequired,[]);
+ const guidance=motionModule.processRepairGuidance(story,'موجودی پایه باید دقیقاً تمام ورودی‌های تحلیل شده را داشته باشد.');
+ for(const value of ['INITIAL_INVENTORY_REPAIR','اجاق گاز','آشپز','میز کار','process.inputs','process.actors','محصولات تازه'])assert.ok(guidance.includes(value),value);
+ assert.throws(()=>motionModule.validateProcess(story),e=>/موجودی بدون ورودی متناظر: اجاق گاز، آشپز/.test(e.message)&&/ورودی بدون قلم موجودی: میز کار/.test(e.message));
+ const valid=structuredClone(story);
+ valid.requiredAssets=valid.requiredAssets.filter(a=>a.name!=='آشپز'&&a.name!=='اجاق گاز');
+ valid.requiredAssets.push({name:'میز کار',kind:'surface',reason:'سطح قرارگیری ابزار'});
+ valid.process.inputs[0].support='میز کار';
+ assert.doesNotThrow(()=>motionModule.validateProcess(valid));
+});
+
 const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
 const tool={id:'tool',name:'hand tool',kind:'object',depth:'front',position:{x:420,y:520,width:80,height:40},supportId:'surface',visualDescription:'tool'};
 const material={id:'material',name:'material',kind:'object',depth:'front',position:{x:530,y:520,width:60,height:40},supportId:'surface',visualDescription:'raw material'};
