@@ -20,7 +20,25 @@ function processRepairGuidance(story,error){
   'این جزء را از آرایه changes در تمام مراحل حذف کن. آن را در uses نگه دار اگر در آن مرحله حضور یا نقش دارد. اگر در end آمده، همان جزء را با همان state آغازین، visible=true و همان support آغازین ثبت کن؛ مکان، شکل و هویت آن در کل توالی ثابت می‌ماند.',
   'اگر کنش واقعاً خاک، گیاه، آب، محصول یا بخش دیگری را تغییر می‌دهد، آن بخش را به‌عنوان موجودیت مستقل و واقعی با نام جداگانه در requiredAssets و process.inputs ثبت کن (یا اگر بعداً ایجاد می‌شود در created) و فقط همان موجودیت را در changes قرار بده. باغچه/زمین/میز/دیوار/اجاق/محیط ثابت را به‌جای جزء متغیر حرکت نده. هیچ جزء تازه‌ای را صرفاً برای دور زدن اعتبارسنجی اختراع نکن.'
  ].join('\\n'):'';
- return ['PROCESS_SUPPORT_REPAIR: تحلیل فرایند قبلی را اصلاح کن، نه اینکه آن را حذف یا از نو با موضوع دیگری جایگزین کنی.','خطای اعتبارسنجی دقیق: '+message.slice(0,500),fixedRepair,'نام‌های مجاز و دقیق برای فیلد support (فقط همین نام‌ها): '+JSON.stringify(allowed),'هر support غیر null باید دقیقاً با یکی از نام‌های مجاز بالا برابر باشد؛ نام تازه، مترادف، بخش داخلی یا توصیف سطح تماس را به‌عنوان support ننویس. اگر تکیه‌گاه یک سطح/بخشِ متعلق به یک شیء مستقل است و خودش در inputs نیست، نام همان شیء والد را به‌کار ببر. اگر آن سطح واقعاً یک شیء مستقل جداگانه است، آن را هم‌زمان و با همان نام دقیق به requiredAssets و process.inputs اضافه کن. null فقط وقتی مجاز است که واقعاً تکیه‌گاه فیزیکی مستقلی وجود نداشته باشد.','نام هر input باید دقیقاً با یک requiredAssets برابر باشد؛ همه ارجاعات support در inputs، steps.end و outputs باید به همین نام‌های مجاز اشاره کنند. سایر بخش‌های درست تحلیل، ترتیب مراحل و هویت موجودیت‌ها را حفظ کن.','تحلیل قبلی برای اصلاح: '+JSON.stringify({requiredAssets:story?.requiredAssets,process:p})].filter(Boolean).join('\\n');
+ const creationMatch=message.match(/پیدایش\\s+(.+?)\\s+در مرحله خودش ثبت نشده است/);
+ const creationName=creationMatch?.[1]?.trim();
+ const creation=p.created.find(a=>creationName&&processKey(a.name)===processKey(creationName));
+ const creationIndex=creation?story.scenes.findIndex(s=>s.id===creation.scene):-1;
+ const creationStep=creationIndex>=0?p.steps[creationIndex]:null;
+ const existingEnd=creationStep?.end?.find(e=>processKey(e.name)===processKey(creation.name));
+ const output=p.outputs.find(e=>processKey(e.name)===processKey(creation?.name));
+ const creationRepair=creation?[
+  'CREATED_ASSET_STAGE_REPAIR: این خطا فقط درباره ثبت لحظه پیدایش یک دارایی تازه است؛ موجودی و ترتیب داستان را از نو طراحی نکن.',
+  'دارایی تازه با نام دقیق: '+creation.name,
+  'شناسه دقیق صحنه پیدایش در story.scenes و process.steps: '+creation.scene+' (مرحله شماره '+(creationIndex+1)+')',
+  'در process.steps فقط شیء دارای id="'+creation.scene+'" را اصلاح کن: نام دقیق "'+creation.name+'" را حتماً به changes همان مرحله اضافه کن و یک رکورد در end همان مرحله با name دقیق، state غیرخالی و واقعی، visible:true و support واقعی یا null ثبت کن.',
+  'این دارایی نباید پیش از صحنه '+creation.scene+' در ورودی‌ها، requiredAssets یا موجودیت‌های پایه ظاهر شود. رکورد process.created را حفظ کن و scene آن را تغییر نده.',
+  'اگر دارایی در آن مرحله توسط بازیگر یا ابزار ساخته/تکمیل می‌شود، نام آن را در uses همان مرحله نیز بیاور؛ اما هرگز آن را در مرحله قبل استفاده نکن.',
+  existingEnd?'رکورد end موجود را اصلاح کن و تکراری نساز؛ وضعیت فعلی آن: '+JSON.stringify(existingEnd):'رکورد end این دارایی را در همان مرحله ایجاد کن.',
+  output?'این دارایی خروجی نهایی هم هست؛ رکورد process.outputs را با همان name، state، visible:true و support هماهنگ با end آخرین مرحله نگه دار. وضعیت نهایی باید در آخرین مرحله نیز دیده شود.':'اگر این دارایی خروجی نهایی نیست، outputs را بی‌دلیل تغییر نده.',
+  'هیچ نام جایگزین، دارایی تکراری یا صحنه جدیدی اختراع نکن. تمام ورودی‌ها، مراحل دیگر، هویت‌ها، تکیه‌گاه‌ها و بخش‌های درست تحلیل قبلی را بدون تغییر حفظ کن.'
+ ].join('\\n'):'';
+ return ['PROCESS_ANALYSIS_REPAIR: فقط خطای مشخص‌شده را در تحلیل فرایند اصلاح کن؛ نقشه داستانی، صحنه‌ها، هویت موجودیت‌ها و بخش‌های درست را حفظ کن.','خطای اعتبارسنجی دقیق: '+message.slice(0,500),creationRepair,fixedRepair,'نام‌های مجاز و دقیق برای فیلد support (فقط همین نام‌ها): '+JSON.stringify(allowed),'هر support غیر null باید دقیقاً با یکی از نام‌های مجاز بالا برابر باشد؛ نام تازه، مترادف، بخش داخلی یا توصیف سطح تماس را به‌عنوان support ننویس. اگر تکیه‌گاه یک سطح/بخشِ متعلق به یک شیء مستقل است و خودش در inputs نیست، نام همان شیء والد را به‌کار ببر. اگر آن سطح واقعاً یک شیء مستقل جداگانه است، آن را هم‌زمان و با همان نام دقیق به requiredAssets و process.inputs اضافه کن. null فقط وقتی مجاز است که واقعاً تکیه‌گاه فیزیکی مستقلی وجود نداشته باشد.','نام هر input باید دقیقاً با یک requiredAssets برابر باشد؛ همه ارجاعات support در inputs، steps.end و outputs باید به همین نام‌های مجاز اشاره کنند. سایر بخش‌های درست تحلیل، ترتیب مراحل و هویت موجودیت‌ها را حفظ کن.','تحلیل قبلی برای اصلاح: '+JSON.stringify({requiredAssets:story?.requiredAssets,process:p})].filter(Boolean).join('\\n');
 }
 function validateProcess(story){
  const p=story?.process;
