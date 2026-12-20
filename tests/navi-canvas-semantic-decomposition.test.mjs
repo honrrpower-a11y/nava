@@ -71,7 +71,7 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
   assert.ok(mainScript.includes('targetEntity?actionFacing:enumValue(c.profile||e.facing'));
   assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
-  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
+  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
 });
 
 
@@ -89,7 +89,7 @@ test('storyboard defines stable recurring-subject and environment bibles without
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
   assert.ok(mainScript.includes('شناسه ثابت'));
   assert.ok(mainScript.includes('اگر سوژه تکرارشونده نیست NONE بنویس'));
-  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
+  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
 });
 
 test('NAVI storyboard applies full human anatomy only when the story contains a human', () => {
@@ -280,7 +280,7 @@ test('storyboard establishes functional spatial blocking and grounded object pla
 test('storyboard locks topic-derived environment continuity and conditionally requires complete human anatomy', () => {
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
   assert.ok(mainScript.includes('روابط مکانی محیط واقعی'));
-  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
+  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
   assert.ok(mainScript.includes('بدن واحد با دو دست و دو پا متصل'));
   assert.ok(mainScript.includes('دو پا متصل'));
   assert.ok(mainScript.includes('اگر انسان وجود ندارد هیچ بدن انسانی نساز'));
