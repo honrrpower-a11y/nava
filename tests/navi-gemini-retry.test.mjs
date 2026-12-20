@@ -1289,14 +1289,8 @@ test("owner process revision uses a dedicated direct structured contract with ex
  }};
  const result=await requestGemini({...options,processRevisionSceneIds:ids});
  assert.deepEqual(JSON.parse(result.reply),revision);
- const schema=bodies[0].generationConfig.responseSchema;
- assert.deepEqual(schema.required,["schema","requiredAssets","process"]);
- const process=schema.properties.process.properties;
- assert.equal(process.steps.minItems,3);
- assert.equal(process.steps.maxItems,3);
- assert.deepEqual(process.steps.items.properties.id.enum,ids);
- assert.equal(process.inputs.items.properties.support.nullable,true);
- assert.deepEqual(process.inputs.items.required,["name","state","mobility","support"]);
+ assert.equal(bodies[0].generationConfig.responseSchema,undefined,"process revision uses JSON mode because its deeply nested response schema is rejected by Gemini");
+ assert.equal(bodies[0].generationConfig.responseMimeType,"application/json");
  assert.match(bodies[0].systemInstruction.parts[0].text,/Fixed means the support/);
  await requestGemini(options);
  assert.equal(bodies[1].generationConfig.responseSchema,undefined);
