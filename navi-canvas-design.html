@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1098</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1099</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -70,10 +70,10 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=1098"></script>
+<script src="canvas-storyboard-motion.js?v=1099"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1098';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1099';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -448,28 +448,44 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,
 // Repair malformed geometry using the actual rejected map, not a fresh
 // unrelated generation or a hard-coded layout. The model chooses all changes.
 async function requestSpatialRevision(plan,error,auth,userPrompt,story=null){
- const projection={schema:plan.schema,subject:plan.subject,action:plan.action,composition:plan.composition,entities:plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,storyboardRole:e.storyboardRole,visualDescription:String(e.visualDescription||'').slice(0,100),character:e.character?{pose:e.character.pose,profile:e.character.profile,seat:e.character.seat}:undefined})),relations:plan.relations};
- const head=[
-  'NAVI_SPATIAL_REPAIR: این نقشه واقعیِ ردشده خودت است. خطاها را با خواندن همین اعداد و روابط و فهم عملکرد واقعی اجزاء اصلاح کن؛ نقشه جدید با اشیاء متفاوت نساز.',
-  'فقط JSON با schema=nava.visual.scene-plan.v1 و ساختار {schema,composition:{viewpoint},entities:[{id,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,character:{profile}}],relations:[{subject,relation,object,meaning}]}. تمام entityهای موجود را دقیقاً یک‌بار با همان id و تمام روابط اصلاح‌شده برگردان؛ اسم، موجودی، هویت و جزئیات غیرمکانی قبلی حفظ می‌شوند. اگر تغییر لازم نیست مقادیر معتبر همان جزء را تکرار کن. جهت دوربین مورد درخواست کاربر را حفظ کن.',
-  'برای هر خطای فیلد ناقص، هر سه فیلد فضایی را کامل کن، حتی برای محیط و سطح کار. اگر کادرهای تماس جدا هستند، خودت بر اساس واقعیت کادر و عمق را اصلاح کن؛ اگر مشترکند، نقطه تماس فیزیکی درست را در محدوده مشترک قرار بده. اشیا را حذف نکن و نوع free را برای فرار از خطای اتکا استفاده نکن.',
-  window.NavaCanvasCompositionBrain.spatialContract,
-  'موضوع: '+String(userPrompt).slice(0,900),
-  story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,120)}))):'',
-  'خطاهای دقیق: '+String(error.message||error)
- ].filter(Boolean).join('\n');
- const message=fitSpatialMessage(head,'نقشه ردشده: ',projection);
- if(story)setStoryboardStatus('NAVI در حال اصلاح مختصات و تماس‌های نقشه خودش است...');
- else setStatus('NAVI در حال اصلاح مختصات و تماس‌های نقشه خودش است...');
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(story?{graphicDesignPlan:true}:{})})});
- let data;try{data=await response.json()}catch(_){throw Error('پاسخ اصلاح فضایی قابل خواندن نیست.')}
- if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw naviRequestError(response,data,'اصلاح نقشه فضایی NAVI ناموفق بود.');
  const brain=window.NavaCanvasCompositionBrain;
- const revised=brain.normalizeSpatialPlan(brain.mergeSpatialRevision(plan,extractVisualPlan(data)));
- validateVisualPlan(revised);
- brain.validateSpatialPlan(revised);
- return revised;
+ const expectedIds=plan.entities.map(e=>e.id);
+ const projection={schema:plan.schema,subject:plan.subject,action:plan.action,composition:plan.composition,entities:plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,storyboardRole:e.storyboardRole,visualDescription:String(e.visualDescription||'').slice(0,100),character:e.character?{pose:e.character.pose,profile:e.character.profile,seat:e.character.seat}:undefined})),relations:plan.relations};
+ const feedback=String(error.message||error);
+ const targeted=[];
+ if(/گچ|chalk/i.test(feedback))targeted.push('گچ/ابزار نوشتن: در نقشه پایه روی لبه یا جای گچِ تخته و دور از بدن معلم قرار بگیرد؛ در صحنه نوشتن، دست باید از شانه به تخته برسد و گچ دقیقاً در دست و روی سطح تخته کار کند.');
+ if(/کتاب|book|textbook/i.test(feedback))targeted.push('کتاب درسی: هنگام نگه‌داشتن، جلوی تنه در ارتفاع سینه تا شکم باشد؛ لبه بالایی پایین‌تر از چانه بماند و هیچ بخشی از قاب سر و صورت را نپوشاند. هر دو دست فقط اگر اندازه و کنش واقعاً لازم است کتاب را نگه دارند.');
+ const taskRules=targeted.length?'قواعد اصلاح ویژه ایرادهای دیده‌شده: '+targeted.join(' '):'';
+ let lastError=null,lastResponse=null;
+ for(let attempt=0;attempt<2;attempt++){
+  const head=[
+   'NAVI_SPATIAL_REPAIR: این نقشه واقعیِ ردشده خودت است. خطاها را با خواندن همین اعداد و روابط و فهم عملکرد واقعی اجزاء اصلاح کن؛ نقشه جدید با اشیاء متفاوت نساز.',
+   'فقط JSON با schema=nava.visual.scene-plan.v1 و ساختار {schema,composition:{viewpoint},entities:[{id,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,character:{profile}}],relations:[{subject,relation,object,meaning}]}. تمام entityهای موجود را دقیقاً یک‌بار و دقیقاً با همین ترتیب id برگردان: '+JSON.stringify(expectedIds)+'. هیچ entity را حذف، ادغام، تغییرنام یا اضافه نکن. هر entity باید position و depth و هر سه فیلد فضایی کامل داشته باشد؛ روابط کامل و viewpoint غیرخالی باشد.',
+   'نقشه پایه را از نو طراحی نکن؛ فقط هندسه، عمق، تماس و روابطی را تغییر بده که برای رفع خطا لازم‌اند. همه اجزاء و شناسه‌ها و ظاهر قبلی حفظ شوند. اگر تغییر لازم نیست، مقادیر قبلی همان جزء را تکرار کن. کادرها باید با کاراکتر و هدف واقعی هم‌تراز باشند.',
+   'قانون دیدپذیری: هیچ شیء دستی نباید صورت یا سر را بپوشاند؛ کتاب و اشیای مطالعه جلوی تنه و پایین‌تر از چانه باشند. ابزار باید در سمت واقعیِ هدف کار و با مسیر آزاد دست قرار گیرد. اگر شیء در دست است، نقطه تماس دست/شیء واقعی و در محدوده مشترک کادرها باشد.',
+   taskRules,
+   window.NavaCanvasCompositionBrain.spatialContract,
+   'موضوع: '+String(userPrompt).slice(0,900),
+   story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,120)}))):'',
+   'خطاهای دقیق بازبینی: '+feedback.slice(0,900),
+   attempt&&lastResponse?'پاسخ ناقص قبلی: '+JSON.stringify(lastResponse).slice(0,1800)+'\nاین بار همه idهای فهرست‌شده را کامل و به همان ترتیب برگردان.':''
+  ].filter(Boolean).join('\n');
+  const message=fitSpatialMessage(head,'نقشه ردشده: ',projection);
+  if(story)setStoryboardStatus('NAVI در حال اصلاح مختصات، فاصله از صورت و تماس‌های نقشه خودش است...');
+  else setStatus('NAVI در حال اصلاح مختصات، فاصله از صورت و تماس‌های نقشه خودش است...');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(story?{graphicDesignPlan:true}:{})})});
+  let data;try{data=await response.json()}catch(_){throw Error('پاسخ اصلاح فضایی قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'اصلاح نقشه فضایی NAVI ناموفق بود.');
+  lastResponse=data.reply??data;
+  try{
+   const raw=extractVisualPlan(data);
+   const revised=brain.normalizeSpatialPlan(brain.mergeSpatialRevision(plan,raw));
+   validateVisualPlan(revised);brain.validateSpatialPlan(revised);
+   return revised;
+  }catch(revisionError){lastError=revisionError;if(revisionError.providerLimited)throw revisionError;}
+ }
+ throw Error('NAVI اصلاح فضایی کامل را پس از دو تلاش تحویل نداد: '+(lastError?.message||'پاسخ ناقص بود.'));
 }
 async function approveSpatialPlan(plan,auth,userPrompt,story=null){
  const brain=window.NavaCanvasCompositionBrain;
@@ -1633,6 +1649,7 @@ async function requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection=
   window.NavaCanvasCompositionBrain.spatialContract,
   'برای هر انسان kind=person، کادر کل بدن، character:{preset,profile,pose,seat,headSide,mood,height,weight,age,gender,faceShape,facialHair,hairStyle,skinColor,hairColor,shirtColor,pantsColor,eyeColor,glasses,hat,hatStyle}. profile=front|left|right (اگر کاراکتر درست پشت سطح کار و هدف روبه‌روی اوست front مجاز است، کنش باید خوانا باشد)، pose=stand|sit|lie|sleep|walk|run|wave|jump؛ سن، جنسیت و ظاهر طبق داستان. برای حیوان kind=animal، species دقیق انگلیسی، bodyColor,accentColor و کادر کامل. انسان و حیوان parts شامل اجزای بدن. هیچ شخصیت اضافی نساز. هویت و محیط فقط یک‌بار طراحی شوند و در همه صحنه‌ها ثابت بمانند؛ چهره زن و مرد را با یک قالب مشترک نساز.',
   'چیدمان با مقیاس طبیعی، نور و هویت ثابت. هدف کار نزدیک شانه و دست؛ نه ابزار معلق، نه مانع جلوی ابزار. هر شیء مستقل توصیف کوتاه اما دقیق شکل، جنس، رنگ و وضعیت اولیه. پس‌زمینه را از اشیای مستقل جدا و مطابق محیط توصیف کن.',
+  'HELD-OBJECT CLEARANCE: هر شیء که قرار است در دست شخصیت استفاده شود، در وضعیت آغازین روی تکیه‌گاه واقعی و در دسترس قرار بگیرد؛ سپس در مرحله حرکت برداشته شود. هیچ ابزار یا کتابی جلوی سر، پیشانی، چشم‌ها یا صورت قرار نگیرد. شیء دستی هنگام استفاده در جلوی تنه و پایین‌تر از چانه/شانه قرار بگیرد، مگر عملکرد واقعی صریحاً نیازمند نزدیک شدن به صورت باشد. ابزار نوشتن کنار تخته روی لبه/جای گچ تخته قرار بگیرد، نه روی بدن معلم. نقطه تماس دست و شیء باید روی دسته یا محل گرفتن واقعی باشد و فضای حرکت دست تا هدف باز بماند.',
   'موضوع اصلی: '+String(userPrompt).slice(0,900),
   visualCorrection?'بازبینی خروجی قبلی این ایرادها را دید؛ خودت نقشه و جهت اجزاء را اصلاح کن: '+String(visualCorrection).slice(0,600):'',
   'طرح داستان: '+JSON.stringify(storyboardPlanContext(story))
@@ -1708,6 +1725,7 @@ function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
   'تمام صحنه‌ها را در یک نقشه حرکت، نه کد، روی بوم 1000×1000 کارگردانی کن. فقط JSON: {"schema":"nava.visual.storyboard-motion.v1","newAssets":[],"scenes":[{"id":"id مرحله","assetMotions":[{"id":"id دارایی","keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100}],"visualState":"فقط اگر ظاهر تغییر کند","visualDescription":"فقط در صورت تغییر ظاهر، شرح جدید","stateAt":0.5}],"actorMotions":[{"actorId":"id","leftHand":[{"t":0,"x":100,"y":100}]}],"grips":[{"actorId":"id","hand":"rightHand","assetId":"id","u":-0.4,"v":0,"start":0.2,"end":0.9}]}]}',
   'فقط تغییرات را ثبت کن؛ همه اشیای اولیه از ابتدا حاضر و مستقل هستند و حذف از لیست به معنای باقی ماندن وضعیت نهایی قبلی است. شناسه‌ها را حفظ کن. برای مواد تبدیل‌شده همان id را با visualState جدید استفاده کن؛ برای مصرف یا حذف opacity=0. برای ظاهر جدید شرح شکل و رنگ کوتاه و دقیق و زمان تغییر stateAt بین 0 و 1 بده؛ پیش از آن همان ظاهر قبلی دیده می‌شود. newAssets فقط برای پدیده یا جزء واقعاً تازه که وجود نداشته، با id,name,kind=object|effect,visualDescription,position:{x,y,width,height},depth=back|middle|front؛ در ابتدا پنهان است. هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز.',
   'هر مسیر ۲ تا ۶ نقطه؛ t صعودی 0 تا 1 (چهار ثانیه)، x,y مرکز شیء، opacity=0..1,scale=.25..2,rotation=-180..180. مسیر باید کنش واقعی را نشان دهد، نه لرزش تزئینی: نزدیک‌شدن، تماس، انجام کار و عقب‌رفتن را با نقاط زمانی مشخص کن؛ جابه‌جایی معنادار داشته باشد و پرش ناگهانی نداشته باشد. در مسیرهای چندمرحله‌ای از مکث مصنوعی در هر نقطه میانی پرهیز کن. تغییر موقعیت از موقعیت قبلی شروع شود. ابزار روی سطح باقی بماند مگر واقعاً برداشته شود. در بازه‌ای که ابزار در دست است grip با start,end بین 0 و 1 تعریف کن: u,v مختصات نسبی نقطه گرفتن از مرکز شیء بین -0.5 و 0.5؛ برای زمان گرفتن مسیر جدا لازم نیست؛ مسیر نزدیک‌شدن دست تا start و عقب‌رفتن پس از end را در actorMotions بنویس؛ اگر مسیر دست قبل یا بعد از گرفتن را ندادی، موتور دست را از حالت استراحت به نقطه گرفتن می‌برد و برمی‌گرداند. از نقطه گرفتن روی دسته یا محل واقعی گرفتن استفاده کن. همه نقاط گرفتن در برد maxReach شانه باشند. اگر دست در بخشی آزاد است start,end را محدود به زمان واقعی گرفتن کن. مسیر دست در برد شانه باشد. ترتیب مراحل و وضعیت ماده اولیه/نتیجه حفظ شود. اشیای ثابت را در assetMotions تکرار نکن.',
+  'ACTION-TO-TARGET COUPLING: هر صحنه را به صورت یک زنجیره فیزیکی کارگردانی کن: دست به محل واقعی گرفتن نزدیک شود؛ کف دست در نقطه گرفتن قفل شود؛ ابزار و دست در تمام بازه تماس یک مسیر مشترک داشته باشند؛ نوک یا بخش فعال ابزار به هدف واقعی برسد؛ پس از پایان، ابزار و دست هماهنگ رها شوند. حرکت شیء بدون حرکت دستِ متصل، یا حرکت دست بدون انتقال شیء، خطاست. جهت rotation باید با محور عملکرد ابزار و جهت هدف سازگار باشد؛ مرکز شیء را به جای نقطه گرفتن یا نوک فعال ابزار استفاده نکن. برای حفر، نوک بیلچه باید به سطح خاک برسد و زاویه تیغه در تماس با زمین طبیعی باشد. برای جابه‌جایی نهال/گلدان/توپ ریشه، دو grip مستقل روی دو سوی شیء با دست چپ و راست و بازه زمانی مشترک تعریف کن؛ هر دو نقطه تماس باید هم‌زمان دنبال شوند و مرکز نهال از مبدأ به مرکز گودال برسد. برای شیلنگ، دست راست نزدیک دسته/نازل را بگیرد، نقطه تماس روی همان بخش باشد و چرخش شیلنگ با جهت خروجی/مسیر آب هم‌راستا شود؛ شیلنگ را عمودی یا شناور نگذار مگر فیزیک صحنه چنین حالتی را توجیه کند. این قواعد را فقط برای کنش مربوط اعمال کن؛ اشیای دیگر را بی‌دلیل متحرک نکن.',
   'موجودی مستقل: '+JSON.stringify(sprites.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualDescription:String(e.visualDescription).slice(0,95),supportId:e.supportId,supportPoint:e.supportPoint}))),
   'روابط: '+JSON.stringify(basePlan.relations.map(r=>({subject:r.subject,relation:r.relation,object:r.object}))),
   'مفصل‌های واقعی شخصیت‌ها: '+JSON.stringify(rigs.map(r=>({...r,leftShoulder:{x:Math.round(r.leftShoulder.x),y:Math.round(r.leftShoulder.y)},rightShoulder:{x:Math.round(r.rightShoulder.x),y:Math.round(r.rightShoulder.y)},maxReach:Math.floor(r.maxReach)}))),
@@ -1723,7 +1741,7 @@ async function requestStoryboardSequence(story,baseAsset,auth,visualFeedback=nul
  // validator is the authority: no partial map may reach rendering.
  for(let attempt=0;attempt<3;attempt++){
   const repair=attempt===0&&!visualFeedback?'':[
-   visualFeedback?'NAVI_MOTION_REPAIR: بازبینی تصاویر واقعی ایراد حرکت را پیدا کرد. نقشه پایه قفل‌شده، محیط، شخصیت‌ها، شناسه‌ها، موجودی و چیدمان آغازین را مطلقاً تغییر نده؛ فقط مسیرهای دست و اشیاء، زمان شروع/پایان تماس، مختصات محلی گرفتن و تراز هم‌زمان دست چپ و راست را اصلاح کن. هر دستی که به یک شیء متصل است باید در تمام بازه تماس دقیقاً همان نقطه متحرک روی شیء را دنبال کند. اگر دو دست یک شیء را می‌گیرند، دو نقطه تماس باید هم‌زمان قابل دسترس و روی همان شیء باشند. خطای بازبینی: '+String(visualFeedback.message||visualFeedback).slice(0,700):'',
+   visualFeedback?'NAVI_MOTION_REPAIR: بازبینی تصاویر واقعی ایراد حرکت را پیدا کرد. نقشه پایه قفل‌شده، محیط، شخصیت‌ها، شناسه‌ها، موجودی و چیدمان آغازین را مطلقاً تغییر نده؛ فقط مسیرهای دست و اشیاء، زمان شروع/پایان تماس، مختصات محلی گرفتن و تراز هم‌زمان دست چپ و راست را اصلاح کن. هر دستی که به یک شیء متصل است باید در تمام بازه تماس دقیقاً همان نقطه متحرک روی شیء را دنبال کند. اگر دو دست یک شیء را می‌گیرند، دو نقطه تماس باید هم‌زمان قابل دسترس و روی همان شیء باشند. خطای بازبینی: '+String(visualFeedback.message||visualFeedback).slice(0,700)+'\nبرای هر ایراد، صحنه را با همان id و کنش آن از ورودی تطبیق بده و مسیر اصلاح‌شده را کامل بنویس؛ فقط گفتن «دست هماهنگ باشد» کافی نیست. بیلچه: grip روی دسته، حرکت دست و ابزار مشترک، نوک تیغه تا سطح خاک و چرخش طبیعی در لحظه فرو رفتن. نهال: دو grip هم‌زمان چپ و راست روی دو سمت نهال/توپ ریشه، انتقال مرکز آن به مرکز گودال. شیلنگ: grip دست راست نزدیک دسته یا نازل، مسیر دست و شیلنگ متصل، چرخش در راستای هدف آب. اگر یکی از این اشیاء در این درخواست وجود ندارد، آن قاعده را نادیده بگیر.': '',
    'خروجی قبلی از اعتبارسنجی عبور نکرد. فقط نقشه حرکت کامل با schema=nava.visual.storyboard-motion.v1 را از نو بساز؛ این دستور هرگز به معنی بازسازی یا تغییر نقشه پایه nava.visual.scene-plan.v1 نیست. همه اجزاء و شناسه‌های پایه عیناً ثابت‌اند. patch ناقص یا حذف صحنه ممنوع است.',
    'فیلد scenes باید دقیقاً '+sceneIds.length+' عضو داشته باشد؛ هر شناسه دقیقاً یک‌بار و دقیقاً با همین ترتیب: '+JSON.stringify(sceneIds),
    'برای تک‌تک صحنه‌ها هر سه آرایه assetMotions و actorMotions و grips را حتی اگر خالی هستند برگردان. مسیر هر دو دست را در بازه تماس با مسیر شیء و نقطه گرفتن هماهنگ کن؛ نقطه تماس محلی u/v روی همان شیء و زمان شروع/پایان هر دو دست را بررسی کن. شناسه‌ها، ترتیب صحنه‌ها، موجودی و تمام اشیای ثابت در تمام فریم‌ها حفظ شوند.',
@@ -1780,6 +1798,19 @@ function storyboardFrameAssets(entities){
   return {entity,image,previousImage};
  });
 }
+function storyboardMotionReviewMontage(base,frame,scene){
+ const times=[.18,.5,.82],montage=document.createElement('canvas');montage.width=montage.height=720;
+ const ctx=montage.getContext('2d');ctx.fillStyle='#f7f7f7';ctx.fillRect(0,0,720,720);
+ ctx.fillStyle='#20242a';ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.fillText(String(scene.title||scene.id).slice(0,34),360,38);
+ times.forEach((time,index)=>{
+  const shot=document.createElement('canvas');shot.width=shot.height=1000;
+  StoryMotion.drawFrame(shot.getContext('2d'),base,frame,time);
+  const x=index*240+5;ctx.drawImage(shot,x,100,230,230);
+  ctx.fillStyle='#20242a';ctx.font='20px sans-serif';ctx.fillText('t='+time.toFixed(2),x+115,365);
+ });
+ ctx.fillStyle='#555';ctx.font='16px sans-serif';ctx.fillText('چپ: آغاز حرکت   |   وسط: تماس/کار   |   راست: پایان حرکت',360,410);
+ return montage;
+}
 
 buildStoryboard.addEventListener('click',async()=>{
  const rawPrompt=storyPromptEl.value.trim();
@@ -1835,7 +1866,7 @@ buildStoryboard.addEventListener('click',async()=>{
    lockedStoryBase.props=storyboardFrameAssets(sequence.initial);
    const separatedPreview=document.createElement('canvas');separatedPreview.width=1000;separatedPreview.height=1000;
    StoryMotion.drawFrame(separatedPreview.getContext('2d'),lockedStoryBase,null,0);
-   const candidateFrames=[],samples=[{scene:'base',t:0}],failedScenes=[];
+   const candidateFrames=[],reviewCanvases=[separatedPreview],samples=[{scene:'base',t:0}],failedScenes=[];
    for(let index=0;index<story.scenes.length;index++){
     const scene=story.scenes[index],motion=sequence.frames[index];
     const frame={props:storyboardFrameAssets(motion.entities),actorMotions:motion.actorMotions,grips:motion.grips};
@@ -1843,7 +1874,9 @@ buildStoryboard.addEventListener('click',async()=>{
      const composedCanvas=document.createElement('canvas');composedCanvas.width=composedCanvas.height=1000;
      const grip=frame.grips[0],t=grip?Math.max(grip.start??0,Math.min(.65,grip.end??1)):.65;
      StoryMotion.drawFrame(composedCanvas.getContext('2d'),lockedStoryBase,frame,t);
-     samples.push({scene:scene.id,t,grips:frame.grips.filter(g=>t>=(g.start??0)&&t<=(g.end??1)).map(g=>({actorId:g.actorId,hand:g.hand,assetId:g.assetId,point:StoryMotion.gripPoint(motion.entities.find(e=>e.id===g.assetId),g,t)}))});
+     const reviewMoments=[.18,.5,.82];
+     for(const reviewTime of reviewMoments)samples.push({scene:scene.id,t:reviewTime,grips:frame.grips.filter(g=>reviewTime>=(g.start??0)&&reviewTime<=(g.end??1)).map(g=>({actorId:g.actorId,hand:g.hand,assetId:g.assetId,point:StoryMotion.gripPoint(motion.entities.find(e=>e.id===g.assetId),g,reviewTime)}))});
+     reviewCanvases.push(storyboardMotionReviewMontage(lockedStoryBase,frame,scene));
      candidateFrames.push({scene,index,composedCanvas,frame});
     }catch(error){failedScenes.push({index,title:scene.title,error:error.message||String(error)});}
    }
@@ -1851,7 +1884,7 @@ buildStoryboard.addEventListener('click',async()=>{
    lastDraft={story,baseAsset,lockedBase:{...lockedStoryBase,props:lockedStoryBase.props.slice()},preview:separatedPreview,candidateFrames,rawMotion:sequence.rawMotion};
    setStoryboardStatus('NAVI در حال مشاهده و بازبینی فضایی تصویر پایه و همه نمونه‌صحنه‌ها...');
    try{
-    await requestSpatialReview(baseAsset.plan,auth,userPrompt,[separatedPreview,...candidateFrames.map(f=>f.composedCanvas)],story,samples);
+    await requestSpatialReview(baseAsset.plan,auth,userPrompt,reviewCanvases,story,samples);
     showDraft(lastDraft,true);break;
    }catch(error){
     if(!error.spatialRejected||error.providerLimited||visualAttempt===2)throw error;

@@ -392,7 +392,9 @@ test('both design paths ask NAVI, not topic-specific code, to infer spatial rela
  assert.ok(mainScript.includes('approveSpatialPlan(normalized,auth,userPrompt)'));
  assert.ok(mainScript.includes('approveSpatialPlan(plan,auth,userPrompt,story)'));
  assert.ok(mainScript.includes('requestSpatialReview(plan,auth,rawPrompt,[candidate])'));
- assert.ok(mainScript.includes('requestSpatialReview(baseAsset.plan,auth,userPrompt,[separatedPreview'));
+ assert.ok(mainScript.includes('requestSpatialReview(baseAsset.plan,auth,userPrompt,reviewCanvases,story,samples)'));
+ assert.ok(mainScript.includes('storyboardMotionReviewMontage(lockedStoryBase,frame,scene)'));
+ assert.ok(mainScript.includes('const reviewMoments=[.18,.5,.82]'));
  assert.ok(mainScript.includes('placeSceneActor(id)'));
  assert.ok(!mainScript.includes('function storyboardLayout('));
  assert.ok(!mainScript.includes('stove.supportId=cookingSurface.id'));
@@ -572,7 +574,9 @@ test('model spatial revision preserves inventory and identity, rejects missing/d
 test('both paths use actual rejected map for NAVI revision before independent review',()=>{
  assert.ok(mainScript.includes('NAVI_SPATIAL_REPAIR:'));
  assert.ok(mainScript.includes("fitSpatialMessage(head,'نقشه ردشده: ',projection)"));
- assert.ok(mainScript.includes('brain.mergeSpatialRevision(plan,extractVisualPlan(data))'));
+ assert.ok(mainScript.includes('brain.mergeSpatialRevision(plan,raw)'));
+ assert.ok(mainScript.includes('const expectedIds=plan.entities.map(e=>e.id)'));
+ assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
  assert.ok(mainScript.includes('validateVisualPlan(revised)'));
  assert.ok(mainScript.includes('brain.validateSpatialPlan(revised)'));
  assert.ok(mainScript.includes('catch(error){plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);}'));

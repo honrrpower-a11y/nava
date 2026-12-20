@@ -113,7 +113,7 @@ test('atlas isolation accepts solid rectangular assets but rejects pixels outsid
 
 
 test('both hands can hold the same moving object with one shared correction and synchronized contact paths',()=>{
- const egg={id:'egg',name:'تخم‌مرغ',kind:'object',depth:'front',position:{x:650,y:430,width:100,height:70},visualDescription:'egg',motion:{keyframes:[{t:0,x:700,y:465,opacity:1,scale:1,rotation:0},{t:1,x:740,y:500,opacity:1,scale:1,rotation:0}]}};
+ const egg={id:'egg',name:'تخم‌مرغ',kind:'object',depth:'front',position:{x:650,y:430,width:100,height:70},visualDescription:'egg',motion:{keyframes:[{t:0,x:700,y:465,opacity:1,scale:1,rotation:-12},{t:1,x:740,y:500,opacity:1,scale:1,rotation:38}]}};
  const rig={actorId:'chef',leftShoulder:{x:420,y:400},rightShoulder:{x:580,y:400},restHands:{leftHand:{x:390,y:470},rightHand:{x:610,y:470}},maxReach:180};
  const raw={schema:'nava.visual.storyboard-motion.v1',scenes:[
   {id:'one',assetMotions:[],actorMotions:[],grips:[
