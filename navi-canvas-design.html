@@ -1576,8 +1576,9 @@ async function requestStoryboardOutline(userPrompt,auth){
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
+  let attemptedStory=null;
   try{
-   const story=extractStoryboard(data);
+   const story=attemptedStory=extractStoryboard(data);
    if(!story)throw new Error('ساختار نقشه داستانی NAVI قابل استخراج نیست.');
    await repairInvalidStoryboardScenes(userPrompt,story,auth);
    story.continuity=normalizeStoryboardContinuity(story);
