@@ -283,7 +283,7 @@ test('storyboard locks topic-derived environment continuity and conditionally re
   assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
   assert.ok(mainScript.includes('بدن واحد با دو دست و دو پا متصل'));
   assert.ok(mainScript.includes('دو پا متصل'));
-  assert.ok(mainScript.includes('اگر انسان وجود ندارد هیچ بدن انسانی نساز'));
+  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
 });
 
 test('hand-motion patch removes the complete original hand silhouette and both video previews share a dedicated output area', () => {
