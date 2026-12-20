@@ -318,7 +318,8 @@ function fitGripWithinReach(entity,g,shoulder,reach){
  return true;
 }
 function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
- if(!raw||!Array.isArray(raw.scenes)||raw.scenes.length!==sceneIds.length)throw Error('نقشه حرکت باید همه صحنه‌ها را یک‌جا داشته باشد؛ نقشه صحنه‌ها کامل نیست.');\n if(raw.schema!=='nava.visual.storyboard-motion.v1')throw Error('ساختار نقشه حرکت معتبر نیست.');
+ if(!raw||!Array.isArray(raw.scenes)||raw.scenes.length!==sceneIds.length)throw Error('نقشه حرکت باید همه صحنه‌ها را یک‌جا داشته باشد؛ نقشه صحنه‌ها کامل نیست.');
+ if(raw.schema!=='nava.visual.storyboard-motion.v1')throw Error('ساختار نقشه حرکت معتبر نیست.');
  const anchors=new Map((rigs||[]).map(r=>[r.actorId,r])),baseIds=new Set((basePlan.entities||[]).map(e=>e.id));
  const initial=sprites.map(e=>initialAsset(e)),known=new Map(initial.map(e=>[e.id,e])),all=[...initial];
  const newcomers=Array.isArray(raw.newAssets)?raw.newAssets:[];
