@@ -94,7 +94,7 @@ function validateProcess(story){
  const expected=story.requiredAssets.map(a=>processKey(a.name));
  if(expected.length!==initial.size||expected.some(k=>!initial.has(k)))fail('موجودی پایه باید دقیقاً تمام ورودی‌های تحلیل شده را داشته باشد.');
  const allowed=new Set([...initial,...actors]);
- const checkSupport=(a)=>{if(a.support===null)return;const key=processKey(a.support);if(!allowed.has(key)||key===processKey(a.name))fail('تکیه‌گاه ورودی '+a.name+' در موجودی اولیه وجود ندارد: '+a.support);};
+ const checkSupport=(a)=>{if(a.support===null)return;const key=processKey(a.support);if(!allowed.has(key)||key===processKey(a.name))fail('تکیه‌گاه نامعتبر برای '+a.name+': '+a.support+'؛ نام‌های مجاز: '+[...allowed].map(k=>names.get(k)?.name||k).join('، '));};
  for(const a of p.inputs)checkSupport(a);
  p.outputs=p.outputs.map(output=>typeof output==='string'?{name:output,state:'آماده',visible:true,support:null}:output).filter(Boolean);
  const outputNames=new Set();
