@@ -198,6 +198,7 @@ async function main(){
    const seat=entity('furniture',furniture,250,390,500,390,'object');
    const scene=plan(woman,seat);
    scene.relations.push({subject:'longHairWoman',object:'furniture',relation:'on'});
+   woman.spatial={placement:'supported',orientation:'seated on furniture',reason:'seat contact'};woman.supportId='furniture';woman.supportPoint={x:500,y:600};
    await run(prompt,[scene],background+'ctx.fillStyle="#956c4d";ctx.fillRect(250,390,500,300);ctx.fillStyle="#704a34";ctx.fillRect(250,675,500,50);',['longHairWoman','furniture']);
    const faceSkin=await evaluate(`(()=>{const p=document.querySelector('#art').getContext('2d').getImageData(350,150,300,225).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i]===237&&p[i+1]===195&&p[i+2]===165&&p[i+3]===255)n++;return n})()`);
    assert.ok(faceSkin>3000,furniture+': '+faceSkin+' face skin pixels');
@@ -243,6 +244,37 @@ async function main(){
   const rejected=await evaluate(`(async()=>{const c=document.createElement("canvas");c.width=c.height=1000;try{await NavaCanvasCodeSandbox.render('try{drawAnimalFigure(ctx,{species:"dog"})}catch(e){}',c,{animalEntities:[{id:"a",species:"dog",box:{x:50,y:50,width:300,height:300}}]});return "unexpected success"}catch(e){return String(e.message)}})()`);
   assert.match(rejected,/مجاز نیست/);
   console.log('PASS real browser: direct duplicate animal draw rejected');
+
+  // Negative review requests a full re-analysis or code repair, and two
+  // negative image verdicts leave the download disabled.
+  await evaluate('window.fixtureRejectPlan=1;window.stillCodeCalls=0;window.reviewCalls=0');
+  await run('یک زن در باغ',[plan(person)],background,['person']);
+  assert.equal(await evaluate('window.analysisCalls'),2);
+  assert.equal(await evaluate('window.stillCodeCalls'),1);
+  await evaluate('window.fixtureRejectVisual=1;window.stillCodeCalls=0;window.reviewCalls=0');
+  await run('یک زن در باغ',[plan(person)],background,['person']);
+  assert.equal(await evaluate('window.stillCodeCalls'),2);
+  assert.equal(await evaluate('window.reviewCalls'),3);
+  await evaluate('window.fixtureRejectVisual=2;window.stillCodeCalls=0');
+  await evaluate(`(()=>{window.fixturePlans=${JSON.stringify([plan(person)])};window.fixtureCode=${JSON.stringify(background)};window.analysisCalls=0;window.requests=[];document.querySelector("#prompt").value="یک زن در باغ";document.querySelector("#design").click()})()`);
+  await waitFor(()=>evaluate('!document.querySelector("#design").disabled'),45000);
+  assert.ok(await evaluate('document.querySelector("#download").disabled'));
+  assert.match(await evaluate('document.querySelector("#status").textContent'),/fixture: object appears suspended/);
+  assert.equal(await evaluate('window.stillCodeCalls'),2);
+  console.log('PASS real browser: NAVI plan rejection retries analysis; visual rejection repairs once and blocks an unapproved image');
+  const layerCheck=await evaluate(`(async()=>{
+   const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
+   const options={actorLayering:true,humanEntities:[{id:'actor',actor:{...NavaStageHumanPresets.human,pose:'stand'},box:{x:200,y:100,width:500,height:800}}]};
+   const red='ctx.fillStyle="#ff0000";ctx.fillRect(0,0,1000,1000);';
+   const mark='placeSceneActor("actor");';
+   const count=()=>{const p=candidate.getContext('2d').getImageData(0,0,1000,1000).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i]!==255||p[i+1]!==0||p[i+2]!==0)n++;return n};
+   await NavaCanvasCodeSandbox.render(mark+red,candidate,options);const behind=count();
+   await NavaCanvasCodeSandbox.render(red+mark,candidate,options);const front=count();
+   let duplicateRejected=false;try{await NavaCanvasCodeSandbox.render(red+mark+mark,candidate,options)}catch(_){duplicateRejected=true}
+   return {behind,front,duplicateRejected};
+  })()`);
+  assert.equal(layerCheck.behind,0,JSON.stringify(layerCheck));
+  assert.ok(layerCheck.front>1000&&layerCheck.duplicateRejected,JSON.stringify(layerCheck));
 
   // Real end-to-end locked storyboard: three explicitly numbered scenes,
   // one environment request, two reusable prop appearances, attached hands.

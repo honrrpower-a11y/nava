@@ -358,7 +358,7 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null)
  const projection={subject:plan.subject,action:plan.action,composition:plan.composition,entities:plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,visualDescription:String(e.visualDescription||'').slice(0,160),character:e.character?{pose:e.character.pose,profile:e.character.profile,seat:e.character.seat}:undefined})),relations:plan.relations};
  const message=[
   'NAVI_SPATIAL_REVIEW: تو بازبین مستقل صحنه هستی. خودت با فهم موضوع اصلی و عملکرد واقعی اشیاء، نه بر اساس مثال یا قالب ثابت، سازگاری فضایی را بررسی کن.',
-  visual?'تصاویر پیوست، خروجی واقعی رندر هستند. از روی پیکسل‌ها بررسی کن؛ به صرف درست بودن نقشه تأیید نکن. تصویر اول نمای پایه و تصاویر بعدی، نماهای نمونه صحنه‌های متوالی هستند. اگر تصویری قابل بررسی نیست تأیید نکن.':'هنوز تصویر رسم نشده؛ فقط خود نقشه را با موضوع، هندسه و روابط بررسی کن. ادعای مشاهده تصویر نکن.',
+  visual?'تصاویر پیوست، خروجی واقعی رندر هستند. از روی پیکسل‌ها بررسی کن؛ به صرف درست بودن نقشه تأیید نکن. اولین نما، نمای پایه و نماهای بعدی، نمونه صحنه‌های متوالی هستند. اگر یک پیوست دو نما دارد، آن‌ها را از چپ به راست و سپس پیوست بعدی بررسی کن. اگر تصویری قابل بررسی نیست تأیید نکن.':'هنوز تصویر رسم نشده؛ فقط خود نقشه را با موضوع، هندسه و روابط بررسی کن. ادعای مشاهده تصویر نکن.',
   'وجود اجزای لازم، تکیه‌گاه و تماس فیزیکی، جهت عملکردی هر جزء نسبت به جاذبه و دوربین، سازگاری پرسپکتیو، مقیاس، انسداد چهره/کنش و دسترسی طبیعی به هدف را بررسی کن. آزادی حرکت یا تعلیق را فقط اگر موضوع یا فیزیک آن توجیه می‌کند بپذیر. جهت و زاویه درخواستی کاربر را حفظ کن. اگر حتی یک ناسازگاری مهم هست، revise و ایراد مشخص با نام/id اجزاء و اصلاح موردنیاز بده. اگر تمام موارد مهم سازگارند pass و issues خالی بده.',
   'فقط JSON معتبر: {"schema":"nava.visual.spatial-review.v1","verdict":"pass|revise","issues":["شرح کوتاه ایراد و اصلاح لازم"]}. هیچ توضیح دیگری برنگردان.',
   'موضوع: '+String(userPrompt).slice(0,1000),
@@ -366,11 +366,15 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null)
   'نقشه: '+JSON.stringify(compactCanvasPlan(projection,125))
  ].filter(Boolean).join('\n');
  if(message.length>11800)throw Error('نقشه برای بازبینی فضایی بیش از حد حجیم است.');
- const images=canvases.map(source=>{
-  const sample=document.createElement('canvas');sample.width=sample.height=720;
-  sample.getContext('2d').drawImage(source,0,0,720,720);
-  return {mimeType:'image/jpeg',data:sample.toDataURL('image/jpeg',.78).split(',')[1]};
- });
+ // Up to three attachments: the vision fallback supports only three images.
+ // Pair sample scenes side by side for longer storyboards, not by dropping any.
+ const images=[],perImage=canvases.length>3?2:1;
+ for(let offset=0;offset<canvases.length;offset+=perImage){
+  const pair=canvases.slice(offset,offset+perImage),sample=document.createElement('canvas');
+  sample.width=720*pair.length;sample.height=720;
+  const sampleCtx=sample.getContext('2d');pair.forEach((source,index)=>sampleCtx.drawImage(source,720*index,0,720,720));
+  images.push({mimeType:'image/jpeg',data:sample.toDataURL('image/jpeg',.78).split(',')[1]});
+ }
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(visual?{images}:{})})});
  let data;try{data=await response.json()}catch(_){throw Error('پاسخ بازبینی فضایی قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
