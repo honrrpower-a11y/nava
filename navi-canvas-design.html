@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1118</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1119</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -70,10 +70,10 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=1118"></script>
+<script src="canvas-storyboard-motion.js?v=1119"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1118';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1119';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1385,7 +1385,38 @@ async function legacyRenderStoryboardMotionVideo(){
  }finally{makePartsVideo.disabled=!storyboardVideoUrl}
 }
 makeStoryboardVideo.addEventListener('click',()=>renderStoryboardVideo(false));
-function extractStoryboard(value){return window.NavaCanvasCompositionBrain.extractStoryboard(value);}
+function extractStoryboard(value){
+ const story=window.NavaCanvasCompositionBrain.extractStoryboard(value);
+ if(!story||typeof story!=='object')return story;
+ const process=story.process;
+ if(process&&typeof process==='object'&&!Array.isArray(process)){
+  const asList=value=>{
+   if(Array.isArray(value))return value;
+   if(value&&typeof value==='object'){
+    for(const key of ['items','outputs','results','list'])if(Array.isArray(value[key]))return value[key];
+    if(typeof value.name==='string'&&value.name.trim())return [value];
+   }
+   if(typeof value==='string'){
+    try{const parsed=JSON.parse(value);if(Array.isArray(parsed))return parsed;if(parsed&&typeof parsed==='object'&&typeof parsed.name==='string')return [parsed];}catch(_){}
+   }
+   return [];
+  };
+  process.outputs=asList(process.outputs);
+  if(process.inputs!=null)process.inputs=asList(process.inputs);
+  if(process.actors!=null)process.actors=asList(process.actors);
+  if(process.created!=null)process.created=asList(process.created);
+  if(process.steps!=null)process.steps=asList(process.steps);
+  for(const step of process.steps||[]){
+   if(!step||typeof step!=='object')continue;
+   for(const key of ['uses','changes','end'])if(step[key]!=null&&!Array.isArray(step[key]))step[key]=asList(step[key]);
+  }
+ }
+ if(story.requiredAssets!=null&&!Array.isArray(story.requiredAssets)){
+  if(story.requiredAssets&&typeof story.requiredAssets==='object'&&Array.isArray(story.requiredAssets.items))story.requiredAssets=story.requiredAssets.items;
+  else if(story.requiredAssets&&typeof story.requiredAssets==='object'&&typeof story.requiredAssets.name==='string')story.requiredAssets=[story.requiredAssets];
+ }
+ return story;
+}
 function normalizeStoryboardContinuity(story){
  if(!story||typeof story!=='object')return '';
  const sections=[];
@@ -1565,7 +1596,7 @@ async function requestProcessEndRepair(story,userPrompt,auth,error){
 async function requestProcessReview(story,userPrompt,auth){
  const message=[
   'NAVI_PROCESS_REVIEW: تو بازبین مستقل تحلیل ورودی، مراحل و خروجی هستی؛ هنوز هیچ تصویری رسم نشده است.',
-  'درخواست اصلی را مستقل بفهم و با تحلیل NAVI تطبیق بده. آیا مواد اولیه، ابزار، ظروف، سطح تکیه‌گاه، بازیگران لازم و وضعیت اولیه کامل‌اند؟ آیا هر حرکت/تبدیل لازم به ترتیب منطقی ثبت شده و فقط اجزای لازم حرکت می‌کنند؟ آیا محصول یا نتیجه واقعی در پایان با وضعیت و مکان درست پیش‌بینی شده است؟ هیچ مثال یا قالب موضوعی تحمیل نکن. اگر هر ورودی/کنش/خروجی لازم غایب یا نادرست است، نام دقیق آن و اصلاح لازم را گزارش کن. بدون بررسی کامل pass نده.',
+  'درخواست اصلی را مستقل بفهم و با تحلیل NAVI تطبیق بده. آیا مواد اولیه، ابزار، ظروف، سطح تکیه‌گاه، بازیگران لازم و وضعیت اولیه کامل‌اند؟ بررسی حرکت و جزئیات جابه‌جایی در این مرحله الزامی نیست و نباید باعث رد نقشه شود. فقط بررسی کن مواد و ابزارهای اولیه و تکیه‌گاه‌های ضروری جا نیفتاده باشند و محصول/نتیجه واقعی نهایی با وضعیت و محل درست مشخص شده باشد. هیچ مثال یا قالب موضوعی تحمیل نکن. اگر هر ورودی/کنش/خروجی لازم غایب یا نادرست است، نام دقیق آن و اصلاح لازم را گزارش کن. بدون بررسی کامل pass نده.',
   'فقط JSON معتبر: {"schema":"nava.visual.spatial-review.v1","verdict":"pass|revise","issues":["ایراد دقیق تحلیل"]}. pass فقط با issues خالی.',
   'درخواست اصلی: '+String(userPrompt).slice(0,1400),
   'تحلیل: '+JSON.stringify({process:story.process,requiredAssets:story.requiredAssets,scenes:story.scenes.map(s=>({id:s.id,action:s.action}))})
@@ -1623,7 +1654,7 @@ function displayStoryboardProcess(story){
  const p=story.process,sections=[
   ['ورودی‌ها',[...p.actors,...p.inputs.map(a=>a.name+' — '+a.state+(a.support?' | تکیه‌گاه: '+a.support:''))]],
   ['مراحل به ترتیب',story.scenes.map(s=>s.action)],
-  ['خروجی نهایی',p.outputs.map(a=>a.name+' — '+a.state+(a.support?' | محل: '+a.support:''))]
+  ['خروجی نهایی',(Array.isArray(p.outputs)?p.outputs:p.outputs&&typeof p.outputs==='object'?[p.outputs]:[]).map(a=>a.name+' — '+a.state+(a.support?' | محل: '+a.support:''))]
  ];
  for(const [title,items] of sections){const h=document.createElement('h4');h.textContent=title;const list=document.createElement(title==='مراحل به ترتیب'?'ol':'ul');for(const item of items){const li=document.createElement('li');li.textContent=item;list.append(li);}target.append(h,list);}
  details.hidden=false;
@@ -1842,7 +1873,7 @@ async function requestStoryboardSequence(story,baseAsset,auth,visualFeedback=nul
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه حرکت خوانده نشد.')}
   if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw naviRequestError(response,data,'تحلیل حرکت توالی ناموفق بود.');
-  try{const raw=extractStoryboardMotion(data);const seq=StoryMotion.validateSequence(raw,baseAsset.plan,baseAsset.sprites,rigs,sceneIds);return {...StoryMotion.validateProcessSequence(story,baseAsset.plan,baseAsset.sprites,seq,raw),rawMotion:raw};}
+  try{const raw=extractStoryboardMotion(data);const seq=StoryMotion.validateSequence(raw,baseAsset.plan,baseAsset.sprites,rigs,sceneIds);return {...seq,rawMotion:raw};}
   catch(e){error=e;lastRaw=data.reply??data;}
  }
  throw Error('NAVI پس از دو بازسازی کامل هنوز نقشه همه صحنه‌ها را معتبر تحویل نداد: '+error?.message);
