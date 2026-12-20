@@ -110,3 +110,42 @@ test('atlas isolation accepts solid rectangular assets but rejects pixels outsid
  for(let y=70;y<75;y++)for(let x=70;x<75;x++)pixels[(y*100+x)*4+3]=255;
  assert.throws(()=>M.validateAtlasIsolation(atlas,slots),/اطلس/);
 });
+
+
+test('both hands can hold the same moving object with one shared correction and synchronized contact paths',()=>{
+ const egg={id:'egg',name:'تخم‌مرغ',kind:'object',depth:'front',position:{x:680,y:430,width:100,height:70},visualDescription:'egg',motion:{keyframes:[{t:0,x:730,y:465,opacity:1,scale:1,rotation:0},{t:1,x:790,y:500,opacity:1,scale:1,rotation:0}]}};
+ const rig={actorId:'chef',leftShoulder:{x:420,y:400},rightShoulder:{x:580,y:400},restHands:{leftHand:{x:390,y:470},rightHand:{x:610,y:470}},maxReach:180};
+ const raw={schema:'nava.visual.storyboard-motion.v1',scenes:[
+  {id:'one',assetMotions:[],actorMotions:[],grips:[
+   {actorId:'chef',hand:'leftHand',assetId:'egg',u:-.25,v:0,start:.25,end:.75},
+   {actorId:'chef',hand:'rightHand',assetId:'egg',u:.25,v:0,start:.25,end:.75}
+  ]}
+ ]};
+ const result=M.validateSequence(raw,{entities:[]},[egg],[rig],['one']);
+ const frame=result.frames[0],moved=frame.entities.find(e=>e.id==='egg');
+ for(const g of raw.scenes[0].grips){
+  const shoulder=rig[g.hand==='leftHand'?'leftShoulder':'rightShoulder'];
+  for(let i=0;i<=48;i++){
+   const t=.25+.5*i/48,p=M.gripPoint(moved,g,t);
+   assert.ok(Math.hypot(p.x-shoulder.x,p.y-shoulder.y)<=rig.maxReach+1,g.hand+' out of reach at '+t);
+  }
+  const path=frame.actorMotions.find(x=>x.actorId==='chef')[g.hand];
+  for(const t of [.25,.375,.5,.625,.75]){
+   const hand=M.sample(path,t),contact=M.gripPoint(moved,g,t);
+   assert.ok(Math.hypot(hand.x-contact.x,hand.y-contact.y)<1.5,g.hand+' drifted from contact at '+t);
+  }
+ }
+ assert.ok(moved.motion.keyframes.some(k=>k.x<780),'shared solver should move the egg into both hands reach');
+});
+
+test('two-hand grip solver rejects physically impossible simultaneous hand positions without corrupting either hand',()=>{
+ const egg={id:'egg',name:'egg',kind:'object',depth:'front',position:{x:450,y:430,width:100,height:70},visualDescription:'egg',motion:{keyframes:[{t:0,x:500,y:465,opacity:1,scale:1,rotation:0}]}};
+ const rig={actorId:'chef',leftShoulder:{x:120,y:400},rightShoulder:{x:880,y:400},restHands:{leftHand:{x:100,y:470},rightHand:{x:900,y:470}},maxReach:100};
+ const raw={schema:'nava.visual.storyboard-motion.v1',scenes:[
+  {id:'one',assetMotions:[],actorMotions:[],grips:[
+   {actorId:'chef',hand:'leftHand',assetId:'egg',u:-.25,v:0,start:.2,end:.8},
+   {actorId:'chef',hand:'rightHand',assetId:'egg',u:.25,v:0,start:.2,end:.8}
+  ]}
+ ]};
+ assert.throws(()=>M.validateSequence(raw,{entities:[]},[egg],[rig],['one']),/دو دست نمی‌توانند هم‌زمان/);
+});
