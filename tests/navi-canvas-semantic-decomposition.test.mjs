@@ -671,6 +671,10 @@ test('scene plan diagnostics distinguish invalid JSON or schema, missing array a
  assert.doesNotThrow(()=>validateVisualPlan(p),'the old arbitrary ten-item limit no longer rejects a valid plan');
  assert.doesNotThrow(()=>validateVisualPlan(structuralFixture(SCENE_ENTITY_LIMIT)));
  assert.throws(()=>validateVisualPlan(structuralFixture(SCENE_ENTITY_LIMIT+1)),new RegExp('نقشه '+(SCENE_ENTITY_LIMIT+1)+' جزء'));
+ const outside=structuralFixture(2);outside.entities[1].position={x:720,y:100,width:400,height:500};
+ assert.throws(()=>validateVisualPlan(outside),/جزء «component 1» معتبر نیست .*x=720.*width=400/);
+ const missing=structuralFixture(2);delete missing.entities[1].position;
+ assert.throws(()=>validateVisualPlan(missing),/جزء «component 1» معتبر نیست .*position موجود نیست/);
 });
 test('expanded capacity preserves every required asset independently rather than slicing inventory',()=>{
  const {validateVisualPlan,validateStoryboardInventory,STORYBOARD_ASSET_LIMIT}=scenePlanHelpers;
@@ -685,7 +689,7 @@ test('full-plan repair sends the actual rejected reply and exact validation issu
  const partial=structuralFixture(1),error=new Error('نقشه فقط 1 جزء واقعی دارد');
  const story={title:'workshop',continuity:'same scene',requiredAssets:[{name:'specific essential item',kind:'object',reason:'used'}],scenes:[{id:'one',action:'prepare',visualPrompt:'room'},{id:'two',action:'use item',visualPrompt:'room'}]};
  const message=makePlanRepairInstruction('نمای سه رخ',error,{reply:JSON.stringify(partial)},story);
- for(const value of ['NAVI_PLAN_REPAIR','نقشه فقط 1 جزء','specific essential item','entity-0','"entityCount":1','nava.visual.scene-plan.v1','نمای سه رخ','"id":"two"'])assert.ok(message.includes(value),value);
+ for(const value of ['NAVI_PLAN_REPAIR','نقشه فقط 1 جزء','specific essential item','entity-0','"entityCount":1','nava.visual.scene-plan.v1','نمای سه رخ','"id":"two"','x+width<=1000','مرکز شخصیت را به‌عنوان x/y استفاده نکن'])assert.ok(message.includes(value),value);
  assert.ok(message.length<=11800);
  const malformed=makePlanRepairInstruction('موضوع',new Error('JSON معتبر نیست'),{reply:'the broken response'});
  assert.ok(malformed.includes('the broken response'));assert.ok(malformed.includes('JSON معتبر نیست'));
