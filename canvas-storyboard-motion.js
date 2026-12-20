@@ -20,6 +20,24 @@ function processRepairGuidance(story,error){
   'این جزء را از آرایه changes در تمام مراحل حذف کن. آن را در uses نگه دار اگر در آن مرحله حضور یا نقش دارد. اگر در end آمده، همان جزء را با همان state آغازین، visible=true و همان support آغازین ثبت کن؛ مکان، شکل و هویت آن در کل توالی ثابت می‌ماند.',
   'اگر کنش واقعاً خاک، گیاه، آب، محصول یا بخش دیگری را تغییر می‌دهد، آن بخش را به‌عنوان موجودیت مستقل و واقعی با نام جداگانه در requiredAssets و process.inputs ثبت کن (یا اگر بعداً ایجاد می‌شود در created) و فقط همان موجودیت را در changes قرار بده. باغچه/زمین/میز/دیوار/اجاق/محیط ثابت را به‌جای جزء متغیر حرکت نده. هیچ جزء تازه‌ای را صرفاً برای دور زدن اعتبارسنجی اختراع نکن.'
  ].join('\\n'):'';
+ const missingEndMatch=message.match(/وضعیت پایان جزء تغییریافته مشخص نیست:\\s*(.+)$/);
+ const missingEndName=missingEndMatch?.[1]?.trim();
+ const missingEndKey=missingEndName?processKey(missingEndName):'';
+ const missingEndStages=missingEndKey?p.steps.map((step,index)=>({
+  step,index,scene:story?.scenes?.[index]
+ })).filter(({step})=>Array.isArray(step?.changes)&&step.changes.some(name=>processKey(name)===missingEndKey)):[];
+ const missingEndRepair=missingEndStages.length?[
+  'MISSING_CHANGED_ASSET_END_REPAIR: خطا فقط به نبودن وضعیت پایان جزء تغییریافته مربوط است؛ کل تحلیل فرایند را از نو طراحی نکن.',
+  'جزء دقیقاً مورد خطا: '+missingEndName,
+  'فقط مرحله/مراحلی را اصلاح کن که همین نام دقیق در changes آن‌ها وجود دارد:',
+  ...missingEndStages.map(({step,index,scene})=>'مرحله '+(index+1)+'؛ شناسه دقیق scene و process.steps: '+String(step.id)+'؛ عنوان صحنه: '+String(scene?.title||'')+'؛ کنش صحنه: '+String(scene?.action||'')),
+  'برای هر مرحله فهرست‌شده، یک رکورد دقیقاً با name="'+missingEndName+'" در همان step.end اضافه کن؛ اگر رکوردی از قبل برای این نام وجود دارد همان را تکمیل کن و رکورد تکراری نساز.',
+  'فیلد state باید وضعیت واقعی و قابل مشاهده همین جزء در پایان همان مرحله را توصیف کند؛ وضعیت را از کنش همان صحنه و توالی داستان استنباط کن، نه از یک وضعیت عمومی یا وضعیت مرحله بعد.',
+  'فیلد visible باید boolean واقعی باشد و بر اساس حضور دیداری جزء در پایان مرحله true یا false تعیین شود. فیلد support باید نام دقیق یکی از actors یا inputs باشد، یا null فقط اگر جزء واقعاً تکیه‌گاه مستقل ندارد.',
+  'اگر جزء در مرحله بعد دوباره تغییر می‌کند، وضعیت همان مرحله را جداگانه ثبت کن؛ وضعیت نهایی را به مراحل قبلی تعمیم نده. اگر جزء در مرحله‌ای تغییر نکرده، changes آن مرحله را دست‌کاری نکن.',
+  'نام جزء، شناسه مرحله، ترتیب صحنه‌ها، requiredAssets، inputs، created، سایر changes و تمام endهای درست را حفظ کن. هیچ دارایی، مرحله، محصول یا نام جایگزینی اختراع نکن.',
+  'نام‌های مجاز برای support: '+JSON.stringify(allowed)
+ ].join('\\n'):'';
  const creationMatch=message.match(/پیدایش\s+(.+?)\s+در مرحله خودش ثبت نشده است/);
  const creationName=creationMatch?.[1]?.trim();
  const creation=p.created.find(a=>creationName&&processKey(a.name)===processKey(creationName));
