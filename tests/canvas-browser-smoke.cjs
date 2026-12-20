@@ -276,6 +276,29 @@ async function main(){
   for(const issue of ['spatial.orientation','spatial.reason','x=[300,350]','بدون اشتراک'])assert.ok(recovered.repair.includes(issue),issue);
   console.log('PASS real browser: NAVI repairs same invalid still geometry before independent review');
 
+  // Incorrect schema, then a one-item response, then a complete 11-item
+  // scene: both exact failures must be sent to NAVI, with no truncation of
+  // the model's valid final inventory and no drawing before plan approval.
+  const richPlan=structuredClone(goodRepair);
+  for(let i=0;i<6;i++){
+   const id='extra-tool-'+i,x=420+i*55;
+   richPlan.entities.push({...entity(id,id,x,485,40,50,'object'),depth:'middle',spatial:{placement:'supported',orientation:'flat',reason:'placed on counter'},supportId:counter.id,supportPoint:{x:x+20,y:510}});
+   richPlan.relations.push({subject:id,object:counter.id,relation:'on'});
+  }
+  const wrongStage={schema:'nava.visual.storyboard.v1',title:'wrong-stage-fixture',scenes:[]};
+  const oneItem={...goodRepair,entities:[room],relations:[]};
+  await run('آشپز در حال درست کردن نیمرو با ابزارهای لازم',[wrongStage,oneItem,richPlan],background,richPlan.entities.map(e=>e.id));
+  const structureRecovery=await evaluate(`(()=>({repairs:window.requests.filter(r=>r.message.includes('NAVI_PLAN_REPAIR:')),reviewed:window.reviewedSpatialPlan,sequence:window.requests.map(r=>r.message.includes('NAVI_PLAN_REPAIR:')?'repair':r.message.includes('NAVI_SPATIAL_REVIEW:')?'review':r.canvasCode?'draw':'initial')}))()`);
+  assert.equal(structureRecovery.repairs.length,2);
+  assert.match(structureRecovery.repairs[0].message,/wrong-stage-fixture/);
+  assert.match(structureRecovery.repairs[0].message,/این خطا مربوط به تعداد اجزاء نیست/);
+  assert.match(structureRecovery.repairs[1].message,/نقشه فقط 1 جزء/);
+  assert.match(structureRecovery.repairs[1].message,/"entityCount":1/);
+  assert.deepEqual(structureRecovery.reviewed.entities.map(e=>e.id),richPlan.entities.map(e=>e.id));
+  assert.deepEqual(structureRecovery.sequence,['initial','repair','repair','review','draw','review']);
+  assert.ok(structureRecovery.repairs.every(r=>r.isolatedContext&&r.saveToMemory===false));
+  console.log('PASS real browser: NAVI repairs invalid schema and entity count, then retains all eleven independent entities');
+
   // Negative review requests a full re-analysis or code repair, and two
   // negative image verdicts leave the download disabled.
   await evaluate('window.fixtureRejectPlan=1;window.stillCodeCalls=0;window.reviewCalls=0');
@@ -312,6 +335,14 @@ async function main(){
   const gardener={...entity('gardener','gardener',320,100,360,680,'person'),character:{preset:'human',pose:'stand',profile:'front',shirtColor:'#1234ab',hairStyle:'short'}};
   const seedling={...entity('seedling','seedling',345,480,70,60,'object'),storyboardRole:'sprite',visualDescription:'a seedling',visualState:'dry'};
   const fixedPlan=plan(gardener,seedling);fixedPlan.requiredAssets=[{name:'seedling',kind:'plant',reason:'the seedling is picked up and planted across the sequence'}];
+  // A larger base map is permitted without dropping the separate environment
+  // elements. These background objects are drawn in the existing fixed layer.
+  for(let i=0;i<8;i++){
+   const id='environment-feature-'+i;
+   fixedPlan.entities.push({...entity(id,id,10+i*80,50,60,220,'environment'),depth:'background',storyboardRole:'environment',spatial:{placement:'environment',orientation:'vertical',reason:'fixed environment element'}});
+   fixedPlan.relations.push({subject:id,object:'bg',relation:'inside'});
+  }
+  const missingEntitiesPlan={schema:fixedPlan.schema,subject:fixedPlan.subject,composition:fixedPlan.composition};
   // Inject the same structural failure into the actual storyboard UI flow.
   const storySeed=fixedPlan.entities.find(e=>e.id==='seedling');
   storySeed.spatial={placement:'supported',orientation:'upright',reason:'placed on ground'};
@@ -327,8 +358,8 @@ async function main(){
   ]};
   const storyPrompt='یک باغبان در باغ\n۱. نهال را برمی‌دارد.\n۲. آن را به سمت باغچه می‌برد.\n۳. آن را می‌کارد.\nشخصیت و محیط ثابت بمانند.';
   const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(250,500,130,110,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(750,500,130,110,0,0,Math.PI*2);ctx.fill();';
-  const setupStory=async(failure=null)=>evaluate(`(()=>{
-   window.fixturePlans=${JSON.stringify([brokenStoryPlan,fixedPlan,motionPlan])};
+  const setupStory=async(failure=null,plans=[missingEntitiesPlan,brokenStoryPlan,fixedPlan,motionPlan])=>evaluate(`(()=>{
+   window.fixturePlans=${JSON.stringify(plans)};
    window.fixtureCodeSequence=${JSON.stringify([background,atlasCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};
    document.querySelector('#storyPrompt').value=${JSON.stringify(storyPrompt)};
    document.querySelector('#buildStoryboard').click();
@@ -337,12 +368,17 @@ async function main(){
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
   const storyResult=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,frames:document.querySelectorAll('.story-frame').length,total:Number(document.querySelector('#storyboardSeek').max),requests:window.requests.length,codeCalls:window.codeCalls,outlines:window.requests.filter(r=>r.graphicDesignPlan).length,preview:!document.querySelector('#lockedTimeline').hidden}))()`);
   assert.equal(storyResult.frames,3,JSON.stringify(storyResult));assert.equal(storyResult.total,12);
-  assert.equal(storyResult.requests,7,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,3);assert.equal(storyResult.preview,true);
+  assert.equal(storyResult.requests,8,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,4);assert.equal(storyResult.preview,true);
   const repairedStory=await checkRepair();
   assert.equal(repairedStory.storyMode,true);assert.equal(repairedStory.review,true);assert.equal(repairedStory.isolated,true);
   assert.deepEqual(repairedStory.prior.entities.find(e=>e.id==='seedling').supportPoint,{x:999,y:0});
   assert.deepEqual(repairedStory.reviewed.entities.find(e=>e.id==='seedling').supportPoint,{x:380,y:510});
-  console.log('PASS real browser: storyboard uses NAVI-authored spatial revision');
+  assert.equal(repairedStory.reviewed.entities.length,11);
+  const fullStoryRepair=await evaluate(`window.requests.find(r=>r.message.includes('NAVI_PLAN_REPAIR:'))`);
+  assert.ok(fullStoryRepair.graphicDesignPlan&&fullStoryRepair.isolatedContext&&fullStoryRepair.saveToMemory===false);
+  assert.match(fullStoryRepair.message,/آرایه entities/);
+  assert.match(fullStoryRepair.message,/نقشه پایه برای کل داستان/);
+  console.log('PASS real browser: storyboard repairs missing entities and spatial issues with all 11 entries preserved');
   const pixels=await evaluate(`(()=>{
    const slider=document.querySelector('#storyboardSeek'),ctx=document.querySelector('#storyboardLiveCanvas').getContext('2d');
    const seek=t=>{slider.value=t;slider.dispatchEvent(new Event('input'));return ctx.getImageData(0,0,1000,1000).data};
@@ -353,13 +389,21 @@ async function main(){
   })()`);
   assert.ok(pixels.old>1000&&pixels.moved>1000&&pixels.reused>1000&&pixels.newState>1000&&pixels.earlyState>1000&&pixels.oldAfter===0,JSON.stringify(pixels));
   assert.equal(pixels.backgroundDiff,0,JSON.stringify(pixels));assert.equal(pixels.faceDiff,0,JSON.stringify(pixels));
-  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,7);
+  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,8);
   console.log('PASS real browser: locked environment and face, hands and cached props move on a 12-second timeline',storyResult,pixels);
   await evaluate(`document.querySelector('#makeStoryboardVideo').click()`);
   await waitFor(()=>evaluate('!document.querySelector("#makeStoryboardVideo").disabled'),30000);
   const video=await evaluate(`(async()=>{const a=document.querySelector('#downloadStoryboardVideo'),v=document.querySelector('#storyboardVideoPreview');if(a.hidden||v.hidden)return {error:document.querySelector('#storyboardVideoStatus').textContent};const b=await(await fetch(a.href)).blob();return {size:b.size,type:b.type,filename:a.download,requests:window.requests.length}})()`);
-  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===7,JSON.stringify(video));
+  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===8,JSON.stringify(video));
   console.log('PASS real browser: locked timeline video export',video);
+  // A permanently invalid response must terminate with the precise problem
+  // and cannot enter environment drawing or independent image review.
+  await setupStory(null,[missingEntitiesPlan]);
+  await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),15000);
+  const invalid=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,requests:window.requests.length,codeCalls:window.codeCalls,review:window.requests.some(r=>r.message.includes('NAVI_SPATIAL_REVIEW:'))}))()`);
+  assert.equal(invalid.requests,3);assert.equal(invalid.codeCalls,0);assert.equal(invalid.review,false);
+  assert.match(invalid.status,/نقشه پایه معتبر ساخته نشد: آرایه entities/);
+  console.log('PASS real browser: unrecoverable base map stops safely with precise structural diagnosis');
   // Opening the story while provider-limited stops on the first failure.
   await setupStory(1);
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),10000);

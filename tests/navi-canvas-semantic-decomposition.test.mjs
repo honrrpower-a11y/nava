@@ -568,11 +568,71 @@ test('model spatial revision preserves inventory and identity, rejects missing/d
 
 test('both paths use actual rejected map for NAVI revision before independent review',()=>{
  assert.ok(mainScript.includes('NAVI_SPATIAL_REPAIR:'));
- assert.ok(mainScript.includes("JSON.stringify(compactCanvasPlan(projection,125))"));
+ assert.ok(mainScript.includes("fitSpatialMessage(head,'نقشه ردشده: ',projection)"));
  assert.ok(mainScript.includes('brain.mergeSpatialRevision(plan,extractVisualPlan(data))'));
  assert.ok(mainScript.includes('validateVisualPlan(revised)'));
  assert.ok(mainScript.includes('brain.validateSpatialPlan(revised)'));
  assert.ok(mainScript.includes('catch(error){plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);}'));
  assert.ok(mainScript.includes('await requestSpatialReview(plan,auth,userPrompt,[],story)'));
  assert.ok(mainScript.includes('depth,storyboardRole,parts,character,spatial:{placement,orientation,reason}'));
+});
+
+// Exercise the actual inline parser, validator, retry prompt and message budget,
+// rather than duplicating their implementation in the test fixture.
+const scenePlanHelpers=(()=>{
+ const take=(a,b)=>{const start=mainScript.indexOf(a),end=mainScript.indexOf(b,start);assert.ok(start>=0&&end>start,a);return mainScript.slice(start,end)};
+ const constants=mainScript.match(/const SCENE_ENTITY_LIMIT=[^;]+;/)[0];
+ const code=constants+'\n'+take('function extractVisualPlan(', '// Backend returns the provider diagnostic')+
+  take('function fitSpatialMessage(', '// The same isolated NAVI reviewer')+
+  take('function compactCanvasPlan(', 'function characterRendererContract()')+
+  take('function normalizeAnimalText(', 'const animalAliases=')+
+  take('function storyboardAssetKey(', 'function validateStoryboardCamera(');
+ return new Function('window',code+';return {extractVisualPlan,validateVisualPlan,makePlanRepairInstruction,fitSpatialMessage,validateStoryboardInventory,SCENE_ENTITY_LIMIT,STORYBOARD_ASSET_LIMIT}')( {NavaCanvasCompositionBrain:spatialApi} );
+})();
+function structuralFixture(count){
+ return {schema:'nava.visual.scene-plan.v1',subject:'workshop',composition:{viewpoint:'three-quarter'},entities:Array.from({length:count},(_,i)=>({id:'entity-'+i,name:'component '+i,kind:'object',visualDescription:'independent physical object',position:{x:50+i*25,y:400,width:100,height:100},depth:'middle',spatial:{placement:'environment',orientation:'horizontal',reason:'fixed'}})),relations:count>=2?[{subject:'entity-1',object:'entity-0',relation:'near'}]:[]};
+}
+test('scene plan diagnostics distinguish invalid JSON or schema, missing array and actual counts',()=>{
+ const {extractVisualPlan,validateVisualPlan,SCENE_ENTITY_LIMIT}=scenePlanHelpers;
+ const p=structuralFixture(11);
+ assert.equal(extractVisualPlan({reply:JSON.stringify({payload:{basePlan:p}})}).entities.length,11);
+ assert.equal(extractVisualPlan('prefix '+JSON.stringify({plan:p})+' suffix').entities.length,11);
+ assert.equal(extractVisualPlan({schema:p.schema,payload:{plan:p}}).entities.length,11);
+ assert.throws(()=>validateVisualPlan(extractVisualPlan({reply:'not JSON'})),/schema=.*JSON معتبر/);
+ assert.throws(()=>validateVisualPlan({schema:p.schema}),/آرایه entities/);
+ assert.throws(()=>validateVisualPlan(structuralFixture(0)),/فقط 0 جزء/);
+ assert.throws(()=>validateVisualPlan(structuralFixture(1)),/فقط 1 جزء/);
+ assert.doesNotThrow(()=>validateVisualPlan(p),'the old arbitrary ten-item limit no longer rejects a valid plan');
+ assert.doesNotThrow(()=>validateVisualPlan(structuralFixture(SCENE_ENTITY_LIMIT)));
+ assert.throws(()=>validateVisualPlan(structuralFixture(SCENE_ENTITY_LIMIT+1)),new RegExp('نقشه '+(SCENE_ENTITY_LIMIT+1)+' جزء'));
+});
+test('expanded capacity preserves every required asset independently rather than slicing inventory',()=>{
+ const {validateVisualPlan,validateStoryboardInventory,STORYBOARD_ASSET_LIMIT}=scenePlanHelpers;
+ const p=structuralFixture(STORYBOARD_ASSET_LIMIT+2);
+ const story={requiredAssets:p.entities.slice(2).map(e=>({name:e.name,kind:e.kind,reason:'needed in sequence'}))};
+ assert.equal(validateVisualPlan(p),p);
+ assert.equal(validateStoryboardInventory(story,p),p);
+ assert.throws(()=>validateStoryboardInventory(story,{...p,entities:p.entities.slice(0,-1)}),/موجودی پایه ناقص/);
+});
+test('full-plan repair sends the actual rejected reply and exact validation issue without losing required inventory',()=>{
+ const {makePlanRepairInstruction}=scenePlanHelpers;
+ const partial=structuralFixture(1),error=new Error('نقشه فقط 1 جزء واقعی دارد');
+ const story={title:'workshop',continuity:'same scene',requiredAssets:[{name:'specific essential item',kind:'object',reason:'used'}],scenes:[{id:'one',action:'prepare',visualPrompt:'room'},{id:'two',action:'use item',visualPrompt:'room'}]};
+ const message=makePlanRepairInstruction('نمای سه رخ',error,{reply:JSON.stringify(partial)},story);
+ for(const value of ['NAVI_PLAN_REPAIR','نقشه فقط 1 جزء','specific essential item','entity-0','"entityCount":1','nava.visual.scene-plan.v1','نمای سه رخ','"id":"two"'])assert.ok(message.includes(value),value);
+ assert.ok(message.length<=11800);
+ const malformed=makePlanRepairInstruction('موضوع',new Error('JSON معتبر نیست'),{reply:'the broken response'});
+ assert.ok(malformed.includes('the broken response'));assert.ok(malformed.includes('JSON معتبر نیست'));
+ const huge=makePlanRepairInstruction('موضوع',new Error('wrong schema'),{reply:'a'.repeat(50000)},story);
+ assert.ok(huge.length<=11800);assert.ok(huge.includes('[ادامه پاسخ طولانی حذف شد]'));
+});
+test('spatial message fitting preserves all entities, identifiers and relations even at larger capacity',()=>{
+ const {fitSpatialMessage,SCENE_ENTITY_LIMIT}=scenePlanHelpers;
+ const p=structuralFixture(SCENE_ENTITY_LIMIT);
+ p.entities.forEach(e=>{e.visualDescription='d'.repeat(300);e.spatial.orientation='o'.repeat(240);e.spatial.reason='r'.repeat(240)});
+ p.relations=Array.from({length:40},(_,i)=>({subject:'entity-'+(i%SCENE_ENTITY_LIMIT),object:'entity-'+((i+1)%SCENE_ENTITY_LIMIT),relation:'near',meaning:'m'.repeat(180)}));
+ const msg=fitSpatialMessage('header','نقشه: ',p),body=JSON.parse(msg.split('نقشه: ').at(-1));
+ assert.ok(msg.length<=11800);
+ assert.deepEqual(body.entities.map(e=>e.id),p.entities.map(e=>e.id));
+ assert.deepEqual(body.relations.map(r=>[r.subject,r.object,r.relation]),p.relations.map(r=>[r.subject,r.object,r.relation]));
 });
