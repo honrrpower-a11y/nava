@@ -3345,6 +3345,7 @@ async function requestOpenRouterModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
+        ...(isNaviVisualScenePlanRequest(contents) ? { response_format: { type: "json_object" } } : {}),
         // Keep hidden reasoning from consuming the visible completion budget
         // for graphic contracts and ordinary user-facing chat responses.
         ...(graphicTest || graphicDesignPlan || ordinaryChat ? { reasoning: { enabled: false } } : {}),
@@ -3506,6 +3507,7 @@ async function requestGroqModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
+        ...(isNaviVisualScenePlanRequest(contents) ? { response_format: { type: "json_object" } } : {}),
         ...(model === NAVI_GROQ_VISION_MODEL ? { reasoning_effort: "none" } : {}),
         max_completion_tokens: canvasCode || graphicDesignPlan ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
@@ -3596,6 +3598,7 @@ async function requestOllamaModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
+        ...(isNaviVisualScenePlanRequest(contents) ? { response_format: { type: "json_object" } } : {}),
         max_tokens: canvasCode || graphicDesignPlan ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
