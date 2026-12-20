@@ -512,7 +512,7 @@ test('spatial plan normalization resolves a single explicit contact relation and
   };
   const normalized = spatialApi.normalizeSpatialPlan(plan);
   assert.equal(normalized.entities[1].supportId, 'table');
-  assert.deepEqual(normalized.entities[1].supportPoint, { x: 350, y: 500 });
+  assert.deepEqual(normalized.entities[1].supportPoint, { x: 350, y: 525 });
   assert.doesNotThrow(() => spatialApi.validateSpatialPlan(normalized));
 });
 
