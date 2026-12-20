@@ -117,7 +117,7 @@ test('unextractable storyboard replies are normalized before the pipeline fails 
  assert.ok(mainScript.includes('const recoveryMessage=['));
  assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
  assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
- assert.ok(mainScript.includes("DESIGN_BUILD='1135'"));
+ assert.ok(mainScript.includes("DESIGN_BUILD='1136'"));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -379,14 +379,24 @@ test('storyboard process reports exact requiredAssets/input differences and repa
  assert.deepEqual(diagnostic.requiredWithoutInput,['اجاق گاز','آشپز']);
  assert.deepEqual(diagnostic.inputWithoutRequired,['میز کار']);
  assert.deepEqual(diagnostic.duplicateRequired,[]);
+ assert.deepEqual(diagnostic.actorsInRequired,['آشپز']);
+ assert.deepEqual(diagnostic.invalidSupports,[{name:'ماهیتابه',support:'اجاق گاز'}]);
  const guidance=motionModule.processRepairGuidance(story,'موجودی پایه باید دقیقاً تمام ورودی‌های تحلیل شده را داشته باشد.');
- for(const value of ['INITIAL_INVENTORY_REPAIR','اجاق گاز','آشپز','میز کار','process.inputs','process.actors','محصولات تازه'])assert.ok(guidance.includes(value),value);
+ for(const value of ['INITIAL_INVENTORY_REPAIR','اجاق گاز','آشپز','میز کار','process.inputs','process.actors','محصولات تازه','support','دست آشپز','fixed بودن دلیل حذف نیست'])assert.ok(guidance.includes(value),value);
  assert.throws(()=>motionModule.validateProcess(story),e=>/موجودی بدون ورودی متناظر: اجاق گاز، آشپز/.test(e.message)&&/ورودی بدون قلم موجودی: میز کار/.test(e.message));
  const valid=structuredClone(story);
  valid.requiredAssets=valid.requiredAssets.filter(a=>a.name!=='آشپز'&&a.name!=='اجاق گاز');
  valid.requiredAssets.push({name:'میز کار',kind:'surface',reason:'سطح قرارگیری ابزار'});
  valid.process.inputs[0].support='میز کار';
  assert.doesNotThrow(()=>motionModule.validateProcess(valid));
+ const invalidSupport=structuredClone(valid);
+ invalidSupport.process.inputs[0].support='دست آشپز';
+ assert.deepEqual(motionModule.processInventoryDiagnostics(invalidSupport).invalidSupports,[{name:'ماهیتابه',support:'دست آشپز'}]);
+ assert.throws(()=>motionModule.validateProcess(invalidSupport),/تکیه‌گاه نامعتبر برای ماهیتابه: دست آشپز/);
+ const heldTool=structuredClone(valid);
+ heldTool.process.inputs.push({name:'چاقو',state:'در دست آشپز',mobility:'movable',support:'آشپز'});
+ heldTool.requiredAssets.push({name:'چاقو',kind:'tool',reason:'برای برش مواد'});
+ assert.doesNotThrow(()=>motionModule.validateProcess(heldTool));
 });
 
 const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
