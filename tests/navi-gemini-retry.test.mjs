@@ -1196,3 +1196,33 @@ test("three-scene cooking motion recovers missing scenes without redrawing the b
   assert.throws(()=>successful.funcs.validateMotionCoverage(full([complete.scenes[0],complete.scenes[0],complete.scenes[2]]),ids),/تکراری/);
   assert.equal(successful.funcs.extractStoryboardMotion({reply:"NAVI plan: "+JSON.stringify(complete)}).scenes.length,3);
 });
+
+test("storyboard spatial repair and review have separate structured Gemini contracts", async ()=>{
+ const {buildNaviSpatialRevisionInstruction,buildNaviStoryboardSpatialReviewInstruction,normalizeNaviSpatialEntityIds}=await import("../modules/navi.js");
+ const ids=["room","chef","counter","stove","pan","egg","butter","bowl","spatula","plate"];
+ const patch={schema:"nava.visual.spatial-revision.v1",updates:[{id:"egg",supportPoint:{x:450,y:510}}],reply:"اصلاح شد"};
+ const review={schema:"nava.visual.spatial-review.v1",verdict:"revise",issues:["تکیه‌گاه ظرف نامعتبر است"],repairTarget:"base",assetIds:["egg"]};
+ const requests=[];
+ const opts={apiKey:"test-key",graphicDesignPlan:true,contents:[{role:"user",parts:[{text:"NAVI_SPATIAL_REPAIR: repair"}]}],fetchImpl:async(_url,init)=>{
+  const body=JSON.parse(init.body);requests.push(body);
+  const output=requests.length===1?patch:review;
+  return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(output)}]}}]}),{status:200});
+ }};
+ const result=await requestGemini({...opts,systemInstruction:buildNaviSpatialRevisionInstruction(ids),spatialRevisionEntityIds:ids});
+ const schema=requests[0].generationConfig.responseSchema;
+ assert.deepEqual(schema.required,["schema","updates"]);
+ assert.deepEqual(schema.properties.updates.items.properties.id.enum,ids);
+ assert.deepEqual(schema.properties.updates.items.required,["id"]);
+ assert.equal(schema.properties.updates.maxItems,10);
+ assert.deepEqual(JSON.parse(result.reply),patch);
+ assert.match(requests[0].systemInstruction.parts[0].text,/unchanged entities are retained/);
+ assert.equal(normalizeNaviSpatialEntityIds(["same","same"]),null);
+ assert.deepEqual(normalizeNaviSpatialEntityIds(ids),ids);
+ const checked=await requestGemini({...opts,systemInstruction:buildNaviStoryboardSpatialReviewInstruction(),storyboardSpatialReview:true});
+ assert.deepEqual(JSON.parse(checked.reply),review);
+ assert.deepEqual(requests[1].generationConfig.responseSchema.required,["schema","verdict","issues"]);
+ assert.deepEqual(requests[1].generationConfig.responseSchema.properties.repairTarget.enum,["base","motion","assets"]);
+ assert.match(requests[1].systemInstruction.parts[0].text,/actual pixels/);
+ await requestGemini({...opts,systemInstruction:"ordinary graphic plan"});
+ assert.equal(requests[2].generationConfig.responseSchema,undefined);
+});

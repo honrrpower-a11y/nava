@@ -198,6 +198,63 @@ function mergeSpatialRevision(plan,revision){
  });
  return {...plan,entities,relations:revision.relations,composition:{...plan.composition,viewpoint:revision.composition.viewpoint}};
 }
+// An explicit sparse correction is not an incomplete full map. Retain all
+// unmentioned data from the actual rejected map and require validation/review
+// of the resulting complete map. Never synthesize coordinates or identities.
+function mergeSpatialPatch(plan,patch){
+ if(patch?.schema!=='nava.visual.spatial-revision.v1'||!Array.isArray(plan?.entities)||!Array.isArray(patch.updates))throw Error('قرارداد اصلاح فضایی باید schema و آرایه updates معتبر داشته باشد.');
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),isObject=o=>o&&typeof o==='object'&&!Array.isArray(o);
+ const allowed=new Set(['id','position','depth','spatial','supportId','supportPoint','profile']);
+ const rootAllowed=new Set(['schema','updates','viewpoint','relations','reply']);
+ if(Object.keys(patch).some(k=>!rootAllowed.has(k)))throw Error('اصلاح فضایی فیلد خارج از قرارداد دارد.');
+ const ids=new Map(plan.entities.map(e=>[e.id,e])),updates=new Map();
+ for(const delta of patch.updates){
+  if(!isObject(delta)||!ids.has(delta.id)||updates.has(delta.id))throw Error('شناسه اصلاح فضایی ناشناخته یا تکراری است: '+String(delta?.id));
+  if(Object.keys(delta).some(k=>!allowed.has(k)))throw Error('اصلاح فضایی حق تغییر هویت یا فیلد خارج از قرارداد را ندارد: '+delta.id);
+  if(Object.keys(delta).length===1)throw Error('اصلاح فضایی بدون تغییر مشخص است: '+delta.id);
+  const old=ids.get(delta.id),next={...old};
+  if(own(delta,'position')){
+   const p=delta.position;
+   if(!isObject(p)||!['x','y','width','height'].every(k=>Number.isFinite(p[k]))||p.x<0||p.y<0||p.width<=0||p.height<=0||p.x+p.width>1000||p.y+p.height>1000)throw Error('کادر اصلاح شده معتبر نیست: '+delta.id);
+   next.position={x:p.x,y:p.y,width:p.width,height:p.height};
+  }
+  if(own(delta,'depth')){
+   if(!['background','back','middle','front'].includes(delta.depth))throw Error('عمق اصلاح شده معتبر نیست: '+delta.id);
+   next.depth=delta.depth;
+  }
+  if(own(delta,'spatial')){
+   const spatial=delta.spatial;
+   if(!isObject(spatial)||!['environment','supported','held','attached','contained','free'].includes(spatial.placement)||typeof spatial.orientation!=='string'||!spatial.orientation.trim()||typeof spatial.reason!=='string'||!spatial.reason.trim())throw Error('شرح کامل فضایی اصلاح شده معتبر نیست: '+delta.id);
+   next.spatial={placement:spatial.placement,orientation:spatial.orientation,reason:spatial.reason};
+  }
+  if(own(delta,'supportId')){
+   if(delta.supportId!==null&&(!ids.has(delta.supportId)||delta.supportId===delta.id))throw Error('تکیه‌گاه اصلاح شده معتبر نیست: '+delta.id);
+   next.supportId=delta.supportId;
+  }
+  if(own(delta,'supportPoint')){
+   const p=delta.supportPoint;
+   if(p!==null&&(!isObject(p)||!Number.isFinite(p.x)||!Number.isFinite(p.y)))throw Error('نقطه تماس اصلاح شده معتبر نیست: '+delta.id);
+   next.supportPoint=p===null?null:{x:p.x,y:p.y};
+  }
+  if(own(delta,'profile')){
+   if(!old.character||!['front','left','right'].includes(delta.profile))throw Error('جهت شخصیت اصلاح شده معتبر نیست: '+delta.id);
+   next.character={...old.character,profile:delta.profile};
+  }
+  updates.set(delta.id,next);
+ }
+ let composition=plan.composition,relations=plan.relations;
+ if(own(patch,'viewpoint')){
+  if(typeof patch.viewpoint!=='string'||!patch.viewpoint.trim())throw Error('زاویه دوربین اصلاح شده معتبر نیست.');
+  composition={...plan.composition,viewpoint:patch.viewpoint};
+ }
+ if(own(patch,'relations')){
+  if(!Array.isArray(patch.relations)||!patch.relations.length||patch.relations.some(r=>!isObject(r)||!ids.has(r.subject)||!ids.has(r.object)||typeof r.relation!=='string'||!r.relation.trim()))throw Error('روابط کامل اصلاح شده معتبر نیستند.');
+  relations=patch.relations.map(r=>({...r}));
+ }
+ const result={...plan,entities:plan.entities.map(e=>updates.get(e.id)||e),composition,relations};
+ if(JSON.stringify(result)===JSON.stringify(plan))throw Error('پاسخ اصلاح فضایی هیچ تغییر واقعی در نقشه نداد.');
+ return result;
+}
 function extractSpatialReview(value,depth=0){
  if(value==null||depth>16)return null;
  if(Array.isArray(value)){
@@ -297,5 +354,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.3',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,extractStoryboard,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.4',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,mergeSpatialPatch,extractStoryboard,validateSpatialReview});
 })(window);

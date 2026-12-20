@@ -63,7 +63,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </script>
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
-<script src="canvas-composition-brain.js?v=1.6.3"></script>
+<script src="canvas-composition-brain.js?v=1.6.4"></script>
 <script src="canvas-design-pipeline.js"></script>
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1123"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1126';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1127';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -411,10 +411,10 @@ function naviRequestError(response,data,fallback){
  return err;
 }
 // Reduce prose to fit the API budget, not the number of entities or relations.
-function fitSpatialMessage(head,label,projection){
+function fitSpatialMessage(head,label,projection,limit=11800){
  for(const maxString of [125,90,60,35]){
   const message=head+'\n'+label+JSON.stringify(compactCanvasPlan(projection,maxString));
-  if(message.length<=11800)return message;
+  if(message.length<=limit)return message;
  }
  throw Error('جزئیات نقشه برای پیام فضایی بیش از حد حجیم است؛ NAVI باید توصیف‌ها را کوتاه‌تر کند بدون حذف اجزای لازم.');
 }
@@ -436,11 +436,12 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,
   story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,180)}))):'',
   samples?'نمونه‌های واقعی به ترتیب تصاویر (زمان و نقاط گرفتن): '+JSON.stringify(samples):''
  ].filter(Boolean).join('\n');
- const message=fitSpatialMessage(head,'نقشه: ',projection);
+ const message=story?fitSpatialMessage(head,'نقشه: ',projection,23500):fitSpatialMessage(head,'نقشه: ',projection);
  // Up to three attachments: the vision fallback supports only three images.
  // Pair sample scenes side by side for longer storyboards, not by dropping any.
  let response=null,transportError=null;
- const requestBase={message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false};
+ const requestBase={message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(story?{graphicDesignPlan:true}:{})};
+ let lastRequest=requestBase;
  if(visual){
   // Vision review receives every scene, but mobile browsers and the Worker
   // can fail to send large base64 payloads. Retry with smaller JPEG tiles;
@@ -456,7 +457,8 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,
     images.push({mimeType:'image/jpeg',data:sample.toDataURL('image/jpeg',profile.quality).split(',')[1]});
    }
    try{
-    response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({...requestBase,images})});
+    lastRequest={...requestBase,images};
+    response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(lastRequest)});
     if(response.status!==413)break;
     transportError=new Error('حجم پیوست‌های بازبینی از حد مجاز سرویس بیشتر بود.');
     response=null;
@@ -467,14 +469,51 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,
   try{response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(requestBase)});}
   catch(error){throw Error('ارتباط با سرویس NAVI هنگام بازبینی نقشه برقرار نشد: '+String(error?.message||error));}
  }
- let data;try{data=await response.json()}catch(_){throw Error('پاسخ بازبینی فضایی قابل خواندن نیست.')}
- if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی فضایی NAVI ناموفق بود.');
- try{return window.NavaCanvasCompositionBrain.validateSpatialReview(data);}
- catch(error){
-  error.reviewResponse={httpStatus:response.status,keys:Object.keys(data||{}),payload:(()=>{try{return JSON.stringify(data).slice(0,7000)}catch(_){return String(data?.reply??data?.result??'')}})()};
-  throw error;
+ const reviewAttempts=[];
+ for(let attempt=0;attempt<(story?2:1);attempt++){
+  let data;try{data=await response.json()}catch(_){throw Error('پاسخ بازبینی فضایی قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی فضایی NAVI ناموفق بود.');
+  try{return window.NavaCanvasCompositionBrain.validateSpatialReview(data);}
+  catch(error){
+   error.reviewResponse={httpStatus:response.status,keys:Object.keys(data||{}),payload:(()=>{try{return JSON.stringify(data).slice(0,12000)}catch(_){return String(data?.reply??data?.result??'')}})()};
+   reviewAttempts.push({error:error.message,...error.reviewResponse});
+   // A negative verdict is real feedback, not a malformed response. Never
+   // retry it until it becomes a pass; the caller must repair actual issues.
+   if(error.spatialRejected||!story||attempt===1){
+    if(story)error.spatialDiagnostic={build:DESIGN_BUILD,stage:visual?'storyboard-rendered-spatial-review':'storyboard-base-spatial-review',error:error.message,story,basePlan:plan,attempts:reviewAttempts};
+    throw error;
+   }
+   const retryMessage=message+'\nپاسخ قبلی ساختار گزارش معتبر نداشت. همان نقشه و تصاویر پیوست را مستقل بررسی کن؛ فقط JSON schema، verdict، issues و در صورت رد شدن repairTarget و assetIds را تحویل بده.';
+   response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({...lastRequest,message:retryMessage})});
+  }
  }
+}
+function extractSpatialPatch(value,depth=0){
+ if(value==null||depth>12)return null;
+ if(typeof value==='object'){
+  if(value.schema==='nava.visual.spatial-revision.v1')return value;
+  if(Array.isArray(value)){for(const item of value){const found=extractSpatialPatch(item,depth+1);if(found)return found;}return null;}
+  for(const key of ['reply','content','text','data','result','output','response','patch','revision','spatialRevision','payload','parts','candidates','parsed','structuredContent']){
+   const found=extractSpatialPatch(value[key],depth+1);if(found)return found;
+  }
+  return null;
+ }
+ if(typeof value!=='string')return null;
+ const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+ if(!source||source.length>120000)return null;
+ try{return extractSpatialPatch(JSON.parse(source),depth+1)}catch(_){}
+ for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
+  let level=0,inString=false,escaped=false;
+  for(let end=start;end<source.length;end++){
+   const ch=source[end];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
+   if(ch==='"')inString=true;
+   if(ch==='{')level++;
+   else if(ch==='}'&&--level===0){try{const found=extractSpatialPatch(JSON.parse(source.slice(start,end+1)),depth+1);if(found)return found}catch(_){}break;}
+  }
+ }
+ return null;
 }
 // Repair malformed geometry using the actual rejected map, not a fresh
 // unrelated generation or a hard-coded layout. The model chooses all changes.
@@ -487,36 +526,42 @@ async function requestSpatialRevision(plan,error,auth,userPrompt,story=null){
  if(/گچ|chalk/i.test(feedback))targeted.push('گچ/ابزار نوشتن: در نقشه پایه روی لبه یا جای گچِ تخته و دور از بدن معلم قرار بگیرد؛ در صحنه نوشتن، دست باید از شانه به تخته برسد و گچ دقیقاً در دست و روی سطح تخته کار کند.');
  if(/کتاب|book|textbook/i.test(feedback))targeted.push('کتاب درسی: هنگام نگه‌داشتن، جلوی تنه در ارتفاع سینه تا شکم باشد؛ لبه بالایی پایین‌تر از چانه بماند و هیچ بخشی از قاب سر و صورت را نپوشاند. هر دو دست فقط اگر اندازه و کنش واقعاً لازم است کتاب را نگه دارند.');
  const taskRules=targeted.length?'قواعد اصلاح ویژه ایرادهای دیده‌شده: '+targeted.join(' '):'';
- let lastError=null,lastResponse=null;
+ let lastError=null,lastResponse=null;const attempts=[];
  for(let attempt=0;attempt<2;attempt++){
   const head=[
    'NAVI_SPATIAL_REPAIR: این نقشه واقعیِ ردشده خودت است. خطاها را با خواندن همین اعداد و روابط و فهم عملکرد واقعی اجزاء اصلاح کن؛ نقشه جدید با اشیاء متفاوت نساز.',
-   'فقط JSON با schema=nava.visual.scene-plan.v1 و ساختار {schema,composition:{viewpoint},entities:[{id,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,character:{profile}}],relations:[{subject,relation,object,meaning}]}. تمام entityهای موجود را دقیقاً یک‌بار و دقیقاً با همین ترتیب id برگردان: '+JSON.stringify(expectedIds)+'. هیچ entity را حذف، ادغام، تغییرنام یا اضافه نکن. هر entity باید position و depth و هر سه فیلد فضایی کامل داشته باشد؛ روابط کامل و viewpoint غیرخالی باشد.',
-   'نقشه پایه را از نو طراحی نکن؛ فقط هندسه، عمق، تماس و روابطی را تغییر بده که برای رفع خطا لازم‌اند. همه اجزاء و شناسه‌ها و ظاهر قبلی حفظ شوند. اگر تغییر لازم نیست، مقادیر قبلی همان جزء را تکرار کن. کادرها باید با کاراکتر و هدف واقعی هم‌تراز باشند.',
+   story?'قرارداد اصلاح فضایی: فقط یک JSON با schema=nava.visual.spatial-revision.v1 و updates آرایه تغییرات، و در صورت تغییر viewpoint یا relations. فقط اجزای نیازمند اصلاح را با id و فیلدهای فضایی تغییرکرده بنویس: position:{x,y,width,height}، depth، spatial:{placement,orientation,reason}، supportId، supportPoint:{x,y}، profile برای انسان. حذف support فقط با null صریح. اگر روابط تغییر کرد کل آرایه روابط را بده؛ در غیر این صورت relations را حذف کن. شناسه‌های مجاز: '+JSON.stringify(expectedIds)+'. اجزای ذکرنشده بدون تغییر از نقشه موجود حفظ می‌شوند.':'فقط JSON با schema=nava.visual.scene-plan.v1 و ساختار {schema,composition:{viewpoint},entities:[{id,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,character:{profile}}],relations:[{subject,relation,object,meaning}]}. تمام entityهای موجود را دقیقاً یک‌بار و دقیقاً با همین ترتیب id برگردان: '+JSON.stringify(expectedIds)+'. هیچ entity را حذف، ادغام، تغییرنام یا اضافه نکن. هر entity باید position و depth و هر سه فیلد فضایی کامل داشته باشد؛ روابط کامل و viewpoint غیرخالی باشد.',
+   'نقشه پایه را از نو طراحی نکن؛ فقط هندسه، عمق، تماس و روابطی را تغییر بده که برای رفع خطا لازم‌اند. همه اجزاء و شناسه‌ها و ظاهر قبلی حفظ شوند. اجزای بدون نیاز به تغییر در قرارداد updates ذکر نمی‌شوند؛ در قرارداد نقشه کامل مقادیر قبلی را تکرار کن. کادرها باید با کاراکتر و هدف واقعی هم‌تراز باشند.',
    'قانون دیدپذیری: هیچ شیء دستی نباید صورت یا سر را بپوشاند؛ کتاب و اشیای مطالعه جلوی تنه و پایین‌تر از چانه باشند. ابزار باید در سمت واقعیِ هدف کار و با مسیر آزاد دست قرار گیرد. اگر شیء در دست است، نقطه تماس دست/شیء واقعی و در محدوده مشترک کادرها باشد.',
    taskRules,
    spatialContractText(),
    'موضوع: '+String(userPrompt).slice(0,900),
    story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,120)}))):'',
    'خطاهای دقیق بازبینی: '+feedback.slice(0,900),
-   attempt&&lastResponse?'پاسخ ناقص قبلی: '+JSON.stringify(lastResponse).slice(0,1800)+'\nاین بار همه idهای فهرست‌شده را کامل و به همان ترتیب برگردان.':''
+   attempt&&lastError?'خطای دقیق آخرین اصلاح: '+String(lastError.message||lastError).slice(0,1500):'',
+   attempt&&lastResponse?'پاسخ واقعی اصلاح قبلی (داده): '+JSON.stringify(lastResponse).slice(0,3200):''
   ].filter(Boolean).join('\n');
-  const message=fitSpatialMessage(head,'نقشه ردشده: ',projection);
+  const message=story?fitSpatialMessage(head,'نقشه ردشده: ',projection,23800):fitSpatialMessage(head,'نقشه ردشده: ',projection);
   if(story)setStoryboardStatus('NAVI در حال اصلاح مختصات، فاصله از صورت و تماس‌های نقشه خودش است...');
   else setStatus('NAVI در حال اصلاح مختصات، فاصله از صورت و تماس‌های نقشه خودش است...');
-  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(story?{graphicDesignPlan:true}:{})})});
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(story?{graphicDesignPlan:true,spatialRevisionEntityIds:expectedIds}:{})})});
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ اصلاح فضایی قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw naviRequestError(response,data,'اصلاح نقشه فضایی NAVI ناموفق بود.');
   lastResponse=data.reply??data;
+  const patch=story?extractSpatialPatch(data):null,raw=patch||extractVisualPlan(data);
+  const record={provider:data.provider??null,schema:raw?.schema??null,receivedIds:Array.isArray(raw?.updates)?raw.updates.map(e=>e?.id):Array.isArray(raw?.entities)?raw.entities.map(e=>e?.id):null,rawReply:(typeof lastResponse==='string'?lastResponse:JSON.stringify(lastResponse)).slice(0,20000)};
+  attempts.push(record);
   try{
-   const raw=extractVisualPlan(data);
-   const revised=brain.normalizeSpatialPlan(brain.mergeSpatialRevision(plan,raw));
+   if(!raw)throw Error('پاسخ اصلاح فضایی JSON قابل استخراج ندارد.');
+   const revised=brain.normalizeSpatialPlan(patch?brain.mergeSpatialPatch(plan,patch):brain.mergeSpatialRevision(plan,raw));
    validateVisualPlan(revised);brain.validateSpatialPlan(revised);
    return revised;
-  }catch(revisionError){lastError=revisionError;if(revisionError.providerLimited)throw revisionError;}
+  }catch(revisionError){lastError=revisionError;record.error=revisionError.message;if(revisionError.providerLimited)throw revisionError;}
  }
- throw Error('NAVI اصلاح فضایی کامل را پس از دو تلاش تحویل نداد: '+(lastError?.message||'پاسخ ناقص بود.'));
+ const failure=Error('NAVI اصلاح فضایی معتبر را پس از دو تلاش تحویل نداد: '+(lastError?.message||'پاسخ ناقص بود.'));
+ failure.spatialDiagnostic={build:DESIGN_BUILD,stage:'storyboard-spatial-revision',error:failure.message,originalIssue:feedback,expectedEntityIds:expectedIds,story,basePlan:plan,attempts};
+ throw failure;
 }
 async function approveSpatialPlan(plan,auth,userPrompt,story=null){
  const brain=window.NavaCanvasCompositionBrain;
@@ -1818,7 +1863,7 @@ async function requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection=
     validateStoryboardInventory(story,approved);
     StoryMotion.bindProcessBase(story,approved,storyboardSpriteEntities(approved));
     return approved;
-  }catch(e){if(e.providerLimited)throw e;if(e.baseReviewStage)throw Error('اصلاح بازبینی نقشه پایه هنوز تأیید نشد: '+e.message);error=e;rejectedResponse=data;}
+  }catch(e){if(e.providerLimited||e.spatialDiagnostic)throw e;if(e.baseReviewStage){e.message='اصلاح بازبینی نقشه پایه هنوز تأیید نشد: '+e.message;throw e;}error=e;rejectedResponse=data;}
  }
  throw Error('نقشه پایه معتبر ساخته نشد: '+error?.message);
 }
@@ -2118,7 +2163,7 @@ buildStoryboard.addEventListener('click',async()=>{
   }
  }catch(error){
   if(lastDraft&&!storyboardApproved){showDraft(lastDraft,false,error);setStoryboardVideoStatus('پیش‌نمایش هنوز تأیید فضایی نشده؛ خروجی نهایی غیرفعال است.','error');}
-  if(error.motionDiagnostic)storyboardContract.textContent=JSON.stringify(error.motionDiagnostic,null,2);
+  if(error.motionDiagnostic||error.spatialDiagnostic)storyboardContract.textContent=JSON.stringify(error.motionDiagnostic||error.spatialDiagnostic,null,2);
   makeStoryboardVideo.disabled=!storyboardApproved||storyboardImageFrames.length<2;
   const ready=lastDraft?' پیش‌نمایش آخرین تلاش برای بررسی قابل مشاهده است؛ هنوز تأیید نشده.':'';
   setStoryboardStatus((error.providerLimited?storyLimitMessage(error):error.message||'ساخت توالی صحنه‌ها ناموفق بود.')+ready+' [نسخه '+DESIGN_BUILD+']','error');

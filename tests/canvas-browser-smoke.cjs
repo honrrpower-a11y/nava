@@ -355,6 +355,7 @@ async function main(){
   const brokenStoryPlan=structuredClone(fixedPlan);
   delete brokenStoryPlan.entities[0].spatial;
   brokenStoryPlan.entities.find(e=>e.id==='seedling').supportPoint={x:999,y:0};
+  const storySpatialPatch={schema:'nava.visual.spatial-revision.v1',updates:[{id:fixedPlan.entities[0].id,spatial:fixedPlan.entities[0].spatial},{id:'seedling',supportPoint:storySeed.supportPoint}]};
   const movement=(id,x0,x1,extra={})=>({id,assetMotions:[{id:'seedling',keyframes:[{t:0,x:x0,y:510,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:510}],...extra}],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:x0,y:510},{t:1,x:x1,y:510}]}],grips:[]});
   const motionPlan={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[
    {...movement('step-1',380,470),grips:[{actorId:'gardener',hand:'leftHand',assetId:'seedling',u:0,v:0}]},
@@ -366,7 +367,7 @@ async function main(){
   const outline={schema:'nava.visual.storyboard.v1',title:'Plant a seedling',continuity:'SUBJECT_BIBLE gardener with fixed identity. ENVIRONMENT_BIBLE garden and ground. VISUAL_STYLE eye-level illustrated scene.',requiredAssets:fixedPlan.requiredAssets,scenes:[{id:'step-1',title:'Pick up',action:'Pick up seedling',visualPrompt:'Gardener picks up seedling from the ground in the garden.'},{id:'step-2',title:'Carry',action:'Carry seedling',visualPrompt:'Gardener carries the seedling to the planting site.'},{id:'step-3',title:'Plant',action:'Plant seedling',visualPrompt:'Gardener places seedling in the soil, visibly planted.'}],process:{goal:'Plant seedling',actors:['gardener'],inputs:[{name:'seedling',state:'dry',mobility:'movable',support:null}],created:[],steps:[{id:'step-1',uses:['gardener','seedling'],changes:['seedling'],end:[{name:'seedling',state:'dry',visible:true,support:null}]},{id:'step-2',uses:['gardener','seedling'],changes:['seedling'],end:[{name:'seedling',state:'dry',visible:true,support:null}]},{id:'step-3',uses:['gardener','seedling'],changes:['seedling'],end:[outcome]}],outputs:[outcome]}};
   motionPlan.scenes.forEach(scene=>{scene.assetMotions[0].supportId=null;});
   const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(250,500,220,185,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(750,500,220,185,0,0,Math.PI*2);ctx.fill();';
-  const setupStory=async(failure=null,plans=[missingEntitiesPlan,brokenStoryPlan,fixedPlan,motionPlan],options={})=>evaluate(`(()=>{
+  const setupStory=async(failure=null,plans=[missingEntitiesPlan,brokenStoryPlan,storySpatialPatch,motionPlan],options={})=>evaluate(`(()=>{
    window.fixturePlans=${JSON.stringify(plans)};window.fixtureOutline=${JSON.stringify(outline)};
    window.fixtureCodeSequence=${JSON.stringify([background,atlasCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};window.fixtureRejectVisual=${options.rejectVisual||0};window.fixtureRepairTarget=${JSON.stringify(options.repairTarget||null)};
    document.querySelector('#storyPrompt').value=${JSON.stringify(storyPrompt)};
@@ -376,7 +377,7 @@ async function main(){
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
   const storyResult=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,frames:document.querySelectorAll('.story-frame').length,total:Number(document.querySelector('#storyboardSeek').max),requests:window.requests.length,codeCalls:window.codeCalls,outlines:window.requests.filter(r=>r.graphicDesignPlan).length,preview:!document.querySelector('#lockedTimeline').hidden}))()`);
   assert.equal(storyResult.frames,3,JSON.stringify(storyResult));assert.equal(storyResult.total,12);
-  assert.equal(storyResult.requests,10,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,6);assert.equal(storyResult.preview,true);
+  assert.equal(storyResult.requests,10,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,8);assert.equal(storyResult.preview,true);
   const repairedStory=await checkRepair();
   assert.equal(repairedStory.storyMode,true);assert.equal(repairedStory.review,true);assert.equal(repairedStory.isolated,true);
   assert.deepEqual(repairedStory.prior.entities.find(e=>e.id==='seedling').supportPoint,{x:999,y:0});

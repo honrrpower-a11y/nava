@@ -111,7 +111,7 @@ test('unextractable storyboard replies are normalized before the pipeline fails 
  assert.ok(mainScript.includes('const recoveryMessage=['));
  assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
  assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
- assert.ok(mainScript.includes("DESIGN_BUILD='1126'"));
+ assert.ok(mainScript.includes("DESIGN_BUILD='1127'"));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -701,4 +701,77 @@ test('spatial message fitting preserves all entities, identifiers and relations 
  assert.ok(msg.length<=11800);
  assert.deepEqual(body.entities.map(e=>e.id),p.entities.map(e=>e.id));
  assert.deepEqual(body.relations.map(r=>[r.subject,r.object,r.relation]),p.relations.map(r=>[r.subject,r.object,r.relation]));
+});
+
+test('eight-asset cooking storyboard repairs only changed geometry, preserves identities, and requires independent review',async()=>{
+ const schema='nava.visual.scene-plan.v1',patchSchema='nava.visual.spatial-revision.v1';
+ const source=(a,b)=>{const start=mainScript.indexOf(a),end=mainScript.indexOf(b,start);assert.ok(start>=0&&end>start,a);return mainScript.slice(start,end)};
+ const code=mainScript.match(/const SCENE_ENTITY_LIMIT=[^;]+;/)[0]+source('function spatialContractText()', 'function makeAnalysisInstruction(')+source('function extractVisualPlan(', 'async function requestNaviAnalysis(')+source('function compactCanvasPlan(', 'function characterRendererContract()');
+ const environment={id:'room',name:'آشپزخانه',kind:'environment',visualDescription:'room',position:{x:0,y:0,width:1000,height:1000},depth:'background',spatial:{placement:'environment',orientation:'upright',reason:'room'}};
+ const counter={id:'counter',name:'پیشخوان',kind:'object',visualDescription:'counter',position:{x:100,y:500,width:800,height:400},depth:'middle',spatial:{placement:'environment',orientation:'horizontal',reason:'fixed work surface'}};
+ const support=(id,name,x,w)=>({id,name,kind:'object',visualDescription:name,position:{x,y:470,width:w,height:80},depth:'front',spatial:{placement:'supported',orientation:'horizontal',reason:'on counter'},supportId:'counter',supportPoint:{x:x+w/2,y:520}});
+ const chef={id:'chef',name:'آشپز',kind:'person',visualDescription:'chef',position:{x:340,y:80,width:320,height:810},depth:'middle',spatial:{placement:'supported',orientation:'upright',reason:'standing'},supportId:'room',supportPoint:{x:500,y:880},character:{profile:'front',shirtColor:'#123456'},parts:['head','body']};
+ const assets=[counter,support('stove','اجاق‌گاز',180,190),support('pan','ماهیتابه',180,95),support('egg','تخم‌مرغ',390,55),support('butter','کره',455,65),support('bowl','کاسه',535,90),support('spatula','کاردک',640,65),support('plate','بشقاب',720,100)];
+ // All eight distinct physical assets plus the actor and room must remain.
+ const good={schema,subject:'پخت نیمرو',composition:{viewpoint:'front',lighting:'day'},entities:[environment,chef,...assets],relations:[{subject:'chef',relation:'on',object:'room'},...assets.slice(1).map(e=>({subject:e.id,object:'counter',relation:'on'}))],requiredAssets:assets.map(e=>({name:e.name,kind:e.kind})),storyboard:true};
+ const bad=structuredClone(good);
+ bad.entities.find(e=>e.id==='egg').supportPoint={x:999,y:50};
+ delete bad.entities.find(e=>e.id==='pan').spatial;
+ const story={title:'پخت نیمرو',requiredAssets:good.requiredAssets,process:{goal:'پخت و سرو نیمرو',actors:['آشپز']},scenes:['s1','s2','s3','s4'].map((id,i)=>({id,action:['ذوب کره','شکستن تخم‌مرغ','پخت','سرو'][i]}))};
+ const correction={schema:patchSchema,updates:[{id:'egg',supportPoint:good.entities.find(e=>e.id==='egg').supportPoint},{id:'pan',spatial:good.entities.find(e=>e.id==='pan').spatial}]};
+ const pass={schema:'nava.visual.spatial-review.v1',verdict:'pass',issues:[]};
+ const reply=raw=>({success:true,reply:typeof raw==='string'?raw:JSON.stringify(raw),provider:{name:'gemini'}});
+ const create=replies=>{
+  const calls=[];
+  const fetch=async(_url,init)=>{calls.push(JSON.parse(init.body));const data=replies[calls.length-1];assert.ok(data,'unexpected extra model call');return {status:200,ok:true,json:async()=>data};};
+  const funcs=new Function('window','fetch','API','DESIGN_BUILD','setStatus','setStoryboardStatus',code+';return {requestSpatialRevision,approveSpatialPlan,requestSpatialReview,extractSpatialPatch}')({NavaCanvasCompositionBrain:spatialApi},fetch,'https://example.invalid','1127',()=>{},()=>{});
+  return {calls,...funcs};
+ };
+ const before=JSON.stringify(bad);
+ // Reproduce the reported old failure: a partial response labelled full map.
+ const incomplete={schema,composition:{viewpoint:'front'},entities:[good.entities.find(e=>e.id==='egg')],relations:good.relations};
+ const run=create([reply(incomplete),reply(correction),reply(pass)]);
+ const final=await run.approveSpatialPlan(bad,'fixture-token','پخت نیمرو',story);
+ assert.equal(run.calls.length,3);
+ assert.deepEqual(run.calls[0].spatialRevisionEntityIds,good.entities.map(e=>e.id));
+ assert.ok(run.calls[0].graphicDesignPlan&&run.calls[0].message.startsWith('NAVI_SPATIAL_REPAIR:'));
+ assert.match(run.calls[1].message,/خطای دقیق آخرین اصلاح/);
+ assert.match(run.calls[1].message,/NAVI اصلاح کامل نقشه فضایی را تحویل نداد/);
+ assert.match(run.calls[2].message,/^NAVI_SPATIAL_REVIEW:/);
+ assert.ok(run.calls[2].graphicDesignPlan);
+ assert.deepEqual(final.entities,good.entities);
+ assert.deepEqual(final.requiredAssets,good.requiredAssets);
+ assert.equal(final.spatialReviewed,true);
+ assert.equal(JSON.stringify(bad),before);
+ assert.doesNotThrow(()=>spatialApi.validateSpatialPlan(final));
+ // Explicit patch after a real semantic revise still requires another review.
+ const semantic=create([reply({schema:pass.schema,verdict:'revise',issues:['جهت آشپز اصلاح شود']}),reply({schema:patchSchema,updates:[{id:'chef',profile:'left'}]}),reply(pass)]);
+ const moved=await semantic.approveSpatialPlan(good,'fixture-token','پخت نیمرو',story);
+ assert.equal(semantic.calls.length,3);
+ assert.equal(moved.entities.find(e=>e.id==='chef').character.profile,'left');
+ assert.equal(moved.entities.find(e=>e.id==='chef').character.shirtColor,'#123456');
+ // A plain conversational approval is retried once, not accepted.
+ const malformedReview=create([reply('همه چیز خوب است'),reply(pass)]);
+ await malformedReview.requestSpatialReview(good,'fixture-token','پخت نیمرو',[],story);
+ assert.equal(malformedReview.calls.length,2);
+ const invalidReview=create([reply('خوب است'),reply('تأیید شد')]);
+ await assert.rejects(invalidReview.requestSpatialReview(good,'fixture-token','پخت نیمرو',[],story),e=>e.spatialDiagnostic.attempts.length===2);
+ // A partial patch that does not resolve actual issues must still fail validation.
+ const half={schema:patchSchema,updates:[correction.updates[0]]};
+ const failed=create([reply(half),reply(half)]);
+ await assert.rejects(failed.approveSpatialPlan(bad,'fixture-token','پخت نیمرو',story),e=>{
+  assert.equal(e.spatialDiagnostic.stage,'storyboard-spatial-revision');
+  assert.equal(e.spatialDiagnostic.attempts.length,2);
+  assert.match(e.spatialDiagnostic.attempts[0].error,/ماهیتابه/);
+  assert.equal(e.spatialDiagnostic.expectedEntityIds.length,10);
+  assert.ok(e.spatialDiagnostic.attempts[0].rawReply.includes('egg'));
+  return true;
+ });
+ assert.equal(failed.calls.length,2);
+ assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'fake',depth:'front'}]}),/شناسه/);
+ assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'egg',name:'other'}]}),/هویت/);
+ assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'egg',depth:'front'},{id:'egg',depth:'middle'}]}),/تکراری/);
+ assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[]}),/هیچ تغییر واقعی/);
+ assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'egg',position:{x:-2,y:0,width:20,height:20}}]}),/کادر/);
+ assert.equal(run.extractSpatialPatch({reply:'prefix '+JSON.stringify(correction)+' suffix'}).schema,patchSchema);
 });
