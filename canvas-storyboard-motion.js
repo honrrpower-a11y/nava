@@ -329,11 +329,10 @@ function alphaBounds(canvas,box={x:0,y:0,width:canvas.width,height:canvas.height
 function validateAtlasIsolation(atlas,slots){
  const w=atlas.width,h=atlas.height,allowed=new Uint8Array(w*h),pixels=atlas.getContext('2d').getImageData(0,0,w,h).data;
  for(const {position:p} of slots){
-  const left=Math.max(0,Math.floor(p.x)-2),right=Math.min(w,Math.ceil(p.x+p.width)+2),top=Math.max(0,Math.floor(p.y)-2),bottom=Math.min(h,Math.ceil(p.y+p.height)+2);
+  const left=Math.max(0,Math.floor(p.x)),right=Math.min(w,Math.ceil(p.x+p.width)),top=Math.max(0,Math.floor(p.y)),bottom=Math.min(h,Math.ceil(p.y+p.height));
   for(let y=top;y<bottom;y++)allowed.fill(1,y*w+left,y*w+right);
  }
- let outside=0;
- for(let i=0;i<allowed.length;i++)if(!allowed[i]&&pixels[i*4+3]>16&&++outside>16)throw Error('اطلس در فاصله شفاف بیرون کادر اشیاء پیکسل ناخواسته دارد؛ فقط داخل کادر هر دارایی رسم کن.');
+ for(let i=0;i<allowed.length;i++)if(!allowed[i]&&pixels[i*4+3]>0)throw Error('اطلس در فاصله شفاف بیرون کادر اشیاء پیکسل ناخواسته دارد؛ فقط داخل کادر هر دارایی رسم کن.');
  return true;
 }
 function cutSprite(atlas,slot){

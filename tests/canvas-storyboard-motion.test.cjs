@@ -107,7 +107,7 @@ test('atlas isolation accepts solid rectangular assets but rejects pixels outsid
  const slots=[{position:{x:10,y:20,width:40,height:30}}];
  for(let y=20;y<50;y++)for(let x=10;x<50;x++)pixels[(y*100+x)*4+3]=255;
  assert.equal(M.validateAtlasIsolation(atlas,slots),true);
- for(let y=70;y<75;y++)for(let x=70;x<75;x++)pixels[(y*100+x)*4+3]=255;
+ pixels[(20*100+9)*4+3]=255;
  assert.throws(()=>M.validateAtlasIsolation(atlas,slots),/اطلس/);
 });
 
