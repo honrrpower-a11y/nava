@@ -245,7 +245,7 @@ function isStoryboardShape(value){
  // field. The page has dedicated repair steps for missing scene fields,
  // continuity and process details; rejecting them here made repair unreachable.
  const hasStoryEvidence=('continuity'in value)||('requiredAssets'in value)||('process'in value)||
-  scenes.some(scene=>scene&&typeof scene==='object'&&['id','title','action','visualPrompt','description'].some(key=>typeof scene[key]==='string'&&scene[key].trim()));
+  scenes.some(scene=>scene&&typeof scene==='object'&&['action','visualPrompt','description'].some(key=>typeof scene[key]==='string'&&scene[key].trim()));
  return hasStoryEvidence;
 }
 function extractStoryboard(value,depth=0,seen=new WeakSet(),budget={count:0}){
