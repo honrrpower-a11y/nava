@@ -1307,3 +1307,131 @@ test("process revision contract keeps actors separate from one-to-one physical i
   assert.equal(schema.properties.process.properties.actors.uniqueItems, undefined, "Gemini responseSchema must omit unsupported uniqueItems; client validation enforces uniqueness");
   assert.equal(schema.properties.process.properties.inputs.minItems, 1);
 });
+
+
+test("Ollama Cloud sends an OpenAI-compatible request and parses a valid response", async () => {
+  let requestUrl = "";
+  let requestInit;
+  const fetchImpl = async (url, init) => {
+    requestUrl = String(url);
+    requestInit = init;
+    return new Response(JSON.stringify({
+      choices: [{ message: { role: "assistant", content: JSON.stringify({ reply: "پاسخ Ollama" }) }, finish_reason: "stop" }]
+    }), { status: 200, headers: { "Content-Type": "application/json", "x-request-id": "ollama-test-1" } });
+  };
+  const result = await requestGemini({
+    ollamaApiKey: "test-ollama-key",
+    ollamaModel: "deepseek-v4.1-flash",
+    systemInstruction: "Return JSON.",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl
+  });
+  assert.equal(requestUrl, "https://ollama.com/v1/chat/completions");
+  assert.equal(requestInit.headers.Authorization, "Bearer test-ollama-key");
+  assert.equal(JSON.parse(requestInit.body).model, "deepseek-v4.1-flash");
+  assert.equal(result.reply, "پاسخ Ollama");
+  assert.deepEqual(result.provider, { name: "ollama", model: "deepseek-v4.1-flash" });
+});
+
+test("Ollama Cloud classifies authentication failures separately from generic provider errors", async () => {
+  const fetchImpl = async () => new Response(JSON.stringify({
+    error: { code: "unauthorized", message: "invalid API key" }
+  }), { status: 401, headers: { "Content-Type": "application/json", "x-request-id": "ollama-auth-1" } });
+  await assert.rejects(requestGemini({
+    ollamaApiKey: "test-key",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl
+  }), error => {
+    assert.equal(error.provider, "ollama");
+    assert.equal(error.httpStatus, 401);
+    assert.equal(error.providerCode, "unauthorized");
+    assert.equal(error.providerRequestId, "ollama-auth-1");
+    assert.equal(classifyNaviGeminiError(error).code, "OLLAMA_AUTH_CONFIG");
+    return true;
+  });
+});
+
+test("Ollama Cloud distinguishes non-JSON success responses from malformed response shapes", async () => {
+  const nonJsonFetch = async () => new Response("<html>gateway unavailable</html>", {
+    status: 200, headers: { "Content-Type": "text/html" }
+  });
+  await assert.rejects(requestGemini({
+    ollamaApiKey: "test-key",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl: nonJsonFetch
+  }), error => {
+    assert.equal(error.providerCode, "NON_JSON_RESPONSE");
+    assert.equal(error.providerResponseFormat, "text/html");
+    assert.equal(classifyNaviGeminiError(error).code, "OLLAMA_INVALID_RESPONSE");
+    return true;
+  });
+
+  const wrongShapeFetch = async () => new Response(JSON.stringify({ message: "not OpenAI compatible" }), {
+    status: 200, headers: { "Content-Type": "application/json" }
+  });
+  await assert.rejects(requestGemini({
+    ollamaApiKey: "test-key",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl: wrongShapeFetch
+  }), error => {
+    assert.equal(error.providerCode, "INVALID_RESPONSE_SHAPE");
+    assert.match(error.providerMessage, /choices\[0\]/);
+    assert.equal(classifyNaviGeminiError(error).code, "OLLAMA_RESPONSE_SHAPE");
+    return true;
+  });
+});
+
+test("Ollama Cloud classifies empty content, truncation, timeout and network failures precisely", async () => {
+  const emptyFetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: "" }, finish_reason: "stop" }] }), {
+    status: 200, headers: { "Content-Type": "application/json" }
+  });
+  await assert.rejects(requestGemini({
+    ollamaApiKey: "test-key",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl: emptyFetch
+  }), error => {
+    assert.equal(error.providerCode, "EMPTY_RESPONSE");
+    assert.equal(classifyNaviGeminiError(error).code, "OLLAMA_EMPTY_RESPONSE");
+    return true;
+  });
+
+  const truncatedFetch = async () => new Response(JSON.stringify({ choices: [{
+    message: { content: JSON.stringify({ reply: "نقشه ناقص" }) }, finish_reason: "length"
+  }] }), { status: 200, headers: { "Content-Type": "application/json" } });
+  await assert.rejects(requestGemini({
+    ollamaApiKey: "test-key",
+    videoPlan: true,
+    contents: [{ role: "user", parts: [{ text: "Build a plan" }] }],
+    fetchImpl: truncatedFetch
+  }), error => {
+    assert.equal(error.providerCode, "OUTPUT_TRUNCATED");
+    assert.equal(classifyNaviGeminiError(error).code, "OLLAMA_OUTPUT_TRUNCATED");
+    return true;
+  });
+
+  const timeoutFetch = async () => {
+    const error = new Error("request aborted");
+    error.name = "AbortError";
+    throw error;
+  };
+  await assert.rejects(requestGemini({
+    ollamaApiKey: "test-key",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl: timeoutFetch
+  }), error => {
+    assert.equal(error.providerCode, "OLLAMA_TIMEOUT");
+    assert.equal(classifyNaviGeminiError(error).code, "OLLAMA_TIMEOUT");
+    return true;
+  });
+
+  const networkFetch = async () => { throw new TypeError("fetch failed"); };
+  await assert.rejects(requestGemini({
+    ollamaApiKey: "test-key",
+    contents: [{ role: "user", parts: [{ text: "سلام" }] }],
+    fetchImpl: networkFetch
+  }), error => {
+    assert.equal(error.providerCode, "OLLAMA_NETWORK_ERROR");
+    assert.equal(classifyNaviGeminiError(error).code, "OLLAMA_NETWORK_ERROR");
+    return true;
+  });
+});
