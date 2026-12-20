@@ -198,3 +198,14 @@ test('grip hand pose wraps the exact transformed contact point and faces the act
  const centered=M.gripHandPose(held,{...grip,u:0,v:0},.5,shoulder);
  assert.ok(Number.isFinite(centered.angle),'center contact derives a stable facing direction from the shoulder');
 });
+
+test('invalid process supports report the exact rejected name and retry with the only canonical support entities',()=>{
+ const story=processFixture();
+ story.process.inputs[0].support='سطح اجاق';
+ assert.throws(()=>M.validateProcess(story),error=>error.message.includes('سطح اجاق')&&error.message.includes('piece')&&error.message.includes('bench'));
+ const guidance=M.processRepairGuidance(story,'تکیه‌گاه نامعتبر برای piece: سطح اجاق');
+ assert.ok(guidance.includes('"piece","bench"'));
+ assert.ok(guidance.includes('دقیقاً با یکی از نام‌های مجاز'));
+ assert.ok(guidance.includes('شیء والد'));
+ assert.ok(guidance.includes('requiredAssets و process.inputs'));
+});

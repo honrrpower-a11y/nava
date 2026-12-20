@@ -10,6 +10,10 @@ const surface=(w=SIZE,h=SIZE)=>{const c=new OffscreenCanvas(w,h);return c};
  * can supply a missing input, decide an action, or invent an output. */
 const processKey=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]/gu,'');
 const nonempty=v=>typeof v==='string'&&v.trim().length>0;
+function processRepairGuidance(story,error){
+ const p=story?.process||{},allowed=[...(p.actors||[]),...(p.inputs||[]).map(a=>a.name)].filter(nonempty);
+ return ['PROCESS_SUPPORT_REPAIR: تحلیل فرایند قبلی را اصلاح کن، نه اینکه آن را حذف یا از نو با موضوع دیگری جایگزین کنی.','خطای اعتبارسنجی دقیق: '+String(error||'تکیه‌گاه نامعتبر است').slice(0,500),'نام‌های مجاز و دقیق برای فیلد support (فقط همین نام‌ها): '+JSON.stringify(allowed),'هر support غیر null باید دقیقاً با یکی از نام‌های مجاز بالا برابر باشد؛ نام تازه، مترادف، بخش داخلی یا توصیف سطح تماس را به‌عنوان support ننویس. اگر تکیه‌گاه یک سطح/بخشِ متعلق به یک شیء مستقل است و خودش در inputs نیست، نام همان شیء والد را به‌کار ببر. اگر آن سطح واقعاً یک شیء مستقل جداگانه است، آن را هم‌زمان و با همان نام دقیق به requiredAssets و process.inputs اضافه کن. null فقط وقتی مجاز است که واقعاً تکیه‌گاه فیزیکی مستقلی وجود نداشته باشد.','نام هر input باید دقیقاً با یک requiredAssets برابر باشد؛ همه ارجاعات support در inputs، steps.end و outputs باید به همین نام‌های مجاز اشاره کنند. سایر بخش‌های درست تحلیل، ترتیب مراحل و هویت موجودیت‌ها را حفظ کن.','تحلیل قبلی برای اصلاح: '+JSON.stringify({requiredAssets:story?.requiredAssets,process:p})].join('\\n');
+}
 function validateProcess(story){
  const p=story?.process;
  if(!p||!nonempty(p.goal)||!Array.isArray(p.actors)||!Array.isArray(p.inputs)||!Array.isArray(p.created)||!Array.isArray(p.steps)||!Array.isArray(p.outputs)||!p.outputs.length)throw Error('تحلیل فرایند NAVI باید هدف، بازیگران، ورودی‌ها، مراحل و خروجی قابل مشاهده را مشخص کند.');
@@ -30,7 +34,7 @@ function validateProcess(story){
   if(!a||!nonempty(a.name)||!sceneIds.includes(a.scene))fail('دارایی تازه باید نام و مرحله پیدایش داشته باشد.');
   created.set(register(a.name,a),sceneIds.indexOf(a.scene));
  }
- const checkSupport=(a,allowed)=>{if(a.support!==null&&(!nonempty(a.support)||!allowed.has(processKey(a.support))||processKey(a.support)===processKey(a.name)))fail('تکیه‌گاه نامعتبر برای '+a.name);};
+ const checkSupport=(a,allowed)=>{if(a.support===null)return;const key=processKey(a.support);if(!nonempty(a.support)||!allowed.has(key)||key===processKey(a.name)){const candidates=[...allowed].map(k=>names.get(k)?.name||p.actors.find(n=>processKey(n)===k)||k).join('، ');fail('تکیه‌گاه نامعتبر برای '+a.name+': «'+String(a.support)+'». نام‌های مجاز: '+(candidates||'هیچ جزء مستقلی تعریف نشده است'));}};
  const startNames=new Set([...initial,...actors]);
  for(const a of p.inputs)checkSupport(a,startNames);
  if(p.steps.length!==sceneIds.length)fail('برای هر صحنه یک مرحله لازم است.');
@@ -582,7 +586,7 @@ function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({validateProcess,bindProcessBase,validateProcessSequence,explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
+const api=Object.freeze({validateProcess,processRepairGuidance,bindProcessBase,validateProcessSequence,explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);

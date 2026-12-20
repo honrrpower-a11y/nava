@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1103</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1104</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -70,10 +70,10 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=1103"></script>
+<script src="canvas-storyboard-motion.js?v=1104"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1103';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1104';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1571,13 +1571,14 @@ async function requestStoryboardOutline(userPrompt,auth){
  ].join('\\n\\n');
  let lastError=null;
  for(let attempt=0;attempt<2;attempt++){
-  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی ساختار تداوم یا موجودی یا تحلیل فرایند کامل را نداشت. ایراد دقیق: '+String(lastError?.message||'').slice(0,700)+'. کل JSON را از نو بساز و حتماً کلیدهای continuity و requiredAssets و process را در ریشه قرار بده؛ continuity سوژه‌های تکرارشونده، محیط و سبک بصری را توصیف کند و requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500);
+  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی ساختار تداوم یا موجودی یا تحلیل فرایند کامل را نداشت. ایراد دقیق: '+String(lastError?.message||'').slice(0,700)+'. کل JSON را از نو بساز و حتماً کلیدهای continuity و requiredAssets و process را در ریشه قرار بده؛ continuity سوژه‌های تکرارشونده، محیط و سبک بصری را توصیف کند و requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500)+(lastError?.story?'\\n\\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message):'');
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction+repair,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
+  let attemptedStory=null;
   try{
-   const story=extractStoryboard(data);
+   const story=attemptedStory=extractStoryboard(data);
    if(!story)throw new Error('ساختار نقشه داستانی NAVI قابل استخراج نیست.');
    await repairInvalidStoryboardScenes(userPrompt,story,auth);
    story.continuity=normalizeStoryboardContinuity(story);
@@ -1589,7 +1590,7 @@ async function requestStoryboardOutline(userPrompt,auth){
    setStoryboardStatus('مرحله ۲: NAVI در حال بازبینی مستقل ورودی‌ها، حرکت‌ها و خروجی است...');
    await requestProcessReview(story,userPrompt,auth);
    return story;
-  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:data.reply||data.result||''};}
+  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:data.reply||data.result||'',story:attemptedStory};}
  }
  throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
 }
