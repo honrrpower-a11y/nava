@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1117</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1118</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -70,10 +70,10 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=1117"></script>
+<script src="canvas-storyboard-motion.js?v=1118"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1117';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1118';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1575,7 +1575,7 @@ async function requestProcessReview(story,userPrompt,auth){
  let data;try{data=await response.json()}catch(_){throw Error('بازبینی تحلیل فرایند قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
  if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی تحلیل فرایند ناموفق بود.');
- try{return window.NavaCanvasCompositionBrain.validateSpatialReview(data)}catch(error){throw Error('بازبینی تحلیل ورودی، حرکت و خروجی: '+String(error.reviewIssues?.join('؛ ')||error.message));}
+ try{return window.NavaCanvasCompositionBrain.validateSpatialReview(data)}catch(error){const wrapped=Error('بازبینی تحلیل ورودی، حرکت و خروجی: '+String(error.reviewIssues?.join('؛ ')||error.message));wrapped.reviewResponse={keys:Object.keys(data||{}),payload:(()=>{try{return JSON.stringify(data).slice(0,3200)}catch(_){return String(data?.reply||data?.result||'')}})()};throw wrapped;}
 }
 async function requestStoryboardOutline(userPrompt,auth){
  const instruction=[
@@ -1610,9 +1610,9 @@ async function requestStoryboardOutline(userPrompt,auth){
    setStoryboardStatus('مرحله ۲: NAVI در حال بازبینی مستقل ورودی‌ها، حرکت‌ها و خروجی است...');
    await requestProcessReview(story,userPrompt,auth);
    return story;
-  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:(()=>{try{return JSON.stringify(data).slice(0,1800)}catch(_){return String(data.reply||data.result||'')}})(),story:attemptedStory};}
+  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:(()=>{try{return JSON.stringify(data).slice(0,1800)}catch(_){return String(data.reply||data.result||'')}})(),reviewResponse:error.reviewResponse||null,story:attemptedStory};}
  }
- const diagnostic={build:DESIGN_BUILD,stage:'storyboard-validation',error:String(lastError?.message||'فیلد continuity موجود نیست.'),story:lastError?.story||null};
+ const diagnostic={build:DESIGN_BUILD,stage:'storyboard-validation',error:String(lastError?.message||'فیلد continuity موجود نیست.'),reviewResponse:lastError?.reviewResponse||null,story:lastError?.story||null};
  storyboardContract.textContent=JSON.stringify(diagnostic,null,2);
  if(lastError?.story)displayStoryboardProcess(lastError.story);
  throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+diagnostic.error);
