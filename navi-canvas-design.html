@@ -1156,7 +1156,7 @@ async function reviewAndImproveCanvasCode(userPrompt,code,auth,plan){
   'نقشه: '+JSON.stringify(plan),
   'موضوع: '+userPrompt,
   'کد:\\n'+code
- ].join('\\n');
+ ].join('\n');
  // The chat endpoint rejects messages above 12,000 characters. Never send an
  // oversized second-pass request; the original NAVI-authored code remains usable.
  if(instruction.length>11000){
