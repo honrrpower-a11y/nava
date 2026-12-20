@@ -318,7 +318,7 @@ function isStoryboardShape(value){
  // and repair pipeline can report/fix the actual defect. Extraction must not
  // discard a one-scene or overlong outline before repair can inspect it.
  if(!Array.isArray(scenes)||scenes.length<1||scenes.length>8)return false;
- const hasStoryEvidence=('title'in candidate)||('continuity'in candidate)||('requiredAssets'in candidate)||('process'in candidate)||
+ const hasStoryEvidence=('continuity'in candidate)||('requiredAssets'in candidate)||('process'in candidate)||
   scenes.some(scene=>scene&&typeof scene==='object'&&['action','visualPrompt','description','title'].some(key=>typeof scene[key]==='string'&&scene[key].trim()));
  return hasStoryEvidence;
 }
