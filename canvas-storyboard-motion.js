@@ -102,7 +102,7 @@ function validateProcess(story){
   if(!output||!nonempty(output.name)||!nonempty(output.state))fail('خروجی نهایی باید نام و وضعیت مشخص داشته باشد.');
   if(output.visible===undefined)output.visible=true;
   if(output.support===undefined)output.support=null;
-  if(typeof output.visible!=='boolean'||!(output.support===null||nonempty(output.support)))fail('وضعیت دیداری یا محل خروجی نهایی معتبر نیست: '+output.name);
+  if(output.visible!==true||!(output.support===null||nonempty(output.support)))fail('خروجی نهایی باید قابل مشاهده و دارای محل معتبر باشد: '+output.name);
   const key=processKey(output.name);
   if(outputNames.has(key))fail('خروجی نهایی تکراری است: '+output.name);
   outputNames.add(key);
