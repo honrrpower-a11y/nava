@@ -215,9 +215,9 @@ function validateSpatialReview(value){
  if(!review||!['pass','revise'].includes(review.verdict)||!Array.isArray(review.issues)||review.issues.some(x=>typeof x!=='string'||!x.trim())||(review.verdict==='pass'&&review.issues.length)||(review.verdict==='revise'&&!review.issues.length)){
   throw Error('NAVI گزارش معتبر بازبینی فضایی تحویل نداد.');
  }
- if(review.verdict==='revise'){const error=Error('بازبینی فضایی NAVI: '+review.issues.slice(0,6).join('؛ '));error.spatialRejected=true;throw error;}
+ if(review.verdict==='revise'){const error=Error('بازبینی فضایی NAVI: '+review.issues.slice(0,6).join('؛ '));error.spatialRejected=true;error.repairTarget=['base','motion','assets'].includes(review.repairTarget)?review.repairTarget:null;error.reviewIssues=review.issues.slice(0,6);error.assetIds=Array.isArray(review.assetIds)?review.assetIds.filter(id=>typeof id==='string').slice(0,16):[];throw error;}
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.4.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.5.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,validateSpatialReview});
 })(window);
