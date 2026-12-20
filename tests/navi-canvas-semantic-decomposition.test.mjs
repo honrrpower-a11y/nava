@@ -461,7 +461,8 @@ test('storyboard process normalizes object-shaped outputs and keeps review focus
  assert.ok(mainScript.includes("Array.isArray(p.outputs)?p.outputs:p.outputs&&typeof p.outputs==='object'?[p.outputs]:[]"));
  assert.ok(mainScript.includes('بررسی حرکت و جزئیات جابه‌جایی در این مرحله الزامی نیست'));
  assert.ok(!mainScript.includes('StoryMotion.validateProcessSequence(story,baseAsset.plan,baseAsset.sprites,seq,raw)'));
- assert.ok(mainScript.includes('approveSpatialPlan(baseAsset.plan,auth,userPrompt,story)'));
+ assert.ok(mainScript.includes('async function requestSpatialReview('));
+ assert.ok(mainScript.includes('window.NavaCanvasCompositionBrain.validateSpatialReview(data)'));
 });
 test('NAVI review rejects negative, contradictory and malformed reports',()=>{
  const schema='nava.visual.spatial-review.v1';
