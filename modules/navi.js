@@ -3040,10 +3040,38 @@ export function classifyNaviGeminiError(error, { graphicRequest = false } = {}) 
     return { code: "GROQ_PROVIDER_ERROR", message: "مدل جایگزین Groq پاسخ معتبر نداد؛ کمی بعد دوباره تلاش کن." };
   }
   if (error?.provider === "ollama") {
-    if (status === 401 || status === 403) return { code: "OLLAMA_AUTH_CONFIG", message: "دسترسی NAVI به Ollama Cloud نیاز به بررسی کلید API دارد." };
-    if (status === 429) return { code: "OLLAMA_RATE_LIMIT", message: "محدودیت مصرف یا درخواست Ollama Cloud فعال شده است؛ کمی بعد دوباره تلاش کن." };
-    if (status === 400 || status === 404) return { code: "OLLAMA_REQUEST_CONFIG", message: "Ollama مدل یا ساختار درخواست NAVI را نپذیرفت؛ نام مدل و دسترسی آن باید بررسی شود." };
-    return { code: "OLLAMA_PROVIDER_ERROR", message: "Ollama Cloud پاسخ معتبر نداد؛ اتصال یا دسترسی مدل باید بررسی شود." };
+    if (error.providerCode === "OLLAMA_TIMEOUT" || error.name === "AbortError" || status === 408) {
+      return { code: "OLLAMA_TIMEOUT", message: "پاسخ Ollama Cloud در مهلت مجاز نرسید؛ این خطا به‌تنهایی نشانهٔ خرابی کلید نیست." };
+    }
+    if (error.providerCode === "OLLAMA_NETWORK_ERROR" || error instanceof TypeError) {
+      return { code: "OLLAMA_NETWORK_ERROR", message: "ارتباط شبکه با Ollama Cloud برقرار نشد؛ خطای انتقال درخواست رخ داده است." };
+    }
+    if (error.providerCode === "UNREADABLE_RESPONSE_BODY") {
+      return { code: "OLLAMA_BODY_READ_ERROR", message: "پاسخ از Ollama رسید، اما خواندن بدنهٔ آن ناموفق بود." };
+    }
+    if (error.providerCode === "NON_JSON_RESPONSE" || error.providerCode === "EMPTY_RESPONSE_BODY") {
+      return { code: "OLLAMA_INVALID_RESPONSE", message: "Ollama پاسخ HTTP " + (status || "?") + " فرستاد، اما بدنهٔ پاسخ " + (error.providerCode === "EMPTY_RESPONSE_BODY" ? "خالی بود." : "JSON معتبر نبود.") };
+    }
+    if (error.providerCode === "INVALID_RESPONSE_SHAPE") {
+      return { code: "OLLAMA_RESPONSE_SHAPE", message: "Ollama پاسخ JSON فرستاد، اما ساختار OpenAI-compatible آن ناقص است؛ فیلد choices[0].message.content پیدا نشد." };
+    }
+    if (error.providerCode === "EMPTY_RESPONSE") {
+      return { code: "OLLAMA_EMPTY_RESPONSE", message: "مدل Ollama پاسخ متنی تولید نکرد؛ finish_reason=" + safeNaviText(error.providerFinishReason || "نامشخص", 40) + "." };
+    }
+    if (error.providerCode === "OUTPUT_TRUNCATED" || error.providerFinishReason === "length") {
+      return { code: "OLLAMA_OUTPUT_TRUNCATED", message: "مدل Ollama پاسخ را به‌دلیل رسیدن به سقف خروجی نیمه‌کاره متوقف کرد." };
+    }
+    if (status === 401 || status === 403) return { code: "OLLAMA_AUTH_CONFIG", message: "Ollama Cloud دسترسی را نپذیرفت (HTTP " + status + ")؛ کلید API یا مجوز حساب باید بررسی شود." };
+    if (status === 429) return { code: "OLLAMA_RATE_LIMIT", message: "Ollama Cloud محدودیت درخواست یا مصرف اعلام کرد (HTTP 429)." };
+    if (status === 400 || status === 404) return { code: "OLLAMA_REQUEST_CONFIG", message: "Ollama Cloud درخواست یا مدل را نپذیرفت (HTTP " + status + ")؛ شناسه مدل و قالب درخواست باید بررسی شود." };
+    const detail = safeNaviText(error.providerMessage || error.message || "", 180);
+    const providerCode = safeNaviText(error.providerCode || "", 60);
+    return {
+      code: "OLLAMA_PROVIDER_ERROR",
+      message: "خطای Ollama Cloud" + (status ? " (HTTP " + status + ")" : "") +
+        (providerCode ? " [" + providerCode + "]" : "") +
+        (detail ? ": " + detail : ".")
+    };
   }
   if (error?.provider === "openrouter") {
     if (error?.providerCode === "NON_JSON_RESPONSE" || error?.providerCode === "UNREADABLE_RESPONSE_BODY") return {
@@ -3589,21 +3617,32 @@ async function requestOllamaModel({
   const timeoutMs = videoPlan || canvasCode || graphicDesignPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetchImpl("https://ollama.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + apiKey,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model,
-        messages: toOpenRouterMessages(systemInstruction, contents),
-        temperature: 0.65,
-        ...(isNaviVisualScenePlanRequest(contents) ? { response_format: { type: "json_object" } } : {}),
-        max_tokens: canvasCode || graphicDesignPlan ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
-      }),
-      signal: controller.signal
-    });
+    let response;
+    try {
+      response = await fetchImpl("https://ollama.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + apiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model,
+          messages: toOpenRouterMessages(systemInstruction, contents),
+          temperature: 0.65,
+          ...(isNaviVisualScenePlanRequest(contents) ? { response_format: { type: "json_object" } } : {}),
+          max_tokens: canvasCode || graphicDesignPlan ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
+        }),
+        signal: controller.signal
+      });
+    } catch (transportError) {
+      const timedOut = controller.signal.aborted || transportError?.name === "AbortError";
+      const error = new Error(timedOut ? "Ollama request timed out." : "Ollama network request failed.");
+      error.provider = "ollama";
+      error.providerCode = timedOut ? "OLLAMA_TIMEOUT" : "OLLAMA_NETWORK_ERROR";
+      error.providerMessage = safeNaviText(transportError?.message || String(transportError || ""), 220);
+      error.retryable = true;
+      throw error;
+    }
     let rawBody = "";
     try {
       rawBody = await response.text();
@@ -3612,42 +3651,81 @@ async function requestOllamaModel({
       error.provider = "ollama";
       error.httpStatus = response.status || null;
       error.providerCode = "UNREADABLE_RESPONSE_BODY";
-      error.providerMessage = safeNaviText(readError?.message || String(readError || ""), 240);
+      error.providerMessage = safeNaviText(readError?.message || String(readError || ""), 220);
+      error.providerResponseFormat = safeNaviText(response.headers.get("Content-Type") || "", 100);
+      error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
       error.retryable = true;
       throw error;
     }
     let data = null;
-    try { data = rawBody.trim() ? JSON.parse(rawBody) : null; } catch {}
+    let jsonParseError = null;
+    try { data = rawBody.trim() ? JSON.parse(rawBody) : null; }
+    catch (parseError) { jsonParseError = parseError; }
     if (!response.ok) {
+      const upstreamError = data?.error ?? data?.detail ?? null;
+      const upstreamMessage = typeof upstreamError === "string"
+        ? upstreamError
+        : upstreamError?.message || upstreamError?.detail || "";
       const error = new Error("Ollama request failed.");
       error.provider = "ollama";
       error.httpStatus = response.status;
-      error.providerCode = safeNaviText(data?.error?.code || data?.error?.type || "", 80);
-      error.providerMessage = safeNaviText(data?.error?.message || data?.error || "Ollama returned an HTTP error.", 300);
+      error.providerCode = safeNaviText(upstreamError?.code || upstreamError?.type || (jsonParseError ? "NON_JSON_ERROR_BODY" : ""), 80);
+      error.providerMessage = safeNaviText(upstreamMessage || (rawBody.trim() ? rawBody : "Ollama returned an HTTP error."), 240);
       error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
+      error.providerResponseFormat = safeNaviText(response.headers.get("Content-Type") || "", 100);
+      error.providerStatusText = safeNaviText(response.statusText || "", 80);
       error.retryAfter = response.headers.get("Retry-After") || "";
       error.retryable = [408, 425, 429, 500, 502, 503, 504].includes(response.status);
       throw error;
     }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      const error = new Error("Ollama returned a successful HTTP response that was not valid JSON.");
+      error.provider = "ollama";
+      error.httpStatus = response.status;
+      error.providerCode = rawBody.trim() ? "NON_JSON_RESPONSE" : "EMPTY_RESPONSE_BODY";
+      error.providerMessage = jsonParseError
+        ? "HTTP " + response.status + " returned a non-JSON response (" + safeNaviText(response.headers.get("Content-Type") || "unknown content type", 100) + ")."
+        : "HTTP " + response.status + " returned an empty response body.";
+      error.providerResponseFormat = safeNaviText(response.headers.get("Content-Type") || "", 100);
+      error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
+      throw error;
+    }
     const choice = data?.choices?.[0];
+    if (!choice || typeof choice !== "object") {
+      const error = new Error("Ollama response did not contain choices[0].");
+      error.provider = "ollama";
+      error.httpStatus = response.status;
+      error.providerCode = "INVALID_RESPONSE_SHAPE";
+      error.providerMessage = "Expected choices[0].message.content; received top-level keys: " + Object.keys(data).slice(0, 12).join(", ");
+      error.providerResponseFormat = safeNaviText(response.headers.get("Content-Type") || "", 100);
+      error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
+      throw error;
+    }
     const rawText = typeof choice?.message?.content === "string" ? choice.message.content.trim() : "";
     if (!rawText) {
       const error = new Error("Ollama returned no visible assistant content.");
       error.provider = "ollama";
       error.httpStatus = response.status;
       error.providerCode = "EMPTY_RESPONSE";
+      error.providerMessage = "choices[0].message.content is missing, empty, or not a string.";
+      error.providerFinishReason = safeNaviText(choice?.finish_reason || "", 40);
+      error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
       throw error;
     }
-    if (choice?.finish_reason === "length" && (videoPlan || canvasCode || graphicDesignPlan)) {
+    if (choice?.finish_reason === "length" && (videoPlan || canvasCode || graphicDesignPlan || storyPlan || seoStrategy || compositionNavi || isNaviVisualScenePlanRequest(contents))) {
       const error = new Error("Ollama output was truncated.");
       error.provider = "ollama";
       error.httpStatus = response.status;
       error.providerCode = "OUTPUT_TRUNCATED";
+      error.providerMessage = "The model stopped because the output token limit was reached.";
+      error.providerFinishReason = "length";
+      error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
       throw error;
     }
-    return parseNaviGeminiResponse(rawText, {
+    const parsed = parseNaviGeminiResponse(rawText, {
       storyPlan, seoStrategy, videoPlan, canvasCode, graphicDesignPlan, ordinaryChat
     });
+    return { ...parsed, providerResponseFormat: safeNaviText(response.headers.get("Content-Type") || "", 100) };
   } catch (error) {
     if (!error.provider) error.provider = "ollama";
     throw error;
@@ -4824,7 +4902,18 @@ async function handleChat({
         } : null,
         retryAfter: safeNaviText(error.retryAfter || "", 40),
         fallbackModelsTried: Number(error.fallbackModelsTried) || 0,
-        providerDiagnostic: (isGraphicTestRequest || isGraphicDesignPlanRequest) && error?.provider === "openrouter" ? {
+        providerDiagnostic: error?.provider === "ollama" && auth.user.role === "owner" ? {
+          provider: "ollama",
+          model: safeNaviText(error.fallbackModel || env.OLLAMA_MODEL || "deepseek-v4.1-flash", 120),
+          status: Number(error.httpStatus) || null,
+          code: safeNaviText(error.providerCode || "", 80),
+          message: safeNaviText(error.providerMessage || error.message || "", 240),
+          requestId: safeNaviText(error.providerRequestId || "", 120),
+          responseFormat: safeNaviText(error.providerResponseFormat || "", 100),
+          finishReason: safeNaviText(error.providerFinishReason || "", 40),
+          retryAfter: safeNaviText(error.retryAfter || "", 40),
+          retryable: Boolean(error.retryable)
+        } : (isGraphicTestRequest || isGraphicDesignPlanRequest) && error?.provider === "openrouter" ? {
           status: Number(error.httpStatus) || null,
           code: safeNaviText(error.providerCode || "", 80),
           message: safeNaviText(error.providerMessage || error.message || "", 240),
