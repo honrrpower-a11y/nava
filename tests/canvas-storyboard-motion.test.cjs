@@ -39,6 +39,23 @@ test('topic neutral analysis binds every input, ordered action and visible final
  const fixedStateChange=structuredClone(s);fixedStateChange.process.steps[1].changes.push('bench');fixedStateChange.process.steps[1].end.push({name:'bench',state:'oiled',visible:true,support:null});assert.doesNotThrow(()=>M.validateProcess(fixedStateChange));
  const hidden=structuredClone(s);hidden.process.steps[1].end[0].visible=false;assert.throws(()=>M.validateProcess(hidden),/خروجی/);
 });
+
+test('every changed non-actor requires one complete end record in that exact stage',()=>{
+ const story=processFixture();
+ const step=story.process.steps[1];
+ step.end=[];
+ assert.throws(()=>M.validateProcess(story),/وضعیت پایان جزء تغییریافته مشخص نیست: piece/);
+ for(const invalid of [
+  {name:'piece',state:'',visible:true,support:'bench'},
+  {name:'piece',state:'finished',visible:'true',support:'bench'},
+  {name:'piece',state:'finished',visible:true,support:'unknown'}
+ ]){
+  const copy=structuredClone(story);copy.process.steps[1].end=[invalid];
+  assert.throws(()=>M.validateProcess(copy),/وضعیت پایان مرحله ناقص یا ناشناخته است|تکیه‌گاه نامعتبر/);
+ }
+ step.end=[{name:'piece',state:'finished',visible:true,support:'bench'}];
+ assert.doesNotThrow(()=>M.validateProcess(story));
+});
 test('motion cannot silently omit the product, move a fixed support, or leave result away from support',()=>{
  const s=processFixture();
  const bench={id:'bench',name:'bench',kind:'object',position:{x:200,y:500,width:600,height:300},depth:'front',visualDescription:'work surface'};
@@ -304,7 +321,10 @@ test('missing changed-asset end repair targets the exact changed item and its sc
   'visible',
   'support',
   'وضعیت مرحله بعد',
-  'requiredAssets'
+  'requiredAssets',
+  'ساختار اجباری رکورد در end همان مرحله',
+  'شرح غیرخالی وضعیت واقعی در پایان همین مرحله',
+  'نام دقیق یکی از actors یا inputs یا null'
  ])assert.ok(guidance.includes(value),value);
  assert.ok(!guidance.includes('شناسه دقیق scene و process.steps: one'));
  story.process.steps[1].end.push({name:'تخم‌مرغ',state:'نیمروی پخته',visible:true,support:'ماهیتابه'});
