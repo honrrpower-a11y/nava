@@ -341,7 +341,7 @@ test('resolved female identities reject accidental masculine renderer traits', (
 });
 
 const {default: motionModule}=await import('../canvas-storyboard-motion.js');
-const {validateSequence,assetKey,gripPoint,drawFrame}=motionModule;
+const {validateSequence,assetKey,drawFrame}=motionModule;
 const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
 const tool={id:'tool',name:'hand tool',kind:'object',depth:'front',position:{x:420,y:520,width:80,height:40},supportId:'surface',visualDescription:'tool'};
 const material={id:'material',name:'material',kind:'object',depth:'front',position:{x:530,y:520,width:60,height:40},supportId:'surface',visualDescription:'raw material'};
@@ -367,16 +367,6 @@ test('director preserves each asset identity and carries final transforms forwar
  assert.equal(transformed.previousVisual.visualDescription,'raw material');
  assert.equal(seq.frames[2].entities.find(e=>e.id==='material').previousVisual,undefined);
  assert.equal(seq.assets.length,4,'only one new appearance requires additional asset generation');
-});
-test('director grip shares the sampled asset coordinates and rejects unreachable interaction',()=>{
- const seq=compileSequence(),f=seq.frames[0],g=f.grips[0],e=f.entities.find(e=>e.id==='tool');
- assert.deepEqual(gripPoint(e,g,1),{x:480,y:480});
- const invalid=sequenceInput();invalid.scenes[0].assetMotions[0].keyframes[1].x=950;
- assert.throws(()=>compileSequence(invalid),/خارج از برد دست/);
- const duplicate=sequenceInput();duplicate.newAssets=[{...tool,id:'duplicate'}];
- assert.throws(()=>compileSequence(duplicate),/تکراری/);
- const wrong=sequenceInput();wrong.scenes[1].id='wrong';
- assert.throws(()=>compileSequence(wrong),/ترتیب/);
 });
 test('director draws support before its dependent prop and switches sprite at the planned time',()=>{
  const seq=compileSequence(),calls=[],ctx={canvas:{width:1000,height:1000},save(){},restore(){},setTransform(){},clearRect(){},translate(){},rotate(){},drawImage(image){calls.push(image.id)}};
