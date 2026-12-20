@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1123"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1133';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1134';
 document.getElementById('designBuild').textContent='نسخهٔ طراحی '+DESIGN_BUILD;
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
@@ -1512,12 +1512,8 @@ function validateStoryboard(story){
  if(story.continuity.length<80)throw new Error('توصیف سوژه‌های ثابت، محیط و سبک بصری در نقشه داستانی وجود ندارد.');
  if(story.requiredAssets!=null&&(!Array.isArray(story.requiredAssets)||story.requiredAssets.length>STORYBOARD_ASSET_LIMIT))throw new Error('فهرست موجودی پایه باید تمام مواد، ابزارها، ظروف و سطوح ضروری داستان را جداگانه مشخص کند.');
  if(Array.isArray(story.requiredAssets)){
- const assetNames=new Set();
- for(const asset of story.requiredAssets){
-  const key=storyboardAssetKey(asset?.name);
-  if(!key||key.length<2||assetNames.has(key)||typeof asset.kind!=='string'||!asset.kind.trim()||typeof asset.reason!=='string'||!asset.reason.trim())throw new Error('یکی از اقلام موجودی پایه نام، نوع یا دلیل استفاده معتبر ندارد؛ نام‌ها باید یکتا باشند.');
-  assetNames.add(key);
- }
+ const inventoryIssues=storyboardInventoryDiagnostics(story);
+ if(inventoryIssues.length)throw new Error('موجودی پایه نامعتبر است: '+inventoryIssues.map(issue=>'قلم '+issue.index+' «'+issue.name+'»: '+issue.problem).join('؛ ')+'. هر قلم باید name، kind و reason معتبر و نام یکتا داشته باشد.');
  }
  const ids=new Set();
  for(const scene of story.scenes){
@@ -1788,7 +1784,8 @@ async function requestStoryboardOutline(userPrompt,auth){
  if(instruction.length>10500)throw Error('درخواست داخلی تحلیل داستان از سقف امن طول پیام عبور کرد؛ کوتاه‌سازی خودکار لازم است.');
  let lastError=null;
  for(let attempt=0;attempt<2;attempt++){
-  const repair=attempt===0?'':'\n\nاصلاح: JSON کامل را از نو بساز و continuity و requiredAssets و process را در ریشه قرار بده. خطا: '+String(lastError?.message||'ساختار ناقص').slice(0,350)+'. پاسخ قبلی را فقط برای حفظ موضوع به کار ببر: '+String(lastError?.rawReply||'').slice(0,1200)+(lastError?.story?'\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message).slice(0,1800):'');
+  const inventoryRepair=lastError?.story?storyboardInventoryRepairGuidance(lastError.story,lastError.message):'';
+  const repair=attempt===0?'':'\n\nاصلاح: JSON کامل را از نو بساز و continuity و requiredAssets و process را در ریشه قرار بده. خطا: '+String(lastError?.message||'ساختار ناقص').slice(0,700)+'. پاسخ قبلی را فقط برای حفظ موضوع به کار ببر: '+String(lastError?.rawReply||'').slice(0,1800)+(inventoryRepair?'\n\n'+inventoryRepair.slice(0,4200):'')+(lastError?.story?'\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message).slice(0,1800):'')
   const message=instruction+repair;
   if(message.length>11000)throw Error('درخواست اصلاح داستان از سقف امن طول پیام عبور کرد؛ ادامه خودکار متوقف شد.');
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
@@ -1917,6 +1914,40 @@ function storyboardSpriteEntities(plan){
 }
 function storyboardAssetKey(value){
  return normalizeAnimalText(value).replace(/[^\p{L}\p{N}]/gu,'');
+}
+function storyboardInventoryDiagnostics(story){
+ const required=Array.isArray(story?.requiredAssets)?story.requiredAssets:[];
+ const seen=new Map(),issues=[];
+ required.forEach((asset,index)=>{
+  const name=typeof asset?.name==='string'?asset.name.trim():'';
+  const key=storyboardAssetKey(name),missing=[];
+  if(!key||key.length<2)missing.push('name');
+  if(typeof asset?.kind!=='string'||!asset.kind.trim())missing.push('kind');
+  if(typeof asset?.reason!=='string'||!asset.reason.trim())missing.push('reason');
+  if(missing.length)issues.push({index:index+1,name:name||'(نام خالی)',problem:'فیلدهای خالی: '+missing.join(', ')});
+  if(key){if(seen.has(key))issues.push({index:index+1,name:name||'(نام خالی)',problem:'نام تکراری پس از یکسان‌سازی؛ با قلم شماره '+seen.get(key)+' تعارض دارد'});else seen.set(key,index+1);}
+ });
+ return issues;
+}
+function storyboardInventoryRepairGuidance(story,error){
+ const required=Array.isArray(story?.requiredAssets)?story.requiredAssets:[];
+ const inputs=Array.isArray(story?.process?.inputs)?story.process.inputs:[];
+ const issues=storyboardInventoryDiagnostics(story);
+ if(!issues.length)return '';
+ const inventory=required.map((asset,index)=>({index:index+1,name:asset?.name??null,kind:asset?.kind??null,reason:asset?.reason??null})).slice(0,STORYBOARD_ASSET_LIMIT);
+ const inputInventory=inputs.map(item=>({name:item?.name??null,state:item?.state??null,mobility:item?.mobility??null,support:item?.support??null})).slice(0,STORYBOARD_ASSET_LIMIT);
+ return [
+  'STORYBOARD_INVENTORY_REPAIR — خطای قطعی موجودی پایه را اصلاح کن؛ فقط تکرار پاسخ قبلی ممنوع است.',
+  'هر قلم requiredAssets باید شیء مستقل با name و kind و reason رشته‌ای و غیرخالی باشد. نام‌ها پس از حذف فاصله‌گذاری و نشانه‌ها نیز باید یکتا باشند.',
+  'فهرست را با process.inputs تطبیق بده: هر ورودی فیزیکی دقیقاً یک قلم موجودی متناظر با نام یکسان داشته باشد؛ بازیگران در requiredAssets یا inputs قرار نگیرند. سطح کار و تکیه‌گاه لازم را حذف نکن.',
+  'اگر دو نام فقط شکل نوشتاری متفاوت یک شیء واحدند، آن‌ها را در یک قلم با نام دقیق و یکتا ادغام و همه ارجاعات process را به همان نام canonical اصلاح کن. اگر واقعاً دو شیء مستقل‌اند، نام‌های دقیق و متمایز بر اساس نقش/ویژگی واقعی بده و ارجاعات مربوط را هماهنگ کن؛ نام یا شیء خیالی نساز.',
+  'برای kind نوع واقعی شیء را مشخص کن؛ برای reason دلیل حضور و استفاده در داستان را بنویس، نه عبارت عمومی یا خالی. هیچ قلم ضروری را حذف نکن و نام ماده اولیه را با محصول نهایی یکی نکن.',
+  'خطاهای تشخیص‌داده‌شده: '+JSON.stringify(issues),
+  'موجودی فعلی: '+JSON.stringify(inventory),
+  'ورودی‌های فعلی فرایند: '+JSON.stringify(inputInventory),
+  'خطای اعتبارسنجی: '+String(error?.message||error).slice(0,700),
+  'کل داستان را با همان schema و همان شناسه‌ها و صحنه‌ها برگردان؛ فقط فیلدهای موجودی و ارجاعات وابسته را اصلاح کن.'
+ ].join('\n');
 }
 function validateStoryboardInventory(story,plan){
  const entities=Array.isArray(plan?.entities)?plan.entities:[];
