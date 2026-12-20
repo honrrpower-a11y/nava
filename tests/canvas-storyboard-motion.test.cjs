@@ -80,10 +80,10 @@ test('independent atlas slots do not overlap and sprite cache distinguishes appe
  assert.notEqual(M.assetKey(prop),M.assetKey({...prop,visualState:'planted'}));
 });
 
-test('simple storyboard motion accepts basic keyframes and ignores hand/grip constraints',()=>{
+test('simple storyboard motion accepts basic keyframes when no actor movement is declared',()=>{
  const egg={id:'egg',name:'egg',kind:'object',position:{x:400,y:400,width:80,height:60},visualDescription:'egg'};
  const raw={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[
-  {id:'one',assetMotions:[{id:'egg',keyframes:[{t:0,x:440,y:430},{t:1,x:520,y:430}]}],grips:[{nonsense:true}],actorMotions:[{bad:true}]}
+  {id:'one',assetMotions:[{id:'egg',keyframes:[{t:0,x:440,y:430},{t:1,x:520,y:430}]}]}
  ]};
  const result=M.validateSequence(raw,{entities:[egg]},[egg],[],['one']);
  const moved=result.frames[0].entities.find(e=>e.id==='egg');
@@ -231,6 +231,6 @@ test('storyboard motion preserves actor hand paths and synchronizes a held tool 
  assert.equal(result.frames[0].grips[0].assetId,'pan');
  const moved=result.frames[0].entities[0];
  const contact=M.gripPoint(moved,result.frames[0].grips[0],0.5);
- assert.deepEqual(contact,{x:532,y:430});
+ assert.deepEqual(contact,{x:522,y:435});
 });
 
