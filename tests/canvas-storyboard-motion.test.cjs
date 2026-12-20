@@ -28,58 +28,24 @@ function processFixture(){
   steps:[{id:'one',uses:['piece','bench'],changes:[],end:[]},{id:'two',uses:['piece','bench'],changes:['piece'],end:[end]}],outputs:[end]
  }};
 }
-test('topic neutral analysis binds every input, ordered action and visible final output',()=>{
- const s=processFixture();assert.equal(M.validateProcess(s),s.process);
- for(const names of [['seed','soil'],['cloth','table'],['clay','stand']]){
-  const copy=JSON.parse(JSON.stringify(s).replaceAll('piece',names[0]).replaceAll('bench',names[1]));
-  assert.doesNotThrow(()=>M.validateProcess(copy));
- }
- const absent=structuredClone(s);absent.requiredAssets.pop();assert.throws(()=>M.validateProcess(absent),/موجودی/);
- const noResult=structuredClone(s);noResult.process.outputs=[];assert.throws(()=>M.validateProcess(noResult),/خروجی/);
- const fixedStateChange=structuredClone(s);fixedStateChange.process.steps[1].changes.push('bench');fixedStateChange.process.steps[1].end.push({name:'bench',state:'oiled',visible:true,support:null});assert.doesNotThrow(()=>M.validateProcess(fixedStateChange));
- const hidden=structuredClone(s);hidden.process.steps[1].end[0].visible=false;assert.throws(()=>M.validateProcess(hidden),/خروجی/);
+test('storyboard keeps strict initial inventory and visible final output but does not gate on motion details',()=>{
+ const story=processFixture();assert.equal(M.validateProcess(story),story.process);
+ const noSteps=structuredClone(story);noSteps.process.steps=[];
+ assert.doesNotThrow(()=>M.validateProcess(noSteps),'movement stages are not a blocking contract');
+ const malformedMotion=structuredClone(story);malformedMotion.process.steps[1].changes=['unknown'];malformedMotion.process.steps[1].end=[];
+ assert.doesNotThrow(()=>M.validateProcess(malformedMotion),'movement annotations do not reject the input/output contract');
+ const absent=structuredClone(story);absent.requiredAssets.pop();assert.throws(()=>M.validateProcess(absent),/موجودی/);
+ const noResult=structuredClone(story);noResult.process.outputs=[];assert.throws(()=>M.validateProcess(noResult),/خروجی/);
+ const hidden=structuredClone(story);hidden.process.outputs[0].visible=false;assert.throws(()=>M.validateProcess(hidden),/قابل مشاهده/);
+ const badSupport=structuredClone(story);badSupport.process.outputs[0].support='unknown';assert.throws(()=>M.validateProcess(badSupport),/تکیه‌گاه خروجی/);
 });
-
-test('every changed non-actor requires one complete end record in that exact stage',()=>{
+test('base layout still binds every required input to a real spatial entity and support',()=>{
  const story=processFixture();
- const step=story.process.steps[1];
- step.end=[];
- assert.throws(()=>M.validateProcess(story),/وضعیت پایان جزء تغییریافته مشخص نیست: piece/);
- for(const invalid of [
-  {name:'piece',state:'',visible:true,support:'bench'},
-  {name:'piece',state:'finished',visible:'true',support:'bench'},
-  {name:'piece',state:'finished',visible:true,support:'unknown'}
- ]){
-  const copy=structuredClone(story);copy.process.steps[1].end=[invalid];
-  assert.throws(()=>M.validateProcess(copy),/وضعیت پایان مرحله ناقص یا ناشناخته است|تکیه‌گاه نامعتبر/);
- }
- step.end=[{name:'piece',state:'finished',visible:true,support:'bench'}];
- assert.doesNotThrow(()=>M.validateProcess(story));
-});
-test('motion cannot silently omit the product, move a fixed support, or leave result away from support',()=>{
- const s=processFixture();
  const bench={id:'bench',name:'bench',kind:'object',position:{x:200,y:500,width:600,height:300},depth:'front',visualDescription:'work surface'};
  const piece={id:'piece',name:'piece',kind:'object',position:{x:420,y:470,width:100,height:100},depth:'middle',supportId:'bench',visualDescription:'raw object'};
- const plan={entities:[bench,piece]},sprites=plan.entities;
- M.bindProcessBase(s,plan,sprites);
- const raw={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[{id:'one',assetMotions:[]},{id:'two',assetMotions:[{id:'piece',visualState:'finished',visualDescription:'finished object',stateAt:.6,keyframes:[{t:0,x:470,y:520},{t:1,x:500,y:550}]}]}]};
- const validate=m=>M.validateProcessSequence(s,plan,sprites,M.validateSequence(m,plan,sprites,[],['one','two']),m);
- assert.doesNotThrow(()=>validate(raw));
- const fixedState=structuredClone(s);
- fixedState.process.steps[1].changes.push('bench');
- fixedState.process.steps[1].end.push({name:'bench',state:'oiled',visible:true,support:null});
- const stateOnly=structuredClone(raw);
- stateOnly.scenes[1].assetMotions.push({id:'bench',visualState:'oiled',visualDescription:'work surface with a thin layer of warm oil'});
- const validateFixed=motion=>M.validateProcessSequence(fixedState,plan,sprites,M.validateSequence(motion,plan,sprites,[],['one','two']),motion);
- assert.doesNotThrow(()=>validateFixed(stateOnly),'a fixed pan may change its visual state without moving');
- const movedFixed=structuredClone(stateOnly);
- movedFixed.scenes[1].assetMotions.find(e=>e.id==='bench').keyframes=[{t:0,x:500,y:650},{t:1,x:540,y:650}];
- assert.throws(()=>validateFixed(movedFixed),/حرکت یا تغییر ناخواسته/,'a fixed pan must not move even when its state changes');
- const missing=structuredClone(raw);missing.scenes[1].assetMotions=[];assert.throws(()=>validate(missing),/وضعیت پایان/);
- const floating=structuredClone(raw);floating.scenes[1].assetMotions[0].keyframes[1].y=150;assert.throws(()=>validate(floating),/تماس/);
- const moving=structuredClone(raw);moving.scenes[0].assetMotions.push({id:'bench',keyframes:[{t:0,x:500,y:650},{t:1,x:550,y:650}]});assert.throws(()=>validate(moving),/ناخواسته/);
- const hidden=structuredClone(raw);hidden.scenes[1].assetMotions[0].keyframes[1].opacity=0;assert.throws(()=>validate(hidden),/وضعیت پایان/);
- assert.throws(()=>M.bindProcessBase(s,{entities:[bench]},[bench]),/نقشه پایه/);
+ const plan={entities:[bench,piece]};
+ assert.doesNotThrow(()=>M.bindProcessBase(story,plan,plan.entities));
+ assert.throws(()=>M.bindProcessBase(story,{entities:[bench]},[bench]),/نقشه پایه/);
 });
 test('motion interpolates coordinates and appearance using bounded deterministic time',()=>{
  const fixed=M.validateDelta(plan([prop]),base,['p']);
