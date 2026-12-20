@@ -74,7 +74,7 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
 
 
 test('storyboard download controls have unique IDs and use real video readiness',()=>{
- const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(match=>match[1]);
+ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
  assert.equal(ids.length,new Set(ids).size,'all DOM ids must be unique');
  assert.ok(html.includes('id="downloadStoryboardMotionVideoSecondary"'));
  assert.ok(mainScript.includes('function setStoryboardMotionDownload(url,extension)'));
