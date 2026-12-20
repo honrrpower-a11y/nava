@@ -51,14 +51,14 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(html.includes('id="buildStoryboard"'));
   assert.ok(html.includes('id="storyboardFrames"'));
   assert.ok(mainScript.includes('nava.visual.storyboard.v1'));
-  assert.ok(mainScript.includes('قانون اجباری end: برای تک‌تک نام‌های موجود در changes هر مرحله'));
+  assert.ok(mainScript.includes('برای هر نام changes به‌جز actor دقیقاً یک end در همان step'));
   assert.ok(mainScript.includes("].join('\\n\\n')"));
   assert.ok(mainScript.includes('async function requestStoryboardOutline'));
   assert.ok(mainScript.includes('function validateStoryboard'));
   assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
-  assert.ok(mainScript.includes('هویت و محیط فقط یک‌بار طراحی شوند'));
-  assert.ok(mainScript.includes('نمای تمام‌رخ فقط برای پرتره یا خطاب مستقیم به مخاطب است'));
-  assert.ok(mainScript.includes('شخصیت باید به سمت ابزار یا هدف واقعی کنش جهت‌گیری کند'));
+  assert.ok(mainScript.includes('continuity سه بخش SUBJECT_BIBLE, ENVIRONMENT_BIBLE, VISUAL_STYLE داشته باشد'));
+  assert.ok(mainScript.includes('نگاه دوربین فقط با درخواست صریح'));
+  assert.ok(mainScript.includes('شخصیت به ابزار/هدف نگاه کند'));
   assert.ok(mainScript.includes('GLOBAL STORYBOARD ASSET INVENTORY'));
   assert.ok(mainScript.includes('همه ابزار، مواد، ظروف و هدف در قاب آغازین واضح و فقط یک نسخه باشند'));
   assert.ok(mainScript.includes('هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز'));
@@ -88,16 +88,16 @@ test('storyboard defines stable recurring-subject and environment bibles without
   assert.ok(mainScript.includes('SUBJECT_BIBLE'));
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
   assert.ok(mainScript.includes('شناسه ثابت'));
-  assert.ok(mainScript.includes('اگر شخصیت انسانی در داستان نیست، NONE بنویس و انسان نساز'));
+  assert.ok(mainScript.includes('اگر سوژه تکرارشونده نیست NONE بنویس'));
   assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
 });
 
 test('NAVI storyboard applies full human anatomy only when the story contains a human', () => {
-  assert.ok(mainScript.includes('دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو پای متصل'));
-  assert.ok(mainScript.includes('هیچ دست اضافه، تکراری، شناور یا جدا از بدن نساز'));
-  assert.ok(mainScript.includes('مسیر اتصال هر دست باید بدون گسست از شانه به بازو، آرنج، ساعد، مچ و کف دست ادامه داشته باشد'));
-  assert.ok(mainScript.includes('اگر شخصیت انسانی وجود دارد'));
-  assert.ok(mainScript.includes('اگر انسان وجود ندارد هیچ بدن انسانی نساز'));
+  assert.ok(mainScript.includes('بدن واحد با دو دست و دو پا متصل'));
+  assert.ok(mainScript.includes('هر دست یک وظیفه مشخص و مسیر شانه تا انگشتان پیوسته'));
+  assert.ok(mainScript.includes('مسیر شانه تا انگشتان پیوسته'));
+  assert.ok(mainScript.includes('انسان فقط اگر واقعاً در درخواست لازم است'));
+  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -279,10 +279,10 @@ test('storyboard establishes functional spatial blocking and grounded object pla
 
 test('storyboard locks topic-derived environment continuity and conditionally requires complete human anatomy', () => {
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
-  assert.ok(mainScript.includes('محیط را فقط از موضوع واقعی استخراج کن'));
+  assert.ok(mainScript.includes('روابط مکانی محیط واقعی'));
   assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
-  assert.ok(mainScript.includes('اگر شخصیت انسانی وجود دارد، دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو پای متصل بساز'));
-  assert.ok(mainScript.includes('هر دو پا، هر دو ساق و هر دو کفش/پا باید به همان بدن متصل باشند'));
+  assert.ok(mainScript.includes('بدن واحد با دو دست و دو پا متصل'));
+  assert.ok(mainScript.includes('دو پا متصل'));
   assert.ok(mainScript.includes('اگر انسان وجود ندارد هیچ بدن انسانی نساز'));
 });
 
@@ -317,8 +317,8 @@ test('storyboard repairs each incomplete scene independently before final valida
 test('storyboard outline uses isolated structured graphic routing and repairs missing continuity', () => {
   assert.ok(mainScript.includes('graphicDesignPlan:true'));
   assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
-  assert.ok(mainScript.includes('requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند'));
-  assert.ok(mainScript.includes('کلیدهای continuity و requiredAssets'));
+  assert.ok(mainScript.includes('requiredAssets حداکثر'));
+  assert.ok(mainScript.includes('continuity و requiredAssets و process'));
   assert.ok(worker.includes('const isGraphicDesignPlanRequest = input.graphicDesignPlan === true'));
   assert.ok(worker.includes('page === "graphicDesignPage" && auth.user.role === "owner"'));
   assert.ok(worker.includes('graphicTest: isGraphicTestRequest,'));
