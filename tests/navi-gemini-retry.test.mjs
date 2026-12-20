@@ -1107,3 +1107,89 @@ test("process review retries only malformed reports with the same story; never s
   assert.match(malformed.error.message, /گزارش معتبر بازبینی/);
   assert.ok(malformed.error.reviewResponse.payload.includes(plain.reply));
 });
+
+test("motion stage uses a dedicated root contract with exact requested scene count and IDs", async () => {
+  const { buildNaviStoryboardMotionInstruction, normalizeNaviMotionSceneIds } = await import("../modules/navi.js");
+  const ids = ["scene-1","scene-2","scene-3"];
+  const make = id => ({ id, assetMotions: [], actorMotions: [], grips: [] });
+  const reply = { schema: "nava.visual.storyboard-motion.v1", newAssets: [], scenes: ids.map(make), reply: "motion ready" };
+  const bodies=[];
+  const fetchImpl = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), { status: 200 });
+  };
+  const opts={apiKey:"test-key",graphicDesignPlan:true,systemInstruction:buildNaviStoryboardMotionInstruction(ids),contents:[{role:"user",parts:[{text:"NAVI_STORYBOARD_MOTION: motion"}]}],fetchImpl};
+  const result=await requestGemini({...opts,storyboardMotionSceneIds:ids});
+  const schema=bodies[0].generationConfig.responseSchema;
+  assert.deepEqual(schema.required,["schema","newAssets","scenes"]);
+  assert.equal(schema.properties.scenes.minItems,3);
+  assert.equal(schema.properties.scenes.maxItems,3);
+  assert.deepEqual(schema.properties.scenes.items.properties.id.enum,ids);
+  assert.deepEqual(schema.properties.scenes.items.required,["id","assetMotions","actorMotions","grips"]);
+  assert.equal(bodies[0].generationConfig.maxOutputTokens,16384);
+  assert.match(bodies[0].systemInstruction.parts[0].text,/not a conversational assistant/);
+  assert.deepEqual(JSON.parse(result.reply),reply);
+  assert.equal(normalizeNaviMotionSceneIds(["x","x"]),null);
+  assert.equal(normalizeNaviMotionSceneIds([]),null);
+  assert.equal(normalizeNaviMotionSceneIds(["a","b","c","d","e"]),null);
+  await requestGemini(opts);
+  assert.equal(bodies[1].generationConfig.responseSchema,undefined);
+});
+
+test("three-scene cooking motion recovers missing scenes without redrawing the base and maintains state", async () => {
+  const {readFileSync}=await import("node:fs");
+  const vm=await import("node:vm");
+  const {default:StoryMotion}=await import("../canvas-storyboard-motion.js");
+  const html=readFileSync(new URL("../navi-canvas-design.html",import.meta.url),"utf8");
+  const source=html.slice(html.indexOf("function extractStoryboardMotion("),html.indexOf("function makeStoryboardOverlayInstruction("));
+  const ids=["scene-1","scene-2","scene-3"];
+  const egg={id:"egg",name:"تخم‌مرغ",kind:"object",position:{x:400,y:400,width:80,height:60},visualDescription:"raw egg"};
+  const story={title:"پخت نیمرو",process:{steps:ids.map(id=>({id}))},scenes:ids.map((id,i)=>({id,action:["ذوب کره","شکستن تخم‌مرغ","انتقال به بشقاب"][i],visualPrompt:"کادر آشپزخانه"}))};
+  const baseAsset={sprites:[egg],plan:{entities:[egg],relations:[]}};
+  const motion=(id,to)=>({id,assetMotions:[{id:"egg",keyframes:[{t:0,x:440,y:430},{t:1,x:to,y:430}]}],actorMotions:[],grips:[]});
+  const full=(scenes)=>({schema:"nava.visual.storyboard-motion.v1",newAssets:[],scenes});
+  const data=raw=>({success:true,reply:JSON.stringify(raw),provider:{name:"gemini"}});
+  const partial=full([motion(ids[0],480),motion(ids[2],600)]);
+  const complete=full(ids.map((id,i)=>motion(id,480+i*60)));
+  async function run(replies){
+    const calls=[];
+    const context={StoryMotion,lockedStoryBase:{humans:[]},API:"https://example.invalid",DESIGN_BUILD:"1125",setStoryboardStatus:()=>{},fetch:async(url,init)=>{
+      const body=JSON.parse(init.body);calls.push(body);
+      return {ok:true,status:200,json:async()=>replies[calls.length-1]};
+    }};
+    const funcs=vm.runInNewContext(source+"\n({requestStoryboardSequence,extractStoryboardMotion,validateMotionCoverage})",context);
+    let result,error;
+    try{result=await funcs.requestStoryboardSequence(story,baseAsset,"mock-token");}catch(e){error=e;}
+    return {calls,result,error,funcs};
+  }
+  const original=JSON.stringify(baseAsset);
+  const successful=await run([data(complete)]);
+  assert.equal(successful.calls.length,1);
+  assert.equal(successful.result.frames.length,3);
+  assert.deepEqual(successful.calls[0].storyboardMotionSceneIds,ids);
+  assert.ok(successful.calls[0].message.startsWith("NAVI_STORYBOARD_MOTION:"));
+  assert.ok(successful.calls[0].message.includes(JSON.stringify(ids)));
+  assert.ok(successful.calls[0].message.includes("\nROOT CONTRACT"));
+  const reversed=await run([data(full([...complete.scenes].reverse()))]);
+  assert.equal(reversed.calls.length,1);
+  assert.equal(reversed.result.rawMotion.scenes.map(s=>s.id).join(","),ids.join(","));
+  const recovered=await run([data(partial),data(partial),...complete.scenes.map(scene=>data(full([scene])))]);
+  assert.equal(recovered.calls.length,5);
+  assert.equal(recovered.result.frames.length,3);
+  assert.deepEqual(recovered.calls.slice(2).map(c=>c.storyboardMotionSceneIds),ids.map(id=>[id]));
+  assert.match(recovered.calls[3].message,/"x":480/);
+  for(let i=1;i<3;i++){
+    const last=recovered.result.frames[i-1].entities[0].motion.keyframes.at(-1);
+    const first=recovered.result.frames[i].entities[0].motion.keyframes[0];
+    assert.equal(first.x,last.x);
+  }
+  assert.equal(JSON.stringify(baseAsset),original);
+  const malformed=await run([data(partial),data(partial),data(full([])),data(full([]))]);
+  assert.ok(malformed.error.motionDiagnostic);
+  assert.equal(malformed.error.motionDiagnostic.attempts.length,4);
+  assert.deepEqual(JSON.parse(JSON.stringify(malformed.error.motionDiagnostic.attempts[0].received)),[ids[0],ids[2]]);
+  assert.ok(malformed.error.motionDiagnostic.attempts[0].rawReply.includes(ids[2]));
+  assert.equal(malformed.result,undefined);
+  assert.throws(()=>successful.funcs.validateMotionCoverage(full([complete.scenes[0],complete.scenes[0],complete.scenes[2]]),ids),/تکراری/);
+  assert.equal(successful.funcs.extractStoryboardMotion({reply:"NAVI plan: "+JSON.stringify(complete)}).scenes.length,3);
+});

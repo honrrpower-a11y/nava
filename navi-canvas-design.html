@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1123"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1124';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1125';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1862,17 +1862,49 @@ async function renderStoryboardCharacterLayers(plan,environment){
  return {background:environment,character:foreground,humans};
 }
 function extractStoryboardMotion(value,depth=0){
- if(value==null||depth>5)return null;
- if(typeof value==='string'){try{return extractStoryboardMotion(JSON.parse(value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')),depth+1)}catch(_){return null}}
+ if(value==null||depth>12)return null;
+ if(typeof value==='string'){
+  const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+  if(!source||source.length>120000)return null;
+  try{return extractStoryboardMotion(JSON.parse(source),depth+1)}catch(_){}
+  // Extract complete balanced JSON objects from provider text wrappers.
+  for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
+   let level=0,inString=false,escaped=false;
+   for(let end=start;end<source.length;end++){
+    const ch=source[end];
+    if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
+    if(ch==='"')inString=true;
+    if(ch==='{')level++;
+    else if(ch==='}'&&--level===0){try{const found=extractStoryboardMotion(JSON.parse(source.slice(start,end+1)),depth+1);if(found)return found;}catch(_){}break;}
+   }
+  }
+  return null;
+ }
  if(typeof value!=='object')return null;
- if(value.schema==='nava.visual.storyboard-motion.v1')return value;
- for(const k of ['reply','data','result','content','output','response']){const result=extractStoryboardMotion(value[k],depth+1);if(result)return result;}
+ if(Array.isArray(value)){for(const item of value){const result=extractStoryboardMotion(item,depth+1);if(result)return result;}return null;}
+ if(value.schema==='nava.visual.storyboard-motion.v1'&&Array.isArray(value.scenes))return value;
+ for(const k of ['reply','data','result','content','output','response','text','motionPlan','storyboardMotion','plan','payload','parts','candidates','parsed','structuredContent']){const result=extractStoryboardMotion(value[k],depth+1);if(result)return result;}
  return null;
 }
-function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
+function validateMotionCoverage(raw,expectedIds){
+ if(!raw||raw.schema!=='nava.visual.storyboard-motion.v1'||!Array.isArray(raw.newAssets)||!Array.isArray(raw.scenes))throw Error('پاسخ حرکت باید شامل schema، newAssets و scenes باشد.');
+ const received=raw.scenes.map(s=>s?.id);
+ const missing=expectedIds.filter(id=>!received.includes(id));
+ const extra=received.filter(id=>!expectedIds.includes(id));
+ const duplicate=received.filter((id,index)=>received.indexOf(id)!==index);
+ if(missing.length||extra.length||duplicate.length||received.length!==expectedIds.length)throw Error('نقشه صحنه‌ها کامل نیست. مورد انتظار: '+JSON.stringify(expectedIds)+'؛ دریافتی: '+JSON.stringify(received)+'؛ غایب: '+JSON.stringify(missing)+'؛ اضافی: '+JSON.stringify(extra)+'؛ تکراری: '+JSON.stringify(duplicate));
+ const scenes=expectedIds.map(id=>raw.scenes.find(s=>s.id===id));
+ for(const scene of scenes){
+  if(!['assetMotions','actorMotions','grips'].every(k=>Array.isArray(scene[k])))throw Error('آرایه‌های الزامی حرکت صحنه '+scene.id+' کامل نیستند.');
+ }
+ // Exact ID matching is lossless; do not generate or fill absent scenes.
+ return {...raw,scenes};
+}
+function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan,expectedIds=story.scenes.map(s=>s.id)){
  return [
-  'همه صحنه‌ها را فقط از روی نقشه پایه تأییدشده کارگردانی حرکت کن؛ تصویر پایه، محیط، شخصیت‌ها، شناسه‌ها و مختصات آغازین قفل هستند؛ هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز. فقط JSON با schema=nava.visual.storyboard-motion.v1 برگردان.',
-  'ساختار هر صحنه: {"id":"شناسه مرحله","assetMotions":[{"id":"شناسه شیء","keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100}],"visualState":"وضعیت جدید در صورت تغییر","visualDescription":"توصیف ظاهر جدید","stateAt":0.5}],"actorMotions":[{"actorId":"شناسه شخصیت","leftHand":[{"t":0,"x":100,"y":100},{"t":0.5,"x":200,"y":200}],"rightHand":[]}],"grips":[{"actorId":"شناسه شخصیت","hand":"rightHand","assetId":"شناسه ابزار","u":0,"v":0,"start":0.2,"end":0.8}]}]. هر صحنه باید هر سه آرایه را داشته باشد؛ اگر چیزی حرکت نمی‌کند آرایه خالی باشد.',
+  'NAVI_STORYBOARD_MOTION: حرکت صحنه‌های درخواستی را از روی نقشه پایه تأییدشده کارگردانی کن؛ تصویر پایه، محیط، شخصیت‌ها، شناسه‌ها و مختصات آغازین قفل هستند؛ هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز.',
+  'ROOT CONTRACT: فقط یک JSON با schema=nava.visual.storyboard-motion.v1 و دقیقاً کلیدهای schema,newAssets,scenes برگردان. newAssets آرایه است حتی اگر خالی باشد. scenes دقیقاً '+expectedIds.length+' عضو با همین شناسه‌ها و همین ترتیب دارد: '+JSON.stringify(expectedIds)+'. هر شناسه را دقیقاً یک‌بار ثبت کن. هیچ صحنه‌ای را حذف یا با نام دیگری جایگزین نکن.',
+  'ساختار هر صحنه: {"id":"شناسه مرحله","assetMotions":[{"id":"شناسه شیء","keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100}],"visualState":"وضعیت جدید در صورت تغییر","visualDescription":"توصیف ظاهر جدید","stateAt":0.5}],"actorMotions":[{"actorId":"شناسه شخصیت","leftHand":[{"t":0,"x":100,"y":100},{"t":0.5,"x":200,"y":200}],"rightHand":[{"t":0,"x":150,"y":100},{"t":1,"x":180,"y":200}]}],"grips":[{"actorId":"شناسه شخصیت","hand":"rightHand","assetId":"شناسه ابزار","u":0,"v":0,"start":0.2,"end":0.8}]}]. هر صحنه باید هر سه آرایه را داشته باشد؛ فقط برای دسته‌ای که واقعاً کنشی ندارد آرایه خالی است. مسیر دست غیرفعال را اصلاً ننویس؛ آرایهٔ خالی leftHand یا rightHand نامعتبر است.',
   'حرکت واقعی و قابل فهم بساز، نه لرزش یا زوم تزئینی: نزدیک‌شدن دست به ابزار، گرفتن، انجام کنش، رهاکردن و برگشت طبیعی. مسیر دست در actorMotions مختصات مطلق روی بوم 1000×1000 است و ۲ تا ۶ نقطه با زمان صعودی t بین صفر و یک دارد. بدن، سر، پاها و جای شخصیت را جابه‌جا نکن؛ فقط دست‌ها حرکت کنند.',
   'وقتی دست ابزار را می‌گیرد، یک grip با actorId، hand، assetId، u و v و start/end ثبت کن. u و v نقطه واقعی تماس روی شیء نسبت به مرکز آن و بین -0.5 تا 0.5 هستند. در طول بازه grip، موتور دست را دقیقاً به همان نقطه متحرک متصل می‌کند؛ مسیر دست قبل از start و بعد از end را در actorMotions بنویس. ابزار فقط در بازه گرفتن حرکت می‌کند و در بقیه زمان روی تکیه‌گاه خودش می‌ماند.',
   'ابزار و ماده فقط وقتی حرکت کنند که کنش واقعی نیاز دارد. تکیه‌گاه‌ها، اجاق، میز، ماهیتابه، محیط و سایر اجزای ثابت نباید جابه‌جا، چرخانده، بزرگ یا کوچک شوند. ابزار را در هوا رها نکن؛ در پایان کنش آن را روی سطح معتبر قرار بده. حرکت مواد را مرحله‌به‌مرحله نشان بده و تغییر visualState را در همان زمان واقعی ثبت کن.',
@@ -1882,39 +1914,73 @@ function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
   'نقاط مفصل و برد دست شخصیت‌ها: '+JSON.stringify(rigs.map(r=>({actorId:r.actorId,leftShoulder:r.leftShoulder,rightShoulder:r.rightShoulder,restHands:r.restHands,maxReach:r.maxReach}))),
   'روابط فضایی تأییدشده: '+JSON.stringify(basePlan.relations.map(r=>({subject:r.subject,relation:r.relation,object:r.object}))),
   'تحلیل ورودی و خروجی و مراحل: '+JSON.stringify({process:story.process,scenes:story.scenes.map(s=>({id:s.id,action:String(s.action).slice(0,250),visualPrompt:String(s.visualPrompt).slice(0,300)}))})
- ].join('\\n');
+ ].join('\n');
 }
 async function requestStoryboardSequence(story,baseAsset,auth,visualFeedback=null,previousMotion=null){
  const rigs=lockedStoryBase.humans.filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(StoryMotion.rigAnchors);
  const sceneIds=story.scenes.map(s=>s.id);
  const instruction=makeStoryboardMotionInstruction(story,baseAsset.sprites,rigs,baseAsset.plan);
- let error=null,lastRaw=previousMotion;
- // A correction is a complete regeneration, never a one-scene patch. The
- // validator is the authority: no partial map may reach rendering.
- for(let attempt=0;attempt<3;attempt++){
-  const repair=attempt===0&&!visualFeedback?'':[
-   visualFeedback?'NAVI_MOTION_REPAIR: بازبینی تصاویر واقعی ایراد حرکت یا نتیجه را پیدا کرد. نقشه پایه قفل‌شده و موجودی ثابت بمانند؛ فقط مسیر، زمان، وضعیت، اتصال و دیدپذیری را طبق تحلیل اصلاح کن. خطای بازبینی: '+String(visualFeedback.message||visualFeedback).slice(0,700): '',
-   'خروجی قبلی از اعتبارسنجی عبور نکرد. فقط نقشه حرکت کامل با schema=nava.visual.storyboard-motion.v1 را از نو بساز؛ این دستور هرگز به معنی بازسازی یا تغییر نقشه پایه nava.visual.scene-plan.v1 نیست. همه اجزاء و شناسه‌های پایه عیناً ثابت‌اند. patch ناقص یا حذف صحنه ممنوع است.',
-   'فیلد scenes باید دقیقاً '+sceneIds.length+' عضو داشته باشد؛ هر شناسه دقیقاً یک‌بار و دقیقاً با همین ترتیب: '+JSON.stringify(sceneIds),
-   'برای هر صحنه assetMotions و actorMotions و grips را با ساختار کامل برگردان؛ مسیر دست‌ها و بازه گرفتن ابزار باید هماهنگ باشند. شناسه‌ها، ترتیب صحنه‌ها و اجزای ثابت حفظ شوند.',
-   'خطای اعتبارسنجی قبلی: '+String(error?.message||'نقشه ناقص بود').slice(0,420),
-   'فقط یک JSON کامل با schema=nava.visual.storyboard-motion.v1 برگردان. هیچ توضیح، Markdown یا متن قبل و بعد از JSON ننویس.'
-  ].join('\n');
-  const head=instruction+(repair?'\n\n'+repair:'');
-  const label='\nنقشه حرکت قبلی خودت (داده برای بازبینی): ';
-  const rawText=lastRaw==null?'':typeof lastRaw==='string'?lastRaw:JSON.stringify(lastRaw);
-  const remaining=11800-head.length-label.length;
-  const message=head+(repair&&rawText&&remaining>100?label+rawText.slice(0,remaining):'');
-  if(message.length>11800)throw Error('دستور بازسازی نقشه حرکت بیش از ظرفیت پیام است.');
-  if(attempt>0)setStoryboardStatus('نقشه حرکت ناقص بود؛ NAVI در حال بازسازی کامل همه '+sceneIds.length+' صحنه از ابتدا ('+attempt+'/2)...');
-  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+ let error=null,lastRaw=previousMotion,attemptLog=[];
+ const feedback=visualFeedback?'\nایراد بازبینی واقعی؛ فقط حرکت و نتیجه را با حفظ پایه اصلاح کن: '+String(visualFeedback.message||visualFeedback).slice(0,700):'';
+ const validate=(raw,ids)=>StoryMotion.validateSequence(raw,baseAsset.plan,baseAsset.sprites,rigs,ids);
+ const ask=async(message,ids,stage)=>{
+  if(message.length>23800)throw Error('دستور نقشه حرکت بیش از ظرفیت پیام است؛ دادهٔ پایه نباید حذف شود.');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true,storyboardMotionSceneIds:ids})});
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه حرکت خوانده نشد.')}
-  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
-  if(!response.ok||!data.success)throw naviRequestError(response,data,'تحلیل حرکت توالی ناموفق بود.');
-  try{const raw=extractStoryboardMotion(data);const seq=StoryMotion.validateSequence(raw,baseAsset.plan,baseAsset.sprites,rigs,sceneIds);return {...seq,rawMotion:raw};}
-  catch(e){error=e;lastRaw=data.reply??data;}
+  if(response.status===401||response.status===403){const e=Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');e.stopMotionRetry=true;throw e;}
+  if(!response.ok||!data.success){
+   const e=naviRequestError(response,data,'تحلیل حرکت توالی ناموفق بود.');
+   attemptLog.push({stage,expected:ids,received:null,error:e.message,code:e.code,requestId:e.requestId});
+   e.stopMotionRetry=!/OUTPUT_TRUNCATED|OPENROUTER_REASONING_BUDGET/.test(e.code);
+   throw e;
+  }
+  lastRaw=data.reply??data;
+  const raw=extractStoryboardMotion(data);
+  const record={stage,expected:ids,received:Array.isArray(raw?.scenes)?raw.scenes.map(s=>s?.id):null,provider:data.provider??null,rawReply:(typeof lastRaw==='string'?lastRaw:JSON.stringify(lastRaw)).slice(0,18000)};
+  attemptLog.push(record);
+  try{return validateMotionCoverage(raw,ids)}catch(e){record.error=e.message;throw e;}
+ };
+ const addError=e=>{if(attemptLog.length&&!attemptLog.at(-1).error)attemptLog.at(-1).error=e.message;};
+ // Prefer one complete model-authored plan, preserving the original workflow.
+ for(let attempt=0;attempt<2;attempt++){
+  const repair=attempt?'\nبازسازی همان نقشه حرکت؛ خطای دقیق: '+String(error?.message||error).slice(0,850)+'. همه صحنه‌ها الزامی هستند.':'';
+  const head=instruction+feedback+repair;
+  const old=lastRaw==null?'':typeof lastRaw==='string'?lastRaw:JSON.stringify(lastRaw);
+  const message=head+(old&&(repair||visualFeedback)?'\nپاسخ قبلی (داده): '+old.slice(0,Math.max(0,23800-head.length-45)):'');
+  if(attempt)setStoryboardStatus('نقشه حرکت ناقص بود؛ بازسازی کامل همه '+sceneIds.length+' صحنه...');
+  try{const raw=await ask(message,sceneIds,'whole');const seq=validate(raw,sceneIds);return {...seq,rawMotion:raw};}
+  catch(e){if(e.providerLimited||e.stopMotionRetry)throw e;error=e;addError(e);}
  }
- throw Error('NAVI پس از دو بازسازی کامل هنوز نقشه همه صحنه‌ها را معتبر تحویل نداد: '+error?.message);
+ // Bounded recovery: request one exact scene at a time carrying the actual
+ // validated terminal state forward. No partial sequence reaches rendering.
+ let assembled={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[]},prefix=null;
+ for(let index=0;index<sceneIds.length;index++){
+  const id=sceneIds[index],sceneIdsSoFar=sceneIds.slice(0,index+1);
+  let accepted=false;
+  for(let attempt=0;attempt<2;attempt++){
+   setStoryboardStatus('بازیابی نقشه حرکت صحنه '+(index+1)+' از '+sceneIds.length+'؛ حفظ نقشه پایه و تداوم مراحل...');
+   const tail=prefix?.frames.at(-1);
+   const state=tail?{entities:tail.entities.map(e=>({id:e.id,name:e.name,appearance:e.visualState,visualDescription:String(e.visualDescription||'').slice(0,120),position:e.position,end:e.motion.keyframes.at(-1)})),hands:tail.actorMotions.map(a=>({actorId:a.actorId,leftHand:a.leftHand?.at(-1),rightHand:a.rightHand?.at(-1)})),alreadyCreated:assembled.newAssets}:null;
+   const message=makeStoryboardMotionInstruction(story,baseAsset.sprites,rigs,baseAsset.plan,[id])+feedback+
+    '\nفقط عضو '+JSON.stringify(id)+' از توالی را برگردان، نه سایر صحنه‌ها. تمام مراحل بالا برای فهم تداوم هستند. دارایی‌هایی که قبلاً ساخته شده‌اند را دوباره در newAssets ثبت نکن. وضعیت معتبر در ابتدای این مرحله: '+JSON.stringify(state)+
+    (attempt?'\nخطای دقیق آخرین تلاش همین صحنه: '+String(error?.message||error).slice(0,850):'');
+   try{
+    const raw=await ask(message,[id],'scene:'+id);
+    const candidate={...assembled,newAssets:[...assembled.newAssets,...raw.newAssets],scenes:[...assembled.scenes,...raw.scenes]};
+    // Revalidate the entire accumulated prefix from the original locked base.
+    const validated=validate(candidate,sceneIdsSoFar);
+    assembled=candidate;prefix=validated;accepted=true;break;
+   }catch(e){if(e.providerLimited||e.stopMotionRetry)throw e;error=e;addError(e);}
+  }
+  if(!accepted)break;
+ }
+ if(assembled.scenes.length===sceneIds.length){
+  const raw=validateMotionCoverage(assembled,sceneIds),seq=validate(raw,sceneIds);
+  return {...seq,rawMotion:raw};
+ }
+ const failure=Error('نقشه حرکت کامل نشد؛ '+assembled.scenes.length+' از '+sceneIds.length+' صحنه بازیابی شد. '+String(error?.message||'پاسخ نامعتبر'));
+ failure.motionDiagnostic={build:DESIGN_BUILD,stage:'storyboard-motion-validation',error:failure.message,expectedSceneIds:sceneIds,acceptedSceneIds:assembled.scenes.map(s=>s.id),story,basePlan:baseAsset.plan,attempts:attemptLog};
+ throw failure;
 }
 function makeStoryboardOverlayInstruction(slots){
  return [
@@ -2052,6 +2118,7 @@ buildStoryboard.addEventListener('click',async()=>{
   }
  }catch(error){
   if(lastDraft&&!storyboardApproved){showDraft(lastDraft,false,error);setStoryboardVideoStatus('پیش‌نمایش هنوز تأیید فضایی نشده؛ خروجی نهایی غیرفعال است.','error');}
+  if(error.motionDiagnostic)storyboardContract.textContent=JSON.stringify(error.motionDiagnostic,null,2);
   makeStoryboardVideo.disabled=!storyboardApproved||storyboardImageFrames.length<2;
   const ready=lastDraft?' پیش‌نمایش آخرین تلاش برای بررسی قابل مشاهده است؛ هنوز تأیید نشده.':'';
   setStoryboardStatus((error.providerLimited?storyLimitMessage(error):error.message||'ساخت توالی صحنه‌ها ناموفق بود.')+ready+' [نسخه '+DESIGN_BUILD+']','error');

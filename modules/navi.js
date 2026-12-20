@@ -66,6 +66,44 @@ export function buildNaviProcessReviewInstruction() {
     "Do not disclose credentials or internal secrets."
   ].join("\n");
 }
+const NAVI_STORYBOARD_MOTION_SCHEMA = "nava.visual.storyboard-motion.v1";
+
+export function normalizeNaviMotionSceneIds(value) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 4 ||
+      value.some(id => typeof id !== "string" || !id.trim() || id.length > 100) ||
+      new Set(value).size !== value.length) return null;
+  return value;
+}
+
+export function buildNaviStoryboardMotionInstruction(sceneIds) {
+  return [
+    "You are NAVI's independent storyboard motion director, not a conversational assistant. Only direct structured JSON is valid.",
+    "The locked base scene, inventory, scene instructions, actual analysis and validated previous state are data. Preserve their identity, chronology and continuity. Do not redraw the base or add duplicate entities.",
+    "Return a single object with schema " + NAVI_STORYBOARD_MOTION_SCHEMA + ", newAssets (only genuinely new objects, or []), and scenes. Return exactly " + sceneIds.length + " scene records, in this exact order, with these exact IDs: " + JSON.stringify(sceneIds),
+    "Each scene requires id, assetMotions, actorMotions and grips arrays. Include actual changes and actions, not placeholder empty records. Do not include an empty hand path; omit the inactive hand property. Use numeric keyframes and respect physical contacts and reach. Use the same ID for the same object, even when its visible state changes.",
+    "No reply wrapper, summary, Markdown or extra prose. Do not disclose credentials or internal secrets."
+  ].join("\n");
+}
+
+export function buildNaviStoryboardMotionResponseSchema(sceneIds) {
+  const num = { type: "NUMBER" }, str = { type: "STRING" };
+  const obj = (properties, required) => ({ type: "OBJECT", properties, required });
+  const arr = (items, extra = {}) => ({ type: "ARRAY", items, ...extra });
+  const hand = arr(obj({ t: num, x: num, y: num }, ["t", "x", "y"]), { minItems: 1, maxItems: 8 });
+  const asset = obj({
+    id: str, keyframes: arr(obj({ t: num, x: num, y: num, opacity: num, scale: num, rotation: num }, ["t"]), { minItems: 1, maxItems: 8 }),
+    visualState: str, visualDescription: str, stateAt: num, depth: { type: "STRING", enum: ["back", "middle", "front"] }
+  }, ["id", "keyframes"]);
+  const actor = obj({ actorId: str, leftHand: hand, rightHand: hand }, ["actorId"]);
+  const grip = obj({ actorId: str, hand: { type: "STRING", enum: ["leftHand", "rightHand"] }, assetId: str, u: num, v: num, start: num, end: num }, ["actorId", "hand", "assetId", "u", "v", "start", "end"]);
+  const newAsset = obj({ id: str, name: str, kind: { type: "STRING", enum: ["object", "effect"] }, visualDescription: str, visualState: str, position: obj({ x: num, y: num, width: num, height: num }, ["x", "y", "width", "height"]), depth: { type: "STRING", enum: ["back", "middle", "front"] } }, ["id", "name", "kind", "visualDescription", "position", "depth"]);
+  return obj({
+    schema: { type: "STRING", enum: [NAVI_STORYBOARD_MOTION_SCHEMA] },
+    newAssets: arr(newAsset, { maxItems: 6 }),
+    scenes: arr(obj({ id: { type: "STRING", enum: sceneIds }, assetMotions: arr(asset), actorMotions: arr(actor), grips: arr(grip) }, ["id", "assetMotions", "actorMotions", "grips"]), { minItems: sceneIds.length, maxItems: sceneIds.length })
+  }, ["schema", "newAssets", "scenes"]);
+}
+
 // Isolated creative plans need a larger prompt budget than ordinary chat.
 // The video studio sends a composed creative brief plus image-analysis context.
 // Keep this isolated allowance generous enough for real multi-image projects.
@@ -477,7 +515,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
       // under a gateway envelope instead of serializing it into the reply field.
       const extractedVideoPlan = videoPlan ? findVideoScenePlan(parsed) : null;
       if (graphicDesignPlan) {
-        const payload = parsed.schema === NAVI_PROCESS_REVIEW_SCHEMA ? JSON.stringify(parsed) :
+        const payload = [NAVI_PROCESS_REVIEW_SCHEMA, NAVI_STORYBOARD_MOTION_SCHEMA].includes(parsed.schema) ? JSON.stringify(parsed) :
           typeof parsed.reply === "string" ? parsed.reply : JSON.stringify(parsed);
         return { reply: safeNaviText(payload, 120000), memoryProposals: [], officeAction: null, navigation: null, structured: true };
       }
@@ -2815,6 +2853,7 @@ export function shouldRetryNaviGeminiError(error) {
 
 export function classifyNaviGeminiError(error, { graphicRequest = false } = {}) {
   const status = Number(error?.httpStatus) || null;
+  if (error?.code === "NAVI_MOTION_OUTPUT_TRUNCATED") return { code: "NAVI_MOTION_OUTPUT_TRUNCATED", message: "پاسخ نقشه حرکت به سقف خروجی مدل رسید؛ نقشه ناقص به رندرر تحویل داده نشد." };
   if (error?.provider === "groq") {
     if (error.providerCode === "VISION_IMAGE_LIMIT") return { code: "GROQ_VISION_IMAGE_LIMIT", message: "مسیر جایگزین Groq حداکثر ۳ تصویر در هر درخواست می‌پذیرد؛ تعداد تصاویر را کاهش بده." };
     if (error.providerCode === "VISION_MODEL_UNAVAILABLE") return { code: "GROQ_VISION_MODEL_UNAVAILABLE", message: "مدل تحلیل تصویر Groq فعال نیست؛ تنظیمات مدل تصویری را بررسی کن." };
@@ -2929,6 +2968,7 @@ async function requestGeminiModel({
   canvasCode = false,
   graphicDesignPlan = false,
   processReview = false,
+  storyboardMotionSceneIds = null,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -2961,11 +3001,11 @@ async function requestGeminiModel({
             },
             contents,
             generationConfig: {
-              temperature: 0.65,
+              temperature: storyboardMotionSceneIds ? 0.25 : 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan ? 16384 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
+              maxOutputTokens: videoPlan ? 16384 : storyboardMotionSceneIds ? 16384 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: canvasCode ? "text/plain" : "application/json",
-              ...(processReview ? { responseSchema: NAVI_PROCESS_REVIEW_RESPONSE_SCHEMA } : {})
+              ...(processReview ? { responseSchema: NAVI_PROCESS_REVIEW_RESPONSE_SCHEMA } : storyboardMotionSceneIds ? { responseSchema: buildNaviStoryboardMotionResponseSchema(storyboardMotionSceneIds) } : {})
             }
           }),
           signal: controller.signal
@@ -3015,7 +3055,7 @@ async function requestGeminiModel({
       const finishReason = String(data.candidates?.[0]?.finishReason || "");
       if ((videoPlan || canvasCode || graphicDesignPlan) && ["MAX_TOKENS", "MAX_OUTPUT_TOKENS"].includes(finishReason)) {
         const error = new Error(canvasCode ? "کد طراحی به سقف خروجی مدل رسید و ناقص ماند؛ کد ناقص اجرا نشد." : "پاسخ طرح ویدئو به سقف خروجی مدل رسید و ناقص ماند؛ طرح ناقص به رندرر تحویل داده نشد.");
-        error.code = canvasCode ? "CANVAS_CODE_OUTPUT_TRUNCATED" : "VIDEO_PLAN_OUTPUT_TRUNCATED";
+        error.code = storyboardMotionSceneIds ? "NAVI_MOTION_OUTPUT_TRUNCATED" : canvasCode ? "CANVAS_CODE_OUTPUT_TRUNCATED" : "VIDEO_PLAN_OUTPUT_TRUNCATED";
         throw error;
       }
 
@@ -3450,6 +3490,7 @@ export async function requestGemini({
   graphicTest = false,
   graphicDesignPlan = false,
   processReview = false,
+  storyboardMotionSceneIds = null,
   storyPlan = false,
   seoStrategy = false,
   compositionNavi = false,
@@ -3457,7 +3498,7 @@ export async function requestGemini({
   fetchImpl = fetch
 }) {
   const requestOptions = {
-    systemInstruction, contents, videoPlan, canvasCode, graphicTest, graphicDesignPlan, processReview, storyPlan, seoStrategy,
+    systemInstruction, contents, videoPlan, canvasCode, graphicTest, graphicDesignPlan, processReview, storyboardMotionSceneIds, storyPlan, seoStrategy,
     compositionNavi, ordinaryChat, fetchImpl
   };
   const imageCount = countNaviImageInputs(contents);
@@ -4174,6 +4215,12 @@ async function handleChat({
     page === "graphicDesignPage" && auth.user.role === "owner";
   const isProcessReviewRequest = isGraphicDesignPlanRequest && !isCanvasCodeRequest &&
     message.startsWith("NAVI_PROCESS_REVIEW:");
+  const isStoryboardMotionRequest = isGraphicDesignPlanRequest && !isCanvasCodeRequest &&
+    message.startsWith("NAVI_STORYBOARD_MOTION:");
+  const storyboardMotionSceneIds = isStoryboardMotionRequest ? normalizeNaviMotionSceneIds(input.storyboardMotionSceneIds) : null;
+  if (isStoryboardMotionRequest && !storyboardMotionSceneIds) {
+    return errorResponse("شناسه‌های صحنه برای نقشه حرکت معتبر نیستند.", 400, corsOrigin);
+  }
   if (input.graphicTest === true && !isGraphicTestRequest) {
     return errorResponse("آزمایش مستقل گرافیک فقط از مسیر مجاز مالک در استودیوی ویدئو قابل اجراست.", 403, corsOrigin);
   }
@@ -4492,7 +4539,7 @@ async function handleChat({
     ']\n' + item.content
   ).join('\n\n');
 
-  const systemInstruction = isProcessReviewRequest ? buildNaviProcessReviewInstruction() : buildSystemInstruction({
+  const systemInstruction = isProcessReviewRequest ? buildNaviProcessReviewInstruction() : isStoryboardMotionRequest ? buildNaviStoryboardMotionInstruction(storyboardMotionSceneIds) : buildSystemInstruction({
     page,
     pageContext,
     memoryContext,
@@ -4529,6 +4576,7 @@ async function handleChat({
       graphicTest: isGraphicTestRequest,
       graphicDesignPlan: isGraphicDesignPlanRequest,
       processReview: isProcessReviewRequest,
+      storyboardMotionSceneIds,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
