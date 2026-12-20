@@ -159,6 +159,7 @@ export function buildNaviProcessRevisionInstruction(sceneIds) {
     'Return exactly one JSON object with schema "' + NAVI_PROCESS_REVISION_SCHEMA + '", requiredAssets, and process. Return the complete corrected inventory and process, not a new storyboard, partial list, summary, or reply wrapper.',
     "Resolve every reviewer finding while preserving correct existing information, names, actual actions, and the original scene order. Keep the exact step IDs in order: " + JSON.stringify(sceneIds),
     "Register any genuinely missing independent physical support in both requiredAssets and process.inputs with the same name. Every object that rests on, is contained by, or is held by another independent object or actor must name that actual support in its initial and end states and final output where applicable. Use null only when no independent support exists. Fixed means the support and physical pose are unchanged; it does not mean an object has no support.",
+    "Keep actors strictly separate from physical inventory: actors contains only human/animal performers; never repeat an actor in requiredAssets or inputs. Every physical item, tool, ingredient, container, machine and support surface appears exactly once in requiredAssets and exactly once in inputs, with the exact same trimmed name. Actor names must be unique; inventory names must be unique; do not use aliases or near-duplicates for one object. Keep references in uses, changes and support byte-for-byte identical to those canonical names.",
     "Use the same identity for the same object throughout. Each changed non-actor needs its end state in that step. A genuinely new product must be registered at its actual creation step; final outputs must match the final end records. Do not fabricate unrelated objects or change actions.",
     "No Markdown or prose outside the JSON. Do not declare approval; an independent reviewer decides."
   ].join("\n");
@@ -171,10 +172,10 @@ export function buildNaviProcessRevisionResponseSchema(sceneIds) {
   const end = obj({ name: str, state: str, visible: { type: "BOOLEAN" }, support }, ["name", "state", "visible", "support"]);
   return obj({
     schema: { type: "STRING", enum: [NAVI_PROCESS_REVISION_SCHEMA] },
-    requiredAssets: arr(obj({ name: str, kind: str, reason: str }, ["name", "kind", "reason"]), { maxItems: 12 }),
+    requiredAssets: arr(obj({ name: { ...str, minLength: 1 }, kind: { ...str, minLength: 1 }, reason: { ...str, minLength: 1 } }, ["name", "kind", "reason"]), { minItems: 1, maxItems: 12 }),
     process: obj({
-      goal: str, actors: arr(str),
-      inputs: arr(obj({ name: str, state: str, mobility: { type: "STRING", enum: ["fixed", "movable"] }, support }, ["name", "state", "mobility", "support"]), { maxItems: 12 }),
+      goal: { ...str, minLength: 1 }, actors: arr({ ...str, minLength: 1 }, { minItems: 1, maxItems: 4, uniqueItems: true }),
+      inputs: arr(obj({ name: { ...str, minLength: 1 }, state: { ...str, minLength: 1 }, mobility: { type: "STRING", enum: ["fixed", "movable"] }, support }, ["name", "state", "mobility", "support"]), { minItems: 1, maxItems: 12 }),
       created: arr(obj({ name: str, scene: { type: "STRING", enum: sceneIds } }, ["name", "scene"])),
       steps: arr(obj({ id: { type: "STRING", enum: sceneIds }, uses: arr(str), changes: arr(str), end: arr(end) }, ["id", "uses", "changes", "end"]), { minItems: sceneIds.length, maxItems: sceneIds.length }),
       outputs: arr(end, { minItems: 1 })
