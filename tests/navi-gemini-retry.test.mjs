@@ -1051,6 +1051,25 @@ test("Groq requests JSON mode for all structured storyboard and process tasks an
   assert.equal(calls[0].include_reasoning, false);
 });
 
+test("Groq rejects malformed envelopes and reports empty structured output precisely", async () => {
+  const common = {
+    groqApiKey: "groq-test",
+    graphicDesignPlan: true,
+    systemInstruction: "Return JSON",
+    contents: [{ role: "user", parts: [{ text: "Design" }] }]
+  };
+  await assert.rejects(requestGemini({
+    ...common,
+    fetchImpl: async () => new Response("<html>gateway error</html>", {
+      status: 200, headers: { "Content-Type": "text/html" }
+    })
+  }), error => classifyNaviGeminiError(error).code === "GROQ_INVALID_RESPONSE");
+  await assert.rejects(requestGemini({
+    ...common,
+    fetchImpl: async () => new Response(JSON.stringify({ choices: [{ message: { content: "" }, finish_reason: "stop" }] }), { status: 200 })
+  }), error => classifyNaviGeminiError(error).code === "GROQ_EMPTY_RESPONSE");
+});
+
 test("Groq identifies its own quota and incomplete design errors", async () => {
   const common={groqApiKey:"groq-test",graphicDesignPlan:true,systemInstruction:"Return JSON",
     contents:[{role:"user",parts:[{text:"Design"}]}]};
