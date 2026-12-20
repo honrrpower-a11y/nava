@@ -252,3 +252,36 @@ test('storyboard extraction accepts a complete schema-less plan inside deeply ne
 test('storyboard extraction rejects unrelated objects that merely contain a scenes array',()=>{
  assert.equal(brain.extractStoryboard({title:'not a storyboard',scenes:[{id:'1'},{id:'2'}]}),null);
 });
+
+test('missing changed-asset end repair targets the exact changed item and its scene without rewriting other stages',()=>{
+ const story=processFixture();
+ story.scenes[0].title='آماده‌سازی';story.scenes[0].action='تخم‌مرغ برداشته می‌شود';
+ story.scenes[1].title='پخت';story.scenes[1].action='تخم‌مرغ در ماهیتابه پخته می‌شود';
+ story.requiredAssets=[{name:'تخم‌مرغ'},{name:'ماهیتابه'}];
+ story.process.inputs=[
+  {name:'تخم‌مرغ',state:'خام و سالم',mobility:'movable',support:'ماهیتابه'},
+  {name:'ماهیتابه',state:'روی اجاق ثابت',mobility:'fixed',support:null}
+ ];
+ story.process.steps=[
+  {id:'one',uses:['تخم‌مرغ','ماهیتابه'],changes:[],end:[]},
+  {id:'two',uses:['تخم‌مرغ','ماهیتابه'],changes:['تخم‌مرغ'],end:[]}
+ ];
+ story.process.outputs=[{name:'تخم‌مرغ',state:'نیمروی پخته',visible:true,support:'ماهیتابه'}];
+ const error='تحلیل فرایند: وضعیت پایان جزء تغییریافته مشخص نیست: تخم‌مرغ';
+ assert.throws(()=>M.validateProcess(story),/وضعیت پایان جزء تغییریافته مشخص نیست: تخم‌مرغ/);
+ const guidance=M.processRepairGuidance(story,error);
+ for(const value of [
+  'MISSING_CHANGED_ASSET_END_REPAIR',
+  'جزء دقیقاً مورد خطا: تخم‌مرغ',
+  'شناسه دقیق scene و process.steps: two',
+  'name="تخم‌مرغ"',
+  'وضعیت واقعی و قابل مشاهده همین جزء',
+  'visible',
+  'support',
+  'وضعیت مرحله بعد',
+  'requiredAssets'
+ ])assert.ok(guidance.includes(value),value);
+ assert.ok(!guidance.includes('شناسه دقیق scene و process.steps: one'));
+ story.process.steps[1].end.push({name:'تخم‌مرغ',state:'نیمروی پخته',visible:true,support:'ماهیتابه'});
+ assert.doesNotThrow(()=>M.validateProcess(story));
+});
