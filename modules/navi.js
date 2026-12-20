@@ -3033,11 +3033,17 @@ export function classifyNaviGeminiError(error, { graphicRequest = false } = {}) 
   if (error?.provider === "groq") {
     if (error.providerCode === "VISION_IMAGE_LIMIT") return { code: "GROQ_VISION_IMAGE_LIMIT", message: "مسیر جایگزین Groq حداکثر ۳ تصویر در هر درخواست می‌پذیرد؛ تعداد تصاویر را کاهش بده." };
     if (error.providerCode === "VISION_MODEL_UNAVAILABLE") return { code: "GROQ_VISION_MODEL_UNAVAILABLE", message: "مدل تحلیل تصویر Groq فعال نیست؛ تنظیمات مدل تصویری را بررسی کن." };
-    if (error.providerCode === "OUTPUT_TRUNCATED") return { code: "GROQ_OUTPUT_TRUNCATED", message: "خروجی طرح Groq ناقص ماند؛ طرح ناقص به رندرر ارسال نشد." };
+    if (error.providerCode === "OUTPUT_TRUNCATED" || error.providerCode === "length") return { code: "GROQ_OUTPUT_TRUNCATED", message: "خروجی طرح Groq ناقص ماند؛ سقف خروجی یا میزان استدلال مدل باید اصلاح شود." };
+    if (error.providerCode === "UNREADABLE_RESPONSE_BODY") return { code: "GROQ_BODY_READ_ERROR", message: "پاسخ Groq دریافت شد اما بدنه آن قابل خواندن نبود." };
+    if (error.providerCode === "EMPTY_RESPONSE" || error.providerCode === "EMPTY_RESPONSE_BODY") return { code: "GROQ_EMPTY_RESPONSE", message: "Groq پاسخ خالی برگرداند؛ مدل یا محدودیت تولید باید بررسی شود." };
+    if (error.providerCode === "INVALID_RESPONSE_SHAPE" || error.providerCode === "NON_JSON_RESPONSE") return { code: "GROQ_INVALID_RESPONSE", message: "Groq پاسخ را با قالب مورد انتظار برنگرداند؛ قالب JSON و مدل اصلاح شده‌اند، دوباره تلاش کن." };
+    if (status === 402) return { code: "GROQ_BILLING_REQUIRED", message: "حساب Groq برای این درخواست اعتبار یا دسترسی مصرفی کافی ندارد." };
     if (status === 429) return { code: "GROQ_RATE_LIMIT", message: "سهمیه یا محدودیت درخواست Groq نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن." };
     if (status === 401 || status === 403) return { code: "GROQ_AUTH_CONFIG", message: "دسترسی NAVI به Groq نیاز به بررسی کلید یا مجوز مدل دارد." };
     if (status === 400 || status === 404) return { code: "GROQ_REQUEST_CONFIG", message: "Groq درخواست یا مدل انتخابی را نپذیرفت؛ تنظیمات و دسترسی مدل را بررسی کن." };
-    return { code: "GROQ_PROVIDER_ERROR", message: "مدل جایگزین Groq پاسخ معتبر نداد؛ کمی بعد دوباره تلاش کن." };
+    if (status === 408 || error.name === "AbortError") return { code: "GROQ_TIMEOUT", message: "پاسخ Groq در مهلت مجاز نرسید؛ دوباره تلاش کن." };
+    if (error instanceof TypeError || error.providerCode === "NETWORK_ERROR") return { code: "GROQ_NETWORK_ERROR", message: "ارتباط شبکه با Groq برقرار نشد." };
+    return { code: "GROQ_PROVIDER_ERROR", message: "Groq درخواست را نپذیرفت یا سرویس آن موقتاً پاسخ‌گو نبود؛ جزئیات فنی در گزارش داخلی ثبت شده است." };
   }
   if (error?.provider === "ollama") {
     if (error.providerCode === "OLLAMA_TIMEOUT" || error.name === "AbortError" || status === 408) {
@@ -3536,8 +3542,13 @@ async function requestGroqModel({
         model,
         messages: toOpenRouterMessages(systemInstruction, contents),
         temperature: 0.65,
-        ...(isNaviVisualScenePlanRequest(contents) ? { response_format: { type: "json_object" } } : {}),
-        ...(model === NAVI_GROQ_VISION_MODEL ? { reasoning_effort: "none" } : {}),
+        ...(!canvasCode && (graphicDesignPlan || storyPlan || seoStrategy || compositionNavi || isNaviVisualScenePlanRequest(contents))
+          ? { response_format: { type: "json_object" } } : {}),
+        ...(model === NAVI_GROQ_VISION_MODEL
+          ? { reasoning_effort: "none" }
+          : model.startsWith("openai/gpt-oss-")
+            ? { reasoning_effort: "low", include_reasoning: false }
+            : {}),
         max_completion_tokens: canvasCode || graphicDesignPlan ? 12000 : videoPlan ? 16384 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096
       }),
       signal: controller.signal
