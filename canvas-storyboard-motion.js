@@ -79,44 +79,34 @@ function repairMissingFinalOutputEnds(story){
 }
 function validateProcess(story){
  const p=story?.process;
- if(!p||!nonempty(p.goal)||!Array.isArray(p.actors)||!Array.isArray(p.inputs)||!Array.isArray(p.created)||!Array.isArray(p.steps)||!Array.isArray(p.outputs)||!p.outputs.length)throw Error('تحلیل فرایند NAVI باید هدف، بازیگران، ورودی‌ها، مراحل و خروجی قابل مشاهده را مشخص کند.');
+ if(!p||!Array.isArray(p.actors)||!Array.isArray(p.inputs)||!Array.isArray(p.outputs)||!p.outputs.length)throw Error('تحلیل فرایند NAVI باید ورودی‌های اولیه و خروجی نهایی قابل مشاهده را مشخص کند.');
  const fail=m=>{throw Error('تحلیل فرایند: '+m);};
- const names=new Map(),initial=new Set(),created=new Map(),actors=new Set();
+ const names=new Map(),initial=new Set(),actors=new Set();
  const register=(name,item)=>{const k=processKey(name);if(!k||names.has(k))fail('نام نامعتبر یا تکراری: '+name);names.set(k,item);return k;};
  for(const a of p.actors){if(!nonempty(a))fail('نام بازیگر ناقص است');actors.add(register(a,{name:a}));}
  for(const a of p.inputs){
-  if(!a||!nonempty(a.name)||!nonempty(a.state)||!['fixed','movable'].includes(a.mobility)||!(a.support===null||nonempty(a.support)))fail('ورودی نیازمند نام، وضعیت اولیه، امکان حرکت و تکیه‌گاه (یا null) است.');
+  if(!a||!nonempty(a.name)||!nonempty(a.state))fail('هر ورودی باید نام و وضعیت اولیه داشته باشد.');
+  if(!['fixed','movable'].includes(a.mobility))a.mobility='movable';
+  if(!(a.support===null||nonempty(a.support)))a.support=null;
   initial.add(register(a.name,a));
  }
- if(!Array.isArray(story.requiredAssets))fail('فهرست requiredAssets باید حتی برای ورودی خالی تعریف شود.');
+ if(!Array.isArray(story.requiredAssets))fail('فهرست موجودی پایه باید مشخص باشد.');
  const expected=story.requiredAssets.map(a=>processKey(a.name));
  if(expected.length!==initial.size||expected.some(k=>!initial.has(k)))fail('موجودی پایه باید دقیقاً تمام ورودی‌های تحلیل شده را داشته باشد.');
- if(p.created.length>6)fail('حداکثر شش دارایی تازه مجاز است.');
- const sceneIds=story.scenes.map(s=>s.id);
- for(const a of p.created){
-  if(!a||!nonempty(a.name)||!sceneIds.includes(a.scene))fail('دارایی تازه باید نام و مرحله پیدایش داشته باشد.');
-  created.set(register(a.name,a),sceneIds.indexOf(a.scene));
- }
- const checkSupport=(a,allowed)=>{if(a.support===null)return;const key=processKey(a.support);if(!nonempty(a.support)||!allowed.has(key)||key===processKey(a.name)){const candidates=[...allowed].map(k=>names.get(k)?.name||p.actors.find(n=>processKey(n)===k)||k).join('، ');fail('تکیه‌گاه نامعتبر برای '+a.name+': «'+String(a.support)+'». نام‌های مجاز: '+(candidates||'هیچ جزء مستقلی تعریف نشده است'));}};
- const startNames=new Set([...initial,...actors]);
- for(const a of p.inputs)checkSupport(a,startNames);
- if(p.steps.length!==sceneIds.length)fail('برای هر صحنه یک مرحله لازم است.');
- const checkEnd=(e,allowed)=>{if(!e||!allowed.has(processKey(e.name))||!nonempty(e.state)||typeof e.visible!=='boolean'||!(e.support===null||nonempty(e.support)))fail('وضعیت پایان مرحله ناقص یا ناشناخته است: '+e?.name);checkSupport(e,allowed);};
- for(let i=0;i<p.steps.length;i++){
-  const step=p.steps[i],allowed=new Set([...startNames,...[...created].filter(([,n])=>n<=i).map(([k])=>k)]);
-  if(!step||step.id!==sceneIds[i]||!Array.isArray(step.uses)||!step.uses.length||!Array.isArray(step.changes)||!Array.isArray(step.end))fail('مرحله '+sceneIds[i]+' باید اجزای مورد استفاده، تغییرات و وضعیت پایان داشته باشد.');
-  for(const name of [...step.uses,...step.changes])if(!allowed.has(processKey(name)))fail('جزء ناشناخته یا استفاده پیش از پیدایش: '+name);
-  const changes=new Set(step.changes.map(processKey));
-  const seen=new Set();
-  for(const e of step.end){checkEnd(e,allowed);const k=processKey(e.name);if(seen.has(k))fail('وضعیت تکراری: '+e.name);seen.add(k);}
-  for(const k of changes)if(!actors.has(k)&&!seen.has(k))fail('وضعیت پایان جزء تغییریافته مشخص نیست: '+names.get(k).name);
-  for(const [k,n] of created)if(n===i&&(!changes.has(k)||!step.end.some(e=>processKey(e.name)===k&&e.visible)))fail('پیدایش '+names.get(k).name+' در مرحله خودش ثبت نشده است.');
- }
- const final=p.steps.at(-1),seen=new Set();
- for(const e of p.outputs){
-  checkEnd(e,new Set(names.keys()));const k=processKey(e.name);
-  if(!e.visible||seen.has(k)||!final.end.some(f=>processKey(f.name)===k&&f.visible&&f.state===e.state&&processKey(f.support)===processKey(e.support)))fail('خروجی باید با وضعیت و تکیه‌گاه قابل مشاهده در آخرین مرحله ثبت شود: '+e.name);
-  seen.add(k);
+ const allowed=new Set([...initial,...actors]);
+ const checkSupport=(a)=>{if(a.support===null)return;const key=processKey(a.support);if(!allowed.has(key)||key===processKey(a.name))fail('تکیه‌گاه ورودی '+a.name+' در موجودی اولیه وجود ندارد: '+a.support);};
+ for(const a of p.inputs)checkSupport(a);
+ p.outputs=p.outputs.map(output=>typeof output==='string'?{name:output,state:'آماده',visible:true,support:null}:output).filter(Boolean);
+ const outputNames=new Set();
+ for(const output of p.outputs){
+  if(!output||!nonempty(output.name)||!nonempty(output.state))fail('خروجی نهایی باید نام و وضعیت مشخص داشته باشد.');
+  if(output.visible===undefined)output.visible=true;
+  if(output.support===undefined)output.support=null;
+  if(typeof output.visible!=='boolean'||!(output.support===null||nonempty(output.support)))fail('وضعیت دیداری یا محل خروجی نهایی معتبر نیست: '+output.name);
+  const key=processKey(output.name);
+  if(outputNames.has(key))fail('خروجی نهایی تکراری است: '+output.name);
+  outputNames.add(key);
+  if(output.support!==null&&!allowed.has(processKey(output.support)))fail('تکیه‌گاه خروجی نهایی در موجودی اولیه مشخص نشده است: '+output.support);
  }
  return p;
 }
