@@ -93,3 +93,20 @@ test('grip paths approach from rest and return after release when no custom hand
  assert.ok(M.sample(hand,.1).x<520&&M.sample(hand,.1).x>hand[1].x,'hand should approach the tool before grip begins');
  assert.deepEqual(hand.at(-1),{x:520,y:480,t:1});
 });
+
+test('asset cache retains geometry and grip alignment, but invalidates changed artwork',()=>{
+ const original={id:'worktop',kind:'object',name:'worktop',visualDescription:'wood grain',position:{x:10,y:20,width:200,height:100},spatial:{orientation:'horizontal'}};
+ assert.equal(M.assetKey(original),M.assetKey({...original,position:{...original.position,x:500,y:500}}));
+ assert.notEqual(M.assetKey(original),M.assetKey({...original,visualDescription:'stone surface'}));
+ assert.notEqual(M.assetKey(original),M.assetKey({...original,position:{...original.position,height:110}}));
+ assert.notEqual(M.assetKey(original),M.assetKey({...original,spatial:{orientation:'vertical'}}));
+});
+test('atlas isolation accepts solid rectangular assets but rejects pixels outside slots',()=>{
+ const pixels=new Uint8ClampedArray(100*100*4);
+ const atlas={width:100,height:100,getContext:()=>({getImageData:()=>({data:pixels})})};
+ const slots=[{position:{x:10,y:20,width:40,height:30}}];
+ for(let y=20;y<50;y++)for(let x=10;x<50;x++)pixels[(y*100+x)*4+3]=255;
+ assert.equal(M.validateAtlasIsolation(atlas,slots),true);
+ for(let y=70;y<75;y++)for(let x=70;x<75;x++)pixels[(y*100+x)*4+3]=255;
+ assert.throws(()=>M.validateAtlasIsolation(atlas,slots),/اطلس/);
+});
