@@ -361,6 +361,51 @@ function drawHuman(ctx,rig,motion,t,drift=0){
  root.NavaStageHumanRenderer(ctx,{...rig.actor,armTargets:{left:inverse(left||rest.leftHand),right:inverse(right||rest.rightHand)}},rig.time,false);
  ctx.restore();
 }
+/* A wrist endpoint alone reads as a dot, not a hand. Draw a compact
+ * palm and curled fingers over the held prop, using the same normalized
+ * contact point and object transform as the arm/asset constraint solver. */
+function gripHandPose(entity,g,t,shoulder){
+ const point=gripPoint(entity,g,t),motion=sample(entity.motion.keyframes,t),angle=motion.rotation*Math.PI/180;
+ let nx=Number(g.u)||0,ny=Number(g.v)||0;
+ if(Math.abs(nx)+Math.abs(ny)<.08&&shoulder){
+  const dx=shoulder.x-point.x,dy=shoulder.y-point.y;
+  nx=dx*Math.cos(angle)+dy*Math.sin(angle);
+  ny=-dx*Math.sin(angle)+dy*Math.cos(angle);
+ }
+ if(Math.abs(nx)>=Math.abs(ny)){nx=Math.sign(nx)||1;ny=0;}else{ny=Math.sign(ny)||1;nx=0;}
+ const c=Math.cos(angle),s=Math.sin(angle),normal={x:nx*c-ny*s,y:nx*s+ny*c},tangent={x:-normal.y,y:normal.x};
+ const size=clamp(Math.min(entity.position.width,entity.position.height)*motion.scale*.16,5,12);
+ return {contact:point,normal,tangent,palm:{x:point.x+normal.x*size*1.05,y:point.y+normal.y*size*1.05},size,angle:Math.atan2(normal.y,normal.x),rotation:motion.rotation};
+}
+function drawGripHand(ctx,entity,g,t,rig){
+ const shoulder=rigAnchors(rig)[g.hand==='leftHand'?'leftShoulder':'rightShoulder'];
+ const pose=gripHandPose(entity,g,t,shoulder),{contact,normal,tangent,palm,size}=pose;
+ const skin=rig.actor.skinColor||rig.actor.skin||'#e8b99a';
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ // Three curled fingers cross the prop boundary; their strokes sit above
+ // the prop while the forearm and wrist remain behind it.
+ for(let i=-1;i<=1;i++){
+  const offset=i*size*.62;
+  const start={x:palm.x+tangent.x*offset*.62,y:palm.y+tangent.y*offset*.62};
+  const control={x:contact.x+normal.x*size*.34+tangent.x*offset*.82,y:contact.y+normal.y*size*.34+tangent.y*offset*.82};
+  const end={x:contact.x-normal.x*size*.16+tangent.x*offset*.68,y:contact.y-normal.y*size*.16+tangent.y*offset*.68};
+  ctx.strokeStyle='rgba(55,38,29,.48)';ctx.lineWidth=Math.max(2,size*.58);
+  ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.quadraticCurveTo(control.x,control.y,end.x,end.y);ctx.stroke();
+  ctx.strokeStyle=skin;ctx.lineWidth=Math.max(1.6,size*.43);
+  ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.quadraticCurveTo(control.x,control.y,end.x,end.y);ctx.stroke();
+ }
+ // Thumb closes from the side of the palm toward the contact point.
+ const thumbStart={x:palm.x+tangent.x*size*.82,y:palm.y+tangent.y*size*.82};
+ const thumbEnd={x:contact.x+normal.x*size*.1+tangent.x*size*1.12,y:contact.y+normal.y*size*.1+tangent.y*size*1.12};
+ ctx.strokeStyle='rgba(55,38,29,.48)';ctx.lineWidth=Math.max(2,size*.62);
+ ctx.beginPath();ctx.moveTo(thumbStart.x,thumbStart.y);ctx.quadraticCurveTo(contact.x+normal.x*size*.75+tangent.x*size*1.15,contact.y+normal.y*size*.75+tangent.y*size*1.15,thumbEnd.x,thumbEnd.y);ctx.stroke();
+ ctx.strokeStyle=skin;ctx.lineWidth=Math.max(1.6,size*.46);
+ ctx.beginPath();ctx.moveTo(thumbStart.x,thumbStart.y);ctx.quadraticCurveTo(contact.x+normal.x*size*.75+tangent.x*size*1.15,contact.y+normal.y*size*.75+tangent.y*size*1.15,thumbEnd.x,thumbEnd.y);ctx.stroke();
+ ctx.translate(palm.x,palm.y);ctx.rotate(pose.angle);
+ ctx.fillStyle='rgba(55,38,29,.42)';ctx.beginPath();ctx.ellipse(0,0,size*1.05,size*.78,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,0,size*.91,size*.67,0,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
 function drawFrame(ctx,base,frame,t,drift=0){
  ctx.save();ctx.setTransform(ctx.canvas.width/SIZE,0,0,ctx.canvas.height/SIZE,0,0);
  ctx.clearRect(0,0,SIZE,SIZE);ctx.drawImage(base.environment,0,0,SIZE,SIZE);
@@ -394,6 +439,11 @@ function drawFrame(ctx,base,frame,t,drift=0){
   // The complete atlas slot preserves the same normalized box used by grips.
   const fit=base.props?null:Math.min(w/image.width,h/image.height),dw=fit===null?w:image.width*fit,dh=fit===null?h:image.height*fit;
   ctx.drawImage(image,-dw/2,-dh/2,dw,dh);ctx.restore();
+  // Draw only the grasping hand in front of its held object; never redraw
+  // the actor or alter the approved base composition.
+  for(const grip of frame?.grips||[])if(grip.assetId===prop.entity.id&&t>=(grip.start??0)&&t<=(grip.end??1)){
+   const rig=actors.find(item=>item.id===grip.actorId);if(rig)drawGripHand(ctx,prop.entity,grip,t,rig);
+  }
  };
  // NAVI's declared depth governs both actors and props. Within one layer,
  // actors precede props so a held object can cover its contact point.
@@ -408,7 +458,7 @@ function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
+const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);
