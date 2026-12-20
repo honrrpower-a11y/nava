@@ -1103,6 +1103,29 @@ test("Groq classifies upstream 5xx failures separately from request configuratio
   assert.equal(classifyNaviGeminiError({provider:"groq",httpStatus:422}).code,"GROQ_REQUEST_CONFIG");
 });
 
+test("Groq retries one transient server failure but never retries a rate limit", async () => {
+  const common={groqApiKey:"groq-test",graphicDesignPlan:true,systemInstruction:"Return JSON",
+    contents:[{role:"user",parts:[{text:"Design"}]}]};
+  let calls=0;
+  const result=await requestGemini({...common,fetchImpl:async()=>{
+    calls+=1;
+    if(calls===1)return new Response(JSON.stringify({error:{message:"temporary overload"}}),{status:503});
+    return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({schema:"nava.visual.scene-plan.v1"})},finish_reason:"stop"}]}));
+  }});
+  assert.equal(calls,2);
+  assert.match(result.reply,/nava\.visual\.scene-plan\.v1/);
+
+  calls=0;
+  await assert.rejects(requestGemini({...common,fetchImpl:async()=>{calls+=1;return quotaReply();}}),
+    error=>classifyNaviGeminiError(error).code==="GROQ_RATE_LIMIT");
+  assert.equal(calls,1);
+});
+
+test("Groq classifies upstream 5xx failures separately from request configuration errors", () => {
+  assert.equal(classifyNaviGeminiError({provider:"groq",httpStatus:503}).code,"GROQ_PROVIDER_UNAVAILABLE");
+  assert.equal(classifyNaviGeminiError({provider:"groq",httpStatus:422}).code,"GROQ_REQUEST_CONFIG");
+});
+
 test("NAVI process review uses the exact Gemini response schema only for that stage", async () => {
   const review = { schema: "nava.visual.spatial-review.v1", verdict: "revise", issues: ["سطح پشتیبان مشخص نشده است."] };
   const bodies = [];
