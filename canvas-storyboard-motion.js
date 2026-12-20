@@ -23,7 +23,7 @@ function processInventoryDiagnostics(story){
   inputWithoutRequired:inputs.filter(a=>!processKey(a?.name)||!assetSet.has(processKey(a?.name))).map(a=>String(a?.name??'(نام خالی)')),
   duplicateRequired:count(assetNames),
   duplicateInputs:count(inputNames),
-  malformedRequired:required.map((a,i)=>({index:i+1,name:a?.name??null,kind:a?.kind??null,reason:a?.reason??null})).filter(a=>!nonempty(a.name)||!nonempty(a.kind)||!nonempty(a.reason))
+  malformedRequired:required.map((a,i)=>({index:i+1,name:a?.name??null})).filter(a=>!nonempty(a.name))
  };
 }
 function processRepairGuidance(story,error){
