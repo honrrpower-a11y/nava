@@ -1413,7 +1413,7 @@ function extractStoryboardContinuity(value,depth=0){
   return '';
  }
  if(typeof value!=='string')return '';
- const source=value.trim().replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'');
+ const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
  try{return extractStoryboardContinuity(JSON.parse(source),depth+1)}catch(_){}
  return source.length>=80&&!source.startsWith('{')?source:'';
 }
@@ -1586,10 +1586,10 @@ async function requestStoryboardOutline(userPrompt,auth){
   'فیلد continuity را به سه بخش مستقل SUBJECT_BIBLE، ENVIRONMENT_BIBLE و VISUAL_STYLE تقسیم کن. از موضوع و کنش‌های داستان تشخیص بده سوژه اصلی و تکرارشونده چیست: انسان، حیوان، شیء، وسیله، سازه یا پدیده طبیعی؛ اگر سوژه تکرارشونده‌ای وجود ندارد NONE بنویس و انسان اختراع نکن. برای هر سوژه شناسه ثابت و ویژگی‌های ظاهری، شکل، اندازه نسبی، رنگ و جنس را ثبت کن. محیط را فقط از موضوع واقعی استخراج کن و ۳ تا ۵ نشانه مکانی ثابت و جای نسبی آن‌ها را تعریف کن. هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن. سبک تصویرسازی، بافت، پالت رنگ، نور و زاویه دوربین را نیز ثابت تعریف کن.',
   'هر visualPrompt باید مستقل و قابل فهم باشد و سوژه‌ها، محیط، روابط مکانی، سبک و نور را بر اساس همین داستان توصیف کند. مشخصات سوژه‌های تکرارشونده و نشانه‌های محیط را از continuity حفظ کن؛ فقط کنش‌هایی را تغییر بده که داستان نیاز دارد. هیچ انسان، شیء یا محیط نامرتبطی اضافه نکن. اگر انسان وجود دارد آناتومی طبیعی رعایت شود؛ اگر انسان وجود ندارد هیچ بدن انسانی نساز.',
   'هیچ کد، توضیح یا متن بیرون از JSON ننویس. درخواست کاربر: '+String(userPrompt||'').slice(0,1400)
- ].join('\\n\\n');
+ ].join('\n\n');
  let lastError=null;
  for(let attempt=0;attempt<2;attempt++){
-  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی ساختار تداوم یا موجودی یا تحلیل فرایند کامل را نداشت. ایراد دقیق: '+String(lastError?.message||'').slice(0,700)+'. کل JSON را از نو بساز و حتماً کلیدهای continuity و requiredAssets و process را در ریشه قرار بده؛ continuity سوژه‌های تکرارشونده، محیط و سبک بصری را توصیف کند و requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500)+(lastError?.story?'\\n\\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message):'');
+  const repair=attempt===0?'':'\n\nاصلاح اجباری: پاسخ قبلی ساختار تداوم یا موجودی یا تحلیل فرایند کامل را نداشت. ایراد دقیق: '+String(lastError?.message||'').slice(0,700)+'. کل JSON را از نو بساز و حتماً کلیدهای continuity و requiredAssets و process را در ریشه قرار بده؛ continuity سوژه‌های تکرارشونده، محیط و سبک بصری را توصیف کند و requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500)+(lastError?.story?'\\n\\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message):'');
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction+repair,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
@@ -1648,7 +1648,7 @@ function handMotionPatchInstruction(plan){
   'ناحیه ترمیم باید دقیقاً زیر تمام سیلوئت دست و بازوی اصلی را بپوشاند، اما از آن فراتر نرود. پیکسل‌های بازسازی‌شده کاملاً مات و هم‌رنگ سطح پشت باشند؛ هیچ سایه، هاله، لبه نیمه‌شفاف، دست جدید یا جزئیات اندام در patch نکش. روی لباس، بافت و چین لباس را پیوسته بازسازی کن؛ روی پس‌زمینه، همان پس‌زمینه را ادامه بده. صورت، تنه خارج از محدوده بازو، دست دیگر، اجاق و آشپزخانه را تغییر نده.',
   'لنگرهای شخصیت و صحنه: '+JSON.stringify(handMotionPlanContext(plan)),
   'بیرون از محدوده ترمیم آلفا صفر باشد. فقط JavaScript اجرایی Canvas برگردان.'
- ].join('\\n\\n');
+ ].join('\n\n');
 }
 function chefArmMotionInstruction(plan){
  return [
@@ -1665,7 +1665,7 @@ function chefArmMotionInstruction(plan){
   'مختصات تصویر پایه 1000×1000 است. شانه نزدیک‌تر به اجاق را از روی نقشه انتخاب کن. فقط بازوی کاری را بساز و پس‌زمینه را شفاف نگه دار.',
   'نقشه معنایی تصویر پایه: '+JSON.stringify(handMotionPlanContext(plan)),
   'primitiveهای مجاز: group, taperedPath, path, polygon, circle, line. قرارداد باید پیش از ارسال با NavaCanvasSceneEngine.validate سازگار باشد.'
- ].join('\\n\\n');
+ ].join('\n\n');
 }
 async function requestChefArmMotionPlan(basePlan,auth){
  let lastError=null;
