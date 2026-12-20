@@ -199,45 +199,90 @@ function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
    }
    actorMotions.set(m.actorId,result);
   }
-  // A grip samples the very same asset transform as its drawing. The hand
-  // stays on the local grip point even when the object rotates or scales.
+  // Solve all simultaneous grips on each asset together. Fitting one hand
+  // at a time can move the object out of the other hand's reach.
+  const gripsByAsset=new Map(),claimed=new Set();
   for(const g of grips){
    const anchor=anchors.get(g?.actorId),entity=byId.get(g?.assetId),hand=g?.hand,key=g?.actorId+'|'+hand;
    if(!anchor||!entity||!['leftHand','rightHand'].includes(hand)||claimed.has(key)||!finite(g.u,-.5,.5)||!finite(g.v,-.5,.5))throw Error('اتصال دست به دارایی نامعتبر است.');
    claimed.add(key);
    const start=g.start??0,end=g.end??1;
    if(!finite(start,0,1)||!finite(end,0,1)||end<=start)throw Error('بازه گرفتن ابزار معتبر نیست.');
+   if(!gripsByAsset.has(g.assetId))gripsByAsset.set(g.assetId,[]);
+   gripsByAsset.get(g.assetId).push(g);
+  }
+  for(const [assetId,assetGrips] of gripsByAsset){
+   const entity=byId.get(assetId),original=entity.motion.keyframes;
+   const times=new Set([0,1,...original.map(k=>k.t)]);
+   for(const g of assetGrips){times.add(g.start??0);times.add(g.end??1);}
+   for(let i=0;i<=48;i++)times.add(i/48);
+   const ordered=[...times].sort((a,b)=>a-b),solved=[];
+   for(const time of ordered){
+    const active=assetGrips.filter(g=>time>=(g.start??0)-1e-8&&time<=(g.end??1)+1e-8);
+    if(!active.length){solved.push({t:time,shift:null});continue;}
+    const constraints=active.map(g=>{
+     const anchor=anchors.get(g.actorId),hand=g.hand,shoulder=anchor[hand==='leftHand'?'leftShoulder':'rightShoulder'];
+     return {point:gripPoint({...entity,motion:{keyframes:original}},g,time),center:shoulder,radius:Math.max(18,anchor.maxReach-8),grip:g};
+    });
+    // Alternating projections find a shared translation inside every hand's
+    // reachable disk. This keeps both hands attached to one rigid object.
+    let shift={x:0,y:0};
+    for(let pass=0;pass<128;pass++){
+     let changed=false;
+     for(const c of constraints){
+      const cx=c.center.x-c.point.x,cy=c.center.y-c.point.y,dx=shift.x-cx,dy=shift.y-cy,d=Math.hypot(dx,dy);
+      if(d>c.radius){const ratio=c.radius/d;shift={x:cx+dx*ratio,y:cy+dy*ratio};changed=true;}
+     }
+     if(!changed)break;
+    }
+    const valid=constraints.every(c=>Math.hypot(c.point.x+shift.x-c.center.x,c.point.y+shift.y-c.center.y)<=c.radius+0.75);
+    if(!valid)throw Error('دو دست نمی‌توانند هم‌زمان به نقاط گرفتن «'+entity.name+'» برسند؛ NAVI باید فاصله دو دست، محل تماس و زمان گرفتن را در صحنه '+scene.id+' هماهنگ کند.');
+    const maxCorrection=Math.max(...constraints.map(c=>Math.max(120,c.radius*.85)));
+    if(Math.hypot(shift.x,shift.y)>maxCorrection)throw Error('محل «'+entity.name+'» برای گرفتن طبیعی بیش از حد دور است؛ NAVI باید جای شیء و مسیر نزدیک‌شدن دست‌ها را اصلاح کند.');
+    solved.push({t:time,shift});
+   }
+   // Interpolate the correction before/after contact so the object approaches
+   // the hands smoothly instead of teleporting when a grip begins.
+   const validIndices=solved.map((v,i)=>v.shift?i:-1).filter(i=>i>=0);
+   for(let i=0;i<solved.length;i++)if(!solved[i].shift){
+    const left=[...validIndices].reverse().find(j=>j<i),right=validIndices.find(j=>j>i);
+    if(left!=null&&right!=null){
+     const a=solved[left],b=solved[right],u=(solved[i].t-a.t)/(b.t-a.t||1);
+     solved[i].shift={x:a.shift.x+(b.shift.x-a.shift.x)*u,y:a.shift.y+(b.shift.y-a.shift.y)*u};
+    }else if(left!=null)solved[i].shift={...solved[left].shift};
+    else if(right!=null){
+     const b=solved[right],u=b.t>0?solved[i].t/b.t:1;
+     solved[i].shift={x:b.shift.x*u,y:b.shift.y*u};
+    }else solved[i].shift={x:0,y:0};
+   }
+   entity.motion={keyframes:solved.map(v=>{const p=sample(original,v.t);return {...p,t:v.t,x:p.x+v.shift.x,y:p.y+v.shift.y};})};
+  }
+  // During contact, each hand follows the exact same transformed grip point
+  // used to draw the object. Both hands are sampled on the same time grid.
+  for(const g of grips){
+   const anchor=anchors.get(g.actorId),entity=byId.get(g.assetId),hand=g.hand;
    const shoulder=anchor[hand==='leftHand'?'leftShoulder':'rightShoulder'];
-   // First repair small/medium reach mismatches deterministically by bringing
-   // the asset toward the actor along a continuous path. Never fake the hand
-   // reach or teleport a distant object across the composition.
-   let reachable=true;
-   for(let i=0;i<=24;i++){
-    const p=gripPoint(entity,g,start+(end-start)*i/24);
-    if(p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach-8){reachable=false;break;}
-   }
-   if(!reachable&&!fitGripWithinReach(entity,g,shoulder,anchor.maxReach))throw Error('نقطه گرفتن «'+entity.name+'» خارج از برد دست '+g.actorId+' است؛ NAVI باید جای شیء یا مسیر نزدیک‌شدن را در همین صحنه اصلاح کند.');
-   for(let i=0;i<=24;i++){
-    const p=gripPoint(entity,g,start+(end-start)*i/24);
-    if(p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach+1)throw Error('نقطه گرفتن «'+entity.name+'» پس از اصلاح خودکار هنوز خارج از برد دست '+g.actorId+' است.');
-   }
+   const start=g.start??0,end=g.end??1;
    const result=actorMotions.get(g.actorId)||{actorId:g.actorId};
-   const points=(result[hand]||[]).filter(k=>k.t<start||k.t>end);
+   const existing=result[hand]||[];
+   const outside=existing.filter(k=>k.t<start-1e-8||k.t>end+1e-8);
    const resting=anchor.restHands?.[hand]||clampHand(gripPoint(entity,g,start),shoulder,anchor.maxReach);
    const previous=priorHands.get(g.actorId)?.[hand]?.at(-1);
-   if(!points.some(k=>k.t<start)&&start>0)points.push({... (previous||resting),t:0});
-   points.push({t:start,...gripPoint(entity,g,start)},{t:end,...gripPoint(entity,g,end)});
-   if(end<1&&!points.some(k=>k.t>end))points.push({...resting,t:1});
+   if(!outside.some(k=>k.t<start)&&start>0)outside.push({... (previous||resting),t:0});
+   const contactTimes=new Set([start,end,...entity.motion.keyframes.map(k=>k.t).filter(t=>t>start&&t<end)]);
+   for(let i=0;i<=24;i++)contactTimes.add(start+(end-start)*i/24);
+   const contact=[...contactTimes].sort((a,b)=>a-b).map(t=>({t,...gripPoint(entity,g,t)}));
+   const points=[...outside,...contact];
+   if(end<1&&!outside.some(k=>k.t>end))points.push({...resting,t:1});
    result[hand]=points.sort((a,b)=>a.t-b.t);
    actorMotions.set(g.actorId,result);
   }
-  // Multiple hands may share one object. A later fit must not undo the
-  // earlier hand's verified reach, and a hidden object cannot be held.
+  // Final validation is simultaneous and checks every hand throughout contact.
   for(const g of grips){
    const anchor=anchors.get(g.actorId),entity=byId.get(g.assetId),shoulder=anchor[g.hand==='leftHand'?'leftShoulder':'rightShoulder'];
    const start=g.start??0,end=g.end??1;
-   for(let i=0;i<=32;i++){
-    const t=start+(end-start)*i/32,p=gripPoint(entity,g,t),pose=sample(entity.motion.keyframes,t);
+   for(let i=0;i<=48;i++){
+    const t=start+(end-start)*i/48,p=gripPoint(entity,g,t),pose=sample(entity.motion.keyframes,t);
     if(pose.opacity<.05||p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach+1)throw Error('اتصال نهایی دست «'+g.hand+'» به «'+entity.name+'» در صحنه '+scene.id+' نامعتبر است؛ زمان گرفتن، محل تماس و مسیر هر دو دست را هماهنگ کن.');
    }
   }
