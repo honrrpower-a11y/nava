@@ -174,7 +174,8 @@ export function buildNaviProcessRevisionResponseSchema(sceneIds) {
     schema: { type: "STRING", enum: [NAVI_PROCESS_REVISION_SCHEMA] },
     requiredAssets: arr(obj({ name: { ...str, minLength: 1 }, kind: { ...str, minLength: 1 }, reason: { ...str, minLength: 1 } }, ["name", "kind", "reason"]), { minItems: 1, maxItems: 12 }),
     process: obj({
-      goal: { ...str, minLength: 1 }, actors: arr({ ...str, minLength: 1 }, { minItems: 1, maxItems: 4, uniqueItems: true }),
+      goal: { ...str, minLength: 1 }, // Gemini structured output does not accept JSON Schema uniqueItems; actor uniqueness is enforced by the client validator.
+      actors: arr({ ...str, minLength: 1 }, { minItems: 1, maxItems: 4 }),
       inputs: arr(obj({ name: { ...str, minLength: 1 }, state: { ...str, minLength: 1 }, mobility: { type: "STRING", enum: ["fixed", "movable"] }, support }, ["name", "state", "mobility", "support"]), { minItems: 1, maxItems: 12 }),
       created: arr(obj({ name: str, scene: { type: "STRING", enum: sceneIds } }, ["name", "scene"])),
       steps: arr(obj({ id: { type: "STRING", enum: sceneIds }, uses: arr(str), changes: arr(str), end: arr(end) }, ["id", "uses", "changes", "end"]), { minItems: sceneIds.length, maxItems: sceneIds.length }),
@@ -3087,7 +3088,7 @@ export function classifyNaviGeminiError(error, { graphicRequest = false } = {}) 
   if (status === 400 || status === 404) {
     return {
       code: "GEMINI_REQUEST_CONFIG",
-      message: "سرویس هوش مصنوعی درخواست NAVI را نپذیرفت. تنظیمات مدل یا درخواست باید بررسی شود."
+      message: "سرویس هوش مصنوعی درخواست NAVI را نپذیرفت (HTTP 400). " + (error?.providerMessage ? "جزئیات فنی: " + safeNaviText(error.providerMessage, 220) : "تنظیمات مدل یا ساختار درخواست باید بررسی شود.")
     };
   }
   if (status && status >= 500) {
