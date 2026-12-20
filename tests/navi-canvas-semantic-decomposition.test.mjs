@@ -530,3 +530,49 @@ test('spatial plan normalization does not invent an absent support relationship'
   assert.equal(normalized.entities[0].supportId, undefined);
   assert.throws(() => spatialApi.validateSpatialPlan(normalized), /تکیه‌گاه\/دارنده معتبر نیست/);
 });
+
+test('spatial errors expose missing fields and exact coordinate intersection for NAVI repair',()=>{
+ const box=(x,y,width,height)=>({x,y,width,height});
+ const e=(id,position,spatial,links={})=>({id,name:id,position,spatial,...links});
+ const orientation={placement:'environment',orientation:'horizontal',reason:'fixed'};
+ const plan={composition:{viewpoint:'three-quarter'},entities:[
+  e('kitchen_interior',box(0,0,1000,1000),undefined),
+  e('wooden_counter',box(200,500,700,400),{placement:'environment',orientation:'horizontal'}),
+  e('morghaneh',box(300,450,50,80),{...orientation,placement:'supported'},{supportId:'wooden_counter',supportPoint:{x:990,y:50}}),
+  e('kafگیر',box(50,150,60,90),{...orientation,placement:'supported'},{supportId:'wooden_counter',supportPoint:{x:80,y:200}})
+ ],relations:[]};
+ assert.throws(()=>spatialApi.validateSpatialPlan(plan),error=>{
+  for(const key of ['kitchen_interior','wooden_counter','spatial.placement','spatial.orientation','spatial.reason','morghaneh','kafگیر','x=[300,350]','y=[500,530]','بدون اشتراک'])assert.ok(error.message.includes(key),key);
+  return true;
+ });
+});
+
+test('model spatial revision preserves inventory and identity, rejects missing/duplicate ids and does not invent geometry',()=>{
+ const ground={id:'ground',name:'floor',kind:'environment',position:{x:0,y:500,width:1000,height:500},depth:'background',spatial:{placement:'environment',orientation:'horizontal',reason:'floor'}};
+ const person={id:'actor',name:'person',kind:'person',position:{x:300,y:0,width:300,height:400},depth:'middle',spatial:{placement:'supported',orientation:'upright',reason:'standing'},supportId:'ground',supportPoint:{x:400,y:400},character:{profile:'front',shirtColor:'#123456'},parts:['head','body']};
+ const plan={schema:'nava.visual.scene-plan.v1',subject:'person',composition:{viewpoint:'front',lighting:'day'},entities:[ground,person],relations:[{subject:'actor',relation:'on',object:'ground'}],requiredAssets:[{name:'person'}],storyboard:true};
+ const revision={schema:plan.schema,composition:{viewpoint:'side'},entities:[ground,{...person,name:'wrong',kind:'animal',position:{x:300,y:140,width:300,height:400},supportPoint:{x:400,y:520},character:{profile:'left',shirtColor:'#ffffff'}}],relations:plan.relations};
+ const result=spatialApi.mergeSpatialRevision(plan,revision);
+ assert.deepEqual(result.entities[1].position,revision.entities[1].position);
+ assert.equal(result.entities[1].name,'person');assert.equal(result.entities[1].kind,'person');
+ assert.equal(result.entities[1].character.shirtColor,'#123456');assert.equal(result.entities[1].character.profile,'left');
+ assert.deepEqual(result.entities[1].parts,person.parts);
+ assert.deepEqual(result.requiredAssets,plan.requiredAssets);assert.equal(result.storyboard,true);
+ assert.equal(result.composition.lighting,'day');assert.doesNotThrow(()=>spatialApi.validateSpatialPlan(result));
+ assert.equal(plan.entities[1].position.y,0);
+ assert.throws(()=>spatialApi.mergeSpatialRevision(plan,{...revision,entities:[ground]}),/کامل/);
+ assert.throws(()=>spatialApi.mergeSpatialRevision(plan,{...revision,entities:[ground,ground]}),/شناسه/);
+ const unchanged=spatialApi.mergeSpatialRevision(plan,{...revision,entities:[ground,person]});
+ assert.throws(()=>spatialApi.validateSpatialPlan(unchanged),/نقطه تماس/);
+});
+
+test('both paths use actual rejected map for NAVI revision before independent review',()=>{
+ assert.ok(mainScript.includes('NAVI_SPATIAL_REPAIR:'));
+ assert.ok(mainScript.includes("JSON.stringify(compactCanvasPlan(projection,125))"));
+ assert.ok(mainScript.includes('brain.mergeSpatialRevision(plan,extractVisualPlan(data))'));
+ assert.ok(mainScript.includes('validateVisualPlan(revised)'));
+ assert.ok(mainScript.includes('brain.validateSpatialPlan(revised)'));
+ assert.ok(mainScript.includes('catch(error){plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);}'));
+ assert.ok(mainScript.includes('await requestSpatialReview(plan,auth,userPrompt,[],story)'));
+ assert.ok(mainScript.includes('depth,storyboardRole,parts,character,spatial:{placement,orientation,reason}'));
+});
