@@ -9,6 +9,23 @@ const composition = readFileSync(new URL('../canvas-composition-brain.js', impor
 const spatialApi = new Function('window', composition+';return window.NavaCanvasCompositionBrain')({});
 const mainScript = inlineScripts.at(-1);
 
+test('storyboard extraction handles provider envelopes, arrays, nested text and prose-wrapped JSON',()=>{
+ const extract=spatialApi.extractStoryboard;
+ const story={schema:'nava.visual.storyboard.v1',title:'Test',scenes:[]};
+ const json=JSON.stringify(story);
+ const fixtures=[
+  story,
+  {reply:json},
+  {choices:[{message:{content:json}}]},
+  {candidates:[{content:{parts:[{text:json}]}}]},
+  {message:{parts:[{text:'پاسخ: '+json+' پایان'}]}},
+  [{type:'text',text:'\u0060\u0060\u0060json\\n'+json+'\\n\u0060\u0060\u0060'}],
+  {payload:{arbitraryWrapper:{body:{output_text:json}}}},
+  'مقدمه\\n'+json+'\\nتوضیح پایانی'
+ ];
+ for(const fixture of fixtures)assert.deepEqual(extract(fixture),story);
+ assert.equal(extract({choices:[{message:{content:'not JSON'}}]}),null);
+});
 test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
   assert.ok(mainScript, 'main inline design script exists');
   assert.ok(mainScript.includes('async function requestNaviAnalysis'));
