@@ -3184,7 +3184,7 @@ async function requestGeminiModel({
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
               maxOutputTokens: videoPlan ? 16384 : storyboardMotionSceneIds ? 16384 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: canvasCode ? "text/plain" : "application/json",
-              ...(processReview ? { responseSchema: NAVI_PROCESS_REVIEW_RESPONSE_SCHEMA } : processRevisionSceneIds ? { responseSchema: buildNaviProcessRevisionResponseSchema(processRevisionSceneIds) } : storyboardMotionSceneIds ? { responseSchema: buildNaviStoryboardMotionResponseSchema(storyboardMotionSceneIds) } : spatialRevisionEntityIds ? { responseSchema: buildNaviSpatialRevisionResponseSchema(spatialRevisionEntityIds) } : storyboardSpatialReview ? { responseSchema: NAVI_STORYBOARD_SPATIAL_REVIEW_RESPONSE_SCHEMA } : isNaviVisualScenePlanRequest(contents) ? { responseSchema: buildNaviVisualScenePlanResponseSchema() } : {})
+              ...(processReview ? { responseSchema: NAVI_PROCESS_REVIEW_RESPONSE_SCHEMA } : storyboardMotionSceneIds ? { responseSchema: buildNaviStoryboardMotionResponseSchema(storyboardMotionSceneIds) } : spatialRevisionEntityIds ? { responseSchema: buildNaviSpatialRevisionResponseSchema(spatialRevisionEntityIds) } : storyboardSpatialReview ? { responseSchema: NAVI_STORYBOARD_SPATIAL_REVIEW_RESPONSE_SCHEMA } : isNaviVisualScenePlanRequest(contents) ? { responseSchema: buildNaviVisualScenePlanResponseSchema() } : {})
             }
           }),
           signal: controller.signal
