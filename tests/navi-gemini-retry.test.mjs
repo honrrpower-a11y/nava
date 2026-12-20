@@ -10,7 +10,9 @@ import {
   shouldUseNaviGeminiFallback,
   getSeoStrategyOutputIssues,
   parseNaviGeminiResponse,
-  buildNaviProcessReviewInstruction
+  buildNaviProcessReviewInstruction,
+  buildNaviProcessRevisionInstruction,
+  buildNaviProcessRevisionResponseSchema
 } from "../modules/navi.js";
 
 test("Gemini retries transient HTTP failures only", () => {
@@ -1298,4 +1300,16 @@ test("owner process revision uses a dedicated direct structured contract with ex
  assert.match(bodies[0].systemInstruction.parts[0].text,/Fixed means the support/);
  await requestGemini(options);
  assert.equal(bodies[1].generationConfig.responseSchema,undefined);
+});
+
+
+test("process revision contract keeps actors separate from one-to-one physical inventory", () => {
+  const instruction = buildNaviProcessRevisionInstruction(["s1", "s2", "s3"]);
+  assert.match(instruction, /actors strictly separate from physical inventory/i);
+  assert.match(instruction, /exactly once in requiredAssets and exactly once in inputs/i);
+  const schema = buildNaviProcessRevisionResponseSchema(["s1", "s2", "s3"]);
+  assert.equal(schema.properties.requiredAssets.minItems, 1);
+  assert.equal(schema.properties.process.properties.actors.minItems, 1);
+  assert.equal(schema.properties.process.properties.actors.uniqueItems, true);
+  assert.equal(schema.properties.process.properties.inputs.minItems, 1);
 });
