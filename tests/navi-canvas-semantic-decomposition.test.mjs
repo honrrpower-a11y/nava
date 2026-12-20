@@ -456,6 +456,13 @@ test('NAVI review accepts schema-less but structurally complete gateway envelope
  assert.throws(()=>spatialApi.validateSpatialReview({reply:JSON.stringify({schema:'other.review.v1',verdict:'pass',issues:[]})}),/معتبر/);
 });
 
+test('storyboard process normalizes object-shaped outputs and keeps review focused on inputs and outputs',()=>{
+ assert.ok(mainScript.includes('process.outputs=asList(process.outputs)'));
+ assert.ok(mainScript.includes("Array.isArray(p.outputs)?p.outputs:p.outputs&&typeof p.outputs==='object'?[p.outputs]:[]"));
+ assert.ok(mainScript.includes('بررسی حرکت و جزئیات جابه‌جایی در این مرحله الزامی نیست'));
+ assert.ok(!mainScript.includes('StoryMotion.validateProcessSequence(story,baseAsset.plan,baseAsset.sprites,seq,raw)'));
+ assert.ok(mainScript.includes('approveSpatialPlan(baseAsset.plan,auth,userPrompt,story)'));
+});
 test('NAVI review rejects negative, contradictory and malformed reports',()=>{
  const schema='nava.visual.spatial-review.v1';
  assert.equal(spatialApi.validateSpatialReview({reply:JSON.stringify({schema,verdict:'pass',issues:[]})}).verdict,'pass');
