@@ -300,15 +300,26 @@ function extractSpatialReview(value,depth=0){
  }
  return null;
 }
+function normalizeStoryboardCandidate(value){
+ if(!value||typeof value!=='object'||Array.isArray(value))return value;
+ let scenes=value.scenes;
+ if(typeof scenes==='string'){
+  try{scenes=JSON.parse(scenes)}catch(_){}
+ }
+ if(scenes&&!Array.isArray(scenes)&&typeof scenes==='object'){
+  scenes=Object.entries(scenes).map(([key,scene])=>scene&&typeof scene==='object'&&!Array.isArray(scene)?{...scene,id:typeof scene.id==='string'&&scene.id.trim()?scene.id:key}:scene);
+ }
+ return scenes!==value.scenes?{...value,scenes}:value;
+}
 function isStoryboardShape(value){
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
- const scenes=value.scenes;
- if(!Array.isArray(scenes)||scenes.length<2||scenes.length>4)return false;
- // Extraction must identify a recognizable storyboard, not validate every
- // field. The page has dedicated repair steps for missing scene fields,
- // continuity and process details; rejecting them here made repair unreachable.
- const hasStoryEvidence=('continuity'in value)||('requiredAssets'in value)||('process'in value)||
-  scenes.some(scene=>scene&&typeof scene==='object'&&['action','visualPrompt','description'].some(key=>typeof scene[key]==='string'&&scene[key].trim()));
+ const candidate=normalizeStoryboardCandidate(value),scenes=candidate.scenes;
+ // Accept recognizable but incomplete outlines so the dedicated validation
+ // and repair pipeline can report/fix the actual defect. Extraction must not
+ // discard a one-scene or overlong outline before repair can inspect it.
+ if(!Array.isArray(scenes)||scenes.length<1||scenes.length>8)return false;
+ const hasStoryEvidence=('title'in candidate)||('continuity'in candidate)||('requiredAssets'in candidate)||('process'in candidate)||
+  scenes.some(scene=>scene&&typeof scene==='object'&&['action','visualPrompt','description','title'].some(key=>typeof scene[key]==='string'&&scene[key].trim()));
  return hasStoryEvidence;
 }
 function extractStoryboard(value,depth=0,seen=new WeakSet(),budget={count:0}){
@@ -316,11 +327,11 @@ function extractStoryboard(value,depth=0,seen=new WeakSet(),budget={count:0}){
  if(typeof value==='object'){
   if(seen.has(value))return null;
   seen.add(value);
-  if(value.schema==='nava.visual.storyboard.v1')return value;
+  if(value.schema==='nava.visual.storyboard.v1')return normalizeStoryboardCandidate(value);
   // Some compatible model gateways preserve the full storyboard but omit or
   // rewrite the schema discriminator. Accept only the complete, unmistakable
   // storyboard shape; downstream validation still checks every contract field.
-  if(isStoryboardShape(value))return {...value,title:typeof value.title==='string'&&value.title.trim()?value.title:'نقشه داستانی',schema:'nava.visual.storyboard.v1'};
+  if(isStoryboardShape(value)){const candidate=normalizeStoryboardCandidate(value);return {...candidate,title:typeof candidate.title==='string'&&candidate.title.trim()?candidate.title:'نقشه داستانی',schema:'nava.visual.storyboard.v1'};}
   const preferred=['reply','content','text','data','result','output','response','message','choices','parts','candidates','output_text','storyboard','payload','body','analysis','generated_text'];
   const keys=Object.keys(value),ordered=[...preferred.filter(k=>Object.prototype.hasOwnProperty.call(value,k)),...keys.filter(k=>!preferred.includes(k))].slice(0,200);
   for(const key of ordered){const found=extractStoryboard(value[key],depth+1,seen,budget);if(found)return found;}
