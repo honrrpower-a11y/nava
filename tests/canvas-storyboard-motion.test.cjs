@@ -1,6 +1,14 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const M=require('../canvas-storyboard-motion.js');
+const fs=require('node:fs');
+const composition=fs.readFileSync(require.resolve('../canvas-composition-brain.js'),'utf8');
+const brain=new Function('window',composition+';return window.NavaCanvasCompositionBrain')({});
+test('storyboard extraction preserves JSON containing escaped quotes, braces and backslashes inside prose wrappers',()=>{
+ const story={schema:'nava.visual.storyboard.v1',title:'Garden "fixed" } stays intact',continuity:'Path C:\\garden\\plants remains fixed',scenes:[]};
+ const wrapped='پاسخ NAVI: '+JSON.stringify(story)+' پایان پاسخ';
+ assert.deepEqual(brain.extractStoryboard(wrapped),story);
+});
 const base={entities:[{id:'p',name:'gardener'},{id:'bg',name:'garden'}]};
 const prop={id:'seed',name:'seed',kind:'object',visualDescription:'small seed',visualState:'dry',position:{x:240,y:350,width:40,height:30},motion:{keyframes:[{t:0,x:260,y:365},{t:1,x:580,y:610,scale:1.2,opacity:.8,rotation:20}]}};
 const plan=(entities,actorMotions=[])=>({schema:'nava.visual.scene-plan.v1',entities,actorMotions});
