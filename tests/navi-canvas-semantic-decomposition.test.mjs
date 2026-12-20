@@ -76,7 +76,7 @@ test('storyboard scenes can be combined into one encoded video with transitions'
   assert.ok(html.includes('id="storyboardVideoPreview"'));
   assert.ok(mainScript.includes('async function renderStoryboardVideo'));
   assert.ok(mainScript.includes('storyboardImageFrames'));
-  assert.ok(mainScript.includes('paintStoryboardAt(frameCtx,i/fps,animateChef)'));
+  assert.ok(mainScript.includes('paintStoryboardAt(frameCtx,i===totalFrames-1?totalDuration:i/fps,animateChef)'));
   assert.ok(mainScript.includes('exportStoryboardWebM'));
   assert.ok(mainScript.includes('new MB.Mp4OutputFormat'));
   assert.ok(mainScript.includes('navi-storyboard.'));
@@ -394,7 +394,7 @@ test('both design paths ask NAVI, not topic-specific code, to infer spatial rela
  assert.ok(mainScript.includes('requestSpatialReview(plan,auth,rawPrompt,[candidate])'));
  assert.ok(mainScript.includes('requestSpatialReview(baseAsset.plan,auth,userPrompt,reviewCanvases,story,samples)'));
  assert.ok(mainScript.includes('storyboardMotionReviewMontage(lockedStoryBase,frame,scene)'));
- assert.ok(mainScript.includes('const reviewMoments=[.18,.5,.82]'));
+ assert.ok(mainScript.includes('const reviewMoments=[0,.5,1]'));
  assert.ok(mainScript.includes('placeSceneActor(id)'));
  assert.ok(!mainScript.includes('function storyboardLayout('));
  assert.ok(!mainScript.includes('stove.supportId=cookingSurface.id'));
