@@ -199,6 +199,13 @@ test('grip hand pose wraps the exact transformed contact point and faces the act
  assert.ok(Number.isFinite(centered.angle),'center contact derives a stable facing direction from the shoulder');
 });
 
+test('fixed environment repair keeps a garden stationary and separates any changing material',()=>{
+ const story=processFixture();
+ story.process.inputs=[{name:'باغچه',state:'بستر خاک آماده',mobility:'fixed',support:null},{name:'نهال',state:'ریشه‌دار',mobility:'movable',support:'باغچه'}];
+ story.requiredAssets=[{name:'باغچه'},{name:'نهال'}];
+ const guidance=M.processRepairGuidance(story,'تحلیل فرایند: جزء ثابت به عنوان متحرک معرفی شده: باغچه');
+ for(const value of ['FIXED_ENVIRONMENT_REPAIR','باغچه','آرایه changes','uses','visible=true','همان state آغازین','خاک، گیاه، آب','requiredAssets و process.inputs'])assert.ok(guidance.includes(value),value);
+});
 test('invalid process supports report the exact rejected name and retry with the only canonical support entities',()=>{
  const story=processFixture();
  story.process.inputs[0].support='سطح اجاق';
