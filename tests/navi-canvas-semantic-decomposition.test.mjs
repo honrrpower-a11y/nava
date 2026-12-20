@@ -450,6 +450,12 @@ test('generic anchors validate physical contact without modifying or classifying
  const cycle=structuredClone(valid);cycle.entities[1].supportId='container';
  assert.throws(()=>spatialApi.validateSpatialPlan(cycle),/چرخه/);
 });
+test('NAVI review accepts schema-less but structurally complete gateway envelopes',()=>{
+ assert.equal(spatialApi.validateSpatialReview({reply:JSON.stringify({verdict:'pass',issues:[]})}).verdict,'pass');
+ assert.equal(spatialApi.validateSpatialReview({choices:[{message:{content:JSON.stringify({verdict:'pass',issues:[]})}}]}).verdict,'pass');
+ assert.throws(()=>spatialApi.validateSpatialReview({reply:JSON.stringify({schema:'other.review.v1',verdict:'pass',issues:[]})}),/معتبر/);
+});
+
 test('NAVI review rejects negative, contradictory and malformed reports',()=>{
  const schema='nava.visual.spatial-review.v1';
  assert.equal(spatialApi.validateSpatialReview({reply:JSON.stringify({schema,verdict:'pass',issues:[]})}).verdict,'pass');
