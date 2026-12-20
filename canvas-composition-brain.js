@@ -108,7 +108,7 @@ const spatialSchema='nava.visual.spatial-review.v1';
 const spatialContract=[
  'SPATIAL CONTRACT: خودت از موضوع و عملکرد واقعی موجودیت‌ها نوع قرارگیری، جهت سه‌بعدی و نقاط تماس را استنباط کن؛ هیچ قالب موضوعی یا مختصات از پیش تعیین‌شده وجود ندارد.',
  'برای هر entity فیلد spatial:{placement,orientation,reason} را اضافه کن. placement یکی از environment|supported|held|attached|contained|free است. orientation شرح کوتاه جهت واقعی، سطح جلو و بالا و زاویه نسبت به دوربین است؛ reason دلیل واقعی قرارگیری، از جمله علت معلق بودن برای free.',
- 'برای supported|held|attached|contained حتماً supportId=شناسه تکیه‌گاه/دارنده/محفظه و supportPoint={x,y} نقطه تماس یا اتصال مشترک، در مختصات جهانی ۰ تا ۱۰۰۰، داخل هر دو کادر position بده. برای environment و free این فیلدها را حذف کن. تکیه‌گاه‌ها را خودت از صحنه استنباط و در entities مستقل مشخص کن؛ هیچ جسمی بدون دلیل واقعی آزاد یا معلق نباشد.',
+ 'برای supported|held|attached|contained فیلدهای supportId و supportPoint را در سطح اصلی همان entity (نه داخل spatial) قرار بده: supportId باید دقیقاً id موجودیت تکیه‌گاه/دارنده/محفظه باشد و supportPoint={x,y} نقطه تماس مشترک در مختصات جهانی ۰ تا ۱۰۰۰ و داخل هر دو position باشد. ساختار نمونه: {id,position,spatial:{placement,orientation,reason},supportId,supportPoint}. برای environment و free این دو فیلد را حذف کن. تکیه‌گاه‌ها را خودت از صحنه استنباط و در entities مستقل مشخص کن؛ هیچ جسمی بدون دلیل واقعی آزاد یا معلق نباشد.',
  'جهت جاذبه، سطوح افقی و عمودی، خط افق، کوتاه‌شدگی پرسپکتیو، عمق، مقیاس، نقاط تماس واقعی و انسدادهای طبیعی باید در یک دوربین مشترک سازگار باشند. موقعیت‌ها باید خودِ کنش را ممکن کنند؛ صورت، دست، هدف و ابزار لازم دیده شوند. زاویه کاربر را حفظ کن، در غیر این صورت خودت بهترین زاویه را انتخاب کن.',
  'برای اجزای عملکردی داخل هر شیء، جهت و سطح اتصال را در parts یا visualDescription مشخص کن. روابط واقعی را با id ثبت کن؛ در روابط تماس و اتکا، subject جسم وابسته و object تکیه‌گاه باشد.'
 ].join(' ');
@@ -138,6 +138,36 @@ function spatialPlanIssues(plan){
  if(!String(plan?.composition?.viewpoint||'').trim())issues.push('زاویه دوربین مشخص نیست.');
  return [...new Set(issues)];
 }
+function normalizeSpatialPlan(plan){
+ const entities=Array.isArray(plan?.entities)?plan.entities:[],relations=Array.isArray(plan?.relations)?plan.relations:[];
+ const ids=new Map(entities.map(e=>[e.id,e]));
+ const contact=/^(on|on_top_of|rests_on|supported_by|held_by|held|attached_to|inside|in|contained_by|contained_in|روی|بر روی|متصل به|داخل|در دست|نگه داشته شده توسط)$/i;
+ const normalized=entities.map(entity=>{
+  const e={...entity,spatial:entity.spatial&&typeof entity.spatial==='object'?{...entity.spatial}:entity.spatial};
+  const placement=e.spatial?.placement;
+  if(!['supported','held','attached','contained'].includes(placement))return e;
+  const nestedId=e.spatial?.supportId;
+  let supportId=ids.has(e.supportId)?e.supportId:ids.has(nestedId)?nestedId:null;
+  if(!supportId){
+   const targets=[...new Set(relations.filter(r=>r.subject===e.id&&contact.test(String(r.relation||'').trim())&&ids.has(r.object)&&r.object!==e.id).map(r=>r.object))];
+   if(targets.length===1)supportId=targets[0];
+  }
+  if(!supportId)return e;
+  e.supportId=supportId;
+  const nestedPoint=e.spatial?.supportPoint;
+  if(!e.supportPoint&&nestedPoint&&Number.isFinite(nestedPoint.x)&&Number.isFinite(nestedPoint.y))e.supportPoint={x:nestedPoint.x,y:nestedPoint.y};
+  if(!e.supportPoint){
+   const support=ids.get(supportId),a=e.position,c=support?.position;
+   if(a&&c&&[a.x,a.y,a.width,a.height,c.x,c.y,c.width,c.height].every(Number.isFinite)){
+    const left=Math.max(a.x,c.x),right=Math.min(a.x+a.width,c.x+c.width);
+    const top=Math.max(a.y,c.y),bottom=Math.min(a.y+a.height,c.y+c.height);
+    if(right>=left-2&&bottom>=top-2)e.supportPoint={x:(left+right)/2,y:(top+bottom)/2};
+   }
+  }
+  return e;
+ });
+ return {...plan,entities:normalized};
+}
 function validateSpatialPlan(plan){
  const issues=spatialPlanIssues(plan);
  if(issues.length)throw Error('نقشه فضایی نامعتبر است: '+issues.join('؛ '));
@@ -164,5 +194,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.2.0',assess,assessVisualPlan,spatialContract,validateSpatialPlan,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.3.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,validateSpatialReview});
 })(window);
