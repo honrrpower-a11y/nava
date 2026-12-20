@@ -481,3 +481,51 @@ test('animal filtering is applied to both single-frame and storyboard plans', ()
  assert.ok(mainScript.includes('حیوان یا جانور را فقط در صورت درخواست صریح کاربر وارد نقشه کن'));
  assert.ok(mainScript.includes('تخم‌مرغ» مادهٔ غذایی است، نه مرغ زنده'));
 });
+
+
+test('spatial plan normalization promotes NAVI-declared nested support references', () => {
+  const plan = {
+    schema: 'nava.visual.scene-plan.v1',
+    subject: 'object',
+    composition: { viewpoint: 'three-quarter' },
+    entities: [
+      { id: 'surface', name: 'surface', position: { x: 100, y: 500, width: 700, height: 100 }, depth: 'middle', spatial: { placement: 'environment', orientation: 'horizontal', reason: 'work surface' } },
+      { id: 'pan', name: 'pan', position: { x: 250, y: 430, width: 300, height: 100 }, depth: 'front', spatial: { placement: 'supported', orientation: 'upright', reason: 'rests on surface', supportId: 'surface', supportPoint: { x: 400, y: 500 } } }
+    ],
+    relations: [{ subject: 'pan', relation: 'rests_on', object: 'surface' }]
+  };
+  const normalized = spatialApi.normalizeSpatialPlan(plan);
+  assert.equal(normalized.entities[1].supportId, 'surface');
+  assert.deepEqual(normalized.entities[1].supportPoint, { x: 400, y: 500 });
+  assert.doesNotThrow(() => spatialApi.validateSpatialPlan(normalized));
+});
+
+test('spatial plan normalization resolves a single explicit contact relation and derives its shared point', () => {
+  const plan = {
+    subject: 'object',
+    composition: { viewpoint: 'side' },
+    entities: [
+      { id: 'table', name: 'table', position: { x: 100, y: 500, width: 700, height: 100 }, depth: 'middle', spatial: { placement: 'environment', orientation: 'horizontal', reason: 'support surface' } },
+      { id: 'cup', name: 'cup', position: { x: 300, y: 450, width: 100, height: 100 }, depth: 'front', spatial: { placement: 'supported', orientation: 'upright', reason: 'rests on table' } }
+    ],
+    relations: [{ subject: 'cup', relation: 'on', object: 'table' }]
+  };
+  const normalized = spatialApi.normalizeSpatialPlan(plan);
+  assert.equal(normalized.entities[1].supportId, 'table');
+  assert.deepEqual(normalized.entities[1].supportPoint, { x: 350, y: 500 });
+  assert.doesNotThrow(() => spatialApi.validateSpatialPlan(normalized));
+});
+
+test('spatial plan normalization does not invent an absent support relationship', () => {
+  const plan = {
+    subject: 'object',
+    composition: { viewpoint: 'side' },
+    entities: [
+      { id: 'cup', name: 'cup', position: { x: 300, y: 450, width: 100, height: 100 }, depth: 'front', spatial: { placement: 'supported', orientation: 'upright', reason: 'rests somewhere' } }
+    ],
+    relations: []
+  };
+  const normalized = spatialApi.normalizeSpatialPlan(plan);
+  assert.equal(normalized.entities[0].supportId, undefined);
+  assert.throws(() => spatialApi.validateSpatialPlan(normalized), /تکیه‌گاه\/دارنده معتبر نیست/);
+});
