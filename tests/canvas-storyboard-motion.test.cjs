@@ -222,3 +222,15 @@ test('missing changed-asset end repair targets the exact changed item and its sc
  story.process.steps[1].end.push({name:'تخم‌مرغ',state:'نیمروی پخته',visible:true,support:'ماهیتابه'});
  assert.doesNotThrow(()=>M.validateProcess(story));
 });
+test('storyboard motion preserves actor hand paths and synchronizes a held tool to its grip point',()=>{
+ const actor={actorId:'chef',leftShoulder:{x:350,y:300},rightShoulder:{x:500,y:300},restHands:{leftHand:{x:330,y:450},rightHand:{x:520,y:450}},maxReach:300};
+ const pan={id:'pan',name:'pan',kind:'object',position:{x:400,y:400,width:160,height:80},visualDescription:'frying pan'};
+ const raw={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[{id:'cook',assetMotions:[{id:'pan',keyframes:[{t:0,x:480,y:440},{t:1,x:500,y:430}]}],actorMotions:[{actorId:'chef',rightHand:[{t:0,x:520,y:450},{t:0.2,x:500,y:420},{t:1,x:520,y:450}]}],grips:[{actorId:'chef',hand:'rightHand',assetId:'pan',u:0.2,v:0,start:0.2,end:0.8}]}]};
+ const result=M.validateSequence(raw,{entities:[pan]},[pan],[actor],['cook']);
+ assert.equal(result.frames[0].actorMotions[0].rightHand.length,3);
+ assert.equal(result.frames[0].grips[0].assetId,'pan');
+ const moved=result.frames[0].entities[0];
+ const contact=M.gripPoint(moved,result.frames[0].grips[0],0.5);
+ assert.deepEqual(contact,{x:532,y:430});
+});
+
