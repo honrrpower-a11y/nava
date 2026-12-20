@@ -40,6 +40,21 @@ test('gradient normalization runs in the parent realm before code is sent to the
 });
 
 
+test('atlas clip rectangles are validated against the target canvas',()=>{
+ const normalize=window.NavaCanvasCodeSandbox.normalizeClipRects;
+ assert.equal(normalize(null,1000,1000),null);
+ assert.deepEqual(normalize([{x:10,y:20,width:30,height:40}],100,100),[{x:10,y:20,width:30,height:40}]);
+ assert.throws(()=>normalize([],100,100),/کادرهای برش/);
+ assert.throws(()=>normalize([{x:90,y:10,width:20,height:20}],100,100),/مختصات کادر برش/);
+});
+
+test('sandbox applies the clip mask to the final composite and forwards it through both isolation layers',()=>{
+ const fs=require('node:fs');
+ const source=fs.readFileSync(require.resolve('../canvas-code-sandbox.js'),'utf8');
+ assert.match(source,/clipRects:event\.data\.clipRects/);
+ assert.match(source,/finalCtx\.rect\(r\.x,r\.y,r\.width,r\.height\);finalCtx\.clip\(\)/);
+ assert.match(source,/clipRects=normalizeClipRects\(renderOptions\.clipRects,targetCanvas\.width,targetCanvas\.height\)/);
+});
 
 test('sandbox forwards both human renderers and semantic animals through the iframe', () => {
   const fs = require('node:fs');
