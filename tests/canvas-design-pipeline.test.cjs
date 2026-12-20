@@ -8,6 +8,34 @@ function loadBrowserScript(path, windowObject) {
   vm.runInNewContext(fs.readFileSync(path, 'utf8'), context, { filename: path });
 }
 
+
+test('spatial review parser accepts valid reports in provider envelopes and prose wrappers', () => {
+  const windowObject = {};
+  loadBrowserScript('canvas-composition-brain.js', windowObject);
+  const brain = windowObject.NavaCanvasCompositionBrain;
+  const report = { schema: 'nava.visual.spatial-review.v1', verdict: 'pass', issues: [] };
+  const variants = [
+    report,
+    JSON.stringify(report),
+    '```json\\n' + JSON.stringify(report) + '\\n```',
+    'گزارش بازبینی:\\n' + JSON.stringify(report) + '\\nپایان گزارش',
+    { success: true, choices: [{ message: { content: JSON.stringify(report) } }] },
+    { content: [{ type: 'text', text: JSON.stringify(report) }] },
+    [{ text: 'نتیجه: ' + JSON.stringify(report) }]
+  ];
+  for (const value of variants) assert.equal(brain.validateSpatialReview(value).verdict, 'pass');
+});
+
+test('spatial review parser remains strict about verdict and issue consistency', () => {
+  const windowObject = {};
+  loadBrowserScript('canvas-composition-brain.js', windowObject);
+  const validate = windowObject.NavaCanvasCompositionBrain.validateSpatialReview;
+  assert.throws(() => validate({ schema: 'nava.visual.spatial-review.v1', verdict: 'pass', issues: ['ایراد'] }), /گزارش معتبر/);
+  assert.throws(() => validate({ schema: 'nava.visual.spatial-review.v1', verdict: 'revise', issues: [] }), /گزارش معتبر/);
+  assert.throws(() => validate({ schema: 'other', verdict: 'pass', issues: [] }), /گزارش معتبر/);
+  assert.throws(() => validate({ schema: 'nava.visual.spatial-review.v1', verdict: 'revise', issues: ['ابزار بیرون از دست است'] }), error => error.spatialRejected === true);
+});
+
 test('semantic composition QA flags undersized main subjects and requests one correction pass', () => {
   const windowObject = {};
   loadBrowserScript('canvas-composition-brain.js', windowObject);
