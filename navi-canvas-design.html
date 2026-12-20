@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1104</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1105</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -63,17 +63,17 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </script>
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
-<script src="canvas-composition-brain.js?v=1.5.0"></script>
+<script src="canvas-composition-brain.js?v=1.6.0"></script>
 <script src="canvas-design-pipeline.js"></script>
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=1104"></script>
+<script src="canvas-storyboard-motion.js?v=1105"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1104';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1105';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1370,32 +1370,7 @@ async function legacyRenderStoryboardMotionVideo(){
  }finally{makePartsVideo.disabled=!storyboardVideoUrl}
 }
 makeStoryboardVideo.addEventListener('click',()=>renderStoryboardVideo(false));
-function extractStoryboard(value,depth=0){
- if(depth>6||value==null)return null;
- if(typeof value==='object'){
-  if(value.schema==='nava.visual.storyboard.v1')return value;
-  for(const key of ['reply','content','text','data','result','output','response']){
-   const found=extractStoryboard(value[key],depth+1);if(found)return found;
-  }
-  if(Array.isArray(value))for(const item of value){const found=extractStoryboard(item,depth+1);if(found)return found}
-  return null;
- }
- if(typeof value!=='string')return null;
- const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
- try{const parsed=JSON.parse(source);if(parsed?.schema==='nava.visual.storyboard.v1')return parsed;const nested=extractStoryboard(parsed,depth+1);if(nested)return nested}catch(_){}
- for(let start=0;start<source.length;start++){
-  if(source[start]!=='{')continue;
-  let level=0,inString=false,escaped=false;
-  for(let i=start;i<source.length;i++){
-   const ch=source[i];
-   if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue}
-   if(ch==='"'){inString=true;continue}
-   if(ch==='{')level++;
-   else if(ch==='}'&&--level===0){try{const parsed=JSON.parse(source.slice(start,i+1));if(parsed?.schema==='nava.visual.storyboard.v1')return parsed}catch(_){}break}
-  }
- }
- return null;
-}
+function extractStoryboard(value){return window.NavaCanvasCompositionBrain.extractStoryboard(value);}
 function normalizeStoryboardContinuity(story){
  if(!story||typeof story!=='object')return '';
  const sections=[];
@@ -1590,7 +1565,7 @@ async function requestStoryboardOutline(userPrompt,auth){
    setStoryboardStatus('مرحله ۲: NAVI در حال بازبینی مستقل ورودی‌ها، حرکت‌ها و خروجی است...');
    await requestProcessReview(story,userPrompt,auth);
    return story;
-  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:data.reply||data.result||'',story:attemptedStory};}
+  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:(()=>{try{return JSON.stringify(data).slice(0,6000)}catch(_){return String(data.reply||data.result||'')}})(),story:attemptedStory};}
  }
  throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
 }
