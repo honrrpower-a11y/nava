@@ -3568,22 +3568,37 @@ async function requestGroqModel({
     }
 
     let data = null;
-    try { data = rawBody.trim() ? JSON.parse(rawBody) : null; } catch {}
+    let jsonParseError = null;
+    try { data = rawBody.trim() ? JSON.parse(rawBody) : null; } catch (parseError) { jsonParseError = parseError; }
     if (!response.ok) {
       const error = new Error("Groq request failed.");
       error.provider = "groq";
       error.httpStatus = response.status;
       error.providerCode = safeNaviText(data?.error?.code || data?.error?.type || "", 80);
-      error.providerMessage = safeNaviText(data?.error?.message || "Groq returned an HTTP error.", 300);
+      error.providerMessage = safeNaviText(data?.error?.message || (jsonParseError
+        ? "Groq returned a non-JSON HTTP error body."
+        : "Groq returned an HTTP error without a provider message."), 300);
       error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
       error.retryAfter = response.headers.get("Retry-After") || "";
       error.retryable = [408, 425, 429, 500, 502, 503, 504].includes(response.status);
       throw error;
     }
 
-    const choice = data?.choices?.[0];
-    if (choice?.finish_reason === "length" && (videoPlan || canvasCode || graphicDesignPlan)) {
-      throw groqVisionError("OUTPUT_TRUNCATED", "Groq returned an incomplete creative plan.");
+    if (jsonParseError || !data || typeof data !== "object" || !Array.isArray(data.choices)) {
+      const error = new Error("Groq returned an invalid OpenAI-compatible response.");
+      error.provider = "groq";
+      error.httpStatus = response.status || null;
+      error.providerCode = jsonParseError ? "NON_JSON_RESPONSE" : "INVALID_RESPONSE_SHAPE";
+      error.providerMessage = jsonParseError
+        ? "Groq returned HTTP " + response.status + " with a non-JSON response body."
+        : "Groq response did not contain the expected choices array.";
+      error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
+      error.retryable = false;
+      throw error;
+    }
+    const choice = data.choices[0];
+    if (choice?.finish_reason === "length" && (videoPlan || canvasCode || graphicDesignPlan || storyPlan || seoStrategy || compositionNavi)) {
+      throw groqVisionError("OUTPUT_TRUNCATED", "Groq returned an incomplete structured response.");
     }
     const message = choice?.message?.content;
     const rawText = Array.isArray(message)
@@ -3592,8 +3607,10 @@ async function requestGroqModel({
     if (!rawText.trim()) {
       const error = new Error("Groq returned an empty response.");
       error.provider = "groq";
-      error.providerCode = safeNaviText(choice?.finish_reason || "EMPTY_RESPONSE", 80);
+      error.providerCode = choice?.finish_reason === "length" ? "OUTPUT_TRUNCATED" : "EMPTY_RESPONSE";
+      error.providerFinishReason = safeNaviText(choice?.finish_reason || "", 80);
       error.providerMessage = "مدل Groq پاسخ متنی قابل‌استفاده‌ای برنگرداند.";
+      error.providerRequestId = safeNaviText(data?.id || response.headers.get("x-request-id") || "", 120);
       error.providerRequestId = safeNaviText(data?.id || response.headers.get("x-request-id") || "", 120);
       error.retryable = choice?.finish_reason !== "length";
       throw error;
