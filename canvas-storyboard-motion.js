@@ -17,8 +17,8 @@ function processRepairGuidance(story,error){
  const fixedRepair=fixedInput?[
   'FIXED_ENVIRONMENT_REPAIR: خطا مربوط به تناقض یک جزء ثابت است، نه کمبود دارایی.',
   'جزء ثابت متناقض: '+fixedInput.name+'؛ وضعیت آغازین: '+fixedInput.state+'؛ تکیه‌گاه آغازین: '+String(fixedInput.support??'null'),
-  'این جزء را از آرایه changes در تمام مراحل حذف کن. آن را در uses نگه دار اگر در آن مرحله حضور یا نقش دارد. اگر در end آمده، همان جزء را با همان state آغازین، visible=true و همان support آغازین ثبت کن؛ مکان، شکل و هویت آن در کل توالی ثابت می‌ماند.',
-  'اگر کنش واقعاً خاک، گیاه، آب، محصول یا بخش دیگری را تغییر می‌دهد، آن بخش را به‌عنوان موجودیت مستقل و واقعی با نام جداگانه در requiredAssets و process.inputs ثبت کن (یا اگر بعداً ایجاد می‌شود در created) و فقط همان موجودیت را در changes قرار بده. باغچه/زمین/میز/دیوار/اجاق/محیط ثابت را به‌جای جزء متغیر حرکت نده. هیچ جزء تازه‌ای را صرفاً برای دور زدن اعتبارسنجی اختراع نکن.'
+  'fixed فقط به معنی ثابت بودن مکانی است: مختصات، اندازه، چرخش، میزان دیده‌شدن و تکیه‌گاه این جزء نباید تغییر کند؛ اما وضعیت دیداری یا محتویات آن می‌تواند تغییر کند. اگر وضعیتش واقعاً عوض می‌شود، آن را در changes نگه دار و در end وضعیت واقعی جدید را ثبت کن؛ آن را به وضعیت اولیه برنگردان.',
+  'اگر کنش واقعاً خاک، گیاه، آب، محصول یا محتویات داخل یک محیط ثابت را تغییر می‌دهد، فقط همان ماده/محتوا را به‌عنوان موجودیت مستقل و واقعی مدل کن، نه خود محیط را. باغچه/زمین/میز/دیوار/اجاق/ماهیتابه را فقط وقتی movable بدان که واقعاً جابه‌جا شود. هیچ جزء تازه‌ای را صرفاً برای دور زدن اعتبارسنجی اختراع نکن.'
  ].join('\\n'):'';
  const missingEndMatch=message.match(/وضعیت پایان جزء تغییریافته مشخص نیست:\s*(.+)$/);
  const missingEndName=missingEndMatch?.[1]?.trim();
@@ -106,7 +106,6 @@ function validateProcess(story){
   if(!step||step.id!==sceneIds[i]||!Array.isArray(step.uses)||!step.uses.length||!Array.isArray(step.changes)||!Array.isArray(step.end))fail('مرحله '+sceneIds[i]+' باید اجزای مورد استفاده، تغییرات و وضعیت پایان داشته باشد.');
   for(const name of [...step.uses,...step.changes])if(!allowed.has(processKey(name)))fail('جزء ناشناخته یا استفاده پیش از پیدایش: '+name);
   const changes=new Set(step.changes.map(processKey));
-  for(const k of changes)if(names.get(k)?.mobility==='fixed')fail('جزء ثابت به عنوان متحرک معرفی شده: '+names.get(k).name);
   const seen=new Set();
   for(const e of step.end){checkEnd(e,allowed);const k=processKey(e.name);if(seen.has(k))fail('وضعیت تکراری: '+e.name);seen.add(k);}
   for(const k of changes)if(!actors.has(k)&&!seen.has(k))fail('وضعیت پایان جزء تغییریافته مشخص نیست: '+names.get(k).name);
@@ -151,10 +150,15 @@ function validateProcessSequence(story,basePlan,sprites,sequence,raw){
  const changedPose=(a,b)=>['x','y','opacity','scale','rotation'].some(k=>Math.abs(a[k]-b[k])>1e-5);
  for(let i=0;i<p.steps.length;i++){
   const step=p.steps[i],frame=sequence.frames[i],byId=new Map(frame.entities.map(e=>[e.id,e]));
-  const permitted=new Set(step.changes.map(n=>map.get(processKey(n)).id));
+  const changedIds=new Set(step.changes.map(n=>map.get(processKey(n)).id));
+  const mobilityById=new Map(p.inputs.map(a=>[map.get(processKey(a.name)).id,a.mobility]));
+  const movableIds=new Set(step.changes.filter(n=>mobilityById.get(map.get(processKey(n)).id)!=='fixed').map(n=>map.get(processKey(n)).id));
   for(const e of frame.entities){
    const before=previous.get(e.id),last=sample(e.motion.keyframes,1);
-   if(before&&!permitted.has(e.id)&&(e.motion.keyframes.some(k=>changedPose(k,before))||e.visualState!==originalStates.get(e.id)||(e.supportId??null)!==previousSupport.get(e.id)))throw Error('حرکت یا تغییر ناخواسته در '+step.id+': '+e.name);
+   const poseChanged=before&&e.motion.keyframes.some(k=>changedPose(k,before));
+   const stateChanged=e.visualState!==originalStates.get(e.id);
+   const supportChanged=(e.supportId??null)!==previousSupport.get(e.id);
+   if(before&&((poseChanged&&!movableIds.has(e.id))||(stateChanged&&!changedIds.has(e.id))||(supportChanged&&!movableIds.has(e.id))))throw Error('حرکت یا تغییر ناخواسته در '+step.id+': '+e.name);
    const item=p.created.find(a=>processKey(a.name)===processKey(e.name));
    if(item&&i<story.scenes.findIndex(s=>s.id===item.scene)&&e.motion.keyframes.some(k=>k.opacity>.001))throw Error('دارایی پیش از زمان پیدایش دیده می‌شود: '+e.name);
    previous.set(e.id,last);originalStates.set(e.id,e.visualState);previousSupport.set(e.id,e.supportId??null);
