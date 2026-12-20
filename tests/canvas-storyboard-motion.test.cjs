@@ -235,3 +235,20 @@ test('invalid process supports report the exact rejected name and retry with the
  assert.ok(guidance.includes('شیء والد'));
  assert.ok(guidance.includes('requiredAssets و process.inputs'));
 });
+
+test('storyboard extraction accepts a complete schema-less plan inside deeply nested gateway wrappers',()=>{
+ const story={title:'آشپز نیمرو می‌پزد',continuity:'SUBJECT_BIBLE chef; ENVIRONMENT_BIBLE kitchen; VISUAL_STYLE warm illustration',requiredAssets:[{name:'اجاق',kind:'surface',reason:'پخت'}],process:{goal:'پخت نیمرو'},scenes:[
+  {id:'one',title:'آماده‌سازی',action:'تخم‌مرغ را آماده می‌کند',visualPrompt:'آشپز در آشپزخانه تخم‌مرغ را آماده می‌کند؛ نور گرم و نمای سه‌ربع.'},
+  {id:'two',title:'پخت',action:'تخم‌مرغ را در ماهیتابه می‌پزد',visualPrompt:'آشپز تخم‌مرغ را در ماهیتابه روی اجاق می‌پزد؛ محیط ثابت و نور گرم.'}
+ ]};
+ let wrapped=story;
+ for(let i=0;i<18;i++)wrapped={payload:wrapped};
+ const extracted=brain.extractStoryboard(wrapped);
+ assert.ok(extracted);
+ assert.equal(extracted.schema,'nava.visual.storyboard.v1');
+ assert.equal(extracted.scenes.length,2);
+ assert.equal(extracted.process.goal,'پخت نیمرو');
+});
+test('storyboard extraction rejects unrelated objects that merely contain a scenes array',()=>{
+ assert.equal(brain.extractStoryboard({title:'not a storyboard',scenes:[{id:'1'},{id:'2'}]}),null);
+});
