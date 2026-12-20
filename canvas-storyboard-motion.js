@@ -20,7 +20,7 @@ function processRepairGuidance(story,error){
   'این جزء را از آرایه changes در تمام مراحل حذف کن. آن را در uses نگه دار اگر در آن مرحله حضور یا نقش دارد. اگر در end آمده، همان جزء را با همان state آغازین، visible=true و همان support آغازین ثبت کن؛ مکان، شکل و هویت آن در کل توالی ثابت می‌ماند.',
   'اگر کنش واقعاً خاک، گیاه، آب، محصول یا بخش دیگری را تغییر می‌دهد، آن بخش را به‌عنوان موجودیت مستقل و واقعی با نام جداگانه در requiredAssets و process.inputs ثبت کن (یا اگر بعداً ایجاد می‌شود در created) و فقط همان موجودیت را در changes قرار بده. باغچه/زمین/میز/دیوار/اجاق/محیط ثابت را به‌جای جزء متغیر حرکت نده. هیچ جزء تازه‌ای را صرفاً برای دور زدن اعتبارسنجی اختراع نکن.'
  ].join('\\n'):'';
- const creationMatch=message.match(/پیدایش\\s+(.+?)\\s+در مرحله خودش ثبت نشده است/);
+ const creationMatch=message.match(/پیدایش\s+(.+?)\s+در مرحله خودش ثبت نشده است/);
  const creationName=creationMatch?.[1]?.trim();
  const creation=p.created.find(a=>creationName&&processKey(a.name)===processKey(creationName));
  const creationIndex=creation?story.scenes.findIndex(s=>s.id===creation.scene):-1;
