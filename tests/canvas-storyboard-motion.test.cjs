@@ -36,7 +36,7 @@ test('topic neutral analysis binds every input, ordered action and visible final
  }
  const absent=structuredClone(s);absent.requiredAssets.pop();assert.throws(()=>M.validateProcess(absent),/موجودی/);
  const noResult=structuredClone(s);noResult.process.outputs=[];assert.throws(()=>M.validateProcess(noResult),/خروجی/);
- const wrong=structuredClone(s);wrong.process.steps[1].changes.push('bench');assert.throws(()=>M.validateProcess(wrong),/ثابت/);
+ const fixedStateChange=structuredClone(s);fixedStateChange.process.steps[1].changes.push('bench');fixedStateChange.process.steps[1].end.push({name:'bench',state:'oiled',visible:true,support:null});assert.doesNotThrow(()=>M.validateProcess(fixedStateChange));
  const hidden=structuredClone(s);hidden.process.steps[1].end[0].visible=false;assert.throws(()=>M.validateProcess(hidden),/خروجی/);
 });
 test('motion cannot silently omit the product, move a fixed support, or leave result away from support',()=>{
@@ -48,6 +48,16 @@ test('motion cannot silently omit the product, move a fixed support, or leave re
  const raw={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[{id:'one',assetMotions:[]},{id:'two',assetMotions:[{id:'piece',visualState:'finished',visualDescription:'finished object',stateAt:.6,keyframes:[{t:0,x:470,y:520},{t:1,x:500,y:550}]}]}]};
  const validate=m=>M.validateProcessSequence(s,plan,sprites,M.validateSequence(m,plan,sprites,[],['one','two']),m);
  assert.doesNotThrow(()=>validate(raw));
+ const fixedState=structuredClone(s);
+ fixedState.process.steps[1].changes.push('bench');
+ fixedState.process.steps[1].end.push({name:'bench',state:'oiled',visible:true,support:null});
+ const stateOnly=structuredClone(raw);
+ stateOnly.scenes[1].assetMotions.push({id:'bench',visualState:'oiled',visualDescription:'work surface with a thin layer of warm oil'});
+ const validateFixed=motion=>M.validateProcessSequence(fixedState,plan,sprites,M.validateSequence(motion,plan,sprites,[],['one','two']),motion);
+ assert.doesNotThrow(()=>validateFixed(stateOnly),'a fixed pan may change its visual state without moving');
+ const movedFixed=structuredClone(stateOnly);
+ movedFixed.scenes[1].assetMotions.find(e=>e.id==='bench').keyframes=[{t:0,x:500,y:650},{t:1,x:540,y:650}];
+ assert.throws(()=>validateFixed(movedFixed),/حرکت یا تغییر ناخواسته/,'a fixed pan must not move even when its state changes');
  const missing=structuredClone(raw);missing.scenes[1].assetMotions=[];assert.throws(()=>validate(missing),/وضعیت پایان/);
  const floating=structuredClone(raw);floating.scenes[1].assetMotions[0].keyframes[1].y=150;assert.throws(()=>validate(floating),/تماس/);
  const moving=structuredClone(raw);moving.scenes[0].assetMotions.push({id:'bench',keyframes:[{t:0,x:500,y:650},{t:1,x:550,y:650}]});assert.throws(()=>validate(moving),/ناخواسته/);
@@ -212,7 +222,7 @@ test('fixed environment repair keeps a garden stationary and separates any chang
  story.process.inputs=[{name:'باغچه',state:'بستر خاک آماده',mobility:'fixed',support:null},{name:'نهال',state:'ریشه‌دار',mobility:'movable',support:'باغچه'}];
  story.requiredAssets=[{name:'باغچه'},{name:'نهال'}];
  const guidance=M.processRepairGuidance(story,'تحلیل فرایند: جزء ثابت به عنوان متحرک معرفی شده: باغچه');
- for(const value of ['FIXED_ENVIRONMENT_REPAIR','باغچه','آرایه changes','uses','visible=true','همان state آغازین','خاک، گیاه، آب','requiredAssets و process.inputs'])assert.ok(guidance.includes(value),value);
+ for(const value of ['FIXED_ENVIRONMENT_REPAIR','باغچه','ثابت بودن مکانی','وضعیت دیداری یا محتویات','در changes نگه دار','وضعیت واقعی جدید','محیط ثابت'])assert.ok(guidance.includes(value),value);
 });
 test('creation-stage repair names the exact scene and requires the new product in changes and visible end state',()=>{
  const story=processFixture();
