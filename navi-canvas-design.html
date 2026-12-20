@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1123"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1123';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1124';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1601,16 +1601,27 @@ async function requestProcessReview(story,userPrompt,auth){
  const message=[
   'NAVI_PROCESS_REVIEW: تو بازبین مستقل تحلیل ورودی، مراحل و خروجی هستی؛ هنوز هیچ تصویری رسم نشده است.',
   'درخواست اصلی را مستقل بفهم و با تحلیل NAVI تطبیق بده. آیا مواد اولیه، ابزار، ظروف، سطح تکیه‌گاه، بازیگران لازم و وضعیت اولیه کامل‌اند؟ بررسی حرکت و جزئیات جابه‌جایی در این مرحله الزامی نیست و نباید باعث رد نقشه شود. فقط بررسی کن مواد و ابزارهای اولیه و تکیه‌گاه‌های ضروری جا نیفتاده باشند و محصول/نتیجه واقعی نهایی با وضعیت و محل درست مشخص شده باشد. هیچ مثال یا قالب موضوعی تحمیل نکن. اگر هر ورودی/کنش/خروجی لازم غایب یا نادرست است، نام دقیق آن و اصلاح لازم را گزارش کن. بدون بررسی کامل pass نده.',
-  'فقط JSON معتبر: {"schema":"nava.visual.spatial-review.v1","verdict":"pass|revise","issues":["ایراد دقیق تحلیل"]}. pass فقط با issues خالی.',
+  'فقط یک شیء JSON معتبر با schema برابر nava.visual.spatial-review.v1، verdict برابر pass یا revise و issues به‌صورت آرایه رشته‌ها برگردان. pass فقط با issues خالی و revise فقط با حداقل یک ایراد واقعی. پاسخ گفت‌وگویی یا پاکت reply تولید نکن.',
   'درخواست اصلی: '+String(userPrompt).slice(0,1400),
   'تحلیل: '+JSON.stringify({process:story.process,requiredAssets:story.requiredAssets,scenes:story.scenes.map(s=>({id:s.id,action:s.action}))})
  ].join('\n');
  if(message.length>11800)throw Error('تحلیل فرایند بیش از ظرفیت پیام است؛ توصیف‌های کوتاه‌تر لازم است.');
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
- let data;try{data=await response.json()}catch(_){throw Error('بازبینی تحلیل فرایند قابل خواندن نیست.')}
- if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
- if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی تحلیل فرایند ناموفق بود.');
- try{return window.NavaCanvasCompositionBrain.validateSpatialReview(data)}catch(error){const wrapped=Error('بازبینی تحلیل ورودی، خروجی و فضا: '+String(error.reviewIssues?.join('؛ ')||error.message));wrapped.reviewResponse={keys:Object.keys(data||{}),payload:(()=>{try{return JSON.stringify(data).slice(0,3200)}catch(_){return String(data?.reply||data?.result||'')}})()};throw wrapped;}
+ let lastError;
+ for(let attempt=0;attempt<2;attempt++){
+  const reviewMessage=message+(attempt?'\n\nپاسخ قبلی ساختار گزارش معتبر نداشت. همان تحلیل را مستقل بازبینی کن و فقط شیء JSON موردنیاز را با schema، verdict و issues تحویل بده؛ تأیید متنی کافی نیست.':'');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:reviewMessage,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+  let data;try{data=await response.json()}catch(_){throw Error('بازبینی تحلیل فرایند قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی تحلیل فرایند ناموفق بود.');
+  try{return window.NavaCanvasCompositionBrain.validateSpatialReview(data)}catch(error){
+   const wrapped=Error('بازبینی تحلیل ورودی، خروجی و فضا: '+String(error.reviewIssues?.join('؛ ')||error.message));
+   wrapped.reviewResponse={keys:Object.keys(data||{}),payload:(()=>{try{return JSON.stringify(data).slice(0,3200)}catch(_){return String(data?.reply||data?.result||'')}})()};
+   // A real revise verdict is not a formatting error. Preserve the actual findings.
+   if(error.spatialRejected)throw wrapped;
+   lastError=wrapped;
+  }
+ }
+ throw lastError;
 }
 async function requestStoryboardOutline(userPrompt,auth){
  const instruction=[

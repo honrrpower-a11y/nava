@@ -9,7 +9,8 @@ import {
   shouldUseNaviVideoPlanContext,
   shouldUseNaviGeminiFallback,
   getSeoStrategyOutputIssues,
-  parseNaviGeminiResponse
+  parseNaviGeminiResponse,
+  buildNaviProcessReviewInstruction
 } from "../modules/navi.js";
 
 test("Gemini retries transient HTTP failures only", () => {
@@ -1035,4 +1036,74 @@ test("Groq identifies its own quota and incomplete design errors", async () => {
   await assert.rejects(requestGemini({...common,fetchImpl:async()=>new Response(JSON.stringify({
     choices:[{message:{content:"{\"schema\":"},finish_reason:"length"}]
   }))}),error=>classifyNaviGeminiError(error).code==="GROQ_OUTPUT_TRUNCATED");
+});
+
+test("NAVI process review uses the exact Gemini response schema only for that stage", async () => {
+  const review = { schema: "nava.visual.spatial-review.v1", verdict: "revise", issues: ["سطح پشتیبان مشخص نشده است."] };
+  const bodies = [];
+  const fetchImpl = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(review) }] } }] }), { status: 200 });
+  };
+  const opts = {
+    apiKey: "test-key", systemInstruction: buildNaviProcessReviewInstruction(),
+    contents: [{ role: "user", parts: [{ text: "NAVI_PROCESS_REVIEW: review" }] }],
+    graphicDesignPlan: true, fetchImpl
+  };
+  const result = await requestGemini({ ...opts, processReview: true });
+  assert.deepEqual(JSON.parse(result.reply), review);
+  assert.equal(bodies[0].generationConfig.responseMimeType, "application/json");
+  assert.deepEqual(bodies[0].generationConfig.responseSchema.required, ["schema", "verdict", "issues"]);
+  assert.deepEqual(bodies[0].generationConfig.responseSchema.properties.verdict.enum, ["pass", "revise"]);
+  assert.match(bodies[0].systemInstruction.parts[0].text, /not the general chat assistant/);
+  await requestGemini(opts);
+  assert.equal(bodies[1].generationConfig.responseSchema, undefined);
+});
+
+test("graphic plan parser preserves an actual structured review even alongside conversational reply", () => {
+  const review = { schema: "nava.visual.spatial-review.v1", verdict: "revise", issues: ["ابزار لازم غایب است."], reply: "بررسی شد." };
+  const result = parseNaviGeminiResponse(JSON.stringify(review), { graphicDesignPlan: true });
+  assert.deepEqual(JSON.parse(result.reply), review);
+  const plain = parseNaviGeminiResponse(JSON.stringify({ reply: "تحلیل فرایند تولید نیمرو بررسی شد و تمام عناصر، مواد اولیه، ابزارها و مراحل به درستی مشخص شده‌اند." }), { graphicDesignPlan: true });
+  assert.throws(() => JSON.parse(plain.reply), "plain confirmation must never become an invented pass");
+});
+
+test("process review retries only malformed reports with the same story; never silently accepts plain prose", async () => {
+  const { readFileSync } = await import("node:fs");
+  const vm = await import("node:vm");
+  const html = readFileSync(new URL("../navi-canvas-design.html", import.meta.url), "utf8");
+  const brain = readFileSync(new URL("../canvas-composition-brain.js", import.meta.url), "utf8");
+  const source = html.slice(html.indexOf("async function requestProcessReview("), html.indexOf("async function requestStoryboardOutline("));
+  const story = { process: { goal: "تهیه نیمرو" }, requiredAssets: [], scenes: [{ id: "scene_1", action: "آشپز تخم‌مرغ را می‌شکند." }] };
+  const original = JSON.stringify(story);
+  const plain = { success: true, reply: "تحلیل فرایند تولید نیمرو بررسی شد و تمام عناصر، مواد اولیه، ابزارها و مراحل به درستی مشخص شده‌اند." };
+  const valid = verdict => ({ success: true, reply: JSON.stringify({ schema: "nava.visual.spatial-review.v1", verdict, issues: verdict === "pass" ? [] : ["سطح پشتیبان مشخص نشده است."] }) });
+  async function run(replies) {
+    const calls = [];
+    const window = {};
+    vm.runInNewContext(brain, { window });
+    const fn = vm.runInNewContext(source + "\nrequestProcessReview", {
+      window, API: "https://example.invalid", fetch: async (_url, init) => {
+        calls.push(JSON.parse(init.body));
+        return { status: 200, ok: true, json: async () => replies[calls.length - 1] };
+      }
+    });
+    let result, error;
+    try { result = await fn(story, "پخت نیمرو", "test-token"); } catch (e) { error = e; }
+    assert.equal(JSON.stringify(story), original);
+    return { calls, result, error };
+  }
+  const recovered = await run([plain, valid("pass")]);
+  assert.equal(recovered.result.verdict, "pass");
+  assert.equal(recovered.calls.length, 2);
+  assert.ok(recovered.calls[1].message.startsWith(recovered.calls[0].message));
+  assert.equal(recovered.calls[0].graphicDesignPlan, true);
+  assert.ok(recovered.calls[0].message.startsWith("NAVI_PROCESS_REVIEW:"));
+  const rejected = await run([valid("revise")]);
+  assert.equal(rejected.calls.length, 1);
+  assert.match(rejected.error.message, /سطح پشتیبان/);
+  const malformed = await run([plain, plain]);
+  assert.equal(malformed.calls.length, 2);
+  assert.match(malformed.error.message, /گزارش معتبر بازبینی/);
+  assert.ok(malformed.error.reviewResponse.payload.includes(plain.reply));
 });
