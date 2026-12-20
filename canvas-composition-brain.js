@@ -233,6 +233,36 @@ function extractSpatialReview(value,depth=0){
  }
  return null;
 }
+function extractStoryboard(value,depth=0,seen=new WeakSet(),budget={count:0}){
+ if(value==null||depth>12||budget.count++>1200)return null;
+ if(typeof value==='object'){
+  if(seen.has(value))return null;
+  seen.add(value);
+  if(value.schema==='nava.visual.storyboard.v1')return value;
+  const preferred=['reply','content','text','data','result','output','response','message','choices','parts','candidates','output_text','storyboard','payload','body','analysis','generated_text'];
+  const keys=Object.keys(value),ordered=[...preferred.filter(k=>Object.prototype.hasOwnProperty.call(value,k)),...keys.filter(k=>!preferred.includes(k))].slice(0,100);
+  for(const key of ordered){const found=extractStoryboard(value[key],depth+1,seen,budget);if(found)return found;}
+  return null;
+ }
+ if(typeof value!=='string')return null;
+ const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+ if(!source||source.length>180000)return null;
+ try{const parsed=JSON.parse(source);const found=extractStoryboard(parsed,depth+1,seen,budget);if(found)return found;}catch(_){}
+ for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
+  let level=0,inString=false,escaped=false;
+  for(let end=start;end<source.length;end++){
+   const ch=source[end];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue;}
+   if(ch==='"'){inString=true;continue;}
+   if(ch==='{')level++;
+   else if(ch==='}'&&--level===0){
+    try{const parsed=JSON.parse(source.slice(start,end+1));const found=extractStoryboard(parsed,depth+1,seen,budget);if(found)return found;}catch(_){}
+    break;
+   }
+  }
+ }
+ return null;
+}
 function validateSpatialReview(value){
  const review=extractSpatialReview(value);
  if(!review||!['pass','revise'].includes(review.verdict)||!Array.isArray(review.issues)||review.issues.some(x=>typeof x!=='string'||!x.trim())||(review.verdict==='pass'&&review.issues.length)||(review.verdict==='revise'&&!review.issues.length)){
@@ -242,5 +272,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.5.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,extractStoryboard,validateSpatialReview});
 })(window);
