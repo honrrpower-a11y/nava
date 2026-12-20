@@ -65,13 +65,23 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('چهره زن و مرد را با یک قالب مشترک نساز'));
   assert.ok(mainScript.includes("gender==='female'?'oval':gender==='male'?'angular'"));
   assert.ok(mainScript.includes("gender==='female'?(job==='chef'?'bun':'long')"));
-  assert.ok(mainScript.includes('window.NavaCanvasCompositionBrain.spatialContract'));
+  assert.ok(mainScript.includes('window.NavaCanvasCompositionBrain?.spatialContract'));
   assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
   assert.ok(mainScript.includes('targetEntity?actionFacing:enumValue(c.profile||e.facing'));
   assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
   assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
 });
 
+
+test('storyboard download controls have unique IDs and use real video readiness',()=>{
+ const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(match=>match[1]);
+ assert.equal(ids.length,new Set(ids).size,'all DOM ids must be unique');
+ assert.ok(html.includes('id="downloadStoryboardMotionVideoSecondary"'));
+ assert.ok(mainScript.includes('function setStoryboardMotionDownload(url,extension)'));
+ assert.ok(mainScript.includes('function canRenderStoryboardMotionVideo()'));
+ assert.ok(mainScript.includes('makePartsVideo.addEventListener(\'click\',renderStoryboardMotionVideo)'));
+ assert.ok(mainScript.includes('finally{storyboardEncoding=false;buildStoryboard.disabled=false;makeStoryboardVideo.disabled=storyboardImageFrames.length<2;syncStoryboardMotionButton()}'));
+});
 test('storyboard defines stable recurring-subject and environment bibles without inventing people', () => {
   assert.ok(mainScript.includes('SUBJECT_BIBLE'));
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
@@ -615,7 +625,7 @@ test('both paths use actual rejected map for NAVI revision before independent re
 const scenePlanHelpers=(()=>{
  const take=(a,b)=>{const start=mainScript.indexOf(a),end=mainScript.indexOf(b,start);assert.ok(start>=0&&end>start,a);return mainScript.slice(start,end)};
  const constants=mainScript.match(/const SCENE_ENTITY_LIMIT=[^;]+;/)[0];
- const code=constants+'\n'+take('function extractVisualPlan(', '// Backend returns the provider diagnostic')+
+ const code=constants+'\n'+take('function spatialContractText()', 'function makeAnalysisInstruction(')+take('function extractVisualPlan(', '// Backend returns the provider diagnostic')+
   take('function fitSpatialMessage(', '// The same isolated NAVI reviewer')+
   take('function compactCanvasPlan(', 'function characterRendererContract()')+
   take('function normalizeAnimalText(', 'const animalAliases=')+
