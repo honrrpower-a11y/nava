@@ -201,7 +201,7 @@ function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
   }
   // Solve all simultaneous grips on each asset together. Fitting one hand
   // at a time can move the object out of the other hand's reach.
-  const gripsByAsset=new Map(),claimed=new Set();
+  const gripsByAsset=new Map();
   for(const g of grips){
    const anchor=anchors.get(g?.actorId),entity=byId.get(g?.assetId),hand=g?.hand,key=g?.actorId+'|'+hand;
    if(!anchor||!entity||!['leftHand','rightHand'].includes(hand)||claimed.has(key)||!finite(g.u,-.5,.5)||!finite(g.v,-.5,.5))throw Error('اتصال دست به دارایی نامعتبر است.');
