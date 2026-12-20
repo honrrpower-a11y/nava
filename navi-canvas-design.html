@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1113</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1114</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -42,7 +42,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
   <input id="storyboardSeek" type="range" min="0" max="0" value="0" step="0.05" aria-label="زمان صحنه‌ها">
  </div>
  <div class="storyboard-base"><p class="small">تصویر پایه مشترک سوژه‌ها و محیط (فقط یک‌بار ساخته می‌شود)</p><img id="storyboardBasePreview" alt="تصویر پایه سوژه‌ها و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div>
-  <details class="small" id="storyProcessDetails" hidden open><summary>تحلیل NAVI: ورودی، مراحل و خروجی</summary><div id="storyProcessSummary"></div></details><details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
+  <details class="small" id="storyProcessDetails" hidden open><summary>تحلیل NAVI: ورودی، مراحل و خروجی</summary><div id="storyProcessSummary"></div></details><details class="small"><summary>نقشه داستانی و گزارش خطای NAVI</summary><div class="actions"><button id="copyStoryboardContract" type="button" class="secondary">کپی گزارش برای بررسی</button></div><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
 </section>
 <section class="panel video-test">
  <h2>۳. آزمایش تبدیل تصویر به ویدیو</h2>
@@ -70,10 +70,10 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=1113"></script>
+<script src="canvas-storyboard-motion.js?v=1114"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1113';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1114';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1169,6 +1169,7 @@ async function repairCanvasCode(userPrompt,code,error,auth,plan){
 }
 const storyPromptEl=document.getElementById('storyPrompt'),buildStoryboard=document.getElementById('buildStoryboard'),storyboardStatus=document.getElementById('storyboardStatus'),storyboardFrames=document.getElementById('storyboardFrames'),storyboardContract=document.getElementById('storyboardContract');
 function setStoryboardStatus(message,kind=''){storyboardStatus.textContent=message;storyboardStatus.className='status '+kind}
+const copyStoryboardContract=document.getElementById('copyStoryboardContract');
 const makeStoryboardVideo=document.getElementById('makeStoryboardVideo'),storyboardVideoStatus=document.getElementById('storyboardVideoStatus'),storyboardVideoPreview=document.getElementById('storyboardVideoPreview'),downloadStoryboardVideo=document.getElementById('downloadStoryboardVideo');
 const storyboardMotionStatus=document.getElementById('storyboardMotionStatus'),storyboardMotionVideoPreview=document.getElementById('storyboardMotionVideoPreview'),downloadStoryboardMotionVideo=document.getElementById('downloadStoryboardMotionVideo');
 let storyboardVideoUrl=null,storyboardMotionVideoUrl=null,storyboardBackgroundCanvas=null,storyboardCharacterCanvas=null;
@@ -1596,7 +1597,10 @@ async function requestStoryboardOutline(userPrompt,auth){
    return story;
   }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:(()=>{try{return JSON.stringify(data).slice(0,6000)}catch(_){return String(data.reply||data.result||'')}})(),story:attemptedStory};}
  }
- throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
+ const diagnostic={build:DESIGN_BUILD,stage:'storyboard-validation',error:String(lastError?.message||'فیلد continuity موجود نیست.'),story:lastError?.story||null};
+ storyboardContract.textContent=JSON.stringify(diagnostic,null,2);
+ if(lastError?.story)displayStoryboardProcess(lastError.story);
+ throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+diagnostic.error);
 }
 function displayStoryboardProcess(story){
  const target=document.getElementById('storyProcessSummary'),details=document.getElementById('storyProcessDetails');
@@ -1971,6 +1975,7 @@ buildStoryboard.addEventListener('click',async()=>{
  finally{buildStoryboard.disabled=false;design.disabled=false}
 });
 document.querySelectorAll('[data-story-prompt]').forEach(button=>button.addEventListener('click',()=>{storyPromptEl.value=button.dataset.storyPrompt}));
+copyStoryboardContract.addEventListener('click',async()=>{const value=storyboardContract.textContent||'';try{await navigator.clipboard.writeText(value);copyStoryboardContract.textContent='گزارش کپی شد';}catch(_){const range=document.createRange();range.selectNodeContents(storyboardContract);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);copyStoryboardContract.textContent='متن انتخاب شد؛ کپی کن';}});
 design.addEventListener('click',async()=>{
  const rawPrompt=promptEl.value.trim();
  if(!rawPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
