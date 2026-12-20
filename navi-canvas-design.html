@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1115</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1116</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -54,7 +54,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <section class="panel motion-test">
  <h2>۴. حرکت ملایم سوژه اصلی روی ویدیوی ساخته‌شده</h2>
  <p class="hint">پس از ساخت ویدیوی اصلی، فقط لایه مستقل سوژه اصلی حداکثر ۴ پیکسل به چپ و راست حرکت می‌کند؛ محیط ثابت می‌ماند و خروجی اصلی محفوظ است.</p>
- <div class="actions"><button id="makePartsVideo" disabled>ساخت نسخه با حرکت ملایم سوژه اصلی</button><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div>
+ <div class="actions"><button id="makePartsVideo" disabled>ساخت نسخه با حرکت ملایم سوژه اصلی</button><a id="downloadStoryboardMotionVideoSecondary" hidden>دریافت ویدیوی متحرک</a></div>
  <p class="small">حرکت دست و مفصل جداگانه تولید نمی‌شود؛ فقط کل لایه سوژه اصلی اندکی جابه‌جا می‌شود.</p>
 </section>
 </main>
@@ -70,10 +70,10 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=1115"></script>
+<script src="canvas-storyboard-motion.js?v=1116"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1115';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1116';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -150,7 +150,7 @@ async function renderCanvasVideo(animateParts=false){
   try{source?.close()}catch(_){}
   try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
   videoMessage(error.message||'ساخت ویدیو ناموفق بود.','error');
- }finally{makeVideo.disabled=false;makePartsVideo.disabled=!(currentPlan||storyboardMotionPlan)}
+ }finally{makeVideo.disabled=false;syncStoryboardMotionButton()}
 }
 makeVideo.addEventListener('click',()=>renderCanvasVideo(false));
 makePartsVideo.addEventListener('click',renderStoryboardMotionVideo);
@@ -210,7 +210,7 @@ function token(){
  }
  return null;
 }
-function characterProfileStorageKey(){const auth=token();if(!auth)return '';try{const part=auth.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');const payload=JSON.parse(atob(part+'='.repeat((4-part.length%4)%4)));return typeof payload.sub==='string'?'nava_character_canvas_profile_v1:'+encodeURIComponent(payload.sub):''}catch(_){return ''}}
+function characterProfileStorageKey(){const auth=token();if(!auth)return '';try{const parts=auth.split('.');if(parts.length!==3||!parts[0]||!parts[1]||!parts[2])return '';const part=parts[1].replace(/-/g,'+').replace(/_/g,'/');const payload=JSON.parse(atob(part+'='.repeat((4-part.length%4)%4)));const subject=typeof payload?.sub==='string'?payload.sub.trim():'';return subject?'nava_character_canvas_profile_v1:'+encodeURIComponent(subject):''}catch(_){return ''}}
 function importCharacterProfile(){const key=characterProfileStorageKey(),label=document.getElementById('characterProfileStatus');if(!key){label.textContent='برای دریافت شخصیت باید وارد همان حساب NAVA شوی.';return false}try{const raw=localStorage.getItem(key);if(!raw)throw new Error('پروفایل ذخیره‌شده‌ای از آزمایشگاه پیدا نشد.');const parsed=JSON.parse(raw);if(!parsed||parsed.version!==1||!parsed.config||typeof parsed.config!=='object')throw new Error('ساختار پروفایل شخصیت معتبر نیست.');const config=parsed.config;const colors=['skin','hair','shirt','pants','shoes','coatColor','facialHairColor'];for(const keyName of colors)if(config[keyName]!==undefined&&!/^#[0-9a-f]{6}$/i.test(String(config[keyName])))throw new Error('رنگ '+keyName+' در پروفایل معتبر نیست.');const enums={age:['child','adult','older'],gender:['female','male','androgynous'],body:['slim','average','athletic','broad','heavy'],stature:['short','average','tall'],faceShape:['oval','round','angular','heart'],hairStyle:['short','long','bob','curly','bun','braid','ponytail','bald'],facialHair:['none','mustache','beard'],expression:['friendly','happy','serious','surprised']};for(const [name,allowed] of Object.entries(enums))if(config[name]!==undefined&&!allowed.includes(config[name]))throw new Error('ویژگی '+name+' در پروفایل معتبر نیست.');activeCharacterProfile={name:String(parsed.name||'شخصیت واردشده').slice(0,48),config};label.textContent='شخصیت «'+activeCharacterProfile.name+'» دریافت شد؛ هویت آن به درخواست‌های انسانی اضافه می‌شود.';label.className='small status good';return true}catch(error){activeCharacterProfile=null;label.textContent=error.message||'دریافت شخصیت ناموفق بود.';label.className='small status error';return false}}
 function withCharacterIdentity(prompt){if(!activeCharacterProfile||requestedProfileConflict(prompt,activeCharacterProfile))return prompt;const c=activeCharacterProfile.config;const identity={name:activeCharacterProfile.name,skin:c.skin,hair:c.hair,shirt:c.shirt,coatColor:c.coatColor,pants:c.pants,shoes:c.shoes,facialHairColor:c.facialHairColor,age:c.age,gender:c.gender,body:c.body,stature:c.stature,faceShape:c.faceShape,hairStyle:c.hairStyle,facialHair:c.facialHair,clothing:c.clothing,expression:c.expression,glasses:c.glasses,hat:c.hat,stethoscope:c.stethoscope,hairDirection:c.hairDirection,headScale:c.headScale};return String(prompt)+'\n\nقفل هویت شخصیت واردشده از Character Lab (اولویت قطعی بر توصیف‌های عمومی): '+JSON.stringify(identity)+'\nاین شخصیت باید همان فرد با همین رنگ‌ها، مو، چهره، تناسب بدن و پوشش باشد؛ ویژگی‌های واردشده را عیناً در فیلد character نقشه معنایی استفاده کن. لباس، مو یا چهره را از نو تفسیر نکن و شخصیت جایگزین نساز. در صحنه‌های بعدی همین هویت را بدون تغییر حفظ کن.'}
 document.getElementById('importCharacterProfile').addEventListener('click',importCharacterProfile);
@@ -280,6 +280,11 @@ async function paintCode(code){
 }
 // Capacity limits are explicit resource guards, not scene templates.
 const SCENE_ENTITY_LIMIT=16,STORYBOARD_ASSET_LIMIT=12,SCENE_PLAN_ATTEMPTS=3;
+function spatialContractText(){
+ const value=window.NavaCanvasCompositionBrain?.spatialContract;
+ if(typeof value!=='string'||!value.trim())throw new Error('موتور قرارداد مکانی NAVI بارگذاری نشده یا آماده نیست؛ صفحه را تازه‌سازی کن و دوباره تلاش کن.');
+ return value;
+}
 function makeAnalysisInstruction(userPrompt,correction=''){return [
  'تو کارگردان هنری و تحلیل‌گر بصری هستی. پیش از هرگونه نقاشی، موضوع کاربر را واقعاً تجزیه کن. هنوز تصویر یا کد ترسیم تولید نکن.',
  'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,parts:[...],character:{...}}],relations:[{subject,relation,object,meaning}]}. action.target باید دقیقاً نام یا id همان entity هدف باشد تا جهت بدن و جای شخصیت از روی آن تعیین شود.',
@@ -296,7 +301,7 @@ function makeAnalysisInstruction(userPrompt,correction=''){return [
  'قاعدهٔ عمومی توالی چندمرحله‌ای: اگر درخواست شامل چند صحنه، چند گام، آموزش، فرایند یا داستان است، موجودیت‌های ضروری را از کل توالی استخراج کن، نه فقط از اولین کنش. اجتماع همهٔ سوژه‌ها، مواد و ورودی‌ها، ابزارها، ظروف، سطوح کار، اهداف و عناصر محیطی لازم در مراحل بعدی باید از همان نمای آغازین به‌صورت واضح، کامل، یک‌بار و بدون انسداد دیده شوند؛ مواردی که هنوز استفاده نشده‌اند در محل آماده‌سازی/کنار سطح کار چیده شوند. وضعیت آن‌ها در قاب آغازین باید وضعیت اولیه و طبیعی باشد، نه وضعیت نهایی. در مراحل بعدی از همان موجودیت‌های پایه و هویت ثابتشان استفاده کن و نسخهٔ تکراری نساز. این قانون برای همهٔ موضوع‌هاست و نباید به مثال خاصی وابسته باشد.',
  'هیچ کد JavaScript، تابع Canvas، توضیح یا متن بیرون از JSON ننویس. تمام مختصات و ابعاد باید عددی و در محدوده ۰ تا ۱۰۰۰ باشند.',
  'حیوان یا جانور را فقط در صورت درخواست صریح کاربر وارد نقشه کن؛ مواد غذایی مانند تخم‌مرغ حیوان نیستند.',
-  window.NavaCanvasCompositionBrain.spatialContract,
+  spatialContractText(),
   'درخواست کاربر: '+userPrompt,
  correction
 ].filter(Boolean).join('\n\n')}
@@ -383,7 +388,7 @@ function makePlanRepairInstruction(userPrompt,error,rejectedResponse,story=null,
   'تعداد واقعی اجزاء را از موضوع تعیین کن: حداقل ۲ و حداکثر '+SCENE_ENTITY_LIMIT+'. محیط، شخصیت‌ها و هر شیء ضروریِ مستقل را بشمار. نام و هویت واقعی اجزاء و موجودی لازم را حفظ کن؛ فقط موارد غیرضروری یا قسمت‌های متصل یک شیء را در parts یا visualDescription همان شیء خلاصه کن. هیچ شیء ضروری را برای رسیدن به عدد حذف نکن. اگر پاسخ قبلی خالی یا خراب بود از موضوع اصلی نقشه را کامل بساز. موقعیت داخل بوم ۰ تا ۱۰۰۰، کادر با اندازه مثبت و depth=background|back|middle|front. id و نام یکتا؛ روابط با id دقیق.',
   'انسان kind=person، کادر کامل بدن، parts آناتومی و character با pose، profile، seat در حالت نشسته، ظاهر، سن، چهره و لباس مطابق درخواست. حیوان فقط اگر کاربر صریحاً خواسته باشد، kind=animal با species دقیق انگلیسی و parts و کادر کامل بدن. مواد غذایی حیوان زنده نیستند.',
   story?'نقشه پایه برای کل داستان است: حداکثر '+STORYBOARD_ASSET_LIMIT+' قلم requiredAssets مستقل؛ اگر موجودی در طرح داستان موجود است تک‌تک نام‌های آن باید دقیقاً یک entity مستقل با همان نام داشته باشند. مواد اولیه و محصول را تفکیک کن؛ محیط ثابت storyboardRole=environment و اشیای جدا storyboardRole=sprite.':'نقشه یک تصویر کامل است؛ موضوع اصلی و کنش واقعی خوانا باشند.',
-  window.NavaCanvasCompositionBrain.spatialContract,
+  spatialContractText(),
   'موضوع کاربر: '+String(userPrompt).slice(0,1000),
   qualityCorrection?'اصلاح موردنیاز قبلی: '+String(qualityCorrection).slice(0,500):'',
   storyContext?'طرح داستان: '+JSON.stringify(storyContext):'',
@@ -486,7 +491,7 @@ async function requestSpatialRevision(plan,error,auth,userPrompt,story=null){
    'نقشه پایه را از نو طراحی نکن؛ فقط هندسه، عمق، تماس و روابطی را تغییر بده که برای رفع خطا لازم‌اند. همه اجزاء و شناسه‌ها و ظاهر قبلی حفظ شوند. اگر تغییر لازم نیست، مقادیر قبلی همان جزء را تکرار کن. کادرها باید با کاراکتر و هدف واقعی هم‌تراز باشند.',
    'قانون دیدپذیری: هیچ شیء دستی نباید صورت یا سر را بپوشاند؛ کتاب و اشیای مطالعه جلوی تنه و پایین‌تر از چانه باشند. ابزار باید در سمت واقعیِ هدف کار و با مسیر آزاد دست قرار گیرد. اگر شیء در دست است، نقطه تماس دست/شیء واقعی و در محدوده مشترک کادرها باشد.',
    taskRules,
-   window.NavaCanvasCompositionBrain.spatialContract,
+   spatialContractText(),
    'موضوع: '+String(userPrompt).slice(0,900),
    story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,120)}))):'',
    'خطاهای دقیق بازبینی: '+feedback.slice(0,900),
@@ -1125,7 +1130,7 @@ function makeInstruction(userPrompt,plan){
    characterRendererContract(),
   'از Canvas API، منحنی Bézier، گرادیان و سایه برای حجم استفاده کن. CanvasGradient متد fill ندارد: گرادیان را با ctx.fillStyle=gradient تنظیم کن و سپس ctx.fill() را اجرا کن؛ هرگز gradient.fill() ننویس. از window، document، SVG، شبکه و منابع خارجی استفاده نکن. مختصات را طبیعی و مطابق نقشه انتخاب کن؛ قانون مختصاتی ثابت تحمیل نکن.',
   'حیوان‌های نقشه فقط توسط Sandbox و با placeSceneActor(id) به تعداد و گونهٔ خواسته‌شده توسط کاربر ترکیب می‌شوند؛ هیچ حیوانی را با Canvas API دستی رسم نکن.\nموضوع کاربر: '+String(userPrompt||'').slice(0,700)
- ].join('\\n\\n');
+ ].join('\n\n');
  if(instruction.length>10800)throw new Error('نقشهٔ صحنه بیش از حد حجیم است؛ NAVI باید اجزای غیرضروری نقشه را خلاصه کند.');
  return instruction;
 }
@@ -1171,11 +1176,20 @@ const storyPromptEl=document.getElementById('storyPrompt'),buildStoryboard=docum
 function setStoryboardStatus(message,kind=''){storyboardStatus.textContent=message;storyboardStatus.className='status '+kind}
 const copyStoryboardContract=document.getElementById('copyStoryboardContract');
 const makeStoryboardVideo=document.getElementById('makeStoryboardVideo'),storyboardVideoStatus=document.getElementById('storyboardVideoStatus'),storyboardVideoPreview=document.getElementById('storyboardVideoPreview'),downloadStoryboardVideo=document.getElementById('downloadStoryboardVideo');
-const storyboardMotionStatus=document.getElementById('storyboardMotionStatus'),storyboardMotionVideoPreview=document.getElementById('storyboardMotionVideoPreview'),downloadStoryboardMotionVideo=document.getElementById('downloadStoryboardMotionVideo');
+const storyboardMotionStatus=document.getElementById('storyboardMotionStatus'),storyboardMotionVideoPreview=document.getElementById('storyboardMotionVideoPreview'),downloadStoryboardMotionVideo=document.getElementById('downloadStoryboardMotionVideo'),downloadStoryboardMotionVideoSecondary=document.getElementById('downloadStoryboardMotionVideoSecondary');
 let storyboardVideoUrl=null,storyboardMotionVideoUrl=null,storyboardBackgroundCanvas=null,storyboardCharacterCanvas=null;
 const StoryMotion=window.NavaStoryboardMotion;
 let lockedStoryBase=null,storyAssets=new Map(),timelineTime=0,timelinePlaying=false,timelineRAF=0,timelineLast=0,storyboardEncoding=false;
 const timeline=document.getElementById('lockedTimeline'),timelineCanvas=document.getElementById('storyboardLiveCanvas'),timelineCtx=timelineCanvas.getContext('2d'),timelinePlay=document.getElementById('storyboardPlay'),timelineRestart=document.getElementById('storyboardRestart'),timelineSeek=document.getElementById('storyboardSeek'),timelineClock=document.getElementById('storyboardClock');
+function canRenderStoryboardMotionVideo(){return !!(storyboardApproved&&storyboardImageFrames.length>=2&&storyboardVideoUrl&&!storyboardEncoding)}
+function syncStoryboardMotionButton(){makePartsVideo.disabled=!canRenderStoryboardMotionVideo()}
+function setStoryboardMotionDownload(url,extension){
+ for(const link of [downloadStoryboardMotionVideo,downloadStoryboardMotionVideoSecondary]){
+  if(!link)continue;
+  link.href=url;link.download='navi-subject-motion.'+extension;
+  link.textContent='دریافت نسخه دوم ('+extension.toUpperCase()+')';link.hidden=false;
+ }
+}
 function paintStoryboardAt(ctx,seconds,alternate=false){
  const info=StoryMotion.timeInfo(seconds,storyboardImageFrames.length),frame=storyboardImageFrames[info.index];
  if(!lockedStoryBase||!frame)return;
@@ -1265,11 +1279,11 @@ async function renderStoryboardVideo(animateChef=false){
    }catch(error){try{source?.close()}catch(_){}try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}source=null;output=null;}
   }
   if(!blob){extension='webm';statusFn('در حال ضبط WebM در مرورگر، بدون درخواست به NAVI...');blob=await exportStoryboardWebM(animateChef,progress);}
-  if(animateChef){if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;downloadStoryboardMotionVideo.href=storyboardMotionVideoUrl;downloadStoryboardMotionVideo.download='navi-subject-motion.'+extension;downloadStoryboardMotionVideo.textContent='دریافت نسخه دوم ('+extension.toUpperCase()+')';downloadStoryboardMotionVideo.hidden=false;}
+  if(animateChef){if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;setStoryboardMotionDownload(storyboardMotionVideoUrl,extension);}
   else{if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ نسخه دوم اختیاری است.');}
   statusFn('ویدیوی '+storyboardImageFrames.length+' صحنه‌ای، '+(storyboardImageFrames.length*StoryMotion.SECONDS)+' ثانیه آماده شد.','good');
  }catch(error){statusFn(error.message||'ساخت ویدیوی صحنه‌ها ناموفق بود.','error');}
- finally{storyboardEncoding=false;buildStoryboard.disabled=false;makeStoryboardVideo.disabled=storyboardImageFrames.length<2;makePartsVideo.disabled=storyboardImageFrames.length<2||!storyboardVideoUrl}
+ finally{storyboardEncoding=false;buildStoryboard.disabled=false;makeStoryboardVideo.disabled=storyboardImageFrames.length<2;syncStoryboardMotionButton()}
 }
 
 function hasMotionGroup(objects){
@@ -1377,7 +1391,7 @@ function normalizeStoryboardContinuity(story){
  const sections=[];
  const add=(label,value)=>{
   if(value==null)return;
-  const text=typeof value==='string'?value.trim():Array.isArray(value)?value.map(item=>typeof item==='string'?item:JSON.stringify(item)).join('\\n'):JSON.stringify(value);
+  const text=typeof value==='string'?value.trim():Array.isArray(value)?value.map(item=>typeof item==='string'?item:JSON.stringify(item)).join('\n'):JSON.stringify(value);
   if(text&&text!=='{}'&&text!=='[]')sections.push(label+': '+text);
  };
  if(typeof story.continuity==='string')add('دفترچه تداوم',story.continuity);
@@ -1385,7 +1399,7 @@ function normalizeStoryboardContinuity(story){
  for(const key of ['characterBible','character_bible','characters','characterDescriptions','character_descriptions'])add('دفترچه شخصیت‌ها',story[key]);
  for(const key of ['environmentBible','environment_bible','environment','settingBible','setting_bible'])add('دفترچه محیط ثابت',story[key]);
  for(const key of ['visualStyle','visual_style','styleGuide','style_guide','renderStyle','render_style','style'])add('سبک بصری ثابت',story[key]);
- return [...new Set(sections)].join('\\n\\n').slice(0,9000);
+ return [...new Set(sections)].join('\n\n').slice(0,9000);
 }
 function extractStoryboardContinuity(value,depth=0){
  if(depth>6||value==null)return '';
@@ -1567,7 +1581,7 @@ async function requestStoryboardOutline(userPrompt,auth){
  const instruction=[
   'تو کارگردان هنری و طراح توالی تصویری هستی. اتفاقی را که کاربر نوشته به چند لحظه تصویری مستقل و قابل رسم تقسیم کن؛ هنوز هیچ تصویر یا کد Canvas تولید نکن.',
   'فقط JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.storyboard.v1 و ساختار {schema,title,continuity,requiredAssets:[{name,kind,reason}],scenes:[{id,title,action,visualPrompt}]}. requiredAssets فهرست کامل موجودی فیزیکی کل داستان (حداکثر '+STORYBOARD_ASSET_LIMIT+' قلم مستقل) است؛ نام هر مورد دقیقاً باید در entity.name نقشه پایه تکرار شود.',
-  'PROCESS CONTRACT — پیش از نقشه یا رندر، خودت برای همین درخواست یک تحلیل عمومیِ ورودی → کنش‌ها → خروجی انجام بده و در ریشه JSON فیلد process اضافه کن. ساختار دقیق process={goal,actors:[name],inputs:[{name,state,mobility:"fixed|movable",support:null|name}],created:[{name,scene}],steps:[{id,uses:[name],changes:[name],end:[{name,state,visible:true|false,support:null|name}]}],outputs:[{name,state,visible:true,support:null|name}]}. تمام نام‌ها دقیقاً یکسان و یکتا باشند. actors همه بازیگران، inputs تمام ورودی‌های مادی و تکیه‌گاه‌های مستقل اولیه (همان نام‌های requiredAssets؛ اگر هیچ شیء مستقلی لازم نیست هر دو آرایه خالی). state شرح کوتاه وضعیت واقعی اولیه/پایانی است. support نام تکیه‌گاه/محفظه/دارنده از actors یا inputs است؛ null فقط وقتی تکیه‌گاه مستقل لازم نیست و فیزیک موضوع توجیه دارد. fixed یعنی فقط موقعیت مکانی، اندازه، چرخش، میزان دیده‌شدن و تکیه‌گاه این جزء ثابت می‌ماند؛ وضعیت دیداری یا محتویاتش می‌تواند تغییر کند. اگر چنین تغییری دارد، نامش را در changes بیاور و state واقعی جدید را در end ثبت کن. movable یعنی خودِ موجودیت می‌تواند واقعاً جابه‌جا شود یا تغییر تکیه‌گاه/شکل/اندازه/چرخش/دیدپذیری داشته باشد. changes هر نوع تغییر واقعی وضعیت یا حرکت را ثبت می‌کند؛ برای fixed فقط تغییر state مجاز است و نه حرکت مکانی. تغییر خاک/گیاه/آب/محتویات داخل یک محیط ثابت، تغییر خود محیط نیست؛ آن ماده یا جزء را جداگانه و فقط اگر واقعاً مستقل است مدل کن. created فقط محصول، ماده یا پدیده واقعاً جدید با نام و id مرحله پیدایش؛ مواد تغییریافته با همان نام اولیه و state جدید باقی بمانند. هر مرحله id دقیقاً برابر صحنه هم‌ردیف، uses اقلام و بازیگران موردنیاز، changes فقط تغییرکنندگان واقعی، end وضعیت و دیدپذیری و تکیه‌گاه هر جزء تغییریافته است؛ خروجی/محصول نهایی با visible=true و state و support دقیقاً برابر یکی از endهای آخرین مرحله باشد. حتی اگر خروجی یک رویداد یا حالت بازیگر است آن را مشخص کن. برای فرایندهای چند مرحله‌ای، مراحل صریح کاربر را حفظ کن و مواد/ابزار ضمنی ضروری را با فهم موضوع استنباط کن؛ هیچ موضوع و وسیله ثابت از نمونه قبلی اضافه نکن. فهرست ورودی‌ها، حرکت‌ها و نتیجه باید مستقل و قابل بررسی باشند. نام‌ها و وضعیت‌ها کوتاه و دقیق باشند.',
+  'PROCESS CONTRACT — پیش از نقشه یا رندر، خودت برای همین درخواست یک تحلیل عمومیِ ورودی → کنش‌ها → خروجی انجام بده و در ریشه JSON فیلد process اضافه کن. ساختار دقیق process={goal,actors:[name],inputs:[{name,state,mobility:"fixed|movable",support:null|name}],created:[{name,scene}],steps:[{id,uses:[name],changes:[name],end:[{name,state,visible:true|false,support:null|name}]}],outputs:[{name,state,visible:true,support:null|name}]}. تمام نام‌ها دقیقاً یکسان و یکتا باشند. actors همه بازیگران، inputs تمام ورودی‌های مادی و تکیه‌گاه‌های مستقل اولیه (همان نام‌های requiredAssets؛ اگر هیچ شیء مستقلی لازم نیست هر دو آرایه خالی). state شرح کوتاه وضعیت واقعی اولیه/پایانی است. support نام تکیه‌گاه/محفظه/دارنده از actors یا inputs است؛ null فقط وقتی تکیه‌گاه مستقل لازم نیست و فیزیک موضوع توجیه دارد. fixed یعنی فقط موقعیت مکانی، اندازه، چرخش، میزان دیده‌شدن و تکیه‌گاه این جزء ثابت می‌ماند؛ وضعیت دیداری یا محتویاتش می‌تواند تغییر کند. اگر چنین تغییری دارد، نامش را در changes بیاور و state واقعی جدید را در end ثبت کن. movable یعنی خودِ موجودیت می‌تواند واقعاً جابه‌جا شود یا تغییر تکیه‌گاه/شکل/اندازه/چرخش/دیدپذیری داشته باشد. changes هر نوع تغییر واقعی وضعیت یا حرکت را ثبت می‌کند؛ برای fixed فقط تغییر state مجاز است و نه حرکت مکانی. تغییر خاک/گیاه/آب/محتویات داخل یک محیط ثابت، تغییر خود محیط نیست؛ آن ماده یا جزء را جداگانه و فقط اگر واقعاً مستقل است مدل کن. created فقط محصول، ماده یا پدیده واقعاً جدید با نام و id مرحله پیدایش؛ مواد تغییریافته با همان نام اولیه و state جدید باقی بمانند. هر مرحله id دقیقاً برابر صحنه هم‌ردیف، uses اقلام و بازیگران موردنیاز، changes فقط تغییرکنندگان واقعی، end وضعیت و دیدپذیری و تکیه‌گاه هر جزء تغییریافته است؛ خروجی/محصول نهایی با visible=true و state و support دقیقاً برابر یکی از endهای آخرین مرحله باشد. حتی اگر خروجی یک رویداد یا حالت بازیگر است آن را مشخص کن. برای فرایندهای چند مرحله‌ای، مراحل صریح کاربر را حفظ کن و مواد/ابزار ضمنی ضروری را با فهم موضوع استنباط کن؛ هیچ موضوع و وسیله ثابت از نمونه قبلی اضافه نکن. فهرست ورودی‌ها، حرکت‌ها و نتیجه باید مستقل و قابل بررسی باشند. نام‌ها و وضعیت‌ها کوتاه و دقیق باشند. قانون اجباری end: برای تک‌تک نام‌های موجود در changes هر مرحله، به‌جز نام بازیگران، دقیقاً یک رکورد در end همان مرحله قرار بده؛ name باید عیناً با نام changes برابر باشد، state باید رشته‌ای غیرخالی و شرح وضعیت واقعی همان لحظه باشد، visible باید مقدار بولین true یا false باشد و support باید نام دقیق یکی از actors یا inputs یا null باشد. وجود رکورد در end مرحله بعد یا outputs جایگزین end همان مرحله نیست. هیچ جزء تغییریافته‌ای، به‌ویژه مواد غذایی مانند تخم‌مرغ، را از این قانون مستثنا نکن.',
   'داستان را به ۲ تا ۴ صحنه متوالی تقسیم کن. هر صحنه فقط یک لحظه و کنش روشن داشته باشد؛ ترتیب علت و معلولی حفظ شود و صحنه‌ها تکراری نباشند. requiredAssets را از اجتماع کل داستان و متن کاربر استخراج کن: تمام مواد اولیه و خوراکی‌ها، ابزارها، ظروف، دستگاه‌ها، سطوح اتکا و اشیایی که در هر مرحله لمس، مصرف، تبدیل یا استفاده می‌شوند. مواد اولیه را با محصول نهایی اشتباه نگیر و موردی را چون در صحنه اول هنوز استفاده نشده حذف نکن. هر شیء فیزیکی مستقل یک مورد جدا با نام کوتاه و دقیق داشته باشد؛ بازیگر و عناصر تزئینی پس‌زمینه را وارد این فهرست نکن. برای هر صحنه تمام اشیاء ضروری، محیط، ژست، جهت بدن، جهت سر و هدف نگاه را مشخص کن. شخصیت باید به سمت ابزار یا هدف واقعی کنش جهت‌گیری کند؛ اگر با مانیتور، میزکار، اجاق یا ابزار کار می‌کند، نیم‌رخ/سه‌رخ متناسب داشته باشد، در کنار هدف قرار بگیرد و خودِ هدف را نپوشاند. نگاه به دوربین فقط وقتی مجاز است که کاربر صریحاً خطاب به دوربین یا پرتره خواسته باشد. اگر شخصیت انسانی وجود دارد، دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو پای متصل بساز؛ جای دقیق دست چپ و دست راست و پای چپ و پای راست را جداگانه تعیین کن و برای هرکدام فقط یک وظیفه روشن بنویس. جای دقیق دست چپ و دست راست را جداگانه تعیین کن و برای هرکدام فقط یک وظیفه روشن بنویس؛ هیچ دست اضافه، تکراری، شناور یا جدا از بدن نساز. مسیر اتصال هر دست باید بدون گسست از شانه به بازو، آرنج، ساعد، مچ و کف دست ادامه داشته باشد. هر دو پا، هر دو ساق و هر دو کفش/پا باید به همان بدن متصل باشند. اگر عضوی پشت بدن یا وسیله است، همان‌جا پنهان بماند و عضو جایگزین نساز.',
   'فیلد continuity را به سه بخش مستقل SUBJECT_BIBLE، ENVIRONMENT_BIBLE و VISUAL_STYLE تقسیم کن. از موضوع و کنش‌های داستان تشخیص بده سوژه اصلی و تکرارشونده چیست: انسان، حیوان، شیء، وسیله، سازه یا پدیده طبیعی؛ اگر سوژه تکرارشونده‌ای وجود ندارد NONE بنویس و انسان اختراع نکن. برای هر سوژه شناسه ثابت و ویژگی‌های ظاهری، شکل، اندازه نسبی، رنگ و جنس را ثبت کن. محیط را فقط از موضوع واقعی استخراج کن و ۳ تا ۵ نشانه مکانی ثابت و جای نسبی آن‌ها را تعریف کن. هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن. سبک تصویرسازی، بافت، پالت رنگ، نور و زاویه دوربین را نیز ثابت تعریف کن.',
   'هر visualPrompt باید مستقل و قابل فهم باشد و سوژه‌ها، محیط، روابط مکانی، سبک و نور را بر اساس همین داستان توصیف کند. مشخصات سوژه‌های تکرارشونده و نشانه‌های محیط را از continuity حفظ کن؛ فقط کنش‌هایی را تغییر بده که داستان نیاز دارد. هیچ انسان، شیء یا محیط نامرتبطی اضافه نکن. اگر انسان وجود دارد آناتومی طبیعی رعایت شود؛ اگر انسان وجود ندارد هیچ بدن انسانی نساز.',
@@ -1709,7 +1723,7 @@ async function requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection=
   'GLOBAL STORYBOARD ASSET INVENTORY: اگر story.requiredAssets در ورودی وجود دارد، هر مورد آن باید دقیقاً یک entity مستقل با entity.name برابر نام همان مورد داشته باشد؛ اگر موجودی در story ارائه نشده، خودت requiredAssets را از متن اصلی و تمام صحنه‌ها استخراج کن و همان فهرست را در ریشه نقشه برگردان. در هر دو حالت هیچ موردی را ادغام، حذف، جایگزین یا فقط در visualDescription ذکر نکن. مواد اولیه و خوراکی‌های ورودی را از محصول نهایی جدا نگه دار؛ اگر کنش تبدیل ماده است، خود ماده اولیه باید در قاب آغازین حاضر باشد. ۲ تا '+SCENE_ENTITY_LIMIT+' موجودیت ضروری جداگانه از کل توالی؛ تعداد را از کل داستان تعیین کن، برای بازیگران و محیط جداگانه ظرفیت در نظر بگیر و اجزای متصل/تزئینی را در parts موجودیت اصلی بنویس؛ همه ابزار، مواد، ظروف و هدف در قاب آغازین واضح و فقط یک نسخه باشند. position گوشه بالا-چپ و اندازه روی بوم 1000×1000. depth=background|back|middle|front. محیط ثابت و غیرقابل‌جداسازی storyboardRole=environment؛ هر شیء مستقل، سطح کار، ابزار، ماده اولیه و ظرف حتی اگر فعلاً ثابت باشد storyboardRole=sprite. محیط و همه اشیای مستقل را جدا کن؛ ابزارهای مراحل بعد از ابتدا در حالت اولیه روی سطح واقعی باشند. هر id یکتا، هدف action.target و relations با همان id.',
   'PROCESS BASE: process.inputs به همراه process.actors موجودی آغازین هستند؛ هر نام دقیقاً در entity.name باشد. state شکل واقعی آغازین را تعیین می‌کند؛ برای support همان entity تکیه‌گاه را با supportId و نقطه تماس مشترک واقعی به‌کار ببر. اگر تکیه‌گاه named مستقل است آن را در پایه رسم کن. process.created را در پایه نساز. اشیای مستقل را در نمای قابل دید، روبه‌روی/کنار بازیگر در راستای کار و روی سطح واقعی قرار بده؛ خروجی بعدی باید در محل درست قابل دید باشد.',
   'ANIMAL ENTITY GATE: حیوان را فقط وقتی به entities اضافه کن که کاربر صریحاً همان حیوان یا به‌طور کلی حیوان را درخواست کرده باشد. واژهٔ «تخم‌مرغ» مادهٔ غذایی است، نه مرغ زنده.',
-  window.NavaCanvasCompositionBrain.spatialContract,
+  spatialContractText(),
   'برای هر انسان kind=person، کادر کل بدن، character:{preset,profile,pose,seat,headSide,mood,height,weight,age,gender,faceShape,facialHair,hairStyle,skinColor,hairColor,shirtColor,pantsColor,eyeColor,glasses,hat,hatStyle}. profile=front|left|right (اگر کاراکتر درست پشت سطح کار و هدف روبه‌روی اوست front مجاز است، کنش باید خوانا باشد)، pose=stand|sit|lie|sleep|walk|run|wave|jump؛ سن، جنسیت و ظاهر طبق داستان. برای حیوان kind=animal، species دقیق انگلیسی، bodyColor,accentColor و کادر کامل. انسان و حیوان parts شامل اجزای بدن. هیچ شخصیت اضافی نساز. هویت و محیط فقط یک‌بار طراحی شوند و در همه صحنه‌ها ثابت بمانند؛ چهره زن و مرد را با یک قالب مشترک نساز.',
   'چیدمان با مقیاس طبیعی، نور و هویت ثابت. هدف کار نزدیک شانه و دست؛ نه ابزار معلق، نه مانع جلوی ابزار. هر شیء مستقل توصیف کوتاه اما دقیق شکل، جنس، رنگ و وضعیت اولیه. پس‌زمینه را از اشیای مستقل جدا و مطابق محیط توصیف کن.',
   'HELD-OBJECT CLEARANCE: هر شیء که قرار است در دست شخصیت استفاده شود، در وضعیت آغازین روی تکیه‌گاه واقعی و در دسترس قرار بگیرد؛ سپس در مرحله حرکت برداشته شود. هیچ ابزار یا کتابی جلوی سر، پیشانی، چشم‌ها یا صورت قرار نگیرد. شیء دستی هنگام استفاده در جلوی تنه و پایین‌تر از چانه/شانه قرار بگیرد، مگر عملکرد واقعی صریحاً نیازمند نزدیک شدن به صورت باشد. ابزار نوشتن کنار تخته روی لبه/جای گچ تخته قرار بگیرد، نه روی بدن معلم. نقطه تماس دست و شیء باید روی دسته یا محل گرفتن واقعی باشد و فضای حرکت دست تا هدف باز بماند.',
