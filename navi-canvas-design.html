@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1123"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1125';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1126';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1921,7 +1921,7 @@ async function requestStoryboardSequence(story,baseAsset,auth,visualFeedback=nul
  const sceneIds=story.scenes.map(s=>s.id);
  const instruction=makeStoryboardMotionInstruction(story,baseAsset.sprites,rigs,baseAsset.plan);
  let error=null,lastRaw=previousMotion,attemptLog=[];
- const feedback=visualFeedback?'\nایراد بازبینی واقعی؛ فقط حرکت و نتیجه را با حفظ پایه اصلاح کن: '+String(visualFeedback.message||visualFeedback).slice(0,700):'';
+ const feedback=visualFeedback?'\nNAVI_MOTION_REPAIR: ایراد بازبینی واقعی؛ فقط حرکت و نتیجه را با حفظ پایه اصلاح کن: '+String(visualFeedback.message||visualFeedback).slice(0,700):'';
  const validate=(raw,ids)=>StoryMotion.validateSequence(raw,baseAsset.plan,baseAsset.sprites,rigs,ids);
  const ask=async(message,ids,stage)=>{
   if(message.length>23800)throw Error('دستور نقشه حرکت بیش از ظرفیت پیام است؛ دادهٔ پایه نباید حذف شود.');

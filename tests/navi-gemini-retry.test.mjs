@@ -1139,7 +1139,9 @@ test("motion stage uses a dedicated root contract with exact requested scene cou
 test("three-scene cooking motion recovers missing scenes without redrawing the base and maintains state", async () => {
   const {readFileSync}=await import("node:fs");
   const vm=await import("node:vm");
-  const {default:StoryMotion}=await import("../canvas-storyboard-motion.js");
+  const rendererWindow={};
+  vm.runInNewContext(readFileSync(new URL("../canvas-storyboard-motion.js",import.meta.url),"utf8"),{window:rendererWindow});
+  const StoryMotion=rendererWindow.NavaStoryboardMotion;
   const html=readFileSync(new URL("../navi-canvas-design.html",import.meta.url),"utf8");
   const source=html.slice(html.indexOf("function extractStoryboardMotion("),html.indexOf("function makeStoryboardOverlayInstruction("));
   const ids=["scene-1","scene-2","scene-3"];
@@ -1153,7 +1155,7 @@ test("three-scene cooking motion recovers missing scenes without redrawing the b
   const complete=full(ids.map((id,i)=>motion(id,480+i*60)));
   async function run(replies){
     const calls=[];
-    const context={StoryMotion,lockedStoryBase:{humans:[]},API:"https://example.invalid",DESIGN_BUILD:"1125",setStoryboardStatus:()=>{},fetch:async(url,init)=>{
+    const context={StoryMotion,lockedStoryBase:{humans:[]},API:"https://example.invalid",DESIGN_BUILD:"1126",setStoryboardStatus:()=>{},fetch:async(url,init)=>{
       const body=JSON.parse(init.body);calls.push(body);
       return {ok:true,status:200,json:async()=>replies[calls.length-1]};
     }};
@@ -1164,6 +1166,7 @@ test("three-scene cooking motion recovers missing scenes without redrawing the b
   }
   const original=JSON.stringify(baseAsset);
   const successful=await run([data(complete)]);
+  assert.ifError(successful.error);
   assert.equal(successful.calls.length,1);
   assert.equal(successful.result.frames.length,3);
   assert.deepEqual(successful.calls[0].storyboardMotionSceneIds,ids);

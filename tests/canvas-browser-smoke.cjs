@@ -355,7 +355,7 @@ async function main(){
   const brokenStoryPlan=structuredClone(fixedPlan);
   delete brokenStoryPlan.entities[0].spatial;
   brokenStoryPlan.entities.find(e=>e.id==='seedling').supportPoint={x:999,y:0};
-  const movement=(id,x0,x1,extra={})=>({id,assetMotions:[{id:'seedling',keyframes:[{t:0,x:x0,y:510,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:510}],...extra}],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:x0,y:510},{t:1,x:x1,y:510}]}]});
+  const movement=(id,x0,x1,extra={})=>({id,assetMotions:[{id:'seedling',keyframes:[{t:0,x:x0,y:510,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:510}],...extra}],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:x0,y:510},{t:1,x:x1,y:510}]}],grips:[]});
   const motionPlan={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[
    {...movement('step-1',380,470),grips:[{actorId:'gardener',hand:'leftHand',assetId:'seedling',u:0,v:0}]},
    {...movement('step-2',470,560),grips:[{actorId:'gardener',hand:'leftHand',assetId:'seedling',u:0,v:0}]},
@@ -423,6 +423,16 @@ async function main(){
   assert.equal(repairedMovement.frames,3,JSON.stringify(repairedMovement));assert.equal(repairedMovement.codeCalls,2);
   assert.equal(repairedMovement.analysisCalls,3);assert.equal(repairedMovement.disabled,false);assert.match(repairedMovement.motionRepair,/"grips"/);
   console.log('PASS real browser: visual grip rejection re-plans only movement and reuses approved base and sprites');
+  const partialMotion={...motionPlan,scenes:[motionPlan.scenes[0],motionPlan.scenes[2]]};
+  await setupStory(null,[fixedPlan,partialMotion,partialMotion,...motionPlan.scenes.map(s=>({...motionPlan,scenes:[s]}))]);
+  await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
+  const recoveredMotion=await evaluate(`(()=>({frames:document.querySelectorAll('.story-frame').length,codeCalls:window.codeCalls,analysisCalls:window.analysisCalls,ids:window.requests.filter(r=>r.storyboardMotionSceneIds).map(r=>r.storyboardMotionSceneIds),status:document.querySelector('#storyboardStatus').textContent}))()`);
+  assert.equal(recoveredMotion.frames,3,JSON.stringify(recoveredMotion));
+  assert.equal(recoveredMotion.codeCalls,2);
+  assert.equal(recoveredMotion.analysisCalls,6);
+  assert.deepEqual(recoveredMotion.ids,[['step-1','step-2','step-3'],['step-1','step-2','step-3'],['step-1'],['step-2'],['step-3']]);
+  console.log('PASS real browser: missing scene recovers through validated sequential motions on the same base');
+
   await setupStory(null,[fixedPlan,motionPlan,motionPlan,motionPlan],{rejectVisual:3,repairTarget:'motion'});
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
   const draft=await evaluate(`(()=>({frames:document.querySelectorAll('.story-frame').length,downloads:document.querySelectorAll('.story-frame a[download]').length,codeCalls:window.codeCalls,disabled:document.querySelector('#makeStoryboardVideo').disabled,status:document.querySelector('#storyboardStatus').textContent}))()`);
