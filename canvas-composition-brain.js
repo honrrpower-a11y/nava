@@ -199,16 +199,15 @@ function mergeSpatialRevision(plan,revision){
  return {...plan,entities,relations:revision.relations,composition:{...plan.composition,viewpoint:revision.composition.viewpoint}};
 }
 function extractSpatialReview(value,depth=0){
- if(value==null||depth>10)return null;
+ if(value==null||depth>16)return null;
  if(Array.isArray(value)){
   for(const item of value){const found=extractSpatialReview(item,depth+1);if(found)return found;}
   return null;
  }
  if(typeof value==='string'){
   const source=value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+  if(!source||source.length>60000)return null;
   try{return extractSpatialReview(JSON.parse(source),depth+1)}catch(_){}
-  // Some providers wrap valid JSON in a short preamble or trailing prose.
-  // Scan balanced objects rather than relying on a brittle greedy regex.
   for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
    let level=0,inString=false,escaped=false;
    for(let end=start;end<source.length;end++){
@@ -217,7 +216,7 @@ function extractSpatialReview(value,depth=0){
     if(ch==='"'){inString=true;continue;}
     if(ch==='{')level++;
     else if(ch==='}'&&--level===0){
-     try{const parsed=JSON.parse(source.slice(start,end+1));const found=extractSpatialReview(parsed,depth+1);if(found)return found;}catch(_){}
+     try{const found=extractSpatialReview(JSON.parse(source.slice(start,end+1)),depth+1);if(found)return found;}catch(_){}
      break;
     }
    }
@@ -225,15 +224,22 @@ function extractSpatialReview(value,depth=0){
   return null;
  }
  if(typeof value!=='object')return null;
- if(value.schema===spatialSchema)return value;
- // Some compatible gateways omit the requested schema discriminator while
- // preserving the complete review contract. Accept only this unambiguous
- // verdict shape; an explicitly different schema remains rejected.
- if((value.schema==null||value.schema==='')&&['pass','revise'].includes(value.verdict)&&Array.isArray(value.issues))return {...value,schema:spatialSchema};
- // Support the common Worker, OpenAI-compatible, Gemini and content-block
- // envelopes while keeping the review schema/verdict validation strict.
- for(const key of ['reply','content','data','result','output','response','text','message','choices','parts','candidates','output_text']){
-  const result=extractSpatialReview(value[key],depth+1);if(result)return result;
+ const schema=value.schema;
+ if(schema!=null&&schema!==''&&schema!==spatialSchema)return null;
+ const rawVerdict=String(value.verdict??value.status??value.decision??'').trim().toLowerCase();
+ const verdict=({pass:'pass',passed:'pass',approved:'pass',approve:'pass',accept:'pass',accepted:'pass',ok:'pass',success:'pass',revise:'revise',revision:'revise',reject:'revise',rejected:'revise',fail:'revise',failed:'revise',needs_revision:'revise','needs revision':'revise'}[rawVerdict]||'');
+ let rawIssues=value.issues??value.findings??value.problems??value.errors??value.feedback;
+ if(typeof rawIssues==='string')rawIssues=rawIssues.trim()?[rawIssues.trim()]:[];
+ if(!Array.isArray(rawIssues))rawIssues=null;
+ const issues=rawIssues?.map(item=>typeof item==='string'?item:(item&&typeof item==='object'?String(item.issue??item.description??item.message??''):String(item))).filter(item=>item.trim())||null;
+ if(verdict&&issues){
+  const normalizedIssues=verdict==='revise'&&issues.length===0?[String(value.reason??value.summary??value.message??'بازبینی نیازمند اصلاح است.')]:issues;
+  return {...value,schema:spatialSchema,verdict,issues:normalizedIssues};
+ }
+ const keys=['reply','content','data','result','output','response','text','message','choices','parts','candidates','output_text','structuredContent','parsed','json','responseText','generated_text','review','spatialReview','spatial_review','payload','body'];
+ for(const key of keys){
+  if(!Object.prototype.hasOwnProperty.call(value,key))continue;
+  const found=extractSpatialReview(value[key],depth+1);if(found)return found;
  }
  return null;
 }
@@ -291,5 +297,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.2',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,extractStoryboard,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.3',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,extractStoryboard,validateSpatialReview});
 })(window);
