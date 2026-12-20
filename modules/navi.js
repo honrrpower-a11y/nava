@@ -42,6 +42,7 @@ import {
 
 const NAVI_VERSION = "1.0";
 const NAVI_MAX_MESSAGE = 12000;
+const NAVI_MAX_GRAPHIC_DESIGN_PLAN_MESSAGE = 24000;
 // Isolated creative plans need a larger prompt budget than ordinary chat.
 // The video studio sends a composed creative brief plus image-analysis context.
 // Keep this isolated allowance generous enough for real multi-image projects.
@@ -160,6 +161,7 @@ export function validateNaviCompositionReply(value, meterValue = "4/4") {
 }
 
 export function getNaviMessageLimit(input, page) {
+  if (input?.graphicDesignPlan === true && page === "graphicDesignPage") return NAVI_MAX_GRAPHIC_DESIGN_PLAN_MESSAGE;
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
   if (input?.compositionNavi === true && page === "composePage") return NAVI_MAX_COMPOSITION_MESSAGE;
@@ -4190,7 +4192,7 @@ async function handleChat({
         "این درخواست فقط برای ساخت نقشه داستانی ساختاریافته استودیوی طراحی مستقل NAVI است؛ نه گفت‌وگوی عمومی و نه تولید کد یا تصویر.",
         "فقط JSON معتبر و بدون متن اضافه، طبق ساختار دقیق مرحله درخواست‌شده برگردان: برای نقشه اصلی schema=nava.visual.storyboard.v1 و کلیدهای schema,title,continuity,requiredAssets,process,scenes؛ برای تکمیل دفترچه، فقط {continuity}؛ برای اصلاح صحنه، فقط {scene}؛ برای نقشه پایه schema=nava.visual.scene-plan.v1؛ برای نقشه حرکت جمعی schema=nava.visual.storyboard-motion.v1؛ برای بازبینی فرایند NAVI_PROCESS_REVIEW فقط schema=nava.visual.spatial-review.v1 با verdict و issues. در نقشه اصلی continuity اجباری و غیرخالی است و هویت سوژه، محیط ثابت و سبک بصری را توصیف می‌کند.",
         "برای نقشه اصلی ابتدا هدف، بازیگران، مواد و ابزار و تکیه‌گاه‌های اولیه، وضعیت اولیه، مراحل علّی (اجزای لازم و تغییرات واقعی)، دارایی‌های تازه و خروجی مرئی نهایی را مطابق قرارداد process درخواست تحلیل کن؛ سپس ۲ تا ۴ صحنه، عنوان، کنش و visualPrompt بساز. requiredAssets و process اجباری‌اند. هیچ قالب یا نمونه موضوعی را تحمیل نکن؛ در مرحله تکمیل یا اصلاح فقط همان فیلد یا صحنه درخواست‌شده را برگردان؛ برای نقشه پایه و حرکت جمعی دقیقاً قرارداد فیلدهای درخواست را اجرا کن. هیچ تصویر یا کد Canvas تولید نکن. هیچ فیلد اجباری را حذف نکن."
-      ].join("\\n")
+      ].join("\n")
     : isGraphicTestRequest
     ? [
         "این یک آزمایش مستقل تصویرسازی Canvas است؛ نه ساخت ویدئو، نه تدوین و نه تولید چندصحنه‌ای.",
