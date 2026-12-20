@@ -320,7 +320,7 @@ function fitGripWithinReach(entity,g,shoulder,reach){
 function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
  // Deliberately simple motion: NAVI may move an object between a few keyframes.
  // No hand rigs, grips, reach solving, per-stage process checks or motion rejection.
- if(!raw||!Array.isArray(raw.scenes))throw Error('نقشه صحنه‌ها قابل خواندن نیست.');
+ if(!raw||!Array.isArray(raw.scenes)||raw.scenes.length!==sceneIds.length)throw Error('نقشه صحنه‌ها کامل نیست.');
  const initial=sprites.map(e=>initialAsset(e)),known=new Map(initial.map(e=>[e.id,e]));
  const newcomers=Array.isArray(raw.newAssets)?raw.newAssets:[];
  for(const e of newcomers){
