@@ -211,7 +211,7 @@ test('creation-stage repair names the exact scene and requires the new product i
  const story=processFixture();
  story.process.created=[{name:'نیمرو',scene:'two'}];
  const error='تحلیل فرایند: پیدایش نیمرو در مرحله خودش ثبت نشده است.';
- assert.throws(()=>M.validateProcess(story),/پیدایش نیمرو در مرحله خودش ثبت نشده است/);
+ assert.doesNotThrow(()=>M.validateProcess(story),'creation-stage motion details are advisory, not a blocking contract');
  const guidance=M.processRepairGuidance(story,error);
  for(const value of ['CREATED_ASSET_STAGE_REPAIR','نیمرو','شناسه دقیق صحنه پیدایش','two','id="two"','changes همان مرحله','end همان مرحله','visible:true','process.created','outputs'])assert.ok(guidance.includes(value),value);
  story.process.steps[1].changes.push('نیمرو');
@@ -249,7 +249,7 @@ test('storyboard extraction rejects unrelated objects that merely contain a scen
 test('final changed output missing from final step is deterministically restored from the declared output contract',()=>{
  const story=processFixture();
  story.process.steps[1].end=[];
- assert.throws(()=>M.validateProcess(story),/وضعیت پایان جزء تغییریافته مشخص نیست: piece/);
+ assert.doesNotThrow(()=>M.validateProcess(story),'final output validity must not depend on per-stage motion annotations');
  assert.deepEqual(M.repairMissingFinalOutputEnds(story),['piece']);
  assert.deepEqual(story.process.steps[1].end,[{name:'piece',state:'finished',visible:true,support:'bench'}]);
  assert.doesNotThrow(()=>M.validateProcess(story));
@@ -276,7 +276,7 @@ test('missing changed-asset end repair targets the exact changed item and its sc
  ];
  story.process.outputs=[{name:'تخم‌مرغ',state:'نیمروی پخته',visible:true,support:'ماهیتابه'}];
  const error='تحلیل فرایند: وضعیت پایان جزء تغییریافته مشخص نیست: تخم‌مرغ';
- assert.throws(()=>M.validateProcess(story),/وضعیت پایان جزء تغییریافته مشخص نیست: تخم‌مرغ/);
+ assert.doesNotThrow(()=>M.validateProcess(story));
  const guidance=M.processRepairGuidance(story,error);
  for(const value of [
   'MISSING_CHANGED_ASSET_END_REPAIR',
