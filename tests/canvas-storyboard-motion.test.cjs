@@ -149,3 +149,19 @@ test('two-hand grip solver rejects physically impossible simultaneous hand posit
  ]};
  assert.throws(()=>M.validateSequence(raw,{entities:[]},[egg],[rig],['one']),/دو دست نمی‌توانند هم‌زمان/);
 });
+
+
+test('grip hand pose wraps the exact transformed contact point and faces the actor',()=>{
+ const held={id:'wrench',name:'wrench',kind:'object',position:{x:400,y:420,width:100,height:50},motion:{keyframes:[{t:0,x:450,y:445,opacity:1,scale:1,rotation:0},{t:1,x:500,y:465,opacity:1,scale:1,rotation:90}]}};
+ const grip={actorId:'mechanic',hand:'rightHand',assetId:'wrench',u:.5,v:0,start:.2,end:.9};
+ const shoulder={x:620,y:430};
+ for(const t of [.2,.45,.7,.9]){
+  const pose=M.gripHandPose(held,grip,t,shoulder),contact=M.gripPoint(held,grip,t);
+  assert.ok(Math.hypot(pose.contact.x-contact.x,pose.contact.y-contact.y)<1e-8);
+  assert.ok(Math.abs(Math.hypot(pose.normal.x,pose.normal.y)-1)<1e-8);
+  assert.ok(Math.abs(pose.normal.x*pose.tangent.x+pose.normal.y*pose.tangent.y)<1e-8);
+  assert.ok(Math.hypot(pose.palm.x-contact.x,pose.palm.y-contact.y)>pose.size*.9);
+ }
+ const centered=M.gripHandPose(held,{...grip,u:0,v:0},.5,shoulder);
+ assert.ok(Number.isFinite(centered.angle),'center contact derives a stable facing direction from the shoulder');
+});
