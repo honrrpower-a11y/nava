@@ -382,6 +382,7 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null)
  return window.NavaCanvasCompositionBrain.validateSpatialReview(data);
 }
 async function approveSpatialPlan(plan,auth,userPrompt,story=null){
+ plan=window.NavaCanvasCompositionBrain.normalizeSpatialPlan(plan);
  window.NavaCanvasCompositionBrain.validateSpatialPlan(plan);
  await requestSpatialReview(plan,auth,userPrompt,[],story);
  return {...plan,spatialReviewed:true};
