@@ -1571,7 +1571,7 @@ async function requestStoryboardOutline(userPrompt,auth){
  ].join('\\n\\n');
  let lastError=null;
  for(let attempt=0;attempt<2;attempt++){
-  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی ساختار تداوم یا موجودی یا تحلیل فرایند کامل را نداشت. ایراد دقیق: '+String(lastError?.message||'').slice(0,700)+'. کل JSON را از نو بساز و حتماً کلیدهای continuity و requiredAssets و process را در ریشه قرار بده؛ continuity سوژه‌های تکرارشونده، محیط و سبک بصری را توصیف کند و requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500);
+  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی ساختار تداوم یا موجودی یا تحلیل فرایند کامل را نداشت. ایراد دقیق: '+String(lastError?.message||'').slice(0,700)+'. کل JSON را از نو بساز و حتماً کلیدهای continuity و requiredAssets و process را در ریشه قرار بده؛ continuity سوژه‌های تکرارشونده، محیط و سبک بصری را توصیف کند و requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند. پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500)+(lastError?.story?'\\n\\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message):'');
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction+repair,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
   let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
@@ -1589,7 +1589,7 @@ async function requestStoryboardOutline(userPrompt,auth){
    setStoryboardStatus('مرحله ۲: NAVI در حال بازبینی مستقل ورودی‌ها، حرکت‌ها و خروجی است...');
    await requestProcessReview(story,userPrompt,auth);
    return story;
-  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:data.reply||data.result||''};}
+  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:data.reply||data.result||'',story:attemptedStory};}
  }
  throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
 }
