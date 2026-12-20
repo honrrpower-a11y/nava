@@ -39,7 +39,7 @@ function processRepairGuidance(story,error){
  const missingEndMatch=message.match(/وضعیت پایان جزء تغییریافته مشخص نیست:\s*(.+)$/);
  const missingEndName=missingEndMatch?.[1]?.trim();
  const missingEndKey=missingEndName?processKey(missingEndName):'';
- const missingEndStages=missingEndKey?p.steps.map((step,index)=>({
+ const missingEndStages=missingEndKey?(p.steps||[]).map((step,index)=>({
   step,index,scene:story?.scenes?.[index]
  })).filter(({step})=>Array.isArray(step?.changes)&&step.changes.some(name=>processKey(name)===missingEndKey)):[];
  const missingEndRepair=missingEndStages.length?[
@@ -57,9 +57,9 @@ function processRepairGuidance(story,error){
  ].join('\n'):'';
  const creationMatch=message.match(/پیدایش\s+(.+?)\s+در مرحله خودش ثبت نشده است/);
  const creationName=creationMatch?.[1]?.trim();
- const creation=p.created.find(a=>creationName&&processKey(a.name)===processKey(creationName));
- const creationIndex=creation?story.scenes.findIndex(s=>s.id===creation.scene):-1;
- const creationStep=creationIndex>=0?p.steps[creationIndex]:null;
+ const creation=(p.created||[]).find(a=>creationName&&processKey(a.name)===processKey(creationName));
+ const creationIndex=creation?(story?.scenes||[]).findIndex(s=>s.id===creation.scene):-1;
+ const creationStep=creationIndex>=0?(p.steps||[])[creationIndex]:null;
  const existingEnd=creationStep?.end?.find(e=>processKey(e.name)===processKey(creation.name));
  const output=p.outputs.find(e=>processKey(e.name)===processKey(creation?.name));
  const creationRepair=creation?[
