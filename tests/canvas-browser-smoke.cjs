@@ -72,6 +72,9 @@ async function main(){
    }`});
   await call('Page.navigate',{url:origin+'/navi-canvas-design.html'});
   await waitFor(()=>evaluate('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox'));
+  const clippedAtlas=await evaluate(`(async()=>{const c=document.createElement('canvas');c.width=c.height=1000;await window.NavaCanvasCodeSandbox.render('ctx.fillStyle="#f00";ctx.fillRect(0,0,width,height);',c,{clipRects:[{x:100,y:100,width:100,height:100},{x:500,y:500,width:200,height:120}]});const p=c.getContext('2d').getImageData(0,0,1000,1000).data;const a=(x,y)=>p[(y*1000+x)*4+3];return {insideA:a(150,150),insideB:a(550,550),outside:a(50,50),gap:a(300,300),between:a(450,550)}})()`);
+  assert.deepEqual(clippedAtlas,{insideA:255,insideB:255,outside:0,gap:0,between:0});
+  console.log('PASS real browser: atlas renderer is hard-clipped to declared asset frames',clippedAtlas);
   const run=async(prompt,plans,code,ids)=>{
    await evaluate(`(()=>{window.fixturePlans=${JSON.stringify(plans)};window.fixtureCode=${JSON.stringify(code)};window.analysisCalls=0;window.requests=[];document.querySelector("#prompt").value=${JSON.stringify(prompt)};document.querySelector("#design").click()})()`);
    await waitFor(()=>evaluate('!document.querySelector("#design").disabled'),45000);
@@ -403,10 +406,11 @@ async function main(){
    const full=M.validateAtlasIsolation(a,slots),sprite=M.cutSprite(a,slots[0]);
    c.clearRect(0,0,1000,1000);c.fillRect(110,110,40,50);
    const inset=M.cutSprite(a,slots[0]);const data=inset.getContext('2d').getImageData(0,0,300,180).data;
-   c.fillRect(500,500,30,30);let rejected=false;try{M.validateAtlasIsolation(a,slots)}catch(_){rejected=true}
-   return {full,w:sprite.width,h:sprite.height,insetWidth:inset.width,insetAlpha:data[3],insideAlpha:data[(20*300+20)*4+3],rejected};
+   c.fillRect(99,100,1,1);let edgeRejected=false;try{M.validateAtlasIsolation(a,slots)}catch(_){edgeRejected=true}
+   c.clearRect(0,0,1000,1000);c.fillRect(500,500,30,30);let rejected=false;try{M.validateAtlasIsolation(a,slots)}catch(_){rejected=true}
+   return {full,w:sprite.width,h:sprite.height,insetWidth:inset.width,insetAlpha:data[3],insideAlpha:data[(20*300+20)*4+3],edgeRejected,rejected};
   })()`);
-  assert.deepEqual(atlasCheck,{full:true,w:300,h:180,insetWidth:300,insetAlpha:0,insideAlpha:255,rejected:true});
+  assert.deepEqual(atlasCheck,{full:true,w:300,h:180,insetWidth:300,insetAlpha:0,insideAlpha:255,edgeRejected:true,rejected:true});
   console.log('PASS real browser: solid rectangular object accepted; transparent grip alignment preserved; stray background rejected');
   await setupStory(null,[fixedPlan,motionPlan,motionPlan],{rejectVisual:1,repairTarget:'motion'});
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
