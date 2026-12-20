@@ -226,6 +226,10 @@ function extractSpatialReview(value,depth=0){
  }
  if(typeof value!=='object')return null;
  if(value.schema===spatialSchema)return value;
+ // Some compatible gateways omit the requested schema discriminator while
+ // preserving the complete review contract. Accept only this unambiguous
+ // verdict shape; an explicitly different schema remains rejected.
+ if((value.schema==null||value.schema==='')&&['pass','revise'].includes(value.verdict)&&Array.isArray(value.issues))return {...value,schema:spatialSchema};
  // Support the common Worker, OpenAI-compatible, Gemini and content-block
  // envelopes while keeping the review schema/verdict validation strict.
  for(const key of ['reply','content','data','result','output','response','text','message','choices','parts','candidates','output_text']){
