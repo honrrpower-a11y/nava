@@ -3040,8 +3040,9 @@ export function classifyNaviGeminiError(error, { graphicRequest = false } = {}) 
     if (status === 402) return { code: "GROQ_BILLING_REQUIRED", message: "حساب Groq برای این درخواست اعتبار یا دسترسی مصرفی کافی ندارد." };
     if (status === 429) return { code: "GROQ_RATE_LIMIT", message: "سهمیه یا محدودیت درخواست Groq نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن." };
     if (status === 401 || status === 403) return { code: "GROQ_AUTH_CONFIG", message: "دسترسی NAVI به Groq نیاز به بررسی کلید یا مجوز مدل دارد." };
-    if (status === 400 || status === 404) return { code: "GROQ_REQUEST_CONFIG", message: "Groq درخواست یا مدل انتخابی را نپذیرفت؛ تنظیمات و دسترسی مدل را بررسی کن." };
+    if (status === 400 || status === 404 || status === 413 || status === 415 || status === 422) return { code: "GROQ_REQUEST_CONFIG", message: "Groq درخواست یا مدل انتخابی را نپذیرفت (HTTP " + status + ")؛ تنظیمات درخواست و دسترسی مدل باید بررسی شود." };
     if (status === 408 || error.name === "AbortError") return { code: "GROQ_TIMEOUT", message: "پاسخ Groq در مهلت مجاز نرسید؛ دوباره تلاش کن." };
+    if (status >= 500) return { code: "GROQ_PROVIDER_UNAVAILABLE", message: "سرویس Groq خطای موقت سرور (HTTP " + status + ") برگرداند؛ درخواست پس از یک تلاش کنترل‌شده همچنان ناموفق بود." };
     if (error instanceof TypeError || error.providerCode === "NETWORK_ERROR") return { code: "GROQ_NETWORK_ERROR", message: "ارتباط شبکه با Groq برقرار نشد." };
     return { code: "GROQ_PROVIDER_ERROR", message: "Groq درخواست را نپذیرفت یا سرویس آن موقتاً پاسخ‌گو نبود؛ جزئیات فنی در گزارش داخلی ثبت شده است." };
   }
@@ -3803,10 +3804,28 @@ export async function requestGemini({
     if (imageCount > NAVI_GROQ_MAX_IMAGES) {
       throw groqVisionError("VISION_IMAGE_LIMIT", "Groq vision supports at most three images per request.");
     }
-    const result = await requestGroqModel({
-      ...requestOptions, apiKey: groqApiKey, model: selectedGroqModel
-    });
-    return { ...result, provider: { name: "groq", model: selectedGroqModel } };
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const result = await requestGroqModel({
+          ...requestOptions, apiKey: groqApiKey, model: selectedGroqModel
+        });
+        return { ...result, provider: { name: "groq", model: selectedGroqModel } };
+      } catch (error) {
+        const transientStatus = [500, 502, 503, 504].includes(Number(error?.httpStatus));
+        const transientNetwork = error instanceof TypeError || error?.providerCode === "NETWORK_ERROR";
+        const transientBodyRead = error?.providerCode === "UNREADABLE_RESPONSE_BODY" && error?.retryable === true;
+        // Never retry 429/402 or permanent request/auth errors: this avoids
+        // amplifying rate limits or spending credits on a rejected request.
+        if (attempt > 0 || (!transientStatus && !transientNetwork && !transientBodyRead)) throw error;
+        console.warn("[NAVI] Retrying transient Groq failure once", {
+          model: selectedGroqModel,
+          httpStatus: Number(error?.httpStatus) || null,
+          providerCode: safeNaviText(error?.providerCode || "", 80)
+        });
+        await new Promise(resolve => setTimeout(resolve, 350));
+      }
+    }
+    throw new Error("Groq request failed after bounded retry.");
   };
   const useOllama = async () => {
     const result = await requestOllamaModel({
