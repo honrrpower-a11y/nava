@@ -285,7 +285,7 @@ function prepareHuman(spec){
  const b=alphaBounds(c);if(!b)throw Error('رندر ثابت شخصیت خالی است: '+spec.id);
  const box={...spec.box},fit=Math.min(box.width/b.width,box.height/b.height),w=b.width*fit,h=b.height*fit;
  const x=box.x+(box.width-w)/2-b.x*fit,y=box.y+box.height-h-b.y*fit;
- return {id:spec.id,actor,time,canvas:c,bounds:b,fit,x,y,box};
+ return {id:spec.id,depth:spec.depth||'middle',actor,time,canvas:c,bounds:b,fit,x,y,box};
 }
 function drawHuman(ctx,rig,motion,t,drift=0){
  const left=sample(motion?.leftHand,t),right=sample(motion?.rightHand,t);
@@ -330,10 +330,13 @@ function drawFrame(ctx,base,frame,t,drift=0){
   const fit=base.props?null:Math.min(w/image.width,h/image.height),dw=fit===null?w:image.width*fit,dh=fit===null?h:image.height*fit;
   ctx.drawImage(image,-dw/2,-dh/2,dw,dh);ctx.restore();
  };
- for(const prop of sorted)if(depth(prop.entity)<2)drawProp(prop);
- if(base.foreground)ctx.drawImage(base.foreground,drift,0,SIZE,SIZE);
- for(const rig of actors)drawHuman(ctx,rig,motionById.get(rig.id),t,drift);
- for(const prop of sorted)if(depth(prop.entity)>=2)drawProp(prop);
+ // NAVI's declared depth governs both actors and props. Within one layer,
+ // actors precede props so a held object can cover its contact point.
+ for(let layer=0;layer<=3;layer++){
+  if(layer===2&&base.foreground)ctx.drawImage(base.foreground,drift,0,SIZE,SIZE);
+  for(const rig of actors)if(depth(rig)===layer)drawHuman(ctx,rig,motionById.get(rig.id),t,drift);
+  for(const prop of sorted)if(depth(prop.entity)===layer)drawProp(prop);
+ }
  ctx.restore();
 }
 function timeInfo(time,count){

@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../navi-canvas-design.html', import.meta.url), 'utf8');
 const inlineScripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
 const worker = readFileSync(new URL('../modules/navi.js', import.meta.url), 'utf8');
+const composition = readFileSync(new URL('../canvas-composition-brain.js', import.meta.url), 'utf8');
+const spatialApi = new Function('window', composition+';return window.NavaCanvasCompositionBrain')({});
 const mainScript = inlineScripts.at(-1);
 
 test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
@@ -46,7 +48,7 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('چهره زن و مرد را با یک قالب مشترک نساز'));
   assert.ok(mainScript.includes("gender==='female'?'oval':gender==='male'?'angular'"));
   assert.ok(mainScript.includes("gender==='female'?(job==='chef'?'bun':'long')"));
-  assert.ok(mainScript.includes('عامل پشت سطح کار یا در سمت عملکردی آن'));
+  assert.ok(mainScript.includes('window.NavaCanvasCompositionBrain.spatialContract'));
   assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
   assert.ok(mainScript.includes('targetEntity?actionFacing:enumValue(c.profile||e.facing'));
   assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
@@ -85,7 +87,7 @@ test('storyboard plans all motion once and renders cached assets locally', () =>
  assert.equal((handler.match(/requestStoryboardSequence\(story,baseAsset,auth\)/g)||[]).length,1);
  assert.equal((handler.match(/prepareStoryboardAtlas\(sequence,auth\)/g)||[]).length,1);
  assert.ok(handler.indexOf('prepareStoryboardAtlas(sequence,auth)')<handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
- const renderLoop=handler.slice(handler.indexOf('for(let index=0;index<story.scenes.length;index++)'),handler.indexOf('makeStoryboardVideo.disabled=storyboardImageFrames.length<2'));
+ const renderLoop=handler.slice(handler.indexOf('for(let index=0;index<story.scenes.length;index++)'),handler.indexOf('if(failedScenes.length)throw Error'));
  assert.ok(!renderLoop.includes('await '));
  assert.ok(renderLoop.includes('failedScenes.push'));
  assert.ok(renderLoop.includes('StoryMotion.drawFrame'));
@@ -99,10 +101,10 @@ test('storyboard base separates environment from all first-frame independent ass
  assert.ok(mainScript.includes('storyboardSpriteEntities(plan)'));
  assert.ok(mainScript.includes('storyboardRole=environment'));
  assert.ok(mainScript.includes('storyboardRole=sprite'));
- assert.ok(mainScript.includes('storyboardLayout(animalSafePlan,userPrompt)'));
+ assert.ok(mainScript.includes('approveSpatialPlan(plan,auth,userPrompt,story)'));
  assert.ok(mainScript.includes('const animalSafePlan=reconcileAnimalPlan(rawPlan,userPrompt)'));
  assert.ok(mainScript.includes('validateStoryboardInventory(story,rawPlan)'));
- assert.ok(mainScript.includes('supportPoint={x,y}'));
+ assert.ok(composition.includes('supportPoint={x,y}'));
  assert.ok(mainScript.includes('makeStoryboardEnvironmentInstruction(basePlan,sprites)'));
  assert.ok(mainScript.includes('lockedStoryBase.props=storyboardFrameAssets(sequence.initial)'));
  assert.ok(mainScript.includes('StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0)'));
@@ -235,12 +237,12 @@ test('new figure renderers and isolated sandbox remain syntactically valid', () 
 });
 
 test('storyboard establishes functional spatial blocking and grounded object placement across topics', () => {
-  assert.ok(mainScript.includes('FUNCTIONAL SPATIAL BLOCKING'));
+  assert.ok(composition.includes('SPATIAL CONTRACT'));
   assert.ok(mainScript.includes('سطح کار، ابزار، ماده اولیه و ظرف'));
-  assert.ok(mainScript.includes('عامل پشت سطح کار یا در سمت عملکردی آن'));
+  assert.ok(composition.includes('موقعیت‌ها باید خودِ کنش را ممکن کنند'));
   assert.ok(mainScript.includes('نه ابزار معلق'));
   assert.ok(mainScript.includes('هدف کار نزدیک شانه و دست'));
-  assert.ok(mainScript.includes('supportPoint={x,y}'));
+  assert.ok(composition.includes('supportPoint={x,y}'));
 });
 
 test('storyboard locks topic-derived environment continuity and conditionally requires complete human anatomy', () => {
@@ -372,42 +374,55 @@ test('storyboard outline inventories every required physical asset and validates
  assert.ok(mainScript.includes('validateStoryboardInventory(story,rawPlan)'));
  assert.ok(mainScript.includes('مواد اولیه و خوراکی‌ها'));
 });
-test('storyboard camera defaults to eye-level three-quarter perspective and rejects unrequested overhead views',()=>{
+test('camera is selected by NAVI and reviewed against the original request',()=>{
  assert.ok(mainScript.includes('function validateStoryboardCamera(plan,userPrompt)'));
- assert.ok(mainScript.includes('topView&&!requestedTopView'));
- assert.ok(mainScript.includes('سه‌ربع پرسپکتیو و نزدیک سطح چشم'));
- assert.ok(mainScript.includes('CAMERA AND PERSPECTIVE LOCK'));
- assert.ok(mainScript.includes('نمای عمودی از بالا ممنوع است'));
  assert.ok(mainScript.includes('validateStoryboardCamera(rawPlan,userPrompt)'));
+ assert.ok(composition.includes('زاویه کاربر را حفظ کن'));
+ assert.ok(!mainScript.includes('topView&&!requestedTopView'));
 });
-
-
 test('happy expressions keep both eyes fully open instead of rendering as semicircle arcs',()=>{
  const happyEyeArc="else if(a.eyeStyle==='happy'||a.mood==='happy')";
  assert.ok(!stageRenderer.includes(happyEyeArc));
  assert.ok(stageRenderer.includes("ctx.ellipse(ex,eyeY,rx,ry,0,0,Math.PI*2)"));
 });
-test('storyboard enforces camera-facing stove front, horizontal burners, vertical flames, and clustered work objects',()=>{
- assert.ok(mainScript.includes('صفحه شعله‌ها روی سطح افقی بالای اجاق باشد'));
- assert.ok(mainScript.includes('شعله‌ها عمودی رو به بالا باشند'));
- assert.ok(mainScript.includes('خوشه کاری منسجم و فشرده پیرامون هدف کنش'));
- assert.ok(mainScript.includes('مشعل‌ها فقط روی صفحه افقی بالای اجاق قرار بگیرند'));
- assert.ok(mainScript.includes('هرگز به سمت دوربین یا روی یک صفحه عمودی'));
+test('both design paths ask NAVI, not topic-specific code, to infer spatial relations',()=>{
+ assert.ok(mainScript.includes('approveSpatialPlan(normalized,auth,userPrompt)'));
+ assert.ok(mainScript.includes('approveSpatialPlan(plan,auth,userPrompt,story)'));
+ assert.ok(mainScript.includes('requestSpatialReview(plan,auth,rawPrompt,[candidate])'));
+ assert.ok(mainScript.includes('requestSpatialReview(baseAsset.plan,auth,userPrompt,[separatedPreview'));
+ assert.ok(mainScript.includes('placeSceneActor(id)'));
+ assert.ok(!mainScript.includes('function storyboardLayout('));
+ assert.ok(!mainScript.includes('stove.supportId=cookingSurface.id'));
 });
-
-
-test('cooking storyboard hard-locks the cooktop to a counter and cookware to burner contact points',()=>{
- assert.ok(mainScript.includes('function storyboardLayout(plan,userPrompt=\'\')'));
- assert.ok(mainScript.includes('const isCooking='));
- assert.ok(mainScript.includes('صحنه آشپزی، صفحه کابینت پیوسته و اجاق مستقل'));
- assert.ok(mainScript.includes('stove.supportId=cookingSurface.id'));
- assert.ok(mainScript.includes('pan.supportId=stove.id'));
- assert.ok(mainScript.includes('e.supportId=cookingSurface.id'));
- assert.ok(mainScript.includes('اجاق را روی کف اتاق نگذار'));
- assert.ok(mainScript.includes('فضای خالی زیر اشیا ممنوع'));
- assert.ok(mainScript.includes('سایه تماس زیر لبه کابینت، اجاق و اشیای روی سطح ضروری است'));
+test('generic anchors validate physical contact without modifying or classifying objects',()=>{
+ const box=(x,y,width,height)=>({x,y,width,height});
+ const entity=(id,position,placement,links={})=>({id,name:id,position,spatial:{placement,orientation:'upright relative to camera',reason:'planned contact'},...links});
+ const valid={composition:{viewpoint:'three-quarter'},entities:[
+  entity('ground',box(0,600,1000,400),'environment'),
+  entity('surface',box(200,350,400,300),'supported',{supportId:'ground',supportPoint:{x:400,y:640}}),
+  entity('container',box(300,280,150,90),'supported',{supportId:'surface',supportPoint:{x:370,y:355}}),
+  entity('item',box(320,260,90,35),'contained',{supportId:'container',supportPoint:{x:360,y:285}}),
+  entity('flying',box(100,50,80,40),'free')
+ ],relations:[{subject:'container',relation:'on',object:'surface'}]};
+ const before=JSON.stringify(valid);
+ assert.equal(spatialApi.validateSpatialPlan(valid),valid);
+ assert.equal(JSON.stringify(valid),before);
+ const floated=structuredClone(valid);floated.entities[2].position.y=100;
+ assert.throws(()=>spatialApi.validateSpatialPlan(floated),/نقطه تماس/);
+ const missing=structuredClone(valid);delete missing.entities[2].supportId;
+ assert.throws(()=>spatialApi.validateSpatialPlan(missing),/تکیه‌گاه/);
+ const wrong=structuredClone(valid);wrong.relations[0].object='ground';
+ assert.throws(()=>spatialApi.validateSpatialPlan(wrong),/همخوان/);
+ const cycle=structuredClone(valid);cycle.entities[1].supportId='container';
+ assert.throws(()=>spatialApi.validateSpatialPlan(cycle),/چرخه/);
 });
-
+test('NAVI review rejects negative, contradictory and malformed reports',()=>{
+ const schema='nava.visual.spatial-review.v1';
+ assert.equal(spatialApi.validateSpatialReview({reply:JSON.stringify({schema,verdict:'pass',issues:[]})}).verdict,'pass');
+ assert.throws(()=>spatialApi.validateSpatialReview({schema,verdict:'revise',issues:['floating item']}),e=>e.spatialRejected===true&&/floating item/.test(e.message));
+ assert.throws(()=>spatialApi.validateSpatialReview({schema,verdict:'pass',issues:['floating item']}),/معتبر/);
+ assert.throws(()=>spatialApi.validateSpatialReview({reply:'looks good'}),/معتبر/);
+});
 
 test('duplicate animal renderer IDs are repaired deterministically without colliding with human IDs', () => {
  const match=mainScript.match(/function uniqueAnimalRenderEntities\(entities,isAnimal\)\s*\{[\s\S]*?\n\}/);

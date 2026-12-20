@@ -7,7 +7,7 @@ async function renderLayer(options){
  const code=await o.generate();
  if(typeof code!=='string'||!code.trim())throw new Error('کد ترسیم NAVI خالی است.');
  try{if(typeof o.validate==='function')o.validate(code);await o.render(code);return code}
- catch(error){if(typeof o.repair!=='function')throw error;if(typeof o.onStage==='function')o.onStage('repair',error);const repaired=await o.repair(code,error);if(typeof repaired!=='string'||!repaired.trim())throw new Error('کد اصلاح‌شده NAVI خالی است.');if(typeof o.validate==='function')o.validate(repaired);await o.render(repaired);return repaired}
+ catch(error){if(error.providerLimited||typeof o.repair!=='function')throw error;if(typeof o.onStage==='function')o.onStage('repair',error);const repaired=await o.repair(code,error);if(typeof repaired!=='string'||!repaired.trim())throw new Error('کد اصلاح‌شده NAVI خالی است.');if(typeof o.validate==='function')o.validate(repaired);await o.render(repaired);return repaired}
 }
 async function createStill(options){
  const o=options||{};for(const name of ['analyze','assess','compose','render','validate','repair'])if(typeof o[name]!=='function')throw new Error('مرحله «'+name+'» در مسیر طراحی یکپارچه متصل نشده است.');
