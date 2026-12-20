@@ -1060,6 +1060,41 @@ test("NAVI process review uses the exact Gemini response schema only for that st
   assert.equal(bodies[1].generationConfig.responseSchema, undefined);
 });
 
+test("Gemini constrains storyboard base-map requests to the visual scene-plan JSON schema", async () => {
+  const { buildNaviVisualScenePlanResponseSchema } = await import("../modules/navi.js");
+  const bodies=[];
+  const plan={
+    schema:"nava.visual.scene-plan.v1",subject:"پخت نیمرو",
+    action:{actor:"آشپز",verb:"می‌پزد",target:"نیمرو"},
+    composition:{viewpoint:"نمای متوسط",background:"آشپزخانه",lighting:"نور طبیعی"},
+    requiredAssets:[],entities:[
+      {id:"chef",name:"آشپز",kind:"person",visualDescription:"آشپز",position:{x:100,y:100,width:300,height:700},depth:"middle"},
+      {id:"stove",name:"اجاق‌گاز",kind:"appliance",visualDescription:"اجاق",position:{x:500,y:500,width:300,height:200},depth:"front"}
+    ],relations:[{subject:"chef",relation:"uses",object:"stove",meaning:"آشپز کنار اجاق کار می‌کند"}]
+  };
+  const fetchImpl=async(_url,init)=>{
+    bodies.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(plan)}]}}]}),{status:200});
+  };
+  const result=await requestGemini({
+    apiKey:"test-key",graphicDesignPlan:true,fetchImpl,
+    contents:[{role:"user",parts:[{text:"فقط نقشه با schema=nava.visual.scene-plan.v1 بساز."}]}]
+  });
+  const schema=bodies[0].generationConfig.responseSchema;
+  assert.deepEqual(schema,buildNaviVisualScenePlanResponseSchema());
+  assert.deepEqual(schema.required,["schema","subject","action","composition","requiredAssets","entities","relations"]);
+  assert.deepEqual(JSON.parse(result.reply),plan);
+  const ordinary=[];
+  await requestGemini({
+    apiKey:"test-key",graphicDesignPlan:true,fetchImpl:async(_url,init)=>{
+      ordinary.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({reply:"ok"})}]}}]}),{status:200});
+    },
+    contents:[{role:"user",parts:[{text:"NAVI_PROCESS_REVIEW: review"}]}]
+  });
+  assert.equal(ordinary[0].generationConfig.responseSchema,undefined);
+});
+
 test("graphic plan parser preserves an actual structured review even alongside conversational reply", () => {
   const review = { schema: "nava.visual.spatial-review.v1", verdict: "revise", issues: ["ابزار لازم غایب است."], reply: "بررسی شد." };
   const result = parseNaviGeminiResponse(JSON.stringify(review), { graphicDesignPlan: true });
