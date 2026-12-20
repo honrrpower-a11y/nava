@@ -220,7 +220,7 @@ test('creation-stage repair names the exact scene and requires the new product i
  const error='تحلیل فرایند: پیدایش نیمرو در مرحله خودش ثبت نشده است.';
  assert.throws(()=>M.validateProcess(story),/پیدایش نیمرو در مرحله خودش ثبت نشده است/);
  const guidance=M.processRepairGuidance(story,error);
- for(const value of ['CREATED_ASSET_STAGE_REPAIR','نیمرو','شناسه دقیق صحنه پیدایش','two','changes همان مرحله','end همان مرحله','visible:true','process.created','outputs'])assert.ok(guidance.includes(value),value);
+ for(const value of ['CREATED_ASSET_STAGE_REPAIR','نیمرو','شناسه دقیق صحنه پیدایش','two','id="two"','changes همان مرحله','end همان مرحله','visible:true','process.created','outputs'])assert.ok(guidance.includes(value),value);
  story.process.steps[1].changes.push('نیمرو');
  story.process.steps[1].end.push({name:'نیمرو',state:'نیمروی آماده',visible:true,support:'bench'});
  assert.doesNotThrow(()=>M.validateProcess(story));
