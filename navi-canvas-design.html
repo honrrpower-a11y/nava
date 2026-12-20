@@ -1798,6 +1798,19 @@ function storyboardFrameAssets(entities){
   return {entity,image,previousImage};
  });
 }
+function storyboardMotionReviewMontage(base,frame,scene){
+ const times=[.18,.5,.82],montage=document.createElement('canvas');montage.width=montage.height=720;
+ const ctx=montage.getContext('2d');ctx.fillStyle='#f7f7f7';ctx.fillRect(0,0,720,720);
+ ctx.fillStyle='#20242a';ctx.font='bold 25px sans-serif';ctx.textAlign='center';ctx.fillText(String(scene.title||scene.id).slice(0,34),360,38);
+ times.forEach((time,index)=>{
+  const shot=document.createElement('canvas');shot.width=shot.height=1000;
+  StoryMotion.drawFrame(shot.getContext('2d'),base,frame,time);
+  const x=index*240+5;ctx.drawImage(shot,x,100,230,230);
+  ctx.fillStyle='#20242a';ctx.font='20px sans-serif';ctx.fillText('t='+time.toFixed(2),x+115,365);
+ });
+ ctx.fillStyle='#555';ctx.font='16px sans-serif';ctx.fillText('چپ: آغاز حرکت   |   وسط: تماس/کار   |   راست: پایان حرکت',360,410);
+ return montage;
+}
 
 buildStoryboard.addEventListener('click',async()=>{
  const rawPrompt=storyPromptEl.value.trim();
@@ -1853,7 +1866,7 @@ buildStoryboard.addEventListener('click',async()=>{
    lockedStoryBase.props=storyboardFrameAssets(sequence.initial);
    const separatedPreview=document.createElement('canvas');separatedPreview.width=1000;separatedPreview.height=1000;
    StoryMotion.drawFrame(separatedPreview.getContext('2d'),lockedStoryBase,null,0);
-   const candidateFrames=[],samples=[{scene:'base',t:0}],failedScenes=[];
+   const candidateFrames=[],reviewCanvases=[separatedPreview],samples=[{scene:'base',t:0}],failedScenes=[];
    for(let index=0;index<story.scenes.length;index++){
     const scene=story.scenes[index],motion=sequence.frames[index];
     const frame={props:storyboardFrameAssets(motion.entities),actorMotions:motion.actorMotions,grips:motion.grips};
@@ -1861,7 +1874,9 @@ buildStoryboard.addEventListener('click',async()=>{
      const composedCanvas=document.createElement('canvas');composedCanvas.width=composedCanvas.height=1000;
      const grip=frame.grips[0],t=grip?Math.max(grip.start??0,Math.min(.65,grip.end??1)):.65;
      StoryMotion.drawFrame(composedCanvas.getContext('2d'),lockedStoryBase,frame,t);
-     samples.push({scene:scene.id,t,grips:frame.grips.filter(g=>t>=(g.start??0)&&t<=(g.end??1)).map(g=>({actorId:g.actorId,hand:g.hand,assetId:g.assetId,point:StoryMotion.gripPoint(motion.entities.find(e=>e.id===g.assetId),g,t)}))});
+     const reviewMoments=[.18,.5,.82];
+     for(const reviewTime of reviewMoments)samples.push({scene:scene.id,t:reviewTime,grips:frame.grips.filter(g=>reviewTime>=(g.start??0)&&reviewTime<=(g.end??1)).map(g=>({actorId:g.actorId,hand:g.hand,assetId:g.assetId,point:StoryMotion.gripPoint(motion.entities.find(e=>e.id===g.assetId),g,reviewTime)}))});
+     reviewCanvases.push(storyboardMotionReviewMontage(lockedStoryBase,frame,scene));
      candidateFrames.push({scene,index,composedCanvas,frame});
     }catch(error){failedScenes.push({index,title:scene.title,error:error.message||String(error)});}
    }
@@ -1869,7 +1884,7 @@ buildStoryboard.addEventListener('click',async()=>{
    lastDraft={story,baseAsset,lockedBase:{...lockedStoryBase,props:lockedStoryBase.props.slice()},preview:separatedPreview,candidateFrames,rawMotion:sequence.rawMotion};
    setStoryboardStatus('NAVI در حال مشاهده و بازبینی فضایی تصویر پایه و همه نمونه‌صحنه‌ها...');
    try{
-    await requestSpatialReview(baseAsset.plan,auth,userPrompt,[separatedPreview,...candidateFrames.map(f=>f.composedCanvas)],story,samples);
+    await requestSpatialReview(baseAsset.plan,auth,userPrompt,reviewCanvases,story,samples);
     showDraft(lastDraft,true);break;
    }catch(error){
     if(!error.spatialRejected||error.providerLimited||visualAttempt===2)throw error;
