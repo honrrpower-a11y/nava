@@ -109,8 +109,7 @@ export function buildNaviVisualScenePlanResponseSchema() {
               properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" } },
               required: ["x", "y"]
             },
-            parts: { type: "ARRAY", items: { type: "STRING" } },
-            character: { type: "OBJECT" }
+            parts: { type: "ARRAY", items: { type: "STRING" } }
           },
           required: ["id", "name", "kind", "visualDescription", "position", "depth"]
         }
@@ -136,7 +135,7 @@ function isNaviVisualScenePlanRequest(contents) {
     .flatMap(item => Array.isArray(item?.parts) ? item.parts : [])
     .map(part => typeof part?.text === "string" ? part.text : "")
     .join("\\n");
-  return /schema=nava\\.visual\\.scene-plan\\.v1/.test(text) &&
+  return /schema=nava\.visual\.scene-plan\.v1/.test(text) &&
     !/NAVI_(?:PROCESS|SPATIAL|STORYBOARD)_/.test(text);
 }
 
