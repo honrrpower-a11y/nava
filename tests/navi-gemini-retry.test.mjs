@@ -854,6 +854,8 @@ test("NAVI uses Groq as a text-only fallback when Gemini and OpenRouter are unav
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /api\.groq\.com\/openai\/v1\/chat\/completions$/);
   assert.equal(calls[0].body.model, "openai/gpt-oss-120b");
+  assert.equal(calls[0].body.reasoning_effort, "low");
+  assert.equal(calls[0].body.include_reasoning, false);
   assert.equal(calls[0].body.messages[1].content[0].text, "سلام");
 });
 
@@ -1028,6 +1030,25 @@ test("Full provider fallback selects Groq vision and preserves image parts", asy
   assert.equal(result.provider.model,"qwen/qwen3.8-27b");
   assert.ok(calls.some(item=>item.url.includes("openrouter")));
   assert.equal(calls.at(-1).body.messages[1].content[1].type,"image_url");
+});
+
+test("Groq requests JSON mode for all structured storyboard and process tasks and hides GPT-OSS reasoning", async () => {
+  const calls = [];
+  const result = await requestGemini({
+    groqApiKey: "groq-test",
+    graphicDesignPlan: true,
+    systemInstruction: "Return a structured storyboard.",
+    contents: [{ role: "user", parts: [{ text: "Build a storyboard" }] }],
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      calls.push(body);
+      return providerReply({ schema: "nava.visual.storyboard.v1", scenes: [] });
+    }
+  });
+  assert.equal(result.provider.model, "openai/gpt-oss-120b");
+  assert.deepEqual(calls[0].response_format, { type: "json_object" });
+  assert.equal(calls[0].reasoning_effort, "low");
+  assert.equal(calls[0].include_reasoning, false);
 });
 
 test("Groq identifies its own quota and incomplete design errors", async () => {
