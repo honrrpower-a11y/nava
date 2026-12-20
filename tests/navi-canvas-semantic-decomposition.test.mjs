@@ -51,6 +51,8 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(html.includes('id="buildStoryboard"'));
   assert.ok(html.includes('id="storyboardFrames"'));
   assert.ok(mainScript.includes('nava.visual.storyboard.v1'));
+  assert.ok(mainScript.includes('قانون اجباری end: برای تک‌تک نام‌های موجود در changes هر مرحله'));
+  assert.ok(mainScript.includes("].join('\\n\\n')"));
   assert.ok(mainScript.includes('async function requestStoryboardOutline'));
   assert.ok(mainScript.includes('function validateStoryboard'));
   assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
