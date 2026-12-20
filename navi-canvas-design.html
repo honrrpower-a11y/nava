@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1112</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1113</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -70,10 +70,10 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=1112"></script>
+<script src="canvas-storyboard-motion.js?v=1113"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1112';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1113';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -1519,6 +1519,34 @@ async function repairInvalidStoryboardScenes(userPrompt,story,auth){
  }
  return story;
 }
+async function requestProcessEndRepair(story,userPrompt,auth,error){
+ const guidance=StoryMotion.processRepairGuidance(story,error?.message||error);
+ const message=[
+  'NAVI_PROCESS_END_REPAIR: فقط رکوردهای end مفقود برای اجزایی که در changes همان مرحله آمده‌اند اصلاح شوند.',
+  'پاسخ باید یک JSON کامل با همان schema نقشه داستانی nava.visual.storyboard.v1 باشد. title، continuity، requiredAssets و scenes را عیناً حفظ کن؛ فقط process را اصلاح کن.',
+  'خطای دقیق Validator: '+String(error?.message||error).slice(0,500),
+  guidance,
+  'قانون مهم: برای هر step، هر نام در changes که بازیگر نیست باید دقیقاً یک رکورد هم‌نام در end همان step داشته باشد. state وضعیت واقعی در پایان همان مرحله، visible مقدار boolean و support نام دقیق یکی از actors یا inputs یا null باشد. وضعیت مرحله بعد را به مرحله قبل منتقل نکن. هیچ مرحله یا موجودیت جدیدی نساز.',
+  'اگر برای وضعیت یک مرحله اطلاعات کافی نداری، از وضعیت پایان مرحله بعد یا خروجی نهایی کپی نکن؛ وضعیت واقعی همان لحظه را از کنش همان صحنه تعیین کن.',
+  'درخواست کاربر: '+String(userPrompt||'').slice(0,900),
+  'نقشه فعلی که باید فقط process آن اصلاح شود: '+JSON.stringify(story)
+ ].join('\\n\\n');
+ let lastError=null;
+ for(let attempt=0;attempt<2;attempt++){
+  const repairMessage=message+(attempt?'\\n\\nاصلاح دوباره: '+String(lastError?.message||'رکورد end هنوز ناقص است'):'');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:repairMessage,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+  let data;try{data=await response.json()}catch(_){throw Error('پاسخ تعمیر اختصاصی وضعیت پایان خوانده نشد.')}
+  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'تعمیر اختصاصی وضعیت پایان ناموفق بود.');
+  const candidate=extractStoryboard(data);
+  if(!candidate?.process||!Array.isArray(candidate.process.steps))throw Error('پاسخ تعمیر اختصاصی فاقد process معتبر بود.');
+  // Preserve every non-process field from the approved original story.
+  story.process=candidate.process;
+  StoryMotion.repairMissingFinalOutputEnds(story);
+  try{StoryMotion.validateProcess(story);return story}catch(e){lastError=e;}
+ }
+ throw Error('تعمیر اختصاصی وضعیت پایان ناموفق بود: '+String(lastError?.message||'ساختار end ناقص است'));
+}
 async function requestProcessReview(story,userPrompt,auth){
  const message=[
   'NAVI_PROCESS_REVIEW: تو بازبین مستقل تحلیل ورودی، مراحل و خروجی هستی؛ هنوز هیچ تصویری رسم نشده است.',
@@ -1562,7 +1590,7 @@ async function requestStoryboardOutline(userPrompt,auth){
    }
    validateStoryboard(story);
    StoryMotion.repairMissingFinalOutputEnds(story);
-   StoryMotion.validateProcess(story);
+   try{StoryMotion.validateProcess(story)}catch(processError){if(!/وضعیت پایان جزء تغییریافته مشخص نیست/.test(String(processError.message||'')))throw processError;setStoryboardStatus('یک مرحله وضعیت پایان جزء تغییرکرده را ثبت نکرده؛ NAVI در حال تعمیر اختصاصی همان تحلیل است...');await requestProcessEndRepair(story,userPrompt,auth,processError);}
    setStoryboardStatus('مرحله ۲: NAVI در حال بازبینی مستقل ورودی‌ها، حرکت‌ها و خروجی است...');
    await requestProcessReview(story,userPrompt,auth);
    return story;
