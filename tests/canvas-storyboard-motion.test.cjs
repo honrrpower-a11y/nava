@@ -13,19 +13,38 @@ test('explicit Persian numbered steps preserve arbitrary user topic without a pr
  const english=M.explicitOutline('A mechanic in a garage\n1. Pick up a wrench.\n2. Tighten the nut.');
  assert.equal(english.scenes.length,2);
 });
-test('fried-egg prompts cannot lose their ingredient, pan or heat source from the global asset inventory',()=>{
- const story={requiredAssets:[{name:'تابه',kind:'cookware',reason:'existing pan'}]};
- M.ensurePromptAssets(story,'آشپز در حال درست کردن نیمرو');
- assert.deepEqual(story.requiredAssets.map(a=>a.name),['تابه','تخم‌مرغ','اجاق گاز']);
- assert.equal(story.requiredAssets.filter(a=>/ماهیتابه|تابه/.test(a.name)).length,1);
- M.ensurePromptAssets(story,'آشپز در حال درست کردن نیمرو');
- assert.equal(story.requiredAssets.length,3,'inference must be idempotent');
- const english={};
- M.ensurePromptAssets(english,'A chef is making a fried egg');
- assert.deepEqual(english.requiredAssets.map(a=>a.name),['تخم‌مرغ','ماهیتابه','اجاق گاز']);
- const unrelated={};
- M.ensurePromptAssets(unrelated,'یک باغبان در حال کاشت نهال');
- assert.equal(unrelated.requiredAssets,undefined,'unrelated topics must remain generic');
+function processFixture(){
+ const end={name:'piece',state:'finished',visible:true,support:'bench'};
+ return {requiredAssets:[{name:'piece'},{name:'bench'}],scenes:[{id:'one'},{id:'two'}],process:{
+  goal:'turn material into a visible finished object',actors:[],inputs:[{name:'piece',state:'raw',mobility:'movable',support:'bench'},{name:'bench',state:'stationary',mobility:'fixed',support:null}],created:[],
+  steps:[{id:'one',uses:['piece','bench'],changes:[],end:[]},{id:'two',uses:['piece','bench'],changes:['piece'],end:[end]}],outputs:[end]
+ }};
+}
+test('topic neutral analysis binds every input, ordered action and visible final output',()=>{
+ const s=processFixture();assert.equal(M.validateProcess(s),s.process);
+ for(const names of [['seed','soil'],['cloth','table'],['clay','stand']]){
+  const copy=JSON.parse(JSON.stringify(s).replaceAll('piece',names[0]).replaceAll('bench',names[1]));
+  assert.doesNotThrow(()=>M.validateProcess(copy));
+ }
+ const absent=structuredClone(s);absent.requiredAssets.pop();assert.throws(()=>M.validateProcess(absent),/موجودی/);
+ const noResult=structuredClone(s);noResult.process.outputs=[];assert.throws(()=>M.validateProcess(noResult),/خروجی/);
+ const wrong=structuredClone(s);wrong.process.steps[1].changes.push('bench');assert.throws(()=>M.validateProcess(wrong),/ثابت/);
+ const hidden=structuredClone(s);hidden.process.steps[1].end[0].visible=false;assert.throws(()=>M.validateProcess(hidden),/خروجی/);
+});
+test('motion cannot silently omit the product, move a fixed support, or leave result away from support',()=>{
+ const s=processFixture();
+ const bench={id:'bench',name:'bench',kind:'object',position:{x:200,y:500,width:600,height:300},depth:'front',visualDescription:'work surface'};
+ const piece={id:'piece',name:'piece',kind:'object',position:{x:420,y:470,width:100,height:100},depth:'middle',supportId:'bench',visualDescription:'raw object'};
+ const plan={entities:[bench,piece]},sprites=plan.entities;
+ M.bindProcessBase(s,plan,sprites);
+ const raw={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[{id:'one',assetMotions:[]},{id:'two',assetMotions:[{id:'piece',visualState:'finished',visualDescription:'finished object',stateAt:.6,keyframes:[{t:0,x:470,y:520},{t:1,x:500,y:550}]}]}]};
+ const validate=m=>M.validateProcessSequence(s,plan,sprites,M.validateSequence(m,plan,sprites,[],['one','two']),m);
+ assert.doesNotThrow(()=>validate(raw));
+ const missing=structuredClone(raw);missing.scenes[1].assetMotions=[];assert.throws(()=>validate(missing),/وضعیت پایان/);
+ const floating=structuredClone(raw);floating.scenes[1].assetMotions[0].keyframes[1].y=150;assert.throws(()=>validate(floating),/تماس/);
+ const moving=structuredClone(raw);moving.scenes[0].assetMotions.push({id:'bench',keyframes:[{t:0,x:500,y:650},{t:1,x:550,y:650}]});assert.throws(()=>validate(moving),/ناخواسته/);
+ const hidden=structuredClone(raw);hidden.scenes[1].assetMotions[0].keyframes[1].opacity=0;assert.throws(()=>validate(hidden),/وضعیت پایان/);
+ assert.throws(()=>M.bindProcessBase(s,{entities:[bench]},[bench]),/نقشه پایه/);
 });
 test('motion interpolates coordinates and appearance using bounded deterministic time',()=>{
  const fixed=M.validateDelta(plan([prop]),base,['p']);
