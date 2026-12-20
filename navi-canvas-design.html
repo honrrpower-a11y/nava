@@ -1682,8 +1682,18 @@ function validateProcessRevision(story,revision){
  const p=candidate.process,ids=story.scenes.map(s=>s.id),text=v=>typeof v==='string'&&v.trim().length>0;
  if(!text(p.goal)||!['actors','inputs','created','steps','outputs'].every(k=>Array.isArray(p[k]))||!p.outputs.length)fail('رکوردهای کامل تحلیل تحویل داده نشد.');
  if(p.steps.length!==ids.length||p.steps.some((step,i)=>step?.id!==ids[i]))fail('شناسه و ترتیب همه مراحل باید حفظ شود.');
- const names=new Set([...p.actors,...p.inputs.map(a=>a?.name)]),assets=new Set(candidate.requiredAssets.map(a=>a?.name));
- if(names.size!==p.actors.length+p.inputs.length||assets.size!==candidate.requiredAssets.length||p.inputs.length!==assets.size)fail('نام‌های موجودی یا بازیگران تکراری یا ناقص است.');
+ const actorNames=p.actors.map(name=>typeof name==='string'?name.trim():'');
+ const inputNames=p.inputs.map(item=>typeof item?.name==='string'?item.name.trim():'');
+ const assetNames=candidate.requiredAssets.map(item=>typeof item?.name==='string'?item.name.trim():'');
+ const duplicateNames=list=>list.filter((name,index)=>!name||list.indexOf(name)!==index);
+ const actorDuplicates=duplicateNames(actorNames),inputDuplicates=duplicateNames(inputNames),assetDuplicates=duplicateNames(assetNames);
+ const actorInputOverlap=actorNames.filter(name=>name&&inputNames.includes(name));
+ const names=new Set([...actorNames,...inputNames]),assets=new Set(assetNames);
+ if(actorDuplicates.length)fail('نام بازیگر خالی یا تکراری است: '+actorDuplicates.join('، '));
+ if(inputDuplicates.length)fail('نام ورودی فیزیکی خالی یا تکراری است: '+inputDuplicates.join('، '));
+ if(assetDuplicates.length)fail('نام دارایی خالی یا تکراری است: '+assetDuplicates.join('، '));
+ if(actorInputOverlap.length)fail('بازیگر نباید در موجودی فیزیکی یا inputs تکرار شود: '+[...new Set(actorInputOverlap)].join('، '));
+ if(p.inputs.length!==assets.size||inputNames.some(name=>!assets.has(name))||assetNames.some(name=>!names.has(name)))fail('requiredAssets و inputs باید دقیقاً یک‌به‌یک و با نام یکسان متناظر باشند.');
  if(p.inputs.some(a=>!a||!assets.has(a.name)||!text(a.state)||!['fixed','movable'].includes(a.mobility)))fail('ورودی‌ها باید دقیقاً با موجودی و وضعیت اولیه منطبق باشند.');
  const supportOK=a=>a&&(a.support===null||(text(a.support)&&names.has(a.support)&&a.support!==a.name));
  if(p.inputs.some(a=>!supportOK(a)))fail('تکیه‌گاه اولیه باید صریح و از موجودی یا بازیگران باشد.');
@@ -1726,6 +1736,7 @@ async function requestProcessRevision(story,userPrompt,auth,reviewError){
   const message=[
    'NAVI_PROCESS_REVISION: فقط تحلیل مستند زیر را با رفع تمام ایرادهای بازبین اصلاح کن. داستان را از نو نساز.',
    'فقط JSON با schema=nava.visual.process-revision.v1 و requiredAssets و process کامل برگردان؛ title، continuity و scenes در پاسخ نباشند. شناسه و ترتیب مراحل قفل است: '+JSON.stringify(ids),
+   'تفکیک هویت الزامی: actors فقط نام بازیگران است و هیچ بازیگری نباید در requiredAssets یا inputs تکرار شود. هر شیء فیزیکی فقط یک بار در requiredAssets و یک بار در inputs با نام دقیق و بدون فاصله ابتدا/انتها بیاید. نام بازیگران، نام ورودی‌ها و نام دارایی‌ها در گروه خود یکتا باشند؛ برای یک شیء دو نام مستعار نساز. ارجاع‌های uses، changes و support باید دقیقاً از همین نام‌های canonical استفاده کنند.',
    'تمام اطلاعات صحیح موجود را حفظ کن. هر تکیه‌گاه مستقلِ جاافتاده را هم در requiredAssets و هم inputs ثبت کن. support در inputs، end و outputs باید نام دقیق بازیگر یا ورودی واقعی باشد؛ برای شیء دارای تکیه‌گاه مستقل null ننویس. ثابت بودن مکانی به معنی نبود تکیه‌گاه نیست. اگر تکیه‌گاه در طول مراحل ثابت است در رکوردهای پایان و خروجی هم همان نام را حفظ کن.',
    'هر input دارای name,state,mobility,support؛ هر step دارای id,uses,changes,end؛ هر end و output دارای name,state,visible,support. وضعیت پایان هر جزء تغییرکرده را در همان مرحله بنویس. created فقط محصول واقعاً جدید است و باید در changes/end صحنه پیدایش ثبت شود. خروجی نهایی با end آخرین مرحله منطبق و visible=true باشد.',
    'همه ایرادهای بازبین اولیه: '+JSON.stringify(originalIssues),
