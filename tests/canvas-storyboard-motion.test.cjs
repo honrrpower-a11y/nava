@@ -253,6 +253,21 @@ test('storyboard extraction rejects unrelated objects that merely contain a scen
  assert.equal(brain.extractStoryboard({title:'not a storyboard',scenes:[{id:'1'},{id:'2'}]}),null);
 });
 
+test('final changed output missing from final step is deterministically restored from the declared output contract',()=>{
+ const story=processFixture();
+ story.process.steps[1].end=[];
+ assert.throws(()=>M.validateProcess(story),/وضعیت پایان جزء تغییریافته مشخص نیست: piece/);
+ assert.deepEqual(M.repairMissingFinalOutputEnds(story),['piece']);
+ assert.deepEqual(story.process.steps[1].end,[{name:'piece',state:'finished',visible:true,support:'bench'}]);
+ assert.doesNotThrow(()=>M.validateProcess(story));
+});
+test('final output repair does not invent an end state when the output is not changed in the final step',()=>{
+ const story=processFixture();
+ story.process.steps[1].changes=[];
+ story.process.steps[1].end=[];
+ assert.deepEqual(M.repairMissingFinalOutputEnds(story),[]);
+ assert.deepEqual(story.process.steps[1].end,[]);
+});
 test('missing changed-asset end repair targets the exact changed item and its scene without rewriting other stages',()=>{
  const story=processFixture();
  story.scenes[0].title='آماده‌سازی';story.scenes[0].action='تخم‌مرغ برداشته می‌شود';
