@@ -238,7 +238,7 @@ function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
     const valid=constraints.every(c=>Math.hypot(c.point.x+shift.x-c.center.x,c.point.y+shift.y-c.center.y)<=c.radius+0.75);
     if(!valid)throw Error('دو دست نمی‌توانند هم‌زمان به نقاط گرفتن «'+entity.name+'» برسند؛ NAVI باید فاصله دو دست، محل تماس و زمان گرفتن را در صحنه '+scene.id+' هماهنگ کند.');
     const maxCorrection=Math.max(...constraints.map(c=>Math.max(120,c.radius*.85)));
-    if(Math.hypot(shift.x,shift.y)>maxCorrection)throw Error('محل «'+entity.name+'» برای گرفتن طبیعی بیش از حد دور است؛ NAVI باید جای شیء و مسیر نزدیک‌شدن دست‌ها را اصلاح کند.');
+    if(Math.hypot(shift.x,shift.y)>maxCorrection)throw Error('نقطه گرفتن «'+entity.name+'» خارج از برد دست است و برای رسیدن طبیعی بیش از حد دور است؛ NAVI باید جای شیء و مسیر نزدیک‌شدن دست‌ها را اصلاح کند.');
     solved.push({t:time,shift});
    }
    // Interpolate the correction before/after contact so the object approaches
