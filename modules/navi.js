@@ -54,6 +54,92 @@ const NAVI_PROCESS_REVIEW_RESPONSE_SCHEMA = {
   required: ["schema", "verdict", "issues"]
 };
 
+const NAVI_VISUAL_SCENE_PLAN_SCHEMA = "nava.visual.scene-plan.v1";
+export function buildNaviVisualScenePlanResponseSchema() {
+  const point = {
+    type: "OBJECT",
+    properties: {
+      x: { type: "NUMBER" }, y: { type: "NUMBER" },
+      width: { type: "NUMBER" }, height: { type: "NUMBER" }
+    },
+    required: ["x", "y", "width", "height"]
+  };
+  return {
+    type: "OBJECT",
+    properties: {
+      schema: { type: "STRING", enum: [NAVI_VISUAL_SCENE_PLAN_SCHEMA] },
+      subject: { type: "STRING" },
+      action: {
+        type: "OBJECT",
+        properties: { actor: { type: "STRING" }, verb: { type: "STRING" }, target: { type: "STRING" } },
+        required: ["actor", "verb", "target"]
+      },
+      composition: {
+        type: "OBJECT",
+        properties: { viewpoint: { type: "STRING" }, background: { type: "STRING" }, lighting: { type: "STRING" } },
+        required: ["viewpoint", "background", "lighting"]
+      },
+      requiredAssets: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: { name: { type: "STRING" }, kind: { type: "STRING" }, reason: { type: "STRING" } },
+          required: ["name", "kind", "reason"]
+        }
+      },
+      entities: {
+        type: "ARRAY",
+        minItems: 2,
+        maxItems: 16,
+        items: {
+          type: "OBJECT",
+          properties: {
+            id: { type: "STRING" }, name: { type: "STRING" }, kind: { type: "STRING" },
+            visualDescription: { type: "STRING" }, position: point,
+            depth: { type: "STRING", enum: ["background", "back", "middle", "front"] },
+            storyboardRole: { type: "STRING" },
+            spatial: {
+              type: "OBJECT",
+              properties: { placement: { type: "STRING" }, orientation: { type: "STRING" }, reason: { type: "STRING" } },
+              required: ["placement", "orientation", "reason"]
+            },
+            supportId: { type: "STRING", nullable: true },
+            supportPoint: {
+              type: "OBJECT", nullable: true,
+              properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" } },
+              required: ["x", "y"]
+            },
+            parts: { type: "ARRAY", items: { type: "STRING" } },
+            character: { type: "OBJECT" }
+          },
+          required: ["id", "name", "kind", "visualDescription", "position", "depth"]
+        }
+      },
+      relations: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            subject: { type: "STRING" }, relation: { type: "STRING" },
+            object: { type: "STRING" }, meaning: { type: "STRING" }
+          },
+          required: ["subject", "relation", "object", "meaning"]
+        }
+      }
+    },
+    required: ["schema", "subject", "action", "composition", "requiredAssets", "entities", "relations"]
+  };
+}
+
+function isNaviVisualScenePlanRequest(contents) {
+  const text = (Array.isArray(contents) ? contents : [])
+    .flatMap(item => Array.isArray(item?.parts) ? item.parts : [])
+    .map(part => typeof part?.text === "string" ? part.text : "")
+    .join("\\n");
+  return /schema=nava\\.visual\\.scene-plan\\.v1/.test(text) &&
+    !/NAVI_(?:PROCESS|SPATIAL|STORYBOARD)_/.test(text);
+}
+
 // Only called for the owner-only, isolated process-review stage.
 export function buildNaviProcessReviewInstruction() {
   return [
@@ -3097,7 +3183,7 @@ async function requestGeminiModel({
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
               maxOutputTokens: videoPlan ? 16384 : storyboardMotionSceneIds ? 16384 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: canvasCode ? "text/plain" : "application/json",
-              ...(processReview ? { responseSchema: NAVI_PROCESS_REVIEW_RESPONSE_SCHEMA } : processRevisionSceneIds ? { responseSchema: buildNaviProcessRevisionResponseSchema(processRevisionSceneIds) } : storyboardMotionSceneIds ? { responseSchema: buildNaviStoryboardMotionResponseSchema(storyboardMotionSceneIds) } : spatialRevisionEntityIds ? { responseSchema: buildNaviSpatialRevisionResponseSchema(spatialRevisionEntityIds) } : storyboardSpatialReview ? { responseSchema: NAVI_STORYBOARD_SPATIAL_REVIEW_RESPONSE_SCHEMA } : {})
+              ...(processReview ? { responseSchema: NAVI_PROCESS_REVIEW_RESPONSE_SCHEMA } : processRevisionSceneIds ? { responseSchema: buildNaviProcessRevisionResponseSchema(processRevisionSceneIds) } : storyboardMotionSceneIds ? { responseSchema: buildNaviStoryboardMotionResponseSchema(storyboardMotionSceneIds) } : spatialRevisionEntityIds ? { responseSchema: buildNaviSpatialRevisionResponseSchema(spatialRevisionEntityIds) } : storyboardSpatialReview ? { responseSchema: NAVI_STORYBOARD_SPATIAL_REVIEW_RESPONSE_SCHEMA } : isNaviVisualScenePlanRequest(contents) ? { responseSchema: buildNaviVisualScenePlanResponseSchema() } : {})
             }
           }),
           signal: controller.signal
