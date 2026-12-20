@@ -1860,16 +1860,18 @@ function extractStoryboardMotion(value,depth=0){
 }
 function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
  return [
-  'برای هر صحنه فقط حرکت ساده و طبیعی اجزای لازم را با چند نقطه زمانی تعیین کن؛ اجزای ثابت را بدون تغییر نگه دار. مسیر پیچیده دست، مفصل، گرفتن ابزار، اتصال دست به شیء یا محاسبه برد دست لازم نیست. فقط JSON: {"schema":"nava.visual.storyboard-motion.v1","newAssets":[],"scenes":[{"id":"id مرحله","assetMotions":[{"id":"id دارایی","keyframes":[{"t":0,"x":100,"y":100},{"t":1,"x":200,"y":100}],"visualState":"فقط اگر ظاهر تغییر کند","visualDescription":"فقط در صورت تغییر ظاهر، شرح جدید","stateAt":0.5}]}]}',
-  'فقط تغییرات را ثبت کن؛ همه اشیای اولیه از ابتدا حاضر و مستقل هستند و حذف از لیست به معنای باقی ماندن وضعیت نهایی قبلی است. شناسه‌ها را حفظ کن. برای مواد تبدیل‌شده همان id را با visualState جدید استفاده کن؛ برای مصرف یا حذف opacity=0. برای ظاهر جدید شرح شکل و رنگ کوتاه و دقیق و زمان تغییر stateAt بین 0 و 1 بده؛ اگر نسبت طول/عرض عوض می‌شود stateSize={width,height} برای اندازهٔ جدید بده؛ در غیر این صورت این فیلد را حذف کن. نتیجه نهایی باید حداکثر در t=0.85 واضح باشد و تا پایان دیده شود؛ پیش از آن همان ظاهر قبلی دیده می‌شود. newAssets فقط برای پدیده یا جزء واقعاً تازه که وجود نداشته، با id,name,kind=object|effect,visualDescription,position:{x,y,width,height},depth=back|middle|front؛ در ابتدا پنهان است. هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز.',
-  'حرکت را ساده و طبیعی نگه دار؛ برای هر شیء متغیر در صورت نیاز فقط نقطه آغاز و پایان جابه‌جایی را بده. جزئیات دست، مفصل، تماس، گرفتن ابزار، مسیر شانه یا محاسبه برد لازم نیست. ترتیب مراحل و وضعیت ماده اولیه/نتیجه حفظ شود. اجزای ثابت و چیدمان پایه را تغییر نده. اگر شیئی لازم نیست حرکت کند، آن را در assetMotions نیاور.',
-  'حرکت فقط در حد جابه‌جایی ساده اجزای لازم باشد. ورودی‌ها، خروجی نهایی، تکیه‌گاه‌ها و ترکیب‌بندی فضاییِ تأییدشده حفظ شوند؛ حرکت نباید چیدمان پایه یا اجزای ثابت را بازنویسی کند. هیچ مسیر دست، مفصل، گرفتن یا اتصال فیزیکی تولید نکن.',
-  'PROCESS: '+JSON.stringify(story.process),
-  'موجودی مستقل: '+JSON.stringify(sprites.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualState:e.visualState,visualDescription:String(e.visualDescription).slice(0,95),supportId:e.supportId,supportPoint:e.supportPoint}))),
-  'روابط: '+JSON.stringify(basePlan.relations.map(r=>({subject:r.subject,relation:r.relation,object:r.object}))),
-  
-  'مراحل: '+JSON.stringify(story.scenes.map(s=>({id:s.id,action:String(s.action).slice(0,250),visualPrompt:String(s.visualPrompt).slice(0,330)})))
- ].join('\n');
+  'همه صحنه‌ها را فقط از روی نقشه پایه تأییدشده کارگردانی حرکت کن؛ تصویر پایه، محیط، شخصیت‌ها، شناسه‌ها و مختصات آغازین قفل هستند. فقط JSON با schema=nava.visual.storyboard-motion.v1 برگردان.',
+  'ساختار هر صحنه: {"id":"شناسه مرحله","assetMotions":[{"id":"شناسه شیء","keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100}],"visualState":"وضعیت جدید در صورت تغییر","visualDescription":"توصیف ظاهر جدید","stateAt":0.5}],"actorMotions":[{"actorId":"شناسه شخصیت","leftHand":[{"t":0,"x":100,"y":100},{"t":0.5,"x":200,"y":200}],"rightHand":[]}],"grips":[{"actorId":"شناسه شخصیت","hand":"rightHand","assetId":"شناسه ابزار","u":0,"v":0,"start":0.2,"end":0.8}]}]. هر صحنه باید هر سه آرایه را داشته باشد؛ اگر چیزی حرکت نمی‌کند آرایه خالی باشد.',
+  'حرکت واقعی و قابل فهم بساز، نه لرزش یا زوم تزئینی: نزدیک‌شدن دست به ابزار، گرفتن، انجام کنش، رهاکردن و برگشت طبیعی. مسیر دست در actorMotions مختصات مطلق روی بوم 1000×1000 است و ۲ تا ۶ نقطه با زمان صعودی t بین صفر و یک دارد. بدن، سر، پاها و جای شخصیت را جابه‌جا نکن؛ فقط دست‌ها حرکت کنند.',
+  'وقتی دست ابزار را می‌گیرد، یک grip با actorId، hand، assetId، u و v و start/end ثبت کن. u و v نقطه واقعی تماس روی شیء نسبت به مرکز آن و بین -0.5 تا 0.5 هستند. در طول بازه grip، موتور دست را دقیقاً به همان نقطه متحرک متصل می‌کند؛ مسیر دست قبل از start و بعد از end را در actorMotions بنویس. ابزار فقط در بازه گرفتن حرکت می‌کند و در بقیه زمان روی تکیه‌گاه خودش می‌ماند.',
+  'ابزار و ماده فقط وقتی حرکت کنند که کنش واقعی نیاز دارد. تکیه‌گاه‌ها، اجاق، میز، ماهیتابه، محیط و سایر اجزای ثابت نباید جابه‌جا، چرخانده، بزرگ یا کوچک شوند. ابزار را در هوا رها نکن؛ در پایان کنش آن را روی سطح معتبر قرار بده. حرکت مواد را مرحله‌به‌مرحله نشان بده و تغییر visualState را در همان زمان واقعی ثبت کن.',
+  'مسیر هر شیء با keyframes و مرکز آن x,y تعریف می‌شود؛ مقادیر opacity بین 0 و 1، scale بین 0.25 و 2 و rotation بین -180 و 180 هستند. برای ظاهر جدید stateAt را تعیین کن. خروجی نهایی باید حداکثر در t=0.85 واضح باشد و تا پایان باقی بماند. newAssets فقط برای جزء واقعاً تازه است و در آغاز پنهان خواهد بود.',
+  'در مرز دو صحنه، موقعیت نهایی دست و اشیا باید پیوسته باشد؛ هیچ پرش ناگهانی یا بازگشت بی‌دلیل به نقطه شروع نداشته باش. شناسه‌ها، ترتیب مراحل و وضعیت ماده اولیه/خروجی را حفظ کن.',
+  'موجودی مستقل: '+JSON.stringify(sprites.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualState:e.visualState,visualDescription:String(e.visualDescription).slice(0,120),supportId:e.supportId,supportPoint:e.supportPoint}))),
+  'نقاط مفصل و برد دست شخصیت‌ها: '+JSON.stringify(rigs.map(r=>({actorId:r.actorId,leftShoulder:r.leftShoulder,rightShoulder:r.rightShoulder,restHands:r.restHands,maxReach:r.maxReach}))),
+  'روابط فضایی تأییدشده: '+JSON.stringify(basePlan.relations.map(r=>({subject:r.subject,relation:r.relation,object:r.object}))),
+  'تحلیل ورودی و خروجی و مراحل: '+JSON.stringify({process:story.process,scenes:story.scenes.map(s=>({id:s.id,action:String(s.action).slice(0,250),visualPrompt:String(s.visualPrompt).slice(0,300)}))})
+ ].join('\\n');
 }
 async function requestStoryboardSequence(story,baseAsset,auth,visualFeedback=null,previousMotion=null){
  const rigs=lockedStoryBase.humans.filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(StoryMotion.rigAnchors);
@@ -1883,7 +1885,7 @@ async function requestStoryboardSequence(story,baseAsset,auth,visualFeedback=nul
    visualFeedback?'NAVI_MOTION_REPAIR: بازبینی تصاویر واقعی ایراد حرکت یا نتیجه را پیدا کرد. نقشه پایه قفل‌شده و موجودی ثابت بمانند؛ فقط مسیر، زمان، وضعیت، اتصال و دیدپذیری را طبق تحلیل اصلاح کن. خطای بازبینی: '+String(visualFeedback.message||visualFeedback).slice(0,700): '',
    'خروجی قبلی از اعتبارسنجی عبور نکرد. فقط نقشه حرکت کامل با schema=nava.visual.storyboard-motion.v1 را از نو بساز؛ این دستور هرگز به معنی بازسازی یا تغییر نقشه پایه nava.visual.scene-plan.v1 نیست. همه اجزاء و شناسه‌های پایه عیناً ثابت‌اند. patch ناقص یا حذف صحنه ممنوع است.',
    'فیلد scenes باید دقیقاً '+sceneIds.length+' عضو داشته باشد؛ هر شناسه دقیقاً یک‌بار و دقیقاً با همین ترتیب: '+JSON.stringify(sceneIds),
-   'برای هر صحنه فقط assetMotions را در صورت نیاز برگردان. actorMotions و grips نساز. شناسه‌ها، ترتیب صحنه‌ها، موجودی و تمام اشیای ثابت حفظ شوند.',
+   'برای هر صحنه assetMotions و actorMotions و grips را با ساختار کامل برگردان؛ مسیر دست‌ها و بازه گرفتن ابزار باید هماهنگ باشند. شناسه‌ها، ترتیب صحنه‌ها و اجزای ثابت حفظ شوند.',
    'خطای اعتبارسنجی قبلی: '+String(error?.message||'نقشه ناقص بود').slice(0,420),
    'فقط یک JSON کامل با schema=nava.visual.storyboard-motion.v1 برگردان. هیچ توضیح، Markdown یا متن قبل و بعد از JSON ننویس.'
   ].join('\n');
