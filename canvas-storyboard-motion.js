@@ -104,8 +104,8 @@ function rigAnchors(r){
  const world=(x,y)=>({x:r.x+x*r.fit*2,y:r.y+y*r.fit*2});
  const restHand=(side)=>{
   let x,y;
-  if(a.pose==='sit'){x=profile?torsoCenter+dir*body*.30+side*2*w:a.x+side*body*.30;y=hip-7*h;}
-  else{x=profile?a.x+dir*body*(side<0?-.30:.38):a.x+side*body*(side<0?.55:.58);y=sy+31*w;}
+  if(a.pose==='sit'){x=profile?a.x+dir*body*.40+side*3*w:a.x+side*body*.30;y=hip-7*h;}
+  else{const swing=moving?Math.sin(phase):0,wave=a.pose==='wave',armWave=wave?Math.sin(r.time*12)*.35:0;x=profile?a.x+dir*body*(side<0?-.30:.38):a.x+side*body*(side<0?.55:.58)+(side<0&&moving?-swing*10:side>0&&wave?22:0);y=sy+31*w+(side<0&&moving?swing*5:side>0&&wave?-25-armWave*18:0);}
   return world(x,y);
  };
  return {actorId:r.id,leftShoulder:world(torsoCenter-offset,sy),rightShoulder:world(torsoCenter+offset,sy),restHands:{leftHand:restHand(-1),rightHand:restHand(1)},maxReach:(torso*.86-.01)*r.fit*2,pose:a.pose,profile:a.profile};
@@ -231,6 +231,16 @@ function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
    result[hand]=points.sort((a,b)=>a.t-b.t);
    actorMotions.set(g.actorId,result);
   }
+  // Multiple hands may share one object. A later fit must not undo the
+  // earlier hand's verified reach, and a hidden object cannot be held.
+  for(const g of grips){
+   const anchor=anchors.get(g.actorId),entity=byId.get(g.assetId),shoulder=anchor[g.hand==='leftHand'?'leftShoulder':'rightShoulder'];
+   const start=g.start??0,end=g.end??1;
+   for(let i=0;i<=32;i++){
+    const t=start+(end-start)*i/32,p=gripPoint(entity,g,t),pose=sample(entity.motion.keyframes,t);
+    if(pose.opacity<.05||p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach+1)throw Error('اتصال نهایی دست «'+g.hand+'» به «'+entity.name+'» در صحنه '+scene.id+' نامعتبر است؛ زمان گرفتن، محل تماس و مسیر هر دو دست را هماهنگ کن.');
+   }
+  }
   for(const [id,previous] of priorHands){
    const result=actorMotions.get(id)||{actorId:id};
    for(const hand of ['leftHand','rightHand'])if(!result[hand]&&previous[hand])result[hand]=[{...previous[hand].at(-1),t:0}];
@@ -269,14 +279,26 @@ function alphaBounds(canvas,box={x:0,y:0,width:canvas.width,height:canvas.height
  for(let j=0;j<height;j++)for(let i=0;i<width;i++)if(rgba[(j*width+i)*4+3]>16){l=Math.min(l,i);r=Math.max(r,i);t=Math.min(t,j);b=Math.max(b,j);count++;}
  return count?{x:x+l,y:y+t,width:r-l+1,height:b-t+1,count}:null;
 }
+// The transparent gutters, not fill percentage inside a declared object box,
+// distinguish atlas background leakage from a naturally rectangular object.
+function validateAtlasIsolation(atlas,slots){
+ const w=atlas.width,h=atlas.height,allowed=new Uint8Array(w*h),pixels=atlas.getContext('2d').getImageData(0,0,w,h).data;
+ for(const {position:p} of slots){
+  const left=Math.max(0,Math.floor(p.x)-2),right=Math.min(w,Math.ceil(p.x+p.width)+2),top=Math.max(0,Math.floor(p.y)-2),bottom=Math.min(h,Math.ceil(p.y+p.height)+2);
+  for(let y=top;y<bottom;y++)allowed.fill(1,y*w+left,y*w+right);
+ }
+ let outside=0;
+ for(let i=0;i<allowed.length;i++)if(!allowed[i]&&pixels[i*4+3]>16&&++outside>16)throw Error('اطلس در فاصله شفاف بیرون کادر اشیاء پیکسل ناخواسته دارد؛ فقط داخل کادر هر دارایی رسم کن.');
+ return true;
+}
 function cutSprite(atlas,slot){
  const p=slot.position,b=alphaBounds(atlas,p);
  if(!b||b.count<12||b.width<3||b.height<3)throw Error('شیء متغیر در لایه رسم نشده: '+slot.name);
- // Full opaque tile is not a transparent independent asset.
- if(b.count>p.width*p.height*.97)throw Error('پس‌زمینه ناخواسته در لایه شیء: '+slot.name);
- const c=surface(b.width,b.height);c.getContext('2d').drawImage(atlas,b.x,b.y,b.width,b.height,0,0,b.width,b.height);return c;
+ // Preserve the model-authored box including transparent insets. Cropping
+ // the silhouette and stretching it changes normalized grip coordinates.
+ const c=surface(p.width,p.height);c.getContext('2d').drawImage(atlas,p.x,p.y,p.width,p.height,0,0,p.width,p.height);return c;
 }
-function assetKey(e){return JSON.stringify([e.id,e.name,e.visualState||e.visualDescription,e.kind,e.bodyColor||'',e.accentColor||'',e.character||null]);}
+function assetKey(e){return JSON.stringify([e.id,e.name,e.visualState||'',e.visualDescription,e.kind,e.bodyColor||'',e.accentColor||'',e.character||null,e.spatial?.orientation||'',e.position?.width,e.position?.height]);}
 function prepareHuman(spec){
  const c=surface(),ctx=c.getContext('2d');ctx.scale(2,2);
  const actor={...spec.actor,x:250,y:440,scale:1.65,phase:spec.actor.pose==='run'||spec.actor.pose==='walk'?Math.PI/3:0,actionStarted:0};
@@ -290,9 +312,9 @@ function prepareHuman(spec){
 function drawHuman(ctx,rig,motion,t,drift=0){
  const left=sample(motion?.leftHand,t),right=sample(motion?.rightHand,t);
  if(!left&&!right){const b=rig.bounds;ctx.drawImage(rig.canvas,b.x,b.y,b.width,b.height,rig.x+b.x*rig.fit+drift,rig.y+b.y*rig.fit,b.width*rig.fit,b.height*rig.fit);return;}
- const inverse=p=>p&&({x:(p.x-rig.x)/(rig.fit*2),y:(p.y-rig.y)/(rig.fit*2)});
+ const inverse=p=>p&&({x:(p.x-rig.x)/(rig.fit*2),y:(p.y-rig.y)/(rig.fit*2)}),rest=rigAnchors(rig).restHands;
  ctx.save();ctx.translate(rig.x,rig.y);ctx.scale(rig.fit*2,rig.fit*2);
- root.NavaStageHumanRenderer(ctx,{...rig.actor,armTargets:{left:inverse(left),right:inverse(right)}},rig.time,false);
+ root.NavaStageHumanRenderer(ctx,{...rig.actor,armTargets:{left:inverse(left||rest.leftHand),right:inverse(right||rest.rightHand)}},rig.time,false);
  ctx.restore();
 }
 function drawFrame(ctx,base,frame,t,drift=0){
@@ -325,8 +347,7 @@ function drawFrame(ctx,base,frame,t,drift=0){
   if(!p||p.opacity<=0||!image)return;
   const w=box.width*p.scale,h=box.height*p.scale;
   ctx.save();ctx.globalAlpha=p.opacity;ctx.translate(p.x,p.y);ctx.rotate(p.rotation*Math.PI/180);
-  // Atlas cells have the original object's aspect; the cropped asset is
-  // mapped to the planned bounds so grip coordinates and pixels agree.
+  // The complete atlas slot preserves the same normalized box used by grips.
   const fit=base.props?null:Math.min(w/image.width,h/image.height),dw=fit===null?w:image.width*fit,dh=fit===null?h:image.height*fit;
   ctx.drawImage(image,-dw/2,-dh/2,dw,dh);ctx.restore();
  };
@@ -343,7 +364,7 @@ function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,track,sample,atlasLayout,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
+const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);

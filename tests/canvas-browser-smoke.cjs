@@ -58,7 +58,7 @@ async function main(){
       window.reviewCalls=(window.reviewCalls||0)+1;
       const reject=isVisual?window.fixtureRejectVisual>0:window.fixtureRejectPlan>0;
       if(reject){if(isVisual)window.fixtureRejectVisual--;else window.fixtureRejectPlan--;}
-      return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify({schema:'nava.visual.spatial-review.v1',verdict:reject?'revise':'pass',issues:reject?['fixture: object appears suspended']:[]})})};
+      return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify({schema:'nava.visual.spatial-review.v1',verdict:reject?'revise':'pass',repairTarget:reject?(window.fixtureRepairTarget||undefined):undefined,issues:reject?[window.fixtureRepairTarget==='motion'?'fixture: hand and tool are not aligned':'fixture: object appears suspended']:[]})})};
      }
      let out=body.canvasCode?(window.fixtureCodeSequence?window.fixtureCodeSequence[Math.min(window.codeCalls++,window.fixtureCodeSequence.length-1)]:window.fixtureCode):JSON.stringify(window.fixturePlans[Math.min(window.analysisCalls++,window.fixturePlans.length-1)]);
      if(body.canvasCode&&!window.fixtureCodeSequence){
@@ -357,10 +357,10 @@ async function main(){
    movement('step-3',560,650,{visualState:'planted',visualDescription:'a planted seedling',stateAt:.65})
   ]};
   const storyPrompt='یک باغبان در باغ\n۱. نهال را برمی‌دارد.\n۲. آن را به سمت باغچه می‌برد.\n۳. آن را می‌کارد.\nشخصیت و محیط ثابت بمانند.';
-  const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(250,500,130,110,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(750,500,130,110,0,0,Math.PI*2);ctx.fill();';
-  const setupStory=async(failure=null,plans=[missingEntitiesPlan,brokenStoryPlan,fixedPlan,motionPlan])=>evaluate(`(()=>{
+  const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(250,500,220,185,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(750,500,220,185,0,0,Math.PI*2);ctx.fill();';
+  const setupStory=async(failure=null,plans=[missingEntitiesPlan,brokenStoryPlan,fixedPlan,motionPlan],options={})=>evaluate(`(()=>{
    window.fixturePlans=${JSON.stringify(plans)};
-   window.fixtureCodeSequence=${JSON.stringify([background,atlasCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};
+   window.fixtureCodeSequence=${JSON.stringify([background,atlasCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};window.fixtureRejectVisual=${options.rejectVisual||0};window.fixtureRepairTarget=${JSON.stringify(options.repairTarget||null)};
    document.querySelector('#storyPrompt').value=${JSON.stringify(storyPrompt)};
    document.querySelector('#buildStoryboard').click();
   })()`);
@@ -396,6 +396,29 @@ async function main(){
   const video=await evaluate(`(async()=>{const a=document.querySelector('#downloadStoryboardVideo'),v=document.querySelector('#storyboardVideoPreview');if(a.hidden||v.hidden)return {error:document.querySelector('#storyboardVideoStatus').textContent};const b=await(await fetch(a.href)).blob();return {size:b.size,type:b.type,filename:a.download,requests:window.requests.length}})()`);
   assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===8,JSON.stringify(video));
   console.log('PASS real browser: locked timeline video export',video);
+  const atlasCheck=await evaluate(`(()=>{
+   const M=window.NavaStoryboardMotion,a=document.createElement('canvas');a.width=a.height=1000;
+   const c=a.getContext('2d'),slots=[{name:'rectangular worktop',position:{x:100,y:100,width:300,height:180}}];
+   c.fillStyle='#bc8a55';c.fillRect(100,100,300,180);
+   const full=M.validateAtlasIsolation(a,slots),sprite=M.cutSprite(a,slots[0]);
+   c.clearRect(0,0,1000,1000);c.fillRect(110,110,40,50);
+   const inset=M.cutSprite(a,slots[0]);const data=inset.getContext('2d').getImageData(0,0,300,180).data;
+   c.fillRect(500,500,30,30);let rejected=false;try{M.validateAtlasIsolation(a,slots)}catch(_){rejected=true}
+   return {full,w:sprite.width,h:sprite.height,insetWidth:inset.width,insetAlpha:data[3],insideAlpha:data[(20*300+20)*4+3],rejected};
+  })()`);
+  assert.deepEqual(atlasCheck,{full:true,w:300,h:180,insetWidth:300,insetAlpha:0,insideAlpha:255,rejected:true});
+  console.log('PASS real browser: solid rectangular object accepted; transparent grip alignment preserved; stray background rejected');
+  await setupStory(null,[fixedPlan,motionPlan,motionPlan],{rejectVisual:1,repairTarget:'motion'});
+  await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
+  const repairedMovement=await evaluate(`(()=>({frames:document.querySelectorAll('.story-frame').length,codeCalls:window.codeCalls,analysisCalls:window.analysisCalls,disabled:document.querySelector('#makeStoryboardVideo').disabled,motionRepair:window.requests.find(r=>r.message.includes('NAVI_MOTION_REPAIR:'))?.message,status:document.querySelector('#storyboardStatus').textContent}))()`);
+  assert.equal(repairedMovement.frames,3,JSON.stringify(repairedMovement));assert.equal(repairedMovement.codeCalls,2);
+  assert.equal(repairedMovement.analysisCalls,3);assert.equal(repairedMovement.disabled,false);assert.match(repairedMovement.motionRepair,/"grips"/);
+  console.log('PASS real browser: visual grip rejection re-plans only movement and reuses approved base and sprites');
+  await setupStory(null,[fixedPlan,motionPlan,motionPlan,motionPlan],{rejectVisual:3,repairTarget:'motion'});
+  await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
+  const draft=await evaluate(`(()=>({frames:document.querySelectorAll('.story-frame').length,downloads:document.querySelectorAll('.story-frame a[download]').length,codeCalls:window.codeCalls,disabled:document.querySelector('#makeStoryboardVideo').disabled,status:document.querySelector('#storyboardStatus').textContent}))()`);
+  assert.equal(draft.frames,3,JSON.stringify(draft));assert.equal(draft.downloads,0);assert.equal(draft.codeCalls,2);assert.equal(draft.disabled,true);assert.match(draft.status,/هنوز تأیید نشده/);
+  console.log('PASS real browser: unrepaired visual review preserves preview but disables exports');
   // A permanently invalid response must terminate with the precise problem
   // and cannot enter environment drawing or independent image review.
   await setupStory(null,[missingEntitiesPlan]);

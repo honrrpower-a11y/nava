@@ -16,7 +16,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 
 </style></head>
 <body><main>
-<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+<header class="top"><div><div class="eyebrow">NAVA / EXPERIMENTAL DESIGN</div><p class="small" id="designBuild">نسخهٔ طراحی 1095</p><h1>استودیوی طراحی هوشمند NAVI</h1><p>اینجا NAVI باید موضوع را بفهمد، اجزای واقعی آن را انتخاب کند، ترکیب‌بندی بسازد و یک قرارداد تصویری قابل‌اجرا تحویل دهد. موتور Canvas فقط طرح را رسم می‌کند؛ هیچ قالب موضوعی آماده‌ای برای این آزمایش انتخاب نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
 
 <div class="grid">
 <section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
@@ -63,21 +63,22 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </script>
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
-<script src="canvas-composition-brain.js?v=1.4.0"></script>
+<script src="canvas-composition-brain.js?v=1.5.0"></script>
 <script src="canvas-design-pipeline.js"></script>
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js"></script>
+<script src="canvas-storyboard-motion.js?v=1095"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1095';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
 let activeCharacterProfile=null;
+let storyboardApproved=false;
 let videoObjectUrl=null,currentPlan=null,storyboardImageFrames=[],storyboardBaseCanvas=null,storyboardBasePlan=null,storyboardMotionPlan=null,storyboardMotionPatchCanvas=null;
 function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
 async function renderCanvasVideo(animateParts=false){
@@ -302,6 +303,10 @@ function makeAnalysisInstruction(userPrompt,correction=''){return [
 function extractVisualPlan(value,depth=0){
  if(depth>6||value==null)return null;
  if(typeof value==='object'){
+  // A complete, unambiguously shaped scene map sometimes arrives without
+  // its schema label. Restore only that metadata, never invented geometry;
+  // an explicit conflicting schema is still rejected.
+  if(!Object.prototype.hasOwnProperty.call(value,'schema')&&typeof value.subject==='string'&&value.composition&&typeof value.composition==='object'&&Array.isArray(value.entities)&&Array.isArray(value.relations))return {...value,schema:'nava.visual.scene-plan.v1'};
   const own=value.schema==='nava.visual.scene-plan.v1'?value:null;
   if(own&&Array.isArray(own.entities))return own;
   let partial=own;
@@ -347,6 +352,15 @@ function validateVisualPlan(plan){
  }
  if(!plan.composition||typeof plan.composition!=='object')throw new Error('راهبرد ترکیب‌بندی NAVI ناقص است.');
  return plan;
+}
+function validateScenePlanResponse(data){
+ const plan=extractVisualPlan(data);
+ if(plan)return validateVisualPlan(plan);
+ const reply=data?.reply??data;
+ let parsed=reply;
+ if(typeof reply==='string')try{parsed=JSON.parse(reply.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''))}catch(_){parsed=null;}
+ const info=parsed&&typeof parsed==='object'?'schema دریافتی: '+String(parsed.schema||'نامشخص').slice(0,100)+'، کلیدها: '+Object.keys(parsed).slice(0,12).join(', '):'پاسخ JSON قابل استخراج نبود؛ طول پاسخ: '+String(typeof reply==='string'?reply.length:0);
+ try{return validateVisualPlan(plan)}catch(error){error.message+=' ['+info+']';throw error;}
 }
 // Send the real response and exact failure back to the model. A full-plan
 // repair may add missing independent entities, unlike a spatial-only repair.
@@ -401,16 +415,19 @@ function fitSpatialMessage(head,label,projection){
 }
 // The same isolated NAVI reviewer evaluates both the plan and the actual
 // pixels. An invalid or negative verdict is never treated as approval.
-async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null){
+async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,samples=null){
  const visual=canvases.length>0;
  const projection={subject:plan.subject,action:plan.action,composition:plan.composition,entities:plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,visualDescription:String(e.visualDescription||'').slice(0,160),character:e.character?{pose:e.character.pose,profile:e.character.profile,seat:e.character.seat}:undefined})),relations:plan.relations};
  const head=[
   'NAVI_SPATIAL_REVIEW: تو بازبین مستقل صحنه هستی. خودت با فهم موضوع اصلی و عملکرد واقعی اشیاء، نه بر اساس مثال یا قالب ثابت، سازگاری فضایی را بررسی کن.',
   visual?'تصاویر پیوست، خروجی واقعی رندر هستند. از روی پیکسل‌ها بررسی کن؛ به صرف درست بودن نقشه تأیید نکن. اولین نما، نمای پایه و نماهای بعدی، نمونه صحنه‌های متوالی هستند. اگر یک پیوست دو نما دارد، آن‌ها را از چپ به راست و سپس پیوست بعدی بررسی کن. اگر تصویری قابل بررسی نیست تأیید نکن.':'هنوز تصویر رسم نشده؛ فقط خود نقشه را با موضوع، هندسه و روابط بررسی کن. ادعای مشاهده تصویر نکن.',
+  story&&!visual?'مرحله BASE ONLY: این فقط وضعیت آغازین است؛ هنوز نقشه حرکت، دست‌های متحرک و صحنه‌های بعدی وجود ندارند. فقط هندسه، جهت و قابلیت دسترسی در وضعیت آغازین را بسنج. ایراد مربوط به تعامل دست در مرحله‌های آینده را در این مرحله گزارش نکن؛ بعد از رندر نمونه‌های حرکت بازبینی می‌شوند.':'',
+  story&&visual?'مرحله RENDERED MOTION: فقط نماها و لحظه‌های واقعاً پیوست‌شده را بسنج، نه وضعیت‌های دیده‌نشده. repairTarget=motion برای ایراد زمان/دست/نقطه گرفتن/مسیر، assets برای ظاهر و جهت یا شکل دارایی رسم‌شده، base برای خطای خود چیدمان بنیادین (مثلاً دوربین، اتکا یا جای ثابت). اگر اصلاح حرکت کافی است base انتخاب نکن.':'',
   'وجود اجزای لازم، تکیه‌گاه و تماس فیزیکی، جهت عملکردی هر جزء نسبت به جاذبه و دوربین، سازگاری پرسپکتیو، مقیاس، انسداد چهره/کنش و دسترسی طبیعی به هدف را بررسی کن. آزادی حرکت یا تعلیق را فقط اگر موضوع یا فیزیک آن توجیه می‌کند بپذیر. جهت و زاویه درخواستی کاربر را حفظ کن. اگر حتی یک ناسازگاری مهم هست، revise و ایراد مشخص با نام/id اجزاء و اصلاح موردنیاز بده. اگر تمام موارد مهم سازگارند pass و issues خالی بده.',
-  'فقط JSON معتبر: {"schema":"nava.visual.spatial-review.v1","verdict":"pass|revise","issues":["شرح کوتاه ایراد و اصلاح لازم"]}. هیچ توضیح دیگری برنگردان.',
+  'فقط JSON معتبر: {"schema":"nava.visual.spatial-review.v1","verdict":"pass|revise","repairTarget":"base|motion|assets","assetIds":[],"issues":["شرح کوتاه ایراد با id صحنه و دارایی و اصلاح لازم"]}. repairTarget و assetIds برای revise صحنه‌های رندرشده؛ pass با issues خالی. هیچ توضیح دیگری برنگردان.',
   'موضوع: '+String(userPrompt).slice(0,1000),
-  story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,180)}))):''
+  story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,180)}))):'',
+  samples?'نمونه‌های واقعی به ترتیب تصاویر (زمان و نقاط گرفتن): '+JSON.stringify(samples):''
  ].filter(Boolean).join('\n');
  const message=fitSpatialMessage(head,'نقشه: ',projection);
  // Up to three attachments: the vision fallback supports only three images.
@@ -459,7 +476,16 @@ async function approveSpatialPlan(plan,auth,userPrompt,story=null){
  plan=brain.normalizeSpatialPlan(plan);
  try{brain.validateSpatialPlan(plan);}
  catch(error){plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);}
- await requestSpatialReview(plan,auth,userPrompt,[],story);
+ try{await requestSpatialReview(plan,auth,userPrompt,[],story);}
+ catch(error){
+  if(!story||!error.spatialRejected)throw error;
+  // A valid base map that fails semantic review is repaired in place. Do
+  // not throw away the complete inventory and request a different schema.
+  try{
+   plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);
+   await requestSpatialReview(plan,auth,userPrompt,[],story);
+  }catch(revisionError){revisionError.baseReviewStage=true;throw revisionError;}
+ }
  return {...plan,spatialReviewed:true};
 }
 async function requestNaviAnalysis(userPrompt,auth,qualityCorrection='',animalPrompt=null){
@@ -472,7 +498,7 @@ async function requestNaviAnalysis(userPrompt,auth,qualityCorrection='',animalPr
   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست موضوع را تجزیه کند.');
   try{
-   const validated=validateVisualPlan(extractVisualPlan(data));
+   const validated=validateScenePlanResponse(data);
    const animalSafePlan=reconcileAnimalPlan(validated,animalPrompt===null?userPrompt:animalPrompt);
    const posed=reconcileHumanIdentity(reconcileHumanPoses(animalSafePlan,animalPrompt===null?userPrompt:animalPrompt),animalPrompt===null?userPrompt:animalPrompt);
    const normalized=animalPrompt===null?reconcileAnimalAppearance(posed):enlargeAnimalBoxes(reconcileAnimalAppearance(posed,animalPrompt),animalPrompt);
@@ -1168,7 +1194,7 @@ async function exportStoryboardWebM(alternate,progress){
 function setStoryboardMotionStatus(message,kind=''){storyboardMotionStatus.textContent=message;storyboardMotionStatus.className='status '+kind}
 function setStoryboardVideoStatus(message,kind=''){storyboardVideoStatus.textContent=message;storyboardVideoStatus.className='status '+kind}
 async function renderStoryboardVideo(animateChef=false){
- if(storyboardImageFrames.length<2||!lockedStoryBase){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
+ if(!storyboardApproved||storyboardImageFrames.length<2||!lockedStoryBase){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
  if(storyboardEncoding)return;
  storyboardEncoding=true;stopTimeline();buildStoryboard.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;
  const statusFn=animateChef?setStoryboardMotionStatus:setStoryboardVideoStatus;
@@ -1517,7 +1543,7 @@ function addStoryboardFrame(scene,index,imageUrl,motionFrame){
  const description=document.createElement('p');description.textContent=scene.action;
  const link=document.createElement('a');link.href=imageUrl;link.download='navi-story-scene-'+(index+1)+'.png';link.textContent='ذخیره این صحنه PNG';
  const jump=document.createElement('button');jump.className='secondary';jump.type='button';jump.textContent='مشاهده در تایم‌لاین';jump.onclick=()=>{stopTimeline();timelineTime=storyboardImageFrames.findIndex(f=>f.index===index)*StoryMotion.SECONDS;updateTimeline();};
- card.append(image,heading,description,jump,link);storyboardFrames.append(card);updateTimeline();
+ card.append(image,heading,description,jump);if(storyboardApproved)card.append(link);storyboardFrames.append(card);updateTimeline();
 }
 
 function handMotionPlanContext(plan){
@@ -1621,13 +1647,13 @@ async function requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection=
   if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw naviRequestError(response,data,'نقشه پایه NAVI ناموفق بود.');
   try{
-    const rawPlan=validateVisualPlan(extractVisualPlan(data));
+    const rawPlan=validateScenePlanResponse(data);
     validateStoryboardInventory(story,rawPlan);
     validateStoryboardCamera(rawPlan,userPrompt);
     const animalSafePlan=reconcileAnimalPlan(rawPlan,userPrompt);
     const plan={...reconcileHumanIdentity(reconcileHumanPoses(enlargeAnimalBoxes(reconcileAnimalAppearance(animalSafePlan,userPrompt),userPrompt),userPrompt),userPrompt),storyboard:true};
     return await approveSpatialPlan(plan,auth,userPrompt,story);
-  }catch(e){if(e.providerLimited)throw e;error=e;rejectedResponse=data;}
+  }catch(e){if(e.providerLimited)throw e;if(e.baseReviewStage)throw Error('اصلاح بازبینی نقشه پایه هنوز تأیید نشد: '+e.message);error=e;rejectedResponse=data;}
  }
  throw Error('نقشه پایه معتبر ساخته نشد: '+error?.message);
 }
@@ -1641,9 +1667,9 @@ function makeStoryboardEnvironmentInstruction(plan,sprites){
   characterRendererContract()
  ].join('\n');
 }
-async function renderStoryboardBaseWithRetry(story,auth,userPrompt,visualCorrection=''){
+async function renderStoryboardBaseWithRetry(story,auth,userPrompt,visualCorrection='',reviewedBase=null){
  setStoryboardStatus('در حال تحلیل یک‌باره نقشه و موجودی پایه...');
- const basePlan=await requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection);
+ const basePlan=reviewedBase||await requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection);
  let lastError=null,lastStage='رسم محیط ثابت';
  for(let attempt=0;attempt<2;attempt++){
   setStoryboardStatus('در حال رسم محیط ثابت'+(attempt?' — اصلاح':'')+'...');
@@ -1688,42 +1714,47 @@ function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
   'مراحل: '+JSON.stringify(story.scenes.map(s=>({id:s.id,action:String(s.action).slice(0,250),visualPrompt:String(s.visualPrompt).slice(0,330)})))
  ].join('\n');
 }
-async function requestStoryboardSequence(story,baseAsset,auth){
+async function requestStoryboardSequence(story,baseAsset,auth,visualFeedback=null,previousMotion=null){
  const rigs=lockedStoryBase.humans.filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(StoryMotion.rigAnchors);
  const sceneIds=story.scenes.map(s=>s.id);
  const instruction=makeStoryboardMotionInstruction(story,baseAsset.sprites,rigs,baseAsset.plan);
- let error=null;
+ let error=null,lastRaw=previousMotion;
  // A correction is a complete regeneration, never a one-scene patch. The
  // validator is the authority: no partial map may reach rendering.
  for(let attempt=0;attempt<3;attempt++){
-  const repair=attempt===0?'':[
+  const repair=attempt===0&&!visualFeedback?'':[
+   visualFeedback?'NAVI_MOTION_REPAIR: بازبینی تصاویر واقعی ایراد حرکت را پیدا کرد. همان تصویر پایه، محیط، شخصیت‌ها و موجودی ثابت حفظ می‌شوند؛ مسیرهای دست و اشیاء، زمان تماس، محل گرفتن و تراز را خودت اصلاح کن. خطای بازبینی: '+String(visualFeedback.message||visualFeedback).slice(0,700):'',
    'خروجی قبلی از اعتبارسنجی عبور نکرد. این بار نقشه را از ابتدا و به‌صورت کامل بازتولید کن؛ پاسخ اصلاح موضعی، patch یا فقط صحنه مشکل‌دار ممنوع است.',
    'فیلد scenes باید دقیقاً '+sceneIds.length+' عضو داشته باشد؛ هر شناسه دقیقاً یک‌بار و دقیقاً با همین ترتیب: '+JSON.stringify(sceneIds),
    'برای تک‌تک صحنه‌ها هر سه آرایه assetMotions و actorMotions و grips را حتی اگر خالی هستند برگردان. شناسه‌ها و ترتیب صحنه‌ها را تغییر نده. همه اشیای ثابت در تمام فریم‌ها حفظ شوند.',
    'خطای اعتبارسنجی قبلی: '+String(error?.message||'نقشه ناقص بود').slice(0,420),
    'فقط یک JSON کامل با schema=nava.visual.storyboard-motion.v1 برگردان. هیچ توضیح، Markdown یا متن قبل و بعد از JSON ننویس.'
   ].join('\n');
-  const message=instruction+(repair?'\n\n'+repair:'');
+  const head=instruction+(repair?'\n\n'+repair:'');
+  const label='\nنقشه حرکت قبلی خودت (داده برای بازبینی): ';
+  const rawText=lastRaw==null?'':typeof lastRaw==='string'?lastRaw:JSON.stringify(lastRaw);
+  const remaining=11800-head.length-label.length;
+  const message=head+(repair&&rawText&&remaining>100?label+rawText.slice(0,remaining):'');
   if(message.length>11800)throw Error('دستور بازسازی نقشه حرکت بیش از ظرفیت پیام است.');
   if(attempt>0)setStoryboardStatus('نقشه حرکت ناقص بود؛ NAVI در حال بازسازی کامل همه '+sceneIds.length+' صحنه از ابتدا ('+attempt+'/2)...');
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه حرکت خوانده نشد.')}
   if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
   if(!response.ok||!data.success)throw naviRequestError(response,data,'تحلیل حرکت توالی ناموفق بود.');
-  try{return StoryMotion.validateSequence(extractStoryboardMotion(data),baseAsset.plan,baseAsset.sprites,rigs,sceneIds);}
-  catch(e){error=e;}
+  try{const raw=extractStoryboardMotion(data);return {...StoryMotion.validateSequence(raw,baseAsset.plan,baseAsset.sprites,rigs,sceneIds),rawMotion:raw};}
+  catch(e){error=e;lastRaw=data.reply??data;}
  }
  throw Error('NAVI پس از دو بازسازی کامل هنوز نقشه همه صحنه‌ها را معتبر تحویل نداد: '+error?.message);
 }
 function makeStoryboardOverlayInstruction(slots){
  return [
   'یک اطلس اشیای مستقل و شفاف Canvas در اندازه 1000×1000 تولید کن؛ فقط JavaScript اجرایی برگردان. ctx, canvas, width, height آماده‌اند.',
-  'هر دارایی را فقط داخل کادر position خودش، با همان نسبت طول به عرض و تمام جزئیات شکل و وضعیت بنویس؛ کادر را با پس‌زمینه پر نکن. هیچ زمین، پس‌زمینه، انسان، دست یا بازو نکش. اشیای مشابه با وضعیت متفاوت خانه مستقل دارند. شکل کامل و نامتقارن واقعی، گرادیان و بزیه، جزئیات و نور سازگار. از تمام کادر برای شکل واقعی و تناسب آن استفاده کن.',
+  'هر دارایی را فقط داخل کادر position خودش، با همان نسبت طول به عرض و تمام جزئیات شکل و وضعیت بنویس؛ کادر را با پس‌زمینه پر نکن؛ یک جسم واقعاً مستطیلی می‌تواند تمام کادر خودش را پر کند، ولی فاصله میان کادرها و بیرون کادرها باید شفاف بماند. هیچ زمین، پس‌زمینه، انسان، دست یا بازو نکش. اشیای مشابه با وضعیت متفاوت خانه مستقل دارند. شکل کامل و نامتقارن واقعی، گرادیان و بزیه، جزئیات و نور سازگار. از تمام کادر برای شکل واقعی و تناسب آن استفاده کن.',
   'جهت واقعی و زاویه سطح هر دارایی را مطابق spatial.orientation حفظ کن؛ کادر اطلس فقط محل ذخیره است و زاویه دوربین را تغییر نمی‌دهد.',
   'فقط دارایی‌ها: '+JSON.stringify(slots.map(({id,name,kind,visualState,visualDescription,position,spatial})=>({id,name,kind,visualState,visualDescription:String(visualDescription).slice(0,220),position,spatial})))
  ].join('\n');
 }
-async function prepareStoryboardAtlas(sequence,auth){
+async function prepareStoryboardAtlas(sequence,auth,visualFeedback=null){
  const missing=sequence.assets.filter(e=>!storyAssets.has(StoryMotion.assetKey(e)));
  for(let offset=0;offset<missing.length;offset+=8){
   const batch=missing.slice(offset,offset+8),slots=StoryMotion.atlasLayout(batch).map(({motion,...e})=>e);
@@ -1732,7 +1763,8 @@ async function prepareStoryboardAtlas(sequence,auth){
    const atlas=document.createElement('canvas');atlas.width=atlas.height=1000;
    try{
     const atlasPlan={entities:slots},objects=slots.filter(e=>!isAnimalEntity(e));
-    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>objects.length?requestCanvasCode(makeStoryboardOverlayInstruction(objects)+(error?'\nاصلاح اطلس: '+String(error.message).slice(0,240):''),auth,true):'ctx.clearRect(0,0,width,height)',validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:[],allowSparse:true})});
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>objects.length?requestCanvasCode(makeStoryboardOverlayInstruction(objects)+(visualFeedback?'\nاصلاح بازبینی ظاهر: '+String(visualFeedback.message||visualFeedback).slice(0,500):'')+(error?'\nاصلاح اطلس: '+String(error.message).slice(0,240):''),auth,true):'ctx.clearRect(0,0,width,height)',validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:[],allowSparse:true})});
+    StoryMotion.validateAtlasIsolation(atlas,slots);
     const images=slots.map((slot,i)=>[StoryMotion.assetKey(batch[i]),StoryMotion.cutSprite(atlas,slot)]);
     for(const [key,image] of images)storyAssets.set(key,image);
     error=null;break;
@@ -1754,66 +1786,89 @@ buildStoryboard.addEventListener('click',async()=>{
  if(!rawPrompt){setStoryboardStatus('اول یک اتفاق چندمرحله‌ای بنویس.','error');return}
  const userPrompt=withCharacterIdentity(rawPrompt);
  const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
- stopTimeline();timeline.hidden=true;timelineTime=0;lockedStoryBase=null;storyAssets=new Map();
+ stopTimeline();timeline.hidden=true;timelineTime=0;lockedStoryBase=null;storyAssets=new Map();storyboardApproved=false;
  buildStoryboard.disabled=true;design.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;storyboardBaseCanvas=null;storyboardBackgroundCanvas=null;storyboardCharacterCanvas=null;storyboardBasePlan=null;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;storyboardImageFrames=[];storyboardVideoPreview.hidden=true;downloadStoryboardVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;downloadStoryboardMotionVideo.hidden=true;storyboardFrames.replaceChildren();storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');storyboardContract.textContent='در انتظار تحلیل داستانی NAVI...';if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=null;
  if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=null;
  setStoryboardMotionStatus('ابتدا صحنه‌ها را بساز و ویدیوی اصلی را ترکیب کن.');
+ let lastDraft=null;
+ const lockBase=async baseAsset=>{
+  const separated=await renderStoryboardCharacterLayers(baseAsset.plan,baseAsset.canvas);
+  lockedStoryBase={environment:separated.background,foreground:separated.character,humans:separated.humans};
+  storyboardBasePlan=baseAsset.plan;storyboardBackgroundCanvas=separated.background;storyboardCharacterCanvas=separated.character;
+ };
+ const showDraft=(draft,approved,error=null)=>{
+  storyboardApproved=approved;lockedStoryBase=draft.lockedBase;storyboardBasePlan=draft.baseAsset.plan;
+  storyboardBackgroundCanvas=lockedStoryBase.environment;storyboardCharacterCanvas=lockedStoryBase.foreground;
+  storyboardBaseCanvas=draft.preview;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;
+  storyboardBasePreview.src=draft.preview.toDataURL('image/png');storyboardBasePreview.hidden=false;
+  storyboardImageFrames=[];storyboardFrames.replaceChildren();
+  for(const item of draft.candidateFrames)addStoryboardFrame(item.scene,item.index,item.composedCanvas.toDataURL('image/png'),item.frame);
+  storyboardContract.textContent=JSON.stringify({build:DESIGN_BUILD,story:draft.story,basePlan:draft.baseAsset.plan,motionPlan:draft.rawMotion,review:{approved,issue:error?.message||null,repairTarget:error?.repairTarget||null}},null,2);
+  makeStoryboardVideo.disabled=!approved||storyboardImageFrames.length<2;
+ };
  try{
   setStoryboardStatus('مرحله ۱: NAVI در حال تقسیم اتفاق به صحنه‌های متوالی است...');
   const localOutline=StoryMotion.explicitOutline(rawPrompt);
   const story=localOutline?validateStoryboard(localOutline):await requestStoryboardOutline(userPrompt,auth);
   storyboardContract.textContent=JSON.stringify(story,null,2);
-  let visualCorrection='';
-  for(let visualAttempt=0;visualAttempt<2;visualAttempt++){
-  try{
-  const baseAsset=await renderStoryboardBaseWithRetry(story,auth,userPrompt,visualCorrection);
-  storyboardBaseCanvas=baseAsset.canvas;storyboardBasePlan=baseAsset.plan;
-  setStoryboardStatus('در حال قفل هویت و ساخت لایه‌های مستقل شخصیت...');
-  const separated=await renderStoryboardCharacterLayers(baseAsset.plan,baseAsset.canvas);
-  lockedStoryBase={environment:separated.background,foreground:separated.character,humans:separated.humans};
-  storyboardBackgroundCanvas=separated.background;storyboardCharacterCanvas=separated.character;
-  setStoryboardStatus('در حال کارگردانی یک‌جای حرکت همه صحنه‌ها...');
-  const sequence=await requestStoryboardSequence(story,baseAsset,auth);
-  setStoryboardStatus('در حال رسم یک‌باره دارایی‌های مستقل و وضعیت‌های لازم...');
-  await prepareStoryboardAtlas(sequence,auth);
-  lockedStoryBase.props=storyboardFrameAssets(sequence.initial);
-  const separatedPreview=document.createElement('canvas');separatedPreview.width=1000;separatedPreview.height=1000;
-  const separatedContext=separatedPreview.getContext('2d');StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0);
-  const candidateFrames=[];
-  const failedScenes=[];
-  for(let index=0;index<story.scenes.length;index++){
-   const scene=story.scenes[index],motion=sequence.frames[index];
-   const frame={props:storyboardFrameAssets(motion.entities),actorMotions:motion.actorMotions,grips:motion.grips};
+  let baseAsset=await renderStoryboardBaseWithRetry(story,auth,userPrompt);
+  await lockBase(baseAsset);
+  let sequence=null,reviewError=null;
+  for(let visualAttempt=0;visualAttempt<3;visualAttempt++){
+   const target=reviewError?(reviewError.repairTarget||'motion'):null;
+   if(target==='base'){
+    const revised=await requestSpatialRevision(baseAsset.plan,reviewError,auth,userPrompt,story);
+    const approved=await approveSpatialPlan(revised,auth,userPrompt,story);
+    baseAsset=await renderStoryboardBaseWithRetry(story,auth,userPrompt,'',approved);
+    await lockBase(baseAsset);sequence=null;
+   }
+   if(!sequence||target==='motion'){
+    setStoryboardStatus(target==='motion'?'NAVI در حال اصلاح مسیر دست و اشیاء بدون بازسازی نقشه پایه است...':'در حال کارگردانی حرکت همه صحنه‌ها...');
+    sequence=await requestStoryboardSequence(story,baseAsset,auth,target==='motion'?reviewError:null,target==='motion'?sequence?.rawMotion:null);
+   }
+   if(target==='assets'){
+    const ids=new Set(reviewError.assetIds||[]),matched=sequence.assets.filter(e=>ids.has(e.id));
+    for(const entity of matched.length?matched:sequence.assets)storyAssets.delete(StoryMotion.assetKey(entity));
+   }
+   setStoryboardStatus(target==='assets'?'در حال اصلاح ظاهر دارایی‌های مشخص‌شده توسط NAVI...':'در حال آماده‌سازی دارایی‌های مستقل...');
+   await prepareStoryboardAtlas(sequence,auth,target==='assets'?reviewError:null);
+   lockedStoryBase.props=storyboardFrameAssets(sequence.initial);
+   const separatedPreview=document.createElement('canvas');separatedPreview.width=1000;separatedPreview.height=1000;
+   StoryMotion.drawFrame(separatedPreview.getContext('2d'),lockedStoryBase,null,0);
+   const candidateFrames=[],samples=[{scene:'base',t:0}],failedScenes=[];
+   for(let index=0;index<story.scenes.length;index++){
+    const scene=story.scenes[index],motion=sequence.frames[index];
+    const frame={props:storyboardFrameAssets(motion.entities),actorMotions:motion.actorMotions,grips:motion.grips};
+    try{
+     const composedCanvas=document.createElement('canvas');composedCanvas.width=composedCanvas.height=1000;
+     const grip=frame.grips[0],t=grip?Math.max(grip.start??0,Math.min(.65,grip.end??1)):.65;
+     StoryMotion.drawFrame(composedCanvas.getContext('2d'),lockedStoryBase,frame,t);
+     samples.push({scene:scene.id,t,grips:frame.grips.filter(g=>t>=(g.start??0)&&t<=(g.end??1)).map(g=>({actorId:g.actorId,hand:g.hand,assetId:g.assetId,point:StoryMotion.gripPoint(motion.entities.find(e=>e.id===g.assetId),g,t)}))});
+     candidateFrames.push({scene,index,composedCanvas,frame});
+    }catch(error){failedScenes.push({index,title:scene.title,error:error.message||String(error)});}
+   }
+   if(failedScenes.length)throw Error('رندر نمونه صحنه‌ها ناموفق بود: '+failedScenes.map(f=>f.error).join('؛ '));
+   lastDraft={story,baseAsset,lockedBase:{...lockedStoryBase,props:lockedStoryBase.props.slice()},preview:separatedPreview,candidateFrames,rawMotion:sequence.rawMotion};
+   setStoryboardStatus('NAVI در حال مشاهده و بازبینی فضایی تصویر پایه و همه نمونه‌صحنه‌ها...');
    try{
-    const composedCanvas=document.createElement('canvas');composedCanvas.width=composedCanvas.height=1000;
-    StoryMotion.drawFrame(composedCanvas.getContext('2d'),lockedStoryBase,frame,.65);
-    candidateFrames.push({scene,index,composedCanvas,frame});
-   }catch(error){failedScenes.push({index,title:scene.title,error:error.message||String(error)});}
+    await requestSpatialReview(baseAsset.plan,auth,userPrompt,[separatedPreview,...candidateFrames.map(f=>f.composedCanvas)],story,samples);
+    showDraft(lastDraft,true);break;
+   }catch(error){
+    if(!error.spatialRejected||error.providerLimited||visualAttempt===2)throw error;
+    reviewError=error;
+   }
   }
-  if(failedScenes.length)throw Error('رندر نمونه صحنه‌ها ناموفق بود: '+failedScenes.map(f=>f.error).join('؛ '));
-  setStoryboardStatus('NAVI در حال مشاهده و بازبینی فضایی تصویر پایه و همه نمونه‌صحنه‌ها...');
-  await requestSpatialReview(baseAsset.plan,auth,userPrompt,[separatedPreview,...candidateFrames.map(f=>f.composedCanvas)],story);
-  storyboardBaseCanvas=separatedPreview;storyboardMotionPlan=null;storyboardMotionPatchCanvas=null;
-  setStoryboardMotionStatus('پس از ساخت ویدیوی اصلی، حرکت ملایم سوژه اصلی آماده است.');storyboardBasePreview.src=separatedPreview.toDataURL('image/png');storyboardBasePreview.hidden=false;
-  for(const item of candidateFrames)addStoryboardFrame(item.scene,item.index,item.composedCanvas.toDataURL('image/png'),item.frame);
-  break;
-  }catch(error){
-   if(!error.spatialRejected||visualAttempt===1||error.providerLimited)throw error;
-   visualCorrection=String(error.message||error);storyAssets=new Map();lockedStoryBase=null;
-   setStoryboardStatus('NAVI ایراد فضایی تصویر را پیدا کرد؛ ساخت نقشه و لایه‌ها از ابتدا با اصلاح: '+visualCorrection.slice(0,200));
-  }
-  }
-  makeStoryboardVideo.disabled=storyboardImageFrames.length<2;
-  if(storyboardImageFrames.length>=2)setStoryboardVideoStatus('صحنه‌های موفق با سوژه‌ها و محیط ثابت آماده‌اند؛ می‌توانی آن‌ها را در یک ویدیو ترکیب کنی.','good');
-  else setStoryboardVideoStatus('برای ساخت ویدیو حداقل دو صحنه موفق لازم است.','error');
-  {
+  if(storyboardImageFrames.length>=2&&storyboardApproved){
+   setStoryboardVideoStatus('صحنه‌های موفق با سوژه‌ها و محیط ثابت آماده‌اند؛ می‌توانی آن‌ها را در یک ویدیو ترکیب کنی.','good');
+   setStoryboardMotionStatus('پس از ساخت ویدیوی اصلی، حرکت ملایم سوژه اصلی آماده است.');
    const moving=storyboardImageFrames.filter(f=>f.actorMotions.some(m=>m.leftHand?.length>1||m.rightHand?.length>1)||f.props.some(p=>p.entity.motion.keyframes.length>1)).length;
    setStoryboardStatus('توالی «'+story.title+'» آماده شد؛ '+storyboardImageFrames.length+' صحنه روی یک تصویر پایه مشترک ساخته شد. '+moving+' صحنه دارای مسیر حرکت است.','good');
   }
  }catch(error){
-  makeStoryboardVideo.disabled=storyboardImageFrames.length<2;
-  const ready=storyboardImageFrames.length?' '+storyboardImageFrames.length+' صحنه ساخته‌شده محفوظ است.':'';
-  setStoryboardStatus((error.providerLimited?storyLimitMessage(error):error.message||'ساخت توالی صحنه‌ها ناموفق بود.')+ready,'error');
+  if(lastDraft&&!storyboardApproved){showDraft(lastDraft,false,error);setStoryboardVideoStatus('پیش‌نمایش هنوز تأیید فضایی نشده؛ خروجی نهایی غیرفعال است.','error');}
+  makeStoryboardVideo.disabled=!storyboardApproved||storyboardImageFrames.length<2;
+  const ready=lastDraft?' پیش‌نمایش آخرین تلاش برای بررسی قابل مشاهده است؛ هنوز تأیید نشده.':'';
+  setStoryboardStatus((error.providerLimited?storyLimitMessage(error):error.message||'ساخت توالی صحنه‌ها ناموفق بود.')+ready+' [نسخه '+DESIGN_BUILD+']','error');
  }
  finally{buildStoryboard.disabled=false;design.disabled=false}
 });
@@ -1827,6 +1882,7 @@ design.addEventListener('click',async()=>{
  design.disabled=true;download.disabled=true;makeVideo.disabled=true;makePartsVideo.disabled=true;
  ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);ctx.fillStyle='#6b716b';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('در حال تحلیل و بازبینی NAVI',500,500);
  setStatus('NAVI ابتدا موضوع را تجزیه می‌کند و سپس اجزای مستقل را طراحی می‌کند...');contract.textContent='در انتظار نقشهٔ معنایی NAVI...';
+ let lastStillDraft=null;
  try{
 
   const result=await window.NavaCanvasDesignPipeline.createStill({
@@ -1837,6 +1893,7 @@ design.addEventListener('click',async()=>{
    render:async (code,plan)=>{
     const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
     await window.NavaCanvasCodeSandbox.render(code,candidate,{animalEntities:animalRenderSpecs(plan),humanEntities:humanRenderSpecs(plan),actorLayering:true});
+    lastStillDraft={candidate,plan};
     setStatus('مرحله ۳: NAVI در حال دیدن خروجی واقعی و بررسی جهت، تماس و چیدمان است...');
     await requestSpatialReview(plan,auth,rawPrompt,[candidate]);
     ctx.clearRect(0,0,1000,1000);ctx.drawImage(candidate,0,0);currentPlan=null;
@@ -1855,7 +1912,10 @@ design.addEventListener('click',async()=>{
   contract.textContent='نقشه معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nگزارش کنترل ترکیب‌بندی:\n'+JSON.stringify(assessment,null,2)+'\n\nکد ترسیم تولیدشده توسط NAVI:\n'+code;
   const qualityNote=assessment&&assessment.issues&&assessment.issues.length?' نکته‌های کنترل کیفیت: '+assessment.issues.join('؛ '):'';
   setStatus('طراحی یکپارچه کامل شد: '+plan.entities.length+' جزء تحلیل شد؛ شخصیت‌ساز، موتور رسم و کنترل ترکیب‌بندی در یک مسیر هماهنگ اجرا شدند.'+qualityNote,'good');
- }catch(error){setStatus(error.message||'خطای نامشخص در طراحی.','error')}
+ }catch(error){
+  if(lastStillDraft){ctx.clearRect(0,0,1000,1000);ctx.drawImage(lastStillDraft.candidate,0,0);currentPlan=null;contract.textContent=JSON.stringify({build:DESIGN_BUILD,approved:false,plan:lastStillDraft.plan,issue:error.message},null,2);}
+  setStatus((error.message||'خطای نامشخص در طراحی.')+(lastStillDraft?' — پیش‌نمایش تأییدنشده؛ خروجی نهایی غیرفعال است.':'')+' [نسخه '+DESIGN_BUILD+']','error');
+ }
  finally{design.disabled=false}
 });
 document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>{promptEl.value=button.dataset.prompt}));

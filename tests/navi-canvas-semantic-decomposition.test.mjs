@@ -84,9 +84,9 @@ test('storyboard scenes can be combined into one encoded video with transitions'
 
 test('storyboard plans all motion once and renders cached assets locally', () => {
  const handler = mainScript.slice(mainScript.indexOf("buildStoryboard.addEventListener('click'"), mainScript.indexOf("document.querySelectorAll('[data-story-prompt]')"));
- assert.equal((handler.match(/requestStoryboardSequence\(story,baseAsset,auth\)/g)||[]).length,1);
- assert.equal((handler.match(/prepareStoryboardAtlas\(sequence,auth\)/g)||[]).length,1);
- assert.ok(handler.indexOf('prepareStoryboardAtlas(sequence,auth)')<handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
+ assert.equal((handler.match(/requestStoryboardSequence\(story,baseAsset,auth,/g)||[]).length,1);
+ assert.equal((handler.match(/prepareStoryboardAtlas\(sequence,auth,/g)||[]).length,1);
+ assert.ok(handler.indexOf('prepareStoryboardAtlas(sequence,auth,')<handler.indexOf('for(let index=0;index<story.scenes.length;index++)'));
  const renderLoop=handler.slice(handler.indexOf('for(let index=0;index<story.scenes.length;index++)'),handler.indexOf('if(failedScenes.length)throw Error'));
  assert.ok(!renderLoop.includes('await '));
  assert.ok(renderLoop.includes('failedScenes.push'));
@@ -94,6 +94,9 @@ test('storyboard plans all motion once and renders cached assets locally', () =>
  assert.ok(handler.includes('storyboardImageFrames.length>=2'));
  assert.ok(!handler.includes('renderCanvasVideo'));
  assert.ok(!handler.includes('video-studio.js'));
+ assert.ok(handler.includes("target==='motion'?sequence?.rawMotion:null"));
+ assert.ok(handler.includes("if(target==='base')"));
+ assert.ok(handler.includes('showDraft(lastDraft,false,error)'));
 });
 
 test('storyboard base separates environment from all first-frame independent assets', () => {
@@ -107,8 +110,8 @@ test('storyboard base separates environment from all first-frame independent ass
  assert.ok(composition.includes('supportPoint={x,y}'));
  assert.ok(mainScript.includes('makeStoryboardEnvironmentInstruction(basePlan,sprites)'));
  assert.ok(mainScript.includes('lockedStoryBase.props=storyboardFrameAssets(sequence.initial)'));
- assert.ok(mainScript.includes('StoryMotion.drawFrame(separatedContext,lockedStoryBase,null,0)'));
- assert.ok(mainScript.includes('StoryMotion.drawFrame(composedCanvas.getContext(\'2d\'),lockedStoryBase,frame,.65)'));
+ assert.ok(mainScript.includes("StoryMotion.drawFrame(separatedPreview.getContext('2d'),lockedStoryBase,null,0)"));
+ assert.ok(mainScript.includes('StoryMotion.drawFrame(composedCanvas.getContext(\'2d\'),lockedStoryBase,frame,t)'));
 });
 
 test('storyboard batches transparent atlas generation and uses the existing safe worker', () => {
@@ -596,6 +599,9 @@ test('scene plan diagnostics distinguish invalid JSON or schema, missing array a
  const {extractVisualPlan,validateVisualPlan,SCENE_ENTITY_LIMIT}=scenePlanHelpers;
  const p=structuralFixture(11);
  assert.equal(extractVisualPlan({reply:JSON.stringify({payload:{basePlan:p}})}).entities.length,11);
+ const {schema,...unlabelled}=p;
+ assert.equal(validateVisualPlan(extractVisualPlan(unlabelled)).schema,schema);
+ assert.equal(extractVisualPlan({...unlabelled,schema:'wrong.schema'}),null);
  assert.equal(extractVisualPlan('prefix '+JSON.stringify({plan:p})+' suffix').entities.length,11);
  assert.equal(extractVisualPlan({schema:p.schema,payload:{plan:p}}).entities.length,11);
  assert.throws(()=>validateVisualPlan(extractVisualPlan({reply:'not JSON'})),/schema=.*JSON معتبر/);
