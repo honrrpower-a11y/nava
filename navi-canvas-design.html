@@ -63,7 +63,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 </script>
 <script src="https://github.com/Vanilagy/mediabunny/releases/download/v1.66.3/mediabunny.min.cjs"></script>
 <script src="canvas-scene-engine.js"></script>
-<script src="canvas-composition-brain.js"></script>
+<script src="canvas-composition-brain.js?v=1.4.0"></script>
 <script src="canvas-design-pipeline.js"></script>
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
@@ -279,7 +279,7 @@ async function paintCode(code){
 }
 function makeAnalysisInstruction(userPrompt,correction=''){return [
  'تو کارگردان هنری و تحلیل‌گر بصری هستی. پیش از هرگونه نقاشی، موضوع کاربر را واقعاً تجزیه کن. هنوز تصویر یا کد ترسیم تولید نکن.',
- 'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...],character:{...}}],relations:[{subject,relation,object,meaning}]}. action.target باید دقیقاً نام یا id همان entity هدف باشد تا جهت بدن و جای شخصیت از روی آن تعیین شود.',
+ 'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,parts:[...],character:{...}}],relations:[{subject,relation,object,meaning}]}. action.target باید دقیقاً نام یا id همان entity هدف باشد تا جهت بدن و جای شخصیت از روی آن تعیین شود.',
  'موضوع را به ۲ تا ۱۰ موجودیت تصویری مستقل و ضروری تقسیم کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. parts برای انسان و حیوان اجباری است و باید اجزای واقعی و نقاط اتصال را نام ببرد. برای انسان: فرم سر و صورت شامل چشم‌ها، ابرو/پلک، بینی، دهان و گوش؛ گردن، شانه، آرنج، مچ، کف دست و انگشتان، قفسه سینه، کمر، لگن، زانو و مچ پا را شرح بده. برای حیوان: گونه، ستون فقرات، شانه، لگن، مفاصل، نوع پنجه/سم، پوزه، گوش، چشم و دم را دقیق توصیف کن. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن. parts را صرفاً واژه‌های کلی ننویس؛ فرم، جایگاه نسبی و اتصال هر بخش را مشخص کن.',
  'برای هر انسان یک entity مستقل با kind="person" و id یکتا بساز؛ position باید کل بدن از سر تا کف پا را دربرگیرد. در صحنه‌های تعاملی، character.profile را بر اساس سمت هدف کنش از left یا right انتخاب کن؛ front فقط برای پرتره/خطاب به دوربین است. موقعیت کادر انسان باید کنار هدف باشد و با کادر مانیتور/صفحه یا شیء اصلی هم‌پوشانی مسدودکننده نداشته باشد. فیلد character شامل preset (human,child,doctor,mechanic,chef,athlete,woman,older)، profile (front,left,right)، pose (stand,walk,run,jump,wave,sit,lie,sleep)، seat (ground,chair؛ فقط برای sit)، headSide (left,right؛ برای lie و sleep)، mood (neutral,happy,sad,serious,focused,excited,friendly,surprised)، height و weight (ضریب تناسب بدن)، age (child,adult,older)، gender (male,female,androgynous)، faceShape (oval,round,angular,long,heart)، facialHair (none,mustache,beard)، noseStyle (small,straight,broad,long)، browStyle (thin,normal,bushy,arched)، mouthStyle (small,normal,wide)، hairStyle (short,long,curly,bun,spiky,bald,receding)، eyeColor (hex)، eyeStyle (normal,big,narrow,happy,closed,sunglasses)، skinColor,hairColor,shirtColor,pantsColor (رنگ hex)، glasses,hat,hatStyle,stethoscope باشد. شخصیت را مطابق درخواست متمایز کن؛ هر انسان را جداگانه تحلیل کن. پیرمرد مرد سالمند با صورت متمایز، موی خاکستری یا ویژگی درخواستی و خط‌های سن است؛ پیرزن و کودک و جوان فرم‌های مستقل چهره دارند. جنسیت، سن، فرم بینی و فک و چشم و مو را عین درخواست تعیین کن؛ برای چند انسان یک چهره یا preset یکسان را تکرار نکن.',
  'حالت بدن الزام است: نشسته = sit (ران و زانو خم، محل نشستن روی زمین یا صندلی)، درازکش و لم‌داده = lie (بدن افقی، چشم باز)، خوابیده و در حال خواب = sleep (بدن افقی و چشم بسته). این‌ها را stand نکن. برای lie و sleep کادر افقی با width حداقل ۱٫۵ برابر height تعیین کن و اگر تخت/مبل وجود دارد بدن را روی سطح آن قرار بده. برای sit کادر کوتاه‌تر از قامت ایستاده تعیین کن؛ صندلی/مبل را به‌عنوان شیء جداگانه در صورت نیاز وارد نقشه کن. جهت سر و جای کف پا و سطح تماس را دقیق نگه دار.',
@@ -381,9 +381,38 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null)
  if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی فضایی NAVI ناموفق بود.');
  return window.NavaCanvasCompositionBrain.validateSpatialReview(data);
 }
+// Repair malformed geometry using the actual rejected map, not a fresh
+// unrelated generation or a hard-coded layout. The model chooses all changes.
+async function requestSpatialRevision(plan,error,auth,userPrompt,story=null){
+ const projection={schema:plan.schema,subject:plan.subject,action:plan.action,composition:plan.composition,entities:plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,storyboardRole:e.storyboardRole,visualDescription:String(e.visualDescription||'').slice(0,100),character:e.character?{pose:e.character.pose,profile:e.character.profile,seat:e.character.seat}:undefined})),relations:plan.relations};
+ const message=[
+  'NAVI_SPATIAL_REPAIR: این نقشه واقعیِ ردشده خودت است. خطاها را با خواندن همین اعداد و روابط و فهم عملکرد واقعی اجزاء اصلاح کن؛ نقشه جدید با اشیاء متفاوت نساز.',
+  'فقط JSON با schema=nava.visual.scene-plan.v1 و ساختار {schema,composition:{viewpoint},entities:[{id,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,character:{profile}}],relations:[{subject,relation,object,meaning}]}. تمام entityهای موجود را دقیقاً یک‌بار با همان id و تمام روابط اصلاح‌شده برگردان؛ اسم، موجودی، هویت و جزئیات غیرمکانی قبلی حفظ می‌شوند. اگر تغییر لازم نیست مقادیر معتبر همان جزء را تکرار کن. جهت دوربین مورد درخواست کاربر را حفظ کن.',
+  'برای هر خطای فیلد ناقص، هر سه فیلد فضایی را کامل کن، حتی برای محیط و سطح کار. اگر کادرهای تماس جدا هستند، خودت بر اساس واقعیت کادر و عمق را اصلاح کن؛ اگر مشترکند، نقطه تماس فیزیکی درست را در محدوده مشترک قرار بده. اشیا را حذف نکن و نوع free را برای فرار از خطای اتکا استفاده نکن.',
+  window.NavaCanvasCompositionBrain.spatialContract,
+  'موضوع: '+String(userPrompt).slice(0,900),
+  story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,120)}))):'',
+  'خطاهای دقیق: '+String(error.message||error),
+  'نقشه ردشده: '+JSON.stringify(compactCanvasPlan(projection,125))
+ ].filter(Boolean).join('\n');
+ if(message.length>11800)throw Error('نقشه ردشده برای اصلاح فضایی بیش از حد حجیم است.');
+ if(story)setStoryboardStatus('NAVI در حال اصلاح مختصات و تماس‌های نقشه خودش است...');
+ else setStatus('NAVI در حال اصلاح مختصات و تماس‌های نقشه خودش است...');
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(story?{graphicDesignPlan:true}:{})})});
+ let data;try{data=await response.json()}catch(_){throw Error('پاسخ اصلاح فضایی قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw naviRequestError(response,data,'اصلاح نقشه فضایی NAVI ناموفق بود.');
+ const brain=window.NavaCanvasCompositionBrain;
+ const revised=brain.normalizeSpatialPlan(brain.mergeSpatialRevision(plan,extractVisualPlan(data)));
+ validateVisualPlan(revised);
+ brain.validateSpatialPlan(revised);
+ return revised;
+}
 async function approveSpatialPlan(plan,auth,userPrompt,story=null){
- plan=window.NavaCanvasCompositionBrain.normalizeSpatialPlan(plan);
- window.NavaCanvasCompositionBrain.validateSpatialPlan(plan);
+ const brain=window.NavaCanvasCompositionBrain;
+ plan=brain.normalizeSpatialPlan(plan);
+ try{brain.validateSpatialPlan(plan);}
+ catch(error){plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);}
  await requestSpatialReview(plan,auth,userPrompt,[],story);
  return {...plan,spatialReviewed:true};
 }
@@ -1525,7 +1554,7 @@ function storyboardPlanContext(story){
 }
 async function requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection=''){
  const instruction=[
-  'فقط نقشه کارگردانی مشترک تمام صحنه‌ها، بدون کد یا متن اضافه، با schema=nava.visual.scene-plan.v1 بساز. ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},requiredAssets:[{name,kind,reason}],entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,storyboardRole,parts,character,supportId,supportPoint}],relations:[{subject,relation,object,meaning}]}.',
+  'فقط نقشه کارگردانی مشترک تمام صحنه‌ها، بدون کد یا متن اضافه، با schema=nava.visual.scene-plan.v1 بساز. ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},requiredAssets:[{name,kind,reason}],entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,storyboardRole,parts,character,spatial:{placement,orientation,reason},supportId,supportPoint}],relations:[{subject,relation,object,meaning}]}.',
   'GLOBAL STORYBOARD ASSET INVENTORY: اگر story.requiredAssets در ورودی وجود دارد، هر مورد آن باید دقیقاً یک entity مستقل با entity.name برابر نام همان مورد داشته باشد؛ اگر موجودی در story ارائه نشده، خودت requiredAssets را از متن اصلی و تمام صحنه‌ها استخراج کن و همان فهرست را در ریشه نقشه برگردان. در هر دو حالت هیچ موردی را ادغام، حذف، جایگزین یا فقط در visualDescription ذکر نکن. مواد اولیه و خوراکی‌های ورودی را از محصول نهایی جدا نگه دار؛ اگر کنش تبدیل ماده است، خود ماده اولیه باید در قاب آغازین حاضر باشد. ۲ تا ۱۰ موجودیت ضروری جداگانه از کل توالی؛ همه ابزار، مواد، ظروف و هدف در قاب آغازین واضح و فقط یک نسخه باشند. position گوشه بالا-چپ و اندازه روی بوم 1000×1000. depth=background|back|middle|front. محیط ثابت و غیرقابل‌جداسازی storyboardRole=environment؛ هر شیء مستقل، سطح کار، ابزار، ماده اولیه و ظرف حتی اگر فعلاً ثابت باشد storyboardRole=sprite. محیط و همه اشیای مستقل را جدا کن؛ ابزارهای مراحل بعد از ابتدا در حالت اولیه روی سطح واقعی باشند. هر id یکتا، هدف action.target و relations با همان id.',
   'ANIMAL ENTITY GATE: حیوان را فقط وقتی به entities اضافه کن که کاربر صریحاً همان حیوان یا به‌طور کلی حیوان را درخواست کرده باشد. واژهٔ «تخم‌مرغ» مادهٔ غذایی است، نه مرغ زنده.',
   window.NavaCanvasCompositionBrain.spatialContract,
@@ -1537,7 +1566,9 @@ async function requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection=
  ].join('\n');
  let error=null;
  for(let attempt=0;attempt<2;attempt++){
-  const message=instruction+(error?'\nفقط نقشه را با رفع این خطا اصلاح کن: '+String(error.message).slice(0,350):'');
+  const retryPrefix='\nفقط نقشه را با رفع این خطا اصلاح کن: ';
+  const retryBudget=Math.min(1800,11800-instruction.length-retryPrefix.length);
+  const message=instruction+(error&&retryBudget>0?retryPrefix+String(error.message).slice(0,retryBudget):'');
   if(message.length>11800)throw Error('نقشه پایه بیش از ظرفیت پیام است.');
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه پایه قابل خواندن نیست.')}
