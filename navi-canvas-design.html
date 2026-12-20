@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1123"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1128';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1129';
 document.getElementById('designBuild').textContent='نسخهٔ طراحی '+DESIGN_BUILD;
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
@@ -365,7 +365,8 @@ function validateScenePlanResponse(data){
  const reply=data?.reply??data;
  let parsed=reply;
  if(typeof reply==='string')try{parsed=JSON.parse(reply.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''))}catch(_){parsed=null;}
- const info=parsed&&typeof parsed==='object'?'schema دریافتی: '+String(parsed.schema||'نامشخص').slice(0,100)+'، کلیدها: '+Object.keys(parsed).slice(0,12).join(', '):'پاسخ JSON قابل استخراج نبود؛ طول پاسخ: '+String(typeof reply==='string'?reply.length:0);
+ const preview=typeof reply==='string'?reply.replace(/\\s+/g,' ').slice(0,260):'';
+ const info=parsed&&typeof parsed==='object'?'schema دریافتی: '+String(parsed.schema||'نامشخص').slice(0,100)+'، کلیدها: '+Object.keys(parsed).slice(0,12).join(', '):'پاسخ JSON قابل استخراج نبود؛ طول پاسخ: '+String(typeof reply==='string'?reply.length:0)+(preview?'؛ پیش‌نمایش پاسخ: '+preview:'');
  try{return validateVisualPlan(plan)}catch(error){error.message+=' ['+info+']';throw error;}
 }
 // Send the real response and exact failure back to the model. A full-plan
@@ -1472,7 +1473,9 @@ function normalizeStoryboardContinuity(story){
  const sections=[];
  const add=(label,value)=>{
   if(value==null)return;
-  const text=typeof value==='string'?value.trim():Array.isArray(value)?value.map(item=>typeof item==='string'?item:JSON.stringify(item)).join('\n'):JSON.stringify(value);
+  let text=typeof value==='string'?value.trim():Array.isArray(value)?value.map(item=>typeof item==='string'?item:JSON.stringify(item)).join('\\n'):JSON.stringify(value);
+  // Avoid prefixing the continuity label repeatedly when the model includes it.
+  if(label==='دفترچه تداوم')text=text.replace(/^(?:دفترچه\\s+تداوم\\s*:\\s*)+/u,'').trim();
   if(text&&text!=='{}'&&text!=='[]')sections.push(label+': '+text);
  };
  if(typeof story.continuity==='string')add('دفترچه تداوم',story.continuity);
