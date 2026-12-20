@@ -1402,10 +1402,10 @@ function extractStoryboard(value){
    return [];
   };
   process.outputs=asList(process.outputs);
-  if(process.inputs!=null)process.inputs=asList(process.inputs);
-  if(process.actors!=null)process.actors=asList(process.actors);
-  if(process.created!=null)process.created=asList(process.created);
-  if(process.steps!=null)process.steps=asList(process.steps);
+  process.inputs=asList(process.inputs);
+  process.actors=asList(process.actors);
+  process.created=asList(process.created);
+  process.steps=asList(process.steps);
   for(const step of process.steps||[]){
    if(!step||typeof step!=='object')continue;
    for(const key of ['uses','changes','end'])if(step[key]!=null&&!Array.isArray(step[key]))step[key]=asList(step[key]);
