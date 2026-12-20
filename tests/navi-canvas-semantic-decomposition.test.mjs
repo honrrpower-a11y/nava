@@ -571,6 +571,15 @@ test('model spatial revision preserves inventory and identity, rejects missing/d
  assert.throws(()=>spatialApi.validateSpatialPlan(unchanged),/نقطه تماس/);
 });
 
+test('spatial vision review retries oversized or failed preview uploads without dropping scenes',()=>{
+ assert.ok(mainScript.includes("for(const profile of [{tile:480,quality:.58},{tile:320,quality:.42}])"));
+ assert.ok(mainScript.includes("sample.width=profile.tile*pair.length;sample.height=profile.tile"));
+ assert.ok(mainScript.includes("if(response.status!==413)break"));
+ assert.ok(mainScript.includes("دو اندازه کم‌حجم‌تر امتحان شد"));
+ assert.ok(mainScript.includes("const perImage=canvases.length>3?2:1"));
+ assert.ok(mainScript.includes("pair.forEach((source,index)=>sampleCtx.drawImage(source,profile.tile*index,0,profile.tile,profile.tile))"));
+});
+
 test('both paths use actual rejected map for NAVI revision before independent review',()=>{
  assert.ok(mainScript.includes('NAVI_SPATIAL_REPAIR:'));
  assert.ok(mainScript.includes("fitSpatialMessage(head,'نقشه ردشده: ',projection)"));

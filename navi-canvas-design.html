@@ -432,14 +432,34 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,
  const message=fitSpatialMessage(head,'نقشه: ',projection);
  // Up to three attachments: the vision fallback supports only three images.
  // Pair sample scenes side by side for longer storyboards, not by dropping any.
- const images=[],perImage=canvases.length>3?2:1;
- for(let offset=0;offset<canvases.length;offset+=perImage){
-  const pair=canvases.slice(offset,offset+perImage),sample=document.createElement('canvas');
-  sample.width=720*pair.length;sample.height=720;
-  const sampleCtx=sample.getContext('2d');pair.forEach((source,index)=>sampleCtx.drawImage(source,720*index,0,720,720));
-  images.push({mimeType:'image/jpeg',data:sample.toDataURL('image/jpeg',.78).split(',')[1]});
+ let response=null,transportError=null;
+ const requestBase={message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false};
+ if(visual){
+  // Vision review receives every scene, but mobile browsers and the Worker
+  // can fail to send large base64 payloads. Retry with smaller JPEG tiles;
+  // never drop a scene or silently approve an unreviewed preview.
+  const perImage=canvases.length>3?2:1;
+  for(const profile of [{tile:480,quality:.58},{tile:320,quality:.42}]){
+   const images=[];
+   for(let offset=0;offset<canvases.length;offset+=perImage){
+    const pair=canvases.slice(offset,offset+perImage),sample=document.createElement('canvas');
+    sample.width=profile.tile*pair.length;sample.height=profile.tile;
+    const sampleCtx=sample.getContext('2d');
+    pair.forEach((source,index)=>sampleCtx.drawImage(source,profile.tile*index,0,profile.tile,profile.tile));
+    images.push({mimeType:'image/jpeg',data:sample.toDataURL('image/jpeg',profile.quality).split(',')[1]});
+   }
+   try{
+    response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({...requestBase,images})});
+    if(response.status!==413)break;
+    transportError=new Error('حجم پیوست‌های بازبینی از حد مجاز سرویس بیشتر بود.');
+    response=null;
+   }catch(error){transportError=error;response=null;}
+  }
+  if(!response)throw Error('ارتباط با سرویس NAVI هنگام ارسال تصاویر بازبینی برقرار نشد؛ دو اندازه کم‌حجم‌تر امتحان شد. '+String(transportError?.message||'خطای شبکه'));
+ }else{
+  try{response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(requestBase)});}
+  catch(error){throw Error('ارتباط با سرویس NAVI هنگام بازبینی نقشه برقرار نشد: '+String(error?.message||error));}
  }
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(visual?{images}:{})})});
  let data;try{data=await response.json()}catch(_){throw Error('پاسخ بازبینی فضایی قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
  if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی فضایی NAVI ناموفق بود.');
