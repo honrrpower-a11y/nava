@@ -48,7 +48,11 @@ async function main(){
      if(!opt?.body)return originalFetch(url,opt);
      const body=JSON.parse(opt.body);window.requests.push(body);
      if(window.fixtureFailureAt===window.requests.length)return {ok:false,status:502,json:async()=>({success:false,error:"سهمیه یا محدودیت درخواست OpenRouter نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن.",code:"OPENROUTER_RATE_LIMIT",httpStatus:429,requestId:"fixture-429",retryAfter:"60"})};
-     if(body.message.includes('NAVI_PROCESS_REVIEW:'))return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify({schema:'nava.visual.spatial-review.v1',verdict:'pass',issues:[]})})};
+     if(body.message.startsWith('NAVI_PROCESS_REVISION:'))return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify(window.fixtureProcessRevision)})};
+     if(body.message.startsWith('NAVI_PROCESS_REVIEW:')){
+      const reject=window.fixtureRejectProcess>0;if(reject)window.fixtureRejectProcess--;
+      return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify({schema:'nava.visual.spatial-review.v1',verdict:reject?'revise':'pass',issues:reject?['fixture: process goal contradicts the requested planting action']:[]})})};
+     }
      if(body.message.includes('NAVI_SPATIAL_REVIEW:')){
       const isVisual=Array.isArray(body.images)&&body.images.length>0;
       if(!isVisual){
@@ -369,15 +373,25 @@ async function main(){
   const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(250,500,220,185,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(750,500,220,185,0,0,Math.PI*2);ctx.fill();';
   const setupStory=async(failure=null,plans=[missingEntitiesPlan,brokenStoryPlan,storySpatialPatch,motionPlan],options={})=>evaluate(`(()=>{
    window.fixturePlans=${JSON.stringify(plans)};window.fixtureOutline=${JSON.stringify(outline)};
+   window.fixtureRejectProcess=${options.rejectProcess||0};
+   window.fixtureProcessRevision={schema:'nava.visual.process-revision.v1',requiredAssets:window.fixtureOutline.requiredAssets,process:structuredClone(window.fixtureOutline.process)};
+   if(window.fixtureRejectProcess)window.fixtureOutline.process.goal='Discard seedling';
    window.fixtureCodeSequence=${JSON.stringify([background,atlasCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};window.fixtureRejectVisual=${options.rejectVisual||0};window.fixtureRepairTarget=${JSON.stringify(options.repairTarget||null)};
    document.querySelector('#storyPrompt').value=${JSON.stringify(storyPrompt)};
    document.querySelector('#buildStoryboard').click();
   })()`);
-  await setupStory();
+  await setupStory(null,undefined,{rejectProcess:1});
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
   const storyResult=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,frames:document.querySelectorAll('.story-frame').length,total:Number(document.querySelector('#storyboardSeek').max),requests:window.requests.length,codeCalls:window.codeCalls,outlines:window.requests.filter(r=>r.graphicDesignPlan).length,preview:!document.querySelector('#lockedTimeline').hidden}))()`);
   assert.equal(storyResult.frames,3,JSON.stringify(storyResult));assert.equal(storyResult.total,12);
-  assert.equal(storyResult.requests,10,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,8);assert.equal(storyResult.preview,true);
+  assert.equal(storyResult.requests,12,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,10);assert.equal(storyResult.preview,true);
+  const analysisRepair=await evaluate(`window.requests.filter(r=>r.message.startsWith('NAVI_PROCESS_REVISION:')||r.message.startsWith('NAVI_PROCESS_REVIEW:')||r.message.startsWith('PROCESS CONTRACT'))`);
+  assert.equal(analysisRepair.length,4);
+  assert.match(analysisRepair[2].message,/fixture: process goal contradicts/);
+  assert.match(analysisRepair[2].message,/Discard seedling/);
+  assert.match(analysisRepair[3].message,/Plant seedling/);
+  assert.deepEqual(analysisRepair[2].processRevisionSceneIds,['step-1','step-2','step-3']);
+  console.log('PASS real browser: semantic analysis rejection is repaired and re-reviewed without generating another outline');
   const repairedStory=await checkRepair();
   assert.equal(repairedStory.storyMode,true);assert.equal(repairedStory.review,true);assert.equal(repairedStory.isolated,true);
   assert.deepEqual(repairedStory.prior.entities.find(e=>e.id==='seedling').supportPoint,{x:999,y:0});
@@ -398,12 +412,12 @@ async function main(){
   })()`);
   assert.ok(pixels.old>1000&&pixels.moved>1000&&pixels.reused>1000&&pixels.newState>1000&&pixels.earlyState>1000&&pixels.oldAfter===0,JSON.stringify(pixels));
   assert.equal(pixels.backgroundDiff,0,JSON.stringify(pixels));assert.equal(pixels.faceDiff,0,JSON.stringify(pixels));
-  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,10);
+  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,12);
   console.log('PASS real browser: locked environment and face, hands and cached props move on a 12-second timeline',storyResult,pixels);
   await evaluate(`document.querySelector('#makeStoryboardVideo').click()`);
   await waitFor(()=>evaluate('!document.querySelector("#makeStoryboardVideo").disabled'),30000);
   const video=await evaluate(`(async()=>{const a=document.querySelector('#downloadStoryboardVideo'),v=document.querySelector('#storyboardVideoPreview');if(a.hidden||v.hidden)return {error:document.querySelector('#storyboardVideoStatus').textContent};const b=await(await fetch(a.href)).blob();return {size:b.size,type:b.type,filename:a.download,requests:window.requests.length}})()`);
-  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===10,JSON.stringify(video));
+  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===12,JSON.stringify(video));
   console.log('PASS real browser: locked timeline video export',video);
   const atlasCheck=await evaluate(`(()=>{
    const M=window.NavaStoryboardMotion,a=document.createElement('canvas');a.width=a.height=1000;

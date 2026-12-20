@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1123"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1127';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1128';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -489,20 +489,20 @@ async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,
   }
  }
 }
-function extractSpatialPatch(value,depth=0){
+function extractSpatialPatch(value,depth=0,schema='nava.visual.spatial-revision.v1'){
  if(value==null||depth>12)return null;
  if(typeof value==='object'){
-  if(value.schema==='nava.visual.spatial-revision.v1')return value;
-  if(Array.isArray(value)){for(const item of value){const found=extractSpatialPatch(item,depth+1);if(found)return found;}return null;}
+  if(value.schema===schema)return value;
+  if(Array.isArray(value)){for(const item of value){const found=extractSpatialPatch(item,depth+1,schema);if(found)return found;}return null;}
   for(const key of ['reply','content','text','data','result','output','response','patch','revision','spatialRevision','payload','parts','candidates','parsed','structuredContent']){
-   const found=extractSpatialPatch(value[key],depth+1);if(found)return found;
+   const found=extractSpatialPatch(value[key],depth+1,schema);if(found)return found;
   }
   return null;
  }
  if(typeof value!=='string')return null;
  const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
  if(!source||source.length>120000)return null;
- try{return extractSpatialPatch(JSON.parse(source),depth+1)}catch(_){}
+ try{return extractSpatialPatch(JSON.parse(source),depth+1,schema)}catch(_){}
  for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
   let level=0,inString=false,escaped=false;
   for(let end=start;end<source.length;end++){
@@ -510,7 +510,7 @@ function extractSpatialPatch(value,depth=0){
    if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
    if(ch==='"')inString=true;
    if(ch==='{')level++;
-   else if(ch==='}'&&--level===0){try{const found=extractSpatialPatch(JSON.parse(source.slice(start,end+1)),depth+1);if(found)return found}catch(_){}break;}
+   else if(ch==='}'&&--level===0){try{const found=extractSpatialPatch(JSON.parse(source.slice(start,end+1)),depth+1,schema);if(found)return found}catch(_){}break;}
   }
  }
  return null;
@@ -1650,7 +1650,7 @@ async function requestProcessReview(story,userPrompt,auth){
   'درخواست اصلی: '+String(userPrompt).slice(0,1400),
   'تحلیل: '+JSON.stringify({process:story.process,requiredAssets:story.requiredAssets,scenes:story.scenes.map(s=>({id:s.id,action:s.action}))})
  ].join('\n');
- if(message.length>11800)throw Error('تحلیل فرایند بیش از ظرفیت پیام است؛ توصیف‌های کوتاه‌تر لازم است.');
+ if(message.length>23800)throw Error('تحلیل فرایند بیش از ظرفیت پیام است؛ توصیف‌های کوتاه‌تر لازم است.');
  let lastError;
  for(let attempt=0;attempt<2;attempt++){
   const reviewMessage=message+(attempt?'\n\nپاسخ قبلی ساختار گزارش معتبر نداشت. همان تحلیل را مستقل بازبینی کن و فقط شیء JSON موردنیاز را با schema، verdict و issues تحویل بده؛ تأیید متنی کافی نیست.':'');
@@ -1662,11 +1662,99 @@ async function requestProcessReview(story,userPrompt,auth){
    const wrapped=Error('بازبینی تحلیل ورودی، خروجی و فضا: '+String(error.reviewIssues?.join('؛ ')||error.message));
    wrapped.reviewResponse={keys:Object.keys(data||{}),payload:(()=>{try{return JSON.stringify(data).slice(0,3200)}catch(_){return String(data?.reply||data?.result||'')}})()};
    // A real revise verdict is not a formatting error. Preserve the actual findings.
-   if(error.spatialRejected)throw wrapped;
+   if(error.spatialRejected){wrapped.processRejected=true;wrapped.reviewIssues=error.reviewIssues;throw wrapped;}
    lastError=wrapped;
   }
  }
  throw lastError;
+}
+// A semantic rejection is a request to repair the actual analysis, not to
+// regenerate the approved scene descriptions. Commit only a reviewed candidate.
+function validateProcessRevision(story,revision){
+ const fail=message=>{throw Error('اصلاح تحلیل فرایند: '+message);};
+ if(!revision||revision.schema!=='nava.visual.process-revision.v1'||!Array.isArray(revision.requiredAssets)||!revision.process)fail('پاسخ باید موجودی و process کامل داشته باشد.');
+ // Do not accept changes to scene identity, actions, title or continuity from a repair reply.
+ const candidate={...story,requiredAssets:structuredClone(revision.requiredAssets),process:structuredClone(revision.process)};
+ const p=candidate.process,ids=story.scenes.map(s=>s.id),text=v=>typeof v==='string'&&v.trim().length>0;
+ if(!text(p.goal)||!['actors','inputs','created','steps','outputs'].every(k=>Array.isArray(p[k]))||!p.outputs.length)fail('رکوردهای کامل تحلیل تحویل داده نشد.');
+ if(p.steps.length!==ids.length||p.steps.some((step,i)=>step?.id!==ids[i]))fail('شناسه و ترتیب همه مراحل باید حفظ شود.');
+ const names=new Set([...p.actors,...p.inputs.map(a=>a?.name)]),assets=new Set(candidate.requiredAssets.map(a=>a?.name));
+ if(names.size!==p.actors.length+p.inputs.length||assets.size!==candidate.requiredAssets.length||p.inputs.length!==assets.size)fail('نام‌های موجودی یا بازیگران تکراری یا ناقص است.');
+ if(p.inputs.some(a=>!a||!assets.has(a.name)||!text(a.state)||!['fixed','movable'].includes(a.mobility)))fail('ورودی‌ها باید دقیقاً با موجودی و وضعیت اولیه منطبق باشند.');
+ const supportOK=a=>a&&(a.support===null||(text(a.support)&&names.has(a.support)&&a.support!==a.name));
+ if(p.inputs.some(a=>!supportOK(a)))fail('تکیه‌گاه اولیه باید صریح و از موجودی یا بازیگران باشد.');
+ const created=new Map();
+ for(const a of p.created){if(!text(a?.name)||names.has(a.name)||created.has(a.name)||!ids.includes(a.scene))fail('پیدایش محصول نامعتبر است.');created.set(a.name,ids.indexOf(a.scene));}
+ const actors=new Set(p.actors),known=(name,i)=>names.has(name)||(created.has(name)&&created.get(name)<=i);
+ const validEnd=(e,i)=>e&&text(e.name)&&known(e.name,i)&&text(e.state)&&typeof e.visible==='boolean'&&supportOK(e);
+ for(let i=0;i<p.steps.length;i++){
+  const step=p.steps[i];
+  for(const field of ['uses','changes','end'])if(!Array.isArray(step[field]))fail('مرحله '+step.id+' ناقص است: '+field);
+  if([...step.uses,...step.changes].some(name=>!known(name,i)))fail('ارجاع مرحله '+step.id+' به نام ثبت‌نشده است.');
+  if(new Set(step.changes).size!==step.changes.length||step.end.some(e=>!validEnd(e,i))||new Set(step.end.map(e=>e.name)).size!==step.end.length)fail('وضعیت پایان مرحله '+step.id+' معتبر نیست.');
+  const ends=new Map(step.end.map(e=>[e.name,e]));
+  for(const name of step.changes)if(!actors.has(name)&&!ends.has(name))fail('وضعیت پایان جزء تغییریافته مشخص نیست: '+name);
+  for(const [name,index] of created)if(i===index&&(!step.changes.includes(name)||!ends.has(name)))fail('پیدایش '+name+' در مرحله خودش ثبت نشده است.');
+ }
+ const finalEnds=new Map(p.steps.at(-1).end.map(e=>[e.name,e]));
+ for(const e of p.outputs){
+  const final=finalEnds.get(e?.name);
+  if(!validEnd(e,ids.length-1)||e.visible!==true||!final||final.visible!==true||final.state!==e.state||final.support!==e.support)fail('خروجی با وضعیت پایان آخرین مرحله منطبق نیست: '+String(e?.name||''));
+ }
+ // A static support may remain implicit in later steps, but must never change
+ // to an undeclared/different support while the input is marked fixed.
+ for(const a of p.inputs)if(a.mobility==='fixed')for(const step of p.steps){
+  const end=step.end.find(e=>e.name===a.name);
+  if(end&&(end.support!==a.support||end.visible!==true))fail('تکیه‌گاه یا دیدپذیری جزء ثابت تغییر کرده: '+a.name);
+ }
+ const before={requiredAssets:story.requiredAssets,process:story.process},after={requiredAssets:candidate.requiredAssets,process:candidate.process};
+ if(JSON.stringify(before)===JSON.stringify(after))fail('هیچ اصلاحی در تحلیل انجام نشده است.');
+ validateStoryboard(candidate);candidate.continuity=story.continuity;
+ StoryMotion.validateProcess(candidate);
+ return candidate;
+}
+async function requestProcessRevision(story,userPrompt,auth,reviewError){
+ const attempts=[],ids=story.scenes.map(s=>s.id);
+ let current=story,lastError=reviewError;
+ const originalIssues=reviewError.reviewIssues||[reviewError.message];
+ for(let attempt=0;attempt<2;attempt++){
+  setStoryboardStatus('NAVI در حال اصلاح مستقیم موارد ردشده در تحلیل فرایند است؛ صحنه‌ها ثابت می‌مانند ('+(attempt+1)+'/2)...');
+  const message=[
+   'NAVI_PROCESS_REVISION: فقط تحلیل مستند زیر را با رفع تمام ایرادهای بازبین اصلاح کن. داستان را از نو نساز.',
+   'فقط JSON با schema=nava.visual.process-revision.v1 و requiredAssets و process کامل برگردان؛ title، continuity و scenes در پاسخ نباشند. شناسه و ترتیب مراحل قفل است: '+JSON.stringify(ids),
+   'تمام اطلاعات صحیح موجود را حفظ کن. هر تکیه‌گاه مستقلِ جاافتاده را هم در requiredAssets و هم inputs ثبت کن. support در inputs، end و outputs باید نام دقیق بازیگر یا ورودی واقعی باشد؛ برای شیء دارای تکیه‌گاه مستقل null ننویس. ثابت بودن مکانی به معنی نبود تکیه‌گاه نیست. اگر تکیه‌گاه در طول مراحل ثابت است در رکوردهای پایان و خروجی هم همان نام را حفظ کن.',
+   'هر input دارای name,state,mobility,support؛ هر step دارای id,uses,changes,end؛ هر end و output دارای name,state,visible,support. وضعیت پایان هر جزء تغییرکرده را در همان مرحله بنویس. created فقط محصول واقعاً جدید است و باید در changes/end صحنه پیدایش ثبت شود. خروجی نهایی با end آخرین مرحله منطبق و visible=true باشد.',
+   'همه ایرادهای بازبین اولیه: '+JSON.stringify(originalIssues),
+   'آخرین ایراد یا خطای اعتبارسنجی: '+String(lastError.message),
+   'ایرادهای آخرین بازبینی: '+JSON.stringify(lastError.reviewIssues||[]),
+   'درخواست اصلی: '+String(userPrompt||'').slice(0,1400),
+   'صحنه‌های قفل‌شده: '+JSON.stringify(story.scenes.map(({id,title,action})=>({id,title,action}))),
+   'تحلیل کامل برای اصلاح: '+JSON.stringify({requiredAssets:current.requiredAssets,process:current.process})
+  ].join('\n\n');
+  if(message.length>23800){lastError=Error('تحلیل اصلاحی بیش از ظرفیت پیام است؛ برای جلوگیری از حذف داده‌ها ارسال نشد.');break;}
+  let data,record={reviewIssues:lastError.reviewIssues||[],validationError:lastError.message};
+  attempts.push(record);
+  try{
+   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true,processRevisionSceneIds:ids})});
+   data=await response.json();record.rawReply=JSON.stringify(data);
+   if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+   if(!response.ok||!data.success)throw naviRequestError(response,data,'اصلاح اختصاصی تحلیل فرایند ناموفق بود.');
+   const revision=extractSpatialPatch(data,0,'nava.visual.process-revision.v1');
+   const candidate=validateProcessRevision(current,revision);
+   current=candidate;
+   setStoryboardStatus('NAVI در حال بازبینی مستقل تحلیل اصلاح‌شده است...');
+   await requestProcessReview(candidate,userPrompt,auth);
+   return candidate;
+  }catch(error){
+   if(error.providerLimited||/نشست ورود معتبر نیست/.test(error.message))throw error;
+   lastError=error;record.error=error.message;record.reviewResponse=error.reviewResponse||null;
+   // An unreadable review is not an instruction to rewrite a valid candidate.
+   if(error.reviewResponse&&!error.processRejected)break;
+  }
+ }
+ const failure=Error('اصلاح اختصاصی تحلیل فرایند تأیید نشد: '+lastError.message);
+ failure.processDiagnostic={build:DESIGN_BUILD,stage:'storyboard-process-revision',error:failure.message,originalReview:reviewError.reviewResponse||null,originalIssues,story:current,attempts};
+ throw failure;
 }
 async function requestStoryboardOutline(userPrompt,auth){
  const instruction=[
@@ -1720,9 +1808,9 @@ async function requestStoryboardOutline(userPrompt,auth){
    StoryMotion.repairMissingFinalOutputEnds(story);
    try{StoryMotion.validateProcess(story)}catch(processError){if(!/وضعیت پایان جزء تغییریافته مشخص نیست/.test(String(processError.message||'')))throw processError;setStoryboardStatus('یک مرحله وضعیت پایان جزء تغییرکرده را ثبت نکرده؛ NAVI در حال تعمیر اختصاصی همان تحلیل است...');await requestProcessEndRepair(story,userPrompt,auth,processError);}
    setStoryboardStatus('مرحله ۲: NAVI در حال بازبینی مستقل ورودی‌ها، خروجی‌ها و چیدمان است...');
-   await requestProcessReview(story,userPrompt,auth);
-   return story;
-  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:extractionRawReply||(()=>{try{return JSON.stringify(data).slice(0,8000)}catch(_){return String(data.reply||data.result||'')}})(),reviewResponse:error.reviewResponse||null,story:attemptedStory};}
+   try{await requestProcessReview(story,userPrompt,auth);return story;}
+   catch(error){if(!error.processRejected)throw error;return await requestProcessRevision(story,userPrompt,auth,error);}
+  }catch(error){if(error.providerLimited||error.processDiagnostic)throw error;lastError={message:error.message,rawReply:extractionRawReply||(()=>{try{return JSON.stringify(data).slice(0,8000)}catch(_){return String(data.reply||data.result||'')}})(),reviewResponse:error.reviewResponse||null,story:attemptedStory};}
  }
  const diagnostic={build:DESIGN_BUILD,stage:'storyboard-validation',error:String(lastError?.message||'فیلد continuity موجود نیست.'),rawReply:lastError?.rawReply||'',reviewResponse:lastError?.reviewResponse||null,story:lastError?.story||null};
  storyboardContract.textContent=JSON.stringify(diagnostic,null,2);
@@ -2163,7 +2251,7 @@ buildStoryboard.addEventListener('click',async()=>{
   }
  }catch(error){
   if(lastDraft&&!storyboardApproved){showDraft(lastDraft,false,error);setStoryboardVideoStatus('پیش‌نمایش هنوز تأیید فضایی نشده؛ خروجی نهایی غیرفعال است.','error');}
-  if(error.motionDiagnostic||error.spatialDiagnostic)storyboardContract.textContent=JSON.stringify(error.motionDiagnostic||error.spatialDiagnostic,null,2);
+  if(error.processDiagnostic||error.motionDiagnostic||error.spatialDiagnostic)storyboardContract.textContent=JSON.stringify(error.processDiagnostic||error.motionDiagnostic||error.spatialDiagnostic,null,2);
   makeStoryboardVideo.disabled=!storyboardApproved||storyboardImageFrames.length<2;
   const ready=lastDraft?' پیش‌نمایش آخرین تلاش برای بررسی قابل مشاهده است؛ هنوز تأیید نشده.':'';
   setStoryboardStatus((error.providerLimited?storyLimitMessage(error):error.message||'ساخت توالی صحنه‌ها ناموفق بود.')+ready+' [نسخه '+DESIGN_BUILD+']','error');

@@ -111,7 +111,7 @@ test('unextractable storyboard replies are normalized before the pipeline fails 
  assert.ok(mainScript.includes('const recoveryMessage=['));
  assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
  assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
- assert.ok(mainScript.includes("DESIGN_BUILD='1127'"));
+ assert.ok(mainScript.includes("DESIGN_BUILD='1128'"));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -774,4 +774,60 @@ test('eight-asset cooking storyboard repairs only changed geometry, preserves id
  assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[]}),/هیچ تغییر واقعی/);
  assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'egg',position:{x:-2,y:0,width:20,height:20}}]}),/کادر/);
  assert.equal(run.extractSpatialPatch({reply:'prefix '+JSON.stringify(correction)+' suffix'}).schema,patchSchema);
+});
+
+test('1127 rejected cooking analysis is repaired in place before base planning, with actual review findings and all support references',async()=>{
+ const source=(a,b)=>{const start=mainScript.indexOf(a),end=mainScript.indexOf(b,start);assert.ok(start>=0&&end>start,a);return mainScript.slice(start,end)};
+ const code=mainScript.match(/const SCENE_ENTITY_LIMIT=[^;]+;/)[0]+source('function extractSpatialPatch(', '// Repair malformed geometry')+source('function extractStoryboard(value)', 'function displayStoryboardProcess(')+source('function normalizeAnimalText(', 'function animalEntitySpecies(')+source('function storyboardAssetKey(', 'function validateStoryboardInventory(');
+ const ids=['scene_1','scene_2','scene_3'],actor='آشپز',pan='ماهی تابه',egg='تخم مرغ',oil='روغن',spatula='کاردک',plate='بشقاب',stove='اجاق گاز',counter='پیشخوان';
+ const end=(name,state,support)=>({name,state,visible:true,support});
+ const input=(name,state,mobility,support)=>({name,state,mobility,support});
+ const asset=name=>({name,kind:'object',reason:'ضروری برای فرایند'});
+ const assets=[egg,pan,oil,spatula,plate];
+ const story={schema:'nava.visual.storyboard.v1',title:'پخت نیمرو توسط آشپز',continuity:'SUBJECT_BIBLE آشپز با لباس ثابت. ENVIRONMENT_BIBLE پیشخوان استیل و فضای آشپزخانه. VISUAL_STYLE نور طبیعی و سبک واقع‌گرایانه.',requiredAssets:assets.map(asset),
+  scenes:ids.map((id,i)=>({id,title:['روغن','شکستن تخم مرغ','سرو'][i],action:['آشپز روغن را در ماهی تابه روی اجاق می‌ریزد.','آشپز تخم مرغ را در ماهی تابه می‌شکند.','آشپز نیمرو را با کاردک به بشقاب روی پیشخوان منتقل می‌کند.'][i],visualPrompt:'نمای سینمایی ثابت از کنش آشپز در آشپزخانه با نور طبیعی و پیشخوان استیل.'})),
+  process:{goal:'تهیه و سرو نیمرو',actors:[actor],inputs:[input(egg,'خام','movable',null),input(pan,'روی شعله','fixed',null),input(oil,'در بطری','movable',null),input(spatula,'تمیز','movable',null),input(plate,'خالی','fixed',null)],created:[{name:'نیمرو',scene:ids[2]}],
+   steps:[{id:ids[0],uses:[actor,pan,oil],changes:[pan,oil],end:[end(pan,'داغ',null),end(oil,'در تابه',pan)]},{id:ids[1],uses:[actor,egg,pan],changes:[egg,pan],end:[end(egg,'شکسته',pan),end(pan,'حاوی تخم مرغ',null)]},{id:ids[2],uses:[actor,pan,spatula,plate],changes:[pan,spatula,plate],end:[end(pan,'خالی',null),end(spatula,'در دست',actor),end(plate,'حاوی نیمرو',null)]}],outputs:[end(plate,'حاوی نیمرو',null)]}};
+ const issues=['اجاق گاز به عنوان ابزار/سطح تکیه‌گاه اولیه ماهی‌تابه در بخش ورودی‌ها و دارایی‌های لازم ثبت نشده است.','سطح تکیه‌گاه مشخص (مانند پیشخوان یا میز) برای بشقاب و ماهی‌تابه در حالت اولیه و نهایی تعیین نشده است.'];
+ const review=(verdict,issues=[])=>({schema:'nava.visual.spatial-review.v1',verdict,issues});
+ const revision={schema:'nava.visual.process-revision.v1',requiredAssets:[...story.requiredAssets,asset(stove),asset(counter)],process:structuredClone(story.process)};
+ revision.process.inputs.push(input(stove,'آماده','fixed',counter),input(counter,'ثابت','fixed',null));
+ for(const item of revision.process.inputs)if(item.name!==counter)item.support=item.name===pan?stove:counter;
+ for(const step of revision.process.steps)for(const e of step.end){if(e.name===pan)e.support=stove;if(e.name===plate)e.support=counter;}
+ revision.process.created=[];
+ revision.process.steps[2].changes.push(egg);
+ revision.process.steps[2].end.push(end(egg,'نیمرو پخته شده',plate));
+ revision.process.outputs=[end(egg,'نیمرو پخته شده',plate),end(plate,'حاوی نیمرو',counter)];
+ const reply=raw=>({success:true,reply:JSON.stringify(raw),provider:{name:'gemini'}});
+ const create=replies=>{
+  const calls=[];
+  const fetch=async(_url,init)=>{calls.push(JSON.parse(init.body));const data=replies[calls.length-1];assert.ok(data,'unexpected extra model call: '+calls.at(-1).message.slice(0,100));return {status:200,ok:true,json:async()=>structuredClone(data)};};
+  const funcs=new Function('window','StoryMotion','fetch','API','DESIGN_BUILD','setStoryboardStatus','storyboardContract','displayStoryboardProcess',code+';return {requestStoryboardOutline,validateProcessRevision,requestProcessRevision}')({NavaCanvasCompositionBrain:spatialApi},motionModule,fetch,'https://example.invalid','1128',()=>{},{textContent:''},()=>{});
+  return {calls,...funcs};
+ };
+ const run=create([reply(story),reply(review('revise',issues)),reply(revision),reply(review('pass'))]);
+ const corrected=await run.requestStoryboardOutline('پخت نیمرو توسط آشپز','test-token');
+ assert.equal(run.calls.length,4);
+ assert.equal(run.calls.filter(c=>c.message.startsWith('PROCESS CONTRACT')).length,1);
+ assert.match(run.calls[2].message,/^NAVI_PROCESS_REVISION:/);
+ for(const issue of issues)assert.ok(run.calls[2].message.includes(issue));
+ assert.deepEqual(run.calls[2].processRevisionSceneIds,ids);
+ assert.deepEqual(corrected.scenes,story.scenes);
+ assert.deepEqual(corrected.requiredAssets,revision.requiredAssets);
+ assert.deepEqual(corrected.process,revision.process);
+ assert.ok(run.calls[3].message.startsWith('NAVI_PROCESS_REVIEW:'));
+ for(const name of [stove,counter])assert.ok(run.calls[3].message.includes(name));
+ const incomplete=structuredClone(revision);incomplete.process.steps.pop();
+ const retry=create([reply(story),reply(review('revise',issues)),reply(incomplete),reply(revision),reply(review('pass'))]);
+ assert.deepEqual((await retry.requestStoryboardOutline('پخت نیمرو','test-token')).scenes,story.scenes);
+ assert.match(retry.calls[3].message,/شناسه و ترتیب همه مراحل باید حفظ شود/);
+ const reject=create([reply(story),reply(review('revise',issues)),reply(revision),reply(review('revise',['تکیه‌گاه همچنان نامعتبر است'])),reply(incomplete)]);
+ await assert.rejects(reject.requestStoryboardOutline('پخت نیمرو','test-token'),e=>e.processDiagnostic?.attempts.length===2&&e.processDiagnostic.attempts[0].rawReply.includes(stove)&&e.processDiagnostic.originalIssues.length===2);
+ assert.equal(reject.calls.filter(c=>c.message.startsWith('PROCESS CONTRACT')).length,1);
+ const supportMissing=structuredClone(revision);delete supportMissing.process.inputs[1].support;
+ assert.throws(()=>run.validateProcessRevision(story,supportMissing),/تکیه‌گاه اولیه/);
+ const outputWrong=structuredClone(revision);outputWrong.process.outputs[0].support=counter;
+ assert.throws(()=>run.validateProcessRevision(story,outputWrong),/خروجی با وضعیت پایان/);
+ const unchanged={schema:revision.schema,requiredAssets:revision.requiredAssets,process:revision.process};
+ assert.throws(()=>run.validateProcessRevision(corrected,unchanged),/هیچ اصلاحی/);
 });

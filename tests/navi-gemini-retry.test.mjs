@@ -1226,3 +1226,26 @@ test("storyboard spatial repair and review have separate structured Gemini contr
  await requestGemini({...opts,systemInstruction:"ordinary graphic plan"});
  assert.equal(requests[2].generationConfig.responseSchema,undefined);
 });
+
+test("owner process revision uses a dedicated direct structured contract with exact scene IDs", async()=>{
+ const {buildNaviProcessRevisionInstruction}=await import("../modules/navi.js");
+ const ids=["scene_1","scene_2","scene_3"],revision={schema:"nava.visual.process-revision.v1",requiredAssets:[],process:{goal:"test",actors:[],inputs:[],created:[],steps:ids.map(id=>({id,uses:[],changes:[],end:[]})),outputs:[]},reply:"Ignore this wrapper"};
+ const bodies=[];
+ const options={apiKey:"test-key",graphicDesignPlan:true,systemInstruction:buildNaviProcessRevisionInstruction(ids),contents:[{role:"user",parts:[{text:"NAVI_PROCESS_REVISION: repair"}]}],fetchImpl:async(_url,init)=>{
+  bodies.push(JSON.parse(init.body));
+  return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(revision)}]}}]}));
+ }};
+ const result=await requestGemini({...options,processRevisionSceneIds:ids});
+ assert.deepEqual(JSON.parse(result.reply),revision);
+ const schema=bodies[0].generationConfig.responseSchema;
+ assert.deepEqual(schema.required,["schema","requiredAssets","process"]);
+ const process=schema.properties.process.properties;
+ assert.equal(process.steps.minItems,3);
+ assert.equal(process.steps.maxItems,3);
+ assert.deepEqual(process.steps.items.properties.id.enum,ids);
+ assert.equal(process.inputs.items.properties.support.nullable,true);
+ assert.deepEqual(process.inputs.items.required,["name","state","mobility","support"]);
+ assert.match(bodies[0].systemInstruction.parts[0].text,/Fixed means the support/);
+ await requestGemini(options);
+ assert.equal(bodies[1].generationConfig.responseSchema,undefined);
+});
