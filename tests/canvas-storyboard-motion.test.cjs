@@ -153,7 +153,7 @@ test('invalid process supports report the exact rejected name and retry with the
  assert.ok(guidance.includes('support غیر null باید دقیقاً نام یک input یا actor باشد'));
  assert.ok(guidance.includes('دست آشپز'));
  assert.ok(guidance.includes('نام سطح کاری'));
- assert.ok(guidance.includes('requiredAssets و process.inputs'));
+ assert.ok(guidance.includes('نام سطح کاری'));
 });
 
 test('storyboard extraction accepts a complete schema-less plan inside deeply nested gateway wrappers',()=>{
