@@ -13,6 +13,20 @@ test('explicit Persian numbered steps preserve arbitrary user topic without a pr
  const english=M.explicitOutline('A mechanic in a garage\n1. Pick up a wrench.\n2. Tighten the nut.');
  assert.equal(english.scenes.length,2);
 });
+test('fried-egg prompts cannot lose their ingredient, pan or heat source from the global asset inventory',()=>{
+ const story={requiredAssets:[{name:'تابه',kind:'cookware',reason:'existing pan'}]};
+ M.ensurePromptAssets(story,'آشپز در حال درست کردن نیمرو');
+ assert.deepEqual(story.requiredAssets.map(a=>a.name),['تابه','تخم‌مرغ','اجاق گاز']);
+ assert.equal(story.requiredAssets.filter(a=>/ماهیتابه|تابه/.test(a.name)).length,1);
+ M.ensurePromptAssets(story,'آشپز در حال درست کردن نیمرو');
+ assert.equal(story.requiredAssets.length,3,'inference must be idempotent');
+ const english={};
+ M.ensurePromptAssets(english,'A chef is making a fried egg');
+ assert.deepEqual(english.requiredAssets.map(a=>a.name),['تخم‌مرغ','ماهیتابه','اجاق گاز']);
+ const unrelated={};
+ M.ensurePromptAssets(unrelated,'یک باغبان در حال کاشت نهال');
+ assert.equal(unrelated.requiredAssets,undefined,'unrelated topics must remain generic');
+});
 test('motion interpolates coordinates and appearance using bounded deterministic time',()=>{
  const fixed=M.validateDelta(plan([prop]),base,['p']);
  const k=fixed.entities[0].motion.keyframes;
