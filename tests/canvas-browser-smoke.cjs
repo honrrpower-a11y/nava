@@ -72,7 +72,7 @@ async function main(){
    }`});
   await call('Page.navigate',{url:origin+'/navi-canvas-design.html'});
   await waitFor(()=>evaluate('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox'));
-  const clippedAtlas=await evaluate(`(async()=>{const c=document.createElement('canvas');c.width=c.height=1000;await window.NavaCanvasCodeSandbox.render('ctx.fillStyle="#f00";ctx.fillRect(0,0,width,height);',c,{clipRects:[{x:100,y:100,width:100,height:100},{x:500,y:500,width:200,height:120}]});const p=c.getContext('2d').getImageData(0,0,1000,1000).data;const a=(x,y)=>p[(y*1000+x)*4+3];return {insideA:a(150,150),insideB:a(550,550),outside:a(50,50),gap:a(300,300),between:a(450,550)}})()`);
+  const clippedAtlas=await evaluate(`(async()=>{const c=document.createElement('canvas');c.width=c.height=1000;await window.NavaCanvasCodeSandbox.render('ctx.fillStyle="#f00";ctx.fillRect(0,0,width,height);',c,{clipRects:[{x:100,y:100,width:100,height:100},{x:500,y:500,width:200,height:120}],allowSparse:true});const p=c.getContext('2d').getImageData(0,0,1000,1000).data;const a=(x,y)=>p[(y*1000+x)*4+3];return {insideA:a(150,150),insideB:a(550,550),outside:a(50,50),gap:a(300,300),between:a(450,550)}})()`);
   assert.deepEqual(clippedAtlas,{insideA:255,insideB:255,outside:0,gap:0,between:0});
   console.log('PASS real browser: atlas renderer is hard-clipped to declared asset frames',clippedAtlas);
   const run=async(prompt,plans,code,ids)=>{
