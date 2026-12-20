@@ -107,8 +107,9 @@ function assessVisualPlan(plan){
 const spatialSchema='nava.visual.spatial-review.v1';
 const spatialContract=[
  'SPATIAL CONTRACT: خودت از موضوع و عملکرد واقعی موجودیت‌ها نوع قرارگیری، جهت سه‌بعدی و نقاط تماس را استنباط کن؛ هیچ قالب موضوعی یا مختصات از پیش تعیین‌شده وجود ندارد.',
- 'برای هر entity فیلد spatial:{placement,orientation,reason} را اضافه کن. placement یکی از environment|supported|held|attached|contained|free است. orientation شرح کوتاه جهت واقعی، سطح جلو و بالا و زاویه نسبت به دوربین است؛ reason دلیل واقعی قرارگیری، از جمله علت معلق بودن برای free.',
+ 'برای تک تک entityها، حتی محیط، پس‌زمینه، زمین و سطح کار، spatial:{placement,orientation,reason} اجباری است. placement دقیقاً یکی از environment|supported|held|attached|contained|free است؛ orientation و reason هر دو رشته غیرخالی‌اند. orientation شرح جهت واقعی، سطح جلو و بالا و زاویه نسبت به دوربین است؛ reason دلیل واقعی قرارگیری، از جمله علت معلق بودن برای free.',
  'برای supported|held|attached|contained فیلدهای supportId و supportPoint را در سطح اصلی همان entity (نه داخل spatial) قرار بده: supportId باید دقیقاً id موجودیت تکیه‌گاه/دارنده/محفظه باشد و supportPoint={x,y} نقطه تماس مشترک در مختصات جهانی ۰ تا ۱۰۰۰ و داخل هر دو position باشد. ساختار نمونه: {id,position,spatial:{placement,orientation,reason},supportId,supportPoint}. برای environment و free این دو فیلد را حذف کن. تکیه‌گاه‌ها را خودت از صحنه استنباط و در entities مستقل مشخص کن؛ هیچ جسمی بدون دلیل واقعی آزاد یا معلق نباشد.',
+ 'قبل از ارسال نقشه، برای هر تماس بازه مشترک را حساب کن: x بین max(x1,x2) و min(x1+width1,x2+width2)، y بین max(y1,y2) و min(y1+height1,y2+height2). اگر اشتراک وجود ندارد، ابتدا کادرها یا رابطه واقعی را خودت اصلاح کن؛ عدد تماس محلی یا خارج از اشتراک ننویس. نقطه تماس باید از نظر عملکرد واقعی نیز درست باشد.',
  'جهت جاذبه، سطوح افقی و عمودی، خط افق، کوتاه‌شدگی پرسپکتیو، عمق، مقیاس، نقاط تماس واقعی و انسدادهای طبیعی باید در یک دوربین مشترک سازگار باشند. موقعیت‌ها باید خودِ کنش را ممکن کنند؛ صورت، دست، هدف و ابزار لازم دیده شوند. زاویه کاربر را حفظ کن، در غیر این صورت خودت بهترین زاویه را انتخاب کن.',
  'برای اجزای عملکردی داخل هر شیء، جهت و سطح اتصال را در parts یا visualDescription مشخص کن. روابط واقعی را با id ثبت کن؛ در روابط تماس و اتکا، subject جسم وابسته و object تکیه‌گاه باشد.'
 ].join(' ');
@@ -118,12 +119,20 @@ function spatialPlanIssues(plan){
  const linked=new Set(['supported','held','attached','contained']);
  const inBox=(p,b)=>p&&b&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=b.x-2&&p.x<=b.x+b.width+2&&p.y>=b.y-2&&p.y<=b.y+b.height+2;
  for(const e of es){
-  const s=e.spatial,label=e.name||e.id;
-  if(!s||!placementKinds.includes(s.placement)||typeof s.orientation!=='string'||!s.orientation.trim()||typeof s.reason!=='string'||!s.reason.trim()){issues.push(label+': توضیح جهت و قرارگیری فضایی ناقص است.');continue;}
+  const s=e.spatial,label=(e.name||e.id)+' ['+e.id+']';
+  const missing=[];
+  if(!placementKinds.includes(s?.placement))missing.push('spatial.placement');
+  if(typeof s?.orientation!=='string'||!s.orientation.trim())missing.push('spatial.orientation');
+  if(typeof s?.reason!=='string'||!s.reason.trim())missing.push('spatial.reason');
+  if(missing.length){issues.push(label+': توضیح جهت و قرارگیری فضایی ناقص است: '+missing.join(', ')+'.');continue;}
   if(linked.has(s.placement)){
    const support=ids.get(e.supportId);
    if(!support||support===e){issues.push(label+': تکیه‌گاه/دارنده معتبر نیست.');continue;}
-   if(!inBox(e.supportPoint,e.position)||!inBox(e.supportPoint,support.position))issues.push(label+': نقطه تماس مشترک در هر دو کادر قرار ندارد.');
+   if(!inBox(e.supportPoint,e.position)||!inBox(e.supportPoint,support.position)){
+    const a=e.position,b=support.position,left=Math.max(a?.x,b?.x),right=Math.min(a?.x+a?.width,b?.x+b?.width),top=Math.max(a?.y,b?.y),bottom=Math.min(a?.y+a?.height,b?.y+b?.height);
+    const intersection=[left,right,top,bottom].every(Number.isFinite)&&left<=right&&top<=bottom?'x=['+left+','+right+'], y=['+top+','+bottom+']':'بدون اشتراک؛ خود کادرها یا رابطه را اصلاح کن';
+    issues.push(label+': نقطه تماس مشترک در هر دو کادر قرار ندارد. supportId='+support.id+'؛ نقطه فعلی='+JSON.stringify(e.supportPoint??null)+'؛ محدوده مشترک: '+intersection+'.');
+   }
   }else if(e.supportId!=null||e.supportPoint!=null)issues.push(label+': نوع قرارگیری با تکیه‌گاه اعلام‌شده ناسازگار است.');
   const visited=new Set([e.id]);let parent=e;
   while(parent?.supportId!=null){
@@ -173,6 +182,22 @@ function validateSpatialPlan(plan){
  if(issues.length)throw Error('نقشه فضایی نامعتبر است: '+issues.join('؛ '));
  return plan;
 }
+// A model-authored revision can change geometry, not inventory or identities.
+// Never silently move entities or accept an incomplete correction.
+function mergeSpatialRevision(plan,revision){
+ const current=plan?.entities,updated=revision?.entities;
+ if(revision?.schema!=='nava.visual.scene-plan.v1'||!Array.isArray(current)||!Array.isArray(updated)||updated.length!==current.length||!Array.isArray(revision.relations)||typeof revision.composition?.viewpoint!=='string'||!revision.composition.viewpoint.trim())throw Error('NAVI اصلاح کامل نقشه فضایی را تحویل نداد.');
+ const byId=new Map(updated.map(e=>[e?.id,e]));
+ if(byId.size!==current.length||current.some(e=>!byId.has(e.id)))throw Error('اصلاح فضایی باید دقیقاً شناسه‌های موجود نقشه را حفظ کند.');
+ const entities=current.map(e=>{
+  const r=byId.get(e.id);
+  const {supportId,supportPoint,...original}=e;
+  const result={...original,position:r.position,depth:r.depth,spatial:r.spatial,supportId:r.supportId,supportPoint:r.supportPoint};
+  if(e.character&&['front','left','right'].includes(r.character?.profile))result.character={...e.character,profile:r.character.profile};
+  return result;
+ });
+ return {...plan,entities,relations:revision.relations,composition:{...plan.composition,viewpoint:revision.composition.viewpoint}};
+}
 function extractSpatialReview(value,depth=0){
  if(value==null||depth>5)return null;
  if(typeof value==='string'){
@@ -194,5 +219,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.3.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.4.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,validateSpatialReview});
 })(window);
