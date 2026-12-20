@@ -16,13 +16,21 @@ function processInventoryDiagnostics(story){
  const assetNames=required.map(a=>processKey(a?.name)),inputNames=inputs.map(a=>processKey(a?.name));
  const count=list=>{const seen=new Set(),duplicates=[];for(const key of list){if(!key)continue;if(seen.has(key)&&!duplicates.includes(key))duplicates.push(key);seen.add(key);}return duplicates;};
  const inputSet=new Set(inputNames.filter(Boolean)),assetSet=new Set(assetNames.filter(Boolean));
+ const actors=Array.isArray(story?.process?.actors)?story.process.actors:[];
+ const actorKeys=new Set(actors.map(processKey).filter(Boolean));
+ const allowedSupport=new Set([...inputSet,...actorKeys]);
+ const invalidSupports=inputs.filter(a=>a?.support!==null&&a?.support!==undefined&&(!allowedSupport.has(processKey(a.support))||processKey(a.support)===processKey(a.name))).map(a=>({name:String(a?.name??'(بی‌نام)'),support:String(a?.support??'null')}));
  return {
   requiredNames:required.map(a=>String(a?.name??'')).filter(Boolean),
   inputNames:inputs.map(a=>String(a?.name??'')).filter(Boolean),
+  actorNames:actors.map(String),
+  actorsInRequired:required.filter(a=>actorKeys.has(processKey(a?.name))).map(a=>String(a?.name??'(بی‌نام)')),
+  actorsInInputs:inputs.filter(a=>actorKeys.has(processKey(a?.name))).map(a=>String(a?.name??'(بی‌نام)')),
   requiredWithoutInput:required.filter(a=>!processKey(a?.name)||!inputSet.has(processKey(a?.name))).map(a=>String(a?.name??'(نام خالی)')),
   inputWithoutRequired:inputs.filter(a=>!processKey(a?.name)||!assetSet.has(processKey(a?.name))).map(a=>String(a?.name??'(نام خالی)')),
   duplicateRequired:count(assetNames),
   duplicateInputs:count(inputNames),
+  invalidSupports,
   malformedRequired:required.map((a,i)=>({index:i+1,name:a?.name??null})).filter(a=>!nonempty(a.name))
  };
 }
@@ -74,18 +82,20 @@ function processRepairGuidance(story,error){
   'هیچ نام جایگزین، دارایی تکراری یا صحنه جدیدی اختراع نکن. تمام ورودی‌ها، مراحل دیگر، هویت‌ها، تکیه‌گاه‌ها و بخش‌های درست تحلیل قبلی را بدون تغییر حفظ کن.'
  ].join('\n'):'';
  const inventory=processInventoryDiagnostics(story);
- const inventoryRepair=(inventory.requiredWithoutInput.length||inventory.inputWithoutRequired.length||inventory.duplicateRequired.length||inventory.duplicateInputs.length||inventory.malformedRequired.length)?[
+ const inventoryRepair=(inventory.requiredWithoutInput.length||inventory.inputWithoutRequired.length||inventory.duplicateRequired.length||inventory.duplicateInputs.length||inventory.actorsInRequired.length||inventory.actorsInInputs.length||inventory.invalidSupports.length||inventory.malformedRequired.length)?[
   'INITIAL_INVENTORY_REPAIR: این خطا دقیقاً از نابرابری موجودی پایه و ورودی‌های فرایند است. requiredAssets باید فقط و دقیقاً همه اشیای فیزیکی حاضر در قاب آغازین را داشته باشد؛ process.inputs نیز باید دقیقاً همان اشیاء را با وضعیت اولیه، mobility و support ثبت کند. بازیگران فقط در process.actors هستند و هرگز قلم requiredAssets یا inputs نیستند. محصولات تازه فقط در process.created هستند و هرگز در موجودی آغازین نیستند.',
   'requiredAssets بدون ورودی متناظر (هر مورد را بررسی کن): '+JSON.stringify(inventory.requiredWithoutInput),
   'process.inputs بدون قلم موجودی متناظر (هر مورد را بررسی کن): '+JSON.stringify(inventory.inputWithoutRequired),
   'نام‌های تکراری requiredAssets: '+JSON.stringify(inventory.duplicateRequired)+'؛ نام‌های تکراری inputs: '+JSON.stringify(inventory.duplicateInputs),
+  'بازیگرانی که اشتباهاً در requiredAssets آمده‌اند: '+JSON.stringify(inventory.actorsInRequired)+'؛ بازیگرانی که اشتباهاً در inputs آمده‌اند: '+JSON.stringify(inventory.actorsInInputs),
+  'تکیه‌گاه‌های نامعتبر یا خودارجاع در inputs (مقدار support باید نام دقیق یک input یا actor باشد، نه «دست آشپز» و نه جزء بدنی): '+JSON.stringify(inventory.invalidSupports),
   'اقلام requiredAssets با فیلد ناقص name/kind/reason: '+JSON.stringify(inventory.malformedRequired),
   'requiredAssets فعلی: '+JSON.stringify(story?.requiredAssets||[]),
   'process.inputs فعلی: '+JSON.stringify(p.inputs||[]),
-  'قاعده اصلاح: اگر موردی واقعاً شیء فیزیکی مستقل و حاضر از ابتداست، آن را با نام canonical دقیق در هر دو فهرست قرار بده؛ در inputs برایش state واقعی، mobility و support واقعی تعیین کن و در requiredAssets برایش kind و reason واقعی بنویس. اگر موردی بازیگر، محصولی که بعداً ساخته می‌شود، جزء متصل به شیء دیگر یا صرفاً توصیف محیط غیرمستقل است، آن را از فهرست نادرست حذف کن و ارجاعاتش را با نام صحیح اصلاح کن. چیزی را صرفاً برای برابر کردن تعدادها اختراع یا حذف نکن. بعد از اصلاح، مجموعه نام‌های canonical دو فهرست باید دقیقاً برابر و بدون تکرار باشد.',
+  'قاعده اصلاح: requiredAssets دقیقاً و فقط مجموعه اشیای مستقل فیزیکیِ موجود در process.inputs است؛ fixed بودن دلیل حذف نیست، پس سطح کار یا تکیه‌گاه ثابتِ واقعاً لازم باید در هر دو فهرست باشد. actors فقط در process.actors قرار می‌گیرند و هرگز در requiredAssets یا inputs نیستند. دیوار، فرش، چراغ سقف و تزئینات پس‌زمینه را اگر صرفاً دکورند از هر دو فهرست حذف کن و فقط در continuity توصیف کن؛ اگر واقعاً تکیه‌گاه/جزء ضروری کنش‌اند، به‌عنوان input و requiredAsset هر دو ثبت کن. support فقط null یا نام دقیق یک input/actor است: ابزار در دست بازیگر support=نام بازیگر؛ ابزار روی میز support=نام سطح کاری؛ «دست آشپز» یا هر عضو بدن نام مستقل معتبر نیست. اگر موردی محصولی است که بعداً ساخته می‌شود، فقط در created/outputs باشد، نه موجودی آغازین. نام‌ها را در تمام بخش‌ها دقیقاً یکسان نگه دار؛ چیزی را صرفاً برای برابر کردن تعدادها اختراع یا حذف نکن. پس از اصلاح، مجموعه نام‌های canonical requiredAssets و inputs باید دقیقاً برابر و بدون تکرار باشد.',
   'تمام صحنه‌ها، شناسه و ترتیب مراحل، کنش‌ها، بازیگران، مواد اولیه، ابزار و سطوح ضروری، وضعیت‌های درست، created، steps، outputs و سایر بخش‌های معتبر را حفظ کن. فقط موجودی و ارجاعات ضروری وابسته را اصلاح کن.'
  ].join('\\n'):'';
- return ['PROCESS_ANALYSIS_REPAIR: فقط خطای مشخص‌شده را در تحلیل فرایند اصلاح کن؛ نقشه داستانی، صحنه‌ها، هویت موجودیت‌ها و بخش‌های درست را حفظ کن.',inventoryRepair,'خطای اعتبارسنجی دقیق: '+message.slice(0,700),missingEndRepair,creationRepair,fixedRepair,'نام‌های مجاز و دقیق برای فیلد support (فقط همین نام‌ها): '+JSON.stringify(allowed),'هر support غیر null باید دقیقاً با یکی از نام‌های مجاز بالا برابر باشد؛ نام تازه، مترادف، بخش داخلی یا توصیف سطح تماس را به‌عنوان support ننویس. اگر تکیه‌گاه یک سطح/بخشِ متعلق به یک شیء مستقل است و خودش در inputs نیست، نام همان شیء والد را به‌کار ببر. اگر آن سطح واقعاً یک شیء مستقل جداگانه است، آن را هم‌زمان و با همان نام دقیق به requiredAssets و process.inputs اضافه کن. null فقط وقتی مجاز است که واقعاً تکیه‌گاه فیزیکی مستقلی وجود نداشته باشد.','نام هر input باید دقیقاً با یک requiredAssets برابر باشد؛ همه ارجاعات support در inputs، steps.end و outputs باید به همین نام‌های مجاز اشاره کنند. سایر بخش‌های درست تحلیل، ترتیب مراحل و هویت موجودیت‌ها را حفظ کن.','تحلیل قبلی برای اصلاح: '+JSON.stringify({requiredAssets:story?.requiredAssets,process:p})].filter(Boolean).join('\\n');
+ return ['PROCESS_ANALYSIS_REPAIR: فقط خطای مشخص‌شده را در تحلیل فرایند اصلاح کن؛ نقشه داستانی، صحنه‌ها، هویت موجودیت‌ها و بخش‌های درست را حفظ کن.',inventoryRepair,'خطای اعتبارسنجی دقیق: '+message.slice(0,700),missingEndRepair,creationRepair,fixedRepair,'نام‌های مجاز و دقیق برای فیلد support (فقط همین نام‌ها): '+JSON.stringify(allowed),'هر support غیر null باید دقیقاً نام یک input یا actor باشد؛ هیچ نام دیگری مجاز نیست. برای چاقو/ابزاری که در دست بازیگر است support را نام actor بگذار (مثلاً «آشپز»)، نه «دست آشپز»؛ اگر روی سطح کار است نام همان سطح کاری را بگذار؛ در غیر این صورت null. null وقتی مجاز است که تکیه‌گاه فیزیکی مستقلی وجود نداشته باشد.','نام هر input باید دقیقاً با یک requiredAssets برابر باشد؛ همه ارجاعات support در inputs، steps.end و outputs باید به همین نام‌های مجاز اشاره کنند. سایر بخش‌های درست تحلیل، ترتیب مراحل و هویت موجودیت‌ها را حفظ کن.','تحلیل قبلی برای اصلاح: '+JSON.stringify({requiredAssets:story?.requiredAssets,process:p})].filter(Boolean).join('\\n');
 }
 function repairMissingFinalOutputEnds(story){
  const steps=story?.process?.steps,outputs=story?.process?.outputs;
