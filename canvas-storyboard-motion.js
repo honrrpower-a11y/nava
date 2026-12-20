@@ -5,34 +5,112 @@
 const SIZE=1000,SECONDS=4,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const surface=(w=SIZE,h=SIZE)=>{const c=new OffscreenCanvas(w,h);return c};
-function ensurePromptAssets(story,prompt){
- if(!story||typeof story!=='object')throw Error('نقشه داستانی برای تکمیل موجودی معتبر نیست.');
- const text=String(prompt||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200e\u200f]/g,' ').replace(/\s+/g,' ');
- const rules=[];
- // High-confidence semantic guard: a fried-egg task cannot be storyboarded
- // without its raw ingredient, cooking vessel and heat source.
- if(/نیمرو|fried\s+egg|sunny[- ]side[- ]up/.test(text)){
-  rules.push(
-   {group:'egg',name:'تخم‌مرغ',kind:'ingredient',reason:'ماده اولیه‌ای که در فرایند پخت به نیمرو تبدیل می‌شود.'},
-   {group:'pan',name:'ماهیتابه',kind:'cookware',reason:'ظرفی که نیمرو در آن پخته می‌شود.'},
-   {group:'stove',name:'اجاق گاز',kind:'appliance',reason:'منبع حرارت لازم برای پخت نیمرو.'}
-  );
+/* NAVI supplies a topic-independent process contract before any drawing.
+ * Names bind the abstract inventory to concrete entity IDs. No topic dictionary
+ * can supply a missing input, decide an action, or invent an output. */
+const processKey=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]/gu,'');
+const nonempty=v=>typeof v==='string'&&v.trim().length>0;
+function validateProcess(story){
+ const p=story?.process;
+ if(!p||!nonempty(p.goal)||!Array.isArray(p.actors)||!Array.isArray(p.inputs)||!Array.isArray(p.created)||!Array.isArray(p.steps)||!Array.isArray(p.outputs)||!p.outputs.length)throw Error('تحلیل فرایند NAVI باید هدف، بازیگران، ورودی‌ها، مراحل و خروجی قابل مشاهده را مشخص کند.');
+ const fail=m=>{throw Error('تحلیل فرایند: '+m);};
+ const names=new Map(),initial=new Set(),created=new Map(),actors=new Set();
+ const register=(name,item)=>{const k=processKey(name);if(!k||names.has(k))fail('نام نامعتبر یا تکراری: '+name);names.set(k,item);return k;};
+ for(const a of p.actors){if(!nonempty(a))fail('نام بازیگر ناقص است');actors.add(register(a,{name:a}));}
+ for(const a of p.inputs){
+  if(!a||!nonempty(a.name)||!nonempty(a.state)||!['fixed','movable'].includes(a.mobility)||!(a.support===null||nonempty(a.support)))fail('ورودی نیازمند نام، وضعیت اولیه، امکان حرکت و تکیه‌گاه (یا null) است.');
+  initial.add(register(a.name,a));
  }
- if(!rules.length)return story;
- if(!Array.isArray(story.requiredAssets))story.requiredAssets=[];
- const groupOf=value=>{
-  const v=String(value||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200e\u200f]/g,'').replace(/[^\p{L}\p{N}]+/gu,'');
-  if(/^(?:تخممرغ|egg|eggs|friedegg|sunny side up)$/.test(v))return 'egg';
-  if(/^(?:ماهیتابه|تابه|pan|skillet|fryingpan)$/.test(v))return 'pan';
-  if(/^(?:اجاقگاز|اجاق|گاز|stove|cooktop|burner)$/.test(v))return 'stove';
-  return '';
- };
- for(const rule of rules){
-  if(!story.requiredAssets.some(asset=>groupOf(asset?.name)===rule.group)){
-   story.requiredAssets.push({name:rule.name,kind:rule.kind,reason:rule.reason});
+ if(!Array.isArray(story.requiredAssets))fail('فهرست requiredAssets باید حتی برای ورودی خالی تعریف شود.');
+ const expected=story.requiredAssets.map(a=>processKey(a.name));
+ if(expected.length!==initial.size||expected.some(k=>!initial.has(k)))fail('موجودی پایه باید دقیقاً تمام ورودی‌های تحلیل شده را داشته باشد.');
+ if(p.created.length>6)fail('حداکثر شش دارایی تازه مجاز است.');
+ const sceneIds=story.scenes.map(s=>s.id);
+ for(const a of p.created){
+  if(!a||!nonempty(a.name)||!sceneIds.includes(a.scene))fail('دارایی تازه باید نام و مرحله پیدایش داشته باشد.');
+  created.set(register(a.name,a),sceneIds.indexOf(a.scene));
+ }
+ const checkSupport=(a,allowed)=>{if(a.support!==null&&(!nonempty(a.support)||!allowed.has(processKey(a.support))||processKey(a.support)===processKey(a.name)))fail('تکیه‌گاه نامعتبر برای '+a.name);};
+ const startNames=new Set([...initial,...actors]);
+ for(const a of p.inputs)checkSupport(a,startNames);
+ if(p.steps.length!==sceneIds.length)fail('برای هر صحنه یک مرحله لازم است.');
+ const checkEnd=(e,allowed)=>{if(!e||!allowed.has(processKey(e.name))||!nonempty(e.state)||typeof e.visible!=='boolean'||!(e.support===null||nonempty(e.support)))fail('وضعیت پایان مرحله ناقص یا ناشناخته است: '+e?.name);checkSupport(e,allowed);};
+ for(let i=0;i<p.steps.length;i++){
+  const step=p.steps[i],allowed=new Set([...startNames,...[...created].filter(([,n])=>n<=i).map(([k])=>k)]);
+  if(!step||step.id!==sceneIds[i]||!Array.isArray(step.uses)||!step.uses.length||!Array.isArray(step.changes)||!Array.isArray(step.end))fail('مرحله '+sceneIds[i]+' باید اجزای مورد استفاده، تغییرات و وضعیت پایان داشته باشد.');
+  for(const name of [...step.uses,...step.changes])if(!allowed.has(processKey(name)))fail('جزء ناشناخته یا استفاده پیش از پیدایش: '+name);
+  const changes=new Set(step.changes.map(processKey));
+  for(const k of changes)if(names.get(k)?.mobility==='fixed')fail('جزء ثابت به عنوان متحرک معرفی شده: '+names.get(k).name);
+  const seen=new Set();
+  for(const e of step.end){checkEnd(e,allowed);const k=processKey(e.name);if(seen.has(k))fail('وضعیت تکراری: '+e.name);seen.add(k);}
+  for(const k of changes)if(!actors.has(k)&&!seen.has(k))fail('وضعیت پایان جزء تغییریافته مشخص نیست: '+names.get(k).name);
+  for(const [k,n] of created)if(n===i&&(!changes.has(k)||!step.end.some(e=>processKey(e.name)===k&&e.visible)))fail('پیدایش '+names.get(k).name+' در مرحله خودش ثبت نشده است.');
+ }
+ const final=p.steps.at(-1),seen=new Set();
+ for(const e of p.outputs){
+  checkEnd(e,new Set(names.keys()));const k=processKey(e.name);
+  if(!e.visible||seen.has(k)||!final.end.some(f=>processKey(f.name)===k&&f.visible&&f.state===e.state&&processKey(f.support)===processKey(e.support)))fail('خروجی باید با وضعیت و تکیه‌گاه قابل مشاهده در آخرین مرحله ثبت شود: '+e.name);
+  seen.add(k);
+ }
+ return p;
+}
+function bindProcessBase(story,plan,sprites){
+ const p=validateProcess(story),map=new Map(),spriteIds=new Set(sprites.map(e=>e.id));
+ for(const name of [...p.actors,...p.inputs.map(a=>a.name)]){
+  const found=plan.entities.filter(e=>processKey(e.name)===processKey(name));
+  if(found.length!==1)throw Error('جزء تحلیل‌شده در نقشه پایه دقیقاً یک‌بار لازم است: '+name);
+  map.set(processKey(name),found[0]);
+ }
+ for(const a of p.inputs){
+  const e=map.get(processKey(a.name)),support=a.support===null?null:map.get(processKey(a.support));
+  if(!spriteIds.has(e.id))throw Error('ورودی مستقل در لایه اشیاء نیست: '+a.name);
+  if(support&&e.supportId!==support.id)throw Error('تکیه‌گاه آغازین '+a.name+' باید '+a.support+' باشد.');
+  if(!support&&e.supportId!=null&&spriteIds.has(e.supportId))throw Error('تکیه‌گاه مستقل اعلام نشده برای '+a.name);
+  e.visualState=a.state;
+ }
+ for(const e of sprites)if(![...map.values()].some(item=>item.id===e.id))throw Error('شیء مستقل خارج از تحلیل: '+e.name);
+ for(const a of p.created)if(plan.entities.some(e=>processKey(e.name)===processKey(a.name)))throw Error('محصول تازه نباید قبل از مرحله پیدایش در پایه باشد: '+a.name);
+ return map;
+}
+function validateProcessSequence(story,basePlan,sprites,sequence,raw){
+ const p=validateProcess(story),map=bindProcessBase(story,basePlan,sprites);
+ const newByName=new Map((raw.newAssets||[]).map(e=>[processKey(e.name),e]));
+ if(newByName.size!==p.created.length||(raw.newAssets||[]).length!==p.created.length)throw Error('دارایی‌های تازه باید دقیقاً مطابق تحلیل پیدایش باشند.');
+ for(const a of p.created){const e=newByName.get(processKey(a.name));if(!e)throw Error('دارایی تازهٔ تحلیل‌شده وجود ندارد: '+a.name);map.set(processKey(a.name),e);}
+ const assetIds=new Set([...sprites,...(raw.newAssets||[])].map(e=>e.id));
+ const independentSupport=id=>id!=null&&(assetIds.has(id)||p.actors.some(name=>map.get(processKey(name)).id===id))?id:null;
+ const previous=new Map(sequence.initial.map(e=>[e.id,sample(e.motion.keyframes,1)]));
+ const originalStates=new Map(sequence.initial.map(e=>[e.id,e.visualState]));
+ const previousSupport=new Map(sequence.initial.map(e=>[e.id,e.supportId??null]));
+ const changedPose=(a,b)=>['x','y','opacity','scale','rotation'].some(k=>Math.abs(a[k]-b[k])>1e-5);
+ for(let i=0;i<p.steps.length;i++){
+  const step=p.steps[i],frame=sequence.frames[i],byId=new Map(frame.entities.map(e=>[e.id,e]));
+  const permitted=new Set(step.changes.map(n=>map.get(processKey(n)).id));
+  for(const e of frame.entities){
+   const before=previous.get(e.id),last=sample(e.motion.keyframes,1);
+   if(before&&!permitted.has(e.id)&&(e.motion.keyframes.some(k=>changedPose(k,before))||e.visualState!==originalStates.get(e.id)||(e.supportId??null)!==previousSupport.get(e.id)))throw Error('حرکت یا تغییر ناخواسته در '+step.id+': '+e.name);
+   const item=p.created.find(a=>processKey(a.name)===processKey(e.name));
+   if(item&&i<story.scenes.findIndex(s=>s.id===item.scene)&&e.motion.keyframes.some(k=>k.opacity>.001))throw Error('دارایی پیش از زمان پیدایش دیده می‌شود: '+e.name);
+   previous.set(e.id,last);originalStates.set(e.id,e.visualState);previousSupport.set(e.id,e.supportId??null);
+  }
+  for(const end of step.end){
+   const id=map.get(processKey(end.name)).id;if(!assetIds.has(id))continue; // actor outcomes are reviewed in pixels
+   const e=byId.get(id),pose=e&&sample(e.motion.keyframes,1),support=end.support===null?null:map.get(processKey(end.support));
+   if(!e||!pose||(end.visible?pose.opacity<.85:pose.opacity>.01)||e.visualState!==end.state||independentSupport(e.supportId)!==(support?.id??null))throw Error('وضعیت پایان '+step.id+' مطابق تحلیل نیست: '+end.name+' / '+end.state+' / '+(end.support||'بدون تکیه‌گاه'));
+   if(end.visible){
+    if(i===p.steps.length-1&&p.outputs.some(o=>processKey(o.name)===processKey(end.name))){
+     if(e.previousVisual&&(e.stateAt??0)>.85||sample(e.motion.keyframes,.85).opacity<.85)throw Error('خروجی نهایی باید پیش از آخرین لحظه به‌طور واضح دیده شود: '+end.name);
+    }
+    const w=e.position.width*pose.scale,h=e.position.height*pose.scale;
+    if(pose.x-w/2<0||pose.y-h/2<0||pose.x+w/2>1000||pose.y+h/2>1000)throw Error('جزء خروجی از قاب بیرون است: '+end.name);
+    if(support){
+     const parent=byId.get(support.id)||support,pp=parent.motion?sample(parent.motion.keyframes,1):{x:parent.position.x+parent.position.width/2,y:parent.position.y+parent.position.height/2,scale:1,opacity:1};
+     if(pp.opacity<.85||Math.abs(pp.x-pose.x)>(w+parent.position.width*pp.scale)/2+2||Math.abs(pp.y-pose.y)>(h+parent.position.height*pp.scale)/2+2)throw Error('خروجی با تکیه‌گاه واقعی تماس ندارد: '+end.name+' / '+end.support);
+    }
+   }
   }
  }
- return story;
+ return sequence;
 }
 function explicitOutline(prompt){
  const raw=String(prompt||'').trim();
@@ -209,13 +287,24 @@ function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
    else if(index>0||baseIds.has(old.id))keys[0]={...prev,t:0};
    const stateAt=delta.stateAt??0;
    if(changed&&!finite(stateAt,0,1))throw Error('زمان تغییر ظاهر نامعتبر است.');
-   const next={...old,...(changed?{previousVisual:old,stateAt}:{}),visualState:state,visualDescription:changed?delta.visualDescription:old.visualDescription,depth:['back','middle','front'].includes(delta.depth)?delta.depth:old.depth,motion:{keyframes:keys}};
+   if(delta.supportId!==undefined&&(delta.supportId!==null&&(!baseIds.has(delta.supportId)&&!known.has(delta.supportId)||delta.supportId===old.id)))throw Error('شناسه تکیه‌گاه حرکت نامعتبر است: '+old.name);
+   let position=old.position;
+   if(delta.stateSize!=null){
+    const {width,height}=delta.stateSize;
+    if(!changed||!finite(width,1,1000)||!finite(height,1,1000))throw Error('اندازه وضعیت تازه نامعتبر است: '+old.name);
+    position={...old.position,width,height};
+   }
+   const next={...old,position,...(delta.supportId!==undefined?{supportId:delta.supportId}:{}),...(changed?{previousVisual:old,stateAt}:{}),visualState:state,visualDescription:changed?delta.visualDescription:old.visualDescription,depth:['back','middle','front'].includes(delta.depth)?delta.depth:old.depth,motion:{keyframes:keys}};
    known.set(old.id,next);
   }
   // No repeated copies: every known asset is represented once, including
   // stationary/hidden assets. Atlas keys exclude coordinates and keyframes.
   const entities=[...known.values()].map(e=>touched.has(e.id)?e:{...e,motion:{keyframes:[{...e.motion.keyframes.at(-1),t:0}]}});
   const byId=new Map(entities.map(e=>[e.id,e]));
+  for(const e of entities){
+   const seen=new Set([e.id]);let parent=e;
+   while(parent?.supportId!=null){if(seen.has(parent.supportId))throw Error('چرخه در زنجیره تکیه‌گاه حرکت: '+e.name);seen.add(parent.supportId);parent=byId.get(parent.supportId)||basePlan.entities.find(a=>a.id===parent.supportId);}
+  }
   const actorMotions=new Map(),claimed=new Set();
   for(const m of motions){
    const anchor=anchors.get(m?.actorId);
@@ -333,7 +422,7 @@ function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
  return {initial,frames,assets:[...unique.values()]};
 }
 function gripPoint(entity,g,t){
- const p=sample(entity.motion.keyframes,t),x=g.u*entity.position.width*p.scale,y=g.v*entity.position.height*p.scale,angle=p.rotation*Math.PI/180;
+ const p=sample(entity.motion.keyframes,t),box=entity.previousVisual&&t<(entity.stateAt??0)?entity.previousVisual.position:entity.position,x=g.u*box.width*p.scale,y=g.v*box.height*p.scale,angle=p.rotation*Math.PI/180;
  return {x:p.x+x*Math.cos(angle)-y*Math.sin(angle),y:p.y+x*Math.sin(angle)+y*Math.cos(angle)};
 }
 
@@ -448,19 +537,25 @@ function drawFrame(ctx,base,frame,t,drift=0){
   const m=motionById.get(g.actorId)||{actorId:g.actorId};
   m[g.hand]=[{t:0,...gripPoint(prop.entity,g,t)}];motionById.set(g.actorId,m);
  }
- const depth=e=>({background:0,back:1,middle:2,front:3}[e.depth]??2);
+ const propIndex=new Map(props.map(p=>[p.entity.id,p.entity]));
+ const depth=(e,seen=new Set())=>{
+  const own=({background:0,back:1,middle:2,front:3}[e.depth]??2);
+  if(seen.has(e.id))return own;
+  seen.add(e.id);const parent=propIndex.get(e.supportId);
+  return parent?Math.max(own,depth(parent,seen)):own;
+ };
  const ordered=[...props].sort((a,b)=>depth(a.entity)-depth(b.entity)||a.entity.position.y+a.entity.position.height-b.entity.position.y-b.entity.position.height);
  const sorted=[],visiting=new Set(),done=new Set(),propById=new Map(ordered.map(p=>[p.entity.id,p]));
  const visit=p=>{
   if(done.has(p.entity.id)||visiting.has(p.entity.id))return;
   visiting.add(p.entity.id);
   const support=propById.get(p.entity.supportId);
-  if(support&&depth(support.entity)===depth(p.entity))visit(support);
+  if(support)visit(support);
   visiting.delete(p.entity.id);done.add(p.entity.id);sorted.push(p);
  };
  ordered.forEach(visit);
  const drawProp=prop=>{
-  const p=sample(prop.entity.motion.keyframes,t),box=prop.entity.position;
+  const p=sample(prop.entity.motion.keyframes,t),box=prop.entity.previousVisual&&t<(prop.entity.stateAt??0)?prop.entity.previousVisual.position:prop.entity.position;
   const image=prop.previousImage&&t<(prop.entity.stateAt??0)?prop.previousImage:prop.image;
   if(!p||p.opacity<=0||!image)return;
   const w=box.width*p.scale,h=box.height*p.scale;
@@ -487,7 +582,7 @@ function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({ensurePromptAssets,explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
+const api=Object.freeze({validateProcess,bindProcessBase,validateProcessSequence,explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);
