@@ -3670,7 +3670,9 @@ async function requestOllamaModel({
       error.provider = "ollama";
       error.httpStatus = response.status;
       error.providerCode = safeNaviText(upstreamError?.code || upstreamError?.type || (jsonParseError ? "NON_JSON_ERROR_BODY" : ""), 80);
-      error.providerMessage = safeNaviText(upstreamMessage || (rawBody.trim() ? rawBody : "Ollama returned an HTTP error."), 240);
+      error.providerMessage = safeNaviText(upstreamMessage || (jsonParseError
+        ? "Ollama returned a non-JSON HTTP error body (" + safeNaviText(response.headers.get("Content-Type") || "unknown content type", 100) + ")."
+        : "Ollama returned an HTTP error without a readable provider message."), 240);
       error.providerRequestId = safeNaviText(response.headers.get("x-request-id") || "", 120);
       error.providerResponseFormat = safeNaviText(response.headers.get("Content-Type") || "", 100);
       error.providerStatusText = safeNaviText(response.statusText || "", 80);
