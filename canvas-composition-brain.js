@@ -199,13 +199,36 @@ function mergeSpatialRevision(plan,revision){
  return {...plan,entities,relations:revision.relations,composition:{...plan.composition,viewpoint:revision.composition.viewpoint}};
 }
 function extractSpatialReview(value,depth=0){
- if(value==null||depth>5)return null;
+ if(value==null||depth>10)return null;
+ if(Array.isArray(value)){
+  for(const item of value){const found=extractSpatialReview(item,depth+1);if(found)return found;}
+  return null;
+ }
  if(typeof value==='string'){
-  try{return extractSpatialReview(JSON.parse(value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')),depth+1)}catch(_){return null}
+  const source=value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+  try{return extractSpatialReview(JSON.parse(source),depth+1)}catch(_){}
+  // Some providers wrap valid JSON in a short preamble or trailing prose.
+  // Scan balanced objects rather than relying on a brittle greedy regex.
+  for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
+   let level=0,inString=false,escaped=false;
+   for(let end=start;end<source.length;end++){
+    const ch=source[end];
+    if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
+    if(ch==='"'){inString=true;continue;}
+    if(ch==='{')level++;
+    else if(ch==='}'&&--level===0){
+     try{const parsed=JSON.parse(source.slice(start,end+1));const found=extractSpatialReview(parsed,depth+1);if(found)return found;}catch(_){}
+     break;
+    }
+   }
+  }
+  return null;
  }
  if(typeof value!=='object')return null;
  if(value.schema===spatialSchema)return value;
- for(const key of ['reply','content','data','result','output','response']){
+ // Support the common Worker, OpenAI-compatible, Gemini and content-block
+ // envelopes while keeping the review schema/verdict validation strict.
+ for(const key of ['reply','content','data','result','output','response','text','message','choices','parts','candidates','output_text']){
   const result=extractSpatialReview(value[key],depth+1);if(result)return result;
  }
  return null;
