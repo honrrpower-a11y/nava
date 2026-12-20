@@ -214,6 +214,17 @@ test('fixed environment repair keeps a garden stationary and separates any chang
  const guidance=M.processRepairGuidance(story,'تحلیل فرایند: جزء ثابت به عنوان متحرک معرفی شده: باغچه');
  for(const value of ['FIXED_ENVIRONMENT_REPAIR','باغچه','آرایه changes','uses','visible=true','همان state آغازین','خاک، گیاه، آب','requiredAssets و process.inputs'])assert.ok(guidance.includes(value),value);
 });
+test('creation-stage repair names the exact scene and requires the new product in changes and visible end state',()=>{
+ const story=processFixture();
+ story.process.created=[{name:'نیمرو',scene:'two'}];
+ const error='تحلیل فرایند: پیدایش نیمرو در مرحله خودش ثبت نشده است.';
+ assert.throws(()=>M.validateProcess(story),/پیدایش نیمرو در مرحله خودش ثبت نشده است/);
+ const guidance=M.processRepairGuidance(story,error);
+ for(const value of ['CREATED_ASSET_STAGE_REPAIR','نیمرو','شناسه دقیق صحنه پیدایش','two','changes همان مرحله','end همان مرحله','visible:true','process.created','outputs'])assert.ok(guidance.includes(value),value);
+ story.process.steps[1].changes.push('نیمرو');
+ story.process.steps[1].end.push({name:'نیمرو',state:'نیمروی آماده',visible:true,support:'bench'});
+ assert.doesNotThrow(()=>M.validateProcess(story));
+});
 test('invalid process supports report the exact rejected name and retry with the only canonical support entities',()=>{
  const story=processFixture();
  story.process.inputs[0].support='سطح اجاق';
