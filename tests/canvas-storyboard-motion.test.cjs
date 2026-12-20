@@ -113,7 +113,7 @@ test('atlas isolation accepts solid rectangular assets but rejects pixels outsid
 
 
 test('both hands can hold the same moving object with one shared correction and synchronized contact paths',()=>{
- const egg={id:'egg',name:'تخم‌مرغ',kind:'object',depth:'front',position:{x:680,y:430,width:100,height:70},visualDescription:'egg',motion:{keyframes:[{t:0,x:730,y:465,opacity:1,scale:1,rotation:0},{t:1,x:790,y:500,opacity:1,scale:1,rotation:0}]}};
+ const egg={id:'egg',name:'تخم‌مرغ',kind:'object',depth:'front',position:{x:650,y:430,width:100,height:70},visualDescription:'egg',motion:{keyframes:[{t:0,x:700,y:465,opacity:1,scale:1,rotation:0},{t:1,x:740,y:500,opacity:1,scale:1,rotation:0}]}};
  const rig={actorId:'chef',leftShoulder:{x:420,y:400},rightShoulder:{x:580,y:400},restHands:{leftHand:{x:390,y:470},rightHand:{x:610,y:470}},maxReach:180};
  const raw={schema:'nava.visual.storyboard-motion.v1',scenes:[
   {id:'one',assetMotions:[],actorMotions:[],grips:[
@@ -135,7 +135,7 @@ test('both hands can hold the same moving object with one shared correction and 
    assert.ok(Math.hypot(hand.x-contact.x,hand.y-contact.y)<1.5,g.hand+' drifted from contact at '+t);
   }
  }
- assert.ok(moved.motion.keyframes.some(k=>k.x<780),'shared solver should move the egg into both hands reach');
+ assert.ok(moved.motion.keyframes.some(k=>k.x<700),'shared solver should move the egg into both hands reach');
 });
 
 test('two-hand grip solver rejects physically impossible simultaneous hand positions without corrupting either hand',()=>{
