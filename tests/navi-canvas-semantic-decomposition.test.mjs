@@ -25,6 +25,12 @@ test('storyboard extraction handles provider envelopes, arrays, nested text and 
  ];
  for(const fixture of fixtures)assert.deepEqual(extract(fixture),story);
  assert.equal(extract({choices:[{message:{content:'not JSON'}}]}),null);
+ const partial={scenes:[{action:'آشپز تخم‌مرغ را می‌شکند'},{title:'پخت در ماهیتابه',visualPrompt:'آشپز در آشپزخانه کنار اجاق و ماهیتابه'}],process:{steps:[]}};
+ const recovered=extract({choices:[{message:{content:JSON.stringify(partial)}}]});
+ assert.equal(recovered.schema,'nava.visual.storyboard.v1');
+ assert.equal(recovered.title,'نقشه داستانی');
+ assert.equal(recovered.scenes.length,2);
+ assert.equal(extract({scenes:[{},{}]}),null,'unrelated objects must not be mistaken for storyboards');
 });
 test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
   assert.ok(mainScript, 'main inline design script exists');
