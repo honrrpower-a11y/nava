@@ -5,15 +5,16 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
 const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
+const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode}')(fetch);
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
 const {initialFrameExample,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
-test('page script parses and only loads the original drawing helpers and sandbox',()=>{
+test('page script parses and loads the original still-image sandbox plus isolated motion lab',()=>{
  new Function(main);
- assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js']);
+ assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=1']);
 });
 test('instructions specify one still frame with all initial inventory and cook depth',()=>{
  assert.ok(initialFrameExample(sample));
@@ -56,4 +57,45 @@ test('generated code is passed only to original isolated sandbox and rendered as
  assert.match(sandbox,/self\.fetch=undefined/);
  assert.match(sandbox,/worker\.terminate\(\)/);
  assert.match(sandbox,/event\.source!==frame\.contentWindow/);
+});
+
+test('motion uses one direct code request, complete source if it fits 1097 limit',async()=>{
+ const motion='ctx.fillRect(progress*100,10,20,20);',calls=[];
+ const {requestMotionCode}=api(async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,status:200,json:async()=>({success:true,reply:motion})}});
+ assert.equal(await requestMotionCode({prompt:sample,code:raw,canvas:{toDataURL(){throw Error('text route must not use vision')}}},'session-secret'),motion);
+ assert.equal(calls.length,1);const b=calls[0];
+ assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');
+ assert.ok(b.isolatedContext&&!b.saveToMemory&&!b.image&&!b.graphicDesignPlan);assert.ok(b.message.length<=11900&&b.message.includes(raw));
+ for(const phrase of ['progress','reference','تخم‌مرغ','ماهیتابه','ظرف روغن','بدون']){if(phrase==='بدون')continue;assert.ok(b.message.includes(phrase),phrase)}
+ assert.ok(!JSON.stringify(b).includes('session-secret'));
+});
+test('long or imported reference uses real image attachment, never truncated code',()=>{
+ const {motionPayload}=api();
+ const image={mimeType:'image/jpeg',data:'AA=='};
+ for(const source of ['',raw.repeat(400)]){
+  let called=0;const b=motionPayload(sample,source,()=>{called++;return image});
+  assert.equal(called,1);assert.deepEqual(b.image,image);assert.ok(b.message.length<=11900);
+  assert.ok(!b.message.includes(raw));assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);
+ }
+});
+test('motion response cannot be JSON, disallowed code or code without progress',async()=>{
+ for(const reply of ['{"scene":"motion"}','ctx.fillRect(0,0,100,100);','ctx.fillRect(progress*100,0,100,100);fetch("https://example.invalid")']){
+  let calls=0;const {requestMotionCode}=api(async()=>{calls++;return {ok:true,status:200,json:async()=>({success:true,reply})}});
+  await assert.rejects(requestMotionCode({prompt:sample,code:raw},'fixture'));assert.equal(calls,1);
+ }
+});
+test('original base remains locked when motion fails; no host eval and worker is opaque',()=>{
+ new Function(motionSandbox);
+ assert.match(main,/Object\.freeze\(\{canvas:candidate,prompt,code\}\)/);
+ assert.match(main,/NavaFirstFrameMotion\.render\(code,locked\.canvas/);
+ assert.match(main,/clearMotion\(\);setMotionStatus\(error/);
+ assert.match(motionSandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
+ assert.match(motionSandbox,/connect-src \\'none\\'/);
+ assert.match(motionSandbox,/event\.source!==frame\.contentWindow/);
+ assert.match(motionSandbox,/ctx\.drawImage\(source,0,0\)/);
+ assert.match(motionSandbox,/delta\.changed>MAX_CHANGE/);
+ assert.match(motionSandbox,/transitions<4/);
+ assert.match(motionSandbox,/worker\.terminate\(\)/);
+ const host=motionSandbox.slice(motionSandbox.indexOf('async function render('));
+ assert.doesNotMatch(host,/new Function\s*\(|\beval\s*\(/);
 });

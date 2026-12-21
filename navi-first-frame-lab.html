@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101a22">
-<title>تصویر آغازین با کد مستقیم NAVI | NAVA</title>
+<title>تصویر آغازین و حرکت با کد مستقیم NAVI | NAVA</title>
 <style>
 :root{color-scheme:dark;--bg:#0d151c;--panel:#17232c;--ink:#f2f5f3;--muted:#a9b8bd;--line:#344650;--accent:#65c99b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font:15px/1.9 Tahoma,Arial,sans-serif;padding:20px}main{max-width:980px;margin:auto}header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}h1{font-size:clamp(23px,4vw,36px);line-height:1.55;margin:6px 0}h2{font-size:18px;margin:0 0 12px}.small{font-size:13px;color:var(--muted);margin:0}.panel{padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(150deg,#1b2a34,#142029);margin-bottom:16px;min-width:0}.back,button,.download{font:inherit;font-weight:bold;border:1px solid var(--line);border-radius:11px;padding:10px 15px;text-decoration:none;color:var(--ink);background:transparent;cursor:pointer}.primary{background:var(--accent);border-color:var(--accent);color:#082218}.back,.download{color:var(--accent)}button:disabled{opacity:.55;cursor:wait}textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #53656c;border-radius:12px;padding:12px;font:inherit;background:#0c171e;color:var(--ink);margin-top:8px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.status{min-height:30px;margin:14px 0 0;color:var(--muted);overflow-wrap:anywhere}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}.preview{display:block;width:100%;max-width:760px;margin:8px auto;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#e8dfcd;aspect-ratio:1/1;object-fit:contain}.expected{margin:10px 0;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;background:#0c171e;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;font:12px/1.6 monospace;max-height:300px;overflow:auto}summary{cursor:pointer;color:var(--muted)}[hidden]{display:none!important}@media(max-width:580px){body{padding:12px}header{flex-wrap:wrap}.panel{padding:14px}.actions button.primary{width:100%}}
+input[type=file]{max-width:100%;margin-top:8px;font:inherit;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--accent);direction:ltr}canvas.preview{height:auto}.motion-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.motion-controls output{color:var(--muted);font-variant-numeric:tabular-nums}.motion-controls input{flex:1;min-width:100px}details.import{margin-top:16px}
 </style>
 </head>
 <body><main>
-<header><div><p class="small">NAVA / NAVI — پایهٔ ۱۰۹۷ · کد مستقیم</p><h1>ساخت تصویر آغازین</h1><p class="small">فقط یک تصویر ثابت از همه اجزای لازم، بدون نقشه داستانی یا حرکت.</p></div><a class="back" href="./">بازگشت به نوا</a></header>
+<header><div><p class="small">NAVA / NAVI — پایهٔ ۱۰۹۷ · کد مستقیم</p><h1>تصویر آغازین و حرکت</h1><p class="small">اول تصویر ثابت، سپس حرکت روی همان تصویر؛ هر دو با کد مستقیم Canvas.</p></div><a class="back" href="./">بازگشت به نوا</a></header>
 <section class="panel">
 <h2><label for="storyPrompt">موضوع تصویر</label></h2>
 <textarea id="storyPrompt" maxlength="1800" placeholder="آشپز در حال درست کردن نیمرو"></textarea>
@@ -20,6 +21,7 @@
 <button type="button" class="secondary" data-story-prompt="یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد.">کاشت نهال</button>
 </div>
 <div class="actions"><button type="button" class="primary" id="buildStoryboard">ساخت فقط تصویر اول</button><a id="downloadInitialFrame" class="download" download="navi-initial-frame.png" hidden>ذخیره PNG تصویر آغازین</a></div>
+<details class="import"><summary>استفاده از تصویر آغازین ذخیره‌شده</summary><p class="small">موضوع را بنویس و PNG هزار در هزارِ مرحلهٔ قبل را انتخاب کن؛ همان تصویر بدون تولید دوباره مبنا می‌شود.</p><input id="importInitialFrame" type="file" accept="image/png,.png" aria-label="انتخاب PNG تصویر آغازین"></details>
 <p id="storyboardStatus" class="status" role="status" aria-live="polite">موضوع را بنویس و دکمهٔ ساخت را بزن.</p>
 </section>
 <section class="panel" id="initialOutput" hidden>
@@ -28,16 +30,30 @@
 <p id="initialCriteria" class="expected"></p>
 <details><summary>کد ترسیم Canvas</summary><pre id="storyboardContract"></pre></details>
 </section>
+<section class="panel" id="motionOutput" hidden>
+<h2>مرحلهٔ دوم: حرکت</h2>
+<p class="small" id="motionHint">بعد از بررسی تصویر آغازین، فقط حرکت اجزای لازم را بساز. تصویر بالا ثابت و قابل ذخیره باقی می‌ماند.</p>
+<div class="actions"><button type="button" class="primary" id="buildMotion">تأیید تصویر و ساخت حرکت</button></div>
+<p id="motionStatus" class="status" role="status" aria-live="polite"></p>
+<div id="motionResult" hidden>
+<canvas id="motionPreview" class="preview" width="640" height="640" aria-label="پیش‌نمایش حرکت روی تصویر آغازین"></canvas>
+<div class="motion-controls"><button type="button" id="playMotion">پخش حرکت</button><input id="motionSeek" type="range" min="0" max="24" step="1" value="0" aria-label="زمان حرکت"><output id="motionTime">۰٫۰ / ۴٫۰ ثانیه</output></div>
+<details><summary>کد حرکت Canvas</summary><pre id="motionCode"></pre></details>
+</div>
+</section>
 </main>
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
 <script src="canvas-animal-figure.js"></script>
 <script src="canvas-code-sandbox.js"></script>
+<script src="navi-first-frame-motion.js?v=1"></script>
 <script>
 (()=>{'use strict';
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const MAX_CODE_LENGTH=28000;
 const promptEl=document.getElementById('storyPrompt'),button=document.getElementById('buildStoryboard'),status=document.getElementById('storyboardStatus'),output=document.getElementById('initialOutput'),preview=document.getElementById('storyboardBasePreview'),download=document.getElementById('downloadInitialFrame'),criteria=document.getElementById('initialCriteria'),codeView=document.getElementById('storyboardContract');
+const importEl=document.getElementById('importInitialFrame'),motionOutput=document.getElementById('motionOutput'),motionHint=document.getElementById('motionHint'),motionButton=document.getElementById('buildMotion'),motionStatus=document.getElementById('motionStatus'),motionResult=document.getElementById('motionResult'),motionPreview=document.getElementById('motionPreview'),playButton=document.getElementById('playMotion'),seek=document.getElementById('motionSeek'),motionTime=document.getElementById('motionTime'),motionCodeView=document.getElementById('motionCode');
+let baseState=null,motionFrames=[],playId=0,playStart=0,playing=false;
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
 function token(){
  // Credentials stay in the host for the fixed API request, never inside model
@@ -81,15 +97,99 @@ async function requestDirectCode(prompt,auth){
  if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI نتوانست کد مستقیم تصویر را تولید کند.');
  return validateDirectCanvasCode(data.reply);
 }
+const cookingMotion='دست آشپز به سمت تخم‌مرغ روی سطح کار برود، تخم‌مرغ را بگیرد و به ماهیتابه برساند. تخم‌مرغ باز شود و سفیده و زرده به‌تدریج داخل همان ماهیتابه دیده شوند. دست و تخم‌مرغ پیوسته حرکت کنند؛ بدن اصلی آشپز، اجاق، ماهیتابه، ظرف روغن، وسایل دیگر و محیط بی‌حرکت بمانند.';
+function motionInstruction(prompt){
+ return [
+  'NAVI — DIRECT CANVAS MOTION: JavaScript خام برای یک حرکت کوتاه ۴ ثانیه‌ای روی تصویر آغازین تأییدشده. نه JSON، نه schema، نه Markdown، نه نقشه، نه توضیح.',
+  'هر فریم از کپی دقیق همان تصویر آغازین شروع می‌شود. ctx و canvas فعلی 1000×1000 هستند و تصویر کامل اولیه از قبل روی آنها رسم شده است. reference یک کپی مستقل از همان تصویر اولیه است که می‌توانی با ctx.drawImage(reference,sx,sy,sw,sh,dx,dy,dw,dh) بخش‌های لازم آن را استفاده کنی. progress عدد 0 تا 1 است؛ تنها بدنه کد همگام برای رسم تغییرات مربوط به همین لحظه را بنویس، نه یک تابع یا حلقه زمانی. فریم صفر را خود میزبان از تصویر اول می‌سازد.',
+  'فقط ناحیه‌های متحرک را ویرایش کن. از کپی نواحی واقعی تصویر، ماسک مسیر و رسم Canvas 2D با رنگ و سبک موجود استفاده کن؛ جای خالی عضو یا جسم جابه‌جاشده را با همان محیط ترمیم کن. عضو یا جسم متحرک را در جای قبلی جا نگذار. هیچ نقطهٔ ثابت، دوربین، نور، بدن اصلی، محیط و ابزار ثابت را دوباره طراحی نکن. تغییرات کل تصویر باید محدود باشند. حرکت پیوسته، قابل مشاهده و منطقی باشد نه ظاهر شدن ناگهانی یا جابه‌جایی کل تصویر.',
+  initialFrameExample(prompt)?'عمل درخواستی: '+cookingMotion:'با توجه به موضوع و تصویر مرجع، فقط نخستین کنش منطقی را با حرکت اعضا و اشیای لازم اجرا کن؛ دیگر عناصر ثابت بمانند.',
+  'استفاده از شبکه، منابع خارجی، زمان‌سنج، DOM، ویندوز، storage، import و eval ممنوع. فقط ctx، canvas، reference، width، height و progress و محاسبات محلی. روی progress برای مکان، زاویه و تغییر شکل حساب کن. کد پایان‌پذیر و کم‌حجم باشد.',
+  'موضوع تصویر: '+String(prompt).slice(0,1800)
+ ].join('\n');
+}
+function motionPayload(prompt,baseCode,makeImage){
+ const instruction=motionInstruction(prompt);
+ // The unchanged 1097 Worker accepts at most 12,000 characters for this
+ // raw Canvas route. Never truncate the source mid-function. Prefer the
+ // proven text route; if the full source does not fit, use the actual image.
+ const withSource=instruction+'\nکد تصویر مرجع برای استخراج هندسه (فقط دادهٔ مرجع است، دوباره اجرا نکن):\n'+baseCode;
+ const common={page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
+ if(baseCode&&withSource.length<=11900)return {...common,message:withSource};
+ return {...common,message:instruction+'\nتصویر مرجع پیوست‌شده همان Bitmap قفل‌شده است؛ مختصات را نسبت به 1000×1000 محاسبه کن.',image:makeImage()};
+}
+function referenceJpeg(canvas){
+ const jpeg=canvas.toDataURL('image/jpeg',.84).split(',')[1];
+ if(!jpeg||jpeg.length>1500000){
+  const reduced=document.createElement('canvas');reduced.width=reduced.height=700;reduced.getContext('2d').drawImage(canvas,0,0,700,700);
+  const data=reduced.toDataURL('image/jpeg',.72).split(',')[1];
+  if(!data||data.length>1500000)throw Error('تصویر مرجع برای ارسال بیش از اندازه است.');
+  return {mimeType:'image/jpeg',data};
+ }
+ return {mimeType:'image/jpeg',data:jpeg};
+}
+async function requestMotionCode(base,auth){
+ const payload=motionPayload(base.prompt,base.code,()=>referenceJpeg(base.canvas));
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(payload)});
+ let data;try{data=await response.json()}catch(_){throw Error('پاسخ سرور حرکت قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
+ if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI کد حرکت را تولید نکرد.');
+ const code=validateDirectCanvasCode(data.reply);
+ if(!/\bprogress\b/.test(code))throw Error('کد NAVI متغیر حرکت progress را به کار نبرده است؛ تصویر پایه تغییر نکرد.');
+ return code;
+}
+function setMotionStatus(message,kind=''){motionStatus.textContent=message;motionStatus.className='status '+kind}
+function stopPlayback(){
+ playing=false;cancelAnimationFrame(playId);playId=0;playButton.textContent='پخش حرکت';
+}
+function clearMotion(){
+ stopPlayback();window.NavaFirstFrameMotion?.closeFrames(motionFrames);motionFrames=[];motionResult.hidden=true;motionCodeView.textContent='';
+ seek.value='0';motionPreview.getContext('2d').clearRect(0,0,motionPreview.width,motionPreview.height);
+ setMotionStatus('');
+}
+function drawMotionFrame(index){
+ if(!motionFrames.length)return;
+ index=Math.min(motionFrames.length-1,Math.max(0,Math.round(index)));
+ const ctx=motionPreview.getContext('2d');ctx.clearRect(0,0,motionPreview.width,motionPreview.height);ctx.drawImage(motionFrames[index],0,0);
+ seek.value=String(index);motionTime.textContent=(index/(motionFrames.length-1)*4).toLocaleString('fa-IR',{minimumFractionDigits:1,maximumFractionDigits:1})+' / ۴٫۰ ثانیه';
+}
+function playMotion(){
+ if(!motionFrames.length)return;
+ if(playing){stopPlayback();return}
+ let begin=Number(seek.value);if(begin>=motionFrames.length-1)begin=0;
+ playing=true;playButton.textContent='مکث';playStart=performance.now()-begin/(motionFrames.length-1)*4000;
+ function tick(now){
+  if(!playing)return;
+  const index=Math.min(motionFrames.length-1,Math.floor((now-playStart)/4000*(motionFrames.length-1)));
+  drawMotionFrame(index);
+  if(index>=motionFrames.length-1)stopPlayback();else playId=requestAnimationFrame(tick);
+ }
+ playId=requestAnimationFrame(tick);
+}
+function setBusy(busy){
+ button.disabled=busy;motionButton.disabled=busy;importEl.disabled=busy;promptEl.disabled=busy;
+ document.querySelectorAll('[data-story-prompt]').forEach(x=>x.disabled=busy);
+}
+function showBase(candidate,prompt,code){
+ const png=candidate.toDataURL('image/png');
+ baseState=Object.freeze({canvas:candidate,prompt,code});
+ preview.src=png;preview.hidden=false;output.hidden=false;
+ download.href=png;download.hidden=false;
+ criteria.textContent=initialFrameExample(prompt)?'معیار بررسی تصویر: '+cookingCriteria:'همه شخصیت‌ها، مواد و ابزارهای ضروری را در همین تصویر بررسی کن.';
+ codeView.textContent=code||'تصویر اصلی از فایل PNG وارد شده است.';
+ motionOutput.hidden=false;
+ motionHint.textContent=initialFrameExample(prompt)?cookingMotion:'فقط نخستین کنش منطقی موضوع را روی همین تصویر اجرا می‌کنیم. تصویر بالا ثابت باقی می‌ماند.';
+ setMotionStatus('در صورت تأیید تصویر اول، مرحلهٔ حرکت را شروع کن.');
+}
 function clearResult(){
  output.hidden=true;preview.hidden=true;preview.removeAttribute('src');download.hidden=true;download.removeAttribute('href');
- codeView.textContent='';criteria.textContent='';
+ codeView.textContent='';criteria.textContent='';baseState=null;clearMotion();motionOutput.hidden=true;
 }
 button.addEventListener('click',async()=>{
  if(button.disabled)return;
  const prompt=promptEl.value.trim();if(!prompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
  const auth=token();if(!auth){setStatus('نشست ورود نوا معتبر نیست؛ ابتدا وارد حساب شو.','error');return}
- button.disabled=true;clearResult();
+ setBusy(true);clearResult();
  try{
   setStatus('NAVI در حال نوشتن مستقیم کد Canvas است؛ هیچ نقشه JSON درخواست نمی‌شود...');
   const code=await requestDirectCode(prompt,auth);
@@ -99,15 +199,53 @@ button.addEventListener('click',async()=>{
   // Do not execute code in the DOM. No user credentials or managed scene
   // objects are passed to the existing isolated worker.
   await window.NavaCanvasCodeSandbox.render(code,candidate);
-  const png=candidate.toDataURL('image/png');
-  preview.src=png;preview.hidden=false;output.hidden=false;
-  download.href=png;download.hidden=false;
-  criteria.textContent=initialFrameExample(prompt)?'معیار بررسی تصویر: '+cookingCriteria:'همه شخصیت‌ها، مواد و ابزارهای ضروری را در همین تصویر بررسی کن.';
-  codeView.textContent=code;
+  showBase(candidate,prompt,code);
   setStatus('تصویر آغازین با کد مستقیم آماده است. چیدمان و وجود تمام اقلام را بررسی کن.','good');
  }catch(error){clearResult();setStatus(error?.message||'ساخت تصویر آغازین ناموفق بود.','error')}
- finally{button.disabled=false}
+ finally{setBusy(false)}
 });
+importEl.addEventListener('change',async()=>{
+ const file=importEl.files?.[0];if(!file)return;
+ const prompt=promptEl.value.trim();
+ importEl.value='';
+ if(!prompt){setStatus('اول موضوع تصویر ذخیره‌شده را بنویس.','error');return}
+ if(file.size>8*1024*1024||file.size<24){setStatus('حجم PNG مناسب نیست.','error');return}
+ setBusy(true);
+ let bitmap=null;
+ try{
+  const header=new Uint8Array(await file.slice(0,24).arrayBuffer());
+  if(![137,80,78,71,13,10,26,10].every((v,i)=>header[i]===v)||String.fromCharCode(...header.slice(12,16))!=='IHDR')throw Error('فقط PNG معتبر قبول می‌شود.');
+  const view=new DataView(header.buffer);
+  if(view.getUint32(16)!==1000||view.getUint32(20)!==1000)throw Error('PNG باید دقیقاً ۱۰۰۰×۱۰۰۰ باشد.');
+  bitmap=await createImageBitmap(file);
+  if(bitmap.width!==1000||bitmap.height!==1000)throw Error('اندازه تصویر پایه معتبر نیست.');
+  const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;candidate.getContext('2d').drawImage(bitmap,0,0);
+  clearResult();showBase(candidate,prompt,'');
+  setStatus('PNG قبلی به‌عنوان تصویر ثابت مبنا وارد شد.','good');
+ }catch(error){setStatus(error?.message||'وارد کردن PNG ناموفق بود.','error')}
+ finally{bitmap?.close();setBusy(false)}
+});
+motionButton.addEventListener('click',async()=>{
+ if(motionButton.disabled||!baseState)return;
+ if(promptEl.value.trim()!==baseState.prompt){setMotionStatus('موضوع تصویر تغییر کرده؛ برای حرکت همین تصویر، موضوع قبلی را بازگردان.','error');return}
+ const auth=token();if(!auth){setMotionStatus('ابتدا وارد حساب نوا شو.','error');return}
+ const locked=baseState;
+ setBusy(true);clearMotion();
+ try{
+  if(!window.NavaFirstFrameMotion?.render)throw Error('موتور آزمایشی حرکت بارگذاری نشد.');
+  setMotionStatus('NAVI در حال نوشتن کد مستقیم حرکت روی تصویر قفل‌شده است...');
+  const code=await requestMotionCode(locked,auth);
+  setMotionStatus('در حال آماده‌سازی فریم‌های حرکت در محیط ایزوله...');
+  motionFrames=await window.NavaFirstFrameMotion.render(code,locked.canvas,(i,n)=>setMotionStatus('در حال ساخت فریم '+i+' از '+n+'...'));
+  seek.max=String(motionFrames.length-1);motionResult.hidden=false;motionCodeView.textContent=code;drawMotionFrame(0);
+  setMotionStatus('حرکت آمادهٔ بازبینی است؛ تصویر اولیه بدون تغییر باقی مانده.','good');
+  playMotion();
+ }catch(error){
+  clearMotion();setMotionStatus(error?.message||'ساخت حرکت ناموفق بود؛ تصویر اول حفظ شد.','error');
+ }finally{setBusy(false)}
+});
+playButton.addEventListener('click',playMotion);
+seek.addEventListener('input',()=>{stopPlayback();drawMotionFrame(Number(seek.value))});
 document.querySelectorAll('[data-story-prompt]').forEach(item=>item.addEventListener('click',()=>{promptEl.value=item.dataset.storyPrompt}));
 })();
 </script>

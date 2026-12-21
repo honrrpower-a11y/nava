@@ -1,9 +1,9 @@
-/* Stage-one only browser regression. Provider replies and drawing code are fixtures. */
+/* Isolated still image and motion browser regression. Provider code is a fixture. */
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),http=require('node:http'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),delay=ms=>new Promise(r=>setTimeout(r,ms));
-const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js']);
+const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-first-frame-motion.js']);
 const shapes=[
  ['background','#ede9df',0,0,1000,1000],
  ['chef','#1234ab',395,115,270,685],
@@ -14,6 +14,14 @@ const shapes=[
  ['oil','#00bbaa',212,365,73,138]
 ];
 const raw=shapes.map(([,color,x,y,w,h])=>'ctx.fillStyle='+JSON.stringify(color)+';ctx.fillRect('+[x,y,w,h].join(',')+');').join('\n');
+// Distinct movement of the egg over the background to the pan. This is
+// a pixel-level fixture, not a claim that a real provider understands motion.
+const motionRaw=[
+ 'const x=102+(415-102)*progress,y=443+(450-443)*progress;',
+ 'ctx.fillStyle="#ede9df";ctx.fillRect(102,443,55,47);',
+ 'ctx.fillStyle="#754922";ctx.fillRect(102,490,55,13);',
+ 'ctx.drawImage(reference,102,443,55,60,x,y,55,60);'
+].join('\n');
 async function waitFor(fn,timeout=30000){const until=Date.now()+timeout;while(Date.now()<until){if(await fn())return;await delay(100)}throw Error('Timed out');}
 async function main(){
  const chrome=process.env.CHROME_BIN||['chromium','google-chrome','chromium-browser'].find(x=>spawnSync(x,['--version'],{stdio:'ignore'}).status===0);assert.ok(chrome);
@@ -42,7 +50,7 @@ async function main(){
    }
   `});
   await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/navi-first-frame-lab.html'});
-  await waitFor(()=>ev('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox'));
+  await waitFor(()=>ev('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox && !!window.NavaFirstFrameMotion'));
   const run=async reply=>{
    await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#storyPrompt').value='آشپز در حال درست کردن نیمرو';document.querySelector('#buildStoryboard').click()})()`);
    await waitFor(()=>ev("!document.querySelector('#buildStoryboard').disabled"),25000);
@@ -69,8 +77,53 @@ async function main(){
   // Only test capability visibility; no real network or credentials are used.
   const isolated=await ev(`(async()=>{const target=document.createElement('canvas');target.width=target.height=1000;const check='if(typeof document!=="undefined"||typeof localStorage!=="undefined"||typeof fetch!=="undefined"||typeof XMLHttpRequest!=="undefined")throw Error("isolation failed");';await window.NavaCanvasCodeSandbox.render(check+${JSON.stringify(raw)},target);return {pixel:Array.from(target.getContext('2d').getImageData(500,240,1,1).data),frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
   assert.deepEqual(isolated.pixel,[18,52,171,255]);assert.equal(isolated.frames,0);
+  const locked=await run(raw);
+  assert.ok(locked.good&&locked.visible);
+  assert.equal(await ev("document.querySelector('#motionOutput').hidden"),false);
+  assert.equal(locked.requests.length,1); // motion never starts automatically
+  await ev("window.fixtureBase=document.querySelector('#storyboardBasePreview').src");
+  const runMotion=async reply=>{
+   await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#buildMotion').click()})()`);
+   await waitFor(()=>ev("!document.querySelector('#buildMotion').disabled"),35000);
+   return ev(`(()=>{const result=document.querySelector('#motionResult'),seek=document.querySelector('#motionSeek'),canvas=document.querySelector('#motionPreview'),ctx=canvas.getContext('2d');const pixel=(x,y)=>Array.from(ctx.getImageData(Math.round(x*.64),Math.round(y*.64),1,1).data);let first={},last={};
+   if(!result.hidden){seek.value=0;seek.dispatchEvent(new Event('input'));first={egg:pixel(125,470),chef:pixel(500,240),oil:pixel(250,420),stove:pixel(520,725)};
+    seek.value=seek.max;seek.dispatchEvent(new Event('input'));last={egg:pixel(125,470),moved:pixel(440,470),chef:pixel(500,240),oil:pixel(250,420),stove:pixel(520,725)};}
+   return {good:document.querySelector('#motionStatus').classList.contains('good'),status:document.querySelector('#motionStatus').textContent,visible:!result.hidden,first,last,same:document.querySelector('#storyboardBasePreview').src===window.fixtureBase,downloadSame:document.querySelector('#downloadInitialFrame').href===window.fixtureBase,baseVisible:!document.querySelector('#storyboardBasePreview').hidden,requests:window.requests,frames:document.querySelectorAll('iframe[sandbox]').length,code:document.querySelector('#motionCode').textContent,max:Number(seek.max)}})()`);
+  };
+  const moved=await runMotion(motionRaw);
+  assert.ok(moved.good&&moved.visible,JSON.stringify(moved)+' '+errors.join('; '));
+  assert.ok(moved.same&&moved.downloadSame&&moved.baseVisible);assert.equal(moved.frames,0);assert.equal(moved.code,motionRaw);assert.equal(moved.max,24);
+  assert.equal(moved.requests.length,1);assert.ok(moved.requests[0].body.canvasCode&&!moved.requests[0].body.image&&moved.requests[0].body.message.includes(raw));
+  assert.deepEqual(moved.first.egg,[238,255,0,255]);assert.deepEqual(moved.last.moved,[238,255,0,255]);assert.deepEqual(moved.last.egg,[237,233,223,255]);
+  for(const name of ['chef','oil','stove'])assert.deepEqual(moved.last[name],moved.first[name],name);
+  for(const [reply,expected] of [
+   ['ctx.fillRect(0,0,100,100);',/progress/],
+   [motionRaw+';fetch("https://example.invalid")',/محدودیت/],
+   ['ctx.fillStyle="#000";ctx.fillRect(0,0,1000,1000);const t=progress;',/بخش زیادی/],
+   ['ctx.drawImage(reference,0,0);const t=progress;',/پیوسته/],
+   ['ctx.fillRect(progress,0,20,20);throw Error("fixture error");',/fixture error/]
+  ]){
+   const failed=await runMotion(reply);
+   assert.ok(!failed.good&&!failed.visible&&failed.same&&failed.downloadSame&&failed.baseVisible,JSON.stringify(failed));
+   assert.equal(failed.frames,0);assert.equal(failed.requests.length,1);assert.equal(failed.code,'');assert.match(failed.status,expected);
+  }
+  // Existing PNG can be imported without a generation API call. Motion
+  // then uses the existing JPEG attachment path, not a new still image.
+  await ev(`(async()=>{const image=document.querySelector('#storyboardBasePreview');await image.decode();const c=document.createElement('canvas');c.width=c.height=1000;c.getContext('2d').drawImage(image,0,0);
+   const blob=await new Promise(r=>c.toBlob(r,'image/png'));const input=document.querySelector('#importInitialFrame'),dt=new DataTransfer();dt.items.add(new File([blob],'base.png',{type:'image/png'}));window.requests=[];input.files=dt.files;input.dispatchEvent(new Event('change'));
+  })()`);
+  await waitFor(()=>ev("!document.querySelector('#buildStoryboard').disabled"));
+  assert.equal(await ev('window.requests.length'),0);
+  assert.match(await ev("document.querySelector('#storyboardStatus').textContent"),/PNG قبلی/);
+  await ev("window.fixtureBase=document.querySelector('#storyboardBasePreview').src");
+  const imported=await runMotion(motionRaw);
+  assert.ok(imported.good&&imported.same&&imported.downloadSame,JSON.stringify(imported));
+  assert.equal(imported.requests.length,1);assert.equal(imported.requests[0].body.image.mimeType,'image/jpeg');assert.ok(imported.requests[0].body.image.data.length>0&&imported.requests[0].body.image.data.length<=1500000);
+  // Directly probe capability visibility in the new isolated Worker.
+  const isolationMotion=await ev(`(async()=>{const image=document.querySelector('#storyboardBasePreview');await image.decode();const c=document.createElement('canvas');c.width=c.height=1000;c.getContext('2d').drawImage(image,0,0);const code='if(typeof document!=="undefined"||typeof localStorage!=="undefined"||typeof fetch!=="undefined"||typeof XMLHttpRequest!=="undefined")throw Error("isolation failed");'+${JSON.stringify(motionRaw)};const frames=await window.NavaFirstFrameMotion.render(code,c);const count=frames.length;window.NavaFirstFrameMotion.closeFrames(frames);return {count,iframes:document.querySelectorAll('iframe[sandbox]').length}})()`);
+  assert.deepEqual(isolationMotion,{count:25,iframes:0});
   assert.deepEqual(errors,[]);
-  console.log('PASS Chromium: one raw JavaScript request; fixture pixels show cook and all four objects; PNG download; JSON, HTML, disallowed code and blank images rejected; isolated drawing and cleanup verified.');
+  console.log('PASS Chromium: original still-image tests; one raw motion request; locked PNG and stationary pixels retained; egg moved; invalid/static/redrawn motion rejected; imported PNG uses existing vision route; both isolated workers and cleanup verified.');
  }finally{ws?.close();proc.kill();await new Promise(r=>server.close(r));await fs.rm(dir,{recursive:true,force:true}).catch(()=>{})}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

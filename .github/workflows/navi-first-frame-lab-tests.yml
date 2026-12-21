@@ -4,11 +4,13 @@ on:
     branches: [main, first-frame-lab]
     paths:
       - 'navi-first-frame-lab.html'
+      - 'navi-first-frame-motion.js'
       - 'tests/navi-first-frame-lab.*.cjs'
       - '.github/workflows/navi-first-frame-lab-tests.yml'
   pull_request:
     paths:
       - 'navi-first-frame-lab.html'
+      - 'navi-first-frame-motion.js'
       - 'tests/navi-first-frame-lab.*.cjs'
       - '.github/workflows/navi-first-frame-lab-tests.yml'
 jobs:
