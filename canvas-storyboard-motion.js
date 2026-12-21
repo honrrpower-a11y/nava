@@ -113,10 +113,10 @@ function validateProcess(story){
  if(p.steps.length!==sceneIds.length||p.steps.some((step,i)=>!step||step.id!==sceneIds[i]))fail('تطابق scenes و process.steps برقرار نیست؛ تعداد، شناسه و ترتیب باید دقیقاً یکسان باشد.');
  if(!Array.isArray(story.requiredAssets))fail('requiredAssets باید آرایه موجودی فیزیکی اولیه باشد.');
  const actors=new Map(),inputs=new Map(),created=new Map(),allNames=new Map();
- const register=(map,name,item,label)=>{
+ const register=(map,name,item,label,trackGlobal=true)=>{
   const k=key(name);
-  if(!k||map.has(k)||allNames.has(k))fail('نام '+label+' خالی، تکراری یا هم‌نام با گروه دیگر است: '+String(name));
-  map.set(k,item);allNames.set(k,{name:String(name),group:label});return k;
+  if(!k||map.has(k)||(trackGlobal&&allNames.has(k)))fail('نام '+label+' خالی، تکراری یا هم‌نام با گروه دیگر است: '+String(name));
+  map.set(k,item);if(trackGlobal)allNames.set(k,{name:String(name),group:label});return k;
  };
  for(const name of p.actors){
   if(!nonempty(name))fail('نام بازیگر ناقص است؛ actors فقط نام انسان یا حیوان را می‌پذیرد.');
@@ -126,7 +126,7 @@ function validateProcess(story){
  for(let i=0;i<required.length;i++){
   const asset=required[i];
   if(!asset||!nonempty(asset.name)||!nonempty(asset.kind)||!nonempty(asset.reason))fail('هر requiredAsset باید name، kind و reason غیرخالی داشته باشد؛ قلم شماره '+(i+1)+'.');
-  register(requiredMap,asset.name,asset,'موجودی پایه');
+  register(requiredMap,asset.name,asset,'موجودی پایه',false);
  }
  for(let i=0;i<p.inputs.length;i++){
   const item=p.inputs[i];
