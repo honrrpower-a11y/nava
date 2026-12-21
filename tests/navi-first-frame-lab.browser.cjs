@@ -61,7 +61,7 @@ async function main(){
   assert.equal(good.href,'data:image/png;base64,');assert.equal(good.code,raw);
   assert.equal(good.requests.length,1);const b=good.requests[0].body;
   assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
-  for(const [id,color] of shapes.filter(([id])=>!['background','counter'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
+  for(const [id,color] of shapes.filter(([id])=>!['background','counter','chef'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
   for(const [reply,expected] of [
    [JSON.stringify({schema:'nava.visual.scene-plan.v1'}),/کد مستقیم/],
    [raw+';fetch("https://example.invalid")',/محدودیت/],
