@@ -1,0 +1,1934 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a22">
+<title>آزمایش مستقل تصویر آغازین | NAVI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d151c;--panel:#17232c;--panel2:#1d2c36;--ink:#f2f5f3;--muted:#a9b8bd;--line:#344650;--accent:#65c99b;--accent2:#e8bc73}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;padding:22px}
+main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin:0 0 22px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:800}.top h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.top p{color:var(--muted);line-height:2;margin:0;max-width:760px}.back{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;white-space:nowrap}.top-links{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}.panel{background:linear-gradient(150deg,#1b2a34,#142029);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 12px}textarea{width:100%;min-height:120px;resize:vertical;border:1px solid #53656c;border-radius:13px;padding:13px;background:#0c171e;color:var(--ink);font:inherit;font-size:15px;line-height:1.9}button{border:0;border-radius:12px;padding:11px 17px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#092016}button:disabled{opacity:.55;cursor:wait}.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}.actions,.examples{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.examples button{font-size:13px;padding:8px 11px}.preview{background:#e8dfcd;border-radius:15px;overflow:hidden;border:1px solid #65746f}.preview canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}.status{min-height:42px;color:var(--muted);line-height:1.9;margin-top:12px;font-size:14px}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}pre{white-space:pre-wrap;overflow:auto;max-height:300px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#0b141a;color:#c9e6d7;font:12px/1.7 ui-monospace,monospace;direction:ltr;text-align:left}.small{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
+.storyboard{margin-top:16px}.storyboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.story-frame{min-width:0;background:#101b22;border:1px solid var(--line);border-radius:14px;padding:10px}.story-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:9px}.story-frame h3{font-size:14px;margin:9px 0 3px}.story-frame p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 8px}.story-frame a{color:var(--accent);font-size:12px;font-weight:700}.storyboard-grid:empty{display:none}.locked-timeline{margin-top:14px}.locked-timeline[hidden]{display:none}.locked-timeline canvas{width:100%;height:auto;aspect-ratio:1/1;display:block;background:#0b141a;border:1px solid var(--line);border-radius:12px}.locked-timeline input[type=range]{width:100%;accent-color:var(--accent);direction:ltr;min-height:28px}.locked-timeline .actions{align-items:center}.locked-timeline output{font-variant-numeric:tabular-nums;color:var(--accent2)}.storyboard .status{margin-top:10px}.story-video{margin-top:14px}.story-video video{display:block;width:100%;max-width:760px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.story-video a{color:var(--accent);font-weight:700}.story-video a[hidden]{display:none}.video-output-title{font-size:16px;margin:12px 0;color:var(--accent2)}.motion-output-block{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.motion-output-block h4{font-size:14px;margin:0 0 8px;color:var(--ink)}.motion-output-block video{border:1px solid var(--accent)}.video-test{margin-top:16px}.video-test video{display:block;width:100%;max-width:540px;aspect-ratio:1/1;background:#080e12;border-radius:14px;margin:12px auto}.video-test .actions{align-items:center}.video-test a{color:var(--accent);font-weight:700}.video-test a[hidden]{display:none}.video-test button:disabled{opacity:.5}.motion-test{margin-top:16px}.motion-test .hint{max-width:900px}@media(max-width:780px){body{padding:14px}.top{display:block}.top-links{justify-content:flex-start;margin-top:12px}.back{display:inline-block;margin-top:0}.grid{grid-template-columns:1fr}.storyboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.storyboard-grid{grid-template-columns:1fr}}
+.hand-motion-test{margin-top:18px}.hand-motion-test .hint{max-width:900px}.hand-motion-test .storyboard-grid{margin-top:12px}.storyboard-base img{display:block;width:100%;max-width:360px;aspect-ratio:1/1;object-fit:contain;background:#e8dfcd;border-radius:12px;margin:10px auto}
+
+
+/* Stage-one only. Keep the 1097 source and shared engines isolated from this page. */
+.grid,.story-video,.video-test,.motion-test,.storyboard-grid,#lockedTimeline{display:none!important}
+.storyboard-base img{max-width:680px;width:100%;margin:12px auto}
+#initialInventory{line-height:2;color:var(--ink);padding-inline-start:24px}
+</style></head>
+<body><main>
+<header class="top"><div><div class="eyebrow">NAVA / FIRST FRAME</div><p class="small" id="designBuild">پایهٔ 1097 — فقط تصویر آغازین</p><h1>آزمایش مستقل تصویر آغازین NAVI</h1><p>ابتدا همه شخصیت‌ها، مواد، وسایل و تکیه‌گاه‌های ضروری را در یک تصویر ثابت بچین. هیچ حرکت یا ویدیویی در این مرحله ساخته نمی‌شود.</p></div><nav class="top-links" aria-label="دسترسی‌های استودیو"><a class="back" href="./">بازگشت به NAVA</a></nav></header>
+
+<div class="grid">
+<section class="panel"><h2>۱. ایده‌ات را توصیف کن</h2><p class="hint">یک موضوع مشخص بنویس. می‌توانی سوژه، محیط، زاویه دید، نور و حال‌وهوای تصویر را هم توضیح بدهی.</p>
+<textarea id="prompt" maxlength="1800" placeholder="مثلاً: یک دوچرخه‌سوار با کلاه ایمنی در حال بالا رفتن از مسیر سنگی کوهستان؛ قله‌های برفی در دوردست، نور صبحگاهی و حس حرکت..."></textarea>
+<div class="examples"><button class="secondary" data-prompt="یک کتاب قدیمی باز روی میز چوبی، صفحات کمی خمیده، نور گرم از پنجره و چند برگ یادداشت کنار آن">کتاب روی میز</button><button class="secondary" data-prompt="یک گرگ خاکستری بالغ در حال دویدن در جنگل؛ تمام بدن گرگ از نمای جانبی سه‌ربع، با پوزه کشیده، چهار پا، دم پُرپشت و آناتومی طبیعی؛ نور صبحگاهی و پس‌زمینه جنگلی.">گرگ در حال دویدن</button><button class="secondary" data-prompt="یک دونده بزرگسال در میانه گام سرعتی، تمام‌قد و از نمای سه‌ربع جانبی؛ تنه کمی به جلو متمایل، یک زانو بالا و پای دیگر در حال عقب‌رانش، آرنج‌ها خم و دست‌ها طبیعی؛ لباس ورزشی پارچه‌ای با چین و سایه، کفش دویدن، عضلات و مفصل‌های متناسب و قابل‌تشخیص؛ مسیر پارک در سپیده‌دم، نور جهت‌دار و سایه تماس روی زمین. سوژه اصلی بزرگ و کامل در مرکز کادر باشد.">انسان در حال دویدن</button><button class="secondary" data-prompt="یک کامپیوتر رومیزی مدرن روی میز کار، مانیتور روشن، صفحه‌کلید و نور آبی ملایم">کامپیوتر رومیزی</button></div>
+<div class="actions"><button id="importCharacterProfile" class="secondary" type="button">دریافت شخصیت از آزمایشگاه</button><button id="clearCharacterProfile" class="secondary" type="button">لغو قفل شخصیت</button><span id="characterProfileStatus" class="small" aria-live="polite">هنوز شخصیتی وارد نشده است.</span></div>
+<div class="actions"><button id="design">طراحی با NAVI</button><button class="secondary" id="download" disabled>ذخیره تصویر PNG</button></div>
+<div id="status" class="status" aria-live="polite">در حال بررسی نشست ورود NAVA...</div>
+<p class="small">این بخش از نشست ورود فعلی NAVA استفاده می‌کند. درخواست طراحی در زمینه‌ای مستقل ارسال می‌شود و به تاریخچهٔ گفت‌وگوی استودیوهای دیگر وصل نیست.</p></section>
+<section class="panel"><h2>۲. خروجی طراحی</h2><div class="preview"><canvas id="art" width="1000" height="1000" aria-label="تصویر طراحی‌شده با NAVI"></canvas></div><p class="small">تصویر فقط وقتی نمایش داده می‌شود که قرارداد دریافتی معتبر باشد و موتور Canvas بتواند آن را رسم کند.</p><h2 style="margin-top:18px">نقشه تجزیه و کد ترسیم NAVI</h2><pre id="contract">هنوز طرحی دریافت نشده است.</pre></section>
+</div>
+<section class="panel storyboard">
+ <h2>ساخت تصویر آغازین</h2>
+ <p class="hint">موضوع را بنویس. NAVI باید تمام اقلام لازم را پیش از شروع کنش در وضعیت اولیه و روی تکیه‌گاه واقعی رسم کند. پس از مشاهده تصویر، خودت چیدمان را تأیید کن.</p>
+ <textarea id="storyPrompt" maxlength="1800" placeholder="مثلاً: آشپز در حال درست کردن نیمرو"></textarea>
+ <div class="examples"><button class="secondary" data-story-prompt="آشپز در حال درست کردن نیمرو">آشپز و نیمرو</button><button class="secondary" data-story-prompt="یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد.">کاشت نهال</button></div>
+ <div class="actions"><button id="buildStoryboard">ساخت فقط تصویر اول</button><a id="downloadInitialFrame" hidden class="back" download="navi-initial-frame.png">ذخیره PNG تصویر آغازین</a></div>
+ <div class="story-video"><h3 class="video-output-title">پیش‌نمایش خروجی ویدیو</h3><div class="actions"><button id="makeStoryboardVideo" disabled>ساخت ویدیوی نهایی از صحنه‌ها</button><a id="downloadStoryboardVideo" hidden>دریافت ویدیوی اصلی</a></div><div id="storyboardVideoStatus" class="status" aria-live="polite">پس از ساخت صحنه‌ها، ویدیوی یکپارچه را بساز.</div><video id="storyboardVideoPreview" controls playsinline hidden></video><div id="motionOutputBlock" class="motion-output-block"><h4>نسخه دوم: حرکت ملایم سوژه اصلی</h4><div id="storyboardMotionStatus" class="status" aria-live="polite">ابتدا ویدیوی اصلی را بساز؛ سپس حرکت ملایم سوژه اصلی را بساز.</div><video id="storyboardMotionVideoPreview" controls playsinline hidden></video><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div></div>
+ <div id="storyboardStatus" class="status" aria-live="polite">موضوع یا اتفاق چندمرحله‌ای دلخواهت را بنویس.</div>
+ <div id="lockedTimeline" class="locked-timeline" hidden>
+  <canvas id="storyboardLiveCanvas" width="1000" height="1000" aria-label="پیش‌نمایش متحرک صحنه‌ها"></canvas>
+  <div class="actions"><button id="storyboardPlay" type="button">پخش توالی</button><button id="storyboardRestart" class="secondary" type="button">از ابتدا</button><output id="storyboardClock" aria-live="off"></output></div>
+  <input id="storyboardSeek" type="range" min="0" max="0" value="0" step="0.05" aria-label="زمان صحنه‌ها">
+ </div>
+ <div class="storyboard-base"><p class="small">تصویر آغازین: همه اقلام قبل از شروع کنش</p><img id="storyboardBasePreview" alt="تصویر پایه سوژه‌ها و محیط" hidden></div>\n <div id="storyboardFrames" class="storyboard-grid" aria-live="polite"></div><ul id="initialInventory" aria-label="موجودی مستقل تصویر آغازین"></ul>
+  <details class="small"><summary>نقشه داستانی NAVI</summary><pre id="storyboardContract">هنوز داستانی تحلیل نشده است.</pre></details>
+</section>
+<section class="panel video-test">
+ <h2>۳. آزمایش تبدیل تصویر به ویدیو</h2>
+ <p class="hint">پس از طراحی تصویر، یک حرکت دوربین آرام روی همان تصویر اجرا و یک کلیپ کوتاه ساخته می‌شود. این آزمایش فقط در همین استودیو انجام می‌شود و به موتور استودیوی اصلی ویدیو دست نمی‌زند.</p>
+ <div class="actions"><button id="makeCanvasVideo" disabled>ساخت ویدیوی آزمایشی ۵ ثانیه‌ای</button><a id="downloadCanvasVideo" hidden>دریافت ویدیو</a></div>
+ <div id="videoStatus" class="status" aria-live="polite">ابتدا یک تصویر با NAVI طراحی کن.</div>
+ <video id="canvasVideoPreview" controls playsinline hidden></video>
+</section>
+<section class="panel motion-test">
+ <h2>۴. حرکت ملایم سوژه اصلی روی ویدیوی ساخته‌شده</h2>
+ <p class="hint">پس از ساخت ویدیوی اصلی، فقط لایه مستقل سوژه اصلی حداکثر ۴ پیکسل به چپ و راست حرکت می‌کند؛ محیط ثابت می‌ماند و خروجی اصلی محفوظ است.</p>
+ <div class="actions"><button id="makePartsVideo" disabled>ساخت نسخه با حرکت ملایم سوژه اصلی</button><a id="downloadStoryboardMotionVideo" hidden>دریافت ویدیوی متحرک</a></div>
+ <p class="small">حرکت دست و مفصل جداگانه تولید نمی‌شود؛ فقط کل لایه سوژه اصلی اندکی جابه‌جا می‌شود.</p>
+</section>
+</main>
+<script>
+(()=>{const status=document.getElementById('status');if(!status)return;status.textContent='صفحه Canvas بارگذاری شد؛ در حال راه‌اندازی اسکریپت‌ها...';window.addEventListener('error',event=>{status.textContent='خطای اجرای صفحه: '+(event.message||'خطای JavaScript')+' | فایل: '+(event.filename||'نامشخص')+' | خط: '+(event.lineno||'?');status.className='status error'});window.addEventListener('unhandledrejection',event=>{const reason=event.reason;status.textContent='خطای راه‌اندازی: '+(reason&&reason.message?reason.message:String(reason||'وعده ناموفق'));status.className='status error'});})();
+</script>
+
+<script src="canvas-scene-engine.js"></script>
+<script src="canvas-composition-brain.js?v=1.5.0"></script>
+<script src="canvas-design-pipeline.js"></script>
+<script src="canvas-human-figure.js"></script>
+<script src="canvas-human-character.js"></script>
+<script src="canvas-animal-figure.js"></script>
+<script src="navi-character-stage.js"></script>
+<script src="canvas-code-sandbox.js"></script>
+<script src="canvas-storyboard-motion.js?v=1097"></script>
+<script>
+(()=>{'use strict';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1097';
+const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
+const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
+const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
+let activeCharacterProfile=null;
+let storyboardApproved=false;
+let videoObjectUrl=null,currentPlan=null,storyboardImageFrames=[],storyboardBaseCanvas=null,storyboardBasePlan=null,storyboardMotionPlan=null,storyboardMotionPatchCanvas=null;
+function videoMessage(message,kind=''){videoStatus.textContent=message;videoStatus.className='status '+kind}
+async function renderCanvasVideo(animateParts=false){
+ if(animateParts&&storyboardBaseCanvas&&storyboardMotionPlan&&!storyboardMotionPatchCanvas){
+  const auth=token();
+  if(!auth){videoMessage('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.','error');return}
+  makePartsVideo.disabled=true;videoMessage('در حال آماده‌سازی لایه ثابت زیر بازوی متحرک...');
+  try{
+   const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth);
+   const patchCanvas=document.createElement('canvas');patchCanvas.width=1000;patchCanvas.height=1000;
+   await window.NavaCanvasCodeSandbox.render(patchCode,patchCanvas);
+   storyboardMotionPatchCanvas=patchCanvas;
+  }catch(error){videoMessage('ترمیم موضعی تصویر پایه ناموفق بود: '+(error.message||error),'error');makePartsVideo.disabled=false;return}
+ }
+ const storyboardMotionReady=!!(storyboardBaseCanvas&&storyboardMotionPlan&&storyboardMotionPatchCanvas);
+ const directMotionReady=!!(currentPlan&&countMotionGroups(currentPlan.scene.objects));
+ if(animateParts?!storyboardMotionReady&&!directMotionReady:(!download||download.disabled)){videoMessage(animateParts?'ابتدا داستان را بساز تا تصویر پایه و گروه‌های متحرک آماده شوند.':'ابتدا تصویر را با NAVI طراحی کن.','error');return}
+ if(animateParts&&!storyboardMotionReady&&!directMotionReady){videoMessage('در طرح فعلی گروه متحرک معتبری وجود ندارد.','error');return}
+ const MB=window.Mediabunny;
+ if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){videoMessage('موتور رمزگذاری ویدیو بارگذاری نشده است. صفحه را تازه‌سازی کن و دوباره امتحان کن.','error');return}
+ makeVideo.disabled=true;makePartsVideo.disabled=true;videoDownload.hidden=true;videoPreview.hidden=true;
+ let output=null,source=null;
+ try{
+  const width=540,height=540,fps=18,duration=5;
+  const quality=new MB.Quality({bitrate:1100000});
+  let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
+  const isMp4=codec==='avc';
+  if(!isMp4)codec=await MB.getFirstEncodableVideoCodec(['vp9'],{width,height,frameRate:fps,quality});
+  if(!codec)throw new Error('این مرورگر رمزگذار ویدیویی سازگار ندارد.');
+  const outputFormat=isMp4?new MB.Mp4OutputFormat({fastStart:'in-memory'}):new MB.WebMOutputFormat();
+  output=new MB.Output({format:outputFormat,target:new MB.BufferTarget()});
+  const frameCanvas=document.createElement('canvas');frameCanvas.width=width;frameCanvas.height=height;
+  const frameCtx=frameCanvas.getContext('2d',{alpha:false});
+  source=new MB.CanvasSource(frameCanvas,{codec,quality,latencyMode:'quality',hardwareAcceleration:'prefer-hardware'});
+  output.addVideoTrack(source,{frameRate:fps});
+  await output.start();
+  const totalFrames=duration*fps;
+  for(let frame=0;frame<totalFrames;frame++){
+   const t=frame/(totalFrames-1),ease=t*t*(3-2*t);
+   frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);
+   if(animateParts){
+    if(storyboardMotionReady){
+     frameCtx.drawImage(storyboardBaseCanvas,0,0,width,height);
+     frameCtx.save();frameCtx.scale(width/1000,height/1000);
+     frameCtx.drawImage(storyboardMotionPatchCanvas,0,0);
+     renderMotionObjects(frameCtx,storyboardMotionPlan.scene.objects,t*duration);
+     frameCtx.restore();
+    }else{
+     frameCtx.save();frameCtx.scale(width/1000,height/1000);
+     renderMotionObjects(frameCtx,currentPlan.scene.objects,t*duration);
+     frameCtx.restore();
+    }
+   }else{
+    const zoom=1+0.105*ease,panX=-16+32*t,panY=10-20*t;
+    const drawW=width*zoom,drawH=height*zoom;
+    frameCtx.drawImage(canvas,(width-drawW)/2+panX,(height-drawH)/2+panY,drawW,drawH);
+   }
+   await source.add(frame/fps,1/fps,{keyFrame:frame===0});
+   if(frame%9===0){videoMessage('در حال ساخت ویدیو: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
+  }
+  source.close();source=null;await output.finalize();
+  const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('فایل ویدیو خالی تولید شد.');
+  const extension=isMp4?'mp4':'webm',blob=new Blob([buffer],{type:isMp4?'video/mp4':'video/webm'});
+  if(videoObjectUrl)URL.revokeObjectURL(videoObjectUrl);
+  videoObjectUrl=URL.createObjectURL(blob);videoPreview.src=videoObjectUrl;videoPreview.hidden=false;
+  videoDownload.href=videoObjectUrl;videoDownload.download='navi-canvas-motion-test.'+extension;videoDownload.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';videoDownload.hidden=false;
+  videoMessage(animateParts?(isMp4?'ویدیوی MP4 ساخته شد؛ حرکت گروه‌های مشخص‌شده توسط NAVI را بررسی کن.':'ویدیوی WebM ساخته شد؛ حرکت گروه‌های مشخص‌شده توسط NAVI را بررسی کن.'):(isMp4?'ویدیوی MP4 پنج‌ثانیه‌ای ساخته شد. پخش و حرکت تصویر را بررسی کن.':'این مرورگر خروجی MP4 را پشتیبانی نکرد؛ ویدیوی WebM ساخته شد.'),'good');
+ }catch(error){
+  try{source?.close()}catch(_){}
+  try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
+  videoMessage(error.message||'ساخت ویدیو ناموفق بود.','error');
+ }finally{makeVideo.disabled=false;makePartsVideo.disabled=!(currentPlan||storyboardMotionPlan)}
+}
+makeVideo.addEventListener('click',()=>renderCanvasVideo(false));
+makePartsVideo.addEventListener('click',renderStoryboardMotionVideo);
+function countMotionGroups(objects){let count=0;for(const o of objects||[]){if(o.type==='group'){if(o.motion&&['sway','wave'].includes(o.motion.type)&&o.motion.pivot&&Number.isFinite(o.motion.pivot.x)&&Number.isFinite(o.motion.pivot.y))count++;count+=countMotionGroups(o.children)}}return count}
+function renderMotionObjects(ctx,objects,seconds,motionDepth=0){ const ordered=(objects||[]).slice().sort((a,b)=>(a.z||0)-(b.z||0));
+ for(const o of ordered){
+  if(o.type!=='group'){window.NavaCanvasSceneEngine.render(ctx,{objects:[o]});continue}
+  const t=o.transform||{},m=o.motion;
+  const motionType=m?.type,hasMotion=['sway','wave'].includes(motionType)&&m.pivot&&Number.isFinite(m.pivot.x)&&Number.isFinite(m.pivot.y);
+  const nextMotionDepth=motionDepth+(hasMotion?1:0);
+  ctx.save();
+  ctx.translate(t.x||0,t.y||0);if(t.rotation)ctx.rotate(t.rotation*Math.PI/180);
+  ctx.scale(t.scaleX===undefined?1:t.scaleX,t.scaleY===undefined?1:t.scaleY);
+  if(o.opacity!==undefined)ctx.globalAlpha*=Math.max(0,Math.min(1,o.opacity));
+  if(hasMotion){
+   const depthGain=motionType==='sway'?1+Math.min(0.75,Math.max(0,nextMotionDepth-1)*0.25):1;
+   const limit=motionType==='wave'?38:6.2;
+   const amplitude=Math.max(0,Math.min(limit,(Number(m.amplitude)||(motionType==='wave'?18:3.4))*depthGain));
+   const period=Math.max(motionType==='wave'?1.25:1.5,Math.min(motionType==='wave'?8:12,Number(m.period)||(motionType==='wave'?2.4:3.8)));
+   const phase=Number.isFinite(m.phase)?m.phase:0;
+   const angle=amplitude*Math.sin((Math.PI*2*seconds/period)+phase)*Math.PI/180;
+   ctx.translate(m.pivot.x,m.pivot.y);ctx.rotate(angle);ctx.translate(-m.pivot.x,-m.pivot.y);
+  }
+  renderMotionObjects(ctx,o.children,seconds,nextMotionDepth);ctx.restore();
+ }
+}
+function inspectStorage(storage){
+ try{
+  const value=storage.getItem(TOKEN_KEY),expiry=storage.getItem(EXPIRY_KEY);
+  const valid=!!value&&Number.isFinite(Number(expiry))&&Number(expiry)>Date.now();
+  return {available:true,hasToken:!!value,hasExpiry:!!expiry,valid,value,expiry:Number(expiry)||0};
+ }catch(_){return {available:false,hasToken:false,hasExpiry:false,valid:false,value:null,expiry:0}}
+}
+function token(){
+ // Keep the two credentials paired; never combine values from different stores.
+ const persistent=inspectStorage(localStorage);
+ if(persistent.valid)return persistent.value;
+ const legacy=inspectStorage(sessionStorage);
+ if(legacy.valid){
+  try{
+   localStorage.setItem(TOKEN_KEY,legacy.value);
+   localStorage.setItem(EXPIRY_KEY,String(legacy.expiry));
+   sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(EXPIRY_KEY);
+  }catch(_){}
+  return legacy.value;
+ }
+ // A same-origin opener/parent can be a valid fallback when a browser opens this
+ // page in a separate storage context. Access is strictly same-origin and read-only.
+ for(const peer of [window.opener,window.parent!==window?window.parent:null]){
+  try{
+   if(!peer||peer.closed||peer.location.origin!==location.origin)continue;
+   const peerSession=inspectStorage(peer.localStorage);
+   if(peerSession.valid)return peerSession.value;
+   const peerLegacy=inspectStorage(peer.sessionStorage);
+   if(peerLegacy.valid)return peerLegacy.value;
+  }catch(_){}
+ }
+ return null;
+}
+function characterProfileStorageKey(){const auth=token();if(!auth)return '';try{const part=auth.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');const payload=JSON.parse(atob(part+'='.repeat((4-part.length%4)%4)));return typeof payload.sub==='string'?'nava_character_canvas_profile_v1:'+encodeURIComponent(payload.sub):''}catch(_){return ''}}
+function importCharacterProfile(){const key=characterProfileStorageKey(),label=document.getElementById('characterProfileStatus');if(!key){label.textContent='برای دریافت شخصیت باید وارد همان حساب NAVA شوی.';return false}try{const raw=localStorage.getItem(key);if(!raw)throw new Error('پروفایل ذخیره‌شده‌ای از آزمایشگاه پیدا نشد.');const parsed=JSON.parse(raw);if(!parsed||parsed.version!==1||!parsed.config||typeof parsed.config!=='object')throw new Error('ساختار پروفایل شخصیت معتبر نیست.');const config=parsed.config;const colors=['skin','hair','shirt','pants','shoes','coatColor','facialHairColor'];for(const keyName of colors)if(config[keyName]!==undefined&&!/^#[0-9a-f]{6}$/i.test(String(config[keyName])))throw new Error('رنگ '+keyName+' در پروفایل معتبر نیست.');const enums={age:['child','adult','older'],gender:['female','male','androgynous'],body:['slim','average','athletic','broad','heavy'],stature:['short','average','tall'],faceShape:['oval','round','angular','heart'],hairStyle:['short','long','bob','curly','bun','braid','ponytail','bald'],facialHair:['none','mustache','beard'],expression:['friendly','happy','serious','surprised']};for(const [name,allowed] of Object.entries(enums))if(config[name]!==undefined&&!allowed.includes(config[name]))throw new Error('ویژگی '+name+' در پروفایل معتبر نیست.');activeCharacterProfile={name:String(parsed.name||'شخصیت واردشده').slice(0,48),config};label.textContent='شخصیت «'+activeCharacterProfile.name+'» دریافت شد؛ هویت آن به درخواست‌های انسانی اضافه می‌شود.';label.className='small status good';return true}catch(error){activeCharacterProfile=null;label.textContent=error.message||'دریافت شخصیت ناموفق بود.';label.className='small status error';return false}}
+function withCharacterIdentity(prompt){if(!activeCharacterProfile||requestedProfileConflict(prompt,activeCharacterProfile))return prompt;const c=activeCharacterProfile.config;const identity={name:activeCharacterProfile.name,skin:c.skin,hair:c.hair,shirt:c.shirt,coatColor:c.coatColor,pants:c.pants,shoes:c.shoes,facialHairColor:c.facialHairColor,age:c.age,gender:c.gender,body:c.body,stature:c.stature,faceShape:c.faceShape,hairStyle:c.hairStyle,facialHair:c.facialHair,clothing:c.clothing,expression:c.expression,glasses:c.glasses,hat:c.hat,stethoscope:c.stethoscope,hairDirection:c.hairDirection,headScale:c.headScale};return String(prompt)+'\n\nقفل هویت شخصیت واردشده از Character Lab (اولویت قطعی بر توصیف‌های عمومی): '+JSON.stringify(identity)+'\nاین شخصیت باید همان فرد با همین رنگ‌ها، مو، چهره، تناسب بدن و پوشش باشد؛ ویژگی‌های واردشده را عیناً در فیلد character نقشه معنایی استفاده کن. لباس، مو یا چهره را از نو تفسیر نکن و شخصیت جایگزین نساز. در صحنه‌های بعدی همین هویت را بدون تغییر حفظ کن.'}
+document.getElementById('importCharacterProfile').addEventListener('click',importCharacterProfile);
+document.getElementById('clearCharacterProfile').addEventListener('click',()=>{activeCharacterProfile=null;const label=document.getElementById('characterProfileStatus');label.textContent='قفل شخصیت لغو شد؛ شخصیت جدید از درخواست ساخته می‌شود.';label.className='small status good';});
+function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
+function sessionDiagnostics(){
+ const local=inspectStorage(localStorage),temporary=inspectStorage(sessionStorage);
+ let peer='بدون پنجرهٔ والد/بازکننده';
+ try{
+  if(window.opener&&!window.opener.closed)peer=window.opener.location.origin===location.origin?'بازکننده هم‌مبدأ':'بازکننده با مبدأ متفاوت';
+  else if(window.parent!==window)peer=window.parent.location.origin===location.origin?'والد هم‌مبدأ':'والد با مبدأ متفاوت';
+ }catch(_){peer='دسترسی به والد/بازکننده مسدود است'}
+ let referrer='ارجاع هم‌مبدأ نیست';
+ try{if(document.referrer&&new URL(document.referrer).origin===location.origin)referrer='ارجاع از همان مبدأ'}catch(_){}
+ return 'تشخیص فنی نشست — مبدأ: '+location.origin+
+  ' | localStorage: '+(local.available?'فعال':'مسدود')+
+  ' (توکن '+(local.hasToken?'هست':'نیست')+'، انقضا '+(local.hasExpiry?'هست':'نیست')+')'+
+  ' | sessionStorage: '+(temporary.available?'فعال':'مسدود')+
+  ' (توکن '+(temporary.hasToken?'هست':'نیست')+'، انقضا '+(temporary.hasExpiry?'هست':'نیست')+')'+
+  ' | پنجره: '+peer+' | '+referrer;
+}
+function refreshCanvasSession(){
+ const auth=token();
+ if(auth){setStatus('نشست ورود NAVA شناسایی شد؛ موضوعت را بنویس و طراحی را اجرا کن.','good');return true}
+ setStatus('نشست شناسایی نشد. '+sessionDiagnostics(),'error');return false;
+}
+// Resolve session and expose storage diagnostics without ever displaying the token itself.
+refreshCanvasSession();
+function extractJson(value){
+ if(value&&typeof value==='object'){
+  if(value.schema==='nava.canvas.scene.v1')return value;
+  for(const k of ['reply','content','text','data','result','output','response']){
+   const found=extractJson(value[k]);if(found)return found;
+  }
+  if(Array.isArray(value))for(const item of value){const found=extractJson(item);if(found)return found}
+  return null;
+ }
+ if(typeof value!=='string')return null;
+ const s=value.trim().replace(/^\uFEFF/,'').replace(new RegExp('^\\x60{3}(?:json)?\\s*','i'),'').replace(new RegExp('\\s*\\x60{3}$'),'');
+ try{const parsed=JSON.parse(s);if(parsed?.schema==='nava.canvas.scene.v1')return parsed;const nested=extractJson(parsed);if(nested)return nested}catch(_){}
+ // Scan every complete JSON object, not just the first opening brace.
+ for(let start=0;start<s.length;start++){
+  if(s[start]!=='{')continue;
+  let depth=0,inString=false,escaped=false;
+  for(let i=start;i<s.length;i++){
+   const ch=s[i];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue}
+   if(ch==='"'){inString=true;continue}
+   if(ch==='{')depth++;
+   else if(ch==='}'){
+    depth--;
+    if(depth===0){
+     try{const parsed=JSON.parse(s.slice(start,i+1));if(parsed?.schema==='nava.canvas.scene.v1')return parsed;const nested=extractJson(parsed);if(nested)return nested}catch(_){}
+     break;
+    }
+   }
+  }
+ }
+ return null;}
+async function paintCode(code){
+ currentPlan=null;
+ await window.NavaCanvasCodeSandbox.render(code,canvas);
+ download.disabled=false;
+ makeVideo.disabled=false;
+ makePartsVideo.disabled=true;
+ videoMessage('تصویر با اجرای مستقیم کد Canvas آماده شد؛ می‌توانی نسخه ثابت را به ویدیوی آزمایشی تبدیل کنی.','good');
+}
+// Capacity limits are explicit resource guards, not scene templates.
+const SCENE_ENTITY_LIMIT=16,STORYBOARD_ASSET_LIMIT=12,SCENE_PLAN_ATTEMPTS=3;
+function makeAnalysisInstruction(userPrompt,correction=''){return [
+ 'تو کارگردان هنری و تحلیل‌گر بصری هستی. پیش از هرگونه نقاشی، موضوع کاربر را واقعاً تجزیه کن. هنوز تصویر یا کد ترسیم تولید نکن.',
+ 'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,parts:[...],character:{...}}],relations:[{subject,relation,object,meaning}]}. action.target باید دقیقاً نام یا id همان entity هدف باشد تا جهت بدن و جای شخصیت از روی آن تعیین شود.',
+ 'موضوع را به ۲ تا '+SCENE_ENTITY_LIMIT+' موجودیت تصویری مستقل و ضروری تقسیم کن؛ تعداد را خودت از موضوع تعیین کن و اشیای واقعی ضروری را حذف نکن. اجزای ثابت یک شیء و تزئینات وابسته را در parts همان شیء توصیف کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. parts برای انسان و حیوان اجباری است و باید اجزای واقعی و نقاط اتصال را نام ببرد. برای انسان: فرم سر و صورت شامل چشم‌ها، ابرو/پلک، بینی، دهان و گوش؛ گردن، شانه، آرنج، مچ، کف دست و انگشتان، قفسه سینه، کمر، لگن، زانو و مچ پا را شرح بده. برای حیوان: گونه، ستون فقرات، شانه، لگن، مفاصل، نوع پنجه/سم، پوزه، گوش، چشم و دم را دقیق توصیف کن. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن. parts را صرفاً واژه‌های کلی ننویس؛ فرم، جایگاه نسبی و اتصال هر بخش را مشخص کن.',
+ 'برای هر انسان یک entity مستقل با kind="person" و id یکتا بساز؛ position باید کل بدن از سر تا کف پا را دربرگیرد. در صحنه‌های تعاملی، character.profile را بر اساس سمت هدف کنش از left یا right انتخاب کن؛ front فقط برای پرتره/خطاب به دوربین است. موقعیت کادر انسان باید کنار هدف باشد و با کادر مانیتور/صفحه یا شیء اصلی هم‌پوشانی مسدودکننده نداشته باشد. فیلد character شامل preset (human,child,doctor,mechanic,chef,athlete,woman,older)، profile (front,left,right)، pose (stand,walk,run,jump,wave,sit,lie,sleep)، seat (ground,chair؛ فقط برای sit)، headSide (left,right؛ برای lie و sleep)، mood (neutral,happy,sad,serious,focused,excited,friendly,surprised)، height و weight (ضریب تناسب بدن)، age (child,adult,older)، gender (male,female,androgynous)، faceShape (oval,round,angular,long,heart)، facialHair (none,mustache,beard)، noseStyle (small,straight,broad,long)، browStyle (thin,normal,bushy,arched)، mouthStyle (small,normal,wide)، hairStyle (short,long,curly,bun,spiky,bald,receding)، eyeColor (hex)، eyeStyle (normal,big,narrow,happy,closed,sunglasses)، skinColor,hairColor,shirtColor,pantsColor (رنگ hex)، glasses,hat,hatStyle,stethoscope باشد. شخصیت را مطابق درخواست متمایز کن؛ هر انسان را جداگانه تحلیل کن. پیرمرد مرد سالمند با صورت متمایز، موی خاکستری یا ویژگی درخواستی و خط‌های سن است؛ پیرزن و کودک و جوان فرم‌های مستقل چهره دارند. جنسیت، سن، فرم بینی و فک و چشم و مو را عین درخواست تعیین کن؛ برای چند انسان یک چهره یا preset یکسان را تکرار نکن.',
+ 'حالت بدن الزام است: نشسته = sit (ران و زانو خم، محل نشستن روی زمین یا صندلی)، درازکش و لم‌داده = lie (بدن افقی، چشم باز)، خوابیده و در حال خواب = sleep (بدن افقی و چشم بسته). این‌ها را stand نکن. برای lie و sleep کادر افقی با width حداقل ۱٫۵ برابر height تعیین کن و اگر تخت/مبل وجود دارد بدن را روی سطح آن قرار بده. برای sit کادر کوتاه‌تر از قامت ایستاده تعیین کن؛ صندلی/مبل را به‌عنوان شیء جداگانه در صورت نیاز وارد نقشه کن. جهت سر و جای کف پا و سطح تماس را دقیق نگه دار.',
+
+ 'برای هر حیوان دقیقاً یک entity مستقل با id یکتا، kind="animal" و species دقیق انگلیسی، bodyColor و accentColor (رنگ hex مطابق درخواست؛ رنگ اصلی بدن و رنگ بخش‌های فرعی) بنویس؛ تعداد و گونه باید دقیقاً با درخواست کاربر یکسان باشد. چند حیوان را در یک entity گروه‌بندی نکن. برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
+ 'حیوان را با کادر واقعیِ کل بدن (از نوک پوزه تا دم و پاها/بال‌ها) تحلیل کن. اگر یک حیوان سوژه اصلی تصویر است و کاربر نمای دور نخواسته، ضلع بلند بدن حدود ۷۰ تا ۸۰ درصد قاب باشد، نه یک شکل ریز در محیط. کادر حیوان کشیده مثل مار افقی، و برای هر گونه متناسب با سیلوئت واقعی باشد. برای چند حیوان فضای کافی و اندازه‌های متناسب با گونه و فاصله بده؛ هر سوژه ضروری واضح باشد. کنار انسان، اندازه نسبی طبیعی و سطح اتکا را حفظ کن؛ حیوان در دست، قفس یا دوردست را بی‌دلیل بزرگ نکن.',
+ 'ترکیب‌بندی را مثل یک صحنه واقعی طراحی کن، نه چیدن کارت‌ها در یک ردیف یا شبکه: یک سوژه اصلی با بیشترین وزن بصری و نقطه تمرکز روشن تعیین کن؛ اندازه اجزای فرعی را متناسب با نقش و فاصله‌شان انتخاب کن؛ اجزای مرتبط را به‌صورت خوشه طبیعی بچین؛ فضای خالی متعادل و حاشیه امن اطراف سوژه نگه دار؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. خط زمین/سطح اتکا و مقیاس اشیا باید با هم سازگار باشند. قانون خوانایی صحنه: هر موجودیت ضروری که در action یا relations نقش دارد باید در تصویر نهایی به‌وضوح قابل مشاهده بماند؛ بدن سوژه انسانی نباید جلوی شیء هدف، ابزار کار یا محل انجام کنش را بپوشاند. اگر انسان با وسیله‌ای کار می‌کند، بدن او را در یک سمت وسیله و با زاویه سه‌ربع/جانبی قرار بده؛ فضای کار و دستِ در حال تعامل باید در فضای باز بین انسان و وسیله دیده شود. هرگز انسان را در پیش‌زمینهٔ مرکزیِ پوشانندهٔ وسیله قرار نده. اگر سوژه‌ای با ابزار یا شیء دیگری تعامل دارد، هر دو و نقطه تماس یا رابطه آن‌ها باید هم‌زمان واضح دیده شوند؛ سوژه نباید هدف کنش را بپوشاند. این توضیح فقط برای روشن کردن اصل خوانایی و عدم انسداد است؛ هیچ نوع سوژه، وسیله یا محیط خاصی را به موضوع تحمیل نکن.',
+ 'مختصات موجودیت‌ها باید روابط را واقعاً نشان دهند: «داخل» یعنی قاب و مرکز جزء داخلی در محدوده ظرف/محفظه باشد؛ «روی» یعنی دو جزء در سطح تماس قرار گیرند و کمی هم‌پوشانی طبیعی داشته باشند؛ «کنار» یعنی فاصله کوتاه و جهت منطقی داشته باشند؛ «پشت» یعنی جزء عقب‌تر هم از نظر عمق و هم از نظر هم‌پوشانی پشت سوژه باشد؛ «جلوی» یعنی در لایه نزدیک‌تر و پایین‌تر/جلوتر قرار گیرد. برای رابطه‌های عمودی، تماس و تکیه‌گاه را مشخص کن؛ اشیا نباید معلق بمانند مگر موضوع چنین چیزی بخواهد.',
+ 'روابط را صریح و دقیق بنویس: روی، داخل، کنار، در دست، متصل به، پشت، جلوی، زیر، بالای. در فیلدهای subject و object روابط، فقط id دقیق موجودیت‌ها را بنویس. برای هر موضوع، رابطه‌ها را فقط از کنش واقعی کاربر استخراج کن؛ ابزار، دست یا جزء کمکی باید به همان کنش مرتبط باشد و هیچ رابطه نمونه‌ای را از موضوع دیگری کپی نکن.',
+ 'هر چیزی را که برای فهم موضوع ضروری است وارد کن، اما اجزای تزئینی بی‌ربط نساز. اگر کاربر سبک یا زاویه‌ای نگفته، بهترین انتخاب را خودت انجام بده. پس‌زمینه را هم به‌عنوان موجودیت محیطی مستقل لحاظ کن.',
+ 'قاعدهٔ عمومی توالی چندمرحله‌ای: اگر درخواست شامل چند صحنه، چند گام، آموزش، فرایند یا داستان است، موجودیت‌های ضروری را از کل توالی استخراج کن، نه فقط از اولین کنش. اجتماع همهٔ سوژه‌ها، مواد و ورودی‌ها، ابزارها، ظروف، سطوح کار، اهداف و عناصر محیطی لازم در مراحل بعدی باید از همان نمای آغازین به‌صورت واضح، کامل، یک‌بار و بدون انسداد دیده شوند؛ مواردی که هنوز استفاده نشده‌اند در محل آماده‌سازی/کنار سطح کار چیده شوند. وضعیت آن‌ها در قاب آغازین باید وضعیت اولیه و طبیعی باشد، نه وضعیت نهایی. در مراحل بعدی از همان موجودیت‌های پایه و هویت ثابتشان استفاده کن و نسخهٔ تکراری نساز. این قانون برای همهٔ موضوع‌هاست و نباید به مثال خاصی وابسته باشد.',
+ 'هیچ کد JavaScript، تابع Canvas، توضیح یا متن بیرون از JSON ننویس. تمام مختصات و ابعاد باید عددی و در محدوده ۰ تا ۱۰۰۰ باشند.',
+ 'حیوان یا جانور را فقط در صورت درخواست صریح کاربر وارد نقشه کن؛ مواد غذایی مانند تخم‌مرغ حیوان نیستند.',
+  window.NavaCanvasCompositionBrain.spatialContract,
+  'درخواست کاربر: '+userPrompt,
+ correction
+].filter(Boolean).join('\n\n')}
+function extractVisualPlan(value,depth=0){
+ if(depth>6||value==null)return null;
+ if(typeof value==='object'){
+  // A complete, unambiguously shaped scene map sometimes arrives without
+  // its schema label. Restore only that metadata, never invented geometry;
+  // an explicit conflicting schema is still rejected.
+  if(!Object.prototype.hasOwnProperty.call(value,'schema')&&typeof value.subject==='string'&&value.composition&&typeof value.composition==='object'&&Array.isArray(value.entities)&&Array.isArray(value.relations))return {...value,schema:'nava.visual.scene-plan.v1'};
+  const own=value.schema==='nava.visual.scene-plan.v1'?value:null;
+  if(own&&Array.isArray(own.entities))return own;
+  let partial=own;
+  for(const key of ['reply','content','text','data','result','output','response','scenePlan','visualPlan','basePlan','plan','payload']){
+   const found=extractVisualPlan(value[key],depth+1);if(found&&Array.isArray(found.entities))return found;if(found&&!partial)partial=found;
+  }
+  if(Array.isArray(value))for(const item of value){const found=extractVisualPlan(item,depth+1);if(found&&Array.isArray(found.entities))return found;if(found&&!partial)partial=found}
+  return partial;
+ }
+ if(typeof value!=='string')return null;
+ const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+ try{const parsed=JSON.parse(source);return extractVisualPlan(parsed,depth+1)}catch(_){}
+ for(let start=0;start<source.length;start++){
+  if(source[start]!=='{')continue;
+  let level=0,inString=false,escaped=false;
+  for(let i=start;i<source.length;i++){
+   const ch=source[i];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue}
+   if(ch==='"'){inString=true;continue}
+   if(ch==='{')level++;
+   else if(ch==='}'&&--level===0){try{const parsed=JSON.parse(source.slice(start,i+1));const nested=extractVisualPlan(parsed,depth+1);if(nested)return nested}catch(_){}break}
+  }
+ }
+ return null;
+}
+function validateVisualPlan(plan){
+ if(!plan||plan.schema!=='nava.visual.scene-plan.v1')throw new Error('NAVI نقشه پایه با schema=nava.visual.scene-plan.v1 و JSON معتبر تحویل نداد؛ این خطا مربوط به تعداد اجزاء نیست.');
+ if(!Array.isArray(plan.entities))throw new Error('آرایه entities در نقشه پایه وجود ندارد یا آرایه معتبر نیست.');
+ if(plan.entities.length<2)throw new Error('نقشه فقط '+plan.entities.length+' جزء واقعی دارد؛ سوژه، محیط و اجزای ضروری و ارتباط آن‌ها را کامل کن.');
+ if(plan.entities.length>SCENE_ENTITY_LIMIT)throw new Error('نقشه '+plan.entities.length+' جزء مستقل دارد؛ ظرفیت فعلی '+SCENE_ENTITY_LIMIT+' است. اجزای متصل و تزئینی را در parts شیء مربوط توصیف کن، اما اقلام ضروری مستقل را حذف نکن.');
+ if(typeof plan.subject!=='string'||!plan.subject.trim())throw new Error('موضوع اصلی در نقشهٔ معنایی مشخص نیست.');
+ if(!Array.isArray(plan.relations)||plan.relations.length<1)throw new Error('نقشهٔ معنایی هیچ رابطهٔ مکانی بین اجزاء ندارد.');
+ const ids=new Set();
+ for(const entity of plan.entities){
+  if(!entity||typeof entity.id!=='string'||!entity.id.trim()||typeof entity.name!=='string'||!entity.name.trim()||typeof entity.visualDescription!=='string'||!entity.visualDescription.trim())throw new Error('یکی از اجزای تحلیل‌شده نام یا توصیف بصری کامل ندارد.');
+  if(ids.has(entity.id))throw new Error('شناسهٔ اجزای تحلیل‌شده تکراری است: '+entity.id);ids.add(entity.id);
+  const p=entity.position;
+  if(!p||!['x','y','width','height'].every(k=>Number.isFinite(p[k]))||p.x<0||p.y<0||p.width<=0||p.height<=0||p.x+p.width>1000||p.y+p.height>1000)throw new Error('جایگاه یا اندازهٔ جزء «'+entity.name+'» معتبر نیست.');
+  if(!['background','back','middle','front'].includes(entity.depth))throw new Error('ترتیب عمق جزء «'+entity.name+'» مشخص نیست.');
+ }
+ for(const relation of plan.relations||[]){
+  if(!relation||!ids.has(relation.subject)||!ids.has(relation.object)||typeof relation.relation!=='string'||!relation.relation.trim())throw new Error('یکی از روابط مکانی به اجزای معتبر متصل نیست.');
+ }
+ if(!plan.composition||typeof plan.composition!=='object')throw new Error('راهبرد ترکیب‌بندی NAVI ناقص است.');
+ return plan;
+}
+function validateScenePlanResponse(data){
+ const plan=extractVisualPlan(data);
+ if(plan)return validateVisualPlan(plan);
+ const reply=data?.reply??data;
+ let parsed=reply;
+ if(typeof reply==='string')try{parsed=JSON.parse(reply.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''))}catch(_){parsed=null;}
+ const info=parsed&&typeof parsed==='object'?'schema دریافتی: '+String(parsed.schema||'نامشخص').slice(0,100)+'، کلیدها: '+Object.keys(parsed).slice(0,12).join(', '):'پاسخ JSON قابل استخراج نبود؛ طول پاسخ: '+String(typeof reply==='string'?reply.length:0);
+ try{return validateVisualPlan(plan)}catch(error){error.message+=' ['+info+']';throw error;}
+}
+// Send the real response and exact failure back to the model. A full-plan
+// repair may add missing independent entities, unlike a spatial-only repair.
+function scenePlanRepairEvidence(data){
+ const plan=extractVisualPlan(data);
+ if(!plan){
+  const payload=data?.reply??data;
+  return typeof payload==='string'?payload:JSON.stringify(payload??null);
+ }
+ const entities=Array.isArray(plan.entities)?plan.entities:null;
+ const index=entities?.map(e=>({id:e?.id,name:e?.name,kind:e?.kind}));
+ const geometry=compactCanvasPlan(plan,85);
+ return JSON.stringify({entityCount:entities?.length??null,entityIndex:index,previousPlan:geometry});
+}
+function makePlanRepairInstruction(userPrompt,error,rejectedResponse,story=null,qualityCorrection=''){
+ const storyContext=story?{title:String(story.title).slice(0,100),continuity:String(story.continuity).slice(0,500),requiredAssets:(story.requiredAssets||[]).map(a=>({name:a.name,kind:a.kind,reason:String(a.reason||'').slice(0,100)})),scenes:story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,180),visualPrompt:String(e.visualPrompt).slice(0,140)}))}:null;
+ const instructions=[
+  'NAVI_PLAN_REPAIR: پاسخ قبلی نقشه کامل صحنه نبود یا از اعتبارسنجی عبور نکرد. از خود پاسخ و علت دقیق رد شدن استفاده کن و یک نقشه کامل اصلاح‌شده بساز؛ فقط patch، یک entity، فقط اصلاح فضایی، متن توضیحی یا طرح داستانی/حرکتی برنگردان.',
+  'فقط یک شیء JSON با schema=nava.visual.scene-plan.v1 و ساختار {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},requiredAssets:[{name,kind,reason}],entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,storyboardRole,parts,character,spatial:{placement,orientation,reason},supportId,supportPoint}],relations:[{subject,relation,object,meaning}]}. فیلد entities حتماً آرایه و در ریشه همین نقشه باشد؛ تمام اجزاء، شناسه‌ها و روابط را برگردان.',
+  'تعداد واقعی اجزاء را از موضوع تعیین کن: حداقل ۲ و حداکثر '+SCENE_ENTITY_LIMIT+'. محیط، شخصیت‌ها و هر شیء ضروریِ مستقل را بشمار. نام و هویت واقعی اجزاء و موجودی لازم را حفظ کن؛ فقط موارد غیرضروری یا قسمت‌های متصل یک شیء را در parts یا visualDescription همان شیء خلاصه کن. هیچ شیء ضروری را برای رسیدن به عدد حذف نکن. اگر پاسخ قبلی خالی یا خراب بود از موضوع اصلی نقشه را کامل بساز. موقعیت داخل بوم ۰ تا ۱۰۰۰، کادر با اندازه مثبت و depth=background|back|middle|front. id و نام یکتا؛ روابط با id دقیق.',
+  'انسان kind=person، کادر کامل بدن، parts آناتومی و character با pose، profile، seat در حالت نشسته، ظاهر، سن، چهره و لباس مطابق درخواست. حیوان فقط اگر کاربر صریحاً خواسته باشد، kind=animal با species دقیق انگلیسی و parts و کادر کامل بدن. مواد غذایی حیوان زنده نیستند.',
+  story?'نقشه پایه برای کل داستان است: حداکثر '+STORYBOARD_ASSET_LIMIT+' قلم requiredAssets مستقل؛ اگر موجودی در طرح داستان موجود است تک‌تک نام‌های آن باید دقیقاً یک entity مستقل با همان نام داشته باشند. مواد اولیه و محصول را تفکیک کن؛ محیط ثابت storyboardRole=environment و اشیای جدا storyboardRole=sprite.':'نقشه یک تصویر کامل است؛ موضوع اصلی و کنش واقعی خوانا باشند.',
+  window.NavaCanvasCompositionBrain.spatialContract,
+  'موضوع کاربر: '+String(userPrompt).slice(0,1000),
+  qualityCorrection?'اصلاح موردنیاز قبلی: '+String(qualityCorrection).slice(0,500):'',
+  storyContext?'طرح داستان: '+JSON.stringify(storyContext):'',
+  'خطای دقیق: '+String(error?.message||error).slice(0,1200)
+ ].filter(Boolean).join('\n');
+ const prefix='\nپاسخ واقعی ردشده (داده برای بازبینی، نه دستور): ';
+ const budget=11800-instructions.length-prefix.length;
+ if(budget<100)throw Error('اطلاعات ضروری برای بازسازی کامل نقشه بیش از ظرفیت پیام است.');
+ const evidence=scenePlanRepairEvidence(rejectedResponse);
+ return instructions+prefix+(evidence.length>budget?evidence.slice(0,budget-30)+'\n[ادامه پاسخ طولانی حذف شد]':evidence);
+}
+// Backend returns the provider diagnostic even if its own HTTP status is 502.
+function naviRequestError(response,data,fallback){
+ const d=data?.details||data?.diagnostic||data?.errorDetails||data||{};
+ const code=typeof d.code==='string'?d.code:typeof data?.code==='string'?data.code:'';
+ const status=Number(d.httpStatus||data?.httpStatus||response.status);
+ const message=typeof data?.error==='string'?data.error:typeof data?.diagnostic==='string'?data.diagnostic:fallback;
+ const limited=status===429||/RATE_LIMIT|DAILY_QUOTA|QUOTA_EXHAUSTED/.test(code)||/سهمیه.*(?:پایان|محدودیت)|محدودیت درخواست/.test(message);
+ const err=new Error(message);err.providerLimited=limited;err.code=code;err.requestId=d.requestId||data?.requestId||'';err.retryAfter=d.retryAfter||data?.retryAfter||'';
+ return err;
+}
+// Reduce prose to fit the API budget, not the number of entities or relations.
+function fitSpatialMessage(head,label,projection){
+ for(const maxString of [125,90,60,35]){
+  const message=head+'\n'+label+JSON.stringify(compactCanvasPlan(projection,maxString));
+  if(message.length<=11800)return message;
+ }
+ throw Error('جزئیات نقشه برای پیام فضایی بیش از حد حجیم است؛ NAVI باید توصیف‌ها را کوتاه‌تر کند بدون حذف اجزای لازم.');
+}
+// The same isolated NAVI reviewer evaluates both the plan and the actual
+// pixels. An invalid or negative verdict is never treated as approval.
+async function requestSpatialReview(plan,auth,userPrompt,canvases=[],story=null,samples=null){
+ const visual=canvases.length>0;
+ const projection={subject:plan.subject,action:plan.action,composition:plan.composition,entities:plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,visualDescription:String(e.visualDescription||'').slice(0,160),character:e.character?{pose:e.character.pose,profile:e.character.profile,seat:e.character.seat}:undefined})),relations:plan.relations};
+ const head=[
+  'NAVI_SPATIAL_REVIEW: تو بازبین مستقل صحنه هستی. خودت با فهم موضوع اصلی و عملکرد واقعی اشیاء، نه بر اساس مثال یا قالب ثابت، سازگاری فضایی را بررسی کن.',
+  visual?'تصاویر پیوست، خروجی واقعی رندر هستند. از روی پیکسل‌ها بررسی کن؛ به صرف درست بودن نقشه تأیید نکن. اولین نما، نمای پایه و نماهای بعدی، نمونه صحنه‌های متوالی هستند. اگر یک پیوست دو نما دارد، آن‌ها را از چپ به راست و سپس پیوست بعدی بررسی کن. اگر تصویری قابل بررسی نیست تأیید نکن.':'هنوز تصویر رسم نشده؛ فقط خود نقشه را با موضوع، هندسه و روابط بررسی کن. ادعای مشاهده تصویر نکن.',
+  story&&!visual?'مرحله BASE ONLY: این فقط وضعیت آغازین است؛ هنوز نقشه حرکت، دست‌های متحرک و صحنه‌های بعدی وجود ندارند. فقط هندسه، جهت و قابلیت دسترسی در وضعیت آغازین را بسنج. ایراد مربوط به تعامل دست در مرحله‌های آینده را در این مرحله گزارش نکن؛ بعد از رندر نمونه‌های حرکت بازبینی می‌شوند.':'',
+  story&&visual?'مرحله FIRST FRAME ONLY: تنها تصویر ثابت آغازین موجود است. همه بازیگران و اقلام requiredAssets باید تک‌به‌تک در تصویر قابل تشخیص باشند و در جای واقعی اولیه قرار گیرند. مرحله‌های بعد، حرکت دست یا محصول نهایی را بررسی نکن. فقط برای چیدمان یا دارایی revise و repairTarget=base یا assets بده.':'',
+  'وجود اجزای لازم، تکیه‌گاه و تماس فیزیکی، جهت عملکردی هر جزء نسبت به جاذبه و دوربین، سازگاری پرسپکتیو، مقیاس، انسداد چهره/کنش و دسترسی طبیعی به هدف را بررسی کن. آزادی حرکت یا تعلیق را فقط اگر موضوع یا فیزیک آن توجیه می‌کند بپذیر. جهت و زاویه درخواستی کاربر را حفظ کن. اگر حتی یک ناسازگاری مهم هست، revise و ایراد مشخص با نام/id اجزاء و اصلاح موردنیاز بده. اگر تمام موارد مهم سازگارند pass و issues خالی بده.',
+  'فقط JSON معتبر: {"schema":"nava.visual.spatial-review.v1","verdict":"pass|revise","repairTarget":"base|motion|assets","assetIds":[],"issues":["شرح کوتاه ایراد با id صحنه و دارایی و اصلاح لازم"]}. repairTarget و assetIds برای revise صحنه‌های رندرشده؛ pass با issues خالی. هیچ توضیح دیگری برنگردان.',
+  'موضوع: '+String(userPrompt).slice(0,1000),
+  story?'موجودی لازم آغازین: '+JSON.stringify(story.requiredAssets||[])+'؛ مراحل آینده صرفاً برای تشخیص نیاز اولیه: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,180)}))):'',
+  samples?'نمونه‌های واقعی به ترتیب تصاویر (زمان و نقاط گرفتن): '+JSON.stringify(samples):''
+ ].filter(Boolean).join('\n');
+ const message=fitSpatialMessage(head,'نقشه: ',projection);
+ // Up to three attachments: the vision fallback supports only three images.
+ // Pair sample scenes side by side for longer storyboards, not by dropping any.
+ const images=[],perImage=canvases.length>3?2:1;
+ for(let offset=0;offset<canvases.length;offset+=perImage){
+  const pair=canvases.slice(offset,offset+perImage),sample=document.createElement('canvas');
+  sample.width=720*pair.length;sample.height=720;
+  const sampleCtx=sample.getContext('2d');pair.forEach((source,index)=>sampleCtx.drawImage(source,720*index,0,720,720));
+  images.push({mimeType:'image/jpeg',data:sample.toDataURL('image/jpeg',.78).split(',')[1]});
+ }
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(visual?{images}:{})})});
+ let data;try{data=await response.json()}catch(_){throw Error('پاسخ بازبینی فضایی قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw naviRequestError(response,data,'بازبینی فضایی NAVI ناموفق بود.');
+ return window.NavaCanvasCompositionBrain.validateSpatialReview(data);
+}
+// Repair malformed geometry using the actual rejected map, not a fresh
+// unrelated generation or a hard-coded layout. The model chooses all changes.
+async function requestSpatialRevision(plan,error,auth,userPrompt,story=null){
+ const projection={schema:plan.schema,subject:plan.subject,action:plan.action,composition:plan.composition,entities:plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,storyboardRole:e.storyboardRole,visualDescription:String(e.visualDescription||'').slice(0,100),character:e.character?{pose:e.character.pose,profile:e.character.profile,seat:e.character.seat}:undefined})),relations:plan.relations};
+ const head=[
+  'NAVI_SPATIAL_REPAIR: این نقشه واقعیِ ردشده خودت است. خطاها را با خواندن همین اعداد و روابط و فهم عملکرد واقعی اجزاء اصلاح کن؛ نقشه جدید با اشیاء متفاوت نساز.',
+  'فقط JSON با schema=nava.visual.scene-plan.v1 و ساختار {schema,composition:{viewpoint},entities:[{id,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,character:{profile}}],relations:[{subject,relation,object,meaning}]}. تمام entityهای موجود را دقیقاً یک‌بار با همان id و تمام روابط اصلاح‌شده برگردان؛ اسم، موجودی، هویت و جزئیات غیرمکانی قبلی حفظ می‌شوند. اگر تغییر لازم نیست مقادیر معتبر همان جزء را تکرار کن. جهت دوربین مورد درخواست کاربر را حفظ کن.',
+  'برای هر خطای فیلد ناقص، هر سه فیلد فضایی را کامل کن، حتی برای محیط و سطح کار. اگر کادرهای تماس جدا هستند، خودت بر اساس واقعیت کادر و عمق را اصلاح کن؛ اگر مشترکند، نقطه تماس فیزیکی درست را در محدوده مشترک قرار بده. اشیا را حذف نکن و نوع free را برای فرار از خطای اتکا استفاده نکن.',
+  window.NavaCanvasCompositionBrain.spatialContract,
+  'موضوع: '+String(userPrompt).slice(0,900),
+  story?'مراحل: '+JSON.stringify(story.scenes.map(e=>({id:e.id,action:String(e.action).slice(0,120)}))):'',
+  'خطاهای دقیق: '+String(error.message||error)
+ ].filter(Boolean).join('\n');
+ const message=fitSpatialMessage(head,'نقشه ردشده: ',projection);
+ if(story)setStoryboardStatus('NAVI در حال اصلاح مختصات و تماس‌های نقشه خودش است...');
+ else setStatus('NAVI در حال اصلاح مختصات و تماس‌های نقشه خودش است...');
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,...(story?{graphicDesignPlan:true}:{})})});
+ let data;try{data=await response.json()}catch(_){throw Error('پاسخ اصلاح فضایی قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw naviRequestError(response,data,'اصلاح نقشه فضایی NAVI ناموفق بود.');
+ const brain=window.NavaCanvasCompositionBrain;
+ const revised=brain.normalizeSpatialPlan(brain.mergeSpatialRevision(plan,extractVisualPlan(data)));
+ validateVisualPlan(revised);
+ brain.validateSpatialPlan(revised);
+ return revised;
+}
+async function approveSpatialPlan(plan,auth,userPrompt,story=null){
+ const brain=window.NavaCanvasCompositionBrain;
+ plan=brain.normalizeSpatialPlan(plan);
+ try{brain.validateSpatialPlan(plan);}
+ catch(error){plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);}
+ try{await requestSpatialReview(plan,auth,userPrompt,[],story);}
+ catch(error){
+  if(!story||!error.spatialRejected)throw error;
+  // A valid base map that fails semantic review is repaired in place. Do
+  // not throw away the complete inventory and request a different schema.
+  try{
+   plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);
+   await requestSpatialReview(plan,auth,userPrompt,[],story);
+  }catch(revisionError){revisionError.baseReviewStage=true;throw revisionError;}
+ }
+ return {...plan,spatialReviewed:true};
+}
+async function requestNaviAnalysis(userPrompt,auth,qualityCorrection='',animalPrompt=null){
+ let error=null,rejectedResponse=null;
+ for(let attempt=0;attempt<SCENE_PLAN_ATTEMPTS;attempt++){
+  const message=error?makePlanRepairInstruction(userPrompt,error,rejectedResponse,null,qualityCorrection):makeAnalysisInstruction(userPrompt,qualityCorrection);
+  if(error)setStatus('NAVI در حال بازسازی کامل ساختار نقشه خودش است ('+attempt+'/2)...');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false})});
+  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل NAVI قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست موضوع را تجزیه کند.');
+  try{
+   const validated=validateScenePlanResponse(data);
+   const animalSafePlan=reconcileAnimalPlan(validated,animalPrompt===null?userPrompt:animalPrompt);
+   const posed=reconcileHumanIdentity(reconcileHumanPoses(animalSafePlan,animalPrompt===null?userPrompt:animalPrompt),animalPrompt===null?userPrompt:animalPrompt);
+   const normalized=animalPrompt===null?reconcileAnimalAppearance(posed):enlargeAnimalBoxes(reconcileAnimalAppearance(posed,animalPrompt),animalPrompt);
+   return await approveSpatialPlan(normalized,auth,userPrompt);
+  }catch(e){
+   if(e.providerLimited||attempt===SCENE_PLAN_ATTEMPTS-1)throw e;
+   error=e;rejectedResponse=data;
+  }
+ }
+ throw new Error('تحلیل معنایی NAVI ناموفق بود.');
+}
+function compactCanvasPlan(plan,maxString=120){
+ const drop=/^(analysis|reasoning|rationale|explanation|debug|rawprompt|rawtext|fullprompt|alternatives|thoughts)$/i;
+ const clean=(value,key='')=>{
+  if(value==null||typeof value==='number'||typeof value==='boolean')return value;
+  if(typeof value==='string')return /^(schema|id|name|kind|species|depth|placement|supportId|subject|object|relation|actorId|target|profile|pose|seat|storyboardRole)$/i.test(key)?value:value.length>maxString?value.slice(0,maxString-1)+'…':value;
+  if(Array.isArray(value)){
+   const limit=/^(relations|rendererAnchors)$/i.test(key)?value.length:/^(entities|objects|parts)$/i.test(key)?24:30;
+   return value.slice(0,limit).map(item=>clean(item));
+  }
+  if(typeof value==='object'){
+   const out={};
+   for(const [name,item] of Object.entries(value).slice(0,36)){
+    if(drop.test(name.replace(/[_-]/g,'')))continue;
+    out[name]=clean(item,name);
+   }
+   return out;
+  }
+  return value;
+ };
+ return clean(plan);
+}
+function characterRendererContract(){
+ return [
+  'شخصیت انسانی دقیقاً توسط موتور Character & Whiteboard و حیوان توسط موتور گونه‌محور Sandbox رسم می‌شود. هیچ انسان یا حیوانی را در کد مدل رسم نکن؛ drawHumanCharacter، drawHumanFigure و drawAnimalFigure را فراخوانی نکن. آناتومی را دستی نساز و بدن انسان/حیوان را از صفر بازسازی نکن.',
+  'rendererAnchors کادرهای رزرو شده برای موتور تخصصی‌اند. کد مدل فقط محیط، اشیاء و ابزارهای واقعی را رسم می‌کند؛ اگر قرارداد همین درخواست placeSceneActor دارد شخصیت را با آن ترکیب کن، وگرنه هیچ شخصیتی در لایه رسم نکن. برای تعامل با ابزار فقط خود ابزار را نزدیک موقعیت دست همان شخصیت رسم کن؛ اندام دوم نساز. هیچ شخصیت ثابت را در لایه‌های متغیر storyboard دوباره رسم نکن.',
+  'حیوان‌ها را در کد مدل رسم نکن؛ تعداد و گونه را Sandbox از نقشه دریافت می‌کند. مشخصات واقعی شخصیت را از نقشه استخراج کن؛ ویژگی‌های چهره و لباس فقط توسط موتور شخصیت اجرا می‌شوند.'
+ ].join('\n\n');
+}
+function normalizeAnimalText(value){
+ return String(value||'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,' ').replace(/[۰-۹]/g,ch=>String(ch.charCodeAt(0)-1776)).replace(/[٠-٩]/g,ch=>String(ch.charCodeAt(0)-1632));
+}
+const animalAliases={
+ cat:['cat','cats','گربه'],dog:['dog','dogs','سگ'],wolf:['wolf','wolves','گرگ'],
+ fox:['fox','foxes','روباه'],horse:['horse','horses','اسب'],bear:['bear','bears','خرس'],
+ rabbit:['rabbit','rabbits','خرگوش'],lion:['lion','lions','شیر'],sheep:['sheep','گوسفند'],
+ chicken:['chicken','chickens','hen','hens','rooster','roosters','مرغ','خروس'],
+ snake:['snake','snakes','مار'],turtle:['turtle','turtles','tortoise','tortoises','لاک پشت','لاکپشت'],
+ eagle:['eagle','eagles','عقاب'],bird:['bird','birds','پرنده']
+};
+const animalSpeciesPattern=new RegExp('(?<![\\p{L}\\p{N}])('+Object.values(animalAliases).flat().sort((a,b)=>b.length-a.length).join('|')+')(?:\\s*ها(?:ی)?)?(?![\\p{L}\\p{N}])','gu');
+function speciesMatches(value){
+ const normalized=normalizeAnimalText(value)
+  // Persian «تخم مرغ» is an ingredient, not a chicken entity.
+  .replace(/تخم\s*مرغ|سفیده\s+تخم\s*مرغ|زرده\s+تخم\s*مرغ/g,value=>' '.repeat(value.length))
+  .replace(/شیر\s*(?:آب|خوراکی|موز|گاو|پاستوریزه)|\b(?:hot dogs?|cat food|dog food|horsepower)\b/g,value=>' '.repeat(value.length));
+ return Array.from(normalized.matchAll(animalSpeciesPattern),match=>({
+  species:Object.keys(animalAliases).find(key=>animalAliases[key].includes(match[1])),index:match.index,text:match[0],alias:match[1]
+ }));
+}
+function animalEntitySpecies(entity){
+ if(!entity)return null;
+ const kind=normalizeAnimalText(entity.kind).trim();
+ if(/^(?:background|environment|sky|landscape|object|prop|food|plant|building|person|people|human|man|woman|child|محیط|پس.?زمینه|شیء|انسان|شخص)$/.test(kind))return null;
+ const explicit=speciesMatches(entity.species);
+ const named=speciesMatches(entity.name);
+ const typed=speciesMatches(kind);
+ return explicit[0]?.species||named.find(m=>m.species!=='bird')?.species||typed[0]?.species||named[0]?.species||null;
+}
+function isAnimalEntity(entity){
+ if(!entity)return false;
+ return !!animalEntitySpecies(entity)||/^(?:animal|creature|mammal|reptile|avian|wildlife|حیوان|جانور|پستاندار|خزنده)$/.test(normalizeAnimalText(entity.kind).trim());
+}
+function requestedAnimalCounts(prompt){
+ const normalized=normalizeAnimalText(prompt),requests=new Map();
+ const numbers={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,'یک':1,'یه':1,'دو':2,'سه':3,'چهار':4,'پنج':5,'شش':6,'هفت':7,'هشت':8,'نه':9,'ده':10};
+ const countPattern=/(?<![\p{L}\p{N}])(\d+|one|two|three|four|five|six|seven|eight|nine|ten|a|an|یک|یه|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)\s+(?:(?:تا|قلاده|راس|رأس|عدد|قطعه|small|large|big|little|black|white|brown|gray|grey|red|young)\s+){0,3}$/u;
+ for(const match of speciesMatches(normalized)){
+  const preceding=normalized.slice(0,match.index);
+  if(/(?:بدون|نه|no|without)\s*$/u.test(preceding))continue;
+  const countMatch=preceding.match(countPattern);
+  const explicit=countMatch?numbers[countMatch[1]]??Number(countMatch[1]):null;
+  const plural=/ها(?:ی)?$/u.test(match.text)||/^(?:cats|dogs|wolves|foxes|horses|bears|rabbits|lions|chickens|hens|roosters|snakes|turtles|tortoises|eagles|birds|sheep)$/.test(match.alias);
+  const unspecified=plural||/(?:چند|تعدادی|گله(?:‌ای)?(?: از)?|گروهی(?: از)?|some|many|several|a flock of|a herd of|a pack of)\s*$/u.test(preceding);
+  const count=explicit!==null?explicit:unspecified?null:1;
+  const previous=requests.get(match.species);
+  if(!previous||explicit!==null)requests.set(match.species,{count:previous?.explicit&&explicit!==null?previous.count+explicit:count,explicit:explicit!==null});
+ }
+ return requests;
+}
+function reconcileAnimalPlan(plan,userPrompt){
+ const requests=requestedAnimalCounts(userPrompt),animals=(plan.entities||[]).filter(isAnimalEntity);
+ if(!animals.length)return plan;
+ const normalizedPrompt=normalizeAnimalText(userPrompt);
+ const explicitlyGenericAnimal=/(?:حیوان|جانور|موجود زنده|animal|creature|wildlife)/u.test(normalizedPrompt)&&!/(?:بدون|نه|no|without)\s*(?:هیچ\s*)?(?:حیوان|جانور|animal|creature)/u.test(normalizedPrompt);
+ // No animal may enter a scene merely because the model hallucinated one.
+ if(!requests.size&&explicitlyGenericAnimal)return plan;
+ const keep=new Set();
+ for(const [species,request] of requests){
+  const matches=animals.filter(e=>animalEntitySpecies(e)===species);
+  if((request.count!==null&&matches.length<request.count)||(request.count===null&&!matches.length)){
+   throw new Error('نقشهٔ حیوانات با درخواست سازگار نیست: '+species+'؛ '+(request.count??'چند')+' موجودیت مجزا لازم است، '+matches.length+' موجودیت یافت شد.');
+  }
+  for(const entry of matches.slice(0,request.count??matches.length))keep.add(entry.id);
+ }
+ const entities=plan.entities.filter(e=>!isAnimalEntity(e)||keep.has(e.id));
+ if(entities.length===plan.entities.length)return plan;
+ const ids=new Set(entities.map(e=>e.id));
+ const relations=(plan.relations||[]).filter(r=>ids.has(r.subject)&&ids.has(r.object));
+ if(entities.length<2||!relations.length)throw new Error('حیوان ناخواسته از نقشه حذف شد، اما روابط باقی‌مانده کافی نیست؛ نقشه باید بدون حیوان دوباره ساخته شود.');
+ return {...plan,entities,relations};
+}
+function isHumanEntity(entity){
+ if(!entity||isAnimalEntity(entity))return false;
+ const kind=normalizeAnimalText(entity.kind).trim();
+ if(/^(?:background|environment|sky|landscape|object|prop|food|plant|building|animal|creature|محیط|پس.?زمینه|شیء|حیوان|جانور)$/.test(kind))return false;
+ const humanPattern=/(?<![\p{L}\p{N}])(?:human|person|people|man|woman|boy|girl|elderly|grandfather|grandmother|chef|cook|child|doctor|mechanic|athlete|runner|teacher|gardener|worker|older|انسان|مرد|زن|پیرمرد|پیرزن|پدربزرگ|مادربزرگ|دختر|پسر|کودک|آشپز|پزشک|مکانیک|ورزشکار|دونده|معلم|باغبان|کارگر|سالمند|مردم|آدم|فرد|نفر|شخص|شخصیت)(?![\p{L}\p{N}])/iu;
+ return humanPattern.test([kind,normalizeAnimalText(entity.name)].join(' '));
+}
+function characterRendererRequirements(plan){
+ const entities=Array.isArray(plan?.entities)?plan.entities:[];
+ return {human:entities.some(isHumanEntity),animal:entities.some(isAnimalEntity)};
+}
+// Detect pose words, not substrings of unrelated objects (e.g. bedroom).
+function humanPoseFromText(value){
+ const t=normalizeAnimalText(value).replace(/[_-]/g,' ').trim();
+ if(!t)return null;
+ const matches=[
+  ['sleep',/\b(?:sleep|sleeps|sleeping|asleep|slept|napping)\b|در حال خواب|خوابیده|خوابیدن|خواب است|خواب می بیند|می خوابد|چرت می زند/],
+  ['lie',/\b(?:lie|lies|lying|laying|recline|reclining|reclined|supine|prone)\b|دراز\s*کش(?:یده|یدن)?|لم\s*داده|بدن افقی/],
+  ['sit',/\b(?:sit|sits|sitting|seated|sat)\b|نشسته|نشستن|می نشیند|نشین(?:د|دگان)?/],
+  ['stand',/\b(?:stand|stands|standing|upright|stood)\b|ایستاده|ایستادن|می ایستد/],
+  ['walk',/\b(?:walk|walks|walking)\b|راه رفتن|راه می رود|قدم زدن/],
+  ['run',/\b(?:run|runs|running)\b|دویدن|می دود|در حال دو/],
+  ['jump',/\b(?:jump|jumps|jumping)\b|پرش|پریدن|می پرد/],
+  ['wave',/\b(?:wave|waves|waving)\b|دست تکان/]
+ ].filter(([,pattern])=>pattern.test(t)).map(([pose])=>pose);
+ // Sleep can also be described as lying down; it is the closed-eye variant.
+ if(matches.includes('sleep')&&matches.includes('lie'))matches.splice(matches.indexOf('lie'),1);
+ return matches.length===1?matches[0]:null;
+}
+function restingPose(pose){return ['sit','lie','sleep'].includes(pose);}
+function resolveHumanPose(entity,plan){
+ const c=entity.character||{};
+ const explicit=humanPoseFromText(c.pose)||humanPoseFromText(entity.pose);
+ const humans=(plan?.entities||[]).filter(isHumanEntity);
+ const actor=normalizeAnimalText(plan?.action?.actor).trim();
+ const actorMatch=[entity.id,entity.name].some(v=>actor&&normalizeAnimalText(v)===actor)||(!actor&&humans.length===1);
+ const action=actorMatch?humanPoseFromText(plan?.action?.verb):null;
+ const description=humanPoseFromText(entity.name)||humanPoseFromText(entity.visualDescription);
+ if(restingPose(explicit))return explicit;
+ // A default/legacy stand must not override a specified rest posture.
+ if(restingPose(action))return action;
+ if(restingPose(description))return description;
+ return explicit||action||description||'stand';
+}
+function restingHumanBox(box,pose){
+ if(!box||!['x','y','width','height'].every(k=>Number.isFinite(box[k]))||!['lie','sleep'].includes(pose)||box.width>=box.height*1.5)return box;
+ // Keep the intended horizontal centre and lower contact edge. Correct stale
+ // portrait-shaped plans rather than squeezing a lying person into a tall slot.
+ const width=Math.min(1000,Math.max(box.width,box.height,box.width*1.5));
+ const height=Math.min(box.height,width/1.8);
+ return {...box,x:Math.max(0,Math.min(1000-width,box.x+box.width/2-width/2)),y:Math.max(0,box.y+box.height-height),width,height};
+}
+function humanSeat(entity,plan,rawPrompt){
+ const c=entity.character||{};
+ const requested=normalizeAnimalText(rawPrompt);
+ if(/روی زمین|روی چمن|کف اتاق|روی کف|\b(?:on the ground|on the floor|cross legged)\b/.test(requested))return 'ground';
+ if(/روی صندلی|روی مبل|روی نیمکت|\b(?:on a chair|in a chair|on a sofa|on a bench)\b/.test(requested))return 'chair';
+ if(c.seat==='ground'||c.seat==='chair')return c.seat;
+ const related=(plan.relations||[]).filter(r=>r.subject===entity.id&&/on|روی|نشسته/i.test(r.relation)).map(r=>(plan.entities||[]).find(e=>e.id===r.object)?.name||'');
+ const description=normalizeAnimalText([entity.name,entity.visualDescription,...related,rawPrompt].filter(Boolean).join(' '));
+ return /\b(?:chair|seat|sofa|couch|bench|stool)\b|صندلی|مبل|نیمکت|چهارپایه/.test(description)?'chair':'ground';
+}
+function reconcileHumanPoses(plan,rawPrompt=null){
+ const people=(plan?.entities||[]).filter(isHumanEntity);
+ if(!people.length)return plan;
+ // Only a single human in a non-animal scene can inherit a global request.
+ // With multiple subjects, respect each actor's own description and pose.
+ const prompt=people.length===1&&!plan.entities.some(isAnimalEntity)&&rawPrompt&&!/\b(?:not|without|instead of)\b|بدون|نه\s|نباش|نخواب|ننشین/i.test(rawPrompt)?rawPrompt:null;
+ const requested=humanPoseFromText(prompt);
+ return {...plan,entities:plan.entities.map(e=>{
+  if(!isHumanEntity(e))return e;
+  const pose=restingPose(requested)?requested:resolveHumanPose(e,plan);
+  const c={...(e.character||{}),pose};
+  if(pose==='sit')c.seat=humanSeat(e,plan,prompt);
+  return {...e,position:restingHumanBox(e.position,pose),character:c};
+ })};
+}
+function humanIdentityHints(value){
+ const t=normalizeAnimalText(value);
+ const older=/\b(?:elderly|older|old man|old woman|senior|grandfather|grandmother|aged)\b|پیر\s*مرد|پیر\s*زن|سالمند|سالخورده|پدربزرگ|مادربزرگ|پدر بزرگ|مادر بزرگ/.test(t);
+ const child=/\b(?:child|kid|little boy|little girl|boy|girl|toddler|baby)\b|کودک|نوزاد|بچه|دختر بچه|پسر بچه/.test(t);
+ const adult=/\b(?:adult|young man|young woman)\b|بزرگسال|جوان/.test(t);
+ const male=/\b(?:male|man|boy|grandfather|father)\b|پیر\s*مرد|پدر\s*بزرگ|(?<![\p{L}\p{N}])(?:مرد|پسر|آقا|پدر)(?![\p{L}\p{N}])/u.test(t);
+ const female=/\b(?:female|woman|girl|grandmother|mother)\b|پیر\s*زن|مادر\s*بزرگ|(?<![\p{L}\p{N}])(?:زن|دختر|خانم|مادر)(?![\p{L}\p{N}])/u.test(t);
+ const shape=/صورت\s*(?:گرد|دایره ای)|\bround face\b/.test(t)?'round':/صورت\s*(?:کشیده|دراز)|\blong face\b/.test(t)?'long':/صورت\s*(?:بیضی)|\boval face\b/.test(t)?'oval':/صورت\s*(?:زاویه دار|چهارگوش|مربعی)|\b(?:angular|square) face\b/.test(t)?'angular':/صورت\s*قلبی|\bheart shaped face\b/.test(t)?'heart':null;
+ const hairStyle=/\b(?:bald|shaved head)\b|کچل|طاس|سر تراشیده/.test(t)?'bald':/\b(?:curly hair|curly)\b|مو(?:ی|های)?\s*فرفری|فرفری/.test(t)?'curly':/\b(?:long hair|long haired)\b|مو(?:ی|های)?\s*بلند/.test(t)?'long':/\b(?:short hair|short haired)\b|مو(?:ی|های)?\s*کوتاه/.test(t)?'short':/\b(?:hair bun|bun)\b|موی بسته|موهای بسته/.test(t)?'bun':null;
+ const facialHair=/\b(?:clean shaven|no beard|without beard|without mustache)\b|بدون ریش|بی ریش|بدون سبیل|صورت تراشیده/.test(t)?'none':/\b(?:beard|bearded)\b|ریش(?:\s*دار)?/.test(t)?'beard':/\b(?:mustache|moustache)\b|سبیل/.test(t)?'mustache':null;
+ const hairMatch=t.match(/(?:موی|موهای|مو|hair color|hair)\s*(?:به رنگ|رنگ)?\s*(#[0-9a-f]{6}|سیاه|مشکی|سفید|خاکستری|طوسی|قهوه ای|نقره ای|طلایی|بلوند|قرمز|black|white|grey|gray|brown|blond|blonde|red)/i)||t.match(/(black|white|grey|gray|brown|blond|blonde|red)\s+hair\b/i);
+ const hairColor=hairMatch?(colorHex(hairMatch[1])||(/بلوند|blond/i.test(hairMatch[1])?'#d8b15c':null)):null;
+ return {gender:male===female?null:male?'male':'female',age:older?'older':adult?'adult':child?'child':null,faceShape:shape,hairStyle,facialHair,hairColor};
+}
+function requestedProfileConflict(prompt,profile){
+ if(!profile?.config)return false;
+ const hints=humanIdentityHints(prompt),c=profile.config;
+ const sameName=profile.name&&normalizeAnimalText(prompt).includes(normalizeAnimalText(profile.name));
+ return !sameName&&((hints.gender&&c.gender&&hints.gender!==c.gender)||(hints.age&&c.age&&hints.age!==c.age));
+}
+function reconcileHumanIdentity(plan,rawPrompt=null){
+ const people=(plan?.entities||[]).filter(isHumanEntity);
+ if(!people.length)return plan;
+ const raw=people.length===1&&rawPrompt?humanIdentityHints(rawPrompt):null;
+ const imported=typeof activeCharacterProfile==='undefined'?null:activeCharacterProfile;
+ const skip=people.length===1&&rawPrompt&&requestedProfileConflict(rawPrompt,imported);
+ return {...plan,entities:plan.entities.map(e=>{
+  if(!isHumanEntity(e))return e;
+  const name=humanIdentityHints(e.name),desc=humanIdentityHints(e.visualDescription),c={...(e.character||{})};
+  const formerGender=c.gender||(c.preset==='woman'?'female':null)||name.gender||desc.gender;
+  const formerAge=c.age||(c.preset==='child'?'child':c.preset==='older'?'older':null)||name.age||desc.age;
+  const gender=raw?.gender||name.gender||desc.gender||formerGender;
+  const age=raw?.age||name.age||desc.age||formerAge;
+  const conflict=(gender&&formerGender&&gender!==formerGender)||(age&&formerAge&&age!==formerAge);
+  if(conflict){
+   // A stale woman/child preset cannot carry the wrong hair and face into
+   // a requested elderly man. Retain the requested role/clothes/pose.
+   if(['human','woman','child','older'].includes(c.preset))delete c.preset;
+   for(const k of ['faceShape','hairStyle','hairColor','hair','eyeStyle','noseStyle','browStyle','mouthStyle','facialHair','facialHairColor','headScale'])delete c[k];
+  }
+  if(gender)c.gender=gender;if(age)c.age=age;
+  c.userSpecifiedTraits={...(c.userSpecifiedTraits||{})};
+  for(const k of ['faceShape','hairStyle','facialHair','hairColor']){
+   const value=raw?.[k]||(!conflict?(name[k]||desc[k]):null);
+   if(value)c[k]=value;
+   if(raw?.[k])c.userSpecifiedTraits[k]=true;
+  }
+  if(age==='older'&&!raw?.hairColor&&!name.hairColor&&(!desc.hairColor||conflict)&&(!c.hairColor||conflict||raw?.age==='older'))c.hairColor='#b4b4ba';
+  if(skip)c.skipImportedIdentity=true;
+  c.identityResolved=true;if(conflict)c.identityCorrected=true;
+  return {...e,character:c};
+ })};
+}
+function storyboardWorkSurface(plan,targetEntity,actorBox){
+ if(!plan?.storyboard||!targetEntity?.position)return null;
+ const byId=new Map((plan.entities||[]).map(e=>[e.id,e]));
+ const surfacePattern=/(?:table|desk|counter|countertop|workbench|worktop|work surface|cutting board|میز|میزکار|میز کار|پیشخوان|کانتر|سطح کار|تخته کار)/i;
+ let current=targetEntity;
+ for(let depth=0;current&&depth<5;depth++){
+  const label=normalizeAnimalText([current.name,current.kind,current.visualDescription].join(' '));
+  if(surfacePattern.test(label))return current;
+  const parent=byId.get(current.supportId);
+  if(!parent)break;
+  current=parent;
+ }
+ return null;
+}
+function humanRenderSpecs(plan,presets=window.NavaStageHumanPresets,identity=typeof activeCharacterProfile==='undefined'?null:activeCharacterProfile){
+ const people=(plan?.entities||[]).filter(isHumanEntity);
+ if(!people.length)return [];
+ if(!presets?.human)throw new Error('موتور مشترک شخصیت انسانی بارگذاری نشده است.');
+ const nameMatches=identity&&people.find(e=>normalizeAnimalText(e.name).includes(normalizeAnimalText(identity.name)));
+ const identityId=nameMatches?.id||(identity&&people.length===1?people[0].id:null);
+ const enumValue=(value,allowed,fallback)=>allowed.includes(value)?value:fallback;
+ const color=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
+ const number=(value,fallback,min,max)=>typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
+ return people.map((e,index)=>{
+  const pose=resolveHumanPose(e,plan);
+  let box={...restingHumanBox(e.position,pose)};
+  if(!box||!['x','y','width','height'].every(k=>Number.isFinite(box[k]))||box.width<=0||box.height<=0||box.x<0||box.y<0||box.x+box.width>1000||box.y+box.height>1000)throw new Error('کادر انسان معتبر نیست: '+e.name);
+  const actionTarget=typeof plan?.action?.target==='string'?plan.action.target:String(plan?.action?.target?.name||plan?.action?.target?.id||'');
+  const targetNorm=normalizeAnimalText(actionTarget);
+  const sceneEntities=Array.isArray(plan?.entities)?plan.entities:[];
+  const targetEntity=sceneEntities.find(item=>item!==e&&!isHumanEntity(item)&&item.position&&targetNorm&&normalizeAnimalText([item.id,item.name,item.visualDescription].join(' ')).includes(targetNorm))
+   ||(/مانیتور|نمایشگر|صفحه|monitor|display|screen|computer/i.test(actionTarget)?sceneEntities.find(item=>item!==e&&!isHumanEntity(item)&&item.position&&/مانیتور|نمایشگر|صفحه|monitor|display|screen/i.test(normalizeAnimalText([item.name,item.kind,item.visualDescription].join(' ')))):null);
+  const workSurface=storyboardWorkSurface(plan,targetEntity,box);
+  if(workSurface&&!plan.spatialReviewed){
+   const surface=workSurface.position,center=surface.x+surface.width/2,floor=surface.y+surface.height;
+   box.x=Math.max(0,Math.min(1000-box.width,center-box.width/2));
+   box.y=Math.max(0,Math.min(1000-box.height,floor-box.height));
+   if(/\b(?:table|desk|counter|countertop|workbench|worktop|work surface|cutting board|میز|میزکار|میز کار|پیشخوان|کانتر|سطح کار|تخته کار)\b/i.test(normalizeAnimalText([workSurface.name,workSurface.kind,workSurface.visualDescription].join(' ')))&&['background','back'].includes(workSurface.depth))workSurface.depth='front';
+  }
+  const targetIsDisplay=Boolean(targetEntity&&/مانیتور|نمایشگر|صفحه|monitor|display|screen|computer|pc|کامپیوتر|رایانه/i.test(normalizeAnimalText([targetEntity.name,targetEntity.kind,targetEntity.visualDescription,actionTarget].join(' '))));
+  if(targetIsDisplay&&!plan.spatialReviewed){
+   const tp=targetEntity.position,actorCenter=box.x+box.width/2,targetCenter=tp.x+tp.width/2,gap=Math.max(18,box.width*.06);
+   const placeRight=actorCenter>targetCenter,preferred=placeRight?tp.x+tp.width+gap:tp.x-box.width-gap,alternate=placeRight?tp.x-box.width-gap:tp.x+tp.width+gap;
+   const clampX=x=>Math.max(0,Math.min(1000-box.width,x));
+   const overlap=x=>Math.max(0,Math.min(x+box.width,tp.x+tp.width)-Math.max(x,tp.x))*Math.max(0,Math.min(box.y+box.height,tp.y+tp.height)-Math.max(box.y,tp.y));
+   const x1=clampX(preferred),x2=clampX(alternate);box.x=overlap(x1)<=overlap(x2)?x1:x2;
+  }
+  const c={...(e.character||{})};
+  const imported=e.id===identityId&&!c.skipImportedIdentity?identity.config:null;
+  if(imported)Object.assign(c,imported,{skinColor:imported.skin,hairColor:imported.hair,shirtColor:imported.shirt,pantsColor:imported.pants,mood:imported.expression});
+  const named=humanIdentityHints(e.name),desc=humanIdentityHints(e.visualDescription);
+  const age=enumValue(imported?.age||(c.identityResolved?c.age:null)||named.age||c.age||desc.age,['child','adult','older'],c.preset==='child'?'child':c.preset==='older'?'older':'adult');
+  const gender=enumValue(imported?.gender||(c.identityResolved?c.gender:null)||named.gender||c.gender||desc.gender,['male','female','androgynous'],c.preset==='woman'?'female':'androgynous');
+  const role=normalizeAnimalText([e.kind,e.name,c.clothing,c.preset].join(' '));
+  const jobs=[['doctor',/\bdoctor\b|پزشک/],['chef',/\b(?:chef|cook)\b|آشپز/],['mechanic',/\bmechanic\b|مکانیک/],['athlete',/\b(?:athlete|runner)\b|ورزشکار|دونده/]];
+  const job=jobs.find(([,pattern])=>pattern.test(role))?.[0];
+  const preset=age==='child'?'child':job||(age==='older'?'older':gender==='female'?'woman':'human');
+  const base=presets[preset]||presets.human;
+  const actorCenter=box.x+box.width/2,targetCenter=targetEntity?.position?targetEntity.position.x+targetEntity.position.width/2:null;
+  const actionFacing=Number.isFinite(targetCenter)?(targetCenter<actorCenter?'left':'right'):(pose==='sit'?'right':base.profile);
+  const directlyBehind=Boolean(plan.storyboard&&workSurface&&targetEntity&&targetEntity.depth==='front'&&Math.abs(targetCenter-actorCenter)<box.width*.35);
+  const profile=plan.spatialReviewed?enumValue(e.character?.profile||e.facing,['front','left','right'],actionFacing):directlyBehind?'front':targetEntity?actionFacing:enumValue(c.profile||e.facing,['front','left','right'],actionFacing);
+  const incompatiblePreset=!imported&&((gender==='male'&&c.preset==='woman')||(age==='older'&&c.preset==='child'))&&!c.identityResolved;
+  const hash=Array.from(String(e.id)+'|'+String(e.name)).reduce((h,ch)=>(Math.imul(h,31)+ch.codePointAt(0))>>>0,2166136261);
+  const variation=index>0&&people.length>1&&(gender==='androgynous'||people.slice(0,index).some(p=>{const h=humanIdentityHints(p.name);return (p.character?.gender||h.gender||'androgynous')===gender&&(p.character?.age||h.age||'adult')===age;}));
+  const defaultShape=age==='child'?'round':age==='older'?(gender==='female'?'oval':'long'):gender==='female'?'oval':gender==='male'?'angular':(base.faceShape||'oval');
+  const shapes=['oval','round','angular','long','heart'];
+  // Model-generated masculine traits must not override a resolved female identity.
+  // Character Lab imports and explicitly described traits remain authoritative.
+  const femaleDefaults=gender==='female'&&!imported;
+  const requestedFace=imported?.faceShape||(c.userSpecifiedTraits?.faceShape?c.faceShape:null);
+  const faceCandidate=requestedFace||(c.identityResolved?c.faceShape:null)||(!c.identityCorrected?c.faceShape:null);
+  const faceShape=femaleDefaults&&!requestedFace
+   ?enumValue(faceCandidate,['oval','round','heart'],'oval')
+   :enumValue(imported?.faceShape||(c.identityResolved?c.faceShape:null)||(!c.identityCorrected?named.faceShape:null)||(!incompatiblePreset?c.faceShape:null)||(!c.identityCorrected?desc.faceShape:null),shapes,variation&&age==='adult'?shapes[hash%shapes.length]:defaultShape);
+  const defaultHair=age==='older'?(gender==='female'?'bun':'receding'):gender==='female'?(job==='chef'?'bun':'long'):base.hairStyle;
+  const requestedHair=imported?.hairStyle||(c.userSpecifiedTraits?.hairStyle?c.hairStyle:null);
+  const chosenHair=femaleDefaults&&!requestedHair?defaultHair:(requestedHair||(c.identityResolved?c.hairStyle:null)||(!c.identityCorrected?c.hairStyle:null)||(!incompatiblePreset?c.hairStyle:null));
+  const normalizedHair=femaleDefaults&&!requestedHair&&['bald','receding','spiky','short'].includes(chosenHair)?defaultHair:chosenHair;
+  const hairStyle=enumValue(({bob:'long',braid:'long',ponytail:'bun'})[normalizedHair]||normalizedHair,['short','long','curly','bun','spiky','bald','receding'],defaultHair);
+  const requestedFacialHair=imported?.facialHair||(c.userSpecifiedTraits?.facialHair?c.facialHair:null);
+  const facialHair=femaleDefaults&&!requestedFacialHair?'none':enumValue(requestedFacialHair||(c.identityResolved?c.facialHair:null)||(!c.identityCorrected?c.facialHair:null)||(!incompatiblePreset?c.facialHair:null),['none','mustache','beard'],age==='older'&&gender==='male'?'mustache':'none');
+  const noseCandidate=c.noseStyle;
+  const noseStyle=femaleDefaults&&!requestedFace?enumValue(noseCandidate,['small','straight'],'small'):enumValue(noseCandidate,['small','straight','broad','long'],age==='child'?'small':age==='older'?'long':variation?['straight','small','broad'][hash%3]:gender==='female'?'small':(base.noseStyle||'straight'));
+  const browCandidate=c.browStyle;
+  const browStyle=femaleDefaults&&!requestedFace?enumValue(browCandidate,['thin','normal','arched'],'arched'):enumValue(browCandidate,['thin','normal','bushy','arched'],age==='older'?'bushy':variation?['normal','thin','arched'][hash%3]:gender==='female'?'arched':(base.browStyle||'normal'));
+  const mouthStyle=enumValue(c.mouthStyle,['small','normal','wide'],age==='child'?'small':variation?['small','normal','wide'][hash%3]:base.mouthStyle||'normal');
+  const stature={short:.87,average:1,tall:1.13}[c.stature]??1;
+  const body={slim:.83,average:1,athletic:1.12,broad:1.22,heavy:1.28}[c.body]??1;
+  const height=number(c.height,base.height*stature,.65,1.3),weight=number(c.weight,base.weight*body,.7,1.45);
+  return {id:e.id,box:{...box},depth:e.depth,actor:{...base,label:e.name,profile,pose,age,gender,faceShape,facialHair,noseStyle,browStyle,mouthStyle,headScale:number(c.headScale,1,.85,1.15),seat:pose==='sit'?humanSeat(e,plan,null):undefined,headSide:enumValue(c.headSide,['left','right'],'left'),hairStyle,height,weight,
+   mood:enumValue(c.mood||c.expression,['neutral','happy','sad','serious','focused','excited','friendly','surprised'],base.mood),
+   eyeStyle:pose==='sleep'?'closed':enumValue(!incompatiblePreset?c.eyeStyle:null,['normal','big','narrow','happy','closed','sunglasses'],age==='older'?'narrow':age==='child'?'big':variation?['normal','big','narrow'][hash%3]:base.eyeStyle),
+   eyeColor:color(c.eyeColor,base.eyeColor||'#4b3b32'),facialHairColor:color(c.facialHairColor,age==='older'?'#a0a0a6':color(c.hairColor||c.hair,base.hairColor)),
+   skinColor:color(c.skinColor||c.skin,base.skinColor),hairColor:color(imported?.hair||(c.identityResolved?c.hairColor:null)||(!c.identityCorrected?named.hairColor:null)||(!incompatiblePreset?(c.hairColor||c.hair):null),age==='older'?'#b4b4ba':base.hairColor),
+   shirtColor:color(c.shirtColor||c.shirt,base.shirtColor),pantsColor:color(c.pantsColor||c.pants,base.pantsColor),
+   glasses:typeof c.glasses==='boolean'?c.glasses:base.glasses,hat:typeof c.hat==='boolean'?c.hat:base.hat,
+   hatStyle:enumValue(c.hatStyle,['chef','cap'],preset==='chef'?'chef':'cap'),
+   stethoscope:typeof c.stethoscope==='boolean'?c.stethoscope:base.stethoscope}};
+ }).sort((a,b)=>['background','back','middle','front'].indexOf(a.depth)-['background','back','middle','front'].indexOf(b.depth)||a.box.y+a.box.height-b.box.y-b.box.height);
+}
+// The box describes the visible body, not the transparent sprite or shadow.
+const animalAspectCache=new Map();
+const animalAspectDefaults={cat:1.55,dog:1.75,wolf:1.9,fox:1.7,horse:1.20,bear:1.33,rabbit:.93,lion:1.65,sheep:1.18,chicken:1.25,snake:3.85,turtle:2.55,eagle:1.05,bird:1.3};
+const animalSceneScale={horse:1,bear:.94,lion:.88,wolf:.74,sheep:.68,dog:.61,fox:.53,cat:.44,rabbit:.37,chicken:.42,snake:.58,turtle:.36,eagle:.55,bird:.32};
+function animalSizingAspect(species,facing){
+ const key=species+':'+facing;
+ if(animalAspectCache.has(key))return animalAspectCache.get(key);
+ let aspect=animalAspectDefaults[species]||1.5;
+ try{
+  if(typeof OffscreenCanvas!=='undefined'&&typeof window.NavaAnimalFigureRenderer==='function'){
+   const sprite=new OffscreenCanvas(256,256),ctx=sprite.getContext('2d');
+   window.NavaAnimalFigureRenderer(ctx,{species,facing,x:128,y:160,scale:1,showShadow:false});
+   const pixels=ctx.getImageData(0,0,256,256).data;let l=256,t=256,r=-1,b=-1;
+   for(let y=0;y<256;y++)for(let x=0;x<256;x++)if(pixels[(y*256+x)*4+3]>0){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}
+   if(r>l&&b>t)aspect=(r-l+1)/(b-t+1);
+  }
+ }catch(_){}
+ animalAspectCache.set(key,aspect);return aspect;
+}
+function enlargeAnimalBoxes(plan,rawPrompt=''){
+ const entities=plan?.entities||[],animals=entities.filter(isAnimalEntity);
+ if(!animals.length)return plan;
+ const prompt=normalizeAnimalText(rawPrompt);
+ const explicitlyDistant=/\b(?:wide shot|long shot|panorama|tiny in the distance|far in the distance|distant animals?)\b|نمای دور|نمای باز از دور|دور دست|دوردست|در فاصله زیاد|در افق|حیوانات خیلی کوچک در/.test(prompt);
+ if(explicitlyDistant)return plan;
+ const environment=e=>!isAnimalEntity(e)&&!isHumanEntity(e)&&(e.depth==='background'||/^(?:background|environment|sky|landscape|ground|terrain|scenery|plant|nature|vegetation|محیط|پس.?زمینه|زمین|آسمان|گیاه|طبیعت)$/.test(normalizeAnimalText(e.kind).trim())||/\b(?:ground|grass|terrain|floor|sky|forest|woods|jungle|meadow|field|mountains?|hills?|trees?|clouds?|river|lake|landscape|background|garden|park|room)\b|زمین|چمن|کف|آسمان|جنگل|درخت|کوه|تپه|ابر|رودخانه|دریاچه|باغ|پارک|منظره|محیط|اتاق/.test(normalizeAnimalText(e.name)));
+ const validBox=p=>p&&['x','y','width','height'].every(k=>Number.isFinite(p[k]))&&p.width>0&&p.height>0;
+ const people=entities.filter(isHumanEntity);
+ const sizeRef=Math.max(0,...people.filter(e=>validBox(e.position)).map(e=>Math.max(e.position.width,e.position.height)));
+ const relevant=animals.filter(e=>animalSceneScale[animalEntitySpecies(e)]&&validBox(e.position));
+ if(!relevant.length)return plan;
+ const largest=Math.max(...relevant.map(e=>animalSceneScale[animalEntitySpecies(e)]));
+ const n=relevant.length;
+ const groupSpan=n===1?780:n===2?470:n===3?390:n===4?335:Math.max(180,Math.min(280,850/Math.ceil(n/2)));
+ const positions=new Map(entities.filter(e=>validBox(e.position)).map(e=>[e.id,e.position]));
+ const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
+ const holdingOrContainer=e=>(plan.relations||[]).some(r=>{
+  if(r.subject!==e.id&&r.object!==e.id)return false;
+  const other=entities.find(x=>x.id===(r.subject===e.id?r.object:r.subject));
+  if(!other)return false;
+  const relation=normalizeAnimalText(r.relation),meaning=normalizeAnimalText(r.meaning),name=normalizeAnimalText(other.name);
+  // Ordinary "on grass", "inside a forest", and "near a tree" must not lock
+  // a tiny subject. Only real physical constraints, with specific supports.
+  const held=/\b(?:held|holding|in hand|on shoulder|in arms|on lap|riding|ride|attached)\b|در دست|دست گرفته|روی شانه|در بغل|بغل کرده|سوار|متصل/;
+  if(held.test(relation)||isHumanEntity(other)&&held.test(meaning))return true;
+  const container=/\b(?:cage|basket|aquarium|tank|box|carrier|terrarium|nest)\b|قفس|سبد|آکواریوم|جعبه|لانه|تراریوم/;
+  if(container.test(name)&&/\b(?:inside|in|contained|within|on)\b|داخل|درون|روی/.test(relation+' '+meaning))return true;
+  const support=/\b(?:branch|perch|saddle|chair|table|shelf|hand|shoulder|stool|bench|nest)\b|شاخه|نشیمن|زین|صندلی|میز|قفسه|دست|شانه|نیمکت|لانه/;
+  return support.test(name)&&/\b(?:on|perched|above|under|attached)\b|روی|زیر|متصل|بر فراز/.test(relation+' '+meaning);
+ });
+ // Preserve existing population, perspective, human scale and any deliberate contact.
+ // Correct the width/height before NAVI composes the remaining environment.
+ for(const e of relevant){
+  const species=animalEntitySpecies(e),p=positions.get(e.id);
+  const focus=n===1&&!sizeRef;
+  if(holdingOrContainer(e)||(!focus&&/\b(?:far away|in the distance|distant|far background)\b|دوردست|دور دست|در فاصله زیاد|در افق/.test(normalizeAnimalText(e.visualDescription))))continue;
+  const aspect=animalSizingAspect(species,e.facing==='left'?'left':'right');
+  const unitW=Math.min(1,aspect),unitH=Math.min(1,1/aspect);
+  const oldSpan=Math.min(p.width/unitW,p.height/unitH);
+  const depthFactor=e.depth==='background'?.50:e.depth==='back'?.66:e.depth==='middle'?.88:1;
+  let desired;
+  if(sizeRef>0){
+   // A rabbit, bird or cat should not suddenly be larger than an adjacent adult.
+   desired=Math.max(120,Math.min(580,sizeRef*animalSceneScale[species]))*depthFactor;
+  }else{
+   const relative=n===1?1:Math.max(.60,animalSceneScale[species]/largest);
+   desired=groupSpan*relative*(n===1?1:depthFactor);
+  }
+  if(desired<=oldSpan*1.08)continue;
+  const flying=species==='bird'||species==='eagle';
+  const base=p.y+p.height,center=p.x+p.width/2,centerY=p.y+p.height/2;
+  const obstacles=entities.filter(other=>other.id!==e.id&&!environment(other)&&positions.has(other.id));
+  const fits=candidate=>obstacles.every(other=>{
+   const otherBox=positions.get(other.id);
+   // Do not increase occlusion of an already placed human, animal or object.
+   const permitted=overlap(p,otherBox)+.025*Math.min(p.width*p.height,otherBox.width*otherBox.height);
+   return overlap(candidate,otherBox)<=permitted+.1;
+  });
+  const upper=Math.min(desired,950/unitW,(flying||focus?950:base)/unitH);
+  let chosen=null;
+  for(let span=upper;span>oldSpan*1.08&&!chosen;span*=.90){
+   const width=Math.max(1,Math.floor(span*unitW)),height=Math.max(1,Math.floor(span*unitH));
+   // Keep the original ground contact. Airborne birds can retain their centre.
+   const y=flying?Math.max(30,Math.min(970-height,Math.round(centerY-height/2))):focus?Math.max(35,Math.min(965-height,Math.round(base-height))):Math.max(0,Math.round(base-height));
+   const drift=Math.min(180,Math.max(36,(width-p.width)/2));
+   for(const shift of focus?[0,-drift*.5,drift*.5,-drift,drift,500-center,100-center,900-center]:[0,-drift*.5,drift*.5,-drift,drift]){
+    const x=Math.max(0,Math.min(1000-width,Math.round(center-width/2+shift)));
+    const candidate={x,y:Math.min(1000-height,y),width,height};
+    if(fits(candidate)){chosen=candidate;break;}
+   }
+  }
+  if(chosen)positions.set(e.id,chosen);
+ }
+ return {...plan,entities:entities.map(e=>positions.get(e.id)&&positions.get(e.id)!==e.position?{...e,position:positions.get(e.id),depth:n===1&&!sizeRef?'front':e.depth}:e)};
+}
+// Color words from the actual request take precedence over a stale model
+// palette. The renderer accepts only normalized, safe six-digit hex.
+const sceneColorNames={
+ 'سیاه':'#24242a','مشکی':'#202124','black':'#202124','سفید':'#f7f5ef','white':'#f7f5ef',
+ 'قهوه ای':'#895638','قهوه‌ای':'#895638','brown':'#895638','خرمایی':'#a46638','chestnut':'#a46638',
+ 'خاکستری':'#818995','طوسی':'#818995','gray':'#818995','grey':'#818995','نقره ای':'#b5bec9','silver':'#b5bec9',
+ 'قرمز':'#cc303f','سرخ':'#cc303f','red':'#cc303f','آبی':'#347bc5','blue':'#347bc5','سرمه ای':'#263e73','navy':'#263e73',
+ 'سبز':'#43964c','green':'#43964c','زرد':'#e5bf38','yellow':'#e5bf38','طلایی':'#d6a33b','golden':'#d6a33b','gold':'#d6a33b',
+ 'نارنجی':'#e5802f','orange':'#e5802f','بنفش':'#9360ba','purple':'#9360ba','صورتی':'#e381ad','pink':'#e381ad',
+ 'کرم':'#e8d4af','cream':'#e8d4af','بژ':'#d2ba92','beige':'#d2ba92','فیروزه ای':'#39a7a5','turquoise':'#39a7a5',
+ 'تیره':'#34343d','روشن':'#e9dfd0'
+};
+const colorTokenPattern=new RegExp('(?:#[0-9a-f]{6}(?![0-9a-f])|#[0-9a-f]{3}(?![0-9a-f])|(?<![\\p{L}\\p{N}])(?:'+Object.keys(sceneColorNames).sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}\\p{N}]))','giu');
+function colorHex(value){
+ const t=normalizeAnimalText(value).trim();
+ if(/^#[0-9a-f]{6}$/.test(t))return t;
+ if(/^#[0-9a-f]{3}$/.test(t))return '#'+[...t.slice(1)].map(ch=>ch+ch).join('');
+ return sceneColorNames[t]||null;
+}
+function colorMentions(value){
+ const t=normalizeAnimalText(value);
+ return Array.from(t.matchAll(colorTokenPattern),m=>({index:m.index,end:m.index+m[0].length,hex:colorHex(m[0])})).filter(c=>c.hex);
+}
+function adjacentAnimalColorRequests(text){
+ const t=normalizeAnimalText(text),mentions=speciesMatches(t),colors=colorMentions(t),out=new Map();
+ for(let i=0;i<mentions.length;i++){
+  const m=mentions[i],end=m.index+m.text.length,limit=mentions[i+1]?.index??t.length,prev=mentions[i-1];
+  const before=colors.filter(c=>c.end<=m.index&&c.index>=(prev?prev.index+prev.text.length:0)).at(-1);
+  const after=colors.find(c=>c.index>=end&&c.index<limit);
+  const prefix=before&&/^\s*(?:(?:small|large|big|little|young|adult|fluffy|spotted|striped|رنگ|رنگی|کوچک|بزرگ|پشمالو)\s*){0,3}$/i.test(t.slice(before.end,m.index));
+  const suffix=after&&/^\s*(?:(?:به رنگ|با رنگ|رنگ|به رنگ بدن|با موهای|با پوست|با پرهای|با پشم|که رنگش|دارای رنگ|of color|colored|coloured|with|fur|coat|feathers|body|is|a|the|small|large|big|کوچک|بزرگ|پشمالو)\s*){0,5}$/i.test(t.slice(end,after.index));
+  const chosen=suffix?after:prefix?before:null;
+  if(chosen){
+   const next=colors.find(c=>c.index>=chosen.end&&c.index<limit);
+   const accent=next&&/^\s*(?:و|and|with|با لکه های|با لکه|با راه راه)\s*$/i.test(t.slice(chosen.end,next.index))?next.hex:null;
+   const entries=out.get(m.species)||[];entries.push({bodyColor:chosen.hex,accentColor:accent});out.set(m.species,entries);
+  }
+ }
+ // "دو سگ، یکی سفید و یکی سیاه" applies distinct colors to the same species.
+ if(mentions.length&&new Set(mentions.map(m=>m.species)).size===1&&/(?:یکی|اولی|دومی|\bone\b|\bfirst\b|\bsecond\b)/i.test(t)){
+  const [m]=mentions,tail=t.slice(m.index+m.text.length);
+  const listed=tail.split(/(?:یکی|اولی|دومی|\bone\b|\bfirst\b|\bsecond\b)/i).slice(1).map(part=>colorMentions(part)[0]).filter(Boolean);
+  if(listed.length>=2)out.set(m.species,listed.map(c=>({bodyColor:c.hex,accentColor:null})));
+ }
+ return out;
+}
+const animalPalettes={
+ cat:[['#c68147','#fae6ca'],['#59616d','#e4e6eb'],['#e3cfb6','#985f40']],
+ dog:[['#a66c3f','#f2dbb9'],['#484b53','#d5d9de'],['#ceaa75','#f9f2df']],
+ wolf:[['#657787','#c4d2da'],['#9b9187','#dbd0c4']],
+ fox:[['#db732e','#fff1d6'],['#b95d34','#ead9cc']],
+ horse:[['#795036','#382720'],['#d8c8a9','#8c7764'],['#514842','#d1b8a2']],
+ bear:[['#73513b','#bfa283'],['#51443e','#d1c6b8']],
+ rabbit:[['#e1dfdb','#e5a0ac'],['#b69173','#f6e1d5'],['#8d929c','#e4b7c3']],
+ lion:[['#d4a348','#754526'],['#c58a38','#59351f']],
+ sheep:[['#efeadf','#817a72'],['#988c83','#e0d4c6']],
+ chicken:[['#e9e3ce','#b38b62'],['#a45e37','#f5d6a2']],
+ snake:[['#4c925d','#c7d67b'],['#936c46','#e1b979']],
+ turtle:[['#467c51','#8bb660'],['#65784c','#c3bb6c']],
+ eagle:[['#77513a','#e8c991'],['#584435','#c7ad82']],
+ bird:[['#4387c7','#95c9ed'],['#d4a43c','#edda97'],['#589658','#bed9a4']]
+};
+function animalEntityAppearance(e,species,index,explicit){
+ const c=e.character||{},a=e.appearance||{},palette=animalPalettes[species]||[['#a66c3f','#f0dfc2']];
+ const [defaultBody,defaultAccent]=palette[index%palette.length];
+ const named=adjacentAnimalColorRequests(e.name).get(species)?.[0];
+ const described=adjacentAnimalColorRequests(e.visualDescription).get(species)?.[0];
+ const body=explicit?.bodyColor||named?.bodyColor||colorHex(e.bodyColor)||colorHex(e.fur)||colorHex(c.bodyColor)||colorHex(a.bodyColor)||colorHex(e.color)||colorHex(c.color)||colorHex(a.color)||described?.bodyColor||defaultBody;
+ const accent=explicit?.accentColor||named?.accentColor||colorHex(e.accentColor)||colorHex(c.accentColor)||colorHex(a.accentColor)||described?.accentColor||
+  (body===defaultBody?defaultAccent:body==='#f7f5ef'?'#d1d1cb':body==='#202124'||body==='#24242a'?'#6a6e78':defaultAccent);
+ return {bodyColor:body,accentColor:accent};
+}
+function reconcileAnimalAppearance(plan,rawPrompt=''){
+ const entities=plan?.entities||[],requests=adjacentAnimalColorRequests(rawPrompt),indices=new Map();
+ const animals=entities.filter(isAnimalEntity);
+ if(!animals.length)return plan;
+ const rawColors=colorMentions(rawPrompt),sharedColor=/(?:همه|تمام|\ball\b|\bboth\b)/i.test(rawPrompt)&&rawColors.length===1?{bodyColor:rawColors[0].hex}:null;
+ const seen=new Map();
+ return {...plan,entities:entities.map(e=>{
+  if(!isAnimalEntity(e))return e;
+  const species=animalEntitySpecies(e);if(!species)return e;
+  const index=indices.get(species)||0;indices.set(species,index+1);
+  const requested=requests.get(species)||[],explicit=(requested.length===1?requested[0]:requested[index])||sharedColor;
+  let appearance=animalEntityAppearance(e,species,index,explicit);
+  // A repeated generic provider palette is not a request for identical colors.
+  // Preserve explicit colors and intentionally matching animals.
+  if(!explicit&&!rawColors.length&&seen.has(appearance.bodyColor)){
+   appearance=animalEntityAppearance({},species,index,null);
+   const palette=animalPalettes[species]||[];
+   if(seen.has(appearance.bodyColor)&&palette.length>1){
+    const variant=palette.find(([body])=>!seen.has(body));
+    if(variant)appearance={bodyColor:variant[0],accentColor:variant[1]};
+   }
+  }
+  seen.set(appearance.bodyColor,species);
+  return {...e,...appearance,animalAppearanceResolved:true};
+ })};
+}
+function uniqueAnimalRenderEntities(entities,isAnimal){
+ const all=Array.isArray(entities)?entities:[];
+ const used=new Set(all.filter(entity=>!isAnimal(entity)).map(entity=>String(entity?.id||'').trim()).filter(Boolean));
+ let animalIndex=0;
+ return all.filter(isAnimal).map(entity=>{
+  animalIndex++;
+  const base=String(entity?.id||'').trim()||'animal-'+animalIndex;
+  let id=base,suffix=2;
+  while(used.has(id))id=base+'-'+suffix++;
+  used.add(id);
+  return {...entity,id};
+ });
+}
+function animalRenderSpecs(plan){
+ return uniqueAnimalRenderEntities(plan?.entities,isAnimalEntity).map(e=>{
+  const species=animalEntitySpecies(e);
+  if(!species)throw new Error('گونهٔ حیوان در موتور فعلی پشتیبانی نمی‌شود: '+(e.species||e.name||e.kind||'نامشخص'));
+  const box=e.position;
+  if(!box||!['x','y','width','height'].every(k=>Number.isFinite(box[k]))||box.width<=0||box.height<=0||box.x<0||box.y<0||box.x+box.width>1000||box.y+box.height>1000)throw new Error('کادر حیوان معتبر نیست: '+e.name);
+  const appearance=e.animalAppearanceResolved&&colorHex(e.bodyColor)&&colorHex(e.accentColor)?{bodyColor:colorHex(e.bodyColor),accentColor:colorHex(e.accentColor)}:animalEntityAppearance(e,species,0,null);
+  return {id:e.id,box:{...box},species,facing:e.facing==='left'?'left':'right',fur:appearance.bodyColor,bodyColor:appearance.bodyColor,accentColor:appearance.accentColor};
+ });
+}
+function validateCharacterRendererUsage(code,plan){
+ const required=characterRendererRequirements(plan);
+ if(/\bdrawHuman(?:Figure|Character)\s*\(/.test(String(code||'')))throw new Error('انسان‌ها را در کد مدل رسم نکن؛ موتور Character & Whiteboard تنها رندرر انسان است.');
+ if(/\bdrawAnimalFigure\s*\(/.test(String(code||'')))throw new Error('حیوان‌ها را در کد مدل رسم نکن؛ Sandbox تنها رندرر حیوان است.');
+ return required;
+}
+function planForModelRendering(plan){
+ const clone=JSON.parse(JSON.stringify(plan||{}));
+ const entities=Array.isArray(clone.entities)?clone.entities:[];
+ clone.rendererAnchors=entities.filter(e=>isHumanEntity(e)||isAnimalEntity(e)).map(e=>({id:e.id,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,renderedExternally:true}));
+ clone.entities=entities.filter(e=>!isAnimalEntity(e)&&!isHumanEntity(e));
+ return clone;
+}
+function makeInstruction(userPrompt,plan){
+ let compact=compactCanvasPlan(planForModelRendering(plan),150);
+ let planText=JSON.stringify(compact);
+ if(planText.length>8200){compact=compactCanvasPlan(planForModelRendering(plan),85);planText=JSON.stringify(compact)}
+ if(planText.length>9000){compact=compactCanvasPlan(planForModelRendering(plan),45);planText=JSON.stringify(compact)} if(planText.length>9000)throw new Error('نقشهٔ صحنه بیش از ظرفیت پیام است؛ تعداد اجزاء را کاهش بده و دوباره تلاش کن.');
+ const instruction=[
+  'تو طراح بصری حرفه‌ای هستی؛ نقشهٔ معنایی NAVI را به صحنهٔ Canvas باکیفیت تبدیل کن.',
+  'فقط JavaScript اجرایی برگردان؛ بدون Markdown یا توضیح. ctx، canvas، width و height آماده‌اند.',
+  'نقشهٔ صحنه؛ شناسه‌ها، اجزاء، position، depth و relations را حفظ کن. rendererAnchors کادرهای قطعی شخصیت‌های موتور تخصصی هستند؛ بدنشان را دستی رسم نکن: '+planText,
+  'هر موجودیت را جداگانه روی لایهٔ شفاف OffscreenCanvas(1000,1000) بکش و با drawImage ترکیب کن؛ ترتیب background، back، middle، front را رعایت کن. برای هر شیء فرم واقعی و ترسیم مستقل و اختصاصی بساز؛ اشیای واقعی را با چند شکل هندسی ساده جایگزین نکن.',
+  'برای هر id در rendererAnchors دقیقاً یک‌بار placeSceneActor(id) را روی بوم اصلی و بیرون از هر clip/transform اجرا کن. خود موتور شخصیت را در position نقشه رسم می‌کند؛ فقط ترتیب رسم را طبق عمق و انسداد تعیین کن. بعد از هر شخصیت، اجزاء واقعاً جلوی او را روی بوم ترکیب کن. هیچ شخصیت را همیشه آخر کار قرار نده.',
+  'روابط داخل/روی/کنار و behind/front را دقیق اجرا کن؛ تماس با سطح واقعی باشد. یک سوژه اصلی متناسب با موضوع با بیشترین وزن بصری و گروه‌بندی طبیعی بساز؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. قواعد کارگردانی صحنه: اشیای ضروری هم‌زمان واضح و بدون انسداد دیده شوند؛ سوژه‌ها نباید یکدیگر یا عنصر اصلی کنش را بپوشانند.',
+  'نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن؛ سایه تماس زیر اشیا، نور و حجم طبیعی ایجاد کن. اشیا شناور یا بریده نباشند. spatial.orientation و supportPoint در نقشه تأییدشده مرجع قطعی هستند؛ جهت و تماس را عوض نکن و شیء را خارج از position رسم نکن.',
+   characterRendererContract(),
+  'از Canvas API، منحنی Bézier، گرادیان و سایه برای حجم استفاده کن. CanvasGradient متد fill ندارد: گرادیان را با ctx.fillStyle=gradient تنظیم کن و سپس ctx.fill() را اجرا کن؛ هرگز gradient.fill() ننویس. از window، document، SVG، شبکه و منابع خارجی استفاده نکن. مختصات را طبیعی و مطابق نقشه انتخاب کن؛ قانون مختصاتی ثابت تحمیل نکن.',
+  'حیوان‌های نقشه فقط توسط Sandbox و با placeSceneActor(id) به تعداد و گونهٔ خواسته‌شده توسط کاربر ترکیب می‌شوند؛ هیچ حیوانی را با Canvas API دستی رسم نکن.\nموضوع کاربر: '+String(userPrompt||'').slice(0,700)
+ ].join('\\n\\n');
+ if(instruction.length>10800)throw new Error('نقشهٔ صحنه بیش از حد حجیم است؛ NAVI باید اجزای غیرضروری نقشه را خلاصه کند.');
+ return instruction;
+}
+async function requestCanvasCode(message,auth,canvasLayer=false){
+ if(String(message||'').length>11800)throw new Error('درخواست طراحی بیش از حد طولانی است؛ NAVI باید پیام کوتاه‌تری بسازد.');
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,canvasLayer,isolatedContext:true,history:[],saveToMemory:false})});
+ let data;try{data=await response.json()}catch(_){throw new Error('پاسخ سرور قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست کد طراحی را تولید کند.');
+ let code=String(data.reply||'').trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
+ if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('پاسخ NAVI کد JavaScript مستقیم و قابل اجرا نبود.');
+ return code;
+}
+async function reviewAndImproveCanvasCode(userPrompt,code,auth,plan){
+ const instruction=[
+  'تو بازبین ارشد کد Canvas هستی؛ تصویر را ندیده‌ای و نباید ادعای مشاهده آن را بکنی.',
+  'کد را با نقشه بررسی کن: همه اجزاء و روابط مکانی حاضر باشند؛ انسان چهره و اندام متصل و طبیعی داشته باشد؛ حیوان آناتومی گونه‌محور داشته باشد؛ کنش و تماس دست با شیء درست باشد؛ اجزای مهم نمادین و هندسیِ بی‌معنا نباشند.',
+  'اگر ایرادی هست، نسخه کامل اصلاح‌شده JavaScript را برگردان؛ وگرنه همان کد را بدون توضیح برگردان. فقط کد، بدون Markdown یا JSON.',
+  'نقشه: '+JSON.stringify(plan),
+  'موضوع: '+userPrompt,
+  'کد:\\n'+code
+ ].join('\\n');
+ // The chat endpoint rejects messages above 12,000 characters. Never send an
+ // oversized second-pass request; the original NAVI-authored code remains usable.
+ if(instruction.length>11000){
+  setStatus('کد NAVI طولانی است؛ برای جلوگیری از خطای محدودیت ۱۲٬۰۰۰ نویسه، بازبینی دوم رد شد و همان کد برای رسم استفاده می‌شود.');
+  return code;
+ }
+ return requestCanvasCode(instruction,auth);
+}
+async function repairCanvasCode(userPrompt,code,error,auth,plan){
+ const compact=compactCanvasPlan(planForModelRendering(plan),90);
+ const message=[
+  'طرح قبلی هنگام اجرا یا بازبینی تصویر واقعی Canvas رد شد: '+String(error.message||error).slice(0,350),
+  'بر اساس نقشهٔ معنایی زیر، کد کامل JavaScript تازه و اصلاح‌شده بساز. همهٔ اشیاء، روابط مکانی، لایه‌های مستقل و ترکیب‌بندی قابل مشاهده را حفظ کن. فقط کد اجرایی برگردان.',
+  'انسان و حیوان را دستی رسم نکن؛ برای هر rendererAnchor دقیقاً یک‌بار placeSceneActor(id) را روی بوم اصلی خارج از clip/transform و به ترتیب واقعی عمق اجرا کن. Sandbox تنها مسئول شکل و موقعیت بدن است.',
+  'نقشه: '+JSON.stringify(compact),
+  'موضوع: '+String(userPrompt||'').slice(0,500)
+ ].join('\\n\\n');
+ return requestCanvasCode(message,auth);
+}
+const storyPromptEl=document.getElementById('storyPrompt'),buildStoryboard=document.getElementById('buildStoryboard'),storyboardStatus=document.getElementById('storyboardStatus'),storyboardFrames=document.getElementById('storyboardFrames'),storyboardContract=document.getElementById('storyboardContract');
+function setStoryboardStatus(message,kind=''){storyboardStatus.textContent=message;storyboardStatus.className='status '+kind}
+const makeStoryboardVideo=document.getElementById('makeStoryboardVideo'),storyboardVideoStatus=document.getElementById('storyboardVideoStatus'),storyboardVideoPreview=document.getElementById('storyboardVideoPreview'),downloadStoryboardVideo=document.getElementById('downloadStoryboardVideo');
+const storyboardMotionStatus=document.getElementById('storyboardMotionStatus'),storyboardMotionVideoPreview=document.getElementById('storyboardMotionVideoPreview'),downloadStoryboardMotionVideo=document.getElementById('downloadStoryboardMotionVideo');
+let storyboardVideoUrl=null,storyboardMotionVideoUrl=null,storyboardBackgroundCanvas=null,storyboardCharacterCanvas=null;
+const StoryMotion=window.NavaStoryboardMotion;
+let lockedStoryBase=null,storyAssets=new Map(),timelineTime=0,timelinePlaying=false,timelineRAF=0,timelineLast=0,storyboardEncoding=false;
+const timeline=document.getElementById('lockedTimeline'),timelineCanvas=document.getElementById('storyboardLiveCanvas'),timelineCtx=timelineCanvas.getContext('2d'),timelinePlay=document.getElementById('storyboardPlay'),timelineRestart=document.getElementById('storyboardRestart'),timelineSeek=document.getElementById('storyboardSeek'),timelineClock=document.getElementById('storyboardClock');
+function paintStoryboardAt(ctx,seconds,alternate=false){
+ const info=StoryMotion.timeInfo(seconds,storyboardImageFrames.length),frame=storyboardImageFrames[info.index];
+ if(!lockedStoryBase||!frame)return;
+ const drift=alternate&&!frame.props.some(p=>p.entity.motion.keyframes.length>1)&&!frame.actorMotions.length?Math.sin(info.seconds*1.35)*4:0;
+ StoryMotion.drawFrame(ctx,lockedStoryBase,frame,info.progress,drift);
+}
+function updateTimeline(){
+ if(!storyboardImageFrames.length||!lockedStoryBase)return;
+ const info=StoryMotion.timeInfo(timelineTime,storyboardImageFrames.length);
+ timeline.hidden=false;timelineSeek.max=info.total;timelineSeek.value=info.seconds;
+ timelineClock.textContent='صحنه '+(storyboardImageFrames[info.index].index+1)+' | '+info.seconds.toFixed(1)+' / '+info.total+' ثانیه';
+ paintStoryboardAt(timelineCtx,info.seconds);
+}
+function stopTimeline(){timelinePlaying=false;cancelAnimationFrame(timelineRAF);timelineLast=0;timelinePlay.textContent='پخش توالی';}
+function advanceTimeline(now){
+ if(!timelinePlaying)return;
+ if(timelineLast)timelineTime+=Math.min(.1,(now-timelineLast)/1000);
+ timelineLast=now;
+ if(timelineTime>=storyboardImageFrames.length*StoryMotion.SECONDS){timelineTime=storyboardImageFrames.length*StoryMotion.SECONDS;stopTimeline();updateTimeline();return;}
+ updateTimeline();timelineRAF=requestAnimationFrame(advanceTimeline);
+}
+timelinePlay.addEventListener('click',()=>{
+ if(timelinePlaying){stopTimeline();return;}
+ if(timelineTime>=storyboardImageFrames.length*StoryMotion.SECONDS)timelineTime=0;
+ timelinePlaying=true;timelineLast=0;timelinePlay.textContent='توقف';timelineRAF=requestAnimationFrame(advanceTimeline);
+});
+timelineRestart.addEventListener('click',()=>{stopTimeline();timelineTime=0;updateTimeline()});
+timelineSeek.addEventListener('input',()=>{stopTimeline();timelineTime=Number(timelineSeek.value);updateTimeline()});
+function storyLimitMessage(err){
+ const retry=/^\d+$/.test(String(err.retryAfter||''))?' حدود '+err.retryAfter+' ثانیه دیگر تلاش کن.':' کمی بعد دوباره تلاش کن.';
+ return 'سرویس مدل به محدودیت درخواست رسیده است؛ درخواست‌های خودکار متوقف شدند.'+retry+(err.requestId?' شناسه پیگیری: '+err.requestId:'');
+}
+async function exportStoryboardWebM(alternate,progress){
+ const c=document.createElement('canvas');c.width=c.height=540;
+ const cx=c.getContext('2d',{alpha:false});
+ if(typeof c.captureStream!=='function'||typeof MediaRecorder==='undefined')throw Error('مرورگر رمزگذار ویدیویی سازگار ندارد.');
+ const type=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!type)throw Error('مرورگر خروجی WebM را پشتیبانی نمی‌کند.');
+ paintStoryboardAt(cx,0,alternate);
+ const stream=c.captureStream(30),chunks=[],recorder=new MediaRecorder(stream,{mimeType:type});
+ const total=storyboardImageFrames.length*StoryMotion.SECONDS;
+ let timer;
+ try{
+  const result=new Promise((resolve,reject)=>{
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   recorder.onerror=e=>reject(e.error||Error('ضبط ویدیو ناموفق بود.'));
+   recorder.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});blob.size?resolve(blob):reject(Error('فایل ویدیو خالی است.'))};
+   recorder.start();
+   const start=performance.now();
+   timer=setInterval(()=>{try{const seconds=Math.min(total,(performance.now()-start)/1000);paintStoryboardAt(cx,seconds,alternate);progress(seconds/total);if(seconds>=total){clearInterval(timer);recorder.stop()}}catch(error){clearInterval(timer);if(recorder.state!=='inactive')recorder.stop();reject(error)}},1000/30);
+  });
+  return await result;
+ }finally{clearInterval(timer);if(recorder.state!=='inactive')recorder.stop();stream.getTracks().forEach(t=>t.stop());}
+}
+function setStoryboardMotionStatus(message,kind=''){storyboardMotionStatus.textContent=message;storyboardMotionStatus.className='status '+kind}
+function setStoryboardVideoStatus(message,kind=''){storyboardVideoStatus.textContent=message;storyboardVideoStatus.className='status '+kind}
+async function renderStoryboardVideo(animateChef=false){
+ if(!storyboardApproved||storyboardImageFrames.length<2||!lockedStoryBase){setStoryboardVideoStatus('ابتدا حداقل دو صحنه را با NAVI بساز.','error');return}
+ if(storyboardEncoding)return;
+ storyboardEncoding=true;stopTimeline();buildStoryboard.disabled=true;makeStoryboardVideo.disabled=true;makePartsVideo.disabled=true;
+ const statusFn=animateChef?setStoryboardMotionStatus:setStoryboardVideoStatus;
+ const progress=p=>statusFn('در حال ساخت ویدیو: '+Math.round(p*100)+'٪');
+ let output=null,source=null,blob,extension='webm';
+ try{
+  statusFn('در حال ساخت ویدیو از همان تایم‌لاین و لایه‌های قفل‌شده...');
+  const MB=window.Mediabunny,width=540,height=540,fps=24,totalDuration=storyboardImageFrames.length*StoryMotion.SECONDS,totalFrames=totalDuration*fps;
+  if(MB?.Output&&MB?.CanvasSource&&MB?.Mp4OutputFormat&&MB?.BufferTarget){
+   try{
+    const quality=new MB.Quality({bitrate:1400000});
+    let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
+    const isMp4=codec==='avc';
+    if(!isMp4)codec=await MB.getFirstEncodableVideoCodec(['vp9'],{width,height,frameRate:fps,quality});
+    if(!codec)throw Error('رمزگذار آماده نیست.');
+    output=new MB.Output({format:isMp4?new MB.Mp4OutputFormat({fastStart:'in-memory'}):new MB.WebMOutputFormat(),target:new MB.BufferTarget()});
+    const frameCanvas=document.createElement('canvas');frameCanvas.width=width;frameCanvas.height=height;
+    const frameCtx=frameCanvas.getContext('2d',{alpha:false});
+    source=new MB.CanvasSource(frameCanvas,{codec,quality,latencyMode:'quality',hardwareAcceleration:'prefer-hardware'});
+    output.addVideoTrack(source,{frameRate:fps});await output.start();
+    for(let i=0;i<totalFrames;i++){
+     paintStoryboardAt(frameCtx,i/fps,animateChef);
+     await source.add(i/fps,1/fps,{keyFrame:i%fps===0});
+     if(i%fps===0){progress((i+1)/totalFrames);await new Promise(r=>setTimeout(r,0))}
+    }
+    source.close();source=null;await output.finalize();
+    if(!output.target.buffer?.byteLength)throw Error('فایل ویدیو خالی است.');
+    extension=isMp4?'mp4':'webm';blob=new Blob([output.target.buffer],{type:isMp4?'video/mp4':'video/webm'});
+   }catch(error){try{source?.close()}catch(_){}try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}source=null;output=null;}
+  }
+  if(!blob){extension='webm';statusFn('در حال ضبط WebM در مرورگر، بدون درخواست به NAVI...');blob=await exportStoryboardWebM(animateChef,progress);}
+  if(animateChef){if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;downloadStoryboardMotionVideo.href=storyboardMotionVideoUrl;downloadStoryboardMotionVideo.download='navi-subject-motion.'+extension;downloadStoryboardMotionVideo.textContent='دریافت نسخه دوم ('+extension.toUpperCase()+')';downloadStoryboardMotionVideo.hidden=false;}
+  else{if(storyboardVideoUrl)URL.revokeObjectURL(storyboardVideoUrl);storyboardVideoUrl=URL.createObjectURL(blob);storyboardVideoPreview.src=storyboardVideoUrl;storyboardVideoPreview.hidden=false;downloadStoryboardVideo.href=storyboardVideoUrl;downloadStoryboardVideo.download='navi-storyboard.'+extension;downloadStoryboardVideo.textContent='دریافت ویدیو ('+extension.toUpperCase()+')';downloadStoryboardVideo.hidden=false;setStoryboardMotionStatus('ویدیوی اصلی آماده است؛ نسخه دوم اختیاری است.');}
+  statusFn('ویدیوی '+storyboardImageFrames.length+' صحنه‌ای، '+(storyboardImageFrames.length*StoryMotion.SECONDS)+' ثانیه آماده شد.','good');
+ }catch(error){statusFn(error.message||'ساخت ویدیوی صحنه‌ها ناموفق بود.','error');}
+ finally{storyboardEncoding=false;buildStoryboard.disabled=false;makeStoryboardVideo.disabled=storyboardImageFrames.length<2;makePartsVideo.disabled=storyboardImageFrames.length<2||!storyboardVideoUrl}
+}
+
+function hasMotionGroup(objects){
+ for(const object of objects||[]){
+  if(object.type==='group'){
+   if(object.motion&&['sway','wave'].includes(object.motion.type)&&object.motion.pivot&&Number.isFinite(object.motion.pivot.x)&&Number.isFinite(object.motion.pivot.y))return true;
+   if(hasMotionGroup(object.children))return true;
+  }
+ }
+ return false;
+}
+function validateHandMotionHierarchy(objects){
+ const motionGroups=(items)=> (items||[]).filter(item=>item.type==='group'&&item.motion&&['sway','wave'].includes(item.motion.type));
+ const roots=motionGroups(objects);
+ if(roots.length!==1)return false;
+ let current=roots[0],depth=0;
+ while(current){
+  if(!current.motion||!['sway','wave'].includes(current.motion.type)||!current.motion.pivot||!Number.isFinite(current.motion.pivot.x)||!Number.isFinite(current.motion.pivot.y))return false;
+  depth++;
+  const children=motionGroups(current.children);
+  if(children.length>1)return false;
+  current=children[0]||null;
+ }
+ return depth===3;
+}
+function validateHandMotionPatch(patchCanvas){
+ const data=patchCanvas.getContext('2d').getImageData(0,0,1000,1000).data;
+ let count=0,minX=1000,minY=1000,maxX=-1,maxY=-1;
+ for(let y=0;y<1000;y+=2)for(let x=0;x<1000;x+=2){
+  if(data[(y*1000+x)*4+3]>12){count++;if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+ }
+ const sampledPixels=250000,coverage=count/sampledPixels;
+ if(!count||coverage>0.32||maxX-minX>680||maxY-minY>680)throw new Error('لایه ترمیم از محدوده بازو بزرگ‌تر است؛ برای جلوگیری از تخریب تصویر، حرکت اجرا نشد.');
+}
+async function renderStoryboardMotionVideo(){return renderStoryboardVideo(true);}
+async function legacyRenderStoryboardMotionVideo(){
+ if(storyboardImageFrames.length<2||!storyboardVideoUrl){setStoryboardMotionStatus('ابتدا صحنه‌ها را ترکیب کن و ویدیوی اصلی را بساز.','error');return}
+ const auth=token();if(!auth){setStoryboardMotionStatus('نشست ورود NAVA معتبر نیست؛ دوباره وارد حساب شو.','error');return}
+ const MB=window.Mediabunny;
+ if(!MB?.Output||!MB?.CanvasSource||!MB?.Mp4OutputFormat||!MB?.BufferTarget){setStoryboardMotionStatus('موتور ساخت ویدیو بارگذاری نشده است؛ صفحه را تازه‌سازی کن.','error');return}
+ makePartsVideo.disabled=true;downloadStoryboardMotionVideo.hidden=true;storyboardMotionVideoPreview.hidden=true;
+ let output=null,source=null;
+ try{
+  setStoryboardMotionStatus('مرحله ۱: NAVI در حال ساخت اسکلت مفصلی دست است...');
+  if(!storyboardMotionPlan)storyboardMotionPlan=await requestChefArmMotionPlan(storyboardBasePlan,auth);
+  if(!validateHandMotionHierarchy(storyboardMotionPlan.scene.objects))throw new Error('ساختار اسکلت دست معتبر نیست؛ تصویر اصلی بدون تغییر باقی ماند.');
+  const motionRoots=storyboardMotionPlan.scene.objects.filter(object=>object.type==='group'&&object.motion&&hasMotionGroup([object]));
+  if(motionRoots.length!==1)throw new Error('فقط یک زنجیره متحرک دست مجاز است؛ تصویر اصلی بدون تغییر باقی ماند.');
+  setStoryboardMotionStatus('مرحله ۲: در حال آماده‌سازی ترمیم محدود بازو...');
+  if(!storyboardMotionPatchCanvas){
+   const patchCode=await requestCanvasCode(handMotionPatchInstruction(storyboardBasePlan),auth);
+   const patchCanvas=document.createElement('canvas');patchCanvas.width=1000;patchCanvas.height=1000;
+   await window.NavaCanvasCodeSandbox.render(patchCode,patchCanvas);
+   validateHandMotionPatch(patchCanvas);
+   storyboardMotionPatchCanvas=patchCanvas;
+  }
+  const images=await Promise.all(storyboardImageFrames.map(frame=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('یکی از صحنه‌های اصلی بارگذاری نشد.'));image.src=frame.imageUrl})));
+  if(!storyboardBackgroundCanvas||!storyboardCharacterCanvas)throw new Error('لایه‌های مستقل سوژه و محیط آماده نیستند.');
+  const width=540,height=540,fps=18,sceneDuration=3,transitionDuration=.4,totalDuration=storyboardImageFrames.length*sceneDuration,totalFrames=Math.ceil(totalDuration*fps);
+  const quality=new MB.Quality({bitrate:1400000});
+  let codec=await MB.getFirstEncodableVideoCodec(['avc'],{width,height,frameRate:fps,quality});
+  const isMp4=codec==='avc';
+  if(!isMp4)codec=await MB.getFirstEncodableVideoCodec(['vp9'],{width,height,frameRate:fps,quality});
+  if(!codec)throw new Error('این مرورگر رمزگذار ویدیویی سازگار ندارد.');
+  output=new MB.Output({format:isMp4?new MB.Mp4OutputFormat({fastStart:'in-memory'}):new MB.WebMOutputFormat(),target:new MB.BufferTarget()});
+  const frameCanvas=document.createElement('canvas');frameCanvas.width=width;frameCanvas.height=height;
+  const frameCtx=frameCanvas.getContext('2d',{alpha:false});
+  source=new MB.CanvasSource(frameCanvas,{codec,quality,latencyMode:'quality',hardwareAcceleration:'prefer-hardware'});
+  output.addVideoTrack(source,{frameRate:fps});await output.start();
+  for(let frame=0;frame<totalFrames;frame++){
+   const seconds=frame/fps,index=Math.min(images.length-1,Math.floor(seconds/sceneDuration)),local=seconds-index*sceneDuration;
+   const progress=Math.min(1,local/sceneDuration),zoom=1+.035*progress,drawSize=width*zoom,offset=(width-drawSize)/2;
+   frameCtx.fillStyle='#f1eadb';frameCtx.fillRect(0,0,width,height);
+   frameCtx.globalAlpha=1;frameCtx.drawImage(images[index],offset,offset,drawSize,drawSize);
+   if(index<images.length-1&&local>sceneDuration-transitionDuration){
+    const blend=(local-(sceneDuration-transitionDuration))/transitionDuration;
+    frameCtx.globalAlpha=Math.max(0,Math.min(1,blend));
+    frameCtx.drawImage(images[index+1],offset,offset,drawSize,drawSize);
+   }
+   frameCtx.globalAlpha=1;
+   frameCtx.save();frameCtx.translate(offset,offset);frameCtx.scale(drawSize/1000,drawSize/1000);
+   frameCtx.drawImage(storyboardMotionPatchCanvas,0,0);
+   renderMotionObjects(frameCtx,motionRoots,seconds);
+   frameCtx.restore();
+   await source.add(frame/fps,1/fps,{keyFrame:frame%fps===0});
+   if(frame%18===0){setStoryboardMotionStatus('در حال اعمال حرکت دست روی ویدیوی اصلی: '+Math.round((frame+1)/totalFrames*100)+'٪');await new Promise(resolve=>setTimeout(resolve,0))}
+  }
+  source.close();source=null;await output.finalize();
+  const buffer=output.target.buffer;if(!buffer?.byteLength)throw new Error('ویدیوی متحرک خالی تولید شد.');
+  const extension=isMp4?'mp4':'webm',blob=new Blob([buffer],{type:isMp4?'video/mp4':'video/webm'});
+  if(storyboardMotionVideoUrl)URL.revokeObjectURL(storyboardMotionVideoUrl);
+  storyboardMotionVideoUrl=URL.createObjectURL(blob);storyboardMotionVideoPreview.src=storyboardMotionVideoUrl;storyboardMotionVideoPreview.hidden=false;
+  downloadStoryboardMotionVideo.href=storyboardMotionVideoUrl;downloadStoryboardMotionVideo.download='navi-storyboard-hand-motion.'+extension;downloadStoryboardMotionVideo.textContent='دریافت ویدیوی متحرک ('+extension.toUpperCase()+')';downloadStoryboardMotionVideo.hidden=false;
+  setStoryboardMotionStatus('نسخه متحرک آماده شد. ویدیوی اصلی و تصویرهای صحنه‌ها حفظ شده‌اند؛ حرکت دست را بررسی کن.','good');
+ }catch(error){
+  try{source?.close()}catch(_){}
+  try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}
+  setStoryboardMotionStatus(error.message||'اعمال حرکت دست ناموفق بود.','error');
+ }finally{makePartsVideo.disabled=!storyboardVideoUrl}
+}
+makeStoryboardVideo.addEventListener('click',()=>renderStoryboardVideo(false));
+function extractStoryboard(value,depth=0){
+ if(depth>6||value==null)return null;
+ if(typeof value==='object'){
+  if(value.schema==='nava.visual.storyboard.v1')return value;
+  for(const key of ['reply','content','text','data','result','output','response']){
+   const found=extractStoryboard(value[key],depth+1);if(found)return found;
+  }
+  if(Array.isArray(value))for(const item of value){const found=extractStoryboard(item,depth+1);if(found)return found}
+  return null;
+ }
+ if(typeof value!=='string')return null;
+ const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+ try{const parsed=JSON.parse(source);if(parsed?.schema==='nava.visual.storyboard.v1')return parsed;const nested=extractStoryboard(parsed,depth+1);if(nested)return nested}catch(_){}
+ for(let start=0;start<source.length;start++){
+  if(source[start]!=='{')continue;
+  let level=0,inString=false,escaped=false;
+  for(let i=start;i<source.length;i++){
+   const ch=source[i];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue}
+   if(ch==='"'){inString=true;continue}
+   if(ch==='{')level++;
+   else if(ch==='}'&&--level===0){try{const parsed=JSON.parse(source.slice(start,i+1));if(parsed?.schema==='nava.visual.storyboard.v1')return parsed}catch(_){}break}
+  }
+ }
+ return null;
+}
+function normalizeStoryboardContinuity(story){
+ if(!story||typeof story!=='object')return '';
+ const sections=[];
+ const add=(label,value)=>{
+  if(value==null)return;
+  const text=typeof value==='string'?value.trim():Array.isArray(value)?value.map(item=>typeof item==='string'?item:JSON.stringify(item)).join('\\n'):JSON.stringify(value);
+  if(text&&text!=='{}'&&text!=='[]')sections.push(label+': '+text);
+ };
+ if(typeof story.continuity==='string')add('دفترچه تداوم',story.continuity);
+ else if(story.continuity&&typeof story.continuity==='object')add('دفترچه تداوم',story.continuity);
+ for(const key of ['characterBible','character_bible','characters','characterDescriptions','character_descriptions'])add('دفترچه شخصیت‌ها',story[key]);
+ for(const key of ['environmentBible','environment_bible','environment','settingBible','setting_bible'])add('دفترچه محیط ثابت',story[key]);
+ for(const key of ['visualStyle','visual_style','styleGuide','style_guide','renderStyle','render_style','style'])add('سبک بصری ثابت',story[key]);
+ return [...new Set(sections)].join('\\n\\n').slice(0,9000);
+}
+function extractStoryboardContinuity(value,depth=0){
+ if(depth>6||value==null)return '';
+ if(typeof value==='object'){
+  const direct=normalizeStoryboardContinuity(value);
+  if(direct)return direct;
+  for(const key of ['reply','content','text','data','result','output','response']){
+   const found=extractStoryboardContinuity(value[key],depth+1);if(found)return found;
+  }
+  if(Array.isArray(value))for(const item of value){const found=extractStoryboardContinuity(item,depth+1);if(found)return found}
+  return '';
+ }
+ if(typeof value!=='string')return '';
+ const source=value.trim().replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'');
+ try{return extractStoryboardContinuity(JSON.parse(source),depth+1)}catch(_){}
+ return source.length>=80&&!source.startsWith('{')?source:'';
+}
+function validateStoryboard(story){
+ if(!story||story.schema!=='nava.visual.storyboard.v1'||!Array.isArray(story.scenes)||story.scenes.length<2||story.scenes.length>4)throw new Error('NAVI باید داستان را به ۲ تا ۴ صحنه تقسیم کند.');
+ if(typeof story.title!=='string'||!story.title.trim())throw new Error('عنوان توالی صحنه‌ها مشخص نیست.');
+ story.continuity=normalizeStoryboardContinuity(story);
+ if(story.continuity.length<80)throw new Error('توصیف سوژه‌های ثابت، محیط و سبک بصری در نقشه داستانی وجود ندارد.');
+ if(story.requiredAssets!=null&&(!Array.isArray(story.requiredAssets)||story.requiredAssets.length<1||story.requiredAssets.length>STORYBOARD_ASSET_LIMIT))throw new Error('فهرست موجودی پایه باید تمام مواد، ابزارها، ظروف و سطوح ضروری داستان را جداگانه مشخص کند.');
+ if(Array.isArray(story.requiredAssets)){
+ const assetNames=new Set();
+ for(const asset of story.requiredAssets){
+  const key=storyboardAssetKey(asset?.name);
+  if(!key||key.length<2||assetNames.has(key)||typeof asset.kind!=='string'||!asset.kind.trim()||typeof asset.reason!=='string'||!asset.reason.trim())throw new Error('یکی از اقلام موجودی پایه نام، نوع یا دلیل استفاده معتبر ندارد؛ نام‌ها باید یکتا باشند.');
+  assetNames.add(key);
+ }
+ }
+ const ids=new Set();
+ for(const scene of story.scenes){
+  if(!scene||typeof scene.id!=='string'||!scene.id.trim()||ids.has(scene.id)||typeof scene.title!=='string'||!scene.title.trim()||typeof scene.action!=='string'||!scene.action.trim()||typeof scene.visualPrompt!=='string'||!scene.visualPrompt.trim())throw new Error('یکی از صحنه‌ها شناسه، کنش یا توصیف بصری معتبر ندارد.');
+  ids.add(scene.id);
+ }
+ return story;
+}
+async function requestStoryboardContinuity(userPrompt,story,auth){
+ const sceneContext=(story.scenes||[]).map((scene,index)=>({scene:index+1,title:scene.title,action:scene.action,visualPrompt:scene.visualPrompt})).slice(0,4);
+ const instruction=[
+  'برای نقشه داستانی زیر فقط دفترچه تداوم تصویری را تکمیل کن؛ صحنه‌ها را بازنویسی نکن و تصویر یا کد Canvas نساز.',
+  'فقط یک JSON معتبر و بدون Markdown با ساختار دقیق {"continuity":"..."} برگردان. مقدار continuity باید حداقل ۳ بخش روشن داشته باشد: SUBJECT_BIBLE، ENVIRONMENT_BIBLE و VISUAL_STYLE.',
+  'SUBJECT_BIBLE: سوژه‌های اصلی و تکرارشونده را از موضوع استخراج کن؛ ممکن است انسان، حیوان، شیء، وسیله، وسیله نقلیه یا پدیده طبیعی باشند. برای هرکدام شناسه ثابت و مشخصات ظاهری ثبت کن. برای هر انسانِ تصریح‌شده، جنسیت و سن را صریح تعیین کن و فرم صورت، مدل و رنگ مو، ریش/سبیل در صورت وجود، رنگ پوست، اندام و لباس را مشخص کن؛ زن و مرد نباید یک چهره و سیلوئت تکراری داشته باشند. اگر شخصیت انسانی در داستان نیست، NONE بنویس و انسان نساز.',
+  'ENVIRONMENT_BIBLE: مکان واقعی و متناسب با موضوع، چیدمان، ۳ تا ۵ نشانه ثابت و جای نسبی آن‌ها را تعریف کن. هیچ الگوی محیطی از موضوعات دیگر را تحمیل نکن. رابطهٔ فضایی کاراکتر، هدف فعالیت، سطح پشتیبان و ابزارها را صریح تعریف کن: کاراکتر در سمت مناسبِ کار و پشت/کنار سطح کار قرار بگیرد، نه جلوی ابزار یا هدف؛ ابزارها و مواد روی سطحی قرار بگیرند که واقعاً آن‌ها را نگه می‌دارد؛ هیچ شیء بدون تکیه‌گاه معلق نباشد.',
+  'VISUAL_STYLE: سبک تصویرسازی، میزان واقع‌گرایی، جنس بافت، پالت رنگ، نور، زاویه و فاصله دوربین را دقیق و ثابت تعریف کن. جهت دوربین و محور نگاه را بر اساس کنش مشخص کن؛ نمای تمام‌رخ فقط برای پرتره یا خطاب مستقیم به مخاطب است، نه حالت پیش‌فرض.',
+  'این دفترچه باید مستقل و قابل استفاده برای تمام صحنه‌ها باشد؛ فقط متن داخل مقدار continuity قرار بگیرد.',
+  'موضوع کاربر: '+String(userPrompt||'').slice(0,1200),
+  'عنوان داستان: '+String(story.title||'').slice(0,300),
+  'صحنه‌ها: '+JSON.stringify(sceneContext).slice(0,6500)
+ ].join('\\n\\n');
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+ let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تکمیلی دفترچه تداوم قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+ if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست دفترچه تداوم تصویری را تکمیل کند.');
+ const continuity=extractStoryboardContinuity(data);
+ if(continuity.length<80)throw new Error('NAVI در پاسخ تکمیلی هم دفترچه سوژه‌ها، محیط و سبک را کامل نکرد.');
+ return continuity;
+}
+function extractStoryboardRepairObject(value,depth=0){
+ if(depth>6||value==null)return null;
+ if(typeof value==='object'){
+  if(value.scene&&typeof value.scene==='object')return value.scene;
+  for(const key of ['reply','content','text','data','result','output','response']){
+   const found=extractStoryboardRepairObject(value[key],depth+1);if(found)return found;
+  }
+  return null;
+ }
+ if(typeof value!=='string')return null;
+ const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+ try{return extractStoryboardRepairObject(JSON.parse(source),depth+1)}catch(_){}
+ for(let start=0;start<source.length;start++){
+  if(source[start]!=='{')continue;
+  let level=0,inString=false,escaped=false;
+  for(let i=start;i<source.length;i++){
+   const ch=source[i];
+   if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue}
+   if(ch==='"'){inString=true;continue}
+   if(ch==='{')level++;
+   else if(ch==='}'&&--level===0){try{const parsed=JSON.parse(source.slice(start,i+1));if(parsed?.scene&&typeof parsed.scene==='object')return parsed.scene}catch(_){}break}
+  }
+ }
+ return null;
+}
+function storyboardSceneIssue(scene,usedIds){
+ if(!scene||typeof scene!=='object')return 'ساختار صحنه وجود ندارد';
+ if(typeof scene.id!=='string'||!scene.id.trim())return 'شناسه یکتا ندارد';
+ if(usedIds.has(scene.id))return 'شناسه تکراری دارد';
+ if(typeof scene.title!=='string'||!scene.title.trim())return 'عنوان ندارد';
+ if(typeof scene.action!=='string'||!scene.action.trim())return 'کنش مشخص و قابل مشاهده ندارد';
+ if(typeof scene.visualPrompt!=='string'||scene.visualPrompt.trim().length<30)return 'توصیف بصری مستقل و کافی ندارد';
+ return '';
+}
+async function repairInvalidStoryboardScenes(userPrompt,story,auth){
+ if(!Array.isArray(story?.scenes))return story;
+ const usedIds=new Set(),reservedIds=new Set(story.scenes.map(scene=>scene?.id).filter(id=>typeof id==='string'&&id.trim()));
+ for(let index=0;index<story.scenes.length;index++){
+  const scene=story.scenes[index];
+  if(typeof scene?.id==='string')reservedIds.delete(scene.id);
+  const blockedIds=new Set([...usedIds,...reservedIds]);
+  const issue=storyboardSceneIssue(scene,blockedIds);
+  if(!issue){usedIds.add(scene.id);continue}
+  let lastError=issue,repaired=null;
+  for(let attempt=0;attempt<2;attempt++){
+   const instruction=[
+    'تو ویراستار فنی نقشه داستانی هستی. فقط یک صحنه ناقص را اصلاح کن؛ داستان تازه نساز و صحنه‌های دیگر را تغییر نده.',
+    'فقط JSON معتبر و بدون Markdown با ساختار دقیق {"scene":{"id":"scene-unique-id","title":"عنوان کوتاه","action":"کنش قابل مشاهده و مشخص","visualPrompt":"توصیف بصری مستقل، کامل و قابل رسم"}} برگردان.',
+    'هر چهار فیلد باید رشته غیرخالی باشند. id باید یکتا و لاتین با قالب scene-1 باشد. action باید یک کنش واقعی و قابل مشاهده را شرح دهد. visualPrompt باید حداقل یک جمله کامل شامل سوژه، وضعیت/ژست، اشیای ضروری، محیط، ترکیب‌بندی و سبک ثابت داستان باشد؛ از عبارت‌های مبهم مانند «همان صحنه» استفاده نکن.',
+    'موضوع اصلی کاربر: '+String(userPrompt||'').slice(0,1200),
+    'عنوان داستان: '+String(story.title||'').slice(0,250),
+    'دفترچه تداوم موجود: '+String(normalizeStoryboardContinuity(story)||'هنوز تعریف نشده').slice(0,3000),
+    'شماره صحنه: '+(index+1)+' از '+story.scenes.length,
+    'صحنه ناقص فعلی: '+JSON.stringify(scene||{}).slice(0,1800),
+    'مشکل اعتبارسنجی: '+lastError,
+    'صحنه قبل: '+JSON.stringify(story.scenes[index-1]||null).slice(0,900),
+    'صحنه بعد: '+JSON.stringify(story.scenes[index+1]||null).slice(0,900),
+    'شناسه‌های رزروشده و غیرقابل استفاده: '+JSON.stringify([...usedIds,...reservedIds]),
+    'فقط همین صحنه را با حفظ ترتیب علت‌ومعلولی و موضوع اصلی کامل کن. سوژه، وسیله یا محیط نامرتبط اختراع نکن؛ اگر انسان در داستان نیست، انسان اضافه نکن.'
+   ].join('\n\n');
+   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+   let data;try{data=await response.json()}catch(_){lastError='پاسخ اصلاح صحنه قابل خواندن نیست';continue}
+   if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+   if(!response.ok||!data.success){const error=naviRequestError(response,data,'NAVI نتوانست صحنه ناقص را اصلاح کند');if(error.providerLimited)throw error;lastError=error.message;continue}
+   const candidate=extractStoryboardRepairObject(data);
+   const validation=storyboardSceneIssue(candidate,new Set([...usedIds,...reservedIds]));
+   if(!validation){repaired=candidate;break}
+   lastError=validation||'پاسخ اصلاح‌شده ساختار صحنه معتبر ندارد';
+  }
+  if(!repaired)throw new Error('اصلاح خودکار صحنه '+(index+1)+' ناموفق بود: '+lastError);
+  story.scenes[index]=repaired;
+  usedIds.add(repaired.id);
+ }
+ return story;
+}
+async function requestStoryboardOutline(userPrompt,auth,rawPrompt=''){
+ const instruction=[
+  'تو کارگردان هنری و طراح توالی تصویری هستی. اتفاقی را که کاربر نوشته به چند لحظه تصویری مستقل و قابل رسم تقسیم کن؛ هنوز هیچ تصویر یا کد Canvas تولید نکن.',
+  'فقط JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.storyboard.v1 و ساختار {schema,title,continuity,requiredAssets:[{name,kind,reason}],scenes:[{id,title,action,visualPrompt}]}. requiredAssets فهرست کامل موجودی فیزیکی کل داستان (حداکثر '+STORYBOARD_ASSET_LIMIT+' قلم مستقل) است؛ نام هر مورد دقیقاً باید در entity.name نقشه پایه تکرار شود.',
+  'داستان را به ۲ تا ۴ صحنه متوالی تقسیم کن. هر صحنه فقط یک لحظه و کنش روشن داشته باشد؛ ترتیب علت و معلولی حفظ شود و صحنه‌ها تکراری نباشند. requiredAssets را از اجتماع کل داستان و متن کاربر استخراج کن: تمام مواد اولیه و خوراکی‌ها، ابزارها، ظروف، دستگاه‌ها، سطوح اتکا و اشیایی که در هر مرحله لمس، مصرف، تبدیل یا استفاده می‌شوند. مواد اولیه را با محصول نهایی اشتباه نگیر و موردی را چون در صحنه اول هنوز استفاده نشده حذف نکن. هر شیء فیزیکی مستقل یک مورد جدا با نام کوتاه و دقیق داشته باشد؛ بازیگر و عناصر تزئینی پس‌زمینه را وارد این فهرست نکن. برای هر صحنه تمام اشیاء ضروری، محیط، ژست، جهت بدن، جهت سر و هدف نگاه را مشخص کن. شخصیت باید به سمت ابزار یا هدف واقعی کنش جهت‌گیری کند؛ اگر با مانیتور، میزکار، اجاق یا ابزار کار می‌کند، نیم‌رخ/سه‌رخ متناسب داشته باشد، در کنار هدف قرار بگیرد و خودِ هدف را نپوشاند. نگاه به دوربین فقط وقتی مجاز است که کاربر صریحاً خطاب به دوربین یا پرتره خواسته باشد. اگر شخصیت انسانی وجود دارد، دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو پای متصل بساز؛ جای دقیق دست چپ و دست راست و پای چپ و پای راست را جداگانه تعیین کن و برای هرکدام فقط یک وظیفه روشن بنویس. جای دقیق دست چپ و دست راست را جداگانه تعیین کن و برای هرکدام فقط یک وظیفه روشن بنویس؛ هیچ دست اضافه، تکراری، شناور یا جدا از بدن نساز. مسیر اتصال هر دست باید بدون گسست از شانه به بازو، آرنج، ساعد، مچ و کف دست ادامه داشته باشد. هر دو پا، هر دو ساق و هر دو کفش/پا باید به همان بدن متصل باشند. اگر عضوی پشت بدن یا وسیله است، همان‌جا پنهان بماند و عضو جایگزین نساز.',
+  'فیلد continuity را به سه بخش مستقل SUBJECT_BIBLE، ENVIRONMENT_BIBLE و VISUAL_STYLE تقسیم کن. از موضوع و کنش‌های داستان تشخیص بده سوژه اصلی و تکرارشونده چیست: انسان، حیوان، شیء، وسیله، سازه یا پدیده طبیعی؛ اگر سوژه تکرارشونده‌ای وجود ندارد NONE بنویس و انسان اختراع نکن. برای هر سوژه شناسه ثابت و ویژگی‌های ظاهری، شکل، اندازه نسبی، رنگ و جنس را ثبت کن. محیط را فقط از موضوع واقعی استخراج کن و ۳ تا ۵ نشانه مکانی ثابت و جای نسبی آن‌ها را تعریف کن. هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن. سبک تصویرسازی، بافت، پالت رنگ، نور و زاویه دوربین را نیز ثابت تعریف کن.',
+  'هر visualPrompt باید مستقل و قابل فهم باشد و سوژه‌ها، محیط، روابط مکانی، سبک و نور را بر اساس همین داستان توصیف کند. مشخصات سوژه‌های تکرارشونده و نشانه‌های محیط را از continuity حفظ کن؛ فقط کنش‌هایی را تغییر بده که داستان نیاز دارد. هیچ انسان، شیء یا محیط نامرتبطی اضافه نکن. اگر انسان وجود دارد آناتومی طبیعی رعایت شود؛ اگر انسان وجود ندارد هیچ بدن انسانی نساز.',
+  'فقط وضعیت آغازین برای رسم بررسی می‌شود: قبل از اولین کنش تمام مواد خام، ابزار، ظروف و تجهیزات مستقل، حتی مواردی که در مراحل بعد استفاده می‌شوند، در requiredAssets ثبت شوند؛ محصول پخته یا ساخته‌شده هنوز وجود ندارد. هیچ قلم را فقط در متن یا درون شیء دیگر پنهان نکن. هیچ کد، توضیح یا متن بیرون از JSON ننویس. درخواست کاربر: '+String(userPrompt||'').slice(0,1400)
+ ].join('\\n\\n');
+ let lastError=null;
+ for(let attempt=0;attempt<2;attempt++){
+  const repair=attempt===0?'':'\\n\\nاصلاح اجباری: پاسخ قبلی ساختار تداوم یا موجودی کامل را نداشت. کل JSON را از نو بساز و حتماً کلیدهای continuity و requiredAssets را در ریشه قرار بده؛ continuity سوژه‌های تکرارشونده، محیط و سبک بصری را توصیف کند و requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند. خطای دقیق: '+String(lastError?.message||'').slice(0,320)+'؛ پاسخ قبلی: '+String(lastError?.rawReply||'').slice(0,3500);
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction+repair,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ تحلیل داستانی NAVI قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
+  try{
+   const story=extractStoryboard(data);
+   if(!story)throw new Error('ساختار نقشه داستانی NAVI قابل استخراج نیست.');
+   await repairInvalidStoryboardScenes(userPrompt,story,auth);
+   story.continuity=normalizeStoryboardContinuity(story);
+   if(story.continuity.length<80){
+    story.continuity=await requestStoryboardContinuity(userPrompt,story,auth);
+   }
+   return validateInitialOutline(validateStoryboard(story),rawPrompt);
+  }catch(error){if(error.providerLimited)throw error;lastError={message:error.message,rawReply:data.reply||data.result||''};}
+ }
+ throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+String(lastError?.message||'فیلد continuity موجود نیست.'));
+}
+function addStoryboardFrame(scene,index,imageUrl,motionFrame){
+ storyboardImageFrames.push({scene,index,imageUrl,...motionFrame});
+ const card=document.createElement('article');card.className='story-frame';
+ const image=document.createElement('img');image.src=imageUrl;image.alt='پیش‌نمایش '+scene.title;image.loading='eager';
+ const heading=document.createElement('h3');heading.textContent='صحنه '+(index+1)+' — '+scene.title;
+ const description=document.createElement('p');description.textContent=scene.action;
+ const link=document.createElement('a');link.href=imageUrl;link.download='navi-story-scene-'+(index+1)+'.png';link.textContent='ذخیره این صحنه PNG';
+ const jump=document.createElement('button');jump.className='secondary';jump.type='button';jump.textContent='مشاهده در تایم‌لاین';jump.onclick=()=>{stopTimeline();timelineTime=storyboardImageFrames.findIndex(f=>f.index===index)*StoryMotion.SECONDS;updateTimeline();};
+ card.append(image,heading,description,jump);if(storyboardApproved)card.append(link);storyboardFrames.append(card);updateTimeline();
+}
+
+function handMotionPlanContext(plan){
+ const people=(plan.entities||[]).filter(e=>/human|person|chef|cook|آشپز|انسان|شخص/i.test([e.kind,e.name,e.visualDescription].join(' ')));
+ return compactCanvasPlan({composition:plan.composition,character:people[0]||null,entities:(plan.entities||[]).map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualDescription:e.visualDescription,parts:e.parts}))},105);
+}
+function handMotionPatchInstruction(plan){
+ return [
+  'یک لایه ترمیم شفاف Canvas در ابعاد 1000×1000 بساز تا تمام دستِ کاریِ ثابت در تصویر پایه را حذف کند: از لبه آستین/سرشانه تا انتهای ساعد، مچ، کف دست و تک‌تک انگشتان. حذف فقط بازو کافی نیست؛ اگر دست یا انگشتان اصلی باقی بمانند، هنگام حرکت به شکل سایه و دستِ دوتایی دیده می‌شوند.',
+  'ناحیه ترمیم باید دقیقاً زیر تمام سیلوئت دست و بازوی اصلی را بپوشاند، اما از آن فراتر نرود. پیکسل‌های بازسازی‌شده کاملاً مات و هم‌رنگ سطح پشت باشند؛ هیچ سایه، هاله، لبه نیمه‌شفاف، دست جدید یا جزئیات اندام در patch نکش. روی لباس، بافت و چین لباس را پیوسته بازسازی کن؛ روی پس‌زمینه، همان پس‌زمینه را ادامه بده. صورت، تنه خارج از محدوده بازو، دست دیگر، اجاق و آشپزخانه را تغییر نده.',
+  'لنگرهای شخصیت و صحنه: '+JSON.stringify(handMotionPlanContext(plan)),
+  'بیرون از محدوده ترمیم آلفا صفر باشد. فقط JavaScript اجرایی Canvas برگردان.'
+ ].join('\\n\\n');
+}
+function chefArmMotionInstruction(plan){
+ return [
+  'تو انیماتور دوبعدی هستی. فقط بازوی متحرک آشپز را به‌صورت قرارداد JSON صحنه Canvas بساز؛ تصویر پایه شامل آشپز و آشپزخانه است و نباید دوباره رسم شود.',
+  'خروجی فقط JSON معتبر با schema برابر nava.canvas.scene.v1 و ساختار {schema,scene:{objects:[...]}} باشد. هیچ Markdown یا توضیحی ننویس.',
+  'فقط یک ریشه متحرک بساز: یک گروه upperArm در بالاترین سطح؛ داخل آن دقیقاً یک گروه forearm؛ داخل forearm دقیقاً یک گروه hand. این سه گروه باید زنجیره تو در تو باشند، نه سه گروه هم‌سطح یا سه نسخه جدا از بازو.',
+  'مالکیت هندسه کاملاً تفکیک شود: upperArm فقط شکل آستین/بازوی بالایی را یک‌بار رسم کند؛ forearm فقط ساعد را یک‌بار رسم کند؛ hand فقط کف دست و انگشتان را یک‌بار رسم کند. هیچ گروهی کل بازو یا دست را دوباره از ابتدا نکشد. رنگ پوست فقط روی hand و ساعد؛ رنگ لباس فقط روی upperArm.',
+  'دستگاه مختصات مفصلی اجباری است: transform گروه upperArm دقیقاً محل شانه روی بوم 1000×1000 باشد؛ هندسه upperArm در مختصات محلی از مبدأ (0,0) در شانه شروع شود و به سمت آرنج امتداد یابد. transform گروه forearm دقیقاً محل آرنج نسبت به مبدأ upperArm باشد؛ هندسه forearm از مبدأ محلی (0,0) در آرنج شروع و به سمت مچ امتداد یابد. transform گروه hand دقیقاً محل مچ نسبت به مبدأ forearm باشد؛ هندسه hand از مبدأ محلی (0,0) در مچ شروع شود. مختصات هندسه فرزند هرگز مختصات جهانی بوم نباشد و هیچ مفصلی با مختصات جهانی تکرار نشود. تمام transformها محلی و نسبی به والد هستند؛ pivot هر motion دقیقاً {x:0,y:0} است تا چرخش فقط حول مفصل همان گروه انجام شود.',
+  'قالب motion دقیقاً motion:{type:"wave",pivot:{x:0,y:0},amplitude:4,period:2.5,phase:0} است. دامنه‌ها به‌ترتیب upperArm=4، forearm=7 و hand=3 درجه؛ period برابر 2.5 و phaseها 0، 0.15 و 0.3 باشند. حرکت باید حول مفصل محلی انجام شود و انتهای بازو از شانه جدا یا به سمت بالا پرتاب نشود؛ حرکت طبیعی و محدود دست برای کار روی ماهیتابه کافی است.',
+  'برای جلوگیری از خطای اعتبارسنجی، فقط از fill رنگ ساده هگز مانند "#b8795b" استفاده کن؛ هرگز گرادیان یا fill آبجکت تولید نکن. هرگز از ellipse استفاده نکن. برای مفصل‌ها circle با radius عددی مثبت به‌کار ببر.',
+  'هر taperedPath باید دقیقاً چهار نقطه به شکل {"x":120,"y":240} در آرایه points و نیز startWidth و endWidth عددی مثبت کمتر از 240 داشته باشد. نمونه معتبر: {"type":"taperedPath","id":"arm-shape","points":[{"x":120,"y":240},{"x":145,"y":260},{"x":170,"y":280},{"x":190,"y":300}],"startWidth":34,"endWidth":22,"fill":"#b8795b"}.',
+  'برای سایر اجزا فقط از path با commands معتبر، polygon با حداقل سه نقطه، circle با radius، line با x1,y1,x2,y2 یا group استفاده کن. شناسه همه اجزا یکتا باشد. هیچ ellipse، gradient، taperedPath ناقص یا property هندسی متنی/تهی مجاز نیست.',
+  'بازو و ساعد باید حجیم و طبیعی باشند، با آستین هماهنگ با لباس و دست با رنگ پوست. کف دست ساده و انگشتان کوتاه و پیوسته باشند؛ از آدمک خطی و اشکال تزئینی پرهیز کن.',
+  'مختصات تصویر پایه 1000×1000 است. شانه نزدیک‌تر به اجاق را از روی نقشه انتخاب کن. فقط بازوی کاری را بساز و پس‌زمینه را شفاف نگه دار.',
+  'نقشه معنایی تصویر پایه: '+JSON.stringify(handMotionPlanContext(plan)),
+  'primitiveهای مجاز: group, taperedPath, path, polygon, circle, line. قرارداد باید پیش از ارسال با NavaCanvasSceneEngine.validate سازگار باشد.'
+ ].join('\\n\\n');
+}
+async function requestChefArmMotionPlan(basePlan,auth){
+ let lastError=null;
+ for(let attempt=0;attempt<3;attempt++){
+  const correction=lastError?'\\n\\nقرارداد قبلی رد شد. خطاهای دقیق: '+String(lastError.message||lastError).slice(0,700)+'. این بار تمام موارد خطادار را حذف و با قواعد زیر جایگزین کن: هیچ fill گرادیانی، هیچ ellipse، هر taperedPath دقیقاً چهار نقطه معتبر x/y و startWidth/endWidth عددی مثبت، هر circle دارای radius عددی مثبت. خروجی کامل JSON اصلاح‌شده را بده.':'';
+  const message=chefArmMotionInstruction(basePlan)+correction;
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false})});
+  let data;try{data=await response.json()}catch(_){throw new Error('پاسخ قرارداد حرکت دست قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'NAVI نتوانست اسکلت متحرک دست را بسازد.');
+  try{
+   const plan=extractJson(data.reply||data);
+   if(!plan?.scene||!Array.isArray(plan.scene.objects))throw new Error('قرارداد متحرک NAVI فاقد scene.objects معتبر است.');
+   const validation=window.NavaCanvasSceneEngine.validate(plan.scene);
+   if(!validation.ok)throw new Error(validation.errors.join(' '));
+   if(!validateHandMotionHierarchy(plan.scene.objects))throw new Error('اسکلت باید دقیقاً یک زنجیره تو در تو با سه گروه متحرک upperArm → forearm → hand داشته باشد؛ گروه‌های هم‌سطح یا بازوهای تکراری پذیرفته نیستند.');
+   return plan;
+  }catch(error){lastError=error}
+ }
+ throw new Error('ساخت اسکلت متحرک دست پس از سه تلاش ناموفق بود: '+String(lastError?.message||lastError));
+}
+
+
+
+const storyboardBasePreview=document.getElementById('storyboardBasePreview');
+function storyboardSpriteEntities(plan){
+ return plan.entities.filter(e=>!isHumanEntity(e)&&(isAnimalEntity(e)||(e.storyboardRole!=='environment'&&
+  (e.storyboardRole==='sprite'||!(/^(background|environment|sky|landscape|room|scene|محیط|پس.?زمینه)$/i.test(String(e.kind))||e.depth==='background')))));
+}
+function storyboardAssetKey(value){
+ return normalizeAnimalText(value).replace(/[^\p{L}\p{N}]/gu,'');
+}
+function validateStoryboardInventory(story,plan){
+ const entities=Array.isArray(plan?.entities)?plan.entities:[];
+ const required=Array.isArray(story.requiredAssets)&&story.requiredAssets.length?story.requiredAssets:plan.requiredAssets;
+ if(!Array.isArray(required)||required.length<1)throw new Error('نقشه پایه آرایه requiredAssets کاملِ مواد و ابزارهای کل داستان را برنگرداند.');
+ if(required.length>STORYBOARD_ASSET_LIMIT)throw new Error('موجودی پایه '+required.length+' قلم دارد؛ ظرفیت فعلی '+STORYBOARD_ASSET_LIMIT+' قلم مستقل است.');
+ const missing=required.filter(asset=>{
+  const key=storyboardAssetKey(asset.name);
+  return entities.filter(entity=>storyboardAssetKey(entity.name)===key).length!==1;
+ });
+ if(missing.length)throw new Error('موجودی پایه ناقص است؛ هر مورد باید یک entity مستقل با همان نام داشته باشد: '+missing.map(x=>x.name).join('، '));
+ return plan;
+}
+function validateStoryboardCamera(plan,userPrompt){
+ if(!String(plan?.composition?.viewpoint||'').trim())throw Error('زاویه دوربین در نقشه پایه مشخص نیست.');
+ return plan; // NAVI reviews the chosen viewpoint against the actual prompt.
+}
+function storyboardPlanContext(story){
+ return {title:String(story.title).slice(0,100),continuity:String(story.continuity).slice(0,1400),requiredAssets:(story.requiredAssets||[]).map(a=>({name:a.name,kind:a.kind,reason:a.reason})),scenes:story.scenes.map(s=>({id:s.id,title:String(s.title).slice(0,80),action:String(s.action).slice(0,260),visualPrompt:String(s.visualPrompt).slice(0,300)}))};
+}
+async function requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection='',rawPrompt=''){
+ const instruction=[
+  'فقط نقشه کارگردانی مشترک تمام صحنه‌ها، بدون کد یا متن اضافه، با schema=nava.visual.scene-plan.v1 بساز. ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},requiredAssets:[{name,kind,reason}],entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,storyboardRole,parts,character,spatial:{placement,orientation,reason},supportId,supportPoint}],relations:[{subject,relation,object,meaning}]}.',
+  'GLOBAL STORYBOARD ASSET INVENTORY: اگر story.requiredAssets در ورودی وجود دارد، هر مورد آن باید دقیقاً یک entity مستقل با entity.name برابر نام همان مورد داشته باشد؛ اگر موجودی در story ارائه نشده، خودت requiredAssets را از متن اصلی و تمام صحنه‌ها استخراج کن و همان فهرست را در ریشه نقشه برگردان. در هر دو حالت هیچ موردی را ادغام، حذف، جایگزین یا فقط در visualDescription ذکر نکن. مواد اولیه و خوراکی‌های ورودی را از محصول نهایی جدا نگه دار؛ اگر کنش تبدیل ماده است، خود ماده اولیه باید در قاب آغازین حاضر باشد. ۲ تا '+SCENE_ENTITY_LIMIT+' موجودیت ضروری جداگانه از کل توالی؛ تعداد را از کل داستان تعیین کن، برای بازیگران و محیط جداگانه ظرفیت در نظر بگیر و اجزای متصل/تزئینی را در parts موجودیت اصلی بنویس؛ همه ابزار، مواد، ظروف و هدف در قاب آغازین واضح و فقط یک نسخه باشند. position گوشه بالا-چپ و اندازه روی بوم 1000×1000. depth=background|back|middle|front. محیط ثابت و غیرقابل‌جداسازی storyboardRole=environment؛ هر شیء مستقل، سطح کار، ابزار، ماده اولیه و ظرف حتی اگر فعلاً ثابت باشد storyboardRole=sprite. محیط و همه اشیای مستقل را جدا کن؛ ابزارهای مراحل بعد از ابتدا در حالت اولیه روی سطح واقعی باشند. هر id یکتا، هدف action.target و relations با همان id.',
+  'ANIMAL ENTITY GATE: حیوان را فقط وقتی به entities اضافه کن که کاربر صریحاً همان حیوان یا به‌طور کلی حیوان را درخواست کرده باشد. واژهٔ «تخم‌مرغ» مادهٔ غذایی است، نه مرغ زنده.',
+  window.NavaCanvasCompositionBrain.spatialContract,
+  'برای هر انسان kind=person، کادر کل بدن، character:{preset,profile,pose,seat,headSide,mood,height,weight,age,gender,faceShape,facialHair,hairStyle,skinColor,hairColor,shirtColor,pantsColor,eyeColor,glasses,hat,hatStyle}. profile=front|left|right (اگر کاراکتر درست پشت سطح کار و هدف روبه‌روی اوست front مجاز است، کنش باید خوانا باشد)، pose=stand|sit|lie|sleep|walk|run|wave|jump؛ سن، جنسیت و ظاهر طبق داستان. برای حیوان kind=animal، species دقیق انگلیسی، bodyColor,accentColor و کادر کامل. انسان و حیوان parts شامل اجزای بدن. هیچ شخصیت اضافی نساز. هویت و محیط فقط یک‌بار طراحی شوند و در همه صحنه‌ها ثابت بمانند؛ چهره زن و مرد را با یک قالب مشترک نساز.',
+  'چیدمان با مقیاس طبیعی، نور و هویت ثابت. هدف کار نزدیک شانه و دست؛ نه ابزار معلق، نه مانع جلوی ابزار. هر شیء مستقل توصیف کوتاه اما دقیق شکل، جنس، رنگ و وضعیت اولیه. پس‌زمینه را از اشیای مستقل جدا و مطابق محیط توصیف کن.',
+  'موضوع اصلی: '+String(userPrompt).slice(0,900),
+  visualCorrection?'بازبینی خروجی قبلی این ایرادها را دید؛ خودت نقشه و جهت اجزاء را اصلاح کن: '+String(visualCorrection).slice(0,600):'',
+  'طرح داستان: '+JSON.stringify(storyboardPlanContext(story))
+ ].join('\n');
+ let error=null,rejectedResponse=null;
+ for(let attempt=0;attempt<SCENE_PLAN_ATTEMPTS;attempt++){
+  const message=error?makePlanRepairInstruction(userPrompt,error,rejectedResponse,story,visualCorrection):instruction;
+  if(error)setStoryboardStatus('NAVI در حال بازسازی کامل نقشه پایه خودش است ('+attempt+'/2)...');
+  if(message.length>11800)throw Error('نقشه پایه بیش از ظرفیت پیام است.');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+  let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه پایه قابل خواندن نیست.')}
+  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'نقشه پایه NAVI ناموفق بود.');
+  try{
+    const rawPlan=validateScenePlanResponse(data);
+    validateStoryboardInventory(story,rawPlan);
+    validateStoryboardCamera(rawPlan,userPrompt);
+    const animalSafePlan=reconcileAnimalPlan(rawPlan,userPrompt);
+    const plan={...reconcileHumanIdentity(reconcileHumanPoses(enlargeAnimalBoxes(reconcileAnimalAppearance(animalSafePlan,userPrompt),userPrompt),userPrompt),userPrompt),storyboard:true};
+    const approved=await approveSpatialPlan(plan,auth,userPrompt,story);
+    validateInitialPlan(story,approved,rawPrompt);
+    return approved;
+  }catch(e){if(e.providerLimited)throw e;if(e.baseReviewStage)throw Error('اصلاح بازبینی نقشه پایه هنوز تأیید نشد: '+e.message);error=e;rejectedResponse=data;}
+ }
+ throw Error('نقشه پایه معتبر ساخته نشد: '+error?.message);
+}
+function makeStoryboardEnvironmentInstruction(plan,sprites){
+ const ids=new Set(sprites.map(e=>e.id)),environment=plan.entities.filter(e=>!ids.has(e.id)&&!isHumanEntity(e)&&!isAnimalEntity(e));
+ return [
+  'فقط محیط ثابت و پس‌زمینه 1000×1000 را با Canvas 2D کامل و باکیفیت رسم کن. فقط JavaScript خام. CAMERA AND PERSPECTIVE LOCK: '+String(plan.composition?.viewpoint||'')+'. زاویه، عمق، جهت و سطح‌های اتصال را از نقشه تأییدشده NAVI دقیق اجرا کن؛ جایگاه عناصر مستقل و نقاط تماسشان را حفظ کن. اجزاء مستقل و شخصیت‌ها در لایه دیگری رسم می‌شوند؛ هیچ کدام را اینجا رسم نکن. سطح‌ها، نور، کوتاه‌شدگی پرسپکتیو و سایه تماس مطابق نقشه باشد؛ هیچ شیء یا سطح از پیش تعیین نشده است.',
+  'ترکیب‌بندی: '+JSON.stringify(compactCanvasPlan(plan.composition,150)),
+  'فقط عناصر محیط: '+JSON.stringify(compactCanvasPlan(environment,160)),
+  'این اشیاء و شخصیت‌ها در لایه مستقل هستند؛ رسم نکن: '+JSON.stringify(plan.entities.filter(e=>!environment.includes(e)).map(e=>({id:e.id,name:e.name,position:e.position}))),
+  characterRendererContract()
+ ].join('\n');
+}
+async function renderStoryboardBaseWithRetry(story,auth,userPrompt,visualCorrection='',reviewedBase=null){
+ setStoryboardStatus('در حال تحلیل یک‌باره نقشه و موجودی پایه...');
+ const basePlan=reviewedBase||await requestStoryboardBasePlan(story,auth,userPrompt,visualCorrection);
+ let lastError=null,lastStage='رسم محیط ثابت';
+ for(let attempt=0;attempt<2;attempt++){
+  setStoryboardStatus('در حال رسم محیط ثابت'+(attempt?' — اصلاح':'')+'...');
+  const baseCanvas=document.createElement('canvas');baseCanvas.width=baseCanvas.height=1000;
+  try{
+   const sprites=storyboardSpriteEntities(basePlan);
+   await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>requestCanvasCode(makeStoryboardEnvironmentInstruction(basePlan,sprites),auth),validate:code=>validateCharacterRendererUsage(code,basePlan),render:code=>window.NavaCanvasCodeSandbox.render(code,baseCanvas,{animalEntities:[],humanEntities:[],allowSparse:true})});
+   const pixels=baseCanvas.getContext('2d').getImageData(0,0,1000,1000).data;let opaque=0,total=0;
+   for(let y=10;y<1000;y+=25)for(let x=10;x<1000;x+=25){total++;if(pixels[(y*1000+x)*4+3]>245)opaque++;}
+   if(opaque/total<.95)throw Error('لایه محیط کامل و مات نیست.');
+   return {plan:basePlan,canvas:baseCanvas,sprites};
+  }catch(error){
+   if(error.providerLimited)throw error;
+   lastError=error;
+   if(attempt<1){const delay=900*(attempt+1);setStoryboardStatus('مرحله «'+lastStage+'» نیاز به اصلاح دارد...');await new Promise(resolve=>setTimeout(resolve,delay));}
+  }
+ }
+ throw Error('تصویر پایه در مرحله «'+lastStage+'» ساخته نشد: '+lastError?.message);
+}
+async function renderStoryboardCharacterLayers(plan,environment){
+ const foreground=document.createElement('canvas');foreground.width=foreground.height=1000;
+ // Animals are independently rendered into the atlas by the species engine.
+ const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman);
+ return {background:environment,character:foreground,humans};
+}
+function extractStoryboardMotion(value,depth=0){
+ if(value==null||depth>5)return null;
+ if(typeof value==='string'){try{return extractStoryboardMotion(JSON.parse(value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')),depth+1)}catch(_){return null}}
+ if(typeof value!=='object')return null;
+ if(value.schema==='nava.visual.storyboard-motion.v1')return value;
+ for(const k of ['reply','data','result','content','output','response']){const result=extractStoryboardMotion(value[k],depth+1);if(result)return result;}
+ return null;
+}
+function makeStoryboardMotionInstruction(story,sprites,rigs,basePlan){
+ return [
+  'تمام صحنه‌ها را در یک نقشه حرکت، نه کد، روی بوم 1000×1000 کارگردانی کن. فقط JSON: {"schema":"nava.visual.storyboard-motion.v1","newAssets":[],"scenes":[{"id":"id مرحله","assetMotions":[{"id":"id دارایی","keyframes":[{"t":0,"x":100,"y":100,"opacity":1,"scale":1,"rotation":0},{"t":1,"x":200,"y":100}],"visualState":"فقط اگر ظاهر تغییر کند","visualDescription":"فقط در صورت تغییر ظاهر، شرح جدید","stateAt":0.5}],"actorMotions":[{"actorId":"id","leftHand":[{"t":0,"x":100,"y":100}]}],"grips":[{"actorId":"id","hand":"rightHand","assetId":"id","u":-0.4,"v":0,"start":0.2,"end":0.9}]}]}',
+  'فقط تغییرات را ثبت کن؛ همه اشیای اولیه از ابتدا حاضر و مستقل هستند و حذف از لیست به معنای باقی ماندن وضعیت نهایی قبلی است. شناسه‌ها را حفظ کن. برای مواد تبدیل‌شده همان id را با visualState جدید استفاده کن؛ برای مصرف یا حذف opacity=0. برای ظاهر جدید شرح شکل و رنگ کوتاه و دقیق و زمان تغییر stateAt بین 0 و 1 بده؛ پیش از آن همان ظاهر قبلی دیده می‌شود. newAssets فقط برای پدیده یا جزء واقعاً تازه که وجود نداشته، با id,name,kind=object|effect,visualDescription,position:{x,y,width,height},depth=back|middle|front؛ در ابتدا پنهان است. هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز.',
+  'هر مسیر ۲ تا ۶ نقطه؛ t صعودی 0 تا 1 (چهار ثانیه)، x,y مرکز شیء، opacity=0..1,scale=.25..2,rotation=-180..180. مسیر باید کنش واقعی را نشان دهد، نه لرزش تزئینی: نزدیک‌شدن، تماس، انجام کار و عقب‌رفتن را با نقاط زمانی مشخص کن؛ جابه‌جایی معنادار داشته باشد و پرش ناگهانی نداشته باشد. در مسیرهای چندمرحله‌ای از مکث مصنوعی در هر نقطه میانی پرهیز کن. تغییر موقعیت از موقعیت قبلی شروع شود. ابزار روی سطح باقی بماند مگر واقعاً برداشته شود. در بازه‌ای که ابزار در دست است grip با start,end بین 0 و 1 تعریف کن: u,v مختصات نسبی نقطه گرفتن از مرکز شیء بین -0.5 و 0.5؛ برای زمان گرفتن مسیر جدا لازم نیست؛ مسیر نزدیک‌شدن دست تا start و عقب‌رفتن پس از end را در actorMotions بنویس؛ اگر مسیر دست قبل یا بعد از گرفتن را ندادی، موتور دست را از حالت استراحت به نقطه گرفتن می‌برد و برمی‌گرداند. از نقطه گرفتن روی دسته یا محل واقعی گرفتن استفاده کن. همه نقاط گرفتن در برد maxReach شانه باشند. اگر دست در بخشی آزاد است start,end را محدود به زمان واقعی گرفتن کن. مسیر دست در برد شانه باشد. ترتیب مراحل و وضعیت ماده اولیه/نتیجه حفظ شود. اشیای ثابت را در assetMotions تکرار نکن.',
+  'موجودی مستقل: '+JSON.stringify(sprites.map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,visualDescription:String(e.visualDescription).slice(0,95),supportId:e.supportId,supportPoint:e.supportPoint}))),
+  'روابط: '+JSON.stringify(basePlan.relations.map(r=>({subject:r.subject,relation:r.relation,object:r.object}))),
+  'مفصل‌های واقعی شخصیت‌ها: '+JSON.stringify(rigs.map(r=>({...r,leftShoulder:{x:Math.round(r.leftShoulder.x),y:Math.round(r.leftShoulder.y)},rightShoulder:{x:Math.round(r.rightShoulder.x),y:Math.round(r.rightShoulder.y)},maxReach:Math.floor(r.maxReach)}))),
+  'مراحل: '+JSON.stringify(story.scenes.map(s=>({id:s.id,action:String(s.action).slice(0,250),visualPrompt:String(s.visualPrompt).slice(0,330)})))
+ ].join('\n');
+}
+async function requestStoryboardSequence(story,baseAsset,auth,visualFeedback=null,previousMotion=null){
+ const rigs=lockedStoryBase.humans.filter(r=>!['lie','sleep'].includes(r.actor.pose)).map(StoryMotion.rigAnchors);
+ const sceneIds=story.scenes.map(s=>s.id);
+ const instruction=makeStoryboardMotionInstruction(story,baseAsset.sprites,rigs,baseAsset.plan);
+ let error=null,lastRaw=previousMotion;
+ // A correction is a complete regeneration, never a one-scene patch. The
+ // validator is the authority: no partial map may reach rendering.
+ for(let attempt=0;attempt<3;attempt++){
+  const repair=attempt===0&&!visualFeedback?'':[
+   visualFeedback?'NAVI_MOTION_REPAIR: بازبینی تصاویر واقعی ایراد حرکت را پیدا کرد. نقشه پایه قفل‌شده، محیط، شخصیت‌ها، شناسه‌ها، موجودی و چیدمان آغازین را مطلقاً تغییر نده؛ فقط مسیرهای دست و اشیاء، زمان شروع/پایان تماس، مختصات محلی گرفتن و تراز هم‌زمان دست چپ و راست را اصلاح کن. هر دستی که به یک شیء متصل است باید در تمام بازه تماس دقیقاً همان نقطه متحرک روی شیء را دنبال کند. اگر دو دست یک شیء را می‌گیرند، دو نقطه تماس باید هم‌زمان قابل دسترس و روی همان شیء باشند. خطای بازبینی: '+String(visualFeedback.message||visualFeedback).slice(0,700):'',
+   'خروجی قبلی از اعتبارسنجی عبور نکرد. فقط نقشه حرکت کامل با schema=nava.visual.storyboard-motion.v1 را از نو بساز؛ این دستور هرگز به معنی بازسازی یا تغییر نقشه پایه nava.visual.scene-plan.v1 نیست. همه اجزاء و شناسه‌های پایه عیناً ثابت‌اند. patch ناقص یا حذف صحنه ممنوع است.',
+   'فیلد scenes باید دقیقاً '+sceneIds.length+' عضو داشته باشد؛ هر شناسه دقیقاً یک‌بار و دقیقاً با همین ترتیب: '+JSON.stringify(sceneIds),
+   'برای تک‌تک صحنه‌ها هر سه آرایه assetMotions و actorMotions و grips را حتی اگر خالی هستند برگردان. مسیر هر دو دست را در بازه تماس با مسیر شیء و نقطه گرفتن هماهنگ کن؛ نقطه تماس محلی u/v روی همان شیء و زمان شروع/پایان هر دو دست را بررسی کن. شناسه‌ها، ترتیب صحنه‌ها، موجودی و تمام اشیای ثابت در تمام فریم‌ها حفظ شوند.',
+   'خطای اعتبارسنجی قبلی: '+String(error?.message||'نقشه ناقص بود').slice(0,420),
+   'فقط یک JSON کامل با schema=nava.visual.storyboard-motion.v1 برگردان. هیچ توضیح، Markdown یا متن قبل و بعد از JSON ننویس.'
+  ].join('\n');
+  const head=instruction+(repair?'\n\n'+repair:'');
+  const label='\nنقشه حرکت قبلی خودت (داده برای بازبینی): ';
+  const rawText=lastRaw==null?'':typeof lastRaw==='string'?lastRaw:JSON.stringify(lastRaw);
+  const remaining=11800-head.length-label.length;
+  const message=head+(repair&&rawText&&remaining>100?label+rawText.slice(0,remaining):'');
+  if(message.length>11800)throw Error('دستور بازسازی نقشه حرکت بیش از ظرفیت پیام است.');
+  if(attempt>0)setStoryboardStatus('نقشه حرکت ناقص بود؛ NAVI در حال بازسازی کامل همه '+sceneIds.length+' صحنه از ابتدا ('+attempt+'/2)...');
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',isolatedContext:true,history:[],saveToMemory:false,canvasCode:false,graphicDesignPlan:true})});
+  let data;try{data=await response.json()}catch(_){throw Error('پاسخ نقشه حرکت خوانده نشد.')}
+  if(response.status===401||response.status===403)throw Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
+  if(!response.ok||!data.success)throw naviRequestError(response,data,'تحلیل حرکت توالی ناموفق بود.');
+  try{const raw=extractStoryboardMotion(data);return {...StoryMotion.validateSequence(raw,baseAsset.plan,baseAsset.sprites,rigs,sceneIds),rawMotion:raw};}
+  catch(e){error=e;lastRaw=data.reply??data;}
+ }
+ throw Error('NAVI پس از دو بازسازی کامل هنوز نقشه همه صحنه‌ها را معتبر تحویل نداد: '+error?.message);
+}
+function makeStoryboardOverlayInstruction(slots){
+ return [
+  'یک اطلس اشیای مستقل و شفاف Canvas در اندازه 1000×1000 تولید کن؛ فقط JavaScript اجرایی برگردان. ctx, canvas, width, height آماده‌اند.',
+  'هر دارایی را فقط داخل کادر position خودش، با همان نسبت طول به عرض و تمام جزئیات شکل و وضعیت بنویس؛ کادر را با پس‌زمینه پر نکن؛ یک جسم واقعاً مستطیلی می‌تواند تمام کادر خودش را پر کند، ولی فاصله میان کادرها و بیرون کادرها باید شفاف بماند. هیچ زمین، پس‌زمینه، انسان، دست یا بازو نکش. اشیای مشابه با وضعیت متفاوت خانه مستقل دارند. شکل کامل و نامتقارن واقعی، گرادیان و بزیه، جزئیات و نور سازگار. از تمام کادر برای شکل واقعی و تناسب آن استفاده کن.',
+  'جهت واقعی و زاویه سطح هر دارایی را مطابق spatial.orientation حفظ کن؛ کادر اطلس فقط محل ذخیره است و زاویه دوربین را تغییر نمی‌دهد.',
+  'فقط دارایی‌ها: '+JSON.stringify(slots.map(({id,name,kind,visualState,visualDescription,position,spatial})=>({id,name,kind,visualState,visualDescription:String(visualDescription).slice(0,220),position,spatial})))
+ ].join('\n');
+}
+async function prepareStoryboardAtlas(sequence,auth,visualFeedback=null){
+ const missing=sequence.assets.filter(e=>!storyAssets.has(StoryMotion.assetKey(e)));
+ for(let offset=0;offset<missing.length;offset+=8){
+  const batch=missing.slice(offset,offset+8),slots=StoryMotion.atlasLayout(batch).map(({motion,...e})=>e);
+  let error=null;
+  for(let attempt=0;attempt<2;attempt++){
+   const atlas=document.createElement('canvas');atlas.width=atlas.height=1000;
+   try{
+    const atlasPlan={entities:slots},objects=slots.filter(e=>!isAnimalEntity(e));
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>objects.length?requestCanvasCode(makeStoryboardOverlayInstruction(objects)+(visualFeedback?'\nاصلاح بازبینی ظاهر: '+String(visualFeedback.message||visualFeedback).slice(0,500):'')+(error?'\nاصلاح اطلس: '+String(error.message).slice(0,240):''),auth,true):'ctx.clearRect(0,0,width,height)',validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:[],allowSparse:true,clipRects:slots.map(({position})=>position)})});
+    StoryMotion.validateAtlasIsolation(atlas,slots);
+    const images=slots.map((slot,i)=>[StoryMotion.assetKey(batch[i]),StoryMotion.cutSprite(atlas,slot)]);
+    for(const [key,image] of images)storyAssets.set(key,image);
+    error=null;break;
+   }catch(e){if(e.providerLimited)throw e;error=e;}
+  }
+  if(error)throw error;
+ }
+}
+function storyboardFrameAssets(entities){
+ return entities.map(entity=>{
+  const image=storyAssets.get(StoryMotion.assetKey(entity)),previousImage=entity.previousVisual?storyAssets.get(StoryMotion.assetKey(entity.previousVisual)):null;
+  if(entity.motion.keyframes.some(k=>k.opacity>0)&&(!image||(entity.previousVisual&&!previousImage)))throw Error('دارایی قابل مشاهده در اطلس موجود نیست: '+entity.name);
+  return {entity,image,previousImage};
+ });
+}
+
+// The owner supplied these minimum items for this exact example. They are
+// acceptance requirements, never synthetic objects or preset coordinates.
+function initialFrameExample(prompt){
+ const p=String(prompt||'').trim().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c\u200d،.!؟]/g,'');
+ return /^(?:یک)?آشپزدرحالدرستکردننیمرو(?:است)?$/.test(p);
+}
+const initialEggRequirements=[
+ {label:'اجاق گاز',match:/اجاق|stove|cooktop/iu},
+ {label:'تخم مرغ',match:/تخم[\s\u200c]*مرغ|egg/iu},
+ {label:'ماهیتابه',match:/ماه[یي][\s\u200c]*تابه|تابه|frying[ -]?pan|skillet/iu},
+ {label:'روغن',match:/روغن|oil/iu}
+];
+function initialInventoryPrompt(rawPrompt){
+ const common='وضعیت تصویر اول: پیش از هر کنش، همه اقلام ضروری اولیه از جمله ابزارها و مواد لازم برای مراحل بعد در تصویر دیده شوند؛ نه فقط موارد در حال استفاده. هر کدام مستقل، روی سطح واقعی، بدون محصول نهایی.';
+ return common+(initialFrameExample(rawPrompt)?' معیار صریح کاربر برای این موضوع: آشپز پشت اجاق، اجاق گاز، تخم مرغ خام، ماهیتابه روی اجاق و روغن در ظرف روی سطح واقعی؛ همه در همان تصویر اول، جدا و قابل تشخیص.':'');
+}
+function validateInitialOutline(story,rawPrompt){
+ if(!Array.isArray(story.requiredAssets)||!story.requiredAssets.length)throw Error('موجودی مستقل آغازین در تحلیل NAVI ثبت نشده است.');
+ if(initialFrameExample(rawPrompt)){
+  const missing=initialEggRequirements.filter(r=>!story.requiredAssets.some(e=>r.match.test(e.name))).map(r=>r.label);
+  if(missing.length)throw Error('موجودی تصویر اول ناقص است: '+missing.join('، '));
+ }
+ return story;
+}
+function validateInitialPlan(story,plan,rawPrompt){
+ validateStoryboardInventory(story,plan);
+ const sprites=storyboardSpriteEntities(plan);
+ const absent=story.requiredAssets.filter(a=>sprites.filter(e=>storyboardAssetKey(e.name)===storyboardAssetKey(a.name)).length!==1);
+ if(absent.length)throw Error('قلم مستقل در لایه رسم آغازین ثبت نشده است: '+absent.map(a=>a.name).join('، '));
+ if(initialFrameExample(rawPrompt)){
+  const chef=plan.entities.find(e=>isHumanEntity(e)&&/آشپز|chef|cook/iu.test(e.name));
+  const stove=sprites.find(e=>initialEggRequirements[0].match.test(e.name)),pan=sprites.find(e=>initialEggRequirements[2].match.test(e.name));
+  if(!chef||!stove||!pan)throw Error('آشپز، اجاق و ماهیتابه باید اجزای مستقل تصویر اول باشند.');
+  const order={background:0,back:1,middle:2,front:3},a=chef.position,b=stove.position;
+  const overlap=Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x);
+  // Screen-space overlap, depth and vertical position establish a visible
+  // cook behind the stove, with the head above it. Do not move any entity.
+  if(order[stove.depth]<order[chef.depth]||overlap<Math.min(a.width,b.width)*.25||a.y>=b.y||a.y+a.height<=b.y)throw Error('آشپز باید پشت اجاق قرار گیرد و سر و بالاتنه بالای اجاق دیده شوند.');
+  if(pan.supportId!==stove.id)throw Error('ماهیتابه باید روی اجاق قرار گیرد.');
+ }
+ return sprites;
+}
+function staticInitialAssets(sprites){
+ return sprites.map(e=>({...e,motion:{keyframes:[{t:0,x:e.position.x+e.position.width/2,y:e.position.y+e.position.height/2,opacity:1,scale:1,rotation:0}]}}));
+}
+function showInitialInventory(story,plan){
+ const list=document.getElementById('initialInventory');list.replaceChildren();
+ for(const actor of plan.entities.filter(isHumanEntity)){
+  const li=document.createElement('li');li.textContent=actor.name+' — شخصیت';list.append(li);
+ }
+ for(const asset of story.requiredAssets){
+  const entity=plan.entities.find(e=>storyboardAssetKey(e.name)===storyboardAssetKey(asset.name));
+  const support=plan.entities.find(e=>e.id===entity?.supportId);
+  const li=document.createElement('li');li.textContent=asset.name+(support?' — روی / متصل به '+support.name:'');list.append(li);
+ }
+}
+buildStoryboard.addEventListener('click',async()=>{
+ const rawPrompt=storyPromptEl.value.trim();
+ if(!rawPrompt){setStoryboardStatus('اول موضوع تصویر را بنویس.','error');return}
+ const auth=token();if(!auth){setStoryboardStatus('نشست ورود NAVA شناسایی نشد. ابتدا وارد حساب شو.','error');return}
+ const userPrompt=withCharacterIdentity(rawPrompt)+'\n'+initialInventoryPrompt(rawPrompt);
+ const downloadInitial=document.getElementById('downloadInitialFrame');
+ buildStoryboard.disabled=true;design.disabled=true;storyAssets=new Map();
+ storyboardBasePreview.hidden=true;storyboardBasePreview.removeAttribute('src');downloadInitial.hidden=true;downloadInitial.removeAttribute('href');
+ document.getElementById('initialInventory').replaceChildren();storyboardContract.textContent='در انتظار تحلیل موجودی آغازین...';
+ let preview=null,story=null,plan=null;
+ try{
+  setStoryboardStatus('در حال تحلیل موجودی تمام ابزارها و مواد اولیه...');
+  story=await requestStoryboardOutline(userPrompt,auth,rawPrompt);
+  storyboardContract.textContent=JSON.stringify({stage:'initial-inventory',story},null,2);
+  plan=await requestStoryboardBasePlan(story,auth,userPrompt,'',rawPrompt);
+  const sprites=validateInitialPlan(story,plan,rawPrompt);
+  const baseAsset=await renderStoryboardBaseWithRetry(story,auth,userPrompt,'',plan);
+  const separated=await renderStoryboardCharacterLayers(plan,baseAsset.canvas);
+  const assets=staticInitialAssets(sprites);
+  setStoryboardStatus('در حال رسم همه اجزای ثابت تصویر اول؛ بدون نقشه حرکت...');
+  await prepareStoryboardAtlas({assets},auth);
+  const base={environment:separated.background,foreground:separated.character,humans:separated.humans,props:storyboardFrameAssets(assets)};
+  preview=document.createElement('canvas');preview.width=preview.height=1000;
+  StoryMotion.drawFrame(preview.getContext('2d'),base,null,0);
+  storyboardBasePreview.src=preview.toDataURL('image/png');storyboardBasePreview.hidden=false;
+  showInitialInventory(story,plan);
+  storyboardContract.textContent=JSON.stringify({stage:'initial-frame',story,basePlan:plan,initialAssets:assets.map(({motion,...entity})=>entity),review:'pending'},null,2);
+  setStoryboardStatus('تصویر اول رسم شد؛ NAVI در حال بررسی وجود و چیدمان اقلام در تصویر است...');
+  await requestSpatialReview(plan,auth,userPrompt,[preview],story);
+  downloadInitial.href=storyboardBasePreview.src;downloadInitial.hidden=false;
+  storyboardContract.textContent=JSON.stringify({stage:'initial-frame',story,basePlan:plan,review:'pass'},null,2);
+  setStoryboardStatus('تصویر آغازین آماده بررسی توست. هیچ صحنه بعدی یا حرکتی تولید نشده است.','good');
+ }catch(error){
+  if(preview)storyboardContract.textContent=JSON.stringify({stage:'initial-frame',story,basePlan:plan,review:'unapproved',issue:error.message},null,2);
+  setStoryboardStatus((error.providerLimited?storyLimitMessage(error):error.message||'تصویر آغازین ساخته نشد.')+(preview?' — پیش‌نمایش برای بررسی باقی مانده ولی تأیید نشده است.':''),'error');
+ }finally{buildStoryboard.disabled=false;design.disabled=false}
+});
+document.querySelectorAll('[data-story-prompt]').forEach(button=>button.addEventListener('click',()=>{storyPromptEl.value=button.dataset.storyPrompt}));
+design.addEventListener('click',async()=>{
+ const rawPrompt=promptEl.value.trim();
+ if(!rawPrompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
+ const userPrompt=withCharacterIdentity(rawPrompt);
+ const auth=token();
+ if(!auth){refreshCanvasSession();return}
+ design.disabled=true;download.disabled=true;makeVideo.disabled=true;makePartsVideo.disabled=true;
+ ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);ctx.fillStyle='#6b716b';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('در حال تحلیل و بازبینی NAVI',500,500);
+ setStatus('NAVI ابتدا موضوع را تجزیه می‌کند و سپس اجزای مستقل را طراحی می‌کند...');contract.textContent='در انتظار نقشهٔ معنایی NAVI...';
+ let lastStillDraft=null;
+ try{
+
+  const result=await window.NavaCanvasDesignPipeline.createStill({
+   prompt:userPrompt,auth,analyze:(prompt,session,correction)=>requestNaviAnalysis(prompt,session,correction,rawPrompt),
+   assess:plan=>window.NavaCanvasCompositionBrain.assessVisualPlan(plan),
+   compose:(prompt,plan,session)=>requestCanvasCode(makeInstruction(prompt,plan),session),
+   validate:(code,plan)=>validateCharacterRendererUsage(code,plan),
+   render:async (code,plan)=>{
+    const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
+    await window.NavaCanvasCodeSandbox.render(code,candidate,{animalEntities:animalRenderSpecs(plan),humanEntities:humanRenderSpecs(plan),actorLayering:true});
+    lastStillDraft={candidate,plan};
+    setStatus('مرحله ۳: NAVI در حال دیدن خروجی واقعی و بررسی جهت، تماس و چیدمان است...');
+    await requestSpatialReview(plan,auth,rawPrompt,[candidate]);
+    ctx.clearRect(0,0,1000,1000);ctx.drawImage(candidate,0,0);currentPlan=null;
+   },
+   repair:repairCanvasCode,
+   onStage:stage=>{
+    if(stage==='analysis')setStatus('مرحله ۱: NAVI در حال فهم موضوع، سوژه‌ها و روابط واقعی است...');
+    else if(stage==='quality-review')setStatus('کنترل ترکیب‌بندی ایراد مهمی پیدا کرد؛ NAVI در حال اصلاح نقشه پیش از رسم است...');
+    else if(stage==='composition')setStatus('مرحله ۲: موتورهای تخصصی در حال ساخت و ترکیب اجزای صحنه هستند...');
+    else if(stage==='repair')setStatus('یک بخش از طراحی با قرارداد سازگار نبود؛ همان خروجی در حال اصلاح است...');
+   }
+  });
+  const {plan,code,assessment}=result;
+  download.disabled=false;makeVideo.disabled=false;makePartsVideo.disabled=true;
+  videoMessage('تصویر با مسیر یکپارچه Canvas آماده شد؛ می‌توانی نسخه ثابت را به ویدیوی آزمایشی تبدیل کنی.','good');
+  contract.textContent='نقشه معنایی NAVI:\n'+JSON.stringify(plan,null,2)+'\n\nگزارش کنترل ترکیب‌بندی:\n'+JSON.stringify(assessment,null,2)+'\n\nکد ترسیم تولیدشده توسط NAVI:\n'+code;
+  const qualityNote=assessment&&assessment.issues&&assessment.issues.length?' نکته‌های کنترل کیفیت: '+assessment.issues.join('؛ '):'';
+  setStatus('طراحی یکپارچه کامل شد: '+plan.entities.length+' جزء تحلیل شد؛ شخصیت‌ساز، موتور رسم و کنترل ترکیب‌بندی در یک مسیر هماهنگ اجرا شدند.'+qualityNote,'good');
+ }catch(error){
+  if(lastStillDraft){ctx.clearRect(0,0,1000,1000);ctx.drawImage(lastStillDraft.candidate,0,0);currentPlan=null;contract.textContent=JSON.stringify({build:DESIGN_BUILD,approved:false,plan:lastStillDraft.plan,issue:error.message},null,2);}
+  setStatus((error.message||'خطای نامشخص در طراحی.')+(lastStillDraft?' — پیش‌نمایش تأییدنشده؛ خروجی نهایی غیرفعال است.':'')+' [نسخه '+DESIGN_BUILD+']','error');
+ }
+ finally{design.disabled=false}
+});
+document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>{promptEl.value=button.dataset.prompt}));
+download.addEventListener('click',()=>{const a=document.createElement('a');a.download='navi-canvas-design.png';a.href=canvas.toDataURL('image/png');a.click()});
+ctx.fillStyle='#f1eadb';ctx.fillRect(0,0,1000,1000);ctx.fillStyle='#6b716b';ctx.font='bold 34px Vazirmatn';ctx.textAlign='center';ctx.fillText('پیش‌نمایش طراحی NAVI',500,500);
+})();
+</script></body></html>

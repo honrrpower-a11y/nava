@@ -1,0 +1,23 @@
+name: NAVI isolated first-frame lab tests
+on:
+  push:
+    branches: [main, first-frame-lab]
+    paths:
+      - 'navi-first-frame-lab.html'
+      - 'tests/navi-first-frame-lab.*.cjs'
+      - '.github/workflows/navi-first-frame-lab-tests.yml'
+  pull_request:
+    paths:
+      - 'navi-first-frame-lab.html'
+      - 'tests/navi-first-frame-lab.*.cjs'
+      - '.github/workflows/navi-first-frame-lab-tests.yml'
+jobs:
+  first-frame:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/navi-first-frame-lab.test.cjs
+      - run: node tests/navi-first-frame-lab.browser.cjs
