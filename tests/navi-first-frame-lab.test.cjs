@@ -67,7 +67,7 @@ test('server/schema/authorization errors surface without retry',async()=>{
  await assert.rejects(denied.requestDirectCode(sample,'fixture'),/نشست ورود/);
 });
 test('generated code is passed only to original isolated sandbox and rendered as text',()=>{
- assert.match(main,/await window\.NavaCanvasCodeSandbox\.render\(code,candidate\)/);
+ assert.match(main,/await window\.NavaCanvasCodeSandbox\.render\(code,candidate,human\?\{humanEntities:\[human\],actorLayering:true\}:\{\}\)/);
  assert.match(main,/codeView\.textContent=code/);
  assert.doesNotMatch(main,/\b(?:eval|new Function)\s*\(|\.innerHTML\s*=|\.srcdoc\s*=/);
  assert.match(main,/catch\(error\)\{clearResult\(\)/);
