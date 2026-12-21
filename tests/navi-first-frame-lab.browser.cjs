@@ -52,8 +52,8 @@ async function main(){
   `});
   await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/navi-first-frame-lab.html'});
   await waitFor(()=>ev('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox && !!window.NavaFirstFrameMotion'));
-  const run=async reply=>{
-   await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#storyPrompt').value='آشپز در حال درست کردن نیمرو';document.querySelector('#buildStoryboard').click()})()`);
+  const run=async (reply,prompt='آشپز در حال درست کردن نیمرو')=>{
+   await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#storyPrompt').value=${JSON.stringify(prompt)};document.querySelector('#buildStoryboard').click()})()`);
    await waitFor(()=>ev("!document.querySelector('#buildStoryboard').disabled"),25000);
    return ev(`(async()=>{const image=document.querySelector('#storyboardBasePreview');let pixels={};if(!image.hidden){await image.decode();const c=document.createElement('canvas');c.width=c.height=1000;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);for(const [id,x,y] of [['chef',500,240],['stove',520,725],['pan',500,470],['egg',125,470],['oil',250,420]])pixels[id]=Array.from(ctx.getImageData(x,y,1,1).data);};return {status:document.querySelector('#storyboardStatus').textContent,good:document.querySelector('#storyboardStatus').classList.contains('good'),visible:!image.hidden,download:!document.querySelector('#downloadInitialFrame').hidden,href:document.querySelector('#downloadInitialFrame').getAttribute('href')?.slice(0,22),code:document.querySelector('#storyboardContract').textContent,requests:window.requests,pixels,frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
   };
@@ -63,13 +63,13 @@ async function main(){
   assert.equal(good.requests.length,1);const b=good.requests[0].body;
   assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
   for(const [id,color] of shapes.filter(([id])=>!['background','counter','chef'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
-  for(const [reply,expected] of [
+  for(const [reply,expected,prompt] of [
    [JSON.stringify({schema:'nava.visual.scene-plan.v1'}),/کد مستقیم/],
    [raw+';fetch("https://example.invalid")',/محدودیت/],
    ['<script>'+raw+'</script>',/کد مستقیم/],
-   ['ctx.fillStyle="#aaa";ctx.fillRect(0,0,1000,1000);',/خالی یا فقط پس‌زمینه/],
+   ['ctx.fillStyle="#aaa";ctx.fillRect(0,0,1000,1000);',/خالی یا فقط پس‌زمینه/,'یک منظره کوهستانی بدون انسان'],
   ]){
-   const bad=await run(reply);
+   const bad=await run(reply,prompt);
    assert.ok(!bad.visible&&!bad.good&&!bad.download,JSON.stringify(bad));
    assert.equal(bad.code,'');assert.equal(bad.frames,0);
    assert.equal(bad.requests.length,1);assert.match(bad.status,expected);
