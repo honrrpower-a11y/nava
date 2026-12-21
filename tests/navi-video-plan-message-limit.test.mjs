@@ -135,6 +135,6 @@ test("video generation has a larger model output budget and response timeout", a
 test("video-plan client guard matches NAVI's 60,000-character request limit", async () => {
   const { readFileSync } = await import("node:fs");
   const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(source, /options\\.videoPlan === true && finalMessage\\.length > 60000/);
-  assert.doesNotMatch(source, /options\\.videoPlan === true && finalMessage\\.length > 30000/);
+  assert.match(source, /options\.videoPlan === true && finalMessage\.length > 60000/);
+  assert.doesNotMatch(source, /options\.videoPlan === true && finalMessage\.length > 30000/);
 });
