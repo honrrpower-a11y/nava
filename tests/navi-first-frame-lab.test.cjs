@@ -8,13 +8,13 @@ const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
-const {initialFrameExample,plantingExample,initialCanvasInstruction,validateDirectCanvasCode}=api();
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
+const {initialFrameExample,plantingExample,humanActorForPrompt,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
 test('page script parses and loads the original still-image sandbox plus isolated motion lab',()=>{
  new Function(main);
- assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=1']);
+ assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=1']);
 });
 test('instructions specify one still frame with all initial inventory and cook depth',()=>{
  assert.ok(initialFrameExample(sample));
@@ -25,6 +25,24 @@ test('instructions specify one still frame with all initial inventory and cook d
  assert.equal(initialFrameExample('باغبان نهال می‌کارد'),false);
  assert.ok(!initialCanvasInstruction('باغبان نهال می‌کارد').includes('آشپز'));
 });
+
+test('human prompts receive a fresh Character & Whiteboard identity; non-human prompts do not',()=>{
+ const chef=humanActorForPrompt('آشپز در حال درست کردن نیمرو');
+ const gardener=humanActorForPrompt('یک باغبان نهال می‌کارد');
+ assert.equal(chef.id,'navi-human-1');assert.equal(gardener.id,'navi-human-1');
+ assert.equal(chef.actor.hatStyle,'chef');assert.equal(gardener.actor.label,'باغبان');
+ assert.ok(chef.actor.eyeStyle&&chef.actor.faceShape&&chef.actor.hairStyle);
+ assert.ok(gardener.box.width>0&&gardener.box.height>0);
+ assert.equal(humanActorForPrompt('یک منظره کوهستانی بدون انسان'),null);
+ const old=Math.random;let n=0;Math.random=()=>((n++%10)+.1)/10;
+ try{const a=humanActorForPrompt('شخصی در حال قدم زدن');n=0;const b=humanActorForPrompt('شخصی در حال قدم زدن');assert.notDeepEqual(a.actor,b.actor);}
+ finally{Math.random=old;}
+});
+test('human scene instruction delegates face and body to the shared character engine',()=>{
+ const prompt=initialCanvasInstruction('آشپز در حال درست کردن نیمرو');
+ for(const phrase of ['Character & Whiteboard','چشم‌های جفت','placeSceneActor("navi-human-1")','خودت حتی یک خط از بدن یا صورت انسان را نکش'])assert.ok(prompt.includes(phrase),phrase);
+});
+
 test('raw JavaScript and fenced JavaScript accepted without JSON extraction',()=>{
  assert.equal(validateDirectCanvasCode(raw),raw);
  assert.equal(validateDirectCanvasCode('\uFEFF  '+'```javascript\n'+raw+'\n```'),raw);
