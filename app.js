@@ -4678,8 +4678,8 @@ async function sendMessageToNavi(options = {}) {
   }
 
   try {
-    if (options.videoPlan === true && finalMessage.length > 30000) {
-      throw new Error("دستور ویدئو پس از افزودن بریف از سقف ۳۰٬۰۰۰ نویسه عبور کرده است؛ بریف را کوتاه‌تر کن و دوباره تلاش کن.");
+    if (options.videoPlan === true && finalMessage.length > 60000) {
+      throw new Error("دستور ویدئو همراه با تحلیل عکس‌ها از سقف ۶۰٬۰۰۰ نویسه عبور کرده است؛ حجم ورودی را کاهش بده و دوباره تلاش کن.");
     }
     if (isHomePage) requestThreadId = await ensureHomeNaviThread();
     const videoPlanAbortController = options.videoPlan === true ? new AbortController() : null;
