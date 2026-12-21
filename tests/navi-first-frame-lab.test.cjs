@@ -149,6 +149,7 @@ test('original base remains locked when motion fails; no host eval and worker is
  assert.match(motionSandbox,/ctx\.clip\(\)/);
  assert.doesNotMatch(motionSandbox,/protectedDifference|MAX_PROTECTED_CHANGE|ناحیهٔ قفل‌شدهٔ سر و صورت/);
  assert.match(motionSandbox,/delta\.changed>MAX_CHANGE/);
+ assert.match(motionSandbox,/MAX_SEMANTIC_CHANGE/);
  assert.match(motionSandbox,/transitions<4/);
  assert.match(motionSandbox,/worker\.terminate\(\)/);
  const host=motionSandbox.slice(motionSandbox.indexOf('async function render('));
