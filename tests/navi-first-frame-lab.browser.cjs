@@ -103,14 +103,16 @@ async function main(){
    [motionRaw+';fetch("https://example.invalid")',/محدودیت/],
    ['ctx.fillStyle="#000";ctx.fillRect(0,500,1000,500);const t=progress;',/بخش زیادی/],
    ['ctx.drawImage(reference,0,0);const t=progress;',/پیوسته/],
-   ['ctx.fillStyle="#ff0000";ctx.fillRect(400,300,18,18);const t=progress;',/ناحیهٔ قفل‌شده/],
-   ['ctx.fillStyle="#ff0000";ctx.fillRect(600,350,18,18);const t=progress;',/ناحیهٔ قفل‌شده/],
    ['ctx.fillRect(progress,0,20,20);throw Error("fixture error");',/fixture error/]
   ]){
    const failed=await runMotion(reply);
    assert.ok(!failed.good&&!failed.visible&&failed.same&&failed.downloadSame&&failed.baseVisible,JSON.stringify(failed));
    assert.equal(failed.frames,0);assert.equal(failed.requests.length,1);assert.equal(failed.code,'');assert.match(failed.status,expected);
   }
+  // Foreground prop motion near the character's face must not be rejected by a guessed rectangular pixel lock.
+  const foreground=await runMotion('ctx.fillStyle="#ff0000";ctx.fillRect(400+progress*100,300,70,70);const t=progress;');
+  assert.ok(foreground.good&&foreground.visible,JSON.stringify(foreground)+' '+errors.join('; '));
+  assert.ok(foreground.same&&foreground.downloadSame&&foreground.baseVisible);assert.equal(foreground.code,'ctx.fillStyle="#ff0000";ctx.fillRect(400+progress*100,300,70,70);const t=progress;');
   // Existing PNG can be imported without a generation API call. Motion
   // then uses the existing JPEG attachment path, not a new still image.
   await ev(`(async()=>{const image=document.querySelector('#storyboardBasePreview');await image.decode();const c=document.createElement('canvas');c.width=c.height=1000;c.getContext('2d').drawImage(image,0,0);
