@@ -1,44 +1,59 @@
-const {test}=require('node:test');
+const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../navi-first-frame-lab.html'),'utf8');
-const main=html.split('<script>').at(-1).split('</script>')[0];
-const slice=(a,b)=>{const start=main.indexOf(a),end=main.indexOf(b,start);assert.ok(start>=0&&end>start);return main.slice(start,end)};
-const functions=new Function('validateStoryboardInventory','storyboardSpriteEntities','storyboardAssetKey','isHumanEntity',slice('function initialFrameExample(', 'function showInitialInventory(')+';return {initialFrameExample,initialInventoryPrompt,validateInitialOutline,validateInitialPlan,staticInitialAssets}')(
-(story,plan)=>{for(const a of story.requiredAssets)assert.equal(plan.entities.filter(e=>e.name===a.name).length,1);return plan},
-plan=>plan.entities.filter(e=>e.storyboardRole==='sprite'&&e.kind!=='person'),
-s=>s,e=>e.kind==='person');
-const {initialFrameExample,initialInventoryPrompt,validateInitialOutline,validateInitialPlan,staticInitialAssets}=functions;
-const prompt='آشپز در حال درست کردن نیمرو';
-const story={requiredAssets:['اجاق گاز','تخم مرغ','ماهیتابه','روغن'].map(name=>({name}))};
-const position=(x,y,width,height)=>({x,y,width,height});
-const chef={id:'chef',name:'آشپز',kind:'person',position:position(390,100,250,650),depth:'middle'};
-const sprite=(id,name,p,extra={})=>({id,name,kind:'object',position:p,depth:'front',storyboardRole:'sprite',...extra});
-const stove=sprite('stove','اجاق گاز',position(340,500,370,350));
-const pan=sprite('pan','ماهیتابه',position(380,450,180,70),{supportId:'stove'});
-const egg=sprite('egg','تخم مرغ',position(150,490,50,60));
-const oil=sprite('oil','روغن',position(230,400,70,100));
-const good={entities:[chef,stove,pan,egg,oil]};
-test('the exact owner example is an acceptance fixture; unrelated topics are not given kitchen objects',()=>{
- assert.ok(initialFrameExample(prompt));assert.ok(initialFrameExample('آشپز در حال درست کردن نیم‌رو'));
- assert.ok(!initialFrameExample('باغبان در حال کاشت نهال'));assert.doesNotMatch(initialInventoryPrompt('باغبان در حال کاشت نهال'),/تخم مرغ|اجاق/);
- for(const a of story.requiredAssets){const bad={requiredAssets:story.requiredAssets.filter(x=>x!==a)};assert.throws(()=>validateInitialOutline(bad,prompt),new RegExp(a.name))}
- assert.equal(validateInitialOutline(story,prompt),story);
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
+const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
+const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode}')(fetch);
+const {initialFrameExample,initialCanvasInstruction,validateDirectCanvasCode}=api();
+const sample='آشپز در حال درست کردن نیمرو';
+const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
+test('page script parses and only loads the original drawing helpers and sandbox',()=>{
+ new Function(main);
+ assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js']);
 });
-test('independent initial inventory, chef behind stove, and pan support are all required',()=>{
- assert.equal(validateInitialPlan(story,good,prompt).length,4);
- const missing=structuredClone(good);missing.entities.find(x=>x.id==='oil').storyboardRole='environment';assert.throws(()=>validateInitialPlan(story,missing,prompt),/روغن/);
- const front=structuredClone(good);front.entities[0].position.x=740;assert.throws(()=>validateInitialPlan(story,front,prompt),/پشت اجاق/);
- const unsupported=structuredClone(good);delete unsupported.entities.find(e=>e.id==='pan').supportId;assert.throws(()=>validateInitialPlan(story,unsupported,prompt),/روی اجاق/);
+test('instructions specify one still frame with all initial inventory and cook depth',()=>{
+ assert.ok(initialFrameExample(sample));
+ const prompt=initialCanvasInstruction(sample);
+ for(const phrase of ['آشپز پشت اجاق','اجاق گاز','ماهیتابه','تخم‌مرغ','روغن','پیش‌زمینه','فقط تصویر آغازین','JavaScript خام','بدون JSON','محصول نهایی یا حرکت نساز'])assert.ok(prompt.includes(phrase),phrase);
+ assert.ok(initialFrameExample('یک آشپز در حال درست کردن نیمرو است.'));
+ assert.equal(initialFrameExample('باغبان نهال می‌کارد'),false);
+ assert.ok(!initialCanvasInstruction('باغبان نهال می‌کارد').includes('آشپز'));
 });
-test('static initial transforms are fully visible, independent, and do not mutate the source plan',()=>{
- const source=structuredClone(good),sprites=validateInitialPlan(story,good,prompt),initial=staticInitialAssets(sprites);
- assert.deepEqual(good,source);assert.equal(initial.length,4);
- for(const e of initial){const p=e.position;assert.deepEqual(e.motion.keyframes,[{t:0,x:p.x+p.width/2,y:p.y+p.height/2,opacity:1,scale:1,rotation:0}])}
- const handler=slice("buildStoryboard.addEventListener('click'", "document.querySelectorAll('[data-story-prompt]')");
- assert.doesNotMatch(handler,/requestStoryboardSequence|validateSequence|makeStoryboardMotionInstruction|renderStoryboardVideo/);
- assert.match(handler,/prepareStoryboardAtlas\(\{assets\}/);assert.match(handler,/drawFrame\(preview.getContext\('2d'\),base,null,0\)/);
- assert.match(handler,/requestSpatialReview\(plan,auth,userPrompt,\[preview\],story\)/);
+test('raw JavaScript and fenced JavaScript accepted without JSON extraction',()=>{
+ assert.equal(validateDirectCanvasCode(raw),raw);
+ assert.equal(validateDirectCanvasCode('\uFEFF  '+'```javascript\n'+raw+'\n```'),raw);
+ assert.equal(validateDirectCanvasCode('const c=canvas.getContext("2d");c.fillRect(0,0,100,100);'),'const c=canvas.getContext("2d");c.fillRect(0,0,100,100);');
 });
-test('new page scripts parse',()=>{for(const code of html.split('<script>').slice(1).map(x=>x.split('</script>')[0]))assert.doesNotThrow(()=>new Function(code))});
+test('reject structured replies, empty/oversize text, HTML and disallowed API',()=>{
+ for(const bad of [{code:raw},'', ' '.repeat(5),raw+' '.repeat(10)+'x'.repeat(28000),JSON.stringify({code:raw}),JSON.stringify(raw),'<script>'+raw+'</script>',raw+';fetch("https://example.invalid")',raw+';document.body.remove()',raw+';globalThis.localStorage',raw+';ctx.constructor',raw+';postMessage("x")',raw+';import("x")',raw+';new Worker("x")'])assert.throws(()=>validateDirectCanvasCode(bad),undefined,String(bad).slice(0,80));
+});
+test('single request uses existing canvas-code route; no maps or token in model input',async()=>{
+ const calls=[];const {requestDirectCode}=api(async (url,options)=>{calls.push({url,options});return {ok:true,status:200,json:async()=>({success:true,reply:raw})}});
+ assert.equal(await requestDirectCode(sample,'fixture-secret'),raw);
+ assert.equal(calls.length,1);
+ const {url,options}=calls[0];assert.equal(url,'https://nava-music-api.honrrpower.workers.dev/navi-chat');assert.equal(options.headers.Authorization,'Bearer fixture-secret');
+ assert.ok(!options.body.includes('fixture-secret'));
+ const b=JSON.parse(options.body);assert.deepEqual(Object.keys(b).sort(),['message','page','canvasCode','canvasLayer','isolatedContext','history','saveToMemory'].sort());
+ assert.equal(b.page,'graphicDesignPage');assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.isolatedContext,true);assert.deepEqual(b.history,[]);assert.equal(b.saveToMemory,false);assert.ok(b.message.includes(sample));
+});
+test('server/schema/authorization errors surface without retry',async()=>{
+ let count=0;const {requestDirectCode}=api(async()=>{count++;return {ok:true,status:200,json:async()=>({success:true,reply:'{"schema":"nava.visual.scene-plan.v1"}'})}});
+ await assert.rejects(requestDirectCode(sample,'fixture'),/کد مستقیم/);assert.equal(count,1);
+ const denied=api(async()=>({ok:false,status:401,json:async()=>({success:false})}));
+ await assert.rejects(denied.requestDirectCode(sample,'fixture'),/نشست ورود/);
+});
+test('generated code is passed only to original isolated sandbox and rendered as text',()=>{
+ assert.match(main,/await window\.NavaCanvasCodeSandbox\.render\(code,candidate\)/);
+ assert.match(main,/codeView\.textContent=code/);
+ assert.doesNotMatch(main,/\b(?:eval|new Function)\s*\(|\.innerHTML\s*=|\.srcdoc\s*=/);
+ assert.match(main,/catch\(error\)\{clearResult\(\)/);
+ assert.match(sandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
+ assert.match(sandbox,/connect-src 'none'/);
+ assert.match(sandbox,/self\.fetch=undefined/);
+ assert.match(sandbox,/worker\.terminate\(\)/);
+ assert.match(sandbox,/event\.source!==frame\.contentWindow/);
+});
