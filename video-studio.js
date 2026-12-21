@@ -2249,9 +2249,31 @@
       "مهم‌ترین دستور این درخواست — موضوع را گم نکن: عبارت زیر درخواست واقعی و مستقیم کاربر است، نه نمونه و نه توضیح جانبی. ابتدا همین درخواست را مانند NAVI در استودیوی مقاله و آفیس بفهم و انجام بده: اگر کاربر فقط موضوعی کوتاه نوشته، محتوای کامل و تخصصی همان موضوع را خودت طراحی و بنویس؛ اگر متن مشخصی داده، خواسته‌اش را دقیق اجرا کن. creativeBrief.title، keyMessage، contentOutline و متن صحنه‌ها باید آشکارا درباره همین موضوع باشند. عنوان‌های عمومی مانند «راهنمای خلاقیت و تدوین تصویری»، توضیح درباره فرایند ساخت ویدئو یا محتوای شبکه‌های اجتماعی به‌جای پاسخ به موضوع ممنوع است. پیش از نهایی‌کردن، بررسی کن که خروجی واقعاً درباره موضوع کاربر باشد و برای موضوعات دیگر قابل جایگزینی نباشد.",
       "درخواست اصلی کاربر — مرجع نهایی محتوا: همان بریف بالا است؛ آن را دقیق اجرا کن."
     ].join("\\n");
-    activeNaviPlanPrompt=prompt;
+    // Keep the full directing brief when it fits. If accumulated studio rules
+    // exceed NAVI's 30k request ceiling, switch to a compact equivalent rather
+    // than failing the user's request. Photo analysis remains intact and images
+    // continue to travel as separate image attachments.
+    const finalVideoPrompt=prompt.length<=24000?prompt:[
+      "نقش: کارگردان خلاق و تدوین‌گر ویدئوی کوتاه. فقط JSON معتبر با schema=nava.video.scene-plan.v1 برگردان؛ بدون Markdown یا توضیح بیرونی.",
+      "بریف اصلی کاربر (مرجع قطعی موضوع و محتوا):",
+      String(brief||"").slice(0,10000),
+      "سبک انتخابی: "+String(videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto).slice(0,1200),
+      "نمونه مرجع: "+String(referenceSummary||"ندارد").slice(0,700),
+      "تحلیل عکس‌ها به ترتیب (هر گزارش حفظ شود):",
+      imageNames.length?imageNames.join("\\n").slice(0,6500):"هیچ عکس واقعی وجود ندارد؛ ویدئو را با گرافیک اختصاصی Canvas بساز.",
+      "کارگردانی: موضوع و پیام اصلی را دقیق حفظ کن؛ محتوای مستقل و حرفه‌ای برای مخاطب تولید کن، نه دستورهای ساخت را روی تصویر. روایت شروع روشن، بدنه منظم و پایان مرتبط داشته باشد. در آموزش، مواد/ابزار، مراحل به ترتیب، جزئیات اجرایی و نشانه درست‌بودن را متناسب با موضوع پوشش بده. هر صحنه فقط متن مرتبط خودش را داشته باشد؛ متن فارسی خوانا، کوتاه و با مکث کافی باشد. عکس‌ها را جداگانه مشاهده کن و هر عکس را دست‌کم یک بار در طرح به‌کار ببر.",
+      "چیدمان هر صحنه: یک سوژه قهرمان، پشتیبان‌های ضروری، محیط/عمق و ناحیه امن متن را مشخص کن. ابزار و اشیا روی سطح اتکای منطقی قرار گیرند؛ چیزی معلق، وارونه یا خارج قاب نباشد. از پوشاندن چهره، دست، محصول و نقطه کنش جلوگیری کن. در کلیپ بدون عکس، graphicElements تصویرسازی اختصاصی و معنادار همان موضوع باشند، نه چند شکل تزئینی یا پس‌زمینه ساده؛ صحنه‌ها از نظر ترکیب‌بندی و موتیف تنوع هدفمند داشته باشند.",
+      "حرکت و صدا: حرکت عکس/گرافیک و متن نرم و متناسب با معنا باشد؛ عناصر مهم از فریم اول در جای صحیح حاضر باشند. هر صحنه افکت صوتی متناسب داشته باشد مگر کاربر صریحاً حذف کرده باشد. موسیقی انتخاب‌شده: "+musicInfo+".",
+      "زمان‌بندی: "+durationDirection+"؛ مجموع duration دقیقاً با مدت درخواستی برابر باشد.",
+      "ساختار خروجی: {schema:'nava.video.scene-plan.v1',format:'portrait|landscape',textPersistence:'replace',creativeBrief:{title,purpose,audience,keyMessage,narrative,visualDirection,graphicDirection,typographyDirection,contentOutline:[]},briefInterpretation:{copyMode:'generate|verbatim',verbatimText,requiredContent:[],productionDirectives:[]},scenes:[{duration,images:[],contentMode:'text|image|mixed',artDirection,photoTreatment,accentColor,graphicReason,layout,photoMotion,imageSound,imageSoundDelay,imageSoundReason,transition,photoScale,photoY,photoSpread,background,backgroundColor,graphicElements:[],frame:{enabled,shape,title},layers:[{text,colorMode,position,align,motion,delay,exit,font,fontReason,size,style,orientation,color,underline}]}]}.",
+      "enumها: transition=cut|fade|slide-left|slide-right|zoom|page-turn؛ contentMode=text|image|mixed؛ layout=single|top-bottom|diagonal-pair|diagonal|triptych|grid|stagger|hero-stack|polaroid|free؛ photoMotion=slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ artDirection=none|cinematic|editorial|poster|luxury|tech|organic|documentary|minimal؛ photoTreatment=natural|cinematic|monochrome|warm|cool|vivid|muted؛ background=default|black|light|warm|solid|gradient؛ layer.position=top|center|bottom؛ align=right|center|left؛ motion=auto|from-right|from-left|from-top|from-bottom|fade|none|from-bottom-left|from-top-right|scale-in؛ exit=stay|fade|right|left|top|bottom؛ font=auto|Vazirmatn|Noto Naskh Arabic|Gulzar|Noto Nastaliq Urdu|Lalezar|Tahoma, sans-serif؛ orientation=horizontal|vertical.",
+      "برای کلیپ بدون عکس: همه صحنه‌ها contentMode=text و images=[]؛ graphicElements شامل مسیرهای path معنادار و لایه‌ای از خود سوژه با فرمان‌های M,L,Q,C,Z,E و مختصات نرمال‌شده -1..1 باشد. graphicReason و graphicDirection اختصاصی موضوع باشند.",
+      "عکس‌ها فقط از پیوست واقعی استفاده شوند؛ هیچ تصویرسازی خارجی، SVG یا سرویس تولید تصویر نخواه. در صورت وجود دو عکس، از چیدمان متوازن غیرکنارهم استفاده کن؛ page-turn حداکثر یک بار و فقط با تک‌عکس. همه enumها دقیق و JSON کاملاً معتبر باشند.",
+      "در پایان بررسی کن: عنوان، پیام، contentOutline و متن صحنه‌ها درباره همان موضوع‌اند؛ هر نکته مهم بریف پوشش داده شده؛ متن/عنصر نامرتبط، واقعیت یا عدد ساختگی وجود ندارد."
+    ].join("\\n");
+    activeNaviPlanPrompt=finalVideoPrompt;
     if(typeof window.navaVideoNaviRequest==="function"){
-      const submitted=window.navaVideoNaviRequest({message:prompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
+      const submitted=window.navaVideoNaviRequest({message:finalVideoPrompt,videoPlan:true,images:naviVisionImages.concat(referenceVisionImages)});
       if(!submitted){smartAutoBuild=false;result.textContent="درخواست به ناوی ارسال نشد؛ نشست ورود را بررسی کن.";}
     }else{smartAutoBuild=false;result.textContent="ارسال خودکار به NAVI در دسترس نیست؛ صفحه را به‌روزرسانی کن.";}
 
