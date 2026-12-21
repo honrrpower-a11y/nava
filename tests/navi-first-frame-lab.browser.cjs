@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),http=require('node:http'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),delay=ms=>new Promise(r=>setTimeout(r,ms));
-const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-first-frame-motion.js']);
+const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js']);
 const shapes=[
  ['background','#ede9df',0,0,1000,1000],
  ['chef','#1234ab',395,115,270,685],
@@ -13,7 +13,7 @@ const shapes=[
  ['pan','#a900b5',415,440,185,72],
  ['oil','#00bbaa',212,365,73,138]
 ];
-const raw=shapes.map(([,color,x,y,w,h])=>'ctx.fillStyle='+JSON.stringify(color)+';ctx.fillRect('+[x,y,w,h].join(',')+');').join('\n');
+const raw=shapes.map(([,color,x,y,w,h])=>'ctx.fillStyle='+JSON.stringify(color)+';ctx.fillRect('+[x,y,w,h].join(',')+');').join('\n')+'\nplaceSceneActor("navi-human-1");';
 // Distinct movement of the egg over the background to the pan. This is
 // a pixel-level fixture, not a claim that a real provider understands motion.
 const motionRaw=[
@@ -75,7 +75,7 @@ async function main(){
   }
   // Exercise the existing security boundary independently of the lab's text check.
   // Only test capability visibility; no real network or credentials are used.
-  const isolated=await ev(`(async()=>{const target=document.createElement('canvas');target.width=target.height=1000;const check='if(typeof document!=="undefined"||typeof localStorage!=="undefined"||typeof fetch!=="undefined"||typeof XMLHttpRequest!=="undefined")throw Error("isolation failed");';await window.NavaCanvasCodeSandbox.render(check+${JSON.stringify(raw)},target);return {pixel:Array.from(target.getContext('2d').getImageData(500,240,1,1).data),frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
+  const isolated=await ev(`(async()=>{const target=document.createElement('canvas');target.width=target.height=1000;const check='if(typeof document!=="undefined"||typeof localStorage!=="undefined"||typeof fetch!=="undefined"||typeof XMLHttpRequest!=="undefined")throw Error("isolation failed");';await window.NavaCanvasCodeSandbox.render(check+${JSON.stringify(raw)},target,{humanEntities:[{id:'navi-human-1',actor:{label:'آشپز',age:'adult',gender:'female',faceShape:'oval',profile:'front',mood:'happy',eyeStyle:'normal',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e',shirtColor:'#fffdf8',pantsColor:'#292524',hat:true,hatStyle:'chef'},box:{x:270,y:105,width:430,height:790}}],actorLayering:true});return {pixel:Array.from(target.getContext('2d').getImageData(500,240,1,1).data),frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
   assert.deepEqual(isolated.pixel,[18,52,171,255]);assert.equal(isolated.frames,0);
   const locked=await run(raw);
   assert.ok(locked.good&&locked.visible);
