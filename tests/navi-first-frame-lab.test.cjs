@@ -8,8 +8,8 @@ const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
-const {initialFrameExample,plantingExample,humanActorForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode}=api();
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
+const {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
 test('page script parses and loads the original still-image sandbox plus isolated motion lab',()=>{
@@ -49,6 +49,25 @@ test('human prompts receive a fresh Character & Whiteboard identity; non-human p
  try{const a=humanActorForPrompt('شخصی در حال قدم زدن');const b=humanActorForPrompt('شخصی در حال قدم زدن');assert.notDeepEqual(a.actor,b.actor);assert.notEqual(a.actor.hairColor,b.actor.hairColor);}
  finally{Math.random=old;}
 });
+test('vehicle requests use a single coherent dedicated vehicle layer',()=>{
+ const vehicle=vehicleEntityForPrompt('مکانیک در حال تعمیر خودرو');
+ assert.equal(vehicle.id,'navi-vehicle-1');
+ assert.deepEqual(vehicle.bounds,{x:70,y:470,width:700,height:380});
+ const prompt=initialCanvasInstruction('مکانیک در حال تعمیر خودرو','موجودی: خودرو و مکانیک');
+ for(const phrase of ['placeSceneVehicle("navi-vehicle-1")','بدنه، سقف، شیشه‌ها، چرخ‌ها','شیء منسجم'])assert.ok(prompt.includes(phrase),phrase);
+ assert.match(sandbox,/renderSemanticVehicle/);
+ assert.match(sandbox,/kind.{0,12}vehicle/);
+ assert.match(sandbox,/vehicleEntities/);
+});
+test('mechanic character has a stable side-facing placement and semantic arm-only motion zones',()=>{
+ const mechanic=humanActorForPrompt('مکانیک در حال تعمیر خودرو');
+ assert.equal(mechanic.actor.profile,'left');
+ assert.ok(mechanic.box.x>=650&&mechanic.box.width<=300);
+ const regions=motionRegionsForPrompt('مکانیک در حال تعمیر خودرو',mechanic);
+ assert.ok(regions.length>=3);
+ assert.ok(regions.every(poly=>poly.length>=3&&poly.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))));
+ assert.ok(regions.every(poly=>Math.min(...poly.map(p=>p.y))>=400),'face/head area must remain outside the motion overlay');
+});
 test('human scene instruction delegates face and body to the shared character engine',()=>{
  const prompt=initialCanvasInstruction('آشپز در حال درست کردن نیمرو');
  for(const phrase of ['Character & Whiteboard','چشم‌های جفت','placeSceneActor("navi-human-1")','خودت حتی یک خط از بدن یا صورت انسان را نکش'])assert.ok(prompt.includes(phrase),phrase);
@@ -79,11 +98,15 @@ test('server/schema/authorization errors surface without retry',async()=>{
  await assert.rejects(denied.requestDirectCode(sample,'fixture'),/نشست ورود/);
 });
 test('generated code is passed only to original isolated sandbox and rendered as text',()=>{
- assert.match(main,/await window\.NavaCanvasCodeSandbox\.render\(code,candidate,human\?\{humanEntities:\[human\],actorLayering:true\}:\{\}\)/);
+ assert.match(main,/renderOptions\.vehicleEntities=\[vehicle\]/);
+ assert.match(main,/NavaCanvasCodeSandbox\.render\(code,candidate,renderOptions\)/);
  assert.match(main,/codeView\.textContent=code/);
  assert.doesNotMatch(main,/\b(?:eval|new Function)\s*\(|\.innerHTML\s*=|\.srcdoc\s*=/);
  assert.match(main,/catch\(error\)\{clearResult\(\)/);
  assert.match(sandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
+ assert.match(sandbox,/ctxProxy=new Proxy/);
+ assert.match(sandbox,/kind:"character"/);
+ assert.match(sandbox,/for\(const layer of layerStack\)finalCtx\.drawImage/);
  assert.match(sandbox,/connect-src 'none'/);
  assert.match(sandbox,/self\.fetch=undefined/);
  assert.match(sandbox,/worker\.terminate\(\)/);
@@ -105,7 +128,7 @@ test('motion uses one direct code request, complete source if it fits 1097 limit
  assert.equal(calls.length,1);const b=calls[0];
  assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');
  assert.ok(b.isolatedContext&&!b.saveToMemory&&!b.image&&!b.graphicDesignPlan);assert.ok(b.message.length<=11900&&b.message.includes(raw));
- for(const phrase of ['progress','reference','تخم‌مرغ','ماهیتابه','ظرف روغن','بدون']){if(phrase==='بدون')continue;assert.ok(b.message.includes(phrase),phrase)}
+ for(const phrase of ['progress','reference','تخم‌مرغ','ماهیتابه','ظرف روغن','لایه شفاف Motion','ناحیه‌های معنایی','بدون']){if(phrase==='بدون')continue;assert.ok(b.message.includes(phrase),phrase)}
  for(const phrase of ['0.18','0.38','0.60','0.76','فقط روغن','ابتدا سفیده و سپس زرده','نیمروی کامل فقط در انتهای توالی'])assert.ok(b.message.includes(phrase),phrase);
  assert.ok(!JSON.stringify(b).includes('session-secret'));
 });
@@ -126,15 +149,18 @@ test('motion response cannot be JSON, disallowed code or code without progress',
 });
 test('original base remains locked when motion fails; no host eval and worker is opaque',()=>{
  new Function(motionSandbox);
- assert.match(main,/Object\.freeze\(\{canvas:candidate,prompt,code\}\)/);
+ assert.match(main,/Object\.freeze\(\{canvas:candidate,prompt,code,motionRegions:motionRegionsForPrompt/);
  assert.match(main,/NavaFirstFrameMotion\.render\(code,locked\.canvas/);
  assert.match(main,/clearMotion\(\);setMotionStatus\(error/);
  assert.match(motionSandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
  assert.match(motionSandbox,/connect-src \\'none\\'/);
  assert.match(motionSandbox,/event\.source!==frame\.contentWindow/);
- assert.match(motionSandbox,/ctx\.drawImage\(source,0,0\)/);
+ assert.match(motionSandbox,/frameCtx\.drawImage\(source,0,0\)/);
+ assert.match(motionSandbox,/motionRegions/);
+ assert.match(motionSandbox,/ctx\.clip\(\)/);
  assert.doesNotMatch(motionSandbox,/protectedDifference|MAX_PROTECTED_CHANGE|ناحیهٔ قفل‌شدهٔ سر و صورت/);
  assert.match(motionSandbox,/delta\.changed>MAX_CHANGE/);
+ assert.match(motionSandbox,/MAX_SEMANTIC_CHANGE/);
  assert.match(motionSandbox,/transitions<4/);
  assert.match(motionSandbox,/worker\.terminate\(\)/);
  const host=motionSandbox.slice(motionSandbox.indexOf('async function render('));
