@@ -8,7 +8,7 @@ const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
 const {initialFrameExample,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
@@ -60,6 +60,14 @@ test('generated code is passed only to original isolated sandbox and rendered as
  assert.match(sandbox,/event\.source!==frame\.contentWindow/);
 });
 
+test('planting motion is a staged physical process with a fixed garden and upright sapling',()=>{
+ const prompt='یک باغبان نهال کوچکی را در باغچه می‌کارد و به آن آب می‌دهد.';
+ assert.ok(plantingExample(prompt));
+ assert.ok(!plantingExample(sample));
+ const instruction=api().motionInstruction(prompt);
+ for(const phrase of ['0.16','0.34','0.54','0.72','گودال کاشت','ریشه پایین و ساقه رو به بالا','خاک اطراف ریشه','جریان پیوسته','فقط آبپاش، دست و جریان آب حرکت کنند','باغچه و دوربین ثابت بمانند'])assert.ok(instruction.includes(phrase),phrase);
+ assert.ok(instruction.length<11900);
+});
 test('motion uses one direct code request, complete source if it fits 1097 limit',async()=>{
  const motion='ctx.fillRect(progress*100,10,20,20);',calls=[];
  const {requestMotionCode}=api(async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,status:200,json:async()=>({success:true,reply:motion})}});
