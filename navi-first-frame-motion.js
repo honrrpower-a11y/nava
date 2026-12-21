@@ -7,7 +7,7 @@
 (function(root){
 'use strict';
 const SIZE=1000,PREVIEW_SIZE=640,FRAME_COUNT=24,DURATION_MS=4000;
-const MAX_CHANGE=.35,MIN_CHANGE=.0008,MIN_TRANSITION=.0004;
+const MAX_CHANGE=.35,MAX_SEMANTIC_CHANGE=.10,MIN_CHANGE=.0008,MIN_TRANSITION=.0004;
 function motionWorker(){
  'use strict';
  const transmit=self.postMessage.bind(self);
@@ -127,8 +127,8 @@ async function render(code,base,onProgress,options){
     }
     try{
      checkCtx.clearRect(0,0,PREVIEW_SIZE,PREVIEW_SIZE);checkCtx.drawImage(bitmap,0,0);
-     const next=samplePixels(checkCtx),delta=difference(reference,next);
-     if(delta.changed>MAX_CHANGE||delta.erased>.01)throw Error('کد حرکت بخش زیادی از تصویر ثابت را تغییر داده است؛ تصویر پایه دست‌نخورده ماند.');
+     const next=samplePixels(checkCtx),delta=difference(reference,next),maxAllowedChange=Array.isArray(motionRegions)&&motionRegions.length?MAX_SEMANTIC_CHANGE:MAX_CHANGE;
+     if(delta.changed>MAX_CHANGE||delta.changed>maxAllowedChange||delta.erased>.01)throw Error('کد حرکت بخش زیادی از تصویر ثابت یا ناحیهٔ کاری را تغییر داده است؛ تصویر پایه دست‌نخورده ماند.');
      maxDelta=Math.max(maxDelta,delta.changed);
      if(difference(previous,next).changed>=MIN_TRANSITION)transitions++;
      previous=next;frames.push(bitmap);onProgress?.(d.index,FRAME_COUNT);
