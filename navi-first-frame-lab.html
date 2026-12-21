@@ -68,6 +68,7 @@ function initialFrameExample(prompt){
  const p=String(prompt||'').trim().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c\u200d،.!؟]/g,'');
  return /^(?:یک)?آشپزدرحالدرستکردننیمرو(?:است)?$/.test(p);
 }
+let humanIdentityCounter=0;
 function humanActorForPrompt(prompt){
  const raw=String(prompt||'').trim(),p=raw.replace(/[يى]/g,'ی').replace(/ك/g,'ک').toLowerCase();
  const role=/آشپز|سرآشپز|chef|cook/.test(p)?'chef':/باغبان|کشاورز|garden|farmer/.test(p)?'gardener':/مکانیک|تعمیرکار|mechanic|repair/.test(p)?'mechanic':/پزشک|دکتر|doctor/.test(p)?'doctor':/ورزشکار|athlete/.test(p)?'athlete':'human';
@@ -84,13 +85,15 @@ function humanActorForPrompt(prompt){
   {skinColor:'#f0c7a8',hairColor:'#38251e',shirtColor:'#b77936',pantsColor:'#374151'},
   {skinColor:'#bd8061',hairColor:'#a1a1aa',shirtColor:'#64748b',pantsColor:'#334155'}
  ];
- const palette=pick(palettes),hairStyle=pick(gender==='female'?['long','ponytail','bun','wavy','curly']:['short','wavy','curly','spiky','receding']);
+ const identityIndex=humanIdentityCounter++;
+ const palette=palettes[identityIndex%palettes.length],hairChoices=gender==='female'?['long','ponytail','bun','wavy','curly']:['short','wavy','curly','spiky','receding'];
+ const hairStyle=hairChoices[(identityIndex+Math.floor(Math.random()*hairChoices.length))%hairChoices.length];
  const actor={
   label:role==='chef'?'آشپز':role==='gardener'?'باغبان':role==='mechanic'?'مکانیک':role==='doctor'?'پزشک':role==='athlete'?'ورزشکار':'شخصیت',
   age:pick(['adult','adult','young','older']),gender,faceShape:pick(['oval','round','angular','long']),
   noseStyle:pick(['small','straight','broad']),browStyle:pick(['normal','thin','arched','bushy']),
   mouthStyle:pick(['normal','small','wide']),height:pick([.94,1,1.04,1.08]),weight:pick([.9,1,1.08,1.14]),
-  profile:'front',mood:pick(['friendly','focused','neutral','happy']),eyeStyle:pick(['normal','big','narrow']),
+  profile:'front',pose:'stand',mood:pick(['friendly','focused','neutral','happy']),eyeStyle:pick(['normal','big','narrow']),
   hairStyle, ...palette,glasses:role==='doctor'||(Math.random()<.22),
   hat:role==='chef'||role==='mechanic'||Math.random()<.12,
   hatStyle:role==='chef'?'chef':role==='mechanic'?'cap':'cap',
