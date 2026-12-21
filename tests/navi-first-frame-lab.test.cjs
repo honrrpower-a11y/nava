@@ -121,7 +121,7 @@ test('motion response cannot be JSON, disallowed code or code without progress',
 });
 test('original base remains locked when motion fails; no host eval and worker is opaque',()=>{
  new Function(motionSandbox);
- assert.match(main,/Object\.freeze\(\{canvas:candidate,prompt,code\}\)/);
+ assert.match(main,/Object\.freeze\(\{canvas:candidate,prompt,code,protectedRects:humanMotionProtection\(human\)\}\)/);
  assert.match(main,/NavaFirstFrameMotion\.render\(code,locked\.canvas/);
  assert.match(main,/clearMotion\(\);setMotionStatus\(error/);
  assert.match(motionSandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
