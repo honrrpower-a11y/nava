@@ -2117,6 +2117,11 @@
     const brief=(userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.")+"";
     if(scenes.length&&!naviVideoAnalysisReady){result.textContent="ابتدا صبر کن تحلیل همه عکس‌ها کامل شود؛ اگر تحلیلی ناموفق بود عکس مشخص‌شده را دوباره انتخاب کن.";return;}
     const imageNames=scenes.map((scene,i)=>(i+1)+". "+String(scene.file?.name||("تصویر "+(i+1))).slice(0,120)+"\n"+String(scene.analysis?.report||"تحلیل محلی در دسترس نیست.").slice(0,900));
+    // Bound user-authored text and descriptive metadata independently. The actual
+    // analyzed image objects are still attached below without alteration.
+    const briefForNavi=String(brief||"").slice(0,7000);
+    const imageBriefForNavi=imageNames.slice(0,12).map((item)=>item.slice(0,420)).join(" | ").slice(0,5200)
+      +(imageNames.length>12?" | "+(imageNames.length-12)+" تصویر دیگر نیز به‌صورت پیوست کامل ارسال شده‌اند.":"");
     const selectedMusicFile=musicFile;
     const musicInfo=selectedMusicFile?selectedMusicFile.name+" ("+selectedMusicFile.type+")":"انتخاب نشده";
     const first=storyCards()[0],gallery=first?.querySelector("[data-story-image-gallery]");
@@ -2141,7 +2146,7 @@
       "نقش: کارگردان خلاق و طراح موشن‌گرافیک. فقط JSON معتبر با schema=nava.video.scene-plan.v1 برگردان؛ بدون Markdown یا توضیح بیرون JSON.",
       "ابتدا بریف را از درخواست کاربر استخراج کن: title، purpose، audience، keyMessage، narrative و contentOutline. سپس تمام نکته‌های لازم را در متن صحنه‌ها پوشش بده؛ موضوع را با عنوان عمومی جایگزین نکن.",
       "اگر درخواست آموزشی/مرحله‌ای است، ترتیب مراحل، ابزار و مواد، مقدارها، زمان یا نشانه تشخیص، نکته کاربردی و خطاهای رایجِ مرتبط را دقیق بیان کن. هر صحنه آموزشی دست‌کم دو لایه مستقل داشته باشد: دستور اجرایی و توضیح کوتاه. اطلاعات را برای کوتاه‌کردن حذف نکن.",
-      "درخواست کاربر مرجع اصلی است: " + brief,
+      "درخواست کاربر مرجع اصلی است: " + briefForNavi,
       "سبک: " + (videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto),
       "نمونه مرجع: " + String(referenceSummary||"ندارد").slice(0,900) + " فقط سبک، رنگ، قاب‌بندی و ریتم را استخراج کن؛ محتوا را کپی نکن.",
       "عکس‌های پیوست‌شده را واقعاً بررسی کن. برای هر عکس سوژه‌ها، اشیا، محیط و ترکیب‌بندی را تشخیص بده؛ سپس روایت و ترتیب مناسب را بساز. از تمام عکس‌های انتخاب‌شده حداقل یک‌بار استفاده کن. نام فایل فقط سرنخ است و جزئیات نامعلوم را جعل نکن.",
@@ -2152,7 +2157,7 @@
       "عناصر هر صحنه را به نقش‌های hero|support|environment|text-safe تقسیم کن. فقط یک hero اصلی؛ support نزدیک محل کنش و کوچک‌تر؛ environment عقب‌تر و کم‌کنتراست؛ text-safe فضای واقعی کم‌جزئیات. این نقش‌ها را برای هر صحنه از نو تعیین کن.",
       "برای هر عکس/عنصر، حرکت و افکت صوتی متناسب با لحظه انتخاب کن؛ افکت تکراری بی‌دلیل نده. imageSound فقط از none|page-turn|whoosh|shutter|sparkle|impact|click|chime|rustle|pop|type|notification|alert|computer|web|virtual|social|ai|robot|network|message|glitch باشد. اگر کاربر افکت را حذف نکرده، none انتخاب نکن. imageSoundDelay و imageSoundReason را ثبت کن.",
       "مدت: " + durationDirection,
-      "عکس‌های انتخاب‌شده: " + (imageNames.length?imageNames.join(" | "):"هیچ عکس واقعی انتخاب نشده؛ کلیپ متن‌محور است."),
+      "عکس‌های انتخاب‌شده: " + (imageNames.length?imageBriefForNavi:"هیچ عکس واقعی انتخاب نشده؛ کلیپ متن‌محور است."),
       "موسیقی: " + musicInfo,
       "قواعد خروجی: یک JSON با schema دقیق nava.video.scene-plan.v1؛ format=portrait|landscape؛ textPersistence=keep|replace؛ contentMode=text|image|mixed. اگر contentMode=image است لایه متن نداشته باشد؛ اگر text است images=[]؛ اگر mixed است دست‌کم عکس یا متن لازم است. شماره عکس‌ها صحیح و بین ۱ تا " + scenes.length + " باشند و همه عکس‌ها حداقل یک‌بار استفاده شوند.",
       "creativeBrief شامل title,purpose,audience,keyMessage,narrative,visualDirection,graphicDirection,typographyDirection,contentOutline باشد. briefInterpretation شامل copyMode,verbatimText,requiredContent,productionDirectives باشد. هر scene شامل duration,images,contentMode,artDirection,photoTreatment,accentColor,graphicReason,layout,photoMotion,imageSound,imageSoundDelay,imageSoundReason,transition,photoScale,photoY,photoSpread,background,backgroundColor,graphicElements,frame,layers باشد.",
