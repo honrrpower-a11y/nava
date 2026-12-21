@@ -52,6 +52,8 @@ async function main(){
   `});
   await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/navi-first-frame-lab.html'});
   await waitFor(()=>ev('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox && !!window.NavaFirstFrameMotion'));
+  const vehiclePixels=await ev(`(async()=>{const c=document.createElement('canvas');c.width=c.height=1000;await window.NavaCanvasCodeSandbox.render('ctx.fillStyle="#e8dfcd";ctx.fillRect(0,0,1000,1000);placeSceneVehicle("navi-vehicle-1");',c,{actorLayering:true,vehicleEntities:[{id:'navi-vehicle-1',bounds:{x:70,y:470,width:700,height:380},color:'#3d7188'}]});const x=c.getContext('2d');return {body:Array.from(x.getImageData(400,650,1,1).data),wheel:Array.from(x.getImageData(234,800,1,1).data),image:c.toDataURL('image/png').length};})()`);
+  assert.ok(vehiclePixels.image>10000);assert.ok(vehiclePixels.body[2]>40&&vehiclePixels.body[2]>vehiclePixels.body[0]);assert.ok(vehiclePixels.wheel[0]<90&&vehiclePixels.wheel[1]<110,'vehicle wheel must be visible and grounded');
   const run=async (reply,prompt='آشپز در حال درست کردن نیمرو')=>{
    await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#storyPrompt').value=${JSON.stringify(prompt)};document.querySelector('#buildStoryboard').click()})()`);
    await waitFor(()=>ev("!document.querySelector('#buildStoryboard').disabled"),25000);
