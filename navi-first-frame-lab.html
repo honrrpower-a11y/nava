@@ -111,7 +111,7 @@ function humanMotionProtection(human){
  if(!human||!human.box)return [];
  const b=human.box;
  // Protect the upper head/face zone plus a margin for static tools beside it.
- return [{x:b.x+b.width*.18,y:b.y+b.height*.18,width:b.width*.64,height:b.height*.25}];
+ return [{x:b.x+b.width*.18,y:b.y,width:b.width*.64,height:b.height*.36}];
 }
 function initialCanvasInstruction(prompt){
  return [
