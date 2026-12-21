@@ -303,11 +303,17 @@ function extractSpatialReview(value,depth=0){
 function normalizeStoryboardCandidate(value){
  if(!value||typeof value!=='object'||Array.isArray(value))return value;
  let scenes=value.scenes;
+ // Deterministic format aliases only: do not synthesize missing scene content.
+ if(scenes===undefined){
+  for(const alias of ['sceneList','storyboardScenes','shots'])if(value[alias]!==undefined){scenes=value[alias];break;}
+ }
+ if(scenes===undefined&&value.scene&&typeof value.scene==='object')scenes=[value.scene];
  if(typeof scenes==='string'){
   try{scenes=JSON.parse(scenes)}catch(_){}
  }
  if(scenes&&!Array.isArray(scenes)&&typeof scenes==='object'){
-  scenes=Object.entries(scenes).map(([key,scene])=>scene&&typeof scene==='object'&&!Array.isArray(scene)?{...scene,id:typeof scene.id==='string'&&scene.id.trim()?scene.id:key}:scene);
+  if(Array.isArray(scenes.items))scenes=scenes.items;
+  else scenes=Object.entries(scenes).map(([key,scene])=>scene&&typeof scene==='object'&&!Array.isArray(scene)?{...scene,id:typeof scene.id==='string'&&scene.id.trim()?scene.id:key}:scene);
  }
  return scenes!==value.scenes?{...value,scenes}:value;
 }
@@ -365,5 +371,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.4',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,mergeSpatialPatch,extractStoryboard,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.5',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,mergeSpatialPatch,extractStoryboard,validateSpatialReview});
 })(window);
