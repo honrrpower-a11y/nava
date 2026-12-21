@@ -99,3 +99,12 @@ test('original base remains locked when motion fails; no host eval and worker is
  const host=motionSandbox.slice(motionSandbox.indexOf('async function render('));
  assert.doesNotMatch(host,/new Function\s*\(|\beval\s*\(/);
 });
+test('motion worker startup safely shadows getter-only network/storage capabilities',()=>{
+ const workerFn=motionSandbox.slice(motionSandbox.indexOf('function motionWorker()'),motionSandbox.indexOf('function frameBootstrap('));
+ const proto={};
+ for(const name of ['indexedDB','caches'])Object.defineProperty(proto,name,{get(){throw Error('opaque origin must not access storage')}});
+ const self=Object.assign(Object.create(proto),{postMessage(){},fetch(){},XMLHttpRequest(){}});
+ require('node:vm').runInNewContext(workerFn+';motionWorker();',{self});
+ for(const name of ['fetch','indexedDB','caches','XMLHttpRequest','Worker'])assert.equal(self[name],undefined,name);
+ assert.equal(typeof self.onmessage,'function');
+});

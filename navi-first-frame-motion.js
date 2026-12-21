@@ -12,9 +12,12 @@ function motionWorker(){
  'use strict';
  const transmit=self.postMessage.bind(self);
  // The CSP on the opaque iframe also applies to the blob worker.
- self.fetch=undefined;self.XMLHttpRequest=undefined;self.WebSocket=undefined;
- self.EventSource=undefined;self.importScripts=undefined;self.indexedDB=undefined;
- self.caches=undefined;self.BroadcastChannel=undefined;
+ // Some WorkerGlobalScope properties (for example caches and indexedDB)
+ // are getter-only. In strict mode assigning to them aborts startup.
+ // Shadow each capability with an own, non-writable property instead.
+ for(const name of ['fetch','XMLHttpRequest','WebSocket','EventSource','importScripts','indexedDB','caches','BroadcastChannel','WebTransport','Worker','SharedWorker']){
+  Object.defineProperty(self,name,{value:undefined,writable:false,configurable:false});
+ }
  self.onmessage=function(event){
   const {code,source,key,size,previewSize,frameCount}=event.data;
   try{
@@ -55,7 +58,7 @@ function frameBootstrap(nonce,workerCode){
    else if(d.type==='done'){send('navi-lab-motion-done');dispose()}
    else if(d.type==='error'){send('navi-lab-motion-error',{message:d.message});dispose()}
   };
-  worker.onerror=()=>{send('navi-lab-motion-error',{message:'اجرای ایزوله کد حرکت ناموفق بود.'});dispose()};
+  worker.onerror=event=>{send('navi-lab-motion-error',{message:'اجرای ایزوله کد حرکت ناموفق بود: '+String(event.message||'Worker error').slice(0,200)});dispose()};
   addEventListener('message',event=>{
    if(event.source!==parent||event.data?.nonce!==nonce||!worker)return;
    try{
