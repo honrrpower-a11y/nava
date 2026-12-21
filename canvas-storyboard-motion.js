@@ -141,7 +141,7 @@ function validateProcess(story){
   if(value===null)return null;
   if(!nonempty(value))fail('support باید نام دقیق یک actor/input یا null باشد: '+owner);
   const k=key(value);
-  if(forbiddenSupport.test(k)||/(دست|انگشت|بازو|مچ|hand|finger|arm|wrist)/i.test(String(value)))fail('عضو بدن نمی‌تواند support مستقل باشد؛ رابطه واقعی را با نام actor یا input ثبت کن: '+owner+' ← '+value);
+  if(forbiddenSupport.test(k))fail('عضو بدن نمی‌تواند support مستقل باشد؛ رابطه واقعی را با نام actor یا input ثبت کن: '+owner+' ← '+value);
   if(!actors.has(k)&&!inputs.has(k))fail('support به actor یا input معتبر ارجاع نمی‌دهد: '+owner+' ← '+value);
   if(k===key(owner))fail('یک جزء نمی‌تواند تکیه‌گاه خودش باشد: '+owner);
   return k;
