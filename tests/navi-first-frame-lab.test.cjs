@@ -42,7 +42,7 @@ test('human head and nearby fixed tools receive a deterministic protected region
  const human=humanActorForPrompt('مکانیک در حال تعمیر خودرو');
  const rects=humanMotionProtection(human);
  assert.equal(rects.length,1);
- assert.deepEqual(rects[0],{x:347.4,y:247.2,width:275.2,height:197.5});
+ assert.deepEqual(rects[0],{x:347.4,y:105,width:275.2,height:284.4});
  assert.deepEqual(humanMotionProtection(null),[]);
 });
 test('human scene instruction delegates face and body to the shared character engine',()=>{
