@@ -107,12 +107,6 @@ function plantingExample(prompt){
  return /^(?:یک)?باغبان.*نهال.*میکارد.*آبمیدهد$/.test(p);
 }
 const cookingCriteria='اجاق گاز با ماهیتابه روی آن باید در فریم اول کاملاً خالی از تخم‌مرغ و نیمرو باشد؛ فقط روغن در آن دیده شود. تخم‌مرغ خام بیرون ماهیتابه و روی سطح کار قرار بگیرد. آشپز پشت اجاق و ظرف روغن نیز واضح باشند.';
-function humanMotionProtection(human){
- if(!human||!human.box)return [];
- const b=human.box;
- // Protect the upper head/face zone plus a margin for static tools beside it.
- return [{x:b.x+b.width*.18,y:b.y,width:b.width*.64,height:b.height*.36}];
-}
 function validateSceneInventory(raw){
  if(typeof raw!=='string')throw Error('NAVI فهرست اجزای تصویر را متنی تحویل نداد.');
  const value=raw.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:text|markdown)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
@@ -243,7 +237,7 @@ function setBusy(busy){
 }
 function showBase(candidate,prompt,code,human=null,inventory=''){
  const png=candidate.toDataURL('image/png');
- baseState=Object.freeze({canvas:candidate,prompt,code,protectedRects:humanMotionProtection(human)});
+ baseState=Object.freeze({canvas:candidate,prompt,code});
  preview.src=png;preview.hidden=false;output.hidden=false;
  download.href=png;download.hidden=false;
  criteria.textContent=inventory?'تحلیل موجودی و چیدمان NAVI:\n'+inventory:(initialFrameExample(prompt)?'معیار بررسی تصویر: '+cookingCriteria:'تصویر پایه وارد شده است؛ اجزا را بررسی کن.');
@@ -311,7 +305,7 @@ motionButton.addEventListener('click',async()=>{
   setMotionStatus('NAVI در حال نوشتن کد مستقیم حرکت روی تصویر قفل‌شده است...');
   const code=await requestMotionCode(locked,auth);
   setMotionStatus('در حال آماده‌سازی فریم‌های حرکت در محیط ایزوله...');
-  motionFrames=await window.NavaFirstFrameMotion.render(code,locked.canvas,(i,n)=>setMotionStatus('در حال ساخت فریم '+i+' از '+n+'...'),locked.protectedRects);
+  motionFrames=await window.NavaFirstFrameMotion.render(code,locked.canvas,(i,n)=>setMotionStatus('در حال ساخت فریم '+i+' از '+n+'...'));
   seek.max=String(motionFrames.length-1);motionResult.hidden=false;motionCodeView.textContent=code;drawMotionFrame(0);
   setMotionStatus('حرکت آمادهٔ بازبینی است؛ تصویر اولیه بدون تغییر باقی مانده.','good');
   playMotion();
