@@ -9,16 +9,27 @@ const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js')
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
 const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,humanMotionProtection,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
-const {initialFrameExample,plantingExample,humanActorForPrompt,humanMotionProtection,initialCanvasInstruction,validateDirectCanvasCode}=api();
+const {initialFrameExample,plantingExample,humanActorForPrompt,humanMotionProtection,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
 test('page script parses and loads the original still-image sandbox plus isolated motion lab',()=>{
  new Function(main);
  assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=2']);
 });
+test('NAVI analyzes a request-specific inventory before drawing',async()=>{
+ const inventory='موضوع و سوژه اصلی: لوازم سیاه‌قلم\\nفهرست کامل اقلام ضروری: مدادهای زغالی، کاغذ، پاک‌کن خمیری، محوکن، تراش\\nمحیط و سطوح: میز طراحی\\nچیدمان و روابط مکانی: همه اقلام مرتب روی میز\\nوضعیت آغازین: ابزارها آماده استفاده\\nموارد ممنوع: لیمو، خودرو و انسان نامرتبط';
+ assert.equal(validateSceneInventory(inventory),inventory);
+ assert.throws(()=>validateSceneInventory('{"schema":"nava.visual.scene-plan.v1"}'));
+ assert.throws(()=>validateSceneInventory('کم'));
+ const calls=[];const {requestSceneInventory}=api(async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,status:200,json:async()=>({success:true,reply:inventory})}});
+ assert.equal(await requestSceneInventory('لوازم مورد نیاز سیاه قلم','fixture-secret'),inventory);
+ assert.equal(calls.length,1);const body=calls[0];assert.equal(body.canvasCode,false);assert.equal(body.isolatedContext,true);assert.equal(body.saveToMemory,false);assert.ok(body.message.includes('فهرست کامل اقلام ضروری'));assert.ok(body.message.includes('قلم نامرتبط'));assert.ok(!JSON.stringify(body).includes('fixture-secret'));
+});
 test('instructions specify one still frame with all initial inventory and cook depth',()=>{
  assert.ok(initialFrameExample(sample));
- const prompt=initialCanvasInstruction(sample);
+ const inventory='فهرست کامل اقلام ضروری: اجاق، ماهیتابه، تخم‌مرغ خام، روغن';
+ const prompt=initialCanvasInstruction(sample,inventory);
+ assert.ok(prompt.includes(inventory));assert.ok(prompt.includes('تحلیل مصوب موجودی و چیدمان NAVI را دقیقاً اجرا کن'));assert.ok(prompt.includes('قلم نامرتبط اضافه نکن'));
  for(const phrase of ['آشپز پشت اجاق','اجاق گاز','ماهیتابه','تخم‌مرغ','روغن','پیش‌زمینه','فقط تصویر آغازین','JavaScript خام','بدون JSON','محصول نهایی یا حرکت نساز'])assert.ok(prompt.includes(phrase),phrase);
  for(const phrase of ['کاملاً خالی از تخم‌مرغ و نیمرو','فقط روغن','تخم‌مرغ خام را کنار آن روی سطح کار','زرده، سفیده، نیمروی پخته'])assert.ok(prompt.includes(phrase),phrase);
  assert.ok(initialFrameExample('یک آشپز در حال درست کردن نیمرو است.'));
@@ -60,12 +71,13 @@ test('reject structured replies, empty/oversize text, HTML and disallowed API',(
 });
 test('single request uses existing canvas-code route; no maps or token in model input',async()=>{
  const calls=[];const {requestDirectCode}=api(async (url,options)=>{calls.push({url,options});return {ok:true,status:200,json:async()=>({success:true,reply:raw})}});
- assert.equal(await requestDirectCode(sample,'fixture-secret'),raw);
+ const inventory='فهرست کامل اقلام ضروری: اجاق، ماهیتابه، تخم‌مرغ خام، روغن';
+ assert.equal(await requestDirectCode(sample,'fixture-secret',inventory),raw);
  assert.equal(calls.length,1);
  const {url,options}=calls[0];assert.equal(url,'https://nava-music-api.honrrpower.workers.dev/navi-chat');assert.equal(options.headers.Authorization,'Bearer fixture-secret');
  assert.ok(!options.body.includes('fixture-secret'));
  const b=JSON.parse(options.body);assert.deepEqual(Object.keys(b).sort(),['message','page','canvasCode','canvasLayer','isolatedContext','history','saveToMemory'].sort());
- assert.equal(b.page,'graphicDesignPage');assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.isolatedContext,true);assert.deepEqual(b.history,[]);assert.equal(b.saveToMemory,false);assert.ok(b.message.includes(sample));
+ assert.equal(b.page,'graphicDesignPage');assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.isolatedContext,true);assert.deepEqual(b.history,[]);assert.equal(b.saveToMemory,false);assert.ok(b.message.includes(sample));assert.ok(b.message.includes(inventory));
 });
 test('server/schema/authorization errors surface without retry',async()=>{
  let count=0;const {requestDirectCode}=api(async()=>{count++;return {ok:true,status:200,json:async()=>({success:true,reply:'{"schema":"nava.visual.scene-plan.v1"}'})}});
