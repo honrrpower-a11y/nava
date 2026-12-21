@@ -13,7 +13,8 @@ const shapes=[
  ['pan','#a900b5',415,440,185,72],
  ['oil','#00bbaa',212,365,73,138]
 ];
-const raw=shapes.map(([,color,x,y,w,h])=>'ctx.fillStyle='+JSON.stringify(color)+';ctx.fillRect('+[x,y,w,h].join(',')+');').join('\n')+'\nplaceSceneActor("navi-human-1");';
+const drawShape=(item)=>{const [,color,x,y,w,h]=item;return 'ctx.fillStyle='+JSON.stringify(color)+';ctx.fillRect('+[x,y,w,h].join(',')+');';};
+const raw=shapes.slice(0,2).map(drawShape).join('\\n')+'\\nplaceSceneActor("navi-human-1");\\n'+shapes.slice(2).map(drawShape).join('\\n');
 // Distinct movement of the egg over the background to the pan. This is
 // a pixel-level fixture, not a claim that a real provider understands motion.
 const motionRaw=[
