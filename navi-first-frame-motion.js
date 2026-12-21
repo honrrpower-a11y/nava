@@ -19,22 +19,25 @@ function motionWorker(){
   Object.defineProperty(self,name,{value:undefined,writable:false,configurable:false});
  }
  self.onmessage=function(event){
-  const {code,source,key,size,previewSize,frameCount}=event.data;
+  const {code,source,key,size,previewSize,frameCount,motionRegions}=event.data;
   try{
    if(typeof code!=='string'||code.length>28000||!source||
       size!==1000||previewSize!==640||frameCount!==24)throw Error('ورودی اجرای حرکت معتبر نیست.');
    const draw=new Function('ctx','canvas','width','height','progress','reference','"use strict";\n'+code);
    // Each sample is a fresh copy. No accumulated trails and no rendering
    // over the original picture; reference itself is a disposable copy.
-   const canvas=new OffscreenCanvas(size,size),reference=new OffscreenCanvas(size,size),preview=new OffscreenCanvas(previewSize,previewSize);
+   const canvas=new OffscreenCanvas(size,size),reference=new OffscreenCanvas(size,size),frameCanvas=new OffscreenCanvas(size,size),preview=new OffscreenCanvas(previewSize,previewSize);
+   if(motionRegions!==undefined&&(!Array.isArray(motionRegions)||motionRegions.length>16||motionRegions.some(poly=>!Array.isArray(poly)||poly.length<3||poly.length>24||poly.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.y<0||p.x>size||p.y>size))))throw Error("ناحیه‌های مجاز حرکت معتبر نیستند.");
    for(let index=1;index<=frameCount;index++){
-    canvas.width=canvas.height=size;reference.width=reference.height=size;
+    canvas.width=canvas.height=size;reference.width=reference.height=size;frameCanvas.width=frameCanvas.height=size;
     const ctx=canvas.getContext('2d'),refCtx=reference.getContext('2d');
-    ctx.drawImage(source,0,0);refCtx.drawImage(source,0,0);
-    draw(ctx,canvas,size,size,index/frameCount,reference);
+    refCtx.drawImage(source,0,0);
+    ctx.save();if(Array.isArray(motionRegions)&&motionRegions.length){ctx.beginPath();for(const poly of motionRegions){ctx.moveTo(poly[0].x,poly[0].y);for(let p=1;p<poly.length;p++)ctx.lineTo(poly[p].x,poly[p].y);ctx.closePath();}ctx.clip();}
+    draw(ctx,canvas,size,size,index/frameCount,reference);ctx.restore();
     if(canvas.width!==size||canvas.height!==size)throw Error('اندازه تصویر در کد حرکت تغییر کرد.');
+    const frameCtx=frameCanvas.getContext('2d');frameCtx.drawImage(source,0,0);frameCtx.drawImage(canvas,0,0);
     const out=preview.getContext('2d');out.clearRect(0,0,previewSize,previewSize);
-    out.drawImage(canvas,0,0,previewSize,previewSize);
+    out.drawImage(frameCanvas,0,0,previewSize,previewSize);
     const bitmap=preview.transferToImageBitmap();
     transmit({key,type:'frame',index,bitmap},[bitmap]);
    }
@@ -62,7 +65,7 @@ function frameBootstrap(nonce,workerCode){
   addEventListener('message',event=>{
    if(event.source!==parent||event.data?.nonce!==nonce||!worker)return;
    try{
-    const d=event.data;worker.postMessage({code:d.code,source:d.source,key:jobKey,size:d.size,previewSize:d.previewSize,frameCount:d.frameCount},[d.source]);
+    const d=event.data;worker.postMessage({code:d.code,source:d.source,key:jobKey,size:d.size,previewSize:d.previewSize,frameCount:d.frameCount,motionRegions:d.motionRegions},[d.source]);
    }catch(_){send('navi-lab-motion-error',{message:'ارسال تصویر به موتور ایزوله ناموفق بود.'});dispose()}
   },{once:true});
   timer=setTimeout(()=>{if(worker){send('navi-lab-motion-error',{message:'زمان اجرای کد حرکت بیش از حد مجاز شد.'});dispose()}},18000);
@@ -90,7 +93,8 @@ function difference(a,b){
  return {changed:changed/(a.length/4),erased:erased/(a.length/4)};
 }
 function closeFrames(frames){for(const b of frames||[]){try{b.close()}catch(_){}}}
-async function render(code,base,onProgress){
+async function render(code,base,onProgress,options){
+ options=options||{};const motionRegions=options.motionRegions;
  if(typeof code!=='string'||!code.trim()||code.length>28000||!base||base.width!==SIZE||base.height!==SIZE)throw Error('تصویر پایه یا کد حرکت معتبر نیست.');
  if(typeof root.Worker==='undefined'||typeof root.OffscreenCanvas==='undefined'||typeof root.createImageBitmap!=='function')throw Error('مرورگر از اجرای ایزوله حرکت پشتیبانی نمی‌کند.');
  const nonce=Array.from(root.crypto.getRandomValues(new Uint32Array(4))).join('-'),source=await root.createImageBitmap(base);
@@ -136,7 +140,7 @@ async function render(code,base,onProgress){
    }
   }
   root.addEventListener('message',onMessage);
-  frame.onload=()=>{try{frame.contentWindow.postMessage({nonce,code,source,size:SIZE,previewSize:PREVIEW_SIZE,frameCount:FRAME_COUNT},'*',[source]);transferred=true}catch(error){finish(error)}};
+  frame.onload=()=>{try{frame.contentWindow.postMessage({nonce,code,source,size:SIZE,previewSize:PREVIEW_SIZE,frameCount:FRAME_COUNT,motionRegions},'*',[source]);transferred=true}catch(error){finish(error)}};
   timer=root.setTimeout(()=>finish(Error('زمان اجرای حرکت به پایان رسید.')),21000);
   frame.srcdoc=doc;root.document.body.appendChild(frame);
  });
