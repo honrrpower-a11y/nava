@@ -112,7 +112,7 @@ async function main(){
   // Foreground prop motion near the character's face must not be rejected by a guessed rectangular pixel lock.
   const foreground=await runMotion('ctx.fillStyle="#ff0000";ctx.fillRect(400+progress*100,300,70,70);const t=progress;');
   assert.ok(foreground.good&&foreground.visible,JSON.stringify(foreground)+' '+errors.join('; '));
-  assert.ok(foreground.same&&foreground.downloadSame&&foreground.baseVisible);assert.equal(foreground.code,'');
+  assert.ok(foreground.same&&foreground.downloadSame&&foreground.baseVisible);assert.equal(foreground.code,'ctx.fillStyle="#ff0000";ctx.fillRect(400+progress*100,300,70,70);const t=progress;');
   // Existing PNG can be imported without a generation API call. Motion
   // then uses the existing JPEG attachment path, not a new still image.
   await ev(`(async()=>{const image=document.querySelector('#storyboardBasePreview');await image.decode();const c=document.createElement('canvas');c.width=c.height=1000;c.getContext('2d').drawImage(image,0,0);
