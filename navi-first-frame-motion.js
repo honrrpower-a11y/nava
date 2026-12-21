@@ -7,7 +7,7 @@
 (function(root){
 'use strict';
 const SIZE=1000,PREVIEW_SIZE=640,FRAME_COUNT=24,DURATION_MS=4000;
-const MAX_CHANGE=.35,MIN_CHANGE=.0008,MIN_TRANSITION=.0004;
+const MAX_CHANGE=.35,MIN_CHANGE=.0008,MIN_TRANSITION=.0004,MAX_PROTECTED_CHANGE=.0003;
 function motionWorker(){
  'use strict';
  const transmit=self.postMessage.bind(self);
@@ -89,8 +89,21 @@ function difference(a,b){
  }
  return {changed:changed/(a.length/4),erased:erased/(a.length/4)};
 }
+function protectedDifference(a,b,rects){
+ if(!Array.isArray(rects)||!rects.length)return {changed:0,total:0,ratio:0};
+ if(rects.length>16||rects.some(r=>!r||![r.x,r.y,r.width,r.height].every(Number.isFinite)||r.x<0||r.y<0||r.width<=0||r.height<=0||r.x+r.width>SIZE||r.y+r.height>SIZE))throw Error('محدودهٔ قفل‌شده معتبر نیست.');
+ let changed=0,total=0;
+ const grid=PREVIEW_SIZE/4;
+ for(let gy=0;gy<grid;gy++)for(let gx=0;gx<grid;gx++){
+  const x=(gx*4+2)/PREVIEW_SIZE*SIZE,y=(gy*4+2)/PREVIEW_SIZE*SIZE;
+  if(!rects.some(r=>x>=r.x&&x<=r.x+r.width&&y>=r.y&&y<=r.y+r.height))continue;
+  const i=(gy*grid+gx)*4;total++;
+  if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])+Math.abs(a[i+3]-b[i+3])>36)changed++;
+ }
+ return {changed,total,ratio:total?changed/total:0};
+}
 function closeFrames(frames){for(const b of frames||[]){try{b.close()}catch(_){}}}
-async function render(code,base,onProgress){
+async function render(code,base,onProgress,protectedRects=[]){
  if(typeof code!=='string'||!code.trim()||code.length>28000||!base||base.width!==SIZE||base.height!==SIZE)throw Error('تصویر پایه یا کد حرکت معتبر نیست.');
  if(typeof root.Worker==='undefined'||typeof root.OffscreenCanvas==='undefined'||typeof root.createImageBitmap!=='function')throw Error('مرورگر از اجرای ایزوله حرکت پشتیبانی نمی‌کند.');
  const nonce=Array.from(root.crypto.getRandomValues(new Uint32Array(4))).join('-'),source=await root.createImageBitmap(base);
@@ -123,7 +136,8 @@ async function render(code,base,onProgress){
     }
     try{
      checkCtx.clearRect(0,0,PREVIEW_SIZE,PREVIEW_SIZE);checkCtx.drawImage(bitmap,0,0);
-     const next=samplePixels(checkCtx),delta=difference(reference,next);
+     const next=samplePixels(checkCtx),delta=difference(reference,next),fixed=protectedDifference(reference,next,protectedRects);
+     if(fixed.total&&fixed.ratio>MAX_PROTECTED_CHANGE)throw Error('ناحیهٔ قفل‌شدهٔ سر و صورت یا ابزارهای ثابت نزدیک آن تغییر کرده است؛ حرکت رد شد و تصویر پایه حفظ شد.');
      if(delta.changed>MAX_CHANGE||delta.erased>.01)throw Error('کد حرکت بخش زیادی از تصویر ثابت را تغییر داده است؛ تصویر پایه دست‌نخورده ماند.');
      maxDelta=Math.max(maxDelta,delta.changed);
      if(difference(previous,next).changed>=MIN_TRANSITION)transitions++;
@@ -141,5 +155,5 @@ async function render(code,base,onProgress){
   frame.srcdoc=doc;root.document.body.appendChild(frame);
  });
 }
-root.NavaFirstFrameMotion=Object.freeze({render,closeFrames,FRAME_COUNT,DURATION_MS,PREVIEW_SIZE});
+root.NavaFirstFrameMotion=Object.freeze({render,closeFrames,FRAME_COUNT,DURATION_MS,PREVIEW_SIZE,protectedDifference});
 })(window);

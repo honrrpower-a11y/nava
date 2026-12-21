@@ -8,13 +8,13 @@ const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
-const {initialFrameExample,plantingExample,humanActorForPrompt,initialCanvasInstruction,validateDirectCanvasCode}=api();
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,humanMotionProtection,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
+const {initialFrameExample,plantingExample,humanActorForPrompt,humanMotionProtection,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
 test('page script parses and loads the original still-image sandbox plus isolated motion lab',()=>{
  new Function(main);
- assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=1']);
+ assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=2']);
 });
 test('instructions specify one still frame with all initial inventory and cook depth',()=>{
  assert.ok(initialFrameExample(sample));
@@ -37,6 +37,13 @@ test('human prompts receive a fresh Character & Whiteboard identity; non-human p
  const old=Math.random;Math.random=()=>.1;
  try{const a=humanActorForPrompt('شخصی در حال قدم زدن');const b=humanActorForPrompt('شخصی در حال قدم زدن');assert.notDeepEqual(a.actor,b.actor);assert.notEqual(a.actor.hairColor,b.actor.hairColor);}
  finally{Math.random=old;}
+});
+test('human head and nearby fixed tools receive a deterministic protected region',()=>{
+ const human=humanActorForPrompt('مکانیک در حال تعمیر خودرو');
+ const rects=humanMotionProtection(human);
+ assert.equal(rects.length,1);
+ assert.deepEqual(rects[0],{x:347.4,y:247.2,width:275.2,height:197.5});
+ assert.deepEqual(humanMotionProtection(null),[]);
 });
 test('human scene instruction delegates face and body to the shared character engine',()=>{
  const prompt=initialCanvasInstruction('آشپز در حال درست کردن نیمرو');
@@ -114,13 +121,15 @@ test('motion response cannot be JSON, disallowed code or code without progress',
 });
 test('original base remains locked when motion fails; no host eval and worker is opaque',()=>{
  new Function(motionSandbox);
- assert.match(main,/Object\.freeze\(\{canvas:candidate,prompt,code\}\)/);
+ assert.match(main,/Object\.freeze\(\{canvas:candidate,prompt,code,protectedRects:humanMotionProtection\(human\)\}\)/);
  assert.match(main,/NavaFirstFrameMotion\.render\(code,locked\.canvas/);
  assert.match(main,/clearMotion\(\);setMotionStatus\(error/);
  assert.match(motionSandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
  assert.match(motionSandbox,/connect-src \\'none\\'/);
  assert.match(motionSandbox,/event\.source!==frame\.contentWindow/);
  assert.match(motionSandbox,/ctx\.drawImage\(source,0,0\)/);
+ assert.match(motionSandbox,/protectedDifference\(reference,next,protectedRects\)/);
+ assert.match(motionSandbox,/fixed\.ratio>MAX_PROTECTED_CHANGE/);
  assert.match(motionSandbox,/delta\.changed>MAX_CHANGE/);
  assert.match(motionSandbox,/transitions<4/);
  assert.match(motionSandbox,/worker\.terminate\(\)/);
