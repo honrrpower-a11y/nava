@@ -42,11 +42,11 @@ async function main(){
   await call('Page.addScriptToEvaluateOnNewDocument',{source:`
    if(window===window.top){
     localStorage.setItem('nava_navi_session','fixture');localStorage.setItem('nava_navi_expiry',String(Date.now()+1e6));
-    window.requests=[];window.fixtureReply='';
+    window.requests=[];window.fixtureReply='';window.fixtureAnalysis='موضوع و سوژه اصلی: آشپز در حال آماده‌سازی نیمرو\\nفهرست کامل اقلام ضروری: آشپز، اجاق، ماهیتابه، تخم‌مرغ خام، روغن، سطح کار\\nمحیط و سطوح: آشپزخانه و پیشخوان\\nچیدمان و روابط مکانی: آشپز پشت اجاق، ماهیتابه روی شعله، تخم‌مرغ خام کنار ماهیتابه\\nوضعیت آغازین: ماهیتابه خالی از تخم‌مرغ و فقط دارای روغن\\nموارد ممنوع: لیمو و ابزار نامرتبط';
     window.fetch=async(url,opt)=>{
      if(!opt?.body)throw Error('unexpected network request');
-     window.requests.push({url,body:JSON.parse(opt.body),headers:opt.headers});
-     return {ok:true,status:200,json:async()=>({success:true,reply:window.fixtureReply})};
+     const body=JSON.parse(opt.body);window.requests.push({url,body,headers:opt.headers});
+     return {ok:true,status:200,json:async()=>({success:true,reply:body.canvasCode===false?window.fixtureAnalysis:window.fixtureReply})};
     };
    }
   `});
@@ -60,8 +60,9 @@ async function main(){
   const good=await run(raw);
   assert.ok(good.good&&good.visible&&good.download,JSON.stringify(good)+' '+errors.join('; '));
   assert.equal(good.href,'data:image/png;base64,');assert.equal(good.code,raw);
-  assert.equal(good.requests.length,1);const b=good.requests[0].body;
-  assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
+  assert.equal(good.requests.length,2);const analysis=good.requests[0].body,b=good.requests[1].body;
+  assert.equal(analysis.canvasCode,false);assert.ok(analysis.message.includes('PRE-DRAWING VISUAL INVENTORY'));
+  assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(b.message.includes('تحلیل مصوب موجودی و چیدمان NAVI را دقیقاً اجرا کن'));assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
   for(const [id,color] of shapes.filter(([id])=>!['background','counter','chef'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
   for(const [reply,expected,prompt] of [
    [JSON.stringify({schema:'nava.visual.scene-plan.v1'}),/کد مستقیم/],
@@ -72,7 +73,7 @@ async function main(){
    const bad=await run(reply,prompt);
    assert.ok(!bad.visible&&!bad.good&&!bad.download,JSON.stringify(bad));
    assert.equal(bad.code,'');assert.equal(bad.frames,0);
-   assert.equal(bad.requests.length,1);assert.match(bad.status,expected);
+   assert.equal(bad.requests.length,2);assert.equal(bad.requests[0].body.canvasCode,false);assert.equal(bad.requests[1].body.canvasCode,true);assert.match(bad.status,expected);
   }
   // Exercise the existing security boundary independently of the lab's text check.
   // Only test capability visibility; no real network or credentials are used.
@@ -81,7 +82,7 @@ async function main(){
   const locked=await run(raw);
   assert.ok(locked.good&&locked.visible);
   assert.equal(await ev("document.querySelector('#motionOutput').hidden"),false);
-  assert.equal(locked.requests.length,1); // motion never starts automatically
+  assert.equal(locked.requests.length,2);assert.equal(locked.requests[0].body.canvasCode,false);assert.equal(locked.requests[1].body.canvasCode,true); // motion never starts automatically
   await ev("window.fixtureBase=document.querySelector('#storyboardBasePreview').src");
   const runMotion=async reply=>{
    await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#buildMotion').click()})()`);

@@ -113,13 +113,35 @@ function humanMotionProtection(human){
  // Protect the upper head/face zone plus a margin for static tools beside it.
  return [{x:b.x+b.width*.18,y:b.y,width:b.width*.64,height:b.height*.36}];
 }
-function initialCanvasInstruction(prompt){
+function validateSceneInventory(raw){
+ if(typeof raw!=='string')throw Error('NAVI فهرست اجزای تصویر را متنی تحویل نداد.');
+ const value=raw.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:text|markdown)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
+ if(value.length<55||value.length>5200||/^\s*[\[{]/.test(value))throw Error('تحلیل NAVI خالی، بیش از حد طولانی یا به‌جای متن، ساختار JSON است.');
+ return value;
+}
+async function requestSceneInventory(prompt,auth){
+ const message=[
+  'NAVI — PRE-DRAWING VISUAL INVENTORY. پیش از رسم، درخواست کاربر را تحلیل کن و تصمیم نهایی طراحی را به زبان کوتاه و روشن ثبت کن. هنوز هیچ تصویر یا کد Canvas تولید نکن.',
+  'این تحلیل یک پرسش واقعی از خودت است: «برای نمایش کامل و درست همین درخواست، دقیقاً چه چیزهایی باید در تصویر وجود داشته باشد و هرکدام کجا قرار بگیرند؟» بر اساس معنای درخواست پاسخ بده، نه قالب ثابت و نه موضوعات قبلی.',
+  'پاسخ را فقط به صورت متن فارسی با این سرفصل‌ها بنویس: موضوع و سوژه اصلی؛ فهرست کامل اقلام ضروری و دلیل حضور هرکدام؛ محیط و سطوح/تکیه‌گاه‌ها؛ چیدمان و روابط مکانی؛ وضعیت آغازین؛ مواردی که نباید وارد تصویر شوند.',
+  'موجودی باید کامل اما دقیق باشد: همه ابزارها و مواد لازم برای خود درخواست را نام ببر؛ اگر درخواست فهرست یا مجموعه لوازم است، تمام اقلام متعارف و ضروری آن مجموعه را کامل و مرتب روی سطح مناسب بچین. اگر درخواست درباره انجام یک کار است، شخص/وسیله/هدف کار/محیط و ابزارهای واقعاً لازم را تشخیص بده. actor فقط وقتی اضافه شود که خود درخواست انسان یا حیوان را می‌طلبد؛ از افزودن انسان، حیوان، غذا، میوه، وسیله یا دکور نامرتبط خودداری کن.',
+  'برای هر قلم مشخص کن روی چه سطحی قرار می‌گیرد، در دست است، داخل چه محفظه‌ای است یا در چه عمقی قرار دارد. هیچ وسیله‌ای معلق، وارونه یا جلوی صورت/هدف اصلی نباشد. اجزای یک شیء را بی‌دلیل به چند شیء مستقل تبدیل نکن. وضعیت شروع را از نتیجه نهایی جدا کن؛ مثلاً مواد خام و ابزار آماده باشند، نه محصولی که هنوز ساخته نشده.',
+  'فقط نتیجهٔ فشردهٔ طراحی را بنویس؛ زنجیره فکر، توضیح عمومی، JSON، کد و Markdown ممنوع.',
+  'درخواست دقیق کاربر: '+String(prompt||'').slice(0,1800)
+ ].join('\n\n');
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+ let data;try{data=await response.json()}catch(_){throw Error('پاسخ تحلیل اولیه NAVI قابل خواندن نیست.')}
+ if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
+ if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI نتوانست موجودی اولیه تصویر را تحلیل کند.');
+ return validateSceneInventory(data.reply);
+}
+function initialCanvasInstruction(prompt,inventory=''){
  return [
   'NAVI — FIRST FRAME DIRECT CANVAS: فقط کد اجرایی JavaScript خام برای رسم یک تصویر ثابت کامل روی Canvas 2D با اندازه 1000×1000 تولید کن. بدون JSON، schema، نقشه، Markdown، HTML یا متن توضیحی. فقط بدنه کد؛ ctx، canvas، width و height از قبل آماده‌اند.',
-  'پیش از نوشتن کد، اجزای لازم برای کل فرایند را در ذهن خود شناسایی کن. فقط تصویر آغازین را بکش؛ تمام مواد اولیه، شخصیت‌ها، ابزار، ظروف و تجهیزات لازم حتی برای مراحل بعد، در وضعیت آغازین هم‌زمان قابل تشخیص باشند. محصول نهایی یا حرکت نساز.',
+  'فقط تصویر آغازین را بکش؛ تحلیل مصوب موجودی و چیدمان NAVI را دقیقاً اجرا کن؛ آن را به فهرست واقعی اشیاء تبدیل کن، هر قلم ضروری را یک‌بار رسم کن، قلم نامرتبط اضافه نکن و اگر چیزی در تحلیل با خود درخواست تناقض دارد، معنای صریح درخواست مقدم است. تمام اقلام لازم حتی اگر در مراحل بعد استفاده می‌شوند، از فریم اول در وضعیت آغازین و در جای آماده‌سازی درست دیده شوند؛ محصول نهایی یا حرکت نساز. تحلیل NAVI: '+String(inventory||'').slice(0,5200),
   'چیدمان را در یک پرسپکتیو سازگار طراحی کن. از پشت به جلو به ترتیب واقعی لایه‌ها رسم کن: محیط، شخصیت‌ها یا اقلام عقب، سپس ابزار و سطوح واقعاً جلوی آنها. هر ابزار روی تکیه‌گاه واقعی خودش و قابل مشاهده قرار بگیرد؛ هیچ ابزار ضروری را پشت شیء دیگر پنهان نکن.',
   'اگر شخصیت انسانی در موضوع وجود دارد، خودت حتی یک خط از بدن یا صورت انسان را نکش؛ موتور رسمی Character & Whiteboard آن را با چشم‌های جفت، ابرو، بینی، دهان، مو، لباس و آناتومی کامل می‌سازد. شناسهٔ شخصیت navi-human-1 را دقیقاً یک‌بار با placeSceneActor("navi-human-1") در عمق درست صحنه قرار بده؛ برای مثال قبل از رسم اجاق/میز/ابزار جلویی تا لایه‌بندی طبیعی بماند. این تابع بخشی از محیط ایزوله است. اگر موضوع انسان ندارد، آن را صدا نزن.',
-  'پس‌زمینه را کامل بپوشان. حجم، نور و سایه تماس، رنگ متناسب، جزئیات شکل واقعی و منحنی‌ها را با Canvas 2D رسم کن. هر جسم مهم را کامل رسم کن؛ اسم یا نوشته جای شکل واقعی آن نیست.',
+  'پس‌زمینه را فقط وقتی محیط بخشی از درخواست است رسم کن؛ برای درخواست مجموعه لوازم، یک میز/سطح مناسب و پس‌زمینه ساده کافی است و محیط ساختگی یا شخصیت اضافه نکن. حجم، نور و سایه تماس، رنگ متناسب، جزئیات شکل واقعی و منحنی‌ها را با Canvas 2D رسم کن. هر قلم را کامل، متمایز و با فاصله مرتب رسم کن؛ اسم یا نوشته جای شکل واقعی آن نیست.',
   'از هیچ API بیرون از Canvas، DOM، شبکه، storage، import، eval، تایمر، worker یا منبع بیرونی استفاده نکن؛ فقط رسم ثابت با ctx و canvas و توابع محلی ساده. کد پایان‌پذیر و کم‌حجم باشد.',
   humanActorForPrompt(prompt)?'شخصیت انسانی آمادهٔ موتور Character & Whiteboard است؛ فقط placeSceneActor("navi-human-1") را دقیقاً یک بار فراخوانی کن و شخصیت را دستی ترسیم نکن.': '',
   initialFrameExample(prompt)?'معیار صریح و غیرقابل‌چشم‌پوشی فریم اول: '+cookingCriteria+' زرده، سفیده، نیمروی پخته یا هر شکل تخم‌مرغ داخل ماهیتابه ممنوع است؛ ماهیتابه را خالی بکش و تخم‌مرغ خام را کنار آن روی سطح کار بگذار. سر و بالاتنه آشپز بالای اجاق پیدا باشند و اجاق در پیش‌زمینه جلوی آشپز رسم شود.':'',
@@ -137,8 +159,8 @@ function validateDirectCanvasCode(raw){
  if(forbidden.test(code)||/<\s*\/?\s*(?:script|iframe|html|svg|img)\b/i.test(code))throw Error('کد خارج از محدودیت رسم ایمن Canvas است و اجرا نشد.');
  return code;
 }
-async function requestDirectCode(prompt,auth){
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:initialCanvasInstruction(prompt),page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+async function requestDirectCode(prompt,auth,inventory=''){
+ const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:initialCanvasInstruction(prompt,inventory),page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
  let data;try{data=await response.json()}catch(_){throw Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
  if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI نتوانست کد مستقیم تصویر را تولید کند.');
@@ -219,12 +241,12 @@ function setBusy(busy){
  button.disabled=busy;motionButton.disabled=busy;importEl.disabled=busy;promptEl.disabled=busy;
  document.querySelectorAll('[data-story-prompt]').forEach(x=>x.disabled=busy);
 }
-function showBase(candidate,prompt,code,human=null){
+function showBase(candidate,prompt,code,human=null,inventory=''){
  const png=candidate.toDataURL('image/png');
  baseState=Object.freeze({canvas:candidate,prompt,code,protectedRects:humanMotionProtection(human)});
  preview.src=png;preview.hidden=false;output.hidden=false;
  download.href=png;download.hidden=false;
- criteria.textContent=initialFrameExample(prompt)?'معیار بررسی تصویر: '+cookingCriteria+' اگر ماهیتابه از قبل نیمرو دارد، این PNG را مبنای حرکت نکن؛ تصویر آغازین را دوباره بساز تا ترتیب فرایند از حالت خالی شروع شود.':'همه شخصیت‌ها، مواد و ابزارهای ضروری را در همین تصویر بررسی کن.';
+ criteria.textContent=inventory?'تحلیل موجودی و چیدمان NAVI:\n'+inventory:(initialFrameExample(prompt)?'معیار بررسی تصویر: '+cookingCriteria:'تصویر پایه وارد شده است؛ اجزا را بررسی کن.');
  codeView.textContent=code||'تصویر اصلی از فایل PNG وارد شده است.';
  motionOutput.hidden=false;
  motionHint.textContent=initialFrameExample(prompt)?cookingMotion:'فقط نخستین کنش منطقی موضوع را روی همین تصویر اجرا می‌کنیم. تصویر بالا ثابت باقی می‌ماند.';
@@ -240,8 +262,10 @@ button.addEventListener('click',async()=>{
  const auth=token();if(!auth){setStatus('نشست ورود نوا معتبر نیست؛ ابتدا وارد حساب شو.','error');return}
  setBusy(true);clearResult();
  try{
-  setStatus('NAVI در حال نوشتن مستقیم کد Canvas است؛ هیچ نقشه JSON درخواست نمی‌شود...');
-  const code=await requestDirectCode(prompt,auth);
+  setStatus('مرحله ۱ از ۲: NAVI در حال تحلیل موضوع، موجودی کامل و جایگاه واقعی اجزاست...');
+  const inventory=await requestSceneInventory(prompt,auth);
+  setStatus('مرحله ۲ از ۲: NAVI موجودی تأییدشده را به تصویر کامل Canvas تبدیل می‌کند...');
+  const code=await requestDirectCode(prompt,auth,inventory);
   setStatus('در حال اجرای کد در محیط ایزوله Canvas...');
   if(!window.NavaCanvasCodeSandbox?.render)throw Error('موتور ایمن Canvas بارگذاری نشد؛ صفحه را تازه‌سازی کن.');
   const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
@@ -250,8 +274,8 @@ button.addEventListener('click',async()=>{
   // when requested by the prompt, is rendered by the Character & Whiteboard engine.
   const human=humanActorForPrompt(prompt);
   await window.NavaCanvasCodeSandbox.render(code,candidate,human?{humanEntities:[human],actorLayering:true}:{});
-  showBase(candidate,prompt,code,human);
-  setStatus('تصویر آغازین با کد مستقیم آماده است. چیدمان و وجود تمام اقلام را بررسی کن.','good');
+  showBase(candidate,prompt,code,human,inventory);
+  setStatus('تحلیل موجودی و تصویر آغازین آماده شد؛ همه اقلام و جایگاهشان را بررسی کن.','good');
  }catch(error){clearResult();setStatus(error?.message||'ساخت تصویر آغازین ناموفق بود.','error')}
  finally{setBusy(false)}
 });
@@ -271,7 +295,7 @@ importEl.addEventListener('change',async()=>{
   bitmap=await createImageBitmap(file);
   if(bitmap.width!==1000||bitmap.height!==1000)throw Error('اندازه تصویر پایه معتبر نیست.');
   const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;candidate.getContext('2d').drawImage(bitmap,0,0);
-  clearResult();showBase(candidate,prompt,'',humanActorForPrompt(prompt));
+  clearResult();showBase(candidate,prompt,'',humanActorForPrompt(prompt),'تصویر PNG قبلی وارد شده؛ موجودی دوباره تولید نشده است.');
   setStatus('PNG قبلی به‌عنوان تصویر ثابت مبنا وارد شد.','good');
  }catch(error){setStatus(error?.message||'وارد کردن PNG ناموفق بود.','error')}
  finally{bitmap?.close();setBusy(false)}
