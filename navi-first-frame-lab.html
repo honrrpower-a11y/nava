@@ -71,6 +71,7 @@ function initialFrameExample(prompt){
 let humanIdentityCounter=0;
 function humanActorForPrompt(prompt){
  const raw=String(prompt||'').trim(),p=raw.replace(/[يى]/g,'ی').replace(/ك/g,'ک').toLowerCase();
+ if(/بدون\s*(?:آدم|انسان|شخصیت)|no\s+(?:people|person|human)/i.test(raw))return null;
  const role=/آشپز|سرآشپز|chef|cook/.test(p)?'chef':/باغبان|کشاورز|garden|farmer/.test(p)?'gardener':/مکانیک|تعمیرکار|mechanic|repair/.test(p)?'mechanic':/پزشک|دکتر|doctor/.test(p)?'doctor':/ورزشکار|athlete/.test(p)?'athlete':'human';
  const mentionsHuman=/(آشپز|سرآشپز|باغبان|کشاورز|مکانیک|تعمیرکار|پزشک|دکتر|ورزشکار|مرد|زن|دختر|پسر|خانم|آقا|شخص|انسان|کارگر|معلم|راننده|شخصیت|chef|cook|gardener|farmer|mechanic|doctor|athlete|person|man|woman|worker|teacher|driver)/i.test(raw);
  if(!mentionsHuman)return null;
