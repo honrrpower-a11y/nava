@@ -27,7 +27,8 @@ body.embedded-video{padding:10px}body.embedded-video main{max-width:100%;margin:
 <section class="panel" id="initialOutput" hidden>
 <h2>تصویر آغازین</h2>
 <img id="storyboardBasePreview" class="preview" alt="تصویر ثابت تولیدشده با کد Canvas ناوی" hidden>
-<p id="initialCriteria" class="expected"></p>\n<div class="actions"><button type="button" class="primary" id="sendBaseToVideo" hidden>انتقال تصویر پایه به صحنه‌های ویدئو</button></div><p id="videoTransferStatus" class="status" role="status" aria-live="polite" hidden></p>
+<p id="initialCriteria" class="expected"></p>
+<div class="actions"><button type="button" class="primary" id="sendBaseToVideo" hidden>انتقال تصویر پایه به صحنه‌های ویدئو</button></div><p id="videoTransferStatus" class="status" role="status" aria-live="polite" hidden></p>
 <details><summary>کد ترسیم Canvas</summary><pre id="storyboardContract"></pre></details>
 </section>
 <section class="panel" id="motionOutput" hidden>
@@ -49,7 +50,8 @@ body.embedded-video{padding:10px}body.embedded-video main{max-width:100%;margin:
 <script src="canvas-code-sandbox.js"></script>
 <script src="navi-first-frame-motion.js?v=2"></script>
 <script>
-(()=>{'use strict';\nconst embeddedVideoMode=new URLSearchParams(location.search).get('embed')==='video'&&window.parent!==window;\ndocument.body.classList.toggle('embedded-video',embeddedVideoMode);
+(()=>{'use strict';
+const embeddedVideoMode=new URLSearchParams(location.search).get('embed')==='video'&&window.parent!==window;\ndocument.body.classList.toggle('embedded-video',embeddedVideoMode);
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const MAX_CODE_LENGTH=28000;
 const promptEl=document.getElementById('storyPrompt'),button=document.getElementById('buildStoryboard'),status=document.getElementById('storyboardStatus'),output=document.getElementById('initialOutput'),preview=document.getElementById('storyboardBasePreview'),download=document.getElementById('downloadInitialFrame'),criteria=document.getElementById('initialCriteria'),codeView=document.getElementById('storyboardContract');
@@ -257,7 +259,8 @@ function setBusy(busy){
 }
 function showBase(candidate,prompt,code,human=null,inventory=''){
  const png=candidate.toDataURL('image/png');
- if(sendBaseToVideo)sendBaseToVideo.hidden=!embeddedVideoMode;\n if(videoTransferStatus){videoTransferStatus.hidden=true;videoTransferStatus.textContent='';}\n baseState=Object.freeze({canvas:candidate,prompt,code,motionRegions:motionRegionsForPrompt(prompt,human||humanActorForPrompt(prompt))});
+ if(sendBaseToVideo)sendBaseToVideo.hidden=!embeddedVideoMode;\n if(videoTransferStatus){videoTransferStatus.hidden=true;videoTransferStatus.textContent='';}
+ baseState=Object.freeze({canvas:candidate,prompt,code,motionRegions:motionRegionsForPrompt(prompt,human||humanActorForPrompt(prompt))});
  preview.src=png;preview.hidden=false;output.hidden=false;
  download.href=png;download.hidden=false;
  criteria.textContent=inventory?'تحلیل موجودی و چیدمان NAVI:\n'+inventory:(initialFrameExample(prompt)?'معیار بررسی تصویر: '+cookingCriteria:'تصویر پایه وارد شده است؛ اجزا را بررسی کن.');
