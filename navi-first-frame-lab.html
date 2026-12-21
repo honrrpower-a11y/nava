@@ -187,7 +187,7 @@ function motionInstruction(prompt){
   'NAVI — DIRECT CANVAS MOTION: JavaScript خام برای یک حرکت کوتاه ۴ ثانیه‌ای روی تصویر آغازین تأییدشده. نه JSON، نه schema، نه Markdown، نه نقشه، نه توضیح.',
   'پس‌زمینه، خودرو، ابزار ثابت و شخصیت در تصویر پایه لایه‌های ثابت و مستقل‌اند. ctx و canvas یک لایه شفاف Motion با اندازه 1000×1000 هستند؛ تصویر اولیه فقط در reference قرار دارد. فقط تغییرات متحرک را روی این لایه بکش و برای پاک‌کردن جای قبلی از قطعه مناسب reference استفاده کن. میزبان این لایه را فقط در ناحیه‌های معنایی مجاز روی تصویر ثابت ترکیب می‌کند؛ هر چیزی بیرون آن نواحی بدون تغییر می‌ماند. progress عدد 0 تا 1 است؛ بدنه کد همگام و بدون حلقه زمانی.',
   'فقط ناحیه‌های متحرک را ویرایش کن. از کپی نواحی واقعی تصویر، ماسک مسیر و رسم Canvas 2D با رنگ و سبک موجود استفاده کن؛ جای خالی عضو یا جسم جابه‌جاشده را با همان محیط ترمیم کن. عضو یا جسم متحرک را در جای قبلی جا نگذار. هیچ نقطهٔ ثابت، دوربین، نور، بدن اصلی، محیط و ابزار ثابت را دوباره طراحی نکن. تغییرات کل تصویر باید محدود باشند. حرکت پیوسته، قابل مشاهده و منطقی باشد نه ظاهر شدن ناگهانی یا جابه‌جایی کل تصویر.',
-  'قفل سخت شخصیت: اگر انسان در تصویر وجود دارد، سر، مو، گوش‌ها و تمام اجزای صورت در همهٔ فریم‌ها کاملاً ثابت بمانند. ابزارها و اشیای ثابت نزدیک سر و صورت نیز قفل‌اند؛ حتی برای ترمیم پس‌زمینه یا حرکت دست روی این نواحی نقاشی نکن. فقط دست/بازو و شیء درگیر در کنش مجاز به تغییرند. حرکت را طوری مسیر بده که از ناحیهٔ قفل‌شده عبور نکند.',
+  'ثبات لایه شخصیت: اگر انسان در تصویر وجود دارد، سر، مو، گوش‌ها و تمام اجزای صورت در همهٔ فریم‌ها کاملاً ثابت بمانند. ابزارها و اشیای ثابت نزدیک سر و صورت نیز قفل‌اند؛ حتی برای ترمیم پس‌زمینه یا حرکت دست روی این نواحی نقاشی نکن. فقط دست/بازو و شیء درگیر در کنش مجاز به تغییرند. حرکت را طوری مسیر بده که از ناحیهٔ قفل‌شده عبور نکند.',
   initialFrameExample(prompt)?'عمل درخواستی: '+cookingMotion:plantingExample(prompt)?'عمل درخواستی: '+plantingMotion:'با توجه به موضوع و تصویر مرجع، فقط نخستین کنش منطقی را با حرکت اعضا و اشیای لازم اجرا کن؛ دیگر عناصر ثابت بمانند.',
   'استفاده از شبکه، منابع خارجی، زمان‌سنج، DOM، ویندوز، storage، import و eval ممنوع. فقط ctx، canvas، reference، width، height و progress و محاسبات محلی. روی progress برای مکان، زاویه و تغییر شکل حساب کن. کد پایان‌پذیر و کم‌حجم باشد.',
   'موضوع تصویر: '+String(prompt).slice(0,1800)
@@ -284,8 +284,8 @@ button.addEventListener('click',async()=>{
   if(!window.NavaCanvasCodeSandbox?.render)throw Error('موتور ایمن Canvas بارگذاری نشد؛ صفحه را تازه‌سازی کن.');
   const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
   // Do not execute code in the DOM. No user credentials or managed scene
-  // objects are passed to the existing isolated worker. The only approved human,
-  // when requested by the prompt, is rendered by the Character & Whiteboard engine.
+  // external resources or credentials enter the isolated worker. Only approved local
+  // human/vehicle scene entities are passed to their dedicated renderers.
   const human=humanActorForPrompt(prompt);
   const vehicle=vehicleEntityForPrompt(prompt),renderOptions={actorLayering:!!(human||vehicle)};if(human)renderOptions.humanEntities=[human];if(vehicle)renderOptions.vehicleEntities=[vehicle];await window.NavaCanvasCodeSandbox.render(code,candidate,renderOptions);
   showBase(candidate,prompt,code,human,inventory);
