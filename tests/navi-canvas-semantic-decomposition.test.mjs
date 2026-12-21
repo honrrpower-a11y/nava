@@ -63,7 +63,7 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(html.includes('id="buildStoryboard"'));
   assert.ok(html.includes('id="storyboardFrames"'));
   assert.ok(mainScript.includes('nava.visual.storyboard.v1'));
-  assert.ok(mainScript.includes('برای هر نام changes به‌جز actor دقیقاً یک end در همان step'));
+  assert.ok(mainScript.includes('هر step.id دقیقاً برابر scene.id باشد و تعداد/ترتیب scenes و steps یکی باشد'));
   assert.ok(mainScript.includes("].join('\\n\\n')"));
   assert.ok(mainScript.includes('async function requestStoryboardOutline'));
   assert.ok(mainScript.includes('function validateStoryboard'));
@@ -117,7 +117,7 @@ test('unextractable storyboard replies are normalized before the pipeline fails 
  assert.ok(mainScript.includes('const recoveryMessage=['));
  assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
  assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
- assert.ok(mainScript.includes("DESIGN_BUILD='1138'"));
+ assert.ok(mainScript.includes("DESIGN_BUILD='1139'"));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -858,7 +858,7 @@ test('1127 rejected cooking analysis is repaired in place before base planning, 
  const story={schema:'nava.visual.storyboard.v1',title:'پخت نیمرو توسط آشپز',continuity:'SUBJECT_BIBLE آشپز با لباس ثابت. ENVIRONMENT_BIBLE پیشخوان استیل و فضای آشپزخانه. VISUAL_STYLE نور طبیعی و سبک واقع‌گرایانه.',requiredAssets:assets.map(asset),
   scenes:ids.map((id,i)=>({id,title:['روغن','شکستن تخم مرغ','سرو'][i],action:['آشپز روغن را در ماهی تابه روی اجاق می‌ریزد.','آشپز تخم مرغ را در ماهی تابه می‌شکند.','آشپز نیمرو را با کاردک به بشقاب روی پیشخوان منتقل می‌کند.'][i],visualPrompt:'نمای سینمایی ثابت از کنش آشپز در آشپزخانه با نور طبیعی و پیشخوان استیل.'})),
   process:{goal:'تهیه و سرو نیمرو',actors:[actor],inputs:[input(egg,'خام','movable',null),input(pan,'روی شعله','fixed',null),input(oil,'در بطری','movable',null),input(spatula,'تمیز','movable',null),input(plate,'خالی','fixed',null)],created:[{name:'نیمرو',scene:ids[2]}],
-   steps:[{id:ids[0],uses:[actor,pan,oil],changes:[pan,oil],end:[end(pan,'داغ',null),end(oil,'در تابه',pan)]},{id:ids[1],uses:[actor,egg,pan],changes:[egg,pan],end:[end(egg,'شکسته',pan),end(pan,'حاوی تخم مرغ',null)]},{id:ids[2],uses:[actor,pan,spatula,plate],changes:[pan,spatula,plate],end:[end(pan,'خالی',null),end(spatula,'در دست',actor),end(plate,'حاوی نیمرو',null)]}],outputs:[end(plate,'حاوی نیمرو',null)]}};
+   steps:[{id:ids[0],uses:[actor,pan,oil],changes:[pan,oil],end:[end(pan,'داغ',null),end(oil,'در تابه',pan)]},{id:ids[1],uses:[actor,egg,pan],changes:[egg,pan],end:[end(egg,'شکسته',pan),end(pan,'حاوی تخم مرغ',null)]},{id:ids[2],uses:[actor,pan,spatula,plate],changes:[pan,spatula,plate,'نیمرو'],end:[end(pan,'خالی',null),end(spatula,'در دست',actor),end(plate,'حاوی نیمرو',null),end('نیمرو','آماده سرو',plate)]}],outputs:[end(plate,'حاوی نیمرو',null)]}};
  const issues=['اجاق گاز به عنوان ابزار/سطح تکیه‌گاه اولیه ماهی‌تابه در بخش ورودی‌ها و دارایی‌های لازم ثبت نشده است.','سطح تکیه‌گاه مشخص (مانند پیشخوان یا میز) برای بشقاب و ماهی‌تابه در حالت اولیه و نهایی تعیین نشده است.'];
  const review=(verdict,issues=[])=>({schema:'nava.visual.spatial-review.v1',verdict,issues});
  const revision={schema:'nava.visual.process-revision.v1',requiredAssets:[...story.requiredAssets,asset(stove),asset(counter)],process:structuredClone(story.process)};
