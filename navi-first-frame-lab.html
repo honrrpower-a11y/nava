@@ -9,7 +9,7 @@
 :root{color-scheme:dark;--bg:#0d151c;--panel:#17232c;--ink:#f2f5f3;--muted:#a9b8bd;--line:#344650;--accent:#65c99b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1d3940 0,transparent 42%),var(--bg);color:var(--ink);font:15px/1.9 Tahoma,Arial,sans-serif;padding:20px}main{max-width:980px;margin:auto}header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}h1{font-size:clamp(23px,4vw,36px);line-height:1.55;margin:6px 0}h2{font-size:18px;margin:0 0 12px}.small{font-size:13px;color:var(--muted);margin:0}.panel{padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(150deg,#1b2a34,#142029);margin-bottom:16px;min-width:0}.back,button,.download{font:inherit;font-weight:bold;border:1px solid var(--line);border-radius:11px;padding:10px 15px;text-decoration:none;color:var(--ink);background:transparent;cursor:pointer}.primary{background:var(--accent);border-color:var(--accent);color:#082218}.back,.download{color:var(--accent)}button:disabled{opacity:.55;cursor:wait}textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #53656c;border-radius:12px;padding:12px;font:inherit;background:#0c171e;color:var(--ink);margin-top:8px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.status{min-height:30px;margin:14px 0 0;color:var(--muted);overflow-wrap:anywhere}.status.error{color:#ffb1a9}.status.good{color:#8ee0b1}.preview{display:block;width:100%;max-width:760px;margin:8px auto;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#e8dfcd;aspect-ratio:1/1;object-fit:contain}.expected{margin:10px 0;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;background:#0c171e;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;font:12px/1.6 monospace;max-height:300px;overflow:auto}summary{cursor:pointer;color:var(--muted)}[hidden]{display:none!important}@media(max-width:580px){body{padding:12px}header{flex-wrap:wrap}.panel{padding:14px}.actions button.primary{width:100%}}
 input[type=file]{max-width:100%;margin-top:8px;font:inherit;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--accent);direction:ltr}canvas.preview{height:auto}.motion-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.motion-controls output{color:var(--muted);font-variant-numeric:tabular-nums}.motion-controls input{flex:1;min-width:100px}details.import{margin-top:16px}
-</style>
+body.embedded-video{padding:10px}body.embedded-video main{max-width:100%;margin:0}body.embedded-video header .back{display:none}body.embedded-video header{margin-bottom:12px}</style>
 </head>
 <body><main>
 <header><div><p class="small">NAVA / NAVI — پایهٔ ۱۰۹۷ · کد مستقیم</p><h1>تصویر آغازین و حرکت</h1><p class="small">اول تصویر ثابت، سپس حرکت روی همان تصویر؛ هر دو با کد مستقیم Canvas.</p></div><a class="back" href="./">بازگشت به نوا</a></header>
@@ -28,6 +28,7 @@ input[type=file]{max-width:100%;margin-top:8px;font:inherit;color:var(--muted)}i
 <h2>تصویر آغازین</h2>
 <img id="storyboardBasePreview" class="preview" alt="تصویر ثابت تولیدشده با کد Canvas ناوی" hidden>
 <p id="initialCriteria" class="expected"></p>
+<div class="actions"><button type="button" class="primary" id="sendBaseToVideo" hidden>انتقال تصویر پایه به صحنه‌های ویدئو</button></div><p id="videoTransferStatus" class="status" role="status" aria-live="polite" hidden></p>
 <details><summary>کد ترسیم Canvas</summary><pre id="storyboardContract"></pre></details>
 </section>
 <section class="panel" id="motionOutput" hidden>
@@ -50,9 +51,12 @@ input[type=file]{max-width:100%;margin-top:8px;font:inherit;color:var(--muted)}i
 <script src="navi-first-frame-motion.js?v=2"></script>
 <script>
 (()=>{'use strict';
+const embeddedVideoMode=new URLSearchParams(location.search).get('embed')==='video'&&window.parent!==window;
+document.body.classList.toggle('embedded-video',embeddedVideoMode);
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
 const MAX_CODE_LENGTH=28000;
 const promptEl=document.getElementById('storyPrompt'),button=document.getElementById('buildStoryboard'),status=document.getElementById('storyboardStatus'),output=document.getElementById('initialOutput'),preview=document.getElementById('storyboardBasePreview'),download=document.getElementById('downloadInitialFrame'),criteria=document.getElementById('initialCriteria'),codeView=document.getElementById('storyboardContract');
+const sendBaseToVideo=document.getElementById('sendBaseToVideo'),videoTransferStatus=document.getElementById('videoTransferStatus');
 const importEl=document.getElementById('importInitialFrame'),motionOutput=document.getElementById('motionOutput'),motionHint=document.getElementById('motionHint'),motionButton=document.getElementById('buildMotion'),motionStatus=document.getElementById('motionStatus'),motionResult=document.getElementById('motionResult'),motionPreview=document.getElementById('motionPreview'),playButton=document.getElementById('playMotion'),seek=document.getElementById('motionSeek'),motionTime=document.getElementById('motionTime'),motionCodeView=document.getElementById('motionCode');
 let baseState=null,motionFrames=[],playId=0,playStart=0,playing=false;
 function setStatus(message,kind=''){status.textContent=message;status.className='status '+kind}
@@ -257,6 +261,8 @@ function setBusy(busy){
 }
 function showBase(candidate,prompt,code,human=null,inventory=''){
  const png=candidate.toDataURL('image/png');
+ if(sendBaseToVideo)sendBaseToVideo.hidden=!embeddedVideoMode;
+ if(videoTransferStatus){videoTransferStatus.hidden=true;videoTransferStatus.textContent='';}
  baseState=Object.freeze({canvas:candidate,prompt,code,motionRegions:motionRegionsForPrompt(prompt,human||humanActorForPrompt(prompt))});
  preview.src=png;preview.hidden=false;output.hidden=false;
  download.href=png;download.hidden=false;
@@ -267,6 +273,8 @@ function showBase(candidate,prompt,code,human=null,inventory=''){
  setMotionStatus('در صورت تأیید تصویر اول، مرحلهٔ حرکت را شروع کن.');
 }
 function clearResult(){
+ if(sendBaseToVideo)sendBaseToVideo.hidden=true;
+ if(videoTransferStatus)videoTransferStatus.hidden=true;
  output.hidden=true;preview.hidden=true;preview.removeAttribute('src');download.hidden=true;download.removeAttribute('href');
  codeView.textContent='';criteria.textContent='';baseState=null;clearMotion();motionOutput.hidden=true;
 }
@@ -313,6 +321,25 @@ importEl.addEventListener('change',async()=>{
   setStatus('PNG قبلی به‌عنوان تصویر ثابت مبنا وارد شد.','good');
  }catch(error){setStatus(error?.message||'وارد کردن PNG ناموفق بود.','error')}
  finally{bitmap?.close();setBusy(false)}
+});
+sendBaseToVideo?.addEventListener('click',()=>{
+ if(!embeddedVideoMode||!baseState)return;
+ sendBaseToVideo.disabled=true;
+ baseState.canvas.toBlob(blob=>{
+  if(!blob){sendBaseToVideo.disabled=false;if(videoTransferStatus){videoTransferStatus.hidden=false;videoTransferStatus.textContent='ساخت فایل تصویر پایه ناموفق بود.';}return;}
+  try{
+   window.parent.postMessage({type:'nava-canvas-video-image',blob,prompt:baseState.prompt},location.origin);
+   if(videoTransferStatus){videoTransferStatus.hidden=false;videoTransferStatus.textContent='درخواست انتقال به استودیوی ویدئو ارسال شد؛ در حال افزودن تصویر به صحنه‌ها…';}
+  }catch(error){
+   if(videoTransferStatus){videoTransferStatus.hidden=false;videoTransferStatus.textContent='انتقال تصویر انجام نشد: '+String(error.message||error);}
+   sendBaseToVideo.disabled=false;
+  }
+ },'image/png');
+});
+window.addEventListener('message',event=>{
+ if(!embeddedVideoMode||event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='nava-canvas-video-image-ack')return;
+ if(videoTransferStatus){videoTransferStatus.hidden=false;videoTransferStatus.textContent=String(event.data.message||'وضعیت انتقال تصویر مشخص شد.');}
+ sendBaseToVideo.disabled=false;
 });
 motionButton.addEventListener('click',async()=>{
  if(motionButton.disabled||!baseState)return;

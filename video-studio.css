@@ -412,3 +412,9 @@ body.light .nava-video-frame-tools{background:#fffdf8}
 #avPage .image-studio-controls textarea,#avPage .image-studio-controls select,#avPage .image-studio-controls input{font:inherit}
 @media(max-width:850px){#avPage .image-studio-layout{grid-template-columns:1fr}#avPage .image-studio-preview-panel{grid-row:1}#avPage .image-studio-controls{grid-row:2}}
 @media(max-width:520px){.nava-media-tabs{gap:5px;padding:4px}.nava-media-tab{min-height:42px;padding:9px 10px;font-size:13px}#avPage .studio-workspace-head{align-items:flex-start}}
+
+.nava-video-canvas-lab{margin:14px 0;padding:12px;border:1px solid var(--border-color,rgba(128,128,128,.35));border-radius:14px;background:var(--panel-bg,transparent);color:var(--text-color,inherit)}
+.nava-video-canvas-lab>summary{cursor:pointer;font-weight:700;line-height:1.8}
+.nava-video-canvas-lab>p{margin:8px 0 12px;line-height:1.8;color:var(--muted-color,inherit)}
+.nava-video-canvas-lab iframe{max-width:100%;overflow:auto}
+@media(max-width:600px){.nava-video-canvas-lab{padding:8px}.nava-video-canvas-lab iframe{height:1500px!important}}

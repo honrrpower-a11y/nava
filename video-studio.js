@@ -1817,6 +1817,35 @@
       if(activeBuildMode()==="navi"&&!skipNaviAnalysis)analyzeNaviVideoImages(items).then(()=>{if(activeBuildMode()==="navi"&&scenes===items)saveModeState("navi");say(items.length+" تصویر/گیف جداگانه تحلیل شد؛ گزارش و پالت رنگ هر مورد آماده است.");}).catch(error=>{naviVideoAnalysisReady=false;naviVisionImages=[];const panel=ensureNaviImageAnalysisPanel();if(panel){panel.hidden=false;const failure=document.createElement("p");failure.className="nava-video-analysis-error";failure.textContent=error.message+" عکس‌ها را دوباره انتخاب کن تا تحلیل تکرار شود.";panel.append(failure);}say(error.message||"تحلیل عکس‌ها ناموفق بود.");});
     }).catch(e=>{sceneList.textContent="بارگذاری عکس ناموفق بود؛ دوباره انتخاب کن.";say(e.message||"خواندن عکس‌ها ناموفق بود.");});
   };
+  const canvasLabDetails=$("navaVideoCanvasLab"),canvasLabFrame=$("navaVideoCanvasLabFrame");
+  canvasLabDetails?.addEventListener("toggle",()=>{
+    if(canvasLabDetails.open&&canvasLabFrame&&!canvasLabFrame.src)canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video";
+  });
+  window.addEventListener("message",event=>{
+    if(event.origin!==location.origin||event.source!==canvasLabFrame?.contentWindow||event.data?.type!=="nava-canvas-video-image")return;
+    const blob=event.data.blob;
+    const acknowledge=(success,message)=>event.source.postMessage({type:"nava-canvas-video-image-ack",success,message},location.origin);
+    if(!blob||typeof blob.size!=="number"||blob.size<24||blob.size>8*1024*1024||blob.type!=="image/png"){
+      acknowledge(false,"فایل تصویر پایه معتبر نیست یا از سقف ۸ مگابایت بیشتر است.");
+      return;
+    }
+    const currentFiles=scenes.map(item=>item.file).filter(Boolean);
+    if(activeBuildMode()==="navi"&&currentFiles.length+1>6){
+      acknowledge(false,"برای حفظ عکس‌های فعلی، انتقال انجام نشد؛ در حالت NAVI حداکثر ۶ تصویر قابل استفاده است.");
+      return;
+    }
+    if(currentFiles.length+1>20){
+      acknowledge(false,"با حفظ عکس‌های فعلی، تعداد تصاویر از سقف ۲۰ بیشتر می‌شود.");
+      return;
+    }
+    try{
+      const file=new File([blob],"navi-first-frame.png",{type:"image/png"});
+      handleImageSelection({files:[...currentFiles,file],value:""});
+      acknowledge(true,"تصویر پایه به فهرست تصاویر اضافه شد؛ عکس‌های قبلی نیز حفظ و دوباره تحلیل می‌شوند.");
+    }catch(error){
+      acknowledge(false,"افزودن تصویر به استودیو ناموفق بود: "+String(error?.message||error));
+    }
+  });
   imageInput.addEventListener("change",()=>handleImageSelection(imageInput));gifInput?.addEventListener("change",()=>handleImageSelection(gifInput));
   // A Canvas Lab handoff is a single still image. Reuse the normal scene-import
   // pipeline, but skip redundant NAVI vision analysis for an image already drawn locally.
