@@ -34,8 +34,8 @@ test('human prompts receive a fresh Character & Whiteboard identity; non-human p
  assert.ok(chef.actor.eyeStyle&&chef.actor.faceShape&&chef.actor.hairStyle);
  assert.ok(gardener.box.width>0&&gardener.box.height>0);
  assert.equal(humanActorForPrompt('یک منظره کوهستانی بدون انسان'),null);
- const old=Math.random;let n=0;Math.random=()=>((n++%10)+.1)/10;
- try{const a=humanActorForPrompt('شخصی در حال قدم زدن');n=0;const b=humanActorForPrompt('شخصی در حال قدم زدن');assert.notDeepEqual(a.actor,b.actor);}
+ const old=Math.random;Math.random=()=>.1;
+ try{const a=humanActorForPrompt('شخصی در حال قدم زدن');const b=humanActorForPrompt('شخصی در حال قدم زدن');assert.notDeepEqual(a.actor,b.actor);assert.notEqual(a.actor.hairColor,b.actor.hairColor);}
  finally{Math.random=old;}
 });
 test('human scene instruction delegates face and body to the shared character engine',()=>{
