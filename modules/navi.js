@@ -5266,7 +5266,7 @@ async function handleChat({
   // A precise Excel edit is authorized by the authenticated current user turn,
   // regardless of which NAVI chat surface sent it. The parser itself requires
   // the trusted current-user delimiter plus an explicit sheet, cell and value.
-  const deterministicOfficeAction = isGraphicDesignPlanRequest ? null : extractNaviExplicitExcelEditAction(currentUserTurn);
+  const deterministicOfficeAction = extractNaviExplicitExcelEditAction(currentUserTurn);
   // Keep model-proposed text replacement limited to the dedicated Office page.
   // Never accept model-generated Excel cell coordinates or values.
   const explicitOfficeEdit = page === "officePage" && isExplicitOfficeEditRequest(currentUserTurn);
