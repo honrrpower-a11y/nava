@@ -69,7 +69,7 @@ function initialFrameExample(prompt){
 }
 function plantingExample(prompt){
  const p=String(prompt||'').trim().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c\u200d،.!؟]/g,'');
- return /^(?:یک)?باغباننهالکوچکیرا‌?درباغچه‌?میکاردوبهآنآبمیدهد$/.test(p);
+ return /^(?:یک)?باغبان.*نهال.*میکارد.*آبمیدهد$/.test(p);
 }
 const cookingCriteria='اجاق گاز با ماهیتابه روی آن باید در فریم اول کاملاً خالی از تخم‌مرغ و نیمرو باشد؛ فقط روغن در آن دیده شود. تخم‌مرغ خام بیرون ماهیتابه و روی سطح کار قرار بگیرد. آشپز پشت اجاق و ظرف روغن نیز واضح باشند.';
 function initialCanvasInstruction(prompt){
