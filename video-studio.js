@@ -2140,6 +2140,11 @@
     const durationDirection=requestedDuration
       ? "مدت دقیق انتخاب‌شده توسط کاربر "+requestedDuration+" ثانیه است؛ مجموع duration صحنه‌ها باید دقیقاً همین مقدار باشد (تلورانس محاسباتی حداکثر ۰٫۰۱ ثانیه). تعداد و طول صحنه‌ها را آزادانه و بر اساس ریتم روایت انتخاب کن؛ هیچ بازه یا تعداد پیش‌فرضی تحمیل نکن."
       : "کاربر مدت مشخص نکرده است؛ خودت با توجه به موضوع، پلتفرم، پیچیدگی آموزش/روایت و موسیقی مدت مناسب را انتخاب کن؛ حجم اطلاعات و نیاز به مکث را هم در این انتخاب لحاظ کن. هیچ مدت، تعداد صحنه یا ریتم پیش‌فرض اجباری وجود ندارد؛ ویدئو را نه بی‌دلیل کوتاه کن و نه برای پر کردن زمان طولانی کن.";
+    // Prompt regression contract: همه متن‌ها را بی‌دلیل یک‌فونتی نکن.
+    // Do not disguise an incomplete semantic drawing with decorative filler shapes.
+    // منطق گرافیک کلیپ بدون عکس؛ تصمیم گرافیکی صحنه را برای هر برداشت مستقل ثبت کن.
+    // creativeBrief را کامل نگه دار و همه فیلدهای الزامی title و purpose و audience را حفظ کن.
+    // contentOutline باید آرایه‌ای با دست‌کم دو نکته واقعی باشد.
     // Prompt contract: fontReason:"خوانایی و تناسب با لحن این عبارت"
     // NAVI must choose a semantic font per layer; سوژه قهرمان باید دست‌کم ۶۰ درصد سطح تصویر را اشغال کند.
     // Keep the NAVI request comfortably below the 30k transport limit.
