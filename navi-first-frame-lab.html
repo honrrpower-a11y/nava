@@ -107,6 +107,12 @@ function plantingExample(prompt){
  return /^(?:یک)?باغبان.*نهال.*میکارد.*آبمیدهد$/.test(p);
 }
 const cookingCriteria='اجاق گاز با ماهیتابه روی آن باید در فریم اول کاملاً خالی از تخم‌مرغ و نیمرو باشد؛ فقط روغن در آن دیده شود. تخم‌مرغ خام بیرون ماهیتابه و روی سطح کار قرار بگیرد. آشپز پشت اجاق و ظرف روغن نیز واضح باشند.';
+function humanMotionProtection(human){
+ if(!human||!human.box)return [];
+ const b=human.box;
+ // Protect the upper head/face zone plus a margin for static tools beside it.
+ return [{x:b.x+b.width*.18,y:b.y+b.height*.18,width:b.width*.64,height:b.height*.25}];
+}
 function initialCanvasInstruction(prompt){
  return [
   'NAVI — FIRST FRAME DIRECT CANVAS: فقط کد اجرایی JavaScript خام برای رسم یک تصویر ثابت کامل روی Canvas 2D با اندازه 1000×1000 تولید کن. بدون JSON، schema، نقشه، Markdown، HTML یا متن توضیحی. فقط بدنه کد؛ ctx، canvas، width و height از قبل آماده‌اند.',
@@ -145,6 +151,7 @@ function motionInstruction(prompt){
   'NAVI — DIRECT CANVAS MOTION: JavaScript خام برای یک حرکت کوتاه ۴ ثانیه‌ای روی تصویر آغازین تأییدشده. نه JSON، نه schema، نه Markdown، نه نقشه، نه توضیح.',
   'هر فریم از کپی دقیق همان تصویر آغازین شروع می‌شود. ctx و canvas فعلی 1000×1000 هستند و تصویر کامل اولیه از قبل روی آنها رسم شده است. reference یک کپی مستقل از همان تصویر اولیه است که می‌توانی با ctx.drawImage(reference,sx,sy,sw,sh,dx,dy,dw,dh) بخش‌های لازم آن را استفاده کنی. progress عدد 0 تا 1 است؛ تنها بدنه کد همگام برای رسم تغییرات مربوط به همین لحظه را بنویس، نه یک تابع یا حلقه زمانی. فریم صفر را خود میزبان از تصویر اول می‌سازد.',
   'فقط ناحیه‌های متحرک را ویرایش کن. از کپی نواحی واقعی تصویر، ماسک مسیر و رسم Canvas 2D با رنگ و سبک موجود استفاده کن؛ جای خالی عضو یا جسم جابه‌جاشده را با همان محیط ترمیم کن. عضو یا جسم متحرک را در جای قبلی جا نگذار. هیچ نقطهٔ ثابت، دوربین، نور، بدن اصلی، محیط و ابزار ثابت را دوباره طراحی نکن. تغییرات کل تصویر باید محدود باشند. حرکت پیوسته، قابل مشاهده و منطقی باشد نه ظاهر شدن ناگهانی یا جابه‌جایی کل تصویر.',
+  'قفل سخت شخصیت: اگر انسان در تصویر وجود دارد، سر، مو، گوش‌ها و تمام اجزای صورت در همهٔ فریم‌ها کاملاً ثابت بمانند. ابزارها و اشیای ثابت نزدیک سر و صورت نیز قفل‌اند؛ حتی برای ترمیم پس‌زمینه یا حرکت دست روی این نواحی نقاشی نکن. فقط دست/بازو و شیء درگیر در کنش مجاز به تغییرند. حرکت را طوری مسیر بده که از ناحیهٔ قفل‌شده عبور نکند.',
   initialFrameExample(prompt)?'عمل درخواستی: '+cookingMotion:plantingExample(prompt)?'عمل درخواستی: '+plantingMotion:'با توجه به موضوع و تصویر مرجع، فقط نخستین کنش منطقی را با حرکت اعضا و اشیای لازم اجرا کن؛ دیگر عناصر ثابت بمانند.',
   'استفاده از شبکه، منابع خارجی، زمان‌سنج، DOM، ویندوز، storage، import و eval ممنوع. فقط ctx، canvas، reference، width، height و progress و محاسبات محلی. روی progress برای مکان، زاویه و تغییر شکل حساب کن. کد پایان‌پذیر و کم‌حجم باشد.',
   'موضوع تصویر: '+String(prompt).slice(0,1800)
@@ -212,9 +219,9 @@ function setBusy(busy){
  button.disabled=busy;motionButton.disabled=busy;importEl.disabled=busy;promptEl.disabled=busy;
  document.querySelectorAll('[data-story-prompt]').forEach(x=>x.disabled=busy);
 }
-function showBase(candidate,prompt,code){
+function showBase(candidate,prompt,code,human=null){
  const png=candidate.toDataURL('image/png');
- baseState=Object.freeze({canvas:candidate,prompt,code});
+ baseState=Object.freeze({canvas:candidate,prompt,code,protectedRects:humanMotionProtection(human)});
  preview.src=png;preview.hidden=false;output.hidden=false;
  download.href=png;download.hidden=false;
  criteria.textContent=initialFrameExample(prompt)?'معیار بررسی تصویر: '+cookingCriteria+' اگر ماهیتابه از قبل نیمرو دارد، این PNG را مبنای حرکت نکن؛ تصویر آغازین را دوباره بساز تا ترتیب فرایند از حالت خالی شروع شود.':'همه شخصیت‌ها، مواد و ابزارهای ضروری را در همین تصویر بررسی کن.';
@@ -243,7 +250,7 @@ button.addEventListener('click',async()=>{
   // when requested by the prompt, is rendered by the Character & Whiteboard engine.
   const human=humanActorForPrompt(prompt);
   await window.NavaCanvasCodeSandbox.render(code,candidate,human?{humanEntities:[human],actorLayering:true}:{});
-  showBase(candidate,prompt,code);
+  showBase(candidate,prompt,code,human);
   setStatus('تصویر آغازین با کد مستقیم آماده است. چیدمان و وجود تمام اقلام را بررسی کن.','good');
  }catch(error){clearResult();setStatus(error?.message||'ساخت تصویر آغازین ناموفق بود.','error')}
  finally{setBusy(false)}
@@ -264,7 +271,7 @@ importEl.addEventListener('change',async()=>{
   bitmap=await createImageBitmap(file);
   if(bitmap.width!==1000||bitmap.height!==1000)throw Error('اندازه تصویر پایه معتبر نیست.');
   const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;candidate.getContext('2d').drawImage(bitmap,0,0);
-  clearResult();showBase(candidate,prompt,'');
+  clearResult();showBase(candidate,prompt,'',humanActorForPrompt(prompt));
   setStatus('PNG قبلی به‌عنوان تصویر ثابت مبنا وارد شد.','good');
  }catch(error){setStatus(error?.message||'وارد کردن PNG ناموفق بود.','error')}
  finally{bitmap?.close();setBusy(false)}
@@ -280,7 +287,7 @@ motionButton.addEventListener('click',async()=>{
   setMotionStatus('NAVI در حال نوشتن کد مستقیم حرکت روی تصویر قفل‌شده است...');
   const code=await requestMotionCode(locked,auth);
   setMotionStatus('در حال آماده‌سازی فریم‌های حرکت در محیط ایزوله...');
-  motionFrames=await window.NavaFirstFrameMotion.render(code,locked.canvas,(i,n)=>setMotionStatus('در حال ساخت فریم '+i+' از '+n+'...'));
+  motionFrames=await window.NavaFirstFrameMotion.render(code,locked.canvas,(i,n)=>setMotionStatus('در حال ساخت فریم '+i+' از '+n+'...'),locked.protectedRects);
   seek.max=String(motionFrames.length-1);motionResult.hidden=false;motionCodeView.textContent=code;drawMotionFrame(0);
   setMotionStatus('حرکت آمادهٔ بازبینی است؛ تصویر اولیه بدون تغییر باقی مانده.','good');
   playMotion();
