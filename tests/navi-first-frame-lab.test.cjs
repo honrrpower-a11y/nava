@@ -23,7 +23,7 @@ test('NAVI analyzes a request-specific inventory before drawing',async()=>{
  assert.throws(()=>validateSceneInventory('کم'));
  const calls=[];const {requestSceneInventory}=api(async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,status:200,json:async()=>({success:true,reply:inventory})}});
  assert.equal(await requestSceneInventory('لوازم مورد نیاز سیاه قلم','fixture-secret'),inventory);
- assert.equal(calls.length,1);const body=calls[0];assert.equal(body.canvasCode,false);assert.equal(body.isolatedContext,true);assert.equal(body.saveToMemory,false);assert.ok(body.message.includes('فهرست کامل اقلام ضروری'));assert.ok(body.message.includes('قلم نامرتبط'));assert.ok(!JSON.stringify(body).includes('fixture-secret'));
+ assert.equal(calls.length,1);const body=calls[0];assert.equal(body.canvasCode,false);assert.equal(body.isolatedContext,true);assert.equal(body.saveToMemory,false);assert.ok(body.message.includes('فهرست کامل اقلام ضروری'));assert.ok(body.message.includes('نامرتبط خودداری کن'));assert.ok(!JSON.stringify(body).includes('fixture-secret'));
 });
 test('instructions specify one still frame with all initial inventory and cook depth',()=>{
  assert.ok(initialFrameExample(sample));
