@@ -4,7 +4,7 @@ on:
     branches: [main, first-frame-lab]
     paths:
       - 'navi-first-frame-lab.html'
-      - 'navi-first-frame-motion.js'
+      - 'navi-first-frame-motion.js'\n      - 'canvas-code-sandbox.js'
       - 'tests/navi-first-frame-lab.*.cjs'
       - '.github/workflows/navi-first-frame-lab-tests.yml'
   pull_request:
