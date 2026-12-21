@@ -67,7 +67,7 @@ function initialFrameExample(prompt){
  const p=String(prompt||'').trim().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c\u200d،.!؟]/g,'');
  return /^(?:یک)?آشپزدرحالدرستکردننیمرو(?:است)?$/.test(p);
 }
-const cookingCriteria='ماهیتابه روی اجاق باید در فریم اول کاملاً خالی از تخم‌مرغ و نیمرو باشد؛ فقط روغن در آن دیده شود. تخم‌مرغ خام بیرون ماهیتابه و روی سطح کار قرار بگیرد. آشپز پشت اجاق و ظرف روغن نیز واضح باشند.';
+const cookingCriteria='اجاق گاز با ماهیتابه روی آن باید در فریم اول کاملاً خالی از تخم‌مرغ و نیمرو باشد؛ فقط روغن در آن دیده شود. تخم‌مرغ خام بیرون ماهیتابه و روی سطح کار قرار بگیرد. آشپز پشت اجاق و ظرف روغن نیز واضح باشند.';
 function initialCanvasInstruction(prompt){
  return [
   'NAVI — FIRST FRAME DIRECT CANVAS: فقط کد اجرایی JavaScript خام برای رسم یک تصویر ثابت کامل روی Canvas 2D با اندازه 1000×1000 تولید کن. بدون JSON، schema، نقشه، Markdown، HTML یا متن توضیحی. فقط بدنه کد؛ ctx، canvas، width و height از قبل آماده‌اند.',
