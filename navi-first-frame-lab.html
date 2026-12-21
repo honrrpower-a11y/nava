@@ -115,7 +115,7 @@ function motionRegionsForPrompt(prompt,human=null){
   polygon([[x+.66*w,y+.43*h],[x+.97*w,y+.40*h],[x+.98*w,y+.75*h],[x+.73*w,y+.76*h]])
  ];
  const p=String(prompt||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک');
- if(/آشپز|نیمرو|تخم.?مرغ|chef|egg/i.test(p))regions.push(polygon([[70,390],[650,390],[650,620],[70,620]]));
+ if(/آشپز|نیمرو|تخم.?مرغ|chef|egg/i.test(p))regions.push(polygon([[70,430],[650,430],[650,620],[70,620]]));
  else if(/باغبان|نهال|کاشت|garden|plant/i.test(p))regions.push(polygon([[100,430],[900,430],[900,940],[100,940]]));
  else if(/مکانیک|تعمیرکار|خودرو|ماشین|اتومبیل|mechanic|car|vehicle/i.test(p))regions.push(polygon([[540,420],[990,420],[990,850],[540,850]]));
  return regions;
