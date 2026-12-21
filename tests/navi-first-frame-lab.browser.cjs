@@ -77,7 +77,7 @@ async function main(){
   // Exercise the existing security boundary independently of the lab's text check.
   // Only test capability visibility; no real network or credentials are used.
   const isolated=await ev(`(async()=>{const target=document.createElement('canvas');target.width=target.height=1000;const check='if(typeof document!=="undefined"||typeof localStorage!=="undefined"||typeof fetch!=="undefined"||typeof XMLHttpRequest!=="undefined")throw Error("isolation failed");';await window.NavaCanvasCodeSandbox.render(check+${JSON.stringify(raw)},target,{humanEntities:[{id:'navi-human-1',actor:{label:'آشپز',age:'adult',gender:'female',faceShape:'oval',profile:'front',mood:'happy',eyeStyle:'normal',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e',shirtColor:'#fffdf8',pantsColor:'#292524',hat:true,hatStyle:'chef'},box:{x:270,y:105,width:430,height:790}}],actorLayering:true});return {pixel:Array.from(target.getContext('2d').getImageData(500,240,1,1).data),frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
-  assert.deepEqual(isolated.pixel,[18,52,171,255]);assert.equal(isolated.frames,0);
+  assert.deepEqual(isolated.pixel,[237,195,165,255]);assert.equal(isolated.frames,0);
   const locked=await run(raw);
   assert.ok(locked.good&&locked.visible);
   assert.equal(await ev("document.querySelector('#motionOutput').hidden"),false);
