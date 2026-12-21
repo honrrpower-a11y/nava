@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseNaviGeminiResponse } from '../modules/navi.js';
 
 const html = readFileSync(new URL('../navi-canvas-design.html', import.meta.url), 'utf8');
 const inlineScripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
@@ -10,35 +9,6 @@ const composition = readFileSync(new URL('../canvas-composition-brain.js', impor
 const spatialApi = new Function('window', composition+';return window.NavaCanvasCompositionBrain')({});
 const mainScript = inlineScripts.at(-1);
 
-test('storyboard extraction handles provider envelopes, arrays, nested text and prose-wrapped JSON',()=>{
- const extract=spatialApi.extractStoryboard;
- const story={schema:'nava.visual.storyboard.v1',title:'Test',scenes:[]};
- const json=JSON.stringify(story);
- const fixtures=[
-  story,
-  {reply:json},
-  {choices:[{message:{content:json}}]},
-  {candidates:[{content:{parts:[{text:json}]}}]},
-  {message:{parts:[{text:'پاسخ: '+json+' پایان'}]}},
-  [{type:'text',text:'\u0060\u0060\u0060json\\n'+json+'\\n\u0060\u0060\u0060'}],
-  {payload:{arbitraryWrapper:{body:{output_text:json}}}},
-  'مقدمه\\n'+json+'\\nتوضیح پایانی'
- ];
- for(const fixture of fixtures)assert.deepEqual(extract(fixture),story);
- assert.equal(extract({choices:[{message:{content:'not JSON'}}]}),null);
- const partial={scenes:[{action:'آشپز تخم‌مرغ را می‌شکند'},{title:'پخت در ماهیتابه',visualPrompt:'آشپز در آشپزخانه کنار اجاق و ماهیتابه'}],process:{steps:[]}};
- const recovered=extract({choices:[{message:{content:JSON.stringify(partial)}}]});
- assert.equal(recovered.schema,'nava.visual.storyboard.v1');
- assert.equal(recovered.title,'نقشه داستانی');
- assert.equal(recovered.scenes.length,2);
- const oneScene=extract({reply:JSON.stringify({title:'نیمرو',scenes:[{id:'one',action:'شکستن تخم‌مرغ'}],process:{steps:[]}})});
- assert.equal(oneScene.scenes.length,1,'incomplete one-scene outlines must reach downstream validation instead of disappearing');
- const keyed=extract({reply:JSON.stringify({title:'نیمرو',scenes:{scene1:{title:'آماده‌سازی',action:'آماده‌کردن مواد'},scene2:{title:'پخت',action:'پخت تخم‌مرغ'}}})});
- assert.deepEqual(keyed.scenes.map(scene=>scene.id),['scene1','scene2'],'object-keyed scene collections are normalized without inventing scene content');
- const encoded=extract({reply:JSON.stringify({title:'نیمرو',scenes:JSON.stringify([{id:'one',action:'آماده‌سازی'},{id:'two',action:'پخت'}])})});
- assert.equal(encoded.scenes.length,2,'JSON-encoded scene arrays are normalized');
- assert.equal(extract({scenes:[{},{}]}),null,'unrelated objects must not be mistaken for storyboards');
-});
 test('NAVI decomposes the prompt before requesting Canvas drawing code', () => {
   assert.ok(mainScript, 'main inline design script exists');
   assert.ok(mainScript.includes('async function requestNaviAnalysis'));
@@ -64,14 +34,12 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(html.includes('id="buildStoryboard"'));
   assert.ok(html.includes('id="storyboardFrames"'));
   assert.ok(mainScript.includes('nava.visual.storyboard.v1'));
-  assert.ok(mainScript.includes('هر step.id دقیقاً برابر scene.id باشد و تعداد/ترتیب scenes و steps یکی باشد'));
-  assert.ok(mainScript.includes("].join('\\n\\n')"));
   assert.ok(mainScript.includes('async function requestStoryboardOutline'));
   assert.ok(mainScript.includes('function validateStoryboard'));
   assert.ok(mainScript.includes('story.scenes.length<2||story.scenes.length>4'));
-  assert.ok(mainScript.includes('continuity سه بخش SUBJECT_BIBLE, ENVIRONMENT_BIBLE, VISUAL_STYLE داشته باشد'));
-  assert.ok(mainScript.includes('نگاه دوربین فقط با درخواست صریح'));
-  assert.ok(mainScript.includes('شخصیت به ابزار/هدف نگاه کند'));
+  assert.ok(mainScript.includes('هویت و محیط فقط یک‌بار طراحی شوند'));
+  assert.ok(mainScript.includes('نمای تمام‌رخ فقط برای پرتره یا خطاب مستقیم به مخاطب است'));
+  assert.ok(mainScript.includes('شخصیت باید به سمت ابزار یا هدف واقعی کنش جهت‌گیری کند'));
   assert.ok(mainScript.includes('GLOBAL STORYBOARD ASSET INVENTORY'));
   assert.ok(mainScript.includes('همه ابزار، مواد، ظروف و هدف در قاب آغازین واضح و فقط یک نسخه باشند'));
   assert.ok(mainScript.includes('هیچ نسخه تکراری از موجودیت پایه/شخصیت نساز'));
@@ -80,45 +48,27 @@ test('storyboard mode splits a narrative into validated sequential scenes with t
   assert.ok(mainScript.includes('چهره زن و مرد را با یک قالب مشترک نساز'));
   assert.ok(mainScript.includes("gender==='female'?'oval':gender==='male'?'angular'"));
   assert.ok(mainScript.includes("gender==='female'?(job==='chef'?'bun':'long')"));
-  assert.ok(mainScript.includes('window.NavaCanvasCompositionBrain?.spatialContract'));
+  assert.ok(mainScript.includes('window.NavaCanvasCompositionBrain.spatialContract'));
   assert.ok(mainScript.includes('const targetIsDisplay=Boolean(targetEntity'));
   assert.ok(mainScript.includes('targetEntity?actionFacing:enumValue(c.profile||e.facing'));
   assert.ok(mainScript.includes('box.x=overlap(x1)<=overlap(x2)?x1:x2'));
-  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
+  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
 });
 
-
-test('storyboard download controls have unique IDs and use real video readiness',()=>{
- const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
- assert.equal(ids.length,new Set(ids).size,'all DOM ids must be unique');
- assert.ok(html.includes('id="downloadStoryboardMotionVideoSecondary"'));
- assert.ok(mainScript.includes('function setStoryboardMotionDownload(url,extension)'));
- assert.ok(mainScript.includes('function canRenderStoryboardMotionVideo()'));
- assert.ok(mainScript.includes('makePartsVideo.addEventListener(\'click\',renderStoryboardMotionVideo)'));
- assert.ok(mainScript.includes('finally{storyboardEncoding=false;buildStoryboard.disabled=false;makeStoryboardVideo.disabled=storyboardImageFrames.length<2;syncStoryboardMotionButton()}'));
-});
 test('storyboard defines stable recurring-subject and environment bibles without inventing people', () => {
   assert.ok(mainScript.includes('SUBJECT_BIBLE'));
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
   assert.ok(mainScript.includes('شناسه ثابت'));
-  assert.ok(mainScript.includes('اگر سوژه تکرارشونده نیست NONE بنویس'));
-  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
+  assert.ok(mainScript.includes('اگر شخصیت انسانی در داستان نیست، NONE بنویس و انسان نساز'));
+  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
 });
 
 test('NAVI storyboard applies full human anatomy only when the story contains a human', () => {
-  assert.ok(mainScript.includes('بدن واحد با دو دست و دو پا متصل'));
-  assert.ok(mainScript.includes('هر دست یک وظیفه مشخص و مسیر شانه تا انگشتان پیوسته'));
-  assert.ok(mainScript.includes('مسیر شانه تا انگشتان پیوسته'));
-  assert.ok(mainScript.includes('انسان فقط اگر واقعاً در درخواست لازم است'));
-  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
-});
-
-test('unextractable storyboard replies are normalized before the pipeline fails and raw diagnostics are retained',()=>{
- assert.ok(mainScript.includes('Last-resort format recovery'));
- assert.ok(mainScript.includes('const recoveryMessage=['));
- assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
- assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
- assert.ok(mainScript.includes("DESIGN_BUILD='1140'"));
+  assert.ok(mainScript.includes('دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو پای متصل'));
+  assert.ok(mainScript.includes('هیچ دست اضافه، تکراری، شناور یا جدا از بدن نساز'));
+  assert.ok(mainScript.includes('مسیر اتصال هر دست باید بدون گسست از شانه به بازو، آرنج، ساعد، مچ و کف دست ادامه داشته باشد'));
+  assert.ok(mainScript.includes('اگر شخصیت انسانی وجود دارد'));
+  assert.ok(mainScript.includes('اگر انسان وجود ندارد هیچ بدن انسانی نساز'));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -126,7 +76,7 @@ test('storyboard scenes can be combined into one encoded video with transitions'
   assert.ok(html.includes('id="storyboardVideoPreview"'));
   assert.ok(mainScript.includes('async function renderStoryboardVideo'));
   assert.ok(mainScript.includes('storyboardImageFrames'));
-  assert.ok(mainScript.includes('paintStoryboardAt(frameCtx,i===totalFrames-1?totalDuration:i/fps,animateChef)'));
+  assert.ok(mainScript.includes('paintStoryboardAt(frameCtx,i/fps,animateChef)'));
   assert.ok(mainScript.includes('exportStoryboardWebM'));
   assert.ok(mainScript.includes('new MB.Mp4OutputFormat'));
   assert.ok(mainScript.includes('navi-storyboard.'));
@@ -300,11 +250,11 @@ test('storyboard establishes functional spatial blocking and grounded object pla
 
 test('storyboard locks topic-derived environment continuity and conditionally requires complete human anatomy', () => {
   assert.ok(mainScript.includes('ENVIRONMENT_BIBLE'));
-  assert.ok(mainScript.includes('روابط مکانی محیط واقعی'));
-  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
-  assert.ok(mainScript.includes('بدن واحد با دو دست و دو پا متصل'));
-  assert.ok(mainScript.includes('دو پا متصل'));
-  assert.ok(mainScript.includes('هیچ انسان، شیء یا محیط نامرتبطی اختراع نکن'));
+  assert.ok(mainScript.includes('محیط را فقط از موضوع واقعی استخراج کن'));
+  assert.ok(mainScript.includes('هیچ محیط یا وسیله‌ای از مثال‌های قبلی را تحمیل نکن'));
+  assert.ok(mainScript.includes('اگر شخصیت انسانی وجود دارد، دقیقاً یک بدن با دو بازو، دو دست، دو پا و دو پای متصل بساز'));
+  assert.ok(mainScript.includes('هر دو پا، هر دو ساق و هر دو کفش/پا باید به همان بدن متصل باشند'));
+  assert.ok(mainScript.includes('اگر انسان وجود ندارد هیچ بدن انسانی نساز'));
 });
 
 test('hand-motion patch removes the complete original hand silhouette and both video previews share a dedicated output area', () => {
@@ -338,16 +288,13 @@ test('storyboard repairs each incomplete scene independently before final valida
 test('storyboard outline uses isolated structured graphic routing and repairs missing continuity', () => {
   assert.ok(mainScript.includes('graphicDesignPlan:true'));
   assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
-  assert.ok(mainScript.includes('requiredAssets حداکثر'));
-  assert.ok(mainScript.includes('continuity و requiredAssets و process'));
+  assert.ok(mainScript.includes('requiredAssets همه مواد، ابزارها، ظروف، دستگاه‌ها و سطوح کاری مستقل را فهرست کند'));
+  assert.ok(mainScript.includes('کلیدهای continuity و requiredAssets'));
   assert.ok(worker.includes('const isGraphicDesignPlanRequest = input.graphicDesignPlan === true'));
   assert.ok(worker.includes('page === "graphicDesignPage" && auth.user.role === "owner"'));
   assert.ok(worker.includes('graphicTest: isGraphicTestRequest,'));
   assert.ok(worker.includes('graphicDesignPlan: isGraphicDesignPlanRequest,'));
   assert.ok(!worker.includes('graphicTest: isGraphicTestRequest || isGraphicDesignPlanRequest'));
-  assert.match(worker,/isGraphicDesignPlanRequest && !isCanvasCodeRequest\s*\? \[pageContext,/);
-  assert.ok(worker.includes('Never wrap it in a conversational reply'));
-  assert.ok(mainScript.includes('NAVI_STORYBOARD_OUTLINE:'));
 });
 
 
@@ -365,44 +312,7 @@ test('resolved female identities reject accidental masculine renderer traits', (
 });
 
 const {default: motionModule}=await import('../canvas-storyboard-motion.js');
-const {validateSequence,assetKey,drawFrame}=motionModule;
-test('storyboard process reports exact requiredAssets/input differences and repair guidance',()=>{
- const story={
-  requiredAssets:[
-   {name:'ماهیتابه',kind:'tool',reason:'برای پخت'},
-   {name:'اجاق گاز',kind:'appliance',reason:'منبع حرارت'},
-   {name:'آشپز',kind:'person',reason:'انجام‌دهنده کنش'}
-  ],
-  process:{
-   actors:['آشپز'],
-   inputs:[{name:'ماهیتابه',state:'خالی',mobility:'fixed',support:'اجاق گاز'},{name:'میز کار',state:'آماده',mobility:'fixed',support:null}],
-   outputs:[{name:'نیمروی آماده',state:'پخته',visible:true,support:'ماهیتابه'}]
-  }
- };
- const diagnostic=motionModule.processInventoryDiagnostics(story);
- assert.deepEqual(diagnostic.requiredWithoutInput,['اجاق گاز','آشپز']);
- assert.deepEqual(diagnostic.inputWithoutRequired,['میز کار']);
- assert.deepEqual(diagnostic.duplicateRequired,[]);
- assert.deepEqual(diagnostic.actorsInRequired,['آشپز']);
- assert.deepEqual(diagnostic.invalidSupports,[{name:'ماهیتابه',support:'اجاق گاز'}]);
- const guidance=motionModule.processRepairGuidance(story,'موجودی پایه باید دقیقاً تمام ورودی‌های تحلیل شده را داشته باشد.');
- for(const value of ['INITIAL_INVENTORY_REPAIR','اجاق گاز','آشپز','میز کار','process.inputs','process.actors','محصولات تازه','support','دست آشپز','fixed بودن دلیل حذف نیست'])assert.ok(guidance.includes(value),value);
- assert.throws(()=>motionModule.validateProcess(story),/ساختار process/);
- const valid=structuredClone(story);
- valid.requiredAssets=valid.requiredAssets.filter(a=>a.name!=='آشپز'&&a.name!=='اجاق گاز');
- valid.requiredAssets.push({name:'میز کار',kind:'surface',reason:'سطح قرارگیری ابزار'});
- valid.process.inputs[0].support='میز کار';
- assert.throws(()=>motionModule.validateProcess(valid),/ساختار process/);
- const invalidSupport=structuredClone(valid);
- invalidSupport.process.inputs[0].support='دست آشپز';
- assert.deepEqual(motionModule.processInventoryDiagnostics(invalidSupport).invalidSupports,[{name:'ماهیتابه',support:'دست آشپز'}]);
- assert.deepEqual(motionModule.processInventoryDiagnostics(invalidSupport).invalidSupports,[{name:'ماهیتابه',support:'دست آشپز'}]);
- const heldTool=structuredClone(valid);
- heldTool.process.inputs.push({name:'چاقو',state:'در دست آشپز',mobility:'movable',support:'آشپز'});
- heldTool.requiredAssets.push({name:'چاقو',kind:'tool',reason:'برای برش مواد'});
- assert.deepEqual(motionModule.processInventoryDiagnostics(heldTool).invalidSupports,[]);
-});
-
+const {validateSequence,assetKey,gripPoint,drawFrame}=motionModule;
 const worktop={id:'surface',name:'work surface',kind:'object',depth:'front',position:{x:200,y:560,width:500,height:300},visualDescription:'work surface'};
 const tool={id:'tool',name:'hand tool',kind:'object',depth:'front',position:{x:420,y:520,width:80,height:40},supportId:'surface',visualDescription:'tool'};
 const material={id:'material',name:'material',kind:'object',depth:'front',position:{x:530,y:520,width:60,height:40},supportId:'surface',visualDescription:'raw material'};
@@ -428,6 +338,16 @@ test('director preserves each asset identity and carries final transforms forwar
  assert.equal(transformed.previousVisual.visualDescription,'raw material');
  assert.equal(seq.frames[2].entities.find(e=>e.id==='material').previousVisual,undefined);
  assert.equal(seq.assets.length,4,'only one new appearance requires additional asset generation');
+});
+test('director grip shares the sampled asset coordinates and rejects unreachable interaction',()=>{
+ const seq=compileSequence(),f=seq.frames[0],g=f.grips[0],e=f.entities.find(e=>e.id==='tool');
+ assert.deepEqual(gripPoint(e,g,1),{x:480,y:480});
+ const invalid=sequenceInput();invalid.scenes[0].assetMotions[0].keyframes[1].x=950;
+ assert.throws(()=>compileSequence(invalid),/خارج از برد دست/);
+ const duplicate=sequenceInput();duplicate.newAssets=[{...tool,id:'duplicate'}];
+ assert.throws(()=>compileSequence(duplicate),/تکراری/);
+ const wrong=sequenceInput();wrong.scenes[1].id='wrong';
+ assert.throws(()=>compileSequence(wrong),/ترتیب/);
 });
 test('director draws support before its dependent prop and switches sprite at the planned time',()=>{
  const seq=compileSequence(),calls=[],ctx={canvas:{width:1000,height:1000},save(){},restore(){},setTransform(){},clearRect(){},translate(){},rotate(){},drawImage(image){calls.push(image.id)}};
@@ -472,9 +392,7 @@ test('both design paths ask NAVI, not topic-specific code, to infer spatial rela
  assert.ok(mainScript.includes('approveSpatialPlan(normalized,auth,userPrompt)'));
  assert.ok(mainScript.includes('approveSpatialPlan(plan,auth,userPrompt,story)'));
  assert.ok(mainScript.includes('requestSpatialReview(plan,auth,rawPrompt,[candidate])'));
- assert.ok(mainScript.includes('requestSpatialReview(baseAsset.plan,auth,userPrompt,reviewCanvases,story,samples)'));
- assert.ok(mainScript.includes('storyboardMotionReviewMontage(lockedStoryBase,frame,scene)'));
- assert.ok(mainScript.includes('const reviewMoments=[0,.5,1]'));
+ assert.ok(mainScript.includes('requestSpatialReview(baseAsset.plan,auth,userPrompt,[separatedPreview'));
  assert.ok(mainScript.includes('placeSceneActor(id)'));
  assert.ok(!mainScript.includes('function storyboardLayout('));
  assert.ok(!mainScript.includes('stove.supportId=cookingSurface.id'));
@@ -500,20 +418,6 @@ test('generic anchors validate physical contact without modifying or classifying
  assert.throws(()=>spatialApi.validateSpatialPlan(wrong),/همخوان/);
  const cycle=structuredClone(valid);cycle.entities[1].supportId='container';
  assert.throws(()=>spatialApi.validateSpatialPlan(cycle),/چرخه/);
-});
-test('NAVI review accepts schema-less but structurally complete gateway envelopes',()=>{
- assert.equal(spatialApi.validateSpatialReview({reply:JSON.stringify({verdict:'pass',issues:[]})}).verdict,'pass');
- assert.equal(spatialApi.validateSpatialReview({choices:[{message:{content:JSON.stringify({verdict:'pass',issues:[]})}}]}).verdict,'pass');
- assert.throws(()=>spatialApi.validateSpatialReview({reply:JSON.stringify({schema:'other.review.v1',verdict:'pass',issues:[]})}),/معتبر/);
-});
-
-test('storyboard process normalizes object-shaped outputs and keeps review focused on inputs and outputs',()=>{
- assert.ok(mainScript.includes('process.outputs=asList(process.outputs)'));
- assert.ok(mainScript.includes("Array.isArray(p.outputs)?p.outputs:p.outputs&&typeof p.outputs==='object'?[p.outputs]:[]"));
- assert.ok(mainScript.includes('بررسی حرکت و جزئیات جابه‌جایی در این مرحله الزامی نیست'));
- assert.ok(!mainScript.includes('StoryMotion.validateProcessSequence(story,baseAsset.plan,baseAsset.sprites,seq,raw)'));
- assert.ok(mainScript.includes('async function requestSpatialReview('));
- assert.ok(mainScript.includes('window.NavaCanvasCompositionBrain.validateSpatialReview(data)'));
 });
 test('NAVI review rejects negative, contradictory and malformed reports',()=>{
  const schema='nava.visual.spatial-review.v1';
@@ -665,21 +569,10 @@ test('model spatial revision preserves inventory and identity, rejects missing/d
  assert.throws(()=>spatialApi.validateSpatialPlan(unchanged),/نقطه تماس/);
 });
 
-test('spatial vision review retries oversized or failed preview uploads without dropping scenes',()=>{
- assert.ok(mainScript.includes("for(const profile of [{tile:480,quality:.58},{tile:320,quality:.42}])"));
- assert.ok(mainScript.includes("sample.width=profile.tile*pair.length;sample.height=profile.tile"));
- assert.ok(mainScript.includes("if(response.status!==413)break"));
- assert.ok(mainScript.includes("دو اندازه کم‌حجم‌تر امتحان شد"));
- assert.ok(mainScript.includes("const perImage=canvases.length>3?2:1"));
- assert.ok(mainScript.includes("pair.forEach((source,index)=>sampleCtx.drawImage(source,profile.tile*index,0,profile.tile,profile.tile))"));
-});
-
 test('both paths use actual rejected map for NAVI revision before independent review',()=>{
  assert.ok(mainScript.includes('NAVI_SPATIAL_REPAIR:'));
  assert.ok(mainScript.includes("fitSpatialMessage(head,'نقشه ردشده: ',projection)"));
- assert.ok(mainScript.includes('brain.mergeSpatialRevision(plan,raw)'));
- assert.ok(mainScript.includes('const expectedIds=plan.entities.map(e=>e.id)'));
- assert.ok(mainScript.includes('for(let attempt=0;attempt<2;attempt++)'));
+ assert.ok(mainScript.includes('brain.mergeSpatialRevision(plan,extractVisualPlan(data))'));
  assert.ok(mainScript.includes('validateVisualPlan(revised)'));
  assert.ok(mainScript.includes('brain.validateSpatialPlan(revised)'));
  assert.ok(mainScript.includes('catch(error){plan=await requestSpatialRevision(plan,error,auth,userPrompt,story);}'));
@@ -692,12 +585,12 @@ test('both paths use actual rejected map for NAVI revision before independent re
 const scenePlanHelpers=(()=>{
  const take=(a,b)=>{const start=mainScript.indexOf(a),end=mainScript.indexOf(b,start);assert.ok(start>=0&&end>start,a);return mainScript.slice(start,end)};
  const constants=mainScript.match(/const SCENE_ENTITY_LIMIT=[^;]+;/)[0];
- const code=constants+'\n'+take('function spatialContractText()', 'function makeAnalysisInstruction(')+take('function extractVisualPlan(', '// Backend returns the provider diagnostic')+
+ const code=constants+'\n'+take('function extractVisualPlan(', '// Backend returns the provider diagnostic')+
   take('function fitSpatialMessage(', '// The same isolated NAVI reviewer')+
   take('function compactCanvasPlan(', 'function characterRendererContract()')+
   take('function normalizeAnimalText(', 'const animalAliases=')+
   take('function storyboardAssetKey(', 'function validateStoryboardCamera(');
- return new Function('window',code+';return {extractVisualPlan,validateVisualPlan,makePlanRepairInstruction,fitSpatialMessage,validateStoryboardInventory,storyboardInventoryDiagnostics,storyboardInventoryRepairGuidance,SCENE_ENTITY_LIMIT,STORYBOARD_ASSET_LIMIT}')( {NavaCanvasCompositionBrain:spatialApi} );
+ return new Function('window',code+';return {extractVisualPlan,validateVisualPlan,makePlanRepairInstruction,fitSpatialMessage,validateStoryboardInventory,SCENE_ENTITY_LIMIT,STORYBOARD_ASSET_LIMIT}')( {NavaCanvasCompositionBrain:spatialApi} );
 })();
 function structuralFixture(count){
  return {schema:'nava.visual.scene-plan.v1',subject:'workshop',composition:{viewpoint:'three-quarter'},entities:Array.from({length:count},(_,i)=>({id:'entity-'+i,name:'component '+i,kind:'object',visualDescription:'independent physical object',position:{x:50+i*25,y:400,width:100,height:100},depth:'middle',spatial:{placement:'environment',orientation:'horizontal',reason:'fixed'}})),relations:count>=2?[{subject:'entity-1',object:'entity-0',relation:'near'}]:[]};
@@ -718,10 +611,6 @@ test('scene plan diagnostics distinguish invalid JSON or schema, missing array a
  assert.doesNotThrow(()=>validateVisualPlan(p),'the old arbitrary ten-item limit no longer rejects a valid plan');
  assert.doesNotThrow(()=>validateVisualPlan(structuralFixture(SCENE_ENTITY_LIMIT)));
  assert.throws(()=>validateVisualPlan(structuralFixture(SCENE_ENTITY_LIMIT+1)),new RegExp('نقشه '+(SCENE_ENTITY_LIMIT+1)+' جزء'));
- const outside=structuralFixture(2);outside.entities[1].position={x:720,y:100,width:400,height:500};
- assert.throws(()=>validateVisualPlan(outside),/جزء «component 1» معتبر نیست .*x=720.*width=400/);
- const missing=structuralFixture(2);delete missing.entities[1].position;
- assert.throws(()=>validateVisualPlan(missing),/جزء «component 1» معتبر نیست .*position موجود نیست/);
 });
 test('expanded capacity preserves every required asset independently rather than slicing inventory',()=>{
  const {validateVisualPlan,validateStoryboardInventory,STORYBOARD_ASSET_LIMIT}=scenePlanHelpers;
@@ -731,36 +620,12 @@ test('expanded capacity preserves every required asset independently rather than
  assert.equal(validateStoryboardInventory(story,p),p);
  assert.throws(()=>validateStoryboardInventory(story,{...p,entities:p.entities.slice(0,-1)}),/موجودی پایه ناقص/);
 });
-test('storyboard inventory errors identify bad fields and give NAVI a targeted repair contract',()=>{
- const {storyboardInventoryDiagnostics,storyboardInventoryRepairGuidance}=scenePlanHelpers;
- const story={
-  requiredAssets:[
-   {name:'تخم مرغ',kind:'ingredient',reason:'ماده اولیه نیمرو'},
-   {name:'تخم‌مرغ',kind:'ingredient',reason:'برای شکستن در تابه'},
-   {name:'ماهیتابه',kind:'',reason:'برای پخت'},
-   {name:'اجاق گاز',kind:'appliance'}
-  ],
-  process:{inputs:[
-   {name:'تخم مرغ',state:'خام',mobility:'movable',support:'ماهیتابه'},
-   {name:'ماهیتابه',state:'خالی',mobility:'fixed',support:'اجاق گاز'},
-   {name:'اجاق گاز',state:'خاموش',mobility:'fixed',support:null}
-  ]}
- };
- const issues=storyboardInventoryDiagnostics(story);
- assert.equal(issues.length,3);
- assert.match(issues[0].problem,/تکراری/);
- assert.match(issues[1].problem,/kind/);
- assert.match(issues[2].problem,/reason/);
- const guidance=storyboardInventoryRepairGuidance(story,new Error('موجودی پایه نامعتبر است'));
- for(const value of ['STORYBOARD_INVENTORY_REPAIR','name و kind و reason','تخم مرغ','ماهیتابه','اجاق گاز','process.inputs','نام تکراری'])assert.ok(guidance.includes(value),value);
- assert.ok(guidance.length<4200);
-});
 test('full-plan repair sends the actual rejected reply and exact validation issue without losing required inventory',()=>{
  const {makePlanRepairInstruction}=scenePlanHelpers;
  const partial=structuralFixture(1),error=new Error('نقشه فقط 1 جزء واقعی دارد');
  const story={title:'workshop',continuity:'same scene',requiredAssets:[{name:'specific essential item',kind:'object',reason:'used'}],scenes:[{id:'one',action:'prepare',visualPrompt:'room'},{id:'two',action:'use item',visualPrompt:'room'}]};
  const message=makePlanRepairInstruction('نمای سه رخ',error,{reply:JSON.stringify(partial)},story);
- for(const value of ['NAVI_PLAN_REPAIR','نقشه فقط 1 جزء','specific essential item','entity-0','"entityCount":1','nava.visual.scene-plan.v1','نمای سه رخ','"id":"two"','x+width<=1000','مرکز شخصیت را به‌عنوان x/y استفاده نکن'])assert.ok(message.includes(value),value);
+ for(const value of ['NAVI_PLAN_REPAIR','نقشه فقط 1 جزء','specific essential item','entity-0','"entityCount":1','nava.visual.scene-plan.v1','نمای سه رخ','"id":"two"'])assert.ok(message.includes(value),value);
  assert.ok(message.length<=11800);
  const malformed=makePlanRepairInstruction('موضوع',new Error('JSON معتبر نیست'),{reply:'the broken response'});
  assert.ok(malformed.includes('the broken response'));assert.ok(malformed.includes('JSON معتبر نیست'));
@@ -777,134 +642,3 @@ test('spatial message fitting preserves all entities, identifiers and relations 
  assert.deepEqual(body.entities.map(e=>e.id),p.entities.map(e=>e.id));
  assert.deepEqual(body.relations.map(r=>[r.subject,r.object,r.relation]),p.relations.map(r=>[r.subject,r.object,r.relation]));
 });
-
-test('eight-asset cooking storyboard repairs only changed geometry, preserves identities, and requires independent review',async()=>{
- const schema='nava.visual.scene-plan.v1',patchSchema='nava.visual.spatial-revision.v1';
- const source=(a,b)=>{const start=mainScript.indexOf(a),end=mainScript.indexOf(b,start);assert.ok(start>=0&&end>start,a);return mainScript.slice(start,end)};
- const code=mainScript.match(/const SCENE_ENTITY_LIMIT=[^;]+;/)[0]+source('function spatialContractText()', 'function makeAnalysisInstruction(')+source('function extractVisualPlan(', 'async function requestNaviAnalysis(')+source('function compactCanvasPlan(', 'function characterRendererContract()');
- const environment={id:'room',name:'آشپزخانه',kind:'environment',visualDescription:'room',position:{x:0,y:0,width:1000,height:1000},depth:'background',spatial:{placement:'environment',orientation:'upright',reason:'room'}};
- const counter={id:'counter',name:'پیشخوان',kind:'object',visualDescription:'counter',position:{x:100,y:500,width:800,height:400},depth:'middle',spatial:{placement:'environment',orientation:'horizontal',reason:'fixed work surface'}};
- const support=(id,name,x,w)=>({id,name,kind:'object',visualDescription:name,position:{x,y:470,width:w,height:80},depth:'front',spatial:{placement:'supported',orientation:'horizontal',reason:'on counter'},supportId:'counter',supportPoint:{x:x+w/2,y:520}});
- const chef={id:'chef',name:'آشپز',kind:'person',visualDescription:'chef',position:{x:340,y:80,width:320,height:810},depth:'middle',spatial:{placement:'supported',orientation:'upright',reason:'standing'},supportId:'room',supportPoint:{x:500,y:880},character:{profile:'front',shirtColor:'#123456'},parts:['head','body']};
- const assets=[counter,support('stove','اجاق‌گاز',180,190),support('pan','ماهیتابه',180,95),support('egg','تخم‌مرغ',390,55),support('butter','کره',455,65),support('bowl','کاسه',535,90),support('spatula','کاردک',640,65),support('plate','بشقاب',720,100)];
- // All eight distinct physical assets plus the actor and room must remain.
- const good={schema,subject:'پخت نیمرو',composition:{viewpoint:'front',lighting:'day'},entities:[environment,chef,...assets],relations:[{subject:'chef',relation:'on',object:'room'},...assets.slice(1).map(e=>({subject:e.id,object:'counter',relation:'on'}))],requiredAssets:assets.map(e=>({name:e.name,kind:e.kind})),storyboard:true};
- const bad=structuredClone(good);
- bad.entities.find(e=>e.id==='egg').supportPoint={x:999,y:50};
- delete bad.entities.find(e=>e.id==='pan').spatial;
- const story={title:'پخت نیمرو',requiredAssets:good.requiredAssets,process:{goal:'پخت و سرو نیمرو',actors:['آشپز']},scenes:['s1','s2','s3','s4'].map((id,i)=>({id,action:['ذوب کره','شکستن تخم‌مرغ','پخت','سرو'][i]}))};
- const correction={schema:patchSchema,updates:[{id:'egg',supportPoint:good.entities.find(e=>e.id==='egg').supportPoint},{id:'pan',spatial:good.entities.find(e=>e.id==='pan').spatial}]};
- const pass={schema:'nava.visual.spatial-review.v1',verdict:'pass',issues:[]};
- const reply=raw=>({success:true,reply:typeof raw==='string'?raw:JSON.stringify(raw),provider:{name:'gemini'}});
- const create=replies=>{
-  const calls=[];
-  const fetch=async(_url,init)=>{calls.push(JSON.parse(init.body));const data=replies[calls.length-1];assert.ok(data,'unexpected extra model call');return {status:200,ok:true,json:async()=>data};};
-  const funcs=new Function('window','fetch','API','DESIGN_BUILD','setStatus','setStoryboardStatus',code+';return {requestSpatialRevision,approveSpatialPlan,requestSpatialReview,extractSpatialPatch}')({NavaCanvasCompositionBrain:spatialApi},fetch,'https://example.invalid','1127',()=>{},()=>{});
-  return {calls,...funcs};
- };
- const before=JSON.stringify(bad);
- // Reproduce the reported old failure: a partial response labelled full map.
- const incomplete={schema,composition:{viewpoint:'front'},entities:[good.entities.find(e=>e.id==='egg')],relations:good.relations};
- const run=create([reply(incomplete),reply(correction),reply(pass)]);
- const final=await run.approveSpatialPlan(bad,'fixture-token','پخت نیمرو',story);
- assert.equal(run.calls.length,3);
- assert.deepEqual(run.calls[0].spatialRevisionEntityIds,good.entities.map(e=>e.id));
- assert.ok(run.calls[0].graphicDesignPlan&&run.calls[0].message.startsWith('NAVI_SPATIAL_REPAIR:'));
- assert.match(run.calls[1].message,/خطای دقیق آخرین اصلاح/);
- assert.match(run.calls[1].message,/NAVI اصلاح کامل نقشه فضایی را تحویل نداد/);
- assert.match(run.calls[2].message,/^NAVI_SPATIAL_REVIEW:/);
- assert.ok(run.calls[2].graphicDesignPlan);
- assert.deepEqual(final.entities,good.entities);
- assert.deepEqual(final.requiredAssets,good.requiredAssets);
- assert.equal(final.spatialReviewed,true);
- assert.equal(JSON.stringify(bad),before);
- assert.doesNotThrow(()=>spatialApi.validateSpatialPlan(final));
- // Explicit patch after a real semantic revise still requires another review.
- const semantic=create([reply({schema:pass.schema,verdict:'revise',issues:['جهت آشپز اصلاح شود']}),reply({schema:patchSchema,updates:[{id:'chef',profile:'left'}]}),reply(pass)]);
- const moved=await semantic.approveSpatialPlan(good,'fixture-token','پخت نیمرو',story);
- assert.equal(semantic.calls.length,3);
- assert.equal(moved.entities.find(e=>e.id==='chef').character.profile,'left');
- assert.equal(moved.entities.find(e=>e.id==='chef').character.shirtColor,'#123456');
- // A plain conversational approval is retried once, not accepted.
- const malformedReview=create([reply('همه چیز خوب است'),reply(pass)]);
- await malformedReview.requestSpatialReview(good,'fixture-token','پخت نیمرو',[],story);
- assert.equal(malformedReview.calls.length,2);
- const invalidReview=create([reply('خوب است'),reply('تأیید شد')]);
- await assert.rejects(invalidReview.requestSpatialReview(good,'fixture-token','پخت نیمرو',[],story),e=>e.spatialDiagnostic.attempts.length===2);
- // A partial patch that does not resolve actual issues must still fail validation.
- const half={schema:patchSchema,updates:[correction.updates[0]]};
- const failed=create([reply(half),reply(half)]);
- await assert.rejects(failed.approveSpatialPlan(bad,'fixture-token','پخت نیمرو',story),e=>{
-  assert.equal(e.spatialDiagnostic.stage,'storyboard-spatial-revision');
-  assert.equal(e.spatialDiagnostic.attempts.length,2);
-  assert.match(e.spatialDiagnostic.attempts[0].error,/ماهیتابه/);
-  assert.equal(e.spatialDiagnostic.expectedEntityIds.length,10);
-  assert.ok(e.spatialDiagnostic.attempts[0].rawReply.includes('egg'));
-  return true;
- });
- assert.equal(failed.calls.length,2);
- assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'fake',depth:'front'}]}),/شناسه/);
- assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'egg',name:'other'}]}),/هویت/);
- assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'egg',depth:'front'},{id:'egg',depth:'middle'}]}),/تکراری/);
- assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[]}),/هیچ تغییر واقعی/);
- assert.throws(()=>spatialApi.mergeSpatialPatch(good,{schema:patchSchema,updates:[{id:'egg',position:{x:-2,y:0,width:20,height:20}}]}),/کادر/);
- assert.equal(run.extractSpatialPatch({reply:'prefix '+JSON.stringify(correction)+' suffix'}).schema,patchSchema);
-});
-
-test('1127 rejected cooking analysis is repaired in place before base planning, with actual review findings and all support references',async()=>{
- const source=(a,b)=>{const start=mainScript.indexOf(a),end=mainScript.indexOf(b,start);assert.ok(start>=0&&end>start,a);return mainScript.slice(start,end)};
- const code=mainScript.match(/const SCENE_ENTITY_LIMIT=[^;]+;/)[0]+source('function extractSpatialPatch(', '// Repair malformed geometry')+source('function extractStoryboard(value)', 'function displayStoryboardProcess(')+source('function normalizeAnimalText(', 'function animalEntitySpecies(')+source('function storyboardAssetKey(', 'function validateStoryboardInventory(');
- const ids=['scene_1','scene_2','scene_3'],actor='آشپز',pan='ماهی تابه',egg='تخم مرغ',oil='روغن',spatula='کاردک',plate='بشقاب',stove='اجاق گاز',counter='پیشخوان';
- const end=(name,state,support)=>({name,state,visible:true,support});
- const input=(name,state,mobility,support)=>({name,state,mobility,support});
- const asset=name=>({name,kind:'object',reason:'ضروری برای فرایند'});
- const assets=[egg,pan,oil,spatula,plate];
- const story={schema:'nava.visual.storyboard.v1',title:'پخت نیمرو توسط آشپز',continuity:'SUBJECT_BIBLE آشپز با لباس ثابت. ENVIRONMENT_BIBLE پیشخوان استیل و فضای آشپزخانه. VISUAL_STYLE نور طبیعی و سبک واقع‌گرایانه.',requiredAssets:assets.map(asset),
-  scenes:ids.map((id,i)=>({id,title:['روغن','شکستن تخم مرغ','سرو'][i],action:['آشپز روغن را در ماهی تابه روی اجاق می‌ریزد.','آشپز تخم مرغ را در ماهی تابه می‌شکند.','آشپز نیمرو را با کاردک به بشقاب روی پیشخوان منتقل می‌کند.'][i],visualPrompt:'نمای سینمایی ثابت از کنش آشپز در آشپزخانه با نور طبیعی و پیشخوان استیل.'})),
-  process:{goal:'تهیه و سرو نیمرو',actors:[actor],inputs:[input(egg,'خام','movable',null),input(pan,'روی شعله','fixed',null),input(oil,'در بطری','movable',null),input(spatula,'تمیز','movable',null),input(plate,'خالی','fixed',null)],created:[{name:'نیمرو',scene:ids[2]}],
-   steps:[{id:ids[0],uses:[actor,pan,oil],changes:[pan,oil],end:[end(pan,'داغ',null),end(oil,'در تابه',pan)]},{id:ids[1],uses:[actor,egg,pan],changes:[egg,pan],end:[end(egg,'شکسته',pan),end(pan,'حاوی تخم مرغ',null)]},{id:ids[2],uses:[actor,pan,spatula,plate],changes:[pan,spatula,plate,'نیمرو'],end:[end(pan,'خالی',null),end(spatula,'در دست',actor),end(plate,'حاوی نیمرو',null),end('نیمرو','آماده سرو',plate)]}],outputs:[end(plate,'حاوی نیمرو',null)]}};
- const issues=['اجاق گاز به عنوان ابزار/سطح تکیه‌گاه اولیه ماهی‌تابه در بخش ورودی‌ها و دارایی‌های لازم ثبت نشده است.','سطح تکیه‌گاه مشخص (مانند پیشخوان یا میز) برای بشقاب و ماهی‌تابه در حالت اولیه و نهایی تعیین نشده است.'];
- const review=(verdict,issues=[])=>({schema:'nava.visual.spatial-review.v1',verdict,issues});
- const revision={schema:'nava.visual.process-revision.v1',requiredAssets:[...story.requiredAssets,asset(stove),asset(counter)],process:structuredClone(story.process)};
- revision.process.inputs.push(input(stove,'آماده','fixed',counter),input(counter,'ثابت','fixed',null));
- for(const item of revision.process.inputs)if(item.name!==counter)item.support=item.name===pan?stove:counter;
- for(const step of revision.process.steps)for(const e of step.end){if(e.name===pan)e.support=stove;if(e.name===plate)e.support=counter;}
- revision.process.steps[2].uses.push(egg);
- revision.process.steps[2].changes.push(egg);
- revision.process.steps[2].end.push(end(egg,'نیمرو پخته شده',plate));
- revision.process.outputs=[end(egg,'نیمرو پخته شده',plate),end(plate,'حاوی نیمرو',counter)];
- const reply=raw=>({success:true,reply:JSON.stringify(raw),provider:{name:'gemini'}});
- const create=replies=>{
-  const calls=[];
-  const fetch=async(_url,init)=>{calls.push(JSON.parse(init.body));const data=replies[calls.length-1];assert.ok(data,'unexpected extra model call: '+calls.at(-1).message.slice(0,100));return {status:200,ok:true,json:async()=>structuredClone(data)};};
-  const funcs=new Function('window','StoryMotion','fetch','API','DESIGN_BUILD','setStoryboardStatus','storyboardContract','displayStoryboardProcess',code+';return {requestStoryboardOutline,validateProcessRevision,requestProcessRevision}')({NavaCanvasCompositionBrain:spatialApi},motionModule,fetch,'https://example.invalid','1128',()=>{},{textContent:''},()=>{});
-  return {calls,...funcs};
- };
- const providerOutline=parseNaviGeminiResponse(JSON.stringify({...story,reply:'نقشه داستانی آماده شد.'}),{graphicDesignPlan:true});
- const run=create([{success:true,reply:providerOutline.reply,provider:{name:'gemini'}},reply(review('revise',issues)),reply(revision),reply(review('pass'))]);
- const corrected=await run.requestStoryboardOutline('پخت نیمرو توسط آشپز','test-token');
- assert.equal(run.calls.length,4);
- assert.equal(run.calls.filter(c=>c.message.startsWith('PROCESS CONTRACT')).length,1);
- assert.match(run.calls[2].message,/^NAVI_PROCESS_REVISION:/);
- for(const issue of issues)assert.ok(run.calls[2].message.includes(issue));
- assert.deepEqual(run.calls[2].processRevisionSceneIds,ids);
- assert.deepEqual(corrected.scenes,story.scenes);
- assert.deepEqual(corrected.requiredAssets,revision.requiredAssets);
- assert.deepEqual(corrected.process,revision.process);
- assert.ok(run.calls[3].message.startsWith('NAVI_PROCESS_REVIEW:'));
- for(const name of [stove,counter])assert.ok(run.calls[3].message.includes(name));
- const incomplete=structuredClone(revision);incomplete.process.steps.pop();
- const retry=create([reply(story),reply(review('revise',issues)),reply(incomplete),reply(revision),reply(review('pass'))]);
- assert.deepEqual((await retry.requestStoryboardOutline('پخت نیمرو','test-token')).scenes,story.scenes);
- assert.match(retry.calls[3].message,/شناسه و ترتیب همه مراحل باید حفظ شود/);
- const reject=create([reply(story),reply(review('revise',issues)),reply(revision),reply(review('revise',['تکیه‌گاه همچنان نامعتبر است'])),reply(incomplete)]);
- await assert.rejects(reject.requestStoryboardOutline('پخت نیمرو','test-token'),e=>e.processDiagnostic?.attempts.length===2&&e.processDiagnostic.attempts[0].rawReply.includes(stove)&&e.processDiagnostic.originalIssues.length===2);
- assert.equal(reject.calls.filter(c=>c.message.startsWith('PROCESS CONTRACT')).length,1);
- const supportMissing=structuredClone(revision);delete supportMissing.process.inputs[1].support;
- assert.throws(()=>run.validateProcessRevision(story,supportMissing),/تکیه‌گاه اولیه/);
- const outputWrong=structuredClone(revision);outputWrong.process.outputs[0].support=counter;
- assert.throws(()=>run.validateProcessRevision(story,outputWrong),/خروجی با وضعیت پایان/);
- const unchanged={schema:revision.schema,requiredAssets:revision.requiredAssets,process:revision.process};
- assert.throws(()=>run.validateProcessRevision(corrected,unchanged),/هیچ اصلاحی/);
-});
-

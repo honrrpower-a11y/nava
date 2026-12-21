@@ -198,167 +198,15 @@ function mergeSpatialRevision(plan,revision){
  });
  return {...plan,entities,relations:revision.relations,composition:{...plan.composition,viewpoint:revision.composition.viewpoint}};
 }
-// An explicit sparse correction is not an incomplete full map. Retain all
-// unmentioned data from the actual rejected map and require validation/review
-// of the resulting complete map. Never synthesize coordinates or identities.
-function mergeSpatialPatch(plan,patch){
- if(patch?.schema!=='nava.visual.spatial-revision.v1'||!Array.isArray(plan?.entities)||!Array.isArray(patch.updates))throw Error('قرارداد اصلاح فضایی باید schema و آرایه updates معتبر داشته باشد.');
- const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),isObject=o=>o&&typeof o==='object'&&!Array.isArray(o);
- const allowed=new Set(['id','position','depth','spatial','supportId','supportPoint','profile']);
- const rootAllowed=new Set(['schema','updates','viewpoint','relations','reply']);
- if(Object.keys(patch).some(k=>!rootAllowed.has(k)))throw Error('اصلاح فضایی فیلد خارج از قرارداد دارد.');
- const ids=new Map(plan.entities.map(e=>[e.id,e])),updates=new Map();
- for(const delta of patch.updates){
-  if(!isObject(delta)||!ids.has(delta.id)||updates.has(delta.id))throw Error('شناسه اصلاح فضایی ناشناخته یا تکراری است: '+String(delta?.id));
-  if(Object.keys(delta).some(k=>!allowed.has(k)))throw Error('اصلاح فضایی حق تغییر هویت یا فیلد خارج از قرارداد را ندارد: '+delta.id);
-  if(Object.keys(delta).length===1)throw Error('اصلاح فضایی بدون تغییر مشخص است: '+delta.id);
-  const old=ids.get(delta.id),next={...old};
-  if(own(delta,'position')){
-   const p=delta.position;
-   if(!isObject(p)||!['x','y','width','height'].every(k=>Number.isFinite(p[k]))||p.x<0||p.y<0||p.width<=0||p.height<=0||p.x+p.width>1000||p.y+p.height>1000)throw Error('کادر اصلاح شده معتبر نیست: '+delta.id);
-   next.position={x:p.x,y:p.y,width:p.width,height:p.height};
-  }
-  if(own(delta,'depth')){
-   if(!['background','back','middle','front'].includes(delta.depth))throw Error('عمق اصلاح شده معتبر نیست: '+delta.id);
-   next.depth=delta.depth;
-  }
-  if(own(delta,'spatial')){
-   const spatial=delta.spatial;
-   if(!isObject(spatial)||!['environment','supported','held','attached','contained','free'].includes(spatial.placement)||typeof spatial.orientation!=='string'||!spatial.orientation.trim()||typeof spatial.reason!=='string'||!spatial.reason.trim())throw Error('شرح کامل فضایی اصلاح شده معتبر نیست: '+delta.id);
-   next.spatial={placement:spatial.placement,orientation:spatial.orientation,reason:spatial.reason};
-  }
-  if(own(delta,'supportId')){
-   if(delta.supportId!==null&&(!ids.has(delta.supportId)||delta.supportId===delta.id))throw Error('تکیه‌گاه اصلاح شده معتبر نیست: '+delta.id);
-   next.supportId=delta.supportId;
-  }
-  if(own(delta,'supportPoint')){
-   const p=delta.supportPoint;
-   if(p!==null&&(!isObject(p)||!Number.isFinite(p.x)||!Number.isFinite(p.y)))throw Error('نقطه تماس اصلاح شده معتبر نیست: '+delta.id);
-   next.supportPoint=p===null?null:{x:p.x,y:p.y};
-  }
-  if(own(delta,'profile')){
-   if(!old.character||!['front','left','right'].includes(delta.profile))throw Error('جهت شخصیت اصلاح شده معتبر نیست: '+delta.id);
-   next.character={...old.character,profile:delta.profile};
-  }
-  updates.set(delta.id,next);
- }
- let composition=plan.composition,relations=plan.relations;
- if(own(patch,'viewpoint')){
-  if(typeof patch.viewpoint!=='string'||!patch.viewpoint.trim())throw Error('زاویه دوربین اصلاح شده معتبر نیست.');
-  composition={...plan.composition,viewpoint:patch.viewpoint};
- }
- if(own(patch,'relations')){
-  if(!Array.isArray(patch.relations)||!patch.relations.length||patch.relations.some(r=>!isObject(r)||!ids.has(r.subject)||!ids.has(r.object)||typeof r.relation!=='string'||!r.relation.trim()))throw Error('روابط کامل اصلاح شده معتبر نیستند.');
-  relations=patch.relations.map(r=>({...r}));
- }
- const result={...plan,entities:plan.entities.map(e=>updates.get(e.id)||e),composition,relations};
- if(JSON.stringify(result)===JSON.stringify(plan))throw Error('پاسخ اصلاح فضایی هیچ تغییر واقعی در نقشه نداد.');
- return result;
-}
 function extractSpatialReview(value,depth=0){
- if(value==null||depth>16)return null;
- if(Array.isArray(value)){
-  for(const item of value){const found=extractSpatialReview(item,depth+1);if(found)return found;}
-  return null;
- }
+ if(value==null||depth>5)return null;
  if(typeof value==='string'){
-  const source=value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
-  if(!source||source.length>60000)return null;
-  try{return extractSpatialReview(JSON.parse(source),depth+1)}catch(_){}
-  for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
-   let level=0,inString=false,escaped=false;
-   for(let end=start;end<source.length;end++){
-    const ch=source[end];
-    if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
-    if(ch==='"'){inString=true;continue;}
-    if(ch==='{')level++;
-    else if(ch==='}'&&--level===0){
-     try{const found=extractSpatialReview(JSON.parse(source.slice(start,end+1)),depth+1);if(found)return found;}catch(_){}
-     break;
-    }
-   }
-  }
-  return null;
+  try{return extractSpatialReview(JSON.parse(value.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'')),depth+1)}catch(_){return null}
  }
  if(typeof value!=='object')return null;
- const schema=value.schema;
- if(schema!=null&&schema!==''&&schema!==spatialSchema)return null;
- const rawVerdict=String(value.verdict??value.status??value.decision??'').trim().toLowerCase();
- const verdict=({pass:'pass',passed:'pass',approved:'pass',approve:'pass',accept:'pass',accepted:'pass',ok:'pass',success:'pass',revise:'revise',revision:'revise',reject:'revise',rejected:'revise',fail:'revise',failed:'revise',needs_revision:'revise','needs revision':'revise'}[rawVerdict]||'');
- let rawIssues=value.issues??value.findings??value.problems??value.errors??value.feedback;
- if(typeof rawIssues==='string')rawIssues=rawIssues.trim()?[rawIssues.trim()]:[];
- if(!Array.isArray(rawIssues))rawIssues=null;
- const issues=rawIssues?.map(item=>typeof item==='string'?item:(item&&typeof item==='object'?String(item.issue??item.description??item.message??''):String(item))).filter(item=>item.trim())||null;
- if(verdict&&issues){
-  if(verdict==='revise'&&issues.length===0){const reason=String(value.reason??value.summary??value.message??'').trim();if(!reason)return null;issues.push(reason);}
-  return {...value,schema:spatialSchema,verdict,issues};
- }
- const keys=['reply','content','data','result','output','response','text','message','choices','parts','candidates','output_text','structuredContent','parsed','json','responseText','generated_text','review','spatialReview','spatial_review','payload','body'];
- for(const key of keys){
-  if(!Object.prototype.hasOwnProperty.call(value,key))continue;
-  const found=extractSpatialReview(value[key],depth+1);if(found)return found;
- }
- return null;
-}
-function normalizeStoryboardCandidate(value){
- if(!value||typeof value!=='object'||Array.isArray(value))return value;
- let scenes=value.scenes;
- // Deterministic format aliases only: do not synthesize missing scene content.
- if(scenes===undefined){
-  for(const alias of ['sceneList','storyboardScenes','shots'])if(value[alias]!==undefined){scenes=value[alias];break;}
- }
- if(scenes===undefined&&value.scene&&typeof value.scene==='object')scenes=[value.scene];
- if(typeof scenes==='string'){
-  try{scenes=JSON.parse(scenes)}catch(_){}
- }
- if(scenes&&!Array.isArray(scenes)&&typeof scenes==='object'){
-  if(Array.isArray(scenes.items))scenes=scenes.items;
-  else scenes=Object.entries(scenes).map(([key,scene])=>scene&&typeof scene==='object'&&!Array.isArray(scene)?{...scene,id:typeof scene.id==='string'&&scene.id.trim()?scene.id:key}:scene);
- }
- return scenes!==value.scenes?{...value,scenes}:value;
-}
-function isStoryboardShape(value){
- if(!value||typeof value!=='object'||Array.isArray(value))return false;
- const candidate=normalizeStoryboardCandidate(value),scenes=candidate.scenes;
- // Accept recognizable but incomplete outlines so the dedicated validation
- // and repair pipeline can report/fix the actual defect. Extraction must not
- // discard a one-scene or overlong outline before repair can inspect it.
- if(!Array.isArray(scenes)||scenes.length<1||scenes.length>8)return false;
- const hasStoryEvidence=('continuity'in candidate)||('requiredAssets'in candidate)||('process'in candidate)||
-  scenes.some(scene=>scene&&typeof scene==='object'&&['action','visualPrompt','description','title'].some(key=>typeof scene[key]==='string'&&scene[key].trim()));
- return hasStoryEvidence;
-}
-function extractStoryboard(value,depth=0,seen=new WeakSet(),budget={count:0}){
- if(value==null||depth>24||budget.count++>10000)return null;
- if(typeof value==='object'){
-  if(seen.has(value))return null;
-  seen.add(value);
-  if(value.schema==='nava.visual.storyboard.v1')return normalizeStoryboardCandidate(value);
-  // Some compatible model gateways preserve the full storyboard but omit or
-  // rewrite the schema discriminator. Accept only the complete, unmistakable
-  // storyboard shape; downstream validation still checks every contract field.
-  if(isStoryboardShape(value)){const candidate=normalizeStoryboardCandidate(value);return {...candidate,title:typeof candidate.title==='string'&&candidate.title.trim()?candidate.title:'نقشه داستانی',schema:'nava.visual.storyboard.v1'};}
-  const preferred=['reply','content','text','data','result','output','response','message','choices','parts','candidates','output_text','storyboard','payload','body','analysis','generated_text'];
-  const keys=Object.keys(value),ordered=[...preferred.filter(k=>Object.prototype.hasOwnProperty.call(value,k)),...keys.filter(k=>!preferred.includes(k))].slice(0,200);
-  for(const key of ordered){const found=extractStoryboard(value[key],depth+1,seen,budget);if(found)return found;}
-  return null;
- }
- if(typeof value!=='string')return null;
- const source=value.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
- if(!source||source.length>500000)return null;
- try{const parsed=JSON.parse(source);const found=extractStoryboard(parsed,depth+1,seen,budget);if(found)return found;}catch(_){}
- for(let start=source.indexOf('{');start>=0;start=source.indexOf('{',start+1)){
-  let level=0,inString=false,escaped=false;
-  for(let end=start;end<source.length;end++){
-   const ch=source[end];
-   if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
-   if(ch==='"'){inString=true;continue;}
-   if(ch==='{')level++;
-   else if(ch==='}'&&--level===0){
-    try{const parsed=JSON.parse(source.slice(start,end+1));const found=extractStoryboard(parsed,depth+1,seen,budget);if(found)return found;}catch(_){}
-    break;
-   }
-  }
+ if(value.schema===spatialSchema)return value;
+ for(const key of ['reply','content','data','result','output','response']){
+  const result=extractSpatialReview(value[key],depth+1);if(result)return result;
  }
  return null;
 }
@@ -371,5 +219,5 @@ function validateSpatialReview(value){
  return review;
 }
 
-root.NavaCanvasCompositionBrain=Object.freeze({version:'1.6.5',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,mergeSpatialPatch,extractStoryboard,validateSpatialReview});
+root.NavaCanvasCompositionBrain=Object.freeze({version:'1.5.0',assess,assessVisualPlan,spatialContract,normalizeSpatialPlan,validateSpatialPlan,mergeSpatialRevision,validateSpatialReview});
 })(window);

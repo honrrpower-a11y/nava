@@ -48,11 +48,6 @@ async function main(){
      if(!opt?.body)return originalFetch(url,opt);
      const body=JSON.parse(opt.body);window.requests.push(body);
      if(window.fixtureFailureAt===window.requests.length)return {ok:false,status:502,json:async()=>({success:false,error:"سهمیه یا محدودیت درخواست OpenRouter نیز در دسترس نیست؛ کمی بعد دوباره تلاش کن.",code:"OPENROUTER_RATE_LIMIT",httpStatus:429,requestId:"fixture-429",retryAfter:"60"})};
-     if(body.message.startsWith('NAVI_PROCESS_REVISION:'))return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify(window.fixtureProcessRevision)})};
-     if(body.message.startsWith('NAVI_PROCESS_REVIEW:')){
-      const reject=window.fixtureRejectProcess>0;if(reject)window.fixtureRejectProcess--;
-      return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify({schema:'nava.visual.spatial-review.v1',verdict:reject?'revise':'pass',issues:reject?['fixture: process goal contradicts the requested planting action']:[]})})};
-     }
      if(body.message.includes('NAVI_SPATIAL_REVIEW:')){
       const isVisual=Array.isArray(body.images)&&body.images.length>0;
       if(!isVisual){
@@ -65,7 +60,6 @@ async function main(){
       if(reject){if(isVisual)window.fixtureRejectVisual--;else window.fixtureRejectPlan--;}
       return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify({schema:'nava.visual.spatial-review.v1',verdict:reject?'revise':'pass',repairTarget:reject?(window.fixtureRepairTarget||undefined):undefined,issues:reject?[window.fixtureRepairTarget==='motion'?'fixture: hand and tool are not aligned':'fixture: object appears suspended']:[]})})};
      }
-     if(body.message.includes('PROCESS CONTRACT'))return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify(window.fixtureOutline)})};
      let out=body.canvasCode?(window.fixtureCodeSequence?window.fixtureCodeSequence[Math.min(window.codeCalls++,window.fixtureCodeSequence.length-1)]:window.fixtureCode):JSON.stringify(window.fixturePlans[Math.min(window.analysisCalls++,window.fixturePlans.length-1)]);
      if(body.canvasCode&&!window.fixtureCodeSequence){
       window.stillCodeCalls=(window.stillCodeCalls||0)+1;
@@ -359,39 +353,25 @@ async function main(){
   const brokenStoryPlan=structuredClone(fixedPlan);
   delete brokenStoryPlan.entities[0].spatial;
   brokenStoryPlan.entities.find(e=>e.id==='seedling').supportPoint={x:999,y:0};
-  const storySpatialPatch={schema:'nava.visual.spatial-revision.v1',updates:[{id:fixedPlan.entities[0].id,spatial:fixedPlan.entities[0].spatial},{id:'seedling',supportPoint:storySeed.supportPoint}]};
-  const movement=(id,x0,x1,extra={})=>({id,assetMotions:[{id:'seedling',keyframes:[{t:0,x:x0,y:510,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:510}],...extra}],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:x0,y:510},{t:1,x:x1,y:510}]}],grips:[]});
+  const movement=(id,x0,x1,extra={})=>({id,assetMotions:[{id:'seedling',keyframes:[{t:0,x:x0,y:510,opacity:1,scale:1,rotation:0},{t:1,x:x1,y:510}],...extra}],actorMotions:[{actorId:'gardener',leftHand:[{t:0,x:x0,y:510},{t:1,x:x1,y:510}]}]});
   const motionPlan={schema:'nava.visual.storyboard-motion.v1',newAssets:[],scenes:[
    {...movement('step-1',380,470),grips:[{actorId:'gardener',hand:'leftHand',assetId:'seedling',u:0,v:0}]},
    {...movement('step-2',470,560),grips:[{actorId:'gardener',hand:'leftHand',assetId:'seedling',u:0,v:0}]},
    movement('step-3',560,650,{visualState:'planted',visualDescription:'a planted seedling',stateAt:.65})
   ]};
   const storyPrompt='یک باغبان در باغ\n۱. نهال را برمی‌دارد.\n۲. آن را به سمت باغچه می‌برد.\n۳. آن را می‌کارد.\nشخصیت و محیط ثابت بمانند.';
-  const outcome={name:'seedling',state:'planted',visible:true,support:null};
-  const outline={schema:'nava.visual.storyboard.v1',title:'Plant a seedling',continuity:'SUBJECT_BIBLE gardener with fixed identity. ENVIRONMENT_BIBLE garden and ground. VISUAL_STYLE eye-level illustrated scene.',requiredAssets:fixedPlan.requiredAssets,scenes:[{id:'step-1',title:'Pick up',action:'Pick up seedling',visualPrompt:'Gardener picks up seedling from the ground in the garden.'},{id:'step-2',title:'Carry',action:'Carry seedling',visualPrompt:'Gardener carries the seedling to the planting site.'},{id:'step-3',title:'Plant',action:'Plant seedling',visualPrompt:'Gardener places seedling in the soil, visibly planted.'}],process:{goal:'Plant seedling',actors:['gardener'],inputs:[{name:'seedling',state:'dry',mobility:'movable',support:null}],created:[],steps:[{id:'step-1',uses:['gardener','seedling'],changes:['seedling'],end:[{name:'seedling',state:'dry',visible:true,support:null}]},{id:'step-2',uses:['gardener','seedling'],changes:['seedling'],end:[{name:'seedling',state:'dry',visible:true,support:null}]},{id:'step-3',uses:['gardener','seedling'],changes:['seedling'],end:[outcome]}],outputs:[outcome]}};
-  motionPlan.scenes.forEach(scene=>{scene.assetMotions[0].supportId=null;});
   const atlasCode='ctx.fillStyle="#ff00aa";ctx.beginPath();ctx.ellipse(250,500,220,185,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#00bb55";ctx.beginPath();ctx.ellipse(750,500,220,185,0,0,Math.PI*2);ctx.fill();';
-  const setupStory=async(failure=null,plans=[missingEntitiesPlan,brokenStoryPlan,storySpatialPatch,motionPlan],options={})=>evaluate(`(()=>{
-   window.fixturePlans=${JSON.stringify(plans)};window.fixtureOutline=${JSON.stringify(outline)};
-   window.fixtureRejectProcess=${options.rejectProcess||0};
-   window.fixtureProcessRevision={schema:'nava.visual.process-revision.v1',requiredAssets:window.fixtureOutline.requiredAssets,process:structuredClone(window.fixtureOutline.process)};
-   if(window.fixtureRejectProcess)window.fixtureOutline.process.goal='Discard seedling';
+  const setupStory=async(failure=null,plans=[missingEntitiesPlan,brokenStoryPlan,fixedPlan,motionPlan],options={})=>evaluate(`(()=>{
+   window.fixturePlans=${JSON.stringify(plans)};
    window.fixtureCodeSequence=${JSON.stringify([background,atlasCode])};window.codeCalls=0;window.analysisCalls=0;window.requests=[];window.fixtureFailureAt=${JSON.stringify(failure)};window.fixtureRejectVisual=${options.rejectVisual||0};window.fixtureRepairTarget=${JSON.stringify(options.repairTarget||null)};
    document.querySelector('#storyPrompt').value=${JSON.stringify(storyPrompt)};
    document.querySelector('#buildStoryboard').click();
   })()`);
-  await setupStory(null,undefined,{rejectProcess:1});
+  await setupStory();
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
   const storyResult=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,frames:document.querySelectorAll('.story-frame').length,total:Number(document.querySelector('#storyboardSeek').max),requests:window.requests.length,codeCalls:window.codeCalls,outlines:window.requests.filter(r=>r.graphicDesignPlan).length,preview:!document.querySelector('#lockedTimeline').hidden}))()`);
   assert.equal(storyResult.frames,3,JSON.stringify(storyResult));assert.equal(storyResult.total,12);
-  assert.equal(storyResult.requests,12,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,10);assert.equal(storyResult.preview,true);
-  const analysisRepair=await evaluate(`window.requests.filter(r=>r.message.startsWith('NAVI_PROCESS_REVISION:')||r.message.startsWith('NAVI_PROCESS_REVIEW:')||r.message.startsWith('PROCESS CONTRACT'))`);
-  assert.equal(analysisRepair.length,4);
-  assert.match(analysisRepair[2].message,/fixture: process goal contradicts/);
-  assert.match(analysisRepair[2].message,/Discard seedling/);
-  assert.match(analysisRepair[3].message,/Plant seedling/);
-  assert.deepEqual(analysisRepair[2].processRevisionSceneIds,['step-1','step-2','step-3']);
-  console.log('PASS real browser: semantic analysis rejection is repaired and re-reviewed without generating another outline');
+  assert.equal(storyResult.requests,8,JSON.stringify(storyResult));assert.equal(storyResult.codeCalls,2);assert.equal(storyResult.outlines,4);assert.equal(storyResult.preview,true);
   const repairedStory=await checkRepair();
   assert.equal(repairedStory.storyMode,true);assert.equal(repairedStory.review,true);assert.equal(repairedStory.isolated,true);
   assert.deepEqual(repairedStory.prior.entities.find(e=>e.id==='seedling').supportPoint,{x:999,y:0});
@@ -412,12 +392,12 @@ async function main(){
   })()`);
   assert.ok(pixels.old>1000&&pixels.moved>1000&&pixels.reused>1000&&pixels.newState>1000&&pixels.earlyState>1000&&pixels.oldAfter===0,JSON.stringify(pixels));
   assert.equal(pixels.backgroundDiff,0,JSON.stringify(pixels));assert.equal(pixels.faceDiff,0,JSON.stringify(pixels));
-  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,12);
+  assert.ok(pixels.armDiff>100,JSON.stringify(pixels));assert.equal(pixels.requests,8);
   console.log('PASS real browser: locked environment and face, hands and cached props move on a 12-second timeline',storyResult,pixels);
   await evaluate(`document.querySelector('#makeStoryboardVideo').click()`);
   await waitFor(()=>evaluate('!document.querySelector("#makeStoryboardVideo").disabled'),30000);
   const video=await evaluate(`(async()=>{const a=document.querySelector('#downloadStoryboardVideo'),v=document.querySelector('#storyboardVideoPreview');if(a.hidden||v.hidden)return {error:document.querySelector('#storyboardVideoStatus').textContent};const b=await(await fetch(a.href)).blob();return {size:b.size,type:b.type,filename:a.download,requests:window.requests.length}})()`);
-  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===12,JSON.stringify(video));
+  assert.ok(video.size>1000&&video.filename.endsWith('.webm')&&video.requests===8,JSON.stringify(video));
   console.log('PASS real browser: locked timeline video export',video);
   const atlasCheck=await evaluate(`(()=>{
    const M=window.NavaStoryboardMotion,a=document.createElement('canvas');a.width=a.height=1000;
@@ -438,16 +418,6 @@ async function main(){
   assert.equal(repairedMovement.frames,3,JSON.stringify(repairedMovement));assert.equal(repairedMovement.codeCalls,2);
   assert.equal(repairedMovement.analysisCalls,3);assert.equal(repairedMovement.disabled,false);assert.match(repairedMovement.motionRepair,/"grips"/);
   console.log('PASS real browser: visual grip rejection re-plans only movement and reuses approved base and sprites');
-  const partialMotion={...motionPlan,scenes:[motionPlan.scenes[0],motionPlan.scenes[2]]};
-  await setupStory(null,[fixedPlan,partialMotion,partialMotion,...motionPlan.scenes.map(s=>({...motionPlan,scenes:[s]}))]);
-  await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
-  const recoveredMotion=await evaluate(`(()=>({frames:document.querySelectorAll('.story-frame').length,codeCalls:window.codeCalls,analysisCalls:window.analysisCalls,ids:window.requests.filter(r=>r.storyboardMotionSceneIds).map(r=>r.storyboardMotionSceneIds),status:document.querySelector('#storyboardStatus').textContent}))()`);
-  assert.equal(recoveredMotion.frames,3,JSON.stringify(recoveredMotion));
-  assert.equal(recoveredMotion.codeCalls,2);
-  assert.equal(recoveredMotion.analysisCalls,6);
-  assert.deepEqual(recoveredMotion.ids,[['step-1','step-2','step-3'],['step-1','step-2','step-3'],['step-1'],['step-2'],['step-3']]);
-  console.log('PASS real browser: missing scene recovers through validated sequential motions on the same base');
-
   await setupStory(null,[fixedPlan,motionPlan,motionPlan,motionPlan],{rejectVisual:3,repairTarget:'motion'});
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),45000);
   const draft=await evaluate(`(()=>({frames:document.querySelectorAll('.story-frame').length,downloads:document.querySelectorAll('.story-frame a[download]').length,codeCalls:window.codeCalls,disabled:document.querySelector('#makeStoryboardVideo').disabled,status:document.querySelector('#storyboardStatus').textContent}))()`);
@@ -458,7 +428,7 @@ async function main(){
   await setupStory(null,[missingEntitiesPlan]);
   await waitFor(()=>evaluate('!document.querySelector("#buildStoryboard").disabled'),15000);
   const invalid=await evaluate(`(()=>({status:document.querySelector('#storyboardStatus').textContent,requests:window.requests.length,codeCalls:window.codeCalls,review:window.requests.some(r=>r.message.includes('NAVI_SPATIAL_REVIEW:'))}))()`);
-  assert.equal(invalid.requests,5);assert.equal(invalid.codeCalls,0);assert.equal(invalid.review,false);
+  assert.equal(invalid.requests,3);assert.equal(invalid.codeCalls,0);assert.equal(invalid.review,false);
   assert.match(invalid.status,/نقشه پایه معتبر ساخته نشد: آرایه entities/);
   console.log('PASS real browser: unrecoverable base map stops safely with precise structural diagnosis');
   // Opening the story while provider-limited stops on the first failure.

@@ -94,10 +94,3 @@ test("NAVI rejects a sixteen-bar melody without independent bass and harmony par
   assert.equal(result.ok, false);
   assert.match(result.reason, /independent instrument parts/);
 });
-
-test("only isolated graphic design plan requests receive the larger prompt budget", () => {
-  assert.equal(getNaviMessageLimit({ graphicDesignPlan: true }, "graphicDesignPage"), 24000);
-  assert.equal(getNaviMessageLimit({ graphicDesignPlan: true }, "homePage"), 12000);
-  assert.equal(getNaviMessageLimit({ graphicDesignPlan: false }, "graphicDesignPage"), 12000);
-  assert.equal(getNaviMessageLimit({}, "graphicDesignPage"), 12000);
-});

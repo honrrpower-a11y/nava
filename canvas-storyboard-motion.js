@@ -5,297 +5,6 @@
 const SIZE=1000,SECONDS=4,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const surface=(w=SIZE,h=SIZE)=>{const c=new OffscreenCanvas(w,h);return c};
-/* NAVI supplies a topic-independent process contract before any drawing.
- * Names bind the abstract inventory to concrete entity IDs. No topic dictionary
- * can supply a missing input, decide an action, or invent an output. */
-const processKey=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]/gu,'');
-const nonempty=v=>typeof v==='string'&&v.trim().length>0;
-function processInventoryDiagnostics(story){
- const required=Array.isArray(story?.requiredAssets)?story.requiredAssets:[];
- const inputs=Array.isArray(story?.process?.inputs)?story.process.inputs:[];
- const assetNames=required.map(a=>processKey(a?.name)),inputNames=inputs.map(a=>processKey(a?.name));
- const count=list=>{const seen=new Set(),duplicates=[];for(const key of list){if(!key)continue;if(seen.has(key)&&!duplicates.includes(key))duplicates.push(key);seen.add(key);}return duplicates;};
- const inputSet=new Set(inputNames.filter(Boolean)),assetSet=new Set(assetNames.filter(Boolean));
- const actors=Array.isArray(story?.process?.actors)?story.process.actors:[];
- const actorKeys=new Set(actors.map(processKey).filter(Boolean));
- const allowedSupport=new Set([...inputSet,...actorKeys]);
- const invalidSupports=inputs.filter(a=>a?.support!==null&&a?.support!==undefined&&(!allowedSupport.has(processKey(a.support))||processKey(a.support)===processKey(a.name))).map(a=>({name:String(a?.name??'(بی‌نام)'),support:String(a?.support??'null')}));
- return {
-  requiredNames:required.map(a=>String(a?.name??'')).filter(Boolean),
-  inputNames:inputs.map(a=>String(a?.name??'')).filter(Boolean),
-  actorNames:actors.map(String),
-  actorsInRequired:required.filter(a=>actorKeys.has(processKey(a?.name))).map(a=>String(a?.name??'(بی‌نام)')),
-  actorsInInputs:inputs.filter(a=>actorKeys.has(processKey(a?.name))).map(a=>String(a?.name??'(بی‌نام)')),
-  requiredWithoutInput:required.filter(a=>!processKey(a?.name)||!inputSet.has(processKey(a?.name))).map(a=>String(a?.name??'(نام خالی)')),
-  inputWithoutRequired:inputs.filter(a=>!processKey(a?.name)||!assetSet.has(processKey(a?.name))).map(a=>String(a?.name??'(نام خالی)')),
-  duplicateRequired:count(assetNames),
-  duplicateInputs:count(inputNames),
-  invalidSupports,
-  malformedRequired:required.map((a,i)=>({index:i+1,name:a?.name??null})).filter(a=>!nonempty(a.name))
- };
-}
-function processRepairGuidance(story,error){
- const p=story?.process||{},allowed=[...(p.actors||[]),...(p.inputs||[]).map(a=>a.name)].filter(nonempty),message=String(error||'');
- const fixedMatch=message.match(/جزء ثابت به عنوان متحرک معرفی شده:\s*(.+)$/);
- const fixedName=fixedMatch?.[1]?.trim(),fixedInput=(p.inputs||[]).find(a=>fixedName&&processKey(a.name)===processKey(fixedName));
- const fixedRepair=fixedInput?[
-  'FIXED_ENVIRONMENT_REPAIR: خطا مربوط به تناقض یک جزء ثابت است، نه کمبود دارایی.',
-  'جزء ثابت متناقض: '+fixedInput.name+'؛ وضعیت آغازین: '+fixedInput.state+'؛ تکیه‌گاه آغازین: '+String(fixedInput.support??'null'),
-  'fixed فقط به معنی ثابت بودن مکانی است: مختصات، اندازه، چرخش، میزان دیده‌شدن و تکیه‌گاه این جزء نباید تغییر کند؛ اما وضعیت دیداری یا محتویات آن می‌تواند تغییر کند. اگر وضعیتش واقعاً عوض می‌شود، آن را در changes نگه دار و در end وضعیت واقعی جدید را ثبت کن؛ آن را به وضعیت اولیه برنگردان.',
-  'اگر کنش واقعاً خاک، گیاه، آب، محصول یا محتویات داخل یک محیط ثابت را تغییر می‌دهد، فقط همان ماده/محتوا را به‌عنوان موجودیت مستقل و واقعی مدل کن، نه خود محیط را. باغچه/زمین/میز/دیوار/اجاق/ماهیتابه را فقط وقتی movable بدان که واقعاً جابه‌جا شود. هیچ جزء تازه‌ای را صرفاً برای دور زدن اعتبارسنجی اختراع نکن.'
- ].join('\n'):'';
- const missingEndMatch=message.match(/وضعیت پایان جزء تغییریافته مشخص نیست:\s*(.+)$/);
- const missingEndName=missingEndMatch?.[1]?.trim();
- const missingEndKey=missingEndName?processKey(missingEndName):'';
- const missingEndStages=missingEndKey?(p.steps||[]).map((step,index)=>({
-  step,index,scene:story?.scenes?.[index]
- })).filter(({step})=>Array.isArray(step?.changes)&&step.changes.some(name=>processKey(name)===missingEndKey)):[];
- const missingEndRepair=missingEndStages.length?[
-  'MISSING_CHANGED_ASSET_END_REPAIR: خطا فقط به نبودن وضعیت پایان جزء تغییریافته مربوط است؛ کل تحلیل فرایند را از نو طراحی نکن.',
-  'جزء دقیقاً مورد خطا: '+missingEndName,
-  'فقط مرحله/مراحلی را اصلاح کن که همین نام دقیق در changes آن‌ها وجود دارد:',
-  ...missingEndStages.map(({step,index,scene})=>'مرحله '+(index+1)+'؛ شناسه دقیق scene و process.steps: '+String(step.id)+'؛ عنوان صحنه: '+String(scene?.title||'')+'؛ کنش صحنه: '+String(scene?.action||'')),
-  'برای هر مرحله فهرست‌شده، یک رکورد دقیقاً با name="'+missingEndName+'" در همان step.end اضافه کن؛ اگر رکوردی از قبل برای این نام وجود دارد همان را تکمیل کن و رکورد تکراری نساز.',
-  'فیلد state باید وضعیت واقعی و قابل مشاهده همین جزء در پایان همان مرحله را توصیف کند؛ وضعیت را از کنش همان صحنه و توالی داستان استنباط کن، نه از یک وضعیت عمومی یا وضعیت مرحله بعد.',
-  'ساختار اجباری رکورد در end همان مرحله: '+JSON.stringify({name:missingEndName,state:'شرح غیرخالی وضعیت واقعی در پایان همین مرحله',visible:true,support:'نام دقیق یکی از actors یا inputs یا null'})+'. این یک نمونه ساختاری است؛ state و support را با واقعیت همین صحنه جایگزین کن، اما هیچ‌یک از چهار فیلد را حذف نکن.',
-  'فیلد visible باید boolean واقعی باشد و بر اساس حضور دیداری جزء در پایان مرحله true یا false تعیین شود. فیلد support باید نام دقیق یکی از actors یا inputs باشد، یا null فقط اگر جزء واقعاً تکیه‌گاه مستقل ندارد.',
-  'اگر جزء در مرحله بعد دوباره تغییر می‌کند، وضعیت همان مرحله را جداگانه ثبت کن؛ وضعیت نهایی را به مراحل قبلی تعمیم نده. اگر جزء در مرحله‌ای تغییر نکرده، changes آن مرحله را دست‌کاری نکن.',
-  'نام جزء، شناسه مرحله، ترتیب صحنه‌ها، requiredAssets، inputs، created، سایر changes و تمام endهای درست را حفظ کن. هیچ دارایی، مرحله، محصول یا نام جایگزینی اختراع نکن.',
-  'نام‌های مجاز برای support: '+JSON.stringify(allowed)
- ].join('\n'):'';
- const creationMatch=message.match(/پیدایش\s+(.+?)\s+در مرحله خودش ثبت نشده است/);
- const creationName=creationMatch?.[1]?.trim();
- const creation=(p.created||[]).find(a=>creationName&&processKey(a.name)===processKey(creationName));
- const creationIndex=creation?(story?.scenes||[]).findIndex(s=>s.id===creation.scene):-1;
- const creationStep=creationIndex>=0?(p.steps||[])[creationIndex]:null;
- const existingEnd=creationStep?.end?.find(e=>processKey(e.name)===processKey(creation.name));
- const output=p.outputs.find(e=>processKey(e.name)===processKey(creation?.name));
- const creationRepair=creation?[
-  'CREATED_ASSET_STAGE_REPAIR: این خطا فقط درباره ثبت لحظه پیدایش یک دارایی تازه است؛ موجودی و ترتیب داستان را از نو طراحی نکن.',
-  'دارایی تازه با نام دقیق: '+creation.name,
-  'شناسه دقیق صحنه پیدایش در story.scenes و process.steps: '+creation.scene+' (مرحله شماره '+(creationIndex+1)+')',
-  'در process.steps فقط شیء دارای id="'+creation.scene+'" را اصلاح کن: نام دقیق "'+creation.name+'" را حتماً به changes همان مرحله اضافه کن و یک رکورد در end همان مرحله با name دقیق، state غیرخالی و واقعی، visible:true و support واقعی یا null ثبت کن.',
-  'این دارایی نباید پیش از صحنه '+creation.scene+' در ورودی‌ها، requiredAssets یا موجودیت‌های پایه ظاهر شود. رکورد process.created را حفظ کن و scene آن را تغییر نده.',
-  'اگر دارایی در آن مرحله توسط بازیگر یا ابزار ساخته/تکمیل می‌شود، نام آن را در uses همان مرحله نیز بیاور؛ اما هرگز آن را در مرحله قبل استفاده نکن.',
-  existingEnd?'رکورد end موجود را اصلاح کن و تکراری نساز؛ وضعیت فعلی آن: '+JSON.stringify(existingEnd):'رکورد end این دارایی را در همان مرحله ایجاد کن.',
-  output?'این دارایی خروجی نهایی هم هست؛ رکورد process.outputs را با همان name، state، visible:true و support هماهنگ با end آخرین مرحله نگه دار. وضعیت نهایی باید در آخرین مرحله نیز دیده شود.':'اگر این دارایی خروجی نهایی نیست، outputs را بی‌دلیل تغییر نده.',
-  'هیچ نام جایگزین، دارایی تکراری یا صحنه جدیدی اختراع نکن. تمام ورودی‌ها، مراحل دیگر، هویت‌ها، تکیه‌گاه‌ها و بخش‌های درست تحلیل قبلی را بدون تغییر حفظ کن.'
- ].join('\n'):'';
- const inventory=processInventoryDiagnostics(story);
- const inventoryRepair=(inventory.requiredWithoutInput.length||inventory.inputWithoutRequired.length||inventory.duplicateRequired.length||inventory.duplicateInputs.length||inventory.actorsInRequired.length||inventory.actorsInInputs.length||inventory.invalidSupports.length||inventory.malformedRequired.length)?[
-  'INITIAL_INVENTORY_REPAIR: این خطا دقیقاً از نابرابری موجودی پایه و ورودی‌های فرایند است. requiredAssets باید فقط و دقیقاً همه اشیای فیزیکی حاضر در قاب آغازین را داشته باشد؛ process.inputs نیز باید دقیقاً همان اشیاء را با وضعیت اولیه، mobility و support ثبت کند. بازیگران فقط در process.actors هستند و هرگز قلم requiredAssets یا inputs نیستند. محصولات تازه فقط در process.created هستند و هرگز در موجودی آغازین نیستند.',
-  'requiredAssets بدون ورودی متناظر (هر مورد را بررسی کن): '+JSON.stringify(inventory.requiredWithoutInput),
-  'process.inputs بدون قلم موجودی متناظر (هر مورد را بررسی کن): '+JSON.stringify(inventory.inputWithoutRequired),
-  'نام‌های تکراری requiredAssets: '+JSON.stringify(inventory.duplicateRequired)+'؛ نام‌های تکراری inputs: '+JSON.stringify(inventory.duplicateInputs),
-  'بازیگرانی که اشتباهاً در requiredAssets آمده‌اند: '+JSON.stringify(inventory.actorsInRequired)+'؛ بازیگرانی که اشتباهاً در inputs آمده‌اند: '+JSON.stringify(inventory.actorsInInputs),
-  'تکیه‌گاه‌های نامعتبر یا خودارجاع در inputs (مقدار support باید نام دقیق یک input یا actor باشد، نه «دست آشپز» و نه جزء بدنی): '+JSON.stringify(inventory.invalidSupports),
-  'اقلام requiredAssets با فیلد ناقص name/kind/reason: '+JSON.stringify(inventory.malformedRequired),
-  'requiredAssets فعلی: '+JSON.stringify(story?.requiredAssets||[]),
-  'process.inputs فعلی: '+JSON.stringify(p.inputs||[]),
-  'قاعده اصلاح: requiredAssets دقیقاً و فقط مجموعه اشیای مستقل فیزیکیِ موجود در process.inputs است؛ fixed بودن دلیل حذف نیست، پس سطح کار یا تکیه‌گاه ثابتِ واقعاً لازم باید در هر دو فهرست باشد. actors فقط در process.actors قرار می‌گیرند و هرگز در requiredAssets یا inputs نیستند. دیوار، فرش، چراغ سقف و تزئینات پس‌زمینه را اگر صرفاً دکورند از هر دو فهرست حذف کن و فقط در continuity توصیف کن؛ اگر واقعاً تکیه‌گاه/جزء ضروری کنش‌اند، به‌عنوان input و requiredAsset هر دو ثبت کن. support فقط null یا نام دقیق یک input/actor است: ابزار در دست بازیگر support=نام بازیگر؛ ابزار روی میز support=نام سطح کاری؛ «دست آشپز» یا هر عضو بدن نام مستقل معتبر نیست. اگر موردی محصولی است که بعداً ساخته می‌شود، فقط در created/outputs باشد، نه موجودی آغازین. نام‌ها را در تمام بخش‌ها دقیقاً یکسان نگه دار؛ چیزی را صرفاً برای برابر کردن تعدادها اختراع یا حذف نکن. پس از اصلاح، مجموعه نام‌های canonical requiredAssets و inputs باید دقیقاً برابر و بدون تکرار باشد.',
-  'تمام صحنه‌ها، شناسه و ترتیب مراحل، کنش‌ها، بازیگران، مواد اولیه، ابزار و سطوح ضروری، وضعیت‌های درست، created، steps، outputs و سایر بخش‌های معتبر را حفظ کن. فقط موجودی و ارجاعات ضروری وابسته را اصلاح کن.'
- ].join('\\n'):'';
- return ['PROCESS_ANALYSIS_REPAIR: فقط خطای مشخص‌شده را در تحلیل فرایند اصلاح کن؛ نقشه داستانی، صحنه‌ها، هویت موجودیت‌ها و بخش‌های درست را حفظ کن.',inventoryRepair,'خطای اعتبارسنجی دقیق: '+message.slice(0,700),missingEndRepair,creationRepair,fixedRepair,'نام‌های مجاز و دقیق برای فیلد support (فقط همین نام‌ها): '+JSON.stringify(allowed),'هر support غیر null باید دقیقاً نام یک input یا actor باشد؛ هیچ نام دیگری مجاز نیست. برای چاقو/ابزاری که در دست بازیگر است support را نام actor بگذار (مثلاً «آشپز»)، نه «دست آشپز»؛ اگر روی سطح کار است نام همان سطح کاری را بگذار؛ در غیر این صورت null. null وقتی مجاز است که تکیه‌گاه فیزیکی مستقلی وجود نداشته باشد.','نام هر input باید دقیقاً با یک requiredAssets برابر باشد؛ همه ارجاعات support در inputs، steps.end و outputs باید به همین نام‌های مجاز اشاره کنند. سایر بخش‌های درست تحلیل، ترتیب مراحل و هویت موجودیت‌ها را حفظ کن.','تحلیل قبلی برای اصلاح: '+JSON.stringify({requiredAssets:story?.requiredAssets,process:p})].filter(Boolean).join('\\n');
-}
-function repairMissingFinalOutputEnds(story){
- // Deliberately non-mutating: a missing end state is semantic data, not a
- // formatting defect. NAVI must explicitly repair it; outputs are never copied.
- return [];
-}
-function validateProcess(story){
- const p=story?.process;
- const fail=m=>{throw Error('تحلیل فرایند: '+m);};
- const key=processKey, own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
- if(!p||!Array.isArray(p.actors)||!Array.isArray(p.inputs)||!Array.isArray(p.created)||!Array.isArray(p.steps)||!Array.isArray(p.outputs)||!p.outputs.length)fail('ساختار process باید actors، inputs، created، steps و outputs را به‌صورت آرایه داشته باشد.');
- if(!Array.isArray(story.scenes)||story.scenes.length<2||story.scenes.length>4)fail('نقشه داستانی باید ۲ تا ۴ صحنه داشته باشد.');
- const sceneIds=story.scenes.map(s=>s?.id);
- if(sceneIds.some(id=>!nonempty(id))||new Set(sceneIds).size!==sceneIds.length)fail('شناسه صحنه‌ها باید غیرخالی و یکتا باشند.');
- if(p.steps.length!==sceneIds.length||p.steps.some((step,i)=>!step||step.id!==sceneIds[i]))fail('تطابق scenes و process.steps برقرار نیست؛ تعداد، شناسه و ترتیب باید دقیقاً یکسان باشد.');
- if(!Array.isArray(story.requiredAssets))fail('requiredAssets باید آرایه موجودی فیزیکی اولیه باشد.');
- const actors=new Map(),inputs=new Map(),created=new Map(),allNames=new Map();
- const register=(map,name,item,label,trackGlobal=true)=>{
-  const k=key(name);
-  if(!k||map.has(k)||(trackGlobal&&allNames.has(k)))fail('نام '+label+' خالی، تکراری یا هم‌نام با گروه دیگر است: '+String(name));
-  map.set(k,item);if(trackGlobal)allNames.set(k,{name:String(name),group:label});return k;
- };
- for(const name of p.actors){
-  if(!nonempty(name))fail('نام بازیگر ناقص است؛ actors فقط نام انسان یا حیوان را می‌پذیرد.');
-  register(actors,name,{name},'بازیگر');
- }
- const required=story.requiredAssets,requiredMap=new Map();
- for(let i=0;i<required.length;i++){
-  const asset=required[i];
-  if(!asset||!nonempty(asset.name)||!nonempty(asset.kind)||!nonempty(asset.reason))fail('هر requiredAsset باید name، kind و reason غیرخالی داشته باشد؛ قلم شماره '+(i+1)+'.');
-  register(requiredMap,asset.name,asset,'موجودی پایه',false);
- }
- for(let i=0;i<p.inputs.length;i++){
-  const item=p.inputs[i];
-  if(!item||!nonempty(item.name)||!nonempty(item.state)||!['fixed','movable'].includes(item.mobility)||!own(item,'support')||!(item.support===null||nonempty(item.support)))fail('هر input باید name، state، mobility و support صریح (نام یا null) داشته باشد؛ قلم شماره '+(i+1)+'.');
-  register(inputs,item.name,item,'ورودی فیزیکی');
- }
- const requiredKeys=[...requiredMap.keys()],inputKeys=[...inputs.keys()];
- const missingInputs=requiredKeys.filter(k=>!inputs.has(k)),extraInputs=inputKeys.filter(k=>!requiredMap.has(k));
- if(requiredKeys.length!==inputKeys.length||missingInputs.length||extraInputs.length)fail('requiredAssets باید دقیقاً موجودی فیزیکی اولیه و یک‌به‌یک متناظر با process.inputs باشد؛ بدون input: '+missingInputs.map(k=>requiredMap.get(k).name).join('، ')+'؛ input بدون requiredAsset: '+extraInputs.map(k=>inputs.get(k).name).join('، ')+'.');
- const forbiddenSupport=/^(?:دست|انگشت|بازو|مچ|کفدست|پا|زانو|آرنج|hand|finger|arm|wrist|palm|foot|leg)(?:آشپز|بازیگر|شخصیت)?$/i;
- const supportKey=(value,owner)=>{
-  if(value===null)return null;
-  if(!nonempty(value))fail('support باید نام دقیق یک actor/input یا null باشد: '+owner);
-  const k=key(value);
-  if(forbiddenSupport.test(k))fail('عضو بدن نمی‌تواند support مستقل باشد؛ رابطه واقعی را با نام actor یا input ثبت کن: '+owner+' ← '+value);
-  if(!actors.has(k)&&!inputs.has(k))fail('support به actor یا input معتبر ارجاع نمی‌دهد: '+owner+' ← '+value);
-  if(k===key(owner))fail('یک جزء نمی‌تواند تکیه‌گاه خودش باشد: '+owner);
-  return k;
- };
- const supportEdges=new Map();
- for(const item of p.inputs){
-  const k=key(item.name),parent=supportKey(item.support,item.name);
-  if(parent&&inputs.has(parent))supportEdges.set(k,parent);
- }
- const visiting=new Set(),visited=new Set();
- const visit=k=>{
-  if(visiting.has(k))fail('چرخه در زنجیره تکیه‌گاه‌ها وجود دارد: '+inputs.get(k).name);
-  if(visited.has(k))return;
-  visiting.add(k);const parent=supportEdges.get(k);if(parent)visit(parent);visiting.delete(k);visited.add(k);
- };
- for(const k of supportEdges.keys())visit(k);
- for(const item of p.created){
-  if(!item||!nonempty(item.name)||!nonempty(item.scene)||!sceneIds.includes(item.scene))fail('هر created باید name و شناسه صحنه پیدایش معتبر داشته باشد.');
-  register(created,item.name,item,'محصول ایجادشده');
- }
- const createdAt=new Map([...created].map(([k,item])=>[k,sceneIds.indexOf(item.scene)]));
- const knownAt=(name,index,allowCreatedNow=false)=>{
-  const k=key(name);
-  return actors.has(k)||inputs.has(k)||(created.has(k)&&(createdAt.get(k)<index||(allowCreatedNow&&createdAt.get(k)===index)));
- };
- const checkEndSupport=(entry,owner)=>{
-  if(!own(entry,'support'))fail('support در end/outputs باید صریح باشد (نام یا null): '+owner);
-  return supportKey(entry.support,owner);
- };
- const outputNames=new Set();
- for(let i=0;i<p.steps.length;i++){
-  const step=p.steps[i],scene=story.scenes[i];
-  for(const field of ['uses','changes','end'])if(!Array.isArray(step[field]))fail('مرحله '+step.id+' آرایه '+field+' را ندارد.');
-  if(!step.uses.length)fail('uses مرحله '+step.id+' خالی است؛ بازیگر و اشیای واقعاً استفاده‌شده را ثبت کن.');
-  const uses=new Set();
-  for(const name of step.uses){
-   const k=key(name);
-   if(!nonempty(name)||uses.has(k)||!knownAt(name,i,false))fail('uses مرحله '+step.id+' نام ناشناخته، تکراری یا هنوز ایجادنشده دارد: '+String(name));
-   uses.add(k);
-  }
-  const changes=new Set();
-  for(const name of step.changes){
-   const k=key(name);
-   if(!nonempty(name)||changes.has(k)||!knownAt(name,i,true))fail('changes مرحله '+step.id+' نام ناشناخته، تکراری یا زودهنگام دارد: '+String(name));
-   if(!uses.has(k)&&!(created.has(k)&&createdAt.get(k)===i))fail('هر جزء تغییرکرده باید در uses همان مرحله باشد؛ مرحله '+step.id+': '+name);
-   changes.add(k);
-  }
-  const ends=new Map();
-  for(const entry of step.end){
-   if(!entry||!nonempty(entry.name)||!nonempty(entry.state)||typeof entry.visible!=='boolean'||!knownAt(entry.name,i,true))fail('رکورد end مرحله '+step.id+' باید نام/وضعیت/visible معتبر و ارجاع شناخته‌شده داشته باشد.');
-   const k=key(entry.name);
-   if(ends.has(k)||actors.has(k))fail('end مرحله '+step.id+' نام تکراری دارد یا برای actor ثبت شده است: '+entry.name);
-   if(!changes.has(k))fail('end فقط برای جزء واقعاً تغییرکرده همان مرحله مجاز است: '+entry.name);
-   checkEndSupport(entry,entry.name);ends.set(k,entry);
-  }
-  for(const k of changes){
-   if(actors.has(k))continue;
-   if(!ends.has(k))fail('وضعیت پایان جزء تغییرکرده در همان مرحله ثبت نشده است: '+allNames.get(k).name);
-  }
-  for(const [k,item] of created){
-   if(createdAt.get(k)===i){
-    if(!changes.has(k)||!ends.has(k))fail('پیدایش '+item.name+' باید در changes و end همان صحنه ثبت شود.');
-   }
-  }
-  // Fixed describes a locked physical relationship, not an arbitrary support.
-  for(const item of p.inputs)if(item.mobility==='fixed'){
-   const entry=ends.get(key(item.name));
-   if(entry&&(entry.support!==item.support||entry.visible!==true))fail('تکیه‌گاه/دیدپذیری جزء fixed نباید در مرحله تغییر کند: '+item.name);
-  }
-  if(scene.id!==step.id)fail('شناسه صحنه و مرحله در جایگاه '+(i+1)+' یکسان نیست.');
- }
- const finalStep=p.steps.at(-1),finalEnds=new Map(finalStep.end.map(e=>[key(e.name),e]));
- for(const output of p.outputs){
-  if(!output||!nonempty(output.name)||!nonempty(output.state)||output.visible!==true)fail('هر output باید نام، وضعیت و visible:true صریح داشته باشد.');
-  const k=key(output.name);
-  if(outputNames.has(k))fail('نام output تکراری است: '+output.name);
-  outputNames.add(k);
-  if(!knownAt(output.name,sceneIds.length-1,true)||actors.has(k))fail('output باید یک جزء فیزیکی موجود یا محصول ایجادشده باشد، نه actor: '+output.name);
-  const support=supportKey(output.support,output.name),final=finalEnds.get(k);
-  if(!final||final.visible!==true||final.state!==output.state||final.support!==output.support)fail('output باید دقیقاً با end همان نام در آخرین مرحله از نظر state، visible و support منطبق باشد: '+output.name);
-  if(support!==null&&!actors.has(support)&&!inputs.has(support))fail('تکیه‌گاه output معتبر نیست: '+output.name);
- }
- return p;
-}
-function bindProcessBase(story,plan,sprites){
- const p=validateProcess(story),map=new Map(),spriteIds=new Set(sprites.map(e=>e.id));
- for(const name of [...p.actors,...p.inputs.map(a=>a.name)]){
-  const found=plan.entities.filter(e=>processKey(e.name)===processKey(name));
-  if(found.length!==1)throw Error('جزء تحلیل‌شده در نقشه پایه دقیقاً یک‌بار لازم است: '+name);
-  const entity=found[0];
-  if(p.actors.some(actor=>processKey(actor)===processKey(name))){
-   const kind=String(entity.kind||'').toLowerCase();
-   if(!['person','human','animal'].includes(kind))throw Error('actors فقط باید به موجودیت انسان/حیوان در نقشه پایه متصل شود: '+name+' / '+kind);
-  }else if(['person','human','animal'].includes(String(entity.kind||'').toLowerCase())){
-   throw Error('موجودیت انسان/حیوان باید در actors باشد، نه در inputs: '+name);
-  }
-  map.set(processKey(name),entity);
- }
- for(const a of p.inputs){
-  const e=map.get(processKey(a.name)),support=a.support===null?null:map.get(processKey(a.support));
-  if(!spriteIds.has(e.id))throw Error('ورودی مستقل در لایه اشیاء نیست: '+a.name);
-  if(support&&e.supportId!==support.id)throw Error('تکیه‌گاه آغازین '+a.name+' باید '+a.support+' باشد.');
-  if(!support&&e.supportId!=null&&spriteIds.has(e.supportId))throw Error('تکیه‌گاه مستقل اعلام نشده برای '+a.name);
-  e.visualState=a.state;
- }
- for(const e of sprites)if(![...map.values()].some(item=>item.id===e.id))throw Error('شیء مستقل خارج از تحلیل: '+e.name);
- for(const a of p.created)if(plan.entities.some(e=>processKey(e.name)===processKey(a.name)))throw Error('محصول تازه نباید قبل از مرحله پیدایش در پایه باشد: '+a.name);
- return map;
-}
-function validateProcessSequence(story,basePlan,sprites,sequence,raw){
- const p=validateProcess(story),map=bindProcessBase(story,basePlan,sprites);
- const newByName=new Map((raw.newAssets||[]).map(e=>[processKey(e.name),e]));
- if(newByName.size!==p.created.length||(raw.newAssets||[]).length!==p.created.length)throw Error('دارایی‌های تازه باید دقیقاً مطابق تحلیل پیدایش باشند.');
- for(const a of p.created){const e=newByName.get(processKey(a.name));if(!e)throw Error('دارایی تازهٔ تحلیل‌شده وجود ندارد: '+a.name);map.set(processKey(a.name),e);}
- const assetIds=new Set([...sprites,...(raw.newAssets||[])].map(e=>e.id));
- const independentSupport=id=>id!=null&&(assetIds.has(id)||p.actors.some(name=>map.get(processKey(name)).id===id))?id:null;
- const previous=new Map(sequence.initial.map(e=>[e.id,sample(e.motion.keyframes,1)]));
- const originalStates=new Map(sequence.initial.map(e=>[e.id,e.visualState]));
- const previousSupport=new Map(sequence.initial.map(e=>[e.id,e.supportId??null]));
- const changedPose=(a,b)=>['x','y','opacity','scale','rotation'].some(k=>Math.abs(a[k]-b[k])>1e-5);
- for(let i=0;i<p.steps.length;i++){
-  const step=p.steps[i],frame=sequence.frames[i],byId=new Map(frame.entities.map(e=>[e.id,e]));
-  const changedIds=new Set(step.changes.map(n=>map.get(processKey(n)).id));
-  const mobilityById=new Map(p.inputs.map(a=>[map.get(processKey(a.name)).id,a.mobility]));
-  const movableIds=new Set(step.changes.filter(n=>mobilityById.get(map.get(processKey(n)).id)!=='fixed').map(n=>map.get(processKey(n)).id));
-  for(const e of frame.entities){
-   const before=previous.get(e.id),last=sample(e.motion.keyframes,1);
-   const poseChanged=before&&e.motion.keyframes.some(k=>changedPose(k,before));
-   const stateChanged=e.visualState!==originalStates.get(e.id);
-   const supportChanged=(e.supportId??null)!==previousSupport.get(e.id);
-   if(before&&((poseChanged&&!movableIds.has(e.id))||(stateChanged&&!changedIds.has(e.id))||(supportChanged&&!movableIds.has(e.id))))throw Error('حرکت یا تغییر ناخواسته در '+step.id+': '+e.name);
-   const item=p.created.find(a=>processKey(a.name)===processKey(e.name));
-   if(item&&i<story.scenes.findIndex(s=>s.id===item.scene)&&e.motion.keyframes.some(k=>k.opacity>.001))throw Error('دارایی پیش از زمان پیدایش دیده می‌شود: '+e.name);
-   previous.set(e.id,last);originalStates.set(e.id,e.visualState);previousSupport.set(e.id,e.supportId??null);
-  }
-  for(const end of step.end){
-   const id=map.get(processKey(end.name)).id;if(!assetIds.has(id))continue; // actor outcomes are reviewed in pixels
-   const e=byId.get(id),pose=e&&sample(e.motion.keyframes,1),support=end.support===null?null:map.get(processKey(end.support));
-   if(!e||!pose||(end.visible?pose.opacity<.85:pose.opacity>.01)||e.visualState!==end.state||independentSupport(e.supportId)!==(support?.id??null))throw Error('وضعیت پایان '+step.id+' مطابق تحلیل نیست: '+end.name+' / '+end.state+' / '+(end.support||'بدون تکیه‌گاه'));
-   if(end.visible){
-    if(i===p.steps.length-1&&p.outputs.some(o=>processKey(o.name)===processKey(end.name))){
-     if(e.previousVisual&&(e.stateAt??0)>.85||sample(e.motion.keyframes,.85).opacity<.85)throw Error('خروجی نهایی باید پیش از آخرین لحظه به‌طور واضح دیده شود: '+end.name);
-    }
-    const w=e.position.width*pose.scale,h=e.position.height*pose.scale;
-    if(pose.x-w/2<0||pose.y-h/2<0||pose.x+w/2>1000||pose.y+h/2>1000)throw Error('جزء خروجی از قاب بیرون است: '+end.name);
-    if(support){
-     const parent=byId.get(support.id)||support,pp=parent.motion?sample(parent.motion.keyframes,1):{x:parent.position.x+parent.position.width/2,y:parent.position.y+parent.position.height/2,scale:1,opacity:1};
-     if(pp.opacity<.85||Math.abs(pp.x-pose.x)>(w+parent.position.width*pp.scale)/2+2||Math.abs(pp.y-pose.y)>(h+parent.position.height*pp.scale)/2+2)throw Error('خروجی با تکیه‌گاه واقعی تماس ندارد: '+end.name+' / '+end.support);
-    }
-   }
-  }
- }
- return sequence;
-}
 function explicitOutline(prompt){
  const raw=String(prompt||'').trim();
  const norm=raw.replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
@@ -441,78 +150,161 @@ function fitGripWithinReach(entity,g,shoulder,reach){
  return true;
 }
 function validateSequence(raw,basePlan,sprites,rigs,sceneIds){
- if(!raw||!Array.isArray(raw.scenes)||raw.scenes.length!==sceneIds.length)throw Error('نقشه حرکت باید همه صحنه‌ها را یک‌جا داشته باشد؛ نقشه صحنه‌ها کامل نیست.');
- if(raw.schema!=='nava.visual.storyboard-motion.v1')throw Error('ساختار نقشه حرکت معتبر نیست.');
- const anchors=new Map((rigs||[]).map(r=>[r.actorId,r])),baseIds=new Set((basePlan.entities||[]).map(e=>e.id));
- const initial=sprites.map(e=>initialAsset(e)),known=new Map(initial.map(e=>[e.id,e])),all=[...initial];
- const newcomers=Array.isArray(raw.newAssets)?raw.newAssets:[];
- if(newcomers.length>6)throw Error('موجودی جدید بیش از ظرفیت نقشه است.');
+ if(!raw||raw.schema!=='nava.visual.storyboard-motion.v1'||!Array.isArray(raw.scenes)||raw.scenes.length!==sceneIds.length)throw Error('نقشه حرکت باید همه صحنه‌ها را یک‌جا داشته باشد.');
+ const anchors=new Map(rigs.map(r=>[r.actorId,r])),baseIds=new Set(basePlan.entities.map(e=>e.id));
+ const known=new Map(sprites.map(e=>[e.id,initialAsset(e)])),initial=[...known.values()],all=[...initial];
+ // New assets are reserved for genuinely new matter/effects, initially hidden.
+ const newcomers=raw.newAssets??[];
+ if(!Array.isArray(newcomers)||newcomers.length>6)throw Error('موجودی جدید بیش از ظرفیت نقشه است.');
  for(const e of newcomers){
   if(!e||typeof e.id!=='string'||!e.id.trim()||known.has(e.id)||baseIds.has(e.id)||typeof e.name!=='string'||!e.name.trim()||typeof e.visualDescription!=='string'||!e.visualDescription.trim()||!validAssetBox(e.position)||!['object','effect'].includes(e.kind)||!['back','middle','front'].includes(e.depth)||[...basePlan.entities,...known.values()].some(f=>sameFixedEntity(e,f)))throw Error('دارایی تازه نامعتبر یا تکراری است.');
-  known.set(e.id,initialAsset(e,0));
+  const item=initialAsset(e,0);known.set(e.id,item);
  }
  const frames=[],priorHands=new Map();
  for(let index=0;index<sceneIds.length;index++){
   const scene=raw.scenes[index];
   if(!scene||scene.id!==sceneIds[index])throw Error('شناسه یا ترتیب صحنه حرکت معتبر نیست.');
-  const changes=Array.isArray(scene.assetMotions)?scene.assetMotions:[],motions=Array.isArray(scene.actorMotions)?scene.actorMotions:[],grips=Array.isArray(scene.grips)?scene.grips:[];
-  if(changes.length>known.size||motions.length>anchors.size||grips.length>anchors.size*2)throw Error('تعداد تغییرات یا مسیرهای حرکت نامعتبر است.');
+  const changes=scene.assetMotions??[],motions=scene.actorMotions??[],grips=scene.grips??[];
+  if(!Array.isArray(changes)||changes.length>known.size||!Array.isArray(motions)||motions.length>anchors.size||!Array.isArray(grips)||grips.length>anchors.size*2)throw Error('تعداد تغییرات یا مسیرها نامعتبر است.');
   const touched=new Set();
   for(const delta of changes){
    const old=known.get(delta?.id);
    if(!old||touched.has(delta.id))throw Error('شناسه دارایی متحرک نامعتبر یا تکراری است: '+delta?.id);
    touched.add(delta.id);
-   const previous=old.motion.keyframes.at(-1),keys=track(delta.keyframes,{...previous},{x:[0,1000],y:[0,1000],opacity:[0,1],scale:[.25,2],rotation:[-180,180]});
-   if(keys[0].t>0)keys.unshift({...previous,t:0});else keys[0]={...previous,t:0};
-   const state=typeof delta.visualState==='string'&&delta.visualState.trim()?delta.visualState:old.visualState;
-   const changed=state!==old.visualState&&typeof delta.visualDescription==='string'&&!!delta.visualDescription.trim();
-   if(state!==old.visualState&&!changed)throw Error('تغییر وضعیت دیداری بدون توصیف معتبر است: '+old.name);
-   if(changed&&delta.stateAt!==undefined&&!finite(delta.stateAt,0,1))throw Error('زمان تغییر ظاهر نامعتبر است: '+old.name);
-   const next={...old,...(changed?{previousVisual:old,stateAt:finite(delta.stateAt,0,1)?delta.stateAt:.5}:{}),visualState:changed?state:old.visualState,visualDescription:changed?delta.visualDescription:old.visualDescription,depth:['back','middle','front'].includes(delta.depth)?delta.depth:old.depth,motion:{keyframes:keys}};
+   const prev=old.motion.keyframes.at(-1),state=delta.visualState??old.visualState;
+   const changed=state!==old.visualState;
+   if(changed&&(typeof state!=='string'||!state.trim()||state.length>100||typeof delta.visualDescription!=='string'||!delta.visualDescription.trim()))throw Error('برای تغییر ظاهر، نام وضعیت و توصیف جدید لازم است: '+old.name);
+   const keys=track(delta.keyframes,{...prev},{x:[0,1000],y:[0,1000],opacity:[0,1],scale:[.25,2],rotation:[-180,180]});
+   // Keep the frame boundary continuous; appearance can change between stages.
+   if(keys[0].t>0)keys.unshift({...prev,t:0});
+   else if(index>0||baseIds.has(old.id))keys[0]={...prev,t:0};
+   const stateAt=delta.stateAt??0;
+   if(changed&&!finite(stateAt,0,1))throw Error('زمان تغییر ظاهر نامعتبر است.');
+   const next={...old,...(changed?{previousVisual:old,stateAt}:{}),visualState:state,visualDescription:changed?delta.visualDescription:old.visualDescription,depth:['back','middle','front'].includes(delta.depth)?delta.depth:old.depth,motion:{keyframes:keys}};
    known.set(old.id,next);
   }
+  // No repeated copies: every known asset is represented once, including
+  // stationary/hidden assets. Atlas keys exclude coordinates and keyframes.
   const entities=[...known.values()].map(e=>touched.has(e.id)?e:{...e,motion:{keyframes:[{...e.motion.keyframes.at(-1),t:0}]}});
-  const byId=new Map(entities.map(e=>[e.id,e])),actorMotions=new Map(),claimed=new Set();
-  for(const motion of motions){
-   const rig=anchors.get(motion?.actorId);
-   if(!rig||actorMotions.has(motion.actorId))throw Error('شناسه حرکت شخصیت نامعتبر یا تکراری است.');
-   const result={actorId:motion.actorId};
-   for(const hand of ['leftHand','rightHand']){
-    if(motion[hand]==null)continue;
-    const points=motion[hand],rest=rig.restHands?.[hand]||{x:0,y:0};
-    if(!Array.isArray(points)||!points.length||points.length>8||points.some(p=>!finite(p?.x,0,1000)||!finite(p?.y,0,1000)))throw Error('مسیر دست باید ۱ تا ۸ نقطه زمانی معتبر در محدوده تصویر داشته باشد.');
-    result[hand]=track(points,rest,{x:[0,1000],y:[0,1000]});
+  const byId=new Map(entities.map(e=>[e.id,e]));
+  const actorMotions=new Map(),claimed=new Set();
+  for(const m of motions){
+   const anchor=anchors.get(m?.actorId);
+   if(!anchor||actorMotions.has(m.actorId))throw Error('شناسه حرکت انسان نامعتبر است.');
+   const result={actorId:m.actorId};
+   for(const hand of ['leftHand','rightHand'])if(m[hand]!=null){
+    if(!Array.isArray(m[hand])||m[hand].some(k=>!finite(k?.x,0,1000)||!finite(k?.y,0,1000)))throw Error('مختصات دست نامعتبر است.');
+    const shoulder=anchor[hand==='leftHand'?'leftShoulder':'rightShoulder'];
+    result[hand]=track(m[hand],{x:0,y:0},{x:[0,1000],y:[0,1000]}).map(p=>clampHand(p,shoulder,anchor.maxReach));
    }
-   actorMotions.set(motion.actorId,result);
+   actorMotions.set(m.actorId,result);
   }
-  for(const [actorId,previous] of priorHands){
-   const current=actorMotions.get(actorId)||{actorId};
-   for(const hand of ['leftHand','rightHand'])if(!current[hand]&&previous[hand]?.length)current[hand]=[{...previous[hand].at(-1),t:0}];
-   actorMotions.set(actorId,current);
-  }
-  for(const grip of grips){
-   const rig=anchors.get(grip?.actorId),entity=byId.get(grip?.assetId),hand=grip?.hand,key=grip?.actorId+'|'+hand;
-   const start=grip?.start??0,end=grip?.end??1;
-   if(!rig||!entity||!['leftHand','rightHand'].includes(hand)||claimed.has(key)||!finite(grip.u,-.5,.5)||!finite(grip.v,-.5,.5)||!finite(start,0,1)||!finite(end,0,1)||end<=start)throw Error('اتصال دست به ابزار یا بازه زمانی آن نامعتبر است.');
+  // Solve all simultaneous grips on each asset together. Fitting one hand
+  // at a time can move the object out of the other hand's reach.
+  const gripsByAsset=new Map();
+  for(const g of grips){
+   const anchor=anchors.get(g?.actorId),entity=byId.get(g?.assetId),hand=g?.hand,key=g?.actorId+'|'+hand;
+   if(!anchor||!entity||!['leftHand','rightHand'].includes(hand)||claimed.has(key)||!finite(g.u,-.5,.5)||!finite(g.v,-.5,.5))throw Error('اتصال دست به دارایی نامعتبر است.');
    claimed.add(key);
-   const shoulder=rig[hand==='leftHand'?'leftShoulder':'rightShoulder'];
-   for(let i=0;i<=12;i++){
-    const time=start+(end-start)*i/12,point=gripPoint(entity,grip,time);
-    if(!finite(point.x,0,1000)||!finite(point.y,0,1000))throw Error('نقطه تماس دست با ابزار از قاب خارج می‌شود: '+entity.name);
-    if(shoulder&&Number.isFinite(rig.maxReach)&&Math.hypot(point.x-shoulder.x,point.y-shoulder.y)>rig.maxReach+24)throw Error('نقطه گرفتن '+entity.name+' خارج از برد طبیعی دست '+hand+' است؛ جای ابزار یا نقطه تماس را اصلاح کن.');
+   const start=g.start??0,end=g.end??1;
+   if(!finite(start,0,1)||!finite(end,0,1)||end<=start)throw Error('بازه گرفتن ابزار معتبر نیست.');
+   if(!gripsByAsset.has(g.assetId))gripsByAsset.set(g.assetId,[]);
+   gripsByAsset.get(g.assetId).push(g);
+  }
+  for(const [assetId,assetGrips] of gripsByAsset){
+   const entity=byId.get(assetId),original=entity.motion.keyframes;
+   const times=new Set([0,1,...original.map(k=>k.t)]);
+   for(const g of assetGrips){times.add(g.start??0);times.add(g.end??1);}
+   for(let i=0;i<=48;i++)times.add(i/48);
+   const ordered=[...times].sort((a,b)=>a-b),solved=[];
+   for(const time of ordered){
+    const active=assetGrips.filter(g=>time>=(g.start??0)-1e-8&&time<=(g.end??1)+1e-8);
+    if(!active.length){solved.push({t:time,shift:null});continue;}
+    const constraints=active.map(g=>{
+     const anchor=anchors.get(g.actorId),hand=g.hand,shoulder=anchor[hand==='leftHand'?'leftShoulder':'rightShoulder'];
+     return {point:gripPoint({...entity,motion:{keyframes:original}},g,time),center:shoulder,radius:Math.max(18,anchor.maxReach-8),grip:g};
+    });
+    // Alternating projections find a shared translation inside every hand's
+    // reachable disk. This keeps both hands attached to one rigid object.
+    let shift={x:0,y:0};
+    for(let pass=0;pass<128;pass++){
+     let changed=false;
+     for(const c of constraints){
+      const cx=c.center.x-c.point.x,cy=c.center.y-c.point.y,dx=shift.x-cx,dy=shift.y-cy,d=Math.hypot(dx,dy);
+      if(d>c.radius){const ratio=c.radius/d;shift={x:cx+dx*ratio,y:cy+dy*ratio};changed=true;}
+     }
+     if(!changed)break;
+    }
+    const valid=constraints.every(c=>Math.hypot(c.point.x+shift.x-c.center.x,c.point.y+shift.y-c.center.y)<=c.radius+0.75);
+    if(!valid)throw Error('دو دست نمی‌توانند هم‌زمان به نقاط گرفتن «'+entity.name+'» برسند؛ NAVI باید فاصله دو دست، محل تماس و زمان گرفتن را در صحنه '+scene.id+' هماهنگ کند.');
+    const maxCorrection=Math.max(...constraints.map(c=>Math.max(120,c.radius*.85)));
+    if(Math.hypot(shift.x,shift.y)>maxCorrection)throw Error('نقطه گرفتن «'+entity.name+'» خارج از برد دست است و برای رسیدن طبیعی بیش از حد دور است؛ NAVI باید جای شیء و مسیر نزدیک‌شدن دست‌ها را اصلاح کند.');
+    solved.push({t:time,shift});
+   }
+   // Interpolate the correction before/after contact so the object approaches
+   // the hands smoothly instead of teleporting when a grip begins.
+   const validIndices=solved.map((v,i)=>v.shift?i:-1).filter(i=>i>=0);
+   for(let i=0;i<solved.length;i++)if(!solved[i].shift){
+    const left=[...validIndices].reverse().find(j=>j<i),right=validIndices.find(j=>j>i);
+    if(left!=null&&right!=null){
+     const a=solved[left],b=solved[right],u=(solved[i].t-a.t)/(b.t-a.t||1);
+     solved[i].shift={x:a.shift.x+(b.shift.x-a.shift.x)*u,y:a.shift.y+(b.shift.y-a.shift.y)*u};
+    }else if(left!=null)solved[i].shift={...solved[left].shift};
+    else if(right!=null){
+     const b=solved[right],u=b.t>0?solved[i].t/b.t:1;
+     solved[i].shift={x:b.shift.x*u,y:b.shift.y*u};
+    }else solved[i].shift={x:0,y:0};
+   }
+   entity.motion={keyframes:solved.map(v=>{const p=sample(original,v.t);return {...p,t:v.t,x:p.x+v.shift.x,y:p.y+v.shift.y};})};
+  }
+  // During contact, each hand follows the exact same transformed grip point
+  // used to draw the object. Both hands are sampled on the same time grid.
+  for(const g of grips){
+   const anchor=anchors.get(g.actorId),entity=byId.get(g.assetId),hand=g.hand;
+   const shoulder=anchor[hand==='leftHand'?'leftShoulder':'rightShoulder'];
+   const start=g.start??0,end=g.end??1;
+   const result=actorMotions.get(g.actorId)||{actorId:g.actorId};
+   const existing=result[hand]||[];
+   const outside=existing.filter(k=>k.t<start-1e-8||k.t>end+1e-8);
+   const resting=anchor.restHands?.[hand]||clampHand(gripPoint(entity,g,start),shoulder,anchor.maxReach);
+   const previous=priorHands.get(g.actorId)?.[hand]?.at(-1);
+   if(!outside.some(k=>k.t<start)&&start>0)outside.push({... (previous||resting),t:0});
+   const contactTimes=new Set([start,end,...entity.motion.keyframes.map(k=>k.t).filter(t=>t>start&&t<end)]);
+   for(let i=0;i<=24;i++)contactTimes.add(start+(end-start)*i/24);
+   const contact=[...contactTimes].sort((a,b)=>a-b).map(t=>({t,...gripPoint(entity,g,t)}));
+   const points=[...outside,...contact];
+   if(end<1&&!outside.some(k=>k.t>end))points.push({...resting,t:1});
+   result[hand]=points.sort((a,b)=>a.t-b.t);
+   actorMotions.set(g.actorId,result);
+  }
+  // Final validation is simultaneous and checks every hand throughout contact.
+  for(const g of grips){
+   const anchor=anchors.get(g.actorId),entity=byId.get(g.assetId),shoulder=anchor[g.hand==='leftHand'?'leftShoulder':'rightShoulder'];
+   const start=g.start??0,end=g.end??1;
+   for(let i=0;i<=48;i++){
+    const t=start+(end-start)*i/48,p=gripPoint(entity,g,t),pose=sample(entity.motion.keyframes,t);
+    if(pose.opacity<.05||p.x<0||p.x>1000||p.y<0||p.y>1000||Math.hypot(p.x-shoulder.x,p.y-shoulder.y)>anchor.maxReach+1)throw Error('اتصال نهایی دست «'+g.hand+'» به «'+entity.name+'» در صحنه '+scene.id+' نامعتبر است؛ زمان گرفتن، محل تماس و مسیر هر دو دست را هماهنگ کن.');
    }
   }
-  const frame={entities,actorMotions:[...actorMotions.values()],grips,props:entities.map(entity=>({entity}))};
+  for(const [id,previous] of priorHands){
+   const result=actorMotions.get(id)||{actorId:id};
+   for(const hand of ['leftHand','rightHand'])if(!result[hand]&&previous[hand])result[hand]=[{...previous[hand].at(-1),t:0}];
+   actorMotions.set(id,result);
+  }
+  priorHands.clear();for(const [id,m] of actorMotions)priorHands.set(id,m);
+  const frame={entities,actorMotions:[...actorMotions.values()],grips};
   frames.push(frame);
-  for(const e of entities){if(e.motion.keyframes.some(k=>k.opacity>0)){all.push(e);if(e.previousVisual)all.push(e.previousVisual);}const {previousVisual,stateAt,...persistent}=e;known.set(e.id,persistent);}
-  priorHands.clear();for(const [id,motion] of actorMotions)priorHands.set(id,motion);
+  for(const e of entities){
+   if(e.motion.keyframes.some(k=>k.opacity>0)){all.push(e);if(e.previousVisual)all.push(e.previousVisual);}
+   const {previousVisual,stateAt,...persistent}=e;known.set(e.id,persistent);
+  }
  }
  const unique=new Map(all.map(e=>[assetKey(e),e]));
  if(unique.size>24)throw Error('تعداد وضعیت‌های تصویری بیش از ظرفیت است؛ تغییرات مشابه را با همان دارایی انجام بده.');
  return {initial,frames,assets:[...unique.values()]};
 }
 function gripPoint(entity,g,t){
- const p=sample(entity.motion.keyframes,t),box=entity.previousVisual&&t<(entity.stateAt??0)?entity.previousVisual.position:entity.position,x=g.u*box.width*p.scale,y=g.v*box.height*p.scale,angle=p.rotation*Math.PI/180;
+ const p=sample(entity.motion.keyframes,t),x=g.u*entity.position.width*p.scale,y=g.v*entity.position.height*p.scale,angle=p.rotation*Math.PI/180;
  return {x:p.x+x*Math.cos(angle)-y*Math.sin(angle),y:p.y+x*Math.sin(angle)+y*Math.cos(angle)};
 }
 
@@ -569,51 +361,6 @@ function drawHuman(ctx,rig,motion,t,drift=0){
  root.NavaStageHumanRenderer(ctx,{...rig.actor,armTargets:{left:inverse(left||rest.leftHand),right:inverse(right||rest.rightHand)}},rig.time,false);
  ctx.restore();
 }
-/* A wrist endpoint alone reads as a dot, not a hand. Draw a compact
- * palm and curled fingers over the held prop, using the same normalized
- * contact point and object transform as the arm/asset constraint solver. */
-function gripHandPose(entity,g,t,shoulder){
- const point=gripPoint(entity,g,t),motion=sample(entity.motion.keyframes,t),angle=motion.rotation*Math.PI/180;
- let nx=Number(g.u)||0,ny=Number(g.v)||0;
- if(Math.abs(nx)+Math.abs(ny)<.08&&shoulder){
-  const dx=shoulder.x-point.x,dy=shoulder.y-point.y;
-  nx=dx*Math.cos(angle)+dy*Math.sin(angle);
-  ny=-dx*Math.sin(angle)+dy*Math.cos(angle);
- }
- if(Math.abs(nx)>=Math.abs(ny)){nx=Math.sign(nx)||1;ny=0;}else{ny=Math.sign(ny)||1;nx=0;}
- const c=Math.cos(angle),s=Math.sin(angle),normal={x:nx*c-ny*s,y:nx*s+ny*c},tangent={x:-normal.y,y:normal.x};
- const size=clamp(Math.min(entity.position.width,entity.position.height)*motion.scale*.16,5,12);
- return {contact:point,normal,tangent,palm:{x:point.x+normal.x*size*1.05,y:point.y+normal.y*size*1.05},size,angle:Math.atan2(normal.y,normal.x),rotation:motion.rotation};
-}
-function drawGripHand(ctx,entity,g,t,rig){
- const shoulder=rigAnchors(rig)[g.hand==='leftHand'?'leftShoulder':'rightShoulder'];
- const pose=gripHandPose(entity,g,t,shoulder),{contact,normal,tangent,palm,size}=pose;
- const skin=rig.actor.skinColor||rig.actor.skin||'#e8b99a';
- ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
- // Three curled fingers cross the prop boundary; their strokes sit above
- // the prop while the forearm and wrist remain behind it.
- for(let i=-1;i<=1;i++){
-  const offset=i*size*.62;
-  const start={x:palm.x+tangent.x*offset*.62,y:palm.y+tangent.y*offset*.62};
-  const control={x:contact.x+normal.x*size*.34+tangent.x*offset*.82,y:contact.y+normal.y*size*.34+tangent.y*offset*.82};
-  const end={x:contact.x-normal.x*size*.16+tangent.x*offset*.68,y:contact.y-normal.y*size*.16+tangent.y*offset*.68};
-  ctx.strokeStyle='rgba(55,38,29,.48)';ctx.lineWidth=Math.max(2,size*.58);
-  ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.quadraticCurveTo(control.x,control.y,end.x,end.y);ctx.stroke();
-  ctx.strokeStyle=skin;ctx.lineWidth=Math.max(1.6,size*.43);
-  ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.quadraticCurveTo(control.x,control.y,end.x,end.y);ctx.stroke();
- }
- // Thumb closes from the side of the palm toward the contact point.
- const thumbStart={x:palm.x+tangent.x*size*.82,y:palm.y+tangent.y*size*.82};
- const thumbEnd={x:contact.x+normal.x*size*.1+tangent.x*size*1.12,y:contact.y+normal.y*size*.1+tangent.y*size*1.12};
- ctx.strokeStyle='rgba(55,38,29,.48)';ctx.lineWidth=Math.max(2,size*.62);
- ctx.beginPath();ctx.moveTo(thumbStart.x,thumbStart.y);ctx.quadraticCurveTo(contact.x+normal.x*size*.75+tangent.x*size*1.15,contact.y+normal.y*size*.75+tangent.y*size*1.15,thumbEnd.x,thumbEnd.y);ctx.stroke();
- ctx.strokeStyle=skin;ctx.lineWidth=Math.max(1.6,size*.46);
- ctx.beginPath();ctx.moveTo(thumbStart.x,thumbStart.y);ctx.quadraticCurveTo(contact.x+normal.x*size*.75+tangent.x*size*1.15,contact.y+normal.y*size*.75+tangent.y*size*1.15,thumbEnd.x,thumbEnd.y);ctx.stroke();
- ctx.translate(palm.x,palm.y);ctx.rotate(pose.angle);
- ctx.fillStyle='rgba(55,38,29,.42)';ctx.beginPath();ctx.ellipse(0,0,size*1.05,size*.78,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,0,size*.91,size*.67,0,0,Math.PI*2);ctx.fill();
- ctx.restore();
-}
 function drawFrame(ctx,base,frame,t,drift=0){
  ctx.save();ctx.setTransform(ctx.canvas.width/SIZE,0,0,ctx.canvas.height/SIZE,0,0);
  ctx.clearRect(0,0,SIZE,SIZE);ctx.drawImage(base.environment,0,0,SIZE,SIZE);
@@ -627,25 +374,19 @@ function drawFrame(ctx,base,frame,t,drift=0){
   const m=motionById.get(g.actorId)||{actorId:g.actorId};
   m[g.hand]=[{t:0,...gripPoint(prop.entity,g,t)}];motionById.set(g.actorId,m);
  }
- const propIndex=new Map(props.map(p=>[p.entity.id,p.entity]));
- const depth=(e,seen=new Set())=>{
-  const own=({background:0,back:1,middle:2,front:3}[e.depth]??2);
-  if(seen.has(e.id))return own;
-  seen.add(e.id);const parent=propIndex.get(e.supportId);
-  return parent?Math.max(own,depth(parent,seen)):own;
- };
+ const depth=e=>({background:0,back:1,middle:2,front:3}[e.depth]??2);
  const ordered=[...props].sort((a,b)=>depth(a.entity)-depth(b.entity)||a.entity.position.y+a.entity.position.height-b.entity.position.y-b.entity.position.height);
  const sorted=[],visiting=new Set(),done=new Set(),propById=new Map(ordered.map(p=>[p.entity.id,p]));
  const visit=p=>{
   if(done.has(p.entity.id)||visiting.has(p.entity.id))return;
   visiting.add(p.entity.id);
   const support=propById.get(p.entity.supportId);
-  if(support)visit(support);
+  if(support&&depth(support.entity)===depth(p.entity))visit(support);
   visiting.delete(p.entity.id);done.add(p.entity.id);sorted.push(p);
  };
  ordered.forEach(visit);
  const drawProp=prop=>{
-  const p=sample(prop.entity.motion.keyframes,t),box=prop.entity.previousVisual&&t<(prop.entity.stateAt??0)?prop.entity.previousVisual.position:prop.entity.position;
+  const p=sample(prop.entity.motion.keyframes,t),box=prop.entity.position;
   const image=prop.previousImage&&t<(prop.entity.stateAt??0)?prop.previousImage:prop.image;
   if(!p||p.opacity<=0||!image)return;
   const w=box.width*p.scale,h=box.height*p.scale;
@@ -653,11 +394,6 @@ function drawFrame(ctx,base,frame,t,drift=0){
   // The complete atlas slot preserves the same normalized box used by grips.
   const fit=base.props?null:Math.min(w/image.width,h/image.height),dw=fit===null?w:image.width*fit,dh=fit===null?h:image.height*fit;
   ctx.drawImage(image,-dw/2,-dh/2,dw,dh);ctx.restore();
-  // Draw only the grasping hand in front of its held object; never redraw
-  // the actor or alter the approved base composition.
-  for(const grip of frame?.grips||[])if(grip.assetId===prop.entity.id&&t>=(grip.start??0)&&t<=(grip.end??1)){
-   const rig=actors.find(item=>item.id===grip.actorId);if(rig)drawGripHand(ctx,prop.entity,grip,t,rig);
-  }
  };
  // NAVI's declared depth governs both actors and props. Within one layer,
  // actors precede props so a held object can cover its contact point.
@@ -672,7 +408,7 @@ function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({validateProcess,processInventoryDiagnostics,processRepairGuidance,repairMissingFinalOutputEnds,bindProcessBase,validateProcessSequence,explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,gripHandPose,drawGripHand,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
+const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);
