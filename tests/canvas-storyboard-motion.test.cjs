@@ -23,21 +23,26 @@ test('explicit Persian numbered steps preserve arbitrary user topic without a pr
 });
 function processFixture(){
  const end={name:'piece',state:'finished',visible:true,support:'bench'};
- return {requiredAssets:[{name:'piece'},{name:'bench'}],scenes:[{id:'one'},{id:'two'}],process:{
+ return {requiredAssets:[{name:'piece',kind:'material',reason:'input material'},{name:'bench',kind:'surface',reason:'supports the work'}],scenes:[{id:'one',action:'prepare'},{id:'two',action:'finish'}],process:{
   goal:'turn material into a visible finished object',actors:[],inputs:[{name:'piece',state:'raw',mobility:'movable',support:'bench'},{name:'bench',state:'stationary',mobility:'fixed',support:null}],created:[],
   steps:[{id:'one',uses:['piece','bench'],changes:[],end:[]},{id:'two',uses:['piece','bench'],changes:['piece'],end:[end]}],outputs:[end]
  }};
 }
-test('storyboard keeps strict initial inventory and visible final output but does not gate on motion details',()=>{
+test('storyboard validates exact scene/step order, inventory equality, explicit output and every process reference',()=>{
  const story=processFixture();assert.equal(M.validateProcess(story),story.process);
  const noSteps=structuredClone(story);noSteps.process.steps=[];
- assert.doesNotThrow(()=>M.validateProcess(noSteps),'movement stages are not a blocking contract');
+ assert.throws(()=>M.validateProcess(noSteps),/تطابق scenes و process.steps/);
  const malformedMotion=structuredClone(story);malformedMotion.process.steps[1].changes=['unknown'];malformedMotion.process.steps[1].end=[];
- assert.doesNotThrow(()=>M.validateProcess(malformedMotion),'movement annotations do not reject the input/output contract');
- const absent=structuredClone(story);absent.requiredAssets.pop();assert.throws(()=>M.validateProcess(absent),/موجودی/);
- const noResult=structuredClone(story);noResult.process.outputs=[];assert.throws(()=>M.validateProcess(noResult),/خروجی/);
- const hidden=structuredClone(story);hidden.process.outputs[0].visible=false;assert.throws(()=>M.validateProcess(hidden),/قابل مشاهده/);
- const badSupport=structuredClone(story);badSupport.process.outputs[0].support='unknown';assert.throws(()=>M.validateProcess(badSupport),/تکیه‌گاه خروجی/);
+ assert.throws(()=>M.validateProcess(malformedMotion),/changes مرحله/);
+ const absent=structuredClone(story);absent.requiredAssets.pop();assert.throws(()=>M.validateProcess(absent),/requiredAssets/);
+ const noResult=structuredClone(story);noResult.process.outputs=[];assert.throws(()=>M.validateProcess(noResult),/ساختار process/);
+ const hidden=structuredClone(story);hidden.process.outputs[0].visible=false;assert.throws(()=>M.validateProcess(hidden),/visible:true/);
+ const badSupport=structuredClone(story);badSupport.process.outputs[0].support='unknown';assert.throws(()=>M.validateProcess(badSupport),/support به actor یا input/);
+ const badUses=structuredClone(story);badUses.process.steps[1].uses=['ghost'];assert.throws(()=>M.validateProcess(badUses),/uses مرحله/);
+ const changeNotUsed=structuredClone(story);changeNotUsed.process.steps[1].uses=['bench'];assert.throws(()=>M.validateProcess(changeNotUsed),/باید در uses/);
+ const sceneMismatch=structuredClone(story);sceneMismatch.process.steps[1].id='other';assert.throws(()=>M.validateProcess(sceneMismatch),/تطابق scenes و process.steps/);
+ const handSupport=structuredClone(story);handSupport.process.inputs[0].support='دست آشپز';assert.throws(()=>M.validateProcess(handSupport),/عضو بدن نمی‌تواند support/);
+ const cycle=structuredClone(story);cycle.process.inputs[1].support='piece';assert.throws(()=>M.validateProcess(cycle),/چرخه/);
 });
 test('base layout still binds every required input to a real spatial entity and support',()=>{
  const story=processFixture();
@@ -173,13 +178,13 @@ test('storyboard extraction rejects unrelated objects that merely contain a scen
  assert.equal(brain.extractStoryboard({title:'not a storyboard',scenes:[{id:'1'},{id:'2'}]}),null);
 });
 
-test('final changed output missing from final step is deterministically restored from the declared output contract',()=>{
+test('auto-fix never fabricates a final end record from outputs',()=>{
  const story=processFixture();
  story.process.steps[1].end=[];
- assert.doesNotThrow(()=>M.validateProcess(story),'final output validity must not depend on per-stage motion annotations');
- assert.deepEqual(M.repairMissingFinalOutputEnds(story),['piece']);
- assert.deepEqual(story.process.steps[1].end,[{name:'piece',state:'finished',visible:true,support:'bench'}]);
- assert.doesNotThrow(()=>M.validateProcess(story));
+ const before=structuredClone(story);
+ assert.deepEqual(M.repairMissingFinalOutputEnds(story),[]);
+ assert.deepEqual(story, before);
+ assert.throws(()=>M.validateProcess(story),/وضعیت پایان جزء تغییرکرده/);
 });
 test('final output repair does not invent an end state when the output is not changed in the final step',()=>{
  const story=processFixture();
@@ -192,7 +197,7 @@ test('missing changed-asset end repair targets the exact changed item and its sc
  const story=processFixture();
  story.scenes[0].title='آماده‌سازی';story.scenes[0].action='تخم‌مرغ برداشته می‌شود';
  story.scenes[1].title='پخت';story.scenes[1].action='تخم‌مرغ در ماهیتابه پخته می‌شود';
- story.requiredAssets=[{name:'تخم‌مرغ'},{name:'ماهیتابه'}];
+ story.requiredAssets=[{name:'تخم‌مرغ',kind:'ingredient',reason:'ماده اولیه'},{name:'ماهیتابه',kind:'cookware',reason:'ظرف پخت'}];
  story.process.inputs=[
   {name:'تخم‌مرغ',state:'خام و سالم',mobility:'movable',support:'ماهیتابه'},
   {name:'ماهیتابه',state:'روی اجاق ثابت',mobility:'fixed',support:null}
@@ -203,7 +208,7 @@ test('missing changed-asset end repair targets the exact changed item and its sc
  ];
  story.process.outputs=[{name:'تخم‌مرغ',state:'نیمروی پخته',visible:true,support:'ماهیتابه'}];
  const error='تحلیل فرایند: وضعیت پایان جزء تغییریافته مشخص نیست: تخم‌مرغ';
- assert.doesNotThrow(()=>M.validateProcess(story));
+ assert.throws(()=>M.validateProcess(story),/وضعیت پایان جزء تغییرکرده/);
  const guidance=M.processRepairGuidance(story,error);
  for(const value of [
   'MISSING_CHANGED_ASSET_END_REPAIR',
@@ -223,6 +228,67 @@ test('missing changed-asset end repair targets the exact changed item and its sc
  story.process.steps[1].end.push({name:'تخم‌مرغ',state:'نیمروی پخته',visible:true,support:'ماهیتابه'});
  assert.doesNotThrow(()=>M.validateProcess(story));
 });
+
+function friedEggFixture(){
+ const asset=(name,kind,reason)=>({name,kind,reason});
+ const input=(name,state,mobility,support)=>({name,state,mobility,support});
+ const end=(name,state,support)=>({name,state,visible:true,support});
+ const chef='آشپز',egg='تخم‌مرغ',worktop='سطح کاری',stove='اجاق',pan='ماهیتابه',plate='بشقاب',spatula='کاردک';
+ const names=[egg,worktop,stove,pan,plate,spatula];
+ return {
+  schema:'nava.visual.storyboard.v1',title:'آشپز نیمرو می‌پزد',continuity:'SUBJECT_BIBLE: آشپز. ENVIRONMENT_BIBLE: آشپزخانه و سطح کاری. VISUAL_STYLE: واقع‌گرا.',
+  requiredAssets:[
+   asset(egg,'ingredient','ماده اولیه‌ای که شکسته و پخته می‌شود'),
+   asset(worktop,'surface','سطح واقعی آماده‌سازی و محل قرارگیری بشقاب'),
+   asset(stove,'appliance','منبع حرارت و تکیه‌گاه ماهیتابه'),
+   asset(pan,'cookware','ظرف واقعی شکستن و پخت تخم‌مرغ'),
+   asset(plate,'tableware','ظرف سرو نهایی'),
+   asset(spatula,'utensil','ابزار انتقال نیمرو')
+  ],
+  scenes:[
+   {id:'break',title:'شکستن تخم‌مرغ',action:'آشپز تخم‌مرغ را در ماهیتابه روی اجاق می‌شکند.',visualPrompt:'آشپز کنار اجاق، تخم‌مرغ و ماهیتابه روی اجاق.'},
+   {id:'cook',title:'پخت نیمرو',action:'آشپز تخم‌مرغ را در ماهیتابه می‌پزد.',visualPrompt:'تخم‌مرغ در ماهیتابه روی اجاق در حال پخت.'},
+   {id:'serve',title:'سرو نیمرو',action:'آشپز نیمرو را با کاردک در بشقاب روی سطح کاری می‌گذارد.',visualPrompt:'نیمرو در بشقاب روی سطح کاری.'}
+  ],
+  process:{
+   goal:'شکستن، پختن و سرو نیمرو',actors:[chef],
+   inputs:[
+    input(egg,'خام و سالم','movable',worktop),
+    input(worktop,'تمیز و ثابت','fixed',null),
+    input(stove,'خاموش و ثابت','fixed',null),
+    input(pan,'خالی روی اجاق','fixed',stove),
+    input(plate,'خالی روی سطح کاری','fixed',worktop),
+    input(spatula,'تمیز روی سطح کاری','movable',worktop)
+   ],
+   created:[],
+   steps:[
+    {id:'break',uses:[chef,egg,pan,stove],changes:[egg,pan],end:[end(egg,'شکسته و خام در ماهیتابه',pan),end(pan,'حاوی تخم‌مرغ خام',stove)]},
+    {id:'cook',uses:[chef,egg,pan,stove],changes:[egg],end:[end(egg,'نیمروی پخته در ماهیتابه',pan)]},
+    {id:'serve',uses:[chef,egg,pan,spatula,plate],changes:[egg,pan,plate],end:[end(egg,'نیمروی آماده در بشقاب',plate),end(pan,'خالی روی اجاق',stove),end(plate,'حاوی نیمرو روی سطح کاری',worktop)]}
+   ],
+   outputs:[end(egg,'نیمروی آماده در بشقاب',plate)]
+  }
+ };
+}
+test('comprehensive fried-egg storyboard satisfies the full actor, inventory, support, scene, end and output contract',()=>{
+ const story=friedEggFixture();
+ assert.equal(M.validateProcess(story),story.process);
+ assert.equal(story.requiredAssets.length,6);
+ assert.deepEqual(story.process.steps.map(s=>s.id),story.scenes.map(s=>s.id));
+ assert.equal(story.process.actors.length,1);
+ assert.ok(!story.requiredAssets.some(a=>a.name==='آشپز'));
+ assert.ok(!story.process.inputs.some(a=>a.name==='آشپز'));
+});
+test('base binding requires actor entities to be human or animal and keeps actors out of sprite inventory',()=>{
+ const story=friedEggFixture();
+ const actor={id:'chef',name:'آشپز',kind:'person',position:{x:350,y:80,width:300,height:820},visualDescription:'chef'};
+ const entities=story.process.inputs.map((item,i)=>({id:'i'+i,name:item.name,kind:'object',position:{x:100+i*10,y:500,width:100,height:100},visualDescription:item.name,supportId:item.support?({ 'سطح کاری':'i1','اجاق':'i2'}[item.support]||null):null}));
+ const plan={entities:[actor,...entities]};
+ assert.doesNotThrow(()=>M.bindProcessBase(story,plan,entities));
+ const wrong={...plan,entities:[{...actor,kind:'object'},...entities]};
+ assert.throws(()=>M.bindProcessBase(story,wrong,entities),/انسان\/حیوان/);
+});
+
 test('storyboard motion preserves actor hand paths and synchronizes a held tool to its grip point',()=>{
  const actor={actorId:'chef',leftShoulder:{x:350,y:300},rightShoulder:{x:500,y:300},restHands:{leftHand:{x:330,y:450},rightHand:{x:520,y:450}},maxReach:300};
  const pan={id:'pan',name:'pan',kind:'object',position:{x:400,y:400,width:160,height:80},visualDescription:'frying pan'};
