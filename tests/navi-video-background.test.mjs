@@ -215,8 +215,8 @@ test("dedicated video plans do not duplicate shared studio and image context int
 
 
 test("video plans enforce the worker message ceiling before sending", () => {
-  assert.match(app, /options\.videoPlan === true && finalMessage\.length > 30000/);
-  assert.match(app, /دستور ویدئو پس از افزودن بریف از سقف ۳۰٬۰۰۰ نویسه عبور کرده است/);
+  assert.match(app, /options\.videoPlan === true && finalMessage\.length > 60000/);
+  assert.match(app, /دستور ویدئو همراه با تحلیل عکس‌ها از سقف ۶۰٬۰۰۰ نویسه عبور کرده است/);
 });
 
 
