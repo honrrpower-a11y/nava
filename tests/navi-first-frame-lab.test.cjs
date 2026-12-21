@@ -92,7 +92,10 @@ test('generated code is passed only to original isolated sandbox and rendered as
  assert.match(main,/codeView\.textContent=code/);
  assert.doesNotMatch(main,/\b(?:eval|new Function)\s*\(|\.innerHTML\s*=|\.srcdoc\s*=/);
  assert.match(main,/catch\(error\)\{clearResult\(\)/);
- assert.match(sandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);\n assert.match(sandbox,/ctxProxy=new Proxy/);\n assert.match(sandbox,/kind:"character"/);\n assert.match(sandbox,/for\(const layer of layerStack\)finalCtx\.drawImage/);
+ assert.match(sandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
+ assert.match(sandbox,/ctxProxy=new Proxy/);
+ assert.match(sandbox,/kind:"character"/);
+ assert.match(sandbox,/for\(const layer of layerStack\)finalCtx\.drawImage/);
  assert.match(sandbox,/connect-src 'none'/);
  assert.match(sandbox,/self\.fetch=undefined/);
  assert.match(sandbox,/worker\.terminate\(\)/);
@@ -141,7 +144,9 @@ test('original base remains locked when motion fails; no host eval and worker is
  assert.match(motionSandbox,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
  assert.match(motionSandbox,/connect-src \\'none\\'/);
  assert.match(motionSandbox,/event\.source!==frame\.contentWindow/);
- assert.match(motionSandbox,/frameCtx\.drawImage\(source,0,0\)/);\n assert.match(motionSandbox,/motionRegions/);\n assert.match(motionSandbox,/ctx\.clip\(\)/);
+ assert.match(motionSandbox,/frameCtx\.drawImage\(source,0,0\)/);
+ assert.match(motionSandbox,/motionRegions/);
+ assert.match(motionSandbox,/ctx\.clip\(\)/);
  assert.doesNotMatch(motionSandbox,/protectedDifference|MAX_PROTECTED_CHANGE|ناحیهٔ قفل‌شدهٔ سر و صورت/);
  assert.match(motionSandbox,/delta\.changed>MAX_CHANGE/);
  assert.match(motionSandbox,/transitions<4/);
