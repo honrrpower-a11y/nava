@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),http=require('node:http'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),delay=ms=>new Promise(r=>setTimeout(r,ms));
-const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-first-frame-motion.js']);
+const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js']);
 const shapes=[
  ['background','#ede9df',0,0,1000,1000],
  ['chef','#1234ab',395,115,270,685],
@@ -13,7 +13,8 @@ const shapes=[
  ['pan','#a900b5',415,440,185,72],
  ['oil','#00bbaa',212,365,73,138]
 ];
-const raw=shapes.map(([,color,x,y,w,h])=>'ctx.fillStyle='+JSON.stringify(color)+';ctx.fillRect('+[x,y,w,h].join(',')+');').join('\n');
+const drawShape=(item)=>{const [,color,x,y,w,h]=item;return 'ctx.fillStyle='+JSON.stringify(color)+';ctx.fillRect('+[x,y,w,h].join(',')+');';};
+const raw=shapes.slice(0,2).map(drawShape).join('\n')+'\nplaceSceneActor("navi-human-1");\n'+shapes.slice(2).map(drawShape).join('\n');
 // Distinct movement of the egg over the background to the pan. This is
 // a pixel-level fixture, not a claim that a real provider understands motion.
 const motionRaw=[
@@ -51,8 +52,8 @@ async function main(){
   `});
   await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/navi-first-frame-lab.html'});
   await waitFor(()=>ev('document.readyState==="complete" && !!window.NavaCanvasCodeSandbox && !!window.NavaFirstFrameMotion'));
-  const run=async reply=>{
-   await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#storyPrompt').value='آشپز در حال درست کردن نیمرو';document.querySelector('#buildStoryboard').click()})()`);
+  const run=async (reply,prompt='آشپز در حال درست کردن نیمرو')=>{
+   await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#storyPrompt').value=${JSON.stringify(prompt)};document.querySelector('#buildStoryboard').click()})()`);
    await waitFor(()=>ev("!document.querySelector('#buildStoryboard').disabled"),25000);
    return ev(`(async()=>{const image=document.querySelector('#storyboardBasePreview');let pixels={};if(!image.hidden){await image.decode();const c=document.createElement('canvas');c.width=c.height=1000;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);for(const [id,x,y] of [['chef',500,240],['stove',520,725],['pan',500,470],['egg',125,470],['oil',250,420]])pixels[id]=Array.from(ctx.getImageData(x,y,1,1).data);};return {status:document.querySelector('#storyboardStatus').textContent,good:document.querySelector('#storyboardStatus').classList.contains('good'),visible:!image.hidden,download:!document.querySelector('#downloadInitialFrame').hidden,href:document.querySelector('#downloadInitialFrame').getAttribute('href')?.slice(0,22),code:document.querySelector('#storyboardContract').textContent,requests:window.requests,pixels,frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
   };
@@ -61,22 +62,22 @@ async function main(){
   assert.equal(good.href,'data:image/png;base64,');assert.equal(good.code,raw);
   assert.equal(good.requests.length,1);const b=good.requests[0].body;
   assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
-  for(const [id,color] of shapes.filter(([id])=>!['background','counter'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
-  for(const [reply,expected] of [
+  for(const [id,color] of shapes.filter(([id])=>!['background','counter','chef'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
+  for(const [reply,expected,prompt] of [
    [JSON.stringify({schema:'nava.visual.scene-plan.v1'}),/کد مستقیم/],
    [raw+';fetch("https://example.invalid")',/محدودیت/],
    ['<script>'+raw+'</script>',/کد مستقیم/],
-   ['ctx.fillStyle="#aaa";ctx.fillRect(0,0,1000,1000);',/خالی یا فقط پس‌زمینه/],
+   ['ctx.fillStyle="#aaa";ctx.fillRect(0,0,1000,1000);',/خالی یا فقط پس‌زمینه/,'یک منظره کوهستانی بدون انسان'],
   ]){
-   const bad=await run(reply);
+   const bad=await run(reply,prompt);
    assert.ok(!bad.visible&&!bad.good&&!bad.download,JSON.stringify(bad));
    assert.equal(bad.code,'');assert.equal(bad.frames,0);
    assert.equal(bad.requests.length,1);assert.match(bad.status,expected);
   }
   // Exercise the existing security boundary independently of the lab's text check.
   // Only test capability visibility; no real network or credentials are used.
-  const isolated=await ev(`(async()=>{const target=document.createElement('canvas');target.width=target.height=1000;const check='if(typeof document!=="undefined"||typeof localStorage!=="undefined"||typeof fetch!=="undefined"||typeof XMLHttpRequest!=="undefined")throw Error("isolation failed");';await window.NavaCanvasCodeSandbox.render(check+${JSON.stringify(raw)},target);return {pixel:Array.from(target.getContext('2d').getImageData(500,240,1,1).data),frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
-  assert.deepEqual(isolated.pixel,[18,52,171,255]);assert.equal(isolated.frames,0);
+  const isolated=await ev(`(async()=>{const target=document.createElement('canvas');target.width=target.height=1000;const check='if(typeof document!=="undefined"||typeof localStorage!=="undefined"||typeof fetch!=="undefined"||typeof XMLHttpRequest!=="undefined")throw Error("isolation failed");';await window.NavaCanvasCodeSandbox.render(check+${JSON.stringify(raw)},target,{humanEntities:[{id:'navi-human-1',actor:{label:'آشپز',age:'adult',gender:'female',faceShape:'oval',profile:'front',mood:'happy',eyeStyle:'normal',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e',shirtColor:'#fffdf8',pantsColor:'#292524',hat:true,hatStyle:'chef'},box:{x:270,y:105,width:430,height:790}}],actorLayering:true});return {pixel:Array.from(target.getContext('2d').getImageData(500,240,1,1).data),frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
+  assert.deepEqual(isolated.pixel,[237,195,165,255]);assert.equal(isolated.frames,0);
   const locked=await run(raw);
   assert.ok(locked.good&&locked.visible);
   assert.equal(await ev("document.querySelector('#motionOutput').hidden"),false);
