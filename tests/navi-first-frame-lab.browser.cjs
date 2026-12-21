@@ -102,6 +102,8 @@ async function main(){
    [motionRaw+';fetch("https://example.invalid")',/محدودیت/],
    ['ctx.fillStyle="#000";ctx.fillRect(0,0,1000,1000);const t=progress;',/بخش زیادی/],
    ['ctx.drawImage(reference,0,0);const t=progress;',/پیوسته/],
+   ['ctx.fillStyle="#ff0000";ctx.fillRect(400,300,18,18);const t=progress;',/ناحیهٔ قفل‌شده/],
+   ['ctx.fillStyle="#ff0000";ctx.fillRect(600,350,18,18);const t=progress;',/ناحیهٔ قفل‌شده/],
    ['ctx.fillRect(progress,0,20,20);throw Error("fixture error");',/fixture error/]
   ]){
    const failed=await runMotion(reply);
