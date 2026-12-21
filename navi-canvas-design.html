@@ -73,7 +73,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-storyboard-motion.js?v=1139"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1139';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1140';
 document.getElementById('designBuild').textContent='نسخهٔ طراحی '+DESIGN_BUILD;
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
@@ -1783,6 +1783,12 @@ async function requestStoryboardOutline(userPrompt,auth){
  ].join('\n\n');
  if(instruction.length>10500)throw Error('درخواست داخلی تحلیل داستان از سقف امن طول پیام عبور کرد؛ کوتاه‌سازی خودکار لازم است.');
  let lastError=null;
+ const extractionAttempts=[];
+ const captureReply=(stage,data)=>{
+  const rawReply=typeof data?.reply==='string'?data.reply:JSON.stringify(data);
+  extractionAttempts.push({stage,provider:data?.provider||null,replyLength:rawReply.length,rawReply:rawReply.slice(0,24000)});
+  return rawReply;
+ };
  for(let attempt=0;attempt<2;attempt++){
   const inventoryRepair=lastError?.story?storyboardInventoryRepairGuidance(lastError.story,lastError.message):'';
   const repair=attempt===0?'':'\n\nاصلاح: JSON کامل را از نو بساز و continuity و requiredAssets و process را در ریشه قرار بده. خطا: '+String(lastError?.message||'ساختار ناقص').slice(0,700)+'. پاسخ قبلی را فقط برای حفظ موضوع به کار ببر: '+String(lastError?.rawReply||'').slice(0,1800)+(inventoryRepair?'\n\n'+inventoryRepair.slice(0,4200):'')+(lastError?.story?'\n'+StoryMotion.processRepairGuidance(lastError.story,lastError.message).slice(0,5200):'')
@@ -1794,7 +1800,7 @@ async function requestStoryboardOutline(userPrompt,auth){
   if(!response.ok||!data.success)throw naviRequestError(response,data,'NAVI نتوانست توالی صحنه‌ها را تحلیل کند.');
   let attemptedStory=null,extractionRawReply='';
   try{
-   extractionRawReply=(()=>{try{return JSON.stringify(data).slice(0,8000)}catch(_){return String(data?.reply||data?.result||'')}})();
+   extractionRawReply=captureReply(attempt===0?'outline':'outline-repair',data);
    let story=extractStoryboard(data);
    // Last-resort format recovery: preserve the model's actual reply and ask
    // NAVI to normalize it into the exact storyboard contract, rather than
@@ -1802,7 +1808,7 @@ async function requestStoryboardOutline(userPrompt,auth){
    if(!story&&attempt===1){
     setStoryboardStatus('ساختار پاسخ اولیه کامل نبود؛ NAVI در حال تبدیل همان پاسخ به نقشه استاندارد است...');
     const recoveryMessage=[
-     'فقط پاسخ خام زیر را به یک نقشه داستانی معتبر تبدیل کن. موضوع را عوض نکن و جزئیات موجود را حفظ کن.',
+     'NAVI_STORYBOARD_OUTLINE: فقط پاسخ خام زیر را به یک نقشه داستانی معتبر تبدیل کن. موضوع را عوض نکن و جزئیات موجود را حفظ کن.',
      'فقط JSON معتبر بدون Markdown با schema برابر nava.visual.storyboard.v1 و کلیدهای ریشه schema,title,continuity,requiredAssets,scenes,process برگردان.',
      'scenes باید ۲ تا ۴ صحنه با id,title,action,visualPrompt باشد. اگر یک فیلد ناقص است آن را از موضوع اصلی تکمیل کن. continuity باید شامل SUBJECT_BIBLE, ENVIRONMENT_BIBLE و VISUAL_STYLE باشد. process باید goal,actors,inputs,created,steps,outputs را داشته باشد.',
      'درخواست اصلی کاربر: '+String(userPrompt||'').slice(0,1000),
@@ -1812,6 +1818,7 @@ async function requestStoryboardOutline(userPrompt,auth){
     let recoveryData;try{recoveryData=await recoveryResponse.json()}catch(_){throw new Error('پاسخ بازیابی ساختار نقشه داستانی قابل خواندن نیست.')}
     if(recoveryResponse.status===401||recoveryResponse.status===403)throw new Error('نشست ورود معتبر نیست؛ دوباره وارد NAVA شو.');
     if(!recoveryResponse.ok||!recoveryData.success)throw naviRequestError(recoveryResponse,recoveryData,'بازیابی ساختار نقشه داستانی ناموفق بود.');
+    extractionRawReply=captureReply('format-recovery',recoveryData);
     story=extractStoryboard(recoveryData);
     if(story)data=recoveryData;
    }
@@ -1828,7 +1835,7 @@ async function requestStoryboardOutline(userPrompt,auth){
    catch(error){if(!error.processRejected)throw error;return await requestProcessRevision(story,userPrompt,auth,error);}
   }catch(error){if(error.providerLimited||error.processDiagnostic)throw error;lastError={message:error.message,rawReply:extractionRawReply||(()=>{try{return JSON.stringify(data).slice(0,8000)}catch(_){return String(data.reply||data.result||'')}})(),reviewResponse:error.reviewResponse||null,story:attemptedStory};}
  }
- const diagnostic={build:DESIGN_BUILD,stage:'storyboard-validation',error:String(lastError?.message||'فیلد continuity موجود نیست.'),rawReply:lastError?.rawReply||'',reviewResponse:lastError?.reviewResponse||null,story:lastError?.story||null};
+ const diagnostic={build:DESIGN_BUILD,stage:'storyboard-validation',error:String(lastError?.message||'فیلد continuity موجود نیست.'),rawReply:lastError?.rawReply||'',extractionAttempts,reviewResponse:lastError?.reviewResponse||null,story:lastError?.story||null};
  storyboardContract.textContent=JSON.stringify(diagnostic,null,2);
  if(lastError?.story)displayStoryboardProcess(lastError.story);
  throw new Error('نقشه داستانی پس از اصلاح خودکار هم ناقص است: '+diagnostic.error);

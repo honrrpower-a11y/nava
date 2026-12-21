@@ -1410,3 +1410,43 @@ test("Ollama Cloud is excluded from NAVI provider routing even when an API key i
   }), /No compatible AI provider API key is configured/);
   assert.equal(fetchCalls, 0, "Ollama Cloud must never be called as a fallback");
 });
+
+
+test("storyboard survives the actual Groq and Gemini decoding path with a sibling reply", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("../canvas-composition-brain.js", import.meta.url), "utf8");
+  const brain = new Function("window", source+";return window.NavaCanvasCompositionBrain")({});
+  const story = {schema:"nava.visual.storyboard.v1",title:"نیمرو",continuity:"آشپزخانه",scenes:[{id:"s1",action:"شکستن تخم‌مرغ"},{id:"s2",action:"پختن تخم‌مرغ"}],requiredAssets:[],process:{steps:[]}};
+  for (const payload of [{...story,reply:"نقشه آماده شد."},{reply:"نقشه آماده شد.",data:{storyboard:story}},"metadata {} "+JSON.stringify(story)]) {
+    const raw=typeof payload==="string"?payload:JSON.stringify(payload);
+    for (const provider of ["gemini","groq"]) {
+      const result = await requestGemini({
+        ...(provider==="gemini"?{apiKey:"test-key"}:{groqApiKey:"test-key"}),
+        graphicDesignPlan:true, systemInstruction:"Return one JSON object",
+        contents:[{role:"user",parts:[{text:"PROCESS CONTRACT — schema=nava.visual.storyboard.v1"}]}],
+        fetchImpl:async()=>new Response(JSON.stringify(provider==="gemini"?
+          {candidates:[{content:{parts:[{text:raw}]}}]}:
+          {choices:[{message:{content:raw},finish_reason:"stop"}]}))
+      });
+      const extracted=brain.extractStoryboard({success:true,reply:result.reply});
+      assert.ok(extracted,provider+" lost a valid storyboard before browser validation");
+      assert.deepEqual(extracted.scenes,story.scenes);
+      assert.deepEqual(extracted.process,story.process);
+    }
+  }
+});
+
+test("outline and recovery never inherit the base-map schema from quoted previous output", async () => {
+  for (const prefix of ["PROCESS CONTRACT — outline","NAVI_STORYBOARD_OUTLINE: recovery"]) {
+    let schema;
+    await requestGemini({apiKey:"test-key",graphicDesignPlan:true,
+      systemInstruction:"Return JSON",
+      contents:[{role:"user",parts:[{text:prefix+"\nPrior output schema=nava.visual.scene-plan.v1"}]}],
+      fetchImpl:async(_url,init)=>{
+        schema=JSON.parse(init.body).generationConfig.responseSchema;
+        return new Response(JSON.stringify({candidates:[{content:{parts:[{text:'{"schema":"nava.visual.storyboard.v1","scenes":[]}'}]}}]}));
+      }
+    });
+    assert.equal(schema,undefined);
+  }
+});

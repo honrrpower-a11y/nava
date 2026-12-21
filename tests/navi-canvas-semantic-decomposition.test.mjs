@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { parseNaviGeminiResponse } from '../modules/navi.js';
 
 const html = readFileSync(new URL('../navi-canvas-design.html', import.meta.url), 'utf8');
 const inlineScripts = html.split('<script>').slice(1).map(part => part.split('</script>')[0]);
@@ -117,7 +118,7 @@ test('unextractable storyboard replies are normalized before the pipeline fails 
  assert.ok(mainScript.includes('const recoveryMessage=['));
  assert.ok(mainScript.includes('story=extractStoryboard(recoveryData)'));
  assert.ok(mainScript.includes("rawReply:lastError?.rawReply||''"));
- assert.ok(mainScript.includes("DESIGN_BUILD='1139'"));
+ assert.ok(mainScript.includes("DESIGN_BUILD='1140'"));
 });
 
 test('storyboard scenes can be combined into one encoded video with transitions', () => {
@@ -344,6 +345,9 @@ test('storyboard outline uses isolated structured graphic routing and repairs mi
   assert.ok(worker.includes('graphicTest: isGraphicTestRequest,'));
   assert.ok(worker.includes('graphicDesignPlan: isGraphicDesignPlanRequest,'));
   assert.ok(!worker.includes('graphicTest: isGraphicTestRequest || isGraphicDesignPlanRequest'));
+  assert.match(worker,/isGraphicDesignPlanRequest && !isCanvasCodeRequest\s*\? \[pageContext,/);
+  assert.ok(worker.includes('Never wrap it in a conversational reply'));
+  assert.ok(mainScript.includes('NAVI_STORYBOARD_OUTLINE:'));
 });
 
 
@@ -876,7 +880,8 @@ test('1127 rejected cooking analysis is repaired in place before base planning, 
   const funcs=new Function('window','StoryMotion','fetch','API','DESIGN_BUILD','setStoryboardStatus','storyboardContract','displayStoryboardProcess',code+';return {requestStoryboardOutline,validateProcessRevision,requestProcessRevision}')({NavaCanvasCompositionBrain:spatialApi},motionModule,fetch,'https://example.invalid','1128',()=>{},{textContent:''},()=>{});
   return {calls,...funcs};
  };
- const run=create([reply(story),reply(review('revise',issues)),reply(revision),reply(review('pass'))]);
+ const providerOutline=parseNaviGeminiResponse(JSON.stringify({...story,reply:'نقشه داستانی آماده شد.'}),{graphicDesignPlan:true});
+ const run=create([{success:true,reply:providerOutline.reply,provider:{name:'gemini'}},reply(review('revise',issues)),reply(revision),reply(review('pass'))]);
  const corrected=await run.requestStoryboardOutline('پخت نیمرو توسط آشپز','test-token');
  assert.equal(run.calls.length,4);
  assert.equal(run.calls.filter(c=>c.message.startsWith('PROCESS CONTRACT')).length,1);
@@ -902,3 +907,4 @@ test('1127 rejected cooking analysis is repaired in place before base planning, 
  const unchanged={schema:revision.schema,requiredAssets:revision.requiredAssets,process:revision.process};
  assert.throws(()=>run.validateProcessRevision(corrected,unchanged),/هیچ اصلاحی/);
 });
+
