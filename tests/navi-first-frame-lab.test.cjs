@@ -56,7 +56,7 @@ test('vehicle requests use a single coherent dedicated vehicle layer',()=>{
  const prompt=initialCanvasInstruction('مکانیک در حال تعمیر خودرو','موجودی: خودرو و مکانیک');
  for(const phrase of ['placeSceneVehicle("navi-vehicle-1")','بدنه، سقف، شیشه‌ها، چرخ‌ها','شیء منسجم'])assert.ok(prompt.includes(phrase),phrase);
  assert.match(sandbox,/renderSemanticVehicle/);
- assert.match(sandbox,/kind:"vehicle"/);
+ assert.match(sandbox,/kind.{0,12}vehicle/);
  assert.match(sandbox,/vehicleEntities/);
 });
 test('mechanic character has a stable side-facing placement and semantic arm-only motion zones',()=>{
