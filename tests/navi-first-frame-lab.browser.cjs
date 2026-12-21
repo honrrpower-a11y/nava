@@ -82,7 +82,7 @@ async function main(){
   const locked=await run(raw);
   assert.ok(locked.good&&locked.visible);
   assert.equal(await ev("document.querySelector('#motionOutput').hidden"),false);
-  assert.equal(locked.requests.length,1); // motion never starts automatically
+  assert.equal(locked.requests.length,2);assert.equal(locked.requests[0].body.canvasCode,false);assert.equal(locked.requests[1].body.canvasCode,true); // motion never starts automatically
   await ev("window.fixtureBase=document.querySelector('#storyboardBasePreview').src");
   const runMotion=async reply=>{
    await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#buildMotion').click()})()`);
