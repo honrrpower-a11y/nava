@@ -174,6 +174,15 @@ test('storyboard extraction accepts a complete schema-less plan inside deeply ne
  assert.equal(extracted.scenes.length,2);
  assert.equal(extracted.process.goal,'پخت نیمرو');
 });
+test('storyboard extraction normalizes explicit scene-list aliases and nested text envelopes',()=>{
+ const source={title:'آشپز نیمرو می‌پزد',continuity:'SUBJECT_BIBLE chef; ENVIRONMENT_BIBLE kitchen; VISUAL_STYLE warm',requiredAssets:[],sceneList:[
+  {id:'break',title:'شکستن',action:'تخم مرغ را می‌شکند',visualPrompt:'chef breaks egg'},
+  {id:'cook',title:'پخت',action:'نیمرو را می‌پزد',visualPrompt:'chef cooks egg'}
+ ]};
+ const wrapped={success:true,reply:[{type:'text',text:JSON.stringify(source)}]};
+ const extracted=brain.extractStoryboard(wrapped);
+ assert.ok(extracted);assert.equal(extracted.scenes.length,2);assert.equal(extracted.scenes[0].id,'break');
+});
 test('storyboard extraction rejects unrelated objects that merely contain a scenes array',()=>{
  assert.equal(brain.extractStoryboard({title:'not a storyboard',scenes:[{id:'1'},{id:'2'}]}),null);
 });
