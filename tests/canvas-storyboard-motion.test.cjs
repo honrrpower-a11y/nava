@@ -142,7 +142,7 @@ test('creation-stage repair names the exact scene and requires the new product i
  const story=processFixture();
  story.process.created=[{name:'نیمرو',scene:'two'}];
  const error='تحلیل فرایند: پیدایش نیمرو در مرحله خودش ثبت نشده است.';
- assert.doesNotThrow(()=>M.validateProcess(story),'creation-stage motion details are advisory, not a blocking contract');
+ assert.throws(()=>M.validateProcess(story),/پیدایش نیمرو باید در changes و end همان صحنه ثبت شود/);
  const guidance=M.processRepairGuidance(story,error);
  for(const value of ['CREATED_ASSET_STAGE_REPAIR','نیمرو','شناسه دقیق صحنه پیدایش','two','id="two"','changes همان مرحله','end همان مرحله','visible:true','process.created','outputs'])assert.ok(guidance.includes(value),value);
  story.process.steps[1].changes.push('نیمرو');
@@ -152,7 +152,7 @@ test('creation-stage repair names the exact scene and requires the new product i
 test('invalid process supports report the exact rejected name and retry with the only canonical support entities',()=>{
  const story=processFixture();
  story.process.inputs[0].support='سطح اجاق';
- assert.throws(()=>M.validateProcess(story),error=>error.message.includes('سطح اجاق')&&error.message.includes('piece')&&error.message.includes('bench'));
+ assert.throws(()=>M.validateProcess(story),error=>error.message.includes('سطح اجاق')&&error.message.includes('piece')&&error.message.includes('support به actor یا input'));
  const guidance=M.processRepairGuidance(story,'تکیه‌گاه نامعتبر برای piece: سطح اجاق');
  assert.ok(guidance.includes('"piece","bench"'));
  assert.ok(guidance.includes('support غیر null باید دقیقاً نام یک input یا actor باشد'));
