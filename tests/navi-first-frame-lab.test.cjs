@@ -20,6 +20,7 @@ test('instructions specify one still frame with all initial inventory and cook d
  assert.ok(initialFrameExample(sample));
  const prompt=initialCanvasInstruction(sample);
  for(const phrase of ['آشپز پشت اجاق','اجاق گاز','ماهیتابه','تخم‌مرغ','روغن','پیش‌زمینه','فقط تصویر آغازین','JavaScript خام','بدون JSON','محصول نهایی یا حرکت نساز'])assert.ok(prompt.includes(phrase),phrase);
+ for(const phrase of ['کاملاً خالی از تخم‌مرغ و نیمرو','فقط روغن','تخم‌مرغ خام را کنار آن روی سطح کار','زرده، سفیده، نیمروی پخته'])assert.ok(prompt.includes(phrase),phrase);
  assert.ok(initialFrameExample('یک آشپز در حال درست کردن نیمرو است.'));
  assert.equal(initialFrameExample('باغبان نهال می‌کارد'),false);
  assert.ok(!initialCanvasInstruction('باغبان نهال می‌کارد').includes('آشپز'));
@@ -67,6 +68,7 @@ test('motion uses one direct code request, complete source if it fits 1097 limit
  assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');
  assert.ok(b.isolatedContext&&!b.saveToMemory&&!b.image&&!b.graphicDesignPlan);assert.ok(b.message.length<=11900&&b.message.includes(raw));
  for(const phrase of ['progress','reference','تخم‌مرغ','ماهیتابه','ظرف روغن','بدون']){if(phrase==='بدون')continue;assert.ok(b.message.includes(phrase),phrase)}
+ for(const phrase of ['0.18','0.38','0.60','0.76','فقط روغن','ابتدا سفیده و سپس زرده','نیمروی کامل فقط در انتهای توالی'])assert.ok(b.message.includes(phrase),phrase);
  assert.ok(!JSON.stringify(b).includes('session-secret'));
 });
 test('long or imported reference uses real image attachment, never truncated code',()=>{
