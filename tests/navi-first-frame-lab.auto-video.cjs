@@ -133,7 +133,7 @@ test('plain-text timeline validates phases and calls ordinary NAVI route without
  assert.throws(()=>validateDirectTimeline('<script>alert(1)</script>',opts));assert.throws(()=>validateDirectTimeline(raw+'\n'+raw.split('\n')[1],opts),/تکراری/);
 });
 test('lab embedded API shares sandbox drawing and uses the existing locked motion renderer',async()=>{
- const helper=lab.slice(lab.indexOf('async function generateBaseImage('),lab.indexOf("button.addEventListener('click',async()=>{"));
+ const helper=lab.slice(lab.indexOf('async function renderBaseWithActorPlacementRetry('),lab.indexOf("button.addEventListener('click',async()=>{"));
  const inventory='آشپز، اجاق و ماهیتابه';let renderArgs,motionArgs,requests=[];
  const candidate={toBlob(cb){cb(png);},getContext(){return {fillRect(){},drawImage(){}};}};
  const window={NavaCanvasCodeSandbox:{render:async(...args)=>{renderArgs=args;}},NavaFirstFrameMotion:{render:async(...args)=>{motionArgs=args;return rasterFrames();}}};

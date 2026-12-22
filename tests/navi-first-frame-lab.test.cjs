@@ -8,7 +8,7 @@ const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,renderBaseWithActorPlacementRetry,motionInstruction,motionPayload,requestMotionCode}')(fetch);
 const {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
@@ -68,9 +68,17 @@ test('mechanic character has a stable side-facing placement and semantic arm-onl
  assert.ok(regions.every(poly=>poly.length>=3&&poly.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))));
  assert.ok(regions.every(poly=>Math.min(...poly.map(p=>p.y))>=400),'face/head area must remain outside the motion overlay');
 });
-test('human scene instruction delegates face and body to the shared character engine',()=>{
+test('human scene instruction delegates exactly one explicit actor placement to the shared character engine',()=>{
  const prompt=initialCanvasInstruction('آشپز در حال درست کردن نیمرو');
- for(const phrase of ['Character & Whiteboard','چشم‌های جفت','placeSceneActor("navi-human-1")','خودت حتی یک خط از بدن یا صورت انسان را نکش'])assert.ok(prompt.includes(phrase),phrase);
+ for(const phrase of ['Character & Whiteboard','placeSceneActor("navi-human-1")','دقیقاً یک دستور اجرایی','پیش از رسم اجاق'])assert.ok(prompt.includes(phrase),phrase);
+ assert.equal([...prompt.matchAll(/placeSceneActor\("navi-human-1"\)/g)].length,1);
+});
+test('missing actor placement triggers one targeted regeneration and preserves sandbox validation',async()=>{
+ const {renderBaseWithActorPlacementRetry}=api();let renders=0,repairs=0;
+ const render=async code=>{renders++;if(renders===1)throw Error('هر شخصیت نقشه باید دقیقاً یک‌بار در عمق درست با placeSceneActor(id) ترکیب شود.');assert.equal(code,'ctx.fillRect(0,0,100,100); placeSceneActor("navi-human-1");');};
+ const result=await renderBaseWithActorPlacementRetry('bad code',{}, {actorLayering:true,humanEntities:[{id:'navi-human-1'}]},render,async error=>{repairs++;assert.match(error,/placeSceneActor/);return 'ctx.fillRect(0,0,100,100); placeSceneActor("navi-human-1");';});
+ assert.equal(result,'ctx.fillRect(0,0,100,100); placeSceneActor("navi-human-1");');assert.equal(renders,2);assert.equal(repairs,1);
+ let calls=0;await assert.rejects(renderBaseWithActorPlacementRetry('bad',{}, {actorLayering:true,humanEntities:[{id:'navi-human-1'}]},async()=>{calls++;throw Error('Canvas timeout');},async()=>{throw Error('must not repair unrelated errors');}),/Canvas timeout/);assert.equal(calls,1);
 });
 
 test('raw JavaScript and fenced JavaScript accepted without JSON extraction',()=>{
@@ -110,7 +118,7 @@ test('server/schema/authorization errors surface without retry',async()=>{
 });
 test('generated code is passed only to original isolated sandbox and rendered as text',()=>{
  assert.match(main,/renderOptions\.vehicleEntities=\[vehicle\]/);
- assert.match(main,/NavaCanvasCodeSandbox\.render\(code,candidate,renderOptions\)/);
+ assert.match(main,/source,target,opts\)=>window\.NavaCanvasCodeSandbox\.render\(source,target,opts\)/);
  assert.match(main,/codeView\.textContent=code/);
  assert.doesNotMatch(main,/\b(?:eval|new Function)\s*\(|\.innerHTML\s*=|\.srcdoc\s*=/);
  assert.match(main,/catch\(error\)\{clearResult\(\)/);
