@@ -128,7 +128,7 @@ test('timeline parser tolerates common NAVI formatting while requiring all five 
  const multiline=validateDirectTimeline(multilineLabels);
  assert.deepEqual(multiline.shots.map(x=>x.seconds),[6,4]);
  assert.deepEqual(multiline.shots.map(x=>x.mode),['cut','continue']);
- const preamble=validateDirectTimeline('در ادامه مراحل تولید ویدئو آمده است.\nمرحله اول\n'+row.split('\n')[1]);
+ const preamble=validateDirectTimeline('در ادامه مراحل تولید ویدئو آمده است.\nمرحله اول\n'+row.split('\n')[2]);
  assert.equal(preamble.shots.length,1);
  const indexed=validateDirectTimeline(indexedMarkdown);
  assert.deepEqual(indexed.shots.map(x=>x.seconds),[6,4]);
