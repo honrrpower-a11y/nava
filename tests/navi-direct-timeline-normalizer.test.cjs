@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { normalize } = require("../navi-direct-timeline.js");
 const sounds = ["none","whoosh","chime","click"];
 const opts = extra => ({ requestedSeconds: 10, photoCount: 2, includeText: true, includeSound: true, sounds, ...extra });
@@ -64,3 +65,13 @@ assert.throws(()=>normalize("6 | 7 | cut | A chef prepares the pan and checks th
 assert.throws(()=>normalize("6 | 3 | cut | A chef prepares the pan and checks the oil temperature | Heat the oil.",{...opts({photoCount:1}),requestedSeconds:8}),/مدت کل درخواستی/);
 assert.throws(()=>normalize("6 | 3 | cut | A chef prepares the pan and checks the oil temperature",opts()),/قالب یکی از ردیف‌ها/);
 console.log("NAVI direct timeline normalization regression tests passed.");
+
+{
+ const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
+ const studio=fs.readFileSync(require.resolve("../video-studio.js"),"utf8");
+ const helperTag=html.indexOf("navi-direct-timeline.js?v=production-normalizer-20261222-1");
+ const studioTag=html.indexOf("video-studio.js?v=educational-captions-20261222-1");
+ assert.ok(helperTag>=0&&studioTag>helperTag,"Production timeline normalizer must load before the video studio.");
+ assert.match(studio,/window\.NavaDirectTimelineNormalizer/,"Production video generation must use the shared response normalizer.");
+ assert.match(studio,/normalizer\.normalize\(timeline/,"Raw NAVI timeline responses must be normalized before renderer validation.");
+}
