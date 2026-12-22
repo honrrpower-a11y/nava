@@ -4,6 +4,8 @@ on:
     branches: [main, first-frame-lab]
     paths:
       - 'navi-first-frame-lab.html'
+      - 'video-studio.js'
+      - 'index.html'
       - 'navi-first-frame-motion.js'
       - 'canvas-code-sandbox.js'
       - 'tests/navi-first-frame-lab.*.cjs'
@@ -11,6 +13,8 @@ on:
   pull_request:
     paths:
       - 'navi-first-frame-lab.html'
+      - 'video-studio.js'
+      - 'index.html'
       - 'navi-first-frame-motion.js'
       - 'canvas-code-sandbox.js'
       - 'tests/navi-first-frame-lab.*.cjs'
@@ -23,5 +27,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/navi-first-frame-lab.test.cjs
+      - run: node --test tests/navi-first-frame-lab.test.cjs tests/navi-first-frame-lab.auto-video.cjs
       - run: node tests/navi-first-frame-lab.browser.cjs

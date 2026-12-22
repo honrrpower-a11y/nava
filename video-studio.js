@@ -11,7 +11,7 @@
   const wordMotionInput=$("navaVideoWordMotion"),wordSpeedInput=$("navaVideoWordSpeed");
   let scenes=[],referenceVisionImages=[],referenceSummary="",musicUrl="",musicFile=null,musicElement=null,audioContext=null,audioSource=null,audioDestination=null,musicGain=null,previewMasterGain=null,previewMuted=false,previewFrame=0,recorder=null,chunks=[],recording=false,startedAt=0,previewing=false,previewOffset=0,outputUrl="",lowPowerRender=false;
   let previewLoopIndex=0,previewStoryForLoop=[],activeNaviRequestedDuration=null,activeNaviCreativeDefaults={photoText:true,imageSound:true};
-  let bookTestMode=false,naviGraphicTestMode=false,graphicTestTimeout=null,graphicTestRepairAttempted=false;
+  let bookTestMode=false,naviGraphicTestMode=false,graphicTestTimeout=null,graphicTestRepairAttempted=false,naviBaseBuildPending=false;
   // Conservative capability-based profiles keep weaker phones responsive.
   const deviceProfile=(()=>{
     const memory=Number(navigator.deviceMemory)||0,cores=Number(navigator.hardwareConcurrency)||0;
@@ -92,7 +92,7 @@
       sceneMarkup:sceneList?.innerHTML||initialSceneListMarkup,
       naviBrief:briefInput?.value||"",
       manualBrief:manualBriefInput?.value||"",
-      naviPhotosLabel:$("navaVideoNaviPhotosLabel")?.textContent||"انتخاب تصویر با NAVI؛ در صورت نبود تصویر مناسب، طراحی گرافیکی جایگزین می‌شود.",
+      naviPhotosLabel:$("navaVideoNaviPhotosLabel")?.textContent||"اگر عکس ندهی، NAVI خودش تصویر مناسب را طراحی می‌کند.",
       naviMusicLabel:$("navaVideoNaviMusicLabel")?.textContent||"NAVI موسیقی بی‌کلام متناسب می‌سازد.",
       imageChoice:selectedImageMode(),musicChoice:selectedMusicMode()
     };
@@ -100,13 +100,14 @@
   function restoreModeState(mode){
     const state=modeStates[mode];
     scenes=state?.scenes||[];
+    if(mode==="navi"&&scenes.length===1&&scenes[0].generatedByNavi===true&&scenes[0].analysis?.visionImage){naviVisionImages=[scenes[0].analysis.visionImage];naviVideoAnalysisReady=true;}
     musicUrl=state?.musicUrl||"";
     musicFile=state?.musicFile||null;
     if(storyList)storyList.innerHTML=state?.storyMarkup||initialStoryMarkup;
     if(sceneList)sceneList.innerHTML=state?.sceneMarkup||initialSceneListMarkup;
     if(briefInput)briefInput.value=state?.naviBrief||"";
     if(manualBriefInput)manualBriefInput.value=state?.manualBrief||"";
-    const photosLabel=$("navaVideoNaviPhotosLabel");if(photosLabel)photosLabel.textContent=state?.naviPhotosLabel||"هنوز عکسی انتخاب نشده است.";
+    const photosLabel=$("navaVideoNaviPhotosLabel");if(photosLabel)photosLabel.textContent=state?.naviPhotosLabel||"عکس اختیاری است؛ در صورت نبود عکس، NAVI تصویر را طراحی می‌کند.";
     const musicLabel=$("navaVideoNaviMusicLabel");if(musicLabel)musicLabel.textContent=state?.naviMusicLabel||"موسیقی اختیاری است.";
     if(imageInput)imageInput.value="";
     if(musicInput)musicInput.value="";
@@ -310,7 +311,7 @@
   let activeFont=fontInput?.value||"Vazirmatn",textDirection="rtl",fontLoadToken=0;
   async function activateFont(font){activeFont=font||"sans-serif";const token=++fontLoadToken;try{if(document.fonts?.load){await document.fonts.load("650 42px "+activeFont);await document.fonts.ready;}}catch(_){}if(token===fontLoadToken){resize();drawFrame(0);}}
   const syncSetupMode=()=>{const mode=setupMode();root.classList.toggle("navi-build-active",mode==="navi");root.dataset.buildModeActive=mode;root.querySelectorAll("[data-build-mode]").forEach(tab=>{const active=tab.dataset.buildMode===mode;tab.classList.toggle("is-active",active);tab.setAttribute("aria-selected",String(active));});root.querySelectorAll("[data-build-panel]").forEach(panel=>{panel.hidden=panel.dataset.buildPanel!==mode;});if(mode==="manual"){if(fontInput)activateFont(fontInput.value||"sans-serif");textDirection="rtl";storyCards().forEach(card=>card.querySelectorAll("[data-layer-motion]").forEach(el=>{if(manualMotionInput)el.value=toLayerMotion(manualMotionInput.value);}));}resize();drawFrame(0);};root.querySelectorAll("[data-build-mode]").forEach(tab=>tab.addEventListener("click",()=>activateBuildMode(tab.dataset.buildMode)));$("navaVideoNaviChoosePhotos")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";imageInput?.click();});$("navaVideoNaviChooseGif")?.addEventListener("click",()=>{if(imageChoice)imageChoice.value="own";gifInput?.click();});$("navaVideoNaviChooseReference")?.addEventListener("click",()=>referenceInput?.click());$("navaVideoNaviChooseMusic")?.addEventListener("click",()=>{if(musicChoice)musicChoice.value="own";musicInput?.click();});$("navaVideoManualChoosePhotos")?.addEventListener("click",()=>imageInput?.click());$("navaVideoManualChooseMusic")?.addEventListener("click",()=>musicInput?.click());
-  imageChoice?.addEventListener("change",()=>{const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=imageChoice.value==="navi"?"انتخاب تصویر با NAVI؛ اگر تصویر مناسبی پیدا نشود، طراحی گرافیکی ادامه پیدا می‌کند.":imageChoice.value==="none"?"NAVI از طراحی گرافیکی و تایپوگرافی استفاده می‌کند.":"عکس‌های خودت را انتخاب کن.";if(imageChoice.value!=="own"){scenes.forEach(scene=>URL.revokeObjectURL(scene.url));scenes=[];naviVideoAnalysisReady=false;renderSceneList();refreshScenePhotoOptions();resize();drawFrame(0);updateReady();}if(imageChoice.value==="own"&&!scenes.length)imageInput?.click();saveModeState("navi");});
+  imageChoice?.addEventListener("change",()=>{const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent=imageChoice.value==="navi"?"اگر عکس انتخاب نکنی، NAVI خودش تصویر اختصاصی را طراحی می‌کند.":imageChoice.value==="none"?"NAVI از طراحی گرافیکی و تایپوگرافی استفاده می‌کند.":"عکس‌های خودت را انتخاب کن.";if(imageChoice.value!=="own"){scenes.forEach(scene=>URL.revokeObjectURL(scene.url));scenes=[];naviVideoAnalysisReady=false;renderSceneList();refreshScenePhotoOptions();resize();drawFrame(0);updateReady();}if(imageChoice.value==="own"&&!scenes.length)imageInput?.click();saveModeState("navi");});
   musicChoice?.addEventListener("change",()=>{const label=$("navaVideoNaviMusicLabel");if(label)label.textContent=musicChoice.value==="navi"?"NAVI موسیقی بی‌کلام متناسب می‌سازد.":musicChoice.value==="none"?"ویدئو بدون موسیقی ساخته می‌شود.":"فایل موسیقی خودت را انتخاب کن.";if(musicChoice.value==="own"&&!musicFile)musicInput?.click();if(musicChoice.value==="none"){if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl="";musicFile=null;if(musicElement)musicElement.src="";}saveModeState("navi");});applyBriefBtn?.addEventListener("click",applyBrief);
 
   function buildNaviScenePlan(reply){
@@ -418,7 +419,8 @@
     const enumValue=(value,allowedValues,fallback)=>allowedValues.includes(value)?value:fallback;
     plan.scenes = plan.scenes.map(scene => {
       if (!scene || typeof scene !== "object") return scene;
-      const rawImages = !scenes.length ? []
+      const generatedBase = scenes.length===1 && scenes[0].generatedByNavi===true;
+      const rawImages = generatedBase ? [1] : !scenes.length ? []
         : Array.isArray(scene.images) && scene.images.length
           ? scene.images
           : Array.isArray(scene.photos) && scene.photos.length
@@ -483,8 +485,8 @@
         imageSound: activeNaviCreativeDefaults.imageSound ? enumValue(requestedImageSound, allowed.imageSound, "none") : "none",
         imageSoundDelay: activeNaviCreativeDefaults.imageSound ? Math.max(0,Math.min(requestedImageSoundDelay||0,Number(scene.duration)||4)) : 0,
         imageSoundReason: activeNaviCreativeDefaults.imageSound ? String(requestedImageSoundReason||"").slice(0,180) : "",
-        graphicElements: Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy",seedling:"seedling"}[rawSymbol]||rawSymbol); const typeAliases={rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle",roundedrect:"rect",rounded_rectangle:"rect",roundedrectangle:"rect",pill:"rect",stroke:"line",connector:"line",curve:"arc",polyline:"path",hex:"hexagon",starburst:"star",image:"icon",illustration:"icon",symbol:"icon",emoji:"icon"}; const requestedType=rawType==="shape"?(supportedGraphicTypes.has(shapeType)?shapeType:"circle"):(typeAliases[rawType]||rawType); const inferredSymbol=symbol|| (Object.prototype.hasOwnProperty.call(naviIllustrationIds,rawType)?rawType:""); const type=supportedGraphicTypes.has(requestedType)?requestedType:(shapeType&&supportedGraphicTypes.has(shapeType)?shapeType:(supportedIconSymbols.has(inferredSymbol)?"icon":(Number(element.width||0)>=Number(element.height||0)*2?"line":"circle"))); const rawSound=String(element.motion||"static"); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
-        layout: enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
+        graphicElements: generatedBase ? [] : Array.isArray(scene.graphicElements) ? scene.graphicElements.map(element => { if(!element||typeof element!=="object")return element; const rawType=String(element.type||"").toLowerCase(); const shapeType=String(element.shape||element.primitive||"").toLowerCase(); const rawSymbol=String(element.symbol||"").toLowerCase(); const symbol=({coffee:"cup",smartphone:"phone",mobile:"phone",cellphone:"phone",mobilephone:"phone",notebook:"laptop",sparkle:"sun",star:"trophy",stars:"trophy",seedling:"seedling"}[rawSymbol]||rawSymbol); const typeAliases={rectangle:"rect",card:"rect",ellipse:"circle",oval:"circle",roundedrect:"rect",rounded_rectangle:"rect",roundedrectangle:"rect",pill:"rect",stroke:"line",connector:"line",curve:"arc",polyline:"path",hex:"hexagon",starburst:"star",image:"icon",illustration:"icon",symbol:"icon",emoji:"icon"}; const requestedType=rawType==="shape"?(supportedGraphicTypes.has(shapeType)?shapeType:"circle"):(typeAliases[rawType]||rawType); const inferredSymbol=symbol|| (Object.prototype.hasOwnProperty.call(naviIllustrationIds,rawType)?rawType:""); const type=supportedGraphicTypes.has(requestedType)?requestedType:(shapeType&&supportedGraphicTypes.has(shapeType)?shapeType:(supportedIconSymbols.has(inferredSymbol)?"icon":(Number(element.width||0)>=Number(element.height||0)*2?"line":"circle"))); const rawSound=String(element.motion||"static"); return {...element,type,symbol,motion:["static","float","pulse","draw"].includes(rawSound)?rawSound:(rawSound==="spin"?"pulse":"static")}; }) : [],
+        layout: generatedBase ? "single" : enumValue(scene.layout, allowed.layout, hasImages && rawImages.length > 1 ? "grid" : "single"),
         photoMotion: hasImages ? enumValue(scene.photoMotion, allowed.photoMotion, "slow-zoom") : "none",
         photoScale: scene.photoScale ?? 1,
         photoY: Number.isFinite(Number(scene.photoY)) ? Math.min(0.40, Math.max(0.16, Number(scene.photoY))) : 0.28,
@@ -534,7 +536,7 @@
       // no-photo scene. Derive a scene-local, auditable reason after its visual
       // language and semantic symbol have been normalized.
       if (!String(scene.graphicReason || "").trim()) {
-        const subject = (sceneContext || normalizeSemanticText(creativeBrief.contentOutline?.[sceneIndex] || creativeBrief.title || "")).trim();
+        const subject = String(creativeBrief.contentOutline?.[sceneIndex] || creativeBrief.title || "").trim();
         const subjectLabel = subject ? "«" + subject.slice(0, 110) + "»" : "این بخش از روایت";
         const symbolLabel = elements.find(element => element?.type === "icon")?.symbol || "تصویرسازی اختصاصی با مسیرها و شکل‌های برداری";
         const motifLabel = [...new Set(elements.map(element => element?.type).filter(Boolean))].slice(0, 5).join("، ");
@@ -1566,7 +1568,7 @@
     if(story.length){let cursor=0;for(let i=0;i<story.length;i++){const item=story[i];if(seconds<cursor+item.duration){activeStory=item;activeStoryIndex=i;storyLocal=seconds-cursor;break;}cursor+=item.duration;}if(!activeStory){activeStory=story[story.length-1];activeStoryIndex=story.length-1;storyLocal=activeStory.duration;}}
     const activeImages=story.length?(activeStory?(activeStory.contentMode==="text"?[]:(activeStory.imageIds?.length?activeStory.imageIds.map(id=>scenes.find(scene=>photoId(scene)===id)).filter(Boolean):(activeStory.imageIndex>=0?[scenes[activeStory.imageIndex]].filter(Boolean):[]))):[]):(hasImages?[scenes[index]]:[]);
     ctx.fillStyle="#050912";ctx.fillRect(0,0,w,h);if(bookTestMode){drawWolfTestFrame(w,h);return;}
-    const drawImageCover=(img,x,y,bw,bh,progress=local,layerIndex=0,blur=0)=>{const iw=img.naturalWidth,ih=img.naturalHeight,modes=["slow-zoom","pan-left","pan-right","slow-pull","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax"],requestedMode=story.length?(activeStory?.photoMotion||modes[(activeStoryIndex*3+layerIndex*2)%modes.length]):modes[(index*3+layerIndex*2)%modes.length],sourceScene=scenes.find(item=>item.image===img),mode=requestedMode==="depth-parallax"&&!sourceScene?.depthMap?"slow-zoom":requestedMode,p=Math.max(0,Math.min(1,progress)),ease=p*p*(3-2*p),base=Math.max(bw/iw,bh/ih);let zoom=mode==="none"?1:mode==="slow-pull"?1.035:mode==="pan-left"||mode==="pan-right"?1.055:1.06;const scale=base*(mode==="slow-pull"?1.06-.06*ease:1+(zoom-1)*ease),dw=iw*scale,dh=ih*scale;let dx=0,dy=0;if(mode==="slow-zoom"||mode==="cinematic-depth"){dx=Math.sin(p*Math.PI*.5)*bw*.012;dy=-ease*bh*.018;}else if(mode==="pan-left"){dx=(.5-ease)*bw*.035;dy=-ease*bh*.008;}else if(mode==="pan-right"){dx=(ease-.5)*bw*.035;dy=ease*bh*.008;}else if(mode==="slow-pull"||mode==="ken-burns"){dx=(.5-p)*bw*.035;dy=(p-.5)*bh*.025;}else if(mode==="pan-up"){dx=Math.sin(p*Math.PI)*bw*.012;dy=(.5-ease)*bh*.055;}else if(mode==="pan-down"){dx=-Math.sin(p*Math.PI)*bw*.012;dy=(ease-.5)*bh*.055;}else if(mode==="diagonal-in"){dx=(.5-ease)*bw*.035;dy=(.5-ease)*bh*.035;}else if(mode==="diagonal-out"){dx=(ease-.5)*bw*.035;dy=(ease-.5)*bh*.035;}const focus=imageCompositionFocus(img),textLayer=(activeStory?.layers||[]).find(layer=>String(layer.text||"").trim()),textPosition=textLayer?.position||"bottom",textAlign=textLayer?.align||"center",targetX=textAlign==="right"?.38:textAlign==="left"?.62:.5,targetY=textPosition==="top"?.62:textPosition==="bottom"?.40:.5,baseX=(bw-dw)/2,baseY=(bh-dh)/2,focusX=Math.max(bw-dw,Math.min(0,targetX*bw-focus.x*dw)),focusY=Math.max(bh-dh,Math.min(0,targetY*bh-focus.y*dh));dx+=focusX-baseX;dy+=focusY-baseY;ctx.save();ctx.beginPath();ctx.rect(x,y,bw,bh);ctx.clip();const treatment=story.length?(activeStory?.photoTreatment||"natural"):"natural",treatmentFilter=({cinematic:"saturate(1.08) contrast(1.12)",monochrome:"grayscale(1) contrast(1.08)",warm:"sepia(.22) saturate(1.12)",cool:"saturate(.9) hue-rotate(8deg)",vivid:"saturate(1.28) contrast(1.06)",muted:"saturate(.72) contrast(1.03)"})[treatment]||"",blurFilter=blur>0?"blur("+Math.min(24,blur)*sf+"px)":"";ctx.filter=[treatmentFilter,blurFilter].filter(Boolean).join(" ")||"none";const depthFrame=mode==="depth-parallax"&&depthMotionModule&&sourceScene?.depthMap?depthMotionModule.renderDepthParallax(img,sourceScene.depthMap,p):null;ctx.drawImage(depthFrame||img,x+(bw-dw)/2+dx,y+(bh-dh)/2+dy,dw,dh);ctx.filter="none";ctx.restore();};
+    const drawImageCover=(img,x,y,bw,bh,progress=local,layerIndex=0,blur=0)=>{const iw=img.naturalWidth,ih=img.naturalHeight;const generated=scenes.find(item=>item.image===img)?.generatedByNavi===true;if(generated){const p=Math.max(0,Math.min(1,progress)),motion=activeStory?.photoMotion||"none",fit=Math.min(bw/iw,bh/ih),scale=fit*(motion==="none"?1:motion==="slow-pull"?1-.035*p:.965+.035*p),dw=iw*scale,dh=ih*scale;ctx.drawImage(img,x+(bw-dw)/2,y+(bh-dh)/2,dw,dh);return;}const modes=["slow-zoom","pan-left","pan-right","slow-pull","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax"],requestedMode=story.length?(activeStory?.photoMotion||modes[(activeStoryIndex*3+layerIndex*2)%modes.length]):modes[(index*3+layerIndex*2)%modes.length],sourceScene=scenes.find(item=>item.image===img),mode=requestedMode==="depth-parallax"&&!sourceScene?.depthMap?"slow-zoom":requestedMode,p=Math.max(0,Math.min(1,progress)),ease=p*p*(3-2*p),base=Math.max(bw/iw,bh/ih);let zoom=mode==="none"?1:mode==="slow-pull"?1.035:mode==="pan-left"||mode==="pan-right"?1.055:1.06;const scale=base*(mode==="slow-pull"?1.06-.06*ease:1+(zoom-1)*ease),dw=iw*scale,dh=ih*scale;let dx=0,dy=0;if(mode==="slow-zoom"||mode==="cinematic-depth"){dx=Math.sin(p*Math.PI*.5)*bw*.012;dy=-ease*bh*.018;}else if(mode==="pan-left"){dx=(.5-ease)*bw*.035;dy=-ease*bh*.008;}else if(mode==="pan-right"){dx=(ease-.5)*bw*.035;dy=ease*bh*.008;}else if(mode==="slow-pull"||mode==="ken-burns"){dx=(.5-p)*bw*.035;dy=(p-.5)*bh*.025;}else if(mode==="pan-up"){dx=Math.sin(p*Math.PI)*bw*.012;dy=(.5-ease)*bh*.055;}else if(mode==="pan-down"){dx=-Math.sin(p*Math.PI)*bw*.012;dy=(ease-.5)*bh*.055;}else if(mode==="diagonal-in"){dx=(.5-ease)*bw*.035;dy=(.5-ease)*bh*.035;}else if(mode==="diagonal-out"){dx=(ease-.5)*bw*.035;dy=(ease-.5)*bh*.035;}const focus=imageCompositionFocus(img),textLayer=(activeStory?.layers||[]).find(layer=>String(layer.text||"").trim()),textPosition=textLayer?.position||"bottom",textAlign=textLayer?.align||"center",targetX=textAlign==="right"?.38:textAlign==="left"?.62:.5,targetY=textPosition==="top"?.62:textPosition==="bottom"?.40:.5,baseX=(bw-dw)/2,baseY=(bh-dh)/2,focusX=Math.max(bw-dw,Math.min(0,targetX*bw-focus.x*dw)),focusY=Math.max(bh-dh,Math.min(0,targetY*bh-focus.y*dh));dx+=focusX-baseX;dy+=focusY-baseY;ctx.save();ctx.beginPath();ctx.rect(x,y,bw,bh);ctx.clip();const treatment=story.length?(activeStory?.photoTreatment||"natural"):"natural",treatmentFilter=({cinematic:"saturate(1.08) contrast(1.12)",monochrome:"grayscale(1) contrast(1.08)",warm:"sepia(.22) saturate(1.12)",cool:"saturate(.9) hue-rotate(8deg)",vivid:"saturate(1.28) contrast(1.06)",muted:"saturate(.72) contrast(1.03)"})[treatment]||"",blurFilter=blur>0?"blur("+Math.min(24,blur)*sf+"px)":"";ctx.filter=[treatmentFilter,blurFilter].filter(Boolean).join(" ")||"none";const depthFrame=mode==="depth-parallax"&&depthMotionModule&&sourceScene?.depthMap?depthMotionModule.renderDepthParallax(img,sourceScene.depthMap,p):null;ctx.drawImage(depthFrame||img,x+(bw-dw)/2+dx,y+(bh-dh)/2+dy,dw,dh);ctx.filter="none";ctx.restore();};
     const allUsableImages=activeImages.map(item=>item?.image).filter(img=>img?.complete&&img.naturalWidth>0&&img.naturalHeight>0);const usableImages=story.length&&activeStory?.transition==="page-turn"?allUsableImages.slice(0,1):allUsableImages;
     if(usableImages.length){
       const requestedLayout=story.length?(activeStory?.layout||"single"):"single";let sceneLayout=story.length&&activeStory?.transition==="page-turn"?"single":requestedLayout;if(usableImages.length===1&&["top-bottom","diagonal-pair"].includes(sceneLayout))sceneLayout="single";else if(usableImages.length===2){if(["triptych","grid"].includes(sceneLayout))sceneLayout="top-bottom";else if(["diagonal","hero-stack","polaroid","free"].includes(sceneLayout))sceneLayout="diagonal-pair";}const photoScale=story.length?(activeStory?.photoScale||1):1,photoY=story.length?(activeStory?.photoY||.28):.28,photoSpread=story.length?(activeStory?.photoSpread||1):1;
@@ -1821,6 +1823,54 @@
   canvasLabDetails?.addEventListener("toggle",()=>{
     if(canvasLabDetails.open&&canvasLabFrame&&!canvasLabFrame.src)canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video";
   });
+  // The main NAVI button invokes the already isolated Canvas renderer while the
+  // optional lab stays closed. Do not navigate or require the transfer button.
+  async function loadNaviBaseEngine(){
+    if(!canvasLabFrame)throw Error("موتور تصویر پایه در دسترس نیست؛ صفحه را تازه‌سازی کن.");
+    const getEngine=()=>{try{return canvasLabFrame.contentWindow?.NavaFirstFrameLab;}catch(_){return null;}};
+    if(getEngine()?.generate)return getEngine();
+    return new Promise((resolve,reject)=>{
+      let timer;
+      const clean=()=>{clearTimeout(timer);canvasLabFrame.removeEventListener("load",ready);canvasLabFrame.removeEventListener("error",failed);};
+      const ready=()=>{const engine=getEngine();if(!engine?.generate)return;clean();resolve(engine);};
+      const failed=()=>{clean();reject(Error("بارگذاری موتور تصویر پایه ناموفق بود."));};
+      canvasLabFrame.addEventListener("load",ready);
+      canvasLabFrame.addEventListener("error",failed);
+      timer=setTimeout(failed,15000);
+      canvasLabFrame.loading="eager";
+      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video";
+      ready();
+    });
+  }
+  async function prepareNaviBaseImage(brief){
+    const previous=scenes;
+    const validRun=()=>activeBuildMode()==="navi"&&scenes===previous&&String(briefInput?.value||"").trim()===brief;
+    const engine=await loadNaviBaseEngine();
+    if(!validRun())return false;
+    const generated=await engine.generate(brief,message=>{if(validRun())resultStatusNavi(message);});
+    if(!validRun())return false;
+    const blob=generated?.blob,vision=generated?.visionImage;
+    if(!blob||blob.type!=="image/png"||blob.size<24||blob.size>8*1024*1024||vision?.mimeType!=="image/jpeg"||!vision.data)throw Error("تصویر طراحی‌شده ناقص است؛ به صحنه‌ای اضافه نشد.");
+    const file=new File([blob],"navi-designed-image.png",{type:"image/png"}),url=URL.createObjectURL(file),img=new Image();
+    try{
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error("خواندن تصویر طراحی‌شده ناموفق بود."));img.src=url;});
+      if(!validRun()){URL.revokeObjectURL(url);return false;}
+      if(img.naturalWidth!==1000||img.naturalHeight!==1000)throw Error("اندازه تصویر طراحی‌شده معتبر نیست.");
+      // Commit only a fully rendered/decoded image. Retain any old image until
+      // successful generation, and never replace user-selected photos.
+      const item={file,url,image:img,animated:false,generatedByNavi:true,generatedPrompt:brief,analysis:{report:"تصویر اختصاصی NAVI. طرح اولیه و موجودی: "+String(generated.inventory||"").slice(0,1800),visionImage:vision}};
+      stopPreview();
+      previous.forEach(asset=>URL.revokeObjectURL(asset.url));
+      scenes=[item];++naviAnalysisRun;naviVisionImages=[vision];naviVideoAnalysisReady=true;
+      const first=storyCards()[0],gallery=first?.querySelector("[data-story-image-gallery]"),mode=first?.querySelector("[data-scene-content-mode]");
+      if(gallery)gallery.dataset.selectedIds=photoId(item);
+      if(mode)mode.value=first.querySelector("[data-layer-text]")?.value.trim()?"mixed":"image";
+      const label=$("navaVideoNaviPhotosLabel");if(label)label.textContent="تصویر اختصاصی توسط NAVI طراحی و به صحنه اضافه شد.";
+      renderSceneList();refreshScenePhotoOptions();resize();drawFrame(0);updateReady();saveModeState("navi");
+      resultStatusNavi("تصویر اختصاصی NAVI آماده شد؛ طراحی صحنه‌ها به‌صورت خودکار ادامه دارد…");
+      return true;
+    }catch(error){if(!scenes.some(asset=>asset.url===url))URL.revokeObjectURL(url);throw error;}
+  }
   window.addEventListener("message",event=>{
     if(event.origin!==location.origin||event.source!==canvasLabFrame?.contentWindow||event.data?.type!=="nava-canvas-video-image")return;
     const blob=event.data.blob;
@@ -2134,6 +2184,7 @@
     }catch(error){finishNaviGraphicTest("ارسال درخواست ناموفق بود: "+String(error.message||"خطای ناشناخته"));}
   });
   $("navaVideoAskNavi")?.addEventListener("click",async()=>{
+    if(naviBaseBuildPending||smartAutoBuild||naviGraphicTestMode)return;
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode();
     const normalizedCreativeBrief=userBrief.replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ");
     const explicitlyNoPhotoText=/(?:بدون\s*متن|هیچ\s*متنی\s*(?:روی\s*ویدئو\s*)?(?:نباشد|نمی‌خوام|نمیخواهم)|متن\s*(?:روی\s*تصویر\s*)?(?:نذار|نگذار|نمایش\s*نده|حذف\s*کن|نمی‌خوام|نمیخواهم))/i.test(normalizedCreativeBrief);
@@ -2142,9 +2193,22 @@
     activeNaviOriginalBrief=userBrief;
     if(!userBrief&&!scenes.length){result.textContent="ابتدا ایده یا موضوع ویدئو را در کادر درخواست بنویس.";return;}
     if(imageMode==="own"&&!scenes.length&&!naviGraphicTestMode){result.textContent="روش عکس روی «عکس‌های خودم» تنظیم شده؛ ابتدا عکس‌هایت را انتخاب کن یا روش دیگری برگزین.";return;}
-    // No automatic image search or AI image generation: without user photos, use NAVA's procedural Canvas graphics.
+    // If no user photo exists, NAVI must draw the real base image before asking
+    // for the video plan. A new brief must not reuse a previous generated picture.
+    const needsBase=!scenes.length||(scenes.length===1&&scenes[0].generatedByNavi===true&&scenes[0].generatedPrompt!==userBrief);
+    if(userBrief&&needsBase){
+      const button=$("navaVideoAskNavi");naviBaseBuildPending=true;if(button)button.disabled=true;
+      try{
+        resultStatusNavi("عکسی ارائه نشده؛ NAVI خودش تصویر موضوع را طراحی می‌کند…");
+        if(!await prepareNaviBaseImage(userBrief))return;
+      }catch(error){
+        resultStatusNavi("طراحی تصویر اختصاصی NAVI ناموفق بود: "+String(error?.message||"خطای ناشناخته")+"؛ درخواست و تصاویر قبلی حفظ شدند.");
+        return;
+      }finally{naviBaseBuildPending=false;if(button)button.disabled=false;}
+    }
     const brief=(userBrief||"کاربر بریف متنی مشخصی ارائه نکرده است. از مشاهده مستقیم همه عکس‌ها و موسیقی انتخاب‌شده، خودت بهترین ایده، موضوع، روایت، متن فارسی، ترتیب صحنه‌ها، سبک بصری و طراحی موشن را کشف و انتخاب کن. هیچ سؤال یا انتخابی از کاربر نخواه؛ اگر چند برداشت ممکن است، مناسب‌ترین و حرفه‌ای‌ترین برداشت را بر اساس خود تصاویر انتخاب کن. متن‌ها باید اصیل، دقیق و متناسب با محتوای واقعی عکس‌ها باشند و از شعارهای عمومی و متن‌های کلیشه‌ای پرهیز کن.")+"";
     if(scenes.length&&!naviVideoAnalysisReady){result.textContent="ابتدا صبر کن تحلیل همه عکس‌ها کامل شود؛ اگر تحلیلی ناموفق بود عکس مشخص‌شده را دوباره انتخاب کن.";return;}
+    const generatedBase=scenes.length===1&&scenes[0].generatedByNavi===true;
     const imageNames=scenes.map((scene,i)=>(i+1)+". "+String(scene.file?.name||("تصویر "+(i+1))).slice(0,120)+"\n"+String(scene.analysis?.report||"تحلیل محلی در دسترس نیست.").slice(0,900));
     // Bound user-authored text and descriptive metadata independently. The actual
     // analyzed image objects are still attached below without alteration.
@@ -2192,15 +2256,16 @@
       "کارگردانی هنری باید در خود تصویر خروجی دیده شود؛ انتخاب رنگ، نور، قاب‌بندی و موتیف باید در رندر هر صحنه محسوس باشد.",
       "قاعده خلاقیت پیش‌فرض: اگر بریف خالی است، خودت با دیدن عکس‌ها پیام و روایت را انتخاب کن؛ برای هر صحنه عکس‌دار یک یا چند لایه متن فارسی اصیل و مرتبط بساز، مگر کاربر صریحاً متن را حذف کرده باشد. " +
       "نمونه مرجع: " + String(referenceSummary||"نمونه مرجعی ارائه نشده است.").slice(0,1200) + " فقط سبک، رنگ، قاب‌بندی و ریتم را استخراج کن؛ محتوا را کپی نکن.",
+      generatedBase?"تصویر شماره ۱ را خود NAVI برای همین درخواست از صفر طراحی کرده است. آن تصویر مبنای بصری ویدئو است؛ در همه صحنه‌ها images=[1] و layout=single و graphicElements=[] بده. با حفظ ترکیب و شخصیت اصلی، حرکت و زمان‌بندی و روایت را طراحی کن. از اختراع گرافیک ناقص یا طرح جایگزین به جای آن خودداری کن.":"",
       "عکس‌های پیوست‌شده را واقعاً بررسی کن. برای هر عکس سوژه‌ها، اشیا، محیط و ترکیب‌بندی را تشخیص بده؛ سپس روایت و ترتیب مناسب را بساز. از تمام عکس‌های انتخاب‌شده حداقل یک‌بار استفاده کن. نام فایل فقط سرنخ است و جزئیات نامعلوم را جعل نکن.",
       "اگر کاربر موضوع نداده و عکس دارد، خودت بر اساس عکس‌ها پیام، روایت و متن فارسی اختصاصی بساز. متن و افکت صوتی پیش‌فرض فعال‌اند، مگر کاربر صریحاً حذفشان کند.",
       "روایت باید شروع جلب‌توجه‌کننده، میانه معنادار و پایان متناسب داشته باشد. تعداد صحنه‌ها و مدت را متناسب با محتوا تعیین کن؛ صحنه تکراری نساز. ترتیب عکس‌ها را بر اساس روایت انتخاب کن.",
       "حرکت را از روی کانون و کادر انتخاب کن؛ اگر سوژه نزدیک لبه است پن آرام را طوری انتخاب کن که برش نخورد؛ اگر کانون مرکزی است زوم ملایم مناسب است. " +
       "glassmorphism اجباری نیست و نباید سبک پیش‌فرض باشد. کارگردانی عکس: برای هر صحنه layout، مقیاس، جایگاه، پس‌زمینه، transition و photoMotion را مستقل انتخاب کن. سوژه را کوچک نکن؛ متن روی چهره، دست، محصول یا نقطه کنش قرار نگیرد. اگر عمق قابل تشخیص است depth-parallax، در غیر این صورت حرکت آرام و مطمئن انتخاب کن. از لرزش، چرخش و زوم تهاجمی پرهیز کن. صحنه اول transition=cut باشد؛ page-turn فقط در صورت ضرورت و حداکثر یک‌بار.",
-      "قانون اجباری طراحی گرافیکی بدون عکس: از کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده و ترکیب‌بندی اختصاصی استفاده کن؛ اگر بریف خالی است، خودت با دیدن عکس‌ها روایت را انتخاب کن. مسیر اصلی فقط type=path و commands است؛ هر path فقط باید commands قابل‌اجرای Canvas داشته باشد، آرایه‌ای ۲ تا ۶۴ فرمانی که با M آغاز می‌شود؛ هیچ JavaScript خام، eval تولید نکن. نقشه معنایی موقت بساز؛ بازیگر، ابزار، شیء موردِ کار، سطح نگهدارنده و محیط را جدا کن و رابطه‌هایی مانند «روی»، «داخل»، «کنار»، «در دست»، «زیر» را دقیق نگه دار؛ مثلاً آشپز کنار اجاق می‌ایستد و تخم‌مرغ داخل ماهیتابه قرار می‌گیرد. pathها را از عقب به جلو رسم کن. " +
+      imageNames.length?"":"قانون اجباری طراحی گرافیکی بدون عکس: از کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده و ترکیب‌بندی اختصاصی استفاده کن؛ اگر بریف خالی است، خودت با دیدن عکس‌ها روایت را انتخاب کن. مسیر اصلی فقط type=path و commands است؛ هر path فقط باید commands قابل‌اجرای Canvas داشته باشد، آرایه‌ای ۲ تا ۶۴ فرمانی که با M آغاز می‌شود؛ هیچ JavaScript خام، eval تولید نکن. نقشه معنایی موقت بساز؛ بازیگر، ابزار، شیء موردِ کار، سطح نگهدارنده و محیط را جدا کن و رابطه‌هایی مانند «روی»، «داخل»، «کنار»، «در دست»، «زیر» را دقیق نگه دار؛ مثلاً آشپز کنار اجاق می‌ایستد و تخم‌مرغ داخل ماهیتابه قرار می‌گیرد. pathها را از عقب به جلو رسم کن. " +
       "هر صحنه آموزشی باید دست‌کم دو لایه متنی مستقل داشته باشد. " +
-      "پروژه کاملاً متن‌محور است؛ پنل یا مستطیل سیاه/تیره و ماتِ بزرگ پشت متن نساز. هر خط یا بند می‌تواند یک درخواست جدا باشد. creativeBrief باید دو فیلد مستقل visualDirection و typographyDirection داشته باشد. خود NAVI است، نه یک الگوی ثابت یا انتخاب تصادفی. برای هر لایه متنی fontReason کوتاه و مشخص بده؛ fontReason:\"خوانایی و تناسب با لحن این عبارت\" ثبت کن. برای هر لایه یک خانواده فونت مشخص و مناسب در فیلد font انتخاب کن؛ font=auto نگذار؛ خودت خانواده فونت مشخص را انتخاب کن و مقدار font را صریحاً تعیین کن. commands آرایه‌ای از ۴ تا ۶۴ فرمان معتبر M/L/Q/C/Z/E باشند. سوژه را از صفر و مستقیماً با Canvas path رسم کن. graphicElements باید یک تصویرسازی لایه‌ای از خود سوژه باشند. برای هر لایه متنی fontReason:\"خوانایی و تناسب با لحن این عبارت\" ثبت کن. سیلوئت اصلی، حجم و سطوح، بخش‌های روشن و سایه باید در pathهای مستقل ساخته شوند. imageNames.length ? [] : [ برای گرافیک‌های اختصاصی بدون عکس. " +
-      "هر لایه یک graphicElement از نوع path با commands داشته باشد. کارگردانی گرافیک بدون عکس: از PNG، SVG، عکس، icon یا کتابخانه تصویر استفاده نکن؛ سوژه را با Canvas pathهای اختصاصی رسم کن. contentMode=text و images=[] باشد. خودِ سوژه اصلی را با graphicElements اختصاصی Canvas بساز، نه چند شکل تزئینی عمومی. ابتدا سوژه قهرمان، اجزای پشتیبان، محیط و فضای امن متن را مشخص کن؛ عناصر باید رابطه مکانی و تکیه‌گاه منطقی داشته باشند. سوژه قهرمان واضح و غالب باشد؛ سوژه قهرمان باید دست‌کم ۶۰ درصد سطح تصویر را اشغال کند؛ ابزارها معلق یا نامرتبط نباشند. برای هر صحنه artDirection و graphicReason اختصاصی بده و بین صحنه‌ها ترکیب‌بندی/پالت/موتیف را تغییر بده. pathها باید از چند بخش معنادار برای سیلوئت، حجم، نور، سایه و جزئیات استفاده کنند؛ ۸ تا ۱۶ لایه path مستقل و معنادار برای تصویرسازی سوژه بساز؛ هر path بخشی از سیلوئت، حجم، نور، سایه یا جزئیات واقعی باشد. حداقل سه path واقعی برای سوژه پیچیده. از عنصر تزئینی بی‌ارتباط، پنل مات بزرگ و پس‌زمینه خالی پرهیز کن.",
+      imageNames.length?"برای هر لایه متنی fontReason و font مشخص و مناسب بده؛ متن خوانا و کوتاه باشد و روی اجزای مهم تصویر قرار نگیرد.":"پروژه کاملاً متن‌محور است؛ پنل یا مستطیل سیاه/تیره و ماتِ بزرگ پشت متن نساز. هر خط یا بند می‌تواند یک درخواست جدا باشد. creativeBrief باید دو فیلد مستقل visualDirection و typographyDirection داشته باشد. خود NAVI است، نه یک الگوی ثابت یا انتخاب تصادفی. برای هر لایه متنی fontReason کوتاه و مشخص بده؛ fontReason:\"خوانایی و تناسب با لحن این عبارت\" ثبت کن. برای هر لایه یک خانواده فونت مشخص و مناسب در فیلد font انتخاب کن؛ font=auto نگذار؛ خودت خانواده فونت مشخص را انتخاب کن و مقدار font را صریحاً تعیین کن. commands آرایه‌ای از ۴ تا ۶۴ فرمان معتبر M/L/Q/C/Z/E باشند. سوژه را از صفر و مستقیماً با Canvas path رسم کن. graphicElements باید یک تصویرسازی لایه‌ای از خود سوژه باشند. برای هر لایه متنی fontReason:\"خوانایی و تناسب با لحن این عبارت\" ثبت کن. سیلوئت اصلی، حجم و سطوح، بخش‌های روشن و سایه باید در pathهای مستقل ساخته شوند. imageNames.length ? [] : [ برای گرافیک‌های اختصاصی بدون عکس. " +
+      imageNames.length?"":"هر لایه یک graphicElement از نوع path با commands داشته باشد. کارگردانی گرافیک بدون عکس: از PNG، SVG، عکس، icon یا کتابخانه تصویر استفاده نکن؛ سوژه را با Canvas pathهای اختصاصی رسم کن. contentMode=text و images=[] باشد. خودِ سوژه اصلی را با graphicElements اختصاصی Canvas بساز، نه چند شکل تزئینی عمومی. ابتدا سوژه قهرمان، اجزای پشتیبان، محیط و فضای امن متن را مشخص کن؛ عناصر باید رابطه مکانی و تکیه‌گاه منطقی داشته باشند. سوژه قهرمان واضح و غالب باشد؛ سوژه قهرمان باید دست‌کم ۶۰ درصد سطح تصویر را اشغال کند؛ ابزارها معلق یا نامرتبط نباشند. برای هر صحنه artDirection و graphicReason اختصاصی بده و بین صحنه‌ها ترکیب‌بندی/پالت/موتیف را تغییر بده. pathها باید از چند بخش معنادار برای سیلوئت، حجم، نور، سایه و جزئیات استفاده کنند؛ ۸ تا ۱۶ لایه path مستقل و معنادار برای تصویرسازی سوژه بساز؛ هر path بخشی از سیلوئت، حجم، نور، سایه یا جزئیات واقعی باشد. حداقل سه path واقعی برای سوژه پیچیده. از عنصر تزئینی بی‌ارتباط، پنل مات بزرگ و پس‌زمینه خالی پرهیز کن.",
       "پایان صحنه متن‌های آن پاک شوند؛ متن هر صحنه فقط در همان صحنه نمایش داده شود و به صحنه بعدی نشت نکند. " +
       "کارگردانی چیدمان: برای هر صحنه مستقل تصمیم بگیر؛ برای دو عکس از چیدمان مناسب دو قاب و برای سه/چهار عکس از چیدمان چندقابی استفاده کن؛ page-turn پیش‌فرض نیست و در کل پروژه حداکثر یک بار مجاز است. " +
       "عناصر هر صحنه را به نقش‌های hero|support|environment|text-safe تقسیم کن. فقط یک hero اصلی؛ support نزدیک محل کنش و کوچک‌تر؛ environment عقب‌تر و کم‌کنتراست؛ text-safe فضای واقعی کم‌جزئیات. این نقش‌ها را برای هر صحنه از نو تعیین کن.",
@@ -2231,7 +2296,7 @@
       "زمان‌بندی: "+durationDirection+"؛ مجموع duration دقیقاً با مدت درخواستی برابر باشد.",
       "ساختار خروجی: {schema:'nava.video.scene-plan.v1',format:'portrait|landscape',textPersistence:'replace',creativeBrief:{title,purpose,audience,keyMessage,narrative,visualDirection,graphicDirection,typographyDirection,contentOutline:[]},briefInterpretation:{copyMode:'generate|verbatim',verbatimText,requiredContent:[],productionDirectives:[]},scenes:[{duration,images:[],contentMode:'text|image|mixed',artDirection,photoTreatment,accentColor,graphicReason,layout,photoMotion,imageSound,imageSoundDelay,imageSoundReason,transition,photoScale,photoY,photoSpread,background,backgroundColor,graphicElements:[],frame:{enabled,shape,title},layers:[{text,colorMode,position,align,motion,delay,exit,font,fontReason,size,style,orientation,color,underline}]}]}.",
       "enumها: transition=cut|fade|slide-left|slide-right|zoom|page-turn؛ contentMode=text|image|mixed؛ layout=single|top-bottom|diagonal-pair|diagonal|triptych|grid|stagger|hero-stack|polaroid|free؛ photoMotion=slow-zoom|slow-pull|pan-left|pan-right|pan-up|pan-down|diagonal-in|diagonal-out|depth-parallax|none؛ artDirection=none|cinematic|editorial|poster|luxury|tech|organic|documentary|minimal؛ photoTreatment=natural|cinematic|monochrome|warm|cool|vivid|muted؛ background=default|black|light|warm|solid|gradient؛ layer.position=top|center|bottom؛ align=right|center|left؛ motion=auto|from-right|from-left|from-top|from-bottom|fade|none|from-bottom-left|from-top-right|scale-in؛ exit=stay|fade|right|left|top|bottom؛ font=auto|Vazirmatn|Noto Naskh Arabic|Gulzar|Noto Nastaliq Urdu|Lalezar|Tahoma, sans-serif؛ orientation=horizontal|vertical.",
-      "برای کلیپ بدون عکس: همه صحنه‌ها contentMode=text و images=[]؛ graphicElements شامل مسیرهای path معنادار و لایه‌ای از خود سوژه با فرمان‌های M,L,Q,C,Z,E و مختصات نرمال‌شده -1..1 باشد. graphicReason و graphicDirection اختصاصی موضوع باشند.",
+      imageNames.length? (generatedBase?"تصویر طراحی‌شده شماره ۱ در همه صحنه‌ها با images=[1]، layout=single و graphicElements=[] استفاده شود.":"") : "برای کلیپ بدون عکس: همه صحنه‌ها contentMode=text و images=[]؛ graphicElements شامل مسیرهای path معنادار و لایه‌ای از خود سوژه با فرمان‌های M,L,Q,C,Z,E و مختصات نرمال‌شده -1..1 باشد. graphicReason و graphicDirection اختصاصی موضوع باشند.",
       "عکس‌ها فقط از پیوست واقعی استفاده شوند؛ هیچ تصویرسازی خارجی، SVG یا سرویس تولید تصویر نخواه. در صورت وجود دو عکس، از چیدمان متوازن غیرکنارهم استفاده کن؛ page-turn حداکثر یک بار و فقط با تک‌عکس. همه enumها دقیق و JSON کاملاً معتبر باشند.",
       "در پایان بررسی کن: عنوان، پیام، contentOutline و متن صحنه‌ها درباره همان موضوع‌اند؛ هر نکته مهم بریف پوشش داده شده؛ متن/عنصر نامرتبط، واقعیت یا عدد ساختگی وجود ندارد."
     ].join("\\n");

@@ -278,24 +278,37 @@ function clearResult(){
  output.hidden=true;preview.hidden=true;preview.removeAttribute('src');download.hidden=true;download.removeAttribute('href');
  codeView.textContent='';criteria.textContent='';baseState=null;clearMotion();motionOutput.hidden=true;
 }
+// Reuse the same isolated renderer for the main video button and the optional lab.
+async function generateBaseImage(prompt,onStatus=()=>{}){
+ const auth=token();if(!auth)throw Error('نشست ورود نوا معتبر نیست؛ ابتدا وارد حساب شو.');
+ const subject=String(prompt||'').trim();if(!subject)throw Error('موضوع تصویر خالی است.');
+ onStatus('NAVI در حال تحلیل موضوع و چیدمان تصویر است…');
+ const inventory=await requestSceneInventory(subject,auth);
+ onStatus('NAVI در حال طراحی تصویر اختصاصی از صفر است…');
+ const code=await requestDirectCode(subject,auth,inventory);
+ onStatus('در حال رندر تصویر اختصاصی در محیط ایزوله Canvas…');
+ if(!window.NavaCanvasCodeSandbox?.render)throw Error('موتور ایمن Canvas بارگذاری نشد؛ صفحه را تازه‌سازی کن.');
+ const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
+ const human=humanActorForPrompt(subject),vehicle=vehicleEntityForPrompt(subject),renderOptions={actorLayering:!!(human||vehicle)};
+ if(human)renderOptions.humanEntities=[human];if(vehicle)renderOptions.vehicleEntities=[vehicle];
+ await window.NavaCanvasCodeSandbox.render(code,candidate,renderOptions);
+ return {candidate,prompt:subject,code,human,inventory};
+}
+// The same-origin studio calls this directly; no navigation, manual approval or transfer.
+if(embeddedVideoMode)window.NavaFirstFrameLab=Object.freeze({
+ async generate(prompt,onStatus){
+  const base=await generateBaseImage(prompt,onStatus);
+  const blob=await new Promise((resolve,reject)=>base.candidate.toBlob(value=>value?resolve(value):reject(Error('تصویر طراحی‌شده به PNG تبدیل نشد.')),'image/png'));
+  return {blob,inventory:base.inventory,visionImage:referenceJpeg(base.candidate)};
+ }
+});
 button.addEventListener('click',async()=>{
  if(button.disabled)return;
  const prompt=promptEl.value.trim();if(!prompt){setStatus('اول موضوع تصویر را بنویس.','error');return}
  const auth=token();if(!auth){setStatus('نشست ورود نوا معتبر نیست؛ ابتدا وارد حساب شو.','error');return}
  setBusy(true);clearResult();
  try{
-  setStatus('مرحله ۱ از ۲: NAVI در حال تحلیل موضوع، موجودی کامل و جایگاه واقعی اجزاست...');
-  const inventory=await requestSceneInventory(prompt,auth);
-  setStatus('مرحله ۲ از ۲: NAVI موجودی تأییدشده را به تصویر کامل Canvas تبدیل می‌کند...');
-  const code=await requestDirectCode(prompt,auth,inventory);
-  setStatus('در حال اجرای کد در محیط ایزوله Canvas...');
-  if(!window.NavaCanvasCodeSandbox?.render)throw Error('موتور ایمن Canvas بارگذاری نشد؛ صفحه را تازه‌سازی کن.');
-  const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
-  // Do not execute code in the DOM. No user credentials or managed scene
-  // external resources or credentials enter the isolated worker. Only approved local
-  // human/vehicle scene entities are passed to their dedicated renderers.
-  const human=humanActorForPrompt(prompt);
-  const vehicle=vehicleEntityForPrompt(prompt),renderOptions={actorLayering:!!(human||vehicle)};if(human)renderOptions.humanEntities=[human];if(vehicle)renderOptions.vehicleEntities=[vehicle];await window.NavaCanvasCodeSandbox.render(code,candidate,renderOptions);
+  const {candidate,code,human,inventory}=await generateBaseImage(prompt,setStatus);
   showBase(candidate,prompt,code,human,inventory);
   setStatus('تحلیل موجودی و تصویر آغازین آماده شد؛ همه اقلام و جایگاهشان را بررسی کن.','good');
  }catch(error){clearResult();setStatus(error?.message||'ساخت تصویر آغازین ناموفق بود.','error')}
