@@ -103,13 +103,13 @@
    if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(line)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(line))continue;
    const pipe=pipeRow(line);
    if(pipe){
-    if(pipe.duration&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(pipe.duration)&&/^(?:اتصال|نوع|transition)$/i.test(pipe.mode))continue;
+    if(pipe.duration&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?|display duration|display time)$/i.test(pipe.duration)&&/^(?:اتصال|نوع|transition|mode|connection)$/i.test(pipe.mode))continue;
     if([pipe.duration,pipe.motion,pipe.mode,pipe.description,pipe.caption].every(x=>/^:?-{2,}:?$/.test(x)))continue;
     rows.push(pipe);continue;
    }
    const labeled=labeledRow(line);
    if(labeled){rows.push(labeled);continue;}
-   throw Error("قالب یکی از ردیف‌های زمان‌بندی قابل تشخیص نیست؛ پنج فیلد آن را حذف نکن.");
+   throw Error("قالب یکی از ردیف‌های زمان‌بندی قابل تشخیص نیست؛ هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد.");
   }
   rows.sound=rows.sound||"none";
   return rows;
