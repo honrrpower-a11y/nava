@@ -75,3 +75,9 @@ console.log("NAVI direct timeline normalization regression tests passed.");
  assert.match(studio,/window\.NavaDirectTimelineNormalizer/,"Production video generation must use the shared response normalizer.");
  assert.match(studio,/normalizer\.normalize\(timeline/,"Raw NAVI timeline responses must be normalized before renderer validation.");
 }
+
+{
+ const rawShots=[{seconds:5,motionSeconds:2,mode:"cut",description:"A chef warms the pan and checks the oil temperature carefully",caption:"Warm the pan."}];
+ normalize({shots:rawShots,sound:"chime"},{requestedSeconds:5,photoCount:0,includeText:true,includeSound:true,sounds});
+ assert.equal(Object.hasOwn(rawShots,"sound"),false,"Normalization must not mutate NAVI's original shot array.");
+}
