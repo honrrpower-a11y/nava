@@ -61,6 +61,6 @@ const pipe = [
 }
 
 assert.throws(()=>normalize("6 | 7 | cut | A chef prepares the pan and checks the oil temperature | Heat the oil.",opts()),/مدت حرکت/);
-assert.throws(()=>normalize("6 | 3 | cut | A chef prepares the pan and checks the oil temperature | Heat the oil.",{...opts(),requestedSeconds:8}),/مدت کل درخواستی/);
+assert.throws(()=>normalize("6 | 3 | cut | A chef prepares the pan and checks the oil temperature | Heat the oil.",{...opts({photoCount:1}),requestedSeconds:8}),/مدت کل درخواستی/);
 assert.throws(()=>normalize("6 | 3 | cut | A chef prepares the pan and checks the oil temperature",opts()),/قالب یکی از ردیف‌ها/);
 console.log("NAVI direct timeline normalization regression tests passed.");
