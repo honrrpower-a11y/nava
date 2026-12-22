@@ -1005,7 +1005,7 @@
   let nextPhotoId=1;
   const photoId=scene=>scene.id||(scene.id="photo-"+(nextPhotoId++));
   const refreshScenePhotoOptions=()=>storyCards().forEach(card=>{const gallery=card.querySelector("[data-story-image-gallery]");if(!gallery)return;const selected=new Set((gallery.dataset.selectedIds||"").split(",").filter(Boolean));gallery.innerHTML="";scenes.forEach((scene,i)=>{const id=photoId(scene),tile=document.createElement("button");tile.type="button";tile.className="nava-video-photo-tile";tile.disabled=gallery.closest("[data-story-scene]")?.querySelector("[data-scene-content-mode]")?.value==="text";tile.dataset.photoId=id;tile.setAttribute("aria-pressed",String(selected.has(id)));const img=document.createElement("img");img.src=scene.url;img.alt="";const name=document.createElement("span");name.textContent=(i+1)+". "+scene.file.name;const mark=document.createElement("b");mark.textContent=selected.has(id)?"✓":"+";tile.append(img,name,mark);gallery.append(tile);});gallery.dataset.selectedIds=Array.from(selected).filter(id=>scenes.some(scene=>photoId(scene)===id)).join(",");});
-  const storyData=()=>storyCards().map(card=>({cardRef:card,transition:card.querySelector("[data-scene-transition]")?.value||"cut",imageSound:card.dataset.naviImageSound||"none",imageSoundDelay:Number(card.dataset.naviImageSoundDelay)||0,imageSoundReason:card.dataset.naviImageSoundReason||"",contentMode:card.querySelector("[data-scene-content-mode]")?.value||"mixed",photoBlur:Number(card.querySelector("[data-scene-photo-blur]")?.value)||0,layers:(card.querySelector("[data-scene-content-mode]")?.value==="image"?[]:Array.from(card.querySelectorAll("[data-story-layer]"))).map(layer=>({text:layer.querySelector("[data-layer-text]").value.trim(),position:layer.querySelector("[data-layer-position]").value,offset:Number(layer.querySelector("[data-layer-offset]")?.value)||0,align:layer.querySelector("[data-layer-align]").value,motion:layer.querySelector("[data-layer-motion]").value,reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",font:layer.querySelector("[data-layer-font]")?.value||"auto",size:Number(layer.querySelector("[data-layer-size]").value)||42,delay:Number(layer.querySelector("[data-layer-delay]")?.value)||0,exit:layer.querySelector("[data-layer-exit]")?.value||"stay",underline:!!layer.querySelector("[data-layer-underline]")?.checked,underlineAlign:layer.querySelector("[data-layer-underline-align]")?.value||"match",underlineColor:layer.querySelector("[data-layer-underline-color]")?.value||"#ffffff",underlineThickness:Number(layer.querySelector("[data-layer-underline-thickness]")?.value)||4,underlineWidth:Number(layer.querySelector("[data-layer-underline-width]")?.value)||0.7,style:layer.querySelector("[data-layer-style]")?.value||"normal",orientation:layer.querySelector("[data-layer-orientation]")?.value||"horizontal",reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",colorMode:layer.querySelector("[data-layer-color-mode]")?.value||"auto",color:layer.querySelector("[data-layer-color]")?.value||"#ffffff",})).filter(layer=>layer.text),duration:Number(card.querySelector("[data-story-duration]").value)||4,imageIds:(card.querySelector("[data-scene-content-mode]")?.value==="text"?[]:(card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds||"").split(",").filter(Boolean)),layout:card.querySelector("[data-story-layout]")?.value||"single",autoLayoutSeed:(card.dataset.autoLayoutSeed||(card.dataset.autoLayoutSeed=Math.random().toString(36).slice(2))),photoScale:Number(card.querySelector("[data-photo-scale]")?.value)||1,photoY:Number(card.querySelector("[data-photo-y]")?.value)||.28,photoSpread:Number(card.querySelector("[data-photo-spread]")?.value)||1,photoMotion:card.querySelector("[data-photo-motion]")?.value||"",background:card.querySelector("[data-scene-background]")?.value||"default",backgroundColor:card.querySelector("[data-scene-background-color]")?.value||"#18243b",artDirection:card.dataset.naviArtDirection||"none",photoTreatment:card.dataset.naviPhotoTreatment||"natural",accentColor:card.dataset.naviAccentColor||"#e5bd62",graphicElements:JSON.parse(card.dataset.naviGraphicElements||"[]"),frame:!!card.querySelector("[data-scene-frame]")?.checked,frameShape:card.querySelector("[data-scene-frame-shape]")?.value||"landscape",frameTitle:card.querySelector("[data-scene-frame-title]")?.value||"",imageIndex:-1})).filter(s=>s.layers.length||s.imageIds.length||s.graphicElements.length||s.frame||s.background!=="default"||s.imageIndex>=0);
+  const storyData=()=>storyCards().map(card=>({cardRef:card,directCanvasCaption:card.dataset.naviDirectCaption==="true",transition:card.querySelector("[data-scene-transition]")?.value||"cut",imageSound:card.dataset.naviImageSound||"none",imageSoundDelay:Number(card.dataset.naviImageSoundDelay)||0,imageSoundReason:card.dataset.naviImageSoundReason||"",contentMode:card.querySelector("[data-scene-content-mode]")?.value||"mixed",photoBlur:Number(card.querySelector("[data-scene-photo-blur]")?.value)||0,layers:(card.querySelector("[data-scene-content-mode]")?.value==="image"?[]:Array.from(card.querySelectorAll("[data-story-layer]"))).map(layer=>({text:layer.querySelector("[data-layer-text]").value.trim(),position:layer.querySelector("[data-layer-position]").value,offset:Number(layer.querySelector("[data-layer-offset]")?.value)||0,align:layer.querySelector("[data-layer-align]").value,motion:layer.querySelector("[data-layer-motion]").value,reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",font:layer.querySelector("[data-layer-font]")?.value||"auto",size:Number(layer.querySelector("[data-layer-size]").value)||42,delay:Number(layer.querySelector("[data-layer-delay]")?.value)||0,exit:layer.querySelector("[data-layer-exit]")?.value||"stay",underline:!!layer.querySelector("[data-layer-underline]")?.checked,underlineAlign:layer.querySelector("[data-layer-underline-align]")?.value||"match",underlineColor:layer.querySelector("[data-layer-underline-color]")?.value||"#ffffff",underlineThickness:Number(layer.querySelector("[data-layer-underline-thickness]")?.value)||4,underlineWidth:Number(layer.querySelector("[data-layer-underline-width]")?.value)||0.7,style:layer.querySelector("[data-layer-style]")?.value||"normal",orientation:layer.querySelector("[data-layer-orientation]")?.value||"horizontal",reveal:layer.querySelector("[data-layer-reveal]")?.value||"none",sound:layer.querySelector("[data-layer-sound]")?.value||"none",colorMode:layer.querySelector("[data-layer-color-mode]")?.value||"auto",color:layer.querySelector("[data-layer-color]")?.value||"#ffffff",})).filter(layer=>layer.text),duration:Number(card.querySelector("[data-story-duration]").value)||4,imageIds:(card.querySelector("[data-scene-content-mode]")?.value==="text"?[]:(card.querySelector("[data-story-image-gallery]")?.dataset.selectedIds||"").split(",").filter(Boolean)),layout:card.querySelector("[data-story-layout]")?.value||"single",autoLayoutSeed:(card.dataset.autoLayoutSeed||(card.dataset.autoLayoutSeed=Math.random().toString(36).slice(2))),photoScale:Number(card.querySelector("[data-photo-scale]")?.value)||1,photoY:Number(card.querySelector("[data-photo-y]")?.value)||.28,photoSpread:Number(card.querySelector("[data-photo-spread]")?.value)||1,photoMotion:card.querySelector("[data-photo-motion]")?.value||"",background:card.querySelector("[data-scene-background]")?.value||"default",backgroundColor:card.querySelector("[data-scene-background-color]")?.value||"#18243b",artDirection:card.dataset.naviArtDirection||"none",photoTreatment:card.dataset.naviPhotoTreatment||"natural",accentColor:card.dataset.naviAccentColor||"#e5bd62",graphicElements:JSON.parse(card.dataset.naviGraphicElements||"[]"),frame:!!card.querySelector("[data-scene-frame]")?.checked,frameShape:card.querySelector("[data-scene-frame-shape]")?.value||"landscape",frameTitle:card.querySelector("[data-scene-frame-title]")?.value||"",imageIndex:-1})).filter(s=>s.layers.length||s.imageIds.length||s.graphicElements.length||s.frame||s.background!=="default"||s.imageIndex>=0);
   const layerMarkup=(index=1)=>'<div class="nava-video-text-layer" data-story-layer><div class="nava-video-layer-head"><strong>لایه متن '+index+'</strong><button type="button" data-remove-layer>حذف لایه</button></div><label>متن<textarea data-layer-text rows="2" maxlength="420" placeholder="متن این لایه را بنویس..."></textarea></label><details class="nava-video-layer-settings"><summary>تنظیمات بیشتر</summary><div class="nava-video-layer-fields"><label>جای متن<select data-layer-position><option value="top">بالای تصویر</option><option value="center">وسط تصویر</option><option value="bottom" selected>پایین تصویر</option></select></label><label>فاصله عمودی<select data-layer-offset><option value="-30">خیلی بالاتر</option><option value="-20">بالاتر</option><option value="-10">کمی بالاتر</option><option value="0" selected>بدون جابه‌جایی</option><option value="10">کمی پایین‌تر</option><option value="20">پایین‌تر</option><option value="30">خیلی پایین‌تر</option></select></label><label>تراز<select data-layer-align><option value="right" selected>راست‌چین</option><option value="center">وسط‌چین</option><option value="left">چپ‌چین</option></select></label><label>ورود متن<select data-layer-motion><option value="auto" selected>هوشمند و متنوع بین صحنه‌ها</option><option value="from-right">از بیرون کادر راست</option><option value="from-left">از بیرون کادر چپ</option><option value="from-top">از بیرون کادر بالا</option><option value="from-bottom">از بیرون کادر پایین</option><option value="fade">محو و ظاهر شدن</option><option value="none">ثابت</option></select></label><label>روش نمایش متن<select data-layer-reveal><option value="none" selected>نمایش یک‌باره</option><option value="word">کلمه‌به‌کلمه</option><option value="char">حرف‌به‌حرف</option></select></label><label>افکت صوتی متن<select data-layer-sound><option value="none" selected>بدون افکت</option><option value="type">صدای تایپ</option><option value="impact">ضربه سینمایی</option><option value="whoosh">عبور نرم</option><option value="sparkle">درخشش</option><option value="pop">پاپ نرم</option><option value="chime">زنگ ملایم</option><option value="click">کلیک ظریف</option><option value="shutter">شاتر دوربین</option><option value="rustle">خش‌خش کاغذ</option></select></label><label>تأخیر شروع<select data-layer-delay><option value="0">بدون تأخیر</option><option value="0.5">نیم ثانیه</option><option value="1">۱ ثانیه</option><option value="1.5">۱٫۵ ثانیه</option><option value="2">۲ ثانیه</option><option value="2.5">۲٫۵ ثانیه</option><option value="3">۳ ثانیه</option><option value="4">۴ ثانیه</option><option value="5">۵ ثانیه</option><option value="6">۶ ثانیه</option></select></label><label>خروج هنگام ورود متن بعدی<select data-layer-exit><option value="stay" selected>باقی بماند</option><option value="fade">محو شود</option><option value="right">حرکت به بیرون راست</option><option value="left">حرکت به بیرون چپ</option><option value="top">حرکت به بیرون بالا</option><option value="bottom">حرکت به بیرون پایین</option></select></label><label>فونت نوشته<select data-layer-font><option value="auto" selected>انتخاب هوشمند NAVI</option><option value="Vazirmatn">وزیرمتن — خوانا</option><option value="Noto Naskh Arabic">نسخ — کلاسیک</option><option value="Gulzar">گلزار — هنری</option><option value="Noto Nastaliq Urdu">نستعلیق اردو — شاعرانه</option><option value="Lalezar">لاله‌زار — تیتر نمایشی</option><option value="Tahoma, sans-serif">تاهوما — ساده</option></select></label><label>اندازه نوشته<select data-layer-size><option value="30">کوچک</option><option value="42" selected>متوسط</option><option value="56">بزرگ</option><option value="68">خیلی بزرگ</option></select></label><label>حالت نوشته<select data-layer-style><option value="normal">معمولی</option><option value="italic">اریب</option></select></label><label>جهت نوشته<select data-layer-orientation><option value="horizontal">افقی</option><option value="vertical">عمودی</option></select></label><label>انتخاب رنگ متن<select data-layer-color-mode><option value="auto" selected>هوشمند بر اساس عکس و خوانایی</option><option value="manual">رنگ دلخواه من</option></select></label><label>رنگ فونت<input type="color" data-layer-color value="#ffffff"></label><div class="nava-video-underline-tools"><label class="nava-video-underline-toggle"><input type="checkbox" data-layer-underline> کشیدن خط زیر این متن</label><label>رنگ خط<select data-layer-underline-color><option value="#ffffff">سفید</option><option value="nava-gradient">ترکیبی نوا (طلایی، فیروزه‌ای، آبی)</option><option value="#e5bd62">طلایی</option><option value="#69c7bd">فیروزه‌ای</option><option value="#7da8ff">آبی</option><option value="#ff8d8d">قرمز ملایم</option></select></label><label>ضخامت خط<select data-layer-underline-thickness><option value="2">نازک</option><option value="4" selected>معمولی</option><option value="7">ضخیم</option></select></label><label>طول خط<select data-layer-underline-width><option value="0.4">کوتاه</option><option value="0.7" selected>متوسط</option><option value="1">به‌اندازه متن</option></select></label><label>تراز خط زیر<select data-layer-underline-align><option value="match" selected>هم‌تراز با متن</option><option value="right">راست‌چین</option><option value="center">وسط‌چین</option><option value="left">چپ‌چین</option></select></label></div></div></details></div>';
   // Bring the original first layer into the same compact settings layout as newly added layers.
   storyCards().forEach(layer=>{if(layer.querySelector(".nava-video-layer-settings"))return;const fields=layer.querySelector(".nava-video-layer-fields");if(!fields)return;const details=document.createElement("details");details.className="nava-video-layer-settings";const summary=document.createElement("summary");summary.textContent="تنظیمات بیشتر";details.append(summary);layer.insertBefore(details,fields);details.append(fields);const position=fields.querySelector("[data-layer-position]")?.closest("label");if(position){const label=document.createElement("label");label.textContent="فاصله عمودی";const select=document.createElement("select");select.setAttribute("data-layer-offset","");[["-30","خیلی بالاتر"],["-20","بالاتر"],["-10","کمی بالاتر"],["0","بدون جابه‌جایی"],["10","کمی پایین‌تر"],["20","پایین‌تر"],["30","خیلی پایین‌تر"]].forEach(([value,text])=>{const option=document.createElement("option");option.value=value;option.textContent=text;if(value==="0")option.selected=true;select.append(option);});label.append(select);position.after(label);}});
@@ -1563,6 +1563,26 @@
     ctx.fillStyle="rgba(247,241,226,.96)";ctx.textAlign="center";ctx.font="700 "+Math.max(24,Math.round(w*.055))+"px Vazirmatn, sans-serif";ctx.fillText("گرگ در حال دویدن",w/2,Y(.92));
     ctx.fillStyle="rgba(228,235,220,.78)";ctx.font=Math.max(13,Math.round(w*.026))+"px Vazirmatn, sans-serif";ctx.fillText("CANVAS  •  HAND-DRAWN",w/2,Y(.95));
   }
+  function drawDirectCanvasCaption(context,w,h,scene,elapsed){
+    const active=(scene?.layers||[]).filter(layer=>String(layer.text||"").trim()&&(Number(layer.delay)||0)<=elapsed).at(-1);
+    if(!active)return;
+    const body=String(active.text).trim(),words=body.split(/\s+/).filter(Boolean);
+    if(!words.length)return;
+    context.save();try{
+      const stack=resolveVideoLayerFont(active,scene,body),maxWidth=w*.84,padding=Math.max(7,w*.022);
+      let size=Math.max(14,Math.min(w*.058,h*.072)),lines=[],height=0;
+      for(let attempt=0;attempt<14;attempt++){
+        context.font="600 "+Math.round(size)+"px "+stack;lines=[];let line="";
+        for(const word of words){const next=line?line+" "+word:word;if(line&&context.measureText(next).width>maxWidth-2*padding){lines.push(line);line=word;}else line=next;}
+        if(line)lines.push(line);height=lines.length*size*1.35+padding*2;
+        if((height<=h*.34&&lines.every(line=>context.measureText(line).width<=maxWidth-2*padding))||size<=13)break;size=Math.max(13,size*.87);
+      }
+      const width=Math.min(maxWidth,Math.max(...lines.map(line=>context.measureText(line).width))+padding*2),x=(w-width)/2,y=h*.94-height;
+      context.fillStyle="rgba(5,9,18,.84)";context.shadowBlur=0;context.beginPath();if(typeof context.roundRect==="function")context.roundRect(x,y,width,height,Math.min(padding,16));else context.rect(x,y,width,height);context.fill();
+      context.fillStyle="#fff";context.textAlign="center";context.textBaseline="middle";context.direction=/[\u0600-\u06ff]/.test(body)?"rtl":"ltr";
+      lines.forEach((line,i)=>context.fillText(line,w/2,y+padding+size*.675+i*size*1.35,maxWidth-2*padding));
+    }finally{context.restore();}
+  }
   function drawFrame(seconds,storyOverride,durationOverride,skipTransition=false){
     const [w,h]=dimensions();
     const sf=w/1080;if(canvas.width!==w||canvas.height!==h)resize();
@@ -1596,15 +1616,16 @@
     if(subtitleInput.value.trim()){ctx.font="400 "+Math.round(27*sf)+"px sans-serif";ctx.fillStyle="#fff";ctx.fillText(subtitleInput.value.trim(),w/2,h*.84,w*.82);}
     const persistence=$("navaVideoTextPersistence")?.value||"replace";
     const visibleScenes=activeStory?(persistence==="keep"?story.slice(0,activeStoryIndex+1):[activeStory]):[];
+    if(activeStory?.directCanvasCaption)drawDirectCanvasCaption(ctx,w,h,activeStory,storyLocal);
     const layersToDraw=[];
-    visibleScenes.forEach((scene,i)=>{(scene.layers||[]).forEach((layer,layerIndex)=>{const elapsed=i===visibleScenes.length-1?storyLocal:scene.duration,nextLayer=(scene.layers||[])[layerIndex+1],exitAt=nextLayer?Math.max(Number(layer.delay)||0,Number(nextLayer.delay)||0):scene.duration;layersToDraw.push({layer:{...layer,layerIndex},elapsed,sceneDuration:scene.duration,isCurrent:i===visibleScenes.length-1,exitAt});});});
+    visibleScenes.forEach((scene,i)=>{if(scene.directCanvasCaption)return;(scene.layers||[]).forEach((layer,layerIndex)=>{const elapsed=i===visibleScenes.length-1?storyLocal:scene.duration,nextLayer=(scene.layers||[])[layerIndex+1],exitAt=nextLayer?Math.max(Number(layer.delay)||0,Number(nextLayer.delay)||0):scene.duration;layersToDraw.push({layer:{...layer,layerIndex},elapsed,sceneDuration:scene.duration,isCurrent:i===visibleScenes.length-1,exitAt});});});
     if(!story.length&&textInput?.value.trim())layersToDraw.push({layer:{text:textInput.value.trim(),position:"bottom",align:"center",motion:wordMotionInput?.value||"rise",size:42},elapsed:seconds,sceneDuration:duration});
     const textScale=w/1080,margin=w*.09,occupiedTextRegions=[];
     layersToDraw.forEach(({layer,elapsed,sceneDuration,isCurrent=true,exitAt=sceneDuration})=>{
       const body=String(layer.text||"").trim();if(!body)return;
       const fontSize=Math.max(Math.round(32*w/540),Math.round((layer.size||42)*textScale)),lineH=fontSize*1.45,maxWidth=w*.82;
       ctx.save();const layerFont=resolveVideoLayerFont(layer,activeStory,body);ctx.font=(layer.style==="italic"?"italic ":"")+videoFontWeight(layerFont)+" "+fontSize+"px "+layerFont;ctx.fillStyle=resolveLayerTextColor(layer,usableImages,activeStory?.background);ctx.textAlign="left";ctx.direction=textDirection;ctx.shadowColor="rgba(0,0,0,.72)";ctx.shadowBlur=18*sf;
-      const layerElapsed=elapsed-(Number(layer.delay)||0);if(layerElapsed<0)return;const revealMode=layer.reveal||"none";let displayBody=body;if(revealMode!=="none"){const units=revealMode==="word"?body.split(/\s+/).filter(Boolean):Array.from(body);const rate=revealMode==="word"?1.8:8;const visible=Math.min(units.length,Math.ceil(Math.max(0,layerElapsed)*rate));if(visible<=0)return;displayBody=revealMode==="word"?units.slice(0,visible).join(" "):units.slice(0,visible).join("");}const words=displayBody.split(/\s+/).filter(Boolean),lines=[];let line="";
+      const layerElapsed=elapsed-(Number(layer.delay)||0);if(layerElapsed<0){ctx.restore();return;}const revealMode=layer.reveal||"none";let displayBody=body;if(revealMode!=="none"){const units=revealMode==="word"?body.split(/\s+/).filter(Boolean):Array.from(body);const rate=revealMode==="word"?1.8:8;const visible=Math.min(units.length,Math.ceil(Math.max(0,layerElapsed)*rate));if(visible<=0){ctx.restore();return;}displayBody=revealMode==="word"?units.slice(0,visible).join(" "):units.slice(0,visible).join("");}const words=displayBody.split(/\s+/).filter(Boolean),lines=[];let line="";
       words.forEach(word=>{const candidate=line?line+" "+word:word;if(line&&ctx.measureText(candidate).width>maxWidth){lines.push(line);line=word;}else line=candidate;});if(line)lines.push(line);
       const shown=lines.slice(0,6),blockHeight=shown.length*lineH,position=layer.position||"bottom",align=layer.align||"center";
       let baseY=(position==="top"?h*.15+fontSize:position==="center"?(h-blockHeight)/2+fontSize:h*.84-blockHeight+fontSize)+h*(Number(layer.offset)||0)/100;
@@ -2068,24 +2089,62 @@
   function directCanvasDuration(brief,count){
     const digits=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const matched=digits.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:(?:‌|\s)?ای)?|seconds?|secs?)/i);
-    const total=matched?Number(matched[1]):4*count;
+    const total=matched?Number(matched[1]):8*count;
     if(!Number.isFinite(total)||total<=0||total>3600||total/count<.1)throw Error("مدت ویدئو معتبر نیست.");
     return total;
   }
-  function applyDirectCanvasScenes(assets,brief){
-    const total=directCanvasDuration(brief,assets.length),each=total/assets.length;
+  function directCopyPreferences(brief){
+    const text=String(brief||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک");
+    return {includeText:!/(?:بدون\s*(?:متن|نوشته|زیرنویس)|متن\s*(?:روی\s*تصویر\s*)?(?:نذار|نگذار|حذف\s*کن|نمی.?خوام)|no\s+(?:text|captions|subtitles))/i.test(text),includeSound:!/(?:بدون\s*(?:هرگونه\s*)?(?:صدا|افکت(?:\s*صوتی)?)|(?:صدا|افکت صوتی)\s*(?:حذف|نباشد|نذار|نگذار|نمی.?خوام)|silent|no\s+(?:sound|audio))/i.test(text)};
+  }
+  function directCaptionSchedule(text,sceneCount,each){
+    const phrases=[];
+    String(text||"").split(/\n+|(?<=[.!؟؛])\s+/u).map(line=>line.trim()).filter(Boolean).forEach(line=>{
+      let chunk=[];for(const word of line.split(/\s+/)){const trial=[...chunk,word].join(" ");if(chunk.length&&(chunk.length>=9||trial.length>100)){phrases.push(chunk.join(" "));chunk=[];}chunk.push(word);}if(chunk.length)phrases.push(chunk.join(" "));
+    });
+    if(!phrases.length)return Array.from({length:sceneCount},()=>[]);
+    const maxCards=Math.max(1,Math.min(12,Math.floor(each/2.5)))*sceneCount;
+    let blocks=phrases;
+    if(phrases.length>maxCards)blocks=Array.from({length:maxCards},(_,i)=>phrases.slice(Math.floor(i*phrases.length/maxCards),Math.floor((i+1)*phrases.length/maxCards)).join(" "));
+    if(blocks.length<sceneCount) return Array.from({length:sceneCount},(_,i)=>[{text:blocks[Math.min(blocks.length-1,Math.floor(i*blocks.length/sceneCount))],delay:0}]);
+    return Array.from({length:sceneCount},(_,i)=>{
+      const cards=blocks.slice(Math.floor(i*blocks.length/sceneCount),Math.floor((i+1)*blocks.length/sceneCount));return cards.map((text,j)=>({text,delay:each*j/cards.length}));
+    });
+  }
+  function directCaptionReference(assets){
+    if(assets.length===1&&assets[0].analysis?.visionImage)return assets[0].analysis.visionImage;
+    try{
+      const sheet=document.createElement("canvas");sheet.width=960;sheet.height=640;const g=sheet.getContext("2d");g.fillStyle="#111827";g.fillRect(0,0,960,640);
+      const cols=assets.length>2?3:assets.length,rows=Math.ceil(assets.length/cols),cw=960/cols,ch=640/rows;
+      assets.forEach((asset,i)=>{const image=asset.image,iw=image?.naturalWidth,ih=image?.naturalHeight;if(!(iw&&ih))return;const x=(i%cols)*cw,y=Math.floor(i/cols)*ch,scale=Math.min((cw-12)/iw,(ch-36)/ih),dw=iw*scale,dh=ih*scale;g.drawImage(image,x+(cw-dw)/2,y+(ch-30-dh)/2,dw,dh);g.fillStyle="#fff";g.font="20px sans-serif";g.textAlign="center";g.fillText(String(i+1),x+cw/2,y+ch-8);});
+      const data=sheet.toDataURL("image/jpeg",.72).split(",")[1];return data&&data.length<=1500000?{mimeType:"image/jpeg",data}:null;
+    }catch(_){return null;}
+  }
+  function applyDirectCanvasScenes(assets,brief,copy){
+    const total=directCanvasDuration(brief,assets.length),each=total/assets.length,captions=directCaptionSchedule(copy?.text,assets.length,each);
+    const allowedSounds=new Set(["none","whoosh","impact","chime","sparkle","pop","click","shutter","rustle","type","notification","alert","computer","robot","network","message","glitch"]);
+    const sound=allowedSounds.has(copy?.sound)&&directCopyPreferences(brief).includeSound?copy.sound:"none";
     while(storyCards().length<assets.length){const before=storyCards().length;addStoryBtn?.click();if(storyCards().length===before)throw Error("ساخت کارت صحنه ناموفق بود.");}
     while(storyCards().length>assets.length){const before=storyCards().length;storyCards().at(-1)?.querySelector("[data-remove-story]")?.click();if(storyCards().length===before)throw Error("تنظیم کارت صحنه ناموفق بود.");}
     storyCards().forEach((card,i)=>{
       const set=(selector,value)=>{const field=card.querySelector(selector);if(field)field.value=value;};
       const gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=photoId(assets[i]);
-      set("[data-scene-content-mode]","image");set("[data-story-layout]","single");set("[data-photo-motion]","none");set("[data-scene-transition]","cut");set("[data-scene-background]","default");set("[data-scene-photo-blur]","0");
+      const timed=captions[i];card.dataset.naviDirectCaption=timed.length?"true":"false";
+      set("[data-scene-content-mode]",timed.length?"mixed":"image");set("[data-story-layout]","single");set("[data-photo-motion]","none");set("[data-scene-transition]","cut");set("[data-scene-background]","default");set("[data-scene-photo-blur]","0");
       const duration=card.querySelector("[data-story-duration]"),seconds=String(each);
       if(duration){if(duration.tagName==="SELECT"&&!Array.from(duration.options).some(option=>option.value===seconds)){const option=document.createElement("option");option.value=seconds;option.textContent=seconds+" ثانیه";duration.add(option);}duration.value=seconds;}
-      card.dataset.naviGraphicElements="[]";card.dataset.naviArtDirection="none";card.dataset.naviPhotoTreatment="natural";card.dataset.naviImageSound="none";card.dataset.naviImageSoundDelay="0";
+      card.dataset.naviGraphicElements="[]";card.dataset.naviArtDirection="none";card.dataset.naviPhotoTreatment="natural";card.dataset.naviImageSound=i===0?sound:"none";card.dataset.naviImageSoundDelay="0";card.dataset.naviImageSoundReason=i===0&&sound!=="none"?"انتخاب NAVI برای آغاز ویدئو":"";
       const frame=card.querySelector("[data-scene-frame]");if(frame)frame.checked=false;
-      card.querySelectorAll("[data-layer-text]").forEach(field=>{field.value="";});
+      const getLayers=()=>Array.from(card.querySelectorAll("[data-story-layer]"));
+      while(getLayers().length<timed.length){const before=getLayers().length;card.querySelector("[data-add-layer]")?.click();if(getLayers().length===before)throw Error("ساخت لایه نوشته ناموفق بود.");}
+      getLayers().forEach((node,j)=>{
+        const caption=timed[j],field=node.querySelector("[data-layer-text]");if(field){field.value=caption?.text||"";field.defaultValue=field.value;}
+        if(!caption)return;
+        const assign=(selector,value)=>{const el=node.querySelector(selector);if(!el)return;const v=String(value);if(el.tagName==="SELECT"&&!Array.from(el.options).some(option=>option.value===v)){const option=document.createElement("option");option.value=v;option.textContent=v;el.add(option);}el.value=v;};
+        assign("[data-layer-delay]",caption.delay);assign("[data-layer-font]","Vazirmatn");assign("[data-layer-position]","bottom");assign("[data-layer-align]","center");assign("[data-layer-motion]","none");assign("[data-layer-reveal]","none");assign("[data-layer-sound]","none");assign("[data-layer-exit]","stay");
+      });
     });
+    const persistence=$("navaVideoTextPersistence");if(persistence)persistence.value="replace";
     const format=String(brief||"");if(/(?:افقی|landscape|16\s*[:×]\s*9)/i.test(format))formatInput.value="landscape";else if(/(?:عمودی|portrait|9\s*[:×]\s*16)/i.test(format))formatInput.value="portrait";
     refreshScenePhotoOptions();resize();drawFrame(0);updateReady();saveModeState("navi");
   }
@@ -2368,8 +2427,19 @@
       stopPreview();
       for(const entry of pending){closeNaviMotionFrames(entry.asset.directMotionFrames);entry.asset.directMotionFrames=entry.frames;entry.asset.directMotionPrompt=brief;}
       pending=[];
-      applyDirectCanvasScenes(assets,brief);
-      resultStatusNavi("تصویر و فریم‌های حرکت مستقیم Canvas آماده‌اند؛ ساخت ویدئو آغاز می‌شود.");
+      const preferences=directCopyPreferences(brief),seconds=directCanvasDuration(brief,assets.length);
+      let copy={text:"",sound:"none"};
+      if(preferences.includeText||preferences.includeSound){
+        if(!engine.caption)throw Error("موتور نوشتن متن NAVI آماده نیست؛ صفحه را تازه‌سازی کن.");
+        resultStatusNavi("NAVI در حال نوشتن متن نهایی و انتخاب صدای متناسب با درخواست است…");
+        const descriptions=assets.map((asset,i)=>(i+1)+". "+String(asset.analysis?.report||asset.file?.name||"").slice(0,500)).join("\n");
+        copy=await engine.caption(brief,{seconds,sceneCount:assets.length,descriptions,vision:directCaptionReference(assets),...preferences});
+        if(!validRun())return;
+        if(!copy||typeof copy.text!=="string"||(preferences.includeText&&!copy.text.trim()))throw Error("نوشتهٔ ویدئو توسط NAVI کامل نشده است.");
+        if(!preferences.includeText)copy={...copy,text:""};
+      }
+      applyDirectCanvasScenes(assets,brief,copy);
+      resultStatusNavi("تصویر، حرکت و نوشتهٔ NAVI آماده‌اند؛ در حال ساخت فایل نهایی ویدئو…");
       naviAutoRenderPending=true;if(!renderBtn.disabled)renderBtn.click();else{naviAutoRenderPending=false;resultStatusNavi("فریم‌ها آماده‌اند؛ موتور خروجی در این مرورگر آماده نیست.");}
     }catch(error){resultStatusNavi("ساخت مستقیم Canvas ناموفق بود: "+String(error?.message||"خطای ناشناخته")+"؛ تصویر پایه و عکس‌های قبلی حفظ شدند.");}
     finally{for(const entry of pending)closeNaviMotionFrames(entry.frames);naviBaseBuildPending=false;if(button)button.disabled=false;}
@@ -2616,6 +2686,7 @@
       result.hidden=false;progress.style.width="100%";
       resize();drawFrame(0);
       say(extension==="mp4"?"ویدئوی MP4 آماده شد؛ می‌توانی آن را پخش یا دریافت کنی.":"ویدئوی روان با فرمت WebM آماده شد؛ این مرورگر تبدیل MP4 را پشتیبانی نکرد.");
+      if(renderStory.some(scene=>scene.directCanvasCaption))resultStatusNavi("ویدئوی کامل همراه با نوشته آماده و قابل دریافت است ("+extension.toUpperCase()+").");
       if(naviAutoRenderPending){naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();}
       return true;
     }catch(error){
@@ -2762,6 +2833,7 @@
         const link=$("navaVideoDownload");link.href=outputUrl;link.download="nava-multiphoto-video."+extension;link.hidden=false;
         result.hidden=false;progress.style.width="100%";
         say(extension==="mp4"?"ویدئوی MP4 آماده شد؛ می‌توانی آن را پخش یا دریافت کنی.":"تبدیل MP4 روی این گوشی انجام نشد؛ فایل WebM آماده دریافت است.");
+        if(renderStory.some(scene=>scene.directCanvasCaption))resultStatusNavi("ویدئوی کامل همراه با نوشته آماده و قابل دریافت است ("+extension.toUpperCase()+").");
         if(naviAutoRenderPending){naviAutoRenderPending=false;if(typeof window.navaVideoAssistantClose==="function")window.navaVideoAssistantClose();}
       };
       recorder.start(250);

@@ -151,6 +151,40 @@ async function requestSceneInventory(prompt,auth){
  if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI نتوانست موجودی اولیه تصویر را تحلیل کند.');
  return validateSceneInventory(data.reply);
 }
+const DIRECT_VIDEO_SOUNDS=new Set(['none','whoosh','impact','chime','sparkle','pop','click','shutter','rustle','type','notification','alert','computer','robot','network','message','glitch']);
+function validateDirectVideoCopy(raw,includeText=true,includeSound=true){
+ if(typeof raw!=='string'||raw.length>7000)throw Error('متن ویدئو از NAVI قابل دریافت نیست.');
+ const clean=raw.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:text|txt|plaintext|markdown)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
+ if(!clean||/^\s*[\[{<]/.test(clean)||/\x60{3}|<\/?(?:script|iframe|html|svg|img)\b/i.test(clean))throw Error('NAVI باید نوشتهٔ ساده تحویل بدهد، نه کد یا طرح صحنه.');
+ let sound='none';const lines=clean.split(/\r?\n/);const cue=lines[0].match(/^(?:صدا|افکت صوتی|sound)\s*[:：]\s*([a-z-]+)\s*$/i);
+ if(cue){const choice=cue[1].toLowerCase();if(DIRECT_VIDEO_SOUNDS.has(choice)&&includeSound)sound=choice;lines.shift();}
+ const text=lines.map(line=>line.replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,'').replace(/^\s*(?:متن(?: روی ویدئو| ویدئو| پیشنهادی)?|نوشته)\s*[:：]\s*/i,'').replace(/^\s*#{1,6}\s+/,'').replace(/\*\*([^*]+)\*\*/g,'$1').trim()).filter(Boolean).join('\n');
+ if(includeText&&!text)throw Error('NAVI نوشتهٔ قابل نمایش برای ویدئو تولید نکرد.');
+ return {text:includeText?text:'',sound};
+}
+async function requestDirectVideoCopy(brief,options,auth){
+ const {seconds,sceneCount,descriptions,vision,includeText=true,includeSound=true}=options||{};
+ const words=Math.max(2,Math.min(500,Math.floor((Number(seconds)||8)*2.1)));
+ const message=[
+  'NAVI — VIDEO CAPTION COPY ONLY. تو نویسندهٔ متن روی ویدئو هستی، نه طراح طرح صحنه. خروجی تو مستقیماً به‌صورت نوشتهٔ قابل خواندن روی فریم‌های Canvas نمایش داده می‌شود. هیچ JSON، کد، طرح صحنه، Markdown، توضیح دربارهٔ تولید، زمان‌بندی یا نام فیلد دیگری تحویل نده.',
+  'درخواست کامل کاربر را واقعاً پاسخ بده؛ موضوع، ترتیب مراحل، نتیجه و جزئیات لازم را متناسب با مدت ویدئو پوشش بده. فقط متن نهاییِ مورد نیاز مخاطب را بنویس، نه تکرار دستور کاربر یا وعدهٔ ساخت ویدئو. زبان صریحاً خواسته‌شده را رعایت کن؛ اگر کاربر متن دقیق داده، عین آن را حفظ کن. اگر موضوع آموزشی است، دستورهای کاربردی کوتاه و درست بنویس؛ اگر موضوع نمایشی یا تبلیغاتی است، عنوان و جمله‌های مرتبط با همان تصویر و کنش بنویس.',
+  'مدت کل '+String(seconds)+' ثانیه و تعداد تصاویر/صحنه‌ها '+String(sceneCount)+' است. '+(includeText?'متن را در عبارت‌های کوتاه و پیوسته به ترتیب صحنه‌ها بنویس؛ مجموع ترجیحاً حداکثر '+words+' واژه، هر سطر حدود ۳ تا ۸ واژه، بدون شماره‌گذاری اجباری.':'کاربر نوشته نمی‌خواهد؛ هیچ متن روی تصویر تولید نکن.'),
+  includeSound?'اگر یک افکت صوتی مناسب آغاز ویدئو وجود دارد خط نخست را دقیقاً به شکل صدا: chime بنویس، با یکی از گزینه‌های '+[...DIRECT_VIDEO_SOUNDS].join('، ')+'؛ برای سکوت گزینه none. سپس فقط متن نهایی روی ویدئو را بیاور.':'کاربر افکت صوتی نمی‌خواهد؛ هیچ افکتی پیشنهاد نکن.',
+  'شرح تصاویر به ترتیب: '+String(descriptions||'').slice(0,3200),
+  'درخواست اصلی: '+String(brief||'').slice(0,3000)
+ ].join('\n');
+ const payload={message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
+ if(vision&&/^(?:image\/jpeg|image\/png|image\/webp)$/.test(vision.mimeType)&&typeof vision.data==='string'&&vision.data.length<=1500000)payload.image={mimeType:vision.mimeType,data:vision.data};
+ const call=async(retry=false)=>{
+  const body=retry?{...payload,message:message+'\nپاسخ قبل قابل نمایش نبود. فقط متن سادهٔ نهایی را بنویس؛ بدون JSON، کد یا حصار قالب‌بندی.'}:payload;
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(body)});
+  let data;try{data=await response.json()}catch(_){throw Error('پاسخ متن NAVI قابل خواندن نیست.');}
+  if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
+  if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'نوشتن متن ویدئو ناموفق بود.');
+  try{return validateDirectVideoCopy(data.reply,includeText,includeSound);}catch(error){if(!retry)return call(true);throw error;}
+ };
+ return call();
+}
 function initialCanvasInstruction(prompt,inventory=''){
  return [
   'NAVI — FIRST FRAME DIRECT CANVAS: فقط کد اجرایی JavaScript خام برای رسم یک تصویر ثابت کامل روی Canvas 2D با اندازه 1000×1000 تولید کن. بدون JSON، schema، نقشه، Markdown، HTML یا متن توضیحی. فقط بدنه کد؛ ctx، canvas، width و height از قبل آماده‌اند.',
@@ -300,6 +334,10 @@ if(embeddedVideoMode)window.NavaFirstFrameLab=Object.freeze({
   const base=await generateBaseImage(prompt,onStatus);
   const blob=await new Promise((resolve,reject)=>base.candidate.toBlob(value=>value?resolve(value):reject(Error('تصویر طراحی‌شده به PNG تبدیل نشد.')),'image/png'));
   return {blob,inventory:base.inventory,visionImage:referenceJpeg(base.candidate),baseCode:base.code,motionRegions:motionRegionsForPrompt(base.prompt,base.human)};
+ },
+ async caption(brief,options){
+  const auth=token();if(!auth)throw Error('نشست ورود نوا معتبر نیست؛ ابتدا وارد حساب شو.');
+  return requestDirectVideoCopy(brief,options,auth);
  },
  async animate(prompt,source,options={},onStatus=()=>{}){
   const auth=token();if(!auth)throw Error('نشست ورود نوا معتبر نیست؛ ابتدا وارد حساب شو.');

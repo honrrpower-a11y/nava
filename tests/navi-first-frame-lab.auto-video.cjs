@@ -11,9 +11,9 @@ const mainHandler=video.slice(video.indexOf('  $("navaVideoAskNavi")?.addEventLi
 const png=new Blob([new Uint8Array(64)],{type:'image/png'}),vision={mimeType:'image/jpeg',data:'AA=='};
 const brief='آشپز زن در حال پخت نیمرو';
 const rasterFrames=()=>Array.from({length:25},(_,i)=>({width:640,height:640,i,closed:false,close(){this.closed=true;}}));
-function createStudio({initial=[],request=brief,generate,animate}={}){
- const calls=[],motions=[],requests=[],revoked=[],status=[],applied=[],renders=[];
- const fixture={initial,request,calls,motions,requests,revoked,status,applied,renders,engine:{generate:generate||async function(prompt,report){calls.push(prompt);report('drawing');return {blob:png,inventory:'آشپز، اجاق و ماهیتابه',visionImage:vision,baseCode:'ctx.fillRect(0,0,1000,1000);',motionRegions:[]};},animate:animate||async function(prompt,file,options){motions.push({prompt,file,options});return rasterFrames();}}};
+function createStudio({initial=[],request=brief,generate,animate,caption}={}){
+ const calls=[],motions=[],copies=[],requests=[],revoked=[],status=[],applied=[],renders=[];
+ const fixture={initial,request,calls,motions,copies,requests,revoked,status,applied,renders,engine:{generate:generate||async function(prompt,report){calls.push(prompt);report('drawing');return {blob:png,inventory:'آشپز، اجاق و ماهیتابه',visionImage:vision,baseCode:'ctx.fillRect(0,0,1000,1000);',motionRegions:[]};},animate:animate||async function(prompt,file,options){motions.push({prompt,file,options});return rasterFrames();},caption:caption||async function(prompt,options){copies.push({prompt,options});return {text:"تخم‌مرغ را در ماهیتابه بریزید.\nبگذارید بپزد.",sound:"chime"};}}};
  const code=`
  let scenes=fixture.initial,naviBaseBuildPending=false,smartAutoBuild=false,naviGraphicTestMode=false,recording=false,naviAutoRenderPending=false,naviAnalysisRun=0,naviVideoAnalysisReady=!!scenes.length,naviVisionImages=[];
  let handler;const briefInput={value:fixture.request},result={textContent:""},button={disabled:false,addEventListener(type,fn){handler=fn;}},label={};
@@ -26,7 +26,7 @@ function createStudio({initial=[],request=brief,generate,animate}={}){
  const disposeNaviAsset=asset=>{closeNaviMotionFrames(asset.directMotionFrames);URL.revokeObjectURL(asset.url);};
  class Image{set src(value){this.naturalWidth=1000;this.naturalHeight=1000;queueMicrotask(()=>this.onload());}}
  const window={navaVideoNaviRequest:request=>{fixture.requests.push(request);return true;}};
- const applyDirectCanvasScenes=(assets,brief)=>fixture.applied.push({assets,brief,duration:directCanvasDuration(brief,assets.length)});
+ const applyDirectCanvasScenes=(assets,brief,copy)=>fixture.applied.push({assets,brief,copy,timed:directCaptionSchedule(copy.text,assets.length,directCanvasDuration(brief,assets.length)/assets.length),duration:directCanvasDuration(brief,assets.length)});
  const renderBtn={disabled:false,click:()=>fixture.renders.push(true)};
  `+engineHelpers+durationHelper+mainHandler+`
  return {run:()=>handler({currentTarget:button}),scenes:()=>scenes,result,button,label,changeScenes:value=>{scenes=value;},changeBrief:value=>{briefInput.value=value;}};
@@ -36,7 +36,7 @@ function createStudio({initial=[],request=brief,generate,animate}={}){
 test('main button generates base and direct Canvas animation then renders without scene-plan JSON',async()=>{
  const studio=createStudio({request:brief+' ۸ ثانیه'});await studio.run();
  assert.equal(studio.calls.length,1);assert.equal(studio.motions.length,1);assert.equal(studio.requests.length,0);assert.equal(studio.renders.length,1);
- const asset=studio.scenes()[0];assert.equal(asset.generatedByNavi,true);assert.equal(asset.file.type,'image/png');assert.equal(asset.directMotionFrames.length,25);assert.equal(studio.applied[0].duration,8);
+ const asset=studio.scenes()[0];assert.equal(asset.generatedByNavi,true);assert.equal(asset.file.type,'image/png');assert.equal(asset.directMotionFrames.length,25);assert.equal(studio.applied[0].duration,8);assert.equal(studio.copies.length,1);assert.equal(studio.copies[0].options.seconds,8);assert.equal(studio.copies[0].options.vision,vision);assert.equal(studio.applied[0].copy.sound,"chime");assert.deepEqual(studio.applied[0].timed,[[{text:"تخم‌مرغ را در ماهیتابه بریزید.",delay:0},{text:"بگذارید بپزد.",delay:4}]]);
  assert.equal(studio.motions[0].options.baseCode,'ctx.fillRect(0,0,1000,1000);');assert.equal(studio.button.disabled,false);
  assert.doesNotMatch(mainHandler,/videoPlan|navaVideoNaviRequest|buildNaviScenePlan|JSON\.parse/);
 });
@@ -80,4 +80,29 @@ test('lab embedded API shares sandbox drawing and uses the existing locked motio
  const result=await api.generate(brief,()=>{});assert.deepEqual(requests,[[brief,'session'],[brief,'session',inventory]]);assert.equal(renderArgs[1],candidate);assert.equal(result.blob,png);
  const frames=await api.animate(brief,png,{baseCode:result.baseCode,motionRegions:result.motionRegions});assert.equal(frames.length,25);assert.equal(motionArgs[1],candidate);assert.equal(motionArgs[0],'ctx.fillRect(progress,0,100,100);');
  assert.match(lab,/await generateBaseImage\(prompt,setStatus\)/);assert.match(video,/ctx\.drawImage\(frame,x\+\(bw-dw\)\/2/);
+});
+
+test('plain text request respects explicit silent and text-free choice',async()=>{
+ const studio=createStudio({request:brief+' بدون نوشته و بدون صدا'});await studio.run();
+ assert.equal(studio.copies.length,0);assert.deepEqual(studio.applied[0].copy,{text:'',sound:'none'});assert.equal(studio.renders.length,1);
+});
+test('failed or stale caption does not silently export incomplete video; motion stays available',async()=>{
+ const invalid=createStudio({caption:async()=>({text:'',sound:'none'})});await invalid.run();assert.equal(invalid.renders.length,0);assert.equal(invalid.scenes()[0].directMotionFrames.length,25);
+ let finish,started;const began=new Promise(resolve=>started=resolve);const changed=createStudio({caption:()=>{started();return new Promise(resolve=>finish=resolve);}});const run=changed.run();await began;changed.changeBrief('درخواست جدید');finish({text:'متن قبلی',sound:'none'});await run;assert.equal(changed.renders.length,0);
+});
+test('NAVI authors real copy using ordinary text; rejects structured responses, never executes them',async()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ let calls=[];const reply=['{"caption":"bad"}','صدا: chime\nآماده‌سازی غذا\nروغن را گرم کنید'];
+ const {validateDirectVideoCopy,requestDirectVideoCopy}=new Function('fetch','API',code+';return {validateDirectVideoCopy,requestDirectVideoCopy};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:reply.shift()})};},'/api');
+ const copy=await requestDirectVideoCopy(brief,{seconds:8,sceneCount:1,descriptions:'عکس ماهیتابه',vision},'private-session');
+ assert.deepEqual(copy,{text:'آماده‌سازی غذا\nروغن را گرم کنید',sound:'chime'});assert.equal(calls.length,2);
+ for(const body of calls){assert.equal(body.canvasCode,false);assert.equal(body.videoPlan,undefined);assert.equal(body.isolatedContext,true);assert.equal(body.saveToMemory,false);assert.equal(body.image.data,vision.data);assert.ok(body.message.includes(brief));assert.ok(!JSON.stringify(body).includes('private-session'));}
+ assert.throws(()=>validateDirectVideoCopy('<script>alert(1)</script>'));assert.equal(validateDirectVideoCopy('صدا: unknown\nسلام').sound,'none');assert.equal(validateDirectVideoCopy('صدا: chime\nسلام',true,false).sound,'none');
+});
+test('trusted Canvas draws timed Persian captions rather than running model text',()=>{
+ const source=video.slice(video.indexOf('  function drawDirectCanvasCaption('),video.indexOf('  function drawFrame('));
+ const draw=new Function('resolveVideoLayerFont',source+';return drawDirectCanvasCaption;')(()=> 'sans-serif');
+ const texts=[];let saves=0;const g={save(){saves++},restore(){saves--},measureText(t){return {width:t.length*10}},beginPath(){},rect(){},fill(){},fillText(t){texts.push([t,this.direction]);}};
+ const scene={layers:[{text:'آماده‌سازی غذا',delay:0},{text:'غذا آماده است',delay:4}]};
+ draw(g,640,640,scene,1);draw(g,640,640,scene,5);assert.deepEqual(texts,[['آماده‌سازی غذا','rtl'],['غذا آماده است','rtl']]);assert.equal(saves,0);
 });
