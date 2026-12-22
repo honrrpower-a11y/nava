@@ -71,7 +71,7 @@ test('mechanic character has a stable side-facing placement and semantic arm-onl
 test('human scene instruction delegates exactly one explicit actor placement to the shared character engine',()=>{
  const prompt=initialCanvasInstruction('آشپز در حال درست کردن نیمرو');
  for(const phrase of ['Character & Whiteboard','placeSceneActor("navi-human-1")','دقیقاً یک دستور اجرایی','پیش از رسم اجاق'])assert.ok(prompt.includes(phrase),phrase);
- assert.equal([...prompt.matchAll(/placeSceneActor\\("navi-human-1"\\)/g)].length,1);
+ assert.equal([...prompt.matchAll(/placeSceneActor\("navi-human-1"\)/g)].length,1);
 });
 test('missing actor placement triggers one targeted regeneration and preserves sandbox validation',async()=>{
  const {renderBaseWithActorPlacementRetry}=api();let renders=0,repairs=0;
