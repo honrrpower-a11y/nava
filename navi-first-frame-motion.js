@@ -7,7 +7,7 @@
 (function(root){
 'use strict';
 const SIZE=1000,PREVIEW_SIZE=640,FRAME_COUNT=24,MAX_FRAME_COUNT=540,DURATION_MS=4000;
-const MAX_CHANGE=.35,MAX_SEMANTIC_CHANGE=.05,MIN_CHANGE=.0008,MIN_TRANSITION=.0004;
+const MAX_CHANGE=.35,MAX_SEMANTIC_CHANGE=.05,MIN_CHANGE=.0008,MIN_TRANSITION=.00008; // Accept small continuous movement between samples while retaining a visible cumulative-change floor.
 function motionWorker(){
  'use strict';
  const transmit=self.postMessage.bind(self);
