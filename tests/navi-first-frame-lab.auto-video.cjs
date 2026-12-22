@@ -240,3 +240,12 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
  assert.throws(()=>validateDirectTimeline('2 | برش | '+shots[0].description+' | '+shots[0].caption),/مدت حرکت/);
  assert.doesNotMatch(requests[0].message,/۱ تا ۴ ثانیه|حداکثر ۴ ثانیه/);
 });
+
+test('motion validator accepts gradual per-sample movement but still requires visible cumulative motion',()=>{
+ const motion=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
+ const labSource=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
+ assert.match(motion,/MIN_CHANGE=\.0008,MIN_TRANSITION=\.00008/);
+ assert.match(motion,/maxDelta<MIN_CHANGE\|\|transitions<4/);
+ assert.match(labSource,/navi-first-frame-motion\.js\?v=5/);
+ assert.match(labSource,/حرکت میکروسکوپی، لرزش یک‌پیکسلی یا تغییر صرفاً رنگی کافی نیست/);
+});
