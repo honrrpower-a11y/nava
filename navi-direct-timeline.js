@@ -26,7 +26,7 @@
  function parseSeconds(value){
   if(typeof value==="number")return value;
   const text=cleanText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".");
-  const match=text.match(/(?:^|\s)(\d{1,3}(?:\.\d{1,2})?)(?:\s*(?:ثانیه|seconds?|secs?|sec|s))?\s*$/i);
+  const match=text.match(/(?:^|[:：=]\s*|\s)(\d{1,3}(?:\.\d{1,2})?)(?:\s*(?:ثانیه|seconds?|secs?|sec|s))?\s*$/i);
   return match?Number(match[1]):NaN;
  }
  function parseMode(value){
