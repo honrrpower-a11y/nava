@@ -14,7 +14,7 @@ const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
 test('page script parses and loads the original still-image sandbox plus isolated motion lab',()=>{
  new Function(main);
- assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=2']);
+ assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=3']);
 });
 test('NAVI analyzes a request-specific inventory before drawing',async()=>{
  const inventory='موضوع و سوژه اصلی: لوازم سیاه‌قلم\\nفهرست کامل اقلام ضروری: مدادهای زغالی، کاغذ، پاک‌کن خمیری، محوکن، تراش\\nمحیط و سطوح: میز طراحی\\nچیدمان و روابط مکانی: همه اقلام مرتب روی میز\\nوضعیت آغازین: ابزارها آماده استفاده\\nموارد ممنوع: لیمو، خودرو و انسان نامرتبط';

@@ -1591,7 +1591,7 @@
     if(story.length){let cursor=0;for(let i=0;i<story.length;i++){const item=story[i];if(seconds<cursor+item.duration){activeStory=item;activeStoryIndex=i;storyLocal=seconds-cursor;break;}cursor+=item.duration;}if(!activeStory){activeStory=story[story.length-1];activeStoryIndex=story.length-1;storyLocal=activeStory.duration;}}
     const activeImages=story.length?(activeStory?(activeStory.contentMode==="text"?[]:(activeStory.imageIds?.length?activeStory.imageIds.map(id=>scenes.find(scene=>photoId(scene)===id)).filter(Boolean):(activeStory.imageIndex>=0?[scenes[activeStory.imageIndex]].filter(Boolean):[]))):[]):(hasImages?[scenes[index]]:[]);
     ctx.fillStyle="#050912";ctx.fillRect(0,0,w,h);if(bookTestMode){drawWolfTestFrame(w,h);return;}
-    const drawImageCover=(img,x,y,bw,bh,progress=local,layerIndex=0,blur=0)=>{const iw=img.naturalWidth,ih=img.naturalHeight;const directAsset=scenes.find(item=>item.image===img),frames=directAsset?.directMotionFrames;if(frames?.length){const frame=frames[Math.max(0,Math.min(frames.length-1,Math.round(Math.max(0,Math.min(1,progress))*(frames.length-1))))];const fit=Math.min(bw/frame.width,bh/frame.height),dw=frame.width*fit,dh=frame.height*fit;ctx.drawImage(frame,x+(bw-dw)/2,y+(bh-dh)/2,dw,dh);return;}const generated=directAsset?.generatedByNavi===true;if(generated){const p=Math.max(0,Math.min(1,progress)),motion=activeStory?.photoMotion||"none",fit=Math.min(bw/iw,bh/ih),scale=fit*(motion==="none"?1:motion==="slow-pull"?1-.035*p:.965+.035*p),dw=iw*scale,dh=ih*scale;ctx.drawImage(img,x+(bw-dw)/2,y+(bh-dh)/2,dw,dh);return;}const modes=["slow-zoom","pan-left","pan-right","slow-pull","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax"],requestedMode=story.length?(activeStory?.photoMotion||modes[(activeStoryIndex*3+layerIndex*2)%modes.length]):modes[(index*3+layerIndex*2)%modes.length],sourceScene=scenes.find(item=>item.image===img),mode=requestedMode==="depth-parallax"&&!sourceScene?.depthMap?"slow-zoom":requestedMode,p=Math.max(0,Math.min(1,progress)),ease=p*p*(3-2*p),base=Math.max(bw/iw,bh/ih);let zoom=mode==="none"?1:mode==="slow-pull"?1.035:mode==="pan-left"||mode==="pan-right"?1.055:1.06;const scale=base*(mode==="slow-pull"?1.06-.06*ease:1+(zoom-1)*ease),dw=iw*scale,dh=ih*scale;let dx=0,dy=0;if(mode==="slow-zoom"||mode==="cinematic-depth"){dx=Math.sin(p*Math.PI*.5)*bw*.012;dy=-ease*bh*.018;}else if(mode==="pan-left"){dx=(.5-ease)*bw*.035;dy=-ease*bh*.008;}else if(mode==="pan-right"){dx=(ease-.5)*bw*.035;dy=ease*bh*.008;}else if(mode==="slow-pull"||mode==="ken-burns"){dx=(.5-p)*bw*.035;dy=(p-.5)*bh*.025;}else if(mode==="pan-up"){dx=Math.sin(p*Math.PI)*bw*.012;dy=(.5-ease)*bh*.055;}else if(mode==="pan-down"){dx=-Math.sin(p*Math.PI)*bw*.012;dy=(ease-.5)*bh*.055;}else if(mode==="diagonal-in"){dx=(.5-ease)*bw*.035;dy=(.5-ease)*bh*.035;}else if(mode==="diagonal-out"){dx=(ease-.5)*bw*.035;dy=(ease-.5)*bh*.035;}const focus=imageCompositionFocus(img),textLayer=(activeStory?.layers||[]).find(layer=>String(layer.text||"").trim()),textPosition=textLayer?.position||"bottom",textAlign=textLayer?.align||"center",targetX=textAlign==="right"?.38:textAlign==="left"?.62:.5,targetY=textPosition==="top"?.62:textPosition==="bottom"?.40:.5,baseX=(bw-dw)/2,baseY=(bh-dh)/2,focusX=Math.max(bw-dw,Math.min(0,targetX*bw-focus.x*dw)),focusY=Math.max(bh-dh,Math.min(0,targetY*bh-focus.y*dh));dx+=focusX-baseX;dy+=focusY-baseY;ctx.save();ctx.beginPath();ctx.rect(x,y,bw,bh);ctx.clip();const treatment=story.length?(activeStory?.photoTreatment||"natural"):"natural",treatmentFilter=({cinematic:"saturate(1.08) contrast(1.12)",monochrome:"grayscale(1) contrast(1.08)",warm:"sepia(.22) saturate(1.12)",cool:"saturate(.9) hue-rotate(8deg)",vivid:"saturate(1.28) contrast(1.06)",muted:"saturate(.72) contrast(1.03)"})[treatment]||"",blurFilter=blur>0?"blur("+Math.min(24,blur)*sf+"px)":"";ctx.filter=[treatmentFilter,blurFilter].filter(Boolean).join(" ")||"none";const depthFrame=mode==="depth-parallax"&&depthMotionModule&&sourceScene?.depthMap?depthMotionModule.renderDepthParallax(img,sourceScene.depthMap,p):null;ctx.drawImage(depthFrame||img,x+(bw-dw)/2+dx,y+(bh-dh)/2+dy,dw,dh);ctx.filter="none";ctx.restore();};
+    const drawImageCover=(img,x,y,bw,bh,progress=local,layerIndex=0,blur=0)=>{const iw=img.naturalWidth,ih=img.naturalHeight;const directAsset=scenes.find(item=>item.image===img),frames=directAsset?.directMotionFrames;if(frames?.length){const frame=frames[directMotionFrameIndex(frames.length,progress,activeStory?.duration||per,directAsset.directMotionSeconds)];const fit=Math.min(bw/frame.width,bh/frame.height),dw=frame.width*fit,dh=frame.height*fit;ctx.drawImage(frame,x+(bw-dw)/2,y+(bh-dh)/2,dw,dh);return;}const generated=directAsset?.generatedByNavi===true;if(generated){const p=Math.max(0,Math.min(1,progress)),motion=activeStory?.photoMotion||"none",fit=Math.min(bw/iw,bh/ih),scale=fit*(motion==="none"?1:motion==="slow-pull"?1-.035*p:.965+.035*p),dw=iw*scale,dh=ih*scale;ctx.drawImage(img,x+(bw-dw)/2,y+(bh-dh)/2,dw,dh);return;}const modes=["slow-zoom","pan-left","pan-right","slow-pull","pan-up","pan-down","diagonal-in","diagonal-out","depth-parallax"],requestedMode=story.length?(activeStory?.photoMotion||modes[(activeStoryIndex*3+layerIndex*2)%modes.length]):modes[(index*3+layerIndex*2)%modes.length],sourceScene=scenes.find(item=>item.image===img),mode=requestedMode==="depth-parallax"&&!sourceScene?.depthMap?"slow-zoom":requestedMode,p=Math.max(0,Math.min(1,progress)),ease=p*p*(3-2*p),base=Math.max(bw/iw,bh/ih);let zoom=mode==="none"?1:mode==="slow-pull"?1.035:mode==="pan-left"||mode==="pan-right"?1.055:1.06;const scale=base*(mode==="slow-pull"?1.06-.06*ease:1+(zoom-1)*ease),dw=iw*scale,dh=ih*scale;let dx=0,dy=0;if(mode==="slow-zoom"||mode==="cinematic-depth"){dx=Math.sin(p*Math.PI*.5)*bw*.012;dy=-ease*bh*.018;}else if(mode==="pan-left"){dx=(.5-ease)*bw*.035;dy=-ease*bh*.008;}else if(mode==="pan-right"){dx=(ease-.5)*bw*.035;dy=ease*bh*.008;}else if(mode==="slow-pull"||mode==="ken-burns"){dx=(.5-p)*bw*.035;dy=(p-.5)*bh*.025;}else if(mode==="pan-up"){dx=Math.sin(p*Math.PI)*bw*.012;dy=(.5-ease)*bh*.055;}else if(mode==="pan-down"){dx=-Math.sin(p*Math.PI)*bw*.012;dy=(ease-.5)*bh*.055;}else if(mode==="diagonal-in"){dx=(.5-ease)*bw*.035;dy=(.5-ease)*bh*.035;}else if(mode==="diagonal-out"){dx=(ease-.5)*bw*.035;dy=(ease-.5)*bh*.035;}const focus=imageCompositionFocus(img),textLayer=(activeStory?.layers||[]).find(layer=>String(layer.text||"").trim()),textPosition=textLayer?.position||"bottom",textAlign=textLayer?.align||"center",targetX=textAlign==="right"?.38:textAlign==="left"?.62:.5,targetY=textPosition==="top"?.62:textPosition==="bottom"?.40:.5,baseX=(bw-dw)/2,baseY=(bh-dh)/2,focusX=Math.max(bw-dw,Math.min(0,targetX*bw-focus.x*dw)),focusY=Math.max(bh-dh,Math.min(0,targetY*bh-focus.y*dh));dx+=focusX-baseX;dy+=focusY-baseY;ctx.save();ctx.beginPath();ctx.rect(x,y,bw,bh);ctx.clip();const treatment=story.length?(activeStory?.photoTreatment||"natural"):"natural",treatmentFilter=({cinematic:"saturate(1.08) contrast(1.12)",monochrome:"grayscale(1) contrast(1.08)",warm:"sepia(.22) saturate(1.12)",cool:"saturate(.9) hue-rotate(8deg)",vivid:"saturate(1.28) contrast(1.06)",muted:"saturate(.72) contrast(1.03)"})[treatment]||"",blurFilter=blur>0?"blur("+Math.min(24,blur)*sf+"px)":"";ctx.filter=[treatmentFilter,blurFilter].filter(Boolean).join(" ")||"none";const depthFrame=mode==="depth-parallax"&&depthMotionModule&&sourceScene?.depthMap?depthMotionModule.renderDepthParallax(img,sourceScene.depthMap,p):null;ctx.drawImage(depthFrame||img,x+(bw-dw)/2+dx,y+(bh-dh)/2+dy,dw,dh);ctx.filter="none";ctx.restore();};
     const allUsableImages=activeImages.map(item=>item?.image).filter(img=>img?.complete&&img.naturalWidth>0&&img.naturalHeight>0);const usableImages=story.length&&activeStory?.transition==="page-turn"?allUsableImages.slice(0,1):allUsableImages;
     if(usableImages.length){
       const requestedLayout=story.length?(activeStory?.layout||"single"):"single";let sceneLayout=story.length&&activeStory?.transition==="page-turn"?"single":requestedLayout;if(usableImages.length===1&&["top-bottom","diagonal-pair"].includes(sceneLayout))sceneLayout="single";else if(usableImages.length===2){if(["triptych","grid"].includes(sceneLayout))sceneLayout="top-bottom";else if(["diagonal","hero-stack","polaroid","free"].includes(sceneLayout))sceneLayout="diagonal-pair";}const photoScale=story.length?(activeStory?.photoScale||1):1,photoY=story.length?(activeStory?.photoY||.28):.28,photoSpread=story.length?(activeStory?.photoSpread||1):1;
@@ -2104,13 +2104,13 @@
   }
   function normalizeDirectTimeline(brief,timeline,photoCount){
     const requested=directRequestedDuration(brief),preferences=directCopyPreferences(brief),shots=timeline?.shots;
-    const minimum=Math.max(photoCount||1,requested!=null&&requested<=10?1:requested!=null&&requested<=18?2:requested!=null?Math.min(12,Math.max(3,Math.ceil(requested/18))):3);
+    const minimum=Math.max(photoCount||1,requested!=null&&requested<=10?1:requested!=null&&requested<=18?2:requested!=null?Math.min(12,Math.max(3,Math.ceil(requested/18))):1);
     if(!Array.isArray(shots)||shots.length<minimum||shots.length>12)throw Error("روایت NAVI هنوز همه مراحل لازم را ندارد.");
     for(const shot of shots){
       if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<1||shot.seconds>30||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>220||(preferences.includeText&&!shot.caption.trim()))throw Error("یکی از مراحل روایت NAVI کامل نشده است.");
     }
     const weights=shots.map(shot=>shot.seconds),sum=weights.reduce((a,b)=>a+b,0),total=directCanvasDuration(brief,shots.length,weights);
-    if(requested==null&&(sum<18||sum>150))throw Error("مدت پیشنهادی NAVI برای روایت کامل معتبر نیست.");
+    if(requested==null&&sum>150)throw Error("مدت پیشنهادی NAVI برای روایت کامل معتبر نیست.");
     // Quantize at 10ms; distribute the remainder so no requested seconds are lost.
     const ticks=Math.round(total*100),remaining=ticks-10*shots.length;
     if(remaining<0)throw Error("مدت درخواستی برای تعداد مراحل کافی نیست.");
@@ -2118,9 +2118,22 @@
     const adjusted=shots.map((shot,i)=>{
       const next=i===shots.length-1?remaining:Math.round(remaining*weights.slice(0,i+1).reduce((a,b)=>a+b,0)/sum);
       const seconds=requested==null?Math.round(shot.seconds*100)/100:(10+next-allocated)/100;allocated=next;
-      return {...shot,seconds,mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:""};
+      return {...shot,seconds,motionSeconds:Math.min(seconds,shot.seconds),mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:""};
     });
     return {shots:adjusted,seconds:ticks/100,sound:preferences.includeSound?timeline.sound:"none"};
+  }
+  // Sample at the normal export cadence for short actions, within a fixed
+  // isolated-worker budget; long user-selected display time never slows motion.
+  function directMotionFrameCount(seconds){return Math.max(12,Math.min(72,Math.ceil(seconds*18)));}
+  function directMotionFrameIndex(count,progress,sceneSeconds,motionSeconds){
+    const fraction=Math.max(0,Math.min(1,progress));
+    const time=Number(motionSeconds),sceneTime=Number(sceneSeconds);
+    const p=time>0&&sceneTime>0?Math.min(1,fraction*sceneTime/Math.min(time,sceneTime)):fraction;
+    return Math.round(p*(count-1));
+  }
+  function directMotionStorageSize(shots){
+    const count=shots.reduce((n,shot)=>n+directMotionFrameCount(shot.motionSeconds)+1,0);
+    return Math.max(144,Math.min(640,Math.floor(Math.sqrt(72*1024*1024/(4*count)))));
   }
   async function createDirectShotAsset(blob,brief,index,details={}){
     if(!blob||blob.type!=="image/png"||blob.size<24||blob.size>8*1024*1024)throw Error("تصویر مرحله ناقص یا بیش از اندازه است.");
@@ -2464,7 +2477,7 @@
       const descriptions=photos.map((asset,i)=>(i+1)+". "+String(asset.analysis?.report||asset.file?.name||"").slice(0,400)).join("\n");
       const timeline=await engine.timeline(brief,{requestedSeconds,photoCount:photos.length,descriptions,vision:photos.length?directCaptionReference(photos):null,...preferences});
       if(!validRun())return;
-      const copy=normalizeDirectTimeline(brief,timeline,photos.length),shots=copy.shots;
+      const copy=normalizeDirectTimeline(brief,timeline,photos.length),shots=copy.shots,storageSize=directMotionStorageSize(shots);
       resultStatusNavi("روایت کامل: "+shots.length+" مرحله، "+copy.seconds+" ثانیه؛ ساخت صحنه‌ها آغاز شد…");
       for(let i=0;i<shots.length;i++){
         if(!validRun())return;
@@ -2489,11 +2502,11 @@
         assets.push(asset);previousPhoto=choice.photoIndex;tail=null;
         if(asset.animated)continue;
         status("در حال ساخت کل کنش همین مرحله…");
-        let frames;
+        const frameCount=directMotionFrameCount(shot.motionSeconds);let frames;
         for(let attempt=0;attempt<2;attempt++){
           try{
-            frames=await engine.animate(shot.description,asset.file,{baseCode:asset.baseCode||"",motionRegions:asset.motionRegions||[],shotMode:true,seconds:shot.seconds,retryMotion:attempt===1},status);
-            if(!Array.isArray(frames)||frames.length!==25||frames.some(frame=>!frame||frame.width!==640||frame.height!==640)){closeNaviMotionFrames(frames);frames=null;throw Error("فریم‌های حرکت مرحله معتبر نیستند.");}
+            frames=await engine.animate(shot.description,asset.file,{baseCode:asset.baseCode||"",motionRegions:asset.motionRegions||[],shotMode:true,seconds:shot.motionSeconds,frameCount,retryMotion:attempt===1},status);
+            if(!Array.isArray(frames)||frames.length!==frameCount+1||frames.some(frame=>!frame||frame.width!==640||frame.height!==640)){closeNaviMotionFrames(frames);frames=null;throw Error("فریم‌های حرکت مرحله معتبر نیستند.");}
             break;
           }catch(error){if(attempt||!validRun()||/نشست ورود|وارد نوا/i.test(String(error?.message)))throw error;status("حرکت این مرحله نیاز به اصلاح دارد؛ تلاش ایمن دوباره…");}
         }
@@ -2504,14 +2517,14 @@
           if(!validRun()){closeNaviMotionFrames(frames);return;}
           // Bound raster memory on phones. Every phase is independently animated;
           // only the stored preview/export bitmaps are downsized, not the actual tail reference.
-          const count=shots.length,size=count>9?256:count>5?288:count>2?360:count>1?480:640;
+          const size=storageSize;
           if(size<640&&typeof createImageBitmap==="function"){
             const prepared=[];
-            try{for(const frame of frames)prepared.push(await createImageBitmap(frame,{resizeWidth:size,resizeHeight:size,resizeQuality:"high"}));}
+            try{for(const frame of frames){prepared.push(await createImageBitmap(frame,{resizeWidth:size,resizeHeight:size,resizeQuality:"high"}));frame.close();}}
             catch(error){closeNaviMotionFrames(prepared);throw error;}
             closeNaviMotionFrames(frames);frames=prepared;
           }
-          pending.push({asset,frames});
+          pending.push({asset,frames,motionSeconds:shot.motionSeconds});
         }catch(error){closeNaviMotionFrames(frames);throw error;}
         if(!validRun())return;
       }
@@ -2519,14 +2532,14 @@
       // Do not publish a teaser or overwrite existing photos if any stage failed.
       // Commit only once every stage and its real motion are ready.
       stopPreview();
-      const previousFrames=pending.map(entry=>({asset:entry.asset,frames:entry.asset.directMotionFrames,prompt:entry.asset.directMotionPrompt}));
-      for(const entry of pending){entry.asset.directMotionFrames=entry.frames;entry.asset.directMotionPrompt=brief;}
+      const previousFrames=pending.map(entry=>({asset:entry.asset,frames:entry.asset.directMotionFrames,prompt:entry.asset.directMotionPrompt,motionSeconds:entry.asset.directMotionSeconds}));
+      for(const entry of pending){entry.asset.directMotionFrames=entry.frames;entry.asset.directMotionPrompt=brief;entry.asset.directMotionSeconds=entry.motionSeconds;}
       scenes=assets;
       try{
         renderSceneList();refreshScenePhotoOptions();
         applyDirectCanvasScenes(assets,brief,copy);
       }catch(error){
-        scenes=source;for(const entry of previousFrames){entry.asset.directMotionFrames=entry.frames;entry.asset.directMotionPrompt=entry.prompt;}
+        scenes=source;for(const entry of previousFrames){entry.asset.directMotionFrames=entry.frames;entry.asset.directMotionPrompt=entry.prompt;entry.asset.directMotionSeconds=entry.motionSeconds;}
         renderSceneList();refreshScenePhotoOptions();throw error;
       }
       committed=true;
