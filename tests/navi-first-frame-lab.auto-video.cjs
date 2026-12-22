@@ -224,7 +224,7 @@ test('NAVI can decide a long action and text display or an intentional still sce
  assert.equal(studio.motions.length,2);assert.equal(studio.motions[1].options.seconds,8.5);
  assert.equal(studio.scenes()[2].directMotionFrames,null);
  assert.deepEqual(studio.applied[0].timed.map(x=>x[0].text),planned.map(x=>x.caption));
- const {directRequestedDuration,normalizeDirectTimeline}=new Function('window',durationHelper+';return {directRequestedDuration,normalizeDirectTimeline}')(timelineWindow);
+ const {directRequestedDuration,normalizeDirectTimeline}=new Function(durationHelper+';return {directRequestedDuration,normalizeDirectTimeline}')();
  assert.equal(directRequestedDuration('آموزش پخت، تخم مرغ را به مدت ۵ دقیقه بپزید'),null);
  assert.equal(directRequestedDuration('آموزش: روغن را برای ۱۰ ثانیه گرم کنید'),null);
  assert.equal(directRequestedDuration('آموزش پخت با زمان انتظار در ۵ دقیقه'),null);
