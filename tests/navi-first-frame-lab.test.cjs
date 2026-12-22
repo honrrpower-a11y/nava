@@ -118,7 +118,7 @@ test('server/schema/authorization errors surface without retry',async()=>{
 });
 test('generated code is passed only to original isolated sandbox and rendered as text',()=>{
  assert.match(main,/renderOptions\.vehicleEntities=\[vehicle\]/);
- assert.match(main,/NavaCanvasCodeSandbox\.render\(code,candidate,renderOptions\)/);
+ assert.match(main,/source,target,opts\)=>window\.NavaCanvasCodeSandbox\.render\(source,target,opts\)/);
  assert.match(main,/codeView\.textContent=code/);
  assert.doesNotMatch(main,/\b(?:eval|new Function)\s*\(|\.innerHTML\s*=|\.srcdoc\s*=/);
  assert.match(main,/catch\(error\)\{clearResult\(\)/);
