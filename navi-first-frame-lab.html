@@ -290,10 +290,10 @@ function initialCanvasInstruction(prompt,inventory='',shotMode=false){
 function canvasExecutableSource(source){
  let executable=String(source||'');
  // Ignore comments and quoted display text; keep interpolated template code visible.
- executable=executable.replace(/\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'/gs,' ');
- executable=executable.replace(/`(?:\\\\.|[^`\\\\])*`/gs,template=>template.includes('${')?template:' ');
- executable=executable.replace(/\\/\\*[\\s\\S]*?\\*\\//g,' ');
- executable=executable.replace(/(^|[^:])\\/\\/[^\\r\\n]*/gm,'$1 ');
+ executable=executable.replace(/\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'/gs,' ');
+ executable=executable.replace(/`(?:\\.|[^`\\])*`/gs,template=>template.includes('${')?template:' ');
+ executable=executable.replace(/\/\*[\s\S]*?\*\//g,' ');
+ executable=executable.replace(/(^|[^:])\/\/[^\r\n]*/gm,'$1 ');
  return executable;
 }
 function validateDirectCanvasCode(raw){
@@ -304,7 +304,8 @@ function validateDirectCanvasCode(raw){
  if(!code||code.length>MAX_CODE_LENGTH)throw Error('کد Canvas خالی یا بیش از ظرفیت مجاز است.');
  if(/^\s*[\[{<]/.test(code)||/^"(?:[^"\\]|\\.)*"$/s.test(code)||!/(?:\bctx\s*\.|\bcanvas\s*\.\s*getContext\s*\()/.test(code))throw Error('NAVI باید فقط کد مستقیم JavaScript Canvas تحویل دهد، نه JSON یا HTML.');
  const forbidden=/\b(?:window|document|globalThis|self|parent|localStorage|sessionStorage|indexedDB|caches|navigator|fetch|XMLHttpRequest|WebSocket|EventSource|importScripts|import|eval|Function|constructor|__proto__|prototype|postMessage|BroadcastChannel|MessageChannel|Worker|SharedWorker|ServiceWorker|WebAssembly|setTimeout|setInterval|clearTimeout|clearInterval|requestAnimationFrame|Atomics|SharedArrayBuffer|sendBeacon|Image|FileReader|URL|Blob)\b/u;
- const executable=canvasExecutableSource(code);\n if(forbidden.test(executable)||/<\s*\/?\s*(?:script|iframe|html|svg|img)\b/i.test(executable))throw Error('کد خارج از محدودیت رسم ایمن Canvas است و اجرا نشد.');
+ const executable=canvasExecutableSource(code);
+ if(forbidden.test(executable)||/<\s*\/?\s*(?:script|iframe|html|svg|img)\b/i.test(executable))throw Error('کد خارج از محدودیت رسم ایمن Canvas است و اجرا نشد.');
  return code;
 }
 async function requestDirectCode(prompt,auth,inventory='',shotMode=false){
