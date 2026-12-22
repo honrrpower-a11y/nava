@@ -215,7 +215,7 @@ test('autonomous timing: 52-second lesson stays 52 seconds with independently ch
  assert.equal(exact.seconds,52);
  assert.deepEqual(exact.shots,planned);
  assert.equal(directMotionFrameIndex(145,8/19,19,8),144);
- assert.throws(()=>normalizeDirectTimeline('ویدئو ۲۰ ثانیه',{shots:planned,sound:'none'},0),/مدت کل درخواستی/);
+ assert.throws(()=>normalizeDirectTimeline('ویدئو ۲۰ ثانیه',{shots:planned,sound:'none'},0),/زمان‌بندی NAVI با مدت صریح/);
 });
 test('NAVI can decide a long action and text display or an intentional still scene',async()=>{
  const planned=[{...shots[0],seconds:1.5,motionSeconds:1.5},{...shots[1],seconds:15,motionSeconds:8.5,caption:'این نوشته عمداً طولانی است تا زمان‌بندی متن را خود NAVI انتخاب کند.'},{...shots[2],seconds:9,motionSeconds:0}];
