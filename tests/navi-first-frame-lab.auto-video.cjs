@@ -118,6 +118,20 @@ test('timeline parser tolerates common NAVI formatting while requiring all five 
  assert.equal(validateDirectTimeline(tab).shots[1].mode,'continue');
  const markdown='| مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته |\n|---|---|---|---|---|\n| 4 | 2 | کات | آشپز روغن را در تابه گرم می‌کند و تخم‌مرغ را آماده می‌کند | روغن را گرم کنید |';
  assert.equal(validateDirectTimeline(markdown).shots[0].seconds,4);
+ const indexedMarkdown=[
+  '| مرحله | مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته |',
+  '| --- | --- | --- | --- | --- | --- |',
+  '| 1 | 6 | 3 | برش | مکانیک چرخ دوچرخه را بررسی می‌کند و محل آسیب لاستیک را مشخص می‌کند | ابتدا محل آسیب را پیدا کنید. |',
+  '| 2 | 4 | 2 | ادامه | مکانیک لاستیک را از رینگ جدا می‌کند و تیوب را برای تعویض آماده می‌کند | سپس لاستیک را با دقت جدا کنید. |'
+ ].join('\\n');
+ const indexed=validateDirectTimeline(indexedMarkdown);
+ assert.deepEqual(indexed.shots.map(x=>x.seconds),[6,4]);
+ assert.deepEqual(indexed.shots.map(x=>x.motionSeconds),[3,2]);
+ assert.deepEqual(indexed.shots.map(x=>x.mode),['cut','continue']);
+ assert.equal(indexed.shots[1].caption,'سپس لاستیک را با دقت جدا کنید.');
+ const explicitIndex='| مرحله ۱ | 5 | 2 | برش | مکانیک چرخ را روی پایه ثابت می‌کند و مهره‌ها را باز می‌کند | چرخ را ثابت کنید. |';
+ assert.equal(validateDirectTimeline(explicitIndex).shots[0].seconds,5);
+ assert.equal(validateDirectTimeline(row).shots[0].caption,'نوشته شامل علامت | است');
  assert.throws(()=>validateDirectTimeline('6 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | روغن را گرم کنید'),/مدت حرکت/);
 });
 test('plain-text timeline validates phases and calls ordinary NAVI route without scene-plan JSON',async()=>{
