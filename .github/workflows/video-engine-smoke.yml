@@ -458,7 +458,7 @@ jobs:
           NODE
 
       - name: Ensure FFmpeg is available
-        timeout-minutes: 10
+        timeout-minutes: 20
         env:
           DEBIAN_FRONTEND: noninteractive
         shell: bash
@@ -467,9 +467,8 @@ jobs:
           if command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; then
             echo "Runner already provides FFmpeg and FFprobe."
           else
-            echo "FFmpeg is missing; refresh package indexes with a hard timeout."
-            sudo timeout 180s apt-get -o Acquire::Retries=2 -o DPkg::Lock::Timeout=60 update -qq
-            sudo timeout 420s apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends ffmpeg
+            sudo timeout 300s apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=60 update -qq
+            sudo timeout 900s apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=60 install -y --no-install-recommends ffmpeg
           fi
           command -v ffmpeg
           command -v ffprobe
