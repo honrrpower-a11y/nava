@@ -192,6 +192,30 @@ function directTimelineSeconds(value){
  const time=timelineDigits(value).match(/^(?:مدت\s*[:：]\s*)?(\d{1,3}(?:\.\d{1,2})?)\s*(?:ثانیه|seconds?|s)?$/i);
  return time?Number(time[1]):NaN;
 }
+function directTimelineColumns(source){
+ const line=String(source||'').trim().replace(/^[|｜]/,'').replace(/[|｜]$/,'').trim();
+ const separator=line.includes('|')?'|':line.includes('｜')?'｜':line.includes('\t')?'\t':null;
+ if(separator){
+  const parts=[];let start=0;
+  for(let i=0;i<line.length&&parts.length<4;i++)if(line[i]===separator){parts.push(line.slice(start,i).trim());start=i+1;}
+  parts.push(line.slice(start).trim());
+  return parts;
+ }
+ const labels=[
+  {key:'duration',re:/(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|duration)\s*[:：=]/ig},
+  {key:'motion',re:/(?:مدت\s*حرکت|زمان\s*حرکت|motion\s*duration)\s*[:：=]/ig},
+  {key:'mode',re:/(?:اتصال|نوع\s*اتصال|transition)\s*[:：=]/ig},
+  {key:'description',re:/(?:شرح\s*بصری|شرح|کنش|تصویر|visual\s*description)\s*[:：=]/ig},
+  {key:'caption',re:/(?:نوشته|متن|caption)\s*[:：=]/ig}
+ ];
+ const found=[];
+ for(const item of labels){const match=item.re.exec(line);if(match)found.push({key:item.key,start:match.index,end:item.re.lastIndex});}
+ found.sort((a,b)=>a.start-b.start);
+ if(found.length!==5||new Set(found.map(x=>x.key)).size!==5)return [];
+ const values={};
+ for(let i=0;i<found.length;i++)values[found[i].key]=line.slice(found[i].end,i+1<found.length?found[i+1].start:line.length).replace(/^[\s؛;,]+|[\s؛;,]+$/g,'').trim();
+ return [values.duration,values.motion,values.mode,values.description,values.caption];
+}
 function validateDirectTimeline(raw,options={}){
  const {requestedSeconds=null,photoCount=0,includeText=true,includeSound=true}=options;
  if(typeof raw!=='string'||raw.length>14000)throw Error('روایت ویدئو قابل خواندن نیست.');
@@ -202,13 +226,15 @@ function validateDirectTimeline(raw,options={}){
   source=source.trim().replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,'').replace(/\*\*/g,'');if(!source)continue;
   const cue=source.match(/^(?:صدا|افکت صوتی|sound)\s*[:：]\s*([a-z-]+)\s*$/i);
   if(cue){const choice=cue[1].toLowerCase();if(includeSound&&DIRECT_VIDEO_SOUNDS.has(choice))sound=choice;continue;}
-  const parts=source.replace(/^[|｜]|[|｜]$/g,'').split(/[|｜]/).map(x=>x.trim());
+  if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(source))continue;
+  const parts=directTimelineColumns(source);
   if(parts.length===5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
   if(parts.length===5&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[0])&&/^(?:اتصال|نوع|transition)$/i.test(parts[2]))continue;
   if(parts.length!==5)throw Error('هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد.');
-  const duration=directTimelineSeconds(parts[0]),motionSeconds=directTimelineSeconds(parts[1]);
-  const mode=/^(?:ادامه|continue)$/i.test(parts[2])?'continue':/^(?:برش|صحنه جدید|cut|new)$/i.test(parts[2])?'cut':null;
-  const description=parts[3].replace(/^(?:شرح|کنش|تصویر)\s*[:：]\s*/,'').trim(),caption=parts[4].replace(/^(?:نوشته|متن)\s*[:：]\s*/i,'').trim();
+  const duration=directTimelineSeconds(parts[0].replace(/^(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه))\s*[:：=]?\s*/i,'')),motionSeconds=directTimelineSeconds(parts[1].replace(/^(?:مدت\s*حرکت|زمان\s*حرکت)\s*[:：=]?\s*/i,''));
+  const connection=parts[2].replace(/^(?:اتصال|نوع\s*اتصال|transition)\s*[:：=]?\s*/i,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
+  const mode=/(?:ادامه|پیوسته|تداوم|استمرار|بدون\s*برش|بدون\s*تغییر\s*نما|اتصال به مرحله قبل|همان صحنه|continue|same)/i.test(connection)?'continue':/(?:برش|کات|قطع|صحنه جدید|نمای مستقل|جدا|cut|new)/i.test(connection)?'cut':null;
+  const description=parts[3].replace(/^(?:شرح\s*بصری|شرح|کنش|تصویر)\s*[:：]\s*/,'').trim(),caption=parts[4].replace(/^(?:نوشته|متن)\s*[:：]\s*/i,'').trim();
   if(!Number.isFinite(duration)||duration<.1||duration>180||!Number.isFinite(motionSeconds)||motionSeconds<0||motionSeconds>duration||!mode||description.length<12||description.length>700||caption.length>220)throw Error('زمان یا شرح یکی از مراحل معتبر نیست؛ مدت حرکت نباید از نمایش بیشتر باشد.');
   if(includeText&&(!caption||/^(?:-|—|none|بدون متن)$/i.test(caption)))throw Error('نوشتهٔ یکی از مراحل ناقص است.');
   if(shots.some(shot=>shot.description.replace(/\s+/g,' ')===description.replace(/\s+/g,' ')))throw Error('مراحل روایت تکراری‌اند.');
@@ -227,7 +253,7 @@ async function requestDirectTimeline(brief,options,auth){
  const message=[
   'NAVI — AUTONOMOUS VIDEO DIRECTOR. تو کارگردان و تدوینگر کامل این ویدئو هستی. درخواست اصلی را بفهم و از آغاز تا نتیجهٔ واقعی به‌طور کامل طراحی کن. انتخاب روایت، تعداد مراحل، ریتم، زمان‌بندی، حرکت و نوشته با خود توست؛ بر اساس معنی متن و نیاز مخاطب تصمیم بگیر، نه یک قالب ثابت.',
   durationNote,
-  'قرارداد صرفاً فنی خروجی: هر سطر یک صحنهٔ متن ساده با پنج ستون باشد: مدت نمایش صحنه به ثانیه | مدت حرکت به ثانیه | برش یا ادامه | شرح بصری وضعیت آغاز، کنش و نتیجهٔ همان صحنه | متن نهایی قابل نمایش. مدت حرکت را مستقل از مدت نمایش و متناسب با عمل و سرعت مورد نظر کاربر انتخاب کن؛ حرکت می‌تواند صفر باشد اگر صحنهٔ ثابت به هدف روایت خدمت می‌کند. مدت نمایش شامل زمان حرکت و زمان مناسب مشاهده و خواندن متن است. در صورت طولانی بودن متن یا تعدد آموزش، خودت زمان و ترتیب نمایش را به صورت صحنه‌های مناسب طراحی کن. خروجی را بدون JSON، Markdown یا توضیح اضافی بنویس.',
+  'قرارداد فنی: هر مرحله دقیقاً پنج فیلد الزامی دارد: مدت نمایش (عدد ثانیه) | مدت حرکت (عدد ثانیه) | اتصال (برش یا ادامه) | شرح بصری کامل آغاز، کنش و نتیجه | نوشته همان مرحله. نمونه قالب: 6 | 3 | برش | نمای نزدیک آشپز که روغن را در ماهیتابه گرم می‌کند و سپس تخم‌مرغ را آماده می‌کند | روغن را گرم کنید. برای مرحله بعدی اگر تصویر از همان وضعیت ادامه می‌یابد «ادامه» بنویس؛ اگر تصویر تازه لازم است «برش». هر مرحله را در یک سطر بنویس. می‌توانی از جدول Markdown استفاده نکنی؛ هیچ فیلدی را حذف نکن. مدت حرکت مستقل از مدت نمایش و متناسب با کنش واقعی باشد؛ مدت نمایش شامل حرکت و زمان کافی برای دیدن نتیجه و خواندن نوشته است. خروجی فقط ردیف‌های پنج‌فیلدی و خط اختیاری صدا باشد.',
   '«ادامه» از آخرین فریم واقعی مرحلهٔ قبل شروع می‌شود؛ «برش» تصویر مستقل جدید می‌سازد. مرحلهٔ نخست برش است. شرح بصری هر صحنه باید برای موتور تصویر و حرکت کافی باشد. ظرفیت فنی این خروجی یک تا ۱۸۰ ثانیه و حداکثر ۱۲ صحنه است؛ این اعداد هدف زمانی نیستند.',
   includeText?'نوشته به زبان و لحن درخواست و متناسب با محتوای همان صحنه باشد؛ زمان مناسب خواندن را خودت در مدت نمایش لحاظ کن. متن صریح کاربر را حفظ کن.':'کاربر نوشته نمی‌خواهد؛ ستون آخر فقط - باشد.',
   includeSound?'در صورت مناسب بودن می‌توانی خط اختیاری صدا: chime را با یکی از گزینه‌های '+[...DIRECT_VIDEO_SOUNDS].join('، ')+' بنویسی؛ برای سکوت none.':'هیچ خط صدا ننویس.',
@@ -237,7 +263,7 @@ async function requestDirectTimeline(brief,options,auth){
  const payload={message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
  if(vision&&/^(?:image\/jpeg|image\/png|image\/webp)$/.test(vision.mimeType)&&typeof vision.data==='string'&&vision.data.length<=1500000)payload.image={mimeType:vision.mimeType,data:vision.data};
  const call=async(repair='')=>{
-  const body=repair?{...payload,message:message+'\nپاسخ قبلی با قرارداد فنی سازگار نبود: '+repair+'\nخودت زمان‌بندی را اصلاح کن و تمام سطرهای پنج‌ستونی را تحویل بده.'}:payload;
+  const body=repair?{...payload,message:message+'\nپاسخ قبلی با قرارداد فنی سازگار نبود: '+repair+'\nفقط قالب زیر را رعایت کن و برای تک‌تک مراحل هر پنج فیلد را صریح بنویس: مدت نمایش | مدت حرکت | اتصال (برش/ادامه) | شرح بصری | نوشته. نمونه: 6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | روغن را گرم کنید. هیچ مرحله یا فیلدی را حذف نکن؛ زمان‌بندی را خودت انتخاب کن.'}:payload;
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(body)});
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ روایت NAVI قابل خواندن نیست.');}
   if(response.status===401||response.status===403)throw Error('نشست ورود نوا معتبر نیست؛ دوباره وارد نوا شو.');

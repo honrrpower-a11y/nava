@@ -103,6 +103,23 @@ test('invalid or stale timeline cannot silently export a result',async()=>{
  const invalid=createStudio({timeline:async()=>({shots:[],sound:'none'})});await invalid.run();assert.equal(invalid.renders.length,0);assert.equal(invalid.calls.length,0);
  let finish,started;const began=new Promise(resolve=>started=resolve);const changed=createStudio({timeline:()=>{started();return new Promise(resolve=>finish=resolve);}});const run=changed.run();await began;changed.changeBrief('درخواست جدید');finish({shots,sound:'none'});await run;assert.equal(changed.renders.length,0);
 });
+test('timeline parser tolerates common NAVI formatting while requiring all five fields',()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
+ const row='6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | نوشته شامل علامت | است';
+ const parsed=validateDirectTimeline(row);
+ assert.equal(parsed.shots[0].caption,'نوشته شامل علامت | است');
+ const labeled='مدت نمایش: 6 ثانیه؛ مدت حرکت: 3 ثانیه؛ اتصال: پیوسته؛ شرح بصری: آشپز تخم‌مرغ را در ماهیتابه می‌شکند و زرده را نشان می‌دهد؛ نوشته: تخم‌مرغ را اضافه کنید.';
+ const labeledResult=validateDirectTimeline(labeled);
+ assert.equal(labeledResult.shots[0].seconds,6);
+ const labeledPipe='مرحله ۱\nمدت نمایش: 6 ثانیه | مدت حرکت: 3 ثانیه | اتصال: برش | شرح بصری: آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | نوشته: روغن را گرم کنید.';
+ assert.equal(validateDirectTimeline(labeledPipe).shots[0].seconds,6);
+ const tab='4\t2\tبرش\tآشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد\tروغن را گرم کنید.\n5\t2\tادامه\tآشپز نیمروی پخته را از ماهیتابه به بشقاب منتقل می‌کند\tنیمرو را سرو کنید.';
+ assert.equal(validateDirectTimeline(tab).shots[1].mode,'continue');
+ const markdown='| مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته |\n|---|---|---|---|---|\n| 4 | 2 | کات | آشپز روغن را در تابه گرم می‌کند و تخم‌مرغ را آماده می‌کند | روغن را گرم کنید |';
+ assert.equal(validateDirectTimeline(markdown).shots[0].seconds,4);
+ assert.throws(()=>validateDirectTimeline('6 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | روغن را گرم کنید'),/مدت حرکت/);
+});
 test('plain-text timeline validates phases and calls ordinary NAVI route without scene-plan JSON',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
