@@ -2113,7 +2113,7 @@
     if(!Array.isArray(shots)||shots.length<Math.max(1,photoCount||0)||shots.length>12)throw Error("روایت NAVI یا تصاویر اصلی ناقص‌اند.");
     const seen=new Set();
     for(const shot of shots){
-      if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>220||(preferences.includeText&&!shot.caption.trim()))throw Error("زمان یا محتوای یکی از مراحل روایت NAVI معتبر نیست.");
+      if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>420||(preferences.includeText&&!shot.caption.trim()))throw Error("زمان یا محتوای یکی از مراحل روایت NAVI معتبر نیست.");
       const key=shot.description.replace(/\s+/g," ").trim();if(seen.has(key))throw Error("مراحل روایت تکراری‌اند.");seen.add(key);
     }
     const total=Math.round(shots.reduce((n,shot)=>n+shot.seconds,0)*100)/100;
