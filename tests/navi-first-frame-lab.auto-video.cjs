@@ -230,7 +230,7 @@ test('NAVI can decide a long action and text display or an intentional still sce
 });
 test('educational captions keep explanatory detail instead of title-only copy',()=>{
  const {normalizeDirectTimeline}=new Function(durationHelper+';return {normalizeDirectTimeline}')();
- const educational='ابتدا گوشی را از دسترس خارج کنید تا اعلان‌ها تمرکز شما را قطع نکنند. سپس ۲۵ دقیقه فقط روی یک درس بمانید؛ در پایان، نکته‌های اصلی را مرور کنید تا میزان یادگیری را بسنجید.';
+ const educational='ابتدا گوشی را از دسترس خارج کنید تا اعلان‌ها تمرکز شما را قطع نکنند. سپس ۲۵ دقیقه فقط روی یک درس بمانید؛ در پایان، نکته‌های اصلی را مرور کنید تا میزان یادگیری را بسنجید. هنگام مطالعه، اگر فکر نامرتبطی به ذهنتان رسید، آن را یادداشت کنید و بعداً به آن برگردید؛ این کار کمک می‌کند رشتهٔ تمرکزتان قطع نشود و زمان مطالعه برای همان درس باقی بماند.';
  const planned=[{...shots[0],caption:educational}];
  const normalized=normalizeDirectTimeline(brief,{shots:planned,sound:'none'},0);
  assert.equal(normalized.shots[0].caption,educational);
