@@ -203,9 +203,12 @@ function directTimelineSeconds(value){
  return time?Number(time[1]):NaN;
 }
 function directTimelineColumns(source){
- const line=String(source||'').trim().replace(/^[|｜]/,'').replace(/[|｜]$/,'').trim();
+ const original=String(source||'').trim();
+ const markdownTable=/^[|｜].*[|｜]$/.test(original);
+ const line=original.replace(/^[|｜]/,'').replace(/[|｜]$/,'').trim();
  const separator=line.includes('|')?'|':line.includes('｜')?'｜':line.includes('\t')?'\t':null;
  if(separator){
+  if(markdownTable)return line.split(separator).map(part=>part.trim());
   const parts=[];let start=0;
   for(let i=0;i<line.length&&parts.length<4;i++)if(line[i]===separator){parts.push(line.slice(start,i).trim());start=i+1;}
   parts.push(line.slice(start).trim());
@@ -231,15 +234,20 @@ function validateDirectTimeline(raw,options={}){
  if(typeof raw!=='string'||raw.length>14000)throw Error('روایت ویدئو قابل خواندن نیست.');
  const clean=raw.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:text|txt|plaintext|markdown)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
  if(!clean||/^\s*[\[{<]/.test(clean)||/\x60{3}|<\/?(?:script|iframe|html|svg|img)\b/i.test(clean))throw Error('NAVI باید روایت را به صورت سطرهای متنی، نه JSON یا کد، تحویل دهد.');
- let sound='none';const shots=[];
+ let sound='none';const shots=[];let indexedMarkdownTable=false;
  for(let source of clean.split(/\r?\n/)){
   source=source.trim().replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,'').replace(/\*\*/g,'');if(!source)continue;
   const cue=source.match(/^(?:صدا|افکت صوتی|sound)\s*[:：]\s*([a-z-]+)\s*$/i);
   if(cue){const choice=cue[1].toLowerCase();if(includeSound&&DIRECT_VIDEO_SOUNDS.has(choice))sound=choice;continue;}
   if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(source)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(source))continue;
-  const parts=directTimelineColumns(source);
-  if(parts.length===5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
+  let parts=directTimelineColumns(source);
+  if(parts.length>=5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
+  const indexHeader=/^(?:ردیف|شماره|مرحله|صحنه|step|scene|no\\.?|#)$/i.test(parts[0]||'');
+  const durationHeader=/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[1]||'');
+  if(parts.length===6&&indexHeader&&durationHeader){indexedMarkdownTable=true;continue;}
   if(parts.length===5&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[0])&&/^(?:اتصال|نوع|transition)$/i.test(parts[2]))continue;
+  if(parts.length>=6&&(/^(?:مرحله|ردیف|شماره|step|scene|no\\.?)[ .:_-]*[0-9۰-۹٠-٩]+$/i.test(parts[0])||(indexedMarkdownTable&&parts.length>=6)))parts=parts.slice(1);
+  if(parts.length>5)parts=parts.slice(0,4).concat(parts.slice(4).join('|'));
   if(parts.length!==5)throw Error('هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد.');
   const duration=directTimelineSeconds(parts[0].replace(/^(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه))\s*[:：=]?\s*/i,'')),motionSeconds=directTimelineSeconds(parts[1].replace(/^(?:مدت\s*حرکت|زمان\s*حرکت)\s*[:：=]?\s*/i,''));
   const connection=parts[2].replace(/^(?:اتصال|نوع\s*اتصال|transition)\s*[:：=]?\s*/i,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
