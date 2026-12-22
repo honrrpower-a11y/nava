@@ -311,7 +311,7 @@ function validateDirectCanvasCode(raw){
  return code;
 }
 async function requestDirectCode(prompt,auth,inventory='',shotMode=false,repairError=''){
- const instruction=initialCanvasInstruction(prompt,inventory,shotMode)+(repairError?'\\n\\nاصلاح اجباری تلاش قبلی: رندر به این دلیل رد شد: '+String(repairError).slice(0,300)+'. کد کامل را از نو تحویل بده. چون شخصیت در نقشه وجود دارد، دستور اجرایی placeSceneActor("navi-human-1"); را دقیقاً یک‌بار و در مرز بین پس‌زمینه/اشیای عقب و اشیای جلویی قرار بده. هیچ فراخوانی دوم، شناسهٔ دیگر یا رسم دستی شخصیت مجاز نیست. سایر اجزای طراحی را حفظ کن.':'');
+ const instruction=initialCanvasInstruction(prompt,inventory,shotMode)+(repairError?'\n\nاصلاح اجباری تلاش قبلی: رندر به این دلیل رد شد: '+String(repairError).slice(0,300)+'. کد کامل را از نو تحویل بده. چون شخصیت در نقشه وجود دارد، دستور اجرایی placeSceneActor("navi-human-1"); را دقیقاً یک‌بار و در مرز بین پس‌زمینه/اشیای عقب و اشیای جلویی قرار بده. هیچ فراخوانی دوم، شناسهٔ دیگر یا رسم دستی شخصیت مجاز نیست. سایر اجزای طراحی را حفظ کن.':'');
  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message:instruction,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
  let data;try{data=await response.json()}catch(_){throw Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
