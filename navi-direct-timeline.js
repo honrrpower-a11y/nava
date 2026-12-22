@@ -2,10 +2,10 @@
  "use strict";
  const MAX_SHOTS=12;
  const aliases={
-  duration:["seconds","duration","displayDuration","displaySeconds","sceneDuration","showDuration","مدت نمایش","مدت صحنه","زمان نمایش","زمان صحنه"],
-  motion:["motionSeconds","motionDuration","movementDuration","movementSeconds","actionDuration","مدت حرکت","زمان حرکت"],
-  mode:["mode","connection","transition","continuity","اتصال","نوع اتصال"],
-  description:["description","visualDescription","sceneDescription","visual","action","visualAction","شرح بصری","شرح","کنش","تصویر"],
+  duration:["seconds","duration","displayDuration","displaySeconds","displayTime","sceneDuration","showDuration","showTime","مدت نمایش","مدت صحنه","زمان نمایش","زمان صحنه"],
+  motion:["motionSeconds","motionDuration","movementDuration","movementSeconds","movementTime","actionDuration","actionTime","مدت حرکت","زمان حرکت"],
+  mode:["mode","connection","connectionType","transition","continuity","اتصال","نوع اتصال"],
+  description:["description","visualDescription","sceneDescription","visualPrompt","visual","action","visualAction","شرح بصری","شرح","کنش","تصویر"],
   caption:["caption","text","overlayText","onScreenText","subtitle","writtenText","نوشته","متن"]
  };
  const labelMatchers={
@@ -63,7 +63,14 @@
    return {duration:row[0],motion:row[1],mode:row[2],description:row[3],caption:row.slice(4).join(" | ")};
   }
   if(!row||typeof row!=="object")return null;
-  return {duration:getField(row,"duration"),motion:getField(row,"motion"),mode:getField(row,"mode"),description:getField(row,"description"),caption:getField(row,"caption")};
+  const strip=(value,pattern)=>typeof value==="string"?value.replace(pattern,"").trim():value;
+  return {
+   duration:strip(getField(row,"duration"),/^(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|display\s*duration|scene\s*duration|duration|seconds)\s*[:：=]\s*/i),
+   motion:strip(getField(row,"motion"),/^(?:مدت\s*حرکت|زمان\s*حرکت|movement\s*duration|motion\s*duration|motion\s*seconds)\s*[:：=]\s*/i),
+   mode:strip(getField(row,"mode"),/^(?:اتصال|نوع\s*اتصال|transition|continuity|connection)\s*[:：=]\s*/i),
+   description:strip(getField(row,"description"),/^(?:شرح\s*بصری|شرح|کنش|تصویر|visual\s*description|scene\s*description|description|action)\s*[:：=]\s*/i),
+   caption:strip(getField(row,"caption"),/^(?:نوشته|متن|caption|on[\s-]*screen\s*text|subtitle)\s*[:：=]\s*/i)
+  };
  }
  function pipeRow(line){
   const trimmed=line.trim().replace(/^[|｜]/,"").replace(/[|｜]$/,"").trim();
