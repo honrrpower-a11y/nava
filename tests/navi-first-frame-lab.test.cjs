@@ -25,6 +25,40 @@ test('NAVI analyzes a request-specific inventory before drawing',async()=>{
  assert.equal(await requestSceneInventory('لوازم مورد نیاز سیاه قلم','fixture-secret'),inventory);
  assert.equal(calls.length,1);const body=calls[0];assert.equal(body.canvasCode,false);assert.equal(body.isolatedContext,true);assert.equal(body.saveToMemory,false);assert.ok(body.message.includes('فهرست کامل اقلام ضروری'));assert.ok(body.message.includes('نامرتبط خودداری کن'));assert.ok(!JSON.stringify(body).includes('fixture-secret'));
 });
+test('video shot analysis retries invalid plain-text replies, then uses the existing shot description without passing JSON onward',async()=>{
+ const good='موضوع و سوژه اصلی: ابزارهای تعمیر دوچرخه روی یک میز مرتب؛ در آغاز کار لاستیک و تلمبه کنار چرخ هستند.';
+ for(const replies of [['{"schema":"nava.visual.scene-plan.v1"}',good],['کم','{"schema":"nava.visual.scene-plan.v1"}'],['x'.repeat(5300),'کم']]){
+  const calls=[];
+  const lab=api(async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies[calls.length-1]})}});
+  assert.equal(await lab.requestSceneInventory('تعویض لاستیک دوچرخه','fixture',true),replies[1]===good?good:'');
+  assert.equal(calls.length,2);
+  assert.ok(calls.every(c=>c.canvasCode===false&&c.isolatedContext&&!c.saveToMemory));
+  assert.ok(!calls[1].message.includes(replies[0]));
+ }
+ const calls=[];const lab=api(async()=>{calls.push(true);return {ok:false,status:401,json:async()=>({success:false})}});
+ await assert.rejects(lab.requestSceneInventory('موضوع','fixture',true),/نشست ورود/);assert.equal(calls.length,1);
+});
+test('actor-layer prompt exactly matches available IDs, even when inventory contains names',()=>{
+ const inventory='نمای نزدیک؛ ابزار در دست مکانیک، چرخ روی میز و بدنه در پس زمینه.';
+ const neither=initialCanvasInstruction('نمای بسته چرخ دوچرخه',inventory,true,{human:null,vehicle:null});
+ assert.doesNotMatch(neither,/navi-human-1|navi-vehicle-1/);
+ assert.match(neither,/تابع placeSceneActor را به هیچ وجه فراخوانی نکن/);
+ const human=humanActorForPrompt(sample);
+ const onlyHuman=initialCanvasInstruction(sample,inventory,true,{human,vehicle:null});
+ assert.equal(onlyHuman.split('placeSceneActor("navi-human-1")').length,2);
+ assert.doesNotMatch(onlyHuman,/navi-vehicle-1/);
+ const vehicle=vehicleEntityForPrompt('خودرو');
+ const onlyVehicle=initialCanvasInstruction('خودرو',inventory,true,{human:null,vehicle});
+ assert.doesNotMatch(onlyVehicle,/navi-human-1/);
+ assert.equal(onlyVehicle.split('placeSceneVehicle("navi-vehicle-1")').length,2);
+ const both=initialCanvasInstruction('مکانیک کنار خودرو',inventory,true,{human,vehicle},true);
+ assert.match(both,/تلاش قبل فقط به علت قرارداد لایه‌های آماده رد شد/);
+ assert.equal(both.split('placeSceneActor("navi-human-1")').length,2);
+ assert.equal(both.split('placeSceneVehicle("navi-vehicle-1")').length,2);
+ const noAnalysis=initialCanvasInstruction('تعویض لاستیک دوچرخه','',true,{human:null,vehicle:null});
+ assert.match(noAnalysis,/موجودی و چیدمان لازم را خودت مستقیماً از شرح همین مرحله تعیین و رسم کن/);
+ assert.doesNotMatch(noAnalysis,/تحلیل مصوب/);
+});
 test('instructions specify one still frame with all initial inventory and cook depth',()=>{
  assert.ok(initialFrameExample(sample));
  const inventory='فهرست کامل اقلام ضروری: اجاق، ماهیتابه، تخم‌مرغ خام، روغن';
