@@ -4,6 +4,20 @@ const { normalize } = require("../navi-direct-timeline.js");
 const sounds = ["none","whoosh","chime","click"];
 const opts = extra => ({ requestedSeconds: 10, photoCount: 2, includeText: true, includeSound: true, sounds, ...extra });
 
+{
+ const indexedTable=[
+  "| مرحله | مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته |",
+  "|---|---:|---:|---|---|---|",
+  "| ۱ | 6 ثانیه | 3 ثانیه | برش | نمای نزدیک آشپز که روغن را در ماهیتابه گرم می‌کند و شعله را تنظیم می‌کند | روغن را گرم کنید |",
+  "| ۲ | 4 ثانیه | 2 ثانیه | ادامه | آشپز تخم‌مرغ را در همان ماهیتابه می‌شکند و سفیده را تا بستن کامل می‌پزد | تخم‌مرغ را اضافه کنید |"
+ ].join("\n");
+ const result=normalize(indexedTable,opts());
+ assert.deepEqual(result.shots.map(x=>x.seconds),[6,4]);
+ assert.deepEqual(result.shots.map(x=>x.motionSeconds),[3,2]);
+ assert.deepEqual(result.shots.map(x=>x.mode),["cut","continue"]);
+ assert.equal(result.shots[1].caption,"تخم‌مرغ را اضافه کنید");
+}
+ 
 const pipe = [
   "مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته",
   "| --- | --- | --- | --- | --- |",
