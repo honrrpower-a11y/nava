@@ -408,12 +408,6 @@ function showBase(candidate,prompt,code,human=null,inventory=''){
  motionHint.textContent=initialFrameExample(prompt)?cookingMotion:'فقط نخستین کنش منطقی موضوع را روی همین تصویر اجرا می‌کنیم. تصویر بالا ثابت باقی می‌ماند.';
  setMotionStatus('در صورت تأیید تصویر اول، مرحلهٔ حرکت را شروع کن.');
 }
-function clearResult(){
- if(sendBaseToVideo)sendBaseToVideo.hidden=true;
- if(videoTransferStatus)videoTransferStatus.hidden=true;
- output.hidden=true;preview.hidden=true;preview.removeAttribute('src');download.hidden=true;download.removeAttribute('href');
- codeView.textContent='';criteria.textContent='';baseState=null;clearMotion();motionOutput.hidden=true;
-}
 async function renderBaseWithActorPlacementRetry(code,candidate,renderOptions,render,repair){
  try{await render(code,candidate,renderOptions);return code;}
  catch(error){
@@ -423,6 +417,12 @@ async function renderBaseWithActorPlacementRetry(code,candidate,renderOptions,re
   await render(repairedCode,candidate,renderOptions);
   return repairedCode;
  }
+}
+function clearResult(){
+ if(sendBaseToVideo)sendBaseToVideo.hidden=true;
+ if(videoTransferStatus)videoTransferStatus.hidden=true;
+ output.hidden=true;preview.hidden=true;preview.removeAttribute('src');download.hidden=true;download.removeAttribute('href');
+ codeView.textContent='';criteria.textContent='';baseState=null;clearMotion();motionOutput.hidden=true;
 }
 // Reuse the same isolated renderer for the main video button and the optional lab.
 async function generateBaseImage(prompt,onStatus=()=>{},options={}){
