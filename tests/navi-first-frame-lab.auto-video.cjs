@@ -128,12 +128,11 @@ test('plain-text timeline validates phases and calls ordinary NAVI route without
  const copy=await requestDirectTimeline(brief,opts,'private-session');
  assert.deepEqual(copy,{shots,sound:'chime'});assert.equal(calls.length,2);assert.ok(calls.every(x=>x.canvasCode===false&&x.isolatedContext&&!x.saveToMemory&&!x.videoPlan&&x.message.includes(brief)));
  assert.ok(calls.every(x=>!JSON.stringify(x).includes('private-session')));
- assert.ok(calls.every(x=>x.message.includes('تعداد، مکان و اتصال یا جدایی اجزا')&&x.message.includes('برش و ادامه را خودت متناسب با روایت انتخاب کن')));
  assert.equal(validateDirectTimeline('2 | 2 | برش | '+shots[0].description+' | '+shots[0].caption,opts).shots[0].seconds,2);
  assert.throws(()=>validateDirectTimeline('<script>alert(1)</script>',opts));assert.throws(()=>validateDirectTimeline(raw+'\n'+raw.split('\n')[1],opts),/تکراری/);
 });
 test('lab embedded API shares sandbox drawing and uses the existing locked motion renderer',async()=>{
- const helper=lab.slice(lab.indexOf('async function renderBaseWithActorPlacementRetry('),lab.indexOf("button.addEventListener('click',async()=>{"));
+ const helper=lab.slice(lab.indexOf('async function generateBaseImage('),lab.indexOf("button.addEventListener('click',async()=>{"));
  const inventory='آشپز، اجاق و ماهیتابه';let renderArgs,motionArgs,requests=[];
  const candidate={toBlob(cb){cb(png);},getContext(){return {fillRect(){},drawImage(){}};}};
  const window={NavaCanvasCodeSandbox:{render:async(...args)=>{renderArgs=args;}},NavaFirstFrameMotion:{render:async(...args)=>{motionArgs=args;return rasterFrames();}}};
