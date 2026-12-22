@@ -261,3 +261,72 @@ test('motion validator accepts gradual per-sample movement but still requires vi
  assert.match(labSource,/navi-first-frame-motion\.js\?v=5/);
  assert.match(labSource,/حرکت میکروسکوپی، لرزش یک‌پیکسلی یا تغییر صرفاً رنگی کافی نیست/);
 });
+
+test('NAVI multiline Persian scene blocks preserve all content and the independent times',()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
+ const raw='### سناریوی ویدیو\n'+shots.map((shot,i)=>[
+  '### مرحله '+(i+1)+': عنوان مرحله',
+  '- **مدت نمایش (ثانیه):** '+shot.seconds,
+  '- **مدت حرکت:** '+shot.motionSeconds+' ثانیه',
+  '- **نوع اتصال:** '+(shot.mode==='cut'?'برش':'ادامه'),
+  '- **شرح بصری:** '+shot.description,
+  '- **نوشته روی تصویر:** '+shot.caption
+ ].join('\n')).join('\n\n')+'\nمدت کل ویدیو: ۷ ثانیه\nصدا: chime';
+ assert.deepEqual(validateDirectTimeline(raw,{requestedSeconds:7}),{shots,sound:'chime'});
+ const english=['Scene 1','Display duration: 7','Motion duration: 3','Transition: cut','Visual description: '+shots[0].description,'Caption: '+shots[0].caption].join('\n');
+ assert.deepEqual(validateDirectTimeline(english).shots,[{...shots[0],seconds:7,motionSeconds:3}]);
+ const wrap='مرحله ۱\nمدت نمایش:\n۶ ثانیه\nمدت حرکت: ۳\nاتصال: برش\nشرح بصری:\n'+shots[0].description+'\nنوشته:\n'+shots[0].caption+'\n  دقت کنید سطح کار تمیز باشد.';
+ const result=validateDirectTimeline(wrap).shots[0];
+ assert.equal(result.seconds,6);assert.equal(result.motionSeconds,3);assert.equal(result.description,shots[0].description);assert.match(result.caption,/سطح کار تمیز باشد/);
+});
+test('numbered six-column Markdown table, inline scene marker and wrapped row remain a plain-text timeline',()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
+ const rows=shots.map((shot,i)=>'| '+(i+1)+' | '+shot.seconds+' | '+shot.motionSeconds+' | '+(shot.mode==='cut'?'برش':'ادامه')+' | '+shot.description+' | '+shot.caption+' |');
+ const table=['| صحنه | مدت نمایش (ثانیه) | مدت حرکت | اتصال | شرح بصری | نوشته |','|---|---|---|---|---|---|',...rows].join('\n');
+ assert.deepEqual(validateDirectTimeline(table).shots,shots);
+ const marked='مرحله ۱: 2 | 2 | برش | '+shots[0].description+' | '+shots[0].caption;
+ assert.deepEqual(validateDirectTimeline(marked).shots,[shots[0]]);
+ const wrapped='2 | 2 | برش |\n'+shots[0].description+' | '+shots[0].caption;
+ assert.deepEqual(validateDirectTimeline(wrapped).shots,[shots[0]]);
+});
+test('truly missing scenes or timing fields never become a fabricated or partial timeline',()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
+ const row='2 | 2 | برش | '+shots[0].description+' | '+shots[0].caption;
+ const bad=['مرحله ۱\nمدت نمایش: 2\nاتصال: برش\nشرح بصری: '+shots[0].description+'\nنوشته: '+shots[0].caption,
+  row+'\nمرحله ۲',row+'\nمرحله ۲\nمرحله ۳\n'+row,row+'\n3 | ادامه | '+shots[1].description+' | '+shots[1].caption,
+  row+'\n<script>alert(1)</script>',row+'\n{"broken":true}'];
+ for(const draft of bad)assert.throws(()=>validateDirectTimeline(draft));
+ assert.throws(()=>validateDirectTimeline('مرحله ۱\nمدت نمایش: 2\nمدت حرکت: 3\nاتصال: برش\nشرح بصری: '+shots[0].description+'\nنوشته: '+shots[0].caption),/زمان/);
+});
+test('actual studio handler repairs an incomplete timeline twice then exports the full NAVI-chosen timeline',async()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const requests=[],first='مرحله ۱\nمدت نمایش: 2\nاتصال: برش\nشرح بصری: '+shots[0].description+'\nنوشته: '+shots[0].caption;
+ const second='2 | برش | '+shots[0].description+' | '+shots[0].caption;
+ const final=shots.map((shot,i)=>['مرحله '+(i+1),'مدت نمایش: '+shot.seconds,'مدت حرکت: '+shot.motionSeconds,'اتصال: '+(shot.mode==='cut'?'برش':'ادامه'),'شرح بصری: '+shot.description,'نوشته: '+shot.caption].join('\n')).join('\n')+'\nصدا: chime';
+ const replies=[first,second,final];
+ const {requestDirectTimeline}=new Function('fetch','API',code+';return {requestDirectTimeline};')(async(url,args)=>{
+  requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};
+ },'/api');
+ const studio=createStudio({timeline:(prompt,options)=>requestDirectTimeline(prompt,options,'private-session')});
+ await studio.run();
+ assert.equal(requests.length,3);assert.ok(requests[1].message.includes(first));assert.ok(requests[2].message.includes(second));assert.match(requests[2].message,/قالب متنی جایگزین/);
+ assert.ok(requests.every(x=>x.canvasCode===false&&x.canvasLayer===false&&x.isolatedContext&&!x.saveToMemory&&!x.videoPlan&&x.message.length<=11900&&!JSON.stringify(x).includes('private-session')));
+ assert.equal(studio.renders.length,1);assert.equal(studio.scenes().length,shots.length);assert.equal(studio.applied[0].duration,7);
+ assert.deepEqual(studio.applied[0].copy.shots,shots);assert.deepEqual(studio.applied[0].timed.map(x=>x[0].text),shots.map(x=>x.caption));
+});
+test('bounded repair preserves the old project on exhaustion; login errors are not retried',async()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ let requests=[];
+ const {requestDirectTimeline}=new Function('fetch','API',code+';return {requestDirectTimeline};')(async(url,args)=>{
+  requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:'نوشته ناقص '+('الف'.repeat(16000))})};
+ },'/api');
+ const initial=[{url:'blob:old',generatedByNavi:true}];
+ const studio=createStudio({initial,timeline:(prompt,options)=>requestDirectTimeline(prompt,options,'private-session')});await studio.run();
+ assert.equal(requests.length,3);assert.ok(requests.every(x=>x.message.length<=11900));assert.equal(studio.renders.length,0);assert.equal(studio.calls.length,0);assert.equal(studio.scenes(),initial);assert.equal(studio.button.disabled,false);
+ requests=[];
+ const failed=new Function('fetch','API',code+';return requestDirectTimeline;')(async(url,args)=>{requests.push(args);return {ok:false,status:401,json:async()=>({success:false})};},'/api');
+ await assert.rejects(failed(brief,{},'private-session'),/نشست ورود/);assert.equal(requests.length,1);
+});
