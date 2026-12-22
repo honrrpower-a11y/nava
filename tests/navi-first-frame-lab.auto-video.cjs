@@ -123,7 +123,7 @@ test('timeline parser tolerates common NAVI formatting while requiring all five 
   '| --- | --- | --- | --- | --- | --- |',
   '| 1 | 6 | 3 | برش | مکانیک چرخ دوچرخه را بررسی می‌کند و محل آسیب لاستیک را مشخص می‌کند | ابتدا محل آسیب را پیدا کنید. |',
   '| 2 | 4 | 2 | ادامه | مکانیک لاستیک را از رینگ جدا می‌کند و تیوب را برای تعویض آماده می‌کند | سپس لاستیک را با دقت جدا کنید. |'
- ].join('\\n');
+ ].join('\n');
  const indexed=validateDirectTimeline(indexedMarkdown);
  assert.deepEqual(indexed.shots.map(x=>x.seconds),[6,4]);
  assert.deepEqual(indexed.shots.map(x=>x.motionSeconds),[3,2]);
