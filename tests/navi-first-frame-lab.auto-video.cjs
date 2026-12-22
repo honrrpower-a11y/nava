@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const video=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
+const timelineSource=fs.readFileSync(path.join(root,'navi-direct-timeline.js'),'utf8');
 const lab=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
 const timelineNormalizer=require(path.join(root,'navi-direct-timeline.js'));
 const timelineWindow={NavaDirectTimelineNormalizer:timelineNormalizer};
@@ -223,7 +224,7 @@ test('NAVI can decide a long action and text display or an intentional still sce
  assert.equal(studio.motions.length,2);assert.equal(studio.motions[1].options.seconds,8.5);
  assert.equal(studio.scenes()[2].directMotionFrames,null);
  assert.deepEqual(studio.applied[0].timed.map(x=>x[0].text),planned.map(x=>x.caption));
- const {directRequestedDuration,normalizeDirectTimeline}=new Function(durationHelper+';return {directRequestedDuration,normalizeDirectTimeline}')();
+ const {directRequestedDuration,normalizeDirectTimeline}=new Function('window',durationHelper+';return {directRequestedDuration,normalizeDirectTimeline}')(timelineWindow);
  assert.equal(directRequestedDuration('آموزش پخت، تخم مرغ را به مدت ۵ دقیقه بپزید'),null);
  assert.equal(directRequestedDuration('آموزش: روغن را برای ۱۰ ثانیه گرم کنید'),null);
  assert.equal(directRequestedDuration('آموزش پخت با زمان انتظار در ۵ دقیقه'),null);
@@ -239,7 +240,7 @@ test('educational captions keep explanatory detail instead of title-only copy',(
  assert.ok(normalized.shots[0].caption.length>220);
  assert.ok(lab.includes('۲ تا ۳ جملهٔ کامل و توضیحی'));
  assert.ok(lab.includes('هیچ گام ضروری را برای کوتاه‌کردن حذف نکن'));
- assert.ok(video.includes('shot.caption.length>420'));
+ assert.ok(timelineSource.includes('caption.length>420'));
 });
 
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
