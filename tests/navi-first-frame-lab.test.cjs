@@ -6,16 +6,15 @@ const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
 const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
-const timelineNormalizer=require(path.join(root,'navi-direct-timeline.js'));
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','window','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch,{NavaDirectTimelineNormalizer:timelineNormalizer});
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
 const {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
 test('page script parses and loads the original still-image sandbox plus isolated motion lab',()=>{
  new Function(main);
- assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=5','navi-direct-timeline.js?v=timeline-normalizer-20261222-5']);
+ assert.deepEqual([...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]),['canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js?v=5']);
 });
 test('NAVI analyzes a request-specific inventory before drawing',async()=>{
  const inventory='موضوع و سوژه اصلی: لوازم سیاه‌قلم\\nفهرست کامل اقلام ضروری: مدادهای زغالی، کاغذ، پاک‌کن خمیری، محوکن، تراش\\nمحیط و سطوح: میز طراحی\\nچیدمان و روابط مکانی: همه اقلام مرتب روی میز\\nوضعیت آغازین: ابزارها آماده استفاده\\nموارد ممنوع: لیمو، خودرو و انسان نامرتبط';
