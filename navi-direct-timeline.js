@@ -50,9 +50,9 @@
   if(!parsed||typeof parsed!=="object")return null;
   const sound=parsed.sound??parsed.audio??parsed.soundEffect??parsed.timeline?.sound;
   for(const key of ["shots","steps","scenes","stages","timeline","segments","items"]){
-   if(Array.isArray(parsed[key])){parsed[key].sound=sound;return parsed[key];}
+   if(Array.isArray(parsed[key])){const rows=parsed[key].slice();rows.sound=sound;return rows;}
    if(parsed[key]&&typeof parsed[key]==="object"){
-    for(const nested of ["shots","steps","scenes","stages","segments","items"])if(Array.isArray(parsed[key][nested])){parsed[key][nested].sound=sound??parsed[key].sound;return parsed[key][nested];}
+    for(const nested of ["shots","steps","scenes","stages","segments","items"])if(Array.isArray(parsed[key][nested])){const rows=parsed[key][nested].slice();rows.sound=sound??parsed[key].sound;return rows;}
    }
   }
   return null;
