@@ -121,6 +121,9 @@ test('timeline parser tolerates common NAVI formatting while requiring all five 
  assert.equal(validateDirectTimeline(tab).shots[1].mode,'continue');
  const markdown='| مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته |\n|---|---|---|---|---|\n| 4 | 2 | کات | آشپز روغن را در تابه گرم می‌کند و تخم‌مرغ را آماده می‌کند | روغن را گرم کنید |';
  assert.equal(validateDirectTimeline(markdown).shots[0].seconds,4);
+ const indexed='| مرحله | مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته |\\n|---|---|---|---|---|---|\\n| ۱ | 4 | 2 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و تخم‌مرغ را آماده می‌کند | روغن را گرم کنید |\\n| ۲ | 5 | 2 | ادامه | آشپز نیمروی پخته را از ماهیتابه به بشقاب منتقل می‌کند و نتیجه را نشان می‌دهد | نیمرو را سرو کنید |';
+ assert.deepEqual(validateDirectTimeline(indexed).shots.map(x=>x.seconds),[4,5]);
+
  assert.throws(()=>validateDirectTimeline('6 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | روغن را گرم کنید'),/مدت حرکت/);
 });
 test('plain-text timeline validates phases and calls ordinary NAVI route without scene-plan JSON',async()=>{
