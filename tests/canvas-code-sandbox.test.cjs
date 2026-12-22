@@ -79,4 +79,7 @@ test('the exact board human renderer can be serialized independently into the wo
  assert.match(source,/humanEntities:event.data.humanEntities/);
  assert.match(source,/rawStageHuman\(sc,actor,actor.pose==="jump"\?\.3:0,false\)/);
  assert.match(source,/if\(humanRenderAttempts\)/);
+ assert.match(source,/const missingPlacements=\[\.\.\.approvedActors\.entries\(\)\]/);
+ assert.match(source,/جانمایی‌نشده:/);
+ assert.match(source,/spec\.human\?"انسان":spec\.animal\?"حیوان":"خودرو"/);
 });
