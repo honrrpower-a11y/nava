@@ -124,6 +124,12 @@ test('timeline parser tolerates common NAVI formatting while requiring all five 
   '| 1 | 6 | 3 | برش | مکانیک چرخ دوچرخه را بررسی می‌کند و محل آسیب لاستیک را مشخص می‌کند | ابتدا محل آسیب را پیدا کنید. |',
   '| 2 | 4 | 2 | ادامه | مکانیک لاستیک را از رینگ جدا می‌کند و تیوب را برای تعویض آماده می‌کند | سپس لاستیک را با دقت جدا کنید. |'
  ].join('\n');
+ const multilineLabels='مرحله اول\nمدت نمایش: 6 ثانیه\nمدت حرکت: 3 ثانیه\nاتصال: برش\nشرح بصری: آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد\nنوشته: روغن را گرم کنید.\nمرحله دوم\nمدت نمایش: 4 ثانیه\nمدت حرکت: 2 ثانیه\nاتصال: ادامه\nشرح بصری: آشپز تخم‌مرغ را در ماهیتابه می‌شکند و سفیده را می‌پزد\nنوشته: تخم‌مرغ را اضافه کنید.';
+ const multiline=validateDirectTimeline(multilineLabels);
+ assert.deepEqual(multiline.shots.map(x=>x.seconds),[6,4]);
+ assert.deepEqual(multiline.shots.map(x=>x.mode),['cut','continue']);
+ const preamble=validateDirectTimeline('در ادامه مراحل تولید ویدئو آمده است.\nمرحله اول\n'+row.split('\n')[1]);
+ assert.equal(preamble.shots.length,1);
  const indexed=validateDirectTimeline(indexedMarkdown);
  assert.deepEqual(indexed.shots.map(x=>x.seconds),[6,4]);
  assert.deepEqual(indexed.shots.map(x=>x.motionSeconds),[3,2]);
