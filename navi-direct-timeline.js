@@ -9,7 +9,7 @@
   caption:["caption","text","overlayText","onScreenText","subtitle","writtenText","نوشته","متن"]
  };
  const labelMatchers={
-  duration:/(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|display\s*duration|scene\s*duration|duration|seconds)\s*[:：=]/ig,
+  duration:/(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|display\s*duration|scene\s*duration|(?<!motion )(?<!display )(?<!scene )duration|seconds)\s*[:：=]/ig,
   motion:/(?:مدت\s*حرکت|زمان\s*حرکت|movement\s*duration|motion\s*duration|motion\s*seconds)\s*[:：=]/ig,
   mode:/(?:اتصال|نوع\s*اتصال|transition|continuity|connection)\s*[:：=]/ig,
   description:/(?:شرح\s*بصری|شرح|کنش|تصویر|visual\s*description|scene\s*description|description|action)\s*[:：=]/ig,
@@ -48,10 +48,11 @@
   }
   if(Array.isArray(parsed))return parsed;
   if(!parsed||typeof parsed!=="object")return null;
+  const sound=parsed.sound??parsed.audio??parsed.soundEffect??parsed.timeline?.sound;
   for(const key of ["shots","steps","scenes","stages","timeline","segments","items"]){
-   if(Array.isArray(parsed[key]))return parsed[key];
+   if(Array.isArray(parsed[key])){parsed[key].sound=sound;return parsed[key];}
    if(parsed[key]&&typeof parsed[key]==="object"){
-    for(const nested of ["shots","steps","scenes","stages","segments","items"])if(Array.isArray(parsed[key][nested]))return parsed[key][nested];
+    for(const nested of ["shots","steps","scenes","stages","segments","items"])if(Array.isArray(parsed[key][nested])){parsed[key][nested].sound=sound??parsed[key].sound;return parsed[key][nested];}
    }
   }
   return null;
@@ -109,11 +110,8 @@
  function normalize(raw,options={}){
   const {requestedSeconds=null,photoCount=0,includeText=true,includeSound=true,sounds=[]}=options;
   let rows=extractRowsFromObject(raw),sound="none";
-  if(rows){
-   const wrapper=typeof raw==="object"&&!Array.isArray(raw)?raw:null;
-   const soundValue=wrapper?.sound??wrapper?.audio??wrapper?.soundEffect;
-   if(typeof soundValue==="string")sound=soundValue.toLowerCase();
-  }else{
+  if(rows)sound=rows.sound||"none";
+  else{
    if(typeof raw!=="string"||raw.length>14000)throw Error("روایت ویدئو قابل خواندن نیست.");
    const fence=String.fromCharCode(96).repeat(3);
    let clean=raw.trim().replace(/^\uFEFF/,"");
