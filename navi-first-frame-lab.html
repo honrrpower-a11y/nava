@@ -299,7 +299,27 @@ if(embeddedVideoMode)window.NavaFirstFrameLab=Object.freeze({
  async generate(prompt,onStatus){
   const base=await generateBaseImage(prompt,onStatus);
   const blob=await new Promise((resolve,reject)=>base.candidate.toBlob(value=>value?resolve(value):reject(Error('تصویر طراحی‌شده به PNG تبدیل نشد.')),'image/png'));
-  return {blob,inventory:base.inventory,visionImage:referenceJpeg(base.candidate)};
+  return {blob,inventory:base.inventory,visionImage:referenceJpeg(base.candidate),baseCode:base.code,motionRegions:motionRegionsForPrompt(base.prompt,base.human)};
+ },
+ async animate(prompt,source,options={},onStatus=()=>{}){
+  const auth=token();if(!auth)throw Error('نشست ورود نوا معتبر نیست؛ ابتدا وارد حساب شو.');
+  if(!window.NavaFirstFrameMotion?.render)throw Error('موتور ایزوله حرکت بارگذاری نشد.');
+  if(!source||typeof source.size!=='number'||source.size<24||source.size>20*1024*1024||!String(source.type).startsWith('image/'))throw Error('تصویر مرجع حرکت معتبر نیست.');
+  const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
+  const bitmap=await createImageBitmap(source);
+  try{
+   if(!(bitmap.width>0&&bitmap.height>0))throw Error('تصویر مرجع قابل خواندن نیست.');
+   const context=candidate.getContext('2d');context.fillStyle='#050912';context.fillRect(0,0,1000,1000);
+   const scale=Math.min(1000/bitmap.width,1000/bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;context.drawImage(bitmap,(1000-w)/2,(1000-h)/2,w,h);
+  }finally{bitmap.close();}
+  // The trusted host supplies a raster and optional source from the original
+  // sandbox. Model JavaScript never runs in this page or the main studio.
+  const base={prompt:String(prompt||'').trim()||'حرکت طبیعی اجزای تصویر مرجع',code:typeof options.baseCode==='string'?options.baseCode:'',canvas:candidate};
+  const motionRegions=Array.isArray(options.motionRegions)?options.motionRegions:[];
+  onStatus('NAVI در حال نوشتن کد مستقیم حرکت Canvas است…');
+  const code=await requestMotionCode(base,auth);
+  onStatus('در حال ساخت فریم‌ها در Worker ایزوله…');
+  return window.NavaFirstFrameMotion.render(code,candidate,(i,n)=>onStatus('رندر ایمن فریم '+i+' از '+n+'…'),{motionRegions});
  }
 });
 button.addEventListener('click',async()=>{

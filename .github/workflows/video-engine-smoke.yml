@@ -288,9 +288,14 @@ jobs:
           assert.match(js, /selectedImageMode=\(\)=>imageChoice\?\.value\|\|"none"/, "No explicit image selection is required when the studio creates the base itself.");
           assert.doesNotMatch(js, /autoFindVideoImages|VIDEO_ASSET_API|video-assets\/search-images|image\/generate|IMAGE_RATE_LIMIT/, "NAVI video creation must not call external image search or image generation services.");
           assert.doesNotMatch(js, /Wikimedia Commons|nava-commons-/, "The automatic licensed-image search path must be removed from NAVI video creation.");
-          assert.match(js, /if\(userBrief&&needsBase\)[\s\S]*?await prepareNaviBaseImage\(userBrief\)/, "With no user photo, NAVI must render its own base image before planning the video.");
-          assert.match(js, /engine\.generate\(brief,/, "The video studio must use the existing isolated Canvas generator automatically.");
-          assert.match(js, /const rawImages = generatedBase \? \[1\]/, "A generated base must become the scene image, not a graphic-only plan.");
+          const directStart = js.indexOf('$("navaVideoAskNavi")?.addEventListener');
+          const directEnd = js.indexOf('let renderTimer=', directStart);
+          const directHandler = js.slice(directStart,directEnd);
+          assert.match(directHandler, /if\(needsBase\)[\s\S]*?await prepareNaviBaseImage\(brief\)/, "With no user photo, NAVI must render its base before direct motion.");
+          assert.match(directHandler, /await engine\.animate\(brief,asset\.file/, "Production NAVI submits raw Canvas motion to the isolated engine.");
+          assert.match(directHandler, /applyDirectCanvasScenes\(assets,brief\)/, "Verified raster frames must become actual video scenes.");
+          assert.match(directHandler, /renderBtn\.click\(\)/, "Verified direct Canvas motion must trigger video render automatically.");
+          assert.doesNotMatch(directHandler, /videoPlan|navaVideoNaviRequest|buildNaviScenePlan|JSON\.parse/, "The production button must not submit or parse a scene-plan JSON response.");
           assert.match(js, /plan\.textPersistence = "replace"/, "NAVI plans must replace previous scene text instead of accumulating it.");
           assert.match(js, /پایان صحنه متن‌های آن پاک شوند/, "Each photo/scene must display only its own text.");
           assert.match(js, /کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده/, "NAVI must use graphic design as a fallback when no suitable photo is available.");

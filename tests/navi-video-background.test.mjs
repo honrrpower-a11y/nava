@@ -7,8 +7,11 @@ const video = readFileSync(new URL("../video-studio.js", import.meta.url), "utf8
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 test("NAVI video creation runs in the background without opening or writing to chat", () => {
-  const requestBlock = video.match(/\$\("navaVideoAskNavi"\)[\s\S]*?\n\s*\}\);/)?.[0] || "";
-  assert.ok(requestBlock.includes("navaVideoNaviRequest"));
+  const start = video.indexOf('$("navaVideoAskNavi")?.addEventListener');
+  const end = video.indexOf('let renderTimer=', start);
+  const requestBlock = video.slice(start,end);
+  assert.match(requestBlock, /await engine\.animate\(/);
+  assert.doesNotMatch(requestBlock, /navaVideoNaviRequest|videoPlan|buildNaviScenePlan|JSON\.parse/);
   assert.doesNotMatch(requestBlock, /openNaviAssistant/);
   assert.match(app, /let requestThreadId = isHomePage \|\| options\.videoPlan === true \|\| storyPlan \|\| seoReport \|\| seoStrategy \|\| seoAction \|\| seoContentQa \? "" : naviActiveThreadId/);
   assert.match(app, /history: isHomePage \|\| options\.videoPlan === true \|\| storyPlan \|\| seoReport \|\| seoStrategy \|\| seoAction \|\| seoContentQa \? \[\] : naviHistory\.slice/);
