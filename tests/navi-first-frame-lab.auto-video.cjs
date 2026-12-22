@@ -5,6 +5,8 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const video=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
 const lab=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
+const timelineNormalizer=require(path.join(root,'navi-direct-timeline.js'));
+const timelineWindow={NavaDirectTimelineNormalizer:timelineNormalizer};
 const engineHelpers=video.slice(video.indexOf('  async function loadNaviBaseEngine()'),video.indexOf('  window.addEventListener("message",event=>{\n    if(event.origin!==location.origin||event.source!==canvasLabFrame'));
 const durationHelper=video.slice(video.indexOf('  function directRequestedDuration('),video.indexOf('  function applyDirectCanvasScenes('));
 const mainHandler=video.slice(video.indexOf('  $("navaVideoAskNavi")?.addEventListener("click",async(event)=>{'),video.indexOf('  let renderTimer=0,renderWatchdog=0;'));
@@ -105,7 +107,7 @@ test('invalid or stale timeline cannot silently export a result',async()=>{
 });
 test('timeline parser tolerates common NAVI formatting while requiring all five fields',()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
- const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
+ const {validateDirectTimeline}=new Function('window',code+';return {validateDirectTimeline};')(timelineWindow);
  const row='NAVI VIDEO TIMELINE\nمرحله ۱\n6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | نوشته شامل علامت | است';
  const parsed=validateDirectTimeline(row);
  assert.equal(parsed.shots[0].caption,'نوشته شامل علامت | است');
@@ -122,7 +124,7 @@ test('timeline parser tolerates common NAVI formatting while requiring all five 
 });
 test('plain-text timeline validates phases and calls ordinary NAVI route without scene-plan JSON',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
- const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
+ const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API','window',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api',timelineWindow);
  const raw='صدا: chime\n'+shots.map(shot=>shot.seconds+' | '+shot.motionSeconds+' | '+(shot.mode==='cut'?'برش':'ادامه')+' | '+shot.description+' | '+shot.caption).join('\n'),calls=[],replies=['{"scene":"bad"}',raw];
  const opts={requestedSeconds:null,photoCount:0,includeText:true,includeSound:true,vision};
  const copy=await requestDirectTimeline(brief,opts,'private-session');
@@ -244,7 +246,7 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
  const replies=[raw(6,2),raw(12,5)];
- const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
+ const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API','window',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api',timelineWindow);
  const out=await requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12},'session');
  assert.equal(requests.length,2);assert.match(requests[1].message,/مجموع نمایش مراحل 6/);
  assert.equal(out.shots[0].seconds,12);assert.equal(out.shots[0].motionSeconds,5);

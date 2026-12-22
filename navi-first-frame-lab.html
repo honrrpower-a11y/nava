@@ -49,6 +49,7 @@ body.embedded-video{padding:10px}body.embedded-video main{max-width:100%;margin:
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
 <script src="navi-first-frame-motion.js?v=5"></script>
+<script src="navi-direct-timeline.js?v=timeline-normalizer-20261222-4"></script>
 <script>
 (()=>{'use strict';
 const embeddedVideoMode=new URLSearchParams(location.search).get('embed')==='video'&&window.parent!==window;
@@ -195,67 +196,10 @@ async function requestDirectVideoCopy(brief,options,auth){
  };
  return call();
 }
-// A plain-text editorial timeline: timing and prose only, never executable code or a Canvas schema.
-const MAX_DIRECT_SHOTS=12;
-function timelineDigits(value){return String(value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');}
-function directTimelineSeconds(value){
- const time=timelineDigits(value).match(/^(?:مدت\s*[:：]\s*)?(\d{1,3}(?:\.\d{1,2})?)\s*(?:ثانیه|seconds?|s)?$/i);
- return time?Number(time[1]):NaN;
-}
-function directTimelineColumns(source){
- const line=String(source||'').trim().replace(/^[|｜]/,'').replace(/[|｜]$/,'').trim();
- const separator=line.includes('|')?'|':line.includes('｜')?'｜':line.includes('\t')?'\t':null;
- if(separator){
-  const parts=[];let start=0;
-  for(let i=0;i<line.length&&parts.length<4;i++)if(line[i]===separator){parts.push(line.slice(start,i).trim());start=i+1;}
-  parts.push(line.slice(start).trim());
-  return parts;
- }
- const labels=[
-  {key:'duration',re:/(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|duration)\s*[:：=]/ig},
-  {key:'motion',re:/(?:مدت\s*حرکت|زمان\s*حرکت|motion\s*duration)\s*[:：=]/ig},
-  {key:'mode',re:/(?:اتصال|نوع\s*اتصال|transition)\s*[:：=]/ig},
-  {key:'description',re:/(?:شرح\s*بصری|شرح|کنش|تصویر|visual\s*description)\s*[:：=]/ig},
-  {key:'caption',re:/(?:نوشته|متن|caption)\s*[:：=]/ig}
- ];
- const found=[];
- for(const item of labels){const match=item.re.exec(line);if(match)found.push({key:item.key,start:match.index,end:item.re.lastIndex});}
- found.sort((a,b)=>a.start-b.start);
- if(found.length!==5||new Set(found.map(x=>x.key)).size!==5)return [];
- const values={};
- for(let i=0;i<found.length;i++)values[found[i].key]=line.slice(found[i].end,i+1<found.length?found[i+1].start:line.length).replace(/^[\s؛;,]+|[\s؛;,]+$/g,'').trim();
- return [values.duration,values.motion,values.mode,values.description,values.caption];
-}
+// Normalize all supported NAVI timeline response shapes into the renderer contract.
 function validateDirectTimeline(raw,options={}){
- const {requestedSeconds=null,photoCount=0,includeText=true,includeSound=true}=options;
- if(typeof raw!=='string'||raw.length>14000)throw Error('روایت ویدئو قابل خواندن نیست.');
- const clean=raw.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:text|txt|plaintext|markdown)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
- if(!clean||/^\s*[\[{<]/.test(clean)||/\x60{3}|<\/?(?:script|iframe|html|svg|img)\b/i.test(clean))throw Error('NAVI باید روایت را به صورت سطرهای متنی، نه JSON یا کد، تحویل دهد.');
- let sound='none';const shots=[];
- for(let source of clean.split(/\r?\n/)){
-  source=source.trim().replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,'').replace(/\*\*/g,'');if(!source)continue;
-  const cue=source.match(/^(?:صدا|افکت صوتی|sound)\s*[:：]\s*([a-z-]+)\s*$/i);
-  if(cue){const choice=cue[1].toLowerCase();if(includeSound&&DIRECT_VIDEO_SOUNDS.has(choice))sound=choice;continue;}
-  if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(source)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(source))continue;
-  const parts=directTimelineColumns(source);
-  if(parts.length===5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
-  if(parts.length===5&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[0])&&/^(?:اتصال|نوع|transition)$/i.test(parts[2]))continue;
-  if(parts.length!==5)throw Error('هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد.');
-  const duration=directTimelineSeconds(parts[0].replace(/^(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه))\s*[:：=]?\s*/i,'')),motionSeconds=directTimelineSeconds(parts[1].replace(/^(?:مدت\s*حرکت|زمان\s*حرکت)\s*[:：=]?\s*/i,''));
-  const connection=parts[2].replace(/^(?:اتصال|نوع\s*اتصال|transition)\s*[:：=]?\s*/i,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
-  const mode=/(?:ادامه|پیوسته|تداوم|استمرار|بدون\s*برش|بدون\s*تغییر\s*نما|اتصال به مرحله قبل|همان صحنه|continue|same)/i.test(connection)?'continue':/(?:برش|کات|قطع|صحنه جدید|نمای مستقل|جدا|cut|new)/i.test(connection)?'cut':null;
-  const description=parts[3].replace(/^(?:شرح\s*بصری|شرح|کنش|تصویر)\s*[:：]\s*/,'').trim(),caption=parts[4].replace(/^(?:نوشته|متن)\s*[:：]\s*/i,'').trim();
-  if(!Number.isFinite(duration)||duration<.1||duration>180||!Number.isFinite(motionSeconds)||motionSeconds<0||motionSeconds>duration||!mode||description.length<12||description.length>700||caption.length>420)throw Error('زمان یا شرح یکی از مراحل معتبر نیست؛ مدت حرکت نباید از نمایش بیشتر باشد.');
-  if(includeText&&(!caption||/^(?:-|—|none|بدون متن)$/i.test(caption)))throw Error('نوشتهٔ یکی از مراحل ناقص است.');
-  if(shots.some(shot=>shot.description.replace(/\s+/g,' ')===description.replace(/\s+/g,' ')))throw Error('مراحل روایت تکراری‌اند.');
-  shots.push({seconds:duration,motionSeconds,mode:shots.length?mode:'cut',description,caption:includeText?caption:''});
-  if(shots.length>MAX_DIRECT_SHOTS)throw Error('روایت از ظرفیت امن تعداد صحنه‌ها بیشتر است.');
- }
- if(shots.length<Math.max(1,photoCount))throw Error('روایت یا تصاویر اصلی ناقص‌اند.');
- const sum=Math.round(shots.reduce((n,shot)=>n+shot.seconds,0)*100)/100;
- if(sum<1||sum>180)throw Error('مدت روایت خارج از ظرفیت خروجی یک تا ۱۸۰ ثانیه است.');
- if(requestedSeconds!=null&&Math.abs(sum-requestedSeconds)>.005)throw Error('مدت کل درخواستی '+requestedSeconds+' ثانیه است، اما مجموع نمایش مراحل '+sum+' ثانیه شده است. خودت زمان‌بندی کامل را دقیق اصلاح کن.');
- return {shots,sound};
+ if(!window.NavaDirectTimelineNormalizer?.normalize)throw Error('مبدل استاندارد زمان‌بندی NAVI بارگذاری نشده است.');
+ return window.NavaDirectTimelineNormalizer.normalize(raw,{...options,sounds:[...DIRECT_VIDEO_SOUNDS]});
 }
 async function requestDirectTimeline(brief,options,auth){
  const {requestedSeconds=null,photoCount=0,descriptions='',vision,includeText=true,includeSound=true}=options||{};

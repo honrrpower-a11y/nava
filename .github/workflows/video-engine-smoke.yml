@@ -12,6 +12,12 @@ on:
       - "index.js"
       - "video-engine/**"
       - "video-studio.js"
+      - "navi-first-frame-lab.html"
+      - "navi-direct-timeline.js"
+      - "tests/navi-direct-timeline-normalizer.test.cjs"
+      - "navi-first-frame-lab.html"
+      - "navi-direct-timeline.js"
+      - "tests/navi-direct-timeline-normalizer.test.cjs"
       - "assets/navi-sounds/**"
       - "app.js"
       - "video-studio.css"
@@ -213,6 +219,9 @@ jobs:
       - name: Validate browser renderer syntax
         run: |
           node --check video-studio.js
+          node --check navi-direct-timeline.js
+          node --check tests/navi-direct-timeline-normalizer.test.cjs
+          node tests/navi-direct-timeline-normalizer.test.cjs
           node --check image-studio.js
           node --check video-engine/depth-parallax.js
           node --check tests/video-studio-live-e2e.mjs
