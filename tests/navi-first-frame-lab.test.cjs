@@ -152,6 +152,21 @@ test('long or imported reference uses real image attachment, never truncated cod
   assert.ok(!b.message.includes(raw));assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);
  }
 });
+test('autonomous shots preserve object state and explain opaque restoration without changing the manual lab',()=>{
+ const {initialCanvasInstruction,motionInstruction,motionPayload}=api();
+ const subject='یک شیء از جای نخست به جای دوم منتقل می‌شود';
+ const shot={shotMode:true,seconds:2.5};
+ const prompt=motionInstruction(subject,shot);
+ for(const phrase of ['2.5','هر فریم مستقل','clearRect یا ماسک شفاف به‌تنهایی جسم قبلی را حذف نمی‌کند','رسم موضعیِ مات','فقط یک بار در مکان جدید','پوشانندگی اجزای ثابت','ناحیه‌های معنایی مجاز'])assert.ok(prompt.includes(phrase),phrase);
+ assert.ok(initialCanvasInstruction(subject,'',true).includes('قطعهٔ جداشده را هم‌زمان در محل اتصال قبلی و محل جدید رسم نکن'));
+ assert.ok(!initialCanvasInstruction(subject).includes('قطعهٔ جداشده را هم‌زمان'));
+ assert.ok(!motionInstruction(subject).includes('clearRect یا ماسک شفاف'));
+ const image={mimeType:'image/jpeg',data:'AA=='};
+ const short=motionPayload(subject,raw,()=>{throw Error('short source should stay on text route')},shot);
+ const long=motionPayload(subject,raw.repeat(400),()=>image,shot);
+ assert.ok(short.message.includes(raw));assert.deepEqual(long.image,image);
+ for(const body of [short,long])assert.ok(body.message.includes('فقط یک بار در مکان جدید')&&body.message.length<=11900&&body.canvasCode&&body.isolatedContext&&!body.saveToMemory);
+});
 test('motion response cannot be JSON, disallowed code or code without progress',async()=>{
  for(const reply of ['{"scene":"motion"}','ctx.fillRect(0,0,100,100);','ctx.fillRect(progress*100,0,100,100);fetch("https://example.invalid")']){
   let calls=0;const {requestMotionCode}=api(async()=>{calls++;return {ok:true,status:200,json:async()=>({success:true,reply})}});
