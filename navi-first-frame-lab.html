@@ -236,11 +236,24 @@ function validateDirectTimeline(raw,options={}){
  const clean=raw.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:text|txt|plaintext|markdown)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
  if(!clean||/^\s*[\[{<]/.test(clean)||/\x60{3}|<\/?(?:script|iframe|html|svg|img)\b/i.test(clean))throw Error('NAVI باید روایت را به صورت سطرهای متنی، نه JSON یا کد، تحویل دهد.');
  let sound='none';const shots=[];let indexedMarkdownTable=false;
- for(let source of clean.split(/\r?\n/)){
-  source=source.trim().replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,'').replace(/\*\*/g,'');if(!source)continue;
+ const timelineLines=clean.split(/\r?\n/);
+ for(let lineIndex=0;lineIndex<timelineLines.length;lineIndex++){
+  let source=timelineLines[lineIndex].trim().replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,'').replace(/\*\*/g,'');if(!source)continue;
   const cue=source.match(/^(?:صدا|افکت صوتی|sound)\s*[:：]\s*([a-z-]+)\s*$/i);
   if(cue){const choice=cue[1].toLowerCase();if(includeSound&&DIRECT_VIDEO_SOUNDS.has(choice))sound=choice;continue;}
-  if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(source)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(source))continue;
+  if(/^(?:مرحله|صحنه|نما)\s*(?:[0-9۰-۹٠-٩]+|اول|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|first|second|third|fourth|fifth|sixth)\s*[:：]?$/i.test(source)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(source))continue;
+  // NAVI sometimes puts each labelled field on its own line. Gather the
+  // complete five-field block before parsing instead of rejecting its first field.
+  const labelledFieldCount=value=>(String(value).match(/(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|مدت\s*حرکت|زمان\s*حرکت|اتصال|نوع\s*اتصال|شرح\s*بصری|شرح|کنش|نوشته|متن|duration|motion\s*duration|transition|visual\s*description|caption)\s*[:：=]/ig)||[]).length;
+  if(labelledFieldCount(source)>0&&!/[|｜\t]/.test(source)){
+   let count=labelledFieldCount(source),block=source;
+   while(count<5&&lineIndex<timelineLines.length-1){
+    const next=timelineLines[lineIndex+1].trim().replace(/\*\*/g,'');
+    if(!next||/^(?:مرحله|صحنه|نما)\s*(?:[0-9۰-۹٠-٩]+|اول|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|first|second|third|fourth|fifth|sixth)\s*[:：]?$/i.test(next))break;
+    block+='؛ '+next;lineIndex++;count=labelledFieldCount(block);
+   }
+   source=block;
+  }
   let parts=directTimelineColumns(source);
   if(parts.length>=5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
   const indexHeader=/^(?:ردیف|شماره|مرحله|صحنه|step|scene|no\.?|#)$/i.test(parts[0]||'');
@@ -249,7 +262,11 @@ function validateDirectTimeline(raw,options={}){
   if(parts.length===5&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[0])&&/^(?:اتصال|نوع|transition)$/i.test(parts[2]))continue;
   if(parts.length>=6&&(/^(?:مرحله|ردیف|شماره|step|scene|no\.?)[ .:_-]*[0-9۰-۹٠-٩]+$/i.test(parts[0])||(indexedMarkdownTable&&parts.length>=6)))parts=parts.slice(1);
   if(parts.length>5)parts=parts.slice(0,4).concat(parts.slice(4).join('|'));
-  if(parts.length!==5)throw Error('هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد.');
+  if(parts.length!==5){
+   const hasTimelineData=/(?:مدت\s*(?:نمایش|حرکت)|زمان\s*(?:نمایش|حرکت)|اتصال|شرح\s*بصری|نوشته|duration|motion\s*duration|transition|visual\s*description|caption)/i.test(source)||source.split(/[|｜\t]/).length>=4;
+   if(!hasTimelineData)continue; // Ignore model preambles and decorative headings, never a partial data row.
+   throw Error('هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد. سطر دریافتی: '+source.slice(0,220));
+  }
   const duration=directTimelineSeconds(parts[0].replace(/^(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه))\s*[:：=]?\s*/i,'')),motionSeconds=directTimelineSeconds(parts[1].replace(/^(?:مدت\s*حرکت|زمان\s*حرکت)\s*[:：=]?\s*/i,''));
   const connection=parts[2].replace(/^(?:اتصال|نوع\s*اتصال|transition)\s*[:：=]?\s*/i,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
   const mode=/(?:ادامه|پیوسته|تداوم|استمرار|بدون\s*برش|بدون\s*تغییر\s*نما|اتصال به مرحله قبل|همان صحنه|continue|same)/i.test(connection)?'continue':/(?:برش|کات|قطع|صحنه جدید|نمای مستقل|جدا|cut|new)/i.test(connection)?'cut':null;
