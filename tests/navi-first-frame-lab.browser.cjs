@@ -138,6 +138,36 @@ async function main(){
   const auto=await ev(`(async()=>{window.requests=[];window.fixtureReply=${JSON.stringify(raw)};const f=document.createElement('iframe');f.hidden=true;f.loading='eager';f.src='navi-first-frame-lab.html?embed=video';await new Promise((resolve,reject)=>{f.onload=resolve;f.onerror=reject;document.body.append(f)});try{const child=f.contentWindow;child.fetch=window.fetch;const result=await child.NavaFirstFrameLab.generate('آشپز زن در حال پخت نیمرو');const bitmap=await createImageBitmap(result.blob);const c=document.createElement('canvas');c.width=c.height=1000;const g=c.getContext('2d');g.drawImage(bitmap,0,0);bitmap.close();const egg=Array.from(g.getImageData(120,460,1,1).data);window.fixtureReply=${JSON.stringify(motionRaw)};const frames=await child.NavaFirstFrameLab.animate('آشپز زن در حال پخت نیمرو',result.blob,{baseCode:result.baseCode,motionRegions:result.motionRegions});g.clearRect(0,0,1000,1000);g.drawImage(frames.at(-1),0,0,1000,1000);const moved=Array.from(g.getImageData(435,470,1,1).data);const frameCount=frames.length;frames.forEach(x=>x.close());window.fixtureAnalysis='صدا: chime\\nآماده‌سازی نیمرو\\nتخم‌مرغ را بپزید';const copy=await child.NavaFirstFrameLab.caption('آشپز زن در حال پخت نیمرو',{seconds:8,sceneCount:1,vision:result.visionImage});const draw=new Function('resolveVideoLayerFont',${JSON.stringify(captionRenderer)}+';return drawDirectCanvasCaption;')(()=> 'sans-serif');const before=g.getImageData(0,600,1000,400).data;draw(g,1000,1000,{layers:[{text:copy.text.split('\\n')[0],delay:0}]},1);const after=g.getImageData(0,600,1000,400).data;let changed=0,white=0;for(let i=0;i<after.length;i+=4){if(after[i]!==before[i]||after[i+1]!==before[i+1]||after[i+2]!==before[i+2]){changed++;if(after[i]>240&&after[i+1]>240&&after[i+2]>240)white++;}}return {copy,changed,white,captionRequest:window.requests.at(-1).body,size:result.blob.size,type:result.blob.type,vision:result.visionImage.mimeType,egg,moved,frameCount,noManualUI:child.document.querySelector('#storyboardBasePreview').hidden,requests:window.requests.length}}finally{f.remove()}})()`);
   assert.ok(auto.size>24&&auto.type==='image/png'&&auto.vision==='image/jpeg'&&auto.noManualUI);
   assert.deepEqual(auto.egg,[238,255,0,255]);assert.deepEqual(auto.moved,[238,255,0,255]);assert.equal(auto.frameCount,25);assert.equal(auto.requests,4);assert.deepEqual(auto.copy,{text:"آماده‌سازی نیمرو\nتخم‌مرغ را بپزید",sound:"chime"});assert.ok(auto.changed>1000&&auto.white>100);assert.equal(auto.captionRequest.canvasCode,false);assert.equal(auto.captionRequest.videoPlan,undefined);
+  // Actual isolated renderer and host recovery, with queued provider fixtures.
+  const recovery=await ev(`(async()=>{
+   const f=document.createElement('iframe');f.hidden=true;f.src='navi-first-frame-lab.html?embed=video';await new Promise((resolve,reject)=>{f.onload=resolve;f.onerror=reject;document.body.append(f)});
+   try{
+    const child=f.contentWindow,valid=\`موضوع اصلی: نمای آموزشی از اجاق و ابزار، آماده‌سازی وسایل روی سطح کار، با چیدمان مشخص و طبیعی.\`,humanCode=${JSON.stringify(raw)},noActor=${JSON.stringify(shapes.map(drawShape).join('\n'))},results=[];
+    for(const item of [
+     {prompt:'نمای نزدیک چرخ دوچرخه',analysis:[valid],code:[humanCode,noActor],human:false},
+     {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[noActor,humanCode],human:true},
+     {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[humanCode+';placeSceneActor("navi-human-1");',humanCode],human:true},
+     {prompt:'نمای نزدیک چرخ دوچرخه',analysis:['{"schema":"not-a-text-inventory"}','کم'],code:[noActor],human:false}
+    ]){
+     const requests=[],analysis=[...item.analysis],codes=[...item.code];
+     child.fetch=async(url,opt)=>{const body=JSON.parse(opt.body);requests.push(body);const reply=body.canvasCode?codes.shift():analysis.shift();if(reply===undefined)throw Error('unexpected extra request');return {ok:true,status:200,json:async()=>({success:true,reply})};};
+     const generated=await child.NavaFirstFrameLab.generate(item.prompt,()=>{},{shotMode:true});
+     const drawings=requests.filter(r=>r.canvasCode),last=drawings.at(-1).message;
+     results.push({size:generated.blob.size,requests:requests.length,draws:drawings.length,human:!!generated.humanIdentity,inventory:generated.inventory,last,expectedHuman:item.human});
+    }
+    const securityRequests=[];
+    child.fetch=async(url,opt)=>{const body=JSON.parse(opt.body);securityRequests.push(body);return {ok:true,status:200,json:async()=>({success:true,reply:body.canvasCode?noActor+';fetch("https://example.invalid")':valid})};};
+    let securityRejected=false;try{await child.NavaFirstFrameLab.generate('نمای نزدیک چرخ دوچرخه',()=>{},{shotMode:true});}catch(e){securityRejected=/محدودیت/.test(e.message);}
+    return {results,securityRejected,securityRequests:securityRequests.length,frames:child.document.querySelectorAll('iframe[sandbox]').length};
+   }finally{f.remove();}
+  })()`);
+  assert.equal(recovery.results.length,4);assert.deepEqual(recovery.results.map(r=>r.requests),[3,3,3,3]);
+  assert.deepEqual(recovery.results.map(r=>r.draws),[2,2,2,1]);
+  assert.ok(recovery.results.every(r=>r.size>24&&r.human===r.expectedHuman));
+  assert.doesNotMatch(recovery.results[0].last,/navi-human-1/);
+  assert.match(recovery.results[1].last,/placeSceneActor\("navi-human-1"\)/);
+  assert.equal(recovery.results[3].inventory,'');assert.doesNotMatch(recovery.results[3].last,/not-a-text-inventory/);
+  assert.ok(recovery.securityRejected);assert.equal(recovery.securityRequests,2);assert.equal(recovery.frames,0);
   // Full timeline: ordinary text, a second motion starts from the actual
   // final raster of the preceding phase, not its original still image.
   const secondMotion='ctx.fillStyle="#a900b5";ctx.fillRect(415,450,55,60);ctx.drawImage(reference,415,450,55,60,415+progress*100,450,55,60);';
