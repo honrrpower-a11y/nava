@@ -69,13 +69,10 @@ console.log("NAVI direct timeline normalization regression tests passed.");
 {
  const html=fs.readFileSync(require.resolve("../index.html"),"utf8");
  const studio=fs.readFileSync(require.resolve("../video-studio.js"),"utf8");
- const helperTag=html.indexOf("navi-direct-timeline.js?v=production-normalizer-20261222-1");
- const studioTag=html.indexOf("video-studio.js?v=educational-captions-20261222-1");
- assert.ok(helperTag>=0&&studioTag>helperTag,"Production timeline normalizer must load before the video studio.");
- assert.match(studio,/window\.NavaDirectTimelineNormalizer/,"Production video generation must use the shared response normalizer.");
- assert.match(studio,/normalizer\.normalize\(timeline/,"Raw NAVI timeline responses must be normalized before renderer validation.");
+ assert.doesNotMatch(html,/navi-direct-timeline\.js\?v=production-normalizer/,"The lab-only timeline parser must not be injected into the production studio.");
+ assert.doesNotMatch(studio,/NavaDirectTimelineNormalizer|normalizer\.normalize\(timeline/,"Production video must consume the already-validated timeline returned by the isolated NAVI engine.");
+ assert.match(studio,/const requested=directRequestedDuration\(brief\),preferences=directCopyPreferences\(brief\),shots=timeline\?\.shots/,"Production video keeps its stable validated timeline contract.");
 }
-
 {
  const rawShots=[{seconds:5,motionSeconds:2,mode:"cut",description:"A chef warms the pan and checks the oil temperature carefully",caption:"Warm the pan."}];
  normalize({shots:rawShots,sound:"chime"},{requestedSeconds:5,photoCount:0,includeText:true,includeSound:true,sounds});
