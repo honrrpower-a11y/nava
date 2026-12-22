@@ -228,6 +228,17 @@ test('NAVI can decide a long action and text display or an intentional still sce
  assert.equal(directRequestedDuration('ویدئوی ۴۵ ثانیه‌ای درباره پخت تخم‌مرغ'),45);
  assert.equal(normalizeDirectTimeline('آموزش پخت، تخم مرغ را به مدت ۵ دقیقه بپزید',{shots:planned,sound:'none'},0).seconds,25.5);
 });
+test('educational captions keep explanatory detail instead of title-only copy',()=>{
+ const educational='ابتدا گوشی را از دسترس خارج کنید تا اعلان‌ها تمرکز شما را قطع نکنند. سپس ۲۵ دقیقه فقط روی یک درس بمانید؛ در پایان، نکته‌های اصلی را مرور کنید تا میزان یادگیری را بسنجید.';
+ const planned=[{...shots[0],caption:educational}];
+ const normalized=normalizeDirectTimeline(brief,{shots:planned,sound:'none'},0);
+ assert.equal(normalized.shots[0].caption,educational);
+ assert.ok(normalized.shots[0].caption.length>220);
+ assert.ok(lab.includes('۲ تا ۳ جملهٔ کامل و توضیحی'));
+ assert.ok(lab.includes('هیچ گام ضروری را برای کوتاه‌کردن حذف نکن'));
+ assert.ok(video.includes('shot.caption.length>420'));
+});
+
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
