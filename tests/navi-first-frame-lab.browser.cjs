@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),http=require('node:http'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),delay=ms=>new Promise(r=>setTimeout(r,ms));
-const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js']);
+const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js','navi-direct-timeline.js']);
 const shapes=[
  ['background','#ede9df',0,0,1000,1000],
  ['chef','#1234ab',395,115,270,685],
