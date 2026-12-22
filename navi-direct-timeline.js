@@ -3,7 +3,7 @@
  const MAX_SHOTS=12;
  const aliases={
   duration:["seconds","duration","displayDuration","displaySeconds","displayTime","sceneDuration","showDuration","showTime","مدت نمایش","مدت صحنه","زمان نمایش","زمان صحنه"],
-  motion:["motionSeconds","motionDuration","movementDuration","movementSeconds","movementTime","actionDuration","actionTime","مدت حرکت","زمان حرکت"],
+  motion:["motion","motionSeconds","motionDuration","movementDuration","movementSeconds","movementTime","actionDuration","actionTime","مدت حرکت","زمان حرکت"],
   mode:["mode","connection","connectionType","transition","continuity","اتصال","نوع اتصال"],
   description:["description","visualDescription","sceneDescription","visualPrompt","visual","action","visualAction","شرح بصری","شرح","کنش","تصویر"],
   caption:["caption","text","overlayText","onScreenText","subtitle","writtenText","نوشته","متن"]
