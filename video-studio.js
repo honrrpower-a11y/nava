@@ -2102,6 +2102,16 @@
     if(!Number.isInteger(count)||count<=0||!Number.isFinite(sum)||sum<=0)throw Error("زمان روایت کامل NAVI مشخص نشده است.");
     return requested??sum;
   }
+  function directSlowMotionRequested(brief){
+    const text=String(brief||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\u200c/g," ");
+    // Negated speed requests (e.g. "آهسته نباشه") are normal speed.
+    if(/(?:بدون|نه|عدم|نمی.?خواهم?|نمی.?خوام)\s*(?:حرکت\s*)?(?:آهسته|اسلو\s*موشن)|(?:آهسته|اسلو\s*موشن)\s*(?:نباش|نکن|نذار|نگذار|نمی)|(?:no|not|without)\s+slow\s*motion/i.test(text))return false;
+    return /(?:اسلو\s*موشن|slow[ -]*motion|با\s*(?:حرکت|سرعت)\s*آهسته|حرکت\s*آهسته\s*(?:بساز|باش|کن))/i.test(text);
+  }
+  function directCaptionReadingSeconds(caption){
+    const words=String(caption||"").trim().split(/\s+/).filter(Boolean).length;
+    return words?Math.min(12,Math.round((words/3.2+.2)*100)/100):0;
+  }
   function normalizeDirectTimeline(brief,timeline,photoCount){
     const requested=directRequestedDuration(brief),preferences=directCopyPreferences(brief),shots=timeline?.shots;
     const minimum=Math.max(photoCount||1,requested!=null&&requested<=10?1:requested!=null&&requested<=18?2:requested!=null?Math.min(12,Math.max(3,Math.ceil(requested/18))):1);
@@ -2109,7 +2119,13 @@
     for(const shot of shots){
       if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<1||shot.seconds>30||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>220||(preferences.includeText&&!shot.caption.trim()))throw Error("یکی از مراحل روایت NAVI کامل نشده است.");
     }
-    const weights=shots.map(shot=>shot.seconds),sum=weights.reduce((a,b)=>a+b,0),total=directCanvasDuration(brief,shots.length,weights);
+    // NAVI supplies editorial action estimates, not a command to stretch
+    // every animation. One uninterrupted normal-speed Canvas action has
+    // 72 intervals at 18 fps (4s). Longer stories use more real actions.
+    // Text reading time can extend the display but NOT the movement.
+    const slowMotion=directSlowMotionRequested(brief),natural=shots.map(shot=>Math.min(shot.seconds,slowMotion?30:4));
+    const weights=shots.map((shot,i)=>Math.round(Math.max(natural[i],preferences.includeText?directCaptionReadingSeconds(shot.caption):0)*100)/100);
+    const sum=weights.reduce((a,b)=>a+b,0),total=directCanvasDuration(brief,shots.length,weights);
     if(requested==null&&sum>150)throw Error("مدت پیشنهادی NAVI برای روایت کامل معتبر نیست.");
     // Quantize at 10ms; distribute the remainder so no requested seconds are lost.
     const ticks=Math.round(total*100),remaining=ticks-10*shots.length;
@@ -2117,10 +2133,10 @@
     let allocated=0;
     const adjusted=shots.map((shot,i)=>{
       const next=i===shots.length-1?remaining:Math.round(remaining*weights.slice(0,i+1).reduce((a,b)=>a+b,0)/sum);
-      const seconds=requested==null?Math.round(shot.seconds*100)/100:(10+next-allocated)/100;allocated=next;
-      return {...shot,seconds,motionSeconds:Math.min(seconds,shot.seconds),mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:""};
+      const seconds=requested==null?weights[i]:(10+next-allocated)/100;allocated=next;
+      return {...shot,seconds,motionSeconds:Math.min(seconds,natural[i]),mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:""};
     });
-    return {shots:adjusted,seconds:ticks/100,sound:preferences.includeSound?timeline.sound:"none"};
+    return {shots:adjusted,seconds:ticks/100,slowMotion,sound:preferences.includeSound?timeline.sound:"none"};
   }
   // Sample at the normal export cadence for short actions, within a fixed
   // isolated-worker budget; long user-selected display time never slows motion.
@@ -2128,7 +2144,11 @@
   function directMotionFrameIndex(count,progress,sceneSeconds,motionSeconds){
     const fraction=Math.max(0,Math.min(1,progress));
     const time=Number(motionSeconds),sceneTime=Number(sceneSeconds);
-    const p=time>0&&sceneTime>0?Math.min(1,fraction*sceneTime/Math.min(time,sceneTime)):fraction;
+    const available=Math.min(time,sceneTime);
+    // Reserve a single output-frame interval for the real outcome when the
+    // action fills the scene. Longer captions already provide this interval.
+    const outcomeHold=sceneTime<=time?Math.min(1/18,available*.1):0;
+    const p=time>0&&sceneTime>0?Math.min(1,fraction*sceneTime/(available-outcomeHold)):fraction;
     return Math.round(p*(count-1));
   }
   function directMotionStorageSize(shots){
@@ -2470,19 +2490,19 @@
     const validRun=()=>activeBuildMode()==="navi"&&scenes===source&&scenes.length===originals.length&&originals.every((asset,i)=>scenes[i]===asset)&&String(briefInput?.value||"").trim()===brief;
     let committed=false,tail=null,previousPhoto=-2,humanIdentity=null;
     try{
-      const requestedSeconds=directRequestedDuration(brief),preferences=directCopyPreferences(brief);
+      const requestedSeconds=directRequestedDuration(brief),preferences=directCopyPreferences(brief),slowMotion=directSlowMotionRequested(brief);
       const engine=await loadNaviBaseEngine();if(!validRun())return;
       if(!engine.timeline||!engine.animate||!engine.generate)throw Error("موتور کامل NAVI آماده نیست؛ صفحه را تازه‌سازی کن.");
       resultStatusNavi("NAVI در حال تعیین تمام مراحل، مدت مناسب و پایان واقعی ویدئو است…");
       const descriptions=photos.map((asset,i)=>(i+1)+". "+String(asset.analysis?.report||asset.file?.name||"").slice(0,400)).join("\n");
-      const timeline=await engine.timeline(brief,{requestedSeconds,photoCount:photos.length,descriptions,vision:photos.length?directCaptionReference(photos):null,...preferences});
+      const timeline=await engine.timeline(brief,{requestedSeconds,slowMotion,photoCount:photos.length,descriptions,vision:photos.length?directCaptionReference(photos):null,...preferences});
       if(!validRun())return;
       const copy=normalizeDirectTimeline(brief,timeline,photos.length),shots=copy.shots,storageSize=directMotionStorageSize(shots);
       resultStatusNavi("روایت کامل: "+shots.length+" مرحله، "+copy.seconds+" ثانیه؛ ساخت صحنه‌ها آغاز شد…");
       for(let i=0;i<shots.length;i++){
         if(!validRun())return;
         const shot=shots[i],choice=directShotSource(shot,i,shots.length,photos,previousPhoto);
-        const status=message=>{if(validRun())resultStatusNavi("مرحله "+(i+1)+" از "+shots.length+" ("+shot.seconds+" ثانیه) — "+message);};
+        const status=message=>{if(validRun())resultStatusNavi("مرحله "+(i+1)+" از "+shots.length+" ("+shot.seconds+" ثانیه نمایش، "+shot.motionSeconds+" ثانیه حرکت) — "+message);};
         let asset;
         if(choice.original){
           asset=photos[choice.photoIndex];status("استفاده از تصویر اصلی کاربر");
@@ -2505,7 +2525,7 @@
         const frameCount=directMotionFrameCount(shot.motionSeconds);let frames;
         for(let attempt=0;attempt<2;attempt++){
           try{
-            frames=await engine.animate(shot.description,asset.file,{baseCode:asset.baseCode||"",motionRegions:asset.motionRegions||[],shotMode:true,seconds:shot.motionSeconds,frameCount,retryMotion:attempt===1},status);
+            frames=await engine.animate(shot.description,asset.file,{baseCode:asset.baseCode||"",motionRegions:asset.motionRegions||[],shotMode:true,seconds:shot.motionSeconds,slowMotion:copy.slowMotion,frameCount,retryMotion:attempt===1},status);
             if(!Array.isArray(frames)||frames.length!==frameCount+1||frames.some(frame=>!frame||frame.width!==640||frame.height!==640)){closeNaviMotionFrames(frames);frames=null;throw Error("فریم‌های حرکت مرحله معتبر نیستند.");}
             break;
           }catch(error){if(attempt||!validRun()||/نشست ورود|وارد نوا/i.test(String(error?.message)))throw error;status("حرکت این مرحله نیاز به اصلاح دارد؛ تلاش ایمن دوباره…");}

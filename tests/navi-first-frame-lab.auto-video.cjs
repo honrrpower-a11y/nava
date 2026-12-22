@@ -168,9 +168,49 @@ test('short complete videos have no forced minimum; extra display time does not 
  assert.equal(directMotionFrameCount(2),36);assert.equal(directMotionFrameCount(30),72);
  assert.equal(directMotionFrameIndex(37,.2,10,2),36);
  assert.equal(directMotionFrameIndex(37,.1,10,2),18);
- assert.equal(directMotionFrameIndex(37,.5,1,2),18);
+ assert.equal(directMotionFrameIndex(37,.5,1,2),19);
  const exact=normalizeDirectTimeline('ویدئو ۸ ثانیه',{shots:[shots[0]],sound:'none'},0);
  assert.equal(exact.shots[0].seconds,8);assert.equal(exact.shots[0].motionSeconds,2);
  const many=Array.from({length:12},()=>({motionSeconds:30})),size=directMotionStorageSize(many);
  assert.ok(12*73*size*size*4<=72*1024*1024);
+});
+
+
+test('regression: a provider returning 52 seconds for four short actions cannot stretch playback',async()=>{
+ const inflated=[...shots,{...shots[0],description:'آشپز نیمروی آماده را در بشقاب سرو می‌کند',caption:'نیمرو را سرو کنید.'}].map(shot=>({...shot,seconds:13}));
+ const studio=createStudio({timeline:async()=>({shots:inflated,sound:'chime'})});
+ await studio.run();
+ assert.equal(studio.renders.length,1);
+ assert.equal(studio.applied[0].duration,16);
+ assert.equal(studio.motions.length,4);
+ assert.deepEqual(studio.motions.map(x=>x.options.seconds),[4,4,4,4]);
+ assert.deepEqual(studio.motions.map(x=>x.options.frameCount),[72,72,72,72]);
+ assert.deepEqual(studio.motions.map(x=>x.prompt),inflated.map(x=>x.description));
+ assert.deepEqual(studio.applied[0].timed.map(x=>x[0].text),inflated.map(x=>x.caption));
+ assert.equal(studio.scenes().length,4);
+ assert.ok(studio.scenes().every(asset=>asset.directMotionSeconds===4&&asset.directMotionFrames.length===73));
+ const {normalizeDirectTimeline,directMotionFrameIndex}=new Function(durationHelper+';return {normalizeDirectTimeline,directMotionFrameIndex}')();
+ const exact=normalizeDirectTimeline(brief+' ویدئو ۵۲ ثانیه',{shots:inflated,sound:'none'},0);
+ assert.equal(exact.seconds,52);assert.ok(exact.shots.every(shot=>shot.seconds===13&&shot.motionSeconds===4));
+ assert.equal(directMotionFrameIndex(73,4/13,13,4),72);
+ // The last real raster is visible even in the final output frame at 18 fps.
+ assert.equal(directMotionFrameIndex(73,(4-1/18)/4,4,4),72);
+ assert.ok(directMotionFrameIndex(73,1/4,4,4)>=18);
+});
+test('normal pacing remains variable and text reading time never slows the action',()=>{
+ const {normalizeDirectTimeline,directSlowMotionRequested}=new Function(durationHelper+';return {normalizeDirectTimeline,directSlowMotionRequested}')();
+ const proposed=[{...shots[0],seconds:1.5},{...shots[1],seconds:2.8,caption:'این نوشته عمداً طولانی است تا بین زمان خواندن و حرکت واقعی تفاوت وجود داشته باشد و تمام متن بدون حذف نمایش داده شود.'},{...shots[2],seconds:20}];
+ const out=normalizeDirectTimeline(brief,{shots:proposed,sound:'none'},0);
+ assert.deepEqual(out.shots.map(shot=>shot.motionSeconds),[1.5,2.8,4]);
+ assert.equal(out.shots[0].seconds,1.5);assert.ok(out.shots[1].seconds>2.8);
+ assert.equal(out.shots[1].caption,proposed[1].caption);
+ assert.equal(out.shots[2].seconds,4);
+ assert.ok(out.seconds<20);
+ assert.equal(directSlowMotionRequested('اسلوموشن نباشه'),false);
+ assert.equal(directSlowMotionRequested('بدون حرکت آهسته'),false);
+ assert.equal(directSlowMotionRequested('normal speed, no slow motion'),false);
+ assert.equal(directSlowMotionRequested('با سرعت آهسته'),true);
+ assert.equal(directSlowMotionRequested('اسلوموشن بساز'),true);
+ const slow=normalizeDirectTimeline('ویدئو با حرکت آهسته',{shots:[{...shots[0],seconds:9}],sound:'none'},0);
+ assert.equal(slow.shots[0].motionSeconds,9);assert.equal(slow.seconds,9);
 });
