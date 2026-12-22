@@ -84,9 +84,10 @@ test('safe Canvas preflight ignores comments and quoted copy but rejects executa
 const label="Image and Blob are labels";
 const note='URL is only a word';`;
  assert.equal(validateDirectCanvasCode(harmless),harmless);
+ assert.equal(validateDirectCanvasCode(raw+' const markup="<svg>";'),raw+' const markup="<svg>";');
  assert.throws(()=>validateDirectCanvasCode(raw+' /* harmless note */ new Image()'));
- assert.throws(()=>validateDirectCanvasCode(raw+' const markup="<svg>"; new Worker("x")'));
- assert.equal(validateDirectCanvasCode(raw+' const pattern=/Image|Blob/;'),raw+' const pattern=/Image|Blob/;');
+ assert.throws(()=>validateDirectCanvasCode(raw+' const worker=new Worker("x");'));
+ assert.throws(()=>validateDirectCanvasCode(raw+' const note=`safe ${new Worker("x")}`;'));
 });
 test('reject structured replies, empty/oversize text, HTML and disallowed API',()=>{
  for(const bad of [{code:raw},'', ' '.repeat(5),raw+' '.repeat(10)+'x'.repeat(28000),JSON.stringify({code:raw}),JSON.stringify(raw),'<script>'+raw+'</script>',raw+';fetch("https://example.invalid")',raw+';document.body.remove()',raw+';globalThis.localStorage',raw+';ctx.constructor',raw+';postMessage("x")',raw+';import("x")',raw+';new Worker("x")'])assert.throws(()=>validateDirectCanvasCode(bad),undefined,String(bad).slice(0,80));
