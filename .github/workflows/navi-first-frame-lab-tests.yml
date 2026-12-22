@@ -4,6 +4,7 @@ on:
     branches: [main, first-frame-lab]
     paths:
       - 'navi-first-frame-lab.html'
+      - 'navi-direct-timeline.js'
       - 'video-studio.js'
       - 'index.html'
       - 'navi-first-frame-motion.js'
