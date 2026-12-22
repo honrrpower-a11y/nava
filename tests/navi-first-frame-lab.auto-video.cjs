@@ -6,56 +6,81 @@ const root=path.resolve(__dirname,'..');
 const video=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
 const lab=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
 const engineHelpers=video.slice(video.indexOf('  async function loadNaviBaseEngine()'),video.indexOf('  window.addEventListener("message",event=>{\n    if(event.origin!==location.origin||event.source!==canvasLabFrame'));
-const durationHelper=video.slice(video.indexOf('  function directCanvasDuration('),video.indexOf('  function applyDirectCanvasScenes('));
+const durationHelper=video.slice(video.indexOf('  function directRequestedDuration('),video.indexOf('  function applyDirectCanvasScenes('));
 const mainHandler=video.slice(video.indexOf('  $("navaVideoAskNavi")?.addEventListener("click",async(event)=>{'),video.indexOf('  let renderTimer=0,renderWatchdog=0;'));
 const png=new Blob([new Uint8Array(64)],{type:'image/png'}),vision={mimeType:'image/jpeg',data:'AA=='};
 const brief='آشپز زن در حال پخت نیمرو';
 const rasterFrames=()=>Array.from({length:25},(_,i)=>({width:640,height:640,i,closed:false,close(){this.closed=true;}}));
-function createStudio({initial=[],request=brief,generate,animate,caption}={}){
- const calls=[],motions=[],copies=[],requests=[],revoked=[],status=[],applied=[],renders=[];
- const fixture={initial,request,calls,motions,copies,requests,revoked,status,applied,renders,engine:{generate:generate||async function(prompt,report){calls.push(prompt);report('drawing');return {blob:png,inventory:'آشپز، اجاق و ماهیتابه',visionImage:vision,baseCode:'ctx.fillRect(0,0,1000,1000);',motionRegions:[]};},animate:animate||async function(prompt,file,options){motions.push({prompt,file,options});return rasterFrames();},caption:caption||async function(prompt,options){copies.push({prompt,options});return {text:"تخم‌مرغ را در ماهیتابه بریزید.\nبگذارید بپزد.",sound:"chime"};}}};
+const shots=[{seconds:6,mode:'cut',description:'آشپز روغن را در ماهیتابه گرم می‌کند',caption:'روغن را گرم کنید.'},{seconds:12,mode:'continue',description:'آشپز تخم‌مرغ را در ماهیتابه گرم می‌شکند',caption:'تخم‌مرغ را در ماهیتابه بریزید.'},{seconds:10,mode:'continue',description:'تخم‌مرغ پخته می‌شود و نیمرو آماده سرو است',caption:'نیمرو آماده است.'}];
+function createStudio({initial=[],request=brief,generate,animate,timeline}={}){
+ const calls=[],motions=[],timelines=[],requests=[],revoked=[],status=[],applied=[],renders=[],tails=[],allFrames=[];
+ const fixture={initial,request,calls,motions,timelines,requests,revoked,status,applied,renders,tails,allFrames,engine:{
+  generate:generate||async function(prompt,report,options){calls.push({prompt,options});report('drawing');return {blob:png,inventory:'آشپز، اجاق و ماهیتابه',visionImage:vision,baseCode:'ctx.fillRect(0,0,1000,1000);',motionRegions:[]};},
+  animate:animate||async function(prompt,file,options){motions.push({prompt,file,options});const frames=rasterFrames();allFrames.push(frames);return frames;},
+  timeline:timeline||async function(prompt,options){timelines.push({prompt,options});const source=options.requestedSeconds!==null&&options.requestedSeconds<=10&&options.photoCount<=1?[{...shots[0],seconds:8}]:shots;return {shots:source.map(shot=>({...shot,caption:options.includeText?shot.caption:''})),sound:options.includeSound?'chime':'none'};}
+ }};
  const code=`
  let scenes=fixture.initial,naviBaseBuildPending=false,smartAutoBuild=false,naviGraphicTestMode=false,recording=false,naviAutoRenderPending=false,naviAnalysisRun=0,naviVideoAnalysisReady=!!scenes.length,naviVisionImages=[];
- let handler;const briefInput={value:fixture.request},result={textContent:""},button={disabled:false,addEventListener(type,fn){handler=fn;}},label={};
+ let handler,nextUrl=0;const briefInput={value:fixture.request},result={textContent:""},button={disabled:false,addEventListener(type,fn){handler=fn;}},label={};
  const $=id=>id==="navaVideoAskNavi"?button:id==="navaVideoNaviResult"?result:id==="navaVideoNaviPhotosLabel"?label:null;
  const activeBuildMode=()=>"navi",storyCards=()=>[],photoId=()=>"photo-1",stopPreview=()=>{},renderSceneList=()=>{},refreshScenePhotoOptions=()=>{},resize=()=>{},drawFrame=()=>{},updateReady=()=>{},saveModeState=()=>{};
  const resultStatusNavi=message=>{result.textContent=message;fixture.status.push(message);};
  const canvasLabFrame={contentWindow:{NavaFirstFrameLab:fixture.engine}};
- const URL={createObjectURL:()=>"blob:fixture",revokeObjectURL:url=>fixture.revoked.push(url)};
+ const URL={createObjectURL:()=>"blob:fixture-"+(++nextUrl),revokeObjectURL:url=>fixture.revoked.push(url)};
  const closeNaviMotionFrames=frames=>{for(const frame of frames||[])frame.close();};
  const disposeNaviAsset=asset=>{closeNaviMotionFrames(asset.directMotionFrames);URL.revokeObjectURL(asset.url);};
  class Image{set src(value){this.naturalWidth=1000;this.naturalHeight=1000;queueMicrotask(()=>this.onload());}}
+ const document={createElement:()=>({getContext:()=>({drawImage(frame){fixture.tails.push(frame);}}),toBlob(cb){cb(new Blob([new Uint8Array(64)],{type:'image/png'}));}})};
+ const createImageBitmap=async(frame,options)=>({width:options.resizeWidth,height:options.resizeHeight,i:frame.i,closed:false,close(){this.closed=true;}});
  const window={navaVideoNaviRequest:request=>{fixture.requests.push(request);return true;}};
- const applyDirectCanvasScenes=(assets,brief,copy)=>fixture.applied.push({assets,brief,copy,timed:directCaptionSchedule(copy.text,assets.length,directCanvasDuration(brief,assets.length)/assets.length),duration:directCanvasDuration(brief,assets.length)});
+ const applyDirectCanvasScenes=(assets,brief,copy)=>fixture.applied.push({assets,brief,copy,timed:copy.shots.map(shot=>directCaptionSchedule(shot.caption,1,shot.seconds)[0]),duration:copy.shots.reduce((sum,shot)=>sum+shot.seconds,0)});
  const renderBtn={disabled:false,click:()=>fixture.renders.push(true)};
  `+engineHelpers+durationHelper+mainHandler+`
  return {run:()=>handler({currentTarget:button}),scenes:()=>scenes,result,button,label,changeScenes:value=>{scenes=value;},changeBrief:value=>{briefInput.value=value;}};
  `;
  return {...new Function('fixture',code)(fixture),...fixture};
 }
-test('main button generates base and direct Canvas animation then renders without scene-plan JSON',async()=>{
- const studio=createStudio({request:brief+' ۸ ثانیه'});await studio.run();
- assert.equal(studio.calls.length,1);assert.equal(studio.motions.length,1);assert.equal(studio.requests.length,0);assert.equal(studio.renders.length,1);
- const asset=studio.scenes()[0];assert.equal(asset.generatedByNavi,true);assert.equal(asset.file.type,'image/png');assert.equal(asset.directMotionFrames.length,25);assert.equal(studio.applied[0].duration,8);assert.equal(studio.copies.length,1);assert.equal(studio.copies[0].options.seconds,8);assert.equal(studio.copies[0].options.vision,vision);assert.equal(studio.applied[0].copy.sound,"chime");assert.deepEqual(studio.applied[0].timed,[[{text:"تخم‌مرغ را در ماهیتابه بریزید.",delay:0},{text:"بگذارید بپزد.",delay:4}]]);
- assert.equal(studio.motions[0].options.baseCode,'ctx.fillRect(0,0,1000,1000);');assert.equal(studio.button.disabled,false);
+test('default complete video covers all phases with real motion and different timed captions, exports once',async()=>{
+ const studio=createStudio();await studio.run();
+ assert.equal(studio.timelines.length,1);assert.equal(studio.timelines[0].options.requestedSeconds,null);
+ assert.equal(studio.calls.length,1);assert.equal(studio.motions.length,3);assert.equal(studio.requests.length,0);assert.equal(studio.renders.length,1);
+ assert.equal(studio.scenes().length,3);assert.equal(studio.applied[0].duration,28);assert.deepEqual(studio.applied[0].copy.shots.map(x=>x.seconds),[6,12,10]);
+ assert.deepEqual(studio.motions.map(x=>x.prompt),shots.map(x=>x.description));assert.deepEqual(studio.applied[0].timed.map(x=>x[0].text),shots.map(x=>x.caption));
+ assert.equal(studio.motions[0].options.baseCode,'ctx.fillRect(0,0,1000,1000);');assert.equal(studio.motions[1].options.baseCode,'');
+ assert.deepEqual(studio.tails.map(x=>x.i),[24,24]);assert.ok(studio.tails.every(x=>x.closed));
+ assert.ok(studio.scenes().every(asset=>asset.directMotionFrames.length===25));assert.equal(studio.button.disabled,false);
  assert.doesNotMatch(mainHandler,/videoPlan|navaVideoNaviRequest|buildNaviScenePlan|JSON\.parse/);
 });
-test('user photos are animated directly without replacement or planner call',async()=>{
- const photo={file:{name:'user.jpg'},url:'blob:user'};const studio=createStudio({initial:[photo]});await studio.run();
- assert.deepEqual(studio.calls,[]);assert.equal(studio.scenes()[0],photo);assert.equal(studio.motions[0].file,photo.file);assert.deepEqual(studio.revoked,[]);assert.equal(studio.renders.length,1);assert.equal(studio.requests.length,0);
+test('explicit Persian 8 seconds remains valid; requested minute and seconds are exact',async()=>{
+ const studio=createStudio({request:brief+' ۸ ثانیه'});await studio.run();assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,8);assert.equal(studio.motions.length,1);
+ const helper=new Function(durationHelper+';return {directRequestedDuration,normalizeDirectTimeline}')();
+ assert.equal(helper.directRequestedDuration('ویدئوی ۱ دقیقه و ۳۰ ثانیه'),90);assert.equal(helper.directRequestedDuration('نیم دقیقه'),30);
+ assert.equal(helper.directRequestedDuration('دو دقیقه‌ای'),120);assert.equal(helper.directRequestedDuration('90 seconds'),90);
+ const five=[...shots,...shots.slice(0,2).map((shot,i)=>({...shot,description:shot.description+' نما '+i}))];
+ const result=helper.normalizeDirectTimeline('ویدئو ۱ دقیقه',{shots:five,sound:'none'},0);
+ assert.equal(Math.round(result.shots.reduce((n,x)=>n+x.seconds,0)*100),6000);
+ assert.throws(()=>helper.directRequestedDuration('۱ ساعت ۲۰ دقیقه'),/مدت/);
 });
-test('existing GIFs are retained and rendered without drawing code',async()=>{
- const photo={file:{name:'user.gif'},url:'blob:user',animated:true},studio=createStudio({initial:[photo]});await studio.run();assert.equal(studio.calls.length,0);assert.equal(studio.motions.length,0);assert.equal(studio.renders.length,1);
+test('new cut draws a new custom scene instead of restarting previous motion',async()=>{
+ const studio=createStudio({timeline:async()=>({shots:shots.map((shot,i)=>({...shot,mode:i===2?'cut':shot.mode})),sound:'none'})});await studio.run();assert.equal(studio.calls.length,2);assert.equal(studio.tails.length,1);assert.equal(studio.renders.length,1);
+});
+test('user photos are all preserved, animated and extended with continued real frames',async()=>{
+ const a={file:{name:'one.jpg'},url:'blob:one'},b={file:{name:'two.jpg'},url:'blob:two'},studio=createStudio({initial:[a,b]});await studio.run();
+ assert.equal(studio.calls.length,0);assert.equal(studio.scenes()[0],a);assert.equal(studio.scenes()[2],b);assert.equal(studio.motions[0].file,a.file);assert.equal(studio.motions[2].file,b.file);assert.deepEqual(studio.revoked,[]);assert.equal(studio.renders.length,1);
+});
+test('GIF is preserved and subsequent unique phases are completed',async()=>{
+ const photo={file:{name:'user.gif'},url:'blob:user',animated:true},studio=createStudio({initial:[photo]});await studio.run();assert.equal(studio.scenes()[0],photo);assert.equal(studio.motions.length,2);assert.equal(studio.calls.length,1);assert.equal(studio.renders.length,1);
 });
 test('drawing failure stops without JSON or output',async()=>{
  const studio=createStudio({generate:async()=>{throw Error('fixture render failed');}});await studio.run();assert.equal(studio.requests.length,0);assert.equal(studio.renders.length,0);assert.equal(studio.scenes().length,0);assert.match(studio.result.textContent,/fixture render failed/);
 });
-test('invalid or refused motion preserves the rendered base and never calls old planner',async()=>{
- for(const animate of [async()=>{throw Error('motion rejected');},async()=>[{width:640,height:640,close(){}}]]){
-  const studio=createStudio({animate});await studio.run();assert.equal(studio.scenes().length,1);assert.equal(studio.scenes()[0].directMotionFrames,undefined);assert.equal(studio.renders.length,0);assert.equal(studio.requests.length,0);assert.match(studio.result.textContent,/ناموفق/);assert.equal(studio.button.disabled,false);
+test('failing late motion tries once and does not export a teaser or damage old project',async()=>{
+ for(const bad of [()=>{throw Error('motion rejected');},()=>[{width:640,height:640,close(){}}]]){
+  const photo={file:{name:'old.jpg'},url:'blob:old'},frames=rasterFrames();let count=0;
+  const studio=createStudio({initial:[photo],animate:async()=>{if(++count===1)return frames;return bad();}});await studio.run();assert.equal(count,3);assert.equal(studio.scenes()[0],photo);assert.equal(studio.scenes().length,1);assert.equal(photo.directMotionFrames,undefined);assert.equal(studio.renders.length,0);assert.ok(frames.every(frame=>frame.closed));assert.match(studio.result.textContent,/ناموفق/);assert.equal(studio.button.disabled,false);assert.ok(!studio.revoked.includes('blob:old'));
  }
 });
-test('changed brief replaces prior generated asset only after successful drawing',async()=>{
+test('changed brief replaces prior generated project only after all phases succeed',async()=>{
  const old={generatedByNavi:true,generatedPrompt:'موضوع قبلی',file:{name:'old.png'},url:'blob:old'};
  const failed=createStudio({initial:[old],generate:async()=>{throw Error('failed');}});await failed.run();assert.equal(failed.scenes()[0],old);assert.deepEqual(failed.revoked,[]);
  const ok=createStudio({initial:[old]});await ok.run();assert.equal(ok.scenes()[0].generatedPrompt,brief);assert.deepEqual(ok.revoked,['blob:old']);
@@ -63,12 +88,31 @@ test('changed brief replaces prior generated asset only after successful drawing
 test('a newer user photo selection wins over pending drawing',async()=>{
  let finish,started;const began=new Promise(resolve=>{started=resolve;});const studio=createStudio({generate:()=>{started();return new Promise(resolve=>{finish=resolve;});}});
  const run=studio.run();await began;const photo={file:{name:'new.jpg'},url:'blob:new'};studio.changeScenes([photo]);finish({blob:png,inventory:'fixture',visionImage:vision});await run;
- assert.equal(studio.scenes()[0],photo);assert.deepEqual(studio.revoked,[]);assert.equal(studio.renders.length,0);assert.equal(studio.requests.length,0);
+ assert.equal(studio.scenes()[0],photo);assert.deepEqual(studio.revoked,[]);assert.equal(studio.renders.length,0);
 });
-test('new selection during motion disposes uncommitted frames',async()=>{
+test('new selection during motion disposes uncommitted frames and assets',async()=>{
  let finish,started;const began=new Promise(resolve=>{started=resolve;});const frames=rasterFrames();const studio=createStudio({animate:()=>{started();return new Promise(resolve=>{finish=resolve;});}});
  const run=studio.run();await began;const photo={file:{name:'new.jpg'},url:'blob:new'};studio.changeScenes([photo]);finish(frames);await run;
- assert.equal(studio.scenes()[0],photo);assert.ok(frames.every(frame=>frame.closed));assert.equal(studio.renders.length,0);
+ assert.equal(studio.scenes()[0],photo);assert.ok(frames.every(frame=>frame.closed));assert.equal(studio.renders.length,0);assert.equal(studio.revoked.length,1);
+});
+test('silent or text-free request retains full duration and phases without unwanted additions',async()=>{
+ const studio=createStudio({request:brief+' بدون نوشته و بدون صدا'});await studio.run();
+ assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,28);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
+});
+test('incomplete or stale timeline cannot silently export a short result',async()=>{
+ const invalid=createStudio({timeline:async()=>({shots:[shots[0]],sound:'none'})});await invalid.run();assert.equal(invalid.renders.length,0);assert.equal(invalid.calls.length,0);
+ let finish,started;const began=new Promise(resolve=>started=resolve);const changed=createStudio({timeline:()=>{started();return new Promise(resolve=>finish=resolve);}});const run=changed.run();await began;changed.changeBrief('درخواست جدید');finish({shots,sound:'none'});await run;assert.equal(changed.renders.length,0);
+});
+test('plain-text timeline validates phases and calls ordinary NAVI route without scene-plan JSON',async()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
+ const raw='صدا: chime\n'+shots.map(shot=>shot.seconds+' | '+(shot.mode==='cut'?'برش':'ادامه')+' | '+shot.description+' | '+shot.caption).join('\n'),calls=[],replies=['{"scene":"bad"}',raw];
+ const opts={requestedSeconds:null,photoCount:0,includeText:true,includeSound:true,vision};
+ const copy=await requestDirectTimeline(brief,opts,'private-session');
+ assert.deepEqual(copy,{shots,sound:'chime'});assert.equal(calls.length,2);assert.ok(calls.every(x=>x.canvasCode===false&&x.isolatedContext&&!x.saveToMemory&&!x.videoPlan&&x.message.includes(brief)));
+ assert.ok(calls.every(x=>!JSON.stringify(x).includes('private-session')));
+ assert.throws(()=>validateDirectTimeline('6 | ادامه | '+shots[0].description+' | '+shots[0].caption,opts),/کامل/);
+ assert.throws(()=>validateDirectTimeline('<script>alert(1)</script>',opts));assert.throws(()=>validateDirectTimeline(raw+'\n'+raw.split('\n')[1],opts),/تکراری/);
 });
 test('lab embedded API shares sandbox drawing and uses the existing locked motion renderer',async()=>{
  const helper=lab.slice(lab.indexOf('async function generateBaseImage('),lab.indexOf("button.addEventListener('click',async()=>{"));
@@ -82,14 +126,6 @@ test('lab embedded API shares sandbox drawing and uses the existing locked motio
  assert.match(lab,/await generateBaseImage\(prompt,setStatus\)/);assert.match(video,/ctx\.drawImage\(frame,x\+\(bw-dw\)\/2/);
 });
 
-test('plain text request respects explicit silent and text-free choice',async()=>{
- const studio=createStudio({request:brief+' بدون نوشته و بدون صدا'});await studio.run();
- assert.equal(studio.copies.length,0);assert.deepEqual(studio.applied[0].copy,{text:'',sound:'none'});assert.equal(studio.renders.length,1);
-});
-test('failed or stale caption does not silently export incomplete video; motion stays available',async()=>{
- const invalid=createStudio({caption:async()=>({text:'',sound:'none'})});await invalid.run();assert.equal(invalid.renders.length,0);assert.equal(invalid.scenes()[0].directMotionFrames.length,25);
- let finish,started;const began=new Promise(resolve=>started=resolve);const changed=createStudio({caption:()=>{started();return new Promise(resolve=>finish=resolve);}});const run=changed.run();await began;changed.changeBrief('درخواست جدید');finish({text:'متن قبلی',sound:'none'});await run;assert.equal(changed.renders.length,0);
-});
 test('NAVI authors real copy using ordinary text; rejects structured responses, never executes them',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  let calls=[];const reply=['{"caption":"bad"}','صدا: chime\nآماده‌سازی غذا\nروغن را گرم کنید'];
@@ -105,4 +141,21 @@ test('trusted Canvas draws timed Persian captions rather than running model text
  const texts=[];let saves=0;const g={save(){saves++},restore(){saves--},measureText(t){return {width:t.length*10}},beginPath(){},rect(){},fill(){},fillText(t){texts.push([t,this.direction]);}};
  const scene={layers:[{text:'آماده‌سازی غذا',delay:0},{text:'غذا آماده است',delay:4}]};
  draw(g,640,640,scene,1);draw(g,640,640,scene,5);assert.deepEqual(texts,[['آماده‌سازی غذا','rtl'],['غذا آماده است','rtl']]);assert.equal(saves,0);
+});
+test('real scene assembly installs every individual duration in the actual render-card values',()=>{
+ const source=video.slice(video.indexOf('  function applyDirectCanvasScenes('),video.indexOf('  function finishNaviGraphicTest('));
+ const cards=[],makeField=(select=false)=>({tagName:select?'SELECT':'INPUT',value:'',options:[],add(option){this.options.push(option);}});
+ const makeLayer=()=>{const fields=new Map();return {querySelector(s){if(!fields.has(s))fields.set(s,makeField(s!=='[data-layer-text]'));return fields.get(s);}};};
+ const makeCard=()=>{const fields=new Map(),layers=[makeLayer()];return {dataset:{},querySelector(s){if(s==='[data-add-layer]')return {click(){layers.push(makeLayer());}};if(s==='[data-remove-story]')return {click:()=>cards.splice(cards.indexOf(this),1)};if(!fields.has(s)){const f=makeField(s==='[data-story-duration]');f.dataset={};fields.set(s,f);}return fields.get(s);},querySelectorAll(){return layers;}};};
+ const fixture={cards,addStoryBtn:{click(){cards.push(makeCard());}},document:{createElement(){return {value:'',textContent:'',defaultSelected:false};}},formatInput:{},persistence:{},draws:0};
+ cards.push(makeCard());
+ const apply=new Function('fixture',durationHelper+source+`
+ const storyCards=()=>fixture.cards,addStoryBtn=fixture.addStoryBtn,document=fixture.document,formatInput=fixture.formatInput,$=()=>fixture.persistence,photoId=asset=>asset.id;
+ const refreshScenePhotoOptions=()=>{},resize=()=>{},drawFrame=()=>fixture.draws++,updateReady=()=>{},saveModeState=()=>{};
+ return applyDirectCanvasScenes;`)(fixture);
+ apply(shots.map((_,i)=>({id:'photo-'+i})),brief,{shots,sound:'chime'});
+ assert.equal(cards.length,3);assert.deepEqual(cards.map(c=>Number(c.querySelector('[data-story-duration]').value)),[6,12,10]);
+ assert.deepEqual(cards.map(c=>c.querySelector('[data-story-image-gallery]').dataset.selectedIds),['photo-0','photo-1','photo-2']);
+ assert.deepEqual(cards.map(c=>c.querySelectorAll('[data-story-layer]')[0].querySelector('[data-layer-text]').value),shots.map(x=>x.caption));
+ assert.equal(cards.reduce((n,c)=>n+Number(c.querySelector('[data-story-duration]').value),0),28);assert.equal(fixture.draws,1);
 });

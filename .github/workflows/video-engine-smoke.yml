@@ -291,10 +291,12 @@ jobs:
           const directStart = js.indexOf('$("navaVideoAskNavi")?.addEventListener');
           const directEnd = js.indexOf('let renderTimer=', directStart);
           const directHandler = js.slice(directStart,directEnd);
-          assert.match(directHandler, /if\(needsBase\)[\s\S]*?await prepareNaviBaseImage\(brief\)/, "With no user photo, NAVI must render its base before direct motion.");
-          assert.match(directHandler, /await engine\.animate\(brief,asset\.file/, "Production NAVI submits raw Canvas motion to the isolated engine.");
+          assert.match(directHandler, /await engine\.generate\(shot\.description/, "NAVI draws images for missing shot bases.");
+          assert.match(directHandler, /await engine\.animate\(shot\.description,asset\.file/, "Production NAVI submits raw Canvas motion to the isolated engine.");
           assert.match(directHandler, /applyDirectCanvasScenes\(assets,brief,copy\)/, "Verified raster frames must become actual video scenes.");
-          assert.match(directHandler, /await engine\.caption\(brief/, "NAVI must author captions in the direct workflow.");
+          assert.match(directHandler, /await engine\.timeline\(brief/, "NAVI must author a complete duration-aware narrative and captions.");
+          assert.match(directHandler, /await captureDirectTail\(frames\.at\(-1\)\)/, "Continuing shots must start from the previous real final raster.");
+          assert.match(js, /seconds=String\(shots\[i\]\.seconds\)/, "Export scene durations must be the actual timeline durations.");
           assert.match(js, /drawDirectCanvasCaption\(ctx,w,h,activeStory,storyLocal\)/, "Captions must be drawn on exported Canvas frames.");
           assert.match(directHandler, /renderBtn\.click\(\)/, "Verified direct Canvas motion must trigger video render automatically.");
           assert.doesNotMatch(directHandler, /videoPlan|navaVideoNaviRequest|buildNaviScenePlan|JSON\.parse/, "The production button must not submit or parse a scene-plan JSON response.");
