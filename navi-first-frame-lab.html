@@ -431,7 +431,7 @@ async function generateBaseImage(prompt,onStatus=()=>{},options={}){
  onStatus('NAVI در حال تحلیل موضوع و چیدمان تصویر است…');
  const inventory=await requestSceneInventory(subject,auth,options.shotMode===true);
  onStatus('NAVI در حال طراحی تصویر اختصاصی از صفر است…');
- const code=await requestDirectCode(subject,auth,inventory,options.shotMode===true);
+ let code=await requestDirectCode(subject,auth,inventory,options.shotMode===true);
  onStatus('در حال رندر تصویر اختصاصی در محیط ایزوله Canvas…');
  if(!window.NavaCanvasCodeSandbox?.render)throw Error('موتور ایمن Canvas بارگذاری نشد؛ صفحه را تازه‌سازی کن.');
  const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
