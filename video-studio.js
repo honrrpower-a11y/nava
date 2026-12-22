@@ -2089,58 +2089,42 @@
   // The production route gets duration from NAVI's full editorial timeline;
   // an explicit user duration always has priority, including minutes.
   function directRequestedDuration(brief){
-    let text=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/\bhalf\s+(?:a\s+)?minute\b/gi,"0.5 minute").replace(/نیم\s*دقیقه/g,"0.5 دقیقه").replace(/(?:یک|یه)\s*دقیقه/g,"1 دقیقه").replace(/دو\s*دقیقه/g,"2 دقیقه").replace(/سه\s*دقیقه/g,"3 دقیقه").replace(/\bone\s+minute\b/gi,"1 minute").replace(/\btwo\s+minutes?\b/gi,"2 minutes");
-    const mins=text.match(/(\d{1,4}(?:\.\d+)?)\s*(?:دقیقه(?:(?:‌|\s)?ای)?|minutes?|mins?\b)/i);
-    const secs=text.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه(?:(?:‌|\s)?ای)?|seconds?|secs?\b)/i);
-    if(!mins&&!secs)return null;
+    const text=String(brief||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/\u200c/g," ").replace(/\bhalf\s+(?:a\s+)?minute\b/gi,"0.5 minute").replace(/نیم\s*دقیقه/g,"0.5 دقیقه").replace(/(?:یک|یه)\s*دقیقه/g,"1 دقیقه").replace(/دو\s*دقیقه/g,"2 دقیقه").replace(/سه\s*دقیقه/g,"3 دقیقه").replace(/\bone\s+minute\b/gi,"1 minute").replace(/\btwo\s+minutes?\b/gi,"2 minutes").trim();
+    // Only interpret an output-time request, never an instructional duration
+    // such as "روغن را برای ۱۰ دقیقه گرم کنید".
+    const unit="(?:ساعت|hours?|دقیقه|minutes?|mins?|ثانیه|seconds?|secs?)";
+    const chunk="\\d{1,4}(?:\\.\\d+)?\\s*"+unit;
+    const phrase=chunk+"(?:\\s*(?:و|and)?\\s*"+chunk+"){0,2}";
+    const explicit=new RegExp("(?:مدت(?:\\s+کل)?\\s+(?:وید[یئ]و|کلیپ|فیلم|خروجی)|^مدت(?:\\s+کل)?|(?:وید[یئ]وی?|ویدیو|کلیپ|فیلم|خروجی)(?:\\s+(?:با\\s+)?مدت)?|(?:video|clip|output)(?:\\s+(?:duration|of|length))?)\\s*[:：=]?\\s*("+phrase+")","i").exec(text);
+    const standalone=new RegExp("^("+phrase+")(?:\\s*ای)?[.؟!\\s]*$","i").exec(text);
+    const trailing=new RegExp("("+phrase+")(?:\\s*ای)?[.؟!\\s]*$","i").exec(text);
+    const tailPrefix=trailing?text.slice(0,trailing.index).trim():"";
+    const plainAppend=trailing&&tailPrefix&&!/(?:^|[\s،])(?:مدت|برای|تا|در|پس از|بعد از|ظرف|طی|به مدت|حدود|گرم|بپز|بجوش|صبر|بمان|منتظر|حرارت|wait|cook|boil|for|after|within)\s*$/i.test(tailPrefix)&&!/(?:دقیقه|ساعت|minutes?|hours?)/i.test(trailing[1]);
+    const value=explicit?.[1]||standalone?.[1]||(plainAppend?trailing[1]:null);
+    if(!value)return null;
+    if(/(?:ساعت|hours?)/i.test(value))throw Error("مدت درخواستی باید بین ۱ ثانیه و ۳ دقیقه باشد؛ برای پروژه‌های طولانی‌تر درخواست را به چند ویدئو تقسیم کن.");
+    const mins=value.match(/(\d{1,4}(?:\.\d+)?)\s*(?:دقیقه|minutes?|mins?)/i),secs=value.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه|seconds?|secs?)/i);
     const total=(mins?Number(mins[1])*60:0)+(secs?Number(secs[1]):0);
     if(!Number.isFinite(total)||total<1||total>180)throw Error("مدت درخواستی باید بین ۱ ثانیه و ۳ دقیقه باشد؛ برای پروژه‌های طولانی‌تر درخواست را به چند ویدئو تقسیم کن.");
     return Math.round(total*100)/100;
   }
-  function directCanvasDuration(brief,count,weights){
-    const requested=directRequestedDuration(brief),sum=(weights||[]).reduce((n,value)=>n+Number(value),0);
-    if(!Number.isInteger(count)||count<=0||!Number.isFinite(sum)||sum<=0)throw Error("زمان روایت کامل NAVI مشخص نشده است.");
-    return requested??sum;
-  }
-  function directSlowMotionRequested(brief){
-    const text=String(brief||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\u200c/g," ");
-    // Negated speed requests (e.g. "آهسته نباشه") are normal speed.
-    if(/(?:بدون|نه|عدم|نمی.?خواهم?|نمی.?خوام)\s*(?:حرکت\s*)?(?:آهسته|اسلو\s*موشن)|(?:آهسته|اسلو\s*موشن)\s*(?:نباش|نکن|نذار|نگذار|نمی)|(?:no|not|without)\s+slow\s*motion/i.test(text))return false;
-    return /(?:اسلو\s*موشن|slow[ -]*motion|با\s*(?:حرکت|سرعت)\s*آهسته|حرکت\s*آهسته\s*(?:بساز|باش|کن))/i.test(text);
-  }
-  function directCaptionReadingSeconds(caption){
-    const words=String(caption||"").trim().split(/\s+/).filter(Boolean).length;
-    return words?Math.min(12,Math.round((words/3.2+.2)*100)/100):0;
-  }
   function normalizeDirectTimeline(brief,timeline,photoCount){
     const requested=directRequestedDuration(brief),preferences=directCopyPreferences(brief),shots=timeline?.shots;
-    const minimum=Math.max(photoCount||1,requested!=null&&requested<=10?1:requested!=null&&requested<=18?2:requested!=null?Math.min(12,Math.max(3,Math.ceil(requested/18))):1);
-    if(!Array.isArray(shots)||shots.length<minimum||shots.length>12)throw Error("روایت NAVI هنوز همه مراحل لازم را ندارد.");
+    if(!Array.isArray(shots)||shots.length<Math.max(1,photoCount||0)||shots.length>12)throw Error("روایت NAVI یا تصاویر اصلی ناقص‌اند.");
+    const seen=new Set();
     for(const shot of shots){
-      if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<1||shot.seconds>30||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>220||(preferences.includeText&&!shot.caption.trim()))throw Error("یکی از مراحل روایت NAVI کامل نشده است.");
+      if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>220||(preferences.includeText&&!shot.caption.trim()))throw Error("زمان یا محتوای یکی از مراحل روایت NAVI معتبر نیست.");
+      const key=shot.description.replace(/\s+/g," ").trim();if(seen.has(key))throw Error("مراحل روایت تکراری‌اند.");seen.add(key);
     }
-    // NAVI supplies editorial action estimates, not a command to stretch
-    // every animation. One uninterrupted normal-speed Canvas action has
-    // 72 intervals at 18 fps (4s). Longer stories use more real actions.
-    // Text reading time can extend the display but NOT the movement.
-    const slowMotion=directSlowMotionRequested(brief),natural=shots.map(shot=>Math.min(shot.seconds,slowMotion?30:4));
-    const weights=shots.map((shot,i)=>Math.round(Math.max(natural[i],preferences.includeText?directCaptionReadingSeconds(shot.caption):0)*100)/100);
-    const sum=weights.reduce((a,b)=>a+b,0),total=directCanvasDuration(brief,shots.length,weights);
-    if(requested==null&&sum>150)throw Error("مدت پیشنهادی NAVI برای روایت کامل معتبر نیست.");
-    // Quantize at 10ms; distribute the remainder so no requested seconds are lost.
-    const ticks=Math.round(total*100),remaining=ticks-10*shots.length;
-    if(remaining<0)throw Error("مدت درخواستی برای تعداد مراحل کافی نیست.");
-    let allocated=0;
-    const adjusted=shots.map((shot,i)=>{
-      const next=i===shots.length-1?remaining:Math.round(remaining*weights.slice(0,i+1).reduce((a,b)=>a+b,0)/sum);
-      const seconds=requested==null?weights[i]:(10+next-allocated)/100;allocated=next;
-      return {...shot,seconds,motionSeconds:Math.min(seconds,natural[i]),mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:""};
-    });
-    return {shots:adjusted,seconds:ticks/100,slowMotion,sound:preferences.includeSound?timeline.sound:"none"};
+    const total=Math.round(shots.reduce((n,shot)=>n+shot.seconds,0)*100)/100;
+    if(total<1||total>180)throw Error("مدت روایت از ظرفیت خروجی خارج است.");
+    if(requested!=null&&Math.abs(total-requested)>.005)throw Error("زمان‌بندی NAVI با مدت صریح درخواستی مطابقت ندارد.");
+    // No duration caps, reading-speed heuristics or proportional retiming:
+    // the validated NAVI editorial timeline is the authoritative schedule.
+    return {shots:shots.map((shot,i)=>({...shot,mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:""})),seconds:total,sound:preferences.includeSound?timeline.sound:"none"};
   }
-  // Sample at the normal export cadence for short actions, within a fixed
-  // isolated-worker budget; long user-selected display time never slows motion.
-  function directMotionFrameCount(seconds){return Math.max(12,Math.min(72,Math.ceil(seconds*18)));}
+  // Frame sampling is an implementation detail, not a duration decision.
+  function directMotionFrameCount(seconds){return seconds>0?Math.max(12,Math.min(540,Math.ceil(seconds*18))):0;}
   function directMotionFrameIndex(count,progress,sceneSeconds,motionSeconds){
     const fraction=Math.max(0,Math.min(1,progress));
     const time=Number(motionSeconds),sceneTime=Number(sceneSeconds);
@@ -2152,8 +2136,8 @@
     return Math.round(p*(count-1));
   }
   function directMotionStorageSize(shots){
-    const count=shots.reduce((n,shot)=>n+directMotionFrameCount(shot.motionSeconds)+1,0);
-    return Math.max(144,Math.min(640,Math.floor(Math.sqrt(72*1024*1024/(4*count)))));
+    const count=shots.reduce((n,shot)=>n+(shot.motionSeconds>0?directMotionFrameCount(shot.motionSeconds)+1:0),0);
+    return Math.max(72,Math.min(640,Math.floor(Math.sqrt(72*1024*1024/(4*Math.max(1,count))))));
   }
   async function createDirectShotAsset(blob,brief,index,details={}){
     if(!blob||blob.type!=="image/png"||blob.size<24||blob.size>8*1024*1024)throw Error("تصویر مرحله ناقص یا بیش از اندازه است.");
@@ -2175,6 +2159,13 @@
     context.drawImage(frame,0,0);
     return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("ذخیره آخرین فریم ناموفق بود.")),"image/png"));
   }
+  async function captureDirectStill(asset){
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=640;
+    const context=canvas.getContext("2d");if(!context)throw Error("تصویر ثابت مرحله در دسترس نیست.");
+    const image=asset.image,iw=image.naturalWidth,ih=image.naturalHeight,scale=Math.min(640/iw,640/ih),w=iw*scale,h=ih*scale;
+    context.fillStyle="#050912";context.fillRect(0,0,640,640);context.drawImage(image,(640-w)/2,(640-h)/2,w,h);
+    return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("ذخیره تصویر ثابت ناموفق بود.")),"image/png"));
+  }
   function directShotSource(shot,index,count,photos,previousPhoto){
     const photoIndex=photos.length?Math.min(photos.length-1,Math.floor(index*photos.length/count)):-1;
     return {photoIndex,original:photoIndex>=0&&photoIndex!==previousPhoto,continues:index>0&&(photoIndex>=0?photoIndex===previousPhoto:shot.mode==="continue")};
@@ -2182,20 +2173,6 @@
   function directCopyPreferences(brief){
     const text=String(brief||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک");
     return {includeText:!/(?:بدون\s*(?:متن|نوشته|زیرنویس)|متن\s*(?:روی\s*تصویر\s*)?(?:نذار|نگذار|حذف\s*کن|نمی.?خوام)|no\s+(?:text|captions|subtitles))/i.test(text),includeSound:!/(?:بدون\s*(?:هرگونه\s*)?(?:صدا|افکت(?:\s*صوتی)?)|(?:صدا|افکت صوتی)\s*(?:حذف|نباشد|نذار|نگذار|نمی.?خوام)|silent|no\s+(?:sound|audio))/i.test(text)};
-  }
-  function directCaptionSchedule(text,sceneCount,each){
-    const phrases=[];
-    String(text||"").split(/\n+|(?<=[.!؟؛])\s+/u).map(line=>line.trim()).filter(Boolean).forEach(line=>{
-      let chunk=[];for(const word of line.split(/\s+/)){const trial=[...chunk,word].join(" ");if(chunk.length&&(chunk.length>=9||trial.length>100)){phrases.push(chunk.join(" "));chunk=[];}chunk.push(word);}if(chunk.length)phrases.push(chunk.join(" "));
-    });
-    if(!phrases.length)return Array.from({length:sceneCount},()=>[]);
-    const maxCards=Math.max(1,Math.min(12,Math.floor(each/2.5)))*sceneCount;
-    let blocks=phrases;
-    if(phrases.length>maxCards)blocks=Array.from({length:maxCards},(_,i)=>phrases.slice(Math.floor(i*phrases.length/maxCards),Math.floor((i+1)*phrases.length/maxCards)).join(" "));
-    if(blocks.length<sceneCount) return Array.from({length:sceneCount},(_,i)=>[{text:blocks[Math.min(blocks.length-1,Math.floor(i*blocks.length/sceneCount))],delay:0}]);
-    return Array.from({length:sceneCount},(_,i)=>{
-      const cards=blocks.slice(Math.floor(i*blocks.length/sceneCount),Math.floor((i+1)*blocks.length/sceneCount));return cards.map((text,j)=>({text,delay:each*j/cards.length}));
-    });
   }
   function directCaptionReference(assets){
     if(assets.length===1&&assets[0].analysis?.visionImage)return assets[0].analysis.visionImage;
@@ -2208,7 +2185,7 @@
   }
   function applyDirectCanvasScenes(assets,brief,copy){
     const shots=copy?.shots;if(!Array.isArray(shots)||shots.length!==assets.length)throw Error("روایت و تصاویر هم‌تعداد نیستند.");
-    const captions=shots.map(shot=>directCaptionSchedule(shot.caption,1,shot.seconds)[0]);
+    const captions=shots.map(shot=>shot.caption?[{text:shot.caption,delay:0}]:[]);
     const allowedSounds=new Set(["none","whoosh","impact","chime","sparkle","pop","click","shutter","rustle","type","notification","alert","computer","robot","network","message","glitch"]);
     const sound=allowedSounds.has(copy?.sound)&&directCopyPreferences(brief).includeSound?copy.sound:"none";
     while(storyCards().length<assets.length){const before=storyCards().length;addStoryBtn?.click();if(storyCards().length===before)throw Error("ساخت کارت صحنه ناموفق بود.");}
@@ -2490,12 +2467,12 @@
     const validRun=()=>activeBuildMode()==="navi"&&scenes===source&&scenes.length===originals.length&&originals.every((asset,i)=>scenes[i]===asset)&&String(briefInput?.value||"").trim()===brief;
     let committed=false,tail=null,previousPhoto=-2,humanIdentity=null;
     try{
-      const requestedSeconds=directRequestedDuration(brief),preferences=directCopyPreferences(brief),slowMotion=directSlowMotionRequested(brief);
+      const requestedSeconds=directRequestedDuration(brief),preferences=directCopyPreferences(brief);
       const engine=await loadNaviBaseEngine();if(!validRun())return;
       if(!engine.timeline||!engine.animate||!engine.generate)throw Error("موتور کامل NAVI آماده نیست؛ صفحه را تازه‌سازی کن.");
       resultStatusNavi("NAVI در حال تعیین تمام مراحل، مدت مناسب و پایان واقعی ویدئو است…");
       const descriptions=photos.map((asset,i)=>(i+1)+". "+String(asset.analysis?.report||asset.file?.name||"").slice(0,400)).join("\n");
-      const timeline=await engine.timeline(brief,{requestedSeconds,slowMotion,photoCount:photos.length,descriptions,vision:photos.length?directCaptionReference(photos):null,...preferences});
+      const timeline=await engine.timeline(brief,{requestedSeconds,photoCount:photos.length,descriptions,vision:photos.length?directCaptionReference(photos):null,...preferences});
       if(!validRun())return;
       const copy=normalizeDirectTimeline(brief,timeline,photos.length),shots=copy.shots,storageSize=directMotionStorageSize(shots);
       resultStatusNavi("روایت کامل: "+shots.length+" مرحله، "+copy.seconds+" ثانیه؛ ساخت صحنه‌ها آغاز شد…");
@@ -2521,12 +2498,18 @@
         if(!validRun())return;
         assets.push(asset);previousPhoto=choice.photoIndex;tail=null;
         if(asset.animated)continue;
+        if(shot.motionSeconds===0){
+          const next=i+1<shots.length?directShotSource(shots[i+1],i+1,shots.length,photos,previousPhoto):null;
+          if(next?.continues)tail=await captureDirectStill(asset);
+          pending.push({asset,frames:null,motionSeconds:0});
+          continue;
+        }
         status("در حال ساخت کل کنش همین مرحله…");
         const frameCount=directMotionFrameCount(shot.motionSeconds);let frames;
         for(let attempt=0;attempt<2;attempt++){
           try{
-            frames=await engine.animate(shot.description,asset.file,{baseCode:asset.baseCode||"",motionRegions:asset.motionRegions||[],shotMode:true,seconds:shot.motionSeconds,slowMotion:copy.slowMotion,frameCount,retryMotion:attempt===1},status);
-            if(!Array.isArray(frames)||frames.length!==frameCount+1||frames.some(frame=>!frame||frame.width!==640||frame.height!==640)){closeNaviMotionFrames(frames);frames=null;throw Error("فریم‌های حرکت مرحله معتبر نیستند.");}
+            frames=await engine.animate(shot.description,asset.file,{baseCode:asset.baseCode||"",motionRegions:asset.motionRegions||[],shotMode:true,seconds:shot.motionSeconds,frameCount,storageSize,retryMotion:attempt===1},status);
+            if(!Array.isArray(frames)||frames.length!==frameCount+1||frames.some((frame,index)=>!frame||frame.width!==frame.height||(index===frames.length-1?frame.width!==640:![640,storageSize].includes(frame.width)))){closeNaviMotionFrames(frames);frames=null;throw Error("فریم‌های حرکت مرحله معتبر نیستند.");}
             break;
           }catch(error){if(attempt||!validRun()||/نشست ورود|وارد نوا/i.test(String(error?.message)))throw error;status("حرکت این مرحله نیاز به اصلاح دارد؛ تلاش ایمن دوباره…");}
         }
@@ -2540,9 +2523,9 @@
           const size=storageSize;
           if(size<640&&typeof createImageBitmap==="function"){
             const prepared=[];
-            try{for(const frame of frames){prepared.push(await createImageBitmap(frame,{resizeWidth:size,resizeHeight:size,resizeQuality:"high"}));frame.close();}}
+            try{for(const frame of frames){if(frame.width===size){prepared.push(frame);continue;}prepared.push(await createImageBitmap(frame,{resizeWidth:size,resizeHeight:size,resizeQuality:"high"}));frame.close();}}
             catch(error){closeNaviMotionFrames(prepared);throw error;}
-            closeNaviMotionFrames(frames);frames=prepared;
+            closeNaviMotionFrames(frames.filter(frame=>!prepared.includes(frame)));frames=prepared;
           }
           pending.push({asset,frames,motionSeconds:shot.motionSeconds});
         }catch(error){closeNaviMotionFrames(frames);throw error;}

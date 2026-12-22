@@ -6,7 +6,7 @@
  */
 (function(root){
 'use strict';
-const SIZE=1000,PREVIEW_SIZE=640,FRAME_COUNT=24,MAX_FRAME_COUNT=72,DURATION_MS=4000;
+const SIZE=1000,PREVIEW_SIZE=640,FRAME_COUNT=24,MAX_FRAME_COUNT=540,DURATION_MS=4000;
 const MAX_CHANGE=.35,MAX_SEMANTIC_CHANGE=.05,MIN_CHANGE=.0008,MIN_TRANSITION=.0004;
 function motionWorker(){
  'use strict';
@@ -18,11 +18,18 @@ function motionWorker(){
  for(const name of ['fetch','XMLHttpRequest','WebSocket','EventSource','importScripts','indexedDB','caches','BroadcastChannel','WebTransport','Worker','SharedWorker']){
   Object.defineProperty(self,name,{value:undefined,writable:false,configurable:false});
  }
- self.onmessage=function(event){
-  const {code,source,key,size,previewSize,frameCount,motionRegions}=event.data;
+ let started=false,pendingAck=null;
+ self.onmessage=async function(event){
+  const message=event.data||{};
+  if(message.type==='ack'){
+   if(pendingAck&&message.key===pendingAck.key&&message.index===pendingAck.index){const resume=pendingAck.resume;pendingAck=null;resume();}
+   return;
+  }
+  if(started)return;started=true;
+  const {code,source,key,size,previewSize,frameCount,motionRegions}=message;
   try{
    if(typeof code!=='string'||code.length>28000||!source||
-      size!==1000||previewSize!==640||!Number.isInteger(frameCount)||frameCount<12||frameCount>72)throw Error('ورودی اجرای حرکت معتبر نیست.');
+      size!==1000||previewSize!==640||!Number.isInteger(frameCount)||frameCount<12||frameCount>540)throw Error('ورودی اجرای حرکت معتبر نیست.');
    const draw=new Function('ctx','canvas','width','height','progress','reference','"use strict";\n'+code);
    // Each sample is a fresh copy. No accumulated trails and no rendering
    // over the original picture; reference itself is a disposable copy.
@@ -40,6 +47,9 @@ function motionWorker(){
     out.drawImage(frameCanvas,0,0,previewSize,previewSize);
     const bitmap=preview.transferToImageBitmap();
     transmit({key,type:'frame',index,bitmap},[bitmap]);
+    // Bound in-flight full-resolution frames. The trusted parent validates
+    // and compacts each raster before acknowledging a batch.
+    if(index%8===0&&index<frameCount)await new Promise(resume=>{pendingAck={key,index,resume};});
    }
    transmit({key,type:'done'});
   }catch(error){transmit({key,type:'error',message:String(error?.message||error).slice(0,400)})}
@@ -48,7 +58,7 @@ function motionWorker(){
 }
 function frameBootstrap(nonce,workerCode){
  'use strict';
- let worker=null,url='',timer=null,jobKey='';
+ let worker=null,url='',timer=null,jobKey='',sent=false;
  function dispose(){if(timer)clearTimeout(timer);if(worker)worker.terminate();if(url)URL.revokeObjectURL(url);worker=null;url=''}
  function send(type,extra={},transfer=[]){parent.postMessage({type,nonce,...extra},'*',transfer)}
  try{
@@ -65,9 +75,13 @@ function frameBootstrap(nonce,workerCode){
   addEventListener('message',event=>{
    if(event.source!==parent||event.data?.nonce!==nonce||!worker)return;
    try{
-    const d=event.data;clearTimeout(timer);timer=setTimeout(()=>{if(worker){send('navi-lab-motion-error',{message:'زمان اجرای کد حرکت بیش از حد مجاز شد.'});dispose()}},d.frameCount>24?30000:18000);worker.postMessage({code:d.code,source:d.source,key:jobKey,size:d.size,previewSize:d.previewSize,frameCount:d.frameCount,motionRegions:d.motionRegions},[d.source]);
+    const d=event.data;
+    if(d.type==='navi-lab-motion-ack'){if(sent&&Number.isInteger(d.index)&&d.index>0&&d.index<=540)worker.postMessage({type:'ack',key:jobKey,index:d.index});return;}
+    if(sent)return;sent=true;
+    clearTimeout(timer);timer=setTimeout(()=>{if(worker){send('navi-lab-motion-error',{message:'زمان اجرای کد حرکت بیش از حد مجاز شد.'});dispose()}},d.frameCount>24?Math.min(120000,18000+d.frameCount*180):18000);
+    worker.postMessage({code:d.code,source:d.source,key:jobKey,size:d.size,previewSize:d.previewSize,frameCount:d.frameCount,motionRegions:d.motionRegions},[d.source]);
    }catch(_){send('navi-lab-motion-error',{message:'ارسال تصویر به موتور ایزوله ناموفق بود.'});dispose()}
-  },{once:true});
+  });
   timer=setTimeout(()=>{if(worker){send('navi-lab-motion-error',{message:'زمان اجرای کد حرکت بیش از حد مجاز شد.'});dispose()}},18000);
  }catch(_){send('navi-lab-motion-error',{message:'موتور ایزوله حرکت قابل راه‌اندازی نیست.'});dispose()}
 }
@@ -94,8 +108,8 @@ function difference(a,b){
 }
 function closeFrames(frames){for(const b of frames||[]){try{b.close()}catch(_){}}}
 async function render(code,base,onProgress,options){
- options=options||{};const motionRegions=options.motionRegions,frameCount=options.frameCount??FRAME_COUNT;
- if(!Number.isInteger(frameCount)||frameCount<12||frameCount>MAX_FRAME_COUNT)throw Error('تعداد فریم حرکت خارج از ظرفیت امن است.');
+ options=options||{};const motionRegions=options.motionRegions,frameCount=options.frameCount??FRAME_COUNT,storageSize=options.storageSize??PREVIEW_SIZE;
+ if(!Number.isInteger(frameCount)||frameCount<12||frameCount>MAX_FRAME_COUNT||!Number.isInteger(storageSize)||storageSize<72||storageSize>PREVIEW_SIZE)throw Error('ظرفیت فریم حرکت معتبر نیست.');
  if(typeof code!=='string'||!code.trim()||code.length>28000||!base||base.width!==SIZE||base.height!==SIZE)throw Error('تصویر پایه یا کد حرکت معتبر نیست.');
  if(typeof root.Worker==='undefined'||typeof root.OffscreenCanvas==='undefined'||typeof root.createImageBitmap!=='function')throw Error('مرورگر از اجرای ایزوله حرکت پشتیبانی نمی‌کند.');
  const nonce=Array.from(root.crypto.getRandomValues(new Uint32Array(4))).join('-'),source=await root.createImageBitmap(base);
@@ -104,7 +118,14 @@ async function render(code,base,onProgress,options){
  const reference=samplePixels(checkCtx);let previous=reference,transitions=0,maxDelta=0;
  // Judge continuity on comparable time samples as density increases.
  const transitionStride=Math.max(1,Math.ceil(frameCount/FRAME_COUNT));
- let first;try{first=await root.createImageBitmap(check)}catch(error){source.close();throw error}
+ const compact=storageSize<PREVIEW_SIZE?new root.OffscreenCanvas(storageSize,storageSize):null;
+ const compactCtx=compact?.getContext('2d');
+ function compactFrame(bitmap){
+  if(!compact)return bitmap;
+  compactCtx.clearRect(0,0,storageSize,storageSize);compactCtx.drawImage(bitmap,0,0,storageSize,storageSize);
+  const stored=compact.transferToImageBitmap();bitmap.close();return stored;
+ }
+ let first;try{first=compactFrame(await root.createImageBitmap(check))}catch(error){source.close();throw error}
  const frames=[first];
  // Only trusted, static bootstrap source plus a random nonce enters srcdoc.
  // The untrusted code and reference image are transferred after load.
@@ -134,7 +155,9 @@ async function render(code,base,onProgress,options){
      if(delta.changed>MAX_CHANGE||delta.changed>maxAllowedChange||delta.erased>.01)throw Error('کد حرکت بخش زیادی از تصویر ثابت یا ناحیهٔ کاری را تغییر داده است؛ تصویر پایه دست‌نخورده ماند.');
      maxDelta=Math.max(maxDelta,delta.changed);
      if(d.index%transitionStride===0||d.index===frameCount){if(difference(previous,next).changed>=MIN_TRANSITION)transitions++;previous=next;}
-     frames.push(bitmap);onProgress?.(d.index,frameCount);
+     const stored=d.index===frameCount?bitmap:compactFrame(bitmap);
+     frames.push(stored);onProgress?.(d.index,frameCount);
+     if(d.index%8===0&&d.index<frameCount)frame.contentWindow.postMessage({nonce,type:'navi-lab-motion-ack',index:d.index},'*');
     }catch(error){if(frames.at(-1)!==bitmap)bitmap.close();finish(error)}
    }else if(d.type==='navi-lab-motion-error')finish(Error(String(d.message||'اجرای کد حرکت ناموفق بود.').slice(0,400)));
    else if(d.type==='navi-lab-motion-done'){
@@ -144,7 +167,7 @@ async function render(code,base,onProgress,options){
   }
   root.addEventListener('message',onMessage);
   frame.onload=()=>{try{frame.contentWindow.postMessage({nonce,code,source,size:SIZE,previewSize:PREVIEW_SIZE,frameCount,motionRegions},'*',[source]);transferred=true}catch(error){finish(error)}};
-  timer=root.setTimeout(()=>finish(Error('زمان اجرای حرکت به پایان رسید.')),frameCount>24?33000:21000);
+  timer=root.setTimeout(()=>finish(Error('زمان اجرای حرکت به پایان رسید.')),frameCount>24?Math.min(120000,18000+frameCount*180)+3000:21000);
   frame.srcdoc=doc;root.document.body.appendChild(frame);
  });
 }
