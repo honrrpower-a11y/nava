@@ -308,7 +308,7 @@ async function requestDirectTimeline(brief,options,auth){
  };
  return call();
 }
-function initialCanvasInstruction(prompt,inventory='',shotMode=false,actors=null,retryPlacement=false){
+function initialCanvasInstruction(prompt,inventory='',shotMode=false,actors=null,retryPlacement=''){
  // Use the very same approved actors as the sandbox, not a second detection.
  const {human,vehicle}=actors??{human:humanActorForPrompt(prompt),vehicle:vehicleEntityForPrompt(prompt)};
  const placements=[
@@ -324,7 +324,7 @@ function initialCanvasInstruction(prompt,inventory='',shotMode=false,actors=null
   /(خودرو|ماشین|اتومبیل|car|vehicle)/i.test(prompt)?'قرارداد طراحی خودرو: خودرو باید یک شیء پیوسته و کامل با نمای جانبی ثابت (side profile) باشد، نه مجموعه‌ای از نمادها. بدنه یکپارچه و متناسب؛ کاپوت و صندوق در امتداد بدنه؛ کابین و سقف؛ شیشه جلو، عقب و جانبی؛ دو چرخ هم‌اندازه و هم‌تراز با لاستیک، رینگ و توپی هم‌مرکز؛ گلگیر و قوس چرخ؛ چراغ جلو و عقب؛ جلوپنجره، سپر، آینه، دستگیره و خطوط درها. چرخ‌ها روی یک خط زمین و با سایه تماس قرار بگیرند؛ هیچ چرخ یا قطعه‌ای معلق، وارونه، جدا یا در مقیاس نامتناسب نباشد. خودرو بزرگ‌ترین شیء صحنه باشد و تمام بدنه در کادر دیده شود. مکانیک کنار خودرو و رو به محل کار بایستد؛ بدن او نباید شیشه، کاپوت یا چرخ‌ها را بپوشاند. ابزارهای تعمیر روی چرخ‌دستی یا دیوار ابزار مرتب و قابل تشخیص باشند؛ ابزار اضافه و خودروی دوم نساز.': '',
   'قرارداد قطعی لایه‌های آماده در همین نما (بر هر پیشنهاد دیگری مقدم است): '+placements,
   'توابع قرار دادن لایه را فقط با شناسه‌های صریحاً ثبت‌شدهٔ همین نما و بیرون حلقه‌ها و شرط‌ها صدا بزن؛ شناسه اختراع نکن. هر لایهٔ ثبت‌شده باید دقیقاً یک بار قرار گیرد.',
-  retryPlacement?'تلاش قبل فقط به علت قرارداد لایه‌های آماده رد شد. تصویر را با همان محتوای کامل و چیدمان صحیح از نو رسم کن؛ همین قرارداد قطعی را رعایت کن.':'',
+  retryPlacement?'تلاش قبل به علت قرارداد لایه‌های آماده رد شد. گزارش دقیق اعتبارسنجی: '+String(retryPlacement).slice(0,700)+'. فقط شناسه‌های ثبت‌شده را بررسی کن؛ برای هر شناسهٔ جانمایی‌نشده دقیقاً یک‌بار تابع مخصوص آن را در نقطهٔ صحیح عمق صدا بزن: شخصیت انسانی/حیوان با placeSceneActor و خودرو با placeSceneVehicle. فراخوانی داخل حلقه یا شرط ممنوع است. شناسه‌ای را جا نینداز و شناسهٔ تازه نساز؛ اشیای ثابت و چیدمان را تغییر نده. تصویر را کامل از نو رسم کن.':'',
   'پس‌زمینه را فقط وقتی محیط بخشی از درخواست است رسم کن؛ برای درخواست مجموعه لوازم، یک میز/سطح مناسب و پس‌زمینه ساده کافی است و محیط ساختگی یا شخصیت اضافه نکن. حجم، نور و سایه تماس، رنگ متناسب، جزئیات شکل واقعی و منحنی‌ها را با Canvas 2D رسم کن. هر قلم را کامل، متمایز و با فاصله مرتب رسم کن؛ اسم یا نوشته جای شکل واقعی آن نیست.',
   'از هیچ API بیرون از Canvas، DOM، شبکه، storage، import، eval، تایمر، worker یا منبع بیرونی استفاده نکن؛ فقط رسم ثابت با ctx و canvas و توابع محلی ساده. کد پایان‌پذیر و کم‌حجم باشد.',
   !shotMode&&initialFrameExample(prompt)?'معیار صریح و غیرقابل‌چشم‌پوشی فریم اول: '+cookingCriteria+' زرده، سفیده، نیمروی پخته یا هر شکل تخم‌مرغ داخل ماهیتابه ممنوع است؛ ماهیتابه را خالی بکش و تخم‌مرغ خام را کنار آن روی سطح کار بگذار. سر و بالاتنه آشپز بالای اجاق پیدا باشند و اجاق در پیش‌زمینه جلوی آشپز رسم شود.':'',
@@ -467,9 +467,10 @@ async function generateBaseImage(prompt,onStatus=()=>{},options={}){
  onStatus('NAVI در حال تحلیل موضوع و چیدمان تصویر است…');
  const inventory=await requestSceneInventory(subject,auth,shotMode);
  if(!window.NavaCanvasCodeSandbox?.render)throw Error('موتور ایمن Canvas بارگذاری نشد؛ صفحه را تازه‌سازی کن.');
+ let placementError='';
  for(let attempt=0;attempt<2;attempt++){
   onStatus(attempt?'NAVI در حال اصلاح قرارگیری لایه‌های همین تصویر است…':'NAVI در حال طراحی تصویر اختصاصی از صفر است…');
-  const code=await requestDirectCode(subject,auth,inventory,shotMode,actors,attempt>0);
+  const code=await requestDirectCode(subject,auth,inventory,shotMode,actors,attempt?placementError:'');
   onStatus('در حال رندر تصویر اختصاصی در محیط ایزوله Canvas…');
   const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
   try{
@@ -477,7 +478,7 @@ async function generateBaseImage(prompt,onStatus=()=>{},options={}){
   }catch(error){
    // Retry only the two known actor-contract failures. Never disable checks,
    // auto-insert an actor at an arbitrary depth or execute outside the sandbox.
-   if(attempt===0&&/^(?:شناسه (?:شخصیت|خودرو) نامعتبر یا تکراری است:|هر شخصیت نقشه باید دقیقاً یک‌بار در عمق درست)/.test(String(error?.message||'')))continue;
+   if(attempt===0&&/^(?:شناسه (?:شخصیت|خودرو) نامعتبر یا تکراری است:|هر شخصیت نقشه باید دقیقاً یک‌بار)/.test(String(error?.message||''))){placementError=String(error.message||'').slice(0,700);continue;}
    throw error;
   }
   return {candidate,prompt:subject,code,human,inventory};
