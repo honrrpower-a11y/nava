@@ -93,27 +93,56 @@
   for(let i=0;i<found.length;i++)values[found[i].kind]=line.slice(found[i].end,i+1<found.length?found[i+1].start:line.length).replace(/^[\s؛;,|]+|[\s؛;,|]+$/g,"").trim();
   return values;
  }
- function parseLineRows(source){
-  const rows=[];
-  for(let line of source.split(/\r?\n/)){
-   line=line.trim().replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,"").replace(/\*\*/g,"");
-   if(!line)continue;
-   const sound=line.match(/^(?:صدا|افکت صوتی|sound)\s*[:：]\s*([a-z-]+)\s*$/i);
-   if(sound){rows.sound=sound[1].toLowerCase();continue;}
-   if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(line)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(line))continue;
-   const pipe=pipeRow(line);
-   if(pipe){
-    if(pipe.duration&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?|display duration|display time)$/i.test(pipe.duration)&&/^(?:اتصال|نوع|transition|mode|connection)$/i.test(pipe.mode))continue;
-    if([pipe.duration,pipe.motion,pipe.mode,pipe.description,pipe.caption].every(x=>/^:?-{2,}:?$/.test(x)))continue;
-    rows.push(pipe);continue;
-   }
-   const labeled=labeledRow(line);
-   if(labeled){rows.push(labeled);continue;}
-   throw Error("قالب یکی از ردیف‌های زمان‌بندی قابل تشخیص نیست؛ هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد.");
+  function tableHeader(fields){
+   const kinds=fields.map(cell=>{
+    const value=cleanText(cell).replace(/^\*+|\*+$/g,"").replace(/:$/,"").trim().toLowerCase();
+    if(/^(?:ردیف|شماره|مرحله|صحنه|step|scene|no\.?|#)$/.test(value))return "index";
+    if(/^(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|duration|display\s*duration|display\s*time|seconds?)$/.test(value))return "duration";
+    if(/^(?:مدت\s*حرکت|زمان\s*حرکت|motion(?:\s*duration|\s*seconds?)?|movement\s*duration)$/.test(value))return "motion";
+    if(/^(?:اتصال|نوع\s*اتصال|transition|mode|connection|continuity)$/.test(value))return "mode";
+    if(/^(?:شرح(?:\s*بصری)?|کنش|تصویر|visual(?:\s*description)?|description|action)$/.test(value))return "description";
+    if(/^(?:نوشته|متن|caption|subtitle|on[ -]*screen\s*text)$/.test(value))return "caption";
+    return null;
+   });
+   const required=["duration","motion","mode","description","caption"];
+   if(required.every(kind=>kinds.includes(kind))&&kinds.every(Boolean)&&kinds.filter(x=>x==="index").length<=1)return kinds;
+   return null;
   }
-  rows.sound=rows.sound||"none";
-  return rows;
- }
+  function parseLineRows(source){
+   const rows=[];let columns=null;
+   for(let line of source.split(/\r?\n/)){
+    line=line.trim().replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,"").replace(/\*\*/g,"");
+    if(!line)continue;
+    const sound=line.match(/^(?:صدا|افکت صوتی|sound)\s*[:：]\s*([a-z-]+)\s*$/i);
+    if(sound){rows.sound=sound[1].toLowerCase();continue;}
+    if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(line)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(line))continue;
+    const pipe=pipeRow(line);
+    if(pipe){
+     const separator=line.includes("|")?"|":line.includes("｜")?"｜":"\t";
+     const fields=line.replace(/^[|｜]/,"").replace(/[|｜]$/,"").trim().split(separator).map(cleanText);
+     const header=tableHeader(fields);
+     if(header){columns=header;continue;}
+     if(columns){
+      if(fields.every(x=>/^:?-{2,}:?$/.test(x)))continue;
+      if(fields.length<columns.length)throw Error("یکی از ردیف‌های جدول زمان‌بندی ناقص است.");
+      const row={};
+      for(let i=0;i<columns.length;i++)if(columns[i]!=="index")row[columns[i]]=fields[i];
+      if(fields.length>columns.length&&columns.includes("caption"))row.caption=[row.caption,...fields.slice(columns.length)].join(" | ");
+      rows.push(row);continue;
+     }
+     if(pipe.duration&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?|display duration|display time)$/i.test(pipe.duration)&&/^(?:اتصال|نوع|transition|mode|connection)$/i.test(pipe.mode))continue;
+     if([pipe.duration,pipe.motion,pipe.mode,pipe.description,pipe.caption].every(x=>/^:?-{2,}:?$/.test(x)))continue;
+     rows.push(pipe);continue;
+    }
+    const labeled=labeledRow(line);
+    if(labeled){rows.push(labeled);continue;}
+    if(/^(?:\*{0,2}(?:توضیح|یادداشت|راهنما|نکته|جمع.?بندی|مجموع مدت|مدت کل|زمان کل)\s*[:：]|[-—_=]{3,}$)/i.test(line))continue;
+    throw Error("قالب یکی از ردیف‌های زمان‌بندی قابل تشخیص نیست؛ هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد.");
+   }
+   rows.sound=rows.sound||"none";
+   return rows;
+  }
+
  function normalize(raw,options={}){
   const {requestedSeconds=null,photoCount=0,includeText=true,includeSound=true,sounds=[]}=options;
   let rows=extractRowsFromObject(raw),sound="none";
