@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..');
 const video=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
 const lab=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
 const engineHelpers=video.slice(video.indexOf('  async function loadNaviBaseEngine()'),video.indexOf('  window.addEventListener("message",event=>{\n    if(event.origin!==location.origin||event.source!==canvasLabFrame'));
-const mainHandler=video.slice(video.indexOf('  $("navaVideoAskNavi")?.addEventListener("click",async()=>{'),video.indexOf('  let renderTimer=0,renderWatchdog=0;'));
+const mainHandler=video.slice(video.indexOf('  $("navaVideoAskNavi")?.addEventListener("click",async(event)=>{'),video.indexOf('  let renderTimer=0,renderWatchdog=0;'));
 const png=new Blob([new Uint8Array(64)],{type:'image/png'});
 const vision={mimeType:'image/jpeg',data:'AA=='};
 const brief='آشپز زن در حال پخت نیمرو';
@@ -25,7 +25,7 @@ function createStudio({initial=[],request=brief,generate}={}){
  class Image{set src(value){this.naturalWidth=1000;this.naturalHeight=1000;queueMicrotask(()=>this.onload());}}
  const window={navaVideoNaviRequest:request=>{fixture.requests.push(request);return true;}};
  `+engineHelpers+mainHandler+`
- return {run:()=>handler(),scenes:()=>scenes,result,button,label,changeScenes:value=>{scenes=value;},changeBrief:value=>{briefInput.value=value;}};
+ return {run:()=>handler({currentTarget:button}),scenes:()=>scenes,result,button,label,changeScenes:value=>{scenes=value;},changeBrief:value=>{briefInput.value=value;}};
  `;
  const studio=new Function('fixture',code)(fixture);
  return {...studio,...fixture};

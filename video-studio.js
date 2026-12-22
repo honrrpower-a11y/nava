@@ -2183,7 +2183,7 @@
       else graphicTestTimeout=setTimeout(()=>finishNaviGraphicTest("پاسخ NAVI در زمان مجاز نرسید؛ دوباره آزمایش کن."),115000);
     }catch(error){finishNaviGraphicTest("ارسال درخواست ناموفق بود: "+String(error.message||"خطای ناشناخته"));}
   });
-  $("navaVideoAskNavi")?.addEventListener("click",async()=>{
+  $("navaVideoAskNavi")?.addEventListener("click",async(event)=>{
     if(naviBaseBuildPending||smartAutoBuild||naviGraphicTestMode)return;
     const userBrief=(briefInput?.value||"").trim(),result=$("navaVideoNaviResult"),imageMode=selectedImageMode();
     const normalizedCreativeBrief=userBrief.replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/\s+/g," ");
@@ -2197,7 +2197,7 @@
     // for the video plan. A new brief must not reuse a previous generated picture.
     const needsBase=!scenes.length||(scenes.length===1&&scenes[0].generatedByNavi===true&&scenes[0].generatedPrompt!==userBrief);
     if(userBrief&&needsBase){
-      const button=$("navaVideoAskNavi");naviBaseBuildPending=true;if(button)button.disabled=true;
+      const button=event.currentTarget;naviBaseBuildPending=true;if(button)button.disabled=true;
       try{
         resultStatusNavi("عکسی ارائه نشده؛ NAVI خودش تصویر موضوع را طراحی می‌کند…");
         if(!await prepareNaviBaseImage(userBrief))return;

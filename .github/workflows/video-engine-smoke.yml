@@ -285,10 +285,12 @@ jobs:
           assert.match(js, /card\.dataset\.naviArtDirection=allowed\.artDirection\.includes\(scene\.artDirection\)/, "NAVI-selected art direction must survive scene-plan application");
           assert.match(js, /کارگردانی هنری باید در خود تصویر خروجی دیده شود/, "NAVI must make visual design decisions, not merely change captions");
           assert.match(js, /selectedMusicMode=\(\)=>\(musicFile\|\|musicUrl\)\?"own":"none"/, "Music must only be included when the user uploads a track; no automatic music generation.");
-          assert.match(js, /selectedImageMode=\(\)=>imageChoice\?\.value\|\|"none"/, "No user photo must default to procedural graphics, never an automatic image source.");
-          assert.doesNotMatch(js, /autoFindVideoImages|VIDEO_ASSET_API|video-assets\/search-images|image\/generate|IMAGE_RATE_LIMIT/, "NAVI video creation must not call image search or image generation services.");
+          assert.match(js, /selectedImageMode=\(\)=>imageChoice\?\.value\|\|"none"/, "No explicit image selection is required when the studio creates the base itself.");
+          assert.doesNotMatch(js, /autoFindVideoImages|VIDEO_ASSET_API|video-assets\/search-images|image\/generate|IMAGE_RATE_LIMIT/, "NAVI video creation must not call external image search or image generation services.");
           assert.doesNotMatch(js, /Wikimedia Commons|nava-commons-/, "The automatic licensed-image search path must be removed from NAVI video creation.");
-          assert.match(js, /No automatic image search or AI image generation/, "No-photo video requests must proceed with NAVA procedural Canvas graphics.");
+          assert.match(js, /if\(userBrief&&needsBase\)[\s\S]*?await prepareNaviBaseImage\(userBrief\)/, "With no user photo, NAVI must render its own base image before planning the video.");
+          assert.match(js, /engine\.generate\(brief,/, "The video studio must use the existing isolated Canvas generator automatically.");
+          assert.match(js, /const rawImages = generatedBase \? \[1\]/, "A generated base must become the scene image, not a graphic-only plan.");
           assert.match(js, /plan\.textPersistence = "replace"/, "NAVI plans must replace previous scene text instead of accumulating it.");
           assert.match(js, /پایان صحنه متن‌های آن پاک شوند/, "Each photo/scene must display only its own text.");
           assert.match(js, /کارت‌های گرافیکی، اشکال، خطوط، شماره‌گذاری، نمودارهای ساده/, "NAVI must use graphic design as a fallback when no suitable photo is available.");
