@@ -478,7 +478,7 @@ async function generateBaseImage(prompt,onStatus=()=>{},options={}){
   }catch(error){
    // Retry only the two known actor-contract failures. Never disable checks,
    // auto-insert an actor at an arbitrary depth or execute outside the sandbox.
-   if(attempt===0&&/^(?:شناسه (?:شخصیت|خودرو) نامعتبر یا تکراری است:|هر شخصیت نقشه باید دقیقاً یک‌بار)/.test(String(error?.message||''))){placementError=String(error.message||'').slice(0,700);continue;}
+   if(attempt===0&&/^(?:شناسه (?:شخصیت|خودرو) نامعتبر یا تکراری است:|هر شخصیت نقشه باید دقیقاً یک‌بار)/.test(String(error?.message||''))){const failure=String(error.message||'');const registeredIds=[human?.id,vehicle?.id].filter(Boolean);placementError=registeredIds.some(id=>failure.includes(id))?failure:'تابع جانمایی با شناسه‌ای فراخوانی شد که در این نما ثبت نشده است؛ فقط از شناسه‌های همین نما استفاده کن و اگر هیچ شخصیت یا خودرویی ثبت نشده، هیچ تابع جانمایی را فراخوانی نکن.';continue;}
    throw error;
   }
   return {candidate,prompt:subject,code,human,inventory};
