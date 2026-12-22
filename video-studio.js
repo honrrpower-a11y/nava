@@ -2109,21 +2109,19 @@
     return Math.round(total*100)/100;
   }
   function normalizeDirectTimeline(brief,timeline,photoCount){
-    const requested=directRequestedDuration(brief),preferences=directCopyPreferences(brief);
-    const normalizer=window.NavaDirectTimelineNormalizer;
-    if(!normalizer||typeof normalizer.normalize!=="function")throw Error("مبدل زمان‌بندی NAVI بارگذاری نشده است؛ صفحه را تازه‌سازی کن.");
-    const normalized=normalizer.normalize(timeline,{
-      requestedSeconds:requested,
-      photoCount:Math.max(0,Number(photoCount)||0),
-      includeText:preferences.includeText,
-      includeSound:preferences.includeSound,
-      sounds:["none","type","impact","whoosh","sparkle","pop","chime","click","shutter","rustle","notification","alert","computer","web","virtual","social","ai","robot","network","message","glitch"]
-    });
-    const shots=normalized.shots;
-    const total=Math.round(shots.reduce((sum,shot)=>sum+shot.seconds,0)*100)/100;
-    // Keep validated editorial durations intact; this adapter changes only
-    // response-shape normalization, never scene layout, motion, or rendering.
-    return {shots,seconds:total,sound:preferences.includeSound?normalized.sound:"none"};
+    const requested=directRequestedDuration(brief),preferences=directCopyPreferences(brief),shots=timeline?.shots;
+    if(!Array.isArray(shots)||shots.length<Math.max(1,photoCount||0)||shots.length>12)throw Error("روایت NAVI یا تصاویر اصلی ناقص‌اند.");
+    const seen=new Set();
+    for(const shot of shots){
+      if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>420||(preferences.includeText&&!shot.caption.trim()))throw Error("زمان یا محتوای یکی از مراحل روایت NAVI معتبر نیست.");
+      const key=shot.description.replace(/\\s+/g," ").trim();if(seen.has(key))throw Error("مراحل روایت تکراری‌اند.");seen.add(key);
+    }
+    const total=Math.round(shots.reduce((n,shot)=>n+shot.seconds,0)*100)/100;
+    if(total<1||total>180)throw Error("مدت روایت از ظرفیت خروجی خارج است.");
+    if(requested!=null&&Math.abs(total-requested)>.005)throw Error("زمان‌بندی NAVI با مدت صریح درخواستی مطابقت ندارد.");
+    // No duration caps, reading-speed heuristics or proportional retiming:
+    // the validated NAVI editorial timeline is the authoritative schedule.
+    return {shots:shots.map((shot,i)=>({...shot,mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:""})),seconds:total,sound:preferences.includeSound?timeline.sound:"none"};
   }
   // Frame sampling is an implementation detail, not a duration decision.
   function directMotionFrameCount(seconds){return seconds>0?Math.max(12,Math.min(540,Math.ceil(seconds*18))):0;}
