@@ -106,7 +106,7 @@ test('invalid or stale timeline cannot silently export a result',async()=>{
 test('timeline parser tolerates common NAVI formatting while requiring all five fields',()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
- const row='6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | نوشته شامل علامت | است';
+ const row='NAVI VIDEO TIMELINE\nمرحله ۱\n6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | نوشته شامل علامت | است';
  const parsed=validateDirectTimeline(row);
  assert.equal(parsed.shots[0].caption,'نوشته شامل علامت | است');
  const labeled='مدت نمایش: 6 ثانیه؛ مدت حرکت: 3 ثانیه؛ اتصال: پیوسته؛ شرح بصری: آشپز تخم‌مرغ را در ماهیتابه می‌شکند و زرده را نشان می‌دهد؛ نوشته: تخم‌مرغ را اضافه کنید.';

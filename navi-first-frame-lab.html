@@ -226,7 +226,7 @@ function validateDirectTimeline(raw,options={}){
   source=source.trim().replace(/^\s*(?:[-•*]+|[0-9۰-۹٠-٩]+[.)])\s+/,'').replace(/\*\*/g,'');if(!source)continue;
   const cue=source.match(/^(?:صدا|افکت صوتی|sound)\s*[:：]\s*([a-z-]+)\s*$/i);
   if(cue){const choice=cue[1].toLowerCase();if(includeSound&&DIRECT_VIDEO_SOUNDS.has(choice))sound=choice;continue;}
-  if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(source))continue;
+  if(/^(?:مرحله|صحنه)\s*[0-9۰-۹٠-٩]+\s*[:：]?$/i.test(source)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(source))continue;
   const parts=directTimelineColumns(source);
   if(parts.length===5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
   if(parts.length===5&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[0])&&/^(?:اتصال|نوع|transition)$/i.test(parts[2]))continue;
