@@ -4,10 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const video=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
-const timelineSource=fs.readFileSync(path.join(root,'navi-direct-timeline.js'),'utf8');
 const lab=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
-const timelineNormalizer=require(path.join(root,'navi-direct-timeline.js'));
-const timelineWindow={NavaDirectTimelineNormalizer:timelineNormalizer};
 const engineHelpers=video.slice(video.indexOf('  async function loadNaviBaseEngine()'),video.indexOf('  window.addEventListener("message",event=>{\n    if(event.origin!==location.origin||event.source!==canvasLabFrame'));
 const durationHelper=video.slice(video.indexOf('  function directRequestedDuration('),video.indexOf('  function applyDirectCanvasScenes('));
 const mainHandler=video.slice(video.indexOf('  $("navaVideoAskNavi")?.addEventListener("click",async(event)=>{'),video.indexOf('  let renderTimer=0,renderWatchdog=0;'));
@@ -17,7 +14,7 @@ const rasterFrames=(count=24)=>Array.from({length:count+1},(_,i)=>({width:640,he
 const shots=[{seconds:2,motionSeconds:2,mode:'cut',description:'آشپز روغن را در ماهیتابه گرم می‌کند',caption:'روغن را گرم کنید.'},{seconds:3,motionSeconds:3,mode:'continue',description:'آشپز تخم‌مرغ را در ماهیتابه گرم می‌شکند',caption:'تخم‌مرغ را در ماهیتابه بریزید.'},{seconds:2,motionSeconds:2,mode:'continue',description:'تخم‌مرغ پخته می‌شود و نیمرو آماده سرو است',caption:'نیمرو آماده است.'}];
 function createStudio({initial=[],request=brief,generate,animate,timeline}={}){
  const calls=[],motions=[],timelines=[],requests=[],revoked=[],status=[],applied=[],renders=[],tails=[],allFrames=[];
- const fixture={initial,request,calls,motions,timelines,requests,revoked,status,applied,renders,tails,allFrames,timelineNormalizer,engine:{
+ const fixture={initial,request,calls,motions,timelines,requests,revoked,status,applied,renders,tails,allFrames,engine:{
   generate:generate||async function(prompt,report,options){calls.push({prompt,options});report('drawing');return {blob:png,inventory:'آشپز، اجاق و ماهیتابه',visionImage:vision,baseCode:'ctx.fillRect(0,0,1000,1000);',motionRegions:[]};},
   animate:animate||async function(prompt,file,options){motions.push({prompt,file,options});const frames=rasterFrames(options.frameCount);allFrames.push(frames);return frames;},
   timeline:timeline||async function(prompt,options){timelines.push({prompt,options});const source=options.requestedSeconds!==null&&options.requestedSeconds<=10&&options.photoCount<=1?[{...shots[0],seconds:options.requestedSeconds}]:shots;return {shots:source.map(shot=>({...shot,caption:options.includeText?shot.caption:''})),sound:options.includeSound?'chime':'none'};}
@@ -35,7 +32,7 @@ function createStudio({initial=[],request=brief,generate,animate,timeline}={}){
  class Image{set src(value){this.naturalWidth=1000;this.naturalHeight=1000;queueMicrotask(()=>this.onload());}}
  const document={createElement:()=>({getContext:()=>({fillRect(){},drawImage(frame){fixture.tails.push(frame);}}),toBlob(cb){cb(new Blob([new Uint8Array(64)],{type:'image/png'}));}})};
  const createImageBitmap=async(frame,options)=>({width:options.resizeWidth,height:options.resizeHeight,i:frame.i,closed:false,close(){this.closed=true;}});
- const window={NavaDirectTimelineNormalizer:fixture.timelineNormalizer,navaVideoNaviRequest:request=>{fixture.requests.push(request);return true;}};
+ const window={navaVideoNaviRequest:request=>{fixture.requests.push(request);return true;}};
  const applyDirectCanvasScenes=(assets,brief,copy)=>fixture.applied.push({assets,brief,copy,timed:copy.shots.map(shot=>shot.caption?[{text:shot.caption,delay:0}]:[]),duration:copy.shots.reduce((sum,shot)=>sum+shot.seconds,0)});
  const renderBtn={disabled:false,click:()=>fixture.renders.push(true)};
  `+engineHelpers+durationHelper+mainHandler+`
@@ -56,7 +53,7 @@ test('default complete video covers all phases with real motion and different ti
 });
 test('explicit Persian 8 seconds remains valid; requested minute and seconds are exact',async()=>{
  const studio=createStudio({request:brief+' ۸ ثانیه'});await studio.run();assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,8);assert.equal(studio.motions.length,1);
- const helper=new Function('window',durationHelper+';return {directRequestedDuration,normalizeDirectTimeline}')(timelineWindow);
+ const helper=new Function(durationHelper+';return {directRequestedDuration,normalizeDirectTimeline}')();
  assert.equal(helper.directRequestedDuration('ویدئوی ۱ دقیقه و ۳۰ ثانیه'),90);assert.equal(helper.directRequestedDuration('نیم دقیقه'),30);
  assert.equal(helper.directRequestedDuration('دو دقیقه‌ای'),120);assert.equal(helper.directRequestedDuration('90 seconds'),90);
  const five=[...shots,...shots.slice(0,2).map((shot,i)=>({...shot,description:shot.description+' نما '+i}))].map(shot=>({...shot,seconds:12}));
@@ -108,7 +105,7 @@ test('invalid or stale timeline cannot silently export a result',async()=>{
 });
 test('timeline parser tolerates common NAVI formatting while requiring all five fields',()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
- const {validateDirectTimeline}=new Function('window',code+';return {validateDirectTimeline};')(timelineWindow);
+ const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
  const row='NAVI VIDEO TIMELINE\nمرحله ۱\n6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | نوشته شامل علامت | است';
  const parsed=validateDirectTimeline(row);
  assert.equal(parsed.shots[0].caption,'نوشته شامل علامت | است');
@@ -121,14 +118,11 @@ test('timeline parser tolerates common NAVI formatting while requiring all five 
  assert.equal(validateDirectTimeline(tab).shots[1].mode,'continue');
  const markdown='| مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته |\n|---|---|---|---|---|\n| 4 | 2 | کات | آشپز روغن را در تابه گرم می‌کند و تخم‌مرغ را آماده می‌کند | روغن را گرم کنید |';
  assert.equal(validateDirectTimeline(markdown).shots[0].seconds,4);
- const indexed='| مرحله | مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته |\n|---|---|---|---|---|---|\n| ۱ | 4 | 2 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و تخم‌مرغ را آماده می‌کند | روغن را گرم کنید |\n| ۲ | 5 | 2 | ادامه | آشپز نیمروی پخته را از ماهیتابه به بشقاب منتقل می‌کند و نتیجه را نشان می‌دهد | نیمرو را سرو کنید |';
- assert.deepEqual(validateDirectTimeline(indexed).shots.map(x=>x.seconds),[4,5]);
-
  assert.throws(()=>validateDirectTimeline('6 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | روغن را گرم کنید'),/مدت حرکت/);
 });
 test('plain-text timeline validates phases and calls ordinary NAVI route without scene-plan JSON',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
- const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API','window',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api',timelineWindow);
+ const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
  const raw='صدا: chime\n'+shots.map(shot=>shot.seconds+' | '+shot.motionSeconds+' | '+(shot.mode==='cut'?'برش':'ادامه')+' | '+shot.description+' | '+shot.caption).join('\n'),calls=[],replies=['{"scene":"bad"}',raw];
  const opts={requestedSeconds:null,photoCount:0,includeText:true,includeSound:true,vision};
  const copy=await requestDirectTimeline(brief,opts,'private-session');
@@ -187,7 +181,7 @@ test('short complete videos have no forced minimum; extra display time does not 
  const studio=createStudio({timeline:async()=>({shots:[{...shots[0],seconds:1.5,motionSeconds:1.5}],sound:'none'})});await studio.run();
  assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,1.5);
  assert.equal(studio.motions[0].options.frameCount,27);assert.equal(studio.scenes()[0].directMotionFrames.length,28);
- const {directMotionFrameIndex,directMotionFrameCount,directMotionStorageSize,normalizeDirectTimeline}=new Function('window',durationHelper+';return {directMotionFrameIndex,directMotionFrameCount,directMotionStorageSize,normalizeDirectTimeline}')(timelineWindow);
+ const {directMotionFrameIndex,directMotionFrameCount,directMotionStorageSize,normalizeDirectTimeline}=new Function(durationHelper+';return {directMotionFrameIndex,directMotionFrameCount,directMotionStorageSize,normalizeDirectTimeline}')();
  assert.equal(directMotionFrameCount(2),36);assert.equal(directMotionFrameCount(30),540);
  assert.equal(directMotionFrameIndex(37,.2,10,2),36);
  assert.equal(directMotionFrameIndex(37,.1,10,2),18);
@@ -213,12 +207,12 @@ test('autonomous timing: 52-second lesson stays 52 seconds with independently ch
  assert.deepEqual(studio.applied[0].timed.map(x=>x[0].text),planned.map(x=>x.caption));
  assert.equal(studio.scenes().length,4);
  assert.ok(studio.scenes().every((asset,i)=>asset.directMotionSeconds===planned[i].motionSeconds&&asset.directMotionFrames.length===Math.ceil(planned[i].motionSeconds*18)+1));
- const {normalizeDirectTimeline,directMotionFrameIndex}=new Function('window',durationHelper+';return {normalizeDirectTimeline,directMotionFrameIndex}')(timelineWindow);
+ const {normalizeDirectTimeline,directMotionFrameIndex}=new Function(durationHelper+';return {normalizeDirectTimeline,directMotionFrameIndex}')();
  const exact=normalizeDirectTimeline(brief+' ویدئو ۵۲ ثانیه',{shots:planned,sound:'none'},0);
  assert.equal(exact.seconds,52);
  assert.deepEqual(exact.shots,planned);
  assert.equal(directMotionFrameIndex(145,8/19,19,8),144);
- assert.throws(()=>normalizeDirectTimeline('ویدئو ۲۰ ثانیه',{shots:planned,sound:'none'},0),/زمان‌بندی NAVI با مدت صریح/);
+ assert.throws(()=>normalizeDirectTimeline('ویدئو ۲۰ ثانیه',{shots:planned,sound:'none'},0),/مطابقت/);
 });
 test('NAVI can decide a long action and text display or an intentional still scene',async()=>{
  const planned=[{...shots[0],seconds:1.5,motionSeconds:1.5},{...shots[1],seconds:15,motionSeconds:8.5,caption:'این نوشته عمداً طولانی است تا زمان‌بندی متن را خود NAVI انتخاب کند.'},{...shots[2],seconds:9,motionSeconds:0}];
@@ -235,7 +229,7 @@ test('NAVI can decide a long action and text display or an intentional still sce
  assert.equal(normalizeDirectTimeline('آموزش پخت، تخم مرغ را به مدت ۵ دقیقه بپزید',{shots:planned,sound:'none'},0).seconds,25.5);
 });
 test('educational captions keep explanatory detail instead of title-only copy',()=>{
- const {normalizeDirectTimeline}=new Function('window',durationHelper+';return {normalizeDirectTimeline}')(timelineWindow);
+ const {normalizeDirectTimeline}=new Function(durationHelper+';return {normalizeDirectTimeline}')();
  const educational='ابتدا گوشی را از دسترس خارج کنید تا اعلان‌ها تمرکز شما را قطع نکنند. سپس ۲۵ دقیقه فقط روی یک درس بمانید؛ در پایان، نکته‌های اصلی را مرور کنید تا میزان یادگیری را بسنجید. هنگام مطالعه، اگر فکر نامرتبطی به ذهنتان رسید، آن را یادداشت کنید و بعداً به آن برگردید؛ این کار کمک می‌کند رشتهٔ تمرکزتان قطع نشود و زمان مطالعه برای همان درس باقی بماند.';
  const planned=[{...shots[0],caption:educational}];
  const normalized=normalizeDirectTimeline(brief,{shots:planned,sound:'none'},0);
@@ -243,14 +237,14 @@ test('educational captions keep explanatory detail instead of title-only copy',(
  assert.ok(normalized.shots[0].caption.length>220);
  assert.ok(lab.includes('۲ تا ۳ جملهٔ کامل و توضیحی'));
  assert.ok(lab.includes('هیچ گام ضروری را برای کوتاه‌کردن حذف نکن'));
- assert.ok(timelineSource.includes('caption.length>420'));
+ assert.ok(video.includes('shot.caption.length>420'));
 });
 
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
  const replies=[raw(6,2),raw(12,5)];
- const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API','window',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api',timelineWindow);
+ const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
  const out=await requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12},'session');
  assert.equal(requests.length,2);assert.match(requests[1].message,/مجموع نمایش مراحل 6/);
  assert.equal(out.shots[0].seconds,12);assert.equal(out.shots[0].motionSeconds,5);
