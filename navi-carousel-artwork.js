@@ -70,7 +70,7 @@ function compactPlan(plan){
 function codePrompt(slide,plan,topicOnly=false){
  const p=JSON.stringify(compactPlan(plan));
  const human=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|آشپز/i.test(p);
- const animal=/animal|bird|cat|dog|wolf|horse|حیوان|پرنده|گربه|سگ|گرگ|اسب/i.test(p);
+ const animal=!topicOnly&&/animal|bird|cat|dog|wolf|horse|حیوان|پرنده|گربه|سگ|گرگ|اسب/i.test(p);
  return [
  'تو تصویرگر حرفه‌ای هستی. نقشه معنایی زیر را به یک تصویر Canvas باکیفیت و واقع‌گرایانه تبدیل کن.',
  'فقط JavaScript اجرایی برگردان؛ بدون Markdown، JSON یا توضیح. ctx، canvas، width و height آماده‌اند و بوم ۱۰۰۰×۱۰۰۰ است.',
@@ -125,7 +125,7 @@ async function build(slide,auth,onProgress,options={}){
   try{
    if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('NAVI کد مستقیم Canvas معتبر برنگرداند.');
    if(!topicOnly&&human&&!/\bdrawHumanCharacter\s*\(/.test(code))throw new Error('تصویر آشپز/شخصیت باید از رندر آناتومی انسان استفاده کند.');
-   if(animal&&!/\bdrawAnimalFigure\s*\(/.test(code))throw new Error('تصویر حیوان باید از رندر گونه‌محور استفاده کند.');
+   if(!topicOnly&&animal&&!/\bdrawAnimalFigure\s*\(/.test(code))throw new Error('تصویر حیوان باید از رندر گونه‌محور استفاده کند.');
    if(topicOnly)await window.NavaCanvasCodeSandbox.render(code,artwork,{humanEntities:[]});else await window.NavaCanvasCodeSandbox.render(code,artwork);rendered=true;break;
   }catch(error){lastRenderError=error.message||String(error);if(attempt===1)throw new Error('بازسازی همین صحنه هم ناموفق بود: '+lastRenderError)}
  }
