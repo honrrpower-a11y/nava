@@ -8,7 +8,7 @@ const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode,requestDirectTimeline}')(fetch);
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode,requestDirectTimeline,retryPlacementInstruction}')(fetch);
 const {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
@@ -79,6 +79,14 @@ test('video actor eligibility is inherited from the original user brief, not sho
  assert.match(main,/const detected=humanActorForPrompt\(actorSource\),identity=options\.humanIdentity/);
  assert.match(main,/const human=identity\?\.id&&identity\.actor\?\{\.\.\.identity\}:detected/);
  assert.match(main,/if\(human\)renderOptions\.humanEntities=\[human\]/);
+});
+test('invalid generated JavaScript receives one syntax-specific repair attempt',()=>{
+ const prompt=api().retryPlacementInstruction("Unexpected token '-'");
+ assert.match(prompt,/کد JavaScript مرحله قبل به علت خطای نحوی اجرا نشد/);
+ assert.match(prompt,/نام ویژگی‌های دارای خط تیره را در صورت نیاز داخل کوتیشن بنویس/);
+ assert.match(main,/const syntaxFailure=/);
+ assert.match(main,/placementFailure\|\|sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure/);
+ assert.match(main,/if\(sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure\)placementError=failure/);
 });
 test('timeline retry explicitly repairs missing rows without inventing a fixed scene count',async()=>{
  const good='6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و سپس تخم‌مرغ را آماده می‌کند | روغن را گرم کنید.';
