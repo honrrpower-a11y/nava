@@ -165,3 +165,19 @@ test('MP4 export uses H.264 muxing and adapts resolution, frame rate, and bitrat
   assert.match(html,/هیچ فایل WebM با نام MP4 تحویل داده نشد/);
   assert.match(html,/\$\('record'\)\.addEventListener\('click',exportMp4\)/);
 });
+
+test('semantic carousel plan infers omitted depth instead of rejecting otherwise valid NAVI output',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  assert.match(helper,/function inferEntityDepth\(entity\)/);
+  assert.match(helper,/function normalizePlanDepths\(plan\)/);
+  assert.match(helper,/normalizePlanDepths\(p\);/);
+  assert.match(helper,/اختیاری؛ اگر تعیین نشد از جایگاه جزء به‌صورت خودکار محاسبه می‌شود/);
+  assert.match(helper,/if\(!\['background','back','middle','front'\]\.includes\(entity\?\.depth\)\)entity\.depth=inferEntityDepth\(entity\)/);
+});
+test('NAVI carousel retries transient fetch and server failures before failing the slide',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  assert.match(helper,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
+  assert.match(helper,/await fetch\(API,request\)/);
+  assert.match(helper,/res\.status===429\|\|res\.status>=500/);
+  assert.match(helper,/پس از ۳ تلاش/);
+});
