@@ -147,3 +147,14 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
   assert.ok(body.includes("firstDialogue.value=generated[0]?.dialogue||''"));
   assert.ok(body.includes('داستان قبلی با موفقیت جایگزین شد'));
 });
+
+test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
+  assert.ok(script.includes("'kitchen'"),'kitchen must be an allowed auto-story environment');
+  assert.ok(script.includes("if(kind==='kitchen')"),'kitchen must have its own Canvas renderer');
+  assert.ok(script.includes("برای آشپزی، آشپز یا گفت‌وگوی آشپزها حتماً kitchen را انتخاب کن"),'NAVI must be directed to choose kitchen for cooking topics');
+  assert.ok(html.includes('<option value="kitchen">آشپزخانه</option>'),'kitchen must also be manually selectable');
+  const start=script.indexOf("if(kind==='kitchen')");
+  const end=script.indexOf("if(kind==='clinic')",start);
+  const kitchenRenderer=script.slice(start,end);
+  for(const feature of ['Upper cabinets','Cooker hood','Sink and curved faucet','Stove and oven','Floor in front'])assert.ok(kitchenRenderer.includes(feature),'missing kitchen feature: '+feature);
+});
