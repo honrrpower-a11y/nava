@@ -90,6 +90,16 @@
     .app > aside.panel > h1,
     .app > aside.panel > .desc { flex: 0 0 auto; margin-bottom: 0; }
     .actor-workspace { order: 1; border-color: #34715f; }
+    .mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0}
+    .mode-switch button{min-height:46px;border:1px solid var(--border);background:#0b1828;color:#dbeafe}
+    .mode-switch button[aria-pressed="true"]{background:#0f766e;border-color:#34d399;color:#fff}
+    .mode-explainer{font-size:12px;color:var(--muted);margin:0 0 4px}
+    .app.mode-auto .actor-workspace,.app.mode-auto .secondary-tools,.app.mode-auto .manual-story-tools{display:none!important}
+    .app.mode-manual .auto-story-prompt{display:none!important}
+    .app.mode-manual .actor-workspace,.app.mode-manual .secondary-tools,.app.mode-manual .manual-story-tools{display:block}
+    .auto-story-prompt{border:1px solid #34715f;border-radius:14px;padding:12px;background:#0b1d29;margin:8px 0}
+    .auto-story-prompt textarea{min-height:105px}
+    .story-scene-dialogue{color:#bfdbfe;font-size:12px;line-height:1.55;flex:1 1 100%}
     .story-workspace { order: 2; border-color: #39758a; }
     .secondary-tools { order: 5; border: 1px solid var(--border); border-radius: 13px; background: #0c1928; }
     .secondary-tools > summary,
@@ -379,13 +389,18 @@
 </head>
 <body>
 
-<div class="app">
+<div class="app mode-auto" id="characterLabApp">
   <!-- پنل کنترل و فرمان متنی/صوتی -->
   <aside class="panel">
     <h1>🧑‍⚕️🐶 استودیو کاراکتر و تخته نوشتاری</h1>
     <p class="desc">
       شخصیت‌ها را بساز و در محیط‌های واقعی مثل پارک، تعمیرگاه، خیابان، مطب و کلاس درس قرار بده. تخته سفید را هم مستقل روشن یا خاموش کن.
     </p>
+    <div class="mode-switch" role="group" aria-label="روش ساخت">
+      <button id="autoBuildModeButton" type="button" aria-pressed="true" onclick="setCharacterBuildMode('auto')">✨ ساخت با NAVI</button>
+      <button id="manualBuildModeButton" type="button" aria-pressed="false" onclick="setCharacterBuildMode('manual')">🛠 ساخت دستی</button>
+    </div>
+    <p class="mode-explainer" id="buildModeHint">موضوع را بنویس؛ NAVI شخصیت‌ها، محیط، متن و حرکت صحنه‌ها را می‌سازد.</p>
 
     <details class="secondary-tools"><summary>تخته، فرمان و صدا</summary><div class="details-body"><div class="grid2" style="align-items:center">
       <label for="boardVisible" style="margin:0">تخته سفید در صحنه</label>
@@ -489,6 +504,7 @@
         <select id="scenePreset" onchange="setScenePreset(this.value)">
           <option value="park">پارک</option>
           <option value="forest">جنگل</option>
+          <option value="mountain">کوهستان</option>
           <option value="farm">مزرعه</option>
           <option value="meadow">دشت و چمنزار</option>
           <option value="mechanic">تعمیرگاه مکانیکی</option>
@@ -638,12 +654,14 @@
     </div>
 
     <div class="panel story-workspace" style="margin-top:0">
-      <label style="color:#bfdbfe;font-weight:bold">۲. ساخت داستان با NAVI</label>
-      <p class="desc">شرح داستان را بنویس تا NAVI صحنه‌ها را بسازد. شخصیت‌ها و محیط فعلی در طول داستان ثابت می‌مانند.</p>
-      <label for="storyPromptInput" style="margin-top:10px">شرح داستان برای کارگردانی خودکار NAVI</label>
-      <textarea id="storyPromptInput" rows="3" maxlength="700" placeholder="مثلاً آشپز تخم‌مرغ را می‌شکند، در ماهیتابه می‌پزد و نیمرو را سرو می‌کند."></textarea>
-      <button class="btn-write" id="generateStoryWithNavi" type="button" onclick="generateStoryWithNavi()">✨ ساخت داستان</button>
-      <p class="desc">ابتدا یک شخصیت در بخش بالا اضافه کن. سپس داستان را بساز و پخش کن.</p>
+      <div class="auto-story-prompt">
+        <label style="color:#a7f3d0;font-weight:bold">ساخت کامل داستان با NAVI</label>
+        <p class="desc">فقط موضوع را بنویس. NAVI خودش شخصیت‌ها، محیط، متن گفت‌وگو یا آموزش، تخته و حرکت هر صحنه را آماده می‌کند.</p>
+        <label for="storyPromptInput" style="margin-top:10px">موضوع داستان یا آموزش</label>
+        <textarea id="storyPromptInput" rows="3" maxlength="700" placeholder="مثلاً گفت‌وگوی طنز دو کشاورز درباره زمینشان؛ یا فواید کوهنوردی با ارائه کنار تخته."></textarea>
+        <button class="btn-write" id="generateStoryWithNavi" type="button" onclick="generateFullStoryWithNavi()">✨ طراحی و ساخت همه بخش‌ها با NAVI</button>
+        <p class="desc">برای ساخت خودکار نیازی به افزودن قبلی شخصیت یا انتخاب محیط نیست.</p>
+      </div>
       <button class="btn-run" style="width:100%;margin-top:8px;min-height:44px" type="button" onclick="playStoryScenes()">▶ پخش داستان</button>
       <details class="subtools manual-story-tools">
         <summary>ویرایش دستی و مدیریت صحنه‌ها</summary>
@@ -662,7 +680,6 @@
       <div id="storySceneList" aria-live="polite" style="display:grid;gap:7px"></div>
       <p class="desc" id="storySceneStatus" style="margin:8px 0 0">هنوز داستانی ساخته نشده است.</p>
     </div>
-
     <div class="export-row">
       <button class="btn-export" type="button" onclick="runAnimalStudioDemo()">🎬 دمو حیوانات</button>
       <button class="btn-export" onclick="exportSnapshot()">📸 عکس PNG</button>
@@ -690,6 +707,16 @@
   const canvas = document.getElementById('charCanvas');
   const ctx = canvas.getContext('2d');
   const characterStage = window.NavaCharacterStage.create(canvas);
+  function setCharacterBuildMode(mode){
+    const app=document.getElementById('characterLabApp'),automatic=mode!=='manual';
+    app.classList.toggle('mode-auto',automatic);app.classList.toggle('mode-manual',!automatic);
+    document.getElementById('autoBuildModeButton').setAttribute('aria-pressed',String(automatic));
+    document.getElementById('manualBuildModeButton').setAttribute('aria-pressed',String(!automatic));
+    document.getElementById('buildModeHint').textContent=automatic
+      ?'موضوع را بنویس؛ NAVI شخصیت‌ها، محیط، متن و حرکت صحنه‌ها را می‌سازد.'
+      :'شخصیت و محیط را خودت تنظیم کن؛ صحنه‌ها را بساز و به تایم‌لاین اضافه کن.';
+  }
+
   function refreshStageActorSelect(){
     const select=document.getElementById('actorSelect'),previous=select.value;
     const actors=characterStage.list().filter(a=>a.kind!=='animal');
@@ -1288,7 +1315,7 @@
     state.sceneCanvas = null;
     const select=document.getElementById('scenePreset');
     if(select)select.value=scene;
-    const labels={park:'پارک',forest:'جنگل',farm:'مزرعه',meadow:'دشت و چمنزار',mechanic:'تعمیرگاه مکانیکی',street:'خیابان',alley:'کوچه',clinic:'مطب',studio:'استودیو',classroom:'کلاس درس'};
+    const labels={park:'پارک',forest:'جنگل',mountain:'کوهستان',farm:'مزرعه',meadow:'دشت و چمنزار',mechanic:'تعمیرگاه مکانیکی',street:'خیابان',alley:'کوچه',clinic:'مطب',studio:'استودیو',classroom:'کلاس درس'};
     const label=labels[scene]||'محیط';
     const hint=document.getElementById('scenePresetHint');
     if(hint)hint.textContent='محیط '+label+' انتخاب شد؛ شخصیت‌ها روی این پس‌زمینه قرار می‌گیرند.';
@@ -1321,6 +1348,18 @@
       rect(0,485,W,115,'#4d9656');
       // Foreground grass tufts and small flowers.
       for(let i=0;i<42;i++){const x=(i*67+13)%W,y=500+(i%4)*22;line(x,y,x-4,y-12-(i%3)*3,'#267343',2);line(x,y,x+5,y-10,'#267343',2);if(i%5===0)ellipse(x+3,y-13,3,3,'#f9d56e');}
+      return;
+    }
+    if(kind==='mountain'){
+      gradient(0,0,W,H,'#79b9df','#e8f0d7');cloud(135,92,1.05);cloud(560,78,.82);ellipse(710,92,34,34,'#ffe7a3');
+      ctx.beginPath();ctx.moveTo(-30,420);ctx.lineTo(170,145);ctx.lineTo(345,420);ctx.closePath();ctx.fillStyle='#71879a';ctx.fill();
+      ctx.beginPath();ctx.moveTo(90,420);ctx.lineTo(285,105);ctx.lineTo(505,420);ctx.closePath();ctx.fillStyle='#8799a6';ctx.fill();
+      ctx.beginPath();ctx.moveTo(215,420);ctx.lineTo(485,165);ctx.lineTo(760,420);ctx.closePath();ctx.fillStyle='#647b8c';ctx.fill();
+      ctx.beginPath();ctx.moveTo(235,185);ctx.lineTo(285,105);ctx.lineTo(338,181);ctx.lineTo(305,170);ctx.lineTo(286,187);ctx.lineTo(270,166);ctx.closePath();ctx.fillStyle='#f8fafc';ctx.fill();
+      ctx.beginPath();ctx.moveTo(445,203);ctx.lineTo(485,165);ctx.lineTo(525,203);ctx.lineTo(495,195);ctx.lineTo(480,210);ctx.closePath();ctx.fillStyle='#f8fafc';ctx.fill();
+      ellipse(175,430,245,65,'#82b27a');ellipse(625,435,270,78,'#6f9f70');rect(0,475,W,125,'#608e58');
+      ctx.beginPath();ctx.moveTo(350,600);ctx.quadraticCurveTo(395,510,445,480);ctx.quadraticCurveTo(500,445,530,410);ctx.lineTo(590,410);ctx.quadraticCurveTo(520,505,465,600);ctx.closePath();ctx.fillStyle='#c9b58e';ctx.fill();
+      for(let i=0;i<18;i++){const x=(i*89+27)%W,y=505+(i%4)*22;ellipse(x,y,7+(i%3)*3,3+(i%2)*2,i%2?'#71816a':'#87918c');}
       return;
     }
     if(kind==='farm'){
@@ -2053,9 +2092,10 @@
       const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#081827;border:1px solid #315477;border-radius:9px;padding:7px';
       const label=document.createElement('span');label.style.cssText='flex:1;min-width:110px;color:#e2e8f0;font-size:12px';
       label.textContent=(index+1)+'. '+scene.name+' · '+scene.duration+' ثانیه';
+      if(scene.dialogue){const dialogue=document.createElement('div');dialogue.className='story-scene-dialogue';dialogue.textContent=scene.dialogue;row.append(label,dialogue);}else row.append(label);
       const apply=document.createElement('button');apply.type='button';apply.className='btn-run';apply.textContent='نمایش';apply.addEventListener('click',()=>showStoryScene(index));
       const remove=document.createElement('button');remove.type='button';remove.className='btn-rec';remove.textContent='حذف';remove.addEventListener('click',()=>{storyScenes.splice(index,1);renderStoryScenes();});
-      row.append(label,apply,remove);list.appendChild(row);
+      row.append(apply,remove);list.appendChild(row);
     });
     document.getElementById('storySceneStatus').textContent=storyScenes.length
       ? storyScenes.length+' صحنه ثبت شده است. با پخش داستان، صحنه‌ها به ترتیب اجرا می‌شوند.'
@@ -2082,6 +2122,117 @@
     if(end<0)throw new Error('ساختار JSON داستان ناقص است.');
     try{return JSON.parse(source.slice(start,end+1));}
     catch(_){throw new Error('JSON داستان NAVI معتبر نیست.');}
+  }
+
+  function parseNaviAutoStoryPlan(raw){
+    const plan=parseNaviStoryPlan(raw);
+    if(!plan||plan.schema!=='nava.character.auto-story.v1')throw new Error('ساختار نقشه خودکار NAVI معتبر نیست.');
+    return plan;
+  }
+
+  async function generateFullStoryWithNavi(){
+    const prompt=document.getElementById('storyPromptInput').value.trim(),status=document.getElementById('storySceneStatus');
+    const button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
+    if(!prompt){status.textContent='ابتدا موضوع داستان یا آموزش را بنویس.';return;}
+    if(!token){status.textContent='نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.';return;}
+    const originalStage=characterStage.snapshot(),originalScene=state.scene||'studio',originalSceneCanvas=state.sceneCanvas;
+    const originalBoardVisible=boardInteraction.visible,originalBoardText=state.boardText||document.getElementById('boardInput').value||'';
+    const allowedTypes=['human','child','doctor','mechanic','chef','athlete','woman','older','dog','cat','fox','rabbit','chicken'];
+    const allowedEnvironments=['park','forest','mountain','farm','meadow','mechanic','street','alley','clinic','studio','classroom'];
+    const message=[
+      'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
+      'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
+      'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
+      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","shirtColor":"#287b72","pantsColor":"#263449","hairStyle":"short","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
+      'یک تا سه بازیگر انتخاب کن. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه بگذار؛ برای ارائه‌دهنده کنار تخته یک شخصیت مناسب انتخاب کن.',
+      'environment فقط یکی از این‌ها باشد: '+allowedEnvironments.join(', ')+'. برای کشاورزی farm، برای کوهنوردی mountain، برای آموزش classroom یا studio و برای طبیعت forest یا meadow را انتخاب کن.',
+      'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
+      'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. pose انسان فقط stand, walk, run, jump, sit, lie, sleep, wave و حیوان فقط stand, walk, run, jump. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
+      'اگر ارائه آموزشی است، boardText را برای نکته یا تیتر همان صحنه پر کن و شخصیت را در حالت اشاره یا توضیح قرار بده. اگر طنز/گفت‌وگو است تخته را لازم نیست پر کنی. متن تخته حداکثر 90 نویسه و dialogue حداکثر 360 نویسه باشد.',
+      'مختصات armTargets در بوم 800×600 باشند و فقط وقتی لازم است استفاده شوند؛ دست‌ها باید نزدیک بدن، طبیعی و متصل به شانه باشند. محیط و شخصیت‌ها در تمام صحنه‌ها ثابت می‌مانند؛ فقط حالت، حرکت و گفتار تغییر می‌کند.',
+      'duration هر صحنه بین 3 تا 10 ثانیه باشد. هیچ فیلد اضافه، شناسه ساختگی، کد Canvas، HTML، SVG، URL یا درخواست سرویس خارجی ننویس.',
+      'موضوع کاربر: '+prompt.slice(0,700)
+    ].join('\n\n');
+    button.disabled=true;status.textContent='NAVI در حال نوشتن داستان، انتخاب شخصیت‌ها و طراحی صحنه‌هاست...';
+    try{
+      const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+      let data;try{data=await response.json();}catch(_){throw new Error('پاسخ NAVI قابل خواندن نیست.');}
+      if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
+      if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
+      const plan=parseNaviAutoStoryPlan(data.reply);
+      if(!allowedEnvironments.includes(plan.environment)||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، محیط یا صحنه‌های نقشه NAVI معتبر نیست.');
+      const actorSpecs=plan.actors.map((actor,index)=>{
+        if(!actor||!allowedTypes.includes(actor.type)||typeof actor.label!=='string'||!actor.label.trim()||actor.label.length>32||
+          !Number.isFinite(actor.x)||actor.x<100||actor.x>700||!Number.isFinite(actor.y)||actor.y<430||actor.y>520||
+          !/^#[0-9a-f]{6}$/i.test(actor.shirtColor||'')||!/^#[0-9a-f]{6}$/i.test(actor.pantsColor||''))throw new Error('مشخصات شخصیت شماره '+(index+1)+' معتبر نیست.');
+        if(actor.gender!==undefined&&!['male','female','androgynous'].includes(actor.gender))throw new Error('پروفایل شخصیت معتبر نیست.');
+        if(actor.hat!==undefined&&typeof actor.hat!=='boolean')throw new Error('تنظیم کلاه شخصیت معتبر نیست.');
+        return actor;
+      });
+      characterStage.list().forEach(actor=>characterStage.remove(actor.id));
+      const ids=[];
+      actorSpecs.forEach(spec=>{
+        const id=characterStage.add(spec.type);ids.push(id);
+        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:1.65,profile:'front',mood:'neutral',
+          shirtColor:spec.shirtColor,pantsColor:spec.pantsColor,gender:spec.gender||'androgynous',
+          hairStyle:spec.hairStyle||'short',hat:!!spec.hat,hatStyle:spec.hatStyle||'cap',glasses:!!spec.glasses};
+        if(!characterStage.update(id,patch))throw new Error('اعمال ظاهر شخصیت '+spec.label+' ناموفق بود.');
+      });
+      refreshStageActorSelect();refreshAnimalActorSelect();
+      const base=characterStage.snapshot(),generated=[];
+      for(let index=0;index<plan.scenes.length;index++){
+        const scene=plan.scenes[index];
+        if(!scene||typeof scene.title!=='string'||!scene.title.trim()||scene.title.length>64||
+          !Number.isFinite(scene.duration)||scene.duration<3||scene.duration>10||
+          typeof scene.dialogue!=='string'||!scene.dialogue.trim()||scene.dialogue.length>360||
+          !Array.isArray(scene.actors)||scene.actors.length!==ids.length||
+          (scene.speaker!==undefined&&(!Number.isInteger(scene.speaker)||scene.speaker<0||scene.speaker>=ids.length))||
+          (scene.boardText!==undefined&&(typeof scene.boardText!=='string'||scene.boardText.length>90)))throw new Error('متن یا ساختار صحنه '+(index+1)+' ناقص است.');
+        const seen=new Set(),deltas=[];
+        for(const item of scene.actors){
+          if(!item||!Number.isInteger(item.index)||item.index<0||item.index>=ids.length||seen.has(item.index))throw new Error('شناسه بازیگر در صحنه '+(index+1)+' تکراری یا نامعتبر است.');
+          seen.add(item.index);
+          const actor=actorSpecs[item.index],animal=['dog','cat','fox','rabbit','chicken'].includes(actor.type);
+          const poses=animal?['stand','walk','run','jump']:['stand','walk','run','jump','sit','lie','sleep','wave'];
+          if(!poses.includes(item.pose)||typeof item.mood!=='string'||item.mood.length>24)throw new Error('حرکت یا حالت شخصیت در صحنه '+(index+1)+' پشتیبانی نمی‌شود.');
+          const patch={pose:item.pose,mood:item.mood,talking:!animal&&scene.speaker===item.index};
+          if(item.armTargets!==undefined){
+            if(animal||!item.armTargets||typeof item.armTargets!=='object')throw new Error('هدف دست برای این شخصیت مجاز نیست.');
+            const hands={};
+            for(const side of ['left','right']){
+              const point=item.armTargets[side];
+              if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>800||point.y<0||point.y>600)throw new Error('مختصات دست در صحنه '+(index+1)+' نامعتبر است.');
+              hands[side]={x:point.x,y:point.y};
+            }
+            patch.armTargets=hands;
+          }
+          deltas.push({id:ids[item.index],state:patch});
+        }
+        if(seen.size!==ids.length)throw new Error('همه شخصیت‌ها باید در هر صحنه حضور داشته باشند.');
+        if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌های پایه ناموفق بود.');
+        const applied=characterStage.applyScene({schema:'nava.character.scene.v1',actors:deltas});
+        if(!applied.ok||applied.applied!==ids.length)throw new Error('حرکت صحنه '+(index+1)+' کامل اعمال نشد.');
+        generated.push({name:scene.title.trim(),duration:scene.duration,dialogue:scene.dialogue.trim(),snapshot:{
+          schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),
+          environment:{scene:plan.environment,customBackground:null,boardVisible:plan.boardVisible!==false,
+            boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}
+        }});
+      }
+      if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌ها پس از طراحی داستان ناموفق بود.');
+      setScenePreset(plan.environment);setBoardVisible(plan.boardVisible===false?'off':'on');
+      state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
+      storyScenes.splice(0,storyScenes.length,...generated);renderStoryScenes();
+      status.textContent='NAVI '+generated.length+' صحنه ساخت؛ '+ids.length+' شخصیت و محیط آماده‌اند. پخش داستان را بزن.';
+      document.getElementById('statusBar').textContent='داستان خودکار NAVI آماده است؛ شخصیت‌ها، متن و حرکت‌ها به صحنه‌ها اختصاص یافتند.';
+      setCharacterBuildMode('auto');
+    }catch(error){
+      characterStage.restore(originalStage);state.scene=originalScene;state.sceneCanvas=originalSceneCanvas;
+      const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value=originalScene;
+      setBoardVisible(originalBoardVisible?'on':'off');state.boardText=originalBoardText;document.getElementById('boardInput').value=originalBoardText;
+      refreshStageActorSelect();refreshAnimalActorSelect();
+      status.textContent='ساخت خودکار انجام نشد: '+(error?.message||'خطای نامشخص')+'؛ صحنه‌های قبلی و شخصیت‌ها حفظ شدند.';
+    }finally{button.disabled=false;}
   }
 
   async function generateStoryWithNavi(){
@@ -2209,7 +2360,9 @@
     }
     setBoardVisible(environment.boardVisible===false?'off':'on');
     state.boardText=String(environment.boardText||'');
-    state.writeProgress=1;state.isWriting=false;
+    state.writeProgress=state.boardText?0:1;state.lastTickCharCount=0;state.isWriting=!!state.boardText;
+    const speechInput=document.getElementById('speechTextInput');if(speechInput&&scene.dialogue)speechInput.value=scene.dialogue;
+    const statusBar=document.getElementById('statusBar');if(statusBar&&scene.dialogue)statusBar.textContent=scene.name+' — '+scene.dialogue;
     document.getElementById('boardInput').value=state.boardText;
     refreshStageActorSelect();refreshAnimalActorSelect();
     document.getElementById('storySceneStatus').textContent='صحنه '+(index+1)+' از '+storyScenes.length+' نمایش داده می‌شود: '+scene.name;
