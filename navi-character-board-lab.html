@@ -599,6 +599,25 @@
 
     </div>
 
+    <div class="panel" style="margin-top:14px;background:#102033;border-color:#4b728d">
+      <label style="color:#bfdbfe;font-weight:bold">🎬 کارگردانی داستان چندصحنه‌ای</label>
+      <p class="desc">شخصیت و محیط را یک‌بار بساز. هر بار که حالت، حرکت یا جای شخصیت‌ها را برای بخش بعدی تنظیم کردی، آن صحنه را ثبت کن. هویت و ظاهر همه کاراکترها در هر صحنه حفظ می‌شود.</p>
+      <div class="grid2">
+        <div><label for="storySceneName">نام صحنه</label><input id="storySceneName" type="text" maxlength="60" placeholder="مثلاً ورود آشپز"></div>
+        <div><label for="storySceneDuration">مدت نمایش (ثانیه)</label><input id="storySceneDuration" type="number" min="1" max="30" value="3"></div>
+      </div>
+      <div class="grid2">
+        <button class="btn-write" type="button" onclick="saveStoryScene()">＋ ثبت وضعیت فعلی به‌عنوان صحنه</button>
+        <button class="btn-run" type="button" onclick="playStoryScenes()">▶ پخش داستان</button>
+      </div>
+      <div class="grid2">
+        <button class="btn-rec" type="button" onclick="stopStoryPlayback()">⏹ توقف پخش</button>
+        <button class="btn-rec" type="button" onclick="clearStoryScenes()">پاک‌کردن صحنه‌ها</button>
+      </div>
+      <div id="storySceneList" aria-live="polite" style="display:grid;gap:7px"></div>
+      <p class="desc" id="storySceneStatus" style="margin:8px 0 0">هنوز صحنه‌ای ثبت نشده است. ابتدا شخصیت‌ها و محیط را آماده کن.</p>
+    </div>
+
     <div class="export-row">
       <button class="btn-export" type="button" onclick="runAnimalStudioDemo()">🎬 دمو حیوانات</button>
       <button class="btn-export" onclick="exportSnapshot()">📸 عکس PNG</button>
@@ -1979,6 +1998,63 @@
       button.textContent='⏹ توقف WebM';
       document.getElementById('statusBar').textContent='در حال ضبط تصویر متحرک صحنه با WebM؛ صدای راوی مرورگر در این فایل ثبت نمی‌شود.';
     }catch(error){document.getElementById('statusBar').textContent='شروع ضبط WebM ممکن نشد: '+(error.message||'خطای مرورگر');}
+  }
+
+  const storyScenes=[];
+  let storyPlaybackTimer=null,storyPlaybackIndex=0;
+  function renderStoryScenes(){
+    const list=document.getElementById('storySceneList');list.replaceChildren();
+    storyScenes.forEach((scene,index)=>{
+      const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#081827;border:1px solid #315477;border-radius:9px;padding:7px';
+      const label=document.createElement('span');label.style.cssText='flex:1;min-width:110px;color:#e2e8f0;font-size:12px';
+      label.textContent=(index+1)+'. '+scene.name+' · '+scene.duration+' ثانیه';
+      const apply=document.createElement('button');apply.type='button';apply.className='btn-run';apply.textContent='نمایش';apply.addEventListener('click',()=>showStoryScene(index));
+      const remove=document.createElement('button');remove.type='button';remove.className='btn-rec';remove.textContent='حذف';remove.addEventListener('click',()=>{storyScenes.splice(index,1);renderStoryScenes();});
+      row.append(label,apply,remove);list.appendChild(row);
+    });
+    document.getElementById('storySceneStatus').textContent=storyScenes.length
+      ? storyScenes.length+' صحنه ثبت شده است. با پخش داستان، صحنه‌ها به ترتیب اجرا می‌شوند.'
+      : 'هنوز صحنه‌ای ثبت نشده است. ابتدا شخصیت‌ها و محیط را آماده کن.';
+  }
+  function saveStoryScene(){
+    stopStoryPlayback(false);
+    const name=(document.getElementById('storySceneName').value||'').trim()||('صحنه '+(storyScenes.length+1));
+    const duration=Math.max(1,Math.min(30,Number(document.getElementById('storySceneDuration').value)||3));
+    const snapshot=characterStage.snapshot();
+    if(!snapshot||!Array.isArray(snapshot.actors)){document.getElementById('storySceneStatus').textContent='ذخیره وضعیت شخصیت‌ها ممکن نشد.';return;}
+    storyScenes.push({name,duration,snapshot});
+    document.getElementById('storySceneName').value='';
+    renderStoryScenes();
+    document.getElementById('storySceneStatus').textContent='صحنه «'+name+'» با '+snapshot.actors.length+' کاراکتر ثبت شد.';
+  }
+  function showStoryScene(index){
+    const scene=storyScenes[index];if(!scene)return false;
+    stopStoryPlayback(false);
+    const restored=characterStage.restore(scene.snapshot);
+    if(!restored){document.getElementById('storySceneStatus').textContent='بازیابی این صحنه نامعتبر بود؛ وضعیت فعلی حفظ شد.';return false;}
+    refreshStageActorSelect();refreshAnimalActorSelect();
+    document.getElementById('storySceneStatus').textContent='صحنه '+(index+1)+' از '+storyScenes.length+' نمایش داده می‌شود: '+scene.name;
+    return true;
+  }
+  function playStoryScenes(){
+    if(!storyScenes.length){document.getElementById('storySceneStatus').textContent='برای پخش، ابتدا دست‌کم یک صحنه ثبت کن.';return;}
+    stopStoryPlayback(false);storyPlaybackIndex=0;
+    const advance=()=>{
+      if(storyPlaybackIndex>=storyScenes.length){storyPlaybackTimer=null;document.getElementById('storySceneStatus').textContent='پخش داستان به پایان رسید.';return;}
+      const index=storyPlaybackIndex++;
+      if(!showStoryScene(index)){storyPlaybackTimer=null;return;}
+      storyPlaybackTimer=setTimeout(advance,storyScenes[index].duration*1000);
+    };
+    advance();
+  }
+  function stopStoryPlayback(updateStatus=true){
+    if(storyPlaybackTimer!==null)clearTimeout(storyPlaybackTimer);
+    storyPlaybackTimer=null;
+    if(updateStatus)document.getElementById('storySceneStatus').textContent='پخش داستان متوقف شد.';
+  }
+  function clearStoryScenes(){
+    stopStoryPlayback(false);storyScenes.splice(0,storyScenes.length);renderStoryScenes();
+    document.getElementById('storySceneStatus').textContent='همه صحنه‌های داستان پاک شدند.';
   }
 
   let lastTime = performance.now();
