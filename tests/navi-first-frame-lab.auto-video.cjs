@@ -43,7 +43,7 @@ function createStudio({initial=[],request=brief,generate,animate,timeline}={}){
 test('default complete video covers all phases with real motion and different timed captions, exports once',async()=>{
  const studio=createStudio();await studio.run();
  assert.equal(studio.timelines.length,1);assert.equal(studio.timelines[0].options.requestedSeconds,null);
- assert.equal(studio.calls.length,1);assert.equal(studio.motions.length,3);assert.equal(studio.requests.length,0);assert.equal(studio.renders.length,1);
+ assert.equal(studio.calls.length,1);assert.equal(studio.calls[0].options.actorPrompt,brief,'every generated shot must inherit actor eligibility from the original brief');assert.equal(studio.motions.length,3);assert.equal(studio.requests.length,0);assert.equal(studio.renders.length,1);
  assert.equal(studio.scenes().length,3);assert.equal(studio.applied[0].duration,7);assert.deepEqual(studio.applied[0].copy.shots.map(x=>x.seconds),[2,3,2]);
  assert.deepEqual(studio.motions.map(x=>x.prompt),shots.map(x=>x.description));assert.deepEqual(studio.applied[0].timed.map(x=>x[0].text),shots.map(x=>x.caption));
  assert.equal(studio.motions[0].options.baseCode,'ctx.fillRect(0,0,1000,1000);');assert.equal(studio.motions[1].options.baseCode,'');
