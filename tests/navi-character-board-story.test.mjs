@@ -151,10 +151,33 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
 test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
   assert.ok(script.includes("'kitchen'"),'kitchen must be an allowed auto-story environment');
   assert.ok(script.includes("if(kind==='kitchen')"),'kitchen must have its own Canvas renderer');
-  assert.ok(script.includes("برای آشپزی، آشپز یا گفت‌وگوی آشپزها حتماً kitchen را انتخاب کن"),'NAVI must be directed to choose kitchen for cooking topics');
+  assert.ok(script.includes('برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن'),'NAVI must retain relevant preset guidance while allowing custom environments');
   assert.ok(html.includes('<option value="kitchen">آشپزخانه</option>'),'kitchen must also be manually selectable');
   const start=script.indexOf("if(kind==='kitchen')");
   const end=script.indexOf("if(kind==='clinic')",start);
   const kitchenRenderer=script.slice(start,end);
   for(const feature of ['Upper cabinets','Cooker hood','Sink and curved faucet','Stove and oven','Floor in front'])assert.ok(kitchenRenderer.includes(feature),'missing kitchen feature: '+feature);
+});
+
+test('full-auto stories can request a locally rendered custom environment outside the preset list',()=>{
+  assert.ok(script.includes('async function renderNaviEnvironment(prompt, token)'));
+  assert.ok(script.includes("plan.environment==='custom'"));
+  assert.ok(script.includes("typeof plan.environmentPrompt!=='string'"));
+  assert.ok(script.includes('customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token)'));
+  assert.ok(script.includes('customBackground:customEnvironmentData'));
+  assert.ok(script.includes("state.scene='custom';state.sceneCanvas=customEnvironmentCanvas"));
+  assert.ok(script.includes('background.src=environment.customBackground'));
+  assert.ok(script.includes('اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار'));
+  assert.ok(script.includes('فضای جلوی صحنه برای قرارگیری شخصیت‌ها خالی بماند'));
+});
+
+test('custom environment generation reuses the existing Canvas sandbox and excludes scene actors',()=>{
+  const start=script.indexOf('async function renderNaviEnvironment(');
+  const end=script.indexOf('async function generateUserScene(',start);
+  assert.ok(start>=0&&end>start);
+  const body=script.slice(start,end);
+  assert.ok(body.includes('window.NavaCanvasCodeSandbox.render(code,scene)'));
+  assert.ok(body.includes('هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش'));
+  assert.ok(body.includes('isolatedContext:true,history:[],saveToMemory:false'));
+  assert.ok(body.includes('scene.width=800;scene.height=600'));
 });
