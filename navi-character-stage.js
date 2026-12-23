@@ -443,6 +443,7 @@
     a.x=original;
    }
   }
+  // Return detached state for UI/story consumers; rendering continues to use the internal actor array.
   function list(){return cloneState(actors);}
   return Object.freeze({add,remove,update,draw,list,snapshot,restore,applyScene});
  }
