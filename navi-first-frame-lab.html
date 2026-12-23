@@ -501,7 +501,7 @@ async function generateBaseImage(prompt,onStatus=()=>{},options={}){
   onStatus('در حال رندر تصویر اختصاصی در محیط ایزوله Canvas…');
   const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
   try{
-   await window.NavaCanvasCodeSandbox.render(code,candidate,renderOptions);
+   await window.NavaCanvasCodeSandbox.render(code,candidate,{...renderOptions,autoPlaceMissingHumans:shotMode&&attempt===1});
   }catch(error){
    // Retry only a rejected actor-placement contract or the explicit sparse-image
    // validator. Keep every validator and sandbox security check enabled.
