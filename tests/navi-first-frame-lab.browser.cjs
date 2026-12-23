@@ -176,13 +176,14 @@ async function main(){
      {prompt:'نمای نزدیک چرخ دوچرخه',analysis:[valid],code:[humanCode,noActor],human:false},
      {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[noActor,humanCode],human:true},
      {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[humanCode+';placeSceneActor("navi-human-1");',humanCode],human:true},
-     {prompt:'نمای نزدیک چرخ دوچرخه',analysis:['{"schema":"not-a-text-inventory"}','کم'],code:[noActor],human:false}
+     {prompt:'نمای نزدیک چرخ دوچرخه',analysis:['{"schema":"not-a-text-inventory"}','کم'],code:[noActor],human:false},
+     {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[noActor,noActor],human:true,fallback:true}
     ]){
      const requests=[],analysis=[...item.analysis],codes=[...item.code];
      child.fetch=async(url,opt)=>{const body=JSON.parse(opt.body);requests.push(body);const reply=body.canvasCode?codes.shift():analysis.shift();if(reply===undefined)throw Error('unexpected extra request');return {ok:true,status:200,json:async()=>({success:true,reply})};};
      const generated=await child.NavaFirstFrameLab.generate(item.prompt,()=>{},{shotMode:true});
      const drawings=requests.filter(r=>r.canvasCode),last=drawings.at(-1).message;
-     results.push({size:generated.blob.size,requests:requests.length,draws:drawings.length,human:!!generated.humanIdentity,inventory:generated.inventory,last,expectedHuman:item.human});
+     results.push({size:generated.blob.size,requests:requests.length,draws:drawings.length,human:!!generated.humanIdentity,inventory:generated.inventory,last,expectedHuman:item.human,fallback:!!item.fallback});
     }
     const securityRequests=[];
     child.fetch=async(url,opt)=>{const body=JSON.parse(opt.body);securityRequests.push(body);return {ok:true,status:200,json:async()=>({success:true,reply:body.canvasCode?noActor+';fetch("https://example.invalid")':valid})};};
@@ -190,11 +191,13 @@ async function main(){
     return {results,securityRejected,securityRequests:securityRequests.length,frames:child.document.querySelectorAll('iframe[sandbox]').length};
    }finally{f.remove();}
   })()`);
-  assert.equal(recovery.results.length,4);assert.deepEqual(recovery.results.map(r=>r.requests),[3,3,3,3]);
-  assert.deepEqual(recovery.results.map(r=>r.draws),[2,2,2,1]);
+  assert.equal(recovery.results.length,5);assert.deepEqual(recovery.results.map(r=>r.requests),[3,3,3,3,3]);
+  assert.deepEqual(recovery.results.map(r=>r.draws),[2,2,2,1,2]);
   assert.ok(recovery.results.every(r=>r.size>24&&r.human===r.expectedHuman));
   assert.doesNotMatch(recovery.results[0].last,/navi-human-1/);
   assert.match(recovery.results[1].last,/placeSceneActor\("navi-human-1"\)/);
+  assert.match(recovery.results[4].last,/placeSceneActor\("navi-human-1"\)/);
+  assert.equal(recovery.results[4].fallback,true);
   assert.equal(recovery.results[3].inventory,'');assert.doesNotMatch(recovery.results[3].last,/not-a-text-inventory/);
   assert.ok(recovery.securityRejected);assert.equal(recovery.securityRequests,2);assert.equal(recovery.frames,0);
   // Full timeline: ordinary text, a second motion starts from the actual
