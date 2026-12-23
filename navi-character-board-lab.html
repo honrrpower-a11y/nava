@@ -2210,7 +2210,10 @@
       const plan=parseNaviAutoStoryPlan(data.reply);
       if(!(allowedEnvironments.includes(plan.environment)||plan.environment==='custom')||(plan.environment==='custom'&&(typeof plan.environmentPrompt!=='string'||!plan.environmentPrompt.trim()||plan.environmentPrompt.length>700))||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، شرح محیط یا ساختار نقشه NAVI معتبر نیست.');
       let customEnvironmentCanvas=null,customEnvironmentData=null;
-      if(plan.environment==='custom'){\n        status.textContent='NAVI محیط اختصاصی را طراحی می‌کند؛ سپس شخصیت‌ها و داستان را می‌چیند...';\n        customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token);\n        try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست.');}\n      }\n      const actorSpecs=plan.actors.map((actor,index)=>{
+      if(plan.environment==='custom'){
+        status.textContent='NAVI محیط اختصاصی را طراحی می‌کند؛ سپس شخصیت‌ها و داستان را می‌چیند...';\n        customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token);\n        try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست.');}
+      }
+      const actorSpecs=plan.actors.map((actor,index)=>{
         if(!actor||!allowedTypes.includes(actor.type)||typeof actor.label!=='string'||!actor.label.trim()||actor.label.length>32||
           !Number.isFinite(actor.x)||actor.x<100||actor.x>700||!Number.isFinite(actor.y)||actor.y<430||actor.y>520||
           !/^#[0-9a-f]{6}$/i.test(actor.shirtColor||'')||!/^#[0-9a-f]{6}$/i.test(actor.pantsColor||''))throw new Error('مشخصات شخصیت شماره '+(index+1)+' معتبر نیست.');
