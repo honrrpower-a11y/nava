@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "navi-carousel-motion-lab.html"\n      - "navi-carousel-artwork.js"
+      - "navi-carousel-motion-lab.html"
+      - "navi-carousel-artwork.js"
       - "tests/navi-carousel-motion-lab.test.mjs"
       - ".github/workflows/navi-carousel-motion-lab-tests.yml"
   push:
