@@ -2020,8 +2020,17 @@
     stopStoryPlayback(false);
     const name=(document.getElementById('storySceneName').value||'').trim()||('صحنه '+(storyScenes.length+1));
     const duration=Math.max(1,Math.min(30,Number(document.getElementById('storySceneDuration').value)||3));
-    const snapshot=characterStage.snapshot();
-    if(!snapshot||!Array.isArray(snapshot.actors)){document.getElementById('storySceneStatus').textContent='ذخیره وضعیت شخصیت‌ها ممکن نشد.';return;}
+    const stageSnapshot=characterStage.snapshot();
+    if(!stageSnapshot||!Array.isArray(stageSnapshot.actors)){document.getElementById('storySceneStatus').textContent='ذخیره وضعیت شخصیت‌ها ممکن نشد.';return;}
+    let customBackground=null;
+    if(state.scene==='custom'&&state.sceneCanvas){
+      try{customBackground=state.sceneCanvas.toDataURL('image/png');}
+      catch(_){document.getElementById('storySceneStatus').textContent='پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست؛ محیط را دوباره بساز یا یک محیط آماده انتخاب کن.';return;}
+    }
+    const snapshot={schema:'nava.character.story-scene.v1',stage:stageSnapshot,environment:{
+      scene:state.scene||'studio',customBackground,boardVisible:boardInteraction.visible,
+      boardText:state.boardText||document.getElementById('boardInput').value||''
+    }};
     storyScenes.push({name,duration,snapshot});
     document.getElementById('storySceneName').value='';
     renderStoryScenes();
@@ -2030,8 +2039,23 @@
   function showStoryScene(index){
     const scene=storyScenes[index];if(!scene)return false;
     stopStoryPlayback(false);
-    const restored=characterStage.restore(scene.snapshot);
-    if(!restored){document.getElementById('storySceneStatus').textContent='بازیابی این صحنه نامعتبر بود؛ وضعیت فعلی حفظ شد.';return false;}
+    const snapshot=scene.snapshot;
+    if(!snapshot||snapshot.schema!=='nava.character.story-scene.v1'||!snapshot.stage||!snapshot.environment||!characterStage.restore(snapshot.stage)){
+      document.getElementById('storySceneStatus').textContent='بازیابی این صحنه نامعتبر بود؛ وضعیت فعلی حفظ شد.';return false;
+    }
+    const environment=snapshot.environment;
+    if(environment.scene==='custom'&&environment.customBackground){
+      const background=new Image();
+      background.onload=()=>{state.scene='custom';state.sceneCanvas=background;const select=document.getElementById('scenePreset');if(select)select.value='custom';};
+      background.onerror=()=>{state.scene='studio';state.sceneCanvas=null;document.getElementById('storySceneStatus').textContent='پس‌زمینه اختصاصی این صحنه بارگذاری نشد.';};
+      background.src=environment.customBackground;
+    }else{
+      setScenePreset(environment.scene||'studio');
+    }
+    setBoardVisible(environment.boardVisible===false?'off':'on');
+    state.boardText=String(environment.boardText||'');
+    state.writeProgress=1;state.isWriting=false;
+    document.getElementById('boardInput').value=state.boardText;
     refreshStageActorSelect();refreshAnimalActorSelect();
     document.getElementById('storySceneStatus').textContent='صحنه '+(index+1)+' از '+storyScenes.length+' نمایش داده می‌شود: '+scene.name;
     return true;
