@@ -46,6 +46,9 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  const human=humanActorForPrompt(sample);
  const onlyHuman=initialCanvasInstruction(sample,inventory,true,{human,vehicle:null});
  assert.equal(onlyHuman.split('placeSceneActor("navi-human-1")').length,2);
+ const hiddenRepair=initialCanvasInstruction(sample,inventory,true,{human,vehicle:null},'شخصیت ثبت‌شده در تصویر نهایی قابل مشاهده نیست');
+ assert.match(hiddenRepair,/placeSceneActor را دوباره فراخوانی نکن/);
+ assert.match(hiddenRepair,/صورت، کلاه و بالاتنهٔ آشپز باید در خروجی نهایی آشکار باشند/);
  assert.doesNotMatch(onlyHuman,/navi-vehicle-1/);
  const vehicle=vehicleEntityForPrompt('خودرو');
  const onlyVehicle=initialCanvasInstruction('خودرو',inventory,true,{human:null,vehicle});
@@ -65,7 +68,7 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  assert.match(noActorRetry,/اگر ثبت نشده، تابع جانمایی آن را فراخوانی نکن/);
  assert.doesNotMatch(noActorRetry,/placeSceneActor\("navi-human-1"\)/);
  assert.match(main,/sparseImageFailure/);
- assert.match(main,/if\(attempt===0&&\(placementFailure\|\|sparseImageFailure\)\)/);
+ assert.match(main,/if\(attempt===0&&\(placementFailure\|\|sparseImageFailure\|\|hiddenActorFailure\)\)/);
  assert.doesNotMatch(main,/allowSparse\s*:\s*true/);
  const noAnalysis=initialCanvasInstruction('تعویض لاستیک دوچرخه','',true,{human:null,vehicle:null});
  assert.match(noAnalysis,/موجودی و چیدمان لازم را خودت مستقیماً از شرح همین مرحله تعیین و رسم کن/);
