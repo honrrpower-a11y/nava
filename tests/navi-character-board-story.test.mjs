@@ -127,3 +127,23 @@ test('story playback restores the dialogue and progressively writes scene board 
   assert.ok(script.includes("state.isWriting=!!state.boardText"));
   assert.ok(script.includes("dialogue.textContent=scene.dialogue"));
 });
+
+test('starting a replacement story cancels the previous timeline before awaiting NAVI',()=>{
+  const fullStart=script.indexOf('async function generateFullStoryWithNavi(');
+  const manualStart=script.indexOf('async function generateStoryWithNavi(');
+  const fullBody=script.slice(fullStart,manualStart);
+  const manualEnd=script.indexOf('function saveStoryScene(',manualStart);
+  const manualBody=script.slice(manualStart,manualEnd);
+  assert.ok(fullBody.indexOf('stopStoryPlayback(false);storyPlaybackIndex=0;')<fullBody.indexOf('await fetch(API'), 'full auto generation must cancel old playback before the request');
+  assert.ok(manualBody.indexOf('stopStoryPlayback(false);storyPlaybackIndex=0;')<manualBody.indexOf('await fetch(API'), 'manual director generation must cancel old playback before the request');
+});
+
+test('a successful full-auto replacement resets stale dialogue and replaces the complete timeline',()=>{
+  const start=script.indexOf('async function generateFullStoryWithNavi(');
+  const end=script.indexOf('async function generateStoryWithNavi(',start);
+  const body=script.slice(start,end);
+  assert.ok(body.includes('storyScenes.splice(0,storyScenes.length,...generated)'));
+  assert.ok(body.includes('storyPlaybackIndex=0'));
+  assert.ok(body.includes("firstDialogue.value=generated[0]?.dialogue||''"));
+  assert.ok(body.includes('داستان قبلی با موفقیت جایگزین شد'));
+});
