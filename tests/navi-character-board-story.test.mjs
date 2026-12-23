@@ -68,6 +68,7 @@ test('NAVI story JSON parser accepts fenced JSON and ignores braces inside strin
   assert.ok(start>=0&&end>start,'story parser must exist');
   const parsePlan=new Function(script.slice(start,end)+';return parseNaviStoryPlan;')();
   const plan={schema:'nava.character.story-plan.v1',note:'a {brace} inside a string',scenes:[]};
-  assert.deepEqual(parsePlan('\\u0060\\u0060\\u0060json\\n'+JSON.stringify(plan)+'\\n\\u0060\\u0060\\u0060'),plan);
+  const fence=String.fromCharCode(96).repeat(3),newline=String.fromCharCode(10);
+  assert.deepEqual(parsePlan(fence+'json'+newline+JSON.stringify(plan)+newline+fence),plan);
   assert.throws(()=>parsePlan('not JSON'));
 });
