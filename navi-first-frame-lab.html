@@ -626,9 +626,18 @@ motionButton.addEventListener('click',async()=>{
  try{
   if(!window.NavaFirstFrameMotion?.render)throw Error('موتور آزمایشی حرکت بارگذاری نشد.');
   setMotionStatus('NAVI در حال نوشتن کد مستقیم حرکت روی تصویر قفل‌شده است...');
-  const code=await requestMotionCode(locked,auth);
+  let code=await requestMotionCode(locked,auth);
   setMotionStatus('در حال آماده‌سازی فریم‌های حرکت در محیط ایزوله...');
-  motionFrames=await window.NavaFirstFrameMotion.render(code,locked.canvas,(i,n)=>setMotionStatus('در حال ساخت فریم '+i+' از '+n+'...'),{motionRegions:locked.motionRegions});
+  const renderMotion=()=>window.NavaFirstFrameMotion.render(code,locked.canvas,(i,n)=>setMotionStatus('در حال ساخت فریم '+i+' از '+n+'...'),{motionRegions:locked.motionRegions});
+  try{motionFrames=await renderMotion();}catch(error){
+   const failure=String(error?.message||error);
+   if(!/(?:Unexpected token|Invalid or unexpected token|Unexpected identifier|Unexpected end of input|Invalid left-hand side|Unexpected number)/i.test(failure))throw error;
+   const repairBase={...locked,shotOptions:{...(locked.shotOptions||{}),syntaxError:failure}};
+   setMotionStatus('کد حرکت خطای نحوی داشت؛ NAVI در حال بازنویسی کد همان حرکت است...');
+   code=await requestMotionCode(repairBase,auth);
+   setMotionStatus('در حال ساخت دوباره فریم‌های حرکت در محیط ایزوله...');
+   motionFrames=await renderMotion();
+  }
   seek.max=String(motionFrames.length-1);motionResult.hidden=false;motionCodeView.textContent=code;drawMotionFrame(0);
   setMotionStatus('حرکت آمادهٔ بازبینی است؛ تصویر اولیه بدون تغییر باقی مانده.','good');
   playMotion();
