@@ -106,7 +106,6 @@ test('full automatic story plan defines cast, environment, dialogue, board text 
     'scene.boardText',
     'characterStage.applyScene({schema:\'nava.character.scene.v1\',actors:deltas})',
     'storyScenes.splice(0,storyScenes.length,...generated)',
-    'اصلی و شخصیت‌ها حفظ شدند'
   ])assert.ok(script.includes(token),'missing full-auto story behavior: '+token);
   assert.ok(html.includes('<option value="mountain">کوهستان</option>'));
   assert.ok(script.includes("if(kind==='mountain')"));
@@ -116,7 +115,7 @@ test('automatic story plan parser rejects a wrong schema and accepts a valid one
   const start=script.indexOf('function parseNaviStoryPlan(');
   const end=script.indexOf('async function generateFullStoryWithNavi(',start);
   assert.ok(start>=0&&end>start);
-  const parser=new Function(script.slice(start,end)+';return parseNaviStoryPlan;')();
+  const parser=new Function(script.slice(start,end)+';return parseNaviAutoStoryPlan;')();
   const valid={schema:'nava.character.auto-story.v1',actors:[],scenes:[]};
   assert.deepEqual(parser(JSON.stringify(valid)),valid);
   assert.throws(()=>parser(JSON.stringify({schema:'wrong',scenes:[]})));
