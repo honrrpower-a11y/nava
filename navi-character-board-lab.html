@@ -394,7 +394,7 @@
   <aside class="panel">
     <h1>🧑‍⚕️🐶 استودیو کاراکتر و تخته نوشتاری</h1>
     <p class="desc">
-      شخصیت‌ها را بساز و در محیط‌های واقعی مثل پارک، تعمیرگاه، خیابان، مطب و کلاس درس قرار بده. تخته سفید را هم مستقل روشن یا خاموش کن.
+      برای ساخت خودکار، موضوع را به NAVI بده؛ یا وارد ساخت دستی شو و شخصیت‌ها، محیط و تخته را خودت تنظیم کن.
     </p>
     <div class="mode-switch" role="group" aria-label="روش ساخت">
       <button id="autoBuildModeButton" type="button" aria-pressed="true" onclick="setCharacterBuildMode('auto')">✨ ساخت با NAVI</button>
@@ -2135,7 +2135,7 @@
     const button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
     if(!prompt){status.textContent='ابتدا موضوع داستان یا آموزش را بنویس.';return;}
     if(!token){status.textContent='نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.';return;}
-    const originalStage=characterStage.snapshot(),originalScene=state.scene||'studio',originalSceneCanvas=state.sceneCanvas;
+    const originalStage=characterStage.snapshot(),originalScene=state.scene||'studio',originalSceneCanvas=state.sceneCanvas,originalStories=storyScenes.slice();
     const originalBoardVisible=boardInteraction.visible,originalBoardText=state.boardText||document.getElementById('boardInput').value||'';
     const allowedTypes=['human','child','doctor','mechanic','chef','athlete','woman','older','dog','cat','fox','rabbit','chicken'];
     const allowedEnvironments=['park','forest','mountain','farm','meadow','mechanic','street','alley','clinic','studio','classroom'];
@@ -2144,7 +2144,7 @@
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
       'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
       'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","shirtColor":"#287b72","pantsColor":"#263449","hairStyle":"short","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
-      'یک تا سه بازیگر انتخاب کن. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه بگذار؛ برای ارائه‌دهنده کنار تخته یک شخصیت مناسب انتخاب کن.',
+      'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
       'environment فقط یکی از این‌ها باشد: '+allowedEnvironments.join(', ')+'. برای کشاورزی farm، برای کوهنوردی mountain، برای آموزش classroom یا studio و برای طبیعت forest یا meadow را انتخاب کن.',
       'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. pose انسان فقط stand, walk, run, jump, sit, lie, sleep, wave و حیوان فقط stand, walk, run, jump. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
@@ -2227,7 +2227,7 @@
       document.getElementById('statusBar').textContent='داستان خودکار NAVI آماده است؛ شخصیت‌ها، متن و حرکت‌ها به صحنه‌ها اختصاص یافتند.';
       setCharacterBuildMode('auto');
     }catch(error){
-      characterStage.restore(originalStage);state.scene=originalScene;state.sceneCanvas=originalSceneCanvas;
+      characterStage.restore(originalStage);storyScenes.splice(0,storyScenes.length,...originalStories);state.scene=originalScene;state.sceneCanvas=originalSceneCanvas;
       const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value=originalScene;
       setBoardVisible(originalBoardVisible?'on':'off');state.boardText=originalBoardText;document.getElementById('boardInput').value=originalBoardText;
       refreshStageActorSelect();refreshAnimalActorSelect();
