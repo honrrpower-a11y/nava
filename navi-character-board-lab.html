@@ -105,6 +105,8 @@
     .subtools > .panel { margin: 0 !important; border: 0 !important; box-shadow: none; }
     .story-workspace textarea { min-height: 92px; font: inherit; }
     .story-workspace #generateStoryWithNavi { width: 100%; min-height: 46px; font-size: 14px; }
+    .manual-story-tools { margin-top: 10px; }
+    .manual-story-tools .details-body { padding-top: 10px; }
     .actor-workspace > .desc { margin-bottom: 8px; }
     .export-row { order: 8; }
     @media (max-width: 960px) {
@@ -642,18 +644,21 @@
       <textarea id="storyPromptInput" rows="3" maxlength="700" placeholder="مثلاً آشپز تخم‌مرغ را می‌شکند، در ماهیتابه می‌پزد و نیمرو را سرو می‌کند."></textarea>
       <button class="btn-write" id="generateStoryWithNavi" type="button" onclick="generateStoryWithNavi()">✨ ساخت داستان</button>
       <p class="desc">ابتدا یک شخصیت در بخش بالا اضافه کن. سپس داستان را بساز و پخش کن.</p>
-      <div class="grid2">
-        <div><label for="storySceneName">نام صحنه</label><input id="storySceneName" type="text" maxlength="60" placeholder="مثلاً ورود آشپز"></div>
-        <div><label for="storySceneDuration">مدت نمایش (ثانیه)</label><input id="storySceneDuration" type="number" min="1" max="30" value="3"></div>
-      </div>
-      <div class="grid2">
-        <button class="btn-write" type="button" onclick="saveStoryScene()">＋ ثبت وضعیت فعلی به‌عنوان صحنه</button>
-        <button class="btn-run" type="button" onclick="playStoryScenes()">▶ پخش داستان</button>
-      </div>
-      <div class="grid2">
-        <button class="btn-rec" type="button" onclick="stopStoryPlayback()">⏹ توقف پخش</button>
-        <button class="btn-rec" type="button" onclick="clearStoryScenes()">پاک‌کردن صحنه‌ها</button>
-      </div>
+      <button class="btn-run" style="width:100%;margin-top:8px;min-height:44px" type="button" onclick="playStoryScenes()">▶ پخش داستان</button>
+      <details class="subtools manual-story-tools">
+        <summary>ویرایش دستی و مدیریت صحنه‌ها</summary>
+        <div class="details-body">
+          <div class="grid2">
+            <div><label for="storySceneName">نام صحنه</label><input id="storySceneName" type="text" maxlength="60" placeholder="مثلاً ورود آشپز"></div>
+            <div><label for="storySceneDuration">مدت نمایش (ثانیه)</label><input id="storySceneDuration" type="number" min="1" max="30" value="3"></div>
+          </div>
+          <button class="btn-write" style="width:100%" type="button" onclick="saveStoryScene()">＋ ثبت وضعیت فعلی به‌عنوان صحنه</button>
+          <div class="grid2" style="margin-top:8px">
+            <button class="btn-rec" type="button" onclick="stopStoryPlayback()">⏹ توقف پخش</button>
+            <button class="btn-rec" type="button" onclick="clearStoryScenes()">پاک‌کردن صحنه‌ها</button>
+          </div>
+        </div>
+      </details>
       <div id="storySceneList" aria-live="polite" style="display:grid;gap:7px"></div>
       <p class="desc" id="storySceneStatus" style="margin:8px 0 0">هنوز داستانی ساخته نشده است.</p>
     </div>
