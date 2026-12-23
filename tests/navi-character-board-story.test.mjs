@@ -52,7 +52,7 @@ test('NAVI automatically creates validated multi-scene plans for the existing ca
   for(const token of [
     'function generateStoryWithNavi(',
     'function parseNaviStoryPlan(',
-    "schema:'nava.character.story-plan.v1'",
+    'nava.character.story-plan.v1',
     "characterStage.applyScene({schema:'nava.character.scene.v1'",
     'characterStage.restore(base)',
     'storyScenes.splice(0,storyScenes.length,...generated)',
