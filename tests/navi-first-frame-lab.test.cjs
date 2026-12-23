@@ -8,7 +8,7 @@ const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode}')(fetch);
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode,requestDirectTimeline}')(fetch);
 const {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
@@ -73,6 +73,22 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  const noAnalysis=initialCanvasInstruction('تعویض لاستیک دوچرخه','',true,{human:null,vehicle:null});
  assert.match(noAnalysis,/موجودی و چیدمان لازم را خودت مستقیماً از شرح همین مرحله تعیین و رسم کن/);
  assert.doesNotMatch(noAnalysis,/تحلیل مصوب/);
+});
+test('video actor eligibility is inherited from the original user brief, not shot wording',()=>{
+ assert.match(main,/const actorSource=typeof options\.actorPrompt==='string'\?options\.actorPrompt:subject/);
+ assert.match(main,/const detected=humanActorForPrompt\(actorSource\),identity=options\.humanIdentity/);
+ assert.match(main,/const human=identity\?\.id&&identity\.actor\?\{\.\.\.identity\}:detected/);
+ assert.match(main,/if\(human\)renderOptions\.humanEntities=\[human\]/);
+});
+test('timeline retry explicitly repairs missing rows without inventing a fixed scene count',async()=>{
+ const good='6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و سپس تخم‌مرغ را آماده می‌کند | روغن را گرم کنید.';
+ const calls=[];const lab=api(async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,status:200,json:async()=>({success:true,reply:calls.length===1?'روایت ناقص':good})}});
+ const result=await lab.requestDirectTimeline(sample,{photoCount:0,includeText:true,includeSound:false},'fixture-session');
+ assert.equal(result.shots.length,1);assert.equal(calls.length,2);
+ assert.match(calls[1].message,/حداقل 1 ردیف مستقل و کامل/);
+ assert.match(calls[1].message,/اگر عکس ورودی وجود ندارد، حداقل یک مرحلهٔ واقعی از شروع تا نتیجه بس است/);
+ assert.match(calls[1].message,/هر مرحله را در یک سطر مستقل با پنج فیلد کامل بنویس/);
+ assert.ok(!JSON.stringify(calls).includes('fixture-session'));
 });
 test('instructions specify one still frame with all initial inventory and cook depth',()=>{
  assert.ok(initialFrameExample(sample));
