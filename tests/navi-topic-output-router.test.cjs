@@ -24,6 +24,8 @@ test('carousel and animation share a renderer but remain separate selectable and
  assert.match(index,/id="navaTopicAnimationFrame"[^>]+output=animation/);
  assert.match(lab,/topicParams.get\('output'\)==='animation'/);
  assert.match(lab,/embedded-topic\.embedded-animation \.video-box\{display:block!important\}/);
+ assert.doesNotMatch(lab,/embedded-topic:not\(\.embedded-animation\) \.video-box\{display:none/);
+ assert.match(MODES.carousel.hint,/MP4/);
  assert.match(lab,/embedded-topic\.embedded-animation #slides\{display:none!important\}/);
 });
 test('headline video remains its own lab and the scene/story renderer is not routed through carousel or animation',()=>{
