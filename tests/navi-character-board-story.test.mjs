@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html=readFileSync(new URL('../navi-character-board-lab.html',import.meta.url),'utf8');
+const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
+const script=inline.at(-1);
+
+test('Character and Whiteboard story controls are wired and the page script parses',()=>{
+  assert.ok(script);
+  assert.doesNotThrow(()=>new Function(script));
+  for(const id of ['storySceneName','storySceneDuration','storySceneList','storySceneStatus'])assert.ok(html.includes('id="'+id+'"'));
+  for(const fn of ['saveStoryScene','showStoryScene','playStoryScenes','stopStoryPlayback','clearStoryScenes'])assert.ok(script.includes('function '+fn+'('));
+});
+
+test('each saved story beat preserves the full cast, background, and whiteboard state',()=>{
+  for(const token of [
+    "schema:'nava.character.story-scene.v1'",
+    'stage:stageSnapshot',
+    'scene:state.scene',
+    'customBackground',
+    'boardVisible:boardInteraction.visible',
+    'boardText:state.boardText',
+    'characterStage.snapshot()',
+    'characterStage.restore(snapshot.stage)',
+    'background.src=environment.customBackground',
+    "setScenePreset(environment.scene||'studio')"
+  ])assert.ok(script.includes(token),'missing story continuity field: '+token);
+});
+
+test('story playback restores scenes in order and can be interrupted',()=>{
+  assert.ok(script.includes('storyPlaybackIndex=0'));
+  assert.ok(script.includes('const index=storyPlaybackIndex++'));
+  assert.ok(script.includes('setTimeout(advance,storyScenes[index].duration*1000)'));
+  assert.ok(script.includes('clearTimeout(storyPlaybackTimer)'));
+  assert.ok(script.includes('storyScenes.splice(0,storyScenes.length)'));
+});
+
+
+test('saving a story scene reads the actor count from the nested stage snapshot',()=>{
+  const saveStart=script.indexOf('function saveStoryScene(');
+  const saveEnd=script.indexOf('function showStoryScene(',saveStart);
+  assert.ok(saveStart>=0&&saveEnd>saveStart,'saveStoryScene must exist');
+  const saveBody=script.slice(saveStart,saveEnd);
+  assert.ok(saveBody.includes('snapshot.stage.actors.length'),'success status must use the saved stage actors');
+  assert.ok(!saveBody.includes('snapshot.actors.length'),'story-scene wrapper has no top-level actors array');
+});
