@@ -45,3 +45,18 @@ test('saving a story scene reads the actor count from the nested stage snapshot'
   assert.ok(saveBody.includes('snapshot.stage.actors.length'),'success status must use the saved stage actors');
   assert.ok(!saveBody.includes('snapshot.actors.length'),'story-scene wrapper has no top-level actors array');
 });
+
+
+test('NAVI automatically creates validated multi-scene plans for the existing cast',()=>{
+  for(const id of ['storyPromptInput','generateStoryWithNavi'])assert.ok(html.includes('id="'+id+'"'));
+  for(const token of [
+    'function generateStoryWithNavi(',
+    'function parseNaviStoryPlan(',
+    "schema:'nava.character.story-plan.v1'",
+    "characterStage.applyScene({schema:'nava.character.scene.v1'",
+    'characterStage.restore(base)',
+    'storyScenes.splice(0,storyScenes.length,...generated)',
+    "isolatedContext:true,history:[],saveToMemory:false",
+    'scene.actors.length!==base.actors.length'
+  ])assert.ok(script.includes(token),'missing automatic story contract: '+token);
+});
