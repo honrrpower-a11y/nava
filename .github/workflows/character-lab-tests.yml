@@ -5,16 +5,16 @@ on:
     paths:
       - "navi-character-lab.html"
       - "navi-character-stage.js"
-      - "tests/navi-character-stage-story.test.mjs"
       - "tests/navi-character-lab.test.mjs"
-      - "tests/navi-character-stage-story.test.mjs"
       - ".github/workflows/character-lab-tests.yml"
   push:
     branches:
       - main
     paths:
       - "navi-character-lab.html"
+      - "navi-character-stage.js"
       - "tests/navi-character-lab.test.mjs"
+      - "tests/navi-character-stage-story.test.mjs"
 
 jobs:
   character-lab:
