@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html=readFileSync(new URL('../navi-character-board-lab.html',import.meta.url),'utf8');
-const inline=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match=>match[1]);
+const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
 const script=inline.at(-1);
 
 test('Character and Whiteboard story controls are wired and the page script parses',()=>{
@@ -24,7 +24,7 @@ test('each saved story beat preserves the full cast, background, and whiteboard 
     'characterStage.snapshot()',
     'characterStage.restore(snapshot.stage)',
     'background.src=environment.customBackground',
-    'setScenePreset(environment.scene||\'studio\')'
+    "setScenePreset(environment.scene||'studio')"
   ])assert.ok(script.includes(token),'missing story continuity field: '+token);
 });
 
