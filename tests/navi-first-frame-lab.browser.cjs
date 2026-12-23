@@ -3,6 +3,17 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),http=require('node:http'),os=require('node:os'),path=require('node:path');
 const {spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),delay=ms=>new Promise(r=>setTimeout(r,ms));
+// Timeline parser regression: localized decimal seconds and field-specific repair diagnostics.
+const timelineNormalizer=require('../navi-direct-timeline.js');
+assert.equal(timelineNormalizer.parseSeconds('۳٫۵ ثانیه'),3.5);
+assert.equal(timelineNormalizer.parseSeconds('3,5 sec'),3.5);
+assert.equal(timelineNormalizer.parseSeconds('۷ ثانیه‌ای'),7);
+const validTimeline='7 | 3 | برش | آشپز تخم‌مرغ را از کنار اجاق برمی‌دارد | مواد را آماده کنید';
+assert.equal(timelineNormalizer.normalize(validTimeline,{includeText:true}).shots[0].motionSeconds,3);
+assert.throws(
+ ()=>timelineNormalizer.normalize('7 | 8 | برش | آشپز تخم‌مرغ را از کنار اجاق برمی‌دارد | مواد را آماده کنید',{includeText:true}),
+ /مرحله 1: مدت حرکت 8 ثانیه است اما مدت نمایش 7 ثانیه است/
+);
 const files=new Set(['navi-first-frame-lab.html','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','navi-character-stage.js','canvas-code-sandbox.js','navi-first-frame-motion.js','navi-direct-timeline.js']);
 const shapes=[
  ['background','#ede9df',0,0,1000,1000],
