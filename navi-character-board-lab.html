@@ -83,6 +83,42 @@
       .status { width: 100%; max-width: 100%; padding-inline: 8px; }
     }
 
+    /* Calm, guided workspace: preview first, then the two essential steps. */
+    .app { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 14px; }
+    .app > .stage { order: -1; position: sticky; top: 10px; }
+    .app > aside.panel { display: flex; flex-direction: column; gap: 12px; }
+    .app > aside.panel > h1,
+    .app > aside.panel > .desc { flex: 0 0 auto; margin-bottom: 0; }
+    .actor-workspace { order: 1; border-color: #34715f; }
+    .story-workspace { order: 2; border-color: #39758a; }
+    .secondary-tools { order: 5; border: 1px solid var(--border); border-radius: 13px; background: #0c1928; }
+    .secondary-tools > summary,
+    .subtools > summary { cursor: pointer; list-style: none; padding: 11px 13px; color: #cbd5e1; font-size: 13px; font-weight: 700; }
+    .secondary-tools > summary::-webkit-details-marker,
+    .subtools > summary::-webkit-details-marker { display:none; }
+    .secondary-tools > summary::after,
+    .subtools > summary::after { content: "＋"; float: left; color: var(--primary); }
+    .secondary-tools[open] > summary::after,
+    .subtools[open] > summary::after { content: "−"; }
+    .details-body { padding: 0 12px 12px; }
+    .subtools { margin-top: 10px; border: 1px solid var(--border); border-radius: 12px; background: #0b1828; }
+    .subtools > .panel { margin: 0 !important; border: 0 !important; box-shadow: none; }
+    .story-workspace textarea { min-height: 92px; font: inherit; }
+    .story-workspace #generateStoryWithNavi { width: 100%; min-height: 46px; font-size: 14px; }
+    .actor-workspace > .desc { margin-bottom: 8px; }
+    .export-row { order: 8; }
+    @media (max-width: 960px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .app > .stage { position: static; }
+    }
+    @media (max-width: 650px) {
+      .app { display: flex; flex-direction: column; }
+      .app > .stage { order: -1; }
+      .app > aside.panel { order: 0; }
+      .secondary-tools > summary, .subtools > summary { padding: 12px; }
+      .story-workspace, .actor-workspace { padding: 12px; }
+    }
+
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -349,7 +385,7 @@
       شخصیت‌ها را بساز و در محیط‌های واقعی مثل پارک، تعمیرگاه، خیابان، مطب و کلاس درس قرار بده. تخته سفید را هم مستقل روشن یا خاموش کن.
     </p>
 
-    <div class="grid2" style="align-items:center">
+    <details class="secondary-tools"><summary>تخته، فرمان و صدا</summary><div class="details-body"><div class="grid2" style="align-items:center">
       <label for="boardVisible" style="margin:0">تخته سفید در صحنه</label>
       <select id="boardVisible" onchange="setBoardVisible(this.value)">
         <option value="on" selected>نمایش تخته</option>
@@ -386,8 +422,8 @@
         <button class="btn-rec" type="button" onclick="stopAnimalNarrator()">⏹ توقف راوی</button>
       </div>
       <p class="desc" style="margin:7px 0 0">صدای راوی از قابلیت گفتار مرورگر استفاده می‌کند؛ در دسترس بودن هر زبان به صداهای نصب‌شده روی دستگاه بستگی دارد.</p>
-    </div>
-    <button class="btn-export" style="width:100%;margin-bottom:12px" onclick="loadSavedCharacterProfile()">دریافت شخصیت ذخیره‌شده از شخصیت‌ساز</button>
+    </div></div></details>
+    <details class="secondary-tools"><summary>میانبرها، ظاهر و محیط صحنه</summary><div class="details-body"><button class="btn-export" style="width:100%;margin-bottom:12px" onclick="loadSavedCharacterProfile()">دریافت شخصیت ذخیره‌شده از شخصیت‌ساز</button>
 
     <label>دستورهای آماده سریع (کلیک کنید):</label>
     <div class="chips">
@@ -484,8 +520,8 @@
       </div>
     </div>
 
-    <div class="panel" style="margin-top:12px;background:#0b1828;border-color:#315477">
-      <label for="actorType">شخصیت‌های مستقل صحنه:</label>
+    </div></details><div class="panel actor-workspace" style="margin-top:0">
+      <label for="actorType">۱. شخصیت‌های صحنه</label><p class="desc" style="margin:0 0 8px">یک شخصیت انسانی انتخاب کن و به صحنه اضافه کن. تنظیمات ظاهری پیشرفته در بخش‌های بسته پایین‌تر قرار دارند.</p>
       <div class="grid2">
         <select id="actorType">
           <option value="human">شخصیت انسانی</option>
@@ -519,7 +555,7 @@
       </div>
       <p class="desc" style="margin:4px 0 0">شخصیت‌ها با چهره، پوشش و تجهیزات متناسب ساخته می‌شوند؛ حرکتشان مستقل از گفتار است.</p>
 
-      <div class="panel" style="margin-top:12px;background:#0b1828;border-color:#315477">
+      <details class="subtools"><summary>تنظیمات دقیق چهره، پوشش و اندام</summary><div class="panel" style="margin-top:12px;background:#0b1828;border-color:#315477">
         <label>تنظیمات کامل کاراکتر انتخاب‌شده</label>
         <div class="grid2">
           <div><label for="actorProfile">زاویه نمایش</label><select id="actorProfile" onchange="syncSelectedActorControls()"><option value="front">تمام‌رخ</option><option value="left">نیم‌رخ چپ</option><option value="right">نیم‌رخ راست</option></select></div>
@@ -558,10 +594,10 @@
           <div><label for="actorStethoscope">گوشی پزشکی</label><select id="actorStethoscope" onchange="syncSelectedActorControls()"><option value="off">ندارد</option><option value="on">دارد</option></select></div>
         </div>
         <p class="desc" style="margin:4px 0 0">این تنظیمات فقط روی کاراکتر انتخاب‌شده اعمال می‌شوند. قد و وزن، تناسب اندام را تغییر می‌دهند و موقعیت، جای کاراکتر را روی صحنه جابه‌جا می‌کند.</p>
-      </div>
+      </div></details>
 
-      <div class="panel" style="margin-top:14px;background:#0b1828;border-color:#3b665d">
-        <label style="color:#a7f3d0;font-weight:bold">🐾 استودیوی مستقل حیوانات</label>
+      <details class="subtools"><summary>افزودن و تنظیم حیوانات</summary><div class="panel" style="margin-top:14px;background:#0b1828;border-color:#3b665d">
+        <label style="color:#a7f3d0;font-weight:bold">افزودن و تنظیم حیوانات</label>
         <div class="grid2">
           <select id="animalType">
             <option value="fox">🦊 روباه</option><option value="wolf">🐺 گرگ</option><option value="lion">🦁 شیر</option><option value="bear">🐻 خرس</option>
@@ -595,17 +631,17 @@
           <button class="btn-write" type="button" onclick="spaceAnimalsEvenly()">📏 مرتب‌سازی فاصله‌ها</button>
         </div>
         <p class="desc" style="margin:4px 0 0">انتخاب و تنظیم حیوانات در این کادر مستقل است و با کنترل‌های شخصیت‌های انسانی تداخلی ندارد.</p>
-      </div>
+      </div></details>
 
     </div>
 
-    <div class="panel" style="margin-top:14px;background:#102033;border-color:#4b728d">
-      <label style="color:#bfdbfe;font-weight:bold">🎬 کارگردانی داستان چندصحنه‌ای</label>
-      <p class="desc">شخصیت و محیط را یک‌بار بساز. هر بار که حالت، حرکت یا جای شخصیت‌ها را برای بخش بعدی تنظیم کردی، آن صحنه را ثبت کن. هویت و ظاهر همه کاراکترها در هر صحنه حفظ می‌شود.</p>
+    <div class="panel story-workspace" style="margin-top:0">
+      <label style="color:#bfdbfe;font-weight:bold">۲. ساخت داستان با NAVI</label>
+      <p class="desc">شرح داستان را بنویس تا NAVI صحنه‌ها را بسازد. شخصیت‌ها و محیط فعلی در طول داستان ثابت می‌مانند.</p>
       <label for="storyPromptInput" style="margin-top:10px">شرح داستان برای کارگردانی خودکار NAVI</label>
       <textarea id="storyPromptInput" rows="3" maxlength="700" placeholder="مثلاً آشپز تخم‌مرغ را می‌شکند، در ماهیتابه می‌پزد و نیمرو را سرو می‌کند."></textarea>
-      <button class="btn-write" id="generateStoryWithNavi" type="button" onclick="generateStoryWithNavi()">✨ ساخت خودکار صحنه‌ها با NAVI</button>
-      <p class="desc">NAVI سه تا پنج صحنه می‌سازد و هویت شخصیت‌ها و محیط را ثابت نگه می‌دارد؛ حرکت بدن، دست‌ها و متن تخته بین صحنه‌ها تغییر می‌کند. برای شروع، دست‌کم یک شخصیت به صحنه اضافه کن.</p>
+      <button class="btn-write" id="generateStoryWithNavi" type="button" onclick="generateStoryWithNavi()">✨ ساخت داستان</button>
+      <p class="desc">ابتدا یک شخصیت در بخش بالا اضافه کن. سپس داستان را بساز و پخش کن.</p>
       <div class="grid2">
         <div><label for="storySceneName">نام صحنه</label><input id="storySceneName" type="text" maxlength="60" placeholder="مثلاً ورود آشپز"></div>
         <div><label for="storySceneDuration">مدت نمایش (ثانیه)</label><input id="storySceneDuration" type="number" min="1" max="30" value="3"></div>
@@ -619,7 +655,7 @@
         <button class="btn-rec" type="button" onclick="clearStoryScenes()">پاک‌کردن صحنه‌ها</button>
       </div>
       <div id="storySceneList" aria-live="polite" style="display:grid;gap:7px"></div>
-      <p class="desc" id="storySceneStatus" style="margin:8px 0 0">هنوز صحنه‌ای ثبت نشده است. ابتدا شخصیت‌ها و محیط را آماده کن.</p>
+      <p class="desc" id="storySceneStatus" style="margin:8px 0 0">هنوز داستانی ساخته نشده است.</p>
     </div>
 
     <div class="export-row">
