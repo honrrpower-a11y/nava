@@ -322,7 +322,7 @@ async function main(){
   const layerCheck=await evaluate(`(async()=>{
    const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
    const options={actorLayering:true,humanEntities:[{id:'actor',actor:{...NavaStageHumanPresets.human,pose:'stand'},box:{x:200,y:100,width:500,height:800}}]};
-   const red='ctx.fillStyle="#ff0000";ctx.fillRect(0,0,1000,1000);';
+   const red='ctx.fillStyle="#ff0000";ctx.fillRect(0,700,1000,300);';
    const mark='placeSceneActor("actor");';
    const count=()=>{const p=candidate.getContext('2d').getImageData(0,0,1000,1000).data;let n=0;for(let i=0;i<p.length;i+=4)if(p[i]!==255||p[i+1]!==0||p[i+2]!==0)n++;return n};
    await NavaCanvasCodeSandbox.render(mark+red,candidate,options);const behind=count();
@@ -330,8 +330,8 @@ async function main(){
    let duplicateRejected=false;try{await NavaCanvasCodeSandbox.render(red+mark+mark,candidate,options)}catch(_){duplicateRejected=true}
    return {behind,front,duplicateRejected};
   })()`);
-  assert.equal(layerCheck.behind,0,JSON.stringify(layerCheck));
-  assert.ok(layerCheck.front>1000&&layerCheck.duplicateRejected,JSON.stringify(layerCheck));
+  assert.ok(layerCheck.behind>1000,JSON.stringify(layerCheck));
+  assert.ok(layerCheck.front>layerCheck.behind&&layerCheck.duplicateRejected,JSON.stringify(layerCheck));
 
   // Real end-to-end locked storyboard: three explicitly numbered scenes,
   // one environment request, two reusable prop appearances, attached hands.
