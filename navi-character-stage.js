@@ -372,12 +372,54 @@
    actors.push(actor); return actor.id;
   }
   function remove(id){const i=actors.findIndex(a=>a.id===Number(id));if(i>=0)actors.splice(i,1);}
+  function cloneState(value){
+   if(value===undefined)return undefined;
+   return JSON.parse(JSON.stringify(value));
+  }
   function update(id,patch){
-   const a=actors.find(x=>x.id===Number(id)); if(!a)return false;
-   if(patch.action){a.pose=patch.action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale']) if(patch[k]!==undefined)a[k]=patch[k];
-   if(patch.character)Object.assign(a,patch.character);
+   const a=actors.find(x=>x.id===Number(id)); if(!a||!patch||typeof patch!=='object')return false;
+   const action=patch.action??patch.pose;
+   if(typeof action==='string'&&action){a.pose=action;a.actionStarted=performance.now()/1000;}
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking']) if(patch[k]!==undefined)a[k]=patch[k];
+   if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
+   if(patch.character&&typeof patch.character==='object')a.character={...(a.character||{}),...cloneState(patch.character)};
    return true;
+  }
+  // A story snapshot is the complete cast state, not the abbreviated UI list.
+  // This keeps identity, wardrobe, position, animal species, and interaction
+  // targets intact when moving between authored scenes or restoring a take.
+  function snapshot(){
+   return {schema:'nava.character.stage.v1',width:W,height:H,actors:cloneState(actors)};
+  }
+  function restore(value){
+   if(!value||value.schema!=='nava.character.stage.v1'||!Array.isArray(value.actors)||value.actors.length>40)return false;
+   const restored=[];const ids=new Set();
+   for(const source of value.actors){
+    if(!source||!Number.isInteger(source.id)||source.id<1||ids.has(source.id)||!['human','animal'].includes(source.kind))return false;
+    if(!Number.isFinite(source.x)||!Number.isFinite(source.y)||!Number.isFinite(source.scale)||source.scale<=0)return false;
+    const actor=cloneState(source);
+    if(actor.armTargets&&typeof actor.armTargets!=='object')return false;
+    ids.add(actor.id);
+    actor.phase=Number.isFinite(actor.phase)?actor.phase:0;
+    actor.actionStarted=Number.isFinite(actor.actionStarted)?actor.actionStarted:performance.now()/1000;
+    actor.character=actor.character&&typeof actor.character==='object'?actor.character:{};
+    restored.push(actor);
+   }
+   actors.splice(0,actors.length,...restored);
+   nextId=Math.max(0,...restored.map(actor=>actor.id))+1;
+   return true;
+  }
+  // Apply only per-scene deltas to existing actor IDs. Actors are never
+  // silently recreated, so a story cannot drift into a different character.
+  function applyScene(scene){
+   if(!scene||scene.schema!=='nava.character.scene.v1'||!Array.isArray(scene.actors))return {ok:false,applied:0,missing:[]};
+   const missing=[];let applied=0;
+   for(const item of scene.actors){
+    if(!item||!Number.isInteger(Number(item.id))){missing.push(item?.id??null);continue;}
+    const patch=item.state&&typeof item.state==='object'?item.state:item;
+    if(update(item.id,patch))applied++;else missing.push(item.id);
+   }
+   return {ok:missing.length===0,applied,missing};
   }
   function rounded(x,y,w,h,r,fill,stroke){
    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
@@ -401,8 +443,8 @@
     a.x=original;
    }
   }
-  function list(){return actors.map(a=>({id:a.id,label:a.label,kind:a.kind,species:a.species,pose:a.pose,x:a.x,y:a.y,targetX:a.targetX,scale:a.scale,profile:a.profile,facing:a.facing,height:a.height,weight:a.weight,mood:a.mood,speed:a.speed,bodyColor:a.bodyColor,accentColor:a.accentColor,eyeStyle:a.eyeStyle,hairStyle:a.hairStyle,location:a.location,skinColor:a.skinColor,hairColor:a.hairColor,shirtColor:a.shirtColor,pantsColor:a.pantsColor,glasses:a.glasses,hat:a.hat,hatStyle:a.hatStyle,stethoscope:a.stethoscope}));}
-  return Object.freeze({add,remove,update,draw,list});
+  function list(){return cloneState(actors);}
+  return Object.freeze({add,remove,update,draw,list,snapshot,restore,applyScene});
  }
  root.NavaStageHumanRenderer=drawStageHuman;
  root.NavaStageHumanPresets=Object.freeze(Object.fromEntries(Object.entries(presets).map(([key,value])=>[key,Object.freeze({...value})])));
