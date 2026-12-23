@@ -66,16 +66,19 @@ async function main(){
   assert.equal(analysis.canvasCode,false);assert.ok(analysis.message.includes('PRE-DRAWING VISUAL INVENTORY'));
   assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(b.message.includes('تحلیل مصوب موجودی و چیدمان NAVI را دقیقاً اجرا کن'));assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
   for(const [id,color] of shapes.filter(([id])=>!['background','counter','chef'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
-  for(const [reply,expected,prompt] of [
-   [JSON.stringify({schema:'nava.visual.scene-plan.v1'}),/کد مستقیم/],
-   [raw+';fetch("https://example.invalid")',/محدودیت/],
-   ['<script>'+raw+'</script>',/کد مستقیم/],
-   ['ctx.fillStyle="#aaa";ctx.fillRect(0,0,1000,1000);',/خالی یا فقط پس‌زمینه/,'یک منظره کوهستانی بدون انسان'],
+  for(const [reply,expected,prompt,expectedCalls] of [
+   [JSON.stringify({schema:'nava.visual.scene-plan.v1'}),/کد مستقیم/,undefined,2],
+   [raw+';fetch("https://example.invalid")',/محدودیت/,undefined,2],
+   ['<script>'+raw+'</script>',/کد مستقیم/,undefined,2],
+   ['ctx.fillStyle="#aaa";ctx.fillRect(0,0,1000,1000);',/خالی یا فقط پس‌زمینه/,'یک منظره کوهستانی بدون انسان',3],
   ]){
    const bad=await run(reply,prompt);
    assert.ok(!bad.visible&&!bad.good&&!bad.download,JSON.stringify(bad));
    assert.equal(bad.code,'');assert.equal(bad.frames,0);
-   assert.equal(bad.requests.length,2);assert.equal(bad.requests[0].body.canvasCode,false);assert.equal(bad.requests[1].body.canvasCode,true);assert.match(bad.status,expected);
+   assert.equal(bad.requests.length,expectedCalls);assert.equal(bad.requests[0].body.canvasCode,false);
+   assert.ok(bad.requests.slice(1).every(request=>request.body.canvasCode===true));
+   if(expectedCalls===3)assert.match(bad.requests[2].body.message,/تلاش قبلی تصویر از اعتبارسنجی بصری عبور نکرد/);
+   assert.match(bad.status,expected);
   }
   // Exercise the existing security boundary independently of the lab's text check.
   // Only test capability visibility; no real network or credentials are used.
