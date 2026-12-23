@@ -2023,10 +2023,11 @@
   function parseNaviStoryPlan(raw){
     let source=String(raw||'').trim();
     if(source.charCodeAt(0)===0xFEFF)source=source.slice(1).trim();
-    if(source.startsWith('\\x60\\x60\\x60')){
+    const fence=String.fromCharCode(96).repeat(3);
+    if(source.startsWith(fence)){
       const firstLine=source.indexOf('\\n');
       if(firstLine>=0)source=source.slice(firstLine+1);
-      const closing=source.lastIndexOf('\\x60\\x60\\x60');
+      const closing=source.lastIndexOf(fence);
       if(closing>=0)source=source.slice(0,closing).trim();
     }
     const start=source.indexOf('{');if(start<0)throw new Error('NAVI خروجی JSON داستان را تحویل نداد.');
