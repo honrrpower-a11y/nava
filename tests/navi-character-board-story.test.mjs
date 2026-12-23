@@ -45,3 +45,30 @@ test('saving a story scene reads the actor count from the nested stage snapshot'
   assert.ok(saveBody.includes('snapshot.stage.actors.length'),'success status must use the saved stage actors');
   assert.ok(!saveBody.includes('snapshot.actors.length'),'story-scene wrapper has no top-level actors array');
 });
+
+
+test('NAVI automatically creates validated multi-scene plans for the existing cast',()=>{
+  for(const id of ['storyPromptInput','generateStoryWithNavi'])assert.ok(html.includes('id="'+id+'"'));
+  for(const token of [
+    'function generateStoryWithNavi(',
+    'function parseNaviStoryPlan(',
+    'nava.character.story-plan.v1',
+    "characterStage.applyScene({schema:'nava.character.scene.v1'",
+    'characterStage.restore(base)',
+    'storyScenes.splice(0,storyScenes.length,...generated)',
+    "isolatedContext:true,history:[],saveToMemory:false",
+    'scene.actors.length!==base.actors.length'
+  ])assert.ok(script.includes(token),'missing automatic story contract: '+token);
+});
+
+
+test('NAVI story JSON parser accepts fenced JSON and ignores braces inside strings',()=>{
+  const start=script.indexOf('function parseNaviStoryPlan(');
+  const end=script.indexOf('async function generateStoryWithNavi(',start);
+  assert.ok(start>=0&&end>start,'story parser must exist');
+  const parsePlan=new Function(script.slice(start,end)+';return parseNaviStoryPlan;')();
+  const plan={schema:'nava.character.story-plan.v1',note:'a {brace} inside a string',scenes:[]};
+  const fence=String.fromCharCode(96).repeat(3),newline=String.fromCharCode(10);
+  assert.deepEqual(parsePlan(fence+'json'+newline+JSON.stringify(plan)+newline+fence),plan);
+  assert.throws(()=>parsePlan('not JSON'));
+});
