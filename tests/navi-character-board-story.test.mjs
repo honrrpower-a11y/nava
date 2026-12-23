@@ -60,3 +60,14 @@ test('NAVI automatically creates validated multi-scene plans for the existing ca
     'scene.actors.length!==base.actors.length'
   ])assert.ok(script.includes(token),'missing automatic story contract: '+token);
 });
+
+
+test('NAVI story JSON parser accepts fenced JSON and ignores braces inside strings',()=>{
+  const start=script.indexOf('function parseNaviStoryPlan(');
+  const end=script.indexOf('async function generateStoryWithNavi(',start);
+  assert.ok(start>=0&&end>start,'story parser must exist');
+  const parsePlan=new Function(script.slice(start,end)+';return parseNaviStoryPlan;')();
+  const plan={schema:'nava.character.story-plan.v1',note:'a {brace} inside a string',scenes:[]};
+  assert.deepEqual(parsePlan('\\u0060\\u0060\\u0060json\\n'+JSON.stringify(plan)+'\\n\\u0060\\u0060\\u0060'),plan);
+  assert.throws(()=>parsePlan('not JSON'));
+});
