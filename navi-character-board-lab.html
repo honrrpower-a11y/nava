@@ -2153,7 +2153,9 @@
       'duration هر صحنه بین 3 تا 10 ثانیه باشد. هیچ فیلد اضافه، شناسه ساختگی، کد Canvas، HTML، SVG، URL یا درخواست سرویس خارجی ننویس.',
       'موضوع کاربر: '+prompt.slice(0,700)
     ].join('\n\n');
-    button.disabled=true;status.textContent='NAVI در حال نوشتن داستان، انتخاب شخصیت‌ها و طراحی صحنه‌هاست...';
+    // A previous playback timer must never advance into the replacement story.
+    stopStoryPlayback(false);storyPlaybackIndex=0;
+    button.disabled=true;status.textContent='NAVI در حال نوشتن داستان تازه است؛ پس از تکمیل، صحنه‌های قبلی جایگزین می‌شوند...';
     try{
       const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
         body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
@@ -2222,8 +2224,9 @@
       if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌ها پس از طراحی داستان ناموفق بود.');
       setScenePreset(plan.environment);setBoardVisible(plan.boardVisible===false?'off':'on');
       state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
-      storyScenes.splice(0,storyScenes.length,...generated);renderStoryScenes();
-      status.textContent='NAVI '+generated.length+' صحنه ساخت؛ '+ids.length+' شخصیت و محیط آماده‌اند. پخش داستان را بزن.';
+      storyScenes.splice(0,storyScenes.length,...generated);storyPlaybackIndex=0;renderStoryScenes();
+      const firstDialogue=document.getElementById('speechTextInput');if(firstDialogue)firstDialogue.value=generated[0]?.dialogue||'';
+      status.textContent='داستان تازه آماده شد: '+generated.length+' صحنه و '+ids.length+' شخصیت. داستان قبلی با موفقیت جایگزین شد؛ برای اجرا «پخش داستان» را بزن.';
       document.getElementById('statusBar').textContent='داستان خودکار NAVI آماده است؛ شخصیت‌ها، متن و حرکت‌ها به صحنه‌ها اختصاص یافتند.';
       setCharacterBuildMode('auto');
     }catch(error){
@@ -2264,7 +2267,9 @@
       'بازیگران فعلی: '+JSON.stringify(cast),
       'شرح داستان کاربر: '+prompt.slice(0,700)
     ].join('\n\n');
-    button.disabled=true;status.textContent='NAVI در حال کارگردانی صحنه‌هاست؛ شخصیت‌ها و محیط فعلی قفل می‌مانند...';
+    // Stop any old timeline before replacing its scene array.
+    stopStoryPlayback(false);storyPlaybackIndex=0;
+    button.disabled=true;status.textContent='NAVI در حال ساخت داستان تازه روی شخصیت‌ها و محیط فعلی است...';
     try{
       const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
         body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
