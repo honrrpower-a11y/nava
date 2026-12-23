@@ -80,6 +80,13 @@ test('video actor eligibility is inherited from the original user brief, not sho
  assert.match(main,/const human=identity\?\.id&&identity\.actor\?\{\.\.\.identity\}:detected/);
  assert.match(main,/if\(human\)renderOptions\.humanEntities=\[human\]/);
 });
+test('motion syntax repair is explicit and preserves the locked frame contract',()=>{
+ const prompt=api().motionInstruction(sample,{shotMode:true,seconds:4,syntaxError:"Unexpected token '-'"}); 
+ assert.match(prompt,/کد JavaScript حرکت قبلی در parser رد شد/);
+ assert.match(prompt,/Unexpected token/);
+ assert.match(prompt,/همان کنش را با JavaScript خام و نحوی کاملاً معتبر بازنویسی کن/);
+ assert.match(main,/base\.shotOptions\.syntaxError=failure/);
+});
 test('invalid generated JavaScript receives one syntax-specific repair attempt',()=>{
  const prompt=api().retryPlacementInstruction("Unexpected token '-'");
  assert.match(prompt,/کد JavaScript مرحله قبل به علت خطای نحوی اجرا نشد/);
