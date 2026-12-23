@@ -26,7 +26,8 @@
  function parseSeconds(value){
   if(typeof value==="number")return value;
   const text=cleanText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".");
-  const match=text.match(/(?:^|[:：=]\s*|\s)(\d{1,3}(?:\.\d{1,2})?)(?:\s*(?:ثانیه|seconds?|secs?|sec|s))?\s*$/i);
+  const normalized=text.trim().replace(/,/g,".").replace(/[\u200c\u200f\u202a-\u202e]/g,"");
+  const match=normalized.match(/^(?:(?:مدت|زمان)\s*[:：=]\s*)?(\d{1,3}(?:\.\d{1,2})?)\s*(?:(?:ثانیه(?:ای)?|seconds?|secs?|sec|s))?[.!،؛]?$/i);
   return match?Number(match[1]):NaN;
  }
  function parseMode(value){
@@ -163,7 +164,14 @@
    if(!row)throw Error("هر مرحله باید پنج فیلد استاندارد داشته باشد.");
    const seconds=parseSeconds(row.duration),motionSeconds=parseSeconds(row.motion),mode=parseMode(row.mode);
    const description=cleanText(row.description),caption=cleanText(row.caption);
-   if(!Number.isFinite(seconds)||seconds<.1||seconds>180||!Number.isFinite(motionSeconds)||motionSeconds<0||motionSeconds>seconds||!mode||description.length<12||description.length>700||caption.length>420)throw Error("زمان یا شرح یکی از مراحل معتبر نیست؛ مدت حرکت نباید از نمایش بیشتر باشد.");
+   const stage="مرحله "+(shots.length+1)+": ";
+   if(!Number.isFinite(seconds))throw Error(stage+"مدت نمایش قابل تبدیل به ثانیه نیست («"+String(row.duration??"").slice(0,70)+"»).");
+   if(seconds<.1||seconds>180)throw Error(stage+"مدت نمایش باید بین ۰٫۱ تا ۱۸۰ ثانیه باشد؛ مقدار دریافتی "+seconds+" است.");
+   if(!Number.isFinite(motionSeconds)||motionSeconds<0)throw Error(stage+"مدت حرکت معتبر نیست («"+String(row.motion??"").slice(0,70)+"»).");
+   if(motionSeconds>seconds)throw Error(stage+"مدت حرکت "+motionSeconds+" ثانیه است اما مدت نمایش "+seconds+" ثانیه است؛ مدت حرکت باید کمتر یا مساوی مدت نمایش باشد.");
+   if(!mode)throw Error(stage+"نوع اتصال باید «برش» یا «ادامه» باشد.");
+   if(description.length<12||description.length>700)throw Error(stage+"شرح بصری باید بین ۱۲ تا ۷۰۰ نویسه باشد.");
+   if(caption.length>420)throw Error(stage+"نوشته بیش از ۴۲۰ نویسه است.");
    if(includeText&&(!caption||/^(?:-|—|none|بدون متن)$/i.test(caption)))throw Error("نوشتهٔ یکی از مراحل ناقص است.");
    const key=description.replace(/\s+/g," ").trim();
    if(seen.has(key))throw Error("مراحل روایت تکراری‌اند.");
