@@ -4,7 +4,10 @@ on:
   pull_request:
     paths:
       - "navi-character-lab.html"
+      - "navi-character-stage.js"
+      - "tests/navi-character-stage-story.test.mjs"
       - "tests/navi-character-lab.test.mjs"
+      - "tests/navi-character-stage-story.test.mjs"
       - ".github/workflows/character-lab-tests.yml"
   push:
     branches:
@@ -21,5 +24,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run Character Lab regression tests
-        run: node --test tests/navi-character-lab.test.mjs
+      - name: Run Character Lab and story-stage regression tests
+        run: node --test tests/navi-character-lab.test.mjs tests/navi-character-stage-story.test.mjs
