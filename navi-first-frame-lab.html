@@ -317,7 +317,7 @@ async function requestDirectTimeline(brief,options,auth){
  return call();
 }
 function retryPlacementInstruction(retryPlacement){
- if(typeof retryPlacement==='string'&&/(?:Unexpected token|Invalid or unexpected token|Unexpected identifier|Unexpected end of input|missing \\)|Invalid left-hand side|Unexpected number)/i.test(retryPlacement)){
+ if(typeof retryPlacement==='string'&&/(?:Unexpected token|Invalid or unexpected token|Unexpected identifier|Unexpected end of input|Invalid left-hand side|Unexpected number)/i.test(retryPlacement)){
   return 'کد JavaScript مرحله قبل به علت خطای نحوی اجرا نشد. گزارش دقیق parser: '+retryPlacement+'. همان تصویر و تمام اجزای درخواست را حفظ کن و کل کد JavaScript را از ابتدا با دستورهای معتبر Canvas 2D بازنویسی کن. فقط JavaScript خام برگردان؛ بدون Markdown، کدبلاک، JSON، HTML یا CSS. نام ویژگی‌های دارای خط تیره را در صورت نیاز داخل کوتیشن بنویس؛ شناسه JavaScript را با خط تیره شروع نکن و عبارت‌های منفی یا تفریق را با عملگر معتبر بنویس. هیچ عبارت CSS مانند --property و هیچ کلید شیء نامعتبر وارد کد نکن. کد باید از نظر نحوی کامل باشد، پرانتزها و آکولادها بسته باشند و مستقیماً قابل parse و اجرا باشد. شناسه‌ها و توابع ثبت‌شده را تغییر نده؛ placeSceneActor را فقط یک بار برای شخصیت ثبت‌شده فراخوانی کن. هیچ انسان یا شیء تازه‌ای اضافه نکن و محدودیت‌های امنیتی و اعتبارسنجی را دور نزن.';
  }
  if(typeof retryPlacement==='string'&&/خروجی Canvas تقریباً خالی یا فقط پس‌زمینه/.test(retryPlacement)){
@@ -507,7 +507,7 @@ async function generateBaseImage(prompt,onStatus=()=>{},options={}){
    const failure=String(error?.message||'');
    const placementFailure=/^(?:شناسه (?:شخصیت|خودرو) نامعتبر یا تکراری است:|هر شخصیت نقشه باید دقیقاً یک‌بار)/.test(failure),hiddenActorFailure=/شخصیت ثبت‌شده در تصویر نهایی قابل مشاهده نیست/.test(failure);
    const sparseImageFailure=/خروجی Canvas تقریباً خالی یا فقط پس‌زمینه/.test(failure);
-   const syntaxFailure=/(?:Unexpected token|Invalid or unexpected token|Unexpected identifier|Unexpected end of input|missing \\)|Invalid left-hand side|Unexpected number)/i.test(failure);
+   const syntaxFailure=/(?:Unexpected token|Invalid or unexpected token|Unexpected identifier|Unexpected end of input|Invalid left-hand side|Unexpected number)/i.test(failure);
    if(attempt===0&&(placementFailure||sparseImageFailure||hiddenActorFailure||syntaxFailure)){
     if(sparseImageFailure||hiddenActorFailure||syntaxFailure)placementError=failure;
     else{const registeredIds=[human?.id,vehicle?.id].filter(Boolean);placementError=registeredIds.some(id=>failure.includes(id))?failure:'تابع جانمایی با شناسه‌ای فراخوانی شد که در این نما ثبت نشده است؛ فقط از شناسه‌های همین نما استفاده کن و اگر هیچ شخصیت یا خودرویی ثبت نشده، هیچ تابع جانمایی را فراخوانی نکن.';}
