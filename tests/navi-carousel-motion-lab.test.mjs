@@ -181,3 +181,10 @@ test('NAVI carousel retries transient fetch and server failures before failing t
   assert.match(helper,/res\.status===429\|\|res\.status>=500/);
   assert.match(helper,/پس از ۳ تلاش/);
 });
+
+
+test('topic-only carousel does not require the species-specific animal renderer',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  assert.match(helper,/const animal=!topicOnly&&\/animal\|bird\|cat\|dog\|wolf\|horse/);
+  assert.match(helper,/if\(!topicOnly&&animal&&!\/\\bdrawAnimalFigure\\s\*\\\(\/\.test\(code\)\)/);
+});
