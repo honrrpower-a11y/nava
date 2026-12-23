@@ -57,6 +57,15 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  assert.match(initialCanvasInstruction('مکانیک کنار خودرو',inventory,true,{human,vehicle},'جانمایی‌نشده: navi-human-1 (انسان)'),/برای هر شناسهٔ جانمایی‌نشده دقیقاً یک‌بار/);
  assert.equal(both.split('placeSceneActor("navi-human-1")').length,2);
  assert.equal(both.split('placeSceneVehicle("navi-vehicle-1")').length,2);
+ const noActorRetry=initialCanvasInstruction('آموزش پخت بامیه','',true,{human:null,vehicle:null},'خروجی Canvas تقریباً خالی یا فقط پس‌زمینه است؛ سوژه اصلی باید بزرگ باشد.');
+ assert.match(noActorRetry,/تلاش قبلی تصویر از اعتبارسنجی بصری عبور نکرد/);
+ assert.match(noActorRetry,/سوژهٔ اصلی همین درخواست بازطراحی کن/);
+ assert.match(noActorRetry,/هیچ انسان، آشپز، حیوان یا وسیله نامرتبطی اضافه نکن/);
+ assert.match(noActorRetry,/اگر ثبت نشده، تابع جانمایی آن را فراخوانی نکن/);
+ assert.doesNotMatch(noActorRetry,/placeSceneActor\("navi-human-1"\)/);
+ assert.match(main,/sparseImageFailure/);
+ assert.match(main,/if\(attempt===0&&\(placementFailure\|\|sparseImageFailure\)\)/);
+ assert.doesNotMatch(main,/allowSparse\s*:\s*true/);
  const noAnalysis=initialCanvasInstruction('تعویض لاستیک دوچرخه','',true,{human:null,vehicle:null});
  assert.match(noAnalysis,/موجودی و چیدمان لازم را خودت مستقیماً از شرح همین مرحله تعیین و رسم کن/);
  assert.doesNotMatch(noAnalysis,/تحلیل مصوب/);
