@@ -511,6 +511,7 @@
           <option value="street">خیابان</option>
           <option value="alley">کوچه</option>
           <option value="clinic">مطب</option>
+          <option value="kitchen">آشپزخانه</option>
           <option value="studio" selected>استودیو</option>
           <option value="classroom">کلاس درس</option>
           <option value="custom">صحنه ساخته‌شده با NAVI</option>
@@ -1315,7 +1316,7 @@
     state.sceneCanvas = null;
     const select=document.getElementById('scenePreset');
     if(select)select.value=scene;
-    const labels={park:'پارک',forest:'جنگل',mountain:'کوهستان',farm:'مزرعه',meadow:'دشت و چمنزار',mechanic:'تعمیرگاه مکانیکی',street:'خیابان',alley:'کوچه',clinic:'مطب',studio:'استودیو',classroom:'کلاس درس'};
+    const labels={park:'پارک',forest:'جنگل',mountain:'کوهستان',farm:'مزرعه',meadow:'دشت و چمنزار',mechanic:'تعمیرگاه مکانیکی',street:'خیابان',alley:'کوچه',clinic:'مطب',kitchen:'آشپزخانه',studio:'استودیو',classroom:'کلاس درس'};
     const label=labels[scene]||'محیط';
     const hint=document.getElementById('scenePresetHint');
     if(hint)hint.textContent='محیط '+label+' انتخاب شد؛ شخصیت‌ها روی این پس‌زمینه قرار می‌گیرند.';
@@ -1440,6 +1441,52 @@
       for(let i=0;i<6;i++){line(i*140,600,350+i*20,480,'rgba(255,255,255,.12)',2);}
       rounded(55,405,75,90,8,'#334155');rounded(65,390,55,18,5,'#475569');rounded(675,420,70,85,8,'#334155');
       line(80,45,710,45,'#4b5563',5);line(160,45,160,105,'#4b5563',4);
+      return;
+    }
+    if(kind==='kitchen'){
+      // A clearly readable kitchen set: upper cabinets, tiled backsplash, hood,
+      // counter, sink and a freestanding stove/oven, all behind the actors.
+      gradient(0,0,W,H,'#f3e7d5','#d8c8b3');
+      rect(0,0,W,385,'#eadfce');
+      // Warm wall and backsplash tiles.
+      rect(0,235,W,155,'#d7c6ad');
+      for(let y=240;y<390;y+=38)for(let x=0;x<W;x+=64){
+        rounded(x+3,y+3,57,31,3,'#e9dfd0','#c8b8a4');
+      }
+      // Upper cabinets with distinct doors and handles.
+      for(const x of [35,190,565,720]){
+        rounded(x,52,132,165,7,'#b87948','#754b32');
+        rect(x+9,62,55,143,'#d9a875');rect(x+68,62,55,143,'#d9a875');
+        line(x+66,65,x+66,205,'#805332',3);
+        rounded(x+53,125,5,28,2,'#f0d7a8');rounded(x+75,125,5,28,2,'#f0d7a8');
+      }
+      // Cooker hood and backsplash focal point.
+      rounded(318,48,164,34,6,'#64748b','#334155');
+      rounded(350,78,100,130,5,'#94a3b8','#475569');
+      rect(372,88,56,95,'#64748b');line(400,95,400,178,'#cbd5e1',3);
+      // Countertop runs across the back, leaving the actors in front.
+      rect(0,385,W,20,'#59483d');rect(0,405,W,88,'#9b6846');
+      for(let x=20;x<W;x+=110){line(x,408,x,490,'rgba(61,39,28,.35)',2);}
+      // Sink and curved faucet.
+      rounded(78,350,150,34,8,'#94a3b8','#475569');
+      rounded(91,354,124,23,7,'#dbeafe','#64748b');
+      ctx.beginPath();ctx.moveTo(145,355);ctx.lineTo(145,330);ctx.quadraticCurveTo(145,310,165,310);ctx.lineTo(178,310);ctx.strokeStyle='#64748b';ctx.lineWidth=7;ctx.stroke();
+      // Stove and oven on the right, with four burners and a visible oven door.
+      rounded(525,302,210,190,8,'#e5e7eb','#64748b');
+      rect(525,302,210,35,'#cbd5e1');
+      for(const x of [570,675])for(const y of [316,326])ellipse(x,y,7,5,'#334155');
+      rounded(548,354,164,118,7,'#475569','#334155');
+      rounded(560,365,140,94,5,'#263746','#94a3b8');
+      line(560,378,700,378,'#cbd5e1',4);
+      // A small plant and utensils make the room read as a lived-in kitchen.
+      rounded(270,330,38,48,5,'#c08457','#7c4a2d');
+      for(const dx of [-12,0,12])line(289,333,289+dx,298-Math.abs(dx),'#3f8556',5);
+      line(470,245,470,355,'#64748b',5);line(452,245,488,245,'#64748b',5);
+      for(const x of [450,470,490])ellipse(x,355,5,5,'#64748b');
+      // Floor in front of the counter.
+      rect(0,493,W,107,'#b99b7c');
+      for(let x=0;x<W;x+=100)line(x,493,x,600,'rgba(91,67,48,.22)',2);
+      line(0,548,W,548,'rgba(91,67,48,.22)',2);
       return;
     }
     if(kind==='clinic'){
@@ -2138,14 +2185,14 @@
     const originalStage=characterStage.snapshot(),originalScene=state.scene||'studio',originalSceneCanvas=state.sceneCanvas,originalStories=storyScenes.slice();
     const originalBoardVisible=boardInteraction.visible,originalBoardText=state.boardText||document.getElementById('boardInput').value||'';
     const allowedTypes=['human','child','doctor','mechanic','chef','athlete','woman','older','dog','cat','fox','rabbit','chicken'];
-    const allowedEnvironments=['park','forest','mountain','farm','meadow','mechanic','street','alley','clinic','studio','classroom'];
+    const allowedEnvironments=['park','forest','mountain','farm','meadow','mechanic','street','alley','clinic','kitchen','studio','classroom'];
     const message=[
       'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
       'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
       'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","shirtColor":"#287b72","pantsColor":"#263449","hairStyle":"short","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
       'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
-      'environment فقط یکی از این‌ها باشد: '+allowedEnvironments.join(', ')+'. برای کشاورزی farm، برای کوهنوردی mountain، برای آموزش classroom یا studio و برای طبیعت forest یا meadow را انتخاب کن.',
+      'environment فقط یکی از این‌ها باشد: '+allowedEnvironments.join(', ')+'. برای آشپزی، آشپز یا گفت‌وگوی آشپزها حتماً kitchen را انتخاب کن؛ برای کشاورزی farm، برای کوهنوردی mountain، برای آموزش classroom یا studio و برای طبیعت forest یا meadow را انتخاب کن.',
       'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. pose انسان فقط stand, walk, run, jump, sit, lie, sleep, wave و حیوان فقط stand, walk, run, jump. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
       'اگر ارائه آموزشی است، boardText را برای نکته یا تیتر همان صحنه پر کن و شخصیت را در حالت اشاره یا توضیح قرار بده. اگر طنز/گفت‌وگو است تخته را لازم نیست پر کنی. متن تخته حداکثر 90 نویسه و dialogue حداکثر 360 نویسه باشد.',
