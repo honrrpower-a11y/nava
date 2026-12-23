@@ -57,6 +57,7 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  assert.match(initialCanvasInstruction('مکانیک کنار خودرو',inventory,true,{human,vehicle},'جانمایی‌نشده: navi-human-1 (انسان)'),/برای هر شناسهٔ جانمایی‌نشده دقیقاً یک‌بار/);
  assert.equal(both.split('placeSceneActor("navi-human-1")').length,2);
  assert.equal(both.split('placeSceneVehicle("navi-vehicle-1")').length,2);
+ assert.equal(humanActorForPrompt('آموزش پخت بامیه'),null,'a cooking topic alone must not invent a chef');
  const noActorRetry=initialCanvasInstruction('آموزش پخت بامیه','',true,{human:null,vehicle:null},'خروجی Canvas تقریباً خالی یا فقط پس‌زمینه است؛ سوژه اصلی باید بزرگ باشد.');
  assert.match(noActorRetry,/تلاش قبلی تصویر از اعتبارسنجی بصری عبور نکرد/);
  assert.match(noActorRetry,/سوژهٔ اصلی همین درخواست بازطراحی کن/);
