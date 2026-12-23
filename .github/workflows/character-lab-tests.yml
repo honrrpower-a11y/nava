@@ -5,6 +5,8 @@ on:
     paths:
       - "navi-character-lab.html"
       - "navi-character-stage.js"
+      - "navi-character-board-lab.html"
+      - "tests/navi-character-board-story.test.mjs"
       - "tests/navi-character-lab.test.mjs"
       - ".github/workflows/character-lab-tests.yml"
   push:
@@ -15,6 +17,7 @@ on:
       - "navi-character-stage.js"
       - "tests/navi-character-lab.test.mjs"
       - "tests/navi-character-stage-story.test.mjs"
+      - "tests/navi-character-board-story.test.mjs"
 
 jobs:
   character-lab:
@@ -25,4 +28,4 @@ jobs:
         with:
           node-version: 22
       - name: Run Character Lab and story-stage regression tests
-        run: node --test tests/navi-character-lab.test.mjs tests/navi-character-stage-story.test.mjs
+        run: node --test tests/navi-character-lab.test.mjs tests/navi-character-stage-story.test.mjs tests/navi-character-board-story.test.mjs
