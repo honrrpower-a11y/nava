@@ -2025,7 +2025,7 @@
     if(source.charCodeAt(0)===0xFEFF)source=source.slice(1).trim();
     const fence=String.fromCharCode(96).repeat(3);
     if(source.startsWith(fence)){
-      const firstLine=source.indexOf('\\n');
+      const firstLine=source.indexOf('\n');
       if(firstLine>=0)source=source.slice(firstLine+1);
       const closing=source.lastIndexOf(fence);
       if(closing>=0)source=source.slice(0,closing).trim();
@@ -2034,7 +2034,7 @@
     let depth=0,inString=false,escaped=false,end=-1;
     for(let i=start;i<source.length;i++){
       const ch=source[i];
-      if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue;}
+      if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
       if(ch==='"'){inString=true;continue;}
       if(ch==='{')depth++;else if(ch==='}'&&--depth===0){end=i;break;}
     }
@@ -2071,7 +2071,7 @@
       'هیچ actor، حیوان، شیء، محیط یا تصویر تازه‌ای اضافه نکن. هیچ کد Canvas، HTML، SVG، URL یا درخواست سرویس خارجی ننویس.',
       'بازیگران فعلی: '+JSON.stringify(cast),
       'شرح داستان کاربر: '+prompt.slice(0,700)
-    ].join('\\n\\n');
+    ].join('\n\n');
     button.disabled=true;status.textContent='NAVI در حال کارگردانی صحنه‌هاست؛ شخصیت‌ها و محیط فعلی قفل می‌مانند...';
     try{
       const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
