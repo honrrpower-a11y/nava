@@ -53,11 +53,11 @@ async function main(){
   await call('Page.addScriptToEvaluateOnNewDocument',{source:`
    if(window===window.top){
     localStorage.setItem('nava_navi_session','fixture');localStorage.setItem('nava_navi_expiry',String(Date.now()+1e6));
-    window.requests=[];window.fixtureReply='';window.fixtureAnalysis='موضوع و سوژه اصلی: آشپز در حال آماده‌سازی نیمرو\\nفهرست کامل اقلام ضروری: آشپز، اجاق، ماهیتابه، تخم‌مرغ خام، روغن، سطح کار\\nمحیط و سطوح: آشپزخانه و پیشخوان\\nچیدمان و روابط مکانی: آشپز پشت اجاق، ماهیتابه روی شعله، تخم‌مرغ خام کنار ماهیتابه\\nوضعیت آغازین: ماهیتابه خالی از تخم‌مرغ و فقط دارای روغن\\nموارد ممنوع: لیمو و ابزار نامرتبط';
+    window.requests=[];window.fixtureReply='';window.fixtureReplies=null;window.fixtureAnalysis='موضوع و سوژه اصلی: آشپز در حال آماده‌سازی نیمرو\\nفهرست کامل اقلام ضروری: آشپز، اجاق، ماهیتابه، تخم‌مرغ خام، روغن، سطح کار\\nمحیط و سطوح: آشپزخانه و پیشخوان\\nچیدمان و روابط مکانی: آشپز پشت اجاق، ماهیتابه روی شعله، تخم‌مرغ خام کنار ماهیتابه\\nوضعیت آغازین: ماهیتابه خالی از تخم‌مرغ و فقط دارای روغن\\nموارد ممنوع: لیمو و ابزار نامرتبط';
     window.fetch=async(url,opt)=>{
      if(!opt?.body)throw Error('unexpected network request');
      const body=JSON.parse(opt.body);window.requests.push({url,body,headers:opt.headers});
-     return {ok:true,status:200,json:async()=>({success:true,reply:body.canvasCode===false?window.fixtureAnalysis:window.fixtureReply})};
+     const reply=body.canvasCode===false?window.fixtureAnalysis:(Array.isArray(window.fixtureReplies)?window.fixtureReplies.shift():window.fixtureReply);return {ok:true,status:200,json:async()=>({success:true,reply})};
     };
    }
   `});
@@ -68,7 +68,7 @@ async function main(){
   const humanVisibility=await ev(`(async()=>{const entity={id:'navi-human-1',actor:{...window.NavaStageHumanPresets.chef,pose:'stand'},box:{x:270,y:105,width:430,height:790}},c=document.createElement('canvas');c.width=c.height=1000;await window.NavaCanvasCodeSandbox.render('ctx.fillStyle="#e8dfcd";ctx.fillRect(0,0,1000,1000);placeSceneActor("navi-human-1");',c,{actorLayering:true,humanEntities:[entity]});const p=c.getContext('2d').getImageData(270,105,430,790).data;let changed=0;for(let i=0;i<p.length;i+=4)if(p[i]<225||p[i+1]<215||p[i+2]<195)changed++;let hidden=false;try{const d=document.createElement('canvas');d.width=d.height=1000;await window.NavaCanvasCodeSandbox.render('placeSceneActor("navi-human-1");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,1000,1000);',d,{actorLayering:true,humanEntities:[entity]});}catch(e){hidden=/شخصیت ثبت‌شده در تصویر نهایی قابل مشاهده نیست/.test(e.message);}return {changed,hidden};})()`);
   assert.ok(humanVisibility.changed>10000,'registered chef must be visibly rendered');assert.ok(humanVisibility.hidden,'a fully occluded chef must be rejected for retry');
   const run=async (reply,prompt='آشپز در حال درست کردن نیمرو')=>{
-   await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#storyPrompt').value=${JSON.stringify(prompt)};document.querySelector('#buildStoryboard').click()})()`);
+   await ev(`(()=>{window.requests=[];window.fixtureReplies=Array.isArray(${JSON.stringify(reply)})?${JSON.stringify(reply)}.slice():null;window.fixtureReply=Array.isArray(${JSON.stringify(reply)})?'':${JSON.stringify(reply)};document.querySelector('#storyPrompt').value=${JSON.stringify(prompt)};document.querySelector('#buildStoryboard').click()})()`);
    await waitFor(()=>ev("!document.querySelector('#buildStoryboard').disabled"),25000);
    return ev(`(async()=>{const image=document.querySelector('#storyboardBasePreview');let pixels={};if(!image.hidden){await image.decode();const c=document.createElement('canvas');c.width=c.height=1000;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);for(const [id,x,y] of [['chef',500,240],['stove',520,725],['pan',500,470],['egg',125,470],['oil',250,420]])pixels[id]=Array.from(ctx.getImageData(x,y,1,1).data);};return {status:document.querySelector('#storyboardStatus').textContent,good:document.querySelector('#storyboardStatus').classList.contains('good'),visible:!image.hidden,download:!document.querySelector('#downloadInitialFrame').hidden,href:document.querySelector('#downloadInitialFrame').getAttribute('href')?.slice(0,22),code:document.querySelector('#storyboardContract').textContent,requests:window.requests,pixels,frames:document.querySelectorAll('iframe[sandbox]').length}})()`);
   };
@@ -79,6 +79,12 @@ async function main(){
   assert.equal(analysis.canvasCode,false);assert.ok(analysis.message.includes('PRE-DRAWING VISUAL INVENTORY'));
   assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(b.message.includes('تحلیل مصوب موجودی و چیدمان NAVI را دقیقاً اجرا کن'));
   assert.ok(b.message.includes('قرارداد فضایی عمومی')&&b.message.includes('تکیه‌گاهش')&&b.message.includes('پرسپکتیو'));assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
+  const syntaxRetry=await run(["ctx.fillStyle = -; ctx.fillRect(0,0,width,height);",raw]);
+  assert.ok(syntaxRetry.good&&syntaxRetry.visible&&syntaxRetry.download,JSON.stringify(syntaxRetry));
+  assert.equal(syntaxRetry.requests.length,3);
+  assert.match(syntaxRetry.requests[2].body.message,/کد JavaScript مرحله قبل به علت خطای نحوی اجرا نشد/);
+  assert.match(syntaxRetry.requests[2].body.message,/Unexpected token/);
+  assert.equal(syntaxRetry.frames,0);
   for(const [id,color] of shapes.filter(([id])=>!['background','counter','chef'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
   for(const [reply,expected,prompt,expectedCalls] of [
    [JSON.stringify({schema:'nava.visual.scene-plan.v1'}),/کد مستقیم/,undefined,2],
