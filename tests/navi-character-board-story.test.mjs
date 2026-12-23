@@ -81,5 +81,5 @@ test('Character Lab presents a guided two-step workspace and collapses advanced 
   assert.match(html,/\.app > \.stage\s*\{[^}]*order:\s*-1/,'preview must be presented before controls on small screens');
   assert.ok(html.includes('ساخت داستان'),'primary action should use simple language');
   assert.ok(html.includes('onclick="playStoryScenes()"'),'one-click story playback must remain visible');
-  assert.equal((html.match(/<details\b/g)||[]).length,(html.match(/<\\/details>/g)||[]).length,'all collapsible groups must be properly closed');
+  assert.equal((html.match(/<details\b/g)||[]).length,(html.match(/<\/details>/g)||[]).length,'all collapsible groups must be properly closed');
 });
