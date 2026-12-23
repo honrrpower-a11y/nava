@@ -110,13 +110,18 @@ async function main(){
   assert.equal(locked.requests.length,2);assert.equal(locked.requests[0].body.canvasCode,false);assert.equal(locked.requests[1].body.canvasCode,true); // motion never starts automatically
   await ev("window.fixtureBase=document.querySelector('#storyboardBasePreview').src");
   const runMotion=async reply=>{
-   await ev(`(()=>{window.requests=[];window.fixtureReply=${JSON.stringify(reply)};document.querySelector('#buildMotion').click()})()`);
+   await ev(`(()=>{window.requests=[];window.fixtureReplies=Array.isArray(${JSON.stringify(reply)})?${JSON.stringify(reply)}.slice():null;window.fixtureReply=Array.isArray(${JSON.stringify(reply)})?'':${JSON.stringify(reply)};document.querySelector('#buildMotion').click()})()`);
    await waitFor(()=>ev("!document.querySelector('#buildMotion').disabled"),35000);
    return ev(`(()=>{const result=document.querySelector('#motionResult'),seek=document.querySelector('#motionSeek'),canvas=document.querySelector('#motionPreview'),ctx=canvas.getContext('2d');const pixel=(x,y)=>Array.from(ctx.getImageData(Math.round(x*.64),Math.round(y*.64),1,1).data);let first={},last={};
    if(!result.hidden){seek.value=0;seek.dispatchEvent(new Event('input'));first={egg:pixel(125,470),chef:pixel(500,240),oil:pixel(250,420),stove:pixel(520,725)};
     seek.value=seek.max;seek.dispatchEvent(new Event('input'));last={egg:pixel(125,470),moved:pixel(440,470),chef:pixel(500,240),oil:pixel(250,420),stove:pixel(520,725)};}
    return {good:document.querySelector('#motionStatus').classList.contains('good'),status:document.querySelector('#motionStatus').textContent,visible:!result.hidden,first,last,same:document.querySelector('#storyboardBasePreview').src===window.fixtureBase,downloadSame:document.querySelector('#downloadInitialFrame').href===window.fixtureBase,baseVisible:!document.querySelector('#storyboardBasePreview').hidden,requests:window.requests,frames:document.querySelectorAll('iframe[sandbox]').length,code:document.querySelector('#motionCode').textContent,max:Number(seek.max)}})()`);
   };
+  const motionSyntaxRetry=await runMotion(["ctx.fillStyle = -;",motionRaw]);
+  assert.ok(motionSyntaxRetry.good&&motionSyntaxRetry.visible&&motionSyntaxRetry.same,JSON.stringify(motionSyntaxRetry));
+  assert.equal(motionSyntaxRetry.requests.length,2);
+  assert.match(motionSyntaxRetry.requests[1].body.message,/کد JavaScript حرکت قبلی در parser رد شد/);
+  assert.match(motionSyntaxRetry.requests[1].body.message,/Unexpected token/);
   const moved=await runMotion(motionRaw);
   assert.ok(moved.good&&moved.visible,JSON.stringify(moved)+' '+errors.join('; '));
   assert.ok(moved.same&&moved.downloadSame&&moved.baseVisible);assert.equal(moved.frames,0);assert.equal(moved.code,motionRaw);assert.equal(moved.max,24);
