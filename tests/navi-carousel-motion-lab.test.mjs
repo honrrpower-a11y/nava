@@ -107,7 +107,7 @@ test('visual animation starts independently of asynchronous audio initialization
 
 test('carousel slides reuse the semantic Canvas scene pipeline instead of relying only on a fixed icon catalog',()=>{
   const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
-  for(const src of ['canvas-scene-engine.js','canvas-composition-brain.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-carousel-artwork.js'])assert.match(html,new RegExp('<script src="'+src.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"'));
+  for(const src of ['canvas-scene-engine.js','canvas-composition-brain.js','canvas-human-figure.js','canvas-human-character.js','canvas-animal-figure.js','canvas-code-sandbox.js','navi-carousel-artwork.js?v=20261223-topic-router-1'])assert.match(html,new RegExp('<script src="'+src.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"'));
   assert.match(helper,/nava\.visual\.scene-plan\.v1/);
   assert.match(helper,/۳ تا ۱۰ جزء واقعی و مستقل/);
   assert.match(helper,/itemMappings/);

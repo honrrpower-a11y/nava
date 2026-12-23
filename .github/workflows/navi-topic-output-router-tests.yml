@@ -1,0 +1,39 @@
+name: NAVI topic output router tests
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'video-studio.js'
+      - 'video-studio.css'
+      - 'navi-topic-output-router.js'
+      - 'navi-media-lab.html'
+      - 'navi-prompt-motion-video-lab.html'
+      - 'navi-carousel-motion-lab.html'
+      - 'navi-carousel-artwork.js'
+      - 'tests/navi-topic-output-router.*.cjs'
+      - '.github/workflows/navi-topic-output-router-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'video-studio.js'
+      - 'video-studio.css'
+      - 'navi-topic-output-router.js'
+      - 'navi-media-lab.html'
+      - 'navi-prompt-motion-video-lab.html'
+      - 'navi-carousel-motion-lab.html'
+      - 'navi-carousel-artwork.js'
+      - 'tests/navi-topic-output-router.*.cjs'
+      - '.github/workflows/navi-topic-output-router-tests.yml'
+permissions:
+  contents: read
+jobs:
+  topic-router:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/navi-topic-output-router.test.cjs tests/navi-media-lab-unified-design.test.mjs tests/navi-carousel-motion-lab.test.mjs
+      - run: node tests/navi-topic-output-router.browser.cjs

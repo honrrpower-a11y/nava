@@ -418,3 +418,13 @@ body.light .nava-video-frame-tools{background:#fffdf8}
 .nava-video-canvas-lab>p{margin:8px 0 12px;line-height:1.8;color:var(--muted-color,inherit)}
 .nava-video-canvas-lab iframe{max-width:100%;overflow:auto}
 @media(max-width:600px){.nava-video-canvas-lab{padding:8px}.nava-video-canvas-lab iframe{height:1500px!important}}
+
+/* The topic selector is independent of manual editing and the story studio. */
+#avPage .nava-topic-mode{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border, #536477);border-radius:11px;background:var(--panel2,#18283c);color:var(--text,#f4f7ff);font:inherit}
+#avPage .nava-topic-hint{margin:8px 0 16px;color:var(--muted,#a8b7c8);font-size:.85rem}
+#avPage .nava-video-engine.navi-build-active[data-topic-output]:not([data-topic-output="scene"]) [data-topic-scene-only]{display:none!important}
+#avPage .nava-topic-results{display:grid;gap:12px;margin:12px 0}
+#avPage .nava-topic-results iframe{display:block;width:100%;height:min(78vh,1000px);min-height:440px;border:1px solid var(--border,#536477);border-radius:14px;background:#0b1420}
+#avPage .nava-topic-results[hidden],#avPage .nava-topic-results iframe[hidden],#avPage #navaTopicOutputBuild[hidden],#avPage #navaTopicOutputStatus[hidden]{display:none!important}
+body.light #avPage .nava-topic-mode{background:#fffdf8;color:#263a56;border-color:rgba(95,117,145,.35)}
+@media(max-width:600px){#avPage .nava-topic-results iframe{height:75vh;min-height:350px}.nava-topic-mode{font-size:.9rem}}

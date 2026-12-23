@@ -23,11 +23,12 @@ button{border:0;border-radius:12px;padding:10px 15px;font: bold 13px Tahoma,Aria
 .caption{width:100%;min-height:120px;background:#080f1a;border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:#e2e8f0;font:12px Tahoma;line-height:1.8;resize:vertical}
 .caption-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.export{display:none;width:100%;max-width:360px;background:#080f1a;border:1px solid #98f5d077;border-radius:16px;padding:12px;flex-direction:column;gap:10px}.export.show{display:flex}.export video{width:100%;border-radius:12px;background:black}.download{color:#98f5d0;font-size:12px;font-weight:bold}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}@media(max-width:520px){body{padding:10px}.two{grid-template-columns:1fr}.panel{padding:13px}}
+ .embedded-topic .header,.embedded-topic #topicRequestPanel{display:none!important}.embedded-topic{padding:10px;min-height:0}
 </style>
 </head>
 <body><div class="container">
 <header class="header"><div class="brand"><div class="brand-badge">✦</div><div><h1>استودیو ویدیوی انیمیشنی مرحله‌به‌مرحله</h1><p>تولید خودکار ویدیوی مرحله‌ای از یک درخواست ساده</p></div></div><span class="pill">۷۲۰×۱۲۸۰ • ۹:۱۶ • WebAudio + WebM</span></header>
-<section class="panel" style="margin-bottom:18px"><div class="field"><label for="topic">موضوع ویدیو را بنویس:</label><textarea id="topic" style="min-height:92px" placeholder=""></textarea></div><button class="primary" id="analyze">✨ تحلیل NAVI و ساخت خودکار سناریو</button><div class="status" id="naviStatus" aria-live="polite">فقط موضوع را وارد کن؛ NAVI عنوان، مراحل، توضیحات و دعوت پایانی را می‌سازد.</div></section><div class="grid">
+<section class="panel" id="topicRequestPanel" style="margin-bottom:18px"><div class="field"><label for="topic">موضوع ویدیو را بنویس:</label><textarea id="topic" style="min-height:92px" placeholder=""></textarea></div><button class="primary" id="analyze">✨ تحلیل NAVI و ساخت خودکار سناریو</button><div class="status" id="naviStatus" aria-live="polite">فقط موضوع را وارد کن؛ NAVI عنوان، مراحل، توضیحات و دعوت پایانی را می‌سازد.</div></section><div class="grid">
 <aside class="panel">
 <div class="field"><label for="title">عنوان ساخته‌شده توسط NAVI:</label><input id="title" type="text" value=""></div>
 <div class="field"><label for="subtitle">زیرعنوان توضیحی:</label><input id="subtitle" type="text" value=""></div>
@@ -228,6 +229,8 @@ $("custom").oninput=e=>{let c=e.target.value;pal={name:"رنگ سفارشی",top
 $("bgMode").onchange=()=>{let l=$("paletteLabel").textContent.split(" (")[0];$("paletteLabel").textContent=l+" ("+($("bgMode").value==="solid"?"تک‌رنگ":"گرادیان")+")";draw(elapsed)};
 ["duration","steps","title","subtitle","cta","handle","limit"].forEach(id=>$(id).addEventListener("change",refresh));
 
+const embeddedTopic=new URLSearchParams(location.search).get("embed")==="topic"&&window.parent!==window;
+document.body.classList.toggle("embedded-topic",embeddedTopic);
 const NAVI_API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
 const SESSION_KEY="nava_navi_session", SESSION_EXPIRY="nava_navi_expiry";
 function getNaviToken(){for(const store of [localStorage,sessionStorage]){try{const token=store.getItem(SESSION_KEY),exp=Number(store.getItem(SESSION_EXPIRY));if(token&&Number.isFinite(exp)&&exp>Date.now())return token}catch(_){}}return ""}
@@ -240,10 +243,11 @@ function findPayload(value,schema,depth=0){
  const start=s.indexOf("{"),end=s.lastIndexOf("}");if(start>=0&&end>start){try{const x=JSON.parse(s.slice(start,end+1));if(x.schema===schema)return x}catch(_){}}
  return null;
 }
-async function createFromPrompt(){
+async function createFromPrompt(options={}){
  const topic=$("topic").value.trim(),status=$("naviStatus"),button=$("analyze");
- if(!topic){status.textContent="ابتدا موضوع ویدیو را بنویس.";return}
- const token=getNaviToken();if(!token){status.textContent="نشست ورود NAVI پیدا نشد؛ ابتدا وارد NAVA شو.";return}
+ if(!topic){status.textContent="ابتدا موضوع ویدیو را بنویس.";if(options.throwOnError)throw Error(status.textContent);return}
+ const token=getNaviToken();if(!token){status.textContent="نشست ورود NAVI پیدا نشد؛ ابتدا وارد NAVA شو.";if(options.throwOnError)throw Error(status.textContent);return}
+ if(button.disabled||$("record").disabled){if(options.throwOnError)throw Error("ویدیوساز در حال اجراست؛ کمی صبر کن.");return}
  button.disabled=true;status.textContent="NAVI در حال تحلیل موضوع و نوشتن سناریوی تصویری است…";
  try{
   const prompt=[
@@ -252,6 +256,7 @@ async function createFromPrompt(){
    "فقط JSON معتبر بدون Markdown با schema دقیق nava.visual.motion-steps.v1 برگردان: {schema,title,subtitle,steps:[{title,description,lines:[short line-note,short line-note,short line-note]}],cta,caption,hashtags}.",
    "وفاداری به موضوع مهم‌ترین قانون است: فقط درباره همان چیزی بنویس که کاربر در درخواستش مشخص کرده است. پیش از نوشتن، موضوع را در ذهن خود به یک حوزه دقیق (مثلاً خوراکی، آشپزی، ابزار، فناوری، ساختمان یا ورزش) دسته‌بندی کن و تمام عنوان‌ها، مراحل، توضیحات، عبارت‌های داخل LIVE OUTPUT، کپشن و هشتگ‌ها را فقط از همان حوزه انتخاب کن. هیچ موضوع، ماده اولیه، ابزار، روش، مثال یا واژه‌ای از حوزه‌ای نامرتبط وارد نکن؛ از موضوعات قبلی یا پاسخ‌های نمونه هم چیزی به این پاسخ منتقل نکن. هر مرحله باید مستقیماً به موضوع اصلی مربوط باشد و بتوان توضیح داد چرا برای همین موضوع لازم است. اگر موضوع «کیک یزدی» است، درباره خود کیک یزدی، مواد و روش مرتبط با تهیه و پخت آن بنویس؛ سبزیجات، دیوارسازی یا موضوعات دیگر را وارد نکن. مواد اولیه و جزئیات تخصصی را فقط وقتی ذکر کن که واقعاً با موضوع سازگار و قابل اتکا هستند؛ اگر درباره جزئیاتی مطمئن نیستی، آن را حذف کن و چیزی نساز. قبل از تحویل، همه فیلدها را با موضوع کاربر تطبیق بده و هر عبارت نامرتبط را بازنویسی یا حذف کن.\n" +
    "برای موضوع آموزشی یا فهرستی ۴ تا ۷ مرحله و برای موضوع کوتاه‌تر حداقل ۳ مرحله در نظر بگیر. هر مرحله باید یک نکته مستقل و دارای ارزش برای مخاطب داشته باشد. عنوان مرحله کوتاه و روشن باشد؛ description یک جمله کامل، طبیعی و محاوره‌ایِ معیار باشد. lines شامل ۳ یا ۴ عبارت کوتاه و معنادار باشد که جزئیات همان مرحله را توضیح می‌دهند؛ این عبارت‌ها باید مثل متن روی صفحه خوانده شوند، نه فرمان به مخاطب و نه دستور طراحی. متن lines داخل کادر LIVE OUTPUT به‌صورت تایپ زنده نمایش داده می‌شود. از تکرار یک مفهوم در title و description و lines خودداری کن. جمله‌ها را با فعل‌ها و ساختارهای متنوع بنویس؛ از ردیف کردن چند فعل امری پشت سر هم پرهیز کن. اگر موضوع معرفی ابزار یا قابلیت است، کاربرد و نتیجه آن را توضیح بده؛ اگر موضوع آموزش است، دستورها را فقط در جایی به کار ببر که واقعاً لازم‌اند. title حداکثر ۷۰ نویسه، subtitle حداکثر ۹۰ نویسه، cta یک دعوت کوتاه و طبیعی متناسب با موضوع باشد. caption یک متن منسجم و روان فارسی باشد و hashtags آرایه‌ای از ۳ تا ۶ هشتگ مرتبط باشد.",
+   options.shared?"این سناریو منبع مشترک کاروسل و کلیپ است. هر مرحله یک عنوان مستقل حداکثر ۱۱۰ نویسه، یک توضیح حداکثر ۱۵۰ نویسه و ۳ تا ۴ نکتهٔ کوتاه و غیرتکراری (هرکدام حداکثر ۱۵۰ نویسه) داشته باشد. هیچ فیلدی خالی نباشد.":"",
    "هیچ تصویر یا کد برنامه‌نویسی تولید نکن؛ فقط داده‌های سناریو را برگردان.",
    "موضوع کاربر: "+topic
   ].join("\n\n");
@@ -268,6 +273,7 @@ async function createFromPrompt(){
    "سناریوی تولیدشده (JSON): "+JSON.stringify(plan),
    "قانون قطعی: تمام title و description و lines و caption و hashtags باید فقط درباره موضوع اصلی باشند. هیچ ماده، ابزار، خوراکی، فعالیت یا حوزه نامرتبطی اضافه نکن. مثلاً برای «کیک یزدی» نباید سبزیجات، دیوارسازی یا ابزار ساختمان ظاهر شود. اگر موضوع یک غذای مشخص است، محتوای آن را به همان غذا و مواد و مراحل مرتبط محدود کن. اگر درباره جزئیاتی مطمئن نیستی، حذفش کن؛ حدس نزن.",
    "محتوا را با موضوع تطبیق بده، نه اینکه موضوع کاربر را به موضوع دیگری تغییر بدهی. عنوان و تعداد مراحل را حفظ کن مگر اینکه خودشان نامرتبط باشند. متن فارسی طبیعی و روان باشد. خطوط LIVE OUTPUT باید نکته‌های واقعی همان مرحله باشند.",
+   options.shared?"برای کاروسل مشترک، دقیقاً ۳ تا ۴ خط کوتاه و متمایز در هر مرحله و توضیح حداکثر ۱۵۰ نویسه حفظ کن؛ عنوان هر مرحله حداکثر ۱۱۰ نویسه.":"",
    "فقط JSON معتبر با همان schema nava.visual.motion-steps.v1 و همین ساختار برگردان: {schema,title,subtitle,steps:[{title,description,lines:[...]}],cta,caption,hashtags}. هیچ توضیح اضافه‌ای ننویس."
   ].join("\n\n");
   const reviewResponse=await fetch(NAVI_API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({message:reviewPrompt,page:"graphicDesignPage",canvasCode:false,isolatedContext:true,history:[],saveToMemory:false,graphicDesignPlan:true})});
@@ -276,16 +282,29 @@ async function createFromPrompt(){
   const reviewed=findPayload(reviewData,"nava.visual.motion-steps.v1");
   if(!reviewed||!reviewed.title||!reviewed.subtitle||!Array.isArray(reviewed.steps)||reviewed.steps.length<3||reviewed.steps.length>7||reviewed.steps.some(x=>!x.title||!x.description))throw new Error("بازبینی NAVI خروجی معتبر نداد؛ دوباره تحلیل کن.");
   plan=reviewed;
+  if(options.shared){
+   const clean=value=>typeof value==="string"?value.trim().replace(/[\r\n\t]+/g," "):"";
+   plan={...plan,title:clean(plan.title),subtitle:clean(plan.subtitle),steps:plan.steps.map(step=>({...step,title:clean(step.title),description:clean(step.description),lines:Array.isArray(step.lines)?step.lines.map(clean).filter(Boolean).slice(0,4):[]}))};
+   if(!plan.title||plan.title.length>100||plan.steps.some(step=>!step.title||step.title.length>110||!step.description||step.description.length>150||step.lines.length<2||new Set([step.description,...step.lines]).size<3||step.lines.some(line=>line.length>150)))throw Error("سناریوی مشترک برای کاروسل و کلیپ ناقص است؛ دوباره تلاش کن.");
+  }
   $("title").value=plan.title;$("subtitle").value=plan.subtitle;
   $("steps").value=plan.steps.map(x=>x.title+" | "+x.description+"\t"+JSON.stringify(Array.isArray(x.lines)?x.lines:[])).join("\n");
   $("cta").value=plan.cta||"نظر شما چیست؟";
   if(plan.caption){$("caption").value=plan.caption+(Array.isArray(plan.hashtags)&&plan.hashtags.length?"\n\n"+plan.hashtags.join(" "):"")}
-  refresh();status.textContent="سناریو آماده شد؛ "+plan.steps.length+" مرحله ساخته شد. پیش‌نمایش را پخش یا ویدیو را ضبط کن.";status.style.color="#98f5d0";
- }catch(error){status.textContent="خطای تحلیل NAVI: "+(error.message||error);status.style.color="#fca5a5"}
+  refresh();status.textContent="سناریو آماده شد؛ "+plan.steps.length+" مرحله ساخته شد. پیش‌نمایش را پخش یا ویدیو را ضبط کن.";status.style.color="#98f5d0";return plan;
+ }catch(error){status.textContent="خطای تحلیل NAVI: "+(error.message||error);status.style.color="#fca5a5";if(options.throwOnError)throw error}
  finally{button.disabled=false}
 }
 $("analyze").addEventListener("click",createFromPrompt);
 $("topic").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")createFromPrompt()});
 
+if(embeddedTopic)window.NavaHeadlineTopic=Object.freeze({
+ async generate(request,options={}){
+  $("topic").value=String(request||"");
+  return createFromPrompt({throwOnError:true,shared:options.shared===true});
+ },
+ isExporting:()=>$("record").disabled,
+ pause:()=>{if(playing&& !$("record").disabled)stop()}
+});
 refresh();
 </script></body></html>

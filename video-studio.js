@@ -2459,6 +2459,7 @@
     }catch(error){finishNaviGraphicTest("ارسال درخواست ناموفق بود: "+String(error.message||"خطای ناشناخته"));}
   });
   $("navaVideoAskNavi")?.addEventListener("click",async(event)=>{
+    if(($("navaTopicOutputMode")?.value||"scene")!=="scene")return;
     if(naviBaseBuildPending||smartAutoBuild||naviGraphicTestMode||recording||naviAutoRenderPending)return;
     const brief=String(briefInput?.value||"").trim(),button=event.currentTarget;
     if(!brief&&!scenes.length){resultStatusNavi("ابتدا موضوع ویدئو را بنویس یا عکسی انتخاب کن.");return;}
@@ -2986,5 +2987,6 @@
     }
   });
   syncSetupMode();
+  window.NavaTopicOutputRouter?.mount(root,{sceneBusy:()=>naviBaseBuildPending||smartAutoBuild||naviGraphicTestMode||recording||naviAutoRenderPending,stopScenePreview:stopPreview});
   say("چند عکس یا صحنه متنی اضافه کن تا ساخت ویدئو را شروع کنیم.");
 })();
