@@ -90,7 +90,7 @@ async function build(slide,auth,onProgress,options={}){
  let code='',rendered=false,lastRenderError='';
  for(let attempt=0;attempt<2;attempt++){
   if(onProgress)onProgress(attempt?'بازسازی همان صحنه؛ خروجی قبلی خالی یا کم‌جزئیات بود':'تولید تصویر Canvas');
-  const repair=attempt?'\n\nاصلاح اجباری: خروجی قبلی تقریباً خالی یا فقط پس‌زمینه بود و سوژه قابل مشاهده نداشت. همین صحنه و همان نقشه را دوباره رسم کن؛ سوژه اصلی را بزرگ و کامل در مرکز قاب قرار بده، چند جزء ضروری را با رنگ و مرز واضح رسم کن، از پس‌زمینه سفید/یکدست به‌تنهایی خودداری کن و حتماً جزئیات واقعی قابل مشاهده داشته باش.':'';
+  const repair=attempt?'\n\nاصلاح اجباری: اجرای کد قبلی در محیط ایزوله Canvas ناموفق بود. خطای دقیق اجرا: '+String(lastRenderError).slice(0,700)+'. ابتدا علت همین خطا را برطرف کن؛ همان نقشه، شناسه‌ها، جایگاه‌ها و ترکیب‌بندی را حفظ کن. سپس سوژه اصلی را بزرگ و کامل و همه اجزای ضروری را با رنگ و مرز واضح رسم کن. فقط از Canvas 2D استاندارد و کد JavaScript معتبر استفاده کن؛ از فراخوانی تابع ناموجود، ویژگی نامعتبر، دسترسی به DOM/شبکه یا خروجی خالی خودداری کن.':'';
   const codeData=await post(codePrompt(slide,plan,topicOnly)+repair,auth,true);
   code=String(codeData.reply||'').trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
   try{
