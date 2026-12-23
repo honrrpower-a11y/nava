@@ -181,3 +181,17 @@ test('NAVI carousel retries transient fetch and server failures before failing t
   assert.match(helper,/res\.status===429\|\|res\.status>=500/);
   assert.match(helper,/پس از ۳ تلاش/);
 });
+
+test('animal renderer is required only for an actual animal entity, not chart/document descriptions',()=>{
+  const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  const sandbox={window:{}};
+  vm.runInNewContext(helper,sandbox);
+  const isAnimal=sandbox.window.NavaCarouselArtwork.isAnimalEntity;
+  assert.equal(isAnimal({kind:'animal',name:'dog'}),true);
+  assert.equal(isAnimal({kind:'object',name:'cat'}),true);
+  assert.equal(isAnimal({kind:'chart',name:'نمودار جمعیت حیوانات',visualDescription:'chart showing animal population'}),false);
+  assert.equal(isAnimal({kind:'document',name:'Word chart about animal population',visualDescription:'A document containing animal data'}),false);
+  assert.equal(isAnimal({kind:'object',name:'bar chart',visualDescription:'an animal icon is mentioned in the source text'}),false);
+  assert.match(helper,/const animal=plan\.entities\.some\(animalEntity\)/);
+  assert.doesNotMatch(helper,/const animal=\/animal\|bird\|cat\|dog/);
+});
