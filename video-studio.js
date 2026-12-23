@@ -2489,7 +2489,7 @@
           asset=await createDirectShotAsset(tail,brief,i,{description:shot.description,motionRegions:prev.motionRegions,humanIdentity:prev.humanIdentity});created.push(asset);
         }else{
           status("طراحی تصویر اختصاصی همین مرحله با Canvas…");
-          const generated=await engine.generate(shot.description,status,{shotMode:true,humanIdentity});
+          const generated=await engine.generate(shot.description,status,{shotMode:true,humanIdentity,actorPrompt:brief});
           if(!validRun())return;
           if(generated?.visionImage?.mimeType!=="image/jpeg"||!generated.visionImage.data)throw Error("تصویر اختصاصی مرحله کامل نشده است.");
           asset=await createDirectShotAsset(generated.blob,brief,i,{...generated,description:shot.description});created.push(asset);
