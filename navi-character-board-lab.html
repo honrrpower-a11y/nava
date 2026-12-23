@@ -2034,7 +2034,7 @@
     storyScenes.push({name,duration,snapshot});
     document.getElementById('storySceneName').value='';
     renderStoryScenes();
-    document.getElementById('storySceneStatus').textContent='صحنه «'+name+'» با '+snapshot.actors.length+' کاراکتر ثبت شد.';
+    document.getElementById('storySceneStatus').textContent='صحنه «'+name+'» با '+snapshot.stage.actors.length+' کاراکتر ثبت شد.';
   }
   function showStoryScene(index){
     const scene=storyScenes[index];if(!scene)return false;
