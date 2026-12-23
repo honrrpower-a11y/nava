@@ -68,7 +68,7 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  assert.match(noActorRetry,/اگر ثبت نشده، تابع جانمایی آن را فراخوانی نکن/);
  assert.doesNotMatch(noActorRetry,/placeSceneActor\("navi-human-1"\)/);
  assert.match(main,/sparseImageFailure/);
- assert.match(main,/if\(attempt===0&&\(placementFailure\|\|sparseImageFailure\|\|hiddenActorFailure\)\)/);
+ assert.match(main,/if\(attempt===0&&\(placementFailure\|\|sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure\)\)/);
  assert.doesNotMatch(main,/allowSparse\s*:\s*true/);
  const noAnalysis=initialCanvasInstruction('تعویض لاستیک دوچرخه','',true,{human:null,vehicle:null});
  assert.match(noAnalysis,/موجودی و چیدمان لازم را خودت مستقیماً از شرح همین مرحله تعیین و رسم کن/);
