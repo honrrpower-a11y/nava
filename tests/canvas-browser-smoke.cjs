@@ -319,6 +319,7 @@ async function main(){
   assert.match(await evaluate('document.querySelector("#status").textContent'),/fixture: object appears suspended/);
   assert.equal(await evaluate('window.stillCodeCalls'),2);
   console.log('PASS real browser: NAVI plan rejection retries analysis; visual rejection repairs once and blocks an unapproved image');
+  // Keep the foreground occluder partial: fully hiding a required actor is correctly rejected.
   const layerCheck=await evaluate(`(async()=>{
    const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
    const options={actorLayering:true,humanEntities:[{id:'actor',actor:{...NavaStageHumanPresets.human,pose:'stand'},box:{x:200,y:100,width:500,height:800}}]};
