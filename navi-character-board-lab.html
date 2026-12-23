@@ -2021,8 +2021,14 @@
       : 'هنوز صحنه‌ای ثبت نشده است. ابتدا شخصیت‌ها و محیط را آماده کن.';
   }
   function parseNaviStoryPlan(raw){
-    let source=String(raw||'').replace(/^\\uFEFF/,'').trim();
-    source=source.replace(/^\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\x60{3}$/,'').trim();
+    let source=String(raw||'').trim();
+    if(source.charCodeAt(0)===0xFEFF)source=source.slice(1).trim();
+    if(source.startsWith('\\x60\\x60\\x60')){
+      const firstLine=source.indexOf('\\n');
+      if(firstLine>=0)source=source.slice(firstLine+1);
+      const closing=source.lastIndexOf('\\x60\\x60\\x60');
+      if(closing>=0)source=source.slice(0,closing).trim();
+    }
     const start=source.indexOf('{');if(start<0)throw new Error('NAVI خروجی JSON داستان را تحویل نداد.');
     let depth=0,inString=false,escaped=false,end=-1;
     for(let i=start;i<source.length;i++){
@@ -2076,6 +2082,8 @@
       if(plan.schema!=='nava.character.story-plan.v1'||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('نقشه داستان باید سه تا پنج صحنه با schema معتبر داشته باشد.');
       const known=new Map(base.actors.map(actor=>[actor.id,actor]));
       const generated=[];
+      const baseEnvironment={scene:state.scene||'studio',customBackground:null,boardVisible:boardInteraction.visible,boardText:state.boardText||document.getElementById('boardInput').value||''};
+      if(state.scene==='custom'&&state.sceneCanvas){try{baseEnvironment.customBackground=state.sceneCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه فعلی قابل ذخیره‌سازی نیست.');}}
       for(let index=0;index<plan.scenes.length;index++){
         const scene=plan.scenes[index];
         if(!scene||typeof scene.title!=='string'||!scene.title.trim()||scene.title.length>64||!Number.isFinite(scene.duration)||scene.duration<2||scene.duration>10||!Array.isArray(scene.actors)||scene.actors.length!==base.actors.length)throw new Error('اطلاعات یکی از صحنه‌ها یا مدت آن معتبر نیست.');
@@ -2105,19 +2113,10 @@
         const applied=characterStage.applyScene({schema:'nava.character.scene.v1',actors:deltas});
         if(!applied.ok||applied.applied!==base.actors.length)throw new Error('اعمال حرکت صحنه '+(index+1)+' کامل نبود.');
         const stageSnapshot=characterStage.snapshot();
-        const environment={...storyScenes[0]?.snapshot?.environment};
-        const baseEnvironment={
-          scene:state.scene||'studio',customBackground:null,boardVisible:boardInteraction.visible,
-          boardText:state.boardText||document.getElementById('boardInput').value||''
-        };
-        if(state.scene==='custom'&&state.sceneCanvas){
-          try{baseEnvironment.customBackground=state.sceneCanvas.toDataURL('image/png');}
-          catch(_){throw new Error('پس‌زمینه فعلی قابل ذخیره‌سازی نیست.');}
-        }
         const sceneBoardText=typeof scene.boardText==='string'?scene.boardText.slice(0,120):baseEnvironment.boardText;
         generated.push({name:scene.title.trim(),duration:scene.duration,snapshot:{
           schema:'nava.character.story-scene.v1',stage:stageSnapshot,
-          environment:{...baseEnvironment,...environment,scene:baseEnvironment.scene,customBackground:baseEnvironment.customBackground,boardVisible:baseEnvironment.boardVisible,boardText:sceneBoardText}
+          environment:{...baseEnvironment,boardText:sceneBoardText}
         }});
       }
       if(!characterStage.restore(base))throw new Error('بازگردانی شخصیت‌ها پس از ساخت داستان ناموفق بود.');
