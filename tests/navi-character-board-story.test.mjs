@@ -83,3 +83,48 @@ test('Character Lab presents a guided two-step workspace and collapses advanced 
   assert.ok(html.includes('onclick="playStoryScenes()"'),'one-click story playback must remain visible');
   assert.equal((html.match(/<details\b/g)||[]).length,(html.match(/<\/details>/g)||[]).length,'all collapsible groups must be properly closed');
 });
+
+
+test('Character Lab exposes separate automatic and manual creation modes',()=>{
+  assert.ok(html.includes('id="autoBuildModeButton"'));
+  assert.ok(html.includes('id="manualBuildModeButton"'));
+  assert.ok(html.includes('class="app mode-auto"'));
+  assert.ok(script.includes("function setCharacterBuildMode(mode)"));
+  assert.ok(script.includes("function generateFullStoryWithNavi()"));
+  assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
+  assert.ok(html.includes('نیازی به افزودن قبلی شخصیت یا انتخاب محیط نیست'));
+});
+
+test('full automatic story plan defines cast, environment, dialogue, board text and per-scene motion',()=>{
+  for(const token of [
+    'nava.character.auto-story.v1',
+    'allowedTypes=',
+    'allowedEnvironments=',
+    'characterStage.add(spec.type)',
+    'characterStage.update(id,patch)',
+    'scene.dialogue',
+    'scene.boardText',
+    'characterStage.applyScene({schema:\'nava.character.scene.v1\',actors:deltas})',
+    'storyScenes.splice(0,storyScenes.length,...generated)',
+    'اصلی و شخصیت‌ها حفظ شدند'
+  ])assert.ok(script.includes(token),'missing full-auto story behavior: '+token);
+  assert.ok(html.includes('<option value="mountain">کوهستان</option>'));
+  assert.ok(script.includes("if(kind==='mountain')"));
+});
+
+test('automatic story plan parser rejects a wrong schema and accepts a valid one',()=>{
+  const start=script.indexOf('function parseNaviStoryPlan(');
+  const end=script.indexOf('async function generateFullStoryWithNavi(',start);
+  assert.ok(start>=0&&end>start);
+  const parser=new Function(script.slice(start,end)+';return parseNaviStoryPlan;')();
+  const valid={schema:'nava.character.auto-story.v1',actors:[],scenes:[]};
+  assert.deepEqual(parser(JSON.stringify(valid)),valid);
+  assert.throws(()=>parser(JSON.stringify({schema:'wrong',scenes:[]})));
+});
+
+test('story playback restores the dialogue and progressively writes scene board text',()=>{
+  assert.ok(script.includes("speechInput.value=scene.dialogue"));
+  assert.ok(script.includes("state.writeProgress=state.boardText?0:1"));
+  assert.ok(script.includes("state.isWriting=!!state.boardText"));
+  assert.ok(script.includes("dialogue.textContent=scene.dialogue"));
+});
