@@ -147,7 +147,7 @@ test('plain-text timeline validates phases and calls ordinary NAVI route without
  const opts={requestedSeconds:null,photoCount:0,includeText:true,includeSound:true,vision};
  const copy=await requestDirectTimeline(brief,opts,'private-session');
  assert.deepEqual(copy,{shots,sound:'chime'});assert.equal(calls.length,2);assert.ok(calls.every(x=>x.canvasCode===false&&x.isolatedContext&&!x.saveToMemory&&!x.videoPlan&&x.message.includes(brief)));
- assert.ok(calls.every(x=>!JSON.stringify(x).includes('private-session')));
+ assert.ok(calls.every(x=>!JSON.stringify(x).includes('private-session')));assert.ok(calls.every(x=>x.message.includes('قانون قطعی بخش موضوعی ویدئو')));
  assert.equal(validateDirectTimeline('2 | 2 | برش | '+shots[0].description+' | '+shots[0].caption,opts).shots[0].seconds,2);
  assert.throws(()=>validateDirectTimeline('<script>alert(1)</script>',opts));assert.throws(()=>validateDirectTimeline(raw+'\n'+raw.split('\n')[1],opts),/تکراری/);
 });
@@ -157,8 +157,8 @@ test('lab embedded API shares sandbox drawing and uses the existing locked motio
  const candidate={toBlob(cb){cb(png);},getContext(){return {fillRect(){},drawImage(){}};}};
  const window={NavaCanvasCodeSandbox:{render:async(...args)=>{renderArgs=args;}},NavaFirstFrameMotion:{render:async(...args)=>{motionArgs=args;return rasterFrames();}}};
  const create=new Function('window','document','token','requestSceneInventory','requestDirectCode','humanActorForPrompt','vehicleEntityForPrompt','referenceJpeg','motionRegionsForPrompt','requestMotionCode','createImageBitmap','embeddedVideoMode',helper+';return window.NavaFirstFrameLab;');
- const api=create(window,{createElement:()=>candidate},()=> 'session',async(prompt,auth)=>{requests.push([prompt,auth]);return inventory;},async(prompt,auth,analysis)=>{requests.push([prompt,auth,analysis]);return 'ctx.fillRect(0,0,1000,1000);';},()=>null,()=>null,()=>vision,()=>[],async(base,auth)=>{requests.push([base.prompt,auth]);return 'ctx.fillRect(progress,0,100,100);';},async()=>({width:1000,height:1000,close(){}}),true);
- const result=await api.generate(brief,()=>{});assert.deepEqual(requests,[[brief,'session'],[brief,'session',inventory]]);assert.equal(renderArgs[1],candidate);assert.equal(result.blob,png);
+ const api=create(window,{createElement:()=>candidate},()=> 'session',async(prompt,auth)=>{requests.push([prompt,auth]);return inventory;},async(prompt,auth,analysis)=>{requests.push([prompt,auth,analysis]);return 'ctx.fillRect(0,0,1000,1000);';},()=>{throw Error('topic mode must never detect a human')},()=>null,()=>vision,()=>[],async(base,auth)=>{requests.push([base.prompt,auth]);return 'ctx.fillRect(progress,0,100,100);';},async()=>({width:1000,height:1000,close(){}}),true);
+ const result=await api.generate(brief,()=>{},{humanIdentity:{id:'stale-human',actor:{label:'chef'}},actorPrompt:brief});assert.equal(result.humanIdentity,null);assert.deepEqual(renderArgs[2].humanEntities,[]);assert.equal(renderArgs[2].autoPlaceMissingHumans,false);assert.deepEqual(result.motionRegions,[]);assert.deepEqual(requests,[[brief,'session'],[brief,'session',inventory]]);assert.equal(renderArgs[1],candidate);assert.equal(result.blob,png);
  const frames=await api.animate(brief,png,{baseCode:result.baseCode,motionRegions:result.motionRegions});assert.equal(frames.length,25);assert.equal(motionArgs[1],candidate);assert.equal(motionArgs[0],'ctx.fillRect(progress,0,100,100);');
  assert.match(lab,/await generateBaseImage\(prompt,setStatus\)/);assert.match(video,/ctx\.drawImage\(frame,x\+\(bw-dw\)\/2/);
 });
