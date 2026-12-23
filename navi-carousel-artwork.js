@@ -1,6 +1,12 @@
 /* NAVI carousel artwork bridge: reuses the direct Canvas design pipeline. */
 (()=>{'use strict';
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
+const TOPIC_ART_RULE='قانون بخش موضوعی: فقط اشیا، ابزار، محیط و خود فرایند را تصویرسازی کن؛ هیچ انسان، شخصیت انسانی، چهره، بدن، دست یا بازو اضافه نکن حتی اگر نام حرفه یا شخص در تیتر آمده باشد. عمل را با تغییر وضعیت خود اشیا بیان کن. این قانون بر شرح اسلاید و نقشه مقدم است.';
+function topicHumanEntity(entity){
+ const label=[entity?.kind,entity?.name].filter(Boolean).join(' ').replace(/[يى]/g,'ی').replace(/ك/g,'ک');
+ return /\b(?:human|person|people|man|woman|boy|girl|chef|cook|worker|teacher|doctor|gardener|mechanic|driver|human[_ -]?character|hand|arm)\b/i.test(label)||/(?:^|[\s‌،؛:])(?:انسان|آدم|شخصیت انسانی|شخص|آشپز|باغبان|مکانیک|معلم|پزشک|کارگر|راننده|مرد|زن|دختر|پسر|دست انسان|بازوی انسان)(?:$|[\s‌،؛:])/.test(label);
+}
+
 function extractPlan(value,depth=0){
  if(depth>6||value==null)return null;
  if(typeof value==='object'){
@@ -15,8 +21,9 @@ function extractPlan(value,depth=0){
  for(let start=0;start<s.length;start++){if(s[start]!=='{')continue;let level=0,q=false,e=false;for(let i=start;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;continue}if(c==='"'){q=true;continue}if(c==='{')level++;else if(c==='}'&&--level===0){try{const p=JSON.parse(s.slice(start,i+1));if(p?.schema==='nava.visual.scene-plan.v1')return p}catch(_){}break}}}
  return null;
 }
-function validatePlan(p,slide){
+function validatePlan(p,slide,topicOnly=false){
  if(!p||p.schema!=='nava.visual.scene-plan.v1'||!Array.isArray(p.entities)||p.entities.length<3||p.entities.length>10)throw new Error('تحلیل تصویر باید ۳ تا ۱۰ جزء واقعی و مستقل داشته باشد.');
+ if(topicOnly&&p.entities.some(topicHumanEntity))throw Error('در کاروسل موضوعی هیچ شخصیت انسانی مجاز نیست؛ فقط اشیا را تحلیل کن.');
  if(!Array.isArray(p.relations)||!p.relations.length)throw new Error('روابط مکانی اجزای تصویر مشخص نشده است.');
  if(!Array.isArray(p.itemMappings)||p.itemMappings.length!==slide.items.length)throw new Error('ارتباط تصویر با تک‌تک نکته‌های اسلاید مشخص نشده است.');
  const ids=new Set();
@@ -25,10 +32,11 @@ function validatePlan(p,slide){
  const mapped=new Set();for(const m of p.itemMappings){if(!m||!Number.isInteger(m.itemIndex)||m.itemIndex<0||m.itemIndex>=slide.items.length||mapped.has(m.itemIndex)||!Array.isArray(m.entityIds)||!m.entityIds.length||m.entityIds.some(id=>!ids.has(id)))throw new Error('نماد یکی از نکته‌ها به اجزای واقعی صحنه متصل نیست.');mapped.add(m.itemIndex)}
  return p;
 }
-function analysisPrompt(slide){
+function analysisPrompt(slide,topicOnly=false){
  const topic=[slide.tag,slide.title,...slide.items].filter(Boolean).join('؛ ');
  return [
  'تو کارگردان هنری و تحلیل‌گر بصری هستی. موضوع این اسلاید را به یک صحنه واقعی و قابل‌فهم تجزیه کن؛ هنوز هیچ کد یا تصویر تولید نکن.',
+ topicOnly?TOPIC_ART_RULE:'',
  'فقط JSON معتبر با schema nava.visual.scene-plan.v1 برگردان: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,parts:[...]}],relations:[{subject,relation,object,meaning}],itemMappings:[{itemIndex,entityIds,meaning}]}. برای تک‌تک نکته‌های اسلاید دقیقاً یک itemMapping بساز و شناسه جزء یا اجزایی را بده که همان نکته را به‌صورت تصویری نمایش می‌دهند.',
  '۳ تا ۱۰ جزء واقعی و ضروری را شناسایی کن؛ ابزارهای مرتبط با کنش، مواد اولیه، ظرف، سطح کار و محیط را در صورت نیاز بیاور. برای موضوع آشپزی فقط غذای نهایی را نشان نده: مواد و ابزارهای واقعیِ مرتبط را هم تشخیص بده؛ مثلاً نمکدان فقط وقتی به روند یا محتوای همین اسلاید مربوط است. مثال‌ها را به موضوعات دیگر تحمیل نکن.',
  'هر جزء باید توصیف بصری دقیق، اندازه و جایگاه ۰ تا ۱۰۰۰ داشته باشد. رابطه‌های داخل، روی، کنار، در دست، پشت و زیر را با شناسه‌های دقیق ثبت کن. تصویر یک ترکیب‌بندی واحد و طبیعی باشد، نه شبکه‌ای از آیکون‌ها.',
@@ -42,7 +50,7 @@ function compactPlan(plan){
  const entities=plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,visualDescription:String(e.visualDescription).slice(0,170),position:e.position,depth:e.depth,parts:Array.isArray(e.parts)?e.parts.slice(0,12):[]}));
  return {schema:plan.schema,subject:plan.subject,action:plan.action,composition:plan.composition,entities,relations:plan.relations,itemMappings:plan.itemMappings};
 }
-function codePrompt(slide,plan){
+function codePrompt(slide,plan,topicOnly=false){
  const p=JSON.stringify(compactPlan(plan));
  const human=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|آشپز/i.test(p);
  const animal=/animal|bird|cat|dog|wolf|horse|حیوان|پرنده|گربه|سگ|گرگ|اسب/i.test(p);
@@ -53,7 +61,7 @@ function codePrompt(slide,plan){
  'هر موجودیت را جداگانه روی OffscreenCanvas شفاف رسم و سپس با drawImage ترکیب کن. فرم واقعی، حجم، منحنی Bézier، نور، سایه تماس، بافت و جزئیات ضروری را به‌کار ببر. اشیای واقعی را با چند دایره و مستطیل ساده یا آیکون جایگزین نکن. رابطه مکانی و هم‌پوشانی طبیعی دقیق باشد. هر جزء باید داخل position ثبت‌شده خودش بماند و برای برش مستقل، به‌اندازه کافی واضح و کامل باشد.',
  'رنگ‌ها طبیعی و ثابت باشند و به تم رابط وابسته نباشند. گوجه باید قرمز، برگ سبز، تخم‌مرغ با پوسته طبیعی، ماهیتابه فلزی و مواد غذایی با رنگ واقعی خودشان باشند. از رنگ‌های تم برای رنگ‌کردن اشیای واقعی استفاده نکن.',
  'همه اجزای ضروری نقشه در قاب و واضح باشند؛ هیچ شیء نامرتبطی اضافه نکن. تصویر نهایی یک صحنه ترکیبی منسجم باشد.',
- human?'برای انسان حتماً از drawHumanCharacter(ctx,{x,y,scale,pose,skin,shirt,pants,shoes,hair,character:{body:"average",stature:"average",age:"adult",hairStyle:"short",facialHair:"none",clothing:"chef"}}) استفاده کن. مختصات محلی 260×414 است؛ x مرکز موجودیت و y خط مبنای کف پا و scale متناسب با قاب است. بدن را دستی یا با شکل هندسی نساز.':'اگر انسان در نقشه نیست، انسان اضافه نکن.',
+ topicOnly?TOPIC_ART_RULE:human?'برای انسان حتماً از drawHumanCharacter(ctx,{x,y,scale,pose,skin,shirt,pants,shoes,hair,character:{body:"average",stature:"average",age:"adult",hairStyle:"short",facialHair:"none",clothing:"chef"}}) استفاده کن. مختصات محلی 260×414 است؛ x مرکز موجودیت و y خط مبنای کف پا و scale متناسب با قاب است. بدن را دستی یا با شکل هندسی نساز.':'اگر انسان در نقشه نیست، انسان اضافه نکن.',
  animal?'برای حیوان از drawAnimalFigure(ctx,{x,y,scale,pose,species,fur,light,dark,belly,muzzle,tailColor,outline}) استفاده کن؛ بدن حیوان را دستی یا با شکل هندسی نساز.':'اگر حیوان در نقشه نیست، حیوان اضافه نکن.',
  'از Canvas API و منحنی‌ها استفاده کن؛ از SVG، تصویر خارجی، شبکه، window و document استفاده نکن.',
  'اسلاید: '+slide.title
@@ -66,13 +74,14 @@ async function post(message,auth,canvasCode){
  if(!res.ok||!data.success)throw new Error(data.error||data.diagnostic||'پاسخ NAVI ناموفق بود.');
  return data;
 }
-async function build(slide,auth,onProgress){
+async function build(slide,auth,onProgress,options={}){
+ const topicOnly=options.topicOnly===true;
  if(!window.NavaCanvasCodeSandbox)throw new Error('موتور ایزوله Canvas بارگذاری نشده است.');
  if(onProgress)onProgress('تحلیل اجزای تصویر');
  let plan=null,lastError=null;
  for(let attempt=0;attempt<2;attempt++){
-  const data=await post(analysisPrompt(slide)+(attempt?'\n\nاصلاح: '+lastError+'. فقط نقشه JSON معتبر را برگردان.':''),auth,false);
-  try{plan=validatePlan(extractPlan(data),slide);break}catch(error){lastError=error.message;if(attempt===1)throw error}
+  const data=await post(analysisPrompt(slide,topicOnly)+(attempt?'\n\nاصلاح: '+lastError+'. فقط نقشه JSON معتبر را برگردان.':''),auth,false);
+  try{plan=validatePlan(extractPlan(data),slide,topicOnly);break}catch(error){lastError=error.message;if(attempt===1)throw error}
  }
  if(onProgress)onProgress('رسم '+plan.entities.length+' جزء واقعی');
  const human=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|آشپز/i.test(JSON.stringify(plan.entities));
@@ -82,13 +91,13 @@ async function build(slide,auth,onProgress){
  for(let attempt=0;attempt<2;attempt++){
   if(onProgress)onProgress(attempt?'بازسازی همان صحنه؛ خروجی قبلی خالی یا کم‌جزئیات بود':'تولید تصویر Canvas');
   const repair=attempt?'\n\nاصلاح اجباری: خروجی قبلی تقریباً خالی یا فقط پس‌زمینه بود و سوژه قابل مشاهده نداشت. همین صحنه و همان نقشه را دوباره رسم کن؛ سوژه اصلی را بزرگ و کامل در مرکز قاب قرار بده، چند جزء ضروری را با رنگ و مرز واضح رسم کن، از پس‌زمینه سفید/یکدست به‌تنهایی خودداری کن و حتماً جزئیات واقعی قابل مشاهده داشته باش.':'';
-  const codeData=await post(codePrompt(slide,plan)+repair,auth,true);
+  const codeData=await post(codePrompt(slide,plan,topicOnly)+repair,auth,true);
   code=String(codeData.reply||'').trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
   try{
    if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('NAVI کد مستقیم Canvas معتبر برنگرداند.');
-   if(human&&!/\bdrawHumanCharacter\s*\(/.test(code))throw new Error('تصویر آشپز/شخصیت باید از رندر آناتومی انسان استفاده کند.');
+   if(!topicOnly&&human&&!/\bdrawHumanCharacter\s*\(/.test(code))throw new Error('تصویر آشپز/شخصیت باید از رندر آناتومی انسان استفاده کند.');
    if(animal&&!/\bdrawAnimalFigure\s*\(/.test(code))throw new Error('تصویر حیوان باید از رندر گونه‌محور استفاده کند.');
-   await window.NavaCanvasCodeSandbox.render(code,artwork);rendered=true;break;
+   if(topicOnly)await window.NavaCanvasCodeSandbox.render(code,artwork,{humanEntities:[]});else await window.NavaCanvasCodeSandbox.render(code,artwork);rendered=true;break;
   }catch(error){lastRenderError=error.message||String(error);if(attempt===1)throw new Error('بازسازی همین صحنه هم ناموفق بود: '+lastRenderError)}
  }
  if(!rendered)throw new Error('تصویر قابل‌نمایش از صحنه ساخته نشد: '+lastRenderError);
