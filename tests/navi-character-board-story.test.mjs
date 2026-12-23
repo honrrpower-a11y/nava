@@ -35,3 +35,13 @@ test('story playback restores scenes in order and can be interrupted',()=>{
   assert.ok(script.includes('clearTimeout(storyPlaybackTimer)'));
   assert.ok(script.includes('storyScenes.splice(0,storyScenes.length)'));
 });
+
+
+test('saving a story scene reads the actor count from the nested stage snapshot',()=>{
+  const saveStart=script.indexOf('function saveStoryScene(');
+  const saveEnd=script.indexOf('function showStoryScene(',saveStart);
+  assert.ok(saveStart>=0&&saveEnd>saveStart,'saveStoryScene must exist');
+  const saveBody=script.slice(saveStart,saveEnd);
+  assert.ok(saveBody.includes('snapshot.stage.actors.length'),'success status must use the saved stage actors');
+  assert.ok(!saveBody.includes('snapshot.actors.length'),'story-scene wrapper has no top-level actors array');
+});
