@@ -6,6 +6,17 @@ function topicHumanEntity(entity){
  const label=[entity?.kind,entity?.name].filter(Boolean).join(' ').replace(/[يى]/g,'ی').replace(/ك/g,'ک');
  return /\b(?:human|person|people|man|woman|boy|girl|chef|cook|worker|teacher|doctor|gardener|mechanic|driver|human[_ -]?character|hand|arm)\b/i.test(label)||/(?:^|[\s‌،؛:])(?:انسان|آدم|شخصیت انسانی|شخص|آشپز|باغبان|مکانیک|معلم|پزشک|کارگر|راننده|مرد|زن|دختر|پسر|دست انسان|بازوی انسان)(?:$|[\s‌،؛:])/.test(label);
 }
+function animalEntity(entity){
+ const kind=String(entity?.kind||'').trim().replace(/[يى]/g,'ی').replace(/ك/g,'ک');
+ const name=String(entity?.name||'').trim().replace(/[يى]/g,'ی').replace(/ك/g,'ک');
+ const animalPattern=/\b(?:animal|bird|mammal|reptile|fish|cat|dog|wolf|horse|cow|sheep|goat|rabbit|fox|deer|lion|tiger|bear|elephant|monkey|duck|chicken|eagle|parrot|snake|turtle|frog|whale|dolphin)\b/i;
+ const persianAnimalPattern=/(?:حیوان|جانور|پرنده|پستاندار|خزنده|ماهی|گربه|سگ|گرگ|اسب|گاو|گوسفند|بز|خرگوش|روباه|گوزن|شیر|ببر|خرس|فیل|میمون|اردک|مرغ|عقاب|طوطی|مار|لاک‌پشت|قورباغه|نهنگ|دلفین)/;
+ if(animalPattern.test(kind)||persianAnimalPattern.test(kind))return true;
+ // Names are accepted only when they identify the creature itself. Descriptive
+ // labels such as "animal population chart" must not activate the animal renderer.
+ return animalPattern.test(name)&&/^(?:an?\s+)?(?:animal|bird|mammal|reptile|fish|cat|dog|wolf|horse|cow|sheep|goat|rabbit|fox|deer|lion|tiger|bear|elephant|monkey|duck|chicken|eagle|parrot|snake|turtle|frog|whale|dolphin)$/i.test(name)
+   ||/^(?:حیوان|جانور|پرنده|پستاندار|خزنده|ماهی|گربه|سگ|گرگ|اسب|گاو|گوسفند|بز|خرگوش|روباه|گوزن|شیر|ببر|خرس|فیل|میمون|اردک|مرغ|عقاب|طوطی|مار|لاک‌پشت|قورباغه|نهنگ|دلفین)$/.test(name);
+}
 
 function extractPlan(value,depth=0){
  if(depth>6||value==null)return null;
@@ -70,7 +81,7 @@ function compactPlan(plan){
 function codePrompt(slide,plan,topicOnly=false){
  const p=JSON.stringify(compactPlan(plan));
  const human=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|آشپز/i.test(p);
- const animal=/animal|bird|cat|dog|wolf|horse|حیوان|پرنده|گربه|سگ|گرگ|اسب/i.test(p);
+ const animal=plan.entities.some(animalEntity);
  return [
  'تو تصویرگر حرفه‌ای هستی. نقشه معنایی زیر را به یک تصویر Canvas باکیفیت و واقع‌گرایانه تبدیل کن.',
  'فقط JavaScript اجرایی برگردان؛ بدون Markdown، JSON یا توضیح. ctx، canvas، width و height آماده‌اند و بوم ۱۰۰۰×۱۰۰۰ است.',
@@ -114,7 +125,7 @@ async function build(slide,auth,onProgress,options={}){
  }
  if(onProgress)onProgress('رسم '+plan.entities.length+' جزء واقعی');
  const human=/human|person|people|man|woman|boy|girl|chef|cook|پرسن|انسان|مرد|زن|آشپز/i.test(JSON.stringify(plan.entities));
- const animal=/animal|bird|cat|dog|wolf|horse|حیوان|پرنده|گربه|سگ|گرگ|اسب/i.test(JSON.stringify(plan.entities));
+ const animal=plan.entities.some(animalEntity);
  const artwork=document.createElement('canvas');artwork.width=1000;artwork.height=1000;
  let code='',rendered=false,lastRenderError='';
  for(let attempt=0;attempt<2;attempt++){
@@ -139,5 +150,5 @@ async function build(slide,auth,onProgress,options={}){
  });
  return {canvas:artwork,plan,itemArtworks};
 }
-window.NavaCarouselArtwork=Object.freeze({build});
+window.NavaCarouselArtwork=Object.freeze({build,isAnimalEntity:animalEntity});
 })();
