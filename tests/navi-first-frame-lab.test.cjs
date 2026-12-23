@@ -74,6 +74,12 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  assert.match(noAnalysis,/موجودی و چیدمان لازم را خودت مستقیماً از شرح همین مرحله تعیین و رسم کن/);
  assert.doesNotMatch(noAnalysis,/تحلیل مصوب/);
 });
+test('missing human placement gets trusted fallback only on the final video-shot retry',()=>{
+ assert.match(main,/autoPlaceMissingHumans:shotMode&&attempt===1/);
+ assert.match(sandbox,/if\(event\.data\.autoPlaceMissingHumans===true\)\{for\(const \[id,spec\] of approvedActors\.entries\(\)\)\{if\(spec\.human&&!placed\.has\(id\)\)placeSceneActor\(id\);\}\}/);
+ assert.match(sandbox,/autoPlaceMissingHumans:event\.data\.autoPlaceMissingHumans/);
+ assert.match(sandbox,/autoPlaceMissingHumans:renderOptions\.autoPlaceMissingHumans===true/);
+});
 test('video actor eligibility is inherited from the original user brief, not shot wording',()=>{
  assert.match(main,/const actorSource=typeof options\.actorPrompt==='string'\?options\.actorPrompt:subject/);
  assert.match(main,/const detected=humanActorForPrompt\(actorSource\),identity=options\.humanIdentity/);
@@ -190,7 +196,7 @@ test('server/schema/authorization errors surface without retry',async()=>{
 });
 test('generated code is passed only to original isolated sandbox and rendered as text',()=>{
  assert.match(main,/renderOptions\.vehicleEntities=\[vehicle\]/);
- assert.match(main,/NavaCanvasCodeSandbox\.render\(code,candidate,renderOptions\)/);
+ assert.match(main,/NavaCanvasCodeSandbox\.render\(code,candidate,\{\.\.\.renderOptions,autoPlaceMissingHumans:shotMode&&attempt===1\}\)/);
  assert.match(main,/codeView\.textContent=code/);
  assert.doesNotMatch(main,/\b(?:eval|new Function)\s*\(|\.innerHTML\s*=|\.srcdoc\s*=/);
  assert.match(main,/catch\(error\)\{clearResult\(\)/);
