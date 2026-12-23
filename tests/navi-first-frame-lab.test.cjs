@@ -74,17 +74,35 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  assert.match(noAnalysis,/موجودی و چیدمان لازم را خودت مستقیماً از شرح همین مرحله تعیین و رسم کن/);
  assert.doesNotMatch(noAnalysis,/تحلیل مصوب/);
 });
-test('missing human placement gets trusted fallback only on the final video-shot retry',()=>{
- assert.match(main,/autoPlaceMissingHumans:shotMode&&attempt===1/);
+test('topic mode never auto-places a human; standalone trusted fallback stays scoped',()=>{
+ assert.match(main,/autoPlaceMissingHumans:!topicOnly&&shotMode&&attempt===1/);
  assert.match(sandbox,/if\(event\.data\.autoPlaceMissingHumans===true\)\{for\(const \[id,spec\] of approvedActors\.entries\(\)\)\{if\(spec\.human&&!placed\.has\(id\)\)placeSceneActor\(id\);\}\}/);
  assert.match(sandbox,/autoPlaceMissingHumans:event\.data\.autoPlaceMissingHumans/);
  assert.match(sandbox,/autoPlaceMissingHumans:renderOptions\.autoPlaceMissingHumans===true/);
 });
-test('video actor eligibility is inherited from the original user brief, not shot wording',()=>{
+test('embedded topic video ignores actor eligibility and inherited identity; standalone detector is retained',()=>{
  assert.match(main,/const actorSource=typeof options\.actorPrompt==='string'\?options\.actorPrompt:subject/);
- assert.match(main,/const detected=humanActorForPrompt\(actorSource\),identity=options\.humanIdentity/);
+ assert.match(main,/const detected=topicOnly\?null:humanActorForPrompt\(actorSource\),identity=topicOnly\?null:options\.humanIdentity/);
  assert.match(main,/const human=identity\?\.id&&identity\.actor\?\{\.\.\.identity\}:detected/);
- assert.match(main,/if\(human\)renderOptions\.humanEntities=\[human\]/);
+ assert.match(main,/if\(topicOnly\)renderOptions\.humanEntities=\[\];else if\(human\)renderOptions\.humanEntities=\[human\]/);
+});
+test('topic planning, drawing, and motion prohibit human figures while preserving the subject',async()=>{
+ const calls=[],inventory='موضوع و سوژه اصلی: اجاق و ماهیتابه؛ آشپز پشت اجاق و تخم‌مرغ روی سطح کار قرار دارد.';
+ const lab=api(async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,status:200,json:async()=>({success:true,reply:inventory})}});
+ await lab.requestSceneInventory(sample,'fixture',true,true);
+ const prompt=initialCanvasInstruction(sample,inventory,false,{human:humanActorForPrompt(sample),vehicle:null},'',true);
+ const motion=lab.motionInstruction(sample,{topicOnly:true});
+ for(const message of [calls[0].message,prompt,motion]){
+  assert.match(message,/قانون قطعی بخش موضوعی ویدئو/);
+  assert.match(message,/هیچ انسان، شخصیت انسانی، چهره، بدن، دست، بازو یا سایهٔ انسانی رسم یا اضافه نکن/);
+  assert.match(message,/ماهیتابه/);
+  assert.doesNotMatch(message,/placeSceneActor\("navi-human-1"\)/);
+ }
+ assert.doesNotMatch(prompt,/سر و بالاتنه آشپز بالای اجاق پیدا باشند/);
+ assert.doesNotMatch(motion,/دست آشپز به تخم‌مرغ خام/);
+ const car=initialCanvasInstruction('مکانیک در حال تعمیر خودرو','',true,null,'',true);
+ assert.match(car,/placeSceneVehicle\("navi-vehicle-1"\)/);
+ assert.doesNotMatch(car,/مکانیک کنار خودرو و رو به محل کار بایستد/);
 });
 test('motion syntax repair is explicit and preserves the locked frame contract',()=>{
  const prompt=api().motionInstruction(sample,{shotMode:true,seconds:4,syntaxError:"Unexpected token '-'"}); 
@@ -196,7 +214,7 @@ test('server/schema/authorization errors surface without retry',async()=>{
 });
 test('generated code is passed only to original isolated sandbox and rendered as text',()=>{
  assert.match(main,/renderOptions\.vehicleEntities=\[vehicle\]/);
- assert.match(main,/NavaCanvasCodeSandbox\.render\(code,candidate,\{\.\.\.renderOptions,autoPlaceMissingHumans:shotMode&&attempt===1\}\)/);
+ assert.match(main,/NavaCanvasCodeSandbox\.render\(code,candidate,\{\.\.\.renderOptions,autoPlaceMissingHumans:!topicOnly&&shotMode&&attempt===1\}\)/);
  assert.match(main,/codeView\.textContent=code/);
  assert.doesNotMatch(main,/\b(?:eval|new Function)\s*\(|\.innerHTML\s*=|\.srcdoc\s*=/);
  assert.match(main,/catch\(error\)\{clearResult\(\)/);
