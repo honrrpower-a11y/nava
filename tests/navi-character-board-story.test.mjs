@@ -72,3 +72,14 @@ test('NAVI story JSON parser accepts fenced JSON and ignores braces inside strin
   assert.deepEqual(parsePlan(fence+'json'+newline+JSON.stringify(plan)+newline+fence),plan);
   assert.throws(()=>parsePlan('not JSON'));
 });
+
+
+test('Character Lab presents a guided two-step workspace and collapses advanced controls',()=>{
+  const actor=html.indexOf('actor-workspace'),story=html.indexOf('story-workspace');
+  assert.ok(actor>=0&&story>actor,'character setup must precede story creation');
+  for(const token of ['<details class="secondary-tools">','<details class="subtools">','<details class="subtools manual-story-tools">','تخته، فرمان و صدا','میانبرها، ظاهر و محیط صحنه','تنظیمات دقیق چهره، پوشش و اندام','افزودن و تنظیم حیوانات','ویرایش دستی و مدیریت صحنه‌ها'])assert.ok(html.includes(token),'missing progressive disclosure section: '+token);
+  assert.match(html,/\.app > \.stage\s*\{[^}]*order:\s*-1/,'preview must be presented before controls on small screens');
+  assert.ok(html.includes('ساخت داستان'),'primary action should use simple language');
+  assert.ok(html.includes('onclick="playStoryScenes()"'),'one-click story playback must remain visible');
+  assert.equal((html.match(/<details\\b/g)||[]).length,(html.match(/<\\/details>/g)||[]).length,'all collapsible groups must be properly closed');
+});
