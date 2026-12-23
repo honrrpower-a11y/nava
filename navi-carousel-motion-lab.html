@@ -427,17 +427,18 @@ async function analyzeContent(provided=null,options={}){
  try{
   await document.fonts.ready;
   const result=provided?validateContent(provided):await requestContent(request);slides=result.slides;
-  let artworkCount=0,symbolCount=0;
+  let artworkCount=0,symbolCount=0;const artworkErrors=[];
   for(let i=0;i<slides.length;i++){
    try{
     setStatus('تحلیل صحنه '+(i+1)+' از '+slides.length+' و رسم نمادهای مرتبط...');
     const built=await window.NavaCarouselArtwork.build(slides[i],getToken(),phase=>{const message='تحلیل صحنه '+(i+1)+' از '+slides.length+' — '+phase+'...';setStatus(message);options.onProgress?.(message)},{topicOnly:embeddedTopic});
     slides[i].artwork=built.canvas;slides[i].visualPlan=built.plan;slides[i].itemArtworks=built.itemArtworks;artworkCount++;symbolCount+=(built.itemArtworks||[]).filter(Boolean).length;
-   }catch(artError){slides[i].artwork=null;slides[i].itemArtworks=[];setStatus('تصویرسازی صحنه '+(i+1)+' ناموفق بود؛ ادامه تحلیل: '+(artError.message||artError),'error')}
+   }catch(artError){const reason=String(artError&&artError.message||artError||'خطای نامشخص');artworkErrors.push({index:i+1,reason});slides[i].artwork=null;slides[i].itemArtworks=[];setStatus('تصویرسازی صحنه '+(i+1)+' ناموفق بود: '+reason,'error');options.onProgress?.('تصویرسازی صحنه '+(i+1)+' ناموفق بود: '+reason)}
   }
   renderAnalysisPreview();
-  if(!artworkCount)throw new Error('هیچ تصویر قابل‌نمایشی از تحلیل NAVI ساخته نشد؛ کاروسل ساخته نشد.');
-  if(options.throwOnError&&artworkCount!==slides.length)throw Error('تصویرسازی بعضی اسلایدها کامل نشد؛ کاروسل ناقص تحویل داده نشد. دوباره تلاش کن.');
+  const artworkFailureSummary=artworkErrors.slice(0,3).map(item=>'اسلاید '+item.index+': '+item.reason).join(' | ');
+  if(!artworkCount)throw new Error('تصویرسازی همه اسلایدها ناموفق بود. علت واقعی: '+(artworkFailureSummary||'موتور تصویرسازی خروجی نداد.')+'؛ کاروسل ناقص ساخته نشد.');
+  if(options.throwOnError&&artworkCount!==slides.length)throw Error('تصویرسازی بعضی اسلایدها کامل نشد. '+artworkFailureSummary+'؛ کاروسل ناقص تحویل داده نشد. دوباره تلاش کن.');
   analysisReady=true;$('buildCarousel').disabled=false;
   setStatus('تحلیل کامل شد: '+artworkCount+' صحنه و '+symbolCount+' نماد آماده بررسی است. اگر خروجی را تأیید می‌کنی، «ساخت کاروسل از همین نمادها» را بزن.','good');
   return result;
