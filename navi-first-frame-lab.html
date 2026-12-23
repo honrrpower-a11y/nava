@@ -307,7 +307,7 @@ async function requestDirectTimeline(brief,options,auth){
  const payload={message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
  if(vision&&/^(?:image\/jpeg|image\/png|image\/webp)$/.test(vision.mimeType)&&typeof vision.data==='string'&&vision.data.length<=1500000)payload.image={mimeType:vision.mimeType,data:vision.data};
  const call=async(repair='')=>{
-  const body=repair?{...payload,message:message+'\nپاسخ قبلی با قرارداد فنی سازگار نبود: '+repair+'\nهمان روایت و تمام مراحل و محتوای آن را حفظ کن و فقط خطای مشخص‌شده را اصلاح کن. برای هر مرحله مدت حرکت باید کمتر یا مساوی مدت نمایش همان مرحله باشد؛ مدت نمایش شامل حرکت و زمان مکث برای دیدن نتیجه و خواندن نوشته است. مجموع مدت نمایش را با مدت صریح درخواستی کاربر برابر نگه دار. فقط قالب زیر را رعایت کن و برای تک‌تک مراحل هر پنج فیلد را صریح بنویس: مدت نمایش | مدت حرکت | اتصال (برش/ادامه) | شرح بصری | نوشته. نمونه: 6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | روغن را گرم کنید. هیچ مرحله یا فیلدی را حذف نکن؛ زمان‌بندی را خودت انتخاب کن.'}:payload;
+  const body=repair?{...payload,message:message+'\nپاسخ قبلی با قرارداد فنی سازگار نبود: '+repair+'\n'+(/روایت یا تصاویر اصلی ناقص‌اند|روایت ویدئو یا مراحل اصلی ناقص‌اند|روایت ویدئو یا مراحل اصلی ناقص‌اند/.test(repair)?'پاسخ قبلی تعداد کافی ردیف معتبر نداشت. این بار حتماً حداقل '+Math.max(1,photoCount)+' ردیف مستقل و کامل تحویل بده؛ اگر عکس ورودی وجود ندارد، حداقل یک مرحلهٔ واقعی از شروع تا نتیجه بس است. اگر عکس ورودی وجود دارد، برای هر عکس دست‌کم یک مرحلهٔ متناظر بساز و همهٔ عکس‌ها را به ترتیب پوشش بده. عنوان، مقدمه، فهرست یا توضیح ننویس؛ هر مرحله را در یک سطر مستقل با پنج فیلد کامل بنویس.':'همان روایت و تمام مراحل و محتوای آن را حفظ کن و فقط خطای مشخص‌شده را اصلاح کن.')+' برای هر مرحله مدت حرکت باید کمتر یا مساوی مدت نمایش همان مرحله باشد؛ مدت نمایش شامل حرکت و زمان مکث برای دیدن نتیجه و خواندن نوشته است. مجموع مدت نمایش را با مدت صریح درخواستی کاربر برابر نگه دار. فقط قالب زیر را رعایت کن و برای تک‌تک مراحل هر پنج فیلد را صریح بنویس: مدت نمایش | مدت حرکت | اتصال (برش/ادامه) | شرح بصری | نوشته. نمونه: 6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | روغن را گرم کنید. هیچ مرحله یا فیلدی را حذف نکن؛ زمان‌بندی را خودت انتخاب کن.'}:payload;
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(body)});
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ روایت NAVI قابل خواندن نیست.');}
   if(response.status===401||response.status===403)throw Error('نشست ورود نوا معتبر نیست؛ دوباره وارد نوا شو.');
@@ -479,8 +479,12 @@ async function generateBaseImage(prompt,onStatus=()=>{},options={}){
  const auth=token();if(!auth)throw Error('نشست ورود نوا معتبر نیست؛ ابتدا وارد حساب شو.');
  const subject=String(prompt||'').trim();if(!subject)throw Error('موضوع تصویر خالی است.');
  const shotMode=options.shotMode===true;
- const detected=humanActorForPrompt(subject),identity=options.humanIdentity;
- const human=detected&&identity?.id===detected.id&&identity.actor?.label===detected.actor?.label?{...detected,actor:identity.actor}:detected,vehicle=vehicleEntityForPrompt(subject),renderOptions={actorLayering:!!(human||vehicle)};
+ const actorSource=typeof options.actorPrompt==='string'?options.actorPrompt:subject;
+ const detected=humanActorForPrompt(actorSource),identity=options.humanIdentity;
+ // Actor eligibility comes from the user's original brief, not an individual
+ // storyboard shot. Once eligible, carry the exact same registered identity
+ // through every independently generated cut, even if its shot text omits the role.
+ const human=identity?.id&&identity.actor?{...identity}:detected,vehicle=vehicleEntityForPrompt(subject),renderOptions={actorLayering:!!(human||vehicle)};
  if(human)renderOptions.humanEntities=[human];if(vehicle)renderOptions.vehicleEntities=[vehicle];
  const actors={human,vehicle};
  onStatus('NAVI در حال تحلیل موضوع و چیدمان تصویر است…');
