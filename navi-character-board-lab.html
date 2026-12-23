@@ -1544,49 +1544,47 @@
     if (!token || !Number.isFinite(expiry) || expiry <= Date.now()) return "";
     return token;
   }
+  async function renderNaviEnvironment(prompt, token) {
+    const description=String(prompt||'').trim();
+    if(!description||description.length>700)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۷۰۰ نویسه باشد.');
+    if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
+    const message = [
+      "فقط محیط پس‌زمینه را طراحی کن. هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش؛ این عناصر جداگانه روی صحنه موجود هستند.",
+      "فقط کد JavaScript مستقیم برای Canvas 2D برگردان. متغیرهای ctx و canvas آماده‌اند؛ ابعاد بوم 800 در 600 است.",
+      "محیط باید قابل تشخیص، کامل و دارای چیدمان فضایی درست باشد؛ از عمق، پرسپکتیو، نور، سایه، منحنی‌های Bézier و گرادیان استفاده کن. چند شکل هندسی ساده کافی نیست.",
+      "همه اجزای اصلی محیط روی زمین، دیوار یا تکیه‌گاه منطقی قرار بگیرند؛ چیزی معلق یا خارج از کادر نباشد. فضای جلوی صحنه برای قرارگیری شخصیت‌ها خالی بماند.",
+      "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن.",
+      "شرح محیط: " + description
+    ].join("\n\n");
+    const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+      body:JSON.stringify({message,page:"graphicDesignPage",canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
+    let data;try{data=await response.json();}catch(_){throw new Error("پاسخ طراحی محیط قابل خواندن نیست.");}
+    if(response.status===401||response.status===403)throw new Error("نشست ورود منقضی شده است.");
+    if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||"طراحی محیط اختصاصی ناموفق بود.");
+    let code=String(data.reply||'').trim();
+    code=code.replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
+    if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error("پاسخ NAVI کد Canvas معتبر نبود.");
+    const scene=document.createElement('canvas');scene.width=800;scene.height=600;
+    await window.NavaCanvasCodeSandbox.render(code,scene);
+    return scene;
+  }
+
   async function generateUserScene() {
-    const prompt = document.getElementById("scenePrompt").value.trim();
-    const status = document.getElementById("statusBar");
-    const button = document.getElementById("sceneBtn");
-    const token = getNavaToken();
-    if (!prompt) { status.textContent = "ابتدا صحنه دلخواهت را توصیف کن."; return; }
-    if (!token) { status.textContent = "برای ساخت صحنه باید دوباره وارد NAVA شوی."; return; }
-    button.disabled = true;
-    status.textContent = "NAVI در حال طراحی محیطی است که توصیف کردی...";
-    try {
-      const message = [
-        "فقط محیط پس‌زمینه را طراحی کن. هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش؛ این عناصر جداگانه روی صحنه موجود هستند.",
-        "فقط کد JavaScript مستقیم برای Canvas 2D برگردان. متغیرهای ctx و canvas آماده‌اند؛ ابعاد بوم 800 در 600 است.",
-        "محیط باید قابل تشخیص، کامل و پرجزئیات باشد؛ از عمق، پرسپکتیو، نور، سایه، منحنی‌های Bézier و گرادیان استفاده کن. چند شکل هندسی ساده کافی نیست.",
-        "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن.",
-        "شرح صحنه کاربر: " + prompt
-      ].join("\n\n");
-      const response = await fetch(API, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-        body: JSON.stringify({ message: message, page: "graphicDesignPage", canvasCode: true, isolatedContext: true, history: [], saveToMemory: false })
-      });
-      const data = await response.json();
-      if (response.status === 401 || response.status === 403) throw new Error("نشست ورود منقضی شده است.");
-      if (!response.ok || !data.success) throw new Error(data.error || data.diagnostic || "تولید صحنه ناموفق بود.");
-      let code = String(data.reply || "").trim();
-      code = code.replace(/^\uFEFF/, "").replace(/^\x60{3}(?:javascript|js)?\s*/i, "").replace(/\s*\x60{3}$/, "").trim();
-      if (!code || code.length > 28000 || /^\s*\{/.test(code)) throw new Error("پاسخ NAVI کد Canvas معتبر نبود.");
-      const scene = document.createElement("canvas");
-      scene.width = 800;
-      scene.height = 600;
-      await window.NavaCanvasCodeSandbox.render(code, scene);
-      state.sceneCanvas = scene;
-      state.scene = "custom";
-      const presetSelect=document.getElementById("scenePreset");
-      if(presetSelect)presetSelect.value="custom";
+    const prompt=document.getElementById("scenePrompt").value.trim();
+    const status=document.getElementById("statusBar");
+    const button=document.getElementById("sceneBtn");
+    const token=getNavaToken();
+    if(!prompt){status.textContent="ابتدا صحنه دلخواهت را توصیف کن.";return;}
+    if(!token){status.textContent="برای ساخت صحنه باید دوباره وارد NAVA شوی.";return;}
+    button.disabled=true;status.textContent="NAVI در حال طراحی محیطی است که توصیف کردی...";
+    try{
+      const scene=await renderNaviEnvironment(prompt,token);
+      state.sceneCanvas=scene;state.scene="custom";
+      const presetSelect=document.getElementById("scenePreset");if(presetSelect)presetSelect.value="custom";
       document.getElementById("scenePresetHint").textContent="پس‌زمینه اختصاصی NAVI فعال است.";
-      status.textContent = "محیط ساخته شد؛ شخصیت متحرک، تخته و صدای نوشتن حفظ شدند.";
-    } catch (error) {
-      status.textContent = "ساخت صحنه انجام نشد: " + (error.message || error);
-    } finally {
-      button.disabled = false;
-    }
+      status.textContent="محیط ساخته شد؛ شخصیت متحرک، تخته و صدای نوشتن حفظ شدند.";
+    }catch(error){status.textContent="ساخت صحنه انجام نشد: "+(error.message||error);}
+    finally{button.disabled=false;}
   }
 
   function wrapLines(text, maxWidth, font) {
@@ -2190,9 +2188,9 @@
       'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
       'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
-      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","shirtColor":"#287b72","pantsColor":"#263449","hairStyle":"short","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
+      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق پس‌زمینه فقط وقتی environment برابر custom است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","shirtColor":"#287b72","pantsColor":"#263449","hairStyle":"short","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
       'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
-      'environment فقط یکی از این‌ها باشد: '+allowedEnvironments.join(', ')+'. برای آشپزی، آشپز یا گفت‌وگوی آشپزها حتماً kitchen را انتخاب کن؛ برای کشاورزی farm، برای کوهنوردی mountain، برای آموزش classroom یا studio و برای طبیعت forest یا meadow را انتخاب کن.',
+      'برای محیط از یکی از presetهای آماده '+allowedEnvironments.join(', ')+' استفاده کن، اگر واقعاً با درخواست کاربر منطبق است. اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار و environmentPrompt را با شرح دقیق پس‌زمینه، اجزای اصلی، چیدمان، نور و عمق پر کن. environmentPrompt فقط محیط را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته را. برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن که با درخواست دقیق کاربر سازگار باشند؛ در غیر این صورت custom بساز.',
       'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. pose انسان فقط stand, walk, run, jump, sit, lie, sleep, wave و حیوان فقط stand, walk, run, jump. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
       'اگر ارائه آموزشی است، boardText را برای نکته یا تیتر همان صحنه پر کن و شخصیت را در حالت اشاره یا توضیح قرار بده. اگر طنز/گفت‌وگو است تخته را لازم نیست پر کنی. متن تخته حداکثر 90 نویسه و dialogue حداکثر 360 نویسه باشد.',
@@ -2210,8 +2208,8 @@
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
       const plan=parseNaviAutoStoryPlan(data.reply);
-      if(!allowedEnvironments.includes(plan.environment)||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، محیط یا صحنه‌های نقشه NAVI معتبر نیست.');
-      const actorSpecs=plan.actors.map((actor,index)=>{
+      if(!(allowedEnvironments.includes(plan.environment)||plan.environment==='custom')||(plan.environment==='custom'&&(typeof plan.environmentPrompt!=='string'||!plan.environmentPrompt.trim()||plan.environmentPrompt.length>700))||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، شرح محیط یا ساختار نقشه NAVI معتبر نیست.');
+      let customEnvironmentCanvas=null,customEnvironmentData=null;\n      if(plan.environment==='custom'){\n        status.textContent='NAVI محیط اختصاصی را طراحی می‌کند؛ سپس شخصیت‌ها و داستان را می‌چیند...';\n        customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token);\n        try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست.');}\n      }\n      const actorSpecs=plan.actors.map((actor,index)=>{
         if(!actor||!allowedTypes.includes(actor.type)||typeof actor.label!=='string'||!actor.label.trim()||actor.label.length>32||
           !Number.isFinite(actor.x)||actor.x<100||actor.x>700||!Number.isFinite(actor.y)||actor.y<430||actor.y>520||
           !/^#[0-9a-f]{6}$/i.test(actor.shirtColor||'')||!/^#[0-9a-f]{6}$/i.test(actor.pantsColor||''))throw new Error('مشخصات شخصیت شماره '+(index+1)+' معتبر نیست.');
@@ -2264,12 +2262,12 @@
         if(!applied.ok||applied.applied!==ids.length)throw new Error('حرکت صحنه '+(index+1)+' کامل اعمال نشد.');
         generated.push({name:scene.title.trim(),duration:scene.duration,dialogue:scene.dialogue.trim(),snapshot:{
           schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),
-          environment:{scene:plan.environment,customBackground:null,boardVisible:plan.boardVisible!==false,
+          environment:{scene:plan.environment,customBackground:customEnvironmentData,boardVisible:plan.boardVisible!==false,
             boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}
         }});
       }
       if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌ها پس از طراحی داستان ناموفق بود.');
-      setScenePreset(plan.environment);setBoardVisible(plan.boardVisible===false?'off':'on');
+      if(plan.environment==='custom'){state.scene='custom';state.sceneCanvas=customEnvironmentCanvas;const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value='custom';document.getElementById('scenePresetHint').textContent='پس‌زمینه اختصاصی NAVI فعال است.';}else{setScenePreset(plan.environment);}\n      setBoardVisible(plan.boardVisible===false?'off':'on');
       state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
       storyScenes.splice(0,storyScenes.length,...generated);storyPlaybackIndex=0;renderStoryScenes();
       const firstDialogue=document.getElementById('speechTextInput');if(firstDialogue)firstDialogue.value=generated[0]?.dialogue||'';
