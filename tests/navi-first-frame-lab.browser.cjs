@@ -75,7 +75,8 @@ async function main(){
   assert.equal(good.href,'data:image/png;base64,');assert.equal(good.code,raw);
   assert.equal(good.requests.length,2);const analysis=good.requests[0].body,b=good.requests[1].body;
   assert.equal(analysis.canvasCode,false);assert.ok(analysis.message.includes('PRE-DRAWING VISUAL INVENTORY'));
-  assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(b.message.includes('تحلیل مصوب موجودی و چیدمان NAVI را دقیقاً اجرا کن'));assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
+  assert.equal(b.canvasCode,true);assert.equal(b.canvasLayer,false);assert.equal(b.page,'graphicDesignPage');assert.ok(b.message.includes('تحلیل مصوب موجودی و چیدمان NAVI را دقیقاً اجرا کن'));
+  assert.ok(b.message.includes('قرارداد فضایی عمومی')&&b.message.includes('تکیه‌گاهش')&&b.message.includes('پرسپکتیو'));assert.ok(!b.graphicDesignPlan&&!b.images&&!b.schema);assert.ok(!JSON.stringify(b).includes('fixture'));assert.equal(good.frames,0);
   for(const [id,color] of shapes.filter(([id])=>!['background','counter','chef'].includes(id))){const rgb=color.match(/[0-9a-f]{2}/g).map(v=>parseInt(v,16));assert.deepEqual(good.pixels[id],[...rgb,255],id)}
   for(const [reply,expected,prompt,expectedCalls] of [
    [JSON.stringify({schema:'nava.visual.scene-plan.v1'}),/کد مستقیم/,undefined,2],
@@ -112,6 +113,7 @@ async function main(){
   assert.ok(moved.good&&moved.visible,JSON.stringify(moved)+' '+errors.join('; '));
   assert.ok(moved.same&&moved.downloadSame&&moved.baseVisible);assert.equal(moved.frames,0);assert.equal(moved.code,motionRaw);assert.equal(moved.max,24);
   assert.equal(moved.requests.length,1);assert.ok(moved.requests[0].body.canvasCode&&!moved.requests[0].body.image&&moved.requests[0].body.message.includes(raw));
+  assert.ok(moved.requests[0].body.message.includes('قرارداد حرکت عمومی')&&moved.requests[0].body.message.includes('مبدأ')&&moved.requests[0].body.message.includes('مقصد'));
   assert.deepEqual(moved.first.egg,[238,255,0,255]);assert.deepEqual(moved.last.moved,[238,255,0,255]);assert.deepEqual(moved.last.egg,[237,233,223,255]);
   for(const name of ['chef','oil','stove'])assert.deepEqual(moved.last[name],moved.first[name],name);
   for(const [reply,expected] of [
