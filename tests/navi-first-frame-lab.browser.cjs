@@ -117,7 +117,7 @@ async function main(){
     seek.value=seek.max;seek.dispatchEvent(new Event('input'));last={egg:pixel(125,470),moved:pixel(440,470),chef:pixel(500,240),oil:pixel(250,420),stove:pixel(520,725)};}
    return {good:document.querySelector('#motionStatus').classList.contains('good'),status:document.querySelector('#motionStatus').textContent,visible:!result.hidden,first,last,same:document.querySelector('#storyboardBasePreview').src===window.fixtureBase,downloadSame:document.querySelector('#downloadInitialFrame').href===window.fixtureBase,baseVisible:!document.querySelector('#storyboardBasePreview').hidden,requests:window.requests,frames:document.querySelectorAll('iframe[sandbox]').length,code:document.querySelector('#motionCode').textContent,max:Number(seek.max)}})()`);
   };
-  const motionSyntaxRetry=await runMotion(["ctx.fillStyle = -;",motionRaw]);
+  const motionSyntaxRetry=await runMotion(["const t=progress; ctx.fillStyle = -;",motionRaw]);
   assert.ok(motionSyntaxRetry.good&&motionSyntaxRetry.visible&&motionSyntaxRetry.same,JSON.stringify(motionSyntaxRetry));
   assert.equal(motionSyntaxRetry.requests.length,2);
   assert.match(motionSyntaxRetry.requests[1].body.message,/کد JavaScript حرکت قبلی در parser رد شد/);
