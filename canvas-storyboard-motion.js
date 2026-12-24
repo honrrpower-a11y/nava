@@ -391,15 +391,11 @@ function drawEnvironmentAtmosphere(ctx,base,t,drift){
  const night=profile.night;
  if(night){
   ctx.fillStyle='rgba(5,12,29,.48)';ctx.fillRect(0,0,SIZE,SIZE);
-  const glow=ctx.createRadialGradient(790,135,8,790,135,270);
-  glow.addColorStop(0,'rgba(148,163,184,.16)');glow.addColorStop(1,'rgba(148,163,184,0)');
-  ctx.fillStyle=glow;ctx.fillRect(500,0,500,430);
+  if(typeof ctx.createRadialGradient==='function'){const glow=ctx.createRadialGradient(790,135,8,790,135,270);glow.addColorStop(0,'rgba(148,163,184,.16)');glow.addColorStop(1,'rgba(148,163,184,0)');ctx.fillStyle=glow;ctx.fillRect(500,0,500,430);}
   ctx.fillStyle='rgba(226,232,240,.78)';
   [[90,92,1.3],[190,155,1],[330,75,1.5],[470,128,1],[640,62,1.2],[865,220,1.1],[930,90,1.4],[750,300,.9],[255,280,.8]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()});
  }else{
-  const glow=ctx.createRadialGradient(810,120,5,810,120,260);
-  glow.addColorStop(0,'rgba(255,232,163,.22)');glow.addColorStop(1,'rgba(255,232,163,0)');
-  ctx.fillStyle=glow;ctx.fillRect(550,0,450,400);
+  if(typeof ctx.createRadialGradient==='function'){const glow=ctx.createRadialGradient(810,120,5,810,120,260);glow.addColorStop(0,'rgba(255,232,163,.22)');glow.addColorStop(1,'rgba(255,232,163,0)');ctx.fillStyle=glow;ctx.fillRect(550,0,450,400);}
  }
  const vehicles=profile.vehicles||[];
  if(!vehicles.length)return;
@@ -426,9 +422,7 @@ function drawEnvironmentAtmosphere(ctx,base,t,drift){
    }
   }
   if(night){
-   const head=ctx.createRadialGradient(cx+p.width*.42,roadY-12,2,cx+p.width*.42,roadY-12,95);
-   head.addColorStop(0,'rgba(253,230,138,.26)');head.addColorStop(1,'rgba(253,230,138,0)');
-   ctx.fillStyle=head;ctx.fillRect(cx-10,roadY-110,150,130);
+   if(typeof ctx.createRadialGradient==='function'){const head=ctx.createRadialGradient(cx+p.width*.42,roadY-12,2,cx+p.width*.42,roadY-12,95);head.addColorStop(0,'rgba(253,230,138,.26)');head.addColorStop(1,'rgba(253,230,138,0)');ctx.fillStyle=head;ctx.fillRect(cx-10,roadY-110,150,130);}
   }
   ctx.restore();
  });
