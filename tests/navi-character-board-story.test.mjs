@@ -331,3 +331,9 @@ test('automatic stories can draw every animal species supported by the stage ren
   }
   assert.ok(script.includes('برای حیوانات، گونه دقیق را'),'NAVI must be instructed to preserve the requested animal species');
 });
+
+
+test('automatic story accepts flight for birds and gives animals a balanced relative scale',()=>{
+  assert.ok(html.includes("['eagle','bird'].includes(actor.type)?['stand','walk','run','jump','fly']"),'eagle and bird flight must pass scene validation');
+  assert.ok(html.includes("scale:isAnimal?1.8:1.65"),'animals must receive a modest scale correction relative to humans');
+});
