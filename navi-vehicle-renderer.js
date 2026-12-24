@@ -52,7 +52,7 @@
   const paint=a.vehicleColor||a.vehiclePaint||'#e11d48',dark=color(paint,-.34),light=color(paint,.24);
   if(type==='car'){
    // Wheels and chassis first; the driver remains visible through the glass.
-   wheel(-91,-25,27,wheelAngle,false);wheel(91,-25,27,wheelAngle,false);
+   wheel(ctx,-91,-25,27,wheelAngle,false);wheel(ctx,91,-25,27,wheelAngle,false);
    ctx.fillStyle='#263445';ctx.beginPath();ctx.moveTo(-137,-31);ctx.lineTo(-128,-66);ctx.quadraticCurveTo(-119,-78,-86,-80);ctx.lineTo(-57,-156);ctx.quadraticCurveTo(-49,-169,-28,-169);ctx.lineTo(57,-169);ctx.quadraticCurveTo(75,-143,88,-121);ctx.lineTo(117,-76);ctx.quadraticCurveTo(137,-70,141,-48);ctx.lineTo(138,-29);ctx.closePath();ctx.fill();
    ctx.fillStyle=paint;ctx.beginPath();ctx.moveTo(-136,-34);ctx.lineTo(-129,-65);ctx.quadraticCurveTo(-121,-76,-88,-78);ctx.lineTo(-58,-154);ctx.quadraticCurveTo(-50,-162,-29,-162);ctx.lineTo(55,-162);ctx.quadraticCurveTo(73,-137,85,-117);ctx.lineTo(116,-75);ctx.quadraticCurveTo(137,-69,140,-48);ctx.lineTo(137,-30);ctx.closePath();ctx.fill();
    ctx.strokeStyle=light;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-117,-65);ctx.lineTo(119,-65);ctx.stroke();
@@ -69,7 +69,7 @@
    const pose=anchors({x:-6,y:-72},{left:{x:45,y:-116},right:{x:62,y:-110}},{left:{x:27,y:-24},right:{x:65,y:-24}});ctx.restore();return pose;
   }
   if(type==='motorcycle'){
-   wheel(-55,-25,25,wheelAngle,false);wheel(57,-25,25,wheelAngle,false);
+   wheel(ctx,-55,-25,25,wheelAngle,false);wheel(ctx,57,-25,25,wheelAngle,false);
    ctx.strokeStyle='#64748b';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-76,-18);ctx.lineTo(-16,-28);ctx.lineTo(54,-22);ctx.stroke();
    ctx.fillStyle=paint;ctx.beginPath();ctx.moveTo(-53,-55);ctx.lineTo(-10,-52);ctx.quadraticCurveTo(24,-74,49,-58);ctx.lineTo(37,-30);ctx.lineTo(-31,-29);ctx.closePath();ctx.fill();
    ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(-33,-68);ctx.quadraticCurveTo(-4,-82,28,-67);ctx.lineTo(35,-57);ctx.lineTo(-35,-56);ctx.closePath();ctx.fill();
@@ -81,7 +81,7 @@
    const pose=anchors({x:-13,y:-82},{left:{x:67,y:-116},right:{x:79,y:-113}},{left:{x:-25,y:-25},right:{x:-10,y:-25}});ctx.restore();return pose;
   }
   if(type==='bicycle'){
-   wheel(-58,-27,28,wheelAngle,true);wheel(61,-27,28,wheelAngle,true);
+   wheel(ctx,-58,-27,28,wheelAngle,true);wheel(ctx,61,-27,28,wheelAngle,true);
    const crank={x:-3,y:-28},seat={x:-24,y:-82},stem={x:36,y:-78};
    ctx.strokeStyle=paint;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
    ctx.moveTo(-58,-27);ctx.lineTo(crank.x,crank.y);ctx.lineTo(stem.x,stem.y);ctx.lineTo(seat.x,seat.y);ctx.lineTo(-58,-27);
@@ -99,7 +99,7 @@
    ctx.restore();return result;
   }
   // Standing scooter: both feet stay on the deck; the knees flex with suspension.
-  wheel(-38,-12,12,wheelAngle,false);wheel(39,-12,12,wheelAngle,false);
+  wheel(ctx,-38,-12,12,wheelAngle,false);wheel(ctx,39,-12,12,wheelAngle,false);
   ctx.fillStyle='#1e293b';ctx.beginPath();ctx.roundRect(-52,-22,105,8,4);ctx.fill();
   ctx.strokeStyle=paint;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(39,-18);ctx.lineTo(38,-153);ctx.stroke();
   ctx.strokeStyle='#0f172a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(20,-153);ctx.lineTo(56,-153);ctx.stroke();
