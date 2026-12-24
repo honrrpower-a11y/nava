@@ -839,6 +839,7 @@
     shirtColor: '#0284c7',
     scene: 'studio',
     sceneCanvas: null,
+    sceneForegroundCanvas: null,
     vehicleVisible: false,
     vehicleCount: 1,
     vehicleSpecs: [],
@@ -1317,6 +1318,7 @@
   function setScenePreset(scene) {
     state.scene = scene;
     state.sceneCanvas = null;
+    state.sceneForegroundCanvas = null;
     const select=document.getElementById('scenePreset');
     if(select)select.value=scene;
     const labels={park:'پارک',forest:'جنگل',mountain:'کوهستان',farm:'مزرعه',meadow:'دشت و چمنزار',mechanic:'تعمیرگاه مکانیکی',street:'خیابان',alley:'کوچه',clinic:'مطب',kitchen:'آشپزخانه',studio:'استودیو',classroom:'کلاس درس'};
@@ -2732,6 +2734,8 @@
       else drawHuman(t, dt, penTip);
     }
     characterStage.draw(t, dt, composition.human);
+    // Composite NAVI-generated vehicle parts after actors to create correct depth.
+    if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0,canvas.width,canvas.height);
     // Character actors are rendered separately above NAVI's complete scene artwork.
 
     requestAnimationFrame(loop);
