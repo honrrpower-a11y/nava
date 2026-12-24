@@ -2680,6 +2680,110 @@
     }finally{button.disabled=false;}
   }
 
+  async function parseNaviStoryPlan(raw){
+    const source=extractNaviStoryCode(raw);
+    const probe=document.createElement('canvas');probe.width=32;probe.height=32;
+    const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true});
+    const plan=captured?.result;
+    if(!plan||typeof plan!=='object'||Array.isArray(plan)||plan.schema!=='nava.character.story-plan.v1')throw new Error('برنامه Canvas داستان تعاملی ساختار معتبری برنگرداند.');
+    return plan;
+  }
+
+  async function generateStoryWithNavi(){
+    const prompt=document.getElementById('storyPromptInput').value.trim();
+    const status=document.getElementById('storySceneStatus');
+    const button=document.getElementById('generateStoryWithNavi');
+    const token=getNavaToken();
+    if(!prompt){status.textContent='ابتدا شرح کوتاه داستان را بنویس.';return;}
+    if(!token){status.textContent='نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.';return;}
+    const base=characterStage.snapshot();
+    if(!base||!Array.isArray(base.actors)||!base.actors.length){status.textContent='برای کارگردانی داستان، ابتدا دست‌کم یک شخصیت انسانی یا حیوانی اضافه کن.';return;}
+    const cast=base.actors.map(actor=>({
+      id:actor.id,label:String(actor.label||'شخصیت').slice(0,40),kind:actor.kind,
+      species:actor.species||null,pose:actor.pose||'stand',x:Math.round(actor.x),y:Math.round(actor.y),
+      gender:actor.gender||actor.character?.gender||null,profile:actor.profile||null,
+      role:actor.character?.role||actor.character?.preset||null
+    }));
+    const poseRule='انسان: stand, walk, run, jump, sit, ride, drive, push, lie, sleep, wave. حیوان: stand, walk, run, jump.';
+    const message=[
+      'تو کارگردان صحنه‌های یک داستان برای استودیوی کاراکتر و تخته NAVI هستی.',
+      'فقط کد JavaScript قابل اجرا برگردان؛ بدون Markdown، JSON خام یا توضیح بیرون کد. کد در sandbox ایزوله اجرا می‌شود و در پایان شیء داستان را return می‌کند.',
+      "الگوی JavaScript: return { schema: 'nava.character.story-plan.v1', scenes: [{ id: 'scene-1', title: '...', duration: 4, actors: [{ id: 1, pose: 'stand', mood: 'focused', talking: false, armTargets: { left: { x: 300, y: 330 }, right: { x: 420, y: 330 } } }], boardText: '...' }] };"
+      'سه تا پنج صحنه به ترتیب داستان بساز. برای هر صحنه تمام شناسه‌های بازیگران فهرست‌شده را دقیقاً یک‌بار در actors بیاور؛ هیچ شناسه‌ای نساز، حذف یا عوض نکن.',
+      'محیط، پس‌زمینه، جای پا، اندازه، لباس، چهره، جنسیت، گونه و هویت شخصیت‌ها قفل هستند و نباید تغییر کنند. فقط pose، mood، talking و در صورت نیاز armTargets تغییر می‌کنند.',
+      'مختصات armTargets مختصات مطلق Canvas در محدوده x=0..800 و y=0..600 هستند. فقط برای انسان بنویس. هر دو دست را مشخص کن و حرکت را طبیعی، متصل به شانه و نزدیک ابزار مورد استفاده نگه دار؛ اگر حرکت دست لازم نیست armTargets را حذف کن.',
+      'poseها فقط از این فهرست انتخاب شوند: '+poseRule,
+      'مدت هر صحنه عددی بین 2 تا 10 ثانیه باشد. boardText کوتاه و اختیاری، حداکثر 120 نویسه باشد؛ اگر متن لازم نیست رشته خالی بده.',
+      'هیچ actor، حیوان، شیء، محیط یا تصویر تازه‌ای اضافه نکن. یک پیش‌نمایش Canvas 2D ساده از قاب داستان روی ctx رسم کن و سپس شیء داستان را return کن. از HTML، SVG، URL، شبکه یا سرویس خارجی استفاده نکن.',
+      'بازیگران فعلی به صورت JavaScript: const currentCast = '+toNaviJsLiteral(cast)+';',
+      'شرح داستان کاربر: '+prompt.slice(0,700)
+    ].join('\n\n');
+    // Stop any old timeline before replacing its scene array.
+    stopStoryPlayback(false);storyPlaybackIndex=0;
+    button.disabled=true;status.textContent='NAVI در حال ساخت داستان تازه روی شخصیت‌ها و محیط فعلی است...';
+    try{
+      const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+      let data;try{data=await response.json();}catch(_){throw new Error('پاسخ NAVI قابل خواندن نیست.');}
+      if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
+      if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را کارگردانی کند.').slice(0,360));
+      const plan=await parseNaviStoryPlan(data.reply);
+      if(plan.schema!=='nava.character.story-plan.v1'||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('نقشه داستان باید سه تا پنج صحنه با schema معتبر داشته باشد.');
+      const known=new Map(base.actors.map(actor=>[actor.id,actor]));
+      const generated=[];
+      const baseEnvironment={scene:state.scene||'studio',customBackground:null,boardVisible:boardInteraction.visible,boardText:state.boardText||document.getElementById('boardInput').value||''};
+      if(state.scene==='custom'&&state.sceneCanvas){try{baseEnvironment.customBackground=state.sceneCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه فعلی قابل ذخیره‌سازی نیست.');}}
+      if(state.scene==='custom'&&state.sceneForegroundCanvas){try{baseEnvironment.customForeground=state.sceneForegroundCanvas.toDataURL('image/png');}catch(_){throw new Error('لایه جلویی فعلی قابل ذخیره‌سازی نیست.');}}
+      for(let index=0;index<plan.scenes.length;index++){
+        const scene=plan.scenes[index];
+        if(!scene||typeof scene.title!=='string'||!scene.title.trim()||scene.title.length>64||!Number.isFinite(scene.duration)||scene.duration<2||scene.duration>10||!Array.isArray(scene.actors)||scene.actors.length!==base.actors.length)throw new Error('اطلاعات یکی از صحنه‌ها یا مدت آن معتبر نیست.');
+        const seen=new Set(),deltas=[];
+        for(const item of scene.actors){
+          if(!item||!Number.isInteger(item.id)||!known.has(item.id)||seen.has(item.id))throw new Error('شناسه بازیگر در نقشه داستان ناشناخته یا تکراری است.');
+          seen.add(item.id);const actor=known.get(item.id);
+          const poses=actor.kind==='animal'?['stand','walk','run','jump']:['stand','walk','run','jump','sit','ride','drive','push','lie','sleep','wave'];
+          if(!poses.includes(item.pose))throw new Error('حرکت انتخاب‌شده برای '+actor.label+' پشتیبانی نمی‌شود.');
+          const patch={pose:item.pose};
+          if(typeof item.mood==='string'&&item.mood.length<=32)patch.mood=item.mood;
+          if(typeof item.talking==='boolean'&&actor.kind==='human')patch.talking=item.talking;
+          if(item.armTargets!==undefined){
+            if(actor.kind!=='human'||!item.armTargets||typeof item.armTargets!=='object')throw new Error('هدف دست فقط برای شخصیت انسانی مجاز است.');
+            const hands={};
+            for(const side of ['left','right']){
+              const point=item.armTargets[side];
+              if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>800||point.y<0||point.y>600)throw new Error('مختصات دست در یکی از صحنه‌ها خارج از محدوده است.');
+              hands[side]={x:point.x,y:point.y};
+            }
+            patch.armTargets=hands;
+          }
+          deltas.push({id:item.id,state:patch});
+        }
+        if(seen.size!==known.size)throw new Error('همه بازیگران باید در هر صحنه حفظ شوند.');
+        if(!characterStage.restore(base))throw new Error('بازیابی وضعیت پایه شخصیت‌ها ممکن نشد.');
+        const applied=characterStage.applyScene({schema:'nava.character.scene.v1',actors:deltas});
+        if(!applied.ok||applied.applied!==base.actors.length)throw new Error('اعمال حرکت صحنه '+(index+1)+' کامل نبود.');
+        const stageSnapshot=characterStage.snapshot();
+        const sceneBoardText=typeof scene.boardText==='string'?scene.boardText.slice(0,120):baseEnvironment.boardText;
+        if(scene.timeOfDay!==undefined&&!['day','dawn','sunset','night'].includes(scene.timeOfDay))throw new Error('زمان نورپردازی صحنه '+(index+1)+' معتبر نیست.');
+        if(scene.travelMotion!==undefined&&!['moving','still'].includes(scene.travelMotion))throw new Error('وضعیت حرکت وسیله در صحنه '+(index+1)+' معتبر نیست.');
+        const sceneTimeOfDay=scene.timeOfDay||'day';
+        const sceneHasRider=scene.actors.some(item=>['drive','ride'].includes(item.pose));
+        const sceneTravelMotion=scene.travelMotion==='still'?false:(scene.travelMotion==='moving'||sceneHasRider);
+        generated.push({name:scene.title.trim(),duration:scene.duration,snapshot:{
+          schema:'nava.character.story-scene.v1',stage:stageSnapshot,
+          environment:{...baseEnvironment,timeOfDay:sceneTimeOfDay,travelMotion:sceneTravelMotion,boardText:sceneBoardText}
+        }});
+      }
+      if(!characterStage.restore(base))throw new Error('بازگردانی شخصیت‌ها پس از ساخت داستان ناموفق بود.');
+      storyScenes.splice(0,storyScenes.length,...generated);
+      renderStoryScenes();
+      status.textContent='NAVI '+generated.length+' صحنه ساخت؛ هویت شخصیت‌ها و محیط ثابت ماند. برای دیدن نتیجه، پخش داستان را بزن.';
+    }catch(error){
+      characterStage.restore(base);
+      status.textContent='ساخت خودکار داستان انجام نشد: '+(error?.message||'خطای نامشخص')+'؛ صحنه‌های قبلی حفظ شدند.';
+    }finally{button.disabled=false;}
+  }
+
   function saveStoryScene(){
     stopStoryPlayback(false);
     const name=(document.getElementById('storySceneName').value||'').trim()||('صحنه '+(storyScenes.length+1));
