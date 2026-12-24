@@ -253,7 +253,9 @@ test('automatic stories preserve per-scene day/night lighting and travel motion'
     "drawTravelMotion(t,state.frameDelta||0)",
     "timeOfDay:state.timeOfDay||'day'",
     "travelMotion:!!state.travelMotion",
-    "state.timeOfDay=['day','dawn','sunset','night'].includes(environment.timeOfDay)",
+    "function transitionStoryLighting(mode,duration=3)",
+    "const eased=progress*progress*(3-2*progress)",
+    "transitionStoryLighting(['day','dawn','sunset','night'].includes(environment.timeOfDay)?environment.timeOfDay:'day',scene.duration||3)",
     "sceneTimeOfDay=scene.timeOfDay||'day'",
     "sceneTravelMotion=scene.travelMotion==='still'?false:(scene.travelMotion==='moving'||sceneHasRider)"
   ])assert.ok(html.includes(token),'missing lighting or travel-motion integration: '+token);
