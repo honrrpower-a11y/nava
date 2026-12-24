@@ -64,7 +64,7 @@ test('character stage uses the shared vehicle renderer and vehicle-specific inve
   assert.match(stage,/NavaVehicleRenderer\.drawBack/);
   assert.match(stage,/NavaVehicleRenderer\.drawFront/);
   assert.match(stage,/solveVehicleJoint/);
-  assert.match(stage,/vehicleAnchors\?\.hands/);
+  assert.match(stage,/vehicleAnchors\?\.hands\|\|a\.armTargets/);
   assert.match(board,/<script src="navi-vehicle-renderer\.js"><\/script>/);
   assert.match(board,/timeOfDay:state\.timeOfDay/);
   assert.match(board,/id="actorVehicle"/);
