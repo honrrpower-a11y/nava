@@ -31,7 +31,20 @@ test('missing actor placement fallback inserts only missing IDs before the final
  assert.throws(()=>ensure(code,4,[]),/تعداد/);
 });
 
-test('sandbox auto-registers missing story actor layers during isolated plan capture and fills missing approved actor layers during final render',()=>{\n const fs=require('node:fs');\n const source=fs.readFileSync(require.resolve('../canvas-code-sandbox.js'),'utf8');\n assert.match(source,/autoPlaceMissingActors===true/);\n assert.match(source,/const storyActors=Array\.isArray\(drawResult\?\.actors\)\?drawResult\.actors:\[\]/);\n assert.match(source,/for\(let index=0;index<storyActors\.length;index\+\+\)/);\n assert.match(source,/if\(spec\.vehicle\)placeSceneVehicle\(id\);else placeSceneActor\(id\)/);\n assert.match(source,/autoPlaceMissingActors:event\.data\.autoPlaceMissingActors===true/);\n const board=fs.readFileSync(require.resolve('../navi-character-board-lab.html'),'utf8');\n assert.match(board,/captureResult:true,actorLayering:true,autoPlaceMissingActors:true/);\n assert.match(board,/outputLayer:'scene',allowSparse:false,autoPlaceMissingActors:true/);\n});\n\ntest('animal renderer bundle includes its lexical helpers and can be evaluated', () => {
+test('sandbox auto-registers missing story actor layers during isolated plan capture and fills missing approved actor layers during final render',()=>{
+ const fs=require('node:fs');
+ const source=fs.readFileSync(require.resolve('../canvas-code-sandbox.js'),'utf8');
+ assert.match(source,/autoPlaceMissingActors===true/);
+ assert.match(source,/const storyActors=Array\.isArray\(drawResult\?\.actors\)\?drawResult\.actors:\[\]/);
+ assert.match(source,/for\(let index=0;index<storyActors\.length;index\+\+\)/);
+ assert.match(source,/if\(spec\.vehicle\)placeSceneVehicle\(id\);else placeSceneActor\(id\)/);
+ assert.match(source,/autoPlaceMissingActors:event\.data\.autoPlaceMissingActors===true/);
+ const board=fs.readFileSync(require.resolve('../navi-character-board-lab.html'),'utf8');
+ assert.match(board,/captureResult:true,actorLayering:true,autoPlaceMissingActors:true/);
+ assert.match(board,/outputLayer:'scene',allowSparse:false,autoPlaceMissingActors:true/);
+});
+
+test('animal renderer bundle includes its lexical helpers and can be evaluated', () => {
   const bundle = window.NavaAnimalFigureRendererBundle;
   assert.equal(typeof bundle, 'string');
   assert.match(bundle, /function drawTail/);
