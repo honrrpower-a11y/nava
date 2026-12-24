@@ -136,7 +136,11 @@ test('vehicle drivers are composited inside the cabin with a NAVI-generated fore
   assert.ok(script.includes('customForegroundData'));
   assert.ok(script.includes('customForeground:customForegroundData'));
   assert.ok(script.includes('state.sceneForegroundCanvas=customForegroundCanvas'));
-  assert.ok(script.includes('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas'));
+  assert.ok(script.includes('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas)'));
+  assert.ok(script.includes("outputLayer:'foreground'"));
+  assert.ok(script.includes('actorLayering:true,humanEntities,animalEntities,outputLayer'));
+  assert.ok(sandboxSource.includes('foregroundOnly=event.data.outputLayer===\"foreground\"'));
+  assert.ok(sandboxSource.includes('layer.kind===\"foreground\"'));
   assert.ok(script.includes('customForeground'));
   const drawAt=script.indexOf('characterStage.draw(t, dt, composition.human)');
   const overlayAt=script.indexOf('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas)',drawAt);
