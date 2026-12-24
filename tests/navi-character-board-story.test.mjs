@@ -295,6 +295,8 @@ test('automatic NAVI stories use executable JavaScript and the isolated Canvas s
   const renderBody=script.slice(renderStart,renderEnd);
   assert.ok(renderBody.includes("let code=String(codeOverride||'').trim()"));
   assert.ok(renderBody.includes('if(!code){'),'the original Canvas program must be reused instead of requesting a second generated scene');
+  assert.ok(renderBody.includes('const actorBox=(actor,width,height)=>'),'sandbox actor occlusion boxes must follow NAVI actor coordinates');
+  assert.ok(renderBody.includes('box:actorBox(actor,230,450)'));
   assert.ok(sandboxSource.includes('sanitizeStoryResult'),'returned story data must be bounded and sanitized in the worker');
   assert.ok(sandboxSource.includes('captureResult:event.data.captureResult'));
   assert.ok(sandboxSource.includes('frame.setAttribute(\'sandbox\',\'allow-scripts\')'));
