@@ -70,7 +70,8 @@ test('NAVI owns all requested scene assets and generic spatial relationships',()
   assert.ok(render.includes('الگوی خودروی سواری را به تانک، اسکوتر'));
   const as=script.indexOf('async function generateFullStoryWithNavi('),ae=script.indexOf('async function generateStoryWithNavi()',as);
   const auto=script.slice(as,ae);
-  assert.ok(auto.includes('interaction:actor.interaction||null'));
+  assert.ok(auto.includes('const actorLayout=plan.actors.map((actor,index)=>'));
+  assert.ok(auto.includes('interaction:actor.interaction||null')||auto.includes('...actor'),'actor interaction data must be preserved in the shared layout');
   assert.ok(auto.includes('NAVI باید پیش از ترسیم'));
   assert.ok(auto.includes('interaction.target'));
   assert.ok(auto.includes('برای pose=ride یا pose=drive، profile باید left یا right باشد'));
