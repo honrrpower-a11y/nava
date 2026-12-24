@@ -2475,12 +2475,13 @@
   async function requestNaviCanvasRuntimeRepair(raw,error,phase,knownPlan,token){
     const source=extractNaviStoryCode(raw);
     const diagnostic=String(error?.message||error).slice(0,700);
+    const missingProperty=diagnostic.match(/Cannot read (?:properties|property) of undefined \\(reading ['"]([^'"]+)['"]\\)/i)?.[1]||'ویژگی نامشخص';
     const message=[
       'تو ترمیم‌کننده اجرایی کد Canvas داستان NAVI هستی. اجرای برنامه در sandbox با خطای واقعی JavaScript متوقف شده است؛ کد را بررسی و اصلاح کن.',
       'مرحله خطا: '+phase,
       'گزارش دقیق اجرا: '+diagnostic,
-      'خطای مهم: دسترسی به shirtColor روی actor تعریف‌نشده رخ داده است. تمام مسیرهای دسترسی به بازیگرها، به‌ویژه story.actors و آرایه‌های actors، را بررسی کن. قبل از خواندن هر ویژگی از actor مطمئن شو عضو آرایه واقعاً وجود دارد؛ اندیس‌ها باید از صفر و در محدوده story.actors باشند. هیچ متغیر actor را از جست‌وجویی که ممکن است undefined برگرداند بدون بررسی استفاده نکن.',
-      'رنگ لباس هر شخصیت باید از همان عضو معتبر story.actors خوانده شود؛ در صورت نبود مقدار رنگ، مقدار هگز پیش‌فرض معتبر تعیین کن، اما خود شخصیت، تعداد بازیگرها، نوع، مختصات، صحنه‌ها و جزئیات داستان را حذف نکن.',
+      'ویژگی‌ای که هنگام اجرا از مقدار undefined خوانده شده: '+missingProperty+'. فقط به این ویژگی محدود نشو؛ تمام دسترسی‌های مشابه به مشخصات شخصیت و داده‌های صحنه را بررسی کن. تمام مسیرهای دسترسی به بازیگرها، به‌ویژه story.actors و آرایه‌های actors، را بررسی کن. قبل از خواندن هر ویژگی از actor مطمئن شو عضو آرایه واقعاً وجود دارد؛ اندیس‌ها باید از صفر و در محدوده story.actors باشند. هیچ متغیر actor را از جست‌وجویی که ممکن است undefined برگرداند بدون بررسی استفاده نکن.',
+      'اگر ویژگی مربوط به ظاهر یا لباس است، مقدار پیش‌فرض معتبر و سازگار تعیین کن؛ اما اگر خود actor تعریف نشده، مرجع یا اندیس اشتباه را اصلاح کن و صرفاً یک رنگ پیش‌فرض را جایگزین نکن. خود شخصیت، تعداد بازیگرها، نوع، مختصات، صحنه‌ها و جزئیات داستان را حذف نکن.',
       'کد کامل قبلی را با کمترین تغییر اصلاح کن. تمام رسم Canvas، اجزا، لایه‌بندی و فراخوانی‌های placeSceneActor را حفظ کن. برنامه باید در sandbox بدون خطای زمان اجرا اجرا شود و در انتها دقیقاً return story; داشته باشد. خروجی فقط JavaScript کامل باشد، نه توضیح و نه JSON.',
       knownPlan?'نقشه معتبر داستان که باید بدون تغییر معنایی حفظ شود: const expectedStory = '+toNaviJsLiteral(knownPlan)+';':'',
       'کد قبلی برای اصلاح:\n'+source
@@ -2531,7 +2532,7 @@
       let initialCanvasStory;
       try{initialCanvasStory=await parseNaviAutoStoryPlan(data.reply);}
       catch(runtimeError){
-        if(!String(runtimeError?.message||runtimeError).includes("Cannot read properties of undefined (reading 'shirtColor')"))throw runtimeError;
+        if(!/Cannot read (?:properties|property) of undefined \\(reading ['"][^'"]+['"]\\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
         status.textContent='NAVI در حال اصلاح دسترسی نامعتبر به مشخصات شخصیت در کد Canvas است...';
         const repairedReply=await requestNaviCanvasRuntimeRepair(data.reply,runtimeError,'initial',null,token);
         initialCanvasStory=await parseNaviAutoStoryPlan(repairedReply);
@@ -2557,7 +2558,7 @@
       try{
         try{reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);}
         catch(runtimeError){
-          if(!String(runtimeError?.message||runtimeError).includes("Cannot read properties of undefined (reading 'shirtColor')"))throw runtimeError;
+          if(!/Cannot read (?:properties|property) of undefined \\(reading ['"][^'"]+['"]\\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
           status.textContent='NAVI در حال اصلاح خطای مشخصات شخصیت در کد بازبینی‌شده است...';
           reviewData.reply=await requestNaviCanvasRuntimeRepair(reviewData.reply,runtimeError,'review',plan,token);
           reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);
