@@ -347,7 +347,7 @@ test('automatic story supports riding, driving, wheelbarrows and four-wheel prod
   assert.ok(html.includes('pose=ride'));
   assert.ok(html.includes('pose=drive'));
   assert.ok(html.includes('pose=push'));
-  assert.ok(html.includes('گاری میوه‌فروشی'));
+  assert.ok(html.includes('چرخ‌دستی میوه‌فروشی'));
   assert.ok(html.includes('دقیقاً چهار چرخ مستقل زیر کفی'));
   assert.ok(html.includes('فرغون جداگانه فقط یک چرخ جلو'));
   assert.ok(!html.includes('چهارچرخ/ATV'));
@@ -359,7 +359,7 @@ test('automatic story supports riding, driving, wheelbarrows and four-wheel prod
   assert.equal(detect('مردی گاری چهارچرخ میوه می‌فروشد'),true);
   assert.equal(detect('فروشنده چرخ دستی میوه‌فروشی دارد'),true);
   assert.equal(detect('مردی فرغون را هل می‌دهد'),true);
-  assert.equal(detect('مردی موتور چهارچرخ ATV می‌راند'),false);
+  assert.equal(detect('مردی چهارچرخ ATV می‌راند'),false);
   assert.equal(detect('یک کشاورز در مزرعه'),false);
 });
 test('human stage renderer gives riders and drivers a seated posture and pushers a walking gait',()=>{
