@@ -185,11 +185,12 @@
   }
 
    const s=a.scale||1.0, h=(a.height||1)*s, w=(a.weight||1)*s;
-   const x=a.x, floor=a.y??(ctx.canvas.height-105), moving=a.pose==='walk'||a.pose==='run'||a.pose==='push';
+   const x=a.x, floor=a.y??(ctx.canvas.height-105), vehicleRide=a.pose==='drive'||a.pose==='ride', moving=a.pose==='walk'||a.pose==='run'||a.pose==='push';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
-   const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5);
+   const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide?Math.sin(t*10+a.phase)*2.1:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5));
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
-   const seated=a.pose==='sit'||a.pose==='ride'||a.pose==='drive', groundSeat=seated&&a.seat==='ground';
+   const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
+   const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
    const lying=a.pose==='lie'||a.pose==='sleep';
    if(lying){
     // Use the very same full-body painter and identity, rotated around its centre.
@@ -204,7 +205,7 @@
     if(showLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';rounded(x-32,floor-clearance*2-24,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,floor-clearance*2-12);ctx.textAlign='start';}
     return;
    }
-   const hip=seated?floor-(groundSeat?12:32)*h:floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
+   const hip=seated?floor-(groundSeat?12:32)*h-(vehicleRide?bob:0):floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
    // A profile character must read as side-on through the torso and shoulders too,
    // not merely show a profile face on a front-facing body.
@@ -219,6 +220,11 @@
     if(seated){
      if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
      else if(groundSeat){kneeX=x+side*24*h;kneeY=hip-3*h;footX=x-side*5*w;}
+     else if(profile&&a.pose==='ride'&&a.vehicleType==='bicycle'){
+      const pedal=t*9+a.phase+(side===-1?Math.PI:0);
+      kneeX=hx+dir*(15*h+Math.cos(pedal)*8*h);kneeY=hip+20*h+Math.sin(pedal)*9*h;
+      footX=kneeX+dir*(12*h+Math.cos(pedal)*8*h);footY=hip+31*h+Math.sin(pedal)*9*h;
+     }
      else if(profile&&a.pose==='ride'){kneeX=hx+dir*16*h;kneeY=hip+28*h;footX=kneeX+dir*7*h;}
      else if(profile){kneeX=hx+dir*30*h;kneeY=hip+3*h;footX=kneeX+dir*3*h;}
      else{kneeX=hx+side*13*h;kneeY=hip+9*h;footX=kneeX;}
