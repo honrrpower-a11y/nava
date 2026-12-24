@@ -29,7 +29,7 @@ test('each semantic entity is instructed to render on an independent transparent
   assert.ok(mainScript.includes('روابط داخل/روی/کنار'));
 });
 
-test('storyboard mode splits a narrative into validated sequential scenes with topic-driven continuity', () => {
+test('driver conversations preserve the semantically required passenger car as a physical scene asset',()=>{\n  assert.ok(mainScript.includes('وسیلهٔ نقلیه‌ای که از نقش، شغل یا کنش صریح/ضمنی داستان لازم است'));\n  assert.ok(mainScript.includes('برای «دو رانندهٔ سواری» حداقل یک خودروی سواری واضح و مرتبط'));\n  assert.ok(mainScript.includes('وسیلهٔ نقلیه‌ای که از نقش یا کنش داستان لازم است هرگز دکور محسوب نمی‌شود'));\n  assert.ok(mainScript.includes('نبودن خودرو در entities خطای نقشه است'));\n});\n\ntest('storyboard mode splits a narrative into validated sequential scenes with topic-driven continuity', () => {
   assert.ok(html.includes('id="storyPrompt"'));
   assert.ok(html.includes('id="buildStoryboard"'));
   assert.ok(html.includes('id="storyboardFrames"'));
