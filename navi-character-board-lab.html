@@ -2443,10 +2443,14 @@
   async function parseNaviAutoStoryPlan(raw){
     const source=extractNaviStoryCode(raw);
     const probe=document.createElement('canvas');probe.width=32;probe.height=32;
-    const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true});
-    const plan=captured?.result;
+    const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true,actorLayering:true});
+    const result=captured?.result,plan=result?.story,placements=Array.isArray(result?.placements)?result.placements:[];
     if(!plan||typeof plan!=='object'||Array.isArray(plan)||plan.schema!=='nava.character.auto-story.v1')throw new Error('برنامه Canvas داستان باید یک نقشه داستان معتبر را برگرداند.');
-    return plan;
+    if(plan.environment==='custom'&&Array.isArray(plan.actors)){
+      const expected=plan.actors.map((_,index)=>'actor-'+index);
+      if(placements.length!==expected.length||expected.some(id=>placements.filter(item=>item===id).length!==1))throw new Error('کد Canvas محیط اختصاصی باید هر شخصیت را دقیقاً یک‌بار با placeSceneActor در عمق درست قرار دهد.');
+    }
+    return {plan,code:source,placements};
   }
 
   async function generateFullStoryWithNavi(){
@@ -2684,7 +2688,7 @@
     const source=extractNaviStoryCode(raw);
     const probe=document.createElement('canvas');probe.width=32;probe.height=32;
     const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true});
-    const plan=captured?.result;
+    const plan=captured?.result?.story;
     if(!plan||typeof plan!=='object'||Array.isArray(plan)||plan.schema!=='nava.character.story-plan.v1')throw new Error('برنامه Canvas داستان تعاملی ساختار معتبری برنگرداند.');
     return plan;
   }
