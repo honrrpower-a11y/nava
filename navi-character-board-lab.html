@@ -1848,7 +1848,7 @@
       await window.NavaCanvasCodeSandbox.render(code,scene);
       return {scene,foreground:null};
     }
-    const renderOptions={actorLayering:true,humanEntities,animalEntities,outputLayer:'scene',allowSparse:false};
+    const renderOptions={actorLayering:true,humanEntities,animalEntities,outputLayer:'scene',allowSparse:false,autoPlaceMissingActors:true};
     await window.NavaCanvasCodeSandbox.render(code,scene,renderOptions);
     const foreground=document.createElement('canvas');foreground.width=800;foreground.height=600;
     await window.NavaCanvasCodeSandbox.render(code,foreground,{...renderOptions,outputLayer:'foreground',allowSparse:true});
@@ -2483,7 +2483,7 @@
   async function parseNaviAutoStoryPlan(raw,requireActorLayers=false){
     const source=extractNaviStoryCode(raw);
     const probe=document.createElement('canvas');probe.width=32;probe.height=32;
-    const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:!requireActorLayers,captureResult:true,actorLayering:true});
+    const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:!requireActorLayers,captureResult:true,actorLayering:true,autoPlaceMissingActors:true});
     const result=captured?.result,plan=result?.story,placements=Array.isArray(result?.placements)?result.placements:[];
     if(!plan||typeof plan!=='object'||Array.isArray(plan)||plan.schema!=='nava.character.auto-story.v1')throw new Error('برنامه Canvas داستان باید یک نقشه داستان معتبر را برگرداند.');
     if(requireActorLayers&&plan.environment==='custom'&&Array.isArray(plan.actors)){
