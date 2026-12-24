@@ -842,6 +842,7 @@
     vehicleVisible: false,
     vehicleCount: 1,
     vehicleSpecs: [],
+    autoStoryProp: null,
     waveTimer: 0,
     dogJumpTimer: 0,
     speechText: 'می‌نویسم! نگاه کن ✏️',
@@ -1678,6 +1679,56 @@
     gradient(0,0,W,H,'#dbeafe','#d1fae5');
   }
 
+  function drawAutoStoryProp(layer='rear') {
+    const prop=state.autoStoryProp;
+    if(prop==='wheelbarrow'){
+      if(layer!=='rear')return;
+      // One-wheel wheelbarrow, facing right: handles remain behind the tray,
+      // and the pusher stands at the rear-left with both hands on the handles.
+      ctx.save();
+      ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(500,510,145,10,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#475569';ctx.lineWidth=12;ctx.beginPath();ctx.arc(585,480,31,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#202a36';ctx.beginPath();ctx.arc(585,480,25,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.arc(585,480,11,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#64748b';ctx.lineWidth=7;
+      ctx.beginPath();ctx.moveTo(405,410);ctx.lineTo(340,390);ctx.moveTo(420,425);ctx.lineTo(355,400);ctx.stroke();
+      ctx.fillStyle='#b86f36';ctx.strokeStyle='#70452b';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(390,365);ctx.lineTo(545,395);ctx.lineTo(568,448);ctx.lineTo(420,430);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#d99a5b';ctx.beginPath();ctx.moveTo(390,365);ctx.lineTo(545,395);ctx.lineTo(535,410);ctx.lineTo(400,385);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#70452b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(420,430);ctx.lineTo(405,468);ctx.moveTo(535,440);ctx.lineTo(550,475);ctx.stroke();
+      ctx.restore();return;
+    }
+    if(prop!=='car')return;
+    if(layer==='rear'){
+      // Side-view four-wheel car. The cabin opening is deliberately large so
+      // the seated driver is visible inside rather than pasted outside.
+      ctx.save();
+      ctx.fillStyle='rgba(15,23,42,.22)';ctx.beginPath();ctx.ellipse(440,505,275,13,0,0,Math.PI*2);ctx.fill();
+      for(const x of [260,610]){
+        ctx.beginPath();ctx.arc(x,478,43,0,Math.PI*2);ctx.fillStyle='#202a36';ctx.fill();
+        ctx.beginPath();ctx.arc(x,478,25,0,Math.PI*2);ctx.fillStyle='#cbd5e1';ctx.fill();
+        ctx.beginPath();ctx.arc(x,478,10,0,Math.PI*2);ctx.fillStyle='#64748b';ctx.fill();
+      }
+      ctx.fillStyle='#b8c9d8';ctx.strokeStyle='#334155';ctx.lineWidth=8;
+      ctx.beginPath();ctx.moveTo(300,400);ctx.lineTo(350,278);ctx.quadraticCurveTo(360,255,390,255);ctx.lineTo(515,255);ctx.quadraticCurveTo(535,255,550,280);ctx.lineTo(615,398);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#dbeafe';ctx.beginPath();ctx.moveTo(365,285);ctx.lineTo(405,272);ctx.lineTo(475,272);ctx.lineTo(475,390);ctx.lineTo(335,390);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#dbeafe';ctx.beginPath();ctx.moveTo(490,272);ctx.lineTo(510,272);ctx.quadraticCurveTo(522,273,533,292);ctx.lineTo(580,390);ctx.lineTo(490,390);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#334155';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(485,265);ctx.lineTo(485,395);ctx.moveTo(335,390);ctx.lineTo(580,390);ctx.stroke();
+      ctx.strokeStyle='#1f2937';ctx.lineWidth=7;ctx.beginPath();ctx.arc(478,380,21,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    }else{
+      ctx.save();
+      // Lower door and sill are foreground layers: they hide the driver's legs
+      // while leaving the open window and upper body visible in the cabin.
+      ctx.fillStyle='#256b9c';ctx.strokeStyle='#1e3a5f';ctx.lineWidth=5;
+      ctx.beginPath();ctx.moveTo(205,420);ctx.lineTo(670,420);ctx.lineTo(690,455);ctx.lineTo(680,485);ctx.lineTo(205,485);ctx.lineTo(185,460);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(15,23,42,.55)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(490,422);ctx.lineTo(490,478);ctx.stroke();
+      ctx.fillStyle='#f8fafc';ctx.fillRect(525,432,34,5);
+      ctx.restore();
+    }
+  }
+
   function drawScene(t) {
     // Every animation frame must start clean. Transparent pixels in a custom
     // NAVI background must never reveal the previous studio or legacy demo actor.
@@ -1692,8 +1743,8 @@
     } else {
       drawPresetEnvironment(state.scene || 'studio', t);
     }
-    // Vehicle is a semantic scene asset, independent of the selected location.
-    // It is drawn after any background (including custom scenes) and before cast members.
+    // Deterministic story props are drawn independently from NAVI's background art.
+    drawAutoStoryProp('rear');
     if(state.vehicleVisible)drawVehicleFleet(t,1);
   }
 
@@ -2340,7 +2391,7 @@
     const button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
     if(!prompt){status.textContent='ابتدا موضوع داستان یا آموزش را بنویس.';return;}
     if(!token){status.textContent='نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.';return;}
-    const originalStage=characterStage.snapshot(),originalScene=state.scene||'studio',originalSceneCanvas=state.sceneCanvas,originalStories=storyScenes.slice();const originalVehicleVisible=!!state.vehicleVisible,originalVehicleCount=state.vehicleCount||1,originalVehicleSpecs=Array.isArray(state.vehicleSpecs)?state.vehicleSpecs.map(v=>({...v})):[];
+    const originalStage=characterStage.snapshot(),originalScene=state.scene||'studio',originalSceneCanvas=state.sceneCanvas,originalStories=storyScenes.slice();const originalVehicleVisible=!!state.vehicleVisible,originalVehicleCount=state.vehicleCount||1,originalVehicleSpecs=Array.isArray(state.vehicleSpecs)?state.vehicleSpecs.map(v=>({...v})):[],originalAutoStoryProp=state.autoStoryProp||null;
     const originalBoardVisible=boardInteraction.visible,originalBoardText=state.boardText||document.getElementById('boardInput').value||'';
     const allowedTypes=['human','child','doctor','mechanic','chef','athlete','woman','older','dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'];
     const allowedEnvironments=['park','forest','mountain','farm','meadow','mechanic','street','alley','clinic','kitchen','studio','classroom'];
@@ -2383,7 +2434,11 @@
           'نوع و تعداد وسیله را دقیقاً از درخواست اصلی استخراج کن؛ جمع بدون عدد یعنی حداقل دو نمونه و مفرد یعنی یک نمونه. هر وسیله باید شکل واقعی خودش را داشته باشد؛ تراکتور با چرخ‌های عقب بزرگ، چرخ‌های جلو کوچک، موتور و کابین مشخص، نه شبیه خودروی سواری. چرخ‌دستی میوه‌فروشی یک گاری با کفی افقی، دقیقاً چهار چرخ مستقل زیر کفی، دسته هدایت در عقب و میوه‌های قابل تشخیص روی آن است؛ چهار چرخ به شاسی متصل و در جای واقعی خود باشند. آن را به ATV یا فرغون تبدیل نکن. فرغون جداگانه یک چرخ جلو، سینی شیب‌دار و دو دسته عقب دارد. راننده یا هل‌دهنده در محل واقعی کار قرار گیرد، دست‌ها به فرمان یا دسته‌ها برسند و وسیله زیر دست او دیده شود؛ شخصیت را جلوی وسیله یا معلق کنار آن قرار نده. وسایل را در میانه صحنه بچین تا هم وسیله و هم تعامل کامل دیده شوند.'
         ].join('\\n\\n').slice(0,1800);
       }
-      if(plan.environment==='custom'&&typeof plan.environmentPrompt==='string')plan.environmentPrompt=plan.environmentPrompt.trim().slice(0,1800);
+      if(plan.environment==='custom'&&typeof plan.environmentPrompt==='string'){
+        plan.environmentPrompt=plan.environmentPrompt.trim().slice(0,1800);
+        if(wheelbarrowRequested)plan.environmentPrompt+='\n\nوسیله فرغون را نکش؛ فرغون با هندسه ثابت و دقیق توسط لایه مستقل صحنه رسم می‌شود.';
+        if(drivingRequested&&!wheelbarrowRequested)plan.environmentPrompt+='\n\nخودرو را نکش؛ خودروی چهارچرخ با کابین باز و محل راننده توسط لایه مستقل صحنه رسم می‌شود.';
+      }
       if(!(allowedEnvironments.includes(plan.environment)||plan.environment==='custom')||(plan.environment==='custom'&&(typeof plan.environmentPrompt!=='string'||!plan.environmentPrompt.trim()||plan.environmentPrompt.length>1800))||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، شرح محیط یا ساختار نقشه NAVI معتبر نیست.');
       let customEnvironmentCanvas=null,customEnvironmentData=null;
       if(plan.environment==='custom'){
@@ -2461,13 +2516,13 @@
       });
       // Deterministic interaction anchors prevent NAVI from placing a pusher in front of the wheelbarrow or a driver outside the cabin.
       const primaryHuman=actorSpecs.find(actor=>!['dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'].includes(actor.type));
-      if(primaryHuman&&wheelbarrowRequested){primaryHuman.x=280;primaryHuman.y=500;primaryHuman.profile='right';}
-      if(primaryHuman&&drivingRequested&&!wheelbarrowRequested){primaryHuman.x=390;primaryHuman.y=490;primaryHuman.profile='right';}
+      if(primaryHuman&&wheelbarrowRequested){primaryHuman.x=260;primaryHuman.y=500;primaryHuman.profile='right';primaryHuman.scale=1.65;}
+      if(primaryHuman&&drivingRequested&&!wheelbarrowRequested){primaryHuman.x=420;primaryHuman.y=475;primaryHuman.profile='right';primaryHuman.scale=1.0;}
       characterStage.list().forEach(actor=>characterStage.remove(actor.id));
       const ids=[];
       actorSpecs.forEach(spec=>{
         const id=characterStage.add(spec.type);ids.push(id);
-        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:spec.isAnimal?1.8:1.65,profile:spec.profile||'front',mood:'neutral',
+        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:spec.isAnimal?1.8:(Number.isFinite(spec.scale)?spec.scale:1.65),profile:spec.profile||'front',mood:'neutral',
           shirtColor:spec.shirtColor,pantsColor:spec.pantsColor,gender:spec.gender,
           age:spec.age||'adult',height:spec.height,weight:spec.weight,faceShape:spec.faceShape,noseStyle:spec.noseStyle,
           browStyle:spec.browStyle,mouthStyle:spec.mouthStyle,eyeStyle:spec.eyeStyle,eyeColor:spec.eyeColor,
@@ -2508,6 +2563,8 @@
             }
             patch.armTargets=hands;
           }
+          if(!animal&&wheelbarrowRequested&&item.pose==='push')patch.armTargets={left:{x:340,y:390},right:{x:355,y:400}};
+          if(!animal&&drivingRequested&&!wheelbarrowRequested&&item.pose==='drive')patch.armTargets={left:{x:455,y:380},right:{x:475,y:385}};
           deltas.push({id:ids[item.index],state:patch});
         }
         if(seen.size!==ids.length)throw new Error('همه شخصیت‌ها باید در هر صحنه حضور داشته باشند.');
@@ -2516,12 +2573,12 @@
         if(!applied.ok||applied.applied!==ids.length)throw new Error('حرکت صحنه '+(index+1)+' کامل اعمال نشد.');
         generated.push({name:scene.title.trim(),duration:scene.duration,dialogue:scene.dialogue.trim(),snapshot:{
           schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),
-          environment:{scene:plan.environment,customBackground:customEnvironmentData,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.boardVisible!==false,
+          environment:{scene:plan.environment,customBackground:customEnvironmentData,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],autoStoryProp:wheelbarrowRequested?'wheelbarrow':(drivingRequested?'car':null),boardVisible:plan.boardVisible!==false,
             boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}
         }});
       }
       if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌ها پس از طراحی داستان ناموفق بود.');
-      state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];
+      state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];state.autoStoryProp=wheelbarrowRequested?'wheelbarrow':(drivingRequested?'car':null);
       if(plan.environment==='custom'){state.scene='custom';state.sceneCanvas=customEnvironmentCanvas;const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value='custom';document.getElementById('scenePresetHint').textContent='پس‌زمینه اختصاصی NAVI فعال است.';}else{setScenePreset(plan.environment);}
       setBoardVisible(plan.boardVisible===false?'off':'on');
       state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
@@ -2532,7 +2589,7 @@
       document.getElementById('statusBar').textContent='داستان خودکار NAVI آماده است؛ شخصیت‌ها، متن و حرکت‌ها به صحنه‌ها اختصاص یافتند.';
       setCharacterBuildMode('auto');
     }catch(error){
-      characterStage.restore(originalStage);storyScenes.splice(0,storyScenes.length,...originalStories);state.scene=originalScene;state.sceneCanvas=originalSceneCanvas;state.vehicleVisible=originalVehicleVisible;state.vehicleCount=originalVehicleCount;state.vehicleSpecs=originalVehicleSpecs;
+      characterStage.restore(originalStage);storyScenes.splice(0,storyScenes.length,...originalStories);state.scene=originalScene;state.sceneCanvas=originalSceneCanvas;state.vehicleVisible=originalVehicleVisible;state.vehicleCount=originalVehicleCount;state.vehicleSpecs=originalVehicleSpecs;state.autoStoryProp=originalAutoStoryProp;
       const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value=originalScene;
       setBoardVisible(originalBoardVisible?'on':'off');state.boardText=originalBoardText;document.getElementById('boardInput').value=originalBoardText;
       refreshStageActorSelect();refreshAnimalActorSelect();
@@ -2657,6 +2714,7 @@
       document.getElementById('storySceneStatus').textContent='بازیابی این صحنه نامعتبر بود؛ وضعیت فعلی حفظ شد.';return false;
     }
     const environment=snapshot.environment;
+    state.autoStoryProp=['car','wheelbarrow'].includes(environment.autoStoryProp)?environment.autoStoryProp:null;
     state.vehicleVisible=environment.vehicleVisible===true;state.vehicleCount=Math.max(1,Math.min(8,Number(environment.vehicleCount)||1));state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)?environment.vehicleSpecs.map(v=>({...v})):[];
     if(environment.scene==='custom'&&environment.customBackground){
       const background=new Image();
@@ -2722,6 +2780,7 @@
       else drawHuman(t, dt, penTip);
     }
     characterStage.draw(t, dt, composition.human);
+    drawAutoStoryProp('front');
 
     requestAnimationFrame(loop);
   }
