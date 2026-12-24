@@ -1753,6 +1753,11 @@
     if(!code||code.length>28000||/^\\s*\\{/.test(code))throw new Error('NAVI کد Canvas لایه جلویی معتبر تحویل نداد.');
     const scene=document.createElement('canvas');scene.width=800;scene.height=600;
     await window.NavaCanvasCodeSandbox.render(code,scene);
+    const pixels=scene.getContext('2d').getImageData(0,0,scene.width,scene.height).data;
+    let visible=0,sampled=0;
+    for(let i=3;i<pixels.length;i+=4*16){sampled++;if(pixels[i]>8)visible++;}
+    const coverage=visible/Math.max(1,sampled);
+    if(coverage<0.004||coverage>0.78)throw new Error('لایه جلویی NAVI باید فقط قطعات محدود وسیله را روی زمینه شفاف رسم کند؛ خروجی تمام‌صفحه یا خالی پذیرفته نیست.');
     return scene;
   }
 
