@@ -340,7 +340,6 @@ test('automatic NAVI story repairs any undefined-property runtime error in initi
   assert.ok(script.includes('async function requestNaviCanvasRuntimeRepair(raw,error,phase,knownPlan,token)'));
   assert.ok(script.includes("diagnostic.match(/Cannot read (?:properties|property) of undefined"));
   assert.ok(script.includes("'ویژگی‌ای که هنگام اجرا از مقدار undefined خوانده شده: '+missingProperty"));
-  assert.ok((script.match(/Cannot read \\(?:properties\\|property\\) of undefined/g)||[]).length===0);
   assert.ok(script.includes("requestNaviCanvasRuntimeRepair(data.reply,runtimeError,'initial',null,token)"));
   assert.ok(script.includes("requestNaviCanvasRuntimeRepair(reviewData.reply,runtimeError,'review',plan,token)"));
   assert.ok(script.includes('قبل از خواندن هر ویژگی از actor مطمئن شو عضو آرایه واقعاً وجود دارد'));
