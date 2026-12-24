@@ -58,10 +58,14 @@ test('isolated Canvas sandbox exposes a safe floorGrid helper to generated envir
   assert.ok(sandboxSource.includes(',floorGrid);'));
 });
 
-test('automatic story characters receive distinct rendered identity features',()=>{
+test('automatic story preserves NAVI-specific character identities instead of reusing a fixed cast',()=>{
   for(const key of ['faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'])assert.ok(script.includes(key),'auto story must preserve '+key);
   assert.ok(script.includes('شباهت ظاهری ممنوع است'));
-  assert.ok(script.includes('const identityDefaults='));
+  assert.ok(script.includes('const fallback={gender:\'androgynous\''));
+  assert.ok(script.includes('const seedText=[prompt,actor.label,actor.role||\'\',index].join(\'|\')'));
+  assert.ok(script.includes('if(!isAnimal)'));
+  assert.ok(!script.includes('const identityDefaults='));
+  assert.ok(!script.includes('Object.assign(spec,candidate)'));
   for(const key of ['faceShape','hairStyle','noseStyle','hairColor','skinColor','facialHair'])assert.ok(stageSource.includes(key),'Canvas renderer must support '+key);
   assert.ok(stageSource.includes('const talking=!!a.talking||!!a.speaking'));
 });
