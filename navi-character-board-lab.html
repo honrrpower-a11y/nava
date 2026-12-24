@@ -1324,6 +1324,42 @@
     if(status)status.textContent='محیط صحنه: '+label;
   }
 
+  function drawWorkshopCar(){
+    // Side-profile car kept in the mechanic environment, behind the mechanic actor.
+    ctx.save();
+    // Ground shadow and tires.
+    ctx.fillStyle='rgba(15,23,42,.22)';ctx.beginPath();ctx.ellipse(275,474,214,13,0,0,Math.PI*2);ctx.fill();
+    for(const x of [154,392]){
+      ctx.beginPath();ctx.arc(x,452,34,0,Math.PI*2);ctx.fillStyle='#202a36';ctx.fill();
+      ctx.beginPath();ctx.arc(x,452,20,0,Math.PI*2);ctx.fillStyle='#cbd5e1';ctx.fill();
+      ctx.beginPath();ctx.arc(x,452,9,0,Math.PI*2);ctx.fillStyle='#64748b';ctx.fill();
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*11,452+Math.sin(a)*11);ctx.lineTo(x+Math.cos(a)*18,452+Math.sin(a)*18);ctx.strokeStyle='#64748b';ctx.lineWidth=2;ctx.stroke();}
+    }
+    // Main body with a low hood, cabin and rear trunk.
+    ctx.beginPath();ctx.moveTo(55,421);ctx.lineTo(72,390);ctx.quadraticCurveTo(83,377,117,373);
+    ctx.lineTo(169,365);ctx.lineTo(212,323);ctx.quadraticCurveTo(224,309,247,309);
+    ctx.lineTo(341,309);ctx.quadraticCurveTo(362,310,378,329);ctx.lineTo(418,374);
+    ctx.lineTo(468,389);ctx.quadraticCurveTo(486,396,490,416);ctx.lineTo(486,440);
+    ctx.quadraticCurveTo(483,450,469,450);ctx.lineTo(430,450);
+    ctx.quadraticCurveTo(425,410,392,410);ctx.quadraticCurveTo(359,410,354,450);
+    ctx.lineTo(192,450);ctx.quadraticCurveTo(187,410,154,410);ctx.quadraticCurveTo(121,410,116,450);
+    ctx.lineTo(76,450);ctx.quadraticCurveTo(55,449,55,432);ctx.closePath();
+    const body=ctx.createLinearGradient(0,320,0,450);body.addColorStop(0,'#ef4444');body.addColorStop(1,'#991b1b');
+    ctx.fillStyle=body;ctx.fill();ctx.strokeStyle='#5b2020';ctx.lineWidth=4;ctx.stroke();
+    // Windows and pillars.
+    ctx.beginPath();ctx.moveTo(185,361);ctx.lineTo(224,322);ctx.quadraticCurveTo(231,316,247,316);
+    ctx.lineTo(285,316);ctx.lineTo(285,361);ctx.closePath();ctx.fillStyle='#bde4f2';ctx.fill();ctx.strokeStyle='#713b32';ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(295,316);ctx.lineTo(340,316);ctx.quadraticCurveTo(354,317,365,333);ctx.lineTo(389,361);ctx.lineTo(295,361);ctx.closePath();ctx.fillStyle='#bde4f2';ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#7f1d1d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(290,315);ctx.lineTo(290,367);ctx.stroke();
+    // Doors, handles, lights and bumpers.
+    ctx.strokeStyle='rgba(69,10,10,.65)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(294,372);ctx.lineTo(294,438);ctx.moveTo(182,372);ctx.lineTo(182,438);ctx.stroke();
+    ctx.fillStyle='#fee2e2';ctx.beginPath();ctx.ellipse(477,405,8,6,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.ellipse(67,405,7,5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#475569';ctx.fillRect(66,437,28,8);ctx.fillRect(458,437,28,8);
+    ctx.fillStyle='#f8fafc';ctx.font='bold 11px Tahoma';ctx.textAlign='center';ctx.fillText('NAVA',330,397);
+    ctx.restore();
+  }
+
   function drawPresetEnvironment(kind,t) {
     const W=canvas.width,H=canvas.height;
     const gradient=(x,y,w,h,top,bottom)=>{const g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,top);g.addColorStop(1,bottom);ctx.fillStyle=g;ctx.fillRect(x,y,w,h);};
@@ -1408,6 +1444,7 @@
       rect(0,0,W,38,'#334155');for(let x=0;x<W;x+=100)line(x,0,x+40,38,'#64748b',5);
       rounded(42,95,390,300,8,'#64748b','#334155');rect(52,106,370,280,'#cbd5e1');
       for(let y=125;y<390;y+=36)line(54,y,420,y,'#94a3b8',4);
+      drawWorkshopCar();
       // tool wall, workbench and drawers
       rounded(500,92,245,205,8,'#475569','#1e293b');for(let i=0;i<5;i++){rounded(520+i*42,120,28,58,4,'#e2e8f0','#64748b');line(534+i*42,125,534+i*42,170,'#64748b',3);}
       rounded(485,335,280,25,5,'#7c4a27');rect(505,360,18,125,'#475569');rect(725,360,18,125,'#475569');
