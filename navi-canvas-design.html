@@ -611,6 +611,14 @@ function reconcileAnimalPlan(plan,userPrompt){
  if(entities.length<2||!relations.length)throw new Error('حیوان ناخواسته از نقشه حذف شد، اما روابط باقی‌مانده کافی نیست؛ نقشه باید بدون حیوان دوباره ساخته شود.');
  return {...plan,entities,relations};
 }
+function isVehicleEntity(entity){
+ if(!entity)return false;
+ const kind=normalizeAnimalText(entity.kind).trim();
+ return /^(?:vehicle|car|automobile|truck|bus|motorcycle|van|taxi|خودرو|ماشین|سواری|کامیون|اتوبوس|موتورسیکلت|تاکسی)$/.test(kind);
+}
+function vehicleRenderSpecs(plan){
+ return (plan?.entities||[]).filter(isVehicleEntity).map(entity=>({id:entity.id,bounds:{...entity.position},color:entity.color||entity.visual?.color||entity.character?.color||'#3d7188'}));
+}
 function isHumanEntity(entity){
  if(!entity||isAnimalEntity(entity))return false;
  const kind=normalizeAnimalText(entity.kind).trim();
@@ -1067,8 +1075,8 @@ function validateCharacterRendererUsage(code,plan){
 function planForModelRendering(plan){
  const clone=JSON.parse(JSON.stringify(plan||{}));
  const entities=Array.isArray(clone.entities)?clone.entities:[];
- clone.rendererAnchors=entities.filter(e=>isHumanEntity(e)||isAnimalEntity(e)).map(e=>({id:e.id,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,renderedExternally:true}));
- clone.entities=entities.filter(e=>!isAnimalEntity(e)&&!isHumanEntity(e));
+ clone.rendererAnchors=entities.filter(e=>isHumanEntity(e)||isAnimalEntity(e)||isVehicleEntity(e)).map(e=>({id:e.id,name:e.name,kind:e.kind,position:e.position,depth:e.depth,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,renderedExternally:true}));
+ clone.entities=entities.filter(e=>!isAnimalEntity(e)&&!isHumanEntity(e)&&!isVehicleEntity(e));
  return clone;
 }
 function makeInstruction(userPrompt,plan){
@@ -1081,7 +1089,7 @@ function makeInstruction(userPrompt,plan){
   'فقط JavaScript اجرایی برگردان؛ بدون Markdown یا توضیح. ctx، canvas، width و height آماده‌اند.',
   'نقشهٔ صحنه؛ شناسه‌ها، اجزاء، position، depth و relations را حفظ کن. rendererAnchors کادرهای قطعی شخصیت‌های موتور تخصصی هستند؛ بدنشان را دستی رسم نکن: '+planText,
   'هر موجودیت را جداگانه روی لایهٔ شفاف OffscreenCanvas(1000,1000) بکش و با drawImage ترکیب کن؛ ترتیب background، back، middle، front را رعایت کن. برای هر شیء فرم واقعی و ترسیم مستقل و اختصاصی بساز؛ اشیای واقعی را با چند شکل هندسی ساده جایگزین نکن.',
-  'برای هر id در rendererAnchors دقیقاً یک‌بار placeSceneActor(id) را روی بوم اصلی و بیرون از هر clip/transform اجرا کن. خود موتور شخصیت را در position نقشه رسم می‌کند؛ فقط ترتیب رسم را طبق عمق و انسداد تعیین کن. بعد از هر شخصیت، اجزاء واقعاً جلوی او را روی بوم ترکیب کن. هیچ شخصیت را همیشه آخر کار قرار نده.',
+  'برای هر id در rendererAnchors دقیقاً یک‌بار رندر تخصصی را اجرا کن: اگر kind=vehicle است placeSceneVehicle(id)، وگرنه placeSceneActor(id). خود موتور هر موجودیت را در position نقشه رسم می‌کند؛ فقط ترتیب رسم را طبق عمق و انسداد تعیین کن. خودرو را با شکل هندسی دستی جایگزین نکن و هرگز از placeSceneActor برای خودرو استفاده نکن.',
   'روابط داخل/روی/کنار و behind/front را دقیق اجرا کن؛ تماس با سطح واقعی باشد. یک سوژه اصلی متناسب با موضوع با بیشترین وزن بصری و گروه‌بندی طبیعی بساز؛ از فاصله‌های مساوی و اندازه‌های یکسانِ بی‌دلیل پرهیز کن. قواعد کارگردانی صحنه: اشیای ضروری هم‌زمان واضح و بدون انسداد دیده شوند؛ سوژه‌ها نباید یکدیگر یا عنصر اصلی کنش را بپوشانند.',
   'نسبت طول به عرض و فرم طبیعی هر موجودیت را حفظ کن؛ سایه تماس زیر اشیا، نور و حجم طبیعی ایجاد کن. اشیا شناور یا بریده نباشند. spatial.orientation و supportPoint در نقشه تأییدشده مرجع قطعی هستند؛ جهت و تماس را عوض نکن و شیء را خارج از position رسم نکن.',
    characterRendererContract(),
@@ -1751,7 +1759,8 @@ function makeStoryboardOverlayInstruction(slots){
   'یک اطلس اشیای مستقل و شفاف Canvas در اندازه 1000×1000 تولید کن؛ فقط JavaScript اجرایی برگردان. ctx, canvas, width, height آماده‌اند.',
   'هر دارایی را فقط داخل کادر position خودش، با همان نسبت طول به عرض و تمام جزئیات شکل و وضعیت بنویس؛ کادر را با پس‌زمینه پر نکن؛ یک جسم واقعاً مستطیلی می‌تواند تمام کادر خودش را پر کند، ولی فاصله میان کادرها و بیرون کادرها باید شفاف بماند. هیچ زمین، پس‌زمینه، انسان، دست یا بازو نکش. اشیای مشابه با وضعیت متفاوت خانه مستقل دارند. شکل کامل و نامتقارن واقعی، گرادیان و بزیه، جزئیات و نور سازگار. از تمام کادر برای شکل واقعی و تناسب آن استفاده کن.',
   'جهت واقعی و زاویه سطح هر دارایی را مطابق spatial.orientation حفظ کن؛ کادر اطلس فقط محل ذخیره است و زاویه دوربین را تغییر نمی‌دهد.',
-  'فقط دارایی‌ها: '+JSON.stringify(slots.map(({id,name,kind,visualState,visualDescription,position,spatial})=>({id,name,kind,visualState,visualDescription:String(visualDescription).slice(0,220),position,spatial})))
+  'فقط دارایی‌ها: '+JSON.stringify(slots.map(({id,name,kind,visualState,visualDescription,position,spatial})=>({id,name,kind,visualState,visualDescription:String(visualDescription).slice(0,220),position,spatial}))),
+  'خودروها را با موتور تخصصی رسم کن: برای هر id خودروی فهرست‌شده فقط یک‌بار placeSceneVehicle(id) را اجرا کن؛ آن را دستی نکش و از placeSceneActor استفاده نکن. خودرو باید کامل، با بدنه، شیشه و چهار چرخ خوانا باشد.'
  ].join('\n');
 }
 async function prepareStoryboardAtlas(sequence,auth,visualFeedback=null){
@@ -1762,8 +1771,8 @@ async function prepareStoryboardAtlas(sequence,auth,visualFeedback=null){
   for(let attempt=0;attempt<2;attempt++){
    const atlas=document.createElement('canvas');atlas.width=atlas.height=1000;
    try{
-    const atlasPlan={entities:slots},objects=slots.filter(e=>!isAnimalEntity(e));
-    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>objects.length?requestCanvasCode(makeStoryboardOverlayInstruction(objects)+(visualFeedback?'\nاصلاح بازبینی ظاهر: '+String(visualFeedback.message||visualFeedback).slice(0,500):'')+(error?'\nاصلاح اطلس: '+String(error.message).slice(0,240):''),auth,true):'ctx.clearRect(0,0,width,height)',validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:[],allowSparse:true,clipRects:slots.map(({position})=>position)})});
+    const atlasPlan={entities:slots},objects=slots.filter(e=>!isAnimalEntity(e)&&!isVehicleEntity(e));
+    await window.NavaCanvasDesignPipeline.renderLayer({generate:()=>objects.length?requestCanvasCode(makeStoryboardOverlayInstruction(objects)+(visualFeedback?'\nاصلاح بازبینی ظاهر: '+String(visualFeedback.message||visualFeedback).slice(0,500):'')+(error?'\nاصلاح اطلس: '+String(error.message).slice(0,240):''),auth,true):'ctx.clearRect(0,0,width,height)',validate:code=>validateCharacterRendererUsage(code,atlasPlan),render:code=>window.NavaCanvasCodeSandbox.render(code,atlas,{animalEntities:animalRenderSpecs(atlasPlan),humanEntities:[],vehicleEntities:vehicleRenderSpecs(atlasPlan),actorLayering:true,autoPlaceMissingVehicles:true,allowSparse:true,clipRects:slots.map(({position})=>position)})});
     StoryMotion.validateAtlasIsolation(atlas,slots);
     const images=slots.map((slot,i)=>[StoryMotion.assetKey(batch[i]),StoryMotion.cutSprite(atlas,slot)]);
     for(const [key,image] of images)storyAssets.set(key,image);
@@ -1892,7 +1901,7 @@ design.addEventListener('click',async()=>{
    validate:(code,plan)=>validateCharacterRendererUsage(code,plan),
    render:async (code,plan)=>{
     const candidate=document.createElement('canvas');candidate.width=candidate.height=1000;
-    await window.NavaCanvasCodeSandbox.render(code,candidate,{animalEntities:animalRenderSpecs(plan),humanEntities:humanRenderSpecs(plan),actorLayering:true});
+    await window.NavaCanvasCodeSandbox.render(code,candidate,{animalEntities:animalRenderSpecs(plan),humanEntities:humanRenderSpecs(plan),vehicleEntities:vehicleRenderSpecs(plan),actorLayering:true,autoPlaceMissingVehicles:true});
     lastStillDraft={candidate,plan};
     setStatus('مرحله ۳: NAVI در حال دیدن خروجی واقعی و بررسی جهت، تماس و چیدمان است...');
     await requestSpatialReview(plan,auth,rawPrompt,[candidate]);
