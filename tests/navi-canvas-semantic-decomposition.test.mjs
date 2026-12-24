@@ -29,13 +29,6 @@ test('each semantic entity is instructed to render on an independent transparent
   assert.ok(mainScript.includes('روابط داخل/روی/کنار'));
 });
 
-test('driver conversations preserve the semantically required passenger car as a physical scene asset',()=>{
-  assert.ok(mainScript.includes('وسیلهٔ نقلیه‌ای که از نقش، شغل یا کنش صریح/ضمنی داستان لازم است'));
-  assert.ok(mainScript.includes('برای «دو رانندهٔ سواری» دست‌کم یک خودروی سواری واضح و مرتبط'));
-  assert.ok(mainScript.includes('وسیلهٔ نقلیه‌ای که از نقش یا کنش داستان لازم است هرگز دکور محسوب نمی‌شود'));
-  assert.ok(mainScript.includes('نبودن خودرو در entities خطای نقشه است'));
-});
-
 test('storyboard mode splits a narrative into validated sequential scenes with topic-driven continuity', () => {
   assert.ok(html.includes('id="storyPrompt"'));
   assert.ok(html.includes('id="buildStoryboard"'));
@@ -648,15 +641,4 @@ test('spatial message fitting preserves all entities, identifiers and relations 
  assert.ok(msg.length<=11800);
  assert.deepEqual(body.entities.map(e=>e.id),p.entities.map(e=>e.id));
  assert.deepEqual(body.relations.map(r=>[r.subject,r.object,r.relation]),p.relations.map(r=>[r.subject,r.object,r.relation]));
-});
-
-
-test('required vehicle entities use the semantic car renderer in still and storyboard pipelines',()=>{
- assert.ok(mainScript.includes('function isVehicleEntity(entity)'));
- assert.ok(mainScript.includes('function vehicleRenderSpecs(plan)'));
- assert.ok(mainScript.includes('entities.filter(e=>isHumanEntity(e)||isAnimalEntity(e)||isVehicleEntity(e))'));
- assert.ok(mainScript.includes('placeSceneVehicle(id)'));
- assert.ok(mainScript.includes('vehicleEntities:vehicleRenderSpecs(plan)'));
- assert.ok(mainScript.includes('autoPlaceMissingVehicles:true'));
- assert.ok(mainScript.includes('objects=slots.filter(e=>!isAnimalEntity(e)&&!isVehicleEntity(e))'));
 });

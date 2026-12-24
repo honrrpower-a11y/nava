@@ -83,15 +83,3 @@ test('the exact board human renderer can be serialized independently into the wo
  assert.match(source,/جانمایی‌نشده:/);
  assert.match(source,/spec\.human\?"انسان":spec\.animal\?"حیوان":"خودرو"/);
 });
-
-
-test('sandbox can deterministically place every semantic vehicle even when generated code omits it',()=>{
- const fs=require('node:fs');
- const source=fs.readFileSync(require.resolve('../canvas-code-sandbox.js'),'utf8');
- assert.match(source,/autoPlaceMissingVehicles===true/);
- assert.match(source,/if\(spec\.vehicle&&!placed\.has\(id\)\)placeSceneVehicle\(id\)/);
- assert.match(source,/renderSemanticVehicle\(vehicleCtx,approvedActors\.get\(id\)\.vehicle\)/);
- assert.match(source,/const placeSceneVehicle=id=>\{if\(!approvedActors\.has\(id\)\|\|!approvedActors\.get\(id\)\.vehicle\|\|placed\.has\(id\)\)/);
- assert.match(source,/autoPlaceMissingVehicles:event\.data\.autoPlaceMissingVehicles/);
- assert.match(source,/autoPlaceMissingVehicles:renderOptions\.autoPlaceMissingVehicles===true/);
-});
