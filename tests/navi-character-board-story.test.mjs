@@ -334,3 +334,14 @@ test('auto-story output is restricted to plain JSON-compatible data with actiona
   assert.ok(sandboxSource.includes('Object.getOwnPropertyDescriptor(item,key)'));
   assert.ok(sandboxSource.includes('proto===null||proto===Object.prototype'));
 });
+
+
+test('automatic NAVI story repairs undefined actor shirtColor runtime errors in both initial and reviewed Canvas code',()=>{
+  assert.ok(script.includes('async function requestNaviCanvasRuntimeRepair(raw,error,phase,knownPlan,token)'));
+  assert.ok(script.includes("Cannot read properties of undefined (reading 'shirtColor')"));
+  assert.ok(script.includes("requestNaviCanvasRuntimeRepair(data.reply,runtimeError,'initial',null,token)"));
+  assert.ok(script.includes("requestNaviCanvasRuntimeRepair(reviewData.reply,runtimeError,'review',plan,token)"));
+  assert.ok(script.includes('قبل از خواندن هر ویژگی از actor مطمئن شو عضو آرایه واقعاً وجود دارد'));
+  assert.ok(script.includes('initialCanvasStory=await parseNaviAutoStoryPlan(repairedReply)'));
+  assert.ok(script.includes('reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true)'));
+});
