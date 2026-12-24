@@ -1704,7 +1704,7 @@ async function renderStoryboardCharacterLayers(plan,environment){
   const vehicle=StoryMotion.linkedVehicle(spec,plan,profile);
   if(!vehicle)return rig;
   const p=vehicle.position,w=p.width,h=p.height,kind=vehicle.kind;
-  const side=String(vehicle.entity?.spatial?.orientation||'').toLowerCase().includes('left')?'left':'right';
+  const side=String(vehicle.orientation||'').toLowerCase().includes('left')?'left':'right';
   let box,clip=null;
   if(kind==='car'){
    box={x:p.x+w*.27,y:p.y+h*.04,width:w*.43,height:h*.76};
