@@ -2419,6 +2419,7 @@
         spec.eyeColor=normalizeColor(spec.eyeColor,'#4b3b32');
         spec.facialHairColor=normalizeColor(spec.facialHairColor,spec.hairColor);
         if(actor.hat!==undefined&&typeof actor.hat!=='boolean')spec.hat=!!actor.hat;
+        spec.isAnimal=isAnimal;
         if(!isAnimal){
           const tooSimilar=previous=>identityFeatures.filter(key=>spec[key]===previous[key]).length>=5;
           if(identitySeen.some(tooSimilar)){
@@ -2456,7 +2457,7 @@
       const ids=[];
       actorSpecs.forEach(spec=>{
         const id=characterStage.add(spec.type);ids.push(id);
-        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:isAnimal?1.8:1.65,profile:spec.profile||'front',mood:'neutral',
+        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:spec.isAnimal?1.8:1.65,profile:spec.profile||'front',mood:'neutral',
           shirtColor:spec.shirtColor,pantsColor:spec.pantsColor,gender:spec.gender,
           age:spec.age||'adult',height:spec.height,weight:spec.weight,faceShape:spec.faceShape,noseStyle:spec.noseStyle,
           browStyle:spec.browStyle,mouthStyle:spec.mouthStyle,eyeStyle:spec.eyeStyle,eyeColor:spec.eyeColor,
