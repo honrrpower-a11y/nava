@@ -217,7 +217,7 @@ test('vehicle prompts produce a dynamic, per-instance fleet instead of a fixed t
   assert.equal(parser('یک ماشین قرمز').count,1);
   assert.equal(parser('بدون ماشین').count,0);
   assert.equal(parser('ten cars racing').count,8,'fleet size is safely capped at eight');
-  assert.ok(script.includes('function drawVehicleFleet(t=0)'));
+  assert.ok(script.includes('function drawVehicleFleet(t=0,compositionScale=1)'));
   assert.ok(script.includes('specs.forEach((vehicle,index)=>'));
   assert.ok(script.includes('drawWorkshopCar(vehicle)'));
   assert.ok(!script.includes('function drawCollisionCars()'),'no fixed two-car renderer may remain');
