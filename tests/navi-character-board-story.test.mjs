@@ -322,6 +322,23 @@ test('custom auto-story environment prompt uses the same 1800-character limit as
   assert.ok(script.includes("description.length>1800"),'the renderer must retain the same maximum');
 });
 
+test('automatic story geometrically anchors wheelbarrow pushers behind the handles',()=>{
+  assert.ok(script.includes("const wheelbarrowRequested=/فرغون"));
+  assert.ok(script.includes("primaryHuman.x=280;primaryHuman.y=500;primaryHuman.profile='right'"));
+  assert.ok(script.includes("patch.armTargets={left:{x:340,y:390},right:{x:355,y:400}}"));
+  assert.ok(script.includes('فقط یک چرخ در جلوی سینی'));
+  assert.ok(script.includes('نه جلوی چرخ و نه کنار سینی'));
+});
+
+test('automatic story places drivers inside a visible cabin and connects both hands to the steering wheel',()=>{
+  assert.ok(script.includes("const drivingRequested=/رانندگ"));
+  assert.ok(script.includes("primaryHuman.x=390;primaryHuman.y=490;primaryHuman.profile='right'"));
+  assert.ok(script.includes("patch.armTargets={left:{x:430,y:355},right:{x:450,y:365}}"));
+  assert.ok(script.includes('پنجره سمت راننده را باز/بدون شیشه'));
+  assert.ok(script.includes('انسان راننده را بیرون خودرو، روی سقف، جلوی کاپوت یا کنار خودرو نکش'));
+  assert.ok(stageSource.includes('if(a.armTargets){'),'the stage renderer must draw hands at the supplied steering-wheel anchors');
+});
+
 test('automatic stories can draw every animal species supported by the stage renderer',()=>{
   const species=['dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'];
   const allowedStart=script.indexOf('const allowedTypes=');
