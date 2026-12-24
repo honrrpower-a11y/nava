@@ -2177,7 +2177,7 @@
 
   function resolveAutoStoryEnvironment(plan,userPrompt){
     const text=String(userPrompt||'').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک');
-    const locationMatch=text.match(/(?:^|\s)(?:در|داخل|توی|روی|کنار|جلوی|پشت|میان|وسط)\s+(?!(?:حال|حین|حالِ|فرایند|فرآیند|مورد|موضوع)\b)(?:(?:یک|یه)\s+)?([\u0600-\u06FFa-z0-9-]+)/i)
+    const locationMatch=text.match(/(?:^|\s)(?:در|داخل|توی|روی|کنار|جلوی|پشت|میان|وسط)\s+(?!(?:حال|حین|حالِ|فرایند|فرآیند|مورد|موضوع)(?:\s|$))(?:(?:یک|یه)\s+)?([\u0600-\u06FFa-z0-9-]+)/i)
       ||text.match(/\b(?:in|inside|at|on|near|beside)\s+(?:(?:a|an|the)\s+)?([a-z][a-z0-9-]*)/i);
     const place=locationMatch?locationMatch[1]:'';
     const placePresets=[
