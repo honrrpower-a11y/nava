@@ -12,10 +12,10 @@ function ensureActorPlacementCalls(source,actorCount,placements=[]){
  for(const id of placements){if(typeof id!=='string'||!expected.includes(id)||seen.has(id))throw new Error('ثبت لایه تکراری یا خارج از نقشه است؛ تکمیل خودکار مجاز نیست.');seen.add(id);}
  const missing=expected.filter(id=>!seen.has(id));
  if(!missing.length)return source;
- const returns=[...source.matchAll(/\\breturn\\s+story\\s*;?/g)];
+ const returns=[...source.matchAll(/\breturn\s+story\s*;?/g)];
  if(!returns.length)throw new Error('کد NAVI نقطه بازگشت نهایی story را ندارد؛ تکمیل لایه‌بندی ایمن نیست.');
- const target=returns[returns.length-1],insert=missing.map(id=>'placeSceneActor('+JSON.stringify(id)+');').join('\\n');
- return source.slice(0,target.index)+insert+'\\n'+source.slice(target.index);
+ const target=returns[returns.length-1],insert=missing.map(id=>'placeSceneActor('+JSON.stringify(id)+');').join('\n');
+ return source.slice(0,target.index)+insert+'\n'+source.slice(target.index);
 }
 function normalizeCanvasGradientFillCalls(code){
  let source=String(code||'');
