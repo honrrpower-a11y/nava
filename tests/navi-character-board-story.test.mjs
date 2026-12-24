@@ -104,15 +104,15 @@ test('full-auto cooking stories have a dedicated visible kitchen environment pre
 });
 
 test('full-auto stories can request a locally rendered custom environment outside the preset list',()=>{
-  assert.ok(script.includes('async function renderNaviEnvironment(prompt, token)'));
+  assert.ok(script.includes('async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='));
   assert.ok(script.includes("plan.environment==='custom'"));
   assert.ok(script.includes("typeof plan.environmentPrompt!=='string'"));
-  assert.ok(script.includes('customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token)'));
+  assert.ok(script.includes('customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token'));
   assert.ok(script.includes('customBackground:customEnvironmentData'));
   assert.ok(script.includes("state.scene='custom';state.sceneCanvas=customEnvironmentCanvas"));
   assert.ok(script.includes('background.src=environment.customBackground'));
-  assert.ok(script.includes('اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار'));
-  assert.ok(script.includes('فضای جلوی صحنه برای قرارگیری شخصیت‌ها خالی بماند'));
+  assert.ok(script.includes('برای تانک، اسکوتر یا هر وسیله ناشناخته'));
+  assert.ok(script.includes('فضای لازم و مسیر حرکت باقی بگذار'));
 });
 
 test('custom environment generation reuses the existing Canvas sandbox and excludes scene actors',()=>{
@@ -179,26 +179,16 @@ test('automatic story accepts flight for birds and gives animals a balanced rela
 });
 
 
-test('automatic story supports riding, driving, wheelbarrows and four-wheel produce carts as distinct actions',()=>{
+test('automatic story supports general actor-object interaction without hardcoded vehicle routing',()=>{
   assert.ok(html.includes("['stand','walk','run','jump','sit','ride','drive','push','lie','sleep','wave']"));
-  assert.ok(html.includes("const poseRule='انسان: stand, walk, run, jump, sit, ride, drive, push"));
+  assert.ok(html.includes("const poseRule='انسان: stand, walk, run, jump"));
   assert.ok(html.includes('pose=ride'));
   assert.ok(html.includes('pose=drive'));
   assert.ok(html.includes('pose=push'));
-  assert.ok(html.includes('چرخ‌دستی میوه‌فروشی'));
-  assert.ok(html.includes('دقیقاً چهار چرخ مستقل زیر کفی'));
-  assert.ok(html.includes('فرغون جداگانه فقط یک چرخ جلو'));
-  assert.ok(!html.includes('چهارچرخ/ATV'));
-  assert.ok(!html.includes('quad\\s*bike'));
-  const start=html.indexOf('function promptNeedsCustomSceneProps(');
-  const end=html.indexOf('function parseVehicleSpecs(',start);
-  const detect=new Function(html.slice(start,end)+';return promptNeedsCustomSceneProps;')();
-  assert.equal(detect('فروشنده چرخ میوه‌فروشی را هل می‌دهد'),true);
-  assert.equal(detect('مردی گاری چهارچرخ میوه می‌فروشد'),true);
-  assert.equal(detect('فروشنده چرخ دستی میوه‌فروشی دارد'),true);
-  assert.equal(detect('مردی فرغون را هل می‌دهد'),true);
-  assert.equal(detect('مردی چهارچرخ ATV می‌راند'),false);
-  assert.equal(detect('یک کشاورز در مزرعه'),false);
+  assert.ok(html.includes('NAVI خودش چیدمان فضایی را تعیین می‌کند'));
+  assert.ok(html.includes('armTargets هر دو دست را به نقاط واقعی فرمان، دسته یا ابزار متصل کند'));
+  assert.ok(!html.includes('wheelbarrowRequested'));
+  assert.ok(!html.includes('drivingRequested'));
 });
 test('human stage renderer gives riders and drivers a seated posture and pushers a walking gait',()=>{
   assert.ok(stageSource.includes("a.pose==='sit'||a.pose==='ride'||a.pose==='drive'"));
