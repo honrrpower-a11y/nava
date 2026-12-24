@@ -2516,7 +2516,7 @@
       'گزارش دقیق اجرا: '+diagnostic,
       'ویژگی‌ای که هنگام اجرا از مقدار undefined خوانده شده: '+missingProperty+'. فقط به این ویژگی محدود نشو؛ تمام دسترسی‌های مشابه به مشخصات شخصیت و داده‌های صحنه را بررسی کن. تمام مسیرهای دسترسی به بازیگرها، به‌ویژه story.actors و آرایه‌های actors، را بررسی کن. قبل از خواندن هر ویژگی از actor مطمئن شو عضو آرایه واقعاً وجود دارد؛ اندیس‌ها باید از صفر و در محدوده story.actors باشند. هیچ متغیر actor را از جست‌وجویی که ممکن است undefined برگرداند بدون بررسی استفاده نکن.',
       'اگر ویژگی مربوط به ظاهر یا لباس است، مقدار پیش‌فرض معتبر و سازگار تعیین کن؛ اما اگر خود actor تعریف نشده، مرجع یا اندیس اشتباه را اصلاح کن و صرفاً یک رنگ پیش‌فرض را جایگزین نکن. خود شخصیت، تعداد بازیگرها، نوع، مختصات، صحنه‌ها و جزئیات داستان را حذف نکن.',
-      'کد کامل قبلی را با کمترین تغییر اصلاح کن. تمام رسم Canvas، اجزا، لایه‌بندی و فراخوانی‌های placeSceneActor را حفظ کن. برنامه باید در sandbox بدون خطای زمان اجرا اجرا شود و در انتها دقیقاً return story; داشته باشد. خروجی فقط JavaScript کامل باشد، نه توضیح و نه JSON.',
+      'کد کامل قبلی را با کمترین تغییر اصلاح کن. تمام رسم Canvas، اجزا، لایه‌بندی و فراخوانی‌های placeSceneActor را حفظ کن. اگر خروجی فعلی undefined است، متغیر story را به‌صورت یک شیء literal معتبر تعریف کن و در انتهای جریان اصلی دقیقاً return story; اجرا کن؛ هرگز تابع رسم یا متغیر کمکی را به‌جای story برنگردان. ویژگی اختیاری با مقدار undefined را از شیء story حذف کن و در آرایه‌ها عضو undefined نگذار. برنامه باید در sandbox بدون خطای زمان اجرا اجرا شود. خروجی فقط JavaScript کامل باشد، نه توضیح و نه JSON.',
       knownPlan?'نقشه معتبر داستان که باید بدون تغییر معنایی حفظ شود: const expectedStory = '+toNaviJsLiteral(knownPlan)+';':'',
       'کد قبلی برای اصلاح:\n'+source
     ].filter(Boolean).join('\\n\\n');
@@ -2527,6 +2527,53 @@
     return data.reply;
   }
 
+  function isMissingStoryReturnError(error){
+    const message=String(error?.message||error);
+    return /مقدار غیرساده در داده داستان؛ مسیر:\s*\$؛ نوع: undefined/i.test(message)||
+      /کد داستان NAVI به‌جای شیء داستان مقدار undefined برگرداند/i.test(message)||
+      /برنامه Canvas داستان باید یک نقشه داستان معتبر را برگرداند/i.test(message);
+  }
+
+  function getVehicleRelationshipIssues(plan){
+    const issues=[];
+    if(!Array.isArray(plan?.actors)||!Array.isArray(plan?.scenes))return ['ساختار actors یا scenes معتبر نیست'];
+    for(let actorIndex=0;actorIndex<plan.actors.length;actorIndex++){
+      const actor=plan.actors[actorIndex];
+      const related=plan.scenes.map((scene,sceneIndex)=>({scene,sceneIndex,item:Array.isArray(scene?.actors)?scene.actors.find(entry=>entry?.index===actorIndex):null}))
+        .filter(entry=>entry.item&&['drive','ride'].includes(entry.item.pose));
+      if(!related.length)continue;
+      const interaction=actor?.interaction;
+      if(!interaction||typeof interaction.target!=='string'||!interaction.target.trim())issues.push('بازیگر '+(actor?.label||actorIndex)+' interaction.target ندارد');
+      if(!interaction||typeof interaction.relation!=='string'||!interaction.relation.trim())issues.push('بازیگر '+(actor?.label||actorIndex)+' interaction.relation ندارد');
+      if(!interaction||typeof interaction.bodyAlignment!=='string'||!interaction.bodyAlignment.trim())issues.push('بازیگر '+(actor?.label||actorIndex)+' interaction.bodyAlignment ندارد');
+      if(!['left','right'].includes(actor?.profile))issues.push('بازیگر '+(actor?.label||actorIndex)+' نیم‌رخ left/right ندارد');
+      for(const entry of related){
+        const points=entry.item.armTargets;
+        const valid=points&&['left','right'].every(side=>points[side]&&Number.isFinite(points[side].x)&&Number.isFinite(points[side].y)&&points[side].x>=0&&points[side].x<=800&&points[side].y>=0&&points[side].y<=600);
+        if(!valid)issues.push('صحنه '+(entry.sceneIndex+1)+' برای '+(actor?.label||actorIndex)+' مختصات واقعی armTargets.left و armTargets.right را ندارد');
+      }
+    }
+    return issues;
+  }
+
+  async function requestNaviVehicleRelationshipRepair(raw,plan,issues,originalRequest,token){
+    const source=extractNaviStoryCode(raw);
+    const message=[
+      'تو متخصص ترمیم رابطه فیزیکی و لایه‌بندی صحنه‌های سواری در NAVI هستی. نقشه بازبینی‌شده از نظر ساختار داستان معتبر است، اما کنترل هندسی این موارد را ناقص تشخیص داده است:',
+      issues.map((issue,index)=>(index+1)+'. '+issue).join('\\n'),
+      'این بار فقط نقص‌های بالا را در نقشه و کد Canvas کامل اصلاح کن. برای هر انسان با pose=drive یا pose=ride، actor.profile را left یا right تعیین کن؛ actor.interaction باید target دقیق وسیله، relation فضایی روشن و bodyAlignment بدن داشته باشد. در هر صحنه‌ای که همان بازیگر drive/ride است، armTargets.left و armTargets.right باید هر دو مختصات عددی واقعی در دستگاه 800×600 باشند و روی دو نقطه قابل لمس فرمان/دسته همان وسیله قرار بگیرند. مختصات را از هندسه ترسیم‌شده وسیله و موقعیت بدن همان صحنه استخراج کن؛ مختصات نمونه، نقطه ثابت عمومی یا حدس ساختگی نساز. اگر وسیله یا بازیگر در صحنه جابه‌جا شده، نقاط تماس را متناسب با آن دوباره محاسبه کن.',
+      'هر دو دست باید به دو نقطه جداگانه و قابل لمس متصل باشند؛ بازوها باید از شانه تا مچ پیوستگی طبیعی داشته باشند. در خودرو راننده در کابین و پشت شیشه شفاف باشد؛ در موتورسیکلت/دوچرخه/اسکوتر لگن روی زین و دست‌ها روی فرمان باشند؛ در اسب‌سواری این الزام دست‌ها فقط در صورتی اعمال شود که اسب‌سوار افسار یا دسته‌ای در دست دارد، اما رابطه نشستن و تماس پاها با رکاب/پهلو باید واقعی بماند.',
+      'تعداد و هویت بازیگران، ترتیب indexها، تعداد صحنه‌ها، متن داستان، محیط، نوع وسیله، کد رسم محیط و فراخوانی placeSceneActor را حفظ کن. برای هر actor دقیقاً یک placeSceneActor با شناسه actor-index فراخوانی کن. هیچ actor یا scene را حذف نکن. کد باید در sandbox اجرا شود و در انتها دقیقاً return story; داشته باشد. story فقط داده ساده JSON-compatible باشد.',
+      'درخواست اصلی کاربر: '+String(originalRequest||'').slice(0,700),
+      'نقشه فعلی که باید حفظ و اصلاح شود: const expectedStory = '+toNaviJsLiteral(plan)+';',
+      'کد کامل Canvas فعلی برای اصلاح حداقلی:\\n'+source
+    ].join('\\n\\n');
+    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+    let data;try{data=await response.json();}catch(_){throw new Error('پاسخ ترمیم رابطه فیزیکی NAVI قابل خواندن نیست.');}
+    if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'ترمیم رابطه فیزیکی NAVI ناموفق بود.').slice(0,260));
+    return data.reply;
+  }
   async function generateFullStoryWithNavi(){
     const prompt=document.getElementById('storyPromptInput').value.trim(),status=document.getElementById('storySceneStatus');
     const button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
@@ -2576,8 +2623,8 @@
       let initialCanvasStory;
       try{initialCanvasStory=await parseNaviAutoStoryPlan(data.reply);}
       catch(runtimeError){
-        if(!/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
-        status.textContent='NAVI در حال اصلاح دسترسی نامعتبر به مشخصات شخصیت در کد Canvas است...';
+        if(!/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i.test(String(runtimeError?.message||runtimeError))&&!isMissingStoryReturnError(runtimeError))throw runtimeError;
+        status.textContent=isMissingStoryReturnError(runtimeError)?'NAVI خروجی ناقص را اصلاح می‌کند و شیء داستان را برمی‌گرداند...':'NAVI در حال اصلاح دسترسی نامعتبر به مشخصات شخصیت در کد Canvas است...';
         const repairedReply=await requestNaviCanvasRuntimeRepair(data.reply,runtimeError,'initial',null,token);
         initialCanvasStory=await parseNaviAutoStoryPlan(repairedReply);
       }
@@ -2602,8 +2649,8 @@
       try{
         try{reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);}
         catch(runtimeError){
-          if(!/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
-          status.textContent='NAVI در حال اصلاح خطای مشخصات شخصیت در کد بازبینی‌شده است...';
+          if(!/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i.test(String(runtimeError?.message||runtimeError))&&!isMissingStoryReturnError(runtimeError))throw runtimeError;
+          status.textContent=isMissingStoryReturnError(runtimeError)?'NAVI خروجی بازبینی‌شده را اصلاح می‌کند و شیء داستان را برمی‌گرداند...':'NAVI در حال اصلاح خطای مشخصات شخصیت در کد بازبینی‌شده است...';
           reviewData.reply=await requestNaviCanvasRuntimeRepair(reviewData.reply,runtimeError,'review',plan,token);
           reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);
         }
@@ -2642,19 +2689,17 @@
       plan=reviewedPlan;sceneCode=reviewedCanvasStory.code;
       const requiresVehicleEnvironment=plan.scenes.some(scene=>Array.isArray(scene.actors)&&scene.actors.some(actor=>['drive','ride'].includes(actor.pose)));
       if(requiresVehicleEnvironment&&plan.environment!=='custom')throw new Error('برای رانندگی یا سواری، NAVI باید محیط custom و کد Canvas کامل وسیله را بسازد.');
-      // Validate the reviewed physical relationship before rendering any scene.
-      for(let actorIndex=0;actorIndex<plan.actors.length;actorIndex++){
-        const actor=plan.actors[actorIndex];
-        const interaction=actor.interaction;
-        const relatedScenes=plan.scenes.map(scene=>scene.actors?.find(item=>item.index===actorIndex)).filter(Boolean);
-        if(relatedScenes.some(item=>item.pose==='ride'||item.pose==='drive')){
-          if(!interaction||typeof interaction.target!=='string'||!interaction.target.trim()||
-            typeof interaction.relation!=='string'||!interaction.relation.trim()||
-            typeof interaction.bodyAlignment!=='string'||!interaction.bodyAlignment.trim()||
-            !['left','right'].includes(actor.profile)||relatedScenes.some(item=>['drive','ride'].includes(item.pose)&&(!item.armTargets||!['left','right'].every(side=>item.armTargets[side]&&Number.isFinite(item.armTargets[side].x)&&Number.isFinite(item.armTargets[side].y)&&item.armTargets[side].x>=0&&item.armTargets[side].x<=800&&item.armTargets[side].y>=0&&item.armTargets[side].y<=600)))){
-            throw new Error('NAVI باید رابطه فیزیکی، نیم‌رخ و نقاط واقعی اتصال هر دو دست به فرمان یا دسته را کامل کند.');
-          }
-        }
+      // Validate reviewed physical geometry; ask NAVI to repair omissions once.
+      let vehicleIssues=getVehicleRelationshipIssues(plan);
+      if(vehicleIssues.length){
+        status.textContent='NAVI در حال تکمیل نقاط تماس واقعی و نیم‌رخ وسیله در صحنه‌های ناقص است...';
+        const relationshipRepair=await requestNaviVehicleRelationshipRepair(reviewedCanvasStory.code,plan,vehicleIssues,prompt,token);
+        reviewedCanvasStory=await parseNaviAutoStoryPlan(relationshipRepair,true);
+        if(!Array.isArray(reviewedCanvasStory.plan.actors)||reviewedCanvasStory.plan.actors.length!==plan.actors.length||!Array.isArray(reviewedCanvasStory.plan.scenes)||reviewedCanvasStory.plan.scenes.length!==plan.scenes.length)
+          throw new Error('ترمیم رابطه فیزیکی تعداد بازیگران یا صحنه‌ها را تغییر داد؛ پروژه قبلی حفظ شد.');
+        plan=reviewedCanvasStory.plan;sceneCode=reviewedCanvasStory.code;
+        vehicleIssues=getVehicleRelationshipIssues(plan);
+        if(vehicleIssues.length)throw new Error('NAVI پس از یک دور ترمیم هنوز نقاط تماس را کامل نکرد: '+vehicleIssues.slice(0,4).join('؛ '));
       }
       const hasVehicleInteraction=plan.scenes.some(scene=>scene.actors?.some(item=>item.pose==='drive'||item.pose==='ride'));
       if(hasVehicleInteraction&&plan.environment!=='custom')throw new Error('برای رانندگی یا سوارشدن، NAVI باید محیط اختصاصی وسیله را بسازد تا لایه‌های عمق و جایگاه شخصیت درست ترکیب شوند.');
