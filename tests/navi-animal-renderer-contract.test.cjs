@@ -194,3 +194,12 @@ test('old man rejects stale woman identity and facial geometry differs across ag
  const actors=humanRenderSpecs(reconcileHumanIdentity(sizePlan({...human,name:'man'},{...human,id:'woman',name:'woman'},{...human,id:'child',name:'child'},{...human,id:'old',name:'پیرمرد'}),'چهار نفر')).map(s=>s.actor);
  assert.equal(new Set(actors.map(a=>a.faceShape)).size,4,JSON.stringify(actors.map(a=>a.faceShape)));
 });
+
+test('flying eagle and bird keep short tucked feet attached to the airborne body',()=>{
+  const source=fs.readFileSync(require.resolve('../canvas-animal-figure.js'),'utf8');
+  const flight=source.slice(source.indexOf("}else if(species==='eagle'||species==='bird'){"),source.indexOf("}else if(species==='turtle'){"));
+  assert.match(flight,/legStartY=hoverY\+10/);
+  assert.match(flight,/ankleY=hoverY\+22/);
+  assert.match(flight,/species==='eagle'/);
+  assert.doesNotMatch(flight,/lineTo\(\s*[-\d.]+\s*,\s*0\s*\)/,'flying feet must not extend down to the ground anchor');
+});
