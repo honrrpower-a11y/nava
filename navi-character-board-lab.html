@@ -2467,7 +2467,7 @@
     if(requireActorLayers&&plan.environment==='custom'&&Array.isArray(plan.actors)){
       const expected=plan.actors.map((_,index)=>'actor-'+index);
       const missing=expected.filter(id=>placements.filter(item=>item===id).length===0),duplicated=expected.filter(id=>placements.filter(item=>item===id).length>1),unexpected=placements.filter(id=>!expected.includes(id));
-      if(placements.length!==expected.length||missing.length||duplicated.length||unexpected.length)throw new Error('لایه‌بندی Canvas با تعداد شخصیت‌ها منطبق نیست؛ مورد انتظار: '+expected.join('، ')+'؛ ثبت‌شده: '+placements.join('، ')+'؛ کمبود: '+(missing.join('، ')||'ندارد')+'؛ تکراری: '+(duplicated.join('، ')||'ندارد')+'؛ اضافی: '+(unexpected.join('، ')||'ندارد')+'.');
+      if(placements.length!==expected.length||missing.length||duplicated.length||unexpected.length){const layerError=new Error('لایه‌بندی Canvas با تعداد شخصیت‌ها منطبق نیست؛ مورد انتظار: '+expected.join('، ')+'؛ ثبت‌شده: '+placements.join('، ')+'؛ کمبود: '+(missing.join('، ')||'ندارد')+'؛ تکراری: '+(duplicated.join('، ')||'ندارد')+'؛ اضافی: '+(unexpected.join('، ')||'ندارد')+'.');layerError.placements=placements.slice();layerError.source=source;throw layerError;}
     }
     return {plan,code:source,placements};
   }
@@ -2547,7 +2547,16 @@
           body:JSON.stringify({message:repairMessage,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
         let repairData;try{repairData=await repairResponse.json();}catch(_){throw new Error('پاسخ ترمیم لایه‌های شخصیت قابل خواندن نیست.');}
         if(!repairResponse.ok||!repairData?.success)throw new Error(String(repairData?.error||repairData?.diagnostic||'ترمیم اتصال لایه‌های شخصیت ناموفق بود.').slice(0,260));
-        reviewedCanvasStory=await parseNaviAutoStoryPlan(repairData.reply,true);
+        try{
+          reviewedCanvasStory=await parseNaviAutoStoryPlan(repairData.reply,true);
+        }catch(repairValidationError){
+          const repairDiagnostic=String(repairValidationError?.message||repairValidationError);
+          if(!repairDiagnostic.includes('لایه‌بندی Canvas با تعداد شخصیت‌ها منطبق نیست'))throw repairValidationError;
+          status.textContent='NAVI کد را ترمیم کرده؛ در حال تکمیل امن شناسه‌های لایهٔ ثبت‌نشده...';
+          const repairSource=repairValidationError.source||extractNaviStoryCode(repairData.reply);
+          const completedSource=window.NavaCanvasCodeSandbox.ensureActorPlacementCalls(repairSource,plan.actors.length,repairValidationError.placements||[]);
+          reviewedCanvasStory=await parseNaviAutoStoryPlan(completedSource,true);
+        }
       }
       const reviewedPlan=reviewedCanvasStory.plan;
       if(!Array.isArray(reviewedPlan.actors)||reviewedPlan.actors.length!==plan.actors.length||!Array.isArray(reviewedPlan.scenes)||reviewedPlan.scenes.length!==plan.scenes.length)throw new Error('بازبینی NAVI تعداد شخصیت‌ها یا صحنه‌ها را ناخواسته تغییر داد.');
