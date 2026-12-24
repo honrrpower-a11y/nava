@@ -1691,9 +1691,30 @@ async function renderStoryboardBaseWithRetry(story,auth,userPrompt,visualCorrect
 }
 async function renderStoryboardCharacterLayers(plan,environment){
  const foreground=document.createElement('canvas');foreground.width=foreground.height=1000;
- // Animals are independently rendered into the atlas by the species engine.
- const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman);
- return {background:environment,character:foreground,humans};
+ // Vehicle occupants are anchored to the vehicle's own normalized bounds.
+ // The vehicle is painted first; the driver/rider is then clipped to the cabin
+ // or placed above the seat so the two read as one composed subject.
+ const profile=StoryMotion.environmentProfile(plan);
+ const humans=humanRenderSpecs(plan).map(spec=>{
+  const vehicle=StoryMotion.linkedVehicle(spec,plan,profile);
+  if(!vehicle)return StoryMotion.prepareHuman(spec);
+  const p=vehicle.position,w=p.width,h=p.height,kind=vehicle.kind;
+  const side=String(vehicle.entity?.spatial?.orientation||'').toLowerCase().includes('left')?'left':'right';
+  let box,clip=null;
+  if(kind==='car'){
+   box={x:p.x+w*.27,y:p.y+h*.04,width:w*.43,height:h*.76};
+   clip={x:p.x+w*.19,y:p.y+h*.07,width:w*.62,height:h*.49};
+  }else if(kind==='scooter'){
+   box={x:p.x+w*.08,y:p.y-h*.92,width:w*.82,height:h*1.48};
+  }else{
+   box={x:p.x+w*.06,y:p.y-h*.78,width:w*.88,height:h*1.34};
+  }
+  const actor={...spec.actor,pose:kind==='car'?'drive':'ride',profile:side,seat:'vehicle'};
+  const rig=StoryMotion.prepareHuman({...spec,box,actor});
+  rig.vehicleId=vehicle.id;rig.vehicleClip=clip;rig.vehicleKind=kind;
+  return rig;
+ });
+ return {background:environment,character:foreground,humans,environmentProfile:profile};
 }
 function extractStoryboardMotion(value,depth=0){
  if(value==null||depth>5)return null;
