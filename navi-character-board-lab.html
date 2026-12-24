@@ -1334,6 +1334,12 @@
     return !/(بدون\s*(ماشین|خودرو|اتومبیل)|(ماشین|خودرو|اتومبیل)\s*(نباشد|نمی.?خواهم|نذار|حذف)|no\s+(car|vehicle)|without\s+(a\s+)?(car|vehicle))/i.test(text);
   }
 
+  function promptNeedsCustomSceneProps(value){
+    const text=String(value||'').toLowerCase().replace(/[ي]/g,'ی').replace(/[ك]/g,'ک');
+    // Routing only: NAVI, not this keyword check, designs the requested physical asset.
+    return /(تراکتور|ماشین|خودرو|اتومبیل|کامیون|کامیونت|اتوبوس|موتور|موتورسیکلت|وانت|کمباین|بیل\s*مکانیکی|لودر|جرثقیل|دوچرخه|قایق|کشتی|هواپیما|بالگرد|tractor|car|vehicle|truck|bus|motorcycle|motorbike|van|pickup|combine\s*harvester|excavator|loader|crane|bicycle|bike|boat|ship|airplane|helicopter)/i.test(text);
+  }
+
   function parseVehicleSpecs(value){
     const raw=String(value||'').toLowerCase().replace(/[ي]/g,'ی').replace(/[ك]/g,'ک');
     const digits=raw.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
@@ -1700,12 +1706,12 @@
   }
   async function renderNaviEnvironment(prompt, token) {
     const description=String(prompt||'').trim();
-    if(!description||description.length>700)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۷۰۰ نویسه باشد.');
+    if(!description||description.length>1800)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۱۸۰۰ نویسه باشد.');
     if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
     const message = [
-      "فقط محیط پس‌زمینه را طراحی کن. هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش؛ این عناصر جداگانه روی صحنه موجود هستند.",
+      "پس‌زمینه و تمام دارایی‌های فیزیکیِ غیرزنده‌ای را که در شرح آمده طراحی کن؛ از جمله هر وسیله نقلیه، ماشین‌آلات کشاورزی، ابزار یا وسیله مشخص. هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش؛ این‌ها جداگانه روی صحنه رسم می‌شوند.",
       "فقط کد JavaScript مستقیم برای Canvas 2D برگردان. متغیرهای ctx و canvas آماده‌اند؛ ابعاد بوم 800 در 600 است.",
-      "محیط باید قابل تشخیص، کامل و دارای چیدمان فضایی درست باشد؛ از عمق، پرسپکتیو، نور، سایه، منحنی‌های Bézier و گرادیان استفاده کن. چند شکل هندسی ساده کافی نیست.",
+      "محیط و همه وسایل درخواستی باید از فریم اول کامل، قابل تشخیص و با نسبت ابعاد درست دیده شوند؛ تعداد هر وسیله را دقیقاً از متن بفهم. اگر اسم وسیله جمع آمده و عدد ندارد، دست‌کم دو نمونه رسم کن؛ اگر عدد صریح دارد دقیقاً همان تعداد را رسم کن. هر وسیله باید مدل بصری مخصوص خودش را داشته باشد؛ تراکتور نباید شبیه خودروی سواری شود. وسیله را روی زمین و در جای منطقی بگذار، نه معلق یا پنهان پشت شخصیت. از عمق، پرسپکتیو، نور، سایه، منحنی‌های Bézier و گرادیان استفاده کن.",
       "همه اجزای اصلی محیط روی زمین، دیوار یا تکیه‌گاه منطقی قرار بگیرند؛ چیزی معلق یا خارج از کادر نباشد. فضای جلوی صحنه برای قرارگیری شخصیت‌ها خالی بماند.",
       "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن.",
       "شرح محیط: " + description
@@ -2344,7 +2350,7 @@
       'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
       'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق محیط درخواستی کاربر؛ برای custom الزامی است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","faceShape":"angular","noseStyle":"broad","browStyle":"bushy","mouthStyle":"normal","height":1.05,"weight":1.12,"hairStyle":"short","hairColor":"#30231c","skinColor":"#c98e6b","facialHair":"beard","shirtColor":"#287b72","pantsColor":"#263449","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
       'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. شباهت ظاهری ممنوع است: برای هر انسان هویت بصری مستقل بساز و دست‌کم در پنج ویژگی چهره و بدن تفاوت روشن ایجاد کن؛ faceShape، noseStyle، browStyle، hairStyle، hairColor، skinColor، eyeStyle، facialHair، gender، height و weight را آگاهانه و متفاوت انتخاب کن. دو شخصیت نباید فقط با تغییر لباس یا رنگ از هم متمایز شوند. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
-      'برای محیط از یکی از presetهای آماده '+allowedEnvironments.join(', ')+' استفاده کن، اگر واقعاً با درخواست کاربر منطبق است. اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار و environmentPrompt را با شرح دقیق پس‌زمینه، اجزای اصلی، چیدمان، نور و عمق پر کن. environmentPrompt فقط محیط را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته را. برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن که با درخواست دقیق کاربر سازگار باشند؛ در غیر این صورت custom بساز.',
+      'برای محیط از یکی از presetهای آماده '+allowedEnvironments.join(', ')+' استفاده کن، اگر واقعاً با درخواست کاربر منطبق است. اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار و environmentPrompt را با شرح دقیق پس‌زمینه، اجزای اصلی، چیدمان، نور و عمق پر کن. environmentPrompt فقط محیط و دارایی‌های فیزیکی غیرزنده را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته را. هرگاه کاربر وسیله نقلیه یا ماشین‌آلات مشخصی مثل تراکتور، کامیون یا خودرو خواست، environment را custom انتخاب کن و تمام آن وسایل را در environmentPrompt با نوع دقیق و تعداد درست شرح بده؛ آن‌ها را با خودروی سواری جایگزین نکن. برای آشپزی kitchen و کوهنوردی mountain را فقط وقتی انتخاب کن که با درخواست دقیق کاربر سازگار باشند؛ در غیر این صورت custom بساز.',
       'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. فیلد speaker الزامی و شماره صفرمبنای گوینده همان صحنه است؛ dialogue متن کامل همان گوینده است و حباب آن بالای سرش نمایش داده می‌شود. pose انسان فقط stand, walk, run, jump, sit, lie, sleep, wave و حیوان فقط stand, walk, run, jump. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
       'اگر ارائه آموزشی است، boardText را برای نکته یا تیتر همان صحنه پر کن و شخصیت را در حالت اشاره یا توضیح قرار بده. اگر طنز/گفت‌وگو است تخته را لازم نیست پر کنی. متن تخته حداکثر 90 نویسه و dialogue حداکثر 360 نویسه باشد.',
@@ -2362,6 +2368,16 @@
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
       const plan=parseNaviAutoStoryPlan(data.reply);
+      const hasRequestedSceneProps=promptNeedsCustomSceneProps(prompt);
+      if(hasRequestedSceneProps){
+        plan.environment='custom';
+        plan.environmentPrompt=[
+          'پس‌زمینه و تمام وسایل فیزیکی خواسته‌شده را در یک صحنه کامل طراحی کن.',
+          'درخواست اصلی کاربر: '+prompt,
+          'شرح چیدمان NAVI: '+String(plan.environmentPrompt||'محیط متناسب با موضوع کاربر؛ وسایل اصلی واضح و کامل دیده شوند.'),
+          'نوع و تعداد وسیله را دقیقاً از درخواست اصلی استخراج کن؛ جمع بدون عدد یعنی حداقل دو نمونه و مفرد یعنی یک نمونه. هر وسیله باید شکل واقعی خودش را داشته باشد؛ تراکتور با چرخ‌های عقب بزرگ، چرخ‌های جلو کوچک، موتور و کابین مشخص، نه شبیه خودروی سواری. وسایل را در میانه یا عقب صحنه و شخصیت‌ها را در پیش‌زمینه قرار بده تا هر دو واضح دیده شوند.'
+        ].join('\\n\\n').slice(0,1800);
+      }
       if(!(allowedEnvironments.includes(plan.environment)||plan.environment==='custom')||(plan.environment==='custom'&&(typeof plan.environmentPrompt!=='string'||!plan.environmentPrompt.trim()||plan.environmentPrompt.length>700))||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، شرح محیط یا ساختار نقشه NAVI معتبر نیست.');
       let customEnvironmentCanvas=null,customEnvironmentData=null;
       if(plan.environment==='custom'){
@@ -2487,12 +2503,12 @@
         if(!applied.ok||applied.applied!==ids.length)throw new Error('حرکت صحنه '+(index+1)+' کامل اعمال نشد.');
         generated.push({name:scene.title.trim(),duration:scene.duration,dialogue:scene.dialogue.trim(),snapshot:{
           schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),
-          environment:{scene:plan.environment,customBackground:customEnvironmentData,vehicleVisible:promptRequestsVehicle(prompt),vehicleCount:promptVehicleCount(prompt),vehicleSpecs:parseVehicleSpecs(prompt).vehicles,boardVisible:plan.boardVisible!==false,
+          environment:{scene:plan.environment,customBackground:customEnvironmentData,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.boardVisible!==false,
             boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}
         }});
       }
       if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌ها پس از طراحی داستان ناموفق بود.');
-      state.vehicleVisible=promptRequestsVehicle(prompt);state.vehicleCount=promptVehicleCount(prompt);state.vehicleSpecs=parseVehicleSpecs(prompt).vehicles;
+      state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];
       if(plan.environment==='custom'){state.scene='custom';state.sceneCanvas=customEnvironmentCanvas;const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value='custom';document.getElementById('scenePresetHint').textContent='پس‌زمینه اختصاصی NAVI فعال است.';}else{setScenePreset(plan.environment);}
       setBoardVisible(plan.boardVisible===false?'off':'on');
       state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
