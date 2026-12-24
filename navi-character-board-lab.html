@@ -844,6 +844,11 @@
     travelMotion: false,
     travelOffset: 0,
     frameDelta: 0,
+    lightingWeights: {dark:0,warm:0,night:0},
+    lightingFromWeights: {dark:0,warm:0,night:0},
+    lightingTargetWeights: {dark:0,warm:0,night:0},
+    lightingStarted: 0,
+    lightingDuration: 2.4,
     vehicleVisible: false,
     vehicleCount: 1,
     vehicleSpecs: [],
@@ -1682,31 +1687,45 @@
     gradient(0,0,W,H,'#dbeafe','#d1fae5');
   }
 
+  function transitionStoryLighting(mode,duration=3){
+    const presets={day:{dark:0,warm:0,night:0},dawn:{dark:.08,warm:.58,night:0},sunset:{dark:.2,warm:.92,night:0},night:{dark:1,warm:0,night:1}};
+    const target=presets[mode]||presets.day;
+    state.lightingFromWeights={...state.lightingWeights};
+    state.lightingTargetWeights={...target};
+    state.lightingStarted=performance.now()/1000;
+    state.lightingDuration=Math.max(.65,Math.min(3,Number(duration)*.42||2.4));
+    state.timeOfDay=presets[mode]?mode:'day';
+  }
+
   function drawStoryLighting(t){
-    const mode=['day','dawn','sunset','night'].includes(state.timeOfDay)?state.timeOfDay:'day';
-    if(mode==='day')return;
-    ctx.save();
-    if(mode==='night'){
-      ctx.fillStyle='rgba(5,12,30,0.34)';ctx.fillRect(0,0,canvas.width,canvas.height);
+    const elapsed=Math.max(0,t-(state.lightingStarted||0));
+    const progress=Math.max(0,Math.min(1,elapsed/Math.max(.1,state.lightingDuration||2.4)));
+    const eased=progress*progress*(3-2*progress);
+    const from=state.lightingFromWeights||{dark:0,warm:0,night:0};
+    const to=state.lightingTargetWeights||{dark:0,warm:0,night:0};
+    const weights={dark:from.dark+(to.dark-from.dark)*eased,warm:from.warm+(to.warm-from.warm)*eased,night:from.night+(to.night-from.night)*eased};
+    state.lightingWeights=weights;
+    if(weights.dark>.002){ctx.fillStyle='rgba(5,12,30,'+(0.34*weights.dark).toFixed(3)+')';ctx.fillRect(0,0,canvas.width,canvas.height);}
+    if(weights.warm>.002){
+      ctx.fillStyle='rgba(234,88,12,'+(0.19*weights.warm).toFixed(3)+')';ctx.fillRect(0,0,canvas.width,canvas.height);
+      const sx=canvas.width*.82,sy=canvas.height*.31;
+      const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,95);
+      glow.addColorStop(0,'rgba(253,224,71,'+(0.42*weights.warm).toFixed(3)+')');glow.addColorStop(1,'rgba(253,224,71,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sx,sy,95,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=weights.warm;ctx.fillStyle='#fcd34d';ctx.beginPath();ctx.arc(sx,sy,24,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    }
+    if(weights.night>.002){
       for(let i=0;i<34;i++){
         const x=(i*137+31)%canvas.width,y=(i*71+19)%250;
-        ctx.globalAlpha=.35+.35*(.5+.5*Math.sin(t*1.7+i));ctx.fillStyle='#f8fafc';
+        ctx.globalAlpha=weights.night*(.35+.35*(.5+.5*Math.sin(t*1.7+i)));ctx.fillStyle='#f8fafc';
         ctx.beginPath();ctx.arc(x,y,1+(i%3)*.35,0,Math.PI*2);ctx.fill();
       }
-      ctx.globalAlpha=1;
+      ctx.globalAlpha=weights.night;
       const mx=canvas.width*.82,my=canvas.height*.17;
       ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.arc(mx,my,25,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(mx+10,my-8,23,0,Math.PI*2);ctx.fill();
-    }else{
-      ctx.fillStyle=mode==='dawn'?'rgba(251,146,60,0.13)':'rgba(234,88,12,0.19)';
-      ctx.fillRect(0,0,canvas.width,canvas.height);
-      const sx=canvas.width*.82,sy=canvas.height*(mode==='dawn'?.29:.34);
-      const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,95);
-      glow.addColorStop(0,'rgba(253,224,71,0.42)');glow.addColorStop(1,'rgba(253,224,71,0)');
-      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sx,sy,95,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fcd34d';ctx.beginPath();ctx.arc(sx,sy,24,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
     }
-    ctx.restore();
   }
 
   function drawTravelMotion(t,dt=0){
@@ -2773,7 +2792,7 @@
       document.getElementById('storySceneStatus').textContent='بازیابی این صحنه نامعتبر بود؛ وضعیت فعلی حفظ شد.';return false;
     }
     const environment=snapshot.environment;
-    state.timeOfDay=['day','dawn','sunset','night'].includes(environment.timeOfDay)?environment.timeOfDay:'day';
+    transitionStoryLighting(['day','dawn','sunset','night'].includes(environment.timeOfDay)?environment.timeOfDay:'day',scene.duration||3);
     state.travelMotion=environment.travelMotion===true;
     state.travelOffset=0;
     state.sceneForegroundCanvas=null;
