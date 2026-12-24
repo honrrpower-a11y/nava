@@ -46,7 +46,7 @@ function validatePlan(input){
   const seen=new Set();for(const a of s.actors){if(!a||!Number.isInteger(a.index)||a.index<0||a.index>=p.cast.length||seen.has(a.index))throw new Error('شناسه شخصیت در صحنه '+(n+1)+' تکراری یا ناشناخته است.');seen.add(a.index);
    if(!POSES[animal(p.cast[a.index].type)?'animal':'human'].has(a.pose))throw new Error('حرکت '+String(a.pose)+' برای '+p.cast[a.index].label+' پشتیبانی نمی‌شود.');
    if(a.interactionAssetId!==undefined&&!assetIds.has(a.interactionAssetId))throw new Error('شیء هدف تعامل در صحنه '+(n+1)+' وجود ندارد.');
-   if(['drive','ride','push'].includes(a.pose)){const riderHorse=a.pose==='ride'&&p.cast[a.index].vehicleType==='horse'&&p.cast.some((v,i)=>i!==a.index&&v.type==='horse');if(!riderHorse&&!a.interactionAssetId)throw new Error('برای حرکت '+a.pose+' باید شیء هدف فیزیکی مشخص شود.');if(riderHorse&&a.interactionAssetId)throw new Error('برای اسب‌سواری رابطه باید به اسب واقعی متصل باشد، نه وسیله جایگزین.');if(!riderHorse&&!['left','right'].includes(p.cast[a.index].profile))throw new Error('شخصیت سواره یا راننده باید نیم‌رخ left/right داشته باشد.');}
+   if(['drive','ride','push'].includes(a.pose)){const riderHorse=a.pose==='ride'&&p.cast[a.index].vehicleType==='horse'&&p.cast.some((v,i)=>i!==a.index&&v.type==='horse');if(!riderHorse&&!a.interactionAssetId)throw new Error('برای حرکت '+a.pose+' باید شیء هدف فیزیکی مشخص شود.');if(riderHorse&&a.interactionAssetId)throw new Error('برای اسب‌سواری رابطه باید به اسب واقعی متصل باشد، نه وسیله جایگزین.');if(!riderHorse&&!['left','right'].includes(p.cast[a.index].profile))throw new Error('شخصیت سواره یا راننده باید نیم‌رخ left/right داشته باشد.');if(!riderHorse){const target=env.assets.find(v=>v.id===a.interactionAssetId),valid=a.pose==='drive'?['car','truck','bus','tank','tractor','train'].includes(target?.type):a.pose==='ride'?['motorcycle','bicycle','scooter'].includes(target?.type):['cart','wheelbarrow'].includes(target?.type);if(!valid)throw new Error('نوع وسیله با حرکت فیزیکی شخصیت در صحنه '+(n+1)+' مطابقت ندارد.');const declared=p.cast[a.index].vehicleType;if(declared&&declared!==target.type)throw new Error('نوع وسیله شخصیت با شیء واقعی صحنه یکسان نیست.');}}
    if(a.x!==undefined&&(!finite(a.x)||a.x<60||a.x>740))throw new Error('مختصات افقی بازیگر نامعتبر است.');
    if(a.y!==undefined&&(!finite(a.y)||a.y<250||a.y>570))throw new Error('مختصات عمودی بازیگر نامعتبر است.');
   }
@@ -133,7 +133,7 @@ function contactTargets(actor,item,asset){
  else if(asset.type==='pan'){cx=x+w*.46;cy=y+h*.45;spread=w*.12;}
  else if(['cart','wheelbarrow'].includes(asset.type)){cx=x+w*.08;cy=y+h*.42;spread=w*.07;}
  const points={left:{x:clamp(cx-spread,0,800),y:clamp(cy,0,600)},right:{x:clamp(cx+spread,0,800),y:clamp(cy,0,600)}};
- if(['car','truck','bus'].includes(asset.type)){actor.x=x+w*.58;actor.y=y+h*.98;}else if(asset.type==='scooter'){actor.x=x+w*.48;actor.y=y+h*.98;}else if(['motorcycle','bicycle','tank','tractor'].includes(asset.type)){actor.x=x+w*.48;actor.y=y+h*.96;}else if(['cart','wheelbarrow'].includes(asset.type)){actor.x=x-w*.28;actor.y=y+h*.95;}else{actor.x=clamp(x+w*.68,70,730);actor.y=clamp(y+h*.95,300,570);}
+ if(['car','truck','bus'].includes(asset.type)){actor.x=x+w*.58;actor.y=y+h*.98;}else if(asset.type==='scooter'){actor.x=x+w*.48;actor.y=y+h*.98;}else if(['motorcycle','bicycle','tank','tractor'].includes(asset.type)){actor.x=x+w*.48;actor.y=y+h*.96;}else if(['cart','wheelbarrow'].includes(asset.type)){actor.x=clamp(x-w*.28,70,730);actor.y=510;}else{actor.x=clamp(x+w*.68,70,730);actor.y=510;}
  return points;
 }
 function appearance(s){
@@ -179,7 +179,7 @@ function snapshotScene(plan,base,ids,scene){
  const deltas=scene.actors.map(item=>resolveActor(plan.cast[item.index],item,scene,plan,ids)),result=characterStage.applyScene({schema:'nava.character.scene.v1',actors:deltas});
  if(!result.ok||result.applied!==plan.cast.length)throw new Error('اعمال حرکت صحنه '+scene.title+' کامل نشد.');
  const art=renderArtwork(plan.environment,scene);
- return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.environment.boardVisible!==false,boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}}};
+ return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true||scene.actors.some(item=>item.pose==='drive'||item.pose==='ride'),vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.environment.boardVisible!==false,boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}}};
 }
 async function generateFullStoryWithNavi(){
  const prompt=document.getElementById('storyPromptInput')?.value.trim()||'',status=document.getElementById('storySceneStatus'),button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
