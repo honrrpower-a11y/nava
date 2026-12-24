@@ -23,8 +23,8 @@ test('ordinary path and context fill calls are not rewritten', () => {
 test('missing actor placement fallback inserts only missing IDs before the final story return',()=>{
  const ensure=window.NavaCanvasCodeSandbox.ensureActorPlacementCalls;
  const code='const story={actors:[{},{}]}; ctx.fillRect(0,0,10,10); return story;';
- assert.equal(ensure(code,2,[]),'const story={actors:[{},{}]}; ctx.fillRect(0,0,10,10); placeSceneActor("actor-0");\nplaceSceneActor("actor-1");\\nreturn story;');
- assert.equal(ensure(code,2,['actor-0']),'const story={actors:[{},{}]}; ctx.fillRect(0,0,10,10); placeSceneActor("actor-1");\\nreturn story;');
+ assert.equal(ensure(code,2,[]),'const story={actors:[{},{}]}; ctx.fillRect(0,0,10,10); placeSceneActor("actor-0");\nplaceSceneActor("actor-1");\nreturn story;');
+ assert.equal(ensure(code,2,['actor-0']),'const story={actors:[{},{}]}; ctx.fillRect(0,0,10,10); placeSceneActor("actor-1");\nreturn story;');
  assert.equal(ensure(code,2,['actor-0','actor-1']),code);
  assert.throws(()=>ensure(code,2,['actor-0','actor-0']),/تکراری/);
  assert.throws(()=>ensure('return {actors:[]};',1,[]),/نقطه بازگشت/);
