@@ -192,7 +192,7 @@ test('vehicle is a prompt-driven scene asset independent of the selected environ
   assert.ok(script.includes('vehicleCount:state.vehicleCount||1'),'vehicle count must persist in manual scene snapshots');
   assert.ok(script.includes('state.vehicleCount=environment.vehicleCount===2?2:1'),'vehicle count must restore with a story scene');
   assert.ok(script.indexOf('function promptRequestsVehicle(value)')<script.indexOf('function drawWorkshopCar()'),'prompt detector must be a top-level helper declared before the car renderer');
-  assert.ok(script.includes('if(state.vehicleVisible)drawWorkshopCar()'));
+  assert.ok(script.includes('if(state.vehicleVisible){if(state.vehicleCount>=2)drawCollisionCars();else drawWorkshopCar();}'));
   assert.ok(script.includes('vehicleVisible:promptRequestsVehicle(prompt)'));
   assert.ok(script.includes('state.vehicleVisible=environment.vehicleVisible===true'));
   assert.ok(script.includes('vehicleVisible:!!state.vehicleVisible'));
