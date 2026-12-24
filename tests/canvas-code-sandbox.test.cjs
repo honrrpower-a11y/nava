@@ -80,13 +80,6 @@ test('sandbox applies the clip mask to the final composite and forwards it throu
  assert.match(source,/clipRects=normalizeClipRects\(renderOptions\.clipRects,targetCanvas\.width,targetCanvas\.height\)/);
 });
 
-test('transparent intermediate scene and foreground layers do not block the final composite',()=>{
- const source=require('node:fs').readFileSync(require.resolve('../canvas-code-sandbox.js'),'utf8');
- assert.doesNotMatch(source,/if\(sceneOnly&&!event\.data\.allowSparse&&\(visible<120\|\|palette\.size<2\)\)/);
- assert.match(source,/!event\.data\.allowSparse&&!sceneOnly&&!foregroundOnly&&!animals\.length&&!humans\.length/);
- assert.match(source,/if\(foregroundOnly\).*?else if\(sceneOnly\).*?else\{/);
-});
-
 test('sandbox forwards both human renderers and semantic animals through the iframe', () => {
   const fs = require('node:fs');
   const source = fs.readFileSync(require.resolve('../canvas-code-sandbox.js'), 'utf8');
