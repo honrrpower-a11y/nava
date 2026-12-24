@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>استودیوی کامل ۴ وسیله نقلیه با کاراکتر انسانی — NAVI Canvas</title>
+<style>
+  :root { --bg:#091016; --panel:#111c26; --panel2:#182735; --line:#293f54; --ink:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent2:#4ade80; --warn:#fbbf24; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Vazirmatn",Tahoma,sans-serif; background:radial-gradient(circle at 15% 0%,#163042 0%,var(--bg) 55%); color:var(--ink); padding:14px; }
+  .wrap { max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
+  .panel { background:linear-gradient(160deg,var(--panel),#0e1720); border:1px solid var(--line); border-radius:16px; padding:14px 16px; box-shadow:0 12px 30px rgba(0,0,0,.35); }
+  .head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:center; }
+  h1 { margin:0; font-size:1.18rem; }
+  .sub { margin:4px 0 0; color:var(--muted); font-size:.85rem; line-height:1.7; }
+  .badge { font-size:.78rem; padding:5px 10px; border-radius:999px; border:1px solid rgba(56,189,248,.4); background:rgba(56,189,248,.12); color:#7dd3fc; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
+  button,select { background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:8px 13px; font:inherit; font-size:.86rem; cursor:pointer; transition:border-color .15s ease,transform .1s ease; }
+  button:active { transform:scale(.98); } button.active { background:#0284c7; border-color:var(--accent); color:#fff; font-weight:700; } button.rec { background:#b91c1c; border-color:#f87171; color:#fff; font-weight:700; } button:hover:not(:disabled) { border-color:var(--accent); } button:disabled { opacity:.5; cursor:not-allowed; }
+  label { display:inline-flex; align-items:center; gap:6px; font-size:.84rem; color:var(--muted); background:rgba(15,23,42,.55); border:1px solid var(--line); border-radius:10px; padding:5px 10px; }
+  input[type="color"] { width:28px; height:24px; border:0; border-radius:5px; background:transparent; cursor:pointer; padding:0; } input[type="range"] { width:92px; accent-color:var(--accent); cursor:pointer; }
+  .canvas-wrap { border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#080d14; padding:0; } canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; }
+  .footer-bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:.84rem; color:var(--muted); } .status.good { color:var(--accent2); } .status.warn { color:var(--warn); } a.dl { color:var(--accent2); font-weight:700; text-decoration:none; border-bottom:1px dashed var(--accent2); padding-bottom:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <div class="head">
+      <div>
+        <h1>استودیوی کامل ۴ وسیله نقلیه با کاراکتر انسانی (Canvas 2D)</h1>
+        <p class="sub">ماشین، موتورسیکلت، دوچرخه و اسکوتر برقی با سینماتیک معکوس ۲-استخوانی (IK)، نیم‌رخ واقعی چهره، پارالاکس چندلایه، نورپردازی روز/شب و ضبط ویدیوی WebM.</p>
+      </div>
+      <span class="badge">NAVI Canvas Studio • 4 Vehicles</span>
+    </div>
+    <div class="row" id="tabs">
+      <button data-mode="grid" class="active">نمایش هم‌زمان ۲×۲</button><button data-mode="car">راننده ماشین</button><button data-mode="moto">موتورسیکلت</button><button data-mode="bike">دوچرخه</button><button data-mode="scooter">اسکوتر برقی</button>
+    </div>
+    <div class="row">
+      <button id="playBtn" class="active">⏸ مکث</button><button id="themeBtn">🌙 حالت شب</button><button id="helmetBtn" class="active">🪖 کلاه ایمنی روی دوچرخه/اسکوتر</button><button id="recBtn">⏺ ضبط ویدیو (۶ ثانیه)</button>
+      <a id="dlLink" class="dl" style="display:none;">دانلود ویدیوی ضبط‌شده</a>
+      <label>سرعت <input id="speed" type="range" min="0.2" max="2.5" step="0.1" value="1"/><span id="speedVal">1.0x</span></label>
+      <label>دست‌انداز <input id="bump" type="range" min="0" max="2.5" step="0.1" value="1"/><span id="bumpVal">1.0x</span></label>
+      <label>رنگ وسیله <input id="vehColor" type="color" value="#e11d48"/></label><label>رنگ لباس <input id="clothColor" type="color" value="#2563eb"/></label><label>رنگ پوست <input id="skinColor" type="color" value="#f1c29b"/></label>
+    </div>
+  </div>
+  <div class="panel canvas-wrap"><canvas id="scene" width="1280" height="720"></canvas></div>
+  <div class="panel footer-bar"><span id="statusText" class="status">آماده پخش — می‌توانید صحنه را تغییر دهید یا کلیپ ۶ ثانیه‌ای ضبط کنید.</span><span id="fpsText">FPS: --</span></div>
+</div>
+<script>
+(() => {
+'use strict';
+const canvas=docu
