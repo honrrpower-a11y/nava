@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const html=readFileSync(new URL('../navi-character-board-lab.html',import.meta.url),'utf8');
 const stageSource=readFileSync(new URL('../navi-character-stage.js',import.meta.url),'utf8');
+const sandboxSource=readFileSync(new URL('../canvas-code-sandbox.js',import.meta.url),'utf8');
 const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
 const script=inline.at(-1);
 
@@ -41,6 +42,20 @@ test('story playback restores scenes in order, then silences the final speaker',
   assert.ok(playback.includes('silenceStoryActors()'));
   assert.ok(playback.includes('پخش داستان به پایان رسید؛ شخصیت‌ها متوقف شدند.'));
   assert.ok(script.includes('storyScenes.splice(0,storyScenes.length)'));
+});
+
+test('automatic story normalizes optional identity fields instead of rejecting NAVI aliases',()=>{
+  assert.ok(script.includes('const normalizeChoice='));
+  assert.ok(script.includes("'bun'"));
+  assert.ok(script.includes("'sunglasses'"));
+  assert.ok(script.includes('const value=Number(spec[key])'));
+  assert.ok(!script.includes("!['short','curly','spiky','long','receding','bald'].includes(spec.hairStyle)"));
+});
+
+test('isolated Canvas sandbox exposes a safe floorGrid helper to generated environment code',()=>{
+  assert.ok(sandboxSource.includes('const floorGrid=(...args)=>'));
+  assert.ok(sandboxSource.includes('"floorGrid"'));
+  assert.ok(sandboxSource.includes(',floorGrid);'));
 });
 
 test('automatic story characters receive distinct rendered identity features',()=>{
