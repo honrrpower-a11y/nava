@@ -21,7 +21,7 @@ body{display:grid;place-items:center;padding:24px;box-sizing:border-box}
   const bin=atob(b64);
   const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const source=await new Response(stream).text();
+  const reader=stream.getReader();const chunks=[];let total=0;while(true){const part=await reader.read();if(part.done)break;chunks.push(part.value);total+=part.value.length;}const merged=new Uint8Array(total);let offset=0;for(const chunk of chunks){merged.set(chunk,offset);offset+=chunk.length;}const source=new TextDecoder('utf-8').decode(merged);
   document.open();document.write(source);document.close();
  }catch(error){
   document.getElementById('status').textContent='بازکردن آزمایشگاه ناموفق بود: '+error.message;
