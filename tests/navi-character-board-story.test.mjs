@@ -221,7 +221,7 @@ test('vehicle prompts produce a dynamic, per-instance fleet instead of a fixed t
   assert.ok(script.includes('specs.forEach((vehicle,index)=>'));
   assert.ok(script.includes('drawWorkshopCar(vehicle)'));
   assert.ok(!script.includes('function drawCollisionCars()'),'no fixed two-car renderer may remain');
-  assert.ok(script.includes('vehicleSpecs:parseVehicleSpecs(prompt).vehicles'),'auto story snapshots must preserve each vehicle specification');
+  assert.ok(script.includes('vehicleVisible:false,vehicleCount:1,vehicleSpecs:[]'),'auto story props are baked into the NAVI-generated custom background, not redrawn as a generic car');
   assert.ok(script.includes('vehicleSpecs:Array.isArray(state.vehicleSpecs)'),'manual story snapshots must preserve vehicle specifications');
   assert.ok(script.includes('state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)'),'story playback must restore the fleet');
 });
