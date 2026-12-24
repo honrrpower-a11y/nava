@@ -1795,8 +1795,22 @@
     // Keep actor seats and generated vehicle geometry aligned after the 1000×1000 raster is fitted to the 800×600 stage.
     // Contact points and seat anchors follow the same transform as actor feet.
     const humanTypes=new Set(['human','child','doctor','mechanic','chef','athlete','woman','older']);
-    const animalEntities=actorLayout.filter(actor=>!humanTypes.has(actor.type)).map(actor=>({id:actor.id,species:actor.type,box:{x:0,y:0,width:1000,height:1000},bodyColor:actor.bodyColor||'#b77943',accentColor:actor.accentColor||'#f5e7c8',pose:actor.pose||'stand',facing:actor.profile||'right'}));
-    const humanEntities=actorLayout.filter(actor=>humanTypes.has(actor.type)).map(actor=>({id:actor.id,actor:{...actor,pose:actor.pose||'stand',x:250,y:440,scale:1.65,phase:0,actionStarted:0},box:{x:0,y:0,width:1000,height:1000}}));
+    const actorBox=(actor,width,height)=>{
+      const renderActor=renderActorLayout.find(item=>item.id===actor.id)||actor;
+      const x=Math.max(0,Math.min(1000-width,renderActor.x-width/2));
+      const y=Math.max(0,Math.min(1000-height,renderActor.y-height));
+      return {x,y,width,height};
+    };
+    const animalEntities=actorLayout.filter(actor=>!humanTypes.has(actor.type)).map(actor=>({
+      id:actor.id,species:actor.type,
+      box:actorBox(actor,actor.type==='horse'?360:260,actor.type==='horse'?300:240),
+      bodyColor:actor.bodyColor||'#b77943',accentColor:actor.accentColor||'#f5e7c8',
+      pose:actor.pose||'stand',facing:actor.profile||'right'
+    }));
+    const humanEntities=actorLayout.filter(actor=>humanTypes.has(actor.type)).map(actor=>({
+      id:actor.id,actor:{...actor,pose:actor.pose||'stand',x:250,y:440,scale:1.65,phase:0,actionStarted:0},
+      box:actorBox(actor,230,450)
+    }));
     const message = [
       "تو موتور ترسیم صحنه برای NAVI هستی. NAVI قبلاً موضوع، اشیای لازم، شخصیت‌ها و روابط آن‌ها را تحلیل کرده است. تو فقط طرح Canvas را بر اساس همین نقشه اجرا می‌کنی؛ نوع وسیله یا شیء را تغییر نده و چیزی را جایگزین نکن.",
       "تمام اشیای فیزیکی غیرزنده و وسایل درخواستی را با Canvas 2D بساز؛ هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش. شخصیت‌ها جداگانه در لایه‌های معنایی قرار می‌گیرند.",
