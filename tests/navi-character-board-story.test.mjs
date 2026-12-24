@@ -131,7 +131,7 @@ test('full-auto stories can request a locally rendered custom environment outsid
   assert.ok(script.includes("state.scene='custom';state.sceneCanvas=customEnvironmentCanvas"));
   assert.ok(script.includes('background.src=environment.customBackground'));
   assert.ok(script.includes('برای تانک، اسکوتر یا هر وسیله ناشناخته'));
-  assert.ok(script.includes('تمام هندسه وسیله را حول همین مختصات بساز'));
+  assert.ok(script.includes('تمام هندسه وسیله را حول همین مختصات تبدیل‌شده بساز'));
 });
 
 test('NAVI vehicle geometry uses the same 1000×1000 raster coordinates as the sandbox output',()=>{
