@@ -2525,7 +2525,31 @@
         body:JSON.stringify({message:reviewMessage,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
       let reviewData;try{reviewData=await reviewResponse.json();}catch(_){throw new Error('پاسخ بازبینی فضایی NAVI قابل خواندن نیست.');}
       if(!reviewResponse.ok||!reviewData?.success)throw new Error(String(reviewData?.error||reviewData?.diagnostic||'بازبینی فضایی NAVI ناموفق بود.').slice(0,260));
-      const reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);const reviewedPlan=reviewedCanvasStory.plan;
+      let reviewedCanvasStory;
+      try{
+        reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);
+      }catch(layerError){
+        const diagnostic=String(layerError?.message||layerError);
+        if(!diagnostic.includes('لایه‌بندی Canvas با تعداد شخصیت‌ها منطبق نیست'))throw layerError;
+        status.textContent='NAVI در حال ترمیم اتصال لایه شخصیت‌ها به کد Canvas است...';
+        const failedCode=extractNaviStoryCode(reviewData.reply);
+        const repairMessage=[
+          'تو ترمیم‌کننده کد Canvas داستان NAVI هستی. خروجی قبلی از نظر داده داستان معتبر است، اما آزمون sandbox نشان داده هیچ فراخوانی معتبر برای جانمایی شخصیت ثبت نشده است.',
+          'این خطا را دقیقاً برطرف کن: '+diagnostic,
+          'برای هر عضو story.actors دقیقاً یک فراخوانی placeSceneActor("actor-"+index) را در جریان اصلی اجرای کد قرار بده. این فراخوانی‌ها باید بعد از ترسیم پس‌زمینه و قبل از return story اجرا شوند؛ هیچ return زودهنگام، تابع تعریف‌شده اما فراخوانی‌نشده، یا فراخوانی داخل شاخه‌ای که اجرا نمی‌شود مجاز نیست.',
+          'کد کامل Canvas قبلی را حفظ و اصلاح کن؛ هندسه محیط، وسیله، رنگ‌ها، ابعاد، روابط و جزئیات را بی‌دلیل بازنویسی یا حذف نکن. بعد از هر placeSceneActor فقط قطعات جلویی لازم را روی ctx رسم کن. انسان و حیوان را مستقیم نکش. تعداد و ترتیب شخصیت‌ها دقیقاً مطابق نقشه باشد.',
+          'در پایان فقط یک بار return story; اجرا شود. story فقط داده ساده JSON-compatible باشد. هیچ توضیح یا Markdown بیرون کد ننویس.',
+          'نقشه داستان معتبر و شناسه‌های الزامی: const story = '+toNaviJsLiteral(plan)+';',
+          'کد Canvas قبلی برای اصلاح: ',
+          failedCode
+        ].join('\\n\\n');
+        const repairResponse=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+          body:JSON.stringify({message:repairMessage,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+        let repairData;try{repairData=await repairResponse.json();}catch(_){throw new Error('پاسخ ترمیم لایه‌های شخصیت قابل خواندن نیست.');}
+        if(!repairResponse.ok||!repairData?.success)throw new Error(String(repairData?.error||repairData?.diagnostic||'ترمیم اتصال لایه‌های شخصیت ناموفق بود.').slice(0,260));
+        reviewedCanvasStory=await parseNaviAutoStoryPlan(repairData.reply,true);
+      }
+      const reviewedPlan=reviewedCanvasStory.plan;
       if(!Array.isArray(reviewedPlan.actors)||reviewedPlan.actors.length!==plan.actors.length||!Array.isArray(reviewedPlan.scenes)||reviewedPlan.scenes.length!==plan.scenes.length)throw new Error('بازبینی NAVI تعداد شخصیت‌ها یا صحنه‌ها را ناخواسته تغییر داد.');
       plan=reviewedPlan;sceneCode=reviewedCanvasStory.code;
       const requiresVehicleEnvironment=plan.scenes.some(scene=>Array.isArray(scene.actors)&&scene.actors.some(actor=>['drive','ride'].includes(actor.pose)));
