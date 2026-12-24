@@ -221,8 +221,23 @@
       ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(dir*27,-45,2.5,0,Math.PI*2);if(!isProfile)ctx.arc(-dir*27,-45,2.5,0,Math.PI*2);ctx.fill();
     }else if(species==='eagle'||species==='bird'){
       const hoverY=-(species==='eagle'?54:36)+Math.sin(a.phase)*4;
-      ctx.strokeStyle='#f59e0b';ctx.lineWidth=3.5;ctx.beginPath();
-      ctx.moveTo(-6,hoverY+12);ctx.lineTo(-8,0);ctx.moveTo(6,hoverY+12);ctx.lineTo(8,0);ctx.stroke();
+      // Flying birds keep both legs folded beneath the body. Their feet are
+      // anchored to the airborne body, never to the scene's ground coordinate.
+      ctx.strokeStyle='#b7791f';ctx.lineWidth=species==='eagle'?3.2:2.5;ctx.lineCap='round';ctx.beginPath();
+      for(const side of [-1,1]){
+        const legX=side*7,legStartY=hoverY+10,ankleY=hoverY+22;
+        ctx.moveTo(legX,legStartY);
+        ctx.quadraticCurveTo(legX+side*2,hoverY+17,legX+side*1.5,ankleY);
+        ctx.moveTo(legX+side*1.5,ankleY);
+        if(species==='eagle'){
+          ctx.quadraticCurveTo(legX+side*7,ankleY-1,legX+side*9,ankleY-5);
+          ctx.moveTo(legX+side*1.5,ankleY);
+          ctx.quadraticCurveTo(legX+side*4,ankleY+3,legX+side*7,ankleY+1);
+        }else{
+          ctx.quadraticCurveTo(legX+side*5,ankleY-1,legX+side*6,ankleY-3);
+        }
+      }
+      ctx.stroke();
       ctx.fillStyle=a.bodyColor;ctx.beginPath();ctx.ellipse(0,hoverY,24,16,0,0,Math.PI*2);ctx.fill();
       const hx=dir*22,hy=hoverY-12;
       ctx.fillStyle=species==='eagle'?'#fff':a.bodyColor;ctx.beginPath();ctx.arc(hx,hy,12,0,Math.PI*2);ctx.fill();
