@@ -299,8 +299,8 @@ test('automatic NAVI stories use executable JavaScript and the isolated Canvas s
   assert.ok(script.includes('async function parseNaviStoryPlan(raw)'),'the legacy interactive storyboard must use the sandboxed JavaScript parser too');
   assert.ok(script.includes('window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true})'),'story code must be executed in the isolated Canvas sandbox');
   assert.ok(auto.includes('canvasCode:true'),'NAVI must return executable code for automatic stories');
-  assert.ok(auto.includes('await parseNaviAutoStoryPlan(data.reply)'));
-  assert.ok(auto.includes('await parseNaviAutoStoryPlan(reviewData.reply,true)'));
+  assert.ok(auto.includes("parseNaviAutoStoryPlanWithRuntimeRepair(data.reply,'initial',null,token,false)"));
+  assert.ok(auto.includes("parseNaviAutoStoryPlanWithRuntimeRepair(reviewData.reply,'review',plan,token,true)"));
   assert.ok(auto.includes('sceneCode=reviewedCanvasStory.code'));
   assert.ok(auto.includes('renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt,sceneCode)'),'the exact NAVI Canvas program must be reused for final scene rendering');
   assert.ok(auto.includes('toNaviJsLiteral(plan)'),'the spatial review must receive JavaScript data, not a JSON response contract');
