@@ -2472,6 +2472,26 @@
     return {plan,code:source,placements};
   }
 
+  async function requestNaviCanvasRuntimeRepair(raw,error,phase,knownPlan,token){
+    const source=extractNaviStoryCode(raw);
+    const diagnostic=String(error?.message||error).slice(0,700);
+    const message=[
+      'تو ترمیم‌کننده اجرایی کد Canvas داستان NAVI هستی. اجرای برنامه در sandbox با خطای واقعی JavaScript متوقف شده است؛ کد را بررسی و اصلاح کن.',
+      'مرحله خطا: '+phase,
+      'گزارش دقیق اجرا: '+diagnostic,
+      'خطای مهم: دسترسی به shirtColor روی actor تعریف‌نشده رخ داده است. تمام مسیرهای دسترسی به بازیگرها، به‌ویژه story.actors و آرایه‌های actors، را بررسی کن. قبل از خواندن هر ویژگی از actor مطمئن شو عضو آرایه واقعاً وجود دارد؛ اندیس‌ها باید از صفر و در محدوده story.actors باشند. هیچ متغیر actor را از جست‌وجویی که ممکن است undefined برگرداند بدون بررسی استفاده نکن.',
+      'رنگ لباس هر شخصیت باید از همان عضو معتبر story.actors خوانده شود؛ در صورت نبود مقدار رنگ، مقدار هگز پیش‌فرض معتبر تعیین کن، اما خود شخصیت، تعداد بازیگرها، نوع، مختصات، صحنه‌ها و جزئیات داستان را حذف نکن.',
+      'کد کامل قبلی را با کمترین تغییر اصلاح کن. تمام رسم Canvas، اجزا، لایه‌بندی و فراخوانی‌های placeSceneActor را حفظ کن. برنامه باید در sandbox بدون خطای زمان اجرا اجرا شود و در انتها دقیقاً return story; داشته باشد. خروجی فقط JavaScript کامل باشد، نه توضیح و نه JSON.',
+      knownPlan?'نقشه معتبر داستان که باید بدون تغییر معنایی حفظ شود: const expectedStory = '+toNaviJsLiteral(knownPlan)+';':'',
+      'کد قبلی برای اصلاح:\n'+source
+    ].filter(Boolean).join('\\n\\n');
+    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+    let data;try{data=await response.json();}catch(_){throw new Error('پاسخ ترمیم خطای اجرای Canvas قابل خواندن نیست.');}
+    if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'ترمیم خطای اجرای Canvas ناموفق بود.').slice(0,260));
+    return data.reply;
+  }
+
   async function generateFullStoryWithNavi(){
     const prompt=document.getElementById('storyPromptInput').value.trim(),status=document.getElementById('storySceneStatus');
     const button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
@@ -2508,7 +2528,15 @@
       let data;try{data=await response.json();}catch(_){throw new Error('پاسخ NAVI قابل خواندن نیست.');}
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
-      const initialCanvasStory=await parseNaviAutoStoryPlan(data.reply);let plan=initialCanvasStory.plan;let sceneCode=initialCanvasStory.code;
+      let initialCanvasStory;
+      try{initialCanvasStory=await parseNaviAutoStoryPlan(data.reply);}
+      catch(runtimeError){
+        if(!String(runtimeError?.message||runtimeError).includes("Cannot read properties of undefined (reading 'shirtColor')"))throw runtimeError;
+        status.textContent='NAVI در حال اصلاح دسترسی نامعتبر به مشخصات شخصیت در کد Canvas است...';
+        const repairedReply=await requestNaviCanvasRuntimeRepair(data.reply,runtimeError,'initial',null,token);
+        initialCanvasStory=await parseNaviAutoStoryPlan(repairedReply);
+      }
+      let plan=initialCanvasStory.plan;let sceneCode=initialCanvasStory.code;
       status.textContent='NAVI در حال بازبینی رابطه شخصیت‌ها با اشیا و اصلاح چیدمان است...';
       const reviewMessage=[
         'تو بازبین مستقل صحنه‌پردازی فیزیکی NAVI هستی. نقشه زیر را از نظر هندسه، تماس و انسجام فضایی بررسی کن و خودت نسخه اصلاح‌شده کامل را تولید کن.',
@@ -2527,7 +2555,13 @@
       if(!reviewResponse.ok||!reviewData?.success)throw new Error(String(reviewData?.error||reviewData?.diagnostic||'بازبینی فضایی NAVI ناموفق بود.').slice(0,260));
       let reviewedCanvasStory;
       try{
-        reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);
+        try{reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);}
+        catch(runtimeError){
+          if(!String(runtimeError?.message||runtimeError).includes("Cannot read properties of undefined (reading 'shirtColor')"))throw runtimeError;
+          status.textContent='NAVI در حال اصلاح خطای مشخصات شخصیت در کد بازبینی‌شده است...';
+          reviewData.reply=await requestNaviCanvasRuntimeRepair(reviewData.reply,runtimeError,'review',plan,token);
+          reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);
+        }
       }catch(layerError){
         const diagnostic=String(layerError?.message||layerError);
         if(!diagnostic.includes('لایه‌بندی Canvas با تعداد شخصیت‌ها منطبق نیست'))throw layerError;
