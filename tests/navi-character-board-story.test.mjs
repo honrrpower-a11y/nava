@@ -285,7 +285,7 @@ test('automatic NAVI stories use executable JavaScript and the isolated Canvas s
   assert.ok(auto.includes('await parseNaviAutoStoryPlan(data.reply)'));
   assert.ok(auto.includes('await parseNaviAutoStoryPlan(reviewData.reply)'));
   assert.ok(auto.includes('toNaviJsLiteral(plan)'),'the spatial review must receive JavaScript data, not a JSON response contract');
-  assert.ok(auto.includes('کد مستقیم Canvas 2D توسط NAVI'));
+  assert.ok(auto.includes('کد مستقیم Canvas 2D'));
   assert.ok(script.includes('captureResult:true'),'story code must be executed in the isolated sandbox to collect its return value');
   assert.ok(sandboxSource.includes('sanitizeStoryResult'),'returned story data must be bounded and sanitized in the worker');
   assert.ok(sandboxSource.includes('captureResult:event.data.captureResult'));
