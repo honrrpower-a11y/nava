@@ -129,23 +129,18 @@ test('full-auto stories can request a locally rendered custom environment outsid
   assert.ok(script.includes('تمام هندسه وسیله را حول همین مختصات بساز'));
 });
 
-test('vehicle drivers are composited inside the cabin with a NAVI-generated foreground occlusion layer',()=>{
-  assert.ok(script.includes('async function renderNaviVehicleForeground('));
-  assert.ok(script.includes('لایه شفاف 800×600'));
-  assert.ok(script.includes('پنل در باید پایین‌تنه را از دید بپوشاند'));
-  assert.ok(script.includes('hasVehicleInteraction&&plan.environment!==\'custom\''));
-  assert.ok(script.includes('customForegroundData'));
-  assert.ok(script.includes('customForeground:customForegroundData'));
-  assert.ok(script.includes('state.sceneForegroundCanvas=customForegroundCanvas'));
-  assert.ok(script.includes('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0'));
+test('vehicle scene and foreground use the exact same NAVI Canvas geometry',()=>{
+  assert.ok(script.includes("outputLayer:'scene'"));
   assert.ok(script.includes("outputLayer:'foreground'"));
+  assert.ok(script.includes("const renderedEnvironment=await renderNaviEnvironment"));
+  assert.ok(script.includes("customForegroundCanvas=renderedEnvironment.foreground"));
+  assert.ok(!script.includes('renderNaviVehicleForeground('),'a second NAVI generation must not redraw a misaligned vehicle');
+  assert.ok(script.includes("const hasVehicleInteraction=actorLayout.some(actor=>actor.pose==='drive'||actor.pose==='ride')"));
   assert.ok(script.includes('actorLayering:true,humanEntities,animalEntities,outputLayer'));
-  assert.ok(sandboxSource.includes('foregroundOnly=event.data.outputLayer===\"foreground\"'));
-  assert.ok(sandboxSource.includes('layer.kind===\"foreground\"'));
-  assert.ok(script.includes('customForeground'));
-  const drawAt=html.indexOf('characterStage.draw(t, dt, composition.human)');
-  const overlayAt=html.indexOf('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0',drawAt);
-  assert.ok(drawAt>=0&&overlayAt>drawAt,'vehicle foreground must be drawn after characters');
+  assert.ok(sandboxSource.includes('sceneOnly=event.data.outputLayer===\\"scene\\"'));
+  assert.ok(sandboxSource.includes('layer.kind===\\"scene\\"'));
+  assert.ok(sandboxSource.includes('layer.kind===\\"foreground\\"'));
+  assert.ok(sandboxSource.includes('if(!foregroundOnly&&!sceneOnly)'));
 });
 test('custom environment generation reuses the existing Canvas sandbox and excludes scene actors',()=>{
   const start=script.indexOf('async function renderNaviEnvironment(');
