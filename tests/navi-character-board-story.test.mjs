@@ -40,7 +40,7 @@ test('stage renderer accepts a composition scale and applies it to every actor w
   assert.ok(html.includes('function getSceneCompositionScale()'));
   assert.ok(html.includes('drawVehicleFleet(t,1)'));
   assert.ok(html.includes('characterStage.draw(t, dt, composition.human)'));
-  assert.ok(html.includes('Math.sqrt(2/Math.max(2,total))'));
+  assert.ok(!html.includes('Math.sqrt(2/Math.max(2,total))'),'the shared crowd multiplier must not shrink vehicles');
   assert.ok(html.includes('(vehicleCount>0?.62:1)*crowdScale'));
 });
 
