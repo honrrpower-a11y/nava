@@ -19,19 +19,17 @@
   return '#'+values.map(v=>v.toString(16).padStart(2,'0')).join('');
  }
  function wheel(ctx,x,y,r,angle,spokes){
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-  ctx.fillStyle='#101820';ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#64748b';ctx.lineWidth=Math.max(2,r*.12);ctx.beginPath();ctx.arc(0,0,r*.78,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.arc(0,0,r*.26,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#334155';ctx.beginPath();ctx.arc(0,0,r*.12,0,Math.PI*2);ctx.fill();
-  if(spokes){ctx.strokeStyle='#cbd5e1';ctx.lineWidth=Math.max(1,r*.035);for(let i=0;i<10;i++){const a=i*Math.PI/5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*r*.76,Math.sin(a)*r*.76);ctx.stroke();}}
-  ctx.restore();
+  ctx.fillStyle='#101820';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#64748b';ctx.lineWidth=Math.max(2,r*.12);ctx.beginPath();ctx.arc(x,y,r*.78,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.arc(x,y,r*.26,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#334155';ctx.beginPath();ctx.arc(x,y,r*.12,0,Math.PI*2);ctx.fill();
+  if(spokes){ctx.strokeStyle='#cbd5e1';ctx.lineWidth=Math.max(1,r*.035);for(let i=0;i<10;i++){const a=angle+i*Math.PI/5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*r*.76,y+Math.sin(a)*r*.76);ctx.stroke();}}
  }
  function beam(ctx,x,y,length,spread,night){
   if(!night)return;
-  ctx.save();const g=ctx.createLinearGradient(x,y,x+length,y);
+  const g=ctx.createLinearGradient(x,y,x+length,y);
   g.addColorStop(0,'rgba(255,235,150,.36)');g.addColorStop(1,'rgba(255,235,150,0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+length,y-spread);ctx.lineTo(x+length,y+spread);ctx.lineTo(x,y+5);ctx.closePath();ctx.fill();ctx.restore();
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+length,y-spread);ctx.lineTo(x+length,y+spread);ctx.lineTo(x,y+5);ctx.closePath();ctx.fill();
  }
  function drawBack(ctx,a,t,options={}){
   const type=canonical(a.vehicleType);if(!type)return null;
