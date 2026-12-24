@@ -566,15 +566,6 @@
           <option value="sit">نشستن</option>
           <option value="lie">دراز کشیدن</option>
           <option value="sleep">خوابیدن</option>
-          <option value="drive">رانندگی</option>
-          <option value="ride">راندن وسیله</option>
-        </select>
-        <select id="actorVehicle" aria-label="وسیله نقلیه" onchange="syncSelectedActorControls()">
-          <option value="">بدون وسیله</option>
-          <option value="car">خودرو</option>
-          <option value="motorcycle">موتورسیکلت</option>
-          <option value="bicycle">دوچرخه</option>
-          <option value="scooter">اسکوتر</option>
         </select>
       </div>
       <div class="grid2">
@@ -710,8 +701,7 @@
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
 <script src="canvas-animal-figure.js"></script>
-<script src="canvas-code-sandbox.js?v=5cb49f60"></script>
-<script src="navi-vehicle-renderer.js"></script>
+<script src="canvas-code-sandbox.js"></script>
 <script src="navi-character-stage.js"></script>
 <script>
   const API = "https://nava-music-api.honrrpower.workers.dev/navi-chat";
@@ -753,7 +743,7 @@
       height:Number(value('actorHeight'))/100,scale:Number(value('actorScale'))/100,weight:Number(value('actorWeight'))/100,
       mood:value('actorMood'),hairStyle:value('actorHairStyle'),hairColor:value('actorHairColor'),skinColor:value('actorSkinColor'),
       shirtColor:value('actorShirtColor'),pantsColor:value('actorPantsColor'),eyeStyle:value('actorEyeStyle'),
-      glasses:value('actorGlasses')!=='none',hat:value('actorHat')!=='none',hatStyle:value('actorHat'),stethoscope:value('actorStethoscope')==='on',vehicleType:value('actorVehicle')||null
+      glasses:value('actorGlasses')!=='none',hat:value('actorHat')!=='none',hatStyle:value('actorHat'),stethoscope:value('actorStethoscope')==='on'
     });
     document.getElementById('actorHeightValue').textContent=value('actorHeight')+'٪';
     document.getElementById('actorWeightValue').textContent=value('actorWeight')+'٪';
@@ -763,7 +753,7 @@
     const id=document.getElementById('actorSelect').value;if(!id)return;
     const actor=characterStage.list().find(a=>String(a.id)===String(id)&&a.kind!=='animal');if(!actor)return;
     const set=(key,v)=>{const el=document.getElementById(key);if(el&&v!==undefined&&v!==null)el.value=v;};
-    set('actorProfile',actor.profile||'front');set('actorVehicle',actor.vehicleType||'');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
+    set('actorProfile',actor.profile||'front');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
     set('actorHeight',Math.round((actor.height||1)*100));set('actorWeight',Math.round((actor.weight||1)*100));set('actorScale',Math.round((actor.scale||1)*100));
     set('actorMood',actor.mood||'neutral');set('actorHairStyle',actor.hairStyle||'short');
     set('actorHairColor',actor.hairColor||'#292524');set('actorSkinColor',actor.skinColor||'#e8b99a');
@@ -823,19 +813,7 @@
     document.getElementById(id).addEventListener('input',syncSelectedAnimalControls);
     document.getElementById(id).addEventListener('change',syncSelectedAnimalControls);
   });
-  function applyStageActorAction(){
-    const id=document.getElementById('actorSelect').value;if(!id)return;
-    const action=document.getElementById('actorAction').value,vehicleType=document.getElementById('actorVehicle').value||null;
-    if((action==='drive'||action==='ride')&&!vehicleType){
-      document.getElementById('statusBar').textContent='برای رانندگی یا راندن، ابتدا وسیله نقلیه را انتخاب کن.';
-      return;
-    }
-    const correctAction=vehicleType==='car'?'drive':(vehicleType?'ride':action);
-    characterStage.update(id,{action:correctAction,vehicleType,character:{seat:vehicleType?'vehicle':'ground'}});
-    document.getElementById('statusBar').textContent=vehicleType
-      ?'وسیله و کاراکتر به‌صورت یک ترکیب متحرک تنظیم شدند.'
-      :'حرکت کاراکتر اجرا شد.';
-  }
+  function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('actorAction').value,character:{seat:'ground'}});}
   function applyAnimalActorAction(){const id=document.getElementById('animalActorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('animalAction').value});}
   function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();loadSelectedActorControls();}
   function removeSelectedAnimal(){const id=document.getElementById('animalActorSelect').value;if(!id)return;characterStage.remove(id);refreshAnimalActorSelect();loadSelectedAnimalControls();}
@@ -1806,8 +1784,6 @@
     if(!description||description.length>1800)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۱۸۰۰ نویسه باشد.');
     if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
     const hasVehicleInteraction=actorLayout.some(actor=>actor.pose==='drive'||actor.pose==='ride');
-    const builtInVehicleTypes=new Set(['car','motorcycle','bicycle','scooter']);
-    const hasBuiltInVehicle=hasVehicleInteraction&&actorLayout.some(actor=>builtInVehicleTypes.has(actor.vehicleType));
     const hasActorLayering=actorLayout.length>0;
     // The sandbox raster is 1000×1000 while the visible character stage is 800×600.
     // Convert NAVI's logical stage coordinates before asking it to place vehicle seats,
@@ -1844,14 +1820,12 @@
     }));
     const message = [
       "تو موتور ترسیم صحنه برای NAVI هستی. NAVI قبلاً موضوع، اشیای لازم، شخصیت‌ها و روابط آن‌ها را تحلیل کرده است. تو فقط طرح Canvas را بر اساس همین نقشه اجرا می‌کنی؛ نوع وسیله یا شیء را تغییر نده و چیزی را جایگزین نکن.",
-      "تمام اشیای فیزیکی غیرزنده و وسایل درخواستی را با Canvas 2D بساز؛ هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش. شخصیت‌ها جداگانه در لایه‌های معنایی قرار می‌گیرند. اگر vehicleType یکی از car، motorcycle، bicycle یا scooter است، موتور مشترک کاراکتر و تخته خود وسیله را همراه راننده رسم می‌کند؛ در این حالت وسیله را روی هیچ‌یک از لایه‌های محیط یا foreground دوباره نکش و فقط محیط و پس‌زمینه را بساز.",
+      "تمام اشیای فیزیکی غیرزنده و وسایل درخواستی را با Canvas 2D بساز؛ هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش. شخصیت‌ها جداگانه در لایه‌های معنایی قرار می‌گیرند.",
       "برای هر شیء هندسه واقعی و قابل تشخیص خودش را بساز؛ قطعات باید به بدنه متصل، در مقیاس درست و در جای فیزیکی منطقی باشند. تعداد و ویژگی‌های صریح درخواست را دقیق رعایت کن. برای وسیله‌ای که در فهرست نمونه‌های قبلی نیست نیز اجزای واقعی آن را تحلیل و ترسیم کن؛ الگوی خودروی سواری را به تانک، اسکوتر، هواپیما یا وسیله دیگری تحمیل نکن.",
       "بوم رندر داخلی دقیقاً 1000×1000 است. actorLayout تبدیل‌شده، مختصات قطعی شخصیت‌ها و رابطه فیزیکی اعلام‌شده را در همین دستگاه مختصات می‌دهد؛ این مختصات از بوم نمایشی 800×600 با ضریب x=1.25 و y=1000/600 تبدیل شده‌اند. x مرکز بدن و y محل کف پا/خط پایه شخصیت است. تمام هندسه وسیله را حول همین مختصات تبدیل‌شده بساز؛ هیچ مختصات 800×600 را مستقیماً روی بوم داخلی به کار نبر. برای رابطه ride/drive، صندلی، جای پا، فرمان و دسته را دقیقاً زیر یا مقابل همان شخصیت و منطبق با contactPoints تبدیل‌شده قرار بده. وسیله و شخصیت باید یک ترکیب واحد و هم‌مقیاس باشند. راننده باید داخل فضای کابین و پشت خط در یا داشبورد باشد؛ لگن روی سطح صندلی، پاها داخل کابین و دست‌ها روی فرمان قرار بگیرند. شیشه جلو و پنجره‌های جانبی شفاف باشند و لایه جلویی وسیله روی شیشه، صورت یا بالاتنه راننده را با رنگ مات نپوشاند؛ فقط بدنه واقعی می‌تواند بخش پایینی راننده را بپوشاند. سوار اسکوتر باید لگن دقیقاً روی زین، پاها روی جای پا و دست‌ها روی فرمان داشته باشد. این روابط را از هندسه همین درخواست استنتاج کن، نه از مختصات یا قالب ثابت.",
-      hasBuiltInVehicle
-        ? "وسایل با vehicleType=car، motorcycle، bicycle یا scooter را رسم نکن؛ آن‌ها در مرحله ترکیب نهایی همراه راننده ساخته می‌شوند. فقط محیط، جاده، ساختمان‌ها و اشیای مستقل را رسم کن. اگر لایه foreground لازم است فقط برای اشیای محیطی مستقل باشد و هیچ قطعه‌ای از وسیله نقلیه در آن قرار نده. برای تک‌تک شناسه‌های actorLayout دقیقاً یک بار placeSceneActor(id) را فراخوانی کن. پس از اولین placeSceneActor دیگر هیچ جزء پس‌زمینه‌ای رسم نکن. شناسه‌ها و روابط به صورت JavaScript: const actorLayout = " + toNaviJsLiteral(actorLayout)
-        : hasActorLayering
-          ? "پس از ترسیم کامل پس‌زمینه و تمام اجزای اصلی محیط روی لایه اصلی، برای تک‌تک شناسه‌های actorLayout دقیقاً یک بار placeSceneActor(id) را فراخوانی کن. شناسه هر بازیگر دقیقاً همان id در actorLayout است. اگر وسیله‌ای ناشناخته یا خارج از چهار وسیله پشتیبانی‌شده دارد، فقط هندسه همان وسیله را در لایه foreground بساز؛ شخصیت‌ها را رسم نکن. برای بازیگرهای دیگر نیز جایگاه عمق را حفظ کن. پس از اولین placeSceneActor دیگر هیچ جزء پس‌زمینه‌ای رسم نکن. شناسه‌ها و روابط به صورت JavaScript: const actorLayout = " + toNaviJsLiteral(actorLayout)
-          : "تمام هندسه محیط را روی لایه اصلی رسم کن؛ از رسم انسان، حیوان یا کاراکتر خودداری کن.",
+      hasActorLayering
+        ? "پس از ترسیم کامل پس‌زمینه و تمام اجزای اصلی محیط روی لایه اصلی، برای تک‌تک شناسه‌های actorLayout دقیقاً یک بار placeSceneActor(id) را فراخوانی کن. شناسه هر بازیگر دقیقاً همان id در actorLayout است. اگر بازیگر pose=drive یا pose=ride دارد، بلافاصله پس از فراخوانی او فقط قطعات واقعی وسیله را که باید از نظر عمق جلوی همان بازیگر باشند روی ctx رسم کن؛ پنجره کابین را شفاف رها کن تا سر و شانه‌ها دیده شوند و در/پنل فقط بخش لازم بدن را بپوشاند. برای بازیگرهای دیگر نیز جایگاه عمق را حفظ کن. پس از اولین placeSceneActor دیگر هیچ جزء پس‌زمینه‌ای رسم نکن. شناسه‌ها و روابط به صورت JavaScript: const actorLayout = " + toNaviJsLiteral(actorLayout)
+        : "تمام هندسه محیط را روی لایه اصلی رسم کن؛ از رسم انسان، حیوان یا کاراکتر خودداری کن.",
       "اشیا روی زمین یا تکیه‌گاه قرار بگیرند، سایه تماس داشته باشند و هیچ جزء معلق یا جدا از بدنه نباشد. اجزای اصلی از فریم اول کامل و داخل کادر باشند.",
       "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن. فقط JavaScript مستقیم Canvas 2D برگردان؛ ctx و canvas آماده‌اند.",
       "درخواست اصلی کاربر: " + String(originalRequest||'').slice(0,700),
@@ -3040,8 +3014,7 @@
       if(state.vehicleVisible){ctx.save();ctx.translate(485,495);ctx.scale(composition.human,composition.human);ctx.translate(-485,-495);drawHuman(t,dt,penTip);ctx.restore();}
       else drawHuman(t, dt, penTip);
     }
-    // Shared-scale API remains stable: characterStage.draw(t, dt, composition.human)
-    characterStage.draw(t, dt, composition.human,{timeOfDay:state.timeOfDay,travelMotion:state.travelMotion});
+    characterStage.draw(t, dt, composition.human);
     // Composite NAVI-generated vehicle parts after actors to create correct depth.
     if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0,canvas.width,canvas.height);
     // Lighting is composited last so night, dawn and sunset affect actors and props too.
