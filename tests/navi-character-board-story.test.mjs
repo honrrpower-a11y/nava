@@ -304,3 +304,18 @@ test('automatic NAVI stories use executable JavaScript and the isolated Canvas s
   assert.ok(sandboxSource.includes('connect-src \'none\''));
   assert.ok(sandboxSource.includes('worker.terminate()'));
 });
+
+
+test('auto-story output is restricted to plain JSON-compatible data with actionable path diagnostics',()=>{
+  const start=script.indexOf('async function generateFullStoryWithNavi()');
+  const end=script.indexOf('async function parseNaviStoryPlan(',start);
+  const auto=script.slice(start,end);
+  assert.ok(auto.includes('قرارداد داده داستان بسیار مهم است'));
+  assert.ok(auto.includes('هرگز ctx، canvas، gradient، Path2D، ImageData، ImageBitmap'));
+  assert.ok(auto.includes('اشیای کمکی رسم را جدا از story نگه دار'));
+  assert.ok(sandboxSource.includes('const isPlainRecord=item=>'));
+  assert.ok(sandboxSource.includes('مقدار غیرساده در داده داستان؛ مسیر:'));
+  assert.ok(sandboxSource.includes('ویژگی محاسباتی در داده داستان مجاز نیست؛ مسیر:'));
+  assert.ok(sandboxSource.includes('Object.getOwnPropertyDescriptor(item,key)'));
+  assert.ok(sandboxSource.includes('proto===null||proto===Object.prototype'));
+});

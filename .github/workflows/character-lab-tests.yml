@@ -6,6 +6,7 @@ on:
       - "navi-character-lab.html"
       - "navi-character-stage.js"
       - "navi-character-board-lab.html"
+      - "canvas-code-sandbox.js"
       - "tests/navi-character-board-story.test.mjs"
       - "tests/navi-character-lab.test.mjs"
       - ".github/workflows/character-lab-tests.yml"
@@ -15,6 +16,7 @@ on:
     paths:
       - "navi-character-lab.html"
       - "navi-character-board-lab.html"
+      - "canvas-code-sandbox.js"
       - "navi-character-stage.js"
       - "tests/navi-character-lab.test.mjs"
       - "tests/navi-character-stage-story.test.mjs"

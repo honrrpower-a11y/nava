@@ -97,7 +97,11 @@ test('sandbox can return bounded plain story data from isolated JavaScript witho
  assert.match(source,/result:storyResult/);
  assert.match(source,/result:data\.result/);
  assert.match(source,/totalText>50000/);
- assert.match(source,/Object\.getPrototypeOf\(item\)!==Object\.prototype/);
+ assert.match(source,/const isPlainRecord=item=>/);
+ assert.match(source,/مقدار غیرساده در داده داستان؛ مسیر:/);
+ assert.match(source,/ویژگی محاسباتی در داده داستان مجاز نیست؛ مسیر:/);
+ assert.match(source,/Object\.getOwnPropertyDescriptor\(item,key\)/);
+ assert.match(source,/proto===null\|\|proto===Object\.prototype/);
  assert.match(source,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
  assert.match(source,/connect-src 'none'/);
  assert.match(source,/worker\.terminate\(\)/);
