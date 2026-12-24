@@ -1435,7 +1435,11 @@
   function getSceneCompositionScale(){
     const stageActors=characterStage.list().length;
     const actorCount=stageActors||1;
-    const vehicleCount=state.vehicleVisible?(Array.isArray(state.vehicleSpecs)&&state.vehicleSpecs.length?state.vehicleSpecs.length:(state.vehicleCount||1)):0;
+    // A NAVI-generated custom vehicle is identified by its foreground
+    // occlusion layer. It must use the same human-to-vehicle composition ratio
+    // as the built-in vehicle renderer, even though no legacy vehicle is drawn.
+    const customVehicle=state.scene==='custom'&&!!state.sceneForegroundCanvas;
+    const vehicleCount=state.vehicleVisible?(Array.isArray(state.vehicleSpecs)&&state.vehicleSpecs.length?state.vehicleSpecs.length:(state.vehicleCount||1)):(customVehicle?1:0);
     // Normalize people against the vehicle's actual canvas footprint. Vehicle
     // count is handled by the fleet layout itself; it must not shrink every car.
     const humanCrowdScale=Math.max(.35,Math.sqrt(1/Math.max(1,actorCount)));
@@ -1689,7 +1693,7 @@
       drawPresetEnvironment(state.scene || 'studio', t);
     }
     // NAVI's generated custom background owns every physical scene object.
-    if(state.vehicleVisible)drawVehicleFleet(t,1);
+    if(state.vehicleVisible&&state.scene!=='custom')drawVehicleFleet(t,1);
   }
 
 
