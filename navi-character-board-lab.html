@@ -2458,13 +2458,13 @@
     throw new Error('نوع داده غیرمجاز در نقشه داستان NAVI وجود دارد.');
   }
 
-  async function parseNaviAutoStoryPlan(raw){
+  async function parseNaviAutoStoryPlan(raw,requireActorLayers=false){
     const source=extractNaviStoryCode(raw);
     const probe=document.createElement('canvas');probe.width=32;probe.height=32;
     const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true,actorLayering:true});
     const result=captured?.result,plan=result?.story,placements=Array.isArray(result?.placements)?result.placements:[];
     if(!plan||typeof plan!=='object'||Array.isArray(plan)||plan.schema!=='nava.character.auto-story.v1')throw new Error('برنامه Canvas داستان باید یک نقشه داستان معتبر را برگرداند.');
-    if(plan.environment==='custom'&&Array.isArray(plan.actors)){
+    if(requireActorLayers&&plan.environment==='custom'&&Array.isArray(plan.actors)){
       const expected=plan.actors.map((_,index)=>'actor-'+index);
       if(placements.length!==expected.length||expected.some(id=>placements.filter(item=>item===id).length!==1))throw new Error('کد Canvas محیط اختصاصی باید هر شخصیت را دقیقاً یک‌بار با placeSceneActor در عمق درست قرار دهد.');
     }
@@ -2523,9 +2523,11 @@
         body:JSON.stringify({message:reviewMessage,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
       let reviewData;try{reviewData=await reviewResponse.json();}catch(_){throw new Error('پاسخ بازبینی فضایی NAVI قابل خواندن نیست.');}
       if(!reviewResponse.ok||!reviewData?.success)throw new Error(String(reviewData?.error||reviewData?.diagnostic||'بازبینی فضایی NAVI ناموفق بود.').slice(0,260));
-      const reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply);const reviewedPlan=reviewedCanvasStory.plan;
+      const reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);const reviewedPlan=reviewedCanvasStory.plan;
       if(!Array.isArray(reviewedPlan.actors)||reviewedPlan.actors.length!==plan.actors.length||!Array.isArray(reviewedPlan.scenes)||reviewedPlan.scenes.length!==plan.scenes.length)throw new Error('بازبینی NAVI تعداد شخصیت‌ها یا صحنه‌ها را ناخواسته تغییر داد.');
       plan=reviewedPlan;sceneCode=reviewedCanvasStory.code;
+      const requiresVehicleEnvironment=plan.scenes.some(scene=>Array.isArray(scene.actors)&&scene.actors.some(actor=>['drive','ride'].includes(actor.pose)));
+      if(requiresVehicleEnvironment&&plan.environment!=='custom')throw new Error('برای رانندگی یا سواری، NAVI باید محیط custom و کد Canvas کامل وسیله را بسازد.');
       // Validate the reviewed physical relationship before rendering any scene.
       for(let actorIndex=0;actorIndex<plan.actors.length;actorIndex++){
         const actor=plan.actors[actorIndex];
