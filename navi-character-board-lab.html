@@ -2529,7 +2529,7 @@
 
   function isMissingStoryReturnError(error){
     const message=String(error?.message||error);
-    return /مقدار غیرساده در داده داستان؛ مسیر:\\s*\\$؛ نوع: undefined/i.test(message)||
+    return /مقدار غیرساده در داده داستان؛ مسیر:\s*\$؛ نوع: undefined/i.test(message)||
       /کد داستان NAVI به‌جای شیء داستان مقدار undefined برگرداند/i.test(message)||
       /برنامه Canvas داستان باید یک نقشه داستان معتبر را برگرداند/i.test(message);
   }
@@ -2693,7 +2693,7 @@
       let vehicleIssues=getVehicleRelationshipIssues(plan);
       if(vehicleIssues.length){
         status.textContent='NAVI در حال تکمیل نقاط تماس واقعی و نیم‌رخ وسیله در صحنه‌های ناقص است...';
-        const relationshipRepair=await requestNaviVehicleRelationshipRepair(reviewData.reply,plan,vehicleIssues,prompt,token);
+        const relationshipRepair=await requestNaviVehicleRelationshipRepair(reviewedCanvasStory.code,plan,vehicleIssues,prompt,token);
         reviewedCanvasStory=await parseNaviAutoStoryPlan(relationshipRepair,true);
         if(!Array.isArray(reviewedCanvasStory.plan.actors)||reviewedCanvasStory.plan.actors.length!==plan.actors.length||!Array.isArray(reviewedCanvasStory.plan.scenes)||reviewedCanvasStory.plan.scenes.length!==plan.scenes.length)
           throw new Error('ترمیم رابطه فیزیکی تعداد بازیگران یا صحنه‌ها را تغییر داد؛ پروژه قبلی حفظ شد.');
