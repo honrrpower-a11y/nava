@@ -1325,7 +1325,7 @@
     if(status)status.textContent='محیط صحنه: '+label;
   }
 
-  function drawWorkshopCar(){  function promptRequestsVehicle(value){
+  function promptRequestsVehicle(value){
     const text=String(value||'').toLowerCase().replace(/[ي]/g,'ی').replace(/[ك]/g,'ک');
     const mentions=/(ماشین|خودرو|اتومبیل|اتومبيل|سواری|اتوموبیل|car|vehicle|automobile|sedan|truck|bus|motorcycle|motorbike|van|pickup|پژو|پراید|سمند|بنز|بی.?ام.?و|bmw)/i.test(text);
     if(!mentions)return false;
@@ -1333,7 +1333,10 @@
   }
 
 
-    // Side-profile car kept in the mechanic environment, behind the mechanic actor.
+    }
+
+  function drawWorkshopCar(){
+  // Side-profile car kept in the mechanic environment, behind the mechanic actor.
     ctx.save();
     // Ground shadow and tires.
     ctx.fillStyle='rgba(15,23,42,.22)';ctx.beginPath();ctx.ellipse(275,474,214,13,0,0,Math.PI*2);ctx.fill();

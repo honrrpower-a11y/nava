@@ -184,6 +184,7 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
 
 test('vehicle is a prompt-driven scene asset independent of the selected environment',()=>{
   assert.ok(script.includes('function promptRequestsVehicle(value)'));
+  assert.ok(script.indexOf('function promptRequestsVehicle(value)')<script.indexOf('function drawWorkshopCar()'),'prompt detector must be a top-level helper declared before the car renderer');
   assert.ok(script.includes('if(state.vehicleVisible)drawWorkshopCar()'));
   assert.ok(script.includes('vehicleVisible:promptRequestsVehicle(prompt)'));
   assert.ok(script.includes('state.vehicleVisible=environment.vehicleVisible===true'));
