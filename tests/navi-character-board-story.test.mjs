@@ -324,16 +324,25 @@ test('custom auto-story environment prompt uses the same 1800-character limit as
 
 test('automatic story geometrically anchors wheelbarrow pushers behind the handles',()=>{
   assert.ok(script.includes("const wheelbarrowRequested=/فرغون"));
-  assert.ok(script.includes("primaryHuman.x=280;primaryHuman.y=500;primaryHuman.profile='right'"));
+  assert.ok(script.includes("primaryHuman.x=260;primaryHuman.y=500;primaryHuman.profile='right';primaryHuman.scale=1.65"));
   assert.ok(script.includes("patch.armTargets={left:{x:340,y:390},right:{x:355,y:400}}"));
+  assert.ok(script.includes("state.autoStoryProp=wheelbarrowRequested?'wheelbarrow'"));
+  assert.ok(script.includes("environment.autoStoryProp"));
+  assert.ok(script.includes("function drawAutoStoryProp(layer='rear')"));
+  assert.ok(script.includes("ctx.arc(585,480,31"));
+  assert.ok(script.includes("ctx.moveTo(405,410);ctx.lineTo(340,390)"));
   assert.ok(script.includes('فقط یک چرخ در جلوی سینی'));
   assert.ok(script.includes('نه جلوی چرخ و نه کنار سینی'));
 });
 
 test('automatic story places drivers inside a visible cabin and connects both hands to the steering wheel',()=>{
   assert.ok(script.includes("const drivingRequested=/رانندگ"));
-  assert.ok(script.includes("primaryHuman.x=390;primaryHuman.y=490;primaryHuman.profile='right'"));
-  assert.ok(script.includes("patch.armTargets={left:{x:430,y:355},right:{x:450,y:365}}"));
+  assert.ok(script.includes("primaryHuman.x=420;primaryHuman.y=475;primaryHuman.profile='right';primaryHuman.scale=1.0"));
+  assert.ok(script.includes("patch.armTargets={left:{x:455,y:380},right:{x:475,y:385}}"));
+  assert.ok(script.includes("scale:spec.isAnimal?1.8:(Number.isFinite(spec.scale)?spec.scale:1.65)"));
+  assert.ok(script.includes("ctx.arc(x,478,43"));
+  assert.ok(script.includes("ctx.moveTo(205,420);ctx.lineTo(670,420)"));
+  assert.ok(script.includes("drawAutoStoryProp('front')"));
   assert.ok(script.includes('پنجره سمت راننده را باز/بدون شیشه'));
   assert.ok(script.includes('انسان راننده را بیرون خودرو، روی سقف، جلوی کاپوت یا کنار خودرو نکش'));
   assert.ok(stageSource.includes('if(a.armTargets){'),'the stage renderer must draw hands at the supplied steering-wheel anchors');
