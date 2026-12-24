@@ -97,7 +97,7 @@ function drawAsset(c,a,front){const {x,y,w,h,type:t}=a;
  case 'book':round(c,x,y,w*.48,h,'#b45309','#78350f');round(c,x+w*.50,y,w*.48,h,'#d97706','#78350f');break;
  case 'whiteboard':round(c,x,y,w,h,7,'#f8fafc','#64748b');break;
  case 'plate':oval(c,x+w*.5,y+h*.5,w*.48,h*.34,'#f8fafc','#94a3b8');oval(c,x+w*.5,y+h*.5,w*.34,h*.23,'#e2e8f0','#cbd5e1');break;
- case 'egg':oval(c,x+w*.5,y+h*.52,w*.30,h*.46,'#fef3c7','#d6d3d1');break;
+ case 'egg':if(a.state==='cracked'){oval(c,x+w*.34,y+h*.63,w*.22,h*.27,'#fef3c7','#d6d3d1');oval(c,x+w*.68,y+h*.63,w*.20,h*.25,'#fef3c7','#d6d3d1');oval(c,x+w*.50,y+h*.42,w*.15,h*.15,'#facc15','#fef3c7');}else if(a.state==='cooked'){oval(c,x+w*.5,y+h*.58,w*.38,h*.28,'#facc15','#fef3c7');}else oval(c,x+w*.5,y+h*.52,w*.30,h*.46,'#fef3c7','#d6d3d1');break;
  case 'cup':round(c,x+w*.18,y+h*.12,w*.60,h*.75,8,'#f8fafc','#64748b');oval(c,x+w*.78,y+h*.45,w*.17,h*.22,null,'#64748b');break;
  case 'sink':round(c,x,y+h*.25,w,h*.35,8,'#cbd5e1','#64748b');line(c,x+w*.52,y+h*.05,x+w*.52,y+h*.25,'#64748b',6);break;
  case 'toolbox':round(c,x,y+h*.22,w,h*.68,7,'#b91c1c','#7f1d1d');round(c,x+w*.30,y+h*.08,w*.40,h*.18,5,'#475569','#1e293b');break;
@@ -131,9 +131,9 @@ function contactTargets(actor,item,asset){
  else if(asset.type==='tractor'){cx=x+w*.58;cy=y+h*.20;spread=w*.07;}
  else if(['stove','counter','table'].includes(asset.type)){cx=x+w*.55;cy=y+h*.16;spread=w*.13;}
  else if(asset.type==='pan'){cx=x+w*.46;cy=y+h*.45;spread=w*.12;}
- else if(['cart','wheelbarrow'].includes(asset.type)){cx=x+w*.08;cy=y+h*.42;spread=w*.07;}
+ else if(['cart','wheelbarrow'].includes(asset.type)){cx=x+w*.285;cy=y+h*.82;spread=w*.265;}
  const points={left:{x:clamp(cx-spread,0,800),y:clamp(cy,0,600)},right:{x:clamp(cx+spread,0,800),y:clamp(cy,0,600)}};
- if(['car','truck','bus'].includes(asset.type)){actor.x=x+w*.58;actor.y=y+h*.98;}else if(asset.type==='scooter'){actor.x=x+w*.48;actor.y=y+h*.98;}else if(['motorcycle','bicycle','tank','tractor'].includes(asset.type)){actor.x=x+w*.48;actor.y=y+h*.96;}else if(['cart','wheelbarrow'].includes(asset.type)){actor.x=clamp(x-w*.28,70,730);actor.y=510;}else{actor.x=clamp(x+w*.68,70,730);actor.y=510;}
+ if(['car','truck','bus'].includes(asset.type)){actor.x=x+w*.58;actor.y=y+h*.98;}else if(asset.type==='scooter'){actor.x=x+w*.48;actor.y=y+h*.98;}else if(['motorcycle','bicycle','tank','tractor'].includes(asset.type)){actor.x=x+w*.60;actor.y=y+h*.96;}else if(['cart','wheelbarrow'].includes(asset.type)){actor.x=clamp(x+w*.285,70,730);actor.y=510;}else{actor.x=clamp(x+w*.68,70,730);actor.y=510;}
  return points;
 }
 function appearance(s){
@@ -169,7 +169,7 @@ async function askNavi(message,token){
 async function repair(raw,error,token){return askNavi(['خروجی قبلی JSON معتبر مطابق قرارداد داستان NAVI نبود. خطا: '+String(error?.message||error).slice(0,500),'فقط یک JSON کامل با schema='+SCHEMA+' برگردان. تمام فیلدهای الزامی، شناسه‌ها، ارجاع اشیا، تعداد شخصیت‌ها و صحنه‌ها را اصلاح کن. کد یا توضیح ننویس.','خروجی قبلی:\n'+String(raw||'').slice(0,10000)].join('\n\n'),token);}
 function resolveActor(spec,item,scene,plan,ids){
  const actor={x:finite(item.x)?item.x:spec.x,y:finite(item.y)?item.y:spec.y},patch={pose:item.pose,mood:item.mood||'focused',talking:false,speaking:false,speechText:'',vehicleType:spec.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:spec.vehicleType==='horse'?74:28,speed:item.pose==='run'?1.25:1,motionIntensity:1};
- if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type))patch.vehicleType=spec.vehicleType||a.type;const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;}
+ if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;}
  if(item.pose==='ride'&&spec.vehicleType==='horse'){const h=plan.cast.findIndex((v,i)=>i!==item.index&&v.type==='horse');if(h>=0){patch.mountId=ids[h];patch.mountOffsetX=0;patch.mountSeatOffset=74;actor.x=plan.cast[h].x;actor.y=plan.cast[h].y-40;}}
  const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;if(!animal(spec.type)&&speaker===item.index){patch.talking=true;patch.speechText=scene.dialogue;}
  return {id:ids[item.index],state:{...patch,x:actor.x,y:actor.y,targetX:actor.x,profile:spec.profile||'front',facing:spec.profile||'right'}};
