@@ -290,6 +290,11 @@ test('automatic NAVI stories use executable JavaScript and the isolated Canvas s
   assert.ok(auto.includes('toNaviJsLiteral(plan)'),'the spatial review must receive JavaScript data, not a JSON response contract');
   assert.ok(auto.includes('کد مستقیم Canvas 2D'));
   assert.ok(script.includes('captureResult:true'),'story code must be executed in the isolated sandbox to collect its return value');
+  assert.ok(script.includes('captureResult:true,actorLayering:true'),'custom scene code must capture actor layer placements before final rendering');
+  const renderStart=script.indexOf('async function renderNaviEnvironment('),renderEnd=script.indexOf('async function generateUserScene(',renderStart);
+  const renderBody=script.slice(renderStart,renderEnd);
+  assert.ok(renderBody.includes("let code=String(codeOverride||'').trim()"));
+  assert.ok(renderBody.includes('if(!code){'),'the original Canvas program must be reused instead of requesting a second generated scene');
   assert.ok(sandboxSource.includes('sanitizeStoryResult'),'returned story data must be bounded and sanitized in the worker');
   assert.ok(sandboxSource.includes('captureResult:event.data.captureResult'));
   assert.ok(sandboxSource.includes('frame.setAttribute(\'sandbox\',\'allow-scripts\')'));
