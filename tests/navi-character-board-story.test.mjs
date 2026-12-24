@@ -136,14 +136,14 @@ test('vehicle drivers are composited inside the cabin with a NAVI-generated fore
   assert.ok(script.includes('customForegroundData'));
   assert.ok(script.includes('customForeground:customForegroundData'));
   assert.ok(script.includes('state.sceneForegroundCanvas=customForegroundCanvas'));
-  assert.ok(script.includes('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas)'));
+  assert.ok(script.includes('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0'));
   assert.ok(script.includes("outputLayer:'foreground'"));
   assert.ok(script.includes('actorLayering:true,humanEntities,animalEntities,outputLayer'));
   assert.ok(sandboxSource.includes('foregroundOnly=event.data.outputLayer===\"foreground\"'));
   assert.ok(sandboxSource.includes('layer.kind===\"foreground\"'));
   assert.ok(script.includes('customForeground'));
   const drawAt=html.indexOf('characterStage.draw(t, dt, composition.human)');
-  const overlayAt=html.indexOf('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas)',drawAt);
+  const overlayAt=html.indexOf('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0',drawAt);
   assert.ok(drawAt>=0&&overlayAt>drawAt,'vehicle foreground must be drawn after characters');
 });
 test('custom environment generation reuses the existing Canvas sandbox and excludes scene actors',()=>{
