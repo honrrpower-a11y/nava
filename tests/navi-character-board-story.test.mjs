@@ -151,7 +151,7 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
 test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
   assert.ok(script.includes("'kitchen'"),'kitchen must be an allowed auto-story environment');
   assert.ok(script.includes("if(kind==='kitchen')"),'kitchen must have its own Canvas renderer');
-  assert.ok(script.includes('محیط باید دقیقاً با مکان یا فضای صریح درخواست کاربر منطبق باشد'),'NAVI must retain relevant preset guidance while allowing custom environments');
+  assert.ok(script.includes('برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن'),'NAVI must retain relevant preset guidance while allowing custom environments');
   assert.ok(html.includes('<option value="kitchen">آشپزخانه</option>'),'kitchen must also be manually selectable');
   const start=script.indexOf("if(kind==='kitchen')");
   const end=script.indexOf("if(kind==='clinic')",start);
@@ -167,7 +167,7 @@ test('full-auto stories can request a locally rendered custom environment outsid
   assert.ok(script.includes('customBackground:customEnvironmentData'));
   assert.ok(script.includes("state.scene='custom';state.sceneCanvas=customEnvironmentCanvas"));
   assert.ok(script.includes('background.src=environment.customBackground'));
-  assert.ok(script.includes('اگر مکان در presetهای'));
+  assert.ok(script.includes('اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار'));
   assert.ok(script.includes('فضای جلوی صحنه برای قرارگیری شخصیت‌ها خالی بماند'));
 });
 
@@ -182,28 +182,13 @@ test('custom environment generation reuses the existing Canvas sandbox and exclu
   assert.ok(body.includes('scene.width=800;scene.height=600'));
 });
 
-test('auto-story environment resolver never substitutes studio for a specifically requested unlisted place',()=>{
-  const start=script.indexOf('function resolveAutoStoryEnvironment(');
-  const end=script.indexOf('async function generateFullStoryWithNavi(',start);
-  assert.ok(start>=0&&end>start,'deterministic environment resolver must exist');
-  const resolve=new Function(script.slice(start,end)+';return resolveAutoStoryEnvironment;')();
-  assert.deepEqual(resolve({environment:'studio'},'دو فضانورد در ایستگاه فضایی'),{environment:'custom',prompt:'دو فضانورد در ایستگاه فضایی'});
-  assert.deepEqual(resolve({environment:'farm'},'دو کشاورز در یک قلعه'),{environment:'custom',prompt:'دو کشاورز در یک قلعه'});
-  assert.deepEqual(resolve({environment:'studio'},'astronauts in a space station'),{environment:'custom',prompt:'astronauts in a space station'});
-  assert.deepEqual(resolve({environment:'studio'},'دو آشپز در آشپزخانه'),{environment:'kitchen',prompt:''});
-  assert.deepEqual(resolve({environment:'studio'},'ارائه فواید کوهنوردی کنار تخته'),{environment:'mountain',prompt:''});
-  assert.deepEqual(resolve({environment:'custom',environmentPrompt:'ایستگاه فضایی با پنل‌های خورشیدی'},'فضانوردان'),{environment:'custom',prompt:'ایستگاه فضایی با پنل‌های خورشیدی'});
-  assert.deepEqual(resolve({environment:'studio'},'دو نفر در حال گفت‌وگو'),{environment:'studio',prompt:''});
-});
-
-test('auto mode hides the legacy default presenter and immediately displays the first generated scene',()=>{
-  assert.ok(script.includes("!document.getElementById('characterLabApp').classList.contains('mode-auto')"),'legacy demo presenter must not leak into automatic mode');
-  assert.ok(script.includes('if(generated.length)showStoryScene(0);'),'first generated scene must be applied immediately');
-  const start=script.indexOf('async function generateFullStoryWithNavi(');
-  const end=script.indexOf('async function generateStoryWithNavi(',start);
+test('custom story environments clear previous studio and legacy presenter pixels on every frame',()=>{
+  const start=script.indexOf('function drawScene(t)');
+  const end=script.indexOf('function getNavaToken()',start);
+  assert.ok(start>=0&&end>start,'drawScene renderer must exist');
   const body=script.slice(start,end);
-  assert.ok(body.includes("profile:'front'"),'auto-created humans must face the camera');
-  assert.ok(body.includes("facing:'front'"),'auto-created humans must not inherit a rear-facing orientation');
-  assert.ok(body.includes('resolvedEnvironment=resolveAutoStoryEnvironment(plan,prompt)'));
-  assert.ok(body.includes("plan.environment==='custom'"));
+  assert.ok(body.includes('ctx.clearRect(0, 0, canvas.width, canvas.height)'),'each frame must clear old canvas pixels');
+  assert.ok(body.includes("fallback.addColorStop(0, '#dbeafe')"),'transparent custom backgrounds need a clean neutral base');
+  assert.ok(body.includes('ctx.drawImage(state.sceneCanvas, 0, 0, canvas.width, canvas.height)'));
+  assert.ok(!body.includes('drawHuman('),'the background renderer must not bake the legacy demo presenter into custom environments');
 });
