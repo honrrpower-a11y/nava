@@ -184,6 +184,13 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
 
 test('vehicle is a prompt-driven scene asset independent of the selected environment',()=>{
   assert.ok(script.includes('function promptRequestsVehicle(value)'));
+  assert.ok(script.includes('function promptVehicleCount(value)'));
+  assert.ok(script.includes("return hasTwo||collision?2:1"),'two-car and collision prompts must request two vehicles');
+  assert.ok(script.includes('if(state.vehicleCount>=2)drawCollisionCars()'),'two requested vehicles must render as a pair');
+  assert.ok(script.includes('function drawCollisionCars()'),'collision scene must draw two opposing cars');
+  assert.ok(script.includes('vehicleCount:promptVehicleCount(prompt)'),'vehicle count must be stored in generated story scenes');
+  assert.ok(script.includes('vehicleCount:state.vehicleCount||1'),'vehicle count must persist in manual scene snapshots');
+  assert.ok(script.includes('state.vehicleCount=environment.vehicleCount===2?2:1'),'vehicle count must restore with a story scene');
   assert.ok(script.indexOf('function promptRequestsVehicle(value)')<script.indexOf('function drawWorkshopCar()'),'prompt detector must be a top-level helper declared before the car renderer');
   assert.ok(script.includes('if(state.vehicleVisible)drawWorkshopCar()'));
   assert.ok(script.includes('vehicleVisible:promptRequestsVehicle(prompt)'));
