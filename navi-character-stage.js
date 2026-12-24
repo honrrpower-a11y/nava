@@ -18,7 +18,7 @@
   function solveVehicleJoint(ax,ay,tx,ty,l1,l2,bendDir=1){
    const dx=tx-ax,dy=ty-ay,raw=Math.hypot(dx,dy)||.001;
    const distance=Math.max(Math.abs(l1-l2)+.01,Math.min(l1+l2-.01,raw));
-   const angle=Math.atan2(dy,dx),cos=clamp((l1*l1+distance*distance-l2*l2)/(2*l1*distance),-1,1);
+   const angle=Math.atan2(dy,dx),cos=Math.max(-1,Math.min(1,(l1*l1+distance*distance-l2*l2)/(2*l1*distance)));
    const jointAngle=angle+Math.acos(cos)*(bendDir<0?-1:1);
    return {x:ax+Math.cos(jointAngle)*l1,y:ay+Math.sin(jointAngle)*l1};
   }
@@ -226,9 +226,11 @@
     const anchorLeg=a.vehicleAnchors?.legs?.[side<0?'left':'right'];
     const hx=Number.isFinite(a.vehicleAnchors?.hip?.x)?a.vehicleAnchors.hip.x+side*3*w:(profile?x+dir*side*3*w:x+side*7*w);
     let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=hx-sw*.55,footY=floor-4-lift;
-    if(seated){
-     if(anchorLeg?.foot){footX=anchorLeg.foot.x;footY=anchorLeg.foot.y;const joint=solveVehicleJoint(hx,hip,footX,footY,48*h,44*h,anchorLeg.bend??dir);kneeX=joint.x;kneeY=joint.y;}
-     else if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
+    if(anchorLeg?.foot){
+     footX=anchorLeg.foot.x;footY=anchorLeg.foot.y;
+     const joint=solveVehicleJoint(hx,hip,footX,footY,48*h,44*h,anchorLeg.bend??dir);kneeX=joint.x;kneeY=joint.y;
+    }else if(seated){
+     if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
      else if(groundSeat){kneeX=x+side*24*h;kneeY=hip-3*h;footX=x-side*5*w;}
      else if(profile&&a.pose==='ride'&&a.vehicleType==='bicycle'){
       // Pedal cycle: opposite legs stay half a turn apart and feet remain on the pedals.
