@@ -74,7 +74,7 @@ test('NAVI owns all requested scene assets and generic spatial relationships',()
   assert.ok(auto.includes('NAVI باید پیش از ترسیم'));
   assert.ok(auto.includes('interaction.target'));
   assert.ok(auto.includes('برای pose=ride یا pose=drive، profile باید left یا right باشد'));
-  assert.ok(auto.includes('NAVI باید برای سوارشدن یا رانندگی'));
+  assert.ok(auto.includes('NAVI باید رابطه فیزیکی، نیم‌رخ و نقاط واقعی اتصال هر دو دست'));
   assert.ok(script.includes('actorLayout مختصات قطعی شخصیت‌ها'));
   assert.ok(script.includes('لگن دقیقاً روی زین'));
   assert.ok(auto.includes('contactPoints'));
