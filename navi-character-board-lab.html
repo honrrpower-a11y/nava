@@ -3002,6 +3002,9 @@
     const t = now / 1000;
     state.frameDelta=dt;
 
+    // A restrained camera vibration makes travel perceptible without displacing the cast.
+    ctx.save();
+    if(state.travelMotion)ctx.translate(Math.sin(t*5.2)*1.45,Math.sin(t*8.1)*.8);
     drawScene(t);
     const penTip = drawWhiteboard(dt);
     // Keep the legacy demo visible until the first stage actor is added.
@@ -3017,6 +3020,7 @@
     // Lighting is composited last so night, dawn and sunset affect actors and props too.
     drawStoryLighting(t);
     // Character actors are rendered separately above NAVI's complete scene artwork.
+    ctx.restore();
 
     requestAnimationFrame(loop);
   }
