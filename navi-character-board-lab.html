@@ -843,6 +843,7 @@
     timeOfDay: 'day',
     travelMotion: false,
     travelOffset: 0,
+    frameDelta: 0,
     vehicleVisible: false,
     vehicleCount: 1,
     vehicleSpecs: [],
@@ -1725,7 +1726,7 @@
     ctx.restore();
   }
 
-  function drawScene(t,dt=0) {
+  function drawScene(t) {
     // Every animation frame must start clean. Transparent pixels in a custom
     // NAVI background must never reveal the previous studio or legacy demo actor.
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1742,7 +1743,7 @@
     // NAVI's generated custom background owns every physical scene object.
     if(state.vehicleVisible&&state.scene!=='custom')drawVehicleFleet(t,1);
     drawStoryLighting(t);
-    drawTravelMotion(t,dt);
+    drawTravelMotion(t,state.frameDelta||0);
   }
 
 
@@ -2831,8 +2832,9 @@
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     const t = now / 1000;
+    state.frameDelta=dt;
 
-    drawScene(t,dt);
+    drawScene(t);
     const penTip = drawWhiteboard(dt);
     // Keep the legacy demo visible until the first stage actor is added.
     // Once the multi-actor stage is in use, avoid drawing duplicate legacy figures.
