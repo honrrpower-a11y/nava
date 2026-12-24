@@ -2266,7 +2266,7 @@
       const ids=[];
       actorSpecs.forEach(spec=>{
         const id=characterStage.add(spec.type);ids.push(id);
-        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:1.65,profile:'front',mood:'neutral',
+        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:1.65,profile:'front',facing:'front',mood:'neutral',
           shirtColor:spec.shirtColor,pantsColor:spec.pantsColor,gender:spec.gender||'androgynous',
           hairStyle:spec.hairStyle||'short',hat:!!spec.hat,hatStyle:spec.hatStyle||'cap',glasses:!!spec.glasses};
         if(!characterStage.update(id,patch))throw new Error('اعمال ظاهر شخصیت '+spec.label+' ناموفق بود.');
