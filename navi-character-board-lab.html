@@ -2196,8 +2196,8 @@
       'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
       'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
-      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق محیط درخواستی کاربر؛ برای custom الزامی است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","shirtColor":"#287b72","pantsColor":"#263449","hairStyle":"short","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
-      'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
+      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق محیط درخواستی کاربر؛ برای custom الزامی است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","faceShape":"angular","noseStyle":"broad","browStyle":"bushy","mouthStyle":"normal","height":1.05,"weight":1.12,"hairStyle":"short","hairColor":"#30231c","skinColor":"#c98e6b","facialHair":"beard","shirtColor":"#287b72","pantsColor":"#263449","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
+      'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. شباهت ظاهری ممنوع است: برای هر انسان هویت بصری مستقل بساز و دست‌کم در پنج ویژگی چهره و بدن تفاوت روشن ایجاد کن؛ faceShape، noseStyle، browStyle، hairStyle، hairColor، skinColor، eyeStyle، facialHair، gender، height و weight را آگاهانه و متفاوت انتخاب کن. دو شخصیت نباید فقط با تغییر لباس یا رنگ از هم متمایز شوند. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
       'برای محیط از یکی از presetهای آماده '+allowedEnvironments.join(', ')+' استفاده کن، اگر واقعاً با درخواست کاربر منطبق است. اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار و environmentPrompt را با شرح دقیق پس‌زمینه، اجزای اصلی، چیدمان، نور و عمق پر کن. environmentPrompt فقط محیط را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته را. برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن که با درخواست دقیق کاربر سازگار باشند؛ در غیر این صورت custom بساز.',
       'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. pose انسان فقط stand, walk, run, jump, sit, lie, sleep, wave و حیوان فقط stand, walk, run, jump. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
@@ -2223,21 +2223,56 @@
         customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token);
         try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست.');}
       }
+      const identityDefaults=[
+        {gender:'male',faceShape:'angular',noseStyle:'straight',browStyle:'bushy',mouthStyle:'normal',height:1.04,weight:1.12,hairStyle:'short',hairColor:'#30231c',skinColor:'#c98e6b',eyeStyle:'narrow',facialHair:'beard'},
+        {gender:'female',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'small',height:.98,weight:.92,hairStyle:'long',hairColor:'#4a241b',skinColor:'#edc3a5',eyeStyle:'big',facialHair:'none'},
+        {gender:'male',faceShape:'round',noseStyle:'broad',browStyle:'thin',mouthStyle:'wide',height:.96,weight:1.04,hairStyle:'curly',hairColor:'#8b5e3c',skinColor:'#e0b08b',eyeStyle:'normal',facialHair:'mustache'}
+      ];
+      const identityFeatures=['gender','faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'];
+      const identitySeen=[];
       const actorSpecs=plan.actors.map((actor,index)=>{
         if(!actor||!allowedTypes.includes(actor.type)||typeof actor.label!=='string'||!actor.label.trim()||actor.label.length>32||
           !Number.isFinite(actor.x)||actor.x<100||actor.x>700||!Number.isFinite(actor.y)||actor.y<430||actor.y>520||
           !/^#[0-9a-f]{6}$/i.test(actor.shirtColor||'')||!/^#[0-9a-f]{6}$/i.test(actor.pantsColor||''))throw new Error('مشخصات شخصیت شماره '+(index+1)+' معتبر نیست.');
         if(actor.gender!==undefined&&!['male','female','androgynous'].includes(actor.gender))throw new Error('پروفایل شخصیت معتبر نیست.');
         if(actor.hat!==undefined&&typeof actor.hat!=='boolean')throw new Error('تنظیم کلاه شخصیت معتبر نیست.');
-        return actor;
+        const preset=window.NavaStageHumanPresets?.[actor.type]||{};
+        const defaults=plan.actors.length>1?identityDefaults[index%identityDefaults.length]:preset;
+        const spec={...actor};
+        for(const key of ['faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'])if(spec[key]===undefined)spec[key]=defaults[key]??identityDefaults[index%identityDefaults.length][key];
+        if(spec.gender===undefined)spec.gender=defaults.gender??identityDefaults[index%identityDefaults.length].gender;
+        if(!['oval','round','long','angular','heart'].includes(spec.faceShape)||
+          !['small','straight','broad','long'].includes(spec.noseStyle)||
+          !['normal','thin','arched','bushy'].includes(spec.browStyle)||
+          !['normal','small','wide'].includes(spec.mouthStyle)||
+          !['short','curly','spiky','long','receding','bald'].includes(spec.hairStyle)||
+          !['normal','big','narrow','happy','closed'].includes(spec.eyeStyle)||
+          !['none','beard','mustache'].includes(spec.facialHair)||
+          !Number.isFinite(spec.height)||spec.height<.75||spec.height>1.25||
+          !Number.isFinite(spec.weight)||spec.weight<.75||spec.weight>1.3)throw new Error('ویژگی‌های ظاهری شخصیت شماره '+(index+1)+' معتبر نیست.');
+        for(const key of ['hairColor','skinColor','eyeColor','facialHairColor'])if(spec[key]!==undefined&&!/^#[0-9a-f]{6}$/i.test(spec[key]))throw new Error('رنگ‌بندی شخصیت شماره '+(index+1)+' معتبر نیست.');
+        const tooSimilar=previous=>identityFeatures.filter(key=>spec[key]===previous[key]).length>=5;
+        if(identitySeen.some(tooSimilar)){
+          for(let offset=0;offset<identityDefaults.length;offset++){
+            const candidate=identityDefaults[(index+offset+1)%identityDefaults.length];
+            const candidateTooSimilar=previous=>identityFeatures.filter(key=>candidate[key]===previous[key]).length>=5;
+            if(!identitySeen.some(candidateTooSimilar)){Object.assign(spec,candidate);break;}
+          }
+        }
+        identitySeen.push({...spec});
+        return spec;
       });
       characterStage.list().forEach(actor=>characterStage.remove(actor.id));
       const ids=[];
       actorSpecs.forEach(spec=>{
         const id=characterStage.add(spec.type);ids.push(id);
-        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:1.65,profile:'front',mood:'neutral',
-          shirtColor:spec.shirtColor,pantsColor:spec.pantsColor,gender:spec.gender||'androgynous',
-          hairStyle:spec.hairStyle||'short',hat:!!spec.hat,hatStyle:spec.hatStyle||'cap',glasses:!!spec.glasses};
+        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:1.65,profile:spec.profile||'front',mood:'neutral',
+          shirtColor:spec.shirtColor,pantsColor:spec.pantsColor,gender:spec.gender,
+          age:spec.age||'adult',height:spec.height,weight:spec.weight,faceShape:spec.faceShape,noseStyle:spec.noseStyle,
+          browStyle:spec.browStyle,mouthStyle:spec.mouthStyle,eyeStyle:spec.eyeStyle,eyeColor:spec.eyeColor,
+          skinColor:spec.skinColor,hairColor:spec.hairColor,hairStyle:spec.hairStyle,facialHair:spec.facialHair,
+          facialHairColor:spec.facialHairColor,headScale:spec.headScale,
+          hat:!!spec.hat,hatStyle:spec.hatStyle||'cap',glasses:!!spec.glasses,stethoscope:!!spec.stethoscope};
         if(!characterStage.update(id,patch))throw new Error('اعمال ظاهر شخصیت '+spec.label+' ناموفق بود.');
       });
       refreshStageActorSelect();refreshAnimalActorSelect();
@@ -2434,20 +2469,29 @@
     document.getElementById('storySceneStatus').textContent='صحنه '+(index+1)+' از '+storyScenes.length+' نمایش داده می‌شود: '+scene.name;
     return true;
   }
+  function silenceStoryActors(){
+    characterStage.list().forEach(actor=>{
+      if(actor.kind!=='animal'&&(actor.talking||actor.speaking))characterStage.update(actor.id,{talking:false,speaking:false});
+    });
+  }
   function playStoryScenes(){
     if(!storyScenes.length){document.getElementById('storySceneStatus').textContent='برای پخش، ابتدا دست‌کم یک صحنه ثبت کن.';return;}
     stopStoryPlayback(false);storyPlaybackIndex=0;
     const advance=()=>{
-      if(storyPlaybackIndex>=storyScenes.length){storyPlaybackTimer=null;document.getElementById('storySceneStatus').textContent='پخش داستان به پایان رسید.';return;}
+      if(storyPlaybackIndex>=storyScenes.length){
+        storyPlaybackTimer=null;silenceStoryActors();
+        document.getElementById('storySceneStatus').textContent='پخش داستان به پایان رسید؛ شخصیت‌ها متوقف شدند.';
+        return;
+      }
       const index=storyPlaybackIndex++;
-      if(!showStoryScene(index)){storyPlaybackTimer=null;return;}
+      if(!showStoryScene(index)){storyPlaybackTimer=null;silenceStoryActors();return;}
       storyPlaybackTimer=setTimeout(advance,storyScenes[index].duration*1000);
     };
     advance();
   }
   function stopStoryPlayback(updateStatus=true){
     if(storyPlaybackTimer!==null)clearTimeout(storyPlaybackTimer);
-    storyPlaybackTimer=null;
+    storyPlaybackTimer=null;silenceStoryActors();
     if(updateStatus)document.getElementById('storySceneStatus').textContent='پخش داستان متوقف شد.';
   }
   function clearStoryScenes(){
