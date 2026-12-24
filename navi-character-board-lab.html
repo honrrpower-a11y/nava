@@ -1438,12 +1438,13 @@
     const count=specs.length;
     const collision=specs.some(vehicle=>vehicle.motion==='impact');
     const racing=specs.some(vehicle=>vehicle.motion==='race');
-    const scale=count===1?.78:count===2?.62:Math.min(.56,1.9/count);
-    const positions=count===1?[400]:Array.from({length:count},(_,i)=>70+i*(660/(count-1)));
+    const scale=count===1?.78:count===2?.62:Math.min(.56,1.7/count);
+    const edgeMargin=217*scale+16;
+    const positions=count===1?[400]:Array.from({length:count},(_,i)=>edgeMargin+i*((800-2*edgeMargin)/(count-1)));
     specs.forEach((vehicle,index)=>{
       let x=positions[index],y=465+(index%2?18:0),facing=vehicle.facing||1;
       if(collision&&count===2){x=index===0?250:550;y=465;facing=index===0?1:-1;}
-      if(racing){x+=Math.sin(t*1.65+index*.8)*18;y=455+(index%2)*24;facing=1;}
+      if(racing){x+=Math.sin(t*1.65+index*.8)*12;y=455+(index%2)*24;facing=1;}
       const instanceScale=racing?Math.min(scale,.46):scale;
       ctx.save();ctx.translate(x,y);ctx.scale(facing*instanceScale,instanceScale);ctx.translate(-272,-390);
       drawWorkshopCar(vehicle);ctx.restore();
