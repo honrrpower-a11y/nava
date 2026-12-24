@@ -282,6 +282,13 @@ test('reviewed custom Canvas code gets one focused NAVI repair when actor placem
   assert.ok(html.includes("if(!diagnostic.includes('لایه‌بندی Canvas با تعداد شخصیت‌ها منطبق نیست'))throw layerError"));
 });
 
+test('automatic story repair completes only missing actor placement calls after NAVI repair fails',()=>{
+  assert.ok(html.includes('layerError.placements=placements.slice()'));
+  assert.ok(html.includes('layerError.source=source'));
+  assert.ok(html.includes('ensureActorPlacementCalls(repairSource,plan.actors.length,repairValidationError.placements||[])'));
+  assert.ok(html.includes('parseNaviAutoStoryPlan(completedSource,true)'));
+});
+
 test('automatic NAVI stories use executable JavaScript and the isolated Canvas sandbox instead of JSON replies',()=>{
   const start=script.indexOf('async function generateFullStoryWithNavi()');
   const end=script.indexOf('async function generateStoryWithNavi()',start);

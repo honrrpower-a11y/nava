@@ -5,6 +5,18 @@
  */
 (function(root){
 'use strict';
+function ensureActorPlacementCalls(source,actorCount,placements=[]){
+ if(typeof source!=='string'||!source.trim()||source.length>30000)throw new Error('کد Canvas برای تکمیل لایه‌بندی معتبر نیست.');
+ if(!Number.isInteger(actorCount)||actorCount<1||actorCount>3||!Array.isArray(placements))throw new Error('تعداد یا فهرست لایه‌های بازیگر معتبر نیست.');
+ const expected=Array.from({length:actorCount},(_,index)=>'actor-'+index),seen=new Set();
+ for(const id of placements){if(typeof id!=='string'||!expected.includes(id)||seen.has(id))throw new Error('ثبت لایه تکراری یا خارج از نقشه است؛ تکمیل خودکار مجاز نیست.');seen.add(id);}
+ const missing=expected.filter(id=>!seen.has(id));
+ if(!missing.length)return source;
+ const returns=[...source.matchAll(/\breturn\s+story\s*;?/g)];
+ if(!returns.length)throw new Error('کد NAVI نقطه بازگشت نهایی story را ندارد؛ تکمیل لایه‌بندی ایمن نیست.');
+ const target=returns[returns.length-1],insert=missing.map(id=>'placeSceneActor('+JSON.stringify(id)+');').join('\n');
+ return source.slice(0,target.index)+insert+'\n'+source.slice(target.index);
+}
 function normalizeCanvasGradientFillCalls(code){
  let source=String(code||'');
  const names=Array.from(source.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:ctx|\w+)\.create(?:Linear|Radial|Conic)Gradient\s*\(/g),match=>match[1]);
@@ -68,5 +80,5 @@ async function render(code,targetCanvas,renderOptions){
   frame.srcdoc=frameDoc;root.document.body.appendChild(frame);
  });
 }
-root.NavaCanvasCodeSandbox=Object.freeze({render,normalizeCanvasGradientFillCalls,normalizeClipRects});
+root.NavaCanvasCodeSandbox=Object.freeze({render,normalizeCanvasGradientFillCalls,normalizeClipRects,ensureActorPlacementCalls});
 })(window);
