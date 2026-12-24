@@ -182,28 +182,35 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
   assert.ok(body.includes('داستان قبلی با موفقیت جایگزین شد'));
 });
 
-test('vehicle is a prompt-driven scene asset independent of the selected environment',()=>{
-  assert.ok(script.includes('function promptRequestsVehicle(value)'));
-  assert.ok(script.includes('function promptVehicleCount(value)'));
-  assert.ok(script.includes("return hasTwo||collision?2:1"),'two-car and collision prompts must request two vehicles');
-  assert.ok(script.includes('if(state.vehicleCount>=2)drawCollisionCars()'),'two requested vehicles must render as a pair');
-  assert.ok(script.includes('function drawCollisionCars()'),'collision scene must draw two opposing cars');
-  assert.ok(script.includes('vehicleCount:promptVehicleCount(prompt)'),'vehicle count must be stored in generated story scenes');
-  assert.ok(script.includes('vehicleCount:state.vehicleCount||1'),'vehicle count must persist in manual scene snapshots');
-  assert.ok(script.includes('state.vehicleCount=environment.vehicleCount===2?2:1'),'vehicle count must restore with a story scene');
-  assert.ok(script.indexOf('function promptRequestsVehicle(value)')<script.indexOf('function drawWorkshopCar()'),'prompt detector must be a top-level helper declared before the car renderer');
-  assert.ok(script.includes('if(state.vehicleVisible){if(state.vehicleCount>=2)drawCollisionCars();else drawWorkshopCar();}'));
-  assert.ok(script.includes('vehicleVisible:promptRequestsVehicle(prompt)'));
-  assert.ok(script.includes('state.vehicleVisible=environment.vehicleVisible===true'));
-  assert.ok(script.includes('vehicleVisible:!!state.vehicleVisible'));
-  const start=script.indexOf("if(kind==='mechanic')");
-  const end=script.indexOf("if(kind==='street')",start);
-  assert.ok(!script.slice(start,end).includes('drawWorkshopCar()'),'mechanic preset must not force a car when prompt does not request one');
-  for(const detail of ['NAVA','ctx.arc(x,452,34','ctx.lineTo(212,323)','ctx.fillStyle=\'#bde4f2\''])assert.ok(script.includes(detail),'missing recognizable vehicle detail: '+detail);
-  assert.ok(script.indexOf('if(state.vehicleVisible)drawWorkshopCar()')<script.indexOf('function drawScene(')===false || script.includes('Vehicle is a semantic scene asset'));
-  assert.ok(script.includes('no\\s+(car|vehicle)'));
+test('vehicle prompts produce a dynamic, per-instance fleet instead of a fixed two-car drawing',()=>{
+  const start=script.indexOf('function parseVehicleSpecs(');
+  const end=script.indexOf('function promptVehicleCount(',start);
+  assert.ok(start>=0&&end>start,'semantic vehicle parser must exist');
+  const parser=new Function(script.slice(start,end)+';return parseVehicleSpecs;')();
+  const five=parser('۵ ماشین مسابقه می‌دهند');
+  assert.equal(five.count,5);
+  assert.equal(five.race,true);
+  assert.equal(five.vehicles.length,5);
+  assert.equal(new Set(five.vehicles.map(v=>v.color)).size,5,'default fleet colors must be distinct');
+  assert.ok(five.vehicles.every(v=>v.style==='sport'&&v.motion==='race'));
+  const colored=parser('سه ماشین قرمز، آبی و سبز مسابقه می‌دهند');
+  assert.equal(colored.count,3);
+  assert.deepEqual(colored.vehicles.map(v=>v.color),['#e53935','#1976d2','#159b62']);
+  const crash=parser('تصادف دو ماشین با هم');
+  assert.equal(crash.count,2);
+  assert.equal(crash.collision,true);
+  assert.deepEqual(crash.vehicles.map(v=>v.facing),[1,-1]);
+  assert.equal(parser('یک ماشین قرمز').count,1);
+  assert.equal(parser('بدون ماشین').count,0);
+  assert.equal(parser('ten cars racing').count,8,'fleet size is safely capped at eight');
+  assert.ok(script.includes('function drawVehicleFleet(t=0)'));
+  assert.ok(script.includes('specs.forEach((vehicle,index)=>'));
+  assert.ok(script.includes('drawWorkshopCar(vehicle)'));
+  assert.ok(!script.includes('function drawCollisionCars()'),'no fixed two-car renderer may remain');
+  assert.ok(script.includes('vehicleSpecs:parseVehicleSpecs(prompt).vehicles'),'auto story snapshots must preserve each vehicle specification');
+  assert.ok(script.includes('vehicleSpecs:Array.isArray(state.vehicleSpecs)'),'manual story snapshots must preserve vehicle specifications');
+  assert.ok(script.includes('state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)'),'story playback must restore the fleet');
 });
-
 test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
   assert.ok(script.includes("'kitchen'"),'kitchen must be an allowed auto-story environment');
   assert.ok(script.includes("if(kind==='kitchen')"),'kitchen must have its own Canvas renderer');
