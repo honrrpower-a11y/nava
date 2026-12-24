@@ -1343,7 +1343,7 @@
       'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10};
     const numberToken='(?:[0-9]{1,2}|یک|یکی|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|one|two|three|four|five|six|seven|eight|nine|ten)';
     const vehicleToken='(?:ماشین(?:‌ها|ها)?|خودرو(?:ها)?|اتومبیل(?:ها)?|اتوموبیل(?:ها)?|cars?|vehicles?)';
-    const countMatch=text.match(new RegExp('(?:^|\\\\s)('+numberToken+')\\\\s*(?:تا\\\\s*)?'+vehicleToken,'i'));
+    const countMatch=text.match(new RegExp('(?:^|\\s)('+numberToken+')\\s*(?:تا\\s*)?'+vehicleToken,'i'));
     const collision=/(تصادف|برخورد|تصادم|برخورد\\s+با\\s+هم|collid|crash|collision|hit\\s+(each\\s+other|another))/i.test(text);
     const race=/(مسابقه|مسابقه‌ای|مسابقه ای|مسابقه.?دهنده|مسابقه.?می.?دهند|racing|race\\s+cars?|grand\\s+prix)/i.test(text);
     let count=1;
