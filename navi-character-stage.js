@@ -529,7 +529,8 @@
    rounded(a.x-31,(a.y||FLOOR)-103,62,17,6,'rgba(15,23,42,.78)');
    ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'حیوان',a.x,(a.y||FLOOR)-91);ctx.textAlign='start';
   }
-  function draw(t,dt,compositionScale=1,sceneOptions={}){
+  function draw(t,dt,compositionScale=1){
+   const sceneOptions=arguments[3]||{};
    const factor=Number.isFinite(compositionScale)?Math.max(.35,Math.min(1.25,compositionScale)):1;
    const drawX=new Map(),drawY=new Map();
    // Mounts and vehicles are painted first; their linked riders are always painted on top.
