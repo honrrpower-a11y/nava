@@ -2223,11 +2223,6 @@
         customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token);
         try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست.');}
       }
-      const identityDefaults=[
-        {gender:'male',faceShape:'angular',noseStyle:'straight',browStyle:'bushy',mouthStyle:'normal',height:1.04,weight:1.12,hairStyle:'short',hairColor:'#30231c',skinColor:'#c98e6b',eyeStyle:'narrow',facialHair:'beard'},
-        {gender:'female',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'small',height:.98,weight:.92,hairStyle:'long',hairColor:'#4a241b',skinColor:'#edc3a5',eyeStyle:'big',facialHair:'none'},
-        {gender:'male',faceShape:'round',noseStyle:'broad',browStyle:'thin',mouthStyle:'wide',height:.96,weight:1.04,hairStyle:'curly',hairColor:'#8b5e3c',skinColor:'#e0b08b',eyeStyle:'normal',facialHair:'mustache'}
-      ];
       const identityFeatures=['gender','faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'];
       const identitySeen=[];
       const normalizeChoice=(value,allowed,fallback,aliases={})=>{
@@ -2241,8 +2236,9 @@
           !Number.isFinite(actor.x)||actor.x<100||actor.x>700||!Number.isFinite(actor.y)||actor.y<430||actor.y>520||
           !/^#[0-9a-f]{6}$/i.test(actor.shirtColor||'')||!/^#[0-9a-f]{6}$/i.test(actor.pantsColor||''))throw new Error('مشخصات شخصیت شماره '+(index+1)+' معتبر نیست.');
         const preset=window.NavaStageHumanPresets?.[actor.type]||{};
-        const defaults=plan.actors.length>1?identityDefaults[index%identityDefaults.length]:preset;
-        const fallback={...identityDefaults[index%identityDefaults.length],...defaults};
+        const isAnimal=['dog','cat','fox','rabbit','chicken'].includes(actor.type);
+        const fallback={gender:'androgynous',faceShape:'oval',noseStyle:'straight',browStyle:'normal',mouthStyle:'normal',
+          height:1,weight:1,hairStyle:'short',hairColor:'#292524',skinColor:'#e8b99a',eyeStyle:'normal',facialHair:'none',...preset};
         const spec={...actor};
         spec.gender=normalizeChoice(spec.gender,['male','female','androgynous'],fallback.gender,{man:'male',woman:'female',boy:'male',girl:'female'});
         spec.faceShape=normalizeChoice(spec.faceShape,['oval','round','long','angular','heart'],fallback.faceShape,{square:'angular',oblong:'long'});
@@ -2261,15 +2257,37 @@
         spec.eyeColor=normalizeColor(spec.eyeColor,'#4b3b32');
         spec.facialHairColor=normalizeColor(spec.facialHairColor,spec.hairColor);
         if(actor.hat!==undefined&&typeof actor.hat!=='boolean')spec.hat=!!actor.hat;
-        const tooSimilar=previous=>identityFeatures.filter(key=>spec[key]===previous[key]).length>=5;
-        if(identitySeen.some(tooSimilar)){
-          for(let offset=0;offset<identityDefaults.length;offset++){
-            const candidate={...identityDefaults[(index+offset+1)%identityDefaults.length]};
-            const candidateTooSimilar=previous=>identityFeatures.filter(key=>candidate[key]===previous[key]).length>=5;
-            if(!identitySeen.some(candidateTooSimilar)){Object.assign(spec,candidate);break;}
+        if(!isAnimal){
+          const tooSimilar=previous=>identityFeatures.filter(key=>spec[key]===previous[key]).length>=5;
+          if(identitySeen.some(tooSimilar)){
+            // Only repair a genuinely duplicated NAVI identity. Seed the repair from
+            // this story and this actor, never from a global fixed male/female pair.
+            const seedText=[prompt,actor.label,actor.role||'',index].join('|');
+            let seed=0;for(let i=0;i<seedText.length;i++)seed=(seed*31+seedText.charCodeAt(i))>>>0;
+            const choose=(values,offset)=>values[(seed+offset*7)%values.length];
+            spec.faceShape=choose(['oval','round','long','angular','heart'],1);
+            spec.noseStyle=choose(['small','straight','broad','long'],2);
+            spec.browStyle=choose(['normal','thin','arched','bushy'],3);
+            spec.mouthStyle=choose(['normal','small','wide'],4);
+            spec.hairStyle=choose(['short','curly','spiky','long','receding','bun'],5);
+            spec.hairColor=choose(['#292524','#4a241b','#8b5e3c','#1d4ed8','#6b4f3a'],6);
+            spec.skinColor=choose(['#e8b99a','#c98e6b','#edc3a5','#d8ad91','#b87959'],7);
+            spec.eyeStyle=choose(['normal','big','narrow','happy'],8);
+            spec.height=choose([.92,.98,1.04,1.1,1.16],9);
+            spec.weight=choose([.88,.96,1.04,1.12,1.2],10);
+            if(!identitySeen.some(previous=>identityFeatures.filter(key=>spec[key]===previous[key]).length>=5)){
+              // The NAVI-supplied role, label, clothes and accessories remain intact.
+            }else{
+              spec.faceShape=spec.faceShape==='round'?'angular':'round';
+              spec.hairStyle=spec.hairStyle==='long'?'short':'long';
+              spec.noseStyle=spec.noseStyle==='small'?'broad':'small';
+              spec.hairColor=spec.hairColor==='#292524'?'#8b5e3c':'#292524';
+              spec.height=spec.height<1?1.12:.9;
+              spec.weight=spec.weight<1?1.16:.88;
+            }
           }
+          identitySeen.push({...spec});
         }
-        identitySeen.push({...spec});
         return spec;
       });
       characterStage.list().forEach(actor=>characterStage.remove(actor.id));
