@@ -31,7 +31,7 @@ test('each semantic entity is instructed to render on an independent transparent
 
 test('driver conversations preserve the semantically required passenger car as a physical scene asset',()=>{
   assert.ok(mainScript.includes('وسیلهٔ نقلیه‌ای که از نقش، شغل یا کنش صریح/ضمنی داستان لازم است'));
-  assert.ok(mainScript.includes('برای «دو رانندهٔ سواری» حداقل یک خودروی سواری واضح و مرتبط'));
+  assert.ok(mainScript.includes('برای «دو رانندهٔ سواری» دست‌کم یک خودروی سواری واضح و مرتبط'));
   assert.ok(mainScript.includes('وسیلهٔ نقلیه‌ای که از نقش یا کنش داستان لازم است هرگز دکور محسوب نمی‌شود'));
   assert.ok(mainScript.includes('نبودن خودرو در entities خطای نقشه است'));
 });
