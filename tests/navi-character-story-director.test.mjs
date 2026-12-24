@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const directorSource=readFileSync(new URL('../navi-character-story-director.js',import.meta.url),'utf8');
+const html=readFileSync(new URL('../navi-character-board-lab.html',import.meta.url),'utf8');
+
+function loadDirector(){
+  const window={};
+  const noop=()=>{};
+  const ctx=new Proxy({createLinearGradient(){return {addColorStop:noop};},measureText(){return {width:10};}},{
+    get(target,key){if(key in target)return target[key];return noop;},
+    set(target,key,value){target[key]=value;return true;}
+  });
+  const document={createElement(){return {width:0,height:0,getContext(){return ctx;},toDataURL(){return 'data:image/png;base64,AAAA';}};}};
+  vm.runInNewContext(directorSource,{window,document});
+  return window.NaviCharacterStoryDirector;
+}
+function sample(){
+  return {
+    schema:'nava.character.storyboard.v2',title:'آشپز و نیمرو',premise:'آشپزی که صبحانه آماده می‌کند.',
+    environment:{base:'kitchen',boardVisible:true,assets:[
+      {id:'stove-1',type:'stove',x:420,y:350,w:250,h:150},
+      {id:'pan-1',type:'pan',x:500,y:330,w:110,h:55},
+      {id:'egg-1',type:'egg',x:250,y:400,w:30,h:42}
+    ]},
+    cast:[{id:'chef-1',type:'chef',label:'آشپز',role:'آشپز',x:590,y:510,profile:'left',gender:'female',hairStyle:'bun',shirtColor:'#f8fafc',pantsColor:'#334155'}],
+    scenes:[1,2,3].map((n)=>({id:'s'+n,title:'مرحله '+n,purpose:'پیشبرد داستان',duration:4,dialogue:'اکنون مرحله '+n+' را انجام می‌دهم.',speaker:0,timeOfDay:n===3?'night':'day',travelMotion:false,boardText:'',actors:[{index:0,pose:n===2?'wave':'stand',mood:'focused',interactionAssetId:'pan-1'}],assetChanges:[{id:'egg-1',state:n===1?'whole':n===2?'cracked':'cooked'}]}))
+  };
+}
+
+test('the new NAVI story director is loaded after the existing manual page script',()=>{
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=2"></script>'));
+  assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
+  assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
+  assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
+  assert.doesNotThrow(()=>new Function(directorSource));
+});
+
+test('JSON parser accepts plain, fenced, and prose-wrapped structured output without evaluating code',()=>{
+  const d=loadDirector(),value=sample();
+  assert.equal(d.extractJson(JSON.stringify(value)).schema,value.schema);
+  assert.equal(d.extractJson('```json\n'+JSON.stringify(value)+'\n```').schema,value.schema);
+  assert.equal(d.extractJson('طرح آماده است:\n'+JSON.stringify(value)+'\nپایان').schema,value.schema);
+  assert.throws(()=>d.extractJson('return { schema: "bad" }'));
+  assert.ok(!directorSource.includes('eval('));
+});
+
+test('schema validator enforces scene count, unique actor placement, bounded assets and stable references',()=>{
+  const d=loadDirector(),p=sample();
+  assert.equal(d.validatePlan(p).scenes.length,3);
+  const duplicate=sample();duplicate.scenes[0].actors.push({...duplicate.scenes[0].actors[0]});
+  assert.throws(()=>d.validatePlan(duplicate),/دقیقاً یک‌بار|تکراری/);
+  const offscreen=sample();offscreen.environment.assets[0].x=700;
+  assert.throws(()=>d.validatePlan(offscreen),/بیرون از بوم/);
+  const broken=sample();broken.scenes[0].actors[0].interactionAssetId='missing';
+  assert.throws(()=>d.validatePlan(broken),/وجود ندارد/);
+  const badTime=sample();badTime.scenes[0].timeOfDay='evening';
+  assert.throws(()=>d.validatePlan(badTime),/زمان روز/);
+});
+
+test('vehicle actions require a real matching object and a profile; horseback riding requires a horse actor',()=>{
+  const d=loadDirector();
+  const car=sample();car.environment.assets=[{id:'car-1',type:'car',x:200,y:330,w:360,h:170}];
+  car.cast[0].vehicleType='car';car.cast[0].profile='left';
+  car.scenes.forEach(s=>{s.actors[0]={index:0,pose:'drive',interactionAssetId:'car-1'};s.travelMotion=true;});
+  assert.equal(d.validatePlan(car).scenes.length,3);
+  const noTarget=sample();noTarget.scenes[0].actors[0]={index:0,pose:'drive'};
+  assert.throws(()=>d.validatePlan(noTarget),/شیء هدف فیزیکی/);
+  const horse=sample();horse.cast.push({id:'horse-1',type:'horse',label:'اسب',x:400,y:510});
+  horse.scenes.forEach(s=>{s.actors=[{index:0,pose:'ride'},{index:1,pose:'walk'}];});
+  horse.cast[0].vehicleType='horse';horse.cast[0].profile='left';
+  assert.equal(d.validatePlan(horse).cast.length,2);
+});
+
+test('IK contact points are calculated from physical object geometry rather than model-supplied guessed coordinates',()=>{
+  const d=loadDirector();
+  const actor={x:0,y:0};
+  const car=d.contactTargets(actor,{pose:'drive'},{type:'car',x:200,y:300,w:360,h:170});
+  assert.ok(car.left.x<car.right.x);
+  assert.equal(car.left.y,300+170*.49);
+  assert.equal(actor.x,200+360*.58);
+  const scooter=d.contactTargets(actor,{pose:'ride'},{type:'scooter',x:300,y:350,w:190,h:150});
+  assert.ok(scooter.left.x<scooter.right.x);
+  assert.equal(actor.x,300+190*.48);
+});
+
+test('Canvas scene renderer returns independent background and vehicle depth layers',()=>{
+  const d=loadDirector(),p=sample();
+  const kitchen=d.renderArtwork(p.environment,p.scenes[0]);
+  assert.match(kitchen.background,/^data:image\/png/);
+  assert.equal(kitchen.foreground,null);
+  p.environment.assets=[{id:'car-1',type:'car',x:200,y:330,w:360,h:170}];
+  const car=d.renderArtwork(p.environment,p.scenes[0]);
+  assert.match(car.foreground,/^data:image\/png/);
+  assert.equal(car.hasForeground,true);
+});
