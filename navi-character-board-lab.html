@@ -2476,7 +2476,7 @@
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. فیلد speaker الزامی و شماره صفرمبنای گوینده همان صحنه است؛ dialogue متن کامل همان گوینده است و حباب آن بالای سرش نمایش داده می‌شود. pose انسان فقط stand, walk, run, jump, sit, ride, drive, push, lie, sleep, wave و حیوان فقط stand, walk, run, jump. برای سوارکاری حتماً یک بازیگر انسان با pose=ride و یک اسب واقعی به‌عنوان بازیگر حیوان بساز؛ انسان و اسب هم‌مکان باشند تا روی زین بنشیند، اسب زیر او دیده شود و پاهای سوارکار دو سوی پهلوی اسب قرار گیرند. برای رانندگی خودرو، انسان با pose=drive و هر دو دست روی فرمان باشد؛ وسیله دقیقاً همان مدل خواسته‌شده و کامل در محیط custom طراحی شود. برای چرخ‌دستی میوه‌فروشی، انسان با pose=push پشت گاری قرار بگیرد؛ گاری کفی افقی، دقیقاً چهار چرخ مستقل زیر کفی، دسته هدایت در عقب و میوه‌های متنوع روی آن داشته باشد. هر دو دست انسان به دو نقطه دسته متصل باشند و armTargets با محل واقعی دسته‌ها هماهنگ شود. این گاری را با ATV یا فرغون اشتباه نگیر. فرغون جداگانه فقط یک چرخ جلو، سینی شیب‌دار و دو دسته بلند عقب دارد و هل‌دهنده پشت دسته‌ها قرار می‌گیرد. pose و ابزار را به هم اشتباه نگیر. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
       'اگر ارائه آموزشی است، boardText را برای نکته یا تیتر همان صحنه پر کن و شخصیت را در حالت اشاره یا توضیح قرار بده. اگر طنز/گفت‌وگو است تخته را لازم نیست پر کنی. متن تخته حداکثر 90 نویسه و dialogue حداکثر 360 نویسه باشد.',
       'مختصات armTargets در بوم 800×600 باشند و فقط وقتی لازم است استفاده شوند؛ دست‌ها باید نزدیک بدن، طبیعی و متصل به شانه باشند. محیط و شخصیت‌ها در تمام صحنه‌ها ثابت می‌مانند؛ فقط حالت، حرکت و گفتار تغییر می‌کند.',
-      'duration هر صحنه بین 3 تا 10 ثانیه باشد. همین برنامه باید علاوه بر تعریف داستان، یک پیش‌نمایش واقعی از محیط و وسیله را با Canvas 2D روی ctx و canvas رسم کند؛ انسان، حیوان، تخته یا نوشته نکش. در انتها شیء داستان را return کن. رندر نهایی محیط در مرحله بعد با کد مستقیم Canvas 2D و مختصات دقیق بازیگرها انجام می‌شود. هیچ HTML، SVG، URL، دسترسی شبکه یا سرویس خارجی ننویس.',
+      'duration هر صحنه بین 3 تا 10 ثانیه باشد. همین برنامه باید کد کامل Canvas 2D محیط و وسیله را روی ctx و canvas رسم کند؛ برای environment=custom تمام اشیای فیزیکی و وسیله را در لایه اصلی بکش. برای هر بازیگر دقیقاً یک‌بار placeSceneActor با شناسه actor-0، actor-1 و actor-2 مطابق ترتیب actors فراخوانی کن؛ پس از هر فراخوانی فقط قطعات واقعی‌ای را که باید جلوی همان بازیگر باشند روی ctx بکش و پس از اولین فراخوانی هیچ پس‌زمینه یا جزء عقب‌تری رسم نکن. انسان و حیوان را مستقیم نکش؛ موتور Character & Whiteboard آن‌ها را می‌سازد. مختصات بازیگرها در بوم 800×600 هستند؛ برای طراحی Canvas آن‌ها را به بوم 1000×1000 با x*1.25 و y*(1000/600) تبدیل کن. برای محیط‌های preset نیز یک پیش‌نمایش Canvas از محیط رسم کن. در انتها شیء داستان را return کن؛ همین کد برای رندر نهایی در sandbox دوباره اجرا می‌شود. هیچ HTML، SVG، URL، دسترسی شبکه یا سرویس خارجی ننویس.',
       'موضوع کاربر: '+prompt.slice(0,700)
     ].join('\n\n');
     // A previous playback timer must never advance into the replacement story.
@@ -2488,11 +2488,11 @@
       let data;try{data=await response.json();}catch(_){throw new Error('پاسخ NAVI قابل خواندن نیست.');}
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
-      let plan=await parseNaviAutoStoryPlan(data.reply);
+      const initialCanvasStory=await parseNaviAutoStoryPlan(data.reply);let plan=initialCanvasStory.plan;let sceneCode=initialCanvasStory.code;
       status.textContent='NAVI در حال بازبینی رابطه شخصیت‌ها با اشیا و اصلاح چیدمان است...';
       const reviewMessage=[
         'تو بازبین مستقل صحنه‌پردازی فیزیکی NAVI هستی. نقشه زیر را از نظر هندسه، تماس و انسجام فضایی بررسی کن و خودت نسخه اصلاح‌شده کامل را تولید کن.',
-        'کد JavaScript معتبر برگردان که پیش‌نمایش محیط/وسیله را با Canvas 2D روی ctx رسم کند و در پایان شیء اصلاح‌شده با schema=nava.character.auto-story.v1 را return کند؛ انسان، حیوان، تخته یا نوشته نکش و JSON خام یا توضیح بیرون کد ننویس.',
+        'کد JavaScript کامل Canvas 2D برگردان: تمام محیط و وسیله را روی ctx رسم کن، برای هر بازیگر دقیقاً یک‌بار placeSceneActor با شناسه actor-0، actor-1 و actor-2 مطابق ترتیب actors فراخوانی کن و فقط قطعات جلویی وسیله را پس از هر فراخوانی بکش. انسان و حیوان را مستقیم نکش. مختصات 800×600 را برای بوم 1000×1000 تبدیل کن. در پایان شیء اصلاح‌شده با schema=nava.character.auto-story.v1 را return کن؛ JSON خام یا توضیح بیرون کد ننویس.',
         'هیچ شخصیت، شیء یا وسیله درخواستی را حذف یا با نمونه دیگری جایگزین نکن. نام، تعداد و نوع اشیا باید با درخواست کاربر منطبق بماند.',
         'برای هر شخصیت انسانی که با شیء تعامل دارد، interaction.target باید به شیء واقعی اشاره کند؛ relation و bodyAlignment باید با pose سازگار باشند. اگر شخص قرار است داخل وسیله، روی آن، پشت آن یا در حال استفاده از آن باشد، جایگاه بدن باید واقعاً در همان ناحیه هندسی قرار گیرد، نه بیرون و کنار آن.',
         'نقاط تماس دست‌ها باید روی اجزای قابل لمس همان شیء باشند؛ پاها و لگن باید روی تکیه‌گاه درست قرار گیرند. مختصات x/y بازیگر را با محل کابین یا زین تطبیق بده و هندسه وسیله را به همان نقطه منتقل کن؛ قرار دادن شخصیت در کنار وسیله مردود است. برای ride/drive نمای نیم‌رخ و حالت نشسته واقعی لازم است؛ راننده باید از داخل پنجره کابین دیده شود و سوار اسکوتر باید بالای زین باشد، نه کنار بدنه. نسبت اندازه، جهت، عمق و هم‌پوشانی لایه‌ها را کنترل کن. اجزای مهم شیء نباید بدن را بپوشانند و شخصیت نباید از شیء جدا دیده شود.',
@@ -2505,9 +2505,9 @@
         body:JSON.stringify({message:reviewMessage,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
       let reviewData;try{reviewData=await reviewResponse.json();}catch(_){throw new Error('پاسخ بازبینی فضایی NAVI قابل خواندن نیست.');}
       if(!reviewResponse.ok||!reviewData?.success)throw new Error(String(reviewData?.error||reviewData?.diagnostic||'بازبینی فضایی NAVI ناموفق بود.').slice(0,260));
-      const reviewedPlan=await parseNaviAutoStoryPlan(reviewData.reply);
+      const reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply);const reviewedPlan=reviewedCanvasStory.plan;
       if(!Array.isArray(reviewedPlan.actors)||reviewedPlan.actors.length!==plan.actors.length||!Array.isArray(reviewedPlan.scenes)||reviewedPlan.scenes.length!==plan.scenes.length)throw new Error('بازبینی NAVI تعداد شخصیت‌ها یا صحنه‌ها را ناخواسته تغییر داد.');
-      plan=reviewedPlan;
+      plan=reviewedPlan;sceneCode=reviewedCanvasStory.code;
       // Validate the reviewed physical relationship before rendering any scene.
       for(let actorIndex=0;actorIndex<plan.actors.length;actorIndex++){
         const actor=plan.actors[actorIndex];
@@ -2531,7 +2531,7 @@
         status.textContent='NAVI محیط اختصاصی را طراحی می‌کند؛ سپس شخصیت‌ها و داستان را می‌چیند...';
         const actorLayout=plan.actors.map((actor,index)=>{const interactionScene=plan.scenes.find(scene=>scene.actors?.some(item=>item.index===index&&(item.pose==='drive'||item.pose==='ride')));const interactionActor=interactionScene?.actors?.find(item=>item.index===index);return {...actor,id:'actor-'+index,pose:interactionActor?.pose||plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.pose,armTargets:interactionActor?.armTargets};});
         status.textContent='NAVI محیط و لایه‌های عمق را با یک هندسه مشترک طراحی می‌کند...';
-        const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt);
+        const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt,sceneCode);
         customEnvironmentCanvas=renderedEnvironment.scene;
         customForegroundCanvas=renderedEnvironment.foreground;
         try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');if(customForegroundCanvas)customForegroundData=customForegroundCanvas.toDataURL('image/png');}catch(_){throw new Error('محیط اختصاصی یا لایه عمق قابل ذخیره‌سازی نیست.');}
