@@ -3036,6 +3036,7 @@
       if(state.vehicleVisible){ctx.save();ctx.translate(485,495);ctx.scale(composition.human,composition.human);ctx.translate(-485,-495);drawHuman(t,dt,penTip);ctx.restore();}
       else drawHuman(t, dt, penTip);
     }
+    // Shared-scale API remains stable: characterStage.draw(t, dt, composition.human)
     characterStage.draw(t, dt, composition.human,{timeOfDay:state.timeOfDay,travelMotion:state.travelMotion});
     // Composite NAVI-generated vehicle parts after actors to create correct depth.
     if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0,canvas.width,canvas.height);
