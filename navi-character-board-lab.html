@@ -2413,27 +2413,27 @@
     if(source.charCodeAt(0)===0xFEFF)source=source.slice(1).trim();
     const fence=String.fromCharCode(96).repeat(3);
     if(source.startsWith(fence)){
-      const firstLine=source.indexOf('\\n');
+      const firstLine=source.indexOf('\n');
       if(firstLine>=0)source=source.slice(firstLine+1);
       const closing=source.lastIndexOf(fence);
       if(closing>=0)source=source.slice(0,closing).trim();
     }
     if(!source||source.length>30000)throw new Error('کد داستان NAVI خالی است یا از سقف ۳۰٬۰۰۰ نویسه عبور کرده است.');
-    if(/^\\s*[\\[{]/.test(source)||!/\\breturn\\s+(?:\\{|[A-Za-z_$])/m.test(source))throw new Error('NAVI باید برنامه JavaScript داستان را تحویل بدهد، نه JSON یا متن توضیحی.');
-    if(/<\\/?(?:html|svg|script)\\b/i.test(source))throw new Error('کد داستان فقط باید JavaScript باشد؛ HTML و SVG مجاز نیست.');
+    if(/^\s*[\[{]/.test(source)||!/\breturn\s+(?:\{|[A-Za-z_$])/m.test(source))throw new Error('NAVI باید برنامه JavaScript داستان را تحویل بدهد، نه JSON یا متن توضیحی.');
+    if(/<\/?(?:html|svg|script)\b/i.test(source))throw new Error('کد داستان فقط باید JavaScript باشد؛ HTML و SVG مجاز نیست.');
     return source;
   }
 
   function toNaviJsLiteral(value,depth=0){
     if(depth>18)throw new Error('عمق داده داستان NAVI بیش از حد مجاز است.');
     if(value===null)return 'null';
-    if(typeof value==='string')return "'"+value.replace(/\\\\/g,'\\\\\\\\').replace(/'/g,"\\\\'").replace(/\\r/g,'\\\\r').replace(/\\n/g,'\\\\n').replace(/\\u2028/g,'\\\\u2028').replace(/\\u2029/g,'\\\\u2029')+"'";
+    if(typeof value==='string')return "'"+value.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r/g,'\\r').replace(/\n/g,'\\n').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+"'";
     if(typeof value==='number')return Number.isFinite(value)?String(value):'null';
     if(typeof value==='boolean')return String(value);
     if(Array.isArray(value))return '['+value.map(item=>toNaviJsLiteral(item,depth+1)).join(',')+']';
     if(value&&typeof value==='object'&&Object.getPrototypeOf(value)===Object.prototype){
       return '{'+Object.entries(value).filter(([,item])=>item!==undefined).map(([key,item])=>{
-        const safeKey=/^[A-Za-z_$][\\w$]*$/.test(key)?key:toNaviJsLiteral(key,depth+1);
+        const safeKey=/^[A-Za-z_$][\w$]*$/.test(key)?key:toNaviJsLiteral(key,depth+1);
         return safeKey+':'+toNaviJsLiteral(item,depth+1);
       }).join(',')+'}';
     }
