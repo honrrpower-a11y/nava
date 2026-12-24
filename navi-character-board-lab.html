@@ -2424,8 +2424,8 @@
           if(!interaction||typeof interaction.target!=='string'||!interaction.target.trim()||
             typeof interaction.relation!=='string'||!interaction.relation.trim()||
             typeof interaction.bodyAlignment!=='string'||!interaction.bodyAlignment.trim()||
-            !['left','right'].includes(actor.profile)){
-            throw new Error('NAVI باید برای سوارشدن یا رانندگی، هدف فیزیکی، راستای نیم‌رخ و رابطه دقیق شخصیت با وسیله را اصلاح کند.');
+            !['left','right'].includes(actor.profile)||relatedScenes.some(item=>['drive','ride'].includes(item.pose)&&(!item.armTargets||!['left','right'].every(side=>item.armTargets[side]&&Number.isFinite(item.armTargets[side].x)&&Number.isFinite(item.armTargets[side].y)&&item.armTargets[side].x>=0&&item.armTargets[side].x<=800&&item.armTargets[side].y>=0&&item.armTargets[side].y<=600)))){
+            throw new Error('NAVI باید رابطه فیزیکی، نیم‌رخ و نقاط واقعی اتصال هر دو دست به فرمان یا دسته را کامل کند.');
           }
         }
       }
@@ -2632,6 +2632,7 @@
       const generated=[];
       const baseEnvironment={scene:state.scene||'studio',customBackground:null,boardVisible:boardInteraction.visible,boardText:state.boardText||document.getElementById('boardInput').value||''};
       if(state.scene==='custom'&&state.sceneCanvas){try{baseEnvironment.customBackground=state.sceneCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه فعلی قابل ذخیره‌سازی نیست.');}}
+      if(state.scene==='custom'&&state.sceneForegroundCanvas){try{baseEnvironment.customForeground=state.sceneForegroundCanvas.toDataURL('image/png');}catch(_){throw new Error('لایه جلویی فعلی قابل ذخیره‌سازی نیست.');}}
       for(let index=0;index<plan.scenes.length;index++){
         const scene=plan.scenes[index];
         if(!scene||typeof scene.title!=='string'||!scene.title.trim()||scene.title.length>64||!Number.isFinite(scene.duration)||scene.duration<2||scene.duration>10||!Array.isArray(scene.actors)||scene.actors.length!==base.actors.length)throw new Error('اطلاعات یکی از صحنه‌ها یا مدت آن معتبر نیست.');
@@ -2688,8 +2689,10 @@
       try{customBackground=state.sceneCanvas.toDataURL('image/png');}
       catch(_){document.getElementById('storySceneStatus').textContent='پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست؛ محیط را دوباره بساز یا یک محیط آماده انتخاب کن.';return;}
     }
+    let customForeground=null;
+    if(state.scene==='custom'&&state.sceneForegroundCanvas){try{customForeground=state.sceneForegroundCanvas.toDataURL('image/png');}catch(_){document.getElementById('storySceneStatus').textContent='لایه جلویی وسیله قابل ذخیره‌سازی نیست.';return;}}
     const snapshot={schema:'nava.character.story-scene.v1',stage:stageSnapshot,environment:{
-      scene:state.scene||'studio',customBackground,vehicleVisible:!!state.vehicleVisible,vehicleCount:state.vehicleCount||1,vehicleSpecs:Array.isArray(state.vehicleSpecs)?state.vehicleSpecs.map(v=>({...v})):[],boardVisible:boardInteraction.visible,
+      scene:state.scene||'studio',customBackground,customForeground,vehicleVisible:!!state.vehicleVisible,vehicleCount:state.vehicleCount||1,vehicleSpecs:Array.isArray(state.vehicleSpecs)?state.vehicleSpecs.map(v=>({...v})):[],boardVisible:boardInteraction.visible,
       boardText:state.boardText||document.getElementById('boardInput').value||''
     }};
     storyScenes.push({name,duration,snapshot});
