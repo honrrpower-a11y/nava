@@ -42,6 +42,9 @@ test('stage renderer accepts a composition scale and applies it to every actor w
   assert.ok(html.includes('characterStage.draw(t, dt, composition.human)'));
   assert.ok(!html.includes('Math.sqrt(2/Math.max(2,total))'),'the shared crowd multiplier must not shrink vehicles');
   assert.ok(html.includes('const humanBase=vehicleCount>0?.38:1'));
+  assert.ok(html.includes("const customVehicle=state.scene==='custom'&&!!state.sceneForegroundCanvas"),'NAVI vehicle scenes must activate the same human-to-vehicle scale as built-in vehicles');
+  assert.ok(html.includes("(customVehicle?1:0)"),'custom vehicle depth layer must identify vehicle composition without drawing a second vehicle');
+  assert.ok(html.includes("state.vehicleVisible&&state.scene!=='custom'"),'custom environment must not receive a duplicate legacy vehicle');
 });
 
 test('story playback restores scenes in order, then silences the final speaker',()=>{
