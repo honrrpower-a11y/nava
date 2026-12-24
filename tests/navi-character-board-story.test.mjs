@@ -183,7 +183,7 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
 });
 
 test('vehicle prompts produce a dynamic, per-instance fleet instead of a fixed two-car drawing',()=>{
-  const start=script.indexOf('function parseVehicleSpecs(');
+  const start=script.indexOf('function promptRequestsVehicle(');
   const end=script.indexOf('function promptVehicleCount(',start);
   assert.ok(start>=0&&end>start,'semantic vehicle parser must exist');
   const parser=new Function(script.slice(start,end)+';return parseVehicleSpecs;')();
