@@ -151,7 +151,7 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
 test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
   assert.ok(script.includes("'kitchen'"),'kitchen must be an allowed auto-story environment');
   assert.ok(script.includes("if(kind==='kitchen')"),'kitchen must have its own Canvas renderer');
-  assert.ok(script.includes('برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن'),'NAVI must retain relevant preset guidance while allowing custom environments');
+  assert.ok(script.includes('محیط باید دقیقاً با مکان یا فضای صریح درخواست کاربر منطبق باشد'),'NAVI must retain relevant preset guidance while allowing custom environments');
   assert.ok(html.includes('<option value="kitchen">آشپزخانه</option>'),'kitchen must also be manually selectable');
   const start=script.indexOf("if(kind==='kitchen')");
   const end=script.indexOf("if(kind==='clinic')",start);
@@ -167,7 +167,7 @@ test('full-auto stories can request a locally rendered custom environment outsid
   assert.ok(script.includes('customBackground:customEnvironmentData'));
   assert.ok(script.includes("state.scene='custom';state.sceneCanvas=customEnvironmentCanvas"));
   assert.ok(script.includes('background.src=environment.customBackground'));
-  assert.ok(script.includes('اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار'));
+  assert.ok(script.includes('اگر مکان در presetهای'));
   assert.ok(script.includes('فضای جلوی صحنه برای قرارگیری شخصیت‌ها خالی بماند'));
 });
 
