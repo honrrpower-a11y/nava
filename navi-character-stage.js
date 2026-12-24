@@ -258,8 +258,8 @@
    ctx.strokeStyle=a.skinColor||a.skin||'#e8b99a';ctx.lineWidth=9*w;ctx.lineCap='round';
    const wave=a.pose==='wave', armWave=wave?Math.sin(t*12)*.35:0;
    const defaultGripTargets=vehicleRide?{
-    left:{x:x+dir*(a.vehicleType==='horse'?43:a.vehicleType==='car'?48:57),y:shoulder+(a.vehicleType==='horse'?25:34)},
-    right:{x:x+dir*(a.vehicleType==='horse'?49:a.vehicleType==='car'?55:64),y:shoulder+(a.vehicleType==='horse'?34:43)}
+    left:{x:x+dir*(a.vehicleType==='horse'?43:a.vehicleType==='car'?48:57)*h,y:shoulder+(a.vehicleType==='horse'?25:34)*h},
+    right:{x:x+dir*(a.vehicleType==='horse'?49:a.vehicleType==='car'?55:64)*h,y:shoulder+(a.vehicleType==='horse'?34:43)*h}
    }:null;
    const armTargets=a.armTargets||defaultGripTargets;
    if(armTargets){
@@ -524,9 +524,20 @@
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
     if(mount){
      a.x=(drawX.get(mount.id)??mount.x)+(Number(source.mountOffsetX)||0);
-     a.y=(drawY.get(mount.id)??mount.y)-(Number(source.mountSeatOffset)||28);
+     a.y=(drawY.get(mount.id)??mount.y)-(Number(source.mountSeatOffset)||(source.vehicleType==='horse'?72:28));
      a.mountPhase=mount.phase||0;
     }else if(moving)a.x=source.x+travel;
+    // armTargets are absolute stage coordinates. Scale them around the rider's
+    // body anchor with the same factor as the body, then follow any mount offset.
+    if(source.armTargets&&source.kind!=='animal'){
+     a.armTargets={};
+     for(const side of ['left','right']){
+      const point=source.armTargets[side];
+      if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
+       a.armTargets[side]={x:a.x+(point.x-source.x)*riderFactor,y:a.y+(point.y-source.y)*riderFactor};
+      }
+     }
+    }
     if(a.kind==='animal'){
      source.phase=(Number(source.phase)||0)+dt*(a.speed||0)*6;
      a.phase=source.phase;

@@ -366,3 +366,33 @@ test('each generated story scene persists and restores its own time of day and t
   assert.ok(loop.indexOf('drawStoryLighting(t)')>loop.indexOf('characterStage.draw(t, dt, composition.human)'),'lighting must affect the completed actor and prop composite');
   assert.ok(loop.includes('if(state.travelMotion)ctx.translate('),'travel should produce restrained camera movement');
 });
+
+
+test('vehicle rider contact points stay proportional to the scaled body and horse riders sit above the mount',()=>{
+  const drawStart=stageSource.indexOf('function draw(t,dt,compositionScale=1)');
+  const drawEnd=stageSource.indexOf('// Return detached state',drawStart);
+  const drawBlock=stageSource.slice(drawStart,drawEnd);
+  assert.ok(drawBlock.includes('(point.x-source.x)*riderFactor'));
+  assert.ok(drawBlock.includes('(point.y-source.y)*riderFactor'));
+  assert.ok(drawBlock.includes('(drawX.get(mount.id)??mount.x)+(Number(source.mountOffsetX)||0)'));
+  assert.ok(drawBlock.includes("source.vehicleType==='horse'?72:28"));
+  assert.ok(stageSource.includes("(a.vehicleType==='horse'?43:a.vehicleType==='car'?48:57)*h"));
+  assert.ok(stageSource.includes("(a.vehicleType==='horse'?25:34)*h"));
+  assert.ok(html.includes("mountSeatOffset:actor.vehicleType==='horse'?74:28"));
+});
+
+test('vehicle motion gives car wheels visible rotation and preserves the generated scene travel toggle',()=>{
+  assert.ok(html.includes('ctx.rotate((Number(options.time)||0)*(options.speed||1)*5.5)'));
+  assert.ok(html.includes('drawWorkshopCar({...vehicle,time:t,speed:state.travelMotion?1:0})'));
+  assert.ok(html.includes('state.travelMotion?Math.sin(t*9+index)*2.2:0'));
+  assert.ok(html.includes('drawTravelMotion(t,state.frameDelta||0)'));
+});
+
+test('story writing exposes narrative controls and directs NAVI through a complete plot arc',()=>{
+  for(const id of ['storyGenre','storyAudience','storyTone','storyEnding','storyConflict'])assert.ok(html.includes('id="'+id+'"'));
+  assert.ok(html.includes('const storyPreferences='));
+  assert.ok(html.includes(`'ژانر: '+(document.getElementById('storyGenre')?.value||'auto')`));
+  assert.ok(html.includes('قلاب آغازین، معرفی شخصیت و هدف، محرک یا مسئله، تشدید تعارض، نقطه عطف/اوج و فرجام روشن'));
+  assert.ok(html.includes('گفت‌وگو باید کنش و شخصیت‌پردازی را جلو ببرد'));
+  assert.ok(html.includes('در داستان آموزشی، مسئله، توضیح مرحله‌ای، مثال و جمع‌بندی کاربردی'));
+});
