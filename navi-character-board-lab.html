@@ -2493,6 +2493,25 @@
     return data.reply;
   }
 
+  async function parseNaviAutoStoryPlanWithRuntimeRepair(raw,phase,knownPlan,token,requireActorLayers=false){
+    let candidate=raw;
+    const runtimePattern=/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i;
+    for(let attempt=0;attempt<3;attempt++){
+      try{return await parseNaviAutoStoryPlan(candidate,requireActorLayers);}
+      catch(error){
+        const diagnostic=String(error?.message||error);
+        if(!runtimePattern.test(diagnostic))throw error;
+        if(attempt===2)throw new Error('خطای دسترسی به داده شخصیت پس از سه ترمیم مستقل باقی ماند: '+diagnostic);
+        const previous=extractNaviStoryCode(candidate);
+        const repaired=await requestNaviCanvasRuntimeRepair(candidate,error,phase+'؛ تلاش '+(attempt+1),knownPlan,token);
+        const next=extractNaviStoryCode(repaired);
+        if(next===previous)throw new Error('NAVI در ترمیم کد تغییری ایجاد نکرد؛ خطای اصلی: '+diagnostic);
+        candidate=repaired;
+      }
+    }
+    throw new Error('ترمیم اجرای Canvas کامل نشد.');
+  }
+
   async function generateFullStoryWithNavi(){
     const prompt=document.getElementById('storyPromptInput').value.trim(),status=document.getElementById('storySceneStatus');
     const button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
@@ -2529,14 +2548,8 @@
       let data;try{data=await response.json();}catch(_){throw new Error('پاسخ NAVI قابل خواندن نیست.');}
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
-      let initialCanvasStory;
-      try{initialCanvasStory=await parseNaviAutoStoryPlan(data.reply);}
-      catch(runtimeError){
-        if(!/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
-        status.textContent='NAVI در حال اصلاح دسترسی نامعتبر به مشخصات شخصیت در کد Canvas است...';
-        const repairedReply=await requestNaviCanvasRuntimeRepair(data.reply,runtimeError,'initial',null,token);
-        initialCanvasStory=await parseNaviAutoStoryPlan(repairedReply);
-      }
+      status.textContent='NAVI در حال اعتبارسنجی و ترمیم اجرای کد Canvas است...';
+      const initialCanvasStory=await parseNaviAutoStoryPlanWithRuntimeRepair(data.reply,'initial',null,token,false);
       let plan=initialCanvasStory.plan;let sceneCode=initialCanvasStory.code;
       status.textContent='NAVI در حال بازبینی رابطه شخصیت‌ها با اشیا و اصلاح چیدمان است...';
       const reviewMessage=[
@@ -2556,13 +2569,7 @@
       if(!reviewResponse.ok||!reviewData?.success)throw new Error(String(reviewData?.error||reviewData?.diagnostic||'بازبینی فضایی NAVI ناموفق بود.').slice(0,260));
       let reviewedCanvasStory;
       try{
-        try{reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);}
-        catch(runtimeError){
-          if(!/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
-          status.textContent='NAVI در حال اصلاح خطای مشخصات شخصیت در کد بازبینی‌شده است...';
-          reviewData.reply=await requestNaviCanvasRuntimeRepair(reviewData.reply,runtimeError,'review',plan,token);
-          reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);
-        }
+        reviewedCanvasStory=await parseNaviAutoStoryPlanWithRuntimeRepair(reviewData.reply,'review',plan,token,true);
       }catch(layerError){
         const diagnostic=String(layerError?.message||layerError);
         if(!diagnostic.includes('لایه‌بندی Canvas با تعداد شخصیت‌ها منطبق نیست'))throw layerError;
