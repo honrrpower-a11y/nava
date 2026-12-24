@@ -48,18 +48,19 @@
   const local=(lx,ly)=>({x:x+direction*lx*unit,y:y+ly*unit});
   ctx.save();ctx.translate(x,vehicleY);ctx.scale(direction*unit,unit);
   ctx.fillStyle='rgba(2,8,18,.24)';ctx.beginPath();ctx.ellipse(0,3,type==='car'?142:type==='bicycle'?82:type==='scooter'?62:92,8,0,0,Math.PI*2);ctx.fill();
+  if(options.travelMotion){ctx.strokeStyle='rgba(203,213,225,.46)';ctx.lineWidth=2;for(let i=0;i<3;i++){const yy=-34-i*18,tail=-126-i*12+Math.sin(phase*5+i)*5;ctx.beginPath();ctx.moveTo(tail,yy);ctx.lineTo(tail-24,yy);ctx.stroke();}}
   const paint=a.vehicleColor||a.vehiclePaint||'#e11d48',dark=color(paint,-.34),light=color(paint,.24);
   if(type==='car'){
    // Wheels and chassis first; the driver remains visible through the glass.
    wheel(-91,-25,27,wheelAngle,false);wheel(91,-25,27,wheelAngle,false);
-   ctx.fillStyle='#263445';ctx.beginPath();ctx.moveTo(-137,-31);ctx.lineTo(-128,-66);ctx.quadraticCurveTo(-119,-78,-86,-80);ctx.lineTo(-57,-132);ctx.quadraticCurveTo(-49,-145,-28,-145);ctx.lineTo(57,-145);ctx.quadraticCurveTo(75,-143,88,-121);ctx.lineTo(117,-76);ctx.quadraticCurveTo(137,-70,141,-48);ctx.lineTo(138,-29);ctx.closePath();ctx.fill();
-   ctx.fillStyle=paint;ctx.beginPath();ctx.moveTo(-136,-34);ctx.lineTo(-129,-65);ctx.quadraticCurveTo(-121,-76,-88,-78);ctx.lineTo(-58,-130);ctx.quadraticCurveTo(-50,-138,-29,-138);ctx.lineTo(55,-138);ctx.quadraticCurveTo(73,-137,85,-117);ctx.lineTo(116,-75);ctx.quadraticCurveTo(137,-69,140,-48);ctx.lineTo(137,-30);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#263445';ctx.beginPath();ctx.moveTo(-137,-31);ctx.lineTo(-128,-66);ctx.quadraticCurveTo(-119,-78,-86,-80);ctx.lineTo(-57,-156);ctx.quadraticCurveTo(-49,-169,-28,-169);ctx.lineTo(57,-169);ctx.quadraticCurveTo(75,-143,88,-121);ctx.lineTo(117,-76);ctx.quadraticCurveTo(137,-70,141,-48);ctx.lineTo(138,-29);ctx.closePath();ctx.fill();
+   ctx.fillStyle=paint;ctx.beginPath();ctx.moveTo(-136,-34);ctx.lineTo(-129,-65);ctx.quadraticCurveTo(-121,-76,-88,-78);ctx.lineTo(-58,-154);ctx.quadraticCurveTo(-50,-162,-29,-162);ctx.lineTo(55,-162);ctx.quadraticCurveTo(73,-137,85,-117);ctx.lineTo(116,-75);ctx.quadraticCurveTo(137,-69,140,-48);ctx.lineTo(137,-30);ctx.closePath();ctx.fill();
    ctx.strokeStyle=light;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-117,-65);ctx.lineTo(119,-65);ctx.stroke();
    // Window glass is translucent, never an opaque block over the driver.
    ctx.fillStyle=night?'rgba(147,197,253,.28)':'rgba(186,230,253,.43)';
-   ctx.beginPath();ctx.moveTo(-53,-130);ctx.lineTo(-27,-130);ctx.lineTo(-27,-83);ctx.lineTo(-81,-83);ctx.closePath();ctx.fill();
-   ctx.beginPath();ctx.moveTo(-18,-130);ctx.lineTo(53,-130);ctx.quadraticCurveTo(64,-129,72,-114);ctx.lineTo(92,-83);ctx.lineTo(-18,-83);ctx.closePath();ctx.fill();
-   ctx.strokeStyle='#263445';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-22,-139);ctx.lineTo(-22,-78);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-53,-130);ctx.lineTo(-27,-154);ctx.lineTo(-27,-83);ctx.lineTo(-81,-83);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.moveTo(-18,-154);ctx.lineTo(53,-154);ctx.quadraticCurveTo(64,-153,72,-138);ctx.lineTo(92,-83);ctx.lineTo(-18,-83);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#263445';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-22,-163);ctx.lineTo(-22,-78);ctx.stroke();
    // Steering wheel, seat and controls.
    ctx.strokeStyle='#111827';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(55,-112,17,14,-.2,0,Math.PI*2);ctx.stroke();
    ctx.strokeStyle='#475569';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-38,-82);ctx.lineTo(-38,-118);ctx.stroke();
