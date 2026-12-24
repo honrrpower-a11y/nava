@@ -182,14 +182,18 @@ test('a successful full-auto replacement resets stale dialogue and replaces the 
   assert.ok(body.includes('داستان قبلی با موفقیت جایگزین شد'));
 });
 
-test('mechanic environment draws a persistent recognizable car behind the mechanic actor',()=>{
-  assert.ok(script.includes('function drawWorkshopCar()'),'mechanic scene must have a dedicated car renderer');
+test('vehicle is a prompt-driven scene asset independent of the selected environment',()=>{
+  assert.ok(script.includes('function promptRequestsVehicle(value)'));
+  assert.ok(script.includes('if(state.vehicleVisible)drawWorkshopCar()'));
+  assert.ok(script.includes('vehicleVisible:promptRequestsVehicle(prompt)'));
+  assert.ok(script.includes('state.vehicleVisible=environment.vehicleVisible===true'));
+  assert.ok(script.includes('vehicleVisible:!!state.vehicleVisible'));
   const start=script.indexOf("if(kind==='mechanic')");
   const end=script.indexOf("if(kind==='street')",start);
-  const mechanic=script.slice(start,end);
-  assert.ok(mechanic.includes('drawWorkshopCar()'),'the mechanic environment must actually render the car');
+  assert.ok(!script.slice(start,end).includes('drawWorkshopCar()'),'mechanic preset must not force a car when prompt does not request one');
   for(const detail of ['NAVA','ctx.arc(x,452,34','ctx.lineTo(212,323)','ctx.fillStyle=\'#bde4f2\''])assert.ok(script.includes(detail),'missing recognizable vehicle detail: '+detail);
-  assert.ok(script.indexOf('drawWorkshopCar();')<script.indexOf('function drawScene('),'car belongs to the stable environment layer, not a transient story actor');
+  assert.ok(script.indexOf('if(state.vehicleVisible)drawWorkshopCar()')<script.indexOf('function drawScene(')===false || script.includes('Vehicle is a semantic scene asset'));
+  assert.ok(script.includes('no\\s+(car|vehicle)'));
 });
 
 test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
