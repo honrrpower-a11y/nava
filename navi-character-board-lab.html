@@ -1807,7 +1807,7 @@
       "اشیا روی زمین یا تکیه‌گاه قرار بگیرند، سایه تماس داشته باشند و هیچ جزء معلق یا جدا از بدنه نباشد. اجزای اصلی از فریم اول کامل و داخل کادر باشند.",
       "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن. فقط JavaScript مستقیم Canvas 2D برگردان؛ ctx و canvas آماده‌اند.",
       "درخواست اصلی کاربر: " + String(originalRequest||'').slice(0,700),
-      "مختصات و نقش شخصیت‌ها در دستگاه مختصات 1000×1000: " + JSON.stringify(renderActorLayout),
+      "مختصات و نقش شخصیت‌ها در دستگاه مختصات 1000×1000 به صورت JavaScript: const renderActorLayout = " + toNaviJsLiteral(renderActorLayout),
       "شرح دارایی‌ها و محیط که NAVI تعیین کرده: " + description
     ].join("\n\n");
     const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
