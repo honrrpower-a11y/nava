@@ -649,3 +649,14 @@ test('spatial message fitting preserves all entities, identifiers and relations 
  assert.deepEqual(body.entities.map(e=>e.id),p.entities.map(e=>e.id));
  assert.deepEqual(body.relations.map(r=>[r.subject,r.object,r.relation]),p.relations.map(r=>[r.subject,r.object,r.relation]));
 });
+
+
+test('required vehicle entities use the semantic car renderer in still and storyboard pipelines',()=>{
+ assert.ok(mainScript.includes('function isVehicleEntity(entity)'));
+ assert.ok(mainScript.includes('function vehicleRenderSpecs(plan)'));
+ assert.ok(mainScript.includes('entities.filter(e=>isHumanEntity(e)||isAnimalEntity(e)||isVehicleEntity(e))'));
+ assert.ok(mainScript.includes('placeSceneVehicle(id)'));
+ assert.ok(mainScript.includes('vehicleEntities:vehicleRenderSpecs(plan)'));
+ assert.ok(mainScript.includes('autoPlaceMissingVehicles:true'));
+ assert.ok(mainScript.includes('objects=slots.filter(e=>!isAnimalEntity(e)&&!isVehicleEntity(e))'));
+});
