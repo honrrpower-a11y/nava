@@ -1727,6 +1727,35 @@
     return scene;
   }
 
+
+  async function renderNaviVehicleForeground(prompt, token, actorLayout=[], originalRequest='') {
+    const description=String(prompt||'').trim();
+    if(!description||description.length>1800)throw new Error('شرح محیط اختصاصی برای لایه جلویی معتبر نیست.');
+    if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
+    const message=[
+      'تو طراح لایه پیش‌زمینه و عمق یک صحنه Canvas هستی. پس‌زمینه کامل و شخصیت‌های متحرک قبلاً جداگانه ساخته شده‌اند. اکنون فقط یک لایه شفاف 800×600 بساز که در ترکیب نهایی پس از شخصیت‌ها قرار می‌گیرد.',
+      'فقط قطعات واقعی وسیله را بکش که از نظر عمق باید جلوی بخش پایینی بدن راننده یا سوارکار قرار بگیرند: پنل بیرونی در و لبه پایین پنجره خودرو، قاب پنجره و ستون‌ها، گلگیر یا بدنه جلویی؛ برای اسکوتر فقط قاب و پنل جلویی یا رکاب در صورت نیاز. تمام این قطعات باید دقیقاً با همان وسیله و مختصات نسخه پس‌زمینه منطبق باشند.',
+      'پنجره کابین را شفاف رها کن تا سر و شانه راننده از داخل آن دیده شود؛ صورت، سر و شانه‌های راننده را نپوشان. پنل در باید پایین‌تنه را از دید بپوشاند تا راننده داخل کابین خوانده شود. در اسکوتر، لبه‌های جلویی وسیله می‌توانند جلوی بخشی از پاها قرار گیرند، اما لگن باید روی زین و بالاتنه آشکار باشد.',
+      'تمام پیکسل‌های خارج از قطعات پیش‌زمینه باید کاملاً شفاف بمانند. هیچ آسمان، زمین، دیوار، پس‌زمینه، سایه کلی، شیشه مات، بدنه کامل خودرو، شخصیت، انسان، حیوان، نوشته یا لوگو نکش. هیچ پس‌زمینه رنگی یا مستطیل مات ایجاد نکن. این یک لایه alpha شفاف است، نه تصویر کامل صحنه.',
+      'مختصات، مقیاس، جهت، مدل وسیله و محل شخصیت را فقط از actorLayout و شرح محیط دریافت کن؛ هندسه را با نسخه پس‌زمینه هم‌تراز کن. از مختصات یا قالب ثابت موضوعی استفاده نکن.',
+      'از window، document، SVG، شبکه یا منابع خارجی استفاده نکن. فقط JavaScript مستقیم Canvas 2D برگردان؛ ctx و canvas آماده‌اند.',
+      'درخواست اصلی: '+String(originalRequest||'').slice(0,700),
+      'مختصات و نقش شخصیت‌ها: '+JSON.stringify(actorLayout),
+      'شرح دقیق محیط و وسیله: '+description
+    ].join('\\n\\n');
+    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
+    let data;try{data=await response.json();}catch(_){throw new Error('پاسخ لایه جلویی NAVI قابل خواندن نیست.');}
+    if(response.status===401||response.status===403)throw new Error('نشست ورود منقضی شده است.');
+    if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||'ساخت لایه جلویی وسیله ناموفق بود.');
+    let code=String(data.reply||'').trim();
+    code=code.replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:javascript|js)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'').trim();
+    if(!code||code.length>28000||/^\\s*\\{/.test(code))throw new Error('NAVI کد Canvas لایه جلویی معتبر تحویل نداد.');
+    const scene=document.createElement('canvas');scene.width=800;scene.height=600;
+    await window.NavaCanvasCodeSandbox.render(code,scene);
+    return scene;
+  }
+
   async function generateUserScene() {
     const prompt=document.getElementById("scenePrompt").value.trim();
     const status=document.getElementById("statusBar");
@@ -2338,7 +2367,7 @@
     const button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
     if(!prompt){status.textContent='ابتدا موضوع داستان یا آموزش را بنویس.';return;}
     if(!token){status.textContent='نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.';return;}
-    const originalStage=characterStage.snapshot(),originalScene=state.scene||'studio',originalSceneCanvas=state.sceneCanvas,originalStories=storyScenes.slice();const originalVehicleVisible=!!state.vehicleVisible,originalVehicleCount=state.vehicleCount||1,originalVehicleSpecs=Array.isArray(state.vehicleSpecs)?state.vehicleSpecs.map(v=>({...v})):[];
+    const originalStage=characterStage.snapshot(),originalScene=state.scene||'studio',originalSceneCanvas=state.sceneCanvas,originalSceneForegroundCanvas=state.sceneForegroundCanvas,originalStories=storyScenes.slice();const originalVehicleVisible=!!state.vehicleVisible,originalVehicleCount=state.vehicleCount||1,originalVehicleSpecs=Array.isArray(state.vehicleSpecs)?state.vehicleSpecs.map(v=>({...v})):[];
     const originalBoardVisible=boardInteraction.visible,originalBoardText=state.boardText||document.getElementById('boardInput').value||'';
     const allowedTypes=['human','child','doctor','mechanic','chef','athlete','woman','older','dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'];
     const allowedEnvironments=['park','forest','mountain','farm','meadow','mechanic','street','alley','clinic','kitchen','studio','classroom'];
@@ -2402,11 +2431,18 @@
       }
       if(plan.environment==='custom'&&typeof plan.environmentPrompt==='string')plan.environmentPrompt=plan.environmentPrompt.trim().slice(0,1800);
       if(!(allowedEnvironments.includes(plan.environment)||plan.environment==='custom')||(plan.environment==='custom'&&(typeof plan.environmentPrompt!=='string'||!plan.environmentPrompt.trim()||plan.environmentPrompt.length>1800))||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، شرح محیط یا ساختار نقشه NAVI معتبر نیست.');
-      let customEnvironmentCanvas=null,customEnvironmentData=null;
+      let customEnvironmentCanvas=null,customEnvironmentData=null,customForegroundCanvas=null,customForegroundData=null;
       if(plan.environment==='custom'){
         status.textContent='NAVI محیط اختصاصی را طراحی می‌کند؛ سپس شخصیت‌ها و داستان را می‌چیند...';
         customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token,plan.actors.map((actor,index)=>({label:actor.label,role:actor.role,type:actor.type,x:actor.x,y:actor.y,profile:actor.profile,scale:actor.scale,interaction:actor.interaction||null,pose:plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.pose,armTargets:plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.armTargets})),prompt);
         try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست.');}
+        const hasVehicleInteraction=plan.scenes.some(scene=>scene.actors.some(item=>item.pose==='drive'||item.pose==='ride'));
+        if(hasVehicleInteraction){
+          status.textContent='NAVI لایه جلویی وسیله را می‌سازد تا راننده داخل کابین و سوارکار روی وسیله دیده شود...';
+          const foregroundLayout=plan.actors.map((actor,index)=>({label:actor.label,role:actor.role,type:actor.type,x:actor.x,y:actor.y,profile:actor.profile,scale:actor.scale,interaction:actor.interaction||null,pose:plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.pose,armTargets:plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.armTargets}));
+          customForegroundCanvas=await renderNaviVehicleForeground(plan.environmentPrompt,token,foregroundLayout,prompt);
+          try{customForegroundData=customForegroundCanvas.toDataURL('image/png');}catch(_){throw new Error('لایه جلویی وسیله قابل ذخیره‌سازی نیست.');}
+        }
       }
       const identityFeatures=['gender','faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'];
       const identitySeen=[];
@@ -2528,13 +2564,13 @@
         if(!applied.ok||applied.applied!==ids.length)throw new Error('حرکت صحنه '+(index+1)+' کامل اعمال نشد.');
         generated.push({name:scene.title.trim(),duration:scene.duration,dialogue:scene.dialogue.trim(),snapshot:{
           schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),
-          environment:{scene:plan.environment,customBackground:customEnvironmentData,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.boardVisible!==false,
+          environment:{scene:plan.environment,customBackground:customEnvironmentData,customForeground:customForegroundData,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.boardVisible!==false,
             boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}
         }});
       }
       if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌ها پس از طراحی داستان ناموفق بود.');
       state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];
-      if(plan.environment==='custom'){state.scene='custom';state.sceneCanvas=customEnvironmentCanvas;const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value='custom';document.getElementById('scenePresetHint').textContent='پس‌زمینه اختصاصی NAVI فعال است.';}else{setScenePreset(plan.environment);}
+      if(plan.environment==='custom'){state.scene='custom';state.sceneCanvas=customEnvironmentCanvas;state.sceneForegroundCanvas=customForegroundCanvas;const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value='custom';document.getElementById('scenePresetHint').textContent='پس‌زمینه اختصاصی NAVI فعال است.';}else{setScenePreset(plan.environment);}
       setBoardVisible(plan.boardVisible===false?'off':'on');
       state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
       storyScenes.splice(0,storyScenes.length,...generated);storyPlaybackIndex=0;renderStoryScenes();
@@ -2544,7 +2580,7 @@
       document.getElementById('statusBar').textContent='داستان خودکار NAVI آماده است؛ شخصیت‌ها، متن و حرکت‌ها به صحنه‌ها اختصاص یافتند.';
       setCharacterBuildMode('auto');
     }catch(error){
-      characterStage.restore(originalStage);storyScenes.splice(0,storyScenes.length,...originalStories);state.scene=originalScene;state.sceneCanvas=originalSceneCanvas;state.vehicleVisible=originalVehicleVisible;state.vehicleCount=originalVehicleCount;state.vehicleSpecs=originalVehicleSpecs;
+      characterStage.restore(originalStage);storyScenes.splice(0,storyScenes.length,...originalStories);state.scene=originalScene;state.sceneCanvas=originalSceneCanvas;state.sceneForegroundCanvas=originalSceneForegroundCanvas;state.vehicleVisible=originalVehicleVisible;state.vehicleCount=originalVehicleCount;state.vehicleSpecs=originalVehicleSpecs;
       const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value=originalScene;
       setBoardVisible(originalBoardVisible?'on':'off');state.boardText=originalBoardText;document.getElementById('boardInput').value=originalBoardText;
       refreshStageActorSelect();refreshAnimalActorSelect();
@@ -2669,6 +2705,8 @@
       document.getElementById('storySceneStatus').textContent='بازیابی این صحنه نامعتبر بود؛ وضعیت فعلی حفظ شد.';return false;
     }
     const environment=snapshot.environment;
+    state.sceneForegroundCanvas=null;
+    if(environment.customForeground){const foreground=new Image();foreground.onload=()=>{state.sceneForegroundCanvas=foreground;};foreground.onerror=()=>{state.sceneForegroundCanvas=null;document.getElementById('storySceneStatus').textContent='لایه جلویی وسیله بارگذاری نشد.';};foreground.src=environment.customForeground;}
     state.vehicleVisible=environment.vehicleVisible===true;state.vehicleCount=Math.max(1,Math.min(8,Number(environment.vehicleCount)||1));state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)?environment.vehicleSpecs.map(v=>({...v})):[];
     if(environment.scene==='custom'&&environment.customBackground){
       const background=new Image();
