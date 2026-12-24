@@ -95,7 +95,7 @@ test('composition scaling keeps vehicles at their fleet size and normalizes peop
 test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
   assert.ok(script.includes("'kitchen'"),'kitchen must be an allowed auto-story environment');
   assert.ok(script.includes("if(kind==='kitchen')"),'kitchen must have its own Canvas renderer');
-  assert.ok(script.includes('از presetهای آماده '+allowedEnvironments.join(', ')+' فقط وقتی استفاده کن')||script.includes('از presetهای آماده'),'NAVI must retain generic preset selection guidance while allowing custom environments');
+  assert.ok(script.includes('از presetهای آماده'),'NAVI must retain generic preset selection guidance while allowing custom environments');
   assert.ok(html.includes('<option value="kitchen">آشپزخانه</option>'),'kitchen must also be manually selectable');
   const start=script.indexOf("if(kind==='kitchen')");
   const end=script.indexOf("if(kind==='clinic')",start);
