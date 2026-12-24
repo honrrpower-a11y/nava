@@ -2230,31 +2230,41 @@
       ];
       const identityFeatures=['gender','faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'];
       const identitySeen=[];
+      const normalizeChoice=(value,allowed,fallback,aliases={})=>{
+        if(typeof value!=='string')return fallback;
+        const key=value.trim().toLowerCase(),normalized=aliases[key]||key;
+        return allowed.includes(normalized)?normalized:fallback;
+      };
+      const normalizeColor=(value,fallback)=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value.trim())?value.trim():fallback;
       const actorSpecs=plan.actors.map((actor,index)=>{
         if(!actor||!allowedTypes.includes(actor.type)||typeof actor.label!=='string'||!actor.label.trim()||actor.label.length>32||
           !Number.isFinite(actor.x)||actor.x<100||actor.x>700||!Number.isFinite(actor.y)||actor.y<430||actor.y>520||
           !/^#[0-9a-f]{6}$/i.test(actor.shirtColor||'')||!/^#[0-9a-f]{6}$/i.test(actor.pantsColor||''))throw new Error('مشخصات شخصیت شماره '+(index+1)+' معتبر نیست.');
-        if(actor.gender!==undefined&&!['male','female','androgynous'].includes(actor.gender))throw new Error('پروفایل شخصیت معتبر نیست.');
-        if(actor.hat!==undefined&&typeof actor.hat!=='boolean')throw new Error('تنظیم کلاه شخصیت معتبر نیست.');
         const preset=window.NavaStageHumanPresets?.[actor.type]||{};
         const defaults=plan.actors.length>1?identityDefaults[index%identityDefaults.length]:preset;
+        const fallback={...identityDefaults[index%identityDefaults.length],...defaults};
         const spec={...actor};
-        for(const key of ['faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'])if(spec[key]===undefined)spec[key]=defaults[key]??identityDefaults[index%identityDefaults.length][key];
-        if(spec.gender===undefined)spec.gender=defaults.gender??identityDefaults[index%identityDefaults.length].gender;
-        if(!['oval','round','long','angular','heart'].includes(spec.faceShape)||
-          !['small','straight','broad','long'].includes(spec.noseStyle)||
-          !['normal','thin','arched','bushy'].includes(spec.browStyle)||
-          !['normal','small','wide'].includes(spec.mouthStyle)||
-          !['short','curly','spiky','long','receding','bald'].includes(spec.hairStyle)||
-          !['normal','big','narrow','happy','closed'].includes(spec.eyeStyle)||
-          !['none','beard','mustache'].includes(spec.facialHair)||
-          !Number.isFinite(spec.height)||spec.height<.75||spec.height>1.25||
-          !Number.isFinite(spec.weight)||spec.weight<.75||spec.weight>1.3)throw new Error('ویژگی‌های ظاهری شخصیت شماره '+(index+1)+' معتبر نیست.');
-        for(const key of ['hairColor','skinColor','eyeColor','facialHairColor'])if(spec[key]!==undefined&&!/^#[0-9a-f]{6}$/i.test(spec[key]))throw new Error('رنگ‌بندی شخصیت شماره '+(index+1)+' معتبر نیست.');
+        spec.gender=normalizeChoice(spec.gender,['male','female','androgynous'],fallback.gender,{man:'male',woman:'female',boy:'male',girl:'female'});
+        spec.faceShape=normalizeChoice(spec.faceShape,['oval','round','long','angular','heart'],fallback.faceShape,{square:'angular',oblong:'long'});
+        spec.noseStyle=normalizeChoice(spec.noseStyle,['small','straight','broad','long'],fallback.noseStyle,{wide:'broad',large:'broad'});
+        spec.browStyle=normalizeChoice(spec.browStyle,['normal','thin','arched','bushy'],fallback.browStyle,{thick:'bushy',heavy:'bushy'});
+        spec.mouthStyle=normalizeChoice(spec.mouthStyle,['normal','small','wide'],fallback.mouthStyle,{large:'wide',thin:'small'});
+        spec.hairStyle=normalizeChoice(spec.hairStyle,['short','curly','spiky','long','receding','bald','bun'],fallback.hairStyle,{wavy:'curly',afro:'curly',ponytail:'long',none:'bald'});
+        spec.eyeStyle=normalizeChoice(spec.eyeStyle,['normal','big','narrow','happy','closed','sunglasses'],fallback.eyeStyle,{large:'big',small:'narrow'});
+        spec.facialHair=normalizeChoice(spec.facialHair,['none','beard','mustache'],fallback.facialHair,{moustache:'mustache',goatee:'beard',clean:'none'});
+        for(const key of ['height','weight']){
+          const value=Number(spec[key]),min=.75,max=key==='height'?1.25:1.3;
+          spec[key]=Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback[key];
+        }
+        spec.hairColor=normalizeColor(spec.hairColor,fallback.hairColor);
+        spec.skinColor=normalizeColor(spec.skinColor,fallback.skinColor);
+        spec.eyeColor=normalizeColor(spec.eyeColor,'#4b3b32');
+        spec.facialHairColor=normalizeColor(spec.facialHairColor,spec.hairColor);
+        if(actor.hat!==undefined&&typeof actor.hat!=='boolean')spec.hat=!!actor.hat;
         const tooSimilar=previous=>identityFeatures.filter(key=>spec[key]===previous[key]).length>=5;
         if(identitySeen.some(tooSimilar)){
           for(let offset=0;offset<identityDefaults.length;offset++){
-            const candidate=identityDefaults[(index+offset+1)%identityDefaults.length];
+            const candidate={...identityDefaults[(index+offset+1)%identityDefaults.length]};
             const candidateTooSimilar=previous=>identityFeatures.filter(key=>candidate[key]===previous[key]).length>=5;
             if(!identitySeen.some(candidateTooSimilar)){Object.assign(spec,candidate);break;}
           }
