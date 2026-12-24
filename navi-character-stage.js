@@ -517,7 +517,8 @@
     return leftMounted-rightMounted||((left.y??FLOOR)-(right.y??FLOOR));
    });
    for(const source of ordered){
-    const a={...source,scale:source.scale*(source.kind==='animal'?1:factor)};
+    const riderFactor=source.vehicleType==='horse'&&Number.isInteger(source.mountId)?Math.max(.7,factor):factor;
+    const a={...source,scale:source.scale*(source.kind==='animal'?1:riderFactor)};
     const mount=Number.isInteger(source.mountId)?actors.find(item=>item.id===source.mountId&&item.kind==='animal'):null;
     const moving=a.pose==='walk'||a.pose==='run'||a.pose==='push',rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
