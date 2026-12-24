@@ -658,8 +658,18 @@
       <div class="auto-story-prompt">
         <label style="color:#a7f3d0;font-weight:bold">ساخت کامل داستان با NAVI</label>
         <p class="desc">فقط موضوع را بنویس. NAVI خودش شخصیت‌ها، محیط، متن گفت‌وگو یا آموزش، تخته و حرکت هر صحنه را آماده می‌کند.</p>
-        <label for="storyPromptInput" style="margin-top:10px">موضوع داستان یا آموزش</label>
-        <textarea id="storyPromptInput" rows="3" maxlength="700" placeholder="مثلاً گفت‌وگوی طنز دو کشاورز درباره زمینشان؛ یا فواید کوهنوردی با ارائه کنار تخته."></textarea>
+        <label for="storyPromptInput" style="margin-top:10px">موضوع و ایده اصلی</label>
+        <textarea id="storyPromptInput" rows="3" maxlength="700" placeholder="مثلاً داستان یک راننده که در مسیر کوهستانی به مسافری کمک می‌کند؛ یا آموزش فواید کوهنوردی."></textarea>
+        <details class="subtools story-planning-tools">
+          <summary>طرح داستان و شیوه روایت</summary>
+          <div class="details-body grid2">
+            <div><label for="storyGenre">ژانر</label><select id="storyGenre"><option value="auto">انتخاب هوشمند NAVI</option><option value="adventure">ماجراجویی</option><option value="comedy">طنز</option><option value="drama">درام</option><option value="fantasy">فانتزی</option><option value="educational">آموزشی</option><option value="documentary">مستند روایی</option></select></div>
+            <div><label for="storyAudience">مخاطب</label><select id="storyAudience"><option value="general">عمومی</option><option value="children">کودکان</option><option value="teens">نوجوانان</option><option value="professional">مخاطب تخصصی</option></select></div>
+            <div><label for="storyTone">لحن</label><select id="storyTone"><option value="auto">متناسب با موضوع</option><option value="warm">گرم و صمیمی</option><option value="humorous">شوخ و بانمک</option><option value="suspense">پرکشش و معمایی</option><option value="inspiring">الهام‌بخش</option><option value="serious">جدی و واقع‌گرا</option></select></div>
+            <div><label for="storyEnding">پایان‌بندی</label><select id="storyEnding"><option value="auto">انتخاب NAVI</option><option value="positive">امیدبخش</option><option value="open">باز و تأمل‌برانگیز</option><option value="dramatic">دراماتیک</option><option value="practical">نتیجه‌گیری کاربردی</option></select></div>
+            <div style="grid-column:1/-1"><label for="storyConflict">چالش یا پیام اصلی (اختیاری)</label><input id="storyConflict" maxlength="180" placeholder="مثلاً کمبود وقت، اختلاف دو شخصیت، یا غلبه بر ترس"></div>
+          </div>
+        </details>
         <button class="btn-write" id="generateStoryWithNavi" type="button" onclick="generateFullStoryWithNavi()">✨ طراحی و ساخت همه بخش‌ها با NAVI</button>
         <p class="desc">برای ساخت خودکار نیازی به افزودن قبلی شخصیت یا انتخاب محیط نیست.</p>
       </div>
@@ -1410,7 +1420,9 @@
       ctx.beginPath();ctx.arc(x,452,34,0,Math.PI*2);ctx.fillStyle='#202a36';ctx.fill();
       ctx.beginPath();ctx.arc(x,452,20,0,Math.PI*2);ctx.fillStyle='#cbd5e1';ctx.fill();
       ctx.beginPath();ctx.arc(x,452,9,0,Math.PI*2);ctx.fillStyle='#64748b';ctx.fill();
-      for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*11,452+Math.sin(a)*11);ctx.lineTo(x+Math.cos(a)*18,452+Math.sin(a)*18);ctx.strokeStyle='#64748b';ctx.lineWidth=2;ctx.stroke();}
+      ctx.save();ctx.translate(x,452);ctx.rotate((Number(options.time)||0)*(options.speed||1)*5.5);
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*11,Math.sin(a)*11);ctx.lineTo(Math.cos(a)*18,Math.sin(a)*18);ctx.strokeStyle='#64748b';ctx.lineWidth=2;ctx.stroke();}
+      ctx.restore();
     }
     // Main body with a low hood, cabin and rear trunk.
     ctx.beginPath();ctx.moveTo(55,421);ctx.lineTo(72,390);ctx.quadraticCurveTo(83,377,117,373);
@@ -1470,12 +1482,12 @@
     const edgeMargin=217*scale+16;
     const positions=count===1?[400]:Array.from({length:count},(_,i)=>edgeMargin+i*((800-2*edgeMargin)/(count-1)));
     specs.forEach((vehicle,index)=>{
-      let x=positions[index],y=465+(index%2?18:0),facing=vehicle.facing||1;
+      let x=positions[index],y=465+(index%2?18:0)+(state.travelMotion?Math.sin(t*9+index)*2.2:0),facing=vehicle.facing||1;
       if(collision&&count===2){x=index===0?250:550;y=465;facing=index===0?1:-1;}
       if(racing){x+=Math.sin(t*1.65+index*.8)*12;y=455+(index%2)*24;facing=1;}
       const instanceScale=(racing?Math.min(scale,.46):scale)*compositionScale;
       ctx.save();ctx.translate(x,y);ctx.scale(facing*instanceScale,instanceScale);ctx.translate(-272,-390);
-      drawWorkshopCar(vehicle);ctx.restore();
+      drawWorkshopCar({...vehicle,time:t,speed:state.travelMotion?1:0});ctx.restore();
     });
     if(collision&&count>=2){
       ctx.save();ctx.translate(400,390);ctx.strokeStyle='#f59e0b';ctx.lineWidth=6;ctx.lineCap='round';
@@ -2524,9 +2536,19 @@
     const originalBoardVisible=boardInteraction.visible,originalBoardText=state.boardText||document.getElementById('boardInput').value||'';
     const allowedTypes=['human','child','doctor','mechanic','chef','athlete','woman','older','dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'];
     const allowedEnvironments=['park','forest','mountain','farm','meadow','mechanic','street','alley','clinic','kitchen','studio','classroom'];
+    const storyPreferences=[
+      'ژانر: '+(document.getElementById('storyGenre')?.value||'auto'),
+      'مخاطب: '+(document.getElementById('storyAudience')?.value||'general'),
+      'لحن: '+(document.getElementById('storyTone')?.value||'auto'),
+      'پایان‌بندی: '+(document.getElementById('storyEnding')?.value||'auto'),
+      'چالش یا پیام اصلی: '+(document.getElementById('storyConflict')?.value.trim()||'NAVI از موضوع استخراج کند')
+    ].join('؛ ');
     const message=[
       'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
+      'مشخصات روایت درخواستی کاربر: '+storyPreferences+'. این انتخاب‌ها را رعایت کن، اما اگر گزینه‌ای روی انتخاب خودکار است از موضوع و مخاطب استنتاج کن.',
+      'پیش از طراحی صحنه‌ها، یک قوس روایی منسجم بساز: قلاب آغازین، معرفی شخصیت و هدف، محرک یا مسئله، تشدید تعارض، نقطه عطف/اوج و فرجام روشن. هر صحنه باید یک کارکرد روایی و تغییر قابل مشاهده داشته باشد؛ گفت‌وگو باید کنش و شخصیت‌پردازی را جلو ببرد، نه اینکه فقط تصویر را توصیف کند. در داستان آموزشی، مسئله، توضیح مرحله‌ای، مثال و جمع‌بندی کاربردی را جایگزین تعارض مصنوعی کن. انگیزه و رفتار شخصیت‌ها در تمام صحنه‌ها پیوسته بماند.',
+      'اگر موضوع رانندگی یا سواری است، بدن شخصیت باید از همان قاب اول با وسیله در تماس باشد: راننده داخل کابین، موتورسوار روی زین با زانوهای خم و پا روی جاپایی، و اسب‌سوار روی پشت اسب با هر دو پا در دو سوی بدن اسب. برای اسب‌سواری یک اسب به‌عنوان حیوان مستقل و یک انسان به‌عنوان سوارکار بساز و mountId را از رابطه همین دو بازیگر تعیین کن. حرکت باید در بدن و محیط حس شود، نه فقط با تغییر متن یا زوم.',
       'فقط کد JavaScript قابل اجرا برگردان؛ بدون Markdown، JSON خام یا توضیح بیرون کد. کد در sandbox ایزوله اجرا می‌شود و باید در پایان با return یک شیء داستان را تحویل دهد.',
       "الگوی بازگشت دقیق در JavaScript: return { schema: 'nava.character.auto-story.v1', environment: 'custom', environmentPrompt: 'شرح کامل محیط و وسیله', boardVisible: true, actors: [{ type: 'older', label: 'راننده', role: 'راننده', vehicleType: 'car', x: 250, y: 495, gender: 'male', faceShape: 'angular', noseStyle: 'broad', browStyle: 'bushy', mouthStyle: 'normal', height: 1.05, weight: 1.12, hairStyle: 'short', hairColor: '#30231c', skinColor: '#c98e6b', shirtColor: '#287b72', pantsColor: '#263449', interaction: { target: 'وسیله یا شیء هدف', relation: 'رابطه فیزیکی', bodyAlignment: 'راستای بدن', contactPoints: { left: { x: 300, y: 350 }, right: { x: 340, y: 350 } } } }], scenes: [{ title: 'آغاز', duration: 5, dialogue: 'متن گفتار', speaker: 0, boardText: 'نکته تخته', timeOfDay: 'day', travelMotion: 'moving', actors: [{ index: 0, pose: 'drive', mood: 'focused', armTargets: { left: { x: 300, y: 350 }, right: { x: 340, y: 350 } } }] }] };",
       'کلیدهای شیء را در JavaScript بدون کوتیشن بنویس و رشته‌ها را با کوتیشن معتبر محصور کن. خروجی باید کد قابل اجرا باشد که در انتها شیء داستان را return می‌کند؛ JSON خام تحویل نده.',
@@ -2754,7 +2776,7 @@
           const poses=animal?(['eagle','bird'].includes(actor.type)?['stand','walk','run','jump','fly']:['stand','walk','run','jump']):['stand','walk','run','jump','sit','ride','drive','push','lie','sleep','wave'];
           if(!poses.includes(item.pose)||typeof item.mood!=='string'||item.mood.length>24)throw new Error('حرکت یا حالت شخصیت در صحنه '+(index+1)+' پشتیبانی نمی‌شود.');
           const isSpeaker=!animal&&speakerIndex===item.index;
-          const patch={pose:item.pose,mood:item.mood,talking:isSpeaker,speechText:isSpeaker?scene.dialogue.trim():'',vehicleType:actor.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:28};
+          const patch={pose:item.pose,mood:item.mood,talking:isSpeaker,speechText:isSpeaker?scene.dialogue.trim():'',vehicleType:actor.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:actor.vehicleType==='horse'?74:28};
           if(item.pose==='ride'&&actor.vehicleType==='horse'){
             const horseIndex=actorSpecs.reduce((best,candidate,candidateIndex)=>{
               if(candidateIndex===item.index||candidate.type!=='horse')return best;
