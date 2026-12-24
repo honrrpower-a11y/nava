@@ -2456,7 +2456,7 @@
       const ids=[];
       actorSpecs.forEach(spec=>{
         const id=characterStage.add(spec.type);ids.push(id);
-        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:1.65,profile:spec.profile||'front',mood:'neutral',
+        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:isAnimal?1.8:1.65,profile:spec.profile||'front',mood:'neutral',
           shirtColor:spec.shirtColor,pantsColor:spec.pantsColor,gender:spec.gender,
           age:spec.age||'adult',height:spec.height,weight:spec.weight,faceShape:spec.faceShape,noseStyle:spec.noseStyle,
           browStyle:spec.browStyle,mouthStyle:spec.mouthStyle,eyeStyle:spec.eyeStyle,eyeColor:spec.eyeColor,
@@ -2481,7 +2481,7 @@
           if(!item||!Number.isInteger(item.index)||item.index<0||item.index>=ids.length||seen.has(item.index))throw new Error('شناسه بازیگر در صحنه '+(index+1)+' تکراری یا نامعتبر است.');
           seen.add(item.index);
           const actor=actorSpecs[item.index],animal=['dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'].includes(actor.type);
-          const poses=animal?['stand','walk','run','jump']:['stand','walk','run','jump','sit','lie','sleep','wave'];
+          const poses=animal?(['eagle','bird'].includes(actor.type)?['stand','walk','run','jump','fly']:['stand','walk','run','jump']):['stand','walk','run','jump','sit','lie','sleep','wave'];
           if(!poses.includes(item.pose)||typeof item.mood!=='string'||item.mood.length>24)throw new Error('حرکت یا حالت شخصیت در صحنه '+(index+1)+' پشتیبانی نمی‌شود.');
           const isSpeaker=!animal&&speakerIndex===item.index;
           const patch={pose:item.pose,mood:item.mood,talking:isSpeaker,speechText:isSpeaker?scene.dialogue.trim():''};
