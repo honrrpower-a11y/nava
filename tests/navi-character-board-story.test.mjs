@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html=readFileSync(new URL('../navi-character-board-lab.html',import.meta.url),'utf8');
+const stageSource=readFileSync(new URL('../navi-character-stage.js',import.meta.url),'utf8');
 const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
 const script=inline.at(-1);
 
@@ -28,12 +29,26 @@ test('each saved story beat preserves the full cast, background, and whiteboard 
   ])assert.ok(script.includes(token),'missing story continuity field: '+token);
 });
 
-test('story playback restores scenes in order and can be interrupted',()=>{
+test('story playback restores scenes in order, then silences the final speaker',()=>{
   assert.ok(script.includes('storyPlaybackIndex=0'));
   assert.ok(script.includes('const index=storyPlaybackIndex++'));
   assert.ok(script.includes('setTimeout(advance,storyScenes[index].duration*1000)'));
   assert.ok(script.includes('clearTimeout(storyPlaybackTimer)'));
+  assert.ok(script.includes('function silenceStoryActors()'));
+  assert.ok(script.includes('characterStage.update(actor.id,{talking:false,speaking:false})'));
+  const playback=script.slice(script.indexOf('function playStoryScenes('),script.indexOf('function clearStoryScenes('));
+  assert.ok(playback.includes('storyPlaybackIndex>=storyScenes.length'));
+  assert.ok(playback.includes('silenceStoryActors()'));
+  assert.ok(playback.includes('پخش داستان به پایان رسید؛ شخصیت‌ها متوقف شدند.'));
   assert.ok(script.includes('storyScenes.splice(0,storyScenes.length)'));
+});
+
+test('automatic story characters receive distinct rendered identity features',()=>{
+  for(const key of ['faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'])assert.ok(script.includes(key),'auto story must preserve '+key);
+  assert.ok(script.includes('شباهت ظاهری ممنوع است'));
+  assert.ok(script.includes('const identityDefaults='));
+  for(const key of ['faceShape','hairStyle','noseStyle','hairColor','skinColor','facialHair'])assert.ok(stageSource.includes(key),'Canvas renderer must support '+key);
+  assert.ok(stageSource.includes('const talking=!!a.talking||!!a.speaking'));
 });
 
 
