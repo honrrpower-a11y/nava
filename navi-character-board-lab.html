@@ -2708,7 +2708,7 @@
     const message=[
       'تو کارگردان صحنه‌های یک داستان برای استودیوی کاراکتر و تخته NAVI هستی.',
       'فقط کد JavaScript قابل اجرا برگردان؛ بدون Markdown، JSON خام یا توضیح بیرون کد. کد در sandbox ایزوله اجرا می‌شود و در پایان شیء داستان را return می‌کند.',
-      "الگوی JavaScript: return { schema: 'nava.character.story-plan.v1', scenes: [{ id: 'scene-1', title: '...', duration: 4, actors: [{ id: 1, pose: 'stand', mood: 'focused', talking: false, armTargets: { left: { x: 300, y: 330 }, right: { x: 420, y: 330 } } }], boardText: '...' }] };"
+      "الگوی JavaScript: return { schema: 'nava.character.story-plan.v1', scenes: [{ id: 'scene-1', title: '...', duration: 4, actors: [{ id: 1, pose: 'stand', mood: 'focused', talking: false, armTargets: { left: { x: 300, y: 330 }, right: { x: 420, y: 330 } } }], boardText: '...' }] };",
       'سه تا پنج صحنه به ترتیب داستان بساز. برای هر صحنه تمام شناسه‌های بازیگران فهرست‌شده را دقیقاً یک‌بار در actors بیاور؛ هیچ شناسه‌ای نساز، حذف یا عوض نکن.',
       'محیط، پس‌زمینه، جای پا، اندازه، لباس، چهره، جنسیت، گونه و هویت شخصیت‌ها قفل هستند و نباید تغییر کنند. فقط pose، mood، talking و در صورت نیاز armTargets تغییر می‌کنند.',
       'مختصات armTargets مختصات مطلق Canvas در محدوده x=0..800 و y=0..600 هستند. فقط برای انسان بنویس. هر دو دست را مشخص کن و حرکت را طبیعی، متصل به شانه و نزدیک ابزار مورد استفاده نگه دار؛ اگر حرکت دست لازم نیست armTargets را حذف کن.',
