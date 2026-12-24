@@ -1705,6 +1705,12 @@
       // the seated driver is visible inside rather than pasted outside.
       ctx.save();
       ctx.fillStyle='rgba(15,23,42,.22)';ctx.beginPath();ctx.ellipse(440,505,275,13,0,0,Math.PI*2);ctx.fill();
+      // Four wheel positions are explicitly visible: far-side pair first,
+      // then the larger near-side pair in the foreground.
+      for(const x of [305,565]){
+        ctx.beginPath();ctx.ellipse(x,458,29,34,0,0,Math.PI*2);ctx.fillStyle='#202a36';ctx.fill();
+        ctx.beginPath();ctx.ellipse(x,458,16,20,0,0,Math.PI*2);ctx.fillStyle='#94a3b8';ctx.fill();
+      }
       for(const x of [260,610]){
         ctx.beginPath();ctx.arc(x,478,43,0,Math.PI*2);ctx.fillStyle='#202a36';ctx.fill();
         ctx.beginPath();ctx.arc(x,478,25,0,Math.PI*2);ctx.fillStyle='#cbd5e1';ctx.fill();
