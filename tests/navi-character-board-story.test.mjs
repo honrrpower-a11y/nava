@@ -391,7 +391,7 @@ test('vehicle motion gives car wheels visible rotation and preserves the generat
 test('story writing exposes narrative controls and directs NAVI through a complete plot arc',()=>{
   for(const id of ['storyGenre','storyAudience','storyTone','storyEnding','storyConflict'])assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes('const storyPreferences='));
-  assert.ok(html.includes('ژانر: '+"+(document.getElementById('storyGenre')?.value||'auto')"));
+  assert.ok(html.includes(`'ژانر: '+(document.getElementById('storyGenre')?.value||'auto')`));
   assert.ok(html.includes('قلاب آغازین، معرفی شخصیت و هدف، محرک یا مسئله، تشدید تعارض، نقطه عطف/اوج و فرجام روشن'));
   assert.ok(html.includes('گفت‌وگو باید کنش و شخصیت‌پردازی را جلو ببرد'));
   assert.ok(html.includes('در داستان آموزشی، مسئله، توضیح مرحله‌ای، مثال و جمع‌بندی کاربردی'));
