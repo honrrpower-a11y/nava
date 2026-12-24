@@ -203,6 +203,7 @@ test('auto mode hides the legacy default presenter and immediately displays the 
   const end=script.indexOf('async function generateStoryWithNavi(',start);
   const body=script.slice(start,end);
   assert.ok(body.includes("profile:'front'"),'auto-created humans must face the camera');
+  assert.ok(body.includes("facing:'front'"),'auto-created humans must not inherit a rear-facing orientation');
   assert.ok(body.includes('resolvedEnvironment=resolveAutoStoryEnvironment(plan,prompt)'));
   assert.ok(body.includes("plan.environment==='custom'"));
 });
