@@ -225,6 +225,22 @@ test('vehicle prompts produce a dynamic, per-instance fleet instead of a fixed t
   assert.ok(script.includes('vehicleSpecs:Array.isArray(state.vehicleSpecs)'),'manual story snapshots must preserve vehicle specifications');
   assert.ok(script.includes('state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)'),'story playback must restore the fleet');
 });
+test('composition scaling keeps vehicles at their fleet size and normalizes people to vehicle scale',()=>{
+  const start=html.indexOf('function getSceneCompositionScale(){');
+  const end=html.indexOf('function drawVehicleFleet(',start);
+  assert.ok(start>=0&&end>start,'composition scale function must exist');
+  const scaleBody=html.slice(start,end);
+  assert.ok(scaleBody.includes('const humanBase=vehicleCount>0?.38:1'),'a person beside vehicles must be rendered at a reduced human-to-car ratio');
+  assert.ok(scaleBody.includes('const humanCrowdScale='),'only the cast count may reduce human scale');
+  assert.ok(!scaleBody.includes('Math.sqrt(2/Math.max(2,total))'),'vehicle count must not shrink people and cars together');
+  const fleetStart=html.indexOf('function drawVehicleFleet(');
+  const sceneStart=html.indexOf('function drawScene(t)');
+  const sceneEnd=html.indexOf('function getNavaToken()',sceneStart);
+  const sceneBody=html.slice(sceneStart,sceneEnd);
+  assert.ok(sceneBody.includes('drawVehicleFleet(t,1)'),'vehicle fleet must not receive the human crowd multiplier');
+  assert.ok(html.includes('characterStage.draw(t, dt, composition.human)'));
+});
+
 test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
   assert.ok(script.includes("'kitchen'"),'kitchen must be an allowed auto-story environment');
   assert.ok(script.includes("if(kind==='kitchen')"),'kitchen must have its own Canvas renderer');
