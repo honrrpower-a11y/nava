@@ -2475,7 +2475,7 @@
   async function requestNaviCanvasRuntimeRepair(raw,error,phase,knownPlan,token){
     const source=extractNaviStoryCode(raw);
     const diagnostic=String(error?.message||error).slice(0,700);
-    const missingProperty=diagnostic.match(/Cannot read (?:properties|property) of undefined \\(reading ['"]([^'"]+)['"]\\)/i)?.[1]||'ویژگی نامشخص';
+    const missingProperty=diagnostic.match(/Cannot read (?:properties|property) of undefined \(reading ['"]([^'"]+)['"]\)/i)?.[1]||'ویژگی نامشخص';
     const message=[
       'تو ترمیم‌کننده اجرایی کد Canvas داستان NAVI هستی. اجرای برنامه در sandbox با خطای واقعی JavaScript متوقف شده است؛ کد را بررسی و اصلاح کن.',
       'مرحله خطا: '+phase,
@@ -2532,7 +2532,7 @@
       let initialCanvasStory;
       try{initialCanvasStory=await parseNaviAutoStoryPlan(data.reply);}
       catch(runtimeError){
-        if(!/Cannot read (?:properties|property) of undefined \\(reading ['"][^'"]+['"]\\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
+        if(!/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
         status.textContent='NAVI در حال اصلاح دسترسی نامعتبر به مشخصات شخصیت در کد Canvas است...';
         const repairedReply=await requestNaviCanvasRuntimeRepair(data.reply,runtimeError,'initial',null,token);
         initialCanvasStory=await parseNaviAutoStoryPlan(repairedReply);
@@ -2558,7 +2558,7 @@
       try{
         try{reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);}
         catch(runtimeError){
-          if(!/Cannot read (?:properties|property) of undefined \\(reading ['"][^'"]+['"]\\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
+          if(!/Cannot read (?:properties|property) of undefined \(reading ['"][^'"]+['"]\)/i.test(String(runtimeError?.message||runtimeError)))throw runtimeError;
           status.textContent='NAVI در حال اصلاح خطای مشخصات شخصیت در کد بازبینی‌شده است...';
           reviewData.reply=await requestNaviCanvasRuntimeRepair(reviewData.reply,runtimeError,'review',plan,token);
           reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);
