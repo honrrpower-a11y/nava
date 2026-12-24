@@ -311,6 +311,17 @@ test('custom story environments clear previous studio and legacy presenter pixel
 });
 
 
+test('custom auto-story environment prompt uses the same 1800-character limit as the renderer',()=>{
+  const start=script.indexOf("if(plan.environment==='custom'&&typeof plan.environmentPrompt==='string')");
+  const end=script.indexOf("let customEnvironmentCanvas=null",start);
+  assert.ok(start>=0&&end>start,'custom environment prompt must be normalized before validation');
+  const block=script.slice(start,end);
+  assert.ok(block.includes(".slice(0,1800)"),'custom environment prompt must be capped at the renderer limit');
+  assert.ok(block.includes('plan.environmentPrompt.length>1800'),'validation must match renderNaviEnvironment 1800-character limit');
+  assert.ok(!block.includes('length>700'),'stale 700-character limit must not reject the 1800-character custom scene brief');
+  assert.ok(script.includes("description.length>1800"),'the renderer must retain the same maximum');
+});
+
 test('automatic stories can draw every animal species supported by the stage renderer',()=>{
   const species=['dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'];
   const allowedStart=script.indexOf('const allowedTypes=');
