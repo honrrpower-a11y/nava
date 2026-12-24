@@ -30,6 +30,20 @@ test('each saved story beat preserves the full cast, background, and whiteboard 
   ])assert.ok(script.includes(token),'missing story continuity field: '+token);
 });
 
+test('stage renderer accepts a composition scale and applies it to every actor without mutating snapshots',()=>{
+  const drawStart=stageSource.indexOf('function draw(t,dt,compositionScale=1)');
+  assert.ok(drawStart>=0,'stage draw must accept a shared composition scale');
+  const drawEnd=stageSource.indexOf('// Return detached state',drawStart);
+  const drawBlock=stageSource.slice(drawStart,drawEnd);
+  assert.ok(drawBlock.includes('scale:source.scale*factor'));
+  assert.ok(drawBlock.includes('source.x=original'));
+  assert.ok(html.includes('function getSceneCompositionScale()'));
+  assert.ok(html.includes('drawVehicleFleet(t,getSceneCompositionScale().vehicle)'));
+  assert.ok(html.includes('characterStage.draw(t, dt, composition.human)'));
+  assert.ok(html.includes('Math.sqrt(2/Math.max(2,total))'));
+  assert.ok(html.includes('(vehicleCount>0?.62:1)*crowdScale'));
+});
+
 test('story playback restores scenes in order, then silences the final speaker',()=>{
   assert.ok(script.includes('storyPlaybackIndex=0'));
   assert.ok(script.includes('const index=storyPlaybackIndex++'));

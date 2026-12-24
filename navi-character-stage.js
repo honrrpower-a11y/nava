@@ -477,18 +477,20 @@
    rounded(a.x-31,(a.y||FLOOR)-103,62,17,6,'rgba(15,23,42,.78)');
    ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'حیوان',a.x,(a.y||FLOOR)-91);ctx.textAlign='start';
   }
-  function draw(t,dt){
+  function draw(t,dt,compositionScale=1){
+   const factor=Number.isFinite(compositionScale)?Math.max(.35,Math.min(1.25,compositionScale)):1;
    // Paint rear actors first and foreground actors last, based on their floor position.
-   for(const a of [...actors].sort((left,right)=>(left.y??FLOOR)-(right.y??FLOOR))){
+   for(const source of [...actors].sort((left,right)=>(left.y??FLOOR)-(right.y??FLOOR))){
+    const a=factor===1?source:{...source,scale:source.scale*factor};
     const moving=a.pose==='walk'||a.pose==='run', rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
-    const original=a.x; if(moving)a.x=original+travel;
+    const original=source.x; if(moving)a.x=original+travel;
     if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(a.speed||0)*6;drawAnimal(a,t);}else {
      const hasBubble=!!(a.talking&&a.speechText);
      drawStageHuman(ctx,a,t,!hasBubble);
      if(hasBubble)drawSpeechBubble(ctx,a);
     }
-    a.x=original;
+    source.x=original;
    }
   }
   // Return detached state for UI/story consumers; rendering continues to use the internal actor array.

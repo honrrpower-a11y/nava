@@ -1430,7 +1430,15 @@
     ctx.restore();
   }
 
-  function drawVehicleFleet(t=0){
+  function getSceneCompositionScale(){
+    const actorCount=characterStage.list().length+(characterStage.list().length===0?1:0);
+    const vehicleCount=state.vehicleVisible?(Array.isArray(state.vehicleSpecs)&&state.vehicleSpecs.length?state.vehicleSpecs.length:(state.vehicleCount||1)):0;
+    const total=Math.max(1,actorCount+vehicleCount);
+    const crowdScale=Math.max(.58,Math.sqrt(2/Math.max(2,total)));
+    return {human:(vehicleCount>0?.62:1)*crowdScale,vehicle:crowdScale,total,actorCount,vehicleCount};
+  }
+
+  function drawVehicleFleet(t=0,compositionScale=1){
     const specs=Array.isArray(state.vehicleSpecs)&&state.vehicleSpecs.length
       ?state.vehicleSpecs
       :parseVehicleSpecs(state.vehicleVisible?'ماشین '+(state.vehicleCount||1):'').vehicles;
@@ -1445,7 +1453,7 @@
       let x=positions[index],y=465+(index%2?18:0),facing=vehicle.facing||1;
       if(collision&&count===2){x=index===0?250:550;y=465;facing=index===0?1:-1;}
       if(racing){x+=Math.sin(t*1.65+index*.8)*12;y=455+(index%2)*24;facing=1;}
-      const instanceScale=racing?Math.min(scale,.46):scale;
+      const instanceScale=(racing?Math.min(scale,.46):scale)*compositionScale;
       ctx.save();ctx.translate(x,y);ctx.scale(facing*instanceScale,instanceScale);ctx.translate(-272,-390);
       drawWorkshopCar(vehicle);ctx.restore();
     });
@@ -1677,7 +1685,7 @@
     }
     // Vehicle is a semantic scene asset, independent of the selected location.
     // It is drawn after any background (including custom scenes) and before cast members.
-    if(state.vehicleVisible)drawVehicleFleet(t);
+    if(state.vehicleVisible)drawVehicleFleet(t,getSceneCompositionScale().vehicle);
   }
 
 
@@ -2676,10 +2684,12 @@
     const penTip = drawWhiteboard(dt);
     // Keep the legacy demo visible until the first stage actor is added.
     // Once the multi-actor stage is in use, avoid drawing duplicate legacy figures.
+    const composition=getSceneCompositionScale();
     if (characterStage.list().length === 0) {
-      drawHuman(t, dt, penTip);
+      if(state.vehicleVisible){ctx.save();ctx.translate(485,495);ctx.scale(composition.human,composition.human);ctx.translate(-485,-495);drawHuman(t,dt,penTip);ctx.restore();}
+      else drawHuman(t, dt, penTip);
     }
-    characterStage.draw(t, dt);
+    characterStage.draw(t, dt, composition.human);
 
     requestAnimationFrame(loop);
   }
