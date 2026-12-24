@@ -1431,11 +1431,14 @@
   }
 
   function getSceneCompositionScale(){
-    const actorCount=characterStage.list().length+(characterStage.list().length===0?1:0);
+    const stageActors=characterStage.list().length;
+    const actorCount=stageActors||1;
     const vehicleCount=state.vehicleVisible?(Array.isArray(state.vehicleSpecs)&&state.vehicleSpecs.length?state.vehicleSpecs.length:(state.vehicleCount||1)):0;
-    const total=Math.max(1,actorCount+vehicleCount);
-    const crowdScale=Math.max(.58,Math.sqrt(2/Math.max(2,total)));
-    return {human:(vehicleCount>0?.62:1)*crowdScale,vehicle:crowdScale,total,actorCount,vehicleCount};
+    // Normalize people against the vehicle's actual canvas footprint. Vehicle
+    // count is handled by the fleet layout itself; it must not shrink every car.
+    const humanCrowdScale=Math.max(.35,Math.sqrt(1/Math.max(1,actorCount)));
+    const humanBase=vehicleCount>0?.38:1;
+    return {human:humanBase*humanCrowdScale,vehicle:1,total:actorCount+vehicleCount,actorCount,vehicleCount};
   }
 
   function drawVehicleFleet(t=0,compositionScale=1){
@@ -1685,7 +1688,7 @@
     }
     // Vehicle is a semantic scene asset, independent of the selected location.
     // It is drawn after any background (including custom scenes) and before cast members.
-    if(state.vehicleVisible)drawVehicleFleet(t,getSceneCompositionScale().vehicle);
+    if(state.vehicleVisible)drawVehicleFleet(t,1);
   }
 
 
