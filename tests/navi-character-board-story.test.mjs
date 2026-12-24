@@ -66,11 +66,11 @@ test('NAVI owns all requested scene assets and generic spatial relationships',()
   const render=script.slice(rs,re);
   assert.ok(render.includes('مختصات و نقش شخصیت‌ها'));
   assert.ok(render.includes('رابطه فیزیکی اعلام‌شده'));
-  assert.ok(auto.includes('interaction:actor.interaction||null'));
   assert.ok(render.includes('برای وسیله‌ای که در فهرست نمونه‌های قبلی نیست'));
   assert.ok(render.includes('الگوی خودروی سواری را به تانک، اسکوتر'));
   const as=script.indexOf('async function generateFullStoryWithNavi('),ae=script.indexOf('async function generateStoryWithNavi()',as);
   const auto=script.slice(as,ae);
+  assert.ok(auto.includes('interaction:actor.interaction||null'));
   assert.ok(auto.includes('NAVI باید پیش از ترسیم'));
   assert.ok(auto.includes('interaction.target'));
   assert.ok(auto.includes('contactPoints'));
@@ -195,8 +195,11 @@ test('automatic story supports general actor-object interaction without hardcode
   assert.ok(html.includes('pose=ride'));
   assert.ok(html.includes('pose=drive'));
   assert.ok(html.includes('pose=push'));
-  assert.ok(html.includes('NAVI خودش چیدمان فضایی را تعیین می‌کند'));
-  assert.ok(html.includes('armTargets هر دو دست را به نقاط واقعی فرمان، دسته یا ابزار متصل کند'));
+  assert.ok(html.includes('NAVI باید پیش از ترسیم'));
+  assert.ok(html.includes('interaction.target'));
+  assert.ok(html.includes('بازبین مستقل صحنه‌پردازی فیزیکی NAVI'));
+  assert.ok(!html.includes('قواعد هندسی اجباری رانندگی'));
+  assert.ok(!html.includes('قواعد هندسی اجباری تعامل با وسیله'));
   assert.ok(!html.includes('wheelbarrowRequested'));
   assert.ok(!html.includes('drivingRequested'));
 });
