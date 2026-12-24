@@ -188,6 +188,8 @@ test('auto-story environment resolver never substitutes studio for a specificall
   assert.ok(start>=0&&end>start,'deterministic environment resolver must exist');
   const resolve=new Function(script.slice(start,end)+';return resolveAutoStoryEnvironment;')();
   assert.deepEqual(resolve({environment:'studio'},'دو فضانورد در ایستگاه فضایی'),{environment:'custom',prompt:'دو فضانورد در ایستگاه فضایی'});
+  assert.deepEqual(resolve({environment:'farm'},'دو کشاورز در یک قلعه'),{environment:'custom',prompt:'دو کشاورز در یک قلعه'});
+  assert.deepEqual(resolve({environment:'studio'},'astronauts in a space station'),{environment:'custom',prompt:'astronauts in a space station'});
   assert.deepEqual(resolve({environment:'studio'},'دو آشپز در آشپزخانه'),{environment:'kitchen',prompt:''});
   assert.deepEqual(resolve({environment:'studio'},'ارائه فواید کوهنوردی کنار تخته'),{environment:'mountain',prompt:''});
   assert.deepEqual(resolve({environment:'custom',environmentPrompt:'ایستگاه فضایی با پنل‌های خورشیدی'},'فضانوردان'),{environment:'custom',prompt:'ایستگاه فضایی با پنل‌های خورشیدی'});
