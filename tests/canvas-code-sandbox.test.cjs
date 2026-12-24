@@ -91,6 +91,7 @@ test('sandbox can return bounded plain story data from isolated JavaScript witho
  assert.match(source,/captureResult:event\.data\.captureResult/);
  assert.match(source,/const sanitizeStoryResult=value=>/);
  assert.match(source,/result:event\.data\.captureResult===true\?storyResult:undefined/);
+ assert.match(source,/result:data\.result/);
  assert.match(source,/totalText>50000/);
  assert.match(source,/Object\.getPrototypeOf\(item\)!==Object\.prototype/);
  assert.match(source,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
