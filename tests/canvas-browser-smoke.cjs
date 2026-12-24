@@ -75,6 +75,12 @@ async function main(){
   const clippedAtlas=await evaluate(`(async()=>{const c=document.createElement('canvas');c.width=c.height=1000;await window.NavaCanvasCodeSandbox.render('ctx.fillStyle="#f00";ctx.fillRect(0,0,width,height);',c,{clipRects:[{x:100,y:100,width:100,height:100},{x:500,y:500,width:200,height:120}],allowSparse:true});const p=c.getContext('2d').getImageData(0,0,1000,1000).data;const a=(x,y)=>p[(y*1000+x)*4+3];return {insideA:a(150,150),insideB:a(550,550),outside:a(50,50),gap:a(300,300),between:a(450,550)}})()`);
   assert.deepEqual(clippedAtlas,{insideA:255,insideB:255,outside:0,gap:0,between:0});
   console.log('PASS real browser: atlas renderer is hard-clipped to declared asset frames',clippedAtlas);
+
+  const capturedStory=await evaluate(`(async()=>{const c=document.createElement('canvas');c.width=c.height=32;const code='ctx.fillStyle="#e11d48";ctx.fillRect(0,0,1000,1000);placeSceneActor("actor-0");ctx.fillStyle="#2563eb";ctx.fillRect(200,200,120,180);return {schema:"nava.character.auto-story.v1",environment:"custom",actors:[{type:"human",vehicleType:"car",x:250,y:495}],scenes:[{title:"drive",duration:4,actors:[{index:0,pose:"drive"}]}]};';const result=await window.NavaCanvasCodeSandbox.render(code,c,{allowSparse:true,captureResult:true,actorLayering:true});return result.result})()`);
+  assert.equal(capturedStory.story.schema,'nava.character.auto-story.v1');
+  assert.equal(capturedStory.story.actors[0].vehicleType,'car');
+  assert.deepEqual(capturedStory.placements,['actor-0']);
+  console.log('PASS real browser: direct Canvas story code returns bounded story data and captures actor depth placements',capturedStory);
   const run=async(prompt,plans,code,ids)=>{
    await evaluate(`(()=>{window.fixturePlans=${JSON.stringify(plans)};window.fixtureCode=${JSON.stringify(code)};window.analysisCalls=0;window.requests=[];document.querySelector("#prompt").value=${JSON.stringify(prompt)};document.querySelector("#design").click()})()`);
    await waitFor(()=>evaluate('!document.querySelector("#design").disabled'),45000);

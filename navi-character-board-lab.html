@@ -1772,11 +1772,12 @@
     if (!token || !Number.isFinite(expiry) || expiry <= Date.now()) return "";
     return token;
   }
-  async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='') {
+  async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='', codeOverride='') {
     const description=String(prompt||'').trim();
     if(!description||description.length>1800)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۱۸۰۰ نویسه باشد.');
     if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
     const hasVehicleInteraction=actorLayout.some(actor=>actor.pose==='drive'||actor.pose==='ride');
+    const hasActorLayering=actorLayout.length>0;
     // The sandbox raster is 1000×1000 while the visible character stage is 800×600.
     // Convert NAVI's logical stage coordinates before asking it to place vehicle seats,
     // contact points and occlusion geometry; the raster is later scaled back to 800×600.
@@ -1794,39 +1795,56 @@
     // Keep actor seats and generated vehicle geometry aligned after the 1000×1000 raster is fitted to the 800×600 stage.
     // Contact points and seat anchors follow the same transform as actor feet.
     const humanTypes=new Set(['human','child','doctor','mechanic','chef','athlete','woman','older']);
-    const animalEntities=actorLayout.filter(actor=>!humanTypes.has(actor.type)).map(actor=>({id:actor.id,species:actor.type,box:{x:0,y:0,width:1000,height:1000},bodyColor:actor.bodyColor||'#b77943',accentColor:actor.accentColor||'#f5e7c8',pose:actor.pose||'stand',facing:actor.profile||'right'}));
-    const humanEntities=actorLayout.filter(actor=>humanTypes.has(actor.type)).map(actor=>({id:actor.id,actor:{...actor,pose:actor.pose||'stand',x:250,y:440,scale:1.65,phase:0,actionStarted:0},box:{x:0,y:0,width:1000,height:1000}}));
+    const actorBox=(actor,width,height)=>{
+      const renderActor=renderActorLayout.find(item=>item.id===actor.id)||actor;
+      const x=Math.max(0,Math.min(1000-width,renderActor.x-width/2));
+      const y=Math.max(0,Math.min(1000-height,renderActor.y-height));
+      return {x,y,width,height};
+    };
+    const animalEntities=actorLayout.filter(actor=>!humanTypes.has(actor.type)).map(actor=>({
+      id:actor.id,species:actor.type,
+      box:actorBox(actor,actor.type==='horse'?360:260,actor.type==='horse'?300:240),
+      bodyColor:actor.bodyColor||'#b77943',accentColor:actor.accentColor||'#f5e7c8',
+      pose:actor.pose||'stand',facing:actor.profile||'right'
+    }));
+    const humanEntities=actorLayout.filter(actor=>humanTypes.has(actor.type)).map(actor=>({
+      id:actor.id,actor:{...actor,pose:actor.pose||'stand',x:250,y:440,scale:1.65,phase:0,actionStarted:0},
+      box:actorBox(actor,230,450)
+    }));
     const message = [
       "تو موتور ترسیم صحنه برای NAVI هستی. NAVI قبلاً موضوع، اشیای لازم، شخصیت‌ها و روابط آن‌ها را تحلیل کرده است. تو فقط طرح Canvas را بر اساس همین نقشه اجرا می‌کنی؛ نوع وسیله یا شیء را تغییر نده و چیزی را جایگزین نکن.",
       "تمام اشیای فیزیکی غیرزنده و وسایل درخواستی را با Canvas 2D بساز؛ هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش. شخصیت‌ها جداگانه در لایه‌های معنایی قرار می‌گیرند.",
       "برای هر شیء هندسه واقعی و قابل تشخیص خودش را بساز؛ قطعات باید به بدنه متصل، در مقیاس درست و در جای فیزیکی منطقی باشند. تعداد و ویژگی‌های صریح درخواست را دقیق رعایت کن. برای وسیله‌ای که در فهرست نمونه‌های قبلی نیست نیز اجزای واقعی آن را تحلیل و ترسیم کن؛ الگوی خودروی سواری را به تانک، اسکوتر، هواپیما یا وسیله دیگری تحمیل نکن.",
       "بوم رندر داخلی دقیقاً 1000×1000 است. actorLayout تبدیل‌شده، مختصات قطعی شخصیت‌ها و رابطه فیزیکی اعلام‌شده را در همین دستگاه مختصات می‌دهد؛ این مختصات از بوم نمایشی 800×600 با ضریب x=1.25 و y=1000/600 تبدیل شده‌اند. x مرکز بدن و y محل کف پا/خط پایه شخصیت است. تمام هندسه وسیله را حول همین مختصات تبدیل‌شده بساز؛ هیچ مختصات 800×600 را مستقیماً روی بوم داخلی به کار نبر. برای رابطه ride/drive، صندلی، جای پا، فرمان و دسته را دقیقاً زیر یا مقابل همان شخصیت و منطبق با contactPoints تبدیل‌شده قرار بده. وسیله و شخصیت باید یک ترکیب واحد و هم‌مقیاس باشند. راننده باید داخل فضای کابین و پشت خط در یا داشبورد باشد؛ لگن روی سطح صندلی، پاها داخل کابین و دست‌ها روی فرمان قرار بگیرند. سوار اسکوتر باید لگن دقیقاً روی زین، پاها روی جای پا و دست‌ها روی فرمان داشته باشد. این روابط را از هندسه همین درخواست استنتاج کن، نه از مختصات یا قالب ثابت.",
-      hasVehicleInteraction
-        ? "پس از ترسیم کامل تمام اجزای صحنه روی لایه اصلی، برای تک‌تک شناسه‌های actorLayout دقیقاً یک بار placeSceneActor(id) را فراخوانی کن. بلافاصله پس از هر فراخوانی، فقط قطعات واقعی وسیله را که باید از نظر عمق جلوی همان شخصیت باشند روی ctx رسم کن؛ پنجره کابین را شفاف رها کن تا سر و شانه‌ها دیده شوند و در/پنل فقط پایین‌تنه را بپوشاند. برای شخصیت‌هایی که pose آن‌ها drive یا ride نیست، فقط placeSceneActor را فراخوانی کن و چیزی روی لایه جلویی آن‌ها نکش. پس از اولین placeSceneActor دیگر هیچ جزء پس‌زمینه‌ای رسم نکن. شناسه‌ها و روابط: " + JSON.stringify(actorLayout)
+      hasActorLayering
+        ? "پس از ترسیم کامل پس‌زمینه و تمام اجزای اصلی محیط روی لایه اصلی، برای تک‌تک شناسه‌های actorLayout دقیقاً یک بار placeSceneActor(id) را فراخوانی کن. شناسه هر بازیگر دقیقاً همان id در actorLayout است. اگر بازیگر pose=drive یا pose=ride دارد، بلافاصله پس از فراخوانی او فقط قطعات واقعی وسیله را که باید از نظر عمق جلوی همان بازیگر باشند روی ctx رسم کن؛ پنجره کابین را شفاف رها کن تا سر و شانه‌ها دیده شوند و در/پنل فقط بخش لازم بدن را بپوشاند. برای بازیگرهای دیگر نیز جایگاه عمق را حفظ کن. پس از اولین placeSceneActor دیگر هیچ جزء پس‌زمینه‌ای رسم نکن. شناسه‌ها و روابط به صورت JavaScript: const actorLayout = " + toNaviJsLiteral(actorLayout)
         : "تمام هندسه محیط را روی لایه اصلی رسم کن؛ از رسم انسان، حیوان یا کاراکتر خودداری کن.",
       "اشیا روی زمین یا تکیه‌گاه قرار بگیرند، سایه تماس داشته باشند و هیچ جزء معلق یا جدا از بدنه نباشد. اجزای اصلی از فریم اول کامل و داخل کادر باشند.",
       "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن. فقط JavaScript مستقیم Canvas 2D برگردان؛ ctx و canvas آماده‌اند.",
       "درخواست اصلی کاربر: " + String(originalRequest||'').slice(0,700),
-      "مختصات و نقش شخصیت‌ها در دستگاه مختصات 1000×1000: " + JSON.stringify(renderActorLayout),
+      "مختصات و نقش شخصیت‌ها در دستگاه مختصات 1000×1000 به صورت JavaScript: const renderActorLayout = " + toNaviJsLiteral(renderActorLayout),
       "شرح دارایی‌ها و محیط که NAVI تعیین کرده: " + description
     ].join("\n\n");
-    const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-      body:JSON.stringify({message,page:"graphicDesignPage",canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
-    let data;try{data=await response.json();}catch(_){throw new Error("پاسخ طراحی محیط قابل خواندن نیست.");}
-    if(response.status===401||response.status===403)throw new Error("نشست ورود منقضی شده است.");
-    if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||"طراحی محیط اختصاصی ناموفق بود.");
-    let code=String(data.reply||'').trim();
-    code=code.replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
-    if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error("پاسخ NAVI کد Canvas معتبر نبود.");
+    let code=String(codeOverride||'').trim();
+    if(!code){
+      const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({message,page:"graphicDesignPage",canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
+      let data;try{data=await response.json();}catch(_){throw new Error("پاسخ طراحی محیط قابل خواندن نیست.");}
+      if(response.status===401||response.status===403)throw new Error("نشست ورود منقضی شده است.");
+      if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||"طراحی محیط اختصاصی ناموفق بود.");
+      code=String(data.reply||'').trim();
+      code=code.replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
+    }
+    if(!code||code.length>30000||/^\s*\{/.test(code))throw new Error("پاسخ NAVI کد Canvas معتبر نبود.");
     const scene=document.createElement('canvas');scene.width=800;scene.height=600;
-    if(!hasVehicleInteraction){
+    if(!hasActorLayering){
       await window.NavaCanvasCodeSandbox.render(code,scene);
       return {scene,foreground:null};
     }
-    const renderOptions={actorLayering:true,humanEntities,animalEntities,outputLayer:'scene',allowSparse:true};
+    const renderOptions={actorLayering:true,humanEntities,animalEntities,outputLayer:'scene',allowSparse:false};
     await window.NavaCanvasCodeSandbox.render(code,scene,renderOptions);
     const foreground=document.createElement('canvas');foreground.width=800;foreground.height=600;
-    await window.NavaCanvasCodeSandbox.render(code,foreground,{...renderOptions,outputLayer:'foreground'});
+    await window.NavaCanvasCodeSandbox.render(code,foreground,{...renderOptions,outputLayer:'foreground',allowSparse:true});
     return {scene,foreground};
   }
 
@@ -2408,7 +2426,7 @@
       ? storyScenes.length+' صحنه ثبت شده است. با پخش داستان، صحنه‌ها به ترتیب اجرا می‌شوند.'
       : 'هنوز صحنه‌ای ثبت نشده است. ابتدا شخصیت‌ها و محیط را آماده کن.';
   }
-  function parseNaviStoryPlan(raw){
+  function extractNaviStoryCode(raw){
     let source=String(raw||'').trim();
     if(source.charCodeAt(0)===0xFEFF)source=source.slice(1).trim();
     const fence=String.fromCharCode(96).repeat(3);
@@ -2418,23 +2436,39 @@
       const closing=source.lastIndexOf(fence);
       if(closing>=0)source=source.slice(0,closing).trim();
     }
-    const start=source.indexOf('{');if(start<0)throw new Error('NAVI خروجی JSON داستان را تحویل نداد.');
-    let depth=0,inString=false,escaped=false,end=-1;
-    for(let i=start;i<source.length;i++){
-      const ch=source[i];
-      if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
-      if(ch==='"'){inString=true;continue;}
-      if(ch==='{')depth++;else if(ch==='}'&&--depth===0){end=i;break;}
-    }
-    if(end<0)throw new Error('ساختار JSON داستان ناقص است.');
-    try{return JSON.parse(source.slice(start,end+1));}
-    catch(_){throw new Error('JSON داستان NAVI معتبر نیست.');}
+    if(!source||source.length>30000)throw new Error('کد داستان NAVI خالی است یا از سقف ۳۰٬۰۰۰ نویسه عبور کرده است.');
+    if(/^\s*[\[{]/.test(source)||!/\breturn\s+(?:\{|[A-Za-z_$])/m.test(source))throw new Error('NAVI باید برنامه JavaScript داستان را تحویل بدهد، نه JSON یا متن توضیحی.');
+    if(/<\/?(?:html|svg|script)\b/i.test(source))throw new Error('کد داستان فقط باید JavaScript باشد؛ HTML و SVG مجاز نیست.');
+    return source;
   }
 
-  function parseNaviAutoStoryPlan(raw){
-    const plan=parseNaviStoryPlan(raw);
-    if(!plan||plan.schema!=='nava.character.auto-story.v1')throw new Error('ساختار نقشه خودکار NAVI معتبر نیست.');
-    return plan;
+  function toNaviJsLiteral(value,depth=0){
+    if(depth>18)throw new Error('عمق داده داستان NAVI بیش از حد مجاز است.');
+    if(value===null)return 'null';
+    if(typeof value==='string')return "'"+value.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r/g,'\\r').replace(/\n/g,'\\n').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+"'";
+    if(typeof value==='number')return Number.isFinite(value)?String(value):'null';
+    if(typeof value==='boolean')return String(value);
+    if(Array.isArray(value))return '['+value.map(item=>toNaviJsLiteral(item,depth+1)).join(',')+']';
+    if(value&&typeof value==='object'&&Object.getPrototypeOf(value)===Object.prototype){
+      return '{'+Object.entries(value).filter(([,item])=>item!==undefined).map(([key,item])=>{
+        const safeKey=/^[A-Za-z_$][\w$]*$/.test(key)?key:toNaviJsLiteral(key,depth+1);
+        return safeKey+':'+toNaviJsLiteral(item,depth+1);
+      }).join(',')+'}';
+    }
+    throw new Error('نوع داده غیرمجاز در نقشه داستان NAVI وجود دارد.');
+  }
+
+  async function parseNaviAutoStoryPlan(raw,requireActorLayers=false){
+    const source=extractNaviStoryCode(raw);
+    const probe=document.createElement('canvas');probe.width=32;probe.height=32;
+    const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:!requireActorLayers,captureResult:true,actorLayering:true});
+    const result=captured?.result,plan=result?.story,placements=Array.isArray(result?.placements)?result.placements:[];
+    if(!plan||typeof plan!=='object'||Array.isArray(plan)||plan.schema!=='nava.character.auto-story.v1')throw new Error('برنامه Canvas داستان باید یک نقشه داستان معتبر را برگرداند.');
+    if(requireActorLayers&&plan.environment==='custom'&&Array.isArray(plan.actors)){
+      const expected=plan.actors.map((_,index)=>'actor-'+index);
+      if(placements.length!==expected.length||expected.some(id=>placements.filter(item=>item===id).length!==1))throw new Error('کد Canvas محیط اختصاصی باید هر شخصیت را دقیقاً یک‌بار با placeSceneActor در عمق درست قرار دهد.');
+    }
+    return {plan,code:source,placements};
   }
 
   async function generateFullStoryWithNavi(){
@@ -2449,8 +2483,9 @@
     const message=[
       'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
-      'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
-      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق محیط درخواستی کاربر؛ برای custom الزامی است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","faceShape":"angular","noseStyle":"broad","browStyle":"bushy","mouthStyle":"normal","height":1.05,"weight":1.12,"hairStyle":"short","hairColor":"#30231c","skinColor":"#c98e6b","facialHair":"beard","shirtColor":"#287b72","pantsColor":"#263449","hat":true,"hatStyle":"cap","interaction":{"target":"وسیله یا شیء هدف","relation":"رابطه فیزیکی دقیق با هدف","bodyAlignment":"جهت و وضعیت بدن","contactPoints":{"left":{"x":300,"y":350},"right":{"x":340,"y":350}}}}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","timeOfDay":"day|dawn|sunset|night","travelMotion":"moving|still","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
+      'فقط کد JavaScript قابل اجرا برگردان؛ بدون Markdown، JSON خام یا توضیح بیرون کد. کد در sandbox ایزوله اجرا می‌شود و باید در پایان با return یک شیء داستان را تحویل دهد.',
+      "الگوی بازگشت دقیق در JavaScript: return { schema: 'nava.character.auto-story.v1', environment: 'custom', environmentPrompt: 'شرح کامل محیط و وسیله', boardVisible: true, actors: [{ type: 'older', label: 'راننده', role: 'راننده', vehicleType: 'car', x: 250, y: 495, gender: 'male', faceShape: 'angular', noseStyle: 'broad', browStyle: 'bushy', mouthStyle: 'normal', height: 1.05, weight: 1.12, hairStyle: 'short', hairColor: '#30231c', skinColor: '#c98e6b', shirtColor: '#287b72', pantsColor: '#263449', interaction: { target: 'وسیله یا شیء هدف', relation: 'رابطه فیزیکی', bodyAlignment: 'راستای بدن', contactPoints: { left: { x: 300, y: 350 }, right: { x: 340, y: 350 } } } }], scenes: [{ title: 'آغاز', duration: 5, dialogue: 'متن گفتار', speaker: 0, boardText: 'نکته تخته', timeOfDay: 'day', travelMotion: 'moving', actors: [{ index: 0, pose: 'drive', mood: 'focused', armTargets: { left: { x: 300, y: 350 }, right: { x: 340, y: 350 } } }] }] };",
+      'کلیدهای شیء را در JavaScript بدون کوتیشن بنویس و رشته‌ها را با کوتیشن معتبر محصور کن. خروجی باید کد قابل اجرا باشد که در انتها شیء داستان را return می‌کند؛ JSON خام تحویل نده.',
       'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. شباهت ظاهری ممنوع است: برای هر انسان هویت بصری مستقل بساز و دست‌کم در پنج ویژگی چهره و بدن تفاوت روشن ایجاد کن؛ faceShape، noseStyle، browStyle، hairStyle، hairColor، skinColor، eyeStyle، facialHair، gender، height و weight را آگاهانه و متفاوت انتخاب کن. دو شخصیت نباید فقط با تغییر لباس یا رنگ از هم متمایز شوند. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. برای حیوانات، گونه دقیق را از میان سگ، گربه، روباه، خرگوش، مرغ، گرگ، شیر، خرس، مار، لاک‌پشت، عقاب، پرنده، اسب و گوسفند انتخاب کن؛ حیوان را به انسان یا گونه دیگری تبدیل نکن. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
       'از presetهای آماده '+allowedEnvironments.join(', ')+' فقط وقتی استفاده کن که همه اشیای لازم درخواست را پوشش می‌دهند. اگر موضوع شامل شیء، وسیله، ماشین‌آلات، ابزار یا سازه‌ای خارج از preset است، environment را custom بگذار. این قاعده عمومی است و به فهرست نمونه‌ها محدود نیست؛ برای تانک، اسکوتر یا هر وسیله ناشناخته نیز نوع دقیق، اجزای واقعی، تعداد، تناسبات و محل قرارگیری را در environmentPrompt شرح بده. هیچ وسیله‌ای را با نمونه آشناتر جایگزین نکن. environmentPrompt فقط محیط و اشیای غیرزنده را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته.',
       'اگر حتی یکی از صحنه‌ها pose=drive یا pose=ride دارد، environment حتماً custom باشد تا وسیله و لایه‌های عمق آن با مختصات شخصیت ساخته شوند؛ از preset خیابان یا محیط آماده برای رانندگی/سوارشدن استفاده نکن.',
@@ -2459,7 +2494,7 @@
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. فیلد speaker الزامی و شماره صفرمبنای گوینده همان صحنه است؛ dialogue متن کامل همان گوینده است و حباب آن بالای سرش نمایش داده می‌شود. pose انسان فقط stand, walk, run, jump, sit, ride, drive, push, lie, sleep, wave و حیوان فقط stand, walk, run, jump. برای سوارکاری حتماً یک بازیگر انسان با pose=ride و یک اسب واقعی به‌عنوان بازیگر حیوان بساز؛ انسان و اسب هم‌مکان باشند تا روی زین بنشیند، اسب زیر او دیده شود و پاهای سوارکار دو سوی پهلوی اسب قرار گیرند. برای رانندگی خودرو، انسان با pose=drive و هر دو دست روی فرمان باشد؛ وسیله دقیقاً همان مدل خواسته‌شده و کامل در محیط custom طراحی شود. برای چرخ‌دستی میوه‌فروشی، انسان با pose=push پشت گاری قرار بگیرد؛ گاری کفی افقی، دقیقاً چهار چرخ مستقل زیر کفی، دسته هدایت در عقب و میوه‌های متنوع روی آن داشته باشد. هر دو دست انسان به دو نقطه دسته متصل باشند و armTargets با محل واقعی دسته‌ها هماهنگ شود. این گاری را با ATV یا فرغون اشتباه نگیر. فرغون جداگانه فقط یک چرخ جلو، سینی شیب‌دار و دو دسته بلند عقب دارد و هل‌دهنده پشت دسته‌ها قرار می‌گیرد. pose و ابزار را به هم اشتباه نگیر. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
       'اگر ارائه آموزشی است، boardText را برای نکته یا تیتر همان صحنه پر کن و شخصیت را در حالت اشاره یا توضیح قرار بده. اگر طنز/گفت‌وگو است تخته را لازم نیست پر کنی. متن تخته حداکثر 90 نویسه و dialogue حداکثر 360 نویسه باشد.',
       'مختصات armTargets در بوم 800×600 باشند و فقط وقتی لازم است استفاده شوند؛ دست‌ها باید نزدیک بدن، طبیعی و متصل به شانه باشند. محیط و شخصیت‌ها در تمام صحنه‌ها ثابت می‌مانند؛ فقط حالت، حرکت و گفتار تغییر می‌کند.',
-      'duration هر صحنه بین 3 تا 10 ثانیه باشد. هیچ فیلد اضافه، شناسه ساختگی، کد Canvas، HTML، SVG، URL یا درخواست سرویس خارجی ننویس.',
+      'duration هر صحنه بین 3 تا 10 ثانیه باشد. ابتدا const story را با plan کامل بساز؛ سپس Canvas را مستقیماً از story.actors و story.environmentPrompt رسم کن و در انتها return story; اجرا کن. همین برنامه باید کد کامل Canvas 2D محیط و وسیله را روی ctx و canvas رسم کند؛ برای environment=custom تمام اشیای فیزیکی و وسیله را در لایه اصلی بکش. برای هر بازیگر دقیقاً یک‌بار placeSceneActor با شناسه actor-0، actor-1 و actor-2 مطابق ترتیب actors فراخوانی کن؛ پس از هر فراخوانی فقط قطعات واقعی‌ای را که باید جلوی همان بازیگر باشند روی ctx بکش و پس از اولین فراخوانی هیچ پس‌زمینه یا جزء عقب‌تری رسم نکن. انسان و حیوان را مستقیم نکش؛ موتور Character & Whiteboard آن‌ها را می‌سازد. مختصات بازیگرها در بوم 800×600 هستند؛ برای طراحی Canvas آن‌ها را به بوم 1000×1000 با x*1.25 و y*(1000/600) تبدیل کن. برای ماشین کابین و شیشه شفاف، بدنه و دو چرخ؛ برای موتورسیکلت دو چرخ، شاسی، زین و فرمان؛ برای دوچرخه فریم مثلثی، پره‌ها، زنجیر، رکاب و دو چرخ؛ برای اسکوتر برقی کفی، دو چرخ کوچک و دسته عمودی ترسیم کن. قطعات هر وسیله را با هم مخلوط نکن. برای محیط‌های preset نیز یک پیش‌نمایش Canvas از محیط رسم کن. همین کد برای رندر نهایی در sandbox دوباره اجرا می‌شود. هیچ HTML، SVG، URL، دسترسی شبکه یا سرویس خارجی ننویس.',
       'موضوع کاربر: '+prompt.slice(0,700)
     ].join('\n\n');
     // A previous playback timer must never advance into the replacement story.
@@ -2467,30 +2502,32 @@
     button.disabled=true;status.textContent='NAVI در حال نوشتن داستان تازه است؛ پس از تکمیل، صحنه‌های قبلی جایگزین می‌شوند...';
     try{
       const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-        body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+        body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
       let data;try{data=await response.json();}catch(_){throw new Error('پاسخ NAVI قابل خواندن نیست.');}
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
-      let plan=parseNaviAutoStoryPlan(data.reply);
+      const initialCanvasStory=await parseNaviAutoStoryPlan(data.reply);let plan=initialCanvasStory.plan;let sceneCode=initialCanvasStory.code;
       status.textContent='NAVI در حال بازبینی رابطه شخصیت‌ها با اشیا و اصلاح چیدمان است...';
       const reviewMessage=[
         'تو بازبین مستقل صحنه‌پردازی فیزیکی NAVI هستی. نقشه زیر را از نظر هندسه، تماس و انسجام فضایی بررسی کن و خودت نسخه اصلاح‌شده کامل را تولید کن.',
-        'فقط JSON معتبر با همان schema=nava.character.auto-story.v1 برگردان؛ هیچ توضیحی بیرون JSON ننویس.',
+        'ابتدا const story را بساز، سپس کد کامل Canvas 2D محیط و وسیله را روی ctx رسم کن؛ برای هر بازیگر دقیقاً یک‌بار placeSceneActor با شناسه actor-0، actor-1 و actor-2 مطابق ترتیب actors فراخوانی کن و فقط قطعات جلویی وسیله را پس از هر فراخوانی بکش. انسان و حیوان را مستقیم نکش. مختصات 800×600 را برای بوم 1000×1000 تبدیل کن. اگر هر صحنه pose=drive یا pose=ride دارد، environment حتماً custom باشد و کد باید همان مدل دقیق خودرو/موتورسیکلت/دوچرخه/اسکوتر را کامل رسم کند. در انتها return story; اجرا کن؛ JSON خام یا توضیح بیرون کد ننویس.',
         'هیچ شخصیت، شیء یا وسیله درخواستی را حذف یا با نمونه دیگری جایگزین نکن. نام، تعداد و نوع اشیا باید با درخواست کاربر منطبق بماند.',
         'برای هر شخصیت انسانی که با شیء تعامل دارد، interaction.target باید به شیء واقعی اشاره کند؛ relation و bodyAlignment باید با pose سازگار باشند. اگر شخص قرار است داخل وسیله، روی آن، پشت آن یا در حال استفاده از آن باشد، جایگاه بدن باید واقعاً در همان ناحیه هندسی قرار گیرد، نه بیرون و کنار آن.',
         'نقاط تماس دست‌ها باید روی اجزای قابل لمس همان شیء باشند؛ پاها و لگن باید روی تکیه‌گاه درست قرار گیرند. مختصات x/y بازیگر را با محل کابین یا زین تطبیق بده و هندسه وسیله را به همان نقطه منتقل کن؛ قرار دادن شخصیت در کنار وسیله مردود است. برای ride/drive نمای نیم‌رخ و حالت نشسته واقعی لازم است؛ راننده باید از داخل پنجره کابین دیده شود و سوار اسکوتر باید بالای زین باشد، نه کنار بدنه. نسبت اندازه، جهت، عمق و هم‌پوشانی لایه‌ها را کنترل کن. اجزای مهم شیء نباید بدن را بپوشانند و شخصیت نباید از شیء جدا دیده شود.',
-        'مختصات، مقیاس، جهت، contactPoints و armTargets را از هندسه همین صحنه دوباره محاسبه کن؛ برای هر pose=ride یا pose=drive حتماً profile را left یا right قرار بده و interaction.target، relation و bodyAlignment را کامل کن؛ از مختصات نمونه یا قانون ثابت برای نوع وسیله استفاده نکن.',
+        'مختصات، مقیاس، جهت، contactPoints و armTargets را از هندسه همین صحنه دوباره محاسبه کن؛ برای هر pose=ride یا pose=drive حتماً profile را left یا right قرار بده و interaction.target، relation و bodyAlignment را کامل کن؛ اگر هر صحنه رانندگی یا سواری دارد، environment حتماً custom باشد و environmentPrompt وسیله دقیق و اجزای آن را توصیف کند؛ از مختصات نمونه یا قانون ثابت برای نوع وسیله استفاده نکن.',
         'هر صحنه باید همان رابطه فیزیکی اصلی را حفظ کند. اگر نقشه فعلی از نظر فضایی غلط یا مبهم است، آن را اصلاح کن، نه اینکه صرفاً تأییدش کنی. vehicleType، timeOfDay و travelMotion را نیز حفظ و با نوع وسیله و کنش هر صحنه سازگار کن.',
         'درخواست اصلی: '+prompt.slice(0,700),
-        'نقشه اولیه برای بازبینی: '+JSON.stringify(plan)
+        'نقشه اولیه برای بازبینی به صورت شیء JavaScript: const initialStory = '+toNaviJsLiteral(plan)+';'
       ].join('\\n\\n');
       const reviewResponse=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-        body:JSON.stringify({message:reviewMessage,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+        body:JSON.stringify({message:reviewMessage,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
       let reviewData;try{reviewData=await reviewResponse.json();}catch(_){throw new Error('پاسخ بازبینی فضایی NAVI قابل خواندن نیست.');}
       if(!reviewResponse.ok||!reviewData?.success)throw new Error(String(reviewData?.error||reviewData?.diagnostic||'بازبینی فضایی NAVI ناموفق بود.').slice(0,260));
-      const reviewedPlan=parseNaviAutoStoryPlan(reviewData.reply);
+      const reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true);const reviewedPlan=reviewedCanvasStory.plan;
       if(!Array.isArray(reviewedPlan.actors)||reviewedPlan.actors.length!==plan.actors.length||!Array.isArray(reviewedPlan.scenes)||reviewedPlan.scenes.length!==plan.scenes.length)throw new Error('بازبینی NAVI تعداد شخصیت‌ها یا صحنه‌ها را ناخواسته تغییر داد.');
-      plan=reviewedPlan;
+      plan=reviewedPlan;sceneCode=reviewedCanvasStory.code;
+      const requiresVehicleEnvironment=plan.scenes.some(scene=>Array.isArray(scene.actors)&&scene.actors.some(actor=>['drive','ride'].includes(actor.pose)));
+      if(requiresVehicleEnvironment&&plan.environment!=='custom')throw new Error('برای رانندگی یا سواری، NAVI باید محیط custom و کد Canvas کامل وسیله را بسازد.');
       // Validate the reviewed physical relationship before rendering any scene.
       for(let actorIndex=0;actorIndex<plan.actors.length;actorIndex++){
         const actor=plan.actors[actorIndex];
@@ -2514,7 +2551,7 @@
         status.textContent='NAVI محیط اختصاصی را طراحی می‌کند؛ سپس شخصیت‌ها و داستان را می‌چیند...';
         const actorLayout=plan.actors.map((actor,index)=>{const interactionScene=plan.scenes.find(scene=>scene.actors?.some(item=>item.index===index&&(item.pose==='drive'||item.pose==='ride')));const interactionActor=interactionScene?.actors?.find(item=>item.index===index);return {...actor,id:'actor-'+index,pose:interactionActor?.pose||plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.pose,armTargets:interactionActor?.armTargets};});
         status.textContent='NAVI محیط و لایه‌های عمق را با یک هندسه مشترک طراحی می‌کند...';
-        const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt);
+        const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt,sceneCode);
         customEnvironmentCanvas=renderedEnvironment.scene;
         customForegroundCanvas=renderedEnvironment.foreground;
         try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');if(customForegroundCanvas)customForegroundData=customForegroundCanvas.toDataURL('image/png');}catch(_){throw new Error('محیط اختصاصی یا لایه عمق قابل ذخیره‌سازی نیست.');}
@@ -2667,6 +2704,15 @@
     }finally{button.disabled=false;}
   }
 
+  async function parseNaviStoryPlan(raw){
+    const source=extractNaviStoryCode(raw);
+    const probe=document.createElement('canvas');probe.width=32;probe.height=32;
+    const captured=await window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true});
+    const plan=captured?.result?.story;
+    if(!plan||typeof plan!=='object'||Array.isArray(plan)||plan.schema!=='nava.character.story-plan.v1')throw new Error('برنامه Canvas داستان تعاملی ساختار معتبری برنگرداند.');
+    return plan;
+  }
+
   async function generateStoryWithNavi(){
     const prompt=document.getElementById('storyPromptInput').value.trim();
     const status=document.getElementById('storySceneStatus');
@@ -2685,15 +2731,15 @@
     const poseRule='انسان: stand, walk, run, jump, sit, ride, drive, push, lie, sleep, wave. حیوان: stand, walk, run, jump.';
     const message=[
       'تو کارگردان صحنه‌های یک داستان برای استودیوی کاراکتر و تخته NAVI هستی.',
-      'فقط یک JSON معتبر و بدون Markdown یا توضیح بیرون JSON برگردان.',
-      'قالب دقیق: {"schema":"nava.character.story-plan.v1","scenes":[{"id":"scene-1","title":"...","duration":4,"actors":[{"id":1,"pose":"stand","mood":"focused","talking":false,"armTargets":{"left":{"x":300,"y":330},"right":{"x":420,"y":330}}}],"boardText":"..."}]}.',
+      'فقط کد JavaScript قابل اجرا برگردان؛ بدون Markdown، JSON خام یا توضیح بیرون کد. کد در sandbox ایزوله اجرا می‌شود و در پایان شیء داستان را return می‌کند.',
+      "الگوی JavaScript: return { schema: 'nava.character.story-plan.v1', scenes: [{ id: 'scene-1', title: '...', duration: 4, actors: [{ id: 1, pose: 'stand', mood: 'focused', talking: false, armTargets: { left: { x: 300, y: 330 }, right: { x: 420, y: 330 } } }], boardText: '...' }] };",
       'سه تا پنج صحنه به ترتیب داستان بساز. برای هر صحنه تمام شناسه‌های بازیگران فهرست‌شده را دقیقاً یک‌بار در actors بیاور؛ هیچ شناسه‌ای نساز، حذف یا عوض نکن.',
       'محیط، پس‌زمینه، جای پا، اندازه، لباس، چهره، جنسیت، گونه و هویت شخصیت‌ها قفل هستند و نباید تغییر کنند. فقط pose، mood، talking و در صورت نیاز armTargets تغییر می‌کنند.',
       'مختصات armTargets مختصات مطلق Canvas در محدوده x=0..800 و y=0..600 هستند. فقط برای انسان بنویس. هر دو دست را مشخص کن و حرکت را طبیعی، متصل به شانه و نزدیک ابزار مورد استفاده نگه دار؛ اگر حرکت دست لازم نیست armTargets را حذف کن.',
       'poseها فقط از این فهرست انتخاب شوند: '+poseRule,
       'مدت هر صحنه عددی بین 2 تا 10 ثانیه باشد. boardText کوتاه و اختیاری، حداکثر 120 نویسه باشد؛ اگر متن لازم نیست رشته خالی بده.',
-      'هیچ actor، حیوان، شیء، محیط یا تصویر تازه‌ای اضافه نکن. هیچ کد Canvas، HTML، SVG، URL یا درخواست سرویس خارجی ننویس.',
-      'بازیگران فعلی: '+JSON.stringify(cast),
+      'هیچ actor، حیوان، شیء، محیط یا تصویر تازه‌ای اضافه نکن. یک پیش‌نمایش Canvas 2D ساده از قاب داستان روی ctx رسم کن و سپس شیء داستان را return کن. از HTML، SVG، URL، شبکه یا سرویس خارجی استفاده نکن.',
+      'بازیگران فعلی به صورت JavaScript: const currentCast = '+toNaviJsLiteral(cast)+';',
       'شرح داستان کاربر: '+prompt.slice(0,700)
     ].join('\n\n');
     // Stop any old timeline before replacing its scene array.
@@ -2701,11 +2747,11 @@
     button.disabled=true;status.textContent='NAVI در حال ساخت داستان تازه روی شخصیت‌ها و محیط فعلی است...';
     try{
       const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-        body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
+        body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false})});
       let data;try{data=await response.json();}catch(_){throw new Error('پاسخ NAVI قابل خواندن نیست.');}
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را کارگردانی کند.').slice(0,360));
-      const plan=parseNaviStoryPlan(data.reply);
+      const plan=await parseNaviStoryPlan(data.reply);
       if(plan.schema!=='nava.character.story-plan.v1'||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('نقشه داستان باید سه تا پنج صحنه با schema معتبر داشته باشد.');
       const known=new Map(base.actors.map(actor=>[actor.id,actor]));
       const generated=[];

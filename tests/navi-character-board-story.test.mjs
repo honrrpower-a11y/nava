@@ -122,10 +122,10 @@ test('full-auto cooking stories have a dedicated visible kitchen environment pre
 });
 
 test('full-auto stories can request a locally rendered custom environment outside the preset list',()=>{
-  assert.ok(script.includes('async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='));
+  assert.ok(script.includes("async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='', codeOverride='')"));
   assert.ok(script.includes("plan.environment==='custom'"));
   assert.ok(script.includes("typeof plan.environmentPrompt!=='string'"));
-  assert.ok(script.includes('const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt)'));
+  assert.ok(script.includes('const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt,sceneCode)'));
   assert.ok(script.includes('customEnvironmentCanvas=renderedEnvironment.scene'));
   assert.ok(script.includes('customBackground:customEnvironmentData'));
   assert.ok(script.includes("state.scene='custom';state.sceneCanvas=customEnvironmentCanvas"));
@@ -140,7 +140,7 @@ test('NAVI vehicle geometry uses the same 1000×1000 raster coordinates as the s
   const body=script.slice(start,end);
   assert.ok(body.includes('const renderActorLayout=toRenderLayout(actorLayout)'));
   assert.ok(body.includes('x:point.x*1.25,y:point.y*(1000/600)'));
-  assert.ok(body.includes('JSON.stringify(renderActorLayout)'));
+  assert.ok(body.includes('toNaviJsLiteral(renderActorLayout)'));
   assert.ok(body.includes('بوم رندر داخلی دقیقاً 1000×1000 است'));
   assert.ok(body.includes('هیچ مختصات 800×600 را مستقیماً روی بوم داخلی به کار نبر'));
   assert.ok(body.includes('لگن روی سطح صندلی، پاها داخل کابین'));
@@ -271,4 +271,36 @@ test('vehicle-specific rider rigs distinguish bicycle pedalling and standing ele
   assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='bicycle'"));
   assert.ok(stageSource.includes('const pedal=t*9+a.phase'));
   assert.ok(stageSource.includes('vehicleRide?Math.sin(t*10+a.phase)*2.1'));
+});
+
+
+test('automatic NAVI stories use executable JavaScript and the isolated Canvas sandbox instead of JSON replies',()=>{
+  const start=script.indexOf('async function generateFullStoryWithNavi()');
+  const end=script.indexOf('async function generateStoryWithNavi()',start);
+  const auto=script.slice(start,end);
+  assert.ok(script.includes('function extractNaviStoryCode(raw)'));
+  assert.ok(script.includes('async function parseNaviAutoStoryPlan(raw,requireActorLayers=false)'));
+  assert.ok(script.includes('allowSparse:!requireActorLayers'),'the review pass must reject sparse or empty Canvas scene code');
+  assert.ok(script.includes('async function parseNaviStoryPlan(raw)'),'the legacy interactive storyboard must use the sandboxed JavaScript parser too');
+  assert.ok(script.includes('window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true})'),'story code must be executed in the isolated Canvas sandbox');
+  assert.ok(auto.includes('canvasCode:true'),'NAVI must return executable code for automatic stories');
+  assert.ok(auto.includes('await parseNaviAutoStoryPlan(data.reply)'));
+  assert.ok(auto.includes('await parseNaviAutoStoryPlan(reviewData.reply,true)'));
+  assert.ok(auto.includes('sceneCode=reviewedCanvasStory.code'));
+  assert.ok(auto.includes('renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt,sceneCode)'),'the exact NAVI Canvas program must be reused for final scene rendering');
+  assert.ok(auto.includes('toNaviJsLiteral(plan)'),'the spatial review must receive JavaScript data, not a JSON response contract');
+  assert.ok(auto.includes('کد کامل Canvas 2D محیط و وسیله'));
+  assert.ok(script.includes('captureResult:true'),'story code must be executed in the isolated sandbox to collect its return value');
+  assert.ok(script.includes('captureResult:true,actorLayering:true'),'custom scene code must capture actor layer placements before final rendering');
+  const renderStart=script.indexOf('async function renderNaviEnvironment('),renderEnd=script.indexOf('async function generateUserScene(',renderStart);
+  const renderBody=script.slice(renderStart,renderEnd);
+  assert.ok(renderBody.includes("let code=String(codeOverride||'').trim()"));
+  assert.ok(renderBody.includes('if(!code){'),'the original Canvas program must be reused instead of requesting a second generated scene');
+  assert.ok(renderBody.includes('const actorBox=(actor,width,height)=>'),'sandbox actor occlusion boxes must follow NAVI actor coordinates');
+  assert.ok(renderBody.includes('box:actorBox(actor,230,450)'));
+  assert.ok(sandboxSource.includes('sanitizeStoryResult'),'returned story data must be bounded and sanitized in the worker');
+  assert.ok(sandboxSource.includes('captureResult:event.data.captureResult'));
+  assert.ok(sandboxSource.includes('frame.setAttribute(\'sandbox\',\'allow-scripts\')'));
+  assert.ok(sandboxSource.includes('connect-src \'none\''));
+  assert.ok(sandboxSource.includes('worker.terminate()'));
 });
