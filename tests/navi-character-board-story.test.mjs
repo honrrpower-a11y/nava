@@ -122,7 +122,7 @@ test('full-auto cooking stories have a dedicated visible kitchen environment pre
 });
 
 test('full-auto stories can request a locally rendered custom environment outside the preset list',()=>{
-  assert.ok(script.includes('async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='', codeOverride=''));
+  assert.ok(script.includes("async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='', codeOverride='')"));
   assert.ok(script.includes("plan.environment==='custom'"));
   assert.ok(script.includes("typeof plan.environmentPrompt!=='string'"));
   assert.ok(script.includes('const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt,sceneCode)'));
