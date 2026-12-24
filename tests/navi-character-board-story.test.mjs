@@ -181,3 +181,26 @@ test('custom environment generation reuses the existing Canvas sandbox and exclu
   assert.ok(body.includes('isolatedContext:true,history:[],saveToMemory:false'));
   assert.ok(body.includes('scene.width=800;scene.height=600'));
 });
+
+test('auto-story environment resolver never substitutes studio for a specifically requested unlisted place',()=>{
+  const start=script.indexOf('function resolveAutoStoryEnvironment(');
+  const end=script.indexOf('async function generateFullStoryWithNavi(',start);
+  assert.ok(start>=0&&end>start,'deterministic environment resolver must exist');
+  const resolve=new Function(script.slice(start,end)+';return resolveAutoStoryEnvironment;')();
+  assert.deepEqual(resolve({environment:'studio'},'دو فضانورد در ایستگاه فضایی'),{environment:'custom',prompt:'دو فضانورد در ایستگاه فضایی'});
+  assert.deepEqual(resolve({environment:'studio'},'دو آشپز در آشپزخانه'),{environment:'kitchen',prompt:''});
+  assert.deepEqual(resolve({environment:'studio'},'ارائه فواید کوهنوردی کنار تخته'),{environment:'mountain',prompt:''});
+  assert.deepEqual(resolve({environment:'custom',environmentPrompt:'ایستگاه فضایی با پنل‌های خورشیدی'},'فضانوردان'),{environment:'custom',prompt:'ایستگاه فضایی با پنل‌های خورشیدی'});
+  assert.deepEqual(resolve({environment:'studio'},'دو نفر در حال گفت‌وگو'),{environment:'studio',prompt:''});
+});
+
+test('auto mode hides the legacy default presenter and immediately displays the first generated scene',()=>{
+  assert.ok(script.includes("!document.getElementById('characterLabApp').classList.contains('mode-auto')"),'legacy demo presenter must not leak into automatic mode');
+  assert.ok(script.includes('if(generated.length)showStoryScene(0);'),'first generated scene must be applied immediately');
+  const start=script.indexOf('async function generateFullStoryWithNavi(');
+  const end=script.indexOf('async function generateStoryWithNavi(',start);
+  const body=script.slice(start,end);
+  assert.ok(body.includes("profile:'front'"),'auto-created humans must face the camera');
+  assert.ok(body.includes('resolvedEnvironment=resolveAutoStoryEnvironment(plan,prompt)'));
+  assert.ok(body.includes("plan.environment==='custom'"));
+});
