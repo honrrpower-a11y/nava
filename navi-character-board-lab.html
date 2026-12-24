@@ -1722,6 +1722,7 @@
         ?{...copy,x:value.x*1.25,y:value.y*(1000/600)}:copy;
     };
     const renderActorLayout=toRenderLayout(actorLayout);
+    // Keep actor seats and generated vehicle geometry aligned after the 1000×1000 raster is fitted to the 800×600 stage.
     const humanTypes=new Set(['human','child','doctor','mechanic','chef','athlete','woman','older']);
     const animalEntities=actorLayout.filter(actor=>!humanTypes.has(actor.type)).map(actor=>({id:actor.id,species:actor.type,box:{x:0,y:0,width:1000,height:1000},bodyColor:actor.bodyColor||'#b77943',accentColor:actor.accentColor||'#f5e7c8',pose:actor.pose||'stand',facing:actor.profile||'right'}));
     const humanEntities=actorLayout.filter(actor=>humanTypes.has(actor.type)).map(actor=>({id:actor.id,actor:{...actor,pose:actor.pose||'stand',x:250,y:440,scale:1.65,phase:0,actionStarted:0},box:{x:0,y:0,width:1000,height:1000}}));
