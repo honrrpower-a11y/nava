@@ -364,6 +364,10 @@ function drawHuman(ctx,rig,motion,t,drift=0){
 
 function vehicleKind(entity){
  const text=String([entity?.name,entity?.kind,entity?.visualDescription,entity?.spatial?.placement].filter(Boolean).join(' ')).normalize('NFKC').toLowerCase();
+ if(/ماشین|خودرو|اتومبیل/.test(text))return 'car';
+ if(/موتورسیکلت|موتور/.test(text))return 'motorcycle';
+ if(/دوچرخه/.test(text))return 'bicycle';
+ if(/اسکوتر/.test(text))return 'scooter';
  if(/\b(car|automobile|vehicle|sedan|ماشین|خودرو|اتومبیل)\b/.test(text))return 'car';
  if(/\b(motorcycle|motorbike|موتورسیکلت|موتور)\b/.test(text))return 'motorcycle';
  if(/\b(bicycle|bike|دوچرخه)\b/.test(text))return 'bicycle';
