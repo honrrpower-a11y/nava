@@ -272,3 +272,24 @@ test('vehicle-specific rider rigs distinguish bicycle pedalling and standing ele
   assert.ok(stageSource.includes('const pedal=t*9+a.phase'));
   assert.ok(stageSource.includes('vehicleRide?Math.sin(t*10+a.phase)*2.1'));
 });
+
+
+test('automatic NAVI stories use executable JavaScript and the isolated Canvas sandbox instead of JSON replies',()=>{
+  const start=script.indexOf('async function generateFullStoryWithNavi()');
+  const end=script.indexOf('async function generateStoryWithNavi()',start);
+  const auto=script.slice(start,end);
+  assert.ok(script.includes('function extractNaviStoryCode(raw)'));
+  assert.ok(script.includes('async function parseNaviAutoStoryPlan(raw)'));
+  assert.ok(!script.includes('function parseNaviStoryPlan(raw)'),'the JSON story parser must be removed');
+  assert.ok(auto.includes('canvasCode:true'),'NAVI must return executable code for automatic stories');
+  assert.ok(auto.includes('await parseNaviAutoStoryPlan(data.reply)'));
+  assert.ok(auto.includes('await parseNaviAutoStoryPlan(reviewData.reply)'));
+  assert.ok(auto.includes('toNaviJsLiteral(plan)'),'the spatial review must receive JavaScript data, not a JSON response contract');
+  assert.ok(auto.includes('کد مستقیم Canvas 2D توسط NAVI'));
+  assert.ok(script.includes('captureResult:true'),'story code must be executed in the isolated sandbox to collect its return value');
+  assert.ok(sandboxSource.includes('sanitizeStoryResult'),'returned story data must be bounded and sanitized in the worker');
+  assert.ok(sandboxSource.includes('captureResult:event.data.captureResult'));
+  assert.ok(sandboxSource.includes('frame.setAttribute(\'sandbox\',\'allow-scripts\')'));
+  assert.ok(sandboxSource.includes('connect-src \'none\''));
+  assert.ok(sandboxSource.includes('worker.terminate()'));
+});
