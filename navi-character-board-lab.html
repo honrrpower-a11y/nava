@@ -1735,7 +1735,7 @@
     const message=[
       'تو طراح لایه پیش‌زمینه و عمق یک صحنه Canvas هستی. پس‌زمینه کامل و شخصیت‌های متحرک قبلاً جداگانه ساخته شده‌اند. اکنون فقط یک لایه شفاف 800×600 بساز که در ترکیب نهایی پس از شخصیت‌ها قرار می‌گیرد.',
       'فقط قطعات واقعی وسیله را بکش که از نظر عمق باید جلوی بخش پایینی بدن راننده یا سوارکار قرار بگیرند: پنل بیرونی در و لبه پایین پنجره خودرو، قاب پنجره و ستون‌ها، گلگیر یا بدنه جلویی؛ برای اسکوتر فقط قاب و پنل جلویی یا رکاب در صورت نیاز. تمام این قطعات باید دقیقاً با همان وسیله و مختصات نسخه پس‌زمینه منطبق باشند.',
-      'پنجره کابین را شفاف رها کن تا سر و شانه راننده از داخل آن دیده شود؛ صورت، سر و شانه‌های راننده را نپوشان. پنل در باید پایین‌تنه را از دید بپوشاند تا راننده داخل کابین خوانده شود. در اسکوتر، لبه‌های جلویی وسیله می‌توانند جلوی بخشی از پاها قرار گیرند، اما لگن باید روی زین و بالاتنه آشکار باشد.',
+      'پس از ترسیم اجزای محیط، برای هر شناسه actorLayout دقیقاً یک بار placeSceneActor(id) را فراخوانی کن. این کار لایه شفاف جلوی همان شخصیت را فعال می‌کند؛ سپس قطعات جلویی وسیله را روی ctx رسم کن. شناسه‌ها: '+actorLayout.map(actor=>actor.id).join('، ')+'. پنجره کابین را شفاف رها کن تا سر و شانه راننده از داخل آن دیده شود؛ صورت، سر و شانه‌های راننده را نپوشان. پنل در باید پایین‌تنه را از دید بپوشاند تا راننده داخل کابین خوانده شود. در اسکوتر، لبه‌های جلویی وسیله می‌توانند جلوی بخشی از پاها قرار گیرند، اما لگن باید روی زین و بالاتنه آشکار باشد.',
       'تمام پیکسل‌های خارج از قطعات پیش‌زمینه باید کاملاً شفاف بمانند. هیچ آسمان، زمین، دیوار، پس‌زمینه، سایه کلی، شیشه مات، بدنه کامل خودرو، شخصیت، انسان، حیوان، نوشته یا لوگو نکش. هیچ پس‌زمینه رنگی یا مستطیل مات ایجاد نکن. این یک لایه alpha شفاف است، نه تصویر کامل صحنه.',
       'مختصات، مقیاس، جهت، مدل وسیله و محل شخصیت را فقط از actorLayout و شرح محیط دریافت کن؛ هندسه را با نسخه پس‌زمینه هم‌تراز کن. از مختصات یا قالب ثابت موضوعی استفاده نکن.',
       'از window، document، SVG، شبکه یا منابع خارجی استفاده نکن. فقط JavaScript مستقیم Canvas 2D برگردان؛ ctx و canvas آماده‌اند.',
@@ -1752,7 +1752,10 @@
     code=code.replace(/^\\uFEFF/,'').replace(/^\\x60{3}(?:javascript|js)?\\s*/i,'').replace(/\\s*\\x60{3}$/,'').trim();
     if(!code||code.length>28000||/^\\s*\\{/.test(code))throw new Error('NAVI کد Canvas لایه جلویی معتبر تحویل نداد.');
     const scene=document.createElement('canvas');scene.width=800;scene.height=600;
-    await window.NavaCanvasCodeSandbox.render(code,scene);
+    const humanTypes=new Set(['human','child','doctor','mechanic','chef','athlete','woman','older']);
+    const animalEntities=actorLayout.filter(actor=>!humanTypes.has(actor.type)).map(actor=>({id:actor.id,species:actor.type,box:{x:0,y:0,width:1000,height:1000},bodyColor:actor.bodyColor||'#b77943',accentColor:actor.accentColor||'#f5e7c8',pose:actor.pose||'stand',facing:actor.profile||'right'}));
+    const humanEntities=actorLayout.filter(actor=>humanTypes.has(actor.type)).map(actor=>({id:actor.id,actor:{...actor,x:250,y:440,scale:1.65,phase:0,actionStarted:0},box:{x:0,y:0,width:1000,height:1000}}));
+    await window.NavaCanvasCodeSandbox.render(code,scene,{actorLayering:true,humanEntities,animalEntities,outputLayer:'foreground',allowSparse:true});
     const pixels=scene.getContext('2d').getImageData(0,0,scene.width,scene.height).data;
     let visible=0,sampled=0;
     for(let i=3;i<pixels.length;i+=4*16){sampled++;if(pixels[i]>8)visible++;}
@@ -2444,7 +2447,7 @@
         const hasVehicleInteraction=plan.scenes.some(scene=>scene.actors.some(item=>item.pose==='drive'||item.pose==='ride'));
         if(hasVehicleInteraction){
           status.textContent='NAVI لایه جلویی وسیله را می‌سازد تا راننده داخل کابین و سوارکار روی وسیله دیده شود...';
-          const foregroundLayout=plan.actors.map((actor,index)=>({label:actor.label,role:actor.role,type:actor.type,x:actor.x,y:actor.y,profile:actor.profile,scale:actor.scale,interaction:actor.interaction||null,pose:plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.pose,armTargets:plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.armTargets}));
+          const foregroundLayout=plan.actors.map((actor,index)=>{const interactionScene=plan.scenes.find(scene=>scene.actors?.some(item=>item.index===index&&(item.pose==='drive'||item.pose==='ride')));const interactionActor=interactionScene?.actors?.find(item=>item.index===index);return {...actor,id:'actor-'+index,pose:interactionActor?.pose||plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.pose,armTargets:interactionActor?.armTargets};});
           customForegroundCanvas=await renderNaviVehicleForeground(plan.environmentPrompt,token,foregroundLayout,prompt);
           try{customForegroundData=customForegroundCanvas.toDataURL('image/png');}catch(_){throw new Error('لایه جلویی وسیله قابل ذخیره‌سازی نیست.');}
         }
