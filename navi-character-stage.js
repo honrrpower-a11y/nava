@@ -341,6 +341,49 @@
    // Character label.
    if(showLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';}
   }
+ function drawSpeechBubble(ctx,a){
+  const text=String(a.speechText||'').trim();
+  if(!text)return;
+  const s=a.scale||1,h=(a.height||1)*s,w=(a.weight||1)*s;
+  const floor=a.y??(ctx.canvas.height-105),seated=a.pose==='sit',groundSeat=seated&&a.seat==='ground';
+  const lying=a.pose==='lie'||a.pose==='sleep';
+  const head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
+  const leg=57*h,torso=78*h;
+  const hip=seated?floor-(groundSeat?12:32)*h:floor-leg;
+  const shoulder=hip-torso,headY=shoulder-head-8;
+  const targetY=lying?floor-head*1.5:headY-head*1.13;
+  const maxWidth=248,padding=12,font='bold 13px Tahoma',lineHeight=18,maxLines=3;
+  ctx.save();
+  ctx.font=font;
+  ctx.direction='rtl';
+  const words=text.replace(/\\s+/g,' ').split(' ');
+  const lines=[];let line='';
+  for(const word of words){
+   const candidate=line?line+' '+word:word;
+   if(ctx.measureText(candidate).width>maxWidth-padding*2&&line){lines.push(line);line=word;}
+   else line=candidate;
+  }
+  if(line)lines.push(line);
+  if(lines.length>maxLines){
+   lines.length=maxLines;
+   let last=lines[maxLines-1];
+   while(last&&ctx.measureText(last+'…').width>maxWidth-padding*2)last=last.slice(0,-1);
+   lines[maxLines-1]=last.replace(/[،؛,.\\s]+$/,'')+'…';
+  }
+  const contentWidth=Math.max(92,...lines.map(value=>ctx.measureText(value).width));
+  const width=Math.min(maxWidth,contentWidth+padding*2),height=lines.length*lineHeight+padding*2;
+  const left=Math.max(8,Math.min(ctx.canvas.width-width-8,a.x-width/2));
+  const top=Math.max(8,targetY-height-17);
+  const tailX=Math.max(left+18,Math.min(left+width-18,a.x));
+  ctx.shadowColor='rgba(15,23,42,.22)';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
+  rounded(left,top,width,height,12,'rgba(255,255,255,.97)','#0f766e');
+  ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.fillStyle='#0f172a';ctx.font=font;ctx.textAlign='right';ctx.textBaseline='middle';ctx.direction='rtl';
+  lines.forEach((value,index)=>ctx.fillText(value,left+width-padding,top+padding+lineHeight*(index+.5),width-padding*2));
+  ctx.beginPath();ctx.moveTo(tailX-7,top+height-2);ctx.lineTo(tailX+7,top+height-2);ctx.lineTo(a.x,targetY);ctx.closePath();
+  ctx.fillStyle='rgba(255,255,255,.97)';ctx.fill();ctx.strokeStyle='#0f766e';ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+ }
  function create(canvas){
   const ctx=canvas.getContext('2d');
   if(!ctx) throw new Error('Canvas 2D در دسترس نیست.');
@@ -380,7 +423,7 @@
    const a=actors.find(x=>x.id===Number(id)); if(!a||!patch||typeof patch!=='object')return false;
    const action=patch.action??patch.pose;
    if(typeof action==='string'&&action){a.pose=action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking','speechText']) if(patch[k]!==undefined)a[k]=patch[k];
    if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
    if(patch.character&&typeof patch.character==='object')a.character={...(a.character||{}),...cloneState(patch.character)};
    return true;
@@ -439,7 +482,11 @@
     const moving=a.pose==='walk'||a.pose==='run', rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
     const original=a.x; if(moving)a.x=original+travel;
-    if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(a.speed||0)*6;drawAnimal(a,t);}else drawStageHuman(ctx,a,t);
+    if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(a.speed||0)*6;drawAnimal(a,t);}else {
+     const hasBubble=!!(a.talking&&a.speechText);
+     drawStageHuman(ctx,a,t,!hasBubble);
+     if(hasBubble)drawSpeechBubble(ctx,a);
+    }
     a.x=original;
    }
   }
