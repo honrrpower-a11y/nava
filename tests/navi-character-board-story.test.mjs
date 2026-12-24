@@ -309,3 +309,25 @@ test('custom story environments clear previous studio and legacy presenter pixel
   assert.ok(body.includes('ctx.drawImage(state.sceneCanvas, 0, 0, canvas.width, canvas.height)'));
   assert.ok(!body.includes('drawHuman('),'the background renderer must not bake the legacy demo presenter into custom environments');
 });
+
+
+test('automatic stories can draw every animal species supported by the stage renderer',()=>{
+  const species=['dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'];
+  const allowedStart=script.indexOf('const allowedTypes=');
+  const allowedEnd=script.indexOf(';',allowedStart);
+  assert.ok(allowedStart>=0&&allowedEnd>allowedStart,'automatic story must declare allowed actor types');
+  const allowedTypes=script.slice(allowedStart,allowedEnd);
+  const autoAnimalStart=script.indexOf('const isAnimal=');
+  const autoAnimalEnd=script.indexOf(';',autoAnimalStart);
+  const autoAnimal=script.slice(autoAnimalStart,autoAnimalEnd);
+  const sceneAnimalStart=script.indexOf('animal=',script.indexOf('async function generateFullStoryWithNavi('));
+  const sceneAnimalEnd=script.indexOf(';',sceneAnimalStart);
+  const sceneAnimal=script.slice(sceneAnimalStart,sceneAnimalEnd);
+  for(const type of species){
+    assert.ok(allowedTypes.includes("'"+type+"'"),'NAVI auto-story prompt must allow '+type);
+    assert.ok(autoAnimal.includes("'"+type+"'"),'appearance validation must recognize '+type+' as an animal');
+    assert.ok(sceneAnimal.includes("'"+type+"'"),'scene pose validation must use animal poses for '+type);
+    assert.ok(stageSource.includes(type+':{kind:\'animal\''),'stage renderer must provide a distinct '+type+' preset');
+  }
+  assert.ok(script.includes('برای حیوانات، گونه دقیق را'),'NAVI must be instructed to preserve the requested animal species');
+});
