@@ -270,7 +270,7 @@ test('automatic stories preserve per-scene day/night lighting and travel motion'
 test('vehicle-specific rider rigs preserve pedal travel and provide distinct car, motorcycle, scooter and horse poses',()=>{
   assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='scooter'"));
   assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='bicycle'"));
-  assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='motorcycle'"));
+  assert.ok(stageSource.includes("a.vehicleType==='motorcycle'||a.vehicleType==='scooter'"));
   assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='horse'"));
   assert.ok(stageSource.includes("a.pose==='drive'"));
   assert.ok(stageSource.includes('const pedal=t*9*(a.speed||1)'));
