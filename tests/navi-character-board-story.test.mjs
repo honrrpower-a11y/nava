@@ -140,7 +140,7 @@ test('NAVI vehicle geometry uses the same 1000×1000 raster coordinates as the s
   const body=script.slice(start,end);
   assert.ok(body.includes('const renderActorLayout=toRenderLayout(actorLayout)'));
   assert.ok(body.includes('x:point.x*1.25,y:point.y*(1000/600)'));
-  assert.ok(body.includes('JSON.stringify(renderActorLayout)'));
+  assert.ok(body.includes('toNaviJsLiteral(renderActorLayout)'));
   assert.ok(body.includes('بوم رندر داخلی دقیقاً 1000×1000 است'));
   assert.ok(body.includes('هیچ مختصات 800×600 را مستقیماً روی بوم داخلی به کار نبر'));
   assert.ok(body.includes('لگن روی سطح صندلی، پاها داخل کابین'));
