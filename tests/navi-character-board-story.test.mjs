@@ -341,15 +341,26 @@ test('automatic story accepts flight for birds and gives animals a balanced rela
 });
 
 
-test('automatic story supports mounted riding, driving and pushing as distinct human actions',()=>{
+test('automatic story supports riding, driving, wheelbarrows and four-wheel produce carts as distinct actions',()=>{
   assert.ok(html.includes("['stand','walk','run','jump','sit','ride','drive','push','lie','sleep','wave']"));
   assert.ok(html.includes("const poseRule='انسان: stand, walk, run, jump, sit, ride, drive, push"));
   assert.ok(html.includes('pose=ride'));
   assert.ok(html.includes('pose=drive'));
   assert.ok(html.includes('pose=push'));
-  assert.ok(html.includes('فرغون باید سینی، یک چرخ جلو و دو دسته عقب متصل داشته باشد'));
-  assert.ok(html.includes('چهارچرخ/ATV باید چهار چرخ مستقل'));
-  assert.ok(html.includes('فرغون|چرخ\\s*فرغون|چرخ.?دستی|چهارچرخ'));
+  assert.ok(html.includes('گاری میوه‌فروشی'));
+  assert.ok(html.includes('دقیقاً چهار چرخ مستقل زیر کفی'));
+  assert.ok(html.includes('فرغون جداگانه فقط یک چرخ جلو'));
+  assert.ok(!html.includes('چهارچرخ/ATV'));
+  assert.ok(!html.includes('quad\\s*bike'));
+  const start=html.indexOf('function promptNeedsCustomSceneProps(');
+  const end=html.indexOf('function parseVehicleSpecs(',start);
+  const detect=new Function(html.slice(start,end)+';return promptNeedsCustomSceneProps;')();
+  assert.equal(detect('فروشنده چرخ میوه‌فروشی را هل می‌دهد'),true);
+  assert.equal(detect('مردی گاری چهارچرخ میوه می‌فروشد'),true);
+  assert.equal(detect('فروشنده چرخ دستی میوه‌فروشی دارد'),true);
+  assert.equal(detect('مردی فرغون را هل می‌دهد'),true);
+  assert.equal(detect('مردی موتور چهارچرخ ATV می‌راند'),false);
+  assert.equal(detect('یک کشاورز در مزرعه'),false);
 });
 test('human stage renderer gives riders and drivers a seated posture and pushers a walking gait',()=>{
   assert.ok(stageSource.includes("a.pose==='sit'||a.pose==='ride'||a.pose==='drive'"));
