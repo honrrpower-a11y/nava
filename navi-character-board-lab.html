@@ -2177,33 +2177,33 @@
 
   function resolveAutoStoryEnvironment(plan,userPrompt){
     const text=String(userPrompt||'').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک');
-    const locationMatch=text.match(/(?:^|\\s)(?:در|داخل|توی|روی|کنار|جلوی|پشت|میان|وسط)\\s+(?!(?:حال|حین|حالِ|فرایند|فرآیند|مورد|موضوع)\\b)(?:(?:یک|یه)\\s+)?([\\u0600-\\u06FFa-z0-9-]+)/i)
-      ||text.match(/\\b(?:in|inside|at|on|near|beside)\\s+(?:(?:a|an|the)\\s+)?([a-z][a-z0-9-]*)/i);
+    const locationMatch=text.match(/(?:^|\s)(?:در|داخل|توی|روی|کنار|جلوی|پشت|میان|وسط)\s+(?!(?:حال|حین|حالِ|فرایند|فرآیند|مورد|موضوع)\b)(?:(?:یک|یه)\s+)?([\u0600-\u06FFa-z0-9-]+)/i)
+      ||text.match(/\b(?:in|inside|at|on|near|beside)\s+(?:(?:a|an|the)\s+)?([a-z][a-z0-9-]*)/i);
     const place=locationMatch?locationMatch[1]:'';
     const placePresets=[
-      ['kitchen',/(آشپزخانه|\\bkitchen\\b)/],
-      ['farm',/(مزرعه|\\bfarm\\b)/],
-      ['mountain',/(کوهستان|کوه|\\bmountain\\b)/],
-      ['forest',/(جنگل|\\bforest\\b)/],
-      ['park',/(پارک|\\bpark\\b|\\bplayground\\b)/],
-      ['meadow',/(چمنزار|چمن‌زار|دشت|\\bmeadow\\b)/],
-      ['mechanic',/(تعمیرگاه|\\bgarage\\b|\\bworkshop\\b)/],
-      ['street',/(خیابان|جاده|\\bstreet\\b|\\broad\\b)/],
-      ['alley',/(کوچه|\\balley\\b)/],
-      ['clinic',/(درمانگاه|مطب|کلینیک|\\bclinic\\b|\\bhospital\\b)/],
-      ['classroom',/(کلاس|مدرسه|\\bclassroom\\b|\\bschool\\b)/],
-      ['studio',/(استودیو|\\bstudio\\b)/]
+      ['kitchen',/(آشپزخانه|\bkitchen\b)/],
+      ['farm',/(مزرعه|\bfarm\b)/],
+      ['mountain',/(کوهستان|کوه|\bmountain\b)/],
+      ['forest',/(جنگل|\bforest\b)/],
+      ['park',/(پارک|\bpark\b|\bplayground\b)/],
+      ['meadow',/(چمنزار|چمن‌زار|دشت|\bmeadow\b)/],
+      ['mechanic',/(تعمیرگاه|\bgarage\b|\bworkshop\b)/],
+      ['street',/(خیابان|جاده|\bstreet\b|\broad\b)/],
+      ['alley',/(کوچه|\balley\b)/],
+      ['clinic',/(درمانگاه|مطب|کلینیک|\bclinic\b|\bhospital\b)/],
+      ['classroom',/(کلاس|مدرسه|\bclassroom\b|\bschool\b)/],
+      ['studio',/(استودیو|\bstudio\b)/]
     ];
     if(place){
       const matchedPlace=placePresets.find(([,pattern])=>pattern.test(place));
       if(matchedPlace)return {environment:matchedPlace[0],prompt:''};
-      if(!/(تخته|دوربین|مخاطب|شخصیت|بازیگر|پنل|لبه|کنارِ|\\bboard\\b|\\bcamera\\b)/i.test(place))
+      if(!/(تخته|دوربین|مخاطب|شخصیت|بازیگر|پنل|لبه|کنارِ|\bboard\b|\bcamera\b)/i.test(place))
         return {environment:'custom',prompt:String(userPrompt||'').slice(0,700)};
     }
     const activityPresets=[
-      ['kitchen',/(آشپزی|پخت(?:ن)?|\\bcooking\\b)/],
-      ['farm',/(کشاورز|کشاورزی|\\bfarmer\\b)/],
-      ['mountain',/(کوهنوردی|\\bhiking\\b)/]
+      ['kitchen',/(آشپزی|پخت(?:ن)?|\bcooking\b)/],
+      ['farm',/(کشاورز|کشاورزی|\bfarmer\b)/],
+      ['mountain',/(کوهنوردی|\bhiking\b)/]
     ];
     const activity=activityPresets.find(([,pattern])=>pattern.test(text));
     if(activity)return {environment:activity[0],prompt:''};
