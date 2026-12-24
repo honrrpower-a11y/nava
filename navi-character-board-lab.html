@@ -566,6 +566,15 @@
           <option value="sit">نشستن</option>
           <option value="lie">دراز کشیدن</option>
           <option value="sleep">خوابیدن</option>
+          <option value="drive">رانندگی</option>
+          <option value="ride">راندن وسیله</option>
+        </select>
+        <select id="actorVehicle" aria-label="وسیله نقلیه" onchange="syncSelectedActorControls()">
+          <option value="">بدون وسیله</option>
+          <option value="car">خودرو</option>
+          <option value="motorcycle">موتورسیکلت</option>
+          <option value="bicycle">دوچرخه</option>
+          <option value="scooter">اسکوتر</option>
         </select>
       </div>
       <div class="grid2">
@@ -702,6 +711,7 @@
 <script src="canvas-human-character.js"></script>
 <script src="canvas-animal-figure.js"></script>
 <script src="canvas-code-sandbox.js"></script>
+<script src="navi-vehicle-renderer.js"></script>
 <script src="navi-character-stage.js"></script>
 <script>
   const API = "https://nava-music-api.honrrpower.workers.dev/navi-chat";
@@ -743,7 +753,7 @@
       height:Number(value('actorHeight'))/100,scale:Number(value('actorScale'))/100,weight:Number(value('actorWeight'))/100,
       mood:value('actorMood'),hairStyle:value('actorHairStyle'),hairColor:value('actorHairColor'),skinColor:value('actorSkinColor'),
       shirtColor:value('actorShirtColor'),pantsColor:value('actorPantsColor'),eyeStyle:value('actorEyeStyle'),
-      glasses:value('actorGlasses')!=='none',hat:value('actorHat')!=='none',hatStyle:value('actorHat'),stethoscope:value('actorStethoscope')==='on'
+      glasses:value('actorGlasses')!=='none',hat:value('actorHat')!=='none',hatStyle:value('actorHat'),stethoscope:value('actorStethoscope')==='on',vehicleType:value('actorVehicle')||null
     });
     document.getElementById('actorHeightValue').textContent=value('actorHeight')+'٪';
     document.getElementById('actorWeightValue').textContent=value('actorWeight')+'٪';
@@ -753,7 +763,7 @@
     const id=document.getElementById('actorSelect').value;if(!id)return;
     const actor=characterStage.list().find(a=>String(a.id)===String(id)&&a.kind!=='animal');if(!actor)return;
     const set=(key,v)=>{const el=document.getElementById(key);if(el&&v!==undefined&&v!==null)el.value=v;};
-    set('actorProfile',actor.profile||'front');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
+    set('actorProfile',actor.profile||'front');set('actorVehicle',actor.vehicleType||'');set('actorPosition',Math.round(actor.x||485));set('actorVertical',Math.round(actor.y||495));set('actorLocation',actor.location||'custom');
     set('actorHeight',Math.round((actor.height||1)*100));set('actorWeight',Math.round((actor.weight||1)*100));set('actorScale',Math.round((actor.scale||1)*100));
     set('actorMood',actor.mood||'neutral');set('actorHairStyle',actor.hairStyle||'short');
     set('actorHairColor',actor.hairColor||'#292524');set('actorSkinColor',actor.skinColor||'#e8b99a');
@@ -813,7 +823,19 @@
     document.getElementById(id).addEventListener('input',syncSelectedAnimalControls);
     document.getElementById(id).addEventListener('change',syncSelectedAnimalControls);
   });
-  function applyStageActorAction(){const id=document.getElementById('actorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('actorAction').value,character:{seat:'ground'}});}
+  function applyStageActorAction(){
+    const id=document.getElementById('actorSelect').value;if(!id)return;
+    const action=document.getElementById('actorAction').value,vehicleType=document.getElementById('actorVehicle').value||null;
+    if((action==='drive'||action==='ride')&&!vehicleType){
+      document.getElementById('statusBar').textContent='برای رانندگی یا راندن، ابتدا وسیله نقلیه را انتخاب کن.';
+      return;
+    }
+    const correctAction=vehicleType==='car'?'drive':(vehicleType?'ride':action);
+    characterStage.update(id,{action:correctAction,vehicleType,character:{seat:vehicleType?'vehicle':'ground'}});
+    document.getElementById('statusBar').textContent=vehicleType
+      ?'وسیله و کاراکتر به‌صورت یک ترکیب متحرک تنظیم شدند.'
+      :'حرکت کاراکتر اجرا شد.';
+  }
   function applyAnimalActorAction(){const id=document.getElementById('animalActorSelect').value;if(id)characterStage.update(id,{action:document.getElementById('animalAction').value});}
   function removeStageActor(){const id=document.getElementById('actorSelect').value;if(!id)return;characterStage.remove(id);refreshStageActorSelect();loadSelectedActorControls();}
   function removeSelectedAnimal(){const id=document.getElementById('animalActorSelect').value;if(!id)return;characterStage.remove(id);refreshAnimalActorSelect();loadSelectedAnimalControls();}
@@ -3014,7 +3036,7 @@
       if(state.vehicleVisible){ctx.save();ctx.translate(485,495);ctx.scale(composition.human,composition.human);ctx.translate(-485,-495);drawHuman(t,dt,penTip);ctx.restore();}
       else drawHuman(t, dt, penTip);
     }
-    characterStage.draw(t, dt, composition.human);
+    characterStage.draw(t, dt, composition.human,{timeOfDay:state.timeOfDay,travelMotion:state.travelMotion});
     // Composite NAVI-generated vehicle parts after actors to create correct depth.
     if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0,canvas.width,canvas.height);
     // Lighting is composited last so night, dawn and sunset affect actors and props too.
