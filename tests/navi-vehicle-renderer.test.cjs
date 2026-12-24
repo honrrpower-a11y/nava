@@ -6,14 +6,18 @@ require('../navi-vehicle-renderer.js');
 
 function mockContext(){
   let depth=0, gradients=0;
-  const ctx={
-    save(){depth++;},restore(){depth--;},translate(){},scale(){},rotate(){},
-    beginPath(){},closePath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},
-    arc(){},ellipse(){},roundRect(){},fill(){},stroke(){},fillRect(){},
-    createLinearGradient(){gradients++;return {addColorStop(){}};},
-    get depth(){return depth;},get gradients(){return gradients;}
-  };
-  return ctx;
+  const noOp=()=>{};
+  return new Proxy({},{
+    get(target,key){
+      if(key==='save')return ()=>{depth++;};
+      if(key==='restore')return ()=>{depth--;};
+      if(key==='createLinearGradient')return ()=>{gradients++;return {addColorStop:noOp};};
+      if(key==='depth')return depth;
+      if(key==='gradients')return gradients;
+      return noOp;
+    },
+    set(){return true;}
+  });
 }
 
 test('all four vehicles provide rider contact anchors and restore Canvas transforms',()=>{
