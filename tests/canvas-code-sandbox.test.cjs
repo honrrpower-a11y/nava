@@ -83,3 +83,17 @@ test('the exact board human renderer can be serialized independently into the wo
  assert.match(source,/جانمایی‌نشده:/);
  assert.match(source,/spec\.human\?"انسان":spec\.animal\?"حیوان":"خودرو"/);
 });
+
+
+test('sandbox can return bounded plain story data from isolated JavaScript without JSON parsing',()=>{
+ const fs=require('node:fs');
+ const source=fs.readFileSync(require.resolve('../canvas-code-sandbox.js'),'utf8');
+ assert.match(source,/captureResult:event\.data\.captureResult/);
+ assert.match(source,/const sanitizeStoryResult=value=>/);
+ assert.match(source,/result:event\.data\.captureResult===true\?storyResult:undefined/);
+ assert.match(source,/totalText>50000/);
+ assert.match(source,/Object\.getPrototypeOf\(item\)!==Object\.prototype/);
+ assert.match(source,/frame\.setAttribute\('sandbox','allow-scripts'\)/);
+ assert.match(source,/connect-src 'none'/);
+ assert.match(source,/worker\.terminate\(\)/);
+});
