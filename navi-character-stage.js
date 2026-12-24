@@ -344,7 +344,7 @@
  function drawSpeechBubble(ctx,a){
   const text=String(a.speechText||'').trim();
   if(!text)return;
-  const s=a.scale||1,h=(a.height||1)*s,w=(a.weight||1)*s;
+  const s=a.scale||1,h=(a.height||1)*s;
   const floor=a.y??(ctx.canvas.height-105),seated=a.pose==='sit',groundSeat=seated&&a.seat==='ground';
   const lying=a.pose==='lie'||a.pose==='sleep';
   const head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
@@ -353,10 +353,11 @@
   const shoulder=hip-torso,headY=shoulder-head-8;
   const targetY=lying?floor-head*1.5:headY-head*1.13;
   const maxWidth=248,padding=12,font='bold 13px Tahoma',lineHeight=18,maxLines=3;
+  const bubbleRect=(x,y,width,height,radius,fill,stroke)=>{ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,width,height,radius);else{ctx.moveTo(x+radius,y);ctx.arcTo(x+width,y,x+width,y+height,radius);ctx.arcTo(x+width,y+height,x,y+height,radius);ctx.arcTo(x,y+height,x,y,radius);ctx.arcTo(x,y,x+width,y,radius);ctx.closePath();}ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();};
   ctx.save();
   ctx.font=font;
   ctx.direction='rtl';
-  const words=text.replace(/\\s+/g,' ').split(' ');
+  const words=text.replace(/\s+/g,' ').split(' ');
   const lines=[];let line='';
   for(const word of words){
    const candidate=line?line+' '+word:word;
@@ -368,7 +369,7 @@
    lines.length=maxLines;
    let last=lines[maxLines-1];
    while(last&&ctx.measureText(last+'…').width>maxWidth-padding*2)last=last.slice(0,-1);
-   lines[maxLines-1]=last.replace(/[،؛,.\\s]+$/,'')+'…';
+   lines[maxLines-1]=last.replace(/[،؛,.\s]+$/,'')+'…';
   }
   const contentWidth=Math.max(92,...lines.map(value=>ctx.measureText(value).width));
   const width=Math.min(maxWidth,contentWidth+padding*2),height=lines.length*lineHeight+padding*2;
@@ -376,7 +377,7 @@
   const top=Math.max(8,targetY-height-17);
   const tailX=Math.max(left+18,Math.min(left+width-18,a.x));
   ctx.shadowColor='rgba(15,23,42,.22)';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
-  rounded(left,top,width,height,12,'rgba(255,255,255,.97)','#0f766e');
+  bubbleRect(left,top,width,height,12,'rgba(255,255,255,.97)','#0f766e');
   ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
   ctx.fillStyle='#0f172a';ctx.font=font;ctx.textAlign='right';ctx.textBaseline='middle';ctx.direction='rtl';
   lines.forEach((value,index)=>ctx.fillText(value,left+width-padding,top+padding+lineHeight*(index+.5),width-padding*2));
