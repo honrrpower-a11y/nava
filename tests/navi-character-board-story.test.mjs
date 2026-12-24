@@ -344,7 +344,7 @@ test('automatic story places drivers inside a visible cabin and connects both ha
   assert.ok(script.includes("ctx.arc(x,447,39"));
   assert.ok(script.includes("const bodyGrad=ctx.createLinearGradient(0,250,0,460)"));
   assert.ok(script.includes("ctx.lineTo(500,244)"));
-  assert.ok(script.includes("ctx.moveTo(205,420);ctx.lineTo(670,420)"));
+  assert.ok(script.includes("ctx.moveTo(190,397);ctx.quadraticCurveTo(430,387,675,397)"));
   assert.ok(script.includes("drawAutoStoryProp('front')"));
   assert.ok(script.includes('پنجره سمت راننده را باز/بدون شیشه'));
   assert.ok(script.includes('انسان راننده را بیرون خودرو، روی سقف، جلوی کاپوت یا کنار خودرو نکش'));
