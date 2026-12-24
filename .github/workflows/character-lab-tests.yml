@@ -5,7 +5,9 @@ on:
     paths:
       - "navi-character-lab.html"
       - "navi-character-stage.js"
+      - "navi-vehicle-renderer.js"
       - "navi-character-board-lab.html"
+      - "tests/navi-vehicle-renderer.test.cjs"
       - "canvas-code-sandbox.js"
       - "tests/navi-character-board-story.test.mjs"
       - "tests/navi-character-lab.test.mjs"
@@ -18,6 +20,8 @@ on:
       - "navi-character-board-lab.html"
       - "canvas-code-sandbox.js"
       - "navi-character-stage.js"
+      - "navi-vehicle-renderer.js"
+      - "tests/navi-vehicle-renderer.test.cjs"
       - "tests/navi-character-lab.test.mjs"
       - "tests/navi-character-stage-story.test.mjs"
       - "tests/navi-character-board-story.test.mjs"
@@ -31,4 +35,4 @@ jobs:
         with:
           node-version: 22
       - name: Run Character Lab and story-stage regression tests
-        run: node --test tests/navi-character-lab.test.mjs tests/navi-character-stage-story.test.mjs tests/navi-character-board-story.test.mjs
+        run: node --test tests/navi-character-lab.test.mjs tests/navi-character-stage-story.test.mjs tests/navi-character-board-story.test.mjs tests/navi-vehicle-renderer.test.cjs
