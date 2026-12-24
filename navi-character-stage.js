@@ -272,7 +272,7 @@
     left:{x:x+dir*(a.vehicleType==='horse'?43:a.vehicleType==='car'?48:57),y:shoulder+(a.vehicleType==='horse'?25:34)},
     right:{x:x+dir*(a.vehicleType==='horse'?49:a.vehicleType==='car'?55:64),y:shoulder+(a.vehicleType==='horse'?34:43)}
    }:null;
-   const armTargets=a.armTargets||a.vehicleAnchors?.hands||defaultGripTargets;
+   const armTargets=a.vehicleAnchors?.hands||a.armTargets||defaultGripTargets;
    if(armTargets){
     // Both wrists are solved toward explicit NAVI contact points, or sensible vehicle controls.
     for(const side of [-1,1]){
