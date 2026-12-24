@@ -122,10 +122,10 @@ test('full-auto cooking stories have a dedicated visible kitchen environment pre
 });
 
 test('full-auto stories can request a locally rendered custom environment outside the preset list',()=>{
-  assert.ok(script.includes('async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='));
+  assert.ok(script.includes('async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='', codeOverride=''));
   assert.ok(script.includes("plan.environment==='custom'"));
   assert.ok(script.includes("typeof plan.environmentPrompt!=='string'"));
-  assert.ok(script.includes('const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt)'));
+  assert.ok(script.includes('const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt,sceneCode)'));
   assert.ok(script.includes('customEnvironmentCanvas=renderedEnvironment.scene'));
   assert.ok(script.includes('customBackground:customEnvironmentData'));
   assert.ok(script.includes("state.scene='custom';state.sceneCanvas=customEnvironmentCanvas"));
@@ -285,6 +285,8 @@ test('automatic NAVI stories use executable JavaScript and the isolated Canvas s
   assert.ok(auto.includes('canvasCode:true'),'NAVI must return executable code for automatic stories');
   assert.ok(auto.includes('await parseNaviAutoStoryPlan(data.reply)'));
   assert.ok(auto.includes('await parseNaviAutoStoryPlan(reviewData.reply)'));
+  assert.ok(auto.includes('sceneCode=reviewedCanvasStory.code'));
+  assert.ok(auto.includes('renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt,sceneCode)'),'the exact NAVI Canvas program must be reused for final scene rendering');
   assert.ok(auto.includes('toNaviJsLiteral(plan)'),'the spatial review must receive JavaScript data, not a JSON response contract');
   assert.ok(auto.includes('کد مستقیم Canvas 2D'));
   assert.ok(script.includes('captureResult:true'),'story code must be executed in the isolated sandbox to collect its return value');
