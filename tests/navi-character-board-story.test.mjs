@@ -274,6 +274,14 @@ test('vehicle-specific rider rigs distinguish bicycle pedalling and standing ele
 });
 
 
+test('reviewed custom Canvas code gets one focused NAVI repair when actor placement calls are missing',()=>{
+  assert.ok(html.includes('ترمیم‌کننده کد Canvas داستان NAVI هستی'));
+  assert.ok(html.includes('برای هر عضو story.actors دقیقاً یک فراخوانی placeSceneActor'));
+  assert.ok(html.includes('بعد از ترسیم پس‌زمینه و قبل از return story'));
+  assert.ok(html.includes('reviewedCanvasStory=await parseNaviAutoStoryPlan(repairData.reply,true)'));
+  assert.ok(html.includes("if(!diagnostic.includes('لایه‌بندی Canvas با تعداد شخصیت‌ها منطبق نیست'))throw layerError"));
+});
+
 test('automatic NAVI stories use executable JavaScript and the isolated Canvas sandbox instead of JSON replies',()=>{
   const start=script.indexOf('async function generateFullStoryWithNavi()');
   const end=script.indexOf('async function generateStoryWithNavi()',start);
