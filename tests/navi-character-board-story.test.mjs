@@ -133,6 +133,7 @@ test('vehicle drivers are composited inside the cabin with a NAVI-generated fore
   assert.ok(script.includes('async function renderNaviVehicleForeground('));
   assert.ok(script.includes('لایه شفاف 800×600'));
   assert.ok(script.includes('پنل در باید پایین‌تنه را از دید بپوشاند'));
+  assert.ok(script.includes('hasVehicleInteraction&&plan.environment!==\'custom\''));
   assert.ok(script.includes('customForegroundData'));
   assert.ok(script.includes('customForeground:customForegroundData'));
   assert.ok(script.includes('state.sceneForegroundCanvas=customForegroundCanvas'));
