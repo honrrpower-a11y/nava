@@ -79,7 +79,7 @@ test('NAVI owns all requested scene assets and generic spatial relationships',()
   assert.ok(auto.includes('interaction.target'));
   assert.ok(auto.includes('برای pose=ride یا pose=drive، profile باید left یا right باشد'));
   assert.ok(auto.includes('NAVI باید رابطه فیزیکی، نیم‌رخ و نقاط واقعی اتصال هر دو دست'));
-  assert.ok(script.includes('actorLayout مختصات قطعی شخصیت‌ها'));
+  assert.ok(script.includes('actorLayout تبدیل‌شده، مختصات قطعی شخصیت‌ها'));
   assert.ok(script.includes('لگن دقیقاً روی زین'));
   assert.ok(auto.includes('contactPoints'));
   assert.ok(auto.includes('بازبین مستقل صحنه‌پردازی فیزیکی NAVI'));
@@ -132,6 +132,18 @@ test('full-auto stories can request a locally rendered custom environment outsid
   assert.ok(script.includes('background.src=environment.customBackground'));
   assert.ok(script.includes('برای تانک، اسکوتر یا هر وسیله ناشناخته'));
   assert.ok(script.includes('تمام هندسه وسیله را حول همین مختصات بساز'));
+});
+
+test('NAVI vehicle geometry uses the same 1000×1000 raster coordinates as the sandbox output',()=>{
+  const start=script.indexOf('async function renderNaviEnvironment(');
+  const end=script.indexOf('async function generateUserScene(',start);
+  const body=script.slice(start,end);
+  assert.ok(body.includes('const renderActorLayout=toRenderLayout(actorLayout)'));
+  assert.ok(body.includes('x:point.x*1.25,y:point.y*(1000/600)'));
+  assert.ok(body.includes('JSON.stringify(renderActorLayout)'));
+  assert.ok(body.includes('بوم رندر داخلی دقیقاً 1000×1000 است'));
+  assert.ok(body.includes('هیچ مختصات 800×600 را مستقیماً روی بوم داخلی به کار نبر'));
+  assert.ok(body.includes('لگن روی سطح صندلی، پاها داخل کابین'));
 });
 
 test('vehicle scene and foreground use the exact same NAVI Canvas geometry',()=>{
