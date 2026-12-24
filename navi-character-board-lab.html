@@ -842,7 +842,6 @@
     vehicleVisible: false,
     vehicleCount: 1,
     vehicleSpecs: [],
-    autoStoryProp: null,
     waveTimer: 0,
     dogJumpTimer: 0,
     speechText: 'می‌نویسم! نگاه کن ✏️',
@@ -1335,12 +1334,6 @@
     return !/(بدون\s*(ماشین|خودرو|اتومبیل)|(ماشین|خودرو|اتومبیل)\s*(نباشد|نمی.?خواهم|نذار|حذف)|no\s+(car|vehicle)|without\s+(a\s+)?(car|vehicle))/i.test(text);
   }
 
-  function promptNeedsCustomSceneProps(value){
-    const text=String(value||'').toLowerCase().replace(/[ي]/g,'ی').replace(/[ك]/g,'ک');
-    // Routing only: NAVI, not this keyword check, designs the requested physical asset.
-    return /(تراکتور|ماشین|خودرو|اتومبیل|کامیون|کامیونت|اتوبوس|موتور|موتورسیکلت|وانت|کمباین|بیل\s*مکانیکی|لودر|جرثقیل|دوچرخه|قایق|کشتی|هواپیما|بالگرد|فرغون|چرخ\s*فرغون|چرخ.?دستی|گاری|چرخ\s*(?:چهار\s*چرخ\s*)?(?:میوه.?فروشی|میوه.?فروش|فروش\s*میوه)|چرخ\s*چهار\s*چرخ\s*میوه|چهار\s*چرخ\s*(?:میوه|گاری)|fruit\s*cart|produce\s*cart|vendor\s*cart|tractor|car|vehicle|truck|bus|motorcycle|motorbike|van|pickup|combine\s*harvester|excavator|loader|crane|bicycle|bike|boat|ship|airplane|helicopter)/i.test(text);
-  }
-
   function parseVehicleSpecs(value){
     const raw=String(value||'').toLowerCase().replace(/[ي]/g,'ی').replace(/[ك]/g,'ک');
     const digits=raw.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
@@ -1679,121 +1672,6 @@
     gradient(0,0,W,H,'#dbeafe','#d1fae5');
   }
 
-  function drawAutoStoryProp(layer='rear') {
-    const prop=state.autoStoryProp;
-    if(prop==='wheelbarrow'){
-      if(layer!=='rear')return;
-      // One-wheel wheelbarrow, facing right: handles remain behind the tray,
-      // and the pusher stands at the rear-left with both hands on the handles.
-      ctx.save();
-      ctx.lineCap='round';ctx.lineJoin='round';
-      ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(500,510,145,10,0,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#475569';ctx.lineWidth=12;ctx.beginPath();ctx.arc(585,480,31,0,Math.PI*2);ctx.stroke();
-      ctx.fillStyle='#202a36';ctx.beginPath();ctx.arc(585,480,25,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.arc(585,480,11,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#64748b';ctx.lineWidth=7;
-      ctx.beginPath();ctx.moveTo(405,410);ctx.lineTo(340,390);ctx.moveTo(420,425);ctx.lineTo(355,400);ctx.stroke();
-      ctx.fillStyle='#b86f36';ctx.strokeStyle='#70452b';ctx.lineWidth=4;
-      ctx.beginPath();ctx.moveTo(390,365);ctx.lineTo(545,395);ctx.lineTo(568,448);ctx.lineTo(420,430);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.fillStyle='#d99a5b';ctx.beginPath();ctx.moveTo(390,365);ctx.lineTo(545,395);ctx.lineTo(535,410);ctx.lineTo(400,385);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='#70452b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(420,430);ctx.lineTo(405,468);ctx.moveTo(535,440);ctx.lineTo(550,475);ctx.stroke();
-      ctx.restore();return;
-    }
-    if(prop!=='car')return;
-    if(layer==='rear'){
-      // Compact side-view sedan, scaled around the seated driver. The two
-      // near wheels are large and close to the cabin; the far pair remain
-      // visibly separate above them instead of reading as tiny spare wheels.
-      ctx.save();
-      ctx.fillStyle='rgba(15,23,42,.22)';
-      ctx.beginPath();ctx.ellipse(445,505,250,12,0,0,Math.PI*2);ctx.fill();
-
-      // Far-side wheels, partially exposed above the sill.
-      for(const x of [315,555]){
-        ctx.beginPath();ctx.arc(x,447,39,0,Math.PI*2);
-        ctx.fillStyle='#18212c';ctx.fill();
-        ctx.beginPath();ctx.arc(x,447,23,0,Math.PI*2);
-        ctx.fillStyle='#94a3b8';ctx.fill();
-        ctx.beginPath();ctx.arc(x,447,9,0,Math.PI*2);
-        ctx.fillStyle='#475569';ctx.fill();
-      }
-
-      // Main body: low hood, clear passenger cabin and a sloped rear.
-      ctx.beginPath();
-      ctx.moveTo(185,395);ctx.quadraticCurveTo(215,370,270,368);
-      ctx.lineTo(330,350);ctx.lineTo(365,270);
-      ctx.quadraticCurveTo(377,244,408,244);
-      ctx.lineTo(500,244);ctx.quadraticCurveTo(530,245,548,275);
-      ctx.lineTo(595,365);ctx.quadraticCurveTo(650,370,680,397);
-      ctx.lineTo(680,438);ctx.quadraticCurveTo(670,456,640,456);
-      ctx.lineTo(225,456);ctx.quadraticCurveTo(190,452,180,430);ctx.closePath();
-      const bodyGrad=ctx.createLinearGradient(0,250,0,460);
-      bodyGrad.addColorStop(0,'#7fc4e8');bodyGrad.addColorStop(.52,'#3185b8');bodyGrad.addColorStop(1,'#155477');
-      ctx.fillStyle=bodyGrad;ctx.fill();
-      ctx.strokeStyle='#183b53';ctx.lineWidth=7;ctx.stroke();
-
-      // Rear side glass and front windshield. The driver's side window is
-      // intentionally open so the head, shoulders and steering wheel read.
-      ctx.fillStyle='#b9e2f5';ctx.strokeStyle='#274b61';ctx.lineWidth=6;
-      ctx.beginPath();ctx.moveTo(350,348);ctx.lineTo(379,274);
-      ctx.quadraticCurveTo(385,260,404,260);ctx.lineTo(438,260);
-      ctx.lineTo(438,348);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.moveTo(452,260);ctx.lineTo(498,260);
-      ctx.quadraticCurveTo(515,260,527,282);ctx.lineTo(558,348);
-      ctx.lineTo(452,348);ctx.closePath();ctx.fill();ctx.stroke();
-
-      // Open driver window frame, dashboard and steering column.
-      ctx.strokeStyle='#23465b';ctx.lineWidth=8;
-      ctx.beginPath();ctx.moveTo(440,254);ctx.lineTo(440,352);
-      ctx.moveTo(345,353);ctx.lineTo(570,353);ctx.stroke();
-      ctx.fillStyle='#17384e';ctx.beginPath();
-      ctx.moveTo(405,365);ctx.lineTo(510,365);ctx.lineTo(535,386);
-      ctx.lineTo(395,386);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='#172b3a';ctx.lineWidth=8;
-      ctx.beginPath();ctx.moveTo(476,373);ctx.lineTo(485,392);
-      ctx.stroke();
-      ctx.beginPath();ctx.arc(472,371,22,0,Math.PI*2);ctx.stroke();
-
-      // Door seams, handle, lights and bumpers make it read as a car,
-      // not a floating window frame or an abstract box.
-      ctx.strokeStyle='rgba(12,39,57,.7)';ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(435,390);ctx.lineTo(435,448);
-      ctx.moveTo(555,390);ctx.lineTo(555,448);
-      ctx.moveTo(200,414);ctx.lineTo(665,414);ctx.stroke();
-      ctx.fillStyle='#dbeafe';ctx.fillRect(615,389,28,10);
-      ctx.fillStyle='#fef3c7';ctx.fillRect(185,395,24,12);
-      ctx.fillStyle='#183b53';ctx.fillRect(330,395,40,6);
-      ctx.restore();
-    }else{
-      ctx.save();
-      // Foreground lower door hides the driver's legs while leaving the
-      // open window and upper body unobstructed.
-      const door=ctx.createLinearGradient(0,390,0,478);
-      door.addColorStop(0,'#3b91bf');door.addColorStop(1,'#155477');
-      ctx.fillStyle=door;ctx.strokeStyle='#183b53';ctx.lineWidth=5;
-      ctx.beginPath();ctx.moveTo(190,397);ctx.quadraticCurveTo(430,387,675,397);
-      ctx.lineTo(680,438);ctx.quadraticCurveTo(670,462,640,462);
-      ctx.lineTo(225,462);ctx.quadraticCurveTo(190,458,185,435);ctx.closePath();
-      ctx.fill();ctx.stroke();
-      ctx.strokeStyle='rgba(12,39,57,.7)';ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(435,400);ctx.lineTo(435,451);
-      ctx.moveTo(555,400);ctx.lineTo(555,451);ctx.stroke();
-      ctx.fillStyle='#e2e8f0';ctx.fillRect(470,405,34,5);
-      // Repaint the near-side pair in front of the body at full, readable size.
-      for(const x of [285,585]){
-        ctx.beginPath();ctx.arc(x,455,49,0,Math.PI*2);
-        ctx.fillStyle='#111827';ctx.fill();
-        ctx.beginPath();ctx.arc(x,455,29,0,Math.PI*2);
-        ctx.fillStyle='#cbd5e1';ctx.fill();
-        ctx.beginPath();ctx.arc(x,455,13,0,Math.PI*2);
-        ctx.fillStyle='#475569';ctx.fill();
-        ctx.beginPath();ctx.arc(x,455,5,0,Math.PI*2);
-        ctx.fillStyle='#e2e8f0';ctx.fill();
-      }
-      ctx.restore();
-    }
-  }
-
   function drawScene(t) {
     // Every animation frame must start clean. Transparent pixels in a custom
     // NAVI background must never reveal the previous studio or legacy demo actor.
@@ -1808,8 +1686,7 @@
     } else {
       drawPresetEnvironment(state.scene || 'studio', t);
     }
-    // Deterministic story props are drawn independently from NAVI's background art.
-    drawAutoStoryProp('rear');
+    // NAVI's generated custom background owns every physical scene object.
     if(state.vehicleVisible)drawVehicleFleet(t,1);
   }
 
@@ -1820,17 +1697,20 @@
     if (!token || !Number.isFinite(expiry) || expiry <= Date.now()) return "";
     return token;
   }
-  async function renderNaviEnvironment(prompt, token) {
+  async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='') {
     const description=String(prompt||'').trim();
     if(!description||description.length>1800)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۱۸۰۰ نویسه باشد.');
     if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
     const message = [
-      "پس‌زمینه و تمام دارایی‌های فیزیکیِ غیرزنده‌ای را که در شرح آمده طراحی کن؛ از جمله هر وسیله نقلیه، ماشین‌آلات کشاورزی، ابزار یا وسیله مشخص. هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش؛ این‌ها جداگانه روی صحنه رسم می‌شوند.",
-      "فقط کد JavaScript مستقیم برای Canvas 2D برگردان. متغیرهای ctx و canvas آماده‌اند؛ ابعاد بوم 800 در 600 است.",
-      "محیط و همه وسایل درخواستی باید از فریم اول کامل، قابل تشخیص و با نسبت ابعاد درست دیده شوند؛ تعداد هر وسیله را دقیقاً از متن بفهم. اگر اسم وسیله جمع آمده و عدد ندارد، دست‌کم دو نمونه رسم کن؛ اگر عدد صریح دارد دقیقاً همان تعداد را رسم کن. هر وسیله باید مدل بصری مخصوص خودش را داشته باشد؛ تراکتور نباید شبیه خودروی سواری شود. وسیله را روی زمین و در جای منطقی بگذار، نه معلق یا پنهان پشت شخصیت. از عمق، پرسپکتیو، نور، سایه، منحنی‌های Bézier و گرادیان استفاده کن.",
-      "همه اجزای اصلی محیط روی زمین، دیوار یا تکیه‌گاه منطقی قرار بگیرند؛ چیزی معلق یا خارج از کادر نباشد. فضای جلوی صحنه برای قرارگیری شخصیت‌ها خالی بماند.",
-      "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن.",
-      "شرح محیط: " + description
+      "تو موتور ترسیم صحنه برای NAVI هستی. NAVI قبلاً موضوع، اشیای لازم، شخصیت‌ها و روابط آن‌ها را تحلیل کرده است. تو فقط طرح Canvas را بر اساس همین نقشه اجرا می‌کنی؛ نوع وسیله یا شیء را تغییر نده و چیزی را جایگزین نکن.",
+      "تمام اشیای فیزیکی غیرزنده و وسایل درخواستی را با Canvas 2D بساز؛ هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش، چون شخصیت‌ها جداگانه روی لایه متحرک رسم می‌شوند.",
+      "برای هر شیء هندسه واقعی و قابل تشخیص خودش را بساز؛ قطعات باید به بدنه متصل، در مقیاس درست و در جای فیزیکی منطقی باشند. تعداد و ویژگی‌های صریح درخواست را دقیق رعایت کن. برای وسیله‌ای که در فهرست نمونه‌های قبلی نیست نیز اجزای واقعی آن را تحلیل و ترسیم کن؛ الگوی خودروی سواری را به تانک، اسکوتر، هواپیما یا وسیله دیگری تحمیل نکن.",
+      "بوم 800×600 است. اجزای اصلی از فریم اول کامل و داخل کادر باشند. اشیا روی زمین یا تکیه‌گاه قرار بگیرند، سایه تماس داشته باشند و هیچ جزء معلق یا جدا از بدنه نباشد. برای شخصیت‌ها فضای لازم و مسیر حرکت باقی بگذار.",
+      "شخصیت‌ها روی لایه‌ای جداگانه و بالای پس‌زمینه رسم می‌شوند. محل کابین، پنجره و نقاط تعامل را با مختصات شخصیت‌ها هماهنگ کن تا شخصیت در محل واقعی خودش قابل مشاهده باشد؛ بخش مهم وسیله را پشت شخصیت پنهان نکن.",
+      "از window، document، SVG، شبکه یا منابع خارجی استفاده نکن. فقط JavaScript مستقیم Canvas 2D برگردان؛ ctx و canvas آماده‌اند.",
+      "درخواست اصلی کاربر: " + String(originalRequest||'').slice(0,700),
+      "مختصات و نقش شخصیت‌ها: " + JSON.stringify(actorLayout),
+      "شرح دارایی‌ها و محیط که NAVI تعیین کرده: " + description
     ].join("\n\n");
     const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
       body:JSON.stringify({message,page:"graphicDesignPage",canvasCode:true,isolatedContext:true,history:[],saveToMemory:false})});
@@ -2460,17 +2340,15 @@
     const originalBoardVisible=boardInteraction.visible,originalBoardText=state.boardText||document.getElementById('boardInput').value||'';
     const allowedTypes=['human','child','doctor','mechanic','chef','athlete','woman','older','dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'];
     const allowedEnvironments=['park','forest','mountain','farm','meadow','mechanic','street','alley','clinic','kitchen','studio','classroom'];
-    const wheelbarrowRequested=/فرغون|چرخ\\s*دستی\\s*تک\\s*چرخ|wheelbarrow/i.test(prompt);
-    const drivingRequested=/رانندگ|راننده|در حال ران|drive|driving|driver/i.test(prompt);
-
     const message=[
       'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
       'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
       'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق محیط درخواستی کاربر؛ برای custom الزامی است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","faceShape":"angular","noseStyle":"broad","browStyle":"bushy","mouthStyle":"normal","height":1.05,"weight":1.12,"hairStyle":"short","hairColor":"#30231c","skinColor":"#c98e6b","facialHair":"beard","shirtColor":"#287b72","pantsColor":"#263449","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
       'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. شباهت ظاهری ممنوع است: برای هر انسان هویت بصری مستقل بساز و دست‌کم در پنج ویژگی چهره و بدن تفاوت روشن ایجاد کن؛ faceShape، noseStyle، browStyle، hairStyle، hairColor، skinColor، eyeStyle، facialHair، gender، height و weight را آگاهانه و متفاوت انتخاب کن. دو شخصیت نباید فقط با تغییر لباس یا رنگ از هم متمایز شوند. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. برای حیوانات، گونه دقیق را از میان سگ، گربه، روباه، خرگوش، مرغ، گرگ، شیر، خرس، مار، لاک‌پشت، عقاب، پرنده، اسب و گوسفند انتخاب کن؛ حیوان را به انسان یا گونه دیگری تبدیل نکن. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
-      'برای محیط از یکی از presetهای آماده '+allowedEnvironments.join(', ')+' استفاده کن، اگر واقعاً با درخواست کاربر منطبق است. اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار و environmentPrompt را با شرح دقیق پس‌زمینه، اجزای اصلی، چیدمان، نور و عمق پر کن. environmentPrompt فقط محیط و دارایی‌های فیزیکی غیرزنده را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته را. هرگاه کاربر وسیله یا ماشین‌آلات مشخصی مثل تراکتور، کامیون، خودرو یا چرخ‌دستی میوه‌فروشی خواست، environment را custom انتخاب کن و تمام آن وسایل را در environmentPrompt با نوع دقیق و تعداد درست شرح بده؛ آن‌ها را با وسیله دیگری جایگزین نکن. برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن که با درخواست دقیق کاربر سازگار باشند و وسیله مشخصی برای طراحی وجود نداشته باشد؛ در غیر این صورت custom بساز.',
+      'از presetهای آماده '+allowedEnvironments.join(', ')+' فقط وقتی استفاده کن که همه اشیای لازم درخواست را پوشش می‌دهند. اگر موضوع شامل شیء، وسیله، ماشین‌آلات، ابزار یا سازه‌ای خارج از preset است، environment را custom بگذار. این قاعده عمومی است و به فهرست نمونه‌ها محدود نیست؛ برای تانک، اسکوتر یا هر وسیله ناشناخته نیز نوع دقیق، اجزای واقعی، تعداد، تناسبات و محل قرارگیری را در environmentPrompt شرح بده. هیچ وسیله‌ای را با نمونه آشناتر جایگزین نکن. environmentPrompt فقط محیط و اشیای غیرزنده را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته.', ')+' استفاده کن، اگر واقعاً با درخواست کاربر منطبق است. اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار و environmentPrompt را با شرح دقیق پس‌زمینه، اجزای اصلی، چیدمان، نور و عمق پر کن. environmentPrompt فقط محیط و دارایی‌های فیزیکی غیرزنده را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته را. هرگاه کاربر وسیله یا ماشین‌آلات مشخصی مثل تراکتور، کامیون، خودرو یا چرخ‌دستی میوه‌فروشی خواست، environment را custom انتخاب کن و تمام آن وسایل را در environmentPrompt با نوع دقیق و تعداد درست شرح بده؛ آن‌ها را با وسیله دیگری جایگزین نکن. برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن که با درخواست دقیق کاربر سازگار باشند و وسیله مشخصی برای طراحی وجود نداشته باشد؛ در غیر این صورت custom بساز.',
       'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
+      'NAVI خودش چیدمان فضایی را تعیین می‌کند: x و y و scale و profile هر بازیگر با توجه به محل واقعی شیء و نقش او انتخاب شود؛ راننده داخل کابین، هل‌دهنده پشت دسته‌ها، سوارکار روی زین و کاربر ابزار در محل کار قرار بگیرد. armTargets هر دو دست را به نقاط واقعی فرمان، دسته یا ابزار متصل کند. مختصات را از هندسه اشیایی که در environmentPrompt تعریف می‌کنی استخراج کن؛ از مختصات ثابت یا الگوی موضوعی آماده استفاده نکن. برای موضوعات جدید نیز همین تحلیل اجزا و روابط را انجام بده.',
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. فیلد speaker الزامی و شماره صفرمبنای گوینده همان صحنه است؛ dialogue متن کامل همان گوینده است و حباب آن بالای سرش نمایش داده می‌شود. pose انسان فقط stand, walk, run, jump, sit, ride, drive, push, lie, sleep, wave و حیوان فقط stand, walk, run, jump. برای سوارکاری حتماً یک بازیگر انسان با pose=ride و یک اسب واقعی به‌عنوان بازیگر حیوان بساز؛ انسان و اسب هم‌مکان باشند تا روی زین بنشیند، اسب زیر او دیده شود و پاهای سوارکار دو سوی پهلوی اسب قرار گیرند. برای رانندگی خودرو، انسان با pose=drive و هر دو دست روی فرمان باشد؛ وسیله دقیقاً همان مدل خواسته‌شده و کامل در محیط custom طراحی شود. برای چرخ‌دستی میوه‌فروشی، انسان با pose=push پشت گاری قرار بگیرد؛ گاری کفی افقی، دقیقاً چهار چرخ مستقل زیر کفی، دسته هدایت در عقب و میوه‌های متنوع روی آن داشته باشد. هر دو دست انسان به دو نقطه دسته متصل باشند و armTargets با محل واقعی دسته‌ها هماهنگ شود. این گاری را با ATV یا فرغون اشتباه نگیر. فرغون جداگانه فقط یک چرخ جلو، سینی شیب‌دار و دو دسته بلند عقب دارد و هل‌دهنده پشت دسته‌ها قرار می‌گیرد. pose و ابزار را به هم اشتباه نگیر. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
       'قواعد هندسی اجباری تعامل با وسیله: فرغون را از نمای جانبی در نیمه راست صحنه بکش؛ فقط یک چرخ در جلوی سینی و دو دسته بلند که به سمت چپ و عقب امتداد دارند. انسان باید پشت دسته‌ها در سمت چپ فرغون باشد، نه جلوی چرخ و نه کنار سینی؛ شخصیت انسانی را x=280 و کف پا را y=500 قرار بده، جهت بدن right باشد. نوک دسته‌ها نزدیک x=345,y=400 باشند. برای هر دو صحنه هل‌دادن، armTargets را دقیقاً با left={x:340,y:390} و right={x:355,y:400} تنظیم کن؛ دست‌ها باید روی دو دسته قرار بگیرند. هیچ چرخ‌دستی چهارچرخ یا وسیله دیگری اضافه نکن.',
       'قواعد هندسی اجباری رانندگی: خودرو باید کامل و واضح در همان قاب و از نمای جانبی دیده شود، رو به راست، روی چهار چرخ و روی زمین؛ کابین و صندلی راننده باید آشکار باشد. پنجره سمت راننده را باز/بدون شیشه و بدون بدنه پوشاننده طراحی کن تا سر، شانه و بالاتنه راننده از داخل کابین دیده شوند؛ فرمان و داشبورد جلوی راننده مشخص باشند. انسان راننده را بیرون خودرو، روی سقف، جلوی کاپوت یا کنار خودرو نکش. actor راننده باید درون محدوده کابین، x=390 و کف پا y=490 و profile=right باشد و pose=drive داشته باشد. فرمان را نزدیک x=445,y=360 قرار بده و در همه صحنه‌های رانندگی armTargets را روی left={x:430,y:355} و right={x:450,y:365} تنظیم کن تا هر دو دست واقعاً به فرمان برسند. بدنه خودرو نباید روی صورت و بالاتنه راننده را بپوشاند. اگر رانندگی خواسته شده، خودرو را از تصویر حذف نکن و از وسیله عمومی یا ماشین خیالی نامشخص استفاده نکن.',
@@ -2489,26 +2367,12 @@
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
       const plan=parseNaviAutoStoryPlan(data.reply);
-      const hasRequestedSceneProps=promptNeedsCustomSceneProps(prompt);
-      if(hasRequestedSceneProps){
-        plan.environment='custom';
-        plan.environmentPrompt=[
-          'پس‌زمینه و تمام وسایل فیزیکی خواسته‌شده را در یک صحنه کامل طراحی کن.',
-          'درخواست اصلی کاربر: '+prompt,
-          'شرح چیدمان NAVI: '+String(plan.environmentPrompt||'محیط متناسب با موضوع کاربر؛ وسایل اصلی واضح و کامل دیده شوند.'),
-          'نوع و تعداد وسیله را دقیقاً از درخواست اصلی استخراج کن؛ جمع بدون عدد یعنی حداقل دو نمونه و مفرد یعنی یک نمونه. هر وسیله باید شکل واقعی خودش را داشته باشد؛ تراکتور با چرخ‌های عقب بزرگ، چرخ‌های جلو کوچک، موتور و کابین مشخص، نه شبیه خودروی سواری. چرخ‌دستی میوه‌فروشی یک گاری با کفی افقی، دقیقاً چهار چرخ مستقل زیر کفی، دسته هدایت در عقب و میوه‌های قابل تشخیص روی آن است؛ چهار چرخ به شاسی متصل و در جای واقعی خود باشند. آن را به ATV یا فرغون تبدیل نکن. فرغون جداگانه یک چرخ جلو، سینی شیب‌دار و دو دسته عقب دارد. راننده یا هل‌دهنده در محل واقعی کار قرار گیرد، دست‌ها به فرمان یا دسته‌ها برسند و وسیله زیر دست او دیده شود؛ شخصیت را جلوی وسیله یا معلق کنار آن قرار نده. وسایل را در میانه صحنه بچین تا هم وسیله و هم تعامل کامل دیده شوند.'
-        ].join('\\n\\n').slice(0,1800);
-      }
-      if(plan.environment==='custom'&&typeof plan.environmentPrompt==='string'){
-        plan.environmentPrompt=plan.environmentPrompt.trim().slice(0,1800);
-        if(wheelbarrowRequested)plan.environmentPrompt+='\n\nوسیله فرغون را نکش؛ فرغون با هندسه ثابت و دقیق توسط لایه مستقل صحنه رسم می‌شود.';
-        if(drivingRequested&&!wheelbarrowRequested)plan.environmentPrompt+='\n\nخودرو را نکش؛ خودروی چهارچرخ با کابین باز و محل راننده توسط لایه مستقل صحنه رسم می‌شود.';
-      }
+      if(plan.environment==='custom'&&typeof plan.environmentPrompt==='string')plan.environmentPrompt=plan.environmentPrompt.trim().slice(0,1800);
       if(!(allowedEnvironments.includes(plan.environment)||plan.environment==='custom')||(plan.environment==='custom'&&(typeof plan.environmentPrompt!=='string'||!plan.environmentPrompt.trim()||plan.environmentPrompt.length>1800))||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، شرح محیط یا ساختار نقشه NAVI معتبر نیست.');
       let customEnvironmentCanvas=null,customEnvironmentData=null;
       if(plan.environment==='custom'){
         status.textContent='NAVI محیط اختصاصی را طراحی می‌کند؛ سپس شخصیت‌ها و داستان را می‌چیند...';
-        customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token);
+        customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token,plan.actors.map((actor,index)=>({label:actor.label,role:actor.role,type:actor.type,x:actor.x,y:actor.y,profile:actor.profile,scale:actor.scale,pose:plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.pose,armTargets:plan.scenes?.[0]?.actors?.find(item=>item.index===index)?.armTargets})),prompt);
         try{customEnvironmentData=customEnvironmentCanvas.toDataURL('image/png');}catch(_){throw new Error('پس‌زمینه اختصاصی قابل ذخیره‌سازی نیست.');}
       }
       const identityFeatures=['gender','faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'];
@@ -2579,10 +2443,7 @@
         }
         return spec;
       });
-      // Deterministic interaction anchors prevent NAVI from placing a pusher in front of the wheelbarrow or a driver outside the cabin.
-      const primaryHuman=actorSpecs.find(actor=>!['dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'].includes(actor.type));
-      if(primaryHuman&&wheelbarrowRequested){primaryHuman.x=260;primaryHuman.y=500;primaryHuman.profile='right';primaryHuman.scale=1.65;}
-      if(primaryHuman&&drivingRequested&&!wheelbarrowRequested){primaryHuman.x=430;primaryHuman.y=465;primaryHuman.profile='right';primaryHuman.scale=1.12;}
+      // NAVI's actor coordinates, scale and orientation are authoritative; no topic-specific placement overrides.
       characterStage.list().forEach(actor=>characterStage.remove(actor.id));
       const ids=[];
       actorSpecs.forEach(spec=>{
@@ -2616,8 +2477,6 @@
           if(!poses.includes(item.pose)||typeof item.mood!=='string'||item.mood.length>24)throw new Error('حرکت یا حالت شخصیت در صحنه '+(index+1)+' پشتیبانی نمی‌شود.');
           const isSpeaker=!animal&&speakerIndex===item.index;
           const patch={pose:item.pose,mood:item.mood,talking:isSpeaker,speechText:isSpeaker?scene.dialogue.trim():''};
-          if(wheelbarrowRequested&&!animal&&item.pose==='push')patch.armTargets={left:{x:340,y:390},right:{x:355,y:400}};
-          if(drivingRequested&&!wheelbarrowRequested&&!animal&&item.pose==='drive')patch.armTargets={left:{x:430,y:355},right:{x:450,y:365}};
           if(item.armTargets!==undefined){
             if(animal||!item.armTargets||typeof item.armTargets!=='object')throw new Error('هدف دست برای این شخصیت مجاز نیست.');
             const hands={};
@@ -2628,8 +2487,6 @@
             }
             patch.armTargets=hands;
           }
-          if(!animal&&wheelbarrowRequested&&item.pose==='push')patch.armTargets={left:{x:340,y:390},right:{x:355,y:400}};
-          if(!animal&&drivingRequested&&!wheelbarrowRequested&&item.pose==='drive')patch.armTargets={left:{x:472,y:365},right:{x:490,y:372}};
           deltas.push({id:ids[item.index],state:patch});
         }
         if(seen.size!==ids.length)throw new Error('همه شخصیت‌ها باید در هر صحنه حضور داشته باشند.');
@@ -2638,12 +2495,12 @@
         if(!applied.ok||applied.applied!==ids.length)throw new Error('حرکت صحنه '+(index+1)+' کامل اعمال نشد.');
         generated.push({name:scene.title.trim(),duration:scene.duration,dialogue:scene.dialogue.trim(),snapshot:{
           schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),
-          environment:{scene:plan.environment,customBackground:customEnvironmentData,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],autoStoryProp:wheelbarrowRequested?'wheelbarrow':(drivingRequested?'car':null),boardVisible:plan.boardVisible!==false,
+          environment:{scene:plan.environment,customBackground:customEnvironmentData,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.boardVisible!==false,
             boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}
         }});
       }
       if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌ها پس از طراحی داستان ناموفق بود.');
-      state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];state.autoStoryProp=wheelbarrowRequested?'wheelbarrow':(drivingRequested?'car':null);
+      state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];
       if(plan.environment==='custom'){state.scene='custom';state.sceneCanvas=customEnvironmentCanvas;const sceneSelect=document.getElementById('scenePreset');if(sceneSelect)sceneSelect.value='custom';document.getElementById('scenePresetHint').textContent='پس‌زمینه اختصاصی NAVI فعال است.';}else{setScenePreset(plan.environment);}
       setBoardVisible(plan.boardVisible===false?'off':'on');
       state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
@@ -2779,7 +2636,6 @@
       document.getElementById('storySceneStatus').textContent='بازیابی این صحنه نامعتبر بود؛ وضعیت فعلی حفظ شد.';return false;
     }
     const environment=snapshot.environment;
-    state.autoStoryProp=['car','wheelbarrow'].includes(environment.autoStoryProp)?environment.autoStoryProp:null;
     state.vehicleVisible=environment.vehicleVisible===true;state.vehicleCount=Math.max(1,Math.min(8,Number(environment.vehicleCount)||1));state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)?environment.vehicleSpecs.map(v=>({...v})):[];
     if(environment.scene==='custom'&&environment.customBackground){
       const background=new Image();
@@ -2845,7 +2701,7 @@
       else drawHuman(t, dt, penTip);
     }
     characterStage.draw(t, dt, composition.human);
-    drawAutoStoryProp('front');
+    // Character actors are rendered separately above NAVI's complete scene artwork.
 
     requestAnimationFrame(loop);
   }
