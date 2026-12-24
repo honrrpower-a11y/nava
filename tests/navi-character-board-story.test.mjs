@@ -30,13 +30,14 @@ test('each saved story beat preserves the full cast, background, and whiteboard 
   ])assert.ok(script.includes(token),'missing story continuity field: '+token);
 });
 
-test('stage renderer accepts a composition scale and applies it to every actor without mutating snapshots',()=>{
+test('stage renderer scales human actors while preserving mount scale and immutable actor state',()=>{
   const drawStart=stageSource.indexOf('function draw(t,dt,compositionScale=1)');
   assert.ok(drawStart>=0,'stage draw must accept a shared composition scale');
   const drawEnd=stageSource.indexOf('// Return detached state',drawStart);
   const drawBlock=stageSource.slice(drawStart,drawEnd);
-  assert.ok(drawBlock.includes('scale:source.scale*factor'));
-  assert.ok(drawBlock.includes('source.x=original'));
+  assert.ok(drawBlock.includes("source.kind==='animal'?1:riderFactor"),'animal mounts must not be reduced to the human-to-vehicle scale');
+  assert.ok(drawBlock.includes('const drawX=new Map(),drawY=new Map()'));
+  assert.ok(!drawBlock.includes('source.x='),'rendering must not mutate saved actor coordinates');
   assert.ok(html.includes('function getSceneCompositionScale()'));
   assert.ok(html.includes('drawVehicleFleet(t,1)'));
   assert.ok(html.includes('characterStage.draw(t, dt, composition.human)'));
@@ -266,11 +267,18 @@ test('automatic stories preserve per-scene day/night lighting and travel motion'
   assert.ok(auto.includes('vehicleType=scooter'));
 });
 
-test('vehicle-specific rider rigs distinguish bicycle pedalling and standing electric-scooter posture',()=>{
+test('vehicle-specific rider rigs preserve pedal travel and provide distinct car, motorcycle, scooter and horse poses',()=>{
   assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='scooter'"));
   assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='bicycle'"));
-  assert.ok(stageSource.includes('const pedal=t*9+a.phase'));
-  assert.ok(stageSource.includes('vehicleRide?Math.sin(t*10+a.phase)*2.1'));
+  assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='motorcycle'"));
+  assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='horse'"));
+  assert.ok(stageSource.includes("a.pose==='drive'"));
+  assert.ok(stageSource.includes('const pedal=t*9*(a.speed||1)'));
+  assert.ok(stageSource.includes('const ridePhase=Number.isFinite(a.mountPhase)?a.mountPhase'));
+  assert.ok(stageSource.includes('const defaultGripTargets=vehicleRide'));
+  assert.ok(stageSource.includes("'vehicleType'"));
+  assert.ok(stageSource.includes("else delete a.armTargets"));
+  assert.ok(stageSource.includes("Number.isInteger(source.mountId)"));
 });
 
 
@@ -346,4 +354,15 @@ test('automatic NAVI story repairs any undefined-property runtime error in initi
   assert.ok(script.includes('initialCanvasStory=await parseNaviAutoStoryPlan(repairedReply)'));
   assert.ok(script.includes('reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true)'));
   assert.ok(script.includes('اگر خود actor تعریف نشده، مرجع یا اندیس اشتباه را اصلاح کن'));
+});
+
+test('each generated story scene persists and restores its own time of day and travel motion',()=>{
+  assert.ok(html.includes('id="storySceneTimeOfDay"'));
+  assert.ok(html.includes('id="storySceneTravelMotion"'));
+  assert.ok(html.includes("timeOfDay:['day','dawn','sunset','night'].includes(scene.timeOfDay)?scene.timeOfDay:'day'"));
+  assert.ok(html.includes("travelMotion:scene.travelMotion==='moving'||scene.travelMotion===true"));
+  assert.ok(html.includes("transitionStoryLighting(['day','dawn','sunset','night'].includes(environment.timeOfDay)?environment.timeOfDay:'day'"));
+  const loop=html.slice(html.indexOf('function loop(now)'),html.indexOf('requestAnimationFrame(loop);',html.indexOf('function loop(now)')));
+  assert.ok(loop.indexOf('drawStoryLighting(t)')>loop.indexOf('characterStage.draw(t, dt, composition.human)'),'lighting must affect the completed actor and prop composite');
+  assert.ok(loop.includes('if(state.travelMotion)ctx.translate('),'travel should produce restrained camera movement');
 });
