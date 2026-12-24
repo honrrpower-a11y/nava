@@ -92,4 +92,6 @@ test('sandbox can deterministically place every semantic vehicle even when gener
  assert.match(source,/if\(spec\.vehicle&&!placed\.has\(id\)\)placeSceneVehicle\(id\)/);
  assert.match(source,/renderSemanticVehicle\(vehicleCtx,approvedActors\.get\(id\)\.vehicle\)/);
  assert.match(source,/const placeSceneVehicle=id=>\{if\(!approvedActors\.has\(id\)\|\|!approvedActors\.get\(id\)\.vehicle\|\|placed\.has\(id\)\)/);
+ assert.match(source,/autoPlaceMissingVehicles:event\.data\.autoPlaceMissingVehicles/);
+ assert.match(source,/autoPlaceMissingVehicles:renderOptions\.autoPlaceMissingVehicles===true/);
 });
