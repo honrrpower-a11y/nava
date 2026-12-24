@@ -40,14 +40,15 @@
   const x=Number(a.x)||0,y=Number(a.y)||0,speed=clamp(Number(a.speed)||1,0,3);
   const phase=t*speed,night=options.timeOfDay==='night'||options.night===true;
   const bump=(Math.sin(phase*(type==='motorcycle'?15:type==='scooter'?13:11))*(type==='car'?1.15:1.55))*unit;
+  const vehicleY=y+bump;
   const wheelAngle=phase*(type==='car'?8.5:type==='motorcycle'?10.5:type==='bicycle'?8:type==='scooter'?13:8);
   const anchors=(hipY,handPoints,feet)=>({
-   hip:{x:x+direction*hipY.x*unit,y:y+hipY.y*unit},
-   hands:{left:{x:x+direction*handPoints.left.x*unit,y:y+handPoints.left.y*unit},right:{x:x+direction*handPoints.right.x*unit,y:y+handPoints.right.y*unit}},
-   legs:{left:{foot:{x:x+direction*feet.left.x*unit,y:y+feet.left.y*unit},bend:direction},right:{foot:{x:x+direction*feet.right.x*unit,y:y+feet.right.y*unit},bend:direction}}
+   hip:{x:x+direction*hipY.x*unit,y:vehicleY+hipY.y*unit},
+   hands:{left:{x:x+direction*handPoints.left.x*unit,y:vehicleY+handPoints.left.y*unit},right:{x:x+direction*handPoints.right.x*unit,y:vehicleY+handPoints.right.y*unit}},
+   legs:{left:{foot:{x:x+direction*feet.left.x*unit,y:vehicleY+feet.left.y*unit},bend:direction},right:{foot:{x:x+direction*feet.right.x*unit,y:vehicleY+feet.right.y*unit},bend:direction}}
   });
   const local=(lx,ly)=>({x:x+direction*lx*unit,y:y+ly*unit});
-  ctx.save();ctx.translate(x,y);ctx.scale(direction*unit,unit);
+  ctx.save();ctx.translate(x,vehicleY);ctx.scale(direction*unit,unit);
   ctx.fillStyle='rgba(2,8,18,.24)';ctx.beginPath();ctx.ellipse(0,3,type==='car'?142:type==='bicycle'?82:type==='scooter'?62:92,8,0,0,Math.PI*2);ctx.fill();
   const paint=a.vehicleColor||a.vehiclePaint||'#e11d48',dark=color(paint,-.34),light=color(paint,.24);
   if(type==='car'){
@@ -95,6 +96,7 @@
    const result=anchors({x:-22,y:-83},{left:{x:83,y:-141},right:{x:94,y:-137}},{left:f1,right:f2});
    result.legs.left.bend=-direction;result.legs.right.bend=direction;
    ctx.strokeStyle='#64748b';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(crank.x,crank.y);ctx.lineTo(f1.x,f1.y);ctx.moveTo(crank.x,crank.y);ctx.lineTo(f2.x,f2.y);ctx.stroke();
+   ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(61,-44,3.8,0,Math.PI*2);ctx.fill();beam(ctx,65,-44,95,16,night);
    ctx.restore();return result;
   }
   // Standing scooter: both feet stay on the deck; the knees flex with suspension.
@@ -111,8 +113,9 @@
   if(canonical(a.vehicleType)!=='car')return;
   const unit=clamp((Number(a.scale)||1.65)/1.65,.58,1.35);
   const direction=(a.travelDirection==='left'||a.travelDirection===-1||a.facing==='left'||a.profile==='left')?-1:1;
-  const x=Number(a.x)||0,y=Number(a.y)||0,paint=a.vehicleColor||a.vehiclePaint||'#e11d48';
-  ctx.save();ctx.translate(x,y);ctx.scale(direction*unit,unit);
+  const x=Number(a.x)||0,y=Number(a.y)||0,speed=clamp(Number(a.speed)||1,0,3),phase=t*speed;
+  const bump=Math.sin(phase*11)*1.15*unit,vehicleY=y+bump,paint=a.vehicleColor||a.vehiclePaint||'#e11d48';
+  ctx.save();ctx.translate(x,vehicleY);ctx.scale(direction*unit,unit);
   // Door skin covers the rider's thighs below the window line, not the face or chest.
   ctx.fillStyle=paint;ctx.beginPath();ctx.moveTo(-133,-70);ctx.lineTo(137,-70);ctx.lineTo(138,-31);ctx.quadraticCurveTo(136,-18,121,-17);ctx.lineTo(-119,-17);ctx.quadraticCurveTo(-136,-18,-137,-33);ctx.closePath();ctx.fill();
   ctx.strokeStyle=color(paint,.22);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-115,-63);ctx.lineTo(116,-63);ctx.stroke();
