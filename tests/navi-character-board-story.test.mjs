@@ -225,6 +225,30 @@ test('vehicle prompts produce a dynamic, per-instance fleet instead of a fixed t
   assert.ok(script.includes('vehicleSpecs:Array.isArray(state.vehicleSpecs)'),'manual story snapshots must preserve vehicle specifications');
   assert.ok(script.includes('state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)'),'story playback must restore the fleet');
 });
+test('automatic stories send requested vehicles and physical props to NAVI Canvas instead of substituting a coded sedan',()=>{
+  assert.ok(script.includes('function promptNeedsCustomSceneProps(value)'));
+  const start=script.indexOf('function promptNeedsCustomSceneProps(');
+  const end=script.indexOf('function parseVehicleSpecs(',start);
+  const detect=new Function(script.slice(start,end)+';return promptNeedsCustomSceneProps;')();
+  assert.equal(detect('تراکتور و کشاورز'),true);
+  assert.equal(detect('ماشین ها فقط یه ماشین'),true);
+  assert.equal(detect('یک کشاورز در مزرعه'),false);
+  const renderStart=script.indexOf('async function renderNaviEnvironment(');
+  const renderEnd=script.indexOf('async function generateUserScene(',renderStart);
+  const render=script.slice(renderStart,renderEnd);
+  assert.ok(render.includes('تمام دارایی‌های فیزیکیِ غیرزنده‌ای'));
+  assert.ok(render.includes('تراکتور نباید شبیه خودروی سواری شود'));
+  assert.ok(render.includes('اگر اسم وسیله جمع آمده و عدد ندارد، دست‌کم دو نمونه رسم کن'));
+  const autoStart=script.indexOf('const originalStage=characterStage.snapshot()');
+  const autoEnd=script.indexOf('async function generateStoryWithNavi()',autoStart);
+  const auto=script.slice(autoStart,autoEnd);
+  assert.ok(auto.includes('if(hasRequestedSceneProps){'));
+  assert.ok(auto.includes("plan.environment='custom'"));
+  assert.ok(auto.includes("'درخواست اصلی کاربر: '+prompt"));
+  assert.ok(auto.includes('state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];'));
+  assert.ok(auto.includes('vehicleVisible:false,vehicleCount:1,vehicleSpecs:[]'));
+});
+
 test('composition scaling keeps vehicles at their fleet size and normalizes people to vehicle scale',()=>{
   const start=html.indexOf('function getSceneCompositionScale(){');
   const end=html.indexOf('function drawVehicleFleet(',start);
