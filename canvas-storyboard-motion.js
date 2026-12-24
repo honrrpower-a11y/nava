@@ -373,7 +373,7 @@ function vehicleKind(entity){
 function environmentProfile(plan){
  const lighting=String(plan?.composition?.lighting||'').normalize('NFKC').toLowerCase();
  const night=/\b(night|nighttime|evening|dusk|dark|moonlight)\b|شب|شبانه|غروب|تاریک|مهتاب/.test(lighting);
- const vehicles=(plan?.entities||[]).filter(e=>vehicleKind(e)).map(e=>({id:e.id,kind:vehicleKind(e),position:{...e.position}}));
+ const vehicles=(plan?.entities||[]).filter(e=>vehicleKind(e)).map(e=>({id:e.id,kind:vehicleKind(e),position:{...e.position},orientation:e.spatial?.orientation||''}));
  return {night,vehicles};
 }
 function linkedVehicle(spec,plan,profile){
