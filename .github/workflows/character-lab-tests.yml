@@ -16,6 +16,7 @@ on:
     paths:
       - "navi-character-lab.html"
       - "navi-character-board-lab.html"
+      - "canvas-code-sandbox.js"
       - "navi-character-stage.js"
       - "tests/navi-character-lab.test.mjs"
       - "tests/navi-character-stage-story.test.mjs"
