@@ -336,14 +336,15 @@ test('auto-story output is restricted to plain JSON-compatible data with actiona
 });
 
 
-test('automatic NAVI story repairs any undefined-property runtime error in initial and reviewed Canvas code',()=>{
+test('automatic NAVI story retries undefined-property runtime repairs until sandbox validation succeeds',()=>{
   assert.ok(script.includes('async function requestNaviCanvasRuntimeRepair(raw,error,phase,knownPlan,token)'));
+  assert.ok(script.includes('async function parseNaviAutoStoryPlanWithRuntimeRepair(raw,phase,knownPlan,token,requireActorLayers=false)'));
   assert.ok(script.includes("diagnostic.match(/Cannot read (?:properties|property) of undefined"));
   assert.ok(script.includes("'ویژگی‌ای که هنگام اجرا از مقدار undefined خوانده شده: '+missingProperty"));
-  assert.ok(script.includes("requestNaviCanvasRuntimeRepair(data.reply,runtimeError,'initial',null,token)"));
-  assert.ok(script.includes("requestNaviCanvasRuntimeRepair(reviewData.reply,runtimeError,'review',plan,token)"));
+  assert.ok(script.includes('for(let attempt=0;attempt<3;attempt++)'));
+  assert.ok(script.includes('if(next===previous)throw new Error'));
+  assert.ok(script.includes("parseNaviAutoStoryPlanWithRuntimeRepair(data.reply,'initial',null,token,false)"));
+  assert.ok(script.includes("parseNaviAutoStoryPlanWithRuntimeRepair(reviewData.reply,'review',plan,token,true)"));
   assert.ok(script.includes('قبل از خواندن هر ویژگی از actor مطمئن شو عضو آرایه واقعاً وجود دارد'));
-  assert.ok(script.includes('initialCanvasStory=await parseNaviAutoStoryPlan(repairedReply)'));
-  assert.ok(script.includes('reviewedCanvasStory=await parseNaviAutoStoryPlan(reviewData.reply,true)'));
   assert.ok(script.includes('اگر خود actor تعریف نشده، مرجع یا اندیس اشتباه را اصلاح کن'));
 });
