@@ -91,9 +91,9 @@ test('sandbox can return bounded plain story data from isolated JavaScript witho
  assert.match(source,/captureResult:event\.data\.captureResult/);
  assert.match(source,/const sanitizeStoryResult=value=>/);
  assert.match(source,/captureOnly=event\.data\.captureResult===true/);
- assert.match(source,/placed\.size>=3/);
+ assert.match(source,/placementCalls\.length>=3/);
  assert.match(source,/placeSceneActor/);
- assert.ok(source.includes('const storyResult=event.data.captureResult===true?{story:sanitizeStoryResult(drawResult),placements:[...placed]}:undefined'));
+ assert.ok(source.includes('const storyResult=event.data.captureResult===true?{story:sanitizeStoryResult(drawResult),placements:[...placementCalls]}:undefined'));
  assert.match(source,/result:storyResult/);
  assert.match(source,/result:data\.result/);
  assert.match(source,/totalText>50000/);
