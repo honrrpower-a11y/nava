@@ -2175,6 +2175,29 @@
     return plan;
   }
 
+  function resolveAutoStoryEnvironment(plan,userPrompt){
+    const text=String(userPrompt||'').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک');
+    const matches=[
+      ['kitchen',/(آشپزخانه|آشپزی|پخت(?:ن)?|\\bkitchen\\b|\\bcooking\\b)/],
+      ['farm',/(مزرعه|کشاورز|کشاورزی|\\bfarm\\b|\\bfarmer\\b)/],
+      ['mountain',/(کوهستان|کوه|کوهنوردی|\\bmountain\\b|\\bhiking\\b)/],
+      ['forest',/(جنگل|\\bforest\\b)/],['park',/(پارک|\\bpark\\b|\\bplayground\\b)/],
+      ['meadow',/(چمنزار|چمن‌زار|دشت|\\bmeadow\\b)/],
+      ['mechanic',/(تعمیرگاه|مکانیکی|\\bgarage\\b|\\bmechanic shop\\b)/],
+      ['street',/(خیابان|جاده|\\bstreet\\b|\\broad\\b)/],['alley',/(کوچه|\\balley\\b)/],
+      ['clinic',/(درمانگاه|مطب|کلینیک|\\bclinic\\b|\\bhospital\\b)/],
+      ['classroom',/(کلاس درس|کلاس|مدرسه|\\bclassroom\\b|\\bschool\\b)/],
+      ['studio',/(استودیو|\\bstudio\\b)/]
+    ];
+    const matched=matches.find(([,pattern])=>pattern.test(text));
+    if(matched)return {environment:matched[0],prompt:''};
+    const explicitPlace=/(?:^|\\s)(?:در|داخل|توی|روی|کنار|جلوی|پشت|میان|وسط)\\s+(?!(?:حال|حین|حالِ|فرایند|فرآیند|مورد|موضوع)\\b)(?:(?:یک|یه)\\s+)?[\\u0600-\\u06FFa-z0-9-]+/i.test(text)
+      ||/\\b(?:in|inside|at|on|near|beside)\\s+(?:(?:a|an|the)\\s+)?[a-z]/i.test(text);
+    if(explicitPlace&&plan.environment!=='custom')return {environment:'custom',prompt:String(userPrompt||'').slice(0,700)};
+    if(plan.environment==='custom')return {environment:'custom',prompt:String(plan.environmentPrompt||userPrompt||'').trim().slice(0,700)};
+    return {environment:plan.environment,prompt:''};
+  }
+
   async function generateFullStoryWithNavi(){
     const prompt=document.getElementById('storyPromptInput').value.trim(),status=document.getElementById('storySceneStatus');
     const button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
@@ -2188,9 +2211,9 @@
       'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
       'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
-      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق پس‌زمینه فقط وقتی environment برابر custom است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","shirtColor":"#287b72","pantsColor":"#263449","hairStyle":"short","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
+      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق محیط درخواستی کاربر؛ برای custom الزامی است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","shirtColor":"#287b72","pantsColor":"#263449","hairStyle":"short","hat":true,"hatStyle":"cap"}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
       'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
-      'برای محیط از یکی از presetهای آماده '+allowedEnvironments.join(', ')+' استفاده کن، اگر واقعاً با درخواست کاربر منطبق است. اگر محیط در این فهرست نیست یا هیچ preset مناسبی نیست، environment را custom بگذار و environmentPrompt را با شرح دقیق پس‌زمینه، اجزای اصلی، چیدمان، نور و عمق پر کن. environmentPrompt فقط محیط را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته را. برای آشپزی kitchen، کشاورزی farm و کوهنوردی mountain را فقط وقتی انتخاب کن که با درخواست دقیق کاربر سازگار باشند؛ در غیر این صورت custom بساز.',
+      'محیط باید دقیقاً با مکان یا فضای صریح درخواست کاربر منطبق باشد. فقط وقتی خود کاربر استودیو خواسته یا هیچ مکان مشخصی نگفته از studio استفاده کن؛ استودیو هرگز جایگزین محیط نامشخص یا سخت نیست. اگر مکان در presetهای '+allowedEnvironments.join(', ')+' نیست، حتماً environment=custom بگذار. environmentPrompt را همیشه با شرح دقیق مکان واقعی، اجزای قابل‌مشاهده، چیدمان، عمق و نور پر کن؛ برای custom الزامی است. environmentPrompt فقط پس‌زمینه باشد، نه شخصیت، حیوان، تخته یا نوشته. هرگز محیط دیگری را به‌جای مکان خواسته‌شده انتخاب نکن.',
       'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. pose انسان فقط stand, walk, run, jump, sit, lie, sleep, wave و حیوان فقط stand, walk, run, jump. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
       'اگر ارائه آموزشی است، boardText را برای نکته یا تیتر همان صحنه پر کن و شخصیت را در حالت اشاره یا توضیح قرار بده. اگر طنز/گفت‌وگو است تخته را لازم نیست پر کنی. متن تخته حداکثر 90 نویسه و dialogue حداکثر 360 نویسه باشد.',
@@ -2208,6 +2231,9 @@
       if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد نوا شو.');
       if(!response.ok||!data?.success)throw new Error(String(data?.error||data?.diagnostic||'NAVI نتوانست داستان را بسازد.').slice(0,300));
       const plan=parseNaviAutoStoryPlan(data.reply);
+      const resolvedEnvironment=resolveAutoStoryEnvironment(plan,prompt);
+      plan.environment=resolvedEnvironment.environment;
+      if(plan.environment==='custom')plan.environmentPrompt=resolvedEnvironment.prompt||plan.environmentPrompt||prompt.slice(0,700);
       if(!(allowedEnvironments.includes(plan.environment)||plan.environment==='custom')||(plan.environment==='custom'&&(typeof plan.environmentPrompt!=='string'||!plan.environmentPrompt.trim()||plan.environmentPrompt.length>700))||!Array.isArray(plan.actors)||plan.actors.length<1||plan.actors.length>3||!Array.isArray(plan.scenes)||plan.scenes.length<3||plan.scenes.length>5)throw new Error('تعداد شخصیت‌ها، شرح محیط یا ساختار نقشه NAVI معتبر نیست.');
       let customEnvironmentCanvas=null,customEnvironmentData=null;
       if(plan.environment==='custom'){
@@ -2277,6 +2303,7 @@
       setBoardVisible(plan.boardVisible===false?'off':'on');
       state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
       storyScenes.splice(0,storyScenes.length,...generated);storyPlaybackIndex=0;renderStoryScenes();
+      if(generated.length)showStoryScene(0);
       const firstDialogue=document.getElementById('speechTextInput');if(firstDialogue)firstDialogue.value=generated[0]?.dialogue||'';
       status.textContent='داستان تازه آماده شد: '+generated.length+' صحنه و '+ids.length+' شخصیت. داستان قبلی با موفقیت جایگزین شد؛ برای اجرا «پخش داستان» را بزن.';
       document.getElementById('statusBar').textContent='داستان خودکار NAVI آماده است؛ شخصیت‌ها، متن و حرکت‌ها به صحنه‌ها اختصاص یافتند.';
@@ -2456,7 +2483,7 @@
     const penTip = drawWhiteboard(dt);
     // Keep the legacy demo visible until the first stage actor is added.
     // Once the multi-actor stage is in use, avoid drawing duplicate legacy figures.
-    if (characterStage.list().length === 0) {
+    if (characterStage.list().length === 0 && !document.getElementById('characterLabApp').classList.contains('mode-auto')) {
       drawHuman(t, dt, penTip);
     }
     characterStage.draw(t, dt);
