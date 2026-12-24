@@ -185,11 +185,11 @@
   }
 
    const s=a.scale||1.0, h=(a.height||1)*s, w=(a.weight||1)*s;
-   const x=a.x, floor=a.y??(ctx.canvas.height-105), moving=a.pose==='walk'||a.pose==='run';
+   const x=a.x, floor=a.y??(ctx.canvas.height-105), moving=a.pose==='walk'||a.pose==='run'||a.pose==='push';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
    const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5);
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
-   const seated=a.pose==='sit', groundSeat=seated&&a.seat==='ground';
+   const seated=a.pose==='sit'||a.pose==='ride'||a.pose==='drive', groundSeat=seated&&a.seat==='ground';
    const lying=a.pose==='lie'||a.pose==='sleep';
    if(lying){
     // Use the very same full-body painter and identity, rotated around its centre.
@@ -219,6 +219,7 @@
     if(seated){
      if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
      else if(groundSeat){kneeX=x+side*24*h;kneeY=hip-3*h;footX=x-side*5*w;}
+     else if(profile&&a.pose==='ride'){kneeX=hx+dir*16*h;kneeY=hip+28*h;footX=kneeX+dir*7*h;}
      else if(profile){kneeX=hx+dir*30*h;kneeY=hip+3*h;footX=kneeX+dir*3*h;}
      else{kneeX=hx+side*13*h;kneeY=hip+9*h;footX=kneeX;}
      footY=floor-4;
