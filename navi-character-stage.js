@@ -452,7 +452,10 @@
    const action=patch.action??patch.pose;
    if(typeof action==='string'&&action){a.pose=action;a.actionStarted=performance.now()/1000;}
    for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity']) if(patch[k]!==undefined)a[k]=patch[k];
-   if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
+   if(Object.prototype.hasOwnProperty.call(patch,'armTargets')){
+    if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
+    else delete a.armTargets;
+   }
    if(patch.character&&typeof patch.character==='object')a.character={...(a.character||{}),...cloneState(patch.character)};
    return true;
   }
@@ -514,7 +517,7 @@
     return leftMounted-rightMounted||((left.y??FLOOR)-(right.y??FLOOR));
    });
    for(const source of ordered){
-    const a={...source,scale:source.scale*factor};
+    const a={...source,scale:source.scale*(source.kind==='animal'?1:factor)};
     const mount=Number.isInteger(source.mountId)?actors.find(item=>item.id===source.mountId&&item.kind==='animal'):null;
     const moving=a.pose==='walk'||a.pose==='run'||a.pose==='push',rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
