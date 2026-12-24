@@ -410,7 +410,7 @@ test('missing vehicle relationship fields invoke a model-authored repair instead
   assert.ok(script.includes('function getVehicleRelationshipIssues(plan)'));
   assert.ok(script.includes('async function requestNaviVehicleRelationshipRepair(raw,plan,issues,originalRequest,token)'));
   assert.ok(script.includes('let vehicleIssues=getVehicleRelationshipIssues(plan)'));
-  assert.ok(script.includes('const relationshipRepair=await requestNaviVehicleRelationshipRepair'));
+  assert.ok(script.includes('const relationshipRepair=await requestNaviVehicleRelationshipRepair(reviewedCanvasStory.code,plan,vehicleIssues,prompt,token)'));
   assert.ok(script.includes('مختصات واقعی armTargets.left و armTargets.right'));
   assert.ok(script.includes('مختصات نمونه، نقطه ثابت عمومی یا حدس ساختگی نساز'));
   assert.ok(script.includes('NAVI پس از یک دور ترمیم هنوز نقاط تماس را کامل نکرد'));
