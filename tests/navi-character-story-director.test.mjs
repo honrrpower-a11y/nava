@@ -53,7 +53,7 @@ test('schema validator enforces scene count, unique actor placement, bounded ass
   const duplicate=sample();duplicate.scenes[0].actors.push({...duplicate.scenes[0].actors[0]});
   assert.throws(()=>d.validatePlan(duplicate),/دقیقاً یک‌بار|تکراری/);
   const offscreen=sample();offscreen.environment.assets[0].x=700;
-  assert.throws(()=>d.validatePlan(offscreen),/بیرون از بوم/);
+  assert.throws(()=>d.validatePlan(offscreen),/خارج از بوم/);
   const broken=sample();broken.scenes[0].actors[0].interactionAssetId='missing';
   assert.throws(()=>d.validatePlan(broken),/وجود ندارد/);
   const badTime=sample();badTime.scenes[0].timeOfDay='evening';
@@ -64,7 +64,7 @@ test('vehicle actions require a real matching object and a profile; horseback ri
   const d=loadDirector();
   const car=sample();car.environment.assets=[{id:'car-1',type:'car',x:200,y:330,w:360,h:170}];
   car.cast[0].vehicleType='car';car.cast[0].profile='left';
-  car.scenes.forEach(s=>{s.actors[0]={index:0,pose:'drive',interactionAssetId:'car-1'};s.travelMotion=true;});
+  car.scenes.forEach(s=>{s.actors[0]={index:0,pose:'drive',interactionAssetId:'car-1'};s.assetChanges=[];s.travelMotion=true;});
   assert.equal(d.validatePlan(car).scenes.length,3);
   const noTarget=sample();noTarget.scenes[0].actors[0]={index:0,pose:'drive'};
   assert.throws(()=>d.validatePlan(noTarget),/شیء هدف فیزیکی/);
