@@ -373,7 +373,7 @@ test('automatic stories can draw every animal species supported by the stage ren
 test('automatic story accepts flight for birds and gives animals a balanced relative scale',()=>{
   assert.ok(html.includes("['eagle','bird'].includes(actor.type)?['stand','walk','run','jump','fly']"),'eagle and bird flight must pass scene validation');
   assert.ok(html.includes('spec.isAnimal=isAnimal;'),'animal classification must be copied onto the normalized actor spec');
-  assert.ok(html.includes('scale:spec.isAnimal?1.8:1.65'),'animal scale must read from the actor spec outside the map callback');
+  assert.ok(html.includes('scale:spec.isAnimal?1.8:(Number.isFinite(spec.scale)?spec.scale:1.65)'),'actor-specific scale overrides must remain outside the animal classification');
   assert.ok(!html.includes('scale:isAnimal?1.8:1.65'),'do not reference the map-local isAnimal variable while adding actors');
 });
 
