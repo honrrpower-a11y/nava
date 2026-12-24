@@ -339,3 +339,20 @@ test('automatic story accepts flight for birds and gives animals a balanced rela
   assert.ok(html.includes('scale:spec.isAnimal?1.8:1.65'),'animal scale must read from the actor spec outside the map callback');
   assert.ok(!html.includes('scale:isAnimal?1.8:1.65'),'do not reference the map-local isAnimal variable while adding actors');
 });
+
+
+test('automatic story supports mounted riding, driving and pushing as distinct human actions',()=>{
+  assert.ok(html.includes("['stand','walk','run','jump','sit','ride','drive','push','lie','sleep','wave']"));
+  assert.ok(html.includes("const poseRule='انسان: stand, walk, run, jump, sit, ride, drive, push"));
+  assert.ok(html.includes('pose=ride'));
+  assert.ok(html.includes('pose=drive'));
+  assert.ok(html.includes('pose=push'));
+  assert.ok(html.includes('فرغون باید سینی، یک چرخ جلو و دو دسته عقب متصل داشته باشد'));
+  assert.ok(html.includes('چهارچرخ/ATV باید چهار چرخ مستقل'));
+  assert.ok(html.includes('فرغون|چرخ\\s*فرغون|چرخ.?دستی|چهارچرخ'));
+});
+test('human stage renderer gives riders and drivers a seated posture and pushers a walking gait',()=>{
+  assert.ok(stageSource.includes("a.pose==='sit'||a.pose==='ride'||a.pose==='drive'"));
+  assert.ok(stageSource.includes("a.pose==='walk'||a.pose==='run'||a.pose==='push'"));
+  assert.ok(stageSource.includes("profile&&a.pose==='ride'"));
+});
