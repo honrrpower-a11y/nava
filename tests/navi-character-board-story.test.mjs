@@ -121,7 +121,8 @@ test('full-auto stories can request a locally rendered custom environment outsid
   assert.ok(script.includes('async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='));
   assert.ok(script.includes("plan.environment==='custom'"));
   assert.ok(script.includes("typeof plan.environmentPrompt!=='string'"));
-  assert.ok(script.includes('customEnvironmentCanvas=await renderNaviEnvironment(plan.environmentPrompt,token'));
+  assert.ok(script.includes('const renderedEnvironment=await renderNaviEnvironment(plan.environmentPrompt,token,actorLayout,prompt)'));
+  assert.ok(script.includes('customEnvironmentCanvas=renderedEnvironment.scene'));
   assert.ok(script.includes('customBackground:customEnvironmentData'));
   assert.ok(script.includes("state.scene='custom';state.sceneCanvas=customEnvironmentCanvas"));
   assert.ok(script.includes('background.src=environment.customBackground'));
@@ -137,9 +138,9 @@ test('vehicle scene and foreground use the exact same NAVI Canvas geometry',()=>
   assert.ok(!script.includes('renderNaviVehicleForeground('),'a second NAVI generation must not redraw a misaligned vehicle');
   assert.ok(script.includes("const hasVehicleInteraction=actorLayout.some(actor=>actor.pose==='drive'||actor.pose==='ride')"));
   assert.ok(script.includes('actorLayering:true,humanEntities,animalEntities,outputLayer'));
-  assert.ok(sandboxSource.includes('sceneOnly=event.data.outputLayer===\\"scene\\"'));
-  assert.ok(sandboxSource.includes('layer.kind===\\"scene\\"'));
-  assert.ok(sandboxSource.includes('layer.kind===\\"foreground\\"'));
+  assert.ok(sandboxSource.includes('sceneOnly=event.data.outputLayer===\\"scene\\"')||sandboxSource.includes('sceneOnly=event.data.outputLayer===\"scene\"'));
+  assert.ok(sandboxSource.includes('layer.kind===\\"scene\\"')||sandboxSource.includes('layer.kind===\"scene\"'));
+  assert.ok(sandboxSource.includes('layer.kind===\\"foreground\\"')||sandboxSource.includes('layer.kind===\"foreground\"'));
   assert.ok(sandboxSource.includes('if(!foregroundOnly&&!sceneOnly)'));
 });
 test('custom environment generation reuses the existing Canvas sandbox and excludes scene actors',()=>{
