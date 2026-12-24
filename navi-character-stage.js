@@ -543,7 +543,7 @@
     const vehicleType=source.kind==='animal'?'':(root.NavaVehicleRenderer?.canonical(source.vehicleType)||'');
     const vehicleActive=!!vehicleType&&(source.pose==='drive'||source.pose==='ride');
     const riderFactor=source.vehicleType==='horse'&&Number.isInteger(source.mountId)?Math.max(.7,factor):factor;
-    const vehicleRiderRatio=vehicleType==='car'?.70:.78;
+    const vehicleRiderRatio=vehicleType==='car'?.58:.70;
     const a={...source,scale:source.scale*(source.kind==='animal'?1:riderFactor*(vehicleActive?vehicleRiderRatio:1))};
     const mount=Number.isInteger(source.mountId)?actors.find(item=>item.id===source.mountId&&item.kind==='animal'):null;
     const moving=a.pose==='walk'||a.pose==='run'||a.pose==='push',rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
