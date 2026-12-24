@@ -250,7 +250,7 @@ test('automatic stories preserve per-scene day/night lighting and travel motion'
     "function drawStoryLighting(t)",
     "function drawTravelMotion(t,dt=0)",
     "drawStoryLighting(t)",
-    "drawTravelMotion(t,dt)",
+    "drawTravelMotion(t,state.frameDelta||0)",
     "timeOfDay:state.timeOfDay||'day'",
     "travelMotion:!!state.travelMotion",
     "state.timeOfDay=['day','dawn','sunset','night'].includes(environment.timeOfDay)",
