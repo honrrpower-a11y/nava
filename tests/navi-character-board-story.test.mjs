@@ -242,3 +242,33 @@ test('human stage renderer gives riders and drivers a seated posture and pushers
   assert.ok(stageSource.includes("a.pose==='walk'||a.pose==='run'||a.pose==='push'"));
   assert.ok(stageSource.includes("profile&&a.pose==='ride'"));
 });
+
+
+test('automatic stories preserve per-scene day/night lighting and travel motion',()=>{
+  for(const token of [
+    "timeOfDay: 'day'",
+    "function drawStoryLighting(t)",
+    "function drawTravelMotion(t,dt=0)",
+    "drawStoryLighting(t)",
+    "drawTravelMotion(t,state.frameDelta||0)",
+    "timeOfDay:state.timeOfDay||'day'",
+    "travelMotion:!!state.travelMotion",
+    "function transitionStoryLighting(mode,duration=3)",
+    "const eased=progress*progress*(3-2*progress)",
+    "transitionStoryLighting(['day','dawn','sunset','night'].includes(environment.timeOfDay)?environment.timeOfDay:'day',scene.duration||3)",
+    "sceneTimeOfDay=scene.timeOfDay||'day'",
+    "sceneTravelMotion=scene.travelMotion==='still'?false:(scene.travelMotion==='moving'||sceneHasRider)"
+  ])assert.ok(html.includes(token),'missing lighting or travel-motion integration: '+token);
+  const auto=script.slice(script.indexOf('async function generateFullStoryWithNavi()'),script.indexOf('async function generateStoryWithNavi()'));
+  assert.ok(auto.includes('timeOfDay'));
+  assert.ok(auto.includes('travelMotion'));
+  assert.ok(auto.includes('vehicleType=bicycle'));
+  assert.ok(auto.includes('vehicleType=scooter'));
+});
+
+test('vehicle-specific rider rigs distinguish bicycle pedalling and standing electric-scooter posture',()=>{
+  assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='scooter'"));
+  assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='bicycle'"));
+  assert.ok(stageSource.includes('const pedal=t*9+a.phase'));
+  assert.ok(stageSource.includes('vehicleRide?Math.sin(t*10+a.phase)*2.1'));
+});

@@ -840,6 +840,15 @@
     scene: 'studio',
     sceneCanvas: null,
     sceneForegroundCanvas: null,
+    timeOfDay: 'day',
+    travelMotion: false,
+    travelOffset: 0,
+    frameDelta: 0,
+    lightingWeights: {dark:0,warm:0,night:0},
+    lightingFromWeights: {dark:0,warm:0,night:0},
+    lightingTargetWeights: {dark:0,warm:0,night:0},
+    lightingStarted: 0,
+    lightingDuration: 2.4,
     vehicleVisible: false,
     vehicleCount: 1,
     vehicleSpecs: [],
@@ -1678,6 +1687,64 @@
     gradient(0,0,W,H,'#dbeafe','#d1fae5');
   }
 
+  function transitionStoryLighting(mode,duration=3){
+    const presets={day:{dark:0,warm:0,night:0},dawn:{dark:.08,warm:.58,night:0},sunset:{dark:.2,warm:.92,night:0},night:{dark:1,warm:0,night:1}};
+    const target=presets[mode]||presets.day;
+    state.lightingFromWeights={...state.lightingWeights};
+    state.lightingTargetWeights={...target};
+    state.lightingStarted=performance.now()/1000;
+    state.lightingDuration=Math.max(.65,Math.min(3,Number(duration)*.42||2.4));
+    state.timeOfDay=presets[mode]?mode:'day';
+  }
+
+  function drawStoryLighting(t){
+    const elapsed=Math.max(0,t-(state.lightingStarted||0));
+    const progress=Math.max(0,Math.min(1,elapsed/Math.max(.1,state.lightingDuration||2.4)));
+    const eased=progress*progress*(3-2*progress);
+    const from=state.lightingFromWeights||{dark:0,warm:0,night:0};
+    const to=state.lightingTargetWeights||{dark:0,warm:0,night:0};
+    const weights={dark:from.dark+(to.dark-from.dark)*eased,warm:from.warm+(to.warm-from.warm)*eased,night:from.night+(to.night-from.night)*eased};
+    state.lightingWeights=weights;
+    if(weights.dark>.002){ctx.fillStyle='rgba(5,12,30,'+(0.34*weights.dark).toFixed(3)+')';ctx.fillRect(0,0,canvas.width,canvas.height);}
+    if(weights.warm>.002){
+      ctx.fillStyle='rgba(234,88,12,'+(0.19*weights.warm).toFixed(3)+')';ctx.fillRect(0,0,canvas.width,canvas.height);
+      const sx=canvas.width*.82,sy=canvas.height*.31;
+      const glow=ctx.createRadialGradient(sx,sy,8,sx,sy,95);
+      glow.addColorStop(0,'rgba(253,224,71,'+(0.42*weights.warm).toFixed(3)+')');glow.addColorStop(1,'rgba(253,224,71,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sx,sy,95,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=weights.warm;ctx.fillStyle='#fcd34d';ctx.beginPath();ctx.arc(sx,sy,24,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    }
+    if(weights.night>.002){
+      for(let i=0;i<34;i++){
+        const x=(i*137+31)%canvas.width,y=(i*71+19)%250;
+        ctx.globalAlpha=weights.night*(.35+.35*(.5+.5*Math.sin(t*1.7+i)));ctx.fillStyle='#f8fafc';
+        ctx.beginPath();ctx.arc(x,y,1+(i%3)*.35,0,Math.PI*2);ctx.fill();
+      }
+      ctx.globalAlpha=weights.night;
+      const mx=canvas.width*.82,my=canvas.height*.17;
+      ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.arc(mx,my,25,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(mx+10,my-8,23,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+  }
+
+  function drawTravelMotion(t,dt=0){
+    if(!state.travelMotion)return;
+    state.travelOffset=(state.travelOffset+Math.max(0,dt)*185)%900;
+    const offset=state.travelOffset;
+    ctx.save();ctx.globalAlpha=.20;ctx.strokeStyle='#e2e8f0';ctx.lineWidth=2;
+    for(let i=0;i<9;i++){
+      const y=350+i*19,x=((i*113-offset*(.55+(i%3)*.22))%980+980)%980-90;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+(i%4)*11,y);ctx.stroke();
+    }
+    ctx.globalAlpha=.25;ctx.fillStyle='#f8fafc';
+    for(let i=0;i<7;i++){
+      const x=((i*150-offset*1.65)%1050+1050)%1050-100;
+      ctx.fillRect(x,548,42,4);ctx.fillRect(x+27,574,22,3);
+    }
+    ctx.restore();
+  }
+
   function drawScene(t) {
     // Every animation frame must start clean. Transparent pixels in a custom
     // NAVI background must never reveal the previous studio or legacy demo actor.
@@ -1694,6 +1761,8 @@
     }
     // NAVI's generated custom background owns every physical scene object.
     if(state.vehicleVisible&&state.scene!=='custom')drawVehicleFleet(t,1);
+    drawStoryLighting(t);
+    drawTravelMotion(t,state.frameDelta||0);
   }
 
 
@@ -2381,11 +2450,11 @@
       'تو نویسنده، طراح صحنه و کارگردان یک استودیوی دوبعدی Canvas هستی.',
       'از موضوع خام کاربر یک داستان یا ارائه کامل بساز. خودت شخصیت‌ها، محیط، متن و حرکت را انتخاب کن؛ از کاربر سؤال نپرس.',
       'فقط یک JSON معتبر، بدون Markdown و بدون توضیح بیرون JSON برگردان.',
-      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق محیط درخواستی کاربر؛ برای custom الزامی است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","faceShape":"angular","noseStyle":"broad","browStyle":"bushy","mouthStyle":"normal","height":1.05,"weight":1.12,"hairStyle":"short","hairColor":"#30231c","skinColor":"#c98e6b","facialHair":"beard","shirtColor":"#287b72","pantsColor":"#263449","hat":true,"hatStyle":"cap","interaction":{"target":"وسیله یا شیء هدف","relation":"رابطه فیزیکی دقیق با هدف","bodyAlignment":"جهت و وضعیت بدن","contactPoints":{"left":{"x":300,"y":350},"right":{"x":340,"y":350}}}}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
+      'قالب دقیق: {"schema":"nava.character.auto-story.v1","environment":"farm یا custom","environmentPrompt":"شرح دقیق محیط درخواستی کاربر؛ برای custom الزامی است","boardVisible":true,"actors":[{"type":"older","label":"کشاورز اول","role":"کشاورز","x":250,"y":495,"gender":"male","faceShape":"angular","noseStyle":"broad","browStyle":"bushy","mouthStyle":"normal","height":1.05,"weight":1.12,"hairStyle":"short","hairColor":"#30231c","skinColor":"#c98e6b","facialHair":"beard","shirtColor":"#287b72","pantsColor":"#263449","hat":true,"hatStyle":"cap","interaction":{"target":"وسیله یا شیء هدف","relation":"رابطه فیزیکی دقیق با هدف","bodyAlignment":"جهت و وضعیت بدن","contactPoints":{"left":{"x":300,"y":350},"right":{"x":340,"y":350}}}}],"scenes":[{"title":"آغاز گفت‌وگو","duration":5,"dialogue":"متن کامل گفتار این صحنه","speaker":0,"boardText":"نکته کوتاه روی تخته","timeOfDay":"day|dawn|sunset|night","travelMotion":"moving|still","actors":[{"index":0,"pose":"wave","mood":"happy","armTargets":{"left":{"x":200,"y":350},"right":{"x":300,"y":350}}}]}]}.',
       'یک تا سه بازیگر انتخاب کن. اگر موضوع صریحاً دو نفر یا دو کشاورز می‌خواهد، دقیقاً دو انسان متمایز بساز. شباهت ظاهری ممنوع است: برای هر انسان هویت بصری مستقل بساز و دست‌کم در پنج ویژگی چهره و بدن تفاوت روشن ایجاد کن؛ faceShape، noseStyle، browStyle، hairStyle، hairColor، skinColor، eyeStyle، facialHair، gender، height و weight را آگاهانه و متفاوت انتخاب کن. دو شخصیت نباید فقط با تغییر لباس یا رنگ از هم متمایز شوند. type فقط یکی از این‌ها باشد: '+allowedTypes.join(', ')+'. برای حیوانات، گونه دقیق را از میان سگ، گربه، روباه، خرگوش، مرغ، گرگ، شیر، خرس، مار، لاک‌پشت، عقاب، پرنده، اسب و گوسفند انتخاب کن؛ حیوان را به انسان یا گونه دیگری تبدیل نکن. هر بازیگر باید label کوتاه، x بین 100 تا 700، y بین 430 تا 520، shirtColor و pantsColor معتبر هگز داشته باشد. برای کشاورز کلاه و لباس کار مناسب بگذار؛ برای ارائه‌دهنده کنار تخته شخصیت مناسب انتخاب کن. اگر تخته روشن است، ارائه‌دهنده را در نیمه راست صحنه (x حدود 600) قرار بده تا جلوی تخته را نگیرد؛ در گفت‌وگوی دو نفره، دو شخصیت را در دو سوی صحنه قرار بده.',
       'از presetهای آماده '+allowedEnvironments.join(', ')+' فقط وقتی استفاده کن که همه اشیای لازم درخواست را پوشش می‌دهند. اگر موضوع شامل شیء، وسیله، ماشین‌آلات، ابزار یا سازه‌ای خارج از preset است، environment را custom بگذار. این قاعده عمومی است و به فهرست نمونه‌ها محدود نیست؛ برای تانک، اسکوتر یا هر وسیله ناشناخته نیز نوع دقیق، اجزای واقعی، تعداد، تناسبات و محل قرارگیری را در environmentPrompt شرح بده. هیچ وسیله‌ای را با نمونه آشناتر جایگزین نکن. environmentPrompt فقط محیط و اشیای غیرزنده را توصیف کند، نه شخصیت، حیوان، تخته یا نوشته.',
       'اگر حتی یکی از صحنه‌ها pose=drive یا pose=ride دارد، environment حتماً custom باشد تا وسیله و لایه‌های عمق آن با مختصات شخصیت ساخته شوند؛ از preset خیابان یا محیط آماده برای رانندگی/سوارشدن استفاده نکن.',
-      'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش.',
+      'سه تا پنج صحنه داستانی کامل و پیوسته بساز. dialogue هر صحنه متن گفتاری واقعی و کامل باشد، نه توضیح صحنه. بین صحنه‌ها تکرار بی‌دلیل نکن و پایان‌بندی داشته باش. برای هر صحنه timeOfDay را دقیقاً یکی از day، dawn، sunset یا night تعیین کن تا تغییر نور در طول داستان پیوسته باشد؛ اگر زمان تغییر نمی‌کند همان مقدار را نگه دار. travelMotion را moving یا still تعیین کن؛ برای حرکت خودرو، موتورسیکلت، دوچرخه یا اسکوتر moving و برای توقف still بنویس. نوع وسیله را از درخواست دقیق تشخیص بده: خودرو vehicleType=car و pose=drive؛ موتورسیکلت vehicleType=motorcycle و pose=ride؛ دوچرخه vehicleType=bicycle و pose=ride با رکاب‌زدن؛ اسکوتر برقی vehicleType=scooter و pose=ride با حالت ایستاده. vehicleType را روی actor مربوط ثبت کن و هیچ‌یک را با خودروی سواری جایگزین نکن. دست‌ها در تمام صحنه‌های حرکت به فرمان/دسته متصل بمانند و وضعیت بدن با وسیله هماهنگ باشد.',
       'NAVI باید پیش از ترسیم، برای هر شخصیت رابطه فیزیکی‌اش با اشیای صحنه را تحلیل کند. مختصات x و y، اندازه scale، جهت profile، حالت بدن و جایگاه تماس را از هندسه واقعی همان شیء استخراج کن. x مرکز بدن و y خط پایه کف پا در بوم 800×600 است؛ این مختصات باید مستقیماً به طراح محیط منتقل و در همان نقطه اجرا شوند. برای هر بازیگر انسانی که با شیء تعامل دارد، فیلد interaction بساز: target نام دقیق شیء، relation شرح رابطه فضایی/فیزیکی، bodyAlignment جهت و راستای بدن، و contactPoints در صورت نیاز مختصات نقاط تماس دو دست. این داده‌ها باید با اجزای واقعی شیء در environmentPrompt یکسان و سازگار باشند. برای pose=ride یا pose=drive، profile باید left یا right باشد تا حالت نشسته و پاهای دو سوی وسیله درست ترسیم شوند؛ راننده باید داخل فضای کابین و پشت خط در یا داشبورد باشد و سوار اسکوتر باید لگن روی زین، پاها روی جای پا و دست‌ها روی فرمان داشته باشد. pose و armTargets هر صحنه نیز باید همین رابطه را حفظ کنند. مختصات را از تحلیل هندسه همان درخواست به دست بیاور؛ هیچ مختصات ثابت، قالب آماده یا قانون مختص یک وسیله را کپی نکن. شخصیت و شیء باید از ابتدا در یک ترکیب فضایی واحد طراحی شوند، نه اینکه شخصیت جداگانه کنار پس‌زمینه قرار گیرد.',
       'در هر صحنه دقیقاً برای تمام بازیگران، یک عضو در actors بنویس؛ index از صفر و مطابق ترتیب actors. فیلد speaker الزامی و شماره صفرمبنای گوینده همان صحنه است؛ dialogue متن کامل همان گوینده است و حباب آن بالای سرش نمایش داده می‌شود. pose انسان فقط stand, walk, run, jump, sit, ride, drive, push, lie, sleep, wave و حیوان فقط stand, walk, run, jump. برای سوارکاری حتماً یک بازیگر انسان با pose=ride و یک اسب واقعی به‌عنوان بازیگر حیوان بساز؛ انسان و اسب هم‌مکان باشند تا روی زین بنشیند، اسب زیر او دیده شود و پاهای سوارکار دو سوی پهلوی اسب قرار گیرند. برای رانندگی خودرو، انسان با pose=drive و هر دو دست روی فرمان باشد؛ وسیله دقیقاً همان مدل خواسته‌شده و کامل در محیط custom طراحی شود. برای چرخ‌دستی میوه‌فروشی، انسان با pose=push پشت گاری قرار بگیرد؛ گاری کفی افقی، دقیقاً چهار چرخ مستقل زیر کفی، دسته هدایت در عقب و میوه‌های متنوع روی آن داشته باشد. هر دو دست انسان به دو نقطه دسته متصل باشند و armTargets با محل واقعی دسته‌ها هماهنگ شود. این گاری را با ATV یا فرغون اشتباه نگیر. فرغون جداگانه فقط یک چرخ جلو، سینی شیب‌دار و دو دسته بلند عقب دارد و هل‌دهنده پشت دسته‌ها قرار می‌گیرد. pose و ابزار را به هم اشتباه نگیر. talking فقط برای گوینده true باشد. mood کوتاه و طبیعی باشد.',
       'اگر ارائه آموزشی است، boardText را برای نکته یا تیتر همان صحنه پر کن و شخصیت را در حالت اشاره یا توضیح قرار بده. اگر طنز/گفت‌وگو است تخته را لازم نیست پر کنی. متن تخته حداکثر 90 نویسه و dialogue حداکثر 360 نویسه باشد.',
@@ -2411,7 +2480,7 @@
         'برای هر شخصیت انسانی که با شیء تعامل دارد، interaction.target باید به شیء واقعی اشاره کند؛ relation و bodyAlignment باید با pose سازگار باشند. اگر شخص قرار است داخل وسیله، روی آن، پشت آن یا در حال استفاده از آن باشد، جایگاه بدن باید واقعاً در همان ناحیه هندسی قرار گیرد، نه بیرون و کنار آن.',
         'نقاط تماس دست‌ها باید روی اجزای قابل لمس همان شیء باشند؛ پاها و لگن باید روی تکیه‌گاه درست قرار گیرند. مختصات x/y بازیگر را با محل کابین یا زین تطبیق بده و هندسه وسیله را به همان نقطه منتقل کن؛ قرار دادن شخصیت در کنار وسیله مردود است. برای ride/drive نمای نیم‌رخ و حالت نشسته واقعی لازم است؛ راننده باید از داخل پنجره کابین دیده شود و سوار اسکوتر باید بالای زین باشد، نه کنار بدنه. نسبت اندازه، جهت، عمق و هم‌پوشانی لایه‌ها را کنترل کن. اجزای مهم شیء نباید بدن را بپوشانند و شخصیت نباید از شیء جدا دیده شود.',
         'مختصات، مقیاس، جهت، contactPoints و armTargets را از هندسه همین صحنه دوباره محاسبه کن؛ برای هر pose=ride یا pose=drive حتماً profile را left یا right قرار بده و interaction.target، relation و bodyAlignment را کامل کن؛ از مختصات نمونه یا قانون ثابت برای نوع وسیله استفاده نکن.',
-        'هر صحنه باید همان رابطه فیزیکی اصلی را حفظ کند. اگر نقشه فعلی از نظر فضایی غلط یا مبهم است، آن را اصلاح کن، نه اینکه صرفاً تأییدش کنی.',
+        'هر صحنه باید همان رابطه فیزیکی اصلی را حفظ کند. اگر نقشه فعلی از نظر فضایی غلط یا مبهم است، آن را اصلاح کن، نه اینکه صرفاً تأییدش کنی. vehicleType، timeOfDay و travelMotion را نیز حفظ و با نوع وسیله و کنش هر صحنه سازگار کن.',
         'درخواست اصلی: '+prompt.slice(0,700),
         'نقشه اولیه برای بازبینی: '+JSON.stringify(plan)
       ].join('\\n\\n');
@@ -2467,6 +2536,10 @@
         const fallback={gender:'androgynous',faceShape:'oval',noseStyle:'straight',browStyle:'normal',mouthStyle:'normal',
           height:1,weight:1,hairStyle:'short',hairColor:'#292524',skinColor:'#e8b99a',eyeStyle:'normal',facialHair:'none',...preset};
         const spec={...actor};
+        const vehicleTarget=String(actor.interaction?.target||'').toLowerCase();
+        const vehicleAliases=[['motorcycle',/موتورسیکلت|موتور سیکلت|motorcycle|motorbike/],['bicycle',/دوچرخه|bicycle|bike/],['scooter',/اسکوتر|scooter/],['car',/خودرو|ماشین|اتومبیل|car|automobile|sedan/]];
+        if(spec.vehicleType!==undefined&&!['car','motorcycle','bicycle','scooter'].includes(spec.vehicleType))throw new Error('نوع وسیله نقلیه شخصیت '+spec.label+' معتبر نیست.');
+        if(!spec.vehicleType)spec.vehicleType=vehicleAliases.find(([,pattern])=>pattern.test(vehicleTarget))?.[0]||null;
         spec.gender=normalizeChoice(spec.gender,['male','female','androgynous'],fallback.gender,{man:'male',woman:'female',boy:'male',girl:'female'});
         spec.faceShape=normalizeChoice(spec.faceShape,['oval','round','long','angular','heart'],fallback.faceShape,{square:'angular',oblong:'long'});
         spec.noseStyle=normalizeChoice(spec.noseStyle,['small','straight','broad','long'],fallback.noseStyle,{wide:'broad',large:'broad'});
@@ -2523,7 +2596,7 @@
       const ids=[];
       actorSpecs.forEach(spec=>{
         const id=characterStage.add(spec.type);ids.push(id);
-        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:spec.isAnimal?1.8:(Number.isFinite(spec.scale)?spec.scale:1.65),profile:spec.profile||'front',mood:'neutral',
+        const patch={label:spec.label,x:spec.x,y:spec.y,targetX:spec.x,scale:spec.isAnimal?1.8:(Number.isFinite(spec.scale)?spec.scale:1.65),profile:spec.profile||'front',vehicleType:spec.vehicleType||null,mood:'neutral',
           shirtColor:spec.shirtColor,pantsColor:spec.pantsColor,gender:spec.gender,
           age:spec.age||'adult',height:spec.height,weight:spec.weight,faceShape:spec.faceShape,noseStyle:spec.noseStyle,
           browStyle:spec.browStyle,mouthStyle:spec.mouthStyle,eyeStyle:spec.eyeStyle,eyeColor:spec.eyeColor,
@@ -2669,9 +2742,14 @@
         if(!applied.ok||applied.applied!==base.actors.length)throw new Error('اعمال حرکت صحنه '+(index+1)+' کامل نبود.');
         const stageSnapshot=characterStage.snapshot();
         const sceneBoardText=typeof scene.boardText==='string'?scene.boardText.slice(0,120):baseEnvironment.boardText;
+        if(scene.timeOfDay!==undefined&&!['day','dawn','sunset','night'].includes(scene.timeOfDay))throw new Error('زمان نورپردازی صحنه '+(index+1)+' معتبر نیست.');
+        if(scene.travelMotion!==undefined&&!['moving','still'].includes(scene.travelMotion))throw new Error('وضعیت حرکت وسیله در صحنه '+(index+1)+' معتبر نیست.');
+        const sceneTimeOfDay=scene.timeOfDay||'day';
+        const sceneHasRider=scene.actors.some(item=>['drive','ride'].includes(item.pose));
+        const sceneTravelMotion=scene.travelMotion==='still'?false:(scene.travelMotion==='moving'||sceneHasRider);
         generated.push({name:scene.title.trim(),duration:scene.duration,snapshot:{
           schema:'nava.character.story-scene.v1',stage:stageSnapshot,
-          environment:{...baseEnvironment,boardText:sceneBoardText}
+          environment:{...baseEnvironment,timeOfDay:sceneTimeOfDay,travelMotion:sceneTravelMotion,boardText:sceneBoardText}
         }});
       }
       if(!characterStage.restore(base))throw new Error('بازگردانی شخصیت‌ها پس از ساخت داستان ناموفق بود.');
@@ -2698,7 +2776,7 @@
     let customForeground=null;
     if(state.scene==='custom'&&state.sceneForegroundCanvas){try{customForeground=state.sceneForegroundCanvas.toDataURL('image/png');}catch(_){document.getElementById('storySceneStatus').textContent='لایه جلویی وسیله قابل ذخیره‌سازی نیست.';return;}}
     const snapshot={schema:'nava.character.story-scene.v1',stage:stageSnapshot,environment:{
-      scene:state.scene||'studio',customBackground,customForeground,vehicleVisible:!!state.vehicleVisible,vehicleCount:state.vehicleCount||1,vehicleSpecs:Array.isArray(state.vehicleSpecs)?state.vehicleSpecs.map(v=>({...v})):[],boardVisible:boardInteraction.visible,
+      scene:state.scene||'studio',customBackground,customForeground,timeOfDay:state.timeOfDay||'day',travelMotion:!!state.travelMotion,vehicleVisible:!!state.vehicleVisible,vehicleCount:state.vehicleCount||1,vehicleSpecs:Array.isArray(state.vehicleSpecs)?state.vehicleSpecs.map(v=>({...v})):[],boardVisible:boardInteraction.visible,
       boardText:state.boardText||document.getElementById('boardInput').value||''
     }};
     storyScenes.push({name,duration,snapshot});
@@ -2714,6 +2792,9 @@
       document.getElementById('storySceneStatus').textContent='بازیابی این صحنه نامعتبر بود؛ وضعیت فعلی حفظ شد.';return false;
     }
     const environment=snapshot.environment;
+    transitionStoryLighting(['day','dawn','sunset','night'].includes(environment.timeOfDay)?environment.timeOfDay:'day',scene.duration||3);
+    state.travelMotion=environment.travelMotion===true;
+    state.travelOffset=0;
     state.sceneForegroundCanvas=null;
     if(environment.customForeground){const foreground=new Image();foreground.onload=()=>{state.sceneForegroundCanvas=foreground;};foreground.onerror=()=>{state.sceneForegroundCanvas=null;document.getElementById('storySceneStatus').textContent='لایه جلویی وسیله بارگذاری نشد.';};foreground.src=environment.customForeground;}
     state.vehicleVisible=environment.vehicleVisible===true;state.vehicleCount=Math.max(1,Math.min(8,Number(environment.vehicleCount)||1));state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)?environment.vehicleSpecs.map(v=>({...v})):[];
@@ -2770,6 +2851,7 @@
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     const t = now / 1000;
+    state.frameDelta=dt;
 
     drawScene(t);
     const penTip = drawWhiteboard(dt);
