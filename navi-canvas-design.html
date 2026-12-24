@@ -70,7 +70,7 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-animal-figure.js"></script>
 <script src="navi-character-stage.js"></script>
 <script src="canvas-code-sandbox.js"></script>
-<script src="canvas-storyboard-motion.js?v=vehicle-motion-1"></script>
+<script src="canvas-storyboard-motion.js?v=1097"></script>
 <script>
 (()=>{'use strict';
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1097';
@@ -285,7 +285,6 @@ function makeAnalysisInstruction(userPrompt,correction=''){return [
  'فقط یک JSON معتبر و بدون Markdown برگردان با schema برابر nava.visual.scene-plan.v1 و این ساختار: {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,spatial:{placement,orientation,reason},supportId,supportPoint,parts:[...],character:{...}}],relations:[{subject,relation,object,meaning}]}. action.target باید دقیقاً نام یا id همان entity هدف باشد تا جهت بدن و جای شخصیت از روی آن تعیین شود.',
  'موضوع را به ۲ تا '+SCENE_ENTITY_LIMIT+' موجودیت تصویری مستقل و ضروری تقسیم کن؛ تعداد را خودت از موضوع تعیین کن و اشیای واقعی ضروری را حذف نکن. اجزای ثابت یک شیء و تزئینات وابسته را در parts همان شیء توصیف کن؛ هر موجودیت باید یک شیء/شخص/عنصر محیطی واقعی و قابل‌شناسایی باشد، نه شکل هندسی تزئینی. parts برای انسان و حیوان اجباری است و باید اجزای واقعی و نقاط اتصال را نام ببرد. برای انسان: فرم سر و صورت شامل چشم‌ها، ابرو/پلک، بینی، دهان و گوش؛ گردن، شانه، آرنج، مچ، کف دست و انگشتان، قفسه سینه، کمر، لگن، زانو و مچ پا را شرح بده. برای حیوان: گونه، ستون فقرات، شانه، لگن، مفاصل، نوع پنجه/سم، پوزه، گوش، چشم و دم را دقیق توصیف کن. برای اشیاء پیچیده، اجزای سازنده مهم را فهرست کن. parts را صرفاً واژه‌های کلی ننویس؛ فرم، جایگاه نسبی و اتصال هر بخش را مشخص کن.',
  'برای هر انسان یک entity مستقل با kind="person" و id یکتا بساز؛ position باید کل بدن از سر تا کف پا را دربرگیرد. در صحنه‌های تعاملی، character.profile را بر اساس سمت هدف کنش از left یا right انتخاب کن؛ front فقط برای پرتره/خطاب به دوربین است. موقعیت کادر انسان باید کنار هدف باشد و با کادر مانیتور/صفحه یا شیء اصلی هم‌پوشانی مسدودکننده نداشته باشد. فیلد character شامل preset (human,child,doctor,mechanic,chef,athlete,woman,older)، profile (front,left,right)، pose (stand,walk,run,jump,wave,sit,lie,sleep)، seat (ground,chair؛ فقط برای sit)، headSide (left,right؛ برای lie و sleep)، mood (neutral,happy,sad,serious,focused,excited,friendly,surprised)، height و weight (ضریب تناسب بدن)، age (child,adult,older)، gender (male,female,androgynous)، faceShape (oval,round,angular,long,heart)، facialHair (none,mustache,beard)، noseStyle (small,straight,broad,long)، browStyle (thin,normal,bushy,arched)، mouthStyle (small,normal,wide)، hairStyle (short,long,curly,bun,spiky,bald,receding)، eyeColor (hex)، eyeStyle (normal,big,narrow,happy,closed,sunglasses)، skinColor,hairColor,shirtColor,pantsColor (رنگ hex)، glasses,hat,hatStyle,stethoscope باشد. شخصیت را مطابق درخواست متمایز کن؛ هر انسان را جداگانه تحلیل کن. پیرمرد مرد سالمند با صورت متمایز، موی خاکستری یا ویژگی درخواستی و خط‌های سن است؛ پیرزن و کودک و جوان فرم‌های مستقل چهره دارند. جنسیت، سن، فرم بینی و فک و چشم و مو را عین درخواست تعیین کن؛ برای چند انسان یک چهره یا preset یکسان را تکرار نکن.',
- 'حمل‌ونقل و سرنشین: اگر موضوع رانندگی یا سواری با ماشین، موتورسیکلت، دوچرخه یا اسکوتر است، وسیله را یک entity مستقل با kind=vehicle/object و position واقعی بساز؛ انسان را داخل کابین ماشین یا روی زین/کفی وسیله قرار بده، نه کنار وسیله و نه معلق. برای ماشین character.pose=drive و رابطه person داخل vehicle؛ برای موتورسیکلت و دوچرخه و اسکوتر character.pose=ride و رابطه person روی vehicle. کادر شخصیت باید نسبت به کادر وسیله متناسب و هم‌مکان باشد. composition.lighting را صریحاً روز یا شب تعیین کن و پس‌زمینه را با جاده/مسیر مناسب بساز.',
  'حالت بدن الزام است: نشسته = sit (ران و زانو خم، محل نشستن روی زمین یا صندلی)، درازکش و لم‌داده = lie (بدن افقی، چشم باز)، خوابیده و در حال خواب = sleep (بدن افقی و چشم بسته). این‌ها را stand نکن. برای lie و sleep کادر افقی با width حداقل ۱٫۵ برابر height تعیین کن و اگر تخت/مبل وجود دارد بدن را روی سطح آن قرار بده. برای sit کادر کوتاه‌تر از قامت ایستاده تعیین کن؛ صندلی/مبل را به‌عنوان شیء جداگانه در صورت نیاز وارد نقشه کن. جهت سر و جای کف پا و سطح تماس را دقیق نگه دار.',
 
  'برای هر حیوان دقیقاً یک entity مستقل با id یکتا، kind="animal" و species دقیق انگلیسی، bodyColor و accentColor (رنگ hex مطابق درخواست؛ رنگ اصلی بدن و رنگ بخش‌های فرعی) بنویس؛ تعداد و گونه باید دقیقاً با درخواست کاربر یکسان باشد. چند حیوان را در یک entity گروه‌بندی نکن. برای هر موجودیت position را در مختصات ۰ تا ۱۰۰۰ تعیین کن: x و y گوشه بالا-چپ، width و height اندازه قاب اختصاص‌یافته به آن. کادرها باید با هم‌پوشانی طبیعی و فضای واقعی صحنه سازگار باشند. depth فقط یکی از background, back, middle, front باشد.',
@@ -382,7 +381,6 @@ function makePlanRepairInstruction(userPrompt,error,rejectedResponse,story=null,
   'NAVI_PLAN_REPAIR: پاسخ قبلی نقشه کامل صحنه نبود یا از اعتبارسنجی عبور نکرد. از خود پاسخ و علت دقیق رد شدن استفاده کن و یک نقشه کامل اصلاح‌شده بساز؛ فقط patch، یک entity، فقط اصلاح فضایی، متن توضیحی یا طرح داستانی/حرکتی برنگردان.',
   'فقط یک شیء JSON با schema=nava.visual.scene-plan.v1 و ساختار {schema,subject,action:{actor,verb,target},composition:{viewpoint,background,lighting},requiredAssets:[{name,kind,reason}],entities:[{id,name,kind,visualDescription,position:{x,y,width,height},depth,storyboardRole,parts,character,spatial:{placement,orientation,reason},supportId,supportPoint}],relations:[{subject,relation,object,meaning}]}. فیلد entities حتماً آرایه و در ریشه همین نقشه باشد؛ تمام اجزاء، شناسه‌ها و روابط را برگردان.',
   'تعداد واقعی اجزاء را از موضوع تعیین کن: حداقل ۲ و حداکثر '+SCENE_ENTITY_LIMIT+'. محیط، شخصیت‌ها و هر شیء ضروریِ مستقل را بشمار. نام و هویت واقعی اجزاء و موجودی لازم را حفظ کن؛ فقط موارد غیرضروری یا قسمت‌های متصل یک شیء را در parts یا visualDescription همان شیء خلاصه کن. هیچ شیء ضروری را برای رسیدن به عدد حذف نکن. اگر پاسخ قبلی خالی یا خراب بود از موضوع اصلی نقشه را کامل بساز. موقعیت داخل بوم ۰ تا ۱۰۰۰، کادر با اندازه مثبت و depth=background|back|middle|front. id و نام یکتا؛ روابط با id دقیق.',
-  'حمل‌ونقل و سرنشین: در موضوع ماشین/موتورسیکلت/دوچرخه/اسکوتر، وسیله یک entity مستقل باشد و شخصیت داخل کابین یا روی زین/کفی قرار گیرد؛ کنار وسیله یا معلق نباشد. از pose=drive برای ماشین و pose=ride برای دوچرخ/اسکوتر و رابطه صریح inside/on بین person و vehicle استفاده کن. composition.lighting را روز یا شب مشخص کن.',
   'انسان kind=person، کادر کامل بدن، parts آناتومی و character با pose، profile، seat در حالت نشسته، ظاهر، سن، چهره و لباس مطابق درخواست. حیوان فقط اگر کاربر صریحاً خواسته باشد، kind=animal با species دقیق انگلیسی و parts و کادر کامل بدن. مواد غذایی حیوان زنده نیستند.',
   story?'نقشه پایه برای کل داستان است: حداکثر '+STORYBOARD_ASSET_LIMIT+' قلم requiredAssets مستقل؛ اگر موجودی در طرح داستان موجود است تک‌تک نام‌های آن باید دقیقاً یک entity مستقل با همان نام داشته باشند. مواد اولیه و محصول را تفکیک کن؛ محیط ثابت storyboardRole=environment و اشیای جدا storyboardRole=sprite.':'نقشه یک تصویر کامل است؛ موضوع اصلی و کنش واقعی خوانا باشند.',
   window.NavaCanvasCompositionBrain.spatialContract,
@@ -1693,32 +1691,9 @@ async function renderStoryboardBaseWithRetry(story,auth,userPrompt,visualCorrect
 }
 async function renderStoryboardCharacterLayers(plan,environment){
  const foreground=document.createElement('canvas');foreground.width=foreground.height=1000;
- // Vehicle occupants are anchored to the vehicle's own normalized bounds.
- // The vehicle is painted first; the driver/rider is then clipped to the cabin
- // or placed above the seat so the two read as one composed subject.
- const profile=StoryMotion.environmentProfile(plan);
+ // Animals are independently rendered into the atlas by the species engine.
  const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman);
- const specs=new Map(humanRenderSpecs(plan).map(spec=>[spec.id,spec]));
- return {background:environment,character:foreground,humans:humans.map(rig=>{
-  const spec=specs.get(rig.id)||rig;
-  const vehicle=StoryMotion.linkedVehicle(spec,plan,profile);
-  if(!vehicle)return rig;
-  const p=vehicle.position,w=p.width,h=p.height,kind=vehicle.kind;
-  const side=String(vehicle.orientation||'').toLowerCase().includes('left')?'left':'right';
-  let box,clip=null;
-  if(kind==='car'){
-   box={x:p.x+w*.27,y:p.y+h*.04,width:w*.43,height:h*.76};
-   clip={x:p.x+w*.19,y:p.y+h*.07,width:w*.62,height:h*.49};
-  }else if(kind==='scooter'){
-   box={x:p.x+w*.08,y:p.y-h*.92,width:w*.82,height:h*1.48};
-  }else{
-   box={x:p.x+w*.06,y:p.y-h*.78,width:w*.88,height:h*1.34};
-  }
-  const actor={...spec.actor,pose:kind==='car'?'drive':'ride',profile:side,seat:'vehicle'};
-  const linkedRig=StoryMotion.prepareHuman({...spec,box,actor});
-  linkedRig.vehicleId=vehicle.id;linkedRig.vehicleClip=clip;linkedRig.vehicleKind=kind;
-  return linkedRig;
- }),environmentProfile:profile};
+ return {background:environment,character:foreground,humans};
 }
 function extractStoryboardMotion(value,depth=0){
  if(value==null||depth>5)return null;

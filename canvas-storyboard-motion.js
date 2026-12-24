@@ -361,76 +361,9 @@ function drawHuman(ctx,rig,motion,t,drift=0){
  root.NavaStageHumanRenderer(ctx,{...rig.actor,armTargets:{left:inverse(left||rest.leftHand),right:inverse(right||rest.rightHand)}},rig.time,false);
  ctx.restore();
 }
-
-function vehicleKind(entity){
- const text=String([entity?.name,entity?.kind,entity?.visualDescription,entity?.spatial?.placement].filter(Boolean).join(' ')).normalize('NFKC').toLowerCase();
- if(/ماشین|خودرو|اتومبیل/.test(text))return 'car';
- if(/موتورسیکلت|موتور/.test(text))return 'motorcycle';
- if(/دوچرخه/.test(text))return 'bicycle';
- if(/اسکوتر/.test(text))return 'scooter';
- if(/\b(car|automobile|vehicle|sedan|ماشین|خودرو|اتومبیل)\b/.test(text))return 'car';
- if(/\b(motorcycle|motorbike|موتورسیکلت|موتور)\b/.test(text))return 'motorcycle';
- if(/\b(bicycle|bike|دوچرخه)\b/.test(text))return 'bicycle';
- if(/\b(scooter|اسکوتر)\b/.test(text))return 'scooter';
- return '';
-}
-function environmentProfile(plan){
- const lighting=String(plan?.composition?.lighting||'').normalize('NFKC').toLowerCase();
- const night=/\b(night|nighttime|evening|dusk|dark|moonlight)\b|شب|شبانه|غروب|تاریک|مهتاب/.test(lighting);
- const vehicles=(plan?.entities||[]).filter(e=>vehicleKind(e)).map(e=>({id:e.id,kind:vehicleKind(e),position:{...e.position},orientation:e.spatial?.orientation||''}));
- return {night,vehicles};
-}
-function linkedVehicle(spec,plan,profile){
- const relations=plan?.relations||[];
- const related=relations.find(r=>(r.subject===spec.id&&profile.vehicles.some(v=>v.id===r.object)&&/inside|in|on|ride|drive|داخل|روی|سوار|نشسته/i.test(String(r.relation)))||(r.object===spec.id&&profile.vehicles.some(v=>v.id===r.subject)&&/inside|in|on|ride|drive|داخل|روی|سوار|نشسته/i.test(String(r.relation))));
- const id=related?(related.subject===spec.id?related.object:related.subject):profile.vehicles.length===1&&(plan?.entities||[]).filter(e=>e.kind==='person').length===1?profile.vehicles[0].id:null;
- return profile.vehicles.find(v=>v.id===id)||null;
-}
-function drawEnvironmentAtmosphere(ctx,base,t,drift){
- const profile=base.environmentProfile||{night:false,vehicles:[]};
- const night=profile.night;
- if(night){
-  ctx.fillStyle='rgba(5,12,29,.48)';ctx.fillRect(0,0,SIZE,SIZE);
-  if(typeof ctx.createRadialGradient==='function'){const glow=ctx.createRadialGradient(790,135,8,790,135,270);glow.addColorStop(0,'rgba(148,163,184,.16)');glow.addColorStop(1,'rgba(148,163,184,0)');ctx.fillStyle=glow;ctx.fillRect(500,0,500,430);}
-  ctx.fillStyle='rgba(226,232,240,.78)';
-  [[90,92,1.3],[190,155,1],[330,75,1.5],[470,128,1],[640,62,1.2],[865,220,1.1],[930,90,1.4],[750,300,.9],[255,280,.8]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()});
- }else{
-  if(typeof ctx.createRadialGradient==='function'){const glow=ctx.createRadialGradient(810,120,5,810,120,260);glow.addColorStop(0,'rgba(255,232,163,.22)');glow.addColorStop(1,'rgba(255,232,163,0)');ctx.fillStyle=glow;ctx.fillRect(550,0,450,400);}
- }
- const vehicles=profile.vehicles||[];
- if(!vehicles.length)return;
- const phase=((Number(t)||0)*250+(Number(drift)||0)*9)%112;
- vehicles.forEach(v=>{
-  const p=v.position||{},cx=p.x+p.width/2,roadY=Math.min(980,p.y+p.height*.98);
-  ctx.save();
-  ctx.globalAlpha=night?.48:.62;
-  ctx.fillStyle=night?'#dbeafe':'#f8fafc';
-  for(let i=-2;i<12;i++){
-   const x=((i*112-phase)%112+112)%112-30;
-   const y=Math.min(985,roadY+Math.max(20,p.height*.12));
-   ctx.fillRect(x,y,42,4);
-  }
-  // Three independent parallax bands create forward travel without moving the locked vehicle.
-  for(let band=0;band<3;band++){
-   const speed=[.32,.68,1.15][band],offset=((Number(t)||0)*190*speed+(Number(drift)||0)*4)%170;
-   ctx.strokeStyle=night?['rgba(148,163,184,.12)','rgba(191,219,254,.18)','rgba(226,232,240,.22)'][band]:['rgba(30,64,75,.08)','rgba(30,64,75,.12)','rgba(30,64,75,.17)'][band];
-   ctx.lineWidth=band===2?2:1;
-   for(let i=-2;i<9;i++){
-    const x=((i*170-offset)%170+170)%170-25;
-    const y=roadY-35+band*18;
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+24+band*15,y);ctx.stroke();
-   }
-  }
-  if(night){
-   if(typeof ctx.createRadialGradient==='function'){const head=ctx.createRadialGradient(cx+p.width*.42,roadY-12,2,cx+p.width*.42,roadY-12,95);head.addColorStop(0,'rgba(253,230,138,.26)');head.addColorStop(1,'rgba(253,230,138,0)');ctx.fillStyle=head;ctx.fillRect(cx-10,roadY-110,150,130);}
-  }
-  ctx.restore();
- });
-}
-
 function drawFrame(ctx,base,frame,t,drift=0){
  ctx.save();ctx.setTransform(ctx.canvas.width/SIZE,0,0,ctx.canvas.height/SIZE,0,0);
- ctx.clearRect(0,0,SIZE,SIZE);ctx.drawImage(base.environment,0,0,SIZE,SIZE);drawEnvironmentAtmosphere(ctx,base,t,drift);
+ ctx.clearRect(0,0,SIZE,SIZE);ctx.drawImage(base.environment,0,0,SIZE,SIZE);
  const actors=base.humans||[],motionById=new Map((frame?.actorMotions||[]).map(m=>[m.actorId,{...m}]));
  const props=frame?.props??base.props??[];
  // Exact held-object contact uses the sampled object transformation.
@@ -466,14 +399,8 @@ function drawFrame(ctx,base,frame,t,drift=0){
  // actors precede props so a held object can cover its contact point.
  for(let layer=0;layer<=3;layer++){
   if(layer===2&&base.foreground)ctx.drawImage(base.foreground,drift,0,SIZE,SIZE);
-  for(const rig of actors)if(depth(rig)===layer&&!rig.vehicleId)drawHuman(ctx,rig,motionById.get(rig.id),t,drift);
-  for(const prop of sorted)if(depth(prop.entity)===layer&&!vehicleKind(prop.entity))drawProp(prop);
-  for(const prop of sorted)if(depth(prop.entity)===layer&&vehicleKind(prop.entity))drawProp(prop);
-  for(const rig of actors)if(depth(rig)===layer&&rig.vehicleId){
-   ctx.save();
-   if(rig.vehicleClip){const b=rig.vehicleClip;ctx.beginPath();ctx.rect(b.x,b.y,b.width,b.height);ctx.clip();}
-   drawHuman(ctx,rig,motionById.get(rig.id),t,drift);ctx.restore();
-  }
+  for(const rig of actors)if(depth(rig)===layer)drawHuman(ctx,rig,motionById.get(rig.id),t,drift);
+  for(const prop of sorted)if(depth(prop.entity)===layer)drawProp(prop);
  }
  ctx.restore();
 }
@@ -481,7 +408,7 @@ function timeInfo(time,count){
  const seconds=clamp(Number(time)||0,0,count*SECONDS),index=count?Math.min(count-1,Math.floor(seconds/SECONDS)):0;
  return {index,progress:count?clamp((seconds-index*SECONDS)/SECONDS,0,1):0,seconds,total:count*SECONDS};
 }
-const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,environmentProfile,vehicleKind,linkedVehicle,SECONDS});
+const api=Object.freeze({explicitOutline,validateDelta,validateSequence,rigAnchors,gripPoint,track,sample,atlasLayout,validateAtlasIsolation,cutSprite,assetKey,prepareHuman,drawFrame,timeInfo,SECONDS});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.NavaStoryboardMotion=api;
 })(typeof window!=='undefined'?window:globalThis);
