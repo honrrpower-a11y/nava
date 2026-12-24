@@ -670,6 +670,8 @@
           <div class="grid2">
             <div><label for="storySceneName">نام صحنه</label><input id="storySceneName" type="text" maxlength="60" placeholder="مثلاً ورود آشپز"></div>
             <div><label for="storySceneDuration">مدت نمایش (ثانیه)</label><input id="storySceneDuration" type="number" min="1" max="30" value="3"></div>
+            <div><label for="storySceneTimeOfDay">زمان این صحنه</label><select id="storySceneTimeOfDay" onchange="setStoryTimeOfDay(this.value)"><option value="day">☀️ روز</option><option value="dawn">🌅 طلوع</option><option value="sunset">🌇 غروب</option><option value="night">🌙 شب</option></select></div>
+            <div style="display:flex;align-items:end"><label style="display:flex;align-items:center;gap:8px;margin:0"><input id="storySceneTravelMotion" type="checkbox" onchange="setStoryTravelMotion(this.checked)"> حرکت و حس سرعت در این صحنه</label></div>
           </div>
           <button class="btn-write" style="width:100%" type="button" onclick="saveStoryScene()">＋ ثبت وضعیت فعلی به‌عنوان صحنه</button>
           <div class="grid2" style="margin-top:8px">
@@ -1732,15 +1734,21 @@
     if(!state.travelMotion)return;
     state.travelOffset=(state.travelOffset+Math.max(0,dt)*185)%900;
     const offset=state.travelOffset;
-    ctx.save();ctx.globalAlpha=.20;ctx.strokeStyle='#e2e8f0';ctx.lineWidth=2;
+    ctx.save();ctx.globalAlpha=.34;ctx.strokeStyle='#e2e8f0';ctx.lineWidth=2.4;
     for(let i=0;i<9;i++){
       const y=350+i*19,x=((i*113-offset*(.55+(i%3)*.22))%980+980)%980-90;
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+(i%4)*11,y);ctx.stroke();
     }
-    ctx.globalAlpha=.25;ctx.fillStyle='#f8fafc';
+    ctx.globalAlpha=.38;ctx.fillStyle='#f8fafc';
     for(let i=0;i<7;i++){
       const x=((i*150-offset*1.65)%1050+1050)%1050-100;
       ctx.fillRect(x,548,42,4);ctx.fillRect(x+27,574,22,3);
+    }
+    // A second, slower streak layer gives the scene a stronger sense of depth and speed.
+    ctx.globalAlpha=.16;ctx.lineWidth=1.5;
+    for(let i=0;i<12;i++){
+      const y=300+i*13,x=((i*91-offset*.38)%980+980)%980-90;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+42+(i%3)*16,y);ctx.stroke();
     }
     ctx.restore();
   }
@@ -1761,7 +1769,6 @@
     }
     // NAVI's generated custom background owns every physical scene object.
     if(state.vehicleVisible&&state.scene!=='custom')drawVehicleFleet(t,1);
-    drawStoryLighting(t);
     drawTravelMotion(t,state.frameDelta||0);
   }
 
@@ -2411,12 +2418,27 @@
 
   const storyScenes=[];
   let storyPlaybackTimer=null,storyPlaybackIndex=0;
+  function setStoryTimeOfDay(mode){
+    const allowed=['day','dawn','sunset','night'];
+    const value=allowed.includes(mode)?mode:'day';
+    transitionStoryLighting(value,2.4);
+    const select=document.getElementById('storySceneTimeOfDay');
+    if(select&&select.value!==value)select.value=value;
+  }
+  function setStoryTravelMotion(enabled){
+    state.travelMotion=enabled===true;
+    const toggle=document.getElementById('storySceneTravelMotion');
+    if(toggle)toggle.checked=state.travelMotion;
+    if(!state.travelMotion)state.travelOffset=0;
+  }
   function renderStoryScenes(){
     const list=document.getElementById('storySceneList');list.replaceChildren();
     storyScenes.forEach((scene,index)=>{
       const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#081827;border:1px solid #315477;border-radius:9px;padding:7px';
       const label=document.createElement('span');label.style.cssText='flex:1;min-width:110px;color:#e2e8f0;font-size:12px';
-      label.textContent=(index+1)+'. '+scene.name+' · '+scene.duration+' ثانیه';
+      const env=scene.snapshot?.environment||{};
+      const timeLabel={day:'روز',dawn:'طلوع',sunset:'غروب',night:'شب'}[env.timeOfDay]||'روز';
+      label.textContent=(index+1)+'. '+scene.name+' · '+scene.duration+' ثانیه · '+timeLabel+(env.travelMotion?' · حرکت':'');
       if(scene.dialogue){const dialogue=document.createElement('div');dialogue.className='story-scene-dialogue';dialogue.textContent=scene.dialogue;row.append(label,dialogue);}else row.append(label);
       const apply=document.createElement('button');apply.type='button';apply.className='btn-run';apply.textContent='نمایش';apply.addEventListener('click',()=>showStoryScene(index));
       const remove=document.createElement('button');remove.type='button';remove.className='btn-rec';remove.textContent='حذف';remove.addEventListener('click',()=>{storyScenes.splice(index,1);renderStoryScenes();});
@@ -2731,7 +2753,15 @@
           const poses=animal?(['eagle','bird'].includes(actor.type)?['stand','walk','run','jump','fly']:['stand','walk','run','jump']):['stand','walk','run','jump','sit','ride','drive','push','lie','sleep','wave'];
           if(!poses.includes(item.pose)||typeof item.mood!=='string'||item.mood.length>24)throw new Error('حرکت یا حالت شخصیت در صحنه '+(index+1)+' پشتیبانی نمی‌شود.');
           const isSpeaker=!animal&&speakerIndex===item.index;
-          const patch={pose:item.pose,mood:item.mood,talking:isSpeaker,speechText:isSpeaker?scene.dialogue.trim():''};
+          const patch={pose:item.pose,mood:item.mood,talking:isSpeaker,speechText:isSpeaker?scene.dialogue.trim():'',mountId:null,mountOffsetX:0,mountSeatOffset:28};
+          if(item.pose==='ride'&&actor.vehicleType==='horse'){
+            const horseIndex=actorSpecs.reduce((best,candidate,candidateIndex)=>{
+              if(candidateIndex===item.index||candidate.type!=='horse')return best;
+              if(best<0)return candidateIndex;
+              return Math.abs(candidate.x-actor.x)<Math.abs(actorSpecs[best].x-actor.x)?candidateIndex:best;
+            },-1);
+            if(horseIndex>=0)patch.mountId=ids[horseIndex];
+          }
           if(item.armTargets!==undefined){
             if(animal||!item.armTargets||typeof item.armTargets!=='object')throw new Error('هدف دست برای این شخصیت مجاز نیست.');
             const hands={};
@@ -2750,7 +2780,7 @@
         if(!applied.ok||applied.applied!==ids.length)throw new Error('حرکت صحنه '+(index+1)+' کامل اعمال نشد.');
         generated.push({name:scene.title.trim(),duration:scene.duration,dialogue:scene.dialogue.trim(),snapshot:{
           schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),
-          environment:{scene:plan.environment,customBackground:customEnvironmentData,customForeground:customForegroundData,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.boardVisible!==false,
+          environment:{scene:plan.environment,customBackground:customEnvironmentData,customForeground:customForegroundData,timeOfDay:['day','dawn','sunset','night'].includes(scene.timeOfDay)?scene.timeOfDay:'day',travelMotion:scene.travelMotion==='moving'||scene.travelMotion===true,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.boardVisible!==false,
             boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}
         }});
       }
@@ -2910,6 +2940,8 @@
     const environment=snapshot.environment;
     transitionStoryLighting(['day','dawn','sunset','night'].includes(environment.timeOfDay)?environment.timeOfDay:'day',scene.duration||3);
     state.travelMotion=environment.travelMotion===true;
+    const timeControl=document.getElementById('storySceneTimeOfDay');if(timeControl)timeControl.value=state.timeOfDay||'day';
+    const travelControl=document.getElementById('storySceneTravelMotion');if(travelControl)travelControl.checked=state.travelMotion;
     state.travelOffset=0;
     state.sceneForegroundCanvas=null;
     if(environment.customForeground){const foreground=new Image();foreground.onload=()=>{state.sceneForegroundCanvas=foreground;};foreground.onerror=()=>{state.sceneForegroundCanvas=null;document.getElementById('storySceneStatus').textContent='لایه جلویی وسیله بارگذاری نشد.';};foreground.src=environment.customForeground;}
@@ -2981,6 +3013,8 @@
     characterStage.draw(t, dt, composition.human);
     // Composite NAVI-generated vehicle parts after actors to create correct depth.
     if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0,canvas.width,canvas.height);
+    // Lighting is composited last so night, dawn and sunset affect actors and props too.
+    drawStoryLighting(t);
     // Character actors are rendered separately above NAVI's complete scene artwork.
 
     requestAnimationFrame(loop);
