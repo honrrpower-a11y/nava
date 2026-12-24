@@ -2313,6 +2313,7 @@
           !Array.isArray(scene.actors)||scene.actors.length!==ids.length||
           (scene.speaker!==undefined&&(!Number.isInteger(scene.speaker)||scene.speaker<0||scene.speaker>=ids.length))||
           (scene.boardText!==undefined&&(typeof scene.boardText!=='string'||scene.boardText.length>90)))throw new Error('متن یا ساختار صحنه '+(index+1)+' ناقص است.');
+        const speakerIndex=Number.isInteger(scene.speaker)?scene.speaker:actorSpecs.findIndex(actor=>!['dog','cat','fox','rabbit','chicken'].includes(actor.type));
         const seen=new Set(),deltas=[];
         for(const item of scene.actors){
           if(!item||!Number.isInteger(item.index)||item.index<0||item.index>=ids.length||seen.has(item.index))throw new Error('شناسه بازیگر در صحنه '+(index+1)+' تکراری یا نامعتبر است.');
@@ -2320,7 +2321,8 @@
           const actor=actorSpecs[item.index],animal=['dog','cat','fox','rabbit','chicken'].includes(actor.type);
           const poses=animal?['stand','walk','run','jump']:['stand','walk','run','jump','sit','lie','sleep','wave'];
           if(!poses.includes(item.pose)||typeof item.mood!=='string'||item.mood.length>24)throw new Error('حرکت یا حالت شخصیت در صحنه '+(index+1)+' پشتیبانی نمی‌شود.');
-          const patch={pose:item.pose,mood:item.mood,talking:!animal&&scene.speaker===item.index};
+          const isSpeaker=!animal&&speakerIndex===item.index;
+          const patch={pose:item.pose,mood:item.mood,talking:isSpeaker,speechText:isSpeaker?scene.dialogue.trim():''};
           if(item.armTargets!==undefined){
             if(animal||!item.armTargets||typeof item.armTargets!=='object')throw new Error('هدف دست برای این شخصیت مجاز نیست.');
             const hands={};
