@@ -2235,10 +2235,11 @@
           !/^#[0-9a-f]{6}$/i.test(actor.shirtColor||'')||!/^#[0-9a-f]{6}$/i.test(actor.pantsColor||''))throw new Error('مشخصات شخصیت شماره '+(index+1)+' معتبر نیست.');
         if(actor.gender!==undefined&&!['male','female','androgynous'].includes(actor.gender))throw new Error('پروفایل شخصیت معتبر نیست.');
         if(actor.hat!==undefined&&typeof actor.hat!=='boolean')throw new Error('تنظیم کلاه شخصیت معتبر نیست.');
-        const defaults=identityDefaults[index%identityDefaults.length];
+        const preset=window.NavaStageHumanPresets?.[actor.type]||{};
+        const defaults=plan.actors.length>1?identityDefaults[index%identityDefaults.length]:preset;
         const spec={...actor};
-        for(const key of ['faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'])if(spec[key]===undefined)spec[key]=defaults[key];
-        if(spec.gender===undefined)spec.gender=defaults.gender;
+        for(const key of ['faceShape','noseStyle','browStyle','mouthStyle','height','weight','hairStyle','hairColor','skinColor','eyeStyle','facialHair'])if(spec[key]===undefined)spec[key]=defaults[key]??identityDefaults[index%identityDefaults.length][key];
+        if(spec.gender===undefined)spec.gender=defaults.gender??identityDefaults[index%identityDefaults.length].gender;
         if(!['oval','round','long','angular','heart'].includes(spec.faceShape)||
           !['small','straight','broad','long'].includes(spec.noseStyle)||
           !['normal','thin','arched','bushy'].includes(spec.browStyle)||
@@ -2251,7 +2252,11 @@
         for(const key of ['hairColor','skinColor','eyeColor','facialHairColor'])if(spec[key]!==undefined&&!/^#[0-9a-f]{6}$/i.test(spec[key]))throw new Error('رنگ‌بندی شخصیت شماره '+(index+1)+' معتبر نیست.');
         const signature=[spec.gender,spec.faceShape,spec.hairStyle,spec.hairColor,spec.noseStyle,spec.facialHair].join('|');
         if(identitySeen.has(signature)){
-          Object.assign(spec,defaults);
+          for(let offset=0;offset<identityDefaults.length;offset++){
+            const candidate=identityDefaults[(index+offset+1)%identityDefaults.length];
+            const candidateSignature=[candidate.gender,candidate.faceShape,candidate.hairStyle,candidate.hairColor,candidate.noseStyle,candidate.facialHair].join('|');
+            if(!identitySeen.has(candidateSignature)){Object.assign(spec,candidate);break;}
+          }
         }
         identitySeen.add([spec.gender,spec.faceShape,spec.hairStyle,spec.hairColor,spec.noseStyle,spec.facialHair].join('|'));
         return spec;
