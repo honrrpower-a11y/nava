@@ -280,6 +280,7 @@ test('automatic NAVI stories use executable JavaScript and the isolated Canvas s
   const auto=script.slice(start,end);
   assert.ok(script.includes('function extractNaviStoryCode(raw)'));
   assert.ok(script.includes('async function parseNaviAutoStoryPlan(raw,requireActorLayers=false)'));
+  assert.ok(script.includes('allowSparse:!requireActorLayers'),'the review pass must reject sparse or empty Canvas scene code');
   assert.ok(script.includes('async function parseNaviStoryPlan(raw)'),'the legacy interactive storyboard must use the sandboxed JavaScript parser too');
   assert.ok(script.includes('window.NavaCanvasCodeSandbox.render(source,probe,{allowSparse:true,captureResult:true})'),'story code must be executed in the isolated Canvas sandbox');
   assert.ok(auto.includes('canvasCode:true'),'NAVI must return executable code for automatic stories');
