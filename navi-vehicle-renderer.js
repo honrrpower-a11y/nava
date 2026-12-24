@@ -66,7 +66,7 @@
    ctx.strokeStyle='#475569';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-38,-82);ctx.lineTo(-38,-118);ctx.stroke();
    ctx.fillStyle='#fef3c7';ctx.fillRect(130,-58,7,9);ctx.fillStyle='#f87171';ctx.fillRect(-135,-57,6,9);
    beam(ctx,136,-54,130,25,night);
-   return anchors({x:-6,y:-72},{left:{x:45,y:-116},right:{x:62,y:-110}},{left:{x:27,y:-24},right:{x:65,y:-24}});
+   const pose=anchors({x:-6,y:-72},{left:{x:45,y:-116},right:{x:62,y:-110}},{left:{x:27,y:-24},right:{x:65,y:-24}});ctx.restore();return pose;
   }
   if(type==='motorcycle'){
    wheel(-55,-25,25,wheelAngle,false);wheel(57,-25,25,wheelAngle,false);
@@ -78,7 +78,7 @@
    ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(57,-83,6,0,Math.PI*2);ctx.fill();
    beam(ctx,63,-82,135,25,night);
    ctx.fillStyle='#111827';ctx.beginPath();ctx.roundRect(-42,-79,66,8,4);ctx.fill();
-   return anchors({x:-13,y:-82},{left:{x:67,y:-116},right:{x:79,y:-113}},{left:{x:-25,y:-25},right:{x:-10,y:-25}});
+   const pose=anchors({x:-13,y:-82},{left:{x:67,y:-116},right:{x:79,y:-113}},{left:{x:-25,y:-25},right:{x:-10,y:-25}});ctx.restore();return pose;
   }
   if(type==='bicycle'){
    wheel(-58,-27,28,wheelAngle,true);wheel(61,-27,28,wheelAngle,true);
@@ -95,7 +95,7 @@
    const result=anchors({x:-22,y:-83},{left:{x:83,y:-141},right:{x:94,y:-137}},{left:f1,right:f2});
    result.legs.left.bend=-direction;result.legs.right.bend=direction;
    ctx.strokeStyle='#64748b';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(crank.x,crank.y);ctx.lineTo(f1.x,f1.y);ctx.moveTo(crank.x,crank.y);ctx.lineTo(f2.x,f2.y);ctx.stroke();
-   return result;
+   ctx.restore();return result;
   }
   // Standing scooter: both feet stay on the deck; the knees flex with suspension.
   wheel(-38,-12,12,wheelAngle,false);wheel(39,-12,12,wheelAngle,false);
@@ -105,7 +105,7 @@
   ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(38,-132,4.5,0,Math.PI*2);ctx.fill();
   beam(ctx,42,-130,130,23,night);
   const suspension=Math.sin(phase*13)*2.1;
-  return anchors({x:-3,y:-86+suspension},{left:{x:30,y:-151+suspension},right:{x:43,y:-149+suspension}},{left:{x:-20,y:-17+suspension},right:{x:13,y:-17+suspension}});
+  const pose=anchors({x:-3,y:-86+suspension},{left:{x:30,y:-151+suspension},right:{x:43,y:-149+suspension}},{left:{x:-20,y:-17+suspension},right:{x:13,y:-17+suspension}});ctx.restore();return pose;
  }
  function drawFront(ctx,a,t){
   if(canonical(a.vehicleType)!=='car')return;
