@@ -187,7 +187,8 @@
    const s=a.scale||1.0, h=(a.height||1)*s, w=(a.weight||1)*s;
    const x=a.x, floor=a.y??(ctx.canvas.height-105), vehicleRide=a.pose==='drive'||a.pose==='ride', moving=a.pose==='walk'||a.pose==='run'||a.pose==='push';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
-   const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide?Math.sin(t*10+a.phase)*2.1:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5));
+   const ridePhase=Number.isFinite(a.mountPhase)?a.mountPhase:t*(a.vehicleType==='horse'?4.2:7)*(a.speed||1)+a.phase;
+   const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide?Math.sin(ridePhase*(a.vehicleType==='horse'?2:1))*((a.vehicleType==='horse'?3.2:1.6)*(a.motionIntensity||1)):(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5));
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
    const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
@@ -221,14 +222,29 @@
      if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
      else if(groundSeat){kneeX=x+side*24*h;kneeY=hip-3*h;footX=x-side*5*w;}
      else if(profile&&a.pose==='ride'&&a.vehicleType==='bicycle'){
-      const pedal=t*9+a.phase+(side===-1?Math.PI:0);
+      // Pedal cycle: opposite legs stay half a turn apart and feet remain on the pedals.
+      const pedal=t*9*(a.speed||1)+(a.phase||0)+(side===-1?Math.PI:0);
       kneeX=hx+dir*(15*h+Math.cos(pedal)*8*h);kneeY=hip+20*h+Math.sin(pedal)*9*h;
       footX=kneeX+dir*(12*h+Math.cos(pedal)*8*h);footY=hip+31*h+Math.sin(pedal)*9*h;
      }
-     else if(profile&&a.pose==='ride'){kneeX=hx+dir*16*h;kneeY=hip+28*h;footX=kneeX+dir*7*h;}
+     else if(profile&&a.pose==='ride'&&a.vehicleType==='horse'){
+      // The rider's knees turn down around the horse's barrel; each leg occupies its own side.
+      kneeX=hx+dir*(13*h+side*4*w);kneeY=hip+22*h+side*2*h;
+      footX=hx+dir*(21*h+side*7*w);footY=floor-4;
+     }
+     else if(profile&&a.pose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')){
+      // Bent knees reach the foot pegs/deck instead of hanging straight down.
+      kneeX=hx+dir*14*h;kneeY=hip+20*h;
+      footX=kneeX+dir*14*h;footY=hip+34*h;
+     }
+     else if(profile&&a.pose==='drive'){
+      // Driver's knees point toward the dashboard; feet remain inside the cabin.
+      kneeX=hx+dir*24*h;kneeY=hip+25*h;footX=kneeX+dir*18*h;footY=floor-4;
+     }
+     else if(profile&&a.pose==='ride'){kneeX=hx+dir*16*h;kneeY=hip+28*h;footX=kneeX+dir*7*h;footY=floor-4;}
      else if(profile){kneeX=hx+dir*30*h;kneeY=hip+3*h;footX=kneeX+dir*3*h;}
      else{kneeX=hx+side*13*h;kneeY=hip+9*h;footX=kneeX;}
-     footY=floor-4;
+     if(!(profile&&seated&&a.pose==='ride'&&a.vehicleType==='bicycle')&&!(profile&&seated&&a.pose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')))footY=floor-4;
     }
     ctx.beginPath();ctx.moveTo(hx,hip);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
     ctx.fillStyle='#172033';rounded(footX-7,footY-3,19*w,9*w,4,'#172033');
@@ -241,12 +257,16 @@
    // Arms: waving gesture is independent from walking.
    ctx.strokeStyle=a.skinColor||a.skin||'#e8b99a';ctx.lineWidth=9*w;ctx.lineCap='round';
    const wave=a.pose==='wave', armWave=wave?Math.sin(t*12)*.35:0;
-   if(a.armTargets){
-    // Only the two attached arms change. Targets are local to the same locked
-    // actor transform; clamp reach and solve a two-segment elbow.
+   const defaultGripTargets=vehicleRide?{
+    left:{x:x+dir*(a.vehicleType==='horse'?43:a.vehicleType==='car'?48:57),y:shoulder+(a.vehicleType==='horse'?25:34)},
+    right:{x:x+dir*(a.vehicleType==='horse'?49:a.vehicleType==='car'?55:64),y:shoulder+(a.vehicleType==='horse'?34:43)}
+   }:null;
+   const armTargets=a.armTargets||defaultGripTargets;
+   if(armTargets){
+    // Both wrists are solved toward explicit NAVI contact points, or sensible vehicle controls.
     for(const side of [-1,1]){
      const sx=torsoCenter+side*shoulderOffset,sy=shoulder+12*w;
-     const target=a.armTargets[side<0?'left':'right'];
+     const target=armTargets[side<0?'left':'right'];
      const fallback={x:x+side*body*.58,y:shoulder+43*w};
      const tx=Number.isFinite(target?.x)?target.x:fallback.x,ty=Number.isFinite(target?.y)?target.y:fallback.y;
      let dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy);
@@ -431,8 +451,11 @@
    const a=actors.find(x=>x.id===Number(id)); if(!a||!patch||typeof patch!=='object')return false;
    const action=patch.action??patch.pose;
    if(typeof action==='string'&&action){a.pose=action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking','speechText']) if(patch[k]!==undefined)a[k]=patch[k];
-   if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity']) if(patch[k]!==undefined)a[k]=patch[k];
+   if(Object.prototype.hasOwnProperty.call(patch,'armTargets')){
+    if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
+    else delete a.armTargets;
+   }
    if(patch.character&&typeof patch.character==='object')a.character={...(a.character||{}),...cloneState(patch.character)};
    return true;
   }
@@ -486,18 +509,34 @@
   }
   function draw(t,dt,compositionScale=1){
    const factor=Number.isFinite(compositionScale)?Math.max(.35,Math.min(1.25,compositionScale)):1;
-   // Paint rear actors first and foreground actors last, based on their floor position.
-   for(const source of [...actors].sort((left,right)=>(left.y??FLOOR)-(right.y??FLOOR))){
-    const a=factor===1?source:{...source,scale:source.scale*factor};
-    const moving=a.pose==='walk'||a.pose==='run', rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
+   const drawX=new Map(),drawY=new Map();
+   // Mounts and vehicles are painted first; their linked riders are always painted on top.
+   const ordered=[...actors].sort((left,right)=>{
+    const leftMounted=left.kind!=='animal'&&Number.isInteger(left.mountId)?1:0;
+    const rightMounted=right.kind!=='animal'&&Number.isInteger(right.mountId)?1:0;
+    return leftMounted-rightMounted||((left.y??FLOOR)-(right.y??FLOOR));
+   });
+   for(const source of ordered){
+    const riderFactor=source.vehicleType==='horse'&&Number.isInteger(source.mountId)?Math.max(.7,factor):factor;
+    const a={...source,scale:source.scale*(source.kind==='animal'?1:riderFactor)};
+    const mount=Number.isInteger(source.mountId)?actors.find(item=>item.id===source.mountId&&item.kind==='animal'):null;
+    const moving=a.pose==='walk'||a.pose==='run'||a.pose==='push',rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
-    const original=source.x; if(moving)a.x=original+travel;
-    if(a.kind==='animal'){a.phase=(a.phase||0)+dt*(a.speed||0)*6;drawAnimal(a,t);}else {
+    if(mount){
+     a.x=(drawX.get(mount.id)??mount.x)+(Number(source.mountOffsetX)||0);
+     a.y=(drawY.get(mount.id)??mount.y)-(Number(source.mountSeatOffset)||28);
+     a.mountPhase=mount.phase||0;
+    }else if(moving)a.x=source.x+travel;
+    if(a.kind==='animal'){
+     source.phase=(Number(source.phase)||0)+dt*(a.speed||0)*6;
+     a.phase=source.phase;
+     drawAnimal(a,t);
+    }else{
      const hasBubble=!!(a.talking&&a.speechText);
      drawStageHuman(ctx,a,t,!hasBubble);
      if(hasBubble)drawSpeechBubble(ctx,a);
     }
-    source.x=original;
+    drawX.set(source.id,a.x);drawY.set(source.id,a.y);
    }
   }
   // Return detached state for UI/story consumers; rendering continues to use the internal actor array.
