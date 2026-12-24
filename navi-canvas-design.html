@@ -1697,9 +1697,12 @@ async function renderStoryboardCharacterLayers(plan,environment){
  // The vehicle is painted first; the driver/rider is then clipped to the cabin
  // or placed above the seat so the two read as one composed subject.
  const profile=StoryMotion.environmentProfile(plan);
- const humans=humanRenderSpecs(plan).map(spec=>{
+ const humans=humanRenderSpecs(plan).map(StoryMotion.prepareHuman);
+ const specs=new Map(humanRenderSpecs(plan).map(spec=>[spec.id,spec]));
+ return {background:environment,character:foreground,humans:humans.map(rig=>{
+  const spec=specs.get(rig.id)||rig;
   const vehicle=StoryMotion.linkedVehicle(spec,plan,profile);
-  if(!vehicle)return StoryMotion.prepareHuman(spec);
+  if(!vehicle)return rig;
   const p=vehicle.position,w=p.width,h=p.height,kind=vehicle.kind;
   const side=String(vehicle.entity?.spatial?.orientation||'').toLowerCase().includes('left')?'left':'right';
   let box,clip=null;
@@ -1712,11 +1715,10 @@ async function renderStoryboardCharacterLayers(plan,environment){
    box={x:p.x+w*.06,y:p.y-h*.78,width:w*.88,height:h*1.34};
   }
   const actor={...spec.actor,pose:kind==='car'?'drive':'ride',profile:side,seat:'vehicle'};
-  const rig=StoryMotion.prepareHuman({...spec,box,actor});
-  rig.vehicleId=vehicle.id;rig.vehicleClip=clip;rig.vehicleKind=kind;
-  return rig;
- });
- return {background:environment,character:foreground,humans,environmentProfile:profile};
+  const linkedRig=StoryMotion.prepareHuman({...spec,box,actor});
+  linkedRig.vehicleId=vehicle.id;linkedRig.vehicleClip=clip;linkedRig.vehicleKind=kind;
+  return linkedRig;
+ }),environmentProfile:profile};
 }
 function extractStoryboardMotion(value,depth=0){
  if(value==null||depth>5)return null;
