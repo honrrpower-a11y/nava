@@ -129,6 +129,19 @@ test('full-auto stories can request a locally rendered custom environment outsid
   assert.ok(script.includes('تمام هندسه وسیله را حول همین مختصات بساز'));
 });
 
+test('vehicle drivers are composited inside the cabin with a NAVI-generated foreground occlusion layer',()=>{
+  assert.ok(script.includes('async function renderNaviVehicleForeground('));
+  assert.ok(script.includes('لایه شفاف 800×600'));
+  assert.ok(script.includes('پنل در باید پایین‌تنه را از دید بپوشاند'));
+  assert.ok(script.includes('customForegroundData'));
+  assert.ok(script.includes('customForeground:customForegroundData'));
+  assert.ok(script.includes('state.sceneForegroundCanvas=customForegroundCanvas'));
+  assert.ok(script.includes('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas'));
+  assert.ok(script.includes('customForeground'));
+  const drawAt=script.indexOf('characterStage.draw(t, dt, composition.human)');
+  const overlayAt=script.indexOf('if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas)',drawAt);
+  assert.ok(drawAt>=0&&overlayAt>drawAt,'vehicle foreground must be drawn after characters');
+});
 test('custom environment generation reuses the existing Canvas sandbox and excludes scene actors',()=>{
   const start=script.indexOf('async function renderNaviEnvironment(');
   const end=script.indexOf('async function generateUserScene(',start);
