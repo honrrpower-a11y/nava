@@ -15,13 +15,6 @@
    woman:{label:'شخصیت زن',age:'adult',gender:'female',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'normal',height:1,weight:1,profile:'front',mood:'happy',eyeStyle:'normal',hairStyle:'long',skinColor:'#edc3a5',hairColor:'#38251e',shirtColor:'#a56bb5',pantsColor:'#30334b',glasses:false,hat:false,stethoscope:false},
    older:{label:'شخصیت سالمند',age:'older',gender:'androgynous',faceShape:'long',noseStyle:'long',browStyle:'bushy',mouthStyle:'small',height:.98,weight:1.02,profile:'front',mood:'friendly',eyeStyle:'narrow',hairStyle:'receding',skinColor:'#d8ad91',hairColor:'#a1a1aa',shirtColor:'#64748b',pantsColor:'#334155',glasses:true,hat:false,stethoscope:false}
   };
-  function solveVehicleJoint(ax,ay,tx,ty,l1,l2,bendDir=1){
-   const dx=tx-ax,dy=ty-ay,raw=Math.hypot(dx,dy)||.001;
-   const distance=Math.max(Math.abs(l1-l2)+.01,Math.min(l1+l2-.01,raw));
-   const angle=Math.atan2(dy,dx),cos=Math.max(-1,Math.min(1,(l1*l1+distance*distance-l2*l2)/(2*l1*distance)));
-   const jointAngle=angle+Math.acos(cos)*(bendDir<0?-1:1);
-   return {x:ax+Math.cos(jointAngle)*l1,y:ay+Math.sin(jointAngle)*l1};
-  }
   function drawStageHuman(ctx,a,t,showLabel=true,suppressShadow=false){
   function rounded(x,y,w,h,r,fill,stroke){
    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
@@ -213,7 +206,7 @@
     if(showLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';rounded(x-32,floor-clearance*2-24,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,floor-clearance*2-12);ctx.textAlign='start';}
     return;
    }
-   const hip=Number.isFinite(a.vehicleAnchors?.hip?.y)?a.vehicleAnchors.hip.y:(seated?floor-(groundSeat?12:32)*h-(vehicleRide?bob:0):floor-leg-bob), shoulder=hip-torso, headY=shoulder-head-8;
+   const hip=seated?floor-(groundSeat?12:32)*h-(vehicleRide?bob:0):floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
    // A profile character must read as side-on through the torso and shoulders too,
    // not merely show a profile face on a front-facing body.
@@ -223,13 +216,9 @@
    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=a.pantsColor||'#263449';ctx.lineWidth=12*w;
    for(const side of [-1,1]){
     const p=phase+(side===-1?0:Math.PI), sw=moving?Math.sin(p)*(a.pose==='run'?22:14):0, lift=moving?Math.max(0,Math.cos(p))*(a.pose==='run'?15:8):0;
-    const anchorLeg=a.vehicleAnchors?.legs?.[side<0?'left':'right'];
-    const hx=Number.isFinite(a.vehicleAnchors?.hip?.x)?a.vehicleAnchors.hip.x+side*3*w:(profile?x+dir*side*3*w:x+side*7*w);
+    const hx=profile?x+dir*side*3*w:x+side*7*w;
     let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=hx-sw*.55,footY=floor-4-lift;
-    if(anchorLeg?.foot){
-     footX=anchorLeg.foot.x;footY=anchorLeg.foot.y;
-     const joint=solveVehicleJoint(hx,hip,footX,footY,48*h,44*h,anchorLeg.bend??dir);kneeX=joint.x;kneeY=joint.y;
-    }else if(seated){
+    if(seated){
      if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
      else if(groundSeat){kneeX=x+side*24*h;kneeY=hip-3*h;footX=x-side*5*w;}
      else if(profile&&a.pose==='ride'&&a.vehicleType==='bicycle'){
@@ -255,7 +244,7 @@
      else if(profile&&a.pose==='ride'){kneeX=hx+dir*16*h;kneeY=hip+28*h;footX=kneeX+dir*7*h;footY=floor-4;}
      else if(profile){kneeX=hx+dir*30*h;kneeY=hip+3*h;footX=kneeX+dir*3*h;}
      else{kneeX=hx+side*13*h;kneeY=hip+9*h;footX=kneeX;}
-     if(!anchorLeg&&!(profile&&seated&&a.pose==='ride'&&a.vehicleType==='bicycle')&&!(profile&&seated&&a.pose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')))footY=floor-4;
+     if(!(profile&&seated&&a.pose==='ride'&&a.vehicleType==='bicycle')&&!(profile&&seated&&a.pose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')))footY=floor-4;
     }
     ctx.beginPath();ctx.moveTo(hx,hip);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
     ctx.fillStyle='#172033';rounded(footX-7,footY-3,19*w,9*w,4,'#172033');
@@ -272,7 +261,7 @@
     left:{x:x+dir*(a.vehicleType==='horse'?43:a.vehicleType==='car'?48:57),y:shoulder+(a.vehicleType==='horse'?25:34)},
     right:{x:x+dir*(a.vehicleType==='horse'?49:a.vehicleType==='car'?55:64),y:shoulder+(a.vehicleType==='horse'?34:43)}
    }:null;
-   const armTargets=a.vehicleAnchors?.hands||a.armTargets||defaultGripTargets;
+   const armTargets=a.armTargets||defaultGripTargets;
    if(armTargets){
     // Both wrists are solved toward explicit NAVI contact points, or sensible vehicle controls.
     for(const side of [-1,1]){
@@ -376,17 +365,6 @@
    // Hats.
    if(a.hat){if(a.hatStyle==='chef'||a.label==='آشپز'||a.label==='سرآشپز'){rounded(x-head*.7,headY-head*1.7,head*1.4,head*.72,9,'#fff','#cbd5e1');rounded(x-head*.82,headY-head*.98,head*1.64,7,3,'#fff','#cbd5e1');}
     else{ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(x,headY-head*.55,head*.86,Math.PI,Math.PI*2);ctx.fill();rounded(x-head*.9,headY-head*.62,head*1.8,6,3,'#dc2626');}}
-   // A proper helmet is a separate fitted layer, not a generic cap.
-   if(a.helmet){
-    ctx.save();ctx.fillStyle=a.helmetColor||'#0f4c81';ctx.strokeStyle='#172033';ctx.lineWidth=1.8*w;
-    ctx.beginPath();ctx.moveTo(x-dir*head*.98,headY-head*.10);
-    ctx.quadraticCurveTo(x-dir*head*.92,headY-head*1.20,x+dir*head*.12,headY-head*1.10);
-    ctx.quadraticCurveTo(x+dir*head*1.02,headY-head*.88,x+dir*head*1.03,headY-head*.12);
-    ctx.lineTo(x+dir*head*.43,headY-head*.02);ctx.quadraticCurveTo(x-dir*head*.18,headY-head*.43,x-dir*head*.98,headY-head*.10);
-    ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle='rgba(15,23,42,.72)';ctx.beginPath();ctx.moveTo(x+dir*head*.28,headY-head*.48);ctx.quadraticCurveTo(x+dir*head*.98,headY-head*.42,x+dir*head*.92,headY-head*.08);ctx.lineTo(x+dir*head*.34,headY-head*.12);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='#334155';ctx.lineWidth=2*w;ctx.beginPath();ctx.moveTo(x-dir*head*.35,headY+head*.48);ctx.lineTo(x+dir*head*.18,headY+head*.88);ctx.stroke();ctx.restore();
-   }
    // Character label.
    if(showLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';}
   }
@@ -473,7 +451,7 @@
    const a=actors.find(x=>x.id===Number(id)); if(!a||!patch||typeof patch!=='object')return false;
    const action=patch.action??patch.pose;
    if(typeof action==='string'&&action){a.pose=action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','helmet','helmetColor','vehicleColor','vehiclePaint','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity']) if(patch[k]!==undefined)a[k]=patch[k];
    if(Object.prototype.hasOwnProperty.call(patch,'armTargets')){
     if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
     else delete a.armTargets;
@@ -530,7 +508,6 @@
    ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'حیوان',a.x,(a.y||FLOOR)-91);ctx.textAlign='start';
   }
   function draw(t,dt,compositionScale=1){
-   const sceneOptions=arguments[3]||{};
    const factor=Number.isFinite(compositionScale)?Math.max(.35,Math.min(1.25,compositionScale)):1;
    const drawX=new Map(),drawY=new Map();
    // Mounts and vehicles are painted first; their linked riders are always painted on top.
@@ -540,11 +517,8 @@
     return leftMounted-rightMounted||((left.y??FLOOR)-(right.y??FLOOR));
    });
    for(const source of ordered){
-    const vehicleType=source.kind==='animal'?'':(root.NavaVehicleRenderer?.canonical(source.vehicleType)||'');
-    const vehicleActive=!!vehicleType&&(source.pose==='drive'||source.pose==='ride');
     const riderFactor=source.vehicleType==='horse'&&Number.isInteger(source.mountId)?Math.max(.7,factor):factor;
-    const vehicleRiderRatio=vehicleType==='car'?.58:.70;
-    const a={...source,scale:source.scale*(source.kind==='animal'?1:riderFactor*(vehicleActive?vehicleRiderRatio:1))};
+    const a={...source,scale:source.scale*(source.kind==='animal'?1:riderFactor)};
     const mount=Number.isInteger(source.mountId)?actors.find(item=>item.id===source.mountId&&item.kind==='animal'):null;
     const moving=a.pose==='walk'||a.pose==='run'||a.pose==='push',rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
@@ -558,18 +532,8 @@
      a.phase=source.phase;
      drawAnimal(a,t);
     }else{
-     let vehicleActor=null;
-     if(vehicleActive&&root.NavaVehicleRenderer){
-      const direction=(source.travelDirection==='left'||source.travelDirection===-1||source.facing==='left'||source.profile==='left')?'left':'right';
-      vehicleActor={...source,x:a.x,y:a.y,scale:source.scale*factor,profile:direction};
-      a.profile=direction;
-      a.vehicleAnchors=root.NavaVehicleRenderer.drawBack(ctx,vehicleActor,t,sceneOptions)||null;
-      a.helmet=source.helmet!==false&&vehicleType!=='car';
-      if(a.helmet&&!a.helmetColor)a.helmetColor=vehicleType==='motorcycle'?'#334155':vehicleType==='bicycle'?'#0f766e':'#0284c7';
-     }
      const hasBubble=!!(a.talking&&a.speechText);
      drawStageHuman(ctx,a,t,!hasBubble);
-     if(vehicleActor)root.NavaVehicleRenderer.drawFront(ctx,vehicleActor,t,sceneOptions);
      if(hasBubble)drawSpeechBubble(ctx,a);
     }
     drawX.set(source.id,a.x);drawY.set(source.id,a.y);
