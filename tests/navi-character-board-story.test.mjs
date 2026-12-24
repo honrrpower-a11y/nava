@@ -337,10 +337,13 @@ test('automatic story geometrically anchors wheelbarrow pushers behind the handl
 
 test('automatic story places drivers inside a visible cabin and connects both hands to the steering wheel',()=>{
   assert.ok(script.includes("const drivingRequested=/رانندگ"));
-  assert.ok(script.includes("primaryHuman.x=420;primaryHuman.y=475;primaryHuman.profile='right';primaryHuman.scale=1.0"));
-  assert.ok(script.includes("patch.armTargets={left:{x:455,y:380},right:{x:475,y:385}}"));
+  assert.ok(script.includes("primaryHuman.x=430;primaryHuman.y=465;primaryHuman.profile='right';primaryHuman.scale=1.12"));
+  assert.ok(script.includes("patch.armTargets={left:{x:472,y:365},right:{x:490,y:372}}"));
   assert.ok(script.includes("scale:spec.isAnimal?1.8:(Number.isFinite(spec.scale)?spec.scale:1.65)"));
-  assert.ok(script.includes("ctx.arc(x,478,43"));
+  assert.ok(script.includes("ctx.arc(x,455,49"));
+  assert.ok(script.includes("ctx.arc(x,447,39"));
+  assert.ok(script.includes("const bodyGrad=ctx.createLinearGradient(0,250,0,460)"));
+  assert.ok(script.includes("ctx.lineTo(500,244)"));
   assert.ok(script.includes("ctx.moveTo(205,420);ctx.lineTo(670,420)"));
   assert.ok(script.includes("drawAutoStoryProp('front')"));
   assert.ok(script.includes('پنجره سمت راننده را باز/بدون شیشه'));
