@@ -292,7 +292,9 @@ test('car drivers face forward even when NAVI supplies a reversed character prof
  p.environment.base='street';p.environment.assets=[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}];
  p.cast[0].vehicleType='car';p.cast[0].profile='left';
  const actor=d.resolveActor(p.cast[0],{index:0,pose:'drive',interactionAssetId:'car-1'},p.scenes[0],p,['actor-1']);
- assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');assert.equal(actor.state.scale,.68,'driver must be scaled to remain inside the car cabin');
+ assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');assert.equal(actor.state.scale,.42,'driver must be scaled to remain inside the car cabin');
+ const speaker=d.resolveActor(p.cast[0],{index:0,pose:'drive',interactionAssetId:'car-1'}, {...p.scenes[0],speaker:0,dialogue:'متن گفتگو'},p,['actor-1']);
+ assert.equal(speaker.state.talking,false,'driver dialogue must not create a bubble over the car');
 });
 test('street backdrop uses a perspective road polygon instead of nested full-width rectangles',()=>{
  const {director,contexts}=loadDirectorWithTrace();
@@ -303,3 +305,5 @@ test('street vehicles are grounded on the road plane even when NAVI supplies flo
  const d=loadDirector(),p=sample();p.environment.base='street';p.environment.assets=[{id:'car-a',type:'car',x:80,y:90,w:300,h:160},{id:'car-b',type:'suv-car',x:420,y:120,w:280,h:150}];p.cast[0].vehicleType='car';p.cast[0].profile='left';p.scenes.forEach(s=>{s.actors[0]={index:0,pose:'drive',interactionAssetId:'car-a'};s.assetChanges=[];});
  const a=d.validatePlan(p).environment.assets;assert.equal(a[0].y+160*.82,520);assert.equal(a[1].y+150*.82,520);
 });
+
+test('street backdrop ignores NAVI road rectangle assets because the perspective road is drawn by the environment',()=>{\n const d=loadDirector(),scene={assetChanges:[]};\n const without=d.renderArtwork({base:'street',description:'خیابان',assets:[]},scene);\n const withRoad=d.renderArtwork({base:'street',description:'خیابان',assets:[{id:'road-1',type:'road',x:170,y:470,w:460,h:95}]},scene);\n assert.equal(withRoad.background,without.background,'road rectangle must not alter the street background');\n});\n
