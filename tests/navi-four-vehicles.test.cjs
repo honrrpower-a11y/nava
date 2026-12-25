@@ -16,7 +16,10 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('خروجی فقط کد اجرایی JavaScript'));
  assert.ok(source.includes('کل صحنه درخواستی را از صفر بساز'));
  assert.ok(source.includes('580×326'));
- assert.ok(source.includes('حداقل ۳۰ و حداکثر ۶۰۰ فرمان رسم'));
+ assert.ok(source.includes('حداکثر ۴۰ تکرار برای هر حلقه'));
+ assert.ok(source.includes('تابع کمکی غیر بازگشتی'));
+ assert.ok(source.includes('createLinearGradient'));
+ assert.ok(source.includes('function tokenizeNaviCanvasCode(source)'));
  assert.ok(source.includes('راننده داخل کابین و پشت شیشه'));
  assert.ok(source.includes('کوهستان را با خط‌الرأس چندلایه'));
  assert.ok(source.includes('حرکت از نظر فیزیکی قابل فهم و مستقل باشد'));
@@ -41,9 +44,22 @@ test('Canvas code is executed only in an opaque sandbox with restrictive CSP',()
  assert.ok(source.includes('event.origin!=="null"'));
  assert.ok(source.includes('const safeCtx=new Proxy(raw'));
  assert.ok(source.includes('methods.has(key)'));
+ assert.ok(source.includes('runner.textContent'));
+ assert.ok(!source.includes('unsafe-eval'));
  assert.ok(source.includes('props.has(key)'));
 });
-test('Canvas code validator rejects browser access, loops, dynamic evaluation and unknown APIs',()=>{
+test('Canvas code validator accepts bounded functions, arrays, branches, loops and gradients',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
+ const advanced=`function drawLeaf(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+ const points=[[80,200],[150,180],[220,210],[300,190]];
+ const sky=ctx.createLinearGradient(0,0,0,height);sky.addColorStop(0,'#88ccee');sky.addColorStop(1,'#224466');
+ ctx.fillStyle='#123456';ctx.fillRect(0,0,width,height);ctx.fillStyle=sky;ctx.fillRect(0,0,40,40);ctx.fillRect(0,height-20,width,20);
+ for(let i=0;i<4;i++){if(i<points.length){drawLeaf(points[i][0],points[i][1],8);}}`;
+ assert.equal(validate(advanced),advanced);
+});
+test('Canvas code validator rejects browser access, unbounded loops, recursion and unknown APIs',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
  const end=source.indexOf('let activeNaviSandbox=null;',start);
  assert.ok(start>=0&&end>start);
@@ -53,6 +69,10 @@ test('Canvas code validator rejects browser access, loops, dynamic evaluation an
  for(const bad of [
   good+'window.localStorage.getItem("x");',
   good+'while(true){}',
+  good+'for(let i=0;i<1000;i++){ctx.fillRect(i,0,1,1);}',
+  good+'const f=()=>ctx.fillRect(0,0,1,1);',
+  good+'function spin(){spin();}',
+  good+'parent.postMessage("bad","*");',
   good+'eval("alert(1)")',
   good+'ctx.canvas.width=999999;',
   good+'ctx.drawImage(document.body,0,0);',
