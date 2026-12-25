@@ -77,6 +77,28 @@ function round(c,x,y,w,h,r,fill,stroke){c.beginPath();if(c.roundRect)c.roundRect
 function line(c,x,y,X,Y,color,width=4){c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.moveTo(x,y);c.lineTo(X,Y);c.stroke();}
 function oval(c,x,y,rx,ry,fill,stroke){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=3;c.stroke();}}
 function wheel(c,x,y,r){oval(c,x,y,r,r,'#17212b','#d1d5db');oval(c,x,y,r*.62,r*.62,'#64748b','#cbd5e1');for(let i=0;i<8;i++){const a=i*Math.PI/4;line(c,x,y,x+Math.cos(a)*r*.58,y+Math.sin(a)*r*.58,'#dbeafe',2);}}
+function drawVehicleMotion(ctx,vehicles,time){
+ if(!Array.isArray(vehicles))return;
+ for(const v of vehicles){
+  if(!v||!finite(v.x)||!finite(v.y)||!finite(v.w)||!finite(v.h))continue;
+  const x=v.x,y=v.y,w=v.w,h=v.h,t=v.type;
+  let wheels=[];
+  if(['car','suv-car','truck','bus'].includes(t))wheels=[[x+w*.24,y+h*.82,h*.19],[x+w*.76,y+h*.82,h*.19]];
+  else if(['motorcycle','bicycle','scooter'].includes(t)){const r=h*(t==='scooter'?.22:.30),cy=y+h*.68;wheels=[[x+w*.18,cy,r],[x+w*.82,cy,r]];}
+  else if(t==='tractor')wheels=[[x+w*.25,y+h*.70,h*.27],[x+w*.76,y+h*.78,h*.17]];
+  else if(t==='tank'){for(let i=0;i<7;i++)wheels.push([x+w*(.15+i*.105),y+h*.78,h*.09]);}
+  else if(t==='train')wheels=[[x+w*.24,y+h*.86,h*.12],[x+w*.72,y+h*.86,h*.12]];
+  for(const [cx,cy,r] of wheels){
+   ctx.save();ctx.translate(cx,cy);ctx.fillStyle='#101820';ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#647887';ctx.lineWidth=Math.max(2,r*.10);ctx.stroke();
+   ctx.fillStyle='#c8d4dc';ctx.beginPath();ctx.arc(0,0,r*.62,0,Math.PI*2);ctx.fill();
+   ctx.save();ctx.rotate(time*11);
+   ctx.strokeStyle='#33434e';ctx.lineWidth=Math.max(2,r*.13);ctx.lineCap='round';
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*r*.56,Math.sin(a)*r*.56);ctx.stroke();}
+   ctx.restore();ctx.fillStyle='#1d272e';ctx.beginPath();ctx.arc(0,0,r*.15,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+ }
+}
 function backdrop(c,base){
  const p={kitchen:['#e8d9c2','#c9a982','#9a7652'],street:['#9bd4ef','#dcecf4','#687783'],park:['#9dd9f3','#b7dfaa','#4d8052'],forest:['#a9d8e8','#729b66','#31583d'],mountain:['#a9d6ec','#a8b8b2','#667b78'],farm:['#a8d9ed','#d5d39a','#788a49'],meadow:['#a8dded','#d7e8a7','#6c9b57'],workshop:['#8496a7','#64748b','#394b5e'],clinic:['#c4e7ef','#e2f0f3','#8aa7b0'],classroom:['#b8d7e8','#e7d6b8','#a78b69'],studio:['#34465b','#253448','#182537'],home:['#e9d8c2','#c7ad8c','#82664c'],beach:['#8fd4ec','#f0dfb0','#d3b77b'],custom:['#a7c7d7','#d6d2c6','#7c8a83']}[base]||['#a7c7d7','#d6d2c6','#7c8a83'];
  const g=c.createLinearGradient(0,0,0,600);g.addColorStop(0,p[0]);g.addColorStop(.72,p[1]);g.addColorStop(1,p[2]);c.fillStyle=g;c.fillRect(0,0,800,600);
@@ -96,7 +118,7 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
   // Story-only foreground cockpit: keep the driver's head visible through lightly
   // tinted glass while the opaque door skin hides the lower torso/legs outside the car.
   const door=t==='suv-car'?'#256b91':t==='bus'?'#eab308':t==='truck'?'#c16b38':'#287c9e';
-  round(c,x+w*.08,y+h*.47,w*.84,h*.31,12,door,'#183a50');
+  round(c,x+w*.08,y+h*.47,w*.84,h*.49,12,door,'#183a50');
   round(c,x+w*.29,y+h*.17,w*.39,h*.27,7,'rgba(186,230,253,.16)','#dbeafe');
   line(c,x+w*.29,y+h*.17,x+w*.25,y+h*.48,'#dbeafe',4);
   line(c,x+w*.68,y+h*.17,x+w*.73,y+h*.48,'#dbeafe',4);
@@ -218,7 +240,7 @@ function snapshotScene(plan,base,ids,scene){
  const deltas=scene.actors.map(item=>resolveActor(plan.cast[item.index],item,scene,plan,ids)),result=characterStage.applyScene({schema:'nava.character.scene.v1',actors:deltas});
  if(!result.ok||result.applied!==plan.cast.length)throw new Error('اعمال حرکت صحنه '+scene.title+' کامل نشد.');
  const art=renderArtwork(plan.environment,scene);
- return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true||scene.actors.some(item=>item.pose==='drive'||item.pose==='ride'),vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.environment.boardVisible!==false,boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}}};
+ return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,vehicleMotion:plan.environment.assets.filter(asset=>['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(asset.type)).map(({type,x,y,w,h})=>({type,x,y,w,h})),timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true||scene.actors.some(item=>item.pose==='drive'||item.pose==='ride'),vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.environment.boardVisible!==false,boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}}};
 }
 async function generateFullStoryWithNavi(){
  const prompt=document.getElementById('storyPromptInput')?.value.trim()||'',status=document.getElementById('storySceneStatus'),button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
@@ -249,5 +271,5 @@ async function generateFullStoryWithNavi(){
  }finally{button.disabled=false;}
 }
 root.generateFullStoryWithNavi=generateFullStoryWithNavi;
-root.NaviCharacterStoryDirector=Object.freeze({schema:SCHEMA,extractJson,normalizeAssetLayers,validatePlan,contactTargets,renderArtwork,buildRequest,resolveActor,assetTypes:Array.from(ASSETS)});
+root.NaviCharacterStoryDirector=Object.freeze({schema:SCHEMA,extractJson,normalizeAssetLayers,validatePlan,contactTargets,renderArtwork,drawVehicleMotion,buildRequest,resolveActor,assetTypes:Array.from(ASSETS)});
 })(window);
