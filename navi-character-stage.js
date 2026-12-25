@@ -395,6 +395,7 @@
   const hip=seated?floor-(groundSeat?12:32)*h:floor-leg;
   const shoulder=hip-torso,headY=shoulder-head-8;
   const targetY=lying?floor-head*1.5:headY-head*1.13;
+  const mountedVehicle=(a.pose==='drive'||a.pose==='ride')&&!!a.vehicleType;
   const maxWidth=248,padding=12,font='bold 13px Tahoma',lineHeight=18,maxLines=3;
   const bubbleRect=(x,y,width,height,radius,fill,stroke)=>{ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,width,height,radius);else{ctx.moveTo(x+radius,y);ctx.arcTo(x+width,y,x+width,y+height,radius);ctx.arcTo(x+width,y+height,x,y+height,radius);ctx.arcTo(x,y+height,x,y,radius);ctx.arcTo(x,y,x+width,y,radius);ctx.closePath();}ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();};
   ctx.save();
@@ -416,15 +417,18 @@
   }
   const contentWidth=Math.max(92,...lines.map(value=>ctx.measureText(value).width));
   const width=Math.min(maxWidth,contentWidth+padding*2),height=lines.length*lineHeight+padding*2;
-  const left=Math.max(8,Math.min(ctx.canvas.width-width-8,a.x-width/2));
-  const top=Math.max(8,targetY-height-17);
+  // Vehicle dialogue sits in the open sky above the vehicle, offset behind the driver's facing direction.
+  const bubbleCenter=mountedVehicle?Math.max(width/2+8,Math.min(ctx.canvas.width-width/2-8,a.x+(a.profile==='right'?-1:1)*Math.min(132,width*.62))):a.x;
+  const left=Math.max(8,Math.min(ctx.canvas.width-width-8,bubbleCenter-width/2));
+  const top=mountedVehicle?12:Math.max(8,targetY-height-17);
   const tailX=Math.max(left+18,Math.min(left+width-18,a.x));
+  const tailY=mountedVehicle?top+height+18:targetY;
   ctx.shadowColor='rgba(15,23,42,.22)';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
   bubbleRect(left,top,width,height,12,'rgba(255,255,255,.97)','#0f766e');
   ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
   ctx.fillStyle='#0f172a';ctx.font=font;ctx.textAlign='right';ctx.textBaseline='middle';ctx.direction='rtl';
   lines.forEach((value,index)=>ctx.fillText(value,left+width-padding,top+padding+lineHeight*(index+.5),width-padding*2));
-  ctx.beginPath();ctx.moveTo(tailX-7,top+height-2);ctx.lineTo(tailX+7,top+height-2);ctx.lineTo(a.x,targetY);ctx.closePath();
+  ctx.beginPath();ctx.moveTo(tailX-7,top+height-2);ctx.lineTo(tailX+7,top+height-2);ctx.lineTo(mountedVehicle?tailX:a.x,tailY);ctx.closePath();
   ctx.fillStyle='rgba(255,255,255,.97)';ctx.fill();ctx.strokeStyle='#0f766e';ctx.lineWidth=2;ctx.stroke();
   ctx.restore();
  }
