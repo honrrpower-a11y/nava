@@ -66,7 +66,7 @@ async function main(){
    'for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}'
   ].join("\n");
   await evaluate(`(()=>{localStorage.setItem('nava_navi_session','vehicle-fixture-token');localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));window.vehicleRequests=[];window.vehicleFixtureReplies=['ctx.unknownMethod();',${JSON.stringify("کد نهایی NAVI:\n\x60\x60\x60canvas 2d\n"+advancedFixture+"\n\x60\x60\x60")}];const nativeFetch=window.fetch.bind(window);window.fetch=async(url,options)=>{if(String(url).includes('/navi-chat')){const body=JSON.parse(options.body);window.vehicleRequests.push({url:String(url),body,authorization:options.headers?.Authorization||''});const reply=window.vehicleFixtureReplies?.length?window.vehicleFixtureReplies.shift():window.vehicleFixtureReply;return {ok:true,status:200,json:async()=>({success:true,reply})};}return nativeFetch(url,options);};})()`);
-  await evaluate(`(()=>{document.querySelector('#naviDesignRequest').value='یک وسیله آزمایشی با بدنه آبی و قطعات قرمز';document.querySelector('#designWithNaviBtn').click();return true;})()`);
+  await evaluate(`(()=>{document.querySelector('#naviDesignRequest').value='یک موتورسیکلت و دوچرخه آزمایشی با بدنه آبی و قطعات قرمز';document.querySelector('#designWithNaviBtn').click();return true;})()`);
    try{await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("اولین فریم")'));}catch(error){const diagnostic=await evaluate(`(()=>({status:document.querySelector("#naviDesignStatus").textContent,buttonDisabled:document.querySelector("#designWithNaviBtn").disabled,requests:window.vehicleRequests?.length??-1,frames:document.querySelectorAll("iframe[sandbox]").length,active:document.querySelector("#tabs button.active")?.dataset.mode}))()`);throw new Error(error.message+"; diagnostics="+JSON.stringify(diagnostic));}
   await waitFor(()=>evaluate('Array.from(document.querySelector("#scene").getContext("2d").getImageData(563,486,1,1).data).join(",")==="18,52,86,255"'));
   const first=await evaluate(`(()=>{const frame=document.querySelector('iframe[sandbox]');const canvas=document.querySelector('#scene');const pixel=Array.from(canvas.getContext('2d').getImageData(563,486,1,1).data);let sameOrigin=false;try{sameOrigin=!!frame.contentDocument?.body;}catch(_){}return {pixel,sandbox:frame?.getAttribute('sandbox'),sameOrigin,requests:window.vehicleRequests,modeLabel:document.querySelector('#tabs button.active')?.dataset.mode};})()`);
@@ -76,6 +76,8 @@ async function main(){
   assert.equal(first.modeLabel,'custom');
   assert.equal(first.requests.length,2,'an invalid first response must trigger exactly one repair request');
   assert.ok(first.requests[0].body.message.includes('خروجی فقط کد اجرایی JavaScript'));
+  assert.ok(first.requests[0].body.message.includes('function drawMoto('),'motorcycle manual renderer must be supplied to NAVI');
+  assert.ok(first.requests[0].body.message.includes('function drawBike('),'bicycle manual renderer must be supplied to NAVI');
   assert.ok(first.requests[0].body.message.includes('حلقه‌های for'));
   assert.ok(!first.requests[0].body.message.includes('unsafe-eval'));
   assert.ok(first.requests[1].body.message.includes('علت دقیق خطا'),'repair request must include the validator error');
