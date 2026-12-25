@@ -235,7 +235,7 @@ test('NAVI bicycle controls are centered at the forward stem and motorcycle cont
  assert.match(directorSource,/stemX=x\+w\*\.68,stemY=ground-66\*unit/);
  assert.match(directorSource,/cx=x\+w\*\.68;cy=y\+h\*\.18/);
  assert.match(directorSource,/cx=x\+w\*\.67;cy=y\+h\*\.20/);
- assert.match(directorSource,/gripX=a\.x\+a\.w\*\(a\.type==='bicycle'\?\.68:a\.type==='motorcycle'\?\.67:\.66\)/);
+ assert.match(directorSource,/gripX=a\.x\+a\.w\*\(a\.type==='bicycle'\?\.68:a\.type==='motorcycle'\?\.67:\.68\)/);
  assert.match(stageSource,/storyRideRig\?\.56/);
 });
 test('NAVI scooter is reduced to scene scale and rider feet stand on the deck',()=>{
