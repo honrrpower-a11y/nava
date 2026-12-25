@@ -152,6 +152,21 @@ test('car foreground draws a transparent cockpit window and opaque door that fra
   assert.ok(!directorSource.includes("oval(c,x+w*.58,y+h*.57,w*.12,h*.13,'#17212b'"),'filled black cockpit disk must not be drawn');
 });
 
+
+test('NAVI story vehicle foreground conceals the driver's lower body while retaining an animated wheel layer',()=>{
+  const d=loadDirector(),p=sample();
+  p.environment.assets=[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}];
+  const art=d.renderArtwork(p.environment,p.scenes[0]);
+  assert.match(art.foreground,/^data:image\\/png/);
+  assert.equal(typeof d.drawVehicleMotion,'function');
+  const calls={arc:0,rotate:0,fill:0};
+  const ctx=new Proxy({},{get(target,key){if(key in target)return target[key];return (...args)=>{if(key in calls)calls[key]++;};},set(target,key,value){target[key]=value;return true;}});
+  d.drawVehicleMotion(ctx,[{type:'car',x:180,y:330,w:390,h:170}],1.25);
+  assert.equal(calls.arc,6,'two wheels each draw tire, alloy and hub circles');
+  assert.equal(calls.rotate,2,'both wheel spoke groups rotate with animation time');
+  assert.ok(calls.fill>=6,'the animated wheels are painted above the cabin mask');
+});
+
 test('SUV is a first-class rendered vehicle, not a generic fallback rectangle',()=>{
   const d=loadDirector(),p=sample();
   p.environment.assets=[{id:'suv-1',type:'suv-car',x:180,y:330,w:390,h:170}];
