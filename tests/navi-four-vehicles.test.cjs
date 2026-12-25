@@ -17,7 +17,7 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('کل صحنه درخواستی را از صفر بساز'));
  assert.ok(source.includes('580×326'));
  assert.ok(source.includes('حداکثر ۴۰ تکرار برای هر حلقه'));
- assert.ok(source.includes('تابع کمکی غیر بازگشتی'));
+ assert.ok(source.includes('فراخوانی بازگشتی تابع مجاز نیست'));
  assert.ok(source.includes('createLinearGradient'));
  assert.ok(source.includes('function tokenizeNaviCanvasCode(source)'));
  assert.ok(source.includes('راننده داخل کابین و پشت شیشه'));
