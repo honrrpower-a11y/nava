@@ -3015,6 +3015,7 @@
     const timeControl=document.getElementById('storySceneTimeOfDay');if(timeControl)timeControl.value=state.timeOfDay||'day';
     const travelControl=document.getElementById('storySceneTravelMotion');if(travelControl)travelControl.checked=state.travelMotion;
     state.travelOffset=0;
+    state.naviStoryVehicleMotion=Array.isArray(environment.vehicleMotion)?environment.vehicleMotion.map(v=>({...v})):[];
     state.sceneForegroundCanvas=null;
     if(environment.customForeground){const foreground=new Image();foreground.onload=()=>{state.sceneForegroundCanvas=foreground;};foreground.onerror=()=>{state.sceneForegroundCanvas=null;document.getElementById('storySceneStatus').textContent='لایه جلویی وسیله بارگذاری نشد.';};foreground.src=environment.customForeground;}
     state.vehicleVisible=environment.vehicleVisible===true;state.vehicleCount=Math.max(1,Math.min(8,Number(environment.vehicleCount)||1));state.vehicleSpecs=Array.isArray(environment.vehicleSpecs)?environment.vehicleSpecs.map(v=>({...v})):[];
@@ -3088,6 +3089,7 @@
     characterStage.draw(t, dt, composition.human);
     // Composite NAVI-generated vehicle parts after actors to create correct depth.
     if(state.sceneForegroundCanvas)ctx.drawImage(state.sceneForegroundCanvas,0,0,canvas.width,canvas.height);
+    if(state.naviStoryVehicleMotion?.length&&window.NaviCharacterStoryDirector?.drawVehicleMotion)window.NaviCharacterStoryDirector.drawVehicleMotion(ctx,state.naviStoryVehicleMotion,t);
     // Lighting is composited last so night, dawn and sunset affect actors and props too.
     drawStoryLighting(t);
     // Character actors are rendered separately above NAVI's complete scene artwork.
@@ -3101,6 +3103,6 @@
   requestAnimationFrame(loop);
 </script>
 
-<script src="navi-character-story-director.js?v=6"></script>
+<script src="navi-character-story-director.js?v=7"></script>
 </body>
 </html>
