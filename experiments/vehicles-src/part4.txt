@@ -1,5 +1,14 @@
 document.getElementById('fpsText');
-function render(ts){if(!state.lastTs)state.lastTs=ts;const dt=Math.min(.05,Math.max(.001,(ts-state.lastTs)/1000));state.lastTs=ts;if(state.playing)state.time+=dt*state.speed;const fps=1/dt;state.fpsSmooth=state.fpsSmooth*.9+fps*.1;fpsEl.textContent=`FPS: ${Math.round(state.fpsSmooth)}`;ctx.clearRect(0,0,canvas.width,canvas.height);if(state.mode==='grid'){const hw=canvas.width/2,hh=canvas.height/2;renderPanel('car',0,0,hw,hh,'راننده ماشین');renderPanel('moto',hw,0,hw,hh,'موتورسیکلت');renderPanel('bike',0,hh,hw,hh,'دوچرخه');renderPanel('scooter',hw,hh,hw,hh,'اسکوتر برقی');ctx.strokeStyle='#0f172a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(hw,0);ctx.lineTo(hw,canvas.height);ctx.moveTo(0,hh);ctx.lineTo(canvas.width,hh);ctx.stroke();}else{const titles={car:'راننده ماشین',moto:'موتورسیکلت',bike:'دوچرخه',scooter:'اسکوتر برقی',custom:state.vehicleName};renderPanel(state.mode,0,0,canvas.width,canvas.height,titles[state.mode]);}document.dispatchEvent(new CustomEvent('navi:vehicle-reference-ready',{detail:{moto:drawMoto.toString(),bike:drawBike.toString()}}));
+function render(ts){if(!state.lastTs)state.lastTs=ts;const dt=Math.min(.05,Math.max(.001,(ts-state.lastTs)/1000));state.lastTs=ts;if(state.playing)state.time+=dt*state.speed;const fps=1/dt;state.fpsSmooth=state.fpsSmooth*.9+fps*.1;fpsEl.textContent=`FPS: ${Math.round(state.fpsSmooth)}`;ctx.clearRect(0,0,canvas.width,canvas.height);if(state.mode==='grid'){const hw=canvas.width/2,hh=canvas.height/2;renderPanel('car',0,0,hw,hh,'راننده ماشین');renderPanel('moto',hw,0,hw,hh,'موتورسیکلت');renderPanel('bike',0,hh,hw,hh,'دوچرخه');renderPanel('scooter',hw,hh,hw,hh,'اسکوتر برقی');ctx.strokeStyle='#0f172a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(hw,0);ctx.lineTo(hw,canvas.height);ctx.moveTo(0,hh);ctx.lineTo(canvas.width,hh);ctx.stroke();}else{const titles={car:'راننده ماشین',moto:'موتورسیکلت',bike:'دوچرخه',scooter:'اسکوتر برقی',custom:state.vehicleName};renderPanel(state.mode,0,0,canvas.width,canvas.height,titles[state.mode]);}const bikeRiderReference=[
+clamp.toString(),
+solveIK.toString(),
+drawTaperedLimb.toString(),
+drawShoe.toString(),
+drawHumanHead.toString().replace("shadeColor(skin,-.16)","'#c58b70'").replace("state.skinColor",'#f1c29b').replace("state.hairColor||'#26201c'","'#26201c'").replace("state.hairStyle==='long'","false").replace("state.night?","false?"),
+drawWheel.toString(),
+drawBike.toString().replaceAll("state.vehColor","'#e11d48'").replaceAll("state.clothColor","'#2563eb'").replaceAll("state.bump","1").replaceAll("state.helmetsExtra","true").replaceAll("state.skinColor","'#f1c29b'")
+].join("\\n\\n");
+document.dispatchEvent(new CustomEvent('navi:vehicle-reference-ready',{detail:{moto:drawMoto.toString(),bike:bikeRiderReference}}));
 requestAnimationFrame(render);}
 const statusText=document.getElementById('statusText'),dlLink=document.getElementById('dlLink'),recBtn=document.getElementById('recBtn');
 document.addEventListener('navi:vehicle-code-start',event=>{
