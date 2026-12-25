@@ -131,6 +131,7 @@ test('SUV is a first-class rendered vehicle, not a generic fallback rectangle',(
   const art=d.renderArtwork(valid.environment,valid.scenes[0]);
   assert.equal(art.hasForeground,true);
   assert.match(art.foreground,/^data:image\/png/);
+  assert.ok(!directorSource.includes("rgba(13,35,48,.94)"),'vehicle foreground must not paint the opaque rectangle that masks the rendered vehicle');
   const actor={x:0,y:0};
   const contacts=d.contactTargets(actor,{pose:'drive'},valid.environment.assets[0]);
   assert.ok(contacts.left.x<contacts.right.x);
