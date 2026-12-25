@@ -146,6 +146,7 @@ const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo"
 const properties=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY","globalCompositeOperation","lineDashOffset"]);
 const mathNames=new Set(["sin","cos","tan","atan2","sqrt","abs","min","max","hypot","pow","round","floor","ceil","PI","E","random"]);
 const declared=new Set(["ctx","time","width","height","Math"]);
+const loopCounters=new Set();for(let q=0;q<tokens.length;q++)if(values[q]==="for"&&values[q+1]==="("&&values[q+2]==="let"&&tokens[q+3]?.type==="id")loopCounters.add(values[q+3]);
 const functions=[];
 let braceDepth=0;
 for(let i=0;i<tokens.length;i++){
@@ -197,7 +198,7 @@ const prev=values[i-1];
 if(tokens[i-1]?.type==="id"||prev==="]"||prev===")"){
 let j=i+1,depth=1;for(;j<tokens.length&&depth;j++){if(values[j]==="[")depth++;if(values[j]==="]")depth--;}
 if(depth)throw new Error("اندیس آرایه بسته نشده است.");
-for(let k=i+1;k<j-1;k++)if(tokens[k].type==="string"||values[k]==="."||values[k]==="{")throw new Error("دسترسی محاسباتی به ویژگی یا کلید متنی مجاز نیست؛ فقط اندیس عددی/متغیر آرایه مجاز است.");
+for(let k=i+1;k<j-1;k++){if(tokens[k].type==="string"||values[k]==="."||values[k]==="{")throw new Error("دسترسی محاسباتی به ویژگی یا کلید متنی مجاز نیست؛ فقط اندیس عددی/شمارنده حلقه مجاز است.");if(tokens[k].type==="id"&&!loopCounters.has(values[k]))throw new Error("اندیس آرایه فقط می‌تواند عدد یا شمارنده حلقه باشد: "+values[k]);}
 }
 }
 }
