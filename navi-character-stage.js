@@ -388,7 +388,7 @@
   const text=String(a.speechText||'').trim();
   if(!text)return;
   const s=a.scale||1,h=(a.height||1)*s;
-  const floor=a.y??(ctx.canvas.height-105),seated=a.pose==='sit',groundSeat=seated&&a.seat==='ground';
+  const floor=a.y??(ctx.canvas.height-105),seated=['sit','drive','ride'].includes(a.pose),groundSeat=seated&&a.seat==='ground';
   const lying=a.pose==='lie'||a.pose==='sleep';
   const head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
   const leg=57*h,torso=78*h;
@@ -417,12 +417,13 @@
   }
   const contentWidth=Math.max(92,...lines.map(value=>ctx.measureText(value).width));
   const width=Math.min(maxWidth,contentWidth+padding*2),height=lines.length*lineHeight+padding*2;
-  // Vehicle dialogue sits in the open sky above the vehicle, offset behind the driver's facing direction.
+  // Dialogue is anchored to the actor's computed head position for every pose.
+  // Vehicle speakers use a small rearward horizontal offset, never a fixed sky coordinate.
   const bubbleCenter=mountedVehicle?Math.max(width/2+8,Math.min(ctx.canvas.width-width/2-8,a.x+(a.profile==='right'?-1:1)*Math.min(132,width*.62))):a.x;
   const left=Math.max(8,Math.min(ctx.canvas.width-width-8,bubbleCenter-width/2));
-  const top=mountedVehicle?12:Math.max(8,targetY-height-17);
+  const top=Math.max(8,targetY-height-17);
   const tailX=Math.max(left+18,Math.min(left+width-18,a.x));
-  const tailY=mountedVehicle?top+height+18:targetY;
+  const tailY=targetY;
   ctx.shadowColor='rgba(15,23,42,.22)';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
   bubbleRect(left,top,width,height,12,'rgba(255,255,255,.97)','#0f766e');
   ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
