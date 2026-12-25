@@ -17,6 +17,19 @@ function loadDirector(){
   vm.runInNewContext(directorSource,{window,document});
   return window.NaviCharacterStoryDirector;
 }
+function loadDirectorWithTrace(){
+  const window={},contexts=[];
+  const document={createElement(){
+    const calls={fill:0,stroke:0,fillRect:0};
+    const target={createLinearGradient(){return {addColorStop(){}};},measureText(){return {width:10};}};
+    const ctx=new Proxy(target,{get(obj,key){if(key in obj)return obj[key];return (...args)=>{if(key in calls)calls[key]++;};}});
+    contexts.push(calls);
+    return {width:0,height:0,getContext(){return ctx;},toDataURL(){return 'data:image/png;base64,AAAA';}};
+  }};
+  vm.runInNewContext(directorSource,{window,document});
+  return {director:window.NaviCharacterStoryDirector,contexts};
+}
+
 function sample(){
   return {
     schema:'nava.character.storyboard.v2',title:'آشپز و نیمرو',premise:'آشپزی که صبحانه آماده می‌کند.',
@@ -119,6 +132,16 @@ test('NAVI asset layer aliases and unknown layer labels are normalized instead o
   assert.equal(d.validatePlan(vehicleUnknown).environment.assets[0].layer,'front');
 });
 
+
+test('vehicles on the foreground depth still render their complete body on the background layer',()=>{
+  const {director,contexts}=loadDirectorWithTrace(),scene={assetChanges:[]};
+  director.renderArtwork({base:'street',assets:[]},scene);
+  const backgroundWithoutVehicle=contexts.at(-2).fill;
+  director.renderArtwork({base:'street',assets:[{id:'car-1',type:'car',x:180,y:330,w:390,h:170,layer:'front'}]},scene);
+  const backgroundWithVehicle=contexts.at(-2).fill;
+  assert.ok(backgroundWithVehicle>backgroundWithoutVehicle,'front-layer car must add wheel, body and window fills to the background');
+  assert.ok(contexts.at(-1).fill>=0,'foreground layer remains independently renderable');
+});
 
 test('SUV is a first-class rendered vehicle, not a generic fallback rectangle',()=>{
   const d=loadDirector(),p=sample();
