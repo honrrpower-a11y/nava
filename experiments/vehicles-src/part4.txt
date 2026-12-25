@@ -6,7 +6,7 @@ drawTaperedLimb.toString(),
 drawShoe.toString(),
 drawHumanHead.toString().replace("shadeColor(skin,-.16)","'#c58b70'").replace("state.skinColor",'\"#f1c29b\"').replace("state.hairColor||'#26201c'","'#26201c'").replace("state.hairStyle==='long'","false").replace("state.night?","false?"),
 drawWheel.toString(),
-drawBike.toString().replaceAll("state.vehColor","'#e11d48'").replaceAll("state.clothColor","'#2563eb'").replaceAll("state.bump","1").replaceAll("state.helmetsExtra","true").replaceAll("state.skinColor","'#f1c29b'")
+drawBike.toString().replaceAll("state.vehColor","'#e11d48'").replaceAll("state.clothColor","'#2563eb'").replaceAll("state.bump","1").replaceAll("state.helmetsExtra","true").replaceAll("state.skinColor","'#f1c29b'").replace("shadeColor(cloth,-.08)","'#1d4ed8'")
 ].join("\\n\\n");
 document.dispatchEvent(new CustomEvent('navi:vehicle-reference-ready',{detail:{moto:drawMoto.toString(),bike:bikeRiderReference}}));
 requestAnimationFrame(render);}
