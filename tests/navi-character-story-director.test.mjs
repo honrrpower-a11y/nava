@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=14"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=15"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -267,4 +267,17 @@ test('automatic NAVI story scenes never show the manual whiteboard, and restore 
  assert.match(directorSource,/boardVisible:false,boardText:''/);
  assert.match(directorSource,/setBoardVisible\('off'\);state\.boardText=''/);
  assert.match(directorSource,/setBoardVisible\(original\.boardVisible\?'on':'off'\)/);
+});
+
+
+test('street scenes include recognizable urban architecture and a sidewalk instead of only asphalt',()=>{
+ const d=loadDirector(),scene={assetChanges:[]};d.renderArtwork({base:'street',description:'کوچه مسکونی',assets:[]},scene);
+ const streetSource=directorSource.slice(directorSource.indexOf('function backdrop'),directorSource.indexOf('function drawVehicle'));
+ assert.match(streetSource,/const alley=\/کوچه\|alley\|lane\/i\.test\(description\)/);
+ assert.match(streetSource,/round\(c,0,424,800,32,0,'#c7b9a2'\)/);
+ assert.match(streetSource,/round\(c,q\.x,top,q\.w,q\.h/);
+});
+test('street vehicles are grounded on the road plane even when NAVI supplies floating y coordinates',()=>{
+ const d=loadDirector(),p=sample();p.environment.base='street';p.environment.assets=[{id:'car-a',type:'car',x:80,y:90,w:300,h:160},{id:'car-b',type:'suv-car',x:420,y:120,w:280,h:150}];
+ const a=d.validatePlan(p).environment.assets;assert.equal(a[0].y+160*.82,520);assert.equal(a[1].y+150*.82,520);
 });
