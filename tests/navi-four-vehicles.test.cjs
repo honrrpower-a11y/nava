@@ -32,7 +32,13 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('علت دقیق خطا'));
  assert.ok(source.includes('new Function("ctx","time","width","height","Math"'));
  assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|drawCustomVehicle\\(t\\).*parts|<svg\\b|createElementNS/);
- assert.ok(!source.includes('JSON.parse'));
+ assert.ok(source.includes('JSON.parse(value)'),'only a narrow JSON code-envelope is unwrapped before code validation');
+ assert.ok(source.includes('bikeMessage'));
+ assert.ok(source.includes('دوچرخه‌سوار کامل و کاملاً قابل‌مشاهده'));
+ assert.ok(source.includes('دو بازو که هر دو به فرمان می‌رسند'));
+ assert.ok(source.includes('حداقل ۲٫۴ برابر قطر چرخ'));
+ assert.ok(source.includes('کد حداکثر ۲۴۰۰۰ نویسه'));
+ assert.ok(source.includes('source.length>40000'));
  assert.ok(!source.includes('<svg'));
  assert.ok(!source.includes('createElementNS'));
 });
@@ -44,6 +50,11 @@ test('Canvas response extraction tolerates code fences and short natural-languag
  assert.equal(helpers.extractNaviCanvasCode("```javascript\n"+good+"\n```"),good);
  assert.equal(helpers.extractNaviCanvasCode("کد Canvas: "+good+"\nتوضیح: پایان"),good);
  assert.equal(helpers.validateNaviCanvasCode("کد زیر:\n"+good),good);
+ assert.equal(helpers.extractNaviCanvasCode("کد نهایی: "+good),good);
+ assert.equal(helpers.extractNaviCanvasCode("پاسخ:\n\x60\x60\x60canvas 2d\nکد نهایی:\n"+good+"\n\x60\x60\x60"),good);
+ assert.equal(helpers.extractNaviCanvasCode(JSON.stringify({code:good,language:"javascript"})),good);
+ assert.throws(()=>helpers.extractNaviCanvasCode(JSON.stringify({blueprint:[{x:1,y:2}]})));
+
 });
 test('Canvas code is executed only in an opaque sandbox with restrictive CSP',()=>{
  assert.ok(source.includes('setAttribute("sandbox","allow-scripts")'));
