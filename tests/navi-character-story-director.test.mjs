@@ -143,6 +143,15 @@ test('vehicles on the foreground depth still render their complete body on the b
   assert.ok(contexts.at(-1).fill>=0,'foreground layer remains independently renderable');
 });
 
+test('car foreground draws a transparent cockpit window and opaque door that frames the driver',()=>{
+  const {director,contexts}=loadDirectorWithTrace(),scene={assetChanges:[]};
+  director.renderArtwork({base:'street',assets:[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}]},scene);
+  const foreground=contexts.at(-1);
+  assert.ok(foreground.fill>0,'car foreground must paint the door panel and window');
+  assert.ok(foreground.stroke>0,'car foreground must frame the driver inside the cabin');
+  assert.ok(!directorSource.includes("oval(c,x+w*.58,y+h*.57,w*.12,h*.13,'#17212b'"),'filled black cockpit disk must not be drawn');
+});
+
 test('SUV is a first-class rendered vehicle, not a generic fallback rectangle',()=>{
   const d=loadDirector(),p=sample();
   p.environment.assets=[{id:'suv-1',type:'suv-car',x:180,y:330,w:390,h:170}];
