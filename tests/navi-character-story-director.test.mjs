@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=15"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=16"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -276,6 +276,21 @@ test('street scenes include recognizable urban architecture and a sidewalk inste
  assert.match(streetSource,/const alley=\/کوچه\|alley\|lane\/i\.test\(description\)/);
  assert.match(streetSource,/round\(c,0,424,800,32,0,'#c7b9a2'\)/);
  assert.match(streetSource,/round\(c,q\.x,top,q\.w,q\.h/);
+});
+test('houses are grounded on the sidewalk or outdoor ground plane even when NAVI supplies floating y coordinates',()=>{
+ const d=loadDirector(),p=sample();
+ p.environment.base='street';p.environment.assets=[{id:'house-a',type:'house',x:30,y:55,w:180,h:210},{id:'house-b',type:'house',x:540,y:120,w:200,h:240}];
+ const street=d.validatePlan(p).environment.assets;
+ assert.equal(street[0].y+street[0].h,424);assert.equal(street[1].y+street[1].h,424);
+ p.environment.base='park';p.environment.assets[0].y=30;
+ assert.equal(d.validatePlan(p).environment.assets[0].y+210,455);
+});
+test('car drivers face forward even when NAVI supplies a reversed character profile',()=>{
+ const d=loadDirector(),p=sample();
+ p.environment.base='street';p.environment.assets=[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}];
+ p.cast[0].vehicleType='car';p.cast[0].profile='left';
+ const actor=d.resolveActor(p.cast[0],{index:0,pose:'drive',interactionAssetId:'car-1'},p.scenes[0],p,['actor-1']);
+ assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');
 });
 test('street vehicles are grounded on the road plane even when NAVI supplies floating y coordinates',()=>{
  const d=loadDirector(),p=sample();p.environment.base='street';p.environment.assets=[{id:'car-a',type:'car',x:80,y:90,w:300,h:160},{id:'car-b',type:'suv-car',x:420,y:120,w:280,h:150}];p.cast[0].vehicleType='car';p.cast[0].profile='left';p.scenes.forEach(s=>{s.actors[0]={index:0,pose:'drive',interactionAssetId:'car-a'};s.assetChanges=[];});
