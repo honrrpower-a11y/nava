@@ -58,6 +58,7 @@ async function main(){
    'const marks=[[100,120],[180,150],[260,180],[340,210]];',
    'const glow=ctx.createLinearGradient(0,0,0,50);glow.addColorStop(0,"#ffffff");glow.addColorStop(1,"#88bbdd");',
    'ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);ctx.fillStyle=glow;ctx.fillRect(0,0,80,50);',
+   'ctx.drawCar(180,120,600,300,"#cc2233",time,true);',
    'for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}'
   ].join("\n");
   await evaluate(`(()=>{localStorage.setItem('nava_navi_session','vehicle-fixture-token');localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));window.vehicleRequests=[];window.vehicleFixtureReplies=['ctx.unknownMethod();',${JSON.stringify(advancedFixture)}];const nativeFetch=window.fetch.bind(window);window.fetch=async(url,options)=>{if(String(url).includes('/navi-chat')){const body=JSON.parse(options.body);window.vehicleRequests.push({url:String(url),body,authorization:options.headers?.Authorization||''});const reply=window.vehicleFixtureReplies?.length?window.vehicleFixtureReplies.shift():window.vehicleFixtureReply;return {ok:true,status:200,json:async()=>({success:true,reply})};}return nativeFetch(url,options);};})()`);
