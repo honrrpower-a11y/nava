@@ -21,6 +21,11 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('createLinearGradient'));
  assert.ok(source.includes('function tokenizeNaviCanvasCode(source)'));
  assert.ok(source.includes('راننده داخل کابین و پشت شیشه'));
+ assert.ok(source.includes('خودرو باید فوراً مثل یک اتومبیل واقعی شناخته شود'));
+ assert.ok(source.includes('دیگ، کاسه، گلدان، سطل وارونه'));
+ assert.ok(source.includes('فاصله دو محور در حدود ۵۵ تا ۶۵ درصد طول خودرو'));
+ assert.ok(source.includes('کاپوت جلو باید سطحی کشیده و متمایز'));
+ assert.ok(source.includes('اگر فقط یک کاسه یا دیگ وارونه'));
  assert.ok(source.includes('کوهستان را با خط‌الرأس چندلایه'));
  assert.ok(source.includes('حرکت از نظر فیزیکی قابل فهم و مستقل باشد'));
  assert.ok(source.includes('یک بار کد را اصلاح می‌کند'));
