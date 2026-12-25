@@ -21,6 +21,19 @@
   input[type="color"] { width:28px; height:24px; border:0; border-radius:5px; background:transparent; cursor:pointer; padding:0; } input[type="range"] { width:92px; accent-color:var(--accent); cursor:pointer; }
   .canvas-wrap { border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#080d14; padding:0; } canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; }
   .footer-bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:.84rem; color:var(--muted); } .status.good { color:var(--accent2); } .status.warn { color:var(--warn); } a.dl { color:var(--accent2); font-weight:700; text-decoration:none; border-bottom:1px dashed var(--accent2); padding-bottom:2px; }
+
+  .navi-request { border-color:rgba(56,189,248,.42); }
+  .navi-request h2 { margin:0 0 7px; font-size:1rem; }
+  .navi-request .request-help { margin:0 0 10px; color:var(--muted); font-size:.82rem; line-height:1.8; }
+  .navi-request textarea { display:block; width:100%; min-height:104px; resize:vertical; border:1px solid var(--line); border-radius:12px; padding:12px 14px; color:var(--ink); background:#08121b; font:inherit; font-size:.92rem; line-height:1.9; outline:none; }
+  .navi-request textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(56,189,248,.12); }
+  .navi-request .request-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
+  #designWithNaviBtn { background:linear-gradient(120deg,#0284c7,#0d9488); border-color:#38bdf8; color:white; font-weight:800; padding:10px 18px; }
+  #designWithNaviBtn:disabled { opacity:.58; }
+  #naviDesignStatus { color:var(--muted); font-size:.82rem; line-height:1.7; }
+  #naviDesignResult { margin-top:12px; padding:12px 14px; border:1px solid rgba(74,222,128,.3); border-radius:12px; background:rgba(15,35,34,.72); white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9; font-size:.9rem; }
+  #naviDesignResult[hidden] { display:none; }
+  @media(max-width:600px){ .navi-request textarea{min-height:120px}.navi-request .request-actions button{width:100%} }
 </style>
 </head>
 <body>
@@ -44,9 +57,98 @@
       <label>رنگ وسیله <input id="vehColor" type="color" value="#e11d48"/></label><label>رنگ لباس <input id="clothColor" type="color" value="#2563eb"/></label><label>رنگ پوست <input id="skinColor" type="color" value="#f1c29b"/></label>
     </div>
   </div>
+
+  <div class="panel navi-request">
+    <h2>درخواست طراحی از NAVI</h2>
+    <p class="request-help">تغییر یا صحنه‌ای را که می‌خواهی توضیح بده. NAVI درخواست را بررسی می‌کند و طرح پیشنهادی را همین‌جا نمایش می‌دهد.</p>
+    <textarea id="naviDesignRequest" maxlength="10000" placeholder="مثلاً: راننده داخل کابین خودرو واضح دیده شود، دست‌ها روی فرمان قرار بگیرند و حرکت خودرو طبیعی‌تر باشد..."></textarea>
+    <div class="request-actions">
+      <button id="designWithNaviBtn" type="button">✦ طراحی با NAVI</button>
+      <span id="naviDesignStatus" role="status" aria-live="polite">درخواستت را بنویس و برای ارسال به NAVI دکمه را بزن.</span>
+    </div>
+    <div id="naviDesignResult" hidden aria-live="polite"></div>
+  </div>
   <div class="panel canvas-wrap"><canvas id="scene" width="1280" height="720"></canvas></div>
   <div class="panel footer-bar"><span id="statusText" class="status">آماده پخش — می‌توانید صحنه را تغییر دهید یا کلیپ ۶ ثانیه‌ای ضبط کنید.</span><span id="fpsText">FPS: --</span></div>
 </div>
+
+<script>
+(() => {
+  const requestField = document.getElementById("naviDesignRequest");
+  const designButton = document.getElementById("designWithNaviBtn");
+  const status = document.getElementById("naviDesignStatus");
+  const result = document.getElementById("naviDesignResult");
+  if (!requestField || !designButton || !status || !result) return;
+  const API = "https://nava-music-api.honrrpower.workers.dev/navi-chat";
+  function stored(key) {
+    try { return localStorage.getItem(key) || sessionStorage.getItem(key); }
+    catch (_) { try { return sessionStorage.getItem(key); } catch (__) { return null; } }
+  }
+  function getToken() {
+    const token = stored("nava_navi_session");
+    const expiry = Number(stored("nava_navi_expiry") || 0);
+    return token && expiry && Number.isFinite(expiry) && Date.now() < expiry ? token : null;
+  }
+  async function designWithNavi() {
+    const request = requestField.value.trim();
+    if (!request) {
+      status.textContent = "اول درخواست طراحی را بنویس.";
+      requestField.focus();
+      return;
+    }
+    const token = getToken();
+    if (!token) {
+      status.textContent = "برای استفاده از NAVI ابتدا وارد حساب نوا شو.";
+      result.hidden = false;
+      result.textContent = "ورود به نوا: https://honrrpower-a11y.github.io/nava/";
+      return;
+    }
+    designButton.disabled = true;
+    designButton.textContent = "در حال طراحی...";
+    status.textContent = "NAVI در حال تحلیل درخواست و آماده‌سازی طرح است؛ ممکن است کمی زمان ببرد.";
+    result.hidden = true;
+    result.textContent = "";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 95000);
+    try {
+      const response = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        signal: controller.signal,
+        body: JSON.stringify({
+          message: [
+            "تو در آزمایشگاه مستقل چهار وسیله نقلیه NAVI هستی. این محیط یک Canvas 2D با چهار ریگ آماده و قابل مشاهده دارد: راننده خودرو، موتورسوار، دوچرخه‌سوار و اسکوترسوار. کد و حرکت‌های فعلی موجودند و نباید فرض کنی موضوع فقط همین چهار وسیله است.",
+            "درخواست کاربر را به‌عنوان بریف طراحی همین آزمایشگاه تحلیل کن. اجزای صحنه، وضعیت بدن و مفصل‌ها، تماس دست و پا با وسیله، هندسه و جایگاه وسیله، مسیر حرکت، زمان‌بندی و حرکت محیط را در صورت ارتباط بررسی کن. طرح باید دقیق، قابل اجرا و متناسب با همین کد و محدودیت‌های Canvas باشد؛ برای چیزهایی که در درخواست نیستند تغییر بی‌دلیل پیشنهاد نده.",
+            "فعلاً طرح اجرایی روشن و مرحله‌بندی‌شده ارائه کن: هدف، اجزایی که باید تغییر کنند، روابط و نقاط اتصال، رفتار حرکتی، و معیار قابل مشاهده برای درست بودن نتیجه. اگر درخواست درباره موضوع تازه‌ای است، آن را با اجزای واقعی خودش تحلیل کن و به چهار نمونه موجود محدود نمان. کد ساختگی یا ادعای اعمال تغییرات انجام‌شده نده.",
+            "درخواست کاربر:\n" + request
+          ].join("\n\n"),
+          page: "graphicDesignPage",
+          isolatedContext: true,
+          history: []
+        })
+      });
+      let data = {};
+      try { data = await response.json(); } catch (_) { throw new Error("پاسخ سرویس NAVI قابل خواندن نبود."); }
+      if (!response.ok || data.success === false) throw new Error(data.error || data.message || ("خطای سرویس: " + response.status));
+      const reply = typeof data.reply === "string" ? data.reply.trim() : "";
+      if (!reply) throw new Error("NAVI پاسخ طراحی معتبری برنگرداند.");
+      result.textContent = reply;
+      result.hidden = false;
+      status.textContent = "طرح NAVI آماده شد. این پاسخ هنوز روی Canvas اعمال نشده است.";
+    } catch (error) {
+      status.textContent = error.name === "AbortError" ? "پاسخ NAVI بیش از زمان مجاز طول کشید؛ دوباره تلاش کن." : (error.message || "ارتباط با NAVI ناموفق بود.");
+    } finally {
+      clearTimeout(timeout);
+      designButton.disabled = false;
+      designButton.textContent = "✦ طراحی با NAVI";
+    }
+  }
+  designButton.addEventListener("click", designWithNavi);
+  requestField.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") designWithNavi();
+  });
+})();
+</script>
 <script>
 (() => {
 'use strict';
