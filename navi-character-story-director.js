@@ -147,7 +147,10 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
   line(c,x+w*.75,y+h*.29,x+w*.835,y+h*.68,'#64748b',6);
   c.beginPath();c.ellipse(x+w*.82,y+h*.54,w*.10,h*.055,-.18,Math.PI,Math.PI*2);c.strokeStyle='#b45309';c.lineWidth=8;c.stroke();
   oval(c,x+w*.82,y+h*.68,w*.105,h*.105,null,'#cbd5e1');
-  line(c,x+w*.60,y+h*.22,x+w*.74,y+h*.18,'#111827',7);
+  // Side-view handlebar sits directly above the fork and extends across both grips.
+  line(c,x+w*.62,y+h*.18,x+w*.86,y+h*.18,'#111827',8);
+  oval(c,x+w*.62,y+h*.18,w*.018,h*.025,'#1f2937','#64748b');
+  oval(c,x+w*.86,y+h*.18,w*.018,h*.025,'#1f2937','#64748b');
  }else if(t==='bicycle'){
   // Put the recognizable diamond frame and crank back over the rider's lower legs.
   const unit=(h*.30)/26,ground=y+h*.98,crankX=x+w*.5-4*unit,crankY=ground-26*unit,seatX=x+w*.5-16*unit,seatY=ground-64*unit,stemX=x+w*.68,stemY=ground-66*unit
@@ -216,7 +219,7 @@ function renderArtwork(env,scene){
 function contactTargets(actor,item,asset){
  if(!asset)return null;const x=asset.x,y=asset.y,w=asset.w,h=asset.h;let cx=x+w*.5,cy=y+h*.3,spread=clamp(w*.1,12,38);
  if(['car','suv-car','truck','bus'].includes(asset.type)){cx=x+w*.58;cy=y+h*.49;spread=w*.075;}
- else if(asset.type==='motorcycle'){cx=x+w*.67;cy=y+h*.20;spread=w*.055;}
+ else if(asset.type==='motorcycle'){cx=x+w*.74;cy=y+h*.18;spread=w*.09;}
  else if(asset.type==='bicycle'){cx=x+w*.68;cy=y+h*.18;spread=w*.055;}
  else if(asset.type==='scooter'){cx=x+w*.66;cy=y+h*.14;spread=w*.05;}
  else if(asset.type==='tank'){cx=x+w*.60;cy=y+h*.43;spread=w*.06;}
@@ -278,7 +281,7 @@ function resolveActor(spec,item,scene,plan,ids){
     actor.x=hipX;actor.y=hipY+32*bodyHeight;
     patch.character={...(patch.character||{}),storyRideRig:{type:a.type,x:a.x,y:a.y,w:a.w,h:a.h,unitScale:unit,hipY}};
    }
-   const gripX=a.x+a.w*(a.type==='bicycle'?.68:a.type==='motorcycle'?.67:.68),gripY=a.y+a.h*(a.type==='bicycle'?.18:a.type==='motorcycle'?.20:.14),spread=a.w*.035;
+   const gripX=a.x+a.w*(a.type==='bicycle'?.68:a.type==='motorcycle'?.74:.68),gripY=a.y+a.h*(a.type==='bicycle'?.18:a.type==='motorcycle'?.18:.14),spread=a.w*(a.type==='motorcycle'?.09:.035);
    patch.armTargets={left:{x:gripX-spread,y:gripY},right:{x:gripX+spread,y:gripY}};
   }
  }
@@ -292,7 +295,7 @@ function snapshotScene(plan,base,ids,scene){
  const deltas=scene.actors.map(item=>resolveActor(plan.cast[item.index],item,scene,plan,ids)),result=characterStage.applyScene({schema:'nava.character.scene.v1',actors:deltas});
  if(!result.ok||result.applied!==plan.cast.length)throw new Error('اعمال حرکت صحنه '+scene.title+' کامل نشد.');
  const art=renderArtwork(plan.environment,scene);
- return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,vehicleMotion:plan.environment.assets.filter(asset=>['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(asset.type)).map(({type,x,y,w,h})=>({type,x,y,w,h})),timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true||scene.actors.some(item=>item.pose==='drive'||item.pose==='ride'),vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.environment.boardVisible!==false,boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}}};
+ return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,vehicleMotion:plan.environment.assets.filter(asset=>['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(asset.type)).map(({type,x,y,w,h})=>({type,x,y,w,h})),timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true||scene.actors.some(item=>item.pose==='drive'||item.pose==='ride'),vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:false,boardText:''}}};
 }
 async function generateFullStoryWithNavi(){
  const prompt=document.getElementById('storyPromptInput')?.value.trim()||'',status=document.getElementById('storySceneStatus'),button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
@@ -309,7 +312,7 @@ async function generateFullStoryWithNavi(){
   if(!generated.length||!characterStage.restore(base))throw new Error('ساخت یا بازیابی صحنه‌های داستان کامل نشد.');
   state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];state.scene='custom';state.sceneCanvas=null;state.sceneForegroundCanvas=null;
   const select=document.getElementById('scenePreset');if(select)select.value='custom';const hint=document.getElementById('scenePresetHint');if(hint)hint.textContent='محیط و اشیای داستان توسط کارگردان NAVI چیده شده‌اند.';
-  setBoardVisible(plan.environment.boardVisible===false?'off':'on');state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
+  setBoardVisible('off');state.boardText='';state.writeProgress=1;state.isWriting=false;document.getElementById('boardInput').value='';
   storyScenes.splice(0,storyScenes.length,...generated);renderStoryScenes();if(!showStoryScene(0))throw new Error('صحنه اول ساخته شد اما در استودیو بارگذاری نشد.');
   const speech=document.getElementById('speechTextInput');if(speech)speech.value=generated[0].dialogue;
   const bar=document.getElementById('statusBar');if(bar)bar.textContent='داستان «'+plan.title+'» آماده است؛ '+plan.cast.length+' شخصیت و '+generated.length+' صحنه ساخته شد.';
