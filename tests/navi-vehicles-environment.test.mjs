@@ -30,7 +30,7 @@ test('all five requested environments have dedicated layered Canvas drawing',()=
 });
 
 test('both standalone page scripts parse without executing browser actions',()=>{
-  const scripts=[...page.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match=>match[1]);
+  const scripts=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
   assert.equal(scripts.length,2);
   for(const script of scripts)new vm.Script(script);
 });
