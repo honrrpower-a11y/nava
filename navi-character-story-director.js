@@ -35,7 +35,10 @@ function normalizeAssetLayers(input){
   else if(raw==='mid'||raw==='middle'||raw==='midground'||raw==='auto'||raw==='automatic'||!raw)layer=vehicleTypes.has(asset.type)?'front':'back';
   else layer=vehicleTypes.has(asset.type)?'front':'back';
   const grounded=p.environment.base==='street'&&streetVehicles.has(asset.type);
-  return {...asset,...(grounded?{y:clamp(520-asset.h*roadWheelY(asset),0,600-asset.h)}:{}),layer};
+  // Buildings are anchored to the sidewalk/ground plane, never to NAVI's guessed floating y.
+  const groundedHouse=asset.type==='house';
+  const groundY=p.environment.base==='street'?424:455;
+  return {...asset,...(grounded?{y:clamp(520-asset.h*roadWheelY(asset),0,600-asset.h)}:{}),...(groundedHouse?{y:clamp(groundY-asset.h,0,600-asset.h)}:{}),layer};
  });
  return {...p,environment:{...p.environment,assets}};
 }
@@ -297,7 +300,10 @@ function resolveActor(spec,item,scene,plan,ids){
  if(item.pose==='ride'&&spec.vehicleType==='horse'){const h=plan.cast.findIndex((v,i)=>i!==item.index&&v.type==='horse');if(h>=0){patch.mountId=ids[h];patch.mountOffsetX=0;patch.mountSeatOffset=74;actor.x=plan.cast[h].x;actor.y=plan.cast[h].y-40;}}
  const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;if(!animal(spec.type)&&speaker===item.index){patch.talking=true;patch.speechText=scene.dialogue;}
  const storyVehicleRider=!!patch.character?.storyRideRig;
- return {id:ids[item.index],state:{...patch,x:actor.x,y:actor.y,targetX:actor.x,profile:storyVehicleRider?'right':(spec.profile||'front'),facing:storyVehicleRider?'right':(spec.profile||'right')}};
+ // The rendered car's nose/forward travel direction is right; keep the driver's face oriented to it.
+ const storyCarDriver=item.pose==='drive'&&!!item.interactionAssetId&&['car','suv-car','truck','bus'].includes(plan.environment.assets.find(v=>v.id===item.interactionAssetId)?.type);
+ const storyFacing=storyVehicleRider||storyCarDriver?'right':(spec.profile||'right');
+ return {id:ids[item.index],state:{...patch,x:actor.x,y:actor.y,targetX:actor.x,profile:storyFacing,facing:storyFacing}};
 }
 function snapshotScene(plan,base,ids,scene){
  if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌های پایه ناموفق بود.');
