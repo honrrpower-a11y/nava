@@ -204,7 +204,7 @@
     ctx.translate(x,floor-clearance);ctx.rotate(headRight?Math.PI/2:-Math.PI/2);
     drawStageHuman(ctx,{...a,x:0,y:length*.5,pose:'stand',phase:0,actionStarted:0,eyeStyle:sleeping?'closed':a.eyeStyle,mood:sleeping?'neutral':a.mood,talking:sleeping?false:a.talking,speaking:sleeping?false:a.speaking},0,false,true);
     ctx.restore();
-    if(showLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';rounded(x-32,floor-clearance*2-24,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,floor-clearance*2-12);ctx.textAlign='start';}
+    if(showLabel&&!a.hideLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';rounded(x-32,floor-clearance*2-24,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,floor-clearance*2-12);ctx.textAlign='start';}
     return;
    }
    const hip=seated?floor-(groundSeat?12:32)*h-(vehicleRide?bob:0):floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
@@ -382,7 +382,7 @@
    if(a.hat){if(a.hatStyle==='chef'||a.label==='آشپز'||a.label==='سرآشپز'){rounded(x-head*.7,headY-head*1.7,head*1.4,head*.72,9,'#fff','#cbd5e1');rounded(x-head*.82,headY-head*.98,head*1.64,7,3,'#fff','#cbd5e1');}
     else{ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(x,headY-head*.55,head*.86,Math.PI,Math.PI*2);ctx.fill();rounded(x-head*.9,headY-head*.62,head*1.8,6,3,'#dc2626');}}
    // Character label.
-   if(showLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';}
+   if(showLabel&&!a.hideLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';}
   }
  function drawSpeechBubble(ctx,a){
   const text=String(a.speechText||'').trim();
@@ -467,7 +467,7 @@
    const a=actors.find(x=>x.id===Number(id)); if(!a||!patch||typeof patch!=='object')return false;
    const action=patch.action??patch.pose;
    if(typeof action==='string'&&action){a.pose=action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','hideLabel','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity']) if(patch[k]!==undefined)a[k]=patch[k];
    if(Object.prototype.hasOwnProperty.call(patch,'armTargets')){
     if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
     else delete a.armTargets;
