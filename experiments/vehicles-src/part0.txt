@@ -94,6 +94,7 @@ const status=document.getElementById("naviDesignStatus");
 const result=document.getElementById("naviDesignResult");
 if(!requestField||!designButton||!status||!result)return;
 const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
+function stored(key){try{return window.localStorage.getItem(key)||"";}catch(_){return "";}}
 function getToken(){const token=stored("nava_navi_session");const expiry=Number(stored("nava_navi_expiry")||0);return token&&expiry&&Number.isFinite(expiry)&&Date.now()<expiry?token:null;}
 function parseAndValidatePlan(reply){
 if(typeof reply!=="string"||reply.length>14000)throw new Error("پاسخ NAVI خالی یا بیش از حد بزرگ است.");
