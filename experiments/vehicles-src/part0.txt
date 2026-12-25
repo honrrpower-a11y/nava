@@ -22,6 +22,10 @@
   .canvas-wrap { border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#080d14; padding:0; } canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; }
   .footer-bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:.84rem; color:var(--muted); } .status.good { color:var(--accent2); } .status.warn { color:var(--warn); } a.dl { color:var(--accent2); font-weight:700; text-decoration:none; border-bottom:1px dashed var(--accent2); padding-bottom:2px; }
 
+  .preview-panel { border-color:rgba(74,222,128,.34); }
+  .preview-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+  .preview-head h2 { margin:0; font-size:1rem; }
+  .preview-head .sub { margin-top:5px; }
   .navi-request { border-color:rgba(56,189,248,.42); }
   .navi-request h2 { margin:0 0 7px; font-size:1rem; }
   .navi-request .request-help { margin:0 0 10px; color:var(--muted); font-size:.82rem; line-height:1.8; }
@@ -68,7 +72,16 @@
     </div>
     <div id="naviDesignResult" hidden aria-live="polite"></div>
   </div>
-  <div class="panel canvas-wrap"><canvas id="scene" width="1280" height="720"></canvas></div>
+  <section class="panel preview-panel" aria-label="پیش‌نمایش زنده صحنه">
+    <div class="preview-head">
+      <div>
+        <h2>پیش‌نمایش زنده</h2>
+        <p class="sub">خروجی فعلی Canvas را همین‌جا ببین؛ با تغییر وسیله، حالت روز و شب، رنگ‌ها و حرکت، تصویر به‌روزرسانی می‌شود.</p>
+      </div>
+      <span class="badge">LIVE CANVAS</span>
+    </div>
+    <div class="canvas-wrap"><canvas id="scene" width="1280" height="720" aria-label="پیش‌نمایش انیمیشن چهار وسیله نقلیه"></canvas></div>
+  </section>
   <div class="panel footer-bar"><span id="statusText" class="status">آماده پخش — می‌توانید صحنه را تغییر دهید یا کلیپ ۶ ثانیه‌ای ضبط کنید.</span><span id="fpsText">FPS: --</span></div>
 </div>
 
