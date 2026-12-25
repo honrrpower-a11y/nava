@@ -1482,7 +1482,7 @@
     const edgeMargin=217*scale+16;
     const positions=count===1?[400]:Array.from({length:count},(_,i)=>edgeMargin+i*((800-2*edgeMargin)/(count-1)));
     specs.forEach((vehicle,index)=>{
-      let x=positions[index],y=465+(index%2?18:0)+(state.travelMotion?Math.sin(t*9+index)*2.2:0),facing=vehicle.facing||1;
+      let x=Number.isFinite(vehicle.anchorX)?vehicle.anchorX:positions[index],y=Number.isFinite(vehicle.anchorY)?vehicle.anchorY:465+(index%2?18:0)+(state.travelMotion?Math.sin(t*9+index)*2.2:0),facing=vehicle.facing||1;
       if(collision&&count===2){x=index===0?250:550;y=465;facing=index===0?1:-1;}
       if(racing){x+=Math.sin(t*1.65+index*.8)*12;y=455+(index%2)*24;facing=1;}
       const instanceScale=(racing?Math.min(scale,.46):scale)*compositionScale;
@@ -1780,7 +1780,7 @@
       drawPresetEnvironment(state.scene || 'studio', t);
     }
     // NAVI's generated custom background owns every physical scene object.
-    if(state.vehicleVisible&&state.scene!=='custom')drawVehicleFleet(t,1);
+    if(state.vehicleVisible)drawVehicleFleet(t,1);
     drawTravelMotion(t,state.frameDelta||0);
   }
 
@@ -1796,6 +1796,7 @@
     if(!description||description.length>1800)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۱۸۰۰ نویسه باشد.');
     if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
     const hasVehicleInteraction=actorLayout.some(actor=>actor.pose==='drive'||actor.pose==='ride');
+    const hasBuiltInCar=actorLayout.some(actor=>actor.pose==='drive'&&actor.vehicleType==='car');
     const hasActorLayering=actorLayout.length>0;
     // The sandbox raster is 1000×1000 while the visible character stage is 800×600.
     // Convert NAVI's logical stage coordinates before asking it to place vehicle seats,
@@ -1834,6 +1835,7 @@
       "تو موتور ترسیم صحنه برای NAVI هستی. NAVI قبلاً موضوع، اشیای لازم، شخصیت‌ها و روابط آن‌ها را تحلیل کرده است. تو فقط طرح Canvas را بر اساس همین نقشه اجرا می‌کنی؛ نوع وسیله یا شیء را تغییر نده و چیزی را جایگزین نکن.",
       "تمام اشیای فیزیکی غیرزنده و وسایل درخواستی را با Canvas 2D بساز؛ هیچ انسان، حیوان، کاراکتر، تخته، نوشته یا لوگو نکش. شخصیت‌ها جداگانه در لایه‌های معنایی قرار می‌گیرند.",
       "برای هر شیء هندسه واقعی و قابل تشخیص خودش را بساز؛ قطعات باید به بدنه متصل، در مقیاس درست و در جای فیزیکی منطقی باشند. تعداد و ویژگی‌های صریح درخواست را دقیق رعایت کن. برای وسیله‌ای که در فهرست نمونه‌های قبلی نیست نیز اجزای واقعی آن را تحلیل و ترسیم کن؛ الگوی خودروی سواری را به تانک، اسکوتر، هواپیما یا وسیله دیگری تحمیل نکن.",
+      hasBuiltInCar ? "خودروی سواری این صحنه را در کد پس‌زمینه یا لایه foreground ترسیم نکن؛ موتور اصلی استودیو یک خودروی کامل و متحرک را دقیقاً به مختصات راننده اضافه می‌کند. پس‌زمینه فقط خیابان، جاده، ساختمان‌ها و محیط پیرامونی باشد. هیچ راننده یا خودرو جایگزین/تکراری نکش." : "",
       "بوم رندر داخلی دقیقاً 1000×1000 است. actorLayout تبدیل‌شده، مختصات قطعی شخصیت‌ها و رابطه فیزیکی اعلام‌شده را در همین دستگاه مختصات می‌دهد؛ این مختصات از بوم نمایشی 800×600 با ضریب x=1.25 و y=1000/600 تبدیل شده‌اند. x مرکز بدن و y محل کف پا/خط پایه شخصیت است. تمام هندسه وسیله را حول همین مختصات تبدیل‌شده بساز؛ هیچ مختصات 800×600 را مستقیماً روی بوم داخلی به کار نبر. برای رابطه ride/drive، صندلی، جای پا، فرمان و دسته را دقیقاً زیر یا مقابل همان شخصیت و منطبق با contactPoints تبدیل‌شده قرار بده. وسیله و شخصیت باید یک ترکیب واحد و هم‌مقیاس باشند. راننده باید داخل فضای کابین و پشت خط در یا داشبورد باشد؛ لگن روی سطح صندلی، پاها داخل کابین و دست‌ها روی فرمان قرار بگیرند. شیشه جلو و پنجره‌های جانبی شفاف باشند و لایه جلویی وسیله روی شیشه، صورت یا بالاتنه راننده را با رنگ مات نپوشاند؛ فقط بدنه واقعی می‌تواند بخش پایینی راننده را بپوشاند. سوار اسکوتر باید لگن دقیقاً روی زین، پاها روی جای پا و دست‌ها روی فرمان داشته باشد. این روابط را از هندسه همین درخواست استنتاج کن، نه از مختصات یا قالب ثابت.",
       hasActorLayering
         ? "پس از ترسیم کامل پس‌زمینه و تمام اجزای اصلی محیط روی لایه اصلی، برای تک‌تک شناسه‌های actorLayout دقیقاً یک بار placeSceneActor(id) را فراخوانی کن. شناسه هر بازیگر دقیقاً همان id در actorLayout است. اگر بازیگر pose=drive یا pose=ride دارد، بلافاصله پس از فراخوانی او فقط قطعات واقعی وسیله را که باید از نظر عمق جلوی همان بازیگر باشند روی ctx رسم کن؛ پنجره کابین را شفاف رها کن تا سر و شانه‌ها دیده شوند و در/پنل فقط بخش لازم بدن را بپوشاند. برای بازیگرهای دیگر نیز جایگاه عمق را حفظ کن. پس از اولین placeSceneActor دیگر هیچ جزء پس‌زمینه‌ای رسم نکن. شناسه‌ها و روابط به صورت JavaScript: const actorLayout = " + toNaviJsLiteral(actorLayout)
@@ -2848,7 +2850,7 @@
         if(!applied.ok||applied.applied!==ids.length)throw new Error('حرکت صحنه '+(index+1)+' کامل اعمال نشد.');
         generated.push({name:scene.title.trim(),duration:scene.duration,dialogue:scene.dialogue.trim(),snapshot:{
           schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),
-          environment:{scene:plan.environment,customBackground:customEnvironmentData,customForeground:customForegroundData,timeOfDay:['day','dawn','sunset','night'].includes(scene.timeOfDay)?scene.timeOfDay:'day',travelMotion:scene.travelMotion==='moving'||scene.travelMotion===true,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:plan.boardVisible!==false,
+          environment:{scene:plan.environment,customBackground:customEnvironmentData,customForeground:customForegroundData,timeOfDay:['day','dawn','sunset','night'].includes(scene.timeOfDay)?scene.timeOfDay:'day',travelMotion:scene.travelMotion==='moving'||scene.travelMotion===true,vehicleVisible:scene.actors.some(item=>item.pose==='drive'&&actorSpecs[item.index]?.vehicleType==='car'),vehicleCount:1,vehicleSpecs:scene.actors.filter(item=>item.pose==='drive'&&actorSpecs[item.index]?.vehicleType==='car').map(item=>({color:'#2563eb',style:'sedan',facing:actorSpecs[item.index].profile==='left'?-1:1,anchorX:actorSpecs[item.index].x,anchorY:actorSpecs[item.index].y-65.52})),boardVisible:plan.boardVisible!==false,
             boardText:typeof scene.boardText==='string'?scene.boardText.trim():''}
         }});
       }
