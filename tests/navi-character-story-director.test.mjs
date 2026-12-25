@@ -306,7 +306,13 @@ test('street vehicles are grounded on the road plane even when NAVI supplies flo
  const a=d.validatePlan(p).environment.assets;assert.equal(a[0].y+160*.82,520);assert.equal(a[1].y+150*.82,520);
 });
 
-test('street backdrop ignores NAVI road rectangle assets because the perspective road is drawn by the environment',()=>{\n const d=loadDirector(),scene={assetChanges:[]};\n const without=d.renderArtwork({base:'street',description:'خیابان',assets:[]},scene);\n const withRoad=d.renderArtwork({base:'street',description:'خیابان',assets:[{id:'road-1',type:'road',x:170,y:470,w:460,h:95}]},scene);\n assert.equal(withRoad.background,without.background,'road rectangle must not alter the street background');\n});\n
+test('street backdrop ignores NAVI road rectangle assets because the perspective road is drawn by the environment',()=>{
+ const d=loadDirector(),scene={assetChanges:[]};
+ const without=d.renderArtwork({base:'street',description:'خیابان',assets:[]},scene);
+ const withRoad=d.renderArtwork({base:'street',description:'خیابان',assets:[{id:'road-1',type:'road',x:170,y:470,w:460,h:95}]},scene);
+ assert.equal(withRoad.background,without.background,'road rectangle must not alter the street background');
+});
+
 
 test('automatic street scene uses perspective asphalt and not a rectangular road slab',()=>{
   const street=html.slice(html.indexOf("if(kind==='street'){"),html.indexOf("if(kind==='alley'){"));
