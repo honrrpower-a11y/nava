@@ -26,7 +26,8 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('یک بار کد را اصلاح می‌کند'));
  assert.ok(source.includes('علت دقیق خطا'));
  assert.ok(source.includes('new Function("ctx","time","width","height","Math"'));
- assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|drawCustomVehicle\\(t\\).*parts|<svg\\b|createElementNS/);\n assert.ok(!source.includes('JSON.parse'));
+ assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|drawCustomVehicle\\(t\\).*parts|<svg\\b|createElementNS/);
+ assert.ok(!source.includes('JSON.parse'));
 });
 test('Canvas response extraction tolerates code fences and short natural-language wrappers',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
