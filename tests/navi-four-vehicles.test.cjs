@@ -23,7 +23,7 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('g.lineTo(x+w*.365,y+h*.475)'));
  assert.ok(source.includes('g.lineTo(x+w*.685,y+h*.18)'));
  assert.ok(source.includes('g.quadraticCurveTo(x+w*.82,y+h*.555,x+w*.755,y+h*.555)'));
- assert.ok(source.includes('hood, trunk and bumper are distinct horizontal volumes'));
+ assert.ok(source.includes('g.lineTo(x+w*.94,y+h*.505)'));
  assert.ok(source.includes('function tokenizeNaviCanvasCode(source)'));
  assert.ok(source.includes('راننده داخل کابین و پشت شیشه'));
  assert.ok(source.includes('function drawCar(g,x,y,w,h,color,t,driver)'));
