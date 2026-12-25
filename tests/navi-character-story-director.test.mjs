@@ -157,7 +157,7 @@ test('NAVI story vehicle foreground conceals the driver's lower body while retai
   const d=loadDirector(),p=sample();
   p.environment.assets=[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}];
   const art=d.renderArtwork(p.environment,p.scenes[0]);
-  assert.match(art.foreground,/^data:image\\/png/);
+  assert.match(art.foreground,/^data:image\/png/);
   assert.equal(typeof d.drawVehicleMotion,'function');
   const calls={arc:0,rotate:0,fill:0};
   const ctx=new Proxy({},{get(target,key){if(key in target)return target[key];return (...args)=>{if(key in calls)calls[key]++;};},set(target,key,value){target[key]=value;return true;}});
@@ -191,7 +191,7 @@ test('motorcycle, bicycle and scooter receive distinct story-only foreground geo
   for(const type of ['motorcycle','bicycle','scooter']){
     const art=director.renderArtwork({base:'street',assets:[{id:type+'-1',type,x:250,y:340,w:300,h:180}]},scene);
     assert.equal(art.hasForeground,true,type+' must have a foreground pass');
-    assert.match(art.foreground,/^data:image\\/png/);
+    assert.match(art.foreground,/^data:image\/png/);
     const foreground=contexts.at(-1);
     assert.ok(foreground.fill>0,type+' foreground must redraw its recognizable body details over the rider');
     assert.ok(foreground.stroke>0,type+' foreground must redraw frame/control details');
@@ -201,8 +201,7 @@ test('motorcycle, bicycle and scooter receive distinct story-only foreground geo
     plan.environment.assets=[{id:'ride-1',type,x:250,y:340,w:300,h:180}];
     plan.cast[0].vehicleType=type;plan.cast[0].profile='left';
     plan.scenes.forEach(s=>{s.actors[0]={index:0,pose:'ride',interactionAssetId:'ride-1'};s.assetChanges=[];});
-    const actor=director.resolveActorForTest;
     assert.equal(director.validatePlan(plan).scenes.length,3);
   }
-  assert.match(directorSource,/includes\\(a\\.type\\)\\)\\?1\\.45:1\\.9/);
+  assert.ok(directorSource.includes("patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:1.9"));
 });
