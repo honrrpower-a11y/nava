@@ -134,7 +134,7 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
    oval(c,crankX,crankY,3*unit,3*unit,'#334155','#cbd5e1');line(c,stemX,stemY,stemX+4*unit,stemY-12*unit,'#1f2937',5);line(c,stemX+4*unit,stemY-12*unit,stemX+20*unit,stemY-12*unit,'#1f2937',5);
   }
   else if(t==='scooter'){round(c,x+w*.20,y+h*.57,w*.48,h*.10,7,'#475569','#1e293b');line(c,x+w*.76,y+h*.12,x+w*.80,y+h*.58,'#334155',8);line(c,x+w*.70,y+h*.12,x+w*.87,y+h*.12,'#1e293b',7);}
-  else{line(c,x+w*.18,cy,x+w*.49,y+h*.46,'#334155',9);line(c,x+w*.49,y+h*.46,x+w*.80,cy,'#334155',9);round(c,x+w*.38,y+h*.36,w*.25,h*.13,12,'#d97706','#7c2d12');round(c,x+w*.32,y+h*.28,w*.25,h*.07,7,'#111827','#334155');round(c,x+w*.34,y+h*.29,w*.22,h*.055,7,'#111827','#475569');line(c,x+w*.74,y+h*.28,x+w*.91,y+h*.22,'#1f2937',7);}
+  else{const unit=(h*.30)/24,ground=y+h*.98,seatX=x+w*.5-18*unit,seatY=ground-56*unit;line(c,x+w*.18,cy,x+w*.49,y+h*.46,'#334155',9);line(c,x+w*.49,y+h*.46,x+w*.80,cy,'#334155',9);round(c,x+w*.38,y+h*.36,w*.25,h*.13,12,'#d97706','#7c2d12');round(c,seatX-14*unit,seatY-3*unit,28*unit,6*unit,6*unit,'#111827','#334155');round(c,seatX-10*unit,seatY-2*unit,20*unit,3*unit,3*unit,'#334155','#475569');line(c,x+w*.74,y+h*.28,x+w*.91,y+h*.22,'#1f2937',7);}
  }else if(t==='motorcycle'){
   // Story-only foreground details keep the bike readable in front of the rider:
   // tank, engine casing, side cover and exhaust are redrawn above the legs.
@@ -259,15 +259,18 @@ function resolveActor(spec,item,scene,plan,ids){
   // Use the same seat/pedal rig as the supplied four-vehicle reference. The rig
   // is attached only to NAVI story actors, leaving manual characters untouched.
   if(item.pose==='ride'&&a&&['motorcycle','bicycle'].includes(a.type)){
-   const unit=(a.h*.30)/(a.type==='bicycle'?26:24),groundY=a.y+a.h*.98,hipY=groundY-(a.type==='bicycle'?68:54)*unit,bodyHeight=(appearance(spec).height||1)*patch.scale;
+   const unit=(a.h*.30)/(a.type==='bicycle'?26:24),groundY=a.y+a.h*.98,hipY=groundY-(a.type==='bicycle'?68:54)*unit;
    const hipX=a.x+a.w*.5-18*unit;
+   const storyCompositionScale=.38*Math.max(.35,Math.sqrt(1/Math.max(1,plan.cast.length)));
+   const bodyHeight=(appearance(spec).height||1)*patch.scale*storyCompositionScale;
    actor.x=hipX;actor.y=hipY+32*bodyHeight;
-   patch.character={...(patch.character||{}),storyRideRig:{type:a.type,x:a.x,y:a.y,w:a.w,h:a.h,unitScale:unit}};
+   patch.character={...(patch.character||{}),storyRideRig:{type:a.type,x:a.x,y:a.y,w:a.w,h:a.h,unitScale:unit,hipY}};
   }
  }
  if(item.pose==='ride'&&spec.vehicleType==='horse'){const h=plan.cast.findIndex((v,i)=>i!==item.index&&v.type==='horse');if(h>=0){patch.mountId=ids[h];patch.mountOffsetX=0;patch.mountSeatOffset=74;actor.x=plan.cast[h].x;actor.y=plan.cast[h].y-40;}}
  const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;if(!animal(spec.type)&&speaker===item.index){patch.talking=true;patch.speechText=scene.dialogue;}
- return {id:ids[item.index],state:{...patch,x:actor.x,y:actor.y,targetX:actor.x,profile:spec.profile||'front',facing:spec.profile||'right'}};
+ const storyVehicleRider=!!patch.character?.storyRideRig;
+ return {id:ids[item.index],state:{...patch,x:actor.x,y:actor.y,targetX:actor.x,profile:storyVehicleRider?'right':(spec.profile||'front'),facing:storyVehicleRider?'right':(spec.profile||'right')}};
 }
 function snapshotScene(plan,base,ids,scene){
  if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌های پایه ناموفق بود.');
