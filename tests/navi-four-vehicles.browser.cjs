@@ -63,7 +63,7 @@ async function main(){
   assert.equal(first.sameOrigin,false,'the parent must not be able to read the sandbox document');
   assert.equal(first.modeLabel,'custom');
   assert.equal(first.requests.length,2,'an invalid first response must trigger exactly one repair request');
-  assert.ok(first.requests[0].body.message.includes('کد JavaScript مخصوص Canvas'));
+  assert.ok(first.requests[0].body.message.includes('خروجی فقط کد اجرایی JavaScript'));
   assert.ok(first.requests[1].body.message.includes('علت دقیق خطا'),'repair request must include the validator error');
   assert.ok(!first.requests[0].body.message.includes('vehicleBlueprint'));
   assert.ok(!first.requests[0].body.message.includes('vehicle-fixture-token'));
