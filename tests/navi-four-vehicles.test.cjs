@@ -10,22 +10,41 @@ test('assembled vehicle lab scripts parse',()=>{
  assert.equal(scripts.length,2);
  for(const script of scripts)new Function(script);
 });
-test('custom vehicle blueprint validator accepts valid vector plans and rejects unsafe geometry',()=>{
- const start=source.indexOf('function validateVehicleBlueprint(v){');
- const end=source.indexOf('function parseAndValidatePlan',start);
- assert.ok(start>=0&&end>start,'validator must be present before plan parsing');
- const validate=new Function(source.slice(start,end)+';return validateVehicleBlueprint;')();
- const good={surface:'air',parts:[
-  {type:'polygon',points:[[0,0],[1,0],[.5,1]],fill:'main'},
-  {type:'ellipse',x:.8,y:.2,w:.1,h:.2,fill:'metal',animate:'propeller'},
-  {type:'rect',x:.2,y:.2,w:.1,h:.1,fill:'glass'}
- ]};
- assert.equal(validate(good).parts.length,3);
- assert.throws(()=>validate({...good,parts:[...good.parts,{type:'rect',x:0,y:0,w:1,h:1,fill:'main',code:'x'}]}));
- assert.throws(()=>validate({...good,parts:[{type:'polygon',points:[[0,0],[1,1]],fill:'main'},...good.parts.slice(1)]}));
- assert.throws(()=>validate({...good,parts:[...good.parts,{type:'ellipse',x:.9,y:.9,w:.5,h:.5,fill:'main'}]}));
+test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
+ assert.ok(source.includes('function validateNaviCanvasCode(code)'));
+ assert.ok(source.includes('فقط بدنه کد را برگردان'));
+ assert.ok(source.includes('new Function("ctx","time","width","height","Math"'));
+ assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|drawCustomVehicle\\(t\\).*parts/);
 });
-test('NAVI custom vehicle mode reaches the safe Canvas vector renderer',()=>{
- for(const token of ['mode=custom','vehicleBlueprint','vehicleName','surface از road|water|air|rail','function drawCustomVehicle','b.parts.forEach(draw)','kind===\'custom\''])assert.ok(source.includes(token),token);
- assert.doesNotMatch(source,/eval\s*\(|\.innerHTML\s*=/);
+test('Canvas code is executed only in an opaque sandbox with restrictive CSP',()=>{
+ assert.ok(source.includes('setAttribute("sandbox","allow-scripts")'));
+ assert.ok(source.includes("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; connect-src 'none'"));
+ assert.ok(source.includes('event.origin!=="null"'));
+ assert.ok(source.includes('const safeCtx=new Proxy(raw'));
+ assert.ok(source.includes('methods.has(key)'));
+ assert.ok(source.includes('props.has(key)'));
+});
+test('Canvas code validator rejects browser access, loops, dynamic evaluation and unknown APIs',()=>{
+ const start=source.indexOf('function validateNaviCanvasCode(code){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ assert.ok(start>=0&&end>start);
+ const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
+ const good="ctx.fillStyle='#cc0000';ctx.beginPath();ctx.moveTo(10,10);ctx.lineTo(200,20);ctx.lineTo(100,120);ctx.closePath();ctx.fill();ctx.fillRect(20,20,30,40);";
+ assert.equal(validate(good),good);
+ for(const bad of [
+  good+'window.localStorage.getItem("x");',
+  good+'while(true){}',
+  good+'eval("alert(1)")',
+  good+'ctx.canvas.width=999999;',
+  good+'ctx.drawImage(document.body,0,0);',
+  good+'new Image();',
+  good+'ctx.unknownMethod();'
+ ])assert.throws(()=>validate(bad));
+});
+test('custom Canvas output is passed as frames; no blueprint renderer remains',()=>{
+ assert.ok(source.includes("navi:vehicle-code-start"));
+ assert.ok(source.includes("navi:vehicle-code-frame"));
+ assert.ok(source.includes("ctx.drawImage(frame,-145,-130,290,130)"));
+ assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|navi:vehicle-plan/);
+ assert.doesNotMatch(source,/eval\\s*\\(|\\.innerHTML\\s*=/);
 });
