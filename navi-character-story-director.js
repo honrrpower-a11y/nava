@@ -24,6 +24,8 @@ function normalizeAssetLayers(input){
  const vehicleTypes=new Set(['car','suv-car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','train']);
  const back=new Set(['back','background','behind','rear','backdrop','background-layer']);
  const front=new Set(['front','foreground','in-front','frontmost','foreground-layer','vehicle']);
+ const streetVehicles=new Set(['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train']);
+ const roadWheelY=a=>a.type==='motorcycle'||a.type==='bicycle'||a.type==='scooter'?.68:a.type==='tractor'?.78:a.type==='train'?.86:a.type==='tank'?.78:.82;
  const assets=p.environment.assets.map(asset=>{
   if(!asset||typeof asset!=='object')return asset;
   const raw=typeof asset.layer==='string'?asset.layer.trim().toLowerCase().replace(/[ _]+/g,'-'):'';
@@ -32,7 +34,8 @@ function normalizeAssetLayers(input){
   else if(front.has(raw))layer='front';
   else if(raw==='mid'||raw==='middle'||raw==='midground'||raw==='auto'||raw==='automatic'||!raw)layer=vehicleTypes.has(asset.type)?'front':'back';
   else layer=vehicleTypes.has(asset.type)?'front':'back';
-  return {...asset,layer};
+  const grounded=p.environment.base==='street'&&streetVehicles.has(asset.type);
+  return {...asset,...(grounded?{y:clamp(520-asset.h*roadWheelY(asset),0,600-asset.h)}:{}),layer};
  });
  return {...p,environment:{...p.environment,assets}};
 }
@@ -99,13 +102,19 @@ function drawVehicleMotion(ctx,vehicles,time){
   }
  }
 }
-function backdrop(c,base){
+function backdrop(c,base,description=''){
  const p={kitchen:['#e8d9c2','#c9a982','#9a7652'],street:['#9bd4ef','#dcecf4','#687783'],park:['#9dd9f3','#b7dfaa','#4d8052'],forest:['#a9d8e8','#729b66','#31583d'],mountain:['#a9d6ec','#a8b8b2','#667b78'],farm:['#a8d9ed','#d5d39a','#788a49'],meadow:['#a8dded','#d7e8a7','#6c9b57'],workshop:['#8496a7','#64748b','#394b5e'],clinic:['#c4e7ef','#e2f0f3','#8aa7b0'],classroom:['#b8d7e8','#e7d6b8','#a78b69'],studio:['#34465b','#253448','#182537'],home:['#e9d8c2','#c7ad8c','#82664c'],beach:['#8fd4ec','#f0dfb0','#d3b77b'],custom:['#a7c7d7','#d6d2c6','#7c8a83']}[base]||['#a7c7d7','#d6d2c6','#7c8a83'];
  const g=c.createLinearGradient(0,0,0,600);g.addColorStop(0,p[0]);g.addColorStop(.72,p[1]);g.addColorStop(1,p[2]);c.fillStyle=g;c.fillRect(0,0,800,600);
  if(['kitchen','workshop','clinic','classroom','studio','home'].includes(base)){c.fillStyle=base==='workshop'?'#64748b':'#f1e7d7';c.fillRect(0,0,800,430);c.fillStyle=base==='workshop'?'#475569':'#d6c6b0';c.fillRect(0,430,800,170);line(c,0,430,800,430,'rgba(71,85,105,.45)',3);
   if(base==='kitchen'){for(let x=55;x<740;x+=170)round(c,x,65,145,145,7,'#c7a77e','#8b6b4c');round(c,35,330,730,28,5,'#8b6545','#5f4633');round(c,45,358,710,72,5,'#b68b61','#76553b');}
   if(base==='classroom')round(c,250,70,420,210,8,'#285d59','#164e48');if(base==='clinic')round(c,75,80,170,145,10,'#e0f2fe','#94a3b8');if(base==='studio'){oval(c,120,105,42,42,'#f8fafc');oval(c,680,105,42,42,'#f8fafc');}
- }else{c.fillStyle=p[2];c.fillRect(0,455,800,145);if(base==='street'){round(c,0,430,800,170,0,'#4b5563');for(let x=30;x<800;x+=120)round(c,x,516,70,7,2,'#fef3c7');}
+ }else{c.fillStyle=p[2];c.fillRect(0,455,800,145);if(base==='street'){
+   const alley=/کوچه|alley|lane/i.test(description);
+   const blocks=alley?[{x:0,w:210,h:265,c:'#c79d79'},{x:215,w:180,h:225,c:'#b98b70'},{x:600,w:200,h:285,c:'#c7a17e'}]:[{x:0,w:155,h:205,c:'#d6b18b'},{x:160,w:175,h:255,c:'#b7c4c7'},{x:340,w:145,h:190,c:'#d7c19c'},{x:490,w:155,h:245,c:'#b9a2a0'},{x:650,w:150,h:210,c:'#d2b58e'}];
+   for(let bi=0;bi<blocks.length;bi++){const q=blocks[bi],top=430-q.h;round(c,q.x,top,q.w,q.h,3,q.c,'#806b5b');round(c,q.x+q.w*.08,top+q.h*.08,q.w*.84,q.h*.09,2,'#8b735f');const cols=Math.max(2,Math.floor(q.w/48)),rows=Math.max(2,Math.floor(q.h/72));for(let ry=0;ry<rows;ry++)for(let rx=0;rx<cols;rx++){const wx=q.x+q.w*(.14+rx*.72/Math.max(1,cols-1)),wy=top+q.h*(.25+ry*.48/Math.max(1,rows-1));round(c,wx-10,wy-13,20,26,2,alley?'#9ed0df':'#a9d8e8','#806b5b');}if(!alley&&bi%2===0)round(c,q.x+q.w*.34,top+q.h*.72,q.w*.32,q.h*.28,2,'#805b3c','#5b3b27');}
+   round(c,0,424,800,32,0,'#c7b9a2');line(c,0,424,800,424,'#f4ead8',5);round(c,0,455,800,145,0,'#414b55');for(let x=25;x<800;x+=145)round(c,x,525,78,7,2,'#fef3c7');
+   if(!alley){for(const x of [105,710]){line(c,x,425,x,295,'#475569',7);line(c,x,295,x+24,295,'#475569',5);oval(c,x+24,295,9,7,'#fde68a');}for(const x of [385,560]){round(c,x,388,14,34,4,'#795548');oval(c,x+7,375,29,24,'#4f8a58');}}
+  }
   if(['park','forest','meadow','farm'].includes(base)){oval(c,120,420,100,36,'#4f8a4c');oval(c,690,430,125,42,'#477d45');for(const x of [80,160,650,730]){line(c,x,410,x,260,'#6b4b32',16);oval(c,x,245,65,62,'#3f7c4c');}}
   if(base==='mountain'){for(let i=0;i<4;i++){c.beginPath();c.moveTo(i*230-40,460);c.lineTo(i*230+95,180+(i%2)*65);c.lineTo(i*230+250,460);c.closePath();c.fillStyle=i%2?'#7b8d91':'#91a6a8';c.fill();}}
   if(base==='beach'){c.fillStyle='#f3dfaa';c.fillRect(0,440,800,160);c.fillStyle='#54b6d2';c.fillRect(0,390,800,50);}
@@ -201,7 +210,7 @@ function drawAsset(c,a,front){const {x,y,w,h,type:t}=a;
  }
 }
 function renderArtwork(env,scene){
- const bg=document.createElement('canvas'),fg=document.createElement('canvas');bg.width=fg.width=800;bg.height=fg.height=600;const b=bg.getContext('2d'),f=fg.getContext('2d');backdrop(b,env.base);
+ const bg=document.createElement('canvas'),fg=document.createElement('canvas');bg.width=fg.width=800;bg.height=fg.height=600;const b=bg.getContext('2d'),f=fg.getContext('2d');backdrop(b,env.base,env.description||'');
  const changes=new Map((scene.assetChanges||[]).map(c=>[c.id,c.state]));
  const vehicleTypes=new Set(['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train']);
  const drawFitted=(ctx,a,front)=>{if(a.type!=='scooter'){drawAsset(ctx,a,front);return;}const scale=.82,cx=a.x+a.w*.5,cy=a.y+a.h*.5;ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(-cx,-cy);drawAsset(ctx,a,front);ctx.restore();};
@@ -245,7 +254,7 @@ function buildRequest(prompt){
  'تو نویسنده، طراح جهان، طراح صحنه و کارگردان حرکت استودیوی داستان‌سازی NAVI هستی. از ایده خام کاربر یک داستان کامل و قابل اجرا بساز؛ بدون سؤال.',
  'مانند ابزارهای حرفه‌ای داستان‌نویسی premise و قوس داستان، شخصیت‌های مستقل، جهان، outline صحنه‌ها، هدف دراماتیک هر صحنه، دیالوگ و پایان را طراحی کن. داستان آغاز، مسئله، پیشرفت، اوج و پایان روشن داشته باشد. برای محتوای آموزشی مسئله، توضیح مرحله‌ای، مثال و نتیجه کاربردی بساز.',
  'فقط یک JSON معتبر برگردان؛ بدون Markdown، code fence، JavaScript یا توضیح. قرارداد دقیق: {"schema":"'+SCHEMA+'","title":"...","premise":"...","environment":{"base":"kitchen","description":"...","assets":[{"id":"stove-main","type":"stove","x":400,"y":350,"w":260,"h":180,"layer":"back","label":"اجاق"}]},"cast":[{"id":"chef-1","type":"chef","label":"آشپز","role":"...","x":590,"y":500,"profile":"left","gender":"female","faceShape":"oval","noseStyle":"small","browStyle":"arched","hairStyle":"bun","hairColor":"#292524","skinColor":"#edc3a5","shirtColor":"#f8fafc","pantsColor":"#334155","height":1,"weight":1}],"scenes":[{"id":"scene-1","title":"...","purpose":"...","duration":4,"dialogue":"...","speaker":0,"timeOfDay":"day","travelMotion":false,"boardText":"","actors":[{"index":0,"pose":"stand","mood":"focused","interactionAssetId":"stove-main"}],"assetChanges":[]}]}',
- 'محیط پایه فقط یکی از این‌ها: '+ENV.join(', ')+'. اشیای لازم را در environment.assets تعریف کن. هر شیء id یکتا، type، x/y و w/h داشته باشد. x/y گوشه بالا-چپ و اندازه‌ها پیکسل در بوم 800×600 هستند؛ از بوم بیرون نرود. انواع دقیق وسیله: car, motorcycle, bicycle, scooter, tank, tractor, truck, bus, train, cart, wheelbarrow. ابزار آشپزی stove, pan, pot, counter, table, plate, egg, cup. رایانه computer, monitor, keyboard, desk. سایر: chair, book, whiteboard, sink, toolbox, wrench, tree, house, bench, road, sign, plant, lamp, bed, door, window, box, rock, fence, generic.',
+ 'محیط پایه فقط یکی از این‌ها: '+ENV.join(', ')+'. محیط را فقط به یک کف یا جاده تقلیل نده؛ صحنه باید با معماری و نشانه‌های مکانی قابل تشخیص باشد. برای شهر/خیابان/کوچه، base=street و description دقیق انتخاب کن و حداقل 5 تا 9 شیء زمینه‌ای متناسب مثل ساختمان‌های دو طرف، خانه و مغازه، پنجره، در، درخت، چراغ خیابان، تابلو و پیاده‌رو را در assets تعریف کن؛ جاده فقط سطح حرکت است نه تمام محیط. برای خانه، اتاق‌ها و مبلمان متناسب را بچین. اشیا را در عمق‌های back/front درست قرار بده. برای چند خودرو در خیابان، همه چرخ‌ها باید روی یک سطح جاده باشند، هیچ خودرو معلق نباشد، فاصله و اندازه متناسب با عمق داشته باشند و هر خودرو جداگانه و کامل دیده شود. اشیای لازم را در environment.assets تعریف کن. هر شیء id یکتا، type، x/y و w/h داشته باشد. x/y گوشه بالا-چپ و اندازه‌ها پیکسل در بوم 800×600 هستند؛ از بوم بیرون نرود. انواع دقیق وسیله: car, motorcycle, bicycle, scooter, tank, tractor, truck, bus, train, cart, wheelbarrow. ابزار آشپزی stove, pan, pot, counter, table, plate, egg, cup. رایانه computer, monitor, keyboard, desk. سایر: chair, book, whiteboard, sink, toolbox, wrench, tree, house, bench, road, sign, plant, lamp, bed, door, window, box, rock, fence, generic.',
  'برای هر صحنه تمام شخصیت‌های cast را دقیقاً یک‌بار در actors بیاور؛ index صفرمبنا. هویت و ظاهر شخصیت‌ها ثابت است؛ فقط حالت، حرکت و موقعیت تغییر کند. pose انسان: stand/walk/run/jump/sit/ride/drive/push/lie/sleep/wave؛ حیوان: stand/walk/run/jump. interactionAssetId باید به id یکی از اشیای environment.assets اشاره کند. برای رانندگی/سواری وسیله واقعی تعریف و متصل کن؛ برای آشپزی interactionAssetId را به pan یا stove وصل کن. برای اسب‌سواری یک انسان با vehicleType=horse و یک حیوان horse بساز.',
  'راننده خودرو: profile left یا right، pose drive و vehicleType car؛ در کابین. موتورسوار/دوچرخه‌سوار/اسکوترسوار: نیم‌رخ، روی زین/عرشه، فرمان و تماس دست‌ها در یک ترکیب واحد. مختصات تماس دست را موتور صحنه از هندسه asset استخراج می‌کند. برای گاری/فرغون pose push و هدف تعامل همان وسیله. وسیله مشابه یا بازیگر تکراری نساز.',
  'برای هر شخصیت چهره و ظاهر مستقل بساز؛ فقط لباس یا رنگ را تغییر نده. gender, faceShape, noseStyle, browStyle, hairStyle, hairColor, skinColor, eyeStyle, height و weight را آگاهانه تعیین کن.',
