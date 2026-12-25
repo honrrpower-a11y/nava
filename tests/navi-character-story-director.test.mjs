@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const directorSource=readFileSync(new URL('../navi-character-story-director.js',import.meta.url),'utf8');
+const stageSource=readFileSync(new URL('../navi-character-stage.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../navi-character-board-lab.html',import.meta.url),'utf8');
 
 function loadDirector(){
@@ -204,4 +205,15 @@ test('motorcycle, bicycle and scooter receive distinct story-only foreground geo
     assert.equal(director.validatePlan(plan).scenes.length,3);
   }
   assert.ok(directorSource.includes("patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:1.9"));
+});
+test('NAVI motorcycle and bicycle riders use the supplied seated IK rig with feet attached to pegs and rotating pedals',()=>{
+  assert.match(directorSource,/storyRideRig:\{type:a\.type,x:a\.x,y:a\.y,w:a\.w,h:a\.h,unitScale:unit\}/);
+  assert.match(directorSource,/hipY=groundY-\(a\.type==='bicycle'\?68:54\)\*unit/);
+  assert.match(directorSource,/const hipX=a\.x\+a\.w\*\.5-18\*unit/);
+  assert.match(stageSource,/storyRideLegs=!!\(storyRideRig&&a\.pose==='ride'/);
+  assert.match(stageSource,/crankX=storyRideRig\.x\+storyRideRig\.w\*\.5-4\*unit/);
+  assert.match(stageSource,/targetY=groundY-24\*unit/);
+  assert.match(stageSource,/upper=27\*unit,lower=26\*unit/);
+  assert.match(directorSource,/seatX=x\+w\*\.5-16\*unit,seatY=ground-64\*unit/);
+  assert.match(directorSource,/round\(c,seatX-13\*unit,seatY-5\*unit/);
 });
