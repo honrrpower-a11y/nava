@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=20"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=21"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -204,7 +204,7 @@ test('motorcycle, bicycle and scooter receive distinct story-only foreground geo
     plan.scenes.forEach(s=>{s.actors[0]={index:0,pose:'ride',interactionAssetId:'ride-1'};s.assetChanges=[];});
     assert.equal(director.validatePlan(plan).scenes.length,3);
   }
-  assert.ok(directorSource.includes("patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.56:1.9"));
+  assert.ok(directorSource.includes("patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.82:1.9"));
 });
 test('NAVI motorcycle and bicycle riders use the supplied seated IK rig with feet attached to pegs and rotating pedals',()=>{
   assert.match(directorSource,/storyRideRig:\{type:a\.type,x:a\.x,y:a\.y,w:a\.w,h:a\.h,unitScale:unit,hipY\}/);
@@ -292,7 +292,8 @@ test('car drivers face forward even when NAVI supplies a reversed character prof
  p.environment.base='street';p.environment.assets=[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}];
  p.cast[0].vehicleType='car';p.cast[0].profile='left';
  const actor=d.resolveActor(p.cast[0],{index:0,pose:'drive',interactionAssetId:'car-1'},p.scenes[0],p,['actor-1']);
- assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');assert.equal(actor.state.scale,.56,'driver must remain visible inside the car cabin');
+ assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');assert.equal(actor.state.scale,.82,'driver must remain large enough to read through the cabin window');
+  assert.ok(actor.state.y>p.environment.assets[0].y+70&&actor.state.y<p.environment.assets[0].y+120,'driver floor anchor must be derived inside the cabin geometry');
  const speaker=d.resolveActor(p.cast[0],{index:0,pose:'drive',interactionAssetId:'car-1'}, {...p.scenes[0],speaker:0,dialogue:'متن گفتگو'},p,['actor-1']);
  assert.equal(speaker.state.talking,true,'driver dialogue bubble must remain enabled');
 });
