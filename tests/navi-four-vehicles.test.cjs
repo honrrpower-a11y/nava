@@ -63,7 +63,8 @@ test('Canvas code validator rejects browser access, loops, dynamic evaluation an
 test('custom Canvas output is passed as frames; no blueprint renderer remains',()=>{
  assert.ok(source.includes("navi:vehicle-code-start"));
  assert.ok(source.includes("navi:vehicle-code-frame"));
- assert.ok(source.includes("ctx.drawImage(frame,-145,-130,290,130)"));
+ assert.ok(source.includes("ctx.drawImage(frame,x,y,w,h)"));
+ assert.ok(source.includes("drawCustomVehicle(x,y,w,h)"));
  assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|navi:vehicle-plan/);
  assert.ok(!source.includes('eval('));
  assert.ok(!source.includes('.innerHTML ='));
