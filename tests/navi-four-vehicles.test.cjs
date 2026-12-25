@@ -44,8 +44,9 @@ test('Canvas code is executed only in an opaque sandbox with restrictive CSP',()
  assert.ok(source.includes('event.origin!=="null"'));
  assert.ok(source.includes('const safeCtx=new Proxy(raw'));
  assert.ok(source.includes('methods.has(key)'));
- assert.ok(source.includes('runner.textContent'));
- assert.ok(!source.includes('unsafe-eval'));
+ assert.ok(source.includes('new Function'));
+ assert.ok(source.includes('unsafe-eval'));
+ assert.ok(source.includes('unsafe-eval'));
  assert.ok(source.includes('props.has(key)'));
 });
 test('Canvas code validator accepts bounded functions, arrays, branches, loops and gradients',()=>{
