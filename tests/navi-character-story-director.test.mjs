@@ -272,12 +272,12 @@ test('automatic NAVI story scenes never show the manual whiteboard, and restore 
 
 test('street scenes include recognizable urban architecture and a sidewalk instead of only asphalt',()=>{
  const d=loadDirector(),scene={assetChanges:[]};d.renderArtwork({base:'street',description:'کوچه مسکونی',assets:[]},scene);
- const streetSource=directorSource.slice(directorSource.indexOf('function backdrop'),directorSource.indexOf('function drawVehicle'));
+ const streetSource=directorSource.slice(directorSource.indexOf('function backdrop'),directorSource.indexOf('function renderArtwork'));
  assert.match(streetSource,/const alley=\/کوچه\|alley\|lane\/i\.test\(description\)/);
  assert.match(streetSource,/round\(c,0,424,800,32,0,'#c7b9a2'\)/);
  assert.match(streetSource,/round\(c,q\.x,top,q\.w,q\.h/);
 });
 test('street vehicles are grounded on the road plane even when NAVI supplies floating y coordinates',()=>{
- const d=loadDirector(),p=sample();p.environment.base='street';p.environment.assets=[{id:'car-a',type:'car',x:80,y:90,w:300,h:160},{id:'car-b',type:'suv-car',x:420,y:120,w:280,h:150}];
+ const d=loadDirector(),p=sample();p.environment.base='street';p.environment.assets=[{id:'car-a',type:'car',x:80,y:90,w:300,h:160},{id:'car-b',type:'suv-car',x:420,y:120,w:280,h:150}];p.cast[0].vehicleType='car';p.cast[0].profile='left';p.scenes.forEach(s=>{s.actors[0]={index:0,pose:'drive',interactionAssetId:'car-a'};s.assetChanges=[];});
  const a=d.validatePlan(p).environment.assets;assert.equal(a[0].y+160*.82,520);assert.equal(a[1].y+150*.82,520);
 });
