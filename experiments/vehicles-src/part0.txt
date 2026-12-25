@@ -64,7 +64,7 @@
 
   <div class="panel navi-request">
     <h2>درخواست طراحی از NAVI</h2>
-    <p class="request-help">درخواستت را بنویس؛ NAVI کد واقعی چهار وسیله را می‌بیند؛ دستورهای پشتیبانی‌شده را روی پیش‌نمایش اجرا می‌کند.</p>
+    <p class="request-help">درخواستت را بنویس؛ NAVI کد واقعی چهار وسیله را می‌بیند و می‌تواند پس‌زمینه را هم به شهر، روستا، کوچه، جنگل یا مزرعه تغییر دهد.</p>
     <textarea id="naviDesignRequest" maxlength="3000" placeholder="مثلاً: راننده داخل کابین خودرو واضح دیده شود، دست‌ها روی فرمان قرار بگیرند و حرکت خودرو طبیعی‌تر باشد..."></textarea>
     <div class="request-actions">
       <button id="designWithNaviBtn" type="button">✦ طراحی و اجرای NAVI</button>
