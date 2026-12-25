@@ -5,6 +5,7 @@ on:
     paths:
       - 'navi-first-frame-lab.html'
       - 'experiments/vehicles-src/**'
+      - 'experiments/navi-four-vehicles.html'
       - 'tests/navi-four-vehicles.test.cjs'
       - 'navi-direct-timeline.js'
       - 'video-studio.js'
@@ -30,5 +31,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/navi-first-frame-lab.test.cjs tests/navi-first-frame-lab.auto-video.cjs
+      - run: node --test tests/navi-first-frame-lab.test.cjs tests/navi-first-frame-lab.auto-video.cjs tests/navi-four-vehicles.test.cjs
       - run: node tests/navi-first-frame-lab.browser.cjs
