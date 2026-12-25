@@ -41,8 +41,6 @@ async function main(){
     localStorage.setItem('nava_navi_session','vehicle-fixture-token');
     localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));
     window.vehicleRequests=[];
-   const maliciousCode='ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");';
-   await evaluate("(()=>{window.vehicleFixtureReply="+JSON.stringify(maliciousCode)+";document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
     const nativeFetch=window.fetch.bind(window);
     window.fetch=async(url,options)=>{
      if(String(url).includes('/navi-chat')){
@@ -68,7 +66,8 @@ async function main(){
   assert.ok(first.requests[0].body.message.includes('کد JavaScript مخصوص Canvas'));
   assert.ok(!first.requests[0].body.message.includes('vehicleBlueprint'));
   assert.ok(!first.requests[0].body.message.includes('vehicle-fixture-token'));
-  await evaluate(`(()=>{window.vehicleFixtureReply='ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()`);
+   const maliciousCode='ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");';
+   await evaluate("(()=>{window.vehicleFixtureReply="+JSON.stringify(maliciousCode)+";document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
   await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("دسترسی مرورگر")'));
   const after=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(563,486,1,1).data))()`);
   assert.deepEqual(after,[18,52,86,255],'rejected code must not replace the previous rendered scene');
