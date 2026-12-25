@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=12"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=13"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -243,4 +243,14 @@ test('NAVI scooter is reduced to scene scale and rider feet stand on the deck',(
  assert.match(directorSource,/const fit=\.82,cx=a\.x\+a\.w\*\.5,cy=a\.y\+a\.h\*\.5/);
  assert.match(directorSource,/floorY:deckY/);
  assert.match(stageSource,/Number\.isFinite\(storyRideRig\.floorY\)\?storyRideRig\.floorY/);
+});
+
+test('NAVI motorcycle front assembly has a headlamp, nose fairing, fork and mudguard',()=>{
+ assert.match(directorSource,/x\+w\*\.755,y\+h\*\.285/);
+ assert.match(directorSource,/x\+w\*\.72,y\+h\*\.30,x\+w\*\.815,y\+h\*\.68/);
+ assert.match(directorSource,/x\+w\*\.82,y\+h\*\.54,w\*\.10,h\*\.055/);
+});
+test('NAVI story riders extend both arms farther toward the real handlebar grip targets',()=>{
+ assert.match(stageSource,/storyRideRig\?\.76/);
+ assert.match(directorSource,/patch\.armTargets=\{left:\{x:gripX-spread,y:gripY\},right:\{x:gripX\+spread,y:gripY\}\}/);
 });
