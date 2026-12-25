@@ -111,7 +111,15 @@ test('composition scaling keeps vehicles at their fleet size and normalizes peop
   assert.ok(html.includes('characterStage.draw(t, dt, composition.human)'));
 });
 
-test('NAVI draws city, village, alley, forest and farm as detailed custom Canvas environments',()=>{\n  assert.ok(html.includes("'city','village'"),'city and village must be accepted environment categories');\n  assert.ok(html.includes('اگر موضوع شامل شهر، روستا، کوچه، جنگل یا مزرعه است، environment را حتماً custom انتخاب کن'),'the automatic story director must route the five requested environments through NAVI Canvas drawing');\n  for(const feature of ['بلوک‌های ساختمانی چندارتفاع','خانه‌های کوتاه و سقف شیروانی','گذر باریک با دیوارهای نزدیک','چند ردیف درخت با تنه و تاج‌های متمایز','زمین کشت‌شده با ردیف‌های محصول'])assert.ok(html.includes(feature),'missing environment-specific art direction: '+feature);\n  assert.ok(html.includes('عمق سه‌لایه پس‌زمینه/میان‌زمینه/پیش‌زمینه'),'custom environments must have coherent visual depth');\n  assert.ok(html.includes('از چند مستطیل یا دایره پراکنده به‌عنوان جایگزین محیط کامل استفاده نکن'),'NAVI must draw complete recognizable environments, not placeholder primitives');\n});\n\ntest('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
+test('NAVI draws city, village, alley, forest and farm as detailed custom Canvas environments',()=>{
+  assert.ok(html.includes("'city','village'"),'city and village must be accepted environment categories');
+  assert.ok(html.includes('اگر موضوع شامل شهر، روستا، کوچه، جنگل یا مزرعه است، environment را حتماً custom انتخاب کن'),'the automatic story director must route the five requested environments through NAVI Canvas drawing');
+  for(const feature of ['بلوک‌های ساختمانی چندارتفاع','خانه‌های کوتاه و سقف شیروانی','گذر باریک با دیوارهای نزدیک','چند ردیف درخت با تنه و تاج‌های متمایز','زمین کشت‌شده با ردیف‌های محصول'])assert.ok(html.includes(feature),'missing environment-specific art direction: '+feature);
+  assert.ok(html.includes('عمق سه‌لایه پس‌زمینه/میان‌زمینه/پیش‌زمینه'),'custom environments must have coherent visual depth');
+  assert.ok(html.includes('از چند مستطیل یا دایره پراکنده به‌عنوان جایگزین محیط کامل استفاده نکن'),'NAVI must draw complete recognizable environments, not placeholder primitives');
+});
+
+test('full-auto cooking stories have a dedicated visible kitchen environment preset',()=>{
   assert.ok(script.includes("'kitchen'"),'kitchen must be an allowed auto-story environment');
   assert.ok(script.includes("if(kind==='kitchen')"),'kitchen must have its own Canvas renderer');
   assert.ok(script.includes('از presetهای آماده'),'NAVI must retain generic preset selection guidance while allowing custom environments');
