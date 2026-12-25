@@ -224,6 +224,9 @@ function renderArtwork(env,scene){
  const vehicleTypes=new Set(['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train']);
  const drawFitted=(ctx,a,front)=>{if(a.type!=='scooter'){drawAsset(ctx,a,front);return;}const scale=.82,cx=a.x+a.w*.5,cy=a.y+a.h*.5;ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(-cx,-cy);drawAsset(ctx,a,front);ctx.restore();};
  for(const orig of env.assets){const a={...orig,state:changes.get(orig.id)||orig.state||''};
+  // The street backdrop owns the road plane. NAVI's generic `road` asset is only a
+  // rectangle primitive and must not be composited over the perspective asphalt.
+  if(env.base==='street'&&a.type==='road')continue;
   // Vehicle depth labels must never suppress the physical body. Always render the complete
   // vehicle silhouette, wheels and cabin on the background; then add only its real
   // foreground details (e.g. handlebars or front track) above the character.
@@ -282,7 +285,7 @@ async function askNavi(message,token){
 async function repair(raw,error,token){return askNavi(['خروجی قبلی JSON معتبر مطابق قرارداد داستان NAVI نبود. خطا: '+String(error?.message||error).slice(0,500),'فقط یک JSON کامل با schema='+SCHEMA+' برگردان. تمام فیلدهای الزامی، شناسه‌ها، ارجاع اشیا، تعداد شخصیت‌ها و صحنه‌ها را اصلاح کن. کد یا توضیح ننویس.','خروجی قبلی:\n'+String(raw||'').slice(0,10000)].join('\n\n'),token);}
 function resolveActor(spec,item,scene,plan,ids){
  const actor={x:finite(item.x)?item.x:spec.x,y:finite(item.y)?item.y:spec.y},patch={pose:item.pose,mood:item.mood||'focused',talking:false,speaking:false,speechText:'',vehicleType:spec.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:spec.vehicleType==='horse'?74:28,speed:item.pose==='run'?1.25:1,motionIntensity:1};
- if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.68:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;
+ if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.42:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;
   // Use the same seat/pedal rig as the supplied four-vehicle reference. The rig
   // is attached only to NAVI story actors, leaving manual characters untouched.
   if(item.pose==='ride'&&a&&['motorcycle','bicycle','scooter'].includes(a.type)){
@@ -304,7 +307,9 @@ function resolveActor(spec,item,scene,plan,ids){
   }
  }
  if(item.pose==='ride'&&spec.vehicleType==='horse'){const h=plan.cast.findIndex((v,i)=>i!==item.index&&v.type==='horse');if(h>=0){patch.mountId=ids[h];patch.mountOffsetX=0;patch.mountSeatOffset=74;actor.x=plan.cast[h].x;actor.y=plan.cast[h].y-40;}}
- const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;if(!animal(spec.type)&&speaker===item.index){patch.talking=true;patch.speechText=scene.dialogue;}
+ const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;// A speech bubble above a seated driver overlaps the windshield/roof and hides the car.
+ // Keep dialogue in the scene metadata/status bar, but never attach a bubble to a driver.
+ if(!animal(spec.type)&&speaker===item.index&&item.pose!=='drive'){patch.talking=true;patch.speechText=scene.dialogue;}
  const storyVehicleRider=!!patch.character?.storyRideRig;
  // The rendered car's nose/forward travel direction is right; keep the driver's face oriented to it.
  const storyCarDriver=item.pose==='drive'&&!!item.interactionAssetId&&['car','suv-car','truck','bus'].includes(plan.environment.assets.find(v=>v.id===item.interactionAssetId)?.type);
