@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=13"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=14"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -253,4 +253,18 @@ test('NAVI motorcycle front assembly has a headlamp, nose fairing, fork and mudg
 test('NAVI story riders extend both arms farther toward the real handlebar grip targets',()=>{
  assert.match(stageSource,/storyRideRig\?\.76/);
  assert.match(directorSource,/patch\.armTargets=\{left:\{x:gripX-spread,y:gripY\},right:\{x:gripX\+spread,y:gripY\}\}/);
+});
+
+
+test('NAVI motorcycle handlebar is forward-aligned with the fork and both rider hands target its grips',()=>{
+ assert.match(directorSource,/line\(c,x\+w\*\.62,y\+h\*\.18,x\+w\*\.86,y\+h\*\.18,'#111827',8\)/);
+ assert.match(directorSource,/else if\(asset\.type==='motorcycle'\)\{cx=x\+w\*\.74;cy=y\+h\*\.18;spread=w\*\.09;\}/);
+ assert.match(directorSource,/a\.type==='motorcycle'\?\.74/);
+ assert.match(directorSource,/a\.type==='motorcycle'\?\.09/);
+});
+
+test('automatic NAVI story scenes never show the manual whiteboard, and restore it after failed generation',()=>{
+ assert.match(directorSource,/boardVisible:false,boardText:''/);
+ assert.match(directorSource,/setBoardVisible\('off'\);state\.boardText=''/);
+ assert.match(directorSource,/setBoardVisible\(original\.boardVisible\?'on':'off'\)/);
 });
