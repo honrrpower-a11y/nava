@@ -111,11 +111,17 @@ function backdrop(c,base,description=''){
  if(['kitchen','workshop','clinic','classroom','studio','home'].includes(base)){c.fillStyle=base==='workshop'?'#64748b':'#f1e7d7';c.fillRect(0,0,800,430);c.fillStyle=base==='workshop'?'#475569':'#d6c6b0';c.fillRect(0,430,800,170);line(c,0,430,800,430,'rgba(71,85,105,.45)',3);
   if(base==='kitchen'){for(let x=55;x<740;x+=170)round(c,x,65,145,145,7,'#c7a77e','#8b6b4c');round(c,35,330,730,28,5,'#8b6545','#5f4633');round(c,45,358,710,72,5,'#b68b61','#76553b');}
   if(base==='classroom')round(c,250,70,420,210,8,'#285d59','#164e48');if(base==='clinic')round(c,75,80,170,145,10,'#e0f2fe','#94a3b8');if(base==='studio'){oval(c,120,105,42,42,'#f8fafc');oval(c,680,105,42,42,'#f8fafc');}
- }else{c.fillStyle=p[2];c.fillRect(0,455,800,145);if(base==='street'){
+ }else{if(base!=='street'){c.fillStyle=p[2];c.fillRect(0,455,800,145);}if(base==='street'){
    const alley=/کوچه|alley|lane/i.test(description);
    const blocks=alley?[{x:0,w:210,h:265,c:'#c79d79'},{x:215,w:180,h:225,c:'#b98b70'},{x:600,w:200,h:285,c:'#c7a17e'}]:[{x:0,w:155,h:205,c:'#d6b18b'},{x:160,w:175,h:255,c:'#b7c4c7'},{x:340,w:145,h:190,c:'#d7c19c'},{x:490,w:155,h:245,c:'#b9a2a0'},{x:650,w:150,h:210,c:'#d2b58e'}];
    for(let bi=0;bi<blocks.length;bi++){const q=blocks[bi],top=430-q.h;round(c,q.x,top,q.w,q.h,3,q.c,'#806b5b');round(c,q.x+q.w*.08,top+q.h*.08,q.w*.84,q.h*.09,2,'#8b735f');const cols=Math.max(2,Math.floor(q.w/48)),rows=Math.max(2,Math.floor(q.h/72));for(let ry=0;ry<rows;ry++)for(let rx=0;rx<cols;rx++){const wx=q.x+q.w*(.14+rx*.72/Math.max(1,cols-1)),wy=top+q.h*(.25+ry*.48/Math.max(1,rows-1));round(c,wx-10,wy-13,20,26,2,alley?'#9ed0df':'#a9d8e8','#806b5b');}if(!alley&&bi%2===0)round(c,q.x+q.w*.34,top+q.h*.72,q.w*.32,q.h*.28,2,'#805b3c','#5b3b27');}
-   round(c,0,424,800,32,0,'#c7b9a2');line(c,0,424,800,424,'#f4ead8',5);round(c,0,455,800,145,0,'#414b55');for(let x=25;x<800;x+=145)round(c,x,525,78,7,2,'#fef3c7');
+   // A real perspective street: asphalt narrows toward the vanishing point,
+   // with raised sidewalks and curb edges instead of a colored rectangle inside a road.
+   c.fillStyle='#c9bba5';c.beginPath();c.moveTo(0,430);c.lineTo(800,430);c.lineTo(800,600);c.lineTo(0,600);c.closePath();c.fill();
+   c.fillStyle='#414b55';c.beginPath();c.moveTo(310,430);c.lineTo(490,430);c.lineTo(760,600);c.lineTo(40,600);c.closePath();c.fill();
+   line(c,310,430,40,600,'#e7d8bd',7);line(c,490,430,760,600,'#e7d8bd',7);
+   line(c,318,438,53,600,'#a89a85',2);line(c,482,438,747,600,'#a89a85',2);
+   for(let i=0;i<5;i++){const y=465+i*29,half=5+i*3,len=10+i*7;c.beginPath();c.moveTo(400-len,y);c.lineTo(400+len,y);c.lineTo(400+half+len,y+Math.max(7,10+i*2));c.lineTo(400-half-len,y+Math.max(7,10+i*2));c.closePath();c.fillStyle='#fef3c7';c.fill();}
    if(!alley){for(const x of [105,710]){line(c,x,425,x,295,'#475569',7);line(c,x,295,x+24,295,'#475569',5);oval(c,x+24,295,9,7,'#fde68a');}for(const x of [385,560]){round(c,x,388,14,34,4,'#795548');oval(c,x+7,375,29,24,'#4f8a58');}}
   }
   if(['park','forest','meadow','farm'].includes(base)){oval(c,120,420,100,36,'#4f8a4c');oval(c,690,430,125,42,'#477d45');for(const x of [80,160,650,730]){line(c,x,410,x,260,'#6b4b32',16);oval(c,x,245,65,62,'#3f7c4c');}}
@@ -276,7 +282,7 @@ async function askNavi(message,token){
 async function repair(raw,error,token){return askNavi(['خروجی قبلی JSON معتبر مطابق قرارداد داستان NAVI نبود. خطا: '+String(error?.message||error).slice(0,500),'فقط یک JSON کامل با schema='+SCHEMA+' برگردان. تمام فیلدهای الزامی، شناسه‌ها، ارجاع اشیا، تعداد شخصیت‌ها و صحنه‌ها را اصلاح کن. کد یا توضیح ننویس.','خروجی قبلی:\n'+String(raw||'').slice(0,10000)].join('\n\n'),token);}
 function resolveActor(spec,item,scene,plan,ids){
  const actor={x:finite(item.x)?item.x:spec.x,y:finite(item.y)?item.y:spec.y},patch={pose:item.pose,mood:item.mood||'focused',talking:false,speaking:false,speechText:'',vehicleType:spec.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:spec.vehicleType==='horse'?74:28,speed:item.pose==='run'?1.25:1,motionIntensity:1};
- if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;
+ if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.68:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;
   // Use the same seat/pedal rig as the supplied four-vehicle reference. The rig
   // is attached only to NAVI story actors, leaving manual characters untouched.
   if(item.pose==='ride'&&a&&['motorcycle','bicycle','scooter'].includes(a.type)){
