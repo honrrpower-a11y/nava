@@ -226,7 +226,7 @@ test('story motorcycle and bicycle riders anchor the pelvis to the reference sad
   assert.match(stageSource,/vehicleRide&&!storyRideRig/);
   assert.match(stageSource,/jointAngle=baseAngle-Math\.acos\(cosA\)/);
   assert.match(directorSource,/seatX=x\+w\*\.5-18\*unit,seatY=ground-56\*unit/);
-  assert.match(directorSource,/profile:storyVehicleRider\?'right'/);
+  assert.match(directorSource,/const storyFacing=storyVehicleRider\|\|storyCarDriver\?'right'/);
 });
 
 
