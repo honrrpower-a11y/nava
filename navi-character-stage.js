@@ -191,6 +191,7 @@
    const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide?Math.sin(ridePhase*(a.vehicleType==='horse'?2:1))*((a.vehicleType==='horse'?3.2:1.6)*(a.motionIntensity||1)):(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5));
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
+   const storyRideRig=a.character&&a.character.storyRideRig;
    const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
    const lying=a.pose==='lie'||a.pose==='sleep';
    if(lying){
@@ -208,6 +209,7 @@
    }
    const hip=seated?floor-(groundSeat?12:32)*h-(vehicleRide?bob:0):floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
+   const storyRideLegs=!!(storyRideRig&&a.pose==='ride'&&profile&&['motorcycle','bicycle'].includes(storyRideRig.type));
    // A profile character must read as side-on through the torso and shoulders too,
    // not merely show a profile face on a front-facing body.
    const torsoWidth=profile?body*.68:body,torsoCenter=x+(profile?dir*body*.10:0),shoulderOffset=profile?torsoWidth*.18:body*.42;
@@ -219,7 +221,21 @@
     const hx=profile?x+dir*side*3*w:x+side*7*w;
     let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=hx-sw*.55,footY=floor-4-lift;
     if(seated){
-     if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
+     if(storyRideLegs){
+      const unit=Number(storyRideRig.unitScale)||1,groundY=storyRideRig.y+storyRideRig.h*.98;
+      let targetX,targetY;
+      if(storyRideRig.type==='bicycle'){
+       const pedal=t*7.5*(a.speed||1)+(a.phase||0)+(side===-1?Math.PI:0),radius=12*unit,crankX=storyRideRig.x+storyRideRig.w*.5-4*unit,crankY=groundY-26*unit;
+       targetX=crankX+Math.cos(pedal)*radius;targetY=crankY+Math.sin(pedal)*radius;
+      }else{
+       targetX=storyRideRig.x+storyRideRig.w*.5-6*unit+side*2*unit;targetY=groundY-24*unit+side*1.5*unit;
+      }
+      const dx=targetX-hx,dy=targetY-hip,rawD=Math.hypot(dx,dy)||.0001,upper=27*unit,lower=26*unit;
+      const reach=Math.max(Math.abs(upper-lower)+.001,Math.min(rawD,(upper+lower)*.995)),baseAngle=Math.atan2(dy,dx);
+      const cosA=Math.max(-1,Math.min(1,(upper*upper+reach*reach-lower*lower)/(2*upper*reach))),jointAngle=baseAngle+Math.acos(cosA);
+      kneeX=hx+Math.cos(jointAngle)*upper;kneeY=hip+Math.sin(jointAngle)*upper;footX=targetX;footY=targetY;
+     }
+     else if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
      else if(groundSeat){kneeX=x+side*24*h;kneeY=hip-3*h;footX=x-side*5*w;}
      else if(profile&&a.pose==='ride'&&a.vehicleType==='bicycle'){
       // Pedal cycle: opposite legs stay half a turn apart and feet remain on the pedals.
@@ -244,7 +260,7 @@
      else if(profile&&a.pose==='ride'){kneeX=hx+dir*16*h;kneeY=hip+28*h;footX=kneeX+dir*7*h;footY=floor-4;}
      else if(profile){kneeX=hx+dir*30*h;kneeY=hip+3*h;footX=kneeX+dir*3*h;}
      else{kneeX=hx+side*13*h;kneeY=hip+9*h;footX=kneeX;}
-     if(!(profile&&seated&&a.pose==='ride'&&a.vehicleType==='bicycle')&&!(profile&&seated&&a.pose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')))footY=floor-4;
+     if(!storyRideLegs&&!(profile&&seated&&a.pose==='ride'&&a.vehicleType==='bicycle')&&!(profile&&seated&&a.pose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')))footY=floor-4;
     }
     ctx.beginPath();ctx.moveTo(hx,hip);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
     ctx.fillStyle='#172033';rounded(footX-7,footY-3,19*w,9*w,4,'#172033');
