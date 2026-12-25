@@ -291,7 +291,12 @@ test('car drivers face forward even when NAVI supplies a reversed character prof
  p.environment.base='street';p.environment.assets=[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}];
  p.cast[0].vehicleType='car';p.cast[0].profile='left';
  const actor=d.resolveActor(p.cast[0],{index:0,pose:'drive',interactionAssetId:'car-1'},p.scenes[0],p,['actor-1']);
- assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');
+ assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');assert.equal(actor.state.scale,.68,'driver must be scaled to remain inside the car cabin');
+});
+test('street backdrop uses a perspective road polygon instead of nested full-width rectangles',()=>{
+ const {director,contexts}=loadDirectorWithTrace();
+ director.renderArtwork({base:'street',description:'خیابان شهری',assets:[]},{assetChanges:[]});
+ assert.equal(contexts[0].fillRect,1,'only the full-canvas sky/ground gradient should use fillRect');
 });
 test('street vehicles are grounded on the road plane even when NAVI supplies floating y coordinates',()=>{
  const d=loadDirector(),p=sample();p.environment.base='street';p.environment.assets=[{id:'car-a',type:'car',x:80,y:90,w:300,h:160},{id:'car-b',type:'suv-car',x:420,y:120,w:280,h:150}];p.cast[0].vehicleType='car';p.cast[0].profile='left';p.scenes.forEach(s=>{s.actors[0]={index:0,pose:'drive',interactionAssetId:'car-a'};s.assetChanges=[];});
