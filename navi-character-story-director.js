@@ -307,9 +307,9 @@ function resolveActor(spec,item,scene,plan,ids){
   }
  }
  if(item.pose==='ride'&&spec.vehicleType==='horse'){const h=plan.cast.findIndex((v,i)=>i!==item.index&&v.type==='horse');if(h>=0){patch.mountId=ids[h];patch.mountOffsetX=0;patch.mountSeatOffset=74;actor.x=plan.cast[h].x;actor.y=plan.cast[h].y-40;}}
- const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;// A speech bubble above a seated driver overlaps the windshield/roof and hides the car.
- // Keep dialogue in the scene metadata/status bar, but never attach a bubble to a driver.
- if(!animal(spec.type)&&speaker===item.index&&item.pose!=='drive'){patch.talking=true;patch.speechText=scene.dialogue;}
+ const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;
+ // Keep the speaker bubble for every human pose; the stage renderer places vehicle bubbles above the car silhouette.
+ if(!animal(spec.type)&&speaker===item.index){patch.talking=true;patch.speechText=scene.dialogue;}
  const storyVehicleRider=!!patch.character?.storyRideRig;
  // The rendered car's nose/forward travel direction is right; keep the driver's face oriented to it.
  const storyCarDriver=item.pose==='drive'&&!!item.interactionAssetId&&['car','suv-car','truck','bus'].includes(plan.environment.assets.find(v=>v.id===item.interactionAssetId)?.type);
