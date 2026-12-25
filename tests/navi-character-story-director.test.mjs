@@ -153,7 +153,7 @@ test('car foreground draws a transparent cockpit window and opaque door that fra
 });
 
 
-test('NAVI story vehicle foreground conceals the driver's lower body while retaining an animated wheel layer',()=>{
+test("NAVI story vehicle foreground conceals the driver lower body while retaining an animated wheel layer",()=>{
   const d=loadDirector(),p=sample();
   p.environment.assets=[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}];
   const art=d.renderArtwork(p.environment,p.scenes[0]);
