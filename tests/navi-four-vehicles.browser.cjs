@@ -78,6 +78,10 @@ async function main(){
   assert.ok(first.requests[0].body.message.includes('خروجی فقط کد اجرایی JavaScript'));
   assert.ok(first.requests[0].body.message.includes('function drawMoto('),'motorcycle manual renderer must be supplied to NAVI');
   assert.ok(first.requests[0].body.message.includes('function drawBike('),'bicycle manual renderer must be supplied to NAVI');
+  assert.ok(first.requests[0].body.message.includes('function drawHumanHead('),'the full default human-head renderer must be supplied');
+  assert.ok(first.requests[0].body.message.includes('function drawTaperedLimb('),'the rider body and limbs must be supplied');
+  assert.ok(first.requests[0].body.message.includes('دوچرخه‌سوار کامل و کاملاً قابل‌مشاهده'),'the bike request must explicitly require a visible rider');
+  assert.ok(first.requests[0].body.message.includes('دو بازو که هر دو به فرمان می‌رسند'),'the rider must have both arms connected to the handlebars');
   assert.ok(first.requests[0].body.message.includes('حلقه‌های for'));
   assert.ok(!first.requests[0].body.message.includes('unsafe-eval'));
   assert.ok(first.requests[1].body.message.includes('علت دقیق خطا'),'repair request must include the validator error');
