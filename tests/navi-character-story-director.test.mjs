@@ -280,6 +280,7 @@ test('street scenes include recognizable urban architecture and a sidewalk inste
 test('houses are grounded on the sidewalk or outdoor ground plane even when NAVI supplies floating y coordinates',()=>{
  const d=loadDirector(),p=sample();
  p.environment.base='street';p.environment.assets=[{id:'house-a',type:'house',x:30,y:55,w:180,h:210},{id:'house-b',type:'house',x:540,y:120,w:200,h:240}];
+ p.scenes.forEach(scene=>{scene.actors[0]={index:0,pose:'stand'};scene.assetChanges=[];});
  const street=d.validatePlan(p).environment.assets;
  assert.equal(street[0].y+street[0].h,424);assert.equal(street[1].y+street[1].h,424);
  p.environment.base='park';p.environment.assets[0].y=30;
