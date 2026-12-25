@@ -106,16 +106,27 @@ function getToken(){const token=stored("nava_navi_session");const rawExpiry=Numb
 function extractNaviCanvasCode(reply){
 if(typeof reply!=="string")throw new Error("پاسخ NAVI متن کد Canvas نبود.");
 let source=reply.replace(/^\uFEFF/,"").trim();
-const blocks=[...source.matchAll(/\x60{3}([^\r\n]*)\r?\n([\s\S]*?)\x60{3}/g)];
+const unwrapJson=value=>{
+try{
+const parsed=JSON.parse(value);
+if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
+const code=parsed.code||parsed.canvasCode||parsed.javascript||parsed.js;
+if(typeof code==="string"&&/(?:\bctx\s*\.|\bfunction\s+[A-Za-z_$]|\b(?:const|let|var)\s+[A-Za-z_$])/.test(code))return code.trim();
+}
+}catch(_){}
+return value;
+};
+source=unwrapJson(source);
+const blocks=[...source.matchAll(/\x60{3}([^\r\n]*)\r?\n([\s\S]*?)(?:\r?\n\x60{3}|$)/g)];
 if(blocks.length){
 const score=block=>{const code=block[2];return (code.match(/\bctx\s*\.|\bfunction\s+[A-Za-z_$]|\b(?:const|let|var)\s+[A-Za-z_$]/g)||[]).length*12+(code.match(/[{}();]/g)||[]).length;};
 source=blocks.sort((a,b)=>score(b)-score(a))[0][2].trim();
 }else{
+source=source.replace(/^\x60{3}[^\r\n]*\r?\n?/,"").replace(/\r?\n?\x60{3}$/,"").trim();
 source=source.replace(/^(?:(?:javascript|js|canvas(?:\s*2d)?)\s*|کد\s*(?:canvas)?\s*[:：]\s*)/i,"");
-const lines=source.split(/\r?\n/);
-const firstCode=lines.findIndex(line=>/^\s*(?:(?:const|let|var|function)\s+[A-Za-z_$]|ctx\s*\.|Math\.|(?:if|for)\s*\(|\/\/|\/\*)/.test(line));
-if(firstCode>0&&lines.slice(0,firstCode).every(line=>!/[;{}]/.test(line)))source=lines.slice(firstCode).join("\n").trim();
 }
+const codeStart=source.search(/(?:\b(?:const|let|var|function)\s+[A-Za-z_$][\w$]*|\bctx\s*\.|\bMath\s*\.\s*[A-Za-z_$]+|\b(?:if|for)\s*\()/);
+if(codeStart>0&&source.slice(0,codeStart).length<4000)source=source.slice(codeStart).trim();
 source=source.replace(/^\s*(?:javascript|js|canvas(?:\s*2d)?)\s*\r?\n/i,"").trim();
 const explanation=source.search(/\r?\n\s*(?:توضیح|Explanation|Here is the code|این کد)(?:\s|:|：)/i);
 if(explanation>=0)source=source.slice(0,explanation).trim();
@@ -144,7 +155,7 @@ return tokens;
 function validateNaviCanvasCode(code){
 if(typeof code!=="string")throw new Error("NAVI باید کد JavaScript مخصوص Canvas برگرداند.");
 const source=extractNaviCanvasCode(code);
-if(source.length<40||source.length>32000)throw new Error("حجم کد Canvas خارج از محدوده مجاز است.");
+if(source.length<40||source.length>40000)throw new Error("حجم کد Canvas خارج از محدوده مجاز است.");
 if(source[0]==="{"||source[0]==="[")throw new Error("پاسخ NAVI باید کد مستقیم Canvas باشد، نه JSON یا فهرست داده.");
 const tokens=tokenizeNaviCanvasCode(source),values=tokens.map(t=>t.value);
 if(tokens.length<20||tokens.length>10000)throw new Error("تعداد اجزای کد Canvas معتبر نیست.");
@@ -320,20 +331,33 @@ const message=[
 "اگر انسان/حیوان در درخواست یا کنش صحنه لازم است، سر، گردن، تنه، لگن، دست‌ها و پاهای متناسب و قابل تشخیص بساز؛ لباس، مو، چهره و اندام‌ها تفکیک شوند. شخصیت را در مقیاس درست و جای فیزیکی صحیح قرار بده: راننده داخل کابین و پشت شیشه؛ موتورسوار روی زین با دست روی فرمان و پا روی جای پا؛ دوچرخه‌سوار روی زین با پا روی پدال؛ اسب‌سوار روی زین. بدن نباید اجزای کلیدی وسیله یا محیط را بپوشاند.",
 "حرکت از نظر فیزیکی قابل فهم و مستقل باشد: چرخ/زنجیر/ملخ/پارو یا اندام متناسب حرکت کند؛ بدن و سر با حرکت وسیله واکنش طبیعی داشته باشند؛ آب، برگ، دود، ابر یا چراغ فقط در صورت تناسب حرکت کنند. برای حرکت نرم فقط از time و Math.sin/cos و محاسبات عددی استفاده کن. اجزای متصل باید در مختصات هماهنگ بمانند و از هم جدا یا شناور نشوند.",
 "نور و رنگ را با درخواست هماهنگ کن؛ روز/شب، سایه تماس، پرسپکتیو، هم‌پوشانی صحیح و عمق را رعایت کن. نوشته تزئینی یا برچسب بی‌درخواست اضافه نکن.",
-"فقط متدهای ctx.beginPath,closePath,moveTo,lineTo,bezierCurveTo,quadraticCurveTo,arc,ellipse,rect,roundRect,fill,stroke,fillRect,strokeRect,clearRect,save,restore,translate,rotate,scale,setTransform,resetTransform,setLineDash,fillText,strokeText,clip,transform,createLinearGradient,createRadialGradient و ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,miterLimit,font,textAlign,textBaseline,shadowColor,shadowBlur,shadowOffsetX,shadowOffsetY,globalCompositeOperation,lineDashOffset مجازند. گرادیان فقط با addColorStop روی خروجی گرادیان مجاز است. از Math.sin,cos,tan,atan2,sqrt,abs,min,max,hypot,pow,round,floor,ceil,PI,E استفاده کن. برای اجزای تکرارشونده مانند چرخ‌ها، پنجره‌ها، تنه و تاج درختان، سنگ‌ها و چراغ‌ها از آرایه مختصات و حلقه for محدود استفاده کن؛ برای چرخ، درخت، ابر و قطعات وسیله تابع کمکی مستقل بساز. برای هر نوع خودرو، تمام هندسه را خودت و مستقل با مسیرهای Canvas طراحی کن؛ هیچ شکل آماده یا تابع اختصاصی خودرو در اختیار نداری. ابتدا نقاط اتصال دو محور، طول کاپوت، محفظه موتور، کابین، صندوق، کف بدنه و قوس گلگیرها را تعیین کن؛ سپس هر قطعه را با مسیرهای جداگانه و مختصات هماهنگ رسم کن. چرخ‌ها، شیشه‌ها، چراغ‌ها، سپرها و راننده باید اجزای مستقل و متناسب باشند. خودرو را به یک فرم عمومی و تکراری تبدیل نکن؛ مدل، زاویه دید و جزئیات را از درخواست کاربر استخراج کن. هر محیط حداقل سه لایه عمق و عناصر شاخص خودش را داشته باشد. حداقل ۳۰ فرمان رسم بنویس؛ کد حداکثر ۳۲۰۰۰ نویسه و ۸۰۰ فراخوانی مستقیم Canvas داشته باشد. برای رنگ‌آمیزی از createLinearGradient/createRadialGradient و addColorStop مجاز استفاده کن.",
+"فقط متدهای ctx.beginPath,closePath,moveTo,lineTo,bezierCurveTo,quadraticCurveTo,arc,ellipse,rect,roundRect,fill,stroke,fillRect,strokeRect,clearRect,save,restore,translate,rotate,scale,setTransform,resetTransform,setLineDash,fillText,strokeText,clip,transform,createLinearGradient,createRadialGradient و ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,miterLimit,font,textAlign,textBaseline,shadowColor,shadowBlur,shadowOffsetX,shadowOffsetY,globalCompositeOperation,lineDashOffset مجازند. گرادیان فقط با addColorStop روی خروجی گرادیان مجاز است. از Math.sin,cos,tan,atan2,sqrt,abs,min,max,hypot,pow,round,floor,ceil,PI,E استفاده کن. برای اجزای تکرارشونده مانند چرخ‌ها، پنجره‌ها، تنه و تاج درختان، سنگ‌ها و چراغ‌ها از آرایه مختصات و حلقه for محدود استفاده کن؛ برای چرخ، درخت، ابر و قطعات وسیله تابع کمکی مستقل بساز. برای هر نوع خودرو، تمام هندسه را خودت و مستقل با مسیرهای Canvas طراحی کن؛ هیچ شکل آماده یا تابع اختصاصی خودرو در اختیار نداری. ابتدا نقاط اتصال دو محور، طول کاپوت، محفظه موتور، کابین، صندوق، کف بدنه و قوس گلگیرها را تعیین کن؛ سپس هر قطعه را با مسیرهای جداگانه و مختصات هماهنگ رسم کن. چرخ‌ها، شیشه‌ها، چراغ‌ها، سپرها و راننده باید اجزای مستقل و متناسب باشند. خودرو را به یک فرم عمومی و تکراری تبدیل نکن؛ مدل، زاویه دید و جزئیات را از درخواست کاربر استخراج کن. هر محیط حداقل سه لایه عمق و عناصر شاخص خودش را داشته باشد. حداقل ۳۰ فرمان رسم بنویس؛ کد حداکثر ۴۰۰۰۰ نویسه و ۸۰۰ فراخوانی مستقیم Canvas داشته باشد. برای رنگ‌آمیزی از createLinearGradient/createRadialGradient و addColorStop مجاز استفاده کن.",
 "امنیت: هیچ دسترسی به DOM، window، document، شبکه، ذخیره‌سازی، فایل یا API مرورگر نداشته باش. while، بازگشت تابع، حلقه بدون حد ثابت، دسترسی به ویژگی دلخواه، دسترسی مرورگر و هر دستور خارج از فهرست امن ممنوع است. فقط for محدود، تابع کمکی غیر بازگشتی، شرط، آرایه و اندیس عددی/متغیر مجازند. کد حداکثر ۳۲۰۰۰ نویسه باشد. زمان و رنگ‌های فعلی را در صورت تناسب حفظ کن.",
 "وضعیت فعلی: حالت="+current.mode+"؛ شب="+(current.night?"بله":"خیر")+"؛ رنگ وسیله="+current.vehicleColor+"؛ رنگ لباس="+current.clothingColor+"؛ سرعت="+current.speed,
 "درخواست اصلی کاربر: "+request,
 vehicleReference?"کد مرجع زیر عیناً از رندر دستی همین صفحه گرفته شده است. آن را مرجع هندسه و تناسبات قرار بده و ساختار واقعی آن را در طراحی بازسازی کن؛ ارجاع‌های state را به ثابت‌ها و متغیرهای محلی تبدیل کن و تمام helperهای لازم را خودت پیش از استفاده تعریف کن. برای موتور، باک، زین، فرمان، دو چرخ و وضعیت سوار را حفظ کن؛ برای دوچرخه، قاب مثلثی، دو چرخ باریک، طبق و پدال، زین، فرمان و پاهای روی پدال را حفظ کن. خروجی همچنان باید کد مستقل و امن Canvas باشد.\\n\\n"+vehicleReference:""
 ].join("\n");
-if(message.length>16000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
+const bikeMessage=[
+"درخواست مربوط به دوچرخه است. حتماً یک دوچرخه‌سوار کامل و کاملاً قابل‌مشاهده همراه دوچرخه رسم کن؛ دوچرخه خالی یا بدون انسان خروجی مردود است.",
+"کد مرجع زیر از تابع واقعی drawBike و helperهای رندر پیش‌فرض همین صفحه گرفته شده است. این کد را مرجع مستقیم هندسه، ژست و تناسبات قرار بده؛ نه اینکه فقط از توضیح متنی الهام بگیری. کد مرجع را عیناً اجرا نکن؛ آن را به کد مستقل Canvas با ctx,time,width,height,Math تبدیل کن و همه helperهای لازم را قبل از استفاده تعریف کن.",
+"سوار باید در نگاه اول دیده شود: سر و کلاه ایمنی کامل، گردن، تنه با لباس رنگی، دو بازو که هر دو به فرمان می‌رسند، لگن دقیقاً روی زین، دو ران و ساق جداگانه، هر دو کفش روی دو پدال. صورت/کلاه نباید پشت تنه یا قاب دوچرخه پنهان شود. ارتفاع سوار از بالای کلاه تا زین حداقل ۲٫۴ برابر قطر چرخ باشد؛ سر حدود ۰٫۶ قطر چرخ، تنه واضح و بزرگ‌تر از لوله‌های قاب باشد. سوار را بعد از قاب و اجزای دوچرخه در لایه جلو رسم کن، اما پاها و زانوها باید با قاب و پدال هم‌پوشانی طبیعی داشته باشند.",
+"چیدمان پیش‌فرض را حفظ کن: دو چرخ باریک هم‌اندازه، قاب مثلثی، دوچرخه‌زنجیر/طبق، رکاب‌های مخالف، زین، لوله زین، فرمان و دستگیره. لگن روی زین؛ دو پا به رکاب‌های مخالف؛ دست‌ها روی فرمان. چرخ‌ها و رکاب‌ها با time حرکت کنند و مفاصل پا همراه رکاب جابه‌جا شوند. بدن، دست‌ها و پاها را با شکل‌های مستقل Canvas بساز، نه یک آدمک دایره‌ای یا خطی.",
+"کل صحنه 960×540 باشد؛ محیط کامل و سایه تماس بساز. دوچرخه و سوار در مرکز و به‌اندازه کافی بزرگ باشند؛ سر، دست‌ها، چرخ‌ها و کفش‌ها از قاب بیرون نروند. نمای جانبی خوانا انتخاب کن و از پوشاندن سوار با تنه دوچرخه جلوگیری کن.",
+"خروجی فقط JavaScript مستقیم Canvas باشد، نه JSON، آرایه داده، blueprint، توضیح یا چند گزینه. اگر از Markdown code fence استفاده می‌کنی فقط یک بلوک javascript داشته باش. کد حداکثر ۲۴۰۰۰ نویسه و ۶۰۰۰ توکن باشد؛ حداقل ۳۰ فرمان Canvas. فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas. از تابع‌های کمکی نام‌دار، const/let، آرایه، if/else و for با سقف ثابت حداکثر ۴۰ استفاده کن؛ حداکثر دو حلقه تو در تو. هیچ state، DOM، window، document، شبکه، storage، JSON، new، eval، کلاس، while، تابع پیکانی یا recursion در کد نهایی نباشد.",
+"وضعیت صحنه: شب="+(current.night?"بله":"خیر")+"؛ رنگ دوچرخه="+current.vehicleColor+"؛ رنگ لباس="+current.clothingColor+"؛ سرعت="+current.speed,
+"درخواست کاربر: "+request,
+"کد مرجع واقعی رندر پیش‌فرض دوچرخه و سوار (شامل helperهای IK، اندام، سر، چرخ و خود دوچرخه):",
+vehicleReference
+].join("\n\n");
+const outgoingMessage=asksForBike?bikeMessage:message;
+if(outgoingMessage.length>16000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
 const sendCanvasRequest=async prompt=>{
 const response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:prompt,page:"graphicDesignPage",isolatedContext:true,history:[]})});
 let data={};try{data=await response.json();}catch(_){throw new Error("پاسخ سرویس NAVI قابل خواندن نبود.");}
 if(!response.ok||data.success===false)throw new Error(data.error||data.message||("خطای سرویس: "+response.status));
 return extractNaviCanvasCode(typeof data.reply==="string"?data.reply:"");
 };
-let code=await sendCanvasRequest(message);
+let code=await sendCanvasRequest(outgoingMessage);
 try{
 await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
 }catch(firstError){
