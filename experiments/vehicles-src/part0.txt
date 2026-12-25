@@ -137,7 +137,7 @@ hairStyle:lastAppliedPlan?.hairStyle||"short",
 speed:Number(el("speed")?.value||1),
 bump:Number(el("bump")?.value||1),
 driverScale:lastAppliedPlan?.driverScale||1,
-driverVisible:lastAppliedPlan?.driverVisible!==false
+driverVisible:(activeMode?.dataset.mode==="car"||activeMode?.dataset.mode==null)?lastAppliedPlan?.driverVisible!==false:true
 };
 }
 async function designWithNavi(){
