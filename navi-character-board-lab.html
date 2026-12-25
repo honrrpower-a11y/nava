@@ -2836,7 +2836,7 @@
           const isSpeaker=!animal&&speakerIndex===item.index;
           // Vehicle-mounted dialogue stays in the scene transcript; speech bubbles and labels must not cover the vehicle.
           const mountedVehicle=item.pose==='drive'||item.pose==='ride';
-          const showDialogueBubble=isSpeaker&&!mountedVehicle;
+          const showDialogueBubble=isSpeaker;
           const patch={pose:item.pose,mood:item.mood,talking:showDialogueBubble,speechText:showDialogueBubble?scene.dialogue.trim():'',hideLabel:mountedVehicle,vehicleType:actor.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:actor.vehicleType==='horse'?74:28};
           if(item.pose==='ride'&&actor.vehicleType==='horse'){
             const horseIndex=actorSpecs.reduce((best,candidate,candidateIndex)=>{
@@ -3115,6 +3115,6 @@
   requestAnimationFrame(loop);
 </script>
 
-<script src="navi-character-story-director.js?v=19"></script>
+<script src="navi-character-story-director.js?v=20"></script>
 </body>
 </html>
