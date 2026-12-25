@@ -135,7 +135,15 @@ function drawAsset(c,a,front){const {x,y,w,h,type:t}=a;
 function renderArtwork(env,scene){
  const bg=document.createElement('canvas'),fg=document.createElement('canvas');bg.width=fg.width=800;bg.height=fg.height=600;const b=bg.getContext('2d'),f=fg.getContext('2d');backdrop(b,env.base);
  const changes=new Map((scene.assetChanges||[]).map(c=>[c.id,c.state]));
- for(const orig of env.assets){const a={...orig,state:changes.get(orig.id)||orig.state||''};if(a.layer==='front'&&['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type))drawAsset(f,a,true);else{drawAsset(b,a,false);if(['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type))drawAsset(f,a,true);}}
+ const vehicleTypes=new Set(['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train']);
+ for(const orig of env.assets){const a={...orig,state:changes.get(orig.id)||orig.state||''};
+  // Vehicle depth labels must never suppress the physical body. Always render the complete
+  // vehicle silhouette, wheels and cabin on the background; then add only its real
+  // foreground details (e.g. handlebars or front track) above the character.
+  if(vehicleTypes.has(a.type)){drawAsset(b,a,false);drawAsset(f,a,true);}
+  else if(a.layer==='front')drawAsset(f,a,true);
+  else drawAsset(b,a,false);
+ }
  const has=env.assets.some(a=>['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type));
  return {background:bg.toDataURL('image/png'),foreground:has?fg.toDataURL('image/png'):null,hasForeground:has};
 }
