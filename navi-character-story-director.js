@@ -136,12 +136,17 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
   else if(t==='scooter'){round(c,x+w*.20,y+h*.57,w*.48,h*.10,7,'#475569','#1e293b');line(c,x+w*.68,y+h*.12,x+w*.72,y+h*.58,'#334155',8);line(c,x+w*.62,y+h*.12,x+w*.75,y+h*.12,'#1e293b',7);}
   else{const unit=(h*.30)/24,ground=y+h*.98,seatX=x+w*.5-18*unit,seatY=ground-56*unit;line(c,x+w*.18,cy,x+w*.49,y+h*.46,'#334155',9);line(c,x+w*.49,y+h*.46,x+w*.80,cy,'#334155',9);round(c,x+w*.38,y+h*.36,w*.25,h*.13,12,'#d97706','#7c2d12');round(c,seatX-14*unit,seatY-3*unit,28*unit,6*unit,6*unit,'#111827','#334155');round(c,seatX-10*unit,seatY-2*unit,20*unit,3*unit,3*unit,'#334155','#475569');line(c,x+w*.74,y+h*.28,x+w*.91,y+h*.22,'#1f2937',7);}
  }else if(t==='motorcycle'){
-  // Story-only foreground details keep the bike readable in front of the rider:
-  // tank, engine casing, side cover and exhaust are redrawn above the legs.
+  // Story-only front assembly: nose, lamp, fork tubes, mudguard and brake rotor.
   round(c,x+w*.36,y+h*.35,w*.29,h*.14,10,'#d97706','#7c2d12');
   oval(c,x+w*.53,y+h*.58,w*.12,h*.12,'#64748b','#1e293b');
   round(c,x+w*.59,y+h*.53,w*.13,h*.16,5,'#334155','#0f172a');
   line(c,x+w*.52,y+h*.68,x+w*.88,y+h*.76,'#94a3b8',7);
+  c.beginPath();c.moveTo(x+w*.66,y+h*.31);c.lineTo(x+w*.73,y+h*.20);c.lineTo(x+w*.82,y+h*.25);c.lineTo(x+w*.79,y+h*.43);c.lineTo(x+w*.69,y+h*.43);c.closePath();c.fillStyle='#c2410c';c.fill();c.strokeStyle='#7c2d12';c.lineWidth=4;c.stroke();
+  oval(c,x+w*.755,y+h*.285,w*.035,h*.045,'#fef3c7','#78350f');
+  line(c,x+w*.72,y+h*.30,x+w*.815,y+h*.68,'#cbd5e1',7);
+  line(c,x+w*.75,y+h*.29,x+w*.835,y+h*.68,'#64748b',6);
+  c.beginPath();c.ellipse(x+w*.82,y+h*.54,w*.10,h*.055,-.18,Math.PI,Math.PI*2);c.strokeStyle='#b45309';c.lineWidth=8;c.stroke();
+  oval(c,x+w*.82,y+h*.68,w*.105,h*.105,null,'#cbd5e1');
   line(c,x+w*.60,y+h*.22,x+w*.74,y+h*.18,'#111827',7);
  }else if(t==='bicycle'){
   // Put the recognizable diamond frame and crank back over the rider's lower legs.
