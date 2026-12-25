@@ -82,6 +82,11 @@ async function main(){
   assert.ok(first.requests[0].body.message.includes('function drawTaperedLimb('),'the rider body and limbs must be supplied');
   assert.ok(first.requests[0].body.message.includes('دوچرخه‌سوار کامل و کاملاً قابل‌مشاهده'),'the bike request must explicitly require a visible rider');
   assert.ok(first.requests[0].body.message.includes('دو بازو که هر دو به فرمان می‌رسند'),'the rider must have both arms connected to the handlebars');
+  const bikeRefStart=first.requests[0].body.message.indexOf('function clamp(');
+  const bikeRef=first.requests[0].body.message.slice(bikeRefStart);
+  assert.ok(bikeRefStart>=0,'the complete default rider helper bundle must be included');
+  assert.ok(!bikeRef.includes('state.'),'the copied rider code must not depend on page state');
+  assert.ok(!bikeRef.includes('shadeColor('),'the copied rider code must not retain an unresolved color helper');
   assert.ok(first.requests[0].body.message.includes('حلقه‌های for'));
   assert.ok(!first.requests[0].body.message.includes('unsafe-eval'));
   assert.ok(first.requests[1].body.message.includes('علت دقیق خطا'),'repair request must include the validator error');
