@@ -26,7 +26,7 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('یک بار کد را اصلاح می‌کند'));
  assert.ok(source.includes('علت دقیق خطا'));
  assert.ok(source.includes('new Function("ctx","time","width","height","Math"'));
- assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|drawCustomVehicle\\(t\\).*parts/);
+ assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|drawCustomVehicle\\(t\\).*parts|<svg\\b|createElementNS/);\n assert.ok(!source.includes('JSON.parse'));
 });
 test('Canvas response extraction tolerates code fences and short natural-language wrappers',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
@@ -73,6 +73,7 @@ test('Canvas code validator rejects browser access, unbounded loops, recursion a
   good+'const f=()=>ctx.fillRect(0,0,1,1);',
   good+'function spin(){spin();}',
   good+'parent.postMessage("bad","*");',
+  good+'const key="constructor";const values=[];values[key][key]("return 1")();',
   good+'eval("alert(1)")',
   good+'ctx.canvas.width=999999;',
   good+'ctx.drawImage(document.body,0,0);',
