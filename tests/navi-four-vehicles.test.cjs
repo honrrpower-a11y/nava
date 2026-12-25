@@ -7,8 +7,8 @@ const names=['part0.txt','part1.txt','part2.txt','part3.txt','part4.txt'];
 const source=names.map(n=>fs.readFileSync(path.join(root,'experiments/vehicles-src',n),'utf8')).join('');
 test('assembled vehicle lab scripts parse',()=>{
  const scripts=source.split('<script>').slice(1).map(s=>s.split('</script>')[0]);
- assert.equal(scripts.length,2);
- for(const script of scripts)new Function(script);
+ assert.equal(scripts.length,3,'the third script tag is the sandbox document embedded as a string');
+ for(const script of scripts.slice(0,2))new Function(script);
 });
 test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('function validateNaviCanvasCode(code)'));
