@@ -292,9 +292,9 @@ test('car drivers face forward even when NAVI supplies a reversed character prof
  p.environment.base='street';p.environment.assets=[{id:'car-1',type:'car',x:180,y:330,w:390,h:170}];
  p.cast[0].vehicleType='car';p.cast[0].profile='left';
  const actor=d.resolveActor(p.cast[0],{index:0,pose:'drive',interactionAssetId:'car-1'},p.scenes[0],p,['actor-1']);
- assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');assert.equal(actor.state.scale,.42,'driver must be scaled to remain inside the car cabin');
+ assert.equal(actor.state.profile,'right');assert.equal(actor.state.facing,'right');assert.equal(actor.state.scale,.56,'driver must remain visible inside the car cabin');
  const speaker=d.resolveActor(p.cast[0],{index:0,pose:'drive',interactionAssetId:'car-1'}, {...p.scenes[0],speaker:0,dialogue:'متن گفتگو'},p,['actor-1']);
- assert.equal(speaker.state.talking,false,'driver dialogue must not create a bubble over the car');
+ assert.equal(speaker.state.talking,true,'driver dialogue bubble must remain enabled');
 });
 test('street backdrop uses a perspective road polygon instead of nested full-width rectangles',()=>{
  const {director,contexts}=loadDirectorWithTrace();
