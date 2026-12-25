@@ -1593,10 +1593,19 @@
       // skyline and facades
       const buildings=[[-15,100,150,360,'#d6b79c'],[145,55,155,405,'#b9c5d3'],[315,125,150,335,'#d8c6ae'],[490,70,165,390,'#c5b7a7'],[670,120,145,340,'#d7c2a8']];
       for(const [x,y,w,h,c] of buildings){rect(x,y,w,h,c);for(let wx=x+18;wx<x+w-12;wx+=38)for(let wy=y+25;wy<y+h-35;wy+=55)windowBox(wx,wy,22,32);}
-      rect(0,445,W,40,'#b8b2a7');rect(0,485,W,115,'#4b5563');
-      // road markings and curb
-      for(let x=35;x<W;x+=145)rounded(x,535,75,8,3,'#f8fafc');
-      rect(0,475,W,10,'#f1f5f9');line(0,445,W,445,'#64748b',3);
+      // Perspective street: sidewalks flank one tapered asphalt plane instead of nested full-width rectangles.
+      ctx.beginPath();ctx.moveTo(0,445);ctx.lineTo(310,430);ctx.lineTo(40,600);ctx.lineTo(0,600);ctx.closePath();ctx.fillStyle='#b8b2a7';ctx.fill();
+      ctx.beginPath();ctx.moveTo(490,430);ctx.lineTo(800,445);ctx.lineTo(800,600);ctx.lineTo(760,600);ctx.closePath();ctx.fillStyle='#b8b2a7';ctx.fill();
+      ctx.beginPath();ctx.moveTo(310,430);ctx.lineTo(490,430);ctx.lineTo(760,600);ctx.lineTo(40,600);ctx.closePath();ctx.fillStyle='#4b5563';ctx.fill();
+      // Raised curb edges and perspective-scaled lane markings.
+      line(0,445,310,430,'#64748b',3);line(490,430,800,445,'#64748b',3);
+      line(310,430,40,600,'rgba(241,245,249,.42)',2);line(490,430,760,600,'rgba(241,245,249,.42)',2);
+      for(let i=0;i<5;i++){
+        const y=452+i*29,depth=(y-430)/170,x=400;
+        const dashW=7+depth*27,dashH=2+depth*7;
+        ctx.beginPath();ctx.moveTo(x-dashW/2,y);ctx.lineTo(x+dashW/2,y);ctx.lineTo(x+dashW*.82,y+dashH);ctx.lineTo(x-dashW*.82,y+dashH);ctx.closePath();
+        ctx.fillStyle='rgba(248,250,252,.9)';ctx.fill();
+      }
       // streetlight
       line(735,200,735,460,'#334155',7);line(735,205,690,205,'#334155',7);rounded(680,194,30,18,5,'#fef3c7','#475569');
       return;
@@ -2825,7 +2834,10 @@
           const poses=animal?(['eagle','bird'].includes(actor.type)?['stand','walk','run','jump','fly']:['stand','walk','run','jump']):['stand','walk','run','jump','sit','ride','drive','push','lie','sleep','wave'];
           if(!poses.includes(item.pose)||typeof item.mood!=='string'||item.mood.length>24)throw new Error('حرکت یا حالت شخصیت در صحنه '+(index+1)+' پشتیبانی نمی‌شود.');
           const isSpeaker=!animal&&speakerIndex===item.index;
-          const patch={pose:item.pose,mood:item.mood,talking:isSpeaker,speechText:isSpeaker?scene.dialogue.trim():'',vehicleType:actor.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:actor.vehicleType==='horse'?74:28};
+          // Vehicle-mounted dialogue stays in the scene transcript; speech bubbles and labels must not cover the vehicle.
+          const mountedVehicle=item.pose==='drive'||item.pose==='ride';
+          const showDialogueBubble=isSpeaker&&!mountedVehicle;
+          const patch={pose:item.pose,mood:item.mood,talking:showDialogueBubble,speechText:showDialogueBubble?scene.dialogue.trim():'',hideLabel:mountedVehicle,vehicleType:actor.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:actor.vehicleType==='horse'?74:28};
           if(item.pose==='ride'&&actor.vehicleType==='horse'){
             const horseIndex=actorSpecs.reduce((best,candidate,candidateIndex)=>{
               if(candidateIndex===item.index||candidate.type!=='horse')return best;
@@ -3103,6 +3115,6 @@
   requestAnimationFrame(loop);
 </script>
 
-<script src="navi-character-story-director.js?v=18"></script>
+<script src="navi-character-story-director.js?v=19"></script>
 </body>
 </html>
