@@ -105,10 +105,11 @@ const first=raw.indexOf("{"),last=raw.lastIndexOf("}");
 if(first<0||last<=first)throw new Error("NAVI دستور ساختاریافته و معتبر برنگرداند؛ هیچ تغییری اعمال نشد.");
 let value;try{value=JSON.parse(raw.slice(first,last+1));}catch(_){throw new Error("ساختار JSON پاسخ NAVI معتبر نیست؛ پیش‌نمایش قبلی حفظ شد.");}
 if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("ساختار طرح NAVI معتبر نیست.");
-const allowed=["schema","mode","night","helmet","vehicleColor","clothingColor","skinColor","hairColor","hairStyle","speed","bump","driverScale","driverVisible","playing","description"];
+const allowed=["schema","mode","night","helmet","vehicleColor","clothingColor","skinColor","hairColor","hairStyle","speed","bump","driverScale","driverVisible","playing","environment","description"];
 if(Object.keys(value).some(key=>!allowed.includes(key)))throw new Error("طرح NAVI شامل دستور یا فیلد غیرمجاز است؛ اجرا متوقف شد.");
 if(value.schema!==undefined&&value.schema!=="nava.vehicle-scene.v2")throw new Error("نسخه طرح NAVI پشتیبانی نمی‌شود.");
-const plan={schema:"nava.vehicle-scene.v2",mode:value.mode??current.mode,night:value.night??current.night,helmet:value.helmet??current.helmet,vehicleColor:value.vehicleColor??current.vehicleColor,clothingColor:value.clothingColor??current.clothingColor,skinColor:value.skinColor??current.skinColor,hairColor:value.hairColor??current.hairColor,hairStyle:value.hairStyle??current.hairStyle,speed:value.speed??current.speed,bump:value.bump??current.bump,driverScale:value.driverScale??current.driverScale,driverVisible:value.driverVisible??((value.mode&&value.mode!=="car"&&value.mode!=="grid")?true:current.driverVisible),playing:value.playing??current.playing,description:value.description??"دستور جدید روی وضعیت فعلی صحنه اعمال شد."};
+const plan={schema:"nava.vehicle-scene.v2",mode:value.mode??current.mode,night:value.night??current.night,helmet:value.helmet??current.helmet,vehicleColor:value.vehicleColor??current.vehicleColor,clothingColor:value.clothingColor??current.clothingColor,skinColor:value.skinColor??current.skinColor,hairColor:value.hairColor??current.hairColor,hairStyle:value.hairStyle??current.hairStyle,speed:value.speed??current.speed,bump:value.bump??current.bump,driverScale:value.driverScale??current.driverScale,driverVisible:value.driverVisible??((value.mode&&value.mode!=="car"&&value.mode!=="grid")?true:current.driverVisible),playing:value.playing??current.playing,environment:value.environment??current.environment,description:value.description??"دستور جدید روی وضعیت فعلی صحنه اعمال شد."};
+if(!["road","city","village","alley","forest","farm"].includes(plan.environment))throw new Error("نوع محیط در طرح NAVI پشتیبانی نمی‌شود.");
 const hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
 const bounded=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
 const modes=["car","moto","bike","scooter","grid"];
@@ -130,6 +131,7 @@ mode:activeMode?.dataset.mode||"grid",
 night:!!el("themeBtn")?.classList.contains("active"),
 helmet:!!el("helmetBtn")?.classList.contains("active"),
 playing:!!el("playBtn")?.classList.contains("active"),
+environment:lastAppliedPlan?.environment||"road",
 vehicleColor:el("vehColor")?.value||"#e11d48",
 clothingColor:el("clothColor")?.value||"#2563eb",
 skinColor:el("skinColor")?.value||"#f1c29b",
@@ -155,8 +157,8 @@ try{
 const current=currentSceneConfig();
 const message=[
 "تو کنترل‌گر صحنه آزمایشگاه چهار وسیله NAVI هستی. فقط تغییرات مجاز را به JSON بده؛ هرگز کد اجراشدنی تولید نکن.",
-"قابلیت‌ها: mode=car|moto|bike|scooter|grid؛ رنگ وسیله/لباس/پوست/مو؛ hairStyle=short|long؛ شب/روز؛ کلاه؛ speed؛ bump؛ driverScale؛ driverVisible فقط برای car/grid؛ پخش/مکث. محدودیت‌ها: speed 0.2..2.5، bump 0..2.5، driverScale 0.75..1.25، رنگ #RRGGBB.",
-"فقط ویژگی‌هایی را که کاربر صریحاً خواسته تغییر بده و بقیه را از وضعیت فعلی حفظ کن. چند دستور را هم‌زمان اجرا کن. خروجی یک JSON کوچک شامل schema و فقط کلیدهای تغییرکرده باشد؛ description اختیاری است. کلیدهای مجاز: mode,night,helmet,vehicleColor,clothingColor,skinColor,hairColor,hairStyle,speed,bump,driverScale,driverVisible,playing,description. نمونه: {\"schema\":\"nava.vehicle-scene.v2\",\"vehicleColor\":\"#e11d48\",\"description\":\"رنگ وسیله تغییر کرد\"}. هیچ کلید اضافه، کد اجرایی یا Markdown تولید نکن.",
+"قابلیت‌ها: mode=car|moto|bike|scooter|grid؛ environment=road|city|village|alley|forest|farm برای پس‌زمینه؛ رنگ وسیله/لباس/پوست/مو؛ hairStyle=short|long؛ شب/روز؛ کلاه؛ speed؛ bump؛ driverScale؛ driverVisible فقط برای car/grid؛ پخش/مکث. محدودیت‌ها: speed 0.2..2.5، bump 0..2.5، driverScale 0.75..1.25، رنگ #RRGGBB. اگر کاربر شهر، روستا، کوچه، جنگل یا مزرعه خواست، environment دقیقاً مقدار متناظر را انتخاب کن؛ فقط وقتی محیط را تغییر بده که درخواست کرده باشد.",
+"فقط ویژگی‌هایی را که کاربر صریحاً خواسته تغییر بده و بقیه را از وضعیت فعلی حفظ کن. چند دستور را هم‌زمان اجرا کن. خروجی یک JSON کوچک شامل schema و فقط کلیدهای تغییرکرده باشد؛ description اختیاری است. کلیدهای مجاز: mode,night,helmet,vehicleColor,clothingColor,skinColor,hairColor,hairStyle,speed,bump,driverScale,driverVisible,playing,environment,description. نمونه: {\"schema\":\"nava.vehicle-scene.v2\",\"vehicleColor\":\"#e11d48\",\"description\":\"رنگ وسیله تغییر کرد\"}. هیچ کلید اضافه، کد اجرایی یا Markdown تولید نکن.",
 "وضعیت فعلی: "+JSON.stringify(current),
 "دستور کاربر: "+request
 ].join("\n"); 
