@@ -18,8 +18,26 @@ function extractJson(raw){
  throw new Error('پاسخ NAVI به JSON معتبر تبدیل نشد.');
 }
 function unwrap(v){if(v?.story&&typeof v.story==='object')v=v.story;if(v?.plan&&typeof v.plan==='object')v=v.plan;return v;}
-function validatePlan(input){
+function normalizeAssetLayers(input){
  const p=unwrap(input);
+ if(!p||typeof p!=='object'||!p.environment||!Array.isArray(p.environment.assets))return p;
+ const vehicleTypes=new Set(['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','train']);
+ const back=new Set(['back','background','behind','rear','backdrop','background-layer']);
+ const front=new Set(['front','foreground','in-front','frontmost','foreground-layer','vehicle']);
+ const assets=p.environment.assets.map(asset=>{
+  if(!asset||typeof asset!=='object')return asset;
+  const raw=typeof asset.layer==='string'?asset.layer.trim().toLowerCase().replace(/[ _]+/g,'-'):'';
+  let layer;
+  if(back.has(raw))layer='back';
+  else if(front.has(raw))layer='front';
+  else if(raw==='mid'||raw==='middle'||raw==='midground'||raw==='auto'||raw==='automatic'||!raw)layer=vehicleTypes.has(asset.type)?'front':'back';
+  else layer=vehicleTypes.has(asset.type)?'front':'back';
+  return {...asset,layer};
+ });
+ return {...p,environment:{...p.environment,assets}};
+}
+function validatePlan(input){
+ const p=normalizeAssetLayers(input);
  if(!p||typeof p!=='object'||Array.isArray(p)||p.schema!==SCHEMA)throw new Error('ساختار داستان NAVI با نسخه جدید سازگار نیست.');
  if(typeof p.title!=='string'||!p.title.trim()||p.title.length>90||typeof p.premise!=='string'||!p.premise.trim()||p.premise.length>600)throw new Error('عنوان یا خلاصه داستان ناقص است.');
  const env=p.environment;if(!env||typeof env!=='object'||!ENV.includes(env.base))throw new Error('محیط داستان معتبر نیست.');
@@ -210,5 +228,5 @@ async function generateFullStoryWithNavi(){
  }finally{button.disabled=false;}
 }
 root.generateFullStoryWithNavi=generateFullStoryWithNavi;
-root.NaviCharacterStoryDirector=Object.freeze({schema:SCHEMA,extractJson,validatePlan,contactTargets,renderArtwork,buildRequest,resolveActor,assetTypes:Array.from(ASSETS)});
+root.NaviCharacterStoryDirector=Object.freeze({schema:SCHEMA,extractJson,normalizeAssetLayers,validatePlan,contactTargets,renderArtwork,buildRequest,resolveActor,assetTypes:Array.from(ASSETS)});
 })(window);

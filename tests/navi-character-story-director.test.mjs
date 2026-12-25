@@ -96,3 +96,23 @@ test('Canvas scene renderer returns independent background and vehicle depth lay
   assert.match(car.foreground,/^data:image\/png/);
   assert.equal(car.hasForeground,true);
 });
+
+
+test('NAVI asset layer aliases and unknown layer labels are normalized instead of aborting the story',()=>{
+  const d=loadDirector();
+  const suv=sample();
+  suv.environment.assets=[{id:'suv-car',type:'car',x:180,y:330,w:390,h:170,layer:'midground'}];
+  assert.equal(d.validatePlan(suv).environment.assets[0].layer,'front');
+  const foreground=sample();
+  foreground.environment.assets[0].layer='foreground';
+  assert.equal(d.validatePlan(foreground).environment.assets[0].layer,'front');
+  const background=sample();
+  background.environment.assets[0].layer='background';
+  assert.equal(d.validatePlan(background).environment.assets[0].layer,'back');
+  const unknown=sample();
+  unknown.environment.assets[0].layer='depth-7';
+  assert.equal(d.validatePlan(unknown).environment.assets[0].layer,'back');
+  const vehicleUnknown=sample();
+  vehicleUnknown.environment.assets=[{id:'suv-car',type:'car',x:180,y:330,w:390,h:170,layer:'vehicle-depth'}];
+  assert.equal(d.validatePlan(vehicleUnknown).environment.assets[0].layer,'front');
+});
