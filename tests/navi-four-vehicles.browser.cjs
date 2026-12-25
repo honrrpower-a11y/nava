@@ -41,7 +41,8 @@ async function main(){
     localStorage.setItem('nava_navi_session','vehicle-fixture-token');
     localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));
     window.vehicleRequests=[];
-   await evaluate(`(()=>{window.vehicleFixtureReply=${JSON.stringify('ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");')};document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()`);
+   const maliciousCode='ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");';
+   await evaluate("(()=>{window.vehicleFixtureReply="+JSON.stringify(maliciousCode)+";document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
     const nativeFetch=window.fetch.bind(window);
     window.fetch=async(url,options)=>{
      if(String(url).includes('/navi-chat')){
