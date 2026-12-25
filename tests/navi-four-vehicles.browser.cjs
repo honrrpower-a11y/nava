@@ -53,7 +53,7 @@ async function main(){
   `});
   await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/experiments/navi-four-vehicles.html'});
   await waitFor(()=>evaluate('document.readyState==="complete" && !!document.querySelector("#scene") && !!document.querySelector("#designWithNaviBtn")'));
-   await evaluate(`(()=>{localStorage.setItem('nava_navi_session','vehicle-fixture-token');localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));window.vehicleRequests=[];window.vehicleFixtureReply='ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);ctx.fillStyle="#ff0000";ctx.beginPath();ctx.moveTo(100,120);ctx.lineTo(480,120);ctx.lineTo(450,150);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(290,160,20,0,Math.PI*2);ctx.fill();';const nativeFetch=window.fetch.bind(window);window.fetch=async(url,options)=>{if(String(url).includes('/navi-chat')){const body=JSON.parse(options.body);window.vehicleRequests.push({url:String(url),body,authorization:options.headers?.Authorization||''});return {ok:true,status:200,json:async()=>({success:true,reply:window.vehicleFixtureReply})};}return nativeFetch(url,options);};})()`);
+   await evaluate(`(()=>{localStorage.setItem('nava_navi_session','vehicle-fixture-token');localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));window.vehicleRequests=[];window.vehicleFixtureReplies=['ctx.unknownMethod();','ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);ctx.fillStyle="#ff0000";ctx.beginPath();ctx.moveTo(100,120);ctx.lineTo(480,120);ctx.lineTo(450,150);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(290,160,20,0,Math.PI*2);ctx.fill();'];const nativeFetch=window.fetch.bind(window);window.fetch=async(url,options)=>{if(String(url).includes('/navi-chat')){const body=JSON.parse(options.body);window.vehicleRequests.push({url:String(url),body,authorization:options.headers?.Authorization||''});const reply=window.vehicleFixtureReplies?.length?window.vehicleFixtureReplies.shift():window.vehicleFixtureReply;return {ok:true,status:200,json:async()=>({success:true,reply})};}return nativeFetch(url,options);};})()`);
   await evaluate(`(()=>{document.querySelector('#naviDesignRequest').value='یک وسیله آزمایشی با بدنه آبی و قطعات قرمز';document.querySelector('#designWithNaviBtn').click();return true;})()`);
    try{await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("اولین فریم")'));}catch(error){const diagnostic=await evaluate(`(()=>({status:document.querySelector("#naviDesignStatus").textContent,buttonDisabled:document.querySelector("#designWithNaviBtn").disabled,requests:window.vehicleRequests?.length??-1,frames:document.querySelectorAll("iframe[sandbox]").length,active:document.querySelector("#tabs button.active")?.dataset.mode}))()`);throw new Error(error.message+"; diagnostics="+JSON.stringify(diagnostic));}
   await waitFor(()=>evaluate('Array.from(document.querySelector("#scene").getContext("2d").getImageData(563,486,1,1).data).join(",")==="18,52,86,255"'));
@@ -62,16 +62,17 @@ async function main(){
   assert.equal(first.sandbox,'allow-scripts','the drawing iframe must not receive same-origin privileges');
   assert.equal(first.sameOrigin,false,'the parent must not be able to read the sandbox document');
   assert.equal(first.modeLabel,'custom');
-  assert.equal(first.requests.length,1);
+  assert.equal(first.requests.length,2,'an invalid first response must trigger exactly one repair request');
   assert.ok(first.requests[0].body.message.includes('کد JavaScript مخصوص Canvas'));
+  assert.ok(first.requests[1].body.message.includes('علت دقیق خطا'),'repair request must include the validator error');
   assert.ok(!first.requests[0].body.message.includes('vehicleBlueprint'));
   assert.ok(!first.requests[0].body.message.includes('vehicle-fixture-token'));
    const maliciousCode='ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");';
-   await evaluate("(()=>{window.vehicleFixtureReply="+JSON.stringify(maliciousCode)+";document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
+   await evaluate("(()=>{window.vehicleFixtureReplies=["+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+"];document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
   await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("دسترسی مرورگر")'));
   const after=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(563,486,1,1).data))()`);
   assert.deepEqual(after,[18,52,86,255],'rejected code must not replace the previous rendered scene');
-  assert.equal(await evaluate('window.vehicleRequests.length'),2);
+  assert.equal(await evaluate('window.vehicleRequests.length'),4,'unsafe code is rejected on both the initial attempt and the single repair');
   console.log('NAVI vehicle Canvas sandbox browser checks passed');
  }finally{
   try{ws?.close();}catch(_){}
