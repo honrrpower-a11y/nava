@@ -167,6 +167,7 @@ const response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Conte
 let data={};try{data=await response.json();}catch(_){throw new Error("پاسخ سرویس NAVI قابل خواندن نبود.");}
 if(!response.ok||data.success===false)throw new Error(data.error||data.message||("خطای سرویس: "+response.status));
 const plan=parseAndValidatePlan(data.reply);
+lastAppliedPlan=plan;
 document.dispatchEvent(new CustomEvent("navi:vehicle-plan",{detail:plan}));
 result.textContent=plan.description||"طرح جدید با موتور Canvas موجود اجرا شد.";result.hidden=false;
 status.textContent="طرح NAVI اعتبارسنجی شد و روی پیش‌نمایش زنده اجرا شد.";
