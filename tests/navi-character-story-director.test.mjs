@@ -204,7 +204,7 @@ test('motorcycle, bicycle and scooter receive distinct story-only foreground geo
     plan.scenes.forEach(s=>{s.actors[0]={index:0,pose:'ride',interactionAssetId:'ride-1'};s.assetChanges=[];});
     assert.equal(director.validatePlan(plan).scenes.length,3);
   }
-  assert.ok(directorSource.includes("patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:1.9"));
+  assert.ok(directorSource.includes("patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.68:1.9"));
 });
 test('NAVI motorcycle and bicycle riders use the supplied seated IK rig with feet attached to pegs and rotating pedals',()=>{
   assert.match(directorSource,/storyRideRig:\{type:a\.type,x:a\.x,y:a\.y,w:a\.w,h:a\.h,unitScale:unit,hipY\}/);
