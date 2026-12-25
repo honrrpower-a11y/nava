@@ -125,12 +125,12 @@ if(!activeNaviSandbox||event.source!==activeNaviSandbox.contentWindow||event.ori
 const data=event.data;if(!data||typeof data!=="object")return;
 if(data.type==="frame"&&data.bitmap){
 try{event.source.postMessage({type:"ack"},"*");}catch(_){}
-if(pendingNaviSandbox){const pending=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(pending.timer);window.dispatchEvent(new CustomEvent("navi:vehicle-code-start",{detail:{name:pending.name}}));pending.resolve(true);}
-window.dispatchEvent(new CustomEvent("navi:vehicle-code-frame",{detail:data.bitmap}));
+if(pendingNaviSandbox){const pending=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(pending.timer);document.dispatchEvent(new CustomEvent("navi:vehicle-code-start",{detail:{name:pending.name}}));pending.resolve(true);}
+document.dispatchEvent(new CustomEvent("navi:vehicle-code-frame",{detail:data.bitmap}));
 }else if(data.type==="error"){
 const message=String(data.message||"خطای اجرای کد Canvas").slice(0,220);
 if(pendingNaviSandbox){const pending=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(pending.timer);pending.reject(new Error("اجرای ایزوله کد NAVI ناموفق بود: "+message));}
-else window.dispatchEvent(new CustomEvent("navi:vehicle-code-error",{detail:message}));
+else document.dispatchEvent(new CustomEvent("navi:vehicle-code-error",{detail:message}));
 }
 });
 function runNaviCanvasCode(code,name){
