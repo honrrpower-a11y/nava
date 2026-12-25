@@ -204,7 +204,7 @@ test('motorcycle, bicycle and scooter receive distinct story-only foreground geo
     plan.scenes.forEach(s=>{s.actors[0]={index:0,pose:'ride',interactionAssetId:'ride-1'};s.assetChanges=[];});
     assert.equal(director.validatePlan(plan).scenes.length,3);
   }
-  assert.ok(directorSource.includes("patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.42:1.9"));
+  assert.ok(directorSource.includes("patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.56:1.9"));
 });
 test('NAVI motorcycle and bicycle riders use the supplied seated IK rig with feet attached to pegs and rotating pedals',()=>{
   assert.match(directorSource,/storyRideRig:\{type:a\.type,x:a\.x,y:a\.y,w:a\.w,h:a\.h,unitScale:unit,hipY\}/);
@@ -324,6 +324,12 @@ test('automatic street scene uses perspective asphalt and not a rectangular road
 test('automatic vehicle dialogue does not draw speech bubbles or labels over mounted vehicles',()=>{
   assert.match(html,/const mountedVehicle=item\.pose==='drive'\|\|item\.pose==='ride'/);
   assert.match(html,/talking:showDialogueBubble,speechText:showDialogueBubble\?/);
+  assert.match(html,/const showDialogueBubble=isSpeaker;/);
+  assert.match(stageSource,/const mountedVehicle=\(a\.pose==='drive'\|\|a\.pose==='ride'\)&&!!a\.vehicleType/);
+  assert.match(stageSource,/const top=mountedVehicle\?12:/);
+  assert.match(stageSource,/const bubbleCenter=mountedVehicle\?/);
+  assert.match(stageSource,/const tailY=mountedVehicle\?top\+height\+18:targetY/);
+  assert.match(directorSource,/\['car','suv-car','truck','bus'\]\.includes\(a\.type\)\?\.56:1\.9/);
   assert.match(html,/hideLabel:mountedVehicle/);
   assert.match(stageSource,/if\(showLabel&&!a\.hideLabel\)/);
   assert.match(stageSource,/'headScale','label','hideLabel','talking'/);
