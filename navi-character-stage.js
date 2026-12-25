@@ -185,13 +185,13 @@
   }
 
    const s=a.scale||1.0, h=(a.height||1)*s, w=(a.weight||1)*s;
-   const x=a.x, floor=a.y??(ctx.canvas.height-105), vehicleRide=a.pose==='drive'||a.pose==='ride', moving=a.pose==='walk'||a.pose==='run'||a.pose==='push';
+   const storyRideRig=a.character&&a.character.storyRideRig;
+   const x=a.x, floor=storyRideRig&&Number.isFinite(storyRideRig.hipY)?storyRideRig.hipY+32*h:(a.y??(ctx.canvas.height-105)), vehicleRide=a.pose==='drive'||a.pose==='ride', moving=a.pose==='walk'||a.pose==='run'||a.pose==='push';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
    const ridePhase=Number.isFinite(a.mountPhase)?a.mountPhase:t*(a.vehicleType==='horse'?4.2:7)*(a.speed||1)+a.phase;
-   const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide?Math.sin(ridePhase*(a.vehicleType==='horse'?2:1))*((a.vehicleType==='horse'?3.2:1.6)*(a.motionIntensity||1)):(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:Math.sin(t*2.5)*1.5));
+   const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide&&!storyRideRig?Math.sin(ridePhase*(a.vehicleType==='horse'?2:1))*((a.vehicleType==='horse'?3.2:1.6)*(a.motionIntensity||1)):(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:(storyRideRig?0:Math.sin(t*2.5)*1.5)));
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
-   const storyRideRig=a.character&&a.character.storyRideRig;
    const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
    const lying=a.pose==='lie'||a.pose==='sleep';
    if(lying){
@@ -232,7 +232,7 @@
       }
       const dx=targetX-hx,dy=targetY-hip,rawD=Math.hypot(dx,dy)||.0001,upper=27*unit,lower=26*unit;
       const reach=Math.max(Math.abs(upper-lower)+.001,Math.min(rawD,(upper+lower)*.995)),baseAngle=Math.atan2(dy,dx);
-      const cosA=Math.max(-1,Math.min(1,(upper*upper+reach*reach-lower*lower)/(2*upper*reach))),jointAngle=baseAngle+Math.acos(cosA);
+      const cosA=Math.max(-1,Math.min(1,(upper*upper+reach*reach-lower*lower)/(2*upper*reach))),jointAngle=baseAngle-Math.acos(cosA);
       kneeX=hx+Math.cos(jointAngle)*upper;kneeY=hip+Math.sin(jointAngle)*upper;footX=targetX;footY=targetY;
      }
      else if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
