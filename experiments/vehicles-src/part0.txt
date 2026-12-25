@@ -97,25 +97,40 @@ const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
 function stored(key){try{return window.localStorage.getItem(key)||"";}catch(_){return "";}}
 function getToken(){const token=stored("nava_navi_session");const rawExpiry=Number(stored("nava_navi_expiry")||0);const expiry=rawExpiry>0&&rawExpiry<1e12?rawExpiry*1000:rawExpiry;return token&&expiry&&Number.isFinite(expiry)&&Date.now()<expiry?token:null;}
 
+function extractNaviCanvasCode(reply){
+if(typeof reply!=="string")throw new Error("پاسخ NAVI متن کد Canvas نبود.");
+let source=reply.trim();
+const fence=String.fromCharCode(96,96,96);
+const blocks=[...source.matchAll(/\x60{3}(?:javascript|js|canvas)?[ \\t]*\\r?\\n([\\s\\S]*?)\\x60{3}/gi)];
+if(blocks.length)source=blocks.sort((a,b)=>b[1].length-a[1].length)[0][1].trim();
+else{
+source=source.replace(/^(?:javascript|js|کد\\s*(?:canvas)?\\s*[:：])\\s*/i,"");
+const start=source.search(/(?:\\bctx\\s*\\.|\\b(?:const|let|var)\\s+[A-Za-z_$])/);
+if(start>0)source=source.slice(start);
+}
+source=source.replace(/^\\s*(?:javascript|js)\\s*\\r?\\n/i,"").trim();
+const explanation=source.search(/\\r?\\n\\s*(?:توضیح|Explanation|Here is the code|این کد)/i);
+if(explanation>=0)source=source.slice(0,explanation).trim();
+return source;
+}
 function validateNaviCanvasCode(code){
 if(typeof code!=="string")throw new Error("NAVI باید کد JavaScript مخصوص Canvas برگرداند.");
-let source=code.trim();
-const fence=String.fromCharCode(96,96,96);
-if(source.startsWith(fence)){source=source.replace(/^\x60{3}(?:javascript|js|canvas)?[ \t]*\r?\n?/i,"").replace(/\r?\n?\x60{3}[ \t]*$/,"").trim();}
+let source=extractNaviCanvasCode(code);
+source=source.replace(/\\/\\*[\\s\\S]*?\\*\\//g,"").replace(/(^|[^:])\\/\\/[^\\r\\n]*/g,"$1").trim();
 if(source.length<40||source.length>24000)throw new Error("حجم کد Canvas خارج از محدوده مجاز است.");
 if(source[0]==="{"||source[0]==="[")throw new Error("پاسخ NAVI هنوز JSON است؛ فقط کد مستقیم Canvas پذیرفته می‌شود.");
-if(/\\u(?:[0-9a-f]{4}|\\{[0-9a-f]{1,6}\\})/i.test(source)||/=>|\x60|[\[\]]|\bthis\b/i.test(source))throw new Error("کد Canvas شامل ساختار غیرمجاز است.");
-const forbidden=/\b(?:window|document|globalThis|self|top|parent|opener|frames|location|history|navigator|screen|performance|crypto|localStorage|sessionStorage|indexedDB|caches|fetch|XMLHttpRequest|WebSocket|EventSource|Worker|SharedWorker|importScripts|postMessage|open|close|alert|confirm|prompt|setTimeout|setInterval|requestAnimationFrame|queueMicrotask|Promise|Date|JSON|Object|Array|Function|eval|Reflect|Proxy|Symbol|WebAssembly|Blob|URL|Image|Audio|MediaRecorder|XMLSerializer|MutationObserver|constructor|prototype|__proto__|arguments|require|process|module|exports|function|class|new|import|export|async|await|yield|for|while|do|if|else|switch|case|break|continue|try|catch|throw|with|debugger)\b/i;
+if(/\\\\u(?:[0-9a-f]{4}|\\\\{[0-9a-f]{1,6}\\\\})/i.test(source)||/=>|\x60|[\\[\\]]|\\bthis\\b/i.test(source))throw new Error("کد Canvas شامل ساختار غیرمجاز است.");
+const forbidden=/\\b(?:window|document|globalThis|self|top|parent|opener|frames|location|history|navigator|screen|performance|crypto|localStorage|sessionStorage|indexedDB|caches|fetch|XMLHttpRequest|WebSocket|EventSource|Worker|SharedWorker|importScripts|postMessage|open|close|alert|confirm|prompt|setTimeout|setInterval|requestAnimationFrame|queueMicrotask|Promise|Date|JSON|Object|Array|Function|eval|Reflect|Proxy|Symbol|WebAssembly|Blob|URL|Image|Audio|MediaRecorder|XMLSerializer|MutationObserver|constructor|prototype|__proto__|arguments|require|process|module|exports|function|class|new|import|export|async|await|yield|for|while|do|if|else|switch|case|break|continue|try|catch|throw|with|debugger)\\b/i;
 if(forbidden.test(source))throw new Error("کد NAVI شامل دسترسی مرورگر، حلقه یا دستور خارج از محدوده Canvas است.");
 const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText"]);
 const properties=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY"]);
 const mathNames=new Set(["sin","cos","tan","atan2","sqrt","abs","min","max","hypot","pow","round","floor","ceil","PI","E"]);
-const calls=[...source.matchAll(/\bctx\.([A-Za-z_$][\w$]*)\s*\(/g)];
+const calls=[...source.matchAll(/\\bctx\\.([A-Za-z_$][\\w$]*)\\s*\\(/g)];
 if(calls.length<6||calls.length>600)throw new Error("تعداد دستورات رسم Canvas معتبر نیست.");
 for(const m of calls)if(!methods.has(m[1]))throw new Error("متد Canvas خارج از فهرست امن است: "+m[1]);
-for(const m of source.matchAll(/\bctx\.([A-Za-z_$][\w$]*)\b/g))if(!methods.has(m[1])&&!properties.has(m[1]))throw new Error("ویژگی Canvas خارج از فهرست امن است: "+m[1]);
-for(const m of source.matchAll(/\bMath\.([A-Za-z_$][\w$]*)\b/g))if(!mathNames.has(m[1]))throw new Error("دسترسی Math خارج از فهرست امن است: "+m[1]);
-if(!/\bctx\.(?:beginPath|fillRect|moveTo|ellipse|arc)\b/.test(source))throw new Error("کد NAVI شامل فرمان‌های اصلی ترسیم نیست.");
+for(const m of source.matchAll(/\\bctx\\.([A-Za-z_$][\\w$]*)\\b/g))if(!methods.has(m[1])&&!properties.has(m[1]))throw new Error("ویژگی Canvas خارج از فهرست امن است: "+m[1]);
+for(const m of source.matchAll(/\\bMath\\.([A-Za-z_$][\\w$]*)\\b/g))if(!mathNames.has(m[1]))throw new Error("دسترسی Math خارج از فهرست امن است: "+m[1]);
+if(!/\\bctx\\.(?:beginPath|fillRect|moveTo|ellipse|arc)\\b/.test(source))throw new Error("کد NAVI شامل فرمان‌های اصلی ترسیم نیست.");
 return source;
 }
 let activeNaviSandbox=null;
@@ -189,26 +204,45 @@ if(!token){status.textContent="برای استفاده از NAVI ابتدا وا
 designButton.disabled=true;designButton.textContent="در حال طراحی و اجرا...";
 status.textContent="دستور کوتاه و وضعیت فعلی برای NAVI ارسال می‌شود؛ پاسخ پس از اعتبارسنجی اجرا خواهد شد."
 result.hidden=true;result.textContent="";
-const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),95000);
+const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),140000);
 try{
 const current=currentSceneConfig();
 const message=[
-"تو طراح حرفه‌ای وسایل نقلیه هستی. برای درخواست کاربر مستقیماً کد JavaScript مخصوص Canvas 2D تولید کن؛ JSON، blueprint، آرایه اجزا یا توضیح متنی برنگردان.",
-"فقط بدنه کد را برگردان؛ بدون تابع، کلاس، حلقه، شرط، import، متغیر سراسری یا Markdown. از متغیرهای آماده ctx,time,width,height,Math استفاده کن. ctx یک CanvasRenderingContext2D محدود و امن است.",
-"ابعاد بوم 580×260 پیکسل است. وسیله را کامل و در مرکز بکش، از مختصات x=0..580 و y=0..260 استفاده کن. اجزای واقعی را با تناسب درست، لایه‌بندی و جزئیات کافی ترسیم کن؛ از ctx.beginPath/moveTo/lineTo/bezierCurveTo/quadraticCurveTo/arc/ellipse/rect/roundRect/fill/stroke/fillRect/strokeRect/save/restore/translate/rotate/scale/fillText استفاده کن. رنگ و ضخامت را با ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,font,textAlign,textBaseline,shadowColor,shadowBlur تنظیم کن. حرکت نرم را با time و Math.sin/cos محاسبه کن.",
-"برای هواپیما حتماً بدنه باریک و کشیده، دو بال اصلی پهن، بال‌های عقب و دم عمودی، کابین و موتور/ملخ قابل تشخیص رسم کن؛ از تقارن و نسبت واقعی استفاده کن. برای تانک شاسی زرهی، دو زنجیر مستقل با چرخ‌های متعدد، برجک و لوله توپ مشخص رسم کن. برای هر وسیله دیگر نیز اجزای سازنده واقعی خودش را تحلیل و ترسیم کن؛ هرگز از یک شکل بیضی یا بشقاب‌مانند به‌جای وسیله استفاده نکن.",
-"امنیت: فقط دستورات مستقیم رسم Canvas؛ هیچ دسترسی به DOM، window، document، شبکه، ذخیره‌سازی، فایل، مرورگر یا API دیگری نداشته باش. حلقه و تابع و شرط و آرایه و براکت نساز؛ از دسترسی محاسبه‌شده استفاده نکن و برای تکرار اجزا فرمان‌های رسم را صریح تکرار کن. از کد کوتاه و حداکثر ۲۴۰۰۰ نویسه استفاده کن. تنظیمات فعلی صحنه، رنگ‌ها، محیط و حالت روز/شب را تغییر نده.",
+"تو طراح صنعتی و تصویرگر فنی وسایل نقلیه هستی. درخواست فارسی کاربر را از نظر معنایی بفهم؛ حتی اگر کوتاه، محاوره‌ای، دارای غلط املایی یا با ترتیب واژه‌های متفاوت باشد. ابتدا نوع وسیله و اجزای واقعی و متمایزکننده آن را تشخیص بده، سپس خودت مستقیماً کد JavaScript مخصوص Canvas 2D بساز. هرگز JSON، blueprint، فهرست اجزا یا توضیح متنی به‌جای کد نده.",
+"فقط کد اجرایی را برگردان؛ اگر از قالب Markdown استفاده کردی فقط یک بلوک javascript باشد. کد می‌تواند از const و let برای متغیرهای محلی ساده استفاده کند، اما تابع، کلاس، حلقه، شرط، آرایه، دسترسی با براکت، import یا متغیر سراسری نساز. از متغیرهای آماده ctx,time,width,height,Math استفاده کن. ctx یک رابط Canvas محدود و امن است.",
+"بوم 580×260 پیکسل است. وسیله باید کامل، بزرگ، خوانا و در مرکز باشد؛ از مختصات x=0..580 و y=0..260 استفاده کن. سیلوئت اصلی را با نسبت درست بساز و اجزا را در لایه‌های جدا رسم کن؛ جزئیات واقعی مانند پنجره، کابین، شیشه، چراغ، چرخ، زنجیر، بال، دم، ملخ، موتور، برجک، لوله، ریل یا پارو را فقط متناسب با همان وسیله اضافه کن. حداقل ۶ فراخوانی رسم Canvas و حداکثر ۶۰۰ فراخوانی داشته باش.",
+"از متدهای ctx.beginPath,closePath,moveTo,lineTo,bezierCurveTo,quadraticCurveTo,arc,ellipse,rect,roundRect,fill,stroke,fillRect,strokeRect,clearRect,save,restore,translate,rotate,scale,setTransform,resetTransform,setLineDash,fillText,strokeText و ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,miterLimit,font,textAlign,textBaseline,shadowColor,shadowBlur,shadowOffsetX استفاده کن. برای حرکت نرم فقط از time و Math.sin/cos و محاسبات عددی استفاده کن.",
+"برای هواپیما بدنه باریک و کشیده، دو بال اصلی پهن، بال‌های عقب، دم عمودی، کابین و موتورهای مشخص؛ برای تانک شاسی زرهی، دو زنجیر با چرخ‌های متعدد، برجک و لوله توپ مشخص بکش. برای هر وسیله دیگر نیز شکل و اجزای اختصاصی خودش را طراحی کن؛ از تبدیل موضوع به بیضی، بشقاب یا نماد عمومی خودداری کن.",
+"امنیت و سازگاری: فقط رسم مستقیم Canvas. به DOM، window، document، شبکه، ذخیره‌سازی، فایل، مرورگر یا API دیگری دسترسی نداشته باش. از تابع، حلقه، شرط، آرایه، براکت، رشته قالبی، عملگر پیکانی یا هرگونه کد اجرایی غیررسمی استفاده نکن. برای تکرار اجزا فرمان‌های رسم را جداگانه بنویس. کد را کوتاه، کامل و حداکثر ۲۴۰۰۰ نویسه نگه دار. تنظیمات فعلی صحنه، رنگ‌ها، محیط و حالت روز/شب را تغییر نده.",
 "وضعیت فعلی صحنه: حالت="+current.mode+"؛ شب="+(current.night?"بله":"خیر")+"؛ رنگ وسیله="+current.vehicleColor+"؛ سرعت="+current.speed,
-"درخواست کاربر: "+request
+"درخواست اصلی کاربر (بدون بازنویسی یا محدود کردن معنا): "+request
 ].join("\n");
 if(message.length>9000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
-const response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:message,page:"graphicDesignPage",isolatedContext:true,history:[]})});
+const sendCanvasRequest=async prompt=>{
+const response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:prompt,page:"graphicDesignPage",isolatedContext:true,history:[]})});
 let data={};try{data=await response.json();}catch(_){throw new Error("پاسخ سرویس NAVI قابل خواندن نبود.");}
 if(!response.ok||data.success===false)throw new Error(data.error||data.message||("خطای سرویس: "+response.status));
-const code=typeof data.reply==="string"?data.reply:"";
+return extractNaviCanvasCode(typeof data.reply==="string"?data.reply:"");
+};
+let code=await sendCanvasRequest(message);
+try{
 await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
-result.textContent="کد Canvas تولیدشده توسط NAVI در محیط ایزوله اجرا شد؛ تنظیمات دیگر صحنه حفظ شدند.";result.hidden=false;
-status.textContent="NAVI مستقیماً کد Canvas تولید کرد و اولین فریم با موفقیت رسم شد.";
+}catch(firstError){
+status.textContent="NAVI پاسخ اول را بررسی می‌کند و یک بار کد را اصلاح می‌کند؛ طرح قبلی حفظ می‌شود.";
+const repairMessage=[
+"درخواست اصلی کاربر:",
+request,
+"کد Canvas قبلی توسط اعتبارسنج یا محیط اجرا رد شد.",
+"علت دقیق خطا: "+String(firstError&&firstError.message||firstError).slice(0,500),
+"اکنون فقط یک نسخه کامل و اصلاح‌شده از کد JavaScript مستقیم Canvas تولید کن. نوع وسیله و جزئیات درخواست اصلی را حفظ کن؛ از JSON، blueprint، توضیح و Markdown خارج از یک بلوک کد استفاده نکن.",
+"از ctx,time,width,height,Math و فقط متدها و ویژگی‌های مجاز Canvas استفاده کن. متغیر محلی const/let مجاز است؛ تابع، کلاس، حلقه، شرط، آرایه، براکت، دسترسی مرورگر، شبکه، ذخیره‌سازی، import، eval یا API غیر Canvas ممنوع است. حداقل ۶ دستور رسم و حداکثر ۶۰۰ دستور رسم بنویس. خروجی باید کد کامل باشد، نه توضیح خطا."
+].join("\n");
+code=await sendCanvasRequest(repairMessage);
+await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
+result.textContent="کد Canvas NAVI پس از یک مرحله اصلاح خودکار در محیط ایزوله اجرا شد؛ تنظیمات دیگر صحنه حفظ شدند.";result.hidden=false;
+status.textContent="NAVI کد را پس از اصلاح خودکار اجرا کرد و اولین فریم با موفقیت رسم شد.";
+}
+if(result.hidden){result.textContent="کد Canvas تولیدشده توسط NAVI در محیط ایزوله اجرا شد؛ تنظیمات دیگر صحنه حفظ شدند.";result.hidden=false;status.textContent="NAVI مستقیماً کد Canvas تولید کرد و اولین فریم با موفقیت رسم شد."}
 }catch(error){status.textContent=error.name==="AbortError"?"پاسخ NAVI بیش از زمان مجاز طول کشید؛ پیش‌نمایش قبلی حفظ شد.":(error.message||"ارتباط با NAVI ناموفق بود؛ پیش‌نمایش قبلی حفظ شد.");}
 finally{clearTimeout(timeout);designButton.disabled=false;designButton.textContent="✦ طراحی و اجرای NAVI";}
 }
