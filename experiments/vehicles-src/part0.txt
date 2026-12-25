@@ -104,7 +104,7 @@ const blocks=[...source.matchAll(/\x60{3}(?:javascript|js|canvas)?[ \t]*\r?\n([\
 if(blocks.length)source=blocks.sort((a,b)=>b[1].length-a[1].length)[0][1].trim();
 else{
 source=source.replace(/^(?:javascript|js|کد\s*(?:canvas)?\s*[:：])\s*/i,"");
-const start=source.search(/(?:\bctx\s*\.|\b(?:const|let|var)\s+[A-Za-z_$])/);
+const start=source.search(/(?:\bctx\s*\.|\b(?:const|let|var)\s+[A-Za-z_$]|\bfunction\s+[A-Za-z_$])/);
 if(start>0)source=source.slice(start);
 }
 source=source.replace(/^\s*(?:javascript|js)\s*\r?\n/i,"").trim();
