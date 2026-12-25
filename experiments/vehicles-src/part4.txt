@@ -8,14 +8,14 @@ document.addEventListener('navi:vehicle-plan',event=>{
   const modes=['car','moto','bike','scooter','grid'];
   if(!p||p.schema!=='nava.vehicle-scene.v2'||!modes.includes(p.mode)||
      typeof p.night!=='boolean'||typeof p.helmet!=='boolean'||typeof p.playing!=='boolean'||
-     typeof p.driverVisible!=='boolean'||(p.mode!=='car'&&p.mode!=='grid'&&p.driverVisible!==true)||
+     typeof p.driverVisible!=='boolean'||(p.mode!=='car'&&p.mode!=='grid'&&p.driverVisible!==true)||!['road','city','village','alley','forest','farm'].includes(p.environment)||
      !hex(p.vehicleColor)||!hex(p.clothingColor)||!hex(p.skinColor)||!hex(p.hairColor)||
      !['short','long'].includes(p.hairStyle)||!bounded(p.speed,.2,2.5)||
      !bounded(p.bump,0,2.5)||!bounded(p.driverScale,.75,1.25)){
     statusText.textContent='طرح به دلیل اعتبارسنجی ثانویه اجرا نشد؛ صحنه قبلی حفظ شد.';
     statusText.className='status warn';return;
   }
-  state.mode=p.mode;state.night=p.night;state.helmetsExtra=p.helmet;
+  state.mode=p.mode;state.environment=p.environment;state.night=p.night;state.helmetsExtra=p.helmet;
   state.vehColor=p.vehicleColor;state.clothColor=p.clothingColor;state.skinColor=p.skinColor;
   state.hairColor=p.hairColor;state.hairStyle=p.hairStyle;state.speed=p.speed;state.bump=p.bump;
   state.driverScale=p.driverScale;state.driverVisible=p.driverVisible;state.playing=p.playing;
