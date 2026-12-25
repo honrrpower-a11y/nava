@@ -130,7 +130,29 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
   if(t==='bicycle'){line(c,x+w*.18,cy,x+w*.48,y+h*.34,'#334155',7);line(c,x+w*.48,y+h*.34,x+w*.82,cy,'#334155',7);line(c,x+w*.18,cy,x+w*.60,cy,'#334155',6);line(c,x+w*.60,cy,x+w*.48,y+h*.34,'#334155',6);line(c,x+w*.46,y+h*.30,x+w*.62,y+h*.30,'#1f2937',5);line(c,x+w*.78,y+h*.28,x+w*.90,y+h*.24,'#1f2937',5);}
   else if(t==='scooter'){round(c,x+w*.20,y+h*.57,w*.48,h*.10,7,'#475569','#1e293b');line(c,x+w*.76,y+h*.12,x+w*.80,y+h*.58,'#334155',8);line(c,x+w*.70,y+h*.12,x+w*.87,y+h*.12,'#1e293b',7);}
   else{line(c,x+w*.18,cy,x+w*.49,y+h*.46,'#334155',9);line(c,x+w*.49,y+h*.46,x+w*.80,cy,'#334155',9);round(c,x+w*.38,y+h*.36,w*.25,h*.13,12,'#d97706','#7c2d12');round(c,x+w*.32,y+h*.28,w*.25,h*.07,7,'#111827','#334155');line(c,x+w*.74,y+h*.28,x+w*.91,y+h*.22,'#1f2937',7);}
- }else if(t==='motorcycle')line(c,x+w*.70,y+h*.23,x+w*.88,y+h*.18,'#111827',7);else if(t==='bicycle')line(c,x+w*.78,y+h*.22,x+w*.94,y+h*.18,'#111827',5);else line(c,x+w*.75,y+h*.14,x+w*.88,y+h*.14,'#111827',7);return;}
+ }else if(t==='motorcycle'){
+  // Story-only foreground details keep the bike readable in front of the rider:
+  // tank, engine casing, side cover and exhaust are redrawn above the legs.
+  round(c,x+w*.36,y+h*.35,w*.29,h*.14,10,'#d97706','#7c2d12');
+  oval(c,x+w*.53,y+h*.58,w*.12,h*.12,'#64748b','#1e293b');
+  round(c,x+w*.59,y+h*.53,w*.13,h*.16,5,'#334155','#0f172a');
+  line(c,x+w*.52,y+h*.68,x+w*.88,y+h*.76,'#94a3b8',7);
+  line(c,x+w*.70,y+h*.23,x+w*.88,y+h*.18,'#111827',7);
+ }else if(t==='bicycle'){
+  // Put the recognizable diamond frame and crank back over the rider's lower legs.
+  line(c,x+w*.18,y+h*.68,x+w*.48,y+h*.34,'#0f766e',7);
+  line(c,x+w*.48,y+h*.34,x+w*.82,y+h*.68,'#0f766e',7);
+  line(c,x+w*.18,y+h*.68,x+w*.60,y+h*.68,'#0f766e',7);
+  line(c,x+w*.60,y+h*.68,x+w*.48,y+h*.34,'#0f766e',7);
+  oval(c,x+w*.60,y+h*.68,w*.045,w*.045,'#334155','#e2e8f0');
+  line(c,x+w*.60,y+h*.68,x+w*.68,y+h*.73,'#334155',4);
+  line(c,x+w*.78,y+h*.22,x+w*.94,y+h*.18,'#1f2937',5);
+ }else{
+  // Scooter deck and front fairing form a clear foreground silhouette.
+  round(c,x+w*.20,y+h*.57,w*.49,h*.10,7,'#475569','#1e293b');
+  round(c,x+w*.69,y+h*.38,w*.12,h*.25,6,'#0f766e','#164e63');
+  line(c,x+w*.75,y+h*.14,x+w*.88,y+h*.14,'#111827',7);
+ }return;}
  if(t==='tank'){if(!front){round(c,x+w*.06,y+h*.58,w*.88,h*.28,12,'#475569','#1e293b');for(let i=0;i<7;i++)wheel(c,x+w*(.15+i*.105),y+h*.78,h*.09);round(c,x+w*.28,y+h*.38,w*.42,h*.24,10,'#647b4c','#1e293b');line(c,x+w*.60,y+h*.45,x+w*.96,y+h*.42,'#334155',12);}else round(c,x+w*.07,y+h*.65,w*.86,h*.17,8,'#334155','#0f172a');return;}
  if(t==='tractor'){if(!front){wheel(c,x+w*.25,y+h*.70,h*.27);wheel(c,x+w*.76,y+h*.78,h*.17);round(c,x+w*.36,y+h*.42,w*.34,h*.25,8,'#ca8a04','#713f12');round(c,x+w*.45,y+h*.10,w*.23,h*.32,5,'rgba(186,230,253,.7)','#713f12');}else round(c,x+w*.35,y+h*.60,w*.36,h*.16,4,'#a16207','#713f12');return;}
  if(t==='train'){if(!front){round(c,x+w*.04,y+h*.20,w*.92,h*.65,10,'#b45309','#713f12');for(let i=0;i<4;i++)round(c,x+w*(.12+i*.20),y+h*.28,w*.15,h*.22,3,'#bae6fd','#713f12');wheel(c,x+w*.24,y+h*.86,h*.12);wheel(c,x+w*.72,y+h*.86,h*.12);}else round(c,x+w*.04,y+h*.69,w*.92,h*.13,4,'#92400e','#713f12');}
@@ -230,7 +252,7 @@ async function askNavi(message,token){
 async function repair(raw,error,token){return askNavi(['خروجی قبلی JSON معتبر مطابق قرارداد داستان NAVI نبود. خطا: '+String(error?.message||error).slice(0,500),'فقط یک JSON کامل با schema='+SCHEMA+' برگردان. تمام فیلدهای الزامی، شناسه‌ها، ارجاع اشیا، تعداد شخصیت‌ها و صحنه‌ها را اصلاح کن. کد یا توضیح ننویس.','خروجی قبلی:\n'+String(raw||'').slice(0,10000)].join('\n\n'),token);}
 function resolveActor(spec,item,scene,plan,ids){
  const actor={x:finite(item.x)?item.x:spec.x,y:finite(item.y)?item.y:spec.y},patch={pose:item.pose,mood:item.mood||'focused',talking:false,speaking:false,speechText:'',vehicleType:spec.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:spec.vehicleType==='horse'?74:28,speed:item.pose==='run'?1.25:1,motionIntensity:1};
- if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;}
+ if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;}
  if(item.pose==='ride'&&spec.vehicleType==='horse'){const h=plan.cast.findIndex((v,i)=>i!==item.index&&v.type==='horse');if(h>=0){patch.mountId=ids[h];patch.mountOffsetX=0;patch.mountSeatOffset=74;actor.x=plan.cast[h].x;actor.y=plan.cast[h].y-40;}}
  const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;if(!animal(spec.type)&&speaker===item.index){patch.talking=true;patch.speechText=scene.dialogue;}
  return {id:ids[item.index],state:{...patch,x:actor.x,y:actor.y,targetX:actor.x,profile:spec.profile||'front',facing:spec.profile||'right'}};
