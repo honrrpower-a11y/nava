@@ -128,10 +128,10 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
  }return;}
  if(['motorcycle','bicycle','scooter'].includes(t)){if(!front){const r=h*(t==='scooter' ? .22 : .30),cy=y+h*.68;wheel(c,x+w*.18,cy,r);wheel(c,x+w*.82,cy,r);
   if(t==='bicycle'){
-   const unit=(h*.30)/26,ground=y+h*.98,crankX=x+w*.5-4*unit,crankY=ground-26*unit,seatX=x+w*.5-16*unit,seatY=ground-64*unit,stemX=x+w*.5+28*unit,stemY=ground-66*unit;
+   const unit=(h*.30)/26,ground=y+h*.98,crankX=x+w*.5-4*unit,crankY=ground-26*unit,seatX=x+w*.5-16*unit,seatY=ground-64*unit,stemX=x+w*.68,stemY=ground-66*unit
    line(c,x+w*.18,cy,crankX,crankY,'#334155',7);line(c,crankX,crankY,stemX,stemY,'#334155',7);line(c,stemX,stemY,seatX,seatY,'#334155',7);line(c,seatX,seatY,x+w*.18,cy,'#334155',7);line(c,crankX,crankY,seatX,seatY,'#334155',6);line(c,x+w*.82,cy,stemX,stemY,'#334155',7);
    line(c,seatX,seatY,seatX,seatY-5*unit,'#64748b',4);round(c,seatX-13*unit,seatY-5*unit,26*unit,5*unit,5*unit,'#111827','#334155');
-   oval(c,crankX,crankY,3*unit,3*unit,'#334155','#cbd5e1');line(c,stemX,stemY,stemX+4*unit,stemY-12*unit,'#1f2937',5);line(c,stemX+4*unit,stemY-12*unit,stemX+20*unit,stemY-12*unit,'#1f2937',5);
+   oval(c,crankX,crankY,3*unit,3*unit,'#334155','#cbd5e1');line(c,stemX,stemY,stemX,stemY-12*unit,'#1f2937',5);line(c,stemX-12*unit,stemY-12*unit,stemX+12*unit,stemY-12*unit,'#1f2937',6);
   }
   else if(t==='scooter'){round(c,x+w*.20,y+h*.57,w*.48,h*.10,7,'#475569','#1e293b');line(c,x+w*.76,y+h*.12,x+w*.80,y+h*.58,'#334155',8);line(c,x+w*.70,y+h*.12,x+w*.87,y+h*.12,'#1e293b',7);}
   else{const unit=(h*.30)/24,ground=y+h*.98,seatX=x+w*.5-18*unit,seatY=ground-56*unit;line(c,x+w*.18,cy,x+w*.49,y+h*.46,'#334155',9);line(c,x+w*.49,y+h*.46,x+w*.80,cy,'#334155',9);round(c,x+w*.38,y+h*.36,w*.25,h*.13,12,'#d97706','#7c2d12');round(c,seatX-14*unit,seatY-3*unit,28*unit,6*unit,6*unit,'#111827','#334155');round(c,seatX-10*unit,seatY-2*unit,20*unit,3*unit,3*unit,'#334155','#475569');line(c,x+w*.74,y+h*.28,x+w*.91,y+h*.22,'#1f2937',7);}
@@ -142,14 +142,14 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
   oval(c,x+w*.53,y+h*.58,w*.12,h*.12,'#64748b','#1e293b');
   round(c,x+w*.59,y+h*.53,w*.13,h*.16,5,'#334155','#0f172a');
   line(c,x+w*.52,y+h*.68,x+w*.88,y+h*.76,'#94a3b8',7);
-  line(c,x+w*.70,y+h*.23,x+w*.88,y+h*.18,'#111827',7);
+  line(c,x+w*.60,y+h*.22,x+w*.74,y+h*.18,'#111827',7);
  }else if(t==='bicycle'){
   // Put the recognizable diamond frame and crank back over the rider's lower legs.
-  const unit=(h*.30)/26,ground=y+h*.98,crankX=x+w*.5-4*unit,crankY=ground-26*unit,seatX=x+w*.5-16*unit,seatY=ground-64*unit,stemX=x+w*.5+28*unit,stemY=ground-66*unit;
+  const unit=(h*.30)/26,ground=y+h*.98,crankX=x+w*.5-4*unit,crankY=ground-26*unit,seatX=x+w*.5-16*unit,seatY=ground-64*unit,stemX=x+w*.68,stemY=ground-66*unit
   line(c,x+w*.18,y+h*.68,crankX,crankY,'#0f766e',7);line(c,crankX,crankY,stemX,stemY,'#0f766e',7);line(c,stemX,stemY,seatX,seatY,'#0f766e',7);line(c,seatX,seatY,x+w*.18,y+h*.68,'#0f766e',7);line(c,crankX,crankY,seatX,seatY,'#0f766e',7);line(c,x+w*.82,y+h*.68,stemX,stemY,'#0f766e',7);
   line(c,seatX,seatY,seatX,seatY-5*unit,'#64748b',4);round(c,seatX-13*unit,seatY-5*unit,26*unit,5*unit,5*unit,'#111827','#334155');
   oval(c,crankX,crankY,3*unit,3*unit,'#334155','#e2e8f0');line(c,stemX,stemY,stemX+4*unit,stemY-12*unit,'#334155',5);line(c,stemX+4*unit,stemY-12*unit,stemX+20*unit,stemY-12*unit,'#334155',5);
-  line(c,x+w*.78,y+h*.22,x+w*.94,y+h*.18,'#1f2937',5);
+  const barX=x+w*.68,barY=y+h*.18;line(c,barX-12*unit,barY,barX+12*unit,barY,'#1f2937',6);line(c,barX-12*unit,barY-2*unit,barX-12*unit,barY+2*unit,'#334155',4);line(c,barX+12*unit,barY-2*unit,barX+12*unit,barY+2*unit,'#334155',4);
  }else{
   // Scooter deck and front fairing form a clear foreground silhouette.
   round(c,x+w*.20,y+h*.57,w*.49,h*.10,7,'#475569','#1e293b');
@@ -196,11 +196,12 @@ function renderArtwork(env,scene){
  const bg=document.createElement('canvas'),fg=document.createElement('canvas');bg.width=fg.width=800;bg.height=fg.height=600;const b=bg.getContext('2d'),f=fg.getContext('2d');backdrop(b,env.base);
  const changes=new Map((scene.assetChanges||[]).map(c=>[c.id,c.state]));
  const vehicleTypes=new Set(['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train']);
+ const drawFitted=(ctx,a,front)=>{if(a.type!=='scooter'){drawAsset(ctx,a,front);return;}const scale=.82,cx=a.x+a.w*.5,cy=a.y+a.h*.5;ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(-cx,-cy);drawAsset(ctx,a,front);ctx.restore();};
  for(const orig of env.assets){const a={...orig,state:changes.get(orig.id)||orig.state||''};
   // Vehicle depth labels must never suppress the physical body. Always render the complete
   // vehicle silhouette, wheels and cabin on the background; then add only its real
   // foreground details (e.g. handlebars or front track) above the character.
-  if(vehicleTypes.has(a.type)){drawAsset(b,a,false);drawAsset(f,a,true);}
+  if(vehicleTypes.has(a.type)){drawFitted(b,a,false);drawFitted(f,a,true);}
   else if(a.layer==='front')drawAsset(f,a,true);
   else drawAsset(b,a,false);
  }
@@ -210,9 +211,9 @@ function renderArtwork(env,scene){
 function contactTargets(actor,item,asset){
  if(!asset)return null;const x=asset.x,y=asset.y,w=asset.w,h=asset.h;let cx=x+w*.5,cy=y+h*.3,spread=clamp(w*.1,12,38);
  if(['car','suv-car','truck','bus'].includes(asset.type)){cx=x+w*.58;cy=y+h*.49;spread=w*.075;}
- else if(asset.type==='motorcycle'){cx=x+w*.77;cy=y+h*.25;spread=w*.075;}
- else if(asset.type==='bicycle'){cx=x+w*.82;cy=y+h*.23;spread=w*.075;}
- else if(asset.type==='scooter'){cx=x+w*.79;cy=y+h*.15;spread=w*.07;}
+ else if(asset.type==='motorcycle'){cx=x+w*.67;cy=y+h*.20;spread=w*.055;}
+ else if(asset.type==='bicycle'){cx=x+w*.68;cy=y+h*.18;spread=w*.055;}
+ else if(asset.type==='scooter'){cx=x+w*.66;cy=y+h*.14;spread=w*.05;}
  else if(asset.type==='tank'){cx=x+w*.60;cy=y+h*.43;spread=w*.06;}
  else if(asset.type==='tractor'){cx=x+w*.58;cy=y+h*.20;spread=w*.07;}
  else if(['stove','counter','table'].includes(asset.type)){cx=x+w*.55;cy=y+h*.16;spread=w*.13;}
@@ -258,13 +259,22 @@ function resolveActor(spec,item,scene,plan,ids){
  if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;
   // Use the same seat/pedal rig as the supplied four-vehicle reference. The rig
   // is attached only to NAVI story actors, leaving manual characters untouched.
-  if(item.pose==='ride'&&a&&['motorcycle','bicycle'].includes(a.type)){
-   const unit=(a.h*.30)/(a.type==='bicycle'?26:24),groundY=a.y+a.h*.98,hipY=groundY-(a.type==='bicycle'?68:54)*unit;
-   const hipX=a.x+a.w*.5-18*unit;
+  if(item.pose==='ride'&&a&&['motorcycle','bicycle','scooter'].includes(a.type)){
    const storyCompositionScale=.38*Math.max(.35,Math.sqrt(1/Math.max(1,plan.cast.length)));
    const bodyHeight=(appearance(spec).height||1)*patch.scale*storyCompositionScale;
-   actor.x=hipX;actor.y=hipY+32*bodyHeight;
-   patch.character={...(patch.character||{}),storyRideRig:{type:a.type,x:a.x,y:a.y,w:a.w,h:a.h,unitScale:unit,hipY}};
+   if(a.type==='scooter'){
+    const fit=.82,cx=a.x+a.w*.5,cy=a.y+a.h*.5;
+    const deckY=cy+(a.y+a.h*.57-cy)*fit,deckX=cx+(a.x+a.w*.44-cx)*fit;
+    actor.x=deckX;actor.y=deckY;
+    patch.character={...(patch.character||{}),storyRideRig:{type:a.type,x:a.x,y:a.y,w:a.w,h:a.h,unitScale:1.0,floorY:deckY}};
+   }else{
+    const unit=(a.h*.30)/(a.type==='bicycle'?26:24),groundY=a.y+a.h*.98,hipY=groundY-(a.type==='bicycle'?68:54)*unit;
+    const hipX=a.x+a.w*.5-18*unit;
+    actor.x=hipX;actor.y=hipY+32*bodyHeight;
+    patch.character={...(patch.character||{}),storyRideRig:{type:a.type,x:a.x,y:a.y,w:a.w,h:a.h,unitScale:unit,hipY}};
+   }
+   const gripX=a.x+a.w*(a.type==='bicycle'?.68:a.type==='motorcycle'?.67:.66),gripY=a.y+a.h*(a.type==='bicycle'?.18:a.type==='motorcycle'?.20:.14),spread=a.w*.035;
+   patch.armTargets={left:{x:gripX-spread,y:gripY},right:{x:gripX+spread,y:gripY}};
   }
  }
  if(item.pose==='ride'&&spec.vehicleType==='horse'){const h=plan.cast.findIndex((v,i)=>i!==item.index&&v.type==='horse');if(h>=0){patch.mountId=ids[h];patch.mountOffsetX=0;patch.mountSeatOffset=74;actor.x=plan.cast[h].x;actor.y=plan.cast[h].y-40;}}
