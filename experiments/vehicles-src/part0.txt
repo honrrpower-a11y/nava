@@ -99,16 +99,19 @@ function getToken(){const token=stored("nava_navi_session");const rawExpiry=Numb
 
 function extractNaviCanvasCode(reply){
 if(typeof reply!=="string")throw new Error("پاسخ NAVI متن کد Canvas نبود.");
-let source=reply.trim();
-const blocks=[...source.matchAll(/\x60{3}(?:javascript|js|canvas)?[ \t]*\r?\n([\s\S]*?)\x60{3}/gi)];
-if(blocks.length)source=blocks.sort((a,b)=>b[1].length-a[1].length)[0][1].trim();
-else{
-source=source.replace(/^(?:javascript|js|کد\s*(?:canvas)?\s*[:：])\s*/i,"");
-const start=source.search(/(?:\bctx\s*\.|\b(?:const|let|var)\s+[A-Za-z_$]|\bfunction\s+[A-Za-z_$])/);
-if(start>0)source=source.slice(start);
+let source=reply.replace(/^\\uFEFF/,"").trim();
+const blocks=[...source.matchAll(/\\x60{3}([^\\r\\n]*)\\r?\\n([\\s\\S]*?)\\x60{3}/g)];
+if(blocks.length){
+const score=block=>{const code=block[2];return (code.match(/\\bctx\\s*\\.|\\bfunction\\s+[A-Za-z_$]|\\b(?:const|let|var)\\s+[A-Za-z_$]/g)||[]).length*12+(code.match(/[{}();]/g)||[]).length;};
+source=blocks.sort((a,b)=>score(b)-score(a))[0][2].trim();
+}else{
+source=source.replace(/^(?:(?:javascript|js|canvas(?:\\s*2d)?)\\s*|کد\\s*(?:canvas)?\\s*[:：]\\s*)/i,"");
+const lines=source.split(/\\r?\\n/);
+const firstCode=lines.findIndex(line=>/^\\s*(?:(?:const|let|var|function)\\s+[A-Za-z_$]|ctx\\s*\\.|Math\\.|(?:if|for)\\s*\\(|\\/\\/|\\/\\*)/.test(line));
+if(firstCode>0&&lines.slice(0,firstCode).every(line=>!/[;{}]/.test(line)))source=lines.slice(firstCode).join("\\n").trim();
 }
-source=source.replace(/^\s*(?:javascript|js)\s*\r?\n/i,"").trim();
-const explanation=source.search(/\r?\n\s*(?:توضیح|Explanation|Here is the code|این کد)/i);
+source=source.replace(/^\\s*(?:javascript|js|canvas(?:\\s*2d)?)\\s*\\r?\\n/i,"").trim();
+const explanation=source.search(/\\r?\\n\\s*(?:توضیح|Explanation|Here is the code|این کد)(?:\\s|:|：)/i);
 if(explanation>=0)source=source.slice(0,explanation).trim();
 return source;
 }
@@ -298,6 +301,9 @@ result.hidden=true;result.textContent="";
 const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),140000);
 try{
 const current=currentSceneConfig();
+const asksForMoto=/موتور|موتورسیکلت|motorcycle|motorbike/i.test(request);
+const asksForBike=/دوچرخه|دوچرخه‌سواری|دوچرخه سواری|bicycle|bike/i.test(request);
+const vehicleReference=asksForMoto?drawMoto.toString():(asksForBike?drawBike.toString():"");
 const message=[
 "تو کارگردان هنری، طراح محیط و انیماتور دوبعدی هستی. درخواست فارسی کاربر را دقیق و معنایی بفهم؛ حتی اگر کوتاه، محاوره‌ای یا دارای غلط باشد. کل صحنه درخواستی را از صفر بساز: محیط، پس‌زمینه، اشیای صحنه، شخصیت‌های لازم، وسیله و کنش/حرکت آن‌ها باید یک تصویر واحد و منسجم باشند؛ فقط وسیله را جداگانه طراحی نکن.",
 "خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ JSON، blueprint، SVG و توضیح ممنوع. از تابع‌های کمکی نام‌دار، متغیرهای const/let، آرایه‌ها، اندیس‌گذاری، شرط if/else و حلقه‌های for با شمارنده افزایشی و حد عددی ثابت (حداکثر ۴۰ تکرار برای هر حلقه و حداکثر دو حلقه تو در تو) استفاده کن. تابع‌ها را قبل از تابع‌هایی که آن‌ها را صدا می‌زنند تعریف کن؛ بازگشت بازگشتی ممنوع است. از شیءهای عمومی، کلاس، while، eval، new، دسترسی مرورگر یا شبکه استفاده نکن.",
@@ -311,9 +317,10 @@ const message=[
 "فقط متدهای ctx.beginPath,closePath,moveTo,lineTo,bezierCurveTo,quadraticCurveTo,arc,ellipse,rect,roundRect,fill,stroke,fillRect,strokeRect,clearRect,save,restore,translate,rotate,scale,setTransform,resetTransform,setLineDash,fillText,strokeText,clip,transform,createLinearGradient,createRadialGradient و ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,miterLimit,font,textAlign,textBaseline,shadowColor,shadowBlur,shadowOffsetX,shadowOffsetY,globalCompositeOperation,lineDashOffset مجازند. گرادیان فقط با addColorStop روی خروجی گرادیان مجاز است. از Math.sin,cos,tan,atan2,sqrt,abs,min,max,hypot,pow,round,floor,ceil,PI,E استفاده کن. برای اجزای تکرارشونده مانند چرخ‌ها، پنجره‌ها، تنه و تاج درختان، سنگ‌ها و چراغ‌ها از آرایه مختصات و حلقه for محدود استفاده کن؛ برای چرخ، درخت، ابر و قطعات وسیله تابع کمکی مستقل بساز. برای هر نوع خودرو، تمام هندسه را خودت و مستقل با مسیرهای Canvas طراحی کن؛ هیچ شکل آماده یا تابع اختصاصی خودرو در اختیار نداری. ابتدا نقاط اتصال دو محور، طول کاپوت، محفظه موتور، کابین، صندوق، کف بدنه و قوس گلگیرها را تعیین کن؛ سپس هر قطعه را با مسیرهای جداگانه و مختصات هماهنگ رسم کن. چرخ‌ها، شیشه‌ها، چراغ‌ها، سپرها و راننده باید اجزای مستقل و متناسب باشند. خودرو را به یک فرم عمومی و تکراری تبدیل نکن؛ مدل، زاویه دید و جزئیات را از درخواست کاربر استخراج کن. هر محیط حداقل سه لایه عمق و عناصر شاخص خودش را داشته باشد. حداقل ۳۰ فرمان رسم بنویس؛ کد حداکثر ۳۲۰۰۰ نویسه و ۸۰۰ فراخوانی مستقیم Canvas داشته باشد. برای رنگ‌آمیزی از createLinearGradient/createRadialGradient و addColorStop مجاز استفاده کن.",
 "امنیت: هیچ دسترسی به DOM، window، document، شبکه، ذخیره‌سازی، فایل یا API مرورگر نداشته باش. while، بازگشت تابع، حلقه بدون حد ثابت، دسترسی به ویژگی دلخواه، دسترسی مرورگر و هر دستور خارج از فهرست امن ممنوع است. فقط for محدود، تابع کمکی غیر بازگشتی، شرط، آرایه و اندیس عددی/متغیر مجازند. کد حداکثر ۳۲۰۰۰ نویسه باشد. زمان و رنگ‌های فعلی را در صورت تناسب حفظ کن.",
 "وضعیت فعلی: حالت="+current.mode+"؛ شب="+(current.night?"بله":"خیر")+"؛ رنگ وسیله="+current.vehicleColor+"؛ رنگ لباس="+current.clothingColor+"؛ سرعت="+current.speed,
-"درخواست اصلی کاربر: "+request
+"درخواست اصلی کاربر: "+request,
+vehicleReference?"کد مرجع زیر عیناً از رندر دستی همین صفحه گرفته شده است. آن را مرجع هندسه و تناسبات قرار بده و ساختار واقعی آن را در طراحی بازسازی کن؛ ارجاع‌های state را به ثابت‌ها و متغیرهای محلی تبدیل کن و تمام helperهای لازم را خودت پیش از استفاده تعریف کن. برای موتور، باک، زین، فرمان، دو چرخ و وضعیت سوار را حفظ کن؛ برای دوچرخه، قاب مثلثی، دو چرخ باریک، طبق و پدال، زین، فرمان و پاهای روی پدال را حفظ کن. خروجی همچنان باید کد مستقل و امن Canvas باشد.\\n\\n"+vehicleReference:""
 ].join("\n");
-if(message.length>9000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
+if(message.length>16000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
 const sendCanvasRequest=async prompt=>{
 const response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:prompt,page:"graphicDesignPage",isolatedContext:true,history:[]})});
 let data={};try{data=await response.json();}catch(_){throw new Error("پاسخ سرویس NAVI قابل خواندن نبود.");}
