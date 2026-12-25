@@ -26,7 +26,7 @@ test('all five requested environments have dedicated layered Canvas drawing',()=
   for(const name of ['city','village','alley','forest','farm'])assert.ok(renderer.includes(`kind==='${name}'`),`missing ${name} environment renderer`);
   assert.ok(renderer.includes('function drawEnvironmentBackdrop'));
   assert.ok(parts[2].includes("drawEnvironmentBackdrop(x,y,w,h,scroll,state.environment)"));
-  assert.ok(parts[4].includes('!\'road\',\'city\',\'village\',\'alley\',\'forest\',\'farm\'')||parts[4].includes("!['road','city','village','alley','forest','farm'].includes(p.environment)"));
+  assert.ok(parts[4].includes("!['road','city','village','alley','forest','farm'].includes(p.environment)"));
 });
 
 test('both standalone page scripts parse without executing browser actions',()=>{
