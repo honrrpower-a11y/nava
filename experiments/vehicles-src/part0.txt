@@ -209,9 +209,11 @@ if(values[i+12]==="+="&&values[i+13]!=="1")throw new Error("گام حلقه با
 const close=i+(values[i+12]==="+="?14:13);if(values[close]!==")"||values[close+1]!=="{")throw new Error("بدنه حلقه باید بلوک مشخص داشته باشد.");
 let end=close+2,depth=1;for(;end<tokens.length&&depth;end++){if(values[end]==="{")depth++;if(values[end]==="}")depth--;}
 if(depth)throw new Error("بدنه حلقه بسته نشده است.");
-for(let k=close+2;k<end-1;k++)if(values[k]===values[i+3]&&(["=","++","--","+=","-=","||=","&&=","??="].includes(values[k+1])||["++","--"].includes(values[k-1])))throw new Error("شمارنده حلقه نباید داخل بدنه تغییر داده شود.");
-if(values[k]==="]"&&values[k+1]==="="&&values[k-2]===values[i+3]&&values[k-3]==="[")throw new Error("تغییر شمارنده از طریق انتساب آرایه‌ای مجاز نیست.");
+for(let k=close+2;k<end-1;k++){
+if(values[k]===values[i+3]&&(["=","++","--","+=","-=","||=","&&=","??="].includes(values[k+1])||["++","--"].includes(values[k-1])))throw new Error("شمارنده حلقه نباید داخل بدنه تغییر داده شود.");
+if(values[k]==="["&&values[k+1]===values[i+3]&&values[k+2]==="]"&&values[k+3]==="="&&!["id","]",")"].includes(tokens[k-1]?.type==="id"?"id":values[k-1]))throw new Error("تغییر شمارنده از طریق انتساب آرایه‌ای مجاز نیست.");
 if(values[k]==="}"&&values[k+1]==="=")throw new Error("انتساب تجزیه‌ای در کد طراحی مجاز نیست.");
+}
 loops.push({start:i,bodyStart:close+2,bodyEnd:end-1,count:limit-start});
 }
 if(loops.length>30)throw new Error("تعداد حلقه‌ها بیش از حد مجاز است.");
