@@ -1,6 +1,28 @@
 document.getElementById('fpsText');
 function render(ts){if(!state.lastTs)state.lastTs=ts;const dt=Math.min(.05,Math.max(.001,(ts-state.lastTs)/1000));state.lastTs=ts;if(state.playing)state.time+=dt*state.speed;const fps=1/dt;state.fpsSmooth=state.fpsSmooth*.9+fps*.1;fpsEl.textContent=`FPS: ${Math.round(state.fpsSmooth)}`;ctx.clearRect(0,0,canvas.width,canvas.height);if(state.mode==='grid'){const hw=canvas.width/2,hh=canvas.height/2;renderPanel('car',0,0,hw,hh,'راننده ماشین');renderPanel('moto',hw,0,hw,hh,'موتورسیکلت');renderPanel('bike',0,hh,hw,hh,'دوچرخه');renderPanel('scooter',hw,hh,hw,hh,'اسکوتر برقی');ctx.strokeStyle='#0f172a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(hw,0);ctx.lineTo(hw,canvas.height);ctx.moveTo(0,hh);ctx.lineTo(canvas.width,hh);ctx.stroke();}else{const titles={car:'راننده ماشین',moto:'موتورسیکلت',bike:'دوچرخه',scooter:'اسکوتر برقی'};renderPanel(state.mode,0,0,canvas.width,canvas.height,titles[state.mode]);}requestAnimationFrame(render);}
 const statusText=document.getElementById('statusText'),dlLink=document.getElementById('dlLink'),recBtn=document.getElementById('recBtn');
+document.addEventListener('navi:vehicle-plan',event=>{
+  const p=event.detail;
+  const hex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
+  const bounded=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+  if(!p||p.schema!=='nava.vehicle-scene.v1'||p.mode!=='car'||typeof p.night!=='boolean'||p.driverVisible!==true||
+     !hex(p.vehicleColor)||!hex(p.clothingColor)||!hex(p.skinColor)||
+     !bounded(p.speed,.2,2.5)||!bounded(p.bump,0,2.5)||!bounded(p.driverScale,.75,1.25)){
+    statusText.textContent='طرح به دلیل اعتبارسنجی ثانویه اجرا نشد؛ صحنه قبلی حفظ شد.';
+    statusText.className='status warn';return;
+  }
+  state.mode='car';state.night=p.night;state.vehColor=p.vehicleColor;state.clothColor=p.clothingColor;
+  state.skinColor=p.skinColor;state.speed=p.speed;state.bump=p.bump;state.driverScale=p.driverScale;
+  state.driverVisible=true;state.playing=true;
+  document.querySelectorAll('#tabs button').forEach(btn=>btn.classList.toggle('active',btn.dataset.mode==='car'));
+  const themeBtn=document.getElementById('themeBtn');
+  themeBtn.textContent=state.night?'☀ حالت روز':'🌙 حالت شب';themeBtn.classList.toggle('active',state.night);
+  document.getElementById('speed').value=String(state.speed);document.getElementById('speedVal').textContent=state.speed.toFixed(1)+'x';
+  document.getElementById('bump').value=String(state.bump);document.getElementById('bumpVal').textContent=state.bump.toFixed(1)+'x';
+  document.getElementById('vehColor').value=state.vehColor;document.getElementById('clothColor').value=state.clothColor;document.getElementById('skinColor').value=state.skinColor;
+  const playBtn=document.getElementById('playBtn');playBtn.textContent='⏸ مکث';playBtn.classList.add('active');
+  statusText.textContent='صحنه ماشین با راننده طبق طرح اعتبارسنجی‌شده NAVI اجرا شد.';statusText.className='status good';
+});
 recBtn.addEventListener('click',()=>{if(state.recording)return;if(typeof canvas.captureStream!=='function'||typeof MediaRecorder==='undefined'){statusText.textContent='مرورگر شما ضبط مستقیم Canvas را پشتیبانی نمی‌کند.';statusText.className='status warn';return;}const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime){statusText.textContent='فرمت WebM در این مرورگر در دسترس نیست.';statusText.className='status warn';return;}const stream=canvas.captureStream(30),chunks=[],recorder=new MediaRecorder(stream,{mimeType:mime});state.recording=true;recBtn.disabled=true;recBtn.classList.add('rec');recBtn.textContent='⏺ در حال ضبط...';statusText.textContent='در حال ضبط ۶ ثانیه ویدیوی WebM از بوم...';statusText.className='status warn';recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};recorder.onstop=()=>{stream.getTracks().forEach(tr=>tr.stop());const blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob);dlLink.href=url;dlLink.download=`navi-vehicles-${state.mode}.webm`;dlLink.style.display='inline';state.recording=false;recBtn.disabled=false;recBtn.classList.remove('rec');recBtn.textContent='⏺ ضبط ویدیو (۶ ثانیه)';statusText.textContent='ضبط تمام شد؛ فایل WebM برای دانلود آماده است.';statusText.className='status good';};recorder.start();setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop();},6000);});
 document.querySelectorAll('#tabs button').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');state.mode=btn.dataset.mode;});});
 const playBtn=document.getElementById('playBtn');playBtn.addEventListener('click',()=>{state.playing=!state.playing;playBtn.textContent=state.playing?'⏸ مکث':'▶ پخش';playBtn.classList.toggle('active',state.playing);});
