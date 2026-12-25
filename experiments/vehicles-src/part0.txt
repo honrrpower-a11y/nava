@@ -45,10 +45,10 @@
   <div class="panel">
     <div class="head">
       <div>
-        <h1>استودیوی وسایل نقلیه با طراحی آزاد NAVI (Canvas 2D)</h1>
-        <p class="sub">چهار وسیله پایه به‌علاوه طراحی آزاد هر وسیله‌ای که از NAVI بخواهید؛ با Canvas، محیط روز/شب و ضبط ویدیوی WebM.</p>
+        <h1>استودیوی طراحی آزاد صحنه با NAVI (Canvas 2D)</h1>
+        <p class="sub">طراحی کامل محیط‌های طبیعی و شهری، اشیا، شخصیت‌ها و وسایل متحرک با Canvas؛ همراه با روز/شب و ضبط ویدیوی WebM.</p>
       </div>
-      <span class="badge">NAVI Canvas Studio • 4 Vehicles</span>
+      <span class="badge">NAVI Full Scene Studio</span>
     </div>
     <div class="row" id="tabs">
       <button data-mode="grid" class="active">نمایش هم‌زمان ۲×۲</button><button data-mode="car">راننده ماشین</button><button data-mode="moto">موتورسیکلت</button><button data-mode="bike">دوچرخه</button><button data-mode="scooter">اسکوتر برقی</button><button data-mode="custom">وسیله دلخواه NAVI</button>
@@ -64,8 +64,8 @@
 
   <div class="panel navi-request">
     <h2>درخواست طراحی از NAVI</h2>
-    <p class="request-help">درخواستت را بنویس؛ NAVI می‌تواند اتوبوس، کامیون، تراکتور، تانک، قطار، هواپیما، هلیکوپتر، قایق و ماشین‌آلات را با اجزای برداری امن طراحی کند.</p>
-    <textarea id="naviDesignRequest" maxlength="3000" placeholder="مثلاً: یک کامیون حمل زباله با کابین، مخزن بزرگ و چرخ‌های متعدد بکش..."></textarea>
+    <p class="request-help">هر صحنه‌ای را توصیف کن: کوهستان و جنگل، رودخانه و آبشار، شهر و روستا، کارگاه، انسان و حیوان، یا وسیله نقلیه همراه با راننده و حرکت طبیعی. NAVI کل قاب را با Canvas طراحی می‌کند.</p>
+    <textarea id="naviDesignRequest" maxlength="3000" placeholder="مثلاً: یک راننده داخل کامیون در جاده‌ای کوهستانی، با جنگل و رودخانه در پس‌زمینه؛ کامیون حرکت کند و چرخ‌ها بچرخند..."></textarea>
     <div class="request-actions">
       <button id="designWithNaviBtn" type="button">✦ طراحی و اجرای NAVI</button>
       <span id="naviDesignStatus" role="status" aria-live="polite">درخواستت را بنویس و برای ارسال به NAVI دکمه را بزن.</span>
