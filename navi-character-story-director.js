@@ -51,7 +51,7 @@ function validatePlan(input){
  }
  for(const a of p.cast){if(!a||!TYPES.includes(a.type)||typeof a.label!=='string'||!a.label.trim()||a.label.length>32)throw new Error('مشخصات یکی از شخصیت‌ها معتبر نیست.');
   if(!finite(a.x)||!finite(a.y)||a.x<60||a.x>740||a.y<250||a.y>570)throw new Error('مختصات شخصیت '+a.label+' معتبر نیست.');
-  if(a.vehicleType!==undefined&&!['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','horse'].includes(a.vehicleType))throw new Error('نوع وسیله برای '+a.label+' معتبر نیست.');
+  if(a.vehicleType!==undefined&&!['car','suv-car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','horse'].includes(a.vehicleType))throw new Error('نوع وسیله برای '+a.label+' معتبر نیست.');
  }
  if(!Array.isArray(p.scenes)||p.scenes.length<3||p.scenes.length>6)throw new Error('داستان باید سه تا شش صحنه داشته باشد.');
  const sceneIds=new Set();
