@@ -95,8 +95,8 @@ const result=document.getElementById("naviDesignResult");
 if(!requestField||!designButton||!status||!result)return;
 const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
 function stored(key){try{return window.localStorage.getItem(key)||"";}catch(_){return "";}}
-function getToken(){const token=stored("nava_navi_session");const expiry=Number(stored("nava_navi_expiry")||0);return token&&expiry&&Number.isFinite(expiry)&&Date.now()<expiry?token:null;}
-function parseAndValidatePlan(reply){
+function getToken(){const token=stored("nava_navi_session");const rawExpiry=Number(stored("nava_navi_expiry")||0);const expiry=rawExpiry>0&&rawExpiry<1e12?rawExpiry*1000:rawExpiry;return token&&expiry&&Number.isFinite(expiry)&&Date.now()<expiry?token:null;}
+function parseAndValidatePlan(reply,current){
 if(typeof reply!=="string"||reply.length>14000)throw new Error("پاسخ NAVI خالی یا بیش از حد بزرگ است.");
 let raw=reply.trim();const fence=String.fromCharCode(96,96,96);
 if(raw.slice(0,3)===fence){raw=raw.slice(3);if(raw.toLowerCase().startsWith("json"))raw=raw.slice(4);raw=raw.trim();}
@@ -107,17 +107,19 @@ let value;try{value=JSON.parse(raw.slice(first,last+1));}catch(_){throw new Erro
 if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("ساختار طرح NAVI معتبر نیست.");
 const allowed=["schema","mode","night","helmet","vehicleColor","clothingColor","skinColor","hairColor","hairStyle","speed","bump","driverScale","driverVisible","playing","description"];
 if(Object.keys(value).some(key=>!allowed.includes(key)))throw new Error("طرح NAVI شامل دستور یا فیلد غیرمجاز است؛ اجرا متوقف شد.");
+if(value.schema!==undefined&&value.schema!=="nava.vehicle-scene.v2")throw new Error("نسخه طرح NAVI پشتیبانی نمی‌شود.");
+const plan={schema:"nava.vehicle-scene.v2",mode:value.mode??current.mode,night:value.night??current.night,helmet:value.helmet??current.helmet,vehicleColor:value.vehicleColor??current.vehicleColor,clothingColor:value.clothingColor??current.clothingColor,skinColor:value.skinColor??current.skinColor,hairColor:value.hairColor??current.hairColor,hairStyle:value.hairStyle??current.hairStyle,speed:value.speed??current.speed,bump:value.bump??current.bump,driverScale:value.driverScale??current.driverScale,driverVisible:value.driverVisible??current.driverVisible,playing:value.playing??current.playing,description:value.description??"دستور جدید روی وضعیت فعلی صحنه اعمال شد."};
 const hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
 const bounded=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
 const modes=["car","moto","bike","scooter","grid"];
-if(value.schema!=="nava.vehicle-scene.v2"||!modes.includes(value.mode))throw new Error("نسخه یا نوع صحنه در طرح NAVI پشتیبانی نمی‌شود.");
-if(typeof value.night!=="boolean"||typeof value.helmet!=="boolean"||typeof value.playing!=="boolean"||typeof value.driverVisible!=="boolean")throw new Error("وضعیت شب، کلاه، پخش یا راننده معتبر نیست.");
-if(value.mode!=="car"&&value.mode!=="grid"&&value.driverVisible!==true)throw new Error("در این مرحله حذف راکب فقط برای نمای ماشین پشتیبانی می‌شود.");
-if(!hex(value.vehicleColor)||!hex(value.clothingColor)||!hex(value.skinColor)||!hex(value.hairColor))throw new Error("رنگ‌های طرح معتبر نیستند.");
-if(!["short","long"].includes(value.hairStyle))throw new Error("مدل موی انتخاب‌شده پشتیبانی نمی‌شود.");
-if(!bounded(value.speed,.2,2.5)||!bounded(value.bump,0,2.5)||!bounded(value.driverScale,.75,1.25))throw new Error("مقادیر حرکت یا اندازه راننده خارج از محدوده امن‌اند.");
-if(typeof value.description!=="string"||value.description.length>500)throw new Error("شرح طرح معتبر نیست.");
-return Object.freeze({schema:value.schema,mode:value.mode,night:value.night,helmet:value.helmet,vehicleColor:value.vehicleColor,clothingColor:value.clothingColor,skinColor:value.skinColor,hairColor:value.hairColor,hairStyle:value.hairStyle,speed:value.speed,bump:value.bump,driverScale:value.driverScale,driverVisible:value.driverVisible,playing:value.playing,description:value.description});
+if(!modes.includes(plan.mode))throw new Error("نوع صحنه در طرح NAVI پشتیبانی نمی‌شود.");
+if(typeof plan.night!=="boolean"||typeof plan.helmet!=="boolean"||typeof plan.playing!=="boolean"||typeof plan.driverVisible!=="boolean")throw new Error("وضعیت شب، کلاه، پخش یا راننده معتبر نیست.");
+if(plan.mode!=="car"&&plan.mode!=="grid"&&plan.driverVisible!==true)throw new Error("حذف راکب فقط برای نمای ماشین پشتیبانی می‌شود.");
+if(!hex(plan.vehicleColor)||!hex(plan.clothingColor)||!hex(plan.skinColor)||!hex(plan.hairColor))throw new Error("رنگ‌های طرح معتبر نیستند.");
+if(!["short","long"].includes(plan.hairStyle))throw new Error("مدل موی انتخاب‌شده پشتیبانی نمی‌شود.");
+if(!bounded(plan.speed,.2,2.5)||!bounded(plan.bump,0,2.5)||!bounded(plan.driverScale,.75,1.25))throw new Error("مقادیر حرکت یا اندازه راننده خارج از محدوده امن‌اند.");
+if(typeof plan.description!=="string"||plan.description.length>500)throw new Error("شرح طرح معتبر نیست.");
+return Object.freeze(plan);
 }
 let lastAppliedPlan=null;
 function currentSceneConfig(){
@@ -154,7 +156,7 @@ const current=currentSceneConfig();
 const message=[
 "تو کنترل‌گر صحنه آزمایشگاه چهار وسیله NAVI هستی. فقط تغییرات مجاز را به JSON بده؛ هرگز کد اجراشدنی تولید نکن.",
 "قابلیت‌ها: mode=car|moto|bike|scooter|grid؛ رنگ وسیله/لباس/پوست/مو؛ hairStyle=short|long؛ شب/روز؛ کلاه؛ speed؛ bump؛ driverScale؛ driverVisible فقط برای car/grid؛ پخش/مکث. محدودیت‌ها: speed 0.2..2.5، bump 0..2.5، driverScale 0.75..1.25، رنگ #RRGGBB.",
-"فقط فیلدهای خواسته‌شده را تغییر بده و بقیه را دقیقاً از وضعیت فعلی نگه دار. چند تغییر را هم‌زمان اعمال کن. فقط JSON مطابق این الگو برگردان: {\"schema\":\"nava.vehicle-scene.v2\",\"mode\":\"car\",\"night\":false,\"helmet\":true,\"vehicleColor\":\"#e11d48\",\"clothingColor\":\"#2563eb\",\"skinColor\":\"#f1c29b\",\"hairColor\":\"#26201c\",\"hairStyle\":\"short\",\"speed\":1,\"bump\":1,\"driverScale\":1,\"driverVisible\":true,\"playing\":true,\"description\":\"شرح کوتاه فارسی\"}. همه کلیدها الزامی‌اند؛ کلید اضافه و Markdown ممنوع.",
+"فقط ویژگی‌هایی را که کاربر صریحاً خواسته تغییر بده و بقیه را از وضعیت فعلی حفظ کن. چند دستور را هم‌زمان اجرا کن. خروجی یک JSON کوچک شامل schema و فقط کلیدهای تغییرکرده باشد؛ description اختیاری است. کلیدهای مجاز: mode,night,helmet,vehicleColor,clothingColor,skinColor,hairColor,hairStyle,speed,bump,driverScale,driverVisible,playing,description. نمونه: {\"schema\":\"nava.vehicle-scene.v2\",\"vehicleColor\":\"#e11d48\",\"description\":\"رنگ وسیله تغییر کرد\"}. هیچ کلید اضافه، کد اجرایی یا Markdown تولید نکن.",
 "وضعیت فعلی: "+JSON.stringify(current),
 "دستور کاربر: "+request
 ].join("\n"); 
@@ -162,7 +164,7 @@ if(message.length>10000) throw new Error("درخواست داخلی NAVI از س
 const response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:message,page:"graphicDesignPage",isolatedContext:true,history:[]})});
 let data={};try{data=await response.json();}catch(_){throw new Error("پاسخ سرویس NAVI قابل خواندن نبود.");}
 if(!response.ok||data.success===false)throw new Error(data.error||data.message||("خطای سرویس: "+response.status));
-const plan=parseAndValidatePlan(data.reply);
+const plan=parseAndValidatePlan(data.reply,current);
 lastAppliedPlan=plan;
 document.dispatchEvent(new CustomEvent("navi:vehicle-plan",{detail:plan}));
 result.textContent=plan.description||"طرح جدید با موتور Canvas موجود اجرا شد.";result.hidden=false;
