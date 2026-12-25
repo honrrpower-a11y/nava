@@ -287,7 +287,7 @@
      const tx=Number.isFinite(target?.x)?target.x:fallback.x,ty=Number.isFinite(target?.y)?target.y:fallback.y;
      let dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy);
      if(dist<.001){dx=side*.001;dy=0;dist=.001;}
-     const upper=torso*(storyRideRig?.56:.43),fore=torso*(storyRideRig?.56:.43),reach=Math.max(upper*.12,Math.min(upper+fore-.01,dist));
+     const upper=torso*(storyRideRig?.76:.43),fore=torso*(storyRideRig?.76:.43),reach=Math.max(upper*.12,Math.min(upper+fore-.01,dist));
      const ux=dx/dist,uy=dy/dist,hx=sx+ux*reach,hy=sy+uy*reach;
      const bend=Math.sqrt(Math.max(0,upper*upper-reach*reach/4));
      const ex=sx+ux*reach*.5-uy*bend*side,ey=sy+uy*reach*.5+ux*bend*side;
