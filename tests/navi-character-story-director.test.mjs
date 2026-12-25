@@ -274,7 +274,7 @@ test('street scenes include recognizable urban architecture and a sidewalk inste
  const d=loadDirector(),scene={assetChanges:[]};d.renderArtwork({base:'street',description:'کوچه مسکونی',assets:[]},scene);
  const streetSource=directorSource.slice(directorSource.indexOf('function backdrop'),directorSource.indexOf('function renderArtwork'));
  assert.match(streetSource,/const alley=\/کوچه\|alley\|lane\/i\.test\(description\)/);
- assert.match(streetSource,/round\(c,0,424,800,32,0,'#c7b9a2'\)/);
+ assert.match(streetSource,/c\.fillStyle='#c9bba5';c\.beginPath\(\);c\.moveTo\(0,430\)/);\n assert.match(streetSource,/c\.moveTo\(310,430\);c\.lineTo\(490,430\);c\.lineTo\(760,600\);c\.lineTo\(40,600\)/);
  assert.match(streetSource,/round\(c,q\.x,top,q\.w,q\.h/);
 });
 test('houses are grounded on the sidewalk or outdoor ground plane even when NAVI supplies floating y coordinates',()=>{
