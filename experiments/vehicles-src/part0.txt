@@ -123,7 +123,6 @@ let pendingNaviSandbox=null;
 window.addEventListener("message",event=>{
 if(!activeNaviSandbox||event.source!==activeNaviSandbox.contentWindow||event.origin!=="null")return;
 const data=event.data;if(!data||typeof data!=="object")return;
-if(data.type==="ready"){window.__naviSandboxReady={origin:event.origin};return;}
 if(data.type==="frame"&&data.bitmap){
 try{event.source.postMessage({type:"ack"},"*");}catch(_){}
 if(pendingNaviSandbox){const pending=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(pending.timer);document.dispatchEvent(new CustomEvent("navi:vehicle-code-start",{detail:{name:pending.name}}));pending.resolve(true);}
@@ -143,7 +142,7 @@ frame.setAttribute("sandbox","allow-scripts");
 frame.setAttribute("title","محیط ایزوله اجرای طراحی NAVI");
 frame.setAttribute("aria-hidden","true");
 frame.style.cssText="position:fixed;width:580px;height:260px;left:0;top:0;opacity:0;z-index:-1;border:0;pointer-events:none";
-frame.addEventListener("load",()=>{window.__naviSandboxLoad=true;window.__naviSandboxSent=true;try{frame.contentWindow.postMessage({type:"run",code:source},"*");}catch(error){if(pendingNaviSandbox){const p=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(p.timer);p.reject(error);}}},{once:true});
+frame.addEventListener("load",()=>{try{frame.contentWindow.postMessage({type:"run",code:source},"*");}catch(error){if(pendingNaviSandbox){const p=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(p.timer);p.reject(error);}}},{once:true});
 frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; connect-src \'none\'; img-src \'none\'; media-src \'none\'; font-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'; style-src \'unsafe-inline\'"></head><body><canvas id="navi-canvas" width="580" height="260"></canvas>'+String.fromCharCode(60)+'script>\n'+
 '"use strict";\n'+
 'let busy=false,draw=null,time=0,last=0;\n'+
@@ -151,8 +150,7 @@ frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv=
 'const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText"]);\n'+
 'const props=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY"]);\n'+
 'const safeCtx=new Proxy(raw,{get(target,key){if(typeof key!=="string")return undefined;if(methods.has(key))return target[key].bind(target);if(props.has(key))return target[key];throw new Error("Canvas property denied: "+key);},set(target,key,value){if(typeof key!=="string"||!props.has(key))throw new Error("Canvas property denied: "+String(key));target[key]=value;return true;}});\n'+
-'addEventListener("message",event=>{parent.postMessage({type:"received",source:event.source===parent,request:event.data&&event.data.type},"*");if(event.source!==parent||!event.data)return;if(event.data.type==="ack"){busy=false;return;}if(event.data.type!=="run"||draw)return;try{draw=new Function("ctx","time","width","height","Math",\'"use strict";\\n\'+event.data.code);const tick=async stamp=>{if(!draw)return;const dt=last?Math.min(.05,(stamp-last)/1000):0;last=stamp;time+=dt;try{raw.setTransform(1,0,0,1,0,0);raw.clearRect(0,0,canvas.width,canvas.height);draw(safeCtx,time,canvas.width,canvas.height,Math);if(!busy){busy=true;const bitmap=await createImageBitmap(canvas);parent.postMessage({type:"frame",bitmap},"*",[bitmap]);}}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");}});\n'+
-'parent.postMessage({type:"ready"},"*");\n'+
+'addEventListener("message",event=>{if(event.source!==parent||!event.data)return;if(event.data.type==="ack"){busy=false;return;}if(event.data.type!=="run"||draw)return;try{draw=new Function("ctx","time","width","height","Math",\'"use strict";\\n\'+event.data.code);const tick=async stamp=>{if(!draw)return;const dt=last?Math.min(.05,(stamp-last)/1000):0;last=stamp;time+=dt;try{raw.setTransform(1,0,0,1,0,0);raw.clearRect(0,0,canvas.width,canvas.height);draw(safeCtx,time,canvas.width,canvas.height,Math);if(!busy){busy=true;const bitmap=await createImageBitmap(canvas);parent.postMessage({type:"frame",bitmap},"*",[bitmap]);}}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");}});\n'+
 '<\/script></body></html>';
 return new Promise((resolve,reject)=>{
 pendingNaviSandbox={resolve,reject,name,timer:setTimeout(()=>{if(pendingNaviSandbox){pendingNaviSandbox=null;if(activeNaviSandbox){activeNaviSandbox.remove();activeNaviSandbox=null;}reject(new Error("کد NAVI در زمان مجاز اولین تصویر را تولید نکرد."));}},12000)};
