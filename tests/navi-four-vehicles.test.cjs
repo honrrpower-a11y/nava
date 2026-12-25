@@ -13,7 +13,13 @@ test('assembled vehicle lab scripts parse',()=>{
 test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('function validateNaviCanvasCode(code)'));
  assert.ok(source.includes('function extractNaviCanvasCode(reply)'));
- assert.ok(source.includes('فقط کد اجرایی را برگردان'));
+ assert.ok(source.includes('خروجی فقط کد اجرایی JavaScript'));
+ assert.ok(source.includes('کل صحنه درخواستی را از صفر بساز'));
+ assert.ok(source.includes('580×326'));
+ assert.ok(source.includes('حداقل ۳۰ و حداکثر ۶۰۰ فرمان رسم'));
+ assert.ok(source.includes('راننده داخل کابین و پشت شیشه'));
+ assert.ok(source.includes('کوهستان را با خط‌الرأس چندلایه'));
+ assert.ok(source.includes('حرکت از نظر فیزیکی قابل فهم و مستقل باشد'));
  assert.ok(source.includes('یک بار کد را اصلاح می‌کند'));
  assert.ok(source.includes('علت دقیق خطا'));
  assert.ok(source.includes('new Function("ctx","time","width","height","Math"'));
