@@ -153,7 +153,7 @@ const current=currentSceneConfig();
 const message=[
 "تو کنترل‌گر صحنه آزمایشگاه چهار وسیله NAVI هستی. فقط تغییرات مجاز را به JSON بده؛ هرگز کد اجراشدنی تولید نکن.",
 "قابلیت‌ها: mode=car|moto|bike|scooter|grid؛ رنگ وسیله/لباس/پوست/مو؛ hairStyle=short|long؛ شب/روز؛ کلاه؛ speed؛ bump؛ driverScale؛ driverVisible فقط برای car/grid؛ پخش/مکث. محدودیت‌ها: speed 0.2..2.5، bump 0..2.5، driverScale 0.75..1.25، رنگ #RRGGBB.",
-"فقط فیلدهای خواسته‌شده را تغییر بده و بقیه را دقیقاً از وضعیت فعلی نگه دار. چند تغییر را هم‌زمان اعمال کن. فقط JSON با schema=nava.vehicle-scene.v2 و کلیدهای mode,night,helmet,vehicleColor,clothingColor,skinColor,hairColor,hairStyle,speed,bump,driverScale,driverVisible,playing,description برگردان؛ همه کلیدها الزامی‌اند و کلید اضافه/Markdown ممنوع.",
+"فقط فیلدهای خواسته‌شده را تغییر بده و بقیه را دقیقاً از وضعیت فعلی نگه دار. چند تغییر را هم‌زمان اعمال کن. فقط JSON مطابق این الگو برگردان: {\"schema\":\"nava.vehicle-scene.v2\",\"mode\":\"car\",\"night\":false,\"helmet\":true,\"vehicleColor\":\"#e11d48\",\"clothingColor\":\"#2563eb\",\"skinColor\":\"#f1c29b\",\"hairColor\":\"#26201c\",\"hairStyle\":\"short\",\"speed\":1,\"bump\":1,\"driverScale\":1,\"driverVisible\":true,\"playing\":true,\"description\":\"شرح کوتاه فارسی\"}. همه کلیدها الزامی‌اند؛ کلید اضافه و Markdown ممنوع.",
 "وضعیت فعلی: "+JSON.stringify(current),
 "دستور کاربر: "+request
 ].join("\n"); 
