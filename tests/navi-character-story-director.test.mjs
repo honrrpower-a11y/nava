@@ -44,7 +44,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=6"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=8"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -183,4 +183,26 @@ test('SUV is a first-class rendered vehicle, not a generic fallback rectangle',(
   const contacts=d.contactTargets(actor,{pose:'drive'},valid.environment.assets[0]);
   assert.ok(contacts.left.x<contacts.right.x);
   assert.equal(actor.x,180+390*.58);
+});
+
+
+test('motorcycle, bicycle and scooter receive distinct story-only foreground geometry and a rider-sized actor',()=>{
+  const {director,contexts}=loadDirectorWithTrace(),scene={assetChanges:[]};
+  for(const type of ['motorcycle','bicycle','scooter']){
+    const art=director.renderArtwork({base:'street',assets:[{id:type+'-1',type,x:250,y:340,w:300,h:180}]},scene);
+    assert.equal(art.hasForeground,true,type+' must have a foreground pass');
+    assert.match(art.foreground,/^data:image\\/png/);
+    const foreground=contexts.at(-1);
+    assert.ok(foreground.fill>0,type+' foreground must redraw its recognizable body details over the rider');
+    assert.ok(foreground.stroke>0,type+' foreground must redraw frame/control details');
+  }
+  const plan=sample();
+  for(const type of ['motorcycle','bicycle','scooter']){
+    plan.environment.assets=[{id:'ride-1',type,x:250,y:340,w:300,h:180}];
+    plan.cast[0].vehicleType=type;plan.cast[0].profile='left';
+    plan.scenes.forEach(s=>{s.actors[0]={index:0,pose:'ride',interactionAssetId:'ride-1'};s.assetChanges=[];});
+    const actor=director.resolveActorForTest;
+    assert.equal(director.validatePlan(plan).scenes.length,3);
+  }
+  assert.match(directorSource,/includes\\(a\\.type\\)\\)\\?1\\.45:1\\.9/);
 });
