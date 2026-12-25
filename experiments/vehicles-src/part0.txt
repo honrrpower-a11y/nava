@@ -152,10 +152,10 @@ frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv=
 'addEventListener("message",event=>{if(event.source!==parent||!event.data)return;if(event.data.type==="ack"){busy=false;return;}if(event.data.type!=="run"||draw)return;try{draw=new Function("ctx","time","width","height","Math",\'"use strict";\\n\'+event.data.code);const tick=async stamp=>{if(!draw)return;const dt=last?Math.min(.05,(stamp-last)/1000):0;last=stamp;time+=dt;try{raw.setTransform(1,0,0,1,0,0);raw.clearRect(0,0,canvas.width,canvas.height);draw(safeCtx,time,canvas.width,canvas.height,Math);if(!busy){busy=true;const bitmap=await createImageBitmap(canvas);parent.postMessage({type:"frame",bitmap},"*",[bitmap]);}}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");}});\n'+
 '<\\/script></body></html>';
 return new Promise((resolve,reject)=>{
-pendingNaviSandbox={resolve,reject,name,timer:setTimeout(()=>{if(pendingNaviSandbox){pendingNaviSandbox=null;reject(new Error("کد NAVI در زمان مجاز اولین تصویر را تولید نکرد."));}},12000)};
+pendingNaviSandbox={resolve,reject,name,timer:setTimeout(()=>{if(pendingNaviSandbox){pendingNaviSandbox=null;if(activeNaviSandbox){activeNaviSandbox.remove();activeNaviSandbox=null;}reject(new Error("کد NAVI در زمان مجاز اولین تصویر را تولید نکرد."));}},12000)};
 activeNaviSandbox=frame;
-document.body.appendChild(frame);
 frame.addEventListener("load",()=>{try{frame.contentWindow.postMessage({type:"run",code:source},"*");}catch(error){if(pendingNaviSandbox){const p=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(p.timer);p.reject(error);}}},{once:true});
+document.body.appendChild(frame);
 });
 }
 let lastAppliedPlan=null;
