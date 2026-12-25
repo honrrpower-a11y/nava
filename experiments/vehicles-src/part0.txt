@@ -112,24 +112,110 @@ const explanation=source.search(/\r?\n\s*(?:توضیح|Explanation|Here is the c
 if(explanation>=0)source=source.slice(0,explanation).trim();
 return source;
 }
+function tokenizeNaviCanvasCode(source){
+const tokens=[];let i=0;
+while(i<source.length){
+const ch=source[i];
+if(/\s/.test(ch)){i++;continue;}
+if(ch==="/"&&source[i+1]==="/"){i+=2;while(i<source.length&&source[i]!=="\n")i++;continue;}
+if(ch==="/"&&source[i+1]==="*"){i+=2;const end=source.indexOf("*/",i);if(end<0)throw new Error("کامنت کد بسته نشده است.");i=end+2;continue;}
+if(ch.charCodeAt(0)===96)throw new Error("رشته قالبی در کد طراحی مجاز نیست.");
+if(ch==="'"||ch==='"'){const quote=ch;let value="";i++;let closed=false;while(i<source.length){const c=source[i++];if(c===quote){closed=true;break;}if(c==="\\"){if(i>=source.length)break;const escaped=source[i++];value+=escaped==="n"?"\n":escaped==="t"?"\t":escaped;}else value+=c;}if(!closed)throw new Error("رشته متنی کد بسته نشده است.");tokens.push({type:"string",value});continue;}
+if(/[A-Za-z_$]/.test(ch)){let j=i+1;while(j<source.length&&/[A-Za-z0-9_$]/.test(source[j]))j++;tokens.push({type:"id",value:source.slice(i,j)});i=j;continue;}
+if(/[0-9]/.test(ch)||(ch==="."&&/[0-9]/.test(source[i+1]||""))){const m=source.slice(i).match(/^(?:0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/);if(!m)throw new Error("عدد نامعتبر در کد طراحی.");tokens.push({type:"number",value:m[0]});i+=m[0].length;continue;}
+const op=["===","!==",">>>","**=","=>","++","--","+=","-=","*=","/=","%=","<=",">=","==","!=","&&","||","??","**","<<",">>"].find(x=>source.startsWith(x,i));
+if(op){tokens.push({type:"op",value:op});i+=op.length;continue;}
+if("{}()[];,.?:+-*/%<>=!&|^~".includes(ch)){tokens.push({type:"op",value:ch});i++;continue;}
+throw new Error("نویسه یا عملگر ناشناخته در کد طراحی: "+ch);
+if(tokens.length>10000)throw new Error("تعداد اجزای کد از حد مجاز بیشتر است.");
+}
+return tokens;
+}
 function validateNaviCanvasCode(code){
 if(typeof code!=="string")throw new Error("NAVI باید کد JavaScript مخصوص Canvas برگرداند.");
-let source=extractNaviCanvasCode(code);
-source=source.replace(/\/\*[\s\S]*?\*\//g,"").replace(/(^|[^:])\/\/[^\r\n]*/g,"$1").trim();
-if(source.length<40||source.length>24000)throw new Error("حجم کد Canvas خارج از محدوده مجاز است.");
-if(source[0]==="{"||source[0]==="[")throw new Error("پاسخ NAVI هنوز JSON است؛ فقط کد مستقیم Canvas پذیرفته می‌شود.");
-if(/\\u(?:[0-9a-f]{4}|\\{[0-9a-f]{1,6}\\})/i.test(source)||/=>|\x60|[\[\]]|\bthis\b/i.test(source))throw new Error("کد Canvas شامل ساختار غیرمجاز است.");
-const forbidden=/\b(?:window|document|globalThis|self|top|parent|opener|frames|location|history|navigator|screen|performance|crypto|localStorage|sessionStorage|indexedDB|caches|fetch|XMLHttpRequest|WebSocket|EventSource|Worker|SharedWorker|importScripts|postMessage|open|close|alert|confirm|prompt|setTimeout|setInterval|requestAnimationFrame|queueMicrotask|Promise|Date|JSON|Object|Array|Function|eval|Reflect|Proxy|Symbol|WebAssembly|Blob|URL|Image|Audio|MediaRecorder|XMLSerializer|MutationObserver|constructor|prototype|__proto__|arguments|require|process|module|exports|function|class|new|import|export|async|await|yield|for|while|do|if|else|switch|case|break|continue|try|catch|throw|with|debugger)\b/i;
-if(forbidden.test(source))throw new Error("کد NAVI شامل دسترسی مرورگر، حلقه یا دستور خارج از محدوده Canvas است.");
-const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText"]);
-const properties=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY"]);
-const mathNames=new Set(["sin","cos","tan","atan2","sqrt","abs","min","max","hypot","pow","round","floor","ceil","PI","E"]);
-const calls=[...source.matchAll(/\bctx\.([A-Za-z_$][\w$]*)\s*\(/g)];
-if(calls.length<6||calls.length>600)throw new Error("تعداد دستورات رسم Canvas معتبر نیست.");
-for(const m of calls)if(!methods.has(m[1]))throw new Error("متد Canvas خارج از فهرست امن است: "+m[1]);
-for(const m of source.matchAll(/\bctx\.([A-Za-z_$][\w$]*)\b/g))if(!methods.has(m[1])&&!properties.has(m[1]))throw new Error("ویژگی Canvas خارج از فهرست امن است: "+m[1]);
-for(const m of source.matchAll(/\bMath\.([A-Za-z_$][\w$]*)\b/g))if(!mathNames.has(m[1]))throw new Error("دسترسی Math خارج از فهرست امن است: "+m[1]);
-if(!/\bctx\.(?:beginPath|fillRect|moveTo|ellipse|arc)\b/.test(source))throw new Error("کد NAVI شامل فرمان‌های اصلی ترسیم نیست.");
+const source=extractNaviCanvasCode(code);
+if(source.length<40||source.length>32000)throw new Error("حجم کد Canvas خارج از محدوده مجاز است.");
+if(source[0]==="{"||source[0]==="[")throw new Error("پاسخ NAVI باید کد مستقیم Canvas باشد، نه JSON یا فهرست داده.");
+const tokens=tokenizeNaviCanvasCode(source),values=tokens.map(t=>t.value);
+if(tokens.length<20||tokens.length>10000)throw new Error("تعداد اجزای کد Canvas معتبر نیست.");
+const forbidden=new Set(["window","document","globalThis","self","top","parent","opener","frames","location","history","navigator","screen","performance","crypto","localStorage","sessionStorage","indexedDB","caches","fetch","XMLHttpRequest","WebSocket","EventSource","Worker","SharedWorker","importScripts","postMessage","open","close","alert","confirm","prompt","setTimeout","setInterval","requestAnimationFrame","queueMicrotask","Promise","Date","JSON","Object","Array","Function","eval","Reflect","Proxy","Symbol","WebAssembly","Blob","URL","Image","Audio","MediaRecorder","XMLSerializer","MutationObserver","constructor","prototype","__proto__","arguments","require","process","module","exports","new","import","export","async","await","yield","while","do","switch","case","break","continue","try","catch","throw","with","debugger","this","super","delete","typeof","void","in","instanceof","of"]);
+for(const t of tokens)if(t.type==="id"&&forbidden.has(t.value))throw new Error("دسترسی یا دستور ناامن در کد NAVI شناسایی شد: "+t.value);
+const keywords=new Set(["const","let","var","function","return","if","else","for","true","false","null","undefined"]);
+const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText","clip","transform","createLinearGradient","createRadialGradient"]);
+const properties=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY","globalCompositeOperation","lineDashOffset"]);
+const mathNames=new Set(["sin","cos","tan","atan2","sqrt","abs","min","max","hypot","pow","round","floor","ceil","PI","E","random"]);
+const declared=new Set(["ctx","time","width","height","Math"]);
+const functions=[];
+let braceDepth=0;
+for(let i=0;i<tokens.length;i++){
+const v=values[i];
+if(v==="function"){
+if(braceDepth!==0)throw new Error("تعریف تابع فقط در سطح اصلی مجاز است.");
+const name=tokens[i+1];if(!name||name.type!=="id")throw new Error("تابع باید نام مشخص داشته باشد.");
+if(functions.some(f=>f.name===name.value))throw new Error("نام تابع تکراری است: "+name.value);
+if(values[i+2]!=="(")throw new Error("پارامترهای تابع معتبر نیستند.");
+let close=i+3,depth=1;for(;close<tokens.length&&depth;close++){if(values[close]==="(")depth++;if(values[close]===")")depth--;}
+if(depth)throw new Error("پرانتز پارامتر تابع بسته نشده است.");
+const params=values.slice(i+3,close-1);
+for(let p=0;p<params.length;p++){if(p%2===0){if(!/^[A-Za-z_$][\w$]*$/.test(params[p]))throw new Error("پارامتر تابع باید یک نام ساده باشد.");declared.add(params[p]);}else if(params[p]!==",")throw new Error("پارامتر پیش‌فرض یا ساختار پیچیده تابع مجاز نیست.");}
+if(values[close]!=="{")throw new Error("بدنه تابع معتبر نیست.");
+let end=close+1,bd=1;for(;end<tokens.length&&bd;end++){if(values[end]==="{")bd++;if(values[end]==="}")bd--;}
+if(bd)throw new Error("بدنه تابع بسته نشده است.");
+functions.push({name:name.value,start:i,bodyStart:close+1,bodyEnd:end-1});
+declared.add(name.value);
+}
+if(["const","let","var"].includes(v)){
+const n=tokens[i+1];if(!n||n.type!=="id")throw new Error("تعریف متغیر باید نام ساده داشته باشد.");declared.add(n.value);
+}
+if(v==="{")braceDepth++;else if(v==="}")braceDepth--;
+}
+if(functions.length>40)throw new Error("تعداد توابع کمکی بیش از حد مجاز است.");
+for(const f of functions){
+for(let i=f.bodyStart;i<f.bodyEnd;i++){
+if(values[i]===f.name&&values[i+1]==="(")throw new Error("فراخوانی بازگشتی تابع مجاز نیست: "+f.name);
+const target=functions.find(g=>g.name===values[i]);
+if(target&&values[i+1]==="("&&target.start>=f.start)throw new Error("تابع فقط می‌تواند توابع کمکیِ تعریف‌شده پیش از خودش را فراخوانی کند.");
+}
+}
+for(let i=0;i<tokens.length;i++){
+if(values[i]==="."){
+const receiver=values[i-1],prop=values[i+1];
+if(receiver==="ctx"){if(!methods.has(prop)&&!properties.has(prop))throw new Error("متد یا ویژگی Canvas خارج از فهرست امن است: "+prop);}
+else if(receiver==="Math"){if(!mathNames.has(prop))throw new Error("تابع Math خارج از فهرست امن است: "+prop);}
+else if((tokens[i-1]?.type==="id"&&declared.has(receiver)||receiver==="]")&&(prop==="length"||prop==="addColorStop")){}
+else throw new Error("دسترسی به ویژگی شیء خارج از محدوده امن است.");
+}
+if(tokens[i].type==="id"){
+const prev=values[i-1],next=values[i+1];
+if(prev===".")continue;
+if(functions.some(f=>f.name===values[i])&&next!=="("&&prev!=="function")throw new Error("نام تابع فقط برای فراخوانی مستقیم مجاز است.");
+if(!keywords.has(values[i])&&!declared.has(values[i])&&!methods.has(values[i])&&!properties.has(values[i])&&!mathNames.has(values[i]))throw new Error("شناسه تعریف‌نشده یا دسترسی سراسری در کد: "+values[i]);
+}
+if(values[i]==="["){
+const prev=values[i-1];
+if(tokens[i-1]?.type==="id"||prev==="]"||prev===")"){
+let j=i+1,depth=1;for(;j<tokens.length&&depth;j++){if(values[j]==="[")depth++;if(values[j]==="]")depth--;}
+if(depth)throw new Error("اندیس آرایه بسته نشده است.");
+for(let k=i+1;k<j-1;k++)if(tokens[k].type==="string"||values[k]==="."||values[k]==="{")throw new Error("دسترسی محاسباتی به ویژگی یا کلید متنی مجاز نیست؛ فقط اندیس عددی/متغیر آرایه مجاز است.");
+}
+}
+}
+const loops=[];
+for(let i=0;i<tokens.length;i++)if(values[i]==="for"){
+if(values[i+1]!=="("||!["let","var"].includes(values[i+2])||tokens[i+3]?.type!=="id"||values[i+4]!=="="||tokens[i+5]?.type!=="number"||values[i+6]!==";"||values[i+7]!==values[i+3]||values[i+8]!=="<"||tokens[i+9]?.type!=="number"||values[i+10]!==";"||values[i+11]!==values[i+3]||!["++","+="].includes(values[i+12]))throw new Error("حلقه فقط با شمارنده افزایشی و حد عددی ثابت مجاز است.");
+const start=Number(values[i+5]),limit=Number(values[i+9]);if(!Number.isInteger(start)||!Number.isInteger(limit)||start<0||limit<start||limit-start>40)throw new Error("حد هر حلقه باید ثابت و حداکثر ۴۰ تکرار باشد.");
+if(values[i+12]==="+="&&values[i+13]!=="1")throw new Error("گام حلقه باید دقیقاً یک باشد.");
+const close=i+(values[i+12]==="+="?15:14);if(values[close]!==")"||values[close+1]!=="{")throw new Error("بدنه حلقه باید بلوک مشخص داشته باشد.");
+let end=close+2,depth=1;for(;end<tokens.length&&depth;end++){if(values[end]==="{")depth++;if(values[end]==="}")depth--;}
+if(depth)throw new Error("بدنه حلقه بسته نشده است.");
+for(let k=close+2;k<end-1;k++)if(values[k]===values[i+3]&&(["=","++","--","+=","-="].includes(values[k+1])||["++","--"].includes(values[k-1])))throw new Error("شمارنده حلقه نباید داخل بدنه تغییر داده شود.");
+loops.push({start:i,bodyStart:close+2,bodyEnd:end-1,count:limit-start});
+}
+if(loops.length>30)throw new Error("تعداد حلقه‌ها بیش از حد مجاز است.");
+for(const loop of loops){let product=loop.count,nested=0;for(const other of loops)if(other!==loop&&other.bodyStart<loop.start&&other.bodyEnd>loop.bodyEnd){product*=other.count;nested++;}if(nested>1||product>400)throw new Error("حلقه‌های تو در تو بیش از بودجه محاسباتی مجاز هستند.");}
+let drawCalls=0;for(let i=0;i<tokens.length-3;i++)if(values[i]==="ctx"&&values[i+1]==="."&&methods.has(values[i+2])&&values[i+3]==="(")drawCalls++;
+if(drawCalls<6||drawCalls>800)throw new Error("تعداد فرمان‌های رسم Canvas معتبر نیست.");
+try{new Function("ctx","time","width","height","Math",'"use strict";\n'+source);}catch(error){throw new Error("ساختار JavaScript کد NAVI معتبر نیست: "+String(error.message||error).slice(0,180));}
 return source;
 }
 let activeNaviSandbox=null;
@@ -155,15 +241,15 @@ const frame=document.createElement("iframe");
 frame.setAttribute("sandbox","allow-scripts");
 frame.setAttribute("title","محیط ایزوله اجرای طراحی NAVI");
 frame.setAttribute("aria-hidden","true");
-frame.style.cssText="position:fixed;width:580px;height:260px;left:0;top:0;opacity:0;z-index:-1;border:0;pointer-events:none";
+frame.style.cssText="position:fixed;width:580px;height:326px;left:0;top:0;opacity:0;z-index:-1;border:0;pointer-events:none";
 frame.addEventListener("load",()=>{try{frame.contentWindow.postMessage({type:"run",code:source},"*");}catch(error){if(pendingNaviSandbox){const p=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(p.timer);p.reject(error);}}},{once:true});
 frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; connect-src \'none\'; img-src \'none\'; media-src \'none\'; font-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'; style-src \'unsafe-inline\'"></head><body><canvas id="navi-canvas" width="580" height="326"></canvas>'+String.fromCharCode(60)+'script>\n'+
 '"use strict";\n'+
 'let busy=false,draw=null,time=0,last=0;\n'+
 'const canvas=document.getElementById("navi-canvas"),raw=canvas.getContext("2d");\n'+
-'const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText"]);\n'+
-'const props=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY"]);\n'+
-'const safeCtx=new Proxy(raw,{get(target,key){if(typeof key!=="string")return undefined;if(methods.has(key))return target[key].bind(target);if(props.has(key))return target[key];throw new Error("Canvas property denied: "+key);},set(target,key,value){if(typeof key!=="string"||!props.has(key))throw new Error("Canvas property denied: "+String(key));target[key]=value;return true;}});\n'+
+'const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText","clip","transform","createLinearGradient","createRadialGradient"]);\n'+
+'const props=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY","globalCompositeOperation","lineDashOffset"]);\n'+
+'const safeCtx=new Proxy(raw,{get(target,key){if(typeof key!=="string")return undefined;if(key==="createLinearGradient"||key==="createRadialGradient")return (...args)=>{const gradient=target[key](...args);return Object.freeze({addColorStop:(offset,color)=>gradient.addColorStop(offset,color)});};if(methods.has(key))return target[key].bind(target);if(props.has(key))return target[key];throw new Error("Canvas property denied: "+key);},set(target,key,value){if(typeof key!=="string"||!props.has(key))throw new Error("Canvas property denied: "+String(key));target[key]=value;return true;}});\n'+
 'addEventListener("message",event=>{if(event.source!==parent||!event.data)return;if(event.data.type==="ack"){busy=false;return;}if(event.data.type!=="run"||draw)return;try{draw=new Function("ctx","time","width","height","Math",\'"use strict";\\n\'+event.data.code);const tick=async stamp=>{if(!draw)return;const dt=last?Math.min(.05,(stamp-last)/1000):0;last=stamp;time+=dt;try{raw.setTransform(1,0,0,1,0,0);raw.clearRect(0,0,canvas.width,canvas.height);draw(safeCtx,time,canvas.width,canvas.height,Math);if(!busy){busy=true;const bitmap=await createImageBitmap(canvas);parent.postMessage({type:"frame",bitmap},"*",[bitmap]);}}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");}});\n'+
 '<\/script></body></html>';
 return new Promise((resolve,reject)=>{
@@ -208,15 +294,15 @@ try{
 const current=currentSceneConfig();
 const message=[
 "تو کارگردان هنری، طراح محیط و انیماتور دوبعدی هستی. درخواست فارسی کاربر را دقیق و معنایی بفهم؛ حتی اگر کوتاه، محاوره‌ای یا دارای غلط باشد. کل صحنه درخواستی را از صفر بساز: محیط، پس‌زمینه، اشیای صحنه، شخصیت‌های لازم، وسیله و کنش/حرکت آن‌ها باید یک تصویر واحد و منسجم باشند؛ فقط وسیله را جداگانه طراحی نکن.",
-"خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ JSON، blueprint، فهرست اجزا یا توضیح ممنوع. فقط از متغیرهای آماده ctx,time,width,height,Math و متغیرهای محلی const/let استفاده کن. تابع، کلاس، حلقه، شرط، آرایه، براکت، رشته قالبی، عملگر پیکانی، import یا متغیر سراسری نساز. دستورات رسم را مستقیم و پشت سر هم بنویس.",
+"خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ JSON، blueprint، SVG و توضیح ممنوع. از تابع‌های کمکی نام‌دار، متغیرهای const/let، آرایه‌ها، اندیس‌گذاری، شرط if/else و حلقه‌های for با شمارنده افزایشی و حد عددی ثابت (حداکثر ۴۰ تکرار برای هر حلقه و حداکثر دو حلقه تو در تو) استفاده کن. تابع‌ها را قبل از تابع‌هایی که آن‌ها را صدا می‌زنند تعریف کن؛ بازگشت بازگشتی ممنوع است. از شیءهای عمومی، کلاس، while، eval، new، دسترسی مرورگر یا شبکه استفاده نکن.",
 "بوم 580×326 پیکسل با نسبت 16:9 است. تمام قاب را از لبه تا لبه طراحی کن؛ پس‌زمینه خالی یا شفاف نگذار. اول آسمان و نور، سپس دوردست و لایه میانی محیط، زمین و سطح تماس، بعد اشیای اصلی، سپس شخصیت و وسیله را رسم کن. همه عناصر اصلی باید از همان فریم اول کامل، قابل تشخیص و داخل قاب باشند.",
 "کوهستان را با خط‌الرأس چندلایه، قله‌های متفاوت، دامنه و صخره، درختان متناسب، رودخانه/آبشار در صورت تناسب و عمق دور/نزدیک بساز. جنگل باید تنه و تاج‌های متنوع با عمق و فاصله، کف جنگل، بوته و مسیر داشته باشد. شهر، روستا، ساحل، بیابان، مزرعه، کارگاه، جاده و فضای داخلی را نیز با نشانه‌های واقعی همان مکان طراحی کن؛ محیط را به چند مثلث یا تپه عمومی تقلیل نده.",
 "اشیای اصلی را با سیلوئت دقیق و اجزای کاربردی خودشان بساز؛ خودرو: چرخ، بدنه، کابین و شیشه؛ تانک: شاسی، زنجیر چندچرخ، برجک و لوله؛ هواپیما: بدنه کشیده، بال‌های اصلی و عقب، دم و موتور؛ قایق: بدنه شناور و عرشه. از نماد عمومی، مستطیل سیاه، بیضی یا بشقاب به‌جای شیء واقعی استفاده نکن.",
 "اگر انسان/حیوان در درخواست یا کنش صحنه لازم است، سر، گردن، تنه، لگن، دست‌ها و پاهای متناسب و قابل تشخیص بساز؛ لباس، مو، چهره و اندام‌ها تفکیک شوند. شخصیت را در مقیاس درست و جای فیزیکی صحیح قرار بده: راننده داخل کابین و پشت شیشه؛ موتورسوار روی زین با دست روی فرمان و پا روی جای پا؛ دوچرخه‌سوار روی زین با پا روی پدال؛ اسب‌سوار روی زین. بدن نباید اجزای کلیدی وسیله یا محیط را بپوشاند.",
 "حرکت از نظر فیزیکی قابل فهم و مستقل باشد: چرخ/زنجیر/ملخ/پارو یا اندام متناسب حرکت کند؛ بدن و سر با حرکت وسیله واکنش طبیعی داشته باشند؛ آب، برگ، دود، ابر یا چراغ فقط در صورت تناسب حرکت کنند. برای حرکت نرم فقط از time و Math.sin/cos و محاسبات عددی استفاده کن. اجزای متصل باید در مختصات هماهنگ بمانند و از هم جدا یا شناور نشوند.",
 "نور و رنگ را با درخواست هماهنگ کن؛ روز/شب، سایه تماس، پرسپکتیو، هم‌پوشانی صحیح و عمق را رعایت کن. نوشته تزئینی یا برچسب بی‌درخواست اضافه نکن.",
-"فقط متدهای ctx.beginPath,closePath,moveTo,lineTo,bezierCurveTo,quadraticCurveTo,arc,ellipse,rect,roundRect,fill,stroke,fillRect,strokeRect,clearRect,save,restore,translate,rotate,scale,setTransform,resetTransform,setLineDash,fillText,strokeText و ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,miterLimit,font,textAlign,textBaseline,shadowColor,shadowBlur,shadowOffsetX,shadowOffsetY مجازند. از Math.sin,cos,tan,atan2,sqrt,abs,min,max,hypot,pow,round,floor,ceil,PI,E استفاده کن. حداقل ۳۰ و حداکثر ۶۰۰ فرمان رسم بنویس.",
-"امنیت: هیچ دسترسی به DOM، window، document، شبکه، ذخیره‌سازی، فایل یا API مرورگر نداشته باش. حلقه، تابع، شرط، آرایه، براکت و هر دستور خارج از محدوده ممنوع است. کد کامل و حداکثر ۲۴۰۰۰ نویسه باشد. زمان و رنگ‌های فعلی را در صورت تناسب حفظ کن.",
+"فقط متدهای ctx.beginPath,closePath,moveTo,lineTo,bezierCurveTo,quadraticCurveTo,arc,ellipse,rect,roundRect,fill,stroke,fillRect,strokeRect,clearRect,save,restore,translate,rotate,scale,setTransform,resetTransform,setLineDash,fillText,strokeText و ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,miterLimit,font,textAlign,textBaseline,shadowColor,shadowBlur,shadowOffsetX,shadowOffsetY مجازند. از Math.sin,cos,tan,atan2,sqrt,abs,min,max,hypot,pow,round,floor,ceil,PI,E استفاده کن. حداقل ۳۰ فرمان رسم بنویس؛ کد حداکثر ۳۲۰۰۰ نویسه و ۸۰۰ فراخوانی مستقیم Canvas داشته باشد. برای رنگ‌آمیزی از createLinearGradient/createRadialGradient و addColorStop مجاز استفاده کن.",
+"امنیت: هیچ دسترسی به DOM، window، document، شبکه، ذخیره‌سازی، فایل یا API مرورگر نداشته باش. while، بازگشت تابع، حلقه بدون حد ثابت، دسترسی به ویژگی دلخواه، دسترسی مرورگر و هر دستور خارج از فهرست امن ممنوع است. فقط for محدود، تابع کمکی غیر بازگشتی، شرط، آرایه و اندیس عددی/متغیر مجازند. کد حداکثر ۳۲۰۰۰ نویسه باشد. زمان و رنگ‌های فعلی را در صورت تناسب حفظ کن.",
 "وضعیت فعلی: حالت="+current.mode+"؛ شب="+(current.night?"بله":"خیر")+"؛ رنگ وسیله="+current.vehicleColor+"؛ رنگ لباس="+current.clothingColor+"؛ سرعت="+current.speed,
 "درخواست اصلی کاربر: "+request
 ].join("\n");
@@ -238,7 +324,7 @@ request,
 "کد Canvas قبلی توسط اعتبارسنج یا محیط اجرا رد شد.",
 "علت دقیق خطا: "+String(firstError&&firstError.message||firstError).slice(0,500),
 "اکنون فقط یک نسخه کامل و اصلاح‌شده از کد JavaScript مستقیم Canvas تولید کن. نوع وسیله و جزئیات درخواست اصلی را حفظ کن؛ از JSON، blueprint، توضیح و Markdown خارج از یک بلوک کد استفاده نکن.",
-"از ctx,time,width,height,Math و فقط متدها و ویژگی‌های مجاز Canvas استفاده کن. متغیر محلی const/let مجاز است؛ تابع، کلاس، حلقه، شرط، آرایه، براکت، دسترسی مرورگر، شبکه، ذخیره‌سازی، import، eval یا API غیر Canvas ممنوع است. حداقل ۶ دستور رسم و حداکثر ۶۰۰ دستور رسم بنویس. خروجی باید کد کامل باشد، نه توضیح خطا."
+"از ctx,time,width,height,Math و فقط متدها و ویژگی‌های مجاز Canvas استفاده کن. تابع کمکی نام‌دار غیر بازگشتی، متغیر const/let، آرایه، اندیس‌گذاری، if/else و for با شمارنده افزایشی و حد ثابت حداکثر ۴۰ مجازند؛ حداکثر دو حلقه تو در تو. while، دسترسی مرورگر، شبکه، ذخیره‌سازی، import، eval، new و ویژگی دلخواه ممنوع‌اند. کد را کامل اصلاح کن. خروجی باید کد کامل باشد، نه توضیح خطا."
 ].join("\n");
 code=await sendCanvasRequest(repairMessage);
 await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
