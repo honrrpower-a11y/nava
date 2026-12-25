@@ -303,7 +303,7 @@ try{
 const current=currentSceneConfig();
 const asksForMoto=/موتور|موتورسیکلت|motorcycle|motorbike/i.test(request);
 const asksForBike=/دوچرخه|دوچرخه‌سواری|دوچرخه سواری|bicycle|bike/i.test(request);
-const vehicleReference=asksForMoto?drawMoto.toString():(asksForBike?drawBike.toString():"");
+const vehicleReference=[...(asksForMoto?[drawMoto.toString()]:[]),...(asksForBike?[drawBike.toString()]:[])].join("\n\n");
 const message=[
 "تو کارگردان هنری، طراح محیط و انیماتور دوبعدی هستی. درخواست فارسی کاربر را دقیق و معنایی بفهم؛ حتی اگر کوتاه، محاوره‌ای یا دارای غلط باشد. کل صحنه درخواستی را از صفر بساز: محیط، پس‌زمینه، اشیای صحنه، شخصیت‌های لازم، وسیله و کنش/حرکت آن‌ها باید یک تصویر واحد و منسجم باشند؛ فقط وسیله را جداگانه طراحی نکن.",
 "خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ JSON، blueprint، SVG و توضیح ممنوع. از تابع‌های کمکی نام‌دار، متغیرهای const/let، آرایه‌ها، اندیس‌گذاری، شرط if/else و حلقه‌های for با شمارنده افزایشی و حد عددی ثابت (حداکثر ۴۰ تکرار برای هر حلقه و حداکثر دو حلقه تو در تو) استفاده کن. تابع‌ها را قبل از تابع‌هایی که آن‌ها را صدا می‌زنند تعریف کن؛ بازگشت بازگشتی ممنوع است. از شیءهای عمومی، کلاس، while، eval، new، دسترسی مرورگر یا شبکه استفاده نکن.",
