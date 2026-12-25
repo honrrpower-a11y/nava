@@ -56,7 +56,8 @@ async function main(){
   await waitFor(()=>evaluate('document.readyState==="complete" && !!document.querySelector("#scene") && !!document.querySelector("#designWithNaviBtn")'));
   await evaluate(`(()=>{document.querySelector('#naviDesignRequest').value='یک وسیله آزمایشی با بدنه آبی و قطعات قرمز';document.querySelector('#designWithNaviBtn').click();return true;})()`);
   await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("اولین فریم")'));
-  const first=await evaluate(`(()=>{const frame=document.querySelector('iframe[sandbox]');const canvas=document.querySelector('#scene');const pixel=Array.from(canvas.getContext('2d').getImageData(563,400,1,1).data);let sameOrigin=false;try{sameOrigin=!!frame.contentDocument?.body;}catch(_){}return {pixel,sandbox:frame?.getAttribute('sandbox'),sameOrigin,requests:window.vehicleRequests,modeLabel:document.querySelector('#tabs button.active')?.dataset.mode};})()`);
+  await waitFor(()=>evaluate('Array.from(document.querySelector("#scene").getContext("2d").getImageData(563,486,1,1).data).join(",")==="18,52,86,255"'));
+  const first=await evaluate(`(()=>{const frame=document.querySelector('iframe[sandbox]');const canvas=document.querySelector('#scene');const pixel=Array.from(canvas.getContext('2d').getImageData(563,486,1,1).data);let sameOrigin=false;try{sameOrigin=!!frame.contentDocument?.body;}catch(_){}return {pixel,sandbox:frame?.getAttribute('sandbox'),sameOrigin,requests:window.vehicleRequests,modeLabel:document.querySelector('#tabs button.active')?.dataset.mode};})()`);
   assert.deepEqual(first.pixel,[18,52,86,255],'the generated Canvas frame must reach the visible preview');
   assert.equal(first.sandbox,'allow-scripts','the drawing iframe must not receive same-origin privileges');
   assert.equal(first.sameOrigin,false,'the parent must not be able to read the sandbox document');
@@ -67,7 +68,7 @@ async function main(){
   assert.ok(!first.requests[0].body.message.includes('vehicle-fixture-token'));
   await evaluate(`(()=>{window.vehicleFixtureReply='ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()`);
   await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("دسترسی مرورگر")'));
-  const after=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(563,400,1,1).data))()`);
+  const after=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(563,486,1,1).data))()`);
   assert.deepEqual(after,[18,52,86,255],'rejected code must not replace the previous rendered scene');
   assert.equal(await evaluate('window.vehicleRequests.length'),2);
   console.log('NAVI vehicle Canvas sandbox browser checks passed');
