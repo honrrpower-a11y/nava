@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=9"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=10"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -216,4 +216,15 @@ test('NAVI motorcycle and bicycle riders use the supplied seated IK rig with fee
   assert.match(stageSource,/upper=27\*unit,lower=26\*unit/);
   assert.match(directorSource,/seatX=x\+w\*\.5-16\*unit,seatY=ground-64\*unit/);
   assert.match(directorSource,/round\(c,seatX-13\*unit,seatY-5\*unit/);
+});
+
+
+test('story motorcycle and bicycle riders anchor the pelvis to the reference saddle despite composition scaling',()=>{
+  assert.match(directorSource,/storyCompositionScale=\.38\*Math\.max\(\.35,Math\.sqrt\(1\/Math\.max\(1,plan\.cast\.length\)\)\)/);
+  assert.match(directorSource,/storyRideRig:\{type:a\.type,x:a\.x,y:a\.y,w:a\.w,h:a\.h,unitScale:unit,hipY\}/);
+  assert.match(stageSource,/storyRideRig\.hipY\+32\*h/);
+  assert.match(stageSource,/vehicleRide&&!storyRideRig/);
+  assert.match(stageSource,/jointAngle=baseAngle-Math\.acos\(cosA\)/);
+  assert.match(directorSource,/seatX=x\+w\*\.5-18\*unit,seatY=ground-56\*unit/);
+  assert.match(directorSource,/profile:storyVehicleRider\?'right'/);
 });
