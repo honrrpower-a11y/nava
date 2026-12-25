@@ -186,7 +186,7 @@
 
    const s=a.scale||1.0, h=(a.height||1)*s, w=(a.weight||1)*s;
    const storyRideRig=a.character&&a.character.storyRideRig;
-   const x=a.x, floor=storyRideRig&&Number.isFinite(storyRideRig.hipY)?storyRideRig.hipY+32*h:(a.y??(ctx.canvas.height-105)), vehicleRide=a.pose==='drive'||a.pose==='ride', moving=a.pose==='walk'||a.pose==='run'||a.pose==='push';
+   const x=a.x, floor=storyRideRig&&Number.isFinite(storyRideRig.floorY)?storyRideRig.floorY:(storyRideRig&&Number.isFinite(storyRideRig.hipY)?storyRideRig.hipY+32*h:(a.y??(ctx.canvas.height-105))), vehicleRide=a.pose==='drive'||a.pose==='ride', moving=a.pose==='walk'||a.pose==='run'||a.pose==='push';
    const rate=a.pose==='run'?11:6.5, phase=t*rate+a.phase, swing=moving?Math.sin(phase):0;
    const ridePhase=Number.isFinite(a.mountPhase)?a.mountPhase:t*(a.vehicleType==='horse'?4.2:7)*(a.speed||1)+a.phase;
    const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide&&!storyRideRig?Math.sin(ridePhase*(a.vehicleType==='horse'?2:1))*((a.vehicleType==='horse'?3.2:1.6)*(a.motionIntensity||1)):(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:(storyRideRig?0:Math.sin(t*2.5)*1.5)));
@@ -287,7 +287,7 @@
      const tx=Number.isFinite(target?.x)?target.x:fallback.x,ty=Number.isFinite(target?.y)?target.y:fallback.y;
      let dx=tx-sx,dy=ty-sy,dist=Math.hypot(dx,dy);
      if(dist<.001){dx=side*.001;dy=0;dist=.001;}
-     const upper=torso*.43,fore=torso*.43,reach=Math.max(upper*.12,Math.min(upper+fore-.01,dist));
+     const upper=torso*(storyRideRig?.56:.43),fore=torso*(storyRideRig?.56:.43),reach=Math.max(upper*.12,Math.min(upper+fore-.01,dist));
      const ux=dx/dist,uy=dy/dist,hx=sx+ux*reach,hy=sy+uy*reach;
      const bend=Math.sqrt(Math.max(0,upper*upper-reach*reach/4));
      const ex=sx+ux*reach*.5-uy*bend*side,ey=sy+uy*reach*.5+ux*bend*side;
