@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=17"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=19"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -307,3 +307,18 @@ test('street vehicles are grounded on the road plane even when NAVI supplies flo
 });
 
 test('street backdrop ignores NAVI road rectangle assets because the perspective road is drawn by the environment',()=>{\n const d=loadDirector(),scene={assetChanges:[]};\n const without=d.renderArtwork({base:'street',description:'خیابان',assets:[]},scene);\n const withRoad=d.renderArtwork({base:'street',description:'خیابان',assets:[{id:'road-1',type:'road',x:170,y:470,w:460,h:95}]},scene);\n assert.equal(withRoad.background,without.background,'road rectangle must not alter the street background');\n});\n
+
+test('automatic street scene uses perspective asphalt and not a rectangular road slab',()=>{
+  const street=html.slice(html.indexOf("if(kind==='street'){"),html.indexOf("if(kind==='alley'){"));
+  assert.match(street,/ctx\.moveTo\(310,430\)/);
+  assert.match(street,/ctx\.lineTo\(760,600\)/);
+  assert.doesNotMatch(street,/rect\(0,485,W,115/);
+});
+
+test('automatic vehicle dialogue does not draw speech bubbles or labels over mounted vehicles',()=>{
+  assert.match(html,/const mountedVehicle=item\.pose==='drive'\|\|item\.pose==='ride'/);
+  assert.match(html,/talking:showDialogueBubble,speechText:showDialogueBubble\?/);
+  assert.match(html,/hideLabel:mountedVehicle/);
+  assert.match(stageSource,/if\(showLabel&&!a\.hideLabel\)/);
+  assert.match(stageSource,/'headScale','label','hideLabel','talking'/);
+});
