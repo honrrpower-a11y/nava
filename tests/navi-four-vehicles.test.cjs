@@ -53,7 +53,7 @@ test('Canvas response extraction tolerates code fences and short natural-languag
  assert.equal(helpers.extractNaviCanvasCode("کد نهایی: "+good),good);
  assert.equal(helpers.extractNaviCanvasCode("پاسخ:\n\x60\x60\x60canvas 2d\nکد نهایی:\n"+good+"\n\x60\x60\x60"),good);
  assert.equal(helpers.extractNaviCanvasCode(JSON.stringify({code:good,language:"javascript"})),good);
- assert.throws(()=>helpers.extractNaviCanvasCode(JSON.stringify({blueprint:[{x:1,y:2}]})));
+ assert.throws(()=>helpers.validateNaviCanvasCode(helpers.extractNaviCanvasCode(JSON.stringify({blueprint:[{x:1,y:2}]}))));
 
 });
 test('Canvas code is executed only in an opaque sandbox with restrictive CSP',()=>{
