@@ -99,19 +99,19 @@ function getToken(){const token=stored("nava_navi_session");const rawExpiry=Numb
 
 function extractNaviCanvasCode(reply){
 if(typeof reply!=="string")throw new Error("پاسخ NAVI متن کد Canvas نبود.");
-let source=reply.replace(/^\\uFEFF/,"").trim();
-const blocks=[...source.matchAll(/\\x60{3}([^\\r\\n]*)\\r?\\n([\\s\\S]*?)\\x60{3}/g)];
+let source=reply.replace(/^\uFEFF/,"").trim();
+const blocks=[...source.matchAll(/\x60{3}([^\r\n]*)\r?\n([\s\S]*?)\x60{3}/g)];
 if(blocks.length){
-const score=block=>{const code=block[2];return (code.match(/\\bctx\\s*\\.|\\bfunction\\s+[A-Za-z_$]|\\b(?:const|let|var)\\s+[A-Za-z_$]/g)||[]).length*12+(code.match(/[{}();]/g)||[]).length;};
+const score=block=>{const code=block[2];return (code.match(/\bctx\s*\.|\bfunction\s+[A-Za-z_$]|\b(?:const|let|var)\s+[A-Za-z_$]/g)||[]).length*12+(code.match(/[{}();]/g)||[]).length;};
 source=blocks.sort((a,b)=>score(b)-score(a))[0][2].trim();
 }else{
-source=source.replace(/^(?:(?:javascript|js|canvas(?:\\s*2d)?)\\s*|کد\\s*(?:canvas)?\\s*[:：]\\s*)/i,"");
-const lines=source.split(/\\r?\\n/);
-const firstCode=lines.findIndex(line=>/^\\s*(?:(?:const|let|var|function)\\s+[A-Za-z_$]|ctx\\s*\\.|Math\\.|(?:if|for)\\s*\\(|\\/\\/|\\/\\*)/.test(line));
-if(firstCode>0&&lines.slice(0,firstCode).every(line=>!/[;{}]/.test(line)))source=lines.slice(firstCode).join("\\n").trim();
+source=source.replace(/^(?:(?:javascript|js|canvas(?:\s*2d)?)\s*|کد\s*(?:canvas)?\s*[:：]\s*)/i,"");
+const lines=source.split(/\r?\n/);
+const firstCode=lines.findIndex(line=>/^\s*(?:(?:const|let|var|function)\s+[A-Za-z_$]|ctx\s*\.|Math\.|(?:if|for)\s*\(|\/\/|\/\*)/.test(line));
+if(firstCode>0&&lines.slice(0,firstCode).every(line=>!/[;{}]/.test(line)))source=lines.slice(firstCode).join("\n").trim();
 }
-source=source.replace(/^\\s*(?:javascript|js|canvas(?:\\s*2d)?)\\s*\\r?\\n/i,"").trim();
-const explanation=source.search(/\\r?\\n\\s*(?:توضیح|Explanation|Here is the code|این کد)(?:\\s|:|：)/i);
+source=source.replace(/^\s*(?:javascript|js|canvas(?:\s*2d)?)\s*\r?\n/i,"").trim();
+const explanation=source.search(/\r?\n\s*(?:توضیح|Explanation|Here is the code|این کد)(?:\s|:|：)/i);
 if(explanation>=0)source=source.slice(0,explanation).trim();
 return source;
 }
