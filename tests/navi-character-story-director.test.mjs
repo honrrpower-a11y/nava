@@ -321,16 +321,19 @@ test('automatic street scene uses perspective asphalt and not a rectangular road
   assert.doesNotMatch(street,/rect\(0,485,W,115/);
 });
 
-test('automatic vehicle dialogue does not draw speech bubbles or labels over mounted vehicles',()=>{
-  assert.match(html,/const mountedVehicle=item\.pose==='drive'\|\|item\.pose==='ride'/);
-  assert.match(html,/talking:showDialogueBubble,speechText:showDialogueBubble\?/);
-  assert.match(html,/const showDialogueBubble=isSpeaker;/);
-  assert.match(stageSource,/const mountedVehicle=\(a\.pose==='drive'\|\|a\.pose==='ride'\)&&!!a\.vehicleType/);
-  assert.match(stageSource,/const top=mountedVehicle\?12:/);
-  assert.match(stageSource,/const bubbleCenter=mountedVehicle\?/);
-  assert.match(stageSource,/const tailY=mountedVehicle\?top\+height\+18:targetY/);
-  assert.match(directorSource,/\['car','suv-car','truck','bus'\]\.includes\(a\.type\)\?\.56:1\.9/);
-  assert.match(html,/hideLabel:mountedVehicle/);
-  assert.match(stageSource,/if\(showLabel&&!a\.hideLabel\)/);
-  assert.match(stageSource,/'headScale','label','hideLabel','talking'/);
-});
+test('automatic vehicle dialogue follows the mounted speaker head instead of a fixed sky position',()=>{
+   assert.match(html,/const mountedVehicle=item\.pose==='drive'\|\|item\.pose==='ride'/);
+   assert.match(html,/talking:showDialogueBubble,speechText:showDialogueBubble\?/);
+   assert.match(html,/const showDialogueBubble=isSpeaker;/);
+   assert.match(stageSource,/seated=\['sit','drive','ride'\]\.includes\(a\.pose\)/);
+   assert.match(stageSource,/const top=Math\.max\(8,targetY-height-17\)/);
+   assert.match(stageSource,/const bubbleCenter=mountedVehicle\?/);
+   assert.match(stageSource,/const tailY=targetY/);
+   assert.doesNotMatch(stageSource,/const top=mountedVehicle\?12:/);
+   assert.match(directorSource,/\['car','suv-car','truck','bus'\]\.includes\(a\.type\)\?\.82:1\.9/);
+   assert.match(directorSource,/effectiveScale=patch\.scale\*\.38\*crowdScale/);
+   assert.match(directorSource,/actor\.y=a\.y\+a\.h\*\.30\+\(32\+78\)\*effectiveScale/);
+   assert.match(html,/hideLabel:mountedVehicle/);
+   assert.match(stageSource,/if\(showLabel&&!a\.hideLabel\)/);
+   assert.match(stageSource,/'headScale','label','hideLabel','talking'/);
+ });
