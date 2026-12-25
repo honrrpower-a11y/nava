@@ -45,13 +45,13 @@
   <div class="panel">
     <div class="head">
       <div>
-        <h1>استودیوی کامل ۴ وسیله نقلیه با کاراکتر انسانی (Canvas 2D)</h1>
-        <p class="sub">ماشین، موتورسیکلت، دوچرخه و اسکوتر برقی با سینماتیک معکوس ۲-استخوانی (IK)، نیم‌رخ واقعی چهره، پارالاکس چندلایه، نورپردازی روز/شب و ضبط ویدیوی WebM.</p>
+        <h1>استودیوی وسایل نقلیه با طراحی آزاد NAVI (Canvas 2D)</h1>
+        <p class="sub">چهار وسیله پایه به‌علاوه طراحی آزاد هر وسیله‌ای که از NAVI بخواهید؛ با Canvas، محیط روز/شب و ضبط ویدیوی WebM.</p>
       </div>
       <span class="badge">NAVI Canvas Studio • 4 Vehicles</span>
     </div>
     <div class="row" id="tabs">
-      <button data-mode="grid" class="active">نمایش هم‌زمان ۲×۲</button><button data-mode="car">راننده ماشین</button><button data-mode="moto">موتورسیکلت</button><button data-mode="bike">دوچرخه</button><button data-mode="scooter">اسکوتر برقی</button>
+      <button data-mode="grid" class="active">نمایش هم‌زمان ۲×۲</button><button data-mode="car">راننده ماشین</button><button data-mode="moto">موتورسیکلت</button><button data-mode="bike">دوچرخه</button><button data-mode="scooter">اسکوتر برقی</button><button data-mode="custom">وسیله دلخواه NAVI</button>
     </div>
     <div class="row">
       <button id="playBtn" class="active">⏸ مکث</button><button id="themeBtn">🌙 حالت شب</button><button id="helmetBtn" class="active">🪖 کلاه ایمنی روی دوچرخه/اسکوتر</button><button id="recBtn">⏺ ضبط ویدیو (۶ ثانیه)</button>
@@ -64,8 +64,8 @@
 
   <div class="panel navi-request">
     <h2>درخواست طراحی از NAVI</h2>
-    <p class="request-help">درخواستت را بنویس؛ NAVI کد واقعی چهار وسیله را می‌بیند و می‌تواند پس‌زمینه را هم به شهر، روستا، کوچه، جنگل یا مزرعه تغییر دهد.</p>
-    <textarea id="naviDesignRequest" maxlength="3000" placeholder="مثلاً: راننده داخل کابین خودرو واضح دیده شود، دست‌ها روی فرمان قرار بگیرند و حرکت خودرو طبیعی‌تر باشد..."></textarea>
+    <p class="request-help">درخواستت را بنویس؛ NAVI می‌تواند اتوبوس، کامیون، تراکتور، تانک، قطار، هواپیما، هلیکوپتر، قایق و ماشین‌آلات را با اجزای برداری امن طراحی کند.</p>
+    <textarea id="naviDesignRequest" maxlength="3000" placeholder="مثلاً: یک کامیون حمل زباله با کابین، مخزن بزرگ و چرخ‌های متعدد بکش..."></textarea>
     <div class="request-actions">
       <button id="designWithNaviBtn" type="button">✦ طراحی و اجرای NAVI</button>
       <span id="naviDesignStatus" role="status" aria-live="polite">درخواستت را بنویس و برای ارسال به NAVI دکمه را بزن.</span>
@@ -96,7 +96,7 @@ if(!requestField||!designButton||!status||!result)return;
 const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
 function stored(key){try{return window.localStorage.getItem(key)||"";}catch(_){return "";}}
 function getToken(){const token=stored("nava_navi_session");const rawExpiry=Number(stored("nava_navi_expiry")||0);const expiry=rawExpiry>0&&rawExpiry<1e12?rawExpiry*1000:rawExpiry;return token&&expiry&&Number.isFinite(expiry)&&Date.now()<expiry?token:null;}
-function parseAndValidatePlan(reply,current){
+function validateVehicleBlueprint(v){const bad=()=>{throw new Error("نقشه وسیله جدید معتبر نیست؛ صحنه قبلی حفظ شد.");};if(!v||typeof v!=="object"||Array.isArray(v)||Object.keys(v).some(k=>!["surface","parts"].includes(k))||!["road","water","air","rail"].includes(v.surface)||!Array.isArray(v.parts)||v.parts.length<3||v.parts.length>24)bad();const colors=["main","dark","light","glass","accent","rubber","metal","white","black","none"];let body=false;const parts=v.parts.map(q=>{if(!q||typeof q!=="object"||Array.isArray(q)||Object.keys(q).some(k=>!["type","points","x","y","w","h","fill","stroke","lineWidth","animate"].includes(k))||!["polygon","rect","ellipse","line"].includes(q.type)||!colors.includes(q.fill)||q.stroke!==undefined&&!colors.includes(q.stroke))bad();if(q.type==="polygon"){if(!Array.isArray(q.points)||q.points.length<3||q.points.length>16||!q.points.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>Number.isFinite(n)&&n>=0&&n<=1)))bad();if(q.fill==="main")body=true;return {type:q.type,points:q.points.map(a=>[a[0],a[1]]),fill:q.fill,...(q.stroke?{stroke:q.stroke}:{})};}if(!["x","y","w","h"].every(k=>Number.isFinite(q[k])&&q[k]>=0&&q[k]<=1)||q.w<.008||q.h<.008||q.x+q.w>1.001||q.y+q.h>1.001)bad();if(q.animate!==undefined&&!["wheel","rotor","propeller","track"].includes(q.animate))bad();if(q.animate&&q.type!=="ellipse")bad();return {type:q.type,x:q.x,y:q.y,w:q.w,h:q.h,fill:q.fill,...(q.stroke?{stroke:q.stroke}:{}),...(q.animate?{animate:q.animate}:{})};});if(!body)bad();return Object.freeze({surface:v.surface,parts:Object.freeze(parts.map(Object.freeze))});}function parseAndValidatePlan(reply,current){
 if(typeof reply!=="string"||reply.length>14000)throw new Error("پاسخ NAVI خالی یا بیش از حد بزرگ است.");
 let raw=reply.trim();const fence=String.fromCharCode(96,96,96);
 if(raw.slice(0,3)===fence){raw=raw.slice(3);if(raw.toLowerCase().startsWith("json"))raw=raw.slice(4);raw=raw.trim();}
@@ -105,15 +105,15 @@ const first=raw.indexOf("{"),last=raw.lastIndexOf("}");
 if(first<0||last<=first)throw new Error("NAVI دستور ساختاریافته و معتبر برنگرداند؛ هیچ تغییری اعمال نشد.");
 let value;try{value=JSON.parse(raw.slice(first,last+1));}catch(_){throw new Error("ساختار JSON پاسخ NAVI معتبر نیست؛ پیش‌نمایش قبلی حفظ شد.");}
 if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("ساختار طرح NAVI معتبر نیست.");
-const allowed=["schema","mode","night","helmet","vehicleColor","clothingColor","skinColor","hairColor","hairStyle","speed","bump","driverScale","driverVisible","playing","environment","description"];
+const allowed=["schema","mode","night","helmet","vehicleColor","clothingColor","skinColor","hairColor","hairStyle","speed","bump","driverScale","driverVisible","playing","environment","description","vehicleName","vehicleBlueprint"];
 if(Object.keys(value).some(key=>!allowed.includes(key)))throw new Error("طرح NAVI شامل دستور یا فیلد غیرمجاز است؛ اجرا متوقف شد.");
 if(value.schema!==undefined&&value.schema!=="nava.vehicle-scene.v2")throw new Error("نسخه طرح NAVI پشتیبانی نمی‌شود.");
-const plan={schema:"nava.vehicle-scene.v2",mode:value.mode??current.mode,night:value.night??current.night,helmet:value.helmet??current.helmet,vehicleColor:value.vehicleColor??current.vehicleColor,clothingColor:value.clothingColor??current.clothingColor,skinColor:value.skinColor??current.skinColor,hairColor:value.hairColor??current.hairColor,hairStyle:value.hairStyle??current.hairStyle,speed:value.speed??current.speed,bump:value.bump??current.bump,driverScale:value.driverScale??current.driverScale,driverVisible:value.driverVisible??((value.mode&&value.mode!=="car"&&value.mode!=="grid")?true:current.driverVisible),playing:value.playing??current.playing,environment:value.environment??current.environment,description:value.description??"دستور جدید روی وضعیت فعلی صحنه اعمال شد."};
+const plan={schema:"nava.vehicle-scene.v2",mode:value.mode??current.mode,night:value.night??current.night,helmet:value.helmet??current.helmet,vehicleColor:value.vehicleColor??current.vehicleColor,clothingColor:value.clothingColor??current.clothingColor,skinColor:value.skinColor??current.skinColor,hairColor:value.hairColor??current.hairColor,hairStyle:value.hairStyle??current.hairStyle,speed:value.speed??current.speed,bump:value.bump??current.bump,driverScale:value.driverScale??current.driverScale,driverVisible:value.driverVisible??((value.mode&&value.mode!=="car"&&value.mode!=="grid")?true:current.driverVisible),playing:value.playing??current.playing,environment:value.environment??current.environment,vehicleName:value.vehicleName??current.vehicleName,vehicleBlueprint:value.vehicleBlueprint??current.vehicleBlueprint,description:value.description??"دستور جدید روی وضعیت فعلی صحنه اعمال شد."};
 if(!["road","city","village","alley","forest","farm"].includes(plan.environment))throw new Error("نوع محیط در طرح NAVI پشتیبانی نمی‌شود.");
 const hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
 const bounded=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
-const modes=["car","moto","bike","scooter","grid"];
-if(!modes.includes(plan.mode))throw new Error("نوع صحنه در طرح NAVI پشتیبانی نمی‌شود.");
+const modes=["car","moto","bike","scooter","grid","custom"];
+if(!modes.includes(plan.mode))throw new Error("نوع صحنه در طرح NAVI پشتیبانی نمی‌شود.");if(plan.mode==="custom"){if(typeof plan.vehicleName!=="string"||plan.vehicleName.trim().length<2||plan.vehicleName.length>40)throw new Error("نام وسیله جدید معتبر نیست.");plan.vehicleBlueprint=validateVehicleBlueprint(plan.vehicleBlueprint);}
 if(typeof plan.night!=="boolean"||typeof plan.helmet!=="boolean"||typeof plan.playing!=="boolean"||typeof plan.driverVisible!=="boolean")throw new Error("وضعیت شب، کلاه، پخش یا راننده معتبر نیست.");
 if(plan.mode!=="car"&&plan.mode!=="grid"&&plan.driverVisible!==true)throw new Error("حذف راکب فقط برای نمای ماشین پشتیبانی می‌شود.");
 if(!hex(plan.vehicleColor)||!hex(plan.clothingColor)||!hex(plan.skinColor)||!hex(plan.hairColor))throw new Error("رنگ‌های طرح معتبر نیستند.");
@@ -132,6 +132,8 @@ night:!!el("themeBtn")?.classList.contains("active"),
 helmet:!!el("helmetBtn")?.classList.contains("active"),
 playing:!!el("playBtn")?.classList.contains("active"),
 environment:lastAppliedPlan?.environment||"road",
+vehicleName:lastAppliedPlan?.vehicleName||"وسیله دلخواه",
+vehicleBlueprint:lastAppliedPlan?.vehicleBlueprint||null,
 vehicleColor:el("vehColor")?.value||"#e11d48",
 clothingColor:el("clothColor")?.value||"#2563eb",
 skinColor:el("skinColor")?.value||"#f1c29b",
@@ -156,9 +158,9 @@ const controller=new AbortController();const timeout=setTimeout(()=>controller.a
 try{
 const current=currentSceneConfig();
 const message=[
-"تو کنترل‌گر صحنه آزمایشگاه چهار وسیله NAVI هستی. فقط تغییرات مجاز را به JSON بده؛ هرگز کد اجراشدنی تولید نکن.",
-"قابلیت‌ها: mode=car|moto|bike|scooter|grid؛ environment=road|city|village|alley|forest|farm برای پس‌زمینه؛ رنگ وسیله/لباس/پوست/مو؛ hairStyle=short|long؛ شب/روز؛ کلاه؛ speed؛ bump؛ driverScale؛ driverVisible فقط برای car/grid؛ پخش/مکث. محدودیت‌ها: speed 0.2..2.5، bump 0..2.5، driverScale 0.75..1.25، رنگ #RRGGBB. اگر کاربر شهر، روستا، کوچه، جنگل یا مزرعه خواست، environment دقیقاً مقدار متناظر را انتخاب کن؛ فقط وقتی محیط را تغییر بده که درخواست کرده باشد.",
-"فقط ویژگی‌هایی را که کاربر صریحاً خواسته تغییر بده و بقیه را از وضعیت فعلی حفظ کن. چند دستور را هم‌زمان اجرا کن. خروجی یک JSON کوچک شامل schema و فقط کلیدهای تغییرکرده باشد؛ description اختیاری است. کلیدهای مجاز: mode,night,helmet,vehicleColor,clothingColor,skinColor,hairColor,hairStyle,speed,bump,driverScale,driverVisible,playing,environment,description. نمونه: {\"schema\":\"nava.vehicle-scene.v2\",\"vehicleColor\":\"#e11d48\",\"description\":\"رنگ وسیله تغییر کرد\"}. هیچ کلید اضافه، کد اجرایی یا Markdown تولید نکن.",
+"تو طراح برداری هر نوع وسیله نقلیه در آزمایشگاه NAVI هستی. برای وسیله‌ای غیر از ماشین سواری، موتورسیکلت، دوچرخه و اسکوتر، حالت custom بساز و هرگز آن را به یکی از چهار وسیله موجود تبدیل نکن. فقط JSON داده‌ای بده؛ هرگز کد اجرایی تولید نکن.",
+"قابلیت‌ها: mode=car|moto|bike|scooter|grid یا custom. وسیله جدید: vehicleName و vehicleBlueprint کامل. vehicleBlueprint شامل surface از road|water|air|rail و parts بین 3 تا 24 جزء از نوع polygon,rect,ellipse,line است. هر جزء fill از main|dark|light|glass|accent|rubber|metal|white|black|none؛ polygon دارای 3 تا 16 نقطه نرمال؛ اشکال دیگر x,y,w,h بین صفر و یک. animate اختیاری wheel|rotor|propeller|track فقط برای ellipse. حداقل یک polygon با fill=main لازم است. قطعات را دقیق و لایه‌بندی‌شده بساز: برای هواپیما بال و دم، هلیکوپتر روتور و دم، قایق بدنه کشیده، قطار چند واگن، تانک شنی و برجک، تراکتور چرخ‌های بزرگ و کامیون/اتوبوس کابین و بدنه مجزا. انسان اضافه نکن مگر خواسته شود. environment فقط با درخواست صریح تغییر کند؛ سایر تنظیمات حفظ شوند.",
+"اگر وسیله جدید خواسته شد، mode و vehicleName و vehicleBlueprint را با هم برگردان؛ بقیه تنظیمات فقط در صورت درخواست تغییر کنند. کلیدهای مجاز شامل mode,night,helmet,vehicleColor,clothingColor,skinColor,hairColor,hairStyle,speed,bump,driverScale,driverVisible,playing,environment,vehicleName,vehicleBlueprint,description است. فقط JSON معتبر؛ بدون کد اجرایی یا Markdown.",
 "وضعیت فعلی: "+JSON.stringify(current),
 "دستور کاربر: "+request
 ].join("\n"); 

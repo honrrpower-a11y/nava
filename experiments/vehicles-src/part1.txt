@@ -1,5 +1,5 @@
 ment.getElementById('scene'); const ctx=canvas.getContext('2d');
-const state={mode:'grid',environment:'road',playing:true,night:false,helmetsExtra:true,speed:1.0,bump:1.0,vehColor:'#e11d48',clothColor:'#2563eb',skinColor:'#f1c29b',hairColor:'#26201c',hairStyle:'short',driverScale:1,driverVisible:true,time:0,lastTs:0,fpsSmooth:60,recording:false};
+const state={mode:'grid',environment:'road',playing:true,night:false,helmetsExtra:true,speed:1.0,bump:1.0,vehColor:'#e11d48',clothColor:'#2563eb',skinColor:'#f1c29b',hairColor:'#26201c',hairStyle:'short',driverScale:1,driverVisible:true,time:0,lastTs:0,fpsSmooth:60,recording:false,customVehicle:null,vehicleName:'وسیله دلخواه'};
 const stars=Array.from({length:48},(_,i)=>({rx:((i*73)%1000)/1000,ry:((i*197)%520)/1000,r:(i%3===0)?1.8:1.1,phase:i*.7}));
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function shadeColor(hex,percent){const num=parseInt(hex.replace('#',''),16);let r=(num>>16)+Math.round(255*percent);let g=((num>>8)&0x00FF)+Math.round(255*percent);let b=(num&0x0000FF)+Math.round(255*percent);r=clamp(r,0,255);g=clamp(g,0,255);b=clamp(b,0,255);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}

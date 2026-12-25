@@ -4,6 +4,8 @@ on:
     branches: [main, first-frame-lab]
     paths:
       - 'navi-first-frame-lab.html'
+      - 'experiments/vehicles-src/**'
+      - 'tests/navi-four-vehicles.test.cjs'
       - 'navi-direct-timeline.js'
       - 'video-studio.js'
       - 'index.html'
