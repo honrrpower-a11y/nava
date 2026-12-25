@@ -96,31 +96,67 @@ if(!requestField||!designButton||!status||!result)return;
 const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
 function stored(key){try{return window.localStorage.getItem(key)||"";}catch(_){return "";}}
 function getToken(){const token=stored("nava_navi_session");const rawExpiry=Number(stored("nava_navi_expiry")||0);const expiry=rawExpiry>0&&rawExpiry<1e12?rawExpiry*1000:rawExpiry;return token&&expiry&&Number.isFinite(expiry)&&Date.now()<expiry?token:null;}
-function validateVehicleBlueprint(v){const bad=()=>{throw new Error("نقشه وسیله جدید معتبر نیست؛ صحنه قبلی حفظ شد.");};if(!v||typeof v!=="object"||Array.isArray(v)||Object.keys(v).some(k=>!["surface","parts"].includes(k))||!["road","water","air","rail"].includes(v.surface)||!Array.isArray(v.parts)||v.parts.length<3||v.parts.length>24)bad();const colors=["main","dark","light","glass","accent","rubber","metal","white","black","none"];let body=false;const parts=v.parts.map(q=>{if(!q||typeof q!=="object"||Array.isArray(q)||Object.keys(q).some(k=>!["type","points","x","y","w","h","fill","stroke","lineWidth","animate"].includes(k))||!["polygon","rect","ellipse","line"].includes(q.type)||!colors.includes(q.fill)||q.stroke!==undefined&&!colors.includes(q.stroke))bad();if(q.type==="polygon"){if(!Array.isArray(q.points)||q.points.length<3||q.points.length>16||!q.points.every(a=>Array.isArray(a)&&a.length===2&&a.every(n=>Number.isFinite(n)&&n>=0&&n<=1)))bad();if(q.fill==="main")body=true;return {type:q.type,points:q.points.map(a=>[a[0],a[1]]),fill:q.fill,...(q.stroke?{stroke:q.stroke}:{})};}if(!["x","y","w","h"].every(k=>Number.isFinite(q[k])&&q[k]>=0&&q[k]<=1)||q.w<.008||q.h<.008||q.x+q.w>1.001||q.y+q.h>1.001)bad();if(q.animate!==undefined&&!["wheel","rotor","propeller","track"].includes(q.animate))bad();if(q.animate&&q.type!=="ellipse")bad();return {type:q.type,x:q.x,y:q.y,w:q.w,h:q.h,fill:q.fill,...(q.stroke?{stroke:q.stroke}:{}),...(q.animate?{animate:q.animate}:{})};});if(!body)bad();return Object.freeze({surface:v.surface,parts:Object.freeze(parts.map(Object.freeze))});}function parseAndValidatePlan(reply,current){
-if(typeof reply!=="string"||reply.length>14000)throw new Error("پاسخ NAVI خالی یا بیش از حد بزرگ است.");
-let raw=reply.trim();const fence=String.fromCharCode(96,96,96);
-if(raw.slice(0,3)===fence){raw=raw.slice(3);if(raw.toLowerCase().startsWith("json"))raw=raw.slice(4);raw=raw.trim();}
-if(raw.slice(-3)===fence)raw=raw.slice(0,-3).trim();
-const first=raw.indexOf("{"),last=raw.lastIndexOf("}");
-if(first<0||last<=first)throw new Error("NAVI دستور ساختاریافته و معتبر برنگرداند؛ هیچ تغییری اعمال نشد.");
-let value;try{value=JSON.parse(raw.slice(first,last+1));}catch(_){throw new Error("ساختار JSON پاسخ NAVI معتبر نیست؛ پیش‌نمایش قبلی حفظ شد.");}
-if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("ساختار طرح NAVI معتبر نیست.");
-const allowed=["schema","mode","night","helmet","vehicleColor","clothingColor","skinColor","hairColor","hairStyle","speed","bump","driverScale","driverVisible","playing","environment","description","vehicleName","vehicleBlueprint"];
-if(Object.keys(value).some(key=>!allowed.includes(key)))throw new Error("طرح NAVI شامل دستور یا فیلد غیرمجاز است؛ اجرا متوقف شد.");
-if(value.schema!==undefined&&value.schema!=="nava.vehicle-scene.v2")throw new Error("نسخه طرح NAVI پشتیبانی نمی‌شود.");
-const plan={schema:"nava.vehicle-scene.v2",mode:value.mode??current.mode,night:value.night??current.night,helmet:value.helmet??current.helmet,vehicleColor:value.vehicleColor??current.vehicleColor,clothingColor:value.clothingColor??current.clothingColor,skinColor:value.skinColor??current.skinColor,hairColor:value.hairColor??current.hairColor,hairStyle:value.hairStyle??current.hairStyle,speed:value.speed??current.speed,bump:value.bump??current.bump,driverScale:value.driverScale??current.driverScale,driverVisible:value.driverVisible??((value.mode&&value.mode!=="car"&&value.mode!=="grid")?true:current.driverVisible),playing:value.playing??current.playing,environment:value.environment??current.environment,vehicleName:value.vehicleName??current.vehicleName,vehicleBlueprint:value.vehicleBlueprint??current.vehicleBlueprint,description:value.description??"دستور جدید روی وضعیت فعلی صحنه اعمال شد."};
-if(!["road","city","village","alley","forest","farm"].includes(plan.environment))throw new Error("نوع محیط در طرح NAVI پشتیبانی نمی‌شود.");
-const hex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
-const bounded=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
-const modes=["car","moto","bike","scooter","grid","custom"];
-if(!modes.includes(plan.mode))throw new Error("نوع صحنه در طرح NAVI پشتیبانی نمی‌شود.");if(plan.mode==="custom"){if(typeof plan.vehicleName!=="string"||plan.vehicleName.trim().length<2||plan.vehicleName.length>40)throw new Error("نام وسیله جدید معتبر نیست.");plan.vehicleBlueprint=validateVehicleBlueprint(plan.vehicleBlueprint);}
-if(typeof plan.night!=="boolean"||typeof plan.helmet!=="boolean"||typeof plan.playing!=="boolean"||typeof plan.driverVisible!=="boolean")throw new Error("وضعیت شب، کلاه، پخش یا راننده معتبر نیست.");
-if(plan.mode!=="car"&&plan.mode!=="grid"&&plan.driverVisible!==true)throw new Error("حذف راکب فقط برای نمای ماشین پشتیبانی می‌شود.");
-if(!hex(plan.vehicleColor)||!hex(plan.clothingColor)||!hex(plan.skinColor)||!hex(plan.hairColor))throw new Error("رنگ‌های طرح معتبر نیستند.");
-if(!["short","long"].includes(plan.hairStyle))throw new Error("مدل موی انتخاب‌شده پشتیبانی نمی‌شود.");
-if(!bounded(plan.speed,.2,2.5)||!bounded(plan.bump,0,2.5)||!bounded(plan.driverScale,.75,1.25))throw new Error("مقادیر حرکت یا اندازه راننده خارج از محدوده امن‌اند.");
-if(typeof plan.description!=="string"||plan.description.length>500)throw new Error("شرح طرح معتبر نیست.");
-return Object.freeze(plan);
+
+function validateNaviCanvasCode(code){
+if(typeof code!=="string")throw new Error("NAVI باید کد JavaScript مخصوص Canvas برگرداند.");
+let source=code.trim();
+const fence=String.fromCharCode(96,96,96);
+if(source.startsWith(fence)){source=source.replace(/^\x60{3}(?:javascript|js|canvas)?[ \t]*\r?\n?/i,"").replace(/\r?\n?\x60{3}[ \t]*$/,"").trim();}
+if(source.length<40||source.length>24000)throw new Error("حجم کد Canvas خارج از محدوده مجاز است.");
+if(source[0]==="{"||source[0]==="[")throw new Error("پاسخ NAVI هنوز JSON است؛ فقط کد مستقیم Canvas پذیرفته می‌شود.");
+if(/\\u(?:[0-9a-f]{4}|\\{[0-9a-f]{1,6}\\})/i.test(source)||/=>|\x60|ctx\s*\[|\bthis\b/i.test(source))throw new Error("کد Canvas شامل ساختار غیرمجاز است.");
+const forbidden=/\b(?:window|document|globalThis|self|top|parent|opener|frames|location|history|navigator|screen|performance|crypto|localStorage|sessionStorage|indexedDB|caches|fetch|XMLHttpRequest|WebSocket|EventSource|Worker|SharedWorker|importScripts|postMessage|open|close|alert|confirm|prompt|setTimeout|setInterval|requestAnimationFrame|queueMicrotask|Promise|Date|JSON|Object|Array|Function|eval|Reflect|Proxy|Symbol|WebAssembly|Blob|URL|Image|Audio|MediaRecorder|XMLSerializer|MutationObserver|constructor|prototype|__proto__|arguments|require|process|module|exports|function|class|new|import|export|async|await|yield|for|while|do|if|else|switch|case|break|continue|try|catch|throw|with|debugger)\b/i;
+if(forbidden.test(source))throw new Error("کد NAVI شامل دسترسی مرورگر، حلقه یا دستور خارج از محدوده Canvas است.");
+const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText"]);
+const properties=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY"]);
+const mathNames=new Set(["sin","cos","tan","atan2","sqrt","abs","min","max","hypot","pow","round","floor","ceil","PI","E"]);
+const calls=[...source.matchAll(/\bctx\.([A-Za-z_$][\w$]*)\s*\(/g)];
+if(calls.length<6||calls.length>600)throw new Error("تعداد دستورات رسم Canvas معتبر نیست.");
+for(const m of calls)if(!methods.has(m[1]))throw new Error("متد Canvas خارج از فهرست امن است: "+m[1]);
+for(const m of source.matchAll(/\bctx\.([A-Za-z_$][\w$]*)\b/g))if(!methods.has(m[1])&&!properties.has(m[1]))throw new Error("ویژگی Canvas خارج از فهرست امن است: "+m[1]);
+for(const m of source.matchAll(/\bMath\.([A-Za-z_$][\w$]*)\b/g))if(!mathNames.has(m[1]))throw new Error("دسترسی Math خارج از فهرست امن است: "+m[1]);
+if(!/\bctx\.(?:beginPath|fillRect|moveTo|ellipse|arc)\b/.test(source))throw new Error("کد NAVI شامل فرمان‌های اصلی ترسیم نیست.");
+return source;
+}
+let activeNaviSandbox=null;
+let pendingNaviSandbox=null;
+window.addEventListener("message",event=>{
+if(!activeNaviSandbox||event.source!==activeNaviSandbox.contentWindow||event.origin!=="null")return;
+const data=event.data;if(!data||typeof data!=="object")return;
+if(data.type==="frame"&&data.bitmap){
+try{event.source.postMessage({type:"ack"},"*");}catch(_){}
+if(pendingNaviSandbox){const pending=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(pending.timer);window.dispatchEvent(new CustomEvent("navi:vehicle-code-start",{detail:{name:pending.name}}));pending.resolve(true);}
+window.dispatchEvent(new CustomEvent("navi:vehicle-code-frame",{detail:data.bitmap}));
+}else if(data.type==="error"){
+const message=String(data.message||"خطای اجرای کد Canvas").slice(0,220);
+if(pendingNaviSandbox){const pending=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(pending.timer);pending.reject(new Error("اجرای ایزوله کد NAVI ناموفق بود: "+message));}
+else window.dispatchEvent(new CustomEvent("navi:vehicle-code-error",{detail:message}));
+}
+});
+function runNaviCanvasCode(code,name){
+const source=validateNaviCanvasCode(code);
+if(activeNaviSandbox){activeNaviSandbox.remove();activeNaviSandbox=null;}
+if(pendingNaviSandbox){clearTimeout(pendingNaviSandbox.timer);pendingNaviSandbox.reject(new Error("درخواست قبلی طراحی لغو شد."));pendingNaviSandbox=null;}
+const frame=document.createElement("iframe");
+frame.setAttribute("sandbox","allow-scripts");
+frame.setAttribute("title","محیط ایزوله اجرای طراحی NAVI");
+frame.setAttribute("aria-hidden","true");
+frame.style.cssText="position:fixed;width:580px;height:260px;left:-10000px;top:-10000px;border:0;pointer-events:none";
+frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; connect-src \'none\'; img-src \'none\'; media-src \'none\'; font-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'; style-src \'unsafe-inline\'"></head><body><canvas id="navi-canvas" width="580" height="260"></canvas><script>\n'+
+'"use strict";\n'+
+'let busy=false,draw=null,time=0,last=0;\n'+
+'const canvas=document.getElementById("navi-canvas"),raw=canvas.getContext("2d");\n'+
+'const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText"]);\n'+
+'const props=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY"]);\n'+
+'const safeCtx=new Proxy(raw,{get(target,key){if(typeof key!=="string")return undefined;if(methods.has(key))return target[key].bind(target);if(props.has(key))return target[key];throw new Error("Canvas property denied: "+key);},set(target,key,value){if(typeof key!=="string"||!props.has(key))throw new Error("Canvas property denied: "+String(key));target[key]=value;return true;}});\n'+
+'addEventListener("message",event=>{if(event.source!==parent||!event.data)return;if(event.data.type==="ack"){busy=false;return;}if(event.data.type!=="run"||draw)return;try{draw=new Function("ctx","time","width","height","Math",\'"use strict";\\n\'+event.data.code);const tick=async stamp=>{if(!draw)return;const dt=last?Math.min(.05,(stamp-last)/1000):0;last=stamp;time+=dt;try{raw.setTransform(1,0,0,1,0,0);raw.clearRect(0,0,canvas.width,canvas.height);draw(safeCtx,time,canvas.width,canvas.height,Math);if(!busy){busy=true;const bitmap=await createImageBitmap(canvas);parent.postMessage({type:"frame",bitmap},"*",[bitmap]);}}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);}catch(error){draw=null;parent.postMessage({type:"error",message:String(error&&error.message||error)},"*");}});\n'+
+'<\\/script></body></html>';
+return new Promise((resolve,reject)=>{
+pendingNaviSandbox={resolve,reject,name,timer:setTimeout(()=>{if(pendingNaviSandbox){pendingNaviSandbox=null;reject(new Error("کد NAVI در زمان مجاز اولین تصویر را تولید نکرد."));}},12000)};
+activeNaviSandbox=frame;
+document.body.appendChild(frame);
+frame.addEventListener("load",()=>{try{frame.contentWindow.postMessage({type:"run",code:source},"*");}catch(error){if(pendingNaviSandbox){const p=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(p.timer);p.reject(error);}}},{once:true});
+});
 }
 let lastAppliedPlan=null;
 function currentSceneConfig(){
@@ -132,8 +168,7 @@ night:!!el("themeBtn")?.classList.contains("active"),
 helmet:!!el("helmetBtn")?.classList.contains("active"),
 playing:!!el("playBtn")?.classList.contains("active"),
 environment:lastAppliedPlan?.environment||"road",
-vehicleName:lastAppliedPlan?.vehicleName||"وسیله دلخواه",
-vehicleBlueprint:lastAppliedPlan?.vehicleBlueprint||null,
+vehicleName:"وسیله دلخواه",
 vehicleColor:el("vehColor")?.value||"#e11d48",
 clothingColor:el("clothColor")?.value||"#2563eb",
 skinColor:el("skinColor")?.value||"#f1c29b",
@@ -158,21 +193,22 @@ const controller=new AbortController();const timeout=setTimeout(()=>controller.a
 try{
 const current=currentSceneConfig();
 const message=[
-"تو طراح برداری هر نوع وسیله نقلیه در آزمایشگاه NAVI هستی. برای وسیله‌ای غیر از ماشین سواری، موتورسیکلت، دوچرخه و اسکوتر، حالت custom بساز و هرگز آن را به یکی از چهار وسیله موجود تبدیل نکن. فقط JSON داده‌ای بده؛ هرگز کد اجرایی تولید نکن.",
-"قابلیت‌ها: mode=car|moto|bike|scooter|grid و mode=custom. وسیله جدید: vehicleName و vehicleBlueprint کامل. vehicleBlueprint شامل surface از road|water|air|rail و parts بین 3 تا 24 جزء از نوع polygon,rect,ellipse,line است. هر جزء fill از main|dark|light|glass|accent|rubber|metal|white|black|none؛ polygon دارای 3 تا 16 نقطه نرمال؛ اشکال دیگر x,y,w,h بین صفر و یک. animate اختیاری wheel|rotor|propeller|track فقط برای ellipse. حداقل یک polygon با fill=main لازم است. قطعات را دقیق و لایه‌بندی‌شده بساز: برای هواپیما بال و دم، هلیکوپتر روتور و دم، قایق بدنه کشیده، قطار چند واگن، تانک شنی و برجک، تراکتور چرخ‌های بزرگ و کامیون/اتوبوس کابین و بدنه مجزا. انسان اضافه نکن مگر خواسته شود. environment فقط با درخواست صریح تغییر کند؛ سایر تنظیمات حفظ شوند.",
-"اگر وسیله جدید خواسته شد، mode و vehicleName و vehicleBlueprint را با هم برگردان؛ بقیه تنظیمات فقط در صورت درخواست تغییر کنند. کلیدهای مجاز شامل mode,night,helmet,vehicleColor,clothingColor,skinColor,hairColor,hairStyle,speed,bump,driverScale,driverVisible,playing,environment,vehicleName,vehicleBlueprint,description است. فقط JSON معتبر؛ بدون کد اجرایی یا Markdown.",
-"وضعیت فعلی: "+JSON.stringify(current),
-"دستور کاربر: "+request
-].join("\n"); 
-if(message.length>10000) throw new Error("درخواست داخلی NAVI از سقف امن ۱۰٬۰۰۰ نویسه عبور کرد؛ صحنه قبلی حفظ شد.");
+"تو طراح حرفه‌ای وسایل نقلیه هستی. برای درخواست کاربر مستقیماً کد JavaScript مخصوص Canvas 2D تولید کن؛ JSON، blueprint، آرایه اجزا یا توضیح متنی برنگردان.",
+"فقط بدنه کد را برگردان؛ بدون تابع، کلاس، حلقه، شرط، import، متغیر سراسری یا Markdown. از متغیرهای آماده ctx,time,width,height,Math استفاده کن. ctx یک CanvasRenderingContext2D محدود و امن است.",
+"ابعاد بوم 580×260 پیکسل است. وسیله را کامل و در مرکز بکش، از مختصات x=0..580 و y=0..260 استفاده کن. اجزای واقعی را با تناسب درست، لایه‌بندی و جزئیات کافی ترسیم کن؛ از ctx.beginPath/moveTo/lineTo/bezierCurveTo/quadraticCurveTo/arc/ellipse/rect/roundRect/fill/stroke/fillRect/strokeRect/save/restore/translate/rotate/scale/setLineDash/fillText استفاده کن. رنگ و ضخامت را با ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,font,textAlign,textBaseline,shadowColor,shadowBlur تنظیم کن. حرکت نرم را با time و Math.sin/cos محاسبه کن.",
+"برای هواپیما حتماً بدنه باریک و کشیده، دو بال اصلی پهن، بال‌های عقب و دم عمودی، کابین و موتور/ملخ قابل تشخیص رسم کن؛ از تقارن و نسبت واقعی استفاده کن. برای تانک شاسی زرهی، دو زنجیر مستقل با چرخ‌های متعدد، برجک و لوله توپ مشخص رسم کن. برای هر وسیله دیگر نیز اجزای سازنده واقعی خودش را تحلیل و ترسیم کن؛ هرگز از یک شکل بیضی یا بشقاب‌مانند به‌جای وسیله استفاده نکن.",
+"امنیت: فقط دستورات مستقیم رسم Canvas؛ هیچ دسترسی به DOM، window، document، شبکه، ذخیره‌سازی، فایل، مرورگر یا API دیگری نداشته باش. حلقه و تابع و شرط نساز؛ برای تکرار اجزا فرمان‌های رسم را صریح تکرار کن. از کد کوتاه و حداکثر ۲۴۰۰۰ نویسه استفاده کن. تنظیمات فعلی صحنه، رنگ‌ها، محیط و حالت روز/شب را تغییر نده.",
+"وضعیت فعلی صحنه: حالت="+current.mode+"؛ شب="+(current.night?"بله":"خیر")+"؛ رنگ وسیله="+current.vehicleColor+"؛ سرعت="+current.speed,
+"درخواست کاربر: "+request
+].join("\n");
+if(message.length>9000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
 const response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:message,page:"graphicDesignPage",isolatedContext:true,history:[]})});
 let data={};try{data=await response.json();}catch(_){throw new Error("پاسخ سرویس NAVI قابل خواندن نبود.");}
 if(!response.ok||data.success===false)throw new Error(data.error||data.message||("خطای سرویس: "+response.status));
-const plan=parseAndValidatePlan(data.reply,current);
-lastAppliedPlan=plan;
-document.dispatchEvent(new CustomEvent("navi:vehicle-plan",{detail:plan}));
-result.textContent=plan.description||"طرح جدید با موتور Canvas موجود اجرا شد.";result.hidden=false;
-status.textContent="طرح NAVI اعتبارسنجی شد و روی پیش‌نمایش زنده اجرا شد.";
+const code=typeof data.reply==="string"?data.reply:"";
+await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
+result.textContent="کد Canvas تولیدشده توسط NAVI در محیط ایزوله اجرا شد؛ تنظیمات دیگر صحنه حفظ شدند.";result.hidden=false;
+status.textContent="NAVI مستقیماً کد Canvas تولید کرد و اولین فریم با موفقیت رسم شد.";
 }catch(error){status.textContent=error.name==="AbortError"?"پاسخ NAVI بیش از زمان مجاز طول کشید؛ پیش‌نمایش قبلی حفظ شد.":(error.message||"ارتباط با NAVI ناموفق بود؛ پیش‌نمایش قبلی حفظ شد.");}
 finally{clearTimeout(timeout);designButton.disabled=false;designButton.textContent="✦ طراحی و اجرای NAVI";}
 }
