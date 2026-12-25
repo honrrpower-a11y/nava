@@ -142,7 +142,7 @@ const frame=document.createElement("iframe");
 frame.setAttribute("sandbox","allow-scripts");
 frame.setAttribute("title","محیط ایزوله اجرای طراحی NAVI");
 frame.setAttribute("aria-hidden","true");
-frame.style.cssText="position:fixed;width:580px;height:260px;left:-10000px;top:-10000px;border:0;pointer-events:none";
+frame.style.cssText="position:fixed;width:580px;height:260px;left:0;top:0;opacity:0;z-index:-1;border:0;pointer-events:none";
 frame.addEventListener("load",()=>{window.__naviSandboxLoad=true;window.__naviSandboxSent=true;try{frame.contentWindow.postMessage({type:"run",code:source},"*");}catch(error){if(pendingNaviSandbox){const p=pendingNaviSandbox;pendingNaviSandbox=null;clearTimeout(p.timer);p.reject(error);}}},{once:true});
 frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; connect-src \'none\'; img-src \'none\'; media-src \'none\'; font-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'; style-src \'unsafe-inline\'"></head><body><canvas id="navi-canvas" width="580" height="260"></canvas>'+String.fromCharCode(60)+'script>\n'+
 '"use strict";\n'+
