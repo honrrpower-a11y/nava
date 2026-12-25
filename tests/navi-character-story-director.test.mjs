@@ -102,6 +102,7 @@ test('NAVI asset layer aliases and unknown layer labels are normalized instead o
   const d=loadDirector();
   const suv=sample();
   suv.environment.assets=[{id:'suv-car',type:'car',x:180,y:330,w:390,h:170,layer:'midground'}];
+  suv.scenes.forEach(scene=>{scene.actors[0].interactionAssetId='suv-car';});
   assert.equal(d.validatePlan(suv).environment.assets[0].layer,'front');
   const foreground=sample();
   foreground.environment.assets[0].layer='foreground';
