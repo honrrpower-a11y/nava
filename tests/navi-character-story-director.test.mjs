@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=10"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=11"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -227,4 +227,20 @@ test('story motorcycle and bicycle riders anchor the pelvis to the reference sad
   assert.match(stageSource,/jointAngle=baseAngle-Math\.acos\(cosA\)/);
   assert.match(directorSource,/seatX=x\+w\*\.5-18\*unit,seatY=ground-56\*unit/);
   assert.match(directorSource,/profile:storyVehicleRider\?'right'/);
+});
+
+
+test('NAVI bicycle controls are centered at the forward stem and motorcycle controls are within rider reach',()=>{
+ assert.match(directorSource,/const barX=x\+w\*\.68,barY=y\+h\*\.18/);
+ assert.match(directorSource,/stemX=x\+w\*\.68,stemY=ground-66\*unit/);
+ assert.match(directorSource,/cx=x\+w\*\.68;cy=y\+h\*\.18/);
+ assert.match(directorSource,/cx=x\+w\*\.67;cy=y\+h\*\.20/);
+ assert.match(directorSource,/gripX=a\.x\+a\.w\*\(a\.type==='bicycle'\?\.68:a\.type==='motorcycle'\?\.67:\.66\)/);
+ assert.match(stageSource,/storyRideRig\?\.56/);
+});
+test('NAVI scooter is reduced to scene scale and rider feet stand on the deck',()=>{
+ assert.match(directorSource,/const scale=\.82,cx=a\.x\+a\.w\*\.5,cy=a\.y\+a\.h\*\.5/);
+ assert.match(directorSource,/const fit=\.82,cx=a\.x\+a\.w\*\.5,cy=a\.y\+a\.h\*\.5/);
+ assert.match(directorSource,/floorY:deckY/);
+ assert.match(stageSource,/Number\.isFinite\(storyRideRig\.floorY\)\?storyRideRig\.floorY/);
 });
