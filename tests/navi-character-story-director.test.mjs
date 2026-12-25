@@ -118,3 +118,21 @@ test('NAVI asset layer aliases and unknown layer labels are normalized instead o
   vehicleUnknown.scenes.forEach(scene=>{scene.actors[0].interactionAssetId='suv-car';scene.assetChanges=[];});
   assert.equal(d.validatePlan(vehicleUnknown).environment.assets[0].layer,'front');
 });
+
+
+test('SUV is a first-class rendered vehicle, not a generic fallback rectangle',()=>{
+  const d=loadDirector(),p=sample();
+  p.environment.assets=[{id:'suv-1',type:'suv-car',x:180,y:330,w:390,h:170}];
+  p.cast[0].vehicleType='suv-car';p.cast[0].profile='left';
+  p.scenes.forEach(scene=>{scene.actors[0]={index:0,pose:'drive',interactionAssetId:'suv-1'};scene.assetChanges=[];scene.travelMotion=true;});
+  const valid=d.validatePlan(p);
+  assert.equal(valid.environment.assets[0].type,'suv-car');
+  assert.ok(d.assetTypes.includes('suv-car'));
+  const art=d.renderArtwork(valid.environment,valid.scenes[0]);
+  assert.equal(art.hasForeground,true);
+  assert.match(art.foreground,/^data:image\/png/);
+  const actor={x:0,y:0};
+  const contacts=d.contactTargets(actor,{pose:'drive'},valid.environment.assets[0]);
+  assert.ok(contacts.left.x<contacts.right.x);
+  assert.equal(actor.x,180+390*.58);
+});

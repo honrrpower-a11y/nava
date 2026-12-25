@@ -5,7 +5,7 @@ const ENV=['kitchen','street','park','forest','mountain','farm','meadow','worksh
 const TYPES=['human','child','doctor','mechanic','chef','athlete','woman','older','dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep'];
 const ANIMALS=new Set(['dog','cat','fox','rabbit','chicken','wolf','lion','bear','snake','turtle','eagle','bird','horse','sheep']);
 const POSES={human:new Set(['stand','walk','run','jump','sit','ride','drive','push','lie','sleep','wave']),animal:new Set(['stand','walk','run','jump'])};
-const ASSETS=new Set(['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','train','cart','wheelbarrow','stove','pan','pot','counter','table','chair','desk','computer','monitor','keyboard','book','whiteboard','plate','egg','cup','sink','toolbox','wrench','tree','house','bench','road','sign','plant','lamp','bed','door','window','box','rock','fence','generic']);
+const ASSETS=new Set(['car','suv-car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','train','cart','wheelbarrow','stove','pan','pot','counter','table','chair','desk','computer','monitor','keyboard','book','whiteboard','plate','egg','cup','sink','toolbox','wrench','tree','house','bench','road','sign','plant','lamp','bed','door','window','box','rock','fence','generic']);
 const finite=n=>typeof n==='number'&&Number.isFinite(n),clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),animal=t=>ANIMALS.has(t);
 
 function extractJson(raw){
@@ -21,7 +21,7 @@ function unwrap(v){if(v?.story&&typeof v.story==='object')v=v.story;if(v?.plan&&
 function normalizeAssetLayers(input){
  const p=unwrap(input);
  if(!p||typeof p!=='object'||!p.environment||!Array.isArray(p.environment.assets))return p;
- const vehicleTypes=new Set(['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','train']);
+ const vehicleTypes=new Set(['car','suv-car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','train']);
  const back=new Set(['back','background','behind','rear','backdrop','background-layer']);
  const front=new Set(['front','foreground','in-front','frontmost','foreground-layer','vehicle']);
  const assets=p.environment.assets.map(asset=>{
@@ -51,7 +51,7 @@ function validatePlan(input){
  }
  for(const a of p.cast){if(!a||!TYPES.includes(a.type)||typeof a.label!=='string'||!a.label.trim()||a.label.length>32)throw new Error('مشخصات یکی از شخصیت‌ها معتبر نیست.');
   if(!finite(a.x)||!finite(a.y)||a.x<60||a.x>740||a.y<250||a.y>570)throw new Error('مختصات شخصیت '+a.label+' معتبر نیست.');
-  if(a.vehicleType!==undefined&&!['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','horse'].includes(a.vehicleType))throw new Error('نوع وسیله برای '+a.label+' معتبر نیست.');
+  if(a.vehicleType!==undefined&&!['car','suv-car','motorcycle','bicycle','scooter','tank','tractor','truck','bus','horse'].includes(a.vehicleType))throw new Error('نوع وسیله برای '+a.label+' معتبر نیست.');
  }
  if(!Array.isArray(p.scenes)||p.scenes.length<3||p.scenes.length>6)throw new Error('داستان باید سه تا شش صحنه داشته باشد.');
  const sceneIds=new Set();
@@ -64,7 +64,7 @@ function validatePlan(input){
   const seen=new Set();for(const a of s.actors){if(!a||!Number.isInteger(a.index)||a.index<0||a.index>=p.cast.length||seen.has(a.index))throw new Error('شناسه شخصیت در صحنه '+(n+1)+' تکراری یا ناشناخته است.');seen.add(a.index);
    if(!POSES[animal(p.cast[a.index].type)?'animal':'human'].has(a.pose))throw new Error('حرکت '+String(a.pose)+' برای '+p.cast[a.index].label+' پشتیبانی نمی‌شود.');
    if(a.interactionAssetId!==undefined&&!assetIds.has(a.interactionAssetId))throw new Error('شیء هدف تعامل در صحنه '+(n+1)+' وجود ندارد.');
-   if(['drive','ride','push'].includes(a.pose)){const riderHorse=a.pose==='ride'&&p.cast[a.index].vehicleType==='horse'&&p.cast.some((v,i)=>i!==a.index&&v.type==='horse');if(!riderHorse&&!a.interactionAssetId)throw new Error('برای حرکت '+a.pose+' باید شیء هدف فیزیکی مشخص شود.');if(riderHorse&&a.interactionAssetId)throw new Error('برای اسب‌سواری رابطه باید به اسب واقعی متصل باشد، نه وسیله جایگزین.');if(!riderHorse&&!['left','right'].includes(p.cast[a.index].profile))throw new Error('شخصیت سواره یا راننده باید نیم‌رخ left/right داشته باشد.');if(!riderHorse){const target=env.assets.find(v=>v.id===a.interactionAssetId),valid=a.pose==='drive'?['car','truck','bus','tank','tractor','train'].includes(target?.type):a.pose==='ride'?['motorcycle','bicycle','scooter'].includes(target?.type):['cart','wheelbarrow'].includes(target?.type);if(!valid)throw new Error('نوع وسیله با حرکت فیزیکی شخصیت در صحنه '+(n+1)+' مطابقت ندارد.');const declared=p.cast[a.index].vehicleType;if(declared&&declared!==target.type)throw new Error('نوع وسیله شخصیت با شیء واقعی صحنه یکسان نیست.');}}
+   if(['drive','ride','push'].includes(a.pose)){const riderHorse=a.pose==='ride'&&p.cast[a.index].vehicleType==='horse'&&p.cast.some((v,i)=>i!==a.index&&v.type==='horse');if(!riderHorse&&!a.interactionAssetId)throw new Error('برای حرکت '+a.pose+' باید شیء هدف فیزیکی مشخص شود.');if(riderHorse&&a.interactionAssetId)throw new Error('برای اسب‌سواری رابطه باید به اسب واقعی متصل باشد، نه وسیله جایگزین.');if(!riderHorse&&!['left','right'].includes(p.cast[a.index].profile))throw new Error('شخصیت سواره یا راننده باید نیم‌رخ left/right داشته باشد.');if(!riderHorse){const target=env.assets.find(v=>v.id===a.interactionAssetId),valid=a.pose==='drive'?['car','suv-car','truck','bus','tank','tractor','train'].includes(target?.type):a.pose==='ride'?['motorcycle','bicycle','scooter'].includes(target?.type):['cart','wheelbarrow'].includes(target?.type);if(!valid)throw new Error('نوع وسیله با حرکت فیزیکی شخصیت در صحنه '+(n+1)+' مطابقت ندارد.');const declared=p.cast[a.index].vehicleType;if(declared&&declared!==target.type)throw new Error('نوع وسیله شخصیت با شیء واقعی صحنه یکسان نیست.');}}
    if(a.x!==undefined&&(!finite(a.x)||a.x<60||a.x>740))throw new Error('مختصات افقی بازیگر نامعتبر است.');
    if(a.y!==undefined&&(!finite(a.y)||a.y<250||a.y>570))throw new Error('مختصات عمودی بازیگر نامعتبر است.');
   }
@@ -90,7 +90,7 @@ function backdrop(c,base){
  }
 }
 function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
- if(['car','truck','bus'].includes(t)){if(!front){wheel(c,x+w*.24,y+h*.82,h*.19);wheel(c,x+w*.76,y+h*.82,h*.19);round(c,x+w*.04,y+h*.42,w*.92,h*.42,18,t==='bus'?'#eab308':t==='truck'?'#c16b38':'#287c9e','#183a50');c.beginPath();c.moveTo(x+w*.22,y+h*.42);c.lineTo(x+w*.35,y+h*.12);c.lineTo(x+w*.70,y+h*.12);c.lineTo(x+w*.84,y+h*.42);c.closePath();c.fillStyle='#326d88';c.fill();c.strokeStyle='#183a50';c.lineWidth=4;c.stroke();round(c,x+w*.38,y+h*.16,w*.29,h*.22,5,'rgba(186,230,253,.72)','#dbeafe');oval(c,x+w*.58,y+h*.57,w*.12,h*.13,'#17212b','#e2e8f0');line(c,x+w*.58,y+h*.57,x+w*.58,y+h*.42,'#e2e8f0',4);}else round(c,x+w*.18,y+h*.58,w*.62,h*.22,8,'rgba(13,35,48,.94)','#1e293b');return;}
+ if(['car','suv-car','truck','bus'].includes(t)){if(!front){wheel(c,x+w*.24,y+h*.82,h*.19);wheel(c,x+w*.76,y+h*.82,h*.19);const body=t==='suv-car'?'#256b91':t==='bus'?'#eab308':t==='truck'?'#c16b38':'#287c9e';round(c,x+w*.04,y+h*(t==='suv-car'?.38:.42),w*.92,h*(t==='suv-car'?.46:.42),18,body,'#183a50');c.beginPath();if(t==='suv-car'){c.moveTo(x+w*.16,y+h*.40);c.lineTo(x+w*.25,y+h*.12);c.lineTo(x+w*.72,y+h*.12);c.lineTo(x+w*.86,y+h*.40);}else{c.moveTo(x+w*.22,y+h*.42);c.lineTo(x+w*.35,y+h*.12);c.lineTo(x+w*.70,y+h*.12);c.lineTo(x+w*.84,y+h*.42);}c.closePath();c.fillStyle=t==='suv-car'?'#347fa5':'#326d88';c.fill();c.strokeStyle='#183a50';c.lineWidth=4;c.stroke();if(t==='suv-car'){round(c,x+w*.27,y+h*.17,w*.22,h*.20,5,'rgba(186,230,253,.78)','#dbeafe');round(c,x+w*.53,y+h*.17,w*.20,h*.20,5,'rgba(186,230,253,.78)','#dbeafe');round(c,x+w*.03,y+h*.43,w*.94,h*.07,4,'#17445d','#183a50');round(c,x+w*.01,y+h*.69,w*.08,h*.08,3,'#fef3c7','#183a50');round(c,x+w*.91,y+h*.69,w*.08,h*.08,3,'#fb7185','#183a50');}else round(c,x+w*.38,y+h*.16,w*.29,h*.22,5,'rgba(186,230,253,.72)','#dbeafe');oval(c,x+w*.58,y+h*.57,w*.12,h*.13,'#17212b','#e2e8f0');line(c,x+w*.58,y+h*.57,x+w*.58,y+h*.42,'#e2e8f0',4);}else round(c,x+w*.18,y+h*.58,w*.62,h*.22,8,'rgba(13,35,48,.94)','#1e293b');return;}
  if(['motorcycle','bicycle','scooter'].includes(t)){if(!front){const r=h*(t==='scooter' ? .22 : .30),cy=y+h*.68;wheel(c,x+w*.18,cy,r);wheel(c,x+w*.82,cy,r);
   if(t==='bicycle'){line(c,x+w*.18,cy,x+w*.48,y+h*.34,'#334155',7);line(c,x+w*.48,y+h*.34,x+w*.82,cy,'#334155',7);line(c,x+w*.18,cy,x+w*.60,cy,'#334155',6);line(c,x+w*.60,cy,x+w*.48,y+h*.34,'#334155',6);line(c,x+w*.46,y+h*.30,x+w*.62,y+h*.30,'#1f2937',5);line(c,x+w*.78,y+h*.28,x+w*.90,y+h*.24,'#1f2937',5);}
   else if(t==='scooter'){round(c,x+w*.20,y+h*.57,w*.48,h*.10,7,'#475569','#1e293b');line(c,x+w*.76,y+h*.12,x+w*.80,y+h*.58,'#334155',8);line(c,x+w*.70,y+h*.12,x+w*.87,y+h*.12,'#1e293b',7);}
@@ -101,7 +101,7 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
  if(t==='train'){if(!front){round(c,x+w*.04,y+h*.20,w*.92,h*.65,10,'#b45309','#713f12');for(let i=0;i<4;i++)round(c,x+w*(.12+i*.20),y+h*.28,w*.15,h*.22,3,'#bae6fd','#713f12');wheel(c,x+w*.24,y+h*.86,h*.12);wheel(c,x+w*.72,y+h*.86,h*.12);}else round(c,x+w*.04,y+h*.69,w*.92,h*.13,4,'#92400e','#713f12');}
 }
 function drawAsset(c,a,front){const {x,y,w,h,type:t}=a;
- if(['car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(t)){drawVehicle(c,{...a,type:t},front);return;}
+ if(['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(t)){drawVehicle(c,{...a,type:t},front);return;}
  if(front){if(['table','counter'].includes(t))round(c,x,y+h*.12,w,h*.16,5,'#805b3c','#4b3526');else if(['cart','wheelbarrow'].includes(t))round(c,x+w*.08,y+h*.25,w*.72,h*.34,8,'#a16207','#713f12');else if(t==='stove')round(c,x+w*.05,y+h*.12,w*.90,h*.18,5,'#475569','#0f172a');return;}
  switch(t){
  case 'stove':round(c,x,y,w,h,10,'#475569','#1e293b');round(c,x+w*.08,y+h*.08,w*.84,h*.18,5,'#1e293b','#94a3b8');for(let i=0;i<2;i++)for(let j=0;j<2;j++)oval(c,x+w*(.28+i*.43),y+h*(.43+j*.34),w*.12,w*.12,'#1f2937','#cbd5e1');round(c,x+w*.18,y+h*.82,w*.64,h*.12,4,'#111827','#94a3b8');break;
@@ -135,13 +135,13 @@ function drawAsset(c,a,front){const {x,y,w,h,type:t}=a;
 function renderArtwork(env,scene){
  const bg=document.createElement('canvas'),fg=document.createElement('canvas');bg.width=fg.width=800;bg.height=fg.height=600;const b=bg.getContext('2d'),f=fg.getContext('2d');backdrop(b,env.base);
  const changes=new Map((scene.assetChanges||[]).map(c=>[c.id,c.state]));
- for(const orig of env.assets){const a={...orig,state:changes.get(orig.id)||orig.state||''};if(a.layer==='front'&&['car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type))drawAsset(f,a,true);else{drawAsset(b,a,false);if(['car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type))drawAsset(f,a,true);}}
- const has=env.assets.some(a=>['car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type));
+ for(const orig of env.assets){const a={...orig,state:changes.get(orig.id)||orig.state||''};if(a.layer==='front'&&['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type))drawAsset(f,a,true);else{drawAsset(b,a,false);if(['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type))drawAsset(f,a,true);}}
+ const has=env.assets.some(a=>['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(a.type));
  return {background:bg.toDataURL('image/png'),foreground:has?fg.toDataURL('image/png'):null,hasForeground:has};
 }
 function contactTargets(actor,item,asset){
  if(!asset)return null;const x=asset.x,y=asset.y,w=asset.w,h=asset.h;let cx=x+w*.5,cy=y+h*.3,spread=clamp(w*.1,12,38);
- if(['car','truck','bus'].includes(asset.type)){cx=x+w*.58;cy=y+h*.49;spread=w*.075;}
+ if(['car','suv-car','truck','bus'].includes(asset.type)){cx=x+w*.58;cy=y+h*.49;spread=w*.075;}
  else if(asset.type==='motorcycle'){cx=x+w*.77;cy=y+h*.25;spread=w*.075;}
  else if(asset.type==='bicycle'){cx=x+w*.82;cy=y+h*.23;spread=w*.075;}
  else if(asset.type==='scooter'){cx=x+w*.79;cy=y+h*.15;spread=w*.07;}
@@ -151,7 +151,7 @@ function contactTargets(actor,item,asset){
  else if(asset.type==='pan'){cx=x+w*.46;cy=y+h*.45;spread=w*.12;}
  else if(['cart','wheelbarrow'].includes(asset.type)){cx=x+w*.285;cy=y+h*.82;spread=w*.265;}
  const points={left:{x:clamp(cx-spread,0,800),y:clamp(cy,0,600)},right:{x:clamp(cx+spread,0,800),y:clamp(cy,0,600)}};
- if(['car','truck','bus'].includes(asset.type)){actor.x=x+w*.58;actor.y=y+h*.98;}else if(asset.type==='scooter'){actor.x=x+w*.48;actor.y=y+h*.98;}else if(['motorcycle','bicycle','tank','tractor'].includes(asset.type)){actor.x=x+w*.60;actor.y=y+h*.96;}else if(['cart','wheelbarrow'].includes(asset.type)){actor.x=clamp(x+w*.285,70,730);actor.y=510;}else{actor.x=clamp(x+w*.68,70,730);actor.y=510;}
+ if(['car','suv-car','truck','bus'].includes(asset.type)){actor.x=x+w*.58;actor.y=y+h*.98;}else if(asset.type==='scooter'){actor.x=x+w*.48;actor.y=y+h*.98;}else if(['motorcycle','bicycle','tank','tractor'].includes(asset.type)){actor.x=x+w*.60;actor.y=y+h*.96;}else if(['cart','wheelbarrow'].includes(asset.type)){actor.x=clamp(x+w*.285,70,730);actor.y=510;}else{actor.x=clamp(x+w*.68,70,730);actor.y=510;}
  return points;
 }
 function appearance(s){
