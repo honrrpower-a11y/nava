@@ -127,9 +127,14 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
   round(c,x+w*.69,y+h*.57,w*.10,h*.035,3,'#dbeafe','#183a50');
  }return;}
  if(['motorcycle','bicycle','scooter'].includes(t)){if(!front){const r=h*(t==='scooter' ? .22 : .30),cy=y+h*.68;wheel(c,x+w*.18,cy,r);wheel(c,x+w*.82,cy,r);
-  if(t==='bicycle'){line(c,x+w*.18,cy,x+w*.48,y+h*.34,'#334155',7);line(c,x+w*.48,y+h*.34,x+w*.82,cy,'#334155',7);line(c,x+w*.18,cy,x+w*.60,cy,'#334155',6);line(c,x+w*.60,cy,x+w*.48,y+h*.34,'#334155',6);line(c,x+w*.46,y+h*.30,x+w*.62,y+h*.30,'#1f2937',5);line(c,x+w*.78,y+h*.28,x+w*.90,y+h*.24,'#1f2937',5);}
+  if(t==='bicycle'){
+   const unit=(h*.30)/26,ground=y+h*.98,crankX=x+w*.5-4*unit,crankY=ground-26*unit,seatX=x+w*.5-16*unit,seatY=ground-64*unit,stemX=x+w*.5+28*unit,stemY=ground-66*unit;
+   line(c,x+w*.18,cy,crankX,crankY,'#334155',7);line(c,crankX,crankY,stemX,stemY,'#334155',7);line(c,stemX,stemY,seatX,seatY,'#334155',7);line(c,seatX,seatY,x+w*.18,cy,'#334155',7);line(c,crankX,crankY,seatX,seatY,'#334155',6);line(c,x+w*.82,cy,stemX,stemY,'#334155',7);
+   line(c,seatX,seatY,seatX,seatY-5*unit,'#64748b',4);round(c,seatX-13*unit,seatY-5*unit,26*unit,5*unit,5*unit,'#111827','#334155');
+   oval(c,crankX,crankY,3*unit,3*unit,'#334155','#cbd5e1');line(c,stemX,stemY,stemX+4*unit,stemY-12*unit,'#1f2937',5);line(c,stemX+4*unit,stemY-12*unit,stemX+20*unit,stemY-12*unit,'#1f2937',5);
+  }
   else if(t==='scooter'){round(c,x+w*.20,y+h*.57,w*.48,h*.10,7,'#475569','#1e293b');line(c,x+w*.76,y+h*.12,x+w*.80,y+h*.58,'#334155',8);line(c,x+w*.70,y+h*.12,x+w*.87,y+h*.12,'#1e293b',7);}
-  else{line(c,x+w*.18,cy,x+w*.49,y+h*.46,'#334155',9);line(c,x+w*.49,y+h*.46,x+w*.80,cy,'#334155',9);round(c,x+w*.38,y+h*.36,w*.25,h*.13,12,'#d97706','#7c2d12');round(c,x+w*.32,y+h*.28,w*.25,h*.07,7,'#111827','#334155');line(c,x+w*.74,y+h*.28,x+w*.91,y+h*.22,'#1f2937',7);}
+  else{line(c,x+w*.18,cy,x+w*.49,y+h*.46,'#334155',9);line(c,x+w*.49,y+h*.46,x+w*.80,cy,'#334155',9);round(c,x+w*.38,y+h*.36,w*.25,h*.13,12,'#d97706','#7c2d12');round(c,x+w*.32,y+h*.28,w*.25,h*.07,7,'#111827','#334155');round(c,x+w*.34,y+h*.29,w*.22,h*.055,7,'#111827','#475569');line(c,x+w*.74,y+h*.28,x+w*.91,y+h*.22,'#1f2937',7);}
  }else if(t==='motorcycle'){
   // Story-only foreground details keep the bike readable in front of the rider:
   // tank, engine casing, side cover and exhaust are redrawn above the legs.
@@ -140,12 +145,10 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
   line(c,x+w*.70,y+h*.23,x+w*.88,y+h*.18,'#111827',7);
  }else if(t==='bicycle'){
   // Put the recognizable diamond frame and crank back over the rider's lower legs.
-  line(c,x+w*.18,y+h*.68,x+w*.48,y+h*.34,'#0f766e',7);
-  line(c,x+w*.48,y+h*.34,x+w*.82,y+h*.68,'#0f766e',7);
-  line(c,x+w*.18,y+h*.68,x+w*.60,y+h*.68,'#0f766e',7);
-  line(c,x+w*.60,y+h*.68,x+w*.48,y+h*.34,'#0f766e',7);
-  oval(c,x+w*.60,y+h*.68,w*.045,w*.045,'#334155','#e2e8f0');
-  line(c,x+w*.60,y+h*.68,x+w*.68,y+h*.73,'#334155',4);
+  const unit=(h*.30)/26,ground=y+h*.98,crankX=x+w*.5-4*unit,crankY=ground-26*unit,seatX=x+w*.5-16*unit,seatY=ground-64*unit,stemX=x+w*.5+28*unit,stemY=ground-66*unit;
+  line(c,x+w*.18,y+h*.68,crankX,crankY,'#0f766e',7);line(c,crankX,crankY,stemX,stemY,'#0f766e',7);line(c,stemX,stemY,seatX,seatY,'#0f766e',7);line(c,seatX,seatY,x+w*.18,y+h*.68,'#0f766e',7);line(c,crankX,crankY,seatX,seatY,'#0f766e',7);line(c,x+w*.82,y+h*.68,stemX,stemY,'#0f766e',7);
+  line(c,seatX,seatY,seatX,seatY-5*unit,'#64748b',4);round(c,seatX-13*unit,seatY-5*unit,26*unit,5*unit,5*unit,'#111827','#334155');
+  oval(c,crankX,crankY,3*unit,3*unit,'#334155','#e2e8f0');line(c,stemX,stemY,stemX+4*unit,stemY-12*unit,'#334155',5);line(c,stemX+4*unit,stemY-12*unit,stemX+20*unit,stemY-12*unit,'#334155',5);
   line(c,x+w*.78,y+h*.22,x+w*.94,y+h*.18,'#1f2937',5);
  }else{
   // Scooter deck and front fairing form a clear foreground silhouette.
@@ -252,7 +255,16 @@ async function askNavi(message,token){
 async function repair(raw,error,token){return askNavi(['خروجی قبلی JSON معتبر مطابق قرارداد داستان NAVI نبود. خطا: '+String(error?.message||error).slice(0,500),'فقط یک JSON کامل با schema='+SCHEMA+' برگردان. تمام فیلدهای الزامی، شناسه‌ها، ارجاع اشیا، تعداد شخصیت‌ها و صحنه‌ها را اصلاح کن. کد یا توضیح ننویس.','خروجی قبلی:\n'+String(raw||'').slice(0,10000)].join('\n\n'),token);}
 function resolveActor(spec,item,scene,plan,ids){
  const actor={x:finite(item.x)?item.x:spec.x,y:finite(item.y)?item.y:spec.y},patch={pose:item.pose,mood:item.mood||'focused',talking:false,speaking:false,speechText:'',vehicleType:spec.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:spec.vehicleType==='horse'?74:28,speed:item.pose==='run'?1.25:1,motionIntensity:1};
- if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;}
+ if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;
+  // Use the same seat/pedal rig as the supplied four-vehicle reference. The rig
+  // is attached only to NAVI story actors, leaving manual characters untouched.
+  if(item.pose==='ride'&&a&&['motorcycle','bicycle'].includes(a.type)){
+   const unit=(a.h*.30)/(a.type==='bicycle'?26:24),groundY=a.y+a.h*.98,hipY=groundY-(a.type==='bicycle'?68:54)*unit,bodyHeight=(appearance(spec).height||1)*patch.scale;
+   const hipX=a.x+a.w*.5-18*unit;
+   actor.x=hipX;actor.y=hipY+32*bodyHeight;
+   patch.character={...(patch.character||{}),storyRideRig:{type:a.type,x:a.x,y:a.y,w:a.w,h:a.h,unitScale:unit}};
+  }
+ }
  if(item.pose==='ride'&&spec.vehicleType==='horse'){const h=plan.cast.findIndex((v,i)=>i!==item.index&&v.type==='horse');if(h>=0){patch.mountId=ids[h];patch.mountOffsetX=0;patch.mountSeatOffset=74;actor.x=plan.cast[h].x;actor.y=plan.cast[h].y-40;}}
  const speaker=Number.isInteger(scene.speaker)?scene.speaker:-1;if(!animal(spec.type)&&speaker===item.index){patch.talking=true;patch.speechText=scene.dialogue;}
  return {id:ids[item.index],state:{...patch,x:actor.x,y:actor.y,targetX:actor.x,profile:spec.profile||'front',facing:spec.profile||'right'}};
