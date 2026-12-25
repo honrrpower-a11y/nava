@@ -1780,7 +1780,9 @@
       drawPresetEnvironment(state.scene || 'studio', t);
     }
     // NAVI's generated custom background owns every physical scene object.
-    if(state.vehicleVisible)drawVehicleFleet(t,1);
+    if(state.vehicleVisible&&state.scene!=='custom')drawVehicleFleet(t,1);
+    // Only the deterministic, actor-anchored fallback car may be composited over a custom background.
+    if(state.scene==='custom'&&state.vehicleVisible&&state.vehicleSpecs.some(vehicle=>Number.isFinite(vehicle.anchorX)&&Number.isFinite(vehicle.anchorY)))drawVehicleFleet(t,1);
     drawTravelMotion(t,state.frameDelta||0);
   }
 
