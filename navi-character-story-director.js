@@ -285,7 +285,14 @@ async function askNavi(message,token){
 async function repair(raw,error,token){return askNavi(['خروجی قبلی JSON معتبر مطابق قرارداد داستان NAVI نبود. خطا: '+String(error?.message||error).slice(0,500),'فقط یک JSON کامل با schema='+SCHEMA+' برگردان. تمام فیلدهای الزامی، شناسه‌ها، ارجاع اشیا، تعداد شخصیت‌ها و صحنه‌ها را اصلاح کن. کد یا توضیح ننویس.','خروجی قبلی:\n'+String(raw||'').slice(0,10000)].join('\n\n'),token);}
 function resolveActor(spec,item,scene,plan,ids){
  const actor={x:finite(item.x)?item.x:spec.x,y:finite(item.y)?item.y:spec.y},patch={pose:item.pose,mood:item.mood||'focused',talking:false,speaking:false,speechText:'',vehicleType:spec.vehicleType||null,armTargets:null,mountId:null,mountOffsetX:0,mountSeatOffset:spec.vehicleType==='horse'?74:28,speed:item.pose==='run'?1.25:1,motionIntensity:1};
- if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.56:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;
+ if(item.interactionAssetId){const a=plan.environment.assets.find(v=>v.id===item.interactionAssetId);if(a&&['car','motorcycle','bicycle','scooter','tank','tractor','truck','bus'].includes(a.type)){patch.vehicleType=spec.vehicleType||a.type;patch.scale=['motorcycle','bicycle','scooter'].includes(a.type)?1.45:['car','suv-car','truck','bus'].includes(a.type)?.82:1.9;}const pts=contactTargets(actor,item,a);if(pts)patch.armTargets=pts;
+  if(item.pose==='drive'&&['car','suv-car','truck','bus'].includes(a.type)){
+   // Align the driver's head with the actual cabin glazing. The anchor is derived
+   // from this vehicle's geometry, actor proportions and the stage composition scale.
+   const crowdScale=Math.max(.35,Math.sqrt(1/Math.max(1,plan.cast.length))),effectiveScale=patch.scale*.38*crowdScale;
+   const headScale=29*effectiveScale*Math.min(1.12,Math.max(.88,Math.sqrt((spec.height||1)*(spec.weight||1))));
+   actor.y=a.y+a.h*.30+(32+78)*effectiveScale*(spec.height||1)+headScale+8;
+  }
   // Use the same seat/pedal rig as the supplied four-vehicle reference. The rig
   // is attached only to NAVI story actors, leaving manual characters untouched.
   if(item.pose==='ride'&&a&&['motorcycle','bicycle','scooter'].includes(a.type)){
