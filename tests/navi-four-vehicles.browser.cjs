@@ -79,7 +79,7 @@ async function main(){
   assert.deepEqual(first.pixel,[18,52,86,255],'the generated Canvas frame must reach the visible preview');
   const firstDynamic=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(60,60,1,1).data))()`);
   assert.deepEqual(firstDynamic,[0,255,0,255],'the sandbox must draw its first frame immediately at time zero');
-  await evaluate(`document.dispatchEvent(new CustomEvent('navi:vehicle-code-tick',{detail:{time:1001}}))`);
+  await evaluate(`window.requestAnimationFrame=()=>0`);\n  await new Promise(resolve=>setTimeout(resolve,60));\n  await evaluate(`document.dispatchEvent(new CustomEvent('navi:vehicle-code-tick',{detail:{time:1001}}))`);
   await waitFor(()=>evaluate(`Array.from(document.querySelector('#scene').getContext('2d').getImageData(45,45,1,1).data).join(',')==='255,0,0,255'`));
   assert.equal(first.sandbox,'allow-scripts','the drawing iframe must not receive same-origin privileges');
   assert.equal(first.sameOrigin,false,'the parent must not be able to read the sandbox document');
