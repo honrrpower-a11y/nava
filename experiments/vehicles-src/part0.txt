@@ -128,6 +128,7 @@ source=source.replace(/^(?:(?:javascript|js|canvas(?:\s*2d)?)\s*|کد(?:\s+(?:ن
 }
 const codeLine=/(?:(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=|function\s+[A-Za-z_$][\w$]*\s*\(|ctx\s*\.|Math\s*\.\s*[A-Za-z_$]+|(?:if|for)\s*\()/;
 const codeStart=source.search(codeLine);
+if(codeStart<0)return "";
 if(codeStart>0&&codeStart<4000)source=source.slice(codeStart).trim();
 source=source.replace(/^\s*(?:javascript|js|canvas(?:\s*2d)?)\s*\r?\n/i,"").trim();
 const explanation=source.search(/\r?\n\s*(?:توضیح|Explanation|Here is the code|این کد)(?:\s|:|：)/i);
@@ -418,15 +419,18 @@ for(let repairAttempt=1;repairAttempt<=3;repairAttempt++){
 status.textContent="NAVI خطای کد را بررسی و اصلاح می‌کند؛ پیش‌نمایش قبلی حفظ می‌شود.";
 const errorText=String(repairError&&repairError.message||repairError).slice(0,900);
 let previousCode=code;
-const makeRepairMessage=sourceText=>[
+const makeRepairMessage=sourceText=>{
+const hasRejectedCode=typeof sourceText==="string"&&sourceText.trim().length>=40;
+return [
 "درخواست اصلی کاربر:",request,
-"کد قبلی واقعاً در پیام زیر آمده است؛ آن را بررسی و اصلاح کن، نه اینکه حدس بزنی:",
-sourceText,
+hasRejectedCode?"کد اجرایی قبلی واقعاً در پیام زیر آمده است؛ آن را بررسی و اصلاح کن، نه اینکه حدس بزنی:":"پاسخ قبلی NAVI فقط توضیح متنی بود و هیچ کد اجرایی Canvas نداشت. هیچ کد قبلی برای اصلاح وجود ندارد؛ صحنه را از صفر طراحی کن و مستقیماً کد کامل JavaScript Canvas را تولید کن. پاسخ را با توضیح، عذرخواهی یا تکرار متن خطا شروع نکن.",
+hasRejectedCode?sourceText:"",
 "تلاش اصلاح شماره "+repairAttempt+" از 3. علت دقیق خطا: "+errorText,
 "کد قبلی را با دقت اصلاح کن و نسخه کامل کد اجرایی JavaScript Canvas را برگردان. متن فارسی نباید بیرون از رشته کوتیشن‌دار یا کامنت باشد. اگر حرف فارسی در کد دیده می‌شود، بررسی کن آیا داخل رشته یا کامنت است؛ فقط در صورت خارج بودن از آن‌ها اصلاحش کن. هیچ بخش سالم طراحی را حذف نکن.",
 "فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas؛ تابع نام‌دار غیر بازگشتی، const/let، آرایه، if/else و for محدود تا ۴۰ تکرار مجازند. while، DOM، شبکه، ذخیره‌سازی، import، eval، new، کلاس، تابع پیکانی و ویژگی دلخواه ممنوع‌اند.",
 "هیچ نویسه بک‌اسلش، رشته قالبی، escape شناسه یا ادامه‌خط ننویس. فقط یک کد کامل، بدون Markdown و بدون توضیح."
 ].join("\n");
+};
 let repairMessage=makeRepairMessage(previousCode);
 if(repairMessage.length>28000){
  const match=errorText.match(/موقعیت (\d+)/);
