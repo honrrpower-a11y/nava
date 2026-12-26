@@ -1,10 +1,10 @@
 ,cx+44,groundY-56+bounce);ctx.lineTo(cx+30,groundY-26+bounce);ctx.lineTo(cx-26,groundY-26+bounce);ctx.closePath();ctx.fill();const gripX=cx+32,gripY=groundY-76+bounce;ctx.strokeStyle='#0f172a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx+48,groundY-24);ctx.lineTo(gripX,gripY);ctx.stroke();drawHeadlightBeam(cx+50,groundY-60+bounce,170,28);ctx.fillStyle='#fef08a';ctx.beginPath();ctx.arc(cx+46,groundY-58+bounce,6,0,Math.PI*2);ctx.fill();const hipX=cx-18,hipY=groundY-54+bounce,shX=cx+4,shY=groundY-96+bounce,footX=cx-6,footY=groundY-24+bounce;const leg=solveIK(hipX,hipY,footX,footY,27,26,1);drawTaperedLimb(hipX,hipY,leg.jx,leg.jy,15,11,pants);drawTaperedLimb(leg.jx,leg.jy,leg.ex,leg.ey,11,9,pants);drawShoe(leg.ex,leg.ey,.1,'#0f172a');drawTaperedLimb(hipX,hipY,shX,shY,20,23,cloth,'rgba(255,255,255,.2)');drawHumanHead(shX+4,shY-20,.24,{helmet:state.helmetsExtra,helmetColor:shadeColor(c,-.25)});const arm=solveIK(shX,shY+2,gripX,gripY,24,23,-1);drawTaperedLimb(shX,shY+2,arm.jx,arm.jy,12,9.5,shadeColor(cloth,-.1));drawTaperedLimb(arm.jx,arm.jy,arm.ex,arm.ey,9.5,7.5,shadeColor(cloth,-.18));ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(arm.ex,arm.ey,4.5,0,Math.PI*2);ctx.fill();}
 function drawBike(cx,groundY,t){
-const wheelR=32,wheelAng=t*7.5,c=state.vehColor,cloth=state.clothColor,crankX=cx-4,crankY=groundY-34,pedR=16,bounce=Math.sin(wheelAng*2)*1.2*state.bump;
-const rearX=cx-88,frontX=cx+88,wheelY=groundY-wheelR;
-const hipX=cx-36,hipY=groundY-98+bounce,seatX=cx-36,seatY=groundY-96;
-const stemX=cx+48,stemY=groundY-102+bounce,gripX=cx+78,gripY=groundY-136+bounce;
-const shoulderX=cx+2,shoulderY=groundY-184+bounce;
+const wheelR=26,wheelAng=t*7.5,c=state.vehColor,cloth=state.clothColor,crankX=cx-4,crankY=groundY-28,pedR=14,bounce=Math.sin(wheelAng*2)*1.2*state.bump;
+const rearX=cx-62,frontX=cx+62,wheelY=groundY-wheelR;
+const hipX=cx-24,hipY=groundY-88+bounce,seatX=cx-24,seatY=groundY-86;
+const stemX=cx+32,stemY=groundY-90+bounce,gripX=cx+54,gripY=groundY-118+bounce;
+const shoulderX=cx,shoulderY=groundY-166+bounce;
 const pedalBackX=crankX+Math.cos(wheelAng+Math.PI)*pedR,pedalBackY=crankY+Math.sin(wheelAng+Math.PI)*pedR;
 const pedalFrontX=crankX+Math.cos(wheelAng)*pedR,pedalFrontY=crankY+Math.sin(wheelAng)*pedR;
 ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(cx,groundY+3,122,9,0,0,Math.PI*2);ctx.fill();
@@ -23,11 +23,11 @@ const farLeg=solveIK(hipX,hipY,pedalBackX,pedalBackY,43,43,-1);
 drawTaperedLimb(hipX,hipY,farLeg.jx,farLeg.jy,15,11,'#172033');drawTaperedLimb(farLeg.jx,farLeg.jy,farLeg.ex,farLeg.ey,11,8,'#172033');drawShoe(farLeg.ex,farLeg.ey,.04,'#334155');
 drawTaperedLimb(hipX,hipY,shoulderX,shoulderY,28,34,cloth,'rgba(255,255,255,.24)');
 drawTaperedLimb(shoulderX-1,shoulderY+2,shoulderX+1,shoulderY+17,12,10,state.skinColor);
-drawHumanHead(shoulderX+7,shoulderY-25,.18,{helmet:state.helmetsExtra,helmetColor:'#0284c7',skin:state.skinColor});
-const farArm=solveIK(shoulderX-8,shoulderY+8,gripX-7,gripY+7,39,39,-1);
-drawTaperedLimb(shoulderX-8,shoulderY+8,farArm.jx,farArm.jy,14,10,shadeColor(cloth,-.16));
+drawHumanHead(shoulderX+7,shoulderY-26,.18,{helmet:state.helmetsExtra,helmetColor:'#0284c7',skin:state.skinColor});
+const farArm=solveIK(shoulderX-7,shoulderY+7,gripX-7,gripY+7,38,38,-1);
+drawTaperedLimb(shoulderX-8,shoulderY+8,farArm.jx,farArm.jy,14,10,cloth);
 drawTaperedLimb(farArm.jx,farArm.jy,farArm.ex,farArm.ey,10,8,state.skinColor);
-const nearArm=solveIK(shoulderX+10,shoulderY+8,gripX+5,gripY+1,40,40,1);
+const nearArm=solveIK(shoulderX+8,shoulderY+7,gripX+5,gripY+1,38,38,1);
 drawTaperedLimb(shoulderX+10,shoulderY+8,nearArm.jx,nearArm.jy,15,11,cloth,'rgba(255,255,255,.18)');
 drawTaperedLimb(nearArm.jx,nearArm.jy,nearArm.ex,nearArm.ey,11,8,state.skinColor);
 ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(farArm.ex,farArm.ey,5,0,Math.PI*2);ctx.arc(nearArm.ex,nearArm.ey,5,0,Math.PI*2);ctx.fill();
