@@ -61,6 +61,7 @@ async function main(){
    'const marks=[[100,120],[180,150],[260,180],[340,210]];',
    'const glow=ctx.createLinearGradient(0,0,0,50);glow.addColorStop(0,"#ffffff");glow.addColorStop(1,"#88bbdd");',
    'ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);ctx.fillStyle=glow;ctx.fillRect(0,0,80,50);',
+   'if(time<1000){ctx.fillStyle="#00ff00";ctx.fillRect(40,40,20,20);}else{ctx.fillStyle="#ff0000";ctx.fillRect(40,40,20,20);}',
    'function wheel(x,y){ctx.fillStyle="#151a20";ctx.beginPath();ctx.arc(x,y,38,0,Math.PI*2);ctx.fill();ctx.fillStyle="#cbd5e1";ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();}',
    'ctx.fillStyle="#cc2233";ctx.beginPath();ctx.moveTo(190,340);ctx.lineTo(220,280);ctx.lineTo(390,270);ctx.lineTo(455,205);ctx.lineTo(620,205);ctx.lineTo(700,285);ctx.lineTo(770,300);ctx.lineTo(790,350);ctx.closePath();ctx.fill();',
    'ctx.fillStyle="#9dd8ee";ctx.beginPath();ctx.moveTo(420,265);ctx.lineTo(465,220);ctx.lineTo(535,220);ctx.lineTo(535,265);ctx.closePath();ctx.fill();',
@@ -76,6 +77,8 @@ async function main(){
   await waitFor(()=>evaluate('Array.from(document.querySelector("#scene").getContext("2d").getImageData(563,486,1,1).data).join(",")==="18,52,86,255"'));
   const first=await evaluate(`(()=>{const frame=document.querySelector('iframe[sandbox]');const canvas=document.querySelector('#scene');const pixel=Array.from(canvas.getContext('2d').getImageData(563,486,1,1).data);let sameOrigin=false;try{sameOrigin=!!frame.contentDocument?.body;}catch(_){}return {pixel,sandbox:frame?.getAttribute('sandbox'),sameOrigin,requests:window.vehicleRequests,modeLabel:document.querySelector('#tabs button.active')?.dataset.mode};})()`);
   assert.deepEqual(first.pixel,[18,52,86,255],'the generated Canvas frame must reach the visible preview');
+  const firstDynamic=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(60,60,1,1).data))()`);
+  assert.deepEqual(firstDynamic,[0,255,0,255],'the sandbox must draw its first frame immediately at time zero');
   assert.equal(first.sandbox,'allow-scripts','the drawing iframe must not receive same-origin privileges');
   assert.equal(first.sameOrigin,false,'the parent must not be able to read the sandbox document');
   assert.equal(first.modeLabel,'custom');
