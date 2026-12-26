@@ -78,6 +78,17 @@ test('Canvas response extraction tolerates code fences and short natural-languag
  assert.throws(()=>helpers.extractNaviCanvasCode("کد کامل و استاندارد انیمیشن دوچرخه‌سواری به همراه حرکت طبیعی آماده است."),/فاقد کد اجرایی قابل تشخیص/);
 
 });
+test('NAVI recognizes fenced and prose-wrapped executable code when preparing repair requests',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const helper=new Function(source.slice(start,end)+';return {extractNaviCanvasCode};')();
+ const hasRejectedCode=value=>{let found=false;if(typeof value==="string"){try{helper.extractNaviCanvasCode(value);found=true;}catch(_){}}return found;};
+ const code="ctx.fillStyle='#123456';ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();";
+ assert.equal(hasRejectedCode(code),true);
+ assert.equal(hasRejectedCode("```javascript\\n"+code+"\\n```"),true);
+ assert.equal(hasRejectedCode("طرح آماده شد و در حال اجراست."),false);
+ assert.ok(source.includes('اولین نویسه پاسخ باید c از عبارت ctx.fillStyle باشد'));
+});
 test('NAVI repair does not feed prose-only replies back as rejected JavaScript',()=>{
  assert.ok(source.includes('hasRejectedCode=typeof sourceText==="string"'));
  assert.ok(source.includes('پاسخ قبلی NAVI فقط توضیح متنی بود و هیچ کد اجرایی Canvas نداشت'));
