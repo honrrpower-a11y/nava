@@ -189,6 +189,18 @@ test('default bicycle preview preserves its original manual renderer; NAVI desig
  assert.ok(bike.includes('const arm=solveIK')&&!bike.includes('const farArm=solveIK')&&!bike.includes('const nearArm=solveIK'),'the default manual rider must not be replaced by the NAVI-generated rider');
  assert.ok(source.includes("designButton.addEventListener(\"click\",designWithNavi)"),'NAVI scene generation must remain attached to the explicit design button');
 });
+test('Canvas lexer reports the exact location and nearby source for unknown characters',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const tokenize=new Function(source.slice(start,end)+';return tokenizeNaviCanvasCode;')();
+ assert.throws(()=>tokenize("ctx.fillRect(0,0,1,1); \u06a9"),/موقعیت 24.*بخش کد/);
+});
+test('NAVI repair requests include the rejected source instead of asking the model to guess',()=>{
+ assert.ok(source.includes('let previousCode=code'));
+ assert.ok(source.includes('makeRepairMessage(previousCode)'));
+ assert.ok(source.includes('متن فارسی نباید بیرون از رشته کوتیشن‌دار یا کامنت باشد'));
+ assert.ok(source.includes('این فقط بخش اطراف محل خطاست، نه کل کد'));
+});
 test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
  assert.ok(source.includes('repairAttempt<=3'));
  assert.ok(source.includes('هیچ نویسه بک‌اسلش'));
