@@ -168,6 +168,26 @@ test('Canvas code validator accepts bounded functions, arrays, branches, loops a
  for(let i=0;i<4;i++){if(i<points.length){drawLeaf(points[i][0],points[i][1],8);}}`;
  assert.equal(validate(advanced),advanced);
 });
+test('Canvas validator accepts common safe fixed-bound incrementing loop forms',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
+ const base="ctx.fillStyle='#cc0000';ctx.beginPath();ctx.moveTo(10,10);ctx.lineTo(200,20);ctx.lineTo(100,120);ctx.closePath();ctx.fill();ctx.fillRect(20,20,30,40);";
+ for(const loop of [
+  "for(let i=0;i<8;i++){ctx.fillRect(i,0,1,1);}",
+  "for(let i=0;i<=8;i++){ctx.fillRect(i,0,1,1);}",
+  "for(let i=0;i<8;i+=1){ctx.fillRect(i,0,1,1);}",
+  "for(let i=0;i<8;i=i+1){ctx.fillRect(i,0,1,1);}",
+  "for(var i=0;i<8;i++){ctx.fillRect(i,0,1,1);}"
+ ])assert.equal(validate(base+loop),base+loop,loop);
+ for(const loop of [
+  "for(let i=0;i<41;i++){ctx.fillRect(i,0,1,1);}",
+  "for(let i=0;i<8;i+=2){ctx.fillRect(i,0,1,1);}",
+  "for(let i=0;i<8;i--){ctx.fillRect(i,0,1,1);}",
+  "for(let i=0;i<points.length;i++){ctx.fillRect(i,0,1,1);}",
+  "for(let i=0;i<8;i++){i++;ctx.fillRect(i,0,1,1);}"
+ ])assert.throws(()=>validate(base+loop),undefined,loop);
+});
 test('Canvas function-body validation ignores brace characters inside string and regex tokens',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
  const end=source.indexOf('let activeNaviSandbox=null;',start);
