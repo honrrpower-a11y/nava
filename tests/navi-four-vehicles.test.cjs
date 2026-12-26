@@ -90,7 +90,7 @@ test('NAVI recognizes fenced and prose-wrapped executable code when preparing re
  assert.ok(source.includes('اولین نویسه پاسخ باید c از عبارت ctx.fillStyle باشد'));
 });
 test('NAVI repair does not feed prose-only replies back as rejected JavaScript',()=>{
- assert.ok(source.includes('hasRejectedCode=typeof sourceText==="string"'));
+ assert.ok(source.includes("extractNaviCanvasCode(sourceText);hasRejectedCode=true"));
  assert.ok(source.includes('پاسخ قبلی NAVI فقط توضیح متنی بود و هیچ کد اجرایی Canvas نداشت'));
  assert.ok(source.includes('hasRejectedCode?sourceText:""'));
  assert.ok(source.includes('rawReply=await sendCanvasRequest(repairMessage)'));
