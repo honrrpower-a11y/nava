@@ -167,7 +167,9 @@ test('bike renderer keeps a complete articulated rider with two visible arms and
  const bike=source.slice(bikeStart,bikeEnd);
  for(const part of ['const farArm=solveIK','const nearArm=solveIK','drawHumanHead(','const farLeg=solveIK','const nearLeg=solveIK','drawShoe(','pedalBackX','pedalFrontX','gripX','shoulderY'])assert.ok(bike.includes(part),'missing rider component: '+part);
  assert.ok((bike.match(/drawTaperedLimb\(/g)||[]).length>=8,'both articulated arms, torso and legs must be drawn as separate limbs');
- assert.ok(bike.includes('wheelR=32'),'bicycle wheels must be large enough for a readable rider scale');
+ assert.ok(bike.includes('wheelR=26'),'the enlarged rider must remain clearly taller than the bicycle wheel diameter');
+ assert.ok(bike.includes('gripX=cx+54')&&bike.includes('38,38'),'both hands must reach the handlebars without IK clamping');
+ assert.ok(!bike.includes('shadeColor(cloth,-.16)'),'the rider reference must not contain unresolved color helpers');
 });
 test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
  assert.ok(source.includes('repairAttempt<=3'));
