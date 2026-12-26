@@ -87,6 +87,16 @@ test('Canvas regex context ignores delimiter characters inside string tokens',()
   'function draw(){const label="} )";ctx.fillRect(0,0,1,1);} /wheel\\\\d+/i;'
  ])assert.ok(tokenize(sample).some(token=>token.type==='regex'),sample);
 });
+test('Canvas response extraction strips Persian prose even when it shares the code line',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('function tokenizeNaviCanvasCode(source){',start);
+ const extract=new Function(source.slice(start,end)+';return extractNaviCanvasCode;')();
+ const code="ctx.fillStyle='#123456';ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();";
+ for(const prefix of ['کد زیر را اجرا کن: ','در ادامه کد طراحی NAVI: ','پاسخ نهایی: ']){
+  assert.equal(extract(prefix+code),code);
+  assert.equal(extract(prefix+'\n'+code),code);
+ }
+});
 test('Canvas response extraction strips Persian code-introduction prose before tokenization',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
  const end=source.indexOf('function tokenizeNaviCanvasCode(source){',start);
