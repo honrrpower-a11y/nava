@@ -53,8 +53,16 @@ test('Canvas response extraction tolerates code fences and short natural-languag
  assert.equal(helpers.extractNaviCanvasCode("کد نهایی: "+good),good);
  assert.equal(helpers.extractNaviCanvasCode("پاسخ:\n\x60\x60\x60canvas 2d\nکد نهایی:\n"+good+"\n\x60\x60\x60"),good);
  assert.equal(helpers.extractNaviCanvasCode(JSON.stringify({code:good,language:"javascript"})),good);
+ assert.equal(helpers.extractNaviCanvasCode("خطای نویسه فارسی بررسی شد و کد خالص و معتبر JavaScript تولید شد."),"");
+ assert.equal(helpers.extractNaviCanvasCode("کد کامل و استاندارد انیمیشن دوچرخه‌سواری به همراه جزئیات."),"");
  assert.throws(()=>helpers.validateNaviCanvasCode(helpers.extractNaviCanvasCode(JSON.stringify({blueprint:[{x:1,y:2}]}))));
 
+});
+test('NAVI repair regenerates from scratch when the previous response contained prose instead of executable code',()=>{
+ assert.ok(source.includes('if(codeStart<0)return ""'),'prose-only model replies must never reach the JavaScript tokenizer');
+ assert.ok(source.includes('هیچ کد قبلی برای اصلاح وجود ندارد؛ صحنه را از صفر طراحی کن'));
+ assert.ok(source.includes('hasRejectedCode=typeof sourceText==="string"&&sourceText.trim().length>=40'));
+ assert.ok(source.includes('hasRejectedCode?sourceText:""'));
 });
 test('Canvas tokenizer recognizes regex literals at control-flow statement starts without confusing division',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
