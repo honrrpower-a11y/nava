@@ -465,14 +465,19 @@ status.textContent="NAVI خطای کد را بررسی و اصلاح می‌کن
 const errorText=String(repairError&&repairError.message||repairError).slice(0,900);
 let previousCode=rawReply;
 const makeRepairMessage=sourceText=>{
-const hasRejectedCode=typeof sourceText==="string"&&/(?:\\bctx\\s*\\.|\\bfunction\\s+[A-Za-z_$]|\\b(?:const|let|var)\\s+[A-Za-z_$])/.test(sourceText);
+let hasRejectedCode=false;
+if(typeof sourceText==="string"){
+try{extractNaviCanvasCode(sourceText);hasRejectedCode=true;}catch(_){}
+}
 return [
 "درخواست اصلی کاربر:",request,
 asksForBike?"الزام صحنه دوچرخه: کد کامل باید function drawBicycle() و function drawCyclist() را جداگانه تعریف کند و از تابع اصلی هر دو را فراخوانی کند. دوچرخه با دو چرخ و قاب و پدال‌ها و دوچرخه‌سوار با سر، تنه، دو دست و دو پای کامل باید دیده شوند؛ جاده به‌تنهایی مردود است.": "",
 hasRejectedCode?"کد اجرایی قبلی واقعاً در پیام زیر آمده است؛ آن را بررسی و اصلاح کن، نه اینکه حدس بزنی:":"پاسخ قبلی NAVI فقط توضیح متنی بود و هیچ کد اجرایی Canvas نداشت. هیچ کد قبلی برای اصلاح وجود ندارد؛ صحنه را از صفر طراحی کن و مستقیماً کد کامل JavaScript Canvas را تولید کن. پاسخ را با توضیح، عذرخواهی یا تکرار متن خطا شروع نکن.",
 hasRejectedCode?sourceText:"",
 "تلاش اصلاح شماره "+repairAttempt+" از 3. علت دقیق خطا: "+errorText,
-"کد قبلی را با دقت اصلاح کن و نسخه کامل کد اجرایی JavaScript Canvas را برگردان. متن فارسی نباید بیرون از رشته کوتیشن‌دار یا کامنت باشد. اگر حرف فارسی در کد دیده می‌شود، بررسی کن آیا داخل رشته یا کامنت است؛ فقط در صورت خارج بودن از آن‌ها اصلاحش کن. هیچ بخش سالم طراحی را حذف نکن.",
+hasRejectedCode
+?"کد اجرایی قبلی را با دقت اصلاح کن و نسخه کامل را برگردان؛ تمام بخش‌های سالم صحنه را حفظ کن. متن فارسی فقط داخل رشته کوتیشن‌دار باشد."
+:"اکنون صحنه را از صفر بساز. فقط کد را برگردان و اولین نویسه پاسخ باید c از عبارت ctx.fillStyle باشد؛ هیچ مقدمه، توضیح، عذرخواهی، عنوان یا Markdown ننویس. نخست پس‌زمینه را با ctx.fillRect رسم کن، سپس حداقل ۵ فرمان مستقل Canvas دیگر برای عناصر واقعی صحنه اجرا کن. کد باید تابع drawScene() داشته باشد و در انتها drawScene() را فراخوانی کند.",
 "فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas؛ تابع نام‌دار غیر بازگشتی، const/let، آرایه، if/else و for محدود تا ۴۰ تکرار مجازند. while، DOM، شبکه، ذخیره‌سازی، import، eval، new، کلاس، تابع پیکانی و ویژگی دلخواه ممنوع‌اند.",
 "هیچ نویسه بک‌اسلش، رشته قالبی، escape شناسه یا ادامه‌خط ننویس. فقط یک کد کامل، بدون Markdown و بدون توضیح."
 ].join("\n");
