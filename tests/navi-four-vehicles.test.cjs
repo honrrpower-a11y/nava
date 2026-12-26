@@ -88,9 +88,9 @@ test('Canvas code validator rejects browser access, unbounded loops, recursion a
  assert.equal(validate(good),good);
  const regexCode=good+"const angle=Math.acos(0.5);const pattern=/wheel\\\\d+/i;ctx.rotate(angle);";
  assert.equal(validate(regexCode),regexCode);
- const lineContinuation=good+"const value=1+\\\\\\n2;ctx.rotate(value);";
+ const lineContinuation=good+"const value=1+"+String.fromCharCode(92)+"\n2;ctx.rotate(value);";
  assert.equal(validate(lineContinuation),lineContinuation);
- assert.throws(()=>validate(good+"\\\\x"));
+ assert.throws(()=>validate(good+String.fromCharCode(92)+"x"));
  assert.throws(()=>validate(good+"Math.constructor(1);"));
  for(const bad of [
   good+'window.localStorage.getItem("x");',
