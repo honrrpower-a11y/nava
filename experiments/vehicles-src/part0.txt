@@ -288,6 +288,7 @@ for(let k=i+1;k<j-1;k++){if(tokens[k].type==="string"||values[k]==="."||values[k
 }
 }
 }
+// Accept common increment syntax while retaining a strict fixed iteration budget.
 const loops=[];
 for(let i=0;i<tokens.length;i++)if(values[i]==="for"){
 const counter=tokens[i+3]?.value,initOk=values[i+1]==="("&&["let","var"].includes(values[i+2])&&tokens[i+3]?.type==="id"&&values[i+4]==="="&&tokens[i+5]?.type==="number"&&values[i+6]===";"&&values[i+7]===counter&&["<","<="].includes(values[i+8])&&tokens[i+9]?.type==="number"&&values[i+10]===";";
