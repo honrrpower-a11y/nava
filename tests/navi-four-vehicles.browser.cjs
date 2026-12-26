@@ -93,11 +93,11 @@ async function main(){
   assert.ok(!first.requests[0].body.message.includes('vehicleBlueprint'));
   assert.ok(!first.requests[0].body.message.includes('vehicle-fixture-token'));
    const maliciousCode='ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");';
-   await evaluate("(()=>{window.vehicleFixtureReplies=["+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+"];document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
+   await evaluate("(()=>{window.vehicleFixtureReplies=["+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+"];document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
   await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("دسترسی یا دستور ناامن")'));
   const after=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(563,486,1,1).data))()`);
   assert.deepEqual(after,[18,52,86,255],'rejected code must not replace the previous rendered scene');
-  assert.equal(await evaluate('window.vehicleRequests.length'),4,'unsafe code is rejected on both the initial attempt and the single repair');
+  assert.equal(await evaluate('window.vehicleRequests.length'),6,'unsafe code is rejected on the initial attempt and all three repair attempts');
   console.log('NAVI vehicle Canvas sandbox browser checks passed');
  }finally{
   try{ws?.close();}catch(_){}

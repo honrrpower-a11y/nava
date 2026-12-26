@@ -28,7 +28,7 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('تمام هندسه را خودت و مستقل با مسیرهای Canvas طراحی کن'));
  assert.ok(source.includes('کوهستان را با خط‌الرأس چندلایه'));
  assert.ok(source.includes('حرکت از نظر فیزیکی قابل فهم و مستقل باشد'));
- assert.ok(source.includes('یک بار کد را اصلاح می‌کند'));
+ assert.ok(source.includes('repairAttempt<=3'),'NAVI must retry invalid code up to three times');
  assert.ok(source.includes('علت دقیق خطا'));
  assert.ok(source.includes('new Function("ctx","time","width","height","Math"'));
  assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|drawCustomVehicle\\(t\\).*parts|<svg\\b|createElementNS/);
