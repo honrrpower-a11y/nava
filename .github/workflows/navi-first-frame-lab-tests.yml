@@ -22,6 +22,9 @@ on:
       - 'index.html'
       - 'navi-first-frame-motion.js'
       - 'canvas-code-sandbox.js'
+      - 'experiments/vehicles-src/**'
+      - 'experiments/navi-four-vehicles.html'
+      - 'tests/navi-four-vehicles.*.cjs'
       - 'tests/navi-first-frame-lab.*.cjs'
       - '.github/workflows/navi-first-frame-lab-tests.yml'
 jobs:
