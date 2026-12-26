@@ -246,7 +246,8 @@ test('NAVI repair requests include the exact raw rejected response, including pr
  assert.ok(source.includes('rawReply=await sendCanvasRequest(repairMessage)'));
  assert.ok(source.includes('code=extractNaviCanvasCode(rawReply)'));
  assert.ok(source.includes('makeRepairMessage(previousCode)'));
- assert.ok(source.includes('متن فارسی نباید بیرون از رشته کوتیشن‌دار یا کامنت باشد'));
+ assert.ok(source.includes('متن فارسی فقط داخل رشته کوتیشن‌دار باشد'));
+ assert.ok(source.includes('اولین نویسه پاسخ باید c از عبارت ctx.fillStyle باشد'));
  assert.ok(source.includes('این فقط بخش اطراف محل خطاست، نه کل کد'));
 });
 test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
