@@ -54,6 +54,8 @@ test('Canvas response extraction tolerates code fences and short natural-languag
  assert.equal(helpers.extractNaviCanvasCode("پاسخ:\n\x60\x60\x60canvas 2d\nکد نهایی:\n"+good+"\n\x60\x60\x60"),good);
  assert.equal(helpers.extractNaviCanvasCode(JSON.stringify({code:good,language:"javascript"})),good);
  assert.throws(()=>helpers.validateNaviCanvasCode(helpers.extractNaviCanvasCode(JSON.stringify({blueprint:[{x:1,y:2}]}))));
+ assert.throws(()=>helpers.extractNaviCanvasCode("خطای نویسه فارسی بررسی شد و کد خالص و معتبر JavaScript است؛ طراحی کامل آماده شد."),/فاقد کد اجرایی قابل تشخیص/);
+ assert.throws(()=>helpers.extractNaviCanvasCode("کد کامل و استاندارد انیمیشن دوچرخه‌سواری به همراه حرکت طبیعی آماده است."),/فاقد کد اجرایی قابل تشخیص/);
 
 });
 test('Canvas tokenizer recognizes regex literals at control-flow statement starts without confusing division',()=>{
@@ -195,8 +197,10 @@ test('Canvas lexer reports the exact location and nearby source for unknown char
  const tokenize=new Function(source.slice(start,end)+';return tokenizeNaviCanvasCode;')();
  assert.throws(()=>tokenize("ctx.fillRect(0,0,1,1); \u06a9"),/موقعیت 23.*بخش کد/);
 });
-test('NAVI repair requests include the rejected source instead of asking the model to guess',()=>{
- assert.ok(source.includes('let previousCode=code'));
+test('NAVI repair requests include the exact raw rejected response, including prose-only replies',()=>{
+ assert.ok(source.includes('let previousCode=rawReply'));
+ assert.ok(source.includes('rawReply=await sendCanvasRequest(repairMessage)'));
+ assert.ok(source.includes('code=extractNaviCanvasCode(rawReply)'));
  assert.ok(source.includes('makeRepairMessage(previousCode)'));
  assert.ok(source.includes('متن فارسی نباید بیرون از رشته کوتیشن‌دار یا کامنت باشد'));
  assert.ok(source.includes('این فقط بخش اطراف محل خطاست، نه کل کد'));

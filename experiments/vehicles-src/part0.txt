@@ -128,7 +128,8 @@ source=source.replace(/^(?:(?:javascript|js|canvas(?:\s*2d)?)\s*|کد(?:\s+(?:ن
 }
 const codeLine=/(?:(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=|function\s+[A-Za-z_$][\w$]*\s*\(|ctx\s*\.|Math\s*\.\s*[A-Za-z_$]+|(?:if|for)\s*\()/;
 const codeStart=source.search(codeLine);
-if(codeStart>0&&codeStart<4000)source=source.slice(codeStart).trim();
+if(codeStart<0)throw new Error("پاسخ NAVI فاقد کد اجرایی قابل تشخیص است؛ متن توضیحی یا فارسی به‌جای JavaScript دریافت شد.");
+if(codeStart>0&&codeStart<40000)source=source.slice(codeStart).trim();
 source=source.replace(/^\s*(?:javascript|js|canvas(?:\s*2d)?)\s*\r?\n/i,"").trim();
 const explanation=source.search(/\r?\n\s*(?:توضیح|Explanation|Here is the code|این کد)(?:\s|:|：)/i);
 if(explanation>=0)source=source.slice(0,explanation).trim();
@@ -407,17 +408,20 @@ const sendCanvasRequest=async prompt=>{
 const response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:prompt,page:"graphicDesignPage",isolatedContext:true,history:[]})});
 let data={};try{data=await response.json();}catch(_){throw new Error("پاسخ سرویس NAVI قابل خواندن نبود.");}
 if(!response.ok||data.success===false)throw new Error(data.error||data.message||("خطای سرویس: "+response.status));
-return extractNaviCanvasCode(typeof data.reply==="string"?data.reply:"");
+if(typeof data.reply!=="string")throw new Error("پاسخ NAVI متن قابل پردازش نبود.");
+return data.reply;
 };
-let code=await sendCanvasRequest(outgoingMessage);
+let rawReply=await sendCanvasRequest(outgoingMessage);
+let code="";
 try{
+code=extractNaviCanvasCode(rawReply);
 await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
 }catch(firstError){
 let repairError=firstError;
 for(let repairAttempt=1;repairAttempt<=3;repairAttempt++){
 status.textContent="NAVI خطای کد را بررسی و اصلاح می‌کند؛ پیش‌نمایش قبلی حفظ می‌شود.";
 const errorText=String(repairError&&repairError.message||repairError).slice(0,900);
-let previousCode=code;
+let previousCode=rawReply;
 const makeRepairMessage=sourceText=>[
 "درخواست اصلی کاربر:",request,
 "کد قبلی واقعاً در پیام زیر آمده است؛ آن را بررسی و اصلاح کن، نه اینکه حدس بزنی:",
@@ -436,7 +440,8 @@ if(repairMessage.length>28000){
 }
 if(repairMessage.length>28000)throw new Error("شرح اصلاح کد از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
 try{
-code=await sendCanvasRequest(repairMessage);
+rawReply=await sendCanvasRequest(repairMessage);
+code=extractNaviCanvasCode(rawReply);
 await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
 repairError=null;break;
 }catch(nextError){repairError=nextError;}
