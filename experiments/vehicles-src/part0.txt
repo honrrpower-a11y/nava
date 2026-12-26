@@ -140,7 +140,7 @@ if(tokens.length>10000)throw new Error("تعداد اجزای کد از حد م�
 if(/\s/.test(ch)){i++;continue;}
 if(ch==="/"&&source[i+1]==="/"){i+=2;while(i<source.length&&source[i]!=="\n")i++;continue;}
 if(ch==="/"&&source[i+1]==="*"){i+=2;const end=source.indexOf("*/",i);if(end<0)throw new Error("کامنت کد بسته نشده است.");i=end+2;continue;}
-if(ch==="\\"){if(source[i+1]==="\n"){i+=2;continue;}if(source[i+1]==="\r"&&source[i+2]==="\n"){i+=3;continue;}throw new Error("علامت بک‌اسلش فقط داخل رشته یا عبارت منظم مجاز است؛ خطای escape را اصلاح کن.");}
+if(ch==="\\")throw new Error("علامت بک‌اسلش فقط داخل رشته یا عبارت منظم مجاز است؛ escape خارج از این بخش‌ها کد JavaScript معتبری نیست.");
 if(ch==="/"&&(()=>{const prev=tokens[tokens.length-1];return !prev||prev.type==="op"&&["=","(","[","{",",",":",";","!","?","&&","||","??","return"].includes(prev.value);})()){
 let j=i+1,inClass=false,escaped=false,closed=false;
 for(;j<source.length;j++){const c=source[j];if(c==="\n"||c==="\r")break;if(escaped){escaped=false;continue;}if(c==="\\"){escaped=true;continue;}if(c==="["){inClass=true;continue;}if(c==="]"){inClass=false;continue;}if(c==="/"&&!inClass){closed=true;break;}}
