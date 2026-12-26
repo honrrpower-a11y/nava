@@ -63,7 +63,8 @@ test('Canvas tokenizer recognizes regex literals at control-flow statement start
  for(const sample of [
   "if(true) /wheel\\\\d+/i;",
   "if(false){}else /wheel\\\\d+/i;",
-  "for(let i=0;i<1;i++) /wheel\\\\d+/i;"
+  "for(let i=0;i<1;i++) /wheel\\\\d+/i;",
+  "const result=1 * /wheel\\\\d+/i;"
  ])assert.ok(tokenize(sample).some(token=>token.type==='regex'),sample);
  const division=tokenize('if(true) value / 2;');
  assert.ok(division.some(token=>token.type==='op'&&token.value==='/'));
