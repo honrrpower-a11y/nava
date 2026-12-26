@@ -160,16 +160,15 @@ test('custom Canvas output is passed as frames; no blueprint renderer remains',(
  assert.ok(!source.includes('.innerHTML ='));
 });
 
-test('bike renderer keeps a complete articulated rider with two visible arms and pedal-linked legs',()=>{
+test('default bicycle preview preserves its original manual renderer; NAVI designs only after the design button is used',()=>{
  const bikeStart=source.indexOf('function drawBike(');
  const bikeEnd=source.indexOf('function drawScooter(',bikeStart);
  assert.ok(bikeStart>=0&&bikeEnd>bikeStart);
  const bike=source.slice(bikeStart,bikeEnd);
- for(const part of ['const farArm=solveIK','const nearArm=solveIK','drawHumanHead(','const farLeg=solveIK','const nearLeg=solveIK','drawShoe(','pedalBackX','pedalFrontX','gripX','shoulderY'])assert.ok(bike.includes(part),'missing rider component: '+part);
- assert.ok((bike.match(/drawTaperedLimb\(/g)||[]).length>=8,'both articulated arms, torso and legs must be drawn as separate limbs');
- assert.ok(bike.includes('wheelR=26'),'the enlarged rider must remain clearly taller than the bicycle wheel diameter');
- assert.ok(bike.includes('gripX=cx+54')&&bike.includes('38,38'),'both hands must reach the handlebars without IK clamping');
- assert.ok(!bike.includes('shadeColor(cloth,-.16)'),'the rider reference must not contain unresolved color helpers');
+ assert.ok(bike.includes('wheelR=26')&&bike.includes('cx-46')&&bike.includes('cx+48'),'the original default bicycle wheelbase and scale must remain unchanged');
+ assert.ok(bike.includes('const backLeg=solveIK')&&bike.includes('const frontLeg=solveIK'),'the original two pedal-linked legs must remain unchanged');
+ assert.ok(bike.includes('const arm=solveIK')&&!bike.includes('const farArm=solveIK')&&!bike.includes('const nearArm=solveIK'),'the default manual rider must not be replaced by the NAVI-generated rider');
+ assert.ok(source.includes("designButton.addEventListener(\"click\",designWithNavi)"),'NAVI scene generation must remain attached to the explicit design button');
 });
 test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
  assert.ok(source.includes('repairAttempt<=3'));
