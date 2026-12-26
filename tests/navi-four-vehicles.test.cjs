@@ -86,6 +86,12 @@ test('Canvas code validator rejects browser access, unbounded loops, recursion a
  const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
  const good="ctx.fillStyle='#cc0000';ctx.beginPath();ctx.moveTo(10,10);ctx.lineTo(200,20);ctx.lineTo(100,120);ctx.closePath();ctx.fill();ctx.fillRect(20,20,30,40);";
  assert.equal(validate(good),good);
+ const regexCode=good+"const angle=Math.acos(0.5);const pattern=/wheel\\\\d+/i;ctx.rotate(angle);";
+ assert.equal(validate(regexCode),regexCode);
+ const lineContinuation=good+"const value=1+\\\\\\n2;ctx.rotate(value);";
+ assert.equal(validate(lineContinuation),lineContinuation);
+ assert.throws(()=>validate(good+"\\\\x"));
+ assert.throws(()=>validate(good+"Math.constructor(1);"));
  for(const bad of [
   good+'window.localStorage.getItem("x");',
   good+'while(true){}',
