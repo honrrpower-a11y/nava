@@ -204,5 +204,5 @@ test('NAVI repair requests include the rejected source instead of asking the mod
 test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
  assert.ok(source.includes('repairAttempt<=3'));
  assert.ok(source.includes('هیچ نویسه بک‌اسلش'));
- assert.ok(source.includes('source.slice(Math.max(0,i-24)'));
+ assert.ok(source.includes('source.slice(Math.max(0,i-36)'));
 });
