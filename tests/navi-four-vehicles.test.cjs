@@ -97,6 +97,19 @@ test('Canvas code validator accepts bounded functions, arrays, branches, loops a
  for(let i=0;i<4;i++){if(i<points.length){drawLeaf(points[i][0],points[i][1],8);}}`;
  assert.equal(validate(advanced),advanced);
 });
+test('Canvas function-body validation ignores brace characters inside string and regex tokens',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
+ const code=`function drawLabel(){ctx.fillStyle="#ffffff";ctx.fillText("{",10,10);ctx.fillText("}",20,20);}
+ const pattern=/wheel\\d{2,4}/i;
+ ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);
+ ctx.beginPath();ctx.moveTo(10,10);ctx.lineTo(30,10);ctx.lineTo(20,30);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.arc(50,50,12,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.rect(60,60,20,20);ctx.stroke();
+ drawLabel();`;
+ assert.equal(validate(code),code);
+});
 test('Canvas code validator rejects browser access, unbounded loops, recursion and unknown APIs',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
  const end=source.indexOf('let activeNaviSandbox=null;',start);
