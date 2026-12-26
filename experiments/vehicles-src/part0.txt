@@ -218,20 +218,21 @@ const mathNames=new Set(["sin","cos","tan","asin","acos","atan","atan2","sqrt","
 const declared=new Set(["ctx","time","width","height","Math"]);
 const loopCounters=new Set();for(let q=0;q<tokens.length;q++)if(values[q]==="for"&&values[q+1]==="("&&values[q+2]==="let"&&tokens[q+3]?.type==="id")loopCounters.add(values[q+3]);
 const functions=[];
+const isPunct=(index,value)=>tokens[index]?.type==="op"&&values[index]===value;
 let braceDepth=0;
 for(let i=0;i<tokens.length;i++){
 const v=values[i];
-if(v==="function"){
+if(tokens[i].type==="id"&&v==="function"){
 if(braceDepth!==0)throw new Error("تعریف تابع فقط در سطح اصلی مجاز است.");
 const name=tokens[i+1];if(!name||name.type!=="id")throw new Error("تابع باید نام مشخص داشته باشد.");
 if(functions.some(f=>f.name===name.value))throw new Error("نام تابع تکراری است: "+name.value);
 if(values[i+2]!=="(")throw new Error("پارامترهای تابع معتبر نیستند.");
-let close=i+3,depth=1;for(;close<tokens.length&&depth;close++){if(values[close]==="(")depth++;if(values[close]===")")depth--;}
+let close=i+3,depth=1;for(;close<tokens.length&&depth;close++){if(isPunct(close,"("))depth++;if(isPunct(close,")"))depth--;}
 if(depth)throw new Error("پرانتز پارامتر تابع بسته نشده است.");
 const params=values.slice(i+3,close-1);
 for(let p=0;p<params.length;p++){if(p%2===0){if(!/^[A-Za-z_$][\w$]*$/.test(params[p]))throw new Error("پارامتر تابع باید یک نام ساده باشد.");declared.add(params[p]);}else if(params[p]!==",")throw new Error("پارامتر پیش‌فرض یا ساختار پیچیده تابع مجاز نیست.");}
-if(values[close]!=="{")throw new Error("بدنه تابع معتبر نیست.");
-let end=close+1,bd=1;for(;end<tokens.length&&bd;end++){if(values[end]==="{")bd++;if(values[end]==="}")bd--;}
+if(!isPunct(close,"{"))throw new Error("بدنه تابع معتبر نیست.");
+let end=close+1,bd=1;for(;end<tokens.length&&bd;end++){if(isPunct(end,"{"))bd++;if(isPunct(end,"}"))bd--;}
 if(bd)throw new Error("بدنه تابع بسته نشده است.");
 functions.push({name:name.value,start:i,bodyStart:close+1,bodyEnd:end-1});
 declared.add(name.value);
@@ -239,7 +240,7 @@ declared.add(name.value);
 if(["const","let","var"].includes(v)){
 const n=tokens[i+1];if(!n||n.type!=="id")throw new Error("تعریف متغیر باید نام ساده داشته باشد.");declared.add(n.value);
 }
-if(v==="{")braceDepth++;else if(v==="}")braceDepth--;
+if(isPunct(i,"{"))braceDepth++;else if(isPunct(i,"}"))braceDepth--;
 }
 if(functions.length>40)throw new Error("تعداد توابع کمکی بیش از حد مجاز است.");
 for(const f of functions){
