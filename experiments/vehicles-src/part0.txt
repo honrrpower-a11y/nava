@@ -124,10 +124,11 @@ const score=block=>{const code=block[2];return (code.match(/\bctx\s*\.|\bfunctio
 source=blocks.sort((a,b)=>score(b)-score(a))[0][2].trim();
 }else{
 source=source.replace(/^\x60{3}[^\r\n]*\r?\n?/,"").replace(/\r?\n?\x60{3}$/,"").trim();
-source=source.replace(/^(?:(?:javascript|js|canvas(?:\s*2d)?)\s*|کد\s*(?:canvas)?\s*[:：]\s*)/i,"");
+source=source.replace(/^(?:(?:javascript|js|canvas(?:\s*2d)?)\s*|کد(?:\s+(?:نهایی|طراحی|اجرایی|canvas|Canvas|JavaScript|NAVI))*\s*[:：-]\s*)/i,"");
 }
-const codeStart=source.search(/(?:\b(?:const|let|var|function)\s+[A-Za-z_$][\w$]*|\bctx\s*\.|\bMath\s*\.\s*[A-Za-z_$]+|\b(?:if|for)\s*\()/);
-if(codeStart>0&&source.slice(0,codeStart).length<4000)source=source.slice(codeStart).trim();
+const codeLine=/^\s*(?:(?:const|let|var)\s+[A-Za-z_$][\w$]*|function\s+[A-Za-z_$][\w$]*\s*\(|ctx\s*\.|Math\s*\.\s*[A-Za-z_$]+|(?:if|for)\s*\()/m;
+const codeStart=source.search(codeLine);
+if(codeStart>0&&codeStart<4000)source=source.slice(codeStart).trim();
 source=source.replace(/^\s*(?:javascript|js|canvas(?:\s*2d)?)\s*\r?\n/i,"").trim();
 const explanation=source.search(/\r?\n\s*(?:توضیح|Explanation|Here is the code|این کد)(?:\s|:|：)/i);
 if(explanation>=0)source=source.slice(0,explanation).trim();
