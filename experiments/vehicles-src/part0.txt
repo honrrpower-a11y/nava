@@ -198,7 +198,7 @@ if(/[0-9]/.test(ch)||(ch==="."&&/[0-9]/.test(source[i+1]||""))){const m=source.s
 const op=["===","!==",">>>","**=","||=","&&=","??=","=>","++","--","+=","-=","*=","/=","%=","<=",">=","==","!=","&&","||","??","**","<<",">>"].find(x=>source.startsWith(x,i));
 if(op){if(op==="=>")throw new Error("تابع پیکانی در کد طراحی مجاز نیست؛ از تابع کمکی نام‌دار استفاده کن.");tokens.push({type:"op",value:op});i+=op.length;continue;}
 if("{}()[];,.?:+-*/%<>=!&|^~".includes(ch)){tokens.push({type:"op",value:ch});i++;continue;}
-throw new Error("نویسه یا عملگر ناشناخته در کد طراحی: "+ch);
+throw new Error("نویسه یا عملگر ناشناخته در کد طراحی: "+ch+"؛ موقعیت "+i+"؛ بخش کد: "+source.slice(Math.max(0,i-36),Math.min(source.length,i+48)));
 if(tokens.length>10000)throw new Error("تعداد اجزای کد از حد مجاز بیشتر است.");
 }
 return tokens;
@@ -416,14 +416,25 @@ await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
 let repairError=firstError;
 for(let repairAttempt=1;repairAttempt<=3;repairAttempt++){
 status.textContent="NAVI خطای کد را بررسی و اصلاح می‌کند؛ پیش‌نمایش قبلی حفظ می‌شود.";
-const repairMessage=[
+const errorText=String(repairError&&repairError.message||repairError).slice(0,900);
+let previousCode=code;
+const makeRepairMessage=sourceText=>[
 "درخواست اصلی کاربر:",request,
-"کد Canvas قبلی توسط اعتبارسنج یا محیط اجرا رد شد.",
-"تلاش اصلاح شماره "+repairAttempt+" از 3. علت دقیق خطا: "+String(repairError&&repairError.message||repairError).slice(0,700),
-"نسخه کامل و اصلاح‌شده کد JavaScript مستقیم Canvas را تولید کن. نوع وسیله و تمام جزئیات درخواست را حفظ کن؛ فقط همان خطا و علت‌های مرتبط را اصلاح کن. خروجی فقط کد باشد.",
-"از ctx,time,width,height,Math و متدها و ویژگی‌های مجاز Canvas استفاده کن. تابع کمکی نام‌دار غیر بازگشتی، const/let، آرایه، if/else و for محدود با شمارنده افزایشی و حداکثر ۴۰ تکرار مجازند. while، دسترسی مرورگر، شبکه، ذخیره‌سازی، import، eval، new، کلاس، تابع پیکانی و ویژگی دلخواه ممنوع‌اند.",
-"برای جلوگیری از خطای بک‌اسلش، در کد خروجی هیچ نویسه بک‌اسلش، رشته قالبی، escape شناسه یا ادامه‌خط ننویس. فقط رشته‌های کوتیشن‌دار معمولی با متن ساده بساز؛ عبارت منظم لازم نیست. کد را کامل و بدون Markdown یا توضیح برگردان."
+"کد قبلی واقعاً در پیام زیر آمده است؛ آن را بررسی و اصلاح کن، نه اینکه حدس بزنی:",
+sourceText,
+"تلاش اصلاح شماره "+repairAttempt+" از 3. علت دقیق خطا: "+errorText,
+"کد قبلی را با دقت اصلاح کن و نسخه کامل کد اجرایی JavaScript Canvas را برگردان. متن فارسی نباید بیرون از رشته کوتیشن‌دار یا کامنت باشد. اگر حرف فارسی در کد دیده می‌شود، بررسی کن آیا داخل رشته یا کامنت است؛ فقط در صورت خارج بودن از آن‌ها اصلاحش کن. هیچ بخش سالم طراحی را حذف نکن.",
+"فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas؛ تابع نام‌دار غیر بازگشتی، const/let، آرایه، if/else و for محدود تا ۴۰ تکرار مجازند. while، DOM، شبکه، ذخیره‌سازی، import، eval، new، کلاس، تابع پیکانی و ویژگی دلخواه ممنوع‌اند.",
+"هیچ بک‌اسلش، رشته قالبی، escape شناسه یا ادامه‌خط ننویس. فقط یک کد کامل، بدون Markdown و بدون توضیح."
 ].join("\n");
+let repairMessage=makeRepairMessage(previousCode);
+if(repairMessage.length>28000){
+ const match=errorText.match(/موقعیت (\d+)/);
+ const errorIndex=match?Number(match[1]):Math.floor(code.length/2);
+ previousCode=code.slice(Math.max(0,errorIndex-3500),Math.min(code.length,errorIndex+3500));
+ repairMessage=makeRepairMessage("این فقط بخش اطراف محل خطاست، نه کل کد. با درخواست اصلی و این نمونه، کل صحنه را از نو و به‌صورت کد کامل بساز:\n"+previousCode);
+}
+if(repairMessage.length>28000)throw new Error("شرح اصلاح کد از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
 try{
 code=await sendCanvasRequest(repairMessage);
 await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
