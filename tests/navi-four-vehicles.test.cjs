@@ -10,6 +10,21 @@ test('assembled vehicle lab scripts parse',()=>{
  assert.equal(scripts.length,2);
  for(const script of scripts)new Function(script);
 });
+test('NAVI recognizes Persian bicycle spelling variants and rejects road-only code',()=>{
+ const start=source.indexOf('function naviRequestAsksForBike(');
+ const end=source.indexOf('function validateNaviBikeSceneCode(code){',start);
+ assert.ok(start>=0&&end>start);
+ const detect=new Function(source.slice(start,end)+';return naviRequestAsksForBike;')();
+ for(const phrase of ['دوچرخه سواری','دوچرخه‌سواری','دوچرخه','دوجرخه سواری','دوجرخه‌سواری','bicycle riding','bike ride'])assert.equal(detect(phrase),true,phrase);
+ assert.equal(detect('موتورسیکلت'),false);
+ const validationStart=end;
+ const validationEnd=source.indexOf('let manualVehicleReferences=',validationStart);
+ const validate=new Function(source.slice(validationStart,validationEnd)+';return validateNaviBikeSceneCode;')();
+ const valid='function drawBicycle(){ctx.beginPath();ctx.arc(10,10,5,0,Math.PI*2);ctx.stroke();}function drawCyclist(){ctx.fillRect(1,1,2,2);}function drawScene(){drawBicycle();drawCyclist();}drawScene();';
+ assert.equal(validate(valid),valid);
+ assert.throws(()=>validate('function drawRoad(){ctx.fillRect(0,0,width,height);}drawRoad();'),/drawBicycle.*drawCyclist/);
+ assert.ok(source.includes('if(asksForBike)validateNaviBikeSceneCode(code)'),'bike-only output must be structurally checked before execution');
+});
 test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('function validateNaviCanvasCode(code)'));
  assert.ok(source.includes('function extractNaviCanvasCode(reply)'));
