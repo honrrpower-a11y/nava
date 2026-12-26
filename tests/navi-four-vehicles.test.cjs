@@ -197,6 +197,13 @@ test('Canvas code validator rejects browser access, unbounded loops, recursion a
   good+'ctx.unknownMethod();'
  ])assert.throws(()=>validate(bad));
 });
+test('NAVI sandbox renders immediately and receives animation ticks from the visible parent renderer',()=>{
+ assert.ok(source.includes('const renderFrame=async nextTime=>'));
+ assert.ok(source.includes('renderFrame(0)','the first frame must not depend on requestAnimationFrame in a hidden iframe'));
+ assert.ok(source.includes('navi:vehicle-code-tick'),'the visible parent renderer must drive animation time');
+ assert.ok(source.includes('event.data.type==="tick"'),'sandbox must accept parent-driven animation ticks');
+ assert.ok(!source.includes('requestAnimationFrame(tick)'),'hidden sandbox animation must not rely on throttled iframe RAF');
+});
 test('custom Canvas output is passed as frames; no blueprint renderer remains',()=>{
  assert.ok(source.includes("navi:vehicle-code-start"));
  assert.ok(source.includes("navi:vehicle-code-frame"));
