@@ -88,6 +88,7 @@ async function main(){
   const bikeRefStart=first.requests[0].body.message.indexOf('function clamp(');
   const bikeRef=first.requests[0].body.message.slice(bikeRefStart);
   assert.ok(bikeRefStart>=0,'the complete default rider helper bundle must be included');
+  assert.ok(!bikeRef.includes(String.fromCharCode(92)),'the helper bundle must use real line breaks, never literal backslash-n separators');
   assert.ok(!bikeRef.includes('state.'),'the copied rider code must not depend on page state');
   assert.ok(!bikeRef.includes('shadeColor('),'the copied rider code must not retain an unresolved color helper');
   assert.ok(first.requests[0].body.message.includes('حلقه‌های for'));
