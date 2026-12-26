@@ -290,18 +290,24 @@ for(let k=i+1;k<j-1;k++){if(tokens[k].type==="string"||values[k]==="."||values[k
 }
 const loops=[];
 for(let i=0;i<tokens.length;i++)if(values[i]==="for"){
-if(values[i+1]!=="("||values[i+2]!=="let"||tokens[i+3]?.type!=="id"||values[i+4]!=="="||tokens[i+5]?.type!=="number"||values[i+6]!==";"||values[i+7]!==values[i+3]||values[i+8]!=="<"||tokens[i+9]?.type!=="number"||values[i+10]!==";"||values[i+11]!==values[i+3]||!["++","+="].includes(values[i+12]))throw new Error("حلقه فقط با شمارنده افزایشی و حد عددی ثابت مجاز است.");
-const start=Number(values[i+5]),limit=Number(values[i+9]);if(!Number.isInteger(start)||!Number.isInteger(limit)||start<0||limit<start||limit-start>40)throw new Error("حد هر حلقه باید ثابت و حداکثر ۴۰ تکرار باشد.");
-if(values[i+12]==="+="&&values[i+13]!=="1")throw new Error("گام حلقه باید دقیقاً یک باشد.");
-const close=i+(values[i+12]==="+="?14:13);if(values[close]!==")"||values[close+1]!=="{")throw new Error("بدنه حلقه باید بلوک مشخص داشته باشد.");
+const counter=tokens[i+3]?.value,initOk=values[i+1]==="("&&["let","var"].includes(values[i+2])&&tokens[i+3]?.type==="id"&&values[i+4]==="="&&tokens[i+5]?.type==="number"&&values[i+6]===";"&&values[i+7]===counter&&["<","<="].includes(values[i+8])&&tokens[i+9]?.type==="number"&&values[i+10]===";";
+if(!initOk)throw new Error("حلقه باید شمارنده مشخص، شروع عددی ثابت و حد عددی ثابت داشته باشد.");
+const start=Number(values[i+5]),limit=Number(values[i+9]),inclusive=values[i+8]==="<=",stepStart=i+11;
+let stepEnd=-1,close=-1;
+if(values[stepStart]===counter&&values[stepStart+1]==="++"){stepEnd=stepStart+2;close=stepEnd;}
+else if(values[stepStart]===counter&&values[stepStart+1]==="+="&&values[stepStart+2]==="1"){stepEnd=stepStart+3;close=stepEnd;}
+else if(values[stepStart]===counter&&values[stepStart+1]==="="&&values[stepStart+2]===counter&&values[stepStart+3]==="+"&&values[stepStart+4]==="1"){stepEnd=stepStart+5;close=stepEnd;}
+if(close<0||values[close]!==")"||values[close+1]!=="{")throw new Error("حلقه فقط با شمارنده افزایشی یک‌واحدی و حد عددی ثابت مجاز است.");
+const count=limit-start+(inclusive?1:0);
+if(!Number.isInteger(start)||!Number.isInteger(limit)||start<0||count<0||count>40)throw new Error("حد هر حلقه باید ثابت و حداکثر ۴۰ تکرار باشد.");
 let end=close+2,depth=1;for(;end<tokens.length&&depth;end++){if(values[end]==="{")depth++;if(values[end]==="}")depth--;}
 if(depth)throw new Error("بدنه حلقه بسته نشده است.");
 for(let k=close+2;k<end-1;k++){
-if(values[k]===values[i+3]&&(["=","++","--","+=","-=","||=","&&=","??="].includes(values[k+1])||["++","--"].includes(values[k-1])))throw new Error("شمارنده حلقه نباید داخل بدنه تغییر داده شود.");
-if(values[k]==="["&&values[k+1]===values[i+3]&&values[k+2]==="]"&&values[k+3]==="="&&!["id","]",")"].includes(tokens[k-1]?.type==="id"?"id":values[k-1]))throw new Error("تغییر شمارنده از طریق انتساب آرایه‌ای مجاز نیست.");
+if(values[k]===counter&&(["=","++","--","+=","-=","||=","&&=","??="].includes(values[k+1])||["++","--"].includes(values[k-1])))throw new Error("شمارنده حلقه نباید داخل بدنه تغییر داده شود.");
+if(values[k]==="["&&values[k+1]===counter&&values[k+2]==="]"&&values[k+3]==="="&&!["id","]",")"].includes(tokens[k-1]?.type==="id"?"id":values[k-1]))throw new Error("تغییر شمارنده از طریق انتساب آرایه‌ای مجاز نیست.");
 if(values[k]==="}"&&values[k+1]==="=")throw new Error("انتساب تجزیه‌ای در کد طراحی مجاز نیست.");
 }
-loops.push({start:i,bodyStart:close+2,bodyEnd:end-1,count:limit-start});
+loops.push({start:i,bodyStart:close+2,bodyEnd:end-1,count});
 }
 if(loops.length>30)throw new Error("تعداد حلقه‌ها بیش از حد مجاز است.");
 for(const loop of loops){let product=loop.count,nested=0;for(const other of loops)if(other!==loop&&other.bodyStart<loop.start&&other.bodyEnd>loop.bodyEnd){product*=other.count;nested++;}if(nested>1||product>400)throw new Error("حلقه‌های تو در تو بیش از بودجه محاسباتی مجاز هستند.");}
@@ -412,7 +418,7 @@ const bikeMessage=[
 "سوار باید در نگاه اول دیده شود: سر و کلاه ایمنی کامل، گردن، تنه با لباس رنگی، دو بازو که هر دو به فرمان می‌رسند، لگن دقیقاً روی زین، دو ران و ساق جداگانه، هر دو کفش روی دو پدال. صورت/کلاه نباید پشت تنه یا قاب دوچرخه پنهان شود. ارتفاع سوار از بالای کلاه تا زین حداقل ۲٫۴ برابر قطر چرخ باشد؛ سر حدود ۰٫۶ قطر چرخ، تنه واضح و بزرگ‌تر از لوله‌های قاب باشد. سوار را بعد از قاب و اجزای دوچرخه در لایه جلو رسم کن، اما پاها و زانوها باید با قاب و پدال هم‌پوشانی طبیعی داشته باشند.",
 "چیدمان پیش‌فرض را حفظ کن: دو چرخ باریک هم‌اندازه، قاب مثلثی، دوچرخه‌زنجیر/طبق، رکاب‌های مخالف، زین، لوله زین، فرمان و دستگیره. لگن روی زین؛ دو پا به رکاب‌های مخالف؛ دست‌ها روی فرمان. چرخ‌ها و رکاب‌ها با time حرکت کنند و مفاصل پا همراه رکاب جابه‌جا شوند. بدن، دست‌ها و پاها را با شکل‌های مستقل Canvas بساز، نه یک آدمک دایره‌ای یا خطی.",
 "فقط لایه پیش‌زمینه را رسم کن: دوچرخه و دوچرخه‌سوار کامل، با پس‌زمینه کاملاً شفاف. هیچ آسمان، کوه، درخت، جاده، زمین، سایه محیطی، رنگ زمینه، گرادیان یا مستطیل تمام‌صفحه رسم نکن و canvas را پر نکن. رندر اصلی همین صفحه پس‌زمینه جاده/محیط را جداگانه و با حرکت پیوسته اجرا می‌کند؛ اگر پس‌زمینه مات رسم کنی، حرکت محیط پنهان می‌شود. فقط سایه تماس کوچک و محدود دقیقاً زیر چرخ‌ها مجاز است. دوچرخه و سوار را در مختصات 960×540، مرکز قاب و به‌اندازه کافی بزرگ بساز؛ سر، دست‌ها، چرخ‌ها و کفش‌ها از قاب بیرون نروند. نمای جانبی خوانا انتخاب کن و از پوشاندن سوار با تنه دوچرخه جلوگیری کن.",
-"خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ نه JSON، آرایه داده، blueprint، توضیح یا چند گزینه. اگر از Markdown code fence استفاده می‌کنی فقط یک بلوک javascript داشته باش. از تابع‌های کمکی نام‌دار، const/let، آرایه، if/else و حلقه‌های for با شمارنده افزایشی و حد ثابت حداکثر ۴۰ استفاده کن؛ حداکثر دو حلقه تو در تو. کد حداکثر ۲۴۰۰۰ نویسه و ۶۰۰۰ توکن باشد؛ حداقل ۳۰ فرمان Canvas. فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas؛ Math.acos, asin, atan و توابع مثلثاتی استاندارد مجازند. از regex و بک‌اسلش خارج از رشته استفاده نکن. هیچ state، DOM، window، document، شبکه، storage، JSON، new، eval، کلاس، while، تابع پیکانی یا recursion در کد نهایی نباشد.",
+"خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ نه JSON، آرایه داده، blueprint، توضیح یا چند گزینه. اگر از Markdown code fence استفاده می‌کنی فقط یک بلوک javascript داشته باش. از تابع‌های کمکی نام‌دار، const/let، آرایه، if/else و فقط حلقه‌های for با قالب دقیق for(let i=0;i<12;i++) یا for(let i=0;i<=12;i++) (شمارنده ساده، شروع و حد عددی ثابت، گام دقیقاً یک؛ حداکثر ۴۰ تکرار) استفاده کن؛ حداکثر دو حلقه تو در تو. کد حداکثر ۲۴۰۰۰ نویسه و ۶۰۰۰ توکن باشد؛ حداقل ۳۰ فرمان Canvas. فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas؛ Math.acos, asin, atan و توابع مثلثاتی استاندارد مجازند. از regex و بک‌اسلش خارج از رشته استفاده نکن. هیچ state، DOM، window، document، شبکه، storage، JSON، new، eval، کلاس، while، تابع پیکانی یا recursion در کد نهایی نباشد.",
 "وضعیت صحنه: شب="+(current.night?"بله":"خیر")+"؛ رنگ دوچرخه="+current.vehicleColor+"؛ رنگ لباس="+current.clothingColor+"؛ سرعت="+current.speed,
 "درخواست کاربر: "+request,
 "کد مرجع واقعی رندر پیش‌فرض دوچرخه و سوار (شامل helperهای IK، اندام، سر، چرخ و خود دوچرخه):",
