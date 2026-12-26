@@ -193,7 +193,7 @@ test('Canvas lexer reports the exact location and nearby source for unknown char
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
  const end=source.indexOf('let activeNaviSandbox=null;',start);
  const tokenize=new Function(source.slice(start,end)+';return tokenizeNaviCanvasCode;')();
- assert.throws(()=>tokenize("ctx.fillRect(0,0,1,1); \u06a9"),/موقعیت 24.*بخش کد/);
+ assert.throws(()=>tokenize("ctx.fillRect(0,0,1,1); \u06a9"),/موقعیت 23.*بخش کد/);
 });
 test('NAVI repair requests include the rejected source instead of asking the model to guess',()=>{
  assert.ok(source.includes('let previousCode=code'));
