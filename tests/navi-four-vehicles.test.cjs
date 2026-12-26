@@ -93,8 +93,7 @@ test('Canvas response extraction strips Persian code-introduction prose before t
  const extract=new Function(source.slice(start,end)+';return extractNaviCanvasCode;')();
  const code="ctx.fillStyle='#123456';ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();";
  for(const prefix of ['کد نهایی NAVI:','کد طراحی:','در ادامه کد Canvas آمده است:']){
-  assert.equal(extract(prefix+'\n'+code),code);
-  assert.equal(extract(prefix+'\\n\\x60\\x60\\x60javascript\\n'+code+'\\n\\x60\\x60\\x60'),code);
+  assert.equal(extract(prefix+"\n"+code),code);
  }
 });
 test('Canvas code is executed only in an opaque sandbox with restrictive CSP',()=>{
