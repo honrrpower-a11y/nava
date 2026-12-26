@@ -56,6 +56,18 @@ test('Canvas response extraction tolerates code fences and short natural-languag
  assert.throws(()=>helpers.validateNaviCanvasCode(helpers.extractNaviCanvasCode(JSON.stringify({blueprint:[{x:1,y:2}]}))));
 
 });
+test('Canvas tokenizer recognizes regex literals at control-flow statement starts without confusing division',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const tokenize=new Function(source.slice(start,end)+';return tokenizeNaviCanvasCode;')();
+ for(const sample of [
+  "if(true) /wheel\\\\d+/i;",
+  "if(false){}else /wheel\\\\d+/i;",
+  "for(let i=0;i<1;i++) /wheel\\\\d+/i;"
+ ])assert.ok(tokenize(sample).some(token=>token.type==='regex'),sample);
+ const division=tokenize('if(true) value / 2;');
+ assert.ok(division.some(token=>token.type==='op'&&token.value==='/'));
+});
 test('Canvas code is executed only in an opaque sandbox with restrictive CSP',()=>{
  assert.ok(source.includes('setAttribute("sandbox","allow-scripts")'));
  assert.ok(source.includes('default-src'));
