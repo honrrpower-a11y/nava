@@ -140,6 +140,15 @@ if(tokens.length>10000)throw new Error("تعداد اجزای کد از حد م�
 if(/\s/.test(ch)){i++;continue;}
 if(ch==="/"&&source[i+1]==="/"){i+=2;while(i<source.length&&source[i]!=="\n")i++;continue;}
 if(ch==="/"&&source[i+1]==="*"){i+=2;const end=source.indexOf("*/",i);if(end<0)throw new Error("کامنت کد بسته نشده است.");i=end+2;continue;}
+if(ch==="\\"){if(source[i+1]==="\\n"){i+=2;continue;}if(source[i+1]==="\\r"&&source[i+2]==="\\n"){i+=3;continue;}throw new Error("علامت بک‌اسلش فقط داخل رشته یا عبارت منظم مجاز است؛ خطای escape را اصلاح کن.");}
+if(ch==="/"&&(()=>{const prev=tokens[tokens.length-1];return !prev||prev.type==="op"&&["=","(","[","{",",",":",";","!","?","&&","||","??","return"].includes(prev.value);})()){
+let j=i+1,inClass=false,escaped=false,closed=false;
+for(;j<source.length;j++){const c=source[j];if(c==="\\n"||c==="\\r")break;if(escaped){escaped=false;continue;}if(c==="\\"){escaped=true;continue;}if(c==="["){inClass=true;continue;}if(c==="]"){inClass=false;continue;}if(c==="/"&&!inClass){closed=true;break;}}
+if(!closed)throw new Error("عبارت منظم در کد طراحی بسته نشده است.");
+let k=j+1;while(k<source.length&&/[a-z]/i.test(source[k]))k++;
+const flags=source.slice(j+1,k);if(/[^imsu]/.test(flags)||new Set(flags).size!==flags.length)throw new Error("پرچم عبارت منظم خارج از محدوده امن است.");
+tokens.push({type:"regex",value:source.slice(i,k)});i=k;continue;
+}
 if(ch.charCodeAt(0)===96)throw new Error("رشته قالبی در کد طراحی مجاز نیست.");
 if(ch==="'"||ch==='"'){const quote=ch;let value="";i++;let closed=false;while(i<source.length){const c=source[i++];if(c===quote){closed=true;break;}if(c==="\\"){if(i>=source.length)break;const escaped=source[i++];value+=escaped==="n"?"\n":escaped==="t"?"\t":escaped;}else value+=c;}if(!closed)throw new Error("رشته متنی کد بسته نشده است.");tokens.push({type:"string",value});continue;}
 if(/[A-Za-z_$]/.test(ch)){let j=i+1;while(j<source.length&&/[A-Za-z0-9_$]/.test(source[j]))j++;tokens.push({type:"id",value:source.slice(i,j)});i=j;continue;}
@@ -164,7 +173,7 @@ for(const t of tokens)if(t.type==="id"&&forbidden.has(t.value))throw new Error("
 const keywords=new Set(["const","let","var","function","return","if","else","for","true","false","null","undefined"]);
 const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText","clip","transform","createLinearGradient","createRadialGradient"]);
 const properties=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY","globalCompositeOperation","lineDashOffset"]);
-const mathNames=new Set(["sin","cos","tan","atan2","sqrt","abs","min","max","hypot","pow","round","floor","ceil","PI","E","random"]);
+const mathNames=new Set(["sin","cos","tan","asin","acos","atan","atan2","sqrt","abs","min","max","hypot","pow","round","floor","ceil","PI","E","random"]);
 const declared=new Set(["ctx","time","width","height","Math"]);
 const loopCounters=new Set();for(let q=0;q<tokens.length;q++)if(values[q]==="for"&&values[q+1]==="("&&values[q+2]==="let"&&tokens[q+3]?.type==="id")loopCounters.add(values[q+3]);
 const functions=[];
@@ -323,7 +332,7 @@ const asksForBike=/دوچرخه|دوچرخه‌سواری|دوچرخه سوار�
 const vehicleReference=[...(asksForMoto&&manualVehicleReferences.moto?[manualVehicleReferences.moto]:[]),...(asksForBike&&manualVehicleReferences.bike?[manualVehicleReferences.bike]:[])].join("\n\n");
 const message=[
 "تو کارگردان هنری، طراح محیط و انیماتور دوبعدی هستی. درخواست فارسی کاربر را دقیق و معنایی بفهم؛ حتی اگر کوتاه، محاوره‌ای یا دارای غلط باشد. کل صحنه درخواستی را از صفر بساز: محیط، پس‌زمینه، اشیای صحنه، شخصیت‌های لازم، وسیله و کنش/حرکت آن‌ها باید یک تصویر واحد و منسجم باشند؛ فقط وسیله را جداگانه طراحی نکن.",
-"خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ JSON، blueprint، SVG و توضیح ممنوع. از تابع‌های کمکی نام‌دار، متغیرهای const/let، آرایه‌ها، اندیس‌گذاری، شرط if/else و حلقه‌های for با شمارنده افزایشی و حد عددی ثابت (حداکثر ۴۰ تکرار برای هر حلقه و حداکثر دو حلقه تو در تو) استفاده کن. تابع‌ها را قبل از تابع‌هایی که آن‌ها را صدا می‌زنند تعریف کن؛ بازگشت بازگشتی ممنوع است. از شیءهای عمومی، کلاس، while، eval، new، دسترسی مرورگر یا شبکه استفاده نکن.",
+"خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ JSON، blueprint، SVG و توضیح ممنوع. از تابع‌های کمکی نام‌دار، متغیرهای const/let، آرایه‌ها، اندیس‌گذاری، شرط if/else و حلقه‌های for با شمارنده افزایشی و حد عددی ثابت (حداکثر ۴۰ تکرار برای هر حلقه و حداکثر دو حلقه تو در تو) استفاده کن. تابع‌ها را قبل از تابع‌هایی که آن‌ها را صدا می‌زنند تعریف کن؛ بازگشت بازگشتی ممنوع است. از شیءهای عمومی، کلاس، while، eval، new، دسترسی مرورگر یا شبکه استفاده نکن. توابع ریاضی مجاز شامل sin, cos, tan, asin, acos, atan, atan2, sqrt, abs, min, max, hypot, pow, round, floor, ceil هستند. برای جلوگیری از خطای تجزیه، از عبارت منظم، بک‌اسلش خارج از رشته و escapeهای دستی استفاده نکن؛ برای کد Canvas نیازی به regex نیست.",
 "بوم 960×540 پیکسل با نسبت 16:9 است. تمام قاب را از لبه تا لبه طراحی کن؛ پس‌زمینه خالی یا شفاف نگذار. اول آسمان و نور، سپس دوردست و لایه میانی محیط، زمین و سطح تماس، بعد اشیای اصلی، سپس شخصیت و وسیله را رسم کن. همه عناصر اصلی باید از همان فریم اول کامل، قابل تشخیص و داخل قاب باشند.",
 "کوهستان را با خط‌الرأس چندلایه، قله‌های متفاوت، دامنه و صخره، درختان متناسب، رودخانه/آبشار در صورت تناسب و عمق دور/نزدیک بساز. جنگل باید تنه و تاج‌های متنوع با عمق و فاصله، کف جنگل، بوته و مسیر داشته باشد. شهر، روستا، ساحل، بیابان، مزرعه، کارگاه، جاده و فضای داخلی را نیز با نشانه‌های واقعی همان مکان طراحی کن؛ محیط را به چند مثلث یا تپه عمومی تقلیل نده.",
 "اشیای اصلی را با سیلوئت دقیق و اجزای کاربردی خودشان بساز؛ خودرو: چرخ، بدنه، کابین و شیشه؛ تانک: شاسی، زنجیر چندچرخ، برجک و لوله؛ هواپیما: بدنه کشیده، بال‌های اصلی و عقب، دم و موتور؛ قایق: بدنه شناور و عرشه. از نماد عمومی، مستطیل سیاه، بیضی یا بشقاب به‌جای شیء واقعی استفاده نکن.",
@@ -343,7 +352,7 @@ const bikeMessage=[
 "سوار باید در نگاه اول دیده شود: سر و کلاه ایمنی کامل، گردن، تنه با لباس رنگی، دو بازو که هر دو به فرمان می‌رسند، لگن دقیقاً روی زین، دو ران و ساق جداگانه، هر دو کفش روی دو پدال. صورت/کلاه نباید پشت تنه یا قاب دوچرخه پنهان شود. ارتفاع سوار از بالای کلاه تا زین حداقل ۲٫۴ برابر قطر چرخ باشد؛ سر حدود ۰٫۶ قطر چرخ، تنه واضح و بزرگ‌تر از لوله‌های قاب باشد. سوار را بعد از قاب و اجزای دوچرخه در لایه جلو رسم کن، اما پاها و زانوها باید با قاب و پدال هم‌پوشانی طبیعی داشته باشند.",
 "چیدمان پیش‌فرض را حفظ کن: دو چرخ باریک هم‌اندازه، قاب مثلثی، دوچرخه‌زنجیر/طبق، رکاب‌های مخالف، زین، لوله زین، فرمان و دستگیره. لگن روی زین؛ دو پا به رکاب‌های مخالف؛ دست‌ها روی فرمان. چرخ‌ها و رکاب‌ها با time حرکت کنند و مفاصل پا همراه رکاب جابه‌جا شوند. بدن، دست‌ها و پاها را با شکل‌های مستقل Canvas بساز، نه یک آدمک دایره‌ای یا خطی.",
 "کل صحنه 960×540 باشد؛ محیط کامل و سایه تماس بساز. دوچرخه و سوار در مرکز و به‌اندازه کافی بزرگ باشند؛ سر، دست‌ها، چرخ‌ها و کفش‌ها از قاب بیرون نروند. نمای جانبی خوانا انتخاب کن و از پوشاندن سوار با تنه دوچرخه جلوگیری کن.",
-"خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ نه JSON، آرایه داده، blueprint، توضیح یا چند گزینه. اگر از Markdown code fence استفاده می‌کنی فقط یک بلوک javascript داشته باش. از تابع‌های کمکی نام‌دار، const/let، آرایه، if/else و حلقه‌های for با شمارنده افزایشی و حد ثابت حداکثر ۴۰ استفاده کن؛ حداکثر دو حلقه تو در تو. کد حداکثر ۲۴۰۰۰ نویسه و ۶۰۰۰ توکن باشد؛ حداقل ۳۰ فرمان Canvas. فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas. هیچ state، DOM، window، document، شبکه، storage، JSON، new، eval، کلاس، while، تابع پیکانی یا recursion در کد نهایی نباشد.",
+"خروجی فقط کد اجرایی JavaScript برای Canvas 2D باشد؛ نه JSON، آرایه داده، blueprint، توضیح یا چند گزینه. اگر از Markdown code fence استفاده می‌کنی فقط یک بلوک javascript داشته باش. از تابع‌های کمکی نام‌دار، const/let، آرایه، if/else و حلقه‌های for با شمارنده افزایشی و حد ثابت حداکثر ۴۰ استفاده کن؛ حداکثر دو حلقه تو در تو. کد حداکثر ۲۴۰۰۰ نویسه و ۶۰۰۰ توکن باشد؛ حداقل ۳۰ فرمان Canvas. فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas؛ Math.acos, asin, atan و توابع مثلثاتی استاندارد مجازند. از regex و بک‌اسلش خارج از رشته استفاده نکن. هیچ state، DOM، window، document، شبکه، storage، JSON، new، eval، کلاس، while، تابع پیکانی یا recursion در کد نهایی نباشد.",
 "وضعیت صحنه: شب="+(current.night?"بله":"خیر")+"؛ رنگ دوچرخه="+current.vehicleColor+"؛ رنگ لباس="+current.clothingColor+"؛ سرعت="+current.speed,
 "درخواست کاربر: "+request,
 "کد مرجع واقعی رندر پیش‌فرض دوچرخه و سوار (شامل helperهای IK، اندام، سر، چرخ و خود دوچرخه):",
@@ -368,7 +377,7 @@ request,
 "کد Canvas قبلی توسط اعتبارسنج یا محیط اجرا رد شد.",
 "علت دقیق خطا: "+String(firstError&&firstError.message||firstError).slice(0,500),
 "اکنون فقط یک نسخه کامل و اصلاح‌شده از کد JavaScript مستقیم Canvas تولید کن. نوع وسیله و جزئیات درخواست اصلی را حفظ کن؛ از JSON، blueprint، توضیح و Markdown خارج از یک بلوک کد استفاده نکن.",
-"از ctx,time,width,height,Math و فقط متدها و ویژگی‌های مجاز Canvas استفاده کن. تابع کمکی نام‌دار غیر بازگشتی، متغیر const/let، آرایه، اندیس‌گذاری، if/else و for با شمارنده افزایشی و حد ثابت حداکثر ۴۰ مجازند؛ حداکثر دو حلقه تو در تو. while، دسترسی مرورگر، شبکه، ذخیره‌سازی، import، eval، new و ویژگی دلخواه ممنوع‌اند. کد را کامل اصلاح کن. خروجی باید کد کامل باشد، نه توضیح خطا."
+"از ctx,time,width,height,Math و فقط متدها و ویژگی‌های مجاز Canvas استفاده کن. تابع کمکی نام‌دار غیر بازگشتی، متغیر const/let، آرایه، اندیس‌گذاری، if/else و for با شمارنده افزایشی و حد ثابت حداکثر ۴۰ مجازند؛ حداکثر دو حلقه تو در تو. while، دسترسی مرورگر، شبکه، ذخیره‌سازی، import، eval، new و ویژگی دلخواه ممنوع‌اند. توابع Math.acos, asin, atan و دیگر توابع مثلثاتی استاندارد مجازند. از عبارت منظم و بک‌اسلش خارج از رشته استفاده نکن. کد را کامل اصلاح کن. خروجی باید کد کامل باشد، نه توضیح خطا."
 ].join("\n");
 code=await sendCanvasRequest(repairMessage);
 await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
