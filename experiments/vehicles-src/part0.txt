@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="navi-tokenizer-revision" content="regex-control-context-20261226" />
 <title>استودیوی کامل ۴ وسیله نقلیه با کاراکتر انسانی — NAVI Canvas</title>
 <style>
   :root { --bg:#091016; --panel:#111c26; --panel2:#182735; --line:#293f54; --ink:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent2:#4ade80; --warn:#fbbf24; }
