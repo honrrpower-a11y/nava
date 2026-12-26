@@ -159,3 +159,18 @@ test('custom Canvas output is passed as frames; no blueprint renderer remains',(
  assert.ok(!source.includes('eval('));
  assert.ok(!source.includes('.innerHTML ='));
 });
+
+test('bike renderer keeps a complete articulated rider with two visible arms and pedal-linked legs',()=>{
+ const bikeStart=source.indexOf('function drawBike(');
+ const bikeEnd=source.indexOf('function drawScooter(',bikeStart);
+ assert.ok(bikeStart>=0&&bikeEnd>bikeStart);
+ const bike=source.slice(bikeStart,bikeEnd);
+ for(const part of ['const farArm=solveIK','const nearArm=solveIK','drawHumanHead(','const farLeg=solveIK','const nearLeg=solveIK','drawShoe(','pedalBackX','pedalFrontX','gripX','shoulderY'])assert.ok(bike.includes(part),'missing rider component: '+part);
+ assert.ok((bike.match(/drawTaperedLimb\(/g)||[]).length>=8,'both articulated arms, torso and legs must be drawn as separate limbs');
+ assert.ok(bike.includes('wheelR=32'),'bicycle wheels must be large enough for a readable rider scale');
+});
+test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
+ assert.ok(source.includes('repairAttempt<=3'));
+ assert.ok(source.includes('هیچ نویسه بک‌اسلش'));
+ assert.ok(source.includes('source.slice(Math.max(0,i-24)'));
+});
