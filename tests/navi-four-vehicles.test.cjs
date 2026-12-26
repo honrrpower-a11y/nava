@@ -50,6 +50,10 @@ test('Canvas response extraction tolerates code fences and short natural-languag
  assert.equal(helpers.extractNaviCanvasCode("```javascript\n"+good+"\n```"),good);
  assert.equal(helpers.extractNaviCanvasCode("کد Canvas: "+good+"\nتوضیح: پایان"),good);
  assert.equal(helpers.validateNaviCanvasCode("کد زیر:\n"+good),good);
+ const objectCode="function solveIK(){return {jx:12,jy:24,ex:36,ey:48};}const leg=solveIK();ctx.beginPath();ctx.moveTo(leg.jx,leg.jy);ctx.lineTo(leg.ex,leg.ey);ctx.stroke();ctx.fillRect(0,0,10,10);ctx.beginPath();ctx.arc(20,20,5,0,Math.PI);ctx.fill();ctx.strokeRect(30,30,10,10);";
+ assert.equal(helpers.validateNaviCanvasCode(objectCode),objectCode);
+ assert.throws(()=>helpers.validateNaviCanvasCode("const item={jx:1};ctx.unknownProperty=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(1,1);ctx.stroke();ctx.fillRect(0,0,1,1);ctx.arc(1,1,1,0,1);"),/Canvas|ویژگی/);
+
  assert.equal(helpers.extractNaviCanvasCode("کد نهایی: "+good),good);
  assert.equal(helpers.extractNaviCanvasCode("پاسخ:\n\x60\x60\x60canvas 2d\nکد نهایی:\n"+good+"\n\x60\x60\x60"),good);
  assert.equal(helpers.extractNaviCanvasCode(JSON.stringify({code:good,language:"javascript"})),good);

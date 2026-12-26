@@ -216,6 +216,10 @@ for(const t of tokens)if(t.type==="id"&&forbidden.has(t.value))throw new Error("
 const keywords=new Set(["const","let","var","function","return","if","else","for","true","false","null","undefined"]);
 const methods=new Set(["beginPath","closePath","moveTo","lineTo","bezierCurveTo","quadraticCurveTo","arc","ellipse","rect","roundRect","fill","stroke","fillRect","strokeRect","clearRect","save","restore","translate","rotate","scale","setTransform","resetTransform","setLineDash","fillText","strokeText","clip","transform","createLinearGradient","createRadialGradient"]);
 const properties=new Set(["fillStyle","strokeStyle","lineWidth","globalAlpha","lineCap","lineJoin","miterLimit","font","textAlign","textBaseline","shadowColor","shadowBlur","shadowOffsetX","shadowOffsetY","globalCompositeOperation","lineDashOffset"]);
+const objectProperties=new Set();
+for(let i=0;i<tokens.length;i++){
+if(tokens[i].type==="id"&&values[i+1]===":"&&(values[i-1]==="{"||values[i-1]===","))objectProperties.add(values[i]);
+}
 const mathNames=new Set(["sin","cos","tan","asin","acos","atan","atan2","sqrt","abs","min","max","hypot","pow","round","floor","ceil","PI","E","random"]);
 const declared=new Set(["ctx","time","width","height","Math"]);
 const loopCounters=new Set();for(let q=0;q<tokens.length;q++)if(values[q]==="for"&&values[q+1]==="("&&values[q+2]==="let"&&tokens[q+3]?.type==="id")loopCounters.add(values[q+3]);
@@ -257,12 +261,12 @@ if(values[i]==="."){
 const receiver=values[i-1],prop=values[i+1];
 if(receiver==="ctx"){if(!methods.has(prop)&&!properties.has(prop))throw new Error("متد یا ویژگی Canvas خارج از فهرست امن است: "+prop);}
 else if(receiver==="Math"){if(!mathNames.has(prop))throw new Error("تابع Math خارج از فهرست امن است: "+prop);}
-else if((tokens[i-1]?.type==="id"&&declared.has(receiver)||receiver==="]")&&(prop==="length"||prop==="addColorStop")){}
+else if((tokens[i-1]?.type==="id"&&declared.has(receiver)||receiver==="]")&&(prop==="length"||prop==="addColorStop"||objectProperties.has(prop))){}
 else throw new Error("دسترسی به ویژگی شیء خارج از محدوده امن است.");
 }
 if(tokens[i].type==="id"){
 const prev=values[i-1],next=values[i+1];
-if(prev===".")continue;
+if(prev==="."||(next===":"&&(prev==="{"||prev===",")))continue;
 if(functions.some(f=>f.name===values[i])&&next!=="("&&prev!=="function")throw new Error("نام تابع فقط برای فراخوانی مستقیم مجاز است.");
 if(!keywords.has(values[i])&&!declared.has(values[i])&&!methods.has(values[i])&&!properties.has(values[i])&&!mathNames.has(values[i]))throw new Error("شناسه تعریف‌نشده یا دسترسی سراسری در کد: "+values[i]);
 }
