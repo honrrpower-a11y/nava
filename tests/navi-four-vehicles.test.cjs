@@ -74,6 +74,19 @@ test('Canvas tokenizer recognizes regex literals at control-flow statement start
  const division=tokenize('if(true) value / 2;');
  assert.ok(division.some(token=>token.type==='op'&&token.value==='/'));
 });
+test('Canvas regex context ignores delimiter characters inside string tokens',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const tokenize=new Function(source.slice(start,end)+';return tokenizeNaviCanvasCode;')();
+ for(const sample of [
+  'const label=")";const pattern=/\\\\d+/;',
+  'const label="}";const pattern=/\\\\d+/;',
+  'const label="(";const pattern=/\\\\d+/;',
+  'const label="{";const pattern=/\\\\d+/;',
+  'const label=") } (";if(true){} /wheel\\\\d+/i;',
+  'function draw(){const label="} )";ctx.fillRect(0,0,1,1);} /wheel\\\\d+/i;'
+ ])assert.ok(tokenize(sample).some(token=>token.type==='regex'),sample);
+});
 test('Canvas code is executed only in an opaque sandbox with restrictive CSP',()=>{
  assert.ok(source.includes('setAttribute("sandbox","allow-scripts")'));
  assert.ok(source.includes('default-src'));

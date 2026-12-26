@@ -144,35 +144,35 @@ if(ch==="/"&&source[i+1]==="*"){i+=2;const end=source.indexOf("*/",i);if(end<0)t
 if(ch==="\\")throw new Error("علامت بک‌اسلش فقط داخل رشته یا عبارت منظم مجاز است؛ escape خارج از این بخش‌ها کد JavaScript معتبری نیست.");
 const isRegexStart=()=>{
 const prev=tokens[tokens.length-1];
+const isOp=(index,value)=>tokens[index]?.type==="op"&&tokens[index].value===value;
+const isKeyword=(index,words)=>tokens[index]?.type==="id"&&words.includes(tokens[index].value);
 const prefixOperators=new Set(["=","(","[","{",",",":",";","!","?","+","-","*","/","%","**","<",">","<=",">=","==","!=","===","!==","&","|","^","~","<<",">>",">>>","+=","-=","*=","/=","%=","**=","&&","||","??","&&=","||=","??=","=>"]);
-const prefixKeywords=new Set(["return","throw","case","delete","void","typeof","instanceof","in","of","yield","await","else","do"]);
-if(!prev||prev.type==="op"&&prefixOperators.has(prev.value)||prev.type==="id"&&prefixKeywords.has(prev.value))return true;
-if(prev.value===")"){
+const prefixKeywords=["return","throw","case","delete","void","typeof","instanceof","in","of","yield","await","else","do"];
+if(!prev||prev.type==="op"&&prefixOperators.has(prev.value)||isKeyword(tokens.length-1,prefixKeywords))return true;
+if(isOp(tokens.length-1,")")){
 let depth=0;
 for(let q=tokens.length-1;q>=0;q--){
-if(tokens[q].value===")")depth++;
-else if(tokens[q].value==="("&&--depth===0){
-const control=tokens[q-1];
-if(control?.type==="id"&&["if","for","while","with","switch","catch"].includes(control.value))return true;
-if(control?.value==="function"||tokens[q-2]?.value==="function")return true;
+if(isOp(q,")"))depth++;
+else if(isOp(q,"(")&&--depth===0){
+if(isKeyword(q-1,["if","for","while","with","switch","catch"]))return true;
+if(isKeyword(q-1,["function"])||isKeyword(q-2,["function"]))return true;
 return false;
 }
 }
 }
-if(prev.value==="}"){
+if(isOp(tokens.length-1,"}")){
 let depth=0;
 for(let q=tokens.length-1;q>=0;q--){
-if(tokens[q].value==="}")depth++;
-else if(tokens[q].value==="{"&&--depth===0){
-const before=tokens[q-1];
-if(!before||before.value===";"||before.value==="}"||before.value==="else"||before.value==="try"||before.value==="finally"||before.value==="do")return true;
-if(before.value===")"){
+if(isOp(q,"}"))depth++;
+else if(isOp(q,"{")&&--depth===0){
+if(q===0||isOp(q-1,";")||isOp(q-1,"}")||isKeyword(q-1,["else","try","finally","do"]))return true;
+if(isOp(q-1,")")){
 let parens=0;
 for(let p=q-1;p>=0;p--){
-if(tokens[p].value===")")parens++;
-else if(tokens[p].value==="("&&--parens===0){
-const head=tokens[p-1];
-return head?.type==="id"&&["if","for","while","with","switch","catch"].includes(head.value)||head?.value==="function"||tokens[p-2]?.value==="function";
+if(isOp(p,")"))parens++;
+else if(isOp(p,"(")&&--parens===0){
+if(isKeyword(p-1,["if","for","while","with","switch","catch","function"])||isKeyword(p-2,["function"]))return true;
+return false;
 }
 }
 }
