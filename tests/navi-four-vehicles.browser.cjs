@@ -65,7 +65,9 @@ async function main(){
    'ctx.fillStyle="#cc2233";ctx.beginPath();ctx.moveTo(190,340);ctx.lineTo(220,280);ctx.lineTo(390,270);ctx.lineTo(455,205);ctx.lineTo(620,205);ctx.lineTo(700,285);ctx.lineTo(770,300);ctx.lineTo(790,350);ctx.closePath();ctx.fill();',
    'ctx.fillStyle="#9dd8ee";ctx.beginPath();ctx.moveTo(420,265);ctx.lineTo(465,220);ctx.lineTo(535,220);ctx.lineTo(535,265);ctx.closePath();ctx.fill();',
    'ctx.beginPath();ctx.moveTo(550,220);ctx.lineTo(610,220);ctx.lineTo(660,275);ctx.lineTo(550,275);ctx.closePath();ctx.fill();',
-   'wheel(300,350);wheel(680,350);',
+   'function drawBicycle(){wheel(300,350);wheel(680,350);}',
+   'function drawCyclist(){ctx.fillStyle="#2563eb";ctx.fillRect(400,220,24,80);}',
+   'drawBicycle();drawCyclist();',
    'for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}'
   ].join("\n");
   await evaluate(`(()=>{localStorage.setItem('nava_navi_session','vehicle-fixture-token');localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));window.vehicleRequests=[];window.vehicleFixtureReplies=['ctx.unknownMethod();',${JSON.stringify("کد نهایی NAVI:\n\x60\x60\x60canvas 2d\n"+advancedFixture+"\n\x60\x60\x60")}];const nativeFetch=window.fetch.bind(window);window.fetch=async(url,options)=>{if(String(url).includes('/navi-chat')){const body=JSON.parse(options.body);window.vehicleRequests.push({url:String(url),body,authorization:options.headers?.Authorization||''});const reply=window.vehicleFixtureReplies?.length?window.vehicleFixtureReplies.shift():window.vehicleFixtureReply;return {ok:true,status:200,json:async()=>({success:true,reply})};}return nativeFetch(url,options);};})()`);
