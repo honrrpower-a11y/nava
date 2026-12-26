@@ -84,6 +84,9 @@ async function main(){
   assert.ok(first.requests[0].body.message.includes('function drawHumanHead('),'the full default human-head renderer must be supplied');
   assert.ok(first.requests[0].body.message.includes('function drawTaperedLimb('),'the rider body and limbs must be supplied');
   assert.ok(first.requests[0].body.message.includes('دوچرخه‌سوار کامل و کاملاً قابل‌مشاهده'),'the bike request must explicitly require a visible rider');
+  assert.ok(first.requests[0].body.message.includes('موتورسیکلت کامل و فوراً قابل‌شناسایی'),'a combined request must explicitly require a complete motorcycle');
+  assert.ok(first.requests[0].body.message.includes('نیمه چپ قاب')&&first.requests[0].body.message.includes('نیمه راست قاب'),'both requested vehicles must receive separate visible positions');
+  assert.ok(first.requests[0].body.message.includes('جاده به‌تنهایی پاسخ درخواست نیست'),'road-only output must be explicitly rejected in the combined brief');
   assert.ok(first.requests[0].body.message.includes('دو بازو که هر دو به فرمان می‌رسند'),'the rider must have both arms connected to the handlebars');
   const bikeRefStart=first.requests[0].body.message.indexOf('function clamp(');
   const bikeRef=first.requests[0].body.message.slice(bikeRefStart);
