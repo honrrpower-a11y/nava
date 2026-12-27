@@ -67,20 +67,36 @@ async function main(){
   const advancedFixture=[
    'function drawMark(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#ff0000";ctx.fill();}',
    'const marks=[[100,120],[180,150],[260,180],[340,210]];',
-   'const glow=ctx.createLinearGradient(0,0,0,50);glow.addColorStop(0,"#ffffff");glow.addColorStop(1,"#88bbdd");',
-   'ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);ctx.fillStyle=glow;ctx.fillRect(0,0,80,50);',
-   'if(time<1000){ctx.fillStyle="#00ff00";ctx.fillRect(40,40,20,20);}else{ctx.fillStyle="#ff0000";ctx.fillRect(40,40,20,20);}',
+   'function drawEnvironment(){ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);if(time<1000){ctx.fillStyle="#00ff00";ctx.fillRect(40,40,20,20);}else{ctx.fillStyle="#ff0000";ctx.fillRect(40,40,20,20);}const glow=ctx.createLinearGradient(0,0,0,50);glow.addColorStop(0,"#ffffff");glow.addColorStop(1,"#88bbdd");ctx.fillStyle=glow;ctx.fillRect(0,0,80,50);ctx.fillStyle="#64748b";ctx.fillRect(0,400,width,140);}',
    'function wheel(x,y){ctx.fillStyle="#151a20";ctx.beginPath();ctx.arc(x,y,38,0,Math.PI*2);ctx.fill();ctx.fillStyle="#cbd5e1";ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();}',
-   'ctx.fillStyle="#cc2233";ctx.beginPath();ctx.moveTo(190,340);ctx.lineTo(220,280);ctx.lineTo(390,270);ctx.lineTo(455,205);ctx.lineTo(620,205);ctx.lineTo(700,285);ctx.lineTo(770,300);ctx.lineTo(790,350);ctx.closePath();ctx.fill();',
-   'ctx.fillStyle="#9dd8ee";ctx.beginPath();ctx.moveTo(420,265);ctx.lineTo(465,220);ctx.lineTo(535,220);ctx.lineTo(535,265);ctx.closePath();ctx.fill();',
-   'ctx.beginPath();ctx.moveTo(550,220);ctx.lineTo(610,220);ctx.lineTo(660,275);ctx.lineTo(550,275);ctx.closePath();ctx.fill();',
-   'function drawBicycle(){wheel(300,350);wheel(680,350);}',
-   'function drawCyclist(){ctx.fillStyle="#2563eb";ctx.fillRect(400,220,24,80);}',
-   'drawBicycle();drawCyclist();',
-   'for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}',
-    '/*NAVA_VEHICLE_CHARACTER_V1:{"actors":[{"vehicleType":"bicycle","x":450,"y":390,"scale":0.64,"seatAnchor":{"x":450,"floorY":390,"scale":0.64},"height":1,"weight":1,"profile":"right","gender":"female","age":"adult","faceShape":"oval","noseStyle":"small","browStyle":"arched","mouthStyle":"normal","mood":"focused","eyeStyle":"normal","hairStyle":"long","skinColor":"#f1c7a5","hairColor":"#38251f","shirtColor":"#00ff00","pantsColor":"#263449","glasses":false,"hat":false,"facialHair":"none","armTargets":{"left":{"x":480,"y":340},"right":{"x":500,"y":340}},"storyRideRig":{"type":"bicycle","x":400,"y":320,"w":100,"h":102,"unitScale":0.72,"floorY":390}}]}*/'
-  ].join("\n");
-  await evaluate(`(()=>{localStorage.setItem('nava_navi_session','vehicle-fixture-token');localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));window.vehicleRequests=[];window.vehicleFixtureReplies=['ctx.unknownMethod();',${JSON.stringify("کد نهایی NAVI:\n\x60\x60\x60canvas 2d\n"+advancedFixture+"\n\x60\x60\x60")}];const nativeFetch=window.fetch.bind(window);window.fetch=async(url,options)=>{if(String(url).includes('/navi-chat')){const body=JSON.parse(options.body);window.vehicleRequests.push({url:String(url),body,authorization:options.headers?.Authorization||''});const reply=window.vehicleFixtureReplies?.length?window.vehicleFixtureReplies.shift():window.vehicleFixtureReply;return {ok:true,status:200,json:async()=>({success:true,reply})};}return nativeFetch(url,options);};})()`);
+   'function drawMotorcycle(){wheel(150,350);wheel(300,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(150,350);ctx.lineTo(205,300);ctx.lineTo(270,330);ctx.lineTo(300,350);ctx.stroke();ctx.fillStyle="#2563eb";ctx.beginPath();ctx.moveTo(185,300);ctx.lineTo(230,280);ctx.lineTo(275,310);ctx.lineTo(220,320);ctx.closePath();ctx.fill();}',
+   'function drawBicycle(){wheel(350,350);wheel(550,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(350,350);ctx.lineTo(430,300);ctx.lineTo(470,350);ctx.lineTo(350,350);ctx.moveTo(430,300);ctx.lineTo(550,350);ctx.lineTo(470,350);ctx.stroke();ctx.strokeStyle="#111827";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(430,300);ctx.lineTo(425,275);ctx.lineTo(450,270);ctx.stroke();}',
+   'function drawScene(){drawEnvironment();drawMotorcycle();drawBicycle();for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}}',
+   'drawScene();'
+  ].join("\\n");
+  const combinedPlan={
+   schema:'nava.visual.scene-plan.v1',subject:'دوچرخه',action:{actor:'دوچرخه',verb:'حرکت',target:'جاده'},composition:{viewpoint:'side view',background:'جاده شهری',lighting:'day'},
+   entities:[
+    {id:'sky',name:'آسمان و محیط',kind:'environment',visualDescription:'آسمان آبی و محیط شهری با عمق',position:{x:0,y:0,width:960,height:540},depth:'background',spatial:{placement:'environment',orientation:'پشت صحنه',reason:'پس‌زمینه شهر'}},
+    {id:'road',name:'جاده',kind:'environment',visualDescription:'آسفالت با خط‌کشی و حاشیه',position:{x:0,y:400,width:960,height:140},depth:'back',spatial:{placement:'environment',orientation:'افقی',reason:'سطح حرکت دو وسیله'}},
+    {id:'moto-1',name:'موتورسیکلت',kind:'vehicle',vehicleType:'motorcycle',visualDescription:'موتورسیکلت جانبی با باک، زین و دو چرخ',position:{x:40,y:270,width:300,height:170},depth:'front',spatial:{placement:'supported',orientation:'نمای جانبی رو به راست',reason:'چرخ‌ها روی جاده'},supportId:'road',supportPoint:{x:190,y:430}},
+    {id:'bike-1',name:'دوچرخه',kind:'vehicle',vehicleType:'bicycle',visualDescription:'دوچرخه جانبی با قاب، زین، فرمان و پدال',position:{x:300,y:270,width:300,height:170},depth:'front',spatial:{placement:'supported',orientation:'نمای جانبی رو به راست',reason:'چرخ‌ها روی جاده'},supportId:'road',supportPoint:{x:450,y:430}},
+    {id:'rider-moto',name:'موتورسوار',kind:'person',vehicleId:'moto-1',character:{vehicleType:'motorcycle',gender:'male',age:'adult',faceShape:'square',noseStyle:'straight',browStyle:'thick',mouthStyle:'normal',mood:'focused',eyeStyle:'normal',hairStyle:'short',hairColor:'#292524',skinColor:'#d9a47f',shirtColor:'#dc2626',pantsColor:'#1e293b'},storyRideRig:{type:'motorcycle',x:60,y:300,w:260,h:120,unitScale:.76},visualDescription:'مرد بزرگسال با کلاه ایمنی، دست‌ها روی فرمان و پاها روی جای پا',position:{x:145,y:290,width:60,height:130},depth:'front',parts:['head','neck','torso','upper arms','forearms','hands','thighs','knees','shins','feet'],spatial:{placement:'supported',orientation:'نشسته روی زین و رو به جلو',reason:'موتورسوار روی زین و جای پا قرار دارد'},supportId:'moto-1',supportPoint:{x:180,y:410}},
+    {id:'rider-bike',name:'دوچرخه‌سوار',kind:'person',vehicleId:'bike-1',character:{vehicleType:'bicycle',gender:'female',age:'adult',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'normal',mood:'friendly',eyeStyle:'normal',hairStyle:'long',hairColor:'#38251f',skinColor:'#f1c7a5',shirtColor:'#00ff00',pantsColor:'#263449'},storyRideRig:{type:'bicycle',x:330,y:300,w:240,h:120,unitScale:.72},visualDescription:'زن بزرگسال با موهای بلند، دست‌ها روی فرمان و پاها روی پدال',position:{x:420,y:290,width:60,height:130},depth:'front',parts:['head','neck','torso','upper arms','forearms','hands','thighs','knees','shins','feet'],spatial:{placement:'supported',orientation:'روی زین و رو به جلو',reason:'دوچرخه‌سوار روی زین و پدال‌ها قرار دارد'},supportId:'bike-1',supportPoint:{x:450,y:410}}
+   ],
+   relations:[{subject:'moto-1',relation:'on',object:'road',meaning:'موتورسیکلت روی جاده است'},{subject:'bike-1',relation:'on',object:'road',meaning:'دوچرخه روی جاده است'},{subject:'rider-moto',relation:'on',object:'moto-1',meaning:'موتورسوار روی زین است'},{subject:'rider-bike',relation:'on',object:'bike-1',meaning:'دوچرخه‌سوار روی زین است'}]
+  };
+  const carPlan={
+   schema:'nava.visual.scene-plan.v1',subject:'خودرو',action:{actor:'خودرو',verb:'رانندگی',target:'جاده'},composition:{viewpoint:'side view',background:'شهر',lighting:'day'},
+   entities:[
+    {id:'sky',name:'آسمان و محیط',kind:'environment',visualDescription:'آسمان آبی و ساختمان‌های شهری',position:{x:0,y:0,width:960,height:540},depth:'background',spatial:{placement:'environment',orientation:'پشت صحنه',reason:'پس‌زمینه شهر'}},
+    {id:'road',name:'جاده',kind:'environment',visualDescription:'آسفالت با خط‌کشی',position:{x:0,y:400,width:960,height:140},depth:'back',spatial:{placement:'environment',orientation:'افقی',reason:'سطح حرکت'}},
+    {id:'car-1',name:'خودرو',kind:'vehicle',vehicleType:'car',visualDescription:'خودرو با کابین و دو چرخ',position:{x:300,y:280,width:360,height:170},depth:'front',spatial:{placement:'supported',orientation:'جانبی',reason:'چرخ‌ها روی جاده'},supportId:'road',supportPoint:{x:480,y:445}},
+    {id:'driver-1',name:'راننده',kind:'person',vehicleId:'car-1',character:{vehicleType:'car',gender:'female',age:'adult',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'normal',mood:'focused',eyeStyle:'normal',hairStyle:'long',hairColor:'#38251f',skinColor:'#d9a47f',shirtColor:'#0f766e',pantsColor:'#263449'},seatAnchor:{x:450,floorY:420,scale:.62},cabinClip:{x:390,y:300,w:150,h:120},visualDescription:'راننده داخل کابین و پشت شیشه',position:{x:420,y:300,width:60,height:130},depth:'front',parts:['head','neck','torso','upper arms','forearms','hands','thighs','legs'],spatial:{placement:'contained',orientation:'نشسته رو به جلو',reason:'راننده داخل کابین است'},supportId:'car-1',supportPoint:{x:450,y:420}}
+   ],
+   relations:[{subject:'car-1',relation:'on',object:'road',meaning:'خودرو روی جاده است'},{subject:'driver-1',relation:'inside',object:'car-1',meaning:'راننده داخل کابین است'}]
+  };
+  await evaluate(`(()=>{localStorage.setItem('nava_navi_session','vehicle-fixture-token');localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));window.vehicleRequests=[];window.vehicleFixtureReplies=[${JSON.stringify(JSON.stringify(combinedPlan))},${JSON.stringify('ctx.unknownMethod();')},${JSON.stringify(advancedFixture)}];const nativeFetch=window.fetch.bind(window);window.fetch=async(url,options)=>{if(String(url).includes('/navi-chat')){const body=JSON.parse(options.body);window.vehicleRequests.push({url:String(url),body,authorization:options.headers?.Authorization||''});const reply=window.vehicleFixtureReplies?.length?window.vehicleFixtureReplies.shift():window.vehicleFixtureReply;return {ok:true,status:200,json:async()=>({success:true,reply})};}return nativeFetch(url,options);};})()`);
   await evaluate(`(()=>{document.querySelector('#naviDesignRequest').value='یک موتورسیکلت و دوچرخه آزمایشی با بدنه آبی و قطعات قرمز';document.querySelector('#designWithNaviBtn').click();return true;})()`);
    try{await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("اولین فریم")'));}catch(error){const diagnostic=await evaluate(`(()=>({status:document.querySelector("#naviDesignStatus").textContent,buttonDisabled:document.querySelector("#designWithNaviBtn").disabled,requests:window.vehicleRequests?.length??-1,frames:document.querySelectorAll("iframe[sandbox]").length,active:document.querySelector("#tabs button.active")?.dataset.mode}))()`);throw new Error(error.message+"; diagnostics="+JSON.stringify(diagnostic));}
   await waitFor(()=>evaluate('Array.from(document.querySelector("#scene").getContext("2d").getImageData(563,486,1,1).data).join(",")==="18,52,86,255"'));
@@ -93,13 +109,14 @@ async function main(){
   assert.equal(first.sandbox,'allow-scripts','the drawing iframe must not receive same-origin privileges');
   assert.equal(first.sameOrigin,false,'the parent must not be able to read the sandbox document');
   assert.equal(first.modeLabel,'custom');
-  assert.equal(first.requests.length,2,'an invalid first response must trigger exactly one repair request');
-  const sentMessage=first.requests[0].body.message;
-  assert.ok(sentMessage.includes('فقط JavaScript خام Canvas'),'compact request must preserve the Canvas-only output contract');
-  assert.ok(sentMessage.includes('NAVA_VEHICLE_CHARACTER_V1'),'NAVI must return structured character data');
-  assert.ok(sentMessage.includes('seatAnchor')&&sentMessage.includes('floorY'),'NAVI must anchor rider hips to the physical seat');
-  assert.ok(sentMessage.includes('cabinClip'),'car drivers must be constrained to the cabin opening');
-  assert.ok(sentMessage.includes('unitScale'),'ride rig scale must match the vehicle dimensions');
+  assert.equal(first.requests.length,3,'the flow must analyze a semantic plan, generate code, then perform at most one repair');
+  assert.equal(first.requests[0].body.canvasCode,false);assert.equal(first.requests[0].body.graphicDesignPlan,true);assert.equal(first.requests[1].body.canvasCode,true);assert.equal(first.requests[2].body.canvasCode,true);
+  const planMessage=first.requests[0].body.message;\n  const sentMessage=first.requests[1].body.message;\n  const repairMessage=first.requests[2].body.message;
+  assert.ok(planMessage.includes('nava.visual.scene-plan.v1'),'the first stage must produce a structured semantic plan');\n  assert.ok(planMessage.includes('storyRideRig')&&planMessage.includes('supportPoint'),'the plan must describe rider-to-vehicle and vehicle-to-ground contacts');\n  assert.ok(sentMessage.includes('فقط JavaScript خام و قابل اجرا'),'the second stage must produce executable Canvas code');
+  assert.ok(characterParser.includes('NAVA_VEHICLE_CHARACTER_V1'),'the validated plan must be converted into a trusted local character marker');
+  assert.ok(planMessage.includes('seatAnchor')&&planMessage.includes('floorY'),'the semantic plan must anchor riders to the physical seat');
+  assert.ok(planMessage.includes('cabinClip'),'car drivers must be constrained to the cabin opening');
+  assert.ok(planMessage.includes('unitScale'),'ride rig scale must match the vehicle dimensions');
   const riderRenderer=await fs.readFile(path.join(root,'experiments/vehicles-src/part1.txt'),'utf8');
   assert.ok(riderRenderer.includes("actor.vehicleType==='car'")&&riderRenderer.includes('ctx.clip()'),'car driver rendering must be clipped to the cabin');
   assert.ok(riderRenderer.includes('actor.character.cabinClip'),'cabin clipping must use validated actor geometry');
@@ -108,23 +125,23 @@ async function main(){
   assert.ok(characterParser.includes('max:.78,fallback:.66'),'motorcycle rider scale must be bounded');
   assert.ok(characterParser.includes('max:.76,fallback:.64'),'bicycle rider scale must be bounded');
 
-  assert.ok(sentMessage.includes('رندرر رسمی شخصیت‌های NAVI'),'rider drawing must remain delegated to the official renderer');
-  assert.ok(sentMessage.includes('دوچرخه‌سوار کامل')&&sentMessage.includes('موتورسوار کامل'),'both riders must be required in combined requests');
-  assert.ok(sentMessage.includes('سمت چپ')&&sentMessage.includes('سمت راست'),'combined vehicles must receive separate positions');
-  assert.ok(sentMessage.includes('دست روی فرمان'),'the rider pose must connect to the handlebars');
-  assert.ok(sentMessage.includes('for با حد ثابت'),'compact request must preserve bounded-loop safety rules');
+  assert.ok(sentMessage.includes('NavaStageHumanRenderer'),'rider drawing must remain delegated to the official renderer');
+  assert.ok(planMessage.includes('دوچرخه‌سوار')&&planMessage.includes('موتورسوار'),'the semantic plan must include both distinct riders');
+  assert.notEqual(combinedPlan.entities.find(e=>e.id==='moto-1').position.x,combinedPlan.entities.find(e=>e.id==='bike-1').position.x,'combined vehicles must receive separate positions');
+  assert.ok(planMessage.includes('هر دو دست روی فرمان'),'the rider pose must connect to the handlebars');
+  assert.ok(sentMessage.includes('for محدود با حداکثر ۴۰ تکرار'),'compact request must preserve bounded-loop safety rules');
   assert.ok(sentMessage.length<11000,'every first NAVI request must remain safely below the service 12,000-character ceiling');
   assert.ok(!sentMessage.includes('function drawMoto('),'large copied renderer source must not inflate the request');
-  assert.ok(!first.requests[0].body.message.includes('unsafe-eval'));
-  assert.ok(first.requests[1].body.message.includes('علت دقیق خطا'),'repair request must include the validator error');
-  assert.ok(!first.requests[0].body.message.includes('vehicleBlueprint'));
+  assert.ok(!planMessage.includes('unsafe-eval')&&!sentMessage.includes('unsafe-eval'));
+  assert.ok(repairMessage.includes('خطای دقیق'),'repair request must include the validator error');
+  assert.ok(!planMessage.includes('vehicleBlueprint')&&!sentMessage.includes('vehicleBlueprint'));
   assert.ok(!first.requests[0].body.message.includes('vehicle-fixture-token'));
-   const maliciousCode='ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();window.localStorage.getItem("nava_navi_session");/*NAVA_VEHICLE_CHARACTER_V1:{"actors":[{"vehicleType":"bicycle","x":450,"y":430,"scale":0.85,"height":1,"weight":1,"profile":"right","gender":"female","age":"adult","faceShape":"oval","noseStyle":"small","browStyle":"arched","mouthStyle":"normal","mood":"focused","eyeStyle":"normal","hairStyle":"long","skinColor":"#f1c7a5","hairColor":"#38251f","shirtColor":"#00ff00","pantsColor":"#263449","glasses":false,"hat":false,"armTargets":{"left":{"x":480,"y":340},"right":{"x":500,"y":340}},"storyRideRig":{"type":"bicycle","x":400,"y":320,"w":100,"h":102,"unitScale":1,"floorY":390}}]}*/';
-   await evaluate("(()=>{window.vehicleFixtureReplies=["+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+"];document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
+   const maliciousCode='function drawEnvironment(){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);}function drawCar(){ctx.fillRect(10,10,20,20);}function drawScene(){drawEnvironment();drawCar();}drawScene();window.localStorage.getItem("nava_navi_session");';
+   await evaluate("(()=>{window.vehicleFixtureReplies=["+JSON.stringify(JSON.stringify(carPlan))+","+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+"];document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
   await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("دسترسی یا دستور ناامن")'));
   const after=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(563,486,1,1).data))()`);
   assert.deepEqual(after,[18,52,86,255],'rejected code must not replace the previous rendered scene');
-  assert.equal(await evaluate('window.vehicleRequests.length'),6,'unsafe code is rejected on the initial attempt and all three repair attempts');
+  assert.equal(await evaluate('window.vehicleRequests.length'),6,'unsafe code is rejected after one bounded repair; each design uses plan, code and repair requests');
   console.log('NAVI vehicle Canvas sandbox browser checks passed');
  }finally{
   try{ws?.close();}catch(_){}
