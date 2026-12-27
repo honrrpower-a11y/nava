@@ -126,6 +126,7 @@ async function main(){
   assert.ok(planMessage.includes('seatAnchor')&&planMessage.includes('floorY'),'the semantic plan must anchor riders to the physical seat');
   assert.ok(planMessage.includes('cabinClip'),'car drivers must be constrained to the cabin opening');
   assert.ok(planMessage.includes('unitScale'),'ride rig scale must match the vehicle dimensions');
+  assert.ok(planMessage.includes('seatAnchor')&&planMessage.includes('handlebarAnchor')&&planMessage.includes('footAnchor'),'motorcycle and bicycle plans must define seat, handlebar and pedal/footrest coordinates');
   const riderRenderer=await fs.readFile(path.join(root,'experiments/vehicles-src/part1.txt'),'utf8');
   assert.ok(riderRenderer.includes("actor.vehicleType==='car'")&&riderRenderer.includes('ctx.clip()'),'car driver rendering must be clipped to the cabin');
   assert.ok(riderRenderer.includes('actor.character.cabinClip'),'cabin clipping must use validated actor geometry');
