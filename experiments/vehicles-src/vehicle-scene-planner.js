@@ -32,18 +32,32 @@
   }
   throw new Error('NAVI نقشه معنایی معتبر برای صحنه چهار وسیله نقلیه برنگرداند.');
  }
- function vehicleFor(entity){
-  if(isPerson(entity))return null;
-  const value=String(entity?.vehicleType||entity?.kind||'').toLowerCase();
-  if(TYPES.includes(value))return value;
-  const name=normalize(entity?.name);
-  if(/موتور|motorcycle/.test(name))return 'motorcycle';
-  if(/دوچرخه|bicycle/.test(name))return 'bicycle';
-  if(/اسکوتر|scooter/.test(name))return 'scooter';
-  if(/ماشین|خودرو|car/.test(name))return 'car';
+ function vehicleTypeOf(value){
+  const v=normalize(value);
+  if(TYPES.includes(v))return v;
+  if(/^(motorbike|motor|moto|موتورسیکلت|موتور)$/.test(v))return 'motorcycle';
+  if(/^(bike|bicycle|دوچرخه)$/.test(v))return 'bicycle';
+  if(/^(auto|automobile|ماشین|خودرو|اتومبیل)$/.test(v))return 'car';
+  if(/^(kick ?scooter|اسکوتر)$/.test(v))return 'scooter';
   return null;
  }
- function isPerson(e){return !!(e?.character&&TYPES.includes(e.character.vehicleType))||/person|human|rider|driver|انسان|شخص|راننده|سوار/i.test(String(e?.kind||''));}
+ function isPerson(e){
+  const kind=normalize(e?.kind),role=normalize(e?.role);
+  if(/person|human|rider|driver|انسان|شخص|راننده|سوار/.test(kind)||role==='rider'||role==='person')return true;
+  if(role==='vehicle'||kind==='vehicle'||vehicleTypeOf(kind)||vehicleTypeOf(e?.vehicleType))return false;
+  return !!(e?.character&&vehicleTypeOf(e.character.vehicleType));
+ }
+ function vehicleFor(entity){
+  if(isPerson(entity))return null;
+  const value=vehicleTypeOf(entity?.vehicleType)||vehicleTypeOf(entity?.kind);
+  if(value)return value;
+  const name=normalize(entity?.name);
+  if(/موتور|motorcycle|motorbike/.test(name))return 'motorcycle';
+  if(/دوچرخه|bicycle/.test(name))return 'bicycle';
+  if(/اسکوتر|scooter/.test(name))return 'scooter';
+  if(/ماشین|خودرو|اتومبیل|car|automobile/.test(name))return 'car';
+  return null;
+ }
  function repairVehicleSupportContacts(plan){
   const entities=Array.isArray(plan?.entities)?plan.entities:[],byId=new Map(entities.map(e=>[e.id,e]));
   const linked=new Set(['supported','held','attached','contained']);
