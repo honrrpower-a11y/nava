@@ -204,7 +204,7 @@
  }
  function actors(plan,requestedTypes){return rigs(plan,requestedTypes).map(r=>r.actor);}
  function renderContract(plan){
-  return (plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>!isPerson(e)&&!vehicleFor(e)).map(e=>({
+  return (plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>!isPerson(e)).map(e=>({
    id:e.id,name:e.name,kind:e.kind,vehicleType:vehicleFor(e),depth:e.depth,
    functionName:'drawEntity_'+String(e.id||'entity').replace(/[^a-zA-Z0-9_$]/g,'_')
   }));
