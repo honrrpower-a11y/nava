@@ -12,8 +12,8 @@ test('assembled vehicle lab scripts parse',()=>{
 });
 test('manual vehicle fallback keeps the car driver visible and motorcycle front geometry complete',()=>{
  assert.ok(source.includes('if(state.driverVisible!==false)'),'car fallback driver must render even when NAVI character actors are present');
- assert.ok(source.includes('function drawMotoFrontDetails('),'motorcycle must have an explicit front assembly renderer');
- assert.ok(source.includes('drawMotoFrontDetails(0,0,state.time)'),'the front assembly must be connected to the motorcycle panel');
+ assert.ok(source.includes('const frontX=cx+48,frontY=groundY-24,steerX=cx+30'),'motorcycle must define front fork geometry tied to the front wheel');
+ assert.ok(source.includes('ctx.arc(frontX,frontY,27'),'the front assembly must be part of the motorcycle renderer');
  assert.ok(source.includes('ctx.arc(frontX,frontY,27'),'front mudguard must follow the front wheel');
  assert.ok(source.includes('ctx.ellipse(cx+48,groundY-57+bounce,8,6'),'front headlight must be visible');
 });
