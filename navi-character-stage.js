@@ -202,6 +202,10 @@
    // Standing characters get only a restrained breathing-level balance sway.
    const balanceShift=vehicleRide||seated?0:(gaitActive?Math.sin(phase)*3.2*w*gaitBlend:(a.pose==='stand'?Math.sin(t*1.7+a.phase)*1.15*w:0));
    const supportCompression=gaitActive?Math.max(0,Math.sin(phase+Math.PI/2))*1.8*h*gaitBlend:0;
+   // The chest subtly counter-rotates against the pelvis while the head stays
+   // comparatively level; this links the arm swing to the whole-body gait.
+   const torsoCounterSway=gaitActive?Math.sin(phase+Math.PI/2)*2.4*w*gaitBlend:0;
+   const headStabilize=gaitActive?Math.sin(phase)*1.15*h*gaitBlend:0;
    const fromSeated=Number.isFinite(a.poseTransitionStarted)&&Math.max(0,t-a.poseTransitionStarted)<.62&&(a.poseFromTransition==='sit'||a.poseFromTransition==='ride'||a.poseFromTransition==='drive')&&!(a.poseFromTransition==='ride'&&a.vehicleType==='scooter');
    const seatTransitionLinear=Math.max(0,Math.min(1,transitionAge/.62)),seatTransitionEase=seatTransitionLinear*seatTransitionLinear*(3-2*seatTransitionLinear);
    const sitBlend=seatTransitionLinear<1?(fromSeated+(Number(seated)-fromSeated)*seatTransitionEase):(seated?1:0),seatGeometry=seated||fromSeated;
@@ -221,12 +225,12 @@
     return;
    }
    const seatHipOffset=(a.seat==='ground'?12:32)*h;
-   const hip=floor-leg*(1-sitBlend)-seatHipOffset*sitBlend-bob*(1-sitBlend*.35)+supportCompression*(1-sitBlend), shoulder=hip-torso, headY=shoulder-head-8;
+   const hip=floor-leg*(1-sitBlend)-seatHipOffset*sitBlend-bob*(1-sitBlend*.35)+supportCompression*(1-sitBlend), shoulder=hip-torso, headY=shoulder-head-8-headStabilize;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
    const storyRideLegs=!!(storyRideRig&&a.pose==='ride'&&profile&&['motorcycle','bicycle'].includes(storyRideRig.type));
    // A profile character must read as side-on through the torso and shoulders too,
    // not merely show a profile face on a front-facing body.
-   const torsoWidth=profile?body*.68:body,torsoCenter=x+balanceShift+(profile?dir*body*.10:0),shoulderOffset=profile?torsoWidth*.18:body*.42;
+   const torsoWidth=profile?body*.68:body,torsoCenter=x+balanceShift+torsoCounterSway+(profile?dir*body*.10:0),shoulderOffset=(profile?torsoWidth*.18:body*.42)*(1+(gaitActive?Math.cos(phase)*.035*gaitBlend:0));
    if(!suppressShadow){ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x+(sitBlend>.5&&profile?dir*14*h*sitBlend:0),floor+2,(29+13*sitBlend)*w,7,0,0,Math.PI*2);ctx.fill();}
    // Legs with articulated knees and shoes.
    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=a.pantsColor||'#263449';ctx.lineWidth=12*w;
