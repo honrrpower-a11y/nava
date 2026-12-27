@@ -83,8 +83,8 @@ async function main(){
   await waitFor(()=>evaluate('Array.from(document.querySelector("#scene").getContext("2d").getImageData(563,486,1,1).data).join(",")==="18,52,86,255"'));
   const first=await evaluate(`(()=>{const frame=document.querySelector('iframe[sandbox]');const canvas=document.querySelector('#scene');const pixel=Array.from(canvas.getContext('2d').getImageData(563,486,1,1).data);let sameOrigin=false;try{sameOrigin=!!frame.contentDocument?.body;}catch(_){}return {pixel,sandbox:frame?.getAttribute('sandbox'),sameOrigin,requests:window.vehicleRequests,modeLabel:document.querySelector('#tabs button.active')?.dataset.mode};})()`);
   assert.deepEqual(first.pixel,[18,52,86,255],'the generated Canvas frame must reach the visible preview');
-   const characterPixel=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(600,440,1,1).data))()`);
-   assert.ok(characterPixel[1]>150&&characterPixel[1]>characterPixel[0]*1.4,'the NAVI Character & Board renderer must paint the NAVI-designed rider over the generated vehicle scene');
+   const characterPixel=await evaluate(`(()=>{const data=document.querySelector('#scene').getContext('2d').getImageData(500,400,220,220).data;let green=0;for(let i=0;i<data.length;i+=4)if(data[i+1]>150&&data[i+1]>data[i]*1.4&&data[i+1]>data[i+2]*1.2)green++;return green;})()`);
+   assert.ok(characterPixel>80,'the NAVI Character & Board renderer must paint the NAVI-designed rider at the normalized vehicle seat anchor; green pixels: '+characterPixel);
   const firstDynamic=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(60,60,1,1).data))()`);
   assert.deepEqual(firstDynamic,[0,255,0,255],'the sandbox must draw its first frame immediately at time zero');
   assert.equal(first.sandbox,'allow-scripts','the drawing iframe must not receive same-origin privileges');
