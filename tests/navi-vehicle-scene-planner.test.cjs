@@ -70,7 +70,7 @@ test('a rider cannot be assigned to two vehicles or duplicated on one vehicle',(
  assert.throws(()=>planner.rigs(duplicated,['car']),/اتصال سوار|دقیقاً یک سوار|بیش از یک بار/);
  const mismatched={...plan,entities:plan.entities.map(e=>e.id==='driver-1'?{...e,vehicleId:'missing-car'}:e)};
  assert.throws(()=>planner.rigs(mismatched,['car']),/اتصال سوار|دقیقاً یک سوار/);
- const typeMismatch={...plan,entities:plan.entities.map(e=>e.id==='driver-1'?{...e,character:{...e.character,vehicleType:'motorcycle'}}:e)};
+ const typeMismatch={...plan,entities:plan.entities.map(e=>e.id==='driver-1'?{...e,vehicleType:'car',character:{...e.character,vehicleType:'motorcycle'}}:e)};
  assert.throws(()=>planner.rigs(typeMismatch,['car']),/نوع وسیله در شناسنامه سوار/);
 });
 test('every requested vehicle type receives one distinct rider and stable vehicle id',()=>{

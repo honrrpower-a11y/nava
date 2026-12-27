@@ -117,6 +117,7 @@
   const usedRiders=new Set(),usedVehicles=new Set(),pairs=[];
   for(const type of types){
    const matchingVehicles=vehicles.filter(v=>vehicleFor(v)===type);
+   if(matchingVehicles.length===0)throw new Error('وسیله درخواستی در نقشه وجود ندارد: '+type);
    if(matchingVehicles.length!==1)throw new Error('برای '+type+' باید دقیقاً یک وسیله مستقل در نقشه وجود داشته باشد؛ تعداد فعلی: '+matchingVehicles.length);
    const vehicle=matchingVehicles[0],candidates=entities.filter(e=>isPerson(e)&&riderType(e)===type);
    const explicit=candidates.filter(r=>contactVehicleId(r,plan)),linked=explicit.filter(r=>contactVehicleId(r,plan)===String(vehicle.id));
