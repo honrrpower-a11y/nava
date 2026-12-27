@@ -4182,7 +4182,7 @@ async function handleChat({
         "از Canvas 2D مستقیم و فقط متدهای مجاز استفاده کن: beginPath, closePath, moveTo, lineTo, bezierCurveTo, quadraticCurveTo, arc, ellipse, rect, roundRect, fill, stroke, fillRect, strokeRect, clearRect, save, restore, translate, rotate, scale, setTransform, resetTransform, setLineDash, fillText, strokeText, clip, transform, createLinearGradient و createRadialGradient. توابع کمکی نام‌دار و آرایه‌های ثابت مجازند.",
         "خروجی باید یک صحنه کامل باشد: پس‌زمینه، نور، عمق محیط، زمین و سطح تماس، اشیای اصلی، شخصیت‌ها و وسیله درخواستی. شخصیت‌ها باید چهره و اندام کامل و متمایز داشته باشند؛ جایگاه دست و پا با وسیله و کنش واقعی هماهنگ باشد. هیچ عنصر اصلی را به مستطیل یا نماد ساده تقلیل نده.",
         "هیچ SVG، عکس، تصویر آماده، emoji، فونت یا منبع بیرونی فراخوانی نکن. فقط Canvas را رسم کن. تابع اصلی drawScene را تعریف و در انتهای کد یک بار فراخوانی کن. اگر جزئیات سخت است، صحنه‌ای ساده اما کامل و قابل اجرا بساز؛ توضیح متنی به‌جای کد ممنوع است."
-      ].join("\\n")
+      ].join("\n")
     : isCanvasCodeRequest
     ? [
         "استودیوی مستقل طراحی Canvas؛ فقط تصویر ثابت و کدنویسی مستقیم Canvas. این مسیر با استودیوی اصلی ویدیو ارتباطی ندارد.",
