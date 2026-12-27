@@ -314,8 +314,20 @@
      ctx.lineTo(profile?x+dir*body*.40+side*3*w:x+side*body*.30,hip-7*h);ctx.stroke();
     }
    }else{
-   ctx.beginPath();ctx.moveTo(torsoCenter-shoulderOffset,shoulder+12*w);ctx.lineTo(profile?x-dir*body*.30:x-body*.55-(moving?swing*10:0),shoulder+43*w+(moving?swing*5:0));ctx.stroke();
-   ctx.beginPath();ctx.moveTo(torsoCenter+shoulderOffset,shoulder+12*w);ctx.lineTo(profile?x+dir*body*.38:x+body*.58+(wave?22:0),shoulder+43*w-(wave?25+armWave*18:0));ctx.stroke();
+    // Natural counter-swing: arms move opposite to the legs, with a soft elbow
+    // bend and a wrist that follows the forearm instead of a single rigid line.
+    for(const side of [-1,1]){
+     const sx=torsoCenter+side*shoulderOffset,sy=shoulder+12*w;
+     const armPhase=phase+(side===-1?Math.PI:0);
+     const armSwing=moving?Math.sin(armPhase)*12*w:0;
+     const elbowX=profile?x+dir*side*body*.22:x+side*body*.48+armSwing*.42;
+     const elbowY=shoulder+34*w+(moving?Math.max(0,Math.cos(armPhase))*3*w:0);
+     const wristX=profile?x+dir*side*body*.34:x+side*body*.58+armSwing;
+     const wristY=shoulder+48*w+(moving?Math.sin(armPhase+Math.PI/2)*5*w:0);
+     ctx.strokeStyle=a.shirtColor||a.shirt||'#287b72';ctx.lineWidth=12*w;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(elbowX,elbowY);ctx.stroke();
+     ctx.strokeStyle=a.skinColor||a.skin||'#e8b99a';ctx.lineWidth=8*w;ctx.beginPath();ctx.moveTo(elbowX,elbowY);ctx.lineTo(wristX,wristY);ctx.stroke();
+     ctx.fillStyle=a.skinColor||a.skin||'#e8b99a';ctx.beginPath();ctx.ellipse(wristX,wristY,4.2*w,4.8*w,0,0,Math.PI*2);ctx.fill();
+    }
    }
    // Back hair layer, head and profile nose.
    if(profile)drawHair(a,x,headY,head,true,dir);
