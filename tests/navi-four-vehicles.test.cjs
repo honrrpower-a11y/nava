@@ -59,9 +59,10 @@ test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(!source.includes('createElementNS'));
 });
 test('Canvas validator accepts bounded loops over statically declared literal arrays',()=>{
- const start=source.indexOf('function validateNaviCanvasCode(code){');
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
  const end=source.indexOf('let activeNaviSandbox=null;',start);
- const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
+ const helpers=new Function(source.slice(start,end)+';return {extractNaviCanvasCode,validateNaviCanvasCode};')();
+ const validate=helpers.validateNaviCanvasCode;
  const code="const points=[1,2,3];for(let i=0;i<points.length;i++){ctx.fillRect(i,0,2,2);}ctx.fillRect(1,1,2,2);ctx.fillRect(2,2,2,2);ctx.fillRect(3,3,2,2);ctx.fillRect(4,4,2,2);ctx.fillRect(5,5,2,2);";
  assert.equal(validate(code),code);
  assert.throws(()=>validate("for(let i=0;i<items.length;i++){ctx.fillRect(i,0,1,1);}ctx.fillRect(1,1,1,1);ctx.fillRect(2,2,1,1);ctx.fillRect(3,3,1,1);ctx.fillRect(4,4,1,1);ctx.fillRect(5,5,1,1);"),/حلقه باید شمارنده مشخص/);
