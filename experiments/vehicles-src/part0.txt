@@ -86,6 +86,7 @@
   <div class="panel footer-bar"><span id="statusText" class="status">آماده پخش — می‌توانید صحنه را تغییر دهید یا کلیپ ۶ ثانیه‌ای ضبط کنید.</span><span id="fpsText">FPS: --</span></div>
 </div>
 
+<script src="vehicles-src/vehicle-rig-engine.js?v=1"></script>
 <script src="../navi-character-stage.js?v=1"></script>
 <script>
 (() => {
@@ -397,7 +398,8 @@ function extractNaviVehicleCharacters(code){
   }
   if(item.armTargets&&typeof item.armTargets==="object"){const target={};let valid=true;for(const side of ["left","right"]){const point=item.armTargets[side];if(!point||!finite(point.x)||!finite(point.y)){valid=false;break;}target[side]={x:clamp(point.x,-100,1060,x),y:clamp(point.y,-100,640,y)};}if(valid)actor.armTargets=target;}
   if(vehicleType==="motorcycle"||vehicleType==="bicycle"){const rig=item.storyRideRig&&typeof item.storyRideRig==="object"?item.storyRideRig:{};actor.character={storyRideRig:{type:vehicleType,x:clamp(rig.x,-100,1060,x-75),y:clamp(rig.y,-100,640,y-105),w:clamp(rig.w,20,260,vehicleType==="bicycle"?150:165),h:clamp(rig.h,20,220,vehicleType==="bicycle"?95:100),unitScale:clamp(rig.unitScale,.3,1.4,vehicleType==="bicycle"?.72:.76),floorY:y}};}
-  return actor;
+  if(!window.NavaVehicleRigEngine||typeof window.NavaVehicleRigEngine.normalizeActor!=="function")throw new Error("موتور اتصال شخصیت به وسیله نقلیه بارگذاری نشده است.");
+  return window.NavaVehicleRigEngine.normalizeActor(actor);
  });
  return {actors};
 }
