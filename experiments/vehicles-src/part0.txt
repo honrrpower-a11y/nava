@@ -89,7 +89,7 @@
 <script src="vehicles-src/vehicle-rig-engine.js?v=2"></script>
 <script src="../canvas-composition-brain.js?v=1"></script>
 <script src="../canvas-design-pipeline.js?v=1"></script>
-<script src="vehicles-src/vehicle-scene-planner.js?v=1"></script>
+<script src="vehicles-src/vehicle-scene-planner.js?v=2"></script>
 <script src="../navi-character-stage.js?v=1"></script>
 <script>
 (() => {
