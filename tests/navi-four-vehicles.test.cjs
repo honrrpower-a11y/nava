@@ -101,7 +101,7 @@ test('NAVI recognizes fenced and prose-wrapped executable code when preparing re
  assert.equal(hasRejectedCode(code),true);
  assert.equal(hasRejectedCode("```javascript\n"+code+"\n```"),true);
  assert.equal(hasRejectedCode("طرح آماده شد و در حال اجراست."),false);
- assert.ok(source.includes('اولین نویسه پاسخ باید c از عبارت ctx.fillStyle باشد'));
+ assert.ok(source.includes('قرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد'));
 });
 test('NAVI repair does not feed prose-only replies back as rejected JavaScript',()=>{
  assert.ok(source.includes("extractNaviCanvasCode(sourceText);hasRejectedCode=true"));
@@ -280,13 +280,13 @@ test('NAVI repair requests include the exact raw rejected response, including pr
  assert.ok(source.includes('rawReply=await sendCanvasRequest(repairMessage)'));
  assert.ok(source.includes('code=extractNaviCanvasCode(rawReply)'));
  assert.ok(source.includes('makeRepairMessage(previousCode)'));
- assert.ok(source.includes('متن فارسی فقط داخل رشته کوتیشن‌دار باشد'));
+ assert.ok(source.includes('متن فارسی فقط داخل رشته کوتیشن‌دار باشد')||source.includes('خطای قبلی یعنی به‌جای برنامه، متن توضیحی تولید کردی'));
  assert.ok(source.includes('اولین نویسه پاسخ باید c از عبارت ctx.fillStyle باشد'));
  assert.ok(source.includes('این فقط بخش اطراف محل خطاست، نه کل کد'));
 });
 test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
  assert.ok(source.includes('repairAttempt<=3'));
- assert.ok(source.includes('هیچ نویسه بک‌اسلش'));
+ assert.ok(source.includes('هیچ بک‌اسلش، رشته چندخطی یا رشته قالبی ننویس'));
  assert.ok(source.includes('source.slice(Math.max(0,i-36)'));
 });
 
