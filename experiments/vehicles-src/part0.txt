@@ -580,7 +580,7 @@ const resultValue=await window.NavaCanvasDesignPipeline.createStill({
   if(stage==='analysis')status.textContent='مرحله ۱ از ۳: NAVI در حال تحلیل درخواست و تعیین موجودیت‌های صحنه است...';
   else if(stage==='quality-review')status.textContent='مرحله ۲ از ۳: موتور ترکیب‌بندی جایگاه، اندازه و تماس اجزا را بررسی می‌کند...';
   else if(stage==='composition')status.textContent='مرحله ۳ از ۳: NAVI در حال ساخت هندسه محیط و وسیله است؛ شخصیت جداگانه با رندرر تخصصی متصل می‌شود...';
-  else if(stage==='repair')status.textContent='یک ایراد در کد رسم پیدا شد؛ فقط همان خروجی در حال اصلاح است...';
+  else if(stage==='repair')status.textContent='یک ایراد در کد رسم پیدا شد؛ فقط همان خروجی در حال اصلاح است...';\n  else if(stage==='render')status.textContent='اولین فریم در حال اجرا و بررسی است...';
  }
 });
 result.hidden=false;
