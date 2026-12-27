@@ -490,7 +490,7 @@ const sendCanvasRequest=async prompt=>{
 const serviceError=message=>{const error=new Error(message);error.naviServiceFailure=true;return error;};
 let response;
 try{
-response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:prompt,page:"graphicDesignPage",isolatedContext:true,history:[]})});
+response=await fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},signal:controller.signal,body:JSON.stringify({message:prompt,page:"graphicDesignPage",canvasCode:true,canvasScene:true,isolatedContext:true,history:[]})});
 }catch(error){if(error&&error.name==="AbortError")throw error;throw serviceError("ارتباط با سرویس NAVI برقرار نشد: "+String(error&&error.message||error));}
 let data={};try{data=await response.json();}catch(_){throw serviceError("پاسخ سرویس NAVI قابل خواندن نبود.");}
 if(!response.ok||data.success===false)throw serviceError(data.error||data.message||("خطای سرویس: "+response.status));
