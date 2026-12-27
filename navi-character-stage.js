@@ -384,6 +384,35 @@
    // Character label.
    if(showLabel&&!a.hideLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';rounded(x-32,headY-head-30,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,headY-head-18);ctx.textAlign='start';}
   }
+ function drawNaviDesignFinish(ctx,a,t){
+  if(!a.naviDesigned||a.kind==='animal')return;
+  const s=a.scale||1,h=(a.height||1)*s,w=(a.weight||1)*s;
+  const floor=a.y??(ctx.canvas.height-105),seated=['sit','drive','ride'].includes(a.pose)&&!(a.pose==='ride'&&a.vehicleType==='scooter');
+  const leg=57*h,torso=78*h,body=45*w;
+  const hip=seated?floor-(a.seat==='ground'?12:32)*h:floor-leg,shoulder=hip-torso;
+  const jacket=a.jacketColor||a.shirtColor||'#287b72',center=a.x,tw=body*(a.profile==='left'||a.profile==='right'?.68:1);
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  if(a.outfitStyle==='jacket'||a.outfitStyle==='coat'){
+   ctx.globalAlpha=.92;ctx.fillStyle=jacket;
+   ctx.beginPath();ctx.moveTo(center-tw*.49,shoulder+7*w);ctx.lineTo(center-tw*.08,shoulder+torso*.08);ctx.lineTo(center-tw*.12,shoulder+torso*.94);ctx.lineTo(center-tw*.48,shoulder+torso*.86);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.moveTo(center+tw*.49,shoulder+7*w);ctx.lineTo(center+tw*.08,shoulder+torso*.08);ctx.lineTo(center+tw*.12,shoulder+torso*.94);ctx.lineTo(center+tw*.48,shoulder+torso*.86);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+  }
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=Math.max(.8,1.05*w);
+  ctx.beginPath();ctx.moveTo(center,shoulder+torso*.18);ctx.lineTo(center,shoulder+torso*.91);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.84)';
+  ctx.beginPath();ctx.moveTo(center-8*w,shoulder+1*w);ctx.lineTo(center-2*w,shoulder+15*w);ctx.lineTo(center-13*w,shoulder+11*w);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(center+8*w,shoulder+1*w);ctx.lineTo(center+2*w,shoulder+15*w);ctx.lineTo(center+13*w,shoulder+11*w);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e2e8f0';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(center+1*w,shoulder+(24+i*12)*w,1.35*w,0,Math.PI*2);ctx.fill();}
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=.8*w;
+  for(const side of [-1,1]){const px=center+side*tw*.27;ctx.strokeRect(px-6*w,shoulder+torso*.42,12*w,11*w);ctx.beginPath();ctx.moveTo(px-4*w,shoulder+torso*.47);ctx.lineTo(px+4*w,shoulder+torso*.47);ctx.stroke();}
+  if(a.shirtPattern==='stripe'){ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=2*w;for(let i=-2;i<=2;i++){const px=center+i*tw*.13;ctx.beginPath();ctx.moveTo(px,shoulder+torso*.22);ctx.lineTo(px,shoulder+torso*.78);ctx.stroke();}}
+  ctx.strokeStyle='rgba(226,232,240,.42)';ctx.lineWidth=.9*w;ctx.beginPath();ctx.moveTo(center,hip+5*w);ctx.lineTo(center,hip+23*w);ctx.stroke();
+  for(const side of [-1,1]){const px=center+side*8*w;ctx.beginPath();ctx.moveTo(px,hip+7*w);ctx.lineTo(px+side*5*w,hip+17*w);ctx.stroke();}
+  const shoe=a.shoeColor||'#f8fafc',feetY=floor-4;
+  for(const side of [-1,1]){const fx=center+side*7*w;ctx.fillStyle=shoe;ctx.beginPath();ctx.ellipse(fx+3*w,feetY-1,9*w,4.6*w,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(30,41,59,.55)';ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(fx-4*w,feetY+2);ctx.lineTo(fx+10*w,feetY+2);ctx.stroke();ctx.strokeStyle='#64748b';ctx.beginPath();ctx.moveTo(fx+1*w,feetY-4*w);ctx.lineTo(fx+5*w,feetY);ctx.moveTo(fx+4*w,feetY-4*w);ctx.lineTo(fx+8*w,feetY);ctx.stroke();}
+  if(a.accessory==='scarf'){ctx.fillStyle=jacket;ctx.beginPath();ctx.moveTo(center-7*w,shoulder+2*w);ctx.lineTo(center+7*w,shoulder+2*w);ctx.lineTo(center+4*w,shoulder+27*w);ctx.lineTo(center,shoulder+21*w);ctx.lineTo(center-4*w,shoulder+27*w);ctx.closePath();ctx.fill();}
+  ctx.restore();
+ }
  function drawSpeechBubble(ctx,a){
   const text=String(a.speechText||'').trim();
   if(!text)return;
@@ -472,7 +501,7 @@
    const a=actors.find(x=>x.id===Number(id)); if(!a||!patch||typeof patch!=='object')return false;
    const action=patch.action??patch.pose;
    if(typeof action==='string'&&action){a.pose=action;a.actionStarted=performance.now()/1000;}
-   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','hideLabel','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity']) if(patch[k]!==undefined)a[k]=patch[k];
+   for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','hideLabel','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity','naviDesigned','outfitStyle','jacketColor','shoeColor','shoeStyle','hairVolume','accessory','shirtPattern']) if(patch[k]!==undefined)a[k]=patch[k];
    if(Object.prototype.hasOwnProperty.call(patch,'armTargets')){
     if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
     else delete a.armTargets;
@@ -566,6 +595,7 @@
     }else{
      const hasBubble=!!(a.talking&&a.speechText);
      drawStageHuman(ctx,a,t,!hasBubble);
+     drawNaviDesignFinish(ctx,a,t);
      if(hasBubble)drawSpeechBubble(ctx,a);
     }
     drawX.set(source.id,a.x);drawY.set(source.id,a.y);
