@@ -563,6 +563,7 @@ const resultValue=await window.NavaCanvasDesignPipeline.createStill({
  render:async(rawCode,plan)=>{
   const finalCode=preparedCode||window.NavaVehicleScenePlanner.appendMarker(rawCode,window.NavaVehicleScenePlanner.actors(plan,types));
   await runNaviCanvasCode(finalCode,request.slice(0,40)||'وسیله دلخواه');
+  status.textContent='اولین فریم ساخته و اجرا شد؛ شخصیت‌ها به هندسه وسیله متصل شدند.';
   const characterPlan=extractNaviVehicleCharacters(finalCode);
   document.dispatchEvent(new CustomEvent('navi:vehicle-character-ready',{detail:characterPlan}));
  },
