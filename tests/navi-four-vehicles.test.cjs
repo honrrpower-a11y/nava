@@ -58,6 +58,24 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.equal(rider.character.storyRideRig.w,20);
 
 });
+test('missing or malformed NAVI character metadata falls back to one renderable rider instead of aborting the scene',()=>{
+ const start=source.indexOf('function createNaviFallbackVehicleCharacters(request){');
+ const end=source.indexOf('function stripNaviVehicleCharacterMarker(code){',start);
+ assert.ok(start>=0&&end>start);
+ const fallback=new Function(source.slice(start,end)+';return createNaviFallbackVehicleCharacters;')();
+ const car=fallback('یک راننده داخل ماشین').actors;
+ assert.equal(car.length,1);assert.equal(car[0].vehicleType,'car');assert.equal(car[0].pose,'drive');assert.equal(car[0].gender,'female');
+ const bike=fallback('یک دوچرخه‌سوار روی دوچرخه').actors[0];
+ assert.equal(bike.vehicleType,'bicycle');assert.equal(bike.pose,'ride');assert.equal(bike.character.storyRideRig.type,'bicycle');assert.ok(Number.isFinite(bike.character.storyRideRig.floorY));
+ const pair=fallback('یک موتورسیکلت و یک دوچرخه در جاده').actors;
+ assert.equal(pair.length,2);assert.deepEqual(pair.map(a=>a.vehicleType),['motorcycle','bicycle']);assert.notEqual(pair[0].x,pair[1].x);
+ const missing='ctx.fillStyle="#87b9df";ctx.fillRect(0,0,width,height);';
+ const markerStart=source.indexOf('function extractNaviVehicleCharacters(code){');
+ const markerEnd=source.indexOf('function stripNaviVehicleCharacterMarker(code){',markerStart);
+ const extract=new Function(source.slice(markerStart,markerEnd)+';return extractNaviVehicleCharacters;')();
+ assert.throws(()=>extract(missing),/مشخصات شخصیت/);
+ assert.equal(fallback('صحنه با یک شخصیت').actors.length,1);
+});
 test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('function validateNaviCanvasCode(code)'));
  assert.ok(source.includes('function extractNaviCanvasCode(reply)'));
