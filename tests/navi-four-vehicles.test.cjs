@@ -47,7 +47,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  const start=source.indexOf('function extractNaviVehicleCharacters(code){');
  const end=source.indexOf('function stripNaviVehicleCharacterMarker(code){',start);
  assert.ok(start>=0&&end>start);
- const extract=new Function(source.slice(start,end)+';return extractNaviVehicleCharacters;')();
+ const vm=require('node:vm');const rigWindow={};vm.runInNewContext(fs.readFileSync(path.join(root,'experiments/vehicles-src/vehicle-rig-engine.js'),'utf8'),{window:rigWindow});const extract=new Function('window',source.slice(start,end)+';return extractNaviVehicleCharacters;')(rigWindow);
  const actor={vehicleType:'car',x:420,y:400,scale:1,height:1,weight:1,gender:'female',faceShape:'oval',noseStyle:'small',browStyle:'normal',mouthStyle:'normal',mood:'neutral',eyeStyle:'normal',hairStyle:'long',profile:'right',skinColor:'#f1c7a5',hairColor:'#38251f',shirtColor:'#2563eb',pantsColor:'#263449',glasses:false,hat:false};
  const parseAge=age=>extract('/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:[{...actor,age}]})+'*/').actors[0].age;
  for(const [input,expected] of [['adult','adult'],['young adult','adult'],['middle-aged','adult'],['child','child'],['teenager','child'],['senior','older'],['elderly','older'],[12,'child'],[35,'adult'],[72,'older']])assert.equal(parseAge(input),expected,String(input));
@@ -66,8 +66,8 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.equal(rider.character.storyRideRig.type,'bicycle');
  assert.equal(rider.character.storyRideRig.w,20);
  const anchored=parseActor({vehicleType:'bicycle',x:200,y:200,scale:1,seatAnchor:{x:515,floorY:402,scale:.61},storyRideRig:{x:390,y:300,w:150,h:95,unitScale:.7,floorY:402}});
- assert.equal(anchored.x,515);assert.equal(anchored.y,402);assert.equal(anchored.scale,.61);
- assert.equal(anchored.character.storyRideRig.floorY,402);
+ assert.ok(Math.abs(anchored.x-452.4)<.001);assert.ok(Math.abs(anchored.y-393.1)<.001);assert.equal(anchored.scale,.61);
+ assert.ok(Math.abs(anchored.character.storyRideRig.floorY-anchored.y)<.001);
  const car=parseActor({vehicleType:'car',x:400,y:400,seatAnchor:{x:430,floorY:420,scale:.65},cabinClip:{x:360,y:250,w:130,h:150}});
  assert.equal(car.x,430);assert.equal(car.y,420);assert.deepEqual(car.character.cabinClip,{x:360,y:250,w:130,h:150});
  const oversized=parseActor({vehicleType:'motorcycle',scale:2});
