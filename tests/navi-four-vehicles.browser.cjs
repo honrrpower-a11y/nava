@@ -57,9 +57,10 @@ async function main(){
   const riderPixels=await evaluate(`(()=>{const data=document.querySelector('#scene').getContext('2d').getImageData(225,385,145,175).data;let blue=0,skin=0;for(let i=0;i<data.length;i+=4){if(data[i]<90&&data[i+1]>55&&data[i+1]<150&&data[i+2]>170)blue++;if(data[i]>190&&data[i+1]>135&&data[i+1]<225&&data[i+2]>105&&data[i+2]<205)skin++;}return {blue,skin};})()`);
   assert.ok(riderPixels.blue>250,'the default bicycle panel must visibly render the rider torso and articulated arms');
   assert.ok(riderPixels.skin>20,'the bicycle rider face/skin must be visible, not hidden behind the bicycle frame');
-  const stageEvidence=await evaluate(`(()=>({engine:typeof window.NavaCharacterStage?.create,overlays:Array.from(document.querySelectorAll('canvas[data-navi-vehicle-character]')).map(x=>x.dataset.naviVehicleCharacter).sort(),mode:document.querySelector('#tabs button.active')?.dataset.mode}))()`);
+  const stageEvidence=await evaluate(`(()=>({engine:typeof window.NavaCharacterStage?.create,overlays:Array.from(document.querySelectorAll('canvas[data-navi-vehicle-character]')).map(c=>({name:c.dataset.naviVehicleCharacter,pixels:(()=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return n;})()})).sort((a,b)=>a.name.localeCompare(b.name)),mode:document.querySelector('#tabs button.active')?.dataset.mode}))()`);
   assert.equal(stageEvidence.engine,'function','the real Character & Board engine must load in the vehicle lab');
-  assert.deepEqual(stageEvidence.overlays,['bike','car','moto','scooter'],'four independent character-stage canvases must be active');
+  assert.deepEqual(stageEvidence.overlays.map(x=>x.name),['bike','car','moto','scooter'],'four independent character-stage canvases must be active');
+  assert.ok(stageEvidence.overlays.every(x=>x.pixels>500),'each vehicle must have a visibly rendered stage character');
   const advancedFixture=[
    'function drawMark(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#ff0000";ctx.fill();}',
    'const marks=[[100,120],[180,150],[260,180],[340,210]];',
