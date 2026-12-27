@@ -116,7 +116,7 @@ async function loadSample(){
 function normalizePartName(filename){return filename.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/-+/g,' ').replace(/\s+/g,' ').trim().toLowerCase()}
 function fileLabel(file){return file.name+' · '+Math.round(file.size/1024)+' KB'}
 async function readPart(file){
- const bitmap=await createImageBitmap(file);if(bitmap.width>2400||bitmap.height>2400){bitmap.close();throw new Error(file.name+': ابعاد تصویر از 2400 پیکسل بیشتر است.')}
+ const bitmap=await createImageBitmap(file);if(bitmap.width>1800||bitmap.height>2200||bitmap.width*bitmap.height>4_000_000){bitmap.close();throw new Error(file.name+': ابعاد تصویر بیش از حد بزرگ است؛ حداکثر 1800×2200 پیکسل مجاز است.')}
  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0);bitmap.close();
  const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;const alpha=new Uint8Array(canvas.width*canvas.height);let visible=0,opaque=0;
  for(let i=0,p=0;i<rgba.length;i+=4,p++){alpha[p]=rgba[i+3];if(alpha[p]>=32)visible++;if(alpha[p]>=250)opaque++}
@@ -133,9 +133,10 @@ function showFiles(parts,errors=[]){
 $('partsFile').addEventListener('change',async e=>{
  const files=[...(e.target.files||[])];selectedParts=[];rigReady=false;generatedDoc=null;$('rigBtn').disabled=true;$('downloadBtn').disabled=true;$('rigReport').textContent='';$('summary').textContent='هنوز ریگی ساخته نشده است.';setSteps(1);
  if(!files.length)return;
- if(files.length>32){status('حداکثر ۳۲ قطعه در هر پروژه مجاز است.','error');return}
- status('در حال بررسی شفافیت و ابعاد لایه‌ها…');const errors=[];
- for(const file of files){try{if(file.type!=='image/png'&&!file.name.toLowerCase().endsWith('.png'))throw new Error(file.name+': فقط PNG پشتیبانی می‌شود.');selectedParts.push(await readPart(file))}catch(err){errors.push(err.message)}}
+ if(files.length>20){status('حداکثر ۲۰ قطعه در هر پروژه مجاز است تا گوشی تحت فشار قرار نگیرد.','error');return}
+ const totalBytes=files.reduce((sum,file)=>sum+file.size,0);if(totalBytes>35*1024*1024){status('حجم مجموع فایل‌ها نباید بیشتر از ۳۵ مگابایت باشد.','error');return}
+ status('در حال بررسی شفافیت و ابعاد لایه‌ها…');const errors=[];let totalPixels=0;
+ for(const file of files){try{if(file.type!=='image/png'&&!file.name.toLowerCase().endsWith('.png'))throw new Error(file.name+': فقط PNG پشتیبانی می‌شود.');const part=await readPart(file);totalPixels+=part.width*part.height;if(totalPixels>24_000_000)throw new Error('مجموع پیکسل‌های لایه‌ها از حد مجاز گوشی بیشتر است. تعداد یا ابعاد فایل‌ها را کاهش بده.');selectedParts.push(part)}catch(err){errors.push(err.message)}}
  if(selectedParts.length){const w=selectedParts[0].width,h=selectedParts[0].height;const mismatch=selectedParts.filter(p=>p.width!==w||p.height!==h);if(mismatch.length){errors.push('ابعاد همه لایه‌ها باید یکسان باشد. لایه اول '+w+'×'+h+' است.');selectedParts=[]}}
  const names=selectedParts.map(p=>p.name);const unknown=selectedParts.filter(p=>!/(head|skull|face|neck|torso|chest|body|spine|hips|pelvis|waist|upper arm|arm|shoulder|forearm|lower arm|hand|wrist|thigh|upper leg|shin|calf|lower leg|foot|ankle|shoe|hair|cape|scarf|skirt|tail|hat|helmet|eye|mouth)/.test(p.name));
  if(unknown.length)errors.push('نام این لایه‌ها از روی نام فایل قابل تشخیص نیست: '+unknown.map(p=>p.file.name).join('، '));
@@ -158,7 +159,7 @@ async function buildRig(){
   if(!result.bones||result.bones<2)throw new Error('AutoRig نتوانست استخوان کافی بسازد. نام‌گذاری یا هم‌پوشانی قطعات را بررسی کن.');
   generatedDoc=store.doc;const json=serialize(generatedDoc,true);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);
   await showPlayer(url,'شخصیت ساخته‌شده · '+selectedParts.length+' قطعه');generatedBlobUrl=url;rigReady=true;$('downloadBtn').disabled=false;
-  const lines=['نتیجه AutoRig رسمی OpenBone','استخوان‌های ساخته‌شده: '+result.bones,'قطعات متصل‌شده: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
+  const lines=['نتیجه AutoRig رسمی OpenBone','استخوان‌های ساخته‌شده: '+result.bones,'لایه‌های منتقل‌شده به استخوان‌ها: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
   $('rigReport').textContent=lines.join('\n');$('summary').textContent=lines.join('\n');setSteps(4,[1,2,3]);setEngine('ریگ ساخته و پیش‌نمایش شد',true);status('ریگ ساخته شد و فایل با runtime واقعی OpenBone نمایش داده شد. هنوز برای حرکت‌دادن باید انیمیشن تعریف شود.'); 
  }catch(err){rigReady=false;generatedDoc=null;$('downloadBtn').disabled=true;$('rigReport').textContent=err.message;status('ساخت ریگ ناموفق بود: '+err.message,'error');setSteps(2,[1])}
  finally{btn.disabled=!selectedParts.length;btn.textContent='ساخت ریگ خودکار'}
