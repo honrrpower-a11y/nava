@@ -418,8 +418,10 @@ function createNaviFallbackVehicleCharacters(request){
  const positions=types.length===1?[480]:types.map((type,index)=>Math.round(150+(810-150)*(index/Math.max(1,types.length-1))));
  const actors=types.map((vehicleType,index)=>{
   const p=presets[vehicleType],x=positions[index],y=vehicleType==="car"?410:405;
-  const actor={x,y,scale:vehicleType==="car"?.82:.94,height:1,weight:1,gender:p.gender,age:p.age,faceShape:vehicleType==="bicycle"?"long":"oval",noseStyle:"straight",browStyle:"normal",mouthStyle:"normal",mood:p.mood,eyeStyle:"normal",hairStyle:p.hairStyle,profile:"right",skinColor:"#d9a47f",hairColor:p.hairColor,shirtColor:p.shirtColor,pantsColor:p.pantsColor,glasses:vehicleType==="bicycle",hat:false,hatStyle:"cap",facialHair:vehicleType==="motorcycle"?"stubble":"none",facialHairColor:p.hairColor,pose:vehicleType==="car"?"drive":"ride",vehicleType,hideLabel:true,speed:1,phase:index*.73};
-  if(vehicleType==="motorcycle"||vehicleType==="bicycle")actor.character={storyRideRig:{type:vehicleType,x:x-65,y:315,w:150,h:95,unitScale:1,floorY:390}};
+  const riderScale={car:.62,motorcycle:.66,bicycle:.64,scooter:.66}[vehicleType];
+  const actor={x,y,scale:riderScale,height:1,weight:1,gender:p.gender,age:p.age,faceShape:vehicleType==="bicycle"?"long":"oval",noseStyle:"straight",browStyle:"normal",mouthStyle:"normal",mood:p.mood,eyeStyle:"normal",hairStyle:p.hairStyle,profile:"right",skinColor:"#d9a47f",hairColor:p.hairColor,shirtColor:p.shirtColor,pantsColor:p.pantsColor,glasses:vehicleType==="bicycle",hat:false,hatStyle:"cap",facialHair:vehicleType==="motorcycle"?"stubble":"none",facialHairColor:p.hairColor,pose:vehicleType==="car"?"drive":"ride",vehicleType,hideLabel:true,speed:1,phase:index*.73};
+  if(vehicleType==="car")actor.character={cabinClip:{x:x-68,y:Math.max(0,y-180),w:136,h:175}};
+  if(vehicleType==="motorcycle"||vehicleType==="bicycle")actor.character={storyRideRig:{type:vehicleType,x:x-75,y:300,w:150,h:95,unitScale:vehicleType==="bicycle"?.72:.76,floorY:y}};
   return actor;
  });
  return {actors};
