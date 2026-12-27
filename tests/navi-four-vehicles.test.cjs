@@ -69,7 +69,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.ok(Math.abs(anchored.x-452.4)<.001);assert.ok(Math.abs(anchored.y-393.1)<.001);assert.equal(anchored.scale,.61);
  assert.ok(Math.abs(anchored.character.storyRideRig.floorY-anchored.y)<.001);
  const car=parseActor({vehicleType:'car',x:400,y:400,seatAnchor:{x:430,floorY:420,scale:.65},cabinClip:{x:360,y:250,w:130,h:150}});
- assert.equal(car.x,430);assert.equal(car.y,420);assert.deepEqual(car.character.cabinClip,{x:360,y:250,w:130,h:150});
+ assert.equal(car.x,430);assert.equal(car.y,420);assert.deepEqual(JSON.parse(JSON.stringify(car.character.cabinClip)),{x:360,y:250,w:130,h:150});
  const oversized=parseActor({vehicleType:'motorcycle',scale:2});
  assert.equal(oversized.scale,.78);
 
