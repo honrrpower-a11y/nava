@@ -30,7 +30,7 @@ test('motorcycle vehicle entities are not mistaken for riders when they carry ch
  rider.storyRideRig={type:'motorcycle',x:390,y:300,w:180,h:130,unitScale:.76,seatAnchor:{x:450,y:350},handlebarAnchor:{x:510,y:325},footAnchor:{x:470,y:405}};
  rider.spatial={placement:'supported',orientation:'روی زین',reason:'سوار موتورسیکلت است'};
  rider.supportId='motorcycle-1';rider.supportPoint={x:450,y:390};
- plan.relations=[{subject:'motorcycle-1',relation:'on',object:'road'},{subject:'motorcycle-rider',relation:'on',object:'motorcycle-1'}];
+ plan.relations=[{subject:'motorcycle-1',relation:'on',object:'road'},{subject:'motorcycle-rider',relation:'on',object:'motorcycle-1'},{subject:'road',relation:'in_front_of',object:'cityscape'}];
  const valid=planner.validate(plan,'موتورسیکلت در شهر',['motorcycle']);
  assert.equal(valid.entities.find(e=>e.id==='motorcycle-1').vehicleType,'motorcycle');
  assert.equal(planner.actors(valid,['motorcycle']).length,1);
@@ -68,9 +68,9 @@ test('a rider cannot be assigned to two vehicles or duplicated on one vehicle',(
  const original=plan.entities.find(e=>e.id==='driver-1');
  const duplicate={...original,id:'driver-2',name:'راننده دوم'};
  const duplicated={...plan,entities:[...plan.entities,duplicate]};
- assert.throws(()=>planner.rigs(duplicated,['car']),/اتصال سوار|دقیقاً یک سوار|بیش از یک بار/);
+ assert.throws(()=>planner.rigs(duplicated,['car']),/تعداد سوارها|اتصال سوار|دقیقاً یک سوار|بیش از یک بار/);
  const mismatched={...plan,entities:plan.entities.map(e=>e.id==='driver-1'?{...e,vehicleId:'missing-car'}:e)};
- assert.throws(()=>planner.rigs(mismatched,['car']),/اتصال سوار|دقیقاً یک سوار/);
+ assert.throws(()=>planner.rigs(mismatched,['car']),/شناسه دقیقاً|اتصال سوار|دقیقاً یک سوار/);
  const typeMismatch={...plan,entities:plan.entities.map(e=>e.id==='driver-1'?{...e,vehicleType:'car',character:{...e.character,vehicleType:'motorcycle'}}:e)};
  assert.throws(()=>planner.rigs(typeMismatch,['car']),/نوع وسیله در شناسنامه سوار/);
 });
@@ -91,7 +91,7 @@ test('incomplete model-authored rider anchors are ignored and rebuilt from vehic
  const plan=carPlan();
  const bike={...plan.entities[2],id:'bike-geometry',name:'دوچرخه',vehicleType:'bicycle',position:{x:300,y:280,width:300,height:170},spatial:{placement:'supported',orientation:'side',reason:'روی جاده'},supportId:'road',supportPoint:{x:450,y:445}};
  const rider={...plan.entities[3],id:'rider-geometry',name:'دوچرخه‌سوار',vehicleType:'bicycle',vehicleId:'bike-geometry',character:{...plan.entities[3].character,vehicleType:'bicycle'},storyRideRig:{type:'bicycle',seatAnchor:{x:1,y:1}},position:{x:400,y:290,width:60,height:130},spatial:{placement:'supported',orientation:'روی زین',reason:'روی زین و پدال'},supportId:'bike-geometry',supportPoint:{x:450,y:410}};
- const planWithBike={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-geometry',relation:'on',object:'road'},{subject:'rider-geometry',relation:'on',object:'bike-geometry'}]};
+ const planWithBike={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-geometry',relation:'on',object:'road'},{subject:'rider-geometry',relation:'on',object:'bike-geometry'},{subject:'road',relation:'in_front_of',object:'cityscape'}]};
  const valid=planner.validate(planWithBike,'دوچرخه سواری در شهر',['bicycle']);
  const actor=planner.actors(valid,['bicycle'])[0];
  assert.equal(actor.vehicleId,'bike-geometry');
@@ -102,7 +102,7 @@ test('motorcycle and bicycle actors are derived from the vehicle rig rather than
  const plan=carPlan();
  const bike={...plan.entities[2],id:'bike-1',name:'دوچرخه',vehicleType:'bicycle',position:{x:300,y:280,width:300,height:170},spatial:{placement:'supported',orientation:'side',reason:'روی جاده'},supportId:'road',supportPoint:{x:450,y:445}};
  const rider={...plan.entities[3],id:'rider-bike',name:'دوچرخه‌سوار',vehicleId:'bike-1',vehicleType:'bicycle',character:{...plan.entities[3].character,vehicleType:'bicycle'},seatAnchor:undefined,cabinClip:undefined,storyRideRig:{type:'bicycle',x:330,y:310,w:240,h:120,unitScale:.72,seatAnchor:{x:434,y:345},handlebarAnchor:{x:498,y:330},footAnchor:{x:456,y:410}},spatial:{placement:'supported',orientation:'روی زین',reason:'روی زین و پدال‌ها'},supportId:'bike-1',supportPoint:{x:450,y:420}};
- const mixed={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-1',relation:'on',object:'road'},{subject:'rider-bike',relation:'on',object:'bike-1'}]};
+ const mixed={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-1',relation:'on',object:'road'},{subject:'rider-bike',relation:'on',object:'bike-1'},{subject:'road',relation:'in_front_of',object:'cityscape'}]};
  const valid=planner.validate(mixed,'دوچرخه سواری در شهر',['bicycle']);
  const actor=planner.actors(valid,['bicycle'])[0];
  assert.equal(actor.vehicleType,'bicycle');
