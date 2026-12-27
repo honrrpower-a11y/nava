@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<meta name="navi-tokenizer-revision" content="regex-block-context-20261227" />
+<meta name="navi-tokenizer-revision" content="raw-code-recovery-20261227" />
 <title>استودیوی کامل ۴ وسیله نقلیه با کاراکتر انسانی — NAVI Canvas</title>
 <style>
   :root { --bg:#091016; --panel:#111c26; --panel2:#182735; --line:#293f54; --ink:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --accent2:#4ade80; --warn:#fbbf24; }
@@ -42,7 +42,7 @@
 </style>
 </head>
 <body>
-<div class="wrap" data-navi-tokenizer-revision="regex-block-context-20261227">
+<div class="wrap" data-navi-tokenizer-revision="raw-code-recovery-20261227">
   <div class="panel">
     <div class="head">
       <div>
