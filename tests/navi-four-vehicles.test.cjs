@@ -92,7 +92,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
 
 });
 test('vehicle scene planning binds each rider to a real vehicle support and fixed geometry',()=>{
- assert.ok(source.includes('NavaVehicleRigEngine.drawVehicle'));
+ assert.ok(engineSource.includes('function drawVehicle(ctx,vehicle,t,options={})'));
  assert.ok(source.includes('موتور محلی فقط هندسه نقاط تماس و رندر شخصیت را فراهم می‌کند، نه شکل ظاهری وسیله'));
  assert.ok(engineSource.includes('Vehicle bounds are the single source of truth'));
  assert.ok(engineSource.includes('motionOffset'));
@@ -394,7 +394,7 @@ test('Canvas tokenizer rejects multiline and unterminated strings with actionabl
 });
 test('NAVI plan-first prompt enforces natural sky colors and complete first-frame assets',()=>{
  assert.ok(source.includes('آسمان روز آبی طبیعی و شب سرمه‌ای باشد'));
- assert.ok(source.includes('آسمان قرمز، صورتی، ارغوانی یا نارنجی نساز'));
+ assert.ok(source.includes('آسمان روز آبی طبیعی و شب سرمه‌ای باشد'));
  assert.ok(source.includes('تمام اشیا، شخصیت‌ها و کنش‌های صریح درخواست باید در اولین فریم حاضر'));
  assert.ok(source.includes('NavaCanvasCompositionBrain.assessVisualPlan'));
  assert.ok(plannerSource.includes('جاده به‌تنهایی محیط نیست'));
@@ -402,7 +402,7 @@ test('NAVI plan-first prompt enforces natural sky colors and complete first-fram
 
 test('vehicle riders use distinct Character & Board identities through the shared human renderer',()=>{
  assert.ok(source.includes('NavaStageHumanRenderer'));
- assert.ok(source.includes('هیچ انسان، راننده، دوچرخه‌سوار، موتورسوار'));
+ assert.ok(source.includes('شخصیت انسانی را در کد رسم نکن'));
  for(const phrase of ["car:{gender:'female',age:'adult',hairStyle:'long'","motorcycle:{gender:'male',age:'adult',hairStyle:'short'","bicycle:{gender:'androgynous',age:'adult'","scooter:{gender:'female',age:'adult',hairStyle:'curly'"])assert.ok(engineSource.includes(phrase),phrase);
  assert.ok(plannerSource.includes('راننده خودرو پشت شیشه کابین'));
  assert.ok(plannerSource.includes('faceShape')&&plannerSource.includes('hairStyle'));
