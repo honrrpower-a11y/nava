@@ -193,6 +193,11 @@
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
    const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
+   const fromSeated=(a.poseFromTransition==='sit'||a.poseFromTransition==='ride'||a.poseFromTransition==='drive')&&!(a.poseFromTransition==='ride'&&a.vehicleType==='scooter');
+   const transitionAge=Number.isFinite(a.poseTransitionStarted)?Math.max(0,t-a.poseTransitionStarted):1;
+   const transitionLinear=Math.max(0,Math.min(1,transitionAge/.62)),transitionEase=transitionLinear*transitionLinear*(3-2*transitionLinear);
+   const sitBlend=transitionLinear<1?(fromSeated+(Number(seated)-fromSeated)*transitionEase):(seated?1:0),seatGeometry=seated||fromSeated;
+   const seatPose=seated?a.pose:(a.poseFromTransition||'sit');
    const lying=a.pose==='lie'||a.pose==='sleep';
    if(lying){
     // Use the very same full-body painter and identity, rotated around its centre.
@@ -207,20 +212,22 @@
     if(showLabel&&!a.hideLabel){ctx.font='bold 10px Tahoma';ctx.textAlign='center';rounded(x-32,floor-clearance*2-24,64,17,6,'rgba(15,23,42,.78)');ctx.fillStyle='#f8fafc';ctx.fillText(a.label||'شخصیت',x,floor-clearance*2-12);ctx.textAlign='start';}
     return;
    }
-   const hip=seated?floor-(groundSeat?12:32)*h-(vehicleRide?bob:0):floor-leg-bob, shoulder=hip-torso, headY=shoulder-head-8;
+   const seatHipOffset=(a.seat==='ground'?12:32)*h;
+   const hip=floor-leg*(1-sitBlend)-seatHipOffset*sitBlend-bob*(1-sitBlend*.35), shoulder=hip-torso, headY=shoulder-head-8;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
    const storyRideLegs=!!(storyRideRig&&a.pose==='ride'&&profile&&['motorcycle','bicycle'].includes(storyRideRig.type));
    // A profile character must read as side-on through the torso and shoulders too,
    // not merely show a profile face on a front-facing body.
    const torsoWidth=profile?body*.68:body,torsoCenter=x+(profile?dir*body*.10:0),shoulderOffset=profile?torsoWidth*.18:body*.42;
-   if(!suppressShadow){ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x+(seated&&profile?dir*14*h:0),floor+2,seated?42*w:29*w,7,0,0,Math.PI*2);ctx.fill();}
+   if(!suppressShadow){ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x+(sitBlend>.5&&profile?dir*14*h*sitBlend:0),floor+2,(29+13*sitBlend)*w,7,0,0,Math.PI*2);ctx.fill();}
    // Legs with articulated knees and shoes.
    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=a.pantsColor||'#263449';ctx.lineWidth=12*w;
    for(const side of [-1,1]){
     const p=phase+(side===-1?0:Math.PI), sw=moving?Math.sin(p)*(a.pose==='run'?22:14):0, lift=moving?Math.max(0,Math.cos(p))*(a.pose==='run'?15:8):0;
     const hx=profile?x+dir*side*3*w:x+side*7*w;
     let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=hx-sw*.55,footY=floor-4-lift;
-    if(seated){
+    const standKneeX=kneeX,standKneeY=kneeY,standFootX=footX,standFootY=footY;
+    if(seatGeometry){
      if(storyRideLegs){
       const unit=Number(storyRideRig.unitScale)||1,groundY=storyRideRig.y+storyRideRig.h*.98;
       let targetX,targetY;
@@ -237,30 +244,33 @@
      }
      else if(groundSeat&&profile){kneeX=hx+dir*(25*h+side*3*w);kneeY=floor-20*h;footX=hx+dir*(49*h+side*3*w);}
      else if(groundSeat){kneeX=x+side*24*h;kneeY=hip-3*h;footX=x-side*5*w;}
-     else if(profile&&a.pose==='ride'&&a.vehicleType==='bicycle'){
+     else if(profile&&seatPose==='ride'&&a.vehicleType==='bicycle'){
       // Pedal cycle: opposite legs stay half a turn apart and feet remain on the pedals.
       const pedal=t*9*(a.speed||1)+(a.phase||0)+(side===-1?Math.PI:0);
       kneeX=hx+dir*(15*h+Math.cos(pedal)*8*h);kneeY=hip+20*h+Math.sin(pedal)*9*h;
       footX=kneeX+dir*(12*h+Math.cos(pedal)*8*h);footY=hip+31*h+Math.sin(pedal)*9*h;
      }
-     else if(profile&&a.pose==='ride'&&a.vehicleType==='horse'){
+     else if(profile&&seatPose==='ride'&&a.vehicleType==='horse'){
       // The rider's knees turn down around the horse's barrel; each leg occupies its own side.
       kneeX=hx+dir*(13*h+side*4*w);kneeY=hip+22*h+side*2*h;
       footX=hx+dir*(21*h+side*7*w);footY=floor-4;
      }
-     else if(profile&&a.pose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')){
+     else if(profile&&seatPose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')){
       // Bent knees reach the foot pegs/deck instead of hanging straight down.
       kneeX=hx+dir*14*h;kneeY=hip+20*h;
       footX=kneeX+dir*14*h;footY=hip+34*h;
      }
-     else if(profile&&a.pose==='drive'){
+     else if(profile&&seatPose==='drive'){
       // Driver's knees point toward the dashboard; feet remain inside the cabin.
       kneeX=hx+dir*24*h;kneeY=hip+25*h;footX=kneeX+dir*18*h;footY=floor-4;
      }
-     else if(profile&&a.pose==='ride'){kneeX=hx+dir*16*h;kneeY=hip+28*h;footX=kneeX+dir*7*h;footY=floor-4;}
+     else if(profile&&seatPose==='ride'){kneeX=hx+dir*16*h;kneeY=hip+28*h;footX=kneeX+dir*7*h;footY=floor-4;}
      else if(profile){kneeX=hx+dir*30*h;kneeY=hip+3*h;footX=kneeX+dir*3*h;}
      else{kneeX=hx+side*13*h;kneeY=hip+9*h;footX=kneeX;}
-     if(!storyRideLegs&&!(profile&&seated&&a.pose==='ride'&&a.vehicleType==='bicycle')&&!(profile&&seated&&a.pose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')))footY=floor-4;
+     if(!storyRideLegs&&!(profile&&seatGeometry&&seatPose==='ride'&&a.vehicleType==='bicycle')&&!(profile&&seatGeometry&&seatPose==='ride'&&(a.vehicleType==='motorcycle'||a.vehicleType==='scooter')))footY=floor-4;
+     const blend=seated?sitBlend:1-sitBlend;
+     kneeX=standKneeX+(kneeX-standKneeX)*blend;kneeY=standKneeY+(kneeY-standKneeY)*blend;
+     footX=standFootX+(footX-standFootX)*blend;footY=standFootY+(footY-standFootY)*blend;
     }
     ctx.beginPath();ctx.moveTo(hx,hip);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
     ctx.fillStyle='#172033';rounded(footX-7,footY-3,19*w,9*w,4,'#172033');
@@ -500,7 +510,7 @@
   function update(id,patch){
    const a=actors.find(x=>x.id===Number(id)); if(!a||!patch||typeof patch!=='object')return false;
    const action=patch.action??patch.pose;
-   if(typeof action==='string'&&action){a.pose=action;a.actionStarted=performance.now()/1000;}
+   if(typeof action==='string'&&action&&action!==a.pose){a.poseFromTransition=a.pose||'stand';a.pose=action;a.poseTransitionStarted=performance.now()/1000;a.actionStarted=a.poseTransitionStarted;}
    for(const k of ['x','y','targetX','scale','facing','shirt','hair','fur','bodyColor','accentColor','profile','mood','speed','species','eyeStyle','hairStyle','skinColor','hairColor','shirtColor','pantsColor','glasses','hat','hatStyle','stethoscope','height','weight','location','age','gender','faceShape','facialHair','facialHairColor','noseStyle','browStyle','mouthStyle','eyeColor','headScale','label','hideLabel','talking','speaking','speechText','vehicleType','seat','seatHeight','mountId','mountOffsetX','mountSeatOffset','mountPhase','travelDirection','motionIntensity','naviDesigned','outfitStyle','jacketColor','shoeColor','shoeStyle','hairVolume','accessory','shirtPattern']) if(patch[k]!==undefined)a[k]=patch[k];
    if(Object.prototype.hasOwnProperty.call(patch,'armTargets')){
     if(patch.armTargets&&typeof patch.armTargets==='object')a.armTargets=cloneState(patch.armTargets);
