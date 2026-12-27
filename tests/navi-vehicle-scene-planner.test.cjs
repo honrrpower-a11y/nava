@@ -64,6 +64,18 @@ test('semantic plan creates one stable drawing function per non-human scene enti
  assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road','car-1']);
 });
 
+test('environment roots discard contradictory support metadata without changing placement or geometry',()=>{
+ const plan={entities:[
+  {id:'env_city_street',name:'خیابان شهری و ساختمان‌ها',kind:'environment',position:{x:0,y:0,width:960,height:540},spatial:{placement:'environment',orientation:'پس‌زمینه',reason:'محیط شهر'},supportId:'env_city_bg',supportPoint:{x:480,y:420}},
+  {id:'env_city_bg',name:'پس‌زمینه شهر',kind:'environment',position:{x:0,y:0,width:960,height:540},spatial:{placement:'environment',orientation:'پشت صحنه',reason:'پس‌زمینه'}}
+ ]};
+ const fixed=planner.repairVehicleSupportContacts(plan);
+ assert.equal(fixed.entities[0].spatial.placement,'environment');
+ assert.equal(fixed.entities[0].supportId,undefined);
+ assert.equal(fixed.entities[0].supportPoint,undefined);
+ assert.deepEqual(fixed.entities[0].position,plan.entities[0].position);
+ assert.equal(plan.entities[0].supportId,'env_city_bg','input plan remains immutable');
+});
 test('vehicle contact points are clamped to the shared object bounds without moving either object',()=>{
  const plan={entities:[
   {id:'env_city_bg',position:{x:0,y:0,width:960,height:540},spatial:{placement:'environment'}},
