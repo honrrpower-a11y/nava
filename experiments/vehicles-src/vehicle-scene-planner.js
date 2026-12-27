@@ -112,7 +112,14 @@
    if(!rider)throw new Error('شخصیت سوار برای وسیله '+type+' در نقشه تعریف نشده است.');
    if(!Array.isArray(rider.parts)||rider.parts.length<6)throw new Error('اجزای آناتومی شخصیت سوار کامل نیست: '+rider.name);
    if(type==='car'&&!((rider.seatAnchor||rider.character?.seatAnchor)&&(rider.cabinClip||rider.character?.cabinClip)))throw new Error('نقطه صندلی و محدوده کابین راننده مشخص نیست.');
-   if((type==='motorcycle'||type==='bicycle')&&!((rider.storyRideRig||rider.character?.storyRideRig)))throw new Error('هندسه زین، فرمان و پدال/جای پا برای '+type+' مشخص نیست.');
+   if(type==='motorcycle'||type==='bicycle'){
+    const rig=rider.storyRideRig||rider.character?.storyRideRig;
+    const anchors=['seatAnchor','handlebarAnchor','footAnchor'];
+    if(!rig||rig.type!==type||anchors.some(key=>!rig[key]||!Number.isFinite(rig[key].x)||!Number.isFinite(rig[key].y)))throw new Error('هندسه زین، فرمان و پدال/جای پا برای '+type+' کامل نیست.');
+    for(const key of anchors){const point=rig[key];if(point.x<v.position.x-8||point.x>v.position.x+v.position.width+8||point.y<v.position.y-8||point.y>v.position.y+v.position.height+8)throw new Error('نقطه '+key+' برای '+type+' بیرون از هندسه وسیله قرار دارد.');}
+    const seat=rig.seatAnchor,bar=rig.handlebarAnchor,foot=rig.footAnchor;
+    if(Math.hypot(bar.x-seat.x,bar.y-seat.y)>Math.max(180,v.position.width*.58)||Math.hypot(foot.x-seat.x,foot.y-seat.y)>Math.max(200,v.position.width*.62))throw new Error('فاصله زین، فرمان و جای پا برای '+type+' با ابعاد وسیله سازگار نیست.');
+   }
    if(type==='scooter'&&!(rider.seatAnchor||rider.character?.seatAnchor))throw new Error('نقطه تماس پای اسکوترسوار با عرشه مشخص نیست.');
   }
   if(!normalized.entities.some(e=>e.depth==='background'&&/environment|background|محیط|پس.?زمینه/i.test(e.kind+' '+e.name)))throw new Error('محیط واقعی صحنه به‌صورت لایه پس‌زمینه مستقل تعریف نشده است.');
@@ -152,7 +159,8 @@
      type,x:clamp(rig.x,p.x,p.x+p.width,p.x+p.width*.08),
      y:clamp(rig.y,p.y,p.y+p.height,p.y+p.height*.12),
      w:clamp(rig.w,20,260,p.width*.84),h:clamp(rig.h,20,220,p.height*.76),
-     unitScale:clamp(rig.unitScale,.3,1.4,type==='bicycle'?.72:.76)
+     unitScale:clamp(rig.unitScale,.3,1.4,type==='bicycle'?.72:.76),
+     seatAnchor:rig.seatAnchor,handlebarAnchor:rig.handlebarAnchor,footAnchor:rig.footAnchor
     }};
    }else{
     actor.seatAnchor={x:actor.x,floorY:actor.y,scale:actor.scale};
