@@ -25,6 +25,15 @@ test('NAVI recognizes Persian bicycle spelling variants and rejects road-only co
  assert.throws(()=>validate('function drawRoad(){ctx.fillRect(0,0,width,height);}drawRoad();'),/drawBicycle.*drawCyclist/);
  assert.ok(source.includes('if(asksForBike)validateNaviBikeSceneCode(code)'),'bike-only output must be structurally checked before execution');
 });
+test('four-vehicle NAVI requests use the dedicated animated Canvas-code API mode',()=>{
+ assert.ok(source.includes('canvasCode:true,canvasScene:true'),'the browser must explicitly select the server Canvas-code response mode');
+ const worker=fs.readFileSync(path.join(root,'modules/navi.js'),'utf8');
+ assert.ok(worker.includes('const isCanvasSceneRequest = isCanvasCodeRequest && input.canvasScene === true;'));
+ assert.ok(worker.includes('const pageContext = isCanvasSceneRequest'));
+ assert.ok(worker.includes('ctx,time,width,height,Math'));
+ assert.ok(worker.includes('DIRECT CANVAS CODE OVERRIDE'));
+ assert.ok(worker.includes('const isCanvasCodeRequest = input.canvasCode === true && page === "graphicDesignPage";'));
+});
 test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('function validateNaviCanvasCode(code)'));
  assert.ok(source.includes('function extractNaviCanvasCode(reply)'));
