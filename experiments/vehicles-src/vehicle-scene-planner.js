@@ -243,5 +243,5 @@
    correction?'بازبینی قبلی این ایرادها را پیدا کرد؛ نقشه کامل را اصلاح کن: '+String(correction).slice(0,900):''
   ].filter(Boolean).join('\n\n');
  }
- root.NavaVehicleScenePlanner=Object.freeze({version:'1.3.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,rigs,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
+ root.NavaVehicleScenePlanner=Object.freeze({version:'1.4.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,rigs,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
 })(window);
