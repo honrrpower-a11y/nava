@@ -58,6 +58,11 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.equal(rider.character.storyRideRig.w,20);
 
 });
+test('vehicle scene prompt locks vehicle body to rider coordinates to prevent floating or driverless motion',()=>{
+ assert.ok(source.includes('بدنه وسیله نقلیه و محل صندلی/زین باید در مختصات ثابت بمانند'));
+ assert.ok(source.includes('خودرو را طوری طراحی کن که صندلی راننده در x=480 و floorY=430 باشد'));
+ assert.ok(source.includes('بدنه ماشین را جابه‌جا نکن'));
+});
 test('missing or malformed NAVI character metadata falls back to one renderable rider instead of aborting the scene',()=>{
  const start=source.indexOf('function createNaviFallbackVehicleCharacters(request){');
  const end=source.indexOf('function stripNaviVehicleCharacterMarker(code){',start);
