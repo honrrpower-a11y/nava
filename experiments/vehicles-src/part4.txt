@@ -9,6 +9,36 @@ drawWheel.toString(),
 drawBike.toString().replaceAll("state.vehColor","'#e11d48'").replaceAll("state.clothColor","'#2563eb'").replaceAll("state.bump","1").replaceAll("state.helmetsExtra","true").replaceAll("state.skinColor","'#f1c29b'").replace("shadeColor(cloth,-.08)","'#1d4ed8'")
 ].join("\n\n");
 document.dispatchEvent(new CustomEvent('navi:vehicle-reference-ready',{detail:{moto:drawMoto.toString(),bike:bikeRiderReference}}));
+
+// Front assembly completion: visible fork, front mudguard, headlamp housing and handlebar.
+const drawMotoBase = drawMoto;
+function drawMoto(cx,groundY,t){
+  drawMotoBase(cx,groundY,t);
+  const bounce=Math.sin(t*15)*1.5*state.bump;
+  const frontX=cx+48, frontY=groundY-24, steerX=cx+30, steerY=groundY-70+bounce;
+  ctx.save();
+  // Front suspension and fork connect the steering head to the front axle.
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(steerX,steerY);ctx.lineTo(frontX-5,frontY-2);ctx.stroke();
+  ctx.strokeStyle='#334155';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(steerX+7,steerY+2);ctx.lineTo(frontX+3,frontY-1);ctx.stroke();
+  // Front fender follows the upper arc of the front wheel.
+  ctx.strokeStyle=shadeColor(state.vehColor,-.08);ctx.lineWidth=8;
+  ctx.beginPath();ctx.arc(frontX,frontY,27,Math.PI*1.12,Math.PI*1.88);ctx.stroke();
+  // Compact front cowl and a clearly readable headlight.
+  ctx.fillStyle=state.vehColor;ctx.beginPath();
+  ctx.moveTo(cx+24,groundY-67+bounce);ctx.quadraticCurveTo(cx+42,groundY-78+bounce,cx+57,groundY-62+bounce);
+  ctx.lineTo(cx+57,groundY-43+bounce);ctx.lineTo(cx+35,groundY-39+bounce);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fef08a';ctx.strokeStyle='#475569';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(cx+48,groundY-57+bounce,8,6,.12,0,Math.PI*2);ctx.fill();ctx.stroke();
+  // Handlebar and grips complete the front steering silhouette.
+  ctx.strokeStyle='#1e293b';ctx.lineWidth=5;ctx.beginPath();
+  ctx.moveTo(cx+11,steerY-2);ctx.lineTo(cx+52,steerY-2);ctx.stroke();
+  ctx.strokeStyle='#0f172a';ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(cx+10,steerY-2);ctx.lineTo(cx+5,steerY-5);ctx.moveTo(cx+52,steerY-2);ctx.lineTo(cx+58,steerY-5);ctx.stroke();
+  ctx.restore();
+}
+
 requestAnimationFrame(render);}
 const statusText=document.getElementById('statusText'),dlLink=document.getElementById('dlLink'),recBtn=document.getElementById('recBtn');
 document.addEventListener('navi:vehicle-code-start',event=>{
