@@ -238,6 +238,12 @@ test('automatic story supports general actor-object interaction without hardcode
   assert.ok(!html.includes('wheelbarrowRequested'));
   assert.ok(!html.includes('drivingRequested'));
 });
+test('walking gait shifts the center of mass and absorbs stance impact',()=>{
+  assert.ok(stageSource.includes('const balanceShift='));
+  assert.ok(stageSource.includes('const supportCompression='));
+  assert.ok(stageSource.includes('const stance=Math.max(0,Math.sin(p+Math.PI/2))'));
+});
+
 test('walking gait uses articulated counter-swing arms with elbow and wrist motion',()=>{
   assert.ok(stageSource.includes('Natural counter-swing'));
   assert.ok(stageSource.includes('const armPhase=phase+(side===-1?Math.PI:0)'));
