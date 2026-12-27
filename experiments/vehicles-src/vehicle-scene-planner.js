@@ -32,7 +32,8 @@
   throw new Error('NAVI نقشه معنایی معتبر برای صحنه چهار وسیله نقلیه برنگرداند.');
  }
  function vehicleFor(entity){
-  const value=String(entity?.vehicleType||entity?.character?.vehicleType||entity?.kind||'').toLowerCase();
+  if(isPerson(entity))return null;
+  const value=String(entity?.vehicleType||entity?.kind||'').toLowerCase();
   if(TYPES.includes(value))return value;
   const name=normalize(entity?.name);
   if(/موتور|motorcycle/.test(name))return 'motorcycle';
