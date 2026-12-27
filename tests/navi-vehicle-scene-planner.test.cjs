@@ -1,0 +1,57 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const window={};
+for(const file of ['canvas-composition-brain.js','experiments/vehicles-src/vehicle-rig-engine.js','experiments/vehicles-src/vehicle-scene-planner.js']){
+ vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),{window});
+}
+const planner=window.NavaVehicleScenePlanner;
+function carPlan(){
+ return {schema:'nava.visual.scene-plan.v1',subject:'car',action:{actor:'car',verb:'drive',target:'road'},composition:{viewpoint:'side view',background:'street',lighting:'day'},entities:[
+  {id:'sky',name:'آسمان و محیط',kind:'environment',visualDescription:'آسمان و ساختمان‌های شهر',position:{x:0,y:0,width:960,height:540},depth:'background',spatial:{placement:'environment',orientation:'پشت صحنه',reason:'پس‌زمینه محیط را تعریف می‌کند'}},
+  {id:'road',name:'جاده',kind:'environment',visualDescription:'سطح آسفالت با خط‌کشی',position:{x:0,y:400,width:960,height:140},depth:'back',spatial:{placement:'environment',orientation:'افقی',reason:'سطح حرکت وسیله'}},
+  {id:'car-1',name:'خودرو',kind:'vehicle',vehicleType:'car',visualDescription:'خودروی جانبی با کابین و دو چرخ',position:{x:300,y:280,width:360,height:170},depth:'front',spatial:{placement:'supported',orientation:'نمای جانبی رو به راست',reason:'چرخ‌ها روی جاده‌اند'},supportId:'road',supportPoint:{x:480,y:445}},
+  {id:'driver-1',name:'راننده',kind:'person',vehicleId:'car-1',character:{vehicleType:'car',gender:'female',age:'adult',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'normal',mood:'focused',eyeStyle:'normal',hairStyle:'long',hairColor:'#38251f',skinColor:'#d9a47f',shirtColor:'#0f766e',pantsColor:'#263449'},seatAnchor:{x:450,floorY:420,scale:.62},cabinClip:{x:390,y:300,w:150,h:120},visualDescription:'راننده زن پشت شیشه کابین با دو دست روی فرمان',position:{x:420,y:300,width:60,height:130},depth:'front',parts:['head','neck','torso','upper arms','forearms','hands','thighs','legs'],spatial:{placement:'contained',orientation:'نشسته رو به جلو',reason:'راننده داخل کابین خودرو است'},supportId:'car-1',supportPoint:{x:450,y:420}}
+ ],relations:[{subject:'car-1',relation:'on',object:'road',meaning:'چرخ‌ها روی جاده قرار دارند'},{subject:'driver-1',relation:'inside',object:'car-1',meaning:'راننده داخل کابین است'}]};
+}
+test('scene plan requires the requested vehicle, a distinct rider and a real environment',()=>{
+ const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
+ assert.equal(plan.entities.length,4);
+ assert.equal(planner.actors(plan,['car']).length,1);
+});
+test('rider metadata is normalized into a single connected vehicle actor',()=>{
+ const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
+ const actors=planner.actors(plan,['car']);
+ assert.equal(actors[0].vehicleType,'car');
+ assert.equal(actors[0].pose,'drive');
+ assert.equal(actors[0].x,450);
+ assert.equal(actors[0].y,420);
+ assert.equal(window.NavaVehicleRigEngine.validateActor(actors[0]).ok,true);
+});
+test('generated code receives a trusted character marker from the validated plan',()=>{
+ const actors=planner.actors(planner.validate(carPlan(),'رانندگی در شهر',['car']),['car']);
+ const code=planner.appendMarker('function drawScene(){ctx.fillRect(0,0,width,height);}drawScene();',actors);
+ assert.match(code,/NAVA_VEHICLE_CHARACTER_V1:/);
+ const match=code.match(/NAVA_VEHICLE_CHARACTER_V1:([\s\S]*?)\*\//);
+ assert.equal(JSON.parse(match[1]).actors[0].vehicleType,'car');
+});
+test('scene plan rejects a missing requested bicycle or disconnected support geometry',()=>{
+ assert.throws(()=>planner.validate(carPlan(),'دوچرخه سواری در جنگل',['bicycle']),/وسیله درخواستی/);
+ const broken=carPlan();broken.entities[3].supportPoint={x:900,y:500};
+ assert.throws(()=>planner.validate(broken,'رانندگی در شهر',['car']),/نقطه تماس مشترک|نقطه تماس/);
+});
+test('motorcycle and bicycle actors are derived from the vehicle rig rather than a free-floating rider anchor',()=>{
+ const plan=carPlan();
+ const bike={...plan.entities[2],id:'bike-1',name:'دوچرخه',vehicleType:'bicycle',position:{x:300,y:280,width:300,height:170},spatial:{placement:'supported',orientation:'side',reason:'روی جاده'},supportId:'road',supportPoint:{x:450,y:445}};
+ const rider={...plan.entities[3],id:'rider-bike',name:'دوچرخه‌سوار',vehicleId:'bike-1',vehicleType:'bicycle',character:{...plan.entities[3].character,vehicleType:'bicycle'},seatAnchor:undefined,cabinClip:undefined,storyRideRig:{type:'bicycle',x:330,y:310,w:240,h:120,unitScale:.72},spatial:{placement:'supported',orientation:'روی زین',reason:'روی زین و پدال‌ها'},supportId:'bike-1',supportPoint:{x:450,y:420}};
+ const mixed={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-1',relation:'on',object:'road'},{subject:'rider-bike',relation:'on',object:'bike-1'}]};
+ const valid=planner.validate(mixed,'دوچرخه سواری در شهر',['bicycle']);
+ const actor=planner.actors(valid,['bicycle'])[0];
+ assert.equal(actor.vehicleType,'bicycle');
+ assert.ok(Math.abs(actor.x-(330+120-18*.72))<.001);
+ assert.ok(Math.abs(actor.y-(310+120*.98))<.001);
+ assert.equal(window.NavaVehicleRigEngine.validateActor(actor).ok,true);
+});
