@@ -94,7 +94,7 @@ async function main(){
   assert.ok(sentMessage.includes('دوچرخه‌سوار کامل')&&sentMessage.includes('موتورسوار کامل'),'both riders must be required in combined requests');
   assert.ok(sentMessage.includes('سمت چپ')&&sentMessage.includes('سمت راست'),'combined vehicles must receive separate positions');
   assert.ok(sentMessage.includes('دست روی فرمان'),'the rider pose must connect to the handlebars');
-  assert.ok(sentMessage.includes('حلقه‌های for'));
+  assert.ok(sentMessage.includes('for با حد ثابت'),'compact request must preserve bounded-loop safety rules');
   assert.ok(sentMessage.length<11000,'every first NAVI request must remain safely below the service 12,000-character ceiling');
   assert.ok(!sentMessage.includes('function drawMoto('),'large copied renderer source must not inflate the request');
   assert.ok(!first.requests[0].body.message.includes('unsafe-eval'));
