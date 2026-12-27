@@ -119,7 +119,7 @@ let source=reply.replace(/^\uFEFF/,"").trim();
 const unwrapJson=value=>{
 const hasCode=text=>typeof text==="string"&&/(?:\bctx\s*\.|\bfunction\s+[A-Za-z_$]|\b(?:const|let|var)\s+[A-Za-z_$])/.test(text);
 const collect=(item,depth)=>{
-if(depth>5||item==null)return "";
+if(depth>12||item==null)return "";
 if(typeof item==="string"){
 const candidate=item.replace(/^\uFEFF/,"").trim();
 try{const parsed=JSON.parse(candidate);if(parsed!==item){const nested=collect(parsed,depth+1);if(nested)return nested;}}catch(_){}
