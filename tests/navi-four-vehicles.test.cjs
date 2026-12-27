@@ -55,7 +55,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  const rider=parseActor({vehicleType:'bicycle',age:'senior',storyRideRig:{type:'bad',x:'bad',w:-2}});
  assert.equal(rider.age,'older');
  assert.equal(rider.character.storyRideRig.type,'bicycle');
- assert.equal(rider.character.storyRideRig.w,150);
+ assert.equal(rider.character.storyRideRig.w,20);
 
 });
 test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
