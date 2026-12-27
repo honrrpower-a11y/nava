@@ -111,7 +111,7 @@ if(plan&&typeof window!=='undefined'&&window.NavaVehicleScenePlanner){
  for(const item of window.NavaVehicleScenePlanner.renderContract(plan)){
   const fn=item.functionName,def=new RegExp('function\\s+'+fn+'\\s*\\('),calls=new RegExp('\\b'+fn+'\\s*\\(','g');
   if(!def.test(source)||(source.match(calls)||[]).length<2)throw new Error('جزء صحنه «'+item.name+'» در کد نهایی رسم نشده است؛ تابع '+fn+' باید تعریف و فراخوانی شود.');
-  const start=source.search(def),next=source.slice(start+fn.length+10).search(/function\\s+[A-Za-z_$][\\w$]*\\s*\\(/),body=source.slice(start,next<0?source.length:start+fn.length+10+next);
+  const start=source.search(def),next=source.slice(start+fn.length+10).search(/function\s+[A-Za-z_$][\w$]*\s*\(/),body=source.slice(start,next<0?source.length:start+fn.length+10+next);
   const primitives=(body.match(/\bctx\s*\.\s*(?:beginPath|moveTo|lineTo|bezierCurveTo|quadraticCurveTo|arc|ellipse|rect|roundRect|fill|stroke|fillRect|strokeRect|setLineDash)\s*\(/g)||[]).length;
   const arcs=(body.match(/\bctx\s*\.\s*(?:arc|ellipse)\s*\(/g)||[]).length;
   const wheelCalls=(body.match(/\b(?:wheel|drawWheel)\s*\(/g)||[]).length;
