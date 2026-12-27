@@ -5,6 +5,8 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const names=['part0.txt','part1.txt','part2.txt','part3.txt','part4.txt'];
 const source=names.map(n=>fs.readFileSync(path.join(root,'experiments/vehicles-src',n),'utf8')).join('');
+const plannerSource=fs.readFileSync(path.join(root,'experiments/vehicles-src/vehicle-scene-planner.js'),'utf8');
+const designPipelineSource=fs.readFileSync(path.join(root,'canvas-design-pipeline.js'),'utf8');
 test('assembled vehicle lab scripts parse',()=>{
  const scripts=source.split('<script>').slice(1).map(s=>s.split('</script>')[0]);
  assert.equal(scripts.length,2);
@@ -19,23 +21,25 @@ test('manual vehicle fallback keeps the car driver visible and motorcycle front 
  assert.ok(source.includes('ctx.arc(frontX,frontY,27'),'front mudguard must follow the front wheel');
  assert.ok(source.includes('ctx.ellipse(cx+48,groundY-57+bounce,8,6'),'front headlight must be visible');
 });
-test('NAVI recognizes Persian bicycle spelling variants and rejects road-only code',()=>{
+test('NAVI recognizes bicycle requests and validates vehicle-only drawing separately from the human renderer',()=>{
  const start=source.indexOf('function naviRequestAsksForBike(');
- const end=source.indexOf('function validateNaviBikeSceneCode(code){',start);
+ const end=source.indexOf('function validateNaviVehicleSceneCode(code,types){',start);
  assert.ok(start>=0&&end>start);
  const detect=new Function(source.slice(start,end)+';return naviRequestAsksForBike;')();
  for(const phrase of ['دوچرخه سواری','دوچرخه‌سواری','دوچرخه','دوجرخه سواری','دوجرخه‌سواری','bicycle riding','bike ride'])assert.equal(detect(phrase),true,phrase);
  assert.equal(detect('موتورسیکلت'),false);
- const validationStart=end;
- const validationEnd=source.indexOf('let manualVehicleReferences=',validationStart);
- const validate=new Function(source.slice(validationStart,validationEnd)+';return validateNaviBikeSceneCode;')();
- const valid='function drawBicycle(){ctx.beginPath();ctx.arc(10,10,5,0,Math.PI*2);ctx.stroke();}function drawCyclist(){ctx.fillRect(1,1,2,2);}function drawScene(){drawBicycle();drawCyclist();}drawScene();';
- assert.equal(validate(valid),valid);
- assert.throws(()=>validate('function drawRoad(){ctx.fillRect(0,0,width,height);}drawRoad();'),/drawBicycle.*drawCyclist/);
- assert.ok(source.includes('if(asksForBike)validateNaviBikeSceneCode(code)'),'bike-only output must be structurally checked before execution');
+ const validationEnd=source.indexOf('function validateNaviBikeSceneCode(code){',end);
+ const validate=new Function(source.slice(end,validationEnd)+';return validateNaviVehicleSceneCode;')();
+ const valid='function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawBicycle(){ctx.beginPath();ctx.arc(10,10,5,0,Math.PI*2);ctx.stroke();}function drawScene(){drawEnvironment();drawBicycle();}drawScene();';
+ assert.equal(validate(valid,['bicycle']),valid);
+ assert.throws(()=>validate('function drawRoad(){ctx.fillRect(0,0,width,height);}drawRoad();',['bicycle']),/drawBicycle/);
+ assert.throws(()=>validate(valid+'function drawCyclist(){ctx.fillRect(1,1,2,2);}', ['bicycle']),/شخصیت نباید/);
+ assert.ok(source.includes('validateNaviVehicleSceneCode(code,types)'));
 });
-test('four-vehicle NAVI requests use the dedicated animated Canvas-code API mode',()=>{
- assert.ok(source.includes('canvasCode:true,canvasScene:true'),'the browser must explicitly select the server Canvas-code response mode');
+test('four-vehicle NAVI uses a separate semantic-plan request and an isolated Canvas-code request',()=>{
+ assert.ok(source.includes('canvasCode:false,graphicDesignPlan:true'));
+ assert.ok(source.includes('canvasCode:true,canvasScene:true'));
+ assert.ok(source.includes('NavaCanvasDesignPipeline.createStill'));
  const worker=fs.readFileSync(path.join(root,'modules/navi.js'),'utf8');
  assert.ok(worker.includes('const isCanvasSceneRequest = isCanvasCodeRequest && input.canvasScene === true;'));
  assert.ok(worker.includes('const pageContext = isCanvasSceneRequest'));
@@ -74,12 +78,13 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.equal(oversized.scale,.78);
 
 });
-test('vehicle scene prompt locks vehicle body to rider coordinates to prevent floating or driverless motion',()=>{
+test('vehicle scene planning binds each rider to a real vehicle support and fixed geometry',()=>{
  assert.ok(source.includes('بدنه وسیله نقلیه و محل صندلی/زین باید در مختصات ثابت بمانند'));
- assert.ok(source.includes('خودرو را طوری طراحی کن که صندلی راننده در x=480 و floorY=430 باشد'));
- assert.ok(source.includes('بدنه ماشین را جابه‌جا نکن'));
- assert.ok(source.includes('seatAnchor')&&source.includes('cabinClip'),'the prompt must require a seat anchor and car cabin clipping geometry');
- assert.ok(source.includes('floorY:y'),'motorcycle and bicycle rig floor must match the seat anchor');
+ assert.ok(source.includes('هندسه وسیله و نقطه تماس شخصیت با آن'));
+ assert.ok(plannerSource.includes('seatAnchor')&&plannerSource.includes('cabinClip'));
+ assert.ok(plannerSource.includes('storyRideRig'));
+ assert.ok(plannerSource.includes('normalizeActor'));
+ assert.ok(plannerSource.includes('supportPoint'));
 });
 test('missing or malformed NAVI character metadata falls back to one renderable rider instead of aborting the scene',()=>{
  const start=source.indexOf('function createNaviFallbackVehicleCharacters(request){');
@@ -99,39 +104,23 @@ test('missing or malformed NAVI character metadata falls back to one renderable 
  assert.throws(()=>extract(missing),/مشخصات شخصیت/);
  assert.equal(fallback('صحنه با یک شخصیت').actors.length,1);
 });
-test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
+test('NAVI builds a semantic scene plan first, then composes safe Canvas code from that plan',()=>{
  assert.ok(source.includes('function validateNaviCanvasCode(code)'));
  assert.ok(source.includes('function extractNaviCanvasCode(reply)'));
- assert.ok(source.includes('قرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد'),'the final prompt instruction must override explanatory prose');
- assert.ok(source.includes('پاسخ باید مستقیماً با کد شروع شود'),'NAVI must be explicitly instructed to return raw code first');
- assert.ok(source.includes('خطای قبلی یعنی به‌جای برنامه، متن توضیحی تولید کردی'),'prose-only replies must trigger a distinct compact code-only retry');
- assert.ok(source.includes('اولین دو دستور ctx.fillStyle=\\\"#87b9df\\\";'),'compact retry must require an unambiguous Canvas code prefix');
- assert.ok(source.includes('خروجی فقط کد اجرایی JavaScript'));
- assert.ok(source.includes('کل صحنه درخواستی را از صفر بساز'));
+ assert.ok(source.includes('NavaCanvasDesignPipeline.createStill'));
+ assert.ok(source.includes('NavaVehicleScenePlanner.buildPrompt'));
+ assert.ok(source.includes('NavaCanvasCompositionBrain.assessVisualPlan'));
+ assert.ok(plannerSource.includes('schema=nava.visual.scene-plan.v1'));
+ assert.ok(plannerSource.includes('vehicleId'));
+ assert.ok(source.includes('خروجی فقط JavaScript خام و قابل اجرا'));
+ assert.ok(source.includes('هیچ انسان، راننده، دوچرخه‌سوار، موتورسوار'));
  assert.ok(source.includes('960×540'));
- assert.ok(source.includes('حداکثر ۴۰ تکرار برای هر حلقه'));
- assert.ok(source.includes('فراخوانی بازگشتی تابع مجاز نیست'));
+ assert.ok(source.includes('حداکثر ۴۰ تکرار'));
  assert.ok(source.includes('createLinearGradient'));
  assert.ok(source.includes('function tokenizeNaviCanvasCode(source)'));
- assert.ok(source.includes('راننده داخل کابین و پشت شیشه'));
- assert.ok(!source.includes('function drawCar(g,x,y,w,h,color,t,driver)'));
- assert.ok(!source.includes('ctx.drawCar'));
- assert.ok(!source.includes('خودروی جانبی استاندارد'));
- assert.ok(!source.includes('"createRadialGradient","drawCar"'));
- assert.ok(source.includes('تمام هندسه را خودت و مستقل با مسیرهای Canvas طراحی کن'));
- assert.ok(source.includes('کوهستان را با خط‌الرأس چندلایه'));
- assert.ok(source.includes('حرکت از نظر فیزیکی قابل فهم و مستقل باشد'));
- assert.ok(source.includes('literalArrayLengths'),'literal arrays may use a statically derived, bounded loop limit');
- assert.ok(source.includes('repairAttempt<=3'),'NAVI must retry invalid code up to three times');
- assert.ok(source.includes('علت دقیق خطا'));
+ assert.ok(source.includes('literalArrayLengths'));
  assert.ok(source.includes('new Function("ctx","time","width","height","Math"'));
- assert.doesNotMatch(source,/vehicleBlueprint|validateVehicleBlueprint|drawCustomVehicle\\(t\\).*parts|<svg\\b|createElementNS/);
- assert.ok(source.includes('JSON.parse(value)'),'only a narrow JSON code-envelope is unwrapped before code validation');
- assert.ok(source.includes('bikeMessage'));
- assert.ok(source.includes('دوچرخه‌سوار کامل و کاملاً قابل‌مشاهده'));
- assert.ok(source.includes('دو بازو که هر دو به فرمان می‌رسند'));
- assert.ok(source.includes('حداقل ۲٫۴ برابر قطر چرخ'));
- assert.ok(source.includes('کد حداکثر ۲۴۰۰۰ نویسه'));
+ assert.ok(source.includes('JSON.parse(value)'));
  assert.ok(source.includes('source.length>40000'));
  assert.ok(!source.includes('<svg'));
  assert.ok(!source.includes('createElementNS'));
@@ -166,22 +155,24 @@ test('Canvas response extraction tolerates code fences and short natural-languag
  assert.throws(()=>helpers.extractNaviCanvasCode("کد کامل و استاندارد انیمیشن دوچرخه‌سواری به همراه حرکت طبیعی آماده است."),/فاقد کد اجرایی قابل تشخیص/);
 
 });
-test('NAVI recognizes fenced and prose-wrapped executable code when preparing repair requests',()=>{
+test('Canvas code extraction accepts wrapped code before the single plan-aware repair pass',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
  const end=source.indexOf('let activeNaviSandbox=null;',start);
  const helper=new Function(source.slice(start,end)+';return {extractNaviCanvasCode};')();
- const hasRejectedCode=value=>{let found=false;if(typeof value==="string"){try{helper.extractNaviCanvasCode(value);found=true;}catch(_){}}return found;};
  const code="ctx.fillStyle='#123456';ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();";
- assert.equal(hasRejectedCode(code),true);
- assert.equal(hasRejectedCode("```javascript\n"+code+"\n```"),true);
- assert.equal(hasRejectedCode("طرح آماده شد و در حال اجراست."),false);
- assert.ok(source.includes('قرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد'));
+ const fence=String.fromCharCode(96).repeat(3);
+ assert.equal(helper.extractNaviCanvasCode(fence+'javascript\n'+code+'\n'+fence),code);
+ assert.equal(helper.extractNaviCanvasCode("کد Canvas: "+code+"\nتوضیح: پایان"),code);
+ assert.ok(source.includes('repair:async(prompt,code,error,session,plan)=>'));
+ assert.ok(source.includes('کد رسم قبلی با اعتبارسنجی یا اجرای واقعی Canvas رد شد'));
+ assert.ok(source.includes('NavaVehicleScenePlanner.compact(plan)'));
 });
-test('NAVI repair does not feed prose-only replies back as rejected JavaScript',()=>{
- assert.ok(source.includes("extractNaviCanvasCode(sourceText);hasRejectedCode=true"));
- assert.ok(source.includes('پاسخ قبلی NAVI فقط توضیح متنی بود و هیچ کد اجرایی Canvas نداشت'));
- assert.ok(source.includes('hasRejectedCode?sourceText:""'));
- assert.ok(source.includes('rawReply=await sendCanvasRequest(repairMessage)'));
+test('NAVI repair is bounded and retains the validated semantic plan',()=>{
+ assert.ok(designPipelineSource.includes('const repaired=await o.repair(code,error)'));
+ assert.ok(source.includes('repair:async(prompt,code,error,session,plan)=>'));
+ assert.ok(source.includes('کد رسم قبلی با اعتبارسنجی یا اجرای واقعی Canvas رد شد'));
+ assert.ok(source.includes('JSON.stringify(window.NavaVehicleScenePlanner.compact(plan))'));
+ assert.doesNotMatch(source,/repairAttempt<=3/);
 });
 test('Canvas tokenizer recognizes regex literals at control-flow statement starts without confusing division',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
@@ -349,14 +340,11 @@ test('Canvas lexer reports the exact location and nearby source for unknown char
  const tokenize=new Function(source.slice(start,end)+';return tokenizeNaviCanvasCode;')();
  assert.throws(()=>tokenize("ctx.fillRect(0,0,1,1); \u06a9"),/موقعیت 23.*بخش کد/);
 });
-test('NAVI repair requests include the exact raw rejected response, including prose-only replies',()=>{
- assert.ok(source.includes('let previousCode=rawReply'));
- assert.ok(source.includes('rawReply=await sendCanvasRequest(repairMessage)'));
- assert.ok(source.includes('code=extractNaviCanvasCode(rawReply)'));
- assert.ok(source.includes('makeRepairMessage(previousCode)'));
- assert.ok(source.includes('متن فارسی فقط داخل رشته کوتیشن‌دار باشد')||source.includes('خطای قبلی یعنی به‌جای برنامه، متن توضیحی تولید کردی'));
- assert.ok(source.includes('قرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد'));
- assert.ok(source.includes('این فقط بخش اطراف محل خطاست، نه کل کد'));
+test('plan and code stages use separate bounded repair rules',()=>{
+ assert.ok(source.includes('for(let attempt=0;attempt<2;attempt++)'));
+ assert.ok(source.includes('خطای دقیق نقشه قبلی'));
+ assert.ok(source.includes('کد رسم قبلی با اعتبارسنجی یا اجرای واقعی Canvas رد شد'));
+ assert.ok(designPipelineSource.includes('const repaired=await o.repair(code,error)'));
 });
 test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
  assert.ok(source.includes('repairAttempt<=3'));
@@ -387,16 +375,18 @@ test('Canvas tokenizer rejects multiline and unterminated strings with actionabl
  assert.throws(()=>tokenize('const label="unfinished'),/رشته متنی کد بسته نشده است.*موقعیت/);
  assert.throws(()=>tokenize('const label="first\nsecond";'),/رشته متنی کد نباید از خط عبور کند/);
 });
-test('NAVI prompt enforces natural sky colors and first-frame scene completeness',()=>{
+test('NAVI plan-first prompt enforces natural sky colors and complete first-frame assets',()=>{
  assert.ok(source.includes('قانون قطعی آسمان'));
- assert.ok(source.includes('برای آسمان از قرمز، صورتی، ارغوانی یا نارنجی استفاده نکن'));
+ assert.ok(source.includes('آسمان قرمز، صورتی، ارغوانی یا نارنجی نساز'));
  assert.ok(source.includes('تمام اشیا، شخصیت‌ها و کنش‌های صریح درخواست باید در اولین فریم حاضر'));
- assert.ok(source.includes('repairSpecificity'));
+ assert.ok(source.includes('NavaCanvasCompositionBrain.assessVisualPlan'));
+ assert.ok(plannerSource.includes('جاده به‌تنهایی محیط نیست'));
 });
 
-test('NAVI vehicle scenes use Character & Board quality and distinct human identities',()=>{
- const occurrences=(source.match(/سبک اجباری طراحی انسان، هم‌سطح بخش/g)||[]).length;
- assert.equal(occurrences,4,'general, bicycle, motorcycle and combined prompts must all carry the human-style directive');
- for(const phrase of ['دو چشم و مردمک، ابرو، بینی، دهان، گوش','نه آدمک خطی','هیچ دو نفری کپی هم نباشند','راننده خودرو زن بزرگسال با موی بلند','موتورسوار مرد بزرگسال با موی کوتاه','فرد سالمندتر با موهای خاکستری','اسکوترسوار جوان با مدل موی مجعد','اگر کاربر جنسیت، سن یا ظاهر مشخصی تعیین کرد'])assert.ok(source.includes(phrase),phrase);
- assert.ok(source.includes('راننده خودرو پشت شیشه'),'vehicle driver placement must remain physically correct');
+test('vehicle riders use distinct Character & Board identities through the shared human renderer',()=>{
+ assert.ok(source.includes('NavaStageHumanRenderer'));
+ assert.ok(source.includes('هیچ انسان، راننده، دوچرخه‌سوار، موتورسوار'));
+ for(const phrase of ["car:{gender:'female',age:'adult',hairStyle:'long'","motorcycle:{gender:'male',age:'adult',hairStyle:'short'","bicycle:{gender:'androgynous',age:'older'","scooter:{gender:'female',age:'adult',hairStyle:'curly'"])assert.ok(plannerSource.includes(phrase),phrase);
+ assert.ok(plannerSource.includes('راننده خودرو پشت شیشه کابین'));
+ assert.ok(plannerSource.includes('faceShape')&&plannerSource.includes('hairStyle'));
 });
