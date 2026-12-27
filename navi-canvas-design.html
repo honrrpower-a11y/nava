@@ -68,12 +68,12 @@ main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-betwee
 <script src="canvas-human-figure.js"></script>
 <script src="canvas-human-character.js"></script>
 <script src="canvas-animal-figure.js"></script>
-<script src="navi-character-stage.js?v=1100"></script>
-<script src="canvas-code-sandbox.js?v=1100"></script>
+<script src="navi-character-stage.js"></script>
+<script src="canvas-code-sandbox.js"></script>
 <script src="canvas-storyboard-motion.js?v=1097"></script>
 <script>
 (()=>{'use strict';
-const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1100';
+const API='https://nava-music-api.honrrpower.workers.dev/navi-chat',DESIGN_BUILD='1097';
 const promptEl=document.getElementById('prompt'),canvas=document.getElementById('art'),ctx=canvas.getContext('2d'),status=document.getElementById('status'),contract=document.getElementById('contract'),design=document.getElementById('design'),download=document.getElementById('download');
 const TOKEN_KEY='nava_navi_session',EXPIRY_KEY='nava_navi_expiry';
 const makeVideo=document.getElementById('makeCanvasVideo'),makePartsVideo=document.getElementById('makePartsVideo'),videoStatus=document.getElementById('videoStatus'),videoPreview=document.getElementById('canvasVideoPreview'),videoDownload=document.getElementById('downloadCanvasVideo');
@@ -533,8 +533,8 @@ function compactCanvasPlan(plan,maxString=120){
 }
 function characterRendererContract(){
  return [
-  'شخصیت انسانی باید با همان تابع NavaStageHumanRenderer از navi-character-stage.js رسم شود؛ این دقیقاً همان drawStageHuman مورد استفاده در Character & Board است، نه یک آدمک یا رندرر جایگزین. مشخصات هر شخصیت از character در نقشه معنایی به این موتور داده می‌شود. حیوان نیز با موتور گونه‌محور Sandbox رسم می‌شود. هیچ انسان یا حیوانی را در کد مدل رسم نکن؛ drawHumanCharacter، drawHumanFigure و drawAnimalFigure را فراخوانی نکن. آناتومی را دستی نساز و بدن انسان/حیوان را از صفر بازسازی نکن.',
-  'rendererAnchors کادرهای رزرو شده برای موتور تخصصی‌اند. در دکمه «طراحی با NAVI»، تابع placeSceneActor(id) در sandbox همان NavaStageHumanRenderer را برای ساخت شخصیت فراخوانی می‌کند؛ پس برای هر rendererAnchor دقیقاً یک‌بار placeSceneActor(id) اجرا کن و هیچ انسان را در Canvas دستی نکش. کد مدل فقط محیط، اشیاء و ابزارهای واقعی را رسم می‌کند. برای تعامل با ابزار فقط خود ابزار را نزدیک موقعیت دست همان شخصیت رسم کن؛ اندام دوم نساز. هیچ شخصیت ثابتی را در لایه‌های متغیر storyboard دوباره رسم نکن.',
+  'شخصیت انسانی دقیقاً توسط موتور Character & Whiteboard و حیوان توسط موتور گونه‌محور Sandbox رسم می‌شود. هیچ انسان یا حیوانی را در کد مدل رسم نکن؛ drawHumanCharacter، drawHumanFigure و drawAnimalFigure را فراخوانی نکن. آناتومی را دستی نساز و بدن انسان/حیوان را از صفر بازسازی نکن.',
+  'rendererAnchors کادرهای رزرو شده برای موتور تخصصی‌اند. کد مدل فقط محیط، اشیاء و ابزارهای واقعی را رسم می‌کند؛ اگر قرارداد همین درخواست placeSceneActor دارد شخصیت را با آن ترکیب کن، وگرنه هیچ شخصیتی در لایه رسم نکن. برای تعامل با ابزار فقط خود ابزار را نزدیک موقعیت دست همان شخصیت رسم کن؛ اندام دوم نساز. هیچ شخصیت ثابت را در لایه‌های متغیر storyboard دوباره رسم نکن.',
   'حیوان‌ها را در کد مدل رسم نکن؛ تعداد و گونه را Sandbox از نقشه دریافت می‌کند. مشخصات واقعی شخصیت را از نقشه استخراج کن؛ ویژگی‌های چهره و لباس فقط توسط موتور شخصیت اجرا می‌شوند.'
  ].join('\n\n');
 }
