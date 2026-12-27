@@ -76,6 +76,27 @@ test('environment roots discard contradictory support metadata without changing 
  assert.deepEqual(fixed.entities[0].position,plan.entities[0].position);
  assert.equal(plan.entities[0].supportId,'env_city_bg','input plan remains immutable');
 });
+test('motorcycle contact relations are reconciled to the declared support without weakening spatial validation',()=>{
+ const plan={schema:'nava.visual.scene-plan.v1',subject:'motorcycle',action:{actor:'motorcycle',verb:'ride',target:'road'},composition:{viewpoint:'side view',background:'city',lighting:'day'},entities:[
+  {id:'sky',name:'آسمان',kind:'environment',visualDescription:'آسمان شهری',position:{x:0,y:0,width:960,height:540},depth:'background',spatial:{placement:'environment',orientation:'پشت صحنه',reason:'پس‌زمینه'}},
+  {id:'road',name:'جاده',kind:'environment',visualDescription:'آسفالت',position:{x:0,y:380,width:960,height:160},depth:'back',spatial:{placement:'environment',orientation:'افقی',reason:'سطح حرکت'}},
+  {id:'motorcross-1',name:'موتور کراس',kind:'vehicle',vehicleType:'motorcycle',visualDescription:'موتور کراس با دو چرخ و زین',position:{x:280,y:250,width:400,height:170},depth:'front',spatial:{placement:'supported',orientation:'نمای جانبی',reason:'چرخ‌ها روی جاده'},supportId:'road',supportPoint:{x:480,y:410}},
+  {id:'rider-1',name:'موتورسوار',kind:'person',vehicleType:'motorcycle',vehicleId:'motorcross-1',visualDescription:'موتورسوار روی زین',position:{x:400,y:220,width:100,height:180},depth:'front',parts:['head','neck','torso','upper arm','forearm','hand','thigh','leg'],spatial:{placement:'supported',orientation:'روی زین',reason:'سوار موتور است'},supportId:'motorcross-1',supportPoint:{x:450,y:350}}
+ ],relations:[
+  {subject:'motorcross-1',relation:'on',object:'road'},
+  {subject:'motorcross-1',relation:'attached_to',object:'rider-1'},
+  {subject:'rider-1',relation:'on',object:'motorcross-1'},
+  {subject:'motorcross-1',relation:'near',object:'sky'}
+ ]};
+ const fixed=planner.repairVehicleSupportContacts(plan);
+ assert.equal(fixed.entities[2].supportId,'road');
+ assert.deepEqual(fixed.relations.map(r=>r.relation),['on','on','near']);
+ assert.equal(fixed.relations[0].object,'road');
+ assert.equal(fixed.relations[1].object,'motorcross-1');
+ assert.equal(fixed.relations[2].object,'sky');
+ assert.doesNotThrow(()=>window.NavaCanvasCompositionBrain.validateSpatialPlan(fixed));
+ assert.equal(plan.relations.length,4,'input plan remains immutable');
+});
 test('vehicle contact points are clamped to the shared object bounds without moving either object',()=>{
  const plan={entities:[
   {id:'env_city_bg',position:{x:0,y:0,width:960,height:540},spatial:{placement:'environment'}},
