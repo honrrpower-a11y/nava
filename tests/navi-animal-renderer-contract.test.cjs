@@ -80,7 +80,7 @@ test('humans use shared stage presets and validated distinct per-actor appearanc
 });
 test('animal renderer is loaded before sandbox; still analysis receives raw user prompt and overlay uses only overlay entities',()=>{
   const animal=html.indexOf('<script src="canvas-animal-figure.js"></script>');
-  const sandbox=html.indexOf('canvas-code-sandbox.js?v=1100');
+  const sandbox=html.indexOf('<script src="canvas-code-sandbox.js"></script>');
   assert.ok(animal>=0 && sandbox>animal);
   assert.match(html,/requestNaviAnalysis\(prompt,session,correction,rawPrompt\)/);
   assert.match(html,/animalEntities:animalRenderSpecs\(plan\)/);
