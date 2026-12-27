@@ -107,7 +107,25 @@ if((source.match(/\bdrawScene\s*\(/g)||[]).length<2||!/function\s+drawScene\s*\(
 // NAVI draws the complete vehicle geometry; the local stage renderer draws only the rider.
 if(/function\s+draw(?:Human|Cyclist|Driver|Rider|Person)\s*\(/i.test(source))throw new Error('شخصیت نباید در کد Canvas دوباره رسم شود؛ رندرر تخصصی Character & Board شخصیت را فقط یک‌بار رسم می‌کند.');
 
-if(plan&&typeof window!=='undefined'&&window.NavaVehicleScenePlanner){for(const item of window.NavaVehicleScenePlanner.renderContract(plan)){const fn=item.functionName;const def=new RegExp('function\\s+'+fn+'\\s*\\(');const calls=new RegExp('\\b'+fn+'\\s*\\(','g');if(!def.test(source)||(source.match(calls)||[]).length<2)throw new Error('جزء صحنه «'+item.name+'» در کد نهایی رسم نشده است؛ تابع '+fn+' باید تعریف و فراخوانی شود.');}}
+if(plan&&typeof window!=='undefined'&&window.NavaVehicleScenePlanner){
+ for(const item of window.NavaVehicleScenePlanner.renderContract(plan)){
+  const fn=item.functionName,def=new RegExp('function\\s+'+fn+'\\s*\\('),calls=new RegExp('\\b'+fn+'\\s*\\(','g');
+  if(!def.test(source)||(source.match(calls)||[]).length<2)throw new Error('جزء صحنه «'+item.name+'» در کد نهایی رسم نشده است؛ تابع '+fn+' باید تعریف و فراخوانی شود.');
+  const start=source.search(def),next=source.slice(start+fn.length+10).search(/function\\s+[A-Za-z_$][\\w$]*\\s*\\(/),body=source.slice(start,next<0?source.length:start+fn.length+10+next);
+  const primitives=(body.match(/\\bctx\\s*\\.\\s*(?:beginPath|moveTo|lineTo|bezierCurveTo|quadraticCurveTo|arc|ellipse|rect|roundRect|fill|stroke|fillRect|strokeRect|setLineDash)\\s*\\(/g)||[]).length;
+  const arcs=(body.match(/\\bctx\\s*\\.\\s*(?:arc|ellipse)\\s*\\(/g)||[]).length;
+  const wheelCalls=(body.match(/\\b(?:wheel|drawWheel)\\s*\\(/g)||[]).length;
+  if(item.vehicleType){
+   const minimum=item.vehicleType==='motorcycle'?13:item.vehicleType==='bicycle'?11:10;
+   if(primitives+wheelCalls<minimum)throw new Error('طراحی وسیله «'+item.name+'» بیش از حد ساده است؛ بدنه، چرخ‌ها و اجزای مکانیکی باید با جزئیات Canvas رسم شوند.');
+   if((item.vehicleType==='motorcycle'||item.vehicleType==='bicycle')&&arcs+wheelCalls<2)throw new Error('وسیله «'+item.name+'» باید دو چرخ مستقل و قابل تشخیص داشته باشد.');
+  }
+  if(/جاده|خیابان|بزرگراه|road|street|highway/i.test(String(item.name||'')+' '+String(item.kind||''))){
+   const lines=(body.match(/\\bctx\\s*\\.\\s*lineTo\\s*\\(/g)||[]).length,moves=(body.match(/\\bctx\\s*\\.\\s*moveTo\\s*\\(/g)||[]).length;
+   if(primitives<12||lines<4||moves<2)throw new Error('طراحی جاده «'+item.name+'» قابل تشخیص نیست؛ سطح، لبه‌ها، خط‌کشی و پرسپکتیو باید واقعاً رسم شوند.');
+  }
+ }
+}
 return source;
 }
 function validateNaviBikeSceneCode(code){return validateNaviVehicleSceneCode(code,['bicycle']);}
