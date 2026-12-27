@@ -121,6 +121,12 @@
   if(checks.some(x=>!x.ok))throw new Error('هندسه اتصال سوار معتبر نیست: '+checks.flatMap(x=>x.issues).join('؛ '));
   return result;
  }
+ function renderContract(plan){
+  return (plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>!isPerson(e)).map(e=>({
+   id:e.id,name:e.name,kind:e.kind,vehicleType:vehicleFor(e),depth:e.depth,
+   functionName:'drawEntity_'+String(e.id||'entity').replace(/[^a-zA-Z0-9_$]/g,'_').replace(/^[0-9]/,'_ function appendMarker(code,actorList){')
+  }));
+ }
  function appendMarker(code,actorList){
   const clean=String(code||'').replace(/\/\*NAVA_VEHICLE_CHARACTER_V1:[\s\S]*?\*\//g,'').trim();
   return clean+'\n/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:actorList})+'*/';
@@ -128,7 +134,7 @@
  function compact(plan){
   return {subject:plan.subject,action:plan.action,composition:plan.composition,
    entities:plan.entities.map(e=>({id:e.id,name:e.name,kind:e.kind,vehicleType:vehicleFor(e),vehicleId:e.vehicleId,position:e.position,depth:e.depth,visualDescription:String(e.visualDescription||'').slice(0,160),parts:Array.isArray(e.parts)?e.parts.slice(0,12):undefined,spatial:e.spatial,supportId:e.supportId,supportPoint:e.supportPoint,character:e.character,seatAnchor:e.seatAnchor,cabinClip:e.cabinClip,storyRideRig:e.storyRideRig})),
-   relations:plan.relations.slice(0,24)
+   relations:plan.relations.slice(0,24),renderContract:renderContract(plan)
   };
  }
  function buildPrompt(request,types,correction=''){
@@ -145,5 +151,5 @@
    correction?'بازبینی قبلی این ایرادها را پیدا کرد؛ نقشه کامل را اصلاح کن: '+String(correction).slice(0,900):''
   ].filter(Boolean).join('\n\n');
  }
- root.NavaVehicleScenePlanner=Object.freeze({version:'1.0.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,appendMarker,compact,buildPrompt});
+ root.NavaVehicleScenePlanner=Object.freeze({version:'1.0.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,appendMarker,compact,renderContract,buildPrompt});
 })(window);
