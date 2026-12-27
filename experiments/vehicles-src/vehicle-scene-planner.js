@@ -44,6 +44,25 @@
   return null;
  }
  function isPerson(e){return !!(e?.character&&TYPES.includes(e.character.vehicleType))||/person|human|rider|driver|انسان|شخص|راننده|سوار/i.test(String(e?.kind||''));}
+ function repairVehicleSupportContacts(plan){
+  const entities=Array.isArray(plan?.entities)?plan.entities:[],byId=new Map(entities.map(e=>[e.id,e]));
+  const linked=new Set(['supported','held','attached','contained']);
+  return {...plan,entities:entities.map(entity=>{
+   if(!linked.has(entity.spatial?.placement))return entity;
+   const support=byId.get(entity.supportId||entity.spatial?.supportId);
+   const a=entity.position,b=support?.position;
+   if(!support||!a||!b||![a.x,a.y,a.width,a.height,b.x,b.y,b.width,b.height].every(Number.isFinite))return entity;
+   const left=Math.max(a.x,b.x),right=Math.min(a.x+a.width,b.x+b.width);
+   const top=Math.max(a.y,b.y),bottom=Math.min(a.y+a.height,b.y+b.height);
+   if(right<left||bottom<top)return entity;
+   const point=entity.supportPoint||entity.spatial?.supportPoint;
+   const x=Number.isFinite(point?.x)?point.x:(left+right)/2;
+   const y=Number.isFinite(point?.y)?point.y:(top+bottom)/2;
+   if(x>=left-2&&x<=right+2&&y>=top-2&&y<=bottom+2)return entity;
+   // Correct only the contact coordinate; never move either object or invent a support.
+   return {...entity,supportPoint:{x:clamp(x,left,right,(left+right)/2),y:clamp(y,top,bottom,(top+bottom)/2)}};
+  })};
+ }
  function validate(input,request,requestedTypes){
   const brain=root.NavaCanvasCompositionBrain;
   if(!brain)throw new Error('موتور ارزیابی ترکیب‌بندی بارگذاری نشده است.');
@@ -59,7 +78,7 @@
    if(!['background','back','middle','front'].includes(e.depth))throw new Error('عمق جزء «'+e.name+'» مشخص نیست.');
    if(!e.spatial||typeof e.spatial.placement!=='string'||!e.spatial.orientation||!e.spatial.reason)throw new Error('رابطه فضایی جزء «'+e.name+'» ناقص است.');
   }
-  const normalized=brain.normalizeSpatialPlan(input);
+  const normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(input));
   brain.validateSpatialPlan(normalized);
   const types=requestedTypes||detectTypes(request);
   const vehicles=normalized.entities.filter(e=>vehicleFor(e));
@@ -151,5 +170,5 @@
    correction?'بازبینی قبلی این ایرادها را پیدا کرد؛ نقشه کامل را اصلاح کن: '+String(correction).slice(0,900):''
   ].filter(Boolean).join('\n\n');
  }
- root.NavaVehicleScenePlanner=Object.freeze({version:'1.0.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,appendMarker,compact,renderContract,buildPrompt});
+ root.NavaVehicleScenePlanner=Object.freeze({version:'1.0.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
 })(window);
