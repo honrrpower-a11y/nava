@@ -73,7 +73,7 @@ async function main(){
    'function drawBicycle(){wheel(350,350);wheel(550,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(350,350);ctx.lineTo(430,300);ctx.lineTo(470,350);ctx.lineTo(350,350);ctx.moveTo(430,300);ctx.lineTo(550,350);ctx.lineTo(470,350);ctx.stroke();ctx.strokeStyle="#111827";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(430,300);ctx.lineTo(425,275);ctx.lineTo(450,270);ctx.stroke();}',
    'function drawScene(){drawEnvironment();drawMotorcycle();drawBicycle();for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}}',
    'drawScene();'
-  ].join("\\n");
+  ].join("\n");
   const combinedPlan={
    schema:'nava.visual.scene-plan.v1',subject:'دوچرخه',action:{actor:'دوچرخه',verb:'حرکت',target:'جاده'},composition:{viewpoint:'side view',background:'جاده شهری',lighting:'day'},
    entities:[
