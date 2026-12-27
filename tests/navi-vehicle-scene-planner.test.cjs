@@ -63,3 +63,14 @@ test('semantic plan creates one stable drawing function per non-human scene enti
  assert.equal(contract.length,3,'human riders are delegated to the shared stage renderer');
  assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road','car-1']);
 });
+
+test('vehicle contact points are clamped to the shared object bounds without moving either object',()=>{
+ const plan={entities:[
+  {id:'env_city_bg',position:{x:0,y:0,width:960,height:540},spatial:{placement:'environment'}},
+  {id:'vehicle_car_01',position:{x:280,y:320,width:400,height:60},spatial:{placement:'supported'},supportId:'env_city_bg',supportPoint:{x:480,y:500}}
+ ]};
+ const fixed=planner.repairVehicleSupportContacts(plan);
+ assert.deepEqual(fixed.entities[1].supportPoint,{x:480,y:380});
+ assert.deepEqual(fixed.entities[1].position,plan.entities[1].position,'vehicle geometry must not be moved');
+ assert.deepEqual(plan.entities[1].supportPoint,{x:480,y:500},'input plan remains immutable');
+});
