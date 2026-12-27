@@ -100,13 +100,14 @@ const status=document.getElementById("naviDesignStatus");
 const result=document.getElementById("naviDesignResult");
 if(!requestField||!designButton||!status||!result)return;
 function naviRequestAsksForBike(request){return /دوچرخه|دوجرخه|bicycle|bike/i.test(String(request||"").replace(/[\s‌ـ]/g,""));}
-function validateNaviVehicleSceneCode(code,types){
+function validateNaviVehicleSceneCode(code,types,plan){
 const source=String(code||''),required=Array.isArray(types)?types:[];
 if((source.match(/\bdrawEnvironment\s*\(/g)||[]).length<2||!/function\s+drawEnvironment\s*\(/.test(source))throw new Error('لایه محیط صحنه رسم نشده است؛ drawEnvironment باید تعریف و فراخوانی شود.');
 if((source.match(/\bdrawScene\s*\(/g)||[]).length<2||!/function\s+drawScene\s*\(/.test(source))throw new Error('تابع اصلی drawScene تعریف یا اجرا نشده است.');
 const names={car:'drawCar',motorcycle:'drawMotorcycle',bicycle:'drawBicycle',scooter:'drawScooter'};
 for(const type of required){const name=names[type];if(!name)throw new Error('نوع وسیله در قرارداد صحنه پشتیبانی نمی‌شود: '+type);const definition=new RegExp('function\\s+'+name+'\\s*\\(');const calls=new RegExp('\\b'+name+'\\s*\\(','g');if(!definition.test(source)||(source.match(calls)||[]).length<2)throw new Error('هندسه وسیله '+type+' کامل نیست؛ تابع '+name+' باید تعریف و از drawScene فراخوانی شود.');}
 if(/function\s+draw(?:Human|Cyclist|Driver|Rider|Person)\s*\(/i.test(source))throw new Error('شخصیت نباید در کد وسیله دوباره رسم شود؛ رندرر تخصصی Character & Board شخصیت را فقط یک‌بار رسم می‌کند.');
+if(plan&&typeof window!=='undefined'&&window.NavaVehicleScenePlanner){for(const item of window.NavaVehicleScenePlanner.renderContract(plan)){const fn=item.functionName;const def=new RegExp('function\\s+'+fn+'\\s*\\(');const calls=new RegExp('\\b'+fn+'\\s*\\(','g');if(!def.test(source)||(source.match(calls)||[]).length<2)throw new Error('جزء صحنه «'+item.name+'» در کد نهایی رسم نشده است؛ تابع '+fn+' باید تعریف و فراخوانی شود.');}}
 return source;
 }
 function validateNaviBikeSceneCode(code){return validateNaviVehicleSceneCode(code,['bicycle']);}
@@ -525,12 +526,14 @@ const analyze=async(prompt,session,correction='')=>{
 };
 const makeCanvasInstruction=(prompt,plan,assessment)=>{
  const compact=window.NavaVehicleScenePlanner.compact(plan);
+ const renderContract=window.NavaVehicleScenePlanner.renderContract(plan);
+ const requiredEntityFunctions=renderContract.map(item=>item.functionName).join('، ');
  const vehicleNames={car:'drawCar',motorcycle:'drawMotorcycle',bicycle:'drawBicycle',scooter:'drawScooter'};
  const functions=types.map(type=>vehicleNames[type]).join('، ');
  const message=[
   'تو طراح و انیماتور حرفه‌ای Canvas 2D هستی. نقشه معنایی تأییدشده را دقیق اجرا کن؛ هیچ وسیله، شخصیت، شیء ضروری یا محیط درخواستی را حذف یا جایگزین نکن.',
   'خروجی فقط JavaScript خام و قابل اجرا باشد؛ نه JSON، نه SVG و نه توضیح. بوم ۹۶۰×۵۴۰ و نسبت ۱۶:۹ است. تمام اجزای اصلی از فریم اول کامل، واضح و داخل قاب باشند.',
-  'تابع drawEnvironment() را برای محیط واقعی و چندلایه بساز. برای هر وسیله درخواستی دقیقاً یک تابع مستقل بساز: '+functions+'. تابع drawScene() باید ابتدا محیط و سپس همه وسایل را به ترتیب عمق فراخوانی کند و در انتها drawScene() را اجرا کن.',
+  'تابع drawEnvironment() را برای محیط واقعی و چندلایه بساز. برای هر وسیله درخواستی دقیقاً یک تابع مستقل بساز: '+functions+'. برای تک‌تک entityهای غیرانسان این توابع اجباری را دقیقاً با همین نام تعریف کن: '+requiredEntityFunctions+'. drawEnvironment باید تمام توابع entityهای محیطی را فراخوانی کند؛ تابع وسیله متناظر باید تابع entity همان وسیله را فراخوانی کند؛ drawScene ابتدا محیط و سپس همه وسایل را به ترتیب عمق اجرا کند و در انتها drawScene() را فراخوانی کن.',
   'مهم: هیچ انسان، راننده، دوچرخه‌سوار، موتورسوار، دست، پا، سر یا چهره‌ای را در کد رسم نکن. شخصیت‌ها فقط توسط رندرر تخصصی NavaStageHumanRenderer و از شناسنامه نقشه رسم می‌شوند؛ رسم دوباره شخصیت ممنوع است. در کد فقط محیط و هندسه وسیله را بساز.',
   'مختصات، اندازه، عمق، زاویه دوربین و روابط را از نقشه دقیقاً رعایت کن. خودرو باید کاپوت، صندوق، کابین، ستون‌ها، شیشه‌ها، سپر، چراغ، دو چرخ و گلگیر متصل داشته باشد؛ موتور باید باک، زین، فرمان، دو چرخ، دوشاخه و چراغ داشته باشد؛ دوچرخه باید قاب مثلثی، دو چرخ، زین، فرمان، طبق و پدال داشته باشد؛ اسکوتر باید عرشه، دو چرخ، ستون فرمان و دسته داشته باشد. همه چرخ‌ها روی سطح تماس خود باشند.',
   'هندسه وسیله و نقطه تماس شخصیت با آن در تمام فریم‌ها ثابت بمانند؛ بدنه وسیله نقلیه و محل صندلی/زین باید در مختصات ثابت بمانند. بدنه ماشین را جابه‌جا نکن. فقط چرخ‌ها، اجزای متحرک و محیط متناسب با سرعت حرکت کنند. هیچ وسیله یا قطعه‌ای شناور نباشد.',
@@ -554,7 +557,7 @@ const resultValue=await window.NavaCanvasDesignPipeline.createStill({
  compose:(prompt,plan)=>postNavi(makeCanvasInstruction(prompt,plan,latestAssessment),true),
  validate:(rawCode,plan)=>{
   const code=validateNaviCanvasCode(extractNaviCanvasCode(rawCode));
-  validateNaviVehicleSceneCode(code,types);
+  validateNaviVehicleSceneCode(code,types,plan);
   const actors=window.NavaVehicleScenePlanner.actors(plan,types);
   preparedCode=window.NavaVehicleScenePlanner.appendMarker(code,actors);
   const parsed=extractNaviVehicleCharacters(preparedCode);
