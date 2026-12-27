@@ -32,7 +32,7 @@ test('NAVI recognizes bicycle requests and validates vehicle-only drawing separa
  const validate=new Function(source.slice(end,validationEnd)+';return validateNaviVehicleSceneCode;')();
  const valid='function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawBicycle(){ctx.beginPath();ctx.arc(10,10,5,0,Math.PI*2);ctx.stroke();}function drawScene(){drawEnvironment();drawBicycle();}drawScene();';
  assert.equal(validate(valid,['bicycle']),valid);
- assert.throws(()=>validate('function drawRoad(){ctx.fillRect(0,0,width,height);}drawRoad();',['bicycle']),/drawBicycle/);
+ assert.throws(()=>validate('function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawScene(){drawEnvironment();}drawScene();',['bicycle']),/drawBicycle/);
  assert.throws(()=>validate(valid+'function drawCyclist(){ctx.fillRect(1,1,2,2);}', ['bicycle']),/شخصیت نباید/);
  assert.ok(source.includes('validateNaviVehicleSceneCode(code,types)'));
 });
