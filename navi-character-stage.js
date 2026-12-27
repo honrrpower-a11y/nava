@@ -193,6 +193,10 @@
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
    const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
+   // Shift the center of mass over the supporting foot during locomotion.
+   // Standing characters get only a restrained breathing-level balance sway.
+   const balanceShift=vehicleRide||seated?0:(moving?Math.sin(phase)*3.2*w:(a.pose==='stand'?Math.sin(t*1.7+a.phase)*1.15*w:0));
+   const supportCompression=moving?Math.max(0,Math.sin(phase+Math.PI/2))*1.8*h:0;
    const fromSeated=Number.isFinite(a.poseTransitionStarted)&&Math.max(0,t-a.poseTransitionStarted)<.62&&(a.poseFromTransition==='sit'||a.poseFromTransition==='ride'||a.poseFromTransition==='drive')&&!(a.poseFromTransition==='ride'&&a.vehicleType==='scooter');
    const transitionAge=Number.isFinite(a.poseTransitionStarted)?Math.max(0,t-a.poseTransitionStarted):1;
    const transitionLinear=Math.max(0,Math.min(1,transitionAge/.62)),transitionEase=transitionLinear*transitionLinear*(3-2*transitionLinear);
@@ -213,20 +217,25 @@
     return;
    }
    const seatHipOffset=(a.seat==='ground'?12:32)*h;
-   const hip=floor-leg*(1-sitBlend)-seatHipOffset*sitBlend-bob*(1-sitBlend*.35), shoulder=hip-torso, headY=shoulder-head-8;
+   const hip=floor-leg*(1-sitBlend)-seatHipOffset*sitBlend-bob*(1-sitBlend*.35)+supportCompression*(1-sitBlend), shoulder=hip-torso, headY=shoulder-head-8;
    const profile=a.profile==='left'||a.profile==='right',dir=a.profile==='left'?-1:1;
    const storyRideLegs=!!(storyRideRig&&a.pose==='ride'&&profile&&['motorcycle','bicycle'].includes(storyRideRig.type));
    // A profile character must read as side-on through the torso and shoulders too,
    // not merely show a profile face on a front-facing body.
-   const torsoWidth=profile?body*.68:body,torsoCenter=x+(profile?dir*body*.10:0),shoulderOffset=profile?torsoWidth*.18:body*.42;
+   const torsoWidth=profile?body*.68:body,torsoCenter=x+balanceShift+(profile?dir*body*.10:0),shoulderOffset=profile?torsoWidth*.18:body*.42;
    if(!suppressShadow){ctx.fillStyle='rgba(15,23,42,.2)';ctx.beginPath();ctx.ellipse(x+(sitBlend>.5&&profile?dir*14*h*sitBlend:0),floor+2,(29+13*sitBlend)*w,7,0,0,Math.PI*2);ctx.fill();}
    // Legs with articulated knees and shoes.
    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=a.pantsColor||'#263449';ctx.lineWidth=12*w;
    for(const side of [-1,1]){
     const p=phase+(side===-1?0:Math.PI), sw=moving?Math.sin(p)*(a.pose==='run'?22:14):0, lift=moving?Math.max(0,Math.cos(p))*(a.pose==='run'?15:8):0;
-    const hx=profile?x+dir*side*3*w:x+side*7*w;
+    const hx=(profile?x+dir*side*3*w:x+side*7*w)+balanceShift*.72;
     let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=hx-sw*.55,footY=floor-4-lift;
     const standKneeX=kneeX,standKneeY=kneeY,standFootX=footX,standFootY=footY;
+    if(moving){
+     // The stance knee absorbs impact while the opposite leg recovers.
+     const stance=Math.max(0,Math.sin(p+Math.PI/2));
+     kneeY+=stance*2.2*h;
+    }
     if(seatGeometry){
      if(storyRideLegs){
       const unit=Number(storyRideRig.unitScale)||1,groundY=storyRideRig.y+storyRideRig.h*.98;
@@ -320,9 +329,9 @@
      const sx=torsoCenter+side*shoulderOffset,sy=shoulder+12*w;
      const armPhase=phase+(side===-1?Math.PI:0);
      const armSwing=moving?Math.sin(armPhase)*12*w:0;
-     const elbowX=profile?x+dir*side*body*.22:x+side*body*.48+armSwing*.42;
+     const elbowX=profile?x+balanceShift+dir*side*body*.22:x+balanceShift+side*body*.48+armSwing*.42;
      const elbowY=shoulder+34*w+(moving?Math.max(0,Math.cos(armPhase))*3*w:0);
-     const wristX=profile?x+dir*side*body*.34:x+side*body*.58+armSwing;
+     const wristX=profile?x+balanceShift+dir*side*body*.34:x+balanceShift+side*body*.58+armSwing;
      const wristY=shoulder+48*w+(moving?Math.sin(armPhase+Math.PI/2)*5*w:0);
      ctx.strokeStyle=a.shirtColor||a.shirt||'#287b72';ctx.lineWidth=12*w;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(elbowX,elbowY);ctx.stroke();
      ctx.strokeStyle=a.skinColor||a.skin||'#e8b99a';ctx.lineWidth=8*w;ctx.beginPath();ctx.moveTo(elbowX,elbowY);ctx.lineTo(wristX,wristY);ctx.stroke();
