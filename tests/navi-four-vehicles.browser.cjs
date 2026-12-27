@@ -139,6 +139,7 @@ async function main(){
   assert.notEqual(combinedPlan.entities.find(e=>e.id==='moto-1').position.x,combinedPlan.entities.find(e=>e.id==='bike-1').position.x,'combined vehicles must receive separate positions');
   assert.ok(planMessage.includes('هر دو دست روی فرمان'),'the rider pose must connect to the handlebars');
   assert.ok(sentMessage.includes('for محدود با حداکثر ۴۰ تکرار'),'compact request must preserve bounded-loop safety rules');
+  assert.ok(sentMessage.includes('تمام تعریف‌های function باید فقط در سطح اصلی کد'),'Canvas generation must explicitly require top-level function declarations');
   assert.ok(sentMessage.length<11000,'every first NAVI request must remain safely below the service 12,000-character ceiling');
   assert.ok(!sentMessage.includes('function drawMoto('),'large copied renderer source must not inflate the request');
   assert.ok(!planMessage.includes('unsafe-eval')&&!sentMessage.includes('unsafe-eval'));
