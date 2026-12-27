@@ -71,7 +71,7 @@ async function main(){
    'function drawCyclist(){ctx.fillStyle="#2563eb";ctx.fillRect(400,220,24,80);}',
    'drawBicycle();drawCyclist();',
    'for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}',
-    '/*NAVA_VEHICLE_CHARACTER_V1:{"actors":[{"vehicleType":"bicycle","x":450,"y":430,"scale":0.85,"height":1,"weight":1,"profile":"right","gender":"female","age":"adult","faceShape":"oval","noseStyle":"small","browStyle":"arched","mouthStyle":"normal","mood":"focused","eyeStyle":"normal","hairStyle":"long","skinColor":"#f1c7a5","hairColor":"#38251f","shirtColor":"#00ff00","pantsColor":"#263449","glasses":false,"hat":false,"facialHair":"none","armTargets":{"left":{"x":480,"y":340},"right":{"x":500,"y":340}},"storyRideRig":{"type":"bicycle","x":400,"y":320,"w":100,"h":102,"unitScale":1,"floorY":390}}]}*/'
+    '/*NAVA_VEHICLE_CHARACTER_V1:{"actors":[{"vehicleType":"bicycle","x":450,"y":390,"scale":0.64,"seatAnchor":{"x":450,"floorY":390,"scale":0.64},"height":1,"weight":1,"profile":"right","gender":"female","age":"adult","faceShape":"oval","noseStyle":"small","browStyle":"arched","mouthStyle":"normal","mood":"focused","eyeStyle":"normal","hairStyle":"long","skinColor":"#f1c7a5","hairColor":"#38251f","shirtColor":"#00ff00","pantsColor":"#263449","glasses":false,"hat":false,"facialHair":"none","armTargets":{"left":{"x":480,"y":340},"right":{"x":500,"y":340}},"storyRideRig":{"type":"bicycle","x":400,"y":320,"w":100,"h":102,"unitScale":0.72,"floorY":390}}]}*/'
   ].join("\n");
   await evaluate(`(()=>{localStorage.setItem('nava_navi_session','vehicle-fixture-token');localStorage.setItem('nava_navi_expiry',String(Date.now()+3600000));window.vehicleRequests=[];window.vehicleFixtureReplies=['ctx.unknownMethod();',${JSON.stringify("کد نهایی NAVI:\n\x60\x60\x60canvas 2d\n"+advancedFixture+"\n\x60\x60\x60")}];const nativeFetch=window.fetch.bind(window);window.fetch=async(url,options)=>{if(String(url).includes('/navi-chat')){const body=JSON.parse(options.body);window.vehicleRequests.push({url:String(url),body,authorization:options.headers?.Authorization||''});const reply=window.vehicleFixtureReplies?.length?window.vehicleFixtureReplies.shift():window.vehicleFixtureReply;return {ok:true,status:200,json:async()=>({success:true,reply})};}return nativeFetch(url,options);};})()`);
   await evaluate(`(()=>{document.querySelector('#naviDesignRequest').value='یک موتورسیکلت و دوچرخه آزمایشی با بدنه آبی و قطعات قرمز';document.querySelector('#designWithNaviBtn').click();return true;})()`);
@@ -90,6 +90,17 @@ async function main(){
   const sentMessage=first.requests[0].body.message;
   assert.ok(sentMessage.includes('فقط JavaScript خام Canvas'),'compact request must preserve the Canvas-only output contract');
   assert.ok(sentMessage.includes('NAVA_VEHICLE_CHARACTER_V1'),'NAVI must return structured character data');
+  assert.ok(sentMessage.includes('seatAnchor')&&sentMessage.includes('floorY'),'NAVI must anchor rider hips to the physical seat');
+  assert.ok(sentMessage.includes('cabinClip'),'car drivers must be constrained to the cabin opening');
+  assert.ok(sentMessage.includes('unitScale'),'ride rig scale must match the vehicle dimensions');
+  const riderRenderer=await fs.readFile(path.join(root,'experiments/vehicles-src/part1.txt'),'utf8');
+  assert.ok(riderRenderer.includes("actor.vehicleType==='car'")&&riderRenderer.includes('ctx.clip()'),'car driver rendering must be clipped to the cabin');
+  assert.ok(riderRenderer.includes('actor.character.cabinClip'),'cabin clipping must use validated actor geometry');
+  const characterParser=await fs.readFile(path.join(root,'experiments/vehicles-src/part0.txt'),'utf8');
+  assert.ok(characterParser.includes('seat.x??item.x')&&characterParser.includes('seat.floorY??seat.y??item.y'),'actor position must come from the seat anchor');
+  assert.ok(characterParser.includes('max:.78,fallback:.66'),'motorcycle rider scale must be bounded');
+  assert.ok(characterParser.includes('max:.76,fallback:.64'),'bicycle rider scale must be bounded');
+
   assert.ok(sentMessage.includes('رندرر رسمی شخصیت‌های NAVI'),'rider drawing must remain delegated to the official renderer');
   assert.ok(sentMessage.includes('دوچرخه‌سوار کامل')&&sentMessage.includes('موتورسوار کامل'),'both riders must be required in combined requests');
   assert.ok(sentMessage.includes('سمت چپ')&&sentMessage.includes('سمت راست'),'combined vehicles must receive separate positions');
