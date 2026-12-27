@@ -91,7 +91,7 @@ test('incomplete model-authored rider anchors are ignored and rebuilt from vehic
  const plan=carPlan();
  const bike={...plan.entities[2],id:'bike-geometry',name:'دوچرخه',vehicleType:'bicycle',position:{x:300,y:280,width:300,height:170},spatial:{placement:'supported',orientation:'side',reason:'روی جاده'},supportId:'road',supportPoint:{x:450,y:445}};
  const rider={...plan.entities[3],id:'rider-geometry',name:'دوچرخه‌سوار',vehicleType:'bicycle',vehicleId:'bike-geometry',character:{...plan.entities[3].character,vehicleType:'bicycle'},storyRideRig:{type:'bicycle',seatAnchor:{x:1,y:1}},position:{x:400,y:290,width:60,height:130},spatial:{placement:'supported',orientation:'روی زین',reason:'روی زین و پدال'},supportId:'bike-geometry',supportPoint:{x:450,y:410}};
- const planWithBike={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-geometry',relation:'on',object:'road'},{subject:'rider-geometry',relation:'on',object:'bike-geometry'},{subject:'road',relation:'in_front_of',object:'cityscape'}]};
+ const planWithBike={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider,plan.entities[4]],relations:[{subject:'bike-geometry',relation:'on',object:'road'},{subject:'rider-geometry',relation:'on',object:'bike-geometry'},{subject:'road',relation:'in_front_of',object:'cityscape'}]};
  const valid=planner.validate(planWithBike,'دوچرخه سواری در شهر',['bicycle']);
  const actor=planner.actors(valid,['bicycle'])[0];
  assert.equal(actor.vehicleId,'bike-geometry');
