@@ -117,15 +117,25 @@ function extractNaviCanvasCode(reply){
 if(typeof reply!=="string")throw new Error("پاسخ NAVI متن کد Canvas نبود.");
 let source=reply.replace(/^\uFEFF/,"").trim();
 const unwrapJson=value=>{
-try{
-const parsed=JSON.parse(value);
-if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
-const code=parsed.code||parsed.canvasCode||parsed.javascript||parsed.js;
-if(typeof code==="string"&&/(?:\bctx\s*\.|\bfunction\s+[A-Za-z_$]|\b(?:const|let|var)\s+[A-Za-z_$])/.test(code))return code.trim();
+const hasCode=text=>typeof text==="string"&&/(?:\bctx\s*\.|\bfunction\s+[A-Za-z_$]|\b(?:const|let|var)\s+[A-Za-z_$])/.test(text);
+const collect=(item,depth)=>{
+if(depth>5||item==null)return "";
+if(typeof item==="string"){
+const candidate=item.replace(/^\uFEFF/,"").trim();
+if(hasCode(candidate))return candidate;
+try{const parsed=JSON.parse(candidate);if(parsed!==item)return collect(parsed,depth+1);}catch(_){}
+return "";
 }
-}catch(_){}
-return value;
+if(Array.isArray(item)){for(const entry of item){const found=collect(entry,depth+1);if(found)return found;}return "";}
+if(typeof item==="object"){
+const preferred=["code","canvasCode","javascript","js","output_text","text","content","reply","result","message","choices","output","parts"];
+for(const key of preferred)if(Object.prototype.hasOwnProperty.call(item,key)){const found=collect(item[key],depth+1);if(found)return found;}
+}
+return "";
 };
+try{const parsed=JSON.parse(value);const found=collect(parsed,0);if(found)return found;}catch(_){}
+return value;
+}
 source=unwrapJson(source);
 const blocks=[...source.matchAll(/\x60{3}([^\r\n]*)\r?\n([\s\S]*?)(?:\r?\n\x60{3}|$)/g)];
 if(blocks.length){
@@ -202,7 +212,7 @@ const flags=source.slice(j+1,k);if(/[^imsu]/.test(flags)||new Set(flags).size!==
 tokens.push({type:"regex",value:source.slice(i,k)});i=k;continue;
 }
 if(ch.charCodeAt(0)===96)throw new Error("رشته قالبی در کد طراحی مجاز نیست.");
-if(ch==="'"||ch==='"'){const quote=ch;let value="";i++;let closed=false;while(i<source.length){const c=source[i++];if(c===quote){closed=true;break;}if(c==="\\"){if(i>=source.length)break;const escaped=source[i++];value+=escaped==="n"?"\n":escaped==="t"?"\t":escaped;}else value+=c;}if(!closed)throw new Error("رشته متنی کد بسته نشده است.");tokens.push({type:"string",value});continue;}
+if(ch==="'"||ch==='"'){const quote=ch,stringStart=i;let value="";i++;let closed=false;while(i<source.length){const c=source[i++];if(c===quote){closed=true;break;}if(c==="\r"||c==="\n")throw new Error("رشته متنی کد نباید از خط عبور کند؛ موقعیت "+(i-1)+"؛ رشته را در همان خط ببند.");if(c==="\\"){if(i>=source.length)break;const escaped=source[i++];if(escaped==="\r"||escaped==="\n")throw new Error("ادامه‌خط داخل رشته مجاز نیست؛ موقعیت "+(i-1));value+=escaped==="n"?"\n":escaped==="t"?"\t":escaped==="r"?"\r":escaped;}else value+=c;}if(!closed)throw new Error("رشته متنی کد بسته نشده است؛ شروع رشته در موقعیت "+stringStart+"؛ بخش کد: "+source.slice(Math.max(0,stringStart-24),Math.min(source.length,stringStart+72)));tokens.push({type:"string",value});continue;}
 if(/[A-Za-z_$]/.test(ch)){let j=i+1;while(j<source.length&&/[A-Za-z0-9_$]/.test(source[j]))j++;tokens.push({type:"id",value:source.slice(i,j)});i=j;continue;}
 if(/[0-9]/.test(ch)||(ch==="."&&/[0-9]/.test(source[i+1]||""))){const m=source.slice(i).match(/^(?:0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/);if(!m)throw new Error("عدد نامعتبر در کد طراحی.");tokens.push({type:"number",value:m[0]});i+=m[0].length;continue;}
 const op=["===","!==",">>>","**=","||=","&&=","??=","=>","++","--","+=","-=","*=","/=","%=","<=",">=","==","!=","&&","||","??","**","<<",">>"].find(x=>source.startsWith(x,i));
@@ -290,7 +300,7 @@ for(let k=i+1;k<j-1;k++){if(tokens[k].type==="string"||values[k]==="."||values[k
 }
 // Accept common increment syntax while retaining a strict fixed iteration budget.
 const loops=[];
-for(let i=0;i<tokens.length;i++)if(values[i]==="for"){
+for(let i=0;i<tokens.length;i++)if(tokens[i].type==="id"&&values[i]==="for"){
 const counter=tokens[i+3]?.value,initOk=values[i+1]==="("&&["let","var"].includes(values[i+2])&&tokens[i+3]?.type==="id"&&values[i+4]==="="&&tokens[i+5]?.type==="number"&&values[i+6]===";"&&values[i+7]===counter&&["<","<="].includes(values[i+8])&&tokens[i+9]?.type==="number"&&values[i+10]===";";
 if(!initOk)throw new Error("حلقه باید شمارنده مشخص، شروع عددی ثابت و حد عددی ثابت داشته باشد.");
 const start=Number(values[i+5]),limit=Number(values[i+9]),inclusive=values[i+8]==="<=",stepStart=i+11;
@@ -405,6 +415,8 @@ const message=[
 "قانون ویژه طراحی خودرو (بسیار مهم): خودرو باید فوراً مثل یک اتومبیل واقعی شناخته شود، نه دیگ، کاسه، گلدان، سطل وارونه یا بدنه قایقی. نمای سه‌ربع از جلو یا نمای جانبی طبیعی انتخاب کن. تناسب کلی طول به ارتفاع حدود ۲ تا ۲٫۴ به ۱ باشد؛ بدنه پایین و کشیده باشد و روی دو محور چرخ قرار بگیرد. نیمه پایین خودرو شامل شاسی و بدنه جانبی نسبتاً افقی با خط کمربندی مشخص، رکاب، سپر جلو و عقب و گلگیرهای یکپارچه است؛ نیمه بالایی فقط کابین باشد: سقف نسبتاً صاف و کوتاه، ستون‌های A/B/C قابل تشخیص، شیشه جلوی شیب‌دار، شیشه جانبی و شیشه عقب جدا از بدنه. کاپوت جلو باید سطحی کشیده و متمایز بین چراغ و شیشه جلو داشته باشد؛ صندوق عقب نیز پشت کابین قابل تشخیص باشد. سقف را گنبدی و بدنه را کاسه‌ای یا نیم‌دایره نکن؛ یک منحنی پیوسته شبیه قابلمه نساز. چرخ‌ها دو دایره مستقل با لاستیک ضخیم و رینگ داخلی باشند؛ مرکز هر چرخ دقیقاً روی محور چرخ قرار گیرد و بخشی از لاستیک داخل قوس گلگیر پنهان شود، نه اینکه مثل چهار پایه زیر دیگ آویزان باشد. فاصله دو محور در حدود ۵۵ تا ۶۵ درصد طول خودرو باشد و قطر چرخ حدود ۱۸ تا ۲۲ درصد طول خودرو. در نمای سه‌ربع، چرخ نزدیک بزرگ‌تر از چرخ دور باشد و پرسپکتیو بدنه، شیشه‌ها و چراغ‌ها هماهنگ شود. جلوپنجره، دو چراغ جلو، سپر و آینه جانبی را جداگانه و در جای واقعی رسم کن. برای طراحی، ابتدا اسکلت تناسبات و نقاط اتصال چرخ‌ها را تعیین کن؛ سپس بدنه پایینی، گلگیرها، کاپوت و صندوق، کابین و ستون‌ها، شیشه‌ها، چراغ‌ها و جزئیات را روی همان مختصات بساز. هر قطعه باید به بدنه متصل باشد و هیچ قطعه‌ای شناور یا تصادفی قرار نگیرد. اگر راننده وجود دارد، او را کوچک و پشت شیشه کابین قرار بده؛ سر و تنه نباید از سقف بیرون بزند و دست‌ها باید به فرمان برسند. قبل از پایان، سیلوئت را از دور بررسی کن: اگر فقط یک کاسه یا دیگ وارونه با دو دایره زیر آن دیده می‌شود، طراحی غلط است و باید از نو با کاپوت، صندوق و کابین تفکیک‌شده ساخته شود.",
 "اگر انسان/حیوان در درخواست یا کنش صحنه لازم است، سر، گردن، تنه، لگن، دست‌ها و پاهای متناسب و قابل تشخیص بساز؛ لباس، مو، چهره و اندام‌ها تفکیک شوند. شخصیت را در مقیاس درست و جای فیزیکی صحیح قرار بده: راننده داخل کابین و پشت شیشه؛ موتورسوار روی زین با دست روی فرمان و پا روی جای پا؛ دوچرخه‌سوار روی زین با پا روی پدال؛ اسب‌سوار روی زین. بدن نباید اجزای کلیدی وسیله یا محیط را بپوشاند.",
 "حرکت از نظر فیزیکی قابل فهم و مستقل باشد: چرخ/زنجیر/ملخ/پارو یا اندام متناسب حرکت کند؛ بدن و سر با حرکت وسیله واکنش طبیعی داشته باشند؛ آب، برگ، دود، ابر یا چراغ فقط در صورت تناسب حرکت کنند. برای حرکت نرم فقط از time و Math.sin/cos و محاسبات عددی استفاده کن. اجزای متصل باید در مختصات هماهنگ بمانند و از هم جدا یا شناور نشوند.",
+"قانون قطعی آسمان: اگر کاربر صریحاً غروب، طلوع، آتش‌سوزی یا آسمان سرخ نخواسته، آسمان روز باید طیف طبیعی آبی روشن تا آبی عمیق باشد و آسمان شب سرمه‌ای/آبی بسیار تیره با ستاره یا ماه متناسب؛ برای آسمان از قرمز، صورتی، ارغوانی یا نارنجی استفاده نکن. رنگ وسیله و لباس نباید رنگ آسمان را تعیین کند. کل ناحیه آسمان را یکدست و پیوسته تا افق بپوشان.",
+"پیش از تحویل، صحنه را از نظر کامل‌بودن بازبینی کن: تمام اشیا، شخصیت‌ها و کنش‌های صریح درخواست باید در اولین فریم حاضر، کامل، قابل‌شناسایی، در مقیاس درست و بدون قطع‌شدن از قاب باشند؛ هیچ عنصر اصلی را با نماد ساده، شکل ناقص یا توضیح متنی جایگزین نکن. اگر بخشی جا افتاده، همان کد را کامل کن و فقط پس از تکمیل پاسخ بده.",
 "نور و رنگ را با درخواست هماهنگ کن؛ روز/شب، سایه تماس، پرسپکتیو، هم‌پوشانی صحیح و عمق را رعایت کن. نوشته تزئینی یا برچسب بی‌درخواست اضافه نکن.",
 "فقط متدهای ctx.beginPath,closePath,moveTo,lineTo,bezierCurveTo,quadraticCurveTo,arc,ellipse,rect,roundRect,fill,stroke,fillRect,strokeRect,clearRect,save,restore,translate,rotate,scale,setTransform,resetTransform,setLineDash,fillText,strokeText,clip,transform,createLinearGradient,createRadialGradient و ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,miterLimit,font,textAlign,textBaseline,shadowColor,shadowBlur,shadowOffsetX,shadowOffsetY,globalCompositeOperation,lineDashOffset مجازند. گرادیان فقط با addColorStop روی خروجی گرادیان مجاز است. از Math.sin,cos,tan,atan2,sqrt,abs,min,max,hypot,pow,round,floor,ceil,PI,E استفاده کن. برای اجزای تکرارشونده مانند چرخ‌ها، پنجره‌ها، تنه و تاج درختان، سنگ‌ها و چراغ‌ها از آرایه مختصات و حلقه for محدود استفاده کن؛ برای چرخ، درخت، ابر و قطعات وسیله تابع کمکی مستقل بساز. برای هر نوع خودرو، تمام هندسه را خودت و مستقل با مسیرهای Canvas طراحی کن؛ هیچ شکل آماده یا تابع اختصاصی خودرو در اختیار نداری. ابتدا نقاط اتصال دو محور، طول کاپوت، محفظه موتور، کابین، صندوق، کف بدنه و قوس گلگیرها را تعیین کن؛ سپس هر قطعه را با مسیرهای جداگانه و مختصات هماهنگ رسم کن. چرخ‌ها، شیشه‌ها، چراغ‌ها، سپرها و راننده باید اجزای مستقل و متناسب باشند. خودرو را به یک فرم عمومی و تکراری تبدیل نکن؛ مدل، زاویه دید و جزئیات را از درخواست کاربر استخراج کن. هر محیط حداقل سه لایه عمق و عناصر شاخص خودش را داشته باشد. حداقل ۳۰ فرمان رسم بنویس؛ کد حداکثر ۴۰۰۰۰ نویسه و ۸۰۰ فراخوانی مستقیم Canvas داشته باشد. برای رنگ‌آمیزی از createLinearGradient/createRadialGradient و addColorStop مجاز استفاده کن.",
 "امنیت: هیچ دسترسی به DOM، window، document، شبکه، ذخیره‌سازی، فایل یا API مرورگر نداشته باش. while، بازگشت تابع، حلقه بدون حد ثابت، دسترسی به ویژگی دلخواه، دسترسی مرورگر و هر دستور خارج از فهرست امن ممنوع است. فقط for محدود، تابع کمکی غیر بازگشتی، شرط، آرایه و اندیس عددی/متغیر مجازند. کد حداکثر ۳۲۰۰۰ نویسه باشد. زمان و رنگ‌های فعلی را در صورت تناسب حفظ کن.",
@@ -474,6 +486,13 @@ let repairError=firstError;
 for(let repairAttempt=1;repairAttempt<=3;repairAttempt++){
 status.textContent="NAVI خطای کد را بررسی و اصلاح می‌کند؛ پیش‌نمایش قبلی حفظ می‌شود.";
 const errorText=String(repairError&&repairError.message||repairError).slice(0,900);
+const repairSpecificity=/حلقه باید شمارنده مشخص/.test(errorText)
+?"اصلاح حلقه: تمام حلقه‌ها را به قالب دقیق for(let i=0;i<8;i++){...} تبدیل کن؛ شروع صفر، حد عددی ثابت حداکثر ۴۰، گام i++ و بدنه داخل آکولاد. کلمه for داخل رشته متنی حلقه محسوب نمی‌شود و نباید کد را به‌خاطر متن رشته تغییر دهی."
+:/رشته متنی کد/.test(errorText)
+?"اصلاح رشته: تمام رشته‌ها را کوتاه، تک‌خطی و با کوتیشن ساده یا دوتایی جفت‌شده بنویس؛ هیچ رشته چندخطی، بک‌اسلش یا متن فارسی خارج از کوتیشن نداشته باش. تعداد رشته‌ها را کم کن و قبل از هر نقطه‌ویرگول، کوتیشن باز را ببند."
+:/فاقد کد اجرایی/.test(errorText)
+?"پاسخ باید JavaScript واقعی باشد؛ با دستور ctx.fillStyle شروع کن، سپس تابع‌های نام‌دار و فرمان‌های Canvas را بنویس. هیچ توضیح فارسی، JSON یا عنوانی ننویس."
+:"کد کامل و قابل اجرا برگردان؛ هیچ بخش صحنه یا شیء درخواستی را حذف نکن.";
 let previousCode=rawReply;
 const makeRepairMessage=sourceText=>{
 let hasRejectedCode=false;
@@ -486,6 +505,7 @@ asksForBike?"الزام صحنه دوچرخه: کد کامل باید function d
 hasRejectedCode?"کد اجرایی قبلی واقعاً در پیام زیر آمده است؛ آن را بررسی و اصلاح کن، نه اینکه حدس بزنی:":"پاسخ قبلی NAVI فقط توضیح متنی بود و هیچ کد اجرایی Canvas نداشت. هیچ کد قبلی برای اصلاح وجود ندارد؛ صحنه را از صفر طراحی کن و مستقیماً کد کامل JavaScript Canvas را تولید کن. پاسخ را با توضیح، عذرخواهی یا تکرار متن خطا شروع نکن.",
 hasRejectedCode?sourceText:"",
 "تلاش اصلاح شماره "+repairAttempt+" از 3. علت دقیق خطا: "+errorText,
+repairSpecificity,
 hasRejectedCode
 ?"کد اجرایی قبلی را با دقت اصلاح کن و نسخه کامل را برگردان؛ تمام بخش‌های سالم صحنه را حفظ کن. متن فارسی فقط داخل رشته کوتیشن‌دار باشد."
 :asksForBike?"اکنون فقط لایه شفاف پیش‌زمینه را از صفر بساز: دوچرخه کامل و دوچرخه‌سوار کامل. پس‌زمینه، آسمان، جاده، زمین، گرادیان یا مستطیل زمینه را رسم نکن؛ پس‌زمینه متحرک را رندر اصلی صفحه می‌سازد. دو تابع مستقل function drawBicycle() و function drawCyclist() تعریف و هر دو را از تابع drawScene() فراخوانی کن. تابع drawBicycle دو چرخ، قاب مثلثی، زین، فرمان، طبق و پدال‌ها را رسم کند؛ drawCyclist سر، تنه، دو دست متصل به فرمان، لگن روی زین و هر دو پا روی پدال‌ها را رسم کند. فقط کد کامل JavaScript را بدون توضیح یا Markdown برگردان؛ drawScene() را در انتها فراخوانی کن. سایه تماس کوچک زیر چرخ‌ها مجاز است." : "اکنون صحنه را از صفر بساز. فقط کد را برگردان و اولین نویسه پاسخ باید c از عبارت ctx.fillStyle باشد؛ هیچ مقدمه، توضیح، عذرخواهی، عنوان یا Markdown ننویس. نخست پس‌زمینه را با ctx.fillRect رسم کن، سپس حداقل ۵ فرمان مستقل Canvas دیگر برای عناصر واقعی صحنه اجرا کن. کد باید تابع drawScene() داشته باشد و در انتها drawScene() را فراخوانی کند.",
