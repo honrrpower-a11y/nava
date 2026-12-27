@@ -15,8 +15,8 @@ function updateVehicleCharacterStages(t){
  }
 }
 function drawVehicleCharacterOverlay(kind,x,y,w,h){
- const item=vehicleCharacterIds[kind];if(!item)return;
- if(kind==='car'){const sx=w/640,sy=h/360,cx=640*.44,groundY=360*.78,scale=Math.min(640/520,360/300);ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.beginPath();ctx.moveTo(cx-60*scale,groundY-74*scale);ctx.lineTo(cx+24*scale,groundY-74*scale);ctx.lineTo(cx+52*scale,groundY-32*scale);ctx.lineTo(cx-38*scale,groundY-32*scale);ctx.closePath();ctx.clip();ctx.drawImage(item.canvas,0,0,640,360);ctx.restore();ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.fillStyle='rgba(186,230,253,.12)';ctx.strokeStyle='rgba(226,242,250,.34)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx-60*scale,groundY-74*scale);ctx.lineTo(cx+24*scale,groundY-74*scale);ctx.lineTo(cx+52*scale,groundY-32*scale);ctx.lineTo(cx-38*scale,groundY-32*scale);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
+ const item=vehicleCharacterIds[kind];if(!item||(kind==='car'&&state.driverVisible===false))return;
+ if(kind==='car'){const sx=w/640,sy=h/360,cx=640*.44,groundY=360*.78,scale=Math.min(640/520,360/300);ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.beginPath();ctx.moveTo(cx-60*scale,groundY-122*scale);ctx.lineTo(cx+24*scale,groundY-122*scale);ctx.lineTo(cx+52*scale,groundY+3);ctx.lineTo(cx-38*scale,groundY+3);ctx.closePath();ctx.clip();ctx.drawImage(item.canvas,0,0,640,360);ctx.restore();ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.fillStyle='rgba(186,230,253,.12)';ctx.strokeStyle='rgba(226,242,250,.34)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx-60*scale,groundY-122*scale);ctx.lineTo(cx+24*scale,groundY-122*scale);ctx.lineTo(cx+52*scale,groundY+3);ctx.lineTo(cx-38*scale,groundY+3);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
  else ctx.drawImage(item.canvas,x,y,w,h);
 }
 function render(ts){if(!state.lastTs)state.lastTs=ts;const dt=Math.min(.05,Math.max(.001,(ts-state.lastTs)/1000));state.lastTs=ts;if(state.playing)state.time+=dt*state.speed;document.dispatchEvent(new CustomEvent('navi:vehicle-code-tick',{detail:{time:state.time}}));
