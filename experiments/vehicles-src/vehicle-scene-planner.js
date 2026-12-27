@@ -9,7 +9,7 @@
  function detectTypes(prompt,fallback='car'){
   const s=normalize(prompt),out=[];
   if(/چهار وسیله|همه وسایل|all four/.test(s))return TYPES.slice();
-  if(/ماشین|خودرو|اتومبیل|سواری|car|automobile/.test(s))out.push('car');
+  if(/ماشین|خودرو|اتومبیل|ماشین\s*سواری|car|automobile/.test(s))out.push('car');
   if(/موتور|موتورسیکلت|موتورسواری|موتورسوار|motorcycle|motorbike/.test(s))out.push('motorcycle');
   if(/دوچرخه|دوجرخه|دوچرخه سواری|دوچرخه سوار|bicycle|bike/.test(s))out.push('bicycle');
   if(/اسکوتر|scooter/.test(s))out.push('scooter');
