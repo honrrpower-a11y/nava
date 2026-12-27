@@ -114,7 +114,7 @@ test('NAVI builds a semantic scene plan first, then composes safe Canvas code fr
  assert.ok(plannerSource.includes('vehicleId'));
  assert.ok(source.includes('خروجی فقط JavaScript خام و قابل اجرا'));
  assert.ok(source.includes('هیچ انسان، راننده، دوچرخه‌سوار، موتورسوار'));
- assert.ok(source.includes('960×540'));
+ assert.ok(source.includes('۹۶۰×۵۴۰'));
  assert.ok(source.includes('حداکثر ۴۰ تکرار'));
  assert.ok(source.includes('createLinearGradient'));
  assert.ok(source.includes('function tokenizeNaviCanvasCode(source)'));
