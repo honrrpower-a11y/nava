@@ -373,7 +373,7 @@ function extractNaviVehicleCharacters(code){
  const number=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
  function normalizeNaviAge(value){
   if(typeof value==="number"&&Number.isFinite(value))return value<18?"child":value>=60?"older":"adult";
-  const normalized=String(value==null?"":value).trim().toLowerCase().replace(/[_-]+/g," ").replace(/\\s+/g," ");
+  const normalized=String(value==null?"":value).trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");
   const aliases={adult:"adult","young adult":"adult","mature adult":"adult","middle aged":"adult",young:"adult",child:"child",kid:"child",kids:"child",teen:"child",teenager:"child",minor:"child",older:"older",old:"older",senior:"older",elderly:"older",aged:"older"};
   return aliases[normalized]||null;
  }
