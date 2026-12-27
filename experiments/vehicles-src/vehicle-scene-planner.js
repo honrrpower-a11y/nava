@@ -111,25 +111,45 @@
  }
  function riderType(rider){return vehicleTypeOf(rider?.character?.vehicleType)||vehicleTypeOf(rider?.vehicleType);}
  function pairRiders(plan,requestedTypes){
-  const entities=Array.isArray(plan?.entities)?plan.entities:[],types=requestedTypes||TYPES,vehicles=entities.filter(e=>vehicleFor(e));
-  for(const person of entities.filter(isPerson)){const declared=vehicleTypeOf(person.vehicleType),profile=vehicleTypeOf(person.character?.vehicleType);if(declared&&profile&&declared!==profile)throw new Error('نوع وسیله در شناسنامه سوار '+person.name+' متناقض است.');}
-  if(vehicles.length!==types.length)throw new Error('تعداد وسایل نقشه با تعداد وسایل درخواستی برابر نیست؛ هر وسیله باید فقط یک سوار داشته باشد.');
+  const entities=Array.isArray(plan?.entities)?plan.entities:[],types=Array.isArray(requestedTypes)?requestedTypes:TYPES;
+  if(!types.length||new Set(types).size!==types.length||types.some(type=>!TYPES.includes(type)))throw new Error('فهرست وسایل درخواستی تکراری یا نامعتبر است.');
+  const riders=entities.filter(isPerson);
+  const declaredVehicles=entities.filter(e=>!isPerson(e)&&(normalize(e.kind)==='vehicle'||normalize(e.role)==='vehicle'||vehicleTypeOf(e.vehicleType)||vehicleFor(e)));
+  const unknownVehicles=declaredVehicles.filter(e=>!vehicleFor(e));
+  if(unknownVehicles.length)throw new Error('نوع وسیله در نقشه پشتیبانی نمی‌شود: '+unknownVehicles.map(e=>e.name||e.id).join('، '));
+  const vehicles=declaredVehicles;
+  for(const person of riders){const declared=vehicleTypeOf(person.vehicleType),profile=vehicleTypeOf(person.character?.vehicleType);if(declared&&profile&&declared!==profile)throw new Error('نوع وسیله در شناسنامه سوار '+person.name+' متناقض است.');}
+  if(vehicles.length!==types.length)throw new Error('تعداد وسایل نقشه با تعداد وسایل درخواستی برابر نیست؛ هر وسیله باید فقط یک سوار داشته باشد. تعداد درخواستی: '+types.length+'؛ تعداد نقشه: '+vehicles.length);
+  if(riders.length!==types.length)throw new Error('تعداد سوارها باید دقیقاً با تعداد وسایل درخواستی برابر باشد؛ هر وسیله فقط یک سوار و هر سوار فقط یک وسیله. تعداد سوارها: '+riders.length+'؛ تعداد درخواستی: '+types.length);
   const usedRiders=new Set(),usedVehicles=new Set(),pairs=[];
   for(const type of types){
    const matchingVehicles=vehicles.filter(v=>vehicleFor(v)===type);
    if(matchingVehicles.length===0)throw new Error('وسیله درخواستی در نقشه وجود ندارد: '+type);
    if(matchingVehicles.length!==1)throw new Error('برای '+type+' باید دقیقاً یک وسیله مستقل در نقشه وجود داشته باشد؛ تعداد فعلی: '+matchingVehicles.length);
-   const vehicle=matchingVehicles[0],candidates=entities.filter(e=>isPerson(e)&&riderType(e)===type);
-   const explicit=candidates.filter(r=>contactVehicleId(r,plan)),linked=explicit.filter(r=>contactVehicleId(r,plan)===String(vehicle.id));
-   let rider=null;
-   if(explicit.length){if(explicit.length!==1||linked.length!==1)throw new Error('اتصال سوار به وسیله '+type+' یکتا نیست؛ هر سوار باید vehicleId دقیقاً یک وسیله را داشته باشد.');rider=linked[0];}
-   else{if(candidates.length!==1)throw new Error('برای وسیله '+type+' دقیقاً یک سوار قابل تشخیص نیست؛ شناسه وسیله در مشخصات سوار باید یکتا باشد.');rider=candidates[0];}
+   const vehicle=matchingVehicles[0],candidates=riders.filter(e=>riderType(e)===type);
+   if(candidates.length!==1)throw new Error('برای وسیله '+type+' باید دقیقاً یک سوار مستقل وجود داشته باشد؛ تعداد فعلی: '+candidates.length);
+   const rider=candidates[0],linkedVehicleId=contactVehicleId(rider,plan);
+   if(!linkedVehicleId||linkedVehicleId!==String(vehicle.id))throw new Error('سوار '+rider.name+' باید با شناسه دقیقاً به همان یک وسیله '+type+' متصل باشد.');
    if(usedRiders.has(rider.id)||usedVehicles.has(vehicle.id))throw new Error('یک سوار یا وسیله بیش از یک بار در ریگ ثبت شده است.');
    usedRiders.add(rider.id);usedVehicles.add(vehicle.id);pairs.push({vehicle,rider,type});
   }
-  const rideCandidates=entities.filter(e=>isPerson(e)&&(riderType(e)||contactVehicleId(e,plan)));
-  if(rideCandidates.some(r=>!usedRiders.has(r.id)))throw new Error('یک سوار در نقشه بدون وسیله متناظر باقی مانده است؛ اتصال یک‌به‌یک کامل نیست.');
+  if(riders.some(r=>!usedRiders.has(r.id))||vehicles.some(v=>!usedVehicles.has(v.id)))throw new Error('یک سوار یا وسیله بدون جفت متناظر باقی مانده است؛ اتصال یک‌به‌یک کامل نیست.');
   return pairs;
+ }
+ function validateUrbanSpatialRelationships(plan,request){
+  if(!/(?:شهر|شهری|خیابان|معبر|urban|city|street)/i.test(normalize(request)))return plan;
+  const entities=plan.entities||[];
+  const roads=entities.filter(e=>/(?:road|street|خیابان|جاده|معبر)/i.test(normalize([e.name,e.kind,e.visualDescription].join(' '))));
+  const skylines=entities.filter(e=>e.depth==='background'&&/(?:building|buildings|skyline|urban|cityscape|ساختمان|برج|آسمان شهر|پس.?زمینه شهر)/i.test(normalize([e.name,e.kind,e.visualDescription].join(' '))));
+  if(roads.length!==1)throw new Error('در صحنه شهری باید دقیقاً یک جزء مستقل برای خیابان یا سطح جاده وجود داشته باشد.');
+  if(skylines.length!==1)throw new Error('پس‌زمینه شهری باید به‌صورت یک جزء مستقلِ دارای ساختمان‌ها یا خط آسمان در عمق پس‌زمینه تعریف شود.');
+  const road=roads[0],city=skylines[0],rp=road.position,cp=city.position;
+  if(road.id===city.id||road.spatial?.placement!=='environment'||city.spatial?.placement!=='environment'||road.depth==='background'||city.depth!=='background'||!rp||!cp||rp.y<=cp.y||Math.min(rp.x+rp.width,cp.x+cp.width)<=Math.max(rp.x,cp.x))throw new Error('رابطه فضایی خیابان و پس‌زمینه شهری ناقص است؛ خیابان باید در لایه جلوتر و خط آسمان/ساختمان‌ها در پس‌زمینه قرار بگیرند.');
+  const forward=/^(in_front_of|foreground_of|ahead_of|in_front|پیش.?روی|در.?جلوی|جلوی)$/i;
+  const behind=/^(behind|background_of|پشت|در.?پشت)$/i;
+  const linked=plan.relations.some(r=>(r.subject===road.id&&r.object===city.id&&forward.test(String(r.relation||'')))||(r.subject===city.id&&r.object===road.id&&behind.test(String(r.relation||''))));
+  if(!linked)throw new Error('رابطه فضایی خیابان و پس‌زمینه شهری باید صریحاً با رابطه in_front_of/behind و شناسه دو جزء ثبت شود.');
+  return plan;
  }
  function validate(input,request,requestedTypes){
   const brain=root.NavaCanvasCompositionBrain;
@@ -147,6 +167,7 @@
   }
   const normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(input));brain.validateSpatialPlan(normalized);
   pairRiders(normalized,requestedTypes||detectTypes(request));
+  validateUrbanSpatialRelationships(normalized,request);
   if(!normalized.entities.some(e=>e.depth==='background'&&/environment|background|محیط|پس.?زمینه/i.test(e.kind+' '+e.name)))throw new Error('محیط واقعی صحنه به‌صورت لایه پس‌زمینه مستقل تعریف نشده است.');
   return normalized;
  }
@@ -194,7 +215,7 @@
    'تو کارگردان صحنه و طراح بصری آزمایشگاه چهار وسیله نقلیه NAVI هستی. ابتدا درخواست را بفهم و فقط یک نقشه معنایی کامل و قابل اجرا بساز؛ هنوز کد یا نقاشی تولید نکن.',
    'فقط یک JSON معتبر با schema=nava.visual.scene-plan.v1 برگردان؛ بدون Markdown، code fence یا توضیح. ساختار نمونه: '+schema,
    'subject و action.actor باید نام دقیق وسیله اصلی باشند؛ action.verb کنش اصلی و action.target سطح تماس یا مقصد باشد. سوژه اصلی را انسان یا محیط انتخاب نکن.',
-   'فقط این وسایل مجازند و هر نوع درخواستی باید دقیقاً یک vehicle entity و یک rider مستقل داشته باشد: '+types.join(', ')+'. هر وسیله یک vehicleType دقیق و هر rider همان vehicleType و vehicleId همان وسیله را داشته باشد. صحنه و محیط باید با درخواست اصلی منطبق باشند؛ جاده به‌تنهایی محیط نیست. راننده خودرو پشت شیشه کابین باشد؛ دوچرخه‌سوار و موتورسوار روی زین با هر دو دست روی فرمان و پا روی پدال/جای پا؛ اسکوترسوار روی عرشه بایستد. اگر درخواست کوهستان است خط‌الرأس چندلایه، اگر جنگل است درختان با عمق و تنه مستقل، اگر شهر است ساختمان و نشانه خیابانی، و اگر ساحل است آب و خط ساحل مشخص بساز. حداقل یک entity محیط در depth=background و چند نشانه واقعی متناسب با مکان تعریف کن. هیچ وسیله یا شخصیت اضافی اختراع نکن.',
+   'فقط این وسایل مجازند و تعداد vehicle entityها باید دقیقاً '+types.length+' باشد؛ برای هر نوع درخواستی دقیقاً یک vehicle entity با همان vehicleType بساز و هیچ وسیله اضافی یا تکراری نساز: '+types.join(', ')+'. تعداد person/rider entityها نیز باید دقیقاً '+types.length+' باشد؛ برای هر وسیله فقط یک سوار مستقل بساز، vehicleId سوار را دقیقاً برابر id همان وسیله قرار بده و هیچ انسان/سوار اضافی نساز. تعداد وسیله‌ها و سوارها باید قبل از ارسال با فهرست درخواستی تطبیق داده شود. صحنه و محیط باید با درخواست اصلی منطبق باشند؛ جاده به‌تنهایی محیط نیست. راننده خودرو پشت شیشه کابین باشد؛ دوچرخه‌سوار و موتورسوار روی زین با هر دو دست روی فرمان و پا روی پدال/جای پا؛ اسکوترسوار روی عرشه بایستد. اگر درخواست کوهستان است خط‌الرأس چندلایه، اگر جنگل است درختان با عمق و تنه مستقل، اگر شهر است خیابان و پس‌زمینه شهری را دو entity مستقل بساز: ساختمان‌ها/خط آسمان در depth=background و خیابان در لایه جلوتر؛ رابطه صریح road.in_front_of.cityscape یا cityscape.behind.road را با idهای دقیق ثبت کن. کادر خیابان باید در پایین‌تر از پس‌زمینه و در امتداد افقی آن باشد. اگر ساحل است آب و خط ساحل مشخص بساز. حداقل یک entity محیط در depth=background و چند نشانه واقعی متناسب با مکان تعریف کن. هیچ وسیله یا شخصیت اضافی اختراع نکن.',
    'بوم ۹۶۰×۵۴۰ است؛ برای هر entity فقط کادر position معتبر و داخل بوم تعیین کن. برای هر وسیله یک vehicle entity و یک rider با ویژگی‌های ظاهری مشخص بساز. مختصات زین، فرمان، پدال، دست‌ها، پاها، کابین و نقاط تماس را تولید نکن؛ موتور محلی آن‌ها را مستقیماً از کادر وسیله محاسبه می‌کند. وسیله روی سطح زمین قرار بگیرد و سوار در جایگاه صحیح آن باشد.',
    'spatial.placement یکی از environment|supported|held|attached|contained|free؛ orientation و reason رشته غیرخالی. برای supported/held/attached/contained در سطح اصلی entity، فقط یک supportId به‌عنوان تکیه‌گاه اصلی و supportPoint با مختصات جهانی داخل هر دو کادر تعیین کن. برای هر entity وابسته، هر رابطه فیزیکی تماس مانند on، rests_on، supported_by، attached_to یا inside باید دقیقاً همان entity را در object داشته باشد که supportId آن است؛ رابطه تماس دوم با تکیه‌گاه متفاوت نساز. روابطی مثل near، beside، behind و overlaps را فقط وقتی تماس فیزیکی نیستند استفاده کن. برای محیط و free این دو فیلد را حذف کن. relations تمام اتصال‌های واقعی را با id دقیق ثبت کنند.',
    'زاویه دوربین، نور، عمق، مقیاس و پرسپکتیو را برای کل صحنه واحد تعیین کن. همه اجزای صریح درخواست در اولین فریم حاضر باشند؛ وسیله، شخصیت و محیط از هم جدا یا شناور نباشند.',
@@ -202,5 +223,5 @@
    correction?'بازبینی قبلی این ایرادها را پیدا کرد؛ نقشه کامل را اصلاح کن: '+String(correction).slice(0,900):''
   ].filter(Boolean).join('\n\n');
  }
- root.NavaVehicleScenePlanner=Object.freeze({version:'1.1.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,rigs,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
+ root.NavaVehicleScenePlanner=Object.freeze({version:'1.2.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,rigs,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
 })(window);
