@@ -122,8 +122,8 @@ const collect=(item,depth)=>{
 if(depth>5||item==null)return "";
 if(typeof item==="string"){
 const candidate=item.replace(/^\uFEFF/,"").trim();
+try{const parsed=JSON.parse(candidate);if(parsed!==item){const nested=collect(parsed,depth+1);if(nested)return nested;}}catch(_){}
 if(hasCode(candidate))return candidate;
-try{const parsed=JSON.parse(candidate);if(parsed!==item)return collect(parsed,depth+1);}catch(_){}
 return "";
 }
 if(Array.isArray(item)){for(const entry of item){const found=collect(entry,depth+1);if(found)return found;}return "";}
