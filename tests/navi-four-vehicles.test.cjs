@@ -49,19 +49,28 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.equal(repaired.mouthStyle,'normal');
  assert.equal(repaired.x,490);
  assert.equal(repaired.y,540);
- assert.equal(repaired.scale,1);
- assert.equal(repaired.height,1.4);
- assert.equal(repaired.weight,.65);
+ assert.equal(repaired.scale,.62);
+ assert.equal(repaired.height,1.15);
+ assert.equal(repaired.weight,.75);
  const rider=parseActor({vehicleType:'bicycle',age:'senior',storyRideRig:{type:'bad',x:'bad',w:-2}});
  assert.equal(rider.age,'older');
  assert.equal(rider.character.storyRideRig.type,'bicycle');
  assert.equal(rider.character.storyRideRig.w,20);
+ const anchored=parseActor({vehicleType:'bicycle',x:200,y:200,scale:1,seatAnchor:{x:515,floorY:402,scale:.61},storyRideRig:{x:390,y:300,w:150,h:95,unitScale:.7,floorY:402}});
+ assert.equal(anchored.x,515);assert.equal(anchored.y,402);assert.equal(anchored.scale,.61);
+ assert.equal(anchored.character.storyRideRig.floorY,402);
+ const car=parseActor({vehicleType:'car',x:400,y:400,seatAnchor:{x:430,floorY:420,scale:.65},cabinClip:{x:360,y:250,w:130,h:150}});
+ assert.equal(car.x,430);assert.equal(car.y,420);assert.deepEqual(car.character.cabinClip,{x:360,y:250,w:130,h:150});
+ const oversized=parseActor({vehicleType:'motorcycle',scale:2});
+ assert.equal(oversized.scale,.78);
 
 });
 test('vehicle scene prompt locks vehicle body to rider coordinates to prevent floating or driverless motion',()=>{
  assert.ok(source.includes('بدنه وسیله نقلیه و محل صندلی/زین باید در مختصات ثابت بمانند'));
  assert.ok(source.includes('خودرو را طوری طراحی کن که صندلی راننده در x=480 و floorY=430 باشد'));
  assert.ok(source.includes('بدنه ماشین را جابه‌جا نکن'));
+ assert.ok(source.includes('seatAnchor')&&source.includes('cabinClip'),'the prompt must require a seat anchor and car cabin clipping geometry');
+ assert.ok(source.includes('floorY:y'),'motorcycle and bicycle rig floor must match the seat anchor');
 });
 test('missing or malformed NAVI character metadata falls back to one renderable rider instead of aborting the scene',()=>{
  const start=source.indexOf('function createNaviFallbackVehicleCharacters(request){');
@@ -69,9 +78,9 @@ test('missing or malformed NAVI character metadata falls back to one renderable 
  assert.ok(start>=0&&end>start);
  const fallback=new Function(source.slice(start,end)+';return createNaviFallbackVehicleCharacters;')();
  const car=fallback('یک راننده داخل ماشین').actors;
- assert.equal(car.length,1);assert.equal(car[0].vehicleType,'car');assert.equal(car[0].pose,'drive');assert.equal(car[0].gender,'female');
+ assert.equal(car.length,1);assert.equal(car[0].vehicleType,'car');assert.equal(car[0].pose,'drive');assert.equal(car[0].gender,'female');assert.ok(car[0].scale<=.76);assert.ok(car[0].character.cabinClip);
  const bike=fallback('یک دوچرخه‌سوار روی دوچرخه').actors[0];
- assert.equal(bike.vehicleType,'bicycle');assert.equal(bike.pose,'ride');assert.equal(bike.character.storyRideRig.type,'bicycle');assert.ok(Number.isFinite(bike.character.storyRideRig.floorY));
+ assert.equal(bike.vehicleType,'bicycle');assert.equal(bike.pose,'ride');assert.ok(bike.scale<=.76);assert.equal(bike.character.storyRideRig.type,'bicycle');assert.ok(Number.isFinite(bike.character.storyRideRig.floorY));
  const pair=fallback('یک موتورسیکلت و یک دوچرخه در جاده').actors;
  assert.equal(pair.length,2);assert.deepEqual(pair.map(a=>a.vehicleType),['motorcycle','bicycle']);assert.notEqual(pair[0].x,pair[1].x);
  const missing='ctx.fillStyle="#87b9df";ctx.fillRect(0,0,width,height);';
