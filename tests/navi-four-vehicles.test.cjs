@@ -28,6 +28,10 @@ test('NAVI recognizes Persian bicycle spelling variants and rejects road-only co
 test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('function validateNaviCanvasCode(code)'));
  assert.ok(source.includes('function extractNaviCanvasCode(reply)'));
+ assert.ok(source.includes('قرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد'),'the final prompt instruction must override explanatory prose');
+ assert.ok(source.includes('پاسخ باید مستقیماً با کد شروع شود'),'NAVI must be explicitly instructed to return raw code first');
+ assert.ok(source.includes('خطای قبلی یعنی به‌جای برنامه، متن توضیحی تولید کردی'),'prose-only replies must trigger a distinct compact code-only retry');
+ assert.ok(source.includes('اولین دو دستور ctx.fillStyle=\\\"#87b9df\\\";'),'compact retry must require an unambiguous Canvas code prefix');
  assert.ok(source.includes('خروجی فقط کد اجرایی JavaScript'));
  assert.ok(source.includes('کل صحنه درخواستی را از صفر بساز'));
  assert.ok(source.includes('960×540'));
