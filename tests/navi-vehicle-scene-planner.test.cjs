@@ -102,7 +102,7 @@ test('motorcycle and bicycle actors are derived from the vehicle rig rather than
  const plan=carPlan();
  const bike={...plan.entities[2],id:'bike-1',name:'دوچرخه',vehicleType:'bicycle',position:{x:300,y:280,width:300,height:170},spatial:{placement:'supported',orientation:'side',reason:'روی جاده'},supportId:'road',supportPoint:{x:450,y:445}};
  const rider={...plan.entities[3],id:'rider-bike',name:'دوچرخه‌سوار',vehicleId:'bike-1',vehicleType:'bicycle',character:{...plan.entities[3].character,vehicleType:'bicycle'},seatAnchor:undefined,cabinClip:undefined,storyRideRig:{type:'bicycle',x:330,y:310,w:240,h:120,unitScale:.72,seatAnchor:{x:434,y:345},handlebarAnchor:{x:498,y:330},footAnchor:{x:456,y:410}},spatial:{placement:'supported',orientation:'روی زین',reason:'روی زین و پدال‌ها'},supportId:'bike-1',supportPoint:{x:450,y:420}};
- const mixed={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-1',relation:'on',object:'road'},{subject:'rider-bike',relation:'on',object:'bike-1'},{subject:'road',relation:'in_front_of',object:'cityscape'}]};
+ const mixed={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider,plan.entities[4]],relations:[{subject:'bike-1',relation:'on',object:'road'},{subject:'rider-bike',relation:'on',object:'bike-1'},{subject:'road',relation:'in_front_of',object:'cityscape'}]};
  const valid=planner.validate(mixed,'دوچرخه سواری در شهر',['bicycle']);
  const actor=planner.actors(valid,['bicycle'])[0];
  assert.equal(actor.vehicleType,'bicycle');
