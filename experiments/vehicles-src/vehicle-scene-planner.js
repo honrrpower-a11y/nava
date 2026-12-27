@@ -48,15 +48,32 @@
   return !!(e?.character&&vehicleTypeOf(e.character.vehicleType));
  }
  function vehicleFor(entity){
-  if(isPerson(entity))return null;
-  const value=vehicleTypeOf(entity?.vehicleType)||vehicleTypeOf(entity?.kind);
+  if(!entity||isPerson(entity))return null;
+  const kind=normalize(entity.kind),role=normalize(entity.role);
+  const explicit=kind==='vehicle'||role==='vehicle'||!!vehicleTypeOf(kind);
+  if(!explicit)return null;
+  const value=vehicleTypeOf(entity.vehicleType)||vehicleTypeOf(kind);
   if(value)return value;
-  const name=normalize(entity?.name);
+  const name=normalize(entity.name);
   if(/موتور|motorcycle|motorbike/.test(name))return 'motorcycle';
   if(/دوچرخه|bicycle/.test(name))return 'bicycle';
   if(/اسکوتر|scooter/.test(name))return 'scooter';
   if(/ماشین|خودرو|اتومبیل|car|automobile/.test(name))return 'car';
   return null;
+ }
+ function normalizeEnvironmentSpatialRoots(plan){
+  const entities=(Array.isArray(plan?.entities)?plan.entities:[]).map(entity=>{
+   const kind=normalize(entity?.kind),role=normalize(entity?.role),name=normalize(entity?.name);
+   const isEnvironment=kind==='environment'||kind==='background'||role==='environment'||role==='background'||/(رشته ?کوه|کوهستان|کوه های دوردست|پس ?زمینه شهری|خط آسمان|cityscape|skyline|mountain range|distant mountains)/i.test(name);
+   if(!isEnvironment)return entity;
+   const spatial=entity.spatial&&typeof entity.spatial==='object'?{...entity.spatial}:{};
+   spatial.placement='environment';
+   if(typeof spatial.orientation!=='string'||!spatial.orientation.trim())spatial.orientation=entity.depth==='background'?'در دوردست و پشت لایه‌های پیش‌زمینه':'جزء مستقل محیط صحنه در صفحه مربوط به عمق خود';
+   if(typeof spatial.reason!=='string'||!spatial.reason.trim())spatial.reason=entity.depth==='background'?'این جزء بخشی از محیط و پس‌زمینه دوردست است و تکیه‌گاه جسم دیگری نیست.':'این جزء یک لایه مستقل محیطی است و تکیه‌گاه جسم دیگری نیست.';
+   const clean={...entity,spatial};delete clean.supportId;delete clean.supportPoint;
+   return clean;
+  });
+  return {...plan,entities};
  }
  function repairVehicleSupportContacts(plan){
   const entities=Array.isArray(plan?.entities)?plan.entities:[],byId=new Map(entities.map(e=>[e.id,e]));
@@ -114,7 +131,7 @@
   const entities=Array.isArray(plan?.entities)?plan.entities:[],types=Array.isArray(requestedTypes)?requestedTypes:TYPES;
   if(!types.length||new Set(types).size!==types.length||types.some(type=>!TYPES.includes(type)))throw new Error('فهرست وسایل درخواستی تکراری یا نامعتبر است.');
   const riders=entities.filter(isPerson);
-  const declaredVehicles=entities.filter(e=>!isPerson(e)&&(normalize(e.kind)==='vehicle'||normalize(e.role)==='vehicle'||vehicleTypeOf(e.vehicleType)||vehicleFor(e)));
+  const declaredVehicles=entities.filter(e=>vehicleFor(e)||(!isPerson(e)&&(normalize(e.kind)==='vehicle'||normalize(e.role)==='vehicle')));
   const unknownVehicles=declaredVehicles.filter(e=>!vehicleFor(e));
   if(unknownVehicles.length)throw new Error('نوع وسیله در نقشه پشتیبانی نمی‌شود: '+unknownVehicles.map(e=>e.name||e.id).join('، '));
   const vehicles=declaredVehicles;
@@ -139,16 +156,18 @@
  function validateUrbanSpatialRelationships(plan,request){
   if(!/(?:شهر|شهری|خیابان|معبر|urban|city|street)/i.test(normalize(request)))return plan;
   const entities=plan.entities||[];
-  const roads=entities.filter(e=>/(?:road|street|خیابان|جاده|معبر)/i.test(normalize([e.name,e.kind].join(' '))));
-  const skylines=entities.filter(e=>e.depth==='background'&&/(?:building|buildings|skyline|urban|cityscape|ساختمان|برج|آسمان شهر|پس.?زمینه شهر)/i.test(normalize([e.name,e.kind].join(' '))));
+  const roads=entities.filter(e=>!vehicleFor(e)&&/(?:road|street|خیابان|جاده|معبر)/i.test(normalize([e.name,e.kind].join(' '))));
+  const skylines=entities.filter(e=>!vehicleFor(e)&&e.depth==='background'&&/(?:building|buildings|skyline|urban|cityscape|ساختمان|برج|آسمان شهر|پس.?زمینه شهر)/i.test(normalize([e.name,e.kind].join(' '))));
   if(roads.length!==1)throw new Error('در صحنه شهری باید دقیقاً یک جزء مستقل برای خیابان یا سطح جاده وجود داشته باشد.');
   if(skylines.length!==1)throw new Error('پس‌زمینه شهری باید به‌صورت یک جزء مستقلِ دارای ساختمان‌ها یا خط آسمان در عمق پس‌زمینه تعریف شود.');
   const road=roads[0],city=skylines[0],rp=road.position,cp=city.position;
   if(road.id===city.id||road.spatial?.placement!=='environment'||city.spatial?.placement!=='environment'||road.depth==='background'||city.depth!=='background'||!rp||!cp||rp.y<=cp.y||Math.min(rp.x+rp.width,cp.x+cp.width)<=Math.max(rp.x,cp.x))throw new Error('رابطه فضایی خیابان و پس‌زمینه شهری ناقص است؛ خیابان باید در لایه جلوتر و خط آسمان/ساختمان‌ها در پس‌زمینه قرار بگیرند.');
   const forward=/^(in_front_of|foreground_of|ahead_of|in_front|پیش.?روی|در.?جلوی|جلوی)$/i;
   const behind=/^(behind|background_of|پشت|در.?پشت)$/i;
-  const linked=plan.relations.some(r=>(r.subject===road.id&&r.object===city.id&&forward.test(String(r.relation||'')))||(r.subject===city.id&&r.object===road.id&&behind.test(String(r.relation||''))));
-  if(!linked)throw new Error('رابطه فضایی خیابان و پس‌زمینه شهری باید صریحاً با رابطه in_front_of/behind و شناسه دو جزء ثبت شود.');
+  const links=plan.relations.filter(r=>(r.subject===road.id&&r.object===city.id)||(r.subject===city.id&&r.object===road.id));
+  const linked=links.some(r=>(r.subject===road.id&&r.object===city.id&&forward.test(String(r.relation||'')))||(r.subject===city.id&&r.object===road.id&&behind.test(String(r.relation||''))));
+  if(links.length&&!linked)throw new Error('رابطه فضایی خیابان و پس‌زمینه شهری با جهت هندسی اجزا متناقض است.');
+  if(!linked)return {...plan,relations:[...plan.relations,{subject:road.id,relation:'in_front_of',object:city.id,meaning:'خیابان در پیش‌زمینه و ساختمان‌های شهر در دوردست قرار دارند.'}]};
   return plan;
  }
  function validate(input,request,requestedTypes){
@@ -165,7 +184,8 @@
    if(!['background','back','middle','front'].includes(e.depth))throw new Error('عمق جزء «'+e.name+'» مشخص نیست.');
    if(!e.spatial||typeof e.spatial.placement!=='string'||!e.spatial.orientation||!e.spatial.reason)throw new Error('رابطه فضایی جزء «'+e.name+'» ناقص است.');
   }
-  const normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(input));brain.validateSpatialPlan(normalized);
+  const rooted=normalizeEnvironmentSpatialRoots(input);
+  const normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(rooted));brain.validateSpatialPlan(normalized);
   pairRiders(normalized,requestedTypes||detectTypes(request));
   validateUrbanSpatialRelationships(normalized,request);
   if(!normalized.entities.some(e=>e.depth==='background'&&/environment|background|محیط|پس.?زمینه/i.test(e.kind+' '+e.name)))throw new Error('محیط واقعی صحنه به‌صورت لایه پس‌زمینه مستقل تعریف نشده است.');
@@ -210,7 +230,7 @@
   };
  }
  function buildPrompt(request,types,correction=''){
-  const schema='{"schema":"nava.visual.scene-plan.v1","subject":"...","action":{"actor":"...","verb":"...","target":"..."},"composition":{"viewpoint":"...","background":"...","lighting":"..."},"entities":[{"id":"...","name":"...","kind":"environment|vehicle|person|object","vehicleType":"car|motorcycle|bicycle|scooter","vehicleId":"...","visualDescription":"...","position":{"x":0,"y":0,"width":0,"height":0},"depth":"background|back|middle|front","parts":["..."],"character":{"vehicleType":"...","gender":"...","age":"...","faceShape":"...","noseStyle":"...","browStyle":"...","mouthStyle":"...","mood":"...","eyeStyle":"...","hairStyle":"...","hairColor":"#000000","skinColor":"#d9a47f","shirtColor":"#2563eb","pantsColor":"#263449","glasses":false,"hat":false},"seatAnchor":{"x":0,"floorY":0,"scale":0.62},"cabinClip":{"x":0,"y":0,"w":0,"h":0},"storyRideRig":{"type":"motorcycle|bicycle","x":0,"y":0,"w":0,"h":0,"unitScale":0.72,"seatAnchor":{"x":0,"y":0},"handlebarAnchor":{"x":0,"y":0},"footAnchor":{"x":0,"y":0}},"spatial":{"placement":"environment|supported|held|attached|contained|free","orientation":"...","reason":"..."},"supportId":"...","supportPoint":{"x":0,"y":0}}],"relations":[{"subject":"...","relation":"on|inside|attached_to|near","object":"...","meaning":"..."}]}';
+  const schema='{"schema":"nava.visual.scene-plan.v1","subject":"...","action":{"actor":"...","verb":"...","target":"..."},"composition":{"viewpoint":"...","background":"...","lighting":"..."},"entities":[{"id":"...","name":"...","kind":"environment|vehicle|person|object","vehicleType":"car|motorcycle|bicycle|scooter","vehicleId":"...","visualDescription":"...","position":{"x":0,"y":0,"width":0,"height":0},"depth":"background|back|middle|front","parts":["..."],"character":{"vehicleType":"...","gender":"...","age":"...","faceShape":"...","noseStyle":"...","browStyle":"...","mouthStyle":"...","mood":"...","eyeStyle":"...","hairStyle":"...","hairColor":"#000000","skinColor":"#d9a47f","shirtColor":"#2563eb","pantsColor":"#263449","glasses":false,"hat":false},"seatAnchor":{"x":0,"floorY":0,"scale":0.62},"cabinClip":{"x":0,"y":0,"w":0,"h":0},"storyRideRig":{"type":"motorcycle|bicycle","x":0,"y":0,"w":0,"h":0,"unitScale":0.72,"seatAnchor":{"x":0,"y":0},"handlebarAnchor":{"x":0,"y":0},"footAnchor":{"x":0,"y":0}},"spatial":{"placement":"environment|supported|held|attached|contained|free","orientation":"...","reason":"..."},"supportId":"...","supportPoint":{"x":0,"y":0}}],"relations":[{"subject":"...","relation":"on|inside|attached_to|near|in_front_of|behind","object":"...","meaning":"..."}]}';
   return [
    'تو کارگردان صحنه و طراح بصری آزمایشگاه چهار وسیله نقلیه NAVI هستی. ابتدا درخواست را بفهم و فقط یک نقشه معنایی کامل و قابل اجرا بساز؛ هنوز کد یا نقاشی تولید نکن.',
    'فقط یک JSON معتبر با schema=nava.visual.scene-plan.v1 برگردان؛ بدون Markdown، code fence یا توضیح. ساختار نمونه: '+schema,
@@ -223,5 +243,5 @@
    correction?'بازبینی قبلی این ایرادها را پیدا کرد؛ نقشه کامل را اصلاح کن: '+String(correction).slice(0,900):''
   ].filter(Boolean).join('\n\n');
  }
- root.NavaVehicleScenePlanner=Object.freeze({version:'1.2.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,rigs,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
+ root.NavaVehicleScenePlanner=Object.freeze({version:'1.3.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,rigs,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
 })(window);
