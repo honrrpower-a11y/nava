@@ -238,6 +238,14 @@ test('automatic story supports general actor-object interaction without hardcode
   assert.ok(!html.includes('wheelbarrowRequested'));
   assert.ok(!html.includes('drivingRequested'));
 });
+test('walking gait plants the stance foot and lifts only the swing foot',()=>{
+  assert.ok(stageSource.includes('const cycle=((p+Math.PI/2)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)'));
+  assert.ok(stageSource.includes('const inStance=cycle<Math.PI'));
+  assert.ok(stageSource.includes('const plantedFootX=hx-stride*.5'));
+  assert.ok(stageSource.includes('const gaitFootX=inStance?plantedFootX:plantedFootX+stride*swingPhase'));
+  assert.ok(stageSource.includes('gaitActive&&!inStance?Math.sin(swingPhase*Math.PI)'));
+});
+
 test('walking gait coordinates torso counter-sway and stabilizes the head',()=>{
   assert.ok(stageSource.includes('const torsoCounterSway=gaitActive?'));
   assert.ok(stageSource.includes('const headStabilize=gaitActive?'));
