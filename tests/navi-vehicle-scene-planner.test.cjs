@@ -17,6 +17,28 @@ function carPlan(){
   {id:'driver-1',name:'راننده',kind:'person',vehicleId:'car-1',character:{vehicleType:'car',gender:'female',age:'adult',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'normal',mood:'focused',eyeStyle:'normal',hairStyle:'long',hairColor:'#38251f',skinColor:'#d9a47f',shirtColor:'#0f766e',pantsColor:'#263449'},seatAnchor:{x:450,floorY:420,scale:.62},cabinClip:{x:390,y:300,w:150,h:120},visualDescription:'راننده زن پشت شیشه کابین با دو دست روی فرمان',position:{x:420,y:300,width:60,height:130},depth:'front',parts:['head','neck','torso','upper arms','forearms','hands','thighs','legs'],spatial:{placement:'contained',orientation:'نشسته رو به جلو',reason:'راننده داخل کابین خودرو است'},supportId:'car-1',supportPoint:{x:450,y:420}}
  ],relations:[{subject:'car-1',relation:'on',object:'road',meaning:'چرخ‌ها روی جاده قرار دارند'},{subject:'driver-1',relation:'inside',object:'car-1',meaning:'راننده داخل کابین است'}]};
 }
+test('motorcycle vehicle entities are not mistaken for riders when they carry character metadata',()=>{
+ const plan=carPlan();
+ plan.subject='motorcycle';plan.action={actor:'motorcycle',verb:'ride',target:'road'};
+ const motorcycle=plan.entities[2];
+ motorcycle.id='motorcycle-1';motorcycle.name='موتورسیکلت';motorcycle.vehicleType='motorcycle';
+ motorcycle.character={vehicleType:'motorcycle',visualStyle:'sport'};
+ const rider=plan.entities[3];
+ rider.id='motorcycle-rider';rider.name='موتورسوار';rider.vehicleId='motorcycle-1';rider.vehicleType='motorcycle';
+ rider.character={...rider.character,vehicleType:'motorcycle'};
+ rider.storyRideRig={type:'motorcycle',x:390,y:300,w:180,h:130,unitScale:.76,seatAnchor:{x:450,y:350},handlebarAnchor:{x:510,y:325},footAnchor:{x:470,y:405}};
+ rider.spatial={placement:'supported',orientation:'روی زین',reason:'سوار موتورسیکلت است'};
+ rider.supportId='motorcycle-1';rider.supportPoint={x:450,y:390};
+ plan.relations=[{subject:'motorcycle-1',relation:'on',object:'road'},{subject:'motorcycle-rider',relation:'on',object:'motorcycle-1'}];
+ const valid=planner.validate(plan,'موتورسیکلت در شهر',['motorcycle']);
+ assert.equal(valid.entities.find(e=>e.id==='motorcycle-1').vehicleType,'motorcycle');
+ assert.equal(planner.actors(valid,['motorcycle']).length,1);
+});
+test('motorbike and motorcycle aliases normalize to the same requested vehicle',()=>{
+ const plan=carPlan();
+ plan.entities[2].name='motorbike';plan.entities[2].vehicleType='motorbike';
+ assert.equal(planner.validate(plan,'motorcycle ride',['motorcycle']).entities.length,4);
+});
 test('scene plan requires the requested vehicle, a distinct rider and a real environment',()=>{
  const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
  assert.equal(plan.entities.length,4);
