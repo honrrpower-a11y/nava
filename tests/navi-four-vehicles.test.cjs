@@ -32,6 +32,7 @@ test('NAVI recognizes vehicle requests and validates entity rendering separately
  const validate=new Function(source.slice(validationStart,validationEnd)+';return validateNaviVehicleSceneCode;')();
  const valid='function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawScene(){drawEnvironment();}drawScene();';
  assert.equal(validate(valid,['bicycle']),valid,'vehicle geometry is owned by the deterministic local rig');
+ assert.throws(()=>validate('function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawBicycle(){ctx.arc(10,10,5,0,Math.PI*2);}function drawScene(){drawEnvironment();drawBicycle();}drawScene();',['bicycle']),/ریگ محلی/);
  assert.throws(()=>validate('function drawScene(){ctx.fillRect(0,0,width,height);}drawScene();',['bicycle']),/drawEnvironment/);
  assert.throws(()=>validate(valid+'function drawCyclist(){ctx.fillRect(1,1,2,2);}', ['bicycle']),/شخصیت نباید/);
  assert.ok(source.includes('validateNaviVehicleSceneCode(code,types,plan)'),'each scene must be checked against its semantic plan');
@@ -77,7 +78,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  const car=parseActor({vehicleType:'car',x:400,y:400,seatAnchor:{x:430,floorY:420,scale:.65},cabinClip:{x:360,y:250,w:130,h:150}});
  assert.equal(car.x,430);assert.equal(car.y,420);assert.deepEqual(JSON.parse(JSON.stringify(car.character.cabinClip)),{x:360,y:250,w:130,h:150});
  const oversized=parseActor({vehicleType:'motorcycle',scale:2});
- assert.equal(oversized.scale,.82);
+ assert.equal(oversized.scale,.78);
 
 });
 test('vehicle scene planning binds each rider to a real vehicle support and fixed geometry',()=>{

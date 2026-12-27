@@ -7,7 +7,7 @@ function drawNaviVehicleCharacters(x,y,w,h,t){
  for(const vehicle of state.naviVehicleEntities){ctx.save();ctx.translate(offset.x,offset.y);window.NavaVehicleRigEngine.drawVehicle(ctx,vehicle,t,{color:state.vehColor});ctx.restore();}
  for(const actor of state.naviCharacterActors){ctx.save();ctx.translate(offset.x,offset.y);
   if(actor.vehicleType==='car'&&actor.character&&actor.character.cabinClip){const clip=actor.character.cabinClip;ctx.beginPath();ctx.rect(clip.x-8,Math.max(0,clip.y-20),clip.w+16,clip.h+34);ctx.clip();}
-  window.NavaStageHumanRenderer(ctx,actor,t,false,false);ctx.restore();
+  window.NavaStageHumanRenderer(ctx,{...actor,mountPhase:t*7.5},t,false,false);ctx.restore();
  }
  ctx.restore();
 }

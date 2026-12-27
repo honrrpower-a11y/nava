@@ -77,11 +77,7 @@ async function main(){
    'function drawEntity_road(){ctx.fillStyle="#64748b";ctx.fillRect(0,400,width,140);}',
    'function drawEnvironment(){drawEntity_sky();drawEntity_road();}',
    'function wheel(x,y){ctx.fillStyle="#151a20";ctx.beginPath();ctx.arc(x,y,38,0,Math.PI*2);ctx.fill();ctx.fillStyle="#cbd5e1";ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();}',
-   'function drawEntity_moto_1(){wheel(150,350);wheel(300,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(150,350);ctx.lineTo(205,300);ctx.lineTo(270,330);ctx.lineTo(300,350);ctx.stroke();ctx.fillStyle="#2563eb";ctx.beginPath();ctx.moveTo(185,300);ctx.lineTo(230,280);ctx.lineTo(275,310);ctx.lineTo(220,320);ctx.closePath();ctx.fill();}',
-   'function drawEntity_bike_1(){wheel(350,350);wheel(550,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(350,350);ctx.lineTo(430,300);ctx.lineTo(470,350);ctx.lineTo(350,350);ctx.moveTo(430,300);ctx.lineTo(550,350);ctx.lineTo(470,350);ctx.stroke();ctx.strokeStyle="#111827";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(430,300);ctx.lineTo(425,275);ctx.lineTo(450,270);ctx.stroke();}',
-   'function drawMotorcycle(){drawEntity_moto_1();}',
-   'function drawBicycle(){drawEntity_bike_1();}',
-   'function drawScene(){drawEnvironment();drawMotorcycle();drawBicycle();for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}}',
+   'function drawScene(){drawEnvironment();for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}}',
    'drawScene();'
   ].join("\n");
   const combinedPlan={
