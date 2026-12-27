@@ -176,15 +176,15 @@
   if(!input||input.schema!=='nava.visual.scene-plan.v1'||!Array.isArray(input.entities)||!Array.isArray(input.relations))throw new Error('ساختار نقشه معنایی NAVI ناقص است.');
   if(input.entities.length<3||input.entities.length>16)throw new Error('نقشه صحنه باید بین ۳ تا ۱۶ جزء مستقل داشته باشد.');
   if(typeof input.subject!=='string'||!input.subject.trim()||!input.action||typeof input.action.actor!=='string'||!input.action.actor.trim()||!input.composition||typeof input.composition.viewpoint!=='string'||!input.composition.viewpoint.trim())throw new Error('سوژه، کنش یا زاویه دوربین در نقشه صحنه مشخص نیست.');
+  const rooted=normalizeEnvironmentSpatialRoots(input);
   const ids=new Set();
-  for(const e of input.entities){
+  for(const e of rooted.entities){
    if(!e||typeof e.id!=='string'||!e.id.trim()||ids.has(e.id)||typeof e.name!=='string'||!e.name.trim()||typeof e.kind!=='string'||!e.kind.trim()||typeof e.visualDescription!=='string'||!e.visualDescription.trim())throw new Error('یکی از اجزای صحنه شناسه، نام یا توصیف معتبر ندارد.');
    ids.add(e.id);const p=e.position;
    if(!p||![p.x,p.y,p.width,p.height].every(Number.isFinite)||p.x<0||p.y<0||p.width<8||p.height<8||p.x+p.width>960||p.y+p.height>540)throw new Error('موقعیت یا اندازه جزء «'+e.name+'» خارج از بوم ۹۶۰×۵۴۰ است.');
    if(!['background','back','middle','front'].includes(e.depth))throw new Error('عمق جزء «'+e.name+'» مشخص نیست.');
    if(!e.spatial||typeof e.spatial.placement!=='string'||!e.spatial.orientation||!e.spatial.reason)throw new Error('رابطه فضایی جزء «'+e.name+'» ناقص است.');
   }
-  const rooted=normalizeEnvironmentSpatialRoots(input);
   const normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(rooted));brain.validateSpatialPlan(normalized);
   pairRiders(normalized,requestedTypes||detectTypes(request));
   validateUrbanSpatialRelationships(normalized,request);
