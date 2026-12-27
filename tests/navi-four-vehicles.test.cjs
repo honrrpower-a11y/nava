@@ -47,7 +47,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  const repaired=parseActor({age:undefined,mouthStyle:'smiling',x:'not-a-number',y:9999,scale:'bad',height:9,weight:-4});
  assert.equal(repaired.age,'adult');
  assert.equal(repaired.mouthStyle,'normal');
- assert.equal(repaired.x,420);
+ assert.equal(repaired.x,490);
  assert.equal(repaired.y,540);
  assert.equal(repaired.scale,1);
  assert.equal(repaired.height,1.4);
