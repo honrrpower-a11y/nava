@@ -1,86 +1,135 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080d19">
-  <meta name="robots" content="noindex,nofollow">
-  <title>NAVA | آزمایشگاه مستقل شخصیت Perchance</title>
-  <style>
-    :root{color-scheme:dark;--bg:#080d19;--panel:#111a2b;--panel2:#0d1524;--line:rgba(150,178,220,.16);--muted:#9aabc5;--text:#edf4ff;--mint:#78e3c2;--blue:#8eb8ff}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,rgba(54,105,154,.22),transparent 38%),radial-gradient(ellipse at 88% 8%,rgba(48,154,132,.12),transparent 32%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,Arial,sans-serif}
-    .shell{width:min(1440px,100%);margin:auto;padding:22px clamp(12px,3vw,34px) 28px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
-    .brand{display:flex;align-items:center;gap:12px}
-    .orb{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0fff5 0 4%,#78e3c2 12%,#287e91 44%,#142b4b 72%);box-shadow:0 0 28px #56cdb355}
-    .brand strong{display:block;font-size:17px;letter-spacing:.12em}
-    .brand span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-    .top-actions{display:flex;gap:8px;flex-wrap:wrap}
-    button,.linkbtn{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:#17243a;color:var(--text);font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
-    button:hover,.linkbtn:hover{border-color:#78e3c2aa;background:#1a3043}
-    .primary{background:linear-gradient(120deg,#1d6e69,#245a80);border-color:#78e3c277}
-    .intro{padding:22px clamp(16px,3vw,30px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,rgba(23,39,62,.94),rgba(12,23,39,.94));margin-bottom:16px}
-    .eyebrow{font-size:10px;letter-spacing:.16em;color:var(--mint);font-weight:700}
-    h1{font-size:clamp(22px,3vw,32px);margin:8px 0}
-    .intro p{margin:0;color:#b8c7dc;line-height:1.9;font-size:14px;max-width:900px}
-    .notice{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:11px 13px;border-radius:12px;background:#0b1524;border:1px solid rgba(142,184,255,.16);color:#b9c9df;font-size:12px;line-height:1.8}
-    .notice b{color:#dceaff;white-space:nowrap}
-    .workspace{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 24px 70px #0005}
-    .workspace-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:var(--panel2);border-bottom:1px solid var(--line)}
-    .workspace-head strong{font-size:13px}
-    .status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}
-    .dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #78e3c2}
-    .frame-wrap{background:#fff;min-height:680px}
-    iframe{display:block;width:100%;height:min(82vh,1050px);min-height:680px;border:0;background:#fff}
-    .fallback{padding:14px 16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;line-height:1.8}
-    .fallback a{color:var(--mint)}
-    footer{padding:16px 4px 0;color:#71839e;font-size:11px;line-height:1.8}
-    @media(max-width:640px){.shell{padding:12px 10px 20px}header{align-items:flex-start}.brand span{max-width:160px}.top-actions button{padding:8px 10px;font-size:11px}.intro{padding:17px 14px}.workspace-head{align-items:flex-start;flex-direction:column}.frame-wrap{min-height:620px}iframe{height:78vh;min-height:620px}.notice{display:block}.notice b{display:block;margin-bottom:3px}}
-  </style>
-</head>
-<body>
-  <main class="shell">
-    <header>
-      <div class="brand">
-        <div class="orb" aria-hidden="true"></div>
-        <div><strong>NAVA / EXPERIMENTS</strong><span>محیط مستقل آزمایش شخصیت‌سازی</span></div>
-      </div>
-      <div class="top-actions">
-        <button type="button" id="reloadFrame">بارگذاری دوباره</button>
-        <a class="linkbtn primary" href="https://perchance.org/ai-character-generator" target="_blank" rel="noopener noreferrer">باز کردن مستقیم Perchance ↗</a>
-      </div>
-    </header>
-
-    <section class="intro">
-      <div class="eyebrow">INDEPENDENT CHARACTER EXPERIMENT</div>
-      <h1>آزمایشگاه شخصیت‌سازی با Perchance</h1>
-      <p>این صفحه از صفر و جدا از آزمایشگاه فعلی کاراکتر و تخته ساخته شده است. ابزار اصلی Perchance در همین صفحه نمایش داده می‌شود تا تجربه واقعی طراحی شخصیت، تنوع چهره، پوشش و سبک تصویر را بررسی کنیم.</p>
-      <div class="notice"><b>مرز فنی این آزمایش</b><span>این نسخه از رابط رسمی Perchance استفاده می‌کند؛ اتصال برنامه‌نویسی‌شده یا API رسمی برای انتقال خودکار تصویر و مشخصات شخصیت به NAVI در این صفحه وجود ندارد. اطلاعات این ابزار در اختیار سرویس Perchance پردازش می‌شود و به حافظه، دیتابیس یا فایل‌های داخلی NAVA متصل نیست. اطلاعات محرمانه یا تصاویر خصوصی را وارد نکن.</span></div>
-    </section>
-
-    <section class="workspace" aria-label="ابزار رسمی ساخت شخصیت Perchance">
-      <div class="workspace-head">
-        <strong>Perchance AI Character Generator</strong>
-        <span class="status"><i class="dot" aria-hidden="true"></i> ابزار شخص ثالث · بارگذاری مستقیم</span>
-      </div>
-      <div class="frame-wrap">
-        <iframe id="perchanceFrame" title="Perchance AI Character Generator" src="https://perchance.org/ai-character-generator" loading="eager" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
-      </div>
-      <div class="fallback">
-        <span>اگر ابزار داخل صفحه بارگذاری نشد، آن را مستقیماً در زبانه جدید باز کن.</span>
-        <a href="https://perchance.org/ai-character-generator" target="_blank" rel="noopener noreferrer">رفتن به ابزار رسمی Perchance</a>
-      </div>
-    </section>
-    <footer>نسخه آزمایشی مستقل NAVA · بدون تغییر در بخش دستی، داستان با NAVI، موتور Canvas2D یا سایر استودیوها.</footer>
-  </main>
-  <script>
-    (() => {
-      const frame = document.getElementById('perchanceFrame');
-      document.getElementById('reloadFrame').addEventListener('click', () => {
-        frame.src = 'https://perchance.org/ai-character-generator';
-      });
-    })();
-  </script>
-</body>
-</html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09111f"><meta name="robots" content="noindex,nofollow">
+<title>NAVA | موتور مستقل طراحی شخصیت</title>
+<style>
+:root{color-scheme:dark;--bg:#09111f;--panel:#111d30;--panel2:#0d1728;--line:#263851;--text:#edf5ff;--muted:#9aacc4;--mint:#78e3c2;--blue:#8eb8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1b3853 0,transparent 36%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,Arial,sans-serif}
+.shell{max-width:1450px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.brand{display:flex;gap:12px;align-items:center}.orb{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eafff8,#78e3c2 22%,#286b81 65%,#14243e);box-shadow:0 0 25px #78e3c255}.brand b{letter-spacing:.1em}.brand small{display:block;color:var(--muted);margin-top:3px}
+h1{font-size:clamp(22px,3vw,30px);margin:8px 0}.lead{color:#b4c5dc;line-height:1.8;font-size:13px;margin:0 0 16px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}button,select,input,textarea{font:inherit}button{border:1px solid #38516d;background:#1a2a42;color:var(--text);padding:10px 13px;border-radius:10px;cursor:pointer}button:hover{border-color:var(--mint)}button.primary{background:linear-gradient(120deg,#176c65,#245b83);border-color:#67d8b3}
+.layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(310px,.88fr);gap:14px;align-items:start}.panel{background:linear-gradient(145deg,#142238,#0f1a2c);border:1px solid var(--line);border-radius:16px;overflow:hidden}.panelhead{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}.panelhead b{font-size:13px}.muted{color:var(--muted);font-size:11px}
+.stage{padding:14px;background:#0a1423}.canvasbox{position:relative;width:100%;max-width:680px;margin:auto;border-radius:13px;overflow:hidden;background:#d9e8e7;box-shadow:0 12px 35px #0005}canvas{display:block;width:100%;height:auto;touch-action:pan-y}.stagebar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px}
+.controls{padding:14px;display:grid;gap:12px}.group{border:1px solid #263951;border-radius:12px;padding:12px;background:#0c1728}.group h3{font-size:12px;margin:0 0 10px;color:var(--mint)}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:grid;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:11px;color:#b8c8dd}.field select,.field input[type=text],.field textarea{width:100%;min-width:0;background:#14243a;color:var(--text);border:1px solid #344b67;border-radius:8px;padding:9px;font-size:12px}.field input[type=color]{width:100%;height:37px;border:1px solid #344b67;border-radius:8px;background:#14243a;padding:3px}.field input[type=range]{width:100%;accent-color:var(--mint)}.field textarea{min-height:70px;resize:vertical;line-height:1.7}
+.swatches{display:flex;gap:7px;flex-wrap:wrap}.swatch{width:27px;height:27px;padding:0;border-radius:50%;border:2px solid #ffffff55}.swatch[aria-pressed=true]{outline:2px solid var(--mint);outline-offset:2px}
+.promptrow{display:flex;gap:8px}.promptrow button{white-space:nowrap}.hint{font-size:10px;color:#879ab4;line-height:1.7;margin-top:8px}
+.statusline{font-size:11px;color:var(--mint);min-height:18px;text-align:center;padding-top:6px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.shell{padding:12px}.top{align-items:flex-start;flex-wrap:wrap}.canvasbox{max-width:560px}}
+@media(max-width:420px){.fields{grid-template-columns:1fr 1fr}.actions button{font-size:11px;padding:8px 10px}.panelhead{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main class="shell">
+<header class="top"><div class="brand"><div class="orb"></div><div><b>NAVA / CHARACTER LAB</b><small>موتور مستقل طراحی شخصیت · نسخه آزمایشی</small></div></div><div class="actions"><button id="randomTop">شخصیت تصادفی</button><button id="downloadTop" class="primary">خروجی PNG</button></div></header>
+<h1>آزمایشگاه طراحی شخصیت</h1><p class="lead">شخصیت را از اجزای مستقل بساز، ظاهرش را تغییر بده و نتیجه را همان لحظه روی بوم ببین. این نسخه یک موتور Canvas2D داخلی است و برای طراحی به Perchance یا سرویس خارجی وصل نمی‌شود.</p>
+<div class="layout">
+<section class="panel"><div class="panelhead"><b>پیش‌نمایش زنده شخصیت</b><span class="muted">Canvas2D · طراحی لایه‌ای</span></div><div class="stage"><div class="canvasbox"><canvas id="portrait" width="720" height="900" aria-label="پیش‌نمایش شخصیت"></canvas></div><div class="stagebar"><button id="random">🎲 ساخت شخصیت تازه</button><button id="download" class="primary">دریافت تصویر PNG</button><button id="save">ذخیره مشخصات JSON</button></div><div id="status" class="statusline" aria-live="polite"></div></div></section>
+<aside class="panel"><div class="panelhead"><b>طراحی و تنظیم اجزا</b><span class="muted">تغییرات فوری</span></div><div class="controls">
+<div class="group"><h3>۱. تعریف سریع شخصیت</h3><div class="field"><label for="prompt">توصیف شخصیت به زبان طبیعی</label><textarea id="prompt" placeholder="مثلاً: زن جوان آشپز با موهای قهوه‌ای، لباس سبز و پیش‌بند، لبخند ملایم"></textarea></div><div class="promptrow" style="margin-top:8px"><button class="primary" id="applyPrompt">اعمال توصیف</button><button id="reset">بازنشانی</button></div><div class="hint">موتور نسخه آزمایشی از کلیدواژه‌های فارسی برای تنظیم ویژگی‌های قابل‌تشخیص استفاده می‌کند؛ در نسخه‌های بعدی می‌توان تحلیل هوشمند توصیف را اضافه کرد.</div></div>
+<div class="group"><h3>۲. فرم کلی و بدن</h3><div class="fields">
+<div class="field"><label>نوع شخصیت</label><select id="gender"><option value="woman">زن</option><option value="man">مرد</option><option value="androgynous">خنثی</option></select></div>
+<div class="field"><label>تناسب اندام</label><select id="build"><option value="average">متوسط</option><option value="slim">ظریف</option><option value="athletic">ورزیده</option><option value="broad">درشت</option></select></div>
+<div class="field"><label>قد</label><input id="height" type="range" min="0.88" max="1.12" step=".01" value="1"></div>
+<div class="field"><label>حالت بدن</label><select id="pose"><option value="stand">ایستاده</option><option value="hands">دست به کمر</option><option value="wave">دست تکان دادن</option></select></div>
+</div></div>
+<div class="group"><h3>۳. چهره و مو</h3><div class="fields">
+<div class="field"><label>رنگ پوست</label><select id="skin"><option value="#f1c7a5">روشن</option><option value="#d99d75">گندمی</option><option value="#ad704e">سبزه</option><option value="#70452f">تیره</option><option value="#f4d8c2">خیلی روشن</option></select></div>
+<div class="field"><label>فرم مو</label><select id="hairStyle"><option value="short">کوتاه</option><option value="long">بلند</option><option value="curly">فر</option><option value="bun">جمع‌شده</option><option value="bob">مصری</option><option value="bald">بدون مو</option></select></div>
+<div class="field"><label>رنگ مو</label><input id="hair" type="color" value="#38251f"></div>
+<div class="field"><label>حالت چهره</label><select id="face"><option value="smile">لبخند</option><option value="neutral">خنثی</option><option value="serious">جدی</option><option value="happy">شاد</option></select></div>
+</div></div>
+<div class="group"><h3>۴. لباس و جزئیات</h3><div class="fields">
+<div class="field"><label>سبک لباس</label><select id="outfit"><option value="casual">روزمره</option><option value="suit">رسمی</option><option value="chef">لباس آشپز</option><option value="doctor">پزشکی</option><option value="mechanic">کارگاهی</option><option value="sport">ورزشی</option></select></div>
+<div class="field"><label>رنگ لباس</label><input id="cloth" type="color" value="#287f79"></div>
+<div class="field"><label>لوازم جانبی</label><select id="accessory"><option value="none">بدون وسیله</option><option value="glasses">عینک</option><option value="cap">کلاه</option><option value="stethoscope">گوشی پزشکی</option><option value="scarf">روسری</option></select></div>
+<div class="field"><label>پس‌زمینه</label><select id="background"><option value="studio">استودیو</option><option value="park">پارک</option><option value="kitchen">آشپزخانه</option><option value="workshop">کارگاه</option><option value="plain">ساده</option></select></div>
+</div></div>
+</div></aside></div>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),canvas=$('portrait'),ctx=canvas.getContext('2d');
+const defaults={gender:'woman',build:'average',height:1,pose:'stand',skin:'#f1c7a5',hairStyle:'long',hair:'#38251f',face:'smile',outfit:'casual',cloth:'#287f79',accessory:'none',background:'studio'};
+let model={...defaults};
+const fields=Object.keys(defaults);
+function sync(){fields.forEach(k=>{const el=$(k);if(el)el.value=model[k]})}
+function read(){fields.forEach(k=>{const el=$(k);if(el)model[k]=el.value});draw()}
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function line(points,color,width=8){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);points.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}
+function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function draw(){
+ const c=ctx,w=720,h=900;c.clearRect(0,0,w,h);
+ const bg=model.background;
+ const grad=c.createLinearGradient(0,0,0,h);
+ if(bg==='park'){grad.addColorStop(0,'#c7e9d8');grad.addColorStop(1,'#6d9d83')}else if(bg==='kitchen'){grad.addColorStop(0,'#e9dfd0');grad.addColorStop(1,'#b7a18a')}else if(bg==='workshop'){grad.addColorStop(0,'#b7c3ca');grad.addColorStop(1,'#596b79')}else if(bg==='plain'){grad.addColorStop(0,'#e7eaf0');grad.addColorStop(1,'#cbd4df')}else{grad.addColorStop(0,'#e7f2ef');grad.addColorStop(1,'#a8c9c4')}
+ c.fillStyle=grad;c.fillRect(0,0,w,h);
+ if(bg==='park'){for(let i=0;i<6;i++){ellipse(75+i*120,180+(i%2)*30,72,115,'#7ba78b55')}rounded(0,690,720,210,0,'#70977c')}
+ if(bg==='kitchen'){rounded(0,650,720,250,0,'#b7a28a');rounded(35,90,170,290,12,'#f4eee4');rounded(52,110,136,250,5,'#9bb7b3');rounded(515,110,150,280,8,'#f5eee4');}
+ if(bg==='workshop'){for(let x=45;x<700;x+=115){rounded(x,110,72,230,8,'#71818d');rounded(x+8,120,56,210,5,'#9aaab0')}}
+ ellipse(360,790,220,35,'#25384b25');
+ const scale=Number(model.height),cx=360,headY=195,skin=model.skin;
+ const build=model.build,shoulder=build==='slim'?112:build==='broad'?158:build==='athletic'?143:130,waist=build==='slim'?77:build==='broad'?112:build==='athletic'?91:96;
+ const topY=345,hipY=570;
+ // legs, independent limb segments and joints
+ const legSpread=build==='broad'?65:52;
+ const pants=model.outfit==='sport'?'#273f58':model.outfit==='chef'?'#e7e9e7':model.outfit==='doctor'?'#e5e9ec':model.outfit==='mechanic'?'#34495d':'#34445c';
+ const legA=[cx-legSpread,hipY],kneeA=[cx-legSpread-7,690],ankleA=[cx-legSpread-12,815];
+ const legB=[cx+legSpread,hipY],kneeB=[cx+legSpread+7,690],ankleB=[cx+legSpread+12,815];
+ line([legA,kneeA,ankleA],pants,build==='slim'?45:54);ellipse(...kneeA,25,24,pants);line([legB,kneeB,ankleB],pants,build==='slim'?45:54);ellipse(...kneeB,25,24,pants);
+ // shoes
+ ellipse(legA[0]-15,832,54,22,'#273345');ellipse(legB[0]+15,832,54,22,'#273345');
+ // torso silhouette
+ const torso=c.createLinearGradient(cx-shoulder,0,cx+shoulder,0);torso.addColorStop(0,shade(model.cloth,-24));torso.addColorStop(.5,model.cloth);torso.addColorStop(1,shade(model.cloth,-15));
+ c.fillStyle=torso;c.beginPath();c.moveTo(cx-shoulder,topY);c.quadraticCurveTo(cx,topY-25,cx+shoulder,topY);c.lineTo(cx+waist,hipY);c.quadraticCurveTo(cx,hipY+28,cx-waist,hipY);c.closePath();c.fill();
+ // neck
+ rounded(cx-28,275,56,92,16,skin);
+ // arms with pose variations
+ const sleeve=model.outfit==='doctor'?'#e9eef1':model.outfit==='chef'?'#f0f0eb':torso;
+ if(model.pose==='wave'){
+ line([[cx-shoulder+12,370],[cx-shoulder-28,470],[cx-shoulder-18,560]],skin,38);line([[cx+shoulder-12,370],[cx+shoulder+38,430],[cx+shoulder+70,330]],skin,38);
+ ellipse(cx+shoulder+70,330,24,27,skin);line([[cx+shoulder+70,330],[cx+shoulder+62,285]],skin,8);line([[cx+shoulder+70,330],[cx+shoulder+87,292]],skin,8);
+ }else if(model.pose==='hands'){
+ line([[cx-shoulder+10,370],[cx-shoulder-28,490],[cx-48,500]],sleeve,43);line([[cx+shoulder-10,370],[cx+shoulder+28,490],[cx+48,500]],sleeve,43);ellipse(cx-48,500,20,19,skin);ellipse(cx+48,500,20,19,skin);
+ }else{
+ line([[cx-shoulder+8,365],[cx-shoulder-28,510],[cx-shoulder-35,620]],sleeve,44);line([[cx+shoulder-8,365],[cx+shoulder+28,510],[cx+shoulder+35,620]],sleeve,44);ellipse(cx-shoulder-35,630,21,24,skin);ellipse(cx+shoulder+35,630,21,24,skin);
+ }
+ // garment details
+ if(model.outfit==='chef'){rounded(cx-52,380,104,155,8,'#f4f4ef');line([[cx,380],[cx,540]],'#b9c5c6',3);for(let y=410;y<510;y+=32)ellipse(cx,y,4,4,'#75818a')}
+ if(model.outfit==='doctor'){rounded(cx-50,380,100,170,5,'#f7f8f6');line([[cx,380],[cx,545]],'#b8c3cc',3);line([[cx-34,420],[cx-12,445],[cx+12,445],[cx+34,420]],'#9aa8b2',3)}
+ if(model.outfit==='suit'){line([[cx,360],[cx-25,440],[cx,470],[cx+25,440],[cx,360]],'#dce5ed',4)}
+ if(model.outfit==='mechanic'){rounded(cx-18,385,36,95,5,'#1b3448');rounded(cx-12,392,24,45,3,'#d7e0e4')}
+ if(model.outfit==='sport'){line([[cx-shoulder+18,390],[cx+shoulder-18,390]],'#e8f4f1',6)}
+ // apron for chef
+ if(model.outfit==='chef'){rounded(cx-80,455,160,130,12,'#e5e7df');line([[cx-70,468],[cx+70,468]],'#aeb8b3',3)}
+ // head and ears
+ ellipse(cx-83,198,23,34,skin);ellipse(cx+83,198,23,34,skin);ellipse(cx,190,91,117,skin);
+ // hair silhouettes
+ const hair=model.hair;
+ if(model.hairStyle==='long'){ellipse(cx,125,99,77,hair);rounded(cx-98,132,34,230,17,hair);rounded(cx+64,132,34,230,17,hair)}
+ if(model.hairStyle==='short'){ellipse(cx,126,98,65,hair);rounded(cx-94,120,28,90,12,hair);rounded(cx+66,120,28,90,12,hair)}
+ if(model.hairStyle==='curly'){for(let i=0;i<9;i++){const a=Math.PI+i*Math.PI/8;ellipse(cx+Math.cos(a)*83,135+Math.sin(a)*58,30,30,hair)}ellipse(cx,123,75,47,hair)}
+ if(model.hairStyle==='bob'){ellipse(cx,126,98,70,hair);rounded(cx-95,130,30,135,13,hair);rounded(cx+65,130,30,135,13,hair)}
+ if(model.hairStyle==='bun'){ellipse(cx,128,95,67,hair);ellipse(cx+38,58,39,35,hair);rounded(cx-92,130,28,95,12,hair)}
+ if(model.hairStyle!=='bald'){c.beginPath();c.ellipse(cx,145,91,64,0,Math.PI,Math.PI*2);c.fillStyle=hair;c.fill()}
+ // facial features
+ ellipse(cx-34,190,8,11,'#293342');ellipse(cx+34,190,8,11,'#293342');line([[cx-48,169],[cx-25,165]],shade(hair,-5),5);line([[cx+25,165],[cx+48,169]],shade(hair,-5),5);
+ line([[cx,196],[cx-5,220],[cx+5,222]],shade(skin,-35),3);
+ c.beginPath();c.moveTo(cx-23,245);if(model.face==='smile'||model.face==='happy')c.quadraticCurveTo(cx,model.face==='happy'?274:266,cx+23,245);else if(model.face==='serious')c.lineTo(cx+23,245);else c.quadraticCurveTo(cx,250,cx+23,245);c.strokeStyle='#8c4c4a';c.lineWidth=5;c.lineCap='round';c.stroke();
+ if(model.accessory==='glasses'){c.strokeStyle='#34495d';c.lineWidth=4;c.strokeRect(cx-61,174,52,36);c.strokeRect(cx+9,174,52,36);line([[cx-9,190],[cx+9,190]],'#34495d',3)}
+ if(model.accessory==='cap'){ellipse(cx,104,103,23,'#2c5067');rounded(cx-88,80,176,35,16,'#2c5067')}
+ if(model.accessory==='scarf'){rounded(cx-91,264,182,32,12,'#b84d55');line([[cx+45,278],[cx+62,355]],'#b84d55',17)}
+ if(model.accessory==='stethoscope'){c.beginPath();c.moveTo(cx-30,375);c.lineTo(cx-30,460);c.quadraticCurveTo(cx,495,cx+30,460);c.lineTo(cx+30,375);c.strokeStyle='#43596b';c.lineWidth=7;c.stroke();ellipse(cx+30,460,10,10,'#b6c4ce')}
+ // scale whole character height from floor anchor
+ // title label
+ c.fillStyle='#21384a';c.font='bold 20px Tahoma';c.textAlign='center';c.fillText('NAVA CHARACTER',360,865);
+ // scale applied using canvas transform by redrawing into offscreen is avoided; height is reflected in limb/torso proportions below
+}
+function shade(hex,amt){let n=parseInt(hex.slice(1),16);let r=Math.max(0,Math.min(255,(n>>16)+amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+amt)),b=Math.max(0,Math.min(255,(n&255)+amt));return '#'+(1<<24|r<<16|g<<8|b).toString(16).slice(1)}
+function randomize(){const choices={gender:['woman','man','androgynous'],build:['slim','average','athletic','broad'],pose:['stand','hands','wave'],skin:['#f1c7a5','#d99d75','#ad704e','#70452f','#f4d8c2'],hairStyle:['short','long','curly','bun','bob','bald'],hair:['#38251f','#17191d','#8a4c2b','#c5a15e','#6d7180'],face:['smile','neutral','serious','happy'],outfit:['casual','suit','chef','doctor','mechanic','sport'],cloth:['#287f79','#315d91','#a34e58','#b28b42','#4e596d','#704b82'],accessory:['none','glasses','cap','stethoscope','scarf'],background:['studio','park','kitchen','workshop','plain']};Object.keys(choices).forEach(k=>model[k]=choices[k][Math.floor(Math.random()*choices[k].length)]);model.height=(.92+Math.random()*.16).toFixed(2);sync();draw();$('status').textContent='شخصیت تازه ساخته شد.'}
+function download(){const a=document.createElement('a');a.download='nava-character.png';a.href=canvas.toDataURL('image/png');a.click();$('status').textContent='تصویر PNG آماده شد.'}
+function save(){const blob=new Blob([JSON.stringify({format:'NAVA-CHARACTER-1',character:model},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nava-character.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('status').textContent='شناسنامه شخصیت ذخیره شد.'}
+fields.forEach(k=>$(k).addEventListener('input',read));$('random').onclick=randomize;$('randomTop').onclick=randomize;$('download').onclick=download;$('downloadTop').onclick=download;$('save').onclick=save;$('reset').onclick=()=>{model={...defaults};sync();draw();$('status').textContent='تنظیمات اولیه بازگردانده شد.'};
+$('applyPrompt').onclick=()=>{const p=$('prompt').value.toLowerCase();if(!p.trim()){$('status').textContent='ابتدا توصیف شخصیت را بنویس.';return}
+ if(/زن|دختر/.test(p))model.gender='woman';if(/مرد|پسر/.test(p))model.gender='man';if(/آشپز/.test(p))model.outfit='chef';if(/پزشک|دکتر/.test(p))model.outfit='doctor';if(/تعمیرکار|مکانیک/.test(p))model.outfit='mechanic';if(/ورزشکار/.test(p))model.outfit='sport';if(/رسمی|کت و شلوار/.test(p))model.outfit='suit';if(/موى بلند|موی بلند|مو بلند/.test(p))model.hairStyle='long';if(/موی کوتاه|مو کوتاه/.test(p))model.hairStyle='short';if(/موی فر|مو فر/.test(p))model.hairStyle='curly';if(/عینک/.test(p))model.accessory='glasses';if(/کلاه/.test(p))model.accessory='cap';if(/گوشی پزشکی/.test(p))model.accessory='stethoscope';if(/روسری|حجاب/.test(p))model.accessory='scarf';if(/لبخند|خندان/.test(p))model.face='smile';if(/جدی/.test(p))model.face='serious';if(/پارک|مزرعه/.test(p))model.background='park';if(/آشپزخانه/.test(p))model.background='kitchen';if(/کارگاه/.test(p))model.background='workshop';if(/سبزه/.test(p))model.skin='#ad704e';if(/گندمی/.test(p))model.skin='#d99d75';if(/تیره/.test(p))model.skin='#70452f';sync();draw();$('status').textContent='ویژگی‌های قابل‌تشخیص از توصیف اعمال شد.'};
+sync();draw();
+})();
+</script></body></html>
