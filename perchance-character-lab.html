@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d19">
+  <meta name="robots" content="noindex,nofollow">
+  <title>NAVA | آزمایشگاه مستقل شخصیت Perchance</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080d19;--panel:#111a2b;--panel2:#0d1524;--line:rgba(150,178,220,.16);--muted:#9aabc5;--text:#edf4ff;--mint:#78e3c2;--blue:#8eb8ff}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,rgba(54,105,154,.22),transparent 38%),radial-gradient(ellipse at 88% 8%,rgba(48,154,132,.12),transparent 32%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,Arial,sans-serif}
+    .shell{width:min(1440px,100%);margin:auto;padding:22px clamp(12px,3vw,34px) 28px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .orb{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0fff5 0 4%,#78e3c2 12%,#287e91 44%,#142b4b 72%);box-shadow:0 0 28px #56cdb355}
+    .brand strong{display:block;font-size:17px;letter-spacing:.12em}
+    .brand span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+    .top-actions{display:flex;gap:8px;flex-wrap:wrap}
+    button,.linkbtn{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:#17243a;color:var(--text);font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+    button:hover,.linkbtn:hover{border-color:#78e3c2aa;background:#1a3043}
+    .primary{background:linear-gradient(120deg,#1d6e69,#245a80);border-color:#78e3c277}
+    .intro{padding:22px clamp(16px,3vw,30px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,rgba(23,39,62,.94),rgba(12,23,39,.94));margin-bottom:16px}
+    .eyebrow{font-size:10px;letter-spacing:.16em;color:var(--mint);font-weight:700}
+    h1{font-size:clamp(22px,3vw,32px);margin:8px 0}
+    .intro p{margin:0;color:#b8c7dc;line-height:1.9;font-size:14px;max-width:900px}
+    .notice{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:11px 13px;border-radius:12px;background:#0b1524;border:1px solid rgba(142,184,255,.16);color:#b9c9df;font-size:12px;line-height:1.8}
+    .notice b{color:#dceaff;white-space:nowrap}
+    .workspace{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 24px 70px #0005}
+    .workspace-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;background:var(--panel2);border-bottom:1px solid var(--line)}
+    .workspace-head strong{font-size:13px}
+    .status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #78e3c2}
+    .frame-wrap{background:#fff;min-height:680px}
+    iframe{display:block;width:100%;height:min(82vh,1050px);min-height:680px;border:0;background:#fff}
+    .fallback{padding:14px 16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;line-height:1.8}
+    .fallback a{color:var(--mint)}
+    footer{padding:16px 4px 0;color:#71839e;font-size:11px;line-height:1.8}
+    @media(max-width:640px){.shell{padding:12px 10px 20px}header{align-items:flex-start}.brand span{max-width:160px}.top-actions button{padding:8px 10px;font-size:11px}.intro{padding:17px 14px}.workspace-head{align-items:flex-start;flex-direction:column}.frame-wrap{min-height:620px}iframe{height:78vh;min-height:620px}.notice{display:block}.notice b{display:block;margin-bottom:3px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="orb" aria-hidden="true"></div>
+        <div><strong>NAVA / EXPERIMENTS</strong><span>محیط مستقل آزمایش شخصیت‌سازی</span></div>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="reloadFrame">بارگذاری دوباره</button>
+        <a class="linkbtn primary" href="https://perchance.org/ai-character-generator" target="_blank" rel="noopener noreferrer">باز کردن مستقیم Perchance ↗</a>
+      </div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">INDEPENDENT CHARACTER EXPERIMENT</div>
+      <h1>آزمایشگاه شخصیت‌سازی با Perchance</h1>
+      <p>این صفحه از صفر و جدا از آزمایشگاه فعلی کاراکتر و تخته ساخته شده است. ابزار اصلی Perchance در همین صفحه نمایش داده می‌شود تا تجربه واقعی طراحی شخصیت، تنوع چهره، پوشش و سبک تصویر را بررسی کنیم.</p>
+      <div class="notice"><b>مرز فنی این آزمایش</b><span>این نسخه از رابط رسمی Perchance استفاده می‌کند؛ اتصال برنامه‌نویسی‌شده یا API رسمی برای انتقال خودکار تصویر و مشخصات شخصیت به NAVI در این صفحه وجود ندارد. اطلاعات این ابزار در اختیار سرویس Perchance پردازش می‌شود و به حافظه، دیتابیس یا فایل‌های داخلی NAVA متصل نیست. اطلاعات محرمانه یا تصاویر خصوصی را وارد نکن.</span></div>
+    </section>
+
+    <section class="workspace" aria-label="ابزار رسمی ساخت شخصیت Perchance">
+      <div class="workspace-head">
+        <strong>Perchance AI Character Generator</strong>
+        <span class="status"><i class="dot" aria-hidden="true"></i> ابزار شخص ثالث · بارگذاری مستقیم</span>
+      </div>
+      <div class="frame-wrap">
+        <iframe id="perchanceFrame" title="Perchance AI Character Generator" src="https://perchance.org/ai-character-generator" loading="eager" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
+      </div>
+      <div class="fallback">
+        <span>اگر ابزار داخل صفحه بارگذاری نشد، آن را مستقیماً در زبانه جدید باز کن.</span>
+        <a href="https://perchance.org/ai-character-generator" target="_blank" rel="noopener noreferrer">رفتن به ابزار رسمی Perchance</a>
+      </div>
+    </section>
+    <footer>نسخه آزمایشی مستقل NAVA · بدون تغییر در بخش دستی، داستان با NAVI، موتور Canvas2D یا سایر استودیوها.</footer>
+  </main>
+  <script>
+    (() => {
+      const frame = document.getElementById('perchanceFrame');
+      document.getElementById('reloadFrame').addEventListener('click', () => {
+        frame.src = 'https://perchance.org/ai-character-generator';
+      });
+    })();
+  </script>
+</body>
+</html>
