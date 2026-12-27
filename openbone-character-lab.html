@@ -5,68 +5,82 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091321">
 <meta name="robots" content="noindex,nofollow">
-<title>NAVA | آزمایش موتور OpenBone</title>
+<title>NAVA | OpenBone AutoRig Lab</title>
 <style>
-:root{color-scheme:dark;--bg:#08111f;--panel:#111f32;--panel2:#0c192a;--line:#29415d;--text:#eef5ff;--muted:#9db0c8;--mint:#78e3c2;--blue:#8eb8ff;--warn:#ffd18b}
+:root{color-scheme:dark;--bg:#08111f;--panel:#111f32;--line:#29415d;--text:#eef5ff;--muted:#9db0c8;--mint:#78e3c2;--blue:#8eb8ff;--warn:#ffd18b;--red:#ffaaa0}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#1b3853 0,transparent 38%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,Arial,sans-serif}
 .shell{max-width:1180px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.brand{display:flex;gap:11px;align-items:center}.orb{width:39px;height:39px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eafff8,#78e3c2 22%,#286b81 65%,#14243e);box-shadow:0 0 25px #78e3c255}.brand b{letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-h1{font-size:clamp(22px,3vw,30px);margin:7px 0}.lead{color:#b4c5dc;line-height:1.9;font-size:13px;margin:0 0 16px;max-width:850px}
-.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:14px;align-items:start}.panel{background:linear-gradient(145deg,#142238,#0f1a2c);border:1px solid var(--line);border-radius:16px;overflow:hidden}.panelhead{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}.panelhead b{font-size:13px}.muted{color:var(--muted);font-size:11px}
-.stage{padding:12px;background:#081321}.player-wrap{min-height:320px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,#172b43,#0a1422);border:1px solid #263d58}openbone-player{display:block;width:100%;height:min(66vw,540px);min-height:320px;max-height:540px;--openbone-background:transparent}
+h1{font-size:clamp(22px,3vw,30px);margin:7px 0}.lead{color:#b4c5dc;line-height:1.9;font-size:13px;margin:0 0 16px;max-width:950px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.step{border:1px solid var(--line);border-radius:11px;padding:10px;background:#0d1a2b;color:var(--muted);font-size:11px}.step b{display:block;color:var(--text);font-size:12px;margin-bottom:4px}.step.active{border-color:#5ac8a7;background:#103027}.step.done{border-color:#386d60}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(290px,.75fr);gap:14px;align-items:start}.panel{background:linear-gradient(145deg,#142238,#0f1a2c);border:1px solid var(--line);border-radius:16px;overflow:hidden}.panelhead{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}.panelhead b{font-size:13px}.muted{color:var(--muted);font-size:11px}
+.stage{padding:12px;background:#081321}.preview{min-height:320px;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,#172b43,#0a1422);border:1px solid #263d58}.preview canvas{display:block;width:100%;height:min(66vw,540px);min-height:300px;max-height:540px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px}button,.filelabel{font:inherit;border:1px solid #38516d;background:#1a2a42;color:var(--text);padding:10px 13px;border-radius:10px;cursor:pointer;font-size:12px}button:hover,.filelabel:hover{border-color:var(--mint)}button.primary{background:linear-gradient(120deg,#176c65,#245b83);border-color:#67d8b3}button:disabled{opacity:.45;cursor:not-allowed}
-.controls{padding:13px;display:grid;gap:11px}.group{border:1px solid #263951;border-radius:12px;padding:12px;background:#0c1728}.group h3{font-size:12px;margin:0 0 9px;color:var(--mint)}.group p{font-size:11px;line-height:1.8;color:var(--muted);margin:7px 0}.field{display:grid;gap:7px}.field label{font-size:11px;color:#c2d0e1}.field input[type=range]{width:100%;accent-color:var(--mint)}.field input[type=file]{display:none}
-.filelabel{display:inline-flex;justify-content:center;align-items:center;text-align:center;width:100%;margin-top:5px}.status{font-size:11px;line-height:1.8;color:var(--mint);min-height:22px;text-align:center;padding:8px 4px}.status.error{color:#ffb4a9}.status.warn{color:var(--warn)}
+.controls{padding:13px;display:grid;gap:11px}.group{border:1px solid #263951;border-radius:12px;padding:12px;background:#0c1728}.group h3{font-size:12px;margin:0 0 9px;color:var(--mint)}.group p{font-size:11px;line-height:1.85;color:var(--muted);margin:7px 0}.field{display:grid;gap:7px}.field label{font-size:11px;color:#c2d0e1}.field input[type=range]{width:100%;accent-color:var(--mint)}.field input[type=file]{display:none}
+.filelabel{display:inline-flex;justify-content:center;align-items:center;text-align:center;width:100%;margin-top:5px}.status{font-size:11px;line-height:1.8;color:var(--mint);min-height:24px;text-align:center;padding:8px 4px}.status.error{color:var(--red)}.status.warn{color:var(--warn)}
 .links{display:flex;flex-wrap:wrap;gap:8px}.links a{color:var(--blue);font-size:11px;text-decoration:none;border-bottom:1px solid #8eb8ff55;padding-bottom:2px}.note{font-size:10px;color:#8298b4;line-height:1.8}.pill{font-size:10px;color:#a9f1d9;border:1px solid #347865;border-radius:30px;padding:4px 8px;white-space:nowrap}
-@media(max-width:820px){.layout{grid-template-columns:1fr}.shell{padding:11px}.player-wrap{min-height:280px}openbone-player{height:420px;min-height:280px}}
-@media(max-width:420px){.actions button{flex:1 1 42%;padding:9px 7px}.panelhead{align-items:flex-start;flex-direction:column}}
+.filelist{display:grid;gap:5px;margin-top:9px}.fileitem{font-size:10px;color:#c2d0e1;display:flex;justify-content:space-between;gap:8px;padding:5px 7px;background:#14243a;border-radius:7px}.ok{color:var(--mint)}.bad{color:var(--red)}.report{font-size:11px;line-height:1.9;color:#c5d5e8;max-height:210px;overflow:auto;white-space:pre-wrap;direction:rtl}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.shell{padding:11px}.preview{min-height:280px}.preview canvas{height:420px;min-height:280px}}
+@media(max-width:540px){.steps{grid-template-columns:repeat(2,1fr)}.actions button{flex:1 1 42%;padding:9px 7px}.panelhead{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="top">
- <div class="brand"><div class="orb"></div><div><b>NAVA / OPENBONE LAB</b><small>آزمایش موتور واقعی ریگ و انیمیشن دوبعدی</small></div></div>
+ <div class="brand"><div class="orb"></div><div><b>NAVA / OPENBONE LAB</b><small>مرحله‌به‌مرحله: ساخت ریگ واقعی از قطعات شخصیت</small></div></div>
  <span class="pill" id="engineState">در حال بارگذاری موتور…</span>
 </header>
-<h1>آزمایشگاه اتصال OpenBone</h1>
-<p class="lead">این صفحه از runtime واقعی OpenBone استفاده می‌کند؛ نه Canvas شخصیت‌ساز قبلی. نمونه Walker از پروژه رسمی بارگذاری می‌شود و حرکت راه‌رفتن، پرش، اسکلت و مفاصل آن مستقیماً توسط موتور OpenBone اجرا می‌شوند. همچنین می‌توانی پروژهٔ خروجی OpenBone با فرمت OBONE یا OBONB را وارد کنی.</p>
+<h1>آزمایشگاه ریگ خودکار شخصیت</h1>
+<p class="lead">این نسخه یک مرحله واقعی جلوتر می‌رود: چند لایه PNG شفاف و هم‌اندازه را دریافت می‌کند، با AutoRig رسمی OpenBone اسکلت و IK پا می‌سازد، نتیجه را با Player رسمی نمایش می‌دهد و فایل قابل انتقال .obone تحویل می‌دهد. تصویر تخت و یک‌تکه به‌تنهایی قابل ریگ خودکار نیست.</p>
+<div class="steps">
+ <div class="step active" id="s1"><b>۱. آماده‌سازی قطعات</b>لایه‌های PNG شفاف و هم‌اندازه</div>
+ <div class="step" id="s2"><b>۲. ساخت اسکلت</b>AutoRig و تشخیص مفاصل</div>
+ <div class="step" id="s3"><b>۳. پیش‌نمایش</b>اجرای فایل با runtime رسمی</div>
+ <div class="step" id="s4"><b>۴. خروجی</b>دریافت پروژه .obone</div>
+</div>
 <div class="layout">
 <section class="panel">
- <div class="panelhead"><b>نمایش زنده اسکلت و حرکت</b><span class="muted" id="projectName">نمونه رسمی Walker</span></div>
+ <div class="panelhead"><b>پیش‌نمایش واقعی OpenBone</b><span class="muted" id="projectName">نمونه رسمی Walker</span></div>
  <div class="stage">
-  <div class="player-wrap" id="playerHost"><div class="muted" id="loadingText">در حال دریافت نمونه و راه‌اندازی موتور…</div></div>
+  <div class="preview" id="playerHost"><div class="muted" id="loadingText">در حال دریافت نمونه و راه‌اندازی موتور…</div></div>
   <div class="actions">
-   <button id="walkBtn" class="primary" disabled>شروع راه‌رفتن</button>
-   <button id="jumpBtn" disabled>پرش</button>
+   <button id="walkBtn" class="primary" disabled>شروع راه‌رفتن نمونه</button>
+   <button id="jumpBtn" disabled>پرش نمونه</button>
    <button id="idleBtn" disabled>ایستادن</button>
-   <button id="reloadBtn">بارگذاری مجدد نمونه</button>
+   <button id="reloadBtn">بارگذاری نمونه رسمی</button>
   </div>
   <div class="status" id="status" aria-live="polite">در حال آماده‌سازی runtime رسمی OpenBone…</div>
  </div>
 </section>
 <aside class="panel">
- <div class="panelhead"><b>کنترل و ورود پروژه</b><span class="muted">بدون تغییر در موتورهای فعلی NAVA</span></div>
+ <div class="panelhead"><b>ساخت ریگ از فایل‌های خودت</b><span class="muted">بدون تغییر در استودیوهای قبلی</span></div>
  <div class="controls">
   <div class="group">
-   <h3>کنترل حرکت</h3>
-   <div class="field"><label for="speed">سرعت حرکت: <strong id="speedValue">1.0×</strong></label><input id="speed" type="range" min="0.5" max="2.5" step="0.1" value="1"></div>
-   <p>دکمه‌های این بخش ورودی‌های state machine واقعی پروژه را تغییر می‌دهند؛ حرکت از پیش ضبط‌شده یا انیمیشن CSS نیست.</p>
+   <h3>مرحله ۱ ـ انتخاب لایه‌ها</h3>
+   <p>همه قطعات باید PNG شفاف و دقیقاً هم‌اندازه باشند و روی بوم مشترک در جای درست قرار گرفته باشند. فقط فایل‌های جداشده را انتخاب کن؛ نه یک عکس کامل.</p>
+   <label class="filelabel" for="partsFile">انتخاب چند فایل PNG شخصیت</label>
+   <input id="partsFile" type="file" accept="image/png,.png" multiple>
+   <div id="fileList" class="filelist"><div class="note">هنوز فایلی انتخاب نشده است.</div></div>
+   <p class="note">نام فایل‌ها باید انگلیسی و قابل تشخیص باشد؛ مثل head.png، torso.png، upper-arm-left.png، forearm-left.png، hand-left.png، thigh-left.png، shin-left.png، foot-left.png و معادل سمت راست. لایه‌ها نباید پس‌زمینه سفید داشته باشند.</p>
   </div>
   <div class="group">
-   <h3>بارگذاری شخصیت خودت</h3>
-   <p>فایل پروژهٔ خروجی OpenBone را انتخاب کن. فرمت‌های OBONE (JSON خودکفا) و OBONB پشتیبانی می‌شوند. فایل JSON که به تصاویر خارجیِ جداگانه وابسته باشد، بدون آن تصاویر قابل نمایش نیست.</p>
-   <label class="filelabel" for="projectFile">انتخاب فایل پروژهٔ OpenBone</label>
-   <input id="projectFile" type="file" accept=".obone,.obonb,application/json,application/octet-stream">
-   <p class="note">این ورودی PNG/JPG خام را ریگ نمی‌کند؛ برای تبدیل تصویر به اسکلت باید ابتدا تصویر را در ابزار AutoRig/Editor خود OpenBone آماده و به‌صورت پروژهٔ خودکفا خروجی بگیری.</p>
+   <h3>مرحله ۲ ـ ساخت خودکار اسکلت</h3>
+   <p>AutoRig از نام قطعات و محل هم‌پوشانی پیکسل‌های غیرشفاف، مفاصل را حدس می‌زند. برای پاها IK دو استخوانی می‌سازد. اگر قطعات هم‌پوشانی نداشته باشند یا نامشان قابل تشخیص نباشد، نتیجه ضعیف می‌شود.</p>
+   <button id="rigBtn" class="primary" block disabled>ساخت ریگ خودکار</button>
+   <div id="rigReport" class="report" aria-live="polite"></div>
   </div>
   <div class="group">
-   <h3>درباره این آزمایش</h3>
-   <p>این مرحله اتصال runtime و پخش واقعی ریگ را اثبات می‌کند. خود صفحه ابزار کامل ویرایش استخوان یا تولید تصویر نیست. مرحله بعد، ارزیابی AutoRig و اتصال عامل NAVI به ابزارهای MCP OpenBone است.</p>
-   <div class="links">
-    <a href="https://openbone.io/examples/" target="_blank" rel="noopener">نمونه‌های زنده رسمی</a>
-    <a href="https://openbone.io/guides/import-and-autorig/" target="_blank" rel="noopener">راهنمای AutoRig</a>
-    <a href="https://openbone.io/packages/player/" target="_blank" rel="noopener">مستندات Web Player</a>
-    <a href="https://github.com/UXCentury/open-bone" target="_blank" rel="noopener">مخزن OpenBone</a>
+   <h3>مرحله ۳ و ۴ ـ بررسی و خروجی</h3>
+   <p>پس از ساخت ریگ، فایل پروژه را می‌توانی ذخیره کنی و در ویرایشگر رسمی OpenBone باز کنی. فایل شامل تصویرها، استخوان‌ها و IK ساخته‌شده است.</p>
+   <button id="downloadBtn" block disabled>دریافت فایل شخصیت .obone</button>
+   <div class="links" style="margin-top:10px">
+    <a href="https://openbone.io/guides/import-and-autorig/" target="_blank" rel="noopener">راهنمای رسمی AutoRig</a>
+    <a href="https://openbone.io/packages/player/" target="_blank" rel="noopener">مستندات Player</a>
+    <a href="https://github.com/UXCentury/open-bone/releases/latest" target="_blank" rel="noopener">دریافت ویرایشگر OpenBone</a>
    </div>
+  </div>
+  <div class="group">
+   <h3>گزارش ریگ</h3>
+   <div id="summary" class="report">هنوز ریگی ساخته نشده است.</div>
   </div>
  </div>
 </aside>
@@ -76,41 +90,90 @@ h1{font-size:clamp(22px,3vw,30px);margin:7px 0}.lead{color:#b4c5dc;line-height:1
 const $=id=>document.getElementById(id);
 const RAW='https://raw.githubusercontent.com/UXCentury/open-bone/main/examples/';
 const WALKER=RAW+'walker.obone';
-let player=null, moduleReady=false, walking=false, currentObjectUrl=null;
+let PlayerClass=null,core=null,player=null,walking=false,generatedDoc=null,generatedBlobUrl=null,selectedParts=[],rigReady=false;
 function status(message,kind=''){const el=$('status');el.textContent=message;el.className='status '+kind}
-function setReady(ready){['walkBtn','jumpBtn','idleBtn'].forEach(id=>$(id).disabled=!ready);$('engineState').textContent=ready?'موتور OpenBone فعال است':'موتور در دسترس نیست'}
-function cleanup(){if(player){try{player.pause?.()}catch{}player.remove()}player=null;if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=null}}
-async function makePlayer(source,label,remote=false,binary=false){
- cleanup();setReady(false);$('projectName').textContent=label;$('loadingText').textContent='در حال بارگذاری پروژه…';
- const host=$('playerHost');host.innerHTML='<div class="muted" id="loadingText">در حال بارگذاری پروژه…</div>';
- let src=source;
- if(remote){
-  const response=await fetch(source);if(!response.ok)throw new Error('دریافت پروژهٔ نمونه ناموفق بود ('+response.status+')');
-  const doc=await response.json();
-  for(const image of (doc.images||[])){if(image.src&&!/^(data:|https?:|blob:)/i.test(image.src))image.src=RAW+image.src.replace(/^\.\//,'')}
-  for(const sound of (doc.sounds||[])){if(sound.src&&!/^(data:|https?:|blob:)/i.test(sound.src))sound.src=RAW+sound.src.replace(/^\.\//,'')}
-  const blob=new Blob([JSON.stringify(doc)],{type:'application/json'});currentObjectUrl=URL.createObjectURL(blob);src=currentObjectUrl;
- }else if(!binary){
-  const response=await fetch(source);const doc=await response.json();
-  const unresolved=(doc.images||[]).filter(x=>x.src&&!/^(data:|https?:|blob:)/i.test(x.src));
-  if(unresolved.length)throw new Error('این پروژه به '+unresolved.length+' فایل تصویر جداگانه وابسته است. از OpenBone خروجی Project با گزینه Embed images and audio بگیر و دوباره وارد کن.');
- }
- const el=document.createElement('openbone-player');el.setAttribute('src',src);el.setAttribute('fit','contain');el.setAttribute('renderer','webgl');el.setAttribute('muted','');el.setAttribute('autoplay','');el.style.width='100%';el.style.height='100%';el.style.minHeight='280px';
- el.addEventListener('openbone-load',()=>{player=el;setReady(true);walking=false;$('walkBtn').textContent='شروع راه‌رفتن';$('loadingText')?.remove();status('پروژه با runtime رسمی OpenBone بارگذاری شد. حرکت را از کنترل‌ها اجرا کن.');applySpeed()},{once:true});
- el.addEventListener('openbone-error',e=>{setReady(false);status('خطای بارگذاری پروژه: '+(e.detail?.message||'فایل یا asset ناسازگار است.'),'error')});
- host.replaceChildren(el);player=el;
+function setEngine(text,ok=false){$('engineState').textContent=text;$('engineState').style.color=ok?'#a9f1d9':'#ffd18b'}
+function setSteps(active,done=[]){for(let i=1;i<=4;i++){const e=$('s'+i);e.className='step'+(done.includes(i)?' done':i===active?' active':'')}}
+function clearPlayer(){if(player){try{player.dispose?.()}catch{}player=null}if(generatedBlobUrl){URL.revokeObjectURL(generatedBlobUrl);generatedBlobUrl=null}}
+async function showPlayer(src,label,{stateMachine=null}={}){
+ clearPlayer();$('projectName').textContent=label;const host=$('playerHost');host.innerHTML='';const canvas=document.createElement('canvas');canvas.setAttribute('aria-label','OpenBone character preview');canvas.style.width='100%';canvas.style.height='100%';host.appendChild(canvas);
+ const opts={canvas,src,fit:'contain',autoplay:true,renderer:'webgl',audio:false,scripts:'none'};
+ if(stateMachine)opts.stateMachine=stateMachine;
+ player=new PlayerClass(opts);await player.ready;
+ if(player.doc?.images?.length===0)throw new Error('پروژه تصویر قابل نمایش ندارد.');
+ $('loadingText')?.remove();$('walkBtn').disabled=!stateMachine;$('jumpBtn').disabled=!stateMachine;$('idleBtn').disabled=!stateMachine;
+ $('walkBtn').textContent='شروع راه‌رفتن نمونه';walking=false;
+ if(stateMachine)player.setInput('walk',false);
+ return player;
 }
-function applySpeed(){if(!player)return;const value=Number($('speed').value);$('speedValue').textContent=value.toFixed(1)+'×';try{player.setInput('speed',value)}catch{}}
-async function loadSample(){try{status('در حال دریافت فایل نمونه و assetهای رسمی…');await makePlayer(WALKER,'نمونه رسمی Walker',true); }catch(e){setReady(false);$('engineState').textContent='خطا در اتصال';status(e.message,'error');$('playerHost').innerHTML='<div class="muted">نمونه بارگذاری نشد. اتصال اینترنت یا دسترسی به CDN را بررسی کن.</div>'}}
-$('walkBtn').addEventListener('click',()=>{if(!player)return;walking=!walking;player.setInput('walk',walking);$('walkBtn').textContent=walking?'توقف راه‌رفتن':'شروع راه‌رفتن';status(walking?'ورودی walk فعال شد.':'ورودی walk غیرفعال شد.')});
-$('jumpBtn').addEventListener('click',()=>{if(!player)return;player.fire('jump');status('رویداد jump به state machine ارسال شد.')});
-$('idleBtn').addEventListener('click',()=>{if(!player)return;walking=false;player.setInput('walk',false);$('walkBtn').textContent='شروع راه‌رفتن';status('شخصیت به حالت ایستاده برگشت.')});
+async function loadSample(){
+ try{status('در حال دریافت نمونه رسمی Walker…');setEngine('در حال بارگذاری نمونه…');const res=await fetch(WALKER);if(!res.ok)throw new Error('دریافت نمونه ناموفق بود: '+res.status);const doc=await res.json();
+ for(const a of doc.images||[])if(a.src&&!/^(data:|https?:|blob:)/i.test(a.src))a.src=RAW+a.src.replace(/^\.\//,'');
+ for(const a of doc.audio?.assets||[])if(a.src&&!/^(data:|https?:|blob:)/i.test(a.src))a.src=RAW+a.src.replace(/^\.\//,'');
+ const url=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));await showPlayer(url,'نمونه رسمی Walker',{stateMachine:'character'});generatedBlobUrl=url;setEngine('موتور OpenBone فعال است',true);status('نمونه رسمی با Player واقعی بارگذاری شد. دکمه‌های راه‌رفتن و پرش، ورودی‌های state machine همان پروژه هستند.');setSteps(1);
+ }catch(e){setEngine('خطای بارگذاری');status('نمونه بارگذاری نشد: '+e.message,'error');$('playerHost').textContent='اتصال به runtime یا دریافت نمونه ناموفق بود.'}
+}
+function normalizePartName(filename){return filename.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/-+/g,' ').replace(/\s+/g,' ').trim().toLowerCase()}
+function fileLabel(file){return file.name+' · '+Math.round(file.size/1024)+' KB'}
+async function readPart(file){
+ const bitmap=await createImageBitmap(file);if(bitmap.width>2400||bitmap.height>2400){bitmap.close();throw new Error(file.name+': ابعاد تصویر از 2400 پیکسل بیشتر است.')}
+ const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0);bitmap.close();
+ const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;const alpha=new Uint8Array(canvas.width*canvas.height);let visible=0,opaque=0;
+ for(let i=0,p=0;i<rgba.length;i+=4,p++){alpha[p]=rgba[i+3];if(alpha[p]>=32)visible++;if(alpha[p]>=250)opaque++}
+ if(!visible)throw new Error(file.name+': تصویر کاملاً شفاف است.');
+ if(opaque>canvas.width*canvas.height*.96)throw new Error(file.name+': تقریباً تمام تصویر مات است؛ احتمالاً پس‌زمینه حذف نشده است.');
+ return {file,name:normalizePartName(file.name),width:canvas.width,height:canvas.height,alpha,dataUrl:canvas.toDataURL('image/png'),visible};
+}
+function showFiles(parts,errors=[]){
+ const el=$('fileList');el.innerHTML='';
+ for(const p of parts){const d=document.createElement('div');d.className='fileitem';d.innerHTML='<span>'+p.file.name.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</span><span class="ok">'+p.width+'×'+p.height+'</span>';el.appendChild(d)}
+ for(const e of errors){const d=document.createElement('div');d.className='note bad';d.textContent=e;el.appendChild(d)}
+ if(!parts.length&&!errors.length)el.innerHTML='<div class="note">هنوز فایلی انتخاب نشده است.</div>';
+}
+$('partsFile').addEventListener('change',async e=>{
+ const files=[...(e.target.files||[])];selectedParts=[];rigReady=false;generatedDoc=null;$('rigBtn').disabled=true;$('downloadBtn').disabled=true;$('rigReport').textContent='';$('summary').textContent='هنوز ریگی ساخته نشده است.';setSteps(1);
+ if(!files.length)return;
+ if(files.length>32){status('حداکثر ۳۲ قطعه در هر پروژه مجاز است.','error');return}
+ status('در حال بررسی شفافیت و ابعاد لایه‌ها…');const errors=[];
+ for(const file of files){try{if(file.type!=='image/png'&&!file.name.toLowerCase().endsWith('.png'))throw new Error(file.name+': فقط PNG پشتیبانی می‌شود.');selectedParts.push(await readPart(file))}catch(err){errors.push(err.message)}}
+ if(selectedParts.length){const w=selectedParts[0].width,h=selectedParts[0].height;const mismatch=selectedParts.filter(p=>p.width!==w||p.height!==h);if(mismatch.length){errors.push('ابعاد همه لایه‌ها باید یکسان باشد. لایه اول '+w+'×'+h+' است.');selectedParts=[]}}
+ const names=selectedParts.map(p=>p.name);const unknown=selectedParts.filter(p=>!/(head|skull|face|neck|torso|chest|body|spine|hips|pelvis|waist|upper arm|arm|shoulder|forearm|lower arm|hand|wrist|thigh|upper leg|shin|calf|lower leg|foot|ankle|shoe|hair|cape|scarf|skirt|tail|hat|helmet|eye|mouth)/.test(p.name));
+ if(unknown.length)errors.push('نام این لایه‌ها از روی نام فایل قابل تشخیص نیست: '+unknown.map(p=>p.file.name).join('، '));
+ showFiles(selectedParts,errors);const good=selectedParts.length>=3&&!errors.length;
+ $('rigBtn').disabled=!good;status(good?'لایه‌ها آماده‌اند. حالا «ساخت ریگ خودکار» را اجرا کن.':'برای ادامه، خطاهای فهرست را اصلاح و فایل‌ها را دوباره انتخاب کن.',good?'':'warn');
+});
+async function buildRig(){
+ if(!selectedParts.length||!core)return;const btn=$('rigBtn');btn.disabled=true;btn.textContent='در حال ساخت اسکلت…';status('در حال ساخت سند OpenBone و اجرای AutoRig رسمی…');setSteps(2,[1]);
+ try{
+  const {createDocument,DocumentStore,autoRig,serialize}=core;const w=selectedParts[0].width,h=selectedParts[0].height;
+  const doc=createDocument('NAVA Character Rig',{width:w,height:h,originX:w/2,originY:h/2,background:null});
+  const store=new DocumentStore(doc);const masks=new Map();
+  for(const part of selectedParts){
+   const image=store.apply('addImage',{name:part.name,src:part.dataUrl,width:w,height:h});
+   const slot=store.apply('addSlot',{name:part.name,bone:'root'});
+   store.apply('addRegion',{slot:slot.id,image:image.id,x:0,y:0,width:w,height:h});
+   masks.set(image.id,{width:w,height:h,alpha:part.alpha});
+  }
+  const result=autoRig(store,{masks,ik:true,details:'share'});
+  if(!result.bones||result.bones<2)throw new Error('AutoRig نتوانست استخوان کافی بسازد. نام‌گذاری یا هم‌پوشانی قطعات را بررسی کن.');
+  generatedDoc=store.doc;const json=serialize(generatedDoc,true);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);
+  await showPlayer(url,'شخصیت ساخته‌شده · '+selectedParts.length+' قطعه');generatedBlobUrl=url;rigReady=true;$('downloadBtn').disabled=false;
+  const lines=['نتیجه AutoRig رسمی OpenBone','استخوان‌های ساخته‌شده: '+result.bones,'قطعات متصل‌شده: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
+  $('rigReport').textContent=lines.join('\n');$('summary').textContent=lines.join('\n');setSteps(4,[1,2,3]);setEngine('ریگ ساخته و پیش‌نمایش شد',true);status('ریگ ساخته شد و فایل با runtime واقعی OpenBone نمایش داده شد. هنوز برای حرکت‌دادن باید انیمیشن تعریف شود.'); 
+ }catch(err){rigReady=false;generatedDoc=null;$('downloadBtn').disabled=true;$('rigReport').textContent=err.message;status('ساخت ریگ ناموفق بود: '+err.message,'error');setSteps(2,[1])}
+ finally{btn.disabled=!selectedParts.length;btn.textContent='ساخت ریگ خودکار'}
+}
+$('rigBtn').addEventListener('click',buildRig);
+$('downloadBtn').addEventListener('click',()=>{
+ if(!generatedDoc)return;const json=core.serialize(generatedDoc,true);const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nava-character-rig.obone';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);setSteps(4,[1,2,3,4]);status('فایل پروژه .obone آماده شد. آن را در OpenBone Editor باز کن تا مفاصل را بررسی و انیمیشن بسازی.');
+});
+$('walkBtn').addEventListener('click',()=>{if(!player?.setInput)return;walking=!walking;player.setInput('walk',walking);$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';status(walking?'ورودی walk در state machine نمونه فعال شد.':'ورودی walk غیرفعال شد.')});
+$('jumpBtn').addEventListener('click',()=>{if(!player?.fire)return;player.fire('jump');status('رویداد jump به state machine نمونه ارسال شد.')});
+$('idleBtn').addEventListener('click',()=>{if(!player?.setInput)return;walking=false;player.setInput('walk',false);$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('نمونه به حالت ایستاده برگشت.')});
 $('reloadBtn').addEventListener('click',loadSample);
-$('speed').addEventListener('input',applySpeed);
-$('projectFile').addEventListener('change',async event=>{const file=event.target.files?.[0];if(!file)return;try{const binary=file.name.toLowerCase().endsWith('.obonb');const url=URL.createObjectURL(file);await makePlayer(url,file.name,false,binary);if(currentObjectUrl)URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=url;}catch(e){status(e.message,'error');setReady(false)}event.target.value=''});
 try{
- const {definePlayerElement}=await import('https://esm.sh/@openbone/player@0.6.2?bundle');
- definePlayerElement();moduleReady=true;$('engineState').textContent='runtime دریافت شد';await loadSample();
-}catch(error){$('engineState').textContent='بارگذاری ناموفق';setReady(false);status('دریافت runtime از CDN ناموفق بود: '+error.message,'error');$('playerHost').innerHTML='<div class="muted">اتصال به کتابخانه OpenBone برقرار نشد. لینک مستندات رسمی در پنل کنار صفحه موجود است.</div>'}
+ const [playerMod,coreMod]=await Promise.all([import('https://esm.sh/@openbone/player@0.6.2?bundle'),import('https://esm.sh/@openbone/core@0.6.2?bundle')]);
+ PlayerClass=playerMod.Player;core=coreMod;setEngine('runtime و AutoRig بارگذاری شدند',true);await loadSample();
+}catch(error){setEngine('بارگذاری ناموفق');status('کتابخانه رسمی OpenBone بارگذاری نشد: '+error.message,'error');$('playerHost').textContent='اتصال به runtime برقرار نشد. لینک مستندات رسمی در پنل کنار صفحه موجود است.'}
 </script>
 </body></html>
