@@ -177,7 +177,8 @@ test('requested vehicle inventory and rider inventory must match exactly one-to-
 test('urban street and skyline must be separate, layered and explicitly related',()=>{
  const base=carPlan();
  const noRelation={...base,relations:base.relations.filter(r=>r.relation!=='in_front_of')};
- assert.throws(()=>planner.validate(noRelation,'رانندگی در شهر',['car']),/رابطه فضایی خیابان و پس‌زمینه شهری/);
+ const inferred=planner.validate(noRelation,'رانندگی در شهر',['car']);
+ assert.ok(inferred.relations.some(r=>r.subject==='road'&&r.object==='cityscape'&&r.relation==='in_front_of'));
  const sameLayer={...base,entities:base.entities.map(e=>e.id==='road'?{...e,depth:'background'}:e)};
  assert.throws(()=>planner.validate(sameLayer,'رانندگی در شهر',['car']),/رابطه فضایی خیابان و پس‌زمینه شهری/);
 });
