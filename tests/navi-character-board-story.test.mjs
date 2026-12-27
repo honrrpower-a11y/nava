@@ -241,7 +241,7 @@ test('automatic story supports general actor-object interaction without hardcode
 test('human stage renderer gives riders and drivers a seated posture and pushers a walking gait',()=>{
   assert.ok(stageSource.includes("a.pose==='sit'||a.pose==='ride'||a.pose==='drive'"));
   assert.ok(stageSource.includes("a.pose==='walk'||a.pose==='run'||a.pose==='push'"));
-  assert.ok(stageSource.includes("profile&&a.pose==='ride'"));
+  assert.ok(stageSource.includes("profile&&seatPose==='ride'"));
 });
 
 
@@ -269,9 +269,9 @@ test('automatic stories preserve per-scene day/night lighting and travel motion'
 
 test('vehicle-specific rider rigs preserve pedal travel and provide distinct car, motorcycle, scooter and horse poses',()=>{
   assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='scooter'"));
-  assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='bicycle'"));
+  assert.ok(stageSource.includes("seatPose==='ride'&&a.vehicleType==='bicycle'"));
   assert.ok(stageSource.includes("a.vehicleType==='motorcycle'||a.vehicleType==='scooter'"));
-  assert.ok(stageSource.includes("a.pose==='ride'&&a.vehicleType==='horse'"));
+  assert.ok(stageSource.includes("seatPose==='ride'&&a.vehicleType==='horse'"));
   assert.ok(stageSource.includes("a.pose==='drive'"));
   assert.ok(stageSource.includes('const pedal=t*9*(a.speed||1)'));
   assert.ok(stageSource.includes('const ridePhase=Number.isFinite(a.mountPhase)?a.mountPhase'));
