@@ -18,7 +18,7 @@ test('bicycle rider pelvis and feet are derived from the same vehicle rig',()=>{
 test('motorcycle rig keeps the rider scale bounded and foot contact aligned',()=>{
  const actor=engine.normalizeActor({vehicleType:'motorcycle',x:500,y:405,scale:2,character:{storyRideRig:{x:410,y:300,w:165,h:100,unitScale:.76}}});
  assert.equal(actor.scale,.78);
- assert.equal(actor.x,165?0:0);
+ assert.equal(actor.x,478.82);
  assert.equal(actor.y,398);
  assert.equal(engine.validateActor(actor).ok,true);
 });
