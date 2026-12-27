@@ -185,9 +185,9 @@
    if(!['background','back','middle','front'].includes(e.depth))throw new Error('عمق جزء «'+e.name+'» مشخص نیست.');
    if(!e.spatial||typeof e.spatial.placement!=='string'||!e.spatial.orientation||!e.spatial.reason)throw new Error('رابطه فضایی جزء «'+e.name+'» ناقص است.');
   }
-  const normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(rooted));brain.validateSpatialPlan(normalized);
+  let normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(rooted));brain.validateSpatialPlan(normalized);
   pairRiders(normalized,requestedTypes||detectTypes(request));
-  validateUrbanSpatialRelationships(normalized,request);
+  normalized=validateUrbanSpatialRelationships(normalized,request);
   if(!normalized.entities.some(e=>e.depth==='background'&&/environment|background|محیط|پس.?زمینه/i.test(e.kind+' '+e.name)))throw new Error('محیط واقعی صحنه به‌صورت لایه پس‌زمینه مستقل تعریف نشده است.');
   return normalized;
  }
