@@ -67,10 +67,14 @@ async function main(){
   const advancedFixture=[
    'function drawMark(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#ff0000";ctx.fill();}',
    'const marks=[[100,120],[180,150],[260,180],[340,210]];',
-   'function drawEnvironment(){ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);if(time<1000){ctx.fillStyle="#00ff00";ctx.fillRect(40,40,20,20);}else{ctx.fillStyle="#ff0000";ctx.fillRect(40,40,20,20);}const glow=ctx.createLinearGradient(0,0,0,50);glow.addColorStop(0,"#ffffff");glow.addColorStop(1,"#88bbdd");ctx.fillStyle=glow;ctx.fillRect(0,0,80,50);ctx.fillStyle="#64748b";ctx.fillRect(0,400,width,140);}',
+   'function drawEntity_sky(){ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);if(time<1000){ctx.fillStyle="#00ff00";ctx.fillRect(40,40,20,20);}else{ctx.fillStyle="#ff0000";ctx.fillRect(40,40,20,20);}const glow=ctx.createLinearGradient(0,0,0,50);glow.addColorStop(0,"#ffffff");glow.addColorStop(1,"#88bbdd");ctx.fillStyle=glow;ctx.fillRect(0,0,80,50);}',
+   'function drawEntity_road(){ctx.fillStyle="#64748b";ctx.fillRect(0,400,width,140);}',
+   'function drawEnvironment(){drawEntity_sky();drawEntity_road();}',
    'function wheel(x,y){ctx.fillStyle="#151a20";ctx.beginPath();ctx.arc(x,y,38,0,Math.PI*2);ctx.fill();ctx.fillStyle="#cbd5e1";ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();}',
-   'function drawMotorcycle(){wheel(150,350);wheel(300,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(150,350);ctx.lineTo(205,300);ctx.lineTo(270,330);ctx.lineTo(300,350);ctx.stroke();ctx.fillStyle="#2563eb";ctx.beginPath();ctx.moveTo(185,300);ctx.lineTo(230,280);ctx.lineTo(275,310);ctx.lineTo(220,320);ctx.closePath();ctx.fill();}',
-   'function drawBicycle(){wheel(350,350);wheel(550,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(350,350);ctx.lineTo(430,300);ctx.lineTo(470,350);ctx.lineTo(350,350);ctx.moveTo(430,300);ctx.lineTo(550,350);ctx.lineTo(470,350);ctx.stroke();ctx.strokeStyle="#111827";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(430,300);ctx.lineTo(425,275);ctx.lineTo(450,270);ctx.stroke();}',
+   'function drawEntity_moto_1(){wheel(150,350);wheel(300,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(150,350);ctx.lineTo(205,300);ctx.lineTo(270,330);ctx.lineTo(300,350);ctx.stroke();ctx.fillStyle="#2563eb";ctx.beginPath();ctx.moveTo(185,300);ctx.lineTo(230,280);ctx.lineTo(275,310);ctx.lineTo(220,320);ctx.closePath();ctx.fill();}',
+   'function drawEntity_bike_1(){wheel(350,350);wheel(550,350);ctx.strokeStyle="#dc2626";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(350,350);ctx.lineTo(430,300);ctx.lineTo(470,350);ctx.lineTo(350,350);ctx.moveTo(430,300);ctx.lineTo(550,350);ctx.lineTo(470,350);ctx.stroke();ctx.strokeStyle="#111827";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(430,300);ctx.lineTo(425,275);ctx.lineTo(450,270);ctx.stroke();}',
+   'function drawMotorcycle(){drawEntity_moto_1();}',
+   'function drawBicycle(){drawEntity_bike_1();}',
    'function drawScene(){drawEnvironment();drawMotorcycle();drawBicycle();for(let i=0;i<4;i++){if(i<marks.length){drawMark(marks[i][0],marks[i][1],18);}}}',
    'drawScene();'
   ].join("\n");
@@ -130,6 +134,7 @@ async function main(){
   assert.ok(characterParser.includes('max:.76,fallback:.64'),'bicycle rider scale must be bounded');
 
   assert.ok(sentMessage.includes('NavaStageHumanRenderer'),'rider drawing must remain delegated to the official renderer');
+  assert.ok(sentMessage.includes('drawEntity_moto_1')&&sentMessage.includes('drawEntity_bike_1'),'every planned vehicle must have its own render function');
   assert.ok(planMessage.includes('دوچرخه‌سوار')&&planMessage.includes('موتورسوار'),'the semantic plan must include both distinct riders');
   assert.notEqual(combinedPlan.entities.find(e=>e.id==='moto-1').position.x,combinedPlan.entities.find(e=>e.id==='bike-1').position.x,'combined vehicles must receive separate positions');
   assert.ok(planMessage.includes('هر دو دست روی فرمان'),'the rider pose must connect to the handlebars');
@@ -140,7 +145,7 @@ async function main(){
   assert.ok(repairMessage.includes('خطای دقیق'),'repair request must include the validator error');
   assert.ok(!planMessage.includes('vehicleBlueprint')&&!sentMessage.includes('vehicleBlueprint'));
   assert.ok(!planMessage.includes('vehicle-fixture-token'));
-   const maliciousCode='function drawEnvironment(){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);}function drawCar(){ctx.fillRect(10,10,20,20);}function drawScene(){drawEnvironment();drawCar();}drawScene();window.localStorage.getItem("nava_navi_session");';
+   const maliciousCode='function drawEntity_sky(){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);}function drawEntity_road(){ctx.fillRect(0,400,width,140);}function drawEntity_car_1(){ctx.fillRect(10,10,20,20);}function drawEnvironment(){drawEntity_sky();drawEntity_road();}function drawCar(){drawEntity_car_1();}function drawScene(){drawEnvironment();drawCar();}drawScene();window.localStorage.getItem("nava_navi_session");';
    await evaluate("(()=>{window.vehicleFixtureReplies=["+JSON.stringify(JSON.stringify(carPlan))+","+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+"];document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
   await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("دسترسی یا دستور ناامن")'));
   const after=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(900,100,1,1).data))()`);
