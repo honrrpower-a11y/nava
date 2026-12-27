@@ -102,8 +102,8 @@ if(!requestField||!designButton||!status||!result)return;
 function naviRequestAsksForBike(request){return /دوچرخه|دوجرخه|bicycle|bike/i.test(String(request||"").replace(/[\s‌ـ]/g,""));}
 function validateNaviVehicleSceneCode(code,types){
 const source=String(code||''),required=Array.isArray(types)?types:[];
-if(!/function\s+drawEnvironment\s*\(/.test(source)||!/drawEnvironment\s*\(/.test(source))throw new Error('لایه محیط صحنه رسم نشده است؛ drawEnvironment باید تعریف و فراخوانی شود.');
-if(!/function\s+drawScene\s*\(/.test(source)||!/drawScene\s*\(/.test(source))throw new Error('تابع اصلی drawScene تعریف یا اجرا نشده است.');
+if((source.match(/\bdrawEnvironment\s*\(/g)||[]).length<2||!/function\s+drawEnvironment\s*\(/.test(source))throw new Error('لایه محیط صحنه رسم نشده است؛ drawEnvironment باید تعریف و فراخوانی شود.');
+if((source.match(/\bdrawScene\s*\(/g)||[]).length<2||!/function\s+drawScene\s*\(/.test(source))throw new Error('تابع اصلی drawScene تعریف یا اجرا نشده است.');
 const names={car:'drawCar',motorcycle:'drawMotorcycle',bicycle:'drawBicycle',scooter:'drawScooter'};
 for(const type of required){const name=names[type];if(!name)throw new Error('نوع وسیله در قرارداد صحنه پشتیبانی نمی‌شود: '+type);const definition=new RegExp('function\\s+'+name+'\\s*\\(');const calls=new RegExp('\\b'+name+'\\s*\\(','g');if(!definition.test(source)||(source.match(calls)||[]).length<2)throw new Error('هندسه وسیله '+type+' کامل نیست؛ تابع '+name+' باید تعریف و از drawScene فراخوانی شود.');}
 if(/function\s+draw(?:Human|Cyclist|Driver|Rider|Person)\s*\(/i.test(source))throw new Error('شخصیت نباید در کد وسیله دوباره رسم شود؛ رندرر تخصصی Character & Board شخصیت را فقط یک‌بار رسم می‌کند.');
@@ -545,6 +545,7 @@ const makeCanvasInstruction=(prompt,plan,assessment)=>{
  if(message.length>11000)throw new Error('نقشه و دستور رسم از سقف پیام امن عبور کرد؛ توصیف‌های اضافی باید فشرده شوند.');
  return message;
 };
+try{
 const resultValue=await window.NavaCanvasDesignPipeline.createStill({
  prompt:request,auth:token,analyze,
  assess:plan=>{latestAssessment=window.NavaCanvasCompositionBrain.assessVisualPlan(plan);return latestAssessment;},
