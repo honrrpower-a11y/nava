@@ -62,11 +62,43 @@
    ctx.fillStyle='rgba(191,224,242,.72)';ctx.beginPath();ctx.moveTo(x+w*.36,b-h*.84);ctx.lineTo(x+w*.40,b-h*.94);ctx.lineTo(x+w*.63,b-h*.94);ctx.lineTo(x+w*.69,b-h*.72);ctx.lineTo(x+w*.36,b-h*.72);ctx.closePath();ctx.fill();
    ctx.strokeStyle=dark;ctx.lineWidth=Math.max(2,w*.012);ctx.beginPath();ctx.moveTo(x+w*.35,b-h*.70);ctx.lineTo(x+w*.70,b-h*.70);ctx.stroke();ctx.fillStyle='#fef3c7';ctx.fillRect(x+w*.93,b-h*.46,w*.035,h*.07);ctx.fillStyle='#ef4444';ctx.fillRect(x+w*.04,b-h*.43,w*.025,h*.07);
   }else if(type==='motorcycle'){
-   wheel(ctx,rig.leftWheel.x,rig.leftWheel.y,rig.wheelR,angle);wheel(ctx,rig.rightWheel.x,rig.rightWheel.y,rig.wheelR,angle);
-   ctx.strokeStyle=metal;ctx.lineWidth=Math.max(3,rig.unit*6);ctx.beginPath();ctx.moveTo(rig.leftWheel.x,rig.leftWheel.y);ctx.lineTo(rig.cx-rig.w*.04,rig.groundY-rig.h*.17);ctx.lineTo(rig.rightWheel.x,rig.rightWheel.y);ctx.moveTo(rig.cx-rig.w*.04,rig.groundY-rig.h*.17);ctx.lineTo(rig.seatAnchor.x,rig.seatAnchor.y);ctx.stroke();
-   ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(rig.cx-rig.w*.18,rig.groundY-rig.h*.35);ctx.quadraticCurveTo(rig.cx-rig.w*.02,rig.groundY-rig.h*.53,rig.cx+rig.w*.17,rig.groundY-rig.h*.39);ctx.lineTo(rig.cx+rig.w*.13,rig.groundY-rig.h*.20);ctx.lineTo(rig.cx-rig.w*.13,rig.groundY-rig.h*.20);ctx.closePath();ctx.fill();
-   ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(rig.seatAnchor.x-rig.w*.14,rig.seatAnchor.y-rig.unit*4,rig.w*.27,rig.unit*8,rig.unit*3);ctx.fill();
-   ctx.strokeStyle=dark;ctx.lineWidth=Math.max(3,rig.unit*4);ctx.beginPath();ctx.moveTo(rig.handlebarAnchor.x,rig.handlebarAnchor.y);ctx.lineTo(rig.rightWheel.x-rig.w*.02,rig.rightWheel.y);ctx.moveTo(rig.handlebarAnchor.x-rig.unit*18,rig.handlebarAnchor.y);ctx.lineTo(rig.handlebarAnchor.x+rig.unit*18,rig.handlebarAnchor.y);ctx.stroke();ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(rig.handlebarAnchor.x,rig.handlebarAnchor.y+rig.unit*8,rig.unit*7,0,Math.PI*2);ctx.fill();
+   const rear=rig.leftWheel,front=rig.rightWheel,base=rig.groundY,u=rig.unit,w=rig.w,h=rig.h;
+   const engineX=rig.cx-w*.015,engineY=base-h*.255,engineW=w*.19,engineH=h*.205;
+   wheel(ctx,rear.x,rear.y,rig.wheelR,angle);
+   wheel(ctx,front.x,front.y,rig.wheelR,angle);
+   // Rear swingarm, chassis rails and reinforced frame.
+   ctx.strokeStyle='#475569';ctx.lineWidth=Math.max(4,u*7);ctx.beginPath();ctx.moveTo(rear.x,rear.y);ctx.lineTo(engineX,engineY+engineH*.55);ctx.lineTo(front.x-u*5,front.y-u*3);ctx.stroke();
+   ctx.strokeStyle=metal;ctx.lineWidth=Math.max(3,u*5);ctx.beginPath();ctx.moveTo(rear.x+u*5,rear.y-u*3);ctx.lineTo(engineX-u*7,engineY+engineH*.35);ctx.lineTo(rig.seatAnchor.x+u*8,rig.seatAnchor.y+u*8);ctx.lineTo(front.x-u*8,front.y-u*5);ctx.stroke();
+   // Rear shock absorber.
+   ctx.strokeStyle='#cbd5e1';ctx.lineWidth=Math.max(3,u*4);ctx.beginPath();ctx.moveTo(rear.x+w*.035,rear.y-h*.04);ctx.lineTo(engineX-w*.055,engineY-h*.025);ctx.stroke();
+   ctx.strokeStyle='#64748b';ctx.lineWidth=Math.max(1.5,u*2);ctx.beginPath();for(let k=0;k<5;k++){const q=k/4;ctx.moveTo(rear.x+w*.035+q*w*.025,rear.y-h*.04-q*h*.08);ctx.lineTo(rear.x+w*.035+(q+.12)*w*.025,rear.y-h*.04-(q+.12)*h*.08);}ctx.stroke();
+   // Exhaust header and silencer on the lower near side.
+   ctx.strokeStyle='#94a3b8';ctx.lineWidth=Math.max(4,u*6);ctx.beginPath();ctx.moveTo(engineX+engineW*.25,engineY+engineH*.6);ctx.quadraticCurveTo(engineX+engineW*.7,base-h*.13,rig.cx+w*.23,base-h*.12);ctx.stroke();
+   ctx.fillStyle='#64748b';ctx.beginPath();ctx.roundRect(rig.cx+w*.13,base-h*.17,w*.23,Math.max(6,h*.055),h*.025);ctx.fill();
+   ctx.fillStyle='#cbd5e1';ctx.fillRect(rig.cx+w*.32,base-h*.165,w*.035,Math.max(4,h*.045));
+   // Engine casing, cylinder head, cooling fins and crank cover.
+   ctx.fillStyle='#334155';ctx.beginPath();ctx.roundRect(engineX-engineW*.48,engineY-engineH*.12,engineW*1.48,engineH*1.18,engineW*.18);ctx.fill();
+   ctx.fillStyle='#94a3b8';ctx.beginPath();ctx.roundRect(engineX-engineW*.25,engineY-engineH*.35,engineW*.75,engineH*.42,engineW*.12);ctx.fill();
+   ctx.strokeStyle='#cbd5e1';ctx.lineWidth=Math.max(1.2,u*1.8);ctx.beginPath();for(let k=0;k<4;k++){const yy=engineY-engineH*.27+k*engineH*.075;ctx.moveTo(engineX-engineW*.2,yy);ctx.lineTo(engineX+engineW*.42,yy);}ctx.stroke();
+   ctx.fillStyle='#64748b';ctx.beginPath();ctx.arc(engineX+engineW*.22,engineY+engineH*.55,engineH*.31,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#cbd5e1';ctx.lineWidth=Math.max(1.5,u*2);ctx.stroke();
+   // Fuel tank with a distinct raised top and tapered lower edge.
+   ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(rig.cx-w*.17,base-h*.37);ctx.quadraticCurveTo(rig.cx-w*.13,base-h*.49,rig.cx-w*.035,base-h*.49);ctx.quadraticCurveTo(rig.cx+w*.12,base-h*.48,rig.cx+w*.17,base-h*.39);ctx.lineTo(rig.cx+w*.13,base-h*.29);ctx.quadraticCurveTo(rig.cx-w*.02,base-h*.25,rig.cx-w*.16,base-h*.30);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='rgba(255,255,255,.48)';ctx.lineWidth=Math.max(1.5,u*2);ctx.beginPath();ctx.moveTo(rig.cx-w*.105,base-h*.425);ctx.quadraticCurveTo(rig.cx-w*.015,base-h*.46,rig.cx+w*.075,base-h*.415);ctx.stroke();
+   // Rear seat, tail section and rear lamp.
+   ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(rig.seatAnchor.x-w*.16,rig.seatAnchor.y-u*8);ctx.lineTo(rig.seatAnchor.x+w*.09,rig.seatAnchor.y-u*10);ctx.lineTo(rig.cx+w*.28,base-h*.31);ctx.lineTo(rig.cx+w*.19,base-h*.25);ctx.lineTo(rig.seatAnchor.x-w*.12,rig.seatAnchor.y-u*2);ctx.closePath();ctx.fill();
+   ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(rig.seatAnchor.x-w*.13,rig.seatAnchor.y-u*7,w*.29,u*10,u*4);ctx.fill();
+   ctx.fillStyle='#ef4444';ctx.beginPath();ctx.roundRect(rig.cx+w*.245,base-h*.315,w*.045,h*.035,h*.012);ctx.fill();
+   // Front fork, mudguard, brake rotor and headlamp.
+   ctx.strokeStyle='#cbd5e1';ctx.lineWidth=Math.max(4,u*6);ctx.beginPath();ctx.moveTo(rig.handlebarAnchor.x-u*4,rig.handlebarAnchor.y+u*3);ctx.lineTo(front.x-u*5,front.y-u*3);ctx.moveTo(rig.handlebarAnchor.x+u*3,rig.handlebarAnchor.y+u*4);ctx.lineTo(front.x+u*5,front.y-u*3);ctx.stroke();
+   ctx.fillStyle=c;ctx.beginPath();ctx.arc(front.x,front.y,rig.wheelR*1.13,Math.PI*1.13,Math.PI*1.88);ctx.lineWidth=Math.max(4,u*5);ctx.strokeStyle=c;ctx.stroke();
+   ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.ellipse(rig.handlebarAnchor.x+u*5,rig.handlebarAnchor.y+u*10,u*8,u*6,.15,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#1e293b';ctx.lineWidth=Math.max(3,u*4);ctx.beginPath();ctx.moveTo(rig.handlebarAnchor.x-u*18,rig.handlebarAnchor.y);ctx.lineTo(rig.handlebarAnchor.x+u*19,rig.handlebarAnchor.y);ctx.moveTo(rig.handlebarAnchor.x+u*2,rig.handlebarAnchor.y);ctx.lineTo(rig.handlebarAnchor.x+u*7,rig.handlebarAnchor.y-u*12);ctx.stroke();
+   // Foot pegs, chain line, side stand and visible brake details.
+   ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.roundRect(engineX-u*2,base-h*.245,u*18,u*5,u*2);ctx.fill();
+   ctx.strokeStyle='#94a3b8';ctx.lineWidth=Math.max(2,u*2.5);ctx.beginPath();ctx.moveTo(rear.x+u*8,rear.y+u*5);ctx.lineTo(engineX,engineY+engineH*.72);ctx.stroke();
+   ctx.strokeStyle='#475569';ctx.lineWidth=Math.max(2,u*3);ctx.beginPath();ctx.moveTo(engineX+u*7,base-h*.17);ctx.lineTo(engineX-u*5,base+u*5);ctx.stroke();
+   ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.arc(front.x,front.y,rig.wheelR*.43,0,Math.PI*2);ctx.strokeStyle='#cbd5e1';ctx.lineWidth=Math.max(1.5,u*2);ctx.stroke();
+   ctx.fillStyle='#64748b';ctx.beginPath();ctx.arc(rear.x,rear.y,rig.wheelR*.38,0,Math.PI*2);ctx.stroke();
   }else if(type==='bicycle'){
    wheel(ctx,rig.leftWheel.x,rig.leftWheel.y,rig.wheelR,angle);wheel(ctx,rig.rightWheel.x,rig.rightWheel.y,rig.wheelR,angle);const crank=point(rig.cx-rig.unit*4,rig.groundY-rig.unit*26),seat=rig.seatAnchor,bar=rig.handlebarAnchor;
    ctx.strokeStyle=c;ctx.lineWidth=Math.max(3,rig.unit*4);ctx.beginPath();ctx.moveTo(rig.leftWheel.x,rig.leftWheel.y);ctx.lineTo(crank.x,crank.y);ctx.lineTo(rig.rightWheel.x,rig.rightWheel.y);ctx.lineTo(bar.x,bar.y);ctx.lineTo(seat.x,seat.y);ctx.lineTo(rig.leftWheel.x,rig.leftWheel.y);ctx.moveTo(crank.x,crank.y);ctx.lineTo(seat.x,seat.y);ctx.moveTo(rig.rightWheel.x,rig.rightWheel.y);ctx.lineTo(bar.x,bar.y);ctx.stroke();
