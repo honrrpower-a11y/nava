@@ -34,7 +34,8 @@
    // Hip anchor follows the vehicle frame, not a second model-generated coordinate.
    actor.x=clamp(rigX+width*.5-limits.hipOffset*unitScale,0,960,actor.x);
    actor.y=floorY;
-   actor.character.storyRideRig={type,x:rigX,y:rigY,w:width,h:height,unitScale,floorY};
+   const point=key=>{const p=raw[key];return p&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y))?{x:clamp(p.x,0,960,actor.x),y:clamp(p.y,0,540,actor.y)}:null;};
+   actor.character.storyRideRig={type,x:rigX,y:rigY,w:width,h:height,unitScale,floorY,seatAnchor:point('seatAnchor'),handlebarAnchor:point('handlebarAnchor'),footAnchor:point('footAnchor')};
   }else if(type==='car'){
    const raw=actor.character.cabinClip&&typeof actor.character.cabinClip==='object'?actor.character.cabinClip:{};
    actor.character.cabinClip={
@@ -59,7 +60,10 @@
    if(!rig||rig.type!==actor.vehicleType)issues.push('اتصال پاها به شاسی وسیله تعریف نشده است.');
    else{
     if(Math.abs(rig.floorY-actor.y)>1)issues.push('کف پای شخصیت با خط تماس وسیله هم‌تراز نیست.');
-    if(Math.abs((rig.x+rig.w*.5-18*rig.unitScale)-actor.x)>1)issues.push('لگن شخصیت با مرکز زین/پدال هم‌تراز نیست.');
+    for(const key of ['seatAnchor','handlebarAnchor','footAnchor'])if(!rig[key]||!Number.isFinite(rig[key].x)||!Number.isFinite(rig[key].y))issues.push('نقطه هندسی '+key+' برای اتصال سوار تعریف نشده است.');
+    if(rig.seatAnchor&&Math.abs(rig.seatAnchor.x-actor.x)>110)issues.push('مرکز لگن شخصیت با زین هم‌راستا نیست.');
+    if(rig.handlebarAnchor&&rig.seatAnchor&&Math.hypot(rig.handlebarAnchor.x-rig.seatAnchor.x,rig.handlebarAnchor.y-rig.seatAnchor.y)>210)issues.push('فاصله فرمان از زین برای حالت سواری معتبر نیست.');
+    if(rig.footAnchor&&rig.seatAnchor&&Math.hypot(rig.footAnchor.x-rig.seatAnchor.x,rig.footAnchor.y-rig.seatAnchor.y)>230)issues.push('فاصله پدال/جای پا از زین برای حالت سواری معتبر نیست.');
    }
   }
   if(actor.vehicleType==='car'&&(!actor.character||!actor.character.cabinClip))issues.push('محدوده کابین راننده تعریف نشده است.');
