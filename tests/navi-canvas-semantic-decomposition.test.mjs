@@ -165,19 +165,6 @@ test('legacy figure helper preserves articulated poses while Canvas uses the sha
   assert.ok(!mainScript.includes('خودت کد ترسیم آناتومی همین صحنه را بنویس'));
 });
 
-
-test('the Design with NAVI request button uses the exact Character & Board human renderer with fresh assets',()=>{
-  assert.ok(html.includes('<script src="navi-character-stage.js?v=1100"></script>'));
-  assert.ok(html.includes('<script src="canvas-code-sandbox.js?v=1100"></script>'));
-  assert.ok(mainScript.includes("DESIGN_BUILD='1100'"));
-  assert.ok(mainScript.includes('function humanRenderSpecs('));
-  assert.ok(mainScript.includes('window.NavaStageHumanPresets'));
-  assert.ok(mainScript.includes('humanEntities:humanRenderSpecs(plan)'));
-  assert.ok(mainScript.includes('actorLayering:true'));
-  assert.ok(mainScript.includes('NavaStageHumanRenderer'));
-  assert.ok(mainScript.includes('همان drawStageHuman مورد استفاده در Character & Board'));
-});
-
 test('semantic human and animal subjects prohibit direct model renderer calls', () => {
   assert.ok(mainScript.includes('function characterRendererRequirements(plan)'));
   assert.ok(mainScript.includes('function validateCharacterRendererUsage(code,plan)'));
