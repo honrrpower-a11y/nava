@@ -193,7 +193,7 @@
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
    const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
-   const fromSeated=(a.poseFromTransition==='sit'||a.poseFromTransition==='ride'||a.poseFromTransition==='drive')&&!(a.poseFromTransition==='ride'&&a.vehicleType==='scooter');
+   const fromSeated=Number.isFinite(a.poseTransitionStarted)&&Math.max(0,t-a.poseTransitionStarted)<.62&&(a.poseFromTransition==='sit'||a.poseFromTransition==='ride'||a.poseFromTransition==='drive')&&!(a.poseFromTransition==='ride'&&a.vehicleType==='scooter');
    const transitionAge=Number.isFinite(a.poseTransitionStarted)?Math.max(0,t-a.poseTransitionStarted):1;
    const transitionLinear=Math.max(0,Math.min(1,transitionAge/.62)),transitionEase=transitionLinear*transitionLinear*(3-2*transitionLinear);
    const sitBlend=transitionLinear<1?(fromSeated+(Number(seated)-fromSeated)*transitionEase):(seated?1:0),seatGeometry=seated||fromSeated;
