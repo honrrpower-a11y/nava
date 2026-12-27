@@ -6,6 +6,7 @@ const root=path.resolve(__dirname,'..');
 const names=['part0.txt','part1.txt','part2.txt','part3.txt','part4.txt'];
 const source=names.map(n=>fs.readFileSync(path.join(root,'experiments/vehicles-src',n),'utf8')).join('');
 const plannerSource=fs.readFileSync(path.join(root,'experiments/vehicles-src/vehicle-scene-planner.js'),'utf8');
+const engineSource=fs.readFileSync(path.join(root,'experiments/vehicles-src/vehicle-rig-engine.js'),'utf8');
 const designPipelineSource=fs.readFileSync(path.join(root,'canvas-design-pipeline.js'),'utf8');
 test('assembled vehicle lab scripts parse',()=>{
  const scripts=source.split('<script>').slice(1).map(s=>s.split('</script>')[0]);
@@ -14,8 +15,8 @@ test('assembled vehicle lab scripts parse',()=>{
 });
 test('manual vehicle fallback keeps the car driver visible and motorcycle front geometry complete',()=>{
  assert.ok(source.includes('if(state.driverVisible!==false)'),'car fallback driver must render even when NAVI character actors are present');
- assert.ok(source.includes("actor.vehicleType==='car'?{...actor,y:actor.y+12}:actor"),'car driver anchor must be lowered slightly without moving other vehicle riders');
- assert.ok(source.includes('clip.y-48')&&source.includes('clip.h+48'),"the car cabin clip must leave room above the windshield for the driver's head");
+ assert.ok(source.includes('NavaVehicleRigEngine.drawVehicle')&&source.includes('motionOffset(t)'),'vehicle and rider must share the same parent motion transform');
+ assert.ok(source.includes('clip.y-20')&&source.includes('clip.h+34'),"the deterministic car driver clip must retain the full head and torso inside the cabin");
  assert.ok(source.includes('const frontX=cx+48,frontY=groundY-24,steerX=cx+30'),'motorcycle must define front fork geometry tied to the front wheel');
  assert.ok(source.includes('ctx.arc(frontX,frontY,27'),'the front assembly must be part of the motorcycle renderer');
  assert.ok(source.includes('ctx.arc(frontX,frontY,27'),'front mudguard must follow the front wheel');
@@ -29,9 +30,9 @@ test('NAVI recognizes vehicle requests and validates entity rendering separately
  const validationEnd=source.indexOf('function validateNaviBikeSceneCode(code){',validationStart);
  assert.ok(validationStart>=0&&validationEnd>validationStart);
  const validate=new Function(source.slice(validationStart,validationEnd)+';return validateNaviVehicleSceneCode;')();
- const valid='function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawBicycle(){ctx.beginPath();ctx.arc(10,10,5,0,Math.PI*2);ctx.stroke();}function drawScene(){drawEnvironment();drawBicycle();}drawScene();';
- assert.equal(validate(valid,['bicycle']),valid);
- assert.throws(()=>validate('function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawScene(){drawEnvironment();}drawScene();',['bicycle']),/drawBicycle/);
+ const valid='function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawScene(){drawEnvironment();}drawScene();';
+ assert.equal(validate(valid,['bicycle']),valid,'vehicle geometry is owned by the deterministic local rig');
+ assert.throws(()=>validate('function drawScene(){ctx.fillRect(0,0,width,height);}drawScene();',['bicycle']),/drawEnvironment/);
  assert.throws(()=>validate(valid+'function drawCyclist(){ctx.fillRect(1,1,2,2);}', ['bicycle']),/شخصیت نباید/);
  assert.ok(source.includes('validateNaviVehicleSceneCode(code,types,plan)'),'each scene must be checked against its semantic plan');
 });;
@@ -52,10 +53,12 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.ok(start>=0&&end>start);
  const vm=require('node:vm');const rigWindow={};vm.runInNewContext(fs.readFileSync(path.join(root,'experiments/vehicles-src/vehicle-rig-engine.js'),'utf8'),{window:rigWindow});const extract=new Function('window',source.slice(start,end)+';return extractNaviVehicleCharacters;')(rigWindow);
  const actor={vehicleType:'car',x:420,y:400,scale:1,height:1,weight:1,gender:'female',faceShape:'oval',noseStyle:'small',browStyle:'normal',mouthStyle:'normal',mood:'neutral',eyeStyle:'normal',hairStyle:'long',profile:'right',skinColor:'#f1c7a5',hairColor:'#38251f',shirtColor:'#2563eb',pantsColor:'#263449',glasses:false,hat:false};
- const parseAge=age=>extract('/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:[{...actor,age}]})+'*/').actors[0].age;
+ const vehicle={id:'v1',vehicleType:'car',position:{x:300,y:280,width:360,height:170}};
+ const marker=(item,vehicleItem={...vehicle,vehicleType:item.vehicleType||'car'})=>'/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:[item],vehicles:[vehicleItem]})+'*/';
+ const parseAge=age=>extract(marker({...actor,age})).actors[0].age;
  for(const [input,expected] of [['adult','adult'],['young adult','adult'],['middle-aged','adult'],['child','child'],['teenager','child'],['senior','older'],['elderly','older'],[12,'child'],[35,'adult'],[72,'older']])assert.equal(parseAge(input),expected,String(input));
  assert.equal(parseAge('unknown-stage'),'adult');
- const parseActor=overrides=>extract('/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:[{...actor,...overrides}]})+'*/').actors[0];
+ const parseActor=overrides=>extract(marker({...actor,...overrides})).actors[0];
  const repaired=parseActor({age:undefined,mouthStyle:'smiling',x:'not-a-number',y:9999,scale:'bad',height:9,weight:-4});
  assert.equal(repaired.age,'adult');
  assert.equal(repaired.mouthStyle,'normal');
@@ -69,20 +72,22 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.equal(rider.character.storyRideRig.type,'bicycle');
  assert.equal(rider.character.storyRideRig.w,20);
  const anchored=parseActor({vehicleType:'bicycle',x:200,y:200,scale:1,seatAnchor:{x:515,floorY:402,scale:.61},storyRideRig:{x:390,y:300,w:150,h:95,unitScale:.7,floorY:402}});
- assert.ok(Math.abs(anchored.x-452.4)<.001);assert.ok(Math.abs(anchored.y-393.1)<.001);assert.equal(anchored.scale,.61);
+ assert.ok(Math.abs(anchored.x-515)<.001);assert.ok(Math.abs(anchored.y-402)<.001);assert.equal(anchored.scale,.61);
  assert.ok(Math.abs(anchored.character.storyRideRig.floorY-anchored.y)<.001);
  const car=parseActor({vehicleType:'car',x:400,y:400,seatAnchor:{x:430,floorY:420,scale:.65},cabinClip:{x:360,y:250,w:130,h:150}});
  assert.equal(car.x,430);assert.equal(car.y,420);assert.deepEqual(JSON.parse(JSON.stringify(car.character.cabinClip)),{x:360,y:250,w:130,h:150});
  const oversized=parseActor({vehicleType:'motorcycle',scale:2});
- assert.equal(oversized.scale,.78);
+ assert.equal(oversized.scale,.82);
 
 });
 test('vehicle scene planning binds each rider to a real vehicle support and fixed geometry',()=>{
- assert.ok(source.includes('بدنه وسیله نقلیه و محل صندلی/زین باید در مختصات ثابت بمانند'));
- assert.ok(source.includes('هندسه وسیله و نقطه تماس شخصیت با آن'));
+ assert.ok(source.includes('NavaVehicleRigEngine.drawVehicle'));
+ assert.ok(source.includes('NavaVehicleRigEngine از کادرهای نقشه'));
+ assert.ok(engineSource.includes('Vehicle bounds are the single source of truth'));
+ assert.ok(engineSource.includes('motionOffset'));
  assert.ok(plannerSource.includes('seatAnchor')&&plannerSource.includes('cabinClip'));
  assert.ok(plannerSource.includes('storyRideRig'));
- assert.ok(plannerSource.includes('normalizeActor'));
+ assert.ok(plannerSource.includes('buildActor'));
  assert.ok(plannerSource.includes('supportPoint'));
 });
 test('missing or malformed NAVI character metadata falls back to one renderable rider instead of aborting the scene',()=>{
@@ -387,7 +392,7 @@ test('NAVI plan-first prompt enforces natural sky colors and complete first-fram
 test('vehicle riders use distinct Character & Board identities through the shared human renderer',()=>{
  assert.ok(source.includes('NavaStageHumanRenderer'));
  assert.ok(source.includes('هیچ انسان، راننده، دوچرخه‌سوار، موتورسوار'));
- for(const phrase of ["car:{gender:'female',age:'adult',hairStyle:'long'","motorcycle:{gender:'male',age:'adult',hairStyle:'short'","bicycle:{gender:'androgynous',age:'older'","scooter:{gender:'female',age:'adult',hairStyle:'curly'"])assert.ok(plannerSource.includes(phrase),phrase);
+ for(const phrase of ["car:{gender:'female',age:'adult',hairStyle:'long'","motorcycle:{gender:'male',age:'adult',hairStyle:'short'","bicycle:{gender:'androgynous',age:'adult'","scooter:{gender:'female',age:'adult',hairStyle:'curly'"])assert.ok(engineSource.includes(phrase),phrase);
  assert.ok(plannerSource.includes('راننده خودرو پشت شیشه کابین'));
  assert.ok(plannerSource.includes('faceShape')&&plannerSource.includes('hairStyle'));
 });

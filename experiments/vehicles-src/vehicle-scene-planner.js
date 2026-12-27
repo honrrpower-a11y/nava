@@ -124,76 +124,35 @@
    if(!v)throw new Error('وسیله درخواستی در نقشه وجود ندارد: '+type);
    const rider=normalized.entities.find(e=>isPerson(e)&&(e.character?.vehicleType===type||e.vehicleType===type||e.vehicleId===v.id));
    if(!rider)throw new Error('شخصیت سوار برای وسیله '+type+' در نقشه تعریف نشده است.');
-   if(!Array.isArray(rider.parts)||rider.parts.length<6)throw new Error('اجزای آناتومی شخصیت سوار کامل نیست: '+rider.name);
-   if(type==='car'&&!((rider.seatAnchor||rider.character?.seatAnchor)&&(rider.cabinClip||rider.character?.cabinClip)))throw new Error('نقطه صندلی و محدوده کابین راننده مشخص نیست.');
-   if(type==='motorcycle'||type==='bicycle'){
-    const rig=rider.storyRideRig||rider.character?.storyRideRig;
-    const anchors=['seatAnchor','handlebarAnchor','footAnchor'];
-    if(!rig||rig.type!==type||anchors.some(key=>!rig[key]||!Number.isFinite(rig[key].x)||!Number.isFinite(rig[key].y)))throw new Error('هندسه زین، فرمان و پدال/جای پا برای '+type+' کامل نیست.');
-    for(const key of anchors){const point=rig[key];if(point.x<v.position.x-8||point.x>v.position.x+v.position.width+8||point.y<v.position.y-8||point.y>v.position.y+v.position.height+8)throw new Error('نقطه '+key+' برای '+type+' بیرون از هندسه وسیله قرار دارد.');}
-    const seat=rig.seatAnchor,bar=rig.handlebarAnchor,foot=rig.footAnchor;
-    if(Math.hypot(bar.x-seat.x,bar.y-seat.y)>Math.max(180,v.position.width*.58)||Math.hypot(foot.x-seat.x,foot.y-seat.y)>Math.max(200,v.position.width*.62))throw new Error('فاصله زین، فرمان و جای پا برای '+type+' با ابعاد وسیله سازگار نیست.');
-   }
-   if(type==='scooter'&&!(rider.seatAnchor||rider.character?.seatAnchor))throw new Error('نقطه تماس پای اسکوترسوار با عرشه مشخص نیست.');
+   // Rider geometry is never model-authored. The local rig engine derives every
+   // joint/contact point from the vehicle's single bounding box.
+
   }
   if(!normalized.entities.some(e=>e.depth==='background'&&/environment|background|محیط|پس.?زمینه/i.test(e.kind+' '+e.name)))throw new Error('محیط واقعی صحنه به‌صورت لایه پس‌زمینه مستقل تعریف نشده است.');
   return normalized;
  }
  function actors(plan,requestedTypes){
-  const types=requestedTypes||TYPES,entities=plan.entities,vehicles=entities.filter(e=>vehicleFor(e));
-  const result=[];
-  const defaults={
-   car:{gender:'female',age:'adult',hairStyle:'long',hairColor:'#38251f',shirtColor:'#0f766e',pantsColor:'#263449',mood:'focused',scale:.62},
-   motorcycle:{gender:'male',age:'adult',hairStyle:'short',hairColor:'#292524',shirtColor:'#b45309',pantsColor:'#1e293b',mood:'serious',scale:.66},
-   bicycle:{gender:'androgynous',age:'older',hairStyle:'receding',hairColor:'#9ca3af',shirtColor:'#7c3aed',pantsColor:'#334155',mood:'friendly',scale:.64},
-   scooter:{gender:'female',age:'adult',hairStyle:'curly',hairColor:'#4c1d95',shirtColor:'#be185d',pantsColor:'#334155',mood:'happy',scale:.66}
-  };
+  const types=requestedTypes||TYPES,entities=plan.entities,vehicles=entities.filter(e=>vehicleFor(e)),result=[];
   for(const type of types){
    const vehicle=vehicles.find(e=>vehicleFor(e)===type);
    const rider=entities.find(e=>isPerson(e)&&(e.character?.vehicleType===type||e.vehicleType===type||e.vehicleId===vehicle?.id));
-   if(!vehicle||!rider)throw new Error('اتصال شخصیت به وسیله کامل نیست: '+type);
-   const p=vehicle.position,c=rider.character||{},seat=rider.seatAnchor||c.seatAnchor||{};
-   const base=defaults[type],actor={...base,...c,vehicleType:type,
-    x:clamp(seat.x??rider.x??(p.x+p.width*.5),0,960,p.x+p.width*.5),
-    y:clamp(seat.floorY??seat.y??rider.y??(p.y+p.height*.88),0,540,p.y+p.height*.88),
-    scale:clamp(seat.scale??c.scale, .42,type==='car'?.76:.78,base.scale),
-    height:clamp(c.height,.75,1.15,1),weight:clamp(c.weight,.75,1.25,1)
-   };
-   if(type==='car'){
-    const clip=rider.cabinClip||c.cabinClip||{};
-    actor.character={cabinClip:{
-     x:clamp(clip.x,p.x+p.width*.20,p.x+p.width*.52,p.x+p.width*.27),
-     y:clamp(clip.y,p.y,p.y+p.height*.45,p.y+p.height*.08),
-     w:clamp(clip.w,70,230,p.width*.46),h:clamp(clip.h,80,240,p.height*.78)
-    }};
-    actor.seatAnchor={x:actor.x,floorY:actor.y,scale:actor.scale};
-   }else if(type==='motorcycle'||type==='bicycle'){
-    const rig=rider.storyRideRig||c.storyRideRig||{};
-    actor.character={storyRideRig:{
-     type,x:clamp(rig.x,p.x,p.x+p.width,p.x+p.width*.08),
-     y:clamp(rig.y,p.y,p.y+p.height,p.y+p.height*.12),
-     w:clamp(rig.w,20,260,p.width*.84),h:clamp(rig.h,20,220,p.height*.76),
-     unitScale:clamp(rig.unitScale,.3,1.4,type==='bicycle'?.72:.76),
-     seatAnchor:rig.seatAnchor,handlebarAnchor:rig.handlebarAnchor,footAnchor:rig.footAnchor
-    }};
-   }else{
-    actor.seatAnchor={x:actor.x,floorY:actor.y,scale:actor.scale};
-   }
-   result.push(root.NavaVehicleRigEngine.normalizeActor(actor));
+   if(!vehicle||!rider)throw new Error('اتصال معنایی سوار به وسیله کامل نیست: '+type);
+   const actor=root.NavaVehicleRigEngine.buildActor(vehicle,rider,type),check=root.NavaVehicleRigEngine.validateActor(actor);
+   if(!check.ok)throw new Error('ریگ محلی '+type+' معتبر نیست: '+check.issues.join('؛ '));
+   result.push(actor);
   }
-  const checks=result.map(root.NavaVehicleRigEngine.validateActor);
-  if(checks.some(x=>!x.ok))throw new Error('هندسه اتصال سوار معتبر نیست: '+checks.flatMap(x=>x.issues).join('؛ '));
   return result;
  }
  function renderContract(plan){
-  return (plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>!isPerson(e)).map(e=>({
+  return (plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>!isPerson(e)&&!vehicleFor(e)).map(e=>({
    id:e.id,name:e.name,kind:e.kind,vehicleType:vehicleFor(e),depth:e.depth,
    functionName:'drawEntity_'+String(e.id||'entity').replace(/[^a-zA-Z0-9_$]/g,'_')
   }));
  }
- function appendMarker(code,actorList){
+ function appendMarker(code,actorList,plan){
   const clean=String(code||'').replace(/\/\*NAVA_VEHICLE_CHARACTER_V1:[\s\S]*?\*\//g,'').trim();
-  return clean+'\n/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:actorList})+'*/';
+  const vehicles=(plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>vehicleFor(e)).map(e=>({id:e.id,name:e.name,vehicleType:vehicleFor(e),position:{...e.position},depth:e.depth}));
+  return clean+'\n/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:actorList,vehicles})+'*/';
  }
  function compact(plan){
   return {subject:plan.subject,action:plan.action,composition:plan.composition,
@@ -208,7 +167,7 @@
    'فقط یک JSON معتبر با schema=nava.visual.scene-plan.v1 برگردان؛ بدون Markdown، code fence یا توضیح. ساختار نمونه: '+schema,
    'subject و action.actor باید نام دقیق وسیله اصلی باشند؛ action.verb کنش اصلی و action.target سطح تماس یا مقصد باشد. سوژه اصلی را انسان یا محیط انتخاب نکن.',
    'فقط این وسایل مجازند و هر نوع درخواستی باید دقیقاً یک vehicle entity و یک rider مستقل داشته باشد: '+types.join(', ')+'. هر وسیله یک vehicleType دقیق و هر rider همان vehicleType و vehicleId همان وسیله را داشته باشد. صحنه و محیط باید با درخواست اصلی منطبق باشند؛ جاده به‌تنهایی محیط نیست. راننده خودرو پشت شیشه کابین باشد؛ دوچرخه‌سوار و موتورسوار روی زین با هر دو دست روی فرمان و پا روی پدال/جای پا؛ اسکوترسوار روی عرشه بایستد. اگر درخواست کوهستان است خط‌الرأس چندلایه، اگر جنگل است درختان با عمق و تنه مستقل، اگر شهر است ساختمان و نشانه خیابانی، و اگر ساحل است آب و خط ساحل مشخص بساز. حداقل یک entity محیط در depth=background و چند نشانه واقعی متناسب با مکان تعریف کن. هیچ وسیله یا شخصیت اضافی اختراع نکن.',
-   'بوم ۹۶۰×۵۴۰ است؛ position کادر کامل هر entity به پیکسل و داخل بوم. هر entity شناسه یکتا، نام، نوع، توصیف بصری، عمق و spatial اجباری دارد. انسان kind=person، parts حداقل ۸ عضو آناتومی متصل. برای هر وسیله، rider با جنسیت، سن، چهره، مو و لباس مشخص و مستقل بساز. برای car seatAnchor و cabinClip دقیق؛ برای motorcycle/bicycle در storyRideRig سه نقطه جهانی و اجباری seatAnchor مرکز زین، handlebarAnchor مرکز محل گرفتن فرمان، و footAnchor محل پدال دوچرخه یا جای پای موتور را داخل کادر همان وسیله مشخص کن؛ این سه نقطه باید دقیقاً با قطعاتی که در کد Canvas رسم می‌کنی منطبق باشند و فاصله‌هایشان از نظر آناتومی سواری طبیعی باشد؛ برای scooter seatAnchor در سطح عرشه. نقاط تماس باید داخل اشتراک کادر هر دو entity باشند. هر وسیله روی road/ground و هر سوار داخل کابین یا روی زین/عرشه خودش باشد.',
+   'بوم ۹۶۰×۵۴۰ است؛ برای هر entity فقط کادر position معتبر و داخل بوم تعیین کن. برای هر وسیله یک vehicle entity و یک rider با ویژگی‌های ظاهری مشخص بساز. مختصات زین، فرمان، پدال، دست‌ها، پاها، کابین و نقاط تماس را تولید نکن؛ موتور محلی آن‌ها را مستقیماً از کادر وسیله محاسبه می‌کند. وسیله روی سطح زمین قرار بگیرد و سوار در جایگاه صحیح آن باشد.',
    'spatial.placement یکی از environment|supported|held|attached|contained|free؛ orientation و reason رشته غیرخالی. برای supported/held/attached/contained در سطح اصلی entity، فقط یک supportId به‌عنوان تکیه‌گاه اصلی و supportPoint با مختصات جهانی داخل هر دو کادر تعیین کن. برای هر entity وابسته، هر رابطه فیزیکی تماس مانند on، rests_on، supported_by، attached_to یا inside باید دقیقاً همان entity را در object داشته باشد که supportId آن است؛ رابطه تماس دوم با تکیه‌گاه متفاوت نساز. روابطی مثل near، beside، behind و overlaps را فقط وقتی تماس فیزیکی نیستند استفاده کن. برای محیط و free این دو فیلد را حذف کن. relations تمام اتصال‌های واقعی را با id دقیق ثبت کنند.',
    'زاویه دوربین، نور، عمق، مقیاس و پرسپکتیو را برای کل صحنه واحد تعیین کن. همه اجزای صریح درخواست در اولین فریم حاضر باشند؛ وسیله، شخصیت و محیط از هم جدا یا شناور نباشند.',
    'درخواست کاربر (عیناً): '+String(request).slice(0,1600),

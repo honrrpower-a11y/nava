@@ -44,8 +44,9 @@ test('rider metadata is normalized into a single connected vehicle actor',()=>{
  const actors=planner.actors(plan,['car']);
  assert.equal(actors[0].vehicleType,'car');
  assert.equal(actors[0].pose,'drive');
- assert.equal(actors[0].x,450);
- assert.equal(actors[0].y,420);
+ const rig=window.NavaVehicleRigEngine.buildRig(plan.entities[2],'car');
+ assert.ok(Math.abs(actors[0].x-rig.seatAnchor.x)<.001);
+ assert.ok(Math.abs(actors[0].y-rig.groundY)<.001);
  assert.equal(window.NavaVehicleRigEngine.validateActor(actors[0]).ok,true);
 });
 test('generated code receives a trusted character marker from the validated plan',()=>{
@@ -60,12 +61,15 @@ test('scene plan rejects a missing requested bicycle or disconnected support geo
  const broken=carPlan();broken.entities[2].position={x:300,y:100,width:360,height:100};
  assert.throws(()=>planner.validate(broken,'رانندگی در شهر',['car']),/نقطه تماس مشترک|نقطه تماس/);
 });
-test('motorcycle and bicycle plans reject incomplete seat, handlebar or foot contact geometry',()=>{
+test('incomplete model-authored rider anchors are ignored and rebuilt from vehicle bounds',()=>{
  const plan=carPlan();
  const bike={...plan.entities[2],id:'bike-geometry',name:'دوچرخه',vehicleType:'bicycle',position:{x:300,y:280,width:300,height:170},spatial:{placement:'supported',orientation:'side',reason:'روی جاده'},supportId:'road',supportPoint:{x:450,y:445}};
- const rider={...plan.entities[3],id:'rider-geometry',name:'دوچرخه‌سوار',vehicleType:'bicycle',vehicleId:'bike-geometry',character:{...plan.entities[3].character,vehicleType:'bicycle'},storyRideRig:{type:'bicycle',x:330,y:310,w:240,h:120,unitScale:.72,seatAnchor:{x:434,y:345},handlebarAnchor:{x:498,y:330}},position:{x:400,y:290,width:60,height:130},spatial:{placement:'supported',orientation:'روی زین',reason:'روی زین و پدال'},supportId:'bike-geometry',supportPoint:{x:450,y:410}};
- const broken={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-geometry',relation:'on',object:'road'},{subject:'rider-geometry',relation:'on',object:'bike-geometry'}]};
- assert.throws(()=>planner.validate(broken,'دوچرخه سواری در شهر',['bicycle']),/هندسه زین، فرمان و پدال/);
+ const rider={...plan.entities[3],id:'rider-geometry',name:'دوچرخه‌سوار',vehicleType:'bicycle',vehicleId:'bike-geometry',character:{...plan.entities[3].character,vehicleType:'bicycle'},storyRideRig:{type:'bicycle',seatAnchor:{x:1,y:1}},position:{x:400,y:290,width:60,height:130},spatial:{placement:'supported',orientation:'روی زین',reason:'روی زین و پدال'},supportId:'bike-geometry',supportPoint:{x:450,y:410}};
+ const planWithBike={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-geometry',relation:'on',object:'road'},{subject:'rider-geometry',relation:'on',object:'bike-geometry'}]};
+ const valid=planner.validate(planWithBike,'دوچرخه سواری در شهر',['bicycle']);
+ const actor=planner.actors(valid,['bicycle'])[0];
+ assert.equal(actor.vehicleId,'bike-geometry');
+ assert.equal(window.NavaVehicleRigEngine.validateActor(actor).ok,true);
 });
 
 test('motorcycle and bicycle actors are derived from the vehicle rig rather than a free-floating rider anchor',()=>{
@@ -76,17 +80,18 @@ test('motorcycle and bicycle actors are derived from the vehicle rig rather than
  const valid=planner.validate(mixed,'دوچرخه سواری در شهر',['bicycle']);
  const actor=planner.actors(valid,['bicycle'])[0];
  assert.equal(actor.vehicleType,'bicycle');
- assert.ok(Math.abs(actor.x-(330+120-18*.72))<.001);
- assert.ok(Math.abs(actor.y-(310+120*.98))<.001);
+ const rig=window.NavaVehicleRigEngine.buildRig(bike,'bicycle');
+ assert.ok(Math.abs(actor.x-(rig.cx-18*rig.unit))<.001);
+ assert.ok(Math.abs(actor.y-rig.groundY)<.001);
  assert.equal(window.NavaVehicleRigEngine.validateActor(actor).ok,true);
 });
 
 test('semantic plan creates one stable drawing function per non-human scene entity',()=>{
  const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
  const contract=planner.renderContract(plan);
- assert.deepEqual(contract.map(item=>item.functionName),['drawEntity_sky','drawEntity_road','drawEntity_car_1']);
- assert.equal(contract.length,3,'human riders are delegated to the shared stage renderer');
- assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road','car-1']);
+ assert.deepEqual(contract.map(item=>item.functionName),['drawEntity_sky','drawEntity_road']);
+ assert.equal(contract.length,2,'vehicles use the deterministic local rig and riders use the shared stage renderer');
+ assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road']);
 });
 
 test('environment roots discard contradictory support metadata without changing placement or geometry',()=>{

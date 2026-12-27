@@ -104,8 +104,7 @@ function validateNaviVehicleSceneCode(code,types,plan){
 const source=String(code||''),required=Array.isArray(types)?types:[];
 if((source.match(/\bdrawEnvironment\s*\(/g)||[]).length<2||!/function\s+drawEnvironment\s*\(/.test(source))throw new Error('لایه محیط صحنه رسم نشده است؛ drawEnvironment باید تعریف و فراخوانی شود.');
 if((source.match(/\bdrawScene\s*\(/g)||[]).length<2||!/function\s+drawScene\s*\(/.test(source))throw new Error('تابع اصلی drawScene تعریف یا اجرا نشده است.');
-const names={car:'drawCar',motorcycle:'drawMotorcycle',bicycle:'drawBicycle',scooter:'drawScooter'};
-for(const type of required){const name=names[type];if(!name)throw new Error('نوع وسیله در قرارداد صحنه پشتیبانی نمی‌شود: '+type);const definition=new RegExp('function\\s+'+name+'\\s*\\(');const calls=new RegExp('\\b'+name+'\\s*\\(','g');if(!definition.test(source)||(source.match(calls)||[]).length<2)throw new Error('هندسه وسیله '+type+' کامل نیست؛ تابع '+name+' باید تعریف و از drawScene فراخوانی شود.');}
+// Vehicle geometry is drawn by the deterministic local rig engine, never by model code.
 if(/function\s+draw(?:Human|Cyclist|Driver|Rider|Person)\s*\(/i.test(source))throw new Error('شخصیت نباید در کد وسیله دوباره رسم شود؛ رندرر تخصصی Character & Board شخصیت را فقط یک‌بار رسم می‌کند.');
 if(plan&&typeof window!=='undefined'&&window.NavaVehicleScenePlanner){for(const item of window.NavaVehicleScenePlanner.renderContract(plan)){const fn=item.functionName;const def=new RegExp('function\\s+'+fn+'\\s*\\(');const calls=new RegExp('\\b'+fn+'\\s*\\(','g');if(!def.test(source)||(source.match(calls)||[]).length<2)throw new Error('جزء صحنه «'+item.name+'» در کد نهایی رسم نشده است؛ تابع '+fn+' باید تعریف و فراخوانی شود.');}}
 return source;
@@ -374,7 +373,7 @@ function extractNaviVehicleCharacters(code){
  const end=source.indexOf("*/",start+prefix.length);
  if(end<0)throw new Error("نشانگر مشخصات شخصیت NAVI ناقص است.");
  let parsed;try{parsed=JSON.parse(source.slice(start+prefix.length,end).trim());}catch(_){throw new Error("شناسنامه شخصیت NAVI JSON معتبر نیست.");}
- if(!parsed||!Array.isArray(parsed.actors)||parsed.actors.length<1||parsed.actors.length>4)throw new Error("NAVI باید بین یک تا چهار شخصیت سوار تعریف کند.");
+ if(!parsed||!Array.isArray(parsed.actors)||parsed.actors.length<1||parsed.actors.length>4||!Array.isArray(parsed.vehicles)||parsed.vehicles.length!==parsed.actors.length)throw new Error("برای هر سوار باید دقیقاً یک وسیله متناظر در ریگ ثبت شود.");
  const enums={vehicleType:["car","motorcycle","bicycle","scooter"],gender:["male","female","androgynous"],age:["adult","child","older"],faceShape:["oval","round","angular","long"],noseStyle:["straight","small","broad","long"],browStyle:["normal","thin","arched","bushy"],mouthStyle:["normal","small","wide"],mood:["neutral","happy","serious","focused","sad","surprised","excited","friendly"],eyeStyle:["normal","big","narrow","closed","sunglasses"],hairStyle:["short","long","curly","bun","bob","bald","spiky","receding"],profile:["left","right"]};
  const color=value=>typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value);
  const finite=value=>Number.isFinite(Number(value));
@@ -399,7 +398,7 @@ function extractNaviVehicleCharacters(code){
   const skinColor=color(item.skinColor)?item.skinColor:"#d9a47f",hairColor=color(item.hairColor)?item.hairColor:"#38251f",shirtColor=color(item.shirtColor)?item.shirtColor:"#2563eb",pantsColor=color(item.pantsColor)?item.pantsColor:"#263449";
   const actor={x,y,scale,height,weight,gender,age:normalizedAge,faceShape,noseStyle,browStyle,mouthStyle,mood,eyeStyle,hairStyle,profile,skinColor,hairColor,shirtColor,pantsColor,glasses:item.glasses===true,hat:item.hat===true,hatStyle:item.hatStyle==="chef"?"chef":"cap",facialHair:["none","stubble","beard","mustache"].includes(item.facialHair)?item.facialHair:"none",facialHairColor:color(item.facialHairColor)?item.facialHairColor:hairColor,pose:vehicleType==="car"?"drive":"ride",vehicleType,hideLabel:true,speed:1,phase:index*.73};
   if(vehicleType==="car"){
-   const clip=item.cabinClip&&typeof item.cabinClip==="object"?item.cabinClip:{};
+   const clip=item.cabinClip&&typeof item.cabinClip==="object"?item.cabinClip:(item.character&&item.character.cabinClip)||{};
    actor.character={cabinClip:{x:clamp(clip.x,x-74,960,x-68),y:clamp(clip.y,0,540,Math.max(0,y-185)),w:clamp(clip.w,36,260,136),h:clamp(clip.h,36,260,Math.min(190,y))}};
   }
   if(item.armTargets&&typeof item.armTargets==="object"){const target={};let valid=true;for(const side of ["left","right"]){const point=item.armTargets[side];if(!point||!finite(point.x)||!finite(point.y)){valid=false;break;}target[side]={x:clamp(point.x,-100,1060,x),y:clamp(point.y,-100,640,y)};}if(valid)actor.armTargets=target;}
@@ -407,7 +406,7 @@ function extractNaviVehicleCharacters(code){
   if(!window.NavaVehicleRigEngine||typeof window.NavaVehicleRigEngine.normalizeActor!=="function")throw new Error("موتور اتصال شخصیت به وسیله نقلیه بارگذاری نشده است.");
   return window.NavaVehicleRigEngine.normalizeActor(actor);
  });
- return {actors};
+ return {actors,vehicles:parsed.vehicles};
 }
 function createNaviFallbackVehicleCharacters(request){
  const text=String(request||"").toLowerCase();
@@ -528,20 +527,17 @@ const makeCanvasInstruction=(prompt,plan,assessment)=>{
  const compact=window.NavaVehicleScenePlanner.compact(plan);
  const renderContract=window.NavaVehicleScenePlanner.renderContract(plan);
  const requiredEntityFunctions=renderContract.map(item=>item.functionName).join('، ');
- const vehicleNames={car:'drawCar',motorcycle:'drawMotorcycle',bicycle:'drawBicycle',scooter:'drawScooter'};
- const functions=types.map(type=>vehicleNames[type]).join('، ');
  const message=[
   'تو طراح و انیماتور حرفه‌ای Canvas 2D هستی. نقشه معنایی تأییدشده را دقیق اجرا کن؛ هیچ وسیله، شخصیت، شیء ضروری یا محیط درخواستی را حذف یا جایگزین نکن.',
   'خروجی فقط JavaScript خام و قابل اجرا باشد؛ نه JSON، نه SVG و نه توضیح. بوم ۹۶۰×۵۴۰ و نسبت ۱۶:۹ است. تمام اجزای اصلی از فریم اول کامل، واضح و داخل قاب باشند.',
-  'تابع drawEnvironment() را برای محیط واقعی و چندلایه بساز. برای هر وسیله درخواستی دقیقاً یک تابع مستقل بساز: '+functions+'. برای تک‌تک entityهای غیرانسان این توابع اجباری را دقیقاً با همین نام تعریف کن: '+requiredEntityFunctions+'. drawEnvironment باید تمام توابع entityهای محیطی را فراخوانی کند؛ تابع وسیله متناظر باید تابع entity همان وسیله را فراخوانی کند؛ drawScene ابتدا محیط و سپس همه وسایل را به ترتیب عمق اجرا کند و در انتها drawScene() را فراخوانی کن.',
+  'تابع drawEnvironment() را برای محیط واقعی و چندلایه بساز. برای تک‌تک entityهای غیرانسان و غیر وسیله در قرارداد محلی، توابع را دقیقاً با همین نام تعریف کن: '+requiredEntityFunctions+'. drawEnvironment تمام توابع محیطی را فراخوانی کند؛ drawScene ابتدا محیط و سپس اشیای غیر وسیله را به ترتیب عمق اجرا کند و در انتها drawScene() را فراخوانی کن. هیچ تابع drawCar، drawMotorcycle، drawBicycle یا drawScooter نساز و هیچ وسیله‌ای را در کد رسم نکن.',
   'مهم: هیچ انسان، راننده، دوچرخه‌سوار، موتورسوار، دست، پا، سر یا چهره‌ای را در کد رسم نکن. شخصیت‌ها فقط توسط رندرر تخصصی NavaStageHumanRenderer و از شناسنامه نقشه رسم می‌شوند؛ رسم دوباره شخصیت ممنوع است. در کد فقط محیط و هندسه وسیله را بساز.',
-  'مختصات، اندازه، عمق، زاویه دوربین و روابط را از نقشه دقیقاً رعایت کن. خودرو باید کاپوت، صندوق، کابین، ستون‌ها، شیشه‌ها، سپر، چراغ، دو چرخ و گلگیر متصل داشته باشد؛ موتور باید باک، زین، فرمان، دو چرخ، دوشاخه و چراغ داشته باشد؛ دوچرخه باید قاب مثلثی، دو چرخ، زین، فرمان، طبق و پدال داشته باشد؛ اسکوتر باید عرشه، دو چرخ، ستون فرمان و دسته داشته باشد. برای موتور و دوچرخه مختصات seatAnchor، handlebarAnchor و footAnchor نقشه را مرجع قطعی رسم زین، محل دست‌ها روی فرمان و پدال/جای پا قرار بده؛ این نقاط را جابه‌جا یا نادیده نگیر. همه چرخ‌ها روی سطح تماس خود باشند.',
-  'هندسه وسیله و نقطه تماس شخصیت با آن در تمام فریم‌ها ثابت بمانند؛ بدنه وسیله نقلیه و محل صندلی/زین باید در مختصات ثابت بمانند. بدنه ماشین را جابه‌جا نکن. فقط چرخ‌ها، اجزای متحرک و محیط متناسب با سرعت حرکت کنند. هیچ وسیله یا قطعه‌ای شناور نباشد.',
+  'از نقشه فقط برای محیط، پس‌زمینه و اشیای غیر وسیله استفاده کن. هندسه وسیله، زین، فرمان، چرخ‌ها، پدال، کابین، بدن سوار و تمام نقاط تماس به‌طور کامل توسط NavaVehicleRigEngine از یک کادر واحد ساخته می‌شوند؛ هیچ‌کدام را در کد Canvas رسم یا جابه‌جا نکن.',
   'پس‌زمینه را به جاده خالی یا چند شکل عمومی تقلیل نده؛ نشانه‌های واقعی شهر، جنگل، کوهستان، روستا، ساحل یا محیط درخواستی را از نقشه بساز. نور، سایه تماس، عمق، مقیاس و پرسپکتیو یکپارچه باشند. قانون قطعی آسمان: روز آبی طبیعی و شب سرمه‌ای باشد؛ بدون درخواست کاربر آسمان قرمز، صورتی، ارغوانی یا نارنجی نساز.',
   'تمام اشیا، شخصیت‌ها و کنش‌های صریح درخواست باید در اولین فریم حاضر، کامل و قابل تشخیص باشند؛ هیچ عنصر اصلی حذف یا با نماد عمومی جایگزین نشود.',
   'تمام تعریف‌های function باید فقط در سطح اصلی کد و بیرون از هر تابع، شرط، حلقه، بلوک یا تابع دیگر باشند؛ هیچ تابع تو‌در‌تو و هیچ function declaration داخل drawScene یا drawEnvironment ننویس. ابتدا همه تابع‌های کمکی را در سطح اصلی تعریف کن، سپس drawEnvironment و توابع وسیله و در پایان drawScene را تعریف کن. هر تابع فقط توابعی را فراخوانی کند که پیش از آن تعریف شده‌اند. از تابع‌های کمکی نام‌دار، const/let، آرایه literal، شرط و for محدود با حداکثر ۴۰ تکرار استفاده کن. هیچ تابع پیکانی یا تابع بی‌نام، while، بازگشت تابع، حلقه نامحدود، new، async/await، کلاس، شیء عمومی یا API مرورگر ننویس. هیچ بک‌اسلش، رشته قالبی یا رشته چندخطی استفاده نکن.',
   'فقط این متدهای Canvas مجازند: beginPath,closePath,moveTo,lineTo,bezierCurveTo,quadraticCurveTo,arc,ellipse,rect,roundRect,fill,stroke,fillRect,strokeRect,clearRect,save,restore,translate,rotate,scale,setTransform,resetTransform,setLineDash,fillText,strokeText,clip,transform,createLinearGradient,createRadialGradient. فقط ویژگی‌های fillStyle,strokeStyle,lineWidth,globalAlpha,lineCap,lineJoin,miterLimit,font,textAlign,textBaseline,shadowColor,shadowBlur,shadowOffsetX,shadowOffsetY,globalCompositeOperation,lineDashOffset و Mathهای sin,cos,tan,atan2,sqrt,abs,min,max,hypot,pow,round,floor,ceil,PI,E.',
-  'هر جزء اصلی باید قابل تشخیص و دارای سیلوئت واقعی باشد؛ مستطیل یا بیضی ساده به‌جای وسیله نقلیه قابل قبول نیست. کد حداکثر ۳۲۰۰۰ نویسه و ۸۰۰ فراخوانی Canvas داشته باشد.',
+  'وسایل نقلیه و تمام شخصیت‌ها را در کد Canvas رسم نکن؛ آن‌ها را از صحنه حذف کن. NavaVehicleRigEngine از کادرهای نقشه، وسیله و سوار را با یک ریگ مشترک رسم و متحرک می‌کند. فقط محیط، پس‌زمینه و اشیای غیرانسان و غیر وسیله را رسم کن. هر جزء محیطی باید قابل تشخیص و دارای سیلوئت واقعی باشد. کد حداکثر ۳۲۰۰۰ نویسه و ۸۰۰ فراخوانی Canvas داشته باشد.',
   'کنترل ترکیب‌بندی: '+JSON.stringify(assessment||{}),
   'نقشه معنایی و نقاط تماس: '+JSON.stringify(compact),
   'رنگ فعلی وسیله: '+current.vehicleColor+'؛ رنگ لباس: '+current.clothingColor+'؛ حالت شب: '+(current.night?'شب':'روز')+'؛ سرعت: '+current.speed,
@@ -559,12 +555,12 @@ const resultValue=await window.NavaCanvasDesignPipeline.createStill({
   const code=validateNaviCanvasCode(extractNaviCanvasCode(rawCode));
   validateNaviVehicleSceneCode(code,types,plan);
   const actors=window.NavaVehicleScenePlanner.actors(plan,types);
-  preparedCode=window.NavaVehicleScenePlanner.appendMarker(code,actors);
+  preparedCode=window.NavaVehicleScenePlanner.appendMarker(code,actors,plan);
   const parsed=extractNaviVehicleCharacters(preparedCode);
   if(parsed.actors.length!==types.length)throw new Error('تعداد شخصیت‌های متصل با تعداد وسایل نقلیه یکسان نیست.');
  },
  render:async(rawCode,plan)=>{
-  const finalCode=preparedCode||window.NavaVehicleScenePlanner.appendMarker(rawCode,window.NavaVehicleScenePlanner.actors(plan,types));
+  const finalCode=preparedCode||window.NavaVehicleScenePlanner.appendMarker(rawCode,window.NavaVehicleScenePlanner.actors(plan,types),plan);
   await runNaviCanvasCode(finalCode,request.slice(0,40)||'وسیله دلخواه');
   status.textContent='اولین فریم ساخته و اجرا شد؛ شخصیت‌ها به هندسه وسیله متصل شدند.';
   const characterPlan=extractNaviVehicleCharacters(finalCode);
@@ -573,7 +569,7 @@ const resultValue=await window.NavaCanvasDesignPipeline.createStill({
  repair:async(prompt,code,error,session,plan)=>{
   const message=[
    'کد رسم قبلی با اعتبارسنجی یا اجرای واقعی Canvas رد شد. خطای دقیق: '+String(error&&error.message||error).slice(0,600),
-   'کد کامل را اصلاح کن؛ فقط JavaScript خام Canvas برگردان. تمام وسایل، محیط، روابط و مختصات نقشه معنایی را حفظ کن. تمام تعریف‌های function باید در سطح اصلی و بیرون از هر تابع، شرط، حلقه یا بلوک باشند؛ هیچ تابع تو‌در‌تو یا تابع پیکانی نساز. همه توابع کمکی را قبل از تابعی که آن‌ها را فراخوانی می‌کند تعریف کن. هیچ شخصیت انسانی را رسم نکن؛ رندرر محلی آن را می‌سازد.',
+   'کد کامل را اصلاح کن؛ فقط JavaScript خام Canvas برگردان. وسایل نقلیه و شخصیت‌ها را در کد رسم نکن؛ NavaVehicleRigEngine آن‌ها را از یک کادر مشترک می‌سازد. فقط محیط و اشیای غیر وسیله را حفظ کن. تمام تعریف‌های function باید در سطح اصلی و بیرون از هر تابع، شرط، حلقه یا بلوک باشند؛ هیچ تابع تو‌در‌تو یا تابع پیکانی نساز. همه توابع کمکی را قبل از تابعی که آن‌ها را فراخوانی می‌کند تعریف کن.',
    'نقشه معتبر: '+JSON.stringify(window.NavaVehicleScenePlanner.compact(plan)),
    'درخواست کاربر: '+String(prompt).slice(0,900),
    'کد قبلی برای اصلاح: '+String(code).slice(0,4200)

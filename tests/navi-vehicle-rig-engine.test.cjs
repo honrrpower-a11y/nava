@@ -6,36 +6,60 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../experiments
 const window={};
 vm.runInNewContext(source,{window});
 const engine=window.NavaVehicleRigEngine;
+const vehicle=(vehicleType='bicycle',position={x:300,y:280,width:300,height:170})=>({id:'vehicle-1',vehicleType,position});
+const rider={character:{gender:'female',age:'adult',hairStyle:'long',shirtColor:'#0f766e',pantsColor:'#263449'}};
 
-test('bicycle rider pelvis and feet are derived from the same vehicle rig',()=>{
- const actor=engine.normalizeActor({vehicleType:'bicycle',x:515,y:402,scale:.61,character:{storyRideRig:{type:'bicycle',x:390,y:300,w:150,h:95,unitScale:.7,seatAnchor:{x:452.4,y:340},handlebarAnchor:{x:490,y:320},footAnchor:{x:460,y:390}}}});
- assert.ok(Math.abs(actor.x-452.4)<.001);
- assert.equal(actor.y,393.1);
- assert.equal(actor.character.storyRideRig.floorY,actor.y);
+test('one vehicle bounding box deterministically owns bicycle seat, bar, pedal and rider pelvis',()=>{
+ const v=vehicle(),rig=engine.buildRig(v,'bicycle'),actor=engine.buildActor(v,rider,'bicycle');
+ assert.equal(actor.vehicleId,v.id);
+ assert.ok(Math.abs(actor.x-(rig.cx-18*rig.unit))<.001);
+ assert.ok(Math.abs(actor.character.storyRideRig.floorY-actor.y)<.001);
+ assert.ok(Math.abs(rig.seatAnchor.y-(actor.y-32*rig.unit))<.001);
+ assert.ok(Math.abs(rig.handlebarAnchor.y-(actor.y-76*rig.unit))<.001);
+ assert.ok(Math.abs(rig.footAnchor.y-(actor.y-26*rig.unit))<.001);
  assert.equal(engine.validateActor(actor).ok,true);
 });
 
-test('motorcycle rig keeps the rider scale bounded and foot contact aligned',()=>{
- const actor=engine.normalizeActor({vehicleType:'motorcycle',x:500,y:405,scale:2,character:{storyRideRig:{type:'motorcycle',x:410,y:300,w:165,h:100,unitScale:.76,seatAnchor:{x:478.82,y:340},handlebarAnchor:{x:520,y:320},footAnchor:{x:490,y:390}}}});
- assert.equal(actor.scale,.78);
- assert.ok(Math.abs(actor.x-478.82)<.001);
- assert.equal(actor.y,398);
+test('motorcycle rider uses the same deterministic parent geometry and bounded proportions',()=>{
+ const v=vehicle('motorcycle',{x:220,y:260,width:340,height:190}),rig=engine.buildRig(v,'motorcycle'),actor=engine.buildActor(v,rider,'motorcycle');
+ assert.equal(actor.vehicleId,v.id);
+ assert.ok(Math.abs(actor.x-(rig.cx-18*rig.unit))<.001);
+ assert.ok(Math.abs(actor.y-rig.groundY)<.001);
+ assert.ok(Math.abs(rig.seatAnchor.x-actor.x)<.001);
  assert.equal(engine.validateActor(actor).ok,true);
 });
 
-test('car driver retains a bounded cabin clip and drive pose',()=>{
- const actor=engine.normalizeActor({vehicleType:'car',x:430,y:420,scale:.65,character:{cabinClip:{x:360,y:250,w:130,h:150}}});
+test('car driver is derived from cabin geometry rather than model-authored seat coordinates',()=>{
+ const v=vehicle('car',{x:260,y:270,width:420,height:190}),rig=engine.buildRig(v,'car'),actor=engine.buildActor(v,rider,'car');
  assert.equal(actor.pose,'drive');
- assert.deepEqual(JSON.parse(JSON.stringify(actor.character.cabinClip)),{x:360,y:250,w:130,h:150});
+ assert.ok(Math.abs(actor.x-rig.seatAnchor.x)<.001);
+ assert.ok(Math.abs(actor.character.cabinClip.x-(v.position.x+v.position.width*.27))<.001);
  assert.equal(engine.validateActor(actor).ok,true);
 });
 
-test('scooter rider stays on the supplied deck anchor',()=>{
- const actor=engine.normalizeActor({vehicleType:'scooter',x:500,y:405,scale:.7});
- assert.equal(actor.x,500);
- assert.equal(actor.y,405);
+test('scooter rider stands on a deterministic deck and reaches the handlebar',()=>{
+ const v=vehicle('scooter'),rig=engine.buildRig(v,'scooter'),actor=engine.buildActor(v,rider,'scooter');
  assert.equal(actor.pose,'ride');
+ assert.ok(Math.abs(actor.y-(rig.groundY-8))<.001);
+ assert.ok(Math.abs(actor.armTargets.left.x-(rig.handlebarAnchor.x-3*rig.unit))<.001);
  assert.equal(engine.validateActor(actor).ok,true);
+});
+
+test('all vehicle and rider geometry follows a shared translation when the vehicle moves',()=>{
+ const a=vehicle(),b=vehicle('bicycle',{x:330,y:300,width:300,height:170});
+ const ra=engine.buildRig(a,'bicycle'),rb=engine.buildRig(b,'bicycle'),aa=engine.buildActor(a,rider,'bicycle'),ab=engine.buildActor(b,rider,'bicycle');
+ assert.equal(rb.cx-ra.cx,30);
+ assert.equal(rb.groundY-ra.groundY,20);
+ assert.equal(ab.x-aa.x,30);
+ assert.equal(ab.y-aa.y,20);
+ assert.equal(engine.motionOffset(1).x,engine.motionOffset(1).x);
+ assert.equal(engine.motionOffset(1).y,engine.motionOffset(1).y);
+});
+
+test('vehicle draw operation is exposed for local Canvas rendering',()=>{
+ assert.equal(typeof engine.drawVehicle,'function');
+ assert.equal(typeof engine.motionOffset,'function');
+ assert.deepEqual(Array.from(engine.types),['car','motorcycle','bicycle','scooter']);
 });
 
 test('invalid vehicle kinds are rejected before rendering',()=>{

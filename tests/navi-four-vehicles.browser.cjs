@@ -64,6 +64,12 @@ async function main(){
   const riderPixels=await evaluate(`(()=>{const ctx=document.querySelector('#scene').getContext('2d'),data=ctx.getImageData(225,385,145,175).data,all=ctx.getImageData(0,0,1280,720).data;let blue=0,skin=0,allBlue=0,minX=1280,minY=720,maxX=0,maxY=0;for(let i=0;i<data.length;i+=4){if(data[i]<90&&data[i+1]>55&&data[i+1]<150&&data[i+2]>170)blue++;if(data[i]>190&&data[i+1]>135&&data[i+1]<225&&data[i+2]>105&&data[i+2]<205)skin++;}for(let i=0;i<all.length;i+=4){if(all[i]<90&&all[i+1]>55&&all[i+1]<150&&all[i+2]>170){allBlue++;const p=i/4,x=p%1280,y=Math.floor(p/1280);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}}return {blue,skin,allBlue,bounds:[minX,minY,maxX,maxY],error:window.__naviRuntimeError||null,status:document.querySelector('#statusText')?.textContent||'',fps:document.querySelector('#fpsText')?.textContent||'',canvas:{width:document.querySelector('#scene').width,height:document.querySelector('#scene').height}};})()`);
   assert.ok(riderPixels.blue>250,'the default bicycle panel must visibly render the rider torso and articulated arms: '+JSON.stringify(riderPixels));
   assert.ok(riderPixels.skin>20,'the bicycle rider face/skin must be visible, not hidden behind the bicycle frame');
+  const rigRender=await evaluate(`(()=>{const engine=window.NavaVehicleRigEngine,canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;const c=canvas.getContext('2d');const v={id:'browser-bike',vehicleType:'bicycle',position:{x:300,y:270,width:300,height:180}};const rider={character:{vehicleType:'bicycle',gender:'female',shirtColor:'#00aa44',pantsColor:'#263449'}};const actor=engine.buildActor(v,rider,'bicycle');const rig=engine.buildRig(v,'bicycle');engine.drawVehicle(c,v,1,{color:'#dc2626'});window.NavaStageHumanRenderer(c,actor,1,false,false);const pixels=c.getImageData(0,0,960,540).data;let painted=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>0)painted++;return {painted,actorX:actor.x,rigX:rig.cx-18*rig.unit,seatY:rig.seatAnchor.y,hipY:actor.y-32*rig.unit,handleY:rig.handlebarAnchor.y,handY:actor.y-76*rig.unit,footY:rig.footAnchor.y,pedalY:actor.y-26*rig.unit};})()`);
+  assert.ok(rigRender.painted>2500,'the deterministic local rig must render a complete vehicle and rider to Canvas');
+  assert.ok(Math.abs(rigRender.actorX-rigRender.rigX)<.01,'rider pelvis must be parented to vehicle bounds');
+  assert.ok(Math.abs(rigRender.seatY-rigRender.hipY)<.01,'rider pelvis must align with the physical seat');
+  assert.ok(Math.abs(rigRender.handleY-rigRender.handY)<.01,'rider wrists must meet the handlebar');
+  assert.ok(Math.abs(rigRender.footY-rigRender.pedalY)<.01,'rider feet must meet the pedal axis');
   const advancedFixture=[
    'function drawMark(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#ff0000";ctx.fill();}',
    'const marks=[[100,120],[180,150],[260,180],[340,210]];',
@@ -125,8 +131,8 @@ async function main(){
   assert.ok(characterParser.includes('NAVA_VEHICLE_CHARACTER_V1'),'the validated plan must be converted into a trusted local character marker');
   assert.ok(planMessage.includes('seatAnchor')&&planMessage.includes('floorY'),'the semantic plan must anchor riders to the physical seat');
   assert.ok(planMessage.includes('cabinClip'),'car drivers must be constrained to the cabin opening');
-  assert.ok(planMessage.includes('unitScale'),'ride rig scale must match the vehicle dimensions');
-  assert.ok(planMessage.includes('seatAnchor')&&planMessage.includes('handlebarAnchor')&&planMessage.includes('footAnchor'),'motorcycle and bicycle plans must define seat, handlebar and pedal/footrest coordinates');
+  assert.ok(planMessage.includes('unitScale'),'the plan schema records rig scale while the local engine calculates it from vehicle bounds');
+  assert.ok(planMessage.includes('seatAnchor')&&planMessage.includes('handlebarAnchor')&&planMessage.includes('footAnchor'),'the semantic schema documents contact anchors, but the model is instructed not to author their coordinates');
   const riderRenderer=await fs.readFile(path.join(root,'experiments/vehicles-src/part1.txt'),'utf8');
   assert.ok(riderRenderer.includes("actor.vehicleType==='car'")&&riderRenderer.includes('ctx.clip()'),'car driver rendering must be clipped to the cabin');
   assert.ok(riderRenderer.includes('actor.character.cabinClip'),'cabin clipping must use validated actor geometry');
@@ -135,7 +141,7 @@ async function main(){
   assert.ok(characterParser.includes('max:.76,fallback:.64'),'bicycle rider scale must be bounded');
 
   assert.ok(sentMessage.includes('NavaStageHumanRenderer'),'rider drawing must remain delegated to the official renderer');
-  assert.ok(sentMessage.includes('drawEntity_moto_1')&&sentMessage.includes('drawEntity_bike_1'),'every planned vehicle must have its own render function');
+  assert.ok(sentMessage.includes('NavaVehicleRigEngine')&&!sentMessage.includes('drawEntity_moto_1'),'vehicle geometry must be rendered locally from the shared rig, not generated as unrelated drawing functions');
   assert.ok(planMessage.includes('دوچرخه‌سوار')&&planMessage.includes('موتورسوار'),'the semantic plan must include both distinct riders');
   assert.notEqual(combinedPlan.entities.find(e=>e.id==='moto-1').position.x,combinedPlan.entities.find(e=>e.id==='bike-1').position.x,'combined vehicles must receive separate positions');
   assert.ok(planMessage.includes('هر دو دست روی فرمان'),'the rider pose must connect to the handlebars');
