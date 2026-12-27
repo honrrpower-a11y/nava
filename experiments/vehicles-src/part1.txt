@@ -3,11 +3,10 @@ const state={mode:'grid',environment:'road',playing:true,night:false,helmetsExtr
 document.addEventListener('navi:vehicle-character-ready',event=>{const rigs=event.detail&&event.detail.rigs;if(!Array.isArray(rigs)||!rigs.length||!window.NavaStageHumanRenderer)return;const ids=rigs.map(r=>String(r&&r.vehicle&&r.vehicle.id||'')),riderIds=rigs.map(r=>String(r&&r.riderId||''));if(ids.some(id=>!id)||new Set(ids).size!==ids.length||riderIds.some(id=>!id)||new Set(riderIds).size!==riderIds.length||rigs.some(r=>!r.actor||String(r.actor.vehicleId)!==String(r.vehicle.id)||r.actor.vehicleType!==r.vehicle.vehicleType||String(r.actor.riderId)!==String(r.riderId)))return;state.naviRigs=rigs;state.naviCharacterActors=rigs.map(r=>r.actor);state.naviVehicleEntities=rigs.map(r=>r.vehicle);state.useStageCharacters=true;});
 function drawNaviVehicleCharacters(x,y,w,h,t){
  if(!state.useStageCharacters||!state.naviRigs.length||typeof window.NavaStageHumanRenderer!=='function'||!window.NavaVehicleRigEngine)return;
- ctx.save();ctx.translate(x,y);ctx.scale(w/960,h/540);const offset=window.NavaVehicleRigEngine.motionOffset(t);
+ ctx.save();ctx.translate(x,y);ctx.scale(w/960,h/540);
  for(const rig of state.naviRigs){
   if(!rig||!rig.vehicle||!rig.actor||String(rig.actor.vehicleId)!==String(rig.vehicle.id))continue;
-  ctx.save();ctx.translate(offset.x,offset.y);
-  window.NavaVehicleRigEngine.drawVehicle(ctx,rig.vehicle,t,{color:state.vehColor});
+  ctx.save();
   if(rig.actor.vehicleType==='car'&&rig.actor.character&&rig.actor.character.cabinClip){const clip=rig.actor.character.cabinClip;ctx.beginPath();ctx.rect(clip.x-8,Math.max(0,clip.y-20),clip.w+16,clip.h+34);ctx.clip();}
   window.NavaStageHumanRenderer(ctx,{...rig.actor,mountPhase:t*7.5},t,false,false);
   ctx.restore();
