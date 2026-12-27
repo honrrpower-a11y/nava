@@ -395,6 +395,29 @@ function extractNaviVehicleCharacters(code){
  });
  return {actors};
 }
+function createNaviFallbackVehicleCharacters(request){
+ const text=String(request||"").toLowerCase();
+ const requested=[];
+ if(/ماشین|خودرو|اتومبیل|کامیون|وانت|car|automobile|truck|van/.test(text))requested.push("car");
+ if(/موتورسیکلت|موتورسواری|موتورسوار|motorcycle|motorbike/.test(text))requested.push("motorcycle");
+ if(/دوچرخه|دوجرخه|دوچرخه‌سواری|bicycle|bike/.test(text))requested.push("bicycle");
+ if(/اسکوتر|scooter/.test(text))requested.push("scooter");
+ const types=requested.length?Array.from(new Set(requested)):["car"];
+ const presets={
+  car:{gender:"female",age:"adult",hairStyle:"long",hairColor:"#38251f",shirtColor:"#0f766e",pantsColor:"#263449",mood:"focused"},
+  motorcycle:{gender:"male",age:"adult",hairStyle:"short",hairColor:"#292524",shirtColor:"#b45309",pantsColor:"#1e293b",mood:"serious"},
+  bicycle:{gender:"androgynous",age:"older",hairStyle:"receding",hairColor:"#9ca3af",shirtColor:"#7c3aed",pantsColor:"#334155",mood:"friendly"},
+  scooter:{gender:"female",age:"adult",hairStyle:"curly",hairColor:"#4c1d95",shirtColor:"#be185d",pantsColor:"#334155",mood:"happy"}
+ };
+ const positions=types.length===1?[480]:types.map((type,index)=>Math.round(150+(810-150)*(index/Math.max(1,types.length-1))));
+ const actors=types.map((vehicleType,index)=>{
+  const p=presets[vehicleType],x=positions[index],y=vehicleType==="car"?410:405;
+  const actor={x,y,scale:vehicleType==="car"?.82:.94,height:1,weight:1,gender:p.gender,age:p.age,faceShape:vehicleType==="bicycle"?"long":"oval",noseStyle:"straight",browStyle:"normal",mouthStyle:"normal",mood:p.mood,eyeStyle:"normal",hairStyle:p.hairStyle,profile:"right",skinColor:"#d9a47f",hairColor:p.hairColor,shirtColor:p.shirtColor,pantsColor:p.pantsColor,glasses:vehicleType==="bicycle",hat:false,hatStyle:"cap",facialHair:vehicleType==="motorcycle"?"stubble":"none",facialHairColor:p.hairColor,pose:vehicleType==="car"?"drive":"ride",vehicleType,hideLabel:true,speed:1,phase:index*.73};
+  if(vehicleType==="motorcycle"||vehicleType==="bicycle")actor.character={storyRideRig:{type:vehicleType,x:x-65,y:315,w:150,h:95,unitScale:1,floorY:390}};
+  return actor;
+ });
+ return {actors};
+}
 function stripNaviVehicleCharacterMarker(code){
  const prefix="/*NAVA_VEHICLE_CHARACTER_V1:",source=String(code||""),start=source.indexOf(prefix);
  if(start<0)return source;
@@ -525,7 +548,7 @@ const combinedMessage=[
 vehicleReference
 ].join("\n\n");
 const selectedMessage=asksForMoto&&asksForBike?combinedMessage:asksForBike?bikeMessage:asksForMoto?motoMessage:message;
-const outputContract="\nقرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد: فقط برنامه کامل JavaScript برای Canvas را برگردان. حتی یک کلمه فارسی یا توضیح، مقدمه، عذرخواهی، Markdown یا JSON ننویس. پاسخ باید مستقیماً با کد شروع شود؛ اولین دستور دقیقاً ctx.fillStyle=\"#87b9df\"; باشد و بلافاصله پس از آن ctx.fillRect(0,0,width,height); را اجرا کن. سپس محیط و تمام وسایل نقلیه درخواستی را با توابع نام‌دار، مسیرهای Canvas و حرکت وابسته به time کامل کن.\nانسان یا سوار را داخل کد Canvas رسم نکن؛ رندرر رسمی شخصیت‌های NAVI پس از اجرای صحنه، سوارها را با هویت و آناتومی کامل روی وسیله قرار می‌دهد.\nدر انتهای کد، پس از فراخوانی تابع اصلی، دقیقاً یک کامنت با پیشوند /*NAVA_VEHICLE_CHARACTER_V1: و JSON معتبر قرار بده. ساختار JSON یک شیء با کلید actors و آرایه‌ای از یک تا چهار شخصیت است. هر عضو شامل vehicleType از car/motorcycle/bicycle/scooter، مختصات x,y در بوم 960×540، scale بین 0.45 و 2.2، height و weight، profile از left/right، gender از male/female/androgynous، age را دقیقاً یکی از adult/child/older بنویس (سن عددی نیز پذیرفته می‌شود؛ بزرگسال 18 تا 59، سالمند 60 به بالا، زیر 18 کودک)، faceShape,noseStyle,browStyle,mouthStyle,mood,eyeStyle,hairStyle، چهار رنگ hex با کلیدهای skinColor,hairColor,shirtColor,pantsColor، glasses و hat بولی، facialHair اختیاری، و armTargets با دو نقطه left/right در مختصات همان بوم است.\nبرای motorcycle و bicycle همچنین storyRideRig با type برابر نوع وسیله، x,y,w,h,unitScale,floorY ارائه کن تا پاها به جای پا یا پدال متصل شوند. برای هر وسیله یک شخصیت متمایز بساز؛ اگر درخواست فقط یک وسیله دارد فقط همان یک شخصیت را بده. فیلدهای شخصیت را کامل و با نوع درست بنویس؛ mouthStyle فقط normal/small/wide، age فقط adult/child/older یا سن عددی. مختصات x,y عددی در محدوده بوم باشند. برای armTargets و storyRideRig مختصات عددی واقعی ارائه کن. کامنت دقیقاً به شکل /*NAVA_VEHICLE_CHARACTER_V1:{JSON}*/ باشد. هیچ انسان دیگری در کد Canvas رسم نکن. اگر جزئیات دشوار است، صحنه را ساده اما کامل بساز؛ هرگز به‌جای کد توضیح نده."
+const outputContract="\nقرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد: فقط برنامه کامل JavaScript برای Canvas را برگردان. حتی یک کلمه فارسی یا توضیح، مقدمه، عذرخواهی، Markdown یا JSON ننویس. پاسخ باید مستقیماً با کد شروع شود؛ اولین دستور دقیقاً ctx.fillStyle=\"#87b9df\"; باشد و بلافاصله پس از آن ctx.fillRect(0,0,width,height); را اجرا کن. سپس محیط و تمام وسایل نقلیه درخواستی را با توابع نام‌دار، مسیرهای Canvas و حرکت وابسته به time کامل کن.\nانسان یا سوار را داخل کد Canvas رسم نکن؛ رندرر رسمی شخصیت‌های NAVI پس از اجرای صحنه، سوارها را با هویت و آناتومی کامل روی وسیله قرار می‌دهد.\nدر انتهای کد، پس از فراخوانی تابع اصلی، دقیقاً یک کامنت با پیشوند /*NAVA_VEHICLE_CHARACTER_V1: و JSON معتبر قرار بده. ساختار JSON یک شیء با کلید actors و آرایه‌ای از یک تا چهار شخصیت است. هر عضو شامل vehicleType از car/motorcycle/bicycle/scooter، مختصات x,y در بوم 960×540، scale بین 0.45 و 2.2، height و weight، profile از left/right، gender از male/female/androgynous، age را دقیقاً یکی از adult/child/older بنویس (سن عددی نیز پذیرفته می‌شود؛ بزرگسال 18 تا 59، سالمند 60 به بالا، زیر 18 کودک)، faceShape,noseStyle,browStyle,mouthStyle,mood,eyeStyle,hairStyle، چهار رنگ hex با کلیدهای skinColor,hairColor,shirtColor,pantsColor، glasses و hat بولی، facialHair اختیاری، و armTargets با دو نقطه left/right در مختصات همان بوم است.\nبرای motorcycle و bicycle همچنین storyRideRig با type برابر نوع وسیله، x,y,w,h,unitScale,floorY ارائه کن تا پاها به جای پا یا پدال متصل شوند. برای هر وسیله یک شخصیت متمایز بساز؛ اگر درخواست فقط یک وسیله دارد فقط همان یک شخصیت را بده. فیلدهای شخصیت را کامل و با نوع درست بنویس؛ mouthStyle فقط normal/small/wide، age فقط adult/child/older یا سن عددی. مختصات x,y عددی در محدوده بوم باشند. برای armTargets و storyRideRig مختصات عددی واقعی ارائه کن. کامنت دقیقاً به شکل /*NAVA_VEHICLE_CHARACTER_V1:{JSON}*/ باشد. هیچ انسان دیگری در کد Canvas رسم نکن. اگر جزئیات دشوار است، صحنه را ساده اما کامل بساز؛ هرگز به‌جای کد توضیح نده. اگر ساخت JSON نشانگر شخصیت دشوار است، کد صحنه را کامل برگردان؛ برنامه در صورت نبودن نشانگر، شخصیت پیش‌فرض امن را اضافه می‌کند و نباید اجرای صحنه را متوقف کنی."
 const outgoingMessage=selectedMessage+outputContract;
 if(outgoingMessage.length>16000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
 const sendCanvasRequest=async prompt=>{
@@ -544,7 +567,12 @@ let code="";
 try{
 code=extractNaviCanvasCode(rawReply);
 if(asksForBike)validateNaviBikeSceneCode(code);
-const characterPlan=extractNaviVehicleCharacters(code);
+let characterPlan;
+try{characterPlan=extractNaviVehicleCharacters(code);}
+catch(characterError){
+ characterPlan=createNaviFallbackVehicleCharacters(request);
+ status.textContent="NAVI صحنه را ساخت؛ مشخصات شخصیت کامل نبود، بنابراین یک شخصیت امن و قابل‌نمایش به‌صورت خودکار اضافه شد.";
+}
 await runNaviCanvasCode(code,request.slice(0,40)||"وسیله دلخواه");
 document.dispatchEvent(new CustomEvent("navi:vehicle-character-ready",{detail:characterPlan}));
 }catch(firstError){
