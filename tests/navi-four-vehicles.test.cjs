@@ -395,7 +395,7 @@ test('Canvas tokenizer rejects multiline and unterminated strings with actionabl
 test('NAVI plan-first prompt enforces natural sky colors and complete first-frame assets',()=>{
  assert.ok(source.includes('آسمان روز آبی طبیعی و شب سرمه‌ای باشد'));
  assert.ok(source.includes('آسمان روز آبی طبیعی و شب سرمه‌ای باشد'));
- assert.ok(source.includes('تمام اشیا، شخصیت‌ها و کنش‌های صریح درخواست باید در اولین فریم حاضر'));
+ assert.ok(source.includes('طراحی باید از فریم اول کامل، خوانا، متناسب و از نظر بصری قابل تشخیص باشد'));
  assert.ok(source.includes('NavaCanvasCompositionBrain.assessVisualPlan'));
  assert.ok(plannerSource.includes('جاده به‌تنهایی محیط نیست'));
 });
