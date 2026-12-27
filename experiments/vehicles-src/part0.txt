@@ -40,6 +40,7 @@
   #naviDesignResult[hidden] { display:none; }
   @media(max-width:600px){ .navi-request textarea{min-height:120px}.navi-request .request-actions button{width:100%} }
 </style>
+<script src="../navi-character-stage.js?v=vehicle-stage-20261227"></script>
 </head>
 <body>
 <div class="wrap" data-navi-tokenizer-revision="raw-code-recovery-20261227b">
