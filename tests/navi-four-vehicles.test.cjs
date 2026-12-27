@@ -12,6 +12,7 @@ test('assembled vehicle lab scripts parse',()=>{
 });
 test('manual vehicle fallback keeps the car driver visible and motorcycle front geometry complete',()=>{
  assert.ok(source.includes('if(state.driverVisible!==false)'),'car fallback driver must render even when NAVI character actors are present');
+ assert.ok(source.includes("actor.vehicleType==='car'?{...actor,y:actor.y+12}:actor"),'car driver anchor must be lowered slightly without moving other vehicle riders');
  assert.ok(source.includes('clip.y-48')&&source.includes('clip.h+48'),"the car cabin clip must leave room above the windshield for the driver's head");
  assert.ok(source.includes('const frontX=cx+48,frontY=groundY-24,steerX=cx+30'),'motorcycle must define front fork geometry tied to the front wheel');
  assert.ok(source.includes('ctx.arc(frontX,frontY,27'),'the front assembly must be part of the motorcycle renderer');
