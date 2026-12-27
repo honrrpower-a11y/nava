@@ -55,3 +55,11 @@ test('motorcycle and bicycle actors are derived from the vehicle rig rather than
  assert.ok(Math.abs(actor.y-(310+120*.98))<.001);
  assert.equal(window.NavaVehicleRigEngine.validateActor(actor).ok,true);
 });
+
+test('semantic plan creates one stable drawing function per non-human scene entity',()=>{
+ const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
+ const contract=planner.renderContract(plan);
+ assert.deepEqual(contract.map(item=>item.functionName),['drawEntity_sky','drawEntity_road','drawEntity_car_1']);
+ assert.equal(contract.length,3,'human riders are delegated to the shared stage renderer');
+ assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road','car-1']);
+});
