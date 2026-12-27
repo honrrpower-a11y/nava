@@ -7,6 +7,7 @@ const {spawn,spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const files=new Set([
  'experiments/navi-four-vehicles.html',
+ 'navi-character-stage.js',
  ...['part0.txt','part1.txt','part2.txt','part3.txt','part4.txt'].map(n=>'experiments/vehicles-src/'+n)
 ]);
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -56,6 +57,9 @@ async function main(){
   const riderPixels=await evaluate(`(()=>{const data=document.querySelector('#scene').getContext('2d').getImageData(225,385,145,175).data;let blue=0,skin=0;for(let i=0;i<data.length;i+=4){if(data[i]<90&&data[i+1]>55&&data[i+1]<150&&data[i+2]>170)blue++;if(data[i]>190&&data[i+1]>135&&data[i+1]<225&&data[i+2]>105&&data[i+2]<205)skin++;}return {blue,skin};})()`);
   assert.ok(riderPixels.blue>250,'the default bicycle panel must visibly render the rider torso and articulated arms');
   assert.ok(riderPixels.skin>20,'the bicycle rider face/skin must be visible, not hidden behind the bicycle frame');
+  const stageEvidence=await evaluate(`(()=>({engine:typeof window.NavaCharacterStage?.create,overlays:Array.from(document.querySelectorAll('canvas[data-navi-vehicle-character]')).map(x=>x.dataset.naviVehicleCharacter).sort(),mode:document.querySelector('#tabs button.active')?.dataset.mode}))()`);
+  assert.equal(stageEvidence.engine,'function','the real Character & Board engine must load in the vehicle lab');
+  assert.deepEqual(stageEvidence.overlays,['bike','car','moto','scooter'],'four independent character-stage canvases must be active');
   const advancedFixture=[
    'function drawMark(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#ff0000";ctx.fill();}',
    'const marks=[[100,120],[180,150],[260,180],[340,210]];',
