@@ -124,7 +124,10 @@
  function renderContract(plan){
   return (plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>!isPerson(e)).map(e=>({
    id:e.id,name:e.name,kind:e.kind,vehicleType:vehicleFor(e),depth:e.depth,
-   functionName:'drawEntity_'+String(e.id||'entity').replace(/[^a-zA-Z0-9_$]/g,'_').replace(/^[0-9]/,'_ function appendMarker(code,actorList){')
+   functionName:'drawEntity_'+String(e.id||'entity').replace(/[^a-zA-Z0-9_$]/g,'_')
+  }));
+ }
+ function appendMarker(code,actorList){')
   }));
  }
  function appendMarker(code,actorList){
