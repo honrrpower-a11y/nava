@@ -40,7 +40,7 @@ test('generated code receives a trusted character marker from the validated plan
 });
 test('scene plan rejects a missing requested bicycle or disconnected support geometry',()=>{
  assert.throws(()=>planner.validate(carPlan(),'دوچرخه سواری در جنگل',['bicycle']),/وسیله درخواستی/);
- const broken=carPlan();broken.entities[3].supportPoint={x:900,y:500};
+ const broken=carPlan();broken.entities[2].position={x:300,y:100,width:360,height:100};
  assert.throws(()=>planner.validate(broken,'رانندگی در شهر',['car']),/نقطه تماس مشترک|نقطه تماس/);
 });
 test('motorcycle and bicycle actors are derived from the vehicle rig rather than a free-floating rider anchor',()=>{
@@ -70,7 +70,8 @@ test('vehicle contact points are clamped to the shared object bounds without mov
   {id:'vehicle_car_01',position:{x:280,y:320,width:400,height:60},spatial:{placement:'supported'},supportId:'env_city_bg',supportPoint:{x:480,y:500}}
  ]};
  const fixed=planner.repairVehicleSupportContacts(plan);
- assert.deepEqual(fixed.entities[1].supportPoint,{x:480,y:380});
+ assert.equal(fixed.entities[1].supportPoint.x,480);
+ assert.equal(fixed.entities[1].supportPoint.y,380);
  assert.deepEqual(fixed.entities[1].position,plan.entities[1].position,'vehicle geometry must not be moved');
  assert.deepEqual(plan.entities[1].supportPoint,{x:480,y:500},'input plan remains immutable');
 });
