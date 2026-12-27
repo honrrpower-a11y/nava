@@ -181,3 +181,28 @@ test('urban street and skyline must be separate, layered and explicitly related'
  const sameLayer={...base,entities:base.entities.map(e=>e.id==='road'?{...e,depth:'background'}:e)};
  assert.throws(()=>planner.validate(sameLayer,'رانندگی در شهر',['car']),/رابطه فضایی خیابان و پس‌زمینه شهری/);
 });
+
+test('environment roots with incomplete spatial metadata are normalized without inventing support contacts',()=>{
+ const plan=carPlan();
+ const mountains={id:'distant-mountains',name:'رشته‌کوه‌های دوردست',kind:'environment',visualDescription:'چند خط‌الرأس کوهستانی در افق',position:{x:0,y:70,width:960,height:250},depth:'background'};
+ const valid=planner.validate({...plan,entities:[...plan.entities,mountains]},'رانندگی در جاده کوهستانی',['car']);
+ const mountain=valid.entities.find(e=>e.id==='distant-mountains');
+ assert.equal(mountain.spatial.placement,'environment');
+ assert.ok(mountain.spatial.orientation.length>0);
+ assert.ok(mountain.spatial.reason.length>0);
+ assert.equal(mountain.supportId,undefined);
+ assert.equal(mountain.supportPoint,undefined);
+});
+test('environment objects mentioning vehicles are not counted as vehicle entities',()=>{
+ const plan=carPlan();
+ const parked={id:'parked-cars-background',name:'ماشین‌های پارک‌شده در پس‌زمینه',kind:'environment',visualDescription:'چند شکل کوچک ماشین در دوردست شهر',position:{x:0,y:180,width:220,height:90},depth:'background',spatial:{placement:'environment',orientation:'دوردست',reason:'جزئی از محیط شهر'}};
+ const valid=planner.validate({...plan,entities:[...plan.entities,parked]},'رانندگی در شهر',['car']);
+ assert.equal(planner.rigs(valid,['car']).length,1);
+ assert.equal(valid.entities.filter(e=>e.kind==='vehicle').length,1);
+});
+test('urban background relation is derived from validated foreground and background geometry when omitted',()=>{
+ const plan=carPlan();
+ const relations=plan.relations.filter(r=>r.relation!=='in_front_of');
+ const valid=planner.validate({...plan,relations},'رانندگی در شهر',['car']);
+ assert.ok(valid.relations.some(r=>r.subject==='road'&&r.object==='cityscape'&&r.relation==='in_front_of'));
+});
