@@ -502,7 +502,8 @@ const types=window.NavaVehicleScenePlanner.detectTypes(request,current.mode==='m
 let preparedCode='',latestAssessment=null;
 const postNavi=async(message,canvasCode)=>{
  if(message.length>11000)throw new Error("درخواست از سقف امن ۱۱۰۰۰ نویسه عبور کرد.");
- const payload=canvasCode?{message,page:'graphicDesignPage',canvasCode:true,canvasScene:true,isolatedContext:true,history:[],saveToMemory:false}:{message,page:'graphicDesignPage',canvasCode:false,graphicDesignPlan:true,isolatedContext:true,history:[],saveToMemory:false};\n let response;try{response=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},signal:controller.signal,body:JSON.stringify(payload)});}
+ const payload=canvasCode?{message,page:'graphicDesignPage',canvasCode:true,canvasScene:true,isolatedContext:true,history:[],saveToMemory:false}:{message,page:'graphicDesignPage',canvasCode:false,graphicDesignPlan:true,isolatedContext:true,history:[],saveToMemory:false};
+ let response;try{response=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},signal:controller.signal,body:JSON.stringify(payload)});}
  catch(error){if(error&&error.name==='AbortError')throw error;throw new Error('ارتباط با NAVI برقرار نشد: '+String(error&&error.message||error));}
  let data;try{data=await response.json();}catch(_){throw new Error('پاسخ NAVI قابل خواندن نیست.');}
  if(response.status===401||response.status===403)throw new Error('نشست ورود NAVA منقضی شده است؛ دوباره وارد شو.');
@@ -582,7 +583,7 @@ const resultValue=await window.NavaCanvasDesignPipeline.createStill({
  }
 });
 result.hidden=false;
-result.textContent='نقشه معنایی تأیید شد: '+resultValue.plan.entities.length+' جزء، '+types.length+' وسیله و '+types.length+' شخصیت متصل. کنترل ترکیب‌بندی: '+resultValue.assessment.score+'/100.\\nرسم صحنه و رندر شخصیت‌ها با موفقیت انجام شد.';
+result.textContent='نقشه معنایی تأیید شد: '+resultValue.plan.entities.length+' جزء، '+types.length+' وسیله و '+types.length+' شخصیت متصل. کنترل ترکیب‌بندی: '+resultValue.assessment.score+'/100.\nرسم صحنه و رندر شخصیت‌ها با موفقیت انجام شد.';
 }catch(error){
  status.textContent='ساخت مرحله‌ای انجام نشد: '+String(error&&error.message||error)+'؛ پیش‌نمایش قبلی حفظ شد.';
  result.hidden=false;result.textContent=String(error&&error.message||error);
