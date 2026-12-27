@@ -73,6 +73,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.equal(repaired.scale,.62);
  assert.equal(repaired.height,1.15);
  assert.equal(repaired.weight,.75);
+ assert.equal(repaired.riderId,'r1','normalized actor data must preserve its paired rider identity');
  const rider=parseActor({vehicleType:'bicycle',age:'senior',storyRideRig:{type:'bad',x:'bad',w:-2}});
  assert.equal(rider.age,'older');
  assert.equal(rider.character.storyRideRig.type,'bicycle');
