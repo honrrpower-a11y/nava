@@ -549,8 +549,23 @@ vehicleReference
 ].join("\n\n");
 const selectedMessage=asksForMoto&&asksForBike?combinedMessage:asksForBike?bikeMessage:asksForMoto?motoMessage:message;
 const outputContract="\nقرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد: فقط برنامه کامل JavaScript برای Canvas را برگردان. حتی یک کلمه فارسی یا توضیح، مقدمه، عذرخواهی، Markdown یا JSON ننویس. پاسخ باید مستقیماً با کد شروع شود؛ اولین دستور دقیقاً ctx.fillStyle=\"#87b9df\"; باشد و بلافاصله پس از آن ctx.fillRect(0,0,width,height); را اجرا کن. سپس محیط و تمام وسایل نقلیه درخواستی را با توابع نام‌دار، مسیرهای Canvas و حرکت وابسته به time کامل کن.\nانسان یا سوار را داخل کد Canvas رسم نکن؛ رندرر رسمی شخصیت‌های NAVI پس از اجرای صحنه، سوارها را با هویت و آناتومی کامل روی وسیله قرار می‌دهد. مختصات x و y شخصیت، مختصات مرکز بدن و سطح نشیمن در همان بوم 960×540 هستند، نه مختصات نسبی؛ برای راننده ماشین، x=480 و y=430 را فقط وقتی استفاده کن که صندلی را دقیقاً همان‌جا طراحی کرده‌ای. بدنه ماشین را جابه‌جا نکن؛ حرکت ماشین و شخصیت باید به‌صورت یکپارچه باشد و تا زمان پشتیبانی حرکت مشترک، بدنه ثابت بماند.\nدر انتهای کد، پس از فراخوانی تابع اصلی، دقیقاً یک کامنت با پیشوند /*NAVA_VEHICLE_CHARACTER_V1: و JSON معتبر قرار بده. ساختار JSON یک شیء با کلید actors و آرایه‌ای از یک تا چهار شخصیت است. هر عضو شامل vehicleType از car/motorcycle/bicycle/scooter، مختصات x,y در بوم 960×540، scale بین 0.45 و 2.2، height و weight، profile از left/right، gender از male/female/androgynous، age را دقیقاً یکی از adult/child/older بنویس (سن عددی نیز پذیرفته می‌شود؛ بزرگسال 18 تا 59، سالمند 60 به بالا، زیر 18 کودک)، faceShape,noseStyle,browStyle,mouthStyle,mood,eyeStyle,hairStyle، چهار رنگ hex با کلیدهای skinColor,hairColor,shirtColor,pantsColor، glasses و hat بولی، facialHair اختیاری، و armTargets با دو نقطه left/right در مختصات همان بوم است.\nبرای motorcycle و bicycle همچنین storyRideRig با type برابر نوع وسیله، x,y,w,h,unitScale,floorY ارائه کن تا پاها به جای پا یا پدال متصل شوند. برای هر وسیله یک شخصیت متمایز بساز؛ اگر درخواست فقط یک وسیله دارد فقط همان یک شخصیت را بده. فیلدهای شخصیت را کامل و با نوع درست بنویس؛ mouthStyle فقط normal/small/wide، age فقط adult/child/older یا سن عددی. مختصات x,y عددی در محدوده بوم باشند. برای armTargets و storyRideRig مختصات عددی واقعی ارائه کن. کامنت دقیقاً به شکل /*NAVA_VEHICLE_CHARACTER_V1:{JSON}*/ باشد. هیچ انسان دیگری در کد Canvas رسم نکن. اگر جزئیات دشوار است، صحنه را ساده اما کامل بساز؛ هرگز به‌جای کد توضیح نده. اگر ساخت JSON نشانگر شخصیت دشوار است، کد صحنه را کامل برگردان؛ برنامه در صورت نبودن نشانگر، شخصیت پیش‌فرض امن را اضافه می‌کند و نباید اجرای صحنه را متوقف کنی."
-const outgoingMessage=selectedMessage+outputContract;
-if(outgoingMessage.length>16000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
+const compactSceneBrief=[
+"تو طراح و انیماتور Canvas 2D هستی. درخواست فارسی را دقیق اجرا کن و یک صحنه کامل، منسجم و قابل‌شناسایی بساز؛ محیط، اشیای اصلی، وسیله و کنش لازم از فریم اول حاضر باشند.",
+"بوم 960×540. طراحی تمیز و چندلایه با عمق، تناسب واقعی و جزئیات کاربردی؛ از شکل‌های نمادین، مستطیل سیاه و اشیای شناور پرهیز کن. حرکت نرم و وابسته به time باشد؛ اجزای متصل هماهنگ بمانند.",
+"فقط JavaScript خام Canvas؛ توابع نام‌دار، const/let، آرایه، if/else و for با حد ثابت حداکثر 40 مجاز. فقط ctx,time,width,height,Math و APIهای امن Canvas. DOM، شبکه، storage، new، eval، while، کلاس، تابع پیکانی، recursion، بک‌اسلش و template string ممنوع.",
+"وضعیت: حالت="+current.mode+"؛ شب="+(current.night?"بله":"خیر")+"؛ رنگ وسیله="+current.vehicleColor+"؛ لباس="+current.clothingColor+"؛ سرعت="+current.speed,
+asksForBike&&asksForMoto
+?"در یک قاب، دوچرخه کامل و دوچرخه‌سوار کامل را سمت چپ و موتورسیکلت کامل و موتورسوار کامل را سمت راست بکش؛ هر وسیله اجزای واقعی و سوار متمایز با دست روی فرمان و پا روی پدال/جای پا داشته باشد."
+:asksForBike
+?"دوچرخه کامل با دو چرخ باریک، قاب مثلثی، زین، فرمان و پدال‌ها؛ دوچرخه‌سوار کامل با سر، تنه، دو دست روی فرمان و دو پا روی پدال‌ها. دو تابع مستقل drawBicycle و drawCyclist را تعریف و از تابع اصلی فراخوانی کن."
+:asksForMoto
+?"موتورسیکلت کامل با دو چرخ، شاسی، موتور، باک، زین، فرمان، چراغ و اگزوز؛ موتورسوار کامل روی زین، دست‌ها روی فرمان و پاها روی جای پا."
+:"وسیله و انسان/حیوان لازم را با سیلوئت واقعی، اجزای متصل و جای‌گیری فیزیکی درست طراحی کن.",
+"درخواست کاربر (بدون حذف یا تغییر): "+request
+].join("\n");
+const compactCharacterContract=outputContract;
+const outgoingMessage=compactSceneBrief+compactCharacterContract;
+if(outgoingMessage.length>11800)throw new Error("درخواست طراحی از سقف ۱۱۸۰۰ نویسه عبور کرد؛ متن داخلی فشرده‌سازی نشد.");
 const sendCanvasRequest=async prompt=>{
 const serviceError=message=>{const error=new Error(message);error.naviServiceFailure=true;return error;};
 let response;
@@ -609,13 +624,13 @@ hasRejectedCode
 ].join("\n");
 };
 let repairMessage=makeRepairMessage(previousCode);
-if(repairMessage.length>28000){
+if(repairMessage.length>11200){
  const match=errorText.match(/موقعیت (\d+)/);
  const errorIndex=match?Number(match[1]):Math.floor(code.length/2);
- previousCode=code.slice(Math.max(0,errorIndex-3500),Math.min(code.length,errorIndex+3500));
+ previousCode=code.slice(Math.max(0,errorIndex-450),Math.min(code.length,errorIndex+450));
  repairMessage=makeRepairMessage("این فقط بخش اطراف محل خطاست، نه کل کد. با درخواست اصلی و این نمونه، کل صحنه را از نو و به‌صورت کد کامل بساز:\n"+previousCode);
 }
-if(repairMessage.length>28000)throw new Error("شرح اصلاح کد از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
+if(repairMessage.length>11200)repairMessage=repairMessage.slice(0,11200);
 try{
 rawReply=await sendCanvasRequest(repairMessage);
 code=extractNaviCanvasCode(rawReply);
