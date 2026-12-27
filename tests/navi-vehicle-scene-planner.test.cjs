@@ -115,9 +115,10 @@ test('motorcycle and bicycle actors are derived from the vehicle rig rather than
 test('semantic plan creates one stable drawing function per non-human scene entity',()=>{
  const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
  const contract=planner.renderContract(plan);
- assert.deepEqual(contract.map(item=>item.functionName),['drawEntity_sky','drawEntity_road','drawEntity_cityscape']);
- assert.equal(contract.length,3,'the street and urban skyline are separate deterministic environment entities');
- assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road','cityscape']);
+ assert.deepEqual(contract.map(item=>item.functionName),['drawEntity_sky','drawEntity_road','drawEntity_car_1','drawEntity_cityscape']);
+ assert.equal(contract.length,4,'the street, vehicle and urban skyline each receive an independent Canvas drawing function');
+ assert.equal(contract.find(item=>item.id==='car-1').vehicleType,'car');
+ assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road','car-1','cityscape']);
 });
 
 test('environment roots discard contradictory support metadata without changing placement or geometry',()=>{
