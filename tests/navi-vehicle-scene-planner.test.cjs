@@ -14,8 +14,9 @@ function carPlan(){
   {id:'sky',name:'آسمان و محیط',kind:'environment',visualDescription:'آسمان و ساختمان‌های شهر',position:{x:0,y:0,width:960,height:540},depth:'background',spatial:{placement:'environment',orientation:'پشت صحنه',reason:'پس‌زمینه محیط را تعریف می‌کند'}},
   {id:'road',name:'جاده',kind:'environment',visualDescription:'سطح آسفالت با خط‌کشی',position:{x:0,y:400,width:960,height:140},depth:'back',spatial:{placement:'environment',orientation:'افقی',reason:'سطح حرکت وسیله'}},
   {id:'car-1',name:'خودرو',kind:'vehicle',vehicleType:'car',visualDescription:'خودروی جانبی با کابین و دو چرخ',position:{x:300,y:280,width:360,height:170},depth:'front',spatial:{placement:'supported',orientation:'نمای جانبی رو به راست',reason:'چرخ‌ها روی جاده‌اند'},supportId:'road',supportPoint:{x:480,y:445}},
-  {id:'driver-1',name:'راننده',kind:'person',vehicleId:'car-1',character:{vehicleType:'car',gender:'female',age:'adult',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'normal',mood:'focused',eyeStyle:'normal',hairStyle:'long',hairColor:'#38251f',skinColor:'#d9a47f',shirtColor:'#0f766e',pantsColor:'#263449'},seatAnchor:{x:450,floorY:420,scale:.62},cabinClip:{x:390,y:300,w:150,h:120},visualDescription:'راننده زن پشت شیشه کابین با دو دست روی فرمان',position:{x:420,y:300,width:60,height:130},depth:'front',parts:['head','neck','torso','upper arms','forearms','hands','thighs','legs'],spatial:{placement:'contained',orientation:'نشسته رو به جلو',reason:'راننده داخل کابین خودرو است'},supportId:'car-1',supportPoint:{x:450,y:420}}
- ],relations:[{subject:'car-1',relation:'on',object:'road',meaning:'چرخ‌ها روی جاده قرار دارند'},{subject:'driver-1',relation:'inside',object:'car-1',meaning:'راننده داخل کابین است'}]};
+  {id:'driver-1',name:'راننده',kind:'person',vehicleId:'car-1',character:{vehicleType:'car',gender:'female',age:'adult',faceShape:'oval',noseStyle:'small',browStyle:'arched',mouthStyle:'normal',mood:'focused',eyeStyle:'normal',hairStyle:'long',hairColor:'#38251f',skinColor:'#d9a47f',shirtColor:'#0f766e',pantsColor:'#263449'},seatAnchor:{x:450,floorY:420,scale:.62},cabinClip:{x:390,y:300,w:150,h:120},visualDescription:'راننده زن پشت شیشه کابین با دو دست روی فرمان',position:{x:420,y:300,width:60,height:130},depth:'front',parts:['head','neck','torso','upper arms','forearms','hands','thighs','legs'],spatial:{placement:'contained',orientation:'نشسته رو به جلو',reason:'راننده داخل کابین خودرو است'},supportId:'car-1',supportPoint:{x:450,y:420}},
+  {id:'cityscape',name:'پس‌زمینه شهری و ساختمان‌ها',kind:'environment',visualDescription:'ردیف ساختمان‌های شهری و خط آسمان',position:{x:0,y:80,width:960,height:350},depth:'background',spatial:{placement:'environment',orientation:'در دوردست و پشت خیابان',reason:'خط آسمان و ساختمان‌های شهر در پس‌زمینه قرار دارند'}}
+ ],relations:[{subject:'car-1',relation:'on',object:'road',meaning:'چرخ‌ها روی جاده قرار دارند'},{subject:'driver-1',relation:'inside',object:'car-1',meaning:'راننده داخل کابین است'},{subject:'road',relation:'in_front_of',object:'cityscape',meaning:'خیابان در پیش‌زمینه و ساختمان‌ها در دوردست هستند'}]};
 }
 test('motorcycle vehicle entities are not mistaken for riders when they carry character metadata',()=>{
  const plan=carPlan();
@@ -36,7 +37,7 @@ test('motorcycle vehicle entities are not mistaken for riders when they carry ch
 });
 test('scene plan requires the requested vehicle, a distinct rider and a real environment',()=>{
  const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
- assert.equal(plan.entities.length,4);
+ assert.equal(plan.entities.length,5);
  assert.equal(planner.actors(plan,['car']).length,1);
 });
 test('rider metadata is normalized into a single connected vehicle actor',()=>{
@@ -114,9 +115,9 @@ test('motorcycle and bicycle actors are derived from the vehicle rig rather than
 test('semantic plan creates one stable drawing function per non-human scene entity',()=>{
  const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
  const contract=planner.renderContract(plan);
- assert.deepEqual(contract.map(item=>item.functionName),['drawEntity_sky','drawEntity_road']);
- assert.equal(contract.length,2,'vehicles use the deterministic local rig and riders use the shared stage renderer');
- assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road']);
+ assert.deepEqual(contract.map(item=>item.functionName),['drawEntity_sky','drawEntity_road','drawEntity_cityscape']);
+ assert.equal(contract.length,3,'the street and urban skyline are separate deterministic environment entities');
+ assert.deepEqual(planner.compact(plan).renderContract.map(item=>item.id),['sky','road','cityscape']);
 });
 
 test('environment roots discard contradictory support metadata without changing placement or geometry',()=>{
@@ -162,4 +163,21 @@ test('vehicle contact points are clamped to the shared object bounds without mov
  assert.equal(fixed.entities[1].supportPoint.y,380);
  assert.deepEqual(fixed.entities[1].position,plan.entities[1].position,'vehicle geometry must not be moved');
  assert.deepEqual(plan.entities[1].supportPoint,{x:480,y:500},'input plan remains immutable');
+});
+
+test('requested vehicle inventory and rider inventory must match exactly one-to-one',()=>{
+ const base=carPlan();
+ const extraVehicle={...base.entities.find(e=>e.id==='car-1'),id:'car-2',name:'خودروی دوم',position:{x:100,y:280,width:300,height:170},supportPoint:{x:250,y:445}};
+ assert.throws(()=>planner.validate({...base,entities:[...base.entities,extraVehicle]},'رانندگی در شهر',['car']),/تعداد وسایل نقشه/);
+ const extraRider={...base.entities.find(e=>e.id==='driver-1'),id:'rider-extra',name:'سوار اضافی',vehicleId:'car-1'};
+ assert.throws(()=>planner.validate({...base,entities:[...base.entities,extraRider]},'رانندگی در شهر',['car']),/تعداد سوارها/);
+ const untypedRider={id:'pedestrian',name:'شخص اضافی',kind:'person',visualDescription:'شخص',position:{x:30,y:30,width:40,height:100},depth:'front',spatial:{placement:'free',orientation:'ایستاده',reason:'شخص در صحنه'}};
+ assert.throws(()=>planner.validate({...base,entities:[...base.entities,untypedRider]},'رانندگی در شهر',['car']),/تعداد سوارها/);
+});
+test('urban street and skyline must be separate, layered and explicitly related',()=>{
+ const base=carPlan();
+ const noRelation={...base,relations:base.relations.filter(r=>r.relation!=='in_front_of')};
+ assert.throws(()=>planner.validate(noRelation,'رانندگی در شهر',['car']),/رابطه فضایی خیابان و پس‌زمینه شهری/);
+ const sameLayer={...base,entities:base.entities.map(e=>e.id==='road'?{...e,depth:'background'}:e)};
+ assert.throws(()=>planner.validate(sameLayer,'رانندگی در شهر',['car']),/رابطه فضایی خیابان و پس‌زمینه شهری/);
 });
