@@ -335,3 +335,12 @@ test('NAVI vehicle scenes use Character & Board quality and distinct human ident
  for(const phrase of ['دو چشم و مردمک، ابرو، بینی، دهان، گوش','نه آدمک خطی','هیچ دو نفری کپی هم نباشند','راننده خودرو زن بزرگسال با موی بلند','موتورسوار مرد بزرگسال با موی کوتاه','فرد سالمندتر با موهای خاکستری','اسکوترسوار جوان با مدل موی مجعد','اگر کاربر جنسیت، سن یا ظاهر مشخصی تعیین کرد'])assert.ok(source.includes(phrase),phrase);
  assert.ok(source.includes('راننده خودرو پشت شیشه'),'vehicle driver placement must remain physically correct');
 });
+test('four vehicle riders use the real Character & Board stage renderer',()=>{
+ assert.ok(source.includes('script src="../navi-character-stage.js?v=vehicle-stage-20261227"'));
+ assert.ok(source.includes('window.NavaCharacterStage.create(layer)'));
+ assert.ok(source.includes('character:{storyRideRig:'));
+ for(const type of ['motorcycle','bicycle','scooter','car'])assert.ok(source.includes("vehicleType:'"+type+"'"),type);
+ assert.ok(source.includes('drawVehicleCharacterOverlay'));
+ assert.ok(source.includes('state.useStageCharacters'));
+ assert.ok(source.includes("gender:'female'"));assert.ok(source.includes("hairStyle:'long'"));assert.ok(source.includes("hairStyle:'curly'"));
+});
