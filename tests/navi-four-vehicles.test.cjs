@@ -65,7 +65,7 @@ test('Canvas validator accepts bounded loops over statically declared literal ar
  const validate=helpers.validateNaviCanvasCode;
  const code="const points=[1,2,3];for(let i=0;i<points.length;i++){ctx.fillRect(i,0,2,2);}ctx.fillRect(1,1,2,2);ctx.fillRect(2,2,2,2);ctx.fillRect(3,3,2,2);ctx.fillRect(4,4,2,2);ctx.fillRect(5,5,2,2);";
  assert.equal(validate(code),code);
- assert.throws(()=>validate("for(let i=0;i<items.length;i++){ctx.fillRect(i,0,1,1);}ctx.fillRect(1,1,1,1);ctx.fillRect(2,2,1,1);ctx.fillRect(3,3,1,1);ctx.fillRect(4,4,1,1);ctx.fillRect(5,5,1,1);"),/حلقه باید شمارنده مشخص/);
+ assert.throws(()=>validate("const items=width;for(let i=0;i<items.length;i++){ctx.fillRect(i,0,1,1);}ctx.fillRect(1,1,1,1);ctx.fillRect(2,2,1,1);ctx.fillRect(3,3,1,1);ctx.fillRect(4,4,1,1);ctx.fillRect(5,5,1,1);"),/حلقه باید شمارنده مشخص/);
 });
 test('Canvas response extraction tolerates code fences and short natural-language wrappers',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
