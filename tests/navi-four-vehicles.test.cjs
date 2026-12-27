@@ -21,21 +21,20 @@ test('manual vehicle fallback keeps the car driver visible and motorcycle front 
  assert.ok(source.includes('ctx.arc(frontX,frontY,27'),'front mudguard must follow the front wheel');
  assert.ok(source.includes('ctx.ellipse(cx+48,groundY-57+bounce,8,6'),'front headlight must be visible');
 });
-test('NAVI recognizes bicycle requests and validates vehicle-only drawing separately from the human renderer',()=>{
- const start=source.indexOf('function naviRequestAsksForBike(');
- const end=source.indexOf('function validateNaviVehicleSceneCode(code,types){',start);
- assert.ok(start>=0&&end>start);
- const detect=new Function(source.slice(start,end)+';return naviRequestAsksForBike;')();
- for(const phrase of ['دوچرخه سواری','دوچرخه‌سواری','دوچرخه','دوجرخه سواری','دوجرخه‌سواری','bicycle riding','bike ride'])assert.equal(detect(phrase),true,phrase);
- assert.equal(detect('موتورسیکلت'),false);
- const validationEnd=source.indexOf('function validateNaviBikeSceneCode(code){',end);
- const validate=new Function(source.slice(end,validationEnd)+';return validateNaviVehicleSceneCode;')();
+test('NAVI recognizes vehicle requests and validates entity rendering separately from the human renderer',()=>{
+ const detect=new Function('window',plannerSource+';return window.NavaVehicleScenePlanner.detectTypes;')({});
+ for(const phrase of ['دوچرخه سواری','دوچرخه‌سواری','دوچرخه','دوجرخه سواری','دوجرخه‌سواری','bicycle riding','bike ride'])assert.deepEqual(Array.from(detect(phrase)),['bicycle'],phrase);
+ assert.deepEqual(Array.from(detect('موتورسیکلت')),['motorcycle']);
+ const validationStart=source.indexOf('function validateNaviVehicleSceneCode(code,types,plan){');
+ const validationEnd=source.indexOf('function validateNaviBikeSceneCode(code){',validationStart);
+ assert.ok(validationStart>=0&&validationEnd>validationStart);
+ const validate=new Function(source.slice(validationStart,validationEnd)+';return validateNaviVehicleSceneCode;')();
  const valid='function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawBicycle(){ctx.beginPath();ctx.arc(10,10,5,0,Math.PI*2);ctx.stroke();}function drawScene(){drawEnvironment();drawBicycle();}drawScene();';
  assert.equal(validate(valid,['bicycle']),valid);
  assert.throws(()=>validate('function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawScene(){drawEnvironment();}drawScene();',['bicycle']),/drawBicycle/);
  assert.throws(()=>validate(valid+'function drawCyclist(){ctx.fillRect(1,1,2,2);}', ['bicycle']),/شخصیت نباید/);
- assert.ok(source.includes('validateNaviVehicleSceneCode(code,types)'));
-});
+ assert.ok(source.includes('validateNaviVehicleSceneCode(code,types,plan)'),'each scene must be checked against its semantic plan');
+});;
 test('four-vehicle NAVI uses a separate semantic-plan request and an isolated Canvas-code request',()=>{
  assert.ok(source.includes('canvasCode:false,graphicDesignPlan:true'));
  assert.ok(source.includes('canvasCode:true,canvasScene:true'));
