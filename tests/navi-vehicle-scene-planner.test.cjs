@@ -37,6 +37,8 @@ test('motorcycle vehicle entities are not mistaken for riders when they carry ch
 test('motorbike and motorcycle aliases normalize to the same requested vehicle',()=>{
  const plan=carPlan();
  plan.entities[2].name='motorbike';plan.entities[2].vehicleType='motorbike';
+ plan.entities[3].character.vehicleType='motorcycle';
+ plan.entities[3].storyRideRig={type:'motorcycle',x:390,y:300,w:180,h:130,unitScale:.76,seatAnchor:{x:450,y:350},handlebarAnchor:{x:510,y:325},footAnchor:{x:470,y:405}};
  assert.equal(planner.validate(plan,'motorcycle ride',['motorcycle']).entities.length,4);
 });
 test('scene plan requires the requested vehicle, a distinct rider and a real environment',()=>{
