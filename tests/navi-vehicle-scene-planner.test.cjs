@@ -49,13 +49,38 @@ test('rider metadata is normalized into a single connected vehicle actor',()=>{
  assert.ok(Math.abs(actors[0].y-rig.groundY)<.001);
  assert.equal(window.NavaVehicleRigEngine.validateActor(actors[0]).ok,true);
 });
-test('generated code receives a trusted character marker from the validated plan',()=>{
- const actors=planner.actors(planner.validate(carPlan(),'رانندگی در شهر',['car']),['car']);
- const code=planner.appendMarker('function drawScene(){ctx.fillRect(0,0,width,height);}drawScene();',actors);
+test('generated marker registers each rider and exactly one matching vehicle in a canonical rig pair',()=>{
+ const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
+ const rigs=planner.rigs(plan,['car']);
+ const code=planner.appendMarker('function drawScene(){ctx.fillRect(0,0,width,height);}drawScene();',rigs,plan);
  assert.match(code,/NAVA_VEHICLE_CHARACTER_V1:/);
- const match=code.match(/NAVA_VEHICLE_CHARACTER_V1:([\s\S]*?)\*\//);
- assert.equal(JSON.parse(match[1]).actors[0].vehicleType,'car');
+ const prefix='NAVA_VEHICLE_CHARACTER_V1:',markerStart=code.indexOf(prefix)+prefix.length,markerEnd=code.indexOf('*/',markerStart),data=JSON.parse(code.slice(markerStart,markerEnd));
+ assert.equal(data.rigs.length,1);
+ assert.equal(data.rigs[0].actor.vehicleId,data.rigs[0].vehicle.id);
+ assert.equal(data.rigs[0].actor.riderId,data.rigs[0].riderId);
+ assert.equal(new Set(data.rigs.map(r=>r.riderId)).size,data.rigs.length);
+ assert.equal(data.rigs[0].actor.vehicleType,data.rigs[0].vehicle.vehicleType);
+ assert.equal(data.actors[0].vehicleType,'car');
 });
+test('a rider cannot be assigned to two vehicles or duplicated on one vehicle',()=>{
+ const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
+ const original=plan.entities.find(e=>e.id==='driver-1');
+ const duplicate={...original,id:'driver-2',name:'راننده دوم'};
+ const duplicated={...plan,entities:[...plan.entities,duplicate]};
+ assert.throws(()=>planner.rigs(duplicated,['car']),/اتصال سوار|دقیقاً یک سوار|بیش از یک بار/);
+ const mismatched={...plan,entities:plan.entities.map(e=>e.id==='driver-1'?{...e,vehicleId:'missing-car'}:e)};
+ assert.throws(()=>planner.rigs(mismatched,['car']),/اتصال سوار|دقیقاً یک سوار/);
+ const typeMismatch={...plan,entities:plan.entities.map(e=>e.id==='driver-1'?{...e,character:{...e.character,vehicleType:'motorcycle'}}:e)};
+ assert.throws(()=>planner.rigs(typeMismatch,['car']),/نوع وسیله در شناسنامه سوار/);
+});
+test('every requested vehicle type receives one distinct rider and stable vehicle id',()=>{
+ const plan=planner.validate(carPlan(),'رانندگی در شهر',['car']);
+ const rigs=planner.rigs(plan,['car']);
+ assert.equal(rigs.length,1);
+ assert.equal(new Set(rigs.map(r=>r.vehicleId)).size,rigs.length);
+ assert.equal(new Set(rigs.map(r=>r.actor.vehicleId)).size,rigs.length);
+});
+
 test('scene plan rejects a missing requested bicycle or disconnected support geometry',()=>{
  assert.throws(()=>planner.validate(carPlan(),'دوچرخه سواری در جنگل',['bicycle']),/وسیله درخواستی/);
  const broken=carPlan();broken.entities[2].position={x:300,y:100,width:360,height:100};

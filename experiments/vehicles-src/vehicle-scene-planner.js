@@ -100,6 +100,36 @@
   });
   return {...plan,entities:repairedEntities,relations};
  }
+ function contactVehicleId(rider,plan){
+  if(rider?.vehicleId)return String(rider.vehicleId);
+  const vehicles=new Set((Array.isArray(plan?.entities)?plan.entities:[]).filter(e=>vehicleFor(e)).map(e=>String(e.id)));
+  const contact=/^(on|on_top_of|rests_on|supported_by|held_by|held|attached_to|inside|in|contained_by|contained_in|روی|بر روی|متصل به|داخل)$/i;
+  const targets=[...new Set((Array.isArray(plan?.relations)?plan.relations:[]).filter(r=>r?.subject===rider?.id&&contact.test(String(r.relation||''))).map(r=>String(r.object||'')).filter(id=>vehicles.has(id)))];
+  if(targets.length===1)return targets[0];
+  const support=String(rider?.supportId||rider?.spatial?.supportId||'');
+  return support&&vehicles.has(support)?support:null;
+ }
+ function riderType(rider){return vehicleTypeOf(rider?.character?.vehicleType)||vehicleTypeOf(rider?.vehicleType);}
+ function pairRiders(plan,requestedTypes){
+  const entities=Array.isArray(plan?.entities)?plan.entities:[],types=requestedTypes||TYPES,vehicles=entities.filter(e=>vehicleFor(e));
+  for(const person of entities.filter(isPerson)){const declared=vehicleTypeOf(person.vehicleType),profile=vehicleTypeOf(person.character?.vehicleType);if(declared&&profile&&declared!==profile)throw new Error('نوع وسیله در شناسنامه سوار '+person.name+' متناقض است.');}
+  if(vehicles.length!==types.length)throw new Error('تعداد وسایل نقشه با تعداد وسایل درخواستی برابر نیست؛ هر وسیله باید فقط یک سوار داشته باشد.');
+  const usedRiders=new Set(),usedVehicles=new Set(),pairs=[];
+  for(const type of types){
+   const matchingVehicles=vehicles.filter(v=>vehicleFor(v)===type);
+   if(matchingVehicles.length!==1)throw new Error('برای '+type+' باید دقیقاً یک وسیله مستقل در نقشه وجود داشته باشد؛ تعداد فعلی: '+matchingVehicles.length);
+   const vehicle=matchingVehicles[0],candidates=entities.filter(e=>isPerson(e)&&riderType(e)===type);
+   const explicit=candidates.filter(r=>contactVehicleId(r,plan)),linked=explicit.filter(r=>contactVehicleId(r,plan)===String(vehicle.id));
+   let rider=null;
+   if(explicit.length){if(explicit.length!==1||linked.length!==1)throw new Error('اتصال سوار به وسیله '+type+' یکتا نیست؛ هر سوار باید vehicleId دقیقاً یک وسیله را داشته باشد.');rider=linked[0];}
+   else{if(candidates.length!==1)throw new Error('برای وسیله '+type+' دقیقاً یک سوار قابل تشخیص نیست؛ شناسه وسیله در مشخصات سوار باید یکتا باشد.');rider=candidates[0];}
+   if(usedRiders.has(rider.id)||usedVehicles.has(vehicle.id))throw new Error('یک سوار یا وسیله بیش از یک بار در ریگ ثبت شده است.');
+   usedRiders.add(rider.id);usedVehicles.add(vehicle.id);pairs.push({vehicle,rider,type});
+  }
+  const rideCandidates=entities.filter(e=>isPerson(e)&&(riderType(e)||contactVehicleId(e,plan)));
+  if(rideCandidates.some(r=>!usedRiders.has(r.id)))throw new Error('یک سوار در نقشه بدون وسیله متناظر باقی مانده است؛ اتصال یک‌به‌یک کامل نیست.');
+  return pairs;
+ }
  function validate(input,request,requestedTypes){
   const brain=root.NavaCanvasCompositionBrain;
   if(!brain)throw new Error('موتور ارزیابی ترکیب‌بندی بارگذاری نشده است.');
@@ -109,50 +139,47 @@
   const ids=new Set();
   for(const e of input.entities){
    if(!e||typeof e.id!=='string'||!e.id.trim()||ids.has(e.id)||typeof e.name!=='string'||!e.name.trim()||typeof e.kind!=='string'||!e.kind.trim()||typeof e.visualDescription!=='string'||!e.visualDescription.trim())throw new Error('یکی از اجزای صحنه شناسه، نام یا توصیف معتبر ندارد.');
-   ids.add(e.id);
-   const p=e.position;
+   ids.add(e.id);const p=e.position;
    if(!p||![p.x,p.y,p.width,p.height].every(Number.isFinite)||p.x<0||p.y<0||p.width<8||p.height<8||p.x+p.width>960||p.y+p.height>540)throw new Error('موقعیت یا اندازه جزء «'+e.name+'» خارج از بوم ۹۶۰×۵۴۰ است.');
    if(!['background','back','middle','front'].includes(e.depth))throw new Error('عمق جزء «'+e.name+'» مشخص نیست.');
    if(!e.spatial||typeof e.spatial.placement!=='string'||!e.spatial.orientation||!e.spatial.reason)throw new Error('رابطه فضایی جزء «'+e.name+'» ناقص است.');
   }
-  const normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(input));
-  brain.validateSpatialPlan(normalized);
-  const types=requestedTypes||detectTypes(request);
-  const vehicles=normalized.entities.filter(e=>vehicleFor(e));
-  for(const type of types){
-   const v=vehicles.find(e=>vehicleFor(e)===type);
-   if(!v)throw new Error('وسیله درخواستی در نقشه وجود ندارد: '+type);
-   const rider=normalized.entities.find(e=>isPerson(e)&&(e.character?.vehicleType===type||e.vehicleType===type||e.vehicleId===v.id));
-   if(!rider)throw new Error('شخصیت سوار برای وسیله '+type+' در نقشه تعریف نشده است.');
-   // Rider geometry is never model-authored. The local rig engine derives every
-   // joint/contact point from the vehicle's single bounding box.
-
-  }
+  const normalized=repairVehicleSupportContacts(brain.normalizeSpatialPlan(input));brain.validateSpatialPlan(normalized);
+  pairRiders(normalized,requestedTypes||detectTypes(request));
   if(!normalized.entities.some(e=>e.depth==='background'&&/environment|background|محیط|پس.?زمینه/i.test(e.kind+' '+e.name)))throw new Error('محیط واقعی صحنه به‌صورت لایه پس‌زمینه مستقل تعریف نشده است.');
   return normalized;
  }
- function actors(plan,requestedTypes){
-  const types=requestedTypes||TYPES,entities=plan.entities,vehicles=entities.filter(e=>vehicleFor(e)),result=[];
-  for(const type of types){
-   const vehicle=vehicles.find(e=>vehicleFor(e)===type);
-   const rider=entities.find(e=>isPerson(e)&&(e.character?.vehicleType===type||e.vehicleType===type||e.vehicleId===vehicle?.id));
-   if(!vehicle||!rider)throw new Error('اتصال معنایی سوار به وسیله کامل نیست: '+type);
+ function rigs(plan,requestedTypes){
+  const pairs=pairRiders(plan,requestedTypes),result=[];
+  for(const {vehicle,rider,type} of pairs){
    const actor=root.NavaVehicleRigEngine.buildActor(vehicle,rider,type),check=root.NavaVehicleRigEngine.validateActor(actor);
    if(!check.ok)throw new Error('ریگ محلی '+type+' معتبر نیست: '+check.issues.join('؛ '));
-   result.push(actor);
+   actor.vehicleId=String(vehicle.id);actor.vehicleType=type;actor.riderId=String(rider.id);
+   result.push({id:String(vehicle.id),vehicleId:String(vehicle.id),riderId:String(rider.id),vehicleType:type,vehicle:{id:String(vehicle.id),name:vehicle.name,vehicleType:type,position:{...vehicle.position},depth:vehicle.depth},actor});
   }
+  if(result.length!==new Set(result.map(r=>r.vehicleId)).size||result.length!==new Set(result.map(r=>r.actor.vehicleId)).size||result.length!==new Set(result.map(r=>r.riderId)).size)throw new Error('ثبت ریگ نامعتبر است؛ هر سوار باید دقیقاً یک وسیله مستقل داشته باشد.');
   return result;
  }
+ function actors(plan,requestedTypes){return rigs(plan,requestedTypes).map(r=>r.actor);}
  function renderContract(plan){
   return (plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>!isPerson(e)&&!vehicleFor(e)).map(e=>({
    id:e.id,name:e.name,kind:e.kind,vehicleType:vehicleFor(e),depth:e.depth,
    functionName:'drawEntity_'+String(e.id||'entity').replace(/[^a-zA-Z0-9_$]/g,'_')
   }));
  }
- function appendMarker(code,actorList,plan){
+ function appendMarker(code,rigList,plan){
   const clean=String(code||'').replace(/\/\*NAVA_VEHICLE_CHARACTER_V1:[\s\S]*?\*\//g,'').trim();
-  const vehicles=(plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>vehicleFor(e)).map(e=>({id:e.id,name:e.name,vehicleType:vehicleFor(e),position:{...e.position},depth:e.depth}));
-  return clean+'\n/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:actorList,vehicles})+'*/';
+  const vehicles=(plan&&Array.isArray(plan.entities)?plan.entities:[]).filter(e=>vehicleFor(e));
+  if(!Array.isArray(rigList)||rigList.length!==vehicles.length)throw new Error('تعداد ریگ‌های سوار و وسایل برابر نیست.');
+  const byVehicle=new Map(rigList.map(r=>[String(r.vehicleId||r.vehicle?.id||''),r]));
+  if(byVehicle.size!==rigList.length)throw new Error('یک وسیله بیش از یک بار در فهرست ریگ ثبت شده است.');
+  const rigs=vehicles.map(vehicle=>{
+   const id=String(vehicle.id),rig=byVehicle.get(id);
+   if(!rig||String(rig.actor?.vehicleId||'')!==id||rig.actor?.vehicleType!==vehicleFor(vehicle)||!rig.riderId||String(rig.actor?.riderId||'')!==String(rig.riderId))throw new Error('برای سوار باید دقیقاً یک وسیله متناظر در ریگ ثبت شود: '+id);
+   return {id,vehicleId:id,riderId:String(rig.riderId),vehicleType:vehicleFor(vehicle),vehicle:{id,name:vehicle.name,vehicleType:vehicleFor(vehicle),position:{...vehicle.position},depth:vehicle.depth},actor:rig.actor};
+  });
+  if(rigs.length!==byVehicle.size||new Set(rigs.map(r=>r.riderId)).size!==rigs.length)throw new Error('هر سوار باید دقیقاً یک وسیله متناظر داشته باشد و هیچ سوار یا وسیله‌ای نباید تکراری ثبت شود.');
+  return clean+'\n/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({rigs,actors:rigs.map(r=>r.actor),vehicles:rigs.map(r=>r.vehicle)})+'*/';
  }
  function compact(plan){
   return {subject:plan.subject,action:plan.action,composition:plan.composition,
@@ -174,5 +201,5 @@
    correction?'بازبینی قبلی این ایرادها را پیدا کرد؛ نقشه کامل را اصلاح کن: '+String(correction).slice(0,900):''
   ].filter(Boolean).join('\n\n');
  }
- root.NavaVehicleScenePlanner=Object.freeze({version:'1.0.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
+ root.NavaVehicleScenePlanner=Object.freeze({version:'1.1.0',types:Object.freeze(TYPES.slice()),detectTypes,extract,validate,actors,rigs,appendMarker,compact,renderContract,repairVehicleSupportContacts,buildPrompt});
 })(window);

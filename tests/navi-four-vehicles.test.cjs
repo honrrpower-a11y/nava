@@ -16,6 +16,8 @@ test('assembled vehicle lab scripts parse',()=>{
 test('manual vehicle fallback keeps the car driver visible and motorcycle front geometry complete',()=>{
  assert.ok(source.includes('if(state.driverVisible!==false)'),'car fallback driver must render even when NAVI character actors are present');
  assert.ok(source.includes('NavaVehicleRigEngine.drawVehicle')&&source.includes('motionOffset(t)'),'vehicle and rider must share the same parent motion transform');
+ assert.ok(source.includes('state.naviRigs')&&source.includes('for(const rig of state.naviRigs)'),'the renderer must iterate canonical rider-vehicle pairs, never independent lists');
+ assert.ok(source.includes('new Set(riderIds).size!==riderIds.length'),'a rider id must appear exactly once in the rendered rig list');
  assert.ok(source.includes('clip.y-20')&&source.includes('clip.h+34'),"the deterministic car driver clip must retain the full head and torso inside the cabin");
  assert.ok(source.includes('const frontX=cx+48,frontY=groundY-24,steerX=cx+30'),'motorcycle must define front fork geometry tied to the front wheel');
  assert.ok(source.includes('ctx.arc(frontX,frontY,27'),'the front assembly must be part of the motorcycle renderer');
@@ -41,6 +43,9 @@ test('four-vehicle NAVI uses a separate semantic-plan request and an isolated Ca
  assert.ok(source.includes('canvasCode:false,graphicDesignPlan:true'));
  assert.ok(source.includes('canvasCode:true,canvasScene:true'));
  assert.ok(source.includes('NavaCanvasDesignPipeline.createStill'));
+ assert.ok(source.includes('const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000);'),'each NAVI phase must own its own bounded request timeout');
+ assert.ok(source.includes('این مهلت برای هر مرحله جداگانه است'),'timeout failures must explain which phase stopped instead of exposing an unreasoned AbortError');
+ assert.ok(!source.includes('controller.abort(),140000'),'a single timeout must not cancel the entire multi-stage design flow');
  const worker=fs.readFileSync(path.join(root,'modules/navi.js'),'utf8');
  assert.ok(worker.includes('const isCanvasSceneRequest = isCanvasCodeRequest && input.canvasScene === true;'));
  assert.ok(worker.includes('const pageContext = isCanvasSceneRequest'));
@@ -55,7 +60,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  const vm=require('node:vm');const rigWindow={};vm.runInNewContext(fs.readFileSync(path.join(root,'experiments/vehicles-src/vehicle-rig-engine.js'),'utf8'),{window:rigWindow});const extract=new Function('window',source.slice(start,end)+';return extractNaviVehicleCharacters;')(rigWindow);
  const actor={vehicleType:'car',x:420,y:400,scale:1,height:1,weight:1,gender:'female',faceShape:'oval',noseStyle:'small',browStyle:'normal',mouthStyle:'normal',mood:'neutral',eyeStyle:'normal',hairStyle:'long',profile:'right',skinColor:'#f1c7a5',hairColor:'#38251f',shirtColor:'#2563eb',pantsColor:'#263449',glasses:false,hat:false};
  const vehicle={id:'v1',vehicleType:'car',position:{x:300,y:280,width:360,height:170}};
- const marker=(item,vehicleItem={...vehicle,vehicleType:item.vehicleType||'car'})=>'/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:[item],vehicles:[vehicleItem]})+'*/';
+ const marker=(item,vehicleItem={...vehicle,vehicleType:item.vehicleType||'car'})=>'/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({rigs:[{id:vehicleItem.id,vehicleId:vehicleItem.id,riderId:'r1',vehicleType:vehicleItem.vehicleType,vehicle:vehicleItem,actor:{...item,vehicleId:vehicleItem.id,riderId:'r1'}}],actors:[{...item,vehicleId:vehicleItem.id,riderId:'r1'}],vehicles:[vehicleItem]})+'*/';
  const parseAge=age=>extract(marker({...actor,age})).actors[0].age;
  for(const [input,expected] of [['adult','adult'],['young adult','adult'],['middle-aged','adult'],['child','child'],['teenager','child'],['senior','older'],['elderly','older'],[12,'child'],[35,'adult'],[72,'older']])assert.equal(parseAge(input),expected,String(input));
  assert.equal(parseAge('unknown-stage'),'adult');
@@ -72,6 +77,8 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  assert.equal(rider.age,'older');
  assert.equal(rider.character.storyRideRig.type,'bicycle');
  assert.equal(rider.character.storyRideRig.w,20);
+ const mismatch='/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({rigs:[{riderId:'r1',vehicle:{...vehicle,id:'vehicle-2'},actor:{...actor,vehicleId:'vehicle-1',riderId:'r1'}}]})+'*/';
+ assert.throws(()=>extract(mismatch),/شناسه یا نوع وسیله/);
  const anchored=parseActor({vehicleType:'bicycle',x:200,y:200,scale:1,seatAnchor:{x:515,floorY:402,scale:.61},storyRideRig:{x:390,y:300,w:150,h:95,unitScale:.7,floorY:402}});
  assert.ok(Math.abs(anchored.x-515)<.001);assert.ok(Math.abs(anchored.y-402)<.001);assert.equal(anchored.scale,.61);
  assert.ok(Math.abs(anchored.character.storyRideRig.floorY-anchored.y)<.001);
