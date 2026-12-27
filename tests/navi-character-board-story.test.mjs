@@ -238,6 +238,13 @@ test('automatic story supports general actor-object interaction without hardcode
   assert.ok(!html.includes('wheelbarrowRequested'));
   assert.ok(!html.includes('drivingRequested'));
 });
+test('walking gait eases into stop and seated poses without an abrupt cycle cut',()=>{
+  assert.ok(stageSource.includes('const wasMoving=[\'walk\',\'run\',\'push\'].includes(a.poseFromTransition)'));
+  assert.ok(stageSource.includes('const gaitBlend='));
+  assert.ok(stageSource.includes('const gaitActive=gaitBlend>.001'));
+  assert.ok(stageSource.includes('*.34'));
+});
+
 test('walking gait shifts the center of mass and absorbs stance impact',()=>{
   assert.ok(stageSource.includes('const balanceShift='));
   assert.ok(stageSource.includes('const supportCompression='));
