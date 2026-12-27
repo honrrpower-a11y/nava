@@ -235,14 +235,21 @@
    // Legs with articulated knees and shoes.
    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=a.pantsColor||'#263449';ctx.lineWidth=12*w;
    for(const side of [-1,1]){
-    const p=phase+(side===-1?0:Math.PI), sw=gaitActive?Math.sin(p)*(a.pose==='run'?22:14)*gaitBlend:0, lift=gaitActive?Math.max(0,Math.cos(p))*(a.pose==='run'?15:8)*gaitBlend:0;
+    const p=phase+(side===-1?0:Math.PI), cycle=((p+Math.PI/2)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+    const stancePhase=Math.max(0,Math.min(1,1-cycle/Math.PI)), swingPhase=Math.max(0,Math.min(1,(cycle-Math.PI)/Math.PI));
+    const inStance=cycle<Math.PI, stride=(a.pose==='run'?25:18)*w;
+    const sw=gaitActive?Math.sin(p)*(a.pose==='run'?22:14)*gaitBlend:0;
+    const lift=gaitActive&&!inStance?Math.sin(swingPhase*Math.PI)*(a.pose==='run'?15:9)*gaitBlend:0;
     const hx=(profile?x+dir*side*3*w:x+side*7*w)+balanceShift*.72;
-    let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=hx-sw*.55,footY=floor-4-lift;
+    // During stance the foot stays at one world-space contact point. It only
+    // travels forward during swing, then settles before accepting body weight.
+    const plantedFootX=hx-stride*.5;
+    const gaitFootX=inStance?plantedFootX:plantedFootX+stride*swingPhase;
+    let kneeX=hx+sw*.48,kneeY=floor-28*h-lift*.55,footX=gaitActive?gaitFootX:hx,footY=floor-4-lift;
     const standKneeX=kneeX,standKneeY=kneeY,standFootX=footX,standFootY=footY;
     if(gaitActive){
-     // The stance knee absorbs impact while the opposite leg recovers.
-     const stance=Math.max(0,Math.sin(p+Math.PI/2));
-     kneeY+=stance*2.2*h*gaitBlend;
+     // The stance knee absorbs impact; the opposite leg clears the floor.
+     kneeY+=stancePhase*2.2*h*gaitBlend;
     }
     if(seatGeometry){
      if(storyRideLegs){
