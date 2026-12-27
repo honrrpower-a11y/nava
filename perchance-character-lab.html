@@ -67,7 +67,7 @@ function draw(){
  if(bg==='workshop'){for(let x=45;x<700;x+=115){rounded(x,110,72,230,8,'#71818d');rounded(x+8,120,56,210,5,'#9aaab0')}}
  ellipse(360,790,220,35,'#25384b25');
  const scale=Number(model.height),cx=360,headY=195,skin=model.skin;
- const build=model.build,shoulder=build==='slim'?112:build==='broad'?158:build==='athletic'?143:130,waist=build==='slim'?77:build==='broad'?112:build==='athletic'?91:96;
+ const build=model.build,genderWidth=model.gender==='man'?1.09:model.gender==='woman'?.94:1,shoulder=(build==='slim'?112:build==='broad'?158:build==='athletic'?143:130)*genderWidth,waist=build==='slim'?77:build==='broad'?112:build==='athletic'?91:96;
  const topY=345,hipY=570;
  // legs, independent limb segments and joints
  const legSpread=build==='broad'?65:52;
