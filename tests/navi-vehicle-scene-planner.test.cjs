@@ -43,6 +43,14 @@ test('scene plan rejects a missing requested bicycle or disconnected support geo
  const broken=carPlan();broken.entities[2].position={x:300,y:100,width:360,height:100};
  assert.throws(()=>planner.validate(broken,'رانندگی در شهر',['car']),/نقطه تماس مشترک|نقطه تماس/);
 });
+test('motorcycle and bicycle plans reject incomplete seat, handlebar or foot contact geometry',()=>{
+ const plan=carPlan();
+ const bike={...plan.entities[2],id:'bike-geometry',name:'دوچرخه',vehicleType:'bicycle',position:{x:300,y:280,width:300,height:170},spatial:{placement:'supported',orientation:'side',reason:'روی جاده'},supportId:'road',supportPoint:{x:450,y:445}};
+ const rider={...plan.entities[3],id:'rider-geometry',name:'دوچرخه‌سوار',vehicleType:'bicycle',vehicleId:'bike-geometry',character:{...plan.entities[3].character,vehicleType:'bicycle'},storyRideRig:{type:'bicycle',x:330,y:310,w:240,h:120,unitScale:.72,seatAnchor:{x:434,y:345},handlebarAnchor:{x:498,y:330}},position:{x:400,y:290,width:60,height:130},spatial:{placement:'supported',orientation:'روی زین',reason:'روی زین و پدال'},supportId:'bike-geometry',supportPoint:{x:450,y:410}};
+ const broken={...plan,subject:'bicycle',action:{actor:'bicycle',verb:'ride',target:'road'},entities:[plan.entities[0],plan.entities[1],bike,rider],relations:[{subject:'bike-geometry',relation:'on',object:'road'},{subject:'rider-geometry',relation:'on',object:'bike-geometry'}]};
+ assert.throws(()=>planner.validate(broken,'دوچرخه سواری در شهر',['bicycle']),/هندسه زین، فرمان و پدال/);
+});
+
 test('motorcycle and bicycle actors are derived from the vehicle rig rather than a free-floating rider anchor',()=>{
  const plan=carPlan();
  const bike={...plan.entities[2],id:'bike-1',name:'دوچرخه',vehicleType:'bicycle',position:{x:300,y:280,width:300,height:170},spatial:{placement:'supported',orientation:'side',reason:'روی جاده'},supportId:'road',supportPoint:{x:450,y:445}};
