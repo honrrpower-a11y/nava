@@ -92,7 +92,7 @@ async function main(){
   assert.ok(sentMessage.includes('NAVA_VEHICLE_CHARACTER_V1'),'NAVI must return structured character data');
   assert.ok(sentMessage.includes('رندرر رسمی شخصیت‌های NAVI'),'rider drawing must remain delegated to the official renderer');
   assert.ok(sentMessage.includes('دوچرخه‌سوار کامل')&&sentMessage.includes('موتورسوار کامل'),'both riders must be required in combined requests');
-  assert.ok(sentMessage.includes('نیمه چپ')&&sentMessage.includes('نیمه راست'),'combined vehicles must receive separate positions');
+  assert.ok(sentMessage.includes('سمت چپ')&&sentMessage.includes('سمت راست'),'combined vehicles must receive separate positions');
   assert.ok(sentMessage.includes('دست‌ها روی فرمان'),'the rider pose must connect to the handlebars');
   assert.ok(sentMessage.includes('حلقه‌های for'));
   assert.ok(sentMessage.length<11000,'every first NAVI request must remain safely below the service 12,000-character ceiling');
