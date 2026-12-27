@@ -86,7 +86,7 @@
   <div class="panel footer-bar"><span id="statusText" class="status">آماده پخش — می‌توانید صحنه را تغییر دهید یا کلیپ ۶ ثانیه‌ای ضبط کنید.</span><span id="fpsText">FPS: --</span></div>
 </div>
 
-<script src="vehicles-src/vehicle-rig-engine.js?v=1"></script>
+<script src="vehicles-src/vehicle-rig-engine.js?v=2"></script>
 <script src="../canvas-composition-brain.js?v=1"></script>
 <script src="../canvas-design-pipeline.js?v=1"></script>
 <script src="vehicles-src/vehicle-scene-planner.js?v=1"></script>
