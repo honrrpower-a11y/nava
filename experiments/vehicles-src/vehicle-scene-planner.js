@@ -48,7 +48,18 @@
   const entities=Array.isArray(plan?.entities)?plan.entities:[],byId=new Map(entities.map(e=>[e.id,e]));
   const linked=new Set(['supported','held','attached','contained']);
   return {...plan,entities:entities.map(entity=>{
-   if(!linked.has(entity.spatial?.placement))return entity;
+   const placement=entity.spatial?.placement;
+   if(!linked.has(placement)){
+    // Environment and free entities are roots, never dependents. Drop contradictory
+    // support metadata instead of changing their semantic placement or geometry.
+    if((placement==='environment'||placement==='free')&&(entity.supportId!=null||entity.supportPoint!=null||entity.spatial?.supportId!=null||entity.spatial?.supportPoint!=null)){
+     const clean={...entity,spatial:entity.spatial&&typeof entity.spatial==='object'?{...entity.spatial}:entity.spatial};
+     delete clean.supportId;delete clean.supportPoint;
+     if(clean.spatial&&typeof clean.spatial==='object'){delete clean.spatial.supportId;delete clean.spatial.supportPoint;}
+     return clean;
+    }
+    return entity;
+   }
    const support=byId.get(entity.supportId||entity.spatial?.supportId);
    const a=entity.position,b=support?.position;
    if(!support||!a||!b||![a.x,a.y,a.width,a.height,b.x,b.y,b.width,b.height].every(Number.isFinite))return entity;
