@@ -43,6 +43,20 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
  const parseAge=age=>extract('/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:[{...actor,age}]})+'*/').actors[0].age;
  for(const [input,expected] of [['adult','adult'],['young adult','adult'],['middle-aged','adult'],['child','child'],['teenager','child'],['senior','older'],['elderly','older'],[12,'child'],[35,'adult'],[72,'older']])assert.equal(parseAge(input),expected,String(input));
  assert.throws(()=>parseAge('unknown-stage'),/ویژگی age/);
+ const parseActor=overrides=>extract('/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:[{...actor,...overrides}]})+'*/').actors[0];
+ const repaired=parseActor({age:undefined,mouthStyle:'smiling',x:'not-a-number',y:9999,scale:'bad',height:9,weight:-4});
+ assert.equal(repaired.age,'adult');
+ assert.equal(repaired.mouthStyle,'normal');
+ assert.equal(repaired.x,420);
+ assert.equal(repaired.y,540);
+ assert.equal(repaired.scale,1);
+ assert.equal(repaired.height,1.4);
+ assert.equal(repaired.weight,.65);
+ const rider=parseActor({vehicleType:'bicycle',age:'senior',storyRideRig:{type:'bad',x:'bad',w:-2}});
+ assert.equal(rider.age,'older');
+ assert.equal(rider.character.storyRideRig.type,'bicycle');
+ assert.equal(rider.character.storyRideRig.w,150);
+
 });
 test('NAVI returns direct Canvas JavaScript, not a JSON blueprint',()=>{
  assert.ok(source.includes('function validateNaviCanvasCode(code)'));
