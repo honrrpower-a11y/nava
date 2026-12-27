@@ -346,11 +346,13 @@ test('plan and code stages use separate bounded repair rules',()=>{
  assert.ok(source.includes('کد رسم قبلی با اعتبارسنجی یا اجرای واقعی Canvas رد شد'));
  assert.ok(designPipelineSource.includes('const repaired=await o.repair(code,error)'));
 });
-test('NAVI repair flow retries lexer and rendering failures up to three times with a backslash-specific correction',()=>{
- assert.ok(source.includes('repairAttempt<=3'));
- assert.ok(source.includes('هیچ بک‌اسلش، رشته چندخطی یا رشته قالبی ننویس'));
- assert.ok(source.includes('source.slice(Math.max(0,i-36)'));
-});
+test('NAVI uses one bounded repair after semantic planning instead of repeated code retries',()=>{
+ assert.ok(designPipelineSource.includes('const repaired=await o.repair(code,error)'));
+ assert.ok(source.includes('repair:async(prompt,code,error,session,plan)=>'));
+ assert.ok(source.includes('for(let attempt=0;attempt<2;attempt++)'));
+ assert.doesNotMatch(source,/repairAttempt<=3/);
+ assert.ok(source.includes('هیچ بک‌اسلش، رشته قالبی یا رشته چندخطی استفاده نکن'));
+});;
 
 test('Canvas loop validation ignores the word for inside string literals and comments',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
