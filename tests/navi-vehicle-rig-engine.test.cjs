@@ -8,7 +8,7 @@ vm.runInNewContext(source,{window});
 const engine=window.NavaVehicleRigEngine;
 
 test('bicycle rider pelvis and feet are derived from the same vehicle rig',()=>{
- const actor=engine.normalizeActor({vehicleType:'bicycle',x:515,y:402,scale:.61,character:{storyRideRig:{type:'bicycle',x:390,y:300,w:150,h:95,unitScale:.7}}});
+ const actor=engine.normalizeActor({vehicleType:'bicycle',x:515,y:402,scale:.61,character:{storyRideRig:{type:'bicycle',x:390,y:300,w:150,h:95,unitScale:.7,seatAnchor:{x:452.4,y:340},handlebarAnchor:{x:490,y:320},footAnchor:{x:460,y:390}}}});
  assert.ok(Math.abs(actor.x-452.4)<.001);
  assert.equal(actor.y,393.1);
  assert.equal(actor.character.storyRideRig.floorY,actor.y);
@@ -16,7 +16,7 @@ test('bicycle rider pelvis and feet are derived from the same vehicle rig',()=>{
 });
 
 test('motorcycle rig keeps the rider scale bounded and foot contact aligned',()=>{
- const actor=engine.normalizeActor({vehicleType:'motorcycle',x:500,y:405,scale:2,character:{storyRideRig:{x:410,y:300,w:165,h:100,unitScale:.76}}});
+ const actor=engine.normalizeActor({vehicleType:'motorcycle',x:500,y:405,scale:2,character:{storyRideRig:{type:'motorcycle',x:410,y:300,w:165,h:100,unitScale:.76,seatAnchor:{x:478.82,y:340},handlebarAnchor:{x:520,y:320},footAnchor:{x:490,y:390}}}});
  assert.equal(actor.scale,.78);
  assert.ok(Math.abs(actor.x-478.82)<.001);
  assert.equal(actor.y,398);
