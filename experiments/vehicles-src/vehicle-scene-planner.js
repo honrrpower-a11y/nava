@@ -127,9 +127,6 @@
    functionName:'drawEntity_'+String(e.id||'entity').replace(/[^a-zA-Z0-9_$]/g,'_')
   }));
  }
- function appendMarker(code,actorList){')
-  }));
- }
  function appendMarker(code,actorList){
   const clean=String(code||'').replace(/\/\*NAVA_VEHICLE_CHARACTER_V1:[\s\S]*?\*\//g,'').trim();
   return clean+'\n/*NAVA_VEHICLE_CHARACTER_V1:'+JSON.stringify({actors:actorList})+'*/';
