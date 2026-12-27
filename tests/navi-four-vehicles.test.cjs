@@ -15,7 +15,7 @@ test('assembled vehicle lab scripts parse',()=>{
 });
 test('manual vehicle fallback keeps the car driver visible and motorcycle front geometry complete',()=>{
  assert.ok(source.includes('if(state.driverVisible!==false)'),'car fallback driver must render even when NAVI character actors are present');
- assert.ok(source.includes('NavaVehicleRigEngine.drawVehicle'),'the deterministic vehicle rig remains available for standalone/manual fallback rendering');
+ assert.ok(engineSource.includes('function drawVehicle(ctx,vehicle,t,options={})'),'the deterministic vehicle rig remains available for standalone/manual fallback rendering');
  assert.ok(!source.includes('const offset=window.NavaVehicleRigEngine.motionOffset(t)'),'NAVI-authored vehicle geometry must not be overdrawn by a second local vehicle silhouette');
  assert.ok(source.includes('state.naviRigs')&&source.includes('for(const rig of state.naviRigs)'),'the renderer must iterate canonical rider-vehicle pairs, never independent lists');
  assert.ok(source.includes('new Set(riderIds).size!==riderIds.length'),'a rider id must appear exactly once in the rendered rig list');
@@ -93,7 +93,7 @@ test('vehicle character parser normalizes NAVI age aliases and numeric ages',()=
 });
 test('vehicle scene planning binds each rider to a real vehicle support and fixed geometry',()=>{
  assert.ok(source.includes('NavaVehicleRigEngine.drawVehicle'));
- assert.ok(source.includes('NavaVehicleRigEngine از کادرهای نقشه'));
+ assert.ok(source.includes('موتور محلی فقط هندسه نقاط تماس و رندر شخصیت را فراهم می‌کند، نه شکل ظاهری وسیله'));
  assert.ok(engineSource.includes('Vehicle bounds are the single source of truth'));
  assert.ok(engineSource.includes('motionOffset'));
  assert.ok(plannerSource.includes('seatAnchor')&&plannerSource.includes('cabinClip'));
@@ -128,7 +128,7 @@ test('NAVI builds a semantic scene plan first, then composes safe Canvas code fr
  assert.ok(plannerSource.includes('schema=nava.visual.scene-plan.v1'));
  assert.ok(plannerSource.includes('vehicleId'));
  assert.ok(source.includes('خروجی فقط JavaScript خام و قابل اجرا'));
- assert.ok(source.includes('هیچ انسان، راننده، دوچرخه‌سوار، موتورسوار'));
+ assert.ok(source.includes('شخصیت انسانی را در کد رسم نکن'));
  assert.ok(source.includes('۹۶۰×۵۴۰'));
  assert.ok(source.includes('حداکثر ۴۰ تکرار'));
  assert.ok(source.includes('createLinearGradient'));
@@ -393,7 +393,7 @@ test('Canvas tokenizer rejects multiline and unterminated strings with actionabl
  assert.throws(()=>tokenize('const label="first\nsecond";'),/رشته متنی کد نباید از خط عبور کند/);
 });
 test('NAVI plan-first prompt enforces natural sky colors and complete first-frame assets',()=>{
- assert.ok(source.includes('قانون قطعی آسمان'));
+ assert.ok(source.includes('آسمان روز آبی طبیعی و شب سرمه‌ای باشد'));
  assert.ok(source.includes('آسمان قرمز، صورتی، ارغوانی یا نارنجی نساز'));
  assert.ok(source.includes('تمام اشیا، شخصیت‌ها و کنش‌های صریح درخواست باید در اولین فریم حاضر'));
  assert.ok(source.includes('NavaCanvasCompositionBrain.assessVisualPlan'));
