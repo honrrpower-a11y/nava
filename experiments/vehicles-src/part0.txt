@@ -565,7 +565,7 @@ asksForBike&&asksForMoto
 ].join("\n");
 const compactCharacterContract=outputContract;
 const outgoingMessage=compactSceneBrief+compactCharacterContract;
-if(outgoingMessage.length>11800)throw new Error("درخواست طراحی از سقف ۱۱۸۰۰ نویسه عبور کرد؛ متن داخلی فشرده‌سازی نشد.");
+if(outgoingMessage.length>11000)throw new Error("درخواست طراحی از سقف امن ۱۱۰۰۰ نویسه عبور کرد؛ متن داخلی فشرده‌سازی نشد.");
 const sendCanvasRequest=async prompt=>{
 const serviceError=message=>{const error=new Error(message);error.naviServiceFailure=true;return error;};
 let response;
