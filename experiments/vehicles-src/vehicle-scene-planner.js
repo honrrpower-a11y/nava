@@ -47,7 +47,7 @@
  function repairVehicleSupportContacts(plan){
   const entities=Array.isArray(plan?.entities)?plan.entities:[],byId=new Map(entities.map(e=>[e.id,e]));
   const linked=new Set(['supported','held','attached','contained']);
-  return {...plan,entities:entities.map(entity=>{
+  const repairedEntities=entities.map(entity=>{
    const placement=entity.spatial?.placement;
    if(!linked.has(placement)){
     // Environment and free entities are roots, never dependents. Drop contradictory
@@ -72,7 +72,19 @@
    if(x>=left-2&&x<=right+2&&y>=top-2&&y<=bottom+2)return entity;
    // Correct only the contact coordinate; never move either object or invent a support.
    return {...entity,supportPoint:{x:clamp(x,left,right,(left+right)/2),y:clamp(y,top,bottom,(top+bottom)/2)}};
-  })};
+  });
+  // The composition brain requires every physical-contact relation to agree with
+  // the entity's single canonical supportId. Models sometimes emit an extra "on"
+  // or "attached_to" edge to a nearby object; discard only that contradictory edge.
+  const contact=/^(on|on_top_of|rests_on|supported_by|held_by|held|attached_to|inside|in|contained_by|contained_in|روی|بر روی|متصل به|داخل|در دست|نگه داشته شده توسط)$/i;
+  const repairedById=new Map(repairedEntities.map(e=>[e.id,e]));
+  const relations=(Array.isArray(plan?.relations)?plan.relations:[]).filter(relation=>{
+   if(!contact.test(String(relation?.relation||'').trim()))return true;
+   const subject=repairedById.get(relation.subject),target=repairedById.get(relation.object);
+   if(!subject||!target||!linked.has(subject.spatial?.placement)||!subject.supportId)return true;
+   return relation.object===subject.supportId;
+  });
+  return {...plan,entities:repairedEntities,relations};
  }
  function validate(input,request,requestedTypes){
   const brain=root.NavaCanvasCompositionBrain;
@@ -175,7 +187,7 @@
    'subject و action.actor باید نام دقیق وسیله اصلی باشند؛ action.verb کنش اصلی و action.target سطح تماس یا مقصد باشد. سوژه اصلی را انسان یا محیط انتخاب نکن.',
    'فقط این وسایل مجازند و هر نوع درخواستی باید دقیقاً یک vehicle entity و یک rider مستقل داشته باشد: '+types.join(', ')+'. هر وسیله یک vehicleType دقیق و هر rider همان vehicleType و vehicleId همان وسیله را داشته باشد. صحنه و محیط باید با درخواست اصلی منطبق باشند؛ جاده به‌تنهایی محیط نیست. راننده خودرو پشت شیشه کابین باشد؛ دوچرخه‌سوار و موتورسوار روی زین با هر دو دست روی فرمان و پا روی پدال/جای پا؛ اسکوترسوار روی عرشه بایستد. اگر درخواست کوهستان است خط‌الرأس چندلایه، اگر جنگل است درختان با عمق و تنه مستقل، اگر شهر است ساختمان و نشانه خیابانی، و اگر ساحل است آب و خط ساحل مشخص بساز. حداقل یک entity محیط در depth=background و چند نشانه واقعی متناسب با مکان تعریف کن. هیچ وسیله یا شخصیت اضافی اختراع نکن.',
    'بوم ۹۶۰×۵۴۰ است؛ position کادر کامل هر entity به پیکسل و داخل بوم. هر entity شناسه یکتا، نام، نوع، توصیف بصری، عمق و spatial اجباری دارد. انسان kind=person، parts حداقل ۸ عضو آناتومی متصل. برای هر وسیله، rider با جنسیت، سن، چهره، مو و لباس مشخص و مستقل بساز. برای car seatAnchor و cabinClip دقیق؛ برای motorcycle/bicycle storyRideRig دقیق و هماهنگ با قاب وسیله؛ برای scooter seatAnchor در سطح عرشه. نقاط تماس باید داخل اشتراک کادر هر دو entity باشند. هر وسیله روی road/ground و هر سوار داخل کابین یا روی زین/عرشه خودش باشد.',
-   'spatial.placement یکی از environment|supported|held|attached|contained|free؛ orientation و reason رشته غیرخالی. برای supported/held/attached/contained در سطح اصلی entity، supportId و supportPoint با مختصات جهانی داخل هر دو کادر. برای محیط و free این دو را حذف کن. relations تمام اتصال‌های واقعی را با id دقیق ثبت کنند.',
+   'spatial.placement یکی از environment|supported|held|attached|contained|free؛ orientation و reason رشته غیرخالی. برای supported/held/attached/contained در سطح اصلی entity، فقط یک supportId به‌عنوان تکیه‌گاه اصلی و supportPoint با مختصات جهانی داخل هر دو کادر تعیین کن. برای هر entity وابسته، هر رابطه فیزیکی تماس مانند on، rests_on، supported_by، attached_to یا inside باید دقیقاً همان entity را در object داشته باشد که supportId آن است؛ رابطه تماس دوم با تکیه‌گاه متفاوت نساز. روابطی مثل near، beside، behind و overlaps را فقط وقتی تماس فیزیکی نیستند استفاده کن. برای محیط و free این دو فیلد را حذف کن. relations تمام اتصال‌های واقعی را با id دقیق ثبت کنند.',
    'زاویه دوربین، نور، عمق، مقیاس و پرسپکتیو را برای کل صحنه واحد تعیین کن. همه اجزای صریح درخواست در اولین فریم حاضر باشند؛ وسیله، شخصیت و محیط از هم جدا یا شناور نباشند.',
    'درخواست کاربر (عیناً): '+String(request).slice(0,1600),
    correction?'بازبینی قبلی این ایرادها را پیدا کرد؛ نقشه کامل را اصلاح کن: '+String(correction).slice(0,900):''
