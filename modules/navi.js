@@ -4138,6 +4138,7 @@ async function handleChat({
   ]);
   const page = knownPages.has(requestedPage) ? requestedPage : "homePage";
   const isCanvasCodeRequest = input.canvasCode === true && page === "graphicDesignPage";
+  const isCanvasSceneRequest = isCanvasCodeRequest && input.canvasScene === true;
   const isCanvasLayerRequest = isCanvasCodeRequest && input.canvasLayer === true;
   const isGraphicTestRequest = input.graphicTest === true &&
     input.videoPlan === true && page === "avPage" && auth.user.role === "owner";
@@ -4172,7 +4173,17 @@ async function handleChat({
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
-  const pageContext = isCanvasCodeRequest
+  const pageContext = isCanvasSceneRequest
+    ? [
+        "استودیوی صحنه متحرک چهار وسیله نقلیه؛ کدنویسی مستقیم Canvas برای یک صحنه کامل و متحرک. این مسیر فقط برای طراحی صحنه سفارشی همین استودیو است.",
+        "تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. خروجی باید بدنه کامل و اجرایی JavaScript باشد که در تابع از پیش ساخته‌شده با آرگومان‌های ctx,time,width,height,Math اجرا می‌شود. از این متغیرها استفاده کن؛ canvas، DOM، window، document، شبکه یا storage در دسترس نیستند.",
+        "کل پاسخ مدل باید فقط JavaScript خام باشد؛ بدون Markdown، code fence، JSON، پاکت JSON یا توضیح. کد در sandbox ایزوله اجرا می‌شود و اولین فریم بلافاصله با time=0 رندر می‌شود؛ پس تمام عناصر اصلی باید از همان فریم اول حاضر باشند.",
+        "ابعاد صحنه 960×540 و نسبت 16:9 است. تمام اجزای طراحی را در محدوده width و height قرار بده. متغیر time برحسب ثانیه از والد دریافت می‌شود؛ حرکت‌ها را با Math.sin(time)، Math.cos(time) و زمان پیوسته بساز تا با هر tick فریم جدید تولید شود.",
+        "از Canvas 2D مستقیم و فقط متدهای مجاز استفاده کن: beginPath, closePath, moveTo, lineTo, bezierCurveTo, quadraticCurveTo, arc, ellipse, rect, roundRect, fill, stroke, fillRect, strokeRect, clearRect, save, restore, translate, rotate, scale, setTransform, resetTransform, setLineDash, fillText, strokeText, clip, transform, createLinearGradient و createRadialGradient. توابع کمکی نام‌دار و آرایه‌های ثابت مجازند.",
+        "خروجی باید یک صحنه کامل باشد: پس‌زمینه، نور، عمق محیط، زمین و سطح تماس، اشیای اصلی، شخصیت‌ها و وسیله درخواستی. شخصیت‌ها باید چهره و اندام کامل و متمایز داشته باشند؛ جایگاه دست و پا با وسیله و کنش واقعی هماهنگ باشد. هیچ عنصر اصلی را به مستطیل یا نماد ساده تقلیل نده.",
+        "هیچ SVG، عکس، تصویر آماده، emoji، فونت یا منبع بیرونی فراخوانی نکن. فقط Canvas را رسم کن. تابع اصلی drawScene را تعریف و در انتهای کد یک بار فراخوانی کن. اگر جزئیات سخت است، صحنه‌ای ساده اما کامل و قابل اجرا بساز؛ توضیح متنی به‌جای کد ممنوع است."
+      ].join("\\n")
+    : isCanvasCodeRequest
     ? [
         "استودیوی مستقل طراحی Canvas؛ فقط تصویر ثابت و کدنویسی مستقیم Canvas. این مسیر با استودیوی اصلی ویدیو ارتباطی ندارد.",
         "تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. به‌جای JSON صحنه یا فهرست شکل‌های محدود، کد اجرایی JavaScript برای Canvas 2D تولید کن.",
