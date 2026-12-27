@@ -298,12 +298,28 @@ for(let k=i+1;k<j-1;k++){if(tokens[k].type==="string"||values[k]==="."||values[k
 }
 }
 }
-// Accept common increment syntax while retaining a strict fixed iteration budget.
+// Accept fixed numeric bounds and literal-array lengths while retaining a strict iteration budget.
+const literalArrayLengths=new Map();
+for(let q=0;q<tokens.length-3;q++){
+if(["const","let","var"].includes(values[q])&&tokens[q+1]?.type==="id"&&values[q+2]==="="&&values[q+3]==="["){
+let depth=1,end=q+4,elements=0,hasValue=false;
+for(;end<tokens.length&&depth;end++){
+const value=values[end];
+if(value==="["){depth++;hasValue=true;}
+else if(value==="]"){depth--;if(depth===1&&hasValue)hasValue=true;}
+else if(depth===1&&value===","){if(hasValue){elements++;hasValue=false;}}
+else if(depth===1)hasValue=true;
+}
+if(depth===0){if(hasValue)elements++;literalArrayLengths.set(values[q+1],elements);}
+}
+}
 const loops=[];
 for(let i=0;i<tokens.length;i++)if(tokens[i].type==="id"&&values[i]==="for"){
-const counter=tokens[i+3]?.value,initOk=values[i+1]==="("&&["let","var"].includes(values[i+2])&&tokens[i+3]?.type==="id"&&values[i+4]==="="&&tokens[i+5]?.type==="number"&&values[i+6]===";"&&values[i+7]===counter&&["<","<="].includes(values[i+8])&&tokens[i+9]?.type==="number"&&values[i+10]===";";
-if(!initOk)throw new Error("حلقه باید شمارنده مشخص، شروع عددی ثابت و حد عددی ثابت داشته باشد.");
-const start=Number(values[i+5]),limit=Number(values[i+9]),inclusive=values[i+8]==="<=",stepStart=i+11;
+const counter=tokens[i+3]?.value,startToken=tokens[i+5],numericBound=values[i+8]==="<"||values[i+8]==="<=";
+const numericInit=values[i+1]==="("&&["let","var"].includes(values[i+2])&&tokens[i+3]?.type==="id"&&values[i+4]==="="&&startToken?.type==="number"&&values[i+6]===";"&&values[i+7]===counter&&numericBound&&tokens[i+9]?.type==="number"&&values[i+10]===";";
+const arrayBound=values[i+1]==="("&&["let","var"].includes(values[i+2])&&tokens[i+3]?.type==="id"&&values[i+4]==="="&&startToken?.type==="number"&&values[i+6]===";"&&values[i+7]===counter&&values[i+8]==="<"&&tokens[i+9]?.type==="id"&&values[i+10]==="."&&values[i+11]==="length"&&values[i+12]===";"&&literalArrayLengths.has(values[i+9]);
+if(!numericInit&&!arrayBound)throw new Error("حلقه باید شمارنده مشخص، شروع عددی ثابت و حد عددی ثابت داشته باشد. نمونه مجاز: for(let i=0;i<8;i++){...}؛ برای آرایه فقط نام آرایه‌ای با تعریف ثابت و literal مجاز است.");
+const start=Number(startToken.value),limit=arrayBound?literalArrayLengths.get(values[i+9]):Number(values[i+9]),inclusive=numericInit&&values[i+8]==="<=",stepStart=arrayBound?i+13:i+11;
 let stepEnd=-1,close=-1;
 if(values[stepStart]===counter&&values[stepStart+1]==="++"){stepEnd=stepStart+2;close=stepEnd;}
 else if(values[stepStart]===counter&&values[stepStart+1]==="+="&&values[stepStart+2]==="1"){stepEnd=stepStart+3;close=stepEnd;}
