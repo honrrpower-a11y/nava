@@ -238,6 +238,13 @@ test('automatic story supports general actor-object interaction without hardcode
   assert.ok(!html.includes('wheelbarrowRequested'));
   assert.ok(!html.includes('drivingRequested'));
 });
+test('walking gait uses articulated counter-swing arms with elbow and wrist motion',()=>{
+  assert.ok(stageSource.includes('Natural counter-swing'));
+  assert.ok(stageSource.includes('const armPhase=phase+(side===-1?Math.PI:0)'));
+  assert.ok(stageSource.includes('const elbowX='));
+  assert.ok(stageSource.includes('const wristX='));
+});
+
 test('human stage renderer gives riders and drivers a seated posture and pushers a walking gait',()=>{
   assert.ok(stageSource.includes("a.pose==='sit'||a.pose==='ride'||a.pose==='drive'"));
   assert.ok(stageSource.includes("a.pose==='walk'||a.pose==='run'||a.pose==='push'"));
