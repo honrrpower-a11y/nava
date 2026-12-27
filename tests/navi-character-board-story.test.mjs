@@ -239,7 +239,7 @@ test('automatic story supports general actor-object interaction without hardcode
   assert.ok(!html.includes('drivingRequested'));
 });
 test('walking gait plants the stance foot and lifts only the swing foot',()=>{
-  assert.ok(stageSource.includes('const cycle=((p+Math.PI/2)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)'));
+  assert.ok(stageSource.includes('cycle=((p+Math.PI/2)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)'));
   assert.ok(stageSource.includes('const inStance=cycle<Math.PI'));
   assert.ok(stageSource.includes('const plantedFootX=hx-stride*.5'));
   assert.ok(stageSource.includes('const gaitFootX=inStance?plantedFootX:plantedFootX+stride*swingPhase'));
@@ -263,7 +263,7 @@ test('walking gait eases into stop and seated poses without an abrupt cycle cut'
 test('walking gait shifts the center of mass and absorbs stance impact',()=>{
   assert.ok(stageSource.includes('const balanceShift='));
   assert.ok(stageSource.includes('const supportCompression='));
-  assert.ok(stageSource.includes('const stance=Math.max(0,Math.sin(p+Math.PI/2))'));
+  assert.ok(stageSource.includes('const stancePhase=Math.max(0,Math.min(1,1-cycle/Math.PI))'));
 });
 
 test('walking gait uses articulated counter-swing arms with elbow and wrist motion',()=>{
