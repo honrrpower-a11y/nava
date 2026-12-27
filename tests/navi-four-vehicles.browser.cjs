@@ -102,6 +102,7 @@ async function main(){
   await waitFor(()=>evaluate('Array.from(document.querySelector("#scene").getContext("2d").getImageData(563,486,1,1).data).join(",")==="18,52,86,255"'));
   const first=await evaluate(`(()=>{const frame=document.querySelector('iframe[sandbox]');const canvas=document.querySelector('#scene');const pixel=Array.from(canvas.getContext('2d').getImageData(563,486,1,1).data);let sameOrigin=false;try{sameOrigin=!!frame.contentDocument?.body;}catch(_){}return {pixel,sandbox:frame?.getAttribute('sandbox'),sameOrigin,requests:window.vehicleRequests,modeLabel:document.querySelector('#tabs button.active')?.dataset.mode};})()`);
   assert.deepEqual(first.pixel,[18,52,86,255],'the generated Canvas frame must reach the visible preview');
+  const characterParser=await fs.readFile(path.join(root,'experiments/vehicles-src/part0.txt'),'utf8');
    const characterPixel=await evaluate(`(()=>{const data=document.querySelector('#scene').getContext('2d').getImageData(500,400,220,220).data;let green=0;for(let i=0;i<data.length;i+=4)if(data[i+1]>150&&data[i+1]>data[i]*1.4&&data[i+1]>data[i+2]*1.2)green++;return green;})()`);
    assert.ok(characterPixel>80,'the NAVI Character & Board renderer must paint the NAVI-designed rider at the normalized vehicle seat anchor; green pixels: '+characterPixel);
   const firstDynamic=await evaluate(`(()=>Array.from(document.querySelector('#scene').getContext('2d').getImageData(60,60,1,1).data))()`);
@@ -111,8 +112,12 @@ async function main(){
   assert.equal(first.modeLabel,'custom');
   assert.equal(first.requests.length,3,'the flow must analyze a semantic plan, generate code, then perform at most one repair');
   assert.equal(first.requests[0].body.canvasCode,false);assert.equal(first.requests[0].body.graphicDesignPlan,true);assert.equal(first.requests[1].body.canvasCode,true);assert.equal(first.requests[2].body.canvasCode,true);
-  const planMessage=first.requests[0].body.message;\n  const sentMessage=first.requests[1].body.message;\n  const repairMessage=first.requests[2].body.message;
-  assert.ok(planMessage.includes('nava.visual.scene-plan.v1'),'the first stage must produce a structured semantic plan');\n  assert.ok(planMessage.includes('storyRideRig')&&planMessage.includes('supportPoint'),'the plan must describe rider-to-vehicle and vehicle-to-ground contacts');\n  assert.ok(sentMessage.includes('فقط JavaScript خام و قابل اجرا'),'the second stage must produce executable Canvas code');
+  const planMessage=first.requests[0].body.message;
+  const sentMessage=first.requests[1].body.message;
+  const repairMessage=first.requests[2].body.message;
+  assert.ok(planMessage.includes('nava.visual.scene-plan.v1'),'the first stage must produce a structured semantic plan');
+  assert.ok(planMessage.includes('storyRideRig')&&planMessage.includes('supportPoint'),'the plan must describe rider-to-vehicle and vehicle-to-ground contacts');
+  assert.ok(sentMessage.includes('فقط JavaScript خام و قابل اجرا'),'the second stage must produce executable Canvas code');
   assert.ok(characterParser.includes('NAVA_VEHICLE_CHARACTER_V1'),'the validated plan must be converted into a trusted local character marker');
   assert.ok(planMessage.includes('seatAnchor')&&planMessage.includes('floorY'),'the semantic plan must anchor riders to the physical seat');
   assert.ok(planMessage.includes('cabinClip'),'car drivers must be constrained to the cabin opening');
@@ -120,7 +125,6 @@ async function main(){
   const riderRenderer=await fs.readFile(path.join(root,'experiments/vehicles-src/part1.txt'),'utf8');
   assert.ok(riderRenderer.includes("actor.vehicleType==='car'")&&riderRenderer.includes('ctx.clip()'),'car driver rendering must be clipped to the cabin');
   assert.ok(riderRenderer.includes('actor.character.cabinClip'),'cabin clipping must use validated actor geometry');
-  const characterParser=await fs.readFile(path.join(root,'experiments/vehicles-src/part0.txt'),'utf8');
   assert.ok(characterParser.includes('seat.x??item.x')&&characterParser.includes('seat.floorY??seat.y??item.y'),'actor position must come from the seat anchor');
   assert.ok(characterParser.includes('max:.78,fallback:.66'),'motorcycle rider scale must be bounded');
   assert.ok(characterParser.includes('max:.76,fallback:.64'),'bicycle rider scale must be bounded');
@@ -135,7 +139,7 @@ async function main(){
   assert.ok(!planMessage.includes('unsafe-eval')&&!sentMessage.includes('unsafe-eval'));
   assert.ok(repairMessage.includes('خطای دقیق'),'repair request must include the validator error');
   assert.ok(!planMessage.includes('vehicleBlueprint')&&!sentMessage.includes('vehicleBlueprint'));
-  assert.ok(!first.requests[0].body.message.includes('vehicle-fixture-token'));
+  assert.ok(!planMessage.includes('vehicle-fixture-token'));
    const maliciousCode='function drawEnvironment(){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,width,height);}function drawCar(){ctx.fillRect(10,10,20,20);}function drawScene(){drawEnvironment();drawCar();}drawScene();window.localStorage.getItem("nava_navi_session");';
    await evaluate("(()=>{window.vehicleFixtureReplies=["+JSON.stringify(JSON.stringify(carPlan))+","+JSON.stringify(maliciousCode)+","+JSON.stringify(maliciousCode)+"];document.querySelector('#naviDesignRequest').value='کد مخرب آزمایشی';document.querySelector('#designWithNaviBtn').click();})()");
   await waitFor(()=>evaluate('!document.querySelector("#designWithNaviBtn").disabled && document.querySelector("#naviDesignStatus").textContent.includes("دسترسی یا دستور ناامن")'));
