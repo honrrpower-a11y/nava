@@ -305,3 +305,10 @@ test('NAVI prompt enforces natural sky colors and first-frame scene completeness
  assert.ok(source.includes('تمام اشیا، شخصیت‌ها و کنش‌های صریح درخواست باید در اولین فریم حاضر'));
  assert.ok(source.includes('repairSpecificity'));
 });
+
+test('NAVI vehicle scenes use Character & Board quality and distinct human identities',()=>{
+ const occurrences=(source.match(/سبک اجباری طراحی انسان، هم‌سطح بخش/g)||[]).length;
+ assert.equal(occurrences,4,'general, bicycle, motorcycle and combined prompts must all carry the human-style directive');
+ for(const phrase of ['دو چشم و مردمک، ابرو، بینی، دهان، گوش','نه آدمک خطی','هیچ دو نفری کپی هم نباشند','راننده خودرو زن بزرگسال با موی بلند','موتورسوار مرد بزرگسال با موی کوتاه','فرد سالمندتر با موهای خاکستری','اسکوترسوار جوان با مدل موی مجعد','اگر کاربر جنسیت، سن یا ظاهر مشخصی تعیین کرد'])assert.ok(source.includes(phrase),phrase);
+ assert.ok(source.includes('راننده خودرو پشت شیشه'),'vehicle driver placement must remain physically correct');
+});
