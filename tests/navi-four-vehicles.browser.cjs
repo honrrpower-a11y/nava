@@ -139,7 +139,7 @@ async function main(){
   assert.ok(characterParser.includes('max:.76,fallback:.64'),'bicycle rider scale must be bounded');
 
   assert.ok(sentMessage.includes('NavaStageHumanRenderer'),'rider drawing must remain delegated to the official renderer');
-  assert.ok(sentMessage.includes('NavaVehicleRigEngine')&&!sentMessage.includes('drawEntity_moto_1'),'vehicle geometry must be rendered locally from the shared rig, not generated as unrelated drawing functions');
+  assert.ok(sentMessage.includes('NavaVehicleRigEngine')&&sentMessage.includes('drawEntity_moto_1'),'NAVI must receive the exact vehicle entity function and the shared rig contact coordinates');
   assert.ok(planMessage.includes('دوچرخه‌سوار')&&planMessage.includes('موتورسوار'),'the semantic plan must include both distinct riders');
   assert.notEqual(combinedPlan.entities.find(e=>e.id==='moto-1').position.x,combinedPlan.entities.find(e=>e.id==='bike-1').position.x,'combined vehicles must receive separate positions');
   assert.ok(planMessage.includes('هر دو دست روی فرمان'),'the rider pose must connect to the handlebars');
