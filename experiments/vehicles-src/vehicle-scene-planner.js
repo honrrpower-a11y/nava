@@ -140,7 +140,7 @@
   if(!/(?:شهر|شهری|خیابان|معبر|urban|city|street)/i.test(normalize(request)))return plan;
   const entities=plan.entities||[];
   const roads=entities.filter(e=>/(?:road|street|خیابان|جاده|معبر)/i.test(normalize([e.name,e.kind,e.visualDescription].join(' '))));
-  const skylines=entities.filter(e=>e.depth==='background'&&/(?:building|buildings|skyline|urban|cityscape|ساختمان|برج|آسمان شهر|پس.?زمینه شهر)/i.test(normalize([e.name,e.kind,e.visualDescription].join(' '))));
+  const skylines=entities.filter(e=>e.depth==='background'&&/(?:building|buildings|skyline|urban|cityscape|ساختمان|برج|آسمان شهر|پس.?زمینه شهر)/i.test(normalize([e.name,e.kind].join(' '))));
   if(roads.length!==1)throw new Error('در صحنه شهری باید دقیقاً یک جزء مستقل برای خیابان یا سطح جاده وجود داشته باشد.');
   if(skylines.length!==1)throw new Error('پس‌زمینه شهری باید به‌صورت یک جزء مستقلِ دارای ساختمان‌ها یا خط آسمان در عمق پس‌زمینه تعریف شود.');
   const road=roads[0],city=skylines[0],rp=road.position,cp=city.position;
