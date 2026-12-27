@@ -482,7 +482,9 @@ const combinedMessage=[
 "کد مرجع واقعی رندر پیش‌فرض دوچرخه و موتورسیکلت و helperهای انسانی آن‌ها؛ از هندسه و ژست واقعی هر دو استفاده کن و هر helper لازم را پیش از استفاده مستقل تعریف کن:",
 vehicleReference
 ].join("\n\n");
-const outgoingMessage=asksForMoto&&asksForBike?combinedMessage:asksForBike?bikeMessage:asksForMoto?motoMessage:message;
+const selectedMessage=asksForMoto&&asksForBike?combinedMessage:asksForBike?bikeMessage:asksForMoto?motoMessage:message;
+const outputContract="\n\nقرارداد نهایی خروجی — این دستور بر تمام توضیحات بالا اولویت دارد: فقط برنامه کامل JavaScript برای Canvas را برگردان. حتی یک کلمه فارسی یا توضیح، مقدمه، عذرخواهی، Markdown یا JSON ننویس. پاسخ باید مستقیماً با کد شروع شود؛ اولین دستور دقیقاً ctx.fillStyle=\"#87b9df\"; باشد و بلافاصله پس از آن ctx.fillRect(0,0,width,height); را اجرا کن. سپس صحنه درخواستی را با توابع نام‌دار، مسیرهای Canvas و حرکت وابسته به time کامل کن. در انتها تابع اصلی صحنه را فراخوانی کن. اگر جزئیات درخواست دشوار است، نسخه ساده اما کامل و قابل اجرا بساز؛ هرگز به‌جای کد توضیح نده.";
+const outgoingMessage=selectedMessage+outputContract;
 if(outgoingMessage.length>16000)throw new Error("شرح طراحی از سقف امن عبور کرد؛ صحنه قبلی حفظ شد.");
 const sendCanvasRequest=async prompt=>{
 const serviceError=message=>{const error=new Error(message);error.naviServiceFailure=true;return error;};
@@ -507,11 +509,11 @@ for(let repairAttempt=1;repairAttempt<=3;repairAttempt++){
 status.textContent="NAVI خطای کد را بررسی و اصلاح می‌کند؛ پیش‌نمایش قبلی حفظ می‌شود.";
 const errorText=String(repairError&&repairError.message||repairError).slice(0,900);
 const repairSpecificity=/حلقه باید شمارنده مشخص/.test(errorText)
-?"اصلاح حلقه: تمام حلقه‌ها را به قالب دقیق for(let i=0;i<8;i++){...} تبدیل کن؛ شروع صفر، حد عددی ثابت حداکثر ۴۰، گام i++ و بدنه داخل آکولاد. کلمه for داخل رشته متنی حلقه محسوب نمی‌شود و نباید کد را به‌خاطر متن رشته تغییر دهی."
+?"اصلاح حلقه: فقط از for(let i=0;i<8;i++){...} یا حد عددی ثابت حداکثر ۴۰ استفاده کن؛ برای آرایه ثابت از const points=[...]; و i<points.length استفاده کن."
 :/رشته متنی کد/.test(errorText)
-?"اصلاح رشته: تمام رشته‌ها را کوتاه، تک‌خطی و با کوتیشن ساده یا دوتایی جفت‌شده بنویس؛ هیچ رشته چندخطی، بک‌اسلش یا متن فارسی خارج از کوتیشن نداشته باش. تعداد رشته‌ها را کم کن و قبل از هر نقطه‌ویرگول، کوتیشن باز را ببند."
+?"اصلاح رشته: فقط کوتیشن ساده یا دوتایی تک‌خطی؛ هیچ بک‌اسلش، رشته چندخطی یا رشته قالبی ننویس."
 :/فاقد کد اجرایی/.test(errorText)
-?"پاسخ باید JavaScript واقعی باشد؛ با دستور ctx.fillStyle شروع کن، سپس تابع‌های نام‌دار و فرمان‌های Canvas را بنویس. هیچ توضیح فارسی، JSON یا عنوانی ننویس."
+?"خطای قبلی یعنی به‌جای برنامه، متن توضیحی تولید کردی. این بار هیچ توضیحی ننویس. فقط JavaScript خام Canvas. اولین دو دستور دقیقاً ctx.fillStyle=\"#87b9df\"; و ctx.fillRect(0,0,width,height); باشند. سپس یک صحنه ساده اما کامل مطابق درخواست بساز و در انتها drawScene() را اجرا کن."
 :"کد کامل و قابل اجرا برگردان؛ هیچ بخش صحنه یا شیء درخواستی را حذف نکن.";
 let previousCode=rawReply;
 const makeRepairMessage=sourceText=>{
@@ -528,9 +530,10 @@ hasRejectedCode?sourceText:"",
 repairSpecificity,
 hasRejectedCode
 ?"کد اجرایی قبلی را با دقت اصلاح کن و نسخه کامل را برگردان؛ تمام بخش‌های سالم صحنه را حفظ کن. متن فارسی فقط داخل رشته کوتیشن‌دار باشد."
-:asksForBike?"اکنون فقط لایه شفاف پیش‌زمینه را از صفر بساز: دوچرخه کامل و دوچرخه‌سوار کامل. پس‌زمینه، آسمان، جاده، زمین، گرادیان یا مستطیل زمینه را رسم نکن؛ پس‌زمینه متحرک را رندر اصلی صفحه می‌سازد. دو تابع مستقل function drawBicycle() و function drawCyclist() تعریف و هر دو را از تابع drawScene() فراخوانی کن. تابع drawBicycle دو چرخ، قاب مثلثی، زین، فرمان، طبق و پدال‌ها را رسم کند؛ drawCyclist سر، تنه، دو دست متصل به فرمان، لگن روی زین و هر دو پا روی پدال‌ها را رسم کند. فقط کد کامل JavaScript را بدون توضیح یا Markdown برگردان؛ drawScene() را در انتها فراخوانی کن. سایه تماس کوچک زیر چرخ‌ها مجاز است." : "اکنون صحنه را از صفر بساز. فقط کد را برگردان و اولین نویسه پاسخ باید c از عبارت ctx.fillStyle باشد؛ هیچ مقدمه، توضیح، عذرخواهی، عنوان یا Markdown ننویس. نخست پس‌زمینه را با ctx.fillRect رسم کن، سپس حداقل ۵ فرمان مستقل Canvas دیگر برای عناصر واقعی صحنه اجرا کن. کد باید تابع drawScene() داشته باشد و در انتها drawScene() را فراخوانی کند.",
-"فقط ctx,time,width,height,Math و متدها/ویژگی‌های مجاز Canvas؛ تابع نام‌دار غیر بازگشتی، const/let، آرایه، if/else و for محدود تا ۴۰ تکرار مجازند. while، DOM، شبکه، ذخیره‌سازی، import، eval، new، کلاس، تابع پیکانی و ویژگی دلخواه ممنوع‌اند.",
-"هیچ نویسه بک‌اسلش، رشته قالبی، escape شناسه یا ادامه‌خط ننویس. فقط یک کد کامل، بدون Markdown و بدون توضیح."
+:asksForBike?"صحنه دوچرخه و دوچرخه‌سوار را با دو تابع مستقل drawBicycle و drawCyclist رسم کن؛ هر دو باید از drawScene فراخوانی شوند. دوچرخه دارای دو چرخ، قاب مثلثی، زین، فرمان و پدال؛ سوار دارای سر، تنه، دو دست و دو پای کامل باشد. فقط کد خام JavaScript Canvas را برگردان؛ اولین دو دستور ctx.fillStyle=\"#87b9df\"; و ctx.fillRect(0,0,width,height); باشند. در پایان drawScene() را فراخوانی کن."
+:"درخواست صحنه: "+request+". فقط یک برنامه ساده اما کامل Canvas بساز که موضوع اصلی و عناصر ضروری درخواست را در اولین فریم نشان دهد. اولین دو دستور ctx.fillStyle=\"#87b9df\"; و ctx.fillRect(0,0,width,height); باشند. سپس function drawScene() را تعریف کن، اجزای اصلی را با ctx رسم کن و در انتها drawScene() را فراخوانی کن.",
+"مقادیر مجاز فقط ctx,time,width,height,Math و متدهای مجاز Canvas هستند. تابع نام‌دار غیر بازگشتی، const/let، آرایه و حلقه for با حد ثابت حداکثر ۴۰ مجاز؛ دسترسی مرورگر، شبکه، ذخیره‌سازی، while، new، eval و تابع پیکانی ممنوع.",
+"خروجی باید JavaScript خام باشد و با ctx.fillStyle شروع شود. هیچ Markdown، JSON، توضیح یا متن فارسی خارج از رشته‌های کد ننویس."
 ].join("\n");
 };
 let repairMessage=makeRepairMessage(previousCode);
