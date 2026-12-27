@@ -281,7 +281,7 @@ test('Canvas loop validation ignores the word for inside string literals and com
  const end=source.indexOf('let activeNaviSandbox=null;',start);
  const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
  const base="ctx.fillStyle='#cc0000';ctx.beginPath();ctx.moveTo(10,10);ctx.lineTo(200,20);ctx.lineTo(100,120);ctx.closePath();ctx.fill();ctx.fillRect(20,20,30,40);";
- const wrapped=base+'const label="for(let i=0;i<99;i++){bad()}"; // for(let i=0;i<99;i++) is documentation only\n';
+ const wrapped=base+'const label="for(let i=0;i<99;i++){bad()}"; // for(let i=0;i<99;i++) is documentation only';
  assert.equal(validate(wrapped),wrapped);
 });
 test('Canvas response extraction unwraps nested service JSON envelopes',()=>{
