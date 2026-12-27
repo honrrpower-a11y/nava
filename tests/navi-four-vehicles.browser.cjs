@@ -8,6 +8,7 @@ const root=path.resolve(__dirname,'..');
 const files=new Set([
  'experiments/navi-four-vehicles.html',
  'navi-character-stage.js',
+ 'experiments/vehicles-src/vehicle-rig-engine.js',
  ...['part0.txt','part1.txt','part2.txt','part3.txt','part4.txt'].map(n=>'experiments/vehicles-src/'+n)
 ]);
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
