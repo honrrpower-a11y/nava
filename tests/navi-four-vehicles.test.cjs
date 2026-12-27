@@ -275,3 +275,33 @@ test('NAVI repair flow retries lexer and rendering failures up to three times wi
  assert.ok(source.includes('هیچ نویسه بک‌اسلش'));
  assert.ok(source.includes('source.slice(Math.max(0,i-36)'));
 });
+
+test('Canvas loop validation ignores the word for inside string literals and comments',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
+ const base="ctx.fillStyle='#cc0000';ctx.beginPath();ctx.moveTo(10,10);ctx.lineTo(200,20);ctx.lineTo(100,120);ctx.closePath();ctx.fill();ctx.fillRect(20,20,30,40);";
+ const wrapped=base+'const label="for(let i=0;i<99;i++){bad()}"; // for(let i=0;i<99;i++) is documentation only\n';
+ assert.equal(validate(wrapped),wrapped);
+});
+test('Canvas response extraction unwraps nested service JSON envelopes',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const extract=new Function(source.slice(start,end)+';return extractNaviCanvasCode;')();
+ const code="ctx.fillStyle='#123456';ctx.fillRect(0,0,width,height);ctx.beginPath();ctx.moveTo(1,1);ctx.lineTo(20,1);ctx.lineTo(20,20);ctx.closePath();ctx.fill();";
+ const wrapped=JSON.stringify({choices:[{message:{content:JSON.stringify({output:{text:code}})}}]});
+ assert.equal(extract(wrapped),code);
+});
+test('Canvas tokenizer rejects multiline and unterminated strings with actionable diagnostics',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const tokenize=new Function(source.slice(start,end)+';return tokenizeNaviCanvasCode;')();
+ assert.throws(()=>tokenize('const label="unfinished'),/رشته متنی کد بسته نشده است.*موقعیت/);
+ assert.throws(()=>tokenize('const label="first\nsecond";'),/رشته متنی کد نباید از خط عبور کند/);
+});
+test('NAVI prompt enforces natural sky colors and first-frame scene completeness',()=>{
+ assert.ok(source.includes('قانون قطعی آسمان'));
+ assert.ok(source.includes('برای آسمان از قرمز، صورتی، ارغوانی یا نارنجی استفاده نکن'));
+ assert.ok(source.includes('تمام اشیا، شخصیت‌ها و کنش‌های صریح درخواست باید در اولین فریم حاضر'));
+ assert.ok(source.includes('repairSpecificity'));
+});
