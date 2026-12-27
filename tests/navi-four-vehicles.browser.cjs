@@ -54,6 +54,7 @@ async function main(){
   `});
   await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/experiments/navi-four-vehicles.html'});
   await waitFor(()=>evaluate('document.readyState==="complete" && !!document.querySelector("#scene") && !!document.querySelector("#designWithNaviBtn")'));
+  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
   const riderPixels=await evaluate(`(()=>{const data=document.querySelector('#scene').getContext('2d').getImageData(225,385,145,175).data;let blue=0,skin=0;for(let i=0;i<data.length;i+=4){if(data[i]<90&&data[i+1]>55&&data[i+1]<150&&data[i+2]>170)blue++;if(data[i]>190&&data[i+1]>135&&data[i+1]<225&&data[i+2]>105&&data[i+2]<205)skin++;}return {blue,skin};})()`);
   assert.ok(riderPixels.blue>250,'the default bicycle panel must visibly render the rider torso and articulated arms');
   assert.ok(riderPixels.skin>20,'the bicycle rider face/skin must be visible, not hidden behind the bicycle frame');
