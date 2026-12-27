@@ -15,7 +15,8 @@ test('assembled vehicle lab scripts parse',()=>{
 });
 test('manual vehicle fallback keeps the car driver visible and motorcycle front geometry complete',()=>{
  assert.ok(source.includes('if(state.driverVisible!==false)'),'car fallback driver must render even when NAVI character actors are present');
- assert.ok(source.includes('NavaVehicleRigEngine.drawVehicle')&&source.includes('motionOffset(t)'),'vehicle and rider must share the same parent motion transform');
+ assert.ok(source.includes('NavaVehicleRigEngine.drawVehicle'),'the deterministic vehicle rig remains available for standalone/manual fallback rendering');
+ assert.ok(!source.includes('const offset=window.NavaVehicleRigEngine.motionOffset(t)'),'NAVI-authored vehicle geometry must not be overdrawn by a second local vehicle silhouette');
  assert.ok(source.includes('state.naviRigs')&&source.includes('for(const rig of state.naviRigs)'),'the renderer must iterate canonical rider-vehicle pairs, never independent lists');
  assert.ok(source.includes('new Set(riderIds).size!==riderIds.length'),'a rider id must appear exactly once in the rendered rig list');
  assert.ok(source.includes('clip.y-20')&&source.includes('clip.h+34'),"the deterministic car driver clip must retain the full head and torso inside the cabin");
@@ -33,8 +34,9 @@ test('NAVI recognizes vehicle requests and validates entity rendering separately
  assert.ok(validationStart>=0&&validationEnd>validationStart);
  const validate=new Function(source.slice(validationStart,validationEnd)+';return validateNaviVehicleSceneCode;')();
  const valid='function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawScene(){drawEnvironment();}drawScene();';
- assert.equal(validate(valid,['bicycle']),valid,'vehicle geometry is owned by the deterministic local rig');
- assert.throws(()=>validate('function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawBicycle(){ctx.arc(10,10,5,0,Math.PI*2);}function drawScene(){drawEnvironment();drawBicycle();}drawScene();',['bicycle']),/ریگ محلی/);
+ assert.equal(validate(valid,['bicycle']),valid,'the generic Canvas entry points remain valid without a semantic entity contract');
+ const naviVehicle='function drawEnvironment(){ctx.fillRect(0,0,width,height);}function drawEntity_bicycle_1(){ctx.beginPath();ctx.arc(100,400,30,0,Math.PI*2);ctx.stroke();}function drawScene(){drawEnvironment();drawEntity_bicycle_1();}drawScene();';
+ assert.equal(validate(naviVehicle,['bicycle']),naviVehicle,'NAVI is allowed to author complete vehicle geometry in Canvas');
  assert.throws(()=>validate('function drawScene(){ctx.fillRect(0,0,width,height);}drawScene();',['bicycle']),/drawEnvironment/);
  assert.throws(()=>validate(valid+'function drawCyclist(){ctx.fillRect(1,1,2,2);}', ['bicycle']),/شخصیت نباید/);
  assert.ok(source.includes('validateNaviVehicleSceneCode(code,types,plan)'),'each scene must be checked against its semantic plan');
