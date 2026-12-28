@@ -612,18 +612,25 @@
   function draw(t,dt,compositionScale=1){
    const factor=Number.isFinite(compositionScale)?Math.max(.35,Math.min(1.25,compositionScale)):1;
    const drawX=new Map(),drawY=new Map();
-   // Keep independent characters from occupying the same screen space.
-   // This is a render-only adjustment; authored actor coordinates stay intact.
-   const independent=actors.filter(actor=>!Number.isInteger(actor.mountId)).map(actor=>({id:actor.id,x:actor.x})).sort((a,b)=>a.x-b.x);
-   const minActorGap=118,edge=76;
-   for(let i=1;i<independent.length;i++)independent[i].x=Math.max(independent[i].x,independent[i-1].x+minActorGap);
+   // Separate independent actors by object identity (not generated IDs) so
+   // repeated/malformed IDs can never collapse two render positions into one.
+   // The wider clearance accounts for the full articulated silhouette.
+   const independent=actors.filter(actor=>!Number.isInteger(actor.mountId)).map(actor=>({actor,x:actor.x})).sort((a,b)=>a.x-b.x||a.actor.y-b.actor.y);
+   const minActorGap=190,edge=100;
    if(independent.length){
+    const center=independent.reduce((sum,item)=>sum+item.x,0)/independent.length;
+    const span=(independent.length-1)*minActorGap;
+    const start=Math.max(edge,Math.min(W-edge-span,center-span/2));
+    independent.forEach((item,index)=>{
+     const preferred=item.x;
+     item.x=Math.max(start+index*minActorGap,preferred);
+    });
     const overflow=independent[independent.length-1].x-(W-edge);
     if(overflow>0)for(const item of independent)item.x-=overflow;
     for(let i=independent.length-2;i>=0;i--)independent[i].x=Math.min(independent[i].x,independent[i+1].x-minActorGap);
     const underflow=edge-independent[0].x;
     if(underflow>0)for(const item of independent)item.x+=underflow;
-    for(const item of independent)drawX.set(item.id,item.x);
+    for(const item of independent)drawX.set(item.actor,item.x);
    }
    // Mounts and vehicles are painted first; their linked riders are always painted on top.
    const ordered=[...actors].sort((left,right)=>{
@@ -638,10 +645,10 @@
     const moving=a.pose==='walk'||a.pose==='run'||a.pose==='push',rate=(a.pose==='run'?8.5:4.2)*(a.speed||1);
     const travel=moving?Math.sin(t*(a.pose==='run'?1.5:.85)+a.phase)*(a.pose==='run'?30:18):0;
     if(mount){
-     a.x=(drawX.get(mount.id)??mount.x)+(Number(source.mountOffsetX)||0);
-     a.y=(drawY.get(mount.id)??mount.y)-(Number(source.mountSeatOffset)||(source.vehicleType==='horse'?72:28));
+     a.x=(drawX.get(mount)??mount.x)+(Number(source.mountOffsetX)||0);
+     a.y=(drawY.get(mount)??mount.y)-(Number(source.mountSeatOffset)||(source.vehicleType==='horse'?72:28));
      a.mountPhase=mount.phase||0;
-    }else a.x=(drawX.get(source.id)??source.x)+(moving?travel:0);
+    }else a.x=(drawX.get(source)??source.x)+(moving?travel:0);
     // armTargets are absolute stage coordinates. Scale them around the rider's
     // body anchor with the same factor as the body, then follow any mount offset.
     if(source.armTargets&&source.kind!=='animal'){
@@ -663,7 +670,7 @@
      drawNaviDesignFinish(ctx,a,t);
      if(hasBubble)drawSpeechBubble(ctx,a);
     }
-    drawX.set(source.id,a.x);drawY.set(source.id,a.y);
+    drawX.set(source,a.x);drawY.set(source,a.y);
    }
   }
   // Return detached state for UI/story consumers; rendering continues to use the internal actor array.
