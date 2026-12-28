@@ -194,13 +194,13 @@
    const gaitBlend=transitionLinear<1?(wasMoving+(Number(moving)-Number(wasMoving))*transitionEase):(moving?1:0);
    const gaitActive=gaitBlend>.001;
    const ridePhase=Number.isFinite(a.mountPhase)?a.mountPhase:t*(a.vehicleType==='horse'?4.2:7)*(a.speed||1)+a.phase;
-   const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide&&!storyRideRig?Math.sin(ridePhase*(a.vehicleType==='horse'?2:1))*((a.vehicleType==='horse'?3.2:1.6)*(a.motionIntensity||1)):(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:(storyRideRig?0:Math.sin(t*2.5)*1.5)));
+   const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide&&!storyRideRig?Math.sin(ridePhase*(a.vehicleType==='horse'?2:1))*((a.vehicleType==='horse'?3.2:1.6)*(a.motionIntensity||1)):(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:0));
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
    const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
    // Shift the center of mass over the supporting foot during locomotion.
    // Standing characters get only a restrained breathing-level balance sway.
-   const balanceShift=vehicleRide||seated?0:(gaitActive?Math.sin(phase)*3.2*w*gaitBlend:(a.pose==='stand'?Math.sin(t*1.7+a.phase)*1.15*w:0));
+   const balanceShift=vehicleRide||seated?0:(gaitActive?Math.sin(phase)*3.2*w*gaitBlend:0);
    const supportCompression=gaitActive?Math.max(0,Math.sin(phase+Math.PI/2))*1.8*h*gaitBlend:0;
    // The chest subtly counter-rotates against the pelvis while the head stays
    // comparatively level; this links the arm swing to the whole-body gait.
@@ -612,6 +612,19 @@
   function draw(t,dt,compositionScale=1){
    const factor=Number.isFinite(compositionScale)?Math.max(.35,Math.min(1.25,compositionScale)):1;
    const drawX=new Map(),drawY=new Map();
+   // Keep independent characters from occupying the same screen space.
+   // This is a render-only adjustment; authored actor coordinates stay intact.
+   const independent=actors.filter(actor=>!Number.isInteger(actor.mountId)).map(actor=>({id:actor.id,x:actor.x})).sort((a,b)=>a.x-b.x);
+   const minActorGap=118,edge=76;
+   for(let i=1;i<independent.length;i++)independent[i].x=Math.max(independent[i].x,independent[i-1].x+minActorGap);
+   if(independent.length){
+    const overflow=independent[independent.length-1].x-(W-edge);
+    if(overflow>0)for(const item of independent)item.x-=overflow;
+    for(let i=independent.length-2;i>=0;i--)independent[i].x=Math.min(independent[i].x,independent[i+1].x-minActorGap);
+    const underflow=edge-independent[0].x;
+    if(underflow>0)for(const item of independent)item.x+=underflow;
+    for(const item of independent)drawX.set(item.id,item.x);
+   }
    // Mounts and vehicles are painted first; their linked riders are always painted on top.
    const ordered=[...actors].sort((left,right)=>{
     const leftMounted=left.kind!=='animal'&&Number.isInteger(left.mountId)?1:0;
@@ -628,7 +641,7 @@
      a.x=(drawX.get(mount.id)??mount.x)+(Number(source.mountOffsetX)||0);
      a.y=(drawY.get(mount.id)??mount.y)-(Number(source.mountSeatOffset)||(source.vehicleType==='horse'?72:28));
      a.mountPhase=mount.phase||0;
-    }else if(moving)a.x=source.x+travel;
+    }else a.x=(drawX.get(source.id)??source.x)+(moving?travel:0);
     // armTargets are absolute stage coordinates. Scale them around the rider's
     // body anchor with the same factor as the body, then follow any mount offset.
     if(source.armTargets&&source.kind!=='animal'){
@@ -641,8 +654,8 @@
      }
     }
     if(a.kind==='animal'){
-     source.phase=(Number(source.phase)||0)+dt*(a.speed||0)*6;
-     a.phase=source.phase;
+     if(['walk','run','jump'].includes(a.pose))source.phase=(Number(source.phase)||0)+dt*(a.speed||0)*6;
+     a.phase=Number(source.phase)||0;
      drawAnimal(a,t);
     }else{
      const hasBubble=!!(a.talking&&a.speechText);
