@@ -36,9 +36,9 @@ test('OpenBone auto-rig creates idle, walk and jump clips using native animation
  assert.equal(jumpRoot.args.property,'y');
 });
 test('generated rig uses OpenBone player animation controls and validates document before playback',()=>{
- assert.match(html,/player\.playAnimation\('idle',true\)/);
- assert.match(html,/player\.playAnimation\('walk',true\)/);
- assert.match(html,/player\.playAnimation\('jump',false\)/);
- assert.match(html,/core\.validate\(store\.doc\)/);
+ assert.ok(html.includes("player.playAnimation('idle',true)"));
+ assert.ok(html.includes("player.playAnimation(walking?'walk':'idle',true)"));
+ assert.ok(html.includes("player.playAnimation('jump',false)"));
+ assert.ok(html.includes('core.validate(store.doc)'));
  assert.ok(html.includes('generatedAnimationsReady=true'));
 });
