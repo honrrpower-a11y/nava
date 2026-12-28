@@ -44,6 +44,46 @@ function sample(){
   };
 }
 
+
+function mechanicRepairScenario(){
+  const p=sample();
+  p.title='مکانیک و تعمیر خودرو';p.premise='مکانیک با ابزار مناسب عیب خودرو را بررسی و تعمیر می‌کند.';
+  p.environment={base:'workshop',boardVisible:false,assets:[
+    {id:'car-1',type:'car',x:250,y:330,w:360,h:170},
+    {id:'toolbox-1',type:'toolbox',x:120,y:405,w:90,h:75},
+    {id:'wrench-1',type:'wrench',x:430,y:390,w:28,h:70}
+  ]};
+  p.cast=[{id:'mechanic-1',type:'mechanic',label:'مکانیک',role:'تعمیرکار',x:490,y:510,profile:'left',gender:'male',hairStyle:'short',hat:true,shirtColor:'#ea580c',pantsColor:'#263449'}];
+  p.scenes=[1,2,3].map(n=>({id:'repair-'+n,title:['بررسی خودرو','تعمیر قطعه','آزمایش خودرو'][n-1],purpose:['تشخیص مشکل','رفع ایراد','اطمینان از تعمیر'][n-1],duration:4,dialogue:['ابتدا خودرو را بررسی می‌کنم.','قطعه معیوب را تعمیر می‌کنم.','حالا عملکرد خودرو را می‌آزمایم.'][n-1],speaker:0,timeOfDay:n===3?'sunset':'day',travelMotion:false,actors:[{index:0,pose:n===3?'walk':'stand',mood:'focused',interactionAssetId:n===3?'car-1':'wrench-1'}],assetChanges:[]}));
+  return p;
+}
+
+test('real-world car-repair scenario keeps the mechanic, car and tools as distinct grounded assets',()=>{
+  const d=loadDirector(),p=mechanicRepairScenario(),valid=d.validatePlan(p);
+  assert.equal(valid.environment.base,'workshop');
+  assert.deepEqual(valid.environment.assets.map(a=>a.type),['car','toolbox','wrench']);
+  assert.equal(valid.cast[0].type,'mechanic');
+  assert.ok(valid.scenes.every(scene=>scene.actors.length===1&&!scene.travelMotion));
+  const art=d.renderArtwork(valid.environment,valid.scenes[0]);
+  assert.match(art.background,/^data:image\\/png/);
+  assert.match(art.foreground,/^data:image\\/png/);
+  const mechanic={x:valid.cast[0].x,y:valid.cast[0].y};
+  const contact=d.contactTargets(mechanic,{pose:'stand'},valid.environment.assets.find(a=>a.id==='wrench-1'));
+  assert.ok(contact.left.x>=0&&contact.right.x<=800);
+  assert.ok(mechanic.x>=60&&mechanic.x<=740);
+});
+
+test('cooking scenario preserves stove-pan-egg continuity and visible state progression',()=>{
+  const d=loadDirector(),p=sample(),valid=d.validatePlan(p);
+  assert.deepEqual(valid.environment.assets.map(a=>a.type),['stove','pan','egg']);
+  assert.ok(valid.scenes.every(scene=>scene.actors[0].interactionAssetId==='pan-1'));
+  assert.deepEqual(valid.scenes.map(scene=>scene.assetChanges.find(change=>change.id==='egg-1')?.state),['whole','cracked','cooked']);
+  assert.ok(valid.scenes.every(scene=>scene.travelMotion===false));
+  const art=d.renderArtwork(valid.environment,valid.scenes[2]);
+  assert.match(art.background,/^data:image\\/png/);
+  assert.equal(art.foreground,null);
+});
+
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
   assert.ok(html.includes('<script src="navi-character-story-director.js?v=24"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
