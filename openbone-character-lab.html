@@ -100,7 +100,7 @@ h1{font-size:clamp(22px,3vw,30px);margin:7px 0}.lead{color:#b4c5dc;line-height:1
 const $=id=>document.getElementById(id);
 const RAW='https://raw.githubusercontent.com/UXCentury/open-bone/main/examples/';
 const WALKER=RAW+'walker.obone';
-let PlayerClass=null,core=null,player=null,walking=false,generatedDoc=null,generatedBlobUrl=null,selectedParts=[],rigReady=false,humanParser=null,parserLoading=null;
+let PlayerClass=null,core=null,player=null,walking=false,generatedDoc=null,generatedBlobUrl=null,selectedParts=[],rigReady=false,generatedAnimationsReady=false,humanParser=null,parserLoading=null;
 function status(message,kind=''){const el=$('status');el.textContent=message;el.className='status '+kind}
 function setEngine(text,ok=false){$('engineState').textContent=text;$('engineState').style.color=ok?'#a9f1d9':'#ffd18b'}
 function setSteps(active,done=[]){for(let i=1;i<=4;i++){const e=$('s'+i);e.className='step'+(done.includes(i)?' done':i===active?' active':'')}}
@@ -114,6 +114,7 @@ async function showPlayer(src,label,{stateMachine=null}={}){
  $('loadingText')?.remove();$('walkBtn').disabled=!stateMachine;$('jumpBtn').disabled=!stateMachine;$('idleBtn').disabled=!stateMachine;
  $('walkBtn').textContent='شروع راه‌رفتن نمونه';walking=false;
  if(stateMachine)player.setInput('walk',false);
+ if(generatedAnimationsReady){$('walkBtn').disabled=false;$('jumpBtn').disabled=false;$('idleBtn').disabled=false;player.playAnimation('idle',true);}
  return player;
 }
 async function loadSample(){
@@ -308,6 +309,38 @@ $('partsFile').addEventListener('change',async e=>{
  showFiles(selectedParts,errors);const good=selectedParts.length>=3&&!errors.length;
  $('rigBtn').disabled=!good;status(good?'لایه‌ها آماده‌اند. حالا «ساخت ریگ خودکار» را اجرا کن.':'برای ادامه، خطاهای فهرست را اصلاح و فایل‌ها را دوباره انتخاب کن.',good?'':'warn');
 });
+function addGeneratedMotion(store,doc){
+ const bones=doc.skeleton?.bones||[];
+ const byName=pattern=>bones.filter(b=>b.name!=='root'&&pattern.test(String(b.name||'').toLowerCase()));
+ const root=bones.find(b=>b.name==='root');
+ const base=b=>Number.isFinite(b.rotation)?b.rotation:0;
+ const key=(time,value)=>({time,value,curve:'easeInOut'});
+ const clips=[];
+ const create=(name,duration)=>{store.apply('createAnimation',{name,duration});clips.push(name)};
+ const track=(name,bone,property,keys)=>store.apply('setKeys',{animation:name,target:'bone',id:bone.id,property,keys});
+ create('idle',2);
+ for(const b of byName(/torso|chest|body|spine/))track('idle',b,'rotation',[key(0,base(b)),key(1,base(b)+1.6),key(2,base(b))]);
+ for(const b of byName(/head|neck/))track('idle',b,'rotation',[key(0,base(b)),key(1,base(b)-1),key(2,base(b))]);
+ create('walk',1);
+ for(const b of byName(/thigh|upper.?leg/)){
+  const side=/left|_l|\bl\b/.test(b.name.toLowerCase())?-1:1,amplitude=22*side;
+  track('walk',b,'rotation',[key(0,base(b)-amplitude),key(.25,base(b)),key(.5,base(b)+amplitude),key(.75,base(b)),key(1,base(b)-amplitude)]);
+ }
+ for(const b of byName(/shin|calf|lower.?leg/)){
+  const side=/left|_l|\bl\b/.test(b.name.toLowerCase())?1:-1;
+  track('walk',b,'rotation',[key(0,base(b)),key(.25,base(b)+side*12),key(.5,base(b)),key(.75,base(b)-side*12),key(1,base(b))]);
+ }
+ for(const b of byName(/upper.?arm|forearm|arm/)){
+  const side=/left|_l|\bl\b/.test(b.name.toLowerCase())?1:-1;
+  track('walk',b,'rotation',[key(0,base(b)+side*12),key(.25,base(b)),key(.5,base(b)-side*12),key(.75,base(b)),key(1,base(b)+side*12)]);
+ }
+ for(const b of byName(/torso|chest|body|spine/))track('walk',b,'rotation',[key(0,base(b)-2),key(.5,base(b)+2),key(1,base(b)-2)]);
+ create('jump',.9);
+ if(root&&root.id)track('jump',root,'y',[key(0,Number(root.y)||0),key(.28,(Number(root.y)||0)+42),key(.62,(Number(root.y)||0)+42),key(.9,Number(root.y)||0)]);
+ for(const b of byName(/thigh|upper.?leg/))track('jump',b,'rotation',[key(0,base(b)),key(.28,base(b)-18),key(.62,base(b)-18),key(.9,base(b))]);
+ for(const b of byName(/shin|calf|lower.?leg/))track('jump',b,'rotation',[key(0,base(b)),key(.28,base(b)+28),key(.62,base(b)+28),key(.9,base(b))]);
+ return clips;
+}
 async function buildRig(){
  if(!selectedParts.length||!core)return;const btn=$('rigBtn');btn.disabled=true;btn.textContent='در حال ساخت اسکلت…';status('در حال ساخت سند OpenBone و اجرای AutoRig رسمی…');setSteps(2,[1]);
  try{
@@ -322,10 +355,13 @@ async function buildRig(){
   }
   const result=autoRig(store,{masks,ik:true,details:'share'});
   if(!result.bones||result.bones<2)throw new Error('AutoRig نتوانست استخوان کافی بسازد. نام‌گذاری یا هم‌پوشانی قطعات را بررسی کن.');
+  const motionClips=addGeneratedMotion(store,store.doc);
+  const validation=typeof core.validate==='function'?core.validate(store.doc):[];
+  if(validation.length)throw new Error('اعتبارسنجی سند OpenBone پس از ساخت حرکت ناموفق بود: '+validation.slice(0,4).map(x=>x.message||x.path||String(x)).join('؛ '));
   generatedDoc=store.doc;const json=serialize(generatedDoc,true);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);
-  await showPlayer(url,'شخصیت ساخته‌شده · '+selectedParts.length+' قطعه');generatedBlobUrl=url;rigReady=true;$('downloadBtn').disabled=false;
-  const lines=['نتیجه AutoRig رسمی OpenBone','استخوان‌های ساخته‌شده: '+result.bones,'لایه‌های منتقل‌شده به استخوان‌ها: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
-  $('rigReport').textContent=lines.join('\n');$('summary').textContent=lines.join('\n');setSteps(4,[1,2,3]);setEngine('ریگ ساخته و پیش‌نمایش شد',true);status('ریگ ساخته شد و فایل با runtime واقعی OpenBone نمایش داده شد. هنوز برای حرکت‌دادن باید انیمیشن تعریف شود.'); 
+  generatedAnimationsReady=true;await showPlayer(url,'شخصیت ساخته‌شده · '+selectedParts.length+' قطعه');generatedBlobUrl=url;rigReady=true;$('downloadBtn').disabled=false;
+  const lines=['نتیجه AutoRig رسمی OpenBone','حرکت‌های ساخته‌شده: '+motionClips.join('، '),'استخوان‌های ساخته‌شده: '+result.bones,'لایه‌های منتقل‌شده به استخوان‌ها: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
+  $('rigReport').textContent=lines.join('\n');$('summary').textContent=lines.join('\n');setSteps(4,[1,2,3]);setEngine('ریگ ساخته و پیش‌نمایش شد',true);status('ریگ و سه حرکت idle، walk و jump ساخته شدند؛ با دکمه‌های زیر پیش‌نمایش را کنترل کن.'); 
  }catch(err){rigReady=false;generatedDoc=null;$('downloadBtn').disabled=true;$('rigReport').textContent=err.message;status('ساخت ریگ ناموفق بود: '+err.message,'error');setSteps(2,[1])}
  finally{btn.disabled=!selectedParts.length;btn.textContent='ساخت ریگ خودکار'}
 }
@@ -333,9 +369,9 @@ $('rigBtn').addEventListener('click',buildRig);
 $('downloadBtn').addEventListener('click',()=>{
  if(!generatedDoc)return;const json=core.serialize(generatedDoc,true);const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nava-character-rig.obone';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);setSteps(4,[1,2,3,4]);status('فایل پروژه .obone آماده شد. آن را در OpenBone Editor باز کن تا مفاصل را بررسی و انیمیشن بسازی.');
 });
-$('walkBtn').addEventListener('click',()=>{if(!player?.setInput)return;walking=!walking;player.setInput('walk',walking);$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';status(walking?'ورودی walk در state machine نمونه فعال شد.':'ورودی walk غیرفعال شد.')});
-$('jumpBtn').addEventListener('click',()=>{if(!player?.fire)return;player.fire('jump');status('رویداد jump به state machine نمونه ارسال شد.')});
-$('idleBtn').addEventListener('click',()=>{if(!player?.setInput)return;walking=false;player.setInput('walk',false);$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('نمونه به حالت ایستاده برگشت.')});
+$('walkBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=!walking;player.setInput('walk',walking);$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';status(walking?'ورودی walk در state machine نمونه فعال شد.':'ورودی walk غیرفعال شد.');return}if(generatedAnimationsReady){walking=!walking;player.playAnimation(walking?'walk':'idle',true);$('walkBtn').textContent=walking?'توقف راه‌رفتن':'شروع راه‌رفتن';status(walking?'حرکت راه‌رفتن فعال شد.':'حرکت راه‌رفتن متوقف شد.')}});
+$('jumpBtn').addEventListener('click',()=>{if(!player)return;if(player.fire&&player.stateMachine){player.fire('jump');status('رویداد jump به state machine نمونه ارسال شد.');return}if(generatedAnimationsReady){player.playAnimation('jump',false);status('حرکت پرش اجرا شد.')}});
+$('idleBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=false;player.setInput('walk',false);$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=false;player.playAnimation('idle',true);$('walkBtn').textContent='شروع راه‌رفتن';status('شخصیت به حالت ایستاده برگشت.')}});
 $('reloadBtn').addEventListener('click',loadSample);
 try{
  const [playerMod,coreMod]=await Promise.all([import('https://esm.sh/@openbone/player@0.6.2?bundle'),import('https://esm.sh/@openbone/core@0.6.2?bundle')]);
