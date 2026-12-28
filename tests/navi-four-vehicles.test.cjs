@@ -295,6 +295,15 @@ test('Canvas function-body validation ignores brace characters inside string and
  drawLabel();`;
  assert.equal(validate(code),code);
 });
+test('Canvas validator permits the safe typeof operator while still blocking forbidden globals',()=>{
+ const start=source.indexOf('function extractNaviCanvasCode(reply){');
+ const end=source.indexOf('let activeNaviSandbox=null;',start);
+ const validate=new Function(source.slice(start,end)+';return validateNaviCanvasCode;')();
+ const code='function drawScene(){if(typeof time==="number"){ctx.fillStyle="#123456";ctx.fillRect(0,0,width,height);}else{ctx.fillRect(1,1,2,2);}}drawScene();';
+ assert.equal(validate(code),code,'typeof on an already-declared safe local must pass the restricted grammar');
+ assert.throws(()=>validate(code+'typeof window;'),/دسترسی یا دستور ناامن در کد NAVI شناسایی شد: window/);
+ assert.throws(()=>validate(code+'typeof missingValue;'),/شناسه تعریف‌نشده یا دسترسی سراسری در کد: missingValue/);
+});
 test('Canvas code validator rejects browser access, unbounded loops, recursion and unknown APIs',()=>{
  const start=source.indexOf('function extractNaviCanvasCode(reply){');
  const end=source.indexOf('let activeNaviSandbox=null;',start);
