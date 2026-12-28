@@ -73,6 +73,17 @@ test('real-world car-repair scenario keeps the mechanic, car and tools as distin
   assert.ok(mechanic.x>=60&&mechanic.x<=740);
 });
 
+test('SUV foreground uses a shaped lower door panel and keeps the driver cabin transparent',()=>{
+  assert.match(directorSource,/if\(t==='suv-car'\)\{[\s\S]*?quadraticCurveTo\(x\+w\*\.86,y\+h\*\.91/);
+  assert.match(directorSource,/rgba\(186,230,253,\.10\)/);
+  assert.match(directorSource,/line\(c,x\+w\*\.50,y\+h\*\.49,x\+w\*\.50,y\+h\*\.84/);
+  assert.match(directorSource,/const art=d\.renderArtwork\(\{base:'street',assets:\[\{id:'suv-1',type:'suv-car',x:180,y:250,w:420,h:220\}\]\},\{assetChanges:\[\]\}\);/);
+  const d=loadDirector(),art=d.renderArtwork({base:'street',assets:[{id:'suv-1',type:'suv-car',x:180,y:250,w:420,h:220}]},{assetChanges:[]});
+  assert.match(art.background,/^data:image\/png/);
+  assert.match(art.foreground,/^data:image\/png/);
+  assert.equal(art.hasForeground,true);
+});
+
 test('cooking scenario preserves stove-pan-egg continuity and visible state progression',()=>{
   const d=loadDirector(),p=sample(),valid=d.validatePlan(p);
   assert.deepEqual(valid.environment.assets.map(a=>a.type),['stove','pan','egg']);
