@@ -7,7 +7,7 @@ function loadMotionBuilder(){
  const start=html.indexOf('function addGeneratedMotion(store,doc,plan){');
  const end=html.indexOf('async function buildRig(){',start);
  assert.ok(start>=0&&end>start,'motion builder must exist before buildRig');
- return new Function('store','doc','plan',html.slice(start,end)+';return addGeneratedMotion(store,doc,plan);');
+ return new Function('store','doc','plan','selectedParts',html.slice(start,end)+';return addGeneratedMotion(store,doc,plan,selectedParts);');
 }
 function fakeStore(){const calls=[];return {calls,apply:(op,args)=>{calls.push({op,args});return {};}};}
 test('IK walk drives two independent ankle targets in opposite phases',()=>{
