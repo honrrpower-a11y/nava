@@ -128,7 +128,7 @@ function drawVehicleMotion(ctx,vehicles,time){
    ctx.save();ctx.translate(cx,cy);ctx.fillStyle='#101820';ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
    ctx.strokeStyle='#647887';ctx.lineWidth=Math.max(2,r*.10);ctx.stroke();
    ctx.fillStyle='#c8d4dc';ctx.beginPath();ctx.arc(0,0,r*.62,0,Math.PI*2);ctx.fill();
-   ctx.save();ctx.rotate(time*11);
+   ctx.save();ctx.rotate(v.moving===true?time*11*(finite(v.speed)?v.speed:1):0);
    ctx.strokeStyle='#33434e';ctx.lineWidth=Math.max(2,r*.13);ctx.lineCap='round';
    for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*r*.56,Math.sin(a)*r*.56);ctx.stroke();}
    ctx.restore();ctx.fillStyle='#1d272e';ctx.beginPath();ctx.arc(0,0,r*.15,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -358,7 +358,7 @@ function snapshotScene(plan,base,ids,scene){
  const deltas=scene.actors.map(item=>resolveActor(plan.cast[item.index],item,scene,plan,ids)),result=characterStage.applyScene({schema:'nava.character.scene.v1',actors:deltas});
  if(!result.ok||result.applied!==plan.cast.length)throw new Error('اعمال حرکت صحنه '+scene.title+' کامل نشد.');
  const art=renderArtwork(plan.environment,scene);
- return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,vehicleMotion:plan.environment.assets.filter(asset=>['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(asset.type)).map(({type,x,y,w,h})=>({type,x,y,w,h})),timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true||scene.actors.some(item=>item.pose==='drive'||item.pose==='ride'),vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:false,boardText:''}}};
+ return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,vehicleMotion:plan.environment.assets.filter(asset=>['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(asset.type)).map(({type,x,y,w,h,id})=>{const driver=scene.actors.find(actor=>actor.interactionAssetId===id&&(actor.pose==='drive'||actor.pose==='ride'));return {type,x,y,w,h,moving:scene.travelMotion===true&&!!driver,speed:driver&&finite(driver.speed)?driver.speed:1};}),timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:false,boardText:''}}};
 }
 async function generateFullStoryWithNavi(){
  const prompt=document.getElementById('storyPromptInput')?.value.trim()||'',status=document.getElementById('storySceneStatus'),button=document.getElementById('generateStoryWithNavi'),token=getNavaToken();
