@@ -56,7 +56,7 @@ function normalizeCastTypes(input){
  const known=new Set(TYPES);
  const cast=p.cast.map((person,index)=>{
   if(!person||typeof person!=='object')return person;
-  const raw=typeof person.type==='string'?person.type.trim().toLowerCase().replace(/[\\s-]+/g,'_'):'';
+  const raw=typeof person.type==='string'?person.type.trim().toLowerCase().replace(/[\s-]+/g,'_'):'';
   const alias=aliases[raw]||aliases[raw.replace(/_/g,'-')];
   const species=typeof person.species==='string'?person.species.trim().toLowerCase(): '';
   const type=known.has(raw)?raw:(known.has(species)?species:(alias||'human'));
