@@ -1802,9 +1802,9 @@
     if (!token || !Number.isFinite(expiry) || expiry <= Date.now()) return "";
     return token;
   }
-  async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='', codeOverride='') {
+  async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='', codeOverride='', maxDescriptionLength=1800) {
     const description=String(prompt||'').trim();
-    if(!description||description.length>12000)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۱۲٬۰۰۰ نویسه باشد.');
+    if(!description||description.length>maxDescriptionLength)throw new Error('شرح محیط اختصاصی از سقف مجاز طول بیشتر است.');
     if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
     const hasVehicleInteraction=actorLayout.some(actor=>actor.pose==='drive'||actor.pose==='ride');
     const hasBuiltInCar=actorLayout.some(actor=>actor.pose==='drive'&&actor.vehicleType==='car');
