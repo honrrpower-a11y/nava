@@ -412,7 +412,8 @@ async function buildRig(){
   }
   const result=autoRig(store,{masks,ik:true,details:'share'});
   if(!result.bones||result.bones<2)throw new Error('AutoRig نتوانست استخوان کافی بسازد. نام‌گذاری یا هم‌پوشانی قطعات را بررسی کن.');
-  const motionResult=addGeneratedMotion(store,store.doc,result.plan);\n  const motionClips=motionResult.clips;
+  const motionResult=addGeneratedMotion(store,store.doc,result.plan);
+  const motionClips=motionResult.clips;
   const validation=typeof core.validate==='function'?core.validate(store.doc):[];
   if(validation.length)throw new Error('اعتبارسنجی سند OpenBone پس از ساخت حرکت ناموفق بود: '+validation.slice(0,4).map(x=>x.message||x.path||String(x)).join('؛ '));
   generatedDoc=store.doc;const json=serialize(generatedDoc,true);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);
