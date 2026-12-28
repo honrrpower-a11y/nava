@@ -313,32 +313,36 @@ function addGeneratedMotion(store,doc){
  const bones=doc.skeleton?.bones||[];
  const byName=pattern=>bones.filter(b=>b.name!=='root'&&pattern.test(String(b.name||'').toLowerCase()));
  const root=bones.find(b=>b.name==='root');
+ const hip=byName(/hip|pelvis|waist/).sort((a,b)=>(b.length||0)-(a.length||0))[0]||null;
+ const torso=byName(/torso|chest|body|spine/)[0]||null;
  const base=b=>Number.isFinite(b.rotation)?b.rotation:0;
- const key=(time,value)=>({time,value,curve:'easeInOut'});
+ const curve=[0.42,0,0.58,1];
+ const key=(time,value)=>({time,value,curve});
  const clips=[];
  const create=(name,duration)=>{store.apply('createAnimation',{name,duration});clips.push(name)};
- const track=(name,bone,property,keys)=>store.apply('setKeys',{animation:name,target:'bone',id:bone.id,property,keys});
+ const track=(name,bone,property,keys)=>{if(bone?.id)store.apply('setKeys',{animation:name,target:'bone',id:bone.id,property,keys})};
+ const left=name=>/left|_l$|^l[-_]/.test(String(name).toLowerCase());
+ const legs=byName(/thigh|upper.?leg/),shins=byName(/shin|calf|lower.?leg/);
+ const arms=byName(/upper.?arm|forearm|lower.?arm/);
+ const feet=byName(/foot|feet|shoe|ankle/);
  create('idle',2);
- for(const b of byName(/torso|chest|body|spine/))track('idle',b,'rotation',[key(0,base(b)),key(1,base(b)+1.6),key(2,base(b))]);
+ if(hip)track('idle',hip,'y',[key(0,Number(hip.y)||0),key(1,(Number(hip.y)||0)-2),key(2,Number(hip.y)||0)]);
+ if(torso)track('idle',torso,'rotation',[key(0,base(torso)),key(1,base(torso)+1.5),key(2,base(torso))]);
  for(const b of byName(/head|neck/))track('idle',b,'rotation',[key(0,base(b)),key(1,base(b)-1),key(2,base(b))]);
  create('walk',1);
- for(const b of byName(/thigh|upper.?leg/)){
-  const side=/left|_l|\bl\b/.test(b.name.toLowerCase())?-1:1,amplitude=22*side;
-  track('walk',b,'rotation',[key(0,base(b)-amplitude),key(.25,base(b)),key(.5,base(b)+amplitude),key(.75,base(b)),key(1,base(b)-amplitude)]);
- }
- for(const b of byName(/shin|calf|lower.?leg/)){
-  const side=/left|_l|\bl\b/.test(b.name.toLowerCase())?1:-1;
-  track('walk',b,'rotation',[key(0,base(b)),key(.25,base(b)+side*12),key(.5,base(b)),key(.75,base(b)-side*12),key(1,base(b))]);
- }
- for(const b of byName(/upper.?arm|forearm|arm/)){
-  const side=/left|_l|\bl\b/.test(b.name.toLowerCase())?1:-1;
-  track('walk',b,'rotation',[key(0,base(b)+side*12),key(.25,base(b)),key(.5,base(b)-side*12),key(.75,base(b)),key(1,base(b)+side*12)]);
- }
- for(const b of byName(/torso|chest|body|spine/))track('walk',b,'rotation',[key(0,base(b)-2),key(.5,base(b)+2),key(1,base(b)-2)]);
- create('jump',.9);
- if(root&&root.id)track('jump',root,'y',[key(0,Number(root.y)||0),key(.28,(Number(root.y)||0)+42),key(.62,(Number(root.y)||0)+42),key(.9,Number(root.y)||0)]);
- for(const b of byName(/thigh|upper.?leg/))track('jump',b,'rotation',[key(0,base(b)),key(.28,base(b)-18),key(.62,base(b)-18),key(.9,base(b))]);
- for(const b of byName(/shin|calf|lower.?leg/))track('jump',b,'rotation',[key(0,base(b)),key(.28,base(b)+28),key(.62,base(b)+28),key(.9,base(b))]);
+ if(hip)track('walk',hip,'y',[key(0,(Number(hip.y)||0)),key(.25,(Number(hip.y)||0)+5),key(.5,(Number(hip.y)||0)),key(.75,(Number(hip.y)||0)+5),key(1,(Number(hip.y)||0))]);
+ for(const b of legs){const s=left(b.name)?-1:1,a=24*s;track('walk',b,'rotation',[key(0,base(b)-a),key(.25,base(b)),key(.5,base(b)+a),key(.75,base(b)),key(1,base(b)-a)])}
+ for(const b of shins){const s=left(b.name)?1:-1;track('walk',b,'rotation',[key(0,base(b)),key(.2,base(b)+s*22),key(.5,base(b)),key(.7,base(b)-s*22),key(1,base(b))])}
+ for(const b of arms){const s=left(b.name)?1:-1,a=arms.length>2?14:20;track('walk',b,'rotation',[key(0,base(b)+s*a),key(.25,base(b)),key(.5,base(b)-s*a),key(.75,base(b)),key(1,base(b)+s*a)])}
+ for(const b of feet){const s=left(b.name)?-1:1,y=Number(b.y)||0,x=Number(b.x)||0;track('walk',b,'y',[key(0,y),key(.25,y+7),key(.5,y),key(.75,y+7),key(1,y)]);track('walk',b,'x',[key(0,x-s*12),key(.5,x+s*12),key(1,x-s*12)])}
+ if(torso)track('walk',torso,'rotation',[key(0,base(torso)-2),key(.5,base(torso)+2),key(1,base(torso)-2)]);
+ create('jump',1.1);
+ const liftBone=hip||torso;
+ if(liftBone){const y=Number(liftBone.y)||0;track('jump',liftBone,'y',[key(0,y),key(.14,y+8),key(.3,y+42),key(.58,y+42),key(.82,y+7),key(1.1,y)])}
+ if(torso)track('jump',torso,'rotation',[key(0,base(torso)),key(.14,base(torso)-7),key(.3,base(torso)+4),key(.7,base(torso)+2),key(.88,base(torso)-3),key(1.1,base(torso))]);
+ for(const b of legs)track('jump',b,'rotation',[key(0,base(b)),key(.14,base(b)+ (left(b.name)?-9:9)),key(.3,base(b)+(left(b.name)?-24:24)),key(.68,base(b)+(left(b.name)?-24:24)),key(.9,base(b)+4),key(1.1,base(b))]);
+ for(const b of shins)track('jump',b,'rotation',[key(0,base(b)),key(.14,base(b)+12),key(.3,base(b)+30),key(.68,base(b)+30),key(.9,base(b)+5),key(1.1,base(b))]);
+ for(const b of arms)track('jump',b,'rotation',[key(0,base(b)),key(.14,base(b)-12),key(.3,base(b)-32),key(.68,base(b)-32),key(.9,base(b)-8),key(1.1,base(b))]);
  return clips;
 }
 async function buildRig(){
