@@ -297,7 +297,13 @@
      footX=standFootX+(footX-standFootX)*blend;footY=standFootY+(footY-standFootY)*blend;
     }
     ctx.beginPath();ctx.moveTo(hx,hip);ctx.lineTo(kneeX,kneeY);ctx.lineTo(footX,footY);ctx.stroke();
-    ctx.fillStyle='#172033';rounded(footX-7,footY-3,19*w,9*w,4,'#172033');
+    // Heel-to-toe roll: the shoe pivots at the ankle through stance and
+    // lifts its toe during swing, rather than sliding as a rigid flat block.
+    const footRoll=gaitActive&&!seatGeometry?((inStance?(-.16+stancePhase*.34):(.22-swingPhase*.38))*gaitBlend):0;
+    ctx.save();ctx.translate(footX,footY);ctx.rotate(footRoll);
+    rounded(-7*w,-3*w,19*w,9*w,4,'#172033');
+    ctx.fillStyle='#64748b';ctx.fillRect(-5*w,4*w,15*w,1.5*w);
+    ctx.restore();
    }
    if(!profile&&a.hairStyle==='long')drawFrontLongHairBack(a,x,headY,head);
    // Torso, neck and medical accessory.
