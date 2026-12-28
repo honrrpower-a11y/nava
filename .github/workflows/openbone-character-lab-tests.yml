@@ -1,0 +1,22 @@
+name: OpenBone character lab tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'openbone-character-lab.html'
+      - 'tests/openbone-character-lab.test.cjs'
+      - '.github/workflows/openbone-character-lab-tests.yml'
+  pull_request:
+    paths:
+      - 'openbone-character-lab.html'
+      - 'tests/openbone-character-lab.test.cjs'
+      - '.github/workflows/openbone-character-lab-tests.yml'
+jobs:
+  openbone-lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/openbone-character-lab.test.cjs
