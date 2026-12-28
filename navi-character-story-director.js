@@ -42,8 +42,32 @@ function normalizeAssetLayers(input){
  });
  return {...p,environment:{...p.environment,assets}};
 }
+function normalizeCastTypes(input){
+ const p=unwrap(input);
+ if(!p||typeof p!=='object'||!Array.isArray(p.cast))return p;
+ const aliases={
+  man:'human',male:'human',adult_man:'human','adult-man':'human',person:'human',adult:'human',driver:'human',rider:'human',worker:'human',
+  woman:'woman',female:'woman',adult_woman:'woman','adult-woman':'woman',
+  boy:'child',girl:'child',kid:'child',teen:'child',teenager:'child',
+  senior:'older',elderly:'older',old_man:'older','old-man':'older',old_woman:'older','old-woman':'older',
+  cook:'chef',cooker:'chef',physician:'doctor',medic:'doctor',technician:'mechanic',
+  puppy:'dog',kitten:'cat',horse_rider:'human'
+ };
+ const known=new Set(TYPES);
+ const cast=p.cast.map((person,index)=>{
+  if(!person||typeof person!=='object')return person;
+  const raw=typeof person.type==='string'?person.type.trim().toLowerCase().replace(/[\\s-]+/g,'_'):'';
+  const alias=aliases[raw]||aliases[raw.replace(/_/g,'-')];
+  const species=typeof person.species==='string'?person.species.trim().toLowerCase(): '';
+  const type=known.has(raw)?raw:(known.has(species)?species:(alias||'human'));
+  const label=typeof person.label==='string'&&person.label.trim()?person.label.trim().slice(0,32):
+   (typeof person.role==='string'&&person.role.trim()?person.role.trim().slice(0,32):(type==='human'?'شخصیت '+(index+1):type));
+  return {...person,type,label};
+ });
+ return {...p,cast};
+}
 function validatePlan(input){
- const p=normalizeAssetLayers(input);
+ const p=normalizeAssetLayers(normalizeCastTypes(input));
  if(!p||typeof p!=='object'||Array.isArray(p)||p.schema!==SCHEMA)throw new Error('ساختار داستان NAVI با نسخه جدید سازگار نیست.');
  if(typeof p.title!=='string'||!p.title.trim()||p.title.length>90||typeof p.premise!=='string'||!p.premise.trim()||p.premise.length>600)throw new Error('عنوان یا خلاصه داستان ناقص است.');
  const env=p.environment;if(!env||typeof env!=='object'||!ENV.includes(env.base))throw new Error('محیط داستان معتبر نیست.');
@@ -365,5 +389,5 @@ async function generateFullStoryWithNavi(){
  }finally{button.disabled=false;}
 }
 root.generateFullStoryWithNavi=generateFullStoryWithNavi;
-root.NaviCharacterStoryDirector=Object.freeze({schema:SCHEMA,extractJson,normalizeAssetLayers,validatePlan,contactTargets,renderArtwork,drawVehicleMotion,buildRequest,resolveActor,assetTypes:Array.from(ASSETS)});
+root.NaviCharacterStoryDirector=Object.freeze({schema:SCHEMA,extractJson,normalizeAssetLayers,normalizeCastTypes,validatePlan,contactTargets,renderArtwork,drawVehicleMotion,buildRequest,resolveActor,assetTypes:Array.from(ASSETS)});
 })(window);
