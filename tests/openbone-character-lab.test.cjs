@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','openbone-character-lab.html'),'utf8');
 function loadMotionBuilder(){
- const start=html.indexOf('function addGeneratedMotion(store,doc,plan){');
+ const start=html.indexOf('function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]) {');
  const end=html.indexOf('async function buildRig(){',start);
  assert.ok(start>=0&&end>start,'motion builder must exist before buildRig');
  return new Function('store','doc','plan','selectedParts',html.slice(start,end)+';return addGeneratedMotion(store,doc,plan,selectedParts);');
@@ -78,5 +78,5 @@ test('generated rig validates before playback and keeps walk/jump controls',()=>
 test('buildRig passes the validated AutoRig plan to the motion builder',()=>{
  const build=html.slice(html.indexOf('async function buildRig(){'),html.indexOf("$('rigBtn').addEventListener",html.indexOf('async function buildRig(){')));
  assert.ok(build.includes('planAutoRig(store.doc,{masks,ik:true,details:\'share\'}'));
- assert.ok(build.includes('addGeneratedMotion(store,store.doc,plan)'));
+ assert.ok(build.includes('addGeneratedMotion(store,store.doc,plan,selectedParts)'));
 });
