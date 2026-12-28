@@ -333,7 +333,7 @@ function addGeneratedMotion(store,doc,plan){
  // infer left/right lower limbs from their alpha-mask centroids in source-image space.
  const legPartForSide=side=>parts.find(p=>p.label==='thigh'&&p.side===side);
  const sideCandidates=[];
- const sourceParts=Array.isArray(window.selectedParts)?window.selectedParts:[];
+ const sourceParts=Array.isArray(selectedParts)?selectedParts:[];
  const boundsFor=part=>{
   const alpha=part?.alpha,w=Number(part?.width)||0,h=Number(part?.height)||0;
   if(!alpha||!w||!h)return null;
