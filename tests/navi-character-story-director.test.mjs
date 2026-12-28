@@ -368,3 +368,9 @@ test('vehicle Canvas artwork prompt is accepted by the NAVI renderer with an exp
   assert.match(html,/function buildNaviVehicleArtworkPrompt\(plan,request\)/);
   assert.match(html,/window\.NavaCanvasCodeSandbox\.render\(code,scene\)/);
 });
+
+
+test('vehicle story renderer receives its scoped extended prompt ceiling',()=>{
+  assert.match(directorSource,/root\.renderNaviEnvironment\(artworkPrompt,token,\[\],prompt,'',12000\)/);
+  assert.match(html,/async function renderNaviEnvironment\(prompt, token, actorLayout=\[\], originalRequest='', codeOverride='', maxDescriptionLength=1800\)/);
+});
