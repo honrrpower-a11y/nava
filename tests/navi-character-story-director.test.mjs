@@ -77,7 +77,6 @@ test('SUV foreground uses a shaped lower door panel and keeps the driver cabin t
   assert.match(directorSource,/if\(t==='suv-car'\)\{[\s\S]*?quadraticCurveTo\(x\+w\*\.86,y\+h\*\.91/);
   assert.match(directorSource,/rgba\(186,230,253,\.10\)/);
   assert.match(directorSource,/line\(c,x\+w\*\.50,y\+h\*\.49,x\+w\*\.50,y\+h\*\.84/);
-  assert.match(directorSource,/const art=d\.renderArtwork\(\{base:'street',assets:\[\{id:'suv-1',type:'suv-car',x:180,y:250,w:420,h:220\}\]\},\{assetChanges:\[\]\}\);/);
   const d=loadDirector(),art=d.renderArtwork({base:'street',assets:[{id:'suv-1',type:'suv-car',x:180,y:250,w:420,h:220}]},{assetChanges:[]});
   assert.match(art.background,/^data:image\/png/);
   assert.match(art.foreground,/^data:image\/png/);
