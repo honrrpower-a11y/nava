@@ -392,6 +392,14 @@ test('Canvas tokenizer rejects multiline and unterminated strings with actionabl
  assert.throws(()=>tokenize('const label="unfinished'),/رشته متنی کد بسته نشده است.*موقعیت/);
  assert.throws(()=>tokenize('const label="first\nsecond";'),/رشته متنی کد نباید از خط عبور کند/);
 });
+test('NAVI vehicle prompt locks road orientation and prevents detached duplicate car wheels',()=>{
+ assert.ok(source.includes('محور طولی جاده دقیقاً افقی و موازی محور چرخ‌ها باشد'));
+ assert.ok(source.includes('سطح آسفالت در نیمه پایین قاب و زیر خودرو قرار بگیرد'));
+ assert.ok(source.includes('نقطه گریز را در افق بالای جاده قرار بده'));
+ assert.ok(source.includes('دقیقاً دو لاستیک قابل مشاهده رسم کن'));
+ assert.ok(source.includes('هیچ لاستیک سوم/چهارم، چرخ شناور، لاستیک جدا از بدنه'));
+ assert.ok(source.includes('چرخ‌ها را فقط یک‌بار رسم کن'));
+});
 test('NAVI plan-first prompt enforces natural sky colors and complete first-frame assets',()=>{
  assert.ok(source.includes('آسمان روز آبی طبیعی و شب سرمه‌ای باشد'));
  assert.ok(source.includes('آسمان روز آبی طبیعی و شب سرمه‌ای باشد'));
