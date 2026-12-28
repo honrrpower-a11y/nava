@@ -366,11 +366,10 @@ function addGeneratedMotion(store,doc,plan){
  const inward=Math.max(10,Math.min(34,h*.022));
  const jumpTuck=Math.max(24,Math.min(72,h*.052));
  const left=legs.find(l=>l.side==='left'),right=legs.find(l=>l.side==='right');
- const left=legs.find(l=>l.side==='left'),right=legs.find(l=>l.side==='right');
  const legKeys=(name,leg,frames)=>{
   if(leg.mode==='ik'){
    tracks(name,leg.target,'x',frames.map(([t,dx])=>key(t,leg.px+dx)));
-   tracks(name,leg.target,'y',frames.map(([t,dy])=>key(t,leg.py+dy)));
+   tracks(name,leg.target,'y',frames.map(([t,dx,dy])=>key(t,leg.py+dy)));
   }else if(leg.thigh){
    const sign=leg.side==='left'?1:-1,amp=19;
    tracks(name,leg.thigh,'rotation',[[0,-amp],[.125,-amp*.65],[.25,0],[.375,amp*.65],[.5,amp],[.625,amp*.65],[.75,0],[.875,-amp*.65],[1,-amp]].map(([t,v])=>key(t,base(leg.thigh)+sign*v)));
@@ -382,7 +381,7 @@ function addGeneratedMotion(store,doc,plan){
  if(root)tracks('idle',root,'y',[key(0,y0(root)),key(1,y0(root)+bounce*.35),key(2,y0(root))]);
  if(torso)tracks('idle',torso,'rotation',[key(0,base(torso)),key(1,base(torso)+.8),key(2,base(torso))]);
  if(head)tracks('idle',head,'rotation',[key(0,base(head)),key(1,base(head)-.6),key(2,base(head))]);
- // Walk: move IK ankle targets, not the foot artwork or thigh/shin bones. This lets the two-bone IK solve knees.
+ // Walk: move IK ankle targets when available; otherwise animate the recognised FK leg chain.
  make('walk');
  if(root)tracks('walk',root,'y',[[0,0],[.125,bounce],[.25,0],[.375,bounce],[.5,0],[.625,bounce],[.75,0],[.875,bounce],[1,0]].map(([t,v])=>key(t,y0(root)+v)));
  const leftWalk=[ [0,-stride,0],[.125,-stride*.45,lift],[.25,0,lift*.55],[.375,stride*.55,0],[.5,stride,0],[.625,stride*.45,lift],[.75,0,lift*.55],[.875,-stride*.55,0],[1,-stride,0] ];
