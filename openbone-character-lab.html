@@ -329,15 +329,26 @@ function addGeneratedMotion(store,doc,plan){
  const getPart=(label,side)=>parts.find(p=>p.label===label&&sideOf(p)===side);
  const getBone=name=>bones.find(b=>b.name===name)||null;
  const legs=[];
+ // IK is used when AutoRig successfully recognised a complete thigh→shin chain.
+ // When segmentation produces a single thigh/whole-leg layer, or the chain is not connected,
+ // animate the existing leg bones with FK instead of aborting the entire rig.
  for(const side of ['left','right']){
-  const thigh=getPart('thigh',side);
+  const thigh=parts.find(p=>p.label==='thigh'&&p.side===side);
   if(!thigh)continue;
   const ik=iks.find(c=>c.bones?.[0]===thigh.bone);
   const targetPlan=ik&&planBones.find(b=>b.name===ik.target&&b.ikTarget);
   const target=ik?getBone(ik.target):null;
-  if(target&&targetPlan)legs.push({side,target,px:targetPlan.x,py:targetPlan.y});
+  if(target&&targetPlan){
+   legs.push({side,mode:'ik',target,px:targetPlan.x,py:targetPlan.y});
+   continue;
+  }
+  const thighBone=getBone(thigh.bone);
+  if(!thighBone)continue;
+  const shin=parts.find(p=>p.label==='shin'&&p.side===side);
+  const shinBone=shin?getBone(shin.bone):null;
+  legs.push({side,mode:'fk',thigh:thighBone,shin:shinBone});
  }
- if(legs.length!==2)throw new Error('برای راه‌رفتن طبیعی، ریگ باید دو پای چپ و راست و دو هدف IK مستقل داشته باشد؛ تعداد هدف‌های معتبر: '+legs.length+'. نام‌گذاری thigh/shin و هم‌پوشانی لایه‌های پا را بررسی کن.');
+ if(legs.length!==2)throw new Error('AutoRig باید بتواند هر دو پای چپ و راست را از لایه‌های جداشده تشخیص دهد. پاهای شناسایی‌شده: '+legs.map(l=>l.side).join('، ')+'؛ نام لایه‌های پا یا جداسازی تصویر را بررسی کن.');
  const arms=[];
  for(const side of ['left','right']){
   const upperPart=getPart('upper_arm',side),forePart=getPart('forearm',side);
@@ -355,9 +366,16 @@ function addGeneratedMotion(store,doc,plan){
  const inward=Math.max(10,Math.min(34,h*.022));
  const jumpTuck=Math.max(24,Math.min(72,h*.052));
  const left=legs.find(l=>l.side==='left'),right=legs.find(l=>l.side==='right');
+ const left=legs.find(l=>l.side==='left'),right=legs.find(l=>l.side==='right');
  const legKeys=(name,leg,frames)=>{
-  tracks(name,leg.target,'x',frames.map(([t,dx])=>key(t,leg.px+dx)));
-  tracks(name,leg.target,'y',frames.map(([t,dy])=>key(t,leg.py+dy)));
+  if(leg.mode==='ik'){
+   tracks(name,leg.target,'x',frames.map(([t,dx])=>key(t,leg.px+dx)));
+   tracks(name,leg.target,'y',frames.map(([t,dy])=>key(t,leg.py+dy)));
+  }else if(leg.thigh){
+   const sign=leg.side==='left'?1:-1,amp=19;
+   tracks(name,leg.thigh,'rotation',[[0,-amp],[.125,-amp*.65],[.25,0],[.375,amp*.65],[.5,amp],[.625,amp*.65],[.75,0],[.875,-amp*.65],[1,-amp]].map(([t,v])=>key(t,base(leg.thigh)+sign*v)));
+   if(leg.shin)tracks(name,leg.shin,'rotation',[[0,5],[.125,17],[.25,11],[.375,-5],[.5,-5],[.625,-17],[.75,-11],[.875,5],[1,5]].map(([t,v])=>key(t,base(leg.shin)+sign*v)));
+  }
  };
  // Neutral pose: preserve the actual AutoRig setup pose; no guessed foot offsets.
  make('idle');
@@ -385,9 +403,15 @@ function addGeneratedMotion(store,doc,plan){
   key(.96,y0(root)-bounce*.5),key(1.08,y0(root)),key(1.25,y0(root))
  ]);
  for(const leg of legs){
-  const s=leg.side==='left'?-1:1;
-  tracks('jump',leg.target,'x',[key(0,leg.px),key(.12,leg.px-s*4),key(.24,leg.px-s*inward),key(.42,leg.px-s*inward),key(.62,leg.px-s*inward),key(.82,leg.px-s*inward*.45),key(.96,leg.px),key(1.25,leg.px)]);
-  tracks('jump',leg.target,'y',[key(0,leg.py),key(.12,leg.py+jumpTuck*.15),key(.24,leg.py+jumpTuck*.7),key(.42,leg.py+jumpTuck),key(.62,leg.py+jumpTuck),key(.82,leg.py+jumpTuck*.5),key(.96,leg.py),key(1.25,leg.py)]);
+  if(leg.mode==='ik'){
+   const s=leg.side==='left'?-1:1;
+   tracks('jump',leg.target,'x',[key(0,leg.px),key(.12,leg.px-s*4),key(.24,leg.px-s*inward),key(.42,leg.px-s*inward),key(.62,leg.px-s*inward),key(.82,leg.px-s*inward*.45),key(.96,leg.px),key(1.25,leg.px)]);
+   tracks('jump',leg.target,'y',[key(0,leg.py),key(.12,leg.py+jumpTuck*.15),key(.24,leg.py+jumpTuck*.7),key(.42,leg.py+jumpTuck),key(.62,leg.py+jumpTuck),key(.82,leg.py+jumpTuck*.5),key(.96,leg.py),key(1.25,leg.py)]);
+  }else if(leg.thigh){
+   const sign=leg.side==='left'?1:-1;
+   tracks('jump',leg.thigh,'rotation',[key(0,base(leg.thigh)),key(.12,base(leg.thigh)-sign*5),key(.24,base(leg.thigh)-sign*22),key(.42,base(leg.thigh)-sign*30),key(.62,base(leg.thigh)-sign*30),key(.82,base(leg.thigh)-sign*15),key(.96,base(leg.thigh)),key(1.25,base(leg.thigh))]);
+   if(leg.shin)tracks('jump',leg.shin,'rotation',[key(0,base(leg.shin)),key(.12,base(leg.shin)+sign*3),key(.24,base(leg.shin)+sign*14),key(.42,base(leg.shin)+sign*27),key(.62,base(leg.shin)+sign*27),key(.82,base(leg.shin)+sign*12),key(.96,base(leg.shin)),key(1.25,base(leg.shin))]);
+  }
  }
  for(const a of arms){
   const sign=a.side==='left'?1:-1;
@@ -396,7 +420,7 @@ function addGeneratedMotion(store,doc,plan){
  }
  if(torso)tracks('jump',torso,'rotation',[key(0,base(torso)),key(.12,base(torso)+3),key(.24,base(torso)-2),key(.42,base(torso)-4),key(.62,base(torso)-4),key(.82,base(torso)+2),key(.96,base(torso)+3),key(1.25,base(torso))]);
  if(head)tracks('jump',head,'rotation',[key(0,base(head)),key(.24,base(head)-2),key(.62,base(head)-2),key(.96,base(head)+1),key(1.25,base(head))]);
- return {clips:['idle','walk','jump'],ikTargets:legs.length,animatedArms:arms.length};
+ return {clips:['idle','walk','jump'],ikTargets:legs.filter(l=>l.mode==='ik').length,fkLegs:legs.filter(l=>l.mode==='fk').length,animatedArms:arms.length};
 }
 async function buildRig(){
  if(!selectedParts.length||!core)return;const btn=$('rigBtn');btn.disabled=true;btn.textContent='در حال ساخت اسکلت…';status('در حال ساخت سند OpenBone و اجرای AutoRig رسمی…');setSteps(2,[1]);
@@ -420,7 +444,7 @@ async function buildRig(){
   if(validation.length)throw new Error('اعتبارسنجی سند OpenBone پس از ساخت حرکت ناموفق بود: '+validation.slice(0,4).map(x=>x.message||x.path||String(x)).join('؛ '));
   generatedDoc=store.doc;const json=serialize(generatedDoc,true);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);
   generatedAnimationsReady=true;await showPlayer(url,'شخصیت ساخته‌شده · '+selectedParts.length+' قطعه');generatedBlobUrl=url;rigReady=true;$('downloadBtn').disabled=false;
-  const lines=['نتیجه AutoRig رسمی OpenBone','حرکت‌های ساخته‌شده: '+motionClips.join('، '),'استخوان‌های ساخته‌شده: '+result.bones,'هدف‌های پای متصل به IK در انیمیشن: '+motionResult.ikTargets,'جفت بازوهای متحرک: '+motionResult.animatedArms,'لایه‌های منتقل‌شده به استخوان‌ها: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
+  const lines=['نتیجه AutoRig رسمی OpenBone','حرکت‌های ساخته‌شده: '+motionClips.join('، '),'استخوان‌های ساخته‌شده: '+result.bones,'هدف‌های پای متصل به IK در انیمیشن: '+motionResult.ikTargets,'پاهای متحرک با FK در صورت نبود زنجیره IK: '+motionResult.fkLegs,'جفت بازوهای متحرک: '+motionResult.animatedArms,'لایه‌های منتقل‌شده به استخوان‌ها: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
   $('rigReport').textContent=lines.join('\n');$('summary').textContent=lines.join('\n');setSteps(4,[1,2,3]);setEngine('ریگ ساخته و پیش‌نمایش شد',true);status('ریگ و سه حرکت idle، walk و jump ساخته شدند. راه‌رفتن با هدف‌های IK مچ پا اجرا می‌شود و پرش کل بدن را جابه‌جا می‌کند.'); 
  }catch(err){rigReady=false;generatedDoc=null;$('downloadBtn').disabled=true;$('rigReport').textContent=err.message;status('ساخت ریگ ناموفق بود: '+err.message,'error');setSteps(2,[1])}
  finally{btn.disabled=!selectedParts.length;btn.textContent='ساخت ریگ خودکار'}
