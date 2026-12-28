@@ -1804,7 +1804,7 @@
   }
   async function renderNaviEnvironment(prompt, token, actorLayout=[], originalRequest='', codeOverride='') {
     const description=String(prompt||'').trim();
-    if(!description||description.length>1800)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۱۸۰۰ نویسه باشد.');
+    if(!description||description.length>12000)throw new Error('شرح محیط اختصاصی باید بین ۱ تا ۱۲٬۰۰۰ نویسه باشد.');
     if(!token)throw new Error('نشست ورود NAVA معتبر نیست.');
     const hasVehicleInteraction=actorLayout.some(actor=>actor.pose==='drive'||actor.pose==='ride');
     const hasBuiltInCar=actorLayout.some(actor=>actor.pose==='drive'&&actor.vehicleType==='car');
