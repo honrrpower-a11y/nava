@@ -353,11 +353,11 @@ function resolveActor(spec,item,scene,plan,ids){
  const storyFacing=storyVehicleRider||storyCarDriver?'right':(spec.profile||'right');
  return {id:ids[item.index],state:{...patch,x:actor.x,y:actor.y,targetX:actor.x,profile:storyFacing,facing:storyFacing}};
 }
-function snapshotScene(plan,base,ids,scene){
+function snapshotScene(plan,base,ids,scene,naviArtwork=null){
  if(!characterStage.restore(base))throw new Error('بازیابی شخصیت‌های پایه ناموفق بود.');
  const deltas=scene.actors.map(item=>resolveActor(plan.cast[item.index],item,scene,plan,ids)),result=characterStage.applyScene({schema:'nava.character.scene.v1',actors:deltas});
  if(!result.ok||result.applied!==plan.cast.length)throw new Error('اعمال حرکت صحنه '+scene.title+' کامل نشد.');
- const art=renderArtwork(plan.environment,scene);
+ const art=naviArtwork?{background:naviArtwork,foreground:null}:renderArtwork(plan.environment,scene);
  return {name:scene.title,duration:scene.duration,dialogue:scene.dialogue,purpose:scene.purpose,snapshot:{schema:'nava.character.story-scene.v1',stage:characterStage.snapshot(),environment:{scene:'custom',customBackground:art.background,customForeground:art.foreground,vehicleMotion:plan.environment.assets.filter(asset=>['car','suv-car','truck','bus','motorcycle','bicycle','scooter','tank','tractor','train'].includes(asset.type)).map(({type,x,y,w,h,id})=>{const driver=scene.actors.find(actor=>actor.interactionAssetId===id&&(actor.pose==='drive'||actor.pose==='ride'));return {type,x,y,w,h,moving:scene.travelMotion===true&&!!driver,speed:driver&&finite(driver.speed)?driver.speed:1};}),timeOfDay:scene.timeOfDay,travelMotion:scene.travelMotion===true,vehicleVisible:false,vehicleCount:1,vehicleSpecs:[],boardVisible:false,boardText:''}}};
 }
 async function generateFullStoryWithNavi(){
@@ -371,7 +371,18 @@ async function generateFullStoryWithNavi(){
   status.textContent='طرح داستان معتبر شد؛ در حال ساخت شخصیت‌ها و صحنه‌های تصویری...';
   characterStage.list().forEach(a=>characterStage.remove(a.id));const ids=[];
   plan.cast.forEach(spec=>{const id=characterStage.add(spec.type);ids.push(id);if(!characterStage.update(id,appearance(spec)))throw new Error('ساخت شخصیت '+spec.label+' ناموفق بود.');});
-  const base=characterStage.snapshot(),generated=plan.scenes.map(scene=>snapshotScene(plan,base,ids,scene));
+  const base=characterStage.snapshot();
+  let naviVehicleArtwork=null;
+  if(plan.environment.assets.some(asset=>['motorcycle','bicycle','scooter','car','suv-car','truck','bus','tank','tractor'].includes(asset.type))){
+   status.textContent='NAVI در حال طراحی اختصاصی وسیله و محیط با Canvas است...';
+   if(typeof root.buildNaviVehicleArtworkPrompt!=='function'||typeof root.renderNaviEnvironment!=='function')throw new Error('موتور طراحی Canvas اختصاصی NAVI در دسترس نیست.');
+   const artworkPrompt=root.buildNaviVehicleArtworkPrompt(plan,prompt);
+   const artwork=await root.renderNaviEnvironment(artworkPrompt,token,[],prompt);
+   if(!artwork?.scene||artwork.scene.width!==800||artwork.scene.height!==600)throw new Error('خروجی Canvas اختصاصی NAVI برای وسیله نقلیه معتبر نیست.');
+   naviVehicleArtwork=artwork.scene.toDataURL('image/png');
+   if(!naviVehicleArtwork.startsWith('data:image/png'))throw new Error('تصویر طراحی‌شده NAVI قابل ذخیره‌سازی نیست.');
+  }
+  const generated=plan.scenes.map(scene=>snapshotScene(plan,base,ids,scene,naviVehicleArtwork));
   if(!generated.length||!characterStage.restore(base))throw new Error('ساخت یا بازیابی صحنه‌های داستان کامل نشد.');
   state.vehicleVisible=false;state.vehicleCount=1;state.vehicleSpecs=[];state.scene='custom';state.sceneCanvas=null;state.sceneForegroundCanvas=null;
   const select=document.getElementById('scenePreset');if(select)select.value='custom';const hint=document.getElementById('scenePresetHint');if(hint)hint.textContent='محیط و اشیای داستان توسط کارگردان NAVI چیده شده‌اند.';
