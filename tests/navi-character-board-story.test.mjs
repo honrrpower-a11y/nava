@@ -457,3 +457,13 @@ test('missing vehicle relationship fields invoke a model-authored repair instead
   assert.ok(script.includes('مختصات نمونه، نقطه ثابت عمومی یا حدس ساختگی نساز'));
   assert.ok(script.includes('NAVI پس از یک دور ترمیم هنوز نقاط تماس را کامل نکرد'));
 });
+
+test('independent characters are separated visually and idle poses stay still',()=>{
+  assert.ok(stageSource.includes('const minActorGap=118'));
+  assert.ok(stageSource.includes('drawX.set(item.id,item.x)'));
+  assert.ok(stageSource.includes("a.x=(drawX.get(source.id)??source.x)+(moving?travel:0)"));
+  assert.ok(stageSource.includes("(storyRideRig?0:0)")==false);
+  assert.ok(stageSource.includes("a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:0"));
+  assert.ok(stageSource.includes("a.pose==='stand'?Math.sin(t*1.7+a.phase)")==false);
+  assert.ok(stageSource.includes("if(['walk','run','jump'].includes(a.pose))source.phase"));
+});
