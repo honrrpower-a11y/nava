@@ -357,14 +357,14 @@ test('vehicle stories request NAVI-authored Canvas artwork instead of relying on
   assert.match(html,/function buildNaviVehicleArtworkPrompt\(plan,request\)/);
   assert.match(html,/NAVI باید این صحنه را خودش با Canvas 2D طراحی کند/);
   assert.match(html,/برای هر موتورسیکلت یک طراحی صنعتی کامل و دقیق در نمای جانبی سه‌ربع بساز/);
-  assert.match(directorSource,/root\.renderNaviEnvironment\(artworkPrompt,token,\[\],prompt\)/);
+  assert.match(directorSource,/root\.renderNaviEnvironment\(artworkPrompt,token,\[\],prompt,'',12000\)/);
   assert.match(directorSource,/snapshotScene\(plan,base,ids,scene,naviVehicleArtwork\)/);
   assert.match(directorSource,/if\(!naviVehicleArtwork\.startsWith\('data:image\/png'\)\)/);
 });
 
 
-test('vehicle Canvas artwork prompt is accepted by the NAVI renderer without the old 1800-character ceiling',()=>{
-  assert.match(html,/description\.length>12000/);
+test('vehicle Canvas artwork prompt is accepted by the NAVI renderer with an explicit extended prompt ceiling',()=>{
+  assert.match(html,/description\.length>maxDescriptionLength/);
   assert.match(html,/function buildNaviVehicleArtworkPrompt\(plan,request\)/);
   assert.match(html,/window\.NavaCanvasCodeSandbox\.render\(code,scene\)/);
 });
