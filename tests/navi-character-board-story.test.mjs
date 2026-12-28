@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const html=readFileSync(new URL('../navi-character-board-lab.html',import.meta.url),'utf8');
 const stageSource=readFileSync(new URL('../navi-character-stage.js',import.meta.url),'utf8');
+const directorSource=readFileSync(new URL('../navi-character-story-director.js',import.meta.url),'utf8');
 const sandboxSource=readFileSync(new URL('../canvas-code-sandbox.js',import.meta.url),'utf8');
 const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
 const script=inline.at(-1);
@@ -461,8 +462,9 @@ test('missing vehicle relationship fields invoke a model-authored repair instead
 test('stationary vehicles and idle characters do not sway; moving vehicles rotate wheels',()=>{
   assert.ok(stageSource.includes("const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?"));
   assert.ok(stageSource.includes('phase:Number.isFinite(a.phase)?a.phase:0,time:active?t:0'));
-  assert.ok(stageSource.includes("v.moving===true?time*11"));
-  assert.ok(stageSource.includes('travelMotion:scene.travelMotion===true'));
+  assert.ok(directorSource.includes("v.moving===true?time*11"));
+  assert.ok(directorSource.includes('travelMotion:scene.travelMotion===true'));
+  assert.ok(directorSource.includes('moving:scene.travelMotion===true&&!!driver'));
 });
 
 test('independent characters are separated by render identity and full-body clearance',()=>{
