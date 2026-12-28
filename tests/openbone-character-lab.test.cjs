@@ -31,9 +31,13 @@ test('OpenBone auto-rig creates idle, walk and jump clips using native animation
  assert.ok(walkTracks.some(x=>x.args.id==='thigh-right-id'));
  assert.ok(walkTracks.some(x=>x.args.id==='upper-arm-left-id'));
  assert.ok(walkTracks.filter(x=>/thigh|shin|arm/.test(x.args.id)).every(x=>x.args.keys.length===5));
- const jumpRoot=calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='root-id');
- assert.ok(jumpRoot);
- assert.equal(jumpRoot.args.property,'y');
+ const jumpLift=calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='torso-id');
+ assert.ok(jumpLift,'jump should lift the body segment, not translate the entire root');
+ assert.equal(jumpLift.args.property,'y');
+ const walkTracks=calls.filter(x=>x.op==='setKeys'&&x.args.animation==='walk');
+ assert.ok(walkTracks.some(x=>x.args.id==='thigh-left-id'&&x.args.property==='rotation'));
+ assert.ok(walkTracks.some(x=>x.args.id==='shin-left-id'&&x.args.property==='rotation'));
+ assert.ok(walkTracks.every(x=>x.args.keys.every(k=>Array.isArray(k.curve))));
 });
 test('generated rig uses OpenBone player animation controls and validates document before playback',()=>{
  assert.ok(html.includes("player.playAnimation('idle',true)"));
