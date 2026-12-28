@@ -416,7 +416,7 @@ test('vehicle rider contact points stay proportional to the scaled body and hors
   const drawBlock=stageSource.slice(drawStart,drawEnd);
   assert.ok(drawBlock.includes('(point.x-source.x)*riderFactor'));
   assert.ok(drawBlock.includes('(point.y-source.y)*riderFactor'));
-  assert.ok(drawBlock.includes('(drawX.get(mount.id)??mount.x)+(Number(source.mountOffsetX)||0)'));
+  assert.ok(drawBlock.includes('(drawX.get(mount)??mount.x)+(Number(source.mountOffsetX)||0)'));
   assert.ok(drawBlock.includes("source.vehicleType==='horse'?72:28"));
   assert.ok(stageSource.includes("(a.vehicleType==='horse'?43:a.vehicleType==='car'?48:57)*h"));
   assert.ok(stageSource.includes("(a.vehicleType==='horse'?25:34)*h"));
