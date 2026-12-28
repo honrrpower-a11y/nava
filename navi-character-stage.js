@@ -194,7 +194,7 @@
    const gaitBlend=transitionLinear<1?(wasMoving+(Number(moving)-Number(wasMoving))*transitionEase):(moving?1:0);
    const gaitActive=gaitBlend>.001;
    const ridePhase=Number.isFinite(a.mountPhase)?a.mountPhase:t*(a.vehicleType==='horse'?4.2:7)*(a.speed||1)+a.phase;
-   const bob=moving?Math.abs(Math.sin(phase))*3.5:(vehicleRide&&!storyRideRig?Math.sin(ridePhase*(a.vehicleType==='horse'?2:1))*((a.vehicleType==='horse'?3.2:1.6)*(a.motionIntensity||1)):(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:0));
+   const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?Math.abs(Math.sin((t-a.actionStarted)*5))*18:0);
    const leg=57*h, torso=78*h, body=45*w, head=29*s*Math.min(1.12,Math.max(.88,Math.sqrt((a.height||1)*(a.weight||1))))*Math.max(.85,Math.min(1.15,Number(a.headScale)||1));
    const standingScooter=a.pose==='ride'&&a.vehicleType==='scooter';
    const seated=(a.pose==='sit'||a.pose==='ride'||a.pose==='drive')&&!standingScooter, groundSeat=seated&&a.seat==='ground';
@@ -603,7 +603,7 @@
   }
   function drawAnimal(a,t){
    if(typeof root.NavaAnimalFigureRenderer==='function'){
-    root.NavaAnimalFigureRenderer(ctx,{x:a.x,y:a.y,scale:a.scale||1,pose:a.pose==='jump'?'leap':a.pose,facing:a.facing||'right',species:a.species,bodyColor:a.bodyColor||a.fur,accentColor:a.accentColor,mood:a.mood,phase:a.phase||t*4,time:t});
+    const active=['walk','run','jump'].includes(a.pose);root.NavaAnimalFigureRenderer(ctx,{x:a.x,y:a.y,scale:a.scale||1,pose:a.pose==='jump'?'leap':a.pose,facing:a.facing||'right',species:a.species,bodyColor:a.bodyColor||a.fur,accentColor:a.accentColor,mood:a.mood,phase:Number.isFinite(a.phase)?a.phase:0,time:active?t:0});
    }
    ctx.font='bold 10px Tahoma';ctx.textAlign='center';ctx.fillStyle='rgba(15,23,42,.78)';
    rounded(a.x-31,(a.y||FLOOR)-103,62,17,6,'rgba(15,23,42,.78)');
