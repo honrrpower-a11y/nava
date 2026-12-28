@@ -166,13 +166,30 @@ function drawVehicle(c,a,front){const x=a.x,y=a.y,w=a.w,h=a.h,t=a.type;
   // Story-only foreground cockpit: keep the driver's head visible through lightly
   // tinted glass while the opaque door skin hides the lower torso/legs outside the car.
   const door=t==='suv-car'?'#256b91':t==='bus'?'#eab308':t==='truck'?'#c16b38':'#287c9e';
-  round(c,x+w*.08,y+h*.47,w*.84,h*.49,12,door,'#183a50');
-  round(c,x+w*.29,y+h*.17,w*.39,h*.27,7,'rgba(186,230,253,.16)','#dbeafe');
-  line(c,x+w*.29,y+h*.17,x+w*.25,y+h*.48,'#dbeafe',4);
-  line(c,x+w*.68,y+h*.17,x+w*.73,y+h*.48,'#dbeafe',4);
-  line(c,x+w*.50,y+h*.18,x+w*.50,y+h*.43,'rgba(219,234,254,.85)',3);
-  line(c,x+w*.12,y+h*.49,x+w*.88,y+h*.49,'#183a50',3);
-  round(c,x+w*.69,y+h*.57,w*.10,h*.035,3,'#dbeafe','#183a50');
+  if(t==='suv-car'){
+   // Transparent cabin stays above the driver; only the lower door skin occludes
+   // the seated body. A shaped rocker panel replaces the old opaque rectangle.
+   c.beginPath();c.moveTo(x+w*.10,y+h*.48);c.lineTo(x+w*.90,y+h*.48);
+   c.lineTo(x+w*.88,y+h*.78);c.quadraticCurveTo(x+w*.86,y+h*.91,x+w*.73,y+h*.92);
+   c.lineTo(x+w*.27,y+h*.92);c.quadraticCurveTo(x+w*.13,y+h*.90,x+w*.12,y+h*.78);c.closePath();
+   c.fillStyle=door;c.fill();c.strokeStyle='#183a50';c.lineWidth=4;c.stroke();
+   round(c,x+w*.29,y+h*.18,w*.39,h*.27,7,'rgba(186,230,253,.10)','#dbeafe');
+   line(c,x+w*.29,y+h*.18,x+w*.25,y+h*.47,'#dbeafe',4);
+   line(c,x+w*.68,y+h*.18,x+w*.73,y+h*.47,'#dbeafe',4);
+   line(c,x+w*.50,y+h*.19,x+w*.50,y+h*.43,'rgba(219,234,254,.85)',3);
+   line(c,x+w*.50,y+h*.49,x+w*.50,y+h*.84,'rgba(219,234,254,.48)',2);
+   line(c,x+w*.15,y+h*.68,x+w*.85,y+h*.68,'rgba(15,42,59,.55)',3);
+   round(c,x+w*.69,y+h*.57,w*.10,h*.035,3,'#dbeafe','#183a50');
+   round(c,x+w*.43,y+h*.84,w*.14,h*.025,3,'#94a3b8');
+  }else{
+   round(c,x+w*.08,y+h*.47,w*.84,h*.49,12,door,'#183a50');
+   round(c,x+w*.29,y+h*.17,w*.39,h*.27,7,'rgba(186,230,253,.16)','#dbeafe');
+   line(c,x+w*.29,y+h*.17,x+w*.25,y+h*.48,'#dbeafe',4);
+   line(c,x+w*.68,y+h*.17,x+w*.73,y+h*.48,'#dbeafe',4);
+   line(c,x+w*.50,y+h*.18,x+w*.50,y+h*.43,'rgba(219,234,254,.85)',3);
+   line(c,x+w*.12,y+h*.49,x+w*.88,y+h*.49,'#183a50',3);
+   round(c,x+w*.69,y+h*.57,w*.10,h*.035,3,'#dbeafe','#183a50');
+  }
  }return;}
  if(['motorcycle','bicycle','scooter'].includes(t)){if(!front){const r=h*(t==='scooter' ? .22 : .30),cy=y+h*.68;wheel(c,x+w*.18,cy,r);wheel(c,x+w*.82,cy,r);
   if(t==='bicycle'){
