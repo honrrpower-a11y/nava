@@ -458,6 +458,13 @@ test('missing vehicle relationship fields invoke a model-authored repair instead
   assert.ok(script.includes('NAVI پس از یک دور ترمیم هنوز نقاط تماس را کامل نکرد'));
 });
 
+test('stationary vehicles and idle characters do not sway; moving vehicles rotate wheels',()=>{
+  assert.ok(stageSource.includes("const bob=moving?Math.abs(Math.sin(phase))*3.5:(a.pose==='jump'?"));
+  assert.ok(stageSource.includes('phase:Number.isFinite(a.phase)?a.phase:0,time:active?t:0'));
+  assert.ok(stageSource.includes("v.moving===true?time*11"));
+  assert.ok(stageSource.includes('travelMotion:scene.travelMotion===true'));
+});
+
 test('independent characters are separated by render identity and full-body clearance',()=>{
   assert.ok(stageSource.includes('const minActorGap=190'));
   assert.ok(stageSource.includes('drawX.set(item.actor,item.x)'));
