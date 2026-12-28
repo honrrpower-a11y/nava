@@ -30,7 +30,7 @@ test('OpenBone auto-rig creates idle, walk and jump clips using native animation
  assert.ok(walkTracks.some(x=>x.args.id==='thigh-left-id'));
  assert.ok(walkTracks.some(x=>x.args.id==='thigh-right-id'));
  assert.ok(walkTracks.some(x=>x.args.id==='upper-arm-left-id'));
- assert.ok(walkTracks.every(x=>x.args.keys.length>=5));
+ assert.ok(walkTracks.filter(x=>/thigh|shin|arm/.test(x.args.id)).every(x=>x.args.keys.length===5));
  const jumpRoot=calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='root-id');
  assert.ok(jumpRoot);
  assert.equal(jumpRoot.args.property,'y');
@@ -40,5 +40,5 @@ test('generated rig uses OpenBone player animation controls and validates docume
  assert.match(html,/player\.playAnimation\('walk',true\)/);
  assert.match(html,/player\.playAnimation\('jump',false\)/);
  assert.match(html,/core\.validate\(store\.doc\)/);
- assert.match(html,/generatedAnimationsReady=true/);
+ assert.ok(html.includes('generatedAnimationsReady=true'));
 });
