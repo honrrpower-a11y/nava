@@ -34,7 +34,6 @@ test('OpenBone auto-rig creates idle, walk and jump clips using native animation
  const jumpLift=calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='torso-id');
  assert.ok(jumpLift,'jump should lift the body segment, not translate the entire root');
  assert.equal(jumpLift.args.property,'y');
- const walkTracks=calls.filter(x=>x.op==='setKeys'&&x.args.animation==='walk');
  assert.ok(walkTracks.some(x=>x.args.id==='thigh-left-id'&&x.args.property==='rotation'));
  assert.ok(walkTracks.some(x=>x.args.id==='shin-left-id'&&x.args.property==='rotation'));
  assert.ok(walkTracks.every(x=>x.args.keys.every(k=>Array.isArray(k.curve))));
