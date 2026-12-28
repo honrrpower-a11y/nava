@@ -89,3 +89,10 @@ test('generated rig uses OpenBone player animation controls and validates docume
  assert.ok(html.includes('core.validate(store.doc)'));
  assert.ok(html.includes('generatedAnimationsReady=true'));
 });
+
+test('buildRig reads AutoRigPlan from planAutoRig instead of nonexistent autoRig result.plan',()=>{
+ const build=html.slice(html.indexOf('async function buildRig(){'),html.indexOf("$('rigBtn').addEventListener",html.indexOf('async function buildRig(){')));
+ assert.ok(build.includes('planAutoRig(store.doc,{masks,ik:true,details:\'share\'})'));
+ assert.ok(build.includes('addGeneratedMotion(store,store.doc,plan)'));
+ assert.ok(!build.includes('result.plan'));
+});
