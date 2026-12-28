@@ -377,7 +377,7 @@ async function generateFullStoryWithNavi(){
    status.textContent='NAVI در حال طراحی اختصاصی وسیله و محیط با Canvas است...';
    if(typeof root.buildNaviVehicleArtworkPrompt!=='function'||typeof root.renderNaviEnvironment!=='function')throw new Error('موتور طراحی Canvas اختصاصی NAVI در دسترس نیست.');
    const artworkPrompt=root.buildNaviVehicleArtworkPrompt(plan,prompt);
-   const artwork=await root.renderNaviEnvironment(artworkPrompt,token,[],prompt);
+   const artwork=await root.renderNaviEnvironment(artworkPrompt,token,[],prompt,'',12000);
    if(!artwork?.scene||artwork.scene.width!==800||artwork.scene.height!==600)throw new Error('خروجی Canvas اختصاصی NAVI برای وسیله نقلیه معتبر نیست.');
    naviVehicleArtwork=artwork.scene.toDataURL('image/png');
    if(!naviVehicleArtwork.startsWith('data:image/png'))throw new Error('تصویر طراحی‌شده NAVI قابل ذخیره‌سازی نیست.');
