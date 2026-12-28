@@ -45,7 +45,7 @@ function sample(){
 }
 
 test('the new NAVI story director is loaded after the existing manual page script',()=>{
-  assert.ok(html.includes('<script src="navi-character-story-director.js?v=23"></script>'));
+  assert.ok(html.includes('<script src="navi-character-story-director.js?v=24"></script>'));
   assert.ok(html.includes('onclick="generateFullStoryWithNavi()"'));
   assert.ok(html.includes('async function generateStoryWithNavi()'),'manual story function must remain present');
   assert.ok(html.includes('function saveStoryScene('),'manual scene editor must remain present');
@@ -360,4 +360,11 @@ test('vehicle stories request NAVI-authored Canvas artwork instead of relying on
   assert.match(directorSource,/root\.renderNaviEnvironment\(artworkPrompt,token,\[\],prompt\)/);
   assert.match(directorSource,/snapshotScene\(plan,base,ids,scene,naviVehicleArtwork\)/);
   assert.match(directorSource,/if\(!naviVehicleArtwork\.startsWith\('data:image\/png'\)\)/);
+});
+
+
+test('vehicle Canvas artwork prompt is accepted by the NAVI renderer without the old 1800-character ceiling',()=>{
+  assert.match(html,/description\.length>12000/);
+  assert.match(html,/function buildNaviVehicleArtworkPrompt\(plan,request\)/);
+  assert.match(html,/window\.NavaCanvasCodeSandbox\.render\(code,scene\)/);
 });
