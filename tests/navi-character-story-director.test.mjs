@@ -83,7 +83,7 @@ test('story director normalizes common NAVI character type aliases and missing l
   assert.equal(d.validatePlan(woman).cast[0].type,'woman');
   const child=sample();child.cast[0].type='girl';
   assert.equal(d.validatePlan(child).cast[0].type,'child');
-  const animal=sample();animal.cast[0].type='puppy';animal.scenes.forEach(scene=>{scene.actors[0].pose='walk';});
+  const animal=sample();animal.cast[0].type='puppy';animal.scenes.forEach(scene=>{scene.actors[0].pose='walk';delete scene.speaker;});
   assert.equal(d.validatePlan(animal).cast[0].type,'dog');
 });
 
