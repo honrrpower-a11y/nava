@@ -192,7 +192,8 @@ test('custom auto-story environment prompt uses the same 1800-character limit as
   assert.ok(block.includes(".slice(0,1800)"),'custom environment prompt must be capped at the renderer limit');
   assert.ok(block.includes('plan.environmentPrompt.length>1800'),'validation must match renderNaviEnvironment 1800-character limit');
   assert.ok(!block.includes('length>700'),'stale 700-character limit must not reject the 1800-character custom scene brief');
-  assert.ok(script.includes("description.length>1800"),'the renderer must retain the same maximum');
+  assert.ok(script.includes("maxDescriptionLength=1800"),'the renderer must preserve the 1800-character default for ordinary custom environments');
+  assert.ok(script.includes('description.length>maxDescriptionLength'),'the renderer must enforce its configured prompt maximum');
 });
 
 test('automatic stories can draw every animal species supported by the stage renderer',()=>{
