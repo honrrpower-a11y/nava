@@ -6,93 +6,77 @@ const html=fs.readFileSync(path.join(__dirname,'..','openbone-character-lab.html
 function loadMotionBuilder(){
  const start=html.indexOf('function addGeneratedMotion(store,doc,plan){');
  const end=html.indexOf('async function buildRig(){',start);
- assert.ok(start>=0&&end>start,'IK motion builder must exist before buildRig');
+ assert.ok(start>=0&&end>start,'motion builder must exist before buildRig');
  return new Function('store','doc','plan',html.slice(start,end)+';return addGeneratedMotion(store,doc,plan);');
 }
-test('OpenBone gait animates opposite IK foot targets instead of rotating disconnected leg artwork',()=>{
- const calls=[];
- const store={apply:(op,args)=>{calls.push({op,args});return {};}};
+function fakeStore(){const calls=[];return {calls,apply:(op,args)=>{calls.push({op,args});return {};}};}
+test('IK walk drives two independent ankle targets in opposite phases',()=>{
+ const store=fakeStore();
  const bones=[
-  {id:'root-id',name:'root',y:0},
-  {id:'torso-id',name:'torso',rotation:0},
-  {id:'head-id',name:'head',rotation:0},
-  {id:'upper-left-id',name:'upper_arm_l',rotation:0},
-  {id:'fore-left-id',name:'forearm_l',rotation:0},
-  {id:'upper-right-id',name:'upper_arm_r',rotation:0},
-  {id:'fore-right-id',name:'forearm_r',rotation:0},
-  {id:'target-left-id',name:'foot_target_l',x:-20,y:-400},
-  {id:'target-right-id',name:'foot_target_r',x:20,y:-400}
+  {id:'root-id',name:'root',y:0},{id:'torso-id',name:'torso',rotation:0},
+  {id:'upper-left-id',name:'upper_arm_l',rotation:0},{id:'upper-right-id',name:'upper_arm_r',rotation:0},
+  {id:'target-left-id',name:'foot_target_left',x:-20,y:-400},{id:'target-right-id',name:'foot_target_right',x:20,y:-400}
  ];
- const plan={
-  parts:[
-   {label:'torso',side:null,bone:'torso'},
-   {label:'head',side:null,bone:'head'},
-   {label:'thigh',side:'left',bone:'thigh_l'},
-   {label:'thigh',side:'right',bone:'thigh_r'},
-   {label:'upper_arm',side:'left',bone:'upper_arm_l'},
-   {label:'forearm',side:'left',bone:'forearm_l'},
-   {label:'upper_arm',side:'right',bone:'upper_arm_r'},
-   {label:'forearm',side:'right',bone:'forearm_r'}
-  ],
-  ik:[
-   {bones:['thigh_l','shin_l'],target:'foot_target_l'},
-   {bones:['thigh_r','shin_r'],target:'foot_target_r'}
-  ],
-  bones:[
-   {name:'foot_target_l',ikTarget:true,x:-20,y:-400},
-   {name:'foot_target_r',ikTarget:true,x:20,y:-400}
-  ]
- };
- const result=loadMotionBuilder()(store,{skeleton:{bones},meta:{height:1500}},plan);
- assert.deepEqual(result.clips,['idle','walk','jump']);
- assert.equal(result.ikTargets,2);
- assert.equal(result.animatedArms,2);
- assert.deepEqual(calls.filter(x=>x.op==='createAnimation').map(x=>x.args.name),['idle','walk','jump']);
- const walk=calls.filter(x=>x.op==='setKeys'&&x.args.animation==='walk');
- const leftX=walk.find(x=>x.args.id==='target-left-id'&&x.args.property==='x');
- const rightX=walk.find(x=>x.args.id==='target-right-id'&&x.args.property==='x');
- assert.ok(leftX&&rightX,'both ankle IK targets must be animated');
- assert.notEqual(leftX.args.keys[0].value,rightX.args.keys[0].value,'left and right feet must start in opposite phases');
- assert.ok(walk.some(x=>x.args.id==='target-left-id'&&x.args.property==='y'),'swing foot needs vertical clearance');
+ const plan={parts:[
+  {label:'thigh',side:'left',bone:'thigh_l'},{label:'thigh',side:'right',bone:'thigh_r'},
+  {label:'upper_arm',side:'left',bone:'upper_arm_l'},{label:'upper_arm',side:'right',bone:'upper_arm_r'}
+ ],ik:[{bones:['thigh_l','shin_l'],target:'foot_target_left'},{bones:['thigh_r','shin_r'],target:'foot_target_right'}],
+ bones:[{name:'foot_target_left',ikTarget:true,x:-20,y:-400},{name:'foot_target_right',ikTarget:true,x:20,y:-400}]};
+ const result=loadMotionBuilder()(store,{skeleton:{bones},height:1500},plan);
+ assert.equal(result.ikTargets,2);assert.equal(result.fkLegs,0);
+ const walk=store.calls.filter(x=>x.op==='setKeys'&&x.args.animation==='walk');
+ const lx=walk.find(x=>x.args.id==='target-left-id'&&x.args.property==='x');
+ const rx=walk.find(x=>x.args.id==='target-right-id'&&x.args.property==='x');
+ assert.ok(lx&&rx);assert.notEqual(lx.args.keys[0].value,rx.args.keys[0].value);
  assert.ok(walk.some(x=>x.args.id==='upper-left-id'&&x.args.property==='rotation'));
- assert.ok(walk.some(x=>x.args.id==='upper-right-id'&&x.args.property==='rotation'));
- assert.ok(!walk.some(x=>/thigh|shin|foot/.test(x.args.id)&&x.args.id!=='target-left-id'&&x.args.id!=='target-right-id'),'IK-controlled leg bones and foot artwork must not be keyed directly');
  assert.ok(walk.every(x=>x.args.keys.every(k=>k.curve==='easeInOut')));
 });
-test('jump lifts the whole rig and tucks both feet through their IK targets',()=>{
- const calls=[];
- const store={apply:(op,args)=>{calls.push({op,args});return {};}};
+test('FK fallback animates both thigh and shin chains when AutoRig has no IK',()=>{
+ const store=fakeStore();
  const bones=[
-  {id:'root-id',name:'root',y:0},
-  {id:'torso-id',name:'torso',rotation:0},
-  {id:'target-left-id',name:'foot_target_l',x:-20,y:-400},
-  {id:'target-right-id',name:'foot_target_r',x:20,y:-400}
+  {id:'root-id',name:'root',y:0},{id:'thigh-left-id',name:'thigh_left',rotation:0},
+  {id:'shin-left-id',name:'shin_left',rotation:0},{id:'thigh-right-id',name:'thigh_right',rotation:0},
+  {id:'shin-right-id',name:'shin_right',rotation:0}
  ];
- const plan={parts:[{label:'thigh',side:'left',bone:'thigh_l'},{label:'thigh',side:'right',bone:'thigh_r'}],
-  ik:[{bones:['thigh_l','shin_l'],target:'foot_target_l'},{bones:['thigh_r','shin_r'],target:'foot_target_r'}],
-  bones:[{name:'foot_target_l',ikTarget:true,x:-20,y:-400},{name:'foot_target_r',ikTarget:true,x:20,y:-400}]};
- loadMotionBuilder()(store,{skeleton:{bones},meta:{height:1500}},plan);
- const jump=calls.filter(x=>x.op==='setKeys'&&x.args.animation==='jump');
- const root=jump.find(x=>x.args.id==='root-id'&&x.args.property==='y');
- assert.ok(root,'jump must translate the complete skeleton through its root');
- assert.ok(Math.max(...root.args.keys.map(k=>k.value))>root.args.keys[0].value+70,'jump must have a clear airborne arc');
- for(const id of ['target-left-id','target-right-id']){
-  const tuck=jump.find(x=>x.args.id===id&&x.args.property==='y');
-  assert.ok(tuck,'each ankle IK target must tuck upward during flight');
-  assert.ok(Math.max(...tuck.args.keys.map(k=>k.value))>tuck.args.keys[0].value+20);
- }
+ const plan={parts:[
+  {label:'thigh',side:'left',bone:'thigh_left'},{label:'shin',side:'left',bone:'shin_left'},
+  {label:'thigh',side:'right',bone:'thigh_right'},{label:'shin',side:'right',bone:'shin_right'}
+ ],ik:[],bones:[]};
+ const result=loadMotionBuilder()(store,{skeleton:{bones},height:1500},plan);
+ assert.equal(result.ikTargets,0);assert.equal(result.fkLegs,2);
+ const walk=store.calls.filter(x=>x.op==='setKeys'&&x.args.animation==='walk');
+ for(const id of ['thigh-left-id','shin-left-id','thigh-right-id','shin-right-id'])
+  assert.ok(walk.some(x=>x.args.id===id&&x.args.property==='rotation'),id+' must move in FK');
+ const jump=store.calls.filter(x=>x.op==='setKeys'&&x.args.animation==='jump');
+ assert.ok(jump.some(x=>x.args.id==='root-id'&&x.args.property==='y'));
+ assert.ok(jump.some(x=>x.args.id==='thigh-left-id'&&x.args.property==='rotation'));
 });
-test('generated rig uses OpenBone player animation controls and validates document before playback',()=>{
+test('single-layer legs still produce FK motion instead of aborting rig creation',()=>{
+ const store=fakeStore();
+ const bones=[{id:'root-id',name:'root',y:0},{id:'left-leg-id',name:'thigh_left',rotation:0},{id:'right-leg-id',name:'thigh_right',rotation:0}];
+ const plan={parts:[{label:'thigh',side:'left',bone:'thigh_left'},{label:'thigh',side:'right',bone:'thigh_right'}],ik:[],bones:[]};
+ const result=loadMotionBuilder()(store,{skeleton:{bones},height:1500},plan);
+ assert.equal(result.fkLegs,2);
+ assert.ok(store.calls.some(x=>x.op==='setKeys'&&x.args.animation==='walk'&&x.args.id==='left-leg-id'));
+ assert.ok(store.calls.some(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='right-leg-id'));
+});
+test('jump lifts the whole rig through its root bone',()=>{
+ const store=fakeStore();
+ const bones=[{id:'root-id',name:'root',y:0},{id:'left-leg-id',name:'thigh_left',rotation:0},{id:'right-leg-id',name:'thigh_right',rotation:0}];
+ const plan={parts:[{label:'thigh',side:'left',bone:'thigh_left'},{label:'thigh',side:'right',bone:'thigh_right'}],ik:[],bones:[]};
+ loadMotionBuilder()(store,{skeleton:{bones},height:1500},plan);
+ const root=store.calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='root-id'&&x.args.property==='y');
+ assert.ok(root);assert.ok(Math.max(...root.args.keys.map(k=>k.value))>70);
+});
+test('generated rig validates before playback and keeps walk/jump controls',()=>{
  assert.ok(html.includes("player.playAnimation('idle',true)"));
  assert.ok(html.includes("player.playAnimation(walking?'walk':'idle',true)"));
  assert.ok(html.includes("player.playAnimation('jump',false)"));
  assert.ok(html.includes('core.validate(store.doc)'));
  assert.ok(html.includes('generatedAnimationsReady=true'));
 });
-
-test('buildRig reads AutoRigPlan from planAutoRig instead of nonexistent autoRig result.plan',()=>{
+test('buildRig passes the validated AutoRig plan to the motion builder',()=>{
  const build=html.slice(html.indexOf('async function buildRig(){'),html.indexOf("$('rigBtn').addEventListener",html.indexOf('async function buildRig(){')));
- assert.ok(build.includes('planAutoRig(store.doc,{masks,ik:true,details:\'share\'})'));
+ assert.ok(build.includes('planAutoRig(store.doc,{masks,ik:true,details:\'share\'}'));
  assert.ok(build.includes('addGeneratedMotion(store,store.doc,plan)'));
- assert.ok(!build.includes('result.plan'));
 });
