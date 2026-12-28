@@ -309,41 +309,94 @@ $('partsFile').addEventListener('change',async e=>{
  showFiles(selectedParts,errors);const good=selectedParts.length>=3&&!errors.length;
  $('rigBtn').disabled=!good;status(good?'لایه‌ها آماده‌اند. حالا «ساخت ریگ خودکار» را اجرا کن.':'برای ادامه، خطاهای فهرست را اصلاح و فایل‌ها را دوباره انتخاب کن.',good?'':'warn');
 });
-function addGeneratedMotion(store,doc){
+function addGeneratedMotion(store,doc,plan){
  const bones=doc.skeleton?.bones||[];
- const named=pattern=>bones.filter(b=>b.name!=='root'&&pattern.test(String(b.name||'').toLowerCase()));
- const hip=named(/hip|pelvis|waist/).sort((a,b)=>(b.length||0)-(a.length||0))[0]||null;
- const torso=named(/torso|chest|body|spine/)[0]||null;
- const base=b=>Number.isFinite(b.rotation)?b.rotation:0;
- const curve=[0.42,0,0.58,1],key=(time,value)=>({time,value,curve});
- const clips=[];
- const create=(name,duration)=>{store.apply('createAnimation',{name,duration});clips.push(name)};
- const track=(name,bone,property,keys)=>{if(bone?.id)store.apply('setKeys',{animation:name,target:'bone',id:bone.id,property,keys})};
- const side=name=>{const n=String(name||'').toLowerCase();return /back|left|_l$|^l[-_]/.test(n)?-1:1};
- const thighs=named(/thigh|upper.?leg/),shins=named(/shin|calf|lower.?leg/);
- const arms=named(/(^|[-_])(front|back)[-_]arm$|upper.?arm|forearm|lower.?arm/);
- const forearms=named(/forearm|lower.?arm/);
- const feet=named(/foot|feet|shoe|ankle/);
- create('idle',2);
- if(hip)track('idle',hip,'y',[key(0,Number(hip.y)||0),key(1,(Number(hip.y)||0)-2),key(2,Number(hip.y)||0)]);
- if(torso)track('idle',torso,'rotation',[key(0,base(torso)),key(1,base(torso)+1.5),key(2,base(torso))]);
- for(const bone of named(/head|neck/))track('idle',bone,'rotation',[key(0,base(bone)),key(1,base(bone)-1),key(2,base(bone))]);
- create('walk',1);
- if(hip){const y=Number(hip.y)||0;track('walk',hip,'y',[key(0,y),key(.25,y+3),key(.5,y),key(.75,y+3),key(1,y)])}
- for(const bone of thighs){const s=side(bone.name),a=30;track('walk',bone,'rotation',[key(0,base(bone)-s*a),key(.25,base(bone)),key(.5,base(bone)+s*a),key(.75,base(bone)),key(1,base(bone)-s*a)])}
- for(const bone of shins){const s=side(bone.name),a=34;track('walk',bone,'rotation',[key(0,base(bone)+s*8),key(.18,base(bone)+s*a),key(.5,base(bone)+s*8),key(.68,base(bone)-s*a),key(1,base(bone)+s*8)])}
- for(const bone of arms){const s=side(bone.name),a=24;track('walk',bone,'rotation',[key(0,base(bone)+s*a),key(.25,base(bone)),key(.5,base(bone)-s*a),key(.75,base(bone)),key(1,base(bone)+s*a)])}
- for(const bone of forearms){const s=side(bone.name),a=12;track('walk',bone,'rotation',[key(0,base(bone)-s*a),key(.25,base(bone)),key(.5,base(bone)+s*a),key(.75,base(bone)),key(1,base(bone)-s*a)])}
- for(const bone of feet){const s=side(bone.name),x=Number(bone.x)||0,y=Number(bone.y)||0;track('walk',bone,'x',[key(0,x-s*15),key(.5,x+s*15),key(1,x-s*15)]);track('walk',bone,'y',[key(0,y),key(.25,y+9),key(.5,y),key(.75,y+9),key(1,y)])}
- if(torso)track('walk',torso,'rotation',[key(0,base(torso)-2),key(.5,base(torso)+2),key(1,base(torso)-2)]);
- create('jump',1.1);
- const root=bones.find(b=>b.name==='root');
- if(root){const y=Number(root.y)||0;track('jump',root,'y',[key(0,y),key(.14,y+10),key(.3,y+62),key(.58,y+62),key(.82,y+8),key(1.1,y)])}
- if(torso)track('jump',torso,'rotation',[key(0,base(torso)),key(.14,base(torso)-7),key(.3,base(torso)+4),key(.7,base(torso)+2),key(.88,base(torso)-3),key(1.1,base(torso))]);
- for(const bone of thighs){const s=side(bone.name);track('jump',bone,'rotation',[key(0,base(bone)),key(.14,base(bone)-s*10),key(.3,base(bone)+s*20),key(.68,base(bone)+s*20),key(.9,base(bone)+4),key(1.1,base(bone))])}
- for(const bone of shins){const s=side(bone.name);track('jump',bone,'rotation',[key(0,base(bone)),key(.14,base(bone)+s*12),key(.3,base(bone)+s*32),key(.68,base(bone)+s*32),key(.9,base(bone)+5),key(1.1,base(bone))])}
- for(const bone of arms){const s=side(bone.name);track('jump',bone,'rotation',[key(0,base(bone)),key(.14,base(bone)-s*16),key(.3,base(bone)-s*38),key(.68,base(bone)-s*38),key(.9,base(bone)-8),key(1.1,base(bone))])}
- return clips;
+ const byName=new Map(bones.map(b=>[String(b.name||'').toLowerCase(),b]));
+ const root=byName.get('root')||bones.find(b=>!b.parent)||null;
+ const curve='easeInOut',key=(time,value)=>({time,value,curve});
+ const base=b=>Number.isFinite(b?.rotation)?b.rotation:0;
+ const x0=b=>Number.isFinite(b?.x)?b.x:0;
+ const y0=b=>Number.isFinite(b?.y)?b.y:0;
+ const tracks=(name,bone,property,keys)=>{
+  if(!bone?.id||!keys?.length)return;
+  store.apply('setKeys',{animation:name,target:'bone',id:bone.id,property,keys});
+ };
+ const make=name=>store.apply('createAnimation',{name,duration:name==='jump'?1.25:name==='walk'?1:2});
+ const parts=plan?.parts||[];
+ const iks=plan?.ik||[];
+ const planBones=plan?.bones||[];
+ const sideOf=p=>p?.side==='left'?'left':p?.side==='right'?'right':null;
+ const getPart=(label,side)=>parts.find(p=>p.label===label&&sideOf(p)===side);
+ const getBone=name=>bones.find(b=>b.name===name)||null;
+ const legs=[];
+ for(const side of ['left','right']){
+  const thigh=getPart('thigh',side);
+  if(!thigh)continue;
+  const ik=iks.find(c=>c.bones?.[0]===thigh.bone);
+  const targetPlan=ik&&planBones.find(b=>b.name===ik.target&&b.ikTarget);
+  const target=ik?getBone(ik.target):null;
+  if(target&&targetPlan)legs.push({side,target,px:targetPlan.x,py:targetPlan.y});
+ }
+ if(legs.length!==2)throw new Error('برای راه‌رفتن طبیعی، ریگ باید دو پای چپ و راست و دو هدف IK مستقل داشته باشد؛ تعداد هدف‌های معتبر: '+legs.length+'. نام‌گذاری thigh/shin و هم‌پوشانی لایه‌های پا را بررسی کن.');
+ const arms=[];
+ for(const side of ['left','right']){
+  const upperPart=getPart('upper_arm',side),forePart=getPart('forearm',side);
+  const upper=getBone(upperPart?.bone),fore=getBone(forePart?.bone);
+  if(upper)arms.push({side,upper,fore});
+ }
+ const torsoPart=parts.find(p=>p.label==='torso'||p.label==='chest'||p.label==='spine');
+ const headPart=parts.find(p=>p.label==='head');
+ const torso=getBone(torsoPart?.bone),head=getBone(headPart?.bone);
+ const h=Math.max(1,Number(doc.meta?.height)||Number(doc.skeleton?.height)||1000);
+ const stride=Math.max(12,Math.min(54,h*.035));
+ const lift=Math.max(7,Math.min(28,h*.018));
+ const bounce=Math.max(2,Math.min(9,h*.006));
+ const jumpHeight=Math.max(70,Math.min(190,h*.115));
+ const inward=Math.max(10,Math.min(34,h*.022));
+ const jumpTuck=Math.max(24,Math.min(72,h*.052));
+ const left=legs.find(l=>l.side==='left'),right=legs.find(l=>l.side==='right');
+ const legKeys=(name,leg,frames)=>{
+  tracks(name,leg.target,'x',frames.map(([t,dx])=>key(t,leg.px+dx)));
+  tracks(name,leg.target,'y',frames.map(([t,dy])=>key(t,leg.py+dy)));
+ };
+ // Neutral pose: preserve the actual AutoRig setup pose; no guessed foot offsets.
+ make('idle');
+ if(root)tracks('idle',root,'y',[key(0,y0(root)),key(1,y0(root)+bounce*.35),key(2,y0(root))]);
+ if(torso)tracks('idle',torso,'rotation',[key(0,base(torso)),key(1,base(torso)+.8),key(2,base(torso))]);
+ if(head)tracks('idle',head,'rotation',[key(0,base(head)),key(1,base(head)-.6),key(2,base(head))]);
+ // Walk: move IK ankle targets, not the foot artwork or thigh/shin bones. This lets the two-bone IK solve knees.
+ make('walk');
+ if(root)tracks('walk',root,'y',[[0,0],[.125,bounce],[.25,0],[.375,bounce],[.5,0],[.625,bounce],[.75,0],[.875,bounce],[1,0]].map(([t,v])=>key(t,y0(root)+v)));
+ const leftWalk=[ [0,-stride,0],[.125,-stride*.45,lift],[.25,0,lift*.55],[.375,stride*.55,0],[.5,stride,0],[.625,stride*.45,lift],[.75,0,lift*.55],[.875,-stride*.55,0],[1,-stride,0] ];
+ const rightWalk=[ [0,stride,0],[.125,stride*.45,0],[.25,0,0],[.375,-stride*.55,lift],[.5,-stride,0],[.625,-stride*.45,0],[.75,0,0],[.875,stride*.55,lift],[1,stride,0] ];
+ legKeys('walk',left,leftWalk);legKeys('walk',right,rightWalk);
+ for(const a of arms){
+  const sign=a.side==='left'?1:-1,amp=15;
+  tracks('walk',a.upper,'rotation',[key(0,base(a.upper)-sign*amp),key(.25,base(a.upper)),key(.5,base(a.upper)+sign*amp),key(.75,base(a.upper)),key(1,base(a.upper)-sign*amp)]);
+  if(a.fore)tracks('walk',a.fore,'rotation',[key(0,base(a.fore)+sign*5),key(.25,base(a.fore)),key(.5,base(a.fore)-sign*5),key(.75,base(a.fore)),key(1,base(a.fore)+sign*5)]);
+ }
+ if(torso)tracks('walk',torso,'rotation',[key(0,base(torso)-1.2),key(.25,base(torso)),key(.5,base(torso)+1.2),key(.75,base(torso)),key(1,base(torso)-1.2)]);
+ if(head)tracks('walk',head,'rotation',[key(0,base(head)+.5),key(.5,base(head)-.5),key(1,base(head)+.5)]);
+ // Jump: whole skeleton rises from root; IK ankle targets tuck toward the pelvis while airborne.
+ make('jump');
+ if(root)tracks('jump',root,'y',[
+  key(0,y0(root)),key(.12,y0(root)-bounce*1.5),key(.24,y0(root)+jumpHeight*.18),
+  key(.42,y0(root)+jumpHeight),key(.62,y0(root)+jumpHeight),key(.82,y0(root)+jumpHeight*.72),
+  key(.96,y0(root)-bounce*.5),key(1.08,y0(root)),key(1.25,y0(root))
+ ]);
+ for(const leg of legs){
+  const s=leg.side==='left'?-1:1;
+  tracks('jump',leg.target,'x',[key(0,leg.px),key(.12,leg.px-s*4),key(.24,leg.px-s*inward),key(.42,leg.px-s*inward),key(.62,leg.px-s*inward),key(.82,leg.px-s*inward*.45),key(.96,leg.px),key(1.25,leg.px)]);
+  tracks('jump',leg.target,'y',[key(0,leg.py),key(.12,leg.py+jumpTuck*.15),key(.24,leg.py+jumpTuck*.7),key(.42,leg.py+jumpTuck),key(.62,leg.py+jumpTuck),key(.82,leg.py+jumpTuck*.5),key(.96,leg.py),key(1.25,leg.py)]);
+ }
+ for(const a of arms){
+  const sign=a.side==='left'?1:-1;
+  tracks('jump',a.upper,'rotation',[key(0,base(a.upper)),key(.12,base(a.upper)-sign*8),key(.24,base(a.upper)-sign*22),key(.42,base(a.upper)-sign*34),key(.62,base(a.upper)-sign*34),key(.82,base(a.upper)-sign*20),key(.96,base(a.upper)),key(1.25,base(a.upper))]);
+  if(a.fore)tracks('jump',a.fore,'rotation',[key(0,base(a.fore)),key(.24,base(a.fore)-sign*10),key(.42,base(a.fore)-sign*18),key(.62,base(a.fore)-sign*18),key(.82,base(a.fore)-sign*8),key(1.25,base(a.fore))]);
+ }
+ if(torso)tracks('jump',torso,'rotation',[key(0,base(torso)),key(.12,base(torso)+3),key(.24,base(torso)-2),key(.42,base(torso)-4),key(.62,base(torso)-4),key(.82,base(torso)+2),key(.96,base(torso)+3),key(1.25,base(torso))]);
+ if(head)tracks('jump',head,'rotation',[key(0,base(head)),key(.24,base(head)-2),key(.62,base(head)-2),key(.96,base(head)+1),key(1.25,base(head))]);
+ return {clips:['idle','walk','jump'],ikTargets:legs.length,animatedArms:arms.length};
 }
 async function buildRig(){
  if(!selectedParts.length||!core)return;const btn=$('rigBtn');btn.disabled=true;btn.textContent='در حال ساخت اسکلت…';status('در حال ساخت سند OpenBone و اجرای AutoRig رسمی…');setSteps(2,[1]);
@@ -359,13 +412,13 @@ async function buildRig(){
   }
   const result=autoRig(store,{masks,ik:true,details:'share'});
   if(!result.bones||result.bones<2)throw new Error('AutoRig نتوانست استخوان کافی بسازد. نام‌گذاری یا هم‌پوشانی قطعات را بررسی کن.');
-  const motionClips=addGeneratedMotion(store,store.doc);
+  const motionResult=addGeneratedMotion(store,store.doc,result.plan);\n  const motionClips=motionResult.clips;
   const validation=typeof core.validate==='function'?core.validate(store.doc):[];
   if(validation.length)throw new Error('اعتبارسنجی سند OpenBone پس از ساخت حرکت ناموفق بود: '+validation.slice(0,4).map(x=>x.message||x.path||String(x)).join('؛ '));
   generatedDoc=store.doc;const json=serialize(generatedDoc,true);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);
   generatedAnimationsReady=true;await showPlayer(url,'شخصیت ساخته‌شده · '+selectedParts.length+' قطعه');generatedBlobUrl=url;rigReady=true;$('downloadBtn').disabled=false;
-  const lines=['نتیجه AutoRig رسمی OpenBone','حرکت‌های ساخته‌شده: '+motionClips.join('، '),'استخوان‌های ساخته‌شده: '+result.bones,'لایه‌های منتقل‌شده به استخوان‌ها: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
-  $('rigReport').textContent=lines.join('\n');$('summary').textContent=lines.join('\n');setSteps(4,[1,2,3]);setEngine('ریگ ساخته و پیش‌نمایش شد',true);status('ریگ و سه حرکت idle، walk و jump ساخته شدند؛ با دکمه‌های زیر پیش‌نمایش را کنترل کن.'); 
+  const lines=['نتیجه AutoRig رسمی OpenBone','حرکت‌های ساخته‌شده: '+motionClips.join('، '),'استخوان‌های ساخته‌شده: '+result.bones,'هدف‌های پای متصل به IK در انیمیشن: '+motionResult.ikTargets,'جفت بازوهای متحرک: '+motionResult.animatedArms,'لایه‌های منتقل‌شده به استخوان‌ها: '+result.slots,'قیدهای IK پا: '+result.ik,'','استخوان‌ها:',...generatedDoc.skeleton.bones.map(b=>'• '+b.name),'','هشدارها:',...(result.warnings.length?result.warnings.map(x=>'• '+x):['• هشداری گزارش نشد.'])];
+  $('rigReport').textContent=lines.join('\n');$('summary').textContent=lines.join('\n');setSteps(4,[1,2,3]);setEngine('ریگ ساخته و پیش‌نمایش شد',true);status('ریگ و سه حرکت idle، walk و jump ساخته شدند. راه‌رفتن با هدف‌های IK مچ پا اجرا می‌شود و پرش کل بدن را جابه‌جا می‌کند.'); 
  }catch(err){rigReady=false;generatedDoc=null;$('downloadBtn').disabled=true;$('rigReport').textContent=err.message;status('ساخت ریگ ناموفق بود: '+err.message,'error');setSteps(2,[1])}
  finally{btn.disabled=!selectedParts.length;btn.textContent='ساخت ریگ خودکار'}
 }
