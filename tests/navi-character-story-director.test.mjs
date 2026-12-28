@@ -351,3 +351,13 @@ test('automatic vehicle dialogue follows the mounted speaker head instead of a f
    assert.match(stageSource,/if\(showLabel&&!a\.hideLabel\)/);
    assert.match(stageSource,/'headScale','label','hideLabel','talking'/);
  });
+
+
+test('vehicle stories request NAVI-authored Canvas artwork instead of relying only on preset vehicle geometry',()=>{
+  assert.match(html,/function buildNaviVehicleArtworkPrompt\(plan,request\)/);
+  assert.match(html,/NAVI باید این صحنه را خودش با Canvas 2D طراحی کند/);
+  assert.match(html,/برای هر موتورسیکلت یک طراحی صنعتی کامل و دقیق در نمای جانبی سه‌ربع بساز/);
+  assert.match(directorSource,/root\.renderNaviEnvironment\(artworkPrompt,token,\[\],prompt\)/);
+  assert.match(directorSource,/snapshotScene\(plan,base,ids,scene,naviVehicleArtwork\)/);
+  assert.match(directorSource,/if\(!naviVehicleArtwork\.startsWith\('data:image\/png'\)\)/);
+});
