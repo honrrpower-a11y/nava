@@ -74,6 +74,19 @@ test('schema validator enforces scene count, unique actor placement, bounded ass
   assert.throws(()=>d.validatePlan(badTime),/زمان روز/);
 });
 
+test('story director normalizes common NAVI character type aliases and missing labels before validation',()=>{
+  const d=loadDirector(),p=sample();
+  p.cast[0].type='adult_man';p.cast[0].label='';
+  assert.equal(d.validatePlan(p).cast[0].type,'human');
+  assert.equal(d.validatePlan(p).cast[0].label,'آشپز');
+  const woman=sample();woman.cast[0].type='female';
+  assert.equal(d.validatePlan(woman).cast[0].type,'woman');
+  const child=sample();child.cast[0].type='girl';
+  assert.equal(d.validatePlan(child).cast[0].type,'child');
+  const animal=sample();animal.cast[0].type='puppy';
+  assert.equal(d.validatePlan(animal).cast[0].type,'dog');
+});
+
 test('vehicle actions require a real matching object and a profile; horseback riding requires a horse actor',()=>{
   const d=loadDirector();
   const car=sample();car.environment.assets=[{id:'car-1',type:'car',x:200,y:330,w:360,h:170}];
