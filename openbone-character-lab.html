@@ -309,7 +309,7 @@ $('partsFile').addEventListener('change',async e=>{
  showFiles(selectedParts,errors);const good=selectedParts.length>=3&&!errors.length;
  $('rigBtn').disabled=!good;status(good?'لایه‌ها آماده‌اند. حالا «ساخت ریگ خودکار» را اجرا کن.':'برای ادامه، خطاهای فهرست را اصلاح و فایل‌ها را دوباره انتخاب کن.',good?'':'warn');
 });
-function addGeneratedMotion(store,doc,plan){
+function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){
  const bones=doc.skeleton?.bones||[];
  const byName=new Map(bones.map(b=>[String(b.name||'').toLowerCase(),b]));
  const root=byName.get('root')||bones.find(b=>!b.parent)||null;
@@ -333,7 +333,7 @@ function addGeneratedMotion(store,doc,plan){
  // infer left/right lower limbs from their alpha-mask centroids in source-image space.
  const legPartForSide=side=>parts.find(p=>p.label==='thigh'&&p.side===side);
  const sideCandidates=[];
- const sourceParts=Array.isArray(selectedParts)?selectedParts:[];
+ const sourceParts=Array.isArray(selectedPartsInput)?selectedPartsInput:[];
  const boundsFor=part=>{
   const alpha=part?.alpha,w=Number(part?.width)||0,h=Number(part?.height)||0;
   if(!alpha||!w||!h)return null;
@@ -474,7 +474,7 @@ async function buildRig(){
   if(!plan||!Array.isArray(plan.bones)||!Array.isArray(plan.parts)||!Array.isArray(plan.ik))throw new Error('برنامه ریگ AutoRig ساختار معتبر ندارد.');
   const result=autoRig(store,{masks,ik:true,details:'share'});
   if(!result.bones||result.bones<2)throw new Error('AutoRig نتوانست استخوان کافی بسازد. نام‌گذاری یا هم‌پوشانی قطعات را بررسی کن.');
-  const motionResult=addGeneratedMotion(store,store.doc,plan);
+  const motionResult=addGeneratedMotion(store,store.doc,plan,selectedParts);
   const motionClips=motionResult.clips;
   const validation=typeof core.validate==='function'?core.validate(store.doc):[];
   if(validation.length)throw new Error('اعتبارسنجی سند OpenBone پس از ساخت حرکت ناموفق بود: '+validation.slice(0,4).map(x=>x.message||x.path||String(x)).join('؛ '));
