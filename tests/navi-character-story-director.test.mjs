@@ -236,7 +236,7 @@ test('story motorcycle and bicycle riders anchor the pelvis to the reference sad
   assert.match(directorSource,/storyCompositionScale=\.38\*Math\.max\(\.35,Math\.sqrt\(1\/Math\.max\(1,plan\.cast\.length\)\)\)/);
   assert.match(directorSource,/storyRideRig:\{type:a\.type,x:a\.x,y:a\.y,w:a\.w,h:a\.h,unitScale:unit,hipY\}/);
   assert.match(stageSource,/storyRideRig\.hipY\+32\*h/);
-  assert.match(stageSource,/vehicleRide&&!storyRideRig/);
+  assert.doesNotMatch(stageSource,/vehicleRide&&!storyRideRig/);
   assert.match(stageSource,/jointAngle=baseAngle-Math\.acos\(cosA\)/);
   assert.match(directorSource,/seatX=x\+w\*\.5-18\*unit,seatY=ground-56\*unit/);
   assert.match(directorSource,/const storyFacing=storyVehicleRider\|\|storyCarDriver\?'right'/);
