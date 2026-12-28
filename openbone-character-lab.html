@@ -401,7 +401,7 @@ function addGeneratedMotion(store,doc,plan){
 async function buildRig(){
  if(!selectedParts.length||!core)return;const btn=$('rigBtn');btn.disabled=true;btn.textContent='در حال ساخت اسکلت…';status('در حال ساخت سند OpenBone و اجرای AutoRig رسمی…');setSteps(2,[1]);
  try{
-  const {createDocument,DocumentStore,autoRig,serialize}=core;const w=selectedParts[0].width,h=selectedParts[0].height;
+  const {createDocument,DocumentStore,autoRig,planAutoRig,serialize}=core;const w=selectedParts[0].width,h=selectedParts[0].height;
   const doc=createDocument('NAVA Character Rig',{width:w,height:h,originX:w/2,originY:h/2,background:null});
   const store=new DocumentStore(doc);const masks=new Map();
   for(const part of selectedParts){
@@ -410,9 +410,11 @@ async function buildRig(){
    store.apply('addRegion',{slot:slot.id,image:image.id,x:0,y:0,width:w,height:h});
    masks.set(image.id,{width:w,height:h,alpha:part.alpha});
   }
+  const plan=planAutoRig(store.doc,{masks,ik:true,details:'share'});
+  if(!plan||!Array.isArray(plan.bones)||!Array.isArray(plan.parts)||!Array.isArray(plan.ik))throw new Error('برنامه ریگ AutoRig ساختار معتبر ندارد.');
   const result=autoRig(store,{masks,ik:true,details:'share'});
   if(!result.bones||result.bones<2)throw new Error('AutoRig نتوانست استخوان کافی بسازد. نام‌گذاری یا هم‌پوشانی قطعات را بررسی کن.');
-  const motionResult=addGeneratedMotion(store,store.doc,result.plan);
+  const motionResult=addGeneratedMotion(store,store.doc,plan);
   const motionClips=motionResult.clips;
   const validation=typeof core.validate==='function'?core.validate(store.doc):[];
   if(validation.length)throw new Error('اعتبارسنجی سند OpenBone پس از ساخت حرکت ناموفق بود: '+validation.slice(0,4).map(x=>x.message||x.path||String(x)).join('؛ '));
