@@ -329,26 +329,63 @@ function addGeneratedMotion(store,doc,plan){
  const getPart=(label,side)=>parts.find(p=>p.label===label&&sideOf(p)===side);
  const getBone=name=>bones.find(b=>b.name===name)||null;
  const legs=[];
- // IK is used when AutoRig successfully recognised a complete thigh→shin chain.
- // When segmentation produces a single thigh/whole-leg layer, or the chain is not connected,
- // animate the existing leg bones with FK instead of aborting the entire rig.
- for(const side of ['left','right']){
-  const thigh=parts.find(p=>p.label==='thigh'&&p.side===side);
-  if(!thigh)continue;
-  const ik=iks.find(c=>c.bones?.[0]===thigh.bone);
-  const targetPlan=ik&&planBones.find(b=>b.name===ik.target&&b.ikTarget);
-  const target=ik?getBone(ik.target):null;
-  if(target&&targetPlan){
-   legs.push({side,mode:'ik',target,px:targetPlan.x,py:targetPlan.y});
-   continue;
+ // First use semantic AutoRig labels. If the uploaded cutouts have generic names,
+ // infer left/right lower limbs from their alpha-mask centroids in source-image space.
+ const legPartForSide=side=>parts.find(p=>p.label==='thigh'&&p.side===side);
+ const sideCandidates=[];
+ const sourceParts=Array.isArray(window.selectedParts)?window.selectedParts:[];
+ const boundsFor=part=>{
+  const alpha=part?.alpha,w=Number(part?.width)||0,h=Number(part?.height)||0;
+  if(!alpha||!w||!h)return null;
+  let minX=w,minY=h,maxX=-1,maxY=-1,count=0;
+  const step=Math.max(1,Math.floor(Math.sqrt(w*h/160000)));
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+   if(Number(alpha[y*w+x])>24){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);count++;}
   }
-  const thighBone=getBone(thigh.bone);
-  if(!thighBone)continue;
-  const shin=parts.find(p=>p.label==='shin'&&p.side===side);
-  const shinBone=shin?getBone(shin.bone):null;
-  legs.push({side,mode:'fk',thigh:thighBone,shin:shinBone});
+  if(!count)return null;
+  return {cx:(minX+maxX)/2,cy:(minY+maxY)/2,minY,maxY,area:count,part};
+ };
+ const geometry=sourceParts.map(boundsFor).filter(Boolean);
+ const imageHeight=Math.max(1,...sourceParts.map(p=>Number(p.height)||0));
+ const lower=geometry.filter(g=>g.cy>imageHeight*.48&&g.maxY>imageHeight*.62);
+ const semantic=['left','right'].map(side=>({side,part:legPartForSide(side)}));
+ if(semantic.every(x=>x.part)){
+  for(const item of semantic){
+   const bone=getBone(item.part.bone);
+   if(bone)legs.push({side:item.side,mode:'fk',thigh:bone,shin:null});
+  }
+ }else if(lower.length>=2){
+  // Select two distinct lower-body components with the strongest vertical extent.
+  const ranked=lower.sort((a,b)=>(b.maxY-b.minY)-(a.maxY-a.minY)||b.area-a.area).slice(0,Math.min(8,lower.length));
+  const pair=[];
+  for(const g of ranked){
+   if(!pair.length){pair.push(g);continue;}
+   if(g.cx<pair[0].cx&&pair.length===1){pair.push(g);break;}
+   if(g.cx>pair[0].cx&&pair.length===1){pair.push(g);break;}
+  }
+  if(pair.length===2){
+   pair.sort((x,y)=>x.cx-y.cx);
+   for(let index=0;index<2;index++){
+    const source=pair[index].part;
+    const autoPart=parts.find(p=>p.name===source.name||p.slot===source.slot);
+    const bone=getBone(autoPart?.bone)||bones.find(b=>String(b.name||'').toLowerCase().includes(String(source.name||'').toLowerCase()));
+    if(bone)legs.push({side:index===0?'left':'right',mode:'fk',thigh:bone,shin:null});
+   }
+  }
  }
- if(legs.length!==2)throw new Error('AutoRig باید بتواند هر دو پای چپ و راست را از لایه‌های جداشده تشخیص دهد. پاهای شناسایی‌شده: '+legs.map(l=>l.side).join('، ')+'؛ نام لایه‌های پا یا جداسازی تصویر را بررسی کن.');
+ // Last fallback: choose two distinct bones in the lower half of the rig by world position.
+ if(legs.length!==2){
+  legs.length=0;
+  const rootY=Number(root?.y)||0;
+  const lowerBones=bones.filter(b=>b!==root&&Number.isFinite(b.y)&&b.y<rootY)
+   .sort((a,b)=>a.y-b.y);
+  const candidates=lowerBones.filter((b,i)=>!lowerBones.slice(0,i).some(x=>Math.abs(x.x-b.x)<2&&Math.abs(x.y-b.y)<2));
+  if(candidates.length>=2){
+   const pair=[...candidates].sort((a,b)=>a.x-b.x).slice(0,2);
+   for(let index=0;index<2;index++)legs.push({side:index===0?'left':'right',mode:'fk',thigh:pair[index],shin:null});
+  }
+ }
+ if(legs.length!==2)throw new Error('دو جزء مستقل برای پای چپ و راست از ماسک قطعات یا استخوان‌های پایین‌تنه قابل تشخیص نیست. قطعات پا باید جدا و در دو سمت پایین تصویر باشند.');
  const arms=[];
  for(const side of ['left','right']){
   const upperPart=getPart('upper_arm',side),forePart=getPart('forearm',side);
