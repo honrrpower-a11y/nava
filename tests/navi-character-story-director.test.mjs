@@ -65,8 +65,8 @@ test('real-world car-repair scenario keeps the mechanic, car and tools as distin
   assert.equal(valid.cast[0].type,'mechanic');
   assert.ok(valid.scenes.every(scene=>scene.actors.length===1&&!scene.travelMotion));
   const art=d.renderArtwork(valid.environment,valid.scenes[0]);
-  assert.match(art.background,/^data:image\\/png/);
-  assert.match(art.foreground,/^data:image\\/png/);
+  assert.match(art.background,/^data:image\/png/);
+  assert.match(art.foreground,/^data:image\/png/);
   const mechanic={x:valid.cast[0].x,y:valid.cast[0].y};
   const contact=d.contactTargets(mechanic,{pose:'stand'},valid.environment.assets.find(a=>a.id==='wrench-1'));
   assert.ok(contact.left.x>=0&&contact.right.x<=800);
@@ -80,7 +80,7 @@ test('cooking scenario preserves stove-pan-egg continuity and visible state prog
   assert.deepEqual(valid.scenes.map(scene=>scene.assetChanges.find(change=>change.id==='egg-1')?.state),['whole','cracked','cooked']);
   assert.ok(valid.scenes.every(scene=>scene.travelMotion===false));
   const art=d.renderArtwork(valid.environment,valid.scenes[2]);
-  assert.match(art.background,/^data:image\\/png/);
+  assert.match(art.background,/^data:image\/png/);
   assert.equal(art.foreground,null);
 });
 
