@@ -6,30 +6,38 @@ import { chromium } from "playwright";
 const baseUrl = process.env.NAVA_BASE_URL || "https://honrrpower-a11y.github.io/nava/";
 const statePath = process.env.NAVA_PLAYWRIGHT_STATE_PATH || "/tmp/nava-playwright-state.json";
 const outputDir = process.env.NAVA_VIDEO_OUTPUT_DIR || "/tmp/nava-video-e2e";
+const e2eUsername = process.env.NAVA_E2E_USERNAME || "";
+const e2ePassword = process.env.NAVA_E2E_PASSWORD || "";
+const useAutomatedLogin = Boolean(e2eUsername && e2ePassword);
+const hasSavedState = fs.existsSync(statePath);
 fs.mkdirSync(outputDir, { recursive: true });
-assert.ok(fs.existsSync(statePath), "NAVA_PLAYWRIGHT_STORAGE_STATE was not supplied.");
+assert.ok(useAutomatedLogin || hasSavedState,
+  "Configure NAVA_E2E_USERNAME and NAVA_E2E_PASSWORD, or provide NAVA_PLAYWRIGHT_STORAGE_STATE.");
 
-const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
-const origin = "https://honrrpower-a11y.github.io";
-const originState = (state.origins || []).find(item => item.origin === origin);
-const tokenItem = originState?.localStorage?.find(item => item.name === "nava_navi_session");
-assert.ok(tokenItem?.value, "Saved browser state does not contain a NAVA NAVI session.");
-
-const refreshResponse = await fetch("https://nava-music-api.honrrpower.workers.dev/navi-session-refresh", {
-  method: "POST",
-  headers: { Origin: origin, Authorization: "Bearer " + tokenItem.value }
-});
-const refreshPayload = await refreshResponse.json().catch(() => ({}));
-if (refreshResponse.ok && refreshPayload.success && refreshPayload.token) {
-  tokenItem.value = refreshPayload.token;
-  const expiry = String(Date.now() + Number(refreshPayload.expiresIn || 43200) * 1000);
-  const expiryItem = originState.localStorage.find(item => item.name === "nava_navi_expiry");
-  if (expiryItem) expiryItem.value = expiry;
-  else originState.localStorage.push({ name: "nava_navi_expiry", value: expiry });
-  fs.writeFileSync(statePath, JSON.stringify(state), { mode: 0o600 });
-  console.log("SESSION_REFRESH: authenticated NAVA session renewed.");
+if (!useAutomatedLogin) {
+  const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
+  const origin = "https://honrrpower-a11y.github.io";
+  const originState = (state.origins || []).find(item => item.origin === origin);
+  const tokenItem = originState?.localStorage?.find(item => item.name === "nava_navi_session");
+  assert.ok(tokenItem?.value, "Saved browser state does not contain a NAVA NAVI session.");
+  const refreshResponse = await fetch("https://nava-music-api.honrrpower.workers.dev/navi-session-refresh", {
+    method: "POST",
+    headers: { Origin: origin, Authorization: "Bearer " + tokenItem.value }
+  });
+  const refreshPayload = await refreshResponse.json().catch(() => ({}));
+  if (refreshResponse.ok && refreshPayload.success && refreshPayload.token) {
+    tokenItem.value = refreshPayload.token;
+    const expiry = String(Date.now() + Number(refreshPayload.expiresIn || 43200) * 1000);
+    const expiryItem = originState.localStorage.find(item => item.name === "nava_navi_expiry");
+    if (expiryItem) expiryItem.value = expiry;
+    else originState.localStorage.push({ name: "nava_navi_expiry", value: expiry });
+    fs.writeFileSync(statePath, JSON.stringify(state), { mode: 0o600 });
+    console.log("SESSION_REFRESH: authenticated NAVA session renewed.");
+  } else {
+    console.log("SESSION_REFRESH: refresh returned HTTP " + refreshResponse.status + "; trying saved session.");
+  }
 } else {
-  console.log("SESSION_REFRESH: refresh returned HTTP " + refreshResponse.status + "; trying saved session.");
+  console.log("SESSION_SETUP: will authenticate through NAVA's normal browser login flow.");
 }
 
 async function ensureExtendedFixtures() {
@@ -49,7 +57,10 @@ async function ensureExtendedFixtures() {
 }
 
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext({ storageState: statePath, acceptDownloads: true });
+const context = await browser.newContext({
+  ...(useAutomatedLogin ? {} : { storageState: statePath }),
+  acceptDownloads: true
+});
 const page = await context.newPage();
 const appJsOverride = process.env.NAVA_APP_OVERRIDE || "";
 if (appJsOverride) {
@@ -79,6 +90,34 @@ if (videoStudioOverride) {
   });
   console.log("VIDEO_STUDIO_OVERRIDE: live NAVA page will execute the PR branch video-studio.js against the production page and Worker.");
 }
+if (useAutomatedLogin) {
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForSelector("#naviLoginForm", { state: "attached", timeout: 30000 });
+  await page.evaluate(({ username, password }) => {
+    const form = document.getElementById("naviLoginForm");
+    const usernameField = document.getElementById("naviUsername");
+    const passwordField = document.getElementById("naviPassword");
+    if (!form || !usernameField || !passwordField) throw new Error("NAVA login form is unavailable.");
+    usernameField.value = username;
+    passwordField.value = password;
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  }, { username: e2eUsername, password: e2ePassword });
+  try {
+    await page.waitForFunction(() =>
+      Boolean(localStorage.getItem("nava_navi_session")) &&
+      document.querySelector("#naviChatArea")?.hidden === false,
+      null,
+      { timeout: 60000 }
+    );
+  } catch {
+    const loginError = await page.locator("#naviLoginError").textContent().catch(() => "");
+    throw new Error("NAVA automated login failed." + (loginError?.trim() ? " " + loginError.trim() : ""));
+  }
+  await context.storageState({ path: statePath });
+  fs.chmodSync(statePath, 0o600);
+  console.log("SESSION_SETUP: authenticated session created by NAVA's normal login flow.");
+}
+
 await page.addInitScript(() => {
   window.__navaVideoPlanEvents = [];
   window.addEventListener("nava:navi-reply", event => {
