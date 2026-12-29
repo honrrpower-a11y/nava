@@ -103,7 +103,12 @@ try {
   await cards.nth(1).locator("[data-scene-content-mode]").selectOption("text");
   await cards.nth(1).locator("[data-layer-text]").fill("صحنه دوم؛ پایان کامل ویدئو");
   await cards.nth(1).locator("[data-story-duration]").fill("2");
-  await cards.nth(1).locator("[data-layer-text]").dispatchEvent("input");
+  await page.evaluate(() => {
+    document.querySelectorAll("#navaVideoStoryList [data-layer-text], #navaVideoStoryList [data-story-duration]").forEach(field => {
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
   await page.waitForTimeout(500);
   const readiness = await page.evaluate(() => ({
     mode: document.querySelector("#navaVideoEngine")?.querySelector("[data-build-mode].is-active")?.dataset.buildMode,
