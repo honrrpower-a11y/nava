@@ -103,6 +103,7 @@ try {
   await cards.nth(1).locator("[data-layer-text]").fill("صحنه دوم؛ پایان کامل ویدئو");
   await cards.nth(1).locator("[data-story-duration]").fill("2");
 
+  await page.locator("#navaVideoRender").click();
   await page.waitForFunction(() => {
     const link = document.querySelector("#navaVideoDownload");
     const result = document.querySelector("#navaVideoResult");
