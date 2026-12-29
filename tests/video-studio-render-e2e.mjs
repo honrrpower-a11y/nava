@@ -152,7 +152,6 @@ try {
     ...metadata,
     codec: videoTrack.codec_name,
     probeDuration: duration,
-    meanVolumeDb: meanVolume,
     bytes: fs.statSync(outputPath).size,
     outputPath
   }));
