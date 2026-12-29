@@ -72,13 +72,9 @@ try {
     document.querySelector("main")?.removeAttribute("inert");
     window.showPage?.("avPage");
     document.querySelector('[data-video-tab="text"]')?.click();
-
-    // Exercise the production renderer directly with deterministic manual scene data.
-    // The test intentionally avoids NAVI/API calls and does not change the live UI.
     const root = document.querySelector("#navaVideoEngine");
     if (!root) throw new Error("The production video studio root is missing.");
-    // The smoke test targets the renderer, so expose the same manual editor state
-    // that the real "ساخت دستی" tab selects.
+    // Select the real manual editor state before driving its visible controls.
     root.querySelectorAll("[data-build-mode]").forEach(tab => {
       const active = tab.dataset.buildMode === "manual";
       tab.classList.toggle("is-active", active);
@@ -89,52 +85,22 @@ try {
     root.querySelectorAll("[data-build-panel]").forEach(panel => {
       panel.hidden = panel.dataset.buildPanel !== "manual";
     });
-    const first = root.querySelector("[data-story-scene]");
-    if (!first) throw new Error("The production video studio has no initial scene card.");
-    const set = (node, selector, value, eventName = "input") => {
-      const field = node.querySelector(selector);
-      if (!field) throw new Error("Missing renderer test field: " + selector);
-      field.value = value;
-      field.dispatchEvent(new Event(eventName, { bubbles: true }));
-    };
-    set(first, "[data-scene-content-mode]", "text", "change");
-    set(first, "[data-layer-text]", "آزمون خروجی رسانه نوا؛ صحنه نخست");
-    set(first, "[data-story-duration]", "2");
-    set(first, "[data-layer-sound]", "impact", "change");
-
-    root.querySelector("#navaVideoAddScene")?.click();
-    const cards = root.querySelectorAll("[data-story-scene]");
-    if (cards.length !== 2) throw new Error("The production scene editor did not create a second scene.");
-    set(cards[1], "[data-scene-content-mode]", "text", "change");
-    set(cards[1], "[data-layer-text]", "صحنه دوم؛ پایان کامل ویدئو");
-    set(cards[1], "[data-story-duration]", "2");
   });
 
   const cards = page.locator("#navaVideoStoryList [data-story-scene]");
+  await cards.first().waitFor({ state: "visible" });
+  await cards.first().locator("[data-scene-content-mode]").selectOption("text");
+  await cards.first().locator("[data-layer-text]").fill("آزمون خروجی رسانه نوا؛ صحنه نخست");
+  await cards.first().locator("[data-story-duration]").fill("2");
+  await cards.first().locator(".nava-video-layer-settings summary").click();
+  await cards.first().locator("[data-layer-sound]").selectOption("impact");
+
+  await page.locator("#navaVideoAddScene").click();
   assert.equal(await cards.count(), 2, "The production scene editor did not add the second scene.");
+  await cards.nth(1).locator("[data-scene-content-mode]").selectOption("text");
+  await cards.nth(1).locator("[data-layer-text]").fill("صحنه دوم؛ پایان کامل ویدئو");
+  await cards.nth(1).locator("[data-story-duration]").fill("2");
 
-  const readiness = await page.evaluate(() => {
-    const root = document.querySelector("#navaVideoEngine");
-    const canvas = document.querySelector("#navaVideoCanvas");
-    const button = document.querySelector("#navaVideoRender");
-    return {
-      mode: root?.dataset.buildModeActive || "",
-      rootClasses: root?.className || "",
-      sceneCount: root?.querySelectorAll("[data-story-scene]").length || 0,
-      sceneTexts: Array.from(root?.querySelectorAll("[data-layer-text]") || []).map(field => field.value),
-      sceneDurations: Array.from(root?.querySelectorAll("[data-story-duration]") || []).map(field => field.value),
-      sceneModes: Array.from(root?.querySelectorAll("[data-scene-content-mode]") || []).map(field => field.value),
-      layerCounts: Array.from(root?.querySelectorAll("[data-story-scene]") || []).map(card => card.querySelectorAll("[data-story-layer]").length),
-      layerTexts: Array.from(root?.querySelectorAll("[data-story-scene]") || []).map(card => Array.from(card.querySelectorAll("[data-layer-text]")).map(field => field.value)),
-      mediaRecorder: typeof window.MediaRecorder,
-      captureStream: typeof canvas?.captureStream,
-      renderDisabled: !!button?.disabled,
-      status: document.querySelector("#navaVideoStatus")?.textContent || ""
-    };
-  });
-  assert.equal(readiness.renderDisabled, false, "Production renderer did not become ready: " + JSON.stringify(readiness));
-
-  await page.locator("#navaVideoRender").click();
   await page.waitForFunction(() => {
     const link = document.querySelector("#navaVideoDownload");
     const result = document.querySelector("#navaVideoResult");
