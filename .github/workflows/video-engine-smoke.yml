@@ -554,3 +554,4 @@ jobs:
             video-engine/image-motion-demo/nava-image-motion.mp4
           if-no-files-found: error
           retention-days: 7
+# Keep this workflow path eligible for the explicit live-NAVI E2E trigger.
