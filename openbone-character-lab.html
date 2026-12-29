@@ -420,13 +420,8 @@ function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){
   if(leg.mode==='ik'){
    tracks(name,leg.target,'x',frames.map(([t,dx])=>key(t,leg.px+dx)));
    tracks(name,leg.target,'y',frames.map(([t,dx,dy])=>key(t,leg.py+dy)));
-   // Keep the knee visibly articulated during the IK stride: ankle-target travel
-   // alone can make the whole leg swing as a rigid segment on some rigs.
-   if(name==='walk'&&leg.shin){
-    const phase=leg.side==='left'?0:.5;
-    const bend=[[0,5],[.125,phase===0?13:3],[.25,phase===0?24:5],[.375,phase===0?12:3],[.5,5],[.625,phase===.5?13:3],[.75,phase===.5?24:5],[.875,phase===.5?12:3],[1,5]];
-    tracks(name,leg.shin,'rotation',bend.map(([t,v])=>key(t,base(leg.shin)+v)));
-   }
+   // In a frontal 2D rig, horizontal ankle travel reads as the whole character
+   // swaying left/right. Let the IK solver articulate the knee from vertical foot lift.
   }else if(leg.thigh){
    const sign=leg.side==='left'?1:-1,amp=19;
    tracks(name,leg.thigh,'rotation',[[0,-amp],[.125,-amp*.65],[.25,0],[.375,amp*.65],[.5,amp],[.625,amp*.65],[.75,0],[.875,-amp*.65],[1,-amp]].map(([t,v])=>key(t,base(leg.thigh)+sign*v)));
@@ -441,8 +436,8 @@ function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){
  // Walk: move IK ankle targets when available; otherwise animate the recognised FK leg chain.
  make('walk');
  if(root)tracks('walk',root,'y',[[0,0],[.125,bounce],[.25,0],[.375,bounce],[.5,0],[.625,bounce],[.75,0],[.875,bounce],[1,0]].map(([t,v])=>key(t,y0(root)+v)));
- const leftWalk=[ [0,-stride,0],[.125,-stride*.45,lift],[.25,0,lift*.55],[.375,stride*.55,0],[.5,stride,0],[.625,stride*.45,lift],[.75,0,lift*.55],[.875,-stride*.55,0],[1,-stride,0] ];
- const rightWalk=[ [0,stride,0],[.125,stride*.45,0],[.25,0,0],[.375,-stride*.55,lift],[.5,-stride,0],[.625,-stride*.45,0],[.75,0,0],[.875,stride*.55,lift],[1,stride,0] ];
+ const leftWalk=[[0,0,0],[.125,0,lift*.55],[.25,0,lift],[.375,0,lift*.55],[.5,0,0],[.625,0,0],[.75,0,0],[.875,0,0],[1,0,0]];
+ const rightWalk=[[0,0,0],[.125,0,0],[.25,0,0],[.375,0,0],[.5,0,0],[.625,0,lift*.55],[.75,0,lift],[.875,0,lift*.55],[1,0,0]];
  legKeys('walk',left,leftWalk);legKeys('walk',right,rightWalk);
  for(const a of arms){
   const sign=a.side==='left'?1:-1,amp=15;
