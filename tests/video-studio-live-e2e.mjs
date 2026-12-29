@@ -192,7 +192,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
       return Boolean(link && !link.hidden && link.href && result && !result.hidden);
     }, null, { timeout: 300000, polling: 1000 });
   } catch (error) {
-    const diagnostic = await page.evaluate(() => ({
+    const diagnostic = await page.evaluate((responses) => ({
       navi: document.querySelector("#navaVideoNaviResult")?.textContent || "",
       lastPlanValidation: window.__navaVideoLastPlanValidation || "",
       status: document.querySelector("#navaVideoStatus")?.textContent || "",
@@ -200,8 +200,8 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
       resultHidden: document.querySelector("#navaVideoResult")?.hidden,
       downloadHidden: document.querySelector("#navaVideoDownload")?.hidden,
       planEvents: window.__navaVideoPlanEvents || [],
-      apiResponses: apiResponses.slice(-6)
-    }));
+      apiResponses: responses.slice(-6)
+    }), apiResponses);
     throw new Error(label + " generation did not produce a downloadable video: " + JSON.stringify(diagnostic) + " | " + error.message);
   }
 
