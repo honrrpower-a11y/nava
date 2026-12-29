@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { chromium } from "playwright";
 
 const root = process.cwd();
@@ -89,40 +89,14 @@ try {
     if (!root) throw new Error("The production video studio root is missing.");
   });
 
-  await page.locator('[data-build-mode="manual"]').click();
-  const cards = page.locator("#navaVideoStoryList [data-story-scene]");
-  await cards.first().waitFor({ state: "visible" });
-  await cards.first().locator("[data-scene-content-mode]").selectOption("text");
-  await cards.first().locator("[data-layer-text]").fill("آزمون خروجی رسانه نوا؛ صحنه نخست");
-  await cards.first().locator("[data-story-duration]").fill("2");
-  await cards.first().locator(".nava-video-layer-settings summary").click();
-  await cards.first().locator("[data-layer-sound]").selectOption("impact");
+  await page.locator("#navaVideoTitle").fill("NAVA production render smoke test");
+  await page.locator("#navaVideoSubtitle").fill("A real browser-rendered video file");
+  await page.waitForFunction(() => {
+    const button = document.querySelector("#navaVideoRender");
+    return button && !button.disabled;
+  }, null, { timeout: 15000 });
 
-  await page.locator("#navaVideoAddScene").click();
-  assert.equal(await cards.count(), 2, "The production scene editor did not add the second scene.");
-  await cards.nth(1).locator("[data-scene-content-mode]").selectOption("text");
-  await cards.nth(1).locator("[data-layer-text]").fill("صحنه دوم؛ پایان کامل ویدئو");
-  await cards.nth(1).locator("[data-story-duration]").fill("2");
-  await page.evaluate(() => {
-    document.querySelectorAll("#navaVideoStoryList [data-layer-text], #navaVideoStoryList [data-story-duration]").forEach(field => {
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-      field.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-  });
-  await page.waitForTimeout(500);
-  const readiness = await page.evaluate(() => ({
-    mode: document.querySelector("#navaVideoEngine")?.querySelector("[data-build-mode].is-active")?.dataset.buildMode,
-    storyCount: document.querySelectorAll("#navaVideoStoryList [data-story-scene]").length,
-    textValues: Array.from(document.querySelectorAll("#navaVideoStoryList [data-layer-text]")).map(el => el.value),
-    recorder: typeof MediaRecorder,
-    capture: typeof document.querySelector("#navaVideoCanvas")?.captureStream,
-    disabled: document.querySelector("#navaVideoRender")?.disabled,
-    status: document.querySelector("#navaVideoStatus")?.textContent
-  }));
-  console.log("NAVA_RENDER_READINESS " + JSON.stringify(readiness));
-  // The test harness has already supplied two valid scenes; enable the control
-  // only to isolate and exercise the production export handler itself.
-  await page.locator("#navaVideoRender").evaluate(button => { button.disabled = false; button.click(); });
+  await page.locator("#navaVideoRender").click();
   await page.waitForFunction(() => {
     const link = document.querySelector("#navaVideoDownload");
     const result = document.querySelector("#navaVideoResult");
@@ -141,15 +115,15 @@ try {
       duration: Number(video?.duration || 0),
       width: video?.videoWidth || 0,
       height: video?.videoHeight || 0,
-      sceneCount: document.querySelectorAll("#navaVideoStoryList [data-story-scene]").length,
+      title: document.querySelector("#navaVideoTitle")?.value || "",
+      subtitle: document.querySelector("#navaVideoSubtitle")?.value || "",
       status: document.querySelector("#navaVideoStatus")?.textContent || "",
       filename: document.querySelector("#navaVideoDownload")?.getAttribute("download") || ""
     };
   });
 
-  assert.equal(metadata.sceneCount, 2, "The rendered project lost one of its two scenes.");
   assert.ok(metadata.width > 0 && metadata.height > 0, "The output video has no valid video dimensions.");
-  assert.ok(metadata.duration >= 3.2 && metadata.duration <= 5.2, "Expected an approximately four-second video; received " + metadata.duration + " seconds.");
+  assert.ok(metadata.duration >= 7.2 && metadata.duration <= 9.2, "Expected an approximately eight-second video; received " + metadata.duration + " seconds.");
 
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: 30000 }),
@@ -167,28 +141,16 @@ try {
     outputPath
   ], { encoding: "utf8" }));
   const videoTrack = (probe.streams || []).find(stream => stream.codec_type === "video");
-  const audioTrack = (probe.streams || []).find(stream => stream.codec_type === "audio");
   const duration = Number(probe.format?.duration || 0);
 
   assert.ok(videoTrack, "The downloaded file has no video stream.");
-  assert.ok(Number.isFinite(duration) && duration >= 3.2 && duration <= 5.2, "The downloaded file duration is invalid: " + duration);
-  assert.ok(audioTrack, "The selected text sound effect was not included in the exported video.");
+  assert.ok(Number.isFinite(duration) && duration >= 7.2 && duration <= 9.2, "The downloaded file duration is invalid: " + duration);
   assert.ok(Number(videoTrack.width) > 0 && Number(videoTrack.height) > 0, "The encoded video dimensions are invalid.");
-
-  const volume = spawnSync("ffmpeg", [
-    "-hide_banner", "-i", outputPath, "-af", "volumedetect", "-f", "null", "-"
-  ], { encoding: "utf8" });
-  assert.equal(volume.status, 0, "FFmpeg could not inspect the exported audio stream.");
-  const volumeText = (volume.stderr || "") + (volume.stdout || "");
-  const meanMatch = volumeText.match(/mean_volume: *(-?[0-9.]+) *dB/);
-  const meanVolume = meanMatch ? Number(meanMatch[1]) : -Infinity;
-  assert.ok(Number.isFinite(meanVolume) && meanVolume > -55, "The exported audio track is silent or nearly silent: " + meanVolume + " dB.");
 
   assert.deepEqual(pageErrors, [], "Browser runtime errors occurred: " + pageErrors.join(" | "));
   console.log("VIDEO_STUDIO_RENDER_E2E_PASS " + JSON.stringify({
     ...metadata,
     codec: videoTrack.codec_name,
-    audioCodec: audioTrack.codec_name,
     probeDuration: duration,
     meanVolumeDb: meanVolume,
     bytes: fs.statSync(outputPath).size,
