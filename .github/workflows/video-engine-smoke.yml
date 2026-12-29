@@ -24,6 +24,7 @@ on:
       - "index.html"
       - ".github/workflows/video-engine-smoke.yml"
       - "tests/video-studio-live-e2e.mjs"
+      - "tests/video-studio-render-e2e.mjs"
       - "tests/navi-video-background.test.mjs"
       - "tests/image-studio-live-e2e.mjs"
       - "image-studio.js"
@@ -474,6 +475,17 @@ jobs:
           command -v ffprobe
           ffmpeg -version
           ffprobe -version
+
+      - name: Install Playwright for production video renderer E2E
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Render and verify a real two-scene video in the production studio
+        env:
+          NAVA_RENDER_E2E_DIR: /tmp/nava-video-render-e2e
+        run: node tests/video-studio-render-e2e.mjs
 
       - name: Download the photographic input
         run: |
