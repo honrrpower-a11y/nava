@@ -32,8 +32,9 @@ test('IK walk drives two independent ankle targets in opposite phases',()=>{
  const ly=walk.find(x=>x.args.id==='target-left-id'&&x.args.property==='y');
  const ry=walk.find(x=>x.args.id==='target-right-id'&&x.args.property==='y');
  assert.ok(lx&&rx&&ly&&ry);
- assert.ok(lx.args.keys.every(k=>k.value===-20)&&rx.args.keys.every(k=>k.value===20),'frontal IK gait must not sweep ankle targets sideways');
- assert.notDeepEqual(ly.args.keys.map(k=>k.value),ry.args.keys.map(k=>k.value),'feet must lift in alternating phases');
+ assert.ok(Math.min(...lx.args.keys.map(k=>k.value)) < -40 && Math.max(...lx.args.keys.map(k=>k.value)) > 0,'left foot must swing forward and backward like the official Walker sample');
+ assert.ok(Math.min(...rx.args.keys.map(k=>k.value)) < 0 && Math.max(...rx.args.keys.map(k=>k.value)) > 40,'right foot must swing in the opposite phase');
+ assert.notDeepEqual(ly.args.keys.map(k=>k.value),ry.args.keys.map(k=>k.value),'feet must lift in alternating swing phases');
  assert.ok(walk.some(x=>x.args.id==='upper-left-id'&&x.args.property==='rotation'));
  assert.ok(walk.every(x=>x.args.keys.every(k=>k.curve==='easeInOut')));
 });
