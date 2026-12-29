@@ -76,7 +76,20 @@ try {
     // Exercise the production renderer directly with deterministic manual scene data.
     // The test intentionally avoids NAVI/API calls and does not change the live UI.
     const root = document.querySelector("#navaVideoEngine");
-    const first = root?.querySelector("[data-story-scene]");
+    if (!root) throw new Error("The production video studio root is missing.");
+    // The smoke test targets the renderer, so expose the same manual editor state
+    // that the real "ساخت دستی" tab selects.
+    root.querySelectorAll("[data-build-mode]").forEach(tab => {
+      const active = tab.dataset.buildMode === "manual";
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    root.classList.remove("navi-build-active");
+    root.dataset.buildModeActive = "manual";
+    root.querySelectorAll("[data-build-panel]").forEach(panel => {
+      panel.hidden = panel.dataset.buildPanel !== "manual";
+    });
+    const first = root.querySelector("[data-story-scene]");
     if (!first) throw new Error("The production video studio has no initial scene card.");
     const set = (node, selector, value, eventName = "input") => {
       const field = node.querySelector(selector);
