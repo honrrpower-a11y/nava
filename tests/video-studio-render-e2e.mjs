@@ -71,6 +71,18 @@ try {
     document.querySelector(".nava-access-panel")?.classList.add("is-dismissed");
     document.querySelector("main")?.removeAttribute("inert");
     window.showPage?.("avPage");
+    const studioPage = document.querySelector("#avPage");
+    if (studioPage) {
+      studioPage.hidden = false;
+      studioPage.classList.add("active");
+      studioPage.style.display = "block";
+    }
+    const textPanel = document.querySelector("#navaVideoPanelText");
+    if (textPanel) {
+      textPanel.hidden = false;
+      textPanel.classList.add("is-active");
+      textPanel.style.display = "block";
+    }
     document.querySelector('[data-video-tab="text"]')?.click();
     const root = document.querySelector("#navaVideoEngine");
     if (!root) throw new Error("The production video studio root is missing.");
