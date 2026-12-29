@@ -98,10 +98,23 @@ try {
   const cards = page.locator("#navaVideoStoryList [data-story-scene]");
   assert.equal(await cards.count(), 2, "The production scene editor did not add the second scene.");
 
-  await page.waitForFunction(() => {
+  const readiness = await page.evaluate(() => {
+    const root = document.querySelector("#navaVideoEngine");
+    const canvas = document.querySelector("#navaVideoCanvas");
     const button = document.querySelector("#navaVideoRender");
-    return button && !button.disabled;
-  }, null, { timeout: 15000 });
+    return {
+      mode: root?.dataset.buildModeActive || "",
+      rootClasses: root?.className || "",
+      sceneCount: root?.querySelectorAll("[data-story-scene]").length || 0,
+      sceneTexts: Array.from(root?.querySelectorAll("[data-layer-text]") || []).map(field => field.value),
+      sceneDurations: Array.from(root?.querySelectorAll("[data-story-duration]") || []).map(field => field.value),
+      mediaRecorder: typeof window.MediaRecorder,
+      captureStream: typeof canvas?.captureStream,
+      renderDisabled: !!button?.disabled,
+      status: document.querySelector("#navaVideoStatus")?.textContent || ""
+    };
+  });
+  assert.equal(readiness.renderDisabled, false, "Production renderer did not become ready: " + JSON.stringify(readiness));
 
   await page.locator("#navaVideoRender").click();
   await page.waitForFunction(() => {
