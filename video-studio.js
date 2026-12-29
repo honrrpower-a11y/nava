@@ -2192,7 +2192,7 @@
     while(storyCards().length>assets.length){const before=storyCards().length;storyCards().at(-1)?.querySelector("[data-remove-story]")?.click();if(storyCards().length===before)throw Error("تنظیم کارت صحنه ناموفق بود.");}
     storyCards().forEach((card,i)=>{
       const set=(selector,value)=>{const field=card.querySelector(selector);if(field){field.value=value;if(field.tagName==="SELECT")Array.from(field.options).forEach(option=>option.defaultSelected=option.value===String(value));}};
-      const gallery=card.querySelector("[data-story-image-gallery]");if(gallery)gallery.dataset.selectedIds=photoId(assets[i]);
+      const gallery=card.querySelector("[data-story-image-gallery]");if(gallery){gallery.dataset.selectedIds=photoId(assets[i]);gallery.dataset.generatedByNavi=assets[i].generatedByNavi===true?"true":"false";}
       const timed=captions[i];card.dataset.naviDirectCaption=timed.length?"true":"false";
       set("[data-scene-content-mode]",timed.length?"mixed":"image");set("[data-story-layout]","single");set("[data-photo-motion]","none");set("[data-scene-transition]","cut");set("[data-scene-background]","default");set("[data-scene-photo-blur]","0");
       const duration=card.querySelector("[data-story-duration]"),seconds=String(shots[i].seconds);
