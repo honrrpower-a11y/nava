@@ -84,6 +84,7 @@ try {
       field.value = value;
       field.dispatchEvent(new Event(eventName, { bubbles: true }));
     };
+    set(first, "[data-scene-content-mode]", "text", "change");
     set(first, "[data-layer-text]", "آزمون خروجی رسانه نوا؛ صحنه نخست");
     set(first, "[data-story-duration]", "2");
     set(first, "[data-layer-sound]", "impact", "change");
@@ -91,6 +92,7 @@ try {
     root.querySelector("#navaVideoAddScene")?.click();
     const cards = root.querySelectorAll("[data-story-scene]");
     if (cards.length !== 2) throw new Error("The production scene editor did not create a second scene.");
+    set(cards[1], "[data-scene-content-mode]", "text", "change");
     set(cards[1], "[data-layer-text]", "صحنه دوم؛ پایان کامل ویدئو");
     set(cards[1], "[data-story-duration]", "2");
   });
