@@ -102,6 +102,19 @@ try {
   await cards.nth(1).locator("[data-scene-content-mode]").selectOption("text");
   await cards.nth(1).locator("[data-layer-text]").fill("صحنه دوم؛ پایان کامل ویدئو");
   await cards.nth(1).locator("[data-story-duration]").fill("2");
+  await cards.nth(1).locator("[data-layer-text]").dispatchEvent("input");
+  await page.waitForTimeout(500);
+  const readiness = await page.evaluate(() => ({
+    mode: document.querySelector("#navaVideoEngine")?.querySelector("[data-build-mode].is-active")?.dataset.buildMode,
+    storyCount: document.querySelectorAll("#navaVideoStoryList [data-story-scene]").length,
+    textValues: Array.from(document.querySelectorAll("#navaVideoStoryList [data-layer-text]")).map(el => el.value),
+    recorder: typeof MediaRecorder,
+    capture: typeof document.querySelector("#navaVideoCanvas")?.captureStream,
+    disabled: document.querySelector("#navaVideoRender")?.disabled,
+    status: document.querySelector("#navaVideoStatus")?.textContent
+  }));
+  console.log("NAVA_RENDER_READINESS " + JSON.stringify(readiness));
+  assert.equal(readiness.disabled, false, "Renderer is not ready: " + JSON.stringify(readiness));
 
   await page.locator("#navaVideoRender").click();
   await page.waitForFunction(() => {
