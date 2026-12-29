@@ -435,9 +435,11 @@ function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){
  if(head)tracks('idle',head,'rotation',[key(0,base(head)),key(1,base(head)-.6),key(2,base(head))]);
  // Walk: move IK ankle targets when available; otherwise animate the recognised FK leg chain.
  make('walk');
- if(root)tracks('walk',root,'y',[[0,0],[.125,bounce],[.25,0],[.375,bounce],[.5,0],[.625,bounce],[.75,0],[.875,bounce],[1,0]].map(([t,v])=>key(t,y0(root)+v)));
- const leftWalk=[[0,0,0],[.125,0,lift*.55],[.25,0,lift],[.375,0,lift*.55],[.5,0,0],[.625,0,0],[.75,0,0],[.875,0,0],[1,0,0]];
- const rightWalk=[[0,0,0],[.125,0,0],[.25,0,0],[.375,0,0],[.5,0,0],[.625,0,lift*.55],[.75,0,lift],[.875,0,lift*.55],[1,0,0]];
+ if(root)tracks('walk',root,'y',[[0,0],[.125,bounce*.5],[.25,bounce],[.375,bounce*.5],[.5,0],[.625,bounce*.5],[.75,bounce],[.875,bounce*.5],[1,0]].map(([t,v])=>key(t,y0(root)+v)));
+  // Follow the official Walker sample's gait: feet travel forward/back in opposite phases,
+ // with a lifted swing phase. This gives the IK solver enough horizontal separation to bend knees.
+ const leftWalk=[[0,stride,0],[.12,stride*.45,0],[.25,0,0],[.4,-stride*.7,0],[.5,-stride,0],[.62,-stride*.45,lift*.35],[.75,0,lift],[.9,stride*.7,lift*.25],[1,stride,0]];
+ const rightWalk=[[0,-stride,0],[.1,-stride*.7,lift*.25],[.25,0,lift],[.38,stride*.45,lift*.35],[.5,stride,0],[.62,stride*.45,0],[.75,0,0],[.9,-stride*.7,0],[1,-stride,0]];
  legKeys('walk',left,leftWalk);legKeys('walk',right,rightWalk);
  for(const a of arms){
   const sign=a.side==='left'?1:-1,amp=15;
