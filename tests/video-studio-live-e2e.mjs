@@ -147,8 +147,8 @@ page.setDefaultTimeout(30000);
 const browserErrors = [];
 const apiResponses = [];
 page.on("pageerror", error => browserErrors.push(String(error?.message || error)));
-page.on("response", async response => {
-  if (!/nava-music-api\\.honrrpower\\.workers\\.dev/i.test(response.url()) || response.request().method() !== "POST" || /navi-session/i.test(response.url())) return;
+context.on("response", async response => {
+  if (!/workers\\.dev|navi-chat/i.test(response.url()) || response.request().method() !== "POST" || /navi-session/i.test(response.url())) return;
   const record = { url: response.url(), status: response.status() };
   try {
     const payload = await response.json();
@@ -157,6 +157,11 @@ page.on("response", async response => {
     record.success = payload?.success;
   } catch { record.body = "non-json response"; }
   apiResponses.push(record);
+});
+context.on("requestfailed", request => {
+  if (/workers\\.dev|navi-chat/i.test(request.url()) && request.method() === "POST") {
+    apiResponses.push({ url: request.url(), requestFailed: request.failure()?.errorText || "unknown" });
+  }
 });
 
 async function openVideoStudio() {
