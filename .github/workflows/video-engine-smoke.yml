@@ -60,6 +60,8 @@ jobs:
     env:
       NAVA_E2E_ONLY_FIRST_SCENARIO: "1"
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
+      NAVA_E2E_USERNAME: ${{ secrets.NAVA_E2E_USERNAME }}
+      NAVA_E2E_PASSWORD: ${{ secrets.NAVA_E2E_PASSWORD }}
       NAVA_BASE_URL: https://honrrpower-a11y.github.io/nava/
       NAVA_VIDEO_STUDIO_OVERRIDE: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && 'video-studio.js' || '' }}
     steps:
@@ -121,12 +123,16 @@ jobs:
       - name: Prepare authenticated live-site session
         shell: bash
         run: |
-          if [ -z "$NAVA_PLAYWRIGHT_STORAGE_STATE" ]; then
-            echo "NAVA_PLAYWRIGHT_STORAGE_STATE is required for live NAVI generation."
+          if [ -n "$NAVA_E2E_USERNAME" ] && [ -n "$NAVA_E2E_PASSWORD" ]; then
+            echo "Automated NAVA login credentials are configured; Playwright will sign in through the normal login flow."
+          elif [ -n "$NAVA_PLAYWRIGHT_STORAGE_STATE" ]; then
+            printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
+            chmod 600 /tmp/nava-playwright-state.json
+            echo "Using the saved Playwright browser session."
+          else
+            echo "Configure NAVA_E2E_USERNAME and NAVA_E2E_PASSWORD Actions secrets, or NAVA_PLAYWRIGHT_STORAGE_STATE."
             exit 1
           fi
-          printf '%s' "$NAVA_PLAYWRIGHT_STORAGE_STATE" | base64 --decode > /tmp/nava-playwright-state.json
-          chmod 600 /tmp/nava-playwright-state.json
       - name: Test one live NAVI no-photo scenario and verify MP4 sound effects
         env:
           NAVA_VIDEO_OUTPUT_DIR: /tmp/nava-video-e2e
