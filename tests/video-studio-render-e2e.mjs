@@ -89,8 +89,16 @@ try {
     if (!root) throw new Error("The production video studio root is missing.");
   });
 
-  await page.locator("#navaVideoTitle").fill("NAVA production render smoke test");
-  await page.locator("#navaVideoSubtitle").fill("A real browser-rendered video file");
+  await page.evaluate(() => {
+    for (const [id, value] of [
+      ["navaVideoTitle", "NAVA production render smoke test"],
+      ["navaVideoSubtitle", "A real browser-rendered video file"]
+    ]) {
+      const field = document.querySelector("#" + id);
+      field.value = value;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
   await page.waitForFunction(() => {
     const button = document.querySelector("#navaVideoRender");
     return button && !button.disabled;
