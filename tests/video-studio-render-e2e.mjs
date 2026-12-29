@@ -72,20 +72,31 @@ try {
     document.querySelector("main")?.removeAttribute("inert");
     window.showPage?.("avPage");
     document.querySelector('[data-video-tab="text"]')?.click();
-    document.querySelector('[data-build-mode="manual"]')?.click();
+
+    // Exercise the production renderer directly with deterministic manual scene data.
+    // The test intentionally avoids NAVI/API calls and does not change the live UI.
+    const root = document.querySelector("#navaVideoEngine");
+    const first = root?.querySelector("[data-story-scene]");
+    if (!first) throw new Error("The production video studio has no initial scene card.");
+    const set = (node, selector, value, eventName = "input") => {
+      const field = node.querySelector(selector);
+      if (!field) throw new Error("Missing renderer test field: " + selector);
+      field.value = value;
+      field.dispatchEvent(new Event(eventName, { bubbles: true }));
+    };
+    set(first, "[data-layer-text]", "آزمون خروجی رسانه نوا؛ صحنه نخست");
+    set(first, "[data-story-duration]", "2");
+    set(first, "[data-layer-sound]", "impact", "change");
+
+    root.querySelector("#navaVideoAddScene")?.click();
+    const cards = root.querySelectorAll("[data-story-scene]");
+    if (cards.length !== 2) throw new Error("The production scene editor did not create a second scene.");
+    set(cards[1], "[data-layer-text]", "صحنه دوم؛ پایان کامل ویدئو");
+    set(cards[1], "[data-story-duration]", "2");
   });
 
   const cards = page.locator("#navaVideoStoryList [data-story-scene]");
-  await cards.first().waitFor({ state: "visible" });
-  await cards.first().locator("[data-layer-text]").fill("آزمون خروجی رسانه نوا؛ صحنه نخست");
-  await cards.first().locator("[data-story-duration]").fill("2");
-  await cards.first().locator(".nava-video-layer-settings summary").click();
-  await cards.first().locator("[data-layer-sound]").selectOption("impact");
-
-  await page.locator("#navaVideoAddScene").click();
-  assert.equal(await cards.count(), 2, "The manual editor did not add the second scene.");
-  await cards.nth(1).locator("[data-layer-text]").fill("صحنه دوم؛ پایان کامل ویدئو");
-  await cards.nth(1).locator("[data-story-duration]").fill("2");
+  assert.equal(await cards.count(), 2, "The production scene editor did not add the second scene.");
 
   await page.waitForFunction(() => {
     const button = document.querySelector("#navaVideoRender");
