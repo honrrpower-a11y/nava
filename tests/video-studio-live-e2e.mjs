@@ -147,8 +147,16 @@ page.setDefaultTimeout(30000);
 const browserErrors = [];
 const apiResponses = [];
 page.on("pageerror", error => browserErrors.push(String(error?.message || error)));
-page.on("response", response => {
-  if (/navi|worker|api/i.test(response.url())) apiResponses.push({ url: response.url(), status: response.status() });
+page.on("response", async response => {
+  if (!/nava-music-api\\.honrrpower\\.workers\\.dev/i.test(response.url()) || response.request().method() !== "POST" || /navi-session/i.test(response.url())) return;
+  const record = { url: response.url(), status: response.status() };
+  try {
+    const payload = await response.json();
+    if (typeof payload?.reply === "string") record.reply = payload.reply.slice(0, 7000);
+    if (typeof payload?.error === "string") record.error = payload.error.slice(0, 500);
+    record.success = payload?.success;
+  } catch { record.body = "non-json response"; }
+  apiResponses.push(record);
 });
 
 async function openVideoStudio() {
@@ -191,7 +199,8 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
       renderButtonDisabled: document.querySelector("#navaVideoRender")?.disabled,
       resultHidden: document.querySelector("#navaVideoResult")?.hidden,
       downloadHidden: document.querySelector("#navaVideoDownload")?.hidden,
-      planEvents: window.__navaVideoPlanEvents || []
+      planEvents: window.__navaVideoPlanEvents || [],
+      apiResponses: apiResponses.slice(-6)
     }));
     throw new Error(label + " generation did not produce a downloadable video: " + JSON.stringify(diagnostic) + " | " + error.message);
   }
