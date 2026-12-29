@@ -86,19 +86,9 @@ try {
     document.querySelector('[data-video-tab="text"]')?.click();
     const root = document.querySelector("#navaVideoEngine");
     if (!root) throw new Error("The production video studio root is missing.");
-    // Select the real manual editor state before driving its visible controls.
-    root.querySelectorAll("[data-build-mode]").forEach(tab => {
-      const active = tab.dataset.buildMode === "manual";
-      tab.classList.toggle("is-active", active);
-      tab.setAttribute("aria-selected", String(active));
-    });
-    root.classList.remove("navi-build-active");
-    root.dataset.buildModeActive = "manual";
-    root.querySelectorAll("[data-build-panel]").forEach(panel => {
-      panel.hidden = panel.dataset.buildPanel !== "manual";
-    });
   });
 
+  await page.locator('[data-build-mode="manual"]').click();
   const cards = page.locator("#navaVideoStoryList [data-story-scene]");
   await cards.first().waitFor({ state: "visible" });
   await cards.first().locator("[data-scene-content-mode]").selectOption("text");
