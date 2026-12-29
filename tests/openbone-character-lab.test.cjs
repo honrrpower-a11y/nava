@@ -75,6 +75,11 @@ test('jump lifts the whole rig through its root bone',()=>{
  const root=store.calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='root-id'&&x.args.property==='y');
  assert.ok(root);assert.ok(Math.max(...root.args.keys.map(k=>k.value))>70);
 });
+test('official Walker sample walk button drives the blend-tree speed input',()=>{
+ assert.ok(html.includes("player.setInput('speed',walking?1:0)"),'walk toggle must set the sample blend1d speed input');
+ assert.ok(html.includes("player.setInput('speed',0)"),'idle control must reset the sample blend1d speed input');
+ assert.ok(html.includes("blendInput:'in_zk3wt1r'" )===false,'sample is loaded remotely; the page must drive its declared speed input directly');
+});
 test('generated rig validates before playback and keeps walk/jump controls',()=>{
  assert.ok(html.includes("player.playAnimation('idle',true)"));
  assert.ok(html.includes("player.playAnimation(walking?'walk':'idle',true)"));
