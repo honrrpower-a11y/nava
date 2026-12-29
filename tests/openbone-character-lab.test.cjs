@@ -29,11 +29,11 @@ test('IK walk drives two independent ankle targets in opposite phases',()=>{
  const walk=store.calls.filter(x=>x.op==='setKeys'&&x.args.animation==='walk');
  const lx=walk.find(x=>x.args.id==='target-left-id'&&x.args.property==='x');
  const rx=walk.find(x=>x.args.id==='target-right-id'&&x.args.property==='x');
- assert.ok(lx&&rx);assert.notEqual(lx.args.keys[0].value,rx.args.keys[0].value);
- const lk=walk.find(x=>x.args.id==='shin-left-id'&&x.args.property==='rotation');
- const rk=walk.find(x=>x.args.id==='shin-right-id'&&x.args.property==='rotation');
- assert.ok(lk,'left knee must flex during IK walk');assert.ok(rk,'right knee must flex during IK walk');
- assert.notDeepEqual(lk.args.keys.map(k=>k.value),rk.args.keys.map(k=>k.value),'front-facing legs must bend in alternating phases');
+ const ly=walk.find(x=>x.args.id==='target-left-id'&&x.args.property==='y');
+ const ry=walk.find(x=>x.args.id==='target-right-id'&&x.args.property==='y');
+ assert.ok(lx&&rx&&ly&&ry);
+ assert.ok(lx.args.keys.every(k=>k.value===-20)&&rx.args.keys.every(k=>k.value===20),'frontal IK gait must not sweep ankle targets sideways');
+ assert.notDeepEqual(ly.args.keys.map(k=>k.value),ry.args.keys.map(k=>k.value),'feet must lift in alternating phases');
  assert.ok(walk.some(x=>x.args.id==='upper-left-id'&&x.args.property==='rotation'));
  assert.ok(walk.every(x=>x.args.keys.every(k=>k.curve==='easeInOut')));
 });
