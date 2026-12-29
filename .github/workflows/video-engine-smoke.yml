@@ -483,7 +483,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Render and verify a real two-scene video in the production studio
+      - name: Render and verify a real text-led video in the production studio
         env:
           NAVA_RENDER_E2E_DIR: /tmp/nava-video-render-e2e
         run: node tests/video-studio-render-e2e.mjs
