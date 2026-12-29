@@ -28,6 +28,8 @@ test('IK walk drives two independent ankle targets in opposite phases',()=>{
  const lx=walk.find(x=>x.args.id==='target-left-id'&&x.args.property==='x');
  const rx=walk.find(x=>x.args.id==='target-right-id'&&x.args.property==='x');
  assert.ok(lx&&rx);assert.notEqual(lx.args.keys[0].value,rx.args.keys[0].value);
+ assert.ok(walk.some(x=>x.args.id==='shin_l'&&x.args.property==='rotation'),'left knee must flex during IK walk');
+ assert.ok(walk.some(x=>x.args.id==='shin_r'&&x.args.property==='rotation'),'right knee must flex during IK walk');
  assert.ok(walk.some(x=>x.args.id==='upper-left-id'&&x.args.property==='rotation'));
  assert.ok(walk.every(x=>x.args.keys.every(k=>k.curve==='easeInOut')));
 });
