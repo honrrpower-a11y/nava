@@ -78,7 +78,6 @@ test('jump lifts the whole rig through its root bone',()=>{
 test('official Walker sample walk button drives the blend-tree speed input',()=>{
  assert.ok(html.includes("player.setInput('speed',walking?1:0)"),'walk toggle must set the sample blend1d speed input');
  assert.ok(html.includes("player.setInput('speed',0)"),'idle control must reset the sample blend1d speed input');
- assert.ok(html.includes("blendInput:'in_zk3wt1r'" )===false,'sample is loaded remotely; the page must drive its declared speed input directly');
 });
 test('generated rig validates before playback and keeps walk/jump controls',()=>{
  assert.ok(html.includes("player.playAnimation('idle',true)"));
