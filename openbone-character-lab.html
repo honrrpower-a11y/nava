@@ -332,6 +332,14 @@ function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){
  // First use semantic AutoRig labels. If the uploaded cutouts have generic names,
  // infer left/right lower limbs from their alpha-mask centroids in source-image space.
  const legPartForSide=side=>parts.find(p=>p.label==='thigh'&&p.side===side);
+ const ikLegForSide=side=>{
+  const entry=iks.find(item=>String(item.target||'').toLowerCase().includes(side));
+  if(!entry)return null;
+  const target=getBone(entry.target);
+  if(!target)return null;
+  const chain=(entry.bones||[]).map(getBone).filter(Boolean);
+  return {side,mode:'ik',target,px:x0(target),py:y0(target),thigh:chain[0]||null,shin:chain[1]||null};
+ };
  const sideCandidates=[];
  const sourceParts=Array.isArray(selectedPartsInput)?selectedPartsInput:[];
  const boundsFor=part=>{
@@ -349,10 +357,15 @@ function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){
  const imageHeight=Math.max(1,...sourceParts.map(p=>Number(p.height)||0));
  const lower=geometry.filter(g=>g.cy>imageHeight*.48&&g.maxY>imageHeight*.62);
  const semantic=['left','right'].map(side=>({side,part:legPartForSide(side)}));
- if(semantic.every(x=>x.part)){
+ const ikLegs=['left','right'].map(ikLegForSide).filter(Boolean);
+ if(ikLegs.length===2){
+  legs.push(...ikLegs);
+ }else if(semantic.every(x=>x.part)){
   for(const item of semantic){
    const bone=getBone(item.part.bone);
-   if(bone)legs.push({side:item.side,mode:'fk',thigh:bone,shin:null});
+   const shinPart=parts.find(p=>p.label==='shin'&&sideOf(p)===item.side);
+   const shin=getBone(shinPart?.bone);
+   if(bone)legs.push({side:item.side,mode:'fk',thigh:bone,shin});
   }
  }else if(lower.length>=2){
   // Select two distinct lower-body components with the strongest vertical extent.
