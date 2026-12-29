@@ -105,7 +105,8 @@ test('invalid or stale timeline cannot silently export a result',async()=>{
 });
 test('timeline parser tolerates common NAVI formatting while requiring all five fields',()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
- const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
+ const {validateDirectTimeline:validateDirectTimelineRaw}=new Function(code+';return {validateDirectTimeline};')();
+ const validateDirectTimeline=(raw,options={})=>validateDirectTimelineRaw(raw,{...options,includeSound:false});
  const row='NAVI VIDEO TIMELINE\nمرحله ۱\n6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | نوشته شامل علامت | است';
  const parsed=validateDirectTimeline(row);
  assert.equal(parsed.shots[0].caption,'نوشته شامل علامت | است');
@@ -148,7 +149,7 @@ test('plain-text timeline validates phases and calls ordinary NAVI route without
  const copy=await requestDirectTimeline(brief,opts,'private-session');
  assert.deepEqual(copy,{shots,sound:'chime'});assert.equal(calls.length,2);assert.ok(calls.every(x=>x.canvasCode===false&&x.isolatedContext&&!x.saveToMemory&&!x.videoPlan&&x.message.includes(brief)));
  assert.ok(calls.every(x=>!JSON.stringify(x).includes('private-session')));assert.ok(calls.every(x=>x.message.includes('قانون قطعی بخش موضوعی ویدئو')));
- assert.equal(validateDirectTimeline('2 | 2 | برش | '+shots[0].description+' | '+shots[0].caption,opts).shots[0].seconds,2);
+ assert.equal(validateDirectTimeline('صدا: chime\\n2 | 2 | برش | '+shots[0].description+' | '+shots[0].caption,opts).shots[0].seconds,2);
  assert.throws(()=>validateDirectTimeline('<script>alert(1)</script>',opts));assert.throws(()=>validateDirectTimeline(raw+'\n'+raw.split('\n')[1],opts),/تکراری/);
 });
 test('lab embedded API shares sandbox drawing and uses the existing locked motion renderer',async()=>{
@@ -265,7 +266,7 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
  const replies=[raw(6,2),raw(12,5)];
  const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
- const out=await requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12},'session');
+ const out=await requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12,includeSound:false},'session');
  assert.equal(requests.length,2);assert.match(requests[1].message,/مجموع نمایش مراحل 6/);
  assert.equal(out.shots[0].seconds,12);assert.equal(out.shots[0].motionSeconds,5);
  assert.throws(()=>validateDirectTimeline(raw(2,3)),/زمان/);
