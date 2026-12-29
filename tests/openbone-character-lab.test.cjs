@@ -15,6 +15,7 @@ test('IK walk drives two independent ankle targets in opposite phases',()=>{
  const bones=[
   {id:'root-id',name:'root',y:0},{id:'torso-id',name:'torso',rotation:0},
   {id:'upper-left-id',name:'upper_arm_l',rotation:0},{id:'upper-right-id',name:'upper_arm_r',rotation:0},
+  {id:'shin-left-id',name:'shin_l',rotation:0},{id:'shin-right-id',name:'shin_r',rotation:0},
   {id:'target-left-id',name:'foot_target_left',x:-20,y:-400},{id:'target-right-id',name:'foot_target_right',x:20,y:-400}
  ];
  const plan={parts:[
@@ -28,8 +29,10 @@ test('IK walk drives two independent ankle targets in opposite phases',()=>{
  const lx=walk.find(x=>x.args.id==='target-left-id'&&x.args.property==='x');
  const rx=walk.find(x=>x.args.id==='target-right-id'&&x.args.property==='x');
  assert.ok(lx&&rx);assert.notEqual(lx.args.keys[0].value,rx.args.keys[0].value);
- assert.ok(walk.some(x=>x.args.id==='shin_l'&&x.args.property==='rotation'),'left knee must flex during IK walk');
- assert.ok(walk.some(x=>x.args.id==='shin_r'&&x.args.property==='rotation'),'right knee must flex during IK walk');
+ const lk=walk.find(x=>x.args.id==='shin-left-id'&&x.args.property==='rotation');
+ const rk=walk.find(x=>x.args.id==='shin-right-id'&&x.args.property==='rotation');
+ assert.ok(lk,'left knee must flex during IK walk');assert.ok(rk,'right knee must flex during IK walk');
+ assert.notDeepEqual(lk.args.keys.map(k=>k.value),rk.args.keys.map(k=>k.value),'front-facing legs must bend in alternating phases');
  assert.ok(walk.some(x=>x.args.id==='upper-left-id'&&x.args.property==='rotation'));
  assert.ok(walk.every(x=>x.args.keys.every(k=>k.curve==='easeInOut')));
 });
