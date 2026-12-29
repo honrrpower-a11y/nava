@@ -15,6 +15,7 @@ test('IK walk drives two independent ankle targets in opposite phases',()=>{
  const bones=[
   {id:'root-id',name:'root',y:0},{id:'torso-id',name:'torso',rotation:0},
   {id:'upper-left-id',name:'upper_arm_l',rotation:0},{id:'upper-right-id',name:'upper_arm_r',rotation:0},
+  {id:'thigh-left-id',name:'thigh_l',rotation:0},{id:'thigh-right-id',name:'thigh_r',rotation:0},
   {id:'shin-left-id',name:'shin_l',rotation:0},{id:'shin-right-id',name:'shin_r',rotation:0},
   {id:'target-left-id',name:'foot_target_left',x:-20,y:-400},{id:'target-right-id',name:'foot_target_right',x:20,y:-400}
  ];
