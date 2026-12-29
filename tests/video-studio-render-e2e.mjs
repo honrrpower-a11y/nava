@@ -66,6 +66,7 @@ try {
   });
   assert.ok(response?.ok(), "NAVA index did not load from the local test server.");
   await page.locator("#navaVideoRender").waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.querySelector("#navaVideoEngine")?.dataset.ready === "1", null, { timeout: 30000 });
 
   await page.evaluate(() => {
     document.querySelector(".nava-access-panel")?.classList.add("is-dismissed");
