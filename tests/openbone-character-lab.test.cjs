@@ -75,9 +75,13 @@ test('jump lifts the whole rig through its root bone',()=>{
  const root=store.calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='root-id'&&x.args.property==='y');
  assert.ok(root);assert.ok(Math.max(...root.args.keys.map(k=>k.value))>70);
 });
-test('official Walker sample walk button drives the blend-tree speed input',()=>{
- assert.ok(html.includes("player.setInput('speed',walking?1:0)"),'walk toggle must set the sample blend1d speed input');
- assert.ok(html.includes("player.setInput('speed',0)"),'idle control must reset the sample blend1d speed input');
+test('official Walker sample exposes continuous blend control without changing its rig or jump',()=>{
+ assert.ok(html.includes('id="walkerSpeed" type="range" min="0" max="1" step="0.05"'),'Walker needs a continuous 0–1 blend control');
+ assert.ok(html.includes("player.setInput('speed',value)"),'slider must drive the official numeric blend-tree input');
+ assert.ok(html.includes("player.setInput('walk',value>0)"),'walk boolean must remain in sync with the slider');
+ assert.ok(html.includes("script.name==='ease-speed'"),'the sample-only easing script must be isolated so it cannot overwrite the slider');
+ assert.ok(html.includes("player.fire('jump')"),'the official jump trigger must remain unchanged');
+ assert.ok(html.includes("player.setInput('speed',0)"),'idle control must reset the blend input');
 });
 test('generated rig validates before playback and keeps walk/jump controls',()=>{
  assert.ok(html.includes("player.playAnimation('idle',true)"));
