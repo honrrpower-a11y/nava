@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const video=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
+const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const lab=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
 const engineHelpers=video.slice(video.indexOf('  async function loadNaviBaseEngine()'),video.indexOf('  window.addEventListener("message",event=>{\n    if(event.origin!==location.origin||event.source!==canvasLabFrame'));
 const durationHelper=video.slice(video.indexOf('  function directRequestedDuration('),video.indexOf('  function applyDirectCanvasScenes('));
@@ -98,6 +99,12 @@ test('new selection during motion disposes uncommitted frames and assets',async(
 test('silent or text-free request retains full duration and phases without unwanted additions',async()=>{
  const studio=createStudio({request:brief+' بدون نوشته و بدون صدا'});await studio.run();
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
+});
+test('main video Canvas iframe cache key is refreshed consistently across primary and fallback URLs',()=>{
+ const key='20261230-topic-video-complete-bike-audio-1';
+ assert.ok(index.includes('navi-first-frame-lab.html?embed=video&amp;v='+key));
+ const fallback='navi-first-frame-lab.html?embed=video&v='+key;
+ assert.equal(video.split(fallback).length-1,2);
 });
 test('per-scene sound effects are parsed, validated and preserved independently',()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
@@ -322,6 +329,6 @@ test('motion validator accepts gradual per-sample movement but still requires vi
 test('main video studio iframe cache key tracks the direct timeline route',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const studio=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
- assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261230-direct-video-timeline-1/);
- assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261230-direct-video-timeline-1/);
+ assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261230-topic-video-complete-bike-audio-1/);
+ assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261230-topic-video-complete-bike-audio-1/);
 });
