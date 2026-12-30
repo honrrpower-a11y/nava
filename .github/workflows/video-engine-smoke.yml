@@ -1,5 +1,5 @@
 name: Video Engine Smoke
-# Marker-only commit: verify authenticated no-photo NAVI output and varied per-scene sound after the bicycle/audio fix.
+# Marker-only commit: verify authenticated no-photo NAVI output, complete bicycle composition, varied per-scene sound and exact duration after the topic-video fix.
 
 concurrency:
   group: nava-video-studio-${{ github.event_name }}-${{ github.ref }}
