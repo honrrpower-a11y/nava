@@ -218,7 +218,10 @@ function directTimelineColumns(source){
   if(markdownTable)return line.split(separator).map(part=>part.trim());
   const parts=[];let start=0;
   for(let i=0;i<line.length&&parts.length<4;i++)if(line[i]===separator){parts.push(line.slice(start,i).trim());start=i+1;}
-  parts.push(line.slice(start).trim());
+  const remainder=line.slice(start),lastSeparator=remainder.lastIndexOf(separator);
+  const possibleSound=lastSeparator>=0?remainder.slice(lastSeparator+1).trim().replace(/^(?:افکت\\s*صوتی|صدا|sound\\s*effect|sound)\\s*[:：]\\s*/i,'').toLowerCase():'';
+  if(lastSeparator>=0&&DIRECT_VIDEO_SOUNDS.has(possibleSound)&&possibleSound!=='none')parts.push(remainder.slice(0,lastSeparator).trim(),possibleSound);
+  else parts.push(remainder.trim());
   return parts;
  }
  const labels=[
