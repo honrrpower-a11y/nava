@@ -185,13 +185,27 @@ async function makeMp4(){
   for(let i=0;i<count;i++){drawAt(i/p.fps);await source.add(i/p.fps,1/p.fps,{keyFrame:i===0});if(i%Math.max(1,Math.floor(p.fps/2))===0){videoSay('در حال ساخت فریم‌های ویدیو: '+Math.round((i+1)/count*90)+'٪');await new Promise(r=>setTimeout(r,0))}}
   source.close();await audioTask;videoSay('در حال نهایی‌سازی MP4…');await output.finalize();
   const blob=new Blob([output.target.buffer],{type:'video/mp4'});if(!blob.size)throw new Error('فایل MP4 خالی ساخته شد.');
-  if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);$('video').src=videoUrl;$('video').hidden=false;$('download').href=videoUrl;$('download').download='navi-step-by-step-video.mp4';$('download').hidden=false;videoSay('MP4 آماده شد ('+(blob.size/1048576).toFixed(1)+' مگابایت).','good');
- }catch(e){try{source?.close()}catch(_){}try{audioSource?.close()}catch(_){}try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}videoSay('ساخت MP4 ناموفق بود: '+(e.message||e),'error')}
+  if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);$('video').src=videoUrl;$('video').hidden=false;$('download').href=videoUrl;$('download').download='navi-step-by-step-video.mp4';$('download').hidden=false;videoSay('MP4 آماده شد ('+(blob.size/1048576).toFixed(1)+' مگابایت).','good');return true;
+ }catch(e){try{source?.close()}catch(_){}try{audioSource?.close()}catch(_){}try{if(output&&output.state!=='finalized'&&output.state!=='canceled')await output.cancel()}catch(_){}videoSay('ساخت MP4 ناموفق بود: '+(e.message||e),'error');return false}
  finally{button.disabled=false}
 }
 $('analyze').addEventListener('click',analyze);
 $('build').addEventListener('click',async()=>{try{await buildFrames()}catch(e){say(e.message||'ساخت صحنه‌ها ناموفق بود.','error')}});
 $('play').addEventListener('click',preview);$('export').addEventListener('click',makeMp4);
 $('clear').addEventListener('click',()=>{cancelAnimationFrame(playId);story=null;frames=[];topic.value='';stagesRoot.innerHTML='';ctx.clearRect(0,0,720,1280);$('build').disabled=true;$('play').disabled=true;$('export').disabled=true;$('video').hidden=true;$('download').hidden=true;say('آمادهٔ درخواست تازه هستیم.');videoSay('پس از ساخت تصاویر مراحل، پیش‌نمایش و خروجی فعال می‌شوند.')});
+const embeddedTopic=new URLSearchParams(location.search).get('embed')==='topic'&&window.parent!==window;
+if(embeddedTopic)window.NavaStepVideo=Object.freeze({
+ async generateAndExport(request){
+  if(busy)throw new Error('تولید ویدیو از قبل در حال اجراست.');
+  busy=true;
+  try{
+   topic.value=String(request||'').trim();if(!topic.value)throw new Error('درخواست ویدیویی خالی است.');
+   await analyze();if(!story)throw new Error(status.textContent||'تحلیل سناریو ناموفق بود.');
+   await buildFrames();if(frames.length!==story.scenes.length)throw new Error(status.textContent||'ساخت همه صحنه‌ها کامل نشد.');
+   const completed=await makeMp4();if(!completed||!videoUrl)throw new Error(videoStatus.textContent||'ساخت فایل MP4 ناموفق بود.');
+   return {status:'completed',fileName:$('download').download,sceneCount:frames.length};
+  }finally{busy=false}
+ }
+});
 })();
 </script></body></html>
