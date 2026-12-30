@@ -2112,8 +2112,9 @@
     const requested=directRequestedDuration(brief),preferences=directCopyPreferences(brief),shots=timeline?.shots;
     if(!Array.isArray(shots)||shots.length<Math.max(1,photoCount||0)||shots.length>12)throw Error("روایت NAVI یا تصاویر اصلی ناقص‌اند.");
     const seen=new Set();
+    const allowedTimelineSounds=new Set(["whoosh","impact","chime","sparkle","pop","click","shutter","rustle","type","notification","alert","computer","robot","network","message","glitch"]);
     for(const shot of shots){
-      if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>420||(preferences.includeText&&!shot.caption.trim()))throw Error("زمان یا محتوای یکی از مراحل روایت NAVI معتبر نیست.");
+      if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>420||(preferences.includeText&&!shot.caption.trim())||(preferences.includeSound&&!allowedTimelineSounds.has(shot.sound)))throw Error("زمان، محتوای یکی از مراحل یا افکت صوتی مستقل آن معتبر نیست.");
       const key=shot.description.replace(/\\s+/g," ").trim();if(seen.has(key))throw Error("مراحل روایت تکراری‌اند.");seen.add(key);
     }
     const total=Math.round(shots.reduce((n,shot)=>n+shot.seconds,0)*100)/100;
@@ -2121,7 +2122,7 @@
     if(requested!=null&&Math.abs(total-requested)>.005)throw Error("زمان‌بندی NAVI با مدت صریح درخواستی مطابقت ندارد.");
     // No duration caps, reading-speed heuristics or proportional retiming:
     // the validated NAVI editorial timeline is the authoritative schedule.
-    return {shots:shots.map((shot,i)=>({...shot,mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:""})),seconds:total,sound:preferences.includeSound?timeline.sound:"none"};
+    return {shots:shots.map((shot,i)=>({...shot,mode:i===0?"cut":shot.mode,caption:preferences.includeText?shot.caption:"",sound:preferences.includeSound?shot.sound:"none"})),seconds:total,sound:preferences.includeSound?(shots[0]?.sound||timeline.sound):"none"};
   }
   // Frame sampling is an implementation detail, not a duration decision.
   function directMotionFrameCount(seconds){return seconds>0?Math.max(12,Math.min(540,Math.ceil(seconds*18))):0;}
@@ -2187,7 +2188,7 @@
     const shots=copy?.shots;if(!Array.isArray(shots)||shots.length!==assets.length)throw Error("روایت و تصاویر هم‌تعداد نیستند.");
     const captions=shots.map(shot=>shot.caption?[{text:shot.caption,delay:0}]:[]);
     const allowedSounds=new Set(["none","whoosh","impact","chime","sparkle","pop","click","shutter","rustle","type","notification","alert","computer","robot","network","message","glitch"]);
-    const sound=allowedSounds.has(copy?.sound)&&directCopyPreferences(brief).includeSound?copy.sound:"none";
+    const includeSceneSound=directCopyPreferences(brief).includeSound;
     while(storyCards().length<assets.length){const before=storyCards().length;addStoryBtn?.click();if(storyCards().length===before)throw Error("ساخت کارت صحنه ناموفق بود.");}
     while(storyCards().length>assets.length){const before=storyCards().length;storyCards().at(-1)?.querySelector("[data-remove-story]")?.click();if(storyCards().length===before)throw Error("تنظیم کارت صحنه ناموفق بود.");}
     storyCards().forEach((card,i)=>{
@@ -2197,7 +2198,7 @@
       set("[data-scene-content-mode]",timed.length?"mixed":"image");set("[data-story-layout]","single");set("[data-photo-motion]","none");set("[data-scene-transition]","cut");set("[data-scene-background]","default");set("[data-scene-photo-blur]","0");
       const duration=card.querySelector("[data-story-duration]"),seconds=String(shots[i].seconds);
       if(duration){if(duration.tagName==="SELECT"&&!Array.from(duration.options).some(option=>option.value===seconds)){const option=document.createElement("option");option.value=seconds;option.textContent=seconds+" ثانیه";duration.add(option);}duration.value=seconds;if(duration.tagName==="SELECT")Array.from(duration.options).forEach(option=>option.defaultSelected=option.value===seconds);}
-      card.dataset.naviGraphicElements="[]";card.dataset.naviArtDirection="none";card.dataset.naviPhotoTreatment="natural";card.dataset.naviImageSound=i===0?sound:"none";card.dataset.naviImageSoundDelay="0";card.dataset.naviImageSoundReason=i===0&&sound!=="none"?"انتخاب NAVI برای آغاز ویدئو":"";
+      card.dataset.naviGraphicElements="[]";card.dataset.naviArtDirection="none";card.dataset.naviPhotoTreatment="natural";const sceneSound=includeSceneSound&&allowedSounds.has(shots[i].sound)?shots[i].sound:"none";card.dataset.naviImageSound=sceneSound;card.dataset.naviImageSoundDelay="0";card.dataset.naviImageSoundReason=sceneSound!=="none"?"افکت NAVI هماهنگ با کنش مرحله "+(i+1):"";
       const frame=card.querySelector("[data-scene-frame]");if(frame)frame.checked=false;
       const getLayers=()=>Array.from(card.querySelectorAll("[data-story-layer]"));
       while(getLayers().length<timed.length){const before=getLayers().length;card.querySelector("[data-add-layer]")?.click();if(getLayers().length===before)throw Error("ساخت لایه نوشته ناموفق بود.");}
