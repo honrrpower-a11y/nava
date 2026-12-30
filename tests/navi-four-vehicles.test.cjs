@@ -50,7 +50,7 @@ test('four-vehicle NAVI uses a separate semantic-plan request and an isolated Ca
  assert.ok(!source.includes('controller.abort(),140000'),'a single timeout must not cancel the entire multi-stage design flow');
  const worker=fs.readFileSync(path.join(root,'modules/navi.js'),'utf8');
  assert.ok(worker.includes('const isCanvasSceneRequest = isCanvasCodeRequest && input.canvasScene === true;'));
- assert.ok(worker.includes('const pageContext = isCanvasSceneRequest'));
+ assert.ok(worker.includes('const pageContext = isDirectVideoTimelineRequest') && worker.includes(': isCanvasSceneRequest'));
  assert.ok(worker.includes('ctx,time,width,height,Math'));
  assert.ok(worker.includes('DIRECT CANVAS CODE OVERRIDE'));
  assert.ok(worker.includes('const isCanvasCodeRequest = input.canvasCode === true && page === "graphicDesignPage";'));
