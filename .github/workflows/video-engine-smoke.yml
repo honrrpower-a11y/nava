@@ -1,5 +1,5 @@
 name: Video Engine Smoke
-# Marker-only commit: verify authenticated no-photo NAVI output, complete bicycle composition, varied per-scene sound and exact duration after the topic-video fix.
+# Marker-only commit: verify the refreshed Canvas iframe cache key, complete bicycle composition, varied per-scene sound and exact video duration on the live site.
 
 concurrency:
   group: nava-video-studio-${{ github.event_name }}-${{ github.ref }}
