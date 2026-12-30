@@ -100,7 +100,7 @@ test('official Walker can face left or right without mirroring its environment a
  assert.ok(html.includes('id="faceLeftBtn"')&&html.includes('id="faceRightBtn"'),'both facing controls must exist');
  assert.ok(html.includes("doc.skeleton?.bones?.find(b=>b.name==='hip')"),'only the character hip subtree should be mirrored');
  assert.ok(html.includes('hip.scaleX=facingScale'),'left/right facing must mirror the character root bone');
- assert.ok(html.includes("for(const name of ['back-foot','front-foot'])"),'both root-level foot bones must be mirrored with the body');
+ assert.ok(html.includes("const footNames=['back-foot','front-foot']"),'both root-level foot bones must be mirrored with the body');
  assert.ok(html.includes('foot.x=Math.abs(Number(foot.x)||0)*facingScale'),'root-level foot anchors must swap sides when facing changes');
  assert.ok(html.includes('foot.scaleX=facingScale'),'shoe artwork must face the same direction as the body');
  assert.ok(html.includes("constraint.bendPositive=direction==='left'?!constraint.bendPositive"),'left-facing IK chains must reverse bend direction so knees do not fold backward');
