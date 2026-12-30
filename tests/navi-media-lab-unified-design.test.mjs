@@ -21,6 +21,6 @@ test('character board and video tools remain available and their routes are unch
 });
 
 test('tab navigation still updates the same workspace iframe and title', () => {
-  assert.match(html, /frame\.src=tab\.dataset\.page/);
+  assert.match(html, /frame\.src=target\+\(options\.autoTopic/);
   assert.match(html, /title\.textContent=tab\.dataset\.title/);
 });
