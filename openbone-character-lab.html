@@ -127,7 +127,16 @@ async function applyWalkerFacing(direction,preserveMotion=true){
  const doc=JSON.parse(JSON.stringify(walkerDoc));
  const hip=doc.skeleton?.bones?.find(b=>b.name==='hip');
  if(!hip)throw new Error('استخوان hip در نمونه رسمی Walker پیدا نشد.');
- hip.scaleX=direction==='left'?-1:1;
+ const facingScale=direction==='left'?-1:1;
+ hip.scaleX=facingScale;
+ // Walker's shoes are attached to root-level foot bones, outside the hip subtree.
+ // Mirror their anchors and local artwork too, otherwise the torso turns while feet stay forward.
+ for(const name of ['back-foot','front-foot']){
+  const foot=doc.skeleton?.bones?.find(b=>b.name===name);
+  if(!foot)throw new Error('استخوان '+name+' در نمونه رسمی Walker پیدا نشد.');
+  foot.x=Math.abs(Number(foot.x)||0)*facingScale;
+  foot.scaleX=facingScale;
+ }
  const url=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));
  await showPlayer(url,'نمونه رسمی Walker · '+(direction==='left'?'رو به چپ':'رو به راست'),{stateMachine:'character'});
  generatedBlobUrl=url;walkerFacing=direction;
