@@ -122,8 +122,8 @@ async function showPlayer(src,label,{stateMachine=null}={}){
 }
 async function applyWalkerFacing(direction,preserveMotion=true){
  if(!walkerDoc||!PlayerClass)return;
- const speed=preserveMotion&&player?.stateMachine?Number(player.getInput?.('speed')||0):0;
- const wasWalking=preserveMotion&&player?.stateMachine?Boolean(player.getInput?.('walk')):false;
+ const speed=preserveMotion&&player?.stateMachine?Number(player.stateMachine.getInput?.('speed')||0):0;
+ const wasWalking=preserveMotion&&player?.stateMachine?Boolean(player.stateMachine.getInput?.('walk')):false;
  const doc=JSON.parse(JSON.stringify(walkerDoc));
  const hip=doc.skeleton?.bones?.find(b=>b.name==='hip');
  if(!hip)throw new Error('استخوان hip در نمونه رسمی Walker پیدا نشد.');
