@@ -138,3 +138,10 @@ test("video-plan client guard matches NAVI's 60,000-character request limit", as
   assert.match(source, /options\.videoPlan === true && finalMessage\.length > 60000/);
   assert.doesNotMatch(source, /options\.videoPlan === true && finalMessage\.length > 30000/);
 });
+
+
+test("direct video timeline requests receive a dedicated 24,000-character budget only on the video page", () => {
+  assert.equal(getNaviMessageLimit({ directVideoTimeline: true }, "avPage"), 24000);
+  assert.equal(getNaviMessageLimit({ directVideoTimeline: true }, "graphicDesignPage"), 12000);
+  assert.equal(getNaviMessageLimit({ directVideoTimeline: false }, "avPage"), 12000);
+});

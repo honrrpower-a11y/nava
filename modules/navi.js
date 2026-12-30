@@ -46,6 +46,7 @@ const NAVI_MAX_MESSAGE = 12000;
 // The video studio sends a composed creative brief plus image-analysis context.
 // Keep this isolated allowance generous enough for real multi-image projects.
 const NAVI_MAX_VIDEO_PLAN_MESSAGE = 60000;
+const NAVI_MAX_DIRECT_VIDEO_TIMELINE_MESSAGE = 24000;
 const NAVI_MAX_STORY_PLAN_MESSAGE = 24000;
 const NAVI_MAX_COMPOSITION_MESSAGE = 24000;
 // SEO audits carry a complete page report; keep it intact through prompt assembly.
@@ -161,6 +162,7 @@ export function validateNaviCompositionReply(value, meterValue = "4/4") {
 
 export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
+  if (input?.directVideoTimeline === true && page === "avPage") return NAVI_MAX_DIRECT_VIDEO_TIMELINE_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
   if (input?.compositionNavi === true && page === "composePage") return NAVI_MAX_COMPOSITION_MESSAGE;
   if ((input?.seoReport === true || input?.seoStrategy === true || input?.seoAction === true || input?.seoContentQa === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
@@ -2900,6 +2902,7 @@ async function requestGeminiModel({
   systemInstruction,
   contents,
   videoPlan = false,
+  directVideoTimeline = false,
   canvasCode = false,
   graphicDesignPlan = false,
   storyPlan = false,
@@ -2913,7 +2916,7 @@ async function requestGeminiModel({
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
-    const timeoutMs = videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
+    const timeoutMs = videoPlan || directVideoTimeline ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
       (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
@@ -2936,7 +2939,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan ? 16384 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
+              maxOutputTokens: videoPlan ? 16384 : directVideoTimeline ? 8192 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: canvasCode ? "text/plain" : "application/json"
             }
           }),
@@ -3418,6 +3421,7 @@ export async function requestGemini({
   systemInstruction,
   contents,
   videoPlan = false,
+  directVideoTimeline = false,
   canvasCode = false,
   graphicTest = false,
   graphicDesignPlan = false,
@@ -3428,7 +3432,7 @@ export async function requestGemini({
   fetchImpl = fetch
 }) {
   const requestOptions = {
-    systemInstruction, contents, videoPlan, canvasCode, graphicTest, graphicDesignPlan, storyPlan, seoStrategy,
+    systemInstruction, contents, videoPlan, directVideoTimeline, canvasCode, graphicTest, graphicDesignPlan, storyPlan, seoStrategy,
     compositionNavi, ordinaryChat, fetchImpl
   };
   const imageCount = countNaviImageInputs(contents);
@@ -3809,6 +3813,10 @@ export function shouldUseNaviVideoPlanContext(input, page) {
   return input?.videoPlan === true && page === "avPage";
 }
 
+export function shouldUseNaviDirectVideoTimelineContext(input, page) {
+  return input?.directVideoTimeline === true && page === "avPage";
+}
+
 export function shouldUseNaviStoryPlanContext(input, page) {
   return input?.storyPlan === true && page === "storyPage";
 }
@@ -4161,6 +4169,7 @@ async function handleChat({
   // Never trust client-supplied page text. Only server-authored knowledge is
   // injected into the model context; client identifiers merely select entries.
   const isVideoPlanRequest = shouldUseNaviVideoPlanContext(input, page);
+  const isDirectVideoTimelineRequest = shouldUseNaviDirectVideoTimelineContext(input, page);
   const isStoryPlanRequest = shouldUseNaviStoryPlanContext(input, page);
   // Composition proposals are generated only through the authenticated,
   // explicit handoff from the composition studio.
@@ -4173,7 +4182,15 @@ async function handleChat({
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
-  const pageContext = isCanvasSceneRequest
+  const pageContext = isDirectVideoTimelineRequest
+    ? [
+        "صفحه فعال: استودیوی ویدئو و صدا؛ این درخواست، تحویل مستقیم جدول زمانی اجرایی به موتور ویدئو است، نه گفت‌وگوی راهنمایی و نه درخواست معرفی استودیو.",
+        "تو کارگردان و تدوینگر ویدئو هستی. بریف اصلی در پیام جاری آمده است. خودت روایت، تعداد مراحل، زمان نمایش، زمان حرکت، اتصال صحنه‌ها، شرح بصری و نوشته‌های فارسی را طراحی کن. اگر ورودی تصویر دارد، آن را در ترتیب روایت حفظ کن؛ اگر عکس ندارد، صحنه‌ها باید برای طراحی Canvas از صفر توصیف شوند.",
+        "خروجی فقط متن ساده و قابل‌خواندن باشد: در هر خط یک مرحله با دقیقاً پنج فیلد جداشده با | بنویس: مدت نمایش برحسب ثانیه | مدت حرکت برحسب ثانیه | اتصال (برش یا ادامه) | شرح بصری دقیق شروع، کنش و نتیجه | نوشته روی تصویر. مرحله اول همیشه برش است. مدت حرکت نباید از مدت نمایش بیشتر باشد. مجموع مدت نمایش باید با مدت صریح درخواستی کاربر برابر باشد؛ اگر مدت صریحی وجود ندارد، مدت طبیعی و کافی را خودت انتخاب کن.",
+        "برای هر صحنه شرح بصری مشخص و قابل اجرا بنویس؛ اشیا، محیط، جایگاه، کنش و نتیجه را نام ببر. آموزش را به تیترهای کوتاه تقلیل نده؛ متن هر مرحله باید نکته و توضیح کاربردی را منتقل کند. هیچ مرحله ضروری از بریف حذف نشود.",
+        "اگر کاربر سکوت نخواسته، در انتها دقیقاً یک خط صدا: chime یا یکی از افکت‌های مجاز ارائه‌شده در پیام بنویس. اگر کاربر صریحاً سکوت خواسته، خط صدا ننویس. هیچ مقدمه، عنوان، ارجاع به استودیو، راهنمایی متنی یا توضیح خارج از ردیف‌های پنج‌فیلدی و خط صدا ننویس. JSON، Markdown table، code و کد Canvas تولید نکن."
+      ].join("\n")
+    : isCanvasSceneRequest
     ? [
         "استودیوی صحنه متحرک چهار وسیله نقلیه؛ کدنویسی مستقیم Canvas برای یک صحنه کامل و متحرک. این مسیر فقط برای طراحی صحنه سفارشی همین استودیو است.",
         "تو طراح بصری حرفه‌ای و برنامه‌نویس JavaScript هستی. خروجی باید بدنه کامل و اجرایی JavaScript باشد که در تابع از پیش ساخته‌شده با آرگومان‌های ctx,time,width,height,Math اجرا می‌شود. از این متغیرها استفاده کن؛ canvas، DOM، window، document، شبکه یا storage در دسترس نیستند.",
@@ -4377,7 +4394,7 @@ async function handleChat({
     await ensureNaviMainThread(env.NAVA_DB, userId);
 
     if (!isCanvasCodeRequest && !isGraphicDesignPlanRequest) {
-      if (!isVideoPlanRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
+      if (!isVideoPlanRequest && !isDirectVideoTimelineRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
       const [
         historyResult,
         memoryResult
@@ -4505,13 +4522,14 @@ async function handleChat({
       systemInstruction,
       contents,
       videoPlan: isVideoPlanRequest,
+      directVideoTimeline: isDirectVideoTimelineRequest,
       canvasCode: isCanvasCodeRequest,
       graphicTest: isGraphicTestRequest,
       graphicDesignPlan: isGraphicDesignPlanRequest,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
-      ordinaryChat: !isVideoPlanRequest && !isCanvasCodeRequest && !isGraphicDesignPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
+      ordinaryChat: !isVideoPlanRequest && !isDirectVideoTimelineRequest && !isCanvasCodeRequest && !isGraphicDesignPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
     });
 
   } catch (error) {
