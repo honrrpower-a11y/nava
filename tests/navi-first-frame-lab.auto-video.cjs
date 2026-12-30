@@ -115,6 +115,7 @@ test('per-scene sound effects are parsed, validated and preserved independently'
  const labelled='مرحله اول\\nمدت نمایش: 6 ثانیه\\nمدت حرکت: 3 ثانیه\\nاتصال: برش\\nشرح بصری: دوچرخه کامل روی زمین قرار دارد و چرخ جلو بررسی می‌شود\\nنوشته: دوچرخه را ثابت کنید.\\nافکت صوتی: rustle';
  assert.equal(validateDirectTimeline(labelled,{includeText:true,includeSound:true}).shots[0].sound,'rustle');
  assert.throws(()=>validateDirectTimeline(source.replace(' | impact',' | none'),{includeText:true,includeSound:true}),/افکت صوتی/);
+ assert.throws(()=>validateDirectTimeline(source.replace(' | click',' | rustle').replace(' | impact',' | rustle'),{includeText:true,includeSound:true}),/تکراری/);
  const normalized=new Function(durationHelper+';return normalizeDirectTimeline')()('ویدئوی ۱۵ ثانیه‌ای',result,0);
  assert.deepEqual(normalized.shots.map(shot=>shot.sound),['rustle','click','impact']);
 });
