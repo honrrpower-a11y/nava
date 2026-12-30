@@ -42,3 +42,17 @@ test('embedded labs expose only their approved generation bridges',()=>{
  assert.match(headline,/if\(embeddedTopic\)window\.NavaHeadlineTopic/);
  assert.match(carousel,/if\(embeddedTopic\)window\.NavaCarouselTopic/);
 });
+
+test('media router forwards the original prompt to the text-to-video lab and auto-exports MP4 once',()=>{
+ const media=fs.readFileSync('navi-media-lab.html','utf8');
+ const video=fs.readFileSync('navi-prompt-motion-video-lab.html','utf8');
+ assert.match(media,/select\(tab,options=\{\}\)/);
+ assert.match(media,/options\.autoTopic\?"\?embed=topic":""/);
+ assert.match(media,/pendingAutoRun=null;[\s\S]*api\.generateAndExport\(job\.request\)/);
+ assert.match(media,/pendingAutoRun=\{id:\+\+autoRunSequence,request\}/);
+ assert.match(video,/async generateAndExport\(request\)/);
+ assert.match(video,/await this\.generate\(request\)/);
+ assert.match(video,/const completed=await makeMp4\(\)/);
+ assert.match(video,/return true;/);
+ assert.match(video,/nava-prompt-motion-video\.mp4/);
+});

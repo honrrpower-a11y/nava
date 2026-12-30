@@ -218,8 +218,8 @@ async function makeMp4(){
   for(let i=0;i<count;i++){draw(i/fps);await source.add(i/fps,1/fps,{keyFrame:i===0});if(i%12===0){$("status").textContent="در حال ساخت MP4: "+Math.round((i+1)/count*90)+"٪";await new Promise(r=>setTimeout(r,0))}}
   source.close();await audioTask;$("status").textContent="در حال نهایی‌سازی فایل MP4…";await output.finalize();
   const blob=new Blob([output.target.buffer],{type:"video/mp4"});if(!blob.size)throw new Error("فایل خروجی خالی است.");
-  const url=URL.createObjectURL(blob);$("download").href=url;$("download").download="nava-prompt-motion-video.mp4";$("result").src=url;$("export").classList.add("show");$("status").textContent="ویدیوی MP4 همراه موسیقی و افکت‌های هماهنگ آماده دانلود است.";
- }catch(error){try{source?.close()}catch(_){}try{audioSource?.close()}catch(_){}try{if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel()}catch(_){}$("status").textContent="ساخت MP4 ناموفق بود: "+(error.message||error)}
+  const url=URL.createObjectURL(blob);$("download").href=url;$("download").download="nava-prompt-motion-video.mp4";$("result").src=url;$("export").classList.add("show");$("status").textContent="ویدیوی MP4 همراه موسیقی و افکت‌های هماهنگ آماده دانلود است.";return true;
+ }catch(error){try{source?.close()}catch(_){}try{audioSource?.close()}catch(_){}try{if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel()}catch(_){}$("status").textContent="ساخت MP4 ناموفق بود: "+(error.message||error);return false}
  finally{button.disabled=false}
 }
 $("record").onclick=makeMp4;
@@ -302,6 +302,13 @@ if(embeddedTopic)window.NavaHeadlineTopic=Object.freeze({
  async generate(request,options={}){
   $("topic").value=String(request||"");
   return createFromPrompt({throwOnError:true,shared:options.shared===true});
+ },
+ async generateAndExport(request){
+  if($("record").disabled)throw new Error("تولید ویدیو از قبل در حال اجراست.");
+  await this.generate(request);
+  const completed=await makeMp4();
+  if(!completed)throw new Error($("status").textContent||"ساخت فایل MP4 ناموفق بود.");
+  return {status:"completed",fileName:$("download").download};
  },
  isExporting:()=>$("record").disabled,
  pause:()=>{if(playing&& !$("record").disabled)stop()}
