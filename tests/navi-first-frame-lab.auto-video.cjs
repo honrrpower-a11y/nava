@@ -119,6 +119,13 @@ test('per-scene sound effects are parsed, validated and preserved independently'
  const normalized=new Function(durationHelper+';return normalizeDirectTimeline')()('ویدئوی ۱۵ ثانیه‌ای',result,0);
  assert.deepEqual(normalized.shots.map(shot=>shot.sound),['rustle','click','impact']);
 });
+test('explicit exactly-N-seconds Persian video briefs are treated as hard duration constraints',()=>{
+ const directRequestedDuration=new Function(durationHelper+';return directRequestedDuration;')();
+ assert.equal(directRequestedDuration('یک موشن‌گرافیک آموزشی دقیقاً ۲۰ ثانیه‌ای درباره سه روش تمرکز بساز.'),20);
+ assert.equal(directRequestedDuration('یک ویدئوی آموزشی ۲۰ ثانیه‌ای درباره تعویض لاستیک دوچرخه بساز.'),20);
+ assert.equal(directRequestedDuration('دقیقاً 15 seconds of a topic-only video.'),15);
+ assert.equal(directRequestedDuration('روغن را برای ۱۰ دقیقه گرم کنید.'),null);
+});
 test('topic-only bicycle first-frame contract requires the complete bicycle rather than a detached tire',()=>{
  const start=lab.indexOf('function initialCanvasInstruction('),end=lab.indexOf('function canvasExecutableSource(',start);
  const source=lab.slice(start,end);
