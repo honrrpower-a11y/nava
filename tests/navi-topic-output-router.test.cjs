@@ -56,3 +56,18 @@ test('media router forwards the original prompt to the text-to-video lab and aut
  assert.match(video,/return true;/);
  assert.match(video,/nava-prompt-motion-video\.mp4/);
 });
+
+test('step-by-step instructional route automatically transfers the prompt and exports MP4',()=>{
+ const media=fs.readFileSync('navi-media-lab.html','utf8');
+ const step=fs.readFileSync('navi-step-video-lab.html','utf8');
+ assert.match(media,/target==="navi-step-video-lab\.html"\?child&&child\.NavaStepVideo/);
+ assert.match(media,/route\.target==="navi-prompt-motion-video-lab\.html"\|\|route\.target==="navi-step-video-lab\.html"/);
+ assert.match(media,/await api\.generateAndExport\(job\.request\)/);
+ assert.match(step,/if\(embeddedTopic\)window\.NavaStepVideo/);
+ assert.match(step,/async generateAndExport\(request\)/);
+ assert.match(step,/await analyze\(\);if\(!story\)/);
+ assert.match(step,/await buildFrames\(\);if\(frames\.length!==story\.scenes\.length\)/);
+ assert.match(step,/const completed=await makeMp4\(\)/);
+ assert.match(step,/return true;/);
+ assert.match(step,/return false/);
+});
