@@ -11,7 +11,7 @@ const mainHandler=video.slice(video.indexOf('  $("navaVideoAskNavi")?.addEventLi
 const png=new Blob([new Uint8Array(64)],{type:'image/png'}),vision={mimeType:'image/jpeg',data:'AA=='};
 const brief='آشپز زن در حال پخت نیمرو';
 const rasterFrames=(count=24)=>Array.from({length:count+1},(_,i)=>({width:640,height:640,i,closed:false,close(){this.closed=true;}}));
-const shots=[{seconds:2,motionSeconds:2,mode:'cut',description:'آشپز روغن را در ماهیتابه گرم می‌کند',caption:'روغن را گرم کنید.'},{seconds:3,motionSeconds:3,mode:'continue',description:'آشپز تخم‌مرغ را در ماهیتابه گرم می‌شکند',caption:'تخم‌مرغ را در ماهیتابه بریزید.'},{seconds:2,motionSeconds:2,mode:'continue',description:'تخم‌مرغ پخته می‌شود و نیمرو آماده سرو است',caption:'نیمرو آماده است.'}];
+const shots=[{seconds:2,motionSeconds:2,mode:'cut',description:'آشپز روغن را در ماهیتابه گرم می‌کند',caption:'روغن را گرم کنید.',sound:'rustle'},{seconds:3,motionSeconds:3,mode:'continue',description:'آشپز تخم‌مرغ را در ماهیتابه گرم می‌شکند',caption:'تخم‌مرغ را در ماهیتابه بریزید.',sound:'impact'},{seconds:2,motionSeconds:2,mode:'continue',description:'تخم‌مرغ پخته می‌شود و نیمرو آماده سرو است',caption:'نیمرو آماده است.',sound:'chime'}];
 function createStudio({initial=[],request=brief,generate,animate,timeline}={}){
  const calls=[],motions=[],timelines=[],requests=[],revoked=[],status=[],applied=[],renders=[],tails=[],allFrames=[];
  const fixture={initial,request,calls,motions,timelines,requests,revoked,status,applied,renders,tails,allFrames,engine:{
@@ -99,11 +99,35 @@ test('silent or text-free request retains full duration and phases without unwan
  const studio=createStudio({request:brief+' بدون نوشته و بدون صدا'});await studio.run();
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
 });
+test('per-scene sound effects are parsed, validated and preserved independently',()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
+ const source=[
+  '6 | 3 | برش | دوچرخه کامل روی زمین قرار دارد و چرخ جلو بررسی می‌شود | دوچرخه را ثابت کنید. | rustle',
+  '5 | 2 | ادامه | اهرم لاستیک زیر لبه لاستیک قرار می‌گیرد و آن را از رینگ جدا می‌کند | لاستیک را با اهرم از رینگ جدا کنید. | click',
+  '4 | 2 | ادامه | تیوب سالم داخل لاستیک قرار می‌گیرد و چرخ دوباره نصب می‌شود | تیوب را جاگذاری و چرخ را نصب کنید. | impact'
+ ].join('\\n');
+ const result=validateDirectTimeline(source,{includeText:true,includeSound:true});
+ assert.deepEqual(result.shots.map(shot=>shot.sound),['rustle','click','impact']);
+ assert.equal(result.sound,'rustle');
+ assert.throws(()=>validateDirectTimeline(source.replace(' | impact',' | none'),{includeText:true,includeSound:true}),/افکت صوتی/);
+ const normalized=new Function(durationHelper+';return normalizeDirectTimeline')()('ویدئوی ۱۵ ثانیه‌ای',result,0);
+ assert.deepEqual(normalized.shots.map(shot=>shot.sound),['rustle','click','impact']);
+});
+test('topic-only bicycle first-frame contract requires the complete bicycle rather than a detached tire',()=>{
+ const start=lab.indexOf('function initialCanvasInstruction('),end=lab.indexOf('function canvasExecutableSource(',start);
+ const source=lab.slice(start,end);
+ assert.match(source,/قرارداد کامل‌بودن دوچرخه/);
+ assert.match(source,/فریم اصلی مثلثی/);
+ assert.match(source,/هر دو چرخ/);
+ assert.match(source,/دوچرخه قهرمان اصلی/);
+ assert.match(source,/موضوع تصویر دوچرخه است، نه لاستیک جداافتاده/);
+});
 test('invalid or stale timeline cannot silently export a result',async()=>{
  const invalid=createStudio({timeline:async()=>({shots:[],sound:'none'})});await invalid.run();assert.equal(invalid.renders.length,0);assert.equal(invalid.calls.length,0);
  let finish,started;const began=new Promise(resolve=>started=resolve);const changed=createStudio({timeline:()=>{started();return new Promise(resolve=>finish=resolve);}});const run=changed.run();await began;changed.changeBrief('درخواست جدید');finish({shots,sound:'none'});await run;assert.equal(changed.renders.length,0);
 });
-test('timeline parser tolerates common NAVI formatting while requiring all five fields',()=>{
+test('timeline parser tolerates five-field silent and six-field per-scene audio formats',()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const {validateDirectTimeline:validateDirectTimelineRaw}=new Function(code+';return {validateDirectTimeline};')();
  const validateDirectTimeline=(raw,options={})=>validateDirectTimelineRaw(raw,{...options,includeSound:false});
