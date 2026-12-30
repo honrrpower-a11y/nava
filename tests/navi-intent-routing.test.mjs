@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { normalizeNaviNavigation, parseNaviGeminiResponse, buildSystemInstruction } from "../modules/navi.js";
+import { normalizeNaviNavigation, parseNaviGeminiResponse, buildSystemInstruction, shouldUseNaviDirectVideoTimelineContext } from "../modules/navi.js";
 
 test("homepage routes only to implemented studio pages", () => {
   const cases = [
@@ -100,4 +100,14 @@ test("video studio requests retain the structured scene plan for the renderer", 
   });
   const parsed = parseNaviGeminiResponse(JSON.stringify({ reply: scenePlan }), { videoPlan: true });
   assert.equal(parsed.reply, scenePlan);
+});
+
+
+test("direct video timeline requests use a dedicated video-studio mode, not ordinary graphic-design chat", () => {
+  assert.equal(shouldUseNaviDirectVideoTimelineContext({ directVideoTimeline: true }, "avPage"), true);
+  assert.equal(shouldUseNaviDirectVideoTimelineContext({ directVideoTimeline: true }, "graphicDesignPage"), false);
+  assert.equal(shouldUseNaviDirectVideoTimelineContext({ directVideoTimeline: false }, "avPage"), false);
+  const source = fs.readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
+  assert.match(source, /تحویل مستقیم جدول زمانی اجرایی به موتور ویدئو/);
+  assert.match(source, /!isDirectVideoTimelineRequest && !isStoryPlanRequest/);
 });
