@@ -107,7 +107,11 @@ function humanActorForPrompt(prompt){
  return {id:'navi-human-1',actor,box:role==='mechanic'?{x:700,y:115,width:270,height:790}:{x:270,y:105,width:430,height:790}};
 }
 function vehicleEntityForPrompt(prompt){
- if(!/(خودرو|ماشین|اتومبیل|car|vehicle)/i.test(String(prompt||'')))return null;
+ const value=String(prompt||'');
+ // A bicycle is drawn as a complete mechanical object by the topic-only
+ // Canvas director; it must never be registered as a generic car rig.
+ if(/دوچرخه|bicycle|bike/i.test(value))return null;
+ if(!/(خودرو|ماشین|اتومبیل|car|vehicle)/i.test(value))return null;
  return {id:'navi-vehicle-1',bounds:{x:70,y:470,width:700,height:380},color:'#3d7188'};
 }
 function motionRegionsForPrompt(prompt,human=null){
