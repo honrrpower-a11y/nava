@@ -54,9 +54,9 @@ body.embedded-video{padding:10px}body.embedded-video main{max-width:100%;margin:
 const embeddedVideoMode=new URLSearchParams(location.search).get('embed')==='video'&&window.parent!==window;
 document.body.classList.toggle('embedded-video',embeddedVideoMode);
 const API='https://nava-music-api.honrrpower.workers.dev/navi-chat';
-async function fetchNaviApi(payload,label,timeoutMs=120000){
+async function fetchNaviApi(payload,auth,label,timeoutMs=120000){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
- try{return await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token()},body:JSON.stringify(payload),signal:controller.signal});}
+ try{return await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(payload),signal:controller.signal});}
  catch(error){if(controller.signal.aborted)throw Error((label||'درخواست NAVI')+' بیش از '+Math.round(timeoutMs/1000)+' ثانیه طول کشید؛ تولید مرحله متوقف شد تا خروجی ناقص ساخته نشود.');throw error;}
  finally{clearTimeout(timer);}
 }
@@ -155,7 +155,7 @@ async function requestSceneInventory(prompt,auth,shotMode=false,topicOnly=false)
  const payload={message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
  for(let attempt=0;attempt<(shotMode?2:1);attempt++){
   const body=attempt?{...payload,message:message+'\nفقط چند جملهٔ ساده دربارهٔ اشیاء، وضعیت آغاز و چیدمان این مرحله بنویس. هیچ JSON یا کدی ننویس.'}:payload;
-  const response=await fetchNaviApi(body,'تحلیل موجودی تصویر',120000);
+  const response=await fetchNaviApi(body,auth,'تحلیل موجودی تصویر',120000);
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ تحلیل اولیه NAVI قابل خواندن نیست.')}
   if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
   if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI نتوانست موجودی اولیه تصویر را تحلیل کند.');
@@ -198,7 +198,7 @@ async function requestDirectVideoCopy(brief,options,auth){
  if(vision&&/^(?:image\/jpeg|image\/png|image\/webp)$/.test(vision.mimeType)&&typeof vision.data==='string'&&vision.data.length<=1500000)payload.image={mimeType:vision.mimeType,data:vision.data};
  const call=async(retry=false)=>{
   const body=retry?{...payload,message:message+'\nپاسخ قبل قابل نمایش نبود. فقط متن سادهٔ نهایی را بنویس؛ بدون JSON، کد یا حصار قالب‌بندی.'}:payload;
-  const response=await fetchNaviApi(body,'تولید متن ویدئو',120000);
+  const response=await fetchNaviApi(body,auth,'تولید متن ویدئو',120000);
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ متن NAVI قابل خواندن نیست.');}
   if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
   if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'نوشتن متن ویدئو ناموفق بود.');
@@ -327,7 +327,7 @@ async function requestDirectTimeline(brief,options,auth){
  if(vision&&/^(?:image\/jpeg|image\/png|image\/webp)$/.test(vision.mimeType)&&typeof vision.data==='string'&&vision.data.length<=1500000)payload.image={mimeType:vision.mimeType,data:vision.data};
  const call=async(repair='')=>{
   const body=repair?{...payload,message:message+'\nپاسخ قبلی با قرارداد فنی سازگار نبود: '+repair+'\n'+(/افکت صوتی مستقل یکی از مراحل انتخاب نشده/.test(repair)?'فقط فیلد ششم افکت صوتی هر ردیف را اصلاح کن؛ تمام مراحل، شرح‌ها، نوشته‌ها و زمان‌بندی قبلی را بدون تغییر نگه دار و برای تک‌تک مراحل یک افکت متناسب و غیر از none قرار بده.':/افکت‌های صوتی مراحل بیش از حد تکراری‌اند/.test(repair)?'فقط افکت‌های صوتی فیلد ششم را اصلاح کن؛ تمام شرح‌ها، نوشته‌ها و زمان‌بندی را حفظ کن و برای مراحل مختلف، افکت‌های متناسب و متفاوت انتخاب کن تا دست‌کم سه نوع افکت در سه مرحله به‌کار رود.':/(?:روایت یا تصاویر اصلی ناقص‌اند|روایت ویدئو یا مراحل اصلی ناقص‌اند)/.test(repair)?'پاسخ قبلی تعداد کافی ردیف معتبر نداشت. این بار حتماً حداقل '+Math.max(1,photoCount)+' ردیف مستقل و کامل تحویل بده؛ اگر عکس ورودی وجود ندارد، حداقل یک مرحلهٔ واقعی از شروع تا نتیجه بس است. اگر عکس ورودی وجود دارد، برای هر عکس دست‌کم یک مرحلهٔ متناظر بساز و همهٔ عکس‌ها را به ترتیب پوشش بده. عنوان، مقدمه، فهرست یا توضیح ننویس؛ هر مرحله را در یک سطر مستقل با '+(includeSound?'شش':'پنج')+' فیلد کامل بنویس.':'همان روایت و تمام مراحل و محتوای آن را حفظ کن و فقط خطای مشخص‌شده را اصلاح کن.')+' برای هر مرحله مدت حرکت باید کمتر یا مساوی مدت نمایش همان مرحله باشد؛ مدت نمایش شامل حرکت و زمان مکث برای دیدن نتیجه و خواندن نوشته است. مجموع مدت نمایش را با مدت صریح درخواستی کاربر برابر نگه دار. فقط قالب زیر را رعایت کن و برای تک‌تک مراحل '+(includeSound?'هر شش فیلد را صریح بنویس: مدت نمایش | مدت حرکت | اتصال (برش/ادامه) | شرح بصری | نوشته | افکت صوتی متناسب با همین صحنه. نمونه: 6 | 3 | برش | نمای نزدیک ماهیتابه و گرم شدن روغن، بدون انسان | روغن را گرم کنید. | rustle.':'هر پنج فیلد را صریح بنویس: مدت نمایش | مدت حرکت | اتصال (برش/ادامه) | شرح بصری | نوشته. نمونه: 6 | 3 | برش | نمای نزدیک ماهیتابه و گرم شدن روغن، بدون انسان | روغن را گرم کنید.')+' هیچ مرحله یا فیلدی را حذف نکن؛ زمان‌بندی را خودت انتخاب کن.'}:payload;
-  const response=await fetchNaviApi(body,'طراحی جدول زمانی ویدئو',120000);
+  const response=await fetchNaviApi(body,auth,'طراحی جدول زمانی ویدئو',120000);
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ روایت NAVI قابل خواندن نیست.');}
   if(response.status===401||response.status===403)throw Error('نشست ورود نوا معتبر نیست؛ دوباره وارد نوا شو.');
   if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'نوشتن روایت کامل ناموفق بود.');
@@ -397,7 +397,7 @@ function validateDirectCanvasCode(raw){
 }
 async function requestDirectCode(prompt,auth,inventory='',shotMode=false,actors=null,retryPlacement=false,topicOnly=false){
  const payload={message:initialCanvasInstruction(prompt,inventory,shotMode,actors,retryPlacement,topicOnly),page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
- const response=await fetchNaviApi(payload,'تولید کد تصویر Canvas',120000);
+ const response=await fetchNaviApi(payload,auth,'تولید کد تصویر Canvas',120000);
  let data;try{data=await response.json()}catch(_){throw Error('پاسخ سرور قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
  if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI نتوانست کد مستقیم تصویر را تولید کند.');
@@ -443,7 +443,7 @@ function referenceJpeg(canvas){
 }
 async function requestMotionCode(base,auth){
  const payload=motionPayload(base.prompt,base.code,()=>referenceJpeg(base.canvas),base.shotOptions);
- const response=await fetchNaviApi(payload,'تولید حرکت Canvas',120000);
+ const response=await fetchNaviApi(payload,auth,'تولید حرکت Canvas',120000);
  let data;try{data=await response.json()}catch(_){throw Error('پاسخ سرور حرکت قابل خواندن نیست.')}
  if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
  if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI کد حرکت را تولید نکرد.');
