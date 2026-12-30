@@ -126,7 +126,7 @@ test('timeline retry explicitly repairs missing rows without inventing a fixed s
  assert.equal(result.shots.length,1);assert.equal(calls.length,2);
  assert.match(calls[1].message,/حداقل 1 ردیف مستقل و کامل/);
  assert.match(calls[1].message,/اگر عکس ورودی وجود ندارد، حداقل یک مرحلهٔ واقعی از شروع تا نتیجه بس است/);
- assert.match(calls[1].message,/هر مرحله را در یک سطر مستقل با شش فیلد کامل بنویس/);
+ assert.match(calls[1].message,/هر مرحله را در یک سطر مستقل با پنج فیلد کامل بنویس/);
  assert.ok(!JSON.stringify(calls).includes('fixture-session'));
 });
 test('instructions specify one still frame with all initial inventory and cook depth',()=>{
