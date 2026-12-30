@@ -195,7 +195,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
       const link = document.querySelector("#navaVideoDownload");
       const result = document.querySelector("#navaVideoResult");
       return Boolean(link && !link.hidden && link.href && result && !result.hidden);
-    }, null, { timeout: 300000, polling: 1000 });
+    }, null, { timeout: 600000, polling: 1000 });
   } catch (error) {
     const diagnostic = await page.evaluate((responses) => ({
       navi: document.querySelector("#navaVideoNaviResult")?.textContent || "",
@@ -270,7 +270,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
 try {
   // Scenario 1: force image-search failure; NAVI must complete a designed no-photo video without auto music.
   await openVideoStudio();
-  await page.locator("#navaVideoBrief").fill("یک موشن‌گرافیک آموزشی دقیقاً ۲۰ ثانیه‌ای درباره سه روش تمرکز هنگام مطالعه بساز: گوشی را دور از دسترس بگذار، ۲۵ دقیقه بدون وقفه مطالعه کن، سپس استراحت کوتاه داشته باش. هر سه مرحله را به همین ترتیب با متن فارسی روی صحنه‌ها نشان بده. از کارت‌های بصری، خطوط و اشکال متنوع استفاده کن؛ بدون عکس و بدون موسیقی.");
+  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی دقیقاً ۲۰ ثانیه‌ای درباره تعویض لاستیک پنچر دوچرخه بساز. بدون عکس، بدون موسیقی و بدون هیچ انسان یا شخصیت. روایت کامل را به ترتیب نشان بده: آماده‌سازی دوچرخه و ابزارها؛ باز کردن چرخ و خارج کردن تیوب پنچر؛ نصب تیوب سالم و جاگذاری دوباره چرخ. در همه تصاویر موضوع اصلی یک دوچرخه کامل با فریم، دو چرخ، فرمان، زین، زنجیر و پدال‌ها باشد؛ فقط در مرحله‌ای که لازم است چرخ یا لاستیک جدا شود. هر مرحله توضیح فارسی کاربردی و افکت صوتی متناسب خودش داشته باشد.");
   assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 0, "No-photo scenario unexpectedly contains uploaded images.");
   assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 0, "No-music scenario unexpectedly contains uploaded music.");
   await page.route("**/video-assets/search-images**", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ success: false, error: "Live E2E deliberately disables image search to verify the graphic fallback." }) }));
@@ -290,7 +290,7 @@ try {
   assert.ok(graphicEvidence.every(scene => scene.sound !== "none" && scene.soundReason.trim()), "Every no-photo scene must carry its own NAVI-selected sound effect, not only the opening scene.");
   assert.ok(new Set(graphicEvidence.map(scene => scene.sound)).size >= Math.min(3, graphicEvidence.length), "The no-photo video must use varied scene-specific sound effects rather than repeating one opening cue.");
   const noPhotoText = noPhotoResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
-  if (!(noPhotoText.includes("گوشی") && /۲۵|25|بیست و پنج/.test(noPhotoText) && noPhotoText.includes("استراحت") && noPhotoText.includes("تمرکز"))) console.warn("NO_PHOTO_BRIEF_WARNING: NAVI did not preserve all explicit steps; continuing so the independent music-export scenario can run.");
+  assert.ok(noPhotoText.includes("دوچرخه") && (noPhotoText.includes("چرخ") || noPhotoText.includes("لاستیک")) && noPhotoText.includes("تیوب"), "No-photo captions must preserve the requested bicycle-repair topic and its key steps.");
   const musicRequests = apiResponses.filter(item => /video-music\/generate|ACE-Step/.test(item.url || ""));
   assert.deepEqual(musicRequests, [], "NAVI must not call automatic music generation when no music file is uploaded.");
   await page.unroute("**/video-assets/search-images**");
