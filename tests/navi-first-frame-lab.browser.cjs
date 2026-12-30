@@ -192,12 +192,12 @@ async function main(){
     return {results,securityRejected,securityRequests:securityRequests.length,frames:child.document.querySelectorAll('iframe[sandbox]').length};
    }finally{f.remove();}
   })()`);
-  assert.equal(recovery.results.length,5);assert.deepEqual(recovery.results.map(r=>r.requests),[3,2,3,3,3]);
+  assert.equal(recovery.results.length,5);assert.deepEqual(recovery.results.map(r=>r.requests),[2,1,2,1,2]);
   assert.deepEqual(recovery.results.map(r=>r.draws),[2,1,2,1,2]);
   assert.ok(recovery.results.every(r=>r.size>24&&r.human===r.expectedHuman));
   assert.ok(recovery.results.every(r=>!r.human&&r.last.includes('قانون قطعی بخش موضوعی ویدئو')&&!r.last.includes('placeSceneActor("navi-human-1")')));
-  assert.equal(recovery.results[3].inventory,'');assert.doesNotMatch(recovery.results[3].last,/not-a-text-inventory/);
-  assert.ok(recovery.securityRejected);assert.equal(recovery.securityRequests,2);assert.equal(recovery.frames,0);
+  assert.match(recovery.results[3].inventory,/موجودی این نما از شرح بصری مرحله/);assert.doesNotMatch(recovery.results[3].last,/not-a-text-inventory/);
+  assert.ok(recovery.securityRejected);assert.equal(recovery.securityRequests,1);assert.equal(recovery.frames,0);
   // Full timeline: ordinary text, a second motion starts from the actual
   // final raster of the preceding phase, not its original still image.
   const secondMotion='ctx.fillStyle="#a900b5";ctx.fillRect(415,450,55,60);ctx.drawImage(reference,415,450,55,60,415+progress*100,450,55,60);';
