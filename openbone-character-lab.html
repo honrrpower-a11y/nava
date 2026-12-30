@@ -46,6 +46,8 @@ h1{font-size:clamp(22px,3vw,30px);margin:7px 0}.lead{color:#b4c5dc;line-height:1
    <button id="walkBtn" class="primary" disabled>شروع راه‌رفتن نمونه</button>
    <button id="jumpBtn" disabled>پرش نمونه</button>
    <button id="idleBtn" disabled>ایستادن</button>
+   <button id="faceLeftBtn" disabled>رو به چپ</button>
+   <button id="faceRightBtn" disabled>رو به راست</button>
    <button id="reloadBtn">بارگذاری نمونه رسمی</button>
   </div>
   <div class="speed-control"><label for="walkerSpeed">شدت راه‌رفتن</label><input id="walkerSpeed" type="range" min="0" max="1" step="0.05" value="0" disabled><output id="walkerSpeedValue" for="walkerSpeed">۰٪</output></div>
@@ -101,7 +103,7 @@ h1{font-size:clamp(22px,3vw,30px);margin:7px 0}.lead{color:#b4c5dc;line-height:1
 const $=id=>document.getElementById(id);
 const RAW='https://raw.githubusercontent.com/UXCentury/open-bone/main/examples/';
 const WALKER=RAW+'walker.obone';
-let PlayerClass=null,core=null,player=null,walking=false,generatedDoc=null,generatedBlobUrl=null,selectedParts=[],rigReady=false,generatedAnimationsReady=false,humanParser=null,parserLoading=null;
+let PlayerClass=null,core=null,player=null,walking=false,generatedDoc=null,generatedBlobUrl=null,selectedParts=[],rigReady=false,generatedAnimationsReady=false,humanParser=null,parserLoading=null,walkerDoc=null,walkerFacing="right";
 function status(message,kind=''){const el=$('status');el.textContent=message;el.className='status '+kind}
 function setEngine(text,ok=false){$('engineState').textContent=text;$('engineState').style.color=ok?'#a9f1d9':'#ffd18b'}
 function setSteps(active,done=[]){for(let i=1;i<=4;i++){const e=$('s'+i);e.className='step'+(done.includes(i)?' done':i===active?' active':'')}}
@@ -118,14 +120,29 @@ async function showPlayer(src,label,{stateMachine=null}={}){
  if(generatedAnimationsReady){$('walkBtn').disabled=false;$('jumpBtn').disabled=false;$('idleBtn').disabled=false;player.playAnimation('idle',true);}
  return player;
 }
+async function applyWalkerFacing(direction,preserveMotion=true){
+ if(!walkerDoc||!PlayerClass)return;
+ const speed=preserveMotion&&player?.stateMachine?Number(player.getInput?.('speed')||0):0;
+ const wasWalking=preserveMotion&&player?.stateMachine?Boolean(player.getInput?.('walk')):false;
+ const doc=JSON.parse(JSON.stringify(walkerDoc));
+ const hip=doc.skeleton?.bones?.find(b=>b.name==='hip');
+ if(!hip)throw new Error('استخوان hip در نمونه رسمی Walker پیدا نشد.');
+ hip.scaleX=direction==='left'?-1:1;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));
+ await showPlayer(url,'نمونه رسمی Walker · '+(direction==='left'?'رو به چپ':'رو به راست'),{stateMachine:'character'});
+ generatedBlobUrl=url;walkerFacing=direction;
+ if(preserveMotion&&player?.setInput){player.setInput('speed',speed);player.setInput('walk',wasWalking);walking=wasWalking;$('walkerSpeed').value=speed;$('walkerSpeedValue').textContent=Math.round(speed*100).toLocaleString('fa-IR')+'٪';$('walkBtn').textContent=wasWalking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';}
+ $('faceLeftBtn').classList.toggle('primary',direction==='left');$('faceRightBtn').classList.toggle('primary',direction==='right');
+ status('جهت بدن به '+(direction==='left'?'چپ':'راست')+' تغییر کرد؛ محیط و استخوان‌های پس‌زمینه بدون تغییر ماندند.');
+}
 async function loadSample(){
- try{status('در حال دریافت نمونه رسمی Walker…');setEngine('در حال بارگذاری نمونه…');const res=await fetch(WALKER);if(!res.ok)throw new Error('دریافت نمونه ناموفق بود: '+res.status);const doc=await res.json();
+ try{status('در حال دریافت نمونه رسمی Walker…');setEngine('در حال بارگذاری نمونه…');const res=await fetch(WALKER);if(!res.ok)throw new Error('دریافت نمونه ناموفق بود: '+res.status);const doc=await res.json();walkerDoc=doc;
  // The UI drives the official blend-tree input continuously; keep other Walker scripts intact.
  const walkerMachine=(doc.stateMachines||[]).find(x=>x.name==='character');
  if(walkerMachine)walkerMachine.scripts=(walkerMachine.scripts||[]).filter(id=>!doc.scripts?.some(script=>script.id===id&&script.name==='ease-speed'));
  for(const a of doc.images||[])if(a.src&&!/^(data:|https?:|blob:)/i.test(a.src))a.src=RAW+a.src.replace(/^\.\//,'');
  for(const a of doc.audio?.assets||[])if(a.src&&!/^(data:|https?:|blob:)/i.test(a.src))a.src=RAW+a.src.replace(/^\.\//,'');
- const url=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));await showPlayer(url,'نمونه رسمی Walker',{stateMachine:'character'});generatedBlobUrl=url;setEngine('موتور OpenBone فعال است',true);status('نمونه رسمی با Player واقعی بارگذاری شد. دکمه‌های راه‌رفتن و پرش، ورودی‌های state machine همان پروژه هستند.');setSteps(1);
+ await applyWalkerFacing('right',false);setEngine('موتور OpenBone فعال است',true);status('نمونه رسمی با Player واقعی بارگذاری شد. دکمه‌های راه‌رفتن و پرش، ورودی‌های state machine همان پروژه هستند.');setSteps(1);
  }catch(e){setEngine('خطای بارگذاری');status('نمونه بارگذاری نشد: '+e.message,'error');$('playerHost').textContent='اتصال به runtime یا دریافت نمونه ناموفق بود.'}
 }
 
@@ -514,6 +531,8 @@ $('walkerSpeed').addEventListener('input',e=>{if(!player?.setInput||!player.stat
 $('walkBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=!walking;const value=walking?1:0;player.setInput('walk',walking);player.setInput('speed',value);$('walkerSpeed').value=value;$('walkerSpeedValue').textContent=walking?'۱۰۰٪':'۰٪';$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';status(walking?'راه‌رفتن با شدت کامل فعال شد.':'نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=!walking;player.playAnimation(walking?'walk':'idle',true);$('walkBtn').textContent=walking?'توقف راه‌رفتن':'شروع راه‌رفتن';status(walking?'حرکت راه‌رفتن فعال شد.':'حرکت راه‌رفتن متوقف شد.')}});
 $('jumpBtn').addEventListener('click',()=>{if(!player)return;if(player.fire&&player.stateMachine){player.fire('jump');status('رویداد jump به state machine نمونه ارسال شد.');return}if(generatedAnimationsReady){player.playAnimation('jump',false);status('حرکت پرش اجرا شد.')}});
 $('idleBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=false;player.setInput('walk',false);player.setInput('speed',0);$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=false;player.playAnimation('idle',true);$('walkBtn').textContent='شروع راه‌رفتن';status('شخصیت به حالت ایستاده برگشت.')}});
+$('faceLeftBtn').addEventListener('click',()=>applyWalkerFacing('left'));
+$('faceRightBtn').addEventListener('click',()=>applyWalkerFacing('right'));
 $('reloadBtn').addEventListener('click',loadSample);
 try{
  const [playerMod,coreMod]=await Promise.all([import('https://esm.sh/@openbone/player@0.6.2?bundle'),import('https://esm.sh/@openbone/core@0.6.2?bundle')]);
