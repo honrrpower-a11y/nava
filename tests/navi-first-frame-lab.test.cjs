@@ -81,7 +81,8 @@ test('topic mode never auto-places a human; standalone trusted fallback stays sc
  assert.match(sandbox,/autoPlaceMissingHumans:renderOptions\.autoPlaceMissingHumans===true/);
 });
 test('embedded topic video ignores actor eligibility and inherited identity; standalone detector is retained',()=>{
- assert.match(main,/const actorSource=typeof options\.actorPrompt==='string'\?options\.actorPrompt:subject/);
+ assert.match(main,/const actorSource=typeof options\.actorPrompt==='string'\?options\.actorPrompt:rawSubject/);
+ assert.match(main,/const subject=shotMode&&actorSource\.trim\(\)/);
  assert.match(main,/const detected=topicOnly\?null:humanActorForPrompt\(actorSource\),identity=topicOnly\?null:options\.humanIdentity/);
  assert.match(main,/const human=identity\?\.id&&identity\.actor\?\{\.\.\.identity\}:detected/);
  assert.match(main,/if\(topicOnly\)renderOptions\.humanEntities=\[\];else if\(human\)renderOptions\.humanEntities=\[human\]/);
