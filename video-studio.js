@@ -2096,11 +2096,13 @@
     const chunk="\\d{1,4}(?:\\.\\d+)?\\s*"+unit;
     const phrase=chunk+"(?:\\s*(?:و|and)?\\s*"+chunk+"){0,2}";
     const explicit=new RegExp("(?:مدت(?:\\s+کل)?\\s+(?:وید[یئ]و|کلیپ|فیلم|خروجی)|^مدت(?:\\s+کل)?|(?:وید[یئ]وی?|ویدیو|کلیپ|فیلم|خروجی)(?:\\s+(?:با\\s+)?مدت)?|(?:video|clip|output)(?:\\s+(?:duration|of|length))?)\\s*[:：=]?\\s*("+phrase+")","i").exec(text);
+    const precise=new RegExp("(?:دقیقاً|دقيقاً|exactly)\\s*("+phrase+")(?:\\s*ای)?","i").exec(text);
+    const contextual=new RegExp("(?:وید[یئ]و|ویدیو|کلیپ|فیلم|موشن.?گرافیک|video|clip)[^\\n,;؛.!؟]{0,24}? ("+phrase+")(?:\\s*ای)?","i").exec(text);
     const standalone=new RegExp("^("+phrase+")(?:\\s*ای)?[.؟!\\s]*$","i").exec(text);
     const trailing=new RegExp("("+phrase+")(?:\\s*ای)?[.؟!\\s]*$","i").exec(text);
     const tailPrefix=trailing?text.slice(0,trailing.index).trim():"";
     const plainAppend=trailing&&tailPrefix&&!/(?:^|[\s،])(?:مدت|برای|تا|در|پس از|بعد از|ظرف|طی|به مدت|حدود|گرم|بپز|بجوش|صبر|بمان|منتظر|حرارت|wait|cook|boil|for|after|within)\s*$/i.test(tailPrefix)&&!/(?:دقیقه|ساعت|minutes?|hours?)/i.test(trailing[1]);
-    const value=explicit?.[1]||standalone?.[1]||(plainAppend?trailing[1]:null);
+    const value=explicit?.[1]||precise?.[1]||contextual?.[1]||standalone?.[1]||(plainAppend?trailing[1]:null);
     if(!value)return null;
     if(/(?:ساعت|hours?)/i.test(value))throw Error("مدت درخواستی باید بین ۱ ثانیه و ۳ دقیقه باشد؛ برای پروژه‌های طولانی‌تر درخواست را به چند ویدئو تقسیم کن.");
     const mins=value.match(/(\d{1,4}(?:\.\d+)?)\s*(?:دقیقه|minutes?|mins?)/i),secs=value.match(/(\d{1,4}(?:\.\d+)?)\s*(?:ثانیه|seconds?|secs?)/i);
