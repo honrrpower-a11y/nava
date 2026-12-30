@@ -103,7 +103,10 @@ test('silent or text-free request retains full duration and phases without unwan
 test('main video Canvas iframe cache key is refreshed consistently across primary and fallback URLs',()=>{
  const key='20261230-topic-video-complete-bike-audio-1';
  assert.ok(index.includes('navi-first-frame-lab.html?embed=video&amp;v='+key));
- assert.equal((video.match(new RegExp('navi-first-frame-lab\\.html\\?embed=video&v='+key.replace(/[.*+?^${}()|[\\]\\]/g,'\\\\test('per-scene sound effects are parsed, validated and preserved independently',()=>{'),'g'))||[]).length,2);
+ const fallback='navi-first-frame-lab.html?embed=video&v='+key;
+ assert.equal(video.split(fallback).length-1,2);
+});
+test('per-scene sound effects are parsed, validated and preserved independently',()=>{'),'g'))||[]).length,2);
 });
 test('per-scene sound effects are parsed, validated and preserved independently',()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
