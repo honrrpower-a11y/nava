@@ -282,3 +282,10 @@ test('motion validator accepts gradual per-sample movement but still requires vi
  assert.match(labSource,/navi-first-frame-motion\.js\?v=5/);
  assert.match(labSource,/حرکت میکروسکوپی، لرزش یک‌پیکسلی یا تغییر صرفاً رنگی کافی نیست/);
 });
+
+test('main video studio iframe cache key tracks the direct timeline route',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const studio=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
+ assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261230-direct-video-timeline-1/);
+ assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261230-direct-video-timeline-1/);
+});
