@@ -168,12 +168,12 @@ test('timeline parser tolerates five-field silent and six-field per-scene audio 
 test('plain-text timeline validates phases and calls ordinary NAVI route without scene-plan JSON',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
- const raw='صدا: chime\n'+shots.map(shot=>shot.seconds+' | '+shot.motionSeconds+' | '+(shot.mode==='cut'?'برش':'ادامه')+' | '+shot.description+' | '+shot.caption).join('\n'),calls=[],replies=['{"scene":"bad"}',raw];
+ const raw=shots.map(shot=>shot.seconds+' | '+shot.motionSeconds+' | '+(shot.mode==='cut'?'برش':'ادامه')+' | '+shot.description+' | '+shot.caption+' | '+shot.sound).join('\n'),calls=[],replies=['{"scene":"bad"}',raw];
  const opts={requestedSeconds:null,photoCount:0,includeText:true,includeSound:true,vision};
  const copy=await requestDirectTimeline(brief,opts,'private-session');
- assert.deepEqual(copy,{shots,sound:'chime'});assert.equal(calls.length,2);assert.ok(calls.every(x=>x.canvasCode===false&&x.page==="avPage"&&x.directVideoTimeline===true&&x.isolatedContext&&!x.saveToMemory&&!x.videoPlan&&x.message.includes(brief)));
+ assert.deepEqual(copy,{shots,sound:'rustle'});assert.equal(calls.length,2);assert.ok(calls.every(x=>x.canvasCode===false&&x.page==="avPage"&&x.directVideoTimeline===true&&x.isolatedContext&&!x.saveToMemory&&!x.videoPlan&&x.message.includes(brief)));
  assert.ok(calls.every(x=>!JSON.stringify(x).includes('private-session')));assert.ok(calls.every(x=>x.message.includes('قانون قطعی بخش موضوعی ویدئو')));
- assert.equal(validateDirectTimeline('صدا: chime\n2 | 2 | برش | '+shots[0].description+' | '+shots[0].caption,opts).shots[0].seconds,2);
+ assert.equal(validateDirectTimeline('2 | 2 | برش | '+shots[0].description+' | '+shots[0].caption+' | rustle',opts).shots[0].seconds,2);
  assert.throws(()=>validateDirectTimeline('<script>alert(1)</script>',opts));assert.throws(()=>validateDirectTimeline(raw+'\n'+raw.split('\n')[1],opts),/تکراری/);
 });
 test('lab embedded API shares sandbox drawing and uses the existing locked motion renderer',async()=>{
