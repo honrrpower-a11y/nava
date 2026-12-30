@@ -116,7 +116,7 @@ async function showPlayer(src,label,{stateMachine=null}={}){
  if(player.doc?.images?.length===0)throw new Error('پروژه تصویر قابل نمایش ندارد.');
  $('loadingText')?.remove();$('walkBtn').disabled=!stateMachine;$('jumpBtn').disabled=!stateMachine;$('idleBtn').disabled=!stateMachine;
  $('walkBtn').textContent='شروع راه‌رفتن نمونه';walking=false;
- if(stateMachine){player.setInput('walk',false);player.setInput('speed',0);$('walkerSpeed').disabled=false;$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';}
+ if(stateMachine){$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;player.setInput('walk',false);player.setInput('speed',0);$('walkerSpeed').disabled=false;$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';}
  if(generatedAnimationsReady){$('walkBtn').disabled=false;$('jumpBtn').disabled=false;$('idleBtn').disabled=false;$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;player.playAnimation('idle',true);}
  return player;
 }
