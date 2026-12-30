@@ -107,7 +107,7 @@ test('main video Canvas iframe cache key is refreshed consistently across primar
  assert.equal(video.split(fallback).length-1,2);
 });
 test('per-scene sound effects are parsed, validated and preserved independently',()=>{
- const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const code=lab.slice(lab.indexOf('async function fetchNaviApi('),lab.indexOf('function initialCanvasInstruction('));
  const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
  const source=[
   '6 | 3 | برش | دوچرخه کامل روی زمین قرار دارد و چرخ جلو بررسی می‌شود | دوچرخه را ثابت کنید. | rustle',
@@ -137,6 +137,8 @@ test('topic-only bicycle first-frame contract requires the complete bicycle rath
  const start=lab.indexOf('function initialCanvasInstruction('),end=lab.indexOf('function canvasExecutableSource(',start);
  const source=lab.slice(start,end);
  assert.match(source,/قرارداد کامل‌بودن دوچرخه/);
+ assert.match(lab,/const inventory=shotMode/);
+ assert.match(lab,/شرح بصری همین مرحله/);
  assert.match(source,/فریم اصلی مثلثی/);
  assert.match(source,/هر دو چرخ/);
  assert.match(source,/دوچرخه قهرمان اصلی/);
@@ -147,7 +149,7 @@ test('invalid or stale timeline cannot silently export a result',async()=>{
  let finish,started;const began=new Promise(resolve=>started=resolve);const changed=createStudio({timeline:()=>{started();return new Promise(resolve=>finish=resolve);}});const run=changed.run();await began;changed.changeBrief('درخواست جدید');finish({shots,sound:'none'});await run;assert.equal(changed.renders.length,0);
 });
 test('timeline parser tolerates five-field silent and six-field per-scene audio formats',()=>{
- const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const code=lab.slice(lab.indexOf('async function fetchNaviApi('),lab.indexOf('function initialCanvasInstruction('));
  const {validateDirectTimeline:validateDirectTimelineRaw}=new Function(code+';return {validateDirectTimeline};')();
  const validateDirectTimeline=(raw,options={})=>validateDirectTimelineRaw(raw,{...options,includeSound:false});
  const row='NAVI VIDEO TIMELINE\nمرحله ۱\n6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | نوشته شامل علامت | است';
@@ -185,7 +187,7 @@ test('timeline parser tolerates five-field silent and six-field per-scene audio 
  assert.throws(()=>validateDirectTimeline('6 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و نتیجه را نشان می‌دهد | روغن را گرم کنید'),/مدت حرکت/);
 });
 test('plain-text timeline validates phases and calls ordinary NAVI route without scene-plan JSON',async()=>{
- const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const code=lab.slice(lab.indexOf('async function fetchNaviApi('),lab.indexOf('function initialCanvasInstruction('));
  const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
  const raw=shots.map(shot=>shot.seconds+' | '+shot.motionSeconds+' | '+(shot.mode==='cut'?'برش':'ادامه')+' | '+shot.description+' | '+shot.caption+' | '+shot.sound).join('\n'),calls=[],replies=['{"scene":"bad"}',raw];
  const opts={requestedSeconds:null,photoCount:0,includeText:true,includeSound:true,vision};
@@ -202,13 +204,14 @@ test('lab embedded API shares sandbox drawing and uses the existing locked motio
  const window={NavaCanvasCodeSandbox:{render:async(...args)=>{renderArgs=args;}},NavaFirstFrameMotion:{render:async(...args)=>{motionArgs=args;return rasterFrames();}}};
  const create=new Function('window','document','token','requestSceneInventory','requestDirectCode','humanActorForPrompt','vehicleEntityForPrompt','referenceJpeg','motionRegionsForPrompt','requestMotionCode','createImageBitmap','embeddedVideoMode',helper+';return window.NavaFirstFrameLab;');
  const api=create(window,{createElement:()=>candidate},()=> 'session',async(prompt,auth)=>{requests.push([prompt,auth]);return inventory;},async(prompt,auth,analysis)=>{requests.push([prompt,auth,analysis]);return 'ctx.fillRect(0,0,1000,1000);';},()=>{throw Error('topic mode must never detect a human')},()=>null,()=>vision,()=>[],async(base,auth)=>{requests.push([base.prompt,auth]);return 'ctx.fillRect(progress,0,100,100);';},async()=>({width:1000,height:1000,close(){}}),true);
- const result=await api.generate(brief,()=>{},{humanIdentity:{id:'stale-human',actor:{label:'chef'}},actorPrompt:brief});assert.equal(result.humanIdentity,null);assert.deepEqual(renderArgs[2].humanEntities,[]);assert.equal(renderArgs[2].autoPlaceMissingHumans,false);assert.deepEqual(result.motionRegions,[]);assert.deepEqual(requests,[[brief,'session'],[brief,'session',inventory]]);assert.equal(renderArgs[1],candidate);assert.equal(result.blob,png);
+ const stage='نمای نزدیک لاستیک پنچر که از رینگ دوچرخه خارج می‌شود';
+ const result=await api.generate(stage,()=>{},{shotMode:true,humanIdentity:{id:'stale-human',actor:{label:'chef'}},actorPrompt:brief});assert.equal(result.humanIdentity,null);assert.deepEqual(renderArgs[2].humanEntities,[]);assert.equal(renderArgs[2].autoPlaceMissingHumans,false);assert.deepEqual(result.motionRegions,[]);assert.equal(requests.length,2);assert.equal(requests[0][0],'موضوع اصلی ویدئو: '+brief+'\nشرح بصری همین مرحله: '+stage);assert.match(requests[0][0],/دوچرخه/);assert.match(requests[1][2],/موجودی این نما از شرح بصری مرحله/);assert.equal(renderArgs[1],candidate);assert.equal(result.blob,png);
  const frames=await api.animate(brief,png,{baseCode:result.baseCode,motionRegions:result.motionRegions});assert.equal(frames.length,25);assert.equal(motionArgs[1],candidate);assert.equal(motionArgs[0],'ctx.fillRect(progress,0,100,100);');
  assert.match(lab,/await generateBaseImage\(prompt,setStatus\)/);assert.match(video,/ctx\.drawImage\(frame,x\+\(bw-dw\)\/2/);
 });
 
 test('NAVI authors real copy using ordinary text; rejects structured responses, never executes them',async()=>{
- const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const code=lab.slice(lab.indexOf('async function fetchNaviApi('),lab.indexOf('function initialCanvasInstruction('));
  let calls=[];const reply=['{"caption":"bad"}','صدا: chime\nآماده‌سازی غذا\nروغن را گرم کنید'];
  const {validateDirectVideoCopy,requestDirectVideoCopy}=new Function('fetch','API',code+';return {validateDirectVideoCopy,requestDirectVideoCopy};')(async(url,args)=>{calls.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:reply.shift()})};},'/api');
  const copy=await requestDirectVideoCopy(brief,{seconds:8,sceneCount:1,descriptions:'عکس ماهیتابه',vision},'private-session');
@@ -305,7 +308,7 @@ test('educational captions keep explanatory detail instead of title-only copy',(
 });
 
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
- const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const code=lab.slice(lab.indexOf('async function fetchNaviApi('),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
  const replies=[raw(6,2),raw(12,5)];
  const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
