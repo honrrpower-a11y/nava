@@ -268,7 +268,7 @@ function validateDirectTimeline(raw,options={}){
   if(parts.length>=5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
   const indexHeader=/^(?:ردیف|شماره|مرحله|صحنه|step|scene|no\.?|#)$/i.test(parts[0]||'');
   const durationHeader=/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[1]||'');
-  if(parts.length>=7&&indexHeader&&durationHeader){indexedMarkdownTable=true;continue;}
+  if(parts.length>=6&&indexHeader&&durationHeader){indexedMarkdownTable=true;continue;}
   if((parts.length===5||parts.length===6)&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[0])&&/^(?:اتصال|نوع|transition)$/i.test(parts[2]))continue;
   if(parts.length>=6&&(/^(?:مرحله|ردیف|شماره|step|scene|no\.?)[ .:_-]*[0-9۰-۹٠-٩]+$/i.test(parts[0])||(indexedMarkdownTable&&parts.length>=6)))parts=parts.slice(1);
   if(parts.length>6)parts=parts.slice(0,4).concat([parts.slice(4,-1).join('|'),parts.at(-1)]);
