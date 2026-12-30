@@ -106,8 +106,6 @@ test('main video Canvas iframe cache key is refreshed consistently across primar
  const fallback='navi-first-frame-lab.html?embed=video&v='+key;
  assert.equal(video.split(fallback).length-1,2);
 });
-test('per-scene sound effects are parsed, validated and preserved independently',()=>{'),'g'))||[]).length,2);
-});
 test('per-scene sound effects are parsed, validated and preserved independently',()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const {validateDirectTimeline}=new Function(code+';return {validateDirectTimeline};')();
