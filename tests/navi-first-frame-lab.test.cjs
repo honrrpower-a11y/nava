@@ -81,8 +81,8 @@ test('topic mode never auto-places a human; standalone trusted fallback stays sc
  assert.match(sandbox,/autoPlaceMissingHumans:renderOptions\.autoPlaceMissingHumans===true/);
 });
 test('bicycle is never registered as a generic car or vehicle rig',()=>{
- const start=lab.indexOf('function vehicleEntityForPrompt('),end=lab.indexOf('function motionRegionsForPrompt(',start);
- const detector=new Function(lab.slice(start,end)+';return vehicleEntityForPrompt;')();
+ const start=html.indexOf('function vehicleEntityForPrompt('),end=html.indexOf('function motionRegionsForPrompt(',start);
+ const detector=new Function(html.slice(start,end)+';return vehicleEntityForPrompt;')();
  assert.equal(detector('دوچرخه کامل، تعویض لاستیک پنچر و وسیله نقلیه'),null);
  assert.equal(detector('bicycle wheel and vehicle repair'),null);
  assert.ok(detector('ماشین سواری در جاده'));
