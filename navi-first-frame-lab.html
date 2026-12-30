@@ -219,7 +219,7 @@ function directTimelineColumns(source){
   const parts=[];let start=0;
   for(let i=0;i<line.length&&parts.length<4;i++)if(line[i]===separator){parts.push(line.slice(start,i).trim());start=i+1;}
   const remainder=line.slice(start),lastSeparator=remainder.lastIndexOf(separator);
-  const possibleSound=lastSeparator>=0?remainder.slice(lastSeparator+1).trim().replace(/^(?:افکت\\s*صوتی|صدا|sound\\s*effect|sound)\\s*[:：]\\s*/i,'').toLowerCase():'';
+  const possibleSound=lastSeparator>=0?remainder.slice(lastSeparator+1).trim().replace(/^(?:افکت\s*صوتی|صدا|sound\s*effect|sound)\s*[:：]\s*/i,'').toLowerCase():'';
   if(lastSeparator>=0&&DIRECT_VIDEO_SOUNDS.has(possibleSound)&&possibleSound!=='none')parts.push(remainder.slice(0,lastSeparator).trim(),possibleSound);
   else parts.push(remainder.trim());
   return parts;
@@ -257,7 +257,7 @@ function validateDirectTimeline(raw,options={}){
   const labelledFieldCount=value=>(String(value).match(/(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|مدت\s*حرکت|زمان\s*حرکت|اتصال|نوع\s*اتصال|شرح\s*بصری|شرح|کنش|نوشته|متن|افکت\s*صوتی|صدا|duration|motion\s*duration|transition|visual\s*description|caption|sound\s*effect|sound)\s*[:：=]/ig)||[]).length;
   if(labelledFieldCount(source)>0&&!/[|｜\t]/.test(source)){
    let count=labelledFieldCount(source),block=source;
-   while(count<6&&lineIndex<timelineLines.length-1){
+   while(count<(includeSound?6:5)&&lineIndex<timelineLines.length-1){
     const next=timelineLines[lineIndex+1].trim().replace(/\*\*/g,'');
     if(!next||/^(?:مرحله|صحنه|نما)\s*(?:[0-9۰-۹٠-٩]+|اول|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|first|second|third|fourth|fifth|sixth)\s*[:：]?$/i.test(next))break;
     block+='؛ '+next;lineIndex++;count=labelledFieldCount(block);
@@ -268,7 +268,7 @@ function validateDirectTimeline(raw,options={}){
   if(parts.length>=5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
   const indexHeader=/^(?:ردیف|شماره|مرحله|صحنه|step|scene|no\.?|#)$/i.test(parts[0]||'');
   const durationHeader=/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[1]||'');
-  if(parts.length>=6&&indexHeader&&durationHeader){indexedMarkdownTable=true;continue;}
+  if(parts.length>=5&&indexHeader&&durationHeader){indexedMarkdownTable=true;continue;}
   if((parts.length===5||parts.length===6)&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[0])&&/^(?:اتصال|نوع|transition)$/i.test(parts[2]))continue;
   if(parts.length>=6&&(/^(?:مرحله|ردیف|شماره|step|scene|no\.?)[ .:_-]*[0-9۰-۹٠-٩]+$/i.test(parts[0])||(indexedMarkdownTable&&parts.length>=6)))parts=parts.slice(1);
   if(parts.length>6)parts=parts.slice(0,4).concat([parts.slice(4,-1).join('|'),parts.at(-1)]);
