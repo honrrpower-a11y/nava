@@ -105,6 +105,6 @@ test('official Walker can face left or right without mirroring its environment a
  assert.ok(html.includes("walkerDoc=doc"),'the official source document must remain the immutable basis for both directions');
 });
 
-test('Walker facing buttons become enabled when the sample player is ready',()=>{
- assert.ok(html.includes("$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;"),'facing controls must be enabled with the other sample controls');
+test('Walker facing buttons become enabled when the official state machine is ready',()=>{
+ assert.ok(html.includes("if(stateMachine){$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;"),'facing controls must be enabled for the official Walker state machine');
 });
