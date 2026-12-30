@@ -106,7 +106,7 @@ test('per-scene sound effects are parsed, validated and preserved independently'
   '6 | 3 | برش | دوچرخه کامل روی زمین قرار دارد و چرخ جلو بررسی می‌شود | دوچرخه را ثابت کنید. | rustle',
   '5 | 2 | ادامه | اهرم لاستیک زیر لبه لاستیک قرار می‌گیرد و آن را از رینگ جدا می‌کند | لاستیک را با اهرم از رینگ جدا کنید. | click',
   '4 | 2 | ادامه | تیوب سالم داخل لاستیک قرار می‌گیرد و چرخ دوباره نصب می‌شود | تیوب را جاگذاری و چرخ را نصب کنید. | impact'
- ].join('\\n');
+ ].join('\n');
  const result=validateDirectTimeline(source,{includeText:true,includeSound:true});
  assert.deepEqual(result.shots.map(shot=>shot.sound),['rustle','click','impact']);
  assert.equal(result.sound,'rustle');
