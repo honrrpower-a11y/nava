@@ -103,6 +103,10 @@ test('official Walker can face left or right without mirroring its environment a
  assert.ok(html.includes("for(const name of ['back-foot','front-foot'])"),'both root-level foot bones must be mirrored with the body');
  assert.ok(html.includes('foot.x=Math.abs(Number(foot.x)||0)*facingScale'),'root-level foot anchors must swap sides when facing changes');
  assert.ok(html.includes('foot.scaleX=facingScale'),'shoe artwork must face the same direction as the body');
+ assert.ok(html.includes("constraint.bendPositive=direction==='left'?!constraint.bendPositive"),'left-facing IK chains must reverse bend direction so knees do not fold backward');
+ assert.ok(html.includes("['x','rotation'].includes(timeline.property)"),'left-facing shoe animation must mirror horizontal travel and foot rotation');
+ assert.ok(html.includes('key.value=-Number(key.value||0)'), 'left-facing foot keyframes must reverse their horizontal direction and rotation');
+ assert.ok(html.includes('walkerDoc.skeleton.ik.find(x=>x.id===constraint.id)?.bendPositive'), 'right-facing IK bend direction must restore the official sample baseline');
  assert.ok(html.includes("player.stateMachine.getInput?.('speed')"),'facing changes must preserve the current blend speed');
  assert.ok(html.includes("player.setInput('walk',wasWalking)"),'facing changes must preserve the walk state');
  assert.ok(html.includes("walkerDoc=doc"),'the official source document must remain the immutable basis for both directions');
