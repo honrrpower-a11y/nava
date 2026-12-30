@@ -226,15 +226,16 @@ function directTimelineColumns(source){
   {key:'motion',re:/(?:مدت\s*حرکت|زمان\s*حرکت|motion\s*duration)\s*[:：=]/ig},
   {key:'mode',re:/(?:اتصال|نوع\s*اتصال|transition)\s*[:：=]/ig},
   {key:'description',re:/(?:شرح\s*بصری|شرح|کنش|تصویر|visual\s*description)\s*[:：=]/ig},
-  {key:'caption',re:/(?:نوشته|متن|caption)\s*[:：=]/ig}
+  {key:'caption',re:/(?:نوشته|متن|caption)\s*[:：=]/ig},
+  {key:'sound',re:/(?:افکت\s*صوتی|صدا|sound\s*effect|sound)\s*[:：=]/ig}
  ];
  const found=[];
  for(const item of labels){const match=item.re.exec(line);if(match)found.push({key:item.key,start:match.index,end:item.re.lastIndex});}
  found.sort((a,b)=>a.start-b.start);
- if(found.length!==5||new Set(found.map(x=>x.key)).size!==5)return [];
+ if(![5,6].includes(found.length)||new Set(found.map(x=>x.key)).size!==found.length)return [];
  const values={};
  for(let i=0;i<found.length;i++)values[found[i].key]=line.slice(found[i].end,i+1<found.length?found[i+1].start:line.length).replace(/^[\s؛;,]+|[\s؛;,]+$/g,'').trim();
- return [values.duration,values.motion,values.mode,values.description,values.caption];
+ return [values.duration,values.motion,values.mode,values.description,values.caption,...(values.sound?[values.sound]:[])];
 }
 function validateDirectTimeline(raw,options={}){
  const {requestedSeconds=null,photoCount=0,includeText=true,includeSound=true}=options;
@@ -250,10 +251,10 @@ function validateDirectTimeline(raw,options={}){
   if(/^(?:مرحله|صحنه|نما)\s*(?:[0-9۰-۹٠-٩]+|اول|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|first|second|third|fourth|fifth|sixth)\s*[:：]?$/i.test(source)||/^(?:NAVI\s*(?:—|-)?\s*(?:VIDEO\s*)?(?:TIMELINE|DIRECTOR)|(?:روایت|سناریو|زمان.?بندی|مراحل|صحنه‌ها|جدول)(?:\s*(?:ویدئو|ویدیویی))?\s*[:：]?)$/i.test(source))continue;
   // NAVI sometimes puts each labelled field on its own line. Gather the
   // complete five-field block before parsing instead of rejecting its first field.
-  const labelledFieldCount=value=>(String(value).match(/(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|مدت\s*حرکت|زمان\s*حرکت|اتصال|نوع\s*اتصال|شرح\s*بصری|شرح|کنش|نوشته|متن|duration|motion\s*duration|transition|visual\s*description|caption)\s*[:：=]/ig)||[]).length;
+  const labelledFieldCount=value=>(String(value).match(/(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه)|مدت\s*حرکت|زمان\s*حرکت|اتصال|نوع\s*اتصال|شرح\s*بصری|شرح|کنش|نوشته|متن|افکت\s*صوتی|صدا|duration|motion\s*duration|transition|visual\s*description|caption|sound\s*effect|sound)\s*[:：=]/ig)||[]).length;
   if(labelledFieldCount(source)>0&&!/[|｜\t]/.test(source)){
    let count=labelledFieldCount(source),block=source;
-   while(count<5&&lineIndex<timelineLines.length-1){
+   while(count<6&&lineIndex<timelineLines.length-1){
     const next=timelineLines[lineIndex+1].trim().replace(/\*\*/g,'');
     if(!next||/^(?:مرحله|صحنه|نما)\s*(?:[0-9۰-۹٠-٩]+|اول|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|first|second|third|fourth|fifth|sixth)\s*[:：]?$/i.test(next))break;
     block+='؛ '+next;lineIndex++;count=labelledFieldCount(block);
@@ -264,11 +265,11 @@ function validateDirectTimeline(raw,options={}){
   if(parts.length>=5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
   const indexHeader=/^(?:ردیف|شماره|مرحله|صحنه|step|scene|no\.?|#)$/i.test(parts[0]||'');
   const durationHeader=/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[1]||'');
-  if(parts.length===6&&indexHeader&&durationHeader){indexedMarkdownTable=true;continue;}
+  if(parts.length>=7&&indexHeader&&durationHeader){indexedMarkdownTable=true;continue;}
   if(parts.length===5&&/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[0])&&/^(?:اتصال|نوع|transition)$/i.test(parts[2]))continue;
-  if(parts.length>=6&&(/^(?:مرحله|ردیف|شماره|step|scene|no\.?)[ .:_-]*[0-9۰-۹٠-٩]+$/i.test(parts[0])||(indexedMarkdownTable&&parts.length>=6)))parts=parts.slice(1);
-  if(parts.length>5)parts=parts.slice(0,4).concat(parts.slice(4).join('|'));
-  if(parts.length!==5){
+  if(parts.length>=7&&(/^(?:مرحله|ردیف|شماره|step|scene|no\.?)[ .:_-]*[0-9۰-۹٠-٩]+$/i.test(parts[0])||(indexedMarkdownTable&&parts.length>=7)))parts=parts.slice(1);
+  if(parts.length>6)parts=parts.slice(0,4).concat([parts.slice(4,-1).join('|'),parts.at(-1)]);
+  if(parts.length!==5&&parts.length!==6){
    const hasTimelineData=/(?:مدت\s*(?:نمایش|حرکت)|زمان\s*(?:نمایش|حرکت)|اتصال|شرح\s*بصری|نوشته|duration|motion\s*duration|transition|visual\s*description|caption)/i.test(source)||source.split(/[|｜\t]/).length>=4;
    if(!hasTimelineData)continue; // Ignore model preambles and decorative headings, never a partial data row.
    throw Error('هر مرحله باید مدت نمایش، مدت حرکت، اتصال، شرح بصری و نوشته داشته باشد. سطر دریافتی: '+source.slice(0,220));
@@ -276,7 +277,7 @@ function validateDirectTimeline(raw,options={}){
   const duration=directTimelineSeconds(parts[0].replace(/^(?:مدت\s*(?:نمایش|صحنه)|زمان\s*(?:نمایش|صحنه))\s*[:：=]?\s*/i,'')),motionSeconds=directTimelineSeconds(parts[1].replace(/^(?:مدت\s*حرکت|زمان\s*حرکت)\s*[:：=]?\s*/i,''));
   const connection=parts[2].replace(/^(?:اتصال|نوع\s*اتصال|transition)\s*[:：=]?\s*/i,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').trim();
   const mode=/(?:ادامه|پیوسته|تداوم|استمرار|بدون\s*برش|بدون\s*تغییر\s*نما|اتصال به مرحله قبل|همان صحنه|continue|same)/i.test(connection)?'continue':/(?:برش|کات|قطع|صحنه جدید|نمای مستقل|جدا|cut|new)/i.test(connection)?'cut':null;
-  const description=parts[3].replace(/^(?:شرح\s*بصری|شرح|کنش|تصویر)\s*[:：]\s*/,'').trim(),caption=parts[4].replace(/^(?:نوشته|متن)\s*[:：]\s*/i,'').trim();
+  const description=parts[3].replace(/^(?:شرح\s*بصری|شرح|کنش|تصویر)\s*[:：]\s*/,'').trim(),caption=parts[4].replace(/^(?:نوشته|متن)\s*[:：]\s*/i,'').trim(),shotSound=String(parts[5]||sound||'none').replace(/^(?:افکت\s*صوتی|صدا|sound\s*effect|sound)\s*[:：]\s*/i,'').trim().toLowerCase();
   const stage='مرحله '+(shots.length+1)+': ';
   if(!Number.isFinite(duration))throw Error(stage+'مدت نمایش قابل تبدیل به ثانیه نیست («'+parts[0].slice(0,70)+'»). فقط عدد ثانیه بنویس.');
   if(duration<.1||duration>180)throw Error(stage+'مدت نمایش باید بین ۰٫۱ تا ۱۸۰ ثانیه باشد؛ مقدار دریافتی '+duration+' است.');
@@ -286,16 +287,17 @@ function validateDirectTimeline(raw,options={}){
   if(description.length<12||description.length>700)throw Error(stage+'شرح بصری باید بین ۱۲ تا ۷۰۰ نویسه باشد.');
   if(caption.length>420)throw Error(stage+'نوشته بیش از ۴۲۰ نویسه است.');
   if(includeText&&(!caption||/^(?:-|—|none|بدون متن)$/i.test(caption)))throw Error('نوشتهٔ یکی از مراحل ناقص است.');
+  if(includeSound&&(!DIRECT_VIDEO_SOUNDS.has(shotSound)||shotSound==='none'))throw Error('برای هر مرحله باید یک افکت صوتی متناسب و مستقل در فیلد ششم انتخاب شود.');
   if(shots.some(shot=>shot.description.replace(/\s+/g,' ')===description.replace(/\s+/g,' ')))throw Error('مراحل روایت تکراری‌اند.');
-  shots.push({seconds:duration,motionSeconds,mode:shots.length?mode:'cut',description,caption:includeText?caption:''});
+  shots.push({seconds:duration,motionSeconds,mode:shots.length?mode:'cut',description,caption:includeText?caption:'',sound:includeSound?shotSound:'none'});
   if(shots.length>MAX_DIRECT_SHOTS)throw Error('روایت از ظرفیت امن تعداد صحنه‌ها بیشتر است.');
  }
  if(shots.length<Math.max(1,photoCount))throw Error('روایت یا تصاویر اصلی ناقص‌اند.');
- if(includeSound&&sound==='none')throw Error('افکت صوتی اجباری انتخاب نشده است؛ یک خط صدا با یکی از افکت‌های مجاز اضافه کن و مراحل روایت را بدون تغییر نگه دار.');
+ if(includeSound&&shots.some(shot=>shot.sound==='none'))throw Error('افکت صوتی مستقل یکی از مراحل انتخاب نشده است؛ برای هر مرحله یک افکت متناسب تعیین کن.');
  const sum=Math.round(shots.reduce((n,shot)=>n+shot.seconds,0)*100)/100;
  if(sum<1||sum>180)throw Error('مدت روایت خارج از ظرفیت خروجی یک تا ۱۸۰ ثانیه است.');
  if(requestedSeconds!=null&&Math.abs(sum-requestedSeconds)>.005)throw Error('مدت کل درخواستی '+requestedSeconds+' ثانیه است، اما مجموع نمایش مراحل '+sum+' ثانیه شده است. خودت زمان‌بندی کامل را دقیق اصلاح کن.');
- return {shots,sound};
+ return {shots,sound:shots[0]?.sound||sound};
 }
 async function requestDirectTimeline(brief,options,auth){
  const {requestedSeconds=null,photoCount=0,descriptions='',vision,includeText=true,includeSound=true}=options||{};
@@ -304,17 +306,17 @@ async function requestDirectTimeline(brief,options,auth){
   'NAVI — AUTONOMOUS VIDEO DIRECTOR. تو کارگردان و تدوینگر کامل این ویدئو هستی. درخواست اصلی را بفهم و از آغاز تا نتیجهٔ واقعی به‌طور کامل طراحی کن. انتخاب روایت، تعداد مراحل، ریتم، زمان‌بندی، حرکت و نوشته با خود توست؛ بر اساس معنی متن و نیاز مخاطب تصمیم بگیر، نه یک قالب ثابت.',
   durationNote,
   topicVisualRule(),
-  'قرارداد فنی: هر مرحله دقیقاً پنج فیلد الزامی دارد: مدت نمایش (عدد ثانیه) | مدت حرکت (عدد ثانیه) | اتصال (برش یا ادامه) | شرح بصری کامل آغاز، کنش و نتیجه | نوشته همان مرحله. نمونه قالب: 6 | 3 | برش | نمای نزدیک روغن در ماهیتابه که گرم می‌شود و تخم‌مرغ خام کنار آن آماده است | روغن را گرم کنید. برای مرحله بعدی اگر تصویر از همان وضعیت ادامه می‌یابد «ادامه» بنویس؛ اگر تصویر تازه لازم است «برش». هر مرحله را در یک سطر بنویس. می‌توانی از جدول Markdown استفاده نکنی؛ هیچ فیلدی را حذف نکن. مدت حرکت مستقل از مدت نمایش و متناسب با کنش واقعی باشد، اما در هر مرحله هرگز از مدت نمایش همان مرحله بیشتر نشود (مدت حرکت ≤ مدت نمایش). مدت نمایش شامل کل حرکت و زمان کافی برای دیدن نتیجه و خواندن نوشته است. پیش از ارسال، تک‌تک ردیف‌ها را کنترل کن و اگر حرکت طولانی‌تر است، زمان حرکت را کوتاه یا مدت نمایش همان مرحله را متناسب اصلاح کن؛ مجموع زمان نمایش نیز باید در محدودهٔ خروجی بماند. خروجی فقط ردیف‌های پنج‌فیلدی و خط اختیاری صدا باشد.',
+  'قرارداد فنی: هر مرحله دقیقاً شش فیلد الزامی دارد: مدت نمایش (عدد ثانیه) | مدت حرکت (عدد ثانیه) | اتصال (برش یا ادامه) | شرح بصری کامل آغاز، کنش و نتیجه | نوشته همان مرحله | افکت صوتی همان مرحله. نمونه: 6 | 3 | برش | نمای نزدیک روغن در ماهیتابه که گرم می‌شود و تخم‌مرغ خام کنار آن آماده است | روغن را گرم کنید. | rustle. برای مرحله بعدی اگر تصویر از همان وضعیت ادامه می‌یابد «ادامه» بنویس؛ اگر تصویر تازه لازم است «برش». هر مرحله را در یک سطر بنویس. افکت صوتی باید برای کنش همان صحنه انتخاب شود و در طول ویدئو تنوع داشته باشد؛ یک افکت کلی برای کل ویدئو کافی نیست. مدت حرکت مستقل از مدت نمایش و متناسب با کنش واقعی باشد، اما در هر مرحله هرگز از مدت نمایش همان مرحله بیشتر نشود (مدت حرکت ≤ مدت نمایش). مدت نمایش شامل کل حرکت و زمان کافی برای دیدن نتیجه و خواندن نوشته است. پیش از ارسال، تک‌تک ردیف‌ها را کنترل کن و اگر حرکت طولانی‌تر است، زمان حرکت را کوتاه یا مدت نمایش همان مرحله را متناسب اصلاح کن؛ مجموع زمان نمایش نیز باید در محدودهٔ خروجی بماند. خروجی فقط ردیف‌های شش‌فیلدی باشد.',
   '«ادامه» از آخرین فریم واقعی مرحلهٔ قبل شروع می‌شود؛ «برش» تصویر مستقل جدید می‌سازد. مرحلهٔ نخست برش است. شرح بصری هر صحنه باید برای موتور تصویر و حرکت کافی باشد. ظرفیت فنی این خروجی یک تا ۱۸۰ ثانیه و حداکثر ۱۲ صحنه است؛ این اعداد هدف زمانی نیستند.',
   includeText?'برای محتوای آموزشی، نوشتهٔ هر صحنه باید توضیح کامل و کاربردی باشد، نه تیتر: معمولاً ۲ تا ۳ جملهٔ پیوسته و حدود ۲۵ تا ۴۰ واژه (حداکثر ۴۲۰ نویسه). مراحل، دلیل یا نشانهٔ درست انجام کار، نکتهٔ مهم و نتیجه را پوشش بده. آموزش را بین صحنه‌ها تقسیم کن و چیزی را صرفاً برای کوتاه‌کردن حذف نکن؛ زمان نمایش را با زمان واقعی خواندن متن هماهنگ کن. فقط اگر کاربر صریحاً متن کوتاه خواست، خلاصه بنویس.':'کاربر نوشته نمی‌خواهد؛ ستون آخر فقط - باشد.',
-  includeSound?'خط صدا اجباری است: در پایان روایت دقیقاً یک خط «صدا: chime» بنویس و به‌جای chime یکی از گزینه‌های '+[...DIRECT_VIDEO_SOUNDS].filter(value=>value!=='none').join('، ')+' را بر اساس محتوای صحنه انتخاب کن. چون کاربر سکوت نخواسته، none یا حذف خط صدا ممنوع است. این افکت باید در خروجی MP4 شنیده شود.':'کاربر صریحاً سکوت خواسته است؛ هیچ خط صدا ننویس.',
+  includeSound?'برای هر ردیف در فیلد ششم یک افکت متناسب از گزینه‌های '+[...DIRECT_VIDEO_SOUNDS].filter(value=>value!=='none').join('، ')+' انتخاب کن؛ هیچ صحنه‌ای بی‌صدا نباشد. افکت‌ها باید با کنش همان صحنه هماهنگ و در طول ویدئو متنوع باشند؛ خط صدا یا افکت کلی جداگانه برای کل ویدئو ننویس.':'کاربر صریحاً سکوت خواسته است؛ در فیلد ششم هر ردیف none بنویس.',
   photoCount?'کاربر '+photoCount+' عکس یا GIF داده؛ همه را به ترتیب در روایت حفظ کن. شرح تصاویر: '+String(descriptions).slice(0,2500):'تصویری از کاربر وجود ندارد؛ NAVI مطابق روایت خودش تصاویر Canvas را تولید می‌کند.',
   'درخواست اصلی: '+String(brief||'').slice(0,3000)
  ].join('\n');
  const payload={message,page:'avPage',directVideoTimeline:true,canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
  if(vision&&/^(?:image\/jpeg|image\/png|image\/webp)$/.test(vision.mimeType)&&typeof vision.data==='string'&&vision.data.length<=1500000)payload.image={mimeType:vision.mimeType,data:vision.data};
  const call=async(repair='')=>{
-  const body=repair?{...payload,message:message+'\nپاسخ قبلی با قرارداد فنی سازگار نبود: '+repair+'\n'+(/افکت صوتی اجباری انتخاب نشده/.test(repair)?'فقط خط افکت صوتی را اصلاح کن؛ تمام مراحل، شرح‌ها، نوشته‌ها و زمان‌بندی قبلی را بدون تغییر نگه دار و در انتها دقیقاً یک خط «صدا: chime» با یکی از افکت‌های مجاز غیر از none اضافه کن.':/(?:روایت یا تصاویر اصلی ناقص‌اند|روایت ویدئو یا مراحل اصلی ناقص‌اند)/.test(repair)?'پاسخ قبلی تعداد کافی ردیف معتبر نداشت. این بار حتماً حداقل '+Math.max(1,photoCount)+' ردیف مستقل و کامل تحویل بده؛ اگر عکس ورودی وجود ندارد، حداقل یک مرحلهٔ واقعی از شروع تا نتیجه بس است. اگر عکس ورودی وجود دارد، برای هر عکس دست‌کم یک مرحلهٔ متناظر بساز و همهٔ عکس‌ها را به ترتیب پوشش بده. عنوان، مقدمه، فهرست یا توضیح ننویس؛ هر مرحله را در یک سطر مستقل با پنج فیلد کامل بنویس.':'همان روایت و تمام مراحل و محتوای آن را حفظ کن و فقط خطای مشخص‌شده را اصلاح کن.')+' برای هر مرحله مدت حرکت باید کمتر یا مساوی مدت نمایش همان مرحله باشد؛ مدت نمایش شامل حرکت و زمان مکث برای دیدن نتیجه و خواندن نوشته است. مجموع مدت نمایش را با مدت صریح درخواستی کاربر برابر نگه دار. فقط قالب زیر را رعایت کن و برای تک‌تک مراحل هر پنج فیلد را صریح بنویس: مدت نمایش | مدت حرکت | اتصال (برش/ادامه) | شرح بصری | نوشته. نمونه: 6 | 3 | برش | نمای نزدیک ماهیتابه و گرم شدن روغن، بدون انسان | روغن را گرم کنید. هیچ مرحله یا فیلدی را حذف نکن؛ زمان‌بندی را خودت انتخاب کن.'}:payload;
+  const body=repair?{...payload,message:message+'\nپاسخ قبلی با قرارداد فنی سازگار نبود: '+repair+'\n'+(/افکت صوتی مستقل یکی از مراحل انتخاب نشده/.test(repair)?'فقط فیلد ششم افکت صوتی هر ردیف را اصلاح کن؛ تمام مراحل، شرح‌ها، نوشته‌ها و زمان‌بندی قبلی را بدون تغییر نگه دار و برای تک‌تک مراحل یک افکت متناسب و غیر از none قرار بده.':/(?:روایت یا تصاویر اصلی ناقص‌اند|روایت ویدئو یا مراحل اصلی ناقص‌اند)/.test(repair)?'پاسخ قبلی تعداد کافی ردیف معتبر نداشت. این بار حتماً حداقل '+Math.max(1,photoCount)+' ردیف مستقل و کامل تحویل بده؛ اگر عکس ورودی وجود ندارد، حداقل یک مرحلهٔ واقعی از شروع تا نتیجه بس است. اگر عکس ورودی وجود دارد، برای هر عکس دست‌کم یک مرحلهٔ متناظر بساز و همهٔ عکس‌ها را به ترتیب پوشش بده. عنوان، مقدمه، فهرست یا توضیح ننویس؛ هر مرحله را در یک سطر مستقل با پنج فیلد کامل بنویس.':'همان روایت و تمام مراحل و محتوای آن را حفظ کن و فقط خطای مشخص‌شده را اصلاح کن.')+' برای هر مرحله مدت حرکت باید کمتر یا مساوی مدت نمایش همان مرحله باشد؛ مدت نمایش شامل حرکت و زمان مکث برای دیدن نتیجه و خواندن نوشته است. مجموع مدت نمایش را با مدت صریح درخواستی کاربر برابر نگه دار. فقط قالب زیر را رعایت کن و برای تک‌تک مراحل هر پنج فیلد را صریح بنویس: مدت نمایش | مدت حرکت | اتصال (برش/ادامه) | شرح بصری | نوشته. نمونه: 6 | 3 | برش | نمای نزدیک ماهیتابه و گرم شدن روغن، بدون انسان | روغن را گرم کنید. هیچ مرحله یا فیلدی را حذف نکن؛ زمان‌بندی را خودت انتخاب کن.'}:payload;
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(body)});
   let data;try{data=await response.json()}catch(_){throw Error('پاسخ روایت NAVI قابل خواندن نیست.');}
   if(response.status===401||response.status===403)throw Error('نشست ورود نوا معتبر نیست؛ دوباره وارد نوا شو.');
@@ -351,6 +353,7 @@ function initialCanvasInstruction(prompt,inventory='',shotMode=false,actors=null
   'چیدمان را در یک پرسپکتیو سازگار طراحی کن. از پشت به جلو به ترتیب واقعی لایه‌ها رسم کن: محیط، شخصیت‌ها یا اقلام عقب، سپس ابزار و سطوح واقعاً جلوی آنها. هر ابزار روی تکیه‌گاه واقعی خودش و قابل مشاهده قرار بگیرد؛ هیچ ابزار ضروری را پشت شیء دیگر پنهان نکن.',
   'قرارداد فضایی عمومی: پیش از رسم، نقش و جایگاه هر جزء را مشخص کن: محیط، سطح اتکا، سوژه اصلی، ابزار و مواد. رابطه هر جسم با تکیه‌گاهش باید در تصویر قابل مشاهده باشد؛ جسم روی سطح با کف/لبه مماس، داخل ظرف با مرز ظرف، و در دست با نقطه تماس واقعی قرار بگیرد. جاذبه، جهت بالا و پایین، خط زمین، مقیاس و پرسپکتیو در همه اجزا سازگار باشد. هم‌پوشانی فقط وقتی مجاز است که از نظر عمق و عملکرد واقعی باشد؛ سوژه، صورت، محل کار و ابزار ضروری را نپوشان. جسم معلق، تکراری یا بی‌دلیل وارونه نساز. همه اجزا را با حفظ تناسب در قاب جا بده؛ مختصات و ترکیب‌بندی را از خود درخواست استنباط کن، نه از الگوی موضوعی ثابت.',
   /(خودرو|ماشین|اتومبیل|car|vehicle)/i.test(prompt)?'قرارداد طراحی خودرو: خودرو باید یک شیء پیوسته و کامل با نمای جانبی ثابت (side profile) باشد، نه مجموعه‌ای از نمادها. بدنه یکپارچه و متناسب؛ کاپوت و صندوق در امتداد بدنه؛ کابین و سقف؛ شیشه جلو، عقب و جانبی؛ دو چرخ هم‌اندازه و هم‌تراز با لاستیک، رینگ و توپی هم‌مرکز؛ گلگیر و قوس چرخ؛ چراغ جلو و عقب؛ جلوپنجره، سپر، آینه، دستگیره و خطوط درها. چرخ‌ها روی یک خط زمین و با سایه تماس قرار بگیرند؛ هیچ چرخ یا قطعه‌ای معلق، وارونه، جدا یا در مقیاس نامتناسب نباشد. خودرو بزرگ‌ترین شیء صحنه باشد و تمام بدنه در کادر دیده شود. '+(topicOnly?'':'مکانیک کنار خودرو و رو به محل کار بایستد؛ بدن او نباید شیشه، کاپوت یا چرخ‌ها را بپوشاند. ')+'ابزارهای تعمیر روی چرخ‌دستی یا دیوار ابزار مرتب و قابل تشخیص باشند؛ ابزار اضافه و خودروی دوم نساز.': '',
+  /(دوچرخه|بایسیکل|bicycle|bike|پنچر|تیوب|لاستیک)/i.test(prompt)?'قرارداد کامل‌بودن دوچرخه (الزامی): موضوع تصویر دوچرخه است، نه لاستیک جداافتاده. کل یک دوچرخه واقعی و قابل‌شناسایی در نمای جانبی یا سه‌ربع دیده شود: هر دو چرخ کامل با لاستیک، رینگ، پره‌ها و توپی؛ فریم اصلی مثلثی با لوله‌های بالا و پایین و زین؛ دوشاخ جلو؛ فرمان و دسته‌ها؛ زین و لوله زین؛ طبق قامه، پدال‌ها، زنجیر و چرخ‌دنده عقب؛ ترمزها. همه اجزا به هم متصل و از نظر مقیاس و پرسپکتیو سازگار باشند. دوچرخه قهرمان اصلی و دست‌کم ۶۵٪ عرض کادر را اشغال کند. ابزارهای تعمیر مثل اهرم لاستیک، آچار، تیوب جایگزین و تلمبه کنار دوچرخه روی زمین قرار بگیرند و جای دوچرخه را نگیرند. در فریم آغازین هر دو چرخ نصب باشند؛ بازکردن چرخ یا جداکردن لاستیک فقط در مرحله‌ای که شرح بصری صریحاً می‌گوید انجام شود.': '',
   'قرارداد قطعی لایه‌های آماده در همین نما (بر هر پیشنهاد دیگری مقدم است): '+placements,
   'توابع قرار دادن لایه را فقط با شناسه‌های صریحاً ثبت‌شدهٔ همین نما و بیرون حلقه‌ها و شرط‌ها صدا بزن؛ شناسه اختراع نکن. هر لایهٔ ثبت‌شده باید دقیقاً یک بار قرار گیرد.',
   retryPlacement?retryPlacementInstruction(retryPlacement):'',
