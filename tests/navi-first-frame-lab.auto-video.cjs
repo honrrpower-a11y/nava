@@ -110,9 +110,9 @@ test('per-scene sound effects are parsed, validated and preserved independently'
  const result=validateDirectTimeline(source,{includeText:true,includeSound:true});
  assert.deepEqual(result.shots.map(shot=>shot.sound),['rustle','click','impact']);
  assert.equal(result.sound,'rustle');
- const markdown=['| مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته | افکت صوتی |','|---|---|---|---|---|---|','| 6 | 3 | برش | دوچرخه کامل روی زمین قرار دارد و چرخ جلو بررسی می‌شود | دوچرخه را ثابت کنید. | rustle |'].join('\\n');
+ const markdown=['| مدت نمایش | مدت حرکت | اتصال | شرح بصری | نوشته | افکت صوتی |','|---|---|---|---|---|---|','| 6 | 3 | برش | دوچرخه کامل روی زمین قرار دارد و چرخ جلو بررسی می‌شود | دوچرخه را ثابت کنید. | rustle |'].join('\n');
  assert.equal(validateDirectTimeline(markdown,{includeText:true,includeSound:true}).shots[0].sound,'rustle');
- const labelled='مرحله اول\\nمدت نمایش: 6 ثانیه\\nمدت حرکت: 3 ثانیه\\nاتصال: برش\\nشرح بصری: دوچرخه کامل روی زمین قرار دارد و چرخ جلو بررسی می‌شود\\nنوشته: دوچرخه را ثابت کنید.\\nافکت صوتی: rustle';
+ const labelled='مرحله اول\nمدت نمایش: 6 ثانیه\nمدت حرکت: 3 ثانیه\nاتصال: برش\nشرح بصری: دوچرخه کامل روی زمین قرار دارد و چرخ جلو بررسی می‌شود\nنوشته: دوچرخه را ثابت کنید.\nافکت صوتی: rustle';
  assert.equal(validateDirectTimeline(labelled,{includeText:true,includeSound:true}).shots[0].sound,'rustle');
  assert.throws(()=>validateDirectTimeline(source.replace(' | impact',' | none'),{includeText:true,includeSound:true}),/افکت صوتی/);
  assert.throws(()=>validateDirectTimeline(source.replace(' | click',' | rustle').replace(' | impact',' | rustle'),{includeText:true,includeSound:true}),/تکراری/);
