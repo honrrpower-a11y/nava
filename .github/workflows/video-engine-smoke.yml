@@ -1,5 +1,5 @@
 name: Video Engine Smoke
-# Marker-only commit: verify full-brief topic-only bicycle Canvas shots, no human figures, complete bicycle composition, varied per-scene sound and exact duration on live Pages.
+# Marker-only commit: verify topic-only bicycle Canvas shots bypass generic car rig, retain complete bicycle composition, exclude people and render varied per-scene sound on live Pages.
 
 concurrency:
   group: nava-video-studio-${{ github.event_name }}-${{ github.ref }}
