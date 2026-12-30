@@ -95,3 +95,12 @@ test('buildRig passes the validated AutoRig plan to the motion builder',()=>{
  assert.ok(build.includes('planAutoRig(store.doc,{masks,ik:true,details:\'share\'}'));
  assert.ok(build.includes('addGeneratedMotion(store,store.doc,plan,selectedParts)'));
 });
+
+test('official Walker can face left or right without mirroring its environment and preserves gait inputs',()=>{
+ assert.ok(html.includes('id="faceLeftBtn"')&&html.includes('id="faceRightBtn"'),'both facing controls must exist');
+ assert.ok(html.includes("doc.skeleton?.bones?.find(b=>b.name==='hip')"),'only the character hip subtree should be mirrored');
+ assert.ok(html.includes("hip.scaleX=direction==='left'?-1:1"),'left/right facing must mirror the character root bone');
+ assert.ok(html.includes("player.getInput?.('speed')"),'facing changes must preserve the current blend speed');
+ assert.ok(html.includes("player.setInput('walk',wasWalking)"),'facing changes must preserve the walk state');
+ assert.ok(html.includes("walkerDoc=doc"),'the official source document must remain the immutable basis for both directions');
+});
