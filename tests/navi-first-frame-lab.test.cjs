@@ -80,6 +80,13 @@ test('topic mode never auto-places a human; standalone trusted fallback stays sc
  assert.match(sandbox,/autoPlaceMissingHumans:event\.data\.autoPlaceMissingHumans/);
  assert.match(sandbox,/autoPlaceMissingHumans:renderOptions\.autoPlaceMissingHumans===true/);
 });
+test('bicycle is never registered as a generic car or vehicle rig',()=>{
+ const start=html.indexOf('function vehicleEntityForPrompt('),end=html.indexOf('function motionRegionsForPrompt(',start);
+ const detector=new Function(html.slice(start,end)+';return vehicleEntityForPrompt;')();
+ assert.equal(detector('دوچرخه کامل، تعویض لاستیک پنچر و وسیله نقلیه'),null);
+ assert.equal(detector('bicycle wheel and vehicle repair'),null);
+ assert.ok(detector('ماشین سواری در جاده'));
+});
 test('embedded topic video ignores actor eligibility and inherited identity; standalone detector is retained',()=>{
  assert.match(main,/const actorSource=typeof options\.actorPrompt==='string'\?options\.actorPrompt:rawSubject/);
  assert.match(main,/const subject=shotMode&&actorSource\.trim\(\)/);

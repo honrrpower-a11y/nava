@@ -1845,7 +1845,7 @@
   };
   const canvasLabDetails=$("navaVideoCanvasLab"),canvasLabFrame=$("navaVideoCanvasLabFrame");
   canvasLabDetails?.addEventListener("toggle",()=>{
-    if(canvasLabDetails.open&&canvasLabFrame&&!canvasLabFrame.src)canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261230-topic-shot-generation-reliable-1";
+    if(canvasLabDetails.open&&canvasLabFrame&&!canvasLabFrame.src)canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261230-topic-bicycle-no-generic-vehicle-1";
   });
   // The main NAVI button invokes the already isolated Canvas renderer while the
   // optional lab stays closed. Do not navigate or require the transfer button.
@@ -1862,7 +1862,7 @@
       canvasLabFrame.addEventListener("error",failed);
       timer=setTimeout(failed,15000);
       canvasLabFrame.loading="eager";
-      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261230-topic-shot-generation-reliable-1";
+      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261230-topic-bicycle-no-generic-vehicle-1";
       ready();
     });
   }
