@@ -2912,7 +2912,7 @@ async function requestGeminiModel({
   seoStrategy = false,
   compositionNavi = false,
   ordinaryChat = false,
-  maxAttempts = directVideoTimeline || canvasCode ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
+  maxAttempts = directVideoTimeline || videoCanvasInventory || canvasCode ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
   fetchImpl = fetch
 }) {
   let lastError = null;
@@ -4565,7 +4565,7 @@ async function handleChat({
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
-      ordinaryChat: !isVideoPlanRequest && !isDirectVideoTimelineRequest && !isDirectVideoCoverageAuditRequest && !isCanvasCodeRequest && !isGraphicDesignPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
+      ordinaryChat: !isVideoPlanRequest && !isDirectVideoTimelineRequest && !isVideoCanvasInventoryRequest && !isDirectVideoCoverageAuditRequest && !isCanvasCodeRequest && !isGraphicDesignPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
     });
 
   } catch (error) {
