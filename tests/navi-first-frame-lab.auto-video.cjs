@@ -308,6 +308,7 @@ test('educational captions keep explanatory detail instead of title-only copy',(
 });
 
 // Live production coverage: NAVI must repair its own exact duration without host-side rescaling.
+// [run-live-navi-e2e] Exercise the guarded fallback only after NAVI's repair attempt fails.
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
