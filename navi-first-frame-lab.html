@@ -380,7 +380,7 @@ async function auditDirectTimelineCoverage(brief,shots,auth){
    const covered=report.coveredSteps.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim());
    const missing=report.missingSteps.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim());
    if(!required.length)throw Error("ممیزی نتوانست گام‌های ضروری درخواست آموزشی را استخراج کند.");
-   const normalizeEvidenceText=value=>String(value||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\\u200c\\u200f]/g," ").replace(/[^\\p{L}\\p{N}\\s]/gu," ").replace(/\\s+/g," ").trim();
+   const normalizeEvidenceText=value=>String(value||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g," ").replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();
    const evidenceStopWords=new Set(["و","از","به","در","را","برای","که","تا","این","آن","یک","هم","می","شود","است","بودن","روی","با","سپس","هر","همه","همان","داخل","درون","صورت","خود"]);
    const sceneEvidence=shots.map(shot=>normalizeEvidenceText(String(shot.description||"")+" "+String(shot.caption||"")));
    const isLexicallyCovered=step=>{
