@@ -1870,7 +1870,7 @@
       canvasLabFrame.addEventListener("error",failed);
       timer=setTimeout(failed,15000);
       canvasLabFrame.loading="eager";
-      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261230-topic-bicycle-no-generic-vehicle-1";
+      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-completeness-1";
       ready();
     });
   }
