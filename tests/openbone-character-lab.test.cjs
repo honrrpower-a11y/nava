@@ -75,10 +75,10 @@ test('jump lifts the whole rig through its root bone',()=>{
  const root=store.calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='root-id'&&x.args.property==='y');
  assert.ok(root);assert.ok(Math.max(...root.args.keys.map(k=>k.value))>70);
 });
-test('official Walker keeps its original working gait controller and UI toggles walk',()=>{
- assert.ok(html.includes("script.name==='ease-speed'")===false,'runtime must not filter the official easing script');
- assert.ok(html.includes("name:'ease-speed'")===false,'no replacement speed controller should be injected');
- assert.ok(html.includes('player.setInput(\'walk\',walking)'),'walk button must drive the official walk input');
+test('official Walker scripts are enabled in the sandbox so gait and parallax run',()=>{
+ assert.ok(html.includes("scripts:'quickjs'"),'official Walker scripts must run in the sandbox');
+ assert.ok(html.includes("name:'ease-speed'")===false,'the official sample is loaded without replacing its scripts');
+ assert.ok(html.includes("player.setInput('walk',walking)"),'walk button must drive the official walk input');
  assert.ok(html.includes("player.setInput('walk',false)"),'idle control must reset the official walk input');
  assert.ok(html.includes("player.stateMachine.getInput?.('walk')"),'turning must preserve the current official walk state');
  assert.ok(html.includes("player.fire('jump')"),'the official jump trigger must remain unchanged');
