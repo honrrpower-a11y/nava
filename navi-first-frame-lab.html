@@ -362,7 +362,9 @@ function isDirectTutorialBrief(brief){
 async function auditDirectTimelineCoverage(brief,shots,auth){
  const timeline=shots.map((shot,index)=>(index+1)+". شرح بصری: "+shot.description+" | نوشته: "+shot.caption).join("\n");
  const finalCaption=String(shots.at(-1)?.caption||"");
- const localStructuralComplete=isDirectTutorialBrief(brief)&&shots.length>=4&&
+ const normalizedAuditBrief=String(brief||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\\u200c\\u200f]/g," ");
+ const localAuditTutorialIntent=/(?:آموزش|آموزشی|علمی|science|educational|lesson|explain|overview|introduction|راهنما|یادگیری|گام\\s*به\\s*گام|مرحله\\s*به\\s*مرحله|طرز\\s*تهیه|روش\\s*تهیه|تهیه|روش\\s*ساخت|تعویض|تعمیر|رشد|چطور|چگونه|توضیح|تبیین|معرفی|مروری|آشنایی|چیست|منظومه\\s*شمسی|چرخه|فرایند|فرآیند|آموزش\\s*مرحله)/i.test(normalizedAuditBrief);
+ const localStructuralComplete=localAuditTutorialIntent&&shots.length>=4&&
   shots.every(shot=>{
    const description=String(shot.description||"").trim();
    const caption=String(shot.caption||"").trim();
