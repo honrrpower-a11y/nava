@@ -96,25 +96,26 @@ function codePrompt(slide,plan,topicOnly=false){
  ].join('\n\n');
 }
 async function post(message,auth,canvasCode){
- const request={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:!!canvasCode,isolatedContext:true,history:[],saveToMemory:false})};
- let res=null,lastNetworkError=null;
- for(let attempt=0;attempt<3;attempt++){
-  try{res=await fetch(API,request);lastNetworkError=null}
-  catch(error){
-   lastNetworkError=error;
-   if(attempt<2){await new Promise(resolve=>setTimeout(resolve,650*(attempt+1)));continue}
-   throw new Error('ارتباط با سرویس NAVI برقرار نشد (پس از ۳ تلاش): '+(error?.message||'Failed to fetch'));
+  let lastError=null;
+  for(let attempt=0;attempt<3;attempt++){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000);
+   try{
+    const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:!!canvasCode,isolatedContext:true,history:[],saveToMemory:false}),signal:controller.signal});
+    const data=await response.json().catch(()=>({}));
+    if(response.status===401||response.status===403)throw new Error('نشست NAVI منقضی شده است؛ دوباره وارد NAVA شو.');
+    if(response.ok&&data.success)return data;
+    const failure=new Error(data.error||data.diagnostic||('پاسخ NAVI ناموفق بود (HTTP '+response.status+').'));
+    if((response.status===429||response.status>=500)&&attempt<2){lastError=failure;await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));continue}
+    throw failure;
+   }catch(error){
+    lastError=error;
+    if((error?.name==='AbortError'||error instanceof TypeError)&&attempt<2){await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));continue}
+    throw new Error(error?.name==='AbortError'?'درخواست NAVI پس از ۹۰ ثانیه پاسخ نداد؛ فقط همین مرحله را دوباره اجرا کن.':(error?.message||'ارتباط با NAVI ناموفق بود.'));
+   }finally{clearTimeout(timeout)}
   }
-  if((res.status===429||res.status>=500)&&attempt<2){await new Promise(resolve=>setTimeout(resolve,650*(attempt+1)));continue}
-  break;
+  throw lastError||new Error('ارتباط با NAVI ناموفق بود.');
  }
- if(!res)throw new Error(lastNetworkError?.message||'ارتباط با سرویس NAVI برقرار نشد.');
- const data=await res.json().catch(()=>({}));
- if(res.status===401||res.status===403)throw new Error('نشست NAVI منقضی شده است؛ دوباره وارد NAVA شو.');
- if(!res.ok||!data.success)throw new Error(data.error||data.diagnostic||('پاسخ NAVI ناموفق بود (HTTP '+res.status+').'));
- return data;
-}
-async function build(slide,auth,onProgress,options={}){
+ async function build(slide,auth,onProgress,options={}){
  const topicOnly=options.topicOnly===true;
  if(!window.NavaCanvasCodeSandbox)throw new Error('موتور ایزوله Canvas بارگذاری نشده است.');
  if(onProgress)onProgress('تحلیل اجزای تصویر');
