@@ -101,7 +101,7 @@ test('silent or text-free request retains full duration and phases without unwan
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
 });
 test('main video Canvas iframe cache key is refreshed consistently across primary and fallback URLs',()=>{
- const key='20261231-lesson-coverage-audit-20';
+ const key='20261231-lesson-coverage-audit-21';
  assert.ok(index.includes('navi-first-frame-lab.html?embed=video&amp;v='+key));
  const fallback='navi-first-frame-lab.html?embed=video&v='+key;
  assert.equal(video.split(fallback).length-1,2);
@@ -374,7 +374,22 @@ test('NAVI targets the exact lesson scene whose caption needs a second sentence'
  assert.match(requests[1].message,/در پایان/);
  assert.match(result.shots[6].caption,/در پایان/);
 });
-test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
+test('NAVI safely fits a near-target timeline immediately without losing its final lesson scene',async()=>{
+ const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const durations=[3,3,3,3,3,3,5],sounds=['click','impact','rustle','pop','whoosh','chime','sparkle'];
+ const row=(i)=>durations[i]+' | 2 | '+(i?'ادامه':'برش')+' | شرح بصری مستقل و کامل مرحله '+(i+1)+' برای آموزش تعویض لاستیک دوچرخه | '+(i===6?'چرخش آزاد چرخ و عملکرد ترمز را بررسی کنید. در پایان، از محکم بودن بست‌ها و آماده بودن دوچرخه مطمئن شوید.':'این اقدام را با دقت انجام دهید. دلیل آن اهمیت ایمنی و نتیجه درست است.')+' | '+sounds[i];
+ const timeline=durations.map((_,i)=>row(i)).join('\\n');
+ const requests=[];
+ const api=new Function('fetch','API',code+';return {requestDirectTimeline};')(async(url,args)=>{const request=JSON.parse(args.body);requests.push(request);const reply=request.directVideoTimeline?timeline:JSON.stringify({complete:true,requiredSteps:['گام‌های اصلی'],coveredSteps:['گام‌های اصلی'],missingSteps:[]});return {ok:true,status:200,json:async()=>({success:true,reply})};},'/api');
+ const brief='آموزش مرحله به مرحله تعویض لاستیک دوچرخه';
+ const result=await api.requestDirectTimeline(brief,{requestedSeconds:20,includeText:true,includeSound:true,brief},'session');
+ assert.equal(requests.filter(request=>request.directVideoTimeline).length,1);
+ assert.equal(result.shots.length,7);
+ assert.equal(Math.round(result.shots.reduce((sum,shot)=>sum+shot.seconds,0)*100)/100,20);
+ assert.match(result.shots[6].caption,/در پایان/);
+ assert.match(result.shots[6].description,/چرخش آزاد چرخ/);
+});
+test('NAVI fits a bounded duration discrepancy only after preserving all lesson scenes',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | نمای نزدیک ماهیتابه که روغن روی سطح آن گرم می‌شود و آماده پخت است | روغن را گرم کنید.';
  const replies=[raw(6,2),raw(12,5)];
@@ -413,6 +428,6 @@ test('motion validator accepts gradual per-sample movement but still requires vi
 test('main video studio iframe cache key tracks the direct timeline route',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const studio=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
- assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-coverage-audit-20/);
- assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-coverage-audit-20/);
+ assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-coverage-audit-21/);
+ assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-coverage-audit-21/);
 });
