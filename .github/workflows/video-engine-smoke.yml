@@ -1,5 +1,5 @@
 name: Video Engine Smoke
-# Re-run after lesson-coverage audit and invalid Canvas color recovery [run-live-navi-e2e]
+# Final regression rerun after lesson-coverage audit and invalid Canvas color recovery [run-live-navi-e2e]
 # Marker-only commit: verify topic-only bicycle Canvas shots bypass generic car rig, retain complete bicycle composition, exclude people and render varied per-scene sound on live Pages. [run-live-navi-e2e]
 
 concurrency:
