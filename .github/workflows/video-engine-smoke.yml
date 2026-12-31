@@ -1,4 +1,4 @@
-# [run-live-navi-e2e] verify bounded timeline fitting preserves the final lesson scene
+# [run-live-navi-e2e] verify immediate bounded timeline fit on live NAVI
 name: Video Engine Smoke
 # [run-live-navi-e2e] Recheck all no-photo lesson scenarios, including solar-system and plant-growth coverage.
 # [run-live-navi-e2e] Verify the deployed NAVI video generator end-to-end.
