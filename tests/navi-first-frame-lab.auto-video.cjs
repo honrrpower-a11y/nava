@@ -101,7 +101,7 @@ test('silent or text-free request retains full duration and phases without unwan
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
 });
 test('main video Canvas iframe cache key is refreshed consistently across primary and fallback URLs',()=>{
- const key='20261231-lesson-coverage-audit-18';
+ const key='20261231-lesson-coverage-audit-19';
  assert.ok(index.includes('navi-first-frame-lab.html?embed=video&amp;v='+key));
  const fallback='navi-first-frame-lab.html?embed=video&v='+key;
  assert.equal(video.split(fallback).length-1,2);
@@ -347,6 +347,18 @@ test('lesson audit rechecks semantic paraphrases before rejecting an otherwise c
  assert.deepEqual(result.missingSteps,[]);
 });
 
+test('lesson audit accepts explicit final safety evidence already present in one scene',async()=>{
+ const source=lab.slice(lab.indexOf('async function auditDirectTimelineCoverage('),lab.indexOf('async function requestDirectTimeline('));
+ const missing='بررسی چرخش آزاد چرخ، عملکرد ترمز و محکم بودن بست چرخ پیش از حرکت';
+ const shots=[{description:'چرخ روی دوچرخه نصب و محکم می‌شود؛ سپس چرخش آزاد چرخ و عملکرد صحیح ترمز بررسی می‌گردد',caption:'در جمع‌بندی نهایی، پیش از شروع حرکت حتماً از سفت بودن بست چرخ و عملکرد صحیح ترمز اطمینان حاصل کنید.'}];
+ const requests=[];
+ const {auditDirectTimelineCoverage}=new Function('fetch','API',source+';return {auditDirectTimelineCoverage};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:JSON.stringify({complete:false,requiredSteps:[missing],coveredSteps:[],missingSteps:[missing]})})};},'/api');
+ const result=await auditDirectTimelineCoverage('آموزش تعویض لاستیک دوچرخه',shots,'session');
+ assert.equal(requests.length,1);
+ assert.equal(requests[0].directVideoCoverageAudit,true);
+ assert.equal(result.complete,true);
+ assert.deepEqual(result.missingSteps,[]);
+});
 test('NAVI targets the exact lesson scene whose caption needs a second sentence',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const durations=[3,3,3,3,3,3,2],sounds=['click','impact','rustle','pop','whoosh','chime','sparkle'];
@@ -401,6 +413,6 @@ test('motion validator accepts gradual per-sample movement but still requires vi
 test('main video studio iframe cache key tracks the direct timeline route',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const studio=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
- assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-coverage-audit-18/);
- assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-coverage-audit-18/);
+ assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-coverage-audit-19/);
+ assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-coverage-audit-19/);
 });
