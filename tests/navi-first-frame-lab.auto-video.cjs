@@ -378,7 +378,7 @@ test('NAVI safely fits a near-target timeline immediately without losing its fin
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const durations=[3,3,3,3,3,3,5],sounds=['click','impact','rustle','pop','whoosh','chime','sparkle'];
  const row=(i)=>durations[i]+' | 2 | '+(i?'ادامه':'برش')+' | شرح بصری مستقل و کامل مرحله '+(i+1)+' برای آموزش تعویض لاستیک دوچرخه | '+(i===6?'چرخش آزاد چرخ و عملکرد ترمز را بررسی کنید. در پایان، از محکم بودن بست‌ها و آماده بودن دوچرخه مطمئن شوید.':'این اقدام را با دقت انجام دهید. دلیل آن اهمیت ایمنی و نتیجه درست است.')+' | '+sounds[i];
- const timeline=durations.map((_,i)=>row(i)).join('\\n');
+ const timeline=durations.map((_,i)=>row(i)).join('\n');
  const requests=[];
  const api=new Function('fetch','API',code+';return {requestDirectTimeline};')(async(url,args)=>{const request=JSON.parse(args.body);requests.push(request);const reply=request.directVideoTimeline?timeline:JSON.stringify({complete:true,requiredSteps:['گام‌های اصلی'],coveredSteps:['گام‌های اصلی'],missingSteps:[]});return {ok:true,status:200,json:async()=>({success:true,reply})};},'/api');
  const brief='آموزش مرحله به مرحله تعویض لاستیک دوچرخه';
