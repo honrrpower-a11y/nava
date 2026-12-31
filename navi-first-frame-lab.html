@@ -373,8 +373,34 @@ async function auditDirectTimelineCoverage(brief,shots,auth){
    const covered=report.coveredSteps.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim());
    const missing=report.missingSteps.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim());
    if(!required.length)throw Error("ممیزی نتوانست گام‌های ضروری درخواست آموزشی را استخراج کند.");
-   const uncoveredByCount=covered.length<required.length;
-   return {complete:report.complete===true&&missing.length===0&&!uncoveredByCount,missingSteps:missing.length?missing:(uncoveredByCount?["تطبیق کامل تمام گام‌های ضروری درخواست با صحنه‌ها"]:[])};
+   let verifiedMissing=missing;
+   if(missing.length){
+    const evidenceMessage=[
+     "NAVI — FALSE-NEGATIVE REVIEW. ممیزی قبلی بعضی گام‌ها را جاافتاده اعلام کرده است؛ اکنون فقط همان موارد را دوباره با روایت کامل تطبیق بده.",
+     "بازنویسی طبیعی، مترادف و عبارت هم‌معنی را پوشش معتبر بدان؛ لازم نیست واژه‌های گام و صحنه عیناً یکسان باشند. اگر یک صحنه مستقل، خودِ اقدام و موضوع آن گام را به‌روشنی نشان می‌دهد و نوشته نیز همان کار را توضیح می‌دهد، آن گام جاافتاده نیست. فقط نمایش نتیجه نهایی یا اشاره مبهم کافی نیست.",
+     "برای هر گام مورد اختلاف، تمام صحنه‌ها را بخوان و دنبال شاهد مستقیم معنایی بگرد. اگر شاهد مستقیم وجود دارد، آن گام را از موارد جاافتاده حذف کن. اگر وجود ندارد، آن را در uncoveredSteps نگه دار.",
+     "فقط JSON معتبر با کلید uncoveredSteps که آرایه‌ای از زیرمجموعه دقیق گام‌های واقعاً پوشش‌داده‌نشده است برگردان؛ هیچ متن دیگری ننویس.",
+     "گام‌های مورد اختلاف:\n"+JSON.stringify(missing),
+     "درخواست اصلی:\n"+String(brief||"").slice(0,5000),
+     "تمام روایت صحنه‌ها به ترتیب:\n"+timeline
+    ].join("\n\n");
+    try{
+     const reviewResponse=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+auth},body:JSON.stringify({message:evidenceMessage,page:"avPage",directVideoCoverageEvidenceReview:true,canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false}),signal:AbortSignal.timeout(120000)});
+     const reviewData=await reviewResponse.json();
+     if(reviewResponse.ok&&reviewData?.success){
+      let reviewRaw=String(reviewData.reply||"").trim().replace(/^\\uFEFF/,"").replace(/^\\x60{3}(?:json)?\\s*/i,"").replace(/\\s*\\x60{3}$/,"").trim();
+      let review;try{review=JSON.parse(reviewRaw);}catch(_){const start=reviewRaw.indexOf("{"),end=reviewRaw.lastIndexOf("}");if(start<0||end<=start)throw Error("invalid evidence review");review=JSON.parse(reviewRaw.slice(start,end+1));}
+      if(review&&Array.isArray(review.uncoveredSteps)){
+       const unresolved=new Set(review.uncoveredSteps.filter(x=>typeof x==="string").map(x=>x.trim()));
+       verifiedMissing=missing.filter(step=>unresolved.has(step));
+      }
+     }
+    }catch(_){verifiedMissing=missing;}
+   }
+   const uncoveredByCount=covered.length<required.length&&(missing.length===0||verifiedMissing.length>0);
+   const falseNegativeResolved=missing.length>0&&verifiedMissing.length===0&&covered.length+missing.length>=required.length;
+   const complete=(report.complete===true||falseNegativeResolved)&&verifiedMissing.length===0&&!uncoveredByCount;
+   return {complete,missingSteps:verifiedMissing.length?verifiedMissing:(uncoveredByCount?["تطبیق کامل تمام گام‌های ضروری درخواست با صحنه‌ها"]:[])};
   }catch(error){
    lastError=error;
    if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|network|failed to fetch)/i.test(String(error?.message||error)))continue;
