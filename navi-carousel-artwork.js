@@ -95,7 +95,14 @@ function codePrompt(slide,plan,topicOnly=false){
  'اسلاید: '+slide.title
  ].join('\n\n');
 }
-async function post(message,auth,canvasCode){
+async function post(message,auth,canvasCode,resilient=false){
+  if(!resilient){
+   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify({message,page:'graphicDesignPage',canvasCode:!!canvasCode,isolatedContext:true,history:[],saveToMemory:false})});
+   const data=await response.json().catch(()=>({}));
+   if(response.status===401||response.status===403)throw new Error('نشست NAVI منقضی شده است؛ دوباره وارد NAVA شو.');
+   if(!response.ok||!data.success)throw new Error(data.error||data.diagnostic||('پاسخ NAVI ناموفق بود (HTTP '+response.status+').'));
+   return data;
+  }
   let lastError=null;
   for(let attempt=0;attempt<3;attempt++){
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000);
@@ -116,12 +123,12 @@ async function post(message,auth,canvasCode){
   throw lastError||new Error('ارتباط با NAVI ناموفق بود.');
  }
  async function build(slide,auth,onProgress,options={}){
- const topicOnly=options.topicOnly===true;
+ const topicOnly=options.topicOnly===true,resilientRequests=options.resilientRequests===true;
  if(!window.NavaCanvasCodeSandbox)throw new Error('موتور ایزوله Canvas بارگذاری نشده است.');
  if(onProgress)onProgress('تحلیل اجزای تصویر');
  let plan=null,lastError=null;
  for(let attempt=0;attempt<2;attempt++){
-  const data=await post(analysisPrompt(slide,topicOnly)+(attempt?'\n\nاصلاح: '+lastError+'. فقط نقشه JSON معتبر را برگردان.':''),auth,false);
+  const data=await post(analysisPrompt(slide,topicOnly)+(attempt?'\n\nاصلاح: '+lastError+'. فقط نقشه JSON معتبر را برگردان.':''),auth,false,resilientRequests);
   try{plan=validatePlan(extractPlan(data),slide,topicOnly);break}catch(error){lastError=error.message;if(attempt===1)throw error}
  }
  if(onProgress)onProgress('رسم '+plan.entities.length+' جزء واقعی');
@@ -132,7 +139,7 @@ async function post(message,auth,canvasCode){
  for(let attempt=0;attempt<2;attempt++){
   if(onProgress)onProgress(attempt?'بازسازی همان صحنه؛ خروجی قبلی خالی یا کم‌جزئیات بود':'تولید تصویر Canvas');
   const repair=attempt?'\n\nاصلاح اجباری: اجرای کد قبلی در محیط ایزوله Canvas ناموفق بود. خطای دقیق اجرا: '+String(lastRenderError).slice(0,700)+'. ابتدا علت همین خطا را برطرف کن؛ همان نقشه، شناسه‌ها، جایگاه‌ها و ترکیب‌بندی را حفظ کن. سپس سوژه اصلی را بزرگ و کامل و همه اجزای ضروری را با رنگ و مرز واضح رسم کن. فقط از Canvas 2D استاندارد و کد JavaScript معتبر استفاده کن؛ از فراخوانی تابع ناموجود، ویژگی نامعتبر، دسترسی به DOM/شبکه یا خروجی خالی خودداری کن.':'';
-  const codeData=await post(codePrompt(slide,plan,topicOnly)+repair,auth,true);
+  const codeData=await post(codePrompt(slide,plan,topicOnly)+repair,auth,true,resilientRequests);
   code=String(codeData.reply||'').trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
   try{
    if(!code||code.length>28000||/^\s*\{/.test(code))throw new Error('NAVI کد مستقیم Canvas معتبر برنگرداند.');
