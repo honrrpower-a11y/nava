@@ -64,7 +64,7 @@ jobs:
     # Keep real production AI calls opt-in: a dedicated marker commit verifies NAVI-generated Canvas visuals and the required sound-effects track.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-live-navi-e2e]'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       NAVA_E2E_ONLY_FIRST_SCENARIO: "1"
       NAVA_PLAYWRIGHT_STORAGE_STATE: ${{ secrets.NAVA_PLAYWRIGHT_STORAGE_STATE }}
