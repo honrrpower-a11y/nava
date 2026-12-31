@@ -467,7 +467,7 @@ function validateDirectCanvasCode(raw){
  if(typeof raw!=='string')throw Error('NAVI کد مستقیم Canvas برنگرداند.');
  const code=raw.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:javascript|js)?\s*/i,'').replace(/\s*\x60{3}$/,'').trim();
  if(!code||code.length>MAX_CODE_LENGTH)throw Error('کد Canvas خالی یا بیش از ظرفیت مجاز است.');
- if(/^\s*[\[{<]/.test(code)||/^"(?:[^"\\]|\\.)*"$/s.test(code)||!/(?:\bctx\s*\.|\bcanvas\s*\.\s*getContext\s*\()/.test(code))throw Error('NAVI باید فقط کد مستقیم JavaScript Canvas تحویل دهد، نه JSON یا HTML.');
+ if(/^\s*[\[{<]/.test(code)||/^"(?:[^"\\]|\\.)*"$/s.test(code)||!/(?:\bctx\s*\.|\bcx\s*=\s*ctx\b|\bcanvas\s*\.\s*getContext\s*\()/.test(code))throw Error('NAVI باید فقط کد مستقیم JavaScript Canvas تحویل دهد، نه JSON یا HTML.');
  const forbidden=/\b(?:window|document|globalThis|self|parent|localStorage|sessionStorage|indexedDB|caches|navigator|fetch|XMLHttpRequest|WebSocket|EventSource|importScripts|import|eval|Function|constructor|__proto__|prototype|postMessage|BroadcastChannel|MessageChannel|Worker|SharedWorker|ServiceWorker|WebAssembly|setTimeout|setInterval|clearTimeout|clearInterval|requestAnimationFrame|Atomics|SharedArrayBuffer|sendBeacon|Image|FileReader|URL|Blob)\b/u;
  const executable=canvasExecutableSource(code);
  if(forbidden.test(executable)||/<\s*\/?\s*(?:script|iframe|html|svg|img)\b/i.test(executable))throw Error('کد خارج از محدودیت رسم ایمن Canvas است و اجرا نشد.');
