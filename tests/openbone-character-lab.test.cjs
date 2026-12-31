@@ -75,17 +75,15 @@ test('jump lifts the whole rig through its root bone',()=>{
  const root=store.calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='root-id'&&x.args.property==='y');
  assert.ok(root);assert.ok(Math.max(...root.args.keys.map(k=>k.value))>70);
 });
-test('official Walker sample exposes continuous blend control without changing its rig or jump',()=>{
- assert.ok(html.includes('id="walkerSpeed" type="range" min="0" max="1" step="0.05"'),'Walker needs a continuous 0–1 blend control');
- assert.ok(html.includes("player.setInput('speedTarget',value)"),'slider must drive the smoothed target for the official numeric blend-tree input');
- assert.ok(html.includes("player.setInput('walk',value>0)"),'walk boolean must remain in sync with the slider');
- assert.ok(html.includes("script.name==='ease-speed'"),'the sample easing script must be replaced to avoid competing writes');
- assert.ok(html.includes("name:'speedTarget',type:'number',default:0"),'the Walker needs an independent target speed input');
- assert.ok(html.includes("name:'nava-smooth-speed'"),'the Walker needs a dedicated smooth speed controller');
- assert.ok(html.includes('1 - Math.exp(-Math.max(0, dt) * 9)'),'speed transitions must be frame-rate independent and eased');
+test('official Walker keeps its original working gait controller and UI toggles walk',()=>{
+ assert.ok(html.includes("script.name==='ease-speed'")===false,'runtime must not filter the official easing script');
+ assert.ok(html.includes("name:'ease-speed'")===false,'no replacement speed controller should be injected');
+ assert.ok(html.includes('player.setInput(\'walk\',walking)'),'walk button must drive the official walk input');
+ assert.ok(html.includes("player.setInput('walk',false)"),'idle control must reset the official walk input');
+ assert.ok(html.includes("player.stateMachine.getInput?.('walk')"),'turning must preserve the current official walk state');
  assert.ok(html.includes("player.fire('jump')"),'the official jump trigger must remain unchanged');
- assert.ok(html.includes("player.setInput('speedTarget',0)"),'idle control must smoothly reset the blend target');
 });
+
 test('generated rig validates before playback and keeps walk/jump controls',()=>{
  assert.ok(html.includes("player.playAnimation('idle',true)"));
  assert.ok(html.includes("player.playAnimation(walking?'walk':'idle',true)"));
