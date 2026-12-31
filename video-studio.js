@@ -585,9 +585,17 @@
       const durationDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
       const shortDurationMatch=durationDigits.match(/(\d{1,3}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
       const minimumLessonWords=shortDurationMatch&&Number(shortDurationMatch[1])<=20?24:40;
-      const minimumLayeredScenes=Math.min(plan.scenes.length,Math.max(2,Math.ceil(plan.scenes.length/2)));
-      if(lessonWordCount<minimumLessonWords||lessonLayeredScenes<minimumLayeredScenes){
-        resultStatusNavi("طرح آموزشی هنوز فقط تیتر یا خلاصه است؛ باید مراحل واقعی، جزئیات اجرایی و توضیح کافی را در چند لایه خوانا بنویسی. طرح برای تکمیل خودکار بازگردانده می‌شود.");
+      const outline=Array.isArray(creativeBrief.contentOutline)?creativeBrief.contentOutline.filter(item=>typeof item==="string"&&item.trim()):[];
+      const allLessonScenesLayered=plan.scenes.length>=3&&plan.scenes.every(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()).length>=2);
+      const outlineCoverage=outline.map(item=>{
+        const tokens=normalizeBriefText(item).split(" ").filter(token=>token.length>1);
+        const covered=tokens.filter(token=>plannedCopy.includes(token)).length;
+        return tokens.length>0&&covered/ tokens.length>=.72;
+      });
+      const closingText=normalizeBriefText((plan.scenes.at(-1)?.layers||[]).map(layer=>layer?.text||"").join(" "));
+      const hasConclusion=/(?:جمع‌بندی|خلاصه|در پایان|در نهایت|نتیجه|اکنون|اکنون می‌توان|آماده است|تمام شد|بررسی نهایی|چک نهایی|final|conclusion|complete)/i.test(closingText);
+      if(lessonWordCount<minimumLessonWords||outline.length<3||outline.length>8||!allLessonScenesLayered||outlineCoverage.some(covered=>!covered)||!hasConclusion){
+        resultStatusNavi("طرح آموزشی ناقص است: باید حداقل سه بخش محتوایی مستقل را در متن صحنه‌ها پوشش بدهی، برای تمام صحنه‌ها دستور اجرایی و توضیح جداگانه بنویسی و صحنه پایانی را به نتیجه یا بررسی نهایی اختصاص بدهی. طرح برای تکمیل خودکار بازگردانده می‌شود.");
         return false;
       }
     }
@@ -2029,7 +2037,7 @@
       "در حالت پیش‌فرض برای تک‌تک صحنه‌ها، چه عکس‌دار و چه گرافیکی بدون عکس، افکت صوتی متناسب انتخاب کن؛ فقط با درخواست صریح کاربر آن را حذف کن. " +
       "نقش: کارگردان خلاق و طراح موشن‌گرافیک. فقط JSON معتبر با schema=nava.video.scene-plan.v1 برگردان؛ بدون Markdown یا توضیح بیرون JSON.",
       "ابتدا بریف را از درخواست کاربر استخراج کن: title، purpose، audience، keyMessage، narrative و contentOutline. سپس تمام نکته‌های لازم را در متن صحنه‌ها پوشش بده؛ موضوع را با عنوان عمومی جایگزین نکن.",
-      "اگر درخواست آموزشی/مرحله‌ای است، ترتیب مراحل، ابزار و مواد، مقدارها، زمان یا نشانه تشخیص، نکته کاربردی و خطاهای رایجِ مرتبط را دقیق بیان کن. هر صحنه آموزشی دست‌کم دو لایه مستقل داشته باشد: دستور اجرایی و توضیح کوتاه. اطلاعات را برای کوتاه‌کردن حذف نکن.",
+      "اگر درخواست آموزشی/مرحله‌ای است، قبل از ساخت صحنه‌ها یک طرح درس اتمی با ۳ تا ۸ بخش ضروری و به ترتیب تهیه کن و هر بخش را جداگانه در creativeBrief.contentOutline و briefInterpretation.requiredContent ثبت کن. تمام بخش‌ها باید در متن واقعی صحنه‌ها پوشش داده شوند؛ صرف حضور در metadata کافی نیست. حداقل ۳ صحنه آموزشی بساز و در تمام صحنه‌ها دست‌کم دو لایه مستقل داشته باش: دستور اجرایی دقیق و توضیح/نکته تشخیصی. ابزار و مواد، مقدارها/واحدها، ترتیب، زمان یا نشانه درست‌بودن، خطاهای رایج و اقدام اصلاحی را فقط در صورت ارتباط با موضوع پوشش بده. صحنه پایانی باید نتیجه، بررسی نهایی یا چک‌لیست اتمام کار را آموزش دهد؛ با یک جمله کلی خداحافظی نکن. هیچ مرحله ضروری را برای کوتاه‌کردن حذف نکن؛ اگر مدت تعیین‌شده برای پوشش خوانا کافی نیست، صادقانه مدت مناسب‌تر را انتخاب کن مگر کاربر زمان دقیق تعیین کرده باشد.",
       "همه مراحل را به همان ترتیب در صحنه‌ها پوشش بده و ترتیب صریح بریف را حفظ کن. وفاداری کامل به بریف الزامی است؛ همه خواسته‌ها، مراحل، عددها، زمان‌ها و ترتیب صریح کاربر را حفظ کن و هیچ موردی را حذف نکن. درخواست کاربر مرجع اصلی است: " + briefForNavi,
       "سبک: " + (videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto),
       "کارگردانی هنری باید در خود تصویر خروجی دیده شود؛ انتخاب رنگ، نور، قاب‌بندی و موتیف باید در رندر هر صحنه محسوس باشد.",
