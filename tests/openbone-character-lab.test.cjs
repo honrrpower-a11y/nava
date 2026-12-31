@@ -135,6 +135,13 @@ test('official Walker receives real run, sit and stand animation clips before pr
  for(const clip of ['run','sit','stand'])assert.ok(html.includes("createAnimation',{name,duration:name==='run'?0.72:name==='sit'?1.1:0.85}")&&html.includes("player.playAnimation('"+clip+"'"),clip+' must be generated and callable');
  assert.ok(html.includes("if(generatedAnimationsReady||stateMachine)"),'default Walker and generated rigs must both enable the new motion controls');
  assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('run',true);"),'run must not be gated behind custom PNG rig creation');
+ const runStart=html.indexOf("function addWalkerExtraClips(source){");
+ const runEnd=html.indexOf("async function loadSample(){",runStart);
+ const runCode=html.slice(runStart,runEnd);
+ assert.ok(runCode.includes("pair(backThigh,38,1);pair(frontThigh,38,-1);"),'Walker run must swing the two thighs in opposite phases');
+ assert.ok(runCode.includes("pair(backShin,24,1);pair(frontShin,24,-1);"),'Walker run must alternate both shin chains');
+ assert.ok(runCode.includes("footRun(backFoot,1);footRun(frontFoot,-1);"),'both root-level shoes must travel and lift in alternating phases');
+
  assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('sit',false);"),'sit must not be gated behind custom PNG rig creation');
  assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('stand',false);"),'stand must not be gated behind custom PNG rig creation');
 });
