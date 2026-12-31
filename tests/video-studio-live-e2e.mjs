@@ -295,6 +295,55 @@ try {
   assert.deepEqual(musicRequests, [], "NAVI must not call automatic music generation when no music file is uploaded.");
   await page.unroute("**/video-assets/search-images**");
 
+  // Scenarios 1B–1D: exercise distinct no-photo subjects through the real NAVI scene planner.
+  // Keep image search disabled so every visual must be authored by NAVI's Canvas fallback.
+  const diverseNoPhotoScenarios = [
+    {
+      label: "no-photo-bread-making",
+      brief: "یک ویدئوی آموزشی ۲۰ ثانیه‌ای درباره تهیه نان خانگی بساز. بدون عکس، بدون موسیقی و بدون انسان. مراحل را به ترتیب نشان بده: ترکیب آرد و آب و خمیرمایه در کاسه؛ ورز دادن و استراحت خمیر؛ شکل دادن خمیر و پخت در فر؛ نان طلایی آماده روی تخته. در هر صحنه خود نان و ابزار واقعی مرتبط واضح و درست دیده شوند و متن فارسی کاربردی و افکت صوتی متناسب داشته باشد.",
+      terms: ["نان", "خمیر", "آرد"]
+    },
+    {
+      label: "no-photo-solar-system",
+      brief: "یک ویدئوی علمی ۲۰ ثانیه‌ای درباره منظومه شمسی بساز. بدون عکس، بدون موسیقی و بدون انسان. خورشید در مرکز باشد و سیاره‌های عطارد، زهره، زمین و مریخ با ترتیب و اندازه نسبی قابل تشخیص نمایش داده شوند؛ حرکت مداری آرام و پس‌زمینه فضایی داشته باشد. برای هر صحنه توضیح فارسی علمی و افکت صوتی مناسب بساز.",
+      terms: ["خورشید", "زمین", "سیاره"]
+    },
+    {
+      label: "no-photo-plant-growth",
+      brief: "یک ویدئوی آموزشی ۲۰ ثانیه‌ای درباره رشد یک گیاه از دانه بساز. بدون عکس، بدون موسیقی و بدون انسان. مراحل را به ترتیب نشان بده: دانه در خاک؛ جوانه زدن و بیرون آمدن ریشه؛ رشد ساقه و برگ‌ها؛ گیاه سبز کامل در نور خورشید. تغییرات باید در خود گیاه دیده شوند و خاک و گلدان ثابت و طبیعی بمانند. متن فارسی کامل و افکت صوتی متناسب هر صحنه اضافه کن.",
+      terms: ["دانه", "جوانه", "برگ"]
+    }
+  ];
+  const diverseNoPhotoResults = [];
+  for (const scenario of diverseNoPhotoScenarios) {
+    await openVideoStudio();
+    await page.locator("#navaVideoBrief").fill(scenario.brief);
+    assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 0, scenario.label + ": unexpected uploaded image.");
+    assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 0, scenario.label + ": unexpected uploaded music.");
+    await page.route("**/video-assets/search-images**", route => route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ success: false, error: "Live E2E deliberately disables image search for diverse Canvas fallback verification." })
+    }));
+    await page.locator("#navaVideoAskNavi").click();
+    const result = await waitForGeneratedVideo(scenario.label, true, 20);
+    assert.equal(result.contentMode, "mixed", scenario.label + ": expected NAVI Canvas visuals with captions.");
+    const evidence = await page.locator("#navaVideoStoryList [data-story-scene]").evaluateAll(cards => cards.map(card => ({
+      generatedByNavi: card.querySelector("[data-story-image-gallery]")?.dataset.generatedByNavi || "false",
+      directCaption: card.dataset.naviDirectCaption || "false",
+      sound: card.dataset.naviImageSound || "none",
+      soundReason: card.dataset.naviImageSoundReason || ""
+    })));
+    assert.ok(evidence.length >= 2, scenario.label + ": NAVI generated too few scenes.");
+    assert.ok(evidence.every(scene => scene.generatedByNavi === "true"), scenario.label + ": a scene did not use NAVI-generated Canvas art.");
+    assert.ok(evidence.every(scene => scene.directCaption === "true"), scenario.label + ": a scene is missing its planned caption.");
+    assert.ok(evidence.every(scene => scene.sound !== "none" && scene.soundReason.trim()), scenario.label + ": a scene is missing its own sound effect.");
+    const normalizedText = result.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
+    assert.ok(scenario.terms.some(term => normalizedText.includes(term)), scenario.label + ": generated captions ignored the requested subject.");
+    await page.unroute("**/video-assets/search-images**");
+    diverseNoPhotoResults.push({ label: scenario.label, sceneCount: result.sceneCount, duration: result.probeDuration, audioCodec: result.audioCodec, terms: scenario.terms });
+  }
+
   if (process.env.NAVA_E2E_ONLY_FIRST_SCENARIO !== "1") {
   // Scenario 2: a real uploaded image, with an intentionally empty brief.
   await openVideoStudio();
@@ -374,7 +423,7 @@ try {
   }
 
   console.log(process.env.NAVA_E2E_ONLY_FIRST_SCENARIO === "1"
-    ? "PASS: focused live no-photo graphic-fallback scenario; MP4 duration, scene count, sound effects, art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, apiResponses })
+    ? "PASS: focused live no-photo graphic-fallback scenario; MP4 duration, scene count, sound effects, art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, diverseNoPhotoResults, apiResponses })
     : "PASS: live NAVA generated a no-photo graphic-fallback video, uploaded-image video, user-music video, multi-photo video, mixed video, and an exact 20-second video; MP4 duration, scene count, audio policy, scene art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, noMediaResult, apiResponses }));
 } finally {
   await context.close();
