@@ -329,11 +329,12 @@ test('lesson audit rechecks semantic paraphrases before rejecting an otherwise c
  const missing='بررسی داخل لاستیک و طوقه برای یافتن جسم تیز به صورت یک مرحله مستقل و مجزا';
  const timeline=[{description:'نمای نزدیک از ابزاری که داخل لاستیک و طوقه را به دقت بررسی می‌کند',caption:'درون لاستیک و طوقه را برای یافتن شیء تیز بازرسی کنید.'}];
  const replies=[JSON.stringify({complete:false,requiredSteps:[missing],coveredSteps:[],missingSteps:[missing]}),JSON.stringify({uncoveredSteps:[]})];
- const requests=[];
- const {auditDirectTimelineCoverage}=new Function('fetch','API',source+';return {auditDirectTimelineCoverage};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
+ const requests=[];let reviewAttempts=0;
+ const {auditDirectTimelineCoverage}=new Function('fetch','API','setTimeout',source+';return {auditDirectTimelineCoverage};')(async(url,args)=>{const request=JSON.parse(args.body);requests.push(request);if(request.directVideoCoverageEvidenceReview&&reviewAttempts++===0)return {ok:false,status:502,json:async()=>({success:false,error:'temporary gateway failure'})};return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api',callback=>callback());
  const result=await auditDirectTimelineCoverage('آموزش بررسی و تعویض تیوب دوچرخه',timeline,'session');
- assert.equal(requests.length,2);
+ assert.equal(requests.length,3);
  assert.equal(requests[1].directVideoCoverageEvidenceReview,true);
+ assert.equal(requests[2].directVideoCoverageEvidenceReview,true);
  assert.equal(result.complete,true);
  assert.deepEqual(result.missingSteps,[]);
 });
