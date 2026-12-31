@@ -440,7 +440,7 @@ async function auditDirectTimelineCoverage(brief,shots,auth){
    return {complete,missingSteps:verifiedMissing.length?verifiedMissing:(uncoveredByCount?["تطبیق کامل تمام گام‌های ضروری درخواست با صحنه‌ها"]:[])};
   }catch(error){
    lastError=error;
-   if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|network|failed to fetch)/i.test(String(error?.message||error)))continue;
+   if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|network|failed to fetch|Groq|Ollama|OpenRouter|پاسخ معتبر نداد|پاسخ معتبر نبود|مدل جایگزین)/i.test(String(error?.message||error)))continue;
    throw error;
   }
  }
