@@ -340,7 +340,7 @@ test('lesson audit rechecks semantic paraphrases before rejecting an otherwise c
 
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
- const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | نمای نزدیک ماهیتابه که روغن روی سطح آن گرم می‌شود و آماده پخت است | روغن را گرم کنید.
+ const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | نمای نزدیک ماهیتابه که روغن روی سطح آن گرم می‌شود و آماده پخت است | روغن را گرم کنید.';
  const replies=[raw(6,2),raw(12,5)];
  const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
  const out=await requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12,includeSound:false},'session');
