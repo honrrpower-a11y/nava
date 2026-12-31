@@ -68,7 +68,7 @@ test('actor-layer prompt exactly matches available IDs, even when inventory cont
  assert.match(noActorRetry,/اگر ثبت نشده، تابع جانمایی آن را فراخوانی نکن/);
  assert.doesNotMatch(noActorRetry,/placeSceneActor\("navi-human-1"\)/);
  assert.match(main,/sparseImageFailure/);
- assert.match(main,/if\(attempt===0&&\(placementFailure\|\|sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure\)\)/);
+ assert.match(main,/if\(attempt===0&&\(placementFailure\|\|sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure\|\|colorFailure\)\)/);
  assert.doesNotMatch(main,/allowSparse\s*:\s*true/);
  const noAnalysis=initialCanvasInstruction('تعویض لاستیک دوچرخه','',true,{human:null,vehicle:null});
  assert.match(noAnalysis,/موجودی و چیدمان لازم را خودت مستقیماً از شرح همین مرحله تعیین و رسم کن/);
@@ -125,7 +125,7 @@ test('invalid generated JavaScript receives one syntax-specific repair attempt',
  assert.match(prompt,/نام ویژگی‌های دارای خط تیره را در صورت نیاز داخل کوتیشن بنویس/);
  assert.match(main,/const syntaxFailure=/);
  assert.match(main,/placementFailure\|\|sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure/);
- assert.match(main,/if\(sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure\)placementError=failure/);
+ assert.match(main,/if\(sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure\|\|colorFailure\)placementError=failure/);
 });
 test('tutorial timeline parser removes a duplicated transition column without corrupting the visual description',()=>{
  const {validateDirectTimeline}=api();
