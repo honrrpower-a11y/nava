@@ -313,7 +313,7 @@ function validateDirectTimeline(raw,options={}){
  let sum=Math.round(shots.reduce((n,shot)=>n+shot.seconds,0)*100)/100;
  if(sum<1||sum>180)throw Error('مدت روایت خارج از ظرفیت خروجی یک تا ۱۸۰ ثانیه است.');
  if(requestedSeconds!=null&&Math.abs(sum-requestedSeconds)>.005){
-  if(!fitRequestedDuration||Math.abs(sum-requestedSeconds)>Math.max(3,requestedSeconds*.2))throw Error('مدت کل درخواستی '+requestedSeconds+' ثانیه است، اما مجموع نمایش مراحل '+sum+' ثانیه شده است. خودت زمان‌بندی کامل را دقیق اصلاح کن.');
+  if(!fitRequestedDuration||Math.abs(sum-requestedSeconds)>Math.max(3,requestedSeconds*.4))throw Error('مدت کل درخواستی '+requestedSeconds+' ثانیه است، اما مجموع نمایش مراحل '+sum+' ثانیه شده است. خودت زمان‌بندی کامل را دقیق اصلاح کن.');
   const factor=requestedSeconds/sum;let allocated=0;
   shots.forEach((shot,index)=>{
    const seconds=index===shots.length-1?Math.round((requestedSeconds-allocated)*100)/100:Math.max(.1,Math.round(shot.seconds*factor*100)/100);
