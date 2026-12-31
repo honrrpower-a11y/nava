@@ -1,6 +1,7 @@
 # [run-live-navi-e2e] Verify full live educational lesson generation, MP4 duration and audio.
 # [run-live-navi-e2e] verify immediate bounded timeline fit on live NAVI
 name: Video Engine Smoke
+# [run-live-navi-e2e] Revalidate coverage audit provider retry before full video generation.
 # [run-live-navi-e2e] Revalidate full no-photo generation with provider retry and motion fallback.
 # [run-live-navi-e2e] Verify full educational video with local motion fallback available.
 # [run-live-navi-e2e] Verify one bounded retry for transient Ollama Canvas completions.
