@@ -269,6 +269,15 @@ function validateDirectTimeline(raw,options={}){
    source=block;
   }
   let parts=directTimelineColumns(source);
+  // Recover a common NAVI formatting slip: description and caption are joined
+  // into one prose field while the final sound column remains explicit.
+  if(parts.length===5&&DIRECT_VIDEO_SOUNDS.has(String(parts[4]||"").trim().toLowerCase())&&String(parts[4]||"").trim().toLowerCase()!=="none"){
+   const combined=String(parts[3]||"").trim(),boundary=combined.search(/[.!؟؛](?:\\s+|$)/);
+   if(boundary>=12){
+    const splitAt=boundary+1,description=combined.slice(0,splitAt).trim(),caption=combined.slice(splitAt).trim();
+    if(description.length>=12&&caption)parts.splice(3,1,description,caption);
+   }
+  }
   // Some model replies add a standalone scene index before the connection mode
   // (duration|motion|index|mode|description|caption|sound). Remove only that index.
   if(parts.length===7&&/^\d+$/.test(String(parts[2]||'').trim())&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim()))parts.splice(2,1);
