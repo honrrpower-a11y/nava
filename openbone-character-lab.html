@@ -169,32 +169,32 @@ function addWalkerExtraClips(source){
  const bones=new Map((doc.skeleton?.bones||[]).map(b=>[b.name,b]));
  const key=(time,value)=>({time,value,curve:'easeInOut'});
  const track=(animation,bone,property,keys)=>{if(bone?.id)store.apply('setKeys',{animation,target:'bone',id:bone.id,property,keys});};
- for(const name of ['run','sit','stand'])store.apply('createAnimation',{name,duration:name==='run'?0.72:name==='sit'?1.1:0.85});
+ for(const name of ['run','sit','stand'])store.apply('createAnimation',{name,duration:name==='run'?0.56:name==='sit'?1.1:0.85});
  const hip=bones.get('hip'),torso=bones.get('torso'),head=bones.get('head');
  const backThigh=bones.get('back-thigh'),frontThigh=bones.get('front-thigh');
  const backShin=bones.get('back-shin'),frontShin=bones.get('front-shin');
  const backArm=bones.get('back-arm'),frontArm=bones.get('front-arm');
  const backFore=bones.get('back-forearm'),frontFore=bones.get('front-forearm');
  const rot=(b)=>Number(b?.rotation)||0, y=(b)=>Number(b?.y)||0;
- // Alternate the two leg chains in opposite phases. The previous clip drove both
- // thighs and shins identically, making the legs overlap and read as motionless.
- const pair=(b,delta,phase=1)=>track('run',b,'rotation',phase>0
-  ?[key(0,rot(b)-delta),key(.18,rot(b)+delta),key(.36,rot(b)-delta),key(.54,rot(b)+delta),key(.72,rot(b)-delta)]
-  :[key(0,rot(b)+delta),key(.18,rot(b)-delta),key(.36,rot(b)+delta),key(.54,rot(b)-delta),key(.72,rot(b)+delta)]);
- pair(backThigh,38,1);pair(frontThigh,38,-1);
- pair(backShin,24,1);pair(frontShin,24,-1);
- pair(backArm,30,1);pair(frontArm,30,-1);
- pair(backFore,12,1);pair(frontFore,12,-1);
+ // A faster, wider gait: opposing legs alternate and each foot gets a clear swing/lift.
+ // Arms move contralaterally to the legs (natural running coordination).
+ const gait=(b,delta,phase=1)=>track('run',b,'rotation',phase>0
+  ?[key(0,rot(b)-delta),key(.14,rot(b)+delta),key(.28,rot(b)-delta),key(.42,rot(b)+delta),key(.56,rot(b)-delta)]
+  :[key(0,rot(b)+delta),key(.14,rot(b)-delta),key(.28,rot(b)+delta),key(.42,rot(b)-delta),key(.56,rot(b)+delta)]);
+ gait(backThigh,62,1);gait(frontThigh,62,-1);
+ gait(backShin,42,1);gait(frontShin,42,-1);
+ gait(backArm,34,-1);gait(frontArm,34,1);
+ gait(backFore,16,-1);gait(frontFore,16,1);
  const backFoot=bones.get('back-foot'),frontFoot=bones.get('front-foot');
- const footRun=(b,phase)=>{if(!b)return;const x=Number(b.x)||0,fy=Number(b.y)||0;
-  const swing=phase>0?[[0,0,0],[.18,7,10],[.36,0,0],[.54,-7,10],[.72,0,0]]:[[0,0,0],[.18,-7,10],[.36,0,0],[.54,7,10],[.72,0,0]];
+ const footRun=(b,phase)=>{if(!b)return;const x=Number(b.x)||0,fy=Number(b.y)||0,baseRot=Number(b.rotation)||0;
+  const swing=phase>0?[[0,0,0,0],[.14,22,0,10],[.28,0,0,20],[.42,-22,0,10],[.56,0,0,0]]:[[0,0,0,0],[.14,-22,0,10],[.28,0,0,20],[.42,22,0,10],[.56,0,0,0]];
   track('run',b,'x',swing.map(([t,dx])=>key(t,x+dx)));
-  track('run',b,'y',swing.map(([t,dx,dy])=>key(t,fy+dy)));
-  track('run',b,'rotation',swing.map(([t,dx,dy],i)=>key(t,(Number(b.rotation)||0)+(i===1?12:i===3?-12:0)*(phase>0?1:-1))));
+  track('run',b,'y',swing.map(([t,dx,_,dy])=>key(t,fy+dy)));
+  track('run',b,'rotation',swing.map(([t,dx,_,dy],i)=>key(t,baseRot+(i===1?18:i===3?-18:0)*(phase>0?1:-1))));
  };
  footRun(backFoot,1);footRun(frontFoot,-1);
- track('run',hip,'y',[key(0,y(hip)),key(.18,y(hip)+7),key(.36,y(hip)),key(.54,y(hip)+7),key(.72,y(hip))]);
- track('run',torso,'rotation',[key(0,rot(torso)-3),key(.36,rot(torso)+3),key(.72,rot(torso)-3)]);
+ track('run',hip,'y',[key(0,y(hip)),key(.14,y(hip)+12),key(.28,y(hip)),key(.42,y(hip)+12),key(.56,y(hip))]);
+ track('run',torso,'rotation',[key(0,rot(torso)-4),key(.28,rot(torso)+4),key(.56,rot(torso)-4)]);
  const hipY=y(hip);
  track('sit',hip,'y',[key(0,hipY),key(.35,hipY-28),key(.8,hipY-43),key(1.1,hipY-43)]);
  track('sit',backThigh,'rotation',[key(0,rot(backThigh)),key(.45,rot(backThigh)-48),key(1.1,rot(backThigh)-48)]);
