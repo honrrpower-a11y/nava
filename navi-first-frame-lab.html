@@ -602,11 +602,29 @@ function referenceJpeg(canvas){
  }
  return {mimeType:'image/jpeg',data:jpeg};
 }
-async function requestMotionCode(base,auth){
+async function requestMotionCode(base,auth,onFallback=()=>{}){
  const payload=motionPayload(base.prompt,base.code,()=>referenceJpeg(base.canvas),base.shotOptions);
- const code=await requestCanvasCodeWithRetry(payload,auth,'کد حرکت');
- if(!/\bprogress\b/.test(code))throw Error('کد NAVI متغیر حرکت progress را به کار نبرده است؛ تصویر پایه تغییر نکرد.');
- return code;
+ try{
+  const code=await requestCanvasCodeWithRetry(payload,auth,'کد حرکت');
+  if(!/\bprogress\b/.test(code))throw Error('کد NAVI متغیر حرکت progress را به کار نبرده است؛ تصویر پایه تغییر نکرد.');
+  return code;
+ }catch(error){
+  // Topic-video shots must still complete when every external motion-code
+  // provider is unavailable. Keep NAVI's authored frame intact and apply a
+  // restrained local camera move; this is an explicit fallback, not NAVI code.
+  if(base.shotOptions?.shotMode!==true)throw error;
+  onFallback();
+  return [
+   'ctx.clearRect(0,0,width,height);',
+   'const zoom=1+0.022*Math.sin(Math.PI*progress);',
+   'const drift=(progress-0.5)*width*0.018;',
+   'ctx.save();',
+   'ctx.translate(width/2+drift,height/2);',
+   'ctx.scale(zoom,zoom);',
+   'ctx.drawImage(reference,-width/2,-height/2,width,height);',
+   'ctx.restore();'
+  ].join('\n');
+ }
 }
 function setMotionStatus(message,kind=''){motionStatus.textContent=message;motionStatus.className='status '+kind}
 function stopPlayback(){
@@ -740,7 +758,7 @@ if(embeddedVideoMode)window.NavaFirstFrameLab=Object.freeze({
   const base={prompt:String(prompt||'').trim()||'حرکت طبیعی اجزای تصویر مرجع',code:typeof options.baseCode==='string'?options.baseCode:'',canvas:candidate,shotOptions:{topicOnly:true,shotMode:options.shotMode===true,seconds:Number(options.seconds)||4,retryMotion:options.retryMotion===true}};
   const motionRegions=Array.isArray(options.motionRegions)?options.motionRegions:[];
   onStatus('NAVI در حال نوشتن کد مستقیم حرکت Canvas است…');
-  let code=await requestMotionCode(base,auth);
+  let code=await requestMotionCode(base,auth,()=>onStatus('مدل حرکت در دسترس نبود؛ برای کامل ماندن ویدئو از حرکت نرم دوربین روی تصویر NAVI استفاده می‌شود…'));
   onStatus('در حال ساخت فریم‌ها در Worker ایزوله…');
   const render=()=>window.NavaFirstFrameMotion.render(code,candidate,(i,n)=>onStatus('رندر ایمن فریم '+i+' از '+n+'…'),{motionRegions,frameCount:options.frameCount,storageSize:options.storageSize});
   try{return await render();}catch(error){
@@ -748,7 +766,7 @@ if(embeddedVideoMode)window.NavaFirstFrameLab=Object.freeze({
    if(!/(?:Unexpected token|Invalid or unexpected token|Unexpected identifier|Unexpected end of input|Invalid left-hand side|Unexpected number)/i.test(failure))throw error;
    base.shotOptions.syntaxError=failure;
    onStatus('کد حرکت خطای نحوی داشت؛ NAVI در حال بازنویسی کد همان حرکت است…');
-   code=await requestMotionCode(base,auth);
+   code=await requestMotionCode(base,auth,()=>onStatus('مدل حرکت در دسترس نبود؛ حرکت نرم دوربین جایگزین شد…'));
    onStatus('در حال ساخت دوباره فریم‌ها در Worker ایزوله…');
    return render();
   }
