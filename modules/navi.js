@@ -3338,6 +3338,8 @@ async function requestOllamaModel({
   systemInstruction,
   contents,
   videoPlan = false,
+  directVideoTimeline = false,
+  videoCanvasInventory = false,
   canvasCode = false,
   graphicDesignPlan = false,
   storyPlan = false,
@@ -3347,7 +3349,7 @@ async function requestOllamaModel({
   fetchImpl = fetch
 }) {
   const controller = new AbortController();
-  const timeoutMs = videoPlan || canvasCode || graphicDesignPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
+  const timeoutMs = directVideoTimeline || videoCanvasInventory ? 30000 : canvasCode ? 45000 : videoPlan || graphicDesignPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchImpl("https://ollama.com/v1/chat/completions", {
@@ -3396,6 +3398,7 @@ async function requestOllamaModel({
       error.provider = "ollama";
       error.httpStatus = response.status;
       error.providerCode = "EMPTY_RESPONSE";
+      error.retryable = true;
       throw error;
     }
     if (choice?.finish_reason === "length" && (videoPlan || canvasCode || graphicDesignPlan)) {
@@ -3471,10 +3474,21 @@ export async function requestGemini({
     }
   };
   const useOllama = async () => {
-    const result = await requestOllamaModel({
+    const call = () => requestOllamaModel({
       ...requestOptions, apiKey: ollamaApiKey, model: ollamaModel
     });
-    return { ...result, provider: { name: "ollama", model: ollamaModel } };
+    try {
+      const result = await call();
+      return { ...result, provider: { name: "ollama", model: ollamaModel } };
+    } catch (firstError) {
+      const transient = firstError?.retryable === true ||
+        firstError?.name === "AbortError" || firstError instanceof TypeError ||
+        [408, 425, 429, 500, 502, 503, 504].includes(Number(firstError?.httpStatus));
+      if (!transient) throw firstError;
+      await new Promise(resolve => setTimeout(resolve, 650));
+      const result = await call();
+      return { ...result, provider: { name: "ollama", model: ollamaModel } };
+    }
   };
   if (graphicTest) {
     if (!openRouterApiKey) throw new Error("OpenRouter is required for the isolated NAVI graphic test but is not configured.");
