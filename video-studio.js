@@ -577,15 +577,15 @@
       resultStatusNavi("بریف تایپوگرافی ناقص است؛ NAVI باید برای هر لایه متنی فونت متناسب و دلیل کوتاه انتخاب آن را مشخص کند. طرح برای تکمیل بازگردانده می‌شود.");
       return false;
     }
-    const originalUserBrief=normalizeBriefText(briefInput?.value||"");
-    const requestsDetailedInstruction=/(?:آموزش(?:ی)?|راهنما(?:ی)?|یادگیری|گام به گام|گام‌به‌گام|روش تهیه|طرز تهیه|روش ساخت|چطور|چگونه)/.test(originalUserBrief);
+    const originalUserBrief=normalizeBriefText(activeNaviOriginalBrief||briefInput?.value||"");
+    const requestsDetailedInstruction=/(?:آموزش|راهنما|یادگیری|گام به گام|گام‌به‌گام|روش تهیه|طرز تهیه|تهیه|روش ساخت|ساخت|تعویض|تعمیر|رشد|چطور|چگونه|مرحله به مرحله)/.test(originalUserBrief);
     if(requestsDetailedInstruction){
       const lessonWordCount=plannedCopy.split(" ").filter(word=>word.length>1).length;
       const lessonLayeredScenes=plan.scenes.filter(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()).length>=2).length;
       const durationDigits=String(briefInput?.value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
       const shortDurationMatch=durationDigits.match(/(\d{1,3}(?:\.\d+)?)\s*(?:ثانیه(?:‌|\s)?ای?|seconds?|secs?)/i);
       const minimumLessonWords=shortDurationMatch&&Number(shortDurationMatch[1])<=20?24:40;
-      const outline=Array.isArray(creativeBrief.contentOutline)?creativeBrief.contentOutline.filter(item=>typeof item==="string"&&item.trim()):[];
+      const outline=Array.isArray(suppliedOutline)?suppliedOutline.filter(item=>typeof item==="string"&&item.trim()):[];
       const allLessonScenesLayered=plan.scenes.length>=3&&plan.scenes.every(scene=>(scene.layers||[]).filter(layer=>String(layer?.text||"").trim()).length>=2);
       const outlineCoverage=outline.map(item=>{
         const tokens=normalizeBriefText(item).split(" ").filter(token=>token.length>1);
@@ -2037,7 +2037,7 @@
       "در حالت پیش‌فرض برای تک‌تک صحنه‌ها، چه عکس‌دار و چه گرافیکی بدون عکس، افکت صوتی متناسب انتخاب کن؛ فقط با درخواست صریح کاربر آن را حذف کن. " +
       "نقش: کارگردان خلاق و طراح موشن‌گرافیک. فقط JSON معتبر با schema=nava.video.scene-plan.v1 برگردان؛ بدون Markdown یا توضیح بیرون JSON.",
       "ابتدا بریف را از درخواست کاربر استخراج کن: title، purpose، audience، keyMessage، narrative و contentOutline. سپس تمام نکته‌های لازم را در متن صحنه‌ها پوشش بده؛ موضوع را با عنوان عمومی جایگزین نکن.",
-      "اگر درخواست آموزشی/مرحله‌ای است، قبل از ساخت صحنه‌ها یک طرح درس اتمی با ۳ تا ۸ بخش ضروری و به ترتیب تهیه کن و هر بخش را جداگانه در creativeBrief.contentOutline و briefInterpretation.requiredContent ثبت کن. تمام بخش‌ها باید در متن واقعی صحنه‌ها پوشش داده شوند؛ صرف حضور در metadata کافی نیست. حداقل ۳ صحنه آموزشی بساز و در تمام صحنه‌ها دست‌کم دو لایه مستقل داشته باش: دستور اجرایی دقیق و توضیح/نکته تشخیصی. ابزار و مواد، مقدارها/واحدها، ترتیب، زمان یا نشانه درست‌بودن، خطاهای رایج و اقدام اصلاحی را فقط در صورت ارتباط با موضوع پوشش بده. صحنه پایانی باید نتیجه، بررسی نهایی یا چک‌لیست اتمام کار را آموزش دهد؛ با یک جمله کلی خداحافظی نکن. هیچ مرحله ضروری را برای کوتاه‌کردن حذف نکن؛ اگر مدت تعیین‌شده برای پوشش خوانا کافی نیست، صادقانه مدت مناسب‌تر را انتخاب کن مگر کاربر زمان دقیق تعیین کرده باشد.",
+      "اگر درخواست آموزشی/مرحله‌ای است، قبل از ساخت صحنه‌ها یک طرح درس اتمی با ۳ تا ۸ بخش ضروری و به ترتیب تهیه کن و هر بخش را جداگانه در creativeBrief.contentOutline و briefInterpretation.requiredContent ثبت کن. تمام بخش‌ها باید در متن واقعی صحنه‌ها پوشش داده شوند؛ صرف حضور در metadata کافی نیست. حداقل ۳ صحنه آموزشی بساز و در تمام صحنه‌ها دست‌کم دو لایه متنی مستقل داشته باش: لایه اول دستور اجرایی دقیق، لایه دوم توضیح چرایی/نکته تشخیصی/خطای رایج. هر لایه باید در رندر به‌صورت جداگانه باقی بماند؛ همه توضیحات را در یک پاراگراف ادغام نکن. ابزار و مواد، مقدارها/واحدها، ترتیب، زمان یا نشانه درست‌بودن، خطاهای رایج و اقدام اصلاحی را فقط در صورت ارتباط با موضوع پوشش بده. صحنه پایانی باید نتیجه، بررسی نهایی یا چک‌لیست اتمام کار را آموزش دهد؛ با یک جمله کلی خداحافظی نکن. هیچ مرحله ضروری را برای کوتاه‌کردن حذف نکن؛ اگر مدت تعیین‌شده برای پوشش خوانا کافی نیست، صادقانه مدت مناسب‌تر را انتخاب کن مگر کاربر زمان دقیق تعیین کرده باشد.",
       "همه مراحل را به همان ترتیب در صحنه‌ها پوشش بده و ترتیب صریح بریف را حفظ کن. وفاداری کامل به بریف الزامی است؛ همه خواسته‌ها، مراحل، عددها، زمان‌ها و ترتیب صریح کاربر را حفظ کن و هیچ موردی را حذف نکن. درخواست کاربر مرجع اصلی است: " + briefForNavi,
       "سبک: " + (videoStyleGuidance[selectedVideoStyle()]||videoStyleGuidance.auto),
       "کارگردانی هنری باید در خود تصویر خروجی دیده شود؛ انتخاب رنگ، نور، قاب‌بندی و موتیف باید در رندر هر صحنه محسوس باشد.",
