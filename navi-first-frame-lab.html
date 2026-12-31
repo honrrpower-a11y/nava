@@ -391,18 +391,28 @@ async function auditDirectTimelineCoverage(brief,shots,auth){
      "درخواست اصلی:\n"+String(brief||"").slice(0,5000),
      "تمام روایت صحنه‌ها به ترتیب:\n"+timeline
     ].join("\n\n");
-    try{
-     const reviewResponse=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+auth},body:JSON.stringify({message:evidenceMessage,page:"avPage",directVideoCoverageEvidenceReview:true,canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false}),signal:AbortSignal.timeout(120000)});
-     const reviewData=await reviewResponse.json();
-     if(reviewResponse.ok&&reviewData?.success){
+    let reviewAccepted=false;
+    for(let reviewAttempt=0;reviewAttempt<2&&!reviewAccepted;reviewAttempt++){
+     try{
+      const reviewResponse=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+auth},body:JSON.stringify({message:evidenceMessage,page:"avPage",directVideoCoverageEvidenceReview:true,canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false}),signal:AbortSignal.timeout(120000)});
+      let reviewData=null;
+      try{reviewData=await reviewResponse.json();}catch(_){if(reviewAttempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue;}break;}
+      if(!reviewResponse.ok||!reviewData?.success){
+       const transient=[408,425,429,500,502,503,504].includes(Number(reviewResponse.status));
+       if(transient&&reviewAttempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue;}
+       break;
+      }
       let reviewRaw=String(reviewData.reply||"").trim().replace(/^\\uFEFF/,"").replace(/^\\x60{3}(?:json)?\\s*/i,"").replace(/\\s*\\x60{3}$/,"").trim();
-      let review;try{review=JSON.parse(reviewRaw);}catch(_){const start=reviewRaw.indexOf("{"),end=reviewRaw.lastIndexOf("}");if(start<0||end<=start)throw Error("invalid evidence review");review=JSON.parse(reviewRaw.slice(start,end+1));}
+      let review;try{review=JSON.parse(reviewRaw);}catch(_){const start=reviewRaw.indexOf("{"),end=reviewRaw.lastIndexOf("}");if(start<0||end<=start){if(reviewAttempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue;}break;}review=JSON.parse(reviewRaw.slice(start,end+1));}
       if(review&&Array.isArray(review.uncoveredSteps)){
        const unresolved=new Set(review.uncoveredSteps.filter(x=>typeof x==="string").map(x=>x.trim()));
        verifiedMissing=missing.filter(step=>unresolved.has(step));
+       reviewAccepted=true;
       }
+     }catch(_){
+      if(reviewAttempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue;}
      }
-    }catch(_){verifiedMissing=missing;}
+    }
    }
    const uncoveredByCount=covered.length<required.length&&(missing.length===0||verifiedMissing.length>0);
    const falseNegativeResolved=missing.length>0&&verifiedMissing.length===0&&covered.length+missing.length>=required.length;
