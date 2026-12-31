@@ -460,13 +460,32 @@ function validateDirectCanvasCode(raw){
  if(forbidden.test(executable)||/<\s*\/?\s*(?:script|iframe|html|svg|img)\b/i.test(executable))throw Error('کد خارج از محدودیت رسم ایمن Canvas است و اجرا نشد.');
  return code;
 }
+
+async function requestCanvasCodeWithRetry(payload,auth,label){
+ let lastError=null;
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+auth},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});
+   let data;try{data=await response.json();}catch(_){throw Error("پاسخ سرور "+label+" قابل خواندن نیست.");}
+   if(response.status===401||response.status===403)throw Error("نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.");
+   if(!response.ok||!data?.success){
+    const message=typeof data?.error==="string"?data.error.slice(0,400):"NAVI نتوانست "+label+" را تولید کند.";
+    if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|temporarily unavailable|upstream)/i.test(message)){lastError=Error(message);await new Promise(resolve=>setTimeout(resolve,900));continue;}
+    throw Error(message);
+   }
+   return validateDirectCanvasCode(data.reply);
+  }catch(error){
+   lastError=error;
+   if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|network|failed to fetch|AbortError|TimeoutError)/i.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,900));continue;}
+   throw error;
+  }
+ }
+ throw lastError||Error("تلاش مجدد برای تولید "+label+" ناموفق بود.");
+}
+
 async function requestDirectCode(prompt,auth,inventory='',shotMode=false,actors=null,retryPlacement=false,topicOnly=false){
  const payload={message:initialCanvasInstruction(prompt,inventory,shotMode,actors,retryPlacement,topicOnly),page:'graphicDesignPage',canvasCode:true,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});
- let data;try{data=await response.json()}catch(_){throw Error('پاسخ سرور قابل خواندن نیست.')}
- if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
- if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI نتوانست کد مستقیم تصویر را تولید کند.');
- return validateDirectCanvasCode(data.reply);
+ return requestCanvasCodeWithRetry(payload,auth,'کد تصویر اختصاصی');
 }
 const cookingMotion='توالی اجباری در ۴ ثانیه و بدون پرش زمانی: progress=0 تا 0.18 ماهیتابه خالی است و فقط روغن دارد؛ هیچ زرده، سفیده یا نیمرویی داخل آن نیست. از 0.18 تا 0.38 دست آشپز به تخم‌مرغ خام روی سطح کار می‌رسد و آن را برمی‌دارد. از 0.38 تا 0.60 تخم‌مرغ در دست به بالای مرکز ماهیتابه منتقل می‌شود. از 0.60 تا 0.76 پوسته می‌شکند و محتویات تخم‌مرغ از بالا به پایین وارد ماهیتابه می‌شود؛ ابتدا سفیده و سپس زرده، نه نیمروی آماده. از 0.76 تا 1 سفیده و زرده در همان محل به‌تدریج پخش و حالت پخت پیدا می‌کنند. نیمروی کامل فقط در انتهای توالی شکل می‌گیرد. تا قبل از لحظه شکستن، داخل ماهیتابه دقیقاً همان روغن و سطح خالی اولیه بماند. دست، تخم‌مرغ و محتویات آن تنها اجزای متحرک‌اند؛ بدن آشپز، اجاق، ماهیتابه، ظرف روغن، وسایل دیگر و محیط در تمام فریم‌ها ثابت بمانند.';
 const plantingMotion='توالی اجباری کاشت نهال در ۴ ثانیه، پیوسته و بدون پرش: progress=0 تا 0.16 باغبان کنار باغچه آماده است؛ نهال هنوز بیرون خاک و در دسترس اوست و باغچه هنوز گودال کاشت ندارد. از 0.16 تا 0.34 دست باغبان بیلچه را برمی‌دارد و خاک را در یک نقطه مشخص کنار می‌زند؛ فقط همان بخش کوچک خاک تغییر کند. از 0.34 تا 0.54 نهال از محل اولیه بلند می‌شود و به‌آرامی به مرکز گودال منتقل می‌شود؛ ریشه پایین و ساقه رو به بالا بماند. از 0.54 تا 0.72 ریشه نهال داخل گودال قرار می‌گیرد و خاک اطراف ریشه به‌تدریج برمی‌گردد و فشرده می‌شود؛ نهال در جای خود ثابت و عمودی می‌ماند. از 0.72 تا 1 باغبان آبپاش را برمی‌دارد و آب به‌صورت جریان پیوسته روی خاک اطراف ریشه می‌ریزد؛ فقط آبپاش، دست و جریان آب حرکت کنند. ابزارهای دیگر، تنه نهال پس از کاشت، باغبان به‌جز دست و بازوی فعال، باغچه و دوربین ثابت بمانند. نهال از فریم اول موجود باشد و هیچ شیء یا ابزار تازه‌ای از هوا ظاهر نشود.';
@@ -508,11 +527,7 @@ function referenceJpeg(canvas){
 }
 async function requestMotionCode(base,auth){
  const payload=motionPayload(base.prompt,base.code,()=>referenceJpeg(base.canvas),base.shotOptions);
- const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(payload),signal:AbortSignal.timeout(120000)});
- let data;try{data=await response.json()}catch(_){throw Error('پاسخ سرور حرکت قابل خواندن نیست.')}
- if(response.status===401||response.status===403)throw Error('نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.');
- if(!response.ok||!data?.success)throw Error(typeof data?.error==='string'?data.error.slice(0,400):'NAVI کد حرکت را تولید نکرد.');
- const code=validateDirectCanvasCode(data.reply);
+ const code=await requestCanvasCodeWithRetry(payload,auth,'کد حرکت');
  if(!/\bprogress\b/.test(code))throw Error('کد NAVI متغیر حرکت progress را به کار نبرده است؛ تصویر پایه تغییر نکرد.');
  return code;
 }
