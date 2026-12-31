@@ -75,12 +75,13 @@ test('jump lifts the whole rig through its root bone',()=>{
  const root=store.calls.find(x=>x.op==='setKeys'&&x.args.animation==='jump'&&x.args.id==='root-id'&&x.args.property==='y');
  assert.ok(root);assert.ok(Math.max(...root.args.keys.map(k=>k.value))>70);
 });
-test('official Walker scripts are enabled in the sandbox so gait and parallax run',()=>{
- assert.ok(html.includes("scripts:'quickjs'"),'official Walker scripts must run in the sandbox');
+test('Walker gait is driven directly without fetching the QuickJS WASM sandbox',()=>{
+ assert.ok(html.includes("scripts:'none'"),'the preview must not require the external QuickJS WASM sandbox');
  assert.ok(html.includes("name:'ease-speed'")===false,'the official sample is loaded without replacing its scripts');
- assert.ok(html.includes("player.setInput('walk',walking)"),'walk button must drive the official walk input');
- assert.ok(html.includes("player.setInput('walk',false)"),'idle control must reset the official walk input');
- assert.ok(html.includes("player.stateMachine.getInput?.('walk')"),'turning must preserve the current official walk state');
+ assert.ok(html.includes("player.setInput('speed',value)"),'speed slider must drive the official blend input directly');
+ assert.ok(html.includes("player.setInput('speed',value)"),'walk button must drive the official blend input directly');
+ assert.ok(html.includes("player.setInput('speed',0)"),'idle control must reset the official blend input');
+ assert.ok(html.includes("player.stateMachine.getInput?.('speed')"),'turning must preserve the current gait speed');
  assert.ok(html.includes("player.fire('jump')"),'the official jump trigger must remain unchanged');
 });
 
@@ -108,8 +109,8 @@ test('official Walker can face left or right without mirroring its environment a
  assert.ok(html.includes("['x','rotation'].includes(timeline.property)"),'left-facing shoe animation must mirror horizontal travel and foot rotation');
  assert.ok(html.includes('key.value=-Number(key.value||0)'), 'left-facing foot keyframes must reverse their horizontal direction and rotation');
  assert.ok(html.includes('walkerDoc.skeleton.ik.find(x=>x.id===constraint.id)?.bendPositive'), 'right-facing IK bend direction must restore the official sample baseline');
- assert.ok(html.includes("player.stateMachine.getInput?.('walk')"),'facing changes must preserve the current walk state');
- assert.ok(html.includes("player.setInput('walk',wasWalking)"),'facing changes must preserve the walk state');
+ assert.ok(html.includes("player.stateMachine.getInput?.('speed')"),'facing changes must preserve the current gait speed');
+ assert.ok(html.includes("player.setInput('speed',wasSpeed)"),'facing changes must preserve gait speed');
  assert.ok(html.includes("walkerDoc=doc"),'the official source document must remain the immutable basis for both directions');
 });
 
