@@ -1853,7 +1853,7 @@
   };
   const canvasLabDetails=$("navaVideoCanvasLab"),canvasLabFrame=$("navaVideoCanvasLabFrame");
   canvasLabDetails?.addEventListener("toggle",()=>{
-    if(canvasLabDetails.open&&canvasLabFrame&&!canvasLabFrame.src)canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-coverage-audit-15";
+    if(canvasLabDetails.open&&canvasLabFrame&&!canvasLabFrame.src)canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-coverage-audit-16";
   });
   // The main NAVI button invokes the already isolated Canvas renderer while the
   // optional lab stays closed. Do not navigate or require the transfer button.
@@ -1870,7 +1870,7 @@
       canvasLabFrame.addEventListener("error",failed);
       timer=setTimeout(failed,15000);
       canvasLabFrame.loading="eager";
-      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-coverage-audit-15";
+      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-coverage-audit-16";
       ready();
     });
   }
@@ -2125,7 +2125,7 @@
     const allowedTimelineSounds=new Set(["whoosh","impact","chime","sparkle","pop","click","shutter","rustle","type","notification","alert","computer","robot","network","message","glitch"]);
     for(const shot of shots){
       if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>420||(preferences.includeText&&!shot.caption.trim())||(preferences.includeSound&&!allowedTimelineSounds.has(shot.sound)))throw Error("زمان، محتوای یکی از مراحل یا افکت صوتی مستقل آن معتبر نیست.");
-      if(isDirectTutorialBrief(brief)&&preferences.includeText){
+      if(/(?:آموزش|آموزشی|علمی|science|educational|lesson|explain|overview|introduction|راهنما|یادگیری|گام\\s*به\\s*گام|مرحله\\s*به\\s*مرحله|طرز\\s*تهیه|روش\\s*تهیه|تهیه|روش\\s*ساخت|تعویض|تعمیر|رشد|چطور|چگونه|توضیح|تبیین|معرفی|مروری|آشنایی|چیست|منظومه\\s*شمسی|چرخه|فرایند|فرآیند)/i.test(String(brief||''))&&preferences.includeText){
         const sentenceCount=shot.caption.split(/[.!؟?]+/).filter(sentence=>sentence.trim().length>=8).length;
         if(sentenceCount<2)throw Error("نوشته مرحله باید دست‌کم دو جمله کامل و مستقل داشته باشد؛ برای موضوع عملی یک جمله اقدام و یک جمله دلیل/نشانه، و برای موضوع علمی یا مفهومی یک جمله گزاره و یک جمله توضیح رابطه/علت/نتیجه بنویس.");
       }
