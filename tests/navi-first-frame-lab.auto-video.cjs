@@ -332,6 +332,6 @@ test('motion validator accepts gradual per-sample movement but still requires vi
 test('main video studio iframe cache key tracks the direct timeline route',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const studio=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
- assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261230-topic-bicycle-no-generic-vehicle-1/);
- assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261230-topic-bicycle-no-generic-vehicle-1/);
+ assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-completeness-1/);
+ assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-completeness-1/);
 });
