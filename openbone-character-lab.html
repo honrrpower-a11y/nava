@@ -523,7 +523,7 @@ function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){
  // Run: same rig and IK chains, with a shorter, faster gait cycle.
  make('run');
  const runLeft=[[0,stride*1.35,0],[.1,stride*.55,lift*.2],[.2,-stride*.25,lift],[.3,-stride*1.1,lift*.35],[.5,-stride*1.35,0],[.6,-stride*.55,lift*.2],[.7,stride*.25,lift],[.8,stride*1.1,lift*.35],[1,stride*1.35,0]];
- const runRight=runLeft.map(([t,x,y])=>[(t+.5)%1,-x,y]).sort((a,b)=>a[0]-b[0]);
+ const runRight=rightWalk.map(([t,x,y])=>[t,x*1.35,y*1.2]);
  legKeys('run',left,runLeft);legKeys('run',right,runRight);
  if(root)tracks('run',root,'y',[[0,0],[.1,bounce*1.4],[.2,bounce*.2],[.3,bounce*1.6],[.5,0],[.6,bounce*1.4],[.7,bounce*.2],[.8,bounce*1.6],[1,0]].map(([t,v])=>key(t,y0(root)+v)));
  for(const a of arms){const sign=a.side==='left'?1:-1;tracks('run',a.upper,'rotation',[key(0,base(a.upper)-sign*25),key(.25,base(a.upper)+sign*25),key(.5,base(a.upper)-sign*25),key(.75,base(a.upper)+sign*25),key(1,base(a.upper)-sign*25)]);if(a.fore)tracks('run',a.fore,'rotation',[key(0,base(a.fore)+sign*9),key(.25,base(a.fore)-sign*9),key(.5,base(a.fore)+sign*9),key(.75,base(a.fore)-sign*9),key(1,base(a.fore)+sign*9)]);}
