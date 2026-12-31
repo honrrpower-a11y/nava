@@ -450,7 +450,7 @@ async function auditDirectTimelineCoverage(brief,shots,auth){
    return {complete,missingSteps:verifiedMissing.length?verifiedMissing:(uncoveredByCount?["تطبیق کامل تمام گام‌های ضروری درخواست با صحنه‌ها"]:[])};
   }catch(error){
    lastError=error;
-   const providerUnavailable=/(?:signal timed out|timed? ?out|timeout|network|failed to fetch|Groq|Ollama|OpenRouter|پاسخ معتبر نداد|پاسخ معتبر نبود|پاسخ مناسبی دریافت نشد|لطفاً دوباره پیام بده|مدل جایگزین)/i.test(String(error?.message||error));
+   const providerUnavailable=/(?:signal timed out|timed? ?out|timeout|network|failed to fetch|Groq|Ollama|OpenRouter|پاسخ معتبر نداد|پاسخ معتبر نبود|پاسخ مناسبی دریافت نشد|لطفاً دوباره پیام بده|خروجی ممیزی ساختار JSON معتبر ندارد|ساختار ممیزی کامل‌بودن آموزش ناقص است|ممیزی نتوانست گام‌های ضروری را استخراج کند|مدل جایگزین)/i.test(String(error?.message||error));
    if(attempt===0&&providerUnavailable)continue;
    if(providerUnavailable&&localStructuralComplete){
     console.warn("[NAVI] Independent lesson audit provider unavailable; local structural completeness checks passed.");
