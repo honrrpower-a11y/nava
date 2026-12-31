@@ -320,6 +320,20 @@ test('scientific and conceptual lessons receive the same completeness audit and 
  assert.match(lab,/قانون پایان‌بندی برای همهٔ موضوعات/);
 });
 
+test('lesson audit rechecks semantic paraphrases before rejecting an otherwise covered stage',async()=>{
+ const source=lab.slice(lab.indexOf('async function auditDirectTimelineCoverage('),lab.indexOf('async function requestDirectTimeline('));
+ const missing='بررسی داخل لاستیک و طوقه برای یافتن جسم تیز به صورت یک مرحله مستقل و مجزا';
+ const timeline=[{description:'نمای نزدیک از ابزاری که داخل لاستیک و طوقه را به دقت بررسی می‌کند',caption:'درون لاستیک و طوقه را برای یافتن شیء تیز بازرسی کنید.'}];
+ const replies=[JSON.stringify({complete:false,requiredSteps:[missing],coveredSteps:[],missingSteps:[missing]}),JSON.stringify({uncoveredSteps:[]})];
+ const requests=[];
+ const {auditDirectTimelineCoverage}=new Function('fetch','API',source+';return {auditDirectTimelineCoverage};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
+ const result=await auditDirectTimelineCoverage('آموزش بررسی و تعویض تیوب دوچرخه',timeline,'session');
+ assert.equal(requests.length,2);
+ assert.equal(requests[1].directVideoCoverageEvidenceReview,true);
+ assert.equal(result.complete,true);
+ assert.deepEqual(result.missingSteps,[]);
+});
+
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
