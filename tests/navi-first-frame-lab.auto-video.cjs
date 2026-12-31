@@ -387,7 +387,7 @@ test('NAVI safely fits a near-target timeline immediately without losing its fin
  assert.equal(result.shots.length,7);
  assert.equal(Math.round(result.shots.reduce((sum,shot)=>sum+shot.seconds,0)*100)/100,20);
  assert.match(result.shots[6].caption,/در پایان/);
- assert.match(result.shots[6].description,/چرخش آزاد چرخ/);
+ assert.match(result.shots[6].caption,/آماده بودن دوچرخه/);
 });
 test('NAVI fits a bounded duration discrepancy only after preserving all lesson scenes',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
