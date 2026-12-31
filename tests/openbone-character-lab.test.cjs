@@ -117,3 +117,14 @@ test('official Walker can face left or right without mirroring its environment a
 test('Walker facing buttons become enabled when the official state machine is ready',()=>{
  assert.ok(html.includes("if(stateMachine){$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;"),'facing controls must be enabled for the official Walker state machine');
 });
+
+test('generated rigs include run, sit and stand motion clips with UI controls',()=>{
+ assert.ok(html.includes("make('run')"),'run clip must be generated');
+ assert.ok(html.includes("make('sit')"),'sit clip must be generated');
+ assert.ok(html.includes("make('stand')"),'stand clip must be generated');
+ assert.ok(html.includes("player.playAnimation('run',true)"),'run control must play the run clip');
+ assert.ok(html.includes("player.playAnimation('sit',false)"),'sit control must play the sit transition');
+ assert.ok(html.includes("player.playAnimation('stand',false)"),'stand control must play the stand transition');
+ for(const id of ['runBtn','sitBtn','standBtn'])assert.ok(html.includes('id="'+id+'"'),'missing '+id+' control');
+ assert.ok(html.includes("clips:['idle','stand','walk','run','sit','jump']"),'motion report must list every generated clip');
+});
