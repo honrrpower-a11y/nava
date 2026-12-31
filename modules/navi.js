@@ -2904,6 +2904,7 @@ async function requestGeminiModel({
   contents,
   videoPlan = false,
   directVideoTimeline = false,
+  videoCanvasInventory = false,
   directVideoCoverageAudit = false,
   canvasCode = false,
   graphicDesignPlan = false,
@@ -2918,7 +2919,7 @@ async function requestGeminiModel({
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
-    const timeoutMs = directVideoTimeline ? 35000 : canvasCode ? 45000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
+    const timeoutMs = directVideoTimeline || videoCanvasInventory ? 35000 : canvasCode ? 45000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
       graphicDesignPlan ? Math.max(timeoutMs, 90000) : timeoutMs
@@ -3077,6 +3078,7 @@ async function requestOpenRouterModel({
   contents,
   videoPlan = false,
   directVideoTimeline = false,
+  videoCanvasInventory = false,
   canvasCode = false,
   graphicTest = false,
   graphicDesignPlan = false,
@@ -3087,7 +3089,7 @@ async function requestOpenRouterModel({
   fetchImpl = fetch
 }) {
   const controller = new AbortController();
-  const timeoutMs = directVideoTimeline || canvasCode ? 30000 : videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
+  const timeoutMs = directVideoTimeline || videoCanvasInventory || canvasCode ? 30000 : videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(
     () => controller.abort(),
     graphicTest ? 100000 : graphicDesignPlan ? Math.max(timeoutMs, 90000) : timeoutMs
@@ -3425,6 +3427,7 @@ export async function requestGemini({
   contents,
   videoPlan = false,
   directVideoTimeline = false,
+  videoCanvasInventory = false,
   directVideoCoverageAudit = false,
   canvasCode = false,
   graphicTest = false,
@@ -3436,7 +3439,7 @@ export async function requestGemini({
   fetchImpl = fetch
 }) {
   const requestOptions = {
-    systemInstruction, contents, videoPlan, directVideoTimeline, directVideoCoverageAudit, canvasCode, graphicTest, graphicDesignPlan, storyPlan, seoStrategy,
+    systemInstruction, contents, videoPlan, directVideoTimeline, videoCanvasInventory, directVideoCoverageAudit, canvasCode, graphicTest, graphicDesignPlan, storyPlan, seoStrategy,
     compositionNavi, ordinaryChat, fetchImpl
   };
   const imageCount = countNaviImageInputs(contents);
@@ -3557,7 +3560,7 @@ export async function requestGemini({
         // A timed-out lesson request must not spend the remaining Worker request
         // budget retrying several slow Gemini models in sequence. Move directly
         // to the configured independent provider fallback instead.
-        if ((directVideoTimeline || canvasCode) && (fallbackError.name === "AbortError" || fallbackError instanceof TypeError)) break;
+        if ((directVideoTimeline || videoCanvasInventory || canvasCode) && (fallbackError.name === "AbortError" || fallbackError instanceof TypeError)) break;
         if (Number(fallbackError.httpStatus) === 404) {
           console.warn("[NAVI] Gemini fallback model is unavailable; continuing fallback chain", {
             fallbackModel, httpStatus: 404
@@ -4160,6 +4163,7 @@ async function handleChat({
   ]);
   const page = knownPages.has(requestedPage) ? requestedPage : "homePage";
   const isCanvasCodeRequest = input.canvasCode === true && page === "graphicDesignPage";
+  const isVideoCanvasInventoryRequest = input.videoCanvasInventory === true && page === "graphicDesignPage" && input.isolatedContext === true;
   const isCanvasSceneRequest = isCanvasCodeRequest && input.canvasScene === true;
   const isCanvasLayerRequest = isCanvasCodeRequest && input.canvasLayer === true;
   const isGraphicTestRequest = input.graphicTest === true &&
@@ -4553,6 +4557,7 @@ async function handleChat({
       contents,
       videoPlan: isVideoPlanRequest,
       directVideoTimeline: isDirectVideoTimelineRequest,
+      videoCanvasInventory: isVideoCanvasInventoryRequest,
       directVideoCoverageAudit: isDirectVideoCoverageAuditRequest,
       canvasCode: isCanvasCodeRequest,
       graphicTest: isGraphicTestRequest,
