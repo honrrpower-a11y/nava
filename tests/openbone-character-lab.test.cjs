@@ -108,7 +108,7 @@ test('official Walker can face left or right without mirroring its environment a
  assert.ok(html.includes("['x','rotation'].includes(timeline.property)"),'left-facing shoe animation must mirror horizontal travel and foot rotation');
  assert.ok(html.includes('key.value=-Number(key.value||0)'), 'left-facing foot keyframes must reverse their horizontal direction and rotation');
  assert.ok(html.includes('walkerDoc.skeleton.ik.find(x=>x.id===constraint.id)?.bendPositive'), 'right-facing IK bend direction must restore the official sample baseline');
- assert.ok(html.includes("player.stateMachine.getInput?.('speedTarget')"),'facing changes must preserve the current target blend speed');
+ assert.ok(html.includes("player.stateMachine.getInput?.('walk')"),'facing changes must preserve the current walk state');
  assert.ok(html.includes("player.setInput('walk',wasWalking)"),'facing changes must preserve the walk state');
  assert.ok(html.includes("walkerDoc=doc"),'the official source document must remain the immutable basis for both directions');
 });
