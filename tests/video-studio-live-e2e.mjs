@@ -227,6 +227,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
       height: video?.videoHeight || 0,
       contentMode: scene?.value || "",
       sceneTexts: Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => Array.from(card.querySelectorAll("[data-layer-text]")).map(input => String(input.value || "").trim()).filter(Boolean).join(" ")),
+      sceneLayerCounts: Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => Array.from(card.querySelectorAll("[data-layer-text]")).filter(input => String(input.value || "").trim()).length),
       status: document.querySelector("#navaVideoStatus")?.textContent || "",
       naviStatus: document.querySelector("#navaVideoNaviResult")?.textContent || ""
     };
@@ -301,17 +302,17 @@ try {
     {
       label: "no-photo-bread-making",
       brief: "یک ویدئوی آموزشی ۲۰ ثانیه‌ای درباره تهیه نان خانگی بساز. بدون عکس، بدون موسیقی و بدون انسان. مراحل را به ترتیب نشان بده: ترکیب آرد و آب و خمیرمایه در کاسه؛ ورز دادن و استراحت خمیر؛ شکل دادن خمیر و پخت در فر؛ نان طلایی آماده روی تخته. در هر صحنه خود نان و ابزار واقعی مرتبط واضح و درست دیده شوند و متن فارسی کاربردی و افکت صوتی متناسب داشته باشد.",
-      terms: ["نان", "خمیر", "آرد"]
+      terms: ["نان", "آرد", "آب", "خمیرمایه", "ورز", "استراحت", "فر"]
     },
     {
       label: "no-photo-solar-system",
       brief: "یک ویدئوی علمی ۲۰ ثانیه‌ای درباره منظومه شمسی بساز. بدون عکس، بدون موسیقی و بدون انسان. خورشید در مرکز باشد و سیاره‌های عطارد، زهره، زمین و مریخ با ترتیب و اندازه نسبی قابل تشخیص نمایش داده شوند؛ حرکت مداری آرام و پس‌زمینه فضایی داشته باشد. برای هر صحنه توضیح فارسی علمی و افکت صوتی مناسب بساز.",
-      terms: ["خورشید", "زمین", "سیاره"]
+      terms: ["خورشید", "عطارد", "زهره", "زمین", "مریخ"]
     },
     {
       label: "no-photo-plant-growth",
       brief: "یک ویدئوی آموزشی ۲۰ ثانیه‌ای درباره رشد یک گیاه از دانه بساز. بدون عکس، بدون موسیقی و بدون انسان. مراحل را به ترتیب نشان بده: دانه در خاک؛ جوانه زدن و بیرون آمدن ریشه؛ رشد ساقه و برگ‌ها؛ گیاه سبز کامل در نور خورشید. تغییرات باید در خود گیاه دیده شوند و خاک و گلدان ثابت و طبیعی بمانند. متن فارسی کامل و افکت صوتی متناسب هر صحنه اضافه کن.",
-      terms: ["دانه", "جوانه", "برگ"]
+      terms: ["دانه", "ریشه", "جوانه", "ساقه", "برگ", "نور خورشید"]
     }
   ];
   const diverseNoPhotoResults = [];
@@ -334,12 +335,16 @@ try {
       sound: card.dataset.naviImageSound || "none",
       soundReason: card.dataset.naviImageSoundReason || ""
     })));
-    assert.ok(evidence.length >= 2, scenario.label + ": NAVI generated too few scenes.");
+    assert.ok(evidence.length >= 3, scenario.label + ": a complete lesson requires at least three instructional scenes.");
+    assert.ok(result.sceneLayerCounts.length === result.sceneCount && result.sceneLayerCounts.every(count => count >= 2), scenario.label + ": every scene must include a practical instruction and a separate explanation.");
+    const finalSceneText = (result.sceneTexts.at(-1) || "").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
+    assert.ok(/جمع‌بندی|در پایان|نتیجه|بررسی نهایی|چک نهایی|آماده است|تمام شد/.test(finalSceneText), scenario.label + ": the final scene must close the lesson with a result or completion check.");
     assert.ok(evidence.every(scene => scene.generatedByNavi === "true"), scenario.label + ": a scene did not use NAVI-generated Canvas art.");
     assert.ok(evidence.every(scene => scene.directCaption === "true"), scenario.label + ": a scene is missing its planned caption.");
     assert.ok(evidence.every(scene => scene.sound !== "none" && scene.soundReason.trim()), scenario.label + ": a scene is missing its own sound effect.");
     const normalizedText = result.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
-    assert.ok(scenario.terms.some(term => normalizedText.includes(term)), scenario.label + ": generated captions ignored the requested subject.");
+    const missingTerms = scenario.terms.filter(term => !normalizedText.includes(term));
+    assert.deepEqual(missingTerms, [], scenario.label + ": lesson omitted required steps or named elements: " + missingTerms.join(", "));
     await page.unroute("**/video-assets/search-images**");
     diverseNoPhotoResults.push({ label: scenario.label, sceneCount: result.sceneCount, duration: result.probeDuration, audioCodec: result.audioCodec, terms: scenario.terms });
   }
