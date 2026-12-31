@@ -150,7 +150,7 @@ async function requestSceneInventory(prompt,auth,shotMode=false,topicOnly=false)
   'فقط نتیجهٔ فشردهٔ طراحی را بنویس؛ زنجیره فکر، توضیح عمومی، JSON، کد و Markdown ممنوع.',
   'درخواست دقیق کاربر: '+String(prompt||'').slice(0,1800)
  ].join('\n\n');
- const payload={message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,isolatedContext:true,history:[],saveToMemory:false};
+ const payload={message,page:'graphicDesignPage',canvasCode:false,canvasLayer:false,videoCanvasInventory:true,isolatedContext:true,history:[],saveToMemory:false};
  for(let attempt=0;attempt<(shotMode?2:1);attempt++){
   const body=attempt?{...payload,message:message+'\nفقط چند جملهٔ ساده دربارهٔ اشیاء، وضعیت آغاز و چیدمان این مرحله بنویس. هیچ JSON یا کدی ننویس.'}:payload;
   const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth},body:JSON.stringify(body),signal:AbortSignal.timeout(120000)});
