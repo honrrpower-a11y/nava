@@ -133,7 +133,7 @@ test('official Walker receives real run, sit and stand animation clips before pr
  assert.ok(html.includes('function addWalkerExtraClips(source)'),'official Walker must get extra clips');
  assert.ok(html.includes("const doc=addWalkerExtraClips(await res.json());"),'extra clips must be added to the default sample');
  for(const clip of ['run','sit','stand'])assert.ok(html.includes("createAnimation',{name,duration:name==='run'?0.56:name==='sit'?1.1:0.85}")&&html.includes("player.playAnimation('"+clip+"'"),clip+' must be generated and callable');
- assert.ok(html.includes("if(generatedAnimationsReady||stateMachine)"),'default Walker and generated rigs must both enable the new motion controls');
+ assert.ok(html.includes("if(generatedAnimationsReady||stateMachine||clipMode)"),'default Walker clips and generated rigs must enable their matching motion controls');
  assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('run',true);"),'run must not be gated behind custom PNG rig creation');
  const runStart=html.indexOf("function addWalkerExtraClips(source){");
  const runEnd=html.indexOf("async function loadSample(){",runStart);
