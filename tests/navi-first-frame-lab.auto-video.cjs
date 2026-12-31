@@ -328,6 +328,14 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
  assert.doesNotMatch(requests[0].message,/۱ تا ۴ ثانیه|حداکثر ۴ ثانیه/);
 });
 
+test('Canvas preflight accepts a local ctx alias used by NAVI motion output',()=>{
+ const code=lab.slice(lab.indexOf('function canvasExecutableSource('),lab.indexOf('async function requestCanvasCodeWithRetry('));
+ const {validateDirectCanvasCode}=new Function(code+';return {validateDirectCanvasCode};')();
+ const source='const cx = ctx;\\ncx.clearRect(0,0,1000,1000);\\ncx.beginPath();\\ncx.arc(100,100,20,0,Math.PI*2);\\ncx.stroke();';
+ assert.equal(validateDirectCanvasCode(source),source);
+ assert.throws(()=>validateDirectCanvasCode('const cx = window; cx.alert(1);'),/محدودیت/);
+});
+
 test('motion validator accepts gradual per-sample movement but still requires visible cumulative motion',()=>{
  const motion=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
  const labSource=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
