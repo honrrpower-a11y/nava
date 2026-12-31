@@ -8,7 +8,7 @@ const sandbox=fs.readFileSync(path.join(root,'canvas-code-sandbox.js'),'utf8');
 const motionSandbox=fs.readFileSync(path.join(root,'navi-first-frame-motion.js'),'utf8');
 const main=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const helpers=main.slice(main.indexOf('function initialFrameExample('),main.indexOf('function clearResult('));
-const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode,requestDirectTimeline,retryPlacementInstruction}')(fetch);
+const api=fetch=>new Function('fetch','const MAX_CODE_LENGTH=28000;const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";'+helpers+';return {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode,requestDirectCode,motionInstruction,motionPayload,requestMotionCode,requestDirectTimeline,validateDirectTimeline,retryPlacementInstruction}')(fetch);
 const {initialFrameExample,plantingExample,humanActorForPrompt,vehicleEntityForPrompt,motionRegionsForPrompt,validateSceneInventory,requestSceneInventory,initialCanvasInstruction,validateDirectCanvasCode}=api();
 const sample='آشپز در حال درست کردن نیمرو';
 const raw='ctx.fillStyle="#aaa"; ctx.fillRect(0,0,width,height); ctx.fillStyle="#222"; ctx.fillRect(50,50,300,300);';
@@ -126,6 +126,19 @@ test('invalid generated JavaScript receives one syntax-specific repair attempt',
  assert.match(main,/const syntaxFailure=/);
  assert.match(main,/placementFailure\|\|sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure/);
  assert.match(main,/if\(sparseImageFailure\|\|hiddenActorFailure\|\|syntaxFailure\)placementError=failure/);
+});
+test('tutorial timeline parser removes a duplicated transition column without corrupting the visual description',()=>{
+ const {validateDirectTimeline}=api();
+ const raw=[
+  '5 | 2 | برش | برش | نمای نزدیک ابزار و چرخ دوچرخه روی میز کار | ابزار را آماده کنید. بررسی کنید آچار مناسب باشد. | click',
+  '5 | 2 | ادامه | ادامه | نمای نزدیک آچار که مهره محور چرخ را باز می‌کند | مهره را شل کنید. این کار چرخ را آزاد می‌کند. | impact',
+  '5 | 2 | برش | برش | نمای نزدیک چرخ نصب‌شده و لاستیک سالم | در پایان چرخ را بررسی کنید. دوچرخه آماده حرکت است. | chime'
+ ].join('\\n');
+ const result=validateDirectTimeline(raw,{includeText:true,includeSound:true,brief:'آموزش تعمیر دوچرخه'});
+ assert.equal(result.shots.length,3);
+ assert.match(result.shots[0].description,/نمای نزدیک ابزار/);
+ assert.match(result.shots[1].description,/آچار که مهره/);
+ assert.match(result.shots[2].caption,/دوچرخه آماده حرکت است/);
 });
 test('timeline retry explicitly repairs missing rows without inventing a fixed scene count',async()=>{
  const good='6 | 3 | برش | آشپز روغن را در ماهیتابه گرم می‌کند و سپس تخم‌مرغ را آماده می‌کند | روغن را گرم کنید.';
