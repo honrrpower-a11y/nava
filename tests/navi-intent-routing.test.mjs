@@ -109,5 +109,5 @@ test("direct video timeline requests use a dedicated video-studio mode, not ordi
   assert.equal(shouldUseNaviDirectVideoTimelineContext({ directVideoTimeline: false }, "avPage"), false);
   const source = fs.readFileSync(new URL("../modules/navi.js", import.meta.url), "utf8");
   assert.match(source, /تحویل مستقیم جدول زمانی اجرایی به موتور ویدئو/);
-  assert.match(source, /!isDirectVideoTimelineRequest && !isStoryPlanRequest/);
+  assert.match(source, /!isDirectVideoTimelineRequest && !isDirectVideoCoverageAuditRequest && !isStoryPlanRequest/);
 });
