@@ -285,7 +285,7 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
 try {
   // Scenario 1: force image-search failure; NAVI must complete a designed no-photo video without auto music.
   await openVideoStudio();
-  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی دقیقاً ۲۰ ثانیه‌ای درباره تعویض لاستیک پنچر دوچرخه بساز. بدون عکس، بدون موسیقی و بدون هیچ انسان یا شخصیت. روایت کامل را به ترتیب نشان بده: آماده‌سازی دوچرخه و ابزارها؛ باز کردن چرخ و خارج کردن تیوب پنچر؛ نصب تیوب سالم و جاگذاری دوباره چرخ. در همه تصاویر موضوع اصلی یک دوچرخه کامل با فریم، دو چرخ، فرمان، زین، زنجیر و پدال‌ها باشد؛ فقط در مرحله‌ای که لازم است چرخ یا لاستیک جدا شود. هر مرحله توضیح فارسی کاربردی و افکت صوتی متناسب خودش داشته باشد.");
+  await page.locator("#navaVideoBrief").fill("یک ویدئوی آموزشی دقیقاً ۲۰ ثانیه‌ای درباره تعویض لاستیک پنچر دوچرخه بساز. بدون عکس، بدون موسیقی و بدون هیچ انسان یا شخصیت. روایت کامل را به ترتیب نشان بده: آماده‌سازی دوچرخه و ابزارها؛ باز کردن چرخ و خارج کردن تیوب پنچر؛ بررسی داخل لاستیک و طوقه برای یافتن جسم تیز؛ نصب تیوب سالم و جاگذاری و محکم کردن دوباره چرخ؛ باد کردن لاستیک تا فشار مناسب؛ بررسی چرخش آزاد چرخ، عملکرد ترمز و محکم بودن بست چرخ پیش از حرکت. در همه تصاویر موضوع اصلی یک دوچرخه کامل با فریم، دو چرخ، فرمان، زین، زنجیر و پدال‌ها باشد؛ فقط در مرحله‌ای که لازم است چرخ یا لاستیک جدا شود. هر مرحله توضیح فارسی کاربردی و افکت صوتی متناسب خودش داشته باشد.");
   assert.equal(await page.locator("#navaVideoImage").evaluate(el => el.files.length), 0, "No-photo scenario unexpectedly contains uploaded images.");
   assert.equal(await page.locator("#navaVideoMusic").evaluate(el => el.files.length), 0, "No-music scenario unexpectedly contains uploaded music.");
   await page.route("**/video-assets/search-images**", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ success: false, error: "Live E2E deliberately disables image search to verify the graphic fallback." }) }));
@@ -306,7 +306,7 @@ try {
   assert.ok(graphicEvidence.every(scene => scene.sound !== "none" && scene.soundReason.trim()), "Every no-photo scene must carry its own NAVI-selected sound effect, not only the opening scene.");
   assert.ok(new Set(graphicEvidence.map(scene => scene.sound)).size >= Math.min(3, graphicEvidence.length), "The no-photo video must use varied scene-specific sound effects rather than repeating one opening cue.");
   const noPhotoText = noPhotoResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
-  assert.ok(noPhotoText.includes("دوچرخه") && (noPhotoText.includes("چرخ") || noPhotoText.includes("لاستیک")) && noPhotoText.includes("تیوب"), "No-photo captions must preserve the requested bicycle-repair topic and its key steps.");
+  assert.ok(noPhotoText.includes("دوچرخه") && (noPhotoText.includes("چرخ") || noPhotoText.includes("لاستیک")) && noPhotoText.includes("تیوب") && noPhotoText.includes("باد") && noPhotoText.includes("ترمز"), "No-photo captions must preserve the complete bicycle-repair sequence, including reinflation and final brake/wheel safety checks.");
   const musicRequests = apiResponses.filter(item => /video-music\/generate|ACE-Step/.test(item.url || ""));
   assert.deepEqual(musicRequests, [], "NAVI must not call automatic music generation when no music file is uploaded.");
   await page.unroute("**/video-assets/search-images**");
