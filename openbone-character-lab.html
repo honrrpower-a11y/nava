@@ -116,14 +116,13 @@ async function showPlayer(src,label,{stateMachine=null}={}){
  if(player.doc?.images?.length===0)throw new Error('پروژه تصویر قابل نمایش ندارد.');
  $('loadingText')?.remove();$('walkBtn').disabled=!stateMachine;$('jumpBtn').disabled=!stateMachine;$('idleBtn').disabled=!stateMachine;
  $('walkBtn').textContent='شروع راه‌رفتن نمونه';walking=false;
- if(stateMachine){$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;player.setInput('walk',false);player.setInput('speedTarget',0);player.setInput('speed',0);$('walkerSpeed').disabled=false;$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';}
+ if(stateMachine){$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;player.setInput('walk',false);$('walkerSpeed').disabled=false;$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';}
  if(generatedAnimationsReady){$('walkBtn').disabled=false;$('jumpBtn').disabled=false;$('idleBtn').disabled=false;$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;player.playAnimation('idle',true);}
  return player;
 }
 async function applyWalkerFacing(direction,preserveMotion=true){
  if(!walkerDoc||!PlayerClass)return;
- const speed=preserveMotion&&player?.stateMachine?Number(player.stateMachine.getInput?.('speedTarget')??player.stateMachine.getInput?.('speed')??0):0;
- const wasWalking=preserveMotion&&player?.stateMachine?speed>0:false;
+ const wasWalking=preserveMotion&&player?.stateMachine?Boolean(player.stateMachine.getInput?.('walk')):false;
  const doc=JSON.parse(JSON.stringify(walkerDoc));
  const hip=doc.skeleton?.bones?.find(b=>b.name==='hip');
  if(!hip)throw new Error('استخوان hip در نمونه رسمی Walker پیدا نشد.');
@@ -157,23 +156,13 @@ async function applyWalkerFacing(direction,preserveMotion=true){
  const url=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));
  await showPlayer(url,'نمونه رسمی Walker · '+(direction==='left'?'رو به چپ':'رو به راست'),{stateMachine:'character'});
  generatedBlobUrl=url;walkerFacing=direction;
- if(preserveMotion&&player?.setInput){player.setInput('speedTarget',speed);player.setInput('walk',wasWalking);walking=wasWalking;$('walkerSpeed').value=speed;$('walkerSpeedValue').textContent=Math.round(speed*100).toLocaleString('fa-IR')+'٪';$('walkBtn').textContent=wasWalking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';}
+ if(preserveMotion&&player?.setInput){player.setInput('walk',wasWalking);walking=wasWalking;$('walkerSpeed').value=wasWalking?1:0;$('walkerSpeedValue').textContent=wasWalking?'۱۰۰٪':'۰٪';$('walkBtn').textContent=wasWalking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';}
  $('faceLeftBtn').classList.toggle('primary',direction==='left');$('faceRightBtn').classList.toggle('primary',direction==='right');
  status('جهت بدن به '+(direction==='left'?'چپ':'راست')+' تغییر کرد؛ محیط و استخوان‌های پس‌زمینه بدون تغییر ماندند.');
 }
 async function loadSample(){
  try{status('در حال دریافت نمونه رسمی Walker…');setEngine('در حال بارگذاری نمونه…');const res=await fetch(WALKER);if(!res.ok)throw new Error('دریافت نمونه ناموفق بود: '+res.status);const doc=await res.json();walkerDoc=doc;
- // Keep the official parallax script, but replace the sample easing script with a
- // target-driven smoother so the slider controls gait intensity without competing writes.
- const walkerMachine=(doc.stateMachines||[]).find(x=>x.name==='character');
- if(!walkerMachine)throw new Error('ماشین حالت character در نمونه رسمی پیدا نشد.');
- const speedInput=walkerMachine.inputs.find(x=>x.name==='speed');
- if(!speedInput)throw new Error('ورودی speed در نمونه رسمی پیدا نشد.');
- walkerMachine.inputs.push({id:'nava_speed_target',name:'speedTarget',type:'number',default:0});
- walkerMachine.scripts=(walkerMachine.scripts||[]).filter(id=>!doc.scripts?.some(script=>script.id===id&&script.name==='ease-speed'));
- doc.scripts=doc.scripts||[];
- doc.scripts.push({id:'nava_smooth_speed',name:'nava-smooth-speed',code:'function onUpdate(dt) { const target = Math.max(0, Math.min(1, Number(ob.input("speedTarget")) || 0)); const current = Math.max(0, Math.min(1, Number(ob.input("speed")) || 0)); const alpha = 1 - Math.exp(-Math.max(0, dt) * 9); const next = current + (target - current) * alpha; ob.setInput("speed", Math.abs(target - next) < 0.002 ? target : next); }'});
- walkerMachine.scripts.push('nava_smooth_speed');
+ // Preserve the official Walker state machine and its tested ease-speed script.
  for(const a of doc.images||[])if(a.src&&!/^(data:|https?:|blob:)/i.test(a.src))a.src=RAW+a.src.replace(/^\.\//,'');
  for(const a of doc.audio?.assets||[])if(a.src&&!/^(data:|https?:|blob:)/i.test(a.src))a.src=RAW+a.src.replace(/^\.\//,'');
  await applyWalkerFacing('right',false);setEngine('موتور OpenBone فعال است',true);status('نمونه رسمی با Player واقعی بارگذاری شد. دکمه‌های راه‌رفتن و پرش، ورودی‌های state machine همان پروژه هستند.');setSteps(1);
@@ -561,10 +550,10 @@ $('rigBtn').addEventListener('click',buildRig);
 $('downloadBtn').addEventListener('click',()=>{
  if(!generatedDoc)return;const json=core.serialize(generatedDoc,true);const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nava-character-rig.obone';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);setSteps(4,[1,2,3,4]);status('فایل پروژه .obone آماده شد. آن را در OpenBone Editor باز کن تا مفاصل را بررسی و انیمیشن بسازی.');
 });
-$('walkerSpeed').addEventListener('input',e=>{if(!player?.setInput||!player.stateMachine)return;const value=Math.max(0,Math.min(1,Number(e.target.value)||0));player.setInput('speedTarget',value);player.setInput('walk',value>0);walking=value>0;$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';$('walkerSpeedValue').textContent=Math.round(value*100).toLocaleString('fa-IR')+'٪';status(value===0?'نمونه در حالت ایستاده است.':'شدت حرکت روی '+Math.round(value*100)+'٪ تنظیم شد.');});
-$('walkBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=!walking;const value=walking?1:0;player.setInput('walk',walking);player.setInput('speedTarget',value);$('walkerSpeed').value=value;$('walkerSpeedValue').textContent=walking?'۱۰۰٪':'۰٪';$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';status(walking?'راه‌رفتن با شدت کامل فعال شد.':'نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=!walking;player.playAnimation(walking?'walk':'idle',true);$('walkBtn').textContent=walking?'توقف راه‌رفتن':'شروع راه‌رفتن';status(walking?'حرکت راه‌رفتن فعال شد.':'حرکت راه‌رفتن متوقف شد.')}});
+$('walkerSpeed').addEventListener('input',e=>{if(!player?.setInput||!player.stateMachine)return;const value=Math.max(0,Math.min(1,Number(e.target.value)||0));player.setInput('walk',value>0);walking=value>0;$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';$('walkerSpeedValue').textContent=Math.round(value*100).toLocaleString('fa-IR')+'٪';status(value===0?'نمونه در حالت ایستاده است.':'شدت حرکت روی '+Math.round(value*100)+'٪ تنظیم شد.');});
+$('walkBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=!walking;const value=walking?1:0;player.setInput('walk',walking);$('walkerSpeed').value=value;$('walkerSpeedValue').textContent=walking?'۱۰۰٪':'۰٪';$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';status(walking?'راه‌رفتن با شدت کامل فعال شد.':'نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=!walking;player.playAnimation(walking?'walk':'idle',true);$('walkBtn').textContent=walking?'توقف راه‌رفتن':'شروع راه‌رفتن';status(walking?'حرکت راه‌رفتن فعال شد.':'حرکت راه‌رفتن متوقف شد.')}});
 $('jumpBtn').addEventListener('click',()=>{if(!player)return;if(player.fire&&player.stateMachine){player.fire('jump');status('رویداد jump به state machine نمونه ارسال شد.');return}if(generatedAnimationsReady){player.playAnimation('jump',false);status('حرکت پرش اجرا شد.')}});
-$('idleBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=false;player.setInput('walk',false);player.setInput('speedTarget',0);$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=false;player.playAnimation('idle',true);$('walkBtn').textContent='شروع راه‌رفتن';status('شخصیت به حالت ایستاده برگشت.')}});
+$('idleBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=false;player.setInput('walk',false);$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=false;player.playAnimation('idle',true);$('walkBtn').textContent='شروع راه‌رفتن';status('شخصیت به حالت ایستاده برگشت.')}});
 $('faceLeftBtn').addEventListener('click',()=>applyWalkerFacing('left'));
 $('faceRightBtn').addEventListener('click',()=>applyWalkerFacing('right'));
 $('reloadBtn').addEventListener('click',loadSample);
