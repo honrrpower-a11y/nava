@@ -1,7 +1,7 @@
 # [run-live-navi-e2e] verify immediate bounded timeline fit on live NAVI
 name: Video Engine Smoke
 # [run-live-navi-e2e] Recheck all no-photo lesson scenarios, including solar-system and plant-growth coverage.
-# [run-live-navi-e2e] Verify strict JSON scene-plan output and supported sound aliases on the deployed Worker.
+# [run-live-navi-e2e] Verify complete educational captions and per-scene sound fields on the deployed Worker.
 # [run-live-navi-e2e] Verify the deployed NAVI video generator end-to-end.
 # Re-run after semantic lesson-coverage false-negative recovery.
 # Verify the synchronized studio and iframe cache version.
