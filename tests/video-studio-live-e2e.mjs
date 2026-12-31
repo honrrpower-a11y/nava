@@ -443,7 +443,7 @@ try {
   }
 
   console.log(process.env.NAVA_E2E_ONLY_FIRST_SCENARIO === "1"
-    ? "PASS: focused live no-photo graphic-fallback scenario; MP4 duration, two-sentence instructional captions, repaired missing explanations, duplicated transition fields, final outcomes and embedded-engine cache refresh, required topic coverage, sound effects, art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, diverseNoPhotoResults, apiResponses })
+    ? "PASS: focused live no-photo graphic-fallback scenario; MP4 duration, two-sentence instructional captions, repaired missing explanations, duplicated transition fields, final outcomes and embedded-engine cache refresh across primary and fallback URLs, required topic coverage, sound effects, art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, diverseNoPhotoResults, apiResponses })
     : "PASS: live NAVA generated a no-photo graphic-fallback video, uploaded-image video, user-music video, multi-photo video, mixed video, and an exact 20-second video; MP4 duration, complete instructional captions, required topic coverage, final outcomes, audio policy, scene art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, noMediaResult, apiResponses }));
 } finally {
   await context.close();
