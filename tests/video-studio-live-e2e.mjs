@@ -351,7 +351,7 @@ try {
       soundReason: card.dataset.naviImageSoundReason || ""
     })));
     assert.ok(evidence.length >= 3, scenario.label + ": a complete lesson requires at least three instructional scenes.");
-    assert.ok(result.sceneSentenceCounts.length === result.sceneCount && result.sceneSentenceCounts.every(count => count >= 2) && result.sceneWordCounts.every(count => count >= 8), scenario.label + ": every scene must include a practical instruction and a separate explanatory sentence.");
+    assert.ok(result.sceneSentenceCounts.length === result.sceneCount && result.sceneSentenceCounts.every(count => count >= 2) && result.sceneWordCounts.every(count => count >= 8), scenario.label + ": every scene must include at least two complete, topic-appropriate explanatory sentences.");
     const finalSceneText = (result.sceneTexts.at(-1) || "").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
     assert.ok(/جمع‌بندی|در پایان|نتیجه|بررسی نهایی|چک نهایی|آماده|کامل|تمام شد|سرو/.test(finalSceneText), scenario.label + ": the final scene must close the lesson with a result or completion check.");
     assert.ok(evidence.every(scene => scene.generatedByNavi === "true"), scenario.label + ": a scene did not use NAVI-generated Canvas art.");
