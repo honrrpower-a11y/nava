@@ -271,7 +271,7 @@ function validateDirectTimeline(raw,options={}){
   let parts=directTimelineColumns(source);
   // Some model replies add a standalone scene index before the connection mode
   // (duration|motion|index|mode|description|caption|sound). Remove only that index.
-  if(parts.length===7&&/^\\d+$/.test(String(parts[2]||'').trim())&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim()))parts.splice(2,1);
+  if(parts.length===7&&/^\d+$/.test(String(parts[2]||'').trim())&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim()))parts.splice(2,1);
   // Other replies repeat the connection mode in a standalone column
   // (duration|motion|mode|mode|description|caption|sound).
   if(parts.length===7&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim()))parts.splice(3,1);
