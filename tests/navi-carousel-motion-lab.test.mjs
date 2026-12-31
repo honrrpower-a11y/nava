@@ -176,12 +176,16 @@ test('semantic carousel plan infers omitted depth instead of rejecting otherwise
 });
 test('NAVI carousel retries transient failures with bounded requests and a timeout',()=>{
   const helper=fs.readFileSync(new URL('../navi-carousel-artwork.js',import.meta.url),'utf8');
+  assert.match(helper,/async function post\(message,auth,canvasCode,resilient=false\)/);
+  assert.match(helper,/if\(!resilient\)/);
   assert.match(helper,/for\(let attempt=0;attempt<3;attempt\+\+\)/);
-  assert.match(helper,/await fetch\(API,/);
   assert.match(helper,/signal:controller\.signal/);
   assert.match(helper,/setTimeout\(\(\)=>controller\.abort\(\),90000\)/);
   assert.match(helper,/response\.status===429\|\|response\.status>=500/);
   assert.match(helper,/درخواست NAVI پس از ۹۰ ثانیه پاسخ نداد/);
+  assert.match(helper,/resilientRequests=options\.resilientRequests===true/);
+  assert.match(helper,/auth,false,resilientRequests/);
+  assert.match(helper,/auth,true,resilientRequests/);
 });
 
 test('animal renderer is required only for an actual animal entity, not chart/document descriptions',()=>{
