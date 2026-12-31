@@ -75,10 +75,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install Playwright and Chromium
+      - name: Install Playwright and retain FFmpeg binaries
         run: |
           npm init -y
-          npm install --no-save playwright
+          npm install --no-save --package-lock=false playwright ffmpeg-static @ffprobe-installer/linux-x64
+          echo "$GITHUB_WORKSPACE/node_modules/ffmpeg-static" >> "$GITHUB_PATH"
+          echo "$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64" >> "$GITHUB_PATH"
+          test -x node_modules/ffmpeg-static/ffmpeg
+          test -x node_modules/@ffprobe-installer/linux-x64/ffprobe
           npx playwright install chromium
       - name: Verify the currently deployed main-branch video assets for push runs only
         if: github.event_name == 'push'
