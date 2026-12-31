@@ -100,6 +100,11 @@ test('silent or text-free request retains full duration and phases without unwan
  const studio=createStudio({request:brief+' بدون نوشته و بدون صدا'});await studio.run();
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
 });
+test('topic-video motion has an explicit local camera fallback when all motion providers fail',()=>{
+ assert.match(lab,/if\(base\.shotOptions\?\.shotMode!==true\)throw error/);
+ assert.match(lab,/ctx\.drawImage\(reference,-width\/2,-height\/2,width,height\)/);
+ assert.match(lab,/مدل حرکت در دسترس نبود؛ برای کامل ماندن ویدئو/);
+});
 test('main video Canvas iframe cache key is refreshed consistently across primary and fallback URLs',()=>{
  const key='20261231-lesson-coverage-audit-24';
  assert.ok(index.includes('navi-first-frame-lab.html?embed=video&amp;v='+key));
