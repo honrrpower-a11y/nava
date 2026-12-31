@@ -272,7 +272,7 @@ function validateDirectTimeline(raw,options={}){
   // Recover a common NAVI formatting slip: description and caption are joined
   // into one prose field while the final sound column remains explicit.
   if(parts.length===5&&DIRECT_VIDEO_SOUNDS.has(String(parts[4]||"").trim().toLowerCase())&&String(parts[4]||"").trim().toLowerCase()!=="none"){
-   const combined=String(parts[3]||"").trim(),boundary=combined.search(/[.!؟؛](?:\\s+|$)/);
+   const combined=String(parts[3]||"").trim(),boundary=combined.search(/[.!؟؛]/);
    if(boundary>=12){
     const splitAt=boundary+1,description=combined.slice(0,splitAt).trim(),caption=combined.slice(splitAt).trim();
     if(description.length>=12&&caption)parts.splice(3,1,description,caption);
