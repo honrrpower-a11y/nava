@@ -163,6 +163,7 @@ export function validateNaviCompositionReply(value, meterValue = "4/4") {
 export function getNaviMessageLimit(input, page) {
   if (input?.videoPlan === true && page === "avPage") return NAVI_MAX_VIDEO_PLAN_MESSAGE;
   if (input?.directVideoTimeline === true && page === "avPage") return NAVI_MAX_DIRECT_VIDEO_TIMELINE_MESSAGE;
+  if ((input?.directVideoCoverageAudit === true || input?.directVideoCoverageEvidenceReview === true) && page === "avPage") return NAVI_MAX_DIRECT_VIDEO_TIMELINE_MESSAGE;
   if (input?.storyPlan === true && page === "storyPage") return NAVI_MAX_STORY_PLAN_MESSAGE;
   if (input?.compositionNavi === true && page === "composePage") return NAVI_MAX_COMPOSITION_MESSAGE;
   if ((input?.seoReport === true || input?.seoStrategy === true || input?.seoAction === true || input?.seoContentQa === true) && page === "seoPage") return NAVI_MAX_SEO_REPORT_MESSAGE;
@@ -2903,6 +2904,7 @@ async function requestGeminiModel({
   contents,
   videoPlan = false,
   directVideoTimeline = false,
+  directVideoCoverageAudit = false,
   canvasCode = false,
   graphicDesignPlan = false,
   storyPlan = false,
@@ -2916,7 +2918,7 @@ async function requestGeminiModel({
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
-    const timeoutMs = videoPlan || directVideoTimeline ? 90000 : NAVI_GEMINI_TIMEOUT;
+    const timeoutMs = videoPlan || directVideoTimeline || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
       (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
@@ -2939,7 +2941,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan ? 16384 : directVideoTimeline ? 8192 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
+              maxOutputTokens: videoPlan ? 16384 : directVideoTimeline || directVideoCoverageAudit ? 8192 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: canvasCode ? "text/plain" : "application/json"
             }
           }),
@@ -3422,6 +3424,7 @@ export async function requestGemini({
   contents,
   videoPlan = false,
   directVideoTimeline = false,
+  directVideoCoverageAudit = false,
   canvasCode = false,
   graphicTest = false,
   graphicDesignPlan = false,
@@ -3432,7 +3435,7 @@ export async function requestGemini({
   fetchImpl = fetch
 }) {
   const requestOptions = {
-    systemInstruction, contents, videoPlan, directVideoTimeline, canvasCode, graphicTest, graphicDesignPlan, storyPlan, seoStrategy,
+    systemInstruction, contents, videoPlan, directVideoTimeline, directVideoCoverageAudit, canvasCode, graphicTest, graphicDesignPlan, storyPlan, seoStrategy,
     compositionNavi, ordinaryChat, fetchImpl
   };
   const imageCount = countNaviImageInputs(contents);
@@ -3817,6 +3820,12 @@ export function shouldUseNaviDirectVideoTimelineContext(input, page) {
   return input?.directVideoTimeline === true && page === "avPage";
 }
 
+// Completeness audits are structured, isolated requests—not ordinary chat.
+// Both the first coverage report and its false-negative evidence review use this route.
+export function shouldUseNaviDirectVideoCoverageAuditContext(input, page) {
+  return (input?.directVideoCoverageAudit === true || input?.directVideoCoverageEvidenceReview === true) && page === "avPage";
+}
+
 export function shouldUseNaviStoryPlanContext(input, page) {
   return input?.storyPlan === true && page === "storyPage";
 }
@@ -4170,6 +4179,7 @@ async function handleChat({
   // injected into the model context; client identifiers merely select entries.
   const isVideoPlanRequest = shouldUseNaviVideoPlanContext(input, page);
   const isDirectVideoTimelineRequest = shouldUseNaviDirectVideoTimelineContext(input, page);
+  const isDirectVideoCoverageAuditRequest = shouldUseNaviDirectVideoCoverageAuditContext(input, page);
   const isStoryPlanRequest = shouldUseNaviStoryPlanContext(input, page);
   // Composition proposals are generated only through the authenticated,
   // explicit handoff from the composition studio.
@@ -4182,7 +4192,21 @@ async function handleChat({
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
-  const pageContext = isDirectVideoTimelineRequest
+  const pageContext = input.directVideoCoverageEvidenceReview === true && isDirectVideoCoverageAuditRequest
+    ? [
+        "صفحه فعال: استودیوی ویدئو؛ این درخواست بازبینی خطای مثبت ممیزی پوشش آموزش است.",
+        "فقط گام‌هایی را که ممیزی قبلی جاافتاده اعلام کرده دوباره با شرح و نوشته تمام صحنه‌های روایت تطبیق بده. مترادف‌ها و بازگویی‌های معنایی را پوشش معتبر بدان؛ اما صرف اشاره کلی، وعده انجام یا نمایش نتیجه بدون خودِ اقدام، پوشش محسوب نمی‌شود.",
+        "خروجی فقط JSON معتبر با یک کلید uncoveredSteps باشد که آرایه‌ای از زیرمجموعه دقیق گام‌های واقعاً پوشش‌داده‌نشده است. اگر همه موارد پوشش دارند، آرایه خالی برگردان. هیچ متن یا Markdown دیگری ننویس."
+      ].join("\\n")
+    : isDirectVideoCoverageAuditRequest
+    ? [
+        "صفحه فعال: استودیوی ویدئو؛ این درخواست ممیزی مستقل کامل‌بودن آموزش است، نه تولید روایت جدید و نه گفت‌وگوی عمومی.",
+        "درخواست اصلی کاربر و تمام مراحل روایت/زمان‌بندی در پیام جاری آمده‌اند. ابتدا مراحل ضروری را از خود درخواست استخراج کن؛ سپس شرح بصری و نوشته هر صحنه را با آن‌ها تطبیق بده.",
+        "یک گام فقط وقتی پوشش داده شده است که اقدام یا مفهوم لازم به‌صورت عملی و قابل مشاهده در شرح صحنه یا به‌صورت توضیح روشن و مشخص در نوشته همان مرحله آمده باشد. مترادف‌ها و بازگویی معنایی را بپذیر. عنوان کلی، اشاره مبهم، وعده انجام، یا نمایش صرف نتیجه نهایی بدون مراحل لازم پوشش نیست.",
+        "برای آموزش عملی، پایان واقعی فرایند را نیز بررسی کن: نصب/بستن نهایی، راه‌اندازی، آزمایش، کنترل ایمنی یا تأیید نتیجه، هرکدام که با موضوع تناسب دارد. برای موضوع علمی/مفهومی، جمع‌بندی رابطه اجزا و نتیجه اصلی باید در مرحله پایانی روشن باشد.",
+        "خروجی فقط JSON معتبر با دقیقاً چهار کلید complete (boolean)، requiredSteps (آرایه رشته)، coveredSteps (آرایه رشته)، missingSteps (آرایه رشته) باشد. complete فقط وقتی true است که missingSteps خالی باشد. هیچ متن یا Markdown دیگری ننویس."
+      ].join("\\n")
+    : isDirectVideoTimelineRequest
     ? [
         "صفحه فعال: استودیوی ویدئو و صدا؛ این درخواست، تحویل مستقیم جدول زمانی اجرایی به موتور ویدئو است، نه گفت‌وگوی راهنمایی و نه درخواست معرفی استودیو.",
         "تو کارگردان و تدوینگر ویدئو هستی. بریف اصلی در پیام جاری آمده است. خودت روایت، تعداد مراحل، زمان نمایش، زمان حرکت، اتصال صحنه‌ها، شرح بصری و نوشته‌های فارسی را طراحی کن. اگر ورودی تصویر دارد، آن را در ترتیب روایت حفظ کن؛ اگر عکس ندارد، صحنه‌ها باید برای طراحی Canvas از صفر توصیف شوند.",
@@ -4394,7 +4418,7 @@ async function handleChat({
     await ensureNaviMainThread(env.NAVA_DB, userId);
 
     if (!isCanvasCodeRequest && !isGraphicDesignPlanRequest) {
-      if (!isVideoPlanRequest && !isDirectVideoTimelineRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
+      if (!isVideoPlanRequest && !isDirectVideoTimelineRequest && !isDirectVideoCoverageAuditRequest && !isStoryPlanRequest && !isSeoReportRequest && !isSeoStrategyRequest && !isSeoActionRequest && !isSeoContentQaRequest) {
       const [
         historyResult,
         memoryResult
@@ -4523,13 +4547,14 @@ async function handleChat({
       contents,
       videoPlan: isVideoPlanRequest,
       directVideoTimeline: isDirectVideoTimelineRequest,
+      directVideoCoverageAudit: isDirectVideoCoverageAuditRequest,
       canvasCode: isCanvasCodeRequest,
       graphicTest: isGraphicTestRequest,
       graphicDesignPlan: isGraphicDesignPlanRequest,
       storyPlan: isStoryPlanRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
-      ordinaryChat: !isVideoPlanRequest && !isDirectVideoTimelineRequest && !isCanvasCodeRequest && !isGraphicDesignPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
+      ordinaryChat: !isVideoPlanRequest && !isDirectVideoTimelineRequest && !isDirectVideoCoverageAuditRequest && !isCanvasCodeRequest && !isGraphicDesignPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
     });
 
   } catch (error) {
