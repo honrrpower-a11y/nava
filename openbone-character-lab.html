@@ -44,6 +44,9 @@ h1{font-size:clamp(22px,3vw,30px);margin:7px 0}.lead{color:#b4c5dc;line-height:1
   <div class="preview" id="playerHost"><div class="muted" id="loadingText">در حال دریافت نمونه و راه‌اندازی موتور…</div></div>
   <div class="actions">
    <button id="walkBtn" class="primary" disabled>شروع راه‌رفتن نمونه</button>
+   <button id="runBtn" disabled>دویدن</button>
+   <button id="sitBtn" disabled>نشستن</button>
+   <button id="standBtn" disabled>بلند شدن</button>
    <button id="jumpBtn" disabled>پرش نمونه</button>
    <button id="idleBtn" disabled>ایستادن</button>
    <button id="faceLeftBtn" disabled>رو به چپ</button>
@@ -117,7 +120,7 @@ async function showPlayer(src,label,{stateMachine=null}={}){
  $('loadingText')?.remove();$('walkBtn').disabled=!stateMachine;$('jumpBtn').disabled=!stateMachine;$('idleBtn').disabled=!stateMachine;
  $('walkBtn').textContent='شروع راه‌رفتن نمونه';walking=false;
  if(stateMachine){$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;player.setInput('speed',0);$('walkerSpeed').disabled=false;$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';}
- if(generatedAnimationsReady){$('walkBtn').disabled=false;$('jumpBtn').disabled=false;$('idleBtn').disabled=false;$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;player.playAnimation('idle',true);}
+ if(generatedAnimationsReady){$('walkBtn').disabled=false;$('runBtn').disabled=false;$('sitBtn').disabled=false;$('standBtn').disabled=false;$('jumpBtn').disabled=false;$('idleBtn').disabled=false;$('faceLeftBtn').disabled=false;$('faceRightBtn').disabled=false;player.playAnimation('stand',true);}
  return player;
 }
 async function applyWalkerFacing(direction,preserveMotion=true){
@@ -517,7 +520,27 @@ function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){
  }
  if(torso)tracks('jump',torso,'rotation',[key(0,base(torso)),key(.12,base(torso)+3),key(.24,base(torso)-2),key(.42,base(torso)-4),key(.62,base(torso)-4),key(.82,base(torso)+2),key(.96,base(torso)+3),key(1.25,base(torso))]);
  if(head)tracks('jump',head,'rotation',[key(0,base(head)),key(.24,base(head)-2),key(.62,base(head)-2),key(.96,base(head)+1),key(1.25,base(head))]);
- return {clips:['idle','walk','jump'],ikTargets:legs.filter(l=>l.mode==='ik').length,fkLegs:legs.filter(l=>l.mode==='fk').length,animatedArms:arms.length};
+ // Run: same rig and IK chains, with a shorter, faster gait cycle.
+ make('run');
+ const runLeft=[[0,stride*1.35,0],[.1,stride*.55,lift*.2],[.2,-stride*.25,lift],[.3,-stride*1.1,lift*.35],[.5,-stride*1.35,0],[.6,-stride*.55,lift*.2],[.7,stride*.25,lift],[.8,stride*1.1,lift*.35],[1,stride*1.35,0]];
+ const runRight=runLeft.map(([t,x,y])=>[(t+.5)%1,-x,y]).sort((a,b)=>a[0]-b[0]);
+ legKeys('run',left,runLeft);legKeys('run',right,runRight);
+ if(root)tracks('run',root,'y',[[0,0],[.1,bounce*1.4],[.2,bounce*.2],[.3,bounce*1.6],[.5,0],[.6,bounce*1.4],[.7,bounce*.2],[.8,bounce*1.6],[1,0]].map(([t,v])=>key(t,y0(root)+v)));
+ for(const a of arms){const sign=a.side==='left'?1:-1;tracks('run',a.upper,'rotation',[key(0,base(a.upper)-sign*25),key(.25,base(a.upper)+sign*25),key(.5,base(a.upper)-sign*25),key(.75,base(a.upper)+sign*25),key(1,base(a.upper)-sign*25)]);if(a.fore)tracks('run',a.fore,'rotation',[key(0,base(a.fore)+sign*9),key(.25,base(a.fore)-sign*9),key(.5,base(a.fore)+sign*9),key(.75,base(a.fore)-sign*9),key(1,base(a.fore)+sign*9)]);}
+ if(torso)tracks('run',torso,'rotation',[key(0,base(torso)-4),key(.5,base(torso)+4),key(1,base(torso)-4)]);
+ // Sit/stand: lower the pelvis, fold the legs and bring the arms forward.
+ make('sit');
+ const sitDrop=Math.max(45,Math.min(130,h*.085));
+ if(root)tracks('sit',root,'y',[key(0,y0(root)),key(.25,y0(root)+sitDrop*.55),key(.65,y0(root)+sitDrop),key(2,y0(root)+sitDrop)]);
+ if(torso)tracks('sit',torso,'rotation',[key(0,base(torso)),key(.35,base(torso)-5),key(2,base(torso)-5)]);
+ if(head)tracks('sit',head,'rotation',[key(0,base(head)),key(.45,base(head)+2),key(2,base(head)+2)]);
+ for(const leg of legs){if(leg.mode==='ik'){const side=leg.side==='left'?-1:1;tracks('sit',leg.target,'x',[key(0,leg.px),key(.4,leg.px+side*inward*.45),key(2,leg.px+side*inward*.45)]);tracks('sit',leg.target,'y',[key(0,leg.py),key(.4,leg.py+jumpTuck*.32),key(2,leg.py+jumpTuck*.32)]);}else{const sign=leg.side==='left'?1:-1;if(leg.thigh)tracks('sit',leg.thigh,'rotation',[key(0,base(leg.thigh)),key(.45,base(leg.thigh)-sign*48),key(2,base(leg.thigh)-sign*48)]);if(leg.shin)tracks('sit',leg.shin,'rotation',[key(0,base(leg.shin)),key(.45,base(leg.shin)+sign*68),key(2,base(leg.shin)+sign*68)]);}}
+ for(const a of arms){const sign=a.side==='left'?1:-1;tracks('sit',a.upper,'rotation',[key(0,base(a.upper)),key(.45,base(a.upper)-sign*18),key(2,base(a.upper)-sign*18)]);}
+ make('stand');
+ if(root)tracks('stand',root,'y',[key(0,y0(root)),key(.35,y0(root)),key(1,y0(root))]);
+ if(torso)tracks('stand',torso,'rotation',[key(0,base(torso)),key(1,base(torso))]);
+ if(head)tracks('stand',head,'rotation',[key(0,base(head)),key(1,base(head))]);
+ return {clips:['idle','stand','walk','run','sit','jump'],ikTargets:legs.filter(l=>l.mode==='ik').length,fkLegs:legs.filter(l=>l.mode==='fk').length,animatedArms:arms.length};
 }
 async function buildRig(){
  if(!selectedParts.length||!core)return;const btn=$('rigBtn');btn.disabled=true;btn.textContent='در حال ساخت اسکلت…';status('در حال ساخت سند OpenBone و اجرای AutoRig رسمی…');setSteps(2,[1]);
@@ -551,9 +574,12 @@ $('downloadBtn').addEventListener('click',()=>{
  if(!generatedDoc)return;const json=core.serialize(generatedDoc,true);const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='nava-character-rig.obone';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);setSteps(4,[1,2,3,4]);status('فایل پروژه .obone آماده شد. آن را در OpenBone Editor باز کن تا مفاصل را بررسی و انیمیشن بسازی.');
 });
 $('walkerSpeed').addEventListener('input',e=>{if(!player?.setInput||!player.stateMachine)return;const value=Math.max(0,Math.min(1,Number(e.target.value)||0));player.setInput('speed',value);walking=value>0;$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';$('walkerSpeedValue').textContent=Math.round(value*100).toLocaleString('fa-IR')+'٪';status(value===0?'نمونه در حالت ایستاده است.':'شدت حرکت روی '+Math.round(value*100)+'٪ تنظیم شد.');});
-$('walkBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=!walking;const value=walking?1:0;player.setInput('speed',value);$('walkerSpeed').value=value;$('walkerSpeedValue').textContent=walking?'۱۰۰٪':'۰٪';$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';status(walking?'راه‌رفتن با شدت کامل فعال شد.':'نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=!walking;player.playAnimation(walking?'walk':'idle',true);$('walkBtn').textContent=walking?'توقف راه‌رفتن':'شروع راه‌رفتن';status(walking?'حرکت راه‌رفتن فعال شد.':'حرکت راه‌رفتن متوقف شد.')}});
-$('jumpBtn').addEventListener('click',()=>{if(!player)return;if(player.fire&&player.stateMachine){player.fire('jump');status('رویداد jump به state machine نمونه ارسال شد.');return}if(generatedAnimationsReady){player.playAnimation('jump',false);status('حرکت پرش اجرا شد.')}});
-$('idleBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=false;player.setInput('speed',0);$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=false;player.playAnimation('idle',true);$('walkBtn').textContent='شروع راه‌رفتن';status('شخصیت به حالت ایستاده برگشت.')}});
+$('walkBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=!walking;const value=walking?1:0;player.setInput('speed',value);$('walkerSpeed').value=value;$('walkerSpeedValue').textContent=walking?'۱۰۰٪':'۰٪';$('walkBtn').textContent=walking?'توقف راه‌رفتن نمونه':'شروع راه‌رفتن نمونه';status(walking?'راه‌رفتن با شدت کامل فعال شد.':'نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=!walking;player.playAnimation(walking?'walk':'stand',true);$('walkBtn').textContent=walking?'توقف راه‌رفتن':'شروع راه‌رفتن';status(walking?'حرکت راه‌رفتن فعال شد.':'حرکت راه‌رفتن متوقف شد.')}});
+$('jumpBtn').addEventListener('click',()=>{if(!player)return;if(player.fire&&player.stateMachine){player.fire('jump');status('رویداد jump به state machine نمونه ارسال شد.');return}if(generatedAnimationsReady){walking=false;player.playAnimation('jump',false);status('حرکت پرش اجرا شد.')}});
+$('idleBtn').addEventListener('click',()=>{if(!player)return;if(player.setInput&&player.stateMachine){walking=false;player.setInput('speed',0);$('walkerSpeed').value=0;$('walkerSpeedValue').textContent='۰٪';$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('نمونه به حالت ایستاده برگشت.');return}if(generatedAnimationsReady){walking=false;player.playAnimation('stand',true);$('walkBtn').textContent='شروع راه‌رفتن';status('شخصیت به حالت ایستاده برگشت.')}});
+$('runBtn').addEventListener('click',()=>{if(!player||!generatedAnimationsReady)return;walking=false;player.playAnimation('run',true);$('walkBtn').textContent='شروع راه‌رفتن';status('حرکت دویدن فعال شد.');});
+$('sitBtn').addEventListener('click',()=>{if(!player||!generatedAnimationsReady)return;walking=false;player.playAnimation('sit',false);$('walkBtn').textContent='شروع راه‌رفتن';status('حرکت نشستن اجرا شد.');});
+$('standBtn').addEventListener('click',()=>{if(!player||!generatedAnimationsReady)return;walking=false;player.playAnimation('stand',false);$('walkBtn').textContent='شروع راه‌رفتن';status('حرکت بلند شدن و ایستادن اجرا شد.');});
 $('faceLeftBtn').addEventListener('click',()=>applyWalkerFacing('left'));
 $('faceRightBtn').addEventListener('click',()=>applyWalkerFacing('right'));
 $('reloadBtn').addEventListener('click',loadSample);
