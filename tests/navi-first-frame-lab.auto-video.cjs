@@ -355,7 +355,7 @@ test('NAVI targets the exact lesson scene whose caption needs a second sentence'
  const corrected=durations.map((_,i)=>row(i,i===6?'چرخش آزاد چرخ و عملکرد ترمز را بررسی کنید. در پایان، از محکم بودن بست‌ها و ایمنی دوچرخه مطمئن شوید.':'این اقدام را با دقت انجام دهید. دلیل آن اهمیت ایمنی و نتیجه درست است.')).join('\\n');
  const requests=[],replies=[initial,corrected,JSON.stringify({complete:true,requiredSteps:['گام‌های اصلی'],coveredSteps:['گام‌های اصلی'],missingSteps:[]})];
  const api=new Function('fetch','API',code+';return {requestDirectTimeline};')(async(url,args)=>{const request=JSON.parse(args.body);requests.push(request);return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
- const result=await api.requestDirectTimeline('آموزش مرحله به مرحله تعویض لاستیک دوچرخه',{requestedSeconds:20,includeText:true,includeSound:true},'session');
+ const brief='آموزش مرحله به مرحله تعویض لاستیک دوچرخه';const result=await api.requestDirectTimeline(brief,{requestedSeconds:20,includeText:true,includeSound:true,brief},'session');
  assert.equal(result.shots.length,7);
  assert.match(requests[1].message,/فقط ستون پنجم/);
  assert.match(requests[1].message,/مرحله‌ای را اصلاح کن که شماره‌اش در خطای بالا آمده/);
