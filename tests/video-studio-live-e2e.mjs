@@ -278,6 +278,7 @@ try {
   await page.locator("#navaVideoAskNavi").click();
   const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback-20s", true, 20);
   assert.equal(noPhotoResult.contentMode, "mixed", "No-photo fallback must combine NAVI-generated Canvas visuals with its planned captions.");
+  assert.ok(noPhotoResult.sceneCount >= 3 && noPhotoResult.sceneLayerCounts.length === noPhotoResult.sceneCount && noPhotoResult.sceneLayerCounts.every(count => count >= 2), "The bicycle tutorial must preserve separate practical-instruction and explanation layers in every scene.");
   assert.equal(noPhotoResult.audioTrack, true, "NAVI-selected graphic-scene sound effects must be exported even without background music.");
   const graphicEvidence = await page.evaluate(() => Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => ({
     generatedByNavi: card.querySelector("[data-story-image-gallery]")?.dataset.generatedByNavi || "false",
