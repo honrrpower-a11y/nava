@@ -83,6 +83,10 @@ jobs:
           echo "$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64" >> "$GITHUB_PATH"
           test -x node_modules/ffmpeg-static/ffmpeg
           test -x node_modules/@ffprobe-installer/linux-x64/ffprobe
+          sudo ln -sf "$GITHUB_WORKSPACE/node_modules/ffmpeg-static/ffmpeg" /usr/local/bin/ffmpeg
+          sudo ln -sf "$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64/ffprobe" /usr/local/bin/ffprobe
+          command -v ffmpeg
+          command -v ffprobe
           npx playwright install chromium
       - name: Verify the currently deployed main-branch video assets for push runs only
         if: github.event_name == 'push'
@@ -125,6 +129,8 @@ jobs:
           npm install --no-save --package-lock=false playwright ffmpeg-static @ffprobe-installer/linux-x64
           test -x node_modules/ffmpeg-static/ffmpeg
           test -x node_modules/@ffprobe-installer/linux-x64/ffprobe
+          sudo ln -sf "$GITHUB_WORKSPACE/node_modules/ffmpeg-static/ffmpeg" /usr/local/bin/ffmpeg
+          sudo ln -sf "$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64/ffprobe" /usr/local/bin/ffprobe
           echo "$GITHUB_WORKSPACE/node_modules/ffmpeg-static" >> "$GITHUB_PATH"
           echo "$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64" >> "$GITHUB_PATH"
           node_modules/ffmpeg-static/ffmpeg -version | head -n 1
