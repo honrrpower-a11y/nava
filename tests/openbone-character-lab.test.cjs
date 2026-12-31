@@ -77,11 +77,14 @@ test('jump lifts the whole rig through its root bone',()=>{
 });
 test('official Walker sample exposes continuous blend control without changing its rig or jump',()=>{
  assert.ok(html.includes('id="walkerSpeed" type="range" min="0" max="1" step="0.05"'),'Walker needs a continuous 0–1 blend control');
- assert.ok(html.includes("player.setInput('speed',value)"),'slider must drive the official numeric blend-tree input');
+ assert.ok(html.includes("player.setInput('speedTarget',value)"),'slider must drive the smoothed target for the official numeric blend-tree input');
  assert.ok(html.includes("player.setInput('walk',value>0)"),'walk boolean must remain in sync with the slider');
- assert.ok(html.includes("script.name==='ease-speed'"),'the sample-only easing script must be isolated so it cannot overwrite the slider');
+ assert.ok(html.includes("script.name==='ease-speed'"),'the sample easing script must be replaced to avoid competing writes');
+ assert.ok(html.includes("name:'speedTarget',type:'number',default:0"),'the Walker needs an independent target speed input');
+ assert.ok(html.includes("name:'nava-smooth-speed'"),'the Walker needs a dedicated smooth speed controller');
+ assert.ok(html.includes('1 - Math.exp(-Math.max(0, dt) * 9)'),'speed transitions must be frame-rate independent and eased');
  assert.ok(html.includes("player.fire('jump')"),'the official jump trigger must remain unchanged');
- assert.ok(html.includes("player.setInput('speed',0)"),'idle control must reset the blend input');
+ assert.ok(html.includes("player.setInput('speedTarget',0)"),'idle control must smoothly reset the blend target');
 });
 test('generated rig validates before playback and keeps walk/jump controls',()=>{
  assert.ok(html.includes("player.playAnimation('idle',true)"));
@@ -107,7 +110,7 @@ test('official Walker can face left or right without mirroring its environment a
  assert.ok(html.includes("['x','rotation'].includes(timeline.property)"),'left-facing shoe animation must mirror horizontal travel and foot rotation');
  assert.ok(html.includes('key.value=-Number(key.value||0)'), 'left-facing foot keyframes must reverse their horizontal direction and rotation');
  assert.ok(html.includes('walkerDoc.skeleton.ik.find(x=>x.id===constraint.id)?.bendPositive'), 'right-facing IK bend direction must restore the official sample baseline');
- assert.ok(html.includes("player.stateMachine.getInput?.('speed')"),'facing changes must preserve the current blend speed');
+ assert.ok(html.includes("player.stateMachine.getInput?.('speedTarget')"),'facing changes must preserve the current target blend speed');
  assert.ok(html.includes("player.setInput('walk',wasWalking)"),'facing changes must preserve the walk state');
  assert.ok(html.includes("walkerDoc=doc"),'the official source document must remain the immutable basis for both directions');
 });
