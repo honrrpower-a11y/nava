@@ -3246,6 +3246,8 @@ async function requestGroqModel({
   systemInstruction,
   contents,
   videoPlan = false,
+  directVideoTimeline = false,
+  videoCanvasInventory = false,
   canvasCode = false,
   graphicDesignPlan = false,
   storyPlan = false,
@@ -3255,7 +3257,7 @@ async function requestGroqModel({
   fetchImpl = fetch
 }) {
   const controller = new AbortController();
-  const timeoutMs = videoPlan || canvasCode || graphicDesignPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
+  const timeoutMs = directVideoTimeline || videoCanvasInventory ? 30000 : canvasCode ? 45000 : videoPlan || graphicDesignPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
@@ -3451,10 +3453,22 @@ export async function requestGemini({
     if (imageCount > NAVI_GROQ_MAX_IMAGES) {
       throw groqVisionError("VISION_IMAGE_LIMIT", "Groq vision supports at most three images per request.");
     }
-    const result = await requestGroqModel({
+    const call = () => requestGroqModel({
       ...requestOptions, apiKey: groqApiKey, model: selectedGroqModel
     });
-    return { ...result, provider: { name: "groq", model: selectedGroqModel } };
+    try {
+      const result = await call();
+      return { ...result, provider: { name: "groq", model: selectedGroqModel } };
+    } catch (firstError) {
+      // One bounded retry covers transient empty completions and gateway
+      // failures from Groq without allowing a stalled provider to loop.
+      const transient = firstError?.retryable === true ||
+        [408, 425, 429, 500, 502, 503, 504].includes(Number(firstError?.httpStatus));
+      if (!transient) throw firstError;
+      await new Promise(resolve => setTimeout(resolve, 650));
+      const result = await call();
+      return { ...result, provider: { name: "groq", model: selectedGroqModel } };
+    }
   };
   const useOllama = async () => {
     const result = await requestOllamaModel({
@@ -3548,7 +3562,7 @@ export async function requestGemini({
           model: fallbackModel,
           apiKey,
           ...requestOptions,
-          maxAttempts: NAVI_GEMINI_MAX_ATTEMPTS
+          maxAttempts: directVideoTimeline || videoCanvasInventory || canvasCode ? 1 : NAVI_GEMINI_MAX_ATTEMPTS
         });
         console.info("[NAVI] Gemini fallback model succeeded", {
           primaryModel: GEMINI_MODEL,
