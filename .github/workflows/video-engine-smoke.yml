@@ -1,3 +1,4 @@
+# [run-live-navi-e2e] trigger authenticated live-site video generation proof after cache and narration fixes
 name: Video Engine Smoke
 # [run-live-navi-e2e] Recheck all no-photo lesson scenarios, including solar-system and plant-growth coverage.
 # [run-live-navi-e2e] Verify the deployed NAVI video generator end-to-end.
