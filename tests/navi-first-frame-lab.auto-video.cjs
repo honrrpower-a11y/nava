@@ -286,7 +286,7 @@ test('autonomous timing: 52-second lesson stays 52 seconds with independently ch
  assert.throws(()=>normalizeDirectTimeline('ویدئو ۲۰ ثانیه',{shots:planned,sound:'none'},0),/مطابقت/);
 });
 test('NAVI can decide a long action and text display or an intentional still scene',async()=>{
- const planned=[{...shots[0],seconds:1.5,motionSeconds:1.5},{...shots[1],seconds:15,motionSeconds:8.5,caption:'این نوشته عمداً طولانی است تا زمان‌بندی متن را خود NAVI انتخاب کند.'},{...shots[2],seconds:9,motionSeconds:0}];
+ const planned=[{...shots[0],seconds:1.5,motionSeconds:1.5,caption:'روغن را به‌آرامی گرم کنید. گرمای مناسب از سوختن زودهنگام جلوگیری می‌کند.'},{...shots[1],seconds:15,motionSeconds:8.5,caption:'این نوشته عمداً طولانی است تا زمان‌بندی متن را خود NAVI انتخاب کند. جمله دوم برای آزمون خوانایی و حفظ توضیح مستقل اضافه شده است.'},{...shots[2],seconds:9,motionSeconds:0,caption:'نیمرو را از ماهیتابه خارج کنید. آماده بودن آن را از بسته شدن سفیده و پخت مناسب زرده بررسی کنید.'}];
  const studio=createStudio({timeline:async()=>({shots:planned,sound:'none'})});await studio.run();
  assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,25.5);
  assert.equal(studio.motions.length,2);assert.equal(studio.motions[1].options.seconds,8.5);
@@ -298,6 +298,14 @@ test('NAVI can decide a long action and text display or an intentional still sce
  assert.equal(directRequestedDuration('آموزش پخت با زمان انتظار در ۵ دقیقه'),null);
  assert.equal(directRequestedDuration('ویدئوی ۴۵ ثانیه‌ای درباره پخت تخم‌مرغ'),45);
  assert.equal(normalizeDirectTimeline('آموزش پخت، تخم مرغ را به مدت ۵ دقیقه بپزید',{shots:planned,sound:'none'},0).seconds,25.5);
+});
+test('scientific and practical lesson captions reject one-sentence scenes and accept two-sentence explanations',()=>{
+ const {normalizeDirectTimeline}=new Function(durationHelper+';return {normalizeDirectTimeline}')();
+ const scientific='یک ویدئوی علمی درباره منظومه شمسی بساز';
+ const oneSentence={...shots[0],caption:'عطارد نزدیک‌ترین سیاره به خورشید است.'};
+ assert.throws(()=>normalizeDirectTimeline(scientific,{shots:[oneSentence],sound:'none'},0),/نوشته مرحله.*دو جمله/);
+ const twoSentences={...oneSentence,caption:'عطارد نزدیک‌ترین سیاره به خورشید است. سطح آن پر از دهانه‌های برخوردی است و به دلیل فاصله کم، گردش مداری کوتاهی دارد.'};
+ assert.equal(normalizeDirectTimeline(scientific,{shots:[twoSentences],sound:'none'},0).shots[0].caption,twoSentences.caption);
 });
 test('educational captions keep explanatory detail instead of title-only copy',()=>{
  const {normalizeDirectTimeline}=new Function(durationHelper+';return {normalizeDirectTimeline}')();
