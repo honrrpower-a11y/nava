@@ -487,6 +487,7 @@ jobs:
             test -x node_modules/@ffprobe-installer/linux-x64/ffprobe
             echo "$GITHUB_WORKSPACE/node_modules/ffmpeg-static" >> "$GITHUB_PATH"
             echo "$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64" >> "$GITHUB_PATH"
+            export PATH="$GITHUB_WORKSPACE/node_modules/ffmpeg-static:$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64:$PATH"
           fi
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
