@@ -86,7 +86,7 @@ test('Walker gait is driven directly without fetching the QuickJS WASM sandbox',
 });
 
 test('generated rig validates before playback and keeps walk/jump controls',()=>{
- assert.ok(html.includes("player.playAnimation('idle',true)"));
+ assert.ok(html.includes("player.playAnimation('stand',true)"));
  assert.ok(html.includes("player.playAnimation(walking?'walk':'idle',true)"));
  assert.ok(html.includes("player.playAnimation('jump',false)"));
  assert.ok(html.includes('core.validate(store.doc)'));
