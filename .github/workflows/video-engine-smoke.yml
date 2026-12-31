@@ -116,7 +116,7 @@ jobs:
       - name: Install lightweight FFmpeg and FFprobe binaries for live MP4 verification
         timeout-minutes: 4
         run: |
-          npm install --no-save --package-lock=false ffmpeg-static @ffprobe-installer/linux-x64
+          npm install --no-save --package-lock=false playwright ffmpeg-static @ffprobe-installer/linux-x64
           test -x node_modules/ffmpeg-static/ffmpeg
           test -x node_modules/@ffprobe-installer/linux-x64/ffprobe
           echo "$GITHUB_WORKSPACE/node_modules/ffmpeg-static" >> "$GITHUB_PATH"
@@ -495,7 +495,7 @@ jobs:
       - name: Install Playwright for production video renderer E2E
         run: |
           npm init -y
-          npm install --no-save playwright
+          npm install --no-save --package-lock=false playwright ffmpeg-static @ffprobe-installer/linux-x64
           npx playwright install --with-deps chromium
 
       - name: Render and verify a real text-led video in the production studio
