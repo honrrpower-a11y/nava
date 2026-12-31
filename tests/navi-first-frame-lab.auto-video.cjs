@@ -308,6 +308,7 @@ test('educational captions keep explanatory detail instead of title-only copy',(
 });
 
 // Live production coverage: NAVI must repair its own exact duration without host-side rescaling.
+// [run-live-navi-e2e] Verify the latest duration fitting change on the deployed site.
 // [run-live-navi-e2e] Exercise the guarded fallback only after NAVI's repair attempt fails.
 test('scientific and conceptual lessons receive the same completeness audit and an explicit closing summary',()=>{
  const source=lab.slice(lab.indexOf('function isDirectTutorialBrief('),lab.indexOf('async function auditDirectTimelineCoverage('));
