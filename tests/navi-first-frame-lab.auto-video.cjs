@@ -333,7 +333,7 @@ test('Canvas preflight accepts a local ctx alias used by NAVI motion output',()=
  const {validateDirectCanvasCode}=new Function('MAX_CODE_LENGTH',code+';return {validateDirectCanvasCode};')(28000);
  const source='const cx = ctx;\\ncx.clearRect(0,0,1000,1000);\\ncx.beginPath();\\ncx.arc(100,100,20,0,Math.PI*2);\\ncx.stroke();';
  assert.equal(validateDirectCanvasCode(source),source);
- assert.throws(()=>validateDirectCanvasCode('const cx = window; cx.alert(1);'),/محدودیت/);
+ assert.throws(()=>validateDirectCanvasCode('const cx = window; cx.alert(1);'),/JavaScript Canvas/);
 });
 
 test('motion validator accepts gradual per-sample movement but still requires visible cumulative motion',()=>{
