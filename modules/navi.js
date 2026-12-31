@@ -2911,17 +2911,17 @@ async function requestGeminiModel({
   seoStrategy = false,
   compositionNavi = false,
   ordinaryChat = false,
-  maxAttempts = directVideoTimeline ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
+  maxAttempts = directVideoTimeline || canvasCode ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
   fetchImpl = fetch
 }) {
   let lastError = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
-    const timeoutMs = directVideoTimeline ? 35000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
+    const timeoutMs = directVideoTimeline ? 35000 : canvasCode ? 45000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
-      (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
+      graphicDesignPlan ? Math.max(timeoutMs, 90000) : timeoutMs
     );
 
     try {
@@ -3087,10 +3087,10 @@ async function requestOpenRouterModel({
   fetchImpl = fetch
 }) {
   const controller = new AbortController();
-  const timeoutMs = directVideoTimeline ? 30000 : videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
+  const timeoutMs = directVideoTimeline || canvasCode ? 30000 : videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(
     () => controller.abort(),
-    graphicTest ? 100000 : (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
+    graphicTest ? 100000 : graphicDesignPlan ? Math.max(timeoutMs, 90000) : timeoutMs
   );
   try {
     const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
@@ -3557,7 +3557,7 @@ export async function requestGemini({
         // A timed-out lesson request must not spend the remaining Worker request
         // budget retrying several slow Gemini models in sequence. Move directly
         // to the configured independent provider fallback instead.
-        if (directVideoTimeline && (fallbackError.name === "AbortError" || fallbackError instanceof TypeError)) break;
+        if ((directVideoTimeline || canvasCode) && (fallbackError.name === "AbortError" || fallbackError instanceof TypeError)) break;
         if (Number(fallbackError.httpStatus) === 404) {
           console.warn("[NAVI] Gemini fallback model is unavailable; continuing fallback chain", {
             fallbackModel, httpStatus: 404
