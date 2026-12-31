@@ -547,13 +547,13 @@ async function requestCanvasCodeWithRetry(payload,auth,label){
    if(response.status===401||response.status===403)throw Error("نشست ورود NAVA معتبر نیست؛ دوباره وارد نوا شو.");
    if(!response.ok||!data?.success){
     const message=typeof data?.error==="string"?data.error.slice(0,400):"NAVI نتوانست "+label+" را تولید کند.";
-    if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|temporarily unavailable|upstream)/i.test(message)){lastError=Error(message);await new Promise(resolve=>setTimeout(resolve,900));continue;}
+    if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|temporarily unavailable|upstream|Groq|Ollama|OpenRouter|پاسخ معتبر نداد|پاسخ معتبر نبود|مدل جایگزین)/i.test(message)){lastError=Error(message);await new Promise(resolve=>setTimeout(resolve,900));continue;}
     throw Error(message);
    }
    return validateDirectCanvasCode(data.reply);
   }catch(error){
    lastError=error;
-   if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|network|failed to fetch|AbortError|TimeoutError)/i.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,900));continue;}
+   if(attempt===0&&/(?:signal timed out|timed? ?out|timeout|network|failed to fetch|AbortError|TimeoutError|Groq|Ollama|OpenRouter|پاسخ معتبر نداد|پاسخ معتبر نبود|مدل جایگزین)/i.test(String(error?.message||error))){await new Promise(resolve=>setTimeout(resolve,900));continue;}
    throw error;
   }
  }
