@@ -194,8 +194,18 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
     await page.waitForFunction(() => {
       const link = document.querySelector("#navaVideoDownload");
       const result = document.querySelector("#navaVideoResult");
-      return Boolean(link && !link.hidden && link.href && result && !result.hidden);
+      const ready = Boolean(link && !link.hidden && link.href && result && !result.hidden);
+      const navi = document.querySelector("#navaVideoNaviResult")?.textContent || "";
+      const failed = /(?:ساخت ویدئوی کامل NAVI ناموفق|اصلاح خودکار زمان‌بندی NAVI ناموفق|طرح آموزشی ناقص|روایت ویدئو ناموفق|خطای تولید ویدئو)/.test(navi);
+      return ready || failed;
     }, null, { timeout: 600000, polling: 1000 });
+    const terminal = await page.evaluate(() => {
+      const link = document.querySelector("#navaVideoDownload");
+      const result = document.querySelector("#navaVideoResult");
+      const navi = document.querySelector("#navaVideoNaviResult")?.textContent || "";
+      return { ready: Boolean(link && !link.hidden && link.href && result && !result.hidden), navi };
+    });
+    if (!terminal.ready) throw new Error(label + " generation stopped with a NAVI validation failure: " + terminal.navi);
   } catch (error) {
     const diagnostic = await page.evaluate((responses) => ({
       navi: document.querySelector("#navaVideoNaviResult")?.textContent || "",
@@ -433,7 +443,7 @@ try {
   }
 
   console.log(process.env.NAVA_E2E_ONLY_FIRST_SCENARIO === "1"
-    ? "PASS: focused live no-photo graphic-fallback scenario; MP4 duration, two-sentence instructional captions, repaired missing explanations and duplicated transition fields, final outcome, required topic coverage, sound effects, art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, diverseNoPhotoResults, apiResponses })
+    ? "PASS: focused live no-photo graphic-fallback scenario; MP4 duration, two-sentence instructional captions, repaired missing explanations, duplicated transition fields and final outcomes, required topic coverage, sound effects, art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, diverseNoPhotoResults, apiResponses })
     : "PASS: live NAVA generated a no-photo graphic-fallback video, uploaded-image video, user-music video, multi-photo video, mixed video, and an exact 20-second video; MP4 duration, complete instructional captions, required topic coverage, final outcomes, audio policy, scene art direction and browser errors were verified. " + JSON.stringify({ noPhotoResult, graphicEvidence, imageResult, onePhotoMusicResult, multiPhotoMusicResult, mixedResult, noMediaResult, apiResponses }));
 } finally {
   await context.close();
