@@ -366,8 +366,8 @@ async function auditDirectTimelineCoverage(brief,shots,auth){
   shots.every(shot=>{
    const description=String(shot.description||"").trim();
    const caption=String(shot.caption||"").trim();
-   const sentences=caption.split(/(?:[.!؟]+|؛\\s*)/).map(value=>value.trim()).filter(value=>value.length>=10);
-   return description.length>=35&&caption.split(/\\s+/).filter(Boolean).length>=10&&sentences.length>=2;
+   const sentences=caption.split(/(?:[.!؟]+|؛\s*)/).map(value=>value.trim()).filter(value=>value.length>=10);
+   return description.length>=35&&caption.split(/\s+/).filter(Boolean).length>=10&&sentences.length>=2;
   })&&/(?:در پایان|در نهایت|جمع[‌-]?بندی|نتیجه|رابطه|چرخه|آماده|بررسی|تکمیل|نکته اصلی)/.test(finalCaption);
  const message=[
   "NAVI — INDEPENDENT LESSON COMPLETENESS AUDIT. این یک ممیزی مستقل است، نه تولید روایت جدید.",
