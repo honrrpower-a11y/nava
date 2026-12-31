@@ -307,6 +307,7 @@ test('educational captions keep explanatory detail instead of title-only copy',(
  assert.ok(video.includes('shot.caption.length>420'));
 });
 
+// Live production coverage: NAVI must repair its own exact duration without host-side rescaling.
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
