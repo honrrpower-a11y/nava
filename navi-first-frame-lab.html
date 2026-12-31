@@ -273,6 +273,10 @@ function validateDirectTimeline(raw,options={}){
   // before the visual description (duration|motion|mode|mode|description|caption|sound).
   // Remove only that duplicate field; never merge it into the description.
   if(parts.length===7&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim()))parts.splice(3,1);
+  else if(parts.length===6&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim())&&String(parts[4]||'').includes('|')){
+   const combined=String(parts[4]),separator=combined.indexOf('|');
+   parts.splice(3,2,combined.slice(0,separator).trim(),combined.slice(separator+1).trim());
+  }
   if(parts.length>=5&&parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
   const indexHeader=/^(?:ردیف|شماره|مرحله|صحنه|step|scene|no\.?|#)$/i.test(parts[0]||'');
   const durationHeader=/^(?:مدت(?: نمایش| صحنه)?|زمان(?: نمایش| صحنه)?|duration|scene(?: duration)?)$/i.test(parts[1]||'');
