@@ -475,22 +475,21 @@ jobs:
           NODE
 
       - name: Ensure FFmpeg is available
-        timeout-minutes: 20
-        env:
-          DEBIAN_FRONTEND: noninteractive
+        timeout-minutes: 4
         shell: bash
         run: |
           set -euo pipefail
           if command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; then
             echo "Runner already provides FFmpeg and FFprobe."
           else
-            sudo timeout 300s apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=60 update -qq
-            sudo timeout 900s apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=60 install -y --no-install-recommends ffmpeg
+            npm install --no-save --package-lock=false ffmpeg-static @ffprobe-installer/linux-x64
+            test -x node_modules/ffmpeg-static/ffmpeg
+            test -x node_modules/@ffprobe-installer/linux-x64/ffprobe
+            echo "$GITHUB_WORKSPACE/node_modules/ffmpeg-static" >> "$GITHUB_PATH"
+            echo "$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64" >> "$GITHUB_PATH"
           fi
-          command -v ffmpeg
-          command -v ffprobe
-          ffmpeg -version
-          ffprobe -version
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
 
       - name: Install Playwright for production video renderer E2E
         run: |
