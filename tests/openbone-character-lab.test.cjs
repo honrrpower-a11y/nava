@@ -132,15 +132,17 @@ test('generated rigs include run, sit and stand motion clips with UI controls',(
 test('official Walker receives real run, sit and stand animation clips before preview',()=>{
  assert.ok(html.includes('function addWalkerExtraClips(source)'),'official Walker must get extra clips');
  assert.ok(html.includes("const doc=addWalkerExtraClips(await res.json());"),'extra clips must be added to the default sample');
- for(const clip of ['run','sit','stand'])assert.ok(html.includes("createAnimation',{name,duration:name==='run'?0.72:name==='sit'?1.1:0.85}")&&html.includes("player.playAnimation('"+clip+"'"),clip+' must be generated and callable');
+ for(const clip of ['run','sit','stand'])assert.ok(html.includes("createAnimation',{name,duration:name==='run'?0.56:name==='sit'?1.1:0.85}")&&html.includes("player.playAnimation('"+clip+"'"),clip+' must be generated and callable');
  assert.ok(html.includes("if(generatedAnimationsReady||stateMachine)"),'default Walker and generated rigs must both enable the new motion controls');
  assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('run',true);"),'run must not be gated behind custom PNG rig creation');
  const runStart=html.indexOf("function addWalkerExtraClips(source){");
  const runEnd=html.indexOf("async function loadSample(){",runStart);
  const runCode=html.slice(runStart,runEnd);
- assert.ok(runCode.includes("pair(backThigh,38,1);pair(frontThigh,38,-1);"),'Walker run must swing the two thighs in opposite phases');
- assert.ok(runCode.includes("pair(backShin,24,1);pair(frontShin,24,-1);"),'Walker run must alternate both shin chains');
+ assert.ok(runCode.includes("gait(backThigh,62,1);gait(frontThigh,62,-1);"),'Walker run must use a wide alternating thigh stride');
+ assert.ok(runCode.includes("gait(backShin,42,1);gait(frontShin,42,-1);"),'Walker run must drive both shins with a wide alternating bend');
  assert.ok(runCode.includes("footRun(backFoot,1);footRun(frontFoot,-1);"),'both root-level shoes must travel and lift in alternating phases');
+ assert.ok(runCode.includes("gait(backArm,34,-1);gait(frontArm,34,1);"),'arms must move opposite to the same-side legs for natural coordination');
+ assert.ok(runCode.includes("const swing=phase>0?[[0,0,0,0],[.14,22,0,10],[.28,0,0,20],[.42,-22,0,10],[.56,0,0,0]]"),'feet must have a wider, faster swing and visible lift');
 
  assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('sit',false);"),'sit must not be gated behind custom PNG rig creation');
  assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('stand',false);"),'stand must not be gated behind custom PNG rig creation');
