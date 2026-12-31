@@ -1872,7 +1872,7 @@
       canvasLabFrame.addEventListener("error",failed);
       timer=setTimeout(failed,15000);
       canvasLabFrame.loading="eager";
-      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-coverage-audit-23";
+      if(!canvasLabFrame.getAttribute("src"))canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-coverage-audit-24";
       ready();
     });
   }
