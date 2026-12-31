@@ -1855,7 +1855,7 @@
   };
   const canvasLabDetails=$("navaVideoCanvasLab"),canvasLabFrame=$("navaVideoCanvasLabFrame");
   canvasLabDetails?.addEventListener("toggle",()=>{
-    if(canvasLabDetails.open&&canvasLabFrame&&!canvasLabFrame.src)canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-coverage-audit-23";
+    if(canvasLabDetails.open&&canvasLabFrame&&!canvasLabFrame.src)canvasLabFrame.src=canvasLabFrame.dataset.src||"navi-first-frame-lab.html?embed=video&v=20261231-lesson-coverage-audit-24";
   });
   // The main NAVI button invokes the already isolated Canvas renderer while the
   // optional lab stays closed. Do not navigate or require the transfer button.
