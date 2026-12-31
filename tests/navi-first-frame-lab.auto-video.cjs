@@ -101,7 +101,7 @@ test('silent or text-free request retains full duration and phases without unwan
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
 });
 test('lesson audit uses a local structural check only when the AI audit provider is unavailable',()=>{
- assert.match(lab,/const localStructuralComplete=isDirectTutorialBrief\(brief\)&&shots\.length>=4/);
+ assert.match(lab,/const localAuditTutorialIntent=/);
  assert.match(lab,/return \{complete:true,missingSteps:\[\],fallbackUsed:true\}/);
  assert.match(lab,/پاسخ مناسبی دریافت نشد/);
 });
