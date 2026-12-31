@@ -309,6 +309,16 @@ test('educational captions keep explanatory detail instead of title-only copy',(
 
 // Live production coverage: NAVI must repair its own exact duration without host-side rescaling.
 // [run-live-navi-e2e] Exercise the guarded fallback only after NAVI's repair attempt fails.
+test('scientific and conceptual lessons receive the same completeness audit and an explicit closing summary',()=>{
+ const source=lab.slice(lab.indexOf('function isDirectTutorialBrief('),lab.indexOf('async function auditDirectTimelineCoverage('));
+ const {isDirectTutorialBrief}=new Function(source+';return {isDirectTutorialBrief};')();
+ assert.equal(isDirectTutorialBrief('یک ویدئوی علمی درباره منظومه شمسی بساز'),true);
+ assert.equal(isDirectTutorialBrief('یک ویدئوی آموزشی درباره رشد گیاه از دانه بساز'),true);
+ assert.equal(isDirectTutorialBrief('یک ویدئوی آموزشی درباره پخت نان بساز'),true);
+ assert.match(lab,/برای موضوعات علمی و مفهومی، صحنه پایانی باید جمع‌بندی روشن/);
+ assert.match(lab,/قانون پایان‌بندی برای همهٔ موضوعات/);
+});
+
 test('NAVI repairs its own explicitly requested duration rather than host rescaling',async()=>{
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const requests=[],raw=(scene,motion)=>scene+' | '+motion+' | برش | '+shots[0].description+' | '+shots[0].caption;
