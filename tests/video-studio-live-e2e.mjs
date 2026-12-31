@@ -227,7 +227,11 @@ async function waitForGeneratedVideo(label, expectAudio = false, expectedDuratio
       height: video?.videoHeight || 0,
       contentMode: scene?.value || "",
       sceneTexts: Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => Array.from(card.querySelectorAll("[data-layer-text]")).map(input => String(input.value || "").trim()).filter(Boolean).join(" ")),
-      sceneLayerCounts: Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => Array.from(card.querySelectorAll("[data-layer-text]")).filter(input => String(input.value || "").trim()).length),
+      sceneSentenceCounts: Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => {
+        const value = Array.from(card.querySelectorAll("[data-layer-text]")).map(input => String(input.value || "").trim()).filter(Boolean).join(" ");
+        return value.split(/[.!؟]+|؛\s*/).map(part => part.trim()).filter(part => part.length >= 10).length;
+      }),
+      sceneWordCounts: Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => Array.from(card.querySelectorAll("[data-layer-text]")).map(input => String(input.value || "").trim()).filter(Boolean).join(" ").split(/\s+/).filter(word => word.length > 1).length),
       status: document.querySelector("#navaVideoStatus")?.textContent || "",
       naviStatus: document.querySelector("#navaVideoNaviResult")?.textContent || ""
     };
@@ -278,7 +282,7 @@ try {
   await page.locator("#navaVideoAskNavi").click();
   const noPhotoResult = await waitForGeneratedVideo("no-photo-graphic-fallback-20s", true, 20);
   assert.equal(noPhotoResult.contentMode, "mixed", "No-photo fallback must combine NAVI-generated Canvas visuals with its planned captions.");
-  assert.ok(noPhotoResult.sceneCount >= 3 && noPhotoResult.sceneLayerCounts.length === noPhotoResult.sceneCount && noPhotoResult.sceneLayerCounts.every(count => count >= 2), "The bicycle tutorial must preserve separate practical-instruction and explanation layers in every scene.");
+  assert.ok(noPhotoResult.sceneCount >= 3 && noPhotoResult.sceneSentenceCounts.length === noPhotoResult.sceneCount && noPhotoResult.sceneSentenceCounts.every(count => count >= 2) && noPhotoResult.sceneWordCounts.every(count => count >= 8), "The bicycle tutorial must provide two complete explanatory sentences per scene, not a one-line caption.");
   assert.equal(noPhotoResult.audioTrack, true, "NAVI-selected graphic-scene sound effects must be exported even without background music.");
   const graphicEvidence = await page.evaluate(() => Array.from(document.querySelectorAll("#navaVideoStoryList [data-story-scene]")).map(card => ({
     generatedByNavi: card.querySelector("[data-story-image-gallery]")?.dataset.generatedByNavi || "false",
@@ -337,7 +341,7 @@ try {
       soundReason: card.dataset.naviImageSoundReason || ""
     })));
     assert.ok(evidence.length >= 3, scenario.label + ": a complete lesson requires at least three instructional scenes.");
-    assert.ok(result.sceneLayerCounts.length === result.sceneCount && result.sceneLayerCounts.every(count => count >= 2), scenario.label + ": every scene must include a practical instruction and a separate explanation.");
+    assert.ok(result.sceneSentenceCounts.length === result.sceneCount && result.sceneSentenceCounts.every(count => count >= 2) && result.sceneWordCounts.every(count => count >= 8), scenario.label + ": every scene must include a practical instruction and a separate explanatory sentence.");
     const finalSceneText = (result.sceneTexts.at(-1) || "").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
     assert.ok(/جمع‌بندی|در پایان|نتیجه|بررسی نهایی|چک نهایی|آماده است|تمام شد/.test(finalSceneText), scenario.label + ": the final scene must close the lesson with a result or completion check.");
     assert.ok(evidence.every(scene => scene.generatedByNavi === "true"), scenario.label + ": a scene did not use NAVI-generated Canvas art.");
