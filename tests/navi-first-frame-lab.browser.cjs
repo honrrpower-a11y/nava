@@ -178,7 +178,8 @@ async function main(){
      {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[noActor],human:false},
      {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[humanCode+';placeSceneActor("navi-human-1");',noActor],human:false},
      {prompt:'نمای نزدیک چرخ دوچرخه',analysis:['{"schema":"not-a-text-inventory"}','کم'],code:[noActor],human:false},
-     {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[noActor+';drawHumanFigure(ctx,{});',noActor],human:false}
+     {prompt:'آشپز زن در حال پخت نیمرو',analysis:[valid],code:[noActor+';drawHumanFigure(ctx,{});',noActor],human:false},
+     {prompt:'نمای نزدیک چرخ دوچرخه',analysis:[valid],code:['const bad=ctx.createLinearGradient(0,0,width,height);bad.addColorStop(0,"#silver");bad.addColorStop(1,"#ffffff");ctx.fillStyle=bad;ctx.fillRect(0,0,width,height);',noActor],human:false}
     ]){
      const requests=[],analysis=[...item.analysis],codes=[...item.code];
      child.fetch=async(url,opt)=>{const body=JSON.parse(opt.body);requests.push(body);const reply=body.canvasCode?codes.shift():analysis.shift();if(reply===undefined)throw Error('unexpected extra request');return {ok:true,status:200,json:async()=>({success:true,reply})};};
@@ -192,8 +193,9 @@ async function main(){
     return {results,securityRejected,securityRequests:securityRequests.length,frames:child.document.querySelectorAll('iframe[sandbox]').length};
    }finally{f.remove();}
   })()`);
-  assert.equal(recovery.results.length,5);assert.deepEqual(recovery.results.map(r=>r.requests),[2,1,2,1,2]);
-  assert.deepEqual(recovery.results.map(r=>r.draws),[2,1,2,1,2]);
+  assert.equal(recovery.results.length,6);assert.deepEqual(recovery.results.map(r=>r.requests),[2,1,2,1,2,2]);
+  assert.deepEqual(recovery.results.map(r=>r.draws),[2,1,2,1,2,2]);
+  assert.match(recovery.results[5].last,/کد تصویر مرحله قبل هنگام ساخت گرادیان یک رنگ نامعتبر داشت/);
   assert.ok(recovery.results.every(r=>r.size>24&&r.human===r.expectedHuman));
   assert.ok(recovery.results.every(r=>!r.human&&r.last.includes('قانون قطعی بخش موضوعی ویدئو')&&!r.last.includes('placeSceneActor("navi-human-1")')));
   assert.match(recovery.results[3].inventory,/موجودی این نما از شرح بصری مرحله/);assert.doesNotMatch(recovery.results[3].last,/not-a-text-inventory/);
