@@ -348,10 +348,10 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
  assert.match(requests[1].message,/نسبت 12 تقسیم بر مجموع فعلی/);
  assert.match(requests[1].message,/هیچ مرحله‌ای را حذف یا ادغام نکن/);
  assert.equal(out.shots[0].seconds,12);assert.equal(out.shots[0].motionSeconds,5);
- const fallbackReplies=[raw(15,10),raw(20,10)];const fallbackRequests=[];
+ const fallbackReplies=[raw(15,10),raw(15,10),raw(15,10)];const fallbackRequests=[];
  const fallbackApi=new Function('fetch','API',code+';return {requestDirectTimeline};')(async(url,args)=>{const request=JSON.parse(args.body);fallbackRequests.push(request);const reply=request.directVideoCoverageAudit?JSON.stringify({complete:true,requiredSteps:['گام اصلی'],coveredSteps:['گام اصلی'],missingSteps:[]}):request.directVideoCoverageEvidenceReview?JSON.stringify({uncoveredSteps:[]}):(fallbackReplies.shift()||raw(20,10));return {ok:true,status:200,json:async()=>({success:true,reply})};},'/api');
  const fitted=await fallbackApi.requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12,includeSound:false},'session');
- assert.equal(fallbackRequests.filter(request=>request.directVideoTimeline).length,2);assert.equal(Math.round(fitted.shots.reduce((sum,shot)=>sum+shot.seconds,0)*100)/100,12);assert.equal(fitted.shots[0].seconds,12);assert.equal(fitted.shots[0].motionSeconds,8);
+ assert.equal(fallbackRequests.filter(request=>request.directVideoTimeline).length,3);assert.equal(Math.round(fitted.shots.reduce((sum,shot)=>sum+shot.seconds,0)*100)/100,12);assert.equal(fitted.shots[0].seconds,12);assert.equal(fitted.shots[0].motionSeconds,8);
  assert.throws(()=>validateDirectTimeline(raw(2,3)),/زمان/);
  assert.throws(()=>validateDirectTimeline('2 | برش | '+shots[0].description+' | '+shots[0].caption),/مدت حرکت/);
  assert.doesNotMatch(requests[0].message,/۱ تا ۴ ثانیه|حداکثر ۴ ثانیه/);
