@@ -161,6 +161,8 @@ async function main(){
   // Directly probe capability visibility in the new isolated Worker.
   const isolationMotion=await ev(`(async()=>{const image=document.querySelector('#storyboardBasePreview');await image.decode();const c=document.createElement('canvas');c.width=c.height=1000;c.getContext('2d').drawImage(image,0,0);const code='if(typeof document!=="undefined"||typeof localStorage!=="undefined"||typeof fetch!=="undefined"||typeof XMLHttpRequest!=="undefined")throw Error("isolation failed");'+${JSON.stringify(motionRaw)};const frames=await window.NavaFirstFrameMotion.render(code,c);const count=frames.length;window.NavaFirstFrameMotion.closeFrames(frames);return {count,iframes:document.querySelectorAll('iframe[sandbox]').length}})()`);
   assert.deepEqual(isolationMotion,{count:25,iframes:0});
+  const smallObjectMotion=await ev(`(async()=>{const c=document.createElement('canvas');c.width=c.height=1000;const g=c.getContext('2d');g.fillStyle='#06070b';g.fillRect(0,0,1000,1000);const code='const x=300+progress*180;ctx.fillStyle="#e65b22";ctx.beginPath();ctx.arc(x,500,7,0,Math.PI*2);ctx.fill();';const frames=await window.NavaFirstFrameMotion.render(code,c);const count=frames.length;window.NavaFirstFrameMotion.closeFrames(frames);return {count}})()`);
+  assert.deepEqual(smallObjectMotion,{count:25});
   // A hidden same-origin studio iframe can render the real PNG with no UI click,
   // navigation, manual transfer or cast of untrusted JavaScript into the host.
   const videoSource=await fs.readFile(require('node:path').join(root,'video-studio.js'),'utf8');
