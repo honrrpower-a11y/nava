@@ -176,11 +176,23 @@ function addWalkerExtraClips(source){
  const backArm=bones.get('back-arm'),frontArm=bones.get('front-arm');
  const backFore=bones.get('back-forearm'),frontFore=bones.get('front-forearm');
  const rot=(b)=>Number(b?.rotation)||0, y=(b)=>Number(b?.y)||0;
- const pair=(b,delta,phase=0)=>track('run',b,'rotation',[key(0,rot(b)-delta),key(.18,rot(b)+delta),key(.36,rot(b)-delta),key(.54,rot(b)+delta),key(.72,rot(b)-delta)]);
- pair(backThigh,38);pair(frontThigh,38);
- pair(backShin,24);pair(frontShin,24);
- pair(backArm,30);pair(frontArm,30);
- pair(backFore,12);pair(frontFore,12);
+ // Alternate the two leg chains in opposite phases. The previous clip drove both
+ // thighs and shins identically, making the legs overlap and read as motionless.
+ const pair=(b,delta,phase=1)=>track('run',b,'rotation',phase>0
+  ?[key(0,rot(b)-delta),key(.18,rot(b)+delta),key(.36,rot(b)-delta),key(.54,rot(b)+delta),key(.72,rot(b)-delta)]
+  :[key(0,rot(b)+delta),key(.18,rot(b)-delta),key(.36,rot(b)+delta),key(.54,rot(b)-delta),key(.72,rot(b)+delta)]);
+ pair(backThigh,38,1);pair(frontThigh,38,-1);
+ pair(backShin,24,1);pair(frontShin,24,-1);
+ pair(backArm,30,1);pair(frontArm,30,-1);
+ pair(backFore,12,1);pair(frontFore,12,-1);
+ const backFoot=bones.get('back-foot'),frontFoot=bones.get('front-foot');
+ const footRun=(b,phase)=>{if(!b)return;const x=Number(b.x)||0,fy=Number(b.y)||0;
+  const swing=phase>0?[[0,0,0],[.18,7,10],[.36,0,0],[.54,-7,10],[.72,0,0]]:[[0,0,0],[.18,-7,10],[.36,0,0],[.54,7,10],[.72,0,0]];
+  track('run',b,'x',swing.map(([t,dx])=>key(t,x+dx)));
+  track('run',b,'y',swing.map(([t,dx,dy])=>key(t,fy+dy)));
+  track('run',b,'rotation',swing.map(([t,dx,dy],i)=>key(t,(Number(b.rotation)||0)+(i===1?12:i===3?-12:0)*(phase>0?1:-1))));
+ };
+ footRun(backFoot,1);footRun(frontFoot,-1);
  track('run',hip,'y',[key(0,y(hip)),key(.18,y(hip)+7),key(.36,y(hip)),key(.54,y(hip)+7),key(.72,y(hip))]);
  track('run',torso,'rotation',[key(0,rot(torso)-3),key(.36,rot(torso)+3),key(.72,rot(torso)-3)]);
  const hipY=y(hip);
