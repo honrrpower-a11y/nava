@@ -2911,14 +2911,14 @@ async function requestGeminiModel({
   seoStrategy = false,
   compositionNavi = false,
   ordinaryChat = false,
-  maxAttempts = NAVI_GEMINI_MAX_ATTEMPTS,
+  maxAttempts = directVideoTimeline ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
   fetchImpl = fetch
 }) {
   let lastError = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
-    const timeoutMs = videoPlan || directVideoTimeline || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
+    const timeoutMs = directVideoTimeline ? 50000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
       (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
@@ -3553,6 +3553,10 @@ export async function requestGemini({
         return { ...result, provider: { name: "gemini-fallback", model: fallbackModel } };
       } catch (fallbackError) {
         fallbackErrors.push(fallbackError);
+        // A timed-out lesson request must not spend the remaining Worker request
+        // budget retrying several slow Gemini models in sequence. Move directly
+        // to the configured independent provider fallback instead.
+        if (directVideoTimeline && (fallbackError.name === "AbortError" || fallbackError instanceof TypeError)) break;
         if (Number(fallbackError.httpStatus) === 404) {
           console.warn("[NAVI] Gemini fallback model is unavailable; continuing fallback chain", {
             fallbackModel, httpStatus: 404
