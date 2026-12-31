@@ -2125,6 +2125,10 @@
     const allowedTimelineSounds=new Set(["whoosh","impact","chime","sparkle","pop","click","shutter","rustle","type","notification","alert","computer","robot","network","message","glitch"]);
     for(const shot of shots){
       if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>420||(preferences.includeText&&!shot.caption.trim())||(preferences.includeSound&&!allowedTimelineSounds.has(shot.sound)))throw Error("زمان، محتوای یکی از مراحل یا افکت صوتی مستقل آن معتبر نیست.");
+      if(isDirectTutorialBrief(brief)&&preferences.includeText){
+        const sentenceCount=shot.caption.split(/[.!؟?]+/).filter(sentence=>sentence.trim().length>=8).length;
+        if(sentenceCount<2)throw Error("نوشته مرحله باید دست‌کم دو جمله کامل و مستقل داشته باشد؛ برای موضوع عملی یک جمله اقدام و یک جمله دلیل/نشانه، و برای موضوع علمی یا مفهومی یک جمله گزاره و یک جمله توضیح رابطه/علت/نتیجه بنویس.");
+      }
       const key=shot.description.replace(/\\s+/g," ").trim();if(seen.has(key))throw Error("مراحل روایت تکراری‌اند.");seen.add(key);
     }
     const total=Math.round(shots.reduce((n,shot)=>n+shot.seconds,0)*100)/100;
