@@ -101,7 +101,7 @@ test('silent or text-free request retains full duration and phases without unwan
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
 });
 test('main video Canvas iframe cache key is refreshed consistently across primary and fallback URLs',()=>{
- const key='20261230-topic-bicycle-no-generic-vehicle-1';
+ const key='20261231-lesson-completeness-1';
  assert.ok(index.includes('navi-first-frame-lab.html?embed=video&amp;v='+key));
  const fallback='navi-first-frame-lab.html?embed=video&v='+key;
  assert.equal(video.split(fallback).length-1,2);
