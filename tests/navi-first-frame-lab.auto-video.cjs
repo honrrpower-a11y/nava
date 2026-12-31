@@ -101,7 +101,7 @@ test('silent or text-free request retains full duration and phases without unwan
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
 });
 test('main video Canvas iframe cache key is refreshed consistently across primary and fallback URLs',()=>{
- const key='20261231-lesson-coverage-audit-3';
+ const key='20261231-lesson-coverage-audit-4';
  assert.ok(index.includes('navi-first-frame-lab.html?embed=video&amp;v='+key));
  const fallback='navi-first-frame-lab.html?embed=video&v='+key;
  assert.equal(video.split(fallback).length-1,2);
@@ -313,7 +313,7 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
  const replies=[raw(6,2),raw(12,5)];
  const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
  const out=await requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12,includeSound:false},'session');
- assert.equal(requests.length,2);assert.match(requests[1].message,/مجموع نمایش مراحل 6/);
+ assert.equal(requests.length,2);assert.match(requests[1].message,/مجموع نمایش مراحل 6/);\n assert.match(requests[1].message,/نسبت 12 تقسیم بر مجموع فعلی/);\n assert.match(requests[1].message,/هیچ مرحله‌ای را حذف یا ادغام نکن/);
  assert.equal(out.shots[0].seconds,12);assert.equal(out.shots[0].motionSeconds,5);
  assert.throws(()=>validateDirectTimeline(raw(2,3)),/زمان/);
  assert.throws(()=>validateDirectTimeline('2 | برش | '+shots[0].description+' | '+shots[0].caption),/مدت حرکت/);
@@ -332,6 +332,6 @@ test('motion validator accepts gradual per-sample movement but still requires vi
 test('main video studio iframe cache key tracks the direct timeline route',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const studio=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
- assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-coverage-audit-3/);
- assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-coverage-audit-3/);
+ assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-coverage-audit-4/);
+ assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-coverage-audit-4/);
 });
