@@ -306,7 +306,7 @@ try {
   assert.ok(graphicEvidence.every(scene => scene.sound !== "none" && scene.soundReason.trim()), "Every no-photo scene must carry its own NAVI-selected sound effect, not only the opening scene.");
   assert.ok(new Set(graphicEvidence.map(scene => scene.sound)).size >= Math.min(3, graphicEvidence.length), "The no-photo video must use varied scene-specific sound effects rather than repeating one opening cue.");
   const noPhotoText = noPhotoResult.sceneTexts.join(" ").replace(/[يى]/g, "ی").replace(/\u200c/g, " ");
-  assert.ok(noPhotoText.includes("دوچرخه") && (noPhotoText.includes("چرخ") || noPhotoText.includes("لاستیک")) && noPhotoText.includes("تیوب") && noPhotoText.includes("باد") && noPhotoText.includes("ترمز"), "No-photo captions must preserve the complete bicycle-repair sequence, including reinflation and final brake/wheel safety checks.");
+  assert.ok(noPhotoText.includes("دوچرخه") && (noPhotoText.includes("چرخ") || noPhotoText.includes("لاستیک")) && /تیو[پب]/.test(noPhotoText) && noPhotoText.includes("باد") && noPhotoText.includes("ترمز"), "No-photo captions must preserve the complete bicycle-repair sequence, accepting common Persian spellings of tube, including reinflation and final brake/wheel safety checks.");
   const musicRequests = apiResponses.filter(item => /video-music\/generate|ACE-Step/.test(item.url || ""));
   assert.deepEqual(musicRequests, [], "NAVI must not call automatic music generation when no music file is uploaded.");
   await page.unroute("**/video-assets/search-images**");
