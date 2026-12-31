@@ -351,7 +351,7 @@ test('NAVI targets the exact lesson scene whose caption needs a second sentence'
  const code=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
  const durations=[3,3,3,3,3,3,2],sounds=['click','impact','rustle','pop','whoosh','chime','sparkle'];
  const row=(i,caption)=>durations[i]+' | 2 | '+(i?'ادامه':'برش')+' | شرح بصری کامل و مستقل مرحله '+(i+1)+' برای آموزش تعویض دوچرخه | '+caption+' | '+sounds[i];
- const initial=durations.map((_,i)=>row(i,i===6?'در پایان، چرخ و ترمز را بررسی کنید.':'این اقدام را با دقت انجام دهید. دلیل آن اهمیت ایمنی و نتیجه درست است.')).join('\\n');
+ const initial=durations.map((_,i)=>row(i,i===6?'در پایان، چرخ و ترمز را بررسی کنید.':'این اقدام را با دقت انجام دهید. دلیل آن اهمیت ایمنی و نتیجه درست است.')).join('\n');
  const corrected=durations.map((_,i)=>row(i,i===6?'چرخش آزاد چرخ و عملکرد ترمز را بررسی کنید. در پایان، از محکم بودن بست‌ها و ایمنی دوچرخه مطمئن شوید.':'این اقدام را با دقت انجام دهید. دلیل آن اهمیت ایمنی و نتیجه درست است.')).join('\\n');
  const requests=[],replies=[initial,corrected,JSON.stringify({complete:true,requiredSteps:['گام‌های اصلی'],coveredSteps:['گام‌های اصلی'],missingSteps:[]})];
  const api=new Function('fetch','API',code+';return {requestDirectTimeline};')(async(url,args)=>{const request=JSON.parse(args.body);requests.push(request);return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
