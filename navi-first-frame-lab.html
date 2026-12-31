@@ -269,9 +269,11 @@ function validateDirectTimeline(raw,options={}){
    source=block;
   }
   let parts=directTimelineColumns(source);
-  // Some model replies repeat the connection mode as a standalone column
-  // before the visual description (duration|motion|mode|mode|description|caption|sound).
-  // Remove only that duplicate field; never merge it into the description.
+  // Some model replies add a standalone scene index before the connection mode
+  // (duration|motion|index|mode|description|caption|sound). Remove only that index.
+  if(parts.length===7&&/^\\d+$/.test(String(parts[2]||'').trim())&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim()))parts.splice(2,1);
+  // Other replies repeat the connection mode in a standalone column
+  // (duration|motion|mode|mode|description|caption|sound).
   if(parts.length===7&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim()))parts.splice(3,1);
   else if(parts.length===6&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim())&&String(parts[4]||'').includes('|')){
    const combined=String(parts[4]),separator=combined.indexOf('|');
