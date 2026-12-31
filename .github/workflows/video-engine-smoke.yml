@@ -504,10 +504,18 @@ jobs:
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
 
-      - name: Install Playwright for production video renderer E2E
+      - name: Install Playwright and expose FFmpeg binaries for production video renderer E2E
         run: |
           npm init -y
           npm install --no-save --package-lock=false playwright ffmpeg-static @ffprobe-installer/linux-x64
+          test -x node_modules/ffmpeg-static/ffmpeg
+          test -x node_modules/@ffprobe-installer/linux-x64/ffprobe
+          sudo ln -sf "$GITHUB_WORKSPACE/node_modules/ffmpeg-static/ffmpeg" /usr/local/bin/ffmpeg
+          sudo ln -sf "$GITHUB_WORKSPACE/node_modules/@ffprobe-installer/linux-x64/ffprobe" /usr/local/bin/ffprobe
+          command -v ffmpeg
+          command -v ffprobe
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
           npx playwright install --with-deps chromium
 
       - name: Render and verify a real text-led video in the production studio
