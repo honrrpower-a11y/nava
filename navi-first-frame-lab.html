@@ -362,8 +362,8 @@ function isDirectTutorialBrief(brief){
 async function auditDirectTimelineCoverage(brief,shots,auth){
  const timeline=shots.map((shot,index)=>(index+1)+". شرح بصری: "+shot.description+" | نوشته: "+shot.caption).join("\n");
  const finalCaption=String(shots.at(-1)?.caption||"");
- const normalizedAuditBrief=String(brief||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\\u200c\\u200f]/g," ");
- const localAuditTutorialIntent=/(?:آموزش|آموزشی|علمی|science|educational|lesson|explain|overview|introduction|راهنما|یادگیری|گام\\s*به\\s*گام|مرحله\\s*به\\s*مرحله|طرز\\s*تهیه|روش\\s*تهیه|تهیه|روش\\s*ساخت|تعویض|تعمیر|رشد|چطور|چگونه|توضیح|تبیین|معرفی|مروری|آشنایی|چیست|منظومه\\s*شمسی|چرخه|فرایند|فرآیند|آموزش\\s*مرحله)/i.test(normalizedAuditBrief);
+ const normalizedAuditBrief=String(brief||"").normalize("NFKC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g," ");
+ const localAuditTutorialIntent=/(?:آموزش|آموزشی|علمی|science|educational|lesson|explain|overview|introduction|راهنما|یادگیری|گام\s*به\s*گام|مرحله\s*به\s*مرحله|طرز\s*تهیه|روش\s*تهیه|تهیه|روش\s*ساخت|تعویض|تعمیر|رشد|چطور|چگونه|توضیح|تبیین|معرفی|مروری|آشنایی|چیست|منظومه\s*شمسی|چرخه|فرایند|فرآیند|آموزش\s*مرحله)/i.test(normalizedAuditBrief);
  const localStructuralComplete=localAuditTutorialIntent&&shots.length>=4&&
   shots.every(shot=>{
    const description=String(shot.description||"").trim();
@@ -432,7 +432,7 @@ async function auditDirectTimelineCoverage(brief,shots,auth){
        if(transient&&reviewAttempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue;}
        break;
       }
-      let reviewRaw=String(reviewData.reply||"").trim().replace(/^\\uFEFF/,"").replace(/^\\x60{3}(?:json)?\\s*/i,"").replace(/\\s*\\x60{3}$/,"").trim();
+      let reviewRaw=String(reviewData.reply||"").trim().replace(/^\\uFEFF/,"").replace(/^\\x60{3}(?:json)?\s*/i,"").replace(/\s*\\x60{3}$/,"").trim();
       let review;try{review=JSON.parse(reviewRaw);}catch(_){const start=reviewRaw.indexOf("{"),end=reviewRaw.lastIndexOf("}");if(start<0||end<=start){if(reviewAttempt===0){await new Promise(resolve=>setTimeout(resolve,800));continue;}break;}review=JSON.parse(reviewRaw.slice(start,end+1));}
       if(review&&Array.isArray(review.uncoveredSteps)){
        const unresolved=new Set(review.uncoveredSteps.filter(x=>typeof x==="string").map(x=>x.trim()));
