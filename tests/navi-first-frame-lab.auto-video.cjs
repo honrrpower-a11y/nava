@@ -101,7 +101,7 @@ test('silent or text-free request retains full duration and phases without unwan
  assert.equal(studio.timelines[0].options.includeText,false);assert.equal(studio.timelines[0].options.includeSound,false);assert.equal(studio.renders.length,1);assert.equal(studio.applied[0].duration,7);assert.equal(studio.applied[0].copy.sound,'none');assert.ok(studio.applied[0].timed.every(x=>x.length===0));
 });
 test('main video Canvas iframe cache key is refreshed consistently across primary and fallback URLs',()=>{
- const key='20261231-lesson-coverage-audit-21';
+ const key='20261231-lesson-coverage-audit-22';
  assert.ok(index.includes('navi-first-frame-lab.html?embed=video&amp;v='+key));
  const fallback='navi-first-frame-lab.html?embed=video&v='+key;
  assert.equal(video.split(fallback).length-1,2);
@@ -299,6 +299,18 @@ test('NAVI can decide a long action and text display or an intentional still sce
  assert.equal(directRequestedDuration('ویدئوی ۴۵ ثانیه‌ای درباره پخت تخم‌مرغ'),45);
  assert.equal(normalizeDirectTimeline('آموزش پخت، تخم مرغ را به مدت ۵ دقیقه بپزید',{shots:planned,sound:'none'},0).seconds,25.5);
 });
+test('direct timeline recovers a missing separator between visual description and caption',()=>{
+ const source=lab.slice(lab.indexOf('const DIRECT_VIDEO_SOUNDS='),lab.indexOf('function initialCanvasInstruction('));
+ const {validateDirectTimeline}=new Function(source+';return {validateDirectTimeline};')();
+ const description='نمای نزدیک از چرخ عقب دوچرخه که از بدنه جدا شده و روی پایه ثابت قرار دارد.';
+ const caption='چرخ را با احتیاط از بدنه جدا کنید. این کار دسترسی ایمن به تیوب پنچر را فراهم می‌کند.';
+ const raw='6 | 3 | برش | '+description+' '+caption+' | click';
+ const result=validateDirectTimeline(raw,{requestedSeconds:6,includeText:true,includeSound:true,brief:'نمایش یک صحنه از دوچرخه'});
+ assert.equal(result.shots.length,1);
+ assert.equal(result.shots[0].description,description);
+ assert.equal(result.shots[0].caption,caption);
+ assert.equal(result.shots[0].sound,'click');
+});
 test('scientific and practical lesson captions reject one-sentence scenes and accept two-sentence explanations',()=>{
  const {normalizeDirectTimeline}=new Function(durationHelper+';return {normalizeDirectTimeline}')();
  const scientific='یک ویدئوی علمی درباره منظومه شمسی بساز';
@@ -428,6 +440,6 @@ test('motion validator accepts gradual per-sample movement but still requires vi
 test('main video studio iframe cache key tracks the direct timeline route',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const studio=fs.readFileSync(path.join(root,'video-studio.js'),'utf8');
- assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-coverage-audit-21/);
- assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-coverage-audit-21/);
+ assert.match(html,/navi-first-frame-lab\.html\?embed=video&amp;v=20261231-lesson-coverage-audit-22/);
+ assert.match(studio,/navi-first-frame-lab\.html\?embed=video&v=20261231-lesson-coverage-audit-22/);
 });
