@@ -133,7 +133,7 @@ test('tutorial timeline parser removes a duplicated transition column without co
   '5 | 2 | برش | برش | نمای نزدیک ابزار و چرخ دوچرخه روی میز کار | ابزار را آماده کنید. بررسی کنید آچار مناسب باشد. | click',
   '5 | 2 | ادامه | ادامه | نمای نزدیک آچار که مهره محور چرخ را باز می‌کند | مهره را شل کنید. این کار چرخ را آزاد می‌کند. | impact',
   '5 | 2 | برش | برش | نمای نزدیک چرخ نصب‌شده و لاستیک سالم | در پایان چرخ را بررسی کنید. دوچرخه آماده حرکت است. | chime'
- ].join('\\n');
+ ].join('\n');
  const result=validateDirectTimeline(raw,{includeText:true,includeSound:true,brief:'آموزش تعمیر دوچرخه'});
  assert.equal(result.shots.length,3);
  assert.match(result.shots[0].description,/نمای نزدیک ابزار/);
