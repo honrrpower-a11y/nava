@@ -110,7 +110,7 @@ function setSteps(active,done=[]){for(let i=1;i<=4;i++){const e=$('s'+i);e.class
 function clearPlayer(){if(player){try{player.dispose?.()}catch{}player=null}if(generatedBlobUrl){URL.revokeObjectURL(generatedBlobUrl);generatedBlobUrl=null}}
 async function showPlayer(src,label,{stateMachine=null}={}){
  clearPlayer();$('projectName').textContent=label;const host=$('playerHost');host.innerHTML='';const canvas=document.createElement('canvas');canvas.setAttribute('aria-label','OpenBone character preview');canvas.style.width='100%';canvas.style.height='100%';host.appendChild(canvas);
- const opts={canvas,src,fit:'contain',autoplay:true,renderer:'webgl',audio:false,scripts:'none'};
+ const opts={canvas,src,fit:'contain',autoplay:true,renderer:'webgl',audio:false,scripts:'quickjs'};
  if(stateMachine)opts.stateMachine=stateMachine;
  player=new PlayerClass(opts);await player.ready;
  if(player.doc?.images?.length===0)throw new Error('پروژه تصویر قابل نمایش ندارد.');
