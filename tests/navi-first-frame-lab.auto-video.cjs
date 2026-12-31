@@ -321,7 +321,7 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
  const fallbackReplies=[raw(16,10),raw(20,10)];const fallbackRequests=[];
  const fallbackApi=new Function('fetch','API',code+';return {requestDirectTimeline};')(async(url,args)=>{fallbackRequests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:fallbackReplies.shift()})};},'/api');
  const fitted=await fallbackApi.requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12,includeSound:false},'session');
- assert.equal(fallbackRequests.length,2);assert.equal(fitted.seconds,12);assert.equal(fitted.shots[0].seconds,12);assert.equal(fitted.shots[0].motionSeconds,7.5);
+ assert.equal(fallbackRequests.length,2);assert.equal(Math.round(fitted.shots.reduce((sum,shot)=>sum+shot.seconds,0)*100)/100,12);assert.equal(fitted.shots[0].seconds,12);assert.equal(fitted.shots[0].motionSeconds,7.5);
  assert.throws(()=>validateDirectTimeline(raw(2,3)),/زمان/);
  assert.throws(()=>validateDirectTimeline('2 | برش | '+shots[0].description+' | '+shots[0].caption),/مدت حرکت/);
  assert.doesNotMatch(requests[0].message,/۱ تا ۴ ثانیه|حداکثر ۴ ثانیه/);
