@@ -108,7 +108,7 @@ async function buildFrames(){
      try{
       say('در حال تصویرسازی مرحله '+(i+1)+' از '+total+': '+scene.title);
       const slide={tag:story.continuity+' | '+story.visualStyle,title:scene.title+' — '+scene.action,items:[scene.visualPrompt+'\\n\\nتداوم الزامی: '+story.continuity+'\\nسبک ثابت: '+story.visualStyle]};
-      const result=await window.NavaCarouselArtwork.build(slide,auth,msg=>say('مرحله '+(i+1)+' از '+total+' — '+msg));
+      const result=await window.NavaCarouselArtwork.build(slide,auth,msg=>say('مرحله '+(i+1)+' از '+total+' — '+msg),{resilientRequests:true});
       frameCache[i]={scene,canvas:result.canvas};
       const card=document.createElement('div');card.className='stage';
       const thumb=document.createElement('canvas');thumb.width=100;thumb.height=100;thumb.getContext('2d').drawImage(result.canvas,0,0,100,100);
