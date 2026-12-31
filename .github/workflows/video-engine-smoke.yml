@@ -10,7 +10,7 @@ name: Video Engine Smoke
 # [run-live-navi-e2e] Recheck complete educational lesson and duration-fit fallback against the deployed site.
 
 concurrency:
-  group: nava-video-studio-${{ github.event_name }}-${{ github.ref }}
+  group: nava-video-studio-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[run-live-navi-e2e]') && 'live' || 'checks' }}
   cancel-in-progress: true
 
 on:
