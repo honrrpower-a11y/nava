@@ -128,3 +128,13 @@ test('generated rigs include run, sit and stand motion clips with UI controls',(
  for(const id of ['runBtn','sitBtn','standBtn'])assert.ok(html.includes('id="'+id+'"'),'missing '+id+' control');
  assert.ok(html.includes("clips:['idle','stand','walk','run','sit','jump']"),'motion report must list every generated clip');
 });
+
+test('official Walker receives real run, sit and stand animation clips before preview',()=>{
+ assert.ok(html.includes('function addWalkerExtraClips(source)'),'official Walker must get extra clips');
+ assert.ok(html.includes("const doc=addWalkerExtraClips(await res.json());"),'extra clips must be added to the default sample');
+ for(const clip of ['run','sit','stand'])assert.ok(html.includes("createAnimation',{name,duration:name==='run'?0.72:name==='sit'?1.1:0.85}")&&html.includes("player.playAnimation('"+clip+"'"),clip+' must be generated and callable');
+ assert.ok(html.includes("if(generatedAnimationsReady||stateMachine)"),'default Walker and generated rigs must both enable the new motion controls');
+ assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('run',true);"),'run must not be gated behind custom PNG rig creation');
+ assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('sit',false);"),'sit must not be gated behind custom PNG rig creation');
+ assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('stand',false);"),'stand must not be gated behind custom PNG rig creation');
+});
