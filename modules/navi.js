@@ -2918,7 +2918,7 @@ async function requestGeminiModel({
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
-    const timeoutMs = directVideoTimeline ? 50000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
+    const timeoutMs = directVideoTimeline ? 35000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
       (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
@@ -3076,6 +3076,7 @@ async function requestOpenRouterModel({
   systemInstruction,
   contents,
   videoPlan = false,
+  directVideoTimeline = false,
   canvasCode = false,
   graphicTest = false,
   graphicDesignPlan = false,
@@ -3086,7 +3087,7 @@ async function requestOpenRouterModel({
   fetchImpl = fetch
 }) {
   const controller = new AbortController();
-  const timeoutMs = videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
+  const timeoutMs = directVideoTimeline ? 30000 : videoPlan ? 90000 : NAVI_GEMINI_TIMEOUT;
   const timeout = setTimeout(
     () => controller.abort(),
     graphicTest ? 100000 : (canvasCode || graphicDesignPlan) ? Math.max(timeoutMs, 90000) : timeoutMs
