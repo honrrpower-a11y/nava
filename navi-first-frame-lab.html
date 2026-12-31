@@ -275,6 +275,11 @@ function validateDirectTimeline(raw,options={}){
   // Other replies repeat the connection mode in a standalone column
   // (duration|motion|mode|mode|description|caption|sound).
   if(parts.length===7&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim()))parts.splice(3,1);
+  else if(parts.length===6&&/^\\d+$/.test(String(parts[2]||'').trim())&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim())&&String(parts[4]||'').includes('|')){
+   parts.splice(2,1);
+   const combined=String(parts[3]),separator=combined.indexOf('|');
+   parts.splice(3,1,combined.slice(0,separator).trim(),combined.slice(separator+1).trim());
+  }
   else if(parts.length===6&&/^(?:برش|کات|ادامه|پیوسته|cut|continue)$/i.test(String(parts[3]||'').trim())&&String(parts[4]||'').includes('|')){
    const combined=String(parts[4]),separator=combined.indexOf('|');
    parts.splice(3,2,combined.slice(0,separator).trim(),combined.slice(separator+1).trim());
