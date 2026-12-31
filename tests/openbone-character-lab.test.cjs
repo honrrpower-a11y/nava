@@ -144,6 +144,6 @@ test('official Walker receives real run, sit and stand animation clips before pr
  assert.ok(runCode.includes("gait(backArm,34,-1);gait(frontArm,34,1);"),'arms must move opposite to the same-side legs for natural coordination');
  assert.ok(runCode.includes("const swing=phase>0?[[0,0,0,0],[.14,22,0,10],[.28,0,0,20],[.42,-22,0,10],[.56,0,0,0]]"),'feet must have a wider, faster swing and visible lift');
 
- assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('sit',false);"),'sit must not be gated behind custom PNG rig creation');
- assert.ok(html.includes("if(!player)return;walking=false;player.playAnimation('stand',false);"),'stand must not be gated behind custom PNG rig creation');
+ assert.ok(html.includes("$('sitBtn').addEventListener('click',()=>playWalkerClip('sit',false)"),'sit must be available on the official Walker without custom PNG rig creation');
+ assert.ok(html.includes("$('standBtn').addEventListener('click',()=>playWalkerClip('stand',false)"),'stand must be available on the official Walker without custom PNG rig creation');
 });
