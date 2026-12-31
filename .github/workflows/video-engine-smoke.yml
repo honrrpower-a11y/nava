@@ -1,4 +1,5 @@
 name: Video Engine Smoke
+# [run-live-navi-e2e] Recheck all no-photo lesson scenarios, including solar-system and plant-growth coverage.
 # [run-live-navi-e2e] Verify the deployed NAVI video generator end-to-end.
 # Re-run after semantic lesson-coverage false-negative recovery.
 # Verify the synchronized studio and iframe cache version.
