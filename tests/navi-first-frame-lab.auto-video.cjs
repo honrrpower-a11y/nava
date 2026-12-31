@@ -330,7 +330,7 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
 
 test('Canvas preflight accepts a local ctx alias used by NAVI motion output',()=>{
  const code=lab.slice(lab.indexOf('function canvasExecutableSource('),lab.indexOf('async function requestCanvasCodeWithRetry('));
- const {validateDirectCanvasCode}=new Function(code+';return {validateDirectCanvasCode};')();
+ const {validateDirectCanvasCode}=new Function('MAX_CODE_LENGTH',code+';return {validateDirectCanvasCode};')(28000);
  const source='const cx = ctx;\\ncx.clearRect(0,0,1000,1000);\\ncx.beginPath();\\ncx.arc(100,100,20,0,Math.PI*2);\\ncx.stroke();';
  assert.equal(validateDirectCanvasCode(source),source);
  assert.throws(()=>validateDirectCanvasCode('const cx = window; cx.alert(1);'),/محدودیت/);
