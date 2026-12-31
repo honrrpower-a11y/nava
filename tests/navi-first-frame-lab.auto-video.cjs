@@ -314,7 +314,8 @@ test('NAVI repairs its own explicitly requested duration rather than host rescal
  const {validateDirectTimeline,requestDirectTimeline}=new Function('fetch','API',code+';return {validateDirectTimeline,requestDirectTimeline};')(async(url,args)=>{requests.push(JSON.parse(args.body));return {ok:true,status:200,json:async()=>({success:true,reply:replies.shift()})};},'/api');
  const out=await requestDirectTimeline('ویدئو ۱۲ ثانیه',{requestedSeconds:12,includeSound:false},'session');
  assert.equal(requests.length,2);assert.match(requests[1].message,/مجموع نمایش مراحل 6/);
- assert.match(requests[1].message,/نسبت 12 تقسیم بر مجموع فعلی/);\n assert.match(requests[1].message,/هیچ مرحله‌ای را حذف یا ادغام نکن/);
+ assert.match(requests[1].message,/نسبت 12 تقسیم بر مجموع فعلی/);
+ assert.match(requests[1].message,/هیچ مرحله‌ای را حذف یا ادغام نکن/);
  assert.equal(out.shots[0].seconds,12);assert.equal(out.shots[0].motionSeconds,5);
  assert.throws(()=>validateDirectTimeline(raw(2,3)),/زمان/);
  assert.throws(()=>validateDirectTimeline('2 | برش | '+shots[0].description+' | '+shots[0].caption),/مدت حرکت/);
