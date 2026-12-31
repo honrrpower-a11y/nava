@@ -2101,13 +2101,13 @@
     // Only interpret an output-time request, never an instructional duration
     // such as "روغن را برای ۱۰ دقیقه گرم کنید".
     const unit="(?:ساعت|hours?|دقیقه|minutes?|mins?|ثانیه|seconds?|secs?)";
-    const chunk="\\d{1,4}(?:\\.\\d+)?\s*"+unit;
-    const phrase=chunk+"(?:\s*(?:و|and)?\s*"+chunk+"){0,2}";
-    const explicit=new RegExp("(?:مدت(?:\\s+کل)?\\s+(?:وید[یئ]و|کلیپ|فیلم|خروجی)|^مدت(?:\\s+کل)?|(?:وید[یئ]وی?|ویدیو|کلیپ|فیلم|خروجی)(?:\\s+(?:با\\s+)?مدت)?|(?:video|clip|output)(?:\\s+(?:duration|of|length))?)\s*[:：=]?\s*("+phrase+")","i").exec(text);
-    const precise=new RegExp("(?:دقیقاً|دقيقاً|exactly)\s*("+phrase+")(?:\s*ای)?","i").exec(text);
-    const contextual=new RegExp("(?:وید[یئ]و|ویدیو|کلیپ|فیلم|موشن.?گرافیک|video|clip)[^\\n,;؛.!؟]{0,24}? ("+phrase+")(?:\s*ای)?","i").exec(text);
-    const standalone=new RegExp("^("+phrase+")(?:\s*ای)?[.؟!\\s]*$","i").exec(text);
-    const trailing=new RegExp("("+phrase+")(?:\s*ای)?[.؟!\\s]*$","i").exec(text);
+    const chunk="\\d{1,4}(?:\\.\\d+)?\\s*"+unit;
+    const phrase=chunk+"(?:\\s*(?:و|and)?\\s*"+chunk+"){0,2}";
+    const explicit=new RegExp("(?:مدت(?:\\s+کل)?\\s+(?:وید[یئ]و|کلیپ|فیلم|خروجی)|^مدت(?:\\s+کل)?|(?:وید[یئ]وی?|ویدیو|کلیپ|فیلم|خروجی)(?:\\s+(?:با\\s+)?مدت)?|(?:video|clip|output)(?:\\s+(?:duration|of|length))?)\\s*[:：=]?\\s*("+phrase+")","i").exec(text);
+    const precise=new RegExp("(?:دقیقاً|دقيقاً|exactly)\\s*("+phrase+")(?:\\s*ای)?","i").exec(text);
+    const contextual=new RegExp("(?:وید[یئ]و|ویدیو|کلیپ|فیلم|موشن.?گرافیک|video|clip)[^\\n,;؛.!؟]{0,24}? ("+phrase+")(?:\\s*ای)?","i").exec(text);
+    const standalone=new RegExp("^("+phrase+")(?:\\s*ای)?[.؟!\\s]*$","i").exec(text);
+    const trailing=new RegExp("("+phrase+")(?:\\s*ای)?[.؟!\\s]*$","i").exec(text);
     const tailPrefix=trailing?text.slice(0,trailing.index).trim():"";
     const plainAppend=trailing&&tailPrefix&&!/(?:^|[\s،])(?:مدت|برای|تا|در|پس از|بعد از|ظرف|طی|به مدت|حدود|گرم|بپز|بجوش|صبر|بمان|منتظر|حرارت|wait|cook|boil|for|after|within)\s*$/i.test(tailPrefix)&&!/(?:دقیقه|ساعت|minutes?|hours?)/i.test(trailing[1]);
     const value=explicit?.[1]||precise?.[1]||contextual?.[1]||standalone?.[1]||(plainAppend?trailing[1]:null);
@@ -2125,6 +2125,10 @@
     const allowedTimelineSounds=new Set(["whoosh","impact","chime","sparkle","pop","click","shutter","rustle","type","notification","alert","computer","robot","network","message","glitch"]);
     for(const shot of shots){
       if(!shot||!Number.isFinite(shot.seconds)||shot.seconds<.1||shot.seconds>180||!Number.isFinite(shot.motionSeconds)||shot.motionSeconds<0||shot.motionSeconds>shot.seconds||!["cut","continue"].includes(shot.mode)||typeof shot.description!=="string"||shot.description.trim().length<12||shot.description.length>700||typeof shot.caption!=="string"||shot.caption.length>420||(preferences.includeText&&!shot.caption.trim())||(preferences.includeSound&&!allowedTimelineSounds.has(shot.sound)))throw Error("زمان، محتوای یکی از مراحل یا افکت صوتی مستقل آن معتبر نیست.");
+      if(/(?:آموزش|آموزشی|علمی|science|educational|lesson|explain|overview|introduction|راهنما|یادگیری|گام\\s*به\\s*گام|مرحله\\s*به\\s*مرحله|طرز\\s*تهیه|روش\\s*تهیه|تهیه|روش\\s*ساخت|تعویض|تعمیر|رشد|چطور|چگونه|توضیح|تبیین|معرفی|مروری|آشنایی|چیست|منظومه\\s*شمسی|چرخه|فرایند|فرآیند)/i.test(String(brief||''))&&preferences.includeText){
+        const sentenceCount=shot.caption.split(/[.!؟?]+/).filter(sentence=>sentence.trim().length>=8).length;
+        if(sentenceCount<2)throw Error("نوشته مرحله باید دست‌کم دو جمله کامل و مستقل داشته باشد؛ برای موضوع عملی یک جمله اقدام و یک جمله دلیل/نشانه، و برای موضوع علمی یا مفهومی یک جمله گزاره و یک جمله توضیح رابطه/علت/نتیجه بنویس.");
+      }
       if(/(?:آموزش|آموزشی|علمی|science|educational|lesson|explain|overview|introduction|راهنما|یادگیری|گام\s*به\s*گام|مرحله\s*به\s*مرحله|طرز\s*تهیه|روش\s*تهیه|تهیه|روش\s*ساخت|تعویض|تعمیر|رشد|چطور|چگونه|توضیح|تبیین|معرفی|مروری|آشنایی|چیست|منظومه\s*شمسی|چرخه|فرایند|فرآیند)/i.test(String(brief||''))&&preferences.includeText){
         const sentenceCount=shot.caption.split(/[.!؟?]+/).filter(sentence=>sentence.trim().length>=8).length;
         if(sentenceCount<2)throw Error("نوشته مرحله باید دست‌کم دو جمله کامل و مستقل داشته باشد؛ برای موضوع عملی یک جمله اقدام و یک جمله دلیل/نشانه، و برای موضوع علمی یا مفهومی یک جمله گزاره و یک جمله توضیح رابطه/علت/نتیجه بنویس.");
