@@ -1,6 +1,7 @@
 # [run-live-navi-e2e] Verify full live educational lesson generation, MP4 duration and audio.
 # [run-live-navi-e2e] verify immediate bounded timeline fit on live NAVI
 name: Video Engine Smoke
+# [run-live-navi-e2e] Verify live Canvas image generation after bounded provider timeout handling.
 # [run-live-navi-e2e] Recheck lesson generation after bounded provider timeout fallback.
 # [run-live-navi-e2e] Recheck all no-photo lesson scenarios, including solar-system and plant-growth coverage.
 # [run-live-navi-e2e] Verify complete educational captions and per-scene sound fields on the deployed Worker.
