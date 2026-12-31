@@ -432,7 +432,9 @@
       const layers = rawLayers.filter(layer => layer && typeof layer === "object" && String(layer.text || "").trim());
       const hasImages = rawImages.length > 0;
       // Accept the model's common soundEffect alias, then store one canonical renderer field.
-      const requestedImageSound=scene.imageSound??scene.soundEffect;
+      const rawRequestedImageSound=scene.imageSound??scene.soundEffect;
+      const soundAliases={wrench:"click",tools:"click",tool:"click",hammer:"impact",pump:"whoosh",airflow:"whoosh"};
+      const requestedImageSound=soundAliases[String(rawRequestedImageSound||"").trim().toLowerCase()]||rawRequestedImageSound;
       const requestedImageSoundDelay=Number(scene.imageSoundDelay??scene.soundEffectDelay);
       const requestedImageSoundReason=scene.imageSoundReason??scene.soundEffectReason;
       if(activeNaviCreativeDefaults.imageSound&&!allowed.imageSound.includes(requestedImageSound))throw new Error("نوع افکت صوتی صحنه معتبر نیست.");
