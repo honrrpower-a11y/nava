@@ -371,7 +371,7 @@ test('motion validator accepts gradual per-sample movement but still requires vi
  const labSource=fs.readFileSync(path.join(root,'navi-first-frame-lab.html'),'utf8');
  assert.match(motion,/MIN_CHANGE=\.0001,MIN_TRANSITION=\.000015/);
  assert.match(motion,/maxDelta<MIN_CHANGE\|\|transitions<4/);
- assert.match(labSource,/navi-first-frame-motion\.js\?v=5/);
+ assert.match(labSource,/navi-first-frame-motion\.js\?v=6/);
  assert.match(labSource,/حرکت میکروسکوپی، لرزش یک‌پیکسلی یا تغییر صرفاً رنگی کافی نیست/);
 });
 
