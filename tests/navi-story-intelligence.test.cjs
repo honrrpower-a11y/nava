@@ -195,6 +195,20 @@ test('Story Lab Canvas renderer dispatches distinct visual compositions by creat
   }
 });
 
+test('AI-directed Story Lab always draws a location-specific Canvas environment behind its scene elements', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../experiments/navi-story-animation-lab.html'), 'utf8');
+  assert.ok(html.includes('function drawStoryEnvironment(slide,w,h,z)'));
+  assert.ok(html.includes('drawStoryEnvironment(slide,w,h,z);'));
+  assert.ok(html.includes('خانه|اتاق|داخل'));
+  assert.ok(html.includes('کوچه|خیابان|پیاده'));
+  assert.ok(html.includes('پارک|نیمکت|فضای سبز'));
+  assert.ok(html.includes('const building='));
+  assert.ok(html.includes("const indoor=/خانه|اتاق|داخل"));
+  assert.ok(html.includes("const park=/پارک|نیمکت|فضای سبز"));
+});
+
 test('AI story director has a dedicated server prompt and visible request feedback', () => {
   const fs = require('node:fs');
   const path = require('node:path');
