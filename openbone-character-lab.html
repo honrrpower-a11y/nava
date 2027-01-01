@@ -126,7 +126,7 @@ async function showPlayer(src,label,{stateMachine=null,clipMode=false}={}){
 async function playWalkerClip(name,loop){
  if(!walkerDoc||!PlayerClass)return;
  const doc=JSON.parse(JSON.stringify(walkerDoc));
- for(const asset of doc.images||[])if(asset.src&&!/^(data:|https?:|blob:)/i.test(asset.src))asset.src=RAW+asset.src.replace(/^\\.\\//,'');
+ for(const asset of doc.images||[])if(asset.src&&!/^(data:|https?:|blob:)/i.test(asset.src))asset.src=RAW+asset.src.replace(/^\.\//,'');
  const url=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));
  try{await showPlayer(url,'نمونه رسمی Walker · '+(name==='run'?'دویدن':name==='sit'?'نشستن':'بلند شدن'),{clipMode:true});generatedBlobUrl=url;player.playAnimation(name,loop);walking=false;$('walkBtn').textContent='شروع راه‌رفتن نمونه';status('کلیپ '+name+' بدون state machine اجرا شد تا انیمیشن مستقل دست و پا با هم تداخل نداشته باشد.');}
  catch(error){URL.revokeObjectURL(url);throw error;}
