@@ -51,10 +51,10 @@ const state={topic:'ساخت گلخانه کوچک',formula:'cause_effect',frame
 const particles=Array.from({length:MAX_PARTICLES},()=>({x:Math.random(),y:Math.random(),r:2+Math.random()*2.5,vy:.06+Math.random()*.1,vx:-.02+Math.random()*.04,phase:Math.random()*6.28}));
 
 const cur=()=>state.frames[state.activeIdx],s=(id)=>$(id);
-let storyCanvasFrame=null,storyCanvasRequest=0,storyCanvasCodeActive=false;
+let storyCanvasFrame=null,storyCanvasRequest=0,storyCanvasCodeActive=false,storyCanvasSandboxReady=false;
 function installStoryCanvasSandbox(code){
  if(storyCanvasFrame){storyCanvasFrame.remove();storyCanvasFrame=null}
- storyCanvasCodeActive=false;
+ storyCanvasCodeActive=false;storyCanvasSandboxReady=false;
  if(state.generatedFrameImage&&state.generatedFrameImage.close)state.generatedFrameImage.close();
  state.generatedFrameImage=null;state.generatedFrameIndex=-1;
  const iframe=document.createElement('iframe');iframe.setAttribute('sandbox','allow-scripts');iframe.setAttribute('aria-hidden','true');
@@ -68,18 +68,19 @@ function installStoryCanvasSandbox(code){
  'window.addEventListener("message",event=>{if(!event.data||event.data.type!=="NAVI_CANVAS_RENDER")return;latest=event.data;paint()});'+
  'parent.postMessage({type:"NAVI_CANVAS_READY"},"*");'+
  '<\/script></body></html>';
- iframe.srcdoc=bootstrap;document.body.appendChild(iframe);storyCanvasFrame=iframe;storyCanvasCodeActive=true;
+ iframe.srcdoc=bootstrap;document.body.appendChild(iframe);storyCanvasFrame=iframe;storyCanvasCodeActive=true;setTimeout(()=>{if(storyCanvasFrame===iframe&&!storyCanvasSandboxReady){storyCanvasCodeActive=false;sharedToast.textContent='کد Canvas تولید شد، اما sandbox نتوانست آن را بارگذاری کند؛ رندر پشتیبان فعال است.'}},5000);
 }
 window.addEventListener('message',event=>{
  if(!storyCanvasFrame||event.source!==storyCanvasFrame.contentWindow||!event.data)return;
  const data=event.data;
+ if(data.type==='NAVI_CANVAS_READY'){storyCanvasSandboxReady=true;requestStoryCanvasFrame(cur(),canvas.width,canvas.height,state.totalTime);return}
  if(data.type==='NAVI_CANVAS_ERROR'){storyCanvasCodeActive=false;sharedToast.textContent='اجرای کد اختصاصی NAVI متوقف شد: '+String(data.message||'خطای رندر');return}
  if(data.type!=='NAVI_CANVAS_FRAME'||!(data.bitmap instanceof ImageBitmap))return;
  if(state.generatedFrameImage&&state.generatedFrameImage.close)state.generatedFrameImage.close();
  state.generatedFrameImage=data.bitmap;state.generatedFrameIndex=Number(data.sceneIndex);state.generatedFrameWidth=Number(data.width);state.generatedFrameHeight=Number(data.height);
 });
 function requestStoryCanvasFrame(frame,w,h,time){
- if(!storyCanvasCodeActive||!storyCanvasFrame||!storyCanvasFrame.contentWindow||!frame||!frame.aiSlide)return;
+ if(!storyCanvasCodeActive||!storyCanvasSandboxReady||!storyCanvasFrame||!storyCanvasFrame.contentWindow||!frame||!frame.aiSlide)return;
  storyCanvasFrame.contentWindow.postMessage({type:'NAVI_CANVAS_RENDER',serial:++storyCanvasRequest,sceneIndex:state.activeIdx,time,width:w,height:h,sceneData:{...frame.aiSlide,title:frame.title,subtitle:frame.subtitle,storyBeat:frame.storyBeat}},'*');
 }
 
