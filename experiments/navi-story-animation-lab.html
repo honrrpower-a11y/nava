@@ -73,6 +73,7 @@ function drawSearchMan(x,y,z,mood,t,pal,pose){
  if(pose==='kneel'){ctx.strokeStyle=pal.accent;ctx.lineWidth=9*z;ctx.beginPath();ctx.moveTo(-35*z,55*z);ctx.lineTo(-70*z,83*z);ctx.stroke()}
  ctx.restore();
 }
+function drawStoryManDog(x,y,z,mood,t,pal,pose){drawSearchMan(x,y,z,mood,t,pal,pose)}
 function lostDogSearchVisual(f,w,h,pal,t,index){
  const z=Math.min(w,h)/540,ground=h*.76;
  const night=index===3,home=index===0||index===5;
