@@ -436,10 +436,10 @@ $('sharedGenerateBtn').onclick=()=>{
  else sharedToast.textContent=mode===2?'درخواست به استودیوی برفی ارسال شد؛ این محیط یک صحنه متحرک دارد، نه استوری‌بورد شش‌فریمی.': 'طرح شش‌فریمی به محیط تخصصی ارسال شد؛ صحنه‌های تصویری اختصاصی آن محیط حفظ می‌شوند و متن هر فریم به‌روزرسانی می‌شود.';
 };
 function runManualShepherdStory(){
- const H=(x,y,action,gaze='center')=>({id:'shepherd',kind:'human',role:'چوپان',x,y,scale:.92,coatColor:'#7c3f25',hairColor:'#3b241b',skinTone:'#c88c66',faceShape:'long',hairStyle:'short',eyeStyle:'almond',noseStyle:'prominent',facialHair:'mustache',mood:'normal',action,gaze,appearance:'چوپان میانسال با چهره کشیده، سبیل تیره، موهای کوتاه قهوه‌ای، پیراهن کرم و جلیقه قهوه‌ای؛ ظاهر ثابت در تمام صحنه‌ها.'});
- const D=(x,y,action='calm')=>({id:'dog',kind:'dog',x,y,scale:.86,action,appearance:'سگ گله قهوه‌ای و سفید با گوش‌های افتاده و قلاده قرمز؛ اندازه و رنگ ثابت.'});
- const W=(x,y,action='watching')=>({id:'wolf',kind:'wolf',x,y,scale:.94,action,appearance:'گرگ خاکستری با پوزه روشن، گوش‌های نوک‌تیز و پاهای بلند؛ ظاهر ثابت.'});
- const S=(id,x,y)=>({id,kind:'sheep',x,y,scale:1.18,action:'grazing',appearance:'گوسفند سفید پشمالو با صورت کرم و پاهای باریک؛ گله یکدست.'});
+ const H=(x,y,action,gaze='center')=>({id:'shepherd',kind:'human',role:'چوپان',x,y,scale:.68,coatColor:'#7c3f25',hairColor:'#3b241b',skinTone:'#c88c66',faceShape:'long',hairStyle:'short',eyeStyle:'almond',noseStyle:'prominent',facialHair:'mustache',mood:'normal',action,gaze,appearance:'چوپان میانسال با چهره کشیده، سبیل تیره، موهای کوتاه قهوه‌ای، پیراهن کرم و جلیقه قهوه‌ای؛ ظاهر ثابت در تمام صحنه‌ها.'});
+ const D=(x,y,action='calm')=>({id:'dog',kind:'dog',x,y,scale:1.12,action,appearance:'سگ گله قهوه‌ای و سفید با گوش‌های افتاده و قلاده قرمز؛ اندازه و رنگ ثابت.'});
+ const W=(x,y,action='watching')=>({id:'wolf',kind:'wolf',x,y,scale:1.22,action,appearance:'گرگ خاکستری با پوزه روشن، گوش‌های نوک‌تیز و پاهای بلند؛ ظاهر ثابت.'});
+ const S=(id,x,y)=>({id,kind:'sheep',x,y,scale:1.52,action:'grazing',appearance:'گوسفند سفید پشمالو با صورت کرم و پاهای باریک؛ گله یکدست.'});
  const sh=(shape,x,y,w,h,fill,extra={})=>({type:'shape',shape,x,y,w,h,fill,...extra});
  const tx=(text,x=7,y=1.8,w=86,h=8)=>({type:'text',text,x,y,w,h,color:'#fff',fontSize:58,fontWeight:900,align:'center'});
  const slide=(headline,body,sceneDescription,characters,elements)=>({headline,body,sceneDescription,location:'مرتع کوهپایه‌ای روستایی',characters,elements:[tx(headline),...elements]});
