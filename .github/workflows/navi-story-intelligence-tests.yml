@@ -8,6 +8,7 @@ on:
       - 'modules/navi.js'
       - 'experiments/navi-story-animation-lab.html'
       - 'tests/navi-story-intelligence.test.cjs'
+      - 'tests/navi-story-renderer.test.cjs'
       - 'tests/navi-story-director-live.e2e.mjs'
       - '.github/workflows/navi-story-intelligence-tests.yml'
   push:
@@ -35,6 +36,8 @@ jobs:
           node --check navi-story-director.js
       - name: Test story profiles and six-frame contracts
         run: node --test tests/navi-story-intelligence.test.cjs
+      - name: Test visual scene geometry and renderer contracts
+        run: node --test tests/navi-story-renderer.test.cjs
       - name: Verify the lab loads the shared engine
         run: |
           grep -q 'src="../navi-story-intelligence.js"' experiments/navi-story-animation-lab.html
