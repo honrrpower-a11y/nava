@@ -38,7 +38,7 @@ test('recognizes saffron as a crop-processing cycle', () => {
 test('recognizes quail life stages before generic poultry topics', () => {
   const plan = engine.build('پرورش بلدرچین از تخم تا گله بالغ', 'step_by_step');
   assert.equal(plan.profile, 'quail-life-cycle');
-  assert.match(plan.frames[1].subtitle, /جوجه‌کشی/);
+  assert.match(plan.frames[1].title, /جوجه‌کشی/);
   assert.match(plan.frames[4].subtitle, /بلوغ/);
 });
 
