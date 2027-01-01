@@ -4,13 +4,15 @@ import { createRequire } from "node:module";
 const require=createRequire(import.meta.url);
 const director=require("../navi-story-director.js");
 const API="https://nava-music-api.honrrpower.workers.dev";
+const ORIGIN="https://honrrpower-a11y.github.io";
+const apiFetch=(url,options={})=>fetch(url,{...options,headers:{...(options.headers||{}),Origin:ORIGIN}});
 const username=process.env.NAVA_E2E_USERNAME;
 const password=process.env.NAVA_E2E_PASSWORD;
 assert.ok(username&&password,"NAVA E2E credentials must be provided through GitHub Secrets");
 const enc=new TextEncoder();
 const b64url=bytes=>Buffer.from(bytes).toString("base64url");
 async function login(){
- const challengeResponse=await fetch(API+"/navi-auth-challenge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username})});
+ const challengeResponse=await apiFetch(API+"/navi-auth-challenge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username})});
  const challenge=await challengeResponse.json();
  assert.equal(challengeResponse.status,200,"NAVI auth challenge failed");
  let body;
@@ -28,7 +30,7 @@ async function login(){
   const proof=b64url(new Uint8Array(await webcrypto.subtle.sign("HMAC",key,enc.encode(message))));
   body={username,challengeId:challenge.challengeId,proof};
  }
- const response=await fetch(API+"/navi-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const response=await apiFetch(API+"/navi-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
  const data=await response.json();
  assert.equal(response.status,200,"NAVI E2E login failed");
  assert.equal(data.success,true,"NAVI E2E login was not successful");
@@ -36,7 +38,7 @@ async function login(){
 }
 const token=await login();
 const plan=await director.create("داستان مردی که دنبال سگ گمشده‌اش می‌گردد","auto",{
- token,expiry:Date.now()+120000,apiUrl:API+"/navi-chat",fetchImpl:fetch
+ token,expiry:Date.now()+120000,apiUrl:API+"/navi-chat",fetchImpl:apiFetch
 });
 assert.equal(plan.frames.length,6,"NAVI must return exactly six directed scenes");
 assert.ok(plan.continuity.length>30,"NAVI must return a character and environment continuity bible");
