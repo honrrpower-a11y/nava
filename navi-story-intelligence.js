@@ -243,7 +243,7 @@
     const matchedProfile = selectProfile(topic);
     const storyMode = intent === 'story';
     const profile = matchedProfile;
-    const sourceSteps = storyMode ? storySteps
+    const sourceSteps = storyMode ? (matchedProfile && matchedProfile.id === 'lost-dog-search' ? matchedProfile.steps : storySteps)
       : intent === 'promotion' ? promotionalSteps
       : intent === 'presentation' ? presentationSteps
       : intent === 'education' ? (profile ? profile.steps : educationalSteps)
