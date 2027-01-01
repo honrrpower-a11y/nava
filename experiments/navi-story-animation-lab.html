@@ -378,7 +378,7 @@ function aiDirectedVisual(f,w,h,pal,t){
   }
  });
  elements.filter(item=>item&&item.type==='text').forEach(drawText);
- if(slide.sceneDescription){ctx.save();ctx.fillStyle='#fff';ctx.shadowColor='#07111f';ctx.shadowBlur=5*z;ctx.font='700 '+(13*z)+'px Tahoma';ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(slide.sceneDescription).slice(0,130),w*.5,h*.145,w*.82);ctx.restore()}
+ if(slide.sceneDescription){ctx.save();ctx.fillStyle='#fff';ctx.shadowColor='#07111f';ctx.shadowBlur=5*z;ctx.font='700 '+(13*z)+'px Tahoma';ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(slide.sceneDescription).slice(0,130),w*.5,h*.105,w*.82);ctx.restore()}
 }
 function scene(f,w,h,pal,t){
  if(f.aiScenePlan){aiDirectedVisual(f,w,h,pal,t);return}
