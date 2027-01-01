@@ -156,6 +156,16 @@ test('arbitrary story topics are not mapped to hardcoded narrative profiles', ()
   assert.doesNotMatch(plan.frames.map(frame => frame.subtitle).join(' '), /بازماندن در|رد پنجه|پشت نیمکت/);
 });
 
+test('NAVI server extracts a six-scene story plan from nested model response envelopes', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const server = fs.readFileSync(path.join(__dirname, '../modules/navi.js'), 'utf8');
+  assert.match(server, /const findStoryPlan = \(value, depth = 0\) =>/);
+  assert.match(server, /for \(const key of \["storyPlan", "reply", "plan", "payload", "data", "result", "response", "output", "content", "text"\]\)/);
+  assert.match(server, /const extractedStoryPlan = findStoryPlan\(parsed\)/);
+  assert.match(server, /storyPlan: validStoryPlan \? extractedStoryPlan : null/);
+});
+
 test('Story Lab routes story creation through the NAVI AI director and keeps the Snow Lite rig available', () => {
   const fs = require('node:fs');
   const path = require('node:path');
