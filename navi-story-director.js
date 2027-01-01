@@ -9,7 +9,7 @@
   function clean(value,max){return String(value==null?"":value).trim().slice(0,max||1200);}
   function normalizePlan(plan,topic){
     if(!plan||plan.version!=="nava.story.plan.v1"||!Array.isArray(plan.slides)||plan.slides.length!==6)
-      throw new Error("NAVI باید دقیقاً شش صحنه کامل تولید کند؛ طرح ناقص پذیرفته نشد.");
+      throw new Error("NAVI طرح شش‌صحنه‌ای معتبر برنگرداند (نسخه: "+clean(plan&&plan.version,40)+"؛ تعداد صحنه: "+(Array.isArray(plan&&plan.slides)?plan.slides.length:"نامشخص")+"). دوباره تلاش کن.");
     const slides=plan.slides.map((slide,index)=>{
       if(!slide||!Array.isArray(slide.elements)||slide.elements.length<1||slide.elements.length>18)
         throw new Error("نقشه تصویری صحنه "+(index+1)+" ناقص است.");
@@ -86,6 +86,7 @@
       throw error;
     }finally{clearTimeout(timer);}
     if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"سرویس NAVI نتوانست داستان را طراحی کند.");
+    if(typeof options.onResponse==="function")options.onResponse(data);
     return normalizePlan(data.storyPlan,brief);
   }
   return {create,normalizePlan};
