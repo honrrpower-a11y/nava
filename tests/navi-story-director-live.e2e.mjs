@@ -78,9 +78,9 @@ try{
  const labUrl=ORIGIN+"/nava/experiments/navi-story-animation-lab.html?nava-live-visual="+Date.now();
  const response=await page.goto(labUrl,{waitUntil:"domcontentloaded",timeout:60000});
  assert.ok(response&&response.ok(),"Story Lab page failed to load for visual verification.");
- await page.locator("#topicInput").fill("داستان چوپانی که سگش گم شد و گرگ به گوسفندان حمله کرد");
- await page.locator("#generateBtn").click();
- await page.waitForFunction(()=>!document.querySelector("#generateBtn")?.disabled&&document.querySelectorAll("#framePills .frame-pill").length===6,null,{timeout:240000,polling:500});
+ await page.locator("#sharedBriefInput").fill("داستان چوپانی که سگش گم شد و گرگ به گوسفندان حمله کرد");
+ await page.locator("#sharedGenerateBtn").click();
+ await page.waitForFunction(()=>!document.querySelector("#generateBtn")?.disabled&&document.querySelectorAll("#framePills .frame-pill").length===6&&/NAVI داستان را تحلیل کرد/.test(document.querySelector("#sharedBriefToast")?.textContent||""),null,{timeout:240000,polling:500});
  await page.waitForTimeout(1200);
  const visualMeta=await page.evaluate(()=>({
   title:document.title,
