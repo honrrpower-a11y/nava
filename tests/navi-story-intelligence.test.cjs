@@ -203,7 +203,7 @@ test('AI story director normalizes visual dimensions and supplies a title layer 
   const plan = {
     version: 'nava.story.plan.v1',
     intent: 'story',
-    continuity: 'The same man wears a navy winter coat and red scarf. His golden dog has a white chest and blue collar. The search stays around the same brick houses and neighborhood park.'
+    continuity: 'The same man wears a navy winter coat and red scarf. His golden dog has a white chest and blue collar. The search stays around the same brick houses and neighborhood park.',
     slides: Array.from({ length: 6 }, (_, index) => ({
       headline: 'Scene ' + (index + 1),
       body: 'A distinct narrative beat.',
