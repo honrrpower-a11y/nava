@@ -8,6 +8,7 @@ on:
       - 'modules/navi.js'
       - 'experiments/navi-story-animation-lab.html'
       - 'tests/navi-story-intelligence.test.cjs'
+      - 'tests/navi-story-director-live.e2e.mjs'
       - '.github/workflows/navi-story-intelligence-tests.yml'
   push:
     branches: [main]
@@ -35,3 +36,9 @@ jobs:
         run: |
           grep -q 'src="../navi-story-intelligence.js"' experiments/navi-story-animation-lab.html
           grep -q 'NAVIStoryIntelligence.build' experiments/navi-story-animation-lab.html
+      - name: Run live NAVI Story Director E2E
+        if: github.event_name == 'push'
+        env:
+          NAVA_E2E_USERNAME: ${{ secrets.NAVA_E2E_USERNAME }}
+          NAVA_E2E_PASSWORD: ${{ secrets.NAVA_E2E_PASSWORD }}
+        run: node tests/navi-story-director-live.e2e.mjs
