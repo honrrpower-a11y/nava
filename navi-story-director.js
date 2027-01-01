@@ -41,6 +41,8 @@
         seenCharacterIds.add(key);
         uniqueCharacters.push(character);
       });
+      characters.length=0;
+      characters.push(...uniqueCharacters);
       if(elements.filter(item=>item.type!=="text").length===0&&characters.length===0)
         throw new Error("NAVI برای صحنه "+(index+1)+" نه عنصر بصری و نه شخصیتی قابل رندر تولید کرد.");
       return {
