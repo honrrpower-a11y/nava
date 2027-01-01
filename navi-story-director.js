@@ -74,6 +74,43 @@
       planningNote:clean(plan.planningNote||plan.narrativeArc||"روایت شش‌صحنه‌ای طراحی‌شده توسط NAVI",500),
       profileLabel:clean(plan.title||"کارگردانی هوشمند NAVI",120)};
   }
+  function extractPlanPayload(data){
+    const direct=[data&&data.storyPlan,data&&data.story_plan,data&&data.plan];
+    for(const value of direct){
+      if(value&&typeof value==="object")return value;
+      if(typeof value==="string"){
+        const parsed=parsePlanText(value);
+        if(parsed)return parsed;
+      }
+    }
+    const textCandidates=[data&&data.reply,data&&data.message,data&&data.output,data&&data.content];
+    for(const value of textCandidates){
+      if(typeof value!=="string")continue;
+      const parsed=parsePlanText(value);
+      if(parsed)return parsed;
+    }
+    return null;
+  }
+  function parsePlanText(value){
+    const source=String(value||"").trim();
+    if(!source)return null;
+    const candidates=[source];
+    const fenced=source.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+    if(fenced)candidates.unshift(fenced[1].trim());
+    const first=source.indexOf("{"),last=source.lastIndexOf("}");
+    if(first>=0&&last>first)candidates.push(source.slice(first,last+1));
+    for(const candidate of candidates){
+      try{
+        const parsed=JSON.parse(candidate);
+        if(parsed&&typeof parsed==="object"){
+          if(parsed.storyPlan&&typeof parsed.storyPlan==="object")return parsed.storyPlan;
+          if(parsed.story_plan&&typeof parsed.story_plan==="object")return parsed.story_plan;
+          return parsed;
+        }
+      }catch{}
+    }
+    return null;
+  }
   async function create(topic,formula,options){
     options=options||{};
     const storage=options.storage||(typeof localStorage!=="undefined"?localStorage:null);
@@ -112,7 +149,7 @@
     }finally{clearTimeout(timer);}
     if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"سرویس NAVI نتوانست داستان را طراحی کند.");
     if(typeof options.onResponse==="function")options.onResponse(data);
-    return normalizePlan(data.storyPlan,brief);
+    const plan=extractPlanPayload(data);\n    if(!plan)throw new Error("پاسخ NAVI دریافت شد، اما داده ساختاریافته استوری‌بورد در آن نبود. کلیدهای پاسخ: "+Object.keys(data||{}).slice(0,12).join("، "));\n    return normalizePlan(plan,brief);
   }
   return {create,normalizePlan};
 });
