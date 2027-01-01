@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','openbone-character-lab.html'),'utf8');
 function loadMotionBuilder(){
  const start=html.indexOf('function addGeneratedMotion(store,doc,plan,selectedPartsInput=[]){');
@@ -156,4 +157,11 @@ test('OpenBone startup reports bounded CDN and sample-fetch failures instead of 
  assert.ok(html.includes('۲۰ ثانیه طول کشید'),'sample fetch must have a bounded timeout');
  assert.ok(html.includes('async function startOpenBone()'),'startup must surface an actionable error');
  assert.ok(html.includes('startOpenBone();'),'startup must run through the guarded initializer');
+});
+
+test('OpenBone bootstrap parses as a classic script and is not blocked by module-script loading',()=>{
+ const match=html.match(/<script>([\\s\\S]*?)<\\/script>/);
+ assert.ok(match,'classic bootstrap script must exist');
+ assert.ok(!html.includes('<script type="module">'),'startup must not depend on module-script execution');
+ assert.doesNotThrow(()=>new vm.Script(match[1]),'the complete browser bootstrap must parse before it can start the guarded runtime');
 });
