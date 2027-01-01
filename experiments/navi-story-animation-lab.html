@@ -205,30 +205,87 @@ function stableCharacterStyle(character,index){
  return {coat:character.coatColor||character.clothingColor||coats[hash%coats.length],pants:pants[(hash>>>3)%pants.length],hair:character.hairColor||hair[(hash>>>5)%hair.length],skin:character.skinTone||skins[(hash>>>7)%skins.length],faceShape:character.faceShape||faces[(hash>>>9)%faces.length],hairStyle:character.hairStyle||hairstyles[(hash>>>12)%hairstyles.length],eyeStyle:character.eyeStyle||eyeStyles[(hash>>>15)%eyeStyles.length],noseStyle:character.noseStyle||noses[(hash>>>18)%noses.length],facialHair:character.facialHair||beards[(hash>>>21)%beards.length],scarf:character.scarfColor||"#7c3aed"};
 }
 function vehicleShape(item,x,y,bw,bh){
- const kind=String(item.semantic||item.shape||item.kind||'').toLowerCase();
- if(!['car','vehicle','motorcycle','motorbike','bike','bicycle','scooter'].includes(kind))return false;
- const color=item.fill||item.color||'#ef4444';
- // AI dimensions are often too conservative; enforce readable, human-relative vehicle sizes.
+ const candidates=[item.semantic,item.shape,item.kind].map(v=>String(v||'').toLowerCase());
+ const kind=candidates.find(v=>['car','vehicle','automobile','motorcycle','motorbike','bike','bicycle','scooter'].includes(v));
+ if(!kind)return false;
+ const isCar=['car','vehicle','automobile'].includes(kind),isBike=['bike','bicycle'].includes(kind),isScooter=kind==='scooter';
+ const color=item.fill||item.color||'#dc493b',dark='#172033',glass='#b9e3f2',metal='#dbe4ee';
  const canvasW=ctx.canvas.width,canvasH=ctx.canvas.height;
- const isCar=kind==='car'||kind==='vehicle';
- const targetW=Math.max(bw,canvasW*(isCar?.25:.20));
- const targetH=Math.max(bh,canvasH*(isCar?.15:.14));
- bw=targetW;bh=targetH;
- const wheel=Math.max(7,Math.min(bw,bh)*.15),ground=bh*.23;
- ctx.save();ctx.translate(x+bw/2,y+bh/2);ctx.fillStyle='#0f172a';ctx.strokeStyle='#111827';ctx.lineWidth=Math.max(2,bw*.012);ctx.lineJoin='round';
- if(kind==='car'||kind==='vehicle'){
-  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-bw*.46,ground*.1);ctx.lineTo(-bw*.34,-bh*.22);ctx.quadraticCurveTo(-bw*.27,-bh*.45,-bw*.08,-bh*.45);ctx.lineTo(bw*.2,-bh*.45);ctx.quadraticCurveTo(bw*.34,-bh*.42,bw*.4,-bh*.15);ctx.lineTo(bw*.47,ground*.1);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#bae6fd';ctx.beginPath();ctx.moveTo(-bw*.27,-bh*.25);ctx.lineTo(-bw*.12,-bh*.39);ctx.lineTo(bw*.12,-bh*.39);ctx.lineTo(bw*.27,-bh*.2);ctx.closePath();ctx.fill();ctx.stroke();
-  for(const wx of [-bw*.29,bw*.29]){ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(wx,ground*.45,wheel,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.arc(wx,ground*.45,wheel*.42,0,6.283);ctx.fill()}
+ const desiredW=canvasW*(isCar?.49:(isBike?.39:.37));
+ const maxW=canvasW*.62;
+ bw=Math.min(maxW,Math.max(bw,desiredW));
+ bh=Math.min(canvasH*.28,Math.max(bh,bw*(isCar?.39:.58)));
+ const cx=x+Number(item.w)*canvasW/200,cy=y+Number(item.h)*canvasH/200;
+ ctx.save();ctx.translate(cx,cy);ctx.lineJoin='round';ctx.lineCap='round';
+ if(isCar){
+  const wheelR=bh*.19,bodyTop=-bh*.06,bodyBottom=bh*.29,axleY=bh*.22;
+  // chassis shadow and lower sill
+  ctx.fillStyle='#02061766';ctx.beginPath();ctx.ellipse(0,bh*.34,bw*.48,bh*.08,0,0,6.283);ctx.fill();
+  // body silhouette with hood, cabin and boot
+  ctx.fillStyle=color;ctx.strokeStyle=dark;ctx.lineWidth=Math.max(2,bw*.009);
+  ctx.beginPath();ctx.moveTo(-bw*.48,bh*.12);ctx.lineTo(-bw*.46,-bh*.01);ctx.quadraticCurveTo(-bw*.43,-bh*.09,-bw*.32,-bh*.1);
+  ctx.lineTo(-bw*.2,-bh*.1);ctx.lineTo(-bw*.08,-bh*.43);ctx.quadraticCurveTo(-bw*.03,-bh*.5,bw*.12,-bh*.49);
+  ctx.lineTo(bw*.25,-bh*.45);ctx.quadraticCurveTo(bw*.34,-bh*.38,bw*.39,-bh*.13);
+  ctx.lineTo(bw*.47,-bh*.06);ctx.quadraticCurveTo(bw*.5,-bh*.02,bw*.49,bh*.12);
+  ctx.lineTo(bw*.45,bh*.27);ctx.lineTo(-bw*.44,bh*.27);ctx.closePath();ctx.fill();ctx.stroke();
+  // windows, pillars and chrome trim
+  ctx.fillStyle=glass;ctx.strokeStyle='#26384b';ctx.lineWidth=Math.max(1.5,bw*.006);
+  ctx.beginPath();ctx.moveTo(-bw*.16,-bh*.12);ctx.lineTo(-bw*.055,-bh*.405);ctx.quadraticCurveTo(-bw*.02,-bh*.445,bw*.105,-bh*.42);ctx.lineTo(bw*.19,-bh*.14);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(bw*.13,-bh*.14);ctx.lineTo(bw*.22,-bh*.405);ctx.quadraticCurveTo(bw*.31,-bh*.34,bw*.34,-bh*.13);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#f8fafc99';ctx.lineWidth=Math.max(1,bw*.005);ctx.beginPath();ctx.moveTo(-bw*.19,-bh*.12);ctx.lineTo(bw*.35,-bh*.12);ctx.stroke();
+  // doors, handle, mirror and lower sill
+  ctx.strokeStyle='#263244';ctx.lineWidth=Math.max(1.5,bw*.005);ctx.beginPath();ctx.moveTo(-bw*.02,-bh*.08);ctx.lineTo(-bw*.02,bh*.2);ctx.moveTo(bw*.2,-bh*.1);ctx.lineTo(bw*.2,bh*.2);ctx.stroke();
+  ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.roundRect(bw*.045,-bh*.055,bw*.055,bh*.018,bh*.009);ctx.fill();
+  ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(-bw*.18,-bh*.105,bw*.045,bh*.035,-.2,0,6.283);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#f8fafc88';ctx.lineWidth=Math.max(2,bh*.018);ctx.beginPath();ctx.moveTo(-bw*.39,bh*.17);ctx.lineTo(bw*.39,bh*.17);ctx.stroke();
+  // wheel arches, tyres and alloy rims
+  for(const wx of [-bw*.31,bw*.31]){
+   ctx.fillStyle=dark;ctx.beginPath();ctx.arc(wx,axleY,wheelR*1.22,Math.PI,0);ctx.lineTo(wx+wheelR*1.22,axleY+wheelR*.2);ctx.lineTo(wx-wheelR*1.22,axleY+wheelR*.2);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#101827';ctx.beginPath();ctx.arc(wx,axleY,wheelR,0,6.283);ctx.fill();ctx.strokeStyle='#050914';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle=metal;ctx.beginPath();ctx.arc(wx,axleY,wheelR*.57,0,6.283);ctx.fill();ctx.strokeStyle='#64748b';ctx.lineWidth=2;ctx.stroke();
+   for(let a=0;a<8;a++){const ang=a*Math.PI/4;ctx.strokeStyle='#64748b';ctx.lineWidth=Math.max(1,bw*.004);ctx.beginPath();ctx.moveTo(wx+Math.cos(ang)*wheelR*.16,axleY+Math.sin(ang)*wheelR*.16);ctx.lineTo(wx+Math.cos(ang)*wheelR*.49,axleY+Math.sin(ang)*wheelR*.49);ctx.stroke()}
+   ctx.fillStyle='#94a3b8';ctx.beginPath();ctx.arc(wx,axleY,wheelR*.14,0,6.283);ctx.fill();
+  }
+  // headlights, tail lamps, grille and bumpers
+  ctx.fillStyle='#fff1b8';ctx.beginPath();ctx.roundRect(bw*.425,bh*.015,bw*.045,bh*.065,4);ctx.fill();
+  ctx.fillStyle='#ef4444';ctx.beginPath();ctx.roundRect(-bw*.475,bh*.025,bw*.035,bh*.07,3);ctx.fill();
+  ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(bw*.455,bh*.12,bw*.035,bh*.065,3);ctx.fill();
+  ctx.fillStyle='#334155';ctx.beginPath();ctx.roundRect(-bw*.12,bh*.22,bw*.24,bh*.045,bh*.02);ctx.fill();
  }else{
-  const rear=-bw*.3,front=bw*.3,cy=bh*.2,r=Math.min(bw*.11,bh*.23);
-  ctx.strokeStyle='#111827';ctx.lineWidth=Math.max(3,bw*.018);
-  for(const wx of [rear,front]){ctx.beginPath();ctx.arc(wx,cy,r,0,6.283);ctx.stroke();ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.arc(wx,cy,r*.2,0,6.283);ctx.fill()}
-  ctx.strokeStyle=color;ctx.lineWidth=Math.max(5,bw*.035);ctx.beginPath();
-  if(kind==='bicycle'||kind==='bike'){ctx.moveTo(rear,cy);ctx.lineTo(-bw*.04,-bh*.18);ctx.lineTo(front,cy);ctx.lineTo(rear,cy);ctx.lineTo(bw*.08,cy);ctx.lineTo(-bw*.04,-bh*.18);ctx.moveTo(-bw*.04,-bh*.18);ctx.lineTo(-bw*.14,-bh*.34);ctx.moveTo(-bw*.19,-bh*.34);ctx.lineTo(-bw*.08,-bh*.34);ctx.moveTo(front,-bh*.04);ctx.lineTo(front-bw*.03,-bh*.24);ctx.lineTo(front+bw*.12,-bh*.24)}
-  else{ctx.moveTo(rear,cy);ctx.lineTo(-bw*.08,-bh*.12);ctx.lineTo(bw*.14,-bh*.13);ctx.lineTo(front,cy);ctx.moveTo(bw*.14,-bh*.13);ctx.lineTo(bw*.2,-bh*.4);ctx.lineTo(bw*.34,-bh*.4);ctx.moveTo(-bw*.08,-bh*.12);ctx.lineTo(-bw*.2,-bh*.34)}
-  ctx.stroke();
-  if(kind==='motorcycle'||kind==='motorbike'||kind==='scooter'){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-bw*.12,-bh*.28,bw*.34,bh*.16,bh*.06);ctx.fill();ctx.stroke();ctx.fillStyle='#0f172a';ctx.beginPath();ctx.ellipse(bw*.03,-bh*.37,bw*.09,bh*.11,0,Math.PI,0);ctx.fill()}
+  const rear=-bw*.34,front=bw*.34,cy=bh*.18,r=bh*.22;
+  // grounded shadow and detailed wheels
+  ctx.fillStyle='#02061766';ctx.beginPath();ctx.ellipse(0,bh*.43,bw*.43,bh*.06,0,0,6.283);ctx.fill();
+  for(const wx of [rear,front]){
+   ctx.fillStyle=dark;ctx.beginPath();ctx.arc(wx,cy,r*1.12,0,6.283);ctx.fill();
+   ctx.strokeStyle='#050914';ctx.lineWidth=Math.max(2,bw*.009);ctx.stroke();
+   ctx.fillStyle=metal;ctx.beginPath();ctx.arc(wx,cy,r*.52,0,6.283);ctx.fill();ctx.strokeStyle='#64748b';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle='#94a3b8';ctx.beginPath();ctx.arc(wx,cy,r*.16,0,6.283);ctx.fill();
+  }
+  ctx.strokeStyle=dark;ctx.lineWidth=Math.max(4,bw*.022);
+  if(isBike){
+   // bicycle diamond frame, crank, chain, fork, saddle and handlebar
+   const bbx=-bw*.015,bby=cy;
+   ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,bw*.027);ctx.beginPath();
+   ctx.moveTo(rear,cy);ctx.lineTo(-bw*.09,-bh*.22);ctx.lineTo(front,cy);ctx.lineTo(rear,cy);
+   ctx.moveTo(-bw*.09,-bh*.22);ctx.lineTo(bbx,bby);ctx.lineTo(front,cy);ctx.stroke();
+   ctx.strokeStyle='#94a3b8';ctx.lineWidth=Math.max(2,bw*.009);ctx.beginPath();ctx.arc(bbx,bby,bw*.055,0,6.283);ctx.stroke();
+   ctx.strokeStyle=dark;ctx.lineWidth=Math.max(3,bw*.014);ctx.beginPath();ctx.moveTo(rear,cy);ctx.lineTo(-bw*.18,-bh*.35);ctx.lineTo(-bw*.04,-bh*.35);ctx.moveTo(-bw*.18,-bh*.35);ctx.lineTo(-bw*.22,-bh*.39);ctx.moveTo(front,cy);ctx.lineTo(bw*.24,-bh*.31);ctx.lineTo(bw*.35,-bh*.31);ctx.stroke();
+   ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(-bw*.23,-bh*.42,bw*.16,bh*.035,4);ctx.fill();
+   ctx.beginPath();ctx.roundRect(bw*.18,-bh*.34,bw*.12,bh*.035,4);ctx.fill();
+   ctx.strokeStyle='#e2e8f0';ctx.lineWidth=Math.max(2,bw*.008);ctx.beginPath();ctx.moveTo(rear,cy);ctx.lineTo(front,cy);ctx.stroke();
+  }else{
+   // motorcycle / scooter chassis and recognizable tank, seat, engine and forks
+   ctx.strokeStyle=dark;ctx.lineWidth=Math.max(5,bw*.025);ctx.beginPath();
+   ctx.moveTo(rear,cy);ctx.lineTo(-bw*.12,-bh*.11);ctx.lineTo(bw*.12,-bh*.1);ctx.lineTo(front,cy);
+   ctx.moveTo(-bw*.12,-bh*.11);ctx.lineTo(bw*.02,bh*.12);ctx.lineTo(front,cy);
+   ctx.moveTo(bw*.12,-bh*.1);ctx.lineTo(bw*.24,-bh*.37);ctx.lineTo(bw*.31,-bh*.37);ctx.stroke();
+   ctx.fillStyle=color;ctx.strokeStyle=dark;ctx.lineWidth=Math.max(2,bw*.009);
+   if(isScooter){ctx.beginPath();ctx.roundRect(-bw*.14,-bh*.16,bw*.31,bh*.31,bh*.07);ctx.fill();ctx.stroke();ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(-bw*.24,bh*.08,bw*.43,bh*.055,bh*.02);ctx.fill()}
+   else{ctx.beginPath();ctx.moveTo(-bw*.13,-bh*.14);ctx.quadraticCurveTo(-bw*.04,-bh*.3,bw*.12,-bh*.22);ctx.lineTo(bw*.2,-bh*.1);ctx.lineTo(bw*.04,-bh*.035);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(-bw*.29,-bh*.29,bw*.29,bh*.055,bh*.025);ctx.fill()}
+   ctx.fillStyle='#475569';ctx.beginPath();ctx.ellipse(-bw*.015,bh*.14,bw*.12,bh*.1,0,0,6.283);ctx.fill();ctx.stroke();
+   ctx.strokeStyle=dark;ctx.lineWidth=Math.max(3,bw*.014);ctx.beginPath();ctx.moveTo(bw*.24,-bh*.37);ctx.lineTo(bw*.37,-bh*.43);ctx.moveTo(bw*.31,-bh*.37);ctx.lineTo(bw*.4,-bh*.34);ctx.stroke();
+   ctx.fillStyle='#fff1b8';ctx.beginPath();ctx.arc(bw*.25,-bh*.25,bh*.055,0,6.283);ctx.fill();ctx.stroke();
+  }
  }
  ctx.restore();return true;
 }
