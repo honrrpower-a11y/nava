@@ -88,6 +88,22 @@
       ]
     },
     {
+      id: 'lost-dog-search',
+      label: 'داستان جست‌وجوی سگ گمشده',
+      match: /سگ|توله|حیوان خانگی/,
+      palette: PALETTE.warm,
+      particle: 'dots',
+      continuity: 'مرد جست‌وجوگر با همان چهره، مو، کت و شلوار در همه صحنه‌ها حفظ شود؛ سگ با همان رنگ و نشانه‌های ظاهری در تمام صحنه‌ها یکسان بماند.',
+      steps: [
+        ['پیوند مرد و سگ', 'مرد و سگش را در خانه و در لحظه‌ای صمیمی معرفی کن؛ ظاهر هر دو از اینجا تا پایان ثابت بماند.', 'خانه', PRESETS.intro],
+        ['ناپدیدشدن سگ', 'مرد متوجه بازماندن در و نبودن سگ می‌شود؛ جای خالی قلاده یا ظرف آب، گم‌شدن سگ را روشن می‌کند.', 'جای خالی', PRESETS.place],
+        ['جست‌وجو در محله', 'مرد با عکس سگ از همسایه‌ها سراغ می‌گیرد و رد پنجه‌ها را در مسیر پارک دنبال می‌کند.', 'رد پنجه', PRESETS.process],
+        ['جست‌وجوی دشوار', 'با تاریک‌شدن هوا، مرد کوچه‌ها و گوشه‌های پناه‌گرفته را با نگرانی می‌گردد؛ امیدش کم‌رنگ می‌شود.', 'شب', PRESETS.work],
+        ['پیدا کردن سگ', 'صدای ضعیفی از پشت نیمکت یا گوشه‌ای امن می‌شنود و سگ خسته را پیدا می‌کند؛ هر دو یکدیگر را می‌شناسند.', 'پیدا شد', PRESETS.compare],
+        ['بازگشت و وصال', 'مرد سگ را در آغوش می‌گیرد و با قلاده به خانه برمی‌گرداند؛ داستان با آرامش و شادی پایان می‌یابد.', 'بازگشت', PRESETS.result]
+      ]
+    },
+    {
       id: 'winter-story',
       label: 'روایت محیطی و آب‌وهوایی',
       match: /برف|زمستان|یخ|سرما|طوفان|باران|باد|پاییز|بهار|تابستان/,
@@ -227,12 +243,19 @@
     const matchedProfile = selectProfile(topic);
     const storyMode = intent === 'story';
     const profile = matchedProfile;
-    const sourceSteps = storyMode ? storySteps
+    const sourceSteps = storyMode ? (matchedProfile && matchedProfile.id === 'lost-dog-search' ? matchedProfile.steps : storySteps)
       : intent === 'promotion' ? promotionalSteps
       : intent === 'presentation' ? presentationSteps
       : intent === 'education' ? (profile ? profile.steps : educationalSteps)
       : profile ? profile.steps : genericSteps;
     const frames = sourceSteps.map((step, index) => makeFrame(step, index, topic, formula, profile));
+    if (storyMode && matchedProfile && matchedProfile.id === 'lost-dog-search') {
+      frames.forEach((frame, index) => {
+        frame.storyScene = 'lost-dog-search';
+        frame.storyBeat = ['bond', 'missing', 'neighborhood-search', 'night-search', 'discovery', 'reunion'][index];
+        frame.mood = ['happy', 'shocked', 'thinking', 'worried', 'surprised', 'happy'][index];
+      });
+    }
     const profileId = storyMode ? (matchedProfile ? matchedProfile.id : 'story-narrative')
       : intent === 'promotion' ? 'promotional-storyboard'
       : intent === 'presentation' ? 'presentation-storyboard'
