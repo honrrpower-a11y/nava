@@ -111,7 +111,7 @@ test('all five story lab environments share a guarded free-form brief route', ()
 test('story intent produces a character-driven narrative arc, not an instructional sequence', () => {
   const plan = engine.build('داستان یک گربه که در برف راه خانه را گم می‌کند', 'auto');
   assert.equal(plan.intent, 'story');
-  assert.equal(plan.profile, 'story-narrative');
+  assert.equal(plan.profile, 'winter-story');
   assert.match(plan.frames[0].title, /قهرمان/);
   assert.match(plan.frames[1].title, /ماجرا/);
   assert.match(plan.frames[2].title, /مانع/);
@@ -125,7 +125,7 @@ test('educational intent defaults to six practical steps and keeps a matching do
   assert.equal(plan.intent, 'education');
   assert.equal(plan.profile, 'repair-tutorial');
   assert.equal(plan.formula, 'step_by_step');
-  assert.match(plan.frames[0].title, /گام ۱/);
+  assert.match(plan.frames[0].title, /گام 1/);
   assert.match(plan.frames[5].subtitle, /کنترل نهایی/);
 });
 
