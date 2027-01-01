@@ -4208,7 +4208,8 @@ async function handleChat({
     "adsPage", "bizPage", "musicPage", "graphicDesignPage"
   ]);
   const page = knownPages.has(requestedPage) ? requestedPage : "homePage";
-  const isCanvasCodeRequest = input.canvasCode === true && page === "graphicDesignPage";
+  const isStoryCanvasCodeRequest = input.canvasCode === true && input.storyCanvasCode === true && page === "storyPage";
+  const isCanvasCodeRequest = input.canvasCode === true && (page === "graphicDesignPage" || isStoryCanvasCodeRequest);
   const isVideoCanvasInventoryRequest = input.videoCanvasInventory === true && page === "graphicDesignPage" && input.isolatedContext === true;
   const isCanvasSceneRequest = isCanvasCodeRequest && input.canvasScene === true;
   const isCanvasLayerRequest = isCanvasCodeRequest && input.canvasLayer === true;
@@ -4248,7 +4249,17 @@ async function handleChat({
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
-  const pageContext = isStoryDirectorRequest
+  const pageContext = isStoryCanvasCodeRequest
+    ? [
+        "صفحه فعال: طراحی مستقیم گرافیک Canvas برای استوری‌بورد NAVI. این درخواست پس از تحلیل و ساخت storyPlan انجام می‌شود؛ طرح شش‌صحنه‌ای کامل در پیام کاربر آمده است.",
+        "تو خود طراح بصری و برنامه‌نویس Canvas هستی. برای همین شش صحنه، کد JavaScript اختصاصی Canvas 2D تولید کن؛ هر صحنه باید طراحی بصری مستقل و متناسب با محتوای همان صحنه داشته باشد. از قالب‌های آماده، ریگ ثابت شخصیت، rendererهای ازپیش‌نوشته‌شده یا مجموعه شکل‌های عمومی استفاده نکن. فرم چهره، مو، بدن، لباس، حیوانات، ابزار، وسایل نقلیه، معماری و محیط را خودت با مسیرها و منحنی‌های Canvas طراحی کن. چهره را با یک خط عمودی یا خط تصادفی از وسط تقسیم نکن؛ اجزای صورت را با مسیرهای کنترل‌شده و متناسب طراحی کن.",
+        "قرارداد تابع: بدنه تابعی را برگردان که در محیط محدود زیر اجرا می‌شود و آرگومان‌های آماده دارد: ctx (CanvasRenderingContext2D)، time (ثانیه)، width، height، sceneIndex (عدد ۰ تا ۵)، sceneData (شیء داده همان صحنه)، Math. بدنه باید بر اساس sceneIndex هر شش صحنه را رسم کند؛ sceneData شامل headline/body/sceneDescription/characters/elements است. در هر فریم تمام صحنه را از نو رسم کن؛ برای حرکت از time استفاده کن. تابع را تعریف یا فراخوانی نکن؛ فقط بدنه اجرایی را تحویل بده.",
+        "فقط APIهای Canvas 2D از طریق ctx و Math مجازند. از document، window، globalThis، parent، self، fetch، XMLHttpRequest، WebSocket، Worker، import، eval، Function، storage، timer، navigator، location، postMessage، DOM، شبکه، فایل یا کتابخانه خارجی استفاده نکن. هیچ تصویر خارجی یا SVG تولید نکن. خروجی باید در یک iframe sandbox با CSP اجرا شود.",
+        "از ctx.save()/restore() برای ایزوله‌کردن تغییرات استفاده کن. canvas را با گرادیان/پس‌زمینه واقعی و عمق لایه‌ای بساز؛ اشیای صحنه را از عقب به جلو رسم کن؛ اندازه‌ها متناسب با width و height باشند؛ نوشته فارسی راست‌به‌چپ و خوانا باشد؛ اشیای اصلی در فریم اول حاضر باشند. طراحی باید در ۹:۱۶ و ۱۶:۹ قابل تطبیق باشد. شخصیت‌های تکرارشونده باید در هر شش صحنه هویت بصری ثابت داشته باشند، اما ژست و کنش تغییر کند.",
+        "کد را کامل، کوتاه و قابل اجرا نگه دار. از حلقه while/do و بازگشت نامحدود استفاده نکن. حلقه for فقط با حد بالای عددی ثابت و حداکثر ۲۴ تکرار مجاز است. از حلقه‌های بی‌نهایت، recursion، عملیات سنگین یا ایجاد اشیای بزرگ در هر فریم پرهیز کن. اگر صحنه‌ای فاقد شخصیت است، محیط و اشیای اصلی آن را خودت طراحی کن. تمام شش شاخه sceneIndex=0..5 باید وجود داشته باشند.",
+        "خروجی فقط JavaScript خام باشد؛ بدون Markdown، code fence، JSON، توضیح یا تگ HTML. کد باید یک بدنه تابع باشد، نه یک سند HTML و نه تابع کامل."
+      ].join("\\n")
+    : isStoryDirectorRequest
     ? [
         "صفحه فعال: کارگردانی هوشمند NAVI برای استوری‌بورد و انیمیشن روایی؛ این مسیر با استوری‌های تبلیغاتی/اینستاگرامی متفاوت است.",
         "درخواست کاربر یک بریف آزاد برای تولید استوری‌بورد اجرایی است. خودت intent را از میان story، education، promotion، presentation یا explainer تشخیص بده. موضوع را به پروفایل آماده یا شش عنوان عمومی تبدیل نکن.",
