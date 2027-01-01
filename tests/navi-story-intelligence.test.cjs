@@ -293,6 +293,62 @@ test('AI story director requires a substantive continuity bible and recurring ch
 });
 
 
+
+test('NAVI Canvas code validator accepts bounded drawing code and rejects unsafe APIs or loops', () => {
+  const director = require('../navi-story-director.js');
+  const valid = 'ctx.clearRect(0,0,width,height); ctx.fillStyle="#123456"; ctx.fillRect(0,0,width,height); '.repeat(3);
+  assert.equal(director.validateCanvasCode(valid), valid.trim());
+  assert.throws(() => director.validateCanvasCode(valid + ' fetch("https://example.com");'), /محدوده امن/);
+  assert.throws(() => director.validateCanvasCode(valid + ' while(true){}'), /حلقه نامحدود/);
+  assert.throws(() => director.validateCanvasCode(valid + ' for(let i=0;i<100;i++){ }'), /حد عددی ثابت/);
+});
+
+test('NAVI Canvas code request is isolated to Story Lab and returns executable source', async () => {
+  const director = require('../navi-story-director.js');
+  const requests = [];
+  const code = 'ctx.clearRect(0,0,width,height); ctx.fillStyle="#123456"; ctx.fillRect(0,0,width,height); '.repeat(4);
+  const result = await director.createCanvasCode('یک داستان آزمایشی', {
+    intent: 'story', continuity: 'A consistent hero and location across six scenes.',
+    frames: Array.from({ length: 6 }, (_, index) => ({
+      title: 'Scene ' + index, subtitle: 'Beat ' + index, storyBeat: 'Beat',
+      aiSlide: { sceneDescription: 'A unique scene', characters: [], elements: [] }
+    }))
+  }, {
+    token: 'test-token', expiry: Date.now() + 60000,
+    apiUrl: 'https://example.test/navi-chat',
+    fetchImpl: async (_url, options) => {
+      requests.push(JSON.parse(options.body));
+      return { ok: true, json: async () => ({ success: true, reply: code }) };
+    }
+  });
+  assert.equal(result, code.trim());
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].page, 'storyPage');
+  assert.equal(requests[0].canvasCode, true);
+  assert.equal(requests[0].storyCanvasCode, true);
+  assert.equal(requests[0].canvasScene, true);
+  assert.match(requests[0].message, /داده دقیق شش صحنه/);
+});
+
+test('Story Lab executes NAVI-authored Canvas source only inside a sandboxed frame', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'experiments/navi-story-animation-lab.html'), 'utf8');
+  const server = fs.readFileSync(path.join(root, 'modules/navi.js'), 'utf8');
+  const director = fs.readFileSync(path.join(root, 'navi-story-director.js'), 'utf8');
+  assert.match(html, /setAttribute\('sandbox','allow-scripts'\)/);
+  assert.match(html, /connect-src \\'none\\'/);
+  assert.match(html, /createCanvasCode\(request,directed\)/);
+  assert.match(html, /NAVI_CANVAS_RENDER/);
+  assert.match(html, /NAVI_CANVAS_FRAME/);
+  assert.match(html, /sceneData/);
+  assert.match(director, /storyCanvasCode:true/);
+  assert.match(server, /input\.storyCanvasCode === true && page === "storyPage"/);
+  assert.match(server, /isStoryCanvasCodeRequest/);
+  assert.match(server, /بدنه JavaScript خام/);
+});
+
 test('AI story director retries once when NAVI omits the structured storyboard', async () => {
   const director = require('../navi-story-director.js');
   const validPlan = {
