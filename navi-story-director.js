@@ -1,0 +1,81 @@
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.NAVIStoryDirector=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
+  const TOKEN_KEY="nava_navi_session",EXPIRY_KEY="nava_navi_expiry";
+  function clean(value,max){return String(value==null?"":value).trim().slice(0,max||1200);}
+  function normalizePlan(plan,topic){
+    if(!plan||plan.version!=="nava.story.plan.v1"||!Array.isArray(plan.slides)||plan.slides.length!==6)
+      throw new Error("NAVI باید دقیقاً شش صحنه کامل تولید کند؛ طرح ناقص پذیرفته نشد.");
+    const slides=plan.slides.map((slide,index)=>{
+      if(!slide||!Array.isArray(slide.elements)||slide.elements.length<1||slide.elements.length>18)
+        throw new Error("نقشه تصویری صحنه "+(index+1)+" ناقص است.");
+      const elements=slide.elements.filter(item=>item&&["text","shape","image"].includes(item.type)&&
+        ["x","y","w","h"].every(key=>Number.isFinite(Number(item[key]))&&Number(item[key])>=0&&Number(item[key])<=100));
+      if(!elements.some(item=>item.type==="text"&&clean(item.text,500)))
+        throw new Error("صحنه "+(index+1)+" متن قابل نمایش ندارد.");
+      const characters=Array.isArray(slide.characters)?slide.characters.slice(0,5).map(character=>({
+        id:clean(character.id,50),kind:clean(character.kind,24).toLowerCase(),role:clean(character.role,80),
+        x:Math.max(0,Math.min(100,Number(character.x)||50)),y:Math.max(0,Math.min(100,Number(character.y)||72)),
+        scale:Math.max(.25,Math.min(2,Number(character.scale)||.8)),mood:clean(character.mood,30)||"normal",
+        action:clean(character.action,180),appearance:clean(character.appearance,260)
+      })):[];
+      return {
+        title:clean(slide.headline||slide.title||("صحنه "+(index+1)),160),
+        subtitle:clean(slide.body||slide.subtitle||slide.sceneDescription||"",500),
+        keyword:clean(slide.kicker||slide.keyword||"",60),
+        preset:"studio_character",mood:"normal",
+        palette:"tech_cyan",particle:"none",camera:["zoom_in","pan_right","zoom_out","pan_left","zoom_in","zoom_out"][index],
+        metric:String(index+1),customImg:null,imgMode:"replace",
+        aiSlide:{...slide,elements,characters},aiScenePlan:true,
+        storyBeat:clean(slide.storyBeat||slide.scenePurpose||"",180)
+      };
+    });
+    const continuity=clean(plan.continuity||plan.characterBible||"",1800);
+    if(!continuity)throw new Error("NAVI مشخصات پیوستگی شخصیت‌ها و محیط را برنگرداند.");
+    return {topic:clean(topic,1200),intent:"story",frames:slides,continuity,
+      planningNote:clean(plan.planningNote||plan.narrativeArc||"روایت شش‌صحنه‌ای طراحی‌شده توسط NAVI",500),
+      profileLabel:clean(plan.title||"کارگردانی هوشمند NAVI",120)};
+  }
+  async function create(topic,formula,options){
+    options=options||{};
+    const storage=options.storage||(typeof localStorage!=="undefined"?localStorage:null);
+    const token=options.token||(storage&&storage.getItem(TOKEN_KEY));
+    const expiry=Number(options.expiry||(storage&&storage.getItem(EXPIRY_KEY))||0);
+    if(!token||!expiry||Date.now()>=expiry)throw new Error("برای استفاده از کارگردانی هوشمند NAVI ابتدا در NAVA وارد شو.");
+    const brief=clean(topic,1200);
+    if(!brief)throw new Error("شرح داستان خالی است.");
+    const prompt=[
+      "وظیفه تو کارگردانی هوشمند یک استوری‌بورد روایی شش‌صحنه‌ای برای درخواست آزاد کاربر است. این یک پروژه واقعی داستان‌پردازی است، نه پرکردن یک قالب ثابت.",
+      "درخواست کاربر را خودت تحلیل کن: ژانر، هدف، شخصیت‌های لازم، خواسته و انگیزه، رویداد آغازگر، مانع، تلاش‌ها، اوج و پایان را از معنای متن استخراج کن. هیچ داستان آماده یا پروفایل موضوعی را کپی نکن. جزئیات داستان را برای همین درخواست اختراع خلاقانه کن، اما با منطق روایت و بدون تناقض.",
+      "شش صحنه باید یک داستان کامل و علت‌ومعلولی بسازند؛ هر صحنه اتفاقی مشخص را نمایش دهد و وضعیت داستان نسبت به صحنه قبل تغییر کند. هرگز شش عنوان کلی یا بازگویی یک ایده تولید نکن. پایان باید مسئله آغازین را واقعاً حل کند.",
+      "یک characterBible در سطح plan.continuity تعریف کن: برای هر شخصیت شناسه پایدار، گونه/نوع، سن تقریبی در صورت لزوم، شکل چهره، مو/پوشش، رنگ‌ها، نشانه‌های شاخص و نسبت اندازه را مشخص کن. محیط‌های تکرارشونده، اشیای کلیدی و سبک بصری را نیز تثبیت کن. در هر slide فیلد characters را برگردان؛ شخصیت تکرارشونده باید همان id و appearance را در تمام صحنه‌های حضورش داشته باشد. هر شخصیت فقط وقتی در صحنه حضور دارد که از نظر داستانی لازم است.",
+      "از کاراکتر انسان با rig کارتونی Snow Lite برای شخصیت انسانی اصلی استفاده کن: شخصیت را با kind=human مشخص کن تا همان ریگ ثابت و با حالت چهره متناسب رندر شود. برای حیوان یا شیء مهم، kind دقیق مانند dog/cat/bird/vehicle/object و appearance ثابت تعریف کن؛ هیچ انسانی را به‌جای حیوان قرار نده.",
+      "هر slide باید sceneDescription، storyBeat، characters، headline، body، backgroundColor و backgroundEndColor و elements داشته باشد. elements باید ۴ تا ۱۴ عنصر واقعی و معنادار از عقب به جلو داشته باشد. برای هر عنصر type یکی از text، shape یا image باشد؛ مختصات x,y,w,h درصدی بین ۰ تا ۱۰۰ باشند. برای shape از shape=circle/rect/line/diamond/arc و fill/stroke/strokeWidth/rotation استفاده کن. برای text از text، color، fontSize، fontWeight، align استفاده کن. imageIndex=0 یعنی عکس کاربر وجود ندارد؛ عکس خیالی نساز.",
+      "ترکیب‌بندی هر صحنه را مستقل طراحی کن: جای دوربین، فاصله، نقطه کانونی، چیدمان شخصیت‌ها و اشیای ضروری، عمق محیط، نور و فضای منفی. محیط را با عناصر واقعی و مرتبط بساز؛ یک پس‌زمینه خالی با متن وسط یا چند دایره تزئینی قابل قبول نیست. جزئیات مهم کنش را با شکل‌های Canvas قابل مشاهده کن.",
+      "برای هر صحنه یک تیتر کوتاه و یک توضیح کوتاه فارسی تولید کن. عنوان‌ها باید اتفاق واقعی همان صحنه باشند، نه «شروع»، «مرحله اول» یا «نتیجه» به‌صورت تکراری.",
+      "درخواست کاربر: "+brief,
+      "فرمول پیشنهادی رابط: "+clean(formula,40)+"؛ اگر auto است، ساختار روایی مناسب را خودت انتخاب کن.",
+      "خروجی فقط طبق قرارداد storyPlan موجود در پیام سیستم باشد. storyPlan.version باید nava.story.plan.v1 باشد و دقیقاً شش slides داشته باشد. continuity و فیلدهای اختصاصی بالا را حفظ کن. هیچ متن یا توضیح خارج از JSON ننویس."
+    ].join("\n\n");
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),105000);
+    let response,data;
+    try{
+      response=await (options.fetchImpl||fetch)(options.apiUrl||API,{
+        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({message:prompt,page:"storyPage",storyPlan:true,isolatedContext:true,history:[]}),
+        signal:controller.signal,cache:"no-store"
+      });
+      try{data=await response.json();}catch{throw new Error("پاسخ سرویس NAVI قابل خواندن نیست.");}
+    }catch(error){
+      if(error&&error.name==="AbortError")throw new Error("زمان طراحی داستان توسط NAVI به پایان رسید؛ دوباره تلاش کن.");
+      throw error;
+    }finally{clearTimeout(timer);}
+    if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"سرویس NAVI نتوانست داستان را طراحی کند.");
+    return normalizePlan(data.storyPlan,brief);
+  }
+  return {create,normalizePlan};
+});
