@@ -36,7 +36,7 @@ function samplePlan() {
 
 test("AI scenes do not inherit the generic procedural city/neighborhood backdrop", () => {
   assert.match(aiRenderer, /lastStoryPlan&&lastStoryPlan\.profile==="manual-shepherd-story"/);
-  assert.doesNotMatch(aiRenderer, /drawStoryEnvironment\(slide,w,h,z\);\s*const elements/);
+  assert.match(aiRenderer, /if\(lastStoryPlan&&lastStoryPlan\.profile==="manual-shepherd-story"\)drawStoryEnvironment/);
 });
 
 test("AI renderer supports NAVI-authored polygon and curved path geometry", () => {
