@@ -83,3 +83,26 @@ test('story lab exposes a bounded multiline free-form creative brief', () => {
   assert.match(html, /const request=briefInput\.value\.trim\(\)/);
   assert.match(html, /generate\(state\.topic,state\.formula\)/);
 });
+
+
+test('all five story lab environments share a guarded free-form brief route', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const parent = fs.readFileSync(path.join(root, 'experiments/navi-story-animation-lab.html'), 'utf8');
+  assert.match(parent, /id="sharedBriefInput"[^>]*maxlength="1200"/);
+  assert.match(parent, /id="sharedGenerateBtn"/);
+  assert.match(parent, /NAVIStoryLabActiveMode/);
+  assert.match(parent, /plan\.profile!==expected\[mode\]/);
+  for (const [file, profile] of [
+    ['navi-quail-farming.html', 'quail-life-cycle'],
+    ['navi-snow-lite-studio.html', 'winter-story'],
+    ['navi-saffron-storyboard.html', 'saffron-crop'],
+    ['navi-poultry-compost-storyboard.html', 'poultry-compost']
+  ]) {
+    const html = fs.readFileSync(path.join(root, 'experiments', file), 'utf8');
+    assert.match(html, /event\.source!==parent/);
+    assert.ok(html.includes(profile), file + ' must accept only its matching story profile');
+    assert.match(html, /NAVI_STORY_BRIEF/);
+  }
+});
