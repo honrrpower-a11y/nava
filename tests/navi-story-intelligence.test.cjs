@@ -195,18 +195,16 @@ test('Story Lab Canvas renderer dispatches distinct visual compositions by creat
   }
 });
 
-test('AI-directed Story Lab always draws a location-specific Canvas environment behind its scene elements', () => {
+test('AI-directed scenes use NAVI-authored environments; procedural scenery is reserved for the manual demo', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const html = fs.readFileSync(path.join(__dirname, '../experiments/navi-story-animation-lab.html'), 'utf8');
+  const renderer = html.slice(html.indexOf('function aiDirectedVisual'), html.indexOf('function scene('));
   assert.ok(html.includes('function drawStoryEnvironment(slide,w,h,z)'));
-  assert.ok(html.includes('drawStoryEnvironment(slide,w,h,z);'));
-  assert.ok(html.includes('خانه|اتاق|داخل'));
-  assert.ok(html.includes('کوچه|خیابان|پیاده'));
-  assert.ok(html.includes('پارک|نیمکت|فضای سبز'));
+  assert.match(renderer, /if\(lastStoryPlan&&lastStoryPlan\.profile==="manual-shepherd-story"\)drawStoryEnvironment/);
+  assert.match(renderer, /shape==='polygon'/);
+  assert.match(renderer, /shape==='path'/);
   assert.ok(html.includes('const building='));
-  assert.ok(html.includes("const indoor=/خانه|اتاق|داخل"));
-  assert.ok(html.includes("const park=/پارک|نیمکت|فضای سبز"));
 });
 
 test('AI story director has a dedicated server prompt and visible request feedback', () => {
@@ -270,7 +268,7 @@ test('AI story director uses a bounded output budget and short request timeout',
   const server = fs.readFileSync(path.join(__dirname, '../modules/navi.js'), 'utf8');
   const director = fs.readFileSync(path.join(__dirname, '../navi-story-director.js'), 'utf8');
   assert.match(server, /storyDirector \? 50000/);
-  assert.match(server, /storyDirector \? 4096/);
+  assert.match(server, /storyDirector \? 8192/);
   assert.match(server, /storyDirector && \(primaryError\.name === "AbortError"/);
   assert.ok(director.includes("setTimeout(()=>controller.abort(),timeoutMs)"));
   assert.match(director, /۶ تا ۱۲ عنصر بصری/);
@@ -373,4 +371,16 @@ test('AI story director retries once when NAVI omits the structured storyboard',
   assert.equal(requests.length, 2, 'missing storyPlan must trigger one recovery request');
   assert.match(requests[1].message, /فقط یک شیء JSON معتبر/);
   assert.equal(result.frames.length, 6);
+});
+
+test('story director system contract requests complete semantic scene geometry and species-specific animal data', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const server = fs.readFileSync(path.join(__dirname, '../modules/navi.js'), 'utf8');
+  assert.match(server, /elements آرایه ۶ تا ۱۲ عنصر/);
+  assert.match(server, /shape=polygon/);
+  assert.match(server, /shape=path/);
+  assert.match(server, /هیچ‌گاه ساختمان یا خیابان نساز/);
+  assert.match(server, /wolf, fox, horse, rabbit, bear, lion/);
+  assert.match(server, /STORY_PLAN_OUTPUT_TRUNCATED/);
 });
