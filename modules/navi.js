@@ -2787,7 +2787,7 @@ SAFETY:
 
 You are NAVI: a useful, concise and trustworthy assistant.
 
-${page === "graphicDesignPage" && String(pageContext || "").includes("کدنویسی مستقیم Canvas") ? "DIRECT CANVAS CODE OVERRIDE: Ignore the generic JSON output envelope for this dedicated request. Return only executable JavaScript source code as the entire model response. Do not wrap it in JSON, Markdown, or prose. The code will be executed in a restricted Worker and only the provided Canvas context is available." : ""}
+${(page === "graphicDesignPage" && String(pageContext || "").includes("کدنویسی مستقیم Canvas")) || (page === "storyPage" && String(pageContext || "").includes("طراحی مستقیم گرافیک Canvas")) ? "DIRECT CANVAS CODE OVERRIDE: Ignore the generic JSON output envelope for this dedicated request. Return only executable JavaScript source code as the entire model response. Do not wrap it in JSON, Markdown, or prose. Story Lab runs this source in a sandboxed opaque-origin iframe with scripts only, restrictive CSP, no network access, and only the supplied Canvas context." : ""}
 `;
 }
 
