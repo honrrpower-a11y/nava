@@ -29,8 +29,20 @@
         id:clean(character.id,50),kind:clean(character.kind,24).toLowerCase(),role:clean(character.role,80),
         x:Math.max(0,Math.min(100,Number(character.x)||50)),y:Math.max(0,Math.min(100,Number(character.y)||72)),
         scale:Math.max(.25,Math.min(2,Number(character.scale)||.8)),mood:clean(character.mood,30)||"normal",
-        action:clean(character.action,180),appearance:clean(character.appearance,260)
+        action:clean(character.action,180),appearance:clean(character.appearance,260),
+        gaze:["left","right","center","up","down"].includes(clean(character.gaze,12).toLowerCase())?clean(character.gaze,12).toLowerCase():"center",
+        facing:["left","right","front"].includes(clean(character.facing,12).toLowerCase())?clean(character.facing,12).toLowerCase():"front"
       })):[];
+      const uniqueCharacters=[];
+      const seenCharacterIds=new Set();
+      characters.forEach(character=>{
+        const key=character.id||("anonymous:"+uniqueCharacters.length);
+        if(seenCharacterIds.has(key))return;
+        seenCharacterIds.add(key);
+        uniqueCharacters.push(character);
+      });
+      characters.length=0;
+      characters.push(...uniqueCharacters);
       if(elements.filter(item=>item.type!=="text").length===0&&characters.length===0)
         throw new Error("NAVI برای صحنه "+(index+1)+" نه عنصر بصری و نه شخصیتی قابل رندر تولید کرد.");
       return {
@@ -77,7 +89,9 @@
       "یک characterBible در سطح plan.continuity تعریف کن: برای هر شخصیت شناسه پایدار، گونه/نوع، سن تقریبی در صورت لزوم، شکل چهره، مو/پوشش، رنگ‌ها، نشانه‌های شاخص و نسبت اندازه را مشخص کن. محیط‌های تکرارشونده، اشیای کلیدی و سبک بصری را نیز تثبیت کن. در هر slide فیلد characters را برگردان؛ شخصیت تکرارشونده باید همان id و appearance را در تمام صحنه‌های حضورش داشته باشد. هر شخصیت فقط وقتی در صحنه حضور دارد که از نظر داستانی لازم است.",
       "از کاراکتر انسان با rig کارتونی Snow Lite برای شخصیت انسانی اصلی استفاده کن: شخصیت را با kind=human مشخص کن تا همان ریگ ثابت و با حالت چهره متناسب رندر شود. برای حیوان یا شیء مهم، kind دقیق مانند dog/cat/bird/vehicle/object و appearance ثابت تعریف کن؛ هیچ انسانی را به‌جای حیوان قرار نده.",
       "هر slide باید sceneDescription، storyBeat، characters، headline، body، backgroundColor و backgroundEndColor و elements داشته باشد. elements باید ۲ تا ۶ عنصر واقعی و معنادار از عقب به جلو داشته باشد. برای هر عنصر type یکی از text، shape یا image باشد؛ مختصات x,y,w,h درصدی بین ۰ تا ۱۰۰ باشند. برای shape از shape=circle/rect/line/diamond/arc و fill/stroke/strokeWidth/rotation استفاده کن. برای text از text، color، fontSize، fontWeight، align استفاده کن. imageIndex=0 یعنی عکس کاربر وجود ندارد؛ عکس خیالی نساز.",
-      "ترکیب‌بندی هر صحنه را مستقل طراحی کن: جای دوربین، فاصله، نقطه کانونی، چیدمان شخصیت‌ها و اشیای ضروری، عمق محیط، نور و فضای منفی. محیط را با عناصر واقعی و مرتبط بساز؛ یک پس‌زمینه خالی با متن وسط یا چند دایره تزئینی قابل قبول نیست. جزئیات مهم کنش را با شکل‌های Canvas قابل مشاهده کن.",
+      "محیط‌سازی اجباری و قابل‌مشاهده است: هر صحنه باید مکان دقیق داستان را به‌وضوح نشان دهد، نه گرادیان خالی. اگر داستان درباره مردی است که دنبال سگش می‌گردد، خانه با در و پنجره و حیاط، سپس کوچه با دیوارهای دو طرف، درهای خانه‌ها، پیاده‌رو/خیابان، چراغ خیابان، نیمکت یا سطل و نشانه‌های قابل‌تشخیص جست‌وجو را در صحنه‌های مربوط بساز. هر صحنه حداقل ۴ عنصر محیطی مستقل و مرتبط علاوه بر شخصیت‌ها داشته باشد. عناصر را از عقب به جلو بچین و مقیاس/پرسپکتیو را رعایت کن. برای عناصر type=shape و shapeهای semantic مثل house, wall, street, sidewalk, door, window, bench, lamp, tree, bush, fence, path, grass, cloud, car استفاده کن؛ برای هر عنصر fill رنگ واقعی، stroke در صورت نیاز و مختصات درصدی دقیق بده. حداقل دو عنصر باید معماری/محیطی باشند. عناصر صرفاً تزئینی مانند دایره و مستطیل بی‌معنا جایگزین محیط واقعی نیستند.",
+      "از تکثیر شخصیت جلوگیری کن: در هر صحنه هر شناسه شخصیت حداکثر یک بار در characters بیاید. اگر مرد در صحنه حضور دارد فقط یک نسخه از او بکش؛ سگ نیز فقط یک نسخه. شخصیت‌های فرعی فقط وقتی در متن داستان لازم‌اند اضافه شوند. یک شناسه ثابت به معنی یک موجودیت واحد است، نه چند کپی.",
+      "جهت نگاه شخصیت باید با کنش صحنه عوض شود. در هر character فیلد gaze را دقیقاً با یکی از left/right/center/up/down تنظیم کن و جهت بدن را در facing با left/right/front مشخص کن. مرد نباید در تمام شش صحنه به یک سمت خیره باشد؛ هنگام نگاه به خانه یا داخل خانه gaze=left/right متناسب با ترکیب، هنگام جست‌وجوی روبه‌رو center، هنگام نگاه به سگ gaze به سمت محل سگ باشد. تغییر جهت نگاه باید با هدف و چیدمان همان صحنه هماهنگ باشد.",
       "برای هر صحنه یک تیتر کوتاه و یک توضیح کوتاه فارسی تولید کن. عنوان‌ها باید اتفاق واقعی همان صحنه باشند، نه «شروع»، «مرحله اول» یا «نتیجه» به‌صورت تکراری.",
       "درخواست کاربر: "+brief,
       "فرمول پیشنهادی رابط: "+clean(formula,40)+"؛ اگر auto است، ساختار روایی مناسب را خودت انتخاب کن.",
