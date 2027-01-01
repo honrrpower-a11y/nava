@@ -239,3 +239,15 @@ test('AI story director accepts scenes with a small number of valid model-author
   assert.equal(result.frames.length, 6);
   assert.equal(result.frames[0].aiSlide.elements.length, 2);
 });
+
+test('AI story director uses a bounded output budget and short request timeout', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const server = fs.readFileSync(path.join(__dirname, '../modules/navi.js'), 'utf8');
+  const director = fs.readFileSync(path.join(__dirname, '../navi-story-director.js'), 'utf8');
+  assert.match(server, /storyDirector \? 50000/);
+  assert.match(server, /storyDirector \? 4096/);
+  assert.match(server, /storyDirector && \(primaryError\.name === "AbortError"/);
+  assert.match(director, /setTimeout\(\(\)=>controller\.abort\(\),75000\)/);
+  assert.match(director, /۲ تا ۶ عنصر واقعی/);
+});
