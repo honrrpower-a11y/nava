@@ -432,9 +432,24 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
     try {
       const parsed = JSON.parse(candidate);
       if (!isObject(parsed)) continue;
-      const validStoryPlan = storyPlan && isObject(parsed.storyPlan) &&
-        parsed.storyPlan.version === "nava.story.plan.v1" &&
-        Array.isArray(parsed.storyPlan.slides);
+      const findStoryPlan = (value, depth = 0) => {
+        if (!storyPlan || depth > 6 || value == null) return null;
+        if (typeof value === "string") {
+          const nestedText = value.trim().replace(/^\\uFEFF/, "")
+            .replace(/^\\s*```(?:json)?\\s*/i, "").replace(/\\s*```\\s*$/, "").trim();
+          if (!nestedText || nestedText.length > 120000) return null;
+          try { return findStoryPlan(JSON.parse(nestedText), depth + 1); } catch { return null; }
+        }
+        if (!isObject(value)) return null;
+        if (value.version === "nava.story.plan.v1" && Array.isArray(value.slides)) return value;
+        for (const key of ["storyPlan", "reply", "plan", "payload", "data", "result", "response", "output", "content", "text"]) {
+          const found = findStoryPlan(value[key], depth + 1);
+          if (found) return found;
+        }
+        return null;
+      };
+      const extractedStoryPlan = findStoryPlan(parsed);
+      const validStoryPlan = Boolean(extractedStoryPlan);
       const findVideoScenePlan = (value, depth = 0) => {
         if (depth > 6 || value == null) return null;
         if (typeof value === "string") {
@@ -494,7 +509,7 @@ export function parseNaviGeminiResponse(rawText, { storyPlan = false, seoStrateg
 
       return {
         reply: safeNaviText(humanizeInternalVideoPlanReply(replyText, ordinaryChat), videoPlan ? 120000 : canvasCode ? 30000 : 20000),
-        storyPlan: validStoryPlan ? parsed.storyPlan : null,
+        storyPlan: validStoryPlan ? extractedStoryPlan : null,
         memoryProposals: Array.isArray(parsed.memoryProposals)
           ? parsed.memoryProposals
           : [],
