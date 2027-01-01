@@ -166,7 +166,7 @@ test('Story Lab routes story creation through the NAVI AI director and keeps the
   assert.match(html, /NAVIStoryDirector\.create\(request,formula\)/);
   assert.match(html, /function aiDirectedVisual\(/);
   assert.match(html, /snowyCharacter\(x,y,scale,t,character\.mood/);
-  assert.match(director, /page:"storyPage",storyPlan:true,isolatedContext:true/);
+  assert.match(director, /page:"storyPage",storyPlan:true,storyDirector:true,isolatedContext:true/);
   assert.match(director, /length!==6/);
 });
 
