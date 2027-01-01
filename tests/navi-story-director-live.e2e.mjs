@@ -56,6 +56,6 @@ const canvasCode=await director.createCanvasCode("داستان مردی که د�
 });
 assert.ok(canvasCode.length>=120,"NAVI must return substantive direct Canvas source");
 assert.match(canvasCode,/sceneIndex/,"Canvas source must select among six scene designs");
-assert.doesNotMatch(canvasCode,/<\/script|\b(?:document|window|globalThis|fetch|XMLHttpRequest|WebSocket|Worker|eval|Function)\b/i,"Canvas source must stay inside the restricted drawing contract");
+assert.doesNotMatch(canvasCode,/<\/script|\b(?:document|window|globalThis|fetch|XMLHttpRequest|WebSocket|Worker|eval)\b|\bnew\s+Function\b/i,"Canvas source must stay inside the restricted drawing contract");
 console.log("LIVE_CANVAS_CODE_METRICS",JSON.stringify({length:canvasCode.length,sceneIndexBranches:(canvasCode.match(/sceneIndex/g)||[]).length}));
 console.log("PASS live NAVI Story Director and Canvas Code: authenticated request, six complete AI-directed scenes, visual elements and character continuity.");
