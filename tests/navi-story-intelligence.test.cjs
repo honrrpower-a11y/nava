@@ -197,3 +197,28 @@ test('AI story director has a dedicated server prompt and visible request feedba
   assert.match(html, /ساخت استوری‌بورد ناموفق بود:/);
   assert.match(html, /if\(mode===0\).*?s\('generateBtn'\)\.click\(\);return/s);
 });
+
+test('AI story director normalizes visual dimensions and supplies a title layer when scenes are shape-led', () => {
+  const director = require('../navi-story-director.js');
+  const plan = {
+    version: 'nava.story.plan.v1',
+    intent: 'story',
+    continuity: 'A consistent man, his dog and the neighborhood.',
+    slides: Array.from({ length: 6 }, (_, index) => ({
+      headline: 'Scene ' + (index + 1),
+      body: 'A distinct narrative beat.',
+      sceneDescription: 'The scene changes the story.',
+      characters: [{ id: 'man', kind: 'human', x: 50, y: 70, scale: 0.8, appearance: 'same coat' }],
+      elements: [
+        { type: 'shape', shape: 'rect', x: 0, y: 0, width: 100, height: 100, fill: '#123456' },
+        { type: 'shape', shape: 'circle', x: 20, y: 20, width: 10, height: 10, fill: '#ffffff' },
+        { type: 'shape', shape: 'line', x: 10, y: 40, width: 80, height: 2, stroke: '#ffffff' }
+      ]
+    }))
+  };
+  const result = director.normalizePlan(plan, 'test story');
+  assert.equal(result.frames.length, 6);
+  assert.equal(result.frames[0].aiSlide.elements.at(-1).type, 'text');
+  assert.equal(result.frames[0].aiSlide.elements.at(-1).text, 'Scene 1');
+  assert.equal(result.frames[0].aiSlide.elements[0].w, 100);
+});
