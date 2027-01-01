@@ -156,7 +156,9 @@
     }finally{clearTimeout(timer);}
     if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"سرویس NAVI نتوانست داستان را طراحی کند.");
     if(typeof options.onResponse==="function")options.onResponse(data);
-    const plan=extractPlanPayload(data);\n    if(!plan)throw new Error("پاسخ NAVI دریافت شد، اما داده ساختاریافته استوری‌بورد در آن نبود. کلیدهای پاسخ: "+Object.keys(data||{}).slice(0,12).join("، "));\n    return normalizePlan(plan,brief);
+    const plan=extractPlanPayload(data);
+    if(!plan)throw new Error("پاسخ NAVI دریافت شد، اما داده ساختاریافته استوری‌بورد در آن نبود. کلیدهای پاسخ: "+Object.keys(data||{}).slice(0,12).join("، "));
+    return normalizePlan(plan,brief);
   }
   return {create,normalizePlan};
 });
