@@ -69,6 +69,14 @@ const briefInput=s('topicInput'),briefCount=s('briefCount');
 function updateBriefCount(){if(briefCount)briefCount.textContent=briefInput.value.length+' از ۶۰۰ نویسه'}
 briefInput.addEventListener('input',updateBriefCount);updateBriefCount();
 const sharedBrief=$('sharedBriefInput'),sharedCount=$('sharedBriefCount'),sharedToast=$('sharedBriefToast');
+const sharedFrameIds={1:'quailModeFrame',2:'snowModeFrame',3:'saffronModeFrame',4:'poultryModeFrame'};
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||!event.data||event.data.type!=='NAVI_STORY_READY')return;
+ const frameId=Object.values(sharedFrameIds).find(id=>$(id)&&$(id).contentWindow===event.source);
+ if(!frameId)return;
+ const frame=$(frameId);frame.dataset.naviReady='true';
+ if(frame._naviPendingBrief){frame.contentWindow.postMessage(frame._naviPendingBrief,location.origin);frame._naviPendingBrief=null;sharedToast.textContent='درخواست به محیط آماده‌شده ارسال شد.'}
+});
 sharedBrief.addEventListener('input',()=>{sharedCount.textContent=sharedBrief.value.length+' از ۱۲۰۰ نویسه'});
 $('sharedGenerateBtn').onclick=()=>{
  const request=sharedBrief.value.trim();if(!request){sharedToast.textContent='اول درخواستت را بنویس.';sharedBrief.focus();return}
@@ -85,8 +93,11 @@ $('sharedGenerateBtn').onclick=()=>{
  const frameIds={1:'quailModeFrame',2:'snowModeFrame',3:'saffronModeFrame',4:'poultryModeFrame'};
  const target=$(frameIds[mode]);
  if(!target||!target.contentWindow){sharedToast.textContent='محیط انتخاب‌شده هنوز بارگذاری نشده؛ دوباره تلاش کن.';return}
- target.contentWindow.postMessage({type:'NAVI_STORY_BRIEF',profile:plan.profile,topic:request,frames:framePayload},location.origin);
- sharedToast.textContent=mode===2?'درخواست به استودیوی برفی ارسال شد؛ این محیط یک صحنه متحرک دارد، نه استوری‌بورد شش‌فریمی.': 'طرح شش‌فریمی به محیط تخصصی ارسال شد؛ صحنه‌های تصویری اختصاصی آن محیط حفظ می‌شوند و متن هر فریم به‌روزرسانی می‌شود.';
+ const payload={type:'NAVI_STORY_BRIEF',profile:plan.profile,topic:request,frames:framePayload};
+ target._naviPendingBrief=payload;
+ const deliver=()=>{if(target.dataset.naviReady==='true'&&target.contentWindow){target.contentWindow.postMessage(payload,location.origin);target._naviPendingBrief=null;return true}return false};
+ if(!deliver())sharedToast.textContent='درخواست ذخیره شد؛ پس از آماده‌شدن محیط به آن ارسال می‌شود.';
+ else sharedToast.textContent=mode===2?'درخواست به استودیوی برفی ارسال شد؛ این محیط یک صحنه متحرک دارد، نه استوری‌بورد شش‌فریمی.': 'طرح شش‌فریمی به محیط تخصصی ارسال شد؛ صحنه‌های تصویری اختصاصی آن محیط حفظ می‌شوند و متن هر فریم به‌روزرسانی می‌شود.';
 };
 s('generateBtn').onclick=()=>{const request=briefInput.value.trim();if(!request){toast('اول درخواستت را بنویس.');briefInput.focus();return}state.topic=request;state.formula=s('formulaSelect').value;state.frames=generate(state.topic,state.formula);state.activeIdx=0;state.frameTime=0;sync();toast('طرح شش‌فریمی برای درخواستت آماده شد.')};
 document.querySelectorAll('.sample-chip').forEach(b=>b.onclick=()=>{briefInput.value=b.dataset.topic;updateBriefCount();s('generateBtn').click()});

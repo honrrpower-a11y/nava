@@ -104,5 +104,6 @@ test('all five story lab environments share a guarded free-form brief route', ()
     assert.match(html, /event\.source!==parent/);
     assert.ok(html.includes(profile), file + ' must accept only its matching story profile');
     assert.match(html, /NAVI_STORY_BRIEF/);
+    assert.match(html, /NAVI_STORY_READY/);
   }
 });
