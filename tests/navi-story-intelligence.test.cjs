@@ -380,7 +380,7 @@ test('story director system contract requests complete semantic scene geometry a
   assert.match(server, /elements آرایه ۶ تا ۱۲ عنصر/);
   assert.match(server, /shape=polygon/);
   assert.match(server, /shape=path/);
-  assert.match(server, /هیچ‌گاه ساختمان یا خیابان نساز/);
+  assert.match(server, /اگر مکان طبیعت است، ساختمان یا خیابان نساز/);
   assert.match(server, /wolf, fox, horse, rabbit, bear, lion/);
   assert.match(server, /STORY_PLAN_OUTPUT_TRUNCATED/);
 });
