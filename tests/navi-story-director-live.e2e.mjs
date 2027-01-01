@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import { chromium } from "playwright";
 import { webcrypto } from "node:crypto";
 import { createRequire } from "node:module";
 const require=createRequire(import.meta.url);
@@ -59,3 +61,65 @@ assert.ok(generatedSpecies.has("wolf"),"NAVI must preserve the requested wolf as
 assert.ok(generatedSpecies.has("sheep"),"NAVI must preserve the requested sheep as distinct animal actors");
 assert.ok(generatedSpecies.has("dog"),"NAVI must preserve the shepherd's dog as a distinct animal actor");
 
+
+const proofDir="/tmp/nava-story-visual-proof";
+fs.mkdirSync(proofDir,{recursive:true});
+const browser=await chromium.launch({headless:true,args:["--autoplay-policy=no-user-gesture-required"]});
+const context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:1000}});
+const page=await context.newPage();
+page.setDefaultTimeout(30000);
+const browserErrors=[];
+page.on("pageerror",error=>browserErrors.push(String(error&&error.message||error)));
+try{
+ await page.addInitScript(({token,expiry})=>{
+  localStorage.setItem("nava_navi_session",token);
+  localStorage.setItem("nava_navi_expiry",String(expiry));
+ },{token,expiry:Date.now()+3600000});
+ const labUrl=ORIGIN+"/nava/experiments/navi-story-animation-lab.html?nava-live-visual="+Date.now();
+ const response=await page.goto(labUrl,{waitUntil:"domcontentloaded",timeout:60000});
+ assert.ok(response&&response.ok(),"Story Lab page failed to load for visual verification.");
+ await page.locator("#topicInput").fill("داستان چوپانی که سگش گم شد و گرگ به گوسفندان حمله کرد");
+ await page.locator("#generateBtn").click();
+ await page.waitForFunction(()=>!document.querySelector("#generateBtn")?.disabled&&document.querySelectorAll("#framePills .frame-pill").length===6,null,{timeout:240000,polling:500});
+ await page.waitForTimeout(1200);
+ const visualMeta=await page.evaluate(()=>({
+  title:document.title,
+  storyStatus:document.querySelector("#sharedToast")?.textContent||document.querySelector("#storyIntelligenceMeta")?.textContent||"",
+  sceneCount:document.querySelectorAll("#framePills .frame-pill").length,
+  canvasWidth:document.querySelector("#scene")?.width||0,
+  canvasHeight:document.querySelector("#scene")?.height||0,
+  sceneTitles:Array.from(document.querySelectorAll("#framePills .frame-pill")).map(x=>x.title||x.textContent),
+  storyContinuity:document.querySelector("#storyIntelligenceMeta")?.textContent||""
+ }));
+ assert.equal(visualMeta.sceneCount,6,"The live Story Lab did not display six generated scenes.");
+ assert.ok(visualMeta.canvasWidth>0&&visualMeta.canvasHeight>0,"Canvas has no render dimensions.");
+ for(let i=0;i<6;i++){
+  await page.locator("#framePills .frame-pill").nth(i).click();
+  await page.waitForTimeout(250);
+  await page.locator("#scene").screenshot({path:proofDir+"/scene-"+(i+1)+".png"});
+ }
+ await page.locator("#durSlider").evaluate(el=>{el.value="3";el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))});
+ await page.evaluate(()=>{
+  const original=window.setTimeout.bind(window);
+  window.setTimeout=(fn,ms,...args)=>original(fn,ms===6000?18000:ms,...args);
+ });
+ await page.locator("#recBtn").click();
+ await page.waitForFunction(()=>{const a=document.querySelector("#dlLink");return a&&!a.hidden&&a.href.startsWith("blob:")},null,{timeout:30000,polling:250});
+ const [download]=await Promise.all([
+  page.waitForEvent("download",{timeout:30000}),
+  page.locator("#dlLink").click()
+ ]);
+ const videoPath=proofDir+"/navi-shepherd-story.webm";
+ await download.saveAs(videoPath);
+ const stat=fs.statSync(videoPath);
+ assert.ok(stat.size>50000,"Recorded story video is unexpectedly small: "+stat.size);
+ assert.deepEqual(browserErrors,[],"Story Lab browser errors: "+browserErrors.join(" | "));
+ console.log("LIVE_STORY_VISUAL_PROOF "+JSON.stringify({...visualMeta,videoPath,videoBytes:stat.size,screenshotCount:6,browserErrors}));
+}catch(error){
+ try{await page.screenshot({path:proofDir+"/failure.png",fullPage:true})}catch{}
+ console.error("LIVE_STORY_VISUAL_PROOF_FAILED "+String(error&&error.stack||error));
+ throw error;
+}finally{
+ await context.close();
+ await browser.close();
+}
