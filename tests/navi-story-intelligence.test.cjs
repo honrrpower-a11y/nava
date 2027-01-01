@@ -203,12 +203,12 @@ test('AI story director normalizes visual dimensions and supplies a title layer 
   const plan = {
     version: 'nava.story.plan.v1',
     intent: 'story',
-    continuity: 'A consistent man, his dog and the neighborhood.',
+    continuity: 'The same man wears a navy winter coat and red scarf. His golden dog has a white chest and blue collar. The search stays around the same brick houses and neighborhood park.',
     slides: Array.from({ length: 6 }, (_, index) => ({
       headline: 'Scene ' + (index + 1),
       body: 'A distinct narrative beat.',
       sceneDescription: 'The scene changes the story.',
-      characters: [{ id: 'man', kind: 'human', x: 50, y: 70, scale: 0.8, appearance: 'same coat' }],
+      characters: [{ id: 'man', kind: 'human', x: 50, y: 70, scale: 0.8, appearance: 'Man with a navy winter coat, red scarf, dark hair and a round face.' }],
       elements: [
         { type: 'shape', shape: 'rect', x: 0, y: 0, width: 100, height: 100, fill: '#123456' },
         { type: 'shape', shape: 'circle', x: 20, y: 20, width: 10, height: 10, fill: '#ffffff' },
@@ -227,11 +227,11 @@ test('AI story director accepts scenes with a small number of valid model-author
   const director = require('../navi-story-director.js');
   const plan = {
     version: 'nava.story.plan.v1',
-    continuity: 'A consistent protagonist and a recognizable setting.',
+    continuity: 'The same protagonist wears a dark green coat and a red scarf. The neighborhood includes the same brick houses, street lamps and a small park bench.',
     slides: Array.from({ length: 6 }, (_, index) => ({
       headline: 'Scene ' + (index + 1),
       body: 'A distinct scene beat.',
-      characters: [{ id: 'hero', kind: 'human', x: 50, y: 70, scale: 0.8 }],
+      characters: [{ id: 'hero', kind: 'human', x: 50, y: 70, scale: 0.8, appearance: 'The same hero has a dark green coat, red scarf, short dark hair and a small round face.' }],
       elements: [{ type: 'shape', shape: 'circle', x: 20, y: 30, w: 15, h: 15, fill: '#fff' }]
     }))
   };
@@ -250,4 +250,20 @@ test('AI story director uses a bounded output budget and short request timeout',
   assert.match(server, /storyDirector && \(primaryError\.name === "AbortError"/);
   assert.match(director, /setTimeout\(\(\)=>controller\.abort\(\),75000\)/);
   assert.match(director, /۲ تا ۶ عنصر واقعی/);
+});
+
+test('AI story director requires a substantive continuity bible and recurring character identity', () => {
+  const director = require('../navi-story-director.js');
+  const base = {
+    version: 'nava.story.plan.v1',
+    continuity: 'The same man wears a navy winter coat and red scarf; his small golden dog has a white chest and a blue collar. The search takes place around the same brick houses and park bench.',
+    slides: Array.from({ length: 6 }, (_, index) => ({
+      headline: 'Scene ' + (index + 1),
+      body: 'A distinct narrative beat.',
+      characters: [{ id: 'same-man', kind: 'human', x: 50, y: 70, scale: 0.8, appearance: 'Man with a navy winter coat, red scarf, dark hair and round face.' }],
+      elements: [{ type: 'shape', shape: 'circle', x: 20, y: 30, w: 15, h: 15, fill: '#fff' }]
+    }))
+  };
+  assert.equal(director.normalizePlan(base, 'test').frames.length, 6);
+  assert.throws(() => director.normalizePlan({ ...base, continuity: 'man and dog' }, 'test'), /شناسنامه پیوستگی/);
 });
