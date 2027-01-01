@@ -45,7 +45,10 @@
       };
     });
     const continuity=clean(plan.continuity||plan.characterBible||"",1800);
-    if(!continuity)throw new Error("NAVI مشخصات پیوستگی شخصیت‌ها و محیط را برنگرداند.");
+    if(continuity.length<80)throw new Error("NAVI شناسنامه پیوستگی شخصیت‌ها و محیط را ناقص برگرداند؛ دوباره تلاش کن.");
+    const repeatedIds=new Map();
+    slides.forEach(frame=>frame.aiSlide.characters.forEach(character=>{if(character.id)repeatedIds.set(character.id,(repeatedIds.get(character.id)||0)+1)}));
+    if(!Array.from(repeatedIds.values()).some(count=>count>=3))throw new Error("شخصیت اصلی در صحنه‌های مختلف شناسه ثابت ندارد؛ طرح پیوسته تولید نشد.");
     const intent=["story","education","promotion","presentation","explainer"].includes(plan.intent)?plan.intent:"story";
     return {topic:clean(topic,1200),intent,frames:slides,continuity,
       planningNote:clean(plan.planningNote||plan.narrativeArc||"روایت شش‌صحنه‌ای طراحی‌شده توسط NAVI",500),
