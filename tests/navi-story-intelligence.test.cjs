@@ -251,3 +251,19 @@ test('AI story director uses a bounded output budget and short request timeout',
   assert.match(director, /setTimeout\(\(\)=>controller\.abort\(\),75000\)/);
   assert.match(director, /۲ تا ۶ عنصر واقعی/);
 });
+
+test('AI story director requires a substantive continuity bible and recurring character identity', () => {
+  const director = require('../navi-story-director.js');
+  const base = {
+    version: 'nava.story.plan.v1',
+    continuity: 'The same man wears a navy winter coat and red scarf; his small golden dog has a white chest and a blue collar. The search takes place around the same brick houses and park bench.',
+    slides: Array.from({ length: 6 }, (_, index) => ({
+      headline: 'Scene ' + (index + 1),
+      body: 'A distinct narrative beat.',
+      characters: [{ id: 'same-man', kind: 'human', x: 50, y: 70, scale: 0.8, appearance: 'Man with a navy winter coat, red scarf, dark hair and round face.' }],
+      elements: [{ type: 'shape', shape: 'circle', x: 20, y: 30, w: 15, h: 15, fill: '#fff' }]
+    }))
+  };
+  assert.equal(director.normalizePlan(base, 'test').frames.length, 6);
+  assert.throws(() => director.normalizePlan({ ...base, continuity: 'man and dog' }, 'test'), /شناسنامه پیوستگی/);
+});
