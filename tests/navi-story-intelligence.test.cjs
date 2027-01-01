@@ -291,3 +291,37 @@ test('AI story director requires a substantive continuity bible and recurring ch
   assert.equal(director.normalizePlan(base, 'test').frames.length, 6);
   assert.throws(() => director.normalizePlan({ ...base, continuity: 'man and dog' }, 'test'), /شناسنامه پیوستگی/);
 });
+
+
+test('AI story director retries once when NAVI omits the structured storyboard', async () => {
+  const director = require('../navi-story-director.js');
+  const validPlan = {
+    version: 'nava.story.plan.v1',
+    intent: 'story',
+    continuity: 'The same young man wears a dark blue coat and a red scarf. He has short dark hair and an oval face. The same small golden dog has a white chest and a blue collar. All scenes take place in the same quiet neighborhood with brick houses and a small park.',
+    slides: Array.from({ length: 6 }, (_, index) => ({
+      headline: 'Scene ' + (index + 1),
+      body: 'A distinct narrative beat.',
+      sceneDescription: 'The man continues searching for his missing dog.',
+      characters: [{ id: 'hero', kind: 'human', x: 45, y: 70, scale: 0.8, appearance: 'Young man in a dark blue coat and red scarf, short dark hair, oval face.' }],
+      elements: [{ type: 'shape', shape: 'house', x: 10, y: 25, w: 25, h: 40, fill: '#b88b65' }]
+    }))
+  };
+  const responses = [
+    { success: true, reply: 'Storyboard ready, but no structured plan was returned.', storyPlan: null },
+    { success: true, reply: 'Structured storyboard returned.', storyPlan: validPlan }
+  ];
+  const requests = [];
+  const result = await director.create('A man searches for his missing dog', 'auto', {
+    token: 'test-token',
+    expiry: Date.now() + 60000,
+    apiUrl: 'https://example.test/navi-chat',
+    fetchImpl: async (_url, options) => {
+      requests.push(JSON.parse(options.body));
+      return { ok: true, json: async () => responses.shift() };
+    }
+  });
+  assert.equal(requests.length, 2, 'missing storyPlan must trigger one recovery request');
+  assert.match(requests[1].message, /فقط یک شیء JSON معتبر/);
+  assert.equal(result.frames.length, 6);
+});
