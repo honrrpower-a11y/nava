@@ -39,7 +39,7 @@ async function login(){
 const token=await login();
 const plan=await director.create("داستان مردی که دنبال سگ گمشده‌اش می‌گردد","auto",{
  token,expiry:Date.now()+120000,apiUrl:API+"/navi-chat",fetchImpl:apiFetch,
- onResponse:data=>{const p=data.storyPlan,s=p&&p.slides||[];console.log("LIVE_PLAN_SHAPE",JSON.stringify({version:p&&p.version,slideCount:s.length,continuityLength:String(p&&p.continuity||"").length,keys:Object.keys(p||{}),characters:s.map(slide=>(slide.characters||[]).map(ch=>({id:ch.id,kind:ch.kind,appearanceLength:String(ch.appearance||"").length}))),sceneDescriptions:s.map(slide=>String(slide.sceneDescription||"").length)}))}
+ onResponse:data=>{const p=data.storyPlan;console.log("LIVE_PLAN_SHAPE",JSON.stringify({planType:typeof p,planValue:p===null?"<null>":String(p).slice(0,1200),replyType:typeof data.reply,replyPreview:String(data.reply||"").slice(0,1800),assistantType:typeof data.assistant,assistantKeys:Object.keys(data.assistant||{}),assistantPreview:JSON.stringify(data.assistant||{}).slice(0,1800),providerType:typeof data.provider,providerPreview:JSON.stringify(data.provider||{}).slice(0,1000)}))}
  });
 assert.equal(plan.frames.length,6,"NAVI must return exactly six directed scenes");
 assert.ok(plan.continuity.length>0,"NAVI must return character and environment continuity metadata");
