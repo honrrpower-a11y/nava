@@ -218,5 +218,61 @@
     if(!plan)throw new Error("NAVI پس از دو تلاش، استوری‌بورد ساختاریافته را برنگرداند. لطفاً یک بار دیگر ساخت را اجرا کن.");
     return normalizePlan(plan,brief);
   }
-  return {create,normalizePlan};
+
+  function validateCanvasCode(value){
+    let code=String(value||"").trim().replace(/^\uFEFF/,"");
+    code=code.replace(/^\s*`{3}(?:javascript|js)?\s*/i,"").replace(/\s*`{3}\s*$/,"").trim();
+    if(code.length<120||code.length>30000)throw new Error("کد Canvas تولیدشده ناقص یا بیش از حد بزرگ است.");
+    if(/<\/script|\b(?:document|window|globalThis|parent|self|fetch|XMLHttpRequest|WebSocket|Worker|Function|eval|import|navigator|localStorage|sessionStorage|location|postMessage|setTimeout|setInterval)\b/i.test(code))
+      throw new Error("کد NAVI از محدوده امن Canvas خارج شد و اجرا نشد.");
+    if(/\b(?:while|do)\s*(?:\(|\{)/i.test(code))throw new Error("کد Canvas شامل حلقه نامحدود احتمالی است و اجرا نشد.");
+    const loops=code.match(/\bfor\s*\([^)]*\)/g)||[];
+    for(const loop of loops){
+      const bound=loop.match(/;\s*[A-Za-z_$][\w$]*\s*<\s*(\d+)\s*;/);
+      if(!bound||Number(bound[1])>24)throw new Error("حلقه کد Canvas باید حد عددی ثابت حداکثر ۲۴ داشته باشد.");
+    }
+    return code;
+  }
+  async function createCanvasCode(topic,directed,options){
+    options=options||{};
+    const storage=options.storage||(typeof localStorage!=="undefined"?localStorage:null);
+    const token=options.token||(storage&&storage.getItem(TOKEN_KEY));
+    const expiry=Number(options.expiry||(storage&&storage.getItem(EXPIRY_KEY))||0);
+    if(!token||!expiry||Date.now()>=expiry)throw new Error("نشست ورود منقضی شده است؛ دوباره وارد NAVA شو.");
+    if(!directed||!Array.isArray(directed.frames)||directed.frames.length!==6)throw new Error("برای طراحی کد Canvas، ابتدا باید استوری‌بورد شش‌صحنه‌ای معتبر ساخته شود.");
+    const scenes=directed.frames.map((frame,index)=>({
+      index,title:frame.title,subtitle:frame.subtitle,sceneDescription:frame.aiSlide&&frame.aiSlide.sceneDescription,
+      storyBeat:frame.storyBeat,characters:frame.aiSlide&&frame.aiSlide.characters,
+      elements:frame.aiSlide&&frame.aiSlide.elements,
+      backgroundColor:frame.aiSlide&&frame.aiSlide.backgroundColor,
+      backgroundEndColor:frame.aiSlide&&frame.aiSlide.backgroundEndColor
+    }));
+    const prompt=[
+      "اکنون مرحله طراحی گرافیک واقعی را انجام بده. تو باید خودت کد JavaScript Canvas 2D اختصاصی همین استوری‌بورد را بنویسی؛ این کار را به renderer قالبی یا مجموعه شکل‌های ازپیش‌ساخته واگذار نکن.",
+      "موضوع: "+clean(topic,1200),
+      "پیوستگی و سبک بصری: "+clean(directed.continuity,1800),
+      "قصد روایی: "+clean(directed.intent,40),
+      "داده دقیق شش صحنه (ترتیب، شخصیت‌ها، محیط و اشیای هر صحنه): "+JSON.stringify(scenes),
+      "قابلیت‌های صفحه: Canvas 2D با ctx، عرض و ارتفاع پویا، خروجی عمودی ۹:۱۶ و افقی ۱۶:۹، زمان انیمیشن time، شش فریم با sceneIndex صفر تا پنج، متن فارسی، پخش و ضبط WebM. فقط از همین قابلیت‌ها استفاده کن.",
+      "برای هر صحنه ترکیب‌بندی واقعی، عمق، پس‌زمینه مرتبط، نور/سایه، اشیای داستانی، شخصیت‌ها و کنش قابل مشاهده بساز. شخصیت انسانی را با طراحی اختصاصی مسیرهای Canvas بکش؛ صورت باید دارای فرم سر، گوش‌ها، مو، ابرو، دو چشم، بینی و دهان طبیعی باشد. روی صورت خط عمودی یا خطی که صورت را نصف کند نکش. جزئیات باید از تناسب و مسیرهای مستقل ساخته شوند، نه یک شکل ساده با چند خط تصادفی. وسایل نقلیه باید بدنه و چرخ و اجزای قابل تشخیص داشته باشند. در شش صحنه ظاهر شخصیت‌های تکراری ثابت بماند.",
+      "بدنه کد در هر فراخوانی یک فریم را رسم می‌کند. ابتدا صحنه قبلی را با ctx.clearRect پاک کن، پس‌زمینه را بکش، سپس اجزا را از عقب به جلو رسم کن. از time برای حرکت‌های ظریف و پیوسته استفاده کن. هر شاخه باید بر اساس sceneIndex دقیقاً همان صحنه متناظر را بسازد و از sceneData برای داده‌هایش استفاده کند. اگر داده صحنه ناقص بود، طراحی تصویری مرتبط را از روی موضوع و sceneData کامل کن.",
+      "فقط بدنه JavaScript را برگردان؛ امضای تابع لازم نیست. آرگومان‌های در دسترس: ctx, time, width, height, sceneIndex, sceneData, Math. فقط متدهای استاندارد Canvas 2D و Math. هیچ DOM، API مرورگر، شبکه، storage، کتابخانه، SVG یا دسترسی به متغیرهای سراسری نداشته باش. حلقه while/do ممنوع؛ حلقه for فقط با سقف عددی ثابت حداکثر ۲۴ بار. خروجی باید زیر ۲۸۰۰۰ نویسه و بدون Markdown یا code fence باشد."
+    ].join("\n\n");
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);
+    try{
+      const response=await (options.fetchImpl||fetch)(options.apiUrl||API,{
+        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+        body:JSON.stringify({message:prompt,page:"storyPage",canvasCode:true,storyCanvasCode:true,canvasScene:true,isolatedContext:true,history:[]}),
+        signal:controller.signal,cache:"no-store"
+      });
+      let data;
+      try{data=await response.json();}catch{throw new Error("پاسخ سرویس طراحی Canvas قابل خواندن نیست.");}
+      if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"NAVI نتوانست کد Canvas را تولید کند.");
+      return validateCanvasCode(data.reply||data.message||"");
+    }catch(error){
+      if(error&&error.name==="AbortError")throw new Error("زمان طراحی کد Canvas توسط NAVI به پایان رسید؛ دوباره تلاش کن.");
+      throw error;
+    }finally{clearTimeout(timer);}
+  }
+\n  return {create,normalizePlan,createCanvasCode,validateCanvasCode};
 });
