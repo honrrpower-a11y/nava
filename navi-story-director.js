@@ -36,6 +36,7 @@
         id:clean(character.id,50),kind:normalizeCharacterKind(character.kind),role:clean(character.role,80),
         x:Math.max(0,Math.min(100,Number(character.x)||50)),y:Math.max(0,Math.min(100,Number(character.y)||72)),
         coatColor:clean(character.coatColor||character.clothingColor,24),hairColor:clean(character.hairColor,24),skinTone:clean(character.skinTone,24),
+        faceShape:clean(character.faceShape,16),hairStyle:clean(character.hairStyle,16),eyeStyle:clean(character.eyeStyle,16),noseStyle:clean(character.noseStyle,16),facialHair:clean(character.facialHair,16),scarfColor:clean(character.scarfColor,24),
         scale:Math.max(.25,Math.min(2,Number(character.scale)||.8)),mood:clean(character.mood,30)||"normal",
         action:clean(character.action,180),appearance:clean(character.appearance,260),
         gaze:["left","right","center","up","down"].includes(clean(character.gaze,12).toLowerCase())?clean(character.gaze,12).toLowerCase():"center",
@@ -80,6 +81,12 @@
           coatColor:character.coatColor,
           hairColor:character.hairColor,
           skinTone:character.skinTone,
+          faceShape:character.faceShape,
+          hairStyle:character.hairStyle,
+          eyeStyle:character.eyeStyle,
+          noseStyle:character.noseStyle,
+          facialHair:character.facialHair,
+          scarfColor:character.scarfColor,
           scale:character.scale
         });
       }else{
@@ -89,6 +96,12 @@
         character.coatColor=saved.coatColor;
         character.hairColor=saved.hairColor;
         character.skinTone=saved.skinTone;
+        character.faceShape=saved.faceShape;
+        character.hairStyle=saved.hairStyle;
+        character.eyeStyle=saved.eyeStyle;
+        character.noseStyle=saved.noseStyle;
+        character.facialHair=saved.facialHair;
+        character.scarfColor=saved.scarfColor;
         character.scale=saved.scale;
       }
     }));
@@ -158,7 +171,7 @@
       "درخواست کاربر را خودت تحلیل کن: ژانر، هدف، شخصیت‌های لازم، خواسته و انگیزه، رویداد آغازگر، مانع، تلاش‌ها، اوج و پایان را از معنای متن استخراج کن. هیچ داستان آماده یا پروفایل موضوعی را کپی نکن. جزئیات داستان را برای همین درخواست اختراع خلاقانه کن، اما با منطق روایت و بدون تناقض.",
       "شش صحنه باید یک داستان کامل و علت‌ومعلولی بسازند؛ هر صحنه اتفاقی مشخص را نمایش دهد و وضعیت داستان نسبت به صحنه قبل تغییر کند. هرگز شش عنوان کلی یا بازگویی یک ایده تولید نکن. پایان باید مسئله آغازین را واقعاً حل کند.",
       "یک characterBible در سطح plan.continuity تعریف کن: برای هر شخصیت شناسه پایدار، گونه/نوع، سن تقریبی در صورت لزوم، شکل چهره، مو/پوشش، رنگ‌ها، نشانه‌های شاخص و نسبت اندازه را مشخص کن. محیط‌های تکرارشونده، اشیای کلیدی و سبک بصری را نیز تثبیت کن. در هر slide فیلد characters را برگردان؛ شخصیت تکرارشونده باید همان id و appearance را در تمام صحنه‌های حضورش داشته باشد. هر شخصیت فقط وقتی در صحنه حضور دارد که از نظر داستانی لازم است.",
-      "ترکیب شخصیت‌ها را دقیقاً از درخواست کاربر استخراج کن. اگر کاربر دو یا سه نفر یا یک گروه را خواسته، همه آن‌ها را به‌عنوان شخصیت‌های مستقل در cast صحنه‌های مرتبط قرار بده؛ هرگز داستان چندنفره را به یک شخصیت تقلیل نده. شخصیت‌های انسانی را با kind=human مشخص کن (حتی کودک، زن، مرد، پزشک، مکانیک و آشپز) تا همگی با ریگ انسانی رندر شوند؛ برای هر نفر id، appearance، لباس، رنگ و اندازه متفاوت و ثابت تعریف کن. برای حیوان‌ها از kind دقیق dog/cat/bird و غیره استفاده کن. هر شخصیت در هر صحنه فقط یک بار ظاهر شود و مختصاتش با دیگران هم‌پوشانی نداشته باشد. سه انسان باید چهره/مو/رنگ لباس و فرم ظاهری متمایز داشته باشند؛ برای هر نفر coatColor و hairColor و skinTone متفاوت و معتبر تعیین کن. اگر مختصات دقیق سخت است، موقعیت‌ها را از چپ به راست با فاصله کافی بچین؛ موتور رندر نیز چیدمان گروه را اصلاح می‌کند. شخصیت‌های فرعی لازم را در صحنه‌های حضورشان حفظ کن و آن‌ها را در تمام صحنه‌ها حذف نکن.",
+      "ترکیب شخصیت‌ها را دقیقاً از درخواست کاربر استخراج کن. اگر کاربر دو یا سه نفر یا یک گروه را خواسته، همه آن‌ها را به‌عنوان شخصیت‌های مستقل در cast صحنه‌های مرتبط قرار بده؛ هرگز داستان چندنفره را به یک شخصیت تقلیل نده. شخصیت‌های انسانی را با kind=human مشخص کن (حتی کودک، زن، مرد، پزشک، مکانیک و آشپز) تا همگی با ریگ انسانی رندر شوند؛ برای هر نفر id، appearance، لباس، رنگ و اندازه متفاوت و ثابت تعریف کن. فیلدهای ساختاری چهره را نیز تعیین کن: faceShape یکی از oval/round/square/long، hairStyle یکی از short/curly/long/spiky/bald/headscarf، eyeStyle یکی از almond/wide/close/round/narrow، noseStyle یکی از small/prominent و facialHair یکی از none/mustache/full؛ این ویژگی‌ها باید در تمام صحنه‌های همان شخصیت ثابت بمانند و بین افراد متفاوت باشند. برای حیوان‌ها از kind دقیق dog/cat/bird و غیره استفاده کن. هر شخصیت در هر صحنه فقط یک بار ظاهر شود و مختصاتش با دیگران هم‌پوشانی نداشته باشد. سه انسان باید چهره/مو/رنگ لباس و فرم ظاهری متمایز داشته باشند؛ برای هر نفر coatColor و hairColor و skinTone متفاوت و معتبر تعیین کن؛ اما تمایز اصلی چهره باید از فرم صورت، مدل مو، فاصله و فرم چشم‌ها، بینی و ریش/سبیل بیاید، نه صرفاً رنگ پوست. اگر مختصات دقیق سخت است، موقعیت‌ها را از چپ به راست با فاصله کافی بچین؛ موتور رندر نیز چیدمان گروه را اصلاح می‌کند. شخصیت‌های فرعی لازم را در صحنه‌های حضورشان حفظ کن و آن‌ها را در تمام صحنه‌ها حذف نکن.",
       "هر slide باید sceneDescription، storyBeat، characters، headline، body و elements داشته باشد؛ رنگ‌های پس‌زمینه اختیاری‌اند. elements باید فقط ۲ تا ۳ عنصر واقعی و معنادار از عقب به جلو داشته باشد. برای هر عنصر type یکی از text، shape یا image باشد؛ مختصات x,y,w,h درصدی بین ۰ تا ۱۰۰ باشند. برای shape از circle/rect/line/diamond/arc/house/door/window/bench/lamp/tree/street/sidewalk/path/fence/cloud/grass/car/motorcycle/bicycle/scooter استفاده کن؛ وسایل نقلیه باید با type=shape و shape دقیق car/motorcycle/bicycle/scooter و ابعاد کافی ساخته شوند تا موتور رندر آن‌ها را به‌صورت وسیله کامل با بدنه، چرخ‌ها و جزئیات بکشد. برای هر وسیله مختصات مستقل بده و آن را با شخصیت هم‌پوشان نکن. از fill/stroke/strokeWidth/rotation برای رنگ و ظاهر استفاده کن. برای text از text، color، fontSize، fontWeight، align استفاده کن. imageIndex=0 یعنی عکس کاربر وجود ندارد؛ عکس خیالی نساز.",
       "محیط‌سازی اجباری و قابل‌مشاهده است: هر صحنه باید مکان دقیق داستان را به‌وضوح نشان دهد، نه گرادیان خالی. اگر داستان درباره مردی است که دنبال سگش می‌گردد، خانه با در و پنجره و حیاط، سپس کوچه با دیوارهای دو طرف، درهای خانه‌ها، پیاده‌رو/خیابان، چراغ خیابان، نیمکت یا سطل و نشانه‌های قابل‌تشخیص جست‌وجو را در صحنه‌های مربوط بساز. هر صحنه دقیقاً ۲ عنصر محیطی مستقل و مرتبط علاوه بر شخصیت‌ها داشته باشد. عناصر را از عقب به جلو بچین و مقیاس/پرسپکتیو را رعایت کن. برای عناصر type=shape و shapeهای semantic مثل house, wall, street, sidewalk, door, window, bench, lamp, tree, bush, fence, path, grass, cloud, car استفاده کن؛ برای هر عنصر fill رنگ واقعی، stroke در صورت نیاز و مختصات درصدی دقیق بده. حداقل دو عنصر باید معماری/محیطی باشند. عناصر صرفاً تزئینی مانند دایره و مستطیل بی‌معنا جایگزین محیط واقعی نیستند.",
       "از تکثیر شخصیت جلوگیری کن: در هر صحنه هر شناسه شخصیت حداکثر یک بار در characters بیاید. اگر مرد در صحنه حضور دارد فقط یک نسخه از او بکش؛ سگ نیز فقط یک نسخه. شخصیت‌های فرعی فقط وقتی در متن داستان لازم‌اند اضافه شوند. یک شناسه ثابت به معنی یک موجودیت واحد است، نه چند کپی.",
