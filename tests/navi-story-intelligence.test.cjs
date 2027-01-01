@@ -169,6 +169,8 @@ test('lost-dog story has dedicated visual scene composition and a consistent dog
   assert.match(html, /function lostDogSearchVisual\(/);
   assert.match(html, /function drawStoryDog\(/);
   assert.match(html, /f\.storyScene==='lost-dog-search'/);
+  assert.match(html, /function snowyCharacter\(/);
+  assert.match(html, /snowyCharacter\(x,y,z,t,mood\)/);
 });
 
 test('Story Lab Canvas renderer dispatches distinct visual compositions by creative intent', () => {
