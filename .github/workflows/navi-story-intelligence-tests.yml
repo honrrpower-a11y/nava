@@ -31,6 +31,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Playwright for live Canvas video proof
+        run: |
+          npm init -y
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
       - name: Syntax-check story engines
         run: |
           node --check navi-story-intelligence.js
@@ -43,9 +48,17 @@ jobs:
         run: |
           grep -q 'src="../navi-story-intelligence.js"' experiments/navi-story-animation-lab.html
           grep -q 'NAVIStoryIntelligence.build' experiments/navi-story-animation-lab.html
-      - name: Run live NAVI Story Director E2E
+      - name: Run live NAVI Story Director E2E and record the actual Canvas video
         if: github.event_name == 'push'
         env:
           NAVA_E2E_USERNAME: ${{ secrets.NAVA_E2E_USERNAME }}
           NAVA_E2E_PASSWORD: ${{ secrets.NAVA_E2E_PASSWORD }}
         run: node tests/navi-story-director-live.e2e.mjs
+      - name: Upload six rendered scene frames and the generated story video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nava-live-story-visual-proof
+          path: /tmp/nava-story-visual-proof/*
+          if-no-files-found: ignore
+          retention-days: 7
