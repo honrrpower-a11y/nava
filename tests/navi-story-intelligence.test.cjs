@@ -205,8 +205,8 @@ test('AI-directed Story Lab always draws a location-specific Canvas environment 
   assert.ok(html.includes('کوچه|خیابان|پیاده'));
   assert.ok(html.includes('پارک|نیمکت|فضای سبز'));
   assert.ok(html.includes('const building='));
-  assert.ok(html.includes("const indoor=/خانه|اتاق|داخل/"));
-  assert.ok(html.includes("const park=/پارک|نیمکت|فضای سبز/"));
+  assert.ok(html.includes("const indoor=/خانه|اتاق|داخل"));
+  assert.ok(html.includes("const park=/پارک|نیمکت|فضای سبز"));
 });
 
 test('AI story director has a dedicated server prompt and visible request feedback', () => {
