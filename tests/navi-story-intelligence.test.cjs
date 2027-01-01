@@ -332,23 +332,14 @@ test('NAVI Canvas code request is isolated to Story Lab and returns executable s
   assert.match(requests[0].message, /داده دقیق شش صحنه/);
 });
 
-test('Story Lab executes NAVI-authored Canvas source only inside a sandboxed frame', () => {
+test('Story Lab keeps the established Canvas renderer as the active visual renderer', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const root = path.join(__dirname, '..');
-  const html = fs.readFileSync(path.join(root, 'experiments/navi-story-animation-lab.html'), 'utf8');
-  const server = fs.readFileSync(path.join(root, 'modules/navi.js'), 'utf8');
-  const director = fs.readFileSync(path.join(root, 'navi-story-director.js'), 'utf8');
-  assert.match(html, /setAttribute\('sandbox','allow-scripts'\)/);
-  assert.match(html, /connect-src .*none/);
-  assert.match(html, /createCanvasCode\(request,directed\)/);
-  assert.match(html, /NAVI_CANVAS_RENDER/);
-  assert.match(html, /NAVI_CANVAS_FRAME/);
-  assert.match(html, /sceneData/);
-  assert.match(director, /storyCanvasCode:true/);
-  assert.match(server, /input\.storyCanvasCode === true && page === "storyPage"/);
-  assert.match(server, /isStoryCanvasCodeRequest/);
-  assert.match(server, /خروجی فقط JavaScript خام/);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'experiments/navi-story-animation-lab.html'), 'utf8');
+  assert.match(html, /function aiDirectedVisual\(f,w,h,pal,t\)/);
+  assert.match(html, /scene\(f,w,h,pal,state\.totalTime\)/);
+  assert.doesNotMatch(html, /createCanvasCode\(request,directed\)/);
+  assert.doesNotMatch(html, /installStoryCanvasSandbox/);
 });
 
 test('AI story director retries once when NAVI omits the structured storyboard', async () => {
