@@ -72,3 +72,14 @@ test('unknown topics use a coherent generic explanation rather than guessed doma
   assert.equal(plan.frames.length, 6);
   assert.match(plan.frames[4].subtitle, /عدد یا ادعای ساختگی/);
 });
+
+test('story lab exposes a bounded multiline free-form creative brief', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../experiments/navi-story-animation-lab.html'), 'utf8');
+  assert.match(html, /<textarea id="topicInput"[^>]*maxlength="600"/);
+  assert.match(html, /id="briefCount"/);
+  assert.match(html, /تحلیل درخواست و ساخت ۶ فریم/);
+  assert.match(html, /const request=briefInput\.value\.trim\(\)/);
+  assert.match(html, /generate\(state\.topic,state\.formula\)/);
+});
