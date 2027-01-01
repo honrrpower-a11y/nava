@@ -222,3 +222,20 @@ test('AI story director normalizes visual dimensions and supplies a title layer 
   assert.equal(result.frames[0].aiSlide.elements.at(-1).text, 'Scene 1');
   assert.equal(result.frames[0].aiSlide.elements[0].w, 100);
 });
+
+test('AI story director accepts scenes with a small number of valid model-authored visual elements', () => {
+  const director = require('../navi-story-director.js');
+  const plan = {
+    version: 'nava.story.plan.v1',
+    continuity: 'A consistent protagonist and a recognizable setting.',
+    slides: Array.from({ length: 6 }, (_, index) => ({
+      headline: 'Scene ' + (index + 1),
+      body: 'A distinct scene beat.',
+      characters: [{ id: 'hero', kind: 'human', x: 50, y: 70, scale: 0.8 }],
+      elements: [{ type: 'shape', shape: 'circle', x: 20, y: 30, w: 15, h: 15, fill: '#fff' }]
+    }))
+  };
+  const result = director.normalizePlan(plan, 'test');
+  assert.equal(result.frames.length, 6);
+  assert.equal(result.frames[0].aiSlide.elements.length, 2);
+});
