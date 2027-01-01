@@ -298,7 +298,9 @@ test('NAVI Canvas code validator accepts bounded drawing code and rejects unsafe
   const director = require('../navi-story-director.js');
   const valid = 'ctx.clearRect(0,0,width,height); ctx.fillStyle="#123456"; ctx.fillRect(0,0,width,height); '.repeat(3);
   assert.equal(director.validateCanvasCode(valid), valid.trim());
-  assert.throws(() => director.validateCanvasCode(valid + ' fetch("https://example.com");'), /محدوده امن/);
+  assert.doesNotThrow(() => director.validateCanvasCode(valid + 'ctx.fillText("window",0,0); function drawDetail(){ctx.stroke();}'));
+  assert.throws(() => director.validateCanvasCode(valid + ' window.alert("blocked");'), /شناسه ممنوع: window/);
+  assert.throws(() => director.validateCanvasCode(valid + ' fetch("https://example.com");'), /شناسه ممنوع: fetch/);
   assert.throws(() => director.validateCanvasCode(valid + ' while(true){}'), /حلقه نامحدود/);
   assert.throws(() => director.validateCanvasCode(valid + ' for(let i=0;i<100;i++){ }'), /حد عددی ثابت/);
 });
