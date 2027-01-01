@@ -147,3 +147,18 @@ test('promotion and presentation requests use their own six-frame structures', (
   assert.match(deck.frames[0].title, /عنوان/);
   assert.match(deck.frames[5].title, /جمع‌بندی/);
 });
+
+test('Story Lab Canvas renderer dispatches distinct visual compositions by creative intent', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../experiments/navi-story-animation-lab.html'), 'utf8');
+  for (const marker of ['function storyVisual(', 'function educationVisual(', 'function promotionVisual(', 'function presentationVisual(']) {
+    assert.ok(html.includes(marker), 'missing dedicated renderer: ' + marker);
+  }
+  const sceneStart = html.indexOf('function scene(f,w,h,pal,t){');
+  const sceneEnd = html.indexOf('function drawParticles', sceneStart);
+  const scene = html.slice(sceneStart, sceneEnd);
+  for (const intent of ["intent==='story'", "intent==='education'", "intent==='promotion'", "intent==='presentation'"]) {
+    assert.ok(scene.includes(intent), 'scene dispatcher must handle ' + intent);
+  }
+});
