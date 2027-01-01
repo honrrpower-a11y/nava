@@ -37,7 +37,7 @@ async function login(){
  return data.token;
 }
 const token=await login();
-const plan=await director.create("داستان مردی که دنبال سگ گمشده‌اش می‌گردد","auto",{
+const plan=await director.create("داستان چوپانی که سگش گم شد و گرگ به گوسفندان حمله کرد","auto",{
  token,expiry:Date.now()+120000,apiUrl:API+"/navi-chat",fetchImpl:apiFetch,
  onResponse:data=>{const p=data.storyPlan,s=p&&p.slides||[];console.log("LIVE_PLAN_SHAPE",JSON.stringify({version:p&&p.version,slideCount:s.length,continuityLength:String(p&&p.continuity||"").length,keys:Object.keys(p||{}),characters:s.map(slide=>(slide.characters||[]).map(ch=>({id:ch.id,kind:ch.kind,appearanceLength:String(ch.appearance||"").length}))),sceneDescriptions:s.map(slide=>String(slide.sceneDescription||"").length)}))}
  });
@@ -54,4 +54,8 @@ for(const [index,frame] of plan.frames.entries()){
  assert.ok(frame.title&&frame.subtitle,"Scene "+(index+1)+" must include title and explanatory text");
 }
 assert.ok(sceneShapeInventory.flat().some(shape=>shape==="polygon"||shape==="path"),"The storyboard must use at least one NAVI-authored custom silhouette or curved path.");
+const generatedSpecies=new Set(plan.frames.flatMap(frame=>frame.aiSlide.characters.map(character=>character.kind)));
+assert.ok(generatedSpecies.has("wolf"),"NAVI must preserve the requested wolf as a distinct animal actor");
+assert.ok(generatedSpecies.has("sheep"),"NAVI must preserve the requested sheep as distinct animal actors");
+assert.ok(generatedSpecies.has("dog"),"NAVI must preserve the shepherd's dog as a distinct animal actor");
 
