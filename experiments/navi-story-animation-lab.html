@@ -51,39 +51,6 @@ const state={topic:'ساخت گلخانه کوچک',formula:'cause_effect',frame
 const particles=Array.from({length:MAX_PARTICLES},()=>({x:Math.random(),y:Math.random(),r:2+Math.random()*2.5,vy:.06+Math.random()*.1,vx:-.02+Math.random()*.04,phase:Math.random()*6.28}));
 
 const cur=()=>state.frames[state.activeIdx],s=(id)=>$(id);
-let storyCanvasFrame=null,storyCanvasRequest=0,storyCanvasCodeActive=false,storyCanvasSandboxReady=false;
-function installStoryCanvasSandbox(code){
- if(storyCanvasFrame){storyCanvasFrame.remove();storyCanvasFrame=null}
- storyCanvasCodeActive=false;storyCanvasSandboxReady=false;
- if(state.generatedFrameImage&&state.generatedFrameImage.close)state.generatedFrameImage.close();
- state.generatedFrameImage=null;state.generatedFrameIndex=-1;
- const iframe=document.createElement('iframe');iframe.setAttribute('sandbox','allow-scripts');iframe.setAttribute('aria-hidden','true');
- iframe.style.cssText='position:fixed;left:-20px;bottom:0;width:2px;height:2px;border:0;opacity:.01;pointer-events:none;z-index:-1';
- const bootstrap=
- '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'"></head><body><canvas id="c"></canvas><script>'+
- 'const canvas=document.getElementById("c"),ctx=canvas.getContext("2d");'+
- 'const draw=function(ctx,time,width,height,sceneIndex,sceneData,Math){\n'+code+'\n};'+
- 'let latest=null,busy=false,lastSerial=-1;'+
- 'function paint(){if(!latest||busy||latest.serial===lastSerial)return;busy=true;const item=latest;lastSerial=item.serial;canvas.width=item.width;canvas.height=item.height;try{ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,item.width,item.height);draw(ctx,item.time,item.width,item.height,item.sceneIndex,item.sceneData,Math);createImageBitmap(canvas).then(bitmap=>{parent.postMessage({type:"NAVI_CANVAS_FRAME",bitmap,sceneIndex:item.sceneIndex,width:item.width,height:item.height}, "*", [bitmap]);busy=false;paint()}).catch(error=>{parent.postMessage({type:"NAVI_CANVAS_ERROR",message:String(error&&error.message||error)},"*");busy=false})}catch(error){parent.postMessage({type:"NAVI_CANVAS_ERROR",message:String(error&&error.message||error)},"*");busy=false}}'+
- 'window.addEventListener("message",event=>{if(!event.data||event.data.type!=="NAVI_CANVAS_RENDER")return;latest=event.data;paint()});'+
- 'parent.postMessage({type:"NAVI_CANVAS_READY"},"*");'+
- '<\/script></body></html>';
- iframe.srcdoc=bootstrap;document.body.appendChild(iframe);storyCanvasFrame=iframe;storyCanvasCodeActive=true;setTimeout(()=>{if(storyCanvasFrame===iframe&&!storyCanvasSandboxReady){storyCanvasCodeActive=false;sharedToast.textContent='کد Canvas تولید شد، اما sandbox نتوانست آن را بارگذاری کند؛ رندر پشتیبان فعال است.'}},5000);
-}
-window.addEventListener('message',event=>{
- if(!storyCanvasFrame||event.source!==storyCanvasFrame.contentWindow||!event.data)return;
- const data=event.data;
- if(data.type==='NAVI_CANVAS_READY'){storyCanvasSandboxReady=true;requestStoryCanvasFrame(cur(),canvas.width,canvas.height,state.totalTime);return}
- if(data.type==='NAVI_CANVAS_ERROR'){storyCanvasCodeActive=false;sharedToast.textContent='اجرای کد اختصاصی NAVI متوقف شد: '+String(data.message||'خطای رندر');return}
- if(data.type!=='NAVI_CANVAS_FRAME'||!(data.bitmap instanceof ImageBitmap))return;
- if(state.generatedFrameImage&&state.generatedFrameImage.close)state.generatedFrameImage.close();
- state.generatedFrameImage=data.bitmap;state.generatedFrameIndex=Number(data.sceneIndex);state.generatedFrameWidth=Number(data.width);state.generatedFrameHeight=Number(data.height);
-});
-function requestStoryCanvasFrame(frame,w,h,time){
- if(!storyCanvasCodeActive||!storyCanvasSandboxReady||!storyCanvasFrame||!storyCanvasFrame.contentWindow||!frame||!frame.aiSlide)return;
- storyCanvasFrame.contentWindow.postMessage({type:'NAVI_CANVAS_RENDER',serial:++storyCanvasRequest,sceneIndex:state.activeIdx,time,width:w,height:h,sceneData:{...frame.aiSlide,title:frame.title,subtitle:frame.subtitle,storyBeat:frame.storyBeat}},'*');
-}
-
 function pill(x,y,text,bg,fg,fs){ctx.save();ctx.font='800 '+fs+'px Tahoma';let tw=ctx.measureText(text).width,bw=tw+28,bh=fs+16;ctx.fillStyle=bg;ctx.strokeStyle=OUTLINE;ctx.lineWidth=LW;ctx.beginPath();ctx.roundRect(x-bw/2,y-bh/2,bw,bh,12);ctx.fill();ctx.stroke();ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y+1);ctx.restore()}
 function person(x,y,scale,mood,t,pal){ctx.save();ctx.translate(x,y+Math.sin(t*2.6)*4);ctx.scale(scale,scale);ctx.strokeStyle=OUTLINE;ctx.lineWidth=LW;ctx.lineJoin='round';ctx.lineCap='round';ctx.fillStyle='rgba(15,23,42,.28)';ctx.beginPath();ctx.ellipse(0,122,54,12,0,0,6.283);ctx.fill();ctx.fillStyle=pal.accent;ctx.beginPath();ctx.roundRect(-50,12,100,108,30);ctx.fill();ctx.stroke();ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.moveTo(-22,12);ctx.lineTo(22,12);ctx.lineTo(0,62);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#f3c39d';ctx.beginPath();ctx.ellipse(0,-44,52,58,0,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle='#1e1b18';ctx.beginPath();ctx.arc(-34,-76,20,0,6.283);ctx.arc(0,-88,24,0,6.283);ctx.arc(34,-76,20,0,6.283);ctx.fill();ctx.beginPath();ctx.arc(0,-60,52,3.3,6.12);ctx.fill();ctx.stroke();if(mood==='shocked'){[-19,19].forEach(x=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,-46,10,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle=OUTLINE;ctx.beginPath();ctx.arc(x,-46,4,0,6.283);ctx.fill()})}else if(mood==='happy'){ctx.lineWidth=4;ctx.beginPath();ctx.arc(-19,-43,8,3.45,5.97);ctx.arc(19,-43,8,3.45,5.97);ctx.stroke()}else{ctx.fillStyle=OUTLINE;ctx.beginPath();ctx.arc(-19+(mood==='thinking'?5:0),-46,4.5,0,6.283);ctx.arc(19+(mood==='thinking'?5:0),-46,4.5,0,6.283);ctx.fill()}ctx.lineWidth=3.2;if(mood==='shocked'){ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.ellipse(0,-16,10,12,0,0,6.283);ctx.fill();ctx.stroke()}else if(mood==='happy'){ctx.beginPath();ctx.arc(0,-24,18,.15*Math.PI,.85*Math.PI);ctx.stroke()}else{ctx.beginPath();ctx.moveTo(-13,-18);ctx.lineTo(14,mood==='thinking'?-20:-18);ctx.stroke()}ctx.restore()}
 function bg(w,h,pal){let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,pal.bg1);g.addColorStop(1,pal.bg2);ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
