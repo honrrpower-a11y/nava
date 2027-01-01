@@ -223,7 +223,7 @@
     let code=String(value||"").trim().replace(/^\uFEFF/,"");
     code=code.replace(/^\s*`{3}(?:javascript|js)?\s*/i,"").replace(/\s*`{3}\s*$/,"").trim();
     if(code.length<120||code.length>30000)throw new Error("کد Canvas تولیدشده ناقص یا بیش از حد بزرگ است.");
-    if(/<\/script|\b(?:document|window|globalThis|parent|self|fetch|XMLHttpRequest|WebSocket|Worker|Function|eval|import|navigator|localStorage|sessionStorage|location|postMessage|setTimeout|setInterval)\b/i.test(code))
+    if(/<\/script|\b(?:document|window|globalThis|parent|self|fetch|XMLHttpRequest|WebSocket|Worker|eval|import|navigator|localStorage|sessionStorage|location|postMessage|setTimeout|setInterval)\b/i.test(code)) || /\bnew\s+Function\b/i.test(code)
       throw new Error("کد NAVI از محدوده امن Canvas خارج شد و اجرا نشد.");
     if(/\b(?:while|do)\s*(?:\(|\{)/i.test(code))throw new Error("کد Canvas شامل حلقه نامحدود احتمالی است و اجرا نشد.");
     const loops=code.match(/\bfor\s*\([^)]*\)/g)||[];
