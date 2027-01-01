@@ -44,10 +44,14 @@ const plan=await director.create("داستان مردی که دنبال سگ گ�
 assert.equal(plan.frames.length,6,"NAVI must return exactly six directed scenes");
 assert.ok(plan.continuity.length>0,"NAVI must return character and environment continuity metadata");
 console.log("LIVE_STORY_METRICS",JSON.stringify({continuityLength:plan.continuity.length,sceneCharacters:plan.frames.map(frame=>frame.aiSlide.characters.length),sceneElements:plan.frames.map(frame=>frame.aiSlide.elements.length)}));
+const sceneShapeInventory=plan.frames.map(frame=>frame.aiSlide.elements.filter(item=>item.type==="shape").map(item=>item.shape||item.semantic||"rect"));
+console.log("LIVE_SCENE_SHAPES",JSON.stringify(sceneShapeInventory));
 for(const [index,frame] of plan.frames.entries()){
  assert.ok(frame.aiScenePlan,"Scene "+(index+1)+" must be AI-authored and renderer-ready");
  assert.ok(frame.aiSlide.elements.length>=1,"Scene "+(index+1)+" is missing renderer elements");
+ assert.ok(sceneShapeInventory[index].length>=4,"Scene "+(index+1)+" needs at least four actual visual shapes, not only titles");
  assert.ok(frame.aiSlide.characters.length>0,"Scene "+(index+1)+" must include its directed character placements");
  assert.ok(frame.title&&frame.subtitle,"Scene "+(index+1)+" must include title and explanatory text");
 }
+assert.ok(sceneShapeInventory.flat().some(shape=>shape==="polygon"||shape==="path"),"The storyboard must use at least one NAVI-authored custom silhouette or curved path.");
 
