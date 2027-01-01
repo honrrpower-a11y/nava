@@ -273,7 +273,7 @@ test('AI story director uses a bounded output budget and short request timeout',
   assert.match(server, /storyDirector \? 4096/);
   assert.match(server, /storyDirector && \(primaryError\.name === "AbortError"/);
   assert.ok(director.includes("setTimeout(()=>controller.abort(),timeoutMs)"));
-  assert.match(director, /۲ تا ۳ عنصر واقعی/);
+  assert.match(director, /۶ تا ۱۲ عنصر بصری/);
 });
 
 test('AI story director requires a substantive continuity bible and recurring character identity', () => {
