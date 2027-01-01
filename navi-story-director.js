@@ -7,6 +7,13 @@
   const API="https://nava-music-api.honrrpower.workers.dev/navi-chat";
   const TOKEN_KEY="nava_navi_session",EXPIRY_KEY="nava_navi_expiry";
   function clean(value,max){return String(value==null?"":value).trim().slice(0,max||1200);}
+  function normalizeCharacterKind(value){
+    const kind=clean(value,24).toLowerCase();
+    if(["human","person","man","woman","male","female","adult","child","boy","girl","older","elder","doctor","mechanic","chef","athlete"].includes(kind))return "human";
+    if(["puppy"].includes(kind))return "dog";
+    if(["kitten"].includes(kind))return "cat";
+    return kind;
+  }
   function normalizePlan(plan,topic){
     if(!plan||plan.version!=="nava.story.plan.v1"||!Array.isArray(plan.slides)||plan.slides.length!==6)
       throw new Error("NAVI طرح شش‌صحنه‌ای معتبر برنگرداند (نسخه: "+clean(plan&&plan.version,40)+"؛ تعداد صحنه: "+(Array.isArray(plan&&plan.slides)?plan.slides.length:"نامشخص")+"). دوباره تلاش کن.");
@@ -26,7 +33,7 @@
         elements.push({type:"text",x:7,y:6,w:86,h:12,text:headline,color:"#ffffff",fontSize:66,fontWeight:900,align:"center"});
       }
       const characters=Array.isArray(slide.characters)?slide.characters.slice(0,5).map(character=>({
-        id:clean(character.id,50),kind:clean(character.kind,24).toLowerCase(),role:clean(character.role,80),
+        id:clean(character.id,50),kind:normalizeCharacterKind(character.kind),role:clean(character.role,80),
         x:Math.max(0,Math.min(100,Number(character.x)||50)),y:Math.max(0,Math.min(100,Number(character.y)||72)),
         scale:Math.max(.25,Math.min(2,Number(character.scale)||.8)),mood:clean(character.mood,30)||"normal",
         action:clean(character.action,180),appearance:clean(character.appearance,260),
@@ -124,7 +131,7 @@
       "درخواست کاربر را خودت تحلیل کن: ژانر، هدف، شخصیت‌های لازم، خواسته و انگیزه، رویداد آغازگر، مانع، تلاش‌ها، اوج و پایان را از معنای متن استخراج کن. هیچ داستان آماده یا پروفایل موضوعی را کپی نکن. جزئیات داستان را برای همین درخواست اختراع خلاقانه کن، اما با منطق روایت و بدون تناقض.",
       "شش صحنه باید یک داستان کامل و علت‌ومعلولی بسازند؛ هر صحنه اتفاقی مشخص را نمایش دهد و وضعیت داستان نسبت به صحنه قبل تغییر کند. هرگز شش عنوان کلی یا بازگویی یک ایده تولید نکن. پایان باید مسئله آغازین را واقعاً حل کند.",
       "یک characterBible در سطح plan.continuity تعریف کن: برای هر شخصیت شناسه پایدار، گونه/نوع، سن تقریبی در صورت لزوم، شکل چهره، مو/پوشش، رنگ‌ها، نشانه‌های شاخص و نسبت اندازه را مشخص کن. محیط‌های تکرارشونده، اشیای کلیدی و سبک بصری را نیز تثبیت کن. در هر slide فیلد characters را برگردان؛ شخصیت تکرارشونده باید همان id و appearance را در تمام صحنه‌های حضورش داشته باشد. هر شخصیت فقط وقتی در صحنه حضور دارد که از نظر داستانی لازم است.",
-      "از کاراکتر انسان با rig کارتونی Snow Lite برای شخصیت انسانی اصلی استفاده کن: شخصیت را با kind=human مشخص کن تا همان ریگ ثابت و با حالت چهره متناسب رندر شود. برای حیوان یا شیء مهم، kind دقیق مانند dog/cat/bird/vehicle/object و appearance ثابت تعریف کن؛ هیچ انسانی را به‌جای حیوان قرار نده.",
+      "ترکیب شخصیت‌ها را دقیقاً از درخواست کاربر استخراج کن. اگر کاربر دو یا سه نفر یا یک گروه را خواسته، همه آن‌ها را به‌عنوان شخصیت‌های مستقل در cast صحنه‌های مرتبط قرار بده؛ هرگز داستان چندنفره را به یک شخصیت تقلیل نده. شخصیت‌های انسانی را با kind=human مشخص کن (حتی کودک، زن، مرد، پزشک، مکانیک و آشپز) تا همگی با ریگ انسانی رندر شوند؛ برای هر نفر id، appearance، لباس، رنگ و اندازه متفاوت و ثابت تعریف کن. برای حیوان‌ها از kind دقیق dog/cat/bird و غیره استفاده کن. هر شخصیت در هر صحنه فقط یک بار ظاهر شود و مختصاتش با دیگران هم‌پوشانی نداشته باشد. شخصیت‌های فرعی لازم را در صحنه‌های حضورشان حفظ کن و آن‌ها را در تمام صحنه‌ها حذف نکن.",
       "هر slide باید sceneDescription، storyBeat، characters، headline، body، backgroundColor و backgroundEndColor و elements داشته باشد. elements باید ۲ تا ۶ عنصر واقعی و معنادار از عقب به جلو داشته باشد. برای هر عنصر type یکی از text، shape یا image باشد؛ مختصات x,y,w,h درصدی بین ۰ تا ۱۰۰ باشند. برای shape از shape=circle/rect/line/diamond/arc و fill/stroke/strokeWidth/rotation استفاده کن. برای text از text، color، fontSize، fontWeight، align استفاده کن. imageIndex=0 یعنی عکس کاربر وجود ندارد؛ عکس خیالی نساز.",
       "محیط‌سازی اجباری و قابل‌مشاهده است: هر صحنه باید مکان دقیق داستان را به‌وضوح نشان دهد، نه گرادیان خالی. اگر داستان درباره مردی است که دنبال سگش می‌گردد، خانه با در و پنجره و حیاط، سپس کوچه با دیوارهای دو طرف، درهای خانه‌ها، پیاده‌رو/خیابان، چراغ خیابان، نیمکت یا سطل و نشانه‌های قابل‌تشخیص جست‌وجو را در صحنه‌های مربوط بساز. هر صحنه حداقل ۴ عنصر محیطی مستقل و مرتبط علاوه بر شخصیت‌ها داشته باشد. عناصر را از عقب به جلو بچین و مقیاس/پرسپکتیو را رعایت کن. برای عناصر type=shape و shapeهای semantic مثل house, wall, street, sidewalk, door, window, bench, lamp, tree, bush, fence, path, grass, cloud, car استفاده کن؛ برای هر عنصر fill رنگ واقعی، stroke در صورت نیاز و مختصات درصدی دقیق بده. حداقل دو عنصر باید معماری/محیطی باشند. عناصر صرفاً تزئینی مانند دایره و مستطیل بی‌معنا جایگزین محیط واقعی نیستند.",
       "از تکثیر شخصیت جلوگیری کن: در هر صحنه هر شناسه شخصیت حداکثر یک بار در characters بیاید. اگر مرد در صحنه حضور دارد فقط یک نسخه از او بکش؛ سگ نیز فقط یک نسخه. شخصیت‌های فرعی فقط وقتی در متن داستان لازم‌اند اضافه شوند. یک شناسه ثابت به معنی یک موجودیت واحد است، نه چند کپی.",
