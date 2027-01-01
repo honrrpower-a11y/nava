@@ -58,6 +58,9 @@ test("the story prompt requests scene-specific depth and substantial environment
   assert.match(directorSource, /۵ تا ۹ عنصر محیطی/);
   assert.match(directorSource, /هیچ ساختمان\/خیابان نساز/);
   assert.match(directorSource, /shape=polygon/);
+  assert.match(directorSource, /گله گوسفند را با شکل‌های محیطی یا متن جایگزین نکن/);
+  const backend = fs.readFileSync(require.resolve("../modules/navi.js"), "utf8");
+  assert.match(backend, /هر گونه یا گروه حیوانی که کاربر صریحاً در موضوع نام برده/);
 });
 
 test("structured polygon/path geometry and animal identity survive plan normalization", () => {
