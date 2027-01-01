@@ -164,5 +164,5 @@ test('OpenBone bootstrap parses as a classic script and is not blocked by module
  const end=html.indexOf('</script>',start);
  assert.ok(start>=0&&end>start,'classic bootstrap script must exist');
  assert.ok(!html.includes('<script type="module">'),'startup must not depend on module-script execution');
- assert.doesNotThrow(()=>new vm.Script(html.slice(start+'<script>'.length,end)),'the complete browser bootstrap must parse before it can start the guarded runtime');
+ try{new vm.Script(html.slice(start+'<script>'.length,end));}catch(error){console.error('OPENBONE PARSE ERROR',error.stack);throw error;}
 });
