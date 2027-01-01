@@ -199,12 +199,12 @@ test('AI-directed Story Lab always draws a location-specific Canvas environment 
   const fs = require('node:fs');
   const path = require('node:path');
   const html = fs.readFileSync(path.join(__dirname, '../experiments/navi-story-animation-lab.html'), 'utf8');
-  assert.match(html, /function drawStoryEnvironment\(slide,w,h,z\)/);
-  assert.match(html, /drawStoryEnvironment\(slide,w,h,z\);/);
-  assert.match(html, /خانه\|اتاق\|داخل/);
-  assert.match(html, /کوچه\|خیابان\|پیاده/);
-  assert.match(html, /پارک\|نیمکت\|فضای سبز/);
-  assert.match(html, /const building=\(/);
+  assert.ok(html.includes('function drawStoryEnvironment(slide,w,h,z)'));
+  assert.ok(html.includes('drawStoryEnvironment(slide,w,h,z);'));
+  assert.ok(html.includes('خانه|اتاق|داخل'));
+  assert.ok(html.includes('کوچه|خیابان|پیاده'));
+  assert.ok(html.includes('پارک|نیمکت|فضای سبز'));
+  assert.ok(html.includes('const building='));
 });
 
 test('AI story director has a dedicated server prompt and visible request feedback', () => {
