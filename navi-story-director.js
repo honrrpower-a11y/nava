@@ -21,8 +21,6 @@
         const text=clean(item.text??item.value??item.content??item.label??"",500);
         return {...item,x,y,w,h,...(text?{text}:{})};
       }).filter(Boolean);
-      if(elements.length<3)
-        throw new Error("NAVI برای صحنه "+(index+1)+" کمتر از سه عنصر تصویری معتبر تولید کرد.");
       if(!elements.some(item=>item.type==="text"&&clean(item.text,500))){
         const headline=clean(slide.headline||slide.title||("صحنه "+(index+1)),160);
         elements.push({type:"text",x:7,y:6,w:86,h:12,text:headline,color:"#ffffff",fontSize:66,fontWeight:900,align:"center"});
@@ -33,6 +31,8 @@
         scale:Math.max(.25,Math.min(2,Number(character.scale)||.8)),mood:clean(character.mood,30)||"normal",
         action:clean(character.action,180),appearance:clean(character.appearance,260)
       })):[];
+      if(elements.filter(item=>item.type!=="text").length===0&&characters.length===0)
+        throw new Error("NAVI برای صحنه "+(index+1)+" نه عنصر بصری و نه شخصیتی قابل رندر تولید کرد.");
       return {
         title:clean(slide.headline||slide.title||("صحنه "+(index+1)),160),
         subtitle:clean(slide.body||slide.subtitle||slide.sceneDescription||"",500),
