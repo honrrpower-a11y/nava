@@ -107,3 +107,43 @@ test('all five story lab environments share a guarded free-form brief route', ()
     assert.match(html, /NAVI_STORY_READY/);
   }
 });
+
+test('story intent produces a character-driven narrative arc, not an instructional sequence', () => {
+  const plan = engine.build('داستان یک گربه که در برف راه خانه را گم می‌کند', 'auto');
+  assert.equal(plan.intent, 'story');
+  assert.equal(plan.profile, 'winter-story');
+  assert.match(plan.frames[0].title, /قهرمان/);
+  assert.match(plan.frames[1].title, /ماجرا/);
+  assert.match(plan.frames[2].title, /مانع/);
+  assert.match(plan.frames[4].title, /اوج/);
+  assert.match(plan.frames[5].title, /پایان/);
+  assert.match(plan.continuity, /قهرمان/);
+});
+
+test('educational intent defaults to six practical steps and keeps a matching domain profile', () => {
+  const plan = engine.build('آموزش تعویض لاستیک دوچرخه', 'auto');
+  assert.equal(plan.intent, 'education');
+  assert.equal(plan.profile, 'repair-tutorial');
+  assert.equal(plan.formula, 'step_by_step');
+  assert.match(plan.frames[0].title, /گام 1/);
+  assert.match(plan.frames[5].subtitle, /کنترل نهایی/);
+});
+
+test('generic educational topics use an educational structure instead of a generic explainer', () => {
+  const plan = engine.build('آموزش اصول عکاسی با موبایل', 'auto');
+  assert.equal(plan.profile, 'educational-storyboard');
+  assert.equal(plan.formula, 'step_by_step');
+  assert.match(plan.frames[1].title, /پیش‌نیاز/);
+  assert.match(plan.frames[4].title, /خطایابی/);
+});
+
+test('promotion and presentation requests use their own six-frame structures', () => {
+  const ad = engine.build('ساخت تبلیغ برای محصول جدید', 'auto');
+  const deck = engine.build('ارائه پروژه انرژی خورشیدی', 'auto');
+  assert.equal(ad.profile, 'promotional-storyboard');
+  assert.match(ad.frames[0].title, /نیاز/);
+  assert.match(ad.frames[5].title, /اقدام/);
+  assert.equal(deck.profile, 'presentation-storyboard');
+  assert.match(deck.frames[0].title, /عنوان/);
+  assert.match(deck.frames[5].title, /جمع‌بندی/);
+});

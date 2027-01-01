@@ -139,6 +139,50 @@
       .trim();
   }
 
+  const storySteps = [
+    ['قهرمان و دنیای او', 'شخصیت اصلی ماجرای «{topic}» را در محیط زندگی‌اش معرفی کن؛ مخاطب باید بفهمد قهرمان کیست و چه چیزی برایش مهم است.', 'قهرمان', PRESETS.intro],
+    ['جرقه آغاز ماجرا', 'اتفاقی در «{topic}» تعادل زندگی قهرمان را به هم می‌زند و هدف یا خواسته‌ای تازه پیش روی او می‌گذارد.', 'آغاز ماجرا', PRESETS.place],
+    ['مانع و کشمکش', 'قهرمان با مانع اصلی روبه‌رو می‌شود؛ مانع باید در تصویر قابل‌دیدن باشد و از دل اتفاق قبلی به وجود آمده باشد.', 'مانع', PRESETS.process],
+    ['تلاش و انتخاب', 'قهرمان برای عبور از مانع تلاش می‌کند، تصمیمی می‌گیرد و پیامد آن را می‌بینیم؛ شخصیت و محیط بین فریم‌ها ثابت بمانند.', 'تلاش', PRESETS.work],
+    ['اوج ماجرا', 'مهم‌ترین لحظه داستان «{topic}» را نشان بده؛ انتخاب قهرمان نتیجه تلاش‌های قبلی را مشخص می‌کند.', 'اوج', PRESETS.compare],
+    ['پایان و دگرگونی', 'ماجرا را با نتیجه روشن و احساسی جمع‌بندی کن؛ پایان باید به اتفاق آغازین وصل باشد و تغییر قهرمان را نشان بدهد.', 'پایان', PRESETS.result]
+  ];
+
+  const educationalSteps = [
+    ['هدف آموزش', 'موضوع «{topic}» را دقیق معرفی کن و در پایان این آموزش مشخص کن مخاطب چه مهارتی یا دانشی به دست می‌آورد.', 'هدف', PRESETS.intro],
+    ['پیش‌نیاز و ابزار', 'ابزار، مواد، اطلاعات و شرایط لازم برای انجام «{topic}» را نشان بده؛ مورد ضروری را جا نینداز.', 'پیش‌نیاز', PRESETS.place],
+    ['مرحله اول', 'اولین اقدام را به‌صورت عملی و قابل‌مشاهده نمایش بده؛ ترتیب و جزئیات باید روشن باشد.', 'گام ۱', PRESETS.work],
+    ['مرحله دوم', 'گام بعدی را به نتیجه مرحله قبل وصل کن و همان ابزار و اجزای اصلی را حفظ کن.', 'گام ۲', PRESETS.process],
+    ['کنترل و خطایابی', 'نتیجه کار را بررسی کن، خطای رایج و روش تشخیص آن را نشان بده و از ادعای ساختگی پرهیز کن.', 'بررسی', PRESETS.compare],
+    ['نتیجه و ایمنی', 'خروجی نهایی را نشان بده و چک‌لیست تکمیل، نکات ایمنی و زمان توقف در صورت خطر را جمع‌بندی کن.', 'تکمیل', PRESETS.result]
+  ];
+
+  const promotionalSteps = [
+    ['نیاز مخاطب', 'نیاز یا مسئله‌ای را نشان بده که مخاطب هدف در ارتباط با «{topic}» با آن روبه‌روست.', 'نیاز', PRESETS.intro],
+    ['معرفی پیشنهاد', 'محصول، خدمت یا ایده «{topic}» را واضح و بدون ادعای تأییدنشده معرفی کن.', 'پیشنهاد', PRESETS.place],
+    ['ارزش اصلی', 'مهم‌ترین مزیت قابل‌اثبات را در یک موقعیت واقعی و قابل‌درک نمایش بده.', 'ارزش', PRESETS.work],
+    ['نحوه استفاده', 'نشان بده مخاطب چگونه از پیشنهاد استفاده می‌کند یا به آن دسترسی پیدا می‌کند.', 'کاربرد', PRESETS.process],
+    ['اعتماد و شفافیت', 'جزئیات مهم، محدودیت‌ها یا شرایط را شفاف نشان بده؛ قیمت و آمار را حدس نزن.', 'شفافیت', PRESETS.compare],
+    ['دعوت به اقدام', 'یک اقدام بعدی روشن و متناسب با هدف معرفی کن؛ از وعده قطعی و اغراق دوری کن.', 'اقدام', PRESETS.result]
+  ];
+
+  const presentationSteps = [
+    ['عنوان و مسئله', 'موضوع «{topic}» و مسئله یا پرسش اصلی ارائه را در یک قاب روشن معرفی کن.', 'موضوع', PRESETS.intro],
+    ['زمینه و اهمیت', 'زمینه شکل‌گیری موضوع و دلیل اهمیت آن را با عناصر دیداری مرتبط توضیح بده.', 'زمینه', PRESETS.place],
+    ['ایده یا راهکار اصلی', 'مفهوم یا راهکار اصلی را با یک تصویر یا نمودار ساده و قابل‌فهم نمایش بده.', 'ایده اصلی', PRESETS.process],
+    ['جزئیات و اجرا', 'اجزای مهم و نحوه اجرا را به ترتیب منطقی نشان بده.', 'اجرا', PRESETS.work],
+    ['نتیجه و ارزیابی', 'نتیجه قابل‌مشاهده و معیار ارزیابی را ارائه کن؛ داده یا عدد بدون منبع نساز.', 'نتیجه', PRESETS.compare],
+    ['جمع‌بندی', 'سه پیام اصلی را جمع‌بندی کن و با نتیجه‌ای مرتبط با پرسش آغازین پایان بده.', 'جمع‌بندی', PRESETS.result]
+  ];
+
+  function classifyIntent(topic) {
+    if (/داستان|قصه|ماجرا|روایت داستانی|شخصیت.?اصلی|قهرمان|پایان داستان/.test(topic)) return 'story';
+    if (/تبلیغ|آگهی|کمپین|معرفی محصول|فروش محصول|بازاریابی/.test(topic)) return 'promotion';
+    if (/ارائه|پرزنت|گزارش تصویری|اسلاید|معرفی پروژه/.test(topic)) return 'presentation';
+    if (/آموزش|آموزشی|یاد بگیر|چگونه|چطور|راهنما|مرحله.?به.?مرحله|گام.?به.?گام|tutorial|how to/.test(topic)) return 'education';
+    return 'explainer';
+  }
+
   function selectProfile(topic) {
     if (/بلدرچین/.test(topic)) return profiles.find(profile => profile.id === 'quail-life-cycle');
     return profiles.find(profile => profile.match.test(topic)) || null;
@@ -175,27 +219,55 @@
 
   function build(topicInput, formulaInput) {
     const topic = normalize(topicInput) || 'موضوع دلخواه';
-    const formula = ['cause_effect', 'mistake_fix', 'step_by_step'].includes(formulaInput)
-      ? formulaInput : 'cause_effect';
-    const profile = selectProfile(topic);
-    const sourceSteps = profile ? profile.steps : genericSteps;
+    const intent = classifyIntent(topic);
+    const requestedFormula = ['cause_effect', 'mistake_fix', 'step_by_step'].includes(formulaInput) ? formulaInput : 'auto';
+    const formula = requestedFormula === 'auto'
+      ? (intent === 'education' ? 'step_by_step' : 'cause_effect')
+      : requestedFormula;
+    const matchedProfile = selectProfile(topic);
+    const storyMode = intent === 'story';
+    const profile = matchedProfile;
+    const sourceSteps = storyMode ? storySteps
+      : intent === 'promotion' ? promotionalSteps
+      : intent === 'presentation' ? presentationSteps
+      : intent === 'education' ? (profile ? profile.steps : educationalSteps)
+      : profile ? profile.steps : genericSteps;
     const frames = sourceSteps.map((step, index) => makeFrame(step, index, topic, formula, profile));
+    const profileId = storyMode ? (matchedProfile ? matchedProfile.id : 'story-narrative')
+      : intent === 'promotion' ? 'promotional-storyboard'
+      : intent === 'presentation' ? 'presentation-storyboard'
+      : profile ? profile.id : (intent === 'education' ? 'educational-storyboard' : 'general-explainer');
+    const profileLabel = storyMode ? (matchedProfile ? 'داستان شخصیت‌محور در ' + matchedProfile.label : 'داستان و روایت شخصیت‌محور')
+      : intent === 'promotion' ? 'استوری‌بورد تبلیغاتی'
+      : intent === 'presentation' ? 'ارائه و معرفی تصویری'
+      : profile ? profile.label
+      : intent === 'education' ? 'آموزش مرحله‌به‌مرحله' : 'توضیح و معرفی عمومی';
+    const continuity = storyMode
+      ? 'قهرمان، ظاهر، لباس، مکان و اشیای کلیدی در همه فریم‌ها ثابت بمانند؛ هر صحنه ادامه علت‌مند صحنه قبل باشد.' + (matchedProfile ? ' ' + matchedProfile.continuity : '')
+      : profile ? profile.continuity : 'موضوع و عناصر اصلی در تمام فریم‌ها ثابت بمانند؛ هر فریم باید ادامه منطقی فریم قبل باشد.';
     return {
       schemaVersion: 1,
       topic,
+      intent,
       formula,
       frames,
-      profile: profile ? profile.id : 'general-explainer',
-      profileLabel: profile ? profile.label : 'روایت عمومی و چندمنظوره',
-      continuity: profile ? profile.continuity : 'موضوع، اشیای اصلی و محیط در تمام فریم‌ها ثابت بمانند؛ هر فریم باید ادامه منطقی فریم قبل باشد.',
-      planningNote: formula === 'step_by_step'
-        ? 'ساختار آموزشی شش‌مرحله‌ای؛ هر مرحله باید یک اقدام قابل‌مشاهده داشته باشد.'
-        : formula === 'mistake_fix'
-          ? 'ساختار خطا و اصلاح؛ از آمار و نتیجه تضمین‌نشده استفاده نشده است.'
-          : 'ساختار علت‌ومعلولی؛ نتیجه هر مرحله به مرحله بعد متصل است.',
+      profile: profileId,
+      profileLabel,
+      continuity,
+      planningNote: storyMode
+        ? 'ساختار داستانی شش‌پرده‌ای: قهرمان، جرقه، مانع، تلاش، اوج و پایان.'
+        : intent === 'promotion'
+          ? 'ساختار تبلیغاتی: نیاز مخاطب، پیشنهاد، ارزش، کاربرد، شفافیت و دعوت به اقدام.'
+          : intent === 'presentation'
+            ? 'ساختار ارائه: مسئله، زمینه، ایده، اجرا، ارزیابی و جمع‌بندی.'
+            : formula === 'step_by_step'
+              ? 'ساختار آموزشی شش‌مرحله‌ای؛ هر مرحله باید یک اقدام قابل‌مشاهده داشته باشد.'
+              : formula === 'mistake_fix'
+                ? 'ساختار خطا و اصلاح؛ از آمار و نتیجه تضمین‌نشده استفاده نشده است.'
+                : 'ساختار توضیحی علت‌ومعلولی؛ نتیجه هر مرحله به مرحله بعد متصل است.',
       claimsPolicy: 'از ساختن آمار، درصد، زمان، تضمین یا واقعیت تخصصی بدون منبع خودداری کن.'
     };
   }
 
-  return { build, normalize, selectProfile, profiles: profiles.map(({ id, label }) => ({ id, label })) };
+  return { build, normalize, selectProfile, classifyIntent, profiles: profiles.map(({ id, label }) => ({ id, label })) };
 });
