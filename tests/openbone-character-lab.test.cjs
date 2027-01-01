@@ -160,7 +160,7 @@ test('OpenBone startup reports bounded CDN and sample-fetch failures instead of 
 });
 
 test('OpenBone bootstrap parses as a classic script and is not blocked by module-script loading',()=>{
- const match=html.match(/<script>([\\s\\S]*?)<\\/script>/);
+ const match=html.match(/<script>([\s\\S]*?)<\/script>/);
  assert.ok(match,'classic bootstrap script must exist');
  assert.ok(!html.includes('<script type="module">'),'startup must not depend on module-script execution');
  assert.doesNotThrow(()=>new vm.Script(match[1]),'the complete browser bootstrap must parse before it can start the guarded runtime');
