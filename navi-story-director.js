@@ -66,6 +66,32 @@
     });
     const continuity=clean(plan.continuity||plan.characterBible||"",1800);
     if(continuity.length<80)throw new Error("NAVI شناسنامه پیوستگی شخصیت‌ها و محیط را ناقص برگرداند؛ دوباره تلاش کن.");
+    // Lock each recurring character's visual bible to its first valid appearance.
+    // Actions, expressions, gaze and position remain scene-specific.
+    const characterBible=new Map();
+    slides.forEach(frame=>frame.aiSlide.characters.forEach(character=>{
+      if(!character.id)return;
+      const saved=characterBible.get(character.id);
+      if(!saved){
+        characterBible.set(character.id,{
+          appearance:character.appearance,
+          kind:character.kind,
+          role:character.role,
+          coatColor:character.coatColor,
+          hairColor:character.hairColor,
+          skinTone:character.skinTone,
+          scale:character.scale
+        });
+      }else{
+        character.appearance=saved.appearance;
+        character.kind=saved.kind;
+        character.role=saved.role;
+        character.coatColor=saved.coatColor;
+        character.hairColor=saved.hairColor;
+        character.skinTone=saved.skinTone;
+        character.scale=saved.scale;
+      }
+    }));
     const repeatedIds=new Map(),appearances=new Map();
     slides.forEach((frame,index)=>frame.aiSlide.characters.forEach(character=>{
       if(!character.id||!character.kind||character.appearance.length<20)
