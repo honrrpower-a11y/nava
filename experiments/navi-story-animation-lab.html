@@ -29,6 +29,7 @@
 <div class="row" style="margin-bottom:8px"><label class="field"><span>قالب صحنه (Procedural Scene)</span><select id="fPreset"><option value="studio_character">کاراکتر گوینده</option><option value="diagram_flow">نمودار چرخه / مراحل</option><option value="indoor_room">اتاق / کارگاه</option><option value="outdoor_field">محیط باز / زمین</option><option value="split_compare">مقایسه غلط / درست</option><option value="metric_card">کارت عدد / نمودار</option></select></label><label class="field"><span>حالت کاراکتر</span><select id="fMood"><option value="normal">عادی</option><option value="happy">خوشحال</option><option value="shocked">متعجب</option><option value="thinking">در حال فکر</option></select></label></div>
 <div class="row"><label class="field"><span>پالت رنگی</span><select id="fPalette"><option value="winter_blue">آبی زمستانی سرد</option><option value="warm_sunset">غروب گرم</option><option value="nature_green">سبز طبیعت</option><option value="tech_cyan">تکنولوژی / سایان</option><option value="terracotta">تراکوتا / خاکی</option></select></label><label class="field"><span>ذرات محیطی (حداکثر ۲۴)</span><select id="fParticle"><option value="none">بدون ذره</option><option value="snow">برف</option><option value="rain">باران</option><option value="dust">گرد / گرده</option><option value="dots">نقاط شناور</option></select></label><label class="field"><span>حرکت دوربین (Ken Burns)</span><select id="fCamera"><option value="zoom_in">زوم به داخل</option><option value="zoom_out">زوم به بیرون</option><option value="pan_right">حرکت به راست</option><option value="pan_left">حرکت به چپ</option><option value="static">ثابت</option></select></label></div></section>
 <section class="panel"><div class="section-title">۳. تصویر دلخواه، ذخیره JSON و ضبط ویدیو</div><div class="row" style="margin-bottom:8px"><label class="file-btn">🖼 آپلود تصویر برای این فریم<input id="imgInput" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="imgModeBtn" disabled>حالت: جایگزین</button><button id="imgClearBtn" disabled>✖ حذف تصویر</button></div><div class="row"><button id="exportJsonBtn" class="green-btn">⬇ ذخیره JSON</button><label class="file-btn">⬆ بارگذاری JSON<input id="importJsonInput" type="file" accept="application/json,.json"></label><button id="recBtn" class="yellow-btn">⏺ ضبط ۶ ثانیه WebM (22fps)</button><a id="dlLink" class="dl-link" hidden download="navi-universal-storyboard.webm">دانلود WebM</a></div></section></div></div></div>
+<script src="../canvas-animal-figure.js"></script>
 <script src="../navi-story-intelligence.js"></script>
 <script src="../navi-story-director.js"></script>
 <script>
@@ -329,7 +330,9 @@ function aiDirectedVisual(f,w,h,pal,t){
  const slide=f.aiSlide||{},z=Math.min(w,h)/540;
  const start=slide.backgroundColor||pal.bg1,end=slide.backgroundEndColor||pal.bg2;
  const gradient=ctx.createLinearGradient(0,0,0,h);gradient.addColorStop(0,start);gradient.addColorStop(1,end);ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
- drawStoryEnvironment(slide,w,h,z);
+ // AI-authored scenes own their environment geometry. The procedural backdrop is
+ // reserved for the explicitly hand-authored shepherd demo only.
+ if(lastStoryPlan&&lastStoryPlan.profile==="manual-shepherd-story")drawStoryEnvironment(slide,w,h,z);
  const elements=Array.isArray(slide.elements)?slide.elements:[];
  const drawShape=item=>{
   const x=Number(item.x)*w/100,y=Number(item.y)*h/100,bw=Number(item.w)*w/100,bh=Number(item.h)*h/100;
@@ -349,8 +352,23 @@ function aiDirectedVisual(f,w,h,pal,t){
   else if(shape==='fence'){for(let i=-2;i<=2;i++){ctx.rect(i*bw*.19-bw*.025,-bh*.5,bw*.05,bh)}ctx.rect(-bw*.5,-bh*.28,bw,bh*.09);ctx.rect(-bw*.5,bh*.2,bw,bh*.09)}
   else if(shape==='cloud'){ctx.arc(-bw*.2,0,bh*.25,0,6.283);ctx.arc(0,-bh*.13,bh*.32,0,6.283);ctx.arc(bw*.22,0,bh*.23,0,6.283)}
   else if(shape==='grass'){for(let i=-3;i<=3;i++){ctx.moveTo(i*bw*.13,bh*.5);ctx.lineTo(i*bw*.13-bw*.04,-bh*.35)}}
-  else ctx.roundRect(-bw/2,-bh/2,Math.max(1,bw),Math.max(1,bh),Math.max(0,Number(item.radius)||0));
-  if(['line','arc','window','bench','lamp','fence','grass'].includes(shape)){ctx.lineWidth=Math.max(2,Number(item.strokeWidth)||5);ctx.stroke()}
+  else if(shape==='polygon'&&Array.isArray(item.points)&&item.points.length>=3&&item.points.length<=20){
+   item.points.forEach((point,index)=>{const px=(Number(point.x)-50)*bw/100,py=(Number(point.y)-50)*bh/100;if(index===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)});ctx.closePath();
+  }else if(shape==='path'&&Array.isArray(item.commands)&&item.commands.length<=40){
+   item.commands.forEach(command=>{const p=Array.isArray(command.p)?command.p:[],v=p.map((n,index)=>Number(n)*(index%2===0?bw:bh)/100-(index%2===0?bw:bh)/2);
+    if(command.op==='M'&&v.length===2)ctx.moveTo(v[0],v[1]);else if(command.op==='L'&&v.length===2)ctx.lineTo(v[0],v[1]);else if(command.op==='Q'&&v.length===4)ctx.quadraticCurveTo(...v);else if(command.op==='C'&&v.length===6)ctx.bezierCurveTo(...v);else if(command.op==='Z')ctx.closePath();
+   });
+  }else if(shape==='ellipse')ctx.ellipse(0,0,bw/2,bh/2,0,0,6.283);
+  else if(shape==='sun'||shape==='moon')ctx.arc(0,0,Math.max(1,Math.min(bw,bh)/2),0,6.283);
+  else if(shape==='hill'||shape==='mountain'||shape==='rock'){
+   ctx.moveTo(-bw/2,bh/2);ctx.quadraticCurveTo(-bw*.22,-bh*.2,0,-bh/2);ctx.quadraticCurveTo(bw*.2,-bh*.1,bw/2,bh/2);ctx.closePath();
+  }else if(shape==='water'||shape==='river'){
+   ctx.moveTo(-bw/2,-bh*.18);ctx.quadraticCurveTo(-bw*.2,-bh*.38,0,-bh*.12);ctx.quadraticCurveTo(bw*.25,bh*.1,bw/2,-bh*.12);ctx.lineTo(bw/2,bh/2);ctx.lineTo(-bw/2,bh/2);ctx.closePath();
+  }else if(shape==='bush'||shape==='flower'){
+   for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ctx.moveTo(Math.cos(a)*bw*.18,Math.sin(a)*bh*.18);ctx.arc(Math.cos(a)*bw*.18,Math.sin(a)*bh*.18,Math.min(bw,bh)*.22,0,6.283)}
+  }else ctx.roundRect(-bw/2,-bh/2,Math.max(1,bw),Math.max(1,bh),Math.max(0,Number(item.radius)||0));
+  const stroked=['line','arc','window','bench','lamp','fence','grass','path'];
+  if(stroked.includes(shape)){ctx.lineWidth=Math.max(2,Number(item.strokeWidth)||5);ctx.stroke()}
   else{if(item.fill!=='none')ctx.fill();if(item.stroke&&Number(item.strokeWidth)>0)ctx.stroke()}
   ctx.restore();
  };
@@ -366,15 +384,12 @@ function aiDirectedVisual(f,w,h,pal,t){
  const characters=Array.isArray(slide.characters)?slide.characters:[];
  characters.forEach((character,index)=>{
   const x=Number(character.x||50)*w/100,y=Number(character.y||72)*h/100,scale=Math.max(.25,Math.min(2,Number(character.scale)||.8))*z;
-  if(['human','person','man','woman','male','female','adult','child','boy','girl','older','elder','doctor','mechanic','chef','athlete'].includes(character.kind))snowyCharacter(x,y,scale,t,character.mood||'normal',character.gaze||'center',stableCharacterStyle(character,index));
-  else if(character.kind==='dog')drawStoryDog(x,y,scale,character.action==='excited'?'excited':'calm',t);
-  else if(character.kind==='sheep')drawStorySheep(x,y,scale,t);
-  else if(character.kind==='wolf')drawStoryWolf(x,y,scale,t);
-  else if(character.kind==='cat'||character.kind==='bird'){
-   ctx.save();ctx.translate(x,y+Math.sin(t*2)*3*scale);ctx.scale(scale,scale);ctx.fillStyle=character.kind==='cat'?'#d6a36b':'#eab308';ctx.strokeStyle=OUTLINE;ctx.lineWidth=3;
-   ctx.beginPath();ctx.ellipse(0,0,31,22,0,0,6.283);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(25,-18,18,0,6.283);ctx.fill();ctx.stroke();
-   if(character.kind==='cat'){ctx.beginPath();ctx.moveTo(12,-30);ctx.lineTo(16,-53);ctx.lineTo(30,-34);ctx.moveTo(29,-34);ctx.lineTo(42,-53);ctx.lineTo(43,-27);ctx.fill();ctx.stroke()}
-   ctx.restore();
+  if(['human','person','man','woman','male','female','adult','child','boy','girl','older','elder','doctor','mechanic','chef','athlete'].includes(character.kind)){
+   snowyCharacter(x,y,scale,t,character.mood||'normal',character.gaze||'center',stableCharacterStyle(character,index));
+  }else if(window.NavaAnimalFigureRenderer){
+   window.NavaAnimalFigureRenderer(ctx,{species:character.kind||'animal',x,y,scale:Math.max(.45,Math.min(2.2,Number(character.scale)||.8))*z,
+    bodyColor:character.bodyColor||character.coatColor||'#a8794f',accentColor:character.accentColor||'#e8d8c5',
+    facing:character.facing||'right',mood:character.mood||'calm',phase:/run|running|دویدن|دویده|attack|حمله|walk|راه رفتن/i.test(character.action||'')?t:t*.22,time:t,showShadow:true});
   }
  });
  elements.filter(item=>item&&item.type==='text').forEach(drawText);
