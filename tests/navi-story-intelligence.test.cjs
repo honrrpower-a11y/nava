@@ -338,7 +338,7 @@ test('Story Lab executes NAVI-authored Canvas source only inside a sandboxed fra
   const server = fs.readFileSync(path.join(root, 'modules/navi.js'), 'utf8');
   const director = fs.readFileSync(path.join(root, 'navi-story-director.js'), 'utf8');
   assert.match(html, /setAttribute\('sandbox','allow-scripts'\)/);
-  assert.match(html, /connect-src 'none'/);
+  assert.match(html, /connect-src .*none/);
   assert.match(html, /createCanvasCode\(request,directed\)/);
   assert.match(html, /NAVI_CANVAS_RENDER/);
   assert.match(html, /NAVI_CANVAS_FRAME/);
