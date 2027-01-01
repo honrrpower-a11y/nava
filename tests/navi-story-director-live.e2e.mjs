@@ -50,4 +50,12 @@ for(const [index,frame] of plan.frames.entries()){
  assert.ok(frame.aiSlide.characters.length>0,"Scene "+(index+1)+" must include its directed character placements");
  assert.ok(frame.title&&frame.subtitle,"Scene "+(index+1)+" must include title and explanatory text");
 }
-console.log("PASS live NAVI Story Director: authenticated request, six complete AI-directed scenes, visual elements and character continuity.");
+
+const canvasCode=await director.createCanvasCode("داستان مردی که دنبال سگ گمشده‌اش می‌گردد",plan,{
+ token,expiry:Date.now()+300000,apiUrl:API+"/navi-chat",fetchImpl:apiFetch
+});
+assert.ok(canvasCode.length>=120,"NAVI must return substantive direct Canvas source");
+assert.match(canvasCode,/sceneIndex/,"Canvas source must select among six scene designs");
+assert.doesNotMatch(canvasCode,/<\/script|\b(?:document|window|globalThis|fetch|XMLHttpRequest|WebSocket|Worker|eval|Function)\b/i,"Canvas source must stay inside the restricted drawing contract");
+console.log("LIVE_CANVAS_CODE_METRICS",JSON.stringify({length:canvasCode.length,sceneIndexBranches:(canvasCode.match(/sceneIndex/g)||[]).length}));
+console.log("PASS live NAVI Story Director and Canvas Code: authenticated request, six complete AI-directed scenes, visual elements and character continuity.");
