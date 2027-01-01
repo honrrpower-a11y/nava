@@ -81,7 +81,7 @@ test('story lab exposes a bounded multiline free-form creative brief', () => {
   assert.match(html, /id="briefCount"/);
   assert.match(html, /تحلیل هوشمند و ساخت داستان با NAVI/);
   assert.match(html, /const request=briefInput\.value\.trim\(\)/);
-  assert.match(html, /generate\(state\.topic,state\.formula\)/);
+  assert.match(html, /NAVIStoryDirector\.create\(request,formula\)/);
 });
 
 
