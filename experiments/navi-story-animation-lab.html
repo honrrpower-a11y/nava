@@ -80,19 +80,20 @@ function snowyCharacter(x,y,sc,t,mood,gaze,style){
  ctx.fillStyle="#f8fafc";ctx.beginPath();ctx.moveTo(-64,26);ctx.lineTo(14,26);ctx.lineTo(-18,138);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.fillStyle=style.skin||"#c88c66";storyRound(-40,6,38,30,10);ctx.fill();ctx.stroke();
  ctx.fillStyle=style.skin||"#c88c66";
- if(face==="round"){ctx.beginPath();ctx.arc(-24,-46,67,0,6.283);ctx.fill();ctx.stroke()}
- else if(face==="square"){storyRound(-91,-116,134,142,24);ctx.fill();ctx.stroke()}
- else if(face==="long"){ctx.beginPath();ctx.ellipse(-24,-48,57,82,-.04,0,6.283);ctx.fill();ctx.stroke()}
- else{ctx.beginPath();ctx.ellipse(-24,-46,68,76,-.05,0,6.283);ctx.fill();ctx.stroke()}
+ if(face==="round"){ctx.beginPath();ctx.arc(-24,-46,69,0,6.283);ctx.fill();ctx.stroke()}
+ else if(face==="square"){ctx.beginPath();ctx.moveTo(-91,-100);ctx.quadraticCurveTo(-96,-119,-72,-121);ctx.lineTo(24,-121);ctx.quadraticCurveTo(47,-119,44,-95);ctx.lineTo(39,-8);ctx.quadraticCurveTo(35,25,-24,31);ctx.quadraticCurveTo(-83,25,-88,-8);ctx.closePath();ctx.fill();ctx.stroke()}
+ else if(face==="long"){ctx.beginPath();ctx.ellipse(-24,-48,55,86,-.04,0,6.283);ctx.fill();ctx.stroke()}
+ else{ctx.beginPath();ctx.moveTo(-91,-74);ctx.quadraticCurveTo(-88,-119,-24,-123);ctx.quadraticCurveTo(42,-119,43,-67);ctx.lineTo(32,-10);ctx.quadraticCurveTo(-24,28,-80,-10);ctx.closePath();ctx.fill();ctx.stroke()}
  // Hair silhouette and style are identity features, not just color variations.
  ctx.fillStyle=style.hair||"#141418";
  if(hair==="bald"){ctx.beginPath();ctx.arc(-24,-91,52,Math.PI,Math.PI*2);ctx.fill();ctx.stroke()}
  else if(hair==="long"||hair==="curly"){ctx.beginPath();ctx.moveTo(-91,-46);ctx.quadraticCurveTo(-112,-119,-58,-132);ctx.quadraticCurveTo(-22,-154,20,-126);ctx.quadraticCurveTo(58,-105,43,-42);ctx.lineTo(27,38);ctx.lineTo(9,8);ctx.lineTo(17,-76);ctx.quadraticCurveTo(-25,-97,-70,-72);ctx.lineTo(-72,38);ctx.lineTo(-94,17);ctx.closePath();ctx.fill();ctx.stroke();if(hair==="curly"){for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(-78+i*19,-112-(i%2)*12,19,0,6.283);ctx.fill();ctx.stroke()}}}
  else if(hair==="headscarf"){ctx.beginPath();ctx.moveTo(-94,-48);ctx.quadraticCurveTo(-110,-139,-25,-143);ctx.quadraticCurveTo(59,-139,46,-46);ctx.lineTo(23,73);ctx.quadraticCurveTo(-23,46,-72,73);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=style.scarf||"#7c3aed";ctx.beginPath();ctx.moveTo(-92,-48);ctx.quadraticCurveTo(-103,-137,-24,-143);ctx.quadraticCurveTo(58,-139,44,-48);ctx.quadraticCurveTo(5,-81,-24,-78);ctx.quadraticCurveTo(-61,-80,-92,-48);ctx.fill();ctx.stroke()}
- else{ctx.beginPath();ctx.moveTo(-91,-55);ctx.quadraticCurveTo(-103,-127,-57,-132);ctx.quadraticCurveTo(-24,-153,8,-128);ctx.quadraticCurveTo(46,-118,44,-65);ctx.lineTo(22,-82);ctx.quadraticCurveTo(-22,-105,-68,-77);ctx.closePath();ctx.fill();ctx.stroke();if(hair==="spiky"){for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-65+i*27,-116);ctx.lineTo(-57+i*27,-151+(i%2)*8);ctx.lineTo(-39+i*27,-116);ctx.fill();ctx.stroke()}}}
+ else if(hair==="spiky"){ctx.beginPath();ctx.moveTo(-91,-55);ctx.lineTo(-91,-100);ctx.lineTo(-73,-91);ctx.lineTo(-68,-143);ctx.lineTo(-42,-111);ctx.lineTo(-22,-157);ctx.lineTo(-5,-112);ctx.lineTo(22,-145);ctx.lineTo(27,-96);ctx.lineTo(45,-108);ctx.lineTo(44,-55);ctx.quadraticCurveTo(-22,-101,-68,-77);ctx.closePath();ctx.fill();ctx.stroke()}
+ else{ctx.beginPath();ctx.moveTo(-91,-55);ctx.quadraticCurveTo(-103,-127,-57,-132);ctx.quadraticCurveTo(-24,-153,8,-128);ctx.quadraticCurveTo(46,-118,44,-65);ctx.lineTo(22,-82);ctx.quadraticCurveTo(-22,-105,-68,-77);ctx.closePath();ctx.fill();ctx.stroke()}
  // Ears, eyes, brows and nose vary by character profile.
  ctx.fillStyle=style.skin||"#c88c66";ctx.beginPath();ctx.ellipse(-90,-42,13,18,-.15,0,6.283);ctx.ellipse(42,-42,12,17,.15,0,6.283);ctx.fill();ctx.stroke();
- const eyeY=-53,eyeX=eyes==="wide"?[-58,8]:eyes==="close"?[-43,-5]:[-50,0];
+ const eyeY=-53,eyeX=eyes==="wide"?[-64,14]:eyes==="close"?[-39,-9]:[-52,4];
  eyeX.forEach((ex,i)=>{ctx.fillStyle="#fff";ctx.beginPath();if(eyes==="round")ctx.arc(ex,eyeY,11,0,6.283);else ctx.ellipse(ex,eyeY,eyes==="narrow"?9:8,eyes==="narrow"?5:8,0,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle="#111827";ctx.beginPath();ctx.arc(ex+px,eyeY+py,4.2,0,6.283);ctx.fill();ctx.stroke()});
  ctx.strokeStyle=style.brow||"#18181b";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(eyeX[0]-12,-72);ctx.quadraticCurveTo(eyeX[0],mood==="shocked"?-94:-82,eyeX[0]+12,-72);ctx.moveTo(eyeX[1]-12,-72);ctx.quadraticCurveTo(eyeX[1],mood==="shocked"?-94:-84,eyeX[1]+12,-72);ctx.stroke();
  ctx.strokeStyle="#704331";ctx.lineWidth=nose==="prominent"?4:2.5;ctx.beginPath();ctx.moveTo(-24,-48);ctx.lineTo(nose==="prominent"?-17:-21,-31);ctx.stroke();
@@ -193,7 +194,9 @@ function drawStoryEnvironment(slide,w,h,z){
  if(park){rect(w*.12,h*.65,w*.3,h*.025,'#9b633c')}
 }
 function stableCharacterStyle(character,index){
- const key=String(character.id||character.role||index),hash=[...key].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);
+ const key=String(character.id||character.role||index);
+ let hash=2166136261;for(let i=0;i<key.length;i++){hash^=key.charCodeAt(i);hash=Math.imul(hash,16777619)>>>0;}
+ hash^=hash>>>16;hash=Math.imul(hash,0x7feb352d)>>>0;hash^=hash>>>15;
  const coats=['#2563eb','#b45309','#047857','#7c3aed','#be123c','#0f766e'];
  const pants=['#172554','#292524','#334155','#3f3f46','#1e293b'];
  const hair=['#171717','#5b3827','#a16207','#374151','#6b21a8'];
@@ -204,7 +207,14 @@ function stableCharacterStyle(character,index){
 function vehicleShape(item,x,y,bw,bh){
  const kind=String(item.semantic||item.shape||item.kind||'').toLowerCase();
  if(!['car','vehicle','motorcycle','motorbike','bike','bicycle','scooter'].includes(kind))return false;
- const color=item.fill||item.color||'#ef4444',wheel=Math.max(5,Math.min(bw,bh)*.12),ground=bh*.23;
+ const color=item.fill||item.color||'#ef4444';
+ // AI dimensions are often too conservative; enforce readable, human-relative vehicle sizes.
+ const canvasW=ctx.canvas.width,canvasH=ctx.canvas.height;
+ const isCar=kind==='car'||kind==='vehicle';
+ const targetW=Math.max(bw,canvasW*(isCar?.25:.20));
+ const targetH=Math.max(bh,canvasH*(isCar?.15:.14));
+ bw=targetW;bh=targetH;
+ const wheel=Math.max(7,Math.min(bw,bh)*.15),ground=bh*.23;
  ctx.save();ctx.translate(x+bw/2,y+bh/2);ctx.fillStyle='#0f172a';ctx.strokeStyle='#111827';ctx.lineWidth=Math.max(2,bw*.012);ctx.lineJoin='round';
  if(kind==='car'||kind==='vehicle'){
   ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-bw*.46,ground*.1);ctx.lineTo(-bw*.34,-bh*.22);ctx.quadraticCurveTo(-bw*.27,-bh*.45,-bw*.08,-bh*.45);ctx.lineTo(bw*.2,-bh*.45);ctx.quadraticCurveTo(bw*.34,-bh*.42,bw*.4,-bh*.15);ctx.lineTo(bw*.47,ground*.1);ctx.closePath();ctx.fill();ctx.stroke();
