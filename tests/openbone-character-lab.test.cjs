@@ -149,6 +149,20 @@ test('official Walker receives real run, sit and stand animation clips before pr
  assert.ok(html.includes("$('standBtn').addEventListener('click',()=>playWalkerClip('stand',false)"),'stand must be available on the official Walker without custom PNG rig creation');
 });
 
+test('Walker run preview disables IK override so leg rotations stay in cadence with arm rotations',()=>{
+ const start=html.indexOf('async function playWalkerClip(name,loop){');
+ const end=html.indexOf('async function applyWalkerFacing',start);
+ const code=html.slice(start,end);
+ assert.ok(code.includes("if(name==='run')doc.skeleton.ik=[]"),'run must remove the IK solver that overrides thigh/shin animation');
+ assert.ok(code.includes("player.playAnimation(name,loop)"),'the synchronized run clip must still play normally');
+ const runStart=html.indexOf("function addWalkerExtraClips(source){");
+ const runEnd=html.indexOf("async function loadSample(){",runStart);
+ const run=html.slice(runStart,runEnd);
+ assert.ok(run.includes("gait(backThigh,62,1);gait(frontThigh,62,-1);"));
+ assert.ok(run.includes("gait(backArm,34,-1);gait(frontArm,34,1);"));
+ assert.ok(run.includes("gait(backShin,42,1);gait(frontShin,42,-1);"));
+ assert.ok(run.includes("footRun(backFoot,1);footRun(frontFoot,-1);"));
+});
 test('OpenBone startup reports bounded CDN and sample-fetch failures instead of hanging forever',()=>{
  assert.ok(html.includes('async function withStartupTimeout('),'runtime imports must have a startup timeout');
  assert.ok(html.includes("'بارگذاری کتابخانه Player'"),'Player CDN failure must identify the blocked dependency');
