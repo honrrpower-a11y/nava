@@ -2909,17 +2909,18 @@ async function requestGeminiModel({
   canvasCode = false,
   graphicDesignPlan = false,
   storyPlan = false,
+  storyDirector = false,
   seoStrategy = false,
   compositionNavi = false,
   ordinaryChat = false,
-  maxAttempts = directVideoTimeline || videoCanvasInventory || canvasCode ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
+  maxAttempts = storyDirector || directVideoTimeline || videoCanvasInventory || canvasCode ? 1 : NAVI_GEMINI_MAX_ATTEMPTS,
   fetchImpl = fetch
 }) {
   let lastError = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const controller = new AbortController();
-    const timeoutMs = directVideoTimeline || videoCanvasInventory ? 35000 : canvasCode ? 45000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
+    const timeoutMs = storyDirector ? 50000 : directVideoTimeline || videoCanvasInventory ? 35000 : canvasCode ? 45000 : videoPlan || directVideoCoverageAudit ? 90000 : NAVI_GEMINI_TIMEOUT;
     const timeout = setTimeout(
       () => controller.abort(),
       graphicDesignPlan ? Math.max(timeoutMs, 90000) : timeoutMs
@@ -2942,7 +2943,7 @@ async function requestGeminiModel({
             generationConfig: {
               temperature: 0.65,
               // Creative plans return a nested JSON document inside NAVI's outer envelope.
-              maxOutputTokens: videoPlan ? 16384 : directVideoTimeline || directVideoCoverageAudit ? 8192 : canvasCode || graphicDesignPlan ? 12000 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
+              maxOutputTokens: videoPlan ? 16384 : directVideoTimeline || directVideoCoverageAudit ? 8192 : canvasCode || graphicDesignPlan ? 12000 : storyDirector ? 4096 : storyPlan || seoStrategy || compositionNavi ? 8192 : 4096,
               responseMimeType: canvasCode ? "text/plain" : "application/json"
             }
           }),
@@ -3438,13 +3439,14 @@ export async function requestGemini({
   graphicTest = false,
   graphicDesignPlan = false,
   storyPlan = false,
+  storyDirector = false,
   seoStrategy = false,
   compositionNavi = false,
   ordinaryChat = false,
   fetchImpl = fetch
 }) {
   const requestOptions = {
-    systemInstruction, contents, videoPlan, directVideoTimeline, videoCanvasInventory, directVideoCoverageAudit, canvasCode, graphicTest, graphicDesignPlan, storyPlan, seoStrategy,
+    systemInstruction, contents, videoPlan, directVideoTimeline, videoCanvasInventory, directVideoCoverageAudit, canvasCode, graphicTest, graphicDesignPlan, storyPlan, storyDirector, seoStrategy,
     compositionNavi, ordinaryChat, fetchImpl
   };
   const imageCount = countNaviImageInputs(contents);
@@ -3561,6 +3563,7 @@ export async function requestGemini({
     return { ...result, provider: { name: "gemini", model: GEMINI_MODEL } };
   } catch (primaryError) {
     if (!shouldUseNaviGeminiFallback(primaryError)) throw primaryError;
+    if (storyDirector && (primaryError.name === "AbortError" || primaryError instanceof TypeError)) throw primaryError;
 
     const fallbackErrors = [];
     for (const fallbackModel of NAVI_GEMINI_FALLBACK_MODELS) {
@@ -3576,7 +3579,7 @@ export async function requestGemini({
           model: fallbackModel,
           apiKey,
           ...requestOptions,
-          maxAttempts: directVideoTimeline || videoCanvasInventory || canvasCode ? 1 : NAVI_GEMINI_MAX_ATTEMPTS
+          maxAttempts: storyDirector || directVideoTimeline || videoCanvasInventory || canvasCode ? 1 : NAVI_GEMINI_MAX_ATTEMPTS
         });
         console.info("[NAVI] Gemini fallback model succeeded", {
           primaryModel: GEMINI_MODEL,
@@ -4236,7 +4239,7 @@ async function handleChat({
         "درخواست کاربر یک بریف آزاد برای تولید استوری‌بورد اجرایی است. خودت intent را از میان story، education، promotion، presentation یا explainer تشخیص بده. موضوع را به پروفایل آماده یا شش عنوان عمومی تبدیل نکن.",
         "شش صحنه دقیقاً بساز. برای داستان، قوس کامل و علت‌ومعلولی با پایان حل‌شده؛ برای آموزش، مراحل واقعی و کامل از آماده‌سازی تا کنترل نهایی؛ برای تبلیغ، نیاز/ارزش/اثبات مجاز/دعوت؛ برای ارائه، مسئله/زمینه/راهکار/نتیجه. هر صحنه باید اتفاق یا مرحله مشخصی را نمایش دهد.",
         "پیوستگی اجباری: storyPlan.continuity یک character bible و environment bible دقیق باشد. در هر slide آرایه characters را برگردان؛ شخصیت تکرارشونده باید id، kind و appearance ثابت داشته باشد. شخصیت انسانی اصلی kind=human و برای رندر با ریگ Snow Lite طراحی شود. حیوانات و اشیای مهم kind دقیق مانند dog, cat, bird, vehicle, object داشته باشند.",
-        "هر slide شامل headline, body, sceneDescription, storyBeat, characters, backgroundColor, backgroundEndColor و elements باشد. elements آرایه ۴ تا ۱۴ عنصر واقعی و معنادار از عقب به جلو. type فقط text یا shape یا image. مختصات x,y,w,h درصدی ۰ تا ۱۰۰. shape می‌تواند circle, rect, line, diamond, arc باشد و fill, stroke, strokeWidth, rotation داشته باشد. text شامل text, color, fontSize, fontWeight, align باشد. هر صحنه باید ترکیب‌بندی مستقل و سوژه قابل تشخیص داشته باشد؛ پس‌زمینه خالی با متن یا اشکال تزئینی بی‌ربط مردود است. عکس خیالی نساز؛ بدون پیوست imageIndex=0.",
+        "هر slide شامل headline, body, sceneDescription, storyBeat, characters, backgroundColor, backgroundEndColor و elements باشد. elements آرایه ۲ تا ۶ عنصر واقعی و معنادار از عقب به جلو. type فقط text یا shape یا image. مختصات x,y,w,h درصدی ۰ تا ۱۰۰. shape می‌تواند circle, rect, line, diamond, arc باشد و fill, stroke, strokeWidth, rotation داشته باشد. text شامل text, color, fontSize, fontWeight, align باشد. هر صحنه باید ترکیب‌بندی مستقل و سوژه قابل تشخیص داشته باشد؛ پس‌زمینه خالی با متن یا اشکال تزئینی بی‌ربط مردود است. عکس خیالی نساز؛ بدون پیوست imageIndex=0.",
         "قرارداد خروجی دقیق: یک شیء JSON بیرونی با reply رشته کوتاه، officeAction:null، navigation:null، memoryProposals:[] و storyPlan به‌صورت شیء (نه رشته). storyPlan.version دقیقاً nava.story.plan.v1، intent یکی از پنج مقدار مجاز، slides دقیقاً شش عضو، continuity غیرخالی و planningNote کوتاه. تمام عناصر و مختصات باید قابل رندر باشند. فقط JSON معتبر، بدون Markdown یا متن بیرون JSON."
       ].join("\\n")
     : input.directVideoCoverageEvidenceReview === true && isDirectVideoCoverageAuditRequest
@@ -4601,6 +4604,7 @@ async function handleChat({
       graphicTest: isGraphicTestRequest,
       graphicDesignPlan: isGraphicDesignPlanRequest,
       storyPlan: isStoryPlanRequest,
+      storyDirector: isStoryDirectorRequest,
       seoStrategy: isSeoStrategyRequest,
       compositionNavi: isCompositionNaviRequest,
       ordinaryChat: !isVideoPlanRequest && !isDirectVideoTimelineRequest && !isVideoCanvasInventoryRequest && !isDirectVideoCoverageAuditRequest && !isCanvasCodeRequest && !isGraphicDesignPlanRequest && !isStoryPlanRequest && !isCompositionNaviRequest
