@@ -227,8 +227,8 @@
     const unsafeMatch=executable.match(/\b(?:document|window|globalThis|parent|self|fetch|XMLHttpRequest|WebSocket|Worker|eval|import|navigator|localStorage|sessionStorage|location|postMessage|setTimeout|setInterval)\b|\bnew\s+Function\b/i);
     if(/<\/script/i.test(code)||unsafeMatch)
       throw new Error("کد NAVI از محدوده امن Canvas خارج شد"+(unsafeMatch?" (شناسه ممنوع: "+unsafeMatch[0]+")":"")+" و اجرا نشد.");
-    if(/\b(?:while|do)\s*(?:\(|\{)/i.test(code))throw new Error("کد Canvas شامل حلقه نامحدود احتمالی است و اجرا نشد.");
-    const loops=code.match(/\bfor\s*\([^)]*\)/g)||[];
+    if(/\b(?:while|do)\s*(?:\(|\{)/i.test(executable))throw new Error("کد Canvas شامل حلقه نامحدود احتمالی است و اجرا نشد.");
+    const loops=executable.match(/\bfor\s*\([^)]*\)/g)||[];
     for(const loop of loops){
       const bound=loop.match(/;\s*[A-Za-z_$][\w$]*\s*<\s*(\d+)\s*;/);
       if(!bound||Number(bound[1])>24)throw new Error("حلقه کد Canvas باید حد عددی ثابت حداکثر ۲۴ داشته باشد.");
