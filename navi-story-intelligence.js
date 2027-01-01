@@ -226,24 +226,24 @@
       : requestedFormula;
     const matchedProfile = selectProfile(topic);
     const storyMode = intent === 'story';
-    const profile = storyMode ? null : matchedProfile;
+    const profile = matchedProfile;
     const sourceSteps = storyMode ? storySteps
       : intent === 'promotion' ? promotionalSteps
       : intent === 'presentation' ? presentationSteps
       : intent === 'education' ? (profile ? profile.steps : educationalSteps)
       : profile ? profile.steps : genericSteps;
     const frames = sourceSteps.map((step, index) => makeFrame(step, index, topic, formula, profile));
-    const profileId = storyMode ? 'story-narrative'
+    const profileId = storyMode ? (matchedProfile ? matchedProfile.id : 'story-narrative')
       : intent === 'promotion' ? 'promotional-storyboard'
       : intent === 'presentation' ? 'presentation-storyboard'
       : profile ? profile.id : (intent === 'education' ? 'educational-storyboard' : 'general-explainer');
-    const profileLabel = storyMode ? 'داستان و روایت شخصیت‌محور'
+    const profileLabel = storyMode ? (matchedProfile ? 'داستان شخصیت‌محور در ' + matchedProfile.label : 'داستان و روایت شخصیت‌محور')
       : intent === 'promotion' ? 'استوری‌بورد تبلیغاتی'
       : intent === 'presentation' ? 'ارائه و معرفی تصویری'
       : profile ? profile.label
       : intent === 'education' ? 'آموزش مرحله‌به‌مرحله' : 'توضیح و معرفی عمومی';
     const continuity = storyMode
-      ? 'قهرمان، ظاهر، لباس، مکان و اشیای کلیدی در همه فریم‌ها ثابت بمانند؛ هر صحنه ادامه علت‌مند صحنه قبل باشد.'
+      ? 'قهرمان، ظاهر، لباس، مکان و اشیای کلیدی در همه فریم‌ها ثابت بمانند؛ هر صحنه ادامه علت‌مند صحنه قبل باشد.' + (matchedProfile ? ' ' + matchedProfile.continuity : '')
       : profile ? profile.continuity : 'موضوع و عناصر اصلی در تمام فریم‌ها ثابت بمانند؛ هر فریم باید ادامه منطقی فریم قبل باشد.';
     return {
       schemaVersion: 1,
