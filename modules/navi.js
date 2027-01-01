@@ -4218,6 +4218,7 @@ async function handleChat({
   const isDirectVideoTimelineRequest = shouldUseNaviDirectVideoTimelineContext(input, page);
   const isDirectVideoCoverageAuditRequest = shouldUseNaviDirectVideoCoverageAuditContext(input, page);
   const isStoryPlanRequest = shouldUseNaviStoryPlanContext(input, page);
+  const isStoryDirectorRequest = isStoryPlanRequest && input.storyDirector === true;
   // Composition proposals are generated only through the authenticated,
   // explicit handoff from the composition studio.
   const isCompositionNaviRequest = input.compositionNavi === true && page === "composePage";
@@ -4229,7 +4230,16 @@ async function handleChat({
   const storyBrief = isStoryPlanRequest ? normalizeNaviStoryBrief(input.storyBrief) : null;
   const isVideoEditorRequest = input.videoEditorMode === true &&
     page === "avPage" && input.videoPlan !== true;
-  const pageContext = input.directVideoCoverageEvidenceReview === true && isDirectVideoCoverageAuditRequest
+  const pageContext = isStoryDirectorRequest
+    ? [
+        "صفحه فعال: کارگردانی هوشمند NAVI برای استوری‌بورد و انیمیشن روایی؛ این مسیر با استوری‌های تبلیغاتی/اینستاگرامی متفاوت است.",
+        "درخواست کاربر یک بریف آزاد برای تولید استوری‌بورد اجرایی است. خودت intent را از میان story، education، promotion، presentation یا explainer تشخیص بده. موضوع را به پروفایل آماده یا شش عنوان عمومی تبدیل نکن.",
+        "شش صحنه دقیقاً بساز. برای داستان، قوس کامل و علت‌ومعلولی با پایان حل‌شده؛ برای آموزش، مراحل واقعی و کامل از آماده‌سازی تا کنترل نهایی؛ برای تبلیغ، نیاز/ارزش/اثبات مجاز/دعوت؛ برای ارائه، مسئله/زمینه/راهکار/نتیجه. هر صحنه باید اتفاق یا مرحله مشخصی را نمایش دهد.",
+        "پیوستگی اجباری: storyPlan.continuity یک character bible و environment bible دقیق باشد. در هر slide آرایه characters را برگردان؛ شخصیت تکرارشونده باید id، kind و appearance ثابت داشته باشد. شخصیت انسانی اصلی kind=human و برای رندر با ریگ Snow Lite طراحی شود. حیوانات و اشیای مهم kind دقیق مانند dog, cat, bird, vehicle, object داشته باشند.",
+        "هر slide شامل headline, body, sceneDescription, storyBeat, characters, backgroundColor, backgroundEndColor و elements باشد. elements آرایه ۴ تا ۱۴ عنصر واقعی و معنادار از عقب به جلو. type فقط text یا shape یا image. مختصات x,y,w,h درصدی ۰ تا ۱۰۰. shape می‌تواند circle, rect, line, diamond, arc باشد و fill, stroke, strokeWidth, rotation داشته باشد. text شامل text, color, fontSize, fontWeight, align باشد. هر صحنه باید ترکیب‌بندی مستقل و سوژه قابل تشخیص داشته باشد؛ پس‌زمینه خالی با متن یا اشکال تزئینی بی‌ربط مردود است. عکس خیالی نساز؛ بدون پیوست imageIndex=0.",
+        "قرارداد خروجی دقیق: یک شیء JSON بیرونی با reply رشته کوتاه، officeAction:null، navigation:null، memoryProposals:[] و storyPlan به‌صورت شیء (نه رشته). storyPlan.version دقیقاً nava.story.plan.v1، intent یکی از پنج مقدار مجاز، slides دقیقاً شش عضو، continuity غیرخالی و planningNote کوتاه. تمام عناصر و مختصات باید قابل رندر باشند. فقط JSON معتبر، بدون Markdown یا متن بیرون JSON."
+      ].join("\\n")
+    : input.directVideoCoverageEvidenceReview === true && isDirectVideoCoverageAuditRequest
     ? [
         "صفحه فعال: استودیوی ویدئو؛ این درخواست بازبینی خطای مثبت ممیزی پوشش آموزش است.",
         "فقط گام‌هایی را که ممیزی قبلی جاافتاده اعلام کرده دوباره با شرح و نوشته تمام صحنه‌های روایت تطبیق بده. مترادف‌ها و بازگویی‌های معنایی را پوشش معتبر بدان؛ اما صرف اشاره کلی، وعده انجام یا نمایش نتیجه بدون خودِ اقدام، پوشش محسوب نمی‌شود.",
