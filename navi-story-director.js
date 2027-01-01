@@ -274,5 +274,5 @@
       throw error;
     }finally{clearTimeout(timer);}
   }
-\n  return {create,normalizePlan,createCanvasCode,validateCanvasCode};
+  return {create,normalizePlan,createCanvasCode,validateCanvasCode};
 });
