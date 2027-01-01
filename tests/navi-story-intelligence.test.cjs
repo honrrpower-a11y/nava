@@ -148,29 +148,26 @@ test('promotion and presentation requests use their own six-frame structures', (
   assert.match(deck.frames[5].title, /جمع‌بندی/);
 });
 
-test('lost-dog story request creates six connected search-and-reunion scenes', () => {
+test('arbitrary story topics are not mapped to hardcoded narrative profiles', () => {
   const plan = engine.build('داستان مردی که دنبال سگش میگردد', 'auto');
   assert.equal(plan.intent, 'story');
-  assert.equal(plan.profile, 'lost-dog-search');
-  assert.deepEqual(plan.frames.map(frame => frame.storyBeat), [
-    'bond', 'missing', 'neighborhood-search', 'night-search', 'discovery', 'reunion'
-  ]);
-  assert.match(plan.frames[1].subtitle, /بازماندن در/);
-  assert.match(plan.frames[2].subtitle, /رد پنجه/);
-  assert.match(plan.frames[4].subtitle, /پیدا می‌کند/);
-  assert.match(plan.frames[5].subtitle, /آغوش/);
-  assert.match(plan.continuity, /همان چهره/);
+  assert.equal(plan.profile, 'story-narrative');
+  assert.equal(plan.frames.length, 6);
+  assert.doesNotMatch(plan.frames.map(frame => frame.subtitle).join(' '), /بازماندن در|رد پنجه|پشت نیمکت/);
 });
 
-test('lost-dog story has dedicated visual scene composition and a consistent dog character', () => {
+test('Story Lab routes story creation through the NAVI AI director and keeps the Snow Lite rig available', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const html = fs.readFileSync(path.join(__dirname, '../experiments/navi-story-animation-lab.html'), 'utf8');
-  assert.match(html, /function lostDogSearchVisual\(/);
-  assert.match(html, /function drawStoryDog\(/);
-  assert.match(html, /f\.storyScene==='lost-dog-search'/);
-  assert.match(html, /function snowyCharacter\(/);
-  assert.match(html, /snowyCharacter\(x,y,z,t,mood\)/);
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'experiments/navi-story-animation-lab.html'), 'utf8');
+  const director = fs.readFileSync(path.join(root, 'navi-story-director.js'), 'utf8');
+  assert.match(html, /navi-story-director\.js/);
+  assert.match(html, /NAVIStoryDirector\.create\(request,formula\)/);
+  assert.match(html, /function aiDirectedVisual\(/);
+  assert.match(html, /snowyCharacter\(x,y,scale,t,character\.mood/);
+  assert.match(director, /page:"storyPage",storyPlan:true,isolatedContext:true/);
+  assert.match(director, /exactly six/);
 });
 
 test('Story Lab Canvas renderer dispatches distinct visual compositions by creative intent', () => {
