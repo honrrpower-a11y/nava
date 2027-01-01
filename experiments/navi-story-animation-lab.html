@@ -73,4 +73,6 @@ s('recBtn').onclick=()=>{if(state.recording)return;if(!canvas.captureStream||typ
 document.addEventListener('visibilitychange',()=>{state.visible=!document.hidden;if(state.visible)start();else if(state.raf!==null){cancelAnimationFrame(state.raf);state.raf=null}});
 sync();start();
 })();
-</script></body></html>
+</script></section><section id="quailModePanel" class="mode-panel" hidden><iframe class="mode-frame" src="./navi-quail-farming.html" title="استوری‌بورد تخصصی چرخه پرورش بلدرچین" loading="lazy"></iframe></section><script>
+(()=>{const a=document.getElementById('generalModeBtn'),b=document.getElementById('quailModeBtn'),p=document.getElementById('generalModePanel'),q=document.getElementById('quailModePanel');function setMode(v){p.hidden=v;q.hidden=!v;a.classList.toggle('selected',!v);b.classList.toggle('selected',v);a.setAttribute('aria-pressed',String(!v));b.setAttribute('aria-pressed',String(v))}a.addEventListener('click',()=>setMode(false));b.addEventListener('click',()=>setMode(true))})();
+</script></div></body></html>
