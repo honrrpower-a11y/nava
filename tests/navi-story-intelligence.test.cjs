@@ -148,6 +148,29 @@ test('promotion and presentation requests use their own six-frame structures', (
   assert.match(deck.frames[5].title, /جمع‌بندی/);
 });
 
+test('lost-dog story request creates six connected search-and-reunion scenes', () => {
+  const plan = engine.build('داستان مردی که دنبال سگش میگردد', 'auto');
+  assert.equal(plan.intent, 'story');
+  assert.equal(plan.profile, 'lost-dog-search');
+  assert.deepEqual(plan.frames.map(frame => frame.storyBeat), [
+    'bond', 'missing', 'neighborhood-search', 'night-search', 'discovery', 'reunion'
+  ]);
+  assert.match(plan.frames[1].subtitle, /بازماندن در/);
+  assert.match(plan.frames[2].subtitle, /رد پنجه/);
+  assert.match(plan.frames[4].subtitle, /پیدا می‌کند/);
+  assert.match(plan.frames[5].subtitle, /آغوش/);
+  assert.match(plan.continuity, /همان چهره/);
+});
+
+test('lost-dog story has dedicated visual scene composition and a consistent dog character', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '../experiments/navi-story-animation-lab.html'), 'utf8');
+  assert.match(html, /function lostDogSearchVisual\(/);
+  assert.match(html, /function drawStoryDog\(/);
+  assert.match(html, /f\.storyScene==='lost-dog-search'/);
+});
+
 test('Story Lab Canvas renderer dispatches distinct visual compositions by creative intent', () => {
   const fs = require('node:fs');
   const path = require('node:path');
