@@ -140,6 +140,7 @@
   }
 
   function selectProfile(topic) {
+    if (/بلدرچین/.test(topic)) return profiles.find(profile => profile.id === 'quail-life-cycle');
     return profiles.find(profile => profile.match.test(topic)) || null;
   }
 
