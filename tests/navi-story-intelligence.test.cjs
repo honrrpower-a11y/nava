@@ -1,0 +1,74 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const engine = require('../navi-story-intelligence.js');
+
+test('build always returns six renderer-compatible frames', () => {
+  const plan = engine.build('ساخت گلخانه کوچک', 'cause_effect');
+  assert.equal(plan.frames.length, 6);
+  for (const frame of plan.frames) {
+    for (const key of ['title', 'subtitle', 'keyword', 'preset', 'mood', 'palette', 'particle', 'camera', 'metric']) {
+      assert.equal(typeof frame[key], 'string', key + ' must be a string');
+      assert.ok(frame[key].length, key + ' must not be empty');
+    }
+    assert.equal(frame.customImg, null);
+    assert.equal(frame.imgMode, 'replace');
+  }
+});
+
+test('recognizes poultry and connects care, manure handling and mature compost', () => {
+  const plan = engine.build('چرخه مرغ مقاوم به سرما و تولید کمپوست', 'step_by_step');
+  assert.equal(plan.profile, 'poultry-compost');
+  assert.match(plan.frames[0].subtitle, /جایگاه خشک/);
+  assert.match(plan.frames[3].subtitle, /کود/);
+  assert.match(plan.frames[4].subtitle, /هوادهی/);
+  assert.match(plan.frames[5].subtitle, /کمپوست نارس/);
+  assert.match(plan.continuity, /گله/);
+});
+
+test('recognizes saffron as a crop-processing cycle', () => {
+  const plan = engine.build('چرخه کشت زعفران', 'cause_effect');
+  assert.equal(plan.profile, 'saffron-crop');
+  assert.match(plan.frames[0].subtitle, /پیاز/);
+  assert.match(plan.frames[3].subtitle, /گل‌ها/);
+  assert.match(plan.frames[4].subtitle, /کلاله‌ها/);
+});
+
+test('recognizes quail life stages before generic poultry topics', () => {
+  const plan = engine.build('پرورش بلدرچین از تخم تا گله بالغ', 'step_by_step');
+  assert.equal(plan.profile, 'quail-life-cycle');
+  assert.match(plan.frames[1].title, /جوجه‌کشی/);
+  assert.match(plan.frames[4].subtitle, /بلوغ/);
+});
+
+test('recognizes repair tutorials and includes a final safety check', () => {
+  const plan = engine.build('آموزش تعویض لاستیک دوچرخه', 'cause_effect');
+  assert.equal(plan.profile, 'repair-tutorial');
+  assert.match(plan.frames[1].subtitle, /ایمن/);
+  assert.match(plan.frames[4].subtitle, /ایمنی/);
+  assert.match(plan.frames[5].subtitle, /کنترل نهایی/);
+});
+
+test('normalizes Arabic/Persian keyboard variants', () => {
+  const plan = engine.build('کاشت زعفران', 'cause_effect');
+  const normalized = engine.normalize('كاشت زعفران');
+  assert.equal(normalized, 'کاشت زعفران');
+  assert.equal(plan.profile, 'saffron-crop');
+});
+
+test('mistake-fix structure avoids invented percentages and guarantees', () => {
+  const plan = engine.build('ساخت گلخانه کوچک', 'mistake_fix');
+  assert.match(plan.frames[2].title, /خطای/);
+  assert.match(plan.frames[3].title, /اصلاح/);
+  assert.doesNotMatch(plan.frames.map(frame => frame.subtitle).join(' '), /\d+\s*٪|۱۰۰٪|تضمین/);
+  assert.match(plan.claimsPolicy, /آمار/);
+});
+
+test('unknown topics use a coherent generic explanation rather than guessed domain facts', () => {
+  const plan = engine.build('معرفی یک ایده تازه', 'unsupported-value');
+  assert.equal(plan.profile, 'general-explainer');
+  assert.equal(plan.formula, 'cause_effect');
+  assert.equal(plan.frames.length, 6);
+  assert.match(plan.frames[4].subtitle, /عدد یا ادعای ساختگی/);
+});
