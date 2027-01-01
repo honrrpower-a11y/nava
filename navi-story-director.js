@@ -65,14 +65,14 @@
       "شش صحنه باید یک داستان کامل و علت‌ومعلولی بسازند؛ هر صحنه اتفاقی مشخص را نمایش دهد و وضعیت داستان نسبت به صحنه قبل تغییر کند. هرگز شش عنوان کلی یا بازگویی یک ایده تولید نکن. پایان باید مسئله آغازین را واقعاً حل کند.",
       "یک characterBible در سطح plan.continuity تعریف کن: برای هر شخصیت شناسه پایدار، گونه/نوع، سن تقریبی در صورت لزوم، شکل چهره، مو/پوشش، رنگ‌ها، نشانه‌های شاخص و نسبت اندازه را مشخص کن. محیط‌های تکرارشونده، اشیای کلیدی و سبک بصری را نیز تثبیت کن. در هر slide فیلد characters را برگردان؛ شخصیت تکرارشونده باید همان id و appearance را در تمام صحنه‌های حضورش داشته باشد. هر شخصیت فقط وقتی در صحنه حضور دارد که از نظر داستانی لازم است.",
       "از کاراکتر انسان با rig کارتونی Snow Lite برای شخصیت انسانی اصلی استفاده کن: شخصیت را با kind=human مشخص کن تا همان ریگ ثابت و با حالت چهره متناسب رندر شود. برای حیوان یا شیء مهم، kind دقیق مانند dog/cat/bird/vehicle/object و appearance ثابت تعریف کن؛ هیچ انسانی را به‌جای حیوان قرار نده.",
-      "هر slide باید sceneDescription، storyBeat، characters، headline، body، backgroundColor و backgroundEndColor و elements داشته باشد. elements باید ۴ تا ۱۴ عنصر واقعی و معنادار از عقب به جلو داشته باشد. برای هر عنصر type یکی از text، shape یا image باشد؛ مختصات x,y,w,h درصدی بین ۰ تا ۱۰۰ باشند. برای shape از shape=circle/rect/line/diamond/arc و fill/stroke/strokeWidth/rotation استفاده کن. برای text از text، color، fontSize، fontWeight، align استفاده کن. imageIndex=0 یعنی عکس کاربر وجود ندارد؛ عکس خیالی نساز.",
+      "هر slide باید sceneDescription، storyBeat، characters، headline، body، backgroundColor و backgroundEndColor و elements داشته باشد. elements باید ۲ تا ۶ عنصر واقعی و معنادار از عقب به جلو داشته باشد. برای هر عنصر type یکی از text، shape یا image باشد؛ مختصات x,y,w,h درصدی بین ۰ تا ۱۰۰ باشند. برای shape از shape=circle/rect/line/diamond/arc و fill/stroke/strokeWidth/rotation استفاده کن. برای text از text، color، fontSize، fontWeight، align استفاده کن. imageIndex=0 یعنی عکس کاربر وجود ندارد؛ عکس خیالی نساز.",
       "ترکیب‌بندی هر صحنه را مستقل طراحی کن: جای دوربین، فاصله، نقطه کانونی، چیدمان شخصیت‌ها و اشیای ضروری، عمق محیط، نور و فضای منفی. محیط را با عناصر واقعی و مرتبط بساز؛ یک پس‌زمینه خالی با متن وسط یا چند دایره تزئینی قابل قبول نیست. جزئیات مهم کنش را با شکل‌های Canvas قابل مشاهده کن.",
       "برای هر صحنه یک تیتر کوتاه و یک توضیح کوتاه فارسی تولید کن. عنوان‌ها باید اتفاق واقعی همان صحنه باشند، نه «شروع»، «مرحله اول» یا «نتیجه» به‌صورت تکراری.",
       "درخواست کاربر: "+brief,
       "فرمول پیشنهادی رابط: "+clean(formula,40)+"؛ اگر auto است، ساختار روایی مناسب را خودت انتخاب کن.",
       "خروجی فقط طبق قرارداد storyPlan موجود در پیام سیستم باشد. storyPlan.version باید nava.story.plan.v1 باشد و دقیقاً شش slides داشته باشد. در سطح storyPlan فیلد intent را با یکی از مقادیر مجاز برگردان؛ continuity و فیلدهای اختصاصی بالا را حفظ کن. هیچ متن یا توضیح خارج از JSON ننویس."
     ].join("\n\n");
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),105000);
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),75000);
     let response,data;
     try{
       response=await (options.fetchImpl||fetch)(options.apiUrl||API,{
