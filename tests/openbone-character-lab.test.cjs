@@ -131,7 +131,7 @@ test('generated rigs include run, sit and stand motion clips with UI controls',(
 
 test('official Walker receives real run, sit and stand animation clips before preview',()=>{
  assert.ok(html.includes('function addWalkerExtraClips(source)'),'official Walker must get extra clips');
- assert.ok(html.includes("const doc=addWalkerExtraClips(await res.json());"),'extra clips must be added to the default sample');
+ assert.ok(html.includes("const doc=addWalkerExtraClips(await fetchWalkerSample());"),'extra clips must be added to the default sample');
  for(const clip of ['run','sit','stand'])assert.ok(html.includes("createAnimation',{name,duration:name==='run'?0.56:name==='sit'?1.1:0.85}")&&html.includes("playWalkerClip('"+clip+"'"),clip+' must be generated and callable');
  assert.ok(html.includes("if(generatedAnimationsReady||stateMachine||clipMode)"),'default Walker clips and generated rigs must enable their matching motion controls');
  assert.ok(html.includes("$('runBtn').addEventListener('click',()=>playWalkerClip('run',true)"),'run must use the isolated clip player without requiring custom PNG rig creation');
@@ -146,4 +146,14 @@ test('official Walker receives real run, sit and stand animation clips before pr
 
  assert.ok(html.includes("$('sitBtn').addEventListener('click',()=>playWalkerClip('sit',false)"),'sit must be available on the official Walker without custom PNG rig creation');
  assert.ok(html.includes("$('standBtn').addEventListener('click',()=>playWalkerClip('stand',false)"),'stand must be available on the official Walker without custom PNG rig creation');
+});
+
+test('OpenBone startup reports bounded CDN and sample-fetch failures instead of hanging forever',()=>{
+ assert.ok(html.includes('async function withStartupTimeout('),'runtime imports must have a startup timeout');
+ assert.ok(html.includes("'بارگذاری کتابخانه Player'"),'Player CDN failure must identify the blocked dependency');
+ assert.ok(html.includes("'بارگذاری هسته OpenBone'"),'core CDN failure must identify the blocked dependency');
+ assert.ok(html.includes('async function fetchWalkerSample()'),'Walker sample fetch must be isolated');
+ assert.ok(html.includes('۲۰ ثانیه طول کشید'),'sample fetch must have a bounded timeout');
+ assert.ok(html.includes('async function startOpenBone()'),'startup must surface an actionable error');
+ assert.ok(html.includes('startOpenBone();'),'startup must run through the guarded initializer');
 });
