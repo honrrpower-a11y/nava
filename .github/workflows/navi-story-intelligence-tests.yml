@@ -14,8 +14,11 @@ on:
     branches: [main]
     paths:
       - 'navi-story-intelligence.js'
+      - 'navi-story-director.js'
+      - 'modules/navi.js'
       - 'experiments/navi-story-animation-lab.html'
       - 'tests/navi-story-intelligence.test.cjs'
+      - 'tests/navi-story-director-live.e2e.mjs'
       - '.github/workflows/navi-story-intelligence-tests.yml'
 
 jobs:
