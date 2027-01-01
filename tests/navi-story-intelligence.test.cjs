@@ -79,7 +79,7 @@ test('story lab exposes a bounded multiline free-form creative brief', () => {
   const html = fs.readFileSync(path.join(__dirname, '../experiments/navi-story-animation-lab.html'), 'utf8');
   assert.match(html, /<textarea id="topicInput"[^>]*maxlength="600"/);
   assert.match(html, /id="briefCount"/);
-  assert.match(html, /تحلیل درخواست و ساخت ۶ فریم/);
+  assert.match(html, /تحلیل هوشمند و ساخت داستان با NAVI/);
   assert.match(html, /const request=briefInput\.value\.trim\(\)/);
   assert.match(html, /generate\(state\.topic,state\.formula\)/);
 });
@@ -167,7 +167,7 @@ test('Story Lab routes story creation through the NAVI AI director and keeps the
   assert.match(html, /function aiDirectedVisual\(/);
   assert.match(html, /snowyCharacter\(x,y,scale,t,character\.mood/);
   assert.match(director, /page:"storyPage",storyPlan:true,isolatedContext:true/);
-  assert.match(director, /exactly six/);
+  assert.match(director, /length!==6/);
 });
 
 test('Story Lab Canvas renderer dispatches distinct visual compositions by creative intent', () => {
