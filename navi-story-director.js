@@ -76,6 +76,7 @@
       throw error;
     }finally{clearTimeout(timer);}
     if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"سرویس NAVI نتوانست داستان را طراحی کند.");
+    if(typeof options.onResponse==="function")options.onResponse(data);
     return normalizePlan(data.storyPlan,brief);
   }
   return {create,normalizePlan};

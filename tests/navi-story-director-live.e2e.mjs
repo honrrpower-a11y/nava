@@ -38,7 +38,8 @@ async function login(){
 }
 const token=await login();
 const plan=await director.create("داستان مردی که دنبال سگ گمشده‌اش می‌گردد","auto",{
- token,expiry:Date.now()+120000,apiUrl:API+"/navi-chat",fetchImpl:apiFetch
+ token,expiry:Date.now()+120000,apiUrl:API+"/navi-chat",fetchImpl:apiFetch,
+ onResponse:data=>{const p=data.storyPlan,s=p&&p.slides&&p.slides[0],e=s&&s.elements&&s.elements[0];console.log("STORY_PLAN_SHAPE",JSON.stringify({planKeys:Object.keys(p||{}),slideKeys:Object.keys(s||{}),elementKeys:Object.keys(e||{}),elementType:e&&e.type,characters:s&&s.characters&&s.characters.length}))}
 });
 assert.equal(plan.frames.length,6,"NAVI must return exactly six directed scenes");
 assert.ok(plan.continuity.length>30,"NAVI must return a character and environment continuity bible");
