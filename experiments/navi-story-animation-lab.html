@@ -10,7 +10,7 @@
 .lab-heading{background:linear-gradient(120deg,#172554,#0f172a 65%);border:1px solid #36527a;border-radius:14px;padding:14px 16px;margin-bottom:10px}.lab-heading h1{font-size:18px;margin:0 0 4px;direction:ltr;text-align:left}.lab-heading p{font-size:12px;color:#cbd5e1;margin:0}.mode-switch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:9px;background:#111c31;border:1px solid #334155;border-radius:14px}.mode-switch button{flex:1 1 220px;justify-content:center;padding:12px;min-height:46px}.mode-switch button.selected{background:#d97706;border-color:#f59e0b;color:#fff}.mode-switch button.snow-mode-option{border-color:#38bdf8;background:#0c2940;color:#bae6fd}.mode-switch button.snow-mode-option.selected{background:#0369a1;border-color:#7dd3fc;color:#fff}.mode-switch button.saffron-mode-option{border-color:#f59e0b;background:#422006;color:#fde68a}.mode-switch button.saffron-mode-option.selected{background:#a16207;border-color:#facc15;color:#fff}.mode-panel[hidden]{display:none}.mode-frame{display:block;width:100%;height:min(1100px,88vh);min-height:720px;border:1px solid #334155;border-radius:14px;background:#0f172a}.snow-panel-heading{margin-bottom:10px}.snow-panel-heading strong{font-size:15px}.snow-panel-heading span{font-size:11px;color:#94a3b8}button:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
 </style></head>
 <body><div class="app"><header class="lab-heading"><h1>NAVI Story &amp; Animation Lab</h1><p>آزمایشگاه روایت و انیمیشن؛ حالت موردنظر را از نوار زیر انتخاب کن.</p></header>
-<section class="panel" id="sharedBriefPanel" style="border-color:#0ea5e9"><div class="section-title">درخواست مشترک NAVI — برای همه محیط‌های این آزمایشگاه</div><label class="field" style="flex:1 1 100%"><span>هر چیزی که می‌خواهی بساز؛ با زبان طبیعی توضیح بده</span><textarea id="sharedBriefInput" rows="4" maxlength="1200" placeholder="موضوع، هدف، مراحل، شخصیت‌ها، محیط، سبک و نتیجه دلخواهت را توضیح بده..."></textarea></label><div class="row" style="justify-content:space-between"><span class="label-muted">NAVI ابتدا نوع خروجی را تشخیص می‌دهد: داستان، آموزش، تبلیغ، ارائه یا توضیح عمومی؛ سپس ساختار متناسب را می‌سازد.</span><span class="label-muted" id="sharedBriefCount">۰ از ۱۲۰۰ نویسه</span></div><div class="row"><label class="field" style="max-width:320px"><span>نوع خروجی / ساختار</span><select id="sharedFormula"><option value="auto" selected>تشخیص خودکار نوع درخواست</option><option value="cause_effect">روایت پیوسته و علت‌ومعلولی</option><option value="mistake_fix">خطا، اصلاح و نتیجه</option><option value="step_by_step">آموزش مرحله‌به‌مرحله</option></select></label><button type="button" class="yellow-btn" id="sharedGenerateBtn">✨ تحلیل هوشمند و ساخت داستان با NAVI</button></div><div class="toast" id="sharedBriefToast" aria-live="polite"></div></section><nav class="mode-switch" aria-label="انتخاب حالت استوری‌بورد"><button type="button" id="generalModeBtn" class="selected" aria-pressed="true">🎬 استوری‌بورد عمومی NAVI</button><button type="button" id="quailModeBtn" aria-pressed="false">🐤 چرخه پرورش بلدرچین</button><button type="button" id="snowModeBtn" class="snow-mode-option" aria-pressed="false">❄️ استودیوی شب برفی — حالت سوم</button><button type="button" id="saffronModeBtn" class="saffron-mode-option" aria-pressed="false">🌸 استوری‌بورد چرخه کشت زعفران — حالت چهارم</button><button type="button" id="poultryModeBtn" class="snow-mode-option" aria-pressed="false">🐔 چرخه مرغ مقاوم به سرما + کمپوست — حالت پنجم</button></nav><section id="generalModePanel" class="mode-panel"><div class="topbar" style="margin-bottom:10px"><strong>حالت عمومی — ساخت استوری‌بورد از هر موضوع</strong><span class="badge">۶ فریم قابل تولید و ویرایش</span></div><header class="topbar"><h1>موتور استوری‌بورد همه‌کاره ناوی — هر موضوع دلخواه</h1><span class="badge">NAVI-Lite • DPR=1 • بدون بلور • آفلاین</span></header>
+<section class="panel" id="sharedBriefPanel" style="border-color:#0ea5e9"><div class="section-title">درخواست مشترک NAVI — برای همه محیط‌های این آزمایشگاه</div><label class="field" style="flex:1 1 100%"><span>هر چیزی که می‌خواهی بساز؛ با زبان طبیعی توضیح بده</span><textarea id="sharedBriefInput" rows="4" maxlength="1200" placeholder="موضوع، هدف، مراحل، شخصیت‌ها، محیط، سبک و نتیجه دلخواهت را توضیح بده..."></textarea></label><div class="row" style="justify-content:space-between"><span class="label-muted">NAVI ابتدا نوع خروجی را تشخیص می‌دهد: داستان، آموزش، تبلیغ، ارائه یا توضیح عمومی؛ سپس ساختار متناسب را می‌سازد.</span><span class="label-muted" id="sharedBriefCount">۰ از ۱۲۰۰ نویسه</span></div><div class="row"><label class="field" style="max-width:320px"><span>نوع خروجی / ساختار</span><select id="sharedFormula"><option value="auto" selected>تشخیص خودکار نوع درخواست</option><option value="cause_effect">روایت پیوسته و علت‌ومعلولی</option><option value="mistake_fix">خطا، اصلاح و نتیجه</option><option value="step_by_step">آموزش مرحله‌به‌مرحله</option></select></label><button type="button" class="yellow-btn" id="sharedGenerateBtn">✨ تحلیل هوشمند و ساخت داستان با NAVI</button><button type="button" class="green-btn" id="manualShepherdStoryBtn">🧪 اجرای داستان آزمایشی چوپان</button></div><div class="toast" id="sharedBriefToast" aria-live="polite"></div></section><nav class="mode-switch" aria-label="انتخاب حالت استوری‌بورد"><button type="button" id="generalModeBtn" class="selected" aria-pressed="true">🎬 استوری‌بورد عمومی NAVI</button><button type="button" id="quailModeBtn" aria-pressed="false">🐤 چرخه پرورش بلدرچین</button><button type="button" id="snowModeBtn" class="snow-mode-option" aria-pressed="false">❄️ استودیوی شب برفی — حالت سوم</button><button type="button" id="saffronModeBtn" class="saffron-mode-option" aria-pressed="false">🌸 استوری‌بورد چرخه کشت زعفران — حالت چهارم</button><button type="button" id="poultryModeBtn" class="snow-mode-option" aria-pressed="false">🐔 چرخه مرغ مقاوم به سرما + کمپوست — حالت پنجم</button></nav><section id="generalModePanel" class="mode-panel"><div class="topbar" style="margin-bottom:10px"><strong>حالت عمومی — ساخت استوری‌بورد از هر موضوع</strong><span class="badge">۶ فریم قابل تولید و ویرایش</span></div><header class="topbar"><h1>موتور استوری‌بورد همه‌کاره ناوی — هر موضوع دلخواه</h1><span class="badge">NAVI-Lite • DPR=1 • بدون بلور • آفلاین</span></header>
 <div id="errorBox" class="error-box" role="alert"></div>
 <section class="panel" id="legacyBriefPanel"><div class="section-title">۱. درخواست آزاد — هر چیزی که می‌خواهی بساز</div>
 <div class="row">
@@ -154,6 +154,7 @@ function drawStoryEnvironment(slide,w,h,z){
  const forest=/جنگل|بیشه|درختستان|forest|woods/.test(raw);
  const alley=/کوچه|خیابان|پیاده.?رو|محله|street|alley|road|neighborhood/.test(raw);
  const garden=/حیاط|باغ|باغچه|yard|garden/.test(raw);
+ const pasture=/مرتع|چراگاه|علفزار|دامنه|کوهپایه|دشت|گله|shepherd|pasture|meadow|rural|farm/.test(raw);
  const groundY=h*.79;
  const rect=(x,y,bw,bh,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,bw,bh)};
  const line=(x1,y1,x2,y2,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width*z;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
@@ -170,6 +171,19 @@ function drawStoryEnvironment(slide,w,h,z){
   rect(w*.76,h*.2,w*.16,h*.48,'#865b3e');ctx.strokeStyle='#4b3024';ctx.lineWidth=4*z;ctx.strokeRect(w*.76,h*.2,w*.16,h*.48);ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(w*.88,h*.45,4*z,0,6.283);ctx.fill();
   rect(w*.16,h*.61,w*.58,h*.055,'#713f2c');rect(w*.2,h*.665,w*.045,h*.14,'#513526');rect(w*.65,h*.665,w*.045,h*.14,'#513526');
   ctx.fillStyle='#b77945';ctx.beginPath();ctx.ellipse(w*.49,h*.88,w*.29,h*.07,0,0,6.283);ctx.fill();
+  return;
+ }
+ if(pasture){
+  rect(0,0,w,h,'#9bc7df');ctx.fillStyle='#f8d889';ctx.beginPath();ctx.arc(w*.82,h*.15,35*z,0,6.283);ctx.fill();
+  ctx.fillStyle='#71899a';ctx.beginPath();ctx.moveTo(0,h*.57);ctx.lineTo(w*.18,h*.25);ctx.lineTo(w*.34,h*.55);ctx.lineTo(w*.56,h*.19);ctx.lineTo(w*.82,h*.56);ctx.lineTo(w,h*.34);ctx.lineTo(w,h*.72);ctx.lineTo(0,h*.72);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#668b52';ctx.beginPath();ctx.moveTo(0,h*.59);ctx.quadraticCurveTo(w*.27,h*.48,w*.52,h*.62);ctx.quadraticCurveTo(w*.78,h*.5,w,h*.61);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#47733f';ctx.beginPath();ctx.moveTo(0,h*.75);ctx.quadraticCurveTo(w*.38,h*.65,w*.64,h*.78);ctx.quadraticCurveTo(w*.83,h*.7,w,h*.76);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#b9a17a';ctx.lineWidth=5*z;ctx.beginPath();ctx.moveTo(w*.03,h*.72);ctx.lineTo(w*.97,h*.72);ctx.stroke();
+  for(let k=0;k<6;k++){const x=w*(.06+k*.17);rect(x,h*.66,5*z,h*.16,'#795b3b');}
+  ctx.strokeStyle='#d6c49c';ctx.lineWidth=3*z;for(let yy of [.69,.75]){ctx.beginPath();ctx.moveTo(w*.03,h*yy);ctx.lineTo(w*.97,h*yy);ctx.stroke()}
+  // A narrow dirt track leads from the shepherd's hut toward the grazing ridge.
+  ctx.fillStyle='#b99a69';ctx.beginPath();ctx.moveTo(w*.43,h);ctx.quadraticCurveTo(w*.51,h*.82,w*.58,h*.63);ctx.lineTo(w*.67,h*.63);ctx.quadraticCurveTo(w*.57,h*.84,w*.58,h);ctx.closePath();ctx.fill();
+  for(let k=0;k<24;k++){const x=w*((k*37%97)/100),y=h*(.68+(k*19%25)/100);ctx.strokeStyle='#315f35';ctx.lineWidth=2*z;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3*z,y-8*z);ctx.moveTo(x,y);ctx.lineTo(x+4*z,y-6*z);ctx.stroke()}
   return;
  }
  if(forest||garden||park){
@@ -193,6 +207,27 @@ function drawStoryEnvironment(slide,w,h,z){
   ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(w*.48,h*.45,15*z,0,6.283);ctx.fill();
  }
  if(park){rect(w*.12,h*.65,w*.3,h*.025,'#9b633c')}
+}
+function drawStorySheep(x,y,scale,t){
+ ctx.save();ctx.translate(x,y+Math.sin(t*2.2)*2*scale);ctx.scale(scale,scale);ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=3;ctx.strokeStyle='#475569';ctx.fillStyle='#f8fafc';
+ ctx.beginPath();ctx.ellipse(0,-2,34,23,0,0,6.283);ctx.fill();ctx.stroke();
+ for(let i=0;i<7;i++){const a=-2.65+i*.88;ctx.beginPath();ctx.arc(Math.cos(a)*25,-3+Math.sin(a)*17,11,0,6.283);ctx.fill();ctx.stroke()}
+ ctx.fillStyle='#d9b99b';ctx.beginPath();ctx.ellipse(30,-11,13,16,.12,0,6.283);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#1e293b';ctx.beginPath();ctx.arc(34,-15,2.4,0,6.283);ctx.fill();
+ ctx.strokeStyle='#64748b';ctx.lineWidth=5;for(const lx of [-20,-5,13,25]){ctx.beginPath();ctx.moveTo(lx,13);ctx.lineTo(lx+1,32);ctx.stroke()}
+ ctx.restore();
+}
+function drawStoryWolf(x,y,scale,t){
+ ctx.save();ctx.translate(x,y+Math.sin(t*3)*2*scale);ctx.scale(scale,scale);ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4;ctx.strokeStyle='#263445';ctx.fillStyle='#64748b';
+ ctx.beginPath();ctx.ellipse(-3,0,43,22,-.04,0,6.283);ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-37,-3);ctx.quadraticCurveTo(-62,-22,-61,-39);ctx.quadraticCurveTo(-43,-31,-34,-13);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.ellipse(34,-13,22,17,0,0,6.283);ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(20,-24);ctx.lineTo(22,-48);ctx.lineTo(38,-29);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(38,-26);ctx.lineTo(51,-43);ctx.lineTo(54,-19);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.ellipse(49,-7,15,7,0,0,6.283);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#f8fafc';ctx.beginPath();ctx.arc(40,-17,3.2,0,6.283);ctx.fill();ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(41,-17,1.7,0,6.283);ctx.fill();ctx.beginPath();ctx.arc(62,-7,3,0,6.283);ctx.fill();
+ ctx.strokeStyle='#263445';ctx.lineWidth=6;for(const lx of [-27,-8,17,34]){ctx.beginPath();ctx.moveTo(lx,14);ctx.lineTo(lx+2,37);ctx.stroke()}
+ ctx.restore();
 }
 function stableCharacterStyle(character,index){
  const key=String(character.id||character.role||index);
@@ -330,9 +365,11 @@ function aiDirectedVisual(f,w,h,pal,t){
  elements.filter(item=>item&&item.type==='shape').forEach(drawShape);
  const characters=Array.isArray(slide.characters)?slide.characters:[];
  characters.forEach((character,index)=>{
-  const crowd=characters.length>1,slotX=crowd?(characters.length===2?[31,69][index]:22+index*(56/(characters.length-1))):Number(character.x||50),x=slotX*w/100,y=(crowd?76:Number(character.y||72))*h/100,scale=(crowd?Math.min(.66,Number(character.scale)||.66):Math.max(.25,Math.min(2,Number(character.scale)||.8)))*z;
+  const x=Number(character.x||50)*w/100,y=Number(character.y||72)*h/100,scale=Math.max(.25,Math.min(2,Number(character.scale)||.8))*z;
   if(['human','person','man','woman','male','female','adult','child','boy','girl','older','elder','doctor','mechanic','chef','athlete'].includes(character.kind))snowyCharacter(x,y,scale,t,character.mood||'normal',character.gaze||'center',stableCharacterStyle(character,index));
   else if(character.kind==='dog')drawStoryDog(x,y,scale,character.action==='excited'?'excited':'calm',t);
+  else if(character.kind==='sheep')drawStorySheep(x,y,scale,t);
+  else if(character.kind==='wolf')drawStoryWolf(x,y,scale,t);
   else if(character.kind==='cat'||character.kind==='bird'){
    ctx.save();ctx.translate(x,y+Math.sin(t*2)*3*scale);ctx.scale(scale,scale);ctx.fillStyle=character.kind==='cat'?'#d6a36b':'#eab308';ctx.strokeStyle=OUTLINE;ctx.lineWidth=3;
    ctx.beginPath();ctx.ellipse(0,0,31,22,0,0,6.283);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(25,-18,18,0,6.283);ctx.fill();ctx.stroke();
@@ -398,6 +435,30 @@ $('sharedGenerateBtn').onclick=()=>{
  if(!deliver())sharedToast.textContent='درخواست ذخیره شد؛ پس از آماده‌شدن محیط به آن ارسال می‌شود.';
  else sharedToast.textContent=mode===2?'درخواست به استودیوی برفی ارسال شد؛ این محیط یک صحنه متحرک دارد، نه استوری‌بورد شش‌فریمی.': 'طرح شش‌فریمی به محیط تخصصی ارسال شد؛ صحنه‌های تصویری اختصاصی آن محیط حفظ می‌شوند و متن هر فریم به‌روزرسانی می‌شود.';
 };
+function runManualShepherdStory(){
+ const H=(x,y,action,gaze='center')=>({id:'shepherd',kind:'human',role:'چوپان',x,y,scale:.92,coatColor:'#7c3f25',hairColor:'#3b241b',skinTone:'#c88c66',faceShape:'long',hairStyle:'short',eyeStyle:'almond',noseStyle:'prominent',facialHair:'mustache',mood:'normal',action,gaze,appearance:'چوپان میانسال با چهره کشیده، سبیل تیره، موهای کوتاه قهوه‌ای، پیراهن کرم و جلیقه قهوه‌ای؛ ظاهر ثابت در تمام صحنه‌ها.'});
+ const D=(x,y,action='calm')=>({id:'dog',kind:'dog',x,y,scale:.86,action,appearance:'سگ گله قهوه‌ای و سفید با گوش‌های افتاده و قلاده قرمز؛ اندازه و رنگ ثابت.'});
+ const W=(x,y,action='watching')=>({id:'wolf',kind:'wolf',x,y,scale:.94,action,appearance:'گرگ خاکستری با پوزه روشن، گوش‌های نوک‌تیز و پاهای بلند؛ ظاهر ثابت.'});
+ const S=(id,x,y)=>({id,kind:'sheep',x,y,scale:.7,action:'grazing',appearance:'گوسفند سفید پشمالو با صورت کرم و پاهای باریک؛ گله یکدست.'});
+ const sh=(shape,x,y,w,h,fill,extra={})=>({type:'shape',shape,x,y,w,h,fill,...extra});
+ const tx=(text,x=7,y=5,w=86,h=10)=>({type:'text',text,x,y,w,h,color:'#fff',fontSize:58,fontWeight:900,align:'center'});
+ const slide=(headline,body,sceneDescription,characters,elements)=>({headline,body,sceneDescription,location:'مرتع کوهپایه‌ای روستایی',characters,elements:[tx(headline),...elements]});
+ const slides=[
+  slide('صبح آرام در مرتع','چوپان همراه سگ وفادارش گله را در دامنه کوه می‌چراند.','چراگاه سرسبز میان کوه‌ها؛ کلبه چوپان در دوردست.',[H(24,70,'watching sheep','right'),D(43,82),S('sheep-a',70,84),S('sheep-b',84,78)],[sh('fence',3,63,38,12,'#8b6b45'),sh('tree',82,35,13,28,'#276749')]),
+  slide('سگ ناپدید شده است','چوپان متوجه می‌شود سگش کنار گله نیست و با نگرانی اطراف را می‌گردد.','چوپان در مسیر خاکی مرتع دنبال رد پای سگ می‌گردد.',[H(32,72,'searching','left'),S('sheep-a',70,83),S('sheep-b',84,79)],[sh('path',5,79,90,9,'#b99a69'),sh('fence',62,61,31,11,'#8b6b45')]),
+  slide('گرگ از پشت تپه می‌آید','گرگی از لبه مرتع پایین می‌آید؛ گوسفندها حضورش را حس می‌کنند.','لبه دورافتاده مرتع، پشت تپه و نزدیک صخره‌ها.',[W(72,73,'approaching'),S('sheep-a',36,82),S('sheep-b',49,85),S('sheep-c',61,81)],[sh('tree',5,39,14,30,'#276749'),sh('rock',83,66,12,10,'#64748b')]),
+  slide('گرگ به گله حمله می‌کند','گوسفندها هراسان پراکنده می‌شوند؛ چوپان با چوب‌دستی به سوی گله می‌دود.','میانه چراگاه؛ گله در حال فرار و چوپان در حال دفاع.',[H(24,71,'running to protect','right'),W(74,72,'lunging'),S('sheep-a',47,83),S('sheep-b',57,87)],[sh('fence',2,62,27,12,'#8b6b45'),sh('path',28,88,68,8,'#b99a69')]),
+  slide('سگ به کمک گله برمی‌گردد','سگ با پارس‌کردن به سمت گرگ می‌دود و حواسش را از گوسفندها پرت می‌کند.','چراگاه باز؛ سگ میان گرگ و گله ایستاده است.',[D(49,81,'excited'),W(75,73,'retreating'),S('sheep-a',19,85),S('sheep-b',31,82),H(15,70,'protecting flock','right')],[sh('fence',3,62,34,11,'#8b6b45'),sh('tree',85,36,12,28,'#276749')]),
+  slide('گله نجات پیدا کرد','گرگ به کوهستان فرار می‌کند؛ چوپان سگش را در آغوش می‌گیرد و گله سالم می‌ماند.','غروب در مرتع امن؛ چوپان کنار سگ و گوسفندان آرام.',[H(29,70,'reunited with dog','right'),D(48,82,'excited'),S('sheep-a',69,84),S('sheep-b',83,80)],[sh('fence',2,63,35,11,'#8b6b45'),sh('tree',84,36,12,29,'#276749')])
+ ];
+ const plan={version:'nava.story.plan.v1',intent:'story',continuity:'شناسنامه ثابت: چوپان میانسال با سبیل تیره و جلیقه قهوه‌ای؛ سگ گله قهوه‌ای و سفید با قلاده قرمز؛ گرگ خاکستری با پوزه روشن؛ گوسفندان سفید پشمالو. همه صحنه‌ها در مرتع کوهپایه‌ای، مسیر خاکی، حصار چوبی و تپه‌های سبز رخ می‌دهند؛ شهر و خیابان در این داستان وجود ندارد.',slides};
+ const directed=window.NAVIStoryDirector.normalizePlan(plan,'داستان چوپانی که سگش گم شد و گرگ به گوسفندان حمله کرد');
+ state.topic=directed.topic;state.formula='cause_effect';lastStoryPlan={intent:'story',profile:'manual-shepherd-story',profileLabel:'داستان آزمایشی چوپان',continuity:directed.continuity,planningNote:'این داستان شش‌صحنه‌ای به‌صورت دستی در کد تعریف شده است.'};
+ state.frames=directed.frames;state.activeIdx=0;state.frameTime=0;state.playing=true;state.slideshow=true;sync();s('playBtn').textContent='⏸ مکث';s('playBtn').classList.add('active');s('slideshowBtn').classList.add('active');
+ s('storyIntelligenceMeta').textContent='داستان آزمایشی ثابت از کد صفحه فراخوانی شد؛ در این تست هیچ درخواست تازه‌ای به NAVI ارسال نمی‌شود.';
+ sharedToast.textContent='داستان چوپان بارگذاری شد؛ شش صحنه را تماشا کن.';toast('داستان آزمایشی آماده پخش است.');
+}
+s('manualShepherdStoryBtn').onclick=()=>{try{if(!window.NAVIStoryDirector)throw new Error('موتور رندر داستان بارگذاری نشده است.');runManualShepherdStory()}catch(error){sharedToast.textContent='اجرای داستان آزمایشی ناموفق بود: '+error.message;showError(error)}};
 s('generateBtn').onclick=async()=>{const request=briefInput.value.trim();if(!request){sharedToast.textContent='اول درخواستت را بنویس.';briefInput.focus();return}const formula=s('formulaSelect').value;const btn=s('generateBtn');btn.disabled=true;btn.textContent='🧠 NAVI در حال کارگردانی داستان…';sharedToast.textContent='درخواست دریافت شد؛ NAVI در حال تحلیل و طراحی شش صحنه است…';s('storyIntelligenceMeta').textContent='NAVI در حال تحلیل درخواست، طراحی روایت، شخصیت‌ها و صحنه‌های پیوسته است…';try{if(!window.NAVIStoryDirector)throw new Error('موتور کارگردانی هوشمند بارگذاری نشده است.');const directed=await window.NAVIStoryDirector.create(request,formula);state.topic=request;state.formula=formula;lastStoryPlan={intent:directed.intent||'story',profile:'navi-ai-story-director',profileLabel:'کارگردانی هوشمند NAVI',planningNote:directed.planningNote||'روایت و صحنه‌ها توسط NAVI طراحی شدند.',continuity:directed.continuity||''};state.frames=directed.frames;state.activeIdx=0;state.frameTime=0;sync();const done='NAVI داستان را تحلیل کرد و طرح شش صحنه را به رندرکننده Canvas صفحه سپرد.';sharedToast.textContent=done;s('storyIntelligenceMeta').textContent='طرح صحنه‌ها توسط NAVI تولید شده و با موتور Canvas صفحه رسم می‌شود.';toast('استوری‌بورد NAVI آماده شد.')}catch(error){const message=error&&error.message?error.message:'خطای ناشناخته در کارگردانی داستان';sharedToast.textContent='ساخت استوری‌بورد ناموفق بود: '+message;s('storyIntelligenceMeta').textContent=message;toast(message)}finally{btn.disabled=false;btn.textContent='✨ تحلیل هوشمند و ساخت داستان با NAVI'}};
 document.querySelectorAll('.sample-chip').forEach(b=>b.onclick=()=>{briefInput.value=b.dataset.topic;updateBriefCount();s('generateBtn').click()});
 s('playBtn').onclick=()=>{state.playing=!state.playing;s('playBtn').textContent=state.playing?'⏸ مکث':'▶ پخش';s('playBtn').classList.toggle('active',state.playing)};
