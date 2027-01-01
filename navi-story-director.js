@@ -181,23 +181,41 @@
       "فرمول پیشنهادی رابط: "+clean(formula,40)+"؛ اگر auto است، ساختار روایی مناسب را خودت انتخاب کن.",
       "خروجی فقط طبق قرارداد storyPlan موجود در پیام سیستم باشد. storyPlan.version باید nava.story.plan.v1 باشد و دقیقاً شش slides داشته باشد. در سطح storyPlan فیلد intent را با یکی از مقادیر مجاز برگردان؛ continuity و فیلدهای اختصاصی بالا را حفظ کن. هیچ متن یا توضیح خارج از JSON ننویس. محدودیت حیاتی اندازه: کل JSON باید زیر ۸۵۰۰ نویسه باشد تا پاسخ قطع نشود. continuity را ۳۰۰ تا ۵۰۰ نویسه نگه دار؛ برای هر شخصیت appearance حداکثر ۱۲۰ نویسه و action حداکثر ۶۰ نویسه؛ sceneDescription حداکثر ۱۰۰ نویسه؛ هر صحنه فقط ۲ تا ۳ عنصر محیطی معنادار به‌علاوه متن تیتر داشته باشد. از توضیحات تکراری، نثر طولانی، اشیای تزئینی و عناصر اضافه خودداری کن. اگر کاربر چند شخصیت خواسته، تعداد و هویت همه را حفظ کن و برای هر صحنه فقط افراد حاضر در همان صحنه را با مختصات جداگانه قرار بده."
     ].join("\n\n");
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),75000);
-    let response,data;
-    try{
-      response=await (options.fetchImpl||fetch)(options.apiUrl||API,{
-        method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body:JSON.stringify({message:prompt,page:"storyPage",storyPlan:true,storyDirector:true,isolatedContext:true,history:[]}),
-        signal:controller.signal,cache:"no-store"
-      });
-      try{data=await response.json();}catch{throw new Error("پاسخ سرویس NAVI قابل خواندن نیست.");}
-    }catch(error){
-      if(error&&error.name==="AbortError")throw new Error("زمان طراحی داستان توسط NAVI به پایان رسید؛ دوباره تلاش کن.");
-      throw error;
-    }finally{clearTimeout(timer);}
-    if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"سرویس NAVI نتوانست داستان را طراحی کند.");
+    const request=async(message,timeoutMs)=>{
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+      try{
+        const response=await (options.fetchImpl||fetch)(options.apiUrl||API,{
+          method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+          body:JSON.stringify({message,page:"storyPage",storyPlan:true,storyDirector:true,isolatedContext:true,history:[]}),
+          signal:controller.signal,cache:"no-store"
+        });
+        let data;
+        try{data=await response.json();}catch{throw new Error("پاسخ سرویس NAVI قابل خواندن نیست.");}
+        if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"سرویس NAVI نتوانست داستان را طراحی کند.");
+        return data;
+      }catch(error){
+        if(error&&error.name==="AbortError")throw new Error("زمان طراحی داستان توسط NAVI به پایان رسید؛ دوباره تلاش کن.");
+        throw error;
+      }finally{clearTimeout(timer);}
+    };
+    let data=await request(prompt,75000);
+    let plan=extractPlanPayload(data);
+    if(!plan){
+      // A successful chat reply is not necessarily a structured storyboard. Ask NAVI
+      // once more with a strict format-recovery instruction instead of failing the user.
+      if(typeof options.onResponse==="function")options.onResponse(data);
+      const recoveryPrompt=[
+        "پاسخ قبلی ساختار storyPlan را برنگرداند. این بار فقط یک شیء JSON معتبر برگردان؛ هیچ متن توضیحی یا مقدمه ننویس.",
+        "ساختار اجباری: {version:'nava.story.plan.v1',intent:'story|education|promotion|presentation|explainer',continuity:'...',slides:[شش شیء صحنه]}.",
+        "هر صحنه باید headline، body، sceneDescription، characters و elements داشته باشد. هر character باید id و kind و x و y و scale و appearance داشته باشد. هر element باید type و shape و x و y و w و h داشته باشد.",
+        "همان درخواست کاربر و تمام الزامات طراحی زیر را رعایت کن؛ خروجی باید شش صحنه کامل و قابل رندر باشد.",
+        prompt
+      ].join("\n\n");
+      data=await request(recoveryPrompt,75000);
+      plan=extractPlanPayload(data);
+    }
     if(typeof options.onResponse==="function")options.onResponse(data);
-    const plan=extractPlanPayload(data);
-    if(!plan)throw new Error("پاسخ NAVI دریافت شد، اما داده ساختاریافته استوری‌بورد در آن نبود. کلیدهای پاسخ: "+Object.keys(data||{}).slice(0,12).join("، "));
+    if(!plan)throw new Error("NAVI پس از دو تلاش، استوری‌بورد ساختاریافته را برنگرداند. لطفاً یک بار دیگر ساخت را اجرا کن.");
     return normalizePlan(plan,brief);
   }
   return {create,normalizePlan};
