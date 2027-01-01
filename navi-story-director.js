@@ -13,10 +13,20 @@
     const slides=plan.slides.map((slide,index)=>{
       if(!slide||!Array.isArray(slide.elements)||slide.elements.length<1||slide.elements.length>18)
         throw new Error("نقشه تصویری صحنه "+(index+1)+" ناقص است.");
-      const elements=slide.elements.filter(item=>item&&["text","shape","image"].includes(item.type)&&
-        ["x","y","w","h"].every(key=>Number.isFinite(Number(item[key]))&&Number(item[key])>=0&&Number(item[key])<=100));
-      if(!elements.some(item=>item.type==="text"&&clean(item.text,500)))
-        throw new Error("صحنه "+(index+1)+" متن قابل نمایش ندارد.");
+      const elements=slide.elements.map(item=>{
+        if(!item||!["text","shape","image"].includes(item.type))return null;
+        const x=Number(item.x??item.left),y=Number(item.y??item.top);
+        const w=Number(item.w??item.width),h=Number(item.h??item.height);
+        if(![x,y,w,h].every(value=>Number.isFinite(value)&&value>=0&&value<=100))return null;
+        const text=clean(item.text??item.value??item.content??item.label??"",500);
+        return {...item,x,y,w,h,...(text?{text}:{})};
+      }).filter(Boolean);
+      if(elements.length<3)
+        throw new Error("NAVI برای صحنه "+(index+1)+" کمتر از سه عنصر تصویری معتبر تولید کرد.");
+      if(!elements.some(item=>item.type==="text"&&clean(item.text,500))){
+        const headline=clean(slide.headline||slide.title||("صحنه "+(index+1)),160);
+        elements.push({type:"text",x:7,y:6,w:86,h:12,text:headline,color:"#ffffff",fontSize:66,fontWeight:900,align:"center"});
+      }
       const characters=Array.isArray(slide.characters)?slide.characters.slice(0,5).map(character=>({
         id:clean(character.id,50),kind:clean(character.kind,24).toLowerCase(),role:clean(character.role,80),
         x:Math.max(0,Math.min(100,Number(character.x)||50)),y:Math.max(0,Math.min(100,Number(character.y)||72)),
@@ -76,7 +86,6 @@
       throw error;
     }finally{clearTimeout(timer);}
     if(!response.ok||!data||data.success!==true)throw new Error(clean(data&&data.error,400)||"سرویس NAVI نتوانست داستان را طراحی کند.");
-    if(typeof options.onResponse==="function")options.onResponse(data);
     return normalizePlan(data.storyPlan,brief);
   }
   return {create,normalizePlan};
