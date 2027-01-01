@@ -227,7 +227,7 @@ test('AI story director accepts scenes with a small number of valid model-author
   const director = require('../navi-story-director.js');
   const plan = {
     version: 'nava.story.plan.v1',
-    continuity: 'The same protagonist wears a dark green coat and a red scarf. The neighborhood includes the same brick houses, street lamps and a small park bench.'
+    continuity: 'The same protagonist wears a dark green coat and a red scarf. The neighborhood includes the same brick houses, street lamps and a small park bench.',
     slides: Array.from({ length: 6 }, (_, index) => ({
       headline: 'Scene ' + (index + 1),
       body: 'A distinct scene beat.',
