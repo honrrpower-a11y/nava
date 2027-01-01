@@ -67,7 +67,7 @@
     try{
       response=await (options.fetchImpl||fetch)(options.apiUrl||API,{
         method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-        body:JSON.stringify({message:prompt,page:"storyPage",storyPlan:true,isolatedContext:true,history:[]}),
+        body:JSON.stringify({message:prompt,page:"storyPage",storyPlan:true,storyDirector:true,isolatedContext:true,history:[]}),
         signal:controller.signal,cache:"no-store"
       });
       try{data=await response.json();}catch{throw new Error("پاسخ سرویس NAVI قابل خواندن نیست.");}

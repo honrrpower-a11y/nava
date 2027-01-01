@@ -166,7 +166,7 @@ test('Story Lab routes story creation through the NAVI AI director and keeps the
   assert.match(html, /NAVIStoryDirector\.create\(request,formula\)/);
   assert.match(html, /function aiDirectedVisual\(/);
   assert.match(html, /snowyCharacter\(x,y,scale,t,character\.mood/);
-  assert.match(director, /page:"storyPage",storyPlan:true,isolatedContext:true/);
+  assert.match(director, /page:"storyPage",storyPlan:true,storyDirector:true,isolatedContext:true/);
   assert.match(director, /length!==6/);
 });
 
@@ -183,4 +183,17 @@ test('Story Lab Canvas renderer dispatches distinct visual compositions by creat
   for (const intent of ["intent==='story'", "intent==='education'", "intent==='promotion'", "intent==='presentation'"]) {
     assert.ok(scene.includes(intent), 'scene dispatcher must handle ' + intent);
   }
+});
+
+test('AI story director has a dedicated server prompt and visible request feedback', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const server = fs.readFileSync(path.join(root, 'modules/navi.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'experiments/navi-story-animation-lab.html'), 'utf8');
+  assert.match(server, /input\.storyDirector === true/);
+  assert.match(server, /کارگردانی هوشمند NAVI برای استوری‌بورد و انیمیشن روایی/);
+  assert.match(html, /در حال تحلیل و طراحی شش صحنه/);
+  assert.match(html, /ساخت استوری‌بورد ناموفق بود:/);
+  assert.match(html, /if\(mode===0\).*?s\('generateBtn'\)\.click\(\);return/s);
 });

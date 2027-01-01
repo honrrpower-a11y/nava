@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'navi-story-intelligence.js'
+      - 'navi-story-director.js'
+      - 'modules/navi.js'
       - 'experiments/navi-story-animation-lab.html'
       - 'tests/navi-story-intelligence.test.cjs'
       - '.github/workflows/navi-story-intelligence-tests.yml'
@@ -23,8 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Syntax-check Story Intelligence
-        run: node --check navi-story-intelligence.js
+      - name: Syntax-check story engines
+        run: |
+          node --check navi-story-intelligence.js
+          node --check navi-story-director.js
       - name: Test story profiles and six-frame contracts
         run: node --test tests/navi-story-intelligence.test.cjs
       - name: Verify the lab loads the shared engine
