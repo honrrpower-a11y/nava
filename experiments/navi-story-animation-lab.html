@@ -378,7 +378,7 @@ function aiDirectedVisual(f,w,h,pal,t){
   }
  });
  elements.filter(item=>item&&item.type==='text').forEach(drawText);
- if(slide.sceneDescription){ctx.save();ctx.fillStyle='#fff';ctx.shadowColor='#07111f';ctx.shadowBlur=5*z;ctx.font='700 '+(13*z)+'px Tahoma';ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(slide.sceneDescription).slice(0,130),w*.5,h*.725,w*.76);ctx.restore()}
+ if(slide.sceneDescription){ctx.save();ctx.fillStyle='#fff';ctx.shadowColor='#07111f';ctx.shadowBlur=5*z;ctx.font='700 '+(13*z)+'px Tahoma';ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(slide.sceneDescription).slice(0,130),w*.5,h*.145,w*.82);ctx.restore()}
 }
 function scene(f,w,h,pal,t){
  if(f.aiScenePlan){aiDirectedVisual(f,w,h,pal,t);return}
@@ -439,9 +439,9 @@ function runManualShepherdStory(){
  const H=(x,y,action,gaze='center')=>({id:'shepherd',kind:'human',role:'چوپان',x,y,scale:.92,coatColor:'#7c3f25',hairColor:'#3b241b',skinTone:'#c88c66',faceShape:'long',hairStyle:'short',eyeStyle:'almond',noseStyle:'prominent',facialHair:'mustache',mood:'normal',action,gaze,appearance:'چوپان میانسال با چهره کشیده، سبیل تیره، موهای کوتاه قهوه‌ای، پیراهن کرم و جلیقه قهوه‌ای؛ ظاهر ثابت در تمام صحنه‌ها.'});
  const D=(x,y,action='calm')=>({id:'dog',kind:'dog',x,y,scale:.86,action,appearance:'سگ گله قهوه‌ای و سفید با گوش‌های افتاده و قلاده قرمز؛ اندازه و رنگ ثابت.'});
  const W=(x,y,action='watching')=>({id:'wolf',kind:'wolf',x,y,scale:.94,action,appearance:'گرگ خاکستری با پوزه روشن، گوش‌های نوک‌تیز و پاهای بلند؛ ظاهر ثابت.'});
- const S=(id,x,y)=>({id,kind:'sheep',x,y,scale:.7,action:'grazing',appearance:'گوسفند سفید پشمالو با صورت کرم و پاهای باریک؛ گله یکدست.'});
+ const S=(id,x,y)=>({id,kind:'sheep',x,y,scale:1.18,action:'grazing',appearance:'گوسفند سفید پشمالو با صورت کرم و پاهای باریک؛ گله یکدست.'});
  const sh=(shape,x,y,w,h,fill,extra={})=>({type:'shape',shape,x,y,w,h,fill,...extra});
- const tx=(text,x=7,y=5,w=86,h=10)=>({type:'text',text,x,y,w,h,color:'#fff',fontSize:58,fontWeight:900,align:'center'});
+ const tx=(text,x=7,y=1.8,w=86,h=8)=>({type:'text',text,x,y,w,h,color:'#fff',fontSize:58,fontWeight:900,align:'center'});
  const slide=(headline,body,sceneDescription,characters,elements)=>({headline,body,sceneDescription,location:'مرتع کوهپایه‌ای روستایی',characters,elements:[tx(headline),...elements]});
  const slides=[
   slide('صبح آرام در مرتع','چوپان همراه سگ وفادارش گله را در دامنه کوه می‌چراند.','چراگاه سرسبز میان کوه‌ها؛ کلبه چوپان در دوردست.',[H(24,70,'watching sheep','right'),D(43,82),S('sheep-a',70,84),S('sheep-b',84,78)],[sh('fence',3,63,38,12,'#8b6b45'),sh('tree',82,35,13,28,'#276749')]),
