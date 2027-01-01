@@ -206,7 +206,7 @@
       if(typeof options.onResponse==="function")options.onResponse(data);
       const recoveryPrompt=[
         "پاسخ قبلی ساختار storyPlan را برنگرداند. این بار فقط یک شیء JSON معتبر برگردان؛ هیچ متن توضیحی یا مقدمه ننویس.",
-        "ساختار اجباری: {version:'nava.story.plan.v1',intent:'story|education|promotion|presentation|explainer',continuity:'...',slides:[شش شیء صحنه]}.",
+        "ساختار اجباری: {\"version\":\"nava.story.plan.v1\",\"intent\":\"story|education|promotion|presentation|explainer\",\"continuity\":\"...\",\"slides\":[شش شیء صحنه]}.",
         "هر صحنه باید headline، body، sceneDescription، characters و elements داشته باشد. هر character باید id و kind و x و y و scale و appearance داشته باشد. هر element باید type و shape و x و y و w و h داشته باشد.",
         "همان درخواست کاربر و تمام الزامات طراحی زیر را رعایت کن؛ خروجی باید شش صحنه کامل و قابل رندر باشد.",
         prompt
